@@ -76,6 +76,10 @@
   also: ["asymptotic to"]
   home: /math/limits-and-continuity/orders-of-growth/
   definition: "Two quantities are asymptotically equal when their quotient goes to 1. Their difference may still grow without bound."
+- term: "AUC"
+  also: ["area under the ROC curve"]
+  home: /math/integral-calculus/the-definite-integral/
+  definition: "The area under the ROC curve of a score. It is the probability that a random positive case gets a higher score than a random negative one, with a tie counted as one half."
 - term: "average rate of change"
   home: /math/functions/reading-a-graph/
   definition: "How much the output changed, divided by how much the input changed. It is the slope of the straight line between two points of the graph."
@@ -303,6 +307,10 @@
   also: ["decibels"]
   home: /math/exponentials-and-logarithms/log-scales/
   definition: "A unit for ratios on a log scale. Ten decibels are a factor of ten in power."
+- term: "definite integral"
+  also: ["definite integrals"]
+  home: /math/integral-calculus/the-definite-integral/
+  definition: "The one number that lies between all lower sums and all upper sums of a function on a stretch, if there is only one. It is the area between the graph and the axis, with the parts below the axis counted as negative."
 - term: "degree (of a polynomial)"
   also: ["degree"]
   auto: false
@@ -374,6 +382,9 @@
   also: ["doubling times"]
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
   definition: "The time in which something with exponential growth becomes twice as large. It is the same at every stage."
+- term: "dummy variable"
+  home: /math/integral-calculus/the-definite-integral/
+  definition: "A letter that only runs inside a sum or an integral. It can be replaced by any other letter, and it does not appear in the result."
 - term: "eccentricity"
   home: /math/advanced-algebra/conic-sections/
   definition: "One number for the shape of a conic section: 0 for a circle, below 1 for an ellipse, 1 for a parabola, above 1 for a hyperbola."
@@ -496,6 +507,9 @@
 - term: "Gibbs' inequality"
   home: /math/differential-calculus/maxima-and-minima/
   definition: "For two lists of positive chances with the sum 1 each, the sum of p · ln q is largest when every q equals its p. It says that an honest forecast earns the best average logarithmic score."
+- term: "Gini coefficient"
+  home: /math/integral-calculus/the-definite-integral/
+  definition: "Twice the area between the diagonal and the curve that gives the share of the income of the poorest part of a population. It is 0 if all have the same and near 1 if one has everything."
 - term: "global maximum"
   also: ["global maxima", "global minimum", "global minima"]
   home: /math/differential-calculus/maxima-and-minima/
@@ -588,10 +602,16 @@
   also: ["infinite limits"]
   home: /math/limits-and-continuity/limits-at-infinity-and-infinite-limits/
   definition: "The statement that the values of a function pass every bound, upwards or downwards, as the input comes to a place or moves far out. It is one way for a limit not to exist, reported with its direction."
+- term: "integrable"
+  home: /math/integral-calculus/the-definite-integral/
+  definition: "A function is integrable on a stretch if exactly one number lies between all its lower and all its upper sums. Every continuous function on a closed stretch is."
 - term: "integral"
   also: ["integrals"]
   home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
   definition: "The total of a changing quantity, found as the limit of sums of narrow columns. For a positive function it is the area under the graph."
+- term: "integrand"
+  home: /math/integral-calculus/the-definite-integral/
+  definition: "The function between the integral sign and the dx."
 - term: "intermediate value theorem"
   home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
   definition: "A function that is continuous on a closed interval takes every value between its values at the two ends. With the value 0: a change of sign traps a zero."
@@ -698,6 +718,10 @@
   also: ["lower bounds"]
   home: /math/advanced-algebra/inequalities-as-tools/
   definition: "A number that a quantity never falls below."
+- term: "lower sum"
+  also: ["lower sums"]
+  home: /math/integral-calculus/the-definite-integral/
+  definition: "A sum of columns in which each piece gets the smallest value that the function takes in it."
 - term: "marginal rate"
   also: ["marginal rates"]
   home: /math/functions/functions-in-pieces/
@@ -706,6 +730,10 @@
   auto: false
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
   definition: "The largest member of a set, or the largest value of a function. It has to be a member, so a set can have a least upper bound and no maximum."
+- term: "mean value"
+  also: ["mean value of a function"]
+  home: /math/integral-calculus/the-definite-integral/
+  definition: "The integral of a function over a stretch divided by the length of the stretch: the height of a box with the same width and the same area."
 - term: "mean value theorem"
   also: ["mean-value theorem"]
   home: /math/differential-calculus/the-mean-value-theorem/
@@ -1206,6 +1234,10 @@
   also: ["upper bounds"]
   home: /math/advanced-algebra/inequalities-as-tools/
   definition: "A number that a quantity never goes above."
+- term: "upper sum"
+  also: ["upper sums"]
+  home: /math/integral-calculus/the-definite-integral/
+  definition: "A sum of columns in which each piece gets the largest value that the function takes in it."
 - term: "variable"
   also: ["variables"]
   auto: false

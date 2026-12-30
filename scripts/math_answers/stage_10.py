@@ -130,3 +130,66 @@ def _(a):
     a("paper, work it (a) and (b)", sum(v) == 4 * 2 + 3 * s[1] + 2 * s[2] + s[3] and close(199 * 200 / 2 * 0.0001, 1.99), says="s · 199 · 200/2 · 0.0001 = 1.99s")
     rate = math.radians(0.01)
     a("paper, work it (d)", _all([(rate, "0.0001745"), (g * rate * 1800, "3.08"), (g * rate * 60**3 / 6, "61.6")]) and close(9.81 * 0.0001745 * 36000, 61.6, rel=1e-3), says="= 61.6 metres")
+
+
+# ----- 10.2 the definite integral -----
+
+
+@page(S + "the-definite-integral/")
+def _(a):
+    exp, ln, sqrt, sin, cos, pi = math.exp, math.log, math.sqrt, math.sin, math.cos, math.pi
+    depth, layer = lambda x: x * x / 12, lambda y: 6 - sqrt(12 * y)
+    a("opening, Ana and Ben", _all([(_sums(depth, 0, 6, 6)[2], "6.08"), (_sums(layer, 0, 3, 3)[2], "6.64"), (layer(1), "2.536"), (layer(2), "1.101"), (depth(1), "0.083"), (depth(5), "2.083")]), says="0, 0.083, 0.333, 0.75, 1.333, 2.083 and 3")
+    low = lambda n: 6 * (1 - F(1, n)) * (1 - F(1, 2 * n))
+    high = lambda n: 6 * (1 + F(1, n)) * (1 + F(1, 2 * n))
+    a("step 1, the walls", all(low(n) == F(6, n) * sum(F(6 * k, n) ** 2 / 12 for k in range(n)) and high(n) - low(n) == F(18, n) for n in (3, 6, 24, 60)) and _all([(low(6), "4.583"), (high(6), "7.583"), (low(60), "5.851"), (high(60), "6.151"), (low(600), "5.985"), (high(600), "6.015"), (low(6000), "5.9985"), (high(6000), "6.0015")]), says="| 6,000 | 5.9985 | 6.0015 |")
+    a("step 3, 300 layers", rounds_to(_sums(layer, 0, 3, 300)[2], "6.001"), says="With 300 layers, Ben has 6.001.")
+    a("step 5, the known shapes", close(_area(lambda x: x - 4, 0, 10), 10) and close(0.5 * 36 - 0.5 * 16, 10) and close(_area(lambda x: x * x, 0, 3), 9), says="is a triangle of 8 below the axis and one of 18 above it, so it is 10")
+    a("step 5, powers", all(rounds_to(_area(lambda x, p=p: x**p, 0, 2), f"{2 ** (p + 1) / (p + 1):.4f}") for p in (0, 1, 2, 3, 4, 1.5)), says="\\int_0^b x^p\\,dx = \\frac{b^{p+1}}{p+1}$$")
+    a("step 7, the level", rounds_to(sqrt(12), "3.46"), says="c²/12 = 1 gives c = 3.46 metres")
+    fermat = lambda q, p, b: b ** (p + 1) * (1 - q) / (1 - q ** (p + 1))
+    a("derivation, Fermat", all(abs(fermat(0.99999, p, 3) / (3 ** (p + 1) / (p + 1)) - 1) < 1e-4 for p in (0.5, 1, 2, 5)) and close(fermat(0.8, 0.5, 10), sum(sqrt(10 * 0.8**k) * 10 * 0.8**k * 0.2 for k in range(400))) and rounds_to(0.8**1.5, "0.716"), says="b^{p+1}\\,\\frac{1 - q}{1 - q^{p+1}}")
+    a("derivation, Ben's layers", close(sqrt(12) * F(2, 3) * 3**1.5, 12) and close(sqrt(324), 18), says="= \\tfrac23\\sqrt{324} = 12$$, and 18 − 12 = 6")
+
+    D = lambda s: 12 + 6 * cos(pi * s / 12)
+    night = _area(D, -6, 6)
+    a("example 1, (a)", close(_area(D, 0, 24), 288) and close(288 * 3.75, 1080), says="this makes 1,080 kilowatt-hours a day")
+    a("example 1, (b)", rounds_to(12 * cos(pi / 4), "8.485") and 180 < night < 194.94 and 144 + 6 * 12 * cos(pi / 4) < 194.94 and 2.5 * 180 == 450 and 2.5 * 194.94 < 488 and rounds_to(24 / pi, "7.64"), says="between 450 and 488 kilowatt-hours")
+    a("example 1, (c)", close(120 * 45, 5400) and close(120 * 48.8, 5856) and _all([(15000 / 5856, "2.6"), (15000 / 5400, "2.8"), (3.75 * 194.94, "731")]), says="between 5,400 and 5,856")
+    plate = [(0, 700), (0.15, 350), (0.3, 700), (0.45, 1650), (0.6, 1500), (0.7, 0)]
+    push = [(t - s) * ((u + v) / 2 - 700) for (s, u), (t, v) in zip(plate, plate[1:])]
+    v1, v2 = 155 / (700 / 9.8), 148 / (700 / 9.8)
+    a("example 2", close(sum(push), 155) and close(push[0] + push[1], -52.5) and _all([(push[2], "71.25"), (push[3], "131.25"), (v1, "2.17"), (v1**2 / 19.6, "0.240"), (v2, "2.072"), (v2**2 / 19.6, "0.219"), (71.25 + 131.25 + 800**2 / 30000, "224"), (700**2 / 30000, "16")]), says="Together: 155 newton-seconds.")
+    H, p, P = (6, 11, 4, 3), (F("0.1"), F("0.3"), F("0.6"), F("0.3")), (F("0.2"), F("0.4"), F(2), F("0.6"))
+    energy, cost = sum(h * w for h, w in zip(H, P)), sum(h * w * q for h, w, q in zip(H, P, p))
+    a("example 3", sum(h * q for h, q in zip(H, p)) == F("7.2") and energy == F("15.4") and energy * F("0.3") == F("4.62") and cost == F("6.78") and cost - F("4.62") == F("2.16") and rounds_to(cost / energy, "0.44"), says="&= 0.12 + 1.32 + 4.80 + 0.54 ")
+    a("mistakes, the shifted root", _area(sqrt, 1, 4) > _area(sqrt, 0.0001, 3), says="the root is higher on the second stretch")
+
+    a(1, _all([(_area(lambda x: 2 * x - 4, -3, 5), "-16"), (8 * pi, "25.13"), (_area(lambda x: x, 0, 2) + _area(lambda x: x, 0, 3), "6.5")]), says="(a) 15 (b) −16 (c) 8π ≈ 25.13 (d) 6.5 (e) 0")
+    f = lambda x: 2.5 if x < 4 else -1.2
+    a(2, close(4 * 2.5, 10) and close(4 * 2.5 - 5 * 1.2, 4) and 4 - 10 == -6 and 2 * 4 - 5 * -3 == 23 and 4 + 9 == 13 and f(5) < 0, says="(a) −6 (b) 6 (c) 23 (d) 13 (e) Cannot be found. (f) It is negative somewhere between 4 and 9.")
+    n = 2000
+    a(3, abs(sum((k / n) ** 4 for k in range(1, n + 1)) / n - 0.2) < 1e-3 and abs(sum(sqrt(9 * k / n) for k in range(1, n + 1)) * 9 / n - 18) < 0.02 and rounds_to(sum(100 / (100**2 + k * k) for k in range(1, 101)), "0.7829") and rounds_to(pi / 4, "0.7854"), says="(a) $$\\int_0^1 x^4\\,dx = \\tfrac15$$ (b) $$\\int_0^9 \\sqrt x\\,dx = 18$$ (c) $$\\int_0^1 x^3\\,dx = \\tfrac14$$ (d) $$\\int_0^1 \\tfrac{1}{1 + x^2}\\,dx$$")
+    osc = _area(lambda u: sin(u) / u**2, 1, 400, 200000)
+    a(4, rounds_to(osc, "0.504") and close(6 * F(2, 3), 4), says="(a) Yes, 0. (b) No, there is no upper sum. (c) Yes, 4. (d) No. (e) Yes.")
+    a(5, abs(_area(lambda x: x**3 * cos(x), -1, 1)) < 1e-12 and (0 * 2 + 10 * 8) / 10 == 8, says="(a) False. (b) True. (c) False. (d) True. (e) True. (f) False.")
+    a(6, 21 * 3600 * 120 / 2 == 4536000 and 10.5 * 3600 * 60 / 2 == 1134000 and rounds_to(F(72, 132) * 21, "11.45") and rounds_to(1.44 * 120 / 132, "1.309") and rounds_to(0.5 * 11.4545 * 3600 * 72 / 1000, "1484.5"), says="(a) 4.54 million cubic metres. (b) 1.13 million cubic metres. (c) The tip has half the height and half the width. (d) By 31 per cent.")
+    wait = _table101((0, 2, 5, 10, 20, 30), (F(1), F("0.7"), F("0.4"), F("0.2"), F("0.05"), F(0)))[1]
+    a(7, wait == F("6.35") and close(0.7 - 0.1 * 2, 0.5), says="(a) Count the bars that a vertical line at t meets. (b) Bars of the height 1/10 have the mean as their total area. (c) About 6.35 minutes. (d) The middle caller waits 4 minutes, the mean is 6.35.")
+    a(8, close(1280 + 24 * F(1024, 3), 9472) and 9472 / 64 == 148 and 20 + 24 * 8 == 212 and rounds_to((16 / 3) ** 2, "28.4"), says="(a) 20, 116 and 212 °C. (b) 148 °C. (c) 32 degrees too low, because the curve bends like a dome. (d) After 28.4 minutes.")
+    bell = lambda x: exp(-x * x)
+    a(9, 2 * F(27, 3) == 18 and rounds_to(F(14, 3), "4.67") and rounds_to(2 * sqrt(3), "3.46") and _all([(exp(-1), "0.368"), (_area(bell, 0, 1), "0.747"), (_sums(bell, 0, 1, 2)[2], "0.731"), (_sums(bell, 0, 1, 2)[3], "0.755")]), says="(a) Wrong, 18. (b) Wrong, 8/3. (c) Wrong, 14/3. (d) Right.")
+    gini = lambda xs, ys: 1 - 2 * _table101(xs, ys)[1]
+    fifths = [F(k, 5) for k in range(6)]
+    a(10, close(gini(fifths, [x * x for x in fifths]), 0.32) and close(gini([0, F("0.8"), 1], [0, F("0.5"), 1]), 0.3) and close(gini([0, F("0.3"), 1], [0, 0, 1]), 0.3) and [100 * (y * y - x * x) for x, y in zip(fifths, fifths[1:])] == [4, 12, 20, 28, 36] and F(3 - 1, 3 + 1) == F(1, 2) and close(1 - 0.9**3, 0.271), says="(a) 0, 0.04, 0.16, 0.36, 0.64, 1. (b) 0.32, too small. (c) ⅓. (d) (p − 1)/(p + 1), p = 3, 27.1 per cent. (e) No.")
+    left = (math.e - 1) * 0.1 / (exp(0.1) - 1)
+    a(11, _all([(0.1 / (exp(0.1) - 1), "0.950833"), (left, "1.633799"), (math.e - 1 - left, "0.0845"), (0.05 * (math.e - 1), "0.0859")]) and close(left, _sums(exp, 0, 1, 10)[0]), says="(a) A geometric sum. (b) See the solution. (c) It goes to 1, and the integral is $$e^b - e^a$$. (d) By 0.0845. The correction says 0.0859.")
+    places = {F(k, q) for q in range(1, 5) for k in range(q + 1)}
+    a(12, len(places) == 7 and len({x for x in places if x.denominator < 4}) == 5 and 5 * 0.04 + 0.25 < 0.5, says="(a) ½, ⅓, ⅕, 0, 1, 1. (b) Seven: 0, 1, ½, ⅓, ⅔, ¼, ¾. (c) Only bottoms q < 2/ε come into question. (d) It is 0. (e) Here only finitely many jumps are higher than any given size.")
+    a(13, all(close(sum(sin(k * pi / m) for k in range(1, m)), 1 / math.tan(pi / (2 * m))) for m in (2, 6, 50)) and _all([(2 / pi, "0.6366"), (pi / 6 / math.tan(pi / 12), "1.954"), (1 / pi, "0.318"), (sqrt(1000 * 2 / pi * (1 - 2 / pi)), "15"), (2000 / 637 * 15 / 637, "0.07")]) and close(_area(sin, 0, pi), 2), says="(a) See the solution. (b) Equal pieces of the angle have equal probabilities. (c) 2. (d) 2/π = 0.637. You could measure π. (e) It is halved, 1/π.")
+
+    order = "ppnpppnnpnpnpnnnpnpn"
+    columns = [order[:i].count("p") for i, k in enumerate(order) if k == "n"]
+    rows = [order[i:].count("n") for i, k in enumerate(order) if k == "p"]
+    a("paper, columns and layers", columns == [2, 5, 5, 6, 7, 8, 8, 8, 9, 10] and rows == [10, 10, 9, 9, 9, 7, 6, 5, 2, 1] and sum(columns) == sum(rows) == 68, says="2, 5, 5, 6, 7, 8, 8, 8, 9 and 10, together 68")
+    a("paper, work it", 0.5 * 0.5 + 0.5 == 0.75 and (50 + 50 / 2) / 100 == 0.75 and 0.5 * (0.5 + 1) == 0.75 and 90 * 45 / (10 * 90) == 4.5 and 90 * 5 / 900 == 0.5, says="90 · 45/(10 · 90) = 4.5")

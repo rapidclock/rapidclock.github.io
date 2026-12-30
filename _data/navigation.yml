@@ -1367,6 +1367,8 @@
     children:
     - title: Adding Up Change
       url: /math/integral-calculus/adding-up-change/
+    - title: The Definite Integral
+      url: /math/integral-calculus/the-definite-integral/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

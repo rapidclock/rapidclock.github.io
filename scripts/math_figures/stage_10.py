@@ -339,3 +339,369 @@ def _():
         else:
             ax.label(5, a, "0.171 m/s², always", "warn", 12.5, dy=-12, bold=True)
     return f
+
+
+# -- 10.2 the definite integral --------------------------------------------------
+
+
+def _hollow102(x):
+    return x * x / 12
+
+
+@figure("di-terrace")
+def _():
+    f = Fig(730, 290, "Two panels with the same cross-section. The terrace is the level line at the top. The ground leaves it at the left and curves down to a depth of 3 metres at a distance of 6 metres, where a wall stands. Left: the hollow is cut into six upright strips with slanting floors, 1 metre wide. Right: it is cut into three layers, 1 metre high, each reaching from the ground to the wall.")
+    for i in range(2):
+        ax = _panel(f, (54 + i * 340, 44, 276, 190), (0, 6), (-3.3, 0.35), (1, 1), (0, 1, 2, 3, 4, 5, 6), (0, -1, -2, -3), show, lambda v: show(-v))
+        g = lambda x: -_hollow102(x)  # noqa: E731
+        if i == 0:
+            for k in range(6):
+                ax.area([(k, 0), (k, g(k)), (k + 1, g(k + 1)), (k + 1, 0)], "compare")
+                ax.seg(k, g(k), k + 1, g(k + 1), "compare", 1.6)
+                ax.seg(k + 1, 0, k + 1, g(k + 1), "compare", 1.6)
+        else:
+            left = lambda y: math.sqrt(12 * y)  # noqa: E731
+            for k in range(3):
+                ax.area([(left(k), -k), (6, -k), (6, -k - 1), (left(k + 1), -k - 1)], ("done", "new", "done")[k])
+                ax.seg(left(k), -k, 6, -k, "done", 1.6)
+                ax.seg(left(k), -k, left(k + 1), -k - 1, "done", 1.6)
+            for k, s in ((0, "6"), (1, "2.54"), (2, "1.10")):
+                ax.label(6, -k, s + " m", "done", 12, "start", dx=9, dy=2, bold=True)
+        ax.plot(g, "path", 3)
+        ax.seg(6, 0.2, 6, -3.3, "ink", 4)
+        ax.label(0, 0.35, ("Ana: columns", "Ben: layers")[i], ("compare", "done")[i], 13.5, "start", dx=10, dy=-14, bold=True)
+        ax.label(6, -3.3, "metres from the terrace", "ink", 12.5, "end", dy=32)
+        ax.label(1.5, -1.6, "ground", "path", 13)
+    return f
+
+
+@figure("di-squeeze")
+def _():
+    f = Fig(690, 300, "Two panels with the rising curve x squared over 12 from 0 to 6. Left: six pieces. The columns inside the curve are dark, and a light block stands on each of them up to the largest value in the piece. To the right of the curve all six light blocks are stacked into one column, 3 high and 1 wide. Right: the same with 24 pieces. The stacked column is again 3 high, but only a quarter as wide.")
+    for i, n in enumerate((6, 24)):
+        ax = _panel(f, (44 + i * 344, 44, 286, 200), (0, 7.6), (0, 3.2), (1, 1), (0, 1, 2, 3, 4, 5, 6), (0, 1, 2, 3))
+        h = 6 / n
+        for k in range(n):
+            lo, hi = _hollow102(k * h), _hollow102(k * h + h)
+            _column(ax, k * h, k * h + h, lo, "path", 0.8)
+            for x, colour in ((k * h, "warn"), (6.4, "warn")):
+                ax.area([(x, lo), (x, hi), (x + h, hi), (x + h, lo)], colour)
+                for p, q in (((x, lo), (x, hi)), ((x, hi), (x + h, hi)), ((x + h, hi), (x + h, lo)), ((x, lo), (x + h, lo))):
+                    ax.seg(*p, *q, colour, 0.8)
+        ax.plot(_hollow102, "path", 3, domain=(0, 6))
+        ax.label(0, 3.2, f"{n} pieces: {('4.58', '5.63')[i]} to {('7.58', '6.38')[i]}", "ink", 13.5, "start", dx=10, dy=-14, bold=True)
+        ax.label(6.4 + h / 2, 3, "doubt", "warn", 12.5, dy=-10, bold=True)
+    return f
+
+
+@figure("di-who")
+def _():
+    f = Fig(700, 240, "Three small panels. First: a function with one jump, a low level piece and a high level piece. In the narrow piece around the jump a block marks the doubt. Second: a box between the heights 0 and 1, filled completely, with two dotted lines, one along the bottom and one along the top. Third: a curve that rises without end as it comes near the vertical axis, with an open question at the top.")
+    for i in range(3):
+        ax = Axes(f, (34 + i * 226, 44, 190, 150), (0, 2.1), (0, 3), grid=99, ticks=99, xname="", yname="", tick_labels=False)
+        if i == 0:
+            _column(ax, 0, 0.9, 0.8, "path", 0.8)
+            _column(ax, 0.9, 1.1, 0.8, "path", 0.8)
+            _column(ax, 1.1, 2, 2.2, "path", 0.8)
+            ax.area([(0.9, 0.8), (0.9, 2.2), (1.1, 2.2), (1.1, 0.8)], "warn")
+            ax.seg(0.9, 2.2, 1.1, 2.2, "warn", 1.4)
+            ax.seg(0.9, 0.8, 0.9, 2.2, "warn", 1.4)
+            ax.seg(0, 0.8, 1, 0.8, "path", 3)
+            ax.seg(1, 2.2, 2, 2.2, "path", 3)
+        elif i == 1:
+            ax.area([(0, 0), (0, 2), (2, 2), (2, 0)], "warn")
+            for k in range(41):
+                ax.f.dot(ax.X(k / 20), ax.Y(2), "path", 2)
+                ax.f.dot(ax.X(k / 20), ax.Y(0), "path", 2)
+            ax.label(1, 1, "all of it is doubt", "warn", 13, bold=True)
+        else:
+            _under(ax, lambda x: 0.4 / x, 0.134, 2, "path")
+            ax.plot(lambda x: 0.4 / x, "path", 3, domain=(0.134, 2))
+            ax.label(0.2, 2.7, "how high?", "warn", 13, "start", dx=12, bold=True)
+        ax.label(1.05, 0, ("one jump: yes", "jumps everywhere: no", "no ceiling: no")[i], "ink", 13.5, dy=22, bold=True)
+    return f
+
+
+@figure("di-signed")
+def _():
+    f = Fig(660, 300, "A curve over the axis from 0 to 10. From 0 to 2 a straight line falls from 2 to 0, a triangle with the area 2. From 2 to 6 a half circle hangs below the axis, with the radius 2 and the area minus 2 pi. From 6 to 10 a straight line rises from 0 to 3, a triangle with the area 6. Below: the integral is 2 minus 6.28 plus 6, which is 1.72.")
+    ax = _panel(f, (40, 34, 590, 220), (0, 10.6), (-2.3, 3.4), (1, 1), (), (-2, -1, 0, 1, 2, 3))
+    circle = lambda x: -math.sqrt(max(0, 4 - (x - 4) ** 2))  # noqa: E731
+    ax.area([(0, 0), (0, 2), (2, 0)], "done")
+    _under(ax, circle, 2, 6, "warn")
+    ax.area([(6, 0), (10, 3), (10, 0)], "done")
+    ax.seg(0, 2, 2, 0, "path", 3)
+    ax.plot(circle, "path", 3, domain=(2, 6))
+    ax.seg(6, 0, 10, 3, "path", 3)
+    ax.label(0.62, 0.55, "+2", "done", 16, bold=True)
+    ax.label(4, -0.95, "−2π", "warn", 16, bold=True)
+    ax.label(8.8, 0.9, "+6", "done", 16, bold=True)
+    for v in (2, 6, 10):
+        ax.label(v, 0, str(v), "muted", 12, dx=6 if v == 2 else 0, dy=15 if v == 10 else -14)
+    ax.label(3.2, 2.6, "2 − 6.28 + 6 = 1.72", "ink", 15, bold=True)
+    return f
+
+
+@figure("di-rules")
+def _():
+    f = Fig(700, 400, "Six small panels. First: the area from a to b and the area from b to c lie side by side below one curve. Second: a curve g stands on top of a curve f. Third: a curve that is the same on both sides of the vertical axis, with two equal areas. Fourth: a curve that is turned over on the left side, with one area above and one below the axis. Fifth: a hump and the same hump further to the right. Sixth: a wavy curve between a low level line m and a high level line M.")
+    hump = lambda x: 2.2 * math.exp(-1.6 * (x - 1) ** 2)  # noqa: E731
+    titles = ("one after the other", "columns on columns", "even: twice", "odd: zero", "shifted: the same", "between floor and ceiling")
+    for i in range(6):
+        x0, y0 = 26 + (i % 3) * 228, 34 + (i // 3) * 194
+        sym = i in (2, 3)
+        ax = Axes(f, (x0, y0, 196, 124), (-2.1, 2.1) if sym else (0, 4.2), (-1.7, 1.7) if i == 3 else (0, 3.2), grid=99, ticks=99, xname="", yname="", tick_labels=False)
+        if i == 0:
+            g = lambda x: 1.3 + 0.8 * math.sin(1.5 * x)  # noqa: E731
+            _under(ax, g, 0.5, 2.2, "path")
+            _under(ax, g, 2.2, 3.8, "done")
+            ax.plot(g, "ink", 2.4, domain=(0.3, 4))
+            for v, s in ((0.5, "*a*"), (2.2, "*b*"), (3.8, "*c*")):
+                ax.label(v, 0, s, "ink", 13, dy=13)
+        elif i == 1:
+            g = lambda x: 0.8 + 0.15 * x  # noqa: E731
+            k = lambda x: g(x) + 0.5 + 0.6 * math.sin(x)  # noqa: E731
+            _under(ax, k, 0.4, 3.8, "done")
+            _under(ax, g, 0.4, 3.8, "path")
+            ax.plot(g, "path", 2.4, domain=(0.4, 3.8))
+            ax.plot(k, "done", 2.4, domain=(0.4, 3.8))
+            ax.label(2.1, 0.55, "*f*", "path", 14)
+            ax.label(1.6, 1.55, "*g*", "done", 14)
+        elif i == 2:
+            g = lambda x: 0.5 + 0.55 * x * x  # noqa: E731
+            _under(ax, g, -1.9, 0, "path")
+            _under(ax, g, 0, 1.9, "path")
+            ax.plot(g, "path", 2.6, domain=(-1.9, 1.9))
+        elif i == 3:
+            g = lambda x: 0.7 * x + 0.3 * math.sin(3 * x)  # noqa: E731
+            _under(ax, g, -1.9, 0, "warn")
+            _under(ax, g, 0, 1.9, "done")
+            ax.plot(g, "ink", 2.6, domain=(-1.9, 1.9))
+            ax.label(-1.2, -0.42, "−", "warn", 17, bold=True)
+            ax.label(1.2, 0.4, "+", "done", 17, bold=True)
+        elif i == 4:
+            _under(ax, hump, 0.1, 1.9, "path")
+            _under(ax, lambda x: hump(x - 2.1), 2.2, 4, "path")
+            ax.plot(hump, "path", 2.6, domain=(0, 2))
+            ax.plot(lambda x: hump(x - 2.1), "path", 2.6, domain=(2.1, 4.1))
+            ax.f.line(ax.X(1.2), ax.Y(2.75), ax.X(3), ax.Y(2.75), "ink", 1.4, arrow=True)
+            ax.label(2.1, 2.75, "*s*", "ink", 13, dy=-10)
+        else:
+            g = lambda x: 1.7 + 0.8 * math.sin(2.1 * x + 0.3)  # noqa: E731
+            ax.area([(0.3, 0), (0.3, 2.5), (3.9, 2.5), (3.9, 0)], "warn")
+            ax.area([(0.3, 0), (0.3, 0.9), (3.9, 0.9), (3.9, 0)], "path")
+            ax.seg(0.3, 2.5, 3.9, 2.5, "warn", 1.8)
+            ax.seg(0.3, 0.9, 3.9, 0.9, "path", 1.8)
+            ax.plot(g, "ink", 2.6, domain=(0.3, 3.9))
+            ax.label(3.9, 2.5, "*M*", "warn", 13, "start", dx=4)
+            ax.label(3.9, 0.9, "*m*", "path", 13, "start", dx=4)
+        f.text(x0 + 98, y0 + 124 + 27, titles[i], "ink", 13, bold=True)
+    return f
+
+
+@figure("di-fermat")
+def _():
+    f = Fig(660, 310, "The curve of the square root from 0 to 10 with columns below and slightly above it. The first column from the right reaches from 8 to 10, the next from 6.4 to 8, then from 5.12 to 6.4 and so on. The columns get narrower and lower towards 0, always in the same proportion. The three largest are labelled with their widths 2, 1.6 and 1.28.")
+    ax = _panel(f, (46, 30, 584, 220), (0, 10.4), (0, 3.6), (1, 1), (0, 2, 4, 6, 8, 10), (0, 1, 2, 3))
+    x = 10
+    for k in range(22):
+        _column(ax, 0.8 * x, x, math.sqrt(x), "path" if k % 2 else "compare", 0.8)
+        if k < 3:
+            ax.label(0.9 * x, 0, show(0.2 * x), "ink", 13, dy=-16, bold=True)
+        x *= 0.8
+    ax.plot(math.sqrt, "ink", 3, domain=(0, 10.2), samples=800)
+    ax.label(1.2, 3.35, "each column is 0.716 times the one to its right", "ink", 13, "start")
+    ax.label(0, 3.6, "√*x*", "ink", 13, "start", dx=10, dy=-6)
+    return f
+
+
+@figure("di-pool")
+def _():
+    f = Fig(700, 310, "Two panels. Left: the difference between water and air over 24 hours, a cosine wave around the level 12, between 6 and 18. The area between the wave and the level line is shaded, above it from 0 to 6 and from 18 to 24, below it from 6 to 18, and the two are equal. Right: one hump of a cosine from −6 to 6 hours with the height 1. A triangle fits inside it. Two level lines at the height 0.71, one for each half, belong to two tangents that pass above the hump.")
+    d = lambda s: 12 + 6 * math.cos(math.pi * s / 12)  # noqa: E731
+    ax = _panel(f, (46, 44, 290, 210), (0, 24.6), (0, 20), (3, 2), (0, 6, 12, 18, 24), (0, 6, 12, 18))
+    ax.area([(0, 12)] + [(s / 5, d(s / 5)) for s in range(31)] + [(6, 12)], "done")
+    ax.area([(6, 12)] + [(s / 5, d(s / 5)) for s in range(30, 91)] + [(18, 12)], "warn")
+    ax.area([(18, 12)] + [(s / 5, d(s / 5)) for s in range(90, 121)] + [(24, 12)], "done")
+    ax.seg(0, 12, 24, 12, "ink", 1.6, dash=True)
+    ax.plot(d, "path", 3, domain=(0, 24))
+    ax.label(12, 12, "mean 12", "ink", 12.5, dy=-10)
+    ax.label(0, 20, "degrees", "ink", 13, "start", dx=8, dy=-12)
+    ax.label(24.6, 0, "hours after 4 o'clock", "ink", 12.5, "end", dy=33)
+    c = lambda s: math.cos(math.pi * s / 12)  # noqa: E731
+    bx = _panel(f, (404, 44, 270, 210), (-6.4, 6.4), (0, 1.25), (2, 0.25), (-6, -3, 0, 3, 6), (0, 0.5, 1))
+    m = c(3)
+    slope = -math.pi / 12 * math.sin(math.pi / 4)
+    bx.area([(-6, 0), (0, 1), (6, 0)], "done")
+    bx.plot(c, "path", 3, domain=(-6, 6))
+    bx.seg(-6, 0, 0, 1, "done", 1.8)
+    bx.seg(0, 1, 6, 0, "done", 1.8)
+    for sign in (-1, 1):
+        bx.seg(0, m - 3 * slope, sign * 6, m + 3 * slope, "warn", 1.8)
+        bx.seg(0, m, sign * 6, m, "warn", 1.4, dash=True)
+        bx.dot(sign * 3, m, "warn")
+    bx.label(6.2, m, "0.71", "warn", 12.5, "end", dy=-10, bold=True)
+    bx.label(0, 0.3, "triangle: 6", "done", 13.5, bold=True)
+    bx.label(-6.4, 1.25, "tangents: 8.49", "warn", 13, "start", dx=0, dy=-12, bold=True)
+    bx.label(6.4, 0, "hours", "ink", 12.5, "end", dy=33)
+    return f
+
+
+@figure("di-plate")
+def _():
+    f = Fig(660, 320, "The force on the plate in newtons against the time in seconds, straight lines between six readings: 700 at 0, 350 at 0.15, 700 at 0.30, 1,650 at 0.45, 1,500 at 0.60 and 0 at 0.70. A dashed level line at 700 is the weight. The area below this line, from 0 to 0.30 and at the very end, is shaded and marked −52.5 and −16. The large area above it is marked +224.")
+    ax = _panel(f, (66, 36, 560, 230), (0, 0.76), (0, 1800), (0.05, 200), (0, 0.15, 0.3, 0.45, 0.6, 0.7), (0, 400, 800, 1200, 1600), show, _thousands)
+    pts = ((0, 700), (0.15, 350), (0.3, 700), (0.45, 1650), (0.6, 1500), (0.7, 0))
+    z = 0.6 + 0.1 * 800 / 1500
+    ax.area([(0, 700), (0.15, 350), (0.3, 700)], "warn")
+    ax.area([(0.3, 700), (0.45, 1650), (0.6, 1500), (z, 700)], "done")
+    ax.area([(z, 700), (0.7, 0), (0.7, 700)], "warn")
+    ax.seg(0, 700, 0.7, 700, "ink", 1.6, dash=True)
+    f.poly([(ax.X(t), ax.Y(v)) for t, v in pts], "path", None, 3)
+    for t, v in pts:
+        ax.dot(t, v, "ink")
+    ax.label(0.15, 590, "−52.5", "warn", 14.5, bold=True)
+    ax.label(0.48, 1130, "+224", "done", 17, bold=True)
+    ax.label(0.7, 520, "−16", "warn", 14.5, "start", dx=6, bold=True)
+    ax.label(0.01, 700, "weight", "ink", 13, "start", dy=-12)
+    ax.label(0, 1800, "newtons", "ink", 13, "start", dx=10, dy=-10)
+    ax.label(0.76, 0, "seconds", "ink", 13, "end", dy=33)
+    return f
+
+
+@figure("di-tariff")
+def _():
+    f = Fig(660, 440, "Three panels below each other over the hours 0 to 24, all with level pieces. Top: the price, 0.10 euros until 6, 0.30 until 17, 0.60 until 21, then 0.30. Middle: the power, 0.2 kilowatts until 6, 0.4 until 17, 2.0 until 21, then 0.6. Bottom: their product, 0.02, 0.12, 1.20 and 0.18 euros per hour. The areas of its pieces are 0.12, 1.32, 4.80 and 0.54 euros.")
+    hours, p, w = (0, 6, 17, 21, 24), (0.1, 0.3, 0.6, 0.3), (0.2, 0.4, 2.0, 0.6)
+    rows = ((p, 0.7, (0, 0.3, 0.6), "price: euros per kilowatt-hour", "compare"), (w, 2.3, (0, 1, 2), "power: kilowatts", "path"), ([a * b for a, b in zip(p, w)], 1.4, (0, 0.6, 1.2), "cost: euros per hour", "warn"))
+    for i, (vals, top, ys, title, colour) in enumerate(rows):
+        ax = _panel(f, (56, 34 + i * 138, 570, 84), (0, 24.5), (0, top), (2, ys[1]), (0, 6, 12, 17, 21, 24), ys)
+        for a, b, v in zip(hours, hours[1:], vals):
+            _column(ax, a, b, v, colour, 2)
+        ax.label(0, top, title, colour, 13, "start", dx=10, dy=-10, bold=True)
+        if i == 2:
+            for a, b, v, s in zip(hours, hours[1:], vals, ("0.12", "1.32", "4.80", "0.54")):
+                ax.label((a + b) / 2, min(v, 0.5), s, "ink", 13, dy=-11 if v < 1 else 0, bold=True)
+    return f
+
+
+@figure("di-flood")
+def _():
+    f = Fig(660, 290, "The flow of a river in cubic metres per second over 26 hours. It stands at 20, rises along a straight line to 140 at hour 6 after the start of the storm and falls back to 20 at hour 21. A dashed line at 80 cuts off the tip of the triangle, from hour 3 to hour 13.5. The tip is marked with 1.13 million cubic metres.")
+    ax = _panel(f, (58, 34, 570, 200), (-2, 24), (0, 150), (2, 20), (0, 3, 6, 13.5, 21), (0, 20, 80, 140))
+    ax.area([(0, 20), (3, 80), (13.5, 80), (21, 20)], "path")
+    ax.area([(3, 80), (6, 140), (13.5, 80)], "warn")
+    ax.seg(-2, 80, 24, 80, "ink", 1.6, dash=True)
+    f.poly([(ax.X(t), ax.Y(v)) for t, v in ((-2, 20), (0, 20), (6, 140), (21, 20), (24, 20))], "path", None, 3)
+    ax.label(7.2, 98, "basin: 1.13 million m³", "warn", 13, dy=0, bold=True)
+    ax.label(9.5, 50, "carried by the bed", "path", 13, bold=True)
+    ax.label(24, 80, "the bed is full", "ink", 12.5, "end", dy=-10)
+    ax.label(0, 150, "cubic metres per second", "ink", 13, "start", dx=10, dy=-10)
+    ax.label(24, 0, "hours", "ink", 13, "end", dy=33)
+    return f
+
+
+@figure("di-wait")
+def _():
+    f = Fig(700, 310, "Two panels. Left: ten level bars on top of each other, each a tenth high, sorted by length, the longest at the bottom. An upright dashed line at 8 minutes meets three of them. Right: the share of callers still waiting, falling from 1 at 0 minutes through 0.7, 0.4, 0.2 and 0.05 to 0 at 30 minutes, joined by straight lines. The area below is shaded and marked 6.35 minutes.")
+    ax = _panel(f, (46, 40, 290, 210), (0, 21), (0, 1.05), (5, 0.1), (0, 5, 10, 15, 20), (0, 0.5, 1))
+    for k, t in enumerate((19, 13, 9, 6, 4.5, 3.5, 2.5, 1.8, 1.2, 0.6)):
+        ax.area([(0, k / 10), (t, k / 10), (t, k / 10 + 0.1), (0, k / 10 + 0.1)], "path" if k % 2 else "done")
+        ax.seg(t, k / 10, t, k / 10 + 0.1, "ink", 2)
+        ax.seg(0, k / 10 + 0.1, t, k / 10 + 0.1, "ink", 0.7)
+    ax.seg(8, 0, 8, 1, "warn", 1.8, dash=True)
+    ax.label(8, 0.72, "still waiting after 8: three", "warn", 12.5, "start", dx=8, bold=True)
+    ax.label(0, 1.05, "callers", "ink", 13, "start", dx=8, dy=-10)
+    ax.label(21, 0, "minutes", "ink", 12.5, "end", dy=33)
+    pts = ((0, 1), (2, 0.7), (5, 0.4), (10, 0.2), (20, 0.05), (30, 0))
+    bx = _panel(f, (394, 40, 280, 210), (0, 31), (0, 1.05), (5, 0.1), (0, 2, 5, 10, 20, 30), (0, 0.5, 1))
+    bx.area([(0, 0), *pts], "path")
+    f.poly([(bx.X(t), bx.Y(v)) for t, v in pts], "path", None, 3)
+    for t, v in pts:
+        bx.dot(t, v, "ink")
+    bx.label(8, 0.55, "area: 6.35 minutes", "path", 14, "start", bold=True)
+    bx.label(0, 1.05, "share still waiting", "ink", 13, "start", dx=8, dy=-10)
+    bx.label(31, 0, "minutes", "ink", 12.5, "end", dy=33)
+    return f
+
+
+@figure("di-gini")
+def _():
+    f = Fig(690, 330, "Two square panels with the share of the people on the lower edge and the share of the income on the left edge, both from 0 to 1, and a diagonal. Left: the curve x squared below the diagonal, with dots at 0.2, 0.4, 0.6 and 0.8 joined by straight lines, and the area between the diagonal and the lines shaded. Right: two broken lines. One goes from the corner through the point 0.8 and 0.5 to the upper right corner. The other stays at 0 until 0.3 and then rises straight to the upper right corner.")
+    for i in range(2):
+        ax = _panel(f, (52 + i * 336, 34, 240, 240), (0, 1), (0, 1), (0.2, 0.2), (0, 0.2, 0.4, 0.6, 0.8, 1), (0, 0.2, 0.4, 0.6, 0.8, 1))
+        if i == 0:
+            pts = [(k / 5, (k / 5) ** 2) for k in range(6)]
+            ax.area(pts, "warn")
+            ax.plot(lambda x: x * x, "path", 3)
+            f.poly([(ax.X(x), ax.Y(y)) for x, y in pts], "warn", None, 1.6)
+            for x, y in pts[1:5]:
+                ax.dot(x, y, "ink")
+            ax.label(0.52, 0.41, "0.16", "warn", 14, bold=True)
+            ax.label(0.97, 0.1, "*L*(*x*) = *x*²", "path", 14, "end")
+        else:
+            for pts, colour in ((((0, 0), (0.8, 0.5), (1, 1)), "compare"), (((0, 0), (0.3, 0), (1, 1)), "done")):
+                f.poly([(ax.X(x), ax.Y(y)) for x, y in pts], colour, None, 3)
+            ax.dot(0.8, 0.5, "compare")
+            ax.dot(0.3, 0, "done")
+            ax.label(0.03, 0.88, "both: 0.3", "ink", 14, "start", bold=True)
+        ax.seg(0, 0, 1, 1, "muted", 1.6, dash=True)
+        ax.label(0, 1, "share of the income", "ink", 12.5, "start", dx=8, dy=-14)
+        ax.label(1, 0, "share of the people, poorest first", "ink", 12.5, "end", dy=33)
+    return f
+
+
+@figure("di-needle")
+def _():
+    f = Fig(700, 300, "Left: three floor boards, separated by upright lines, with a toothpick as long as a board is wide lying across one of the lines. Its angle to the line is marked theta, and an arrow below shows the width that it covers, d times the sine of theta. Right: a box, 180 degrees wide and d high, with the hump of the sine in it. The area below the hump is shaded and marked crosses. The corners above it are marked misses.")
+    d, x0 = 84, 40
+    for k in range(4):
+        f.line(x0 + k * d, 36, x0 + k * d, 230, "ink", 2)
+    th = math.radians(50)
+    ax0, ay0 = x0 + 1.55 * d, 190
+    bx0, by0 = ax0 + d * math.sin(th), ay0 - d * math.cos(th)
+    f.line(ax0, ay0, bx0, by0, "warn", 6)
+    f.line(ax0, ay0, ax0, ay0 - 60, "muted", 1.4, dash=True)
+    f.arc(ax0, ay0, 34, 40, 90, "ink", 1.6)
+    f.text(ax0 + 17, ay0 - 47, "θ", "ink", 15)
+    f.brace(ax0, bx0, ay0 + 14, "", "warn")
+    f.text(bx0 + 10, ay0 + 20, "*d* sin θ", "warn", 13, "start")
+    f.brace(x0, x0 + d, 236, "*d*")
+    ax = _panel(f, (394, 40, 276, 190), (0, math.pi), (0, 1), (math.pi / 6, 0.25), (0, math.pi / 2, math.pi), (0, 1), lambda v: f"{math.degrees(v):.0f}°", lambda v: "0" if v == 0 else "*d*")
+    ax.area([(0, 0), (0, 1), (math.pi, 1), (math.pi, 0)], "path")
+    _under(ax, math.sin, 0, math.pi, "warn")
+    ax.plot(math.sin, "warn", 3)
+    for s, t in ((0.21, 0.33), (0.52, 0.12), (0.8, 0.51), (1.1, 0.8), (1.3, 0.25), (1.6, 0.62), (1.9, 0.41), (2.2, 0.7), (2.5, 0.22), (2.75, 0.61), (0.3, 0.8), (2.95, 0.45), (0.45, 0.62), (2.4, 0.88), (1.0, 0.14)):
+        ax.f.dot(ax.X(s), ax.Y(t), "ink", 3)
+    ax.label(math.pi / 2, 0.4, "crosses", "warn", 14, dy=8, bold=True)
+    ax.label(0.03, 0.93, "misses", "path", 13, "start", dx=2, bold=True)
+    ax.label(0, 1, "distance to the next joint", "ink", 12.5, "start", dx=8, dy=-14)
+    ax.label(math.pi, 0, "angle θ", "ink", 12.5, "end", dy=33)
+    return f
+
+
+@figure("di-roc")
+def _():
+    f = Fig(660, 400, "A square of ten by ten small squares. A staircase climbs from the lower left corner to the upper right: up two, right one, up three, right two, up one, right one, up one, right one, up one, right three, up one, right one, up one, right one. The 68 small squares below the staircase are shaded. Over the columns stand their heights: 2, 5, 5, 6, 7, 8, 8, 8, 9, 10. Beside the rows, from the bottom to the top, stand their lengths: 10, 10, 9, 9, 9, 7, 6, 5, 2, 1.")
+    x0, y0, c = 120, 48, 29
+    order = "ppnpppnnpnpnpnnnpnpn"
+    heights = [order[:i].count("p") for i, k in enumerate(order) if k == "n"]
+    lengths = [order[i:].count("n") for i, k in enumerate(order) if k == "p"]
+    for j, h in enumerate(heights):
+        for i in range(10):
+            f.rect(x0 + j * c, y0 + (9 - i) * c, c, c, "muted", "path" if i < h else None, 0.8)
+        f.text(x0 + (j + 0.5) * c, y0 - 12, str(h), "compare", 13, bold=True)
+    for i, n in enumerate(lengths):
+        f.text(x0 + 10 * c + 14, y0 + (9.5 - i) * c, str(n), "done", 13, bold=True)
+    pts, x, y = [(x0, y0 + 10 * c)], x0, y0 + 10 * c
+    for k in order:
+        x, y = (x + c, y) if k == "n" else (x, y - c)
+        pts.append((x, y))
+    f.poly(pts, "path", None, 3.5)
+    f.text(x0 + 5 * c, y0 - 32, "heights of the columns: 68", "compare", 13, bold=True)
+    f.text(x0 + 10 * c + 34, y0 + 4.6 * c, "lengths of the", "done", 13, "start", bold=True)
+    f.text(x0 + 10 * c + 34, y0 + 5.2 * c, "layers: 68", "done", 13, "start", bold=True)
+    f.text(x0 + 5 * c, y0 + 10 * c + 18, "well people, by score", "ink", 13)
+    f.text(x0 - 12, y0 + 5 * c, "ill people,", "ink", 13, "end")
+    f.text(x0 - 12, y0 + 5 * c + 17, "by score", "ink", 13, "end")
+    return f

@@ -10,7 +10,7 @@ prereqs:
   - /math/differential-calculus/linear-approximation-and-error-propagation/
   - /math/differential-calculus/the-mean-value-theorem/
 next:
-  - /math/integral-calculus/
+  - /math/integral-calculus/the-definite-integral/
 ---
 
 ## The problem

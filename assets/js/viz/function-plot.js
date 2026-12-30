@@ -1506,6 +1506,47 @@ function pile(p) {
 }
 /* end of pile */
 
+/* An integral from random cuts and random readings: the choice does not matter once every piece is short. */
+const CUTTABLE = {
+  hollow: { label: "x²/12, from 0 to 9", f: (x) => (x * x) / 12, b: 9, total: 20.25, swing: (u, v) => (v * v - u * u) / 12 },
+  root: { label: "2·√x, from 0 to 9", f: (x) => 2 * Math.sqrt(x), b: 9, total: 36, swing: (u, v) => 2 * (Math.sqrt(v) - Math.sqrt(u)) },
+  jump: { label: "a step at 4: −3, then 5, from 0 to 9", f: (x) => (x < 4 ? -3 : 5), b: 9, total: 13, swing: (u, v) => (u < 4 && v >= 4 ? 8 : 0), breaks: 4 },
+};
+
+function cuts(p) {
+  const s = CUTTABLE[p.which] || CUTTABLE.hollow;
+  const n = Math.round(num(p.n, 6, 1, 80));
+  // A small generator of random numbers, so that the same deal always looks the same.
+  let seed = (Math.round(num(p.deal, 1, 1, 50)) * 7919 + n * 104729) % 2147483647;
+  const chance = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  for (let k = 0; k < 5; k++) chance();
+  const xs = [0, ...Array.from({ length: n - 1 }, () => s.b * chance()).sort((u, v) => u - v), s.b];
+  let sum = 0;
+  let doubt = 0;
+  let widest = 0;
+  const prims = [];
+  const dots = [];
+  for (let k = 0; k < n; k++) {
+    const w = xs[k + 1] - xs[k];
+    const at = xs[k] + w * chance();
+    const y = s.f(at);
+    sum += y * w;
+    doubt += s.swing(xs[k], xs[k + 1]) * w;
+    widest = Math.max(widest, w);
+    prims.push({ k: "path", id: `c${k}`, closed: true, fill: true, state: y < 0 ? "warn" : "done", width: 1, points: [[sx(xs[k]), sy(0)], [sx(xs[k]), sy(y)], [sx(xs[k + 1]), sy(y)], [sx(xs[k + 1]), sy(0)]] });
+    if (n <= 30) dots.push({ k: "dot", id: `r${k}`, x: sx(at), y: sy(y), r: 4, state: "active" });
+  }
+  if (s.breaks) prims.push(...curve("base", s.f, "path", { from: 0, to: s.breaks - 1e-6, width: 3 }), ...curve("base2", s.f, "path", { from: s.breaks, to: s.b, width: 3 }));
+  else prims.push(...curve("base", s.f, "path", { from: 0, to: s.b, width: 3 }));
+  prims.push(...dots, note("eq", 0, s.label.split(", from")[0], "path"), note("eq1", 1, `${n === 1 ? "one piece" : `${n} pieces`}, deal ${Math.round(num(p.deal, 1, 1, 50))}`, "muted"));
+  return {
+    prims,
+    caption: `${n === 1 ? "One piece" : `${n} pieces`}, cut at random, with a random reading in each. The sum is ${show(sum, 3)}, and the integral is ${show(s.total, 3)}. The widest piece is ${show(widest, 2)}. The lower and the upper sum for these cuts are ${show(doubt, 2)} apart, so no choice of readings could be further off than that.`,
+    panels: [{ label: "this sum", value: show(sum, 3), state: "done" }, { label: "integral", value: show(s.total, 3), state: "path" }, { label: "off by", value: show(sum - s.total, 3), state: "warn" }, { label: "upper minus lower", value: show(doubt, 3) }],
+  };
+}
+/* end of cuts */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -1636,6 +1677,11 @@ const FAMILIES = {
     title: "A change as a pile of columns",
     fields: [{ name: "which", label: "rate", type: "select", value: "rise", options: Object.entries(RATES).map(([value, one]) => ({ value, label: one.label })) }, { name: "rule", label: "reading", type: "select", value: "left", options: Object.entries(READINGS).map(([value, label]) => ({ value, label })) }, slider("n", "number of pieces n", 1, 60, 1, 4)],
     build: pile,
+  },
+  cuts: {
+    title: "Random cuts, random readings",
+    fields: [{ name: "which", label: "function", type: "select", value: "hollow", options: Object.entries(CUTTABLE).map(([value, one]) => ({ value, label: one.label })) }, slider("n", "number of pieces n", 1, 80, 1, 6), slider("deal", "deal", 1, 50, 1, 1)],
+    build: cuts,
   },
   columns: {
     title: "An area between two staircases",
