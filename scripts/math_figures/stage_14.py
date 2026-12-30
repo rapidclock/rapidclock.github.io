@@ -1796,3 +1796,107 @@ def _():
     f.text(476, ax.Y(71.8) + 17, "parents", "path", 13.5, "start", bold=True)
     f.text(ax.X(71.2), 24, "from children", "done", 13.5, "start", bold=True)
     return f
+
+
+# -- 14.15 Bayesian inference ----------------------------------------------
+
+
+def _beta(x, a, b):
+    """Density of the beta distribution."""
+    if x <= 0 or x >= 1:
+        edge = (x <= 0 and a == 1) or (x >= 1 and b == 1)
+        return (b if x <= 0 else a) if edge else 0.0
+    return math.exp(math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b) + (a - 1) * math.log(x) + (b - 1) * math.log(1 - x))
+
+
+@figure("bi-worlds")
+def _():
+    f = Fig(560, 270, "Six pairs of bars for the worlds 0.5 to 1.0. The left bar of each pair is always 0.167. The right bars are 0.014, 0.035, 0.077, 0.149, 0.269 and 0.456.")
+    ax = _Open(f, (30, 16, 510, 200), (0, 6), (0, 0.5))
+    after = [p**5 for p in (0.5, 0.6, 0.7, 0.8, 0.9, 1.0)]
+    total = sum(after)
+    for i, w in enumerate(after):
+        for x, h, colour in ((i + 0.16, 1 / 6, "muted"), (i + 0.5, w / total, "path")):
+            f.rect(ax.X(x), ax.Y(h), ax.X(x + 0.32) - ax.X(x), ax.Y(0) - ax.Y(h), colour, colour, 1.4)
+        f.text(ax.X(i + 0.66), ax.Y(w / total) - 7, f"{w / total:.2f}", "path", 13, bold=True)
+        f.text(ax.X(i + 0.5), 234, f"{0.5 + 0.1 * i:.1f}", "ink", 13)
+    f.line(ax.X(0), ax.Y(0), ax.X(6), ax.Y(0), "ink", 1.5)
+    f.text(285, 260, "share p of happy guests", "ink", 13.5)
+    f.text(ax.X(0.1), ax.Y(0.19), "before", "muted", 14, "start", bold=True)
+    f.text(ax.X(4.0), ax.Y(0.4), "after five happy guests", "path", 14, "middle", bold=True)
+    return f
+
+
+@figure("bi-houses")
+def _():
+    f = Fig(560, 300, "Two curves over the shares from 0.3 to 1. The curve for the Lantern rises slowly and is highest at 1. The curve for the Harbour is a narrow hill around 0.9.")
+    ax = _Open(f, (30, 14, 500, 232), (0.3, 1.0), (0, 20))
+    for a, b, colour in ((181, 21, "active"), (6, 1, "path")):
+        f.poly([(ax.X(x), ax.Y(y)) for x, y in _under(ax, lambda x, a=a, b=b: _beta(x, a, b), 0.3, 1.0, 200)], colour, colour, 1, closed=True)
+    _curve(ax, lambda x: _beta(x, 181, 21), 0.3, 1.0, "active", 3, 240)
+    _curve(ax, lambda x: _beta(x, 6, 1), 0.3, 1.0, "path", 3, 120)
+    f.line(ax.X(0.3), ax.Y(0), ax.X(1.0), ax.Y(0), "ink", 1.5)
+    for t in range(3, 11):
+        f.text(ax.X(t / 10), 265, f"{t / 10:.1f}", "ink", 12.5)
+    f.text(ax.X(0.825), ax.Y(15), "Harbour, 180 of 200", "active", 14.5, "end", bold=True)
+    f.text(ax.X(0.7), ax.Y(3.2), "Lantern, 5 of 5", "path", 14.5, "end", bold=True)
+    f.text(280, 292, "share p of happy guests", "ink", 13.5)
+    return f
+
+
+@figure("bi-bells")
+def _():
+    f = Fig(560, 270, "Three bells over temperatures from 10 to 33 degrees. The prior is wide and stands at 20. The measurement stands at 26. The posterior is the narrowest and highest and stands at 24.2.")
+    ax = _Open(f, (20, 14, 520, 200), (10, 33), (0, 0.255))
+    post = math.sqrt(36 / 13)
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in _under(ax, lambda x: _bell_at(x, 314 / 13, post), 17, 31, 120)], "path", "path", 1, closed=True)
+    _curve(ax, lambda x: _bell_at(x, 20, 3), 10, 33, "active", 2.8, 140)
+    _curve(ax, lambda x: _bell_at(x, 26, 2), 10, 33, "done", 2.8, 140)
+    _curve(ax, lambda x: _bell_at(x, 314 / 13, post), 10, 33, "path", 3.2, 140)
+    f.line(ax.X(10), ax.Y(0), ax.X(33), ax.Y(0), "ink", 1.5)
+    for t in (10, 15, 20, 25, 30):
+        f.text(ax.X(t), 233, str(t), "ink", 12.5)
+    f.text(ax.X(17.2), ax.Y(0.12), "prior", "active", 14.5, "end", bold=True)
+    f.text(ax.X(27.9), ax.Y(0.15), "measurement", "done", 14.5, "start", bold=True)
+    f.text(ax.X(22.2), ax.Y(0.215), "posterior", "path", 14.5, "end", bold=True)
+    f.text(280, 261, "temperature of the lake, °C", "ink", 13.5)
+    return f
+
+
+@figure("bi-balls")
+def _():
+    f = Fig(560, 150, "A line from 0 to 1 with eight balls. The sixth from the left is marked as p. Five balls lie to its left and are hits, two lie to its right and are misses. Below the line the nine gaps are numbered from 1 to 9.")
+    places = [0.07, 0.19, 0.27, 0.42, 0.53, 0.66, 0.79, 0.91]
+    X = lambda t: 24 + 512 * t  # noqa: E731
+    f.line(X(0), 70, X(1), 70, "ink", 2)
+    for t, name in ((0, "0"), (1, "1")):
+        f.line(X(t), 62, X(t), 78, "ink", 2)
+        f.text(X(t), 52, name, "ink", 13)
+    edges = [0, *places, 1]
+    for i, (a, b) in enumerate(zip(edges, edges[1:])):
+        f.text(X((a + b) / 2), 101, str(i + 1), "path" if i < 6 else "muted", 13.5, bold=i < 6)
+    for i, t in enumerate(places):
+        f.dot(X(t), 70, "warn" if i == 5 else "done" if i < 5 else "muted", 9 if i == 5 else 7.5)
+    f.text(X(0.66), 46, "p", "warn", 16, bold=True)
+    f.text(X(0.3), 30, "five hits", "done", 14.5, bold=True)
+    f.text(X(0.85), 30, "two misses", "muted", 14.5, bold=True)
+    f.text(X(0.33), 132, "six gaps on the left of p", "path", 14)
+    f.text(X(0.83), 132, "three on the right", "muted", 14)
+    return f
+
+
+@figure("bi-arms")
+def _():
+    f = Fig(560, 280, "Three densities over the shares from 0 to 1. The first arm is a line rising from 0 to 2. The second is flat at 1. The third falls from 3 to 0.")
+    ax = _Open(f, (30, 14, 500, 210), (0, 1), (0, 3.1))
+    _curve(ax, lambda x: 2 * x, 0, 1, "path", 3.2, 2)
+    _curve(ax, lambda x: 1.0, 0, 1, "active", 3.2, 2)
+    _curve(ax, lambda x: 3 * (1 - x) ** 2, 0, 1, "warn", 3.2, 80)
+    f.line(ax.X(0), ax.Y(0), ax.X(1), ax.Y(0), "ink", 1.5)
+    for t in range(0, 11, 2):
+        f.text(ax.X(t / 10), 243, f"{t / 10:.1f}", "ink", 12.5)
+    f.text(ax.X(0.86), ax.Y(2.0), "one hit", "path", 14.5, "end", bold=True)
+    f.text(ax.X(0.98), ax.Y(0.72), "not tried", "active", 14.5, "end", bold=True)
+    f.text(ax.X(0.2), ax.Y(2.4), "two misses", "warn", 14.5, "start", bold=True)
+    f.text(280, 271, "share p of the arm", "ink", 13.5)
+    return f

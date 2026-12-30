@@ -1525,6 +1525,8 @@
       url: /math/probability-and-statistics/hypothesis-tests-and-p-values/
     - title: Regression
       url: /math/probability-and-statistics/regression/
+    - title: Bayesian Inference
+      url: /math/probability-and-statistics/bayesian-inference/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

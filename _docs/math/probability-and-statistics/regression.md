@@ -8,7 +8,7 @@ prereqs:
   - /math/probability-and-statistics/hypothesis-tests-and-p-values/
   - /math/linear-algebra/orthogonality-and-least-squares/
 next:
-  - /math/probability-and-statistics/
+  - /math/probability-and-statistics/bayesian-inference/
 ---
 
 ## The problem

@@ -163,6 +163,10 @@
   also: ["Bernoulli variables", "Bernoulli distribution"]
   home: /math/probability-and-statistics/random-variables-and-their-distributions/
   definition: "A random variable with the values 1 and 0 only, one yes or no. It is 1 with the probability p."
+- term: "beta distribution"
+  also: ["beta prior"]
+  home: /math/probability-and-statistics/bayesian-inference/
+  definition: "The density on the numbers from 0 to 1 with the form p to the power a − 1 times 1 − p to the power b − 1, up to a constant. It describes a belief about a share that is worth a hits and b misses, and its mean is a/(a + b)."
 - term: "bias"
   auto: false
   home: /math/probability-and-statistics/estimating-parameters/
@@ -453,6 +457,10 @@
 - term: "Cramer's rule"
   home: /math/linear-algebra/determinants/
   definition: "A formula for the unknowns of a system of linear equations. Each unknown is the determinant with the right side in place of its column, divided by the determinant of the matrix."
+- term: "credible interval"
+  also: ["credible intervals"]
+  home: /math/probability-and-statistics/bayesian-inference/
+  definition: "A range that holds the unknown value with a given chance, for somebody who starts from the stated prior. Unlike a confidence interval it speaks about this case and not about the method."
 - term: "critical point"
   also: ["critical points"]
   home: /math/differential-calculus/maxima-and-minima/
@@ -1582,6 +1590,10 @@
 - term: "power series"
   home: /math/series-and-approximation/power-series/
   definition: "A polynomial that never ends: a fixed list of numbers, each multiplied by one more power of x. For every x it is an endless sum, which has a value or has none."
+- term: "precision"
+  auto: false
+  home: /math/probability-and-statistics/bayesian-inference/
+  definition: "One divided by the variance. If two independent sources are mixed by Bayes' rule and both are bells, their precisions add and are the weights of the mean."
 - term: "prediction interval"
   also: ["prediction intervals"]
   home: /math/probability-and-statistics/regression/
@@ -1737,6 +1749,10 @@
   also: ["regression towards the mean"]
   home: /math/probability-and-statistics/regression/
   definition: "Cases chosen because they were extreme are less extreme when the same thing is measured again, without any cause. It happens whenever the correlation of the two measurements is below 1."
+- term: "regret"
+  auto: false
+  home: /math/probability-and-statistics/bayesian-inference/
+  definition: "What a rule has lost, in the sum over all decisions, against somebody who knew the best choice from the start."
 - term: "related rates"
   home: /math/differential-calculus/implicit-differentiation-and-related-rates/
   definition: "Rates of quantities that change together and are tied by a relation that holds at every moment. Differentiating the relation gives an equation between the rates, so that one of them follows from the others."
@@ -2089,6 +2105,9 @@
   also: ["theorems"]
   home: /math/reading-and-reasoning/definitions-theorems-proofs/
   definition: "A statement that has been proved."
+- term: "Thompson sampling"
+  home: /math/probability-and-statistics/bayesian-inference/
+  definition: "A rule for choosing again and again between things with unknown shares: draw one number from the posterior of each and take the largest. It tries out as long as there is doubt."
 - term: "time constant"
   also: ["time constants"]
   home: /math/exponentials-and-logarithms/the-number-e/

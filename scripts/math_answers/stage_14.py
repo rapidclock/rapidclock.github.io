@@ -1025,3 +1025,82 @@ def _(a):
     rows, cols = [sum(r) for r in couples], [sum(c) for c in zip(*couples)]
     a("paper couples", sum(rows) == 205 and 12 + 14 == 26 and 9 + 18 == 27 and _all([((rows[0] * cols[0] + rows[2] * cols[2]) / 205, "26"), ((rows[2] * cols[0] + rows[0] * cols[2]) / 205, "26")]), says="By pure chance one expects 26 couples of each kind.")
     a("code", _all([(4.84 / (1 - 2 / 9), "6.2"), (root(4.84 / (1 - 2 / 9)), "2.5")]), says="so V = 4.84/(1 − 2/9) = 6.2 and σ = 2.5")
+
+
+# ----- 14.15 Bayesian inference -----
+
+
+def _beyond(x, a, b):
+    """P(p > x) for Beta(a, b) with whole a and b: at most a - 1 hits in a + b - 1 tries."""
+    return sum(_some_of(a + b - 1, x)[:a])
+
+
+def _in_a_row(a, b, m):
+    """Chance of m hits in a row, starting from Beta(a, b)."""
+    out = F(1)
+    for i in range(m):
+        out *= F(a + i, a + b + i)
+    return out
+
+
+def _mixed(*sources):
+    """Mean and sigma from independent bells (mean, sigma)."""
+    weight = sum(1 / s**2 for _, s in sources)
+    return sum(m / s**2 for m, s in sources) / weight, 1 / math.sqrt(weight)
+
+
+@page(S + "bayesian-inference/")
+def _(a):
+    root, ln, exp, fact = math.sqrt, math.log, math.exp, math.factorial
+    worlds = [p / 10 for p in range(5, 11)]
+    like = [p**5 for p in worlds]
+    a("six worlds", _all([(sum(like), "2.195"), *((v, s) for v, s in zip(like, ("0.031", "0.078", "0.168", "0.328", "0.590", "1.000"))), *((v / sum(like), s) for v, s in zip(like, ("0.014", "0.035", "0.077", "0.149", "0.269", "0.456"))), (sum(p * v for p, v in zip(worlds, like)) / sum(like), "0.90")]), says="| 0.9 | 0.590 | 0.269 |")
+    a("means", _all([(6 / 7, "0.857"), (181 / 202, "0.896"), (13 / 15, "0.867"), (188 / 210, "0.895"), (root(0.16 / 11), "0.12")]), says="The Harbour: 181/202 = 0.896.")
+    a("which is better", _all([(float(_in_a_row(181, 21, 6)), "0.522"), (1 - float(_in_a_row(181, 21, 6)), "0.48"), (0.05 ** (1 / 6), "0.61"), (_beyond(0.851, 181, 21), "0.97"), (1 - _beyond(0.934, 181, 21), "0.97")]), says="So the Lantern is better with 48 per cent.")
+    a("try it", _all([(6 / 7, "0.86"), (25 / 45, "0.56"), (200 / 240, "0.83")]), says="The mean falls from 0.86 to 0.56.")
+    a("lake", _all([(_mixed((20, 3), (26, 2))[0], "24.2"), (_mixed((20, 3), (26, 2))[1], "1.7")]) and F(1, 9) + F(1, 4) == F(13, 36), says="(4 · 20 + 9 · 26)/13 = 24.2 °C")
+    area = lambda n, k: _area(lambda p: p**k * (1 - p) ** (n - k), 0, 1, 4000)  # noqa: E731
+    a("area", all(close(area(n, k), fact(k) * fact(n - k) / fact(n + 1), rel=1e-6) for n, k in ((5, 5), (7, 5), (10, 3))) and close(_beyond(0.8, 6, 1), 1 - 0.8**6), says="so 1 − 0.8⁶ = 0.74")
+
+    a("ex1", _all([(5 / 60, "0.083"), (4 / 22, "0.18"), (_beyond(0.1, 5, 55), "0.285"), (_beyond(0.1, 4, 18), "0.848"), (_beyond(0.009, 2, 38), "0.95"), (1 - _beyond(0.116, 2, 38), "0.95")]) and [round(v, 3) for v in _some_of(59, 0.1)[:5]] == [0.002, 0.013, 0.042, 0.089, 0.139], says="0.109 + 0.255 + 0.284 + 0.200 = 0.848")
+    one, two = _mixed((1840, 30), (1900, 20)), _mixed((1840, 30), (1900, 20), (1870, 10))
+    a("ex2", _all([(one[0], "1881.5"), (one[1], "17"), (two[0], "1873"), (two[1], "8.6"), (_mixed((1840, 30), (2100, 20))[0], "2020"), (root(1300), "36"), (260 / 36, "7")]), says="So (13 · 1,881.5 + 36 · 1,870)/49 = 1,873 m")
+    a("ex3", _all([(1 / 502, "0.002"), (0.99**500, "0.007"), (0.9999**500, "0.95"), ((1 - 1 / 5e6) ** 500, "1.00"), (exp(-3), "0.05")]), says="since 0.99⁵⁰⁰ = 0.007")
+
+    a(1, _all([(8 / 12, "0.67"), (71 / 102, "0.70"), (_beyond(0.5, 1, 4), "0.06"), (_beyond(0.5, 8, 4), "0.89")]) and close(_beyond(0.5, 1, 4), 1 / 16), says="(a) Beta(1, 4), 0, 0.2. (b) Beta(8, 4), 0.7, 0.67. (c) Beta(71, 31), 0.7, 0.70. (d) 0.06 and 0.89.")
+    a(2, 0.8 < 13 / 15 < 1, says="(a) true, (b) true, (c) false, (d) false, (e) false, (f) false.")
+    prior, seen = [0.5, 0.3, 0.2], []
+    for k in (5, 7):
+        prior = [w * exp(-m) * m**k / fact(k) for w, m in zip(prior, (3, 6, 9))]
+        seen.append(sum(prior))
+        prior = [w / seen[-1] for w in prior]
+        seen.append(prior)
+    a(3, _all([(seen[0], "0.1107"), *zip(seen[1], ("0.46", "0.44", "0.11")), *zip(seen[3], ("0.12", "0.73", "0.16"))]), says='(a) 0.46, 0.44, 0.11. (b) 0.12, 0.73, 0.16. (c) "Three", with great certainty.')
+    a(4, _all([(560 / 1100, "0.509"), (61 / 102, "0.598"), (1100 / 2000, "0.55"), (601 / 1002, "0.600")]), says="(a) 0.509 and 0.598. (b) 0.55 and 0.600. (c) A strong belief in fair coins. Not for a drawing pin.")
+    a(5, _in_a_row(5, 1, 2) == F(5, 7) and _in_a_row(5, 1, 100) == F(5, 105) and _all([(5 / 6, "0.83"), (5 / 7, "0.714"), (25 / 36, "0.694"), (5 / 105, "0.048"), (0.833**100 * 1e8, "1")]), says="(a) 0.83. (b) 0.714; a good day is news. (c) 0.048 against 0.00000001. (d) Six happy guests in a row.")
+    a(6, _in_a_row(3, 2, 4) == F(3, 14) and _all([(1 - 3 / 14, "0.786")]), says="(a) 0.786. (b) 0.5. (c) Hardly any evidence; the prior forgets that medicines resemble each other.")
+    takers = [(1, 1), (9, 10), (170, 200), (45, 60)]
+    a(7, _all([((22.5 + g) / (30 + n), s) for (g, n), s in zip(takers, ("0.758", "0.788", "0.837", "0.75"))] + [(100 * 30 / (30 + n), s) for (_, n), s in zip(takers[:3], ("97", "75", "13"))]), says="(a) 0.837, 0.788, 0.758, 0.75: Cleo, Bo, Ade, Dani. (b) 97, 75, 13 per cent of the distance. (c) The same way back.")
+    after = lambda k: _area(lambda v: v ** (4 + k) * exp(-2 * v), 0, 60) / _area(lambda v: v ** (3 + k) * exp(-2 * v), 0, 60)  # noqa: E731
+    a(8, close(after(11), 7.5, rel=1e-6) and close(after(0), 2, rel=1e-6), says="(a) As shown. (b) 2 + k/2. (c) 7.5 and 2.")
+    a(9, _all([(45 / 1024, "0.044"), (_beyond(0.5, 9, 3), "0.967"), (2 * 0.967 / 11, "0.176"), (0.176 / 0.044, "4"), (100 * 4 / 13, "31"), (45 * 0.8**8 * 0.2**2, "0.302"), (0.302 / 0.044, "6.9")]), says="(a) 0.044. (b) 0.176. (c) 4, so 4 : 9 or 31 per cent. (d) The evidence is much weaker than 0.055 sounds.")
+    a(10, _all([(388 * 20 ** (1 / 7), "595"), (388 * 2 ** (1 / 7), "428")]), says="(a) As shown. (b) 595. (c) 388 and 428. (d) No posterior without a real prior.")
+    a(11, _all([(root(0.09 / 200), "0.0212"), (0.9 - 1.96 * 0.0212, "0.858"), (0.9 + 1.96 * 0.0212, "0.942"), (root(0.896 * 0.104 / 203), "0.0214")]) and close(_beyond(0.8505, 181, 21), 0.975, abs_=0.001) and close(_beyond(0.9342, 181, 21), 0.025, abs_=0.001), says='(a) −n/(q(1 − q)). (b) √(q(1 − q)/n). (c) 0.858 to 0.942, as the net. (d) It says "certainly 1", which is nonsense.')
+    # Draw the share from the flat prior, then five guests: the 95 per cent range x > 0.05^(1/(k+1)) is exact on the average.
+    rng = random.Random(1415)
+    caught = 0
+    for _ in range(20000):
+        p = rng.random()
+        k = sum(rng.random() < p for _ in range(5))
+        caught += _beyond(p, k + 1, 6 - k) < 0.95
+    a(12, close(caught / 20000, 0.95, abs_=0.006), says="(a) Group the houses by their data. (b) No, only on the average over the prior. (c) The promise is lost.")
+    a(13, close(2.1 + 7.8 + 18.9, 28.8) and _all([(28.8 / 14, "2.06"), (28.8 / 15, "1.92"), (14 * 2.057 / 15, "1.92")]), says="(a) As shown. (b) Σxy/(Σx² + λ), 1.92 in place of 2.06. (c) Least squares, and 0. (d) That large weights are unlikely.")
+
+    third = _area(lambda x: 3 * (1 - x) ** 2 * x**3, 0, 1, 4000)
+    second = _area(lambda x: x**2 * (1 - (1 - x) ** 3), 0, 1, 4000)
+    first = _area(lambda x: 2 * x * x * (1 - (1 - x) ** 3), 0, 1, 4000)
+    a("three arms", _all([(third, "0.05"), (second, "0.317"), (first, "0.633")]) and close(first + second + third, 1, rel=1e-6), says="First arm: the rest, 0.633.")
+    gap = lambda p, q: p * ln(p / q) + (1 - p) * ln((1 - p) / (1 - q))  # noqa: E731
+    a("lower bound", _all([(gap(0.4, 0.5), "0.0201"), (0.1 / gap(0.4, 0.5), "4.97"), (0.9 / gap(0.4, 0.5), "44.7"), (ln(10000), "9.21"), (44.7 * 9.21, "412"), (455 / 412, "1.10"), (0.18 / gap(0.48, 0.5) * ln(10), "518"), (0.20 / gap(0.48, 0.5) * ln(10), "575")]), says="So the bound rises by 412.")
+    var = lambda x, y: x * y / ((x + y) ** 2 * (x + y + 1))  # noqa: E731
+    a("reshaping", _all([(var(5, 5), "0.0227"), (var(10, 10), "0.0119"), (var(10, 10) / var(5, 5), "0.52"), (var(100, 100) / var(50, 50), "0.50")]), says="Beta(5, 5) has 0.0227 and Beta(10, 10) has 0.0119")

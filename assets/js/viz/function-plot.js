@@ -3362,6 +3362,76 @@ function hourglass(p) {
 }
 /* end of hourglass */
 
+/* Belief: a beta prior, some happy and unhappy guests, and the posterior; what was believed is worth a number of guests. */
+function belief(p) {
+  const h = Math.round(num(p.h, 5, 0, 200));
+  const u = Math.round(num(p.u, 0, 0, 60));
+  const a = Math.round(num(p.a, 1, 1, 40));
+  const b = Math.round(num(p.b, 1, 1, 40));
+  const LG = (z) => {
+    const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.001208650973866179, -0.000005395239384953];
+    let y = z;
+    const t = z + 5.5 - (z + 0.5) * Math.log(z + 5.5);
+    let s = 1.000000000190015;
+    for (const k of c) s += k / ++y;
+    return -t + Math.log((2.5066282746310005 * s) / z);
+  };
+  const dens = (x, m, k) => {
+    if (x <= 0) return m === 1 ? k : 0;
+    if (x >= 1) return k === 1 ? m : 0;
+    return Math.exp(LG(m + k) - LG(m) - LG(k) + (m - 1) * Math.log(x) + (k - 1) * Math.log(1 - x));
+  };
+  const N = 400;
+  const curve = (m, k) => {
+    const v = [];
+    for (let i = 0; i <= N; i++) v.push(dens(i / N, m, k));
+    return v;
+  };
+  const before = curve(a, b);
+  const news = curve(h + 1, u + 1);
+  const after = curve(a + h, b + u);
+  const top = Math.max(...before, ...news, ...after, 1.6);
+  const X = (i) => 40 + (500 * i) / N;
+  const Y = (v) => 366 - (330 * v) / top;
+  const line = (v) => v.map((q, i) => [X(i), Y(q)]);
+  const m = a + h;
+  const k = b + u;
+  const mean = m / (m + k);
+  let area = 0;
+  let low = null;
+  let high = null;
+  const total = after.reduce((s, v, i) => s + (i ? (v + after[i - 1]) / 2 : 0), 0);
+  for (let i = 1; i <= N; i++) {
+    const old = area;
+    area += (after[i] + after[i - 1]) / 2 / total;
+    const at = (q) => (i - 1 + (q - old) / (area - old)) / N;
+    if (low === null && area >= 0.025) low = at(0.025);
+    if (high === null && area >= 0.975) high = at(0.975);
+  }
+  const prims = [];
+  prims.push({ k: "path", id: "fill", points: [[X(0), Y(0)], ...line(after), [X(N), Y(0)]], closed: true, fill: true, state: "path", width: 0 });
+  prims.push({ k: "path", id: "before", points: line(before), state: "active", width: 2.6, dashed: true });
+  if (h + u > 0) prims.push({ k: "path", id: "news", points: line(news), state: "done", width: 2.2 });
+  prims.push({ k: "path", id: "after", points: line(after), state: "path", width: 3.4 });
+  prims.push({ k: "path", id: "ax", points: [[40, 366], [540, 366]], state: "muted", width: 1.4 });
+  for (let v = 0; v <= 10; v += 2) prims.push({ k: "text", id: `t${v}`, x: 40 + 50 * v, y: 384, text: show(v / 10, 1), size: 13, state: "muted" });
+  prims.push({ k: "path", id: "mean", points: [[40 + 500 * mean, 366], [40 + 500 * mean, 352]], state: "path", width: 4 });
+  prims.push({ k: "text", id: "l1", x: 52, y: 32, text: "before", size: 14, state: "active", anchor: "start" });
+  if (h + u > 0) prims.push({ k: "text", id: "l2", x: 52, y: 52, text: "news alone", size: 14, state: "done", anchor: "start" });
+  prims.push({ k: "text", id: "l3", x: 52, y: h + u > 0 ? 72 : 52, text: "after", size: 14, state: "path", anchor: "start" });
+  const share = h + u > 0 ? `${h} of ${h + u} happy` : "no guests yet";
+  return {
+    prims,
+    caption: `The belief is worth ${a + b} guests, the news brings ${h + u} (${share}). So the belief has ${show((100 * (a + b)) / (a + b + h + u), 0)} per cent of the weight. After the news it is Beta(${m}, ${k}).`,
+    panels: [
+      { label: "mean before", value: show(a / (a + b), 2) },
+      { label: "mean after", value: show(mean, 2) },
+      { label: "middle 95 % after", value: `${show(low, 2)} to ${show(high, 2)}` },
+    ],
+  };
+}
+/* end of belief */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -6039,6 +6109,17 @@ const FAMILIES = {
       slider("turn", "draw", 1, 50, 1, 1),
     ],
     build: hourglass,
+  },
+  belief: {
+    own: true,
+    title: "What a belief is worth",
+    fields: [
+      slider("h", "happy guests", 0, 200, 1, 5),
+      slider("u", "unhappy guests", 0, 60, 1, 0),
+      slider("a", "prior, happy", 1, 40, 1, 1),
+      slider("b", "prior, unhappy", 1, 40, 1, 1),
+    ],
+    build: belief,
   },
   columns: {
     title: "An area between two staircases",
