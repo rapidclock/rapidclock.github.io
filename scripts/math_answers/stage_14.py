@@ -90,3 +90,91 @@ def _(a):
     tail = sum(math.comb(100, k) for k in range(91, 101))
     pairs = math.comb(30_000_000, 2)
     a("paper work", _all([(tail / 1e12, "2.11"), (math.comb(100, 91) / 1e12, "1.90"), (2**100 / 1e30, "1.268"), (tail / 2**100 * 1e18, "1.66"), (pairs / 1e14, "4.5"), (pairs * tail / 2**100 * 1e4, "7.5"), (sum(math.comb(50, k) for k in range(46, 51)) / 2**50 * 1e10, "2.23"), (4.5e14 * 2.23e-10 / 1e5, "1.0")]), says="*Less than one in a thousand, for all pairs together.*")
+
+
+# ----- 14.2 conditional probability and Bayes' rule -----
+
+
+def _after(prior, *ratios):
+    """The probability after independent news, by odds."""
+    odds = prior / (1 - prior)
+    for r in ratios:
+        odds *= r
+    return odds / (1 + odds)
+
+
+def _bayes(*causes):
+    """Each cause is (prior, likelihood). The posteriors, in the same order."""
+    whole = sum(p * q for p, q in causes)
+    return [p * q / whole for p, q in causes]
+
+
+@page(S + "conditional-probability-and-bayes-rule/")
+def _(a):
+    a("problem", rounds_to(90 / 189, "0.476") and close(_after(0.01, 90), 90 / 189), says=r"\frac{90}{189} = 0.476")
+    a("step 2", _all([(99 / 189, "0.524")] + [(100 * _after(b, 90), s) for b, s in ((0.001, "8"), (0.01, "48"), (0.1, "91"), (0.3, "97"))]), says="| 0.1 | 8 per cent |")
+    a("step 3", _all([(0.01 * 0.9 + 0.99 * 0.01, "0.0189"), (0.009 / 0.0189, "0.476")]), says="0.009 + 0.99 · 0.01 = 0.0189 below")
+    a("step 4", _all([(0.10 / 0.99, "0.101"), (99 * 0.99 / 0.10 / 10, "98")]), says="It turns 1 : 99 into about 1 : 980.")
+    a("step 5", _all([(100 * _after(0.01, 90, 90), "98.8"), ((0.01 * 0.81 + 0.99 * 1e-4) / 0.0189, "0.434"), (0.0189, "0.019")]), says="(0.434 instead of 0.019)")
+
+    keys = _bayes((0.60, 0.2), (0.30, 1), (0.10, 1))
+    then = _bayes((0.60, 0.2), (0.30, 0.1), (0.10, 1))
+    a("ex1", _all([(keys[0], "0.23"), (keys[1], "0.58"), (keys[2], "0.19"), (then[0], "0.48"), (then[1], "0.12"), (then[2], "0.40")]), says="So the car has 0.48, the jacket 0.12, the office 0.40.")
+    coin = lambda n: _bayes((F(1, 10), 1), (F(9, 10), F(1, 2) ** n))[0]
+    a("ex2", [coin(1), coin(3), coin(5)] == [F(2, 11), F(8, 17), F(32, 41)] and coin(3) < F(1, 2) < coin(4) and _all([(2 / 11, "0.18"), (8 / 17, "0.47"), (32 / 41, "0.78")]), says="So from the fourth head on it is more likely than not.")
+    third = F(1, 3)
+    show = [(prize, box) for prize in (1, 2, 3) for box in (2, 3) for _ in range(1 if prize == 1 else 2) if box != prize]
+    a("ex3", _bayes((third, F(1, 2)), (third, 1), (third, 0)) == [F(1, 3), F(2, 3), 0] and _part(lambda prize, box: prize == 2, [o for o in show if o[1] == 3]) == F(2, 3) and _bayes((third, 1), (third, 1), (third, 0))[1] == F(1, 2), says="that is ⅓ for box 1 and ⅔ for box 2")
+
+    table = {"bus": (18, 42), "car": (21, 79), "bicycle": (6, 34)}
+    late, total = sum(v[0] for v in table.values()), sum(sum(v) for v in table.values())
+    a(1, (late, total) == (45, 200) and F(18, 60) == F(3, 10) and F(18, 45) == F(2, 5) and F(18, 200) == F(9, 100) and F(21, 100) != F(45, 200) and close(0.40 * 0.225, 0.09), says="(a) 0.30. (b) 0.40. (c) 0.09. (d) Not exactly.")
+    given = lambda event, news: _part(event, [o for o in PAIRS if news(*o)])
+    both = lambda i, j: i == j == 6
+    a(2, [_part(both), given(both, lambda i, j: i == 6), given(both, lambda i, j: 6 in (i, j)), given(both, lambda i, j: i + j >= 10)] == [F(1, 36), F(1, 6), F(1, 11), F(1, 6)], says="(a) 1/36. (b) 1/6. (c) 1/11. (d) 1/6.")
+    wet, dry = _bayes((0.3, 0.4), (0.7, 0.1)), _bayes((0.3, 0.6), (0.7, 0.9))
+    a(3, _all([(0.3 * 0.4 + 0.7 * 0.1, "0.19"), (wet[0], "0.632"), (dry[0], "0.222")]) and close(0.19 * wet[0] + 0.81 * dry[0], 0.3), says="(a) 0.19. (b) 0.632. (c) 0.222.")
+    odds = lambda q: F(q) / (1 - F(q))
+    a(4, [odds("0.2"), odds("0.5"), odds("0.75"), odds("0.001")] == [F(1, 4), 1, 3, F(1, 999)] and rounds_to(40 / 41, "0.976") and close(_after(1 / 201, 50), 0.2) and F(500, 2500) == F(1, 5) and close(5 * 0.2, 1), says="(a) 1 : 4, 1 : 1, 3 : 1, 1 : 999. (b) 0.6, 0.1, 0.976. (c) 0.2. (d) 10,000. (e) The old odds.")
+    even, six = (lambda i, j: i % 2 == 0), (lambda i, j: j == 6)
+    a(5, _part(lambda i, j: even(i, j) and not six(i, j)) == F(15, 36) == F(1, 2) * F(5, 6) and all(given(even, n) >= _part(lambda i, j, n=n: even(i, j) and n(i, j)) for n in (six, both)), says="True: (a), (b), (d), (f). False: (c), (e).")
+    a(6, rounds_to(_after(1 / 5e6, 1e6), "0.167") and _all([(5 / 200, "0.025"), (40 / 41, "0.976"), (_after(1 / 5e6, 1e6, 200), "0.976")]), says="(a) It is the chance of a match for an innocent person. (b) 1/6. (c) 40 : 1.")
+    alarm = lambda wanted, others, wrong: (0.8 * wanted, others * wrong)
+    parts = [alarm(2, 299998, 1e-3), alarm(2, 299998, 1e-4), alarm(1, 49, 1e-3)]
+    a(7, rounds_to(sum(parts[0]), "302") and _all([(g / (g + b), s) for (g, b), s in zip(parts, ("0.0053", "0.051", "0.94"))]) and rounds_to(sum(parts[0]) / 16, "19") and rounds_to(299998 / 1600, "187.5"), says="(a) About 302, of which 1.6 are right. (b) 0.5 per cent. (c) 5 per cent. (d) 94 per cent.")
+    small, large = {"A": (81, 87), "B": (234, 270)}, {"A": (192, 263), "B": (55, 80)}
+    rate = lambda group: [100 * group[k][0] / group[k][1] for k in "AB"]
+    whole = [100 * (small[k][0] + large[k][0]) / (small[k][1] + large[k][1]) for k in "AB"]
+    a(8, _all([(v, s) for v, s in zip(rate(small) + rate(large) + whole, ("93", "87", "73", "69", "78", "83"))]) and _all([(0.2486 * 0.931, "0.2314"), (0.7514 * 0.730, "0.5485"), (87 / 350, "0.2486"), (263 / 350, "0.7514")]), says="(a) A for both. (b) B. (c) A got the hard cases. (d) A.")
+    places = [(food, view) for food in (0, 1) for view in (0, 1) for _ in range(25)]
+    seen = [o for o in places if any(o)]
+    a(9, len(seen) == 75 and _part(lambda f, v: f, [o for o in seen if o[1]]) == F(1, 2) and _part(lambda f, v: f, [o for o in seen if not o[1]]) == 1 and _part(lambda f, v: f, [o for o in places if o[1]]) == F(1, 2), says="(a) ½. (b) All. (c) The selection made the rule.")
+    a(10, close(1 - 0.95 * 0.9 * 0.95, 0.18775) and close(0.05 + 0.095 + 0.95 * 0.9 * 0.05, 0.18775) and rounds_to(0.095 / 0.18775, "0.506"), says="(a) 0.188. (b) 0.51. (c) Ask before you complain.")
+    coins = list(itertools.product("HT", repeat=2))
+    three = [lambda b, r: b == "H", lambda b, r: r == "H", lambda b, r: b == r]
+    a(11, all(_part(lambda *o, x=x, y=y: x(*o) and y(*o), coins) == F(1, 4) for x, y in itertools.combinations(three, 2)) and _part(lambda *o: all(e(*o) for e in three), coins) == F(1, 4) != F(1, 8), says="(b) ¼ against ⅛. (c) The product rule for every group. (d) No.")
+    ban = lambda r: 10 * math.log10(r)
+    mean = 0.55 * ban(1.1) + 0.45 * ban(0.9)
+    a(12, _all([(ban(2), "3.0"), (ban(90), "19.5"), (ban(0.5), "-3.0"), (ban(1.1), "0.41393"), (ban(0.9), "-0.45757"), (0.55 * 0.41393 - 0.45 * 0.45757, "0.02175"), (mean, "0.0218"), (20 / mean / 10, "92"), (0.005 * 4.343, "0.0217")]), says="(a) 3.0, 10, 19.5, −3.0. (b) 0.414 and −0.458. (c) 0.0218. (d) About 920.")
+    r = 19 / 18
+    win = lambda n, m: (1 - r**n) / (1 - r ** (n + m))
+
+    def ruin(n, m, p):
+        w = [0.0] * (n + m) + [1.0]
+        for _ in range(4000):
+            for k in range(1, n + m):
+                w[k] = p * w[k + 1] + (1 - p) * w[k - 1]
+        return w[n]
+
+    a(13, close(ruin(3, 2, 0.5), 3 / 5, rel=1e-9) and close(ruin(10, 10, 18 / 37), win(10, 10), rel=1e-9) and _all([(win(10, 10), "0.368"), (win(100, 100), "0.0045"), (r**10, "1.717"), (r**100, "222.9")]) and rounds_to(100 * (0.5 - 18 / 37), "1.4"), says="(b) a/(a + b). (c) $$(1 - r^a)/(1 - r^{a+b})$$ with r = q/p. (d) 0.368 and 0.0045.")
+
+    mail = 4 * (0.30 / 0.03) * (0.20 / 0.02) * (0.99 / 0.88)
+    a("paper work", close(mail, 450) and rounds_to(450 / 451, "0.9978") and close(0.999 / 0.001, 999) and close(4 * 10 * 1.125, 45), says="So 450 : 1, and 450/451 = 0.9978.")
+
+    def lines(shown):
+        """All ways to fill the four fields with 251 letters so that the percentages come out."""
+        return [(x, y, u, v) for y in range(1, 40) for u in range(0, 40) for v in range(1, 200) if (x := 251 - y - u - v) > 0 and [f"{100 * q:.1f}" for q in (x / (x + u), x / (x + y), v / (v + y), v / (v + u))] == shown]
+
+    a("paper count", lines(["97.1", "94.3", "87.7", "93.4"]) == [(165, 10, 5, 71)] and lines(["97.6", "94.3", "87.8", "94.7"]) == [(165, 10, 4, 72)] and (172, 3, 0, 76) in lines(["100.0", "98.3", "96.2", "100.0"]), says="*165, 10, 5 and 71.*")
+    a("paper steps", _all([(0.057 / 0.943, "0.0604"), (0.029 / 0.971, "0.0299"), (0.123 / 0.877, "0.1403"), (0.0604 / 0.1403, "0.4305"), (1 + 0.0604 + 0.0299 + 0.4305, "1.5208"), (251 / 1.5208, "165.0"), (165.04 * 0.0604, "10.0"), (165.04 * 0.0299, "4.9"), (165.04 * 0.4305, "71.0")]), says="So a = 251/1.5208 = 165.0")
+    a("paper base", 36 + 9 + 3 + 174 == 222 and _all([(36 / 45, "0.80"), (3 / 177, "0.0169"), (0.8 / (3 / 177), "47"), (100 * 175 / 251, "70"), (100 * 45 / 222, "20"), (5 / 76, "0.0658"), (0.943 / 0.0658, "14.3"), (14.33 * 45 / 177, "3.6"), (100 * _after(45 / 222, (165 / 175) / (5 / 76)), "78"), (100 * _after(175 / 251, (165 / 175) / (5 / 76)), "97")]), says="odds of 3.6 : 1, a precision of 78 per cent")

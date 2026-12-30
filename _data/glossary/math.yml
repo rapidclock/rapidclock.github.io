@@ -136,10 +136,18 @@
 - term: "base case"
   home: /math/advanced-algebra/induction/
   definition: "The first case of a proof by induction, checked by hand."
+- term: "base rate"
+  also: ["base rates"]
+  home: /math/probability-and-statistics/conditional-probability-and-bayes-rule/
+  definition: "How common something is before any test or other news. Without it the result of a test cannot be turned into a probability."
 - term: "basis"
   auto: false
   home: /math/linear-algebra/subspaces-basis-dimension-and-rank/
   definition: "A list of independent vectors that is enough to mix every member of a subspace. All bases of a subspace have the same number of vectors."
+- term: "Bayes' rule"
+  also: ["Bayes' theorem", "Bayes rule"]
+  home: /math/probability-and-statistics/conditional-probability-and-bayes-rule/
+  definition: "The rule that turns a condition round. The probability of a cause given the news is its prior times its likelihood, divided by the sum of these products over all causes."
 - term: "beats"
   auto: false
   home: /math/trigonometry/adding-waves/
@@ -311,6 +319,14 @@
   also: ["condition numbers", "ill-conditioned"]
   home: /math/differential-calculus/linear-approximation-and-error-propagation/
   definition: "The size of the elasticity of a formula at a place: the per cents by which the result changes for each per cent of the input. Where it is large, the formula turns good inputs into poor results, and no care in the arithmetic can repair that."
+- term: "conditional independence"
+  also: ["conditionally independent"]
+  home: /math/probability-and-statistics/conditional-probability-and-bayes-rule/
+  definition: "Two events that are independent once the cause is known, although without this knowledge the one makes the other more likely."
+- term: "conditional probability"
+  also: ["conditional probabilities"]
+  home: /math/probability-and-statistics/conditional-probability-and-bayes-rule/
+  definition: "The probability of A given B: the share of A among only those cases in which B happens. It is P(A and B) divided by P(B)."
 - term: "conditionally convergent"
   home: /math/series-and-approximation/infinite-series/
   definition: "A series is conditionally convergent if it converges although the sizes of its terms have no sum. Another order of the same terms can then give another sum, or none."
@@ -857,6 +873,10 @@
   also: ["indefinite integrals"]
   home: /math/integral-calculus/antiderivatives/
   definition: "The family of all antiderivatives of a function, written with an integral sign without limits. On one unbroken stretch its members differ only by a constant."
+- term: "independent"
+  auto: false
+  home: /math/probability-and-statistics/conditional-probability-and-bayes-rule/
+  definition: "Said of events when the news of one does not change the chance of the other. Then, and only then, the chance of both is the product of the two chances."
 - term: "indeterminate form"
   also: ["indeterminate forms"]
   home: /math/limits-and-continuity/computing-limits/
@@ -978,6 +998,9 @@
   also: ["Laplace’s method"]
   home: /math/series-and-approximation/stirling-and-asymptotic-formulas/
   definition: "A way to estimate an integral over a high, narrow hill: the height at the top, times the width, times √(2π). The width is 1 divided by the root of how strongly the logarithm bends at the top."
+- term: "law of total probability"
+  home: /math/probability-and-statistics/conditional-probability-and-bayes-rule/
+  definition: "Sort all cases by their cause, and add prior times likelihood over all causes. This gives the chance of the event itself."
 - term: "leading coefficient"
   home: /math/functions/polynomial-functions/
   definition: "The number in front of the highest power of a polynomial."
@@ -1008,6 +1031,10 @@
   also: ["likelihoods"]
   home: /math/differential-calculus/exponentials-and-logarithms/
   definition: "The probability that a model gives to the record that was actually observed, read as a function of the model's unknown number. The method of maximum likelihood takes the number for which it is largest."
+- term: "likelihood ratio"
+  also: ["likelihood ratios"]
+  home: /math/probability-and-statistics/conditional-probability-and-bayes-rule/
+  definition: "How many times more likely the news is under one explanation than under the other. The odds are multiplied by it. A ratio of 1 is no evidence."
 - term: "limit"
   also: ["limits"]
   auto: false
@@ -1254,6 +1281,10 @@
   auto: false
   home: /math/functions/transformations/
   definition: "A function whose value at −x is the opposite of its value at x. Half a turn round the origin leaves its graph as it was."
+- term: "odds"
+  auto: false
+  home: /math/probability-and-statistics/conditional-probability-and-bayes-rule/
+  definition: "A probability written as how many for how many. 1 : 99 means one case for every 99 of the other kind, a probability of 0.01."
 - term: "one-sided limit"
   also: ["one-sided limits", "limit from the left", "limit from the right"]
   home: /math/limits-and-continuity/limits-from-tables-and-graphs/
@@ -1389,6 +1420,10 @@
 - term: "positive semidefinite"
   home: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
   definition: "Said of a symmetric matrix whose quadratic form is never negative but may be 0 for other vectors than 0. The smallest eigenvalue is at least 0. Every matrix AᵀA is of this kind."
+- term: "posterior"
+  auto: false
+  home: /math/probability-and-statistics/conditional-probability-and-bayes-rule/
+  definition: "What is believed after the news, prior and news taken together."
 - term: "power"
   also: ["powers"]
   auto: false
@@ -1421,6 +1456,10 @@
   also: ["principal values"]
   home: /math/complex-numbers/the-complex-plane/
   definition: "The one angle, out of all that differ by full turns, between −180° and 180°."
+- term: "prior"
+  auto: false
+  home: /math/probability-and-statistics/conditional-probability-and-bayes-rule/
+  definition: "What was believed before the news came, as a probability or as odds."
 - term: "probability"
   auto: false
   home: /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
@@ -1681,6 +1720,9 @@
   auto: false
   home: /math/linear-algebra/change-of-basis/
   definition: "Two square matrices are similar if they are the same machine in two nets, so if one is P⁻¹AP for the other one, A. They have the same trace, determinant and rank."
+- term: "Simpson's paradox"
+  home: /math/probability-and-statistics/conditional-probability-and-bayes-rule/
+  definition: "A comparison that comes out one way in every single group and the other way in the total, because the groups have different sizes on the two sides."
 - term: "Simpson's rule"
   also: ["Simpson rule", "Simpson sum"]
   home: /math/integral-calculus/numerical-integration/

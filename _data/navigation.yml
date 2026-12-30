@@ -1499,6 +1499,8 @@
     children:
     - title: "Outcomes, Events and the Rules of Probability"
       url: /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
+    - title: Conditional Probability and Bayes' Rule
+      url: /math/probability-and-statistics/conditional-probability-and-bayes-rule/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

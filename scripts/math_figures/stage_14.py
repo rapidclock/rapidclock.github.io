@@ -166,3 +166,122 @@ def _():
         f.text(186, y + 1, "in A and B" if both else "only in B", c, 13.5, "start")
     f.text(104, 12, "a random order", "ink", 13.5)
     return f
+
+
+# -- 14.2 conditional probability and Bayes' rule ----------------------------------
+
+
+@figure("by-crowd")
+def _():
+    f = Fig(610, 296, "One thousand dots. On the left a small block of 10 runners who take the substance, 9 of them marked as positive. On the right a large block of 990 clean runners, 10 of them scattered and marked as positive.")
+    f.text(44, 14, "take it", "ink", 14, bold=True)
+    for k in range(10):
+        x, y = 34 + 20 * (k % 2), 40 + 20 * (k // 2)
+        if k < 9:
+            f.dot(x, y, "warn", 6.5)
+        else:
+            f.circle(x, y, 5.5, "path", "path", 1.6)
+    f.text(44, 152, "9 of 10", "warn", 14, bold=True)
+    f.text(44, 170, "positive", "warn", 14)
+    f.text(352, 14, "clean", "ink", 14, bold=True)
+    rnd = random.Random(1402)
+    spots = [(int(45 * (k + 0.5) / 10 + rnd.uniform(-1.6, 1.6)), rnd.randrange(1, 21)) for k in range(10)]
+    for i in range(45):
+        for j in range(22):
+            if (i, j) not in spots:
+                f.dot(110 + 11 * i, 34 + 11 * j, "path", 2)
+    for i, j in spots:
+        f.circle(110 + 11 * i, 34 + 11 * j, 8, "warn", "warn", 1)
+        f.dot(110 + 11 * i, 34 + 11 * j, "warn", 6.5)
+    f.text(352, 286, "about 10 of 990 positive", "warn", 14, bold=True)
+    return f
+
+
+@figure("by-tree")
+def _():
+    f = Fig(610, 250, "A tree. The upper branch, takes it, has 0.01, and of these 0.90 are positive, which gives 0.0090. The lower branch, clean, has 0.99, and of these 0.01 are positive, which gives 0.0099. Both paths end at positive. The two other paths end at negative.")
+    mid = {"takes it": (72, "0.01", "warn"), "clean": (184, "0.99", "done")}
+    for name, (y, share, c) in mid.items():
+        f.line(20, 128, 122, y, c, 2.6)
+        f.text(58, (128 + y) / 2 + (-14 if y < 128 else 16), share, c, 14, bold=True)
+        f.text(158, y, name, c, 14.5, bold=True)
+    f.line(196, 72, 330, 104, "warn", 3)
+    f.text(262, 74, "0.90", "warn", 14, bold=True)
+    f.line(196, 184, 330, 142, "done", 3)
+    f.text(262, 148, "0.01", "done", 14, bold=True)
+    f.line(196, 72, 330, 26, "muted", 1.6)
+    f.text(338, 26, "negative: 0.0010", "muted", 13.5, "start")
+    f.line(196, 184, 330, 226, "muted", 1.6)
+    f.text(338, 226, "negative: 0.9801", "muted", 13.5, "start")
+    f.rect(336, 84, 262, 78, "active", "active", 2.2)
+    f.text(350, 123, "positive", "active", 15, "start", bold=True)
+    f.text(430, 104, "0.01 · 0.90 = 0.0090", "warn", 14, "start", bold=True)
+    f.text(430, 142, "0.99 · 0.01 = 0.0099", "done", 14, "start", bold=True)
+    f.dot(20, 128, "ink", 5)
+    return f
+
+
+@figure("by-quiz")
+def _():
+    f = Fig(600, 256, "Three rows, one for each place of the prize. Your box is always box 1. Prize in box 1: the quiz master opens box 2 or box 3, so box 3 with one half. Prize in box 2: box 3 must be opened, 1. Prize in box 3: it is never opened, 0.")
+    for k, name in enumerate(("your box 1", "box 2", "box 3")):
+        f.text(190 + 90 * k, 14, name, "ink", 13.5)
+    f.text(512, 14, "opens box 3 with", "ink", 13.5)
+    for row, (prize, chance) in enumerate(((0, "½"), (1, "1"), (2, "0"))):
+        y = 72 + 76 * row
+        f.text(12, y, f"prize in {prize + 1}", "path", 14.5, "start", bold=True)
+        for k in range(3):
+            x = 190 + 90 * k
+            colour = "active" if k == 0 else "ink"
+            f.rect(x - 30, y - 22, 60, 44, colour, "active" if k == 0 else None, 2)
+            if k == prize:
+                f.dot(x, y, "path", 9)
+            elif k > 0:
+                sure = prize == 3 - k
+                f.line(x - 30, y - 22, x + 16, y - 40, "warn", 3.2 if sure else 2.2, dash=not sure)
+                f.text(x, y, "opened" if prize and k != prize else "or this", "warn", 13)
+        f.text(512, y, chance, "warn" if chance != "0" else "muted", 20, bold=True)
+    return f
+
+
+@figure("by-stones")
+def _():
+    f = Fig(288, 262, "Share of patients free of stones. For small stones 93 per cent with A and 87 with B, for large stones 73 and 69. The dot for large stones is big at A and small at B. So the total is 78 for A and 83 for B.")
+    y = lambda v: 226 - (v - 62) * 5.6
+    for v in (70, 80, 90):
+        f.line(36, y(v), 282, y(v), "muted", 0.9)
+        f.text(28, y(v), str(v), "muted", 12.5, "end")
+    a, b = 98, 206
+    for name, va, vb, na, nb, c in (("small", 81 / 87, 234 / 270, 87, 270, "path"), ("large", 192 / 263, 55 / 80, 263, 80, "compare")):
+        f.line(a, y(100 * va), b, y(100 * vb), c, 2)
+        f.dot(a, y(100 * va), c, 0.85 * math.sqrt(na))
+        f.dot(b, y(100 * vb), c, 0.85 * math.sqrt(nb))
+        f.text(258, y(100 * vb) + (-2 if name == "small" else 0), name, c, 13.5, bold=True)
+    f.line(a, y(78), b, y(289 / 3.5), "active", 3, dash=True)
+    for x, v, anchor in ((a - 22, 78, "end"), (b + 22, 289 / 3.5, "start")):
+        f.rect(x + (16 if anchor == "end" else -28), y(v) - 5, 12, 10, "active", "solid-active", 1)
+    f.text(76, y(78), "78", "active", 14, bold=True)
+    f.text(230, y(289 / 3.5), "83", "active", 14, bold=True)
+    f.text(a, 246, "A, open", "ink", 13.5)
+    f.text(b, 246, "B, small hole", "ink", 13.5)
+    f.text(152, 9, "free of stones, per cent", "ink", 13)
+    return f
+
+
+@figure("by-view")
+def _():
+    f = Fig(288, 206, "A square of four equal fields with 25 restaurants each. Good food and good view: 25. Good food only: 25. Good view only: 25. The fourth field, neither, is crossed out because you never visit it.")
+    for i, j, name, more in ((0, 0, "food", "and view"), (1, 0, "food", "only"), (0, 1, "view", "only"), (1, 1, "neither:", "forgotten")):
+        x, y = 74 + 106 * i, 28 + 86 * j
+        c = "muted" if i and j else ("done" if not (i or j) else "path")
+        f.rect(x, y, 100, 80, c, None if i and j else c, 2, dash=bool(i and j))
+        f.text(x + 50, y + 22, "25", c, 16, bold=True)
+        f.text(x + 50, y + 44, name, c, 13.5)
+        f.text(x + 50, y + 61, more, c, 13.5)
+    f.text(124, 13, "view", "ink", 13.5)
+    f.text(230, 13, "no view", "ink", 13.5)
+    f.text(66, 60, "good", "ink", 13.5, "end")
+    f.text(66, 77, "food", "ink", 13.5, "end")
+    f.text(66, 146, "bad", "ink", 13.5, "end")
+    f.text(66, 163, "food", "ink", 13.5, "end")
+    return f

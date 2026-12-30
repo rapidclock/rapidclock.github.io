@@ -9,7 +9,7 @@ prereqs:
   - /math/advanced-algebra/infinite-geometric-series/
   - /math/reading-and-reasoning/sets-and-intervals/
 next:
-  - /math/probability-and-statistics/
+  - /math/probability-and-statistics/conditional-probability-and-bayes-rule/
 ---
 
 ## The problem

@@ -2619,6 +2619,73 @@ function dice(p) {
 }
 /* end of dice */
 
+/* News: what a positive and a negative test do to the odds, on a ruler where equal steps are equal factors. */
+const oddsWords = (odds) => {
+  const round = (v) => (v < 10 ? show(v, 1) : v < 1000 ? show(v, 0) : (Math.round(v / 10) * 10).toLocaleString("en-US"));
+  return odds >= 1 ? `${round(odds)} : 1` : `1 : ${round(1 / odds)}`;
+};
+const oddsShare = (odds) => {
+  const v = (100 * odds) / (1 + odds);
+  return `${v >= 99.9 || v < 0.1 ? show(v, 3) : show(v, 1)} %`;
+};
+
+function news(p) {
+  const base = num(p.base, 1, 0.1, 50) / 100;
+  const hit = num(p.hit, 90, 50, 99) / 100;
+  const wrong = num(p.wrong, 1, 0.1, 20) / 100;
+  const before = base / (1 - base);
+  const up = hit / wrong;
+  const down = (1 - hit) / (1 - wrong);
+  const X = (odds) => 58 + (Math.min(4, Math.max(-5.2, Math.log10(odds))) + 5.2) * 50.5;
+  const y = 176;
+  const prims = [{ k: "path", id: "ruler", points: [[58, y], [523, y]], state: "path", width: 2 }];
+  const names = { "-4": ["1 : 10,000", "0.01 %"], "-2": ["1 : 100", "1 %"], 0: ["1 : 1", "50 %"], 2: ["100 : 1", "99 %"], 4: ["10,000 : 1", "99.99 %"] };
+  for (let k = -5; k <= 4; k++) {
+    const x = X(10 ** k);
+    prims.push({ k: "path", id: `t${k}`, points: [[x, y - (k % 2 ? 4 : 8)], [x, y + (k % 2 ? 4 : 8)]], state: "path", width: 1.5 });
+    if (names[k]) {
+      prims.push({ k: "text", id: `n${k}`, x: x - (k === 4 ? 14 : 0), y: y + 24, text: names[k][0], size: 13, state: "path" });
+      prims.push({ k: "text", id: `m${k}`, x: x - (k === 4 ? 14 : 0), y: y + 42, text: names[k][1], size: 13, state: "muted" });
+    }
+  }
+  const arrow = (id, from, to, h, state, words) => {
+    const a = X(from);
+    const b = X(to);
+    const s = Math.sign(b - a) || 1;
+    prims.push({ k: "path", id: `${id}l`, points: [[a, h], [b - 7 * s, h]], state, width: 4 });
+    prims.push({ k: "path", id: `${id}h`, points: [[b, h], [b - 12 * s, h - 8], [b - 12 * s, h + 8]], closed: true, fill: true, state, width: 2 });
+    prims.push({ k: "path", id: `${id}d`, points: [[b, h], [b, y]], state, width: 1.5, dashed: true });
+    prims.push({ k: "text", id: `${id}t`, x: a + 9 * s, y: h - 18, text: words, size: 14, state, anchor: s > 0 ? "start" : "end" });
+  };
+  arrow("u", before, before * up, 118, "active", `positive: times ${show(up, up < 10 ? 1 : 0)}`);
+  arrow("w", before, before * down, 62, "done", `negative: times ${show(down, 3)}`);
+  prims.push({ k: "path", id: "bd", points: [[X(before), 62], [X(before), y]], state: "path", width: 1.5, dashed: true });
+  prims.push({ k: "dot", id: "b", x: X(before), y, r: 7, state: "path" });
+  const share = (before * up) / (1 + before * up);
+  const left = 58;
+  const wide = 465;
+  const box = (id, x0, x1, state) => prims.push({ k: "path", id, points: [[x0, 290], [x1, 290], [x1, 322], [x0, 322]], closed: true, fill: true, state, width: 2 });
+  box("g", left, left + share * wide, "warn");
+  box("c", left + share * wide, left + wide, "compare");
+  prims.push({ k: "text", id: "s", x: left, y: 272, text: "all who test positive", size: 14, state: "path", anchor: "start" });
+  prims.push({ k: "text", id: "sg", x: left, y: 342, text: `guilty ${show(100 * share, 1)} %`, size: 14, state: "warn", anchor: "start" });
+  prims.push({ k: "text", id: "sc", x: left + wide, y: 342, text: `clean ${show(100 - 100 * share, 1)} %`, size: 14, state: "compare", anchor: "end" });
+  const people = 100000;
+  const good = people * base * hit;
+  const bad = people * (1 - base) * wrong;
+  const n = (v) => Math.round(v).toLocaleString("en-US");
+  return {
+    prims,
+    caption: `Of 100,000 people ${n(people * base)} are guilty and ${n(good)} of them are found. ${n(bad)} clean ones are accused as well. So ${n(good)} of ${n(good + bad)} accused are guilty.`,
+    panels: [
+      { label: "before", value: `${oddsWords(before)}, ${oddsShare(before)}` },
+      { label: "after a positive test", value: `${oddsWords(before * up)}, ${oddsShare(before * up)}` },
+      { label: "after a negative test", value: `${oddsWords(before * down)}, ${oddsShare(before * down)}` },
+    ],
+  };
+}
+/* end of news */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -5161,6 +5228,16 @@ const FAMILIES = {
       { name: "pick", label: "mark", type: "select", value: "or", options: Object.entries(PICKS).map(([value, [label]]) => ({ value, label })) },
     ],
     build: dice,
+  },
+  news: {
+    own: true,
+    title: "What a test does to the odds",
+    fields: [
+      slider("base", "take it, per cent", 0.1, 50, 0.1, 1),
+      slider("hit", "of these found, per cent", 50, 99, 1, 90),
+      slider("wrong", "clean ones accused, per cent", 0.1, 20, 0.1, 1),
+    ],
+    build: news,
   },
   columns: {
     title: "An area between two staircases",
