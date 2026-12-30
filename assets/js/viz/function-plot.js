@@ -3066,6 +3066,83 @@ function order(p) {
 }
 /* end of order */
 
+/* Two lines in the plane; m times the first is taken away from the second, which turns about the crossing. */
+function hinge(p) {
+  const q = (v, d, lo, hi) => Math.round(num(v, d, lo, hi) * 4) / 4;
+  const m = q(p.m, 0, -2, 4);
+  const a = Math.round(num(p.a, 2, -2, 3) * 2) / 2;
+  const r = Math.round(num(p.r, 2, -5, 8));
+  /* row 1: x + 2y = 6, row 2: a x - y = r */
+  const u = 1.55;
+  const X = (x) => sx(u * (x - 3));
+  const Y = (y) => sy(u * (y - 1.6));
+  const box = [-3.5, 9.5, -2.7, 5.9];
+  const prims = [];
+  const line = (id, A, B, C, state, width, opacity, name) => {
+    const pts = [];
+    const add = (x, y) => {
+      if (x >= box[0] - 1e-9 && x <= box[1] + 1e-9 && y >= box[2] - 1e-9 && y <= box[3] + 1e-9 && !pts.some(([s, t]) => Math.hypot(s - x, t - y) < 1e-6)) pts.push([x, y]);
+    };
+    if (Math.abs(B) > 1e-9) for (const x of [box[0], box[1]]) add(x, (C - A * x) / B);
+    if (Math.abs(A) > 1e-9) for (const y of [box[2], box[3]]) add((C - B * y) / A, y);
+    if (pts.length < 2) return;
+    const [s, t] = pts;
+    prims.push({ k: "edge", id, x1: X(s[0]), y1: Y(s[1]), x2: X(t[0]), y2: Y(t[1]), state, width, opacity });
+    if (name) {
+      const e = s[0] > t[0] || (s[0] === t[0] && s[1] > t[1]) ? s : t;
+      const o = e === s ? t : s;
+      const f = 0.07;
+      prims.push({ k: "text", id: `${id}t`, x: X(e[0] + f * (o[0] - e[0])), y: Y(e[1] + f * (o[1] - e[1])) - 22, text: name, size: 14, state });
+    }
+  };
+  for (let k = -3; k <= 9; k++) prims.push({ k: "edge", id: `gx${k}`, x1: X(k), y1: Y(box[2]), x2: X(k), y2: Y(box[3]), state: "muted", width: k === 0 ? 1.8 : 0.6, opacity: k === 0 ? 0.9 : 0.35 });
+  for (let k = -2; k <= 5; k++) prims.push({ k: "edge", id: `gy${k}`, x1: X(box[0]), y1: Y(k), x2: X(box[1]), y2: Y(k), state: "muted", width: k === 0 ? 1.8 : 0.6, opacity: k === 0 ? 0.9 : 0.35 });
+  const A = a - m;
+  const B = -1 - 2 * m;
+  const C = r - 6 * m;
+  const zero = (v) => Math.abs(v) < 1e-9;
+  const gone = zero(A) && zero(B);
+  line("old", a, -1, r, "muted", 2, 0.9, "");
+  line("one", 1, 2, 6, "path", 3, 1, "row 1");
+  if (!gone) line("new", A, B, C, "active", 3, 1, "row 2");
+  const D = -1 - 2 * a;
+  const s = (v) => show(Math.round(v * 100) / 100 + 0);
+  let cross = "none";
+  if (!zero(D)) {
+    const x = (-6 - 2 * r) / D;
+    const y = (r - 6 * a) / D;
+    cross = `(${s(x)}, ${s(y)})`;
+    if (x > box[0] && x < box[1] && y > box[2] && y < box[3]) prims.push({ k: "dot", id: "c", x: X(x), y: Y(y), r: 6, state: "warn" });
+  } else if (r === -3) cross = "the whole line";
+  const row = (P, Q, R) => {
+    const left = [];
+    if (!zero(P)) left.push(P === 1 ? "x" : P === -1 ? "−x" : `${s(P)}x`);
+    if (!zero(Q)) {
+      const t = Math.abs(Q) === 1 ? "y" : `${s(Math.abs(Q))}y`;
+      left.push(left.length ? `${Q < 0 ? "−" : "+"} ${t}` : `${Q < 0 ? "−" : ""}${t}`);
+    }
+    return `${left.join(" ") || "0"} = ${s(R)}`;
+  };
+  let text;
+  if (gone) text = zero(C) ? "0 = 0. The two rows were the same line, and row 2 has brought nothing new. One unknown stays free." : `0 = ${s(C)}. The lines are parallel and never meet. No solution.`;
+  else if (zero(D)) text = r === -3 ? "The two rows are the same line. Set m to −0.5 to see how the staircase notices." : "The two lines are parallel, and the new one is parallel to both. Set m to −0.5 to see how the staircase notices.";
+  else if (zero(A)) text = `Now x has gone. The line lies flat, and it says y = ${s(C / B)}. That is the staircase.`;
+  else if (zero(B)) text = `Now y has gone. The line stands upright, and it says x = ${s(C / A)}.`;
+  else if (zero(m)) text = "Nothing has been taken away yet. Move m, and row 2 turns about the crossing point.";
+  else text = "The new line is different, but it passes through the same point. No solution is lost, and none is added.";
+  return {
+    prims,
+    caption: text,
+    panels: [
+      { label: "row 1", value: row(1, 2, 6), state: "path" },
+      { label: "row 2 before", value: row(a, -1, r), state: "muted" },
+      { label: "row 2 now", value: row(A, B, C), state: "active" },
+      { label: "crossing", value: cross, state: "warn" },
+    ],
+  };
+}
+/* end of hinge */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -3350,6 +3427,12 @@ const FAMILIES = {
     title: "Does the order matter?",
     fields: [slider("turn", "turn, degrees", -180, 180, 15, 90), slider("wide", "stretch to the side", 0.5, 2, 0.25, 2)],
     build: order,
+  },
+  hinge: {
+    own: true,
+    title: "Take row 1 away from row 2",
+    fields: [slider("m", "m, times row 1", -2, 4, 0.25, 0), slider("a", "x in row 2", -2, 3, 0.5, 2), slider("r", "right side of row 2", -5, 8, 1, 2)],
+    build: hinge,
   },
   columns: {
     title: "An area between two staircases",

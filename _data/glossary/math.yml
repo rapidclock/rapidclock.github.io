@@ -113,6 +113,10 @@
   also: ["area under the ROC curve"]
   home: /math/integral-calculus/the-definite-integral/
   definition: "The area under the ROC curve of a score. It is the probability that a random positive case gets a higher score than a random negative one, with a tie counted as one half."
+- term: "augmented matrix"
+  also: ["augmented matrices"]
+  home: /math/linear-algebra/solving-linear-systems/
+  definition: "The table of a system of linear equations: the matrix A, a dividing line, and the right side b. Each row is one equation without the letters."
 - term: "average rate of change"
   home: /math/functions/reading-a-graph/
   definition: "How much the output changed, divided by how much the input changed. It is the slope of the straight line between two points of the graph."
@@ -595,6 +599,10 @@
   auto: false
   home: /math/advanced-algebra/conic-sections/
   definition: "One of the special points of a conic section. In an ellipse the distances to the two foci always add up to the same length."
+- term: "free unknown"
+  also: ["free unknowns", "free variable", "free variables"]
+  home: /math/linear-algebra/solving-linear-systems/
+  definition: "An unknown whose column has no pivot. It may take any value, and the other unknowns follow from it."
 - term: "frequency"
   also: ["frequencies"]
   home: /math/trigonometry/angles-and-radians/
@@ -610,6 +618,9 @@
 - term: "gamma function"
   home: /math/integral-calculus/functions-defined-by-integrals/
   definition: "Γ(x), the integral of t^(x−1) times e^(−t) from 0 to infinity. It continues the factorial to all positive numbers: Γ(n + 1) = n!."
+- term: "Gaussian elimination"
+  home: /math/linear-algebra/solving-linear-systems/
+  definition: "The orderly way to solve a system of linear equations: use one row to clear the first column below it, leave that row alone, and go on with the rest."
 - term: "generating function"
   home: /math/series-and-approximation/power-series/
   definition: "A function whose power series has the numbers of a list as its coefficients. One formula then carries the whole list."
@@ -664,6 +675,10 @@
 - term: "harmonic series"
   home: /math/series-and-approximation/infinite-series/
   definition: "The series 1 + 1/2 + 1/3 + 1/4 + … Its terms go to 0, and still it has no sum. It is the standard example that small terms alone prove nothing."
+- term: "homogeneous system"
+  also: ["homogeneous systems"]
+  home: /math/linear-algebra/solving-linear-systems/
+  definition: "A system Ax = 0 with zeros on the right. It always has the solution 0; its other solutions are the changes that the machine A does not notice."
 - term: "hyperbola"
   also: ["hyperbolas"]
   home: /math/advanced-algebra/conic-sections/
@@ -909,6 +924,10 @@
   also: ["lower sums"]
   home: /math/integral-calculus/the-definite-integral/
   definition: "A sum of columns in which each piece gets the smallest value that the function takes in it."
+- term: "LU decomposition"
+  also: ["LU factorisation"]
+  home: /math/linear-algebra/solving-linear-systems/
+  definition: "Writing a matrix as a lower triangular matrix times an upper one. L keeps the multipliers of the elimination, U is the staircase, and every new right side becomes cheap."
 - term: "marginal rate"
   also: ["marginal rates"]
   home: /math/functions/functions-in-pieces/
@@ -1111,6 +1130,10 @@
 - term: "piecewise"
   home: /math/functions/functions-in-pieces/
   definition: "Given by different formulas on different stretches of the input."
+- term: "pivot"
+  also: ["pivots"]
+  home: /math/linear-algebra/solving-linear-systems/
+  definition: "The first number of a row that is not 0 in staircase form. It is used to clear the column below it."
 - term: "point of inflection"
   also: ["points of inflection", "inflection point"]
   home: /math/differential-calculus/the-second-derivative/
@@ -1418,6 +1441,10 @@
   auto: false
   home: /math/advanced-algebra/recurrences/
   definition: "A fixed point is stable when values that start near it move towards it."
+- term: "staircase form"
+  also: ["row echelon form"]
+  home: /math/linear-algebra/solving-linear-systems/
+  definition: "A matrix in which every row begins further to the right than the row above, with zeros below the steps. The solutions can be read off from the bottom up."
 - term: "standard basis"
   home: /math/linear-algebra/matrices-as-machines/
   definition: "The vectors with a single 1 and otherwise zeros, one for each place of the list. Every vector is a mixture of them, with its own components as amounts."

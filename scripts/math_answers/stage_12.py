@@ -476,3 +476,105 @@ def _(a):
     a("paper (a)", weights == ((3, 1, 2), (2, 0, 4), (2, 1, 0)) and small == ((7, 2), (2, 2)) and _times(weights, v) == _times(q, small) == ((9, 4), (14, 4), (2, 2)), says="Then (1, 1) times S is (9, 4), (2, 0) times S is (14, 4), and (0, 1) times S is (2, 2) ✓.")
     a("paper (b), (c)", [sum(w) for w in weights] == [_dot(r, (3, 3)) for r in q] and rounds_to(F(4, 6), "0.67") and _times(_flip((*k, (1, 1))), (*v, (2, 2))) == ((9, 4), (4, 4)), says="S becomes the table with the rows (9, 4) and (4, 4), and z becomes (4, 4).")
     a("paper (d), (e)", 784 / 32 == 24.5 and 3072 / 32 == 96 and _all([(300.1 / 61.3, "4.9"), (70.4 / 61.3, "1.15")]) and 3072**2 > 9 * 10**6, says="24.5 for N = 784, and 96 for N = 3072.")
+
+
+# ----- 12.6 solving Ax = b -----
+
+
+def _steps(rows):
+    """The staircase form with every pivot 1 and its column cleared, and the pivot columns."""
+    m = [[F(v) for v in row] for row in rows]
+    top, pivots = 0, []
+    for c in range(len(m[0]) - 1):
+        i = next((i for i in range(top, len(m)) if m[i][c] != 0), None)
+        if i is None:
+            continue
+        m[top], m[i] = m[i], m[top]
+        m[top] = [v / m[top][c] for v in m[top]]
+        m = [row if j == top else [p - row[c] * q for p, q in zip(row, m[top])] for j, row in enumerate(m)]
+        pivots.append(c)
+        top += 1
+    return m, pivots
+
+
+def _family(rows):
+    """One solution and the free directions of an augmented matrix, or None."""
+    m, pivots = _steps(rows)
+    n = len(rows[0]) - 1
+    if any(row[-1] != 0 and not any(row[:-1]) for row in m):
+        return None
+    at = {c: m[r] for r, c in enumerate(pivots)}
+    one = tuple(at[c][-1] if c in at else F(0) for c in range(n))
+    ways = [tuple(-at[c][k] if c in at else F(int(c == k)) for c in range(n)) for k in range(n) if k not in at]
+    return one, ways
+
+
+def _tag(rows, b):
+    """The augmented matrix."""
+    return [(*row, v) for row, v in zip(rows, b)]
+
+
+@page(S + "solving-linear-systems/")
+def _(a):
+    slips = [(1, 2, 1, 75), (2, 5, 3, 182)]
+    a("the slips", _family([*slips, (1, 4, 4, 153)]) == ((25, 18, 14), []) and _apply(((1, 2, 1), (2, 5, 3), (1, 4, 4)), (25, 18, 14)) == (75, 182, 153), says="*A sack weighs 25 kilograms, a box 18, a bucket 14.*")
+    a("the family", _family([*slips, (1, 3, 2, 107)]) == ((11, 32, 0), [(1, -1, 1)]) and _family([*slips, (1, 3, 2, 110)]) is None and 182 - 75 == 107, says="x + y = 11 + z + 32 − z = 43.")
+    a("the work", all(sum((n - k) ** 2 for k in range(1, n)) == (n - 1) * n * (2 * n - 1) // 6 for n in range(1, 30)) and rounds_to(1000**3 / 3 / 1e6, "333"), says="for a thousand about 330 million")
+    a("LU", _times(((1, 0, 0), (2, 1, 0), (1, 2, 1)), ((1, 2, 1), (0, 1, 1), (0, 0, 1))) == ((1, 2, 1), (2, 5, 3), (1, 4, 4)), says="This is called the **LU decomposition**")
+
+    volts = (F(25, 2), F(116, 10))
+    a("example 1", _family([(1, 1, -1, 0), (F(1, 10), 0, 4, volts[0]), (0, F(1, 5), 4, volts[1])]) == ((5, -2, 3), []) and 61 * 3 == 183, says="$$I_3 = 183/61 = 3$$. Then $$-I_2 + 123 = 125$$, so $$I_2 = -2$$. Then $$I_1 = 3 + 2 = 5$$.")
+    corner = ((1, 0, 0, -1), (-1, 1, 0, 0), (0, -1, 1, 0), (0, 0, -1, 1))
+    a("example 2", _family(_tag(corner, (200, -120, 150, -230))) == ((200, 80, 230, 0), [(1, 1, 1, 1)]) and _family(_tag(corner, (200, -140, 150, -230))) is None and 200 - 140 + 150 - 230 == -20, says="*at least* 200, 80, 230 and 0 cars")
+    glaze = ((70, 40, 60), (20, 30, 23), (10, 30, 17))
+    third = tuple(F(2 * p + q, 3) for p, q, _ in glaze)
+    s = F(16, 30)
+    a("example 3", _family(_tag(glaze, (56, 24, 20))) == ((F(-4, 5), F(-1, 5), 2), []) and _family(_tag(glaze, (54, 26, 20))) == ((F(9, 5), F(6, 5), -2), []) and _all([(third[1], "23.33"), (third[2], "16.67"), (F(-59, 10) + F(17, 3) * F(11, 10), "0.3333"), (F(-84, 10) + F(17, 3) * F(16, 10), "0.6667"), (30 - 10 * s, "24.7"), (30 - 20 * s, "19.3"), (s, "0.533")]) and third[0] == 60 and len(_steps([(p, q, r, 0) for (p, q, _), r in zip(glaze, third)])[1]) == 2, says="x = −0.8, y = −0.2, z = 2.")
+
+    base = [(1, -1, 2, 3), (2, 1, 1, 9)]
+    a(1, _family([*base, (3, 3, -1, 16)]) == ((5, 0, -1), []) and _family([*base, (3, 3, 0, 15)]) == ((4, 1, 0), [(-1, 1, 1)]) and _family([*base, (3, 3, 0, 17)]) is None and _family([(0, 2, 1, 7), (1, 1, 1, 6), (3, 1, -1, 2)]) == ((1, 2, 3), []), says="(a) (5, 0, −1). (b) (4 − z, 1 + z, z) for every z. (c) none. (d) (1, 2, 3).")
+    a(2, _family([(1, 2, 0, 4), (0, 0, 1, 3), (0, 0, 0, 0)]) == ((4, 0, 3), [(-2, 1, 0)]) and _family([(1, 2, 0, 4), (0, 0, 1, 3), (0, 0, 0, 1)]) is None and _family([(2, 1, 8), (0, 3, 6), (0, 0, 0), (0, 0, 0)]) == ((3, 2), []) and _family([(1, 0, 2, -1, 5), (0, 1, -3, 4, 1)]) == ((5, 1, 0, 0), [(-2, 3, 1, 0), (1, -4, 0, 1)]), says="(a) (4 − 2y, y, 3), infinitely many. (b) none. (c) one, (3, 2). (d) (5 − 2z + w, 1 + 3z − 4w, z, w), infinitely many.")
+    hang = lambda k, m: _family([(1, 1, 1, 2), (1, 2, 3, 5), (1, 3, k, m)])
+    a(3, hang(5, 8) == ((-1, 3, 0), [(1, -2, 1)]) and hang(5, 9) is None and hang(6, 9) == ((0, 1, 1), []) and hang(F(501, 100), F(803, 100)) == ((2, -3, 3), []) and hang(F(501, 100), F(802, 100))[0][2] == 2 and hang(F(501, 100), F(797, 100))[0][2] == -3, says="(a) One if k ≠ 5, none if k = 5 and m ≠ 8, infinitely many if k = 5 and m = 8. (b) (−1 + z, 3 − 2z, z). (c) (0, 1, 1) and (2, −3, 3).")
+    a(4, _family([(1, 1, 1, 1, 1), (1, 1, 1, 1, 2), (1, 0, 0, 0, 3)]) is None and _family([(1, 0, 2), (0, 1, 3), (0, 0, 0)]) == ((2, 3), []) and _family([(1, 0, 2), (0, 1, 3), (0, 0, 1)]) is None, says="(a) false, (b) false, (c) true, (d) false, (e) true.")
+    A = ((1, 2), (3, 1), (1, -3))
+    a(5, _family(_tag(A, (4, 7, -1))) == ((2, 1), []) and _family(_tag(A, (1, 1, 1))) is None and all((_family(_tag(A, b)) is not None) == (2 * b[0] - b[1] + b[2] == 0) for b in itertools.product(range(-2, 3), repeat=3)), says="(a) Yes, with the input (2, 1). No. (b) $$2b_1 - b_2 + b_3 = 0$$. (c) A plane through 0.")
+    atoms = [(2, 2, -2, 0, 0), (4, 0, 0, -2, 0), (0, 4, 0, -1, 0)]
+    a(6, _family(atoms)[1] == [(F(1, 2), F(1, 4), F(3, 4), 1)] and rounds_to(100 * 92.01 / 64.10, "143.5") and _family([*atoms, (32, 92, -28, -18, 0)])[1] == [(F(1, 2), F(1, 4), F(3, 4), 1)], says="(a) 2a + 2b = 2c, 4a = 2d, 4b = d. (b) Every multiple of (2, 1, 3, 4). (c) 143.5 kg. (d) A row 0 = 0.")
+    rays = [(1, 1, 0, 0, 7), (0, 0, 1, 1, 9), (1, 0, 1, 0, 6), (0, 1, 0, 1, 10)]
+    three = [tuple(int(k // 3 == r) for k in range(9)) + (0,) for r in range(3)] + [tuple(int(k % 3 == c) for k in range(9)) + (0,) for c in range(3)]
+    a(7, _family(rays) == ((-3, 10, 9, 0), [(1, -1, -1, 1)]) and _mix((1, 3), ((-3, 10, 9, 0), (1, -1, -1, 1))) == (0, 7, 6, 3) and _family([*rays, (1, 0, 0, 1, 5)]) == ((1, 6, 5, 4), []) and len(_family([*rays, (0, 1, 1, 0, 11)])[1]) == 0 and len(_family(three)[1]) == 4 and 512**2 == 262144, says="(a) (t, 7 − t, 6 − t, 3 + t); the pattern (1, −1, −1, 1). (b) t from 0 to 6; d − a = 3 and b − c = 1. (c) (1, 6, 5, 4); yes. (d) At least 4. (e) Many directions are needed.")
+    heat = [(4, -1, -1, 0, 100), (-1, 4, 0, -1, 120), (-1, 0, 4, -1, 20), (0, -1, -1, 4, 40)]
+    exact, _none = _family(heat)
+    t, rounds = (F(0),) * 4, []
+    for _k in range(12):
+        t = ((100 + t[1] + t[2]) / 4, (120 + t[0] + t[3]) / 4, (20 + t[0] + t[3]) / 4, (40 + t[1] + t[2]) / 4)
+        rounds.append(t)
+    miss = [max(abs(p - q) for p, q in zip(exact, r)) for r in rounds]
+    a(8, exact == (F(85, 2), F(95, 2), F(45, 2), F(55, 2)) and rounds[2] == (F(305, 8), F(345, 8), F(145, 8), F(185, 8)) and all(p == 2 * q for p, q in zip(miss, miss[1:])) and miss[11] < F(1, 100) < miss[10], says="(b) 42.5, 47.5, 22.5 and 27.5 °C. (c) The error halves. (d) 12. (e) The matrix is almost empty, and the method of (c) leaves it so.")
+    a(9, _family([(1, 1, 5), (1, -1, 1)]) == ((3, 2), []) and _family([(2, 0, 6), (2, 0, 6)]) == ((3, 0), [(0, 1)]) and _family([(1, 1, 5), (0, 2, 4)]) == _family([(1, 1, 5), (-1, -5, -13)]) == ((3, 2), []), says="(a) (3, 2); both rows became the same. (b) First and second yes, third no, fourth only for k ≠ 1. (c) All rows below the pivot row.")
+    lamp = ((6, 2, 2), (3, 7, 1), (0, 1, 9))
+    a(10, _apply(lamp, (1, 1, 1)) == (10, 11, 10) and _family(_tag(lamp, (F(3, 2), F(27, 4), F(11, 2)))) == ((F(-1, 4), 1, F(1, 2)), []) and _apply(lamp, (0, 1, F(1, 2))) == (3, F(15, 2), F(11, 2)), says="(a) (1, 1, 1) and (0.5, 0.5, 0.5). (b) (−0.25, 1, 0.5). (c) The colour cannot be made; with red at 0 it is (3, 7.5, 5.5). (d) A family with one free number, to save power for example.")
+    a(11, _all([(1e9 / 3e10, "0.03"), (1e15 / 3e10 / 3600, "9"), (1e18 / 3e10 / 86400 / 365, "1.1"), (200 * 1e12 / 3e10 / 3600, "1.9"), (1e12 / 3e10 + 200 * 1e8 / 1e10, "35")]) and 5e6 / 1e10 < 1e-3, says="(a) 0.03 s, about 9 hours, about a year. (b) Almost 2 hours against 35 seconds. (c) About 5n, for a million points less than a millisecond.")
+
+    def tiny(first, second):
+        """Two equations, every single result rounded to three significant digits."""
+        r = lambda v: float(f"{v:.3g}")
+        (p, q, e), (c, d, g) = first, second
+        k = r(c / p)
+        y = r(r(g - r(k * e)) / r(d - r(k * q)))
+        return r(r(e - r(q * y)) / p), y
+
+    one, two = (0.0004, 1.2, 2.4), (1.5, 1.4, 5.8)
+    x, y = _family([(F(4, 10000), F(12, 10), F(24, 10)), (F(15, 10), F(14, 10), F(58, 10))])[0]
+    a(12, tiny(one, two) == (0, 2) == tiny((40, 120000, 240000), two) and tiny(two, one) == (2, 2) and rounds_to(x, "2.0006") and rounds_to(y, "1.9993"), says="(a) (0, 2). (b) (2, 2). (c) (2.0006, 1.9993). (d) When 1.4 and 5.8 were added to numbers in the thousands. (e) No.")
+    press = lambda n, x: tuple(sum(x[j] for j in range(max(0, i - 1), min(n, i + 2))) % 2 for i in range(n))
+    goals = lambda n: [press(n, x) for x in itertools.product((0, 1), repeat=n)]
+    a(13, [x for x in itertools.product((0, 1), repeat=3) if press(3, x) == (1, 1, 1)] == [(0, 1, 0)] and len(set(goals(3))) == 8 and set(goals(2)) == {(0, 0), (1, 1)} and press(5, (1, 1, 0, 1, 1)) == (0,) * 5 and set(goals(5)) == {b for b in itertools.product((0, 1), repeat=5) if (b[0] + b[1] + b[3] + b[4]) % 2 == 0} and len(set(goals(5))) == 16, says="(b) Press the middle one. (c) Yes. (d) Both on or both off. (e) Two solutions or none; the number of lit lamps among 1, 2, 4 and 5 must be even.")
+
+    file = [x for x in itertools.product((0, 1), repeat=3) if (x[0], sum(x) % 2, (x[1] + x[2]) % 2, (x[0] + x[1]) % 2) == (1, 0, 1, 1)]
+    stuck = [x for x in itertools.product((0, 1), repeat=3) if ((x[0] + x[1]) % 2, (x[1] + x[2]) % 2, sum(x) % 2) == (1, 1, 0)]
+    a("paper (a), (b)", file == stuck == [(1, 0, 1)], says="The file is 1, 0, 1.")
+    good = lambda k, more=0: math.prod(1 - 2.0 ** -(i + more) for i in range(1, k + 1))
+    a("paper (c)", F(7 * 6 * 4, 512) == F(21, 64) and _all([(F(21, 64), "0.328"), (good(11), "0.289"), (good(60), "0.289"), (1 - good(60), "0.711")]), says="7 · 6 · 4/512 = 0.328")
+    a("paper (d), (e)", all(1 - good(50, e) <= 2.0**-e for e in range(20)) and 2.0**-20 < 1e-6 < 2.0**-19 and 2.0**-10 < 1e-3 and rounds_to(10 * math.log(1e6), "138") and 2.0**-7 < 0.01 < 2.0**-6 and 1 - 0.999**10000 > 0.9999, says="10,000 · ln(1,000,000) = 138,000 plain pieces.")

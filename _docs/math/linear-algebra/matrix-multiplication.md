@@ -7,7 +7,7 @@ math: true
 prereqs:
   - /math/linear-algebra/matrices-as-machines/
 next:
-  - /math/linear-algebra/
+  - /math/linear-algebra/solving-linear-systems/
 ---
 
 ## The problem

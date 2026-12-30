@@ -1435,6 +1435,8 @@
       url: /math/linear-algebra/matrices-as-machines/
     - title: Matrix Multiplication
       url: /math/linear-algebra/matrix-multiplication/
+    - title: Solving Ax = b
+      url: /math/linear-algebra/solving-linear-systems/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

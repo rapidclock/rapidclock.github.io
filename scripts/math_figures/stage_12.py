@@ -1149,3 +1149,197 @@ def _():
     box(348, 236, c, n, "path", "φ(Q)", "N × C")
     box(420, 269, c, c, "done", "S", "C × M", True)
     return f
+
+
+# -- 12.6 solving Ax = b -------------------------------------------------------------
+
+
+@figure("ls-planes")
+def _():
+    f = Fig(660, 270, "Three pictures of three planes. First, three planes cross in one point. Then three planes share a line, like the pages of a book. Then three planes stand like the sides of a tent, and each two meet, but no point lies on all three.")
+    near = lambda p: p[0] + 0.542 * p[1] + 0.476 * p[2]
+    for k, name in enumerate(("one point", "a whole line", "no common point")):
+        s = _Space(f, 110 + 220 * k, 118, 64)
+        parts = []
+        if k == 0:
+            for c, colour in enumerate(("path", "done", "active")):
+                for i in (-1, 1):
+                    for j in (-1, 1):
+                        flat = [(0, 0), (i, 0), (i, j), (0, j)]
+                        parts.append(([tuple(q[:c]) + (0,) + tuple(q[c:]) for q in flat], colour))
+        elif k == 1:
+            for deg, colour in ((8, "path"), (68, "done"), (128, "active")):
+                for i in (-1.1, 1.1):
+                    x, y = i * math.cos(math.radians(deg)), i * math.sin(math.radians(deg))
+                    parts.append(([(0, 0, -1), (x, y, -1), (x, y, 1), (0, 0, 1)], colour))
+        else:
+            tri = [(0.75 * math.cos(math.radians(d)), 0.75 * math.sin(math.radians(d))) for d in (15, 135, 255)]
+            for i, colour in enumerate(("path", "done", "active")):
+                (ax, ay), (bx, by) = tri[i], tri[(i + 1) % 3]
+                at = lambda t: (ax + t * (bx - ax), ay + t * (by - ay))
+                for u, v in ((-0.35, 0), (0, 0.5), (0.5, 1), (1, 1.35)):
+                    p, q = at(u), at(v)
+                    parts.append(([(*p, -1), (*q, -1), (*q, 1), (*p, 1)], colour))
+        for quad, colour in sorted(parts, key=lambda it: sum(map(near, it[0]))):
+            s.area(quad, colour, 0 if k == 2 else 1.2)
+        if k == 0:
+            s.dot((0, 0, 0), "warn", 5.5)
+        elif k == 1:
+            s.seg((0, 0, -1.12), (0, 0, 1.12), "warn", 3.4)
+        else:
+            for x, y in tri:
+                s.seg((x, y, -1), (x, y, 1), "warn", 2.6)
+        f.text(110 + 220 * k, 252, name, "ink", 14, bold=True)
+    return f
+
+
+@figure("ls-stairs")
+def _():
+    f = Fig(560, 270, "The staircase form of the three slips. The pivots 1, 1 and 1 sit on the edges of a staircase, and below it are zeros. An arrow on the left leads down, an arrow on the right leads up: bucket 14, box 18, sack 25.")
+    rows = ((1, 2, 1, 75), (0, 1, 1, 32), (0, 0, 1, 14))
+    x0, y0, w, h = 120, 44, 62, 58
+    for r in range(3):
+        f.rect(x0 + r * w, y0 + r * h, (3 - r) * w, h, "path", "path", 0)
+    for r, row in enumerate(rows):
+        for c, v in enumerate(row):
+            x, y = x0 + w * (c + 0.5) + (22 if c == 3 else 0), y0 + h * (r + 0.5)
+            if c == r:
+                f.circle(x, y, 18, "active", None, 2.4)
+            f.text(x, y, str(v), "active" if c == r else "muted" if c < r else "ink", 17, bold=c == r)
+    p = [(x0, y0 - 6)]
+    for r in range(3):
+        p += [(x0 + r * w, y0 + (r + 1) * h), (x0 + (r + 1) * w, y0 + (r + 1) * h)]
+    f.poly(p, "path", None, 2.4)
+    f.line(x0 + 3 * w + 10, y0 - 6, x0 + 3 * w + 10, y0 + 3 * h + 6, "muted", 1.6, dash=True)
+    f.line(76, y0 + 6, 76, y0 + 3 * h - 6, "path", 3, arrow=True)
+    f.text(66, y0 + 1.5 * h - 10, "make", "path", 14, "end", bold=True)
+    f.text(66, y0 + 1.5 * h + 10, "zeros", "path", 14, "end", bold=True)
+    f.line(400, y0 + 3 * h - 6, 400, y0 + 6, "done", 3, arrow=True)
+    for r, s in enumerate(("sack 25", "box 18", "bucket 14")):
+        f.text(416, y0 + h * (r + 0.5), s, "done", 15, "start", bold=True)
+    f.text(x0 + 1.5 * w, 22, "the unknowns", "muted", 13)
+    f.text(x0 + 3.5 * w + 22, 22, "kilograms", "muted", 13)
+    f.text(416, y0 + 3 * h + 20, "start here", "done", 13, "start")
+    return f
+
+
+@figure("ls-circuit")
+def _():
+    f = Fig(600, 262, "Three branches between an upper and a lower wire: the new battery with 12.5 volts and 0.1 ohm, the old one with 11.6 volts and 0.2 ohm, the fridge with 4 ohms. Arrows show the currents: 5 amperes, minus 2 and 3.")
+    top, low = 40, 200
+    f.line(90, top, 490, top, "ink", 2.4)
+    f.line(90, low, 490, low, "ink", 2.4)
+    for x, name, one, two, cur, colour, up in ((90, "new battery", "12.5 V", "0.1 Ω", "I₁ = 5 A", "path", True), (290, "old battery", "11.6 V", "0.2 Ω", "I₂ = −2 A", "warn", True), (490, "fridge", "", "4 Ω", "I₃ = 3 A", "done", False)):
+        f.line(x, top, x, low, "ink", 2.4)
+        f.rect(x - 34, 92, 68, 58, colour, "muted", 2, r=6)
+        f.text(x, 111 if one else 121, one or two, colour, 14, bold=True)
+        if one:
+            f.text(x, 133, two, colour, 14, bold=True)
+        f.text(x, low + 22, name, "ink", 14, bold=True)
+        if up:
+            f.line(x, 88, x, 52, colour, 4, arrow=True)
+        else:
+            f.line(x, 52, x, 88, colour, 4, arrow=True)
+        f.text(x + 14, 70, cur, colour, 14.5, "start", bold=True)
+    for x in (290,):
+        f.dot(x, top, "ink", 5)
+        f.dot(x, low, "ink", 5)
+    f.text(300, 250, "The minus says: in truth this current flows downwards, into the old battery.", "warn", 13)
+    return f
+
+
+@figure("ls-streets")
+def _():
+    f = Fig(560, 380, "A square of four one-way streets. At A 200 cars come in from outside, at B 120 leave, at C 150 come in, at D 230 leave. The streets carry x1 from A to B, x2 from B to C, x3 from C to D and x4 from D to A.")
+    at = {"A": (170, 90), "B": (390, 90), "C": (390, 290), "D": (170, 290)}
+    f.rect(212, 132, 136, 116, "muted", "muted", 1, r=6)
+    f.text(280, 190, "market", "muted", 15, bold=True)
+    for p, q, name, dx, dy in (("A", "B", "x₁", 0, -17), ("B", "C", "x₂", 20, 0), ("C", "D", "x₃", 0, 19), ("D", "A", "x₄", -20, 0)):
+        (a, b), (c, d) = at[p], at[q]
+        L = math.hypot(c - a, d - b)
+        u, v = (c - a) / L, (d - b) / L
+        f.line(a + 20 * u, b + 20 * v, c - 22 * u, d - 22 * v, "path", 5, arrow=True)
+        f.text((a + c) / 2 + dx, (b + d) / 2 + dy, name, "path", 17, bold=True)
+    for name, n, sx_, sy_, inside in (("A", 200, -1, -1, True), ("B", 120, 1, -1, False), ("C", 150, 1, 1, True), ("D", 230, -1, 1, False)):
+        x, y = at[name]
+        far, close_ = (x + 76 * sx_, y + 58 * sy_), (x + 17 * sx_, y + 13 * sy_)
+        a, b = (far, close_) if inside else (close_, far)
+        f.line(*a, *b, "done" if inside else "active", 4, arrow=True)
+        f.text(far[0] + 8 * sx_, far[1], f"{n} {'in' if inside else 'out'}", "done" if inside else "active", 15, "end" if sx_ < 0 else "start", bold=True)
+        f.circle(x, y, 17, "ink", None, 2.2)
+        f.text(x, y, name, "ink", 15, bold=True)
+    return f
+
+
+@figure("ls-glaze")
+def _():
+    f = Fig(560, 330, "Silica to the right, flux upwards. Powder 1 at 70 and 10, powder 2 at 40 and 30, powder 3 at 60 and 17, almost on the line between them. The jug at 56 and 20 lies a little above the line.")
+    ax = Axes(f, (60, 26, 470, 256), (35, 75), (5, 35), grid=5, ticks=10, xname="", yname="", tick_labels=True)
+    f.text(ax.X(74), ax.Y(5) + 34, "silica, per cent", "ink", 13, "end")
+    f.text(ax.X(35) + 10, ax.Y(34) - 4, "flux, per cent", "ink", 13, "start")
+    ax.seg(40, 30, 70, 10, "muted", 1.8, dash=True)
+    for x, y, name, colour, dx, dy, anchor in ((70, 10, "powder 1", "path", 0, 22, "middle"), (40, 30, "powder 2", "path", 14, -6, "start"), (60, 17, "powder 3 (its label)", "done", 14, -4, "start"), (56, 20, "the jug", "warn", 12, -14, "start")):
+        ax.dot(x, y, colour)
+        ax.label(x, y, name, colour, 14, anchor, dx=dx, dy=dy, bold=True)
+    return f
+
+
+@figure("ls-scan")
+def _():
+    f = Fig(600, 268, "On the left a body of two by two pieces with the values 1, 6, 5 and 4, and the sums of the rays: 7 and 9 along the rows, 6 and 10 along the columns, 5 along the diagonal. On the right the pattern plus, minus, minus, plus, whose rows and columns all add up to 0.")
+    s = 74
+    for x0, cells, rows, cols, diag in ((40, ((1, 6), (5, 4)), (7, 9), (6, 10), 5), (340, (("+1", "−1"), ("−1", "+1")), (0, 0), (0, 0), "+2")):
+        y0 = 26
+        for r in (0, 1):
+            for c in (0, 1):
+                v = cells[r][c]
+                f.rect(x0 + c * s, y0 + r * s, s, s, "ink", "path" if str(v)[0] in "15+4" else "active", 1.8)
+                f.text(x0 + (c + 0.5) * s, y0 + (r + 0.5) * s + (0 if r != c else -14), str(v), "ink", 18, bold=True)
+        for r in (0, 1):
+            f.line(x0 - 16, y0 + (r + 0.72) * s, x0 + 2 * s + 16, y0 + (r + 0.72) * s, "done", 2, arrow=True)
+            f.text(x0 + 2 * s + 28, y0 + (r + 0.72) * s, str(rows[r]), "done", 16, bold=True)
+            f.line(x0 + (r + 0.22) * s, y0 - 14, x0 + (r + 0.22) * s, y0 + 2 * s + 16, "done", 2, arrow=True)
+            f.text(x0 + (r + 0.22) * s, y0 + 2 * s + 30, str(cols[r]), "done", 16, bold=True)
+        f.line(x0 - 12, y0 - 12, x0 + 2 * s + 18, y0 + 2 * s + 18, "warn", 2, arrow=True)
+        f.text(x0 + 2 * s + 30, y0 + 2 * s + 28, str(diag), "warn", 16, bold=True)
+    f.text(114, 246, "the body", "ink", 14, bold=True)
+    f.text(414, 246, "the invisible pattern", "ink", 14, bold=True)
+    return f
+
+
+@figure("ls-slab")
+def _():
+    f = Fig(420, 330, "A square block. The upper side is at 80 degrees, the left at 20, the right at 40, the lower at 0. Four points inside: T1 upper left 42.5, T2 upper right 47.5, T3 lower left 22.5, T4 lower right 27.5.")
+    x0, y0, w = 100, 46, 220
+    f.rect(x0, y0, w, w, "ink", "muted", 2.4)
+    at = [(x0 + w * a / 3, y0 + w * b / 3) for b in (1, 2) for a in (1, 2)]
+    for x, y in at:
+        for p in ((x, y0), (x, y0 + w), (x0, y), (x0 + w, y)):
+            f.line(x, y, *p, "muted", 1.3)
+    for (x, y), name, t in zip(at, ("T₁", "T₂", "T₃", "T₄"), ("42.5", "47.5", "22.5", "27.5")):
+        f.dot(x, y, "active", 6)
+        f.text(x + 10, y - 12, name, "active", 14, "start", bold=True)
+        f.text(x + 10, y + 14, t, "active", 14, "start")
+    f.text(x0 + w / 2, y0 - 18, "80 °C", "warn", 15, bold=True)
+    f.text(x0 + w / 2, y0 + w + 20, "0 °C", "path", 15, bold=True)
+    f.text(x0 - 12, y0 + w / 2, "20 °C", "done", 15, "end", bold=True)
+    f.text(x0 + w + 12, y0 + w / 2, "40 °C", "done", 15, "start", bold=True)
+    return f
+
+
+@figure("ls-fountain")
+def _():
+    f = Fig(480, 232, "Three circles s1, s2, s3 above and four drops below. Drop 1 contains s1. Drop 2 contains all three. Drop 3 contains s2 and s3. Drop 4 contains s1 and s2. The drops hold the values 1, 0, 1 and 1.")
+    top = {1: 130, 2: 240, 3: 350}
+    low = {1: 75, 2: 185, 3: 295, 4: 405}
+    for n, parts in ((1, (1,)), (2, (1, 2, 3)), (3, (2, 3)), (4, (1, 2))):
+        for k in parts:
+            f.line(top[k], 40, low[n], 160, "path" if n != 2 else "muted", 2)
+    for k, x in top.items():
+        f.circle(x, 38, 21, "ink", "muted", 2.2)
+        f.text(x, 38, f"s{'₁₂₃'[k - 1]}", "ink", 16, bold=True)
+    for n, x in low.items():
+        f.poly([(x, 136), (x + 15, 160), (x + 17, 172), (x + 12, 184), (x, 190), (x - 12, 184), (x - 17, 172), (x - 15, 160)], "active", "active", 2, closed=True)
+        f.text(x, 170, str((1, 0, 1, 1)[n - 1]), "ink", 16, bold=True)
+        f.text(x, 210, f"t{'₁₂₃₄'[n - 1]}", "active", 15, bold=True)
+    return f
