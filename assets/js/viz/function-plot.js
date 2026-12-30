@@ -3173,6 +3173,66 @@ function worlds(p) {
 }
 /* end of worlds */
 
+/* Nets: forty groups of n values each; every group makes an interval, and one sees which of them catch the truth. */
+function nets(p) {
+  const n = Math.round(num(p.n, 3, 2, 30));
+  const turn = Math.round(num(p.turn, 1, 1, 50));
+  const right = p.factor === "right";
+  const waits = p.source === "waits";
+  const T = [12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.16, 2.145, 2.131, 2.12, 2.11, 2.101, 2.093, 2.086, 2.08, 2.074, 2.069, 2.064, 2.06, 2.056, 2.052, 2.048, 2.045];
+  const factor = right ? T[n - 2] : 1.96;
+  let seed = (turn * 7919 + n * 104729 + (waits ? 31 : 0)) >>> 0;
+  const draw = () => {
+    seed = (seed + 0x6d2b79f5) >>> 0;
+    let t = seed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const value = () => {
+    if (waits) return -Math.log(1 - draw()) - 1;
+    return Math.sqrt(-2 * Math.log(1 - draw())) * Math.cos(2 * Math.PI * draw());
+  };
+  const group = () => {
+    const v = [];
+    for (let i = 0; i < n; i++) v.push(value());
+    const mean = v.reduce((a, b) => a + b, 0) / n;
+    const s = Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1));
+    return { mean, half: (factor * s) / Math.sqrt(n) };
+  };
+  const reach = Math.min(4.2, Math.max(0.9, 5.6 / Math.sqrt(n)));
+  const X = (z) => 290 + (240 * Math.max(-reach, Math.min(reach, z))) / reach;
+  const prims = [];
+  let caught = 0;
+  let width = 0;
+  for (let i = 0; i < 40; i++) {
+    const g = group();
+    const hit = Math.abs(g.mean) <= g.half;
+    if (hit) caught++;
+    width += 2 * g.half;
+    const y = 18 + 8.2 * i;
+    prims.push({ k: "path", id: `n${i}`, points: [[X(g.mean - g.half), y], [X(g.mean + g.half), y]], state: hit ? "path" : "warn", width: hit ? 2 : 3.4 });
+    prims.push({ k: "dot", id: `d${i}`, x: X(g.mean), y, r: 2.6, state: hit ? "path" : "warn" });
+  }
+  let many = 0;
+  for (let i = 0; i < 4000; i++) {
+    const g = group();
+    if (Math.abs(g.mean) <= g.half) many++;
+  }
+  prims.push({ k: "path", id: "truth", points: [[290, 8], [290, 350]], state: "active", width: 2.4, dashed: true });
+  prims.push({ k: "text", id: "tl", x: 290, y: 374, text: "the truth", size: 14, state: "active" });
+  return {
+    prims,
+    caption: `Forty groups of ${n} ${waits ? "waiting times" : "values from a bell"}, factor ${show(factor, 2)}. In this throw ${caught} of 40 nets have caught the truth. The marked ones have missed it.`,
+    panels: [
+      { label: "caught, this throw", value: `${caught} of 40` },
+      { label: "caught, 4,000 more", value: `${show((100 * many) / 4000, 0)} %` },
+      { label: "mean width, in σ", value: show(width / 40, 2) },
+    ],
+  };
+}
+/* end of nets */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -5817,6 +5877,17 @@ const FAMILIES = {
       slider("seen", "hits seen, per cent", 0, 100, 5, 35),
     ],
     build: worlds,
+  },
+  nets: {
+    own: true,
+    title: "Throwing nets",
+    fields: [
+      { name: "factor", label: "factor", type: "select", value: "z", options: [{ value: "z", label: "always 1.96" }, { value: "right", label: "the right one" }] },
+      { name: "source", label: "values from", type: "select", value: "bell", options: [{ value: "bell", label: "a bell" }, { value: "waits", label: "waiting times" }] },
+      slider("n", "values n", 2, 30, 1, 3),
+      slider("turn", "throw", 1, 50, 1, 1),
+    ],
+    build: nets,
   },
   columns: {
     title: "An area between two staircases",

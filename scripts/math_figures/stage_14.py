@@ -1397,3 +1397,116 @@ def _():
     for a, word, colour in ((47.6, "tells nothing", "muted"), (110.1, "hits", "done"), (144, "misses", "active"), (180, "hits", "done")):
         f.text(20 + a * scale, 175, word, "ink", 13)
     return f
+
+
+# -- 14.12 confidence intervals and error bars ----------------------------------------------
+
+
+def _student(t, k):
+    """Density of the t distribution with k degrees of freedom."""
+    return math.gamma((k + 1) / 2) / (math.gamma(k / 2) * math.sqrt(k * math.pi)) * (1 + t * t / k) ** (-(k + 1) / 2)
+
+
+@figure("ci-nets")
+def _():
+    f = Fig(560, 330, "Thirty horizontal intervals, one under the other, around a dashed vertical line. Twenty-eight of them cross the line. Two do not and are marked. The intervals have different positions and different lengths.")
+    ax = _Open(f, (20, 12, 520, 282), (5.7, 11.3), (0, 30))
+    rng = random.Random(246)
+    truth = 8.5
+    for i in range(30):
+        values = [rng.gauss(truth, 1.7) for _ in range(12)]
+        mean = sum(values) / 12
+        half = 2.201 * math.sqrt(sum((v - mean) ** 2 for v in values) / 11 / 12)
+        miss = abs(mean - truth) > half
+        y = ax.Y(29.5 - i)
+        colour = "warn" if miss else "path"
+        f.line(ax.X(mean - half), y, ax.X(mean + half), y, colour, 3.4 if miss else 2.2)
+        f.dot(ax.X(mean), y, colour, 4 if miss else 3)
+    f.line(ax.X(truth), 6, ax.X(truth), 300, "ink", 1.8, dash="5 4")
+    f.text(ax.X(truth), 320, "the truth", "ink", 13.5, bold=True)
+    return f
+
+
+@figure("ci-t")
+def _():
+    f = Fig(560, 250, "Three hills around 0. The bell is highest in the middle and lowest beyond 3. The curve for two values is lowest in the middle and still visible at 6. The curve for five values lies between them.")
+    ax = _Open(f, (20, 14, 520, 186), (-6.4, 6.4), (0, 0.42))
+    _curve(ax, lambda t: _student(t, 1), -6.4, 6.4, "warn", 3, 160)
+    _curve(ax, lambda t: _student(t, 4), -6.4, 6.4, "active", 3, 160)
+    _curve(ax, lambda t: math.exp(-t * t / 2) / math.sqrt(2 * math.pi), -6.4, 6.4, "path", 3, 160)
+    f.line(ax.X(-6.4), ax.Y(0), ax.X(6.4), ax.Y(0), "ink", 1.5)
+    for t in range(-6, 7, 2):
+        f.text(ax.X(t), 219, str(t).replace("-", "−"), "ink", 12.5)
+    f.text(ax.X(1.05), ax.Y(0.34), "bell", "path", 14, "start", bold=True)
+    f.text(ax.X(1.75), ax.Y(0.17), "five values", "active", 14, "start", bold=True)
+    f.text(ax.X(3.1), ax.Y(0.055), "two values", "warn", 14, "start", bold=True)
+    f.text(280, 243, "distance from the truth, in estimated standard errors", "ink", 13)
+    return f
+
+
+@figure("ci-three")
+def _():
+    f = Fig(560, 214, "The five samples 6.2, 7.4, 8.9, 9.8 and 10.2 as points on a scale from 5 to 12. Below them three bars around 8.5: one from 6.8 to 10.2, one from 7.75 to 9.25 and one from 6.4 to 10.6. The limit 10 is a dashed line.")
+    ax = _Open(f, (120, 10, 420, 164), (5, 12), (0, 4))
+    f.line(ax.X(10), 8, ax.X(10), 180, "warn", 2, dash="5 4")
+    f.text(ax.X(10) + 7, 20, "limit", "warn", 13, "start", bold=True)
+    for v in (6.2, 9.8, 7.4, 8.9, 10.2):
+        f.dot(ax.X(v), ax.Y(3.5), "active", 5.5)
+    f.text(112, ax.Y(3.5) + 5, "samples", "ink", 13.5, "end")
+    for row, half, name, colour in ((2.5, 1.68, "± s", "muted"), (1.5, 0.75, "± SE", "done"), (0.5, 2.08, "95 per cent", "path")):
+        y = ax.Y(row)
+        f.line(ax.X(8.5 - half), y, ax.X(8.5 + half), y, colour, 3.4)
+        for side in (-1, 1):
+            f.line(ax.X(8.5 + side * half), y - 8, ax.X(8.5 + side * half), y + 8, colour, 3)
+        f.dot(ax.X(8.5), y, colour, 5.5)
+        f.text(112, y + 5, name, "ink", 13.5, "end")
+    f.line(ax.X(5), 182, ax.X(12), 182, "ink", 1.4)
+    for v in range(5, 13):
+        f.line(ax.X(v), 182, ax.X(v), 187, "ink", 1.2)
+        f.text(ax.X(v), 203, str(v), "ink", 12.5)
+    return f
+
+
+@figure("ci-angle")
+def _():
+    f = Fig(420, 330, "A circle around the origin of a plane with the first value to the right and the second value upwards. A line at 45 degrees is the line of equal values. Two narrow double sectors around it are marked. An arrow points into another direction, with its angle to the line.")
+    cx, cy, r = 210, 160, 132
+    at = lambda deg, k=1.0: (cx + r * k * math.cos(math.radians(deg)), cy - r * k * math.sin(math.radians(deg)))  # noqa: E731
+    for middle in (45, 225):
+        wedge = [(cx, cy)] + [at(middle - 4.5 + 9 * i / 12) for i in range(13)]
+        f.poly(wedge, "warn", "solid-warn", 1.2, closed=True)
+    f.circle(cx, cy, r, "ink", None, 1.6)
+    f.line(cx - 160, cy, cx + 160, cy, "muted", 1.3)
+    f.line(cx, cy + 152, cx, cy - 152, "muted", 1.3)
+    f.line(*at(225, 1.16), *at(45, 1.16), "path", 1.8, dash="5 4")
+    f.line(cx, cy, *at(112), "active", 3.4, arrow=True)
+    arc = [at(45 + 67 * i / 20, 0.34) for i in range(21)]
+    f.poly(arc, "active", None, 2)
+    f.text(*at(78, 0.46), "φ", "active", 17, bold=True)
+    f.text(at(45, 1.16)[0] + 4, at(45, 1.16)[1] + 2, "equal values", "path", 13.5, "start", bold=True)
+    f.text(at(37, 1.06)[0] + 6, at(37, 1.06)[1] + 12, "9°", "warn", 14, "start", bold=True)
+    f.text(cx + 160, cy + 20, "first", "ink", 13, "end")
+    f.text(cx + 8, cy - 143, "second", "ink", 13, "start")
+    return f
+
+
+@figure("ci-beds")
+def _():
+    f = Fig(560, 262, "Six columns of small points, one for each bed, on a scale from 25 to 80 cm. The long marks of the three beds with fertiliser are at 52, 47 and 57, those of the three beds without it at 48, 43 and 50.")
+    ax = _Open(f, (40, 12, 508, 190), (0, 6), (25, 80))
+    rng = random.Random(4)
+    for y in (30, 40, 50, 60, 70, 80):
+        f.line(ax.X(0), ax.Y(y), ax.X(6), ax.Y(y), "muted", 0.8)
+        f.text(34, ax.Y(y) + 4, str(y), "ink", 12.5, "end")
+    for i, mean in enumerate((52, 47, 57, 48, 43, 50)):
+        plants = [rng.gauss(0, 8) for _ in range(40)]
+        shift = mean - sum(plants) / 40
+        colour = "active" if i < 3 else "compare"
+        for p in plants:
+            f.dot(ax.X(i + 0.5 + rng.uniform(-0.26, 0.26)), ax.Y(p + shift), colour, 2.3)
+        f.line(ax.X(i + 0.14), ax.Y(mean), ax.X(i + 0.86), ax.Y(mean), "ink", 3.4)
+        f.text(ax.X(i + 0.5), 222, f"bed {i + 1}", "ink", 12.5)
+    f.line(ax.X(3), 10, ax.X(3), 228, "ink", 1.4)
+    f.text(ax.X(1.5), 250, "with fertiliser", "active", 14, bold=True)
+    f.text(ax.X(4.5), 250, "without", "compare", 14, bold=True)
+    return f

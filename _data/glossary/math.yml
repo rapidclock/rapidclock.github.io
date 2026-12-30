@@ -196,6 +196,9 @@
 - term: "Bolzano-Weierstrass theorem"
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
   definition: "Every bounded sequence has a subsequence that converges. The proof hunts for the limit by halving."
+- term: "bootstrap"
+  home: /math/probability-and-statistics/confidence-intervals-and-error-bars/
+  definition: "Finding the error of an estimate without a formula: draw new samples from your own data, with putting back, calculate the estimate for each, and look how much the results scatter."
 - term: "boundary term"
   also: ["boundary terms"]
   home: /math/integral-calculus/integration-by-parts/
@@ -354,6 +357,10 @@
 - term: "conditionally convergent"
   home: /math/series-and-approximation/infinite-series/
   definition: "A series is conditionally convergent if it converges although the sizes of its terms have no sum. Another order of the same terms can then give another sum, or none."
+- term: "confidence interval"
+  also: ["confidence intervals"]
+  home: /math/probability-and-statistics/confidence-intervals-and-error-bars/
+  definition: "An interval around an estimate, made by a recipe that catches the truth in, say, 95 of 100 cases. The 95 per cent belong to the recipe and not to the single interval."
 - term: "conformal"
   home: /math/complex-numbers/functions-of-a-complex-number/
   definition: "A map that keeps the angle at which two curves cross, though it may stretch and turn."
@@ -1932,6 +1939,10 @@
   also: ["standard deviations"]
   home: /math/probability-and-statistics/variance-and-covariance/
   definition: "The square root of the variance, in the unit of the number itself. It says how far the number typically lies from its average."
+- term: "standard error"
+  also: ["standard errors"]
+  home: /math/probability-and-statistics/confidence-intervals-and-error-bars/
+  definition: "The scatter of an estimate, not of the data. For a mean of n independent values it is s divided by the root of n."
 - term: "standardise"
   also: ["standardised"]
   home: /math/probability-and-statistics/the-normal-distribution-in-one-and-many-dimensions/
@@ -1999,6 +2010,9 @@
   auto: false
   home: /math/algebra-refresher/systems-of-linear-equations/
   definition: "Several equations that have to be true at the same time."
+- term: "t distribution"
+  home: /math/probability-and-statistics/confidence-intervals-and-error-bars/
+  definition: "How far a mean lies from the truth, counted in standard errors that were themselves estimated from the same few values. It has heavier tails than the bell and becomes the bell for many values."
 - term: "tail"
   auto: false
   home: /math/series-and-approximation/infinite-series/

@@ -8,7 +8,7 @@ prereqs:
   - /math/probability-and-statistics/the-law-of-large-numbers-and-the-central-limit-theorem/
   - /math/differential-calculus/maxima-and-minima/
 next:
-  - /math/probability-and-statistics/
+  - /math/probability-and-statistics/confidence-intervals-and-error-bars/
 ---
 
 ## The problem
@@ -533,7 +533,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-**Recognise it.** A power law. Its estimate runs through the logarithms, as in [lesson 4.6](/math/exponentials-and-logarithms/power-laws/).
+**Recognise it.** A power law. Its estimate runs through the logarithms, as in [lesson 4.6](/math/exponentials-and-logarithms/power-laws-and-scaling/).
 
 (a) The density is minus the derivative: $$a\,x^{-a-1}$$. ln L = n ln a − (a + 1)Σ ln x. The derivative n/a − Σ ln x is 0 for a = n/Σ ln x.
 

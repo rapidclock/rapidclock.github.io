@@ -1519,6 +1519,8 @@
       url: /math/probability-and-statistics/the-law-of-large-numbers-and-the-central-limit-theorem/
     - title: Estimating Parameters
       url: /math/probability-and-statistics/estimating-parameters/
+    - title: Confidence Intervals and Error Bars
+      url: /math/probability-and-statistics/confidence-intervals-and-error-bars/
   - title: Glossary
     url: /math/glossary/
 - title: Languages
