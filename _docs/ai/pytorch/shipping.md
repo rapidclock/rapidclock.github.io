@@ -213,6 +213,8 @@ A quarter of the size, and in this case not one percent lost. This variant saves
 
 ```python
 """A model behind a web address: load once, check the input, answer in batches."""
+from typing import Annotated
+
 import torch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -224,10 +226,11 @@ torch.set_num_threads(2)                                # several requests at on
 torch.manual_seed(0)
 model = nn.Sequential(nn.Linear(4, 16), nn.ReLU(), nn.Linear(16, 3)).eval()     # in real life: load_state_dict, once, at the start
 app = FastAPI()
+Animal = Annotated[list[float], Field(min_length=4, max_length=4)]             # the model wants exactly four numbers
 
 
 class Request(BaseModel):
-    animals: list[list[float]] = Field(min_length=1, max_length=64)
+    animals: list[Animal] = Field(min_length=1, max_length=64)
 
 
 @app.post("/predict")
@@ -243,18 +246,20 @@ if __name__ == "__main__":
     browser = TestClient(app)                           # asks the program directly, without a network
     print(browser.post("/predict", json={"animals": [[1, 0, 2, 1], [0, 3, 0, 1]]}).json())
     print(browser.post("/predict", json={"animals": []}).status_code, "for an empty list")
+    print(browser.post("/predict", json={"animals": [[1, 0, 2, 1], [5]]}).status_code, "for a row with one number")
 ```
 
 ```text
 [{'name': 'cat', 'chance': 0.42}, {'name': 'dog', 'chance': 0.51}]
 422 for an empty list
+422 for a row with one number
 ```
 
 There are five decisions in these few lines, and each of them avoids a known problem:
 
 1. The model is loaded **once**, at the start, and not for each request.
 2. `def` and not `async def`. FastAPI then runs the calculation in a thread of its own, and the service can take other requests in the meantime.
-3. The input is checked: at least one row, at most 64. An empty list gets a clear answer, not a crash.
+3. The input is checked: between 1 and 64 rows, with four numbers in each. Anything else gets a clear answer and never reaches the model. Without the check, a short row would crash inside `nn.Linear`, and the caller would only see "internal server error".
 4. Several rows per request. Ten rows at once hardly take longer than one.
 5. `set_num_threads`. Otherwise each request takes all the cores, and ten of them get in each other's way.
 
