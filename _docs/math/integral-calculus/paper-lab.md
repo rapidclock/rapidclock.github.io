@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/integral-calculus/mixed-practice/
 next:
-  - /math/integral-calculus/
+  - /math/series-and-approximation/infinite-series/
 ---
 
 This lab reads two papers that seem to have nothing to do with each other. One is about the glow of hot bodies. The other is about putting a file in order.

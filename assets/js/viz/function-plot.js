@@ -2293,6 +2293,53 @@ function field(p) {
 }
 /* end of field */
 
+/* The numbers 1, -1/2, 1/3, -1/4, ... added up in rounds of so many positive and so many negative ones. */
+function riffle(p) {
+  const plus = Math.round(num(p.plus, 1, 1, 6));
+  const minus = Math.round(num(p.minus, 1, 1, 6));
+  const n = Math.round(num(p.n, 40, 1, 90));
+  const X = (k) => -9.2 + 0.205 * k;
+  const Y = (v) => (v - 0.8) * 5.6;
+  const goal = Math.log(2) + 0.5 * Math.log(plus / minus);
+  const usual = Math.log(2);
+  const prims = [];
+  [0, 0.5, 1, 1.5].forEach((v) => {
+    prims.push(segment(`g${v}`, X(0), Y(v), 9.4, Y(v), "muted", { width: 0.8, opacity: 0.6 }));
+    prims.push({ k: "text", id: `t${v}`, x: sx(X(0)) - 6, y: sy(Y(v)), text: show(v, 1), size: 13, variant: "mono", state: "muted", anchor: "end" });
+  });
+  if (plus !== minus) prims.push(segment("usual", X(0), Y(usual), 9.4, Y(usual), "compare", { width: 2, dashed: true }));
+  prims.push(segment("goal", X(0), Y(goal), 9.4, Y(goal), "warn", { width: 2.5, dashed: true }));
+  let s = 0;
+  let up = 1;
+  let down = 2;
+  const pts = [[sx(X(0)), sy(Y(0))]];
+  const first = [];
+  for (let k = 1; k <= n; k++) {
+    if ((k - 1) % (plus + minus) < plus) {
+      s += 1 / up;
+      if (first.length < 7) first.push(up === 1 ? "1" : `+ 1/${up}`);
+      up += 2;
+    } else {
+      s -= 1 / down;
+      if (first.length < 7) first.push(`\u2212 1/${down}`);
+      down += 2;
+    }
+    pts.push([sx(X(k)), sy(Y(s))]);
+  }
+  prims.push({ k: "path", id: "walk", state: "active", width: 2, points: pts });
+  prims.push(ring("here", X(n), Y(s), "active"));
+  let word = "One of each in turn: this is the usual order, and the sum is ln 2.";
+  if (plus > minus) word = "More income per round than debts: the same numbers now have a larger sum.";
+  else if (plus < minus) word = Math.abs(goal) < 1e-9 ? "Four debts for each income: the same numbers now add up to 0." : "More debts per round than income: the same numbers now have a smaller sum.";
+  else if (plus > 1) word = "As many of one kind as of the other: larger rounds, wider swings, the same sum ln 2.";
+  return {
+    prims,
+    caption: `${first.join(" ")} ${n > 7 ? "\u2026 " : ""}${word}`,
+    panels: [{ label: `after ${n} ${n === 1 ? "term" : "terms"}`, value: show(s, 3), state: "active" }, { label: "sum in this order", value: show(goal, 3), state: "warn" }, { label: "sum in the usual order", value: show(usual, 3), state: "compare" }],
+  };
+}
+/* end of riffle */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -2460,31 +2507,37 @@ const FAMILIES = {
     build: watcher,
   },
   roofs: {
+    own: true,
     title: "Three rules, four curves",
     fields: [{ name: "curve", label: "curve", type: "select", value: "smooth", options: [{ value: "smooth", label: "smooth hill" }, { value: "edge", label: "upright edge at the left" }, { value: "corner", label: "corner" }, { value: "turn", label: "one full turn" }] }, { name: "rule", label: "rule", type: "select", value: "parabola", options: [{ value: "slanted", label: "trapezoid" }, { value: "middle", label: "midpoint" }, { value: "parabola", label: "Simpson" }] }, slider("n", "strips", 4, 32, 4, 4)],
     build: roofs,
   },
   blocks: {
+    own: true,
     title: "Pieces that double, pieces that halve",
     fields: [{ name: "side", label: "bad place", type: "select", value: "far", options: [{ value: "far", label: "far out, towards infinity" }, { value: "near", label: "near 0, where it is infinitely high" }] }, slider("p", "power p", 0.3, 2.5, 0.1, 1), slider("n", "pieces", 1, 12, 1, 6)],
     build: blocks,
   },
   stairs: {
+    own: true,
     title: "Steps and chords along a curve",
     fields: [slider("n", "pieces", 1, 64, 1, 4), slider("a", "steepness", 0.1, 1.5, 0.1, 1)],
     build: stairs,
   },
   balance: {
+    own: true,
     title: "The mean level and the point of balance",
     fields: [{ name: "shape", label: "shape", type: "select", value: "root", options: [{ value: "root", label: "root of x" }, { value: "pulse", label: "heartbeat" }, { value: "ramp", label: "ramp" }, { value: "hump", label: "hump" }, { value: "stair", label: "two steps" }] }, slider("level", "level", 0, 2, 0.01, 1), slider("prop", "support at x", 0, 4, 0.05, 2)],
     build: balance,
   },
   fence: {
+    own: true,
     title: "A sum and its integral",
     fields: [{ name: "kind", label: "function", type: "select", value: "inv", options: [{ value: "inv", label: "1/x" }, { value: "root", label: "1/√x" }, { value: "square", label: "1/x²" }, { value: "rise", label: "√x" }, { value: "grow", label: "1.5 to the x" }] }, { name: "place", label: "the bars stand", type: "select", value: "right", options: [{ value: "right", label: "right of the number" }, { value: "middle", label: "around the number" }, { value: "left", label: "left of the number" }] }, { name: "gaps", label: "gaps", type: "select", value: "stay", options: [{ value: "stay", label: "leave them" }, { value: "push", label: "push together" }] }, slider("n", "number of bars", 1, 10, 1, 6)],
     build: fence,
   },
   made: {
+    own: true,
     title: "A function made by an integral",
     fields: [{ name: "made", label: "the curve inside", type: "select", value: "bell", options: [{ value: "log", label: "1/t from 1 to x" }, { value: "bell", label: "bell from 0 to x" }, { value: "wave", label: "(sin t)/t from 0 to x" }, { value: "gamma", label: "gamma function" }] }, slider("at", "move x (per cent of the range)", 0, 100, 1, 60)],
     build: made,
@@ -2493,6 +2546,12 @@ const FAMILIES = {
     title: "A rule for the slope, and its curves",
     fields: [{ name: "rule", label: "the rule", type: "select", value: "level", options: [{ value: "grow", label: "y\u2032 = 0.2 y" }, { value: "level", label: "y\u2032 = \u22120.35 (y \u2212 2)" }, { value: "ceiling", label: "y\u2032 = 0.12 y (5 \u2212 y)" }, { value: "three", label: "y\u2032 = 0.035 (y + 5)(y \u2212 1)(5 \u2212 y)" }, { value: "square", label: "y\u2032 = 0.06 y\u00b2" }, { value: "inverse", label: "y\u2032 = 1/y" }, { value: "barrel", label: "y\u2032 = \u22120.5 \u221ay" }] }, slider("start", "height at the left edge", -6, 6, 0.1, 5)],
     build: field,
+  },
+  riffle: {
+    own: true,
+    title: "The same numbers in another order",
+    fields: [slider("plus", "positive terms per round", 1, 6, 1, 2), slider("minus", "negative terms per round", 1, 6, 1, 1), slider("n", "terms added", 1, 90, 1, 40)],
+    build: riffle,
   },
   columns: {
     title: "An area between two staircases",
@@ -2507,7 +2566,8 @@ function frames(family, params) {
   const built = family.build(params);
   // Most families draw one picture. A family with steps draws one picture for each.
   let now = built;
-  const rec = new Recorder(() => [...grid(), ...now.prims]);
+  // A family that brings its own scale (own: true) is drawn without the numbers of the grid.
+  const rec = new Recorder(() => [...(family.own ? [] : grid()), ...now.prims]);
   for (const step of built.steps || [built]) {
     now = step;
     rec.snap(step.caption, { panels: step.panels });

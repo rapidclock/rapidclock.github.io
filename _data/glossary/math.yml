@@ -7,6 +7,9 @@
   also: ["absolute values"]
   home: /math/algebra-refresher/inequalities-and-absolute-value/
   definition: "The size of a number without its sign, which is its distance from zero. |−3| = 3. For a complex number it is the length of the arrow from 0."
+- term: "absolutely convergent"
+  home: /math/series-and-approximation/infinite-series/
+  definition: "A series is absolutely convergent if even the sizes of its terms, without their signs, have a sum. Then its own sum does not depend on the order of the terms."
 - term: "acceleration"
   also: ["accelerations"]
   home: /math/differential-calculus/trigonometric-inverse-and-hyperbolic-functions/
@@ -242,6 +245,9 @@
   also: ["condition numbers", "ill-conditioned"]
   home: /math/differential-calculus/linear-approximation-and-error-propagation/
   definition: "The size of the elasticity of a formula at a place: the per cents by which the result changes for each per cent of the input. Where it is large, the formula turns good inputs into poor results, and no care in the arithmetic can repair that."
+- term: "conditionally convergent"
+  home: /math/series-and-approximation/infinite-series/
+  definition: "A series is conditionally convergent if it converges although the sizes of its terms have no sum. Another order of the same terms can then give another sum, or none."
 - term: "conformal"
   home: /math/complex-numbers/functions-of-a-complex-number/
   definition: "A map that keeps the angle at which two curves cross, though it may stretch and turn."
@@ -598,6 +604,9 @@
 - term: "harmonic numbers"
   home: /math/advanced-algebra/sums-worth-knowing/
   definition: "The sums 1 + 1/2 + 1/3 + … + 1/n. They grow without end, and very slowly."
+- term: "harmonic series"
+  home: /math/series-and-approximation/infinite-series/
+  definition: "The series 1 + 1/2 + 1/3 + 1/4 + … Its terms go to 0, and still it has no sum. It is the standard example that small terms alone prove nothing."
 - term: "hyperbola"
   also: ["hyperbolas"]
   home: /math/advanced-algebra/conic-sections/
@@ -673,6 +682,9 @@
   also: ["infinite limits"]
   home: /math/limits-and-continuity/limits-at-infinity-and-infinite-limits/
   definition: "The statement that the values of a function pass every bound, upwards or downwards, as the input comes to a place or moves far out. It is one way for a limit not to exist, reported with its direction."
+- term: "infinite series"
+  home: /math/series-and-approximation/infinite-series/
+  definition: "A sum that has no last term. It has a value only if its partial sums close in on one number, and that number is its sum."
 - term: "integrable"
   home: /math/integral-calculus/the-definite-integral/
   definition: "A function is integrable on a stretch if exactly one number lies between all its lower and all its upper sums. Every continuous function on a closed stretch is."
@@ -1307,6 +1319,10 @@
   auto: false
   home: /math/algebra-refresher/systems-of-linear-equations/
   definition: "Several equations that have to be true at the same time."
+- term: "tail"
+  auto: false
+  home: /math/series-and-approximation/infinite-series/
+  definition: "What is still to come after the first n terms of a series: the sum minus the partial sum. A series converges exactly when its tails go to 0."
 - term: "tangent line"
   also: ["tangent lines"]
   local: ["tangent", "tangents"]
@@ -1317,6 +1333,9 @@
   auto: false
   home: /math/trigonometry/right-triangles/
   definition: "The opposite side divided by the adjacent side. It is the slope of the line at that angle."
+- term: "telescoping series"
+  home: /math/series-and-approximation/infinite-series/
+  definition: "A series whose terms are the drops between neighbouring heights. Its sum is the first height minus the height at which the staircase ends."
 - term: "telescoping sum"
   also: ["telescoping sums"]
   home: /math/advanced-algebra/sums-worth-knowing/

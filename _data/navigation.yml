@@ -1399,6 +1399,11 @@
       url: /math/integral-calculus/mixed-practice/
     - title: "Paper Lab 10: Sums and Integrals"
       url: /math/integral-calculus/paper-lab/
+  - title: "11 Series and Approximation"
+    url: /math/series-and-approximation/
+    children:
+    - title: Infinite Series
+      url: /math/series-and-approximation/infinite-series/
   - title: Glossary
     url: /math/glossary/
 - title: Languages
