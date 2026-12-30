@@ -1005,7 +1005,7 @@ Every past derivative still counts, with a share that falls like a power of α. 
 **21.** Now follow one weight to the bottom of a valley. Near a lowest point E is a parabola, $$E = \tfrac12 h w^2$$ with the bottom at w = 0 and h > 0, so g = hw. Take ε = 0.1 and α = 0.9.
 
 - (a) With (8), by what factor does w change in each sweep? How many sweeps does it take to come 1,000 times closer, for a steep direction with h = 1 and for a flat one with h = 0.01?
-- (b) With (9), show that w(t + 1) = (1 + α − εh) w(t) − α w(t − 1). Try w(t) = rᵗ, as in [lesson 5.6](/math/advanced-algebra/recurrences-and-fixed-points/), and find r for h = 0.01.
+- (b) With (9), show that w(t + 1) = (1 + α − εh) w(t) − α w(t − 1). Try w(t) = rᵗ, as in [lesson 5.6](/math/advanced-algebra/recurrences/), and find r for h = 0.01.
 - (c) For h = 1 the two solutions are complex. How large are they? What does the path of w look like?
 - (d) A network has steep and flat directions at the same time. Compare (8) and (9) for a network that has both of these.
 
@@ -1078,7 +1078,7 @@ In the family network there was one more rule. "To make it easier to interpret t
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) Equal weights from below give equal totals and equal states, for every example. Equal weights towards the output give equal derivatives $$\tfrac{\partial E}{\partial y}$$ by (7), then equal derivatives of the totals by (5), then equal derivatives of the weights below by (6). The weights above get equal derivatives by (6) too, because the states are equal. So all changes are equal, and after the sweep the two units are twins again. The argument then starts over. That is a proof by induction, as in [lesson 2.6](/math/reading-and-reasoning/mathematical-induction/).
+(a) Equal weights from below give equal totals and equal states, for every example. Equal weights towards the output give equal derivatives $$\tfrac{\partial E}{\partial y}$$ by (7), then equal derivatives of the totals by (5), then equal derivatives of the weights below by (6). The weights above get equal derivatives by (6) too, because the states are equal. So all changes are equal, and after the sweep the two units are twins again. The argument then starts over. That is a proof by induction, as in [lesson 5.5](/math/advanced-algebra/induction/).
 
 (b) Every hidden unit has the state ½. The weights to the output get a derivative, because by (6) it is $$\tfrac{\partial E}{\partial x} \cdot \tfrac12$$. The weights below get none in the first sweep: (7) multiplies by the weight towards the output, and that is 0. In the second sweep they do get one, but the same for all hidden units. They are twins as in (a).
 
