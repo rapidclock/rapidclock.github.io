@@ -1362,6 +1362,11 @@
       url: /math/differential-calculus/mixed-practice/
     - title: "Paper Lab: Leibniz and Rumelhart"
       url: /math/differential-calculus/paper-lab/
+  - title: "10 Integral Calculus"
+    url: /math/integral-calculus/
+    children:
+    - title: Adding Up Change
+      url: /math/integral-calculus/adding-up-change/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

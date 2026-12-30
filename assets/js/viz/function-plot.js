@@ -1463,6 +1463,49 @@ function newton(p) {
 }
 /* end of newton */
 
+/* A change as a pile of columns: a rate, a way of reading it and a number of pieces. */
+const RATES = {
+  rise: { label: "a ferry that picks up speed: 6.5·(1 − e^(−x/2.5))", short: "6.5·(1 − e^(−x/2.5))", f: (x) => 6.5 * (1 - Math.exp(-x / 2.5)), total: 6.5 * (8 - 2.5 * (1 - Math.exp(-3.2))) },
+  puff: { label: "a puff of air: 6.5·x·e^(1−x)", short: "6.5·x·e^(1−x)", f: (x) => 6.5 * x * Math.exp(1 - x), total: 6.5 * Math.E * (1 - 9 * Math.exp(-8)) },
+  turn: { label: "forward, then back: 5·cos(πx/6)", short: "5·cos(πx/6)", f: (x) => 5 * Math.cos((Math.PI * x) / 6), total: (30 / Math.PI) * Math.sin((4 * Math.PI) / 3) },
+};
+const READINGS = { left: "at the start of each piece", right: "at the end of each piece", mean: "the mean of start and end", middle: "in the middle of each piece" };
+
+function pile(p) {
+  const s = RATES[p.which] || RATES.rise;
+  const rule = READINGS[p.rule] ? p.rule : "left";
+  const n = Math.round(num(p.n, 4, 1, 60));
+  const w = 8 / n;
+  const prims = [];
+  let sum = 0;
+  for (let k = 0; k < n; k++) {
+    const a = k * w;
+    const b = a + w;
+    const [u, v] = { left: [s.f(a), s.f(a)], right: [s.f(b), s.f(b)], mean: [s.f(a), s.f(b)], middle: [s.f(a + w / 2), s.f(a + w / 2)] }[rule];
+    sum += ((u + v) / 2) * w;
+    // A slanting roof that crosses the axis makes two triangles, one on each side.
+    if (u * v < 0) {
+      const z = a + (w * u) / (u - v);
+      prims.push({ k: "path", id: `c${k}`, closed: true, fill: true, state: u > 0 ? "done" : "warn", width: 1, points: [[sx(a), sy(0)], [sx(a), sy(u)], [sx(z), sy(0)]] });
+      prims.push({ k: "path", id: `d${k}`, closed: true, fill: true, state: v > 0 ? "done" : "warn", width: 1, points: [[sx(z), sy(0)], [sx(b), sy(v)], [sx(b), sy(0)]] });
+    } else if (u || v) {
+      prims.push({ k: "path", id: `c${k}`, closed: true, fill: true, state: u + v > 0 ? "done" : "warn", width: 1, points: [[sx(a), sy(0)], [sx(a), sy(u)], [sx(b), sy(v)], [sx(b), sy(0)]] });
+    }
+  }
+  prims.push(...curve("base", s.f, "path", { from: 0, to: 8, width: 3 }));
+  prims.push(note("eq", 0, s.short, "path"), note("eq1", 1, "from 0 to 8", "path"), note("eq2", 2, n === 1 ? "one piece" : `${n} pieces`, "muted"), note("eq3", 3, `read ${{ left: "at the start", right: "at the end", mean: "at both ends", middle: "in the middle" }[rule]}`, "muted"));
+  const miss = sum - s.total;
+  const size = show(Math.abs(miss), 4);
+  const side = size === "0" ? "That is the true change, to four digits." : `That is ${size} ${miss > 0 ? "too much" : "too little"}.`;
+  const below = p.which === "turn" ? " Columns below the axis count as negative." : "";
+  return {
+    prims,
+    caption: `${n === 1 ? "One column" : `${n} columns`} of the width ${show(w, 3)} ${n === 1 ? "adds" : "add"} up to ${show(sum, 3)}. The true change is ${show(s.total, 3)}. ${side}${below}`,
+    panels: [{ label: "sum of the columns", value: show(sum, 4), state: "done" }, { label: "true change", value: show(s.total, 4), state: "path" }, { label: "miss", value: show(miss, 4), state: "warn" }],
+  };
+}
+/* end of pile */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -1588,6 +1631,11 @@ const FAMILIES = {
     title: "Newton's method, round by round",
     fields: [{ name: "which", label: "curve", type: "select", value: "bowl", options: Object.entries(TANGENTS).map(([value, one]) => ({ value, label: one.tip ? `${one.label} (${one.tip})` : one.label })) }, slider("start", "start", -9, 9, 0.25, 8)],
     build: newton,
+  },
+  pile: {
+    title: "A change as a pile of columns",
+    fields: [{ name: "which", label: "rate", type: "select", value: "rise", options: Object.entries(RATES).map(([value, one]) => ({ value, label: one.label })) }, { name: "rule", label: "reading", type: "select", value: "left", options: Object.entries(READINGS).map(([value, label]) => ({ value, label })) }, slider("n", "number of pieces n", 1, 60, 1, 4)],
+    build: pile,
   },
   columns: {
     title: "An area between two staircases",

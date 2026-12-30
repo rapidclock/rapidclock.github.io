@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/differential-calculus/mixed-practice/
 next:
-  - /math/differential-calculus/
+  - /math/integral-calculus/adding-up-change/
 ---
 
 This lab reads two papers that are 302 years apart. Both appeared in an October, and both answer the same question.

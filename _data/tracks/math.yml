@@ -13,6 +13,7 @@ columns:
   - { id: complex-numbers, title: "7 Complex Numbers" }
   - { id: limits-and-continuity, title: "8 Limits and Continuity" }
   - { id: differential-calculus, title: "9 Differential Calculus" }
+  - { id: integral-calculus, title: "10 Integral Calculus" }
 routes:
   - id: all
     title: "Stage by stage"

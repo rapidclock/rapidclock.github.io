@@ -288,6 +288,9 @@
 - term: "De Moivre's formula"
   home: /math/complex-numbers/powers-and-roots/
   definition: "To take the n-th power of a complex number, take the n-th power of its length and n times its angle."
+- term: "dead reckoning"
+  home: /math/integral-calculus/adding-up-change/
+  definition: "Working out a position from speed, direction and time alone, without a look at anything fixed. Every offset of the readings adds up, so the error grows until the next fixed point is seen."
 - term: "decade"
   also: ["decades"]
   auto: false
@@ -718,6 +721,9 @@
   also: ["midpoints"]
   home: /math/algebra-refresher/lines/
   definition: "The point halfway between two points. Its coordinates are the averages of theirs."
+- term: "midpoint sum"
+  home: /math/integral-calculus/adding-up-change/
+  definition: "A Riemann sum that takes the rate in the middle of each piece. Its error divides by four when the number of pieces is doubled."
 - term: "minimum"
   auto: false
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
@@ -758,6 +764,9 @@
 - term: "nested intervals"
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
   definition: "Closed intervals that each lie inside the one before, with lengths that go to 0. Exactly one number lies in all of them."
+- term: "net change"
+  home: /math/integral-calculus/adding-up-change/
+  definition: "The value at the end minus the value at the beginning. It is the sum of rate times length with the signs kept. The total amount of movement is the same sum with the sizes of the rates."
 - term: "Newton's method"
   also: ["Newton-Raphson method"]
   home: /math/differential-calculus/newtons-method/
@@ -1001,6 +1010,10 @@
   also: ["residuals"]
   home: /math/functions/choosing-a-function/
   definition: "The measured value minus the value that the formula gives."
+- term: "Riemann sum"
+  also: ["Riemann sums"]
+  home: /math/integral-calculus/adding-up-change/
+  definition: "A sum of columns, one for each piece of a stretch: the value of the function somewhere in the piece, times the width of the piece."
 - term: "right-hand derivative"
   also: ["right-hand derivatives", "one-sided derivative", "one-sided derivatives"]
   home: /math/differential-calculus/the-derivative-at-a-point/
@@ -1171,6 +1184,10 @@
   also: ["time constants"]
   home: /math/exponentials-and-logarithms/the-number-e/
   definition: "The time in which something with exponential decay falls to 1/e, about 37%, of its value."
+- term: "trapezoid sum"
+  also: ["trapezoid rule", "trapezoidal rule"]
+  home: /math/integral-calculus/adding-up-change/
+  definition: "The mean of the left sum and the right sum. Each piece counts with the mean of the two readings at its ends."
 - term: "triangle inequality"
   home: /math/complex-numbers/the-complex-plane/
   definition: "A detour is never shorter than the straight way: |z + w| is at most |z| + |w|."
