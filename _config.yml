@@ -24,14 +24,17 @@ defaults:
     values:
       layout: default
 permalink: pretty
-# Tracks that stay in the repository but are not shown or built (see
-# _plugins/hidden_tracks.rb). Remove a name to bring its track back.
+# Tracks that stay in the repository but are left out of the menus. Their
+# folder also stands under `exclude:` below, so that no page is built. To bring
+# a track back, take it out of both lists. (No plugin does this, because
+# GitHub's own "deploy from a branch" build runs none from _plugins.)
 hidden_tracks:
   - cybersecurity
 plugins:
   - jekyll-seo-tag
   - jekyll-sitemap
 exclude:
+  - _docs/cybersecurity
   - vendor
   - node_modules
   - docs
