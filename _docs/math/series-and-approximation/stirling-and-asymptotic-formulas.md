@@ -10,7 +10,7 @@ prereqs:
   - /math/integral-calculus/functions-defined-by-integrals/
   - /math/limits-and-continuity/orders-of-growth/
 next:
-  - /math/series-and-approximation/
+  - /math/series-and-approximation/mixed-practice/
 ---
 
 ## The problem

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import cmath
+import itertools
 import math
 import struct
 
@@ -741,3 +742,110 @@ def _(a):
     r = lambda n: logfact(n) - ln(_stir(n))
     a("paper, both sides", all(1 / (12 * k + 1) < r(k) < 1 / (12 * k) and r(k) > 1 / (12 * k + 0.66) for k in range(1, 40)) and all(3 * (2 * p + 1) ** 2 - 1 == 12 * p * p + 12 * p + 2 and (p + F(1, 12)) * (p + F(13, 12)) * 12 == 12 * p * p + 14 * p + F(13, 12) for p in range(1, 9)), says="So the same proof even gives 1/(12n + 0.66).")
     a("paper, by hand", _all([(exp(1 / 121), "1.0082987"), (exp(1 / 120), "1.0083682"), (3598695.62 * exp(1 / 121), "3628560"), (3598695.62 * exp(1 / 120), "3628810"), (1 / (12000 * 12001) * 1e9, "7"), (1 / 1200 - 2 / 601, "-0.0024945"), (1 / 1201 - 2 / 600, "-0.0025007"), (0.07978846 * exp(-0.0024945), "0.0795897"), (_coins(50), "0.0795892"), (12 * 0.0546, "0.655"), (12 * 0.0546**2 + 36 * 0.0546, "2.00"), (exp(11 / 12), "2.501"), (exp(12 / 13), "2.517"), (r(10), "0.0083306"), (1 / 121, "0.0082645"), (1 / 120, "0.0083333")]) and 12 * 0.0545**2 + 36 * 0.0545 < 2 and 0.0795891 < 0.07978846 * exp(-0.0025007) < _coins(50), says="so a ≥ 0.0546. Then 12a = 0.655.")
+
+
+# ----- Stage 11 mixed practice -----
+
+
+@page(S + "mixed-practice/")
+def _(a):
+    ln, exp, sqrt, sin, cos, tan, pi, fact = math.log, math.exp, math.sqrt, math.sin, math.cos, math.tan, math.pi, math.factorial
+
+    def strips(f, p, q, n=20000):
+        h = (q - p) / n
+        return h * math.fsum(f(p + (i + 0.5) * h) for i in range(n))
+
+    # 1 six series
+    a(1, sum(F(1, n * (n + 2)) for n in range(1, 40)) == F(1, 2) * (1 + F(1, 2) - F(1, 40) - F(1, 41)) and rounds_to(float(sum(F(1, n * (n + 2)) for n in range(1, 5))), "0.567") and rounds_to(0.5 * (1 / 5 + 1 / 6), "0.183") and rounds_to((1e5 / (1e5 + 1)) ** 1e5, "0.3679") and all((n + 1) ** 3 / (3 * n**3) < 0.67 for n in range(4, 50)), says="(a) No. (b) Yes. (c) Yes, conditionally. (d) No, the terms go to 1/e. (e) Yes. (f) Yes, ¾.")
+    # 2 one coin
+    a(2, F(1, 4) / (1 - F(1, 4)) == F(1, 3) and close(math.fsum(n * 0.75 * 0.25 ** (n - 1) for n in range(1, 60)), 4 / 3) and F(4, 3) * 2 == F(8, 3) and all(2**k % 3 for k in range(1, 60)), says="(a) Yes. (b) 0. (c) 8/3 tosses. (d) It gives ½, ¼, ¼, and no fixed number of tosses gives ⅓.")
+    # 3 hiking app
+    way = lambda s: sqrt(1 + s * s)
+    a(3, all(0 < 1 + s * s / 2 - way(s) < s**4 / 8 for s in (0.05, 0.1, 0.25, 0.5, 0.9, 1)) and _all([(0.008**0.25, "0.299"), (math.degrees(math.atan(0.299)), "17"), (12000 * (way(0.25) - 1), "369"), (12000 * 0.25**4 / 8, "5.9"), (375 - 12000 * (way(0.25) - 1), "5.7"), (1.5 - sqrt(2), "0.086")]) and close(12000 * 0.0625 / 2, 375) and close((0.09 + 0.01) / 2, 0.05), says="(a) Too long, by at most s⁴/8. (b) 0.299. (c) 375 metres, right would be 369. (d) The mean of the squares counts, not the square of the mean.")
+    # 4 limits
+    x = 1e-2
+    a(4, close((sqrt(1 + x) - 1 - x / 2) / x**2, -1 / 8, 0.01) and close((x - tan(x)) / x**3, -1 / 3, 0.001) and close(1e4 * (exp(x) - 1 - x), 0.5, 0.01) and _all([((cos(0.1) - exp(-0.005)) / 1e-4, "-0.0831"), (exp(1e6 * math.log1p(1e-3) - 1000), "0.6067"), (exp(-0.5), "0.607")]) and F(1, 24) - F(1, 8) == F(-1, 12), says="(a) −⅛. (b) −⅓. (c) ½. (d) −1/12. (e) 0.607, not 1.")
+    # 5 cable
+    field = lambda signs, r=0.5, d=0.003: 2 * sum(s / (r + k * d) for k, s in enumerate(signs))
+    a(5, _all([(field((1,)), "4.0"), (field((1, -1)), "0.02386"), (2 * 0.003 / 0.25, "0.024"), (field((1, -1, -1, 1)), "0.00056"), (2 * 4 * 0.003**2 / 0.125, "0.00058"), (math.degrees(math.atan(4 / 20)), "11")]) and -1 - 2 + 3 == 0 and -1 - 4 + 9 == 4, says="(a) 4 microtesla. (b) 0.2 I d/r², 0.024. (c) 0.8 I d²/r³, 0.00058. (d) No, the two currents cancel in the ring.")
+    # 6 true or false
+    alt = math.fsum((-1) ** n / sqrt(n) for n in range(1, 40001))
+    a(6, all(F(n, n + 1) < 1 for n in range(1, 50)) and abs(alt + 0.6049) < 0.003 and _harm(1000) > 7.4, says="(a) False. (b) False. (c) True. (d) False. (e) True. (f) False.")
+    # 7 names in a hat
+    good = lambda n: sum(1 for p in itertools.permutations(range(n)) if all(p[i] != i for i in range(n)))
+    part = lambda n: sum(F((-1) ** k, fact(k)) for k in range(n + 1))
+    a(7, all(F(good(n), fact(n)) == part(n) for n in range(2, 8)) and good(3) == 2 and part(4) == F(9, 24) and abs(float(part(10)) - exp(-1)) < 1 / fact(11) and _all([(exp(-1), "0.367879"), (float(part(10)), "0.3678795"), (1e9 / fact(11), "25")]), says="(b) 0.367879, within 0.000000025. (c) Neither, it is the same. (d) e times, about 2.7.")
+    # 8 tower
+    high = lambda n: math.fsum(1 / sqrt(k) for k in range(1, n + 1))
+    a(8, _all([(high(32), "9.94"), (high(33), "10.12"), (11.46**2 / 4, "32.8"), (math.fsum(k**-1.5 for k in range(1, 11)), "1.99534"), (2 / sqrt(10.5), "0.61721"), (1.99534 + 0.61721, "2.61255"), (math.fsum(k**-1.5 for k in range(1, 20001)) + 2 / sqrt(20000.5), "2.61238"), (2 * 1000 - 1.46, "1998.54"), (high(12), "5.6")]), says="(a) No limit, 33 cubes for 10 metres. (b) No limit. (c) 2.613 cubic metres. (d) Both are right.")
+    # 9 digits of a root
+    a(9, F(49, 25) == 2 * F(49, 50) and F(49, 16) == 3 * F(49, 48) and close(1.4 * (1 + 0.01 + 0.00015 + 0.0000025 + 0.00000004375), 1.41421356125, 1e-13) and _all([(63 / 256 * 0.02**5 * 1e10, "7.9"), (1.4 * 7.9 / 0.98 * 0.1 + 0.05, "1.2"), (1.41421356125 + 1.4 * 7.875e-10, "1.4142135624"), (1.75 * (1 - 1 / 96 + 3 / 8 / 48**2 - 5 / 16 / 48**3), "1.7320507"), (sqrt(3), "1.7320508"), (1 - 1 / 96 + 3 / 8 / 48**2 - 5 / 16 / 48**3, "0.9897433")]) and 0 < sqrt(2) - 1.41421356125 < 1.2e-9, says="(b) 1.41421356125. (c) At most 1.2 · 10⁻⁹. (d) 1.7320507.")
+    # 10 portrait
+    g, at, u = lambda x: 2 * sin(x - 0.5), (2 * sin(0.5), 2 * cos(0.5)), 3
+    two = at[0] + at[1] * u - at[0] / 2 * u**2
+    a(10, _all([(at[0], "0.96"), (at[1], "1.76")]) and abs(two - at[1] / 6 * u**3 - g(4)) > abs(two - g(4)), says="(a) x = 1. (b) C 1, A 2, B 3. (c) +, +, −, −. (d) No, that far away the order promises nothing.")
+    # 11 echo
+    a(11, _all([(68 / 340, "0.2"), (pi**2 / 6, "1.645"), (1 / 0.01645 - 0.5, "60"), (-ln(0.1), "2.30"), (_harm(300), "6.28"), (exp(20 - 0.5772) / 1e8, "2.7"), (exp(20 - 0.5772) / 5 / 86400 / 365.25, "1.7"), (math.fsum(0.9**n / n for n in range(1, 400)), "2.3026")]), says="(a) Every 0.2 seconds. (b) 1.645. (c) About 60. (d) Only on paper, it grows like a logarithm. (e) 2.30.")
+    # 12 radii
+    away = lambda c, *bad: min(abs(c - b) for b in bad)
+    a(12, away(0, 3j, -3j) == 3 and away(4, 3j, -3j) == 5 and away(2, -1) == 3 and away(1, 1 + 2j, 1 - 2j) == 2 and abs(cmath.exp(2j * pi) - 1) < 1e-12 and (1 + 2j) ** 2 - 2 * (1 + 2j) + 5 == 0, says="(a) 3. (b) 5. (c) π/2. (d) 3. (e) 2π. (f) 2.")
+    # 13 arched roof
+    arch = lambda w, h: 2 * strips(lambda s: sqrt(1 + (8 * h * s / w**2) ** 2), 0, w / 2)
+    a(13, F(64, 24) == F(8, 3) and F(2 * 4096, 8 * 160) == F(32, 5) and _all([(16 * 8 / 3 / 64, "0.6667"), (16 * 32 / 5 / 8**4, "0.0250"), (16 * (1 + 8 / 3 / 64), "16.6667"), (16 * (1 + 8 / 3 / 64 - 32 / 5 / 8**4), "16.6417"), (arch(16, 2), "16.6437"), (sqrt(0.6), "0.77"), (arch(16, sqrt(0.6)), "16.099"), (sqrt(0.6) / 16, "0.048"), (16 * 6.4 * 0.0484**4, "0.0006")]), says="(c) Between 16.6417 and 16.6667 metres. (d) About 77 centimetres.")
+    # 14 photons
+    count = strips(lambda s: s * s / math.expm1(s), 0, 60)
+    energy = strips(lambda s: s**3 / math.expm1(s), 0, 60)
+    a(14, _all([(count, "2.404"), (energy, "6.494"), (pi**4 / 15, "6.494"), (energy / count, "2.70"), (1 / 1.202, "0.83"), (6 / 6.494, "0.92")]) and close(count, 2 * math.fsum(1 / n**3 for n in range(1, 3000)), 1e-6), says="(b) 2(1 + 1/8 + 1/27 + …). (c) 2.70 kT. (d) 83 and 92 per cent. It is the law for blue light.")
+    # 15 the perfect die
+    a(15, _all([(float(F(fact(600), fact(100) ** 6 * 6**600)) * 1e7, "2.46"), (sqrt(6) / (200 * pi) ** 2.5 * 1e7, "2.5"), (exp(-0.81), "0.44"), (float(F(fact(100) ** 2, fact(91) * fact(109))), "0.446"), (sqrt(600 * 5 / 36), "9")]), says="(a) 2.5 · 10⁻⁷. (b) 0.44 times as likely. (c) Because an invented table looks like this much more often than an honest one. (d) Deviations of about 9.")
+    # 16 robot
+    z = cmath.exp(1j * pi / 3)
+    walk = sum(z**n / n for n in range(1, 1001))
+    slow = -cmath.log(1 - cmath.exp(1j * math.radians(0.6)))
+    a(16, abs(-cmath.log(1 - z) - 1j * pi / 3) < 1e-12 and close(abs(1 - z), 1) and abs(sum(z**n for n in range(1, 7))) < 1e-12 and abs(walk.real + 0.001) < 0.00001 and _all([(walk.imag, "1.047"), (pi / 3, "1.047"), (slow.real, "4.56"), (slow.imag, "1.57"), (abs(slow), "4.8"), (2 * sin(math.radians(0.3)), "0.01047"), (math.degrees(cmath.phase(1 - cmath.exp(1j * math.radians(0.6)))), "-89.7")]), says="(a) Endless. (b) Yes, by Dirichlet's rule. (c) 1.047 metres north of the start. (d) Yes, but 4.8 metres away, and only after long loops.")
+    # 17 the dial
+    mean = lambda p: ((2**p + 8**p) / 2) ** (1 / p)
+    a(17, close(mean(1), 5) and close(mean(-1), 3.2) and close(mean(1e-6), 4, 1e-6) and _all([(mean(0.1), "4.0972"), (mean(-0.1), "3.905"), (ln(2) ** 2, "0.4805"), (4 * 1.024, "4.096")]) and mean(1e-17) == 1, says="(a) 5 and 3.2. (b) √(ab), here 4. (c) M ≈ 4(1 + 0.24p). (d) The digits of p are rounded away.")
+    # 18 sled
+    v, n = 0.0, 4000
+    seen = {}
+    for i in range(4 * n):
+        t, h, rate = i / n, 1 / n, lambda t, v: t - v * v
+        k1 = rate(t, v)
+        k2 = rate(t + h / 2, v + h * k1 / 2)
+        k3 = rate(t + h / 2, v + h * k2 / 2)
+        k4 = rate(t + h, v + h * k3)
+        v += h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+        seen[i + 1] = v
+    c = [F(0)] * 16
+    for k in range(15):
+        c[k + 1] = (F(k == 1) - sum(c[i] * c[k - i] for i in range(k + 1))) / (k + 1)
+    a(18, [c[k] for k in (2, 5, 8, 11, 14)] == [F(1, 2), F(-1, 20), F(1, 160), F(-7, 8800), F(1, 9856)] and 0.45545 < seen[n] < 0.45556 and _all([(seen[n], "0.455545"), (seen[4 * n], "1.931"), (8800 / 7 / 9856, "0.1276"), (7.84 ** (1 / 3), "1.99"), (7 / 8800, "0.00080"), (1 / 9856, "0.0001")]) and close(2 - 1 / 16, 1.9375), says="(a) t²/2 − t⁵/20. (b) About 0.4555. (c) √t − 1/(4t), at t = 4 about 1.94. (d) The radius is only about 2, because of a bad place at t = −1.99.")
+    # 19 board game
+    p = [F(1)]
+    for k in range(1, 41):
+        p.append(sum(p[max(0, k - 6) : k]) / 6)
+    a(19, p[2] == F(7, 36) and all(p[k + 1] == p[k] * F(7, 6) for k in range(1, 6)) and max(p[1:]) == p[6] and _all([(float(p[1]), "0.167"), (float(p[2]), "0.194"), (float(p[3]), "0.227"), (float(p[6]), "0.360"), (float(p[7]), "0.254"), (float(p[20]), "0.2856"), (float(p[40]), "0.28571"), (2 / 7, "0.2857")]), says="(a) 0.167, 0.194, 0.227; field 6 with 0.360. (c) It goes to 2/7. (d) A mean roll is 3.5 fields.")
+    # 20 counter
+    y = 0.1
+    low, high_ = 0.1, 3.5
+    for _ in range(200):
+        low, high_ = y * exp(low), ln(high_ / y)
+    a(20, _all([(1e4 * (y + y * y), "1100"), (1e4 * (y + y * y + 1.5 * y**3), "1115"), (1e4 * low, "1118"), (1e4 * high_, "35772"), (1e4 / math.e, "3679"), (0.11183 * exp(-0.11183), "0.1000"), (3.5772 * exp(-3.5772), "0.1000"), (1 / math.e, "0.368")]) and F(3**2, fact(3)) == F(3, 2) and close((1 + 1 / 5000) ** 4999, math.e, 1e-3), says="(a) y + y² + (3/2)y³. (b) 1,000, 1,100, 1,115; exactly 1,118. (c) 1/e. (d) There the counter reaches its top. The same reading can also mean 35,772.")
+    # 21 millionth prime
+    q = 15e6
+    steps = []
+    for _ in range(6):
+        q = 1e6 * (ln(q) - 1)
+        steps.append(q)
+    a(21, _all([(ln(15e6), "16.5236"), (steps[0] / 1e6, "15.524"), (steps[1] / 1e6, "15.558"), (steps[-1] / 1e6, "15.560"), (ln(1e6), "13.8155"), (ln(13.8155), "2.6258"), ((13.8155 + 2.6258 - 1), "15.441"), (steps[-1] / 15485863 - 1, "0.005"), (1 - 15.441e6 / 15485863, "0.003")]), says="(b) 15.56 million. (c) 15.44 million. (d) (c), but by luck.")
+    # 22 x to the x
+    six = [F((-1) ** (n - 1), n**n) for n in range(1, 7)]
+    a(22, _all([(strips(lambda s: s**s, 0, 1, 100000), "0.783431"), (float(sum(six)), "0.78343"), (math.fsum(1 / n**n for n in range(1, 12)), "1.29129"), (strips(lambda s: s**-s, 0, 1, 100000), "1.29129"), (1e7 / 7**7, "12")]) and close(strips(lambda s: (s * ln(s)) ** 3, 0, 1, 100000), -6 / 4**4, 1e-4), says="(c) 1 − 1/2² + 1/3³ − … = 0.78343. (d) At most 1/e. (e) The same with plus signs, 1.29129.")
+    # 23 a high power
+    wave = lambda n: 2 * strips(lambda s: (sin(s) / s) ** n, 0, 200, 100000)
+    a(23, F(1, 120) - F(1, 72) == F(-1, 180) and F(27, 180) == F(3, 20) and _all([(wave(10), "1.35220"), (sqrt(0.6 * pi), "1.3729"), (1.3729 * 0.985, "1.3523"), (sqrt(3 * pi), "3.0700"), (sqrt(3 * pi) * (1 - 3 / 40), "2.8397"), (wave(4), "2.0944"), (sqrt(1.5 * pi), "2.1708"), (sqrt(1.5 * pi) * (1 - 3 / 80), "2.0894"), (0.217**2, "0.047"), (-sin(4.4934) / 4.4934, "0.217")]), says="(a) −x²/6 − x⁴/180. (b) Width √(3/n), area √(6π/n). (c) 1.3729. (d) For n = 10 yes, for n = 2 no.")
+    # 24 one wrong digit
+    s50 = 4 * math.fsum((-1) ** k / (2 * k + 1) for k in range(50))
+    many = 4 * math.fsum((-1) ** k / (2 * k + 1) for k in range(500000))
+    a(24, f"{many:.15f}" == "3.141590653589793" and rounds_to(s50, "3.121594652591") and close(3.121594652591 + 0.02 - 1 / 500000, 3.141592652591, 1e-13) and abs(3.141592652591 + 5 / (16 * 50**5) - pi) < 2e-12 and close(500000**-3 / 4, 2e-18), says="(a) One wrong digit, then right ones again. (c) c = −¼. (d) 1/N is a single digit here, and the next term stands in the 18th place. (e) 3.14159265.")

@@ -2124,3 +2124,86 @@ def _():
     f.text(498, 180, "the sliver, in both", "warn", 14, "start", bold=True)
     f.text(498, 236, "bar = area + triangle − sliver", "ink", 13.5, "start", bold=True)
     return f
+
+
+# -- 11.9 mixed practice ----------------------------------------------------------
+
+
+@figure("mix11-tower")
+def _():
+    f = Fig(480, 380, "A tower of twelve cubes, seen from the front. The lowest has the side 1, the next ones get slowly smaller. The twelfth has the side 0.29, and the tower is 5.6 metres high.")
+    unit, x, y = 58, 200, 354
+    f.line(128, y, 460, y, "ink", 2)
+    for n in range(1, 13):
+        side = unit / math.sqrt(n)
+        y -= side
+        f.rect(x - side / 2, y, side, side, "path", "path", 1.6)
+        if n < 5:
+            f.text(x + unit / 2 + 16, y + side / 2, ("1 m", "0.71 m", "0.58 m", "0.50 m")[n - 1], "ink", 12.5, "start")
+    f.text(x + 26, y + 6, "and so on, without end", "active", 13.5, "start", bold=True)
+    for k in range(7):
+        v = 354 - k * unit
+        f.line(106, v, 114, v, "muted", 1.4)
+        f.text(98, v, f"{k}", "muted", 12, "end")
+    f.line(110, 354, 110, 354 - 6 * unit, "muted", 1.4)
+    f.text(74, 180, "metres", "muted", 12.5, "end")
+    return f
+
+
+@figure("mix11-portrait")
+def _():
+    f = Fig(700, 360, "A thick wavy curve and three thinner lines A, B and C. All four meet at x = 1, y = 0.96. C is a straight line. A is a parabola that opens downwards. B turns twice and stays with the curve longest.")
+    ax = _panel(f, (50, 24, 610, 296), (-2.6, 4.6), (-3.2, 3.2), (1, 1), range(-2, 5), range(-3, 4))
+    ax.seg(-2.6, 0, 4.6, 0, "muted", 1.4)
+    p, q = 2 * math.sin(0.5), 2 * math.cos(0.5)
+    line = lambda x: p + q * (x - 1)
+    para = lambda x: line(x) - p / 2 * (x - 1) ** 2
+    cube = lambda x: para(x) - q / 6 * (x - 1) ** 3
+    ax.plot(lambda x: 2 * math.sin(x - 0.5), "compare", 5, domain=(-2.6, 4.6))
+    for g, colour, a, b in ((line, "ink", -1.34, 2.27), (para, "active", -1.0, 4.6), (cube, "path", -2.6, 3.42)):
+        ax.plot(g, colour, 2.2, domain=(a, b))
+    ax.label(2.27, line(2.27), "C", "ink", 16, "start", dx=8, bold=True)
+    ax.label(3.7, para(3.7), "A", "active", 16, "start", dx=8, dy=-10, bold=True)
+    ax.label(3.35, cube(3.35), "B", "path", 16, "end", dx=-10, bold=True)
+    return f
+
+
+@figure("mix11-robot")
+def _():
+    f = Fig(480, 340, "A path of forty straight pieces that starts at the origin. The first goes one metre towards 60 degrees, the next ones turn left and get shorter. They wind around a point on the vertical axis at the height 1.047.")
+    ax = Axes(f, (30, 20, 380, 290), (-0.95, 1.15), (-0.12, 1.4827), grid=(0.5, 0.5), ticks=(0.5, 0.5), xname="", yname="", tick_labels=False)
+    x = y = 0.0
+    for n in range(1, 41):
+        u, v = x + math.cos(n * math.pi / 3) / n, y + math.sin(n * math.pi / 3) / n
+        ax.seg(x, y, u, v, "path", 2.4 if n < 7 else 1.6)
+        if n < 8:
+            ax.dot(u, v, "path")
+        x, y = u, v
+    ax.dot(0, 0, "ink")
+    ax.dot(0, math.pi / 3, "active")
+    ax.label(0, 0, "start", "ink", 13.5, "end", dx=-10, dy=-10, bold=True)
+    ax.seg(0.62, 1.2472, 0.04, 1.06, "active", 1.5)
+    ax.label(0.64, 1.2472, "the end, 1.047 m north", "active", 13.5, "start", bold=True)
+    ax.label(0.25, 0.4330, "1 m", "path", 13, "start", dx=10, dy=6)
+    ax.label(0.43, 1.0, "½ m", "path", 13, "start", dx=6)
+    f.text(ax.X(1.02), ax.Y(0) + 16, "east", "muted", 12.5)
+    f.text(ax.X(0) + 10, ax.Y(1.44), "north", "muted", 12.5, "start")
+    return f
+
+
+@figure("mix11-geiger")
+def _():
+    f = Fig(700, 330, "The reading of the counter over the true number of particles. It rises to 3,679 at 10,000 particles, then it falls. A level line at 1,000 meets the curve twice, at 1,118 and at 35,772.")
+    ax = _panel(f, (70, 26, 586, 240), (0, 42000), (0, 4200), (10000, 1000), (0, 10000, 20000, 30000, 40000), (0, 1000, 2000, 3000, 4000), fx=_thousands, fy=_thousands)
+    ax.plot(lambda n: n * math.exp(-n / 10000), "path", 2.8)
+    ax.seg(0, 1000, 42000, 1000, "warn", 1.8, dash=True)
+    for n in (1118.3, 35771.5):
+        ax.dot(n, 1000, "warn")
+        ax.seg(n, 1000, n, 0, "warn", 1.3, dash=True)
+    ax.dot(10000, 10000 / math.e, "active")
+    ax.label(10000, 10000 / math.e, "never more than 3,679", "active", 13.5, "start", dx=10, dy=-14, bold=True)
+    ax.label(1118, 1000, "1,118", "warn", 13, "start", dx=8, dy=14, bold=True)
+    ax.label(35771, 1000, "35,772", "warn", 13, "end", dx=-8, dy=14, bold=True)
+    f.text(363, 304, "particles a second", "ink", 13)
+    f.text(84, 14, "clicks a second", "ink", 13, "start")
+    return f
