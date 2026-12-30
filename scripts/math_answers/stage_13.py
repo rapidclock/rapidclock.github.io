@@ -1315,3 +1315,164 @@ def _(a):
     cost = lambda side, p: p * side * side + 320 / side
     best = lambda p: cost((160 / p) ** (1 / 3), p)
     a(24, cost(2, 20) == 240 and close(best(20), 240) and cost(2, 22) == 248 and rounds_to(best(22), "247.75") and rounds_to((160 / 22) ** (1 / 3), "1.937") and close(_rate(best, 20), 4, rel=1e-5) and all(best(p) <= 4 * p + 160 + 1e-9 for p in range(1, 60)) and cost(2, 40) == 320 and round(best(40)) == 302, says="(a) x = h = 2 m, 240 euros. (b) 248, 247.75, 25 cents. (c) The road over x, since C has no slope there. (d) The old bin is always allowed. (e) Large changes, edges, a second valley.")
+
+
+# ----- Stage 13 paper lab -----
+
+
+@page(S + "paper-lab/")
+def _(a):
+    exp, ln, sqrt = math.exp, math.log, math.sqrt
+    v = lambda x, y: x * x + y - 3
+    w = lambda x, y: x + y * y - 5
+    u = lambda x, y: v(x, y) ** 2 + w(x, y) ** 2
+    G = lambda x, y: (4 * x * v(x, y) + 2 * w(x, y), 2 * v(x, y) + 4 * y * w(x, y))
+    # 1 from two equations to a landscape
+    X, Y = G(1, 1)
+    a(1, _near(list(_grad(u, (1, 1))), [X, Y], 1e-4) and (X, Y) == (-10, -14) and u(1, 1) == 10 and 2**4 - 40 + 2 + 22 == 0 and all(close((5 - y * y) ** 2 + y - 3, y**4 - 10 * y * y + y + 22) for y in (-1.3, 0.4, 2.2)) and close(10 - 0.01 * 296, 7.04) and _all([(u(1.1, 1.14), "7.18"), (10 - 29.6, "-19.6"), (u(2, 2.4), "19.2"), (v(2, 2.4), "3.4"), (w(2, 2.4), "2.76")]), says="(a) y⁴ − 10y² + y + 22 = 0; y = 2, x = 1. (b) X = 4xv + 2w, Y = 2v + 4yw; −1, −3, 10, −10, −14. (c) 7.04 promised, 7.18 true. (d) −19.6 is impossible for a sum of squares; the truth is 19.2. (e) It is the steepest way down, and the change to first order has a sure sign.")
+    # 2 another unit
+    loud = _grad(lambda x, y: v(x, y) ** 2 + 100 * w(x, y) ** 2, (1, 1))
+    a(2, _near(list(loud), [-604, -1202], 1e-2) and _all([(1202 / 604, "1.99"), (14 / 10, "1.4")]), says="(a) The solutions no, the landscape yes. (b) (604, 1,202) against (10, 14). (c) An equation with large numbers makes the gradient almost alone. (d) Divide each equation by its expected error.")
+    # 3 dough with rule (5)
+    dough = lambda x, y: (2 * x - y) ** 2 + (x + y - 3) ** 2
+    x, y, old, seen = 0.0, 0.0, None, []
+    for k in range(6):
+        p, q = 2 * (2 * (2 * x - y) + x + y - 3), 2 * (x + y - 3 - 2 * x + y)
+        best = min((k / 9000 for k in range(1, 9000)), key=lambda t: dough(x - t * p, y - t * q))
+        t = (p * p + q * q) / (2 * ((2 * p - q) ** 2 + (p + q) ** 2))
+        seen.append((x, y, dough(x, y), t, abs(best - t) < 2e-4 and (old is None or abs(old[0] * p + old[1] * q) < 1e-9)))
+        old, (x, y) = (p, q), (x - t * p, y - t * q)
+    a(3, all(s[4] for s in seen) and _near([s[2] for s in seen[:4]], [9, 1.8, 0.36, 0.072], 1e-9) and _near([*seen[1][:2], *seen[2][:2], *seen[3][:2]], [1.2, 1.2, 0.8, 1.6, 1.04, 1.84], 1e-9) and close(seen[0][3], 0.2) and close(seen[1][3], 1 / 9) and 5**5 < 4000 < 5**6 and dough(1, 2) == 0, says="(a) 9, −6, −6; Θ = 180θ² − 72θ + 9; θ = 0.2; (1.2, 1.2). (b) θ = 1/9, (0.8, 1.6), u = 0.36. (c) (1.04, 1.84), 0.072; u is divided by 5 each time, right angles. (d) 12. (e) The derivative of Θ is minus the dot product of the two gradients.")
+    # 4 rule (6)
+    half = 9 / 72
+    a(4, half == 0.125 and dough(0.75, 0.75) == 2.8125 and rounds_to(100 * 2.8125 / 9, "31") and dough(1.5, 1.5) == 2.25 and close(180 * 81 / 5184, 2.8125) and all(close(-z * z / (2 * z) ** 2 * 2 * z, -z / 2) for z in (0.3, 2)) and all(dough(px, py) == 0 or dough(px - dough(px, py) / sum(g * g for g in gr) * gr[0], py - dough(px, py) / sum(g * g for g in gr) * gr[1]) >= dough(px, py) / 4 - 1e-6 for px in range(-4, 5) for py in range(-4, 5) for gr in [_grad(dough, (px, py))]), says="(a) (0.75, 0.75), 31 per cent. (b) −v/(2v′), half of Newton's step. (c) It falls to a quarter. (d) See the solution. (e) Twice the step; it gives 25 per cent, and it needs a zero straight ahead.")
+    # 5 the trap
+    c = lambda x: x**3 - 3 * x + 3
+    walk = [2.0]
+    for _ in range(12):
+        z = walk[-1]
+        walk.append(z - c(z) / (2 * (3 * z * z - 3)))
+    a(5, [c(z) for z in range(-3, 3)] == [-15, 1, 5, 3, 1, 5] and _all([(c(z) ** 2, s) for z, s in zip(walk, ("25", "8.65", "3.16", "1.33", "1.18", "2.31"))]) and rounds_to(walk[10], "1.021") and rounds_to(walk[11], "-2.93") and abs(c(-2.1038)) < 1e-4 and all((2 * c(z) * (3 * z * z - 3) > 0) == (-2.1038 < z < -1 or z > 1) for z in (-3, -2.5, -2, -1.2, -0.8, 0, 0.9, 1.1, 2)) and min(c(z / 100) for z in range(0, 300)) == 1, says="(a) One, between −3 and −2. (b) At x = 1 with u = 1. (c) From every start to the left of −1. (d) 25, 8.65, 3.16, 1.33, 1.18, then 2.31, so up again; there is no zero in this hollow. (e) det J = 0.")
+    # 6 smaller and smaller
+    steps = [1 + 1 / k for k in range(1, 400)]
+    three = lambda x, y: (2 * x - y) ** 2 + (x + y - 3) ** 2 + (x + y - 3.6) ** 2
+    a(6, all(p > q > 1 for p, q in zip(steps, steps[1:])) and (2 - 4) ** 2 == 4 and (2 - 0.5 * 4) ** 2 == 0 and 4 >= 8 / 3 and close(three(1.1, 2.2), 0.18) and _near(list(_grad(three, (1.1, 2.2))), [0, 0], 1e-6), says='(a) u approaches 1. (b) Only that the values have a limit. (c) Steps that shrink too quickly; the "sufficiently small value". (d) θ = ½, and one step. (e) (1.1, 2.2) with u = 0.18; compare what is left with the error of the measurements.')
+    # 7 Newton
+    J = lambda x, y: ((2 * x, 1), (1, 2 * y))
+    arrow = lambda x, y: _apply(_inverse(J(x, y)), (-v(x, y), -w(x, y)))
+    s = arrow(1.3, 1.5)
+    n1 = (1.3 + s[0], 1.5 + s[1])
+    n2 = tuple(p + q for p, q in zip(n1, arrow(*n1)))
+    n3 = tuple(p + q for p, q in zip(n2, arrow(*n2)))
+    far = arrow(0.5, 0.6)
+    part = lambda k: u(0.5 + k * far[0], 0.6 + k * far[1])
+
+    def rule(times, x=1.0, y=1.0, n=4):
+        out = [u(x, y)]
+        for _ in range(n):
+            g = G(x, y)
+            t = times * u(x, y) / (g[0] ** 2 + g[1] ** 2)
+            x, y = x - t * g[0], y - t * g[1]
+            out.append(u(x, y))
+        return out
+
+    a(7, _all([(s[0], "-0.2971"), (s[1], "0.5824"), (n1[0], "1.0029"), (n1[1], "2.0824"), (u(*n1), "0.12"), (u(*n2), "0.000042"), (u(*n3), "0.000000000012"), (u(1.3, 1.5), "2.14"), (part(1), "13503"), (part(0.5), "714"), (part(0.25), "14.3"), (u(0.5, 0.6), "21.8")]) and _near(list(far), [-7.8, 9.95], 1e-9) and _all(list(zip(rule(1), ("10", "2.30", "0.79", "0.22", "0.073")))) and _all(list(zip(rule(2), ("10", "3.29", "0.69", "0.52", "0.10")))) and close(_dot(G(1.3, 1.5), s), -2 * u(1.3, 1.5)) and _det(J(0.5, 0.5)) == 0 and u(-0.7729, 2.4027) < 1e-6, says="(a) (1.0029, 2.0824). (b) The three downhill walks are slow, Newton doubles the digits. (c) The slope is −2u for a whole step. (d) No step at all; a leap to u = 13,503. (e) Halve Newton's step until u falls; it finds (−0.7729, 2.4027).")
+    # 8 two streets
+    ones, sevens = ((1, 3), (3, 1), (1, 1)), ((4, 4), (6, 3), (5, 6))
+    says = lambda q, z, b: q[0] * z[0] + q[1] * z[1] + b
+    a(8, [says((0.5, 0.5), z, -3) for z in ones + sevens] == [-1, -1, -2, 1, 1.5, 2.5] and rounds_to(2 / sqrt(0.5), "2.83") and all(says((2, 0), z, -7) <= -1 for z in ones) and all(says((2, 0), z, -7) >= 1 for z in sevens) and rounds_to(2 / sqrt(50), "0.28") and sqrt(2) > 1.3 > 0.5, says="(a) All hold; P, Q and R. (b) 2 divided by the length of **w**; 2.83. (c) (2, 0), −7, width 1. (d) 0.28, the distance of two lines that touch nothing. (e) A reads it as a one, B as a seven.")
+
+    def widest(minus, plus):
+        """The widest street, by turning its direction."""
+        best = None
+        for k in range(36000):
+            p, q = math.cos(k * math.pi / 18000), math.sin(k * math.pi / 18000)
+            low, high = max(p * z[0] + q * z[1] for z in minus), min(p * z[0] + q * z[1] for z in plus)
+            if best is None or high - low > best[0]:
+                best = (high - low, 2 * p / (high - low), 2 * q / (high - low), -(high + low) / (high - low))
+        return best
+
+    A = widest(ones, sevens)
+    # 9 prices
+    a(9, _near(list(A), [2 * sqrt(2), 0.5, 0.5, -3], 1e-3) and says((0.6, 0.2), (3, 1), -2.2) > -1 and close(says((0.6, 0.2), (3, 1), -2.2), -0.2) and _near([4 / 4 - 1 / 8 - 3 / 8, 4 / 4 - 3 / 8 - 1 / 8], [0.5, 0.5], 1e-12) and says((0.5, 0.5), (4, 2), -3) == 0, says="(a) **w** is the sum of the $$\\alpha_i y_i \\mathbf x_i$$, and the sum of the $$\\alpha_i y_i$$ is 0. (b) (0.6, 0.2) and −2.2; Q breaks it. (c) (½, ½), −3; ⅛, ⅛, ¼. (d) Nothing, nothing, everything. (e) The prices are the pressures of the digits on the street.")
+    # 10 they are prices
+
+    def least(room):
+        """Half w·w when P, Q and R demand room[0], room[1], room[2]."""
+        p, q, r = room
+        m = _apply(_inverse(((3, 1), (1, 3))), (r + p, r + q))
+        return _dot(m, m) / 2
+
+    a(10, close(least((1, 1, 1)), 0.25) and close((least((1, 1, 1 + 1e-6)) - 0.25) / 1e-6, 0.25, rel=1e-4) and close((least((1 + 1e-6, 1, 1)) - 0.25) / 1e-6, 0.125, rel=1e-4) and close(least((1, 1, 1.1)), 0.275625) and close(0.525**2, 0.275625), says="(a) ε/4. (b) ε/8. (c) 0. (d) A rare true case or a wrong label.")
+    # 11 leave one out
+    noQ, noP, noR = widest(((1, 3), (1, 1)), sevens), widest(((3, 1), (1, 1)), sevens), widest(ones, sevens[1:])
+    a(11, _near(list(noQ[1:]), [0.6, 0.2, -2.2], 2e-3) and _near(list(noP[1:]), [2 / 7, 4 / 7, -17 / 7], 2e-3) and _near(list(noR[1:]), [6 / 13, 4 / 13, -35 / 13], 2e-3) and close((2 + 12 - 17) / 7, -3 / 7) and close(says((0.6, 0.2), (3, 1), -2.2), -0.2) and _all([(100 * 200 / 7300, "2.7"), (100 * 127 / 7300, "1.7"), (100 * 190 / 7300, "2.6")]) and all(says(widest(*[[z for z in side if z != out] for side in (ones, sevens)])[1:3], out, widest(*[[z for z in side if z != out] for side in (ones, sevens)])[3]) * (1 if out in sevens else -1) > 0 for out in ones + sevens), says="(a) They are read correctly. (b) −0.2 and −3/7, both right. (c) (6, 4)/13, −35/13; R gets 5/13, right. (d) None of at most three. (e) 2.7, 1.7 and 2.6 per cent; not the number of measurements; no promise for one single collection.")
+
+    def behind(prices, points, labels, kernel):
+        return sum(prices) - sum(prices[i] * prices[j] * labels[i] * labels[j] * kernel(points[i], points[j]) for i in range(len(points)) for j in range(len(points))) / 2
+
+    # 12 the view from behind
+    six, sign = ones + sevens, (-1, -1, -1, 1, 1, 1)
+    three6 = lambda p, q: behind((p, p, 0, q, 0, 0), six, sign, _dot)
+    a(12, close(three6(1 / 8, 1 / 4), 0.25) and close(three6(0.1, 0.2), 0.24) and rounds_to(sqrt(2 / 0.24), "2.89") and all(three6(t / 100, t / 50) <= 0.25 + 1e-12 for t in range(0, 60)) and close(three6(0.5, 1), -2) and all(behind((p, q, r, p + q + r, 0, 0), six, sign, _dot) <= 0.25 + 1e-12 for p in (0, 0.05, 0.125, 0.3) for q in (0, 0.1, 0.125) for r in (0, 0.02, 0.2)), says="(a) ¼, three times. (b) Limits kept and prices not negative make L smaller than the cost, and W is the lowest L. (c) At most 2.89. (d) Street A is the widest. (e) −2, and no end at all; the two words are exchanged.")
+    # 13 trespassing
+    pay = lambda q, b, C: q * q / 2 + C * (sum(max(0, 1 + q * z + b) for z in (0, 1, 4)) + sum(max(0, 1 - q * z - b) for z in (5, 5, 6)))
+    grid = [(q / 40, b / 40) for q in range(0, 101) for b in range(-500, 41)]
+    lowest = lambda C: min(grid, key=lambda z: pay(*z, C))
+    a(13, lowest(0.25) == (0.5, -1.5) and lowest(0.75) == (0.75, -2.75) and lowest(1.5) == (1.5, -6.5) and lowest(4) == (2, -9) and pay(2, -9, 9) == 2 and close(pay(0.5, -1.5, 0.3), 1 / 8 + 0.45) and 4 * 0.75 - 2.75 > 0 > 4 * 1.5 - 6.5, says="(a) 2, −9, width 1, cost 2. (b) ½, −1.5, width 4, ξ = 1.5, cost ⅛ + 1.5C. (c) ξ = 2 − w; ½w² + C(2 − w); w = C. (d) Width 4 below ½, width 1 above 2, 2/C between. (e) For C > 1; α = C. (f) With digits that did not take part.")
+    # 14 table 3
+    vectors = (1379, 989, 1958, 1900, 1224, 2024, 1527, 2064, 2332, 2765)
+    trained, tested = (7, 16, 8, 11, 2, 4, 8, 16, 4, 1), (19, 14, 35, 35, 36, 49, 32, 43, 48, 63)
+    a(14, sum(trained) == 77 and rounds_to(7.7 / 600, "0.013") and 0.0002 * 60000 == 12 and sum(tested) == 374 and 0.011 * 10000 <= 374 and _all([(vectors[0] / 600, "2.3"), (vectors[9] / 600, "4.6"), (tested[0] / 100, "0.19"), (tested[9] / 100, "0.63")]) and 10 / 0.63 > 15 and all(s / 60000 > t / 10000 for s, t in zip(vectors, tested)), says='(a) 77 errors, so 7.7 per class and 0.013%. (b) 110 against 374; the comparison repairs many. (c) No wrong winner without a wrong machine, so at most 374. (d) No, "always no" has 10% errors. (e) 2.3 against 0.19 and 4.6 against 0.63 per cent.')
+    # 15 the lamp
+    lamp, on = ((1, 1), (-1, -1), (1, -1), (-1, 1)), (1, 1, -1, -1)
+    K = lambda p, q: (_dot(p, q) + 1) ** 2
+    lift = lambda p: (p[0] ** 2, p[1] ** 2, sqrt(2) * p[0] * p[1], sqrt(2) * p[0], sqrt(2) * p[1], 1)
+    f = lambda z: sum(s * K(p, z) for p, s in zip(lamp, on)) / 8
+    a(15, all(close(K(p, q), _dot(lift(p), lift(q)), abs_=1e-9) for p in ((0.3, -2), (1.5, 0.7)) for q in lamp) and sorted(K(lamp[0], p) for p in lamp) == [1, 1, 1, 9] and all(close(behind((t, t, t, t), lamp, on, K), 4 * t - 16 * t * t) for t in (0.05, 0.125, 0.3)) and close(behind((1 / 8,) * 4, lamp, on, K), 0.25) and all(close(f(z), z[0] * z[1], abs_=1e-12) for z in ((0.4, 3), (-2, 0.7), (0, 5))) and close(2 / (2 * sqrt(2)) ** 2, 0.25), says="(a) b would have to be at least 1 and at most −1. (b) (x², y², √2 xy, √2 x, √2 y, 1). (c) 9 with itself, else 1. (d) 4a − 16a², a = ⅛. (e) f = xy. (f) xy = 1 and xy = −1; 2√2.")
+    # 16 counting
+    many = lambda d: math.comb(256 + d, d) - 1
+    a(16, 256 + 256 + 256 * 255 // 2 == 33152 == many(2) and many(3) == 2862208 and _all([(many(3) / 1e6, "2.86"), (many(5) / 1e9, "9.7"), (many(7) / 1e13, "1.6"), (many(7) / many(3) / 1e6, "5.6"), (256**4 / 1e9, "4"), (256**5 / 1e12, "1.1"), (256**6 / 1e14, "3"), (256**7 / 1e16, "7"), (1e16 / many(7) / 100, "6"), (1e12 / many(5) / 100, "1")]), says="(a) 33,152. (b) 2.86 · 10⁶, 9.7 · 10⁹, 1.6 · 10¹³. (c) The first two; the others count each order extra. (d) 5.6 million. (e) No.")
+    # 17 cars
+    H = lambda *p: -sum(q * ln(q) for q in p if q > 0)
+    cars = lambda t: (0.6 + t, 0.4 - 2 * t, t)
+    r = (-0.6 + sqrt(0.36 + 2.56)) / 3.2
+    best = [x / (1 + r + r * r) for x in (1, r, r * r)]
+    top = max(range(0, 2001), key=lambda k: H(*cars(k / 10000)))
+    a(17, _all([(H(*cars(0)), "0.673"), (H(*cars(0.1)), "0.802"), (H(*cars(0.2)), "0.500"), (r, "0.3465"), (1 + r + r * r, "1.4666"), (100 * best[0], "68.2"), (100 * best[1], "23.6"), (100 * best[2], "8.2"), (H(*best), "0.8069")]) and abs(top / 10000 - best[2]) < 1e-4 and close(best[0] + 2 * best[1] + 3 * best[2], 1.4) and close(0.8 - 12 * 0.8 / 12, 0, abs_=1e-12) and rounds_to(-80 / 12, "-6.7"), says="(a) 0.6 + t, 0.4 − 2t, t from 0 to 0.2; between 60 and 80 per cent. (b) 0.673, 0.802, 0.500. (c) 68.2, 23.6, 8.2 per cent. (d) No, the guess that adds nothing. (e) −6.7 per cent of the cars.")
+    # 18 composition
+    keys = ln(9) - (3 * ln(3) + 4 * ln(4) + 2 * ln(2)) / 9
+    a(18, _all([(H(1 / 2, 1 / 3, 1 / 6), "1.0114"), (H(2 / 3, 1 / 3), "0.6365"), (keys, "1.0609"), (1 - 14 / 36, "0.6111"), (0.5 + 0.5 * 4 / 9, "0.7222")]) and close(H(1 / 2, 1 / 3, 1 / 6), H(1 / 2, 1 / 2) + H(2 / 3, 1 / 3) / 2) and close(keys, H(3 / 9, 4 / 9, 2 / 9)), says="(a) 1.0114 on both sides. (b) H = ln 9 − (3 ln 3 + 4 ln 4 + 2 ln 2)/9 = 1.0609. (c) −Σp ln p. (d) No, 0.6111 against 0.7222.")
+    # 19 the ceiling
+    Z = lambda m, z=(1, 2, 3): sum(exp(-m * n) for n in z)
+    mu = -ln(r)
+    a(19, _all([(mu, "1.0599"), (ln(Z(mu)), "-0.6770"), (Z(mu), "0.5082")]) and close(ln(Z(mu)) + 1.4 * mu, H(*best)) and all(ln(Z(m)) + 1.4 * m >= H(*cars(t)) - 1e-12 for m in (-1, 0, 0.5, 1.0599, 2, 5) for t in (0, 0.05, 0.08187, 0.1, 0.2)) and all(ln(z) >= 1 - 1 / z for z in (0.01, 0.5, 1, 2, 90)), says="(a) Put 1/x into the known one. (b) Each term is at least p − q; only for p = q. (c) λ + μF. (d) q has the largest entropy, and no other shares have it. (e) A ceiling: H ≤ λ + μF for every μ.")
+    # 20 prices in the exponent
+    r2 = (-0.5 + sqrt(0.25 + 3)) / 3
+    p2 = [x / (1 + r2 + r2 * r2) for x in (1, r2, r2 * r2)]
+    a(20, close(-_slope(lambda m: ln(Z(m)), mu), 1.4, rel=1e-6) and rounds_to(_slope(lambda m: _slope(lambda q: ln(Z(q)), m, h=1e-3), mu, h=1e-3), "0.404") and close(p2[0] + 2 * p2[1] + 3 * p2[2], 1.5) and _all([(r2, "0.4343"), (-ln(r2), "0.8341"), (H(*p2), "0.9012"), (0.9012 - 0.8069, "0.0943"), ((1.0599 + 0.8341) / 20, "0.0947")]), says="(a) The derivative of the exponential brings down −f. (b) 0.404; never negative. (c) 0.0943 against 0.0947. (d) 0; negative. (e) 1/(kT).")
+    # 21 the air and the bell
+    a(21, rounds_to(exp(-8.85 / 8.4), "0.349") and close(_sum(lambda h: h * exp(-h / 8.4) / 8.4, 0, 400), 8.4, rel=1e-5) and close(_sum(lambda x: x * x * exp(-x * x / 8), -40, 40) / _sum(lambda x: exp(-x * x / 8), -40, 40), 4, rel=1e-6) and rounds_to(100 * (1 - exp(-1)), "63"), says="(a) An exponential with the mean 8.4 km; 35 per cent. (b) The bell, with μ = 1/(2σ²). (c) The list of what counts as equally possible.")
+    # 22 the die
+    line = [(12 * n - 7) / 210 for n in range(1, 7)]
+    die = range(1, 7)
+    m, path = 0.0, []
+    for _ in range(4):
+        share = [exp(-m * n) / Z(m, die) for n in die]
+        mean = sum(n * p for n, p in zip(die, share))
+        path.append((m, mean))
+        m += (mean - 4.5) / (sum(n * n * p for n, p in zip(die, share)) - mean**2)
+    a(22, close(sum(line), 1) and close(_dot(list(die), line), 4.5) and rounds_to(3.5 + 7 / 6, "4.67") and _all([(path[1][0], "-0.343"), (path[1][1], "4.434"), (path[2][0], "-0.3706"), (path[3][0], "-0.3710"), (Z(m, die), "26.66"), (H(*share), "1.6136"), (H(*line), "1.5953")]) and _all([(100 * p, q) for p, q in zip(share, ("5.4", "7.9", "11.4", "16.5", "24.0", "34.7"))]), says="(a) 1 and 4.5. (b) 4.67. (c) 4.5 − ⟨n⟩; positive; one valley. (d) −0.343. (e) 5.4, 7.9, 11.4, 16.5, 24.0, 34.7 per cent. (f) The walk, the second landscape, the aim.")
+    # 23 the sign
+    level = lambda lam: -ln(1 + exp(-lam))
+    crowd = exp(-0.7) / (1 + exp(-0.7))
+    a(23, close(_slope(level, 0.7), crowd, rel=1e-6) and close(_slope(lambda z: level(-z), -0.7), -crowd, rel=1e-6), says="(a) +kTλ₁. (b) Right with the plus, −⟨n⟩ with the minus. (c) One plus in (3-6), or a minus in both others; the second is usual. (d) A number of molecules must be positive.")
+    # 24 the sharp peak
+    peak = lambda n, m: [_sum(lambda x: x ** (n + k) * exp(-m * x), 0, 60) for k in (0, 1, 2)]
+    ok = True
+    for n, m in ((0, 1.3), (3, 0.9), (7, 1.1)):
+        z0, z1, z2 = peak(n, m)
+        ok = ok and close(z0, math.factorial(n) / m ** (n + 1), rel=1e-4) and close(z1 / z0, (n + 1) / m, rel=1e-4) and close(z2 / z0 - (z1 / z0) ** 2, (z1 / z0) ** 2 / (n + 1), rel=1e-3)
+    a(24, ok and sqrt(1 / 100) == 0.1 and rounds_to(1e12 / sqrt(1e23 + 1), "3"), says="(a) (n + 1)/μ. (b) ⟨x⟩²/(n + 1). (c) 100 per cent, 10 per cent, 3 · 10⁻¹² of the mean. (d) The number of the possibilities makes the peak sharp. (e) Three possibilities, far apart.")
+    # 25 three visitors
+    a(25, rounds_to(sqrt(40000 / 3), "115") and 80 / 200 == 0.4 and rounds_to(exp(20) / 1e6, "485") and exp(-20) < 2.1e-9, says="(a) Compare 115 metres with the error of the phone, try other starts, look for the one bad distance. (b) Support vectors, another forest, unequal costs. (c) The knowledge about rare great damages is missing.")

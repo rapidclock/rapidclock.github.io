@@ -2469,3 +2469,184 @@ def _():
     f.text(282, 240, "p, euros per square metre", "muted", 12.5, "end")
     f.text(40, 22, "euros", "muted", 12.5, "start")
     return f
+
+
+# -- 13.15 paper lab -------------------------------------------------------------------------
+
+
+def _two(x, y):
+    """Cauchy's sum of squares for x² + y = 3 and x + y² = 5."""
+    return (x * x + y - 3) ** 2 + (x + y * y - 5) ** 2
+
+
+def _sixth(fn, x, y, steps, h=1e-6):
+    """The places of a walk with Cauchy's rule (6)."""
+    places = [(x, y)]
+    for _ in range(steps):
+        p, q = (fn(x + h, y) - fn(x - h, y)) / (2 * h), (fn(x, y + h) - fn(x, y - h)) / (2 * h)
+        t = fn(x, y) / (p * p + q * q)
+        x, y = x - t * p, y - t * q
+        places.append((x, y))
+    return places
+
+
+@figure("lab13-landscape")
+def _():
+    f = Fig(292, 302, "Contour lines of a landscape with four hollows, near (1, 2), (-0.77, 2.40), (-2.39, -2.72) and (2.16, -1.68). A walk from (1, 1) goes in short straight pieces to the hollow at (1, 2).")
+    ax = _panel(f, (26, 8, 258, 269), (-3.6, 3.2), (-3.7, 3.4), 1, xs=(-3, -2, -1, 0, 1, 2, 3), ys=(-3, -2, -1, 0, 1, 2, 3))
+    _contour(ax, _two, (2, 8, 16, 26, 45, 80), "compare", 1.3, cells=130)
+    way = _sixth(_two, 1, 1, 7)
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in way], "active", None, 2.6)
+    for x, y in way[1:-1]:
+        f.dot(ax.X(x), ax.Y(y), "active", 2.6)
+    f.dot(ax.X(1), ax.Y(1), "active", 5)
+    for x, y in ((1, 2), (-0.773, 2.403), (-2.391, -2.719), (2.164, -1.684)):
+        f.dot(ax.X(x), ax.Y(y), "done", 5)
+    _plate(f, ax.X(1) + 2, ax.Y(1) + 17, "start", "active", 13)
+    _plate(f, ax.X(1.72), ax.Y(2.33), "(1, 2)", "done", 13)
+    return f
+
+
+@figure("lab13-dough")
+def _():
+    f = Fig(292, 340, "Oval contour lines around the point (1, 2). The solid path goes from (0, 0) to (1.2, 1.2), turns at a right angle to (0.8, 1.6), turns again to (1.04, 1.84), and so on, in smaller and smaller stairs. The dashed path stops earlier each time and goes through (0.75, 0.75) and (0.75, 1.375).")
+    ax = _panel(f, (26, 8, 258, 293), (-0.25, 1.75), (-0.17, 2.1), 0.5, xs=(0, 0.5, 1, 1.5), ys=(0, 0.5, 1, 1.5, 2))
+    fn = lambda x, y: (2 * x - y) ** 2 + (x + y - 3) ** 2
+    _contour(ax, fn, (9, 1.8, 0.36, 0.072), "compare", 1.3, cells=110)
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in _sixth(fn, 0, 0, 7)], "path", None, 2, dash=True)
+    way, x, y = [(0, 0)], 0.0, 0.0
+    for k in range(7):
+        a, b = 2 * x - y, x + y - 3
+        t = 0.2 if k % 2 == 0 else 1 / 9
+        x, y = x - t * 2 * (2 * a + b), y - t * 2 * (b - a)
+        way.append((x, y))
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in way], "active", None, 2.6)
+    for p in way[:4]:
+        f.dot(ax.X(p[0]), ax.Y(p[1]), "active", 4)
+    f.dot(ax.X(1), ax.Y(2), "done", 5)
+    _plate(f, ax.X(1.2) + 30, ax.Y(1.2) + 14, "1.2, 1.2", "active", 12.5)
+    _plate(f, ax.X(0.8) - 32, ax.Y(1.6) - 4, "0.8, 1.6", "active", 12.5)
+    _plate(f, ax.X(1), ax.Y(2) - 13, "1, 2", "done", 12.5)
+    f.text(ax.X(1.75), ax.y + ax.h + 28, "flour in kilograms", "muted", 12, "end")
+    _plate(f, ax.X(-0.25) + 46, ax.Y(2.1) + 12, "water, kg", "muted", 12, bold=False)
+    return f
+
+
+@figure("lab13-trap")
+def _():
+    f = Fig(292, 226, "The curve u = (x³ - 3x + 3)² for x from -2.5 to 2. It touches the ground at x = -2.10, rises to a hill of height 25 at x = -1, falls to a hollow of height 1 at x = 1 and rises again to 25 at x = 2.")
+    ax = _panel(f, (26, 10, 258, 178), (-2.7, 2.2), (0, 31), 10, xs=(-2, -1, 0, 1, 2), ys=(0, 10, 20, 30))
+    fn = lambda x: (x ** 3 - 3 * x + 3) ** 2
+    _curve(ax, fn, -2.4875, 2.09, "path", 2.8)
+    f.dot(ax.X(-2.1038), ax.Y(0), "done", 5.5)
+    f.dot(ax.X(1), ax.Y(1), "warn", 5.5)
+    f.dot(ax.X(2), ax.Y(25), "active", 5.5)
+    f.line(ax.X(1.78), ax.Y(19.5), ax.X(1.43), ax.Y(8.2), "active", 2.4, arrow=True)
+    f.text(ax.X(-1.72), ax.Y(3.4), "solution", "done", 13.5, "start", bold=True)
+    f.text(ax.X(1), ax.Y(1) - 17, "trap", "warn", 13.5, bold=True)
+    f.text(ax.X(1.86), ax.Y(26.4), "start", "active", 13.5, "end", bold=True)
+    f.text(ax.X(-1), ax.Y(27.4), "the hill", "muted", 13)
+    f.text(ax.X(2.2), ax.y + ax.h + 28, "x", "muted", 12, "end")
+    return f
+
+
+@figure("lab13-street")
+def _():
+    f = Fig(344, 330, "Six points in a plane. Three circles for the ones at (1, 3), (3, 1) and (1, 1), three squares for the sevens at (4, 4), (6, 3) and (5, 6). A broad diagonal strip between them touches P and Q on one edge and R on the other. A narrow upright strip lies between x = 3 and x = 4.")
+    ax = _panel(f, (28, 8, 306, 288), (0, 7), (0, 6.6), 1, xs=range(8), ys=range(7))
+    top = 6.6
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in ((0, 4), (4, 0), (7, 0), (7, 1), (8 - top, top), (0, top))], "path", "path", 0, closed=True)
+    for c, w, d in ((4, 2.2, False), (6, 1.4, True), (8, 2.2, False)):
+        a = (0, c) if c <= top else (c - top, top)
+        b = (c, 0) if c <= 7 else (7, c - 7)
+        ax.seg(*a, *b, "path", w, dash=d)
+    for x in (3, 4):
+        ax.seg(x, 0, x, top, "warn", 1.8, dash=True)
+    for name, x, y, dx, dy in (("P", 1, 3, -14, 2), ("Q", 3, 1, -13, 12), ("S", 1, 1, -14, 2)):
+        f.circle(ax.X(x), ax.Y(y), 6, "compare", "solid-compare", 1.5)
+        f.text(ax.X(x) + dx, ax.Y(y) + dy, name, "compare", 15, bold=True)
+    for name, x, y, dx, dy in (("R", 4, 4, 16, -4), ("T", 6, 3, 16, -4), ("U", 5, 6, 16, 0)):
+        f.rect(ax.X(x) - 5.5, ax.Y(y) - 5.5, 11, 11, "active", "solid-active", 1.5)
+        f.text(ax.X(x) + dx, ax.Y(y) + dy, name, "active", 15, bold=True)
+    f.text(ax.X(1.05), ax.Y(5.4), "A", "path", 19, bold=True)
+    _plate(f, ax.X(3.5), ax.Y(5.62), "B", "warn", 15)
+    f.text(ax.X(7), ax.y + ax.h + 28, "ink in the top row", "muted", 12, "end")
+    _plate(f, ax.X(0) + 26, ax.Y(6.6) + 12, "width", "muted", 12, bold=False)
+    return f
+
+
+@figure("lab13-trespass")
+def _():
+    f = Fig(292, 222, "Three rows with the same six digits on a line: circles at 0, 1 and 4, squares at 5, 5 and 6. For C = 3 the street is the narrow piece from 4 to 5. For C = 1 it goes from 3 to 5 with its middle line at 4. For C = 0.4 it goes from 1 to 5 with its middle line at 3.")
+    ax = _Open(f, (16, 6, 262, 200), (-0.5, 6.6), (0, 3))
+    for row, (c, left) in enumerate(((3, 4), (1, 3), (0.4, 1))):
+        y = 2.42 - row
+        f.rect(ax.X(left), ax.Y(y) - 17, ax.X(5) - ax.X(left), 34, "path", "path", 1.6)
+        ax.seg((left + 5) / 2, y - 0.26, (left + 5) / 2, y + 0.26, "path", 1.8, dash=True)
+        ax.seg(-0.5, y, 6.6, y, "muted", 1.2)
+        for x in (0, 1, 4):
+            f.circle(ax.X(x), ax.Y(y), 5.5, "compare", "solid-compare", 1.4)
+        for x, up in ((5, 6), (5, -6), (6, 0)):
+            f.rect(ax.X(x) - 5, ax.Y(y) - up - 5, 10, 10, "active", "solid-active", 1.4)
+        f.text(ax.X(-0.5), ax.Y(y) - 25, f"C = {c}, width {5 - left}", "ink", 13.5, "start", bold=True)
+    for x in range(7):
+        f.text(ax.X(x), 214, str(x), "muted", 12)
+    return f
+
+
+@figure("lab13-switches")
+def _():
+    f = Fig(286, 286, "The plane of two switches. Circles for the lamp off at (1, -1) and (-1, 1), filled squares for the lamp on at (1, 1) and (-1, -1). Four curved branches, xy = 1 and xy = -1, pass through the four points. Between them lies a street in the form of a cross, along both axes.")
+    ax = _panel(f, (10, 10, 264, 264), (-2.2, 2.2), (-2.2, 2.2), 1)
+    big = 2.2
+    arc = [big ** (k / 20 - 1) for k in range(41)]
+    for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
+        f.poly([(ax.X(sx * t), ax.Y(sy / t)) for t in arc], "path", None, 2.4)
+    ax.seg(-big, 0, big, 0, "path", 1.8, dash=True)
+    ax.seg(0, -big, 0, big, "path", 1.8, dash=True)
+    for x, y in ((1, 1), (-1, -1)):
+        f.rect(ax.X(x) - 6, ax.Y(y) - 6, 12, 12, "active", "solid-active", 1.5)
+        f.text(ax.X(x * 1.5), ax.Y(y * 1.45), "on", "active", 15, bold=True)
+    for x, y in ((1, -1), (-1, 1)):
+        f.circle(ax.X(x), ax.Y(y), 6.5, "compare", "solid-compare", 1.5)
+        f.text(ax.X(x * 1.5), ax.Y(y * 1.45), "off", "compare", 15, bold=True)
+    _plate(f, ax.X(0), ax.Y(1.62), "xy = 0", "path", 13)
+    return f
+
+
+@figure("lab13-cars")
+def _():
+    f = Fig(292, 216, "A curve over the share of cars with three people, from 0 to 20 per cent. It begins at 0.673, rises to 0.807 at 8.2 per cent and falls to 0.500 at 20 per cent.")
+    ax = _panel(f, (32, 10, 244, 166), (0, 0.2), (0.45, 0.85), 0.05, xs=(0, 0.05, 0.1, 0.15, 0.2), ys=(0.5, 0.6, 0.7, 0.8), fx=lambda v: f"{100 * v:.0f}%", fy=lambda v: f"{v:.1f}")
+
+    def spread(t):
+        return -sum(p * math.log(p) for p in (0.6 + t, 0.4 - 2 * t, t) if p > 1e-12)
+
+    marks = [0.2 * (k / 120) ** 2 for k in range(85)] + [0.2 - 0.2 * (1 - k / 60) ** 2 * 0.5 for k in range(1, 61)]
+    f.poly([(ax.X(t), ax.Y(spread(t))) for t in sorted(marks)], "path", None, 2.8)
+    best = 0.0818665
+    ax.seg(best, 0.45, best, spread(best), "active", 1.6, dash=True)
+    f.dot(ax.X(best), ax.Y(spread(best)), "active", 5.5)
+    f.text(ax.X(best) + 8, ax.Y(0.6), "68.2, 23.6, 8.2", "active", 13.5, "start", bold=True)
+    f.text(ax.X(0.2), ax.y + ax.h + 29, "cars with three people", "muted", 12, "end")
+    f.text(ax.X(0) + 7, ax.Y(0.832), "entropy", "path", 13.5, "start", bold=True)
+    return f
+
+
+@figure("lab13-die")
+def _():
+    f = Fig(292, 226, "Six bars for the faces of a die, rising more and more steeply: 5.4, 7.9, 11.4, 16.5, 24.0 and 34.7 per cent. Six dots on a straight line: 2.4, 8.1, 13.8, 19.5, 25.2 and 31.0 per cent.")
+    ax = _Open(f, (22, 14, 254, 172), (0.4, 6.6), (0, 0.375))
+    share = [math.exp(0.371049 * n) for n in range(1, 7)]
+    total = sum(share)
+    ax.seg(0.4, 0, 6.6, 0, "ink", 1.6)
+    line = [(12 * n - 7) / 210 for n in range(1, 7)]
+    for n in range(1, 7):
+        p = share[n - 1] / total
+        f.rect(ax.X(n) - 15, ax.Y(p), 30, ax.Y(0) - ax.Y(p), "path", "path", 1.6)
+        f.text(ax.X(n), ax.Y(0) + 32, f"{100 * p:.1f}", "path", 12, bold=True)
+        f.text(ax.X(n), ax.Y(0) + 15, str(n), "ink", 13.5)
+    ax.seg(1, line[0], 6, line[5], "active", 1.6, dash=True)
+    for n in range(1, 7):
+        f.dot(ax.X(n), ax.Y(line[n - 1]), "active", 4.5)
+    return f

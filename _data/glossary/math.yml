@@ -540,6 +540,10 @@
   also: ["dual numbers"]
   home: /math/series-and-approximation/eulers-formula-proved/
   definition: "A pair a + bε with a symbol ε whose square is 0. A calculation with dual numbers carries the slope along in the second part, without any error of the method."
+- term: "dual problem"
+  also: ["dual problems"]
+  home: /math/multivariable-calculus/paper-lab/
+  definition: "The search for the best prices of the limits, in place of the search for the best place. Every list of allowed prices gives a bound that no place can beat, and in a convex problem the best bound usually meets the best place."
 - term: "dummy variable"
   home: /math/integral-calculus/the-definite-integral/
   definition: "A letter that only runs inside a sum or an integral. It can be replaced by any other letter, and it does not appear in the result."
@@ -1301,6 +1305,10 @@
   also: ["partial sums"]
   home: /math/advanced-algebra/infinite-geometric-series/
   definition: "The sum of the first n terms of a series."
+- term: "partition function"
+  also: ["partition functions"]
+  home: /math/multivariable-calculus/paper-lab/
+  definition: "The sum Z of all the weights e^(−μf), which makes the shares add up to 1. Minus the derivative of ln Z with respect to μ is the mean of f, and its second derivative is the mean squared distance from it."
 - term: "percentage point"
   also: ["percentage points"]
   home: /math/algebra-refresher/fractions-ratios-percentages/
@@ -1773,6 +1781,10 @@
   also: ["summed indices", "dummy index"]
   home: /math/linear-algebra/reading-matrix-formulas/
   definition: "A small letter in a formula that runs over all its values while the products are added. It does not appear in the result, and it may be renamed freely."
+- term: "support vector"
+  also: ["support vectors"]
+  home: /math/multivariable-calculus/paper-lab/
+  definition: "A point that stands exactly on the edge of the widest street between two crowds. Only these points hold the street. All others could move or disappear, and it would stay the same."
 - term: "symmetric matrix"
   also: ["symmetric matrices"]
   home: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/

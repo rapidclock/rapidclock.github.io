@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/multivariable-calculus/the-gaussian-integral/
 next:
-  - /math/multivariable-calculus/
+  - /math/multivariable-calculus/paper-lab/
 ---
 
 A lesson on gradients asks for a gradient. Outside, nobody does. You are asked which hose should get the new adapter, or why the window streams although the heating is on. Several things change at once, and the first question is which of them depends on which.
