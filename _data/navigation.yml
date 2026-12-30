@@ -1484,6 +1484,8 @@
       url: /math/multivariable-calculus/convexity-and-gradient-descent/
     - title: Derivatives with Respect to Vectors and Matrices
       url: /math/multivariable-calculus/derivatives-with-respect-to-vectors-and-matrices/
+    - title: Double and Triple Integrals
+      url: /math/multivariable-calculus/double-and-triple-integrals/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

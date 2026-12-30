@@ -1723,3 +1723,186 @@ def _():
     f.text(218, 414, "loudness of the first bell", "ink", 13)
     f.text(14, 14, "second bell", "ink", 13, "start")
     return f
+
+
+# -- 13.11 double and triple integrals -------------------------------------------
+
+
+@figure("di-roof")
+def _():
+    f = Fig(580, 372, "A body over a floor of six by four metres. Its top is low along the front and the left edge and rises to the far right corner. One upright slice across the body is filled.")
+    s = _Space(f, 54, 252, 58, ex=(0.96, 0.24), ey=(0.62, -0.5), ez=(0.0, -1.0))
+    top = lambda x, y: (60 + 5 * x * y) / 60 * 0.82  # noqa: E731
+    s.area([(0, 0, 0), (6, 0, 0), (6, 4, 0), (0, 4, 0)], "muted")
+    for p, q in (((0, 4, 0), (6, 4, 0)), ((0, 0, 0), (0, 4, 0))):
+        s.seg(p, q, "muted", 1.2, dash=True)
+    s.seg((0, 4, 0), (0, 4, top(0, 4)), "muted", 1.2, dash=True)
+    s.seg((6, 4, 0), (6, 4, top(6, 4)), "path", 2)
+    x = 3.6
+    s.area([(x, 0, 0), (x, 4, 0), (x, 4, top(x, 4)), (x, 0, top(x, 0))], "active", 2.4)
+    for i in range(7):
+        s.seg((i, 0, top(i, 0)), (i, 4, top(i, 4)), "path", 1.5)
+    for j in range(5):
+        s.seg((0, j, top(0, j)), (6, j, top(6, j)), "path", 1.5)
+    for p, q in (((0, 0, 0), (6, 0, 0)), ((6, 0, 0), (6, 4, 0)), ((0, 0, 0), (0, 0, top(0, 0))), ((6, 0, 0), (6, 0, top(6, 0)))):
+        s.seg(p, q, "path", 2)
+    s.seg((x, 0, 0), (x, 0, top(x, 0)), "active", 2.8)
+    s.label((3, 0, 0), "x, from west to east", "ink", 13.5, dx=-96, dy=30)
+    s.label((6, 2, 0), "y", "ink", 14, dx=20, dy=12)
+    s.label((6, 4, top(6, 4)), "180 kg/m²", "path", 13.5, "end", dx=-2, dy=-12)
+    s.label((0, 0, top(0, 0)), "60 kg/m²", "path", 13.5, "end", dx=12, dy=-20)
+    s.label((x, 0, 0), "the strip at x", "active", 13.5, dx=0, dy=24, bold=True)
+    return f
+
+
+def _tri(f, box, xs, ys):
+    ax = _Open(f, box, (-0.5, 6.7), (-0.5, 4.6))
+    ax.seg(-0.3, 0, 6.6, 0, "muted", 1.3, arrow=True)
+    ax.seg(0, -0.3, 0, 4.5, "muted", 1.3, arrow=True)
+    f.poly([(ax.X(0), ax.Y(0)), (ax.X(6), ax.Y(0)), (ax.X(6), ax.Y(4))], "path", "path", 2.2, closed=True)
+    return ax
+
+
+@figure("di-canopy")
+def _():
+    f = Fig(680, 292, "Two pictures of the same triangle with the corners (0, 0), (6, 0) and (6, 4). On the left an upright strip runs from the lower edge to the slanted edge. On the right a level strip runs from the slanted edge to the right edge.")
+    a = _tri(f, (14, 34, 310, 220), (), ())
+    b = _tri(f, (358, 34, 310, 220), (), ())
+    for k in (1, 2, 3, 5):
+        a.seg(k, 0, k, 2 * k / 3, "muted", 1)
+    a.seg(4, 0, 4, 8 / 3, "active", 3.4, arrow=True)
+    for k in (0.7, 1.4, 2.8, 3.4):
+        b.seg(1.5 * k, k, 6, k, "muted", 1)
+    b.seg(3.15, 2.1, 6, 2.1, "done", 3.4, arrow=True)
+    f.text(a.X(4), a.Y(0) + 18, "enters at y = 0", "active", 13.5)
+    f.text(a.X(3.8), a.Y(3.25), "leaves at y = 2x/3", "active", 13.5, "end")
+    f.text(b.X(2.85), b.Y(2.55), "enters at x = 3y/2", "done", 13.5, "end")
+    f.text(b.X(6) - 2, b.Y(0) + 18, "leaves at x = 6", "done", 13.5, "end")
+    f.text(a.X(3), 16, "first dy, then dx", "ink", 14, bold=True)
+    f.text(b.X(3), 16, "first dx, then dy", "ink", 14, bold=True)
+    f.text(a.X(3), 284, "strips from x = 0 to x = 6", "ink", 13.5)
+    f.text(b.X(3), 284, "strips from y = 0 to y = 4", "ink", 13.5)
+    return f
+
+
+@figure("di-swap")
+def _():
+    f = Fig(660, 306, "The triangle with the corners (0, 0), (0, 1) and (1, 1), twice. On the left it is cut into upright strips from the diagonal to the top. On the right it is cut into level strips from the left edge to the diagonal, with the value of the function written beside each.")
+    for k, x0 in enumerate((40, 350)):
+        ax = _Open(f, (x0, 36, 220, 220), (0, 1), (0, 1))
+        f.poly([(ax.X(0), ax.Y(0)), (ax.X(0), ax.Y(1)), (ax.X(1), ax.Y(1))], "path", "path", 2.2, closed=True)
+        for i in range(8):
+            u = (i + 0.5) / 8
+            here = i == 4
+            c, w = (("active" if k == 0 else "done"), 3.2) if here else ("muted", 1.4)
+            if k == 0:
+                ax.seg(u, u, u, 1, c, w, arrow=here)
+            else:
+                ax.seg(0, u, u, u, c, w, arrow=here)
+        f.text(ax.X(0) - 10, ax.Y(1), "1", "muted", 13, "end")
+        f.text(ax.X(0), ax.Y(0) + 17, "0", "muted", 13)
+        f.text(ax.X(1), ax.Y(0) + 17, "1", "muted", 13)
+        ax.seg(0, 0, 1, 0, "muted", 1.2)
+        if k == 0:
+            f.text(ax.X(0.5625), ax.Y(0.47), "from x to 1", "active", 13.5, "start")
+            f.text(ax.X(0.5), 18, "dy inside: along the strip", "ink", 13.5)
+            f.text(ax.X(0.5), 296, "the function changes", "ink", 13.5)
+        else:
+            for u, t in ((0.9375, "2.41"), (0.5625, "1.37"), (0.1875, "1.04")):
+                f.text(ax.X(u) + 12, ax.Y(u), t, "done", 13.5, "start")
+            f.text(ax.X(0.5), 18, "dx inside: along the strip", "ink", 13.5)
+            f.text(ax.X(0.5), 296, "the function stays the same", "ink", 13.5)
+    return f
+
+
+@figure("di-corner")
+def _():
+    f = Fig(500, 372, "A corner of space cut off by a slanted plate that meets the three edges at 6, 3 and 2. Inside stands an upright sheet, a triangle, and in the sheet one upright stick from the floor to the plate.")
+    s = _Space(f, 176, 208, 58, ex=(0.88, 0.4), ey=(-0.62, 0.62), ez=(0.0, -1.0))
+    A, B, C, O = (6, 0, 0), (0, 3 * 0.8, 0), (0, 0, 2 * 1.35), (0, 0, 0)
+    q = lambda x, y, z: (x * 0.88, y * 0.8, z * 1.35)  # noqa: E731
+    A, B, C = q(6, 0, 0), q(0, 3, 0), q(0, 0, 2)
+    for p in (A, B, C):
+        s.seg(O, p, "muted", 1.4, dash=True)
+    x, y = 2.0, 0.8
+    r = 1 - x / 6
+    s.area([q(x, 0, 0), q(x, 3 * r, 0), q(x, 0, 2 * r)], "done", 2)
+    for i in range(1, 7):
+        v = 3 * r * i / 7
+        s.seg(q(x, v, 0), q(x, v, 2 * (r - v / 3)), "done", 1)
+    s.seg(q(x, y, 0), q(x, y, 2 * (r - y / 3)), "active", 4.6)
+    for p, w in ((A, B), (B, C), (C, A)):
+        s.seg(p, w, "path", 2.4)
+    s.label(A, "6", "ink", 14, dx=14, dy=6)
+    s.label(B, "3", "ink", 14, dx=-12, dy=10)
+    s.label(C, "2", "ink", 14, dx=-12, dy=-4)
+    s.label(q(3.4, 0, 0), "x", "ink", 14, dx=6, dy=-10)
+    s.label(q(0, 1.7, 0), "y", "ink", 14, dx=-14, dy=-6)
+    s.label(q(0, 0, 1), "z", "ink", 14, dx=-12)
+    f.text(292, 60, "the plate", "path", 13.5, "start", bold=True)
+    s.label(q(x, 0, 2 * r), "one sheet: dy", "done", 13.5, "start", dx=26, dy=20, bold=True)
+    s.label(q(x, y, 0), "one stick: dz", "active", 13.5, "start", dx=26, dy=56, bold=True)
+    f.line(*[v + d for v, d in zip(s.P(*q(x, y, 0)), (24, 50))], *[v + d for v, d in zip(s.P(*q(x, y, 0)), (3, 6))], "active", 1.2)
+    return f
+
+
+@figure("di-four")
+def _():
+    f = Fig(640, 190, "Four small pictures of a rectangle divided into four parts, joined by minus, minus and plus. The first is filled completely, the second only on the left, the third only at the bottom, the fourth only in the lower left part.")
+    marks = ("−", "−", "+")
+    for k, (w, h, c) in enumerate(((1, 1, "path"), (0.5, 1, "active"), (1, 0.333, "active"), (0.5, 0.333, "done"))):
+        x, y, a, b = 12 + 162 * k, 34, 128, 104
+        f.rect(x, y + b * (1 - h), a * w, b * h, c, c, 0)
+        f.rect(x, y, a, b, "ink", None, 1.6)
+        f.line(x + a / 2, y, x + a / 2, y + b, "muted", 1.2)
+        f.line(x, y + b * 2 / 3, x + a, y + b * 2 / 3, "muted", 1.2)
+        f.rect(x + a / 2, y, a / 2, b * 2 / 3, "ink", None, 2.6)
+        f.text(x + a / 2, y + b + 24, ("F(4, 3) = 900", "F(2, 3) = 405", "F(4, 1) = 260", "F(2, 1) = 125")[k], "ink", 13.5)
+        if k < 3:
+            f.text(x + a + 17, y + b / 2, marks[k], "ink", 20, bold=True)
+    f.text(12 + 96, 18, "wanted", "ink", 13.5)
+    return f
+
+
+@figure("di-river")
+def _():
+    f = Fig(560, 330, "A field between the road y = 0, the curve y = square root of x and the fence x = 4. The part above the height five sixths is shaded. An upright strip runs from the road to the river, a level strip from the river to the fence.")
+    ax = _Open(f, (40, 14, 470, 270), (-0.25, 4.6), (-0.25, 2.35))
+    k = 60
+    edge = [(ax.X(v * v), ax.Y(v)) for v in (2 * i / k for i in range(k + 1))]
+    f.poly(edge + [(ax.X(4), ax.Y(0))], "path", "path", 0, closed=True)
+    low = 5 / 6
+    f.poly([(ax.X(v * v), ax.Y(v)) for v in (low + (2 - low) * i / k for i in range(k + 1))] + [(ax.X(4), ax.Y(low))], "warn", "warn", 0, closed=True)
+    ax.plot(math.sqrt, "done", 3.4, (0, 4.5))
+    ax.seg(0, 0, 4.5, 0, "ink", 3)
+    ax.seg(4, 0, 4, 2, "ink", 2.4)
+    ax.seg(2.2, 0, 2.2, math.sqrt(2.2), "path", 3.4, arrow=True)
+    ax.seg(1.21, 1.1, 4, 1.1, "active", 3.4, arrow=True)
+    f.text(ax.X(1.6), ax.Y(1.72), "the river, y = √x", "done", 14, "end", bold=True)
+    f.text(ax.X(1.2), ax.Y(0) + 20, "the road", "ink", 14)
+    f.text(ax.X(4) + 10, ax.Y(0.5), "fence", "ink", 14, "start")
+    f.text(ax.X(4), ax.Y(0) + 20, "4", "muted", 13)
+    f.text(ax.X(3.3), ax.Y(1.42), "above 5 kg", "warn", 13.5, bold=True)
+    ax.seg(low * low, low, 4, low, "warn", 1.4, dash=True)
+    f.text(ax.X(4) + 10, ax.Y(low) + 1, "y = 5/6", "warn", 13, "start")
+    return f
+
+
+@figure("di-face")
+def _():
+    f = Fig(282, 236, "The table of the picture with four rows and six columns. In the second row four middle cells are framed, in the third row the four cells below them. Six corner points are marked.")
+    rows = ((7, 8, 7, 9, 8, 7), (2, 1, 3, 2, 1, 2), (8, 9, 8, 7, 9, 8), (9, 7, 8, 9, 8, 9))
+    x, y, a = 9, 8, 44
+    f.rect(x + a, y + a, 4 * a, a, "active", "active", 0)
+    f.rect(x + a, y + 2 * a, 4 * a, a, "path", "path", 0)
+    for r, row in enumerate(rows):
+        for c, v in enumerate(row):
+            f.rect(x + a * c, y + a * r, a, a, "muted", None, 1)
+            f.text(x + a * (c + 0.5), y + a * (r + 0.5), str(v), "ink", 15)
+    f.rect(x + a, y + a, 4 * a, a, "active", None, 2.8)
+    f.rect(x + a, y + 2 * a, 4 * a, a, "path", None, 2.8)
+    for r in (1, 2, 3):
+        for c in (1, 5):
+            f.dot(x + a * c, y + a * r, "ink", 6)
+    f.text(141, 210, "eyes 7, cheeks 33, feature 26", "ink", 14)
+    return f

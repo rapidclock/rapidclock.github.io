@@ -925,3 +925,107 @@ def _(a):
         path.append(ring(path[-1]))
     a("paper", _apply(_turn(B), v) == (8, 6) and _all([(path[1][0], "2.67"), (path[2][0], "2.91"), (path[2][1], "1.80"), (path[3][0], "3.05"), (path[3][1], "1.66"), (path[4][0], "3.15"), (path[4][1], "1.56"), (loud(path[1]), "1.22"), (loud(path[2]), "0.73"), (loud(path[3]), "0.52"), (loud(path[4]), "0.42"), (loud((10 / 3, 4 / 3)), "0.33")]) and loud((1, 1)) == 13, says="with the errors 0.73, 0.52, 0.42")
     a("paper stuck", ring((0, 1)) == (0, 3) and ring((0, 3)) == (0, 3) and loud((0, 3)) == 17 and _near(_grad(lambda *h: loud(h), (0, 3)), (-10, 0), 1e-5), says="The gradient is 2 · (3 − 8, 6 − 6) = (−10, 0).")
+
+
+# ----- 13.11 double and triple integrals -----
+
+
+def _twice(f, a, b, low, high, n=300):
+    """Outer letter from a to b, inner letter from low to high: Gauss points inside, the middle rule outside."""
+    s, total = math.sqrt(0.6), 0.0
+    h = (b - a) / n
+    for i in range(n):
+        u = a + (i + 0.5) * h
+        p, q = low(u), high(u)
+        m, r = (p + q) / 2, (q - p) / 2 / 12
+        for k in range(12):
+            c = m + (2 * k - 11) * r
+            total += h * r * (5 * f(u, c - s * r) + 8 * f(u, c) + 5 * f(u, c + s * r)) / 9
+    return total
+
+
+def _const(v):
+    return lambda u: v
+
+
+@page(S + "double-and-triple-integrals/")
+def _(a):
+    q = lambda x, y: 60 + 5 * x * y
+    turn = lambda f: lambda v, u: f(u, v)
+    six = [4 * q(x, y) for y in (3, 1) for x in (1, 3, 5)]
+    a("step 1", six == [300, 420, 540, 260, 300, 340] and sum(six) == 2160, says="Together they are 2,160 kg.")
+    a("step 2", close(_twice(q, 0, 6, _const(0), _const(4)), 2160) and close(_twice(turn(q), 0, 4, _const(0), _const(6)), 2160), says="*It is the same snow.*")
+    a("step 2 beams", close(_twice(q, 5, 6, _const(0), _const(4)), 460) and close(_twice(q, 0, 1, _const(0), _const(4)), 260), says="The last metre at the east wall carries 460 kg")
+    a("step 3", close(_twice(q, 0, 6, _const(0), lambda x: 2 * x / 3), 1080, rel=1e-5) and close(_twice(turn(q), 0, 4, lambda y: 1.5 * y, _const(6)), 1080, rel=1e-5), says="The same number, from limits that look completely different.")
+    e2 = lambda x, y: math.exp(y * y)
+    a("step 4", close(_twice(e2, 0, 1, lambda x: x, _const(1)), (math.e - 1) / 2, rel=1e-5) and rounds_to((math.e - 1) / 2, "0.859"), says="And this y is just what the substitution of lesson 10.5 needs.")
+    mx, my = _twice(lambda x, y: x * q(x, y), 0, 6, _const(0), _const(4)) / 2160, _twice(lambda x, y: y * q(x, y), 0, 6, _const(0), _const(4)) / 2160
+    a("step 5", _all([(mx, "3.33"), (my, "2.22")]) and 2160 / 24 == 90, says="The centre of the load has x = 3.33 and y = 2.22")
+    tank = _twice(lambda x, y: 2 * (1 - x / 6 - y / 3), 0, 6, _const(0), lambda x: 3 * (1 - x / 6))
+    sheets = _twice(lambda z, y: 6 * (1 - z / 2 - y / 3), 0, 2, _const(0), lambda z: 3 * (1 - z / 2))
+    a("step 6", close(tank, 6, rel=1e-4) and close(sheets, 6, rel=1e-4), says="In general such a corner has the volume abc/6.")
+    F = lambda u, v: 60 * u * v + 1.25 * u * u * v * v
+    a("step 7", (F(4, 3), F(2, 3), F(4, 1), F(2, 1)) == (900, 405, 260, 125) and close(_twice(q, 2, 4, _const(1), _const(3)), 360), says="Check: 4 square metres with 90 in the middle. ✓")
+
+    lead = lambda x, y: 6 * y
+    high = _twice(turn(lambda x, y: 1), 5 / 6, 2, lambda y: y * y, _const(4))
+    a("ex1", close(_twice(lead, 0, 4, _const(0), math.sqrt), 24, rel=1e-5) and close(_twice(turn(lead), 0, 2, lambda y: y * y, _const(4)), 24, rel=1e-5) and close(24 / (16 / 3), 4.5), says="So the average is 24/(16/3) = 4.5 kg per hectare.")
+    a("ex1 above", _all([(4 * (2 - 5 / 6), "4.667"), ((8 - (5 / 6) ** 3) / 3, "2.474"), (high, "2.193"), (100 * high * 3 / 16, "41")]), says="These are 2.19 of 5.33 hectares, 41 per cent of the field.")
+    one = lambda u, v: 1
+    a("ex2 a", close(_twice(one, 0, 2, lambda x: x * x, lambda x: 2 * x), 4 / 3, rel=1e-4) and close(_twice(one, 0, 4, lambda y: y / 2, math.sqrt), 4 / 3, rel=1e-3), says="The first is 4 − 8/3 = 4/3. The second is 16/3 − 4 = 4/3. ✓")
+    a("ex2 b", close(_twice(lambda y, x: math.exp(x * x), 0, 1, lambda y: 3 * y, _const(3)), (math.exp(9) - 1) / 6, rel=1e-4) and rounds_to(math.exp(9), "8103"), says="That is about 1,350.")
+    late = lambda x, y: 2 * y
+    first = _twice(turn(late), 0, 0.75, _const(0), lambda y: 0) + _twice(late, 0, 0.75, lambda x: x + 0.25, _const(1))
+    last = _twice(late, 0.25, 1, _const(0), lambda x: x - 0.25)
+    a("ex2 c", close(first, 27 / 64, rel=1e-4) and close(last, 9 / 64, rel=1e-4) and 1 - 0.75**2 == 7 / 16, says="*The chance to meet is 7/16 again.*")
+    a("ex2 d", close(_twice(turn(lambda x, y: y), 0, 1, lambda y: y, lambda y: 2 - y), 1 / 3, rel=1e-4), says="The area is 1, so the average height is ⅓.")
+    a("ex2 e", close(sum((math.exp(-x) - math.exp(-3 * x)) / x for x in ((k + 0.5) / 200 for k in range(8000))) / 200, math.log(3), rel=1e-4) and rounds_to(math.log(3), "1.10"), says="About 1.10.")
+    heat = lambda s, t: 4 * (t - s)
+    a("ex3", close(_twice(heat, 0, 10, lambda s: s, _const(10)), 2000 / 3, rel=1e-4) and close(_twice(turn(heat), 0, 10, _const(0), lambda t: t), 2000 / 3, rel=1e-4), says="And the first plan: ∫₀¹⁰ 2(10 − s)² ds = 2000/3. ✓")
+    a("ex3 wrong", all(close(_twice(turn(heat), s, 10, _const(0), _const(10)), 200 * s - 20 * s * s, abs_=1e-6) for s in (0, 2, 7.5)), says="20(100 − s²) − 200(10 − s) = 200s − 20s²")
+
+    a(1, close(_twice(lambda x, y: x + 2 * y, 0, 2, _const(0), _const(3)), 24) and close(_twice(lambda x, y: 12 * x * y, 0, 1, _const(0), lambda x: x), 1.5, rel=1e-4) and close(_twice(one, 1, math.e, _const(0), lambda x: 1 / x), 1, rel=1e-4) and close(_twice(lambda x, y: y * math.sin(x), 0, math.pi, _const(0), _const(1)), 1, rel=1e-4) and 0.5 * 2 * 4.5 == 4.5 and close(_twice(one, 0, 1, lambda y: y * y, lambda y: y), 1 / 6, rel=1e-4), says="(a) 24. (b) 1.5. (c) 1. (d) 1. (e) 4.5. (f) 1/6.")
+    g = lambda x, y: 1 + x + 3 * y * y
+    pairs = (
+        (_twice(g, 0, 2, _const(0), lambda x: x), _twice(turn(g), 0, 2, lambda y: y, _const(2)), _twice(one, 0, 2, _const(0), lambda x: x), 2),
+        (_twice(g, 0, 1, lambda x: x * x, _const(1)), _twice(turn(g), 0, 1, _const(0), math.sqrt), _twice(one, 0, 1, lambda x: x * x, _const(1)), 2 / 3),
+        (_twice(turn(g), 0, 4, lambda y: y / 2, _const(2)), _twice(g, 0, 2, _const(0), lambda x: 2 * x), _twice(one, 0, 4, lambda y: y / 2, _const(2)), 4),
+        (_twice(g, -1, 1, _const(0), lambda x: 1 - x * x), _twice(turn(g), 0, 1, lambda y: -math.sqrt(1 - y), lambda y: math.sqrt(1 - y)), _twice(one, -1, 1, _const(0), lambda x: 1 - x * x), 4 / 3),
+    )
+    a(2, all(close(p, r, rel=1e-3) and close(u, v, rel=1e-3) for p, r, u, v in pairs), says="The areas are 2, 2/3, 4 and 4/3.")
+    a(3, close(_twice(lambda x, y: x, 0, 1, _const(0), lambda x: x), 1 / 3, rel=1e-4) and close(_twice(turn(lambda x, y: x), 0, 1, _const(0), lambda y: y), 1 / 6, rel=1e-4), says="(a) True. (b) False. (c) False. (d) True. (e) False. (f) False.")
+    a(4, _all([(_twice(one, -1, 2, lambda x: x * x, lambda x: x + 2), "4.5"), (_twice(lambda x, y: 1 + x, 0, 4, _const(0), lambda x: 2 - x / 2), "9.33"), (_twice(lambda x, y: 4 - x * x, 0, 2, _const(0), _const(2)), "10.67"), (_twice(math.hypot, 0, 1, _const(0), _const(1)), "0.765")]), says="and 4 · 7/3 = 9.33. ✓")
+    deep = [1.2, 1.8, 2.1, 1.5, 2.0, 3.1, 3.4, 2.3, 1.6, 2.4, 2.7, 1.9]
+    mud = 100 * sum(max(0, 2.5 - d) for d in deep)
+    a(5, close(sum(deep), 26) and rounds_to(sum(deep) / 12, "2.17") and close(mud, 570) and close(100 * sum(max(0, d - 2.5) for d in deep), 170) and close(1200 * (2.5 - 26 / 12), 400), says="(a) About 2,600 m³, 2.17 m. (b) About 570 m³.")
+    ground = lambda x, y: 0.05 * x + 0.1 * y
+    dug = lambda L: _twice(lambda x, y: max(0, ground(x, y) - L), 0, 40, _const(0), _const(20))
+    filled = lambda L: _twice(lambda x, y: max(0, L - ground(x, y)), 0, 40, _const(0), _const(20))
+    a(6, close(dug(2), 800 / 3, rel=1e-3) and close(filled(2), 800 / 3, rel=1e-3) and abs(0.9 * dug(1.965) - filled(1.965)) < 0.5, says="(b) About 267 m³. (c) Lower, by about 3.5 cm.")
+    pay = lambda s, t: 1800 * math.exp(-(t - s) / 10)
+    month = _twice(turn(pay), 0, 12, _const(0), lambda t: t)
+    person = _twice(pay, 0, 12, lambda s: s, _const(12))
+    there = 2000 * (1 - math.exp(-1.2))
+    a(7, close(month, person, rel=1e-4) and close(month, 90215, rel=1e-3) and rounds_to(there, "1398") and close(216000 - month, 90 * there, rel=1e-3), says="(c) About 125,800 euros.")
+    a(8, _all([(30 * 0.81 / 3, "8.1"), (30 * 0.81 / 12, "2.025"), (20 / 0.96 * _twice(lambda x, y: x * x + y * y, -0.6, 0.6, _const(-0.4), _const(0.4)), "3.47")]) and close(2.025 + 30 * 0.45**2, 8.1), says="(a) 8.1 kg m². (b) Four times as easy, 2.025. (c) 3.47 kg m².")
+    dust = 8000 * _twice(lambda x, z: 60 * math.exp(-z / 200), -600, 600, lambda x: abs(x) / 2, _const(300))
+    a(9, close(dust, 3.396e10, rel=1e-3) and rounds_to(40000 * (1 - 2.5 * math.exp(-1.5)), "17687") and rounds_to(dust / 1.44e9, "23.6") and rounds_to(60 * 1.44, "86"), says="(a) 34 kg. (b) 23.6 against 60.")
+    edge = lambda x: 3 - x / 2
+    over = lambda f: _twice(f, 0, 6, _const(0), edge)
+    vol = over(lambda x, y: 0.4 + 0.1 * x)
+    hook = over(lambda x, y: x * (0.4 + 0.1 * x)) / vol, over(lambda x, y: y * (0.4 + 0.1 * x)) / vol
+    a(10, all(close(over(f), v, rel=1e-4) for f, v in ((lambda x, y: x, 18), (lambda x, y: y, 9), (lambda x, y: x * x, 54), (lambda x, y: x * y, 13.5))) and _all([(vol, "5.4"), (2.7 * vol, "14.6"), (hook[0], "2.33"), (hook[1], "0.92"), (10 * math.dist(hook, (2, 1)), "3.4")]), says="(a) 5.4 dm³ and 14.6 kg. (b) At (2.33, 0.92). (c) About 3.4 cm away.")
+    a(11, close(_twice(lambda s, t: 6 * t, 0, 2, _const(0), lambda s: s), 8, rel=1e-4) and _all([(0.02 * (60 - 0.5), "1.19"), (0.02 * 0.5, "0.01")]), says="(d) 1.19 m and 0.01 m.")
+    odd = lambda x, y: (x * x - y * y) / (x * x + y * y) ** 2
+    loans = 100
+    a(12, close(_twice(odd, 1, 2, _const(0), _const(1)), math.atan(2) - math.atan(1), rel=1e-4) and close(_slope(lambda y, x: y / (x * x + y * y), 0.7, 0.4), odd(0.4, 0.7), rel=1e-5) and sum([1] + [0] * (loans - 1) + [-1]) == 0, says="(a) π/4. (b) −π/4.")
+    volume = _twice(lambda x, y: 1 - x - y, 0, 1, _const(0), lambda x: 1 - x)
+    a(13, close(volume, 1 / 6, rel=1e-4) and close(sum(1 / math.factorial(n) for n in range(20)), math.e), says="(a) ½. (b) 1/6. (c) 1/n!. (d) e.")
+
+    face = [[7, 8, 7, 9, 8, 7], [2, 1, 3, 2, 1, 2], [8, 9, 8, 7, 9, 8]]
+    I = [[sum(sum(row[: c + 1]) for row in face[: r + 1]) for c in range(6)] for r in range(3)]
+    a("paper", I == [[7, 15, 22, 31, 39, 46], [9, 18, 28, 39, 48, 57], [17, 35, 53, 71, 89, 106]] and I[1][4] - I[0][4] - I[1][0] + I[0][0] == 7 and I[2][4] - I[1][4] - I[2][0] + I[1][0] == 33, says="The feature is 33 − 7 = 26.")
+    places = lambda k: sum(25 - k * w for w in range(1, 24 // k + 1))
+    two, three, four = places(2) * places(1), places(3) * places(1), places(2) ** 2
+    a("paper count", (places(2), places(1), two, three, four) == (144, 300, 43200, 27600, 20736) and 2 * two + 2 * three + four == 162336, says="The sum is 162,336.")
+    a("paper variance", 2**2 - (1 + 9) / 2 == -1, says="So σ² would be −1.")

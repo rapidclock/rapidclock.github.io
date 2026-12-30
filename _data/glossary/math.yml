@@ -520,6 +520,10 @@
   also: ["dot products"]
   home: /math/trigonometry/vectors-in-the-plane/
   definition: "Multiply two vectors part by part and add. The result is the product of their lengths and the cosine of the angle between them."
+- term: "double integral"
+  also: ["double integrals"]
+  home: /math/multivariable-calculus/double-and-triple-integrals/
+  definition: "What the sum of value times area over all small cells of a region approaches when the cells shrink. It is calculated as one integral inside another."
 - term: "doubling time"
   also: ["doubling times"]
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
@@ -676,6 +680,9 @@
 - term: "Frobenius norm"
   home: /math/linear-algebra/the-singular-value-decomposition/
   definition: "The length of a matrix: the root of the sum of the squares of all its entries. It equals the root of the sum of the squared singular values."
+- term: "Fubini's theorem"
+  home: /math/multivariable-calculus/double-and-triple-integrals/
+  definition: "Both orders of a double integral give the same number, if the function is continuous on a closed and bounded region, or never negative, or if the integral of its size is finite."
 - term: "function"
   also: ["functions"]
   auto: false
@@ -864,6 +871,10 @@
   also: ["integrals"]
   home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
   definition: "The total of a changing quantity, found as the limit of sums of narrow columns. For a positive function it is the area under the graph."
+- term: "integral image"
+  also: ["integral images", "summed-area table"]
+  home: /math/multivariable-calculus/double-and-triple-integrals/
+  definition: "A table that holds, for each cell of a picture, the sum of all cells above it and to its left. With it the sum over any rectangle takes four look-ups."
 - term: "integral test"
   home: /math/integral-calculus/sums-and-integrals/
   definition: "For a positive, falling function, the endless sum of its values at the whole numbers is finite exactly when the endless integral is finite."
@@ -1133,6 +1144,10 @@
   also: ["moduli"]
   home: /math/complex-numbers/the-complex-plane/
   definition: "The length of the arrow of a complex number, √(a² + b²)."
+- term: "moment of inertia"
+  also: ["moments of inertia"]
+  home: /math/multivariable-calculus/double-and-triple-integrals/
+  definition: "How hard it is to set a body turning about an axis: the sum of mass times squared distance from the axis."
 - term: "monotone"
   home: /math/limits-and-continuity/limits-of-sequences/
   definition: "Of a sequence: rising all the way, or falling all the way. Equal neighbours are allowed."
@@ -1831,6 +1846,10 @@
   also: ["trigonometric substitutions"]
   home: /math/integral-calculus/trigonometric-integrals-and-substitutions/
   definition: "A change of variable that writes a root such as √(a² − x²) as a side of a right triangle and uses an angle of the triangle as the new variable. The root becomes a single trigonometric function."
+- term: "triple integral"
+  also: ["triple integrals"]
+  home: /math/multivariable-calculus/double-and-triple-integrals/
+  definition: "The same as a double integral for a body: value times volume, added over all small boxes. Three integrals, one inside the other."
 - term: "triple product"
   home: /math/linear-algebra/lines-planes-and-the-cross-product/
   definition: "The dot product of a vector with the cross product of two others. Its size is the volume of the slanted box with these three edges, and its sign says on which side the third lies."

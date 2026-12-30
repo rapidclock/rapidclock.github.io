@@ -4448,6 +4448,74 @@ function pulls(p) {
 }
 /* end of pulls */
 
+/* Slices: a region is swept by strips in one of two orders, and the inner integral is shown for each strip. */
+const SLICES = {
+  canopy: {
+    label: "triangle under the snow", x: [0, 6], y: [0, 4], f: (x, y) => 60 + 5 * x * y, digits: 0,
+    up: (x) => [0, (2 * x) / 3, "0", "2x/3"], side: (y) => [1.5 * y, 6, "3y/2", "6"],
+  },
+  roof: {
+    label: "roof under the snow", x: [0, 6], y: [0, 4], f: (x, y) => 60 + 5 * x * y, digits: 0,
+    up: () => [0, 4, "0", "4"], side: () => [0, 6, "0", "6"],
+  },
+  field: {
+    label: "field by the river, 6y", x: [0, 4], y: [0, 2], f: (x, y) => 6 * y, digits: 2,
+    up: (x) => [0, Math.sqrt(x), "0", "√x"], side: (y) => [y * y, 4, "y²", "4"],
+  },
+  lens: {
+    label: "lens, area only", x: [1, 4], y: [0, 4], f: () => 1, digits: 2,
+    up: (x) => [(x - 2) ** 2, x, "(x − 2)²", "x"], side: (y) => (y < 1 ? [2 - Math.sqrt(y), 2 + Math.sqrt(y), "2 − √y", "2 + √y"] : [y, 2 + Math.sqrt(y), "y", "2 + √y"]),
+  },
+};
+function slices(p) {
+  const one = SLICES[p.region] ? SLICES[p.region] : SLICES.canopy;
+  const level = p.order === "side";
+  const [a, b] = level ? one.y : one.x;
+  const place = a + ((b - a) * num(p.place, 40, 0, 100)) / 100;
+  const ends = level ? one.side : one.up;
+  const value = level ? (u, v) => one.f(v, u) : one.f;
+  const inner = (u) => {
+    const [lo, hi] = ends(u);
+    return ((hi - lo) / 6) * (value(u, lo) + 4 * value(u, (lo + hi) / 2) + value(u, hi));
+  };
+  const total = (end) => {
+    let sum = 0;
+    const n = 600;
+    for (let i = 0; i < n; i++) sum += inner(a + ((end - a) * (i + 0.5)) / n);
+    return (sum * (end - a)) / n;
+  };
+  const size = Math.min(11.6 / (one.x[1] - one.x[0]), 8.2 / (one.y[1] - one.y[0]));
+  const at = (x, y) => [sx((x - (one.x[0] + one.x[1]) / 2) * size), sy((y - (one.y[0] + one.y[1]) / 2) * size + 0.6)];
+  const spot = (u, v) => (level ? at(v, u) : at(u, v));
+  const band = (from, to) => {
+    const n = 60;
+    const us = Array.from({ length: n + 1 }, (_, i) => from + ((to - from) * i) / n);
+    return [...us.map((u) => spot(u, ends(u)[0])), ...us.reverse().map((u) => spot(u, ends(u)[1]))];
+  };
+  const colour = level ? "done" : "active";
+  const [lo, hi, from, to] = ends(place);
+  const prims = [];
+  if (place > a) prims.push({ k: "path", id: "seen", points: band(a, place), closed: true, fill: true, state: colour, width: 1 });
+  prims.push({ k: "path", id: "edge", points: band(a, b), closed: true, state: "path", width: 2.6 });
+  const [p0, p1] = [spot(place, lo), spot(place, hi)];
+  if (Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) > 8) prims.push({ k: "edge", id: "strip", x1: p0[0], y1: p0[1], x2: p1[0], y2: p1[1], state: colour, width: 4, arrow: true });
+  const [inn, out] = level ? ["x", "y"] : ["y", "x"];
+  prims.push({ k: "text", id: "t1", x: sx(0), y: sy(-5.2), text: `the strip at ${out} = ${show(place, 2)}`, size: 15, state: colour });
+  prims.push({ k: "text", id: "t2", x: sx(0), y: sy(-6.3), text: `${inn} from ${from} to ${to}`, size: 15, state: "path" });
+  const sofar = total(place);
+  const caption = `The strip enters at ${inn} = ${show(lo, 2)} and leaves at ${inn} = ${show(hi, 2)}. The strips go from ${out} = ${a} to ${out} = ${b}.`;
+  return {
+    prims,
+    caption,
+    panels: [
+      { label: "inner integral at this strip", value: show(inner(place), one.digits + 1) },
+      { label: "sum of the strips so far", value: show(sofar, one.digits) },
+      { label: "all strips together", value: show(total(b), one.digits) },
+    ],
+  };
+}
+/* end of slices */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -4900,6 +4968,16 @@ const FAMILIES = {
       slider("second", "second letter", 0, 20, 0.1, 13),
     ],
     build: pulls,
+  },
+  slices: {
+    own: true,
+    title: "Strips in two orders",
+    fields: [
+      { name: "region", label: "region", type: "select", value: "canopy", options: Object.entries(SLICES).map(([value, one]) => ({ value, label: one.label })) },
+      { name: "order", label: "strips", type: "select", value: "up", options: [{ value: "up", label: "north-south, dy inside" }, { value: "side", label: "west-east, dx inside" }] },
+      slider("place", "place of the strip, per cent", 0, 100, 1, 40),
+    ],
+    build: slices,
   },
   columns: {
     title: "An area between two staircases",

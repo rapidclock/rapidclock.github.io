@@ -9,7 +9,7 @@ prereqs:
   - /math/multivariable-calculus/convexity-and-gradient-descent/
   - /math/linear-algebra/reading-matrix-formulas/
 next:
-  - /math/multivariable-calculus/
+  - /math/multivariable-calculus/double-and-triple-integrals/
 ---
 
 ## The problem
