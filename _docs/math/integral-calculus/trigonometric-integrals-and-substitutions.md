@@ -10,7 +10,7 @@ prereqs:
   - /math/trigonometry/angle-sums/
   - /math/trigonometry/tangent-and-reciprocal-functions/
 next:
-  - /math/integral-calculus/
+  - /math/integral-calculus/integrating-rational-functions/
 ---
 
 ## The problem

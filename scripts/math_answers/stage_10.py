@@ -492,3 +492,58 @@ def _(a):
     for _k in range(32):
         chain.append(acos(J1(chain[-1]) / pi))
     a("paper, (d) and (e)", _all([(1 / pi, "0.318"), (deg(chain[1]), "71.4"), (deg(chain[2]), "60.4"), (deg(chain[3]), "52.8"), (deg(chain[32]), "13")]) and all(sin(t) - t * cos(t) > 0 for t in (0.1, 1, 2, 3.1)), says="90° → 71.4° → 60.4° → 52.8°")
+
+
+# ----- 10.8 integrating rational functions -----
+
+
+@page(S + "integrating-rational-functions/")
+def _(a):
+    ln, sqrt, atan, pi, deg = math.log, math.sqrt, math.atan, math.pi, math.degrees
+    same = lambda f, lo, hi, value, tol=1e-4: abs(_area(f, lo, hi, 20000) - value) < tol * (1 + abs(value))
+    train = lambda v: 10 * (30 * ln(20 / abs(30 - v)) - (v - 10))
+    a("opening and step 2", _all([(train(v), text) for v, text in ((15, "36"), (20, "108"), (25, "266"), (29, "709"), (29.9, "1390"))]) and same(lambda v: 10 * v / (30 - v), 10, 29, train(29)) and _all([(train(25) - train(20), "158"), (10 * (900 * ln(20) - 570 - 370.5), "17557")]) and same(lambda v: 10 * v * v / (30 - v), 10, 29, 17556.6), says="17{,}557 \\text{ metres}")
+    a("step 3", _all([(train(35), "166"), (10 * (30 * ln(5) + 4), "523")]) and close(train(31) - train(35), 10 * (30 * ln(5) + 4)), says="T = 10(30 ln 5 + 4) = 523 seconds")
+    a("steps 4 and 5", _all([(2 * ln(3), "2.197"), (3 * ln(1.5), "1.216"), (2 * ln(3) + 3 * ln(1.5), "3.414"), (3 * ln(3) + 8 / 3, "5.963"), (10 * (ln(3) - ln(31 / 11)), "0.625"), (100 * (ln(3) - ln(3.01 / 1.01)), "0.662")]) and same(lambda x: (5 * x - 4) / ((x - 2) * (x + 1)), 3, 5, 3.41362) and same(lambda x: (3 * x + 1) / (x - 1) ** 2, 2, 4, 5.9625), says="Together 3.414.")
+    a("step 6", same(lambda x: (3 * x + 5) / (x * x - 4 * x + 13), 2, 6, 3 * ln(5 / 3) + 11 / 3 * atan(4 / 3)) and _all([(3 * ln(5 / 3), "1.5325"), (11 / 3 * 0.9273, "3.4001"), (atan(4 / 3), "0.9273"), (1.5325 + 3.4001, "4.933")]), says="1.5325 + 3.4001 ")
+    a("step 8", all(same(lambda x: 1 / (x * x + b * b) ** 2, 0, 2, (atan(2 / b) + 2 * b / (4 + b * b)) / (2 * b**3)) for b in (0.8, 1.0, 2.5)), says="\\frac{1}{2b^3}")
+    k = 0.11
+    lye = lambda x: 50 / k * (ln(0.03 / abs(0.03 - x)) - ln(0.05 / abs(0.05 - x)))
+    a("example 1", same(lambda x: 1 / (k * (0.05 - x) * (0.03 - x)), 0, 0.027, lye(0.027)) and _all([(50 / k, "454.5"), (lye(0.027), "694"), (lye(0.0297), "1684"), (454.5 * 3.704, "1683"), (lye(0.035), "267"), (ln(2) / 0.0022, "315"), (0.027 / (k * 0.05 * 0.03), "164")]) and 3557 < 0.027 / (k * 0.023 * 0.003) < 3560, says="A calm, positive, wrong number.")
+    a("example 2", _all([(25 / 98 * ln(9), "0.56"), (25 / 19.6 * ln(225), "6.9"), (6.9 / 0.56, "12.3"), (2500 / 25 - 1, "99")]) and same(lambda v: 25 / 9.8 / (v * v - 25), 6, 50, 25 / 98 * ln(9)) and same(lambda v: 25 / 9.8 * v / (v * v - 25), 6, 50, 25 / 19.6 * ln(225)), says="0.2551 \\cdot \\ln 9 = 0.56")
+    wind = lambda v: 25000 * v / (75000 - 2500 * v - v**3)
+    adds = lambda n: sum(wind(10 + 15 * (j + 0.5) / n) for j in range(n)) * 15 / n
+    p = 24.3
+    for _k in range(20):
+        p -= (p**3 + 2500 * p - 75000) / (3 * p * p + 2500)
+    q = 75000 / p
+    st = 25000 * p / (2 * p * p + q)
+    e, d = p / 2, sqrt(q - p * p / 4)
+    parts = [st * ln((p - 10) / (p - 24)), st * ln(math.hypot(24 + e, d) / math.hypot(10 + e, d)), -(st * q / p + st * e) / d * (atan((24 + e) / d) - atan((10 + e) / d))]
+    a("example 3", _all([(adds(5), "741"), (adds(10), "8285"), (adds(15), "-176"), (adds(30), "2984"), (adds(100), "81"), (adds(1000), "711"), (p, "24.277"), (q, "3089.4"), (e, "12.138"), (d, "54.24"), (st, "142.2"), (parts[0], "560.7"), (parts[1], "15.2"), (parts[2], "-73.2"), (sum(parts), "503"), (train(24), "221")]) and same(wind, 10, 24, sum(parts)), says="Together 503 seconds.")
+
+    a(1, _all([(ln(4), "1.386"), (-ln(2), "-0.693"), (ln(5) / 2, "0.805"), (ln(2 / 3), "-0.405")]) and same(lambda x: 1 / (2 * x + 3), 0, 6, ln(5) / 2) and same(lambda x: 1 / (x - 2), -4, -1, -ln(2)), says="(c) none. (d) ½ ln 5.")
+    a(2, _all([(4 - ln(5), "2.391"), (4 + 3 * ln(5), "8.828"), (12 - 2 * ln(9), "7.606")]) and same(lambda x: x / (x + 1), 0, 4, 4 - ln(5)) and same(lambda x: (x * x + 2) / (x + 1), 0, 4, 4 + 3 * ln(5)) and same(lambda x: (6 * x - 1) / (2 * x + 1), 0, 4, 12 - 2 * ln(9)), says="(a) 2.391. (b) 8.828. (c) 7.606.")
+    a(3, same(lambda x: (x + 7) / ((x - 1) * (x + 3)), 2, 5, ln(10)) and same(lambda x: 12 / (x * (x - 2) * (x + 4)), 3, 6, -1.5 * ln(2) + ln(4) + ln(10 / 7) / 2) and rounds_to(-1.5 * ln(2) + ln(4) + ln(10 / 7) / 2, "0.525"), says="(a) ln 10 = 2.303. (b) 0.525.")
+    a(4, same(lambda x: (x + 5) / (x + 2) ** 2, 0, 2, ln(2) + 0.75) and same(lambda x: (x * x + x + 2) / (x * x * (x + 1)), 1, 3, -ln(3) + 4 / 3 + 2 * ln(2)) and _all([(ln(2) + 0.75, "1.443"), (-ln(3) + 4 / 3 + 2 * ln(2), "1.621")]), says="(a) 1.443. (b) 1.621.")
+    near = {5: ln(1.5) / 4, 9: 1 / 12, 13: (atan(3) - atan(2)) / 2}
+    a(5, all(same(lambda x: 1 / (x * x + 6 * x + c), 1, 3, v, 1e-6) for c, v in near.items()) and _all([(near[5], "0.101"), (near[9], "0.083"), (near[13], "0.071"), (atan(3), "1.2490"), (atan(2), "1.1071")]), says="½(arctan 3 − arctan 2) = 0.071.")
+    drug = lambda hi, lo: 0.1 * (hi - lo) + 0.5 * ln(hi / lo)
+    a(6, same(lambda c: (c + 5) / (10 * c), 20, 40, drug(40, 20)) and _all([(drug(40, 20), "2.35"), (drug(20, 10), "1.35"), (drug(10, 5), "0.85"), (drug(2.5, 1.25), "0.47"), (0.5 * ln(2) * 24, "8.3"), (F(5 * 8, 2), "20"), (F(5 * 9, 1), "45"), (400 / 45, "8.9")]), says="(a) 2.35 days. (b) 1.35, 0.85 and 0.47 days.")
+    flux = 4e-5 * ln(1.194 / 0.006)
+    a(7, same(lambda x: 2e-5 * (1 / x + 1 / (1.2 - x)), 0.006, 1.194, flux, 1e-3) and _all([(flux * 1e4, "2.12"), (ln(199), "5.293"), (ln(399), "5.989"), ((ln(399) / ln(199) - 1) * 100, "13"), (100 * pi * flux * 1000, "66.5"), (ln(2) / ln(199) * 100, "13"), (100 * pi * 4e-5 * ln(2) * 1000, "8.7"), (2e-5 * 2 / 0.6 * 1e5, "6.7")]), says="(d) 66.5 V; with the cable 8.7 V.")
+    a(8, _all([(1000 / 45 * ln(10), "51.2"), (1000 / 27.5, "36.4"), (1000 * (100 * ln(10) - 45), "185259"), (F(95**2 - 50**2, 2), "3262.5"), (185258.5 / 3262.5, "56.8")]) and same(lambda n: 1000 * n / (100 - n), 50, 95, 185258.5), says="(a) 51.2 ms. (b) 36.4 ms. (c) 56.8 ms.")
+    sun = lambda y: ln((1 + y) / (1 - y)) / 4 + atan(y) / 2
+    a(9, same(lambda y: 1 / (1 - y**4), 0.5, 0.9, sun(0.9) - sun(0.5)) and _all([(sun(0.9), "1.1025"), (sun(0.5), "0.5065"), (745 * (sun(0.9) - sun(0.5)), "444"), (745 / 3 * (8 - 1 / 0.729), "1646"), (ln(10) / 4 * 745, "429"), (0.4 / 0.9375 * 745, "318"), (0.4 / 0.3439 * 745, "867")]), says="(b) 444 s. (c) 1,646 s. (d) 429 s.")
+    basin = lambda h: 10000 * (2 * ln(2 / (2 - sqrt(h))) - sqrt(h))
+    a(10, same(lambda h: 5000 / (2 - sqrt(h)), 0, 2.25, basin(2.25)) and _all([(basin(1), "3863"), (basin(2.25), "12726"), (basin(3.5) / 3600, "10.0"), (basin(3.5) / 100, "361"), (15000 / 3600, "4.2"), (basin(1) / 60, "64"), (basin(2.25) / 3600, "3.5")]), says="(c) 64 min and 3.5 h.")
+    better = lambda x: (ln((x * x + sqrt(2) * x + 1) / (x * x - sqrt(2) * x + 1)) / 2 + atan(sqrt(2) * x + 1) + atan(sqrt(2) * x - 1)) / (2 * sqrt(2))
+    a(11, same(lambda x: 1 / (1 + x**4), 0, 3, better(3) - better(0)) and abs(better(1e7) - better(0) - pi / (2 * sqrt(2))) < 1e-6 and all(close(1 / (1 + x**4), ((x + sqrt(2)) / (x * x + sqrt(2) * x + 1) - (x - sqrt(2)) / (x * x - sqrt(2) * x + 1)) / (2 * sqrt(2))) for x in (0.0, 0.6, 2.2)) and _all([(pi / (2 * sqrt(2)), "1.111"), (pi / 2, "1.571")]), says="so π/(2√2) = 1.111.")
+    a(12, abs(_area(lambda x: (x * (1 - x)) ** 4 / (1 + x * x), 0, 1) - (22 / 7 - pi)) < 1e-9 and F(1, 9) - F(4, 8) + F(6, 7) - F(4, 6) + F(1, 5) == F(1, 630) and F(1, 7) - F(4, 6) + 1 - F(4, 3) + 4 == F(22, 7) and _all([(22 / 7 - 1 / 630, "3.14127"), (22 / 7 - 1 / 1260, "3.14206")]) and 22 / 7 - 1 / 630 < pi < 22 / 7 - 1 / 1260, says="(d) 3.14127 < π < 3.14206")
+    fr = lambda c: lambda x: (x * x + c) / (x * x - 1) ** 2
+    a(13, same(fr(1), 2, 3, 7 / 24) and same(fr(0), 2, 3, 7 / 48 + ln(1.5) / 4) and _all([(7 / 24, "0.2917"), (7 / 48, "0.1458"), (ln(1.5) / 4, "0.1014"), (7 / 48 + ln(1.5) / 4, "0.247")]), says="(b) (1 − c)/4. (c) c = 1. (d) 0.2917 and 0.247.")
+
+    const = lambda s, t, c, q=28: ((1 + q * c) * -ln(1 - s) + (60 - q) * c * s) / t
+    a("paper, (a)", all(same(lambda x: (c + w - x * (1 - w * q)) / (c - x), 0, 0.6 * c, (1 - w * q) * 0.6 * c + w * (1 + c * q) * ln(2.5)) for c, w, q in ((0.333, 1 / 60, 28), (0.0833, 1 / 60, 0))), says="k(1 + aq)")
+    a("paper, (c) and (d)", _all([(const(0.2137, 117, 0.333), "0.0407"), (const(0.9, 208, 0.0833), "0.0484"), (const(0.2137, 117, 0.333, 0), "0.0385"), (const(0.9, 208, 0.0833, 0), "0.0327"), (const(0.9834, 1052, 0.333, 0), "0.0226"), (const(0.575, 90, 0.0833), "0.0487")]), says="(c) 0.0407 and 0.0484. (d) 0.0385 and 0.0327: it falls.")
+    a("paper, (e) and (f)", _all([(const(0.611, 0.05, 0.0208), "38"), (const(0.9834, 1052, 0.333), "0.0502"), (const(0.9734, 1052, 0.333), "0.0455"), (const(0.972, 1497, 0.0416), "0.0060"), (const(0.99, 1372, 0.0208), "0.0058")]), says="(e) 88 must be 38. (f) 0.0455 instead of 0.0502.")

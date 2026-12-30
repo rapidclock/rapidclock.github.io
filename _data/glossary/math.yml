@@ -784,6 +784,10 @@
   auto: false
   home: /math/differential-calculus/maxima-and-minima/
   definition: "The number in the middle of an ordered list. It is the place with the smallest sum of distances to the numbers of the list, and one number that is far off does not move it."
+- term: "Michaelis–Menten equation"
+  also: ["Michaelis-Menten equation", "Michaelis–Menten kinetics"]
+  home: /math/integral-calculus/integrating-rational-functions/
+  definition: "The speed of a reaction driven by an enzyme, as a function of the amount x of the starting material: a ceiling times x/(K + x). K is the amount at which half of the ceiling is reached."
 - term: "midline"
   home: /math/trigonometry/sine-waves/
   definition: "The level halfway between the top and the bottom of a wave."
@@ -1137,6 +1141,10 @@
   also: ["second differences"]
   home: /math/differential-calculus/the-second-derivative/
   definition: "The change of the gains in a table with equal steps: the two neighbours of a value minus twice the value. Divided by the square of the step it estimates the second derivative."
+- term: "second-order reaction"
+  also: ["second-order reactions"]
+  home: /math/integral-calculus/integrating-rational-functions/
+  definition: "A reaction whose speed is proportional to the product of two amounts. With different amounts the time comes out as a difference of two logarithms, with equal amounts as a difference of two reciprocals."
 - term: "sector"
   also: ["sectors"]
   auto: false

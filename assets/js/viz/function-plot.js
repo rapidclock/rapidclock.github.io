@@ -1790,6 +1790,53 @@ function rootTriangle(p) {
 }
 /* end of triangle */
 
+/* A pole beside the road: what a watcher at (a, b) reports about a walk along the axis. */
+function watcher(p) {
+  const kind = p.kind === "distance" ? "distance" : "angle";
+  const a = num(p.a, 2, -6, 6);
+  const b = num(p.b, 3, 0, 5);
+  let from = num(p.from, 2, -9, 9);
+  let to = num(p.to, 6, -9, 9);
+  if (to < from) [from, to] = [to, from];
+  const hit = b === 0 && a >= from && a <= to;
+  const near = Math.hypot(from - a, b);
+  const far = Math.hypot(to - a, b);
+  const turned = b === 0 ? 0 : Math.atan((to - a) / b) - Math.atan((from - a) / b);
+  const change = hit ? NaN : Math.log(far / near);
+  // The graph of the fraction hangs under the road, on a base line of its own.
+  const base = kind === "angle" ? -6.2 : -3.6;
+  const scale = kind === "angle" ? 5 : 8;
+  const height = (x) => {
+    const r2 = (x - a) ** 2 + b * b;
+    if (r2 === 0) return base;
+    return Math.max(-6.6, Math.min(-0.9, base + (scale * (kind === "angle" ? b : x - a)) / r2));
+  };
+  const prims = [];
+  if (!hit && to > from) {
+    const n = 80;
+    const top = Array.from({ length: n + 1 }, (_, k) => from + ((to - from) * k) / n).map((x) => [sx(x), sy(height(x))]);
+    prims.push({ k: "path", id: "area", closed: true, fill: true, state: "compare", width: 1, points: [[sx(from), sy(base)], ...top, [sx(to), sy(base)]] });
+  }
+  prims.push({ k: "path", id: "seen", closed: true, fill: true, state: "active", width: 1, points: [[sx(a), sy(b)], [sx(from), sy(0)], [sx(to), sy(0)]] });
+  prims.push(segment("base", -10, base, 10, base, "muted", { width: 1 }));
+  prims.push(...curve("f", height, "compare", { width: 2.5 }));
+  prims.push(segment("l0", a, b, from, 0, "path", { width: 3 }), segment("l1", a, b, to, 0, "path", { width: 3 }));
+  prims.push(segment("walk", from, 0, to, 0, "warn", { width: 5 }));
+  prims.push({ k: "text", id: "w", x: sx(a), y: sy(b) - 14, text: b === 0 ? "on the road" : "watcher", size: 13, variant: "mono", state: "warn", anchor: "middle" });
+  prims.push(segment("eye", a - 0.12, b, a + 0.12, b, "warn", { width: 9 }));
+  const degrees = (turned * 180) / Math.PI;
+  prims.push(note("n0", 0, kind === "angle" ? "under the road, enlarged: b / r²" : "under the road, enlarged: (x − a) / r²", "muted"));
+  const words = hit
+    ? `The watcher stands on the road at ${show(a)}, inside the walk. The fraction runs away there, and there is no area.`
+    : `The distance goes from ${show(near, 2)} to ${show(far, 2)}, a ratio of ${show(far / near, 3)}, and its logarithm is ${show(change, 3)}. The head turns by ${show(degrees, 1)}°, which is ${show(turned, 3)}. The shaded area is ${show(kind === "angle" ? turned : change, 3)}.`;
+  return {
+    prims,
+    caption: words,
+    panels: [{ label: "ln of the distance ratio", value: hit ? "none" : show(change, 3), state: "path" }, { label: "angle", value: hit ? "none" : show(turned, 3), state: "active" }, { label: "area", value: hit ? "none" : show(kind === "angle" ? turned : change, 3), state: "compare" }],
+  };
+}
+/* end of watcher */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -1950,6 +1997,11 @@ const FAMILIES = {
     title: "The root in the triangle",
     fields: [{ name: "root", label: "root", type: "select", value: "minus", options: Object.entries(ROOTS).map(([value, one]) => ({ value, label: one.label })) }, slider("x", "x", 0, 7, 0.1, 4), slider("n", "strips", 2, 20, 1, 8)],
     build: rootTriangle,
+  },
+  watcher: {
+    title: "Somebody beside the road",
+    fields: [{ name: "kind", label: "area", type: "select", value: "angle", options: [{ value: "angle", label: "angle: b / r²" }, { value: "distance", label: "distance: (x − a) / r²" }] }, slider("a", "level with a", -6, 6, 0.5, 2), slider("b", "to the side b", 0, 5, 0.25, 3), slider("from", "start", -9, 9, 0.5, 2), slider("to", "end", -9, 9, 0.5, 6)],
+    build: watcher,
   },
   columns: {
     title: "An area between two staircases",

@@ -1930,3 +1930,285 @@ def _():
     ax.label(33, 0, "layers", "ink", 12.5, "end", dy=33)
     ax.label(0, 190, "angle", "ink", 13, "start", dx=8, dy=-10, bold=True)
     return f
+
+
+# -- 10.8 integrating rational functions ---------------------------------
+
+
+@figure("rf-train")
+def _():
+    f = Fig(640, 300, "The speed of the train against time. The curve starts at 10 metres per second, passes 20 after 108 seconds, 25 after 266, 27.5 after 449 and 28.75 after 644 seconds. It bends towards a dashed level line at 30 and stays below it.")
+    ax = _panel(f, (62, 26, 530, 214), (0, 1000), (0, 34), (200, 10), (0, 200, 400, 600, 800, 1000), (0, 10, 20, 30), show, show)
+    time = lambda v: 10 * (30 * math.log(20 / (30 - v)) - (v - 10))  # noqa: E731
+    pts = [(time(v), v) for v in [10 + 19.55 * k / 200 for k in range(201)] if time(v) <= 1000]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        ax.seg(x0, y0, x1, y1, "path", 3)
+    ax.seg(0, 30, 1000, 30, "warn", 2, dash=True)
+    ax.label(20, 30, "top speed on this grade", "warn", 14, "start", dy=-9, bold=True)
+    for v, word in ((10, "gap 20"), (20, "gap 10"), (25, "gap 5"), (27.5, "gap 2.5"), (28.75, "gap 1.25")):
+        ax.dot(time(v), v, "active")
+        ax.label(time(v), v, word, "ink", 13, "start", dx=6, dy=19)
+    f.text(80, 17, "metres per second", "ink", 13, "start")
+    f.text(592, 284, "seconds after the slow stretch", "ink", 13, "end")
+    return f
+
+
+@figure("rf-ratio")
+def _():
+    f = Fig(640, 260, "The curve one over x to the right of its pole at 0. Two areas are shaded. One reaches from 1 to 2 and is tall and narrow. The other reaches from 4 to 8, is four times as wide and a quarter as high. Both carry the label ln 2.")
+    ax = _panel(f, (50, 24, 550, 190), (0, 9), (0, 1.45), (1, 0.5), range(0, 10), (0, 0.5, 1), show, show)
+    g = lambda x: 1 / x  # noqa: E731
+    _under(ax, g, 1, 2, "active", 60)
+    _under(ax, g, 4, 8, "compare", 60)
+    ax.plot(g, "path", 3, domain=(0.7, 9), samples=200)
+    ax.seg(0, 0, 0, 1.42, "warn", 3)
+    ax.label(0.12, 1.3, "pole", "warn", 14, "start", bold=True)
+    ax.label(1.45, 0.3, "ln 2", "ink", 15, bold=True)
+    ax.label(5.8, 0.07, "ln 2", "ink", 15, bold=True)
+    ax.label(2.6, 0.55, "1/*x*", "path", 15, "start", bold=True)
+    return f
+
+
+@figure("rf-cross")
+def _():
+    f = Fig(640, 300, "The formula for the time against the speed, from 10 to 50. The left branch starts at 0, passes 266 at 25 and rises without bound at 30. The right branch comes down from above at 30 and passes 166 at the speed 35. A dashed vertical line at 30 separates them.")
+    ax = _panel(f, (66, 26, 530, 214), (10, 45), (-100, 900), (5, 200), range(10, 50, 5), (0, 200, 400, 600, 800), show, show)
+    t = lambda v: 10 * (30 * math.log(20 / abs(30 - v)) - (v - 10))  # noqa: E731
+    ax.plot(t, "path", 3, domain=(10, 29.46), samples=300)
+    ax.plot(t, "muted", 3, domain=(30.4, 40.8), samples=300, dash=True)
+    ax.seg(30, -100, 30, 900, "warn", 2.4)
+    ax.label(30, -65, "pole", "warn", 14, "start", dx=8, bold=True)
+    ax.dot(25, t(25), "active")
+    ax.dot(35, t(35), "warn")
+    ax.label(25, t(25), "25: 266 s", "ink", 14, "end", dx=-9, dy=-6)
+    ax.label(35, t(35), "“35: 166 s”", "ink", 14, "start", dx=10, dy=-6)
+    f.text(80, 17, "value of the formula in seconds", "ink", 13, "start")
+    f.text(596, 284, "speed in metres per second", "ink", 13, "end")
+    return f
+
+
+@figure("rf-reports")
+def _():
+    f = Fig(640, 270, "The fraction between 2 and 6. Under it, from 3 to 5, lie two layers. The lower one belongs to the pole at minus 1 and is nearly level. The upper one belongs to the pole at 2 and gets thinner quickly.")
+    ax = _panel(f, (50, 24, 550, 200), (2, 6.4), (0, 4.6), (1, 1), (2, 3, 4, 5, 6), (0, 1, 2, 3, 4), show, show)
+    low = lambda x: 3 / (x + 1)  # noqa: E731
+    top = lambda x: 2 / (x - 2) + 3 / (x + 1)  # noqa: E731
+    xs = [3 + 2 * k / 60 for k in range(61)]
+    ax.area([(3, 0)] + [(x, low(x)) for x in xs] + [(5, 0)], "compare")
+    ax.area([(x, low(x)) for x in xs] + [(x, top(x)) for x in reversed(xs)], "active")
+    ax.plot(low, "compare", 2.4, domain=(2, 6.4), samples=100)
+    ax.plot(top, "path", 3, domain=(2.55, 6.4), samples=200)
+    ax.seg(2, 0, 2, 4.5, "warn", 3)
+    ax.label(2.08, 4.2, "pole at 2", "warn", 14, "start", bold=True)
+    ax.label(4, 0.24, "from the pole at −1: 1.216", "ink", 14, bold=True)
+    ax.label(3.62, 0.98, "from the pole at 2: 2.197", "ink", 14, "start", bold=True)
+    return f
+
+
+@figure("rf-watcher")
+def _():
+    f = Fig(640, 300, "A straight road from left to right. Above it, 3 metres to the side and level with the mark 2, stands the watcher. A line of length 3 goes from the watcher straight to the road at 2, a second line of length 5 to the road at 6. Between them lies the angle that the head turns.")
+    x0, y0, s = 110, 235, 68
+    px = lambda x: x0 + s * x  # noqa: E731
+    wx, wy = px(2), y0 - 3 * s
+    f.poly([(wx, wy), (px(2), y0), (px(6), y0)], "active", "active", 1.4, closed=True)
+    f.line(40, y0, 610, y0, "ink", 3, arrow=True)
+    for k in range(0, 8):
+        f.line(px(k), y0 - 5, px(k), y0 + 5, "ink", 1.4)
+        f.text(px(k), y0 + 22, str(k), "ink", 13)
+    f.line(wx, wy, px(2), y0, "path", 3)
+    f.line(wx, wy, px(6), y0, "path", 3)
+    f.arc(wx, wy, 46, -90, -90 + math.degrees(math.atan(4 / 3)), "warn", 3)
+    f.dot(wx, wy, "warn", 7)
+    f.text(wx - 14, wy + 4, "watcher (2, 3)", "warn", 15, "end", bold=True)
+    f.text(wx - 9, y0 - 1.4 * s, "3", "path", 16, "end", bold=True)
+    f.text(px(4) + 18, y0 - 1.6 * s, "5", "path", 16, "start", bold=True)
+    f.text(wx + 12, wy + 112, "53.1° = 0.927", "warn", 14, "start", bold=True)
+    f.dot(px(2), y0, "ink", 5)
+    f.dot(px(6), y0, "ink", 5)
+    f.text(px(2), y0 + 44, "start", "ink", 14)
+    f.text(px(6), y0 + 44, "end", "ink", 14)
+    return f
+
+
+@figure("rf-step")
+def _():
+    f = Fig(640, 310, "The watcher above the road, a line of sight of length r down to a point on the road, and one step dx on the road. A small right triangle at the step has one side along the line of sight, dr, and one side across it, r times d theta. The large right triangle has the sides b, x minus a, and r.")
+    y0, wx, wy = 240, 120, 50
+    ex = 450
+    d = 120
+    far = math.hypot(ex + d - wx, y0 - wy)
+    ux, uy = (ex + d - wx) / far, (y0 - wy) / far
+    along = (ex - wx) * ux + (y0 - wy) * uy
+    f.line(50, y0, 610, y0, "ink", 2.4, arrow=True)
+    f.line(wx, wy, wx, y0, "muted", 2, dash=True)
+    f.line(wx, wy, ex, y0, "path", 3)
+    f.line(wx, wy, ex + d, y0, "path", 1.8, dash=True)
+    # foot of the small triangle: from the start of the step at a right angle to the new line of sight
+    fx, fy = wx + along * ux, wy + along * uy
+    f.poly([(ex, y0), (ex + d, y0), (fx, fy)], "active", "active", 1.4, closed=True)
+    f.line(ex, y0, ex + d, y0, "ink", 4)
+    f.line(fx, fy, ex + d, y0, "done", 4)
+    f.line(ex, y0, fx, fy, "warn", 4)
+    f.dot(wx, wy, "warn", 7)
+    f.text(wx + 14, wy - 10, "watcher", "warn", 15, "start", bold=True)
+    f.text(wx - 9, (wy + y0) / 2, "*b*", "ink", 16, "end", bold=True)
+    f.text((wx + ex) / 2, y0 + 22, "*x* − *a*", "ink", 16, bold=True)
+    f.text((wx + ex) / 2 - 12, (wy + y0) / 2 + 22, "*r*", "path", 16, "end", bold=True)
+    f.text(ex + d / 2, y0 + 22, "d*x*", "ink", 16, bold=True)
+    f.text((fx + ex + d) / 2 + 12, (fy + y0) / 2 - 8, "d*r*", "done", 16, "start", bold=True)
+    f.text(fx + 2, fy - 16, "*r* d*θ*", "warn", 16, "start", bold=True)
+    f.text(ex + d / 2, y0 + 46, "one step", "ink", 13)
+    return f
+
+
+@figure("rf-soap")
+def _():
+    f = Fig(640, 290, "The amount that has reacted against time. The curve rises quickly from 0, reaches 0.027 after 694 seconds and 0.0297 after 1,683 seconds and comes close to a dashed level line at 0.030. A second dashed line lies far above at 0.050.")
+    ax = _panel(f, (66, 26, 530, 206), (0, 2400), (0, 0.056), (400, 0.01), (0, 400, 800, 1200, 1600, 2000, 2400), (0, 0.01, 0.02, 0.03, 0.04, 0.05), lambda v: f"{v:,.0f}", lambda v: f"{v:.2f}" if v else "0")
+
+    def x(t):
+        q = 5 / 3 * math.exp(0.0022 * t)
+        return (0.03 * q - 0.05) / (q - 1)
+    ax.plot(x, "path", 3, samples=300)
+    ax.seg(0, 0.03, 2400, 0.03, "warn", 2, dash=True)
+    ax.seg(0, 0.05, 2400, 0.05, "muted", 2, dash=True)
+    ax.label(2380, 0.03, "all the lye: pole", "warn", 14, "end", dy=-9, bold=True)
+    ax.label(2380, 0.05, "all the ester: the other pole", "ink", 14, "end", dy=-9)
+    ax.dot(693.66, 0.027, "active")
+    ax.dot(1683.5, 0.0297, "active")
+    ax.label(693.66, 0.027, "90% after 694 s", "ink", 14, "start", dx=6, dy=22)
+    ax.label(1683.5, 0.0297, "99% after 1,683 s", "ink", 14, dy=24)
+    f.text(80, 17, "mol per litre", "ink", 13, "start")
+    f.text(596, 274, "seconds", "ink", 13, "end")
+    return f
+
+
+@figure("rf-wind")
+def _():
+    f = Fig(640, 300, "Three curves of force against speed. The pull of the locomotive falls from 300 at 10 to 86 at 35. The level line at 100 is the grade alone and meets the pull at 30. The curve of grade and air rises slowly and meets the pull at 24.3. A vertical line marks the speed 25 of the timetable, just to the right of that.")
+    ax = _panel(f, (62, 26, 534, 214), (10, 35), (0, 310), (5, 100), range(10, 36, 5), (0, 100, 200, 300), show, show)
+    pull = lambda v: 3000 / v  # noqa: E731
+    back = lambda v: 100 + 0.04 * v * v  # noqa: E731
+    ax.seg(25, 0, 25, 300, "warn", 2, dash=True)
+    ax.plot(pull, "path", 3, samples=200)
+    ax.seg(10, 100, 35, 100, "muted", 2.4)
+    ax.plot(back, "compare", 3, samples=100)
+    ax.dot(30, 100, "ink")
+    ax.dot(24.277, back(24.277), "ink")
+    ax.label(13, pull(13), "pull of the locomotive", "path", 14, "start", dx=8, dy=-6, bold=True)
+    ax.label(10.4, 100, "grade alone", "ink", 14, "start", dy=20)
+    ax.label(35, back(35), "grade and air", "compare", 14, "end", dy=-10, bold=True)
+    ax.label(25, 285, "timetable: 25", "warn", 14, "start", dx=7, bold=True)
+    ax.label(24.277, back(24.277), "24.3", "ink", 14, "end", dx=-4, dy=-10)
+    ax.label(30, 100, "30", "ink", 14, dy=20)
+    f.text(80, 17, "kilonewtons", "ink", 13, "start")
+    f.text(596, 284, "metres per second", "ink", 13, "end")
+    return f
+
+
+@figure("rf-neighbours")
+def _():
+    f = Fig(640, 290, "Three functions from minus 8 to 4. For c = 5 there are two poles, at minus 5 and minus 1, and the curve is negative between them. For c = 9 there is one double pole at minus 3. For c = 13 there is only a hump at minus 3 with the height one quarter. From 1 to 3 the three curves lie close together.")
+    ax = _panel(f, (50, 24, 550, 220), (-8, 4), (-1, 1.5), (1, 0.5), range(-8, 5, 2), (-1, -0.5, 0, 0.5, 1, 1.5), lambda v: show(v).replace("-", "−"), lambda v: show(v).replace("-", "−"))
+    g5 = lambda x: 1 / ((x + 1) * (x + 5))  # noqa: E731
+    g9 = lambda x: 1 / (x + 3) ** 2  # noqa: E731
+    g13 = lambda x: 1 / ((x + 3) ** 2 + 4)  # noqa: E731
+    _under(ax, g5, 1, 3, "active", 40)
+    for lo, hi in ((-8, -5.17), (-4.72, -1.28), (-0.84, 4)):
+        ax.plot(g5, "active", 3, domain=(lo, hi), samples=200)
+    for lo, hi in ((-8, -3.82), (-2.18, 4)):
+        ax.plot(g9, "compare", 3, domain=(lo, hi), samples=200)
+    ax.plot(g13, "path", 3, samples=200)
+    ax.label(0.15, 1.1, "*c* = 5", "active", 15, "start", bold=True)
+    ax.label(-3, 1.1, "*c* = 9", "compare", 15, bold=True)
+    ax.label(-3, 0.25, "*c* = 13", "path", 15, dy=-10, bold=True)
+    return f
+
+
+@figure("rf-wires")
+def _():
+    f = Fig(640, 280, "The strength of the field between two wires that are 1.2 metres apart. It is very high beside each wire, falls quickly, and is low and nearly level in the middle.")
+    ax = _panel(f, (66, 26, 530, 200), (0, 1.2), (0, 1.0), (0.2, 0.2), (0, 0.2, 0.4, 0.6, 0.8, 1, 1.2), (0, 0.2, 0.4, 0.6, 0.8, 1), show, show)
+    b = lambda x: 0.02 * (1 / x + 1 / (1.2 - x))  # noqa: E731
+    _under(ax, b, 0.0205, 1.1795, "active", 400)
+    ax.plot(b, "path", 3, domain=(0.0205, 1.1795), samples=500)
+    ax.seg(0, 0, 0, 1, "warn", 3)
+    ax.seg(1.2, 0, 1.2, 1, "warn", 3)
+    ax.label(0.06, 0.88, "wire", "warn", 14, "start", bold=True)
+    ax.label(1.14, 0.88, "wire", "warn", 14, "end", bold=True)
+    f.text(80, 17, "millitesla", "ink", 13, "start")
+    f.text(596, 266, "metres from the first wire", "ink", 13, "end")
+    return f
+
+
+@figure("rf-panel")
+def _():
+    f = Fig(640, 300, "Temperature against time. In the sun the panel rises from 165 to 297 kelvin in 444 seconds and then creeps towards the dashed line at 330. In the shadow it falls from 297 to 165 kelvin in 1,646 seconds, ever more slowly.")
+    ax = _panel(f, (62, 26, 534, 214), (0, 2000), (100, 350), (500, 50), (0, 500, 1000, 1500, 2000), (100, 150, 200, 250, 300, 350), lambda v: f"{v:,.0f}", show)
+    g = lambda y: 0.25 * math.log((1 + y) / (1 - y)) + 0.5 * math.atan(y)  # noqa: E731
+    warm = [(745 * (g(y) - g(0.5)), 330 * y) for y in [0.5 + 0.4999 * k / 400 for k in range(401)]]
+    warm = [p for p in warm if p[0] <= 2000]
+    cool = [(745 / 3 * (1 / y**3 - 1 / 0.9**3), 330 * y) for y in [0.9 - 0.45 * k / 300 for k in range(301)]]
+    cool = [p for p in cool if p[0] <= 2000]
+    for pts, colour in ((warm, "active"), (cool, "path")):
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            ax.seg(x0, y0, x1, y1, colour, 3)
+    ax.seg(0, 330, 2000, 330, "warn", 2, dash=True)
+    ax.label(1990, 330, "330 K", "warn", 14, "end", dy=-8, bold=True)
+    ax.dot(444, 297, "active")
+    ax.dot(1646, 165, "path")
+    ax.label(444, 297, "444 s", "ink", 14, "start", dx=8, dy=16)
+    ax.label(1646, 165, "1,646 s", "ink", 14, dy=-12)
+    ax.label(120, 195, "in the sun", "active", 15, "start", dx=16, bold=True)
+    ax.label(760, 215, "in the shadow", "path", 15, "start", dy=-8, bold=True)
+    f.text(80, 17, "kelvin", "ink", 13, "start")
+    f.text(596, 284, "seconds", "ink", 13, "end")
+    return f
+
+
+@figure("rf-butter")
+def _():
+    f = Fig(660, 270, "A road with two watchers beside it, level with minus 0.7 and plus 0.7. Lines go from each of them to the start of the walk at 0. The first watcher looks forward at 45 degrees and turns by another 45 degrees until she looks along the road. The second looks back at 45 degrees and turns by 135 degrees.")
+    x0, y0, s = 250, 215, 150
+    c = 1 / math.sqrt(2)
+    f.line(40, y0, 640, y0, "ink", 3, arrow=True)
+    for wx, a0, turn, word, side in ((-c, -45, 45, "45°", -1), (c, -135, 135, "135°", 1)):
+        X, Y = x0 + s * wx, y0 - s * c
+        f.poly([(X, Y)] + [(X + 44 * math.cos(math.radians(a0 + turn * k / 40)), Y - 44 * math.sin(math.radians(a0 + turn * k / 40))) for k in range(41)], "active", "active", 1.6, closed=True)
+        f.line(X, Y, x0, y0, "path", 2.6)
+        f.line(X, Y, X + 150, Y, "path", 2.6, dash=True, arrow=True)
+        f.dot(X, Y, "warn", 7)
+        f.text(X, Y - 16, "first" if wx < 0 else "second", "warn", 15, bold=True)
+        f.text(X + 62, Y + 28, word, "ink", 15, "start", bold=True)
+    f.dot(x0, y0, "ink", 5)
+    f.text(x0, y0 + 22, "0", "ink", 14)
+    f.text(600, y0 + 22, "far out", "ink", 14)
+    return f
+
+
+@figure("rf-enzyme")
+def _():
+    f = Fig(640, 310, "The constant against the share of the sugar that has been cut, from 0 to 1. The dots, calculated with the two halves taking places, lie between 0.039 and 0.052 all the way. The rings, calculated without, start at the same height and fall to between 0.023 and 0.037 at the right end.")
+    ax = _panel(f, (66, 26, 530, 224), (0, 1.02), (0, 0.06), (0.2, 0.01), (0, 0.2, 0.4, 0.6, 0.8, 1), (0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06), show, lambda v: f"{v:.2f}" if v else "0")
+    data = {
+        0.333: ((7, 0.0164), (14, 0.0316), (26, 0.0528), (49, 0.0923), (75, 0.1404), (117, 0.2137), (1052, 0.9834)),
+        0.1667: ((8, 0.0350), (16, 0.0636), (28, 0.1080), (52, 0.1980), (82, 0.3000), (103, 0.3780)),
+        0.0833: ((49.5, 0.352), (90, 0.575), (125, 0.690), (151, 0.766), (208, 0.900)),
+        0.0416: ((10.25, 0.1147), (30.75, 0.3722), (61.75, 0.615), (90.75, 0.747), (112.7, 0.850), (132.7, 0.925), (154.7, 0.940)),
+        0.0208: ((17, 0.331), (27, 0.452), (38, 0.611), (62, 0.736), (95, 0.860)),
+    }
+    for q, solid in ((0, False), (28, True)):
+        for a, rows in data.items():
+            for t, s in rows:
+                c = ((1 + q * a) * -math.log(1 - s) + (60 - q) * a * s) / t
+                if solid:
+                    ax.dot(s, c, "path")
+                else:
+                    f.circle(ax.X(s), ax.Y(c), 4.6, "warn", None, 2)
+    ax.seg(0, 0.0456, 1.02, 0.0456, "path", 1.6, dash=True)
+    ax.label(0.03, 0.0555, "dots: the halves take places too", "path", 14, "start", bold=True)
+    ax.label(0.03, 0.023, "rings: only the sugar takes places", "warn", 14, "start", bold=True)
+    f.text(80, 17, "constant", "ink", 13, "start")
+    f.text(596, 296, "share of the sugar that has been cut", "ink", 13, "end")
+    return f
