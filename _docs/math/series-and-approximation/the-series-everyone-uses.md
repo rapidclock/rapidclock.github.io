@@ -99,7 +99,7 @@ For a = 3 the multiplier becomes 0 at k = 3, and the row ends. For every a that 
 
 $$\begin{aligned} (1 + x)^a = {} & 1 + a\,x + \frac{a(a-1)}{2!}\,x^2 \\[4pt] & + \frac{a(a-1)(a-2)}{3!}\,x^3 + \dots \end{aligned}$$
 
-This is the **binomial series**. For large k the multiplier (a − k)/(k + 1) is close to −1. So the ratio of neighbouring terms goes to −x, and the radius of convergence is 1. (At the two ends x = 1 and x = −1 it depends on a.)
+This is the **binomial series**. For large k the multiplier (a − k)/(k + 1) is close to −1. So the ratio of neighbouring terms goes to −x, and the radius of convergence is 1. (At the two ends x = 1 and x = −1 it depends on a. And if the row ends, there is nothing to converge: the formula holds for every x.)
 
 ### Step 4: The two without factorials
 
@@ -127,7 +127,7 @@ Here is the whole family.
 
 "Good for every x" is a promise about the end of an endless sum. You have no time to wait for the end. sin 100 by its series begins 100 − 166,667 + 83,333,333 − … Nobody wants that.
 
-So nobody does it. Every program that calculates such a function works in two moves. *First it uses a law of the function to replace x by a small number. Then it sums a few terms.* The first move is called **argument reduction**.
+So nobody does it. Nearly every program that calculates such a function works in two moves. (The pocket calculator of lesson 6.8, with its turns and halvings, is the exception.) *First it uses a law of the function to replace x by a small number. Then it sums a few terms.* The first move is called **argument reduction**.
 
 | you want | law | what remains |
 | --- | --- | --- |
@@ -238,7 +238,7 @@ Now save multiplications. Nobody calculates x⁹ and 9! by themselves. Take out 
 
 $$\begin{aligned} \sin x \approx {} & x\Big(1 - \tfrac{x^2}{6}\Big(1 - \tfrac{x^2}{20} \\[4pt] & \cdot \Big(1 - \tfrac{x^2}{42}\Big(1 - \tfrac{x^2}{72}\Big)\Big)\Big)\Big) \end{aligned}$$
 
-The numbers 6, 20, 42, 72 are 2 · 3, 4 · 5, 6 · 7, 8 · 9. They are the ratios of neighbouring terms, so no factorial ever appears. The chip keeps 1/6, 1/20, … in its memory. Count the multiplications: one for x², four for the fractions, three to put a bracket into the next one, and one for the x in front. That is nine. At 44,100 values a second it makes 396,900 multiplications a second. The cheapest chip can do that.
+The numbers 6, 20, 42, 72 are 2 · 3, 4 · 5, 6 · 7, 8 · 9. They are the ratios of neighbouring terms, so no factorial ever appears. The chip keeps 1/6, 1/20, … in its memory. Count the multiplications: one for x², four for the fractions, three to put a bracket into the next one, and one for the x in front. That is nine. At 44,100 values a second it makes 396,900 multiplications a second. The cheapest chip can do that. (It can be done with six. Store the finished coefficients −1/3!, 1/5!, … instead of the ratios and use Horner's form of lesson 3.6: one for x², four for the brackets, one for the x in front. The form with the ratios costs three more, but you can rebuild it without a table.)
 
 {% include figure.html name="se-bits" caption="The miss of the sine series with 3, 4 and 5 terms from 0 to a quarter turn, on a logarithmic scale. The dashed line is what 16 binary digits can show." %}
 
@@ -284,6 +284,8 @@ Let x = 3/44,100 = 0.000068. The chip uses 1 − x instead of $$e^{-x}$$. The fi
 
 That is tiny, but it is lost 44,100 times: 44,100 · x²/2 = 9/(2 · 44,100) = 0.0001. So after one second the tone is too quiet by 0.01 per cent. Nobody hears that. With one more term the mistake would be 0.000000002.
 
+That is the share of the *series*. The chip keeps only seven digits, so it also rounds the factor itself, by up to 0.00000003. Lost 44,100 times, that can make 0.1 per cent, ten times as much, and one more term does not help against it. Example 3 and Problem 9 are about this second kind of mistake.
+
 </details>
 
 <details class="check" markdown="1">
@@ -323,7 +325,7 @@ They grow for a long time, up to 18,614, with changing signs. In the end almost 
 - *Turn it over.* $$e^{-12} = 1/e^{12}$$. For x = 12 all terms are positive. Nothing cancels, so seven digits stay seven digits. It costs one division.
 - *Take out powers of 2.* −12 = −17 · ln 2 − 0.216498. So $$e^{-12} = e^{-0.216498}/2^{17}$$. And 1 − 0.216498 + 0.023436 − 0.001691 + 0.000092 = 0.805339. Divided by 131,072 this gives 0.00000614425. The true value is 0.00000614421.
 
-Four terms instead of sixty, and right to five digits.
+Four terms after the 1 instead of sixty, and right to five digits.
 
 **How to notice.** Compare the *largest* term with the *answer*. 18,614 divided by 0.0000061 is about 3 · 10⁹. So between nine and ten digits are lost, whatever the machine. If it has seven, nothing is left. If it has sixteen, six are left. The question to ask in every sum is: *are there large terms with different signs, and is the result much smaller than they are?* And a second alarm is simpler. An answer that is impossible, here a negative value of $$e^x$$, is always a gift. It shows you that all its neighbours are wrong too, those that look harmless. For $$e^{-8}$$ the chip gives 0.000349 instead of 0.000335. Nobody would have noticed that one.
 
@@ -335,7 +337,7 @@ Four terms instead of sixty, and right to five digits.
 
 **The formula for 1 + x is used for x.** ln 1.2 with x = 1.2. *How to notice:* put x = 0. The series of ln(1 + x) gives 0, and that is ln 1.
 
-**The large thing stays inside.** √(100 + 3) ≈ 1 + 103/2? The formula needs 1 + *small*. *How to notice:* say aloud what your x is, and whether it is well below 1.
+**The large thing stays inside.** √(100 + 3) = √(1 + 102) ≈ 1 + 102/2? The formula needs 1 + *small*. *How to notice:* say aloud what your x is, and whether it is well below 1.
 
 **The bracket is not raised to the power.** 1/(R + h)² = (1/R²)(1 + h/R)⁻². People write 1/R · (…)⁻². *How to notice:* put h = 0.
 
@@ -544,7 +546,7 @@ $$\pi = 16\arctan\tfrac15 - 4\arctan\tfrac1{239}$$
 
 $$\frac{2}{\pi}\int_0^{\pi/2} \frac{d\varphi}{\sqrt{1 - k^2\sin^2\varphi}} \qquad k = \sin\tfrac{\theta_0}{2}$$
 
-There is no antiderivative. But there is Newton's series.
+No formula made of the usual functions is an antiderivative here (lesson 10.7). But there is Newton's series.
 
 - (a) Expand one over the root in powers of k² sin²φ, up to k⁴.
 - (b) The average of sin²φ over a quarter turn is ½, and that of sin⁴φ is ⅜. Integrate term by term.
@@ -588,7 +590,7 @@ There is no antiderivative. But there is Newton's series.
 
 (c) n · ln(1 + x) = n(x − x²/2 + …) = 0.05 − 0.00000000004. x² is far below everything that counts. x itself is used with all its digits, because it is never added to 1.
 
-(d) No. They were lost in the harmless addition 1 + x. A number with ten digits next to 1 has only ten places after the point, and the x begins at the ninth. The power only made the damage visible.
+(d) No. They were lost in the harmless addition 1 + x. A number with ten digits next to 1 has only nine places after the point, and the x begins at the ninth. So one digit of x is left, and that one is rounded. The power only made the damage visible.
 
 (e) Next to 1 a calculator with ten digits rounds to nine places. So 1 + x is wrong by up to 0.0000000005, and the logarithm with it. The two terms are wrong by x³/3. The two are equal at x = ∛0.0000000015 = 0.0011. Below that, the series wins.
 
@@ -598,7 +600,7 @@ There is no antiderivative. But there is Newton's series.
 
 </details>
 
-**10.** A gold dealer travels from the coast to La Paz, 3,640 metres high, with one kilogram of gold and two scales. One is a beam balance with weights. The other measures the *force* with a spring. The weight falls with the height like 1/(R + h)², where R = 6,371 kilometres.
+**10.** A gold dealer travels from the coast to La Paz, 3,640 metres high, with one kilogram of gold and two scales. One is a beam balance with weights. The other measures the *force* with a spring. It was set on the coast, so that it shows 1,000 grams there, and nobody sets it again. The weight falls with the height like 1/(R + h)², where R = 6,371 kilometres.
 
 - (a) Expand the factor (1 + h/R)⁻² to second order.
 - (b) What does the spring scale show in La Paz? And the beam balance?
@@ -699,7 +701,7 @@ $$\binom{a+b}{n} = \sum_{k=0}^{n} \binom ak \binom b{n-k}$$
 
 (d) $$\tbinom{n}{n-k}$$ is the same as $$\tbinom nk$$. So the sum of the squares is $$\tbinom{2n}{n}$$.
 
-(e) It is right. A polynomial that is 0 at all whole numbers has more zeros than any degree allows, so it is 0 (lesson 5.9). You use it first for a, with b fixed, and then for b. So the committees prove the rule for *all* numbers. And from the rule you get $$(1+x)^{1/2} \cdot (1+x)^{1/2} = 1 + x$$, so the series for ½ is a root of 1 + x. That is a second proof of Newton's series, without a single derivative.
+(e) It is right. A polynomial that is 0 at all whole numbers has more zeros than any degree allows, so it is 0 (lesson 5.9). You use it first for a, with b fixed, and then for b. So the committees prove the rule for *all* numbers. And from the rule you get $$(1+x)^{1/2} \cdot (1+x)^{1/2} = 1 + x$$, so the series for ½ is a root of 1 + x. It is the positive one, because it is 1 at x = 0 and can never be 0 on the way. For p/q take q equal factors: the q-th power of the series for p/q is the series for p, and that is $$(1 + x)^p$$. That is a second proof of Newton's series, without a single derivative.
 
 **Check.** (d) Row 4: 1 + 16 + 36 + 16 + 1 = 70 = $$\tbinom84$$ ✓.
 
@@ -769,12 +771,12 @@ In words: if P never falls below δ, then N terms are right to ζ, for the penal
 
 Optional. Nothing later depends on it.
 
-Here is the library of the music box. It uses +, −, × and ÷ and three stored numbers. Each function shrinks first and then sums in the nested form. The last column counts the multiplications in the sums.
+Here is the library of the music box. It uses +, −, × and ÷ and two stored numbers. Each function shrinks first and then sums in the nested form. The last column counts the multiplications in the sums.
 
 ```python
 import math
 
-LN2 = 0.6931471805599453        # three numbers that the chip has in store
+LN2 = 0.6931471805599453        # two numbers that the chip has in store
 PI = 3.141592653589793
 used = 0                        # multiplications in the nested sums so far
 
@@ -820,7 +822,7 @@ def ln(y):
 def power(base, a):
     """Newton's row for a base near 1, else by way of the logarithm."""
     x = base - 1
-    if abs(x) > 0.1:
+    if abs(x) > 0.11:          # 1.1 - 1 comes out as 0.10000000000000009
         return exp(a * ln(base))
     return series(1.0, lambda k: x * (a - k + 1) / k, 16)
 
@@ -850,7 +852,7 @@ sin(0.6)      0.56464247339504    0.56464247339504      34
 sin(100)     -0.50636564110976   -0.50636564110976      34
 ln(1.2)       0.18232155679395    0.18232155679395      21
 ln(1000)       6.9077552789821     6.9077552789821      21
-1.1^0.5        1.0488088481702     1.0488088481702      46
+1.1^0.5        1.0488088481702     1.0488088481702      31
 2^(1/12)       1.0594630943593     1.0594630943593      46
 ```
 

@@ -131,7 +131,7 @@ The same line repairs the machine. Multiply it by $$mv^2$$:
 
 $$E = \frac{mv^2}{\sqrt{1 - u}\,\left(1 + \sqrt{1 - u}\right)}$$
 
-This is Einstein's formula in another dress. It is exact for every speed below that of light, and it contains no difference of two nearly equal numbers. For the car at 30 m/s the computer now gives 540,000.000000004 joules. The last digit is Einstein's true correction to Newton, four billionths of a joule.
+This is Einstein's formula in another dress. It is exact for every speed below that of light, and for slow bodies it contains no difference of two nearly equal numbers. (Close to the speed of light 1 − u is one. There you would write it as $$\tfrac{(c - v)(c + v)}{c^2}$$.) For the car at 30 m/s the computer now gives 540,000.000000004 joules. The last digit is Einstein's true correction to Newton, four billionths of a joule.
 
 It is no accident that the proof and the repair are the same piece of algebra. The zero on top of the fraction is a difference of two nearly equal things. The rewriting carries out that subtraction with letters, exactly, before any number is rounded.
 
@@ -221,7 +221,7 @@ The same is true of a difference of two things that both pass every bound, and o
 
 Here is the whole routine of this lesson.
 
-1. Put the number in. If a number comes out, and no bottom was 0, that is the limit.
+1. Put the number in. If a number comes out, and no bottom was 0, that is the limit. The exception is a rule written in pieces, at a joint or at a place with a value of its own. There, work out each side with its own piece (lesson 8.2).
 2. A zero over a zero: rewrite. Factor, multiply by the partner, use a common denominator, or lead it back to $$\tfrac{\sin u}{u}$$. Then go back to 1.
 3. A number other than 0 over zero: there is no limit. Look at the signs on both sides.
 4. A part without a limit times a part that goes to 0: look for two walls.
@@ -403,7 +403,7 @@ The work is 4 joules for every τ, so its limit is 4 joules.
 
 {% include figure.html name="cmp-hammer" caption="Three blows that deliver the same push. The force doubles and the time halves." %}
 
-**The wrong turn** was the step "F · 0". The product law needs a limit for each factor. The distance has one, 0. The force has none: it passes every bound. So the law says nothing, and the report filled the silence with "anything times 0 is 0". That is true of numbers. It is not true of a factor that has no limit.
+**The wrong turn** was the step "F · 0". The product law needs a limit for each factor. The distance has one, 0. The force has none: it passes every bound. So the law says nothing, and the report filled the silence with "anything times 0 is 0". That is true of numbers. By Step 4 it is also true of a factor that stays in a fixed range. It is not true of a factor that passes every bound.
 
 A product of something that grows without bound and something that goes to 0 can come out as anything. This one blow shows it four times:
 
@@ -416,7 +416,7 @@ A product of something that grows without bound and something that goes to 0 can
 
 **Close.** Check the 4 joules from the other end. A body of mass m with the speed v has the energy $$\tfrac12 mv^2$$, and $$\tfrac12 \cdot 0.5 \cdot 4^2 = 4$$ joules. The puck has what the hammer gave. A real blow of a hammer lasts about a thousandth of a second, which is the last column of the table: 2,000 newtons, about the weight of 200 kg, along 2 mm. "An infinite force for no time" is short for this limit, in which the push stays 2 and the work stays 4.
 
-**Answer:** The distance goes to 0 and the work goes to 4 joules. The report multiplied 0 by a factor that has no limit.
+**Answer:** The distance goes to 0 and the work goes to 4 joules. The report multiplied 0 by a factor that passes every bound.
 
 </details>
 
@@ -427,7 +427,7 @@ A product of something that grows without bound and something that goes to 0 can
 - **Cancelling terms.** In $$\tfrac{x^2 - x - 6}{x^2 - 9}$$ the two x² may not be struck out. Only factors of the whole top and the whole bottom cancel. *How to notice:* put the same number into both versions. At x = 4 the fraction is $$\tfrac67$$, and with the x² struck out it would be $$\tfrac{-10}{-9}$$.
 - **Using the quotient law when the bottom goes to 0.** "The top goes to 6 and the bottom to 0, so the limit is $$\tfrac60$$, which is infinite", or "which is 0". The law does not apply, and there is no limit. *How to notice:* before every use of the quotient law, say the limit of the bottom aloud.
 - **"The top goes to 0, so the fraction goes to 0."** Not if the bottom goes to 0 as well. Problem 8 is about this one. *How to notice:* you looked at the top alone.
-- **Reading $$\tfrac{\sin 3x}{x}$$ as 1.** "Sine of something small over something small" is only 1 when the two small things are the same expression. *How to notice:* one row. At x = 0.1 it is $$\tfrac{\sin 0.3}{0.1} = 2.955$$.
+- **Reading $$\tfrac{\sin 3x}{x}$$ as 1.** You may read off 1 for "sine of something small over something small" only when the two small things are the same expression. Otherwise make them match first. *How to notice:* one row. At x = 0.1 it is $$\tfrac{\sin 0.3}{0.1} = 2.955$$.
 - **Degrees.** The limit 1 belongs to radians. With x in degrees, $$\tfrac{\sin x}{x}$$ goes to $$\tfrac{\pi}{180} = 0.01745$$. *How to notice:* your calculator shows 0.01745 for the sine of 1.
 - **Walls that do not meet.** From $$-1 \le \sin\tfrac{\pi}{x} \le 1$$ nothing follows at 0. A squeeze needs both walls to have the same limit. *How to notice:* work out the limit of each wall before you write the conclusion.
 - **Calculating with the word "infinite".** "Infinite minus infinite is 0", "0 times infinite is 0". Example 3 did the second. *How to notice:* a factor or a term in your line has no limit, and you used a law all the same.
@@ -666,7 +666,7 @@ $$\frac1n = \frac{1}{1.5} = 0.66667$$
 
 $$\frac{\tan\theta_2}{\tan\theta_1} = \frac{\sin\theta_2}{\sin\theta_1} \cdot \frac{\cos\theta_1}{\cos\theta_2} = \frac1n \cdot \frac{\cos\theta_1}{\cos\theta_2}$$
 
-Both cosines go to 1. The limit is $$\tfrac1n$$ again, which is 0.752 for water. "Three quarters" is this limit, rounded. No ray that reaches an eye has the angle 0, so the depth that you see is never exactly $$\tfrac{D}{n}$$. It is as close to it as you like for a view that is steep enough, and that is all that "seen from straight above" can mean.
+Both cosines go to 1. The limit is $$\tfrac1n$$ again, which is 0.752 for water. "Three quarters" is this limit, rounded. The one ray with the angle 0 shows a direction and no depth. To judge a depth, an eye needs rays that come in at slightly different angles, so the depth that you see is never exactly $$\tfrac{D}{n}$$. It is as close to it as you like for a view that is steep enough, and that is all that "seen from straight above" can mean.
 
 **Check.** The rows of part (a) rise towards 0.66667: 0.64904, then 0.66478, then 0.666648. For part (c), in the glass and with the angles 1° and 0.666648°: $$\tfrac{0.0116357}{0.0174551} = 0.66661$$, a little below $$\tfrac{1}{1.5}$$.
 
@@ -974,10 +974,10 @@ That is why the trick works. The machine cannot form 1 + x without rounding it. 
 
 **Read the claims closely.**
 
-- **"sometimes".** The paper does not promise that every cancellation can be rearranged away. It names one that cannot, in the same quadratic formula: of the difference b² − 4ac it says that this cancellation "cannot be eliminated by a simple rearrangement of the formula". There is a reason. When b² is nearly 4ac, the two roots nearly agree, and a tiny change in a coefficient moves them a great deal. The trouble then lies in the problem and not in the way it is written. In the paper's own example the true roots are −1.299 and −1.439, and the three-digit machine, with 0.1 under the root, finds −1.239 and −1.498. A rewriting repairs a formula. It cannot repair a question whose answer depends on digits that you were not given.
+- **"sometimes".** The paper does not promise that every cancellation can be rearranged away. It names one that cannot, in the same quadratic formula: of the difference b² − 4ac it says that this cancellation "cannot be eliminated by a simple rearrangement of the formula". There is a reason. When b² is nearly 4ac, the two roots nearly agree, and a tiny change in a coefficient moves them a great deal. Rounding b² or 4ac acts like such a change, and no way of writing the formula avoids it. In the paper's own example the true roots are −1.299 and −1.439, and with the machine's 0.1 under the root they come out as −1.239 and −1.498. The paper takes the given numbers as exact, and its cure is to work out b² − 4ac, and only that, with twice as many digits. In the example this gives .0292 and the true roots. If the coefficients are measured and rounded themselves, even that does not help. Then the answer depends on digits that nobody gave you.
 - **Formula (5) is not "the good formula".** Read on in the paper: "Therefore, use formula (5) for computing r₁ and (4) for r₂. On the other hand, if b < 0, use (4) for computing r₁ and (5) for r₂." For a negative b the difference of nearly equal numbers sits in the other root. Someone who replaces (4) by (5) everywhere has moved the disease, not cured it. The rule that holds is the one of Step 3: find where two nearly equal numbers are subtracted, and rewrite that place.
 - **"70 ulps".** The reprint carries a footnote by its editor at this spot: "700, not 70. Since .1 − .0292 = .0708, the error in terms of ulp(0.0292) is 708 ulps." Both counts can be defended. The error is 0.0708. Counted in units of the last place of the machine's answer .100, it is 70.8. Counted in units of the last place of the true answer .0292, it is 708. A count of errors needs its unit said, and the relative error has no such trouble: $$\tfrac{0.0708}{0.0292}$$ is 242%.
-- **What the limit adds.** The paper is about machines, and it never uses the word "limit" in this section. But each of its repairs is the removal of a hole: a zero over a zero in r₁ as a goes to 0, and in µ as x goes to 0. When you meet a formula that loses digits, ask which limit it is hiding. The algebra that finds the limit is the algebra that repairs the formula.
+- **What the limit adds.** The paper is about machines, and it never uses the word "limit" in this section. (In a later one it does. There $$\tfrac{\sin x}{x}$$ and $$\tfrac{1 - \cos x}{x}$$, which go to 1 and to 0, explain why a computer answers $$\tfrac00$$ with "not a number".) But each of its repairs is the removal of a hole: a zero over a zero in r₁ as a goes to 0, and in µ as x goes to 0. When you meet a formula that loses digits, ask which limit it is hiding. The algebra that finds the limit is the algebra that repairs the formula.
 
 ## In code
 

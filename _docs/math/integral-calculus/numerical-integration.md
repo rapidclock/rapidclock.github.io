@@ -77,6 +77,8 @@ And the true value is 2⁴/4 = 4. The rule was built from squares, and it gets c
 
 And the barrel itself? If the *staves* are bent like a parabola, then the area of the cut is π times the square of that, and a fourth power gets in. The exact volume is then 303.0 litres. The rule says 304.8. It is off by six parts in a thousand, with three measurements.
 
+And the merchant? Kepler found, to his surprise, that the stick was not a bad judge. The barrels of Austria had nearly the shape that holds the most for a given length of the stick. Near a maximum a small change of the shape hardly changes the volume (lesson 9.11), so one length was enough. For barrels of another shape it is not.
+
 For almost every solid from school the rule is even exact, because their cuts grow at most like a square. A cone of height H on a base G has the cuts 0, G/4 and G, so its volume is H/6 · (0 + G + G) = GH/3 ✓. A ball of radius r has the cuts 0, πr², 0 over a length of 2r, so 2r/6 · 4πr² = $$\tfrac43$$πr³ ✓.
 
 ### Step 3: Many strips
@@ -192,9 +194,9 @@ The miss of the trapezoid rule comes from the bend, strip by strip. Add up "bend
 
 $$T_n - \int_a^b f\,dx \approx \frac{h^2}{12}\,\bigl(f'(b) - f'(a)\bigr)$$
 
-Only the slopes at the two *ends* count. What the curve gets wrong in its valleys it makes good on its hills. And over a full period the slope at the end is the same as at the start. The bracket is 0, and what is left shrinks faster than any power of h. Simpson mixes this excellent sum with a poorer one from half as many strips, and spoils it.
+Only the slopes at the two *ends* count. What the curve gets wrong in its valleys it makes good on its hills. And over a full period the slope at the end is the same as at the start. The bracket is 0, and if the curve is smooth all the way round, what is left shrinks faster than any power of h. Simpson mixes this excellent sum with a poorer one from half as many strips, and spoils it.
 
-This is why three strips were enough for the pendulum in lesson 10.7. The length of an ellipse, the energy of an alternating current, the mean over a day or over a turn: over full periods take equal strips and equal weights.
+This is why three strips were enough for the pendulum in lesson 10.7. The length of an ellipse, the energy of an alternating current, the mean over a day or over a turn: over full periods take equal strips and equal weights. Two conditions belong to this. The curve has no corner and no jump: for $$\lvert\sin\theta\rvert$$, the current behind a rectifier, the miss only falls to a quarter each time, as usual. And each wave gets several strips. Problem 8 shows what happens if it gets one.
 
 For all other functions the formula is a present. If you know the two slopes, take the right side off, and the trapezoid rule becomes as good as Simpson. For ln 2 with four strips, f′ goes from −1 to −¼. The correction is $$\tfrac{0.0625}{12} \cdot 0.75 = 0.0039$$, and 0.69702 − 0.00391 = 0.69311.
 
@@ -223,6 +225,8 @@ A further term Dx³ changes neither the area nor y₀ + y₂. So the rule is exa
 $$\begin{aligned} & \int_0^h \tfrac12 x(h - x)\,f''(x)\,dx \\[4pt] &\quad = 0 - \int_0^h \left(\tfrac h2 - x\right)f'(x)\,dx \\[4pt] &\quad = \tfrac h2\,\bigl(f(h) + f(0)\bigr) - \int_0^h f(x)\,dx \end{aligned}$$
 
 On the right stands "trapezoid minus area", the miss. Exactly, without any "about". On the left stands the bend, weighted with a hill whose area is h³/12. If f″ never exceeds K₂, the miss is at most h³/12 · K₂. With (b − a)/h strips it is at most (b − a)h²/12 · K₂ ✓. And since the weight is nowhere negative, the miss of the strip is h³/12 times *some* value of f″ in it. Add these values, each times h, and you have a sum for the integral of f″. That is f′(b) − f′(a), the formula of Step 8.
+
+**The 24 of the midpoint.** Again one example gives the number. Take x² from −h/2 to h/2. Its bend is 2 everywhere. The midpoint reads 0, and the area is h³/12. So the rule is too small by h³/24 times the bend. The trapezoid is too large by h³/12 times the bend, twice as much and on the other side. That is the pair of Step 1 ✓.
 
 **The 180.** With two rounds more the same method works for Simpson's rule, with a weight for the fourth derivative that has one sign as well. If you accept this, one example gives the number. Take x⁴ from −h to h. Its fourth derivative is 24 everywhere. The rule says h/3 · 2h⁴ = ⅔h⁵, the truth is ⅖h⁵. The miss is 4h⁵/15 = 24 · h⁵/90. So a pair of strips misses by h⁵/90 times the fourth derivative. A pair is 2h long, and that makes h⁴/180 for each unit of length ✓.
 
@@ -262,7 +266,7 @@ $$A = 2 \cdot \tfrac{10}{3} \cdot 155.8 = 1{,}039 \text{ m}^2$$
 
 {% include figure.html name="nu-ferry" caption="The slice that the water cuts out of the ferry, seen from above. Nine stations, eight strips, four parabolas on each side." %}
 
-(b) With every second station, h = 20: 0 + 4 · (6.6 + 8.0) + 2 · 8.4 + 3.0 = 78.2, and 2 · $$\tfrac{20}{3}$$ · 78.2 = 1,043. The difference is 4. A fifteenth of it is 0.3 square metres. So the rule is not the weak point. The tape is: if each half width may be off by 5 centimetres, the area may be off by 2 · 80 · 0.05 = 8 square metres. (Trapezoids give 1,024. They cut off every curve on the inside, and that is 1½ per cent.)
+(b) With every second station, h = 20: 0 + 4 · (6.6 + 8.0) + 2 · 8.4 + 3.0 = 78.2, and 2 · $$\tfrac{20}{3}$$ · 78.2 = 1,043. The difference is 4. May you divide it by 15? First do the third run of Step 6. With h = 40 there are three readings, and 2 · $$\tfrac{40}{3}$$ · (0 + 4 · 8.4 + 3.0) = 976. The first difference is 67, the second −4, and the quotient is about −17. That is nowhere near 16: with stations 40 metres apart the rule does not see the shape of the bow yet. So the fifteenth is not allowed, and the careful estimate is the whole difference, 4 square metres. Even so the rule is not the weak point. The tape is: if each half width may be off by 5 centimetres, the area may be off by 2 · 80 · 0.05 = 8 square metres. (Trapezoids give 1,024. They cut off every curve on the inside, and that is 1½ per cent.)
 
 (c) One centimetre deeper displaces 1,039 · 0.01 = 10.4 cubic metres of water. That is 10.6 tonnes. Twelve trucks weigh 216 tonnes, and 216/10.6 is 20 centimetres.
 
@@ -292,7 +296,7 @@ Once: 0 + 0.9 = 0.9. Four times: 1.2 + 8.0 + 5.0 + 1.6 = 15.8. Twice: 4.9 + 7.4 
 
 $$S_8 = \tfrac33\,(0.9 + 63.2 + 30.4) = 94.5$$
 
-in milligram seconds per litre. With h = 6: 2 · (0.9 + 4 · (4.9 + 2.9) + 2 · 7.4) = 93.8. A fifteenth of the difference is 0.05. That is less than the readings themselves are worth.
+in milligram seconds per litre. With h = 6: 2 · (0.9 + 4 · (4.9 + 2.9) + 2 · 7.4) = 93.8. The difference is 0.7. A third run with h = 12 gives 4 · (4 · 7.4 + 0.9) = 122, so the quotient of the differences is about −40 and not 16. Three readings do not see the hill. So do not divide by 15. Take the whole 0.7 as the uncertainty. It is less than 1 per cent, about what the readings themselves are worth.
 
 </details>
 
@@ -339,7 +343,7 @@ $$4\int_0^1\sqrt{1 - x^2}\,dx$$
 
 **Why.** At x = 1 the circle comes down vertically. No parabola can do that.
 
-{% include figure.html name="nu-quarter" caption="Two parabolas under a quarter circle. On the left nothing can be seen of a miss. At the upright edge the last parabola cuts off a piece." %}
+{% include figure.html name="nu-quarter" caption="Two parabolas under a quarter circle. The first one, from 0 to 0.5, cannot be told from the arc. The second one swings out above it and then cuts off a piece at the upright edge." %}
 
 **Repair one, with the quotient that is there.** If each miss is 1/2.84 of the one before, then the rest after the last run is the last difference divided by 2.84 − 1:
 
@@ -389,7 +393,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (d) The fourth derivative is 24. (2 · 1⁴/180) · 24 = 0.267. Yes, exactly.
 
-**Check.** In (c) the curve lies far to the right, and a parabola through the three points cannot stay as low as x⁴ near 0. So it must be too large ✓.
+**Check.** For (c) count from the middle, with u = x − 1. Then x⁴ = 1 + 4u + 6u² + 4u³ + u⁴, and only u⁴ is beyond the rule. It has the readings 1, 0, 1, so the rule gives ⅔ for it. Its area from −1 to 1 is only ⅖, because it stays close to 0 for most of the way. ⅔ − ⅖ = 0.267, too large ✓.
 
 **Answer:** (a) 52/3, exact. (b) 20, exact. (c) 6.667 instead of 6.4. (d) Yes.
 
@@ -664,7 +668,7 @@ $$\begin{aligned} & \frac{1}{5 + 3\cos\theta} \\[4pt] &\quad = \frac14 - \frac{\
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) The readings are the real parts of $$z^0, z^k, z^{2k}, \dots$$ with $$z = e^{2\pi i/n}$$. The step $$q = z^k$$ is not 1 as long as k is not a multiple of n. So the sum is $$\tfrac{q^n - 1}{q - 1}$$, and qⁿ = 1. The sum is 0, and so is the true area.
+(a) The readings of cos kθ are the real parts of $$z^0, z^k, z^{2k}, \dots$$ with $$z = e^{2\pi i/n}$$, those of sin kθ the imaginary parts. The step $$q = z^k$$ is not 1 as long as k is not a multiple of n. So the sum is $$\tfrac{q^n - 1}{q - 1}$$, and qⁿ = 1. The sum is 0, and so is the true area.
 
 (b) At all places cos nθ is 1. The rule gives 2π instead of 0. This is the refrigerator: the wave is as long as the step.
 

@@ -73,7 +73,7 @@ Read $$x \to \infty$$ as "x grows beyond every bound". Nothing arrives anywhere,
 
 **The first fact.** $$\tfrac{1}{x}$$ goes to 0 as $$x \to \infty$$. If you want it within 0.001 of zero, every x above 1,000 will do, and for any other tolerance there is such a distance too. The same holds for $$\tfrac{1}{x^2}$$, for $$\tfrac{1}{\sqrt{x}}$$, and for any fixed number over any positive power of x. It also holds for $$x \to -\infty$$ wherever the power is defined.
 
-**The method.** The limit laws of lesson 8.3 hold word for word when $$x \to a$$ is replaced by $$x \to \infty$$ or by $$x \to -\infty$$. (The section "Where the formula comes from" shows that this needs no new proof.) They need limits that are numbers, though, and in W(h) the top and the bottom both grow beyond every bound. So first divide the top and the bottom by the **dominant term**, the term that outgrows all the others. For W that term is h:
+**The method.** The limit laws of lesson 8.3 hold word for word when $$x \to a$$ is replaced by $$x \to \infty$$ or by $$x \to -\infty$$. (The section "Where the formula comes from" shows that this needs no new proof.) They need limits that are numbers, though, and in W(h) the top and the bottom both grow beyond every bound. So first divide the top and the bottom by the **dominant term** of the bottom, the term there that outgrows all the others. For W that term is h:
 
 $$W(h) = \frac{62.5\,h}{6371 + h} = \frac{62.5}{\dfrac{6371}{h} + 1} \longrightarrow \frac{62.5}{0 + 1} = 62.5$$
 
@@ -95,7 +95,7 @@ The ceiling in the lab of Stage 1 was a limit at infinity too. A job of 100 unit
 
 $$W(h) = 62.5 - \frac{62.5 \cdot 6371}{6371 + h}$$
 
-The second term is the gap, and as a share of 62.5 it is $$\tfrac{6371}{6371 + h}$$. It is below 1% when $$6371 + h > 637{,}100$$, so when $$h > 630{,}729$$ km. That is 99 times the radius of the Earth, and it is the last row in the table of the saturation curve in lesson 3.7. For a tenth of a percent the height must be 999 radii. Every further nine in "99.9%" costs ten times the distance.
+The second term is the gap, and as a share of 62.5 it is $$\tfrac{6371}{6371 + h}$$. It is below 1% when $$6371 + h > 637{,}100$$, so when $$h > 630{,}729$$ km. That is 99 times the radius of the Earth, and it is the last column in the table of the saturation curve in lesson 3.7. For a tenth of a percent the height must be 999 radii. Every further nine in "99.9%" costs ten times the distance.
 
 Two things that the definition does **not** say.
 
@@ -120,18 +120,18 @@ If at least one of the two one-sided limits at a is ∞ or −∞, the line $$x 
 **A number over zero.** Lesson 8.3 left this case for now. Suppose that the top of a fraction has a limit that is a number other than 0 and the bottom has the limit 0. Then the quotient passes every bound in size, and only its sign is open. Three checks settle it.
 
 1. The top: its limit is a number c that is not 0. Note its sign.
-2. The bottom: find its sign just to the left of a, and just to the right of a.
+2. The bottom: find its sign just to the left of a, and just to the right of a. (If it changes sign again and again however near you come, as $$x \sin\tfrac{1}{x}$$ does at 0, there is no infinite limit on that side, only "no bound".)
 3. On each side the sign of the quotient is the sign of c times the sign of the bottom there.
 
 For $$\tfrac{1}{x - 2}$$ at 2, the top is 1. The bottom is positive to the right of 2 and negative to the left. So the limit from the right is ∞ and the limit from the left is −∞. For $$\tfrac{x + 1}{(x - 3)^2}$$ at 3, the top goes to 4 and the bottom is a square, positive on both sides. Both one-sided limits are ∞, and so $$\lim_{x \to 3} \tfrac{x + 1}{(x - 3)^2} = \infty$$.
 
 For the throw, the top $$6371\,v^2$$ goes to $$6371 \cdot 125 = 796{,}375$$, a positive number. The bottom $$125 - v^2$$ is positive for speeds below 11.18 and negative above. So
 
-$$\lim_{v \to 11.18^-} h(v) = \infty \qquad\text{and}\qquad \lim_{v \to 11.18^+} h(v) = -\infty$$
+$$\lim_{v \to \sqrt{125}^{\,-}} h(v) = \infty \qquad\text{and}\qquad \lim_{v \to \sqrt{125}^{\,+}} h(v) = -\infty$$
 
 If the top goes to 0 as well, the form is $$\tfrac{0}{0}$$ and you are back in lesson 8.3: factor first. The result may be a hole, as in Step 5 of lesson 3.7, or still an infinite limit, as for $$\tfrac{x - 2}{(x - 2)^2} = \tfrac{1}{x - 2}$$.
 
-**What this says about the throw.** Name any height, as large as you like, even a light year. There is a speed below 11.18 km/s at which the kilogram turns round above it. That is the meaning of the limit from the left.
+**What this says about the throw.** Name any height, as large as you like, even a light year. There is a speed below $$\sqrt{125}$$ km/s at which the kilogram turns round above it. (Here the root matters. The rounded value 11.18 is a little smaller, and the formula still gives it a top, at 105 million km.) That is the meaning of the limit from the left.
 
 The limit says nothing about the speed 11.18 itself, because a limit never looks at the place. For that, go back to the energy. A kilogram with $$\tfrac12 v^2 \geq 62.5$$ carries at least as much energy as any lift costs, since $$W(h) < 62.5$$ for every h. So at every height it has some energy left over. It is still moving upwards there, and it never turns round. The speed $$\sqrt{125} = 11.18$$ km/s is called the **escape speed**. It is a perfectly finite speed, and so the answer to "can you throw something so hard that it never comes back" is yes. (For the real Earth add the air, the turning of the planet and the pull of the Sun and the Moon. The number 11.2 km/s that books give is this one.)
 
@@ -139,7 +139,7 @@ The negative heights beyond 11.18 are the formula's way of saying that the equat
 
 {% include figure.html name="inf-height" caption="The top of the flight against the speed at the start. Near 11.18 km/s the curve passes every height. To the right of the dashed line the flight has no top." %}
 
-**Two pictures of one fact.** The speed that reaches exactly the height h is $$v(h) = \sqrt{2\,W(h)}$$, and it goes to $$\sqrt{125}$$ as $$h \to \infty$$: a horizontal asymptote. The function h(v) asks the same question backwards, so it is the inverse function, and lesson 3.5 showed that the graph of an inverse is the mirror image in the line $$y = x$$. The mirror turns a horizontal asymptote into a vertical one. This is worth remembering as a rule of thumb: whenever a result levels off as its cause grows, the cause must grow beyond every bound as the result comes near the level.
+**Two pictures of one fact.** The speed that reaches exactly the height h is $$v(h) = \sqrt{2\,W(h)}$$, and it goes to $$\sqrt{125}$$ as $$h \to \infty$$: a horizontal asymptote. The function h(v) asks the same question backwards, so it is the inverse function, and lesson 3.5 showed that the graph of an inverse is the mirror image in the line $$y = x$$. The mirror turns a horizontal asymptote into a vertical one. This is worth remembering as a rule of thumb: whenever a result climbs towards a level that it never reaches, the cause must grow beyond every bound as the result comes near the level.
 
 ### Step 3: The building blocks, far out
 
@@ -213,7 +213,7 @@ People write lines like "∞ + ∞ = ∞". Such a line is shorthand for a statem
 | c / ∞ = 0 | f → ∞ and g → c: then g / f → 0 |
 | c / 0⁺ = ∞ for c > 0 | g → c > 0 and f → 0 through positive values: then g / f → ∞ |
 
-Other lines are not statements at all, because the outcome depends on which functions stand behind the symbols: **∞ − ∞**, **0 · ∞** and **∞ / ∞**. Together with $$\tfrac{0}{0}$$ they are the indeterminate forms of lesson 8.3. Here is "∞ − ∞" five times, each as $$x \to \infty$$.
+Other lines are not statements at all, because the outcome depends on which functions stand behind the symbols: **∞ − ∞**, **0 · ∞** and **∞ / ∞**. Together with $$\tfrac{0}{0}$$ they are the indeterminate forms of lesson 8.3. (Lesson 8.5 adds one more, "1 to the power ∞".) Here is "∞ − ∞" five times, each as $$x \to \infty$$.
 
 | difference | both parts | the difference goes to |
 | --- | --- | --- |
@@ -479,7 +479,7 @@ How far is far enough? One second after the passing, the pitch is still 3.2 Hz a
 
 - **Calculating with ∞ as if it were a number.** "∞ − ∞ = 0", "∞ / ∞ = 1" and "0 · ∞ = 0" have all been written with confidence, and each can hide any answer. *How to notice:* you wrote the symbol ∞ next to a minus sign, under a fraction bar or beside a zero. Go back to the functions and rewrite them first.
 - **"One over zero is infinity."** It is a statement about one side at a time, and it needs the sign of the bottom. $$\tfrac{1}{x}$$ at 0 goes to ∞ from the right and to −∞ from the left. *How to notice:* your answer has no sentence about left and right.
-- **Assuming that the left end copies the right end.** With a root, an absolute value, an exponential or an arctangent the two ends differ, and $$\sqrt{x^2}$$ is −x for negative x. *How to notice:* you tested no negative input. Put in −1000.
+- **Assuming that the left end copies the right end.** With a root, an absolute value, an exponential or an arctangent the two ends can differ, and $$\sqrt{x^2}$$ is −x for negative x. *How to notice:* you tested no negative input. Put in −1000.
 - **Dropping a small term inside a difference.** $$\sqrt{x^2 + 6x}$$ is "nearly x", and still it stays 3 away from x. *How to notice:* after the dropping, two large and nearly equal things are subtracted or compared. Test with x = 1000.
 - **Adding "and never reaches it" to the definition.** A limit at infinity asks that the values stay near L far out. They may equal L or cross it. In the same way a graph may cross a horizontal or a slant asymptote. *How to notice:* test your sentence on the constant function 5 and on $$\tfrac{\sin x}{x}$$.
 - **Reading a limit from the shape.** "It rises all the time, so it passes every bound": the cost of the lift rises all the time and stays below 62.5. "It tends to a level, so it gets flat" and "it gets flatter and flatter, so it tends to a level" are both wrong too, and Problem 12 shows it. *How to notice:* the word "so" between a statement about direction or steepness and a statement about a limit.
@@ -742,7 +742,7 @@ The first treats ∞ as a number. "∞ − ∞" is an indeterminate form, and th
 
 The second drops a small term inside a difference. It is true that the root divided by x goes to 1. But the question is about the root minus x, and two large quantities whose quotient is nearly 1 can still differ by a fixed amount.
 
-The third went too far out. Beside $$x^2 = 10^{34}$$, the term $$8x = 8 \cdot 10^{17}$$ lies beyond the sixteenth digit. The machine cannot store it, so it takes the root of $$10^{34}$$ and subtracts $$10^{17}$$ from $$10^{17}$$. At moderate sizes the same computer gives 3.923 for x = 100 and 3.9992 for x = 10,000.
+The third went too far out. The root is about $$10^{17} + 4$$, a number with eighteen digits. The machine keeps about sixteen, so it stores the root as $$10^{17}$$, and then it subtracts $$10^{17}$$ from $$10^{17}$$. At moderate sizes the same computer gives 3.923 for x = 100 and 3.9992 for x = 10,000.
 
 The limit, with the partner of the root:
 
@@ -815,7 +815,7 @@ For example $$p(1) = \tfrac{24.94}{0.9573} - 3.64 = 26.05 - 3.64 = 22.41$$, and 
 
 $$\lim_{V \to b^+} p(V) = \infty$$
 
-The line $$V = b$$ is a vertical asymptote. So b is the volume that the molecules themselves fill. The gas cannot be pressed into less, whatever the pressure.
+The line $$V = b$$ is a vertical asymptote. So b is the room that the molecules deny to each other. In this formula no pressure, however great, presses the mole into less. That is a limit of the model and not of nature: the molecules themselves fill only about a quarter of b, and a mole of dry ice takes only 0.028 litres.
 
 (c) $$p \cdot V$$ has the form 0 · ∞, so rewrite it:
 
@@ -823,11 +823,11 @@ $$p\,V = \frac{RT \cdot V}{V - b} - \frac{a}{V} = \frac{RT}{1 - \dfrac{b}{V}} - 
 
 A gas that is thin enough obeys the school formula $$p\,V = RT$$, whatever its a and b. At 25 litres the product is 24.84, which is 0.4% below RT. At 1 litre it is 22.41, which is 10% below.
 
-(d) $$p(0.04) = \tfrac{24.94}{-0.0027} - \tfrac{3.64}{0.0016} = -9237 - 2275 = -11{,}512$$ bar. A negative pressure of eleven thousand bar is nonsense. The volume 0.04 lies on the wrong side of the asymptote, where the molecules would have to overlap, and the formula was never meant for it.
+(d) $$p(0.04) = \tfrac{24.94}{-0.0027} - \tfrac{3.64}{0.0016} = -9237 - 2275 = -11{,}512$$ bar. A negative pressure of eleven thousand bar is nonsense. The volume 0.04 lies on the wrong side of the asymptote, and the formula was never meant for it. (Real carbon dioxide can be as dense as that, but then it is a liquid or a solid and not a gas.)
 
 **Check.** For (a) at 25 litres: $$\tfrac{24.94}{24.9573} - \tfrac{3.64}{625} = 0.9993 - 0.0058 = 0.9935$$. ✓ For (c), $$0.9935 \cdot 25 = 24.84$$. ✓
 
-**Answer:** (a) 0.998, 24.94 and 249.4 bar against 0.993, 22.41 and 71.3 bar. (b) ∞: the molecules themselves fill the volume b. (c) RT = 24.94: a thin gas follows the school formula. (d) −11,512 bar, a value from the wrong side of the asymptote.
+**Answer:** (a) 0.998, 24.94 and 249.4 bar against 0.993, 22.41 and 71.3 bar. (b) ∞: b is the room that the molecules deny to each other, and the formula allows no smaller volume. (c) RT = 24.94: a thin gas follows the school formula. (d) −11,512 bar, a value from the wrong side of the asymptote.
 
 </details>
 
@@ -847,7 +847,7 @@ $$g(x) = \frac12\left(x + \frac{4}{x}\right)$$
 
 (a) Write $$g(x) = \tfrac{x}{2} + \tfrac{2}{x}$$. As $$x \to 0^+$$ the second term goes to ∞ and the first to 0, so g goes to ∞. From the left it goes to −∞. The line $$x = 0$$ is a vertical asymptote. Far out, $$g(x) - \tfrac{x}{2} = \tfrac{2}{x}$$ goes to 0 at both ends, so $$y = \tfrac{x}{2}$$ is a slant asymptote. There is no horizontal one.
 
-(b) Far out the curve is close to $$y = \tfrac{x}{2}$$, so each step roughly halves the guess: 1000, 500, 250, 125, and so on. To get from 1000 down to the neighbourhood of 2 takes about $$\log_2 500 \approx 9$$ halvings, a few less in fact, since the curve leaves the line before the guess is at 2. Only then does the curve leave its asymptote.
+(b) Far out the curve is close to $$y = \tfrac{x}{2}$$, so each step roughly halves the guess: 1000, 500, 250, 125, and so on. To get from 1000 down to the neighbourhood of 2 takes about $$\log_2 500 \approx 9$$ halvings. The last steps will not be clean halvings, because near 2 the curve has left its asymptote: at x = 2 the second term $$\tfrac{2}{x}$$ is as large as the first.
 
 | step | 1 | 2 | 3 | 4 | 5 | 6 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1052,7 +1052,7 @@ A gradient is, for now, the rate at which an output changes when a score is nudg
 
 At a tie the rate grows like $$\tfrac{1}{4\tau}$$ and passes every bound as $$\tau \to 0^+$$. Away from a tie it goes to 0. So at a small temperature almost every nudge has no effect at all, and the rare one near a tie has an enormous effect. A training method that follows these rates is pushed violently or not at all. That is what "the variance of the gradients is large" means. At a large temperature the rates are mild everywhere, but the outputs are far from a choice. The limit that makes the samples right makes the rates useless.
 
-The second row hides a form of its own. The rate at a lead of 1 behaves like $$\tfrac{1}{\tau} \cdot e^{-1/\tau}$$, which is ∞ · 0. The table says that it goes to 0: the exponential wins against the power. Lesson 8.6 proves that it always does.
+The second row hides a form of its own. For a small τ, what is missing from $$y_1$$ to 1 is nearly $$e^{-d/\tau}$$. A tiny step h in d multiplies that by $$e^{-h/\tau}$$, and by the limit $$\tfrac{e^u - 1}{u} \to 1$$ that lesson 8.3 used, with $$u = -\tfrac{h}{\tau}$$, this takes away the share $$\tfrac{h}{\tau}$$ of it. So the rate at a lead of 1 behaves like $$\tfrac{1}{\tau} \cdot e^{-1/\tau}$$, which is ∞ · 0. The table says that it goes to 0: the exponential wins against the power. Lesson 8.6 proves that it always does.
 
 *The schedule.* The paper goes on: "In practice, we start at a high temperature and anneal to a small but non-zero temperature." Its experiments use
 

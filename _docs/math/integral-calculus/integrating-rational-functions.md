@@ -31,7 +31,7 @@ $$T = \int_{10} \frac{10\,v}{30 - v}\,dv$$
 
 The height under which this area lies is the price of one more metre per second. At v = 10 it is 5 seconds. At 20 it is 20 seconds. At 29 it is 290.
 
-{% include figure.html name="rf-train" caption="The speed of the train. Each dot halves the gap to the top speed. The dots are nearly evenly spaced in time, so the train never arrives." %}
+{% include figure.html name="rf-train" caption="The speed of the train. Each dot halves the gap to the top speed. The time from one dot to the next does not get shorter, so the train never arrives." %}
 
 The function is a fraction of two polynomials, a **rational function**. The substitution u = 30 − v would manage this one. But add the air, and the bottom gets a v³. Mix two chemicals, warm a satellite in the sun, or connect a filter, and other fractions appear, with two, three or four factors below. You could look for a new trick each time. This lesson does something better. It asks the places where the bottom is zero. Lesson 3.7 called them **poles**. For the train there is one, at v = 30. It turns out that the poles know everything.
 
@@ -49,7 +49,7 @@ Now read this as a sentence. $$\lvert a - p\rvert$$ is the distance from the pol
 
 Walking away counts plus, coming closer counts minus. A number A on top multiplies the report. Lesson 5.11 called this number the **strength** of the pole.
 
-For the train the bottom is 30 − v and not v − 30. That turns the sign, so here coming closer counts plus. Every halving of the gap to 30 has the same price. From 20 to 25, from 25 to 27.5, from 27.5 to 28.75: the gap is halved each time. To arrive, it would have to be halved endlessly often.
+For the train the bottom is 30 − v and not v − 30. That turns the sign, so here coming closer counts plus. In the report of the pole, every halving of the gap to 30 has the same price. (Step 2 adds a second part, which makes the first halvings cheaper.) From 20 to 25, from 25 to 27.5, from 27.5 to 28.75: the gap is halved each time. To arrive, it would have to be halved endlessly often.
 
 ### Step 2: Is the top as heavy as the bottom? Divide first
 
@@ -69,7 +69,7 @@ $$T = 10\left[30\,\ln\frac{20}{30 - v} - (v - 10)\right]$$
 | 29 | 1 | 709 |
 | 29.9 | 0.1 | 1,390 |
 
-The dispatcher's 108 seconds are right. But the next five metres per second take 158, and the last tenth before 30 has no price at all.
+The dispatcher's 108 seconds are right. But the next five metres per second take 158, and the last tenth before 30 cannot be had for any number of seconds.
 
 How far does the train get in this time? In the time dt it goes v dt. So one more v belongs on top, and the fraction is top-heavy by one degree more. Divide again. From v² = 900 − (30 − v)(30 + v):
 
@@ -89,7 +89,7 @@ A positive number, and it even looks sensible. But the train would be at 35 befo
 
 {% include figure.html name="rf-cross" caption="The formula for T on both sides of the pole. The left branch climbs beyond every bound. The right branch comes back down from there. No path leads from one to the other." %}
 
-The formula consists of two branches that do not belong together. Lesson 10.4 said so for $$\ln\lvert x\rvert$$. On each side the function has an antiderivative, but the bracket "value at the end minus value at the start" is only good on *one* side. So the first question about a rational function is never "how do I integrate it?". It is: **where is the bottom zero, and is one of these places in my stretch?** If yes, stop. There is no such area. (Whether a pole at the very *end* of a stretch can be saved is the subject of lesson 10.10.)
+The formula consists of two branches that do not belong together. Lesson 10.4 said so for $$\ln\lvert x\rvert$$. On each side the function has an antiderivative, but the bracket "value at the end minus value at the start" is only good on *one* side. So the first question about a rational function is never "how do I integrate it?". It is: **where is the bottom zero, and is one of these places in my stretch?** If yes, stop. There is no such area. (Cancel first what top and bottom have in common. A zero that disappears in this way is only a hole, lesson 3.7, and one missing point takes nothing from an area: $$\tfrac{x^2 - 4}{x - 2}$$ from 0 to 3 is the area under x + 2, which is 10.5. And whether a pole at the very *end* of a stretch can be saved is the subject of lesson 10.10.)
 
 The other side alone is fine. A train that enters the grade with 35 slows down. From 35 to 31 the distance to the pole goes from 5 to 1, and T = 10(30 ln 5 + 4) = 523 seconds.
 
@@ -124,7 +124,7 @@ If (x − p)² stands below, the pole gets two pieces (lesson 5.11, Step 5). The
 
 $$\int\frac{dx}{(x - p)^2} = -\frac{1}{x - p} + C$$
 
-No logarithm. Here the distances themselves count and not their ratio: the area is one over the distance at the start minus one over the distance at the end. Example, from 2 to 4:
+No logarithm. Here the distances themselves count and not their ratio: to the right of the pole the area is one over the distance at the start minus one over the distance at the end. (To the left it is the other way round. There you come closer, and the function is positive all the same: with the pole at 2, the area from −4 to −1 is ⅓ − ⅙.) Example, from 2 to 4:
 
 $$\begin{aligned} & \int_2^4\frac{3x + 1}{(x - 1)^2}\,dx \\[4pt] &\quad = \int_2^4\left(\frac{3}{x - 1} + \frac{4}{(x - 1)^2}\right)dx \\[4pt] &\quad = 3\ln\tfrac31 + 4\left(\tfrac11 - \tfrac13\right) = 5.963 \end{aligned}$$
 
@@ -176,7 +176,7 @@ One case is left, ((x − a)² + b²)². It is rare, and it needs no new idea. P
 
 $$\begin{aligned} & \int\frac{dx}{(x^2 + b^2)^2} \\[4pt] &\quad = \frac{1}{2b^3}\left(\arctan\frac xb + \frac{b\,x}{x^2 + b^2}\right) + C \end{aligned}$$
 
-An angle and a rational function. For higher powers the same step is repeated.
+An angle and a rational function. That was the half with a number on top. The half with x − a on top is easier, because x − a is half the derivative of the quadratic inside: it gives $$-\tfrac{1}{2\,((x - a)^2 + b^2)}$$. For higher powers the same steps are repeated.
 
 ### Step 9: The list is complete
 
@@ -189,6 +189,7 @@ Lesson 5.11 proved that every fraction of polynomials splits into such pieces. E
 | $$\dfrac{A}{(x - p)^m}$$ | $$-\dfrac{A}{(m - 1)(x - p)^{m-1}}$$ |
 | $$\dfrac{x - a}{(x - a)^2 + b^2}$$ | ln of the ratio of distances |
 | $$\dfrac{1}{(x - a)^2 + b^2}$$ | the angle, divided by b |
+| the last two with a power of the bottom | a rational function; for the second also the angle (Step 8) |
 
 That is rare in this stage. For roots, for waves and for e^(−x²) there are integrals without a formula. For rational functions there are none. *Every* one of them can be integrated, and nothing but powers, logarithms and angles ever comes out.
 
@@ -348,11 +349,11 @@ You could have seen it before the first strip. Put both ends into the bottom. At
 
 {% include figure.html name="rf-wind" caption="What pulls and what pulls back. Without the air the lines cross at 30. With the air they cross at 24.3 already, below the speed that the timetable asked for." %}
 
-**The right way.** Ask the pole. Newton's method for v³ + 2,500v = 75,000 gives v = 24.277. So a sensible question is: how long to 24? Divide the cubic by the factor of the pole. What is left is a square without zeros:
+**The right way.** Ask the pole. Newton's method for v³ + 2,500v = 75,000 gives v = 24.277. So a sensible question is: how long to 24? Divide the cubic by the factor of the pole. What is left is a quadratic without zeros:
 
 $$\begin{aligned} & 75{,}000 - 2{,}500\,v - v^3 \\[4pt] &\quad = (24.277 - v) \, \cdot \\[4pt] &\qquad (v^2 + 24.277\,v + 3{,}089.4) \end{aligned}$$
 
-The square is (v + 12.138)² + 54.24². So there are two who speak: one on the road at 24.277, and a watcher beside it, level with −12.138 and 54.24 to the side. The cover-up rule gives the strength of the first, 25,000 · 24.277/(2 · 24.277² + 3,089.4) = 142.2. The rest follows by comparing v² and the constant terms:
+With the square completed it is (v + 12.138)² + 54.24². So there are two who speak: one on the road at 24.277, and a watcher beside it, level with −12.138 and 54.24 to the side. The cover-up rule gives the strength of the first, 25,000 · 24.277/(2 · 24.277² + 3,089.4) = 142.2. The rest follows by comparing v² and the constant terms:
 
 $$\begin{aligned} & \frac{142.2}{24.277 - v} \\[4pt] &\quad + \frac{142.2\,(v + 12.138) - 19{,}822}{(v + 12.138)^2 + 54.24^2} \end{aligned}$$
 
@@ -374,7 +375,7 @@ Together 503 seconds. Without the air the same speed would take 221. The program
 2. **Splitting a top-heavy fraction without dividing.** The strengths come out right, and the polynomial is missing. *How to notice:* far out the pieces fade. If the fraction does not, something is missing.
 3. **Forgetting the number in front of x.** $$\displaystyle\int\frac{dx}{2x + 3}$$ is ½ ln(2x + 3) and not ln(2x + 3). *How to notice:* differentiate. Or write the bottom as 2(x + 1.5), and the pole and its strength ½ stand there.
 4. **A logarithm for every bottom.** $$\displaystyle\int\frac{dx}{(x - 1)^2}$$ is not ln (x − 1)², and $$\displaystyle\int\frac{dx}{x^2 + 9}$$ is not ln(x² + 9). *How to notice:* the logarithm needs the derivative of the bottom on top.
-5. **An arctangent for every square.** x² + 6x + 5 is a square bottom, but it has zeros, so it has two logarithms. *How to notice:* complete the square. (x + 3)² − 4 has a minus, so the poles are on the road. A plus puts them beside it.
+5. **An arctangent for every quadratic.** x² + 6x + 5 is a quadratic bottom, but it has zeros, so it has two logarithms. *How to notice:* complete the square. (x + 3)² − 4 has a minus, so the poles are on the road. A plus puts them beside it.
 6. **Losing the b.** $$\displaystyle\int\frac{dx}{x^2 + 9}$$ is ⅓ arctan(x/3). Without the ⅓ it is the angle, and that belongs to a 3 on top. *How to notice:* near 0 the height is 1/9, so a walk of 1 gives about 0.11.
 7. **Degrees.** The watcher counts in radians. *How to notice:* no angle that she turns can be larger than π.
 
@@ -638,7 +639,7 @@ Cooling takes nearly four times as long as warming between the same temperatures
 
 </details>
 
-**10.** A basin for rainwater has a floor of 50 square metres and upright walls. In a storm 20 litres flow in every second. Through a hole at the bottom 10√h litres flow out, with the level h in metres.
+**10.** A basin for rainwater has a floor of 50 square metres and upright walls. In a storm 20 litres flow in every second. Through a hole at the bottom 10√h litres flow out every second, with the level h in metres.
 
 - (a) At which level would inflow and outflow balance?
 - (b) Set up the time as an integral, and make the fraction rational with u = √h.
@@ -736,7 +737,7 @@ $$J = \frac{22}{7} - \pi$$
 
 (c) 1/9 − 4/8 + 6/7 − 4/6 + 1/5. Over the bottom 630: (70 − 315 + 540 − 420 + 126)/630 = 1/630 ✓. The bottom 1 + x² lies between 1 and 2. So J lies between ½ · 1/630 and 1/630.
 
-(d) J is positive, so π is smaller than 22/7. And π lies between 22/7 − 1/630 = 3.14127 and 22/7 − 1/1260 = 3.14206. A single integral, two divisions, and three decimals of π.
+(d) J is positive, so π is smaller than 22/7. And π lies between 22/7 − 1/630 = 3.14127 and 22/7 − 1/1260 = 3.14206. A single integral, and π is caught between two fractions that are less than a thousandth apart.
 
 **Check.** The factor in (b): at x = 1 the polynomial is 1 − 4 + 5 − 4 + 4 = 2, minus 4/2 gives 0, and the top is 0 at 1 ✓.
 
@@ -865,7 +866,7 @@ The figure agrees with them.
 
 Optional. Nothing later depends on it.
 
-The program finds all zeros of the bottom, also those beside the road, and asks each pole for the logarithm of the arrow (Step 7). The real part is the report about the distance, the imaginary part the angle. The strength of a pole is the top divided by the derivative of the bottom. That is the cover-up rule: near a zero p the bottom is (x − p) times "the rest", and by the product rule its derivative at p is just "the rest". As a check it adds strips.
+The program finds all zeros of the bottom, also those beside the road (with the method of lesson 7.10), and asks each pole for the logarithm of the arrow (Step 7). The real part is the report about the distance, the imaginary part the angle. The strength of a pole is the top divided by the derivative of the bottom. That is the cover-up rule: near a zero p the bottom is (x − p) times "the rest", and by the product rule its derivative at p is just "the rest". As a check it adds strips.
 
 ```python
 """Integrate a fraction of polynomials by asking its poles.

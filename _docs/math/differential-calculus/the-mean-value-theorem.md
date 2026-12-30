@@ -71,7 +71,7 @@ You have seen the theorem at work before. The mountain stage of lesson 9.2 climb
 
 Read the sentence once more and notice what it does not say. It does not say where c is. It does not say that there is only one. It does not say that c is in the middle, or that the rate stays near the average for any length of time. It promises **one moment**. All the power of the theorem comes from the fact that one moment is often enough.
 
-Police in several countries use it on motorways. Two cameras stand some kilometres apart and note the time at which a car passes. No device measures its speed. But the distance divided by the time was the reading of its speedometer at some moment in between, and if that number is above the limit, the driver broke the law.
+Police in several countries use it on motorways. Two cameras stand some kilometres apart and note the time at which a car passes. No device measures its speed. But the distance divided by the time was exactly its speed at some moment in between, and if that number is above the limit, the driver broke the law.
 
 {% include viz.html type="function-plot" family="ruler" caption="Choose a curve and the two ends, then step through the argument: the line through the ends, the height of the curve above it, the largest of these heights, and every place where the slope is the average. Find ends for which there are two such places. Then take the curve with the corner and find ends for which there is none." %}
 
@@ -129,7 +129,7 @@ And one thing is allowed that looks forbidden. If f′ is positive except at som
 
 ### Step 4: From a limit on the rate to a limit on the change
 
-The diver's club says that nobody rises or sinks faster than 9 metres a minute. Let K be such a limit: the size of f′ is never more than K. Take the sizes on both sides of the theorem:
+The diver's club sets a limit of 9 metres a minute on the way up. Suppose that she keeps to it in both directions, up and down. Let K be such a limit: the size of f′ is never more than K. Take the sizes on both sides of the theorem:
 
 $$\lvert f(b) - f(a) \rvert \le K\,\lvert b - a \rvert$$
 
@@ -322,7 +322,7 @@ A water company pumps 0.5 metres a second through a pipe that is 0.2 metres wide
 
 $$\begin{aligned} u &= g(u), \quad\text{where} \\[4pt] g(u) &= -2\log_{10}(0.0000541 + 0.0000251\,u) \end{aligned}$$
 
-It cannot be solved for u. The usual way is to guess u, put it into the right side, and repeat. For all pipes in use u lies between 5 and 10. (The derivative of $$\log_{10} x$$ is $$\tfrac{1}{x \ln 10}$$.)
+It cannot be solved for u. The usual way is to guess u, put it into the right side, and repeat. For a steel pipe like this one u lies between 5 and 10. (The derivative of $$\log_{10} x$$ is $$\tfrac{1}{x \ln 10}$$.)
 
 - (a) Find g′(u) and its largest size for u from 5 to 10.
 - (b) Show that a calculation that starts between 5 and 10 never leaves this range.
@@ -767,7 +767,7 @@ $$c = \sqrt{m^2 + \tfrac{d^2}{3}}$$
 
 For m = 10 and d = 1 that is $$\sqrt{100.3333} = 10.01665$$, which is 0.01665 from the middle. For d = 0.1 it is $$\sqrt{100.003333} = 10.000167$$, which is 0.000167 from the middle.
 
-(e) An interval ten times shorter brings c a hundred times closer to the middle. The distance shrinks with the square of the length. So on short intervals the middle is a very good guess for c. That is why the difference quotient *across* a place, from x − h to x + h, was so much better in lesson 9.1 than the one to the right.
+(e) An interval ten times shorter brings c a hundred times closer to the middle. The distance shrinks with the square of the length. So on short intervals the middle is a very good guess for c. There is one exception, a middle at which f″ is 0. For x³ that is m = 0, and there the formula gives $$c = \tfrac{d}{\sqrt3}$$, more than half of the way to the end, however short the interval is. But the *slope* in the middle is a good guess even then. It is 3m², the average is 3m² + d², and the miss is d² for every m. That is why the difference quotient *across* a place, from x − h to x + h, was so much better in lesson 9.1 than the one to the right.
 
 **Check.** In (b): 30 < 34.38 < 43.5. ✓ Put c = 34.38 back: $$\tfrac{1}{34.38} = 0.02909$$ and $$\tfrac{1.8326}{63} = 0.02909$$. ✓
 
@@ -805,11 +805,11 @@ $$(k - r)\,a_k\,x^{k - r - 1}$$
 
 For all terms up to m the factor k − r is negative, so their coefficients change sign. For all terms from n on it is positive, and they keep it. So the change between m and n disappears, and all the others stay. The derivative has V − 1 changes, and so at most V − 1 positive zeros. By the rule of Step 2 the function has at most V.
 
-Starting from V = 0 this gives the rule for V = 1, then for 2, and so on (induction, lesson 2.6).
+Starting from V = 0 this gives the rule for V = 1, then for 2, and so on (induction, lesson 5.5).
 
 (d) The coefficients 1, −3, 1 have two changes, so there are at most two positive zeros. At 0 the value is 1, at 1 it is −1, and far out it is positive. So there are exactly two.
 
-For the negative zeros put −x for x: $$-x^7 - 3x^2 + 1$$. One change, so at most one. The value is 1 at 0 and negative far out, so exactly one. And 0 is not a zero. That makes three real zeros, and four that are not real.
+For the negative zeros put −x for x: $$-x^7 - 3x^2 + 1$$. One change, so at most one. The value is 1 at 0 and negative far out, so exactly one. And 0 is not a zero. That makes three real zeros. Each of them is a simple one: at a double zero the derivative would be 0 as well, and $$7x^6 - 6x = x\,(7x^5 - 6)$$ is 0 only at 0 and at 0.970, where the polynomial has the values 1 and −1.01. So the three count once each, and four of the seven are not real.
 
 **Check.** In (a), q = 1.098: −100 − 36.43 + 49.77 + 45.33 + 41.28 = −0.05, nearly 0. ✓ In (d), four is an even number, as it must be: zeros that are not real come in mirror pairs (lesson 7.10). ✓
 
@@ -917,7 +917,7 @@ $$v = 1 + \frac{d}{20}$$
 **Four things for a reader.**
 
 - **Look for the word "everywhere".** It turns a statement about slopes into one about values. If the text then tests only some places, the theorem no longer applies, and an experiment takes over.
-- **A limit in a theorem and a penalty in a program are different things.** Work out where the best compromise lies. With a square for a penalty it is always a little beyond the limit.
+- **A limit in a theorem and a penalty in a program are different things.** Work out where the best compromise lies. With a square for a penalty it is always beyond the limit, and how far depends on how much there is to gain: 5 per cent for d = 1, and 100 per cent for d = 20.
 - **When an inequality is reached, everything inside it is reached.** This turns one equation about the ends into a statement about every place in between. Many proofs in optimisation end like this.
 - **Put the ends into every formula for "a point between".** t = 0 and t = 1 find exchanged letters and wrong signs at once.
 

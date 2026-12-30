@@ -44,13 +44,13 @@ Do them in two sittings of twelve.
 
 **Recognise it.** A small chance, tried many times, and the number of tries is tied to the chance: $$\tfrac1n$$ and n tries. That is the shape $$\left(1 - \tfrac1n\right)^n$$ of lesson 8.5.
 
-(a) A year without the flood has the chance 0.99. The years do not influence each other, so the chances multiply, as for the bits of the Bloom filter in lesson 8.5. A hundred years without the flood have the chance $$0.99^{100} = 0.366$$. At least one flood has the chance 1 − 0.366 = 0.634. The councillor's "safe" is a chance of 63% to be flooded.
+(a) A year without the flood has the chance 0.99. The years do not influence each other, so the chances multiply, as for the bits of the Bloom filter in lesson 8.5. A hundred years without the flood have the chance $$0.99^{100} = 0.366$$. At least one flood has the chance 1 − 0.366 = 0.634. The councillor's "safe" is a chance of 63% that the water rises to the height for which the dike was built, or above it.
 
 (b) For n = 10: $$1 - 0.9^{10} = 1 - 0.349 = 0.651$$. For n = 1,000: $$1 - 0.999^{1000} = 1 - 0.368 = 0.632$$. The rule of lesson 8.5 for the shape "nearly 1 to a large power" is: base minus 1, times the exponent. Here that is $$-\tfrac1n \cdot n = -1$$, so
 
 $$\left(1 - \frac1n\right)^n \longrightarrow e^{-1} = 0.368$$
 
-and the chance of at least one settles on $$1 - \tfrac1e = 0.632$$. An event that is expected once in n tries is missed completely in more than a third of all runs of n tries, however large n is.
+and the chance of at least one settles on $$1 - \tfrac1e = 0.632$$. An event that is expected once in n tries is missed completely in more than a third of all runs of n tries, for every n from 6 on, however large.
 
 (c) The chance of no flood in k years is $$0.99^k$$. It is below one half when $$k > \tfrac{\ln 0.5}{\ln 0.99} = \tfrac{-0.6931}{-0.01005} = 69.0$$. So after 69 years.
 
@@ -88,7 +88,7 @@ For every s other than 0 the s cancels. As s goes to 0 the bottom goes to 1.6, b
 
 (c) The same steps at any level h give the rate $$\tfrac{4.429}{2\sqrt{h}}$$. As h goes to 0 from above, the bottom goes to 0 and stays positive, so the rate grows beyond every bound. At h = 0.01 it is already 22.1.
 
-In the last centimetre the speed falls from $$4.429 \cdot 0.1 = 0.443$$ to 0. From 0.80 to 0.79 it falls from $$4.429 \cdot 0.89443 = 3.9614$$ to $$4.429 \cdot 0.88882 = 3.9366$$, which is 0.0248. The last centimetre takes 18 times as much speed away. The jet holds for a long time and then dies quickly.
+In the last centimetre the speed falls from $$4.429 \cdot 0.1 = 0.443$$ to 0. From 0.80 to 0.79 it falls from $$4.429 \cdot 0.89443 = 3.9614$$ to $$4.429 \cdot 0.88882 = 3.9366$$, which is 0.0248. The last centimetre takes 18 times as much speed away. That is counted per centimetre of level and not per minute. Near the end the level itself falls more and more slowly, in proportion to the speed of the jet, so to $$\sqrt{h}$$. The rate per metre of level grows like $$\tfrac{1}{\sqrt{h}}$$. The two cancel, and in a barrel with straight walls the jet loses the same amount of speed in every minute.
 
 (d) Two different things are mixed up. The speed at h = 0 is $$4.429 \cdot \sqrt0 = 0$$. It has a value, and the speed is continuous there from the right. What has no value at h = 0 is the rate. The average rates from 0 are $$\tfrac{4.429\sqrt{s}}{s} = \tfrac{4.429}{\sqrt{s}}$$, and they grow without bound. In the graph of v against h the curve leaves the origin straight upwards. A function can have a value at a place, and be continuous there, and still have no rate of change there.
 
@@ -152,7 +152,7 @@ Every 0.01 seconds it replaces v by $$v + \tfrac{F(v)}{0.2} \cdot 0.01$$.
 
 $$0.02 \to -0.01 \to 0.02 \to -0.01 \to 0.02 \to -0.01 \to 0.02$$
 
-The puck never rests. It trembles between two velocities for ever. The value 0 would be hit only by a velocity that is an exact multiple of 0.03.
+The puck never rests. It trembles between two velocities for ever. In two updates it goes 0.2 mm forwards and 0.1 mm back, so the player sees a puck that should lie still and creeps on by 5 mm in every second. The value 0 would be hit only by a velocity that is an exact multiple of 0.03.
 
 (c) At v = w the ramp gives −0.6, which is the value outside. At v = −w it gives 0.6. So the pieces meet, and F is continuous everywhere. Inside the ramp one update is
 
@@ -162,7 +162,7 @@ For w = 0.05 the factor is 0.4: $$0.02 \to 0.008 \to 0.0032 \to 0.00128$$ and so
 
 (d) For w = 0.01 the velocity 0.02 lies outside the ramp. One update gives −0.01, the edge of the ramp, where the force is 0.6. The next gives 0.02. The trembling is back. Inside the ramp the factor would be 1 − 3 = −2, so a small velocity doubles and flips at each update until it leaves the ramp.
 
-In general the factor is $$r = 1 - \tfrac{0.03}{w}$$, and the sequence goes to 0 exactly when r lies between −1 and 1. Since r is below 1 for every width, the condition is r > −1, that is $$\tfrac{0.03}{w} < 2$$, that is w > 0.015. From w = 0.03 on, the factor is not negative and the velocity no longer changes sign on the way.
+In general the factor is $$r = 1 - \tfrac{0.03}{w}$$, and the sequence goes to 0 exactly when r lies between −1 and 1. Since r is below 1 for every width, the condition is r > −1, that is $$\tfrac{0.03}{w} < 2$$, that is w > 0.015. A faster puck gets into the ramp as well: outside it moves in steps of 0.03, and the ramp is 2w wide, which is more than 0.03 for the same widths. So no step can jump over it. From w = 0.03 on, the factor is not negative and the velocity no longer changes sign on the way.
 
 A continuous force was not enough. The ramp must not be steeper than the time step can follow. A function that is continuous and very steep behaves like a jump for everybody who looks at it in steps.
 
@@ -221,7 +221,7 @@ The gap is 5.0 m. Lesson 8.1 found the gap (last − first) · width for a rate 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-**Recognise it.** Every reason calculates with a form: ∞ − ∞, 0 ⁄ 0, 1 to the power ∞, 0 · ∞. Lessons 8.3 and 8.4 called these indeterminate. A form of this kind is a warning that the work has not started yet, and never a result.
+**Recognise it.** Behind five of the six lines stands a form: ∞ − ∞, 0 ⁄ 0, 1 to the power ∞, 0 · ∞. Lessons 8.3 to 8.5 called these indeterminate. (Line (5) makes another mistake. It thinks that a sum has no limit as soon as one part has none.) A form of this kind is a warning that the work has not started yet, and never a result.
 
 (1) Result wrong, reason wrong. With the partner of the root:
 
@@ -233,11 +233,11 @@ $$\frac{\sin 3x}{\sin 5x} = \frac{\sin 3x}{3x} \cdot \frac{5x}{\sin 5x} \cdot \f
 
 A test convicts the "rule": at $$x = \tfrac\pi2$$ the quotient is $$\tfrac{\sin 1.5\pi}{\sin 2.5\pi} = \tfrac{-1}{1} = -1$$, and cancelling would give $$\tfrac35$$.
 
-(3) Result wrong, reason wrong. The rule of lesson 8.5 is: base minus 1, times the exponent. Here that is $$\tfrac{1}{n^2} \cdot n = \tfrac1n$$, which goes to 0. The limit is $$e^0 = 1$$. "Small to the power large" can give any positive number. The two speeds decide.
+(3) Result wrong, reason wrong. The rule of lesson 8.5 is: base minus 1, times the exponent. Here that is $$\tfrac{1}{n^2} \cdot n = \tfrac1n$$, which goes to 0. The limit is $$e^0 = 1$$. "Nearly 1 to a large power" can give any positive number, and also 0 or ∞. The two speeds decide.
 
 (4) Result wrong, reason wrong. For every x other than 2 the quotient is x + 2, and a limit never looks at the place itself. The limit is 4.
 
-(5) Result wrong, reason wrong. $$\tfrac{3x + \sin x}{x} = 3 + \tfrac{\sin x}{x}$$, and $$\tfrac{\sin x}{x}$$ lies between $$-\tfrac1x$$ and $$\tfrac1x$$. By the squeeze it goes to 0. The limit is 3. A part without a limit does not spoil a sum when the part is divided by something that grows.
+(5) Result wrong, reason wrong. $$\tfrac{3x + \sin x}{x} = 3 + \tfrac{\sin x}{x}$$, and $$\tfrac{\sin x}{x}$$ lies between $$-\tfrac1x$$ and $$\tfrac1x$$. By the squeeze it goes to 0. The limit is 3. A part without a limit does not spoil a sum when it stays between two bounds and is divided by something that grows without bound.
 
 (6) Result right, reason wrong. The factor ln x is not "anything". It goes to −∞, and 0 · ∞ is indeterminate: $$x \cdot \tfrac1x$$ goes to 1 and $$x \cdot \tfrac{1}{x^2}$$ to infinity. Here put $$x = \tfrac1t$$. Then $$x \ln x = -\tfrac{\ln t}{t}$$ with t going to infinity, and every power beats the logarithm (lesson 8.6). So the limit is 0, for a reason.
 
@@ -277,7 +277,7 @@ If g(θ) is 0, the table stands. If not, g has opposite signs at θ and at θ + 
 
 {% include figure.html name="mix8-table" caption="The square table seen from above, before and after a quarter turn. The legs A and C take the places of B and D, and B and D take the places of C and A." %}
 
-**Check.** The theorem promises an angle and does not name it. The owner found it by trying, which is all that is needed once it is known that there is something to find. ✓
+**Check.** Take a ground for which g can be computed, a saddle: on the circle of the legs its height at the angle φ is cos 2φ, in centimetres. At the angle θ the legs A and C stand at the height cos 2θ. The ground under B and D, a quarter turn further, is at cos (2θ + 180°) = −cos 2θ. So g(θ) = 2 cos 2θ. That is 2 at 0°, −2 at 90°, and 0 at 45°, where the table stands firm. ✓ On a real terrace the theorem does not name the angle. The owner finds it by trying, once it is known that there is something to find.
 
 **Answer:** (a) g changes sign over a quarter turn and is continuous, so it is 0 at some angle in between. (b) In the continuity of g, which a step can break. (c) No. (d) No: a half turn brings g back to its own value, and the argument shows nothing.
 
@@ -329,7 +329,7 @@ For each program estimate the limit, if there is one, and say how far the report
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-**Recognise it.** A stopping rule on neighbours bounds the last step and nothing else. What it is worth depends on how fast the steps shrink (Step 5 of lesson 8.9). So the first thing to compute from each log is the ratio of steps.
+**Recognise it.** A stopping rule on neighbours bounds the last step and nothing else. What it is worth depends on how fast the steps shrink (Step 5 of lesson 8.9). So the first thing to compute from each log is the ratio of steps. All four answers assume that the pattern of the steps goes on. A handful of values cannot prove that (lesson 8.9), and this is why the question says "estimate".
 
 **A.** The steps are 0.5, 0.25, 0.125, 0.0625. Each is half the one before: q = 0.5. The rest of the way is at most $$\tfrac{q}{1-q} = 1$$ times the last step. The limit is 3.9375 + 0.0625 = 4. When the program stops, it is less than 0.001 from the limit. Its report can be trusted to the tolerance.
 
@@ -422,7 +422,7 @@ Five controllers behave like this:
 
 P is never exactly 100, so (B) fails for it. R is always 5 away, so even (C) fails. S is exactly 100 at every even second, so (C) holds, and it is 5 off at every odd second, so (D) holds too.
 
-(c) (D) is the opposite of (A): every "for every" has become a "there is" and the other way round, and the last inequality is reversed. In the table the rows (A) and (D) never agree. (B) gives (A), and (A) gives (C) and (E). Nothing else follows: S has (C) without (A), and R has (E) without (A).
+(c) (D) is the opposite of (A): every "for every" has become a "there is" and the other way round, and the last inequality is reversed. In the table the rows (A) and (D) never agree. (B) gives (A), and (A) gives (C) and (E). Nothing else follows. P has (A) without (B), S has (C) without (A), and R has (E) without (A) and without (C). For (C) without (E) the table has no example: take a controller with 100 at even n and 100 + n at odd n. It comes back to 100 for ever and has no ceiling.
 
 **Check.** Sentence (C) with (D) together describe a sequence that keeps returning and keeps leaving. S is one. In the words of lesson 8.9, 100 is then the limit of a subsequence and not of the sequence. ✓
 
@@ -502,7 +502,7 @@ $$\frac{(4x^2 + x) - 4x^2}{\sqrt{4x^2 + x} + 2x} = \frac{x}{\sqrt{4x^2 + x} + 2x
 
 (h) ∞ to the power 0. Take the dominant term out: $$\left(2^n + 3^n\right)^{1/n} = 3\left(1 + \left(\tfrac23\right)^n\right)^{1/n}$$. The bracket lies between 1 and 2, so its n-th root lies between 1 and $$2^{1/n}$$, and $$2^{1/n}$$ goes to 1. The limit is 3.
 
-**Check.** A number near the place for each line that has a limit: (a) at x = 3.01 gives 4.5075. (b) at x = 0.01 gives 1.0000. (c) at n = 100 gives 1.9999. (d) at x = 1,000 gives 0.24998. (e) at n = 10,000 gives 0.00248. (h) at n = 100 gives 3.0000. ✓
+**Check.** A number near the place for each line that has a limit: (a) at x = 3.01 gives 4.5075. (b) at x = 0.01 gives 1.0000. (c) at n = 100 gives 1.9999. (d) at x = 1,000 gives 0.24998. (e) at n = 10,000 gives 0.00248. (f) at x = 0.01 gives 0.00009. (h) at n = 100 gives 3.0000. ✓
 
 **Answer:** (a) 4.5. (b) 1. (c) 2. (d) $$\tfrac14$$. (e) $$e^{-6} = 0.0025$$. (f) 0. (g) No limit: 2 from the right and −2 from the left. (h) 3.
 
@@ -578,7 +578,7 @@ Gate at 0.05: from the left 0, from the right 0.05, which is also the value. A j
 
 (b) The upper piece must start at 0.5 and it starts at 0.125. Add 0.375: $$y = \tfrac{x}{4} + 0.375 = 0.5 + \tfrac{x - 0.5}{4}$$. That is the compressor. The compressor is the copy with its pieces joined.
 
-(c) At the copy the output hops between about 0.5 and 0.125, by 0.375, while the input moves by 0.002. At the gate it hops between 0 and 0.05. The listener hears crackling and a signal that cuts in and out. At the compressor the output moves by at most 0.001 below the join and by a quarter of that above. In the words of lesson 8.8: at a jump of the height 0.05, the tolerance ε = 0.01 has no δ.
+(c) At the copy the output hops between about 0.5 and 0.125, by 0.375, while the input moves by 0.002. At the gate it hops between 0 and 0.05. The listener hears crackling and a signal that cuts in and out. At the compressor the output moves by 0.001 below the join and by a quarter of that above, from 0.499 to 0.50025. That is 0.00125 in all. In the words of lesson 8.8: at a jump of the height 0.05, the tolerance ε = 0.01 has no δ.
 
 (d) The straight piece must run from the point (0.04, 0) to the point (0.06, 0.06). Its steepness is $$\tfrac{0.06}{0.02} = 3$$, so
 
@@ -590,7 +590,7 @@ At 0.04 it gives 0 and at 0.06 it gives 0.06, so all three pieces meet. The stee
 
 **Check.** In the middle of the ramp, x = 0.05 gives y = 0.03: between the 0 of the closed gate and the 0.05 of the open one. ✓
 
-**Answer:** (a) The compressor is continuous. The copy jumps by 0.375 at 0.5 and the gate by 0.05 at 0.05. (b) Add 0.375, which gives the compressor. (c) By 0.375 at the copy and 0.05 at the gate, against at most 0.001 at the compressor. (d) y = 3 (x − 0.04) between 0.04 and 0.06, and the output then moves by at most 0.003.
+**Answer:** (a) The compressor is continuous. The copy jumps by 0.375 at 0.5 and the gate by 0.05 at 0.05. (b) Add 0.375, which gives the compressor. (c) By 0.375 at the copy and 0.05 at the gate, against 0.00125 at the compressor. (d) y = 3 (x − 0.04) between 0.04 and 0.06, and the output then moves by at most 0.003.
 
 </details>
 
@@ -611,11 +611,11 @@ At 0.04 it gives 0 and at 0.06 it gives 0.06, so all three pieces meet. The stee
 
 *Symmetry.* f(−x) = −f(x). So x = 0 is a solution, and the others come in pairs. It is enough to count between 0 and 5.
 
-*Stretch by stretch.* Between π and 5 the sine is negative, so f is positive: no zero. Between $$\tfrac\pi2$$ and π the sine falls, so −5 sin x rises, and x rises, so f rises: at most one zero. Since $$f\!\left(\tfrac\pi2\right) = 1.571 - 5 < 0$$ and f(π) = 3.142 > 0, there is exactly one. Between 0 and $$\tfrac\pi2$$ the claim is that 5 sin x is above x. From the cage of lesson 6.14, tan x > x, so sin x > x cos x and 5 sin x > 5x cos x. That is at least x as long as cos x is at least 0.2, which holds up to x = 1.369. From 1.369 to $$\tfrac\pi2$$ the sine is at least sin 1.369 = 0.980, so 5 sin x is at least 4.9, which is above x. So f is negative on the whole stretch: no zero.
+*Stretch by stretch.* Between π and 5 the sine is negative, so f is positive: no zero. Between $$\tfrac\pi2$$ and π the sine falls, so −5 sin x rises, and x rises, so f rises: at most one zero. Since $$f\!\left(\tfrac\pi2\right) = 1.571 - 5 < 0$$ and f(π) = 3.142 > 0, there is exactly one. Between 0 and $$\tfrac\pi2$$ the claim is that 5 sin x is above x. From the cage of lesson 6.14, tan x > x, so sin x > x cos x and 5 sin x > 5x cos x. That is at least x as long as cos x is at least 0.2, which holds up to x = 1.369. From 1.369 to $$\tfrac\pi2$$ the sine is at least sin 1.369 = 0.980, so 5 sin x is above 4.8, which is above x. So f is negative on the whole stretch: no zero.
 
 One positive solution, its mirror image, and 0: exactly three.
 
-(b) f(2.5) = −0.492 and f(2.6) = 0.022. Halving: f(2.55) = −0.238, f(2.575) = −0.109, f(2.5875) = −0.043, f(2.59375) = −0.0105, and f(2.596) = 0.0014 while f(2.595) = −0.0039. The solution is 2.596.
+(b) f(2.5) = −0.492 and f(2.6) = 0.022. Halving: f(2.55) = −0.238, f(2.575) = −0.109, f(2.5875) = −0.043, f(2.59375) = −0.0105, and f(2.596) = 0.0014 while f(2.595) = −0.0039. One more value decides the third decimal: f(2.5955) = −0.0013. So the solution lies between 2.5955 and 2.596, and rounded it is 2.596.
 
 (c) Put g(x) = x − 7.8 sin x.
 
@@ -673,7 +673,7 @@ and $$e_8 = \tfrac{160}{160} = 1$$. From year 8 on the share is exactly 100%. Th
 
 $$n\left(1 + \frac12 + \frac13 + \dots + \frac1n\right)$$
 
-stickers to fill an album of n. (Stage 14 shows why.)
+stickers to fill an album of n. (Stage 14 shows why. The idea: while k stickers are missing, k out of n purchases bring a new one, so the next new one takes $$\tfrac{n}{k}$$ purchases on the average.)
 
 - (a) How many stickers is that for n = 600? Use lesson 8.5: the sum in the bracket is close to ln n + 0.5772.
 - (b) How many of these are needed for the first half of the album? How many for the last ten stickers?
@@ -709,7 +709,7 @@ The last ten are the terms from k = 10 down to k = 1: $$600 \cdot H_{10} = 600 \
 
 - (a) For the reported level L(t): read the limits at t = 6 from the left and from the right, and the value L(6). Then the limit at t = 8 and the value L(8).
 - (b) Water has to flow in or out, so the true level cannot jump. What does that say about the two features of the log?
-- (c) The operator must report whether the true level ever stood at exactly 12.00 m. The sensor was reset at day 6 and has been correct since then. Before that it read 0.30 m too low. Decide.
+- (c) The operator must report whether the true level ever stood at exactly 12.00 m. The sensor was reset at day 6 and has been correct since then, apart from the one stray reading at day 8. Before that it read 0.30 m too low. Decide.
 - (d) The balance went from 400 to 1,900. Was it ever exactly 1,000? Why does the reasoning of (c) not carry over?
 
 <details class="check" markdown="1">
@@ -723,7 +723,7 @@ The last ten are the terms from k = 10 down to k = 1: $$600 \cdot H_{10} = 600 \
 
 (c) Correct the early part of the log by adding 0.30. The true level was 11.90 at day 0 and rose to 12.20 at day 6, where it joins the later log without a step. So the true level is continuous over the ten days, and it starts below 12.00 and is above 12.00 later. By the intermediate value theorem it stood at exactly 12.00 at some moment. Since it rose steadily by 0.05 a day, that was at day 2, when the log showed 11.70.
 
-(d) No. The balance was 400 until day 3 and 1,900 from then on. A booking moves money in one step. The balance is not continuous, and it is not supposed to be, so the intermediate value theorem makes no promise. In (c) the jump was a fault of the measurement. Here the jump is the thing itself.
+(d) No. The balance was 400 until day 3, 1,900 from day 3 to day 7, and 1,100 after that. A booking moves money in one step. The balance is not continuous, and it is not supposed to be, so the intermediate value theorem makes no promise. In (c) the jump was a fault of the measurement. Here the jump is the thing itself.
 
 **Check.** In (c), the corrected level at day 6 from the left is 11.90 + 0.30 = 12.20, equal to the reading after the reset. ✓
 
@@ -829,7 +829,7 @@ Three thousand generations at 2%: nx = 60. Ada: 61. Ben: $$e^{60} = 1.14 \cdot 1
 
 (b) Divide each gap by the side of the pixel in kilometres: $$\tfrac{2.375}{0.25} = 9.5$$, $$\tfrac{0.275}{0.03} = 9.2$$, $$\tfrac{0.091}{0.01} = 9.1$$. The gap is close to 9.2 km times the side s. It shrinks in proportion to s.
 
-The reason: the gap is the pixels that hold a part without being inside, that is the pixels that the edge passes through. The edge is a line of a fixed length. A line of the length P passes through a number of pixels that is proportional to $$\tfrac{P}{s}$$. Each has the area s². So the gap is proportional to $$\tfrac{P}{s} \cdot s^2 = P\,s$$. For a gap of 0.01 km², s must be about $$\tfrac{0.01}{9.1} = 0.0011$$ km, a pixel of about 1 m.
+The reason: the gap is the pixels that hold a part without being inside, that is the pixels that the edge passes through. The edge is a line of a fixed length. A line of the length P passes through a number of pixels that is proportional to $$\tfrac{P}{s}$$. Each has the area s². So the gap is proportional to $$\tfrac{P}{s} \cdot s^2 = P\,s$$. (The factor is not exactly 1. A slanting line cuts more pixels than a level one of the same length. So the 9.2 km are more than the length of the edge, which is about 7.4 km.) For a gap of 0.01 km², s must be about $$\tfrac{0.01}{9.1} = 0.0011$$ km, a pixel of about 1 m.
 
 (c) Every lower bound is below every upper bound, because the pixels inside are part of the scar and the scar is part of the pixels that hold it. So the lower bounds, from all grids, have an upper bound, and by the least upper bound property they have a supremum. In the same way the upper bounds have an infimum. Because the gap goes to 0, the two are one number. That number is the area. The best image puts it between 3.721 and 3.812 km².
 
@@ -837,7 +837,7 @@ The reason: the gap is the pixels that hold a part without being inside, that is
 
 **Check.** The scar is roughly an oval of 3.0 km by 1.6 km. An ellipse with these axes has the area $$\pi \cdot 1.5 \cdot 0.8 = 3.77$$ km², inside the bounds of all three images. ✓
 
-**Answer:** (a) 2.750 to 5.125, 3.634 to 3.910 and 3.721 to 3.812 km². (b) The gap is about 9.2 km times the side of the pixel, because the edge pixels number about $$\tfrac{P}{s}$$, and a pixel of about 1 m would be needed. (c) The supremum of the lower bounds, which equals the infimum of the upper bounds. (d) Like $$s^{0.5}$$ the gap still closes, slowly. Like $$s^{0}$$ it never closes, and there is no area.
+**Answer:** (a) 2.750 to 5.125, 3.634 to 3.910 and 3.721 to 3.812 km². (b) The gap is about 9.2 km times the side of the pixel, because the number of edge pixels is proportional to $$\tfrac{1}{s}$$, and a pixel of about 1 m would be needed. (c) The supremum of the lower bounds, which equals the infimum of the upper bounds. (d) Like $$s^{0.5}$$ the gap still closes, slowly. Like $$s^{0}$$ it never closes, and there is no area.
 
 </details>
 
@@ -921,10 +921,10 @@ by the same inequality $$1 + u \le e^u$$. The exponent is negative as soon as $$
 Mark each problem: the answer agrees, and you could defend every step. Then sort your misses.
 
 - **You calculated with a form.** Problems 6, 10 and 13. "Infinity minus infinity", "0 over 0" and "1 to the power infinity" are names for work that has not been done yet. Step 6 of [lesson 8.3](/math/limits-and-continuity/computing-limits/) and Step 5 of [lesson 8.4](/math/limits-and-continuity/limits-at-infinity-and-infinite-limits/) are the places to read again.
-- **You trusted a test on neighbours.** Problems 4, 9 and 20. That two values in a row agree bounds the last step. What it is worth depends on the factor by which the steps shrink: Step 5 of [lesson 8.9](/math/limits-and-continuity/what-the-real-numbers-guarantee/).
+- **You trusted a test on neighbours.** Problems 9 and 20. That two values in a row agree bounds the last step. What it is worth depends on the factor by which the steps shrink: Step 5 of [lesson 8.9](/math/limits-and-continuity/what-the-real-numbers-guarantee/).
 - **You took a ceiling for a top, or "approaches" for "never reaches".** Problems 12, 17 and 23. Whether a best value exists, and whether a limit is reached, are separate questions with separate answers: Steps 1 and 6 of lesson 8.9.
 - **You stopped at "at least one".** Problems 7, 16 and 19. A change of sign promises a zero and does not count the zeros, and no change of sign promises nothing: Step 4 of [lesson 8.7](/math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/).
-- **You did not ask what the answer depends on.** Problems 3, 8, 15 and 21. A δ that depends on the place, a shortcut that depends on n x² and not on x, a long run that begins at $$10^{17}$$: Step 7 of [lesson 8.8](/math/limits-and-continuity/the-exact-definition/) and Step 2 of [lesson 8.6](/math/limits-and-continuity/orders-of-growth/).
+- **You did not ask what the answer depends on.** Problems 3, 4, 8, 15 and 21. A δ that depends on the place, a ramp whose width must fit the time step, a shortcut that depends on n x² and not on x, a long run that begins at $$10^{17}$$: Step 7 of [lesson 8.8](/math/limits-and-continuity/the-exact-definition/) and Step 2 of [lesson 8.6](/math/limits-and-continuity/orders-of-growth/).
 - **You believed the machine or the data.** Problems 5, 14, 19 and 22, and the last part of problem 20. Ask what was rounded away, what was assumed between two readings, and what the instrument does: the four habits of [lesson 8.2](/math/limits-and-continuity/limits-from-tables-and-graphs/).
 - **You answered the question that was put and missed the one behind it.** Problems 1, 10 and 18. A flood that is expected once in a hundred years, rings that get thinner, an album that is 90% full: each wording invites a wrong picture, and the limit corrects it.
 

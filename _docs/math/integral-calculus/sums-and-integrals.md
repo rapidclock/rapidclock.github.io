@@ -30,7 +30,7 @@ record years.
 
 How much is that? Lesson 5.3 looked for a formula for this sum and found none. It said that for a large n the sum is close to ln n + 0.5772, and that Stage 10 would show why. Here we are.
 
-The answer is 5.49. In a town where nothing changes, there are between five and six wettest years on record. About three of them come in the first ten years. In the last 36 years you expect 0.31, so less than a third of a record. *One* record in this time proves nothing. Four would be a reason to worry.
+The answer is 5.49. In a town where nothing changes, there are on average between five and six wettest years on record. (A single town can easily have three or eight.) About three of them come in the first ten years. In the last 36 years you expect 0.31, so less than a third of a record. *One* record in this time proves nothing. Four would be a reason to worry.
 
 In lesson 10.1 you had an area that was hard to find, and you replaced it by a sum. Now you go the other way. The sum is hard, and the area is easy.
 
@@ -59,7 +59,7 @@ $$\begin{aligned} \int_1^{n+1} f\,dx &\le \sum_{k=1}^{n} f(k) \\[4pt] &\le f(1) 
 
 For the rain: ln 137 = 4.92 and 1 + ln 136 = 5.91. The number of records lies between them. For a rising function the two signs turn round.
 
-Look at the distance between the two bounds. It is less than f(1), and it does *not* grow with n. Add a billion terms, and the bounds are still not further apart than the height of the first bar.
+Look at the distance between the two bounds. If f falls and stays positive, it is less than f(1), and it does *not* grow with n. (If f rises, the distance is about as large as the *last* bar, and that can be a lot.) Add a billion terms, and the bounds are still not further apart than the height of the first bar.
 
 And you can do better at once. Where does the distance come from? From the first bars, because there the curve is steep. So add the steep part by hand and leave only the flat part to the area. The first nine terms give 2.829. The terms from 10 to 136 lie between ln(137/10) = 2.617 and 1/10 + ln(136/10) = 2.710. Together: between 5.446 and 5.539.
 
@@ -88,7 +88,7 @@ It is called **Euler's constant**. It is the number that lesson 8.5 found at the
 
 So $$H_n \approx \ln n + 0.5772$$, and 0.5772 is no accident of the numbers. It is an area that you can point at. (To this day nobody knows whether it is a fraction.)
 
-The picture works for every falling function, not just for 1/x. *A sum and its integral grow together. In the long run they differ by a constant, and the constant is made at the beginning.*
+The picture works for every function that falls and stays positive, not just for 1/x. *A sum and its integral grow together. In the long run they differ by a constant, and the constant is made at the beginning.*
 
 ### Step 4: Half a bar at the end
 
@@ -128,7 +128,7 @@ And ln x has an area: x ln x − x (lesson 10.4). From 1 to n that is n ln n −
 
 {% include figure.html name="si-log" caption="The logarithms of the numbers from 1 to 12 as bars, and the curve ln x. The area of the bars is ln(12!)." %}
 
-Now the end. The curve rises, so this time the staircase of Step 4 needs *half a bar more*, ½ ln n. And there is a constant from the beginning:
+Now the end. As in Step 4, *half of the last bar* is still missing, so add ½ ln n. (It does not matter that this curve rises. The section "The end" below shows why.) And there is a constant from the beginning:
 
 $$\ln(n!) \approx n\ln n - n + \tfrac12\ln n + C$$
 
@@ -170,7 +170,7 @@ The sum looks at the curve only at the whole numbers. Whatever happens in betwee
 
 **The function has a bad start.** Near 0 the curve 1/x has no finite area. An integral from 0.5 instead of 1 gives ln(136.5/0.5) = 5.61 for the rain, and not 5.49. The first bar alone makes this mistake.
 
-The test is quick. Divide a term by its neighbour. If the result is close to 1, use the area. If it is not, add by hand until it is.
+The test is quick, and it has two parts. First look *between* the whole numbers: does the function go up and down there? Then no area helps. The wave fails here, although its neighbouring terms are equal. After that divide a term by its neighbour. If the result is close to 1, use the area. If it is not, add by hand until it is. If it stays the same for ever, as with the powers of two, look for a formula.
 
 ## Where the formula comes from
 
@@ -185,6 +185,8 @@ Add the right half for k = 1 to n. The integrals join to one integral from 1 to 
 $$g_k = f(k) - \int_k^{k+1} f\,dx$$
 
 By the line above it lies between 0 and f(k) − f(k + 1). Add up these upper limits, and everything collapses to f(1) − f(n + 1), which is less than f(1) if f is positive. So the sum of the pieces only grows and has a ceiling. By the theorem of lesson 8.5 it has a limit. This needs only that f is positive and falling. The sum itself may run to infinity.
+
+The logarithm of Step 6 rises, so its bars need another cut. Take the thin pieces between the curve and its *chords*, from k to k + 1. The curve ln x lies above the chord and below its tangent at k. The slope of the chord is at least f′(k + 1). So the piece is at most ½(f′(k) − f′(k + 1)). These limits collapse in the same way, and all pieces together stay below ½. So the constant C exists too.
 
 **The end.** Use the trapezoid rule of lesson 10.9 with strips of width 1. It counts the first and the last value half and all others whole. So the full sum is the trapezoid sum plus half of the first and half of the last value. And lesson 10.9 also found what the trapezoid rule misses: about $$\tfrac{1}{12}$$ of the change of the slope. Together:
 
@@ -212,7 +214,7 @@ Every example is worked in the same four moves: **Asked**, **Plan**, **Work**, *
 
 ### Example 1: The price of a hundred aircraft
 
-A small factory builds its first aircraft of a new type in 40,000 hours of work. The second one goes faster, because the people have learnt something. T. P. Wright looked at such numbers in American aircraft factories and published a rule in 1936: *each time the number of aircraft doubles, the hours for one aircraft fall to the same share.* A share of 80 per cent is typical. A customer wants 100 aircraft. How many hours will they take?
+A small factory builds its first aircraft of a new type in 40,000 hours of work. The second one goes faster, because the people have learnt something. T. P. Wright looked at such numbers in American aircraft factories and published a rule of this kind in 1936. We use the form that became common in the years after: *aircraft number 2k needs the same share of the hours of aircraft number k, for every k.* A share of 80 per cent is typical. A customer wants 100 aircraft. How many hours will they take?
 
 **Asked.** The sum of the hours for the aircraft number 1 to 100.
 
@@ -226,7 +228,7 @@ That makes 40,000 · 32.65 = 1,306,000 hours.
 
 **Close.** First the safety net of Step 2. The lower bound is $$(101^{0.678} - 1)/0.678$$ = 32.23, the upper bound is $$1 + (100^{0.678} - 1)/0.678$$ = 33.00. Our number lies between them ✓. (The exact sum is 32.64.)
 
-Now what the number is good for. On average an aircraft costs 13,060 hours. The hundredth costs only $$40{,}000 \cdot 100^{-0.322}$$ = 9,080. The customer has read Wright too, and says: "You will soon be at 9,080, so I pay for 9,080 each." That would leave the factory with 398,000 hours that nobody pays for. The cheap aircraft exist only because the expensive ones were built before.
+Now what the number is good for. On average an aircraft costs 13,060 hours. The hundredth costs only $$40{,}000 \cdot 100^{-0.322}$$ = 9,080. The customer knows the rule too, and says: "You will soon be at 9,080, so I pay for 9,080 each." That would leave the factory with 398,000 hours that nobody pays for. The cheap aircraft exist only because the expensive ones were built before. (Wright himself did not mean the hours of the last aircraft. In his rule they are the *mean* of all aircraft built so far. With that rule 9,080 is the mean of the hundred, and the customer is right. So before you use such a rule, ask what the falling number is: the last one, or the mean up to it?)
 
 But then the customer orders another hundred. These are the numbers 101 to 200:
 
@@ -261,7 +263,7 @@ With x ln x − x: the left side is 6,907.755 − 999 = 5,908.755. The right sid
 
 $$\begin{aligned} & n\ln n - n + \tfrac12\ln n + 0.919 \\[4pt] &\quad = 6{,}907.755 - 1{,}000 + 3.454 + 0.919 \\[4pt] &\quad = 5{,}912.128 \end{aligned}$$
 
-It lies almost in the middle between the two bounds ✓. Divide by ln 2 = 0.693147: 8,529.4 bits. So 8,530 bits are needed, or 1,067 bytes. A single line of a web page is often longer.
+It lies almost in the middle between the two bounds ✓. Divide by ln 2 = 0.693147: 8,529.4 bits. So 8,530 bits are needed, or 1,067 bytes. A single line of a web page is often longer. (A player that saves only the 64 bits from which its random numbers start needs 8 bytes. But then it can only ever play $$2^{64}$$ of the 1,000! orders.)
 
 </details>
 
@@ -270,7 +272,7 @@ It lies almost in the middle between the two bounds ✓. Divide by ln 2 = 0.6931
 
 10,000 bits against 8,530: 1.47 bits per song are wasted.
 
-In general the list needs log₂ n bits per song. The best possible is (n ln n − n + …)/(n ln 2) = log₂ n − 1/ln 2 + … bits per song. The difference is 1/ln 2 = 1.44 bits, for every large n. It is the "− n" in the formula. (That 1.47 is a little more has a reason: 10 bits can count up to 1,024, and only 1,000 are needed.)
+In general the list needs log₂ n bits per song. The best possible is (n ln n − n + …)/(n ln 2) = log₂ n − 1/ln 2 + … bits per song. The difference is 1/ln 2 = 1.44 bits, for every large n. It is the "− n" in the formula. (That 1.47 is a little more has a reason: 10 bits can count up to 1,024, and only 1,000 are needed. With 1,025 songs each number would need 11 whole bits, and the waste would jump to 2.4.)
 
 Where does the waste come from? The list could also write down an order in which a song appears twice. The bits for these forbidden lists are paid for and never used. And the last song needs no bits at all, because only one is left.
 
@@ -311,7 +313,7 @@ There is a second lesson in this example. The engineer did not need the integral
 
 ## What people get wrong
 
-**"The sum goes from 1 to n, so the integral does too."** It loses half of the first and half of the last bar. For the rain that is almost harmless. For the quarry it was a tenth of the contract.
+**"The sum goes from 1 to n, so the integral does too."** It loses half of the first and half of the last bar. For the rain that gives ln 136 = 4.91 in place of 5.49, for the quarry 452,000 tonnes in place of 503,000. Both times a tenth is missing.
 
 **"The endless sum of 1/k² is the integral, 1."** The integral test says that both are finite. It does not say that they are equal. The sum is 1.645.
 
@@ -376,7 +378,7 @@ All the functions are positive, and all of them fall from k = 1 or 2 on. So the 
 
 (b) Infinite. The area up to n is about 2√n.
 
-(c) Finite. The antiderivative is $$-\tfrac12 e^{-x^2}$$. The tail from 100.5 on is about $$e^{-10100}$$, so nothing.
+(c) Finite. The antiderivative is $$-\tfrac12 e^{-x^2}$$. The tail is less than the area from 100 on, $$\tfrac12 e^{-10000}$$, so nothing. (This function runs, as in Step 8, so take the safe bound and not the half step.)
 
 (d) With u = ln x the integral of 1/(x ln x) becomes the integral of 1/u, that is ln(ln x). It grows without end, although very slowly. Infinite.
 
@@ -742,7 +744,7 @@ The number Ω makes the sum of all probabilities 1. For α = 1 this is **Zipf's 
 
 You can check both with this lesson. Take α = 1 and a million pages. $$H_{1{,}000{,}000}$$ = 14.393, so Ω = 0.0695. A cache for 1,000 pages answers $$H_{1000}$$ · Ω = 7.485 · 0.0695 = 52 per cent. With 10,000 pages it is 2.303 · 0.0695 = 16 points more. The next factor of ten brings 16 points again. That is the practical message: *each factor of ten in the size buys the same number of points.*
 
-{% include figure.html name="si-cache" caption="The hit ratio for a million pages and α = 1. The points are the exact sums. The lower line is Ω ln C. The points lie above it by the same distance everywhere, and that distance is Euler's constant times Ω." %}
+{% include figure.html name="si-cache" caption="The hit ratio for a million pages and α = 1. The points are the exact sums. The lower line is Ω ln C. From the second point on they lie above it by the same distance, and that distance is Euler's constant times Ω." %}
 
 **What a constant does to a measured slope.** For α < 1 the sum has a constant too, and here it is negative. Let α = 0.75. Ten terms add up to 3.760. The bars in the middle give $$4 \cdot 10.5^{0.25}$$ = 7.200. So the constant is −3.44, and
 
@@ -777,7 +779,7 @@ You know what is missing. The sum up to RΩ is not ln(RΩ). It is ln(RΩ) + γ. 
 
 $$\begin{aligned} H(R) &\approx \Omega\,\bigl(\ln(R\Omega) + 2\gamma\bigr) \\[4pt] &= 0.0695 \cdot (4.241 + 1.154) = 0.375 \end{aligned}$$
 
-All three digits are right. The two constants that nobody wrote down were a quarter of the result.
+All three digits are right. The two constants that nobody wrote down were a fifth of the result.
 
 **Work it.** In their last calculation the authors ask: a page was just requested. What is the probability d(k) that its next request comes exactly k requests later?
 
@@ -803,11 +805,11 @@ With Ω ≈ 1/ln N this is exactly the formula in the paper. A footnote there de
 
 (c) At k = 1 the integral gives Ω²(1 − 1/N), so practically Ω². The sum is Ω²(1 + ¼ + 1/9 + …) = 1.645 Ω². The approximation is 39 per cent too small. For k = 1 the most popular pages do all the work, and these are the first bars. The integral from 1 on cuts half of the first bar away.
 
-(d) k/N = $$0.7^{1/(1-\alpha)}$$. For α = 0.64 that is $$0.7^{2.78}$$ = 0.37, so 37 per cent. For α = 0.83 it is $$0.7^{5.88}$$ = 0.12. The first fits the measured range. The second does not: no recording needs less than 25 per cent. So for the pages far down in the list the power law promises too little. Those are pages that were asked for only once or twice, and there a smooth law ends.
+(d) k/N = $$0.7^{1/(1-\alpha)}$$. For α = 0.64 that is $$0.7^{2.78}$$ = 0.37, so 37 per cent. For α = 0.83 it is $$0.7^{5.88}$$ = 0.12. The first fits the measured range. The second does not: no recording needs less than 25 per cent. A part of this is again the constant, which the formula leaves out. Exact sums with α = 0.83 give 15 per cent for a million pages and 19 per cent for ten thousand. The rest is not explained by it. So for the pages far down in the list the power law promises too little. Those are pages that were asked for only once or twice, and there a smooth law ends.
 
 </details>
 
-**Four things for a reader.** If a paper turns a sum into a logarithm, ask for the constant. It is often a quarter of the result, and it costs one line to write down. The sign ∼ promises something about the growth, and nothing about a single value: test it with one set of real numbers. If a slope in a log-log plot is used to find an exponent, ask whether a constant could bend the line. And if two approximations are both wrong, do not choose the better one. Find out what lies between them.
+**Four things for a reader.** If a paper turns a sum into a logarithm, ask for the constant. Here it was a fifth of the result, and it costs one line to write down. The sign ∼ promises something about the growth, and nothing about a single value: test it with one set of real numbers. If a slope in a log-log plot is used to find an exponent, ask whether a constant could bend the line. And if two approximations are both wrong, do not choose the better one. Find out what lies between them.
 
 ## In code
 

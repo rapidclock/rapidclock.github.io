@@ -259,13 +259,15 @@ The shore runs in the one direction in which the height gained towards the north
 
 ### Step 6: Where a shoreline has no slope
 
-The formula $$-\tfrac{A}{B}$$ can fail in three ways, and the ground with the two hollows shows all three. A fourth failure is the most dangerous, because the formula does not fail at all.
+The formula $$-\tfrac{A}{B}$$ fails most often in one of three ways, and the ground with the two hollows shows all three. A fourth failure is the most dangerous, because the formula does not fail at all.
 
 **B is 0 and A is not: the shore stands upright.** At the level 256 the shore passes through (5, 0), since $$(25 + 9)^2 - 36 \cdot 25 = 256$$. There A = 320 and B = 0. The ground does not rise towards the north at that place, so the only way to stay level is to walk north or south. The tangent is vertical. Near such a point the curve is not the graph of a function of x: to the left of x = 5 there are two points of the shore close by, and to the right there is none. It is the graph of a function of y, though. Swap the roles, treat x as x(y), and the same differentiation gives $$x' = -\tfrac{B}{A} = 0$$.
 
 **A and B are both 0, on a shore that crosses itself.** The pass (0, 0) lies on the shore of the level 81, and there A = 0 and B = 0. The formula reads $$\tfrac00$$. At a pass the ground is level towards the east and towards the north, so the demand "stay level" does not pick out a direction. The shoreline crosses itself there and has two tangents. Problem 11 finds them.
 
 **A and B are both 0, at a single point.** At the level 0 the "shoreline" consists of the two points (3, 0) and (−3, 0), the bottoms of the hollows. A and B are 0 there too. A single point has no tangent.
+
+These two are the common cases and not the only ones. The curve $$y^2 = x^3$$ consists of $$y = x^{3/2}$$ and its mirror image, and at the origin the two meet in a sharp tip. There $$A = -3x^2$$ and $$B = 2y$$ are both 0 as well. So A = B = 0 does not say what the curve looks like. It says that the formula has nothing to tell, and that you have to look at the curve itself, as Problem 11 does.
 
 **There is no curve, and the formula answers all the same.** At the level −5 the equation has no solution: the height is nowhere negative. Yet the differentiation runs through without a hitch and delivers the same A and B. In the same way, somebody who asks for the slope of the circle $$x^2 + y^2 = 25$$ at the point (2, 3) gets $$-\tfrac23$$ from the formula of Step 4. But 4 + 9 is 13, and the point is not on that circle. The number $$-\tfrac23$$ is the slope of another circle, the one through (2, 3).
 
@@ -293,7 +295,7 @@ $$x' = \frac{\cos x}{1 + a \sin x}$$
 
 At a = 1, with cos x = 0.739085 and sin x = 0.673612, that is $$\tfrac{0.739085}{1.673612} = 0.4416$$.
 
-Use it. For a = 1.01 the solution should be near $$0.739085 + 0.01 \cdot 0.4416 = 0.743501$$. Pressing keys for a = 1.01 gives 0.743479. ✓ One solved equation and one derivative give the solutions of all the equations nearby, without solving any of them. In applied work such a rate is called a **sensitivity**: how strongly the answer reacts to a number that went into the problem. Lesson 9.5 met the word for the same thing counted in per cent.
+Use it. For a = 1.01 the solution should be near $$0.739085 + 0.01 \cdot 0.4416 = 0.743501$$. Pressing keys for a = 1.01 gives 0.743479. ✓ One solved equation and one derivative give good estimates for the solutions of all the equations nearby, without solving any of them, and the nearer the better. In applied work such a rate is called a **sensitivity**: how strongly the answer reacts to a number that went into the problem. Lesson 9.5 met the word for the same thing counted in per cent.
 
 {% include figure.html name="impl-root" caption="The solution of x = a cos x is the place where the line y = x meets the curve y = a cos x. Raising a lifts the curve, and the crossing slides up along the line. Because the curve falls where it crosses, the crossing moves by less than the curve was lifted." %}
 
@@ -309,9 +311,9 @@ $$1 + k + k^2 + k^3 + \cdots = \frac{1}{1 - k}$$
 
 by the geometric series of lesson 5.4, as long as k lies between −1 and 1. For the cosine equation k = −0.674: the feedback works against every push, and the solution moves only $$\tfrac{1}{1.674} = 0.60$$ times as far as the direct effect alone would carry it. A feedback of +0.8 would do the opposite and carry it 5 times as far. Economists call the factor $$\tfrac{1}{1 - k}$$ a multiplier, and engineers meet it in every circuit that feeds its output back to its input.
 
-**The same k decides two things.** Lesson 5.6 found that a rule of the form "next x = r times x plus a constant" pulls every start towards its fixed point when r lies between −1 and 1, and lab 5 read a paper that applies the same test to curved rules, with the steepness at the fixed point in the place of r. That steepness is this k. So where pressing the key again and again finds the solution, the rounds of feedback die out as well, and the formula for x′ is safe.
+**The same k decides two things.** Lesson 5.6 found that a rule of the form "next x = r times x plus a constant" pulls every start towards its fixed point when r lies between −1 and 1, and lab 5 read a paper that applies the same test to curved rules, with the steepness at the fixed point in the place of r. That steepness is this k. So as long as k lies strictly between −1 and 1, pressing the key again and again closes in on the solution from any start near it, the rounds of feedback die out as well, and the formula for x′ is safe. For other k the story of the rounds breaks down, because its series has no sum. The formula does not break down with it. It came from differentiating the equation, and all it needs is that k is not 1. Example 3 uses it with k = 2.22.
 
-When k comes close to 1, the bottom 1 − k comes close to 0, and the solution reacts more and more violently to the knob. At k = 1 the formula has nothing to divide by. That is the B = 0 of Step 6 in another place: the solution is about to vanish or to split in two. Example 3 walks up to such a place.
+When k comes close to 1, the bottom 1 − k comes close to 0, and the solution reacts more and more violently to the knob. At k = 1 the formula has nothing to divide by. That is the B = 0 of Step 6 in another place. Usually it means that the solution is about to vanish or to split in two. (Not always: the solution of $$x^3 = a$$ passes a = 0 unharmed, only infinitely fast.) Example 3 walks up to a place where it vanishes.
 
 ### Step 8: Where the method stops
 
@@ -354,7 +356,7 @@ The winch is the case $$F = x^2 - L^2$$ with the letters x and L: A = 2x, B = �
 
 **The knob is the same thing once more.** In Step 7 the equation had the letters a and x. Write it as F(a, x) = 0, draw a on the level axis and x on the upright one, and the solutions x(a) are a shoreline on that map. The rate at which the solution moves is the slope of the shore: minus the derivative of F with respect to a, over the derivative of F with respect to x. For $$F = x - a\cos x$$ those are −cos x and 1 + a sin x, which gives the result of Step 7. The feedback reaching 1 there, and B reaching 0 in Step 6, are one event: the shore of the solutions stands upright.
 
-**Why there is a function behind the curve.** Take a point of the curve, and let B be positive there. So the ground rises towards the north at the point. B is continuous, so it is positive in a small box round the point as well.
+**Why there is a function behind the curve.** Take a point of the curve, and let B be positive there. (If B is negative, turn the map upside down: −F(x, y) = −c is the same curve, and its B is positive.) So the ground rises towards the north at the point. B is continuous, so it is positive in a small box round the point as well.
 
 Stand on the point and look along the vertical line through it. The height is c at the point, less than c at the bottom of the box and more than c at the top, because the ground rises all the way up the line. Now step a little to the side, to a vertical line nearby. The height is continuous, so at the bottom of the box it is still below c and at the top still above c, as long as the step was small enough. By the intermediate value theorem of lesson 8.7, the height c is taken somewhere on that line inside the box. And it is taken only once, because the ground rises all the way up this line too.
 
@@ -438,7 +440,7 @@ $$H(x, y) = 400 - x^2 - xy - 2y^2$$
 
 The channel is to pass through the point P = (5, 5), 500 metres east and 500 metres north of the summit.
 
-**Asked.** (a) At which height does the channel run, and which equation do its points satisfy? (b) In which direction does it leave P? (c) A surveyor sets the next stake 100 metres further east, on the tangent at P. How far from the true line does the stake stand, and how much too low? What if the stake is set 10 metres further east? (d) Where does the channel run exactly north and south, and where exactly east and west? (e) The line of equal height passes a second point with x = 5. Where, and with which slope? And which way does rain water run at P?
+**Asked.** (a) At which height does the channel run, and which equation do its points satisfy? (b) In which direction does it leave P? (c) A surveyor sets the next stake 100 metres further east, on the tangent at P. How far north or south of the true line does the stake stand, and how much too low? What if the stake is set 10 metres further east? (d) Where does the channel run exactly north and south, and where exactly east and west? (e) The line of equal height passes a second point with x = 5. Where, and with which slope? And which way does rain water run at P?
 
 Work each part before you open it.
 
@@ -580,7 +582,7 @@ Yes, and it makes sense once you see what this solution is. It is no resting pla
 
 - **Numbers too early.** A length that changes is replaced by its value at the moment before the relation is differentiated, and its rate is lost. *How to notice:* ask of every number in the relation whether it is true at every moment or only now. And work one check by a second route, with two nearby states and a difference.
 - **Tied together, so equally fast.** The boat is taken to move as fast as the rope, or the top of a ladder as fast as its foot. *How to notice:* differentiate the relation. The two rates are equal only if the factor between them, here $$\tfrac{L}{x}$$, happens to be 1.
-- **A y without its y′.** The derivative of $$y^2$$ is written as 2y. *How to notice:* y is a function of x, so every term that contains y is a chain and must end in y′. If the finished line has no y′ in it, or fewer than there were terms with y, one was dropped.
+- **A y without its y′.** The derivative of $$y^2$$ is written as 2y. *How to notice:* y is a function of x, so every term of the equation that contains y must leave behind a term with y′. (A product such as xy leaves a second one without it.) Count them: if the finished line has fewer terms with y′ than the equation had terms with y, one was dropped.
 - **The product xy as if it were one letter.** Its derivative is y + x y′, and not y′ or x y′. *How to notice:* the curve xy = 12 falls everywhere in the first quarter of the plane. A derivative of 0 would make it level.
 - **The constant on the right survives.** From $$x^2 + y^2 = 25$$ comes 2x + 2y y′ = 25. *How to notice:* both sides are differentiated, and a constant has the derivative 0. The slope of a circle cannot depend on its radius in this way: try the point (3, 4) and compare with the picture.
 - **The answer may only contain x.** People try to remove the y from $$-\tfrac{x}{y}$$, or think they have made a mistake. *How to notice:* above one x the curve may have several points with different slopes. The y says which one is meant.
@@ -1027,7 +1029,7 @@ $$x'' = -\frac{9\,L'^2}{x^3} = -\frac{2.25}{x^3}$$
 
 (d) Force is mass times acceleration: $$400 \cdot 13.5 = 5{,}400$$ newtons along the water. The rope pulls at a slant, and only the share $$\tfrac{x}{L} = \tfrac{0.55}{3.05}$$ of its force acts along the water. So the rope has to carry $$5{,}400 \cdot \tfrac{3.05}{0.55}$$ newtons, which is about 30,000, the weight of three tonnes, to move a boat of 400 kilograms.
 
-No small winch and no mooring rope does that. In reality one of three things gives. The winch slows down, and then L′ is no longer −0.5. Or the bow is lifted out of the water, and then the 3 metres are no longer fixed. Or the rope or the ring breaks. In each case one of the things that the calculation took as constant stops being so. The mathematics had said so in its own way: a result that runs off to infinity usually means that a number in the picture should have been a letter.
+No small winch does that, and hardly the thin rope of a dinghy. In reality one of three things gives. The winch slows down, and then L′ is no longer −0.5. Or the bow is lifted out of the water, and then the 3 metres are no longer fixed. Or the rope or the ring breaks. In each case one of the things that the calculation took as constant stops being so. The mathematics had said so in its own way: a result that runs off to infinity usually means that a number in the picture should have been a letter.
 
 **Check.** For (a) with the values of the opening: at x = 4 the boat's speed is 0.625, and $$\tfrac{0.25 - 0.390625}{4} = -0.0352$$, the same as $$-\tfrac{2.25}{64}$$. ✓ And with real steps: at L = 5.0, 4.9 and 4.8 the boat is at 4.0000, 3.8743 and 3.7470. The two steps are 0.1257 and 0.1273 long, each in 0.2 seconds. The speed rose by 0.0080 metres a second in 0.2 seconds, which is 0.04 metres a second squared, the size that the formula gives. ✓
 
@@ -1100,7 +1102,7 @@ So equation (8) says: rate of the loss = rate of the loss with respect to z, tim
 
 > Note that this result is independent of the root-finding algorithm we choose or the internal structure of the transformation fθ, and thus does not require any storage of the intermediate hidden states, which is necessary for backpropagation in conventional deep networks.
 
-That is Step 7 once more: the rate came from the equation that the solution satisfies, and not from the way in which the solution was found. Pressing a key, halving an interval or Newton's method of lesson 9.16 all end at the same z, and the rate belongs to z.
+That is Step 7 once more: the rate came from the equation that the solution satisfies, and not from the way in which the solution was found. Pressing a key, halving an interval or Newton's method of lesson 9.16 all end at the same z for our small network, which has only one fixed point, and the rate belongs to z. Where an equation has several solutions, as in Example 3, two methods can end at different ones. Then each solution has its own rate, and the formula gives the rate of the one that you put in.
 
 But it belongs to the exact z. The line above was worked with the settled value. Stop after three layers, at z = 0.7860, and put that into the formula: it returns $$\tfrac{0.3822 \cdot 0.7860}{1 - 0.8 \cdot 0.3822} = 0.433$$ in place of 0.365. That is the slope at a point that is not on the curve, the fourth failure of Step 6, and the formula does not complain. The authors know this. In the section on experiments they write:
 
@@ -1116,7 +1118,7 @@ That stands among the properties of the model. The second sentence stands in the
 
 > We find that in general the number of Broyden iterations gradually increases with training epochs
 
-Broyden's method is the paper's way of searching for the fixed point. For the second observation the authors offer a reason: training may push "the operator norm of Jfθ to larger values, making the fixed point harder to solve". The operator norm of that table is, for one number, the size of k. So in the language of this lesson: training turns the feedback up. The program below shows both consequences at once. As k approaches 1 the layers need more and more rounds to settle, and the settled value reacts more and more violently to its input. They are the two faces of one number, and Example 3 showed where the road ends.
+Broyden's method is the paper's way of searching for the fixed point. For the second observation the authors offer a reason: training may push "the operator norm of Jfθ to larger values, making the fixed point harder to solve". The operator norm of that table is, for one number, the size of k. So in the language of this lesson: training may turn the feedback up. (A size says nothing about the sign. With k close to −1 the search would be just as slow, but $$\tfrac{1}{1 - k}$$ would stay near ½.) The program below shows both consequences at once. As k approaches 1 the layers need more and more rounds to settle, and the settled value reacts more and more violently to its input. They are the two faces of one number, and Example 3 showed where the road ends.
 
 **Four things for a reader.**
 

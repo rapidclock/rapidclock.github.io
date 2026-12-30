@@ -16,7 +16,7 @@ next:
 
 ## The problem
 
-A pharmacy buys a new balance. To test it, the pharmacist puts a test weight of exactly 200.00 grams on the pan. The pan bounces, as every pan does, and the reading swings around 200 while the swings die away. A good model of the reading, t seconds after the weight comes down, is
+A pharmacy buys a new balance. To test it, the pharmacist puts a test weight of exactly 200.00 grams on the pan. The pan bounces, as every pan does, and the reading swings around 200 while the swings die away. A good model of the reading, t seconds after the hand lets go of the weight, is
 
 $$r(t) = 200 + 30\,e^{-2t} \cos(15\,t) \text{ grams}$$
 
@@ -141,7 +141,7 @@ This is the picture of lesson 8.7 with letters on it. The doubter draws a band o
 
 {% include figure.html name="eps-window" caption="The band is the doubter's, the window is yours. On the left the window answers the band: over the window, the graph stays inside. On the right the doubter has named a narrower band, and the old window fails. A narrower window answers it." %}
 
-The condition $$0 < \lvert x - a \rvert$$ leaves out the place itself. That is the rule of lesson 8.2: a limit never looks at the place. The function may have another value there, or none. If you drop the "0 <" and put f(a) in the place of L, you get the definition of lesson 8.7 in symbols:
+The condition $$0 < \lvert x - a \rvert$$ leaves out the place itself. That is the rule of lesson 8.2: a limit never looks at the place. The function may have another value there, or none. All the other x are inputs at which f has a value. At an end of the domain, such as 0 for the root, only the side inside the domain is asked, as in lesson 8.7. If you drop the "0 <" and put f(a) in the place of L, you get the definition of lesson 8.7 in symbols:
 
 > f is continuous at a if for every $$\varepsilon > 0$$ there is a $$\delta > 0$$ such that $$\lvert f(x) - f(a) \rvert < \varepsilon$$ for every x with $$\lvert x - a \rvert < \delta$$.
 
@@ -195,7 +195,7 @@ The method in three lines:
 2. Promise δ ≤ 1, or any other convenient number, and find a ceiling K for the rest inside that window.
 3. Choose $$\delta = \min\!\left(1, \tfrac{\varepsilon}{K}\right)$$.
 
-Where the rest has no ceiling inside the window, as for $$\tfrac1x$$ with a window that reaches down to 0, make the promise stricter until it has one. Example 1 does that.
+Where the rest has no ceiling inside the window, as for $$\tfrac1x$$ with a window that reaches down to 0, make the promise stricter until it has one. In Example 1 the promise δ ≤ 1 is strict enough to keep the bottom of a fraction away from 0. In problem 2 (d) it is not, and you have to choose a smaller one.
 
 ### Step 5: Saying that a limit fails
 
@@ -210,7 +210,7 @@ This is worth reading twice, because it settles what counts as evidence.
 - **To refute a limit, one tolerance is enough.** You choose it, and you choose it to suit yourself.
 - **To prove a limit, no list of tolerances is enough.** A rule for every ε is needed. Winning against 0.1, 0.01 and 0.001 proves nothing about 0.0001.
 
-Lesson 8.2 said that a table can convict a claimed limit and can never acquit it. This is the reason.
+Lesson 8.2 said that a table is evidence and never proof. This is the reason, and it holds for refuting too. The one tolerance is yours, but the bad point must be there in every window, however narrow, and a table has a nearest row. What happens still nearer to the place, it does not say. A refutation needs a reason that covers all windows, as in the next example.
 
 Take a switch: s(x) = 0 for x < 0 and s(x) = 1 for $$x \ge 0$$. In the words of lesson 8.7 it has a jump at 0. Somebody claims that its limit at 0 is 1. Name $$\varepsilon = \tfrac12$$. For any δ the point $$x = -\tfrac\delta2$$ is inside the window, and its value 0 is a whole unit away from 1. The claim is refuted.
 
@@ -243,7 +243,7 @@ Two of the rows, played once each.
 
 *The balance.* "r(t) goes to 200 as t goes to infinity" is the fourth row. The doubter names ε. The opening found the answer: $$M = \tfrac12 \ln\tfrac{30}{\varepsilon}$$. For t beyond M, $$\lvert r(t) - 200 \rvert \le 30\,e^{-2t} < 30\,e^{-2M} = \varepsilon$$. The settling time on a data sheet is the M that belongs to the ε on the same line of the data sheet.
 
-*A pole.* "$$\tfrac{1}{x^2}$$ goes to ∞ at 0" is the fifth row. The doubter names a bound, say B = 1,000,000. You need $$\tfrac{1}{x^2} > B$$, which is $$x^2 < \tfrac1B$$, so $$\delta = \tfrac{1}{\sqrt{B}} = 0.001$$ wins, and in general $$\delta = \tfrac{1}{\sqrt B}$$. Here a larger B is the harder demand, where before it was a smaller ε.
+*A pole.* "$$\tfrac{1}{x^2}$$ goes to ∞ at 0" is the fifth row. The doubter names a bound, say B = 1,000,000. You need $$\tfrac{1}{x^2} > B$$, which is $$x^2 < \tfrac1B$$, so $$\delta = \tfrac{1}{\sqrt{B}} = 0.001$$ wins, and in general $$\delta = \tfrac{1}{\sqrt B}$$ for every positive B. A bound that is 0 or negative is no demand at all, and any δ wins. Here a larger B is the harder demand, where before it was a smaller ε.
 
 When a paper states a sentence of this kind that you have not seen before, four questions take it apart.
 
@@ -381,7 +381,7 @@ $$\delta = \min(1,\ 0.71\,\varepsilon)$$
 
 {% include figure.html name="eps-camera" caption="The computed speed against the measured time, near 72 seconds. The band is one km/h around 100. The curve falls more steeply on the left, so the room on the left is the smaller one, and it sets the window." %}
 
-**Close.** This is how the definition is used outside mathematics: as a contract between two tolerances. The tolerance of the result is set by somebody else, here by the law. The tolerance of the measurement is what you must deliver, and the rule of (b) says how it follows. Three things carry over to every such contract. The room on the two sides differs, and the smaller one counts. The rule of the proof, 0.71 ε, is a little smaller than the exact answers 0.7129 and 0.0719, and it had only to be safe. And for small ε the rule is a plain proportion: the factor 0.71 is one over the steepness of the curve at 72. Stage 9 turns that observation into a tool.
+**Close.** This is how the definition is used outside mathematics: as a contract between two tolerances. The tolerance of the result is set by somebody else, here by the law. The tolerance of the measurement is what you must deliver, and the rule of (b) says how it follows. Three things carry over to every such contract. The room on the two sides differs, and the smaller one counts. The rule of the proof, 0.71 ε, is a little smaller than the exact answers 0.7129 and 0.0719, and it had only to be safe. And for small ε the rule is a plain proportion: the best factor is 0.72, as the exact answer 0.0719 for the tolerance 0.1 shows. It is one over the steepness of the curve at 72, and 0.71 is that number with a small safety margin. Stage 9 turns this observation into a tool.
 
 **Check.** At t = 72.71 the speed is $$\tfrac{7200}{72.71} = 99.02$$, and at t = 71.29 it is 101.00 to two decimals, just inside. Both are within 1 of 100.
 
@@ -500,14 +500,14 @@ What the data sheet can truthfully say is two sentences, and both can be tested:
 
 - **Reading the order backwards.** "There is a δ such that for every ε" is another sentence, and usually a false or a useless one. *How to notice:* say who moves first. If your answer was fixed before the tolerance was named, you are playing the wrong game.
 - **Letting δ depend on x, or N on n.** The scratch work ends with something like $$\lvert x - 2 \rvert < \tfrac{\varepsilon}{\lvert x + 2 \rvert}$$, and it is tempting to call the right side δ. But δ is named before x. *How to notice:* look at your formula for δ. Only ε and the place a may occur in it.
-- **Choosing ε yourself in a proof of a limit.** "Let ε = 0.1" proves one round. *How to notice:* the proof must begin with "let ε > 0 be given" and may never give ε a value. Only when you refute a limit do you choose ε.
-- **Taking a few tolerances for a proof.** Tables, plots and tests always check a few tolerances. They can refute a limit, and they cannot prove one. *How to notice:* ask what happens at a tolerance a thousand times smaller than the smallest that was tested. If nothing but hope answers, it is not a proof.
+- **Choosing ε yourself in a proof of a limit.** "Let ε = 0.1" proves one round. *How to notice:* the proof must begin with "let ε > 0 be given" and may never give this ε a value. You choose a tolerance in two cases only: when you refute a limit, and when you use a limit that is already known.
+- **Taking a few tolerances for a proof.** Tables, plots and tests always check a few tolerances. They cannot prove a limit. Strictly, they cannot refute one either, because they end at a nearest point or a last moment. They can only make you suspicious. *How to notice:* ask what happens at a tolerance a thousand times smaller than the smallest that was tested. If nothing but hope answers, it is not a proof.
 - **Handing in the scratch work.** The scratch work starts at $$\lvert f(x) - L \rvert < \varepsilon$$ and ends at a condition on x. The proof must run the other way. If one step of the scratch work only holds in one direction, the proof can break. *How to notice:* the last line of a proof must be "< ε". If your last line is about $$\lvert x - a \rvert$$, you have written the scratch work.
 - **Forgetting the promise.** A ceiling such as $$\lvert x + 3 \rvert < 7$$ holds only in the window that was promised. Without the "min" the rule fails for large ε. *How to notice:* test your δ against a large tolerance such as ε = 10 or ε = 100.
 - **Using the value at the place.** The definition of the limit excludes x = a. A function with a wrong value at a still has its limit there. *How to notice:* your counterexample to a limit is the point a itself.
 - **Hunting for the best δ.** Time spent on the largest δ or the smallest N is wasted in a proof, and exact inequalities are where mistakes are made. *How to notice:* you are solving a quadratic or a cubic inequality. Make the distance larger and simpler instead.
 - **Taking "the steps are small" for "the limit is near".** The balance compared neighbouring readings. So does every program that stops when the last change is below a tolerance. *How to notice:* the test never mentions L, and it compares only neighbours. Lesson 8.5 showed a sum that passes this test at every tolerance and has no limit.
-- **Dividing by a negative logarithm without turning the sign.** $$0.9^n < \varepsilon$$ means $$n \ln 0.9 < \ln \varepsilon$$, and since ln 0.9 is negative, $$n > \tfrac{\ln \varepsilon}{\ln 0.9}$$. *How to notice:* your N gets smaller when the tolerance gets stricter, or it comes out negative.
+- **Dividing by a negative logarithm without turning the sign.** $$0.9^n < \varepsilon$$ means $$n \ln 0.9 < \ln \varepsilon$$, and since ln 0.9 is negative, $$n > \tfrac{\ln \varepsilon}{\ln 0.9}$$. *How to notice:* your condition says that n must be below a number. Then the early terms would win and the late ones would lose, which is no limit. If the number comes out negative, a minus sign was lost as well.
 
 ## Your turn
 
@@ -772,11 +772,11 @@ Decide each statement: true, false, or cannot be decided from the report.
 
 (d) False. Name ε = 0.001. At every later time there are moments when the temperature is 0.002 away from the set value. So no time answers this ε. The three results of the report are not in conflict with that: 0.01 is above 0.002.
 
-(e) Test it. The bound gives $$\tfrac34 = 0.75$$ at 2 minutes, $$\tfrac{3}{25} = 0.12$$ at 5 minutes and $$\tfrac{3}{81} = 0.037$$ at 9 minutes. The report found 1, 0.1 and 0.01. The bound allows 0.12 at 5 minutes where 0.1 was measured, and 0.037 at 9 minutes where 0.01 was measured. A bound is a ceiling, and the measured values lie below it. So there is no conflict. But the bound does not explain the report either: it guarantees 0.1 only from $$\sqrt{30} = 5.5$$ minutes on and 0.01 only from $$\sqrt{300} = 17.3$$ minutes on.
+(e) Test it. The bound gives $$\tfrac34 = 0.75$$ at 2 minutes, $$\tfrac{3}{25} = 0.12$$ at 5 minutes and $$\tfrac{3}{81} = 0.037$$ at 9 minutes. The report says 1, 0.1 and 0.01. At 2 minutes the bound is the stricter of the two, at 5 and at 9 minutes the report is. Both are ceilings for the same distance, and two ceilings can both be true: the distance lies below the lower one. So there is no conflict. But the bound does not explain the report either: it guarantees 0.1 only from $$\sqrt{30} = 5.5$$ minutes on and 0.01 only from $$\sqrt{300} = 17.3$$ minutes on.
 
 **Check.** (c) and (d) differ in one thing only: whether there is an answer for every tolerance. The report could not tell them apart, because both agree with all three of its results.
 
-**Answer:** (a) Cannot be decided. (b) Cannot be decided. (c) True, with $$M = \sqrt{\tfrac3\varepsilon}$$. (d) False, by ε = 0.001. (e) Yes: the bound is a ceiling, and the measurements lie below it.
+**Answer:** (a) Cannot be decided. (b) Cannot be decided. (c) True, with $$M = \sqrt{\tfrac3\varepsilon}$$. (d) False, by ε = 0.001. (e) Yes: the bound and the report are both ceilings, and two ceilings can both hold.
 
 </details>
 
@@ -795,9 +795,9 @@ Decide each statement: true, false, or cannot be decided from the report.
 
 (b) The difference is $$4 \cdot 10^{-12}$$, which is below $$10^{-9}$$. The test says "equal" for two numbers of which one is five times the other. The tolerance is far above the size of the numbers.
 
-(c) In (a) the allowed difference is $$10^{-9} \cdot 10^9 = 1$$. Numbers near a thousand million that differ by less than 1 agree in their first nine digits, and that is a sensible meaning of "equal up to rounding". In (b) the allowed difference is $$10^{-9} \cdot 5 \cdot 10^{-12} = 5 \cdot 10^{-21}$$, and the test says "not equal". Also sensible.
+(c) In (a) the allowed difference is $$10^{-9} \cdot 10^9 = 1$$. Numbers near a thousand million that differ by less than 1 agree to about nine digits, and that is a sensible meaning of "equal up to rounding". In (b) the allowed difference is $$10^{-9} \cdot 5 \cdot 10^{-12} = 5 \cdot 10^{-21}$$, and the test says "not equal". Also sensible.
 
-(d) The right side is $$10^{-9} \cdot \lvert a \rvert$$, and the left side is $$\lvert a \rvert$$. The test fails for every a that is not 0. Measured against its own size, nothing is close to 0. Near 0 a relative test is useless, and an absolute tolerance is needed again. This is why library routines for this job take two tolerances, one of each kind.
+(d) The right side is $$10^{-9} \cdot \lvert a \rvert$$, and the left side is $$\lvert a \rvert$$. The test fails for every a that is not 0. Measured against its own size, nothing is close to 0. For two small numbers the relative test was sensible, as (c) showed. For a comparison with 0 itself it is useless, and an absolute tolerance is needed again. This is why library routines for this job take two tolerances, one of each kind.
 
 (e) It is an ε: a tolerance for the distance of two values. The test plays one round of the game with one fixed ε. That can be a perfectly good engineering decision, but two things from the lesson apply. One round says nothing about other tolerances. And an ε has a unit and a scale, like every tolerance: 0.01 grams meant something for the balance because the weights were around 200 grams. A bare number such as `1e-9` means nothing until you know the size of what is compared.
 
@@ -838,13 +838,13 @@ $$\frac{27}{d} - \frac{27}{d + 0.5} = \frac{13.5}{d\,(d + 0.5)}$$
 
 At 10 and 20 centimetres the reading is good enough as it is. At 40 centimetres it is a little too coarse, and at 80 centimetres nearly five times too coarse.
 
-(c) Yes. The allowed error $$\tfrac{13.5}{d\,(d + 0.5)}$$ gets smaller as d grows, so over the range it is smallest at 80 centimetres. A reading that is good to 0.0021 volts is good enough everywhere from 10 to 80. In the words of Step 7: on the voltages from 0.3375 to 2.7, the function $$\tfrac{27}{V}$$ is uniformly continuous, and for ε = 0.5 the δ = 0.0021 serves every place.
+(c) Yes. The allowed error $$\tfrac{13.5}{d\,(d + 0.5)}$$ gets smaller as d grows, so over the range it is smallest at 80 centimetres, where it is 0.002096 volts. A δ may be rounded down and never up: 0.0021 would miss by a hair. A reading that is good to 0.002 volts is good enough everywhere from 10 to 80. In the words of Step 7: on the voltages from 0.3375 to 2.7, the function $$\tfrac{27}{V}$$ is uniformly continuous, and for ε = 0.5 the δ = 0.002 serves every place.
 
 (d) No. As d grows, the allowed error $$\tfrac{13.5}{d\,(d + 0.5)}$$ goes to 0. Whatever tolerance δ of the voltage is fixed, there are distances at which it is not enough. On the voltages from 2.7 down to 0, with 0 not included, $$\tfrac{27}{V}$$ is continuous at every place and not uniformly continuous. The stretch has an open end at 0, and the curve gets steeper without bound as V comes near it.
 
 **Check.** (b) At 80 centimetres: a voltage of 0.3375 − 0.0021 = 0.3354 gives $$\tfrac{27}{0.3354} = 80.50$$. (a) and (b) agree at 40 centimetres: an error of 0.01 volts is a little more than the allowed 0.0083, and it produced an error of 0.602, a little more than 0.5.
 
-**Answer:** (a) 0.037, 0.149, 0.602 and 2.443 centimetres. (b) 0.129, 0.033, 0.0083 and 0.0021 volts. (c) Yes, 0.0021 volts: the function is uniformly continuous on that range. (d) No.
+**Answer:** (a) 0.037, 0.149, 0.602 and 2.443 centimetres. (b) 0.129, 0.033, 0.0083 and 0.0021 volts. (c) Yes, 0.002 volts: the function is uniformly continuous on that range. (d) No.
 
 </details>
 
@@ -1009,7 +1009,7 @@ With w = 10 the units are too flat, they blur into each other, and G loses. From
 
 > providing that no constraints are placed on the number of nodes or the size of the weights.
 
-The round above shows both effects. A stricter ε needed more units, about $$\tfrac1\varepsilon$$ of them, and the weights had to be at least 40. With n inputs, the same construction on a grid would need about $$\left(\tfrac1\varepsilon\right)^n$$ pieces: for ε = 0.01 and ten inputs that is $$10^{20}$$. The paper expects no miracle here:
+The round above shows both effects. A stricter ε needed more units, about $$\tfrac1\varepsilon$$ of them, and the weights had to be large enough: with 10 the sum lost, with 40 it won. With n inputs, the same construction on a grid would need about $$\left(\tfrac1\varepsilon\right)^n$$ pieces: for ε = 0.01 and ten inputs that is $$10^{20}$$. The paper expects no miracle here:
 
 > At this point, we can only say that we suspect quite strongly that the overwhelming majority of approximation problems will require astronomical numbers of terms.
 
@@ -1048,7 +1048,7 @@ Between $$c_j$$ and $$c_{j+1}$$ the staircase has the height $$\tfrac{j}{k}$$, a
 
 Six units against fifty, for the same function and the same tolerance. The number of units depends on how steep f is and on how cleverly the units are placed, and the theorem is silent on both.
 
-(c) Suppose G were continuous and within 0.4 of s everywhere. At $$x = \tfrac12$$ the switch is 1, so $$G\!\left(\tfrac12\right) > 0.6$$. For every x below $$\tfrac12$$ the switch is 0, so G(x) < 0.4. Take the sequence $$x_n = \tfrac12 - \tfrac1n$$, which has the limit $$\tfrac12$$. Since G is continuous, $$G(x_n)$$ has the limit $$G\!\left(\tfrac12\right)$$ (problem 13). Every $$G(x_n)$$ is below 0.4, and limits keep "at most", so $$G\!\left(\tfrac12\right) \le 0.4$$. That contradicts $$G\!\left(\tfrac12\right) > 0.6$$.
+(c) Suppose G were continuous and within 0.4 of s everywhere. At $$x = \tfrac12$$ the switch is 1, so $$G\!\left(\tfrac12\right) > 0.6$$. For every x below $$\tfrac12$$ the switch is 0, so G(x) < 0.4. Take the sequence $$x_n = \tfrac12 - \tfrac1n$$ from n = 2 on, so that it stays in the interval. It has the limit $$\tfrac12$$. Since G is continuous, $$G(x_n)$$ has the limit $$G\!\left(\tfrac12\right)$$ (problem 13). Every $$G(x_n)$$ is below 0.4, and limits keep "at most", so $$G\!\left(\tfrac12\right) \le 0.4$$. That contradicts $$G\!\left(\tfrac12\right) > 0.6$$.
 
 The same argument works for every tolerance below half the height of the jump. A continuous function needs room to climb, and at a jump there is none.
 

@@ -48,7 +48,7 @@ Control rooms call these numbers the incremental costs of the stations, and they
 
 {% include figure.html name="der-cost" caption="The fuel bill of station A against its output. The line from the origin to the point at 200 megawatts has the slope 32.5: the average cost. The line that runs along the curve at that point has the slope 40: the cost of the next megawatt. The trainee used the first line for a question about the second." %}
 
-Look at what kind of number the 40 is. It is not the price of any megawatt that was ever delivered. The megawatt from 200 to 201 costs 40.06, and the one from 199 to 200 costs 39.94. The 40 is the number that all such prices close in on when the change shrinks. It is a limit. Lesson 8.1 found the speed of a car at one moment in the same way, as the number that the average speeds over shorter and shorter stretches settle on.
+Look at what kind of number the 40 is. It is not the price of the next megawatt, and not the price of the last one. The megawatt from 200 to 201 costs 40.06, and the one from 199 to 200 costs 39.94. The 40 is the number that all such prices close in on when the change shrinks. It is a limit. Lesson 8.1 found the speed of a car at one moment in the same way, as the number that the average speeds over shorter and shorter stretches settle on.
 
 That limit is called the derivative of the bill at 200. This lesson is about it: how it is defined for any function, three ways to read it, how to compute it, where it does not exist, and how to get it from measurements when nobody hands you a formula.
 
@@ -143,9 +143,9 @@ How good is "about"? Here it can be checked, because the exact change is 40h + 0
 | 20 | 824 | 800 | 24 |
 | 100 | 4,600 | 4,000 | 600 |
 
-For one megawatt the rule is off by 0.15 per cent of the change. For 20 megawatts it is off by 3 per cent, and for 100 by 13 per cent. The error does not just shrink with the step. It shrinks faster than the step: a step that is ten times smaller has an error that is a hundred times smaller. That is the exact meaning of a sentence that you will hear often: near the point, the graph looks like its tangent line.
+For one megawatt the rule is off by 0.15 per cent of the change. For 20 megawatts it is off by 3 per cent, and for 100 by 13 per cent. The error does not just shrink with the step. It shrinks faster than the step: here, a step that is ten times smaller has an error that is a hundred times smaller. An error that shrinks faster than the step is the exact meaning of a sentence that you will hear often: near the point, the graph looks like its tangent line.
 
-{% include figure.html name="der-zoom" caption="The curve of station A and its tangent line at 200 megawatts, in three windows. Each window is ten times narrower than the one before. In the first the curve bends away from the line. In the third the two cannot be told apart. A function is differentiable at a place when its graph becomes straight under the microscope there, and the derivative is the slope of what you then see." %}
+{% include figure.html name="der-zoom" caption="The curve of station A and its tangent line at 200 megawatts, in three windows. Each window is ten times narrower than the one before. In the first the curve bends away from the line. In the third the two cannot be told apart. A function is differentiable at a place when its graph becomes a straight line under the microscope there, and not an upright one, and the derivative is the slope of what you then see." %}
 
 This third reading is the one that practice uses most. It answers "how sensitive is the result to this input?" A formula with a large derivative at the working point passes errors on enlarged. One with a small derivative swallows them. Lesson 9.9 builds a whole method on it.
 
@@ -532,7 +532,7 @@ The quotients also show a pattern of their own. From the longest window to the s
 
 A sensible choice is the 15-minute window: **about 2.2 milligrams per decilitre a minute, give or take 0.5.** That is the arrow "falling", 2 to 3 a minute, with "slowly falling" not quite ruled out. The phone's arrow agrees.
 
-Now use the number as Step 2 taught, as a forecast along the tangent line. In twenty minutes the level will have changed by about $$-2.2 \cdot 20 = -44$$, to about 75. With the doubt of 0.5 either way, that is somewhere from 65 to 85. The alarm level of 70 is $$\tfrac{119 - 70}{2.2} = 22$$ minutes away, and with the doubt, between 18 and 29 minutes.
+Now use the number as Step 2 taught, as a forecast along the tangent line. In twenty minutes the level will have changed by about $$-2.2 \cdot 20 = -44$$, to about 75. With the doubt of 0.5 either way, that is somewhere from 65 to 85. The alarm level of 70 is $$\tfrac{119 - 70}{2.2} = 22$$ minutes away, and with the doubt, between 18 and 29 minutes. Both figures assume that the rate stays as it is, and the doubt of 0.5 covers only the errors of the readings. The five drops so far were 2, 6, 9, 11 and 13. If they go on growing by 2 each time, the next three are 15, 17 and 19, and the level is at 68 after 15 minutes. So 22 minutes is the hopeful answer.
 
 {% include figure.html name="der-glucose" caption="The six readings with their doubt of 4 either way, and three backward chords that end at the newest reading, over 5, 15 and 25 minutes. The short chord is the steepest and the least certain. The long chord is the surest, and half of what it describes is a calm that is over." %}
 
@@ -542,7 +542,7 @@ For the mathematics, three things are worth keeping. A derivative from measureme
 
 *How to notice:* compute the quotient over two or three windows before you trust one. If they agree within their doubts, take the longest of them, because its doubt is the smallest. If they drift in one direction, as here, the rate itself is changing, and the shorter windows are nearer to the present.
 
-**Answer:** The level is falling at about 2.2 milligrams per decilitre a minute, give or take 0.5. At that rate it reaches 70 in about 22 minutes, somewhere between 18 and 29.
+**Answer:** The level is falling at about 2.2 milligrams per decilitre a minute, give or take 0.5. At that rate it reaches 70 in about 22 minutes, somewhere between 18 and 29. The fall is speeding up, so it may well be sooner.
 
 ## What people get wrong
 
@@ -797,7 +797,7 @@ Engineers call the derivative of this force the stiffness of the suspension.
 
 (d) $$\tfrac{F(70)}{70} = \tfrac{1900}{70} = 27.1$$. It is the average stiffness over the whole travel from 0 to 70, the slope of the line from the origin. It is not what the wheel feels at 70. There, one further millimetre costs 70 newtons.
 
-(e) The symmetric quotient: $$\tfrac{F(61) - F(59)}{2} = \tfrac{1270 - 1180}{2} = 45$$, and with 0.1 millimetres the same. It is the average of 20 and 70. It does not come closer to either as the stroke shrinks, and that is the mark of a corner. The rig has measured a true average over a stroke that crosses the corner. No single small movement of the wheel is met by 45 newtons a millimetre.
+(e) The symmetric quotient: $$\tfrac{F(61) - F(59)}{2} = \tfrac{1270 - 1180}{2} = 45$$, and with 0.1 millimetres the same. It is the average of 20 and 70. It does not come closer to either as the stroke shrinks, and that is the mark of a corner. The rig has measured a true average over a stroke that crosses the corner. No movement that starts from 60 is met by 45 newtons a millimetre: it is 70 on the way in and 20 on the way out.
 
 **Check.** F(65) = 1200 + 350 = 1,550 and F(55) = 1,100: changes of 350 and of −100 from 1,200. ✓
 
@@ -1001,7 +1001,7 @@ Both sins are in the quotient: x + h adds a small number to a larger one, and f(
 
 **The value.** Three rounds of the rule: 0.2 → 0.64 → 0.9216 → 0.28901376. So f(0.2) = 0.28901376.
 
-**The exact derivative.** The same figure prints the derivative as a formula with four products. At x = 0.2 the brackets are 1 − x = 0.8, 1 − 2x = 0.6, 1 − 8x + 8x² = −0.28 and −8 + 16x = −4.8, and the four products come to 9.9090432, 1.4450688, −0.3612672 and −1.9267584. Their sum is 9.0660864. The figure also prints a program of three lines that carries the derivative along with the value, by the rule (v, dv) → (4v(1 − v), 4dv − 8v·dv). From (0.2, 1) it gives (0.64, 2.4), then (0.9216, −2.688), then (0.28901376, 9.0660864). The two agree. Why that second rule is right is the subject of lesson 9.5. Here it is enough that $$f'(0.2) = 9.0660864$$.
+**The exact derivative.** The paper's Figure 2 prints the derivative as a formula with four products. At x = 0.2 the brackets are 1 − x = 0.8, 1 − 2x = 0.6, 1 − 8x + 8x² = −0.28 and −8 + 16x = −4.8, and the four products come to 9.9090432, 1.4450688, −0.3612672 and −1.9267584. Their sum is 9.0660864. The figure also prints a program of three lines that carries the derivative along with the value, by the rule (v, dv) → (4v(1 − v), 4dv − 8v·dv). From (0.2, 1) it gives (0.64, 2.4), then (0.9216, −2.688), then (0.28901376, 9.0660864). The two agree. Why that second rule is right is the subject of lesson 9.5. Here it is enough that $$f'(0.2) = 9.0660864$$.
 
 **The error of the step that is too large.** By hand, three rounds from 0.21 give f(0.21) = 0.38239212, and three rounds from 0.201 give f(0.201) = 0.29811289.
 
@@ -1025,9 +1025,11 @@ A step ten times smaller, an error a hundred times smaller. That is the second p
 
 The climb is the two sins. A computer keeps about 16 digits. The values f(x + h) and f(x) are right to about 16 digits each, but for a tiny h they agree in most of those digits, and the subtraction leaves only the few digits in which they differ. Dividing by h then blows up whatever error is in those. At h = 10⁻¹⁷ the end is reached: the machine cannot tell 0.2 + h from 0.2, the top of the quotient is exactly 0, and the "derivative" comes out as 0. The error is then 9.07, the whole derivative. That is the upper left corner of the paper's plot.
 
-The program in the next section reproduces the plot as a table. The best that the forward quotient can do is an error of about 3 · 10⁻⁷, at a step near 10⁻⁸, and the symmetric quotient reaches about 7 · 10⁻¹⁰ near 10⁻⁶. The step h = 0.000001 of the paper's two-line program gives 9.066120 with the forward quotient. It is right to five digits, and with 16 digits to work with, the method cannot do much better than seven.
+The program in the next section reproduces the plot as a table. In that table the best that the forward quotient does is an error of about 3 · 10⁻⁷, at a step near 10⁻⁸, and the symmetric quotient reaches about 7 · 10⁻¹⁰ near 10⁻⁶. The step h = 0.000001 of the paper's two-line program gives 9.066120 with the forward quotient. It is right to five digits, and with 16 digits to work with, the method cannot do much better than seven.
 
 {% include figure.html name="der-vee" caption="The error of the forward and of the symmetric quotient for the paper's function at 0.2, against the step, both axes logarithmic. On the right each error falls as the step shrinks, the symmetric one twice as steeply. On the left both rise again, because the machine subtracts numbers that agree in almost all their digits." %}
+
+**The main obstacle.** For a neural network the paper names a different one, and calls it the main one: the number of runs. A difference quotient varies one setting at a time, and each needs one more run of the whole function. With a million settings that is a million runs for one small step of learning. The errors measured above, the authors say, would be tolerated there.
 
 **What to take from it.** The definition says what a derivative is. As a recipe for a machine it is the weakest of the methods in the survey, and a smaller step does not cure it. What people and programs use instead are rules: the derivative of a sum, of a product, of a chain. The next lessons build them, and the three-line program above is those rules, applied to a program line by line.
 

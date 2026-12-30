@@ -22,7 +22,7 @@ $$t = -8{,}267\,\ln s \text{ years}$$
 
 where 8,267 is 5,730 divided by ln 2. A share of 0.5 gives 5,730 years, and a share of 0.25 gives twice that.
 
-The counter of this laboratory finds a share to within 0.003, and that doubt is about the same for every sample. It comes from the traces of modern carbon that get into each sample on the bench, and they do not care how old the sample is.
+The counter of this laboratory finds a share to within 0.003, and that doubt is about the same for every sample. It comes from the traces of modern carbon that get into each sample on the bench, and they do not care how old the sample is. The laboratory subtracts the usual amount of these traces. What is left over is an error to either side.
 
 Three samples come in on the same day, and a student on a placement is to write the reports. The head of the laboratory has left a sheet with the ages and a note in the margin: "the doubt in years is 24.8 divided by the share."
 
@@ -368,11 +368,11 @@ $$\frac{\Delta z}{\lvert z \rvert} = \lvert a \rvert\,\frac{\Delta x}{\lvert x \
 
 A length that enters with the third power counts three times, and one under a root counts half. Look at the exponents of a formula before you measure anything, and put the care where the exponent is large.
 
-**Is the difference real?** The driver fits new tyres and measures again: 39.9 litres for 605 kilometres, which is 6.60 with a doubt of 0.15 by the same calculation. The saving is
+**Is the difference real?** The driver takes the empty roof box off and measures again: 39.9 litres for 605 kilometres, which is 6.60 with a doubt of 0.15 by the same calculation. The saving is
 
 $$\begin{aligned} 6.75 - 6.60 &= 0.15 \\[4pt] \text{with a doubt of}\quad 0.15 + 0.15 &= 0.30 \end{aligned}$$
 
-The doubt is twice the saving. On this evidence the tyres may have saved 0.45 litres or cost 0.15. Whenever two results are compared, the doubt of the difference is the sum of the two doubts, while the difference itself is small. That one line is the most useful thing to carry into the results section of a paper: before you believe that method A beats method B, find the two doubts and add them.
+The doubt is twice the saving. On this evidence the change may have saved 0.45 litres or cost 0.15. Whenever two results are compared, the doubt of the difference is the sum of the two doubts, while the difference itself is small. That one line is the most useful thing to carry into the results section of a paper: before you believe that method A beats method B, find the two doubts and add them.
 
 ### Step 7: Do doubts really add?
 
@@ -422,13 +422,15 @@ The picture to keep is a right triangle. Separate doubts combine like its two le
 
 $$\text{doubt of the mean} = \frac{u}{\sqrt{n}}$$
 
-Four times as many readings halve the doubt. Over ten fills of the tank, the 1.21 per cent of the pump shrinks to 0.38 per cent.
+Four times as many readings halve the doubt. Ten trips that have no stop in common bring the 1.21 per cent of the pump down to 0.38 per cent.
 
-**What the number means.** A doubt that was added in squares is a typical size and not a limit. For errors with the bell-shaped spread that Stage 14 studies, about two results in three lie within one such doubt of the truth, and about 19 in 20 within two. So when a paper writes 6.75 ± 0.11, find out which kind of ± it is. A worst-case limit, a typical size ("standard uncertainty", "one sigma") and twice a typical size are all in use, and they differ by factors of two.
+Ten trips in a row do better still, because their doubts are not separate. A tank that was filled too high at one stop takes that much less at the next. In the sum every level between the first and the last cancels, and the doubt of the total stays at 0.5 litres. Of 413 litres that is 0.12 per cent. The root of n is for separate readings only.
+
+**What the number means.** A doubt that was added in squares is a typical size and not a limit. For errors with the bell-shaped spread that Stage 14 studies, about two results in three lie within one such doubt of the truth, and about 19 in 20 within two. This holds if typical sizes went into the squares. If limits went in, as with "good to 0.5 litres", the root of the squares is larger than the typical error, which is the safe side. So when a paper writes 6.75 ± 0.11, find out which kind of ± it is. A worst-case limit, a typical size ("standard uncertainty", "one sigma") and twice a typical size are all in use, and they differ by factors of two.
 
 **Three cases in which squares are the wrong sum.**
 
-- **A shared cause.** Two numbers that come from one instrument carry the same error. Then nothing is random between them, and they add in full or cancel in full, depending on the formula. The driver's two trips were measured with the same odometer. If it reads 1 per cent high, it does so on both trips, and it changes the small difference between them by 1 per cent of that difference, which is nothing. Only the pump is left, with 0.082 and 0.083, which is 0.12 in squares. The saving of 0.15 is now a little larger than its doubt. Step 6 was too gloomy, because it counted a shared error as if it were two separate ones. Example 3 is about the opposite case, in which a shared error does more harm than the squares admit.
+- **A shared cause.** Two numbers that come from one instrument carry the same error. Then nothing is random between them, and they add in full or cancel in full, depending on the formula. The driver's two trips were measured with the same odometer on the same tyres. If it reads 1 per cent high, it does so on both trips, and it changes the small difference between them by 1 per cent of that difference, which is nothing. Only the pump is left, with 0.082 and 0.083, which is 0.12 in squares. The saving of 0.15 is now a little larger than its doubt. Step 6 was too gloomy, because it counted a shared error as if it were two separate ones. Example 3 is about the opposite case, in which a shared error does more harm than the squares admit.
 - **An error that repeats.** A tape that has stretched is wrong by the same amount every time. Averaging a hundred readings removes the scatter and leaves that error exactly as it was. The root of n helps against chance only.
 - **An opponent.** If somebody is free to choose the errors, within their limits, to do the most harm, then the worst case is not rare. It is what will happen. The paper at the end of this lesson is about that.
 
@@ -452,7 +454,7 @@ A workshop wants to sort such balls by diameter without touching them with a gau
 
 $$\frac{dm}{dd} = \tfrac{\pi}{2}\,\rho\,d^2 = 1.989 \text{ g for each mm}$$
 
-so the balance resolves $$\tfrac{0.005}{1.989} = 0.0025$$ millimetres. A good calliper reads to 0.02. Weighing is the finer gauge by a factor of eight, and the reason is the third power: the relative doubt of the mass, 0.06 per cent, is divided by 3 on its way to the diameter. To measure a quantity well, measure something that depends on a high power of it.
+so the balance resolves $$\tfrac{0.005}{1.989} = 0.0025$$ millimetres. A good calliper reads to 0.02. Weighing is the finer gauge by a factor of eight, and the reason is the third power: the relative doubt of the mass, 0.06 per cent, is divided by 3 on its way to the diameter. (This is for telling balls of one steel apart. The density stands in the formula too. For the diameter itself it would have to be known to 0.06 per cent as well, and a small difference between two steels is more than that.) To measure a quantity well, measure something that depends on a high power of it.
 
 **An error budget.** With several inputs, write their contributions side by side. A student finds the density of a metal cylinder from its mass, diameter and height, $$\rho = \tfrac{4m}{\pi d^2 h}$$, each read to one step of the instrument.
 
@@ -480,17 +482,17 @@ Now read the last column as a budget. The diameter owns 90 per cent of the total
 
 The tangent line fails in a small number of ways, and each can be seen coming.
 
-1. **The tangent is level.** If $$f'(a) = 0$$, the rule says that a doubt of the input does nothing at all. That is too good to be true. The change is of the second order, about $$\tfrac12 f''(a)\,h^2$$, and it has one sign whichever way the input moves. Lesson 9.3 found that a godwit flies with the least power at 11.4 metres a second. A bird that is 10 per cent too fast or too slow needs about 1.5 per cent more power, and never less. This is the kind face of the level tangent: near a best value, a formula forgives. Its other face is that a worst-case estimate of exactly 0 is always wrong.
-2. **The tangent is upright, or there is a corner.** The root at 0 has no finite slope. An input of 0 ± 0.01 gives a root between 0 and 0.1, ten times the doubt, and the factor grows without limit as the doubt shrinks. Lesson 9.7 met this at the tilt sensor that reads an angle from its sine: near 90° a hundredth in the sine cost several degrees. No sensitivity can be quoted at such a place.
+1. **The tangent is level.** If $$f'(a) = 0$$, the rule says that a doubt of the input does nothing at all. That is too good to be true. The change is of the second order, about $$\tfrac12 f''(a)\,h^2$$, and it has one sign whichever way the input moves, unless the second derivative is 0 there as well. Lesson 9.3 found that a godwit flies with the least power at 11.4 metres a second. A bird that is 10 per cent too fast or too slow needs about 1.5 per cent more power, and never less. This is the kind face of the level tangent: near a best value, a formula forgives. Its other face is that a worst-case estimate of exactly 0 is always wrong.
+2. **The tangent is upright, or there is a corner.** The root at 0 has no finite slope. An input of 0 ± 0.01 gives a root between 0 and 0.1, ten times the doubt, and the factor grows without limit as the doubt shrinks. Lesson 9.7 met this at the tilt sensor that reads an angle from its sine: near 90° a hundredth in the sine cost several degrees. At a corner there are two slopes, one to each side, and each end of the doubt goes with its own. No single sensitivity can be quoted at such a place.
 3. **The step is not small.** This was sample C. The signs are a doubt that is a large share of the distance to a drastic place, and ends that lie at unequal distances from the middle. Then report the two ends, or the nearer end as a limit: "older than 41,000 years".
 4. **A doubtful number in the bottom.** A divisor of 0.20 ± 0.15 turns a top of 1 into anything from 2.9 to 20. If the doubt reaches across 0, the result has no bounds at all. Before you divide by a measured number, look at how many of its own doubts it stands away from 0.
 5. **A jump.** A pass mark, a legal limit, a rounding and the decision of a classifier are functions that jump. Away from the jump their sensitivity is 0, and at the jump no finite number describes it. A body mass index of 24.8 ± 0.4 is "normal" or "overweight" at the line of 25, and no differential will say which. When a result is fed into a threshold, give the distance to the threshold in units of the doubt.
-6. **Many steps in a row.** One step with a sensitivity of 2 is harmless. Lesson 9.5 followed two starts of the rule 4v(1 − v) that differed by one part in ten thousand million. The gap doubled on average with every round, and after about 33 rounds it was as large as the values themselves. A tangent line describes one step. Along a chain the sensitivities multiply, and a statement about the first order holds only as long as the product is still small.
+6. **Many steps in a row.** One step with a sensitivity of 2 is harmless. Lesson 9.5 followed two starts of the rule 4v(1 − v) that differed by one part in ten thousand million. The gap doubled on average with every round, and after about 33 rounds it was as large as the values themselves. A tangent line describes one step. Along a chain the sensitivities multiply, and a statement about the first order holds only as long as their product, times the doubt at the start, is still small.
 7. **The doubt that is not on the list.** The method carries the doubts that you give it and no others. The skid mark of lesson 9.1 gave the speed that the skid used up, and a car that hit a wall was faster than its mark. No derivative of the formula knows that. The largest error in a careful calculation is often in what the formula leaves out.
 
 {% include figure.html name="lin-fail" caption="Four places where a doubt cannot be carried by the tangent. A level tangent: the result moves to one side only, by the square of the doubt. An upright tangent: a narrow doubt becomes a wide one. A long step on a strongly bent curve: the two ends land unevenly. A jump: the result is one value or the other." %}
 
-There is one check that catches the first four at once, and it costs two evaluations: work out the two ends. If they lie evenly about the middle, at the distance that the sensitivity predicts, the line is good. If not, the ends are your answer.
+There is one check that catches the first four at once, and it costs two evaluations: work out the two ends. If they lie evenly about the middle, at the distance that the sensitivity predicts, the line is good. If not, the ends are your answer, with two exceptions. If the curve has its top or its bottom inside the doubt, that value belongs to the answer as well: for x² at 0 ± 0.1 both ends give 0.01, and the result lies between 0 and 0.01. And if the formula has no value somewhere inside the doubt, as with a divisor of 0.10 ± 0.15, the two ends say nothing.
 
 {% include viz.html type="function-plot" family="doubt" caption="Choose one of three curves, move the working point and widen the doubt. The picture carries the doubt through the curve itself and through the tangent, and the panels give both answers. Find a place where the two agree to within a hundredth, a place where the tangent predicts no doubt at all, and a place where one end of the true answer is more than twice as far out as the other." %}
 
@@ -526,7 +528,7 @@ $$\tfrac12 m h^2 \le f(a + h) - L(a + h) \le \tfrac12 M h^2$$
 
 With m = −M this is the second guarantee.
 
-As a picture: two cars run side by side at the same speed. If one of them never accelerates by more than M, it cannot be more than $$\tfrac12 M t^2$$ ahead after the time t. The school formula for the distance under a steady acceleration is the extreme case of this bound.
+As a picture: two cars run side by side at the same speed. If one of them keeps its speed and the other never accelerates by more than M, the second cannot be more than $$\tfrac12 M t^2$$ ahead after the time t. The school formula for the distance under a steady acceleration is the extreme case of this bound.
 
 **The estimate.** Suppose that $$f''$$ is continuous at a. Then on a short way all its values are close to $$f''(a)$$, so m and M can both be taken close to $$f''(a)$$. Divide the double inequality by h². The quotient in the middle is squeezed between $$\tfrac12 m$$ and $$\tfrac12 M$$, and by the squeeze of lesson 8.3
 
@@ -1068,7 +1070,7 @@ The gauge is sharp at both ends and nearly blind in between, with the same voltm
 
 (e) At the two ends, where the curve is steep. There a voltage pins the charge down to a per cent or better. So the gauge sets its count to 100 when the charger reports a full cell, and corrects it again when the voltage falls onto the steep stretch at the bottom.
 
-The counting cannot stand alone, because it builds a quantity up from its rate. Lesson 9.2 warned what that does: it adds up errors. A current sensor that reads 1 per cent too high is 1 per cent off after one full charge and several per cent off after a few part charges, and nothing in the count itself will ever say so. The voltage has no memory. It is poor in the middle and good at the ends, and the count is good over a short time and poor over a long one. A sound gauge uses each where it is strong.
+The counting cannot stand alone, because it builds a quantity up from its rate. Lesson 9.2 warned what that does: it adds up errors. Take a current sensor whose zero is wrong by a thousandth of the current that would empty the cell in one hour. It adds 0.1 per cent to the count in every hour, also in the hours in which the bicycle stands in the shed. After four days the count is off by 10 per cent, and nothing in the count itself will ever say so. The voltage has no memory. It is poor in the middle and good at the ends, and the count is good over a short time and poor over a long one. A sound gauge uses each where it is strong.
 
 **Check.** The units of (b): per cent for each volt, times volts, gives per cent. ✓ The interval of (c) is 6.7 per cent to either side, as the table says for those two stretches. ✓ The seven rises of (a), each multiplied by the length of its stretch, must add up to the whole rise of the table: 0.50 + 0.20 + 0.06 + 0.03 + 0.03 + 0.02 + 0.11 = 0.95 volts, which is 3.45 − 2.50. ✓
 
@@ -1219,7 +1221,7 @@ Take an input that is a − u on half of all occasions and a + u on the other ha
 - (b) Test (a) on sample B of the opening, with the share 0.050 ± 0.003 and the ends 24,284.0 and 25,277.2 years around 24,765.7. Then test it on sample C, with 0.004 ± 0.003 and the ends 41,020 and 57,106 around 45,646. What do you find?
 - (c) A file of 100 megabytes comes over a link that gives 5 megabytes a second on half of all days and 10 on the other half. Find the average waiting time, the waiting time at the average speed, and the difference that (a) predicts.
 - (d) A resistor of 50 ohms takes the power $$P = \tfrac{V^2}{50}$$ watts from a voltage V. The voltage is 9.5 volts half of the time and 10.5 volts the other half. Compare the average power with the power at the average voltage. Why is the estimate of (a) exact here?
-- (e) A laboratory measures the same sample a hundred times, turns each reading into a result and averages the hundred results. Which part of the doubt has the averaging removed, and which part is untouched? What should the laboratory have done with sample B? And what should the engineer of (d) do, who wants to know how hot the resistor gets?
+- (e) A laboratory cuts a sample into a hundred pieces, prepares and measures each piece by itself, turns each reading into a result and averages the hundred results. Which part of the doubt has the averaging removed, and which part is untouched? What should the laboratory have done with sample B? And what should the engineer of (d) do, who wants to know how hot the resistor gets?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -1258,7 +1260,7 @@ The prediction: the second derivative is $$\tfrac{2}{50} = 0.04$$, and $$\tfrac1
 
 (e) Averaging a hundred results divides their scatter by ten. The shift of (a) is the same in every one of the hundred results, so it is an error that repeats, in the sense of Step 7, and the average carries it in full. For sample B the scatter of the average is about 50 years and the shift is 15. With ten thousand readings the scatter would be 5, and the shift would be the larger part.
 
-The laboratory should average the hundred shares and take the logarithm once. The scatter of the counter sits in the share. The average share has a doubt of 0.0003, and for that small step the shift is $$\tfrac12 \cdot 3{,}306{,}800 \cdot 0.0003^2 = 0.15$$ years.
+The laboratory should average the hundred shares and take the logarithm once. The scatter sits in the share. (It averages out only because every piece was prepared by itself. The doubt of the opening comes from traces of modern carbon that get in on the bench. A hundred readings of one prepared piece would all carry the same traces, and their mean would carry them too.) The average share has a doubt of 0.0003, and for that small step the shift is $$\tfrac12 \cdot 3{,}306{,}800 \cdot 0.0003^2 = 0.15$$ years.
 
 The engineer needs the opposite order. The heat is the average of the power, and the power at the average voltage is too low. The squares must be averaged. So no order is right in general. Averaging the inputs first answers the question "what belongs to the true input". Averaging the results answers "what happens on the average". The two questions have different answers whenever the curve bends, and the difference is $$\tfrac12 f''(a)\,u^2$$.
 
@@ -1478,7 +1480,7 @@ For deep networks the paper's answer is an experiment. It takes the ten numbers 
 
 Such networks are built from pieces that are straight, because straight pieces are easy to train. Lesson 9.5 showed why: a flat link deadens the chain of rates. So the tangent of a network holds over far longer steps than the tangent of a curve chosen at random. Hence the paper's hypothesis "that neural networks are too linear to resist linear adversarial perturbation". The first-order rule of this lesson works so well on them that it can be used against them.
 
-**Small against what?** One more check from Step 3. The paper's ε was introduced as "small enough to be discarded by the sensor", which for 8 bits is $$\tfrac{1}{255} = 0.0039$$. For the panda, .007 is of that kind. The caption says that it "corresponds to the magnitude of the smallest bit of an 8 bit image encoding" after the network's own scaling of the picture. For the digits, the paper reports "an error rate of 99.9% with an average confidence of 79.3%" at ε = .25. That is 64 brightness levels of 255, far above anything a sensor discards. A footnote gives another reason for calling it small: the digit pictures "are essentially binary", ink or no ink, and people read the changed pictures without trouble. The two meanings of "small" are different claims, and the second is about people and not about storage. Both are honest. A reader has to notice which one a given number rests on.
+**Small against what?** One more check from Step 3. The paper's ε was introduced as "small enough to be discarded by the sensor", which for 8 bits is $$\tfrac{1}{255} = 0.0039$$. For the panda, .007 is of that kind. The caption says that it "corresponds to the magnitude of the smallest bit of an 8 bit image encoding" after the network's own scaling of the picture. For the digits, the paper reports "an error rate of 99.9% with an average confidence of 79.3%" at ε = .25, for a simple classifier with one layer, and 89.4% for a deeper network. That is 64 brightness levels of 255, far above anything a sensor discards. A footnote gives another reason for calling it small: the digit pictures "are essentially binary", ink or no ink, and people read the changed pictures without trouble. The two meanings of "small" are different claims, and the second is about people and not about storage. Both are honest. A reader has to notice which one a given number rests on.
 
 **Four things for a reader.**
 

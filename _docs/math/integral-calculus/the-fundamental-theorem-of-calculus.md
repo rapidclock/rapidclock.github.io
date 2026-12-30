@@ -95,7 +95,7 @@ Each line of the tables of Stage 9 can be read from right to left. Then it says 
 
 | f(x) | F(x) | allowed for |
 | --- | --- | --- |
-| xⁿ | xⁿ⁺¹/(n + 1) | n ≠ −1 |
+| xⁿ | xⁿ⁺¹/(n + 1) | n ≠ −1, and for negative n no 0 in the stretch |
 | 1/x | ln x | x > 0 |
 | e^(kx) | e^(kx)/k | k ≠ 0 |
 | cos kx | sin(kx)/k | k ≠ 0 |
@@ -120,7 +120,7 @@ How to find F when the table does not have it is a craft of its own. Lessons 10.
 
 ### Step 5: Where everything in between has gone
 
-The proof with the constant is short, but it does not show what became of the sixty columns. This does. Cut the road into pieces and look at one of them. Gradient times length is the *rise* of the road on this piece, so it is the height at its end minus the height at its start. Now add up all the pieces:
+The proof with the constant is short, but it does not show what became of the sixty columns. This does. Cut the road into pieces and look at one of them. Gradient times length is the *rise* of the road on this piece, so it is the height at its end minus the height at its start. (With the mean gradient of the piece this is exact. Ana took the gradient in the middle, which is nearly the mean. That is where her 0.1 comes from.) Now add up all the pieces:
 
 $$\begin{aligned} &\bigl(h_1 - h_0\bigr) + \bigl(h_2 - h_1\bigr) + \bigl(h_3 - h_2\bigr) + \dots \\ &\quad + \bigl(h_n - h_{n-1}\bigr) = h_n - h_0 \end{aligned}$$
 
@@ -329,7 +329,7 @@ Together π. After half a turn of the first shaft the second has also made half 
 
 There is a second way. Lift the right-hand branch by 180°, so that the two branches join without a jump. The repaired function is an antiderivative on the whole stretch, because a constant does not change the slope. It gives −65.2° + 180° = 114.8° directly.
 
-**Close.** The two shafts are joined, so after each half turn they must be together again. ✓ The second one was ahead at first and then fell back: after 45° of the first it stands at 51.3°. The mean rate is exactly 1. And the bounds hold: 0.8 · 120° = 96° and 1.25 · 120° = 150° lie on both sides of 114.8°. ✓
+**Close.** The two shafts are joined, so after a full turn they must be together again. And the rate r repeats after 180°, so both halves of the turn are alike. So they are together after each half turn as well. ✓ The second one was ahead at first and then fell back: after 45° of the first it stands at 51.3°. The mean rate is exactly 1. And the bounds hold: 0.8 · 120° = 96° and 1.25 · 120° = 150° lie on both sides of 114.8°. ✓
 
 {% include figure.html name="ft-joint" caption="Above: the rate of the second shaft, always between 0.8 and 1.25. Below: the antiderivative of the program with its jump, and the right-hand branch lifted by 180°, which makes one unbroken curve." %}
 
@@ -434,7 +434,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (b) Fullest at 4 hours, where f goes from plus to minus. After that emptiest at 9 hours, where f goes from minus to plus. These are the rules for hills and valleys from [lesson 9.11](/math/differential-calculus/maxima-and-minima/), with f in the role of the derivative.
 
-(c) Steepest where f is furthest from 0: at 2 hours, with 4 cubic metres per hour. The bend changes where the slope of A, which is f, changes from rising to falling or back. At 2 hours f has its peak, so A changes there from a bowl to a dome. From 6 to 8 hours f is level, and A is a straight line. After 8 hours f rises, and A is a bowl.
+(c) Steepest where f is furthest from 0: at 2 hours, with 4 cubic metres per hour. The bend changes where the slope of A, which is f, changes from rising to falling or back. At 2 hours f has its peak, so A changes there from a bowl to a dome. From 6 to 8 hours f is level, and A is a straight line. After 8 hours f rises, and A is a bowl. So the bend changes a second time, from dome to bowl, with the two straight hours in between.
 
 {% include figure.html name="ft-pond2" caption="The area so far. A hill where f goes down through 0, a valley where f goes up through 0, a straight piece where f is level." %}
 
@@ -446,7 +446,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 </details>
 
-**4.** Five calculations from a homework forum. One is right. Find the mistakes in the others *before* you compute, by a sign or a size that cannot be. Then correct them.
+**4.** Five calculations from a homework forum. One is right. Find the mistakes in the others *before* you compute, by a sign or a size that cannot be. In one of them sign and size are possible, and you need another test. Then correct them.
 
 - (a) $$\displaystyle\int_{-2}^{3} \frac{dx}{x^2} = \left[-\frac1x\right]_{-2}^{3} = -\frac13 - \frac12 = -\frac56$$
 - (b) $$\displaystyle\int_0^{\pi/4} \sin 2x\,dx = \bigl[-\cos 2x\bigr]_0^{\pi/4} = 1$$
@@ -513,7 +513,7 @@ $$U(t) = 135\,t^2\,(0.2 - t) \quad\text{volts}$$
 - (b) How strong is the field in the gap?
 - (c) She repeats it and pulls in half the time, so that the voltage is 2 · U(2t). What does the recorder show now, and what does she compute? Show that *no* way of pulling changes the result.
 - (d) She pulls the coil out, waits and puts it back. The integral over the whole record should be 0. She gets 0.0006 volt-seconds. The record is 6 seconds long. What is the likely reason?
-- (e) In Problem 6 of [lesson 9.13](/math/differential-calculus/sketching-a-curve-from-its-formula/) a magnet fell through a ring. The second swing of the voltage was shorter and higher than the first, and it was claimed that the two have equal areas. Prove it.
+- (e) In Problem 6 of [lesson 9.13](/math/differential-calculus/sketching-a-curve-from-its-formula/) a magnet fell through a ring. The voltage was U = −g′, where g is the field through the ring. Far away from the ring g is as good as 0, and in the middle of the ring it is 1. The second swing of the voltage was shorter and higher than the first, and it was claimed that the two have equal areas. Prove it.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -580,7 +580,7 @@ cubic millimetres. The nut has 4π/3 · 343 = 1,437. So more than half of the sw
 
 (b) By the chain rule 160 = 4πr² · r′. At r = 7 the radius grows by 160/615.8 = 0.26 millimetres a minute, at r = 9 by 160/1,017.9 = 0.16. The time is 1,617/160 = 10.1 minutes.
 
-(c) If the side s grows by ds, the square grows only on *two* sides, if a corner is held fixed. The strips are 2s · ds. A disc grows all around by dr. To let the square grow all around, measure it from its centre: let r be half the side. The area is 4r², its derivative is 8r, and the edge is 4 · 2r = 8r. ✓ The rule "derivative of the area is the edge" holds if every point of the edge moves outwards by dr.
+(c) If the side s grows by ds, the square grows only on *two* sides, if a corner is held fixed. The strips are 2s · ds. A disc grows all around by dr. To let the square grow all around, measure it from its centre: let r be half the side. The area is 4r², its derivative is 8r, and the edge is 4 · 2r = 8r. ✓ The rule "derivative of the area is the edge" holds if the edge moves outwards by dr everywhere, measured at right angles to it.
 
 {% include figure.html name="ft-layers" caption="Left: a ball grows layer by layer, each as large as the surface that it covers. Right: a square whose side grows gets strips on two sides, a square whose half side grows gets them on all four." %}
 
@@ -694,9 +694,9 @@ The average rises exactly if today is better than *the same day a week ago*, the
 
 (a) For x > 0 the area is x, for x < 0 it is (−1) · x counted backwards, so −x: together $$A(x) = \lvert x\rvert$$. It has a corner at 0 and no slope there. So it is not an antiderivative on the whole stretch. Another one would have to be −x + C on the left and x + D on the right. It must be continuous, so C = D, and the corner is back. There is none. An integral exists, an antiderivative does not.
 
-(b) Away from 0 the rules give $$F' = 2x\sin\tfrac1x - \cos\tfrac1x$$. At 0 use the definition: $$\tfrac{F(h) - F(0)}{h} = h\sin\tfrac1h$$ goes to 0, between the walls ±h. So F′(0) = 0. But near 0 the term $$\cos\tfrac1x$$ swings between −1 and 1 without end, so F′ does not go to 0 there. F′ is bounded and has one bad place, so it is integrable by Step 4 of the last lesson. The second proof of this lesson asks for no more: the integral of F′ from −1 to 1 is F(1) − F(−1) = 2 sin 1 = 1.683.
+(b) Away from 0 the rules give $$F' = 2x\sin\tfrac1x - \cos\tfrac1x$$. At 0 use the definition: $$\tfrac{F(h) - F(0)}{h} = h\sin\tfrac1h$$ goes to 0, between the walls ±h. So F′(0) = 0. But near 0 the term $$\cos\tfrac1x$$ swings between −1 and 1 without end, so F′ does not go to 0 there. F′ is bounded and has one bad place. Put one very short piece around it. The doubt there is small, and on the rest F′ is continuous. So it is integrable, as sin(1/x) was in Problem 4 (e) of the last lesson. The second proof of this lesson asks for no more: the integral of F′ from −1 to 1 is F(1) − F(−1) = 2 sin 1 = 1.683.
 
-(c) A(x) = 0 for all x, so A′ = 0 everywhere. This equals f at the places that are not fractions, and those are exactly the places where f is continuous. At each fraction it is wrong. That is just what the first half says.
+(c) A(x) = 0 for all x, so A′ = 0 everywhere. This equals f at the places that are not fractions, and those are exactly the places where f is continuous. There the first half promises it. At each fraction it is wrong. About a place where f is not continuous the first half says nothing, and it can also go well there: the function F′ of (b) is not continuous at 0, and yet the slope of its area at 0 is F′(0).
 
 (d) From "continuous" both others follow. "Integrable" does not give an antiderivative: (a). An antiderivative does not give continuity: (b). (It does not even give integrability. The derivative of $$x^2\sin\tfrac{1}{x^2}$$ has no bound near 0.)
 
@@ -762,9 +762,9 @@ Somebody who stands on the flat pass and asks the ground "how did I get up here?
 
 $$\text{share}_i = (x_i - x_i') \int_0^1 s_i(\alpha)\,d\alpha$$
 
-Here α runs from 0 (baseline) to 1 (input), and $$s_i(\alpha)$$ says how fast F reacts at that place of the way if only feature i is moved. (The paper writes it as $$\tfrac{\partial F}{\partial x_i}$$. Stage 13 will teach this sign.)
+Here α runs from 0 (baseline) to 1 (input), and $$s_i(\alpha)$$ says how fast F reacts at that place of the way if only feature i is moved. (It is the partial derivative of [lesson 9.9](/math/differential-calculus/linear-approximation-and-error-propagation/), and the paper writes it with the same sign, $$\tfrac{\partial F}{\partial x_i}$$.)
 
-**Why the shares add up.** Along the way F is a function of α alone. In a short step dα, feature i moves by $$(x_i - x_i')\,d\alpha$$ and changes F by $$s_i$$ times as much. For small steps such changes simply add up, like the two strips of the rectangle in [lesson 9.4](/math/differential-calculus/products-and-quotients/). So the sum of all the integrands is the rate of F along the way, and the integral of a rate is the net change:
+**Why the shares add up.** Along the way F is a function of α alone. In a short step dα, feature i moves by $$(x_i - x_i')\,d\alpha$$ and changes F by $$s_i$$ times as much. For small steps such changes simply add up. That is the differential of lesson 9.9, there with two letters and here with n. So the sum of all the integrands is the rate of F along the way, and the integral of a rate is the net change:
 
 $$\text{share}_1 + \dots + \text{share}_n = F(x) - F(x')$$
 
@@ -801,7 +801,7 @@ $$\frac13 + \frac29 + \frac4{27} + \dots = \frac{1/3}{1 - 2/3} = 1$$
 
 The level pieces fill the whole length. What is left over has the length 0. So D is differentiable almost everywhere, with the slope 0. It is continuous. Its slope is discontinuous at most at the places left over, and they have measure zero. Every condition of the proposition and of its footnote holds. The integral of the slope is 0, so the share of x is 0. But D(1) − D(0) = 1. *The proposition, as it is printed, is not true.*
 
-Our second proof shows where it breaks. It needed F′ = f at *every* place. Here the whole climb takes place at the exceptional places, which have no length. What is missing is a limit for the steepness, as in [lesson 9.14](/math/differential-calculus/the-mean-value-theorem/): if F never changes by more than K times the distance, a set without length cannot hide a climb. Networks made of ReLUs and sigmoids have such a K. So the method is safe where the authors use it, and only the sentence is too generous.
+Our second proof shows where it breaks. It needed F′ = f at *every* place. Here the whole climb takes place at the exceptional places, which have no length. What is missing is a limit for the steepness, as in [lesson 9.14](/math/differential-calculus/the-mean-value-theorem/): if F never changes by more than K times the distance, a set without length cannot hide a climb. Networks made of ReLUs and sigmoids have such a K. So where the authors use the method, the shares do add up, and only the sentence is too generous. (Whether each single share is the right one is another question. Part (e) is about that.)
 
 (e) The way is $$x_1 = x_2 = \alpha$$, so the inside of the ReLU is 0 all along, and its slope is counted as 0. The first form reacts only to x₂, which gives the shares 0 and 1. The second gives 1 and 0. One function, two answers. The promise fails because the *whole way* runs along the edge on which the function has no slope. An edge has no area in the plane, so "almost everywhere" does not see it. A fair answer would be ½ and ½. This is not far-fetched: networks take the largest of several neighbouring pixels all the time, and in an even patch of an image these pixels are equal.
 

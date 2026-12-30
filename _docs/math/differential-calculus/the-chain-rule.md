@@ -233,7 +233,7 @@ $$\frac{dy}{dx} \cdot \frac{x}{y} = \left(\frac{dy}{du} \cdot \frac{u}{y}\right)
 
 > The elasticity of a chain is the product of the elasticities of its links.
 
-If 1 per cent more x gives a per cent more u, and 1 per cent more u gives b per cent more y, then 1 per cent more x gives a · b per cent more y.
+If 1 per cent more x gives $$p$$ per cent more u, and 1 per cent more u gives $$q$$ per cent more y, then 1 per cent more x gives $$p \cdot q$$ per cent more y.
 
 **The oaks, in kilograms.** Foresters estimate the mass of a tree above the ground from the diameter D of its trunk, with rules that they fit to felled and weighed trees. They have the shape of a power law, and for this page take
 
@@ -266,7 +266,7 @@ The derivative of a chain is a product, and a product can be read without being 
 
 **The sign.** A chain rises where an even number of its links fall, and falls where an odd number do. More braking is less speed, less speed is a longer journey: two falling links, and the chain from braking to journey time rises.
 
-**One level link makes the whole chain level.** If any factor is 0, the product is 0. So a chain is level wherever the inside is level, whatever the outside does. And it is level wherever the outside is level at the value that arrives.
+**One level link makes the whole chain level.** If any factor is 0, the product is 0. So a chain is level wherever the inside is level, however steep the outside is. And it is level wherever the outside is level at the value that arrives. Both sentences need two links that have a rate there. In $$\sqrt{x^2}$$ the inside is level at x = 0, but the root has no derivative at the value 0 that arrives, and the chain is $$\lvert x \rvert$$, with a corner.
 
 The function $$\sqrt{x^2 - 4x + 13}$$ shows the first case. Its derivative is
 
@@ -284,7 +284,7 @@ The function $$(x^2 - 1)^2$$ shows the second case. Its derivative is $$2\,(x^2 
 
 $$0.9^{50} = 0.0052$$
 
-half a per cent. And if all rates are near 1.1, fifty links enlarge a change by the factor $$1.1^{50} = 117$$. This is the growth by a fixed factor of lesson 4.1, with links in the place of years. A long chain passes changes on in good measure only if its rates stay close to 1 on the average. Otherwise it is numb to its input, or it is so jumpy that the smallest change of the input throws the output about.
+half a per cent. And if all rates are near 1.1, fifty links enlarge a change by the factor $$1.1^{50} = 117$$. This is the growth by a fixed factor of lesson 4.1, with links in the place of years. A long chain passes changes on in good measure only if its rates are extremely close to 1 in size, or if those above 1 make up for those below it. They have to do so by multiplication: 1.25 makes up for 0.8, but 1.5 does not make up for 0.5, since the product of the two is 0.75. Otherwise it is numb to its input, or it is so jumpy that the smallest change of the input throws the output about.
 
 {% include figure.html name="ch-long" caption="The rate of a chain of equal links, against the number of links, on a scale where each mark is ten times the one below. With a rate of 1.1 in each link the product has passed 100 after 50 links. With 0.9 it has fallen to half a per cent." %}
 
@@ -354,7 +354,7 @@ for every fraction r, wherever u is positive and differentiable. Lesson 9.4 had 
 
 - (a) How fast does the distance between you and the ambulance change 4 seconds and 1 second before it is level with you, at that moment, and 1 second and 4 seconds after it?
 - (b) Sound travels at 340 metres a second. A source whose distance from the listener changes at the rate d′ is heard at the frequency $$700 \cdot \tfrac{340}{340 + d'}$$. What do you hear at those five moments?
-- (c) How long does the slide of the pitch take? What would be different 5 metres from the road, or 80?
+- (c) The pitch slides from high to low. The slide has no sharp beginning or end, so ask: about how long does most of it take? What would be different 5 metres from the road, or 80?
 
 **Plan.** Start the clock when the ambulance is level with you. Its place along the road is then x = 25t, negative before and positive after. The distance d is the hypotenuse of a right triangle with the sides 20 and x. That makes d a chain: the time gives the place 25t, the place gives 400 + x², and the root of that is the distance. Differentiate it with the chain rule, put the times in, and then read the formula. Ignore the fraction of a second that the sound needs to reach you.
 
@@ -401,7 +401,7 @@ The width of the slide is set by z, the place along the road measured in distanc
 
 ### Example 2: Your move. A car at full power
 
-An electric car with its driver has a mass of 2,000 kilograms. Above walking pace its motor can put 150 kilowatts into the wheels at any speed. The energy of motion of a mass m at the speed v is
+An electric car with its driver has a mass of 2,000 kilograms. Except when the car is slow, its motor can put 150 kilowatts into the motion, and that number is the same at every speed. The energy of motion of a mass m at the speed v is
 
 $$E = \tfrac12\,m\,v^2$$
 
@@ -452,7 +452,7 @@ Power is force times speed. A motor of fixed power P pulls with the force $$\tfr
 
 $$\frac{dE}{dt} = 2{,}000 \cdot 40 \cdot (-8) = -640{,}000 \text{ watts}$$
 
-The brakes take out 640 kilowatts, more than four times what the motor can put in. At 20 metres a second it is 320 kilowatts. All of it becomes heat in the brakes, and at a steady deceleration the brakes work hardest at the very start.
+The brakes take out 640 kilowatts, more than four times what the motor can put in. At 20 metres a second it is 320 kilowatts. An electric car can run its motor as a generator and send some of this back into the battery, but hardly more than the motor's own 150 kilowatts. The rest becomes heat in the brakes, and at a steady deceleration they work hardest at the very start.
 
 **Check.** One second after the start of the braking the speed is 32 metres a second. The energy has gone from $$\tfrac12 \cdot 2{,}000 \cdot 40^2 = 1{,}600{,}000$$ joules to $$\tfrac12 \cdot 2{,}000 \cdot 32^2 = 1{,}024{,}000$$: a loss of 576,000 joules in one second. The rate at the start of that second was 640,000 watts and at its end 2,000 · 32 · 8 = 512,000, and 576,000 lies midway between them. ✓
 
@@ -464,7 +464,7 @@ The brakes take out 640 kilowatts, more than four times what the motor can put i
 
 ### Example 3: Off the usual path. A copy of a copy of a copy
 
-**Asked.** An office copier makes its copies a little harder than the original, so that text looks crisp. If x is the brightness of a patch on the original, from 0 for black to 1 for white, the copy shows the brightness
+**Asked.** An office copier makes its copies a little harder than the original: light tones come out lighter and dark tones darker, so that text looks crisp. If x is the brightness of a patch on the original, from 0 for black to 1 for white, the copy shows the brightness
 
 $$s(x) = 3x^2 - 2x^3$$
 
@@ -519,7 +519,7 @@ Raising a single rate to a power is right only where the value does not move fro
 - **dy over du times du over dx is cancelling, and nothing more.** It is a good memory aid, and the units really do cancel. But it hides where each rate is taken, and it does not carry over to second derivatives: Problem 13 finds a v² that no cancelling would predict. *How to notice:* write the place next to each symbol when numbers are put in.
 - **A rate that was measured at one working point holds at another.** A sensitivity or an elasticity is a rate, and it belongs to the place where it was measured. A link that passed changes on well last year can be nearly flat where it works today. *How to notice:* ask at what value of its input the number was measured, and compare with the value that arrives now.
 - **Per cents multiply along a chain for changes of any size.** They multiply for rates, which means for small changes. Ten per cent more power for the rower is 3.1 per cent less time and not 3.3. *How to notice:* when a change is more than a few per cent, push the two values through the chain themselves.
-- **A long chain behaves like one of its links.** Fifty links that each pass on 90 per cent pass on half a per cent together. *How to notice:* multiply. A product of many factors near 1 is itself near 1 only if they are extremely near.
+- **A long chain behaves like one of its links.** Fifty links that each pass on 90 per cent pass on half a per cent together. *How to notice:* multiply. A product of many factors that all lie a little below 1 is small, and one of many that all lie a little above 1 is large. Only factors on both sides of 1 can make up for each other.
 - **Where a link has no derivative, the chain has none.** The rule is silent there, and the chain can be perfectly smooth: $$\lvert x^2 \rvert$$ is x². *How to notice:* simplify first, or go back to the difference quotient.
 
 ## Your turn
@@ -759,7 +759,7 @@ At r = 0.03 that is $$-\tfrac{10}{1.03} \cdot 744.09 = -7{,}224$$ euros for each
 
 The derivative said 72.24 in both directions. It is the tangent line, and the curve bends upwards away from it: the true loss is smaller than the tangent says, and the true gain is larger. A whole percentage point is not a small step here.
 
-(d) With the exponent 30 the same steps give $$P' = -\tfrac{30}{1 + r} \cdot P$$. At 3 per cent the bond is worth $$\tfrac{1{,}000}{2.427262} = 411.99$$ euros, and the rate is $$-\tfrac{30}{1.03} = -29.1$$ per cent of the value for each percentage point. The exact price at 4 per cent is $$\tfrac{1{,}000}{3.243398} = 308.32$$, a fall of 25.2 per cent.
+(d) With the exponent 30 the same steps give $$P' = -\tfrac{30}{1 + r} \cdot P$$. At 3 per cent the bond is worth $$\tfrac{1{,}000}{2.427262} = 411.99$$ euros, and the rate is $$-\tfrac{30}{1.03} = -29.1$$ per cent of the value for each percentage point, about 120 euros. The exact price at 4 per cent is $$\tfrac{1{,}000}{3.243398} = 308.32$$, a fall of 25.2 per cent.
 
 A rise of one point in the interest rate takes about a tenth off the ten-year bond and about a quarter off the thirty-year bond. The number $$\tfrac{n}{1 + r}$$, the years to the payment divided by 1 + r, is what the trade calls the modified duration of such a bond: the per cent that it loses for each point of interest. Whoever lends for a long time at a fixed rate carries this risk.
 
@@ -919,7 +919,7 @@ $$(-1.008) \cdot \bigl(-\tfrac12\bigr) \cdot (-1) = -0.504$$
 
 </details>
 
-**10.** An online shop pays for advertising. With a euros of advertising a day it gets $$400\,\sqrt{a}$$ visitors a day. Three visitors in a hundred place an order, and an order leaves 25 euros after all other costs.
+**10.** An online shop pays for advertising. If it spends $$a$$ euros on advertising each day, it gets $$400\,\sqrt{a}$$ visitors a day. Three visitors in a hundred place an order, and an order leaves 25 euros after all other costs.
 
 - (a) Write the chain from the advertising money to the daily margin, with the unit of each rate. What does one more euro of advertising bring when the shop spends 10,000 euros a day?
 - (b) And when it spends 40,000?
@@ -960,7 +960,7 @@ Then there are 60,000 visitors and 1,800 orders, the margin is 45,000 euros, and
 **11.** Running a function backwards. Suppose that g undoes f on some interval: g(f(x)) = x for every x in it. Suppose also that both functions are differentiable.
 
 - (a) Differentiate both sides of g(f(x)) = x. What does the result say about the slopes of a function and of the function that undoes it?
-- (b) The function $$f(x) = x^3 + x$$ rises everywhere, so it takes every value exactly once, and some function g undoes it. There is no handy formula for g. Find $$g'(2)$$ and $$g'(10)$$ all the same.
+- (b) The function $$f(x) = x^3 + x$$ rises everywhere, so it takes no value twice. It has no break, and it runs from as far down to as far up as you like, so by lesson 8.7 it takes every value. So it takes every value exactly once, and some function g undoes it. There is no handy formula for g. Find $$g'(2)$$ and $$g'(10)$$ all the same.
 - (c) Use $$g'(2)$$ to estimate the solution of x³ + x = 2.1, and test your estimate.
 - (d) Take f(x) = x³, which the cube root undoes. Get the derivative of the cube root from (a). What happens at 0?
 - (e) An instrument shows the reading y = f(x) for a quantity x, and the reading can be off by 0.01. How far off can the quantity be, read back from the instrument, at a place where $$f'$$ is 5? And where it is 0.02? What does that say about using an instrument on the flat part of its curve?
@@ -1040,7 +1040,7 @@ The prediction for round 5 is 0.01 · (−0.8)⁵ = −0.0033.
 
 $$-1 < 2 - a < 1 \qquad\text{which is}\qquad 1 < a < 3$$
 
-This is the statement of the paper that lab 5 read: the slope at the fixed point is 2 − a, and the point is stable for a between 1 and 3. The lab got its 2 − a by writing out what one round does to a gap. With a derivative it is one line.
+At a = 3 the slope is exactly −1, and this reading decides nothing. Apart from that border, this is the statement of the paper that lab 5 read: the slope at the fixed point is 2 − a, and the point is stable for a between 1 and 3. The lab got its 2 − a by writing out what one round does to a gap. With a derivative it is one line.
 
 (f) $$s'(x) = 6x\,(1 - x)$$ is 0 at the fixed points 0 and 1, and 1.5 at 0.5. The middle grey pushes its neighbours away by half as much again in each copy. Black and white pull theirs in, and with a slope of 0 the pull is stronger than any fixed factor. Near 0 the curve is almost 3x², so a gap of 0.04 becomes about 3 · 0.04² = 0.0048, and that becomes about 0.00007. The true values are 0.00467 and 0.000065. The number of zeros after the point doubles with each copy.
 
@@ -1086,7 +1086,7 @@ $$H'(x) = 0.1 \cdot 2\,(1 - x^2) \cdot (-2x) = -0.4x + 0.4x^3$$
 
 $$H''(x) = -0.4 + 1.2\,x^2$$
 
-At the top, x = 0, it is −0.4 for each metre. At the foot, x = 1 or −1, it is 0.8 for each metre. H′ is 0 at all three places, so the bump joins the road without a kink.
+At the top, x = 0, it is −0.4 for each metre. At the foot, x = 1 or −1, it is 0.8 for each metre, seen from the side of the bump. H′ is 0 at all three places, so the bump joins the road without a kink. But on the flat road H″ is 0, so at the foot H″ jumps from 0 to 0.8, and the push on the wheel comes at once.
 
 (d) The speeds are 2.5, 5 and 10 metres a second, with the squares 6.25, 25 and 100.
 
@@ -1096,7 +1096,7 @@ At the top, x = 0, it is −0.4 for each metre. At the foot, x = 1 or −1, it i
 | 18 km/h | 20 m/s² | −10 m/s² |
 | 36 km/h | 80 m/s² | −40 m/s² |
 
-At 9 kilometres an hour the wheel is pushed up at the foot with half of gravity, and dips at the top with a quarter of it. At 18 it is pushed up with twice gravity, and at the top the road falls away as fast as a dropped stone, so the wheel presses on it with almost nothing. At 36 the push at the foot is eight times gravity, and at the top the road falls away four times as fast as the wheel can follow. The springs take the worst of it, and the people in the car get the rest.
+At 9 kilometres an hour the wheel is pushed up at the foot with half of gravity, and dips at the top with a quarter of it. At 18 it is pushed up with twice gravity, and at the top the road falls away as fast as a dropped stone: a cart without springs would press on it with almost nothing. At 36 the push at the foot is eight times gravity, and at the top the road falls away four times as fast as a dropped stone: a cart without springs would leave the ground. In a car the springs push the wheels down after the road and take the worst of the blow at the foot, and the people in the car get the rest.
 
 (e) Because of the v². The slope of the bump is the same for everybody, and the upward speed of the wheel goes with v. But the acceleration, which is what throws a car about, goes with the square: half the speed is a quarter of the jolt. Between walking pace and 36 kilometres an hour lies a factor of about fifty.
 
@@ -1118,7 +1118,7 @@ The first term is the bend of the road times the speed squared. The second is th
 
 A network that reads a sentence takes one word at a time. It keeps a state, which is meant to hold what matters of the words so far, and at every word it makes the new state from the old one by the same rule. After fifty words the state is the end of a chain of fifty links. To train such a network one must know how the end of the chain depends on what happened near its beginning, and that is a derivative through all fifty links.
 
-That such networks are hard to train on long sentences was known long before anybody could say plainly why. In 2013 Razvan Pascanu, Tomas Mikolov and Yoshua Bengio gave a short and clear account of the reason in "On the difficulty of training Recurrent Neural Networks", together with a remedy for half of the trouble that is in general use today. The heart of the paper is Step 6 of this lesson: a long chain is rarely moderate.
+Why such networks are hard to train on long sentences was worked out in the early 1990s, by Sepp Hochreiter in a thesis of 1991 and by Yoshua Bengio, Patrice Simard and Paolo Frasconi in a paper of 1994. In 2013 Razvan Pascanu, Tomas Mikolov and Bengio gave a short and clear account of the reason in "On the difficulty of training Recurrent Neural Networks", together with a remedy for half of the trouble that is in general use today. The heart of the paper is Step 6 of this lesson: a long chain is rarely moderate.
 
 **The model.** The paper's equation (2) is the rule for one step:
 
@@ -1138,7 +1138,7 @@ A long term component is the part of the derivative that runs through many steps
 
 $$\frac{\partial x_t}{\partial x_k} = \prod_{t \ge i > k} \frac{\partial x_i}{\partial x_{i-1}} = \prod_{t \ge i > k} W_{rec}^{T}\,\mathrm{diag}\bigl(\sigma'(x_{i-1})\bigr)$$
 
-The sign Π is the product sign of Stage 5. The first equals sign is the chain rule for a chain of t − k links: one factor for each link. The second one writes the factor out, and with one unit the factor is a number that this lesson can find. The link is $$x_i = w\,\sigma(x_{i-1}) + b$$, so its rate is
+The sign Π is the product sign of Stage 5. The first equals sign is the chain rule for a chain of t − k links: one factor for each link. The second one writes the factor out for tables. The raised T and the word diag say how the tables are to be arranged, and Stage 12 explains them. With one unit there is nothing to arrange, and the factor is a number that this lesson can find. The link is $$x_i = w\,\sigma(x_{i-1}) + b$$, so its rate is
 
 $$\frac{\partial x_i}{\partial x_{i-1}} = w\,\sigma'(x_{i-1})$$
 
@@ -1212,7 +1212,7 @@ Put in the paper's own numbers, $$x_0 = 0.5$$ and t = 50. The columns are the st
 
 For w = 1.1 the first derivative is $$50 \cdot 0.5 \cdot 1.1^{49} = 25 \cdot 106.72 = 2{,}668$$. Read as a factor, it says that 0.01 more weight moves the end by 26.7. Test it: with w = 1.11 the state after 50 steps is 92.28, and with 1.1 it is 58.70. The true change is 33.6. The tangent line is a quarter off for a step of one hundredth. Only for a step of 0.001 does it come close, 2.67 against the true 2.73. That is what the huge second derivative means: the slope is valid only for a hair's breadth around the place where it was taken.
 
-**The remedy.** A search such as the one in lesson 9.3 corrects a weight by a small multiple of the derivative. With a derivative of 2,668 and the multiple 0.01 the correction is 26.7. The weight lands at a place that has nothing to do with the one where the slope was measured, and the search has thrown away what it had learned. The paper's Algorithm 1 is three lines against this. With ĝ for the gradient and ‖ĝ‖ for its norm, it reads:
+**The remedy.** A search such as the one in lesson 9.3 corrects a weight by a small multiple of the derivative. With a derivative of 2,668 and the multiple 0.01 the correction is 26.7. The weight lands at a place that has nothing to do with the one where the slope was measured, and the search has thrown away what it had learned. The paper's Algorithm 1 is three lines against this. With θ for all the weights together, ĝ for the gradient and ‖ĝ‖ for its norm, it reads:
 
 $$\begin{aligned} \hat g &\leftarrow \frac{\partial E}{\partial \theta} \\[4pt] \text{if } \lVert \hat g \rVert \ge \text{threshold:} \quad \hat g &\leftarrow \frac{\text{threshold}}{\lVert \hat g \rVert}\,\hat g \end{aligned}$$
 
@@ -1222,9 +1222,9 @@ The method is called gradient clipping, and nearly every program that trains a l
 
 **What a reader of papers takes from this.** Three things.
 
-First, the equation with the product sign and the tables is this lesson's rule and nothing more. When a paper states a result for tables of numbers, work it for one number first. The authors did.
+First, for a single unit the equation with the product sign is this lesson's rule and nothing more. With many units the tables also add up the many roads of Step 7, but the idea, one factor for each link, is the same. When a paper states a result for tables of numbers, work it for one number first. The authors did.
 
-Second, read "necessary" and "sufficient" as the two different claims that they are, and try a case between them. The unit with the weight 2 meets the necessary condition for an explosion, and its derivative vanishes from one start and explodes from another. A reader who took the condition for a prediction would have been wrong half the time.
+Second, read "necessary" and "sufficient" as the two different claims that they are, and try a case between them. The unit with the weight 2 meets the necessary condition for an explosion, and in the long run its derivative vanishes from every start but one. Only at exactly 0 does it explode, and close to 0 it grows for a while first. A reader who took the condition for a prediction would have been wrong almost everywhere.
 
 Third, the factor in every link is the weight times the slope of the unit's function at the input that the unit has just received. That is the debt of lesson 9.2, which said that a unit is corrected in proportion to that slope and left the reason open. The reason is the chain rule: the slope is one factor of the product, and where it is 0 the product is 0. Problem 7 met the same fact in a single unit.
 
@@ -1314,7 +1314,7 @@ copies  chain    power     chain    power     chain    power
 
 The first block is the chain of Step 4: three rounds of v → 4v(1 − v), with the rates 2.4, −1.12 and −3.3728. Their product agrees with a symmetric difference quotient to every digit shown.
 
-The second block is the copier of Example 3. For three patches of grey it prints the true factor by which a small difference of tone is passed on, and beside it the wrong turn of that example: the rate of the first copy, raised to the number of copies. For the patch 0.30 the two part at the second copy. After three copies the chain passes on 0.81 of a difference where the power promises 2.00, and after six copies it passes on nothing that four decimals can show. For the patch 0.45 the two stay together a little longer and then part as well. Only for 0.50 are they equal in every row. Mid-grey is a fixed point of the curve, every copy works at the same place, and there, and only there, "the rate to the n-th power" is right.
+The second block is the copier of Example 3. For three patches of grey it prints the true factor by which a small difference of tone is passed on, and beside it the wrong turn of that example: the rate of the first copy, raised to the number of copies. For the patch 0.30 the two part at the second copy. After three copies the chain passes on 0.81 of a difference where the power promises 2.00, and after six copies it passes on nothing that four decimals can show. For the patch 0.45 the two stay together a little longer and then part as well. Only for 0.50 are they equal in every row. Mid-grey is a fixed point of the curve, so every copy works at the same place, and "the rate to the n-th power" is right. Of all the greys it is the only one. Pure black and pure white are the other two fixed points, with the rate 0.
 
 **Your turn.** The rule v → 4v(1 − v) is the standard example of a rule whose results cannot be forecast for long. Measure how long. Take the two starts 0.2 and 0.2 + 10⁻¹⁰. For 5, 10, 15 and so on up to 45 rounds print the size of the product of the rates, the gap between the two results that the product predicts, and the true gap. How long does the prediction hold, and what does a forecast of ten more rounds cost?
 

@@ -119,7 +119,7 @@ With x² e⁻ˣ one round leaves 2x e⁻ˣ. That is better but not yet done, so 
 | − | 2 | e⁻ˣ |
 | + | 0 | −e⁻ˣ |
 
-Multiply each entry on the left by the one *a line lower* on the right, with alternating signs:
+Multiply each entry on the left by the one *a line lower* on the right. The sign is the one in the line of the right-hand factor, so x² gets +, 2x gets − and 2 gets +:
 
 $$\begin{aligned} & \int x^2 e^{-x}\,dx \\[4pt] &\quad = x^2 \cdot (-e^{-x}) - 2x \cdot e^{-x} + 2 \cdot (-e^{-x}) \\[4pt] &\quad = -(x^2 + 2x + 2)\,e^{-x} + C \end{aligned}$$
 
@@ -157,7 +157,7 @@ Then you can move a derivative *free of charge*. That is worth a lot if one of t
 
 ## Where the formula comes from
 
-**The proof.** Let u and v have continuous derivatives on the whole stretch from a to b. Then uv is an antiderivative of u′v + uv′, by the product rule. The fundamental theorem gives the bracket, and the integral of a sum is the sum of the integrals. That is all. But look at the condition: *on the whole stretch*. If u or v jumps somewhere between a and b, then uv is not an antiderivative there, and the formula is false as it stands. Example 3 shows what that costs.
+**The proof.** Let u and v have continuous derivatives on the whole stretch from a to b. Then uv is an antiderivative of u′v + uv′, by the product rule. The fundamental theorem gives the bracket, and the integral of a sum is the sum of the integrals. That is all. But look at the condition: *on the whole stretch*. If u or v jumps somewhere between a and b, then uv is not an antiderivative there, and the formula is false as it stands. Example 3 shows what that costs. A mere *corner* does no harm. Cut the stretch at the corner and use the formula on both sides. Each side has a bracket there, but uv has the same value in both, once as an upper end and once as a lower one, so they cancel.
 
 **The same for numbers in a list.** You need no calculus to see the core. Ten people sit in a waiting room. After one hour 7 are still there, after two hours 4, after three hours 3. How many hours have they spent there in these three hours?
 
@@ -484,7 +484,7 @@ A loss of 3,072 euros, although the price is where it was.
 
 - (a) The distance is ∫ v dt, with v′ = a and v(0) = 0. Use parts, with the factor 1 and with the constant chosen so that the bracket is 0 at both ends. Show that $$x(T) = \displaystyle\int_0^T (T - t)\,a(t)\,dt$$. What does it say in words?
 - (b) The journey takes 100 days. The engine gives 0.0005 metres per second squared, and the fuel lasts for 10 days. How far does the probe get if it pushes on the first 10 days, and how far if it pushes on the last 10?
-- (c) The probe has to be at rest again when it arrives. It pushes for 10 days at the start and brakes for 10 days at the end. How far does it get now?
+- (c) The probe has to be at rest again when it arrives. It gets twice the fuel, pushes for 10 days at the start and brakes for 10 days at the end. How far does it get now?
 - (d) What was so practical about (a), compared with integrating twice?
 
 <details class="check" markdown="1">
@@ -726,7 +726,7 @@ $$-\int p'\,\psi\,dx = -\Bigl[p\,\psi\Bigr] + \int p\,\psi'\,dx$$
 
 If the bracket is 0 at both ends, the mean of ψ′ remains. A mean over p can be replaced by the mean over the readings, and p has disappeared.
 
-(b) ψ = −λx, ψ′ = −λ. J is −λ + ½λ² · (mean of x²). The derivative −1 + λ · (mean of x²) is 0 for λ = 1/(mean of x²). That is the usual result: the width of the bell is the mean square of the readings. The usual way needs Z = √(2π/λ). This way does not.
+(b) ψ = −λx, ψ′ = −λ. J is −λ + ½λ² · (mean of x²). The derivative −1 + λ · (mean of x²) is 0 for λ = 1/(mean of x²). That is the usual result. The bell reaches from the middle to its steepest place in 1/√λ, and the square of this width is the mean square of the readings. The usual way needs Z = √(2π/λ). This way does not.
 
 (c) ψ = −4a x³ and ψ′ = −12a x². J is −12a m₂ + 8a² m₆, where m₂ and m₆ are the means of x² and x⁶. The derivative is −12 m₂ + 16a m₆, so a = 12 m₂/(16 m₆) = ¾ m₂/m₆ ✓.
 
@@ -748,7 +748,7 @@ The squares are 1.44, 0.16, 0.25, 2.56, 0.09, their mean is 0.9. The sixth power
 
 Optional. Nothing later depends on it.
 
-Part (c) with more readings. The program draws numbers whose density is proportional to $$e^{-0.5x^4}$$ and estimates the 0.5 from them, without ever calculating an area.
+Part (c) with more readings. The program draws numbers whose density is proportional to $$e^{-0.5x^4}$$ and estimates the 0.5 from them, without ever calculating an area. (To draw them, it picks an x evenly between −3 and 3 and keeps it with the probability $$e^{-0.5x^4}$$. So it keeps many where the curve is high and few where it is low.)
 
 ```python
 import math

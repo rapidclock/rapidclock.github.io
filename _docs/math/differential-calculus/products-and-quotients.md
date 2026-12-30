@@ -174,7 +174,7 @@ One gap is left in this argument. It took for granted that $$\tfrac1v$$ has a de
 
 Read the rule piece by piece.
 
-**The minus.** When v rises, $$\tfrac1v$$ falls. Always. A reciprocal turns every climb into a descent.
+**The minus.** When v rises, $$\tfrac1v$$ falls. That is so for negative v as well, as long as v does not pass through zero on the way. A reciprocal turns every climb into a descent.
 
 **The per cents.** Divide by $$\tfrac1v$$, which is the same as multiplying by v: the relative rate of $$\tfrac1v$$ is $$-\tfrac{v'}{v}$$. The reciprocal loses the per cent that v gains. When v goes from 50 to 51, up 2 per cent, $$\tfrac1v$$ goes from 0.02 to 0.0196, down 1.96 per cent.
 
@@ -222,13 +222,13 @@ $$\frac{(u/v)'}{u/v} = \frac{u'}{u} - \frac{v'}{v}$$
 
 > The relative rate of a quotient is the relative rate of the top minus the relative rate of the bottom.
 
-A ratio rises exactly when its top grows faster in per cent than its bottom. Income for each head rises when income grows faster in per cent than the number of heads. An economy that grows by 2 per cent while its population grows by 3 per cent gets poorer for each person by about 1 per cent a year, and no one in it needs to earn less than before.
+A ratio of two positive quantities rises exactly when its top grows faster in per cent than its bottom. Income for each head rises when income grows faster in per cent than the number of heads. An economy that grows by 2 per cent while its population grows by 3 per cent gets poorer for each person by about 1 per cent a year, and no one in it needs to earn less than before.
 
 **A second reading: the newcomers.** Where the bottom changes, the quotient rule can be written in another way. Check it by multiplying out:
 
 $$\left(\frac{u}{v}\right)' = \frac{v'}{v}\left(\frac{u'}{v'} - \frac{u}{v}\right)$$
 
-In the bracket stand two ratios. $$\tfrac{u}{v}$$ is the ratio of what is there: the average. $$\tfrac{u'}{v'}$$ is the ratio of what is being added: so much more top for each bit more bottom. Economists call it the marginal ratio. The rule says that a ratio moves towards the ratio of what is being added, and that it moves as fast as the bottom grows in relative terms.
+In the bracket stand two ratios. $$\tfrac{u}{v}$$ is the ratio of what is there: the average. $$\tfrac{u'}{v'}$$ is the ratio of what is being added: so much more top for each bit more bottom. Economists call it the marginal ratio. The rule says that a ratio moves towards the ratio of what is being added, and that it moves as fast as the bottom grows in relative terms. When the bottom shrinks, $$v'$$ is negative, and the ratio moves away from the ratio of what is being taken out: if a pupil above the average leaves, the average falls.
 
 Everyone knows this rule from averages. The average mark of a class rises when the new pupil is above the average and falls when she is below it, and one new pupil moves the average of a small class more than that of a large one. The quotient rule is that piece of common sense, for quantities that change smoothly.
 
@@ -254,7 +254,7 @@ And the half second? A vehicle that brakes steadily at the rate a from the speed
 
 $$\frac{v^2}{2a} \le g \qquad\text{which is}\qquad \frac{g\,a}{v^2} \ge \frac12 \qquad\text{which is}\qquad T' \ge -\frac12$$
 
-So the instructor was right, and nothing in the argument is about aircraft. A driver, a cyclist or a ferry closing on a quay stops in time exactly when the time to contact shrinks by less than half a second in each second. The gap and the speed need not be known separately. Their quotient and its rate are enough. Problem 10 shows that an eye can read both of these from the picture it sees, and Problem 13 follows the three landings to their ends.
+So the instructor was right, and nothing in the argument is about aircraft. A driver, a cyclist or a ferry closing on a quay, with a braking that stays as it is, stops in time exactly when the time to contact shrinks by no more than half a second in each second. The gap and the speed need not be known separately. Their quotient and its rate are enough. Problem 10 shows that an eye can read both of these from the picture it sees, and Problem 13 follows the three landings to their ends.
 
 The percentages give the same answer faster. On the damp runway the top of T loses $$\tfrac{60}{1{,}500}$$, which is 4 per cent, in each second. The bottom loses $$\tfrac{1.2}{60}$$, 2 per cent. So T loses 4 − 2 = 2 per cent of 25 seconds each second: half a second.
 
@@ -264,7 +264,7 @@ A quotient has a level tangent line where the top of its derivative is zero:
 
 $$u'v = u\,v'$$
 
-Divide both sides by uv, and the condition reads $$\tfrac{u'}{u} = \tfrac{v'}{v}$$: top and bottom grow by the same per cent. A quotient is level where its top and its bottom keep pace. Before that place the top grows faster and the quotient climbs. After it the bottom grows faster, and the quotient falls, although the top may still be rising.
+Where u is not zero, divide both sides by uv, and the condition reads $$\tfrac{u'}{u} = \tfrac{v'}{v}$$: top and bottom grow by the same per cent. A quotient is level where its top and its bottom keep pace. If both are positive and the top grows faster before that place and the bottom after it, the quotient climbs and then falls, although the top may still be rising: the place is a hill. The other way round, it is a valley.
 
 **The tablet.** Lesson 9.2 modelled the level of a painkiller in the blood by $$C(t) = \tfrac{20t}{t^2 + 4}$$ and found its derivative from the definition, in half a page. The quotient rule, with the top 20t and the bottom t² + 4:
 
@@ -298,7 +298,7 @@ The godwit of lesson 9.3 shows it. Her power was $$P(v) = \tfrac{81}{v} + 0.0016
 
 ### Step 6: Choose the road before you walk
 
-The two rules always work. They are not always the shortest way, and the longer the way, the more slips. Look at the function first.
+The two rules work wherever both parts have a derivative and no bottom is zero. They are not always the shortest way, and the longer the way, the more slips. Look at the function first.
 
 | function | cheaper as | derivative |
 | --- | --- | --- |
@@ -320,7 +320,7 @@ Three habits keep the long cases safe.
 
 - **Write u, v, u′ and v′ in a small list before you combine them.** Most slips are made by doing two things in one line.
 - **Leave the bottom as a square, and factor the top.** The zeros of the top are the level places, and its sign is the sign of the derivative.
-- **Check one value with a difference quotient.** It takes half a minute, and a sign slip in the top cannot survive it.
+- **Check one value with a difference quotient.** It takes half a minute, and a sign slip in the top hardly ever survives it. Avoid x = 0: there the term with the wrong sign is often zero, and the slip does not show.
 
 ### Step 7: Where these rules stop
 
@@ -336,7 +336,7 @@ It is the power rule, with one more factor at the end: the rate of the inside. F
 
 **An exponent that moves.** 2ˣ is still neither a product of a fixed number of factors nor a quotient. Lesson 9.6.
 
-**A factor without a derivative.** The rules promise a derivative of the product where both factors have one. Where a factor has none, the rules say nothing at all, and that is not the same as saying that the product has none. The function $$x \cdot \lvert x \rvert$$ is x² on the right of 0 and −x² on the left. The factor $$\lvert x \rvert$$ has a corner at 0. The product has the difference quotient $$\tfrac{h\,\lvert h \rvert}{h} = \lvert h \rvert$$ there, which goes to 0. It is as smooth at 0 as a function can be, with a level tangent line. When a rule is silent, go back to the definition.
+**A factor without a derivative.** The rules promise a derivative of the product where both factors have one. Where a factor has none, the rules say nothing at all, and that is not the same as saying that the product has none. The function $$x \cdot \lvert x \rvert$$ is x² on the right of 0 and −x² on the left. The factor $$\lvert x \rvert$$ has a corner at 0. The product has the difference quotient $$\tfrac{h\,\lvert h \rvert}{h} = \lvert h \rvert$$ there, which goes to 0. So the product has a derivative at 0, and its tangent line there is level. (The corner is not gone. It has moved into the derivative, which is $$2\,\lvert x \rvert$$.) When a rule is silent, go back to the definition.
 
 **A bottom that reaches zero.** The quotient rule holds where v is not zero. Where v is zero the quotient does not exist, and on the two sides of such a place it behaves like two different functions. A statement such as "the derivative is negative, so the quotient keeps falling" holds on each side and not across the gap. Problem 4 has a hill that lies below its valley for this reason.
 
@@ -461,7 +461,7 @@ She can use up to 59 centimetres.
 
 *A level top is forgiving.* Between 0.4 and 0.6 metres the power stays between 11.85 and 12 watts. It changes by little more than one part in a hundred, because the derivative is zero in the middle of that stretch. Over the same stretch the watts on each metre go from 29.6 down to 19.8, a drop of a third. A quantity near its best value does not care much about small changes. That leaves the choice free to be made by the quantities that do care.
 
-*The rule behind (a).* Write R for the resistance of whatever is connected and r for that of the source, and the power is $$\tfrac{144\,R}{(R + r)^2}$$, with the derivative $$\tfrac{144\,(r - R)}{(R + r)^3}$$. It is zero at R = r for every source. A source gives the most power to a load of its own resistance, and then it wastes as much as it delivers. A power station never works at that point. A radio aerial always does, because the faint signal is all it has.
+*The rule behind (a).* Write R for the resistance of whatever is connected and r for that of the source, and the power is $$\tfrac{144\,R}{(R + r)^2}$$, with the derivative $$\tfrac{144\,(r - R)}{(R + r)^3}$$. It is zero at R = r for every source. A source gives the most power to a load of its own resistance, and then it wastes as much as it delivers. A power station never works at that point. A radio aerial often works near it, because the faint signal is all it has.
 
 **Answer:** (a) The most power is 12 watts, at 0.5 metres, where the wire has the 3 ohms of the pack. (b) The share is $$\tfrac{2x}{2x + 1}$$. It rises with every added length and is one half at 0.5 metres. (c) The watts on each metre are $$\tfrac{96}{(2x + 1)^2}$$, and they fall with every added length. (d) At most 0.595 metres.
 
@@ -570,13 +570,13 @@ In a calm year the same formula is harmless. With wages up 4 per cent and prices
 ## What people get wrong
 
 - **The derivative of a product is the product of the derivatives, and the same for a quotient.** The product of the rates is the corner of the rectangle, the one piece that fades. The quotient of the rates is not even a rate: for the landing it was 50 seconds, the time until the aircraft stands. *How to notice:* the unit is wrong. And the smallest test fails: x · x has the derivative 2x, and 1 · 1 is 1.
-- **The minus in the quotient rule can stand in front of either term.** It belongs to the term with $$v'$$. With the terms swapped, every hill becomes a valley. *How to notice:* let only the top change. A quotient with a growing top and a fixed bottom grows, so $$u'$$ must carry the plus. Or put in u = v: the result must be 0.
+- **The minus in the quotient rule can stand in front of either term.** It belongs to the term with $$v'$$. With the terms swapped, every hill becomes a valley. *How to notice:* let only the top change. A quotient with a growing top and a fixed bottom grows, so $$u'$$ must carry the plus. The test with u = v does not help here: with the terms swapped the result is 0 as well. It catches only a plus in the middle.
 - **The bottom of the quotient rule is v.** It is v². *How to notice:* try $$\tfrac1x$$, whose derivative you know to be $$-\tfrac{1}{x^2}$$. Or try one value: a formula with a missing square can agree with the right one at a single lucky place, as in Problem 5, so try a second.
 - **A quotient is level where its top is level.** It is level where top and bottom grow by the same per cent. The top of the tablet's curve, 20t, never stops rising, and the level in the blood still peaks at two hours. *How to notice:* set the whole top of the derivative, $$u'v - u\,v'$$, to zero, and not $$u'$$.
 - **A fraction calls for the quotient rule.** A single power in the bottom divides out. A constant on top is a constant factor. A top of the same degree as the bottom can be divided first. Each of these is shorter and has fewer places for a slip. *How to notice:* look at the function for five seconds before you write. If the quotient rule gives a top in which nearly everything cancels, there was a shorter road.
 - **An average that falls means that the newest value is falling.** It means that the newest value is below the average. The cost of the next megawatt can rise for a long time while the average cost still falls, as long as the first stays below the second. *How to notice:* compare the rate with the average, never with what the rate was before.
 - **Per cents add and subtract for changes of any size.** They add and subtract for rates. For changes the corner is back: plus 20 per cent and minus 20 per cent make minus 4, and 80 per cent over 60 per cent is 12.5 and not 20. *How to notice:* multiply two of the per cents. If the result matters to you, multiply and divide the factors instead.
-- **Where a rule cannot be used, there is no derivative.** The rules promise a derivative when both parts have one. When a part has none, they promise nothing either way. $$x \cdot \lvert x \rvert$$ is smooth at 0 although one factor has a corner there. *How to notice:* the rule broke down, so go back to the difference quotient.
+- **Where a rule cannot be used, there is no derivative.** The rules promise a derivative when both parts have one. When a part has none, they promise nothing either way. $$x \cdot \lvert x \rvert$$ has a derivative at 0 although one factor has a corner there. *How to notice:* the rule broke down, so go back to the difference quotient.
 - **A derivative of one sign means that the function goes one way.** On an interval, yes. A quotient whose bottom passes through zero lives on two intervals, and it can fall on both and still be higher on the second. *How to notice:* mark the zeros of the bottom before you compare two values, and compare only values on the same side.
 
 ## Your turn
@@ -675,7 +675,7 @@ so the derivative is $$\frac{1 - x}{2\sqrt{x}\,(x + 1)^2}$$.
 
 (c) Top and bottom have the same degree, so divide first: 4x + 3 = 2(2x − 1) + 5, and the function is $$2 + \tfrac{5}{2x - 1}$$. The 2 leaves nothing. The reciprocal rule with $$v' = 2$$ gives $$-\tfrac{10}{(2x - 1)^2}$$.
 
-(d) $$3x^{-4}$$ gives $$-12x^{-5} = -\tfrac{12}{x^5}$$. The quotient rule would give the same after eight terms.
+(d) $$3x^{-4}$$ gives $$-12x^{-5} = -\tfrac{12}{x^5}$$. The quotient rule would give the same by a detour, $$\tfrac{0 \cdot x^4 - 3 \cdot 4x^3}{x^8}$$, which still has to be shortened.
 
 (e) The top is (x − 3)(x + 3). For every x except 3 the function is x + 3, and the derivative is 1. At x = 3 the function does not exist, and neither does a derivative.
 
@@ -987,7 +987,7 @@ The numbers 1, 2, 1 and 1, 3, 3, 1 are rows of Pascal's triangle from lesson 5.8
 - (a) Differentiate p with the rule for three factors, and find $$p'(1)$$, $$p'(2)$$ and $$p'(4)$$ without multiplying anything out.
 - (b) State what you have seen as a rule for a polynomial with zeros r₁, r₂, r₃. What do the signs of the three values say about the graph?
 - (c) Divide the result of (a) by p. What does the formula say in the language of Step 2?
-- (d) Lesson 5.11 split $$\tfrac{1}{p(x)}$$ into $$\tfrac{A}{x - 1} + \tfrac{B}{x - 2} + \tfrac{C}{x - 4}$$ with the cover-up rule. Find A, B and C, and compare them with (a).
+- (d) By the method of lesson 5.11, split $$\tfrac{1}{p(x)}$$ into $$\tfrac{A}{x - 1} + \tfrac{B}{x - 2} + \tfrac{C}{x - 4}$$ with the cover-up rule. Find A, B and C, and compare them with (a).
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -1060,7 +1060,7 @@ While the aircraft moves, $$\tfrac{a}{v}$$ is positive. So k grows when it is ab
 
 For the instructor's rule that is good news twice. The verdict can be read at any moment of a steady braking, not only at touchdown, because it never flips. And it becomes clearer with every second.
 
-(f) The trouble is a bottom that reaches zero. Turn the fraction over and show $$\tfrac{v}{g}$$: the share of the remaining runway that is used up in each second. At touchdown it is 0.04. When the aircraft stops short it goes to 0, and nothing blows up. It grows without bound only when g goes to zero with v still positive, at the end of the runway, which is the one place where a display ought to scream. When a ratio has a part that can reach zero in ordinary use, put that part on top.
+(f) The trouble is a bottom that reaches zero. Turn the fraction over and show $$\tfrac{v}{g}$$: the share of the remaining runway that is used up in each second. At touchdown it is 0.04. When the aircraft stops short it goes to 0, and nothing blows up. It grows without bound only when g goes to zero, at the end of the runway, which is the one place where a display ought to scream. (That includes the landing of (b), which stops exactly there: its display is $$\tfrac{2}{50 - t}$$.) When a ratio has a part that can reach zero in ordinary use, put that part on top.
 
 {% include figure.html name="pq-count" caption="The countdown during the three landings. With the braking that is just enough, it is a straight line that falls half a second in each second. With weaker braking it bends down and reaches zero at the end of the runway. With stronger braking it bends up, has its lowest value after 20 seconds and then grows without bound as the aircraft comes to rest." %}
 
@@ -1116,7 +1116,7 @@ Now put in the α of the book. With $$\alpha = \tfrac{1}{\beta^2 + 1}$$ the othe
 
 $$\frac{R^2}{P^2} = \beta^2 \qquad\text{and}\qquad \frac{R}{P} = \beta$$
 
-**What the calculation found.** The two derivatives are equal where R ÷ P = β. The sentence in the book says P/R = β. In the edition that the author has put online, the ratio in that sentence is upside down.
+**What the calculation found.** The two derivatives are equal where R ÷ P = β. The sentence in the book says P/R = β. In the edition that the author has put online, the ratio in that sentence is upside down. (The definition quoted above also speaks of "the P/R ratio". It can stand, because it names no value: at the balance, P/R is $$\tfrac{1}{\beta}$$. Only the later sentence names one.)
 
 A calculation that contradicts a printed sentence may be the one that is wrong, so test it with numbers. Take β = 2, which gives α = 0.2.
 

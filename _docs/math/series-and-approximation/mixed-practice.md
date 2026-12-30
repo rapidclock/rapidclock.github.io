@@ -114,7 +114,7 @@ That is 4/3 rounds, or 8/3 tosses.
 
 (a) √(1 + u) = 1 + u/2 − u²/8 + … with u = s². For u below 1 the signs alternate and the terms fall. So the app is too long, by at most s⁴/8.
 
-(b) s⁴/8 ≤ 0.001 gives s⁴ ≤ 0.008, so s ≤ 0.299. That is a slope of 30 per cent, or 17 degrees. Few trails are steeper for long.
+(b) s⁴/8 ≤ 0.001 gives s⁴ ≤ 0.008, so s ≤ 0.299. (That is what the guarantee promises. The true border is 0.302.) That is a slope of 30 per cent, or 17 degrees. Few trails are steeper for long.
 
 (c) 12,000 · 0.25²/2 = 375 metres. Exactly: 12,000 · 0.030776 = 369 metres. The app is 6 metres off. The bound says 5.9, and the difference is 5.7 ✓.
 
@@ -177,7 +177,7 @@ That is 0.2 · 10 · 0.003/0.25 = 0.024 microtesla. It is weaker by the factor d
 
 (c) The order d/r: −1 − 2 + 3 = 0 (with the signs −, −, +). It cancels as well. The order d²/r²: −1 − 4 + 9 = 4. So the field is 0.2 · I · 4d²/r³ = 0.00058 microtesla. *Each cancellation costs one more power of d/r.*
 
-(d) No. The ring adds up both currents, and they cancel almost completely. You have to put it around one of the wires. This is also how the safety switch in a house works. If the sum is *not* 0, some current is taking another way home, perhaps through a person.
+(d) No. The ring adds up all currents that run through it, wherever they run. Ten amperes in and ten amperes back make 0, and here the distance d does not matter. You have to put the ring around one of the wires. This is also how the safety switch in a house works. If the sum is *not* 0, some current is taking another way home, perhaps through a person.
 
 **Check.** By machine: 0.02386 for (b), 0.00056 for (c) ✓.
 
@@ -251,7 +251,7 @@ $$1 - 1 + \frac1{2!} - \frac1{3!} + \dots \pm \frac1{n!}$$
 
 - (a) How high will it be? How many cubes does it take for 10 metres? Lesson 10.13 found that 1 + 1/√2 + … + 1/√N is about 2√N − 1.46.
 - (b) How large is the surface of all cubes together?
-- (c) How much concrete is needed for the endless tower? First show that it is less than 3 cubic metres. Then find it to three places, with ten cubes and a tail. The first ten bring 1.99534.
+- (c) How much concrete is needed for the endless tower? First show that it is less than 3 cubic metres. Then find it with a miss of less than one thousandth, from ten cubes and a tail. The first ten bring 1.99534.
 - (d) The city's lawyer says: "Infinitely high, but 2.6 cubic metres? One of the two is wrong." What do you say?
 
 {% include figure.html name="mix11-tower" caption="The first twelve cubes of the tower. They get smaller, but so slowly that the tower never stops growing." %}
@@ -265,13 +265,13 @@ $$1 - 1 + \frac1{2!} - \frac1{3!} + \dots \pm \frac1{n!}$$
 
 (b) A cube with the side 1/√n has the surface 6/n. That is six times the harmonic series. No value either.
 
-(c) The volumes are 1/n^1.5. The exponent is above 1. A bound: 1 plus the integral of x^(−1.5) from 1 on, and that is 1 + 2 = 3. Closer: the tail from the eleventh cube on is about the integral from 10.5 on, 2/√10.5 = 0.61721. Together 2.61255. (Exactly: 2.61238.)
+(c) The volumes are 1/n^1.5. The exponent is above 1. A bound: 1 plus the integral of x^(−1.5) from 1 on, and that is 1 + 2 = 3. Closer: the tail from the eleventh cube on is about the integral from 10.5 on, 2/√10.5 = 0.61721. Together 2.61255. How sure is that? The curve is bent upwards, so this tail is a little too large. The straight lines of lesson 11.8 give one that is too small, the area from 11 on and half of the eleventh cube: 2/√11 + ½ · 1/11^1.5 = 0.61673. So the volume lies between 2.6120 and 2.6126. (Exactly: 2.61238.)
 
 (d) Both are right. A length, an area and a volume have different exponents, and the border runs between them. The small cubes add a lot to the height and nearly nothing to the weight. In reality the lawyer can sleep well. After a million cubes the side is a millimetre, and the tower is only 2 kilometres high.
 
 **Check.** 32 cubes give 9.94 metres, 33 give 10.12 ✓.
 
-**Answer:** (a) No limit, 33 cubes for 10 metres. (b) No limit. (c) 2.613 cubic metres. (d) Both are right.
+**Answer:** (a) No limit, 33 cubes for 10 metres. (b) No limit. (c) Between 2.6120 and 2.6126 cubic metres. (d) Both are right.
 
 </details>
 
@@ -280,7 +280,7 @@ $$1 - 1 + \frac1{2!} - \frac1{3!} + \dots \pm \frac1{n!}$$
 - (a) Show that √2 = $$1.4 \cdot \bigl(1 - \tfrac{1}{50}\bigr)^{-1/2}$$.
 - (b) Use the first five terms of the binomial series.
 - (c) How large is the miss at most?
-- (d) Do the same for √3, starting with 7/4. Four terms are enough here.
+- (d) Do the same for √3, starting with 7/4. Take four terms. How many digits are right?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -297,11 +297,11 @@ That is 1.01015254375. Times 1.4: 1.41421356125.
 
 (c) All terms are positive, so you need the geometric cap. The next term is (63/256) · 0.02⁵ = 7.9 · 10⁻¹⁰. Each later one is less than 0.02 times the one before. So the miss is at most 1.4 · 7.9 · 10⁻¹⁰/0.98 = 1.2 · 10⁻⁹, and the true value lies above. With this next term you get 1.4142135624, and that is right to the last digit.
 
-(d) 49/16 = 3 · 49/48, so √3 = 1.75 · (1 + 1/48)^(−½). The terms are 1 − 0.0104167 + 0.0001628 − 0.0000028 = 0.9897433. Times 1.75: 1.7320507. (True: 1.7320508.)
+(d) 49/16 = 3 · 49/48, so √3 = 1.75 · (1 + 1/48)^(−½). The terms are 1 − 0.0104167 + 0.0001628 − 0.0000028 = 0.9897433. Times 1.75: 1.7320507. The first term that was left out is 1.75 · (35/128)/48⁴ = 0.00000009. The signs alternate, so the miss is smaller than that, and the true value lies above. Seven digits are right. (True: 1.7320508.) For ten digits you need six terms.
 
 **Check.** √2 = 1.41421356237 ✓.
 
-**Answer:** (b) 1.41421356125. (c) At most 1.2 · 10⁻⁹. (d) 1.7320507.
+**Answer:** (b) 1.41421356125. (c) At most 1.2 · 10⁻⁹. (d) 1.7320507, and seven digits are right.
 
 </details>
 
@@ -350,7 +350,7 @@ That is 1.01015254375. Times 1.4: 1.41421356125.
 
 (b) 1.645 times the energy of the first one.
 
-(c) The tail after N echoes is about 1/(N + ½). It must be 1 per cent of 1.645, that is 0.01645. So N = 60. That takes 12 seconds, and by then they are far too weak to hear.
+(c) The tail after N echoes is about 1/(N + ½). It must be 1 per cent of 1.645, that is 0.01645. So N + ½ = 60.8. After 60 echoes a hair is missing, after 61 it is done. That takes 12 seconds, and by then they are far too weak to hear.
 
 (d) On paper it does. 1 + ½ + ⅓ + … has no value. But it grows like ln N. After a minute of clapping, with 300 echoes, the sum is only about 6.3. To get to 20 you would have to clap for more than a year. "Infinitely loud" is true and means nothing.
 
@@ -358,7 +358,7 @@ That is 1.01015254375. Times 1.4: 1.41421356125.
 
 **Check.** ln 300 + 0.577 = 6.28 ✓. For 20 you need $$e^{19.42}$$ = 2.7 · 10⁸ echoes, and at five a second that is 1.7 years ✓.
 
-**Answer:** (a) Every 0.2 seconds. (b) 1.645. (c) About 60. (d) Only on paper, it grows like a logarithm. (e) 2.30.
+**Answer:** (a) Every 0.2 seconds. (b) 1.645. (c) After 61. (d) Only on paper, it grows like a logarithm. (e) 2.30.
 
 </details>
 
@@ -451,7 +451,7 @@ Here x is the energy of one photon in units of kT, the typical heat energy.
 
 $$\begin{aligned} \frac{1}{e^x - 1} &= \frac{e^{-x}}{1 - e^{-x}} \\[4pt] &= e^{-x} + e^{-2x} + e^{-3x} + \dots \end{aligned}$$
 
-It converges for every x > 0. All terms are positive, so they may be integrated one by one.
+It converges for every x > 0. May you integrate it piece by piece, all the way from 0 to infinity? After n pieces the rest is $$e^{-nx}/(e^x - 1)$$, and $$e^x - 1$$ is larger than x. So in N there is less missing than the integral of $$x\,e^{-nx}$$, and that is 1/n². It goes to 0, so you may. For E it works in the same way.
 
 (b) The integral of $$x^2e^{-nx}$$ is 2/n³ (put u = nx, then Γ(3) = 2). So N = 2(1 + ⅛ + 1/27 + …).
 
@@ -515,7 +515,7 @@ One in four million.
 
 $$-\ln(1 - z) = 0 + \frac\pi3\,i$$
 
-The point lies *exactly north* of the start, π/3 = 1.047 metres away. A robot that turns by a sixth of a circle walks to a sixth of 2π.
+The point lies *exactly north* of the start, π/3 = 1.047 metres away. It turned by a sixth of a circle, and it ends at a sixth of 2π. Is that a rule? No. For the angle θ the direction of 1 − z is (θ − π)/2, so the robot ends (π − θ)/2 to the north. Only at 60° is this the same as θ.
 
 (d) Yes, by the same rule. But here 1 − z has the length 2 sin 0.3° = 0.01047, and −ln 0.01047 = 4.56. So the end lies 4.56 metres to the east and 1.57 metres to the north. (The direction of 1 − z is −89.7°.) The robot needs 600 steps for one turn, and it swings around its end in wide loops first. The smaller the angle, the farther away the end. For 0° there is none.
 
@@ -620,7 +620,7 @@ $$P(x) = \frac{1}{1 - \frac16\,(x + x^2 + \dots + x^6)}$$
 
 $$P(x) \approx \frac{2}{7} \cdot \frac{1}{1 - x}$$
 
-The coefficients of 1/(1 − x) are all 1. The other zeros of the denominator lie farther out, so what they contribute dies away like a geometric series. So pₙ goes to 2/7 = 0.2857.
+The coefficients of 1/(1 − x) are all 1. The other zeros of the denominator lie farther out. (For a zero, x + x² + … + x⁶ must be 6. If x is not longer than 1, these are six arrows of at most the length 1. They only reach 6 if each of them is 1, and so x = 1.) So what they contribute dies away like a geometric series. So pₙ goes to 2/7 = 0.2857.
 
 (d) On average a roll is 3.5 fields. So of a long row of fields you touch one in 3.5.
 
@@ -757,7 +757,7 @@ $$-\frac{x^2}{6} + \frac{x^4}{120} - \frac{x^4}{72} = -\frac{x^2}{6} - \frac{x^4
 
 (c) √(0.6π) = 1.3729. That is 1.5 per cent too much.
 
-(d) n = 10: 1.3729 · 0.985 = 1.3523. Now it is right to 0.01 per cent. n = 2: √(3π) = 3.0700, and with the correction 2.8397. The true value is 3.1416, so the correction makes it *worse*. For n = 2 the side waves still count. The first of them has the height 0.217, squared 0.047. For n = 10 it is 0.217¹⁰, and that is nothing. *A formula for large n need not have anything to say about n = 2.*
+(d) Where does the correction come from? The next factor is $$e^{-nx^4/180}$$, about 1 − nx⁴/180. Under a bell of the width w the mean of x⁴ is 3w⁴ (by parts, twice). With w² = 3/n that is 27/n², and n/180 times this is 3/(20n). Now n = 10: 1.3729 · 0.985 = 1.3523. Now it is right to 0.01 per cent. n = 2: √(3π) = 3.0700, and with the correction 2.8397. The true value is 3.1416, so the correction makes it *worse*. For n = 2 the side waves still count. The first of them has the height 0.217, squared 0.047. For n = 10 it is 0.217¹⁰, and that is nothing. *A formula for large n need not have anything to say about n = 2.*
 
 **Check.** For n = 4 the true area is 2π/3 = 2.0944. The formula gives 2.1708, with the correction 2.0894 ✓. Here it helps already.
 

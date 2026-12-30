@@ -32,7 +32,7 @@ That route touches the boundary, and the boundary belongs to the reserve. So the
 | --- | --- | --- | --- | --- |
 | longer than 11.861 km by | 131.2 m | 12.9 m | 1.29 m | 1.3 mm |
 
-Every metre of clearance costs about 1.29 metres of pipe, which is 2,300 in money. So the program tries a smaller clearance, finds a shorter route, and tries a smaller one still. It never finishes. In the end it stops because it has reached its limit of 100 rounds, and what it prints depends on that limit and on nothing in the problem.
+Every metre of clearance costs about 1.29 metres of pipe, which is 2,300 in money. So the program tries a smaller clearance, finds a shorter route, and tries a smaller one still. On its own it would never finish. In the end it stops only because it has reached its limit of 100 rounds, and what it prints depends on that limit and on nothing in the problem.
 
 The program is not broken. It was asked for something that is not there. **There is no shortest permitted route.** For every permitted route there is a shorter one that is permitted too. And yet the lengths do not fall without end. None of them is below 11.861 km. That number is not the length of any permitted route. It is the number that the lengths close in on from above.
 
@@ -113,7 +113,7 @@ A direct calculation, which problem 12 asks you to do, gives two identities:
 
 $$y - x = \frac{2x\,(2 - x^2)}{3x^2 + 2} \qquad\qquad y^2 - 2 = \frac{(x^2 - 2)^3}{(3x^2 + 2)^2}$$
 
-Now read them. If x is a fraction, so is y. If $$x^2 < 2$$, the first identity says y > x and the second says $$y^2 < 2$$. So y is a member of S that is larger than x, and x was not the largest. If $$x^2 > 2$$, the first identity says y < x and the second says $$y^2 > 2$$. So y is an upper bound of S that is lower than x, and x was not the least. And no fraction has $$x^2 = 2$$ (lesson 2.7). Every fraction is therefore either a member that can be beaten or a ceiling that can be lowered.
+Now read them. If x is a fraction, so is y. If $$x^2 < 2$$, the first identity says y > x and the second says $$y^2 < 2$$. So y is a member of S that is larger than x, and x was not the largest. If $$x^2 > 2$$, the first identity says y < x and the second says $$y^2 > 2$$. So y is an upper bound of S that is lower than x, and x was not the least. And no fraction has $$x^2 = 2$$ (lesson 2.7). Every positive fraction is therefore either a member that can be beaten or a ceiling that can be lowered.
 
 | start | first step | second step |
 | --- | --- | --- |
@@ -160,7 +160,7 @@ A rising sequence without an upper bound has a fate that is just as definite. Ta
 
 The left ends rise, and $$b_1$$ is an upper bound for them. So they converge to their least upper bound, c. The right ends are $$b_n = a_n + (b_n - a_n)$$, and they go to c + 0. Is c in every interval? It is an upper bound of the left ends, so $$a_n \le c$$. And every right end $$b_m$$ is an upper bound of all the left ends, because the intervals are nested. A bound for all members is a bound for the supremum, so $$c \le b_m$$. A second number in all the intervals would be at most $$b_n - a_n$$ away from c for every n, and so it would be c.
 
-Both conditions earn their place. The open intervals from 0 to $$\tfrac1n$$, ends not included, are nested, and their lengths go to 0. No number lies in all of them: 0 is left out of each, and every positive number is thrown out as soon as $$\tfrac1n$$ falls below it. And among the fractions the closed intervals that halving builds for $$x^2 - 2$$ have no fraction in common.
+Every condition earns its place. If the lengths do not go to 0, more than one number can be left: the closed intervals from 0 to $$1 + \tfrac1n$$ all contain every number from 0 to 1. The open intervals from 0 to $$\tfrac1n$$, ends not included, are nested, and their lengths go to 0. No number lies in all of them: 0 is left out of each, and every positive number is thrown out as soon as $$\tfrac1n$$ falls below it. And among the fractions the closed intervals that halving builds for $$x^2 - 2$$ have no fraction in common.
 
 **What the theorem does not give.** It is an existence theorem, like the intermediate value theorem, and it is silent in the same places.
 
@@ -185,7 +185,7 @@ Now pick the subsequence. Choose a term in the first kept interval. Choose a lat
 
 {% include figure.html name="lub-halving" caption="The first 300 terms of sin n as marks on the line from −1 to 1, and four rounds of halving. Each round keeps a half that holds endlessly many terms. The kept intervals close in on one number, and a subsequence goes to it." %}
 
-For 1, −1, 1, −1 the hunt ends at −1, and the subsequence is the terms with odd index. For sin n the marks in the figure suggest that every stretch of the line from −1 to 1, however short, holds endlessly many terms. That is true, and its proof is not part of this lesson. Granting it, the hunt keeps the left half every time and ends at −1. Nobody can write the subsequence as a formula, and still the theorem says there is one. A few terms show what it might look like. The fractions $$\tfrac{22}{7}$$ and $$\tfrac{355}{113}$$ are close to π, so 22 is close to 7π and 355 is close to 113π, and the sine is small there: sin 22 = −0.00885 and sin 355 = −0.00003. Other indices head for the top: sin 8 = 0.989, sin 33 = 0.99991, sin 366 = 0.99999.
+For 1, −1, 1, −1 the hunt ends at −1, and the subsequence is the terms with even index. For sin n the marks in the figure suggest that every stretch of the line from −1 to 1, however short, holds endlessly many terms. That is true, and its proof is not part of this lesson. Granting it, the hunt keeps the left half every time and ends at −1. Nobody can write the subsequence as a formula, and still the theorem says there is one. A few terms show what it might look like. The fractions $$\tfrac{22}{7}$$ and $$\tfrac{355}{113}$$ are close to π, so 22 is close to 7π and 355 is close to 113π, and the sine is small there: sin 22 = −0.00885 and sin 355 = −0.00003. Other indices head for the top: sin 8 = 0.989, sin 33 = 0.99991, sin 366 = 0.99999.
 
 **What the theorem does not say.** It does not say which subsequence, and it does not give the limit. Different subsequences may have different limits, as −1 and 1 show. And it needs the bound: every subsequence of 1, 2, 3 and so on goes to infinity.
 
@@ -203,7 +203,7 @@ From N on, all terms are within ε of each other. All of them, each with each, a
 
 > **The Cauchy criterion.** A sequence of real numbers converges exactly when it is a Cauchy sequence.
 
-One direction is short. If the terms are within $$\tfrac\varepsilon2$$ of L from N on, then any two of them are within ε of each other, by the triangle inequality. The other direction is the valuable one, and it needs the guarantee. Among the fractions it is false: the terms 1, 1.4, 1.41, 1.414 are within 0.1, within 0.01, within 0.001 of all later ones, and no fraction is their limit. The proof for real numbers is in the next section. Its idea takes three lines. A Cauchy sequence is bounded. So by Step 4 a subsequence converges, to some L. And terms that stay close to each other must all go where some of them go.
+One direction is short. If the terms are within $$\tfrac\varepsilon2$$ of L from N on, then any two of them are within ε of each other, by the triangle inequality. The other direction is the valuable one, and it needs the guarantee. Among the fractions it is false: in the list 1, 1.4, 1.41, 1.414 and so on, 1.4 is within 0.1 of all later terms, 1.41 within 0.01 and 1.414 within 0.001, and no fraction is the limit. The proof for real numbers is in the next section. Its idea takes three lines. A Cauchy sequence is bounded. So by Step 4 a subsequence converges, to some L. And terms that stay close to each other must all go where some of them go.
 
 **The trap of the neighbours.** If a sequence converges, neighbouring terms get close: $$a_{n+1} - a_n$$ goes to 0. The converse is false, and this is the mistake of the balance in its purest form.
 
@@ -266,14 +266,14 @@ The three functions without a largest value break the proof at exactly these thr
 
 **Back to the pipeline.** Suppose the permit said: "The pipe must keep at least 50 metres from the boundary." Then the allowed clearances are the numbers from 0.05 km up to 2 km, where the route would have to pass around A itself. That is a closed interval. The length of the tight route is a continuous function of the clearance. So a shortest permitted route exists. It is the one with a clearance of exactly 50 m, and it is 65 m longer than 11.861 km.
 
-The choice between "outside" and "at least 50 metres outside" decided whether the problem has an answer. That is a rule for everyone who writes down a problem for an optimising program, or a contract, or a specification: **state limits with "at least" and "at most", and never with "more than" and "less than".** A margin, if one is wanted, is then a number that somebody has to choose and write down. Programs for linear optimisation do not accept strict inequalities at all, for exactly this reason.
+The choice between "outside" and "at least 50 metres outside" decided whether the problem has an answer. That is a rule for everyone who writes down a problem for an optimising program, or a contract, or a specification: **state limits with "at least" and "at most", and never with "more than" and "less than".** A margin, if one is wanted, is then a number that somebody has to choose and write down. Programs for linear optimisation do not work with strict inequalities at all, for exactly this reason. Some of them refuse the sign "<". Others accept it and silently read it as "≤".
 
 **When the interval is not closed and bounded.** Often it is not: a price can be any positive number, a weight in a model any number at all. Then the theorem does not apply directly, and there are two repairs.
 
 - **Box the problem.** Find a place $$x_0$$ and a closed interval around it such that everywhere outside the interval the values are worse than at $$x_0$$. The theorem gives a best value on the interval. Nothing outside can beat it, because it is at least as good as the value at $$x_0$$. So it is the best value overall. Examples 1 and 3 do this.
 - **Accept that there is none.** If the values improve all the way to a missing end or all the way to infinity, there is no best value, and no program will find one. Then the problem has to be changed, by a margin or by a penalty. Example 3 shows a case from machine learning.
 
-One consequence of the theorem is used so often that it deserves its own sentence. **A continuous function that is positive at every place of a closed interval stays above some positive number.** The number is its smallest value, which is reached and is therefore one of its values, and so positive. Papers say that the function is bounded away from zero. Then $$\tfrac1f$$ is bounded, and dividing by f is safe. On an interval that lacks an end this is false: f(x) = x is positive on $$0 < x \le 1$$ and comes as close to 0 as you like.
+One consequence of the theorem is used so often that it deserves its own sentence. **A continuous function that is positive at every place of a closed interval never falls below a certain positive number.** The number is its smallest value, which is reached and is therefore one of its values, and so positive. Papers say that the function is bounded away from zero. Then $$\tfrac1f$$ is bounded, and dividing by f is safe. On an interval that lacks an end this is false: f(x) = x is positive on $$0 < x \le 1$$ and comes as close to 0 as you like.
 
 ### Step 7: One δ for the whole interval
 
@@ -285,7 +285,7 @@ The proof is the three moves again, in the form of a contradiction. Suppose some
 
 The same three conditions carry the proof, and the same counterexamples show that each is needed. On $$0 < x \le 1$$ the function $$\tfrac1x$$ is continuous and not uniformly continuous: the places $$\tfrac1n$$ and $$\tfrac1{2n}$$ get as close as you like, and their values n and 2n move apart. On the whole line the square is not, as lesson 8.8 showed.
 
-**What it is for.** A table, a plot and a grid search all judge a function by finitely many places. Between two neighbouring places of a grid the function could in principle do anything. Uniform continuity says that it cannot: if the grid is finer than δ, every place of the interval is within δ of a grid place, and the value there is within ε of a value in the table. So the largest value in the table is within ε of the largest value of the function. The program of lesson 8.8 judged a smooth sum by 20,001 samples and called that a test and not a proof. Uniform continuity is what can turn such a test into a proof: once you know a δ for your ε, a grid finer than δ settles the question.
+**What it is for.** A table, a plot and a grid search all judge a function by finitely many places. Between two neighbouring places of a grid the function could in principle do anything. Uniform continuity says that it cannot: if the grid is finer than δ, every place of the interval is within δ of a grid place, and the value there is within ε of a value in the table. So the largest value in the table is within ε of the largest value of the function. The program of lesson 8.8 judged a smooth sum by 20,001 samples and called that a test and not a proof. Uniform continuity is what can turn such a test into a proof: once you know a δ for your ε, take a grid finer than δ. If every error in the table is at least ε below the allowed one, then the error is below the allowed one at every place of the interval.
 
 The theorem says that a δ exists. It does not say how small it is. For a number you need to know how steep the function can get. If $$\lvert f(x) - f(y) \rvert \le K\,\lvert x - y \rvert$$ everywhere on the interval, then $$\delta = \tfrac{\varepsilon}{K}$$ works. Lesson 8.8 found K = 20 for the square between 0 and 10. Stage 9 gets such a K from the derivative. Stage 10 uses the theorem itself to show that every continuous function on a closed interval has an integral.
 
@@ -306,7 +306,7 @@ Each line promises that something exists. None says where it is or how to comput
 
 In 1817 Bernard Bolzano set out to prove the intermediate value theorem without appealing to a picture. He saw that he needed a sentence like the least upper bound property, and he tried to derive it from the criterion that is now named after Cauchy, which he could state and could not justify. [The lab of this stage](/math/limits-and-continuity/paper-lab/) reads that paper and finds the place. Cauchy's textbook of 1821 used the criterion without proof. In the 1860s Karl Weierstrass proved the theorem about bounded sequences and the theorem about largest values in his lectures in Berlin, on a theory of real numbers of his own. And in 1872 three constructions of the real numbers out of fractions appeared in print: one by Richard Dedekind, and two others by Georg Cantor and Eduard Heine, both of which Dedekind mentions in his preface.
 
-That existence is not a formality was learned the hard way. In the 1850s Bernhard Riemann based a theory on the assumption that among all functions of a certain kind there is one for which a certain quantity is smallest. The quantity cannot be negative, so it has a greatest lower bound, and Riemann took for granted that the bound is reached. In 1870 Weierstrass gave an example of a problem of the same type in which no admissible function reaches the greatest lower bound. Riemann's results stood without a valid proof for thirty years, until David Hilbert supplied one.
+That existence is not a formality was learned the hard way. In the 1850s Bernhard Riemann based a theory on the assumption that among all functions of a certain kind there is one for which a certain quantity is smallest. The quantity cannot be negative, so it has a greatest lower bound, and Riemann took for granted that the bound is reached. In 1870 Weierstrass gave an example of a problem of the same type in which no admissible function reaches the greatest lower bound. For thirty years Riemann's way of arguing stood without a justification, until David Hilbert supplied one. In the meantime others had to prove the results by different means.
 
 The steps proved most of their claims as they went. Four things are left.
 
@@ -484,7 +484,7 @@ The three runs stop at step 102 with w = 4.61, at step 1,003 with w = 6.91, and 
 
 **The wrong turn.** The team's report says: "The loss falls at every step, and a loss cannot be negative. A falling sequence with a lower bound converges. So the training converges. The three runs differ only in how exactly they found the best weight, and the run with the smallest tolerance is the most exact."
 
-The first three sentences are true. The monotone convergence theorem applies to the values of the loss, and they converge. But look at what they converge to, and at what the theorem is silent about.
+The first two sentences are true. The monotone convergence theorem applies to the values of the loss, and they converge. The third sentence claims more, because "the training" is also the weight. Look at what the values converge to, and at what the theorem is silent about.
 
 *The greatest lower bound is not reached.* For every w the number $$e^{-w}$$ is positive, so L(w) is above ln 1 = 0. As w grows, $$e^{-w}$$ goes to 0 and L(w) goes to 0. So the infimum of the loss is 0, and no weight has the loss 0. There is no best weight. The domain is the whole number line, which is not bounded, and the candidates do what the table of Step 6 warns of: they run off to infinity.
 
@@ -492,7 +492,7 @@ The first three sentences are true. The monotone convergence theorem applies to 
 
 It matters for what the model says. For a new input x = 0.2 the three models give the probabilities 0.715, 0.799 and 0.863 for "yes". With more training the probability goes to 1 for every positive input: complete certainty, learned from two examples.
 
-The machine adds a twist. Once w is above 36.8, the sum $$1 + e^{-w}$$ is rounded to exactly 1 and the loss is printed as exactly 0. That would look like a minimum that has been reached. With w growing like the logarithm of the number of steps it would take about $$e^{36.8} \approx 10^{16}$$ steps, so nobody sees it, and it would be a rounding effect and not a best weight.
+The machine adds a twist. Once w is above 36.8, the sum $$1 + e^{-w}$$ is rounded to exactly 1 and the loss is printed as exactly 0. That would look like a minimum that has been reached. The training would not even get that far. Near w = 33.3 the step $$\tfrac{1}{1 + e^{w}}$$ is so small that adding it to w changes no digit of w, and the weight stands still. That would look like a best weight. With w growing like the logarithm of the number of steps it would take about $$e^{33.3} \approx 3 \cdot 10^{14}$$ steps, so nobody sees it. Both would be rounding effects and not a best weight.
 
 **The repair.** The problem has to be changed so that it has an answer. The usual change is a penalty on large weights:
 
@@ -500,7 +500,7 @@ $$f(w) = \ln\!\left(1 + e^{-w}\right) + 0.005\,w^2$$
 
 Now box it. At w = 0 the value is f(0) = ln 2 = 0.693. Outside the interval from −12 to 12 the penalty alone is at least $$0.005 \cdot 144 = 0.72$$. So everything outside is worse than w = 0. On the closed interval f is continuous, so it has a smallest value there, and that is the smallest value overall. A best weight exists.
 
-A table finds it: f(3) = 0.0936, f(3.3) = 0.0907, f(3.4) = 0.0906, f(3.5) = 0.0910 and f(4) = 0.0981. The best weight is near 3.36, with the value 0.0906. Training with the penalty repeats $$w \leftarrow w + \tfrac{1}{1 + e^{w}} - 0.01\,w$$. It is at 3.343 after 100 steps and at 3.359 after 500, and it stays there. Every tolerance now leads to the same model, and for the input 0.2 it gives the probability 0.662.
+A table finds it: f(3) = 0.0936, f(3.3) = 0.0907, f(3.4) = 0.0906, f(3.5) = 0.0910 and f(4) = 0.0981. The best weight is near 3.36, with the value 0.0906. Training with the penalty repeats $$w \leftarrow w + \tfrac{1}{1 + e^{w}} - 0.01\,w$$. It is at 3.343 after 100 steps and at 3.359 after 500, and it stays there. With the three tolerances of the team the training now stops at w = 3.16, 3.34 and 3.36. These are approximations of one number, and the smallest tolerance is the most exact: now the report would be right. For the input 0.2 the best weight gives the probability 0.662.
 
 {% include figure.html name="lub-train" caption="The loss against the weight. Without the penalty the curve falls towards 0 for ever and has no lowest point. With the penalty the curve turns up again, and inside the box it has a lowest point." %}
 
@@ -630,9 +630,9 @@ By the rule of Step 5 with $$q = \tfrac13$$ the sums converge, and the rest of t
 
 (a) The terms with even index are $$1 + \tfrac1n$$ and go to 1. Those with odd index are $$-1 + \tfrac1n$$ and go to −1. A subsequence that converges contains endlessly many terms of one of the two kinds, and those go to 1 or to −1. By lesson 8.5 a part of a sequence that converges has the same limit as the whole. So the possible limits are 1 and −1.
 
-(b) The terms are 0, −1, 0, 1, and then the same four again. Each of the three values occurs for endlessly many indices and gives a constant subsequence. The possible limits are −1, 0 and 1.
+(b) The terms are 0, −1, 0, 1, and then the same four again. Each of the three values occurs for endlessly many indices and gives a constant subsequence. There are no other limits: different values are at least 1 apart, so a subsequence can settle only if it is constant from some index on. The possible limits are −1, 0 and 1.
 
-(c) The terms are 0.3, 0.6, 0.9, 0.2, 0.5, 0.8, 0.1, 0.4, 0.7, 0, and then the same ten again. The possible limits are the ten numbers 0, 0.1, 0.2, …, 0.9.
+(c) The terms are 0.3, 0.6, 0.9, 0.2, 0.5, 0.8, 0.1, 0.4, 0.7, 0, and then the same ten again. As in (b), each value comes back for ever, and different values are at least 0.1 apart. The possible limits are the ten numbers 0, 0.1, 0.2, …, 0.9.
 
 (d) The sequence is not bounded, so the Bolzano-Weierstrass theorem promises nothing. It has a subsequence that converges all the same: the terms with even index go to 0. The terms with odd index go to infinity, so a subsequence that converges can contain only finitely many of them. The only possible limit is 0. The bound in the theorem is enough for a subsequence that converges, and it is not necessary for one.
 
@@ -682,7 +682,7 @@ cars a second, which is 1,536 cars an hour.
 
 (d) Then no speed is the best one. The flow rises towards 1,536 cars an hour as the speed comes up to the limit, and no permitted speed reaches it. For a planner this does not matter: "the lane carries up to 1,536 cars an hour" is a statement about a least upper bound, and it is just as true. It would matter to a program that is asked for the best permitted speed.
 
-**Check.** At the best speed the braking distance is $$0.08 \cdot 62.5 = 5$$ m, the same as the length of the car, and $$q = \tfrac{7.906}{5 + 7.906 + 5} = 0.4415$$. ✓ The largest flow is reached at a speed that feels like a traffic jam.
+**Check.** At the best speed the braking distance is $$0.08 \cdot 62.5 = 5$$ m, the same as the length of the car, and $$q = \tfrac{7.906}{5 + 7.906 + 5} = 0.4415$$. ✓ In this model the largest flow is reached at a speed that feels like a traffic jam. Real drivers keep much less room than they need for a full stop. So a real motorway lane carries more, about 2,000 cars an hour, and at a higher speed.
 
 **Answer:** (a) Outside the interval from 2 to 32 m/s the flow is below q(10), and inside it a largest value is reached. (b) 28.5 km/h and 1,589 cars an hour. (c) 1,536 cars an hour, at 20 km/h. (d) The supremum is still 1,536, and no permitted speed reaches it.
 
@@ -704,7 +704,7 @@ cars a second, which is 1,536 cars an hour.
 
 (c) $$91 + 7s \ge 95.1$$ means $$s \ge \tfrac{4.1}{7} = 0.5857$$, with the cost 0.6879 a litre. The margin of 0.1 costs $$0.15 \cdot \tfrac{0.1}{7} = 0.00214$$ a litre. On 50 million litres that is 107,000 a year. The word "more" in the order has a price, and somebody had to decide how much "more" is.
 
-(d) A machine has finitely many numbers. The machine numbers that satisfy the condition are a finite set, and a finite set has a smallest member. The program returns it. It is the machine number just above $$\tfrac47$$, and it differs from $$\tfrac47$$ by about $$10^{-16}$$. No laboratory could tell that blend from the forbidden one. The answer was made by the rounding of the machine and not by the problem. A program cannot see that the problem it was given has no solution. It reports the edge.
+(d) A machine has finitely many numbers. The machine numbers that satisfy the condition are a finite set, and a finite set has a smallest member. The program returns it. It lies just above $$\tfrac47$$ and differs from it by about $$10^{-15}$$. It is not even the next machine number after $$\tfrac47$$: the sum 91 + 7 s is rounded as well, and for the first few it still comes out as 95. No laboratory could tell that blend from the forbidden one. The answer was made by the rounding of the machine and not by the problem. A program cannot see that the problem it was given has no solution. It reports the edge.
 
 **Check.** At $$s = \tfrac47$$ the octane number is $$91 + 4 = 95$$ exactly, which "at least 95" allows and "more than 95" forbids. ✓
 
@@ -982,7 +982,7 @@ The property belongs to the numbers we choose to calculate with. Whether physica
 
 That is a stronger word than "follows from". It says that each of the two gives the other, which is the circle of "Where the formula comes from". The essay adds what the equivalence means in practice: the theorem fails as soon as a single real number is assumed to be missing. The exercise below takes one number away and watches it fail.
 
-*"Changes by less than δ."* The second theorem is the Cauchy criterion in words, and the trap of Step 5 is in how it is read. "From and after which x changes by less than δ" does not mean that each step is smaller than δ. The proof in the essay makes the meaning plain: if x has the value a at that position, then afterwards x stays between a − δ and a + δ. All later values are compared with one value, and not each value with its neighbour. Note also the letter. Dedekind's δ plays the part that ε plays today. Lesson 8.8 said that the roles matter and the letters do not, and this is a case.
+*"Changes by less than δ."* The second theorem is the Cauchy criterion in words, and the trap of Step 5 is in how it is read. "From and after which x changes by less than δ" does not mean that each step is smaller than δ. The proof in the essay makes the meaning plain: if x has the value a at that position, then afterwards x stays between a − δ and a + δ. All later values are compared with one value, and not each value with its neighbour. Note also the letter. Dedekind's δ plays the part that ε plays today. In the game of lesson 8.8 the role of a number counts and not its letter, and this is a case.
 
 *A claim about what was known.* In the section on calculating with the new numbers the essay says that its definitions lead to
 

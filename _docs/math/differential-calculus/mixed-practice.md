@@ -302,7 +302,7 @@ It is 0 where ε · (p − 3) ⁄ p = −1. In the second hall −1.2 · $$\tfra
 
 (d) The level goes up to a hilltop at 1, down with the steepest place at 3.1, through a valley at 6, up with the steepest place at 8.9, and to a second hilltop of the same height at 11. What the figure cannot say is how deep the lake is. Every curve that is the same but higher or lower has this rate. One single reading of the level would settle it.
 
-**Check.** Between 1 and 6 the rate is mostly between −5 and −10. Five months of that are a fall of about 30 centimetres. In January the rate drops from 13 to 0, about 6 centimetres of climb. So 1 July is lower than 1 January. ✓
+**Check.** Between 1 and 6 the rate is mostly between −5 and −10. Five months of that are a fall of about 30 centimetres. In January the rate drops from 13 to 0, about 6 centimetres of climb. So 1 July is lower than 1 January. The other edge, 31 December, is about 6 centimetres below the hilltop of 1 December, so it is far above 1 July as well. ✓
 
 **Answer:** (a) Highest on 1 February and 1 December, lowest on 1 July. (b) At the beginning of April, nearly 10 centimetres a month. (c) False, false, true, true. (d) Not the level itself, only its changes.
 
@@ -364,7 +364,7 @@ With d′ = −0.5: at 40 metres $$\tfrac{0.5}{50} = 1$$ per cent a second, at 5
 
 $$10 + d = 50\,e^{-0.01t}$$
 
-At the surface 10 = 50 e^(−0.01t), so t = 100 ln 5 = 161 seconds. The angler starts at half a metre a second and ends at a tenth of a metre a second. At a constant half metre a second it would have been 80 seconds.
+At the surface 10 = 50 e^(−0.01t), so t = 100 ln 5 = 161 seconds. The angler starts at half a metre a second and ends at a tenth of a metre a second. At a constant half metre a second it would have been 80 seconds. Does it save the fish? Look at what the speed does not change: at the surface the bubble is five times as large, on every way up. A cod needs many hours to take gas out of its bladder. The plan spares it the rush at the end and not the damage. The question "how fast?" was the angler's, and the answer that counts is "how far".
 
 **Check.** At the surface d′ = −0.01 · 10 = −0.1, and (10 + d) has gone from 50 to 10, while the bubble has become 5 times as large: e^(0.01 · 161) = 5.00. ✓
 
@@ -404,7 +404,7 @@ At the point on the far right the outline is upright. There the bottom of the fr
 
 $$y = \frac{x \pm \sqrt{48 - 3x^2}}{4}$$
 
-The root exists only for x² ≤ 16, so x runs from −4 to 4. ✓
+The root exists only for x² ≤ 16, so x runs from −4 to 4. ✓ That is the width. For the height solve the same equation for x: $$x = y \pm \sqrt{12 - 3y^2}$$. This root exists only for y² ≤ 4, so y runs from −2 to 2. ✓
 
 (d) The centre does not lie on the ring: 0 is not 12. The formula for y′ is only good for points on the curve. There is no slope to be found, because there is no curve.
 
@@ -453,7 +453,7 @@ One test for all: pick a place that is nothing special, such as 0.7, and compare
 **12.** For a PET scan a patient gets sugar that is marked with radioactive fluorine. The sugar collects in a tumour, and the share that has arrived after t minutes is $$1 - e^{-t/30}$$. Meanwhile the fluorine decays. Half of it is gone after 110 minutes. What shines in the tumour is the product of the two.
 
 - (a) Write down the brightness f(t). Why is it neither best to scan at once nor to wait for ever?
-- (b) Let a and b be the two rates. Show that the best moment is $$t = \tfrac1a\ln\left(1 + \tfrac ab\right)$$, and work it out.
+- (b) Let a be the rate in the exponent of the sugar and b the rate at which the fluorine decays, both for each minute. Show that the best moment is $$t = \tfrac1a\ln\left(1 + \tfrac ab\right)$$, and work it out.
 - (c) The patient before this one was late. What does it cost to scan at 45 or at 75 minutes?
 - (d) A hospital wants to use carbon with a half-life of 20.4 minutes for the same sugar. When should it scan, and how bright is the picture then?
 
@@ -507,7 +507,7 @@ For the round take f(φ) = sin φ − 0.99937539 φ, with f′(φ) = cos φ − 
 
 (c) The height of the arc is
 
-$$\begin{aligned} R(1 - \cos\varphi) &= \frac{8.005\,(1 - \cos\varphi)}{2\varphi} \\[4pt] &= 65.37 \cdot 0.0018736 = 0.1225 \end{aligned}$$
+$$\begin{aligned} R(1 - \cos\varphi) &= \frac{8.005\,(1 - \cos\varphi)}{2\varphi} \\[4pt] &= 65.37 \cdot 0.0018736 \\[4pt] &= 0.1225 \end{aligned}$$
 
 More than 12 centimetres, from 5 millimetres. Hardly anybody guesses that.
 
@@ -611,7 +611,7 @@ For the order compare the logarithms, as in lesson 8.6: (a) π ln x, (c) √x ln
 
 **16.** A round hill has the profile $$y = 40 - \tfrac{x^2}{250}$$ in metres, above level ground, so it reaches from x = −100 to x = 100. On its top stands a mast of 30 metres with a lamp.
 
-{% include figure.html name="mix9-lamp" caption="The hill with its mast. The light passes the hill at one point and meets the ground beyond it." %}
+{% include figure.html name="mix9-lamp" caption="The hill with its mast. The last ray touches the hill at one point. The thick stretch of the slope below that point stays dark." %}
 
 - (a) How far down the slope does the light reach?
 - (b) Which strip of the ground lies in the dark?
@@ -702,7 +702,7 @@ $$\eta'(t) = -\frac{\pi\eta_0}{2T}\sin\frac{\pi t}{T}$$
 
 (d) At t = S both pieces have the value η₀, so it is continuous. The slope jumps from $$\tfrac{\eta_0}{S}$$ to 0: a corner. Take half a cosine for the climb as well: $$\tfrac{\eta_0}{2}\left(1 - \cos\tfrac{\pi t}{S}\right)$$. It has the slope 0 at t = S, and at t = 0 too. For the training a corner does no harm, since the plan is only read at whole steps. In a machine that has to follow such a plan it would be a jolt.
 
-**Check.** The average of the slope over the whole time must be $$-\tfrac{\eta_0}{T}$$. The greatest slope is 1.57 times that, and the ends have 0. ✓
+**Check.** (b) with a small step round the middle: at 0.49 T the plan is at 0.5157 η₀ and at 0.51 T at 0.4843 η₀. It loses 0.0314 η₀ in 0.02 T, and that is 1.57 $$\tfrac{\eta_0}{T}$$. ✓
 
 **Answer:** (b) In the middle, 1.57 times as fast as the line. (c) 20.5 per cent each, against 10. (d) Continuous everywhere, a corner at S.
 
@@ -803,13 +803,13 @@ It is negative from 0 to 1 and from 1 to e, and positive after e. So there is a 
 
 $$f'' = -\frac{1}{x(\ln x)^2} + \frac{2}{x(\ln x)^3} = \frac{2 - \ln x}{x(\ln x)^3}$$
 
-Negative on (0, 1): a dome. Positive from 1 to e²: a bowl. Negative beyond e² = 7.39: a dome again. So there is a point of inflection at 7.39, with the value 3.69. Between 0 and 1 the bend does not agree with a curve that "comes from 0 and drops" unless it drops ever faster, and it does.
+Negative on (0, 1): a dome. Positive from 1 to e²: a bowl. Negative beyond e² = 7.39: a dome again. So there is a point of inflection at 7.39, with the value 3.69. The dome on (0, 1) fits the rest: near 0 the slope is nearly 0, and from there the curve drops faster and faster towards the asymptote.
 
 {% include figure.html name="mix9-primes" caption="The sketch of x ⁄ ln x: a branch below the axis between 0 and 1, an upright asymptote at 1, a valley at e and an inflection at 7.39." %}
 
 (b) Below e it falls, and a count can never fall. So it is of no use at the beginning.
 
-(c) At 1,000: ln x = 6.908, and $$f' = \tfrac{5.908}{47.72} = 0.124$$, one in 8. At a million: ln x = 13.816, f′ = $$\tfrac{12.816}{190.9} = 0.0671$$, one in 15. So the primes become rarer, and very slowly.
+(c) At 1,000: ln x = 6.908, and $$f' = \tfrac{5.908}{47.72} = 0.124$$, one in 8. At a million: ln x = 13.816, f′ = $$\tfrac{12.816}{190.9} = 0.0671$$, one in 15. So the primes become rarer, and very slowly. Lesson 8.6 had another rule, one in ln x, which gives one in 7 and one in 14. The two differ by the term $$\tfrac{1}{(\ln x)^2}$$. Which is nearer? Counting decides: from 1,000,000 to 1,001,000 there are 75 primes, one in 13. The older rule is better. x ⁄ ln x is only a rough formula for the number of primes, some per cent too small, and **the slope of a rough formula is no better than the formula.**
 
 **Check.** Between 1,000 and 1,100 there are 16 primes, one in 6. The rough formula has the right size. ✓
 

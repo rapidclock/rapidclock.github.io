@@ -163,7 +163,7 @@ def _(a):
     H, p, P = (6, 11, 4, 3), (F("0.1"), F("0.3"), F("0.6"), F("0.3")), (F("0.2"), F("0.4"), F(2), F("0.6"))
     energy, cost = sum(h * w for h, w in zip(H, P)), sum(h * w * q for h, w, q in zip(H, P, p))
     a("example 3", sum(h * q for h, q in zip(H, p)) == F("7.2") and energy == F("15.4") and energy * F("0.3") == F("4.62") and cost == F("6.78") and cost - F("4.62") == F("2.16") and rounds_to(cost / energy, "0.44"), says="&= 0.12 + 1.32 + 4.80 + 0.54 ")
-    a("mistakes, the shifted root", _area(sqrt, 1, 4) > _area(sqrt, 0.0001, 3), says="the root is higher on the second stretch")
+    a("mistakes, the shifted root", _area(sqrt, 1, 4) > _area(sqrt, 0.0001, 3), says="the root is higher on the way from 1 to 4 than on the way from 0 to 3")
 
     a(1, _all([(_area(lambda x: 2 * x - 4, -3, 5), "-16"), (8 * pi, "25.13"), (_area(lambda x: x, 0, 2) + _area(lambda x: x, 0, 3), "6.5")]), says="(a) 15 (b) −16 (c) 8π ≈ 25.13 (d) 6.5 (e) 0")
     f = lambda x: 2.5 if x < 4 else -1.2
@@ -301,7 +301,7 @@ def _(a):
     a(4, fits([(lambda x: x * exp(x * x), lambda x: exp(x * x) / 2), (lambda x: sin(x) ** 2, lambda x: x / 2 - sin(2 * x) / 4), (lambda x: x * sin(x), lambda x: sin(x) - x * cos(x)), (lambda x: 1 / (1 + 4 * x * x), lambda x: atan(2 * x) / 2), (lambda x: 1 / (1 + exp(x)), lambda x: x - ln(1 + exp(x)))]), says="(a), (c) and (e) are right.")
     a(5, 2 - 4 + 9 == 7 and close(3 * ln(math.e) - 1, 2) and 16 - 12 + 1 == 5 and fits([(lambda x: -4 * sin(2 * x), lambda x: 2 * cos(2 * x) - 2), (lambda x: 2 * cos(2 * x) - 2, lambda x: sin(2 * x) - 2 * x + 3)]), says="(d) sin 2x − 2x + 3.")
     T = ln(1.75) / 0.03
-    a(6, _all([(T, "18.7"), (25 - T, "6.3"), (1e6 / 18.65 / 100, "536")]) and close(40000 / 0.03 * (exp(0.03 * T) - 1), 1e6) and close(40000 * 1.75, 70000), says="(c) 70,000 t. (d) 6.3 years.")
+    a(6, _all([(T, "18.7"), (25 - T, "6.3"), (1e6 / 18.65 / 100, "536")]) and close(40000 / 0.03 * (exp(0.03 * T) - 1), 1e6) and close(40000 * 1.75, 70000) and rounds_to(70000 * (1 - exp(-0.03)) / 0.03 / 1000, "69"), says="(c) 70,000 t a year, and 69,000 t. (d) 6.3 years.")
     z = 3 * (exp(0.72) - 1)
     a(7, _all([(ln(2) / 0.6, "1.16"), (exp(0.72), "2.054"), (z, "3.16"), (z / 1.2, "2.64"), (1.8 + 0.6 * z, "3.70")]) and close(1.8 * 1.2, 2.16) and close(_area(lambda u: 1 / (1.8 + 0.6 * u), 0, z), 1.2, 1e-6), says="(a) 1.16 s. (b) 3.16 km. (c) 1 km too shallow.")
     k = 0.000039
@@ -748,7 +748,7 @@ def _(a):
     a(7, close(sum(cuts), 56) and close(sum(cuts[::2]), 27.8) and close(sum(cuts[1::2]), 28.2) and close(12.6 * 4 * 2 / 3, 33.6) and _all([((4 * 28.2 + 2 * 27.8) / 6, "28.1"), (30.1 / 28, "1.075"), (1.075 ** (1 / 3), "1.024")]), says="(a) 28.0 cm³. (b) 27.8 and 28.2, so the error is small. (c) 33.6 cm³.")
     a(8, close(_area(lambda z: 4 * (9 - z * z), -3, 3), 144) and rounds_to(2 * 9 * pi * 40, "2262") and close(144 * 90, 12960) and close(pi / 4 * 144, 36 * pi) and rounds_to(36 * pi, "113"), says="(a) a square, 4(9 − z²). (b) 144 m³. (c) 12,960 dollars.")
     a(9, _all([(32 * pi / 0.025, "4021"), (sqrt(20), "4.47"), (11 * pi / 0.025, "1382"), (5 * pi / 0.025, "628"), ((sqrt(20) - 2) / 4, "0.62")]) and close(4 / 0.025, 160) and close(160 * 8 * pi, 32 * pi / 0.025), says="(a) 40 m. (b) 4.47 cm. (c) 13.8 m and 6.3 m.")
-    a(10, _all([(sin(math.radians(23.44)), "0.398"), ((1 - sin(math.radians(66.56))) / 2, "0.041"), (780 / 2 / 7151, "0.0545"), (35786 / 2 / (6371 + 35786), "0.424"), (1 / 0.0545, "18.3")]), says="(a) 39.8 per cent. (b) 4.1 per cent. (c) as shown. (d) 5.45 and 42.4 per cent; at least 19 and at least 3.")
+    a(10, _all([(sin(math.radians(23.44)), "0.398"), ((1 - sin(math.radians(66.56))) / 2, "0.041"), (780 / 2 / 7151, "0.0545"), (35786 / 2 / (6371 + 35786), "0.424"), (1 / 0.0545, "18.3")]), says="(a) 39.8 per cent. (b) 4.1 per cent. (c) as shown. (d) 5.45 and 42.4 per cent; at least 19 and at least 4.")
     thick = 9 / 2 / 637.1e6
     a(11, close(_area(lambda z: 9 - z * z, -3, 3), 36) and near(4 * pi / 3 * 27, 36 * pi) and _all([(36 * pi, "113.1"), (thick * 1e9, "7.063"), (4 * thick * 1e8, "2.825"), (2 * pi * 637.1e6 / 1e9, "4.003"), (4 * thick * 2 * pi * 637.1e6, "113.1")]), says="(a) √(R² − 9). (b) 36π, for every ball.")
     tail = sum(2 / (n + 0.5) for n in range(1, 100001))

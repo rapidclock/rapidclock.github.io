@@ -139,7 +139,7 @@ Try it. Above the axis stands the function on the ruler x, below it, drawn downw
 
 $$\begin{aligned} \int (u - 1)\sqrt u\,du &= \int \bigl(u^{3/2} - u^{1/2}\bigr)\,du \\[4pt] &= \tfrac25\,u^{5/2} - \tfrac23\,u^{3/2} + C \end{aligned}$$
 
-A product with a sum under the root has become two powers. That is the real gain: the *sum* has moved to where one can multiply it out.
+With u = x + 1 put back, that is $$\tfrac25(x + 1)^{5/2} - \tfrac23(x + 1)^{3/2} + C$$. A product with a sum under the root has become two powers. That is the real gain: the *sum* has moved to where one can multiply it out.
 
 **The derivative is not there at all.** In $$\displaystyle\int \frac{dx}{1 + \sqrt x}$$ the root is what disturbs. So choose the ruler on which it disappears: u = √x, which means x = u². Then dx = 2u du:
 
@@ -248,7 +248,7 @@ In the third line the minus sign has turned the limits round. In the last one 24
 
 (c) The speed is the mean where $$u^{1/7} = \tfrac{49}{60}$$, so $$u = \left(\tfrac{49}{60}\right)^7 = 0.242$$. The probe belongs at a quarter of the radius from the wall, here 6 centimetres.
 
-**Close.** The two letters R and the 12 came out in front before anything was integrated. So the 82 per cent hold for every round duct with such a profile, thick or thin, fast or slow. The place holds as well: the standard ISO 7145, on measuring the flow in a round pipe at a single point, puts the probe at 0.242 of the radius from the wall. The mean is so near to the largest value because most of the area lies outside. But at the edge the speed falls steeply, and it is there that the inspector lost his 1,550 cubic metres.
+**Close.** The two letters R and the 12 came out in front before anything was integrated. So the 82 per cent hold for every round duct with such a profile, thick or thin, fast or slow. The place holds as well: the standard ISO 7145, on measuring the flow in a round pipe at a single point, puts the probe at 0.242 of the radius from the wall. The mean is so near to the largest value because the profile is flat. Halfway to the wall the air still has 91 per cent of the speed in the middle. But most of the area lies outside, where the speed falls steeply in the end, and it is there that the inspector lost his 1,550 cubic metres.
 
 {% include figure.html name="sb-duct" caption="Left: the speed across the duct. Right: the same air on the ruler of the area, from the middle to the wall. The level line at 9.8 encloses as much as the curve." %}
 
@@ -447,7 +447,7 @@ $$\begin{aligned} \frac12\int_1^4 \frac{u - 1}{\sqrt u}\,du &= \frac12\left[\tfr
 
 </details>
 
-**4.** Here something is left over, or nothing helps beside it.
+**4.** Here something is left over, or the derivative of the inside is not there at all.
 
 - (a) $$\displaystyle\int x\sqrt{x + 4}\,dx$$
 - (b) $$\displaystyle\int x\,(x - 3)^9\,dx$$
@@ -588,7 +588,7 @@ In all 25,133.
 
 (b) $$e^{-R^2/200} = \tfrac12$$, so R² = 200 ln 2 = 138.6 and R = 11.8 metres.
 
-(c) Per metre of distance there are $$n(r) = 80\pi\,r\,e^{-r^2/200}$$. The derivative of r e^(−r²/200) is (1 − r²/100) times the exponential, so the peak is at r = 10. There n = 80π · 10 · 0.6065 = 1,524 seeds per metre. Both have counted correctly, on different rulers. *Per square metre* the peak is at the trunk. *Per metre of distance* it is 10 metres away, because the rings get longer.
+(c) Per metre of distance there are $$n(r) = 80\pi\,r\,e^{-r^2/200}$$. The derivative of r e^(−r²/200) is (1 − r²/100) times the exponential, so the peak is at r = 10. There n = 80π · 10 · 0.6065 = 1,524 seeds per metre. Both have counted correctly, on different rulers. *Per square metre* the peak is at the trunk. *Per metre of distance* it is 10 metres away, because the rings get longer. But the word "most" is wrong in both mouths. A peak is not a majority: the fullest ring holds 1,524 of 25,133 seeds, and that is 6 per cent.
 
 {% include figure.html name="sb-seeds" caption="The same seeds per square metre and per metre of distance. Half of them lie within 11.8 metres, whichever curve one draws." %}
 
@@ -694,7 +694,7 @@ $$\begin{aligned} & \frac{1}{120}\int_0^{120} p\,dx = \frac{1}{120} \cdot \frac{
 
 (b) $$\displaystyle\int_1^{10} \frac kx\,dx = k\ln 10 = 1$$, so k = 1/ln 10 = 0.4343.
 
-(c) From 1 to 10/c the new number is y = cx. The new density is (k/x) · dx/dy = (k/x)/c = k/y. From 10/c to 10 it is y = cx/10, and the density is (k/x) · 10/c = k/y again. This is Step 7: on the ruler 1/x only ratios count, and multiplying does not change a ratio.
+(c) From 1 to 10/c the new number is y = cx. The new density is (k/x) · dx/dy = (k/x)/c = k/y. From 10/c to 10 it is y = cx/10, and the density is (k/x) · 10/c = k/y again. This is Step 7: under the curve 1/x only ratios count, and multiplying does not change a ratio.
 
 (d) From d to d + 1 the area is k ln((d + 1)/d), which is the logarithm to the base 10 of 1 + 1/d. For 1: 0.301. For 2: 0.176. For 9: 0.046.
 

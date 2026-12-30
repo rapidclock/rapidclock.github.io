@@ -156,7 +156,7 @@ $$\int_0^\infty t^{-1/2}\,e^{-t}\,dt = 2\int_0^\infty e^{-u^2}\,du = \sqrt\pi$$
 
 It is the bell again. So ½! = ½√π = 0.886. This is not a joke of notation. You need it as soon as you calculate the mean energy of the wind (Problem 6).
 
-For your daily work, remember the form with a rate:
+For your daily work, remember the form with a rate a > 0, for every p > −1. Set u = at. The power then gives $$1/a^{\,p}$$, and dt gives one more factor 1/a:
 
 $$\int_0^\infty t^{\,p}\,e^{-at}\,dt = \frac{\Gamma(p+1)}{a^{\,p+1}}$$
 
@@ -198,7 +198,7 @@ The first part is L(a). In the second set t = as. Then dt = a ds, and s runs fro
 
 $$\int_a^{ab} \frac{dt}{t} = \int_1^b \frac{a\,ds}{a\,s} = \int_1^b \frac{ds}{s} = L(b)$$
 
-Everything else follows. $$L(a^n)$$ = n L(a). Because L(2) is positive, L(2ⁿ) = n L(2) passes every bound. So L takes every value, and exactly one number has L = 1. Call it e. The inverse function of L has the slope 1/L′ = its own value (lesson 9.7). And that is eˣ. From a single area you have the whole theory of Stage 4.
+Everything else follows. $$L(a^n)$$ = n L(a). Because L(2) is positive, L(2ⁿ) = n L(2) passes every bound, and L(1/2ⁿ) = −n L(2) goes below every bound. L has no jumps and always rises. So it takes every value exactly once, and exactly one number has L = 1. Call it e. The inverse function of L has the slope 1/L′ = its own value (lesson 9.7). And that is eˣ. From a single area you have the whole theory of Stage 4.
 
 **The factorial.** With the roles u = $$t^x$$ and dv = $$e^{-t}$$ dt:
 
@@ -242,11 +242,11 @@ Now the rate. At x = 1 the end of the integral is u = 1/√(0.2t). It moves with
 
 $$\begin{aligned} \frac{dT}{dt} &= 20 \cdot 1.1284 \cdot e^{-0.1667} \cdot (-0.00680) \\[4pt] &= -0.13 \text{ degrees per day} \end{aligned}$$
 
-**Close.** Does the depth make sense? The front has the depth 0.4767 · √(0.2t). After one day that is 21 centimetres, after 30 days 1.17 metres, after 90 days 2.02 metres. Twice the depth takes *four times* as long. That is why a pipe at one and a half metres is safe in most winters, although the frost lasts for months: at that depth u = 0.612 and T = −10 + 20 · 0.6135 = +2.3 degrees after 30 days.
+**Close.** Does the depth make sense? The front has the depth 0.4767 · √(0.2t). After one day that is 21 centimetres, after 30 days 1.17 metres, after 90 days 2.02 metres. Twice the depth takes *four times* as long. A little more depth buys a lot of time. At one and a half metres u = 0.612 and T = −10 + 20 · 0.6135 = +2.3 degrees after 30 days, and the formula lets the frost arrive there only after 49 days without a break. Few winters have that.
 
-What is missing in the formula? When wet soil freezes, it gives off heat, and snow keeps the ground warm. Both slow the front down. So the calculation is on the safe side. If it were wrong in the other direction, you would have to say so in the first sentence of your report.
+What is missing in the formula? When wet soil freezes, it gives off heat, and snow keeps the ground warm. Both slow the front down, so there the calculation is on the safe side. But two other things speed the front up. In January the upper ground has usually cooled below 10 degrees already, and frozen soil conducts better than wet soil. So the 1.17 metres are an estimate and no guarantee. For every simplification ask in which direction it errs, and write the answer into the first sentence of your report.
 
-And look at the second result. There is no erf in it. The slope of a function defined by an integral is always simpler than the function.
+And look at the second result. There is no erf in it. As long as the letter stands only in the limit, the slope is simpler than the function: it contains no integral.
 
 ### Example 2: Your move. A curve that nobody feels
 
@@ -535,7 +535,7 @@ where c is a number that belongs to the place. At a certain hill the mean wind s
 
 {% include figure.html name="fi-wind" caption="The shares of the wind speeds, and the energy that each speed brings. The speeds between 7 and 13 fill a third of the time, and they bring almost two thirds of the energy." %}
 
-(d) The place is worth almost twice as much as the planner believes: 1.91 times. The mean of the cubes is not the cube of the mean (lesson 10.12). The strong hours bring far more than the weak hours lose. And the factor is the same at every place with such a law, because c cancels.
+(d) The place is worth almost twice as much as the planner believes: 1.91 times. The mean of the cubes is not the cube of the mean (lesson 10.12). The strong hours bring far more than the weak hours lose. And the factor is the same at every place with such a law, because c cancels. (This is the energy in the wind. A real turbine gains nothing more above the speed at which it reaches full power, often about 12 metres per second. With such a ceiling the factor here is about 1.7.)
 
 (e) The area from 0 to 3 is 1 − $$e^{-(3/6.77)^2}$$ = 1 − $$e^{-0.1964}$$ = 0.178. For 18 per cent of the time it stands still. That is more than an hour in every six. But the energy that is lost in these hours is tiny.
 
@@ -578,7 +578,7 @@ m = 985 + 1.386 · 12 · 1.4142 = 1,008.5 grams
 **8.** *Noise on a line.* A line carries ones as +1 volt and zeros as −1 volt. Noise is added to it, with a bell curve of the spread σ. The receiver decides by the sign. So it makes a mistake if the noise is stronger than 1 volt in the wrong direction. The share of wrong bits is p = ½[1 − erf(u)], with u = 1/(σ√2).
 
 - (a) How many bits are wrong for σ = 0.5? (The calculator gives erf(1.4142) = 0.9545.)
-- (b) For σ = 0.2 a pupil calculates 1 − erf(3.5355) with a calculator that shows seven digits, and gets 0. Find p with the formula for the tail.
+- (b) For σ = 0.2 a pupil calculates 1 − erf(3.5355) with a calculator that shows five decimal places, and gets 0. Find p with the formula for the tail.
 - (c) The line is to make at most one mistake in 10⁹ bits. How large may σ be? Solve it by trying.
 - (d) By how much must the noise fall from (b) to (c), and by which factor does the number of mistakes fall?
 
@@ -615,7 +615,7 @@ $$\operatorname{Li}(x) = \int_2^x \frac{dt}{\ln t}$$
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) Larger. 1/ln t falls, so along the way the primes are denser than at the end.
+(a) Larger, as soon as x is not very small. 1/ln t falls, so along the way the primes are denser than at the end. (Only below x = 7 the piece from 0 to 2 counts more, which Li leaves out.)
 
 (b) The derivative of 1/ln t is −1/(t (ln t)²). So
 
@@ -716,7 +716,7 @@ and Γ′(1) is the integral of ln t · $$e^{-t}$$.
 
 (b) γ is ∫(1 − $$e^{-t}$$)/t dt from 0 to 1 minus ∫$$e^{-t}$$/t dt from 1 to ∞. The part 1/t integrates to ln t. In the first integral the bracket [(1 − $$e^{-t}$$) ln t] is 0 at 1, and at 0 as well, because 1 − $$e^{-t}$$ is about t and t ln t goes to 0. There remains −∫ln t · $$e^{-t}$$ dt from 0 to 1. In the second the bracket [$$e^{-t}$$ ln t] is 0 at both ends. There remains +∫ln t · $$e^{-t}$$ dt from 1 to ∞. The difference is −∫ln t · $$e^{-t}$$ dt over the whole half-line. So γ = −Γ′(1).
 
-(c) Γ′(x + 1) = Γ(x) + xΓ′(x). At x = 1: Γ′(2) = 1 − 0.5772 = 0.4228. At 1 the slope is negative, at 2 it is positive. In between it is 0 at some place. (It is at 1.4616, and there Γ = 0.8856.)
+(c) Γ′(x + 1) = Γ(x) + xΓ′(x). At x = 1: Γ′(2) = 1 − 0.5772 = 0.4228. At 1 the slope is negative, at 2 it is positive. In between it is 0 at some place. And this is the lowest point of all: a second derivative brings (ln t)² into the integral, so Γ″ is positive, and the slope only rises. Γ falls before this place and rises after it. (It is at 1.4616, and there Γ = 0.8856.)
 
 (d) Divide Γ′(x + 1) = Γ(x) + xΓ′(x) by Γ(x + 1) = xΓ(x):
 
@@ -751,7 +751,7 @@ $$\frac12\int_x^\infty \frac{e^{-t^2}}{t^2}\,dt < \frac{1}{2x^2} \cdot \frac{e^{
 
 (c) x = 2: between 0.875 · 0.0045789 = 0.0040065 and 0.0045789. The true value is 0.0041455. x = 5: $$e^{-25}/10$$ = 1.3888 · 10⁻¹², and the lower bound is 0.98 times that, 1.3610 · 10⁻¹². The two differ by only 2 per cent.
 
-(d) 1 − 0.1250 + 0.0469 − 0.0293 + 0.0256 − 0.0288 … First the terms shrink. From the sixth on they *grow*, because the factorials in the numerator win over the powers of x. The sum has no end. Still, the first few terms come close: 1 − 0.125 + 0.0469 − 0.0293/2 = 0.907, and the true factor is 0.0041455/0.0045789 = 0.905.
+(d) Each new integration by parts brings the next odd number and one more 2x² below. So every term is the one before times −1/(2x²), then −3/(2x²), then −5/(2x²), and so on. For x = 2 these factors have the sizes 1/8, 3/8, 5/8, 7/8, 9/8: 1 − 0.1250 + 0.0469 − 0.0293 + 0.0256 − 0.0288 … As long as the factor is below 1, the terms shrink. From the sixth on it is above 1, and they *grow*. This happens for every x, only later if x is larger. The sum has no end. Still, the first few terms come close: 1 − 0.125 + 0.0469 − 0.0293/2 = 0.907, and the true factor is 0.0041455/0.0045789 = 0.905.
 
 **Check.** Each stop gives a bound, once above and once below ✓.
 

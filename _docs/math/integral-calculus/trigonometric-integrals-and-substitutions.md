@@ -19,7 +19,7 @@ next:
 
 The plant is not broken, and the newspaper is not wrong. Astronomers measure an eclipse by the *diameter*: half of it is covered. But light comes from an *area*.
 
-Seen from here, sun and moon are two discs of nearly the same size. Take the radius of each as 1. If the moon has moved in over half of the diameter, then the two centres are one radius apart. The covered part is a lens between two arcs. By symmetry the line x = ½ cuts it into two equal caps. Each cap lies under and over the arc √(1 − x²) of the sun, from x = ½ to the edge at x = 1. So the covered area is
+Seen from here, sun and moon are two discs of nearly the same size. Take the radius of each as 1. If the moon has moved in over half of the diameter, then the two centres are one radius apart. The covered part is a lens between two arcs. Measure x from the centre of the sun towards the centre of the moon. By symmetry the line x = ½ cuts the lens into two equal caps. The right one is a piece of the sun. It reaches from x = ½ to the edge of the sun at x = 1, and at each x from the lower arc −√(1 − x²) up to the upper arc √(1 − x²). So a cap is twice the area under the arc, and the whole covered area is
 
 $$A = 4\int_{1/2}^1 \sqrt{1 - x^2}\,dx$$
 
@@ -165,11 +165,11 @@ K has come back, as in Step 5 of [lesson 10.6](/math/integral-calculus/integrati
 
 $$\begin{aligned} & \int \sqrt{1 + x^2}\,dx \\[4pt] &\quad = \tfrac12\,x\sqrt{1 + x^2} \\[4pt] &\qquad + \tfrac12\ln\bigl(x + \sqrt{1 + x^2}\bigr) + C \end{aligned}$$
 
-You will need it for every length of a curve. (There is a shorter way for those who like [hyperbolic functions](/math/complex-numbers/hyperbolic-functions/). See below.)
+You will need it whenever the length of a parabola is wanted, as in Example 2 below. (There is a shorter way for those who like [hyperbolic functions](/math/complex-numbers/hyperbolic-functions/). See below.)
 
 ### Step 8: Half the angle
 
-What if sine and cosine stand in a denominator, as in 1/(5 + 3 cos θ)? No triangle is in sight, and no factor to keep back. For this there is a tool that always works: use as a ruler the tangent of *half* the angle, $$t = \tan\tfrac\theta2$$. Then
+What if sine and cosine stand in a denominator, as in 1/(5 + 3 cos θ)? No triangle is in sight, and no factor to keep back. As long as the function is a fraction of sines, cosines and numbers, without a root, there is a tool that always works: use as a ruler the tangent of *half* the angle, $$t = \tan\tfrac\theta2$$. Then
 
 $$\begin{aligned} \cos\theta &= \frac{1 - t^2}{1 + t^2} \qquad \sin\theta = \frac{2t}{1 + t^2} \\[4pt] d\theta &= \frac{2\,dt}{1 + t^2} \end{aligned}$$
 
@@ -316,7 +316,7 @@ $$T = 2 \cdot \frac{2}{\sqrt3} \cdot \frac\pi2 = \frac{2\pi}{\sqrt3} = 3.63 \tex
 
 **Dropping the absolute value.** **How to notice:** the integral of a root comes out as 0 or negative.
 
-**Drawing the wrong triangle.** Somebody puts x = a sin θ into √(a² + x²) and gets √(1 + sin²θ), which is worse than before. **How to notice:** the root does not disappear. Ask again which side is the longest.
+**Drawing the wrong triangle.** Somebody puts x = a sin θ into √(a² + x²) and gets a√(1 + sin²θ), which is worse than before. **How to notice:** the root does not disappear. Ask again which side is the longest.
 
 **A triangle where a plain ruler would do.** **How to notice:** an x (or x³, x⁵) stands in front of the root. Try the inside first.
 
@@ -406,7 +406,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (c) x = tan θ: 1/(1 + x²)² = cos⁴θ and dx = dθ/cos²θ. So $$\displaystyle\int_0^{\pi/4}\cos^2\theta\,d\theta = \tfrac12\left(\tfrac\pi4 + \tfrac12\right) = 0.643$$.
 
-(d) By Step 4 cos⁴ = ⅜ + ½ cos 2x + ⅛ cos 4x. The two waves go through full or half periods from 0 to π/2 and give 0. So ⅜ · π/2 = 0.589.
+(d) By Step 4 cos⁴ = ⅜ + ½ cos 2x + ⅛ cos 4x. From 0 to π/2 the wave cos 4x goes through a full period and cos 2x through half of one, from its top to its lowest point. Both give 0. (Half a period of a *sine* would not.) So ⅜ · π/2 = 0.589.
 
 (e) The first is ½(cos 2x − cos 8x), and over full periods that is 0. The second is a squared wave: ½ · 2π = π.
 
@@ -416,7 +416,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 </details>
 
-**4.** Look before you draw. Exactly one of these needs a triangle. Which one? Solve them all.
+**4.** Look before you draw. In only one of these is a triangle the natural tool. Which one? Solve them all.
 
 - (a) $$\displaystyle\int x^3\sqrt{1 - x^2}\,dx$$
 - (b) $$\displaystyle\int \frac{dx}{\sqrt{6x - x^2}}$$
@@ -435,11 +435,11 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (d) u = sin x: arctan(sin x) + C.
 
-(e) This one. x is the longest side: x = 5/cos θ, the root is 5 tan θ, dx = 5 tan θ/cos θ dθ. So 5 ∫tan²θ dθ = 5 tan θ − 5θ. From the triangle: √(x² − 25) − 5 arccos(5/x) + C.
+(e) This one. x is the longest side: x = 5/cos θ, the root is 5 tan θ, dx = 5 tan θ/cos θ dθ. So 5 ∫tan²θ dθ = 5 tan θ − 5θ. From the triangle: √(x² − 25) − 5 arccos(5/x) + C. (It can be done without a triangle, if you take the whole root as the ruler u. Then x dx = u du and dx/x = u du/(u² + 25), so there remains ∫ u²/(u² + 25) du = u − 5 arctan(u/5). In the triangle you see that this is the same angle.)
 
 **Check.** (e) for large x: the function tends to 1, so the integral must grow like x. √(x² − 25) does, and the arccos stays below π/2 ✓.
 
-**Answer:** (e) needs it. (a) −⅓(1 − x²)^(3/2) + ⅕(1 − x²)^(5/2). (b) arcsin((x − 3)/3). (c) ⅓ arctan((x + 2)/3). (d) arctan(sin x). (e) √(x² − 25) − 5 arccos(5/x). Each with + C.
+**Answer:** (e) is the one for the triangle. (a) −⅓(1 − x²)^(3/2) + ⅕(1 − x²)^(5/2). (b) arcsin((x − 3)/3). (c) ⅓ arctan((x + 2)/3). (d) arctan(sin x). (e) √(x² − 25) − 5 arccos(5/x). Each with + C.
 
 </details>
 
@@ -566,7 +566,7 @@ $$\begin{aligned} E &= \int \frac{J\,a \cdot a\,\cos^3\theta}{a^3\cos^2\theta}\,
 - (b) Write the part of the hum as a sum of two waves. Which frequencies do they have?
 - (c) T = 0.1 seconds. Show that the daylight and the hum contribute exactly 0. What does the circuit show?
 - (d) Somebody saves time and takes T = 0.03 seconds, in the dark, so without the 2,000 millivolts. The lamp alone now gives 0.51. What does the hum add? Which A will be reported?
-- (e) By which factor does the error of the hum fall, at least, if T is made very long but chosen carelessly?
+- (e) Now T is made very long, but chosen carelessly. How large can the error of the hum be at most, as a formula in T? How long must T be so that it is surely below 1 per cent of 0.5?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -583,7 +583,7 @@ $$\begin{aligned} E &= \int \frac{J\,a \cdot a\,\cos^3\theta}{a^3\cos^2\theta}\,
 
 **Check.** Units in (e): 50 mV divided by (1/s · s) is mV ✓.
 
-**Answer:** (a) 0.5 mV. (b) 80 and 180 per second. (c) 0.5, so A = 1. (d) + 1.08, A = 3.2. (e) Like 1/T, 0.144/T millivolts at most.
+**Answer:** (a) 0.5 mV. (b) 80 and 180 per second. (c) 0.5, so A = 1. (d) + 1.08, A = 3.2. (e) At most 0.144/T millivolts, so it falls like 1/T; 29 seconds.
 
 </details>
 
@@ -598,7 +598,7 @@ $$\frac{d\theta}{dt} = \sqrt{\frac{2g}{L}\,(\cos\theta - \cos\theta_0)}$$
 $$T = 4\sqrt{\frac Lg}\int_0^{\pi/2}\frac{d\varphi}{\sqrt{1 - k^2\sin^2\varphi}}$$
 
 - (d) For small swings use 1/√(1 − z) ≈ 1 + z/2, and find the rule T ≈ T₀(1 + θ₀²/16) of lesson 6.14 again.
-- (e) For θ₀ = 60° estimate the integral with three strips and their midpoints, 15°, 45° and 75°. Compare T/T₀ with the 1.0732 from lesson 8.5.
+- (e) For θ₀ = 60° estimate the integral with three strips and their midpoints, 15°, 45° and 75°. Compare T/T₀ with the value 1/0.9318084 = 1.0732 that lesson 8.5 leads to.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -676,7 +676,7 @@ $$\begin{aligned} & \frac{dt}{\sqrt{(t^2 + A^2)(t^2 + G^2)}} \\[4pt] &\quad = \f
 
 On the right the sum from 0 to ∞ is 2 I(a, b). On the left t runs over the *whole* line, and that is twice the half line, 2 I(A, G). So I(a, b) = I(A, G) ✓.
 
-(d) Repeat it. The two numbers close in on M, and I never changes. For a = b = M the root is M, and I = (π/2)/M.
+(d) Repeat it. The two numbers close in on M, and I never changes. If a is the larger of the two, the root lies between b and a for every φ. So I lies between (π/2)/a and (π/2)/b, at every step. Both of these go to (π/2)/M, and I stands still between them. So I = (π/2)/M.
 
 (e) 1 − k² sin²φ = cos²φ + (1 − k²) sin²φ. So a = 1 and b = √(1 − k²) = cos(θ₀/2). T = 4√(L/g) · π/(2M) = 2π√(L/g)/M = T₀/M ✓.
 
@@ -739,14 +739,14 @@ About this formula, its number (17), the paper says:
 
 Contour integration is the subject of Stage 18. Many readers will stop here. You need not. A cosine in the denominator is Step 8.
 
-**What to picture.** However many numbers the inputs have, the two arrows lie in one plane, and only the shadow of w on this plane matters. Its direction φ is completely random. Let x point to 0 and y to θ. A unit answers x if its direction is less than 90° away from x, and the same for y.
+**What to picture.** However many numbers the inputs have, the two arrows lie in one plane, and only the shadow of w on this plane matters. Its direction φ is completely random. This is the merit of the bell curve: the heights $$e^{-w_1^2/2} \cdot e^{-w_2^2/2} \cdots$$ multiply to $$e^{-\lvert w\rvert^2/2}$$, and in this only the length of w occurs. No direction is preferred. Let x point to 0 and y to θ. A unit answers x if its direction is less than 90° away from x, and the same for y.
 
 {% include figure.html name="tr-units" caption="Directions of the weights. Each input is answered by half of all directions. Both are answered only in the overlap, and it gets narrower by one degree with every degree between the inputs." %}
 
 **Work it.** Let x and y have the length 1.
 
 - (a) Which share of all units answers both inputs? Compare with k₀.
-- (b) A unit with the direction φ and the length r answers x with r cos φ and y with r cos(φ − θ). Show that over the overlap $$\displaystyle\int\cos\varphi\,\cos(\varphi - \theta)\,d\varphi = \tfrac12 J_1$$. (The mean over the lengths supplies the factor 2: it is $$\displaystyle\int_0^\infty r^2 \cdot r\,e^{-r^2/2}\,dr$$.) Put everything together to k₁.
+- (b) A unit with the direction φ and the length r answers x with r cos φ and y with r cos(φ − θ). Show that over the overlap $$\displaystyle\int\cos\varphi\,\cos(\varphi - \theta)\,d\varphi = \tfrac12 J_1$$. (The mean over the lengths supplies the factor 2: it is $$\displaystyle\int_0^\infty r^2 \cdot r\,e^{-r^2/2}\,dr$$. The first r² comes from the two answers. The r beside the bell is the length of the ring on which all shadows of this length lie, as with the seeds in lesson 10.5.) Put everything together to k₁.
 - (c) Prove formula (17) with the half angle. Why is there no trouble with 180° here?
 - (d) Calculate k₁ for equal inputs, for a right angle and for opposite ones, and compare with cos θ. What does the layer do to a right angle?
 - (e) Put layers on top of each other. The angle after a layer is given by cos θ′ = J₁(θ)/π. Start with 90° and go through three layers. Show that the angle gets smaller at every layer, for every start between 0 and 180°.

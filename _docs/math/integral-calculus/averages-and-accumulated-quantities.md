@@ -151,7 +151,7 @@ Two things make such calculations short. A line of symmetry goes through the bal
 
 ### Step 8: When the middle can stand for the whole
 
-Back to the rope. The work is ∫ y · (weight at y) dy, and that is the total weight times ȳ. So yes: for lifting, the whole may be replaced by its centre of mass. The same holds for the volume of a turned body (it needs the *mean* distance from the axis), and for the total load on a beam.
+Back to the rope. The work is ∫ y · (weight at y) dy, and that is the total weight times ȳ. So yes: for lifting, the whole may be replaced by its centre of mass. The same holds for the volume of a turned body (it needs the *mean* distance from the axis), and for the share of a load that each support of a beam has to carry (Problem 8).
 
 Why does it work here and not in the warm cable? Because the quantity y stands in the formula *as it is*, not squared, not under a root. This is the rule behind the whole lesson:
 
@@ -286,7 +286,7 @@ So the edge does not hang straight down. It makes an angle of 66 degrees with th
 
 ### Example 3: Off the usual path. The bus every ten minutes
 
-A bus company promises "a bus every ten minutes, on average". The passengers do not look at a timetable. They come to the stop whenever they like. They complain that they wait much longer than five minutes. The company measures the gaps between ten buses in a row. In minutes:
+A bus company promises "a bus every ten minutes, on average". The passengers do not look at a timetable. They come to the stop whenever they like. They complain that they wait much longer than five minutes. The company measures the ten gaps between eleven buses in a row. In minutes:
 
 3, 17, 6, 14, 10, 2, 18, 9, 11, 10
 
@@ -310,13 +310,13 @@ The company averages *over buses*. The passengers average *over minutes*. In the
 
 **How to notice.** Ask who is counted. If you choose a *moment* by chance and look at what is going on, you hit long things more often than short ones. The same trap is everywhere. Ask the patients who are in a hospital today how long they have been staying, and the long stays are far too frequent. Ask students how full their lecture is, and you hear about the full ones. Look at your running programs at any moment, and you see mostly slow ones.
 
-**What to do.** The formula says how to help without buying a single bus. Not the number of buses matters, but the sum of the squares. If each driver who is too close to the bus in front waits a little at some stops, the gaps may become 7, 13, 8, 12, 10, 7, 13, 9, 11, 10. The average is still 10, and the mean wait is 5.23 minutes. With perfectly even gaps it is 5. In the worst case, when buses always arrive in pairs, it can approach 10.
+**What to do.** The formula says how to help without buying a single bus. Not the number of buses matters, but the sum of the squares. If each driver who is too close to the bus in front waits a little at some stops, the gaps may become 7, 13, 8, 12, 10, 7, 13, 9, 11, 10. The average is still 10, and the mean wait is 5.23 minutes. With perfectly even gaps it is 5. If the buses always arrive in pairs, it approaches 10, and in bunches of three 15, still with the same number of buses.
 
 **Close.** For any gaps the mean wait is ½ · (mean of g²)/(mean of g). The mean of the squares is never smaller than the square of the mean (lesson 9.10). So the mean wait is *at least* half of the mean gap, and it is equal only if all gaps are equal. The passengers who complain are not unlucky. It follows from the arithmetic.
 
 ## What people get wrong
 
-- **The middle between the highest and the lowest.** That is the mean only for a straight line or for a symmetrical curve. *How to notice:* ask how long the thing stays near each of the two ends.
+- **The middle between the highest and the lowest.** You can count on that for a straight line, and for a curve that looks the same after half a turn, like a whole wave. A mirror is not enough: x² on [−1, 1] is symmetrical, but the middle is ½ and the mean is ⅓. *How to notice:* ask how long the thing stays near each of the two ends.
 - **No answer to "per what?".** Per minute, per kilometre, per person and per litre give different averages of the same thing. *How to notice:* finish the sentence "the average over all …". If two people quarrel about an average, this is almost always the reason.
 - **An average of averages.** One stretch of 10 kilometres at 50, one of 90 at 100: the mean is not 75. *How to notice:* the parts have different sizes, and the sizes do not occur in your calculation.
 - **First average, then apply the formula.** Allowed only if the formula is a straight line. *How to notice:* look for a square, a root, a product of two changing things, or an x below a fraction bar.
@@ -482,7 +482,7 @@ So the lowest point is 60.9 metres below the bridge.
 
 (c) 50 · 40.9 = 2,045 newtons. That is three times the weight.
 
-(d) The weight is 932 newtons. The same equation gives x = 51.7 and a depth of 71.7 metres. That is under the water. Say no, and take a stronger cord or a shorter one. A quarter more mass costs 10.8 metres. A real operator weighs everybody and changes the cord.
+(d) The weight is 932 newtons. The same equation gives x = 51.7 and a depth of 71.7 metres. That is under the water. Say no, and take a stronger cord or a shorter one. 36 per cent more mass cost 10.8 metres. A real operator weighs everybody and changes the cord.
 
 **Check.** (b) 686.7 · 60.9 = 41,820 and 25 · 40.9² = 41,820 ✓.
 
@@ -511,7 +511,7 @@ $$4 + \frac{18}{10}\left(4.908 - \frac{22.71}{20}\right) = 10.8$$
 
 The water has 10.8 degrees on average.
 
-(c) The warm layers are at the top, and there the lake is wide. In a lake with upright walls both averages would be the same. In a cave that becomes wider with the depth, (b) would be lower.
+(c) The warm layers are at the top, and there the lake is wide. In a lake with upright walls both averages would be the same. In a cave that becomes wider with the depth, (b) would be lower. It would also be lower in the same lake in winter, when the water under the ice is colder than the water below.
 
 **Check.** The lowest value is 4, the highest is 22, and half of the volume lies above 5.9 metres, where the water has more than 9.5 degrees ✓.
 
@@ -539,7 +539,7 @@ The water has 10.8 degrees on average.
 
 (d) The centre is in the middle, x̄ = 4. Rear 4.8, front 1.2. In total 4.2 and 6.8. Allowed, but close to the limit at the rear.
 
-**Check.** In each case both axles together carry 6 tonnes of load ✓. If the centre were behind x = 5, the front axle would be *lifted*, and the lorry would steer badly.
+**Check.** In each case both axles together carry 6 tonnes of load ✓. If the centre were behind x = 5, the load would take weight *off* the front axle, and the lorry would steer badly.
 
 **Answer:** (a) 4.5 m. (b) 3.6 t and 7.4 t, not legal. (c) 4.8 t and 6.2 t, legal. (d) 4.2 t and 6.8 t, legal.
 
@@ -567,7 +567,7 @@ $$y(h) = \frac{15 \cdot 6 + 27.5h \cdot \tfrac12h}{15 + 27.5h}$$
 
 $$h = \frac{-15 + \sqrt{225 + 4{,}950}}{27.5} = 2.07$$
 
-At a level of 2.07 centimetres the centre is also at 2.07 centimetres. That is the most stable state of the can. So yes: with two centimetres left in it, the can tips less easily than full or empty.
+At a level of 2.07 centimetres the centre is also at 2.07 centimetres. With this level the can may be tilted furthest before it falls over. A shaking table tilts and jerks, so yes: two centimetres are better there than a full or an empty can. (A knock with the elbow is another question. There the weight counts as well, and the full can is harder to tip over.)
 
 {% include figure.html name="av-can" caption="The height of the centre of mass against the level of the drink. The dashed line is the level itself. It meets the curve at its lowest point." %}
 
@@ -600,7 +600,7 @@ Two thirds of the radius.
 
 $$\frac{\int_0^6 (r^2 - r^3/6)\,dr}{\int_0^6 (r - r^2/6)\,dr} = \frac{72 - 54}{18 - 12} = 3$$
 
-(d) A small piece at the distance r has the area r dr dθ. So, with C = 12cos θ,
+(d) Seen from the station, cut the town into thin wedges with the angle dθ. The wedge in the direction θ reaches as far as C = 12cos θ. A small piece of it at the distance r has the area r dr dθ. The inner integral adds up these pieces along one wedge, and θ stands still meanwhile. It gives $$\tfrac13C^3 = 576\cos^3\theta$$. The outer integral then adds up the wedges:
 
 $$\begin{aligned} & \int_{-\pi/2}^{\pi/2}\int_0^{C} r^2\,dr\,d\theta \\[4pt] &\quad = \int_{-\pi/2}^{\pi/2} 576\cos^3\theta\,d\theta = 768 \end{aligned}$$
 
@@ -758,7 +758,7 @@ Nothing about chance was needed. It does not matter who is served first, how man
 
 (d) Up to minute 45 four customers have come, and their stays add up to 100. But number 3 is still inside for 5 minutes after 45, and number 4 for 15. These 20 customer minutes lie to the right of the end. The area up to 45 is 80. The 20 are the piece that Little calls B in his figure.
 
-The formula is about averages, so everything is divided by the time. If the number of people inside stays bounded while T grows, B stays bounded too, and B/T goes to 0. That is what the four pages around the picture are for. They say precisely in which sense a process with chance in it "stays bounded".
+The formula is about averages, so everything is divided by the time. If the number of people inside *and* the length of their stays remain bounded while T grows, B stays bounded too, and B/T goes to 0. (The number alone is not enough. A single guest with a stay of years makes n only 1 larger, but B huge.) That is what the four pages around the picture are for. They say precisely in which sense a process with chance in it "stays bounded".
 
 (e) Hospital: W = 170/34 = 5 days. Nobody had to follow a single patient. Server: L = 500 · 0.2 = 100 requests are inside at any time. So there must be room for a hundred. Shelf: λ = 60/40 = 1.5 jars are sold per day.
 

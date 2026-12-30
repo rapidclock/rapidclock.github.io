@@ -119,7 +119,7 @@ You can prove that in one line. The square of the rate grows exactly when its si
 
 In the first two rows nothing has gone down that a household would notice. The prices are higher than last year, and the cases are still being added. In the fourth row the word "growing" belongs to a loss. The last row is about somebody's opinion of $$f'$$, and it says nothing about the sign of $$f''$$: the forecast can go up while the growth itself declines.
 
-Now and then a sentence reaches one floor higher. "The rise of inflation is slowing down." Let f be the price level. Inflation is $$f'$$ (as a share of the price level). Inflation rises, so $$f'' > 0$$. That rise is slowing, so the derivative of $$f''$$ is negative. It is called the third derivative and written $$f'''$$. The sentence sounds like good news. It says that prices are rising, that they are rising faster and faster, and that the "faster and faster" has begun to ease.
+Now and then a sentence reaches one floor higher. "The rise of inflation is slowing down." Let f be the logarithm of the price level. By lesson 9.6 its slope $$f'$$ is the growth of the prices in per cent, and that is inflation. Inflation rises, so $$f'' > 0$$. That rise is slowing, so the derivative of $$f''$$ is negative. It is called the third derivative and written $$f'''$$. The sentence sounds like good news. It says that prices are rising, that they are rising faster and faster, and that the "faster and faster" has begun to ease.
 
 ### Step 3: The bend of a graph
 
@@ -171,7 +171,7 @@ In the campaign the bend turned over. Up to week 3 the gain rose, and after that
 
 > A **point of inflection** of f is a point of the graph at which the bend changes: from convex to concave or from concave to convex.
 
-Where the curve is smooth, three things are true at such a point, and each is a way of recognising it.
+Where $$f''$$ is continuous, three things are true at such a point, and each is a way of recognising it.
 
 - **The second derivative is 0 there, and it changes its sign.**
 - **The slope is larger, or smaller, than at the places nearby.** A slope that rises and then falls was largest in between. So a point of inflection on a rising curve is the steepest place in its neighbourhood, or the least steep one.
@@ -215,7 +215,7 @@ One warning about language. In newspapers and in business an "inflection point" 
 
 Let s(t) be the position of something that moves along a line. Then $$s'$$ is its velocity v, and $$s''$$ is its **acceleration** a. This is the second derivative that everybody has met with the body.
 
-Sit in the underground train of lesson 9.2 with your eyes closed. While it runs at a steady 20 metres a second you cannot tell that it moves. You feel it start and you feel it brake. The reason is Newton's second law: force is mass times acceleration. The seat has to push you only when your velocity changes, and it pushes in proportion to $$s''$$. **A body has no sense for s, none for s′, and a good one for s″.**
+Sit in the underground train of lesson 9.2 with your eyes closed. While it runs at a steady 20 metres a second you cannot tell that it moves. You feel it start and you feel it brake. The reason is Newton's second law: force is mass times acceleration. The seat has to push you only when your velocity changes, and it pushes in proportion to $$s''$$. **A body has no sense for s, none for s′, and a good one for s″.** (Gravity is the exception. It pulls at every part of the body alike, so nobody feels the acceleration of a free fall. What you feel is the push of a seat or a floor.)
 
 In its first 25 seconds the train had the speed $$20\,(3u^2 - 2u^3)$$ with $$u = \tfrac{t}{25}$$, and the acceleration $$4.8\,u\,(1 - u)$$. The largest value is 1.2 metres per second squared, after 12.5 seconds. A passenger of 70 kilograms is then pushed forward with 70 · 1.2 = 84 newtons, which is the weight of about eight and a half kilograms.
 
@@ -281,7 +281,7 @@ $$\frac{4e}{h^2}$$
 
 The step stands in the bottom, squared. A finer table does not help. It makes things worse.
 
-A phone knows its position by satellite to within about 3 metres, once a second. An acceleration computed from three such positions can be wrong by $$\tfrac{4 \cdot 3}{1^2} = 12$$ metres per second squared, more than the acceleration of a falling stone. Every car on the road would seem to crash and to be shot forward in turn. That is why phones carry a separate sensor for acceleration and do not compute it from positions a second apart.
+A phone knows its position by satellite to within about 3 metres, once a second. If the errors of three such positions have nothing to do with each other, an acceleration computed from them can be wrong by $$\tfrac{4 \cdot 3}{1^2} = 12$$ metres per second squared, more than the acceleration of a falling stone. Every car on the road would seem to crash and to be shot forward in turn. In truth most of the 3 metres is the same from one second to the next, and by lesson 9.9 a shared error cancels in a difference. But the part that does jump is magnified in full. If it is only 0.3 metres, it can still cost 1.2 metres per second squared, as much as the train of Step 5 at its strongest. That is one reason why phones carry a separate sensor for acceleration.
 
 In lesson 9.7 a trembling hand put a false peak into the acceleration of a knee bend. That was the same effect, seen from the side of the frequencies. Three things help against it.
 
@@ -289,7 +289,7 @@ In lesson 9.7 a trembling hand put a false peak into the acceleration of a knee 
 - **Smoothing before differencing.** Fit a curve to many readings and differentiate the curve.
 - **Not trusting one second difference.** A run of five negative ones is evidence. A single one is a rumour.
 
-The nurse had whole per cents, so each entry could be off by 0.5 and each second difference by up to 2. Her first −1 in week 4 proved nothing. The −3 in week 5 did, and by week 6 there were two of them.
+The nurse had whole per cents, so each entry could be off by 0.5 and each second difference by up to 2. A second difference is known only one week after the week that it belongs to. Her first −1, which she had at the end of week 4, proved nothing. The −3 that came at the end of week 5 did, and a week later there were two of them.
 
 {% include viz.html type="function-plot" family="moves" caption="Choose one of five curves and move the place. The solid line is the tangent, the dashed curve is the parabola that has the same value, the same slope and the same second derivative. The panels give the three numbers. On the wave, find a place where it falls faster and faster and a place where it falls more and more slowly. On the last two curves go to 0 and look at the second derivative there." %}
 
@@ -584,7 +584,7 @@ As soon as the reading at 3.5 seconds is in, the computer finds −44.4 for the 
 
 The disturbances are +4, −8 and +4 in the changes of the gain. That is the pattern e, −2e, e of Step 6 with e = 4: a single reading that is 4 metres too high. A gust of wind across the pressure hole of the altimeter does that.
 
-A program can use the pattern. A real push that lasts leaves the gains changed from then on, and the height never comes back to the old curve. A bad reading gives one large value with two of about half the size and the other sign beside it, and after it everything is as before. So wait for one more reading before you believe an acceleration. Or ask first whether the speed is near 0, since that is what the top means.
+A program can use the pattern. A real push that lasts leaves the gains changed from then on, and the height never comes back to the old curve. A bad reading throws one value far off and its two neighbours half as far to the other side, here by −32 and by +16 each, and after it everything is as before. So wait for one more reading before you believe an acceleration. Or ask first whether the speed is near 0, since that is what the top means.
 
 </details>
 
@@ -664,7 +664,7 @@ The same fault hides in a great many smooth-looking things. A cam that is made o
 - **"A bigger second derivative is a sharper bend."** Only at places with the same slope and on axes with the same scale. *How to notice:* stretch the axis in your mind. If the claim changes when somebody plots in minutes instead of hours, it was about the plot. For the shape itself use the curvature.
 - **"The derivative of a product is not the product of the derivatives, but for the second derivative I multiply the second derivatives."** The mixed term $$2f'g'$$ is lost, and often it is the largest of the three. *How to notice:* test the rule on $$x \cdot x$$. Both second derivatives are 0, and x² has the second derivative 2.
 - **"More readings per second give a better acceleration."** The noise is divided by the square of the step. *How to notice:* work out $$\tfrac{4e}{h^2}$$ before you difference anything, and compare it with the size of the thing that you are looking for.
-- **"On average the input is 4, so on average the output is f(4)."** That is true for straight lines. *How to notice:* ask whether twice the stray would cost twice the loss. If the formula bends, take the average of the outputs.
+- **"On average the input is 4, so on average the output is f(4)."** That is true for straight lines. *How to notice:* ask whether a stray upwards gains as much as the same stray downwards loses. In the field 200 millimetres more bring 0.8 tonnes and 200 less cost 2.4. If the formula bends like that, take the average of the outputs.
 - **"The last three points show where this is going."** They show a parabola, and every parabola ends in a steep climb or a steep fall. *How to notice:* carry the forecast three times as far as you need it. If it becomes absurd there, do not trust the second third either.
 
 ## Your turn
@@ -952,7 +952,11 @@ In per cent the growth slows down every year. The analyst is right.
 
 $$\begin{aligned} (\ln f)'' &= \frac{f''f - f' \cdot f'}{f^2} \\[4pt] &= \frac{f''}{f} - \left(\frac{f'}{f}\right)^2 \end{aligned}$$
 
-At t = 0: f = 40, $$f' = 9.5$$ and $$f'' = 1$$. So $$(\ln f)'' = 0.0250 - 0.0564 = -0.0314$$. It is negative although $$f''$$ is positive.
+At t = 0: f = 40, $$f' = 9.5$$ and $$f'' = 1$$. So $$(\ln f)'' = 0.0250 - 0.0564 = -0.0314$$. It is negative although $$f''$$ is positive. And it stays negative. The sign is that of $$f''f - (f')^2$$, and with $$f'' = 1$$ this is
+
+$$\begin{aligned} &40 + 9.5t + 0.5t^2 - (9.5 + t)^2 \\[4pt] &\quad = -50.25 - 9.5t - 0.5t^2 \end{aligned}$$
+
+which is below 0 for every t from 0 on.
 
 (d) $$\tfrac{f''}{f} > \left(\tfrac{f'}{f}\right)^2$$, that is $$f''\,f > (f')^2$$. At t = 0 this would need $$f'' > \tfrac{9.5^2}{40} = 2.26$$. The gain would have to grow by more than 2.26 million a year, each year, and it grows by 1.
 
@@ -1205,7 +1209,7 @@ Translate it with the slopes of f.
 | 2 | 1.493 | 0.278 |
 | 3 | 1.654 | 0.081 |
 
-A unit whose target were 1.7159, the height that the curve never reaches, would be pushed to larger and larger inputs, to places where the slope is nearly 0. Lesson 9.5 called such a link flat: no correction gets through it any more. That is "saturating". Near 0, on the other hand, the curve is almost a straight line, and a network of straight lines is one straight line. Around ±1 the curve has turned as much as it can and has still kept two thirds of its slope. Whether that is "the best way" is a judgement and not a theorem. The second derivative makes it a judgement with an address.
+A unit whose target were 1.7159, the height that the curve never reaches, would be pushed to larger and larger inputs, to places where the slope is nearly 0. Lesson 9.5 called such a link flat: no correction gets through it any more. That is "saturating". Near 0, on the other hand, the curve is almost a straight line, and a network of straight lines is one straight line. Around ±1 the slope is changing fastest, which is the opposite of a straight line, and the curve has still kept two thirds of its slope. Whether that is "the best way" is a judgement and not a theorem. The second derivative makes it a judgement with an address.
 
 {% include figure.html name="sec-paper" caption="Left: the recommended curve and, below it, its second derivative. The bend is strongest close to 1 and close to −1, which are the values that the network is asked to give. Right: a valley with the second derivative 6 and three searches that start at 5. A sixth is the step that reaches the bottom at once, a tenth creeps, and four tenths climb out of the valley." %}
 

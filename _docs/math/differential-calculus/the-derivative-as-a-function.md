@@ -33,7 +33,7 @@ $$\text{net flow} = 50 \cdot \text{slope of the level}$$
 
 Now read the record her way.
 
-**The night.** From midnight to five the pump is off and the village is asleep. The level ought to stand still. It falls from 4.00 to 3.80 metres: a slope of −0.04 metres an hour, a flow of −2 cubic metres an hour. Nobody runs 2,000 litres an hour at three in the morning. That is a leak, of 48 cubic metres a day.
+**The night.** From midnight to five the pump is off and the village is asleep. The level ought to stand still. It falls from 4.00 to 3.80 metres: a slope of −0.04 metres an hour, a flow of −2 cubic metres an hour. Nobody runs 2,000 litres an hour at three in the morning. That is a leak, of 48 cubic metres a day. (A water works would first take off a little for the toilets and cisterns that fill at night.)
 
 **The switch.** At seven the level reaches 3.00 and the pump starts. Just before, the slope is −0.40. Just after, it is +0.20. Nothing else happened in that instant: the people did not all turn off their taps as the pump came on. So the jump of the slope, 0.60 metres an hour, is the pump alone, and 0.60 · 50 = 30 cubic metres an hour. At eleven the pump stops and the slope drops from +0.40 to −0.20: again 0.60. At five in the afternoon it starts again, and the slope jumps from −0.40 to +0.20. Three times the same 30. The plate says 40.
 
@@ -131,7 +131,7 @@ Four things go wrong in this kind of reading, and all four are common.
 
 **The steepness is judged by eye.** How steep a curve looks depends on how the axes were stretched to fit the page. Draw the same record on a sheet twice as wide and every slope looks half as steep. The derivative has not changed. So never read a slope as an angle on the paper. Read the two sides of the triangle off the axes, with their units, and divide.
 
-**The curve is copied.** A first attempt at a derivative graph often looks like the function again, a little shifted. Check it against Move 1: under every hilltop and every valley floor of the function, the derivative must cross the axis.
+**The curve is copied.** A first attempt at a derivative graph often looks like the function again, a little shifted. Check it against Move 1: under every smooth hilltop and every smooth valley floor of the function, the derivative must cross the axis. At a corner it jumps over the axis instead.
 
 **A corner is smoothed over.** Where the curve has a corner, the derivative jumps, as the slope of the tower record did eight times. Draw the jump, with an open circle at each end.
 
@@ -254,7 +254,7 @@ That sounds obvious and is not easy to prove. It says that a function whose slop
 
 > If $$f'$$ is positive at every place of an interval, f rises on that interval. If $$f'$$ is negative, f falls.
 
-Going from the derivative back to the function is the business of Stage 10, where it gets a name and a method that does not depend on guessing. Two things can be said about it already. It needs a starting value, always. And it adds up errors: if a flow meter reads 1 per cent too high, the level computed from it drifts further from the truth with every hour, while a derivative computed from a level has no memory of yesterday's mistakes.
+Going from the derivative back to the function is the business of Stage 10, where it gets a name and a method that does not depend on guessing. Two things can be said about it already. It needs a starting value, always. And it adds up errors: if a flow meter reads half a cubic metre an hour too high, the level computed from it drifts further from the truth with every hour, while a derivative computed from a level has no memory of yesterday's mistakes.
 
 ### Step 7: Say which curve you mean
 
@@ -499,7 +499,7 @@ So there are two ways out, and the derivative says how large each must be. Eithe
 
 **Close.** The three curves point three ways. The cash falls. The monthly result is below zero and rising. The change of the result is positive and steady. Whoever says "it is getting better" is describing the third curve or the direction of the second, and whoever runs out of money is on the first.
 
-In general: a level that falls more and more slowly either bottoms out above zero or hits zero first. Which of the two, the direction of the rate cannot tell you. It takes the size of the rate, the speed at which it improves, and the level. For a loss L that shrinks by d each month, the losses still to come add up to $$\tfrac{L\,(L + d)}{2d}$$. For L = 120 and d = 10 that is $$\tfrac{120 \cdot 130}{20} = 780$$. The firm survives on its own only if its cash is larger than that.
+In general: a level that falls more and more slowly either bottoms out above zero or hits zero first. Which of the two, the direction of the rate cannot tell you. It takes the size of the rate, the speed at which it improves, and the level. Take a loss L that shrinks by d each month, where d goes into L without a remainder. The losses still to come are L, L − d, and so on down to d. That is $$\tfrac{L}{d}$$ months with an average loss of $$\tfrac{L + d}{2}$$, so together they are $$\tfrac{L\,(L + d)}{2d}$$. For L = 120 and d = 10 that is $$\tfrac{120 \cdot 130}{20} = 780$$. The firm survives on its own only if its cash is larger than that.
 
 *How to notice:* a chart whose title contains "falling", "slowing" or "improving" and whose vertical axis is a rate. Ask what the level is, and what sign the rate has. If the rate is still negative, add up what is still to come before it reaches zero.
 
@@ -511,7 +511,7 @@ In general: a level that falls more and more slowly either bottoms out above zer
 
 - **Judging steepness by eye.** The angle on the paper depends on how the axes were stretched. The tangent line of Example 2 climbs across the page at 34 degrees and belongs to a road of 7 per cent. *How to notice:* your slope has no unit. A slope read correctly comes with one, because two sides of a triangle were read off two axes.
 
-- **Drawing the derivative as a copy of the function.** The two graphs have different jobs and seldom look alike. *How to notice:* under a hilltop of the function your derivative is not zero.
+- **Drawing the derivative as a copy of the function.** The two graphs have different jobs and seldom look alike. *How to notice:* under a smooth hilltop of the function your derivative is not zero.
 
 - **Forgetting the factor in f(kx).** The derivative of f(3x) is $$3 f'(3x)$$ and not $$f'(3x)$$. *How to notice:* change the unit of the input and see whether your answer changes with it. Kilometres an hour and kilometres a minute cannot be the same number.
 
@@ -624,11 +624,11 @@ or, with y = x³ − 3x, "$$\tfrac{dy}{dx} = 9$$ at x = 2".
 
 (e) For y = x² the derivative is 2x, which is 6 at x = 3. The "cancelled" version gives $$\tfrac{y}{x} = \tfrac93 = 3$$. Wrong by a factor of 2.
 
-$$\tfrac{y}{x}$$ is the slope of the line from the origin to the point of the graph, and $$\tfrac{dy}{dx}$$ is the slope of the tangent line. For a straight line through the origin, y = mx, the two lines are the same line, and both quotients are m. For those functions, and by accident, the cancelling gives the right number.
+$$\tfrac{y}{x}$$ is the slope of the line from the origin to the point of the graph, and $$\tfrac{dy}{dx}$$ is the slope of the tangent line. For a straight line through the origin, y = mx, the two lines are the same line, and both quotients are m. For those functions, and by accident, the cancelling gives the right number. (For $$\lvert x \rvert$$ it does so too, away from 0, because that graph is made of two such half-lines.)
 
 **Check.** (c) With numbers: for r = 10, V = 4188.79, and for r = 10.01, V = 4201.37. The quotient is 1,258, and 4π · 100 = 1,256.6. ✓
 
-**Answer:** (a) The tank loses 0.062 litres for each kilometre: 6.2 litres per 100 kilometres. (b) Kilowatts; it is the power. (c) $$\tfrac{dV}{dr} = 4\pi r^2$$, the surface of the ball. (d) $$f'(2) = 9$$, or $$\tfrac{dy}{dx} = 9$$ at x = 2. (e) It gives 3 where 6 is right; it is right only for lines through the origin.
+**Answer:** (a) The tank loses 0.062 litres for each kilometre: 6.2 litres per 100 kilometres. (b) Kilowatts; it is the power. (c) $$\tfrac{dV}{dr} = 4\pi r^2$$, the surface of the ball. (d) $$f'(2) = 9$$, or $$\tfrac{dy}{dx} = 9$$ at x = 2. (e) It gives 3 where 6 is right; it is right for lines through the origin.
 
 </details>
 
@@ -796,7 +796,7 @@ Before 0 and after 60 the derivative is 0.
 | B | 30 | 4 and 4 | 0.267 and 0.267 |
 | B | 60 | 8 and 8 | 0 and 0 |
 
-Both designs are continuous. Design A has corners at 0 and at 60. Design B has none: it is differentiable at every angle.
+Both designs are continuous. At 30 design A has no joint, since one formula runs through. It has corners at 0 and at 60. Design B has none: it is differentiable at every angle.
 
 (d) In design A the valve stands still up to θ = 0 and moves at 0.133 millimetres a degree from there on. Its speed would have to jump from nothing to its full value in no time. A piece of steel cannot do that without a blow. The cam strikes the valve, at every turn, and at 60 degrees the valve is stopped as abruptly as it was started. Such a cam is loud and wears out fast.
 
@@ -830,7 +830,7 @@ That is 2.4 metres a second. The whole lift of 60 degrees is over in a hundred-a
 
 (a) The level is the price level. Inflation is its rate of change, in per cent a year. The statement is about a change of the rate: it went from 8 to 5. The rate is still positive. Prices are rising by 5 per cent a year, and nothing is getting cheaper. Things get cheaper only when inflation is below zero.
 
-(b) The level is the length of the glacier. Its rate went from −30 to −45 metres a year. The statement is about the change of the rate, and the conclusion is right: the length falls, and falls faster.
+(b) The level is the length of the glacier. Its rate went from −30 to −45 metres a year. The statement is about the change of the rate, and the conclusion is right for this year: the length falls, and falls faster. One year is one reading, though, and only the next ones can show whether it lasts.
 
 (c) The level is the number of inhabitants. Its rate is positive and smaller than it was. The city still gains people every year, so from this sentence alone the schools get fuller. Empty rooms would need a negative rate, or a fact about children that the sentence does not contain.
 
@@ -912,15 +912,15 @@ $$\begin{aligned} R(x) &= \max(0, x) \\[4pt] L(x) &= \max(0.1x,\, x) \\[4pt] H(x
 | $$H'$$ | 0 | 1 | 1 | 0 | 0 |
 | $$S'$$ | 0 | 0 | 1 | 1 | 0 |
 
-(c) Its derivative is 0 for every example, so every correction that it receives is 0. It never changes again. And since it also puts out 0 for every example, it contributes nothing. Such a unit is called dead. With L the derivative on the negative side is 0.1 and not 0: the unit still receives a tenth of the correction and can find its way back. The price is that L no longer switches anything off completely. A negative input leaks through, with a tenth of its size.
+(c) Its derivative is 0 for every example, so every correction that it receives is 0. Its own settings stand still from then on. Only a change in the units before it could still bring it a positive input. And since it also puts out 0 for every example, it contributes nothing. Such a unit is called dead. With L the derivative on the negative side is 0.1 and not 0: the unit still receives a tenth of the correction and can find its way back. The price is that L no longer switches anything off completely. A negative input leaks through, with a tenth of its size.
 
-(d) Hardly. For the learning to go wrong at that place, an input would have to be 0 exactly, and among numbers with sixteen digits that is rare. When it does happen, any number from the left-hand derivative 0 to the right-hand derivative 1 is a defensible entry: a line through the corner with such a slope touches the graph there and nowhere rises above it, as a tangent line of this graph would. The choice of 0 treats the place as part of the left piece. A paper that says "the derivative of R" means the function of (a), with a value at 0 filled in by convention, and it is worth knowing that this value is a convention and not a result.
+(d) Hardly. For the learning to go wrong at that place, an input would have to be 0 exactly. Even among numbers with seven digits or fewer, which networks mostly use, that is a rare accident. It is common only where everything that feeds the unit is 0 itself. When it does happen, any number from the left-hand derivative 0 to the right-hand derivative 1 is a defensible entry: a line through the corner with such a slope touches the graph there and nowhere rises above it, as a tangent line of this graph would. The choice of 0 treats the place as part of the left piece. A paper that says "the derivative of R" means the function of (a), with a value at 0 filled in by convention, and it is worth knowing that this value is a convention and not a result.
 
 (e) For positive x, R(2x) = 2x, a line with the slope 2. By the rule: $$2 \cdot R'(2x) = 2 \cdot 1 = 2$$. ✓
 
 **Check.** One entry from the definition. H at −0.5 with h = 0.1: H(−0.4) − H(−0.5) = −0.4 + 0.5 = 0.1, quotient 1. ✓ S at 7 with h = 0.1: S(7.1) − S(7) = 6 − 6 = 0. ✓
 
-**Answer:** (a) $$R'$$: 0 then 1, gap at 0. $$L'$$: 0.1 then 1, gap at 0. $$H'$$: 1 between −1 and 1 and 0 outside, gaps at −1 and 1. $$S'$$: 1 between 0 and 6 and 0 outside, gaps at 0 and 6. (b) The table above. (c) Its derivative is always 0, so it is never corrected again; L keeps a slope of 0.1 on that side and so lets a tenth of a negative input through. (d) No: the place is hit rarely, and any value from 0 to 1 is a fair convention. (e) 2, both as the slope of the line 2x and as $$2 R'(2x)$$.
+**Answer:** (a) $$R'$$: 0 then 1, gap at 0. $$L'$$: 0.1 then 1, gap at 0. $$H'$$: 1 between −1 and 1 and 0 outside, gaps at −1 and 1. $$S'$$: 1 between 0 and 6 and 0 outside, gaps at 0 and 6. (b) The table above. (c) Its derivative is 0 for every example, so it gets no correction as long as that lasts; L keeps a slope of 0.1 on that side and so lets a tenth of a negative input through. (d) No: the place is hit rarely, and any value from 0 to 1 is a fair convention. (e) 2, both as the slope of the line 2x and as $$2 R'(2x)$$.
 
 </details>
 
@@ -1061,7 +1061,7 @@ This lesson can name two reasons. A forecast along the tangent line fails when T
 
 > The "reaction rate" (R), i.e., the maximum rate at which the pen moves occurs at the point of inflection in the reaction curve. A line drawn tangent to this point intersects the initial pen position a certain length of time after the change in valve position. This time we will call the "lag" (L) of our control circuit
 
-R is the highest value that the derivative of the curve reaches. The point of inflection is the place where the curve is steepest, and lesson 9.10 takes that name up. L comes from the tangent line at that place: follow it down to the height at which the pen started, and read the time. Followed further, to the time 0, the tangent line is R · L below the start, because it falls at the rate R for L minutes. The rule is one line: set the sensitivity to ΔF divided by R · L.
+R is the highest value that the derivative of the curve reaches. The point of inflection is the place where the curve is steepest, and lesson 9.10 takes that name up. L comes from the tangent line at that place: follow it down to the height at which the pen started, and read the time. Followed further, to the time 0, the tangent line is R · L below the start, because it falls at the rate R for L minutes. The rule is one line: set the sensitivity to ΔF divided by R · L. It is meant for a controller that has the proportional response alone.
 
 For the curve in their Fig. 8 they give ΔF = 1.7 psi, R = 1.7 inches a minute and L = 0.2 minutes. So R · L = 0.34 inches, and
 
@@ -1109,7 +1109,7 @@ The tangent line at that place is y = 0.97 + 0.54 (t − 3). It is at the starti
 
 $$S = \frac{\Delta F}{R \cdot L} = \frac{2}{0.65} = 3.1 \text{ psi for each inch}$$
 
-The pre-act time is 0.5 · L = 0.6 minutes. The loop would swing with a period of about 4 · 1.2 = 4.8 minutes at the sensitivity 6.2, twice the recommended one.
+The pre-act time is 0.5 · L = 0.6 minutes. It does not go with the 3.1, which is for the proportional response alone. With all three responses of the paper in use, pre-act among them, the authors raise the sensitivity to between 1.2 and 2 times that value. The loop would swing with a period of about 4 · 1.2 = 4.8 minutes at the sensitivity 6.2, twice the recommended one.
 
 {% include figure.html name="fun-reaction" caption="The reaction curve of the kiln with its readings, and the tangent line at the steepest place. The line passes the starting height 1.2 minutes after the valve was moved, and at the time 0 it is 0.65 inches below the start." %}
 

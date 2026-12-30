@@ -24,7 +24,7 @@ Here is another one:
 
 $$\frac{10100}{970299} = 0.\,01\,04\,09\,16\,25\,36\,49\,64\,\dots$$
 
-The square numbers. That is no accident either. For almost every list with a simple rule there is such a fraction.
+The square numbers. That is no accident either. There is such a fraction for every list in which each number is made from the few before it, always with the same factors. (Not for every simple list. Problem 11 has one that refuses.)
 
 How do the numbers get in there? And could you find the fraction for a list of your own?
 
@@ -37,7 +37,7 @@ A list of numbers, each multiplied by one more power of x. It is a polynomial, e
 This idea works in both directions, and both are worth a great deal.
 
 - **From the list to the function.** An endless list becomes one short formula. You can calculate with it, and it tells you things about the list that you cannot see in the numbers.
-- **From the function to the list.** A function that no formula can integrate, or that is only known through an equation, becomes a list of numbers. And with a list you can do everything with plus and times. That is how the chip in your calculator works.
+- **From the function to the list.** A function that no formula can integrate, or that is only known through an equation, becomes a list of numbers. And with a list you can do everything with plus and times. That is how most computer programs find a sine or a logarithm.
 
 ## Building the idea
 
@@ -157,7 +157,7 @@ $$\begin{aligned} F &= x + xF + x^2F \\[4pt] F &= \frac{x}{1 - x - x^2} \end{ali
 
 At x = 0.01 this is 0.01/0.9899 = 100/9899. The puzzle is solved. Such a function is called a **generating function** of the list. (In the paper of lesson 5.11 Euler went the other way: he took such a fraction and got a formula for the numbers.)
 
-It knows more. Its nearest bad place is where 1 − x − x² = 0, at x = 0.618. So R = 0.618, and for the ratio of neighbours this means that it goes to 1/0.618 = 1.618. *How fast a list grows can be read off the function*, without one number of the list.
+It knows more. Its nearest bad place is where 1 − x − x² = 0, at x = 0.618. So R = 0.618. By Step 2 there is only one number to which the ratio of neighbours can go, and that is 1/0.618 = 1.618. (R alone does not promise that the ratio settles. For 1, 2, 1, 2, … it jumps for ever, and R is still 1. Here it does settle, as the formula of lesson 5.6 shows.) *How fast a list grows can be read off the function*, without one number of the list.
 
 **A root.** Which series has the square 1 + x? Try $$1 + c_1 x + c_2 x^2 + c_3 x^3 + \dots$$ Its square is
 
@@ -359,7 +359,7 @@ She tests it in the hills. At 500 metres it is exact, at 1,500 metres too. The w
 
 **What went wrong.** The series of ln(1 + x) has R = 1. At 8,000 metres $$p_0/p$$ is 2.72, so x = 1.72. That is outside. Out there the terms xⁿ/n *grow*, and every further term makes the result worse. The formula has been proved, but only for x between −1 and 1. The border is at $$p_0/p$$ = 2, and that is a height of 8000 · ln 2 = 5,545 metres. A little below it the series converges, but slowly: at 4,500 metres x is 0.755, and the first term that is left out is still 0.020.
 
-{% include figure.html name="ps-altimeter" caption="What the watch shows with four, six and eight terms, against the true height. More terms help on the left of the border and do harm on the right." %}
+{% include figure.html name="ps-altimeter" caption="What the watch shows with four, six and eight terms, against the true height. On the left of the border more terms help. On the right they do harm in the end, and the farther out, the sooner. Just behind the border the first few still seem to help, and that makes it treacherous." %}
 
 **The right way.** Do not add terms. *Change the x.* There are two ways to do it.
 
@@ -572,7 +572,7 @@ In general the term is $$\pm\tfrac{u^n}{n \cdot n!}$$. R = ∞. (The 1/t looked 
 
 (c) Q/(4πT) = 0.01/0.06283 = 0.1592 metres. One day is 86,400 seconds: u = 10,000 · 0.0002/(4 · 0.005 · 86,400) = 2/1,728 = 0.001157.
 
-W = −0.5772 + 6.7615 + 0.0012 = 6.1855, so s = 0.985 metres. After 10 days u is a tenth: W = 8.487 and s = 1.351 metres. After 100 days W = 10.790 and s = 1.718 metres.
+W = −0.5772 + 6.7615 + 0.0012 = 6.1855, so s = 0.984 metres. After 10 days u is a tenth: W = 8.487 and s = 1.351 metres. After 100 days W = 10.790 and s = 1.717 metres.
 
 (d) For small u only the logarithm counts. A factor of 10 in the time makes −ln u larger by ln 10 = 2.303. That is 0.366 metres each time, for ever. From day 100 to day 1,000 it sinks as far as from day 1 to day 10. It seems to come to rest, but this formula never lets it rest. (In reality rain or a river stops it. If there is neither, the well is living off its savings.)
 
@@ -672,7 +672,7 @@ The nearer a² is to N, the smaller x, and each term gives as many new digits as
 
 **10.** Hold a chain of 1 metre at its upper end and let it swing gently as a whole. How long does one swing take? A stick or a ball on a thread would be easy. In a chain the tension grows from bottom to top.
 
-Let x be the height above the free lower end, and y(x) how far the chain is off to the side there at the turning point. At the height x the piece below pulls with its weight. With this and Newton's law one gets, for a swing with the period P,
+Let x be the height above the free lower end, and y(x) how far the chain is off to the side there at the turning point. At the height x the piece below pulls with its weight w · x, where w is the weight per metre. The sideways part of this pull is w · x · y′. On a small piece of the chain it pulls at the upper end one way and at the lower end the other way, so w · (x y′)′ · dx is left over. By Newton's law that is the mass w · dx/g times the acceleration, and in a swing with the period P the acceleration is −ω²y. So
 
 $$(x\,y')' = -\frac{\omega^2}{g}\,y \qquad\text{with}\qquad \omega = \frac{2\pi}{P}$$
 
@@ -755,7 +755,7 @@ $$\begin{aligned} C &= 1 + x\,C^2 \\[4pt] C &= \frac{1 \pm \sqrt{1 - 4x}}{2x} \e
 
 At x = 0 we need C = 1. With the plus the top is 2 and the bottom 0. That goes to infinity. So take the minus.
 
-(d) Put −4x into √(1 + x):
+(d) Put −4x into √(1 + x). You need two more coefficients than Step 6 gave. The row goes on with the rule "multiply by (½ − k)/(k + 1)": after −5/128 come 7/256 and −21/1024. So
 
 $$\begin{aligned} \sqrt{1 - 4x} = {} & 1 - 2x - 2x^2 - 4x^3 \\[4pt] & - 10x^4 - 28x^5 - 84x^6 - \dots \end{aligned}$$
 
@@ -844,7 +844,7 @@ The equation (26) can hardly ever be solved. The authors do what you did in Step
 
 > S = 1 − $$G_0(u)$$, where u ≡ $$H_1(1)$$ is the smallest non-negative real solution of u = $$G_1(u)$$.
 
-u is the chance that a line leads into a small group, where the way ends. That happens exactly if *all* lines behind it end too, and this is what u = $$G_1(u)$$ says.
+u is the chance that a line leads into a small group, where the way ends. That happens exactly if *all* lines behind it end too, and this is what u = $$G_1(u)$$ says. But u = 1 is always a solution as well, because $$G_1(1) = 1$$. Why the smallest one? Ask for the chance that the way ends after at most 0, 1, 2, … steps. It starts at 0, and each further step puts the last number into $$G_1$$. So it climbs from 0, and it stops at the first solution that it meets.
 
 {% include figure.html name="ps-cut" caption="The number u is where the curve of G₁ meets the diagonal. Left: the community of the paper. The staircase from 0 ends at 0.10. Right: the same people, but only 4 of 10 contacts pass a rumour on. The curve meets the diagonal at 1 only, and there is no large group." %}
 
@@ -898,7 +898,7 @@ The second sentence is right about the convergence, but the "hence" goes too far
 
 Optional. Nothing later depends on it.
 
-The program treats a power series as what it is, a list of numbers. It multiplies two of them, puts one into another, and finds the group sizes of the community by going round the equation (26). There is no derivative in it anywhere, and no calculus.
+The program treats a power series as what it is, a list of numbers. It multiplies two of them, puts one into another, and finds the group sizes of the community by going round the equation (26). Even the derivative is only a line about a list: multiply each number by its place, and drop the first (`slope`).
 
 ```python
 PEOPLE = [86, 150, 363, 238, 109, 54]    # how many know 0, 1, ..., 5 others

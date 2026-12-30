@@ -69,13 +69,13 @@ The gap is below 0.1 as soon as n + 1 is above 10, so from the index 10 on. For 
 
 For the upper lake there is no formula for the gap, only the table. It suggests that the share is within 0.01 of 0.6429 from summer 10 on, and within 0.001 from summer 20 on. Suggests, no more: a table shows some terms and the sentence speaks of all terms from N on. Example 3 turns the suggestion into a proof.
 
-{% include figure.html name="seq-def" caption="The band is the tolerance around L. Two early terms fall into the band and the terms after them leave it again. Only from the index N on does every term stay inside. A smaller tolerance gives a narrower band and, as a rule, a later N." %}
+{% include figure.html name="seq-def" caption="The band is the tolerance around L. Three early terms fall into the band, one at a time, and the terms after them leave it again. Only from the index N on does every term stay inside. A smaller tolerance gives a narrower band and, as a rule, a later N." %}
 
 Four things follow from the sentence, and each one settles a question that comes up in practice.
 
 **The beginning does not matter.** Change the first million terms of a sequence, or delete them, and neither the fact that it converges nor its limit changes. The sentence only speaks of what happens from some index on, and that index can be chosen beyond any changes. A limit is a statement about the tail of the list. This cuts both ways: no finite part of a list, however long, can prove what the limit is.
 
-**"From some index on, every term" is more than "again and again".** The sequence 1, −1, 1, −1 and so on comes within any tolerance of 1 endlessly often. It also leaves again endlessly often, and it has no limit. In the figure, the two early terms in the band prove nothing.
+**"From some index on, every term" is more than "again and again".** The sequence 1, −1, 1, −1 and so on comes within any tolerance of 1 endlessly often. It also leaves again endlessly often, and it has no limit. In the figure, the three early terms in the band prove nothing.
 
 **There is at most one limit.** The argument is the one that lesson 8.2 gave for functions. If the terms were within a quarter of the distance of both of two different numbers from some index on, the two numbers would be closer together than they are.
 
@@ -83,7 +83,7 @@ Four things follow from the sentence, and each one settles a question that comes
 
 ### Step 2: Three ways to have no limit
 
-A sequence can fail to settle in three ways, and each one has its own remedy in practice, so it is worth telling them apart.
+A sequence can fail to settle in three ways, and each one has its own remedy in practice, so it is worth telling them apart. They can also mix: the sequence 1, 2, 1, 4, 1, 6 and so on, which comes up below, jumps to and fro and runs off at every second term.
 
 {% include figure.html name="seq-three" caption="Three sequences without a limit. The first passes every bound. The second flips between two values. The third stays between −1 and 1 and never repeats." %}
 
@@ -141,7 +141,7 @@ Four limits are used so often that they are worth knowing by heart.
 | $$\sqrt[n]{a}$$ with a positive | 1 | $$a^{1/n} = e^{(\ln a)/n}$$, and the exponent goes to 0 |
 | $$\sqrt[n]{n}$$ | 1 | "Where the formula comes from" |
 
-For the second row the size of r decides everything. If r = 1 the sequence is constant. If r is greater than 1 the powers run off to ∞. If r is −1 or below, they flip between positive and negative values and have no limit.
+For the second row everything depends on r. If r = 1 the sequence is constant. If r is greater than 1 the powers run off to ∞. If r is −1 or below, they flip between positive and negative values and have no limit.
 
 ### Step 4: Rising, with a ceiling
 
@@ -173,7 +173,7 @@ Three points about what the theorem gives and what it does not.
 
 **It says that a limit exists, and not what it is.** The ceiling 2 is not the limit. From the proof we know only that the limit is at most 2. Adding terms gives $$s_{10} = 1.5498$$, $$s_{100} = 1.6350$$ and $$s_{1000} = 1.6439$$. The limit is 1.6449…, and in 1735 Leonhard Euler found that it is exactly $$\tfrac{\pi^2}{6}$$, which no one had expected and which this track can show only in Stage 17. A ceiling is evidence that there is a limit. The limit itself has to be found in some other way.
 
-**A rising sequence has only two fates.** Either it has a ceiling, and then it converges. Or it has none, and then it passes every bound and stays beyond it, because it cannot come back down: it goes to ∞. Flipping and wandering are closed to it. So for a rising sequence the whole question of convergence is the question "is there a ceiling?". The partial sums of $$1 + \tfrac12 + \tfrac13 + \dots$$ rise as well, and lesson 5.4 showed that they pass every bound. They go to ∞, although each step is smaller than the one before.
+**A rising sequence has only two fates.** Either it has a ceiling, and then it converges. Or it has none, and then it passes every bound and stays beyond it, because it cannot come back down: it goes to ∞. Flipping and wandering are closed to it. So for a rising sequence the whole question of convergence is the question "is there a ceiling?". The partial sums of $$1 + \tfrac12 + \tfrac13 + \dots$$ rise as well, and lesson 5.3 showed that they pass every bound. They go to ∞, although each step is smaller than the one before.
 
 **"From some index on" is enough.** A sequence that rises only from its hundredth term on is covered, because the beginning does not matter.
 
@@ -229,7 +229,7 @@ As n grows, u goes to 0, and $$\tfrac{\ln(1 + u)}{u}$$ goes to 1. (Lesson 8.3 de
 
 $$v_n \ln(1 + u_n) = u_n v_n \cdot \frac{\ln(1 + u_n)}{u_n}$$
 
-and the fraction goes to 1. So the product $$u_n v_n$$ decides: the base minus 1, times the exponent. If that product goes to c, the power goes to $$e^c$$. If it goes to ∞, so does the power. If it goes to −∞, the power goes to 0.
+and the fraction goes to 1. So the product $$u_n v_n$$ decides: the base minus 1, times the exponent. If that product goes to c, the power goes to $$e^c$$. If it goes to ∞, so does the power. If it goes to −∞, the power goes to 0. And if the product does none of these, the power has no limit either: for $$\left(1 + \tfrac{(-1)^n}{n}\right)^n$$ the product is $$(-1)^n$$, and the terms close in on e and on $$\tfrac1e$$ in turns.
 
 In the table, "product" is the base minus 1, times the exponent, and the last column is the term for n = 1000.
 
@@ -294,7 +294,7 @@ The gap loses at least 38% at every step. After n steps it is at most $$0.618^n$
 
 In way (B) the factor must be one fixed number below 1. "The gap gets smaller at every step" is not enough. A gap of $$1 + \tfrac1n$$ gets smaller at every step and never gets below 1.
 
-The lakes are a case for way (B) as well, and Example 3 works it out. The gap to the level is multiplied at each step by a factor near 0.8 on the upper lake and near 1.2 on the lower one. A level that multiplies gaps by 1.2 cannot be the limit of anything that is not already sitting on it.
+The lakes are a case for way (B) as well, and Example 3 works it out. The gap to the level is multiplied at each step by a factor near 0.8 on the upper lake and near 1.2 on the lower one. A level that multiplies gaps by 1.2 cannot be the limit of a sequence that never lands on it exactly.
 
 ## Where the formula comes from
 
@@ -380,7 +380,7 @@ $$a_k = 2^k \left(\sqrt[2^k]{2} - 1\right)$$
 
 **Plan.** Compute. Rename $$h = \tfrac{1}{2^k}$$ to see a limit of lesson 8.2, and prove it with the limit that was just derived. Read the error off the table. Use the change of base of lesson 4.4 and the quotient law.
 
-**Work.** (a) Each row needs one more press of the key than the row before.
+**Work.** (a) The root in row k is what the display shows after k presses of the key.
 
 | k | root shown | $$a_k$$ | error |
 | --- | --- | --- | --- |
@@ -556,7 +556,7 @@ $$\frac{16}{5} \cdot \frac{p}{q} \cdot \frac{q - p}{q} = \frac{16\,p\,(q - p)}{5
 
 The bottom is again a power of 5. The top is again not divisible by 5, because none of 16, p and q − p is. So every share is a fraction in lowest terms whose bottom is a power of 5: $$\tfrac15$$, $$\tfrac{64}{125}$$, $$\tfrac{62464}{78125}$$ and so on. The level is $$\tfrac{11}{16}$$, whose bottom is 16. No share ever equals it.
 
-So the share does not converge to 0.6875. The only other fixed point of the rule is 0, and the share cannot converge to that either: for a share below one half the rule gives at least $$3.2 \cdot \tfrac12 = 1.6$$ times the share, so small shares grow, and by the same fractions no share is ever 0. A limit would have to be a fixed point, and none is left. The share of the lower lake diverges. It is bounded, because the rule never gives more than $$\tfrac{3.2}{4} = 0.8$$, so it does not run off. It flips.
+So the share does not converge to 0.6875. The only other fixed point of the rule is 0, and the share cannot converge to that either: for a share below one half the rule gives at least $$3.2 \cdot \tfrac12 = 1.6$$ times the share, so small shares grow, and by the same fractions no share is ever 0. A limit would have to be a fixed point, and none is left. The share of the lower lake diverges. It is bounded, because the rule never gives more than $$\tfrac{3.2}{4} = 0.8$$, so it does not run off. That it flips, and does not wander, is what the table shows. It is not proved here. A proof would take two summers as one step and use way (B) once more: near 0.5130, two summers together multiply a gap by about 0.16.
 
 {% include figure.html name="seq-cobweb" caption="Each step of the staircase goes up or down to the curve of the rule and then across to the line y = x. The dot is the level. On the left the stairs wind in onto it. On the right the start was placed right beside the level on purpose, at 0.66, and the stairs wind away from it until they run round one square for ever." %}
 
@@ -619,7 +619,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 </details>
 
-**2.** Does the sequence converge? If it does, give the limit. If it does not, say in which of the three ways it fails and prove it with subsequences or with a bound.
+**2.** Does the sequence converge? If it does, give the limit. If it does not, say in which of the three ways it fails, or whether it mixes two of them, and prove it with subsequences or with a bound.
 
 - (a) $$(-1)^n\,\dfrac{n}{n + 1}$$
 - (b) $$\sin\dfrac{n\pi}{2}$$
@@ -637,7 +637,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (b) Diverges, it flips. The terms are 1, 0, −1, 0, 1, 0, −1, 0 and so on. The terms with the indices 1, 5, 9 and so on are all 1. Those with the indices 2, 4, 6 and so on are all 0.
 
-(c) Diverges, and it is not bounded. The terms are 1, 2, $$\tfrac13$$, 4, $$\tfrac15$$, 6 and so on. For an even index the term is n, and that subsequence passes every bound. The sequence does not go to ∞ either, because the terms with an odd index, $$\tfrac1n$$, go to 0.
+(c) Diverges, a mixture: it jumps to and fro, and it is not bounded. The terms are 1, 2, $$\tfrac13$$, 4, $$\tfrac15$$, 6 and so on. For an even index the term is n, and that subsequence passes every bound. The sequence does not go to ∞ either, because the terms with an odd index, $$\tfrac1n$$, go to 0.
 
 (d) Converges to 0. The terms are 0, 1, 0, $$\tfrac12$$, 0, $$\tfrac13$$ and so on. They jump, and still $$0 \le \tfrac{1 + (-1)^n}{n} \le \tfrac2n$$, so the squeeze gives 0. Jumping is not the same as having no limit.
 
@@ -739,7 +739,7 @@ In each case multiply the base minus 1 by the exponent (Step 5).
 
 **5.** Lesson 6.9 found where Mercury stands on its orbit by repeating one step on a calculator until the numbers stopped changing. This problem asks why that worked, and when it works badly.
 
-A body moves round the Sun on an ellipse with the eccentricity e, a number between 0 and 1. Its place at a given time follows from an angle E that solves Kepler's equation
+A body moves round the Sun on an ellipse with the eccentricity e, a number between 0 and 1. (In this problem e is always the eccentricity and never the number 2.718.) Its place at a given time follows from an angle E that solves Kepler's equation
 
 $$E = M + e \sin E$$
 
@@ -792,7 +792,7 @@ $$z = \left(1 - \frac1m\right)^{kn}$$
 
 because each of the kn settings misses it with the chance $$1 - \tfrac1m$$. A false positive needs k bits that are all 1, which has the chance $$(1 - z)^k$$ when the bits are treated as independent.
 
-- (a) Take m = 10,000 bits, n = 1,000 items and k = 7. Write z as a power of $$c_m = \left(1 - \tfrac1m\right)^m$$, and use the limit of $$c_m$$ to estimate z without a calculator that can take ten-thousandth roots.
+- (a) Take m = 10,000 bits, n = 1,000 items and k = 7. Write z as a power of $$c_m = \left(1 - \tfrac1m\right)^m$$, and use the limit of $$c_m$$ to estimate z without raising anything to the power 7,000.
 - (b) "Where the formula comes from" showed that $$\left(1 + \tfrac1n\right)^n < e < \left(1 + \tfrac1n\right)^{n+1}$$. Derive from it that $$\tfrac1e\left(1 - \tfrac1m\right) < c_m < \tfrac1e$$. How far can the estimate of (a) be off?
 - (c) Find the chance of a false positive.
 - (d) The filter is scaled up: m and n both grow, with m = 10n, and k stays 7. Show that the chance of a false positive converges, and say what that means for a designer.
@@ -904,7 +904,7 @@ Write $$H_n$$ for the sum of the first n terms, as lesson 5.3 did.
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) The program stops when the steps are small. Small steps do not show that a sequence converges (problem 4 (b)). The sums $$H_n$$ rise, and lesson 5.4 showed that they pass every bound. There is nothing that they converge to, and every tolerance gives a different "limit". The rule "stop when the change is small" turns any sequence with shrinking steps into a number, whether it has a limit or not.
+(a) The program stops when the steps are small. Small steps do not show that a sequence converges (problem 4 (b)). The sums $$H_n$$ rise, and lesson 5.3 showed that they pass every bound. There is nothing that they converge to, and every tolerance gives a different "limit". The rule "stop when the change is small" turns any sequence with shrinking steps into a number, whether it has a limit or not.
 
 (b) $$c_{n+1} - c_n = \left(H_{n+1} - H_n\right) - \left(\ln(n + 1) - \ln n\right) = \tfrac{1}{n + 1} - \ln\left(1 + \tfrac1n\right)$$. By the left half of the cage this is negative. So $$c_{n+1} < c_n$$.
 
@@ -957,7 +957,7 @@ For $$n = 10^{15}$$ the base should be $$1 + 10^{-15}$$. In steps of $$2.2204 \c
 
 For $$n = 10^{12}$$ the stored base is off by up to $$1.1 \cdot 10^{-16}$$, half a step. Times the exponent $$10^{12}$$ that is an error of up to 0.00011 in the exponent of e, so the output can be anything between $$e^{0.99989}$$ and $$e^{1.00011}$$, that is 2.7180 to 2.7186. It printed 2.7185. For $$n = 10^8$$ the same count gives an error of about $$10^{-8}$$ in the exponent, as large as the error $$\tfrac{c}{n} = 1.4 \cdot 10^{-8}$$ of the sequence itself. This is about the best that the direct road can do on this machine: seven places.
 
-(d) Going further out helps while the mathematics is the larger source of error, and hurts once the machine is. For this sequence the two meet near $$n = 10^8$$, and six places are just in reach. A better plan changes the sequence: the move of (b), or the sum of problem 11, which gives nine places with twelve terms.
+(d) Going further out helps while the mathematics is the larger source of error, and hurts once the machine is. For this sequence the two meet near $$n = 10^8$$, and more than seven places are out of reach. A better plan changes the sequence: the move of (b), or the sum of problem 11, which gives nine places with twelve terms.
 
 **Check.** For (b): $$e = 2.718282$$ and $$2.718282 - 2.718220 = 0.000062$$. ✓ For (c): $$\tfrac{10^{-15}}{2.2204 \cdot 10^{-16}} = 4.504$$ and $$5 \cdot 2.2204 \cdot 10^{-16} = 1.1102 \cdot 10^{-15}$$. ✓
 
@@ -1087,9 +1087,9 @@ by the double-angle formula of lesson 6.8. Each summer doubles the angle. Starti
 
 (d) From $$\tfrac{\pi}{5}$$ the angles are $$\tfrac{\pi}{5}, \tfrac{2\pi}{5}, \tfrac{4\pi}{5}, \tfrac{8\pi}{5}$$ and so on. Now $$\sin^2\tfrac{4\pi}{5} = \sin^2\tfrac{\pi}{5}$$, because the two angles add up to π. So the shares are 0.3455, 0.9045, 0.3455, 0.9045 and so on: a flip between two values for ever.
 
-From $$\tfrac{\pi}{7}$$ the angles are $$\tfrac{\pi}{7}, \tfrac{2\pi}{7}, \tfrac{4\pi}{7}, \tfrac{8\pi}{7}$$, and $$\sin^2\tfrac{8\pi}{7} = \sin^2\tfrac{\pi}{7}$$, because the angles differ by π. The shares are 0.1883, 0.6113, 0.9505, 0.1883 and so on: a round of three summers. In the same way the start $$\sin^2\tfrac{\pi}{2^k - 1}$$ comes back to itself after k summers, so there are rounds of every length.
+From $$\tfrac{\pi}{7}$$ the angles are $$\tfrac{\pi}{7}, \tfrac{2\pi}{7}, \tfrac{4\pi}{7}, \tfrac{8\pi}{7}$$, and $$\sin^2\tfrac{8\pi}{7} = \sin^2\tfrac{\pi}{7}$$, because the angles differ by π. The shares are 0.1883, 0.6113, 0.9505, 0.1883 and so on: a round of three summers. In the same way the start $$\sin^2\tfrac{\pi}{2^k - 1}$$ comes back to itself after k summers, and for k from 3 on not sooner. (For k = 2 it is $$\tfrac34$$, the fixed point.) Together with the flip there are rounds of every length from 2 on.
 
-(e) Let the two starting angles differ by δ. Then the angles after n summers differ by $$2^n\delta$$: the difference doubles every summer. Near $$x = 0.2$$, the share $$\sin^2\theta$$ changes by about $$\sin 2\theta = 0.8$$ for each unit of θ (compare $$\sin^2(\theta + \delta)$$ and $$\sin^2\theta$$ with lesson 6.8), so a difference of 0.0000001 in the share is $$\delta = 1.25 \cdot 10^{-7}$$ in the angle. The angles differ by a whole radian when $$2^n \cdot 1.25 \cdot 10^{-7} = 1$$, so $$2^n = 8 \cdot 10^6$$ and n = 23. After about 20 summers the two lakes differ visibly, and after 23 they have nothing in common.
+(e) Let the two starting angles differ by δ. Then the angles after n summers differ by $$2^n\delta$$: the difference doubles every summer. How large is δ? The formulas of lesson 6.8 give $$\sin^2(\theta + \delta) - \sin^2\theta = \sin(2\theta + \delta)\,\sin\delta$$, and for a tiny δ that is about $$\delta \cdot \sin 2\theta$$. At the share 0.2 we have $$\sin 2\theta = 2\,\sqrt{0.2}\,\sqrt{0.8} = 0.8$$. So a difference of 0.0000001 in the share is $$\delta = 1.25 \cdot 10^{-7}$$ in the angle. The angles differ by a whole radian when $$2^n \cdot 1.25 \cdot 10^{-7} = 1$$, so $$2^n = 8 \cdot 10^6$$ and n = 23. After about 20 summers the two lakes differ visibly, and after 23 they have nothing in common.
 
 {% include figure.html name="seq-chaos" caption="Two lakes with the rate 4 whose starts differ in the seventh place. For some fifteen summers no eye can tell them apart." %}
 

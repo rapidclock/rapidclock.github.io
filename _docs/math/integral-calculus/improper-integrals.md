@@ -43,7 +43,7 @@ Add up the gas, as in [lesson 10.1](/math/integral-calculus/adding-up-change/), 
 
 A has stopped long ago. B seems to be about to stop. C and D do not think of it. The well that gives less and less, and in the end next to nothing, would give more gas than there is on Earth.
 
-This is not a puzzle made up for a lesson. The four are members of a family of formulas that J. J. Arps wrote down in 1945, and wells are valued with it to this day. For wells in shale rock the first years often fit best with a curve like C or D. Then the calculation for "in all" returns *infinity*, and somebody has to decide by hand where to stop.
+This is not a puzzle made up for a lesson. The four belong to a family of formulas that J. J. Arps wrote down in 1945, and wells are valued with it to this day. (Arps is usually quoted with the range from A to C. Curves beyond C, such as D, came into use later.) For wells in shale rock the first years often fit best with a curve like C or D. Then the calculation for "in all" returns *infinity*, and somebody has to decide by hand where to stop.
 
 So what separates A and B from C and D? How do you see it in a formula before you have calculated for a thousand years? And what do you tell the buyer?
 
@@ -166,13 +166,15 @@ Often there is no antiderivative, and often you do not need the number at once. 
 
 **From below.** If f lies above something with an endless area, then f has an endless area. $$\tfrac{2 + \sin x}{x}$$ is never below 1/x. So it diverges.
 
-**Look-alike.** What counts is only how the function behaves *near the bad place*. If f/g goes to a number that is neither 0 nor ∞, then both share the same fate. So replace every sum by its strongest term (lesson 8.6):
+**Look-alike.** What counts is only how the function behaves *near the bad place*. If f and g are positive there and f/g goes to a number that is neither 0 nor ∞, then both share the same fate. So replace every sum by its strongest term (lesson 8.6):
 
 | function, far out | looks like | verdict |
 | --- | --- | --- |
 | $$\dfrac{x + 7}{x^3 - 2x + 9}$$ | $$1/x^2$$ | converges |
 | $$\dfrac{1}{\sqrt{x^2 + 5x}}$$ | $$1/x$$ | diverges |
 | $$x^{50}\,e^{-x/10}$$ | a decay | converges |
+
+The third line needs one more thought, because no quotient with a plain decay settles there. Use "from above". Far enough out $$x^{50}$$ is smaller than $$e^{x/20}$$ (lesson 8.6), so the function is smaller than $$e^{-x/20}$$, and that has a finite area.
 
 Beware of the wrong direction. "Smaller than something infinite" says nothing. 1/x² is smaller than 1/x, and it is fine all the same. "Larger than something finite" says nothing either.
 
@@ -246,9 +248,9 @@ Now $$\varepsilon^{1-p}$$ goes to 0 if 1 − p is *positive*.
 
 $$F(T) = \int_a^T f(x)\,dx$$
 
-Since f is never negative, F never falls. Since f ≤ g, it never passes G. Something that never falls and has a ceiling settles. That is the theorem on rising sequences from [lesson 8.5](/math/limits-and-continuity/limits-of-sequences/), and it stands on the property of the real numbers in lesson 8.9. It tells you that a value exists. It does not tell you which.
+Since f is never negative, F never falls. Since f ≤ g, it never passes G. Something that never falls and has a ceiling settles. That is the theorem on rising sequences from [lesson 8.5](/math/limits-and-continuity/limits-of-sequences/) (take T = 1, 2, 3, …; in between F is caught between its two neighbours), and it stands on the property of the real numbers in lesson 8.9. It tells you that a value exists. It does not tell you which.
 
-**The look-alike test.** Suppose f/g → c, with c > 0. Then from some place on the quotient lies between c/2 and 2c. So from there on
+**The look-alike test.** Let f and g be positive far out, and suppose f/g → c, with c > 0. Then from some place on the quotient lies between c/2 and 2c. So from there on
 
 $$\tfrac c2\,g(x) \le f(x) \le 2c\,g(x)$$
 
@@ -379,9 +381,11 @@ $$\int_0^\infty \frac{60}{(1 + t)^{1.2}}\,dt = \frac{60}{0.2} = 300$$
 
 and 300 − 145.9 = 154.
 
+Both numbers assume that the formula goes on after week 27 as it did before. Nobody has seen that part of the curve (Step 8). So do not report "154". Report "about as many again, if the finds go on falling as they have done so far". The manager's 99 per cent needs an assumption too, namely that they suddenly fall much faster, and nothing in the data speaks for it.
+
 {% include figure.html name="ii-bugs" caption="The mistakes found, over the weeks. Each mark on the axis stands for twice the time of the one before. The curve looks flat on a calendar. Here one sees how far it still has to go." %}
 
-**What it means.** To have half of them the team needed 31 weeks. For 90 per cent it would need 100,000. One cannot find these mistakes by testing on in the same way. They sit in places that hardly anybody visits. Other means are necessary: read the code, test the rare cases on purpose, or accept them and make sure that they do no harm.
+**What it means.** To have half of them the team will need 31 weeks. For 90 per cent it would need 100,000. One cannot find these mistakes by testing on in the same way. They sit in places that hardly anybody visits. Other means are necessary: read the code, test the rare cases on purpose, or accept them and make sure that they do no harm.
 
 **Close.** With 1.0 in place of 1.2 in the exponent there would be no total at all, and with an exponential the manager would have been right. All three curves look alike in the last weeks. In books on the reliability of software the two kinds even have names: models with finitely many failures and models with infinitely many. Which kind you are dealing with can be seen from the *factor between doubling pieces*, and hardly from the last week.
 
@@ -769,7 +773,7 @@ The area under p from one end to the other must be 1, because every value lies *
 - (a) For which α can the area be 1? Find C. And is "it diverges as x → 0" really the reason why a lower bound is needed?
 - (b) Which share of the values is larger than x?
 - (c) The mean of all values is the integral of x · p(x). For which α does it exist? The spread around the mean needs the integral of x² · p(x). For which α does that exist? The paper says that α is typically between 2 and 3. What does this mean for a list of such data?
-- (d) For the wars from 1816 to 1980 the paper finds α = 1.7 and $$x_{\min}$$ = 2.1 (deaths in battle for each 10,000 inhabitants). The largest value is 382. Find the mean of the power law if it is cut off at b. Put in b = 382, then b = 3,820.
+- (d) For the wars from 1816 to 1980 the paper finds α = 1.7 and $$x_{\min}$$ = 2.1 (deaths in battle for each 10,000 inhabitants). The largest value is 382. How much do the values up to b contribute to the mean of the power law? Take the C of (a). Put in b = 382, then b = 3,820.
 - (e) How large is the largest of n values, roughly? Take the size that one of n values exceeds: P(x) = 1/n. Do it for the three lines of the table.
 
 | data | α | $$x_{\min}$$ | n | largest |
@@ -780,7 +784,7 @@ The area under p from one end to the other must be 1, because every value lies *
 
 - (f) The paper never works with the mean of the values. It works with the mean of $$\ln(x/x_{\min})$$. What is that for a power law? Why is it the better choice?
 
-{% include figure.html name="ii-mean" caption="The mean of a power law that is cut off at b. For α = 2.5 it settles. For α = 2 and α = 1.7 it depends on where one cuts, however far out." %}
+{% include figure.html name="ii-mean" caption="What the values up to b contribute to the mean of a power law. For α = 2.5 it settles. For α = 2 and α = 1.7 it depends on where one cuts, however far out." %}
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -809,7 +813,7 @@ x² · p(x) goes with $$x^{2-\alpha}$$ and needs α > 3. So in the typical case,
 
 $$\begin{aligned} & C\int_{2.1}^b x^{-0.7}\,dx \\[4pt] &\quad = \frac{0.7 \cdot 2.1^{0.7}}{0.3}\,\bigl(b^{0.3} - 2.1^{0.3}\bigr) \\[4pt] &\quad = 3.922\,\bigl(b^{0.3} - 1.249\bigr) \end{aligned}$$
 
-For b = 382 this is 3.922 · (5.951 − 1.249) = 18.4. For b = 3,820 it is 3.922 · (11.875 − 1.249) = 41.7. If wars ten times as terrible as the worst so far are possible, the "average war" is more than twice as bad. The paper's table gives the mean 15.70 for these data. This number describes the 115 wars that have happened. For the next one it promises nothing.
+For b = 382 this is 3.922 · (5.951 − 1.249) = 18.4. For b = 3,820 it is 3.922 · (11.875 − 1.249) = 41.7. (If values beyond b are impossible, the area up to b must be made 1 again. Then the means are 18.9 and 41.9, hardly a difference.) If wars ten times as terrible as the worst so far are possible, the "average war" is more than twice as bad. The paper's table gives the mean 15.70 for these data. This number describes the 115 wars that have happened. For the next one it promises nothing.
 
 (e) $$(x/x_{\min})^{1 - \alpha} = 1/n$$ gives $$x = x_{\min}\,n^{1/(\alpha - 1)}$$.
 

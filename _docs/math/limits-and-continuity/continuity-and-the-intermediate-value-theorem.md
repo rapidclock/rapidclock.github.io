@@ -38,7 +38,7 @@ $$P = 1.5708^2 \cdot 7.8 = 19.2 \text{ kilonewtons}$$
 
 and writes that the post is far too weak and must be replaced. A colleague looks the case up in a handbook. It gives $$x^2 = 20.19$$ and a buckling load of 157 kilonewtons. The post is strong enough two and a half times over.
 
-The program's x is not a solution at all. Put it into f, and the value is not 0. It is about $$3.5 \cdot 10^{12}$$. The number 1.5707963… is familiar: it is $$\tfrac{\pi}{2}$$, where the tangent has no value. Just to the left of it, tan x climbs beyond every bound. Just to the right, it comes up from below every bound. The values of f changed their sign by leaping from one side of zero to the other. They were never zero on the way.
+The program's x is not a solution at all. Put it into f, and the value is not 0. With all the digits that the program keeps, it is about $$3.5 \cdot 10^{12}$$. (With the twelve decimals printed here it is about $$-9.7 \cdot 10^{12}$$. The last digit decides on which side of the break you stand.) The number 1.5707963… is familiar: it is $$\tfrac{\pi}{2}$$, where the tangent has no value. Just to the left of it, tan x climbs beyond every bound. Just to the right, it comes up from below every bound. The values of f changed their sign by leaping from one side of zero to the other. They were never zero on the way.
 
 And the true solution, x = 4.4934, lies between 4 and 5, where the table shows the same sign at both ends. In that stretch f crosses zero at 4.4934 and leaps back at $$\tfrac{3\pi}{2} = 4.7124$$. There are two changes of sign between 4 and 5, and the table saw neither.
 
@@ -72,7 +72,7 @@ There is a second way to write the same thing, and it is the one that matters mo
 
 $$f(a + h) - f(a) \longrightarrow 0 \quad \text{as } h \to 0$$
 
-A small change of the input causes a small change of the output. More exactly: the change of the output can be made as small as you like by keeping the change of the input small enough. So a continuous function forgives small errors. A measurement is never exact, a computer rounds, a machine is never set quite right. Where the function is continuous, a small enough fault in the input does little harm. At a break it can do any amount.
+A small change of the input causes a small change of the output. More exactly: the change of the output can be made as small as you like by keeping the change of the input small enough. So a continuous function forgives small errors. A measurement is never exact, a computer rounds, a machine is never set quite right. Where the function is continuous, a small enough fault in the input does little harm. At a break even the smallest fault can do real harm: as much as the jump is high, and at an infinite break any amount.
 
 Watch this on the engineer's function at two places. Near the true solution, x = 4.4934, change the input by a thousandth and then by less.
 
@@ -113,7 +113,7 @@ Lesson 8.2 found three ways in which a limit can fail to exist: two different nu
 - $$\tfrac{\sin x}{x}$$ has no value at 0 and the limit 1. With the value 1 at 0 it is continuous everywhere. Engineers use this repaired function so often that it has a name of its own, sinc.
 - The loan formula of lesson 8.2 has no value at the interest rate 0 and the limit 250 there. With that value it is continuous at 0, and the sum agrees with common sense: 12,000 in 48 payments of 250.
 
-A hole looks harmless on paper and is a trap in a program. At the hole the formula asks the machine for 0 divided by 0, and the machine answers with an error or with a "not a number". Careful programs repair the hole by hand: if x is 0, return 1. And close to a hole, the formula subtracts nearly equal numbers, which is the cancellation of lesson 8.3. Problem 6 runs into both.
+A hole looks harmless on paper and is a trap in a program. At the hole the formula asks the machine for 0 divided by 0, and the machine answers with an error or with a "not a number". Careful programs repair the hole by hand: if x is 0, return 1. And close to a hole, many formulas subtract nearly equal numbers, which is the cancellation of lesson 8.3. (The loan formula does. $$\tfrac{\sin x}{x}$$ does not, and it needs help only at 0 itself.) Problem 6 runs into both.
 
 **A jump.** The limits from the left and from the right both exist, and they are different numbers. Books call this a **jump discontinuity**. The difference, right minus left, is the size of the jump. No choice of a value at a repairs a jump, because one value cannot equal two different limits.
 
@@ -177,7 +177,7 @@ $$\lim f(g(x)) = f\!\left(\lim g(x)\right)$$
 
 The limit may be pulled inside f. So $$\ln\tfrac{\sin x}{x}$$ goes to ln 1 = 0 as x goes to 0, and $$\sqrt{4 + \tfrac1n}$$ goes to $$\sqrt4 = 2$$. Lesson 8.5 did this when it turned the limit of $$n \ln\!\left(1 + \tfrac{x}{n}\right)$$ into the limit of $$\left(1 + \tfrac{x}{n}\right)^n$$: it pulled a limit through the exponential.
 
-At a break of f the rule is false. Take the whole-number part, written $$\lfloor x \rfloor$$: the largest whole number that is not above x. The numbers $$2 - \tfrac1n$$ go to 2. Their whole-number parts are all 1, so they go to 1. But $$\lfloor 2 \rfloor = 2$$. Pulling the limit inside would give the wrong answer.
+At a break of f the rule can fail. Take the whole-number part, written $$\lfloor x \rfloor$$: the largest whole number that is not above x. The numbers $$2 - \tfrac1n$$ go to 2. Their whole-number parts are all 1, so they go to 1. But $$\lfloor 2 \rfloor = 2$$. Pulling the limit inside would give the wrong answer.
 
 **A picture is not a proof.** "A graph that can be drawn without lifting the pen" is a good way to remember what continuous on an interval means. It is a poor test. A plotting program computes a few hundred points and joins neighbours by straight lines. At a pole it draws a steep line from the top of the screen to the bottom, which is no part of the graph. A narrow break between two of its points it does not show at all, and lesson 8.2 met a coarse table that showed a jump where there was none. The picture suggests where to look. The list of suspects decides.
 
@@ -191,7 +191,7 @@ A continuous function cannot skip a value. If it is at 3 here and at 8 there, it
 
 {% include figure.html name="con-ivt" caption="On the left the function is continuous from a to b, and it meets the level k, here three times. On the right one jump is enough to carry the graph over the level without touching it." %}
 
-Read the theorem the way lesson 2.4 read every "if, then": what does it ask for, and what does it give?
+Read the theorem the way lesson 2.5 taught for every theorem: what does it ask for, and what does it give?
 
 **What it asks for.**
 
@@ -317,10 +317,10 @@ Step 3 claimed a set of rules and a set of building blocks, Step 4 a theorem. He
 
 **A continuous function of a continuous function.** Let g be continuous at a, and let f be continuous at the number b = g(a). Somebody names a band around $$f(b)$$. Because f is continuous at b, there is a window around b in which f stays inside that band. Now treat this window as a band for g. Because g is continuous at a, there is a window around a in which g stays inside it. For every x in that last window, g(x) lies in the window around b, and so f(g(x)) lies in the band that was asked for. This works for every band, so $$f(g(x))$$ is continuous at a. Lesson 8.8 writes the argument in symbols.
 
-**The building blocks.** Problem 12 of lesson 8.3 proved that the root and the sine have their value as their limit at every place of their domains. That is continuity. The other blocks follow from these and from two limits of lesson 8.5.
+**The building blocks.** Problem 12 of lesson 8.3 proved that the root and the sine have their value as their limit at every place of their domains. That is continuity. The other blocks follow from these and from two results of lesson 8.5.
 
 - *The cosine.* $$\cos x = \sin\!\left(\tfrac{\pi}{2} - x\right)$$ is the sine of a continuous function, so it is continuous. The tangent is the quotient of sine and cosine and is continuous wherever the cosine is not 0.
-- *The exponential.* Lesson 8.5 showed that $$\tfrac{e^h - 1}{h}$$ goes to 1 as h goes to 0. So $$e^h - 1 = h \cdot \tfrac{e^h - 1}{h}$$ goes to 0 · 1 = 0. Then $$e^{a + h} - e^a = e^a \left(e^h - 1\right)$$ goes to 0 as well, for every a.
+- *The exponential.* First at 0. The cage of lesson 8.5 says $$e < \left(1 + \tfrac1n\right)^{n+1}$$. Take the root of order n + 1 on both sides: $$e^{1/(n+1)} < 1 + \tfrac1n$$. The exponential rises, so every h between 0 and $$\tfrac{1}{n+1}$$ has $$1 < e^h < 1 + \tfrac1n$$. As h goes to 0 from the right, n can be taken as large as you like, so $$e^h$$ goes to 1. From the left it does so too, because $$e^{-h} = \tfrac{1}{e^h}$$. (The limit of $$\tfrac{e^h - 1}{h}$$ from lesson 8.5 would be shorter, but it may not be used here: its proof renamed $$u = e^h - 1$$ and took for granted that u goes to 0.) Then $$e^{a + h} - e^a = e^a \left(e^h - 1\right)$$ goes to 0 as well, for every a.
 - *The logarithm.* Lesson 8.5 showed that $$\tfrac{\ln(1 + u)}{u}$$ goes to 1 as u goes to 0, so $$\ln(1 + u)$$ goes to 0. For a positive number a, $$\ln(a + h) - \ln a = \ln\!\left(1 + \tfrac{h}{a}\right)$$, and that goes to 0 as h goes to 0.
 - *Powers with any exponent.* For positive x, $$x^p = e^{\,p \ln x}$$ (lesson 4.4): an exponential of a multiple of a logarithm.
 
@@ -354,7 +354,7 @@ So M lies between the values of f at M − e and at M + e, and the theorem gives
 
 $$\begin{aligned} f(v) - f(u) &= (v - u) - e\,(\sin v - \sin u) \\[4pt] &\ge (v - u) - e\,(v - u) = (1 - e)(v - u) > 0 \end{aligned}$$
 
-because e is below 1. So f is increasing, and it takes the value M only once. For every M and every e from 0 up to, but not including, 1 there is exactly one solution, and it lies within e of M. Problem 5 of lesson 8.5 took the first for granted and found the second by another route.
+because e is below 1. So f is increasing, and it takes the value M only once. For every M and every e from 0 up to, but not including, 1 there is exactly one solution, and it lies within e of M. Problem 5 of lesson 8.5 took for granted that there is a solution. Its inequality gives "at most one" by another route: two solutions would be apart by at most e times their own distance, and with e below 1 that is possible only for the distance 0.
 
 **The post has one solution between π and 3π/2.** Take two places u < v between π and $$\tfrac{3\pi}{2}$$. The formula of lesson 6.8 for the tangent of a difference, solved for the difference of the tangents, reads
 
@@ -763,9 +763,9 @@ and lesson 8.2 found that A(r) goes to 250 as r goes to 0. A second dealer asks 
 
 The rate lies between 0.469% and 0.484% a month. The program, carried on, gives 0.4724% a month, which is 5.67% a year when multiplied by 12.
 
-(d) Cancellation, as in lesson 8.3. A computer keeps about 16 digits. The number $$1 + 10^{-15}$$ is stored with its last digit rounded, and the bottom $$1 - (1 + r)^{-48}$$ is a difference of two numbers that agree in nearly all their digits. What is left after the subtraction is mostly rounding error, and the quotient is wrong by ten per cent.
+(d) Cancellation, as in lesson 8.3. A computer keeps about 16 digits. The number $$1 + 10^{-15}$$ is stored with its last digit rounded, as $$1 + 1.11 \cdot 10^{-15}$$. Next to 1 that error is nothing. But the bottom $$1 - (1 + r)^{-48}$$ is a difference of two numbers that agree in nearly all their digits. The subtraction takes the 1 away, and the error of the last digit is now 11% of what is left. The bottom is too large by the factor 1.11, and the payment comes out as $$\tfrac{250}{1.11} = 225$$.
 
-So the hole at r = 0 is surrounded by a zone in which the formula is right on paper and wrong in the machine. Stepping just beside the hole does not help. A careful program uses a stand-in for very small rates. One that works is $$250 + 6125\,r$$: at r = 0.000001 it gives 250.006125, and the formula, which is still accurate there, gives 250.0061.
+So the hole at r = 0 is surrounded by a zone in which the formula is right on paper and wrong in the machine. Stepping just beside the hole does not help. A careful program uses a stand-in for very small rates. One that works is $$250 + 6125\,r$$. (For n payments the number is the payment without interest times $$\tfrac{n+1}{2}$$, here 250 · 24.5. Stage 9 shows how such a line is found.) At r = 0.000001 it gives 250.006125, and the formula, which is still accurate there, gives 250.0061.
 
 **Check.** (c) The middle of the last interval is 0.004766, and the program's 0.004724 lies in the interval. At that rate the formula gives A = 280.00.
 
@@ -777,7 +777,7 @@ So the hole at r = 0 is surrounded by a zone in which the formula is right on pa
 
 - (a) "Let $$f(x) = e^x - 3x$$. Then f(0) = 1 and f(2) = 1.39. Both are positive, so the equation $$e^x = 3x$$ has no solution between 0 and 2."
 - (b) "The function $$g(x) = \tfrac{x^2 + 1}{x^2 - 2}$$ is given by one formula, so it is continuous. g(1) = −2 and g(2) = 2.5. By the intermediate value theorem, g has a zero between 1 and 2."
-- (c) "h is continuous on $$[0, 4]$$, with h(0) = −1 and h(4) = 3. So h has exactly one zero. Since −1 is a quarter of the way from −1 to 3, the zero is at x = 1."
+- (c) "h is continuous on $$[0, 4]$$, with h(0) = −1 and h(4) = 3. So h has exactly one zero. Since 0 is a quarter of the way from −1 to 3, the zero is a quarter of the way from 0 to 4, at x = 1."
 - (d) "The numbers $$x_n = 3 - \tfrac1n$$ go to 3. So their whole-number parts $$\lfloor x_n \rfloor$$ go to $$\lfloor 3 \rfloor = 3$$."
 
 <details class="check" markdown="1">
@@ -859,7 +859,7 @@ A change of 2° in one reading swings the answer by 181°. That is a break, and 
 - (a) Show that there is a time of day between 8:00 and 14:00 at which she was at exactly the same altitude on both days.
 - (b) On the way up she rested at 1,200 metres from 11:00 to 12:00. A friend concludes: "Then the time of (a) lies in that hour." Does it?
 - (c) On the second day she rides a cable car for part of the way down. Does the argument of (a) survive?
-- (d) If she had set out from the hut at 17:00 on the second day, would there still be such a time?
+- (d) Suppose that she had stayed in the hut and set out only at 17:00 on the second day. Does the argument of (a) still work with the two walks? Is there still a time of day at which she was at the same altitude on both days?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -868,15 +868,15 @@ A change of 2° in one reading swings the answer by 181°. That is a break, and 
 
 At 8:00, g = 600 − 1900 = −1,300. At 14:00, d is 600, and u is at least 600, since the path never goes below the car park. So g(14) is at least 0. If it is 0, the time is 14:00. If it is positive, g changes sign between 8 and 14, and there is a time at which g is 0. At that time u = d.
 
-(b) It cannot be decided from what is given. The theorem says that the time exists and not where it is. If she walked down fast and was below 1,200 metres by 9:30, the altitudes were equal before 9:30. If she was still above 1,200 metres at noon, they were equal after noon. Her descent was at 1,200 metres at some moment, but whether that moment lies between 11:00 and 12:00 depends on the descent.
+(b) It cannot be decided from what is given. The theorem says that the time exists and not where it is. If she walked down fast and was already below 1,200 metres at 11:00, then g is positive at 11:00, and the altitudes were equal before 11:00. If she was still above 1,200 metres at noon, g is negative at noon, and they were equal after noon. Her descent was at 1,200 metres at some moment, but whether that moment lies between 11:00 and 12:00 depends on the descent.
 
 (c) Yes. A cable car changes the altitude quickly, and still continuously: it passes through every altitude between its two stations. The argument asks for continuity and for nothing else. It never used the speed.
 
-(d) No. Then no time of day belongs to both walks, and the function g is not defined anywhere. The recipe needs an interval on which both functions have values.
+(d) The argument fails. No time of day belongs to both walks, so the difference of the two walks is not defined anywhere. The recipe needs an interval on which both functions have values. And still there is such a time, for a simpler reason: from 16:00 to 17:00 she was in the hut on the first day and in the hut on the second. An argument that fails does not make the statement false.
 
 **Check.** A sketch makes (a) plain: plot both altitudes against the time of day. One curve starts at the bottom and ends at the top or on the way there, the other starts at the top and ends at the bottom. They must cross.
 
-**Answer:** (a) $$g = u - d$$ is continuous, −1,300 at 8:00 and at least 0 at 14:00. (b) Cannot be decided. (c) Yes. (d) No.
+**Answer:** (a) $$g = u - d$$ is continuous, −1,300 at 8:00 and at least 0 at 14:00. (b) Cannot be decided. (c) Yes. (d) The argument fails, and the time exists all the same: from 16:00 to 17:00 she was in the hut on both days.
 
 </details>
 
@@ -1028,6 +1028,8 @@ And see what the machine sees. It stands at θ = 1 and tries θ = 0.9. Under JS 
 **Read the claims closely.**
 
 *"Does not converge at all".* About the same example the paper says that when $$\theta_t$$ goes to 0, the sequence of distributions "converges to $$\mathbb{P}_0$$ under the EM distance, but does not converge at all under either the JS, KL, reverse KL, or TV divergences". As a sequence of numbers, the JS values are ln 2, ln 2, ln 2 and so on, and that sequence converges, to ln 2. What does not happen is that the distance to $$\mathbb{P}_0$$ goes to 0, and that is what the paper means by converging. When a paper says that something converges, ask which sequence, and to what.
+
+*"This is equivalent".* The second quotation says that a continuous loss and a continuous machine are the same thing. One half is true for every distance on which a detour is never shorter, as for W: if a small change of θ moves the machine's distribution by a small distance, its distance to $$\mathbb{P}_r$$ changes by no more than that. The other half is false as it stands. Let all the real sand lie at 0, and let the machine put all its sand at −1 for θ < 0 and at 1 for θ ≥ 0. The Earth-Mover loss is 1 for every θ, a constant, and the machine leaps from −1 to 1. Two distributions can be equally far from the goal and far from each other. The sentence becomes true if the loss has to be continuous for every possible $$\mathbb{P}_r$$. What the paper needs is the half that holds.
 
 *"Not even continuous".* The word "even" is exact. For learning in small steps one would like more than continuity: a slope, which says how far to step. Continuity is the least that can be asked, and three of the four candidates fail it.
 

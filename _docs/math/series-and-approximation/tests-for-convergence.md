@@ -38,13 +38,13 @@ In the corridor it looks as if everyone comes back in the end. In the air it loo
 
 More computer time does not help. After a *million million* steps the number for the hall is about 90. Nobody could say from this whether the last ten will come home.
 
-There is another way. Do not ask *whether* the robot comes back. Ask *how often*. Let f be the chance that it comes back at all. When it does, it stands on the charger again, and everything begins anew, with the same chance f for another return. So out of 100 robots 100 · f come back at least once, 100 · f² at least twice, and so on. The mean number of returns is
+There is another way. Do not ask *whether* the robot comes back. Ask *how often*. Let f be the chance that it comes back at all. When it does, it stands on the charger again, and everything begins anew, with the same chance f for another return. So out of 100 robots 100 · f come back at least once, 100 · f² at least twice, and so on. A robot with three returns is counted in the first three of these groups, once for each return. So adding the groups counts every return. Divided by 100, the mean number of returns of one robot is
 
 $$f + f^2 + f^3 + \dots$$
 
 If f is less than 1, this is a geometric series with a finite sum. If f = 1, it is endless.
 
-On the other hand you can count the returns by the clock. The chance of standing on the charger after 2 steps, plus the chance after 4 steps, plus the chance after 6 steps, and so on: that is the same mean number. (After an odd number of steps nobody is at home.) And these chances are known. In the corridor the robot is at home after 2n steps if n of them went left and n went right. Lesson 8.6 worked that out: the chance is about 1/√(πn).
+On the other hand you can count the returns by the clock. The chance of standing on the charger after 2 steps, plus the chance after 4 steps, plus the chance after 6 steps, and so on: that is the same mean number. For if the chance at some moment is 0.25, then about 25 of 100 robots stand on their chargers at that moment, and this is 25 returns. Add up over all moments, and again every return is counted once. (After an odd number of steps nobody is at home.) And these chances are known. In the corridor the robot is at home after 2n steps if n of them went left and n went right. Lesson 8.6 worked that out: the chance is about 1/√(πn).
 
 The hall is easier than it looks. Turn your head by 45 degrees and watch the robot along the two *diagonals*. Every step, north, east, south or west, moves it by one half-diagonal along both of them, and the four directions are just the four ways to combine two coins. So the robot in the hall is two corridor robots at once. Both must be at home, and the chance is the square: 1/(πn). For the drone a similar but longer calculation gives about $$0.23/n^{1.5}$$.
 
@@ -110,7 +110,7 @@ times the block before. A p-series is a geometric series in disguise.
 
 That settles the robots. *In the corridor and in the hall everybody comes home. In the air they do not.* The border runs exactly between a floor and a space, and the hall is right on it. That is why the computer was no help. For the hall each doubling of the time adds the same small amount to the mean number of returns, 0.22, for ever. This passes every number, but it takes its time.
 
-And in the air the sum is finite. It is 0.516 (that much a computer can do for you, because here the tail is small). So f + f² + f³ + … = f/(1 − f) = 0.516, and f = 0.516/1.516 = 0.34. Out of 100 drones 34 come back, and 66 never do. George Pólya found this in 1921. He had asked himself the question about the streets of a city.
+And in the air the sum is finite. It is 0.516 (that much a computer can do for you, because here the tail is small). So f + f² + f³ + … = f/(1 − f) = 0.516, and f = 0.516/1.516 = 0.34. Out of 100 drones 34 come back, and 66 never do. George Pólya found in 1921 where the border runs. (The number 0.34 was worked out by others, almost twenty years later.) He had asked himself the question about the streets of a city.
 
 {% include viz.html type="function-plot" family="doubling" caption="Terms of the form qⁿ divided by a power of n, added up in blocks that double. Set q = 1 and move the power across 1. Then leave the power at 0.5 and make q only a little smaller than 1." %}
 
@@ -270,7 +270,9 @@ If $$\sum b_n$$ has a sum, then the right side is a ceiling for the $$a_n$$. If 
 
 $$\begin{aligned} a_{N+1} &\le \rho\, a_N \\[4pt] a_{N+2} &\le \rho^2 a_N \\[4pt] a_{N+3} &\le \rho^3 a_N \end{aligned}$$
 
-and so on, and the geometric series $$a_N(1 + \rho + \rho^2 + \dots)$$ is the ceiling. Notice where q < 1 is used: there must be *room* for a ρ between q and 1. If q = 1, there is none. It is not enough that every single ratio is below 1.
+and so on, and the geometric series $$a_N(1 + \rho + \rho^2 + \dots)$$ is the ceiling. Notice where q < 1 is used: there must be *room* for a ρ between q and 1. If q = 1, there is none. It is not enough that every single ratio is below 1. The root test has the same reason: if the root is below ρ from some place on, then $$a_n \le \rho^n$$.
+
+**Raabe's test.** Let the lost share times n go to p > 1. Choose a number s between 1 and p, and hold your series against $$1/n^s$$. There the lost share times n goes to s, which is less. So from some place N on your series loses *more* in every step than $$1/n^s$$ does. Therefore it stays below a fixed multiple of it, $$a_n \le a_N \cdot \left(\tfrac Nn\right)^s$$, and that is a ceiling, because s > 1. If p < 1, choose s between p and 1. Now your series loses less in every step, stays *above* a multiple of $$1/n^s$$, and has no sum. At p = 1 there is again no room for an s.
 
 **Blocks that double.** Let the terms be positive and falling. The block from 2ᵏ to $$2^{k+1} - 1$$ has 2ᵏ terms. None is larger than its first, and none is smaller than the first of the next block:
 
@@ -296,7 +298,7 @@ Every example is worked in the same four moves: **Asked**, **Plan**, **Work**, *
 
 ### Example 1: A bridge for ever
 
-A village builds a wooden footbridge and wants to keep it for ever. The upkeep costs 400 euros in the first year. As the bridge ages, it costs 400 euros more every year: 800 in the second year, 1,200 in the third, 400n in year n. A donor offers to pay for everything at once, with a fund at the bank. The bank pays 4 per cent a year.
+A village builds a wooden footbridge and wants to keep it for ever. The upkeep costs 400 euros in the first year. As the bridge ages, it costs 400 euros more every year: 800 in the second year, 1,200 in the third, 400n in year n. Each bill is paid at the end of its year. A donor offers to pay for everything at once, with a fund at the bank. The bank pays 4 per cent a year.
 
 "That is impossible," says the treasurer. "The costs grow without end. No fund can be large enough."
 
@@ -504,7 +506,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) The ratios of A go to ½. That is below 1, so A converges. The ratios of D climb through 1 and go on to about 1.05. So D diverges: in the end its terms grow by 5 per cent in each step.
+(a) The ratios of A go to ½. That is below 1, so A converges. The ratios of D climb through 1 at n = 20 and keep climbing. If they do not turn round later, D diverges: from there on its terms grow, so they do not go to 0. (How far the ratios climb cannot be read off. The recipe below gives 1.05.)
 
 (b) The ratios of B and C both go to 1, and there the ratio test is silent. On the right B goes to ½ and C goes to 2. These are the powers p. B diverges (it behaves like 1/√n), and C converges (it behaves like 1/n²).
 
@@ -609,13 +611,13 @@ It must be a tenth of the sum, 0.2612. So √(N + ½) = 7.657 and N = 58. *Fifty
 
 (c) Now the tail is $$\tfrac{1}{0.1 \cdot N^{0.1}} = \tfrac{10}{N^{0.1}}$$. It must be 1.058. So $$N^{0.1}$$ = 9.45, and N = 9.45¹⁰ = 5.7 billion titles. So many do not exist. In a real shop the sum has not come near its value, and what you see depends on where the catalogue ends.
 
-(d) The sum is ln 10⁶ + 0.577 = 14.39. Half of it is 7.20. So ln N = 6.62 and N = 750 titles. With a billion titles the sum is 21.30, half of it is 10.65, and $$N = e^{10.07}$$, about 23,600.
+(d) The sum is ln 10⁶ + 0.577 = 14.39. Half of it is 7.20. So ln N = 6.62 and N = 750 titles. With a billion titles the sum is 21.30, half of it is 10.65, and $$N = e^{10.073}$$, about 23,700.
 
 Each time the shop grows, the "best sellers" are other people. For s ≤ 1 there is no such thing as *the* share of a title. There is only its share in a catalogue of a certain length.
 
 **Check.** (b) Adding up the first 58 terms gives 2.351, and 2.351/2.612 = 0.900 ✓.
 
-**Answer:** (a) s > 1. (b) 58. (c) About 5.7 billion. (d) About 750, and about 23,600.
+**Answer:** (a) s > 1. (b) 58. (c) About 5.7 billion. (d) About 750, and about 23,700.
 
 </details>
 
@@ -825,7 +827,7 @@ The first factor is the divisor that turns weights into chances. It comes from a
 
 $$\frac{2^{2j-1}}{4\ln(6n) \cdot 2^{2j+4}} = \frac{1}{128 \ln(6n)}$$
 
-The j has gone. *At every distance the chance to halve the way is the same.* So each halving takes at most 128 ln(6n) hands on average. There are about log₂ n halvings. That makes the square of a logarithm.
+The j has gone. *At every distance the chance to halve the way is at least this one number.* So each halving takes at most 128 ln(6n) hands on average. There are about log₂ n halvings. That makes the square of a logarithm.
 
 **A lost 4.** For r > 2 the paper needs the opposite: far friends are rare. With ε = r − 2 it bounds the chance that a friend lives farther away than m, on page 12:
 
@@ -844,7 +846,7 @@ Look at the third line. The integral is a ceiling for the sum, by the picture of
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) All weights together are 4 · 7.51 = 30.0. The four neighbours have the weight 4. So 4/30 = 13 per cent. From 512 to 1,023 the weight is 4 · 0.694 = 2.78, because it is a block that doubles, and 2.78/30 = 9 per cent. The far friend is as likely to be at the other end of town as across the street.
+(a) All weights together are 4 · 7.51 = 30.0. The four neighbours have the weight 4. So 4/30 = 13 per cent. From 512 to 1,023 the weight is 4 · 0.694 = 2.78, because it is a block that doubles, and 2.78/30 = 9 per cent. The other end of town has almost as good a chance as the house next door, although it is more than five hundred times as far away.
 
 (b) p = r − 1 = 1.5. The tail after m is about 2/√m, so the chance is 2/(2.612 √m). For m = 100 that is 7.7 per cent, for m = 10,000 it is 0.77 per cent. A letter with a long way to go finds a long jump only once in a hundred hands.
 

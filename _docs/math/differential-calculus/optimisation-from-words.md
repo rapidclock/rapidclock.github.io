@@ -205,7 +205,7 @@ for x from 0 to 4. The chain rule gives
 
 $$\begin{aligned} T'(x) &= \frac{x}{5\sqrt{x^2 + 4}} \\[4pt] &\quad - \frac{4 - x}{2.5\sqrt{(4 - x)^2 + 2.25}} \end{aligned}$$
 
-Set this to 0 and try to solve it. After two rounds of squaring you have an equation of the fourth degree, and no friendly one. Many problems from real life end like this. It is no failure. Two things can still be had.
+Set this to 0 and try to solve it. Bring one fraction to the other side, square both sides and clear the bottoms. You have an equation of the fourth degree, and no friendly one. Many problems from real life end like this. It is no failure. Two things can still be had.
 
 **The number.** T′ is −0.0086 at 3.25 and 0.0019 at 3.30. By the intermediate value theorem there is a zero between them. Halving the interval a few times gives x = 3.29, with a time of 86.0 minutes. The straight line to the hut would enter the wood at 2.29 and take 91.1 minutes. Going to the point opposite the hut first, x = 4, takes 89.7.
 
@@ -245,7 +245,7 @@ Every third week. Do not simply take the nearer one. If the firm could come only
 
 ### Step 7: Where the method stops
 
-**Two choices are left over.** If the constraints are used up and two letters remain, a derivative with respect to one letter is not enough. Sometimes you can go one after the other. For a box without a lid and with a given height, a square base is best whatever the height is. That removes one letter, and the height can be dealt with next. The general method is a subject of Stage 13.
+**Two choices are left over.** If the constraints are used up and two letters remain, a derivative with respect to one letter is not enough. Sometimes you can go one after the other. For a box without a lid that has to hold a given volume with little cardboard, a square base is best, whatever the height is. That removes one letter, and the height can be dealt with next. The general method is a subject of Stage 13.
 
 **The choice is not a number.** Which of 40 applicants, which route through 12 towns, which order of jobs on a machine: there is nothing to differentiate, because there is no "a little more" between two routes. For such problems there are other methods, and many of them are in the Algorithms track.
 
@@ -400,7 +400,7 @@ With twice the flow the electricity costs 8 times as much, $$\tfrac{32{,}000}{d^
 | 1.25 | 7,561 | 16,736 |
 | 1.6 | 8,381 | 11,052 |
 
-The wider pipe costs 820 dollars more if nothing changes, and saves 5,684 if the flow doubles. So it is the better choice even if the farm thinks that doubling is not very likely. When you are not sure about the numbers, look at what a mistake costs *on each side*, and lean to the cheap side.
+The wider pipe costs 820 dollars more if nothing changes, and saves 5,684 if the flow doubles at once. If it doubles only after five of the fifteen years, the saving is still about 3,500. So it is the better choice even if the farm thinks that doubling is not very likely. When you are not sure about the numbers, look at what a mistake costs *on each side*, and lean to the cheap side.
 
 </details>
 
@@ -433,7 +433,7 @@ and θ = 50.46°. The first part of L′ is negative and shrinks in size, the se
 
 $$\begin{aligned} L &= \frac{1.6}{0.7712} + \frac{0.9}{0.6366} \\[4pt] &= 2.075 + 1.414 = 3.49 \end{aligned}$$
 
-A level pipe of 4 metres does not get round.
+A level pipe of 4 metres does not get round. *What did the story lose?* The pipe was drawn as a line. A real one has a thickness, and that takes room away: for a pipe 5 centimetres across the limit falls to about 3.39 metres. So leave a margin.
 
 {% include figure.html name="opt-corner" caption="Left: the corner from above, with a pipe that touches the inner corner and both outer walls at the narrowest angle. Right: the room for a pipe at each angle. A pipe of 3.4 metres fits under the curve at every angle. One of 4 metres is too long between about 33 and 66 degrees." %}
 
@@ -444,9 +444,9 @@ A level pipe of 4 metres does not get round.
 
 Seen from above, a slanted pipe is shorter. If one end is at the floor and the other at the ceiling, a pipe of length p has the outline $$\sqrt{p^2 - 2.4^2}$$ on the floor. This must be at most 3.49:
 
-$$p \le \sqrt{3.49^2 + 2.4^2} = 4.24$$
+$$p \le \sqrt{3.488^2 + 2.4^2} = 4.23$$
 
-The pipe of 4 metres passes. "Carried level" was a condition in the story, and nobody had asked whether it was necessary. Movers know this without a formula: stand it up.
+The pipe of 4 metres passes. "Carried level" was a condition in the story, and nobody had asked whether it was necessary. Movers know this without a formula: tilt it.
 
 </details>
 
@@ -527,6 +527,8 @@ Thirteen problems. Work each one on paper before you open its solution.
 (e) Multiplied out, R(n) = 3,200 + 40n − 10n². R′ = 40 − 20n is 0 at n = 2, a whole number. The price is 90 dollars, 36 rooms are let, and the takings are 3,240 dollars.
 
 (f) A′ = 24 − 6x² is 0 at x = 2. The rectangle is 4 wide and 8 high, with the area 32.
+
+*Why these places are the best and not only level.* In (a) and (f) the area is 0 at both edges of the range, in (e) the edges give 3,200 and 0, and there is one critical point between them with a larger value: list and compare. In (b), (c) and (d) the derivative goes from − to + at the only critical point, so the rule of one makes it the smallest value.
 
 **Check.** (d) The line from (4, 0) to (0.4, 1.8) has the slope $$\tfrac{1.8}{-3.6} = -\tfrac12$$, which is at a right angle to a line with the slope 2. ✓ (b) The walls cost 800 and the base 400, one to two, as the powers 2 and −1 demand. ✓
 
@@ -909,7 +911,7 @@ $$P(r) = \frac{r}{10}\left(\frac1r + \frac{1}{r + 1} + \dots + \frac19\right)$$
 
 Refuse the first three. Then you get the best of the ten flats in 40 of 100 cases. A blind choice would get it in 10. And r = 4 is practically as good.
 
-(e) $$P \approx x\,\ln\tfrac1x = -x\ln x$$ for x between 0 and 1. The derivative $$-\ln x - 1$$ is 0 at $$x = \tfrac1e = 0.368$$. It is positive before and negative after, so this is the maximum. Its value is $$-\tfrac1e\,\ln\tfrac1e = \tfrac1e$$, again 0.368. Refuse the first 37 per cent and then take the first that beats them. It works in 37 of 100 cases, however many flats there are.
+(e) $$P \approx x\,\ln\tfrac1x = -x\ln x$$ for x between 0 and 1. The derivative $$-\ln x - 1$$ is 0 at $$x = \tfrac1e = 0.368$$. It is positive before and negative after, so this is the maximum. Its value is $$-\tfrac1e\,\ln\tfrac1e = \tfrac1e$$, again 0.368. Refuse the first 37 per cent and then take the first that beats them. It works in about 37 of 100 cases, however large the number of flats is. (With few flats the chance is a little higher, as the 40 in 100 of part (d) shows.)
 
 (f) Somebody for whom only the best counts and the second best is worth as little as the worst. That is hardly anybody who needs a flat. And with r = 3 the best flat is among the refused ones in 30 of 100 cases. Then no later flat beats it, and the plan ends with whatever comes last. A person who would be happy with any good flat should refuse fewer at the start. For that person the objective is the average quality of the flat, and it has its best place elsewhere. Before you apply a famous rule, ask which question it answers.
 
@@ -979,7 +981,7 @@ The second root is the best period for time in the same rough model. So the two 
 
 The rough model holds only for a machine that rarely fails. In the paper's full model with ω = 0 the factor is 1.80 when μ is 300 minutes, and 2.33 when μ is 300,000. The direction is right, and the size is a limit.
 
-**What each choice costs.** Here is the full model for the paper's numbers, for one minute of work. Energy is in units of 10 for a minute, the power of the idle machine.
+**What each choice costs.** Here is the full model for the paper's numbers, for one minute of work. Energy is in units of 10 for a minute, the power of the idle machine. The column for the time comes from the formula above. The column for the energy comes from a longer formula of the paper, which is not derived here. It counts three things: every minute at the power of the idle machine, on top of that the minutes of computing, repeated ones included, and on top of that the minutes at the disks.
 
 | T | time | energy |
 | --- | --- | --- |

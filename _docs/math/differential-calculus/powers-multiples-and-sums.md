@@ -121,7 +121,7 @@ The first term is negative: flying faster makes staying up cheaper. The second i
 
 {% include figure.html name="pow-terms" caption="The power for staying up falls with the speed, the power for pushing through the air rises, and their sum has a valley. At the bottom of the valley the falling curve and the rising curve are equally steep, one downwards and one upwards." %}
 
-This holds for every best value of a sum, and it is how such places are recognised in practice: at the best point, the last small step gains on one term what it loses on the others. An engineer who says that a design is "balanced" at its optimum means that. Notice what is balanced. It is the rates of the two costs and not the costs themselves: at 11.4 metres a second staying up costs 7.1 watts and the drag 2.4.
+This holds for every best value of a sum that lies inside the allowed range, as long as each term has a derivative there. (Edges and corners wait for lesson 9.11.) It is how such places are recognised in practice: at the best point, the last small step gains on one term what it loses on the others. An engineer who says that a design is "balanced" at its optimum means that. Notice what is balanced. It is the rates of the two costs and not the costs themselves: at 11.4 metres a second staying up costs 7.1 watts and the drag 2.4.
 
 Linearity has an edge, and it is worth seeing it early. It covers sums and constant factors. It says nothing about products of two functions, and the natural guess, that the derivative of a product is the product of the derivatives, is false. Step 7 and Example 3 come back to this.
 
@@ -169,7 +169,7 @@ In both, the exponent has come down as a factor and has been lowered by one. Tha
 >
 > $$\frac{d}{dx}\,x^r = r\,x^{r-1}$$
 
-This lesson proves it for negative whole numbers and for the roots $$x^{1/n}$$, in the section on where the formulas come from. For all other exponents the proof needs the logarithm and comes in lesson 9.6. You may use the rule for every exponent from now on.
+This lesson proves it for negative whole numbers and for the roots $$x^{1/n}$$, in the section on where the formulas come from. The other fractions follow in lesson 9.5. An exponent that is no fraction, such as $$\sqrt2$$, needs the logarithm and waits for lesson 9.6. You may use the rule for every exponent from now on.
 
 It turns a whole family of functions into routine, on one condition: write them as powers first. The working has three moves. Rewrite as a power, apply the rule, and write the result back in the form that you started with.
 
@@ -357,7 +357,7 @@ So at the best point the two terms stand in the ratio b to a, whatever A and B a
 
 $$y(x) = 13.14\,\bigl(x^4 - 1.6\,x^3 + 0.512\,x\bigr)$$
 
-(a) How steeply does the board slope at each place, and at the supports? (b) Where is the sag largest, and how large? (c) The owner accepts a sag of one part in 400 of the span, which the eye does not notice. Is the shelf good enough? What if the supports are moved to 1 metre apart and the longer board is filled with books in the same way?
+(a) How steeply does the board slope at each place, and at the supports? (b) Where is the sag largest, and how large? (c) The owner accepts a sag of one part in 400 of the span, which the eye does not notice. Is the shelf good enough? What if the supports are moved to 1 metre apart and the longer board is filled with books in the same way? (For a span of L metres, with the same kind of board and the same load on each metre, the theory puts 2L in place of 1.6 and L³ in place of 0.512. The 13.14 stays.)
 
 **Plan.** The slope of the board is the derivative of y, and y is a polynomial, so the three rules do it. The largest sag is at a level place, so look for the zeros of the derivative, and check that the place found lies on the board and is a largest value. For (c), keep the letters long enough to see how the sag depends on the span.
 
@@ -728,7 +728,7 @@ It is zero when b² = n, at $$b = \sqrt{n} = 1000$$. For smaller b the derivativ
 
 (b) C(500) = 2,000 + 500 = 2,500 and C(2,000) = 500 + 2,000 = 2,500. Each is 25 per cent worse than the best, for a setting that is wrong by a factor of 2.
 
-The reason is the level tangent. At the best b the derivative is 0, so a small error in b changes the cost by nearly nothing: the change of the cost is the derivative times the error, and the derivative is zero. Only the bend of the curve costs anything, and it takes a large error for the bend to be felt. A setting of b = 1,024, convenient for a computer, costs 2,000.6.
+The reason is the level tangent. At the best b the derivative is 0, so a small error in b changes the cost by nearly nothing: the change of the cost is the derivative times the error, and the derivative is zero. Only the bend of the curve costs anything, and it takes a large error for the bend to be felt. A factor of 2 is such a large error, and there the two terms finish the explanation. At the best b they are equal. A setting that is wrong by a factor of 2 halves one of them and doubles the other, so 1 + 1 becomes 0.5 + 2, which is 2.5 in place of 2. A setting of b = 1,024, convenient for a computer, costs 2,000.6.
 
 Far from the best value it is different. At b = 250 the derivative is $$-\tfrac{1000000}{62500} + 1 = -15$$: each entry added to the block saves 15 steps. There the setting matters a great deal.
 
@@ -914,7 +914,7 @@ It runs 10 metres forwards, 2 metres back and 2 metres forwards again: 14 metres
 
 ### Stretch
 
-**11.** A zero of a polynomial at which the graph touches the axis without crossing has a factor that appears twice. This problem ties such zeros to the derivative.
+**11.** A zero of a polynomial at which the graph touches the axis without crossing has a factor that appears at least twice. This problem ties such zeros to the derivative.
 
 - (a) Let p(x) = (x − r)² · q(x) with a polynomial q. Show from the definition of the derivative that $$p'(r) = 0$$.
 - (b) Now the other way. Let p be a polynomial with p(r) = 0 and $$p'(r) = 0$$. Show that (x − r)² divides p.
@@ -952,7 +952,7 @@ $$x^3 - 3a^2x + 2a^3 = (x - a)^2\,(x + 2a)$$
 
 The second point is at x = −2a, where y = −8a³. With a = 1 this is the polynomial of part (c). The slope of the curve there is 3 · 4a² = 12a², four times the slope at a.
 
-Touching is a double zero of the difference. That is how a computer program decides whether a line is tangent to a curve: it looks for a zero that the difference and its derivative share.
+A line is tangent to the curve where the difference has a zero of multiplicity 2 or more. With the multiplicity 2 the curve stays on one side of the line near that place. With 3 it crosses the line and is tangent to it all the same: that is y = x³ at the place 0, where the point −2a falls together with a. It is the reason why part (d) asked for a ≠ 0. That is how a computer program decides whether a line is tangent to a curve: it looks for a zero that the difference and its derivative share.
 
 **Check.** For a = 1 the tangent line is y = 3x − 2. At x = −2 it gives −8, and (−2)³ = −8. ✓ Multiplying out (c): (x² − 2x + 1)(x + 2) = x³ + 2x² − 2x² − 4x + x + 2 = x³ − 3x + 2. ✓
 
@@ -1200,7 +1200,7 @@ slope at 0: formula -6.000, measured -6.000
 -0.300  -1.40   0.000  1.800 -0.720  2.808 -2.131  4.784 -4.897
 ```
 
-The five rows are the five ways such a search can go: creeping, done in one step, jumping from side to side while closing in, jumping for ever between the same two places, and running away. The measured slope agrees with the formula to all printed places. For a parabola the symmetric quotient of lesson 9.1 is exact, whatever the step.
+The five rows are the five ways such a search can go with a negative k: creeping, done in one step, jumping from side to side while closing in, jumping for ever between the same two places, and running away. The measured slope agrees with the formula to all printed places. For a parabola the symmetric quotient of lesson 9.1 is exact, whatever the step.
 
 **Your turn.** Give the predictor its second knob. Write the error of equation (1) with φ(0) = 4, φ(1) = 3 and φ(2) = 1.5 as a function of h₁ and h₂, write its two partial derivatives, and change both knobs at every step by k times their own derivative, starting from 0 and 0. Try k = −0.02, −0.1, −0.14 and −0.15, with 10, 40 and 160 steps. Which runs reach the best setting found by hand, 1.0714 and −0.4286? In one variable the best k finished in one step. Is there such a k here?
 

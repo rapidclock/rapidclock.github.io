@@ -161,7 +161,7 @@ Or in the language of lesson 8.6: the piece is of the order dx. You may forget w
 
 {% include viz.html type="function-plot" family="stairs" caption="Steps and chords for the same curve. Raise the number of pieces and watch three numbers: the area under the steps, the length of the steps, the length of the chords. Two of them go to the truth." %}
 
-You have met this trap before, in Problem 13 of [lesson 8.1](/math/limits-and-continuity/two-questions-algebra-cannot-answer/): the staircase along a diagonal never gets shorter. Its most famous form is a "proof" that π = 4. Draw a square around a circle, fold its corners in, again and again. The line gets as close to the circle as you like, and its length stays 4 times the diameter. Being *close* to a curve says something about areas. It says nothing about lengths. For a length the *direction* has to fit too.
+You have met this trap before, in Problem 13 of [lesson 8.1](/math/limits-and-continuity/two-questions-algebra-cannot-answer/): the staircase along a diagonal never gets shorter. Its most famous form is a "proof" that π = 4. Draw a square around a circle, fold its corners in, again and again. The line gets as close to the circle as you like, and its length stays 4 times the diameter. Being *close* to a curve says something about areas. About lengths it says only one half: a line that stays close to a curve cannot be much shorter, but it can be longer by any amount. For a length the *direction* has to fit too.
 
 ### Step 8: Surfaces of things that turn
 
@@ -195,7 +195,7 @@ That is 226 metres of travel. And look which number has come up: the 452. For th
 
 $$\sqrt{h^2 + f'(c)^2h^2} = \sqrt{1 + f'(c)^2}\;h$$
 
-Added up, that is a sum for the integral of $$\sqrt{1 + f'^2}$$, with one reading in each strip. If f′ is continuous, these sums go to the integral ✓. The steps of a staircase do not have this property. Their length is h + f′(c) h, and that goes to a different integral, the one of $$1 + \lvert f'\rvert$$.
+Added up, that is a sum for the integral of $$\sqrt{1 + f'^2}$$, with one reading in each strip. If f′ is continuous, these sums go to the integral ✓. The steps of a staircase do not have this property. Their length is $$h + \lvert f'(c)\rvert\,h$$, and that goes to a different integral, the one of $$1 + \lvert f'\rvert$$.
 
 **The belt.** A chord that turns around the axis makes a piece of a cone. Cut it open and roll it flat: a piece of a ring, with the mean length 2π times the mean of the two radii, and with the chord as its width. The two radii differ by something of the order h, so it does not matter which one you take. The chord is $$\sqrt{1 + r'^2}\,h$$, and that is not of a higher order. It has to stay.
 
@@ -229,7 +229,7 @@ Two halves have 42.57 cubic centimetres. The mass is 42.57 · 2.5 = 106 grams.
 
 **Close.** Is that plausible? A flat disc, 80 millimetres wide and twice 8.35 thick, would have 83.9 cubic centimetres. The lens has half of that. It should have a little more than half, because for small t the face is nearly a parabola, and for a turned parabola it is exactly half (the bowl has $$\tfrac12 \cdot \pi \cdot 12^2 \cdot 9$$ too).
 
-This "half of the surrounding disc" is worth keeping, because it shows how the weight grows. With the half width a the depth is about a²/200, so the volume goes like a² · a² = *a⁴*. A lens of twice the width with the same faces weighs about sixteen times as much, and in fact it is 2.2 kilograms. That is why big lighthouses do not have big lenses. Augustin Fresnel noticed around 1820 that only the slope of the face bends the light, and that the glass in between only has to be carried. So he left it out.
+This "half of the surrounding disc" is worth keeping, because it shows how the weight grows. With the half width a the depth is about a²/200, so the volume goes like a² · a² = *a⁴*. A lens of twice the width with the same faces should therefore weigh about sixteen times as much, 1.7 kilograms. In fact it is even 2.2, because so wide a lens is deeper than a²/200 says: 40 millimetres and not 32. That is why big lighthouses do not have big lenses. Augustin Fresnel noticed around 1820 that only the slope of the face bends the light, and that the glass in between only has to be carried. So he left it out.
 
 ### Example 2: Your move. One probe in the pipe
 
@@ -321,7 +321,7 @@ Too often is wrong and too rarely is wrong. The two mistakes even have opposite 
 
 **What to do instead.** Smooth the track first, and then measure. Or do not use positions at all: many receivers can also measure the speed directly, and the integral of the speed is the length. In that sum errors to both sides cancel, instead of piling up.
 
-**Close.** The *area* has none of these troubles. Someone walks once around a round field with a radius of 50 metres, 314 metres in all, with a note every second and the same errors of 1 metre inwards or outwards. The watch gives about 450 metres for the way round. For the area it gives 7,850 square metres, give or take 20, and the truth is 7,854. Each error adds or removes a thin triangle, and these cancel. *Lengths are fragile, areas and volumes are robust.* A line can become longer without going anywhere. An area cannot. (Neighbouring errors of a real receiver are usually alike, so real watches do better than this one. The direction of the mistake is the same.)
+**Close.** The *area* has none of these troubles. Someone walks once around a round field with a radius of 50 metres, 314 metres in all, with a note every second and the same errors of 1 metre inwards or outwards. The watch gives about 450 metres for the way round. For the area it gives 7,850 square metres, give or take 20, and the truth is 7,854. Each error adds or removes a thin triangle, and these cancel. *Lengths are fragile. The area inside a line and the volume inside a wall are robust.* A line can become longer without going anywhere, and so can the area of a bent skin, as the steps of the bowl have shown. What they enclose cannot. (Neighbouring errors of a real receiver are usually alike, so real watches do better than this one. The direction of the mistake is the same.)
 
 ## What people get wrong
 
@@ -412,7 +412,7 @@ $$\pi\bigl(4 - (2 - \sqrt x)^2\bigr) = \pi\,(4\sqrt x - x)$$
 
 and the volume is π(64/3 − 8) = 40π/3 = 41.9.
 
-**Check.** (b) The region has the area 16/3. Its middle is somewhat to the right of x = 2, say at 2.4. One turn takes it 2π · 2.4 far: 16/3 · 15.08 = 80.4 ✓. (Problem 13 explains this trick.)
+**Check.** (b) The region has the area 16/3. Its middle lies to the right of x = 2, because the region is higher there, and surely to the left of 3. One turn takes it between 2π · 2 and 2π · 3 far. So the volume must lie between 16/3 · 4π = 67 and 16/3 · 6π = 101 ✓. (Problem 13 explains this trick.)
 
 **Answer:** (a) 8π. (b) 128π/5. (c) the same. (d) 40π/3.
 
@@ -603,11 +603,11 @@ $$\frac{R - x}{2R} = \frac12\left(1 - \frac{R}{R + h}\right) = \frac12 \cdot \fr
 
 {% include figure.html name="al-globe" caption="The cap that the satellite sees, from the side. Its share of the surface is its thickness divided by the diameter." %}
 
-(d) At 780 kilometres: 780/(2 · 7,151) = 0.0545. One needs at least 1/0.0545 = 18.3, so 19. At 35,786 kilometres: 0.424, so at least three. In practice it is more, because round caps cannot cover a ball without overlapping. And no satellite in the world sees half of the Earth.
+(d) At 780 kilometres: 780/(2 · 7,151) = 0.0545. One needs at least 1/0.0545 = 18.3, so 19. At 35,786 kilometres: 0.424, so by the area at least three. But the area gives only a lower bound, because round caps cannot cover a ball without overlapping. Here three are never enough. No satellite sees half of the Earth, so none sees as far as a quarter turn from the point below it. Lay a plane through the centre of the Earth and the points below two of the satellites. At right angles to it there are two places on the Earth, one on each side, and both are exactly a quarter turn away from both points. So both are still unseen. They lie opposite each other, and a third satellite cannot see two opposite places. One needs at least four. For the low satellites, too, the true number is well above 19.
 
 **Check.** For very large h the share goes to ½ ✓. For small h it is about h/(2R), a cap that is πd² with d = √(2Rh), the distance to the horizon ✓.
 
-**Answer:** (a) 39.8 per cent. (b) 4.1 per cent. (c) as shown. (d) 5.45 and 42.4 per cent; at least 19 and at least 3.
+**Answer:** (a) 39.8 per cent. (b) 4.1 per cent. (c) as shown. (d) 5.45 and 42.4 per cent; at least 19 and at least 4.
 
 </details>
 

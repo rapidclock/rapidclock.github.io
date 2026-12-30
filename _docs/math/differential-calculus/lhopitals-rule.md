@@ -131,7 +131,7 @@ The limit is $$\tfrac16$$. In the language of lesson 8.6, $$x - \sin x \sim \tfr
 
 {% include figure.html name="lh-rounds" caption="Left: three functions that are 0 at 0 and leave it at different paces. Right: the same three on two logarithmic scales. The slope of each line is the number of rounds that it needs." %}
 
-If the top needs more rounds than the bottom, it is the flatter one, and the quotient goes to 0. If the bottom needs more, the quotient passes every bound. Only if both need the same number does a number other than 0 come out.
+If the top needs more rounds than the bottom, it is the flatter one, and the quotient goes to 0. If the bottom needs more, the quotient passes every bound. Only if both need the same number does a number other than 0 come out. (Not every function has such a number. $$\sqrt x$$ leaves zero straight up, with no derivative there. And $$e^{-1/x}$$ leaves it to the right more slowly than every power of x, so no number of rounds is enough. Step 5 meets it again.)
 
 {% include viz.html type="function-plot" family="lens" caption="Choose a pair and turn the magnification up. A pair with two different slopes shows its limit at once. For a pair with two flat curves nothing is left to see at first. Then turn up the second control, which stretches the height more than the width, until the curves come into view and stay there. The setting at which this happens is the number of rounds. (The numbers on the axes stay as they are. At a magnification of 100, the mark 2 stands for 0.02.)" %}
 
@@ -163,7 +163,7 @@ $$\begin{aligned} \frac{x^3}{e^{x/10}} \;&\leftarrow\; \frac{30x^2}{e^{x/10}} \;
 
 Each round takes one power of x away and leaves the exponential as it is. So no power can hold out against it, however high it is.
 
-The limit does not say when. At x = 100 the last quotient still has the value $$\tfrac{1{,}000{,}000}{22{,}026} = 45.4$$. A statement about the long run is no statement about your range of x.
+The limit does not say when. At x = 100 the quotient that we started with, $$\tfrac{x^3}{e^{x/10}}$$, still has the value $$\tfrac{1{,}000{,}000}{22{,}026} = 45.4$$. A statement about the long run is no statement about your range of x.
 
 ### Step 4: Every other form is a quotient in disguise
 
@@ -335,7 +335,7 @@ which is within the tolerance of L. Now put the lead back in:
 
 $$\frac{f(x)}{g(x)} = \frac{f'(c)}{g'(c)}\left(1 - \frac{g(b)}{g(x)}\right) + \frac{f(b)}{g(x)}$$
 
-Let x go on while b stays. g(x) passes every bound, so both leads, f(b) and g(b), are divided by something without bound. The bracket goes to 1 and the last term to 0. From some x on, the whole is within twice the tolerance of L.
+Let x go on while b stays. g(x) passes every bound, so both leads, f(b) and g(b), are divided by something without bound. The bracket goes to 1 and the last term to 0. From some x on, the whole is within twice the tolerance of L. (If L is ∞, start with "above any bound that you name" in place of "within a tolerance of L". The rest of the argument stays as it is.)
 
 Look at what was used. Nobody asked for f to go to ∞. The second case of the rule needs it only for g.
 
@@ -500,7 +500,7 @@ With brushes that are a fifth faster, 1.2 cars are washed in the old time, so th
 
 $$B = \frac{0.4823 \cdot 0.1667}{1 - 0.4019} = \frac{0.0804}{0.5981} = 0.134$$
 
-The faster brushes are better: 13.4 per cent are lost in place of 16.7. Near the load 1 it pays to move away from 1. More room only helps slowly: with room for m cars the loss is $$\tfrac{1}{m + 1}$$, and you would need room for 19 cars to bring it down to 5 per cent.
+The faster brushes are better: 13.4 per cent are lost in place of 16.7. Near the load 1 it pays to bring the load down. More room helps too, but slowly: with room for m cars the loss is $$\tfrac{1}{m + 1}$$, and you would need room for 19 cars to bring it down to 5 per cent.
 
 </details>
 
@@ -550,7 +550,7 @@ A change of less than three weeks in m doubles the answer. If the manager has a 
 
 {% include figure.html name="lh-pumps" caption="The mean age of the pumps that failed within five years, against the mean life of all pumps. For long lives the curve is almost level just below 2.5. A band of 0.14 years around 2.4 leaves almost every long life possible." %}
 
-**What to ask for instead.** The *share* of pumps that failed. It is $$1 - e^{-kT}$$, which for k = 0.048 would be 21 per cent, and for a mean life of 2.4 years 88 per cent. The two are impossible to confuse. The manager had that number on the desk the whole time, in the count of pumps that did not come back.
+**What to ask for instead.** The *share* of pumps that failed. It is $$1 - e^{-kT}$$, which for k = 0.048 would be 21 per cent, and for a mean life of 2.4 years 88 per cent. The two are impossible to confuse. The manager had that number on the desk the whole time, in the count of pumps that did not come back. It gives the rate k in the first five years. That the mean life is $$\tfrac1k$$ is still an assumption, because it takes the rate to be the same for ever. If the pumps begin to wear out in their tenth year, five years of records cannot show it.
 
 **Close.** Test the approximation with u = 0.24: $$\tfrac{1}{0.24} - \tfrac{1}{e^{0.24} - 1} = 4.16667 - 3.68665 = 0.48002$$, times 5 is 2.400. ✓ The rule did two things here. It showed the ceiling of 2.5, which exposed the first mistake. And its next term showed how flat the approach to the ceiling is, which exposed the second.
 
@@ -739,7 +739,7 @@ because $$\tfrac{\tan x}{x}$$ goes to 1. So the limit is $$e^{-1/2} = 0.6065$$.
 
 $$x(t) = b \cdot \frac{\cos \omega t - \cos \omega_0 t}{\omega_0^2 - \omega^2}$$
 
-from the middle, in metres. For this ringer b = 0.02. (Stage 15 derives the formula.)
+from the middle, in metres. The number b says how hard the ringer pulls. For this one it is 0.02 metres per second squared. (Stage 15 derives the formula.)
 
 - (a) The ringer pulls exactly in the rhythm of the bell. What does the formula become? Watch the letter.
 - (b) How far does the bell swing out after one minute? How long does it take to reach half a metre?
@@ -883,7 +883,7 @@ Here T is the temperature in kelvin, counted from absolute zero, and θ belongs 
 
 Low temperature: y goes to ∞, the form is $$\tfrac\infty\infty$$, and the rates are 1 and cosh y, which goes to ∞. So the quotient and C go to 0. A very cold crystal takes up almost no heat.
 
-(c) x = 4.4 and y = 2.2. $$\sinh 2.2 = 4.4571$$, so $$\left(\tfrac{2.2}{4.4571}\right)^2 = 0.2436$$, and C = 6.08 joules. That is a quarter of the old rule. Measurements give about 6.1.
+(c) x = 4.4 and y = 2.2. $$\sinh 2.2 = 4.4571$$, so $$\left(\tfrac{2.2}{4.4571}\right)^2 = 0.2436$$, and C = 6.08 joules. That is a quarter of the old rule. Measurements give about 6.1. (One such agreement is no test yet, because the 1,320 was itself chosen to fit measurements on diamond. The test is that this one number serves for the whole curve, from the cold crystal to the glowing one.)
 
 (d) Three rounds:
 
@@ -1112,7 +1112,7 @@ The value 0.2080 at α = 1.1 was on its way there. Turn the dial from 1 to 1.1, 
 
 **What moves, and what is held fixed?** The paper differentiates with respect to α as if p₁ and H were constants. But the shares belong to the present α. They move when α moves, and that is the very thing to be computed. Is the proof wrong?
 
-It is not, and the reason is worth a minute. Hold the shares fixed at any numbers. For every such choice the formula goes to (38) with these numbers. As α goes to 1, the true shares settle too. So nothing depends on whether they arrive first or together with α. The numbers agree:
+It is not, and the reason is worth a minute. Hold the shares fixed at any numbers. For every such choice the formula goes to (38) with these numbers. But that alone is not enough, as Problem 6 (d) warned. With ε for α − 1, the quotient $$\tfrac{\varepsilon\,(p - 0.8)}{\varepsilon^2 + (p - 0.8)^2}$$ goes to 0 for every fixed p, and yet it is ½ all the way if p moves along with ε as p = 0.8 + ε. What saves the proof is that the formula settles *evenly*. Its distance from (38) is at most a multiple of α − 1, and one multiple serves for all shares near ours, because the next term is built from the logarithms of the shares, which stay bounded as long as no share comes near 0. So the distance goes to 0 also while the shares move. And the true shares settle as α goes to 1, so (38) settles with them. The numbers agree:
 
 | α | 1.1 | 1.01 | 1.001 |
 | --- | --- | --- | --- |
@@ -1137,7 +1137,7 @@ with one H in front of the bracket. In the limit the bracket of the first line, 
 | 0.0001 | 0.2032 | −1.0349 |
 | 0.00001 | 0.2032 | −156.5781 |
 
-Two numbers near 2,218 are subtracted at α − 1 = 0.0001, and what is left of seven digits is noise. At 0.00001 the network is told to turn the dial hard, in the wrong direction. The limit is right at α = 1 and also useful near it. It should be used in a whole neighbourhood, up to about α = 1.01, and not at one point.
+Two numbers near 2,218 are subtracted at α − 1 = 0.0001, and what is left of seven digits is noise. At 0.00001 a program that uses the printed formula is told to turn the dial hard, in the wrong direction. (We tested the formula, and not the authors' own program, which may guard against this.) The limit is right at α = 1 and also useful near it. It should be used in a whole neighbourhood, up to about α = 1.01, and not at one point.
 
 {% include figure.html name="lh-dial" caption="The rate of the first share against the distance from the hole, on a logarithmic scale. Exact values go quietly to 0.2032. With seven digits the long formula breaks out as soon as α is closer to 1 than about one thousandth." %}
 

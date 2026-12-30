@@ -61,7 +61,7 @@ $$\begin{aligned} P_n(h) = {} & f(a) + f'(a)\,h + \frac{f''(a)}{2!}\,h^2 \\[4pt]
 
 *It is the polynomial that has the same value and the same first n derivatives as f at the place a.* Nothing more is in it. It knows f at one single point, but there it knows it very well.
 
-{% include figure.html name="ty-touch" caption="A curve and its Taylor polynomials of order 0, 1, 2 and 3 at the same point. Each one leaves the curve later than the one before." %}
+{% include figure.html name="ty-touch" caption="A curve and its Taylor polynomials of order 0, 1, 2 and 3 at the same point. Close to the point each one lies nearer to the curve than the one before. Far away there is no such order." %}
 
 ### Step 2: Three lines of a table
 
@@ -127,7 +127,7 @@ $$\begin{aligned} & \left(1 + x + \tfrac{x^2}{2} + \tfrac{x^3}{6}\right)\left(1 
 
 **Dividing.** 1/cos x to order 4: cos x = 1 − u with u = x²/2 − x⁴/24. And 1/(1 − u) = 1 + u + u² + … So 1 + x²/2 − x⁴/24 + x⁴/4 = 1 + x²/2 + 5x⁴/24.
 
-Is it certain that this gives the Taylor polynomial, and not some other one that is also close? Yes. *There is only one polynomial of order n whose miss is smaller than hⁿ.* If you have found one by any trick, it is the right one. (The proof is in Problem 13.)
+Is it certain that this gives the Taylor polynomial, and not some other one that is also close? Yes. *There is only one polynomial of order n whose miss, divided by hⁿ, goes to 0.* If you have found one by any trick, it is the right one. (The proof is in Problem 13.)
 
 ### Step 6: What remains when the first terms are gone
 
@@ -140,7 +140,7 @@ Often the first terms are 0, or they cancel. Then the first one that survives de
 - k even: hᵏ is positive on both sides. A valley for c > 0, a hill for c < 0.
 - k odd: it has different signs on the two sides. The curve is flat for a moment, and then it goes on in the same direction.
 
-That is the rule from lesson 9.10. There you took it on trust.
+That is the rule from lesson 9.10. There you took it on trust. Now you can see why the later terms do not spoil it. Divide f(a + h) − f(a) by hᵏ. By the section on the miss below, this quotient goes to c. So close to a it has the sign of c, and f(a + h) − f(a) has the sign of c · hᵏ.
 
 {% include figure.html name="ty-flat" caption="Three curves that are flat at the middle. What they do next is decided by the first power that survives." %}
 
@@ -148,7 +148,7 @@ That is the rule from lesson 9.10. There you took it on trust.
 
 ### Step 7: When more is not better
 
-**Too far away.** A polynomial of order n ends like hⁿ, up or down without limit. The car of Dee leaves the map at some time, and it leaves it faster than Ann's. After 5 seconds the high orders are worse than standing still. *Every order has its own reach, and outside it more knowledge makes a worse guess.*
+**Too far away.** A polynomial of order n ends like hⁿ, up or down without limit. The car of Dee leaves the map at some time, and it leaves it faster than Ann's. After 5 seconds the high orders are worse than standing still. *Every order has its own reach. Outside it you cannot count on more knowledge: the guess may be worse than the crudest one.*
 
 **Bad numbers.** The derivatives must come from somewhere. Let the place be measured every 0.1 seconds, with an error of about a centimetre. Differences of such numbers, divided by 0.1 again and again, give the speed to about 0.14 metres per second and the acceleration to about 2.4 metres per second squared, which is fine beside 18. The change of the acceleration comes out with an error of about 45, and its true value is 10.8. What Dee adds is noise. Each derivative makes the noise louder, and at some order it is all you hear.
 
@@ -186,7 +186,7 @@ Every example is worked in the same four moves: **Asked**, **Plan**, **Work**, *
 
 ### Example 1: May the mirror stay a sphere?
 
-You can grind a telescope mirror at home. Rub two discs of glass on each other in all directions, with sand and water between them. The lower one becomes hollow, and the hollow is a part of a *sphere*, because only a sphere fits itself in every position. But light from a star is brought to one point by a *parabola* (lesson 5.12). Turning the sphere into a parabola takes weeks of careful polishing. Is it necessary?
+You can grind a telescope mirror at home. Rub two discs of glass on each other in all directions, with sand and water between them. The upper one becomes hollow and the lower one bulges, and the hollow is a part of a *sphere*, because only a sphere fits itself in every position. But light from a star is brought to one point by a *parabola* (lesson 5.12). Turning the sphere into a parabola takes weeks of careful polishing. Is it necessary?
 
 Your mirror is 150 millimetres wide, and its focal length is 750 millimetres.
 
@@ -263,7 +263,7 @@ b = 30/340 = 0.0882. The moving siren: 600/0.911765 = 658.06 hertz. The moving l
 <details class="check" markdown="1">
 <summary>Part (c): when nobody can hear it</summary>
 
-b² must be below 0.003. So b is below 0.055, and the speed is below 0.055 · 340 = 18.7 metres per second. That is 67 kilometres an hour. In town it does not matter who is moving. Everybody who uses 1 + b for both works to first order, and does well.
+b² must be below 0.003. So b is below 0.0548, and the speed is below 0.0548 · 340 = 18.6 metres per second. That is 67 kilometres an hour. In town it does not matter who is moving. Everybody who uses 1 + b for both works to first order, and does well.
 
 </details>
 
@@ -378,7 +378,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (e) $$P_2$$ has the slope −2 + 4h, which is 0 at h = 0.5. So "yes, at 3.5". $$P_3$$ has the slope −2 + 4h − 3h². The equation 3h² − 4h + 2 = 0 has the discriminant 16 − 24, which is negative. So "no, it falls for ever". The two orders contradict each other. Then neither can be believed at this distance.
 
-**Check.** (e) At h = 0.5 the slope of $$P_3$$ is −2 + 2 − 0.75 = −0.75. The third term is as large as the others, so h = 0.5 is not small here ✓.
+**Check.** (e) At h = 0.5 the slope of $$P_3$$ is −2 + 2 − 0.75 = −0.75. The first two terms cancel, and the third alone decides. So h = 0.5 is not small here, and the fourth term, which nobody knows, could turn the answer round again ✓.
 
 **Answer:** (a) 5 − 2h + 2h² − h³. (b) 4.819 and 5.488. (c) −1.63. (d) Nothing. (e) $$P_2$$ says yes, $$P_3$$ says no. You do not know enough.
 
@@ -396,7 +396,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) B is flat: order 0. D is a straight line that is not flat: order 1. A is a parabola: order 2. C follows the curve longest and bends down and up: order 3.
+(a) B is flat: order 0. D is a straight line that is not flat: order 1. A is a parabola: order 2. C bends down on the right and up again on the left, which no parabola does: order 3. (Close to the point C follows the curve best. Farther out on the right A happens to be nearer. So judge by the shape, or very close to the point.)
 
 (b) The line D rises: f′ > 0. The parabola A opens downwards: f″ < 0.
 
@@ -678,7 +678,7 @@ The third says B = −4C. Then −2C = 1, so C = −½, B = 2, A = −3/2. The m
 
 **Answer:** (a) 0.37, 0.018, 0.000015, and then practically nothing. (b), (c) As shown. (d) All 0, R = ∞, sum 0. (e) No: f is not the sum of a power series.
 
-(It is useful too. Take 0 on the left of 0 and $$e^{-1/x}$$ on the right, and you have a motion that starts from rest without any jerk at all.)
+(It is useful too. Take 0 on the left of 0 and $$e^{-1/x}$$ on the right, and you have a motion that starts from rest so gently that no derivative ever jumps, not the speed, not the acceleration, not the jerk, and none after them.)
 
 </details>
 
@@ -749,7 +749,7 @@ And they test it. The prediction is good up to about 800 deleted weights, 30 per
 - (c) Two weights do the same work: E = (u + v − 2)², with u = v = 1. Calculate the two saliencies. What does the sum predict for deleting both, and what is true?
 - (d) Two weights work against each other: E = (u − v)², with u = v = 3. The same questions.
 - (e) In both cases a term is missing. Expand (c) exactly at u = v = 1 for the steps h and k, and find it.
-- (f) Two of the three simplifications are about the *size* of the step. Which one is not?
+- (f) For two of the three simplifications there is a reason why the term is 0, or small if the step is small. For which one is there none?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -764,7 +764,7 @@ And they test it. The prediction is good up to about 800 deleted weights, 30 per
 
 (e) (1 + h + 1 + k − 2)² = (h + k)² = h² + 2hk + k². The sum of the saliencies has h² and k². The term 2hk is missing. It is the "off-diagonal" one. With h = k = −1 it is 2, and that is the whole difference. In (d) it is −2hk = −18.
 
-(f) "Diagonal". The mixed term 2hk is of the same order as h² and k². It does not get small beside them, however small the steps are. The authors drop it because the full table of second derivatives would have 6.5 million entries by their count, and not because it is small. *That is a decision about cost, not about size.* For one single weight it makes no difference. For many at once it does.
+(f) "Diagonal". For "extremal" the reason is the place: in a minimum the slope is 0, however long the step is. For "quadratic" it is the size: with a small step h³ is small beside h². But the mixed term 2hk is of the same order as h² and k². It does not get small beside them, however small the steps are. The authors drop it because the full table of second derivatives would have 6.5 million entries by their count, and not because it is small. *That is a decision about cost, not about size.* For one single weight it makes no difference. For many at once it does.
 
 </details>
 
@@ -909,6 +909,6 @@ deleted   by saliency   predicted   by size
     9        2.6841      0.5382     0.4445
 ```
 
-At 7 and 8 weights the saliency is far better: 0.12 against 2.68 and 1.50. At 9 the order by size is ahead for once. One small network is no proof. And see how the error *falls* when the fourth and the fifth weight go. Unit 3 had pulled the whole curve down by about 0.19, and the constant d = 0.144 lifted it up again. The first and the third deletion switch unit 3 off. From then on the lift is nothing but harm, and without it the network is better. That is part (d) from above: two weights that work against each other. No sum of saliencies can see it. It needs the mixed terms.
+At 7 and 8 weights the saliency is far better: 0.12 against 2.68 and 1.50. But at 2, 3, 4 and 9 weights the order by size is ahead, and at 5 and 6 there is no difference. One small network is no proof, neither for the method nor against it. And see how the error *falls* when the fourth and the fifth weight go. Unit 3 had pulled the whole curve down by about 0.19, and the constant d = 0.144 lifted it up again. The first and the third deletion switch unit 3 off. From then on the lift is nothing but harm, and without it the network is better. That is part (d) from above: two weights that work against each other. No sum of saliencies can see it. It needs the mixed terms.
 
 </details>

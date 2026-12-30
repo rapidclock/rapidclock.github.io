@@ -224,7 +224,7 @@ def _():
         f.dot(ax.X(t), ax.Y(p), "ink", 3.5)
     for t in (6, 9, 12, 15, 18, 21, 24):
         f.text(ax.X(t), ax.y + ax.h + 14, str(t), "muted", 11)
-    ax.label(6, 3, "kilowatts into the battery", "ink", 13, "start", dx=8, dy=-14)
+    ax.label(6, 3, "kilowatts offered to the battery", "ink", 13, "start", dx=8, dy=-14)
     ax.label(24.6, -2, "o'clock", "ink", 13, "end", dy=33)
     bx = _panel(f, (394, 44, 280, 230), (6, 24.6), (0, 18), (2, 2), (6, 9, 12, 15, 18, 21, 24), (0, 5, 10, 15))
 
@@ -2664,7 +2664,7 @@ def _():
     for fn, colour, word in rows:
         ax.plot(fn, colour, 3, samples=120)
         ax.label(4, fn(4), word, colour, 15, "start", dx=10, dy=5, bold=True)
-    f.text(70, 17, "mean, in units of the smallest value", "ink", 13, "start")
+    f.text(70, 17, "part of the mean from values up to b", "ink", 13, "start")
     f.text(536, 306, "cut off at *b*", "ink", 13, "end")
     return f
 
@@ -4054,7 +4054,7 @@ def _():
 
 @figure("lab10-round")
 def _():
-    f = Fig(680, 330, "Four rows of sixteen digits. Row one: 3 1 4 1 5 9 2 6 5 3 5 8 9 7 9 3. A curved line joins the third digit and the last one, which change places. In row two the fifth and the tenth change places, in row three the sixth and the seventh. In the last row the 3 from the front has changed places with the sixth digit.")
+    f = Fig(680, 330, "Four rows of sixteen digits. Row one: 3 1 4 1 5 9 2 6 5 3 5 8 9 7 9 3. A curved line joins the third digit and the last one, which change places. In row two the fifth and the tenth change places, in row three the sixth and the seventh. In the last row a line joins the 3 at the front and the 2 at the sixth place, which change places last.")
     row = [int(ch) for ch in "3141592653589793"]
     x = lambda i: 60 + 37.5 * i
     for r, pair in enumerate(((2, 15), (4, 9), (5, 6), (0, 5))):

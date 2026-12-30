@@ -517,7 +517,7 @@ His result in (a) is right all the same. It does not follow from the line above 
 
 $$h : r = x : (p - x) = QF : FP$$
 
-"The sines of the angles of incidence and of refraction [...] will be inversely as r and h, the densities of the media". That is the law of refraction of lesson 6.6. In the denser medium the sine is smaller, and the ray is closer to the perpendicular.
+"The sines of the angles of incidence and of refraction [...] will be inversely as r and h, the densities of the media". Read this with the formula beside it: FP : QF is r : h. The side of C has the density h, and its sine goes with the r of the other side. That is what "inversely" means here. It is the law of refraction of lesson 6.6. In the denser medium the sine is smaller, and the ray is closer to the perpendicular.
 
 (d) At x = 4: $$f = \sqrt{16 + 9} = 5$$ and $$g = \sqrt{9 + 16} = 5$$. The condition reads 4 · 3/5 = 3 · 4/5. It holds, with 2.4 on both sides.
 
@@ -580,7 +580,7 @@ Turn the minus into the bracket and read off dx : dy, which is T2 : 23. The poin
 | 8 | 20 | 0.6 | 0.8 |
 | 9 | 37 | 0.324 | 0.946 |
 
-The column for dy adds up to 4.207 and the one for dx to 1.441. The slope is dy : dx = 1.441/4.207 = 0.343, and T2 = 12 · 4.207/1.441 = 35.0. The slope is positive, so T lies 35.0 to the left of the foot.
+(The signs in the last column are those of Leibniz's second row. The minus of (a) is already in them.) The column for dy adds up to 4.207 and the one for dx to 1.441. The slope is dy : dx = 1.441/4.207 = 0.343, and T2 = 12 · 4.207/1.441 = 35.0. The slope is positive, so T lies 35.0 to the left of the foot.
 
 {% include figure.html name="lab9-six" caption="The six fixed points on the axis and the curve on which the six distances add up to 117.5. The tangent at the point 3 comes from two sums of six fractions." %}
 
@@ -677,7 +677,7 @@ Compare this with Part 5. The weights play the part of Leibniz's x and y, becaus
 - (a) Compute the totals and the states of the two hidden units, then those of the two output units. Keep five decimals on the way.
 - (b) The wanted states are 1 for the first output unit and 0 for the second. Compute E.
 - (c) A unit has the weights 2 and −3 and the bias −1. For which inputs is its state above ½? Why do they call the bias a threshold of the opposite sign?
-- (d) How many states can the network have in the end if you change the weights by a little? That is, is E a smooth function of the six weights?
+- (d) Change the six weights by a little. Does E then change by a little, without a jump, and has it a derivative with respect to each weight? What would be different with a unit that is either 0 or 1 and nothing between?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -952,7 +952,7 @@ Before you go downhill, look at the slope itself. It has a surprise in it.
 | 0.99 | 0.0098 |
 | 0.999 | 0.0010 |
 
-The more wrong the unit is, the smaller its derivative. A unit that says 0.999 where 0 is wanted could hardly be worse, and it is told to change by almost nothing. The curve (2) is nearly level out there, so moving x hardly moves y, and E does not notice.
+From one line of the table to the next the unit is more wrong, and its derivative is smaller. (Only near 0.5 it is still the other way round, as (b) will show.) A unit that says 0.999 where 0 is wanted could hardly be worse, and it is told to change by almost nothing. The curve (2) is nearly level out there, so moving x hardly moves y, and E does not notice.
 
 (b) The derivative of y² − y³ is 2y − 3y² = y(2 − 3y), which is 0 at y = 2/3. There the value is (4/9)(1/3) = 4/27 = 0.148. At the ends 0 and 1 it is 0, so this is the greatest.
 
@@ -1033,7 +1033,7 @@ so r = 0.98887 or 0.91013. The larger one lasts longest and sets the pace: n = l
 | (8) | 66 | 6,905 | 6,905 |
 | (9) | 132 | 618 | 618 |
 
-The steep direction takes twice as long, because it swings. The flat one is 11 times faster. For the network as a whole the gain is a factor of 11.
+The steep direction takes twice as long, because it swings. The flat one is 11 times faster. For the network as a whole the gain is a factor of 11, at this ε. Is that a fair race? Rule (8) could simply take a larger ε. With ε = 1 it needs 688 sweeps, and its best is about 345, with an ε just below 2. Above 2 the steep direction runs away. But (9) can take ε = 1 as well. Then the solutions have the size 0.9487 for both directions, and it needs 132. So momentum wins the fair race too, by a factor of about 3 and not of 11.
 
 **Check.** The two solutions in (b) multiply to 0.98887 · 0.91013 = 0.9000, as they must by the quadratic.
 
@@ -1168,7 +1168,7 @@ They are different, and the closest two differ by 3.4. With 1, 2 and 4 as units,
 
 (c) With 2, 3 and 4 the sums are 0, 2, 3, 4, 5, 6, 7 and 9. All are different, so it works. The condition: two patterns send the same sum when the difference of the patterns gives 0, and in the difference every weight stands with 1, 0 or −1. So no combination ±u ± v, and none of the form ±u ± v ± t, may be 0. For three positive sizes that means: all different, and the largest is not the sum of the other two.
 
-(d) A row of 20 has 10 units in a half, and 2¹⁰ = 1,024 patterns. With the binary choice the weights are 1, 2, 4 up to 512. The smallest one must be large enough to switch a hidden unit, about 3.6 as here, so the largest would be more than 1,800. The solution is elegant and does not grow well.
+(d) A row of 20 has 10 units in a half, and 2¹⁰ = 1,024 patterns. With the binary choice the weights are 1, 2, 4 up to 512. The smallest one must be large enough to switch a hidden unit, about 3.6 as here, so the largest would be more than 1,800. Can a cleverer choice, like the 2 : 3 : 4 of (c), avoid that? Not by much. The 1,024 sums must keep a distance of about 3.6 from each other, so they stretch over at least 1,023 · 3.6 = 3,683. That stretch is the sum of the sizes of the ten weights, so on average each has at least the size 368. The solution is elegant and does not grow well.
 
 **Check.** 14.2 : 7.2 : 3.6 is 3.94 : 2 : 1. The network did not find exactly 4, and it did not need to.
 
@@ -1289,7 +1289,7 @@ Rumelhart, Hinton and Williams were not the first to carry derivatives backwards
 - **Name the pieces.** Every long derivative in this lab was made of steps that fit on one line. The names n, p, q, r and s did what no amount of multiplying out could do.
 - **Values first, then rates.** You need the values of all pieces before you can write down a single rate with numbers. The forward pass is not a detail of networks. It is the order of the work.
 - **Few letters, go up. One result, go down.** Both ways give the same numbers. The count of passes decides.
-- **Every way counts, and the ways add.** The sum in (7), the four ways of x in Leibniz's equation and the shared weight of Problem 18 are one fact.
+- **Every way counts, and the ways add.** The sum in (7), the five ways of x in Leibniz's equation and the shared weight of Problem 18 are one fact.
 - **Test a definition on one easy curve.** The first definition of dv in print fails on x²/4, and three lines show it.
 - **Test a repair like the original.** The exchange of concave and convex cured two curves and spoiled two others.
 - **Give different letters different values when you test.** A slip that exchanges a and b cannot be seen at a = b.
@@ -1414,4 +1414,4 @@ Forwards and backwards agree to the last digit. In the second table the three we
 
 **Try it.** Run `train(3, 0.1, 6000)` and print E every 500 sweeps. You will see the plain of Problem 26: 4.000 again and again, and then the fall.
 
-Then replace the factor `(y - d) * y * (1 - y)` for the output unit by `(y - d)`, which is Problem 19 (d), and run the starts from 0 to 19 with ε = 0.03 and at most 4,000 sweeps. Write down first what you expect. No start waits at 4.0 any more, as Problem 19 promised. But none of the twenty finishes either. They come to rest at errors between 2.86 and 3.11. Look at the outputs there. All twenty networks say yes to one row only, 000000. They have found a cheap trick, a hidden unit that notices whether anything is on at all. Eleven of them give the same answer 1/9 to all other rows, and $$\tfrac12(7 \cdot (8/9)^2 + 56 \cdot (1/9)^2) = 3.11$$. The new measure pushes four times as hard at the start, 24 where the old one had 6, and the first jump is again too long. With ε = 0.003 nineteen of the twenty finish. A better measure of error does not excuse you from choosing the step.
+Then replace the factor `(y - d) * y * (1 - y)` for the output unit by `(y - d)`, which is Problem 19 (d), and run the starts from 0 to 19 with ε = 0.03 and at most 4,000 sweeps. Write down first what you expect. No start waits at 4.0 any more, as Problem 19 promised. But none of the twenty finishes either. Nineteen of them stand at errors between 2.86 and 3.11, and start 2 stands at 3.50. Look at the outputs there. Start 2 gives 1/8 to every row, the best constant answer of Problem 26. The nineteen say yes to one row only, 000000. They have found a cheap trick, a hidden unit that notices whether anything is on at all. Ten of them give about the same answer 1/9 to all other rows, and $$\tfrac12(7 \cdot (8/9)^2 + 56 \cdot (1/9)^2) = 3.11$$. The new measure pushes four times as hard at the start, 24 where the old one had 6, and the first jump is again too long. With ε = 0.003 nineteen of the twenty finish. A better measure of error does not excuse you from choosing the step.

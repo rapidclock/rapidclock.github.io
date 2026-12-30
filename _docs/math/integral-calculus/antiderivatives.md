@@ -53,9 +53,9 @@ $$\begin{aligned} v &= -9.8\,t + C \\ y &= -4.9\,t^2 + C\,t + D \end{aligned}$$
 
 Two steps back, two constants. C is the velocity at t = 0 and D is the height at t = 0. The same acceleration belongs to a stone that is dropped, one that is thrown up and one that is hurled down from a tower. To know which one it is, you need two readings from somewhere else.
 
-They need not be readings at the start. A plank that rests on two supports has a known height at *both ends*. A lift is known to stand still at the *end*. Each fact gives one equation, and you need as many facts as you have constants.
+They need not be readings at the start. A plank that rests on two supports has a known height at *both ends*. A lift is known to stand still at the *end*. Each fact gives one equation, and you need as many facts as you have constants. Not any two will do: two facts about the velocity say nothing about D.
 
-This settles Ana's puzzle. The pier was at 0 when the shaking began. So D is not 0 but 0.0243, and x = 0.0243 · (1 − cos 2.5πt). It swung between 0 and 4.9 centimetres and came back.
+This settles Ana's puzzle. The pier was at rest when the shaking began, and sin 0 = 0, so her first constant is 0. It was also at the place 0. But at t = 0 her cosine term is not 0, it is −0.0243. So D has to be +0.0243, and x = 0.0243 · (1 − cos 2.5πt). With the stone the constants *were* the values at the start, because all other terms were 0 there. In general the constant is the value at the start minus what the other terms give there. It swung between 0 and 4.9 centimetres and came back.
 
 Try it with a few functions. The little strokes show the slope f(x) at each place. Every curve that follows them is an antiderivative. Move the point that the curve has to pass, and the family has only one member left.
 
@@ -78,7 +78,7 @@ Try it with a few functions. The little strokes show the slope f(x) at each plac
 | 1/√(1 − x²) | arcsin x | −1 < x < 1 |
 | 1/√(1 + x²) | arsinh x | all x |
 
-The first two lines belong together. The power rule gives everything but $$x^{-1}$$, where it would divide by 0, and just there the logarithm fills the gap. The last three lines are the surprise that lesson 9.7 announced. A fraction or a root, with no angle in sight, has an *angle* as its antiderivative.
+The first two lines belong together. The power rule gives everything but $$x^{-1}$$, where it would divide by 0, and just there the logarithm fills the gap. The lines with arctan and arcsin are the surprise that lesson 9.7 announced. A fraction or a root, with no angle in sight, has an *angle* as its antiderivative. In the last line only a sign is different, and the angle is gone: arsinh x is a logarithm, $$\ln(x + \sqrt{x^2 + 1})$$.
 
 The absolute value in $$\ln\lvert x\rvert$$ is needed for negative x. There ln x does not exist, but ln(−x) does, and its derivative is $$\tfrac{-1}{-x} = \tfrac1x$$.
 
@@ -247,7 +247,7 @@ At the top v = 0, so s = 30/9.8 = 3.06 seconds. h = 3.6 + 30²/19.6 = 3.6 + 45.9
 <details class="check" markdown="1">
 <summary>Part (d): the wrong constant</summary>
 
-The speed would jump from 30 to 0 at the moment when the water is gone, and the bottle would simply drop. A constant is 0 only if the thing itself is 0 at the start of *this* piece. **How to notice:** compute the value at the joint from both sides. They must agree.
+The speed would jump from 30 to 0 at the moment when the water is gone, and the bottle would simply drop. At s = 0 the term −9.8s is 0, so the constant is the speed at the start of *this* piece, and that is 30. **How to notice:** compute the value at the joint from both sides. They must agree.
 
 </details>
 
@@ -333,7 +333,7 @@ Thirteen problems. Work each one on paper before you open its solution. Test eve
 
 **Check.** (b) The derivative of $$-x^{-2}$$ is $$2x^{-3}$$ ✓, and that of $$2x^{3/2}$$ is $$3x^{1/2}$$ ✓.
 
-**Answer:** As above. One C is enough for the whole sum.
+**Answer:** As above. One C is enough for the whole sum, however many terms it has. Only in (c) there are two stretches, and the C on the left of 0 may be another one than the C on the right.
 
 </details>
 
@@ -454,7 +454,7 @@ Thirteen problems. Work each one on paper before you open its solution. Test eve
 
 - (a) How long would the site last without growth?
 - (b) How long does it last with growth?
-- (c) How much does the town bring in the last year before it is full?
+- (c) At what rate does the rubbish arrive on the day when the site is full? And how much has come in the last twelve months before that day?
 - (d) A recycling plant could take the growth away completely, but not the 40,000. The mayor says: "That is only 3 per cent." How many years is it worth?
 
 <details class="check" markdown="1">
@@ -468,13 +468,13 @@ $$\frac{40{,}000}{0.03}\left(e^{0.03T} - 1\right) = 1{,}000{,}000$$
 
 $$e^{0.03T} = 1.75$$ and T = ln 1.75/0.03 = 18.7 years.
 
-(c) At the end the rate is 40,000 · 1.75 = 70,000 tonnes a year.
+(c) At the end the rate is 40,000 · 1.75 = 70,000 tonnes a year. The amount of the last twelve months is an integral of the rate and a little less, because the rate was lower before. The exponential is smaller by the factor $$e^{-0.03} = 0.97045$$ one year earlier, so the amount is $$\tfrac{70{,}000}{0.03}(1 - 0.97045) = 69{,}000$$ tonnes.
 
 (d) 25 − 18.7 = 6.3 years, a quarter of the whole life. The 3 per cent apply to each year, and in the integral they pile up.
 
 **Check.** The mean of the rate over the 18.7 years lies between 40,000 and 70,000. 1,000,000/18.65 = 53,600 ✓.
 
-**Answer:** (a) 25 years. (b) 18.7 years. (c) 70,000 t. (d) 6.3 years.
+**Answer:** (a) 25 years. (b) 18.7 years. (c) 70,000 t a year, and 69,000 t. (d) 6.3 years.
 
 </details>
 
@@ -625,7 +625,7 @@ $$\frac{1}{1 + t} = 1 - t + t^2 - t^3 + \frac{t^4}{1 + t}$$
 
 - (a) Check this identity. Then integrate it from 0 to x, for x ≥ 0, and leave the last term as an integral.
 - (b) Show that this last integral lies between 0 and x⁵/5.
-- (c) Compute ln 1.2 by hand and give a guarantee. In [lesson 9.14](/math/differential-calculus/the-mean-value-theorem/) four pieces gave only "between 0.1742 and 0.1909".
+- (c) Compute ln 1.2 by hand and give a guarantee. In [lesson 9.14](/math/differential-calculus/the-mean-value-theorem/) two pieces gave only "between 0.1742 and 0.1909".
 - (d) How many terms would you need for ln 2 with an error below one thousandth? What do you do instead?
 
 <details class="check" markdown="1">
@@ -639,11 +639,11 @@ $$\begin{aligned} \ln(1 + x) &= x - \frac{x^2}{2} + \frac{x^3}{3} - \frac{x^4}{4
 
 (c) 0.2 − 0.02 + 0.0026667 − 0.0004 = 0.1822667. The rest is between 0 and 0.00032/5 = 0.000064. So ln 1.2 lies between 0.18226 and 0.18234. (It is 0.18232.)
 
-(d) With n terms the rest is at most 1/(n + 1), and for x = 1 it is not much smaller, about half of that. So one needs some 500 terms. Better: ln 2 = −ln ½, or ln 2 = ln(4/3) + ln(3/2). For x = ⅓ and x = ½ the powers die out quickly. Short stretches near the known place are cheap. Long ones are not.
+(d) With n terms in place of four, the rest at x = 1 is at most 1/(n + 1). That guarantee asks for 999 terms. The true rest is about half as large, because $$t^n$$ is of any size only near t = 1, and there 1/(1 + t) is about ½. So in fact some 500 terms are enough. Both are too many. Better: ln 2 = ln(4/3) + ln(3/2). For x = ⅓ and x = ½ the powers die out quickly. Short stretches near the known place are cheap. Long ones are not.
 
 **Check.** (c) e^0.1823 = 1 + 0.1823 + 0.0166 + 0.0010 = 1.1999 ✓.
 
-**Answer:** (a), (b) As shown. (c) 0.18226 < ln 1.2 < 0.18234. (d) About 500. Split the stretch instead.
+**Answer:** (a), (b) As shown. (c) 0.18226 < ln 1.2 < 0.18234. (d) 999 by the guarantee, about 500 in truth. Split the stretch instead.
 
 </details>
 
@@ -833,6 +833,6 @@ nothing        0.0800 m/s     0.8000 m    0.8190 m
 offset from the last velocity: 0.0040
 ```
 
-With the offset known to 3 per cent the pier still ends two centimetres from its place, nearly as far as the true swing. The last velocity gives the offset away at once, because it holds twenty seconds of it added up.
+With the offset known to 3 per cent the pier still ends two centimetres from its place. The whole true swing is 4.9. The last velocity gives the offset away at once, because it holds twenty seconds of it added up.
 
 </details>

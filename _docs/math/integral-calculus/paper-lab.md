@@ -17,7 +17,7 @@ They have the same difficulty in the middle. Planck needs the whole energy of th
 
 There is a second theme. Both papers are full of numbers that were worked out by hand and set in lead. So you can recompute them. You will find that Planck's own pages are clean and that a popular copy of them is not, and that a careful paper of 1977 has a wrong digit in its first figure and a formula that fails in the smallest case. None of it is hard to find. One only has to check.
 
-Every tool is from this stage: the fundamental theorem from [lesson 10.3](/math/integral-calculus/the-fundamental-theorem-of-calculus/), substitution from [lesson 10.5](/math/integral-calculus/substitution/), parts from [lesson 10.6](/math/integral-calculus/integration-by-parts/), endless areas from [lesson 10.10](/math/integral-calculus/improper-integrals/), means from [lesson 10.12](/math/integral-calculus/averages-and-accumulated-quantities/), sums against areas from [lesson 10.13](/math/integral-calculus/sums-and-integrals/) and the gamma function from [lesson 10.14](/math/integral-calculus/functions-defined-by-integrals/).
+Nearly every tool is from this stage: the fundamental theorem from [lesson 10.3](/math/integral-calculus/the-fundamental-theorem-of-calculus/), substitution from [lesson 10.5](/math/integral-calculus/substitution/), parts from [lesson 10.6](/math/integral-calculus/integration-by-parts/), endless areas from [lesson 10.10](/math/integral-calculus/improper-integrals/), means from [lesson 10.12](/math/integral-calculus/averages-and-accumulated-quantities/), sums against areas from [lesson 10.13](/math/integral-calculus/sums-and-integrals/) and the gamma function from [lesson 10.14](/math/integral-calculus/functions-defined-by-integrals/).
 
 Planck's paper is Parts 1 to 6 and makes two sittings, with a good place to stop after Part 3. Sedgewick's is Parts 7 to 11 and makes two more, with a stop after Part 9.
 
@@ -123,7 +123,7 @@ Stirling's theorem says that ln N! is N ln N − N + ½ ln N + 0.919. Planck kee
 | 1,000 | 3.3443 | 3.3510 |
 | 10,000 | 3.3502 | 3.3510 |
 
-Explain the second column and the way in which the gap closes.
+Explain why Planck's column does not change, and the way in which the gap closes.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -134,7 +134,7 @@ Explain the second column and the way in which the gap closes.
 
 (c) 110 ln 110 − 10 ln 10 − 100 ln 100 = 517.053 − 23.026 − 460.517 = 33.51. The true value is 29.08. That is 15 per cent too much.
 
-(d) His value for one resonator is always the same, because it depends only on the quotient P/N. Problem 3 shows that. What he has left out is the piece ½ ln N of each factorial. All of it together is
+(d) His value for one resonator is always the same, because it depends only on the quotient P/N. Problem 3 shows that. He has left out two things. One is the piece ½ ln N + 0.919 of each factorial. The other is the −1 in two of them: (N + P − 1)! is (N + P)! divided by N + P, and (N − 1)! is N! divided by N. That is a further factor (N + P)/N. All of it together is
 
 $$\tfrac12\ln\frac{2\pi P\,(N + P)}{N}$$
 
@@ -172,7 +172,7 @@ $$\frac1\vartheta = \frac{dS}{dU}$$
 
 $$\begin{aligned} \ln\mathfrak{R} &= N(1 + x)\bigl(\ln N + \ln(1 + x)\bigr) \\[4pt] &\quad - N\ln N - Nx\,(\ln N + \ln x) \end{aligned}$$
 
-The pieces with ln N are N(1 + x) − N − Nx = 0 times ln N. What is left is N{(1 + x) ln(1 + x) − x ln x}. For x = 10 the bracket is 3.3510, the second column of Problem 2.
+The pieces with ln N are N(1 + x) − N − Nx = 0 times ln N. What is left is N{(1 + x) ln(1 + x) − x ln x}. For x = 10 the bracket is 3.3510, Planck's column in Problem 2.
 
 (b) The derivative of (1 + x) ln(1 + x) is ln(1 + x) + 1, that of x ln x is ln x + 1. The ones cancel, and by the chain rule there is a factor 1/ε:
 
@@ -196,7 +196,7 @@ At the lower end the logarithm is infinite, but w · ln(1/w) goes to 0. So the r
 
 </details>
 
-One step is missing. How large is ε? A law of Wien demands that S depends on U/ν alone. In the formula it depends on U/ε. So ε must be proportional to the frequency, and Planck writes ε = h · ν. "Here h and k are universal constants." With that, and with a factor for the number of resonators at each frequency, the energy of the glow in one cubic centimetre is, for each unit of frequency,
+One step is missing. How large is ε? A law of Wien demands that S depends on U/ν alone. In the formula it depends on U/ε. So ε must be proportional to the frequency, and Planck writes ε = h · ν. "Here h and k are universal constants." One more factor is needed. If a resonator holds the energy U on average, then the glow around it has 8πν²/c³ times U in each cubic centimetre, for each unit of frequency. Planck had found this earlier, from the theory of light, and we take it from him. With both, the energy of the glow in one cubic centimetre is, for each unit of frequency,
 
 $$u = \frac{8\pi h\nu^3}{c^3}\cdot\frac{1}{e^{h\nu/k\vartheta} - 1}$$
 
@@ -531,7 +531,7 @@ Then v changes places with the 2. The result is the second line of the figure. T
 
 (d) It has 5 cards, and M = 5. It is left for the end.
 
-**Check.** The second line, left of the bold 3: 2, 1, 3, 1, 3, none larger than 3. To the right: 9, 6, 5, 5, 5, 8, 9, 7, 9, 4, none smaller ✓.
+**Check.** In the second line v now stands at the sixth place. Left of it: 2, 1, 3, 1, 3, none larger than 3. To the right: 9, 6, 5, 5, 5, 8, 9, 7, 9, 4, none smaller ✓.
 
 **Answer:** (a) One of the two lines is wrong. (b) The fifteenth digit must be 9. (c) 3 exchanges, 17 comparisons. (d) It is not larger than M.
 
@@ -541,7 +541,7 @@ A thing that cannot change is the best test there is. You need not understand th
 
 ## Part 8: A sum of sums collapses
 
-How many comparisons does it take on average, if the cards are all different and well shuffled? The first round takes N + 1 comparisons, as you have seen. After it the first card is in place. It is the smallest, the second smallest, …, or the largest, each with the same chance 1/N. If it is the k-th, a part of k − 1 cards and one of N − k are left over. So
+How many comparisons does it take on average, if the cards are all different and well shuffled? The first round takes N + 1 comparisons, as you have seen. After it the first card is in place. It is the smallest, the second smallest, …, or the largest, each with the same chance 1/N. If it is the k-th, a part of k − 1 cards and one of N − k are left over. Each part is again well shuffled, because in the round its cards were compared only with v and never with each other. So the same averages hold for the parts, and
 
 $$F_N = f_N + \frac1N\sum_{1 \le k \le N}(F_{k-1} + F_{N-k})$$
 
@@ -691,7 +691,7 @@ $$F(x) = 2x\ln x + cx$$
 
 If you meet a recurrence with a sum in it, try the smooth copy first. It takes three lines, and it tells you what to prove.
 
-**17.** *Against the best possible.* No method that only compares can sort n shuffled cards with fewer than about n log₂ n comparisons on average (lesson 10.13 has the reason).
+**17.** *Against the best possible.* No method that only compares can sort n shuffled cards with fewer than about n log₂ n comparisons on average. (Lesson 10.13 showed it for the worst order. The average is hardly better. B questions have only $$2^B$$ series of answers, so with ten questions fewer than log₂ n! a program can sort less than one order in a thousand.)
 
 - (a) Write 2n ln n with log₂. By which factor is Quicksort above the best?
 - (b) For n = 1,000,000 the exact average is $$2(n + 1)H_n - 4n$$ with $$H_n = 14.3927$$. By how much is that above n log₂ n − 1.44n?
@@ -760,7 +760,9 @@ $$\begin{aligned} & -2\int_0^1 6x^2(1 - x)\ln x\,dx \\[4pt] &\quad = 12\left(\tf
 
 </details>
 
-This explains why Quicksort is so hard to spoil. The curve h is flat in the middle, and even at a tenth it still has almost half of its height. Only if *nearly every* cut takes away just one card is the worth of a cut close to 0. Then the number of comparisons grows like n². With the first card as v that happens to a pile that is already in order. In life such piles are common. That is the true reason for the caution with v, and not the 14 per cent.
+This was not yet a proof. We *supposed* the form a · n ln n and found the only a that fits. A proof would be an induction as in Problem 15. And what about a further piece c · n, like the −2.85n of Problem 16? The two parts carry c · xn + c · (1 − x)n = c · n of it, exactly as much as the whole pile. So it does not disturb the a, and this way cannot see it.
+
+The curve h explains why Quicksort is so hard to spoil. It is flat in the middle, and even at a tenth it still has almost half of its height. Only if *nearly every* cut takes away just a handful of cards from a large pile is the worth of a cut close to 0. Then the number of comparisons grows like n². With the first card as v that happens to a pile that is already in order. In life such piles are common. That is the true reason for the caution with v, and not the 14 per cent.
 
 ## Part 11: Auditing the formulas
 
@@ -844,7 +846,7 @@ $$N\sqrt{7 - \tfrac23\pi^2}$$
 
 - (a) 11.6667 is 35/3. Build it from the coefficients 11 and 4 and from the factor 2 of the comparisons.
 - (b) Compute the root. Is it a surprise that π turns up?
-- (c) Compare the scatter with the average 2N ln N for N = 1,000 and for N = 1,000,000. What does that say about bad luck?
+- (c) Compare the scatter with 2N ln N, the leading piece of the average, for N = 1,000 and for N = 1,000,000. What does that say about bad luck?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>

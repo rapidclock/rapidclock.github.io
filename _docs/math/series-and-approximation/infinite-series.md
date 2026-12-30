@@ -1,6 +1,6 @@
 ---
 title: "Infinite Series"
-description: "A hearing aid takes smaller and smaller steps, and its wearer keeps pressing 'louder'. How loud can it get? That question has no last step, so adding cannot answer it. You learn what a sum without an end means, how to read some of them at a glance, why small steps alone promise nothing, how much is still missing when you stop, and why the same endless list of numbers can have three different sums. You find food trucks that all close and still last for ever on average, cross a desert on fuel that is not there, and check the two conditions under which every learning program is allowed to make its steps smaller."
+description: "A hearing aid takes smaller and smaller steps, and its wearer keeps pressing 'louder'. How loud can it get? That question has no last step, so adding cannot answer it. You learn what a sum without an end means, how to read some of them at a glance, why small steps alone promise nothing, how much is still missing when you stop, and why the same endless list of numbers can have three different sums. You find food trucks that all close and still last for ever on average, cross the Arctic on fuel that is not there yet, and test the two conditions that an ancestor of all learning programs puts on its steps."
 level: Beginner
 time: 4 h
 math: true
@@ -69,11 +69,11 @@ It is possible to go back, too. If you know the partial sums, each term is the d
 
 $$a_n = S_n - S_{n-1}$$
 
-This little line will do more work in this lesson than any other.
+(For n = 1 read $$S_0 = 0$$: before the first step you have nothing.) This little line will do more work in this lesson than any other.
 
 ### Step 2: Sums that fold up
 
-For most series there is no short formula for $$S_n$$. There are two kinds that have one. The geometric series is the first (lesson 5.4), and Ada's rule belongs to it.
+For most series there is no short formula for $$S_n$$. Two kinds that have one turn up again and again. The geometric series is the first (lesson 5.4), and Ada's rule belongs to it.
 
 The second kind you have met in lessons 5.3 and 5.11. Take
 
@@ -128,7 +128,7 @@ Many people judge the tail by the last term. "The next term is only 0.001, so I 
 
 Ada's terms fall by the *same factor* each time, so the tail is a fixed multiple of the next term. Cleo's terms fall more and more slowly, compared with their own size. There are many of them left, and they add up.
 
-For Cleo you can say it exactly, with Step 2 as a measuring rod. Since n² lies between n(n − 1) and n(n + 1), each term of 1 + ¼ + ⅑ + … lies between two terms that telescope:
+For Cleo you can say it exactly, with Step 2 as a measuring rod. Since n² lies between n(n − 1) and n(n + 1), each term of 1 + ¼ + ⅑ + …, from the second on, lies between two terms that telescope:
 
 $$\frac1n - \frac{1}{n+1} < \frac{1}{n^2} < \frac{1}{n-1} - \frac1n$$
 
@@ -165,7 +165,7 @@ No number is left out, and none is used twice. Each will have its turn. But the 
 
 {% include viz.html type="function-plot" family="riffle" caption="The terms are always the same: 1, 1/3, 1/5, … with plus and 1/2, 1/4, 1/6, … with minus. Choose how many of each kind are taken in every round." %}
 
-How can the order change a sum? Look at the two heaps from which you take. All positive terms together, 1 + ⅓ + ⅕ + …, have no end. All negative terms together have none either. The sum is a race between endless income and endless debt, and what you have at any moment depends on how *fast* you draw from each heap. If you take from the positive heap twice as fast, you have had more income and fewer bills than with the old order, at every moment, and that lead does not melt away.
+How can the order change a sum? Look at the two heaps from which you take. All positive terms together, 1 + ⅓ + ⅕ + …, have no end. All negative terms together have none either. The sum is a race between endless income and endless debt, and what you have at any moment depends on how *fast* you draw from each heap. If you take from the positive heap twice as fast, you have had more income and fewer bills than with the old order, at every moment from the fourth number on, and that lead does not melt away.
 
 {% include figure.html name="is-heaps" caption="Two heaps without a bottom. On the left with the usual order, one from each heap in turn. On the right with two from the positive heap in each round. Both use up every number in the end." %}
 
@@ -193,6 +193,8 @@ The two lines about brackets deserve an example. Look at 1 − 1 + 1 − 1 + …
 $$\begin{aligned} (1-1)+(1-1)+(1-1)+\dots &= 0 \\[4pt] 1-(1-1)-(1-1)-\dots &= 1 \end{aligned}$$
 
 Brackets throw partial sums away. In the first line only every second partial sum is left, and those are all 0. If the full list has a limit, then every part of it has the same limit, and brackets do no harm. If it has none, brackets can make it look as if it had one.
+
+And the way back? Let the sum *with* brackets have a value, with two or ten terms in each bracket. Inside a bracket you are never more than a few terms away from its end. If the terms go to 0, these few together go to 0 as well, so the full list has the same limit. In 1 − 1 + 1 − 1 + … they do not, and there the brackets must stay.
 
 ## Where the formula comes from
 
@@ -280,13 +282,13 @@ That is the harmonic series without its first term. It has no sum. Every single 
 
 **Close.** Check the shares with the first three years. Ashford: ½ + ⅙ + 1/12 = ¾, and after three years ¼ is left ✓. Bellmar: ¼ + 1/12 + 1/24 = 0.375, and 0.625 is left ✓.
 
-What does it mean that there is no average? If the Ashford office averages over all trucks that it has seen, it does get a number. After ten years of watching it is 2.9 years. After a hundred years of watching it is 5.2, and it goes on growing, because once in a while there is a truck that lasts for centuries. The number says more about how long the office has watched than about the trucks. So do not ask for a mean here. Say instead: half of them close within a year, and one in ten lasts longer than nine years. Those numbers exist.
+What does it mean that there is no average? Suppose the Ashford office follows all trucks that opened in one year, and counts those that are still running with the years they have so far. Then it does get a number. After n years it is 1 + ½ + … + 1/n, because the share 1/k of the trucks lives to see its k-th year. After ten years of watching it is 2.9 years. After a hundred years of watching it is 5.2, and it goes on growing, because once in a while there is a truck that lasts for centuries. The number says more about how long the office has watched than about the trucks. So do not ask for a mean here. Say instead: half of them close within a year, and one in ten lasts longer than nine years. Those numbers exist.
 
 The two cities also show what decides. The risks of Ashford, ½ + ⅓ + ¼ + …, add up without end, and nobody escapes. Those of Bellmar have a sum, and some get away. Problem 12 shows that this is always so.
 
 ### Example 2: Your move. The hum of the heat pumps
 
-A row of houses stands along a street, each 8 metres from the next. Behind each house a heat pump hums. You live at the end of the row, so the pumps are 8, 16, 24, … metres away. The strength of a sound falls with the square of the distance, and the strengths of different sources add up. The pump next door alone gives 40 decibels. A strength that is s times as large is 10 log₁₀ s decibels more (lesson 4.7).
+A row of houses stands along a street, each 8 metres from the next. Behind each house but yours a heat pump hums. You live at the end of the row, so the pumps are 8, 16, 24, … metres away. The strength of a sound falls with the square of the distance, and the strengths of different sources add up. The pump next door alone gives 40 decibels. A strength that is s times as large is 10 log₁₀ s decibels more (lesson 4.7).
 
 - (a) How loud are the first five pumps together?
 - (b) How loud would an endless row be? Give two walls, with the tail from Step 4.
@@ -337,7 +339,7 @@ In the estate no house is special. The rings 1 to 10 give 2π · 2.93 = 18.4 uni
 
 In lesson 10.13 you calculated how strongly an ion is bound in a long row of alternating charges. In units of the energy of one pair it was
 
-$$2\left(1 - \frac12 + \frac13 - \frac14 + \dots\right) = 2\ln 2 = 1.386$$
+$$\begin{aligned} 2\left(1 - \frac12 + \frac13 - \frac14 + \dots\right) &= 2\ln 2 \\[4pt] &= 1.386 \end{aligned}$$
 
 A student writes a program for this. One file holds the ions that attract, another those that repel, both sorted by distance. The disk delivers the first file twice as fast. So that nothing has to wait, the program takes *two* attracting ions and then one repelling ion, and so on. No ion is forgotten, and none is counted twice. She lets it run until the sixth digit does not move any more. It says 2.079444.
 
@@ -353,7 +355,7 @@ Such a crystal does not exist. It would have an enormous charge at its ends and 
 
 **The right way.** Take all ions up to a distance, in the order of the distance. Then every partial sum belongs to a real piece of a real crystal.
 
-**How to notice.** Before you add up a series with mixed signs, make all signs positive in your mind. Does *that* series converge? If yes, take any order you like. If no, the order is a part of the question, and you must find out where it comes from: from the clock, from the distance, from the way in which the thing is cut. And be careful with a test like hers. Digits that no longer move show that a limit is near. They do not show that it is the right one.
+**How to notice.** Before you add up a series with mixed signs, make all signs positive in your mind. Does *that* series converge? If yes, take any order you like. If no, the order is a part of the question, and you must find out where it comes from: from the clock, from the distance, from the way in which the thing is cut. And be careful with a test like hers. Digits that no longer move do not even show that there is a limit: after a million terms the harmonic sum hardly moves either. And if there is one, they do not show that it is the right one.
 
 ## What people get wrong
 
@@ -361,7 +363,7 @@ Such a crystal does not exist. It would have an enormous charge at its ends and 
 
 **The look at the terms is read backwards.** Terms that do not go to 0 prove that there is no sum. Terms that go to 0 prove nothing. *How to notice:* keep 1/n in your pocket. If your argument would also prove that 1 + ½ + ⅓ + … converges, it is wrong.
 
-**The last height is forgotten.** Someone writes 1/(n(n + 1)) as (n + 1)/n − (n + 2)/(n + 1), which is correct. "Everything cancels but the first height, so the sum is 2." But these heights go down to 1 and not to 0. The sum is 2 − 1 = 1. *How to notice:* add up three terms. Here they give 0.75, and with positive terms you can see whether the claimed sum is within reach.
+**The last height is forgotten.** Someone writes 1/(n(n + 1)) as (n + 1)/n − (n + 2)/(n + 1), which is correct. "Everything cancels but the first height, so the sum is 2." But these heights go down to 1 and not to 0. The sum is 2 − 1 = 1. *How to notice:* put a large number into the height. For n = 1,000 it is 1,001/1,000, close to 1 and not to 0. That is the height at which this staircase ends.
 
 **The next term is taken for the error.** That is right for some series and wrong for most. *How to notice:* estimate the tail, with a series that folds up, with a geometric one, or with an area (lesson 10.13).
 
@@ -688,8 +690,8 @@ and so S = 1 + ¼ + Σ 2/(n²(n + 1)(n + 2)).
 
 - (a) The archive keeps 3 copies. What is the risk per year? What is the chance that the file is still there after 1,000 years, and what happens in the long run?
 - (b) Every year the archive adds a copy: n + 2 copies in year n. Show that the chance that the file survives *for ever* is at least 99.8 per cent. (Use: (1 − a)(1 − b) ≥ 1 − a − b for a, b ≥ 0.)
-- (c) Let $$q_n$$ be the risk in year n, between 0 and 1. Show: if $$\sum q_n$$ diverges, the chance to survive n years goes to 0. If $$\sum q_n$$ converges, it stays above some positive number. (Use $$1 - q \le e^{-q}$$.)
-- (d) One copy more every year is expensive. Show that 3 + 2 log₁₀ n copies in year n, rounded up, are enough. How many are that in the year 1,000?
+- (c) Let $$q_n$$ be the risk in year n, with $$0 \le q_n < 1$$. Show: if $$\sum q_n$$ diverges, the chance to survive n years goes to 0. If $$\sum q_n$$ converges, it stays above some positive number. (Use $$1 - q \le e^{-q}$$.)
+- (d) One copy more every year is expensive. Show that 3 + 2 log₁₀ n copies in year n, rounded up, are enough for the same 99.8 per cent. How many are that in the year 1,000?
 - (e) What about 3 + log₁₀ n copies? Judge it as a mathematician and as the head of the archive.
 
 <details class="check" markdown="1">
@@ -707,7 +709,7 @@ The exponent goes to −∞, so the chance goes to 0. If it converges: go so far
 
 (d) $$10^{-(3 + 2\log_{10} n)} = \tfrac{0.001}{n^2}$$. The sum of these risks is at most 0.001 · 1.645 = 0.0016. So the file survives for ever with a chance of at least 99.8 per cent. In the year 1,000 that takes 3 + 6 = 9 copies.
 
-(e) Now the risk is at most 0.001/n. Its sum diverges, at least if you do not round up. So a mathematician says: one day the file will be gone, for certain. But the sum of the risks is 0.001 $$H_n$$. It reaches 1 only when $$H_n$$ is 1,000, after about $$e^{999}$$ years. The head of the archive may sleep well. "Diverges" says what happens in the end, and nothing about when.
+(e) Now the risk is 0.001/n. If you round up, you add less than one copy, so the risk is still more than 0.0001/n. In both cases the sum diverges. So a mathematician says: one day the file will be gone, for certain. But the sum of the risks is at most 0.001 $$H_n$$. It cannot reach 1 before $$H_n$$ is 1,000, and that takes about $$e^{999}$$ years. The head of the archive may sleep well. "Diverges" says what happens in the end, and nothing about when.
 
 **Check.** For the trucks of Example 1: the risks of Ashford are ½ + ⅓ + …, which diverges, and all trucks close. Those of Bellmar add up to 0.645, and half of the trucks stay ✓.
 

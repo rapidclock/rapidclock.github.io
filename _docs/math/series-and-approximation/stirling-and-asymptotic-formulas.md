@@ -21,7 +21,7 @@ The railway wants to put a number on a poster: the average speed, as a share of 
 
 $$\frac{10}{10 + t} = \frac{1}{1 + t/10}$$
 
-And the average over all trips is
+The density tells you how much each delay counts: of all trips the share $$e^{-t}\,dt$$ has a delay between t and t + dt. So it is a weight, as in lesson 10.12, and all weights together are 1. The average over all trips is
 
 $$F = \int_0^\infty\frac{e^{-t}}{1 + t/10}\,dt$$
 
@@ -29,7 +29,7 @@ You look for an antiderivative, and there is none. But in a cupboard an intern f
 
 > For a line of x minutes take 1 − 1/x + 2/x² − 6/x³ + 24/x⁴ − … For x = 10 five terms are plenty. **Never take more than ten.**
 
-(The numbers on top are the factorials.) The intern takes five terms: 1 − 0.1 + 0.02 − 0.006 + 0.0024 = 0.9164. A computer needs a million little strips for the integral and finds 0.9156. Very good, with five terms!
+(The numbers on top are the factorials.) The intern takes five terms: 1 − 0.1 + 0.02 − 0.006 + 0.0024 = 0.9164. A computer adds up a thousand little strips for the integral and finds 0.9156. Very good, with five terms!
 
 "But why never more than ten?" thinks the intern. "The more terms, the better. We have learned that." So they let the computer add up thirty terms. It answers:
 
@@ -89,7 +89,7 @@ A series of the second kind is called an **asymptotic series**. In papers it is 
 
 ### Step 3: How good can it get?
 
-At the best place the next term is $$\tfrac{x!}{x^x}$$. How large is that? For x = 10 you can work it out: 3,628,800/10¹⁰ = 0.00036. So three digits, and never more. What about a line of 20 minutes, or 50? For that you must know how large a factorial is, and not only roughly.
+At the best place the next term is $$\tfrac{x!}{x^x}$$. How large is that? For x = 10 you can work it out: 3,628,800/10¹⁰ = 0.00036. So three digits, and no other number of terms gives more. What about a line of 20 minutes, or 50? For that you must know how large a factorial is, and not only roughly.
 
 You have a formula for its logarithm. A product becomes a sum, and a sum is an area (lesson 10.13):
 
@@ -99,9 +99,9 @@ Undo the logarithm. n ln n − n is n · ln(n/e), so
 
 $$n! \approx \left(\frac ne\right)^n \cdot \sqrt n \cdot 2.507$$
 
-The first part says: *the product 1 · 2 · 3 · … · n is about as large as n equal factors n/e.* The typical factor of 100! is not 100 and not 50. It is 36.8. The small factors at the beginning pull harder than the large ones at the end, because in a product 1 is much farther away from 36.8 than 100 is.
+The first part says: *the product 1 · 2 · 3 · … · n is about as large as n equal factors n/e.* The typical factor of 100! is not 100 and not 50. By this rule it is 36.8. (With the other two parts of the formula it is 38.0.) The small factors at the beginning pull harder than the large ones at the end, because in a product 1 is much farther away from 36.8 than 100 is.
 
-And the other two parts? Lesson 10.13 found the root in half a bar, and it found the 2.507 by looking at 10!. That is not very satisfying. There is a picture that shows everything at once. The factorial itself is an area:
+And the other two parts? Lesson 10.13 found the root in half a bar, and it found the 2.507 by trying 10! and then larger ones. That is not very satisfying. There is a picture that shows everything at once. The factorial itself is an area:
 
 $$n! = \int_0^\infty t^n e^{-t}\,dt$$
 
@@ -123,7 +123,7 @@ Now the area. It is the height, times the width √n, times the area under the s
 
 $$n! \approx \underbrace{\left(\frac ne\right)^n}_{\text{height}} \cdot \underbrace{\sqrt n}_{\text{width}} \cdot \underbrace{2.5066}_{\text{bell}}$$
 
-Every part of the formula is something that you can see. This way of thinking is called **Laplace's method**: *the area of a high, narrow hill is its height times its width times 2.5066.* It works for many integrals that have no formula. Find the top, and look how the logarithm bends there.
+Every part of the formula is something that you can see. This way of thinking is called **Laplace's method**: *the area of a high, narrow hill is its height times its width times 2.5066.* It works for many integrals that have no formula. Find the top, and look how the logarithm bends there. If its second derivative at the top is −c, then it falls like −cs²/2 on both sides. The bell of the width w falls like −s²/(2w²). So the width is $$1/\sqrt c$$. (Test it with our hill: the second derivative of n ln t − t is −n/t². At t = n that is −1/n, and the width is √n ✓.) And the hill must be narrow beside the distance on which its shape changes. Otherwise the bell is a poor picture of it, as Problem 10 shows.
 
 So the smallest term of the handbook series is
 
@@ -136,7 +136,7 @@ $$\frac{x!}{x^x} \approx 2.5066 \cdot \sqrt x \cdot e^{-x}$$
 | 10 | 0.00036 | three |
 | 20 | 0.000000023 | seven |
 
-For x = 3 the series is worthless. For x = 20 it gives seven digits with a pocket calculator. But more than that you will *never* read off these sums, however long you calculate.
+For x = 3 the series is worthless. For x = 20 it gives seven digits with a pocket calculator. But no sum of these terms will give you more than that, however many you take. (Problem 13 finds one last trick: it takes only a part of a term.)
 
 ### Step 4: How the circle gets in
 
@@ -306,7 +306,7 @@ In the last factor there is a small ratio, 1/a². Expand it, and use that the in
 
 $$\begin{aligned} & 1 - \frac{2!}{2a^2} + \frac{4!}{8a^4} - \frac{6!}{48a^6} + \dots \\[4pt] &\quad = 1 - \frac{1}{a^2} + \frac{3}{a^4} - \frac{15}{a^6} + \dots \end{aligned}$$
 
-That is the sum of lesson 10.6, and now you see where it comes from. The signs alternate, so the miss is always smaller than the next term. For a = 4 the terms are 1, −0.0625, 0.0117, −0.0037, 0.0016, … The first four give 0.9456, and the true factor is 0.9466.
+That is the sum of lesson 10.6, and now you see where it comes from. Is the next term a guarantee here too? The alternating test does not help, because these terms do not go to 0. But look at one t, with u for t²/(2a²). For the short sums of $$e^{-u}$$ lesson 11.7 gives the miss: it is the next term, times a factor $$e^{-c}$$ between 0 and 1. So it has the sign of the next term and is smaller. That holds for every t, so it holds for the area, as in Step 2. For a = 4 the terms are 1, −0.0625, 0.0117, −0.0037, 0.0016, … The first four give 0.9456, and the true factor is 0.9466.
 
 {% include figure.html name="st-alarm" caption="The right end of the bell, much enlarged, here with a mark at a = 2.5. Beyond the mark the bell falls almost like e to the minus t, where t counts steps of the length 1/a. The tail has nearly the same area as this simple curve." %}
 
@@ -321,9 +321,9 @@ The unknown stands on both sides. But on the right it stands inside a logarithm,
 | 1 | nothing | 21.872 | 6.61 |
 | 2 | 2.808 | 19.064 | 6.175 |
 | 3 | 2.739 | 19.133 | 6.186 |
-| 4 | 2.739 + 0.024 | 19.109 | 6.182 |
+| 4 | 2.741 + 0.024 | 19.107 | 6.182 |
 
-In round 2 you take away ln(2.5066 · 6.61), with the a of round 1. In round 3 it is ln(2.5066 · 6.175). In round 4 the factor comes in. It is 1 − 1/6.186² + 3/6.186⁴ = 1 − 0.0261 + 0.0020 = 0.976, and its logarithm is −0.024. A computer finds 6.1818.
+In round 2 you take away ln(2.5066 · 6.61), with the a of round 1. In round 3 it is ln(2.5066 · 6.175). In round 4 it is ln(2.5066 · 6.186), and now the factor comes in as well. It is 1 − 1/6.186² + 3/6.186⁴ = 1 − 0.0261 + 0.0020 = 0.976, and its logarithm is −0.024. A computer finds 6.1818.
 
 **Close.** The mark goes to 6.18 widths. How much does it matter? At 6.0 there would be three false alarms in ten years. At 6.5 it would be one in 79 years. *In the tail a small step changes everything*, and that is good news: you can make the siren much more reliable, and hardly less sensitive.
 
@@ -557,7 +557,7 @@ $$\int_0^\infty t^6 e^{-2t}\,dt$$
 **5.** The railway has two more lines. One needs 20 minutes. The other is a shuttle of 2 minutes. The delay is the same as before.
 
 - (a) Take x = 20 and the first four terms, as far as −3!/x³. Between which two numbers does F(20) lie, for sure?
-- (b) How many terms do you need for F(20), if the miss must be below 0.00001?
+- (b) How many terms do you take for F(20), if you want to be *sure* that the miss is below 0.00001?
 - (c) From which whole number x on does the smallest term fall below 0.000005? Use 2.5066 · √x · $$e^{-x}$$.
 - (d) For the shuttle a colleague adds up 60 terms, "to be on the safe side". What do you tell them?
 
@@ -566,7 +566,7 @@ $$\int_0^\infty t^6 e^{-2t}\,dt$$
 
 (a) 1 − 0.05 + 0.005 − 0.00075 = 0.95425. The next term is 24/160,000 = +0.00015. The miss has its sign and is smaller. So F(20) lies between 0.95425 and 0.95440.
 
-(b) The next terms are 0.00015 · 5/20 = 0.0000375, then 0.0000375 · 6/20 = 0.00001125, then · 7/20 = 0.0000039. This last one is −7!/x⁷. So take the terms up to 6!/x⁶. These are seven terms.
+(b) The next terms are 0.00015 · 5/20 = 0.0000375, then 0.0000375 · 6/20 = 0.00001125, then · 7/20 = 0.0000039. This last one is −7!/x⁷. So take the terms up to 6!/x⁶. These are seven terms. (In truth six terms already miss by only 0.0000084. But without the true value nobody can tell you that.)
 
 (c) x = 14: 9.38 · 8.32 · 10⁻⁷ = 0.0000078. x = 15: 9.71 · 3.06 · 10⁻⁷ = 0.0000030. So from 15 on.
 
@@ -595,7 +595,7 @@ If n events are expected on average, and each comes by itself without caring abo
 
 (a) The powers cancel, and only the root is left: 1/√(2πn).
 
-(b) 1/√(72π) = 1/15.04 = 0.0665. That is one week in fifteen, or about 3.5 times a year. It is the *most likely* number of all, but all the same it does not come often.
+(b) 1/√(72π) = 1/15.04 = 0.0665. That is one week in fifteen, or about 3.5 times a year. No other number is *more likely* (35 has the same chance), but all the same it does not come often.
 
 (c) The factorial is larger by the factor 1 + 1/(12n), so the chance is smaller by it: (1 − 1/(12n))/√(2πn). For n = 36 that is 0.0665 · (1 − 1/432) = 0.0663.
 
@@ -613,8 +613,8 @@ If n events are expected on average, and each comes by itself without caring abo
 
 - (a) Show with ln n! ≈ n ln n − n: the chance of N/2 + d molecules on the left, divided by the chance of exactly N/2, is about $$e^{-2d^2/N}$$.
 - (b) Test this with 100 coins, 60 heads against 50.
-- (c) Which deviation d is quite normal? Take the one where the chance has fallen to $$e^{-1/2}$$. What share of the air is that?
-- (d) How likely is one thousandth more air on the left?
+- (c) Which deviation d is quite normal? Take the one where the chance has fallen to $$e^{-1/2}$$. Which share is that of the N/2 molecules that belong on one side?
+- (d) How likely is it that the left half holds one thousandth more than its N/2 molecules, compared with exactly N/2?
 - (e) In which bottle would you notice it?
 
 <details class="check" markdown="1">
@@ -1032,6 +1032,6 @@ Read correctly: True
 
 The six lists get the numbers 0 to 5, each exactly once. Why does this work? Look at the largest lamp. All lists whose largest lamp is *below* c₃ come first, and there are $$\tbinom{c_3}{3}$$ of them. After that the same question is asked for the rest of the list. On the way back you look for the largest lamp whose coefficient still fits.
 
-The longest message has 191 bits, as Example 2 said: 190.6, rounded up. A smaller number may do with fewer bits. But the control box has to send all 191 every time. Otherwise the receiver does not know where the message ends.
+The longest message has 191 bits, as Example 2 said: 190.6, rounded up. A smaller number may do with fewer bits. But the control box has to send all 191. Otherwise the receiver does not know where the message ends. And one thing is still missing. The receiver must know that it is 30 lamps tonight, for `unpack_list` asks for it, and tomorrow it may be 28. So the box first sends the number of broken lamps, and that costs ten bits more. The plain list needs them too.
 
 </details>

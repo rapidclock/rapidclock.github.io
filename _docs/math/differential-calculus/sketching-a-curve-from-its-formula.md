@@ -39,7 +39,7 @@ Could the fitter have known? In less than a minute, and without a derivative. Th
 - **Far out** the x⁴ under the root leaves the other two terms behind. The root is then nearly x², and f(x) is nearly 2.
 - **In between** the curve is at 2 once already. The equation f(x) = 2 means $$x^4 = x^4 - 7.84x^2 + 16$$, so $$x^2 = \tfrac{16}{7.84}$$ and x = 1.43. Beyond that place the root is smaller than x², and f(x) is larger than 2.
 
-So from 143 turns on, the curve is above 2, and far out it comes back down to 2. A curve that goes above a level and later returns to it has a hill in between. The fitter's curve, which rises towards 2 from below, is impossible.
+So from 143 turns on, the curve is above 2, and far out it comes back down to 2. A curve that goes above a level and later returns to it has a hill in between. The fitter's curve, which rises to its level and stays there, is impossible. The three facts do not say how high the hill is. But they say where to look: somewhere after 143 turns, where the fitter has no reading before 600. One value there is enough. At x = 2 the root is $$\sqrt{16 - 31.36 + 16} = 0.8$$, so f(2) = 8 ÷ 0.8 = 10.
 
 That is the difference between a plot and a sketch. A plot is a list of values, whether it is a fitter or a computer who collects them, and between two values it knows nothing. A formula knows every value. A sketch is what you get when you ask it the right questions.
 
@@ -106,7 +106,7 @@ On the right both ends go up, so there is a valley. On the left the curve comes 
 
 The rules for finding the part in command are short.
 
-> **Far out** the fastest grower rules: the highest power, or an exponential if there is one. **Near 0** the lowest power rules. **Near a gap at r** keep the factor that goes to 0, and put x = r into everything else.
+> **Far out** the fastest grower rules: the highest power, or an exponential if there is one that grows in this direction. (In a product with powers an exponential decides in both directions, also when it shrinks.) **Near 0** the lowest power rules. **Near a gap at r** keep the factor that goes to 0, and put x = r into everything else.
 
 The last rule gives one number for each gap. Take the function of lesson 3.7 once more, near x = 3:
 
@@ -185,7 +185,7 @@ is largest where its bottom is smallest. The bottom is a parabola in u with its 
 
 **Use it as a check.** Suppose that you have worked out the derivatives of a function that goes to 1 at both ends, and your list says: hill at −2, hill at 3, no other level place. The list is wrong, by rule 3, and you need not look for the reason in the drawing. Suppose that it says: hill at 0, no point of inflection. Wrong again, by rule 5, twice.
 
-**At least is not exactly.** The rules give the smallest number of features. A curve that is forced to have one hill can have three, with two valleys between them. Only the derivative says how many there are. The visible symptom of too few is a sketch that joins up without trouble. So the count of the zeros of f′ is not a formality.
+**At least is not exactly.** The rules give the smallest number of features. A curve that is forced to have one hill can have three, with two valleys between them. Only the derivative says how many there are. And if you have found too few, nothing warns you, because a sketch with one hill joins up just as well as a sketch with three. So the count of the zeros of f′ is not a formality.
 
 ### Step 6: How a curve starts and stops
 
@@ -291,7 +291,7 @@ $$T(s) = \frac{800\,s}{1 + 25\,s^2} \qquad \text{for } -1 \le s \le 1$$
 
 *3. The edges.* Near 0 the bottom is nearly 1 and T is nearly 800s, a steep line. For large s the 1 hardly counts, and T is nearly $$\tfrac{800s}{25s^2} = \tfrac{32}{s}$$. The story stops at s = 1, with $$T(1) = \tfrac{800}{26} = 30.8$$.
 
-*What must be there.* The formula goes from 0 up and back towards 0. So there is a hill on the right, and behind it a change of bend. By the half turn there is a valley on the left, with a change of bend before it. And the curve passes through 0 with the bend of a dome on the right and of a bowl on the left, so 0 is a third point of inflection.
+*What must be there.* The formula goes from 0 up and back towards 0. So there is a hill on the right, and behind it a change of bend. By the half turn there is a valley on the left, with a change of bend before it. And look at the start. To the right of 0 the bottom is more than 1, so the curve stays below the line 800s with which it begins. It bends down from it, like a dome. By the half turn it is a bowl to the left of 0, so 0 is a third point of inflection.
 
 *4. Rise and fall.* By the quotient rule
 
@@ -337,7 +337,7 @@ $$D = u + v = \frac{u\,(u - 10) + 10u}{u - 10} = \frac{u^2}{u - 10}$$
 <details class="check" markdown="1">
 <summary>Part (b): the edges</summary>
 
-*Where it lives.* Everywhere except at u = 10. No symmetry in sight.
+*Where it lives.* Everywhere except at u = 10. It is neither even nor odd. (A symmetry about another place shows itself in part (c).)
 
 *Zero and sign.* It is 0 only at 0. The top is never negative, so D has the sign of the bottom: negative for u < 10 (except for the 0 at u = 0), positive for u > 10.
 
@@ -357,6 +357,8 @@ Differentiate the divided form. It is the easier one:
 $$\begin{aligned} D'(u) &= 1 - \frac{100}{(u - 10)^2} \\[4pt] D''(u) &= \frac{200}{(u - 10)^3} \end{aligned}$$
 
 D′ = 0 means $$(u - 10)^2 = 100$$, so u = 0 or u = 20. The valley is at (20, 40) and the hill at (0, 0). D″ is never 0. It is positive on the right, a bowl, and negative on the left, a dome. The bend changes across the gap, but a point of inflection is a point of the curve, and there is none.
+
+*A check by symmetry.* Put w = u − 10 into the divided form: $$D = 20 + w + \tfrac{100}{w}$$. The part $$w + \tfrac{100}{w}$$ is odd. So the graph looks the same after half a turn about the point (10, 20), where the gap and the slant asymptote cross. Half a turn takes the valley (20, 40) to (0, 0), and that is the hill. ✓
 
 {% include figure.html name="sk-lens" caption="The distance from the lamp to the wall against the distance from the lamp to the glass. Dashed: the slant asymptote and the gap. A wall at 45 centimetres is met twice, a wall at 40 once, and a wall at 35 never." %}
 
@@ -457,7 +459,7 @@ Thirteen problems. Work each one on paper before you open its solution. "Sketch"
 
 (b) Defined everywhere, because the bottom is at least 3. Even. 0 only at 0, positive elsewhere. Far out it goes to 4, from below, since $$\tfrac{4x^2}{x^2 + 3} = 4 - \tfrac{12}{x^2 + 3}$$. The lowest value 0 is taken at 0, so there is a valley there.
 
-(c) Gap at 2, no symmetry. The top is at least 5, so there is no zero. Negative for x < 2, positive for x > 2. Near 2 it is nearly $$\tfrac{9}{x - 2}$$: ∞ on the right, −∞ on the left. Division gives $$x + 2 + \tfrac{9}{x - 2}$$, so y = x + 2 is a slant asymptote, with the curve above it on the right and below it on the left. On the right ∞ at both ends: a valley. On the left −∞ at both ends: a hill.
+(c) Gap at 2, neither even nor odd. The top is at least 5, so there is no zero. Negative for x < 2, positive for x > 2. Near 2 it is nearly $$\tfrac{9}{x - 2}$$: ∞ on the right, −∞ on the left. Division gives $$x + 2 + \tfrac{9}{x - 2}$$, so y = x + 2 is a slant asymptote, with the curve above it on the right and below it on the left. On the right ∞ at both ends: a valley. On the left −∞ at both ends: a hill. There is a symmetry about another place than 0: with w = x − 2 the formula is $$4 + w + \tfrac9w$$, so half a turn about (2, 4) changes nothing. The hill is the valley, turned.
 
 (d) $$\tfrac{x - 1}{x^2}$$. Gap at 0, no symmetry. 0 at x = 1. Negative before 1 (on both sides of the gap), positive after 1. Near 0 the lowest power rules, and that is $$-\tfrac{1}{x^2}$$: −∞ on both sides. Far out $$\tfrac1x$$ rules: 0 from above on the right, 0 from below on the left. On the right the curve comes up through 0 and goes back to 0, so there is a hill beyond 1. On the left it goes from 0 down to −∞, and nothing is forced.
 
@@ -501,14 +503,14 @@ Thirteen problems. Work each one on paper before you open its solution. "Sketch"
 
 Tasks:
 
-- (a) One line of this list cannot be true together with the others. Which one, and why?
+- (a) The first three lines are certain. The line about f″ is somebody's guess, and it cannot be true together with the others. Why not?
 - (b) Repair it with one more number of your choice, and sketch f.
 - (c) How many zeros has f?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) The last one. Beyond 3 the curve rises to the level 2. It starts in a valley, as a bowl. If it stayed a bowl for every x > 1, its slope would go on growing, and the curve would rise without end instead of settling. So the bend has to change once more, to the right of 3.
+(a) Look at the far right. Beyond 3 the curve rises to the level 2. It starts in a valley, as a bowl. If it stayed a bowl for every x > 1, its slope would go on growing, and the curve would rise without end instead of settling. So the bend has to change once more, to the right of 3. (Had the level 2 been the guess, there would be another way out: a bowl for ever, which rises to ∞. A contradiction says that the lines do not fit together. It does not say which of them is wrong.)
 
 (b) For instance: f″ is negative for x < 1, positive from 1 to 5, and negative for x > 5. Then the chain is: rises and flattens up to the hill (0, 4), falls and steepens to 1, falls and flattens to the valley (3, −1), rises and steepens to 5, rises and flattens towards 2.
 
@@ -644,7 +646,7 @@ The valley is at (1, −1), the point of inflection at $$(1.5, -\tfrac89)$$.
 
 (c) The line at 0.5 meets the curve once, on the steep wall: $$0.5r^2 + 2r - 1 = 0$$ gives $$r = -2 + \sqrt6 = 0.449$$. The body comes from far away, gets as near as 0.449, turns and leaves. That is a comet that comes only once.
 
-(d) Near 0 the first term wins over the second, because it has the higher power in the bottom. Any energy, however large, is met by the wall at some small r. The body can get as close as you like if it is fast enough, but it cannot reach 0. (If it does not go round the Sun at all and falls straight, the first term is missing, and so is the wall.)
+(d) Near 0 the first term wins over the second, because it has the higher power in the bottom. Any energy, however large, is met by the wall at some small r. The body can get as close as you like if it is fast enough, but it cannot reach 0. (If it does not go round the Sun at all and falls straight, the first term is missing, and so is the wall. And the formula treats the Sun as a point. The real one has a radius, and a comet whose nearest distance is smaller than that does hit it.)
 
 **Check.** V(2) = 0.25 − 1 = −0.75 ✓, V(⅔) = 2.25 − 3 = −0.75 ✓.
 
@@ -736,7 +738,7 @@ Up to 3 hours no sensor in a stream tells them apart. One reading after 12 hours
 
 (c) 1.7 is close to 1.62 and far from 0.20, so A. Then A(t) = 0.1 means $$t^2 - 200t + 4 = 0$$, so $$t = 100 + \sqrt{9996} = 199.98$$. The stream is unsafe for about 200 hours, more than eight days. The skeleton gives it in one line: $$\tfrac{20}{t} = 0.1$$ at t = 200. With B the answer would have been 13.7 hours, by bracketing. A choice between two formulas with the same hill has moved the answer by more than a week.
 
-(d) A hill fixes a place and a height, and many formulas share them. What the formula is used for lies elsewhere, here in the far end. Fit the part that you need, and look at the edges before you choose a family.
+(d) A hill fixes a place and a height, and many formulas share them. What the formula is used for lies elsewhere, here in the far end. Fit the part that you need, and look at the edges before you choose a family. The same warning holds for our own answer. The 200 hours rest on one reading after 12 hours, and from there to 200 hours A is again only a formula that fits. One reading at 12 hours was enough to reject B. It is not enough to trust A for eight days. Before anybody lets fish back in, measure again.
 
 **Check.** $$A(200) = \tfrac{4000}{40{,}004} = 0.09999$$ ✓. For B at 13.7 hours: $$6.796 \cdot 13.7 \cdot e^{-6.85} = 93.1 \cdot 0.00106 = 0.099$$ ✓.
 
@@ -779,13 +781,13 @@ Now read the question off this sketch. RT is a horizontal line. If it runs below
 
 (e) Between 0.095 and 0.185 litres the formula says that the pressure *rises* when the gas gets more room. Such a gas would be unstable. A part of it that happens to spread a little pushes harder than its neighbours and spreads more. A real gas cannot stay in such a state. It splits into two parts, one dense and one thin: drops form. So the bump in the curve is the sign that the gas can become liquid. Above 30.7 °C the bump is gone, and no pressure makes drops form. The measured border is 31.0 °C.
 
-**Check.** At V = 3b = 0.128 and T = 303.8 the pressure is $$\tfrac{25.26}{0.0854} - \tfrac{3.64}{0.01641} = 295.8 - 221.8 = 74.0$$ bar. The measured value is 73.8 ✓.
+**Check.** At V = 3b = 0.128 and T = 303.8 the pressure is $$\tfrac{25.26}{0.0854} - \tfrac{3.64}{0.01641} = 295.8 - 221.8 = 74.0$$ bar. The measured value is 73.8 ✓. This confirms our arithmetic and not the model, because the a and b in the tables are themselves calculated from the measured border. A real test is a number that did not go in, the volume at the border. The formula says 3b = 0.128 litres, and the measured one is 0.094. The model has the shape right and this number wrong by a third.
 
 **Answer:** (a) ∞ and 0 from above. Nothing is forced. (b) Shown. (c) Two level places for RT < 8a/(27b), one at the border, none above. (d) 303.8 K = 30.7 °C. (e) More room and more pressure is unstable. The gas splits into liquid and vapour.
 
 </details>
 
-**12.** *What a degree allows.* Let f be a polynomial of degree n.
+**12.** *What a degree allows.* Let f be a polynomial of degree n, with n at least 2.
 
 - (a) Show that f has at most n − 2 points of inflection.
 - (b) Show that a polynomial of odd degree n ≥ 3 has at least one.

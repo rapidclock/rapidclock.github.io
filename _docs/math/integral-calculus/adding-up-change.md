@@ -1,6 +1,6 @@
 ---
 title: "Adding Up Change"
-description: "If you know how fast something changes, how much has it changed? A ferry in fog has nothing but a list of its own speeds, and four people on the bridge get four positions out of it. You learn to cut the time into pieces, to hold the rate still in each piece and to add up rate times length: with the reading at the start of each piece, at its end, in its middle, or with the mean of two. You learn how far off each of these can be before you know the true value, what the shape of the curve tells you for nothing, what a rate below zero does, which errors die out when the pieces get shorter, and which ones pile up all the same."
+description: "If you know how fast something changes, how much has it changed? A ferry in fog has nothing but a list of its own speeds, and three people on the bridge get three positions out of it. You learn to cut the time into pieces, to hold the rate still in each piece and to add up rate times length: with the reading at the start of each piece, at its end, in its middle, or with the mean of two. You learn how far off each of these can be before you know the true value, what the shape of the curve tells you for nothing, what a rate below zero does, which errors die out when the pieces get shorter, and which ones pile up all the same."
 level: Beginner
 time: 4 h
 math: true
@@ -142,7 +142,7 @@ That is a doubt of 114 metres in place of 2,202, from the same half hour. Now ta
 
 With thirty pieces the two outer walls are still 440 metres apart. The two inner ones are less than five. This is the answer for the captain: between 9,109 and 9,115 metres, at the bend. Nothing was measured more precisely. Somebody looked at the shape.
 
-{% include viz.html type="function-plot" family="pile" caption="Choose a curve and a way of reading it, then raise the number of pieces. Watch how fast the miss goes down. Going from 10 pieces to 20 halves the miss of the left and right sums, and it divides the miss of the other two by four. Then look at the puff of air with few pieces." %}
+{% include viz.html type="function-plot" family="pile" caption="Choose a curve and a way of reading it, then raise the number of pieces. Watch how fast the miss goes down. With the ferry, going from 10 pieces to 20 halves the miss of the left and right sums, and it divides the miss of the other two by four. Then look at the puff of air with few pieces, and with 10 and 20. It ends almost where it began, so its left and right sums are nearly the same, and here they are as good as the trapezoid sum." %}
 
 ### Step 5: Pieces of different length
 
@@ -166,17 +166,17 @@ The engine is 20 metres ahead of where it started. The sum has worked out the **
 
 The engine has driven 220 metres. That is another question, and it needs another sum: with the sizes of the rates, $$\lvert f\rvert$$ in place of f. Fuel, wear and the driver's overtime follow the 220. Where the engine stands follows the 20. A water meter that turns back when water flows back shows the net amount. A meter that cannot turn back shows something else.
 
-> The sum of rate × length is the net change. The sum of (size of the rate) × length is the total amount of movement. They agree only when the rate never changes its sign.
+> The sum of rate × length is the net change. The sum of (size of the rate) × length is the total amount of movement. They agree only when the rate never goes below zero.
 
 ### Step 7: What dies out and what piles up
 
-Shorter pieces cure the error that comes from holding the rate still. There are two other errors, and shorter pieces do not cure them.
+Shorter pieces cure the error that comes from holding the rate still. There are two other errors. One of them shorter pieces do not touch at all, and the other they cure only slowly.
 
 **An offset.** The log measures the speed through the water. Suppose that the water itself moves with the ferry, 0.3 metres per second, and nobody knows it. Every reading is too small by 0.3. Then every column is too low by 0.3, and the sum is too small by
 
 $$0.3 \cdot 1{,}800 = 540 \text{ metres}$$
 
-With six pieces or with six million, it is 540. An error that always points the same way is itself a rate, and it adds up like one. It is more than a hundred times what was left of the captain's doubt in Step 4. After an hour it would be 1,080 metres.
+With six pieces or with six million, it is 540. An error that always points the same way is itself a rate, and it adds up like one. It is more than a hundred times what was left of the captain's doubt in Step 4. After an hour it would be 1,080 metres. So the answer of Step 4 is good for still water only. With this current the ferry has come 9,650 metres and not 9,113, and she struck the reef before the half hour was over.
 
 **Jitter.** Suppose instead that each reading is off by up to 0.05, sometimes up and sometimes down. At worst all are off to the same side, and the sum is off by 0.05 · 1,800 = 90 metres. This is the one bound that is always safe. But mostly the errors cancel. By the rule of [lesson 9.9](/math/differential-calculus/linear-approximation-and-error-propagation/), independent errors add in squares. If each of n readings is off by a typical amount e, the sum is off by about
 
@@ -216,6 +216,8 @@ So the change *is* a Riemann sum. There is only one catch: you do not know the p
 $$\lvert\text{miss of } L_n\rvert \;\le\; \frac{K\,(b - a)\,h}{2}$$
 
 The same holds for the right sum. Halve the width, and the bound is halved.
+
+And any other place in the piece? There the rate that you took and the right one, f(c), differ by at most K times the width of the piece. So the piece is off by at most Kh², and all of them together by at most twice the bound above.
 
 **So all of them agree in the end.** Whatever place you choose in each piece, the miss goes to 0 with h, as long as f does not change infinitely fast. That is what gives the question "how far has the ferry come?" one answer and not four. The next lesson takes it as the definition of something new.
 
@@ -283,11 +285,11 @@ $$\begin{aligned} 2.42 &< V_1 < 3.92 \\ 1.55 &< \text{the rest} < 2.65 \end{alig
 
 The ratio is V₁ over V₁ plus the rest. It is largest when V₁ is as large as possible and the rest as small as possible: 3.92/5.47 = 0.72. So from the walls alone it is *not* certain that the ratio is below 0.7.
 
-The shape helps. After the peak the curve falls and bends like a bowl. There the mean of two readings is too large, in the first second and in the rest. So the rest is at most 2.10 and not 2.65. In the first second only the piece before the peak can hold more than its mean, at most 0.64 in place of 0.32. That gives at most 3.17 + 0.32 = 3.49 litres for V₁. For the rest take the lower wall, 1.55:
+The shape helps. After the peak the readings fall more and more slowly: by 12 for each second at first, then by 8, 5.5, 3, 2, 1 and so on. That is what a bowl looks like. We assume that the curve is a bowl between the readings too. The table cannot prove that. Somebody who has seen many such curves can say it. Under a bowl the mean of two readings is too large, in the first second and in the rest. So the rest is at most 2.10 and not 2.65. In the first second only the piece before the peak can hold more than its mean, at most 0.64 in place of 0.32. That gives at most 3.17 + 0.32 = 3.49 litres for V₁. For the rest take the lower wall, 1.55:
 
 $$\frac{3.49}{3.49 + 1.55} = 0.692$$
 
-Now it is certain, if only just: below 0.7.
+If the curve is a bowl after its peak, it is now certain, if only just: below 0.7.
 
 (c) The device adds (0 + 3.0)/2 · 0.5 + (3.0 + 1.5)/2 · 0.5 = 1.875 litres. It has missed the peak completely. With the same 2.10 litres for the rest its ratio is 1.875/3.975 = 0.47. That is a much sicker patient. Nothing is wrong with the arithmetic or with the readings. The rate did something between two readings, and nobody looked.
 
@@ -299,7 +301,7 @@ Now it is certain, if only just: below 0.7.
 
 ### Example 2: Your move. The battery in the cellar
 
-A house has solar cells on the roof and a battery in the cellar that holds at most 10 kilowatt-hours. An app shows the power that flows into the battery, in kilowatts. When the house takes power out, the number is negative. At 6 o'clock in the morning the battery holds 3.0 kilowatt-hours.
+A house has solar cells on the roof and a battery in the cellar that holds at most 10 kilowatt-hours. An app shows the power that the cells have left over for the battery, in kilowatts. When the house takes power out of the battery, the number is negative. At 6 o'clock in the morning the battery holds 3.0 kilowatt-hours.
 
 | clock | 6 | 8 | 10 | 12 | 14 |
 | --- | --- | --- | --- | --- | --- |
@@ -408,9 +410,9 @@ The watch measures its height from the air pressure, once in every second, and a
 | 4 s | 0.5 m | 300 m |
 | 12 s | 0.1 m | 60 m |
 
-It does not settle. The finer you look, the higher the mountain. With ten readings a second it will be thousands of metres. The reason is in the last line of the table: the *net* change is 0.1 metres, however often you look. In the net change the jitter cancels, because each reading appears once with a plus and once with a minus. In the sum of the rises nothing cancels. Every wobble of the pressure counts as a step upwards, and the number of wobbles grows with the number of readings.
+It does not settle. The finer you look, the higher the mountain. With ten readings a second it will be thousands of metres. The reason is in the last line of the table: the *net* change is 0.1 metres, however often you look. In the net change the jitter cancels, because each reading between the first and the last appears once with a plus and once with a minus. In the sum of the rises nothing cancels. Every wobble of the pressure counts as a step upwards, and the number of wobbles grows with the number of readings.
 
-**How to notice.** Do the sum twice, with a step and with half of it. For a sum of rate times length the two results move closer together. If the second one is clearly larger, and half the step makes it larger again, then you are measuring the jitter and not the path.
+**How to notice.** Do the sum three times, with a step, with half of it and with a quarter of it, and look at the two *changes*. In a sum of rate times length the second change is about half of the first or less. (The ferry's left sum grows too, from 7,935 to 8,543 to 8,833. But it grows by 608 and then by only 290.) If the second halving adds about as much as the first, or more, then you are measuring the jitter and not the path.
 
 (c) The watch must decide what a climb is before it adds. A usual rule: count a rise only when the height has gone up by at least 3 metres from the last low point. By that rule the lake gives 0. On a real mountain with one ascent of 700 metres it gives very nearly 700, with every sensor.
 
@@ -426,7 +428,7 @@ It does not settle. The finer you look, the higher the mountain. With ten readin
 
 **Taking a mean of the readings and multiplying by the whole length, with pieces of different length.** **How to notice:** ask whether a reading from a short piece got as much weight as one from a long piece. For the breath the plain mean of the 13 readings is 1.81, and times 6 seconds that is nearly 11 litres. No lung holds that.
 
-**Believing that the walls hold when the rate turns round inside a piece.** Left and right sums are bounds only if the rate goes one way in each piece. **How to notice:** the left and the right sum can be equal although both are far off, as for a rate that goes up and comes back to where it was.
+**Believing that the walls hold when the rate turns round inside a piece.** Left and right sums are bounds only if the rate goes one way in each piece. **How to notice:** look for a reading that is higher, or lower, than both its neighbours. In one of the two pieces beside it the rate may turn round. And take no comfort from two sums that agree. For a rate that goes up and comes back to where it was, the left and the right sum are equal, and both can be far off.
 
 **Reporting the sum without a doubt.** 9,036 metres sounds exact. **How to notice:** you have no answer to "how far off can that be?". Work out the climb times the width before you work out the sum.
 
@@ -456,7 +458,7 @@ $$\begin{aligned} L_3 &= 12 + 6 + 4 = 22 \\ R_3 &= 6 + 4 + 3 = 13 \\ T_3 &= \tfr
 
 (b) The middles are 1.5, 2.5 and 3.5. The rates there are 8, 4.8 and 3.429, and the sum is 16.23.
 
-(c) The rate falls, so the left sum is too large and the right sum too small. The curve bends like a bowl. So the chord lies above it, and the trapezoid sum is too large. The tangent lies below it, and the midpoint sum is too small. The closest walls are 16.22 and 17.5.
+(c) The rate falls, so the left sum is too large and the right sum too small. The curve bends like a bowl. So the chord lies above it, and the trapezoid sum is too large. The tangent lies below it, and the midpoint sum is too small. The closest walls are 16.22 and 17.5. (The sum is 16.2286. A lower wall is rounded down.)
 
 (d) The gap between left and right is (12 − 3) · h = 9h, and the left sum misses by less than that. 9h ≤ 0.1 needs h ≤ 0.0111, and that is 270 pieces.
 
@@ -476,7 +478,7 @@ $$\begin{aligned} L_3 &= 12 + 6 + 4 = 22 \\ R_3 &= 6 + 4 + 3 = 13 \\ T_3 &= \tfr
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) The factor ¼ is the width h. The places are 2 + k/4, from 2 for k = 0 to 3.75 for k = 7. These are the left ends of eight pieces from 2 to 4. The function is x².
+(a) The factor ¼ is the width h. The places are 2 + k/4, from 2 for k = 0 to 3.75 for k = 7. These are the left ends of eight pieces from 2 to 4. The function is x². (You can also read k/4 as the place. Then it is (2 + x)² from 0 to 2, again in eight pieces. That is right too: the same curve, pushed 2 to the left, with the same columns.)
 
 (b) For the right sum k runs from 1 to 8. For the midpoint sum k runs from 0 to 7 and the place is 2 + (k + ½)/4.
 

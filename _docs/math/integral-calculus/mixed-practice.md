@@ -156,7 +156,7 @@ $$\begin{aligned} E &= \frac{0.1}{3}\,(0 + 440 + 460 + 1{,}080 \\[4pt] &\qquad +
 
 (d) At full draw one has to hold only 80 newtons and not 270. So there is time to aim with a quiet hand. And the bow stores more, because the curve is *fuller* under the same top.
 
-**Check.** The trapezoids give 0.1 · (110 + 230 + 270 + 270 + 220 + 40) = 114 joules. Close to 116, and a little less, because the curve is bent downwards ✓.
+**Check.** The trapezoids give 0.1 · (110 + 230 + 270 + 270 + 220 + 40) = 114 joules. Close to 116, and a little less, because the curve is bent downwards on most of the way ✓.
 
 **Answer:** (a) 116 joules. (b) 86 metres a second. (c) 72 metres a second. (d) A light hold and more energy.
 
@@ -171,7 +171,7 @@ where L is all the light of the lamp.
 - (a) How much light falls on the floor inside the radius r?
 - (b) How much falls on an endless floor? Could you have known that without an integral?
 - (c) The lamp hangs at 2.5 metres. In which circle does half of the floor's light land? And 90 per cent?
-- (d) You want light on a round table of 2.5 metres radius. How does its share change if you let the lamp down from 2.5 to 1.25 metres above it?
+- (d) You want light on a round table of 2.5 metres radius. How does its share of the light that goes down change if you let the lamp down from 2.5 to 1.25 metres above it?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -467,7 +467,7 @@ $$\int_{-2}^{2}\left(x^3\cos\frac x2 + \frac12\right)\sqrt{4 - x^2}\,dx$$
 
 **Recognise it.** A density along a line, and the line has no end: an improper integral of an exponential (lesson 10.10). The mean height is a weighted mean, and x times an exponential calls for parts (lessons 10.12 and 10.6).
 
-(a) 1.2 · 8,400 = 10,080 kilograms, ten tonnes. Times 9.81 that is 98,900 pascals. The barometer says 101,000. A model with one number in it comes within 2 per cent.
+(a) 1.2 · 8,400 = 10,080 kilograms, ten tonnes. Times 9.81 that is 98,900 pascals. The barometer says 101,000. A model with only two numbers in it, 1.2 and 8,400, misses by 2 per cent.
 
 (b) 8,400 metres. That is what the number in the exponent *means*: the height of the air if all of it were as dense as at the ground. The Earth has a radius of 6,371 kilometres. Compared with its size, the Earth has a coat of air as thin as the skin of an apple.
 
@@ -520,7 +520,7 @@ $$\begin{aligned} V &= \frac{h}{2r}\int_{-r}^{r}(r^2 - x^2)\,dx \\[4pt] &= \frac
 - (a) How much work is it to lift all the stones to their places?
 - (b) At half of the height, how much of the stone is in place? How much of the work is done?
 - (c) A person who hauls all day does perhaps 240,000 joules of useful work. Suppose the building took 20 years with 300 working days each. How many people were needed for the lifting?
-- (d) In truth the pyramid has about 210 steps. How much stone is there more than in a smooth pyramid, in per cent?
+- (d) Now build the pyramid from 210 equal steps instead of a smooth slope. Each step is as wide everywhere as the smooth pyramid is at the *lower* edge of the step. How much more stone is that than in the smooth pyramid, in per cent?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -537,7 +537,7 @@ That is 2.43 · 10¹² joules. (The integral of u(1 − u)² from 0 to 1 is 1/12
 
 (c) 2.43 · 10¹² / (6,000 · 240,000) = 1,690 people. Not a hundred thousand. Of course others must break the stones, bring them and build the ramps.
 
-(d) A step is a block, and it is as wide everywhere as the smooth pyramid is at its *lower* edge. So the sum is a left sum of a falling function. It is too large by about half of the first block (lesson 10.13): ½ · 230² · 0.70 = 18,500 cubic metres. The volume is 230² · 147/3 = 2.59 million. That is 0.7 per cent.
+(d) Every step sticks out over the smooth surface. So the sum is a left sum of a falling function. It is too large by about half of the first block (lesson 10.13): ½ · 230² · 0.70 = 18,500 cubic metres. The volume is 230² · 147/3 = 2.59 million. That is 0.7 per cent. (The real pyramid has about 210 layers too, but they lay *inside* a smooth casing that is almost gone today. For steps inside, take the right sum. It is too small by the same 0.7 per cent.)
 
 **Check.** The mean height of a pyramid is H/4 = 36.75 metres. 2.59 million · 2,600 · 9.81 · 36.75 = 2.43 · 10¹² ✓.
 
@@ -653,7 +653,7 @@ and r = 22.5 centimetres. At half of the height the radius is smaller by the fac
 
 In a computer chip every little switch is such a capacitor. It is filled and emptied a billion times a second through a resistance. That is why the heat of a chip grows with the number of cycles and with the *square* of the voltage.
 
-**Check.** The units: farad · volt² is joule ✓.
+**Check.** (d) from the other side: in each step the charge ½CU leaves the source, first at U/2, then at U. That is ¼CU² + ½CU² = ¾CU². In the capacitor there is ½CU² at the end. So ¼CU² is lost ✓.
 
 **Answer:** (a) CU², 729 joules. (b) ½CU², 364.5 joules. (c) 364.5 joules; not at all. (d) 182 joules; many small steps lose little.
 
@@ -723,7 +723,7 @@ $$\begin{aligned} P(\alpha) &= \frac2\pi\int_\alpha^\pi \sin^2x\,dx \\[4pt] &= 1
 
 </details>
 
-**23.** A game: every day your money is multiplied by a random number between 0.5 and 1.5. All numbers in between are equally likely.
+**23.** A game: you begin with 1,000, and every day your money is multiplied by a random number between 0.5 and 1.5. All numbers in between are equally likely.
 
 - (a) What is the mean of the factor? What does that promise for 100 days?
 - (b) The money after many days is a product. Which mean decides about a product? Find the mean of ln x between 0.5 and 1.5.
@@ -736,7 +736,7 @@ $$\begin{aligned} P(\alpha) &= \frac2\pi\int_\alpha^\pi \sin^2x\,dx \\[4pt] &= 1
 
 **Recognise it.** "Multiplied again and again": take logarithms, and the product becomes a sum (lesson 4.4). The mean of a function over a range is an integral divided by the length (lesson 10.12), and ln x alone is integrated by parts (lesson 10.6).
 
-(a) The mean factor is 1. So on average nothing is lost and nothing is won. After 100 days the mean fortune is still 1,000.
+(a) The mean factor is 1. So on average nothing is lost and nothing is won. Think of very many players. Those who hold the same sum today hold on average the same sum tomorrow, whatever happened to them before. So the mean over all players does not move from one day to the next, and after 100 days the mean fortune is still 1,000.
 
 (b) The logarithm of the product is the sum of the logarithms. So the mean of ln x decides:
 
@@ -774,7 +774,7 @@ $$1 - \tfrac13 + \tfrac1{10} - \tfrac1{42} + \tfrac1{216} = 0.74749$$
 
 Five fractions, and only 0.0007 too much.
 
-(b) The totals are 1, 0.66667, 0.76667, 0.74286 and 0.74749. Too much, too little, too much, too little, too much. The true value lies between any two neighbours. So you know how good each of them is, *without* knowing the true value.
+(b) The totals are 1, 0.66667, 0.76667, 0.74286 and 0.74749. Too much, too little, too much, too little, too much. The true value lies between any two neighbours. If that is no accident, two neighbours tell you how good each of them is, *without* the true value. Stage 11 proves that it is none.
 
 (c) Now the terms are 2, −2.667, 3.2, −3.048, 2.370, −1.552, 0.875, … First they grow. After the fifth the total is 1.856, after the sixth 0.305. It looks hopeless. But the bottoms contain factorials, and in the end these win against any power. With the twelfth term the total is 0.880, and with the sixteenth it is 0.8821.
 
@@ -796,6 +796,6 @@ Look at what went wrong for you, and sort it.
 - **You saw the integral and took the wrong method.** Do Problem 2 again tomorrow, and only name the method. Then do the same with the integrals of Problems 5, 9, 15 and 22.
 - **You calculated for half a page and it was 0, or π.** Before every integral ask three things: is it symmetric, is there a pole on the way, can I divide? (Problems 6, 11 and 13.)
 - **The number was wild.** Make a rectangle first: the length of the stretch times a height that looks like the middle. It takes ten seconds and catches most mistakes.
-- **You mixed up two means.** Say it aloud: a mean *over what*? (Problems 1, 14, 17, 18 and 23.)
+- **You mixed up two means.** Say it aloud: a mean *over what*? (Problems 1, 6, 14, 18 and 23.)
 
 One thing runs through all of it. An integral is a question about a whole, and it is answered by looking at a *small piece*. If you can say what one slice, one minute or one per cent contributes, the rest is technique. And if the technique fails, there are the strips, and soon there will be sums that never end.

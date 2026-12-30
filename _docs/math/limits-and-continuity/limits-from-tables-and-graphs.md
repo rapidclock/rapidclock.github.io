@@ -24,7 +24,7 @@ Everybody in the showroom knows what the payment must be. Without interest the c
 
 {% include figure.html name="lim-loan" caption="The payment for 12,000 dollars over 48 months. The formula gives a value for every rate except one." %}
 
-The programmer has to put something into the program for r = 0, and she wants to be sure that it fits to the rest. She cannot ask the formula at 0. She can ask it near 0, as lesson 8.1 asked for the speed of a car near one moment. Three things could go wrong. The values near 0 could settle on a number other than 250. They could settle on one number for rates above 0 and on another for rates below. Or they could not settle at all.
+The programmer has to put something into the program for r = 0, and she wants to be sure that it fits the rest. She cannot ask the formula at 0. She can ask it near 0, as lesson 8.1 asked for the speed of a car near one moment. Three things could go wrong. The values near 0 could settle on a number other than 250. They could settle on one number for rates above 0 and on another for rates below. Or they could not settle at all.
 
 **What does a formula say about a place where it has no value, how do you find it out, and how do you recognise the cases in which the answer is "nothing"?**
 
@@ -129,6 +129,8 @@ In all three cases the same thing is true, and it is the exact meaning of "there
 | pass every bound | larger and larger sizes | no limit, the values grow without bound |
 | swing without end | no pattern, or a new pattern in every table | no limit |
 
+The two sides need not fail in the same way. The values can pass every bound on the left and settle on a number on the right. Then give a verdict for each side. If one side has no limit, the whole has none.
+
 ### Step 5: What a table can tell you, and what it cannot
 
 A table shows a handful of inputs. A limit is a statement about all inputs near a place. So a table is evidence, and never proof. Four habits make the evidence strong, and each of them guards against one trap.
@@ -219,7 +221,7 @@ The table shows a second thing. Every value is very nearly the ordinary mean of 
 
 {% include figure.html name="lim-exchanger" caption="The temperatures of the two streams along the pipe. On the left the gap is 30 degrees at one end and 20 at the other. On the right it is 30 at both ends, and then it is 30 all the way." %}
 
-**Close.** Now the reason. Along the pipe the gap changes by a fixed percentage for every metre, as in the exponential decay of lesson 4.1, and that is where the logarithm in the formula comes from. If the gap is 30 degrees at both ends, the percentage is zero, and the gap is 30 degrees all the way. The average of a gap that is 30 everywhere can only be 30. So the limit that the table found is the value that the physics demands, and the cell gets a rule of its own: if a and b agree, show a.
+**Close.** Now the reason. Along the pipe the gap changes by a fixed percentage for every metre, as in the exponential decay of lesson 4.1, and that is where the logarithm in the formula comes from. If the gap is 30 degrees at both ends, the percentage is zero, and the gap is 30 degrees all the way. The average of a gap that is 30 everywhere can only be 30. And the neighbours must come close to it: with 30 at one end and b at the other, the gap lies between b and 30 all along the pipe, and so does its average. When b comes to 30, there is no room left for another number. So the limit that the table found is the value that the physics demands, and the cell gets a rule of its own: if a and b agree, show a.
 
 Can the cells nearby be trusted? Their values, yes. But very near b = 30 the sheet divides one tiny rounded number by another, which is habit 4 of Step 5. A careful program switches to the ordinary mean when a and b differ by less than a thousandth of a degree. The table shows how little that costs: at a difference of 1 degree the two means differ by 0.003 degrees, and at 0.1 degrees by 0.00003. Far from 30 the ordinary mean will not do. For b = 20 it gives 25 where the formula gives 24.66, which is 1.4% too much.
 
@@ -512,7 +514,9 @@ For ω = 0 the robot drives straight ahead, and the program stops with a divisio
 
 For −ω the sine changes its sign and so does the factor $$\tfrac{v}{\omega}$$, so x stays the same. The cosine stays and the factor changes its sign, so y changes its sign. The robot turns to the other side, and its path is the mirror image.
 
-(b) The values of x close in on 1, and the values of y close in on 0, from both sides. The limits are 1 and 0. The reason: a robot that does not turn drives straight ahead for 2 s at 0.5 m/s and ends at the point (1, 0).
+(b) The values of x close in on 1, and the values of y close in on 0, from both sides. The limits are 1 and 0. The reason: write u for the angle ωT. Then $$x = vT \cdot \tfrac{\sin u}{u}$$ and $$y = vT \cdot \tfrac{1 - \cos u}{u}$$, and $$vT = 1$$ metre. For small u, lesson 6.14 has $$\tfrac{\sin u}{u}$$ close to 1 and $$1 - \cos u$$ close to $$\tfrac{u^2}{2}$$, so the second quotient is close to $$\tfrac u2$$ and goes to 0.
+
+A robot that does not turn drives 1 m straight ahead and ends at (1, 0). That agrees, and it is a good check. It is not the reason, because it speaks of the place ω = 0, and a limit asks the neighbours.
 
 (c) Look at the y-row once more: 0.09967 for ω = 0.1 and 0.010000 for ω = 0.01. For small ω, y is very nearly ω itself. At ω = 0.001 the true end point is (0.999999, 0.001), and the rule puts the robot at (1, 0). That is wrong by 1 mm to the side and by a thousandth of a millimetre along the path.
 
@@ -780,7 +784,7 @@ A "removable singularity" is the paper's name for what this lesson called a hole
 
 > The loss is smooth (i.e., in C∞) with respect to x, α, and c > 0, and is therefore well-suited to gradient-based optimization over its input and its parameters.
 
-The paper needs this claim. In its experiments a program turns the dial by itself, a little at a time. In one of them the dial is moved from 2 down to 0, and in another it may go anywhere between 0 and 3. To decide which way to turn, such a program uses the rate of change of the loss with respect to α. So "smooth with respect to α" promises at least two things that you can test: the loss does not jump when the dial passes 0 or 2, and it has a rate of change there.
+"In C∞" means that there is a rate of change at every place, that this rate has a rate of change again, and so on without end. The paper needs the claim. In its experiments a program turns the dial by itself, a little at a time. In one of them the dial is moved from 2 down to 0, and in another it may go anywhere between 0 and 3. To decide which way to turn, such a program uses the rate of change of the loss with respect to α. So "smooth with respect to α" promises at least two things that you can test: the loss does not jump when the dial passes 0 or 2, and it has a rate of change there.
 
 The first promise is what your two tables tested, and it holds. Test the second one with the tool of lesson 8.1: the average rate of change between the place and a neighbour at the distance h. At α = 0 the value is ln 3 = 1.0986123, and with seven decimal places of the loss you get:
 
@@ -798,7 +802,7 @@ The average rates settle on about 0.0858 from both sides. At α = 0 the loss has
 
 These do not settle. Every row is about 2.3 larger than the one before, and it goes on like that for as long as you care to go. (The number 2.3 is ln 10. The rates grow like the logarithm of $$\tfrac1h$$, slowly and without end.) Lesson 8.1 defined the rate of change at a place as the limit of the average rates. Here that limit does not exist, and the way in which it fails is the "no bound" of Step 4. You saw the first sign of it above: distances that shrink by less than ten times a row.
 
-So at α = 2 the loss has no jump, and it has no rate of change with respect to α either. In the figure the curve goes through the upper hole in one piece, and it stands upright as it does so. The same happens for every error x other than 0. For this one place the sentence about smoothness claims more than formula (1) gives. At α = 0, and for the smoothness in x, the tests of this lesson find nothing wrong.
+So at α = 2 the loss has no jump, and it has no rate of change with respect to α either. In the figure the curve goes through the upper hole in one piece, and it stands upright as it does so. The same happens for every error x other than 0. For this one place the sentence about smoothness claims more than formula (1) gives. At α = 0 both tests were passed. What was not tested here: the smoothness in x and in c, and the rates of the rates.
 
 Does it hurt the programs that use the loss? Hardly, and the reason is in the appendix, which admits another difficulty:
 

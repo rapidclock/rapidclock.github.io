@@ -136,7 +136,7 @@ So s skips no value, on any interval. And s is not continuous at 0. Problem 12 o
 
 The sum is $$\sin\tfrac1x - \sin\tfrac1x = 0$$ for x ≠ 0, and 0 + 1 = 1 at x = 0. On the interval from 0 to 1 it goes from 1 to 0 and never takes the value 0.5. So if "skips no value" were the definition of continuous, the sum of two continuous functions would not have to be continuous. Every calculation of lesson 8.7 used the rule that it is. A definition is judged by the rules that it carries, and this one does not carry the first of them.
 
-(c) A constant function is continuous. With φ(x) = M the conditions read f(α) < M and f(β) > M, and the conclusion reads f(x) = M for some x between. That is the intermediate value theorem as lesson 8.7 stated it.
+(c) A constant function is continuous. With φ(x) = M the conditions read f(α) < M and f(β) > M, and the conclusion reads f(x) = M for some x between. If f starts above M and ends below it, let the two functions change places: the constant is then the first one and f the second. Together that is the intermediate value theorem as lesson 8.7 stated it.
 
 The other way. Let g = f − φ. A difference of continuous functions is continuous. Then g(α) < 0 and g(β) > 0, so by the special case with M = 0 there is an x between with g(x) = 0, and that means f(x) = φ(x).
 
@@ -175,7 +175,7 @@ About a second example, the function $$\tfrac{a}{b - x}$$, he says that it is "r
 
 (b) A jump does it. Let j(x) = x − 1 for x < 0 and j(x) = x + 1 for x ≥ 0. Then j(−1) = −2 and j(2) = 3. For x < 0 the value is below −1, and for x ≥ 0 it is at least 1. It is never zero and never infinite. At 0 it jumps from −1 to 1, which is the kind of break that the table of lesson 8.7 calls a jump.
 
-(c) The values at 2 and 4 are 1 and −1. On the way: 10 at 2.9, 100 at 2.99, then −100 at 3.01 and −10 at 3.1. At 3 itself there is no value, because nothing is divided by 0. The sizes grow beyond every bound on both sides of 3, and the sign is positive on one side and negative on the other. "Passing through infinity" is a picture for that. No value is infinite. One value is missing.
+(c) The values at 2 and 4 are 1 and −1. On the way: 10 at 2.9, 100 at 2.99, then −100 at 3.01 and −10 at 3.1. At 3 itself there is no value, because no number can be divided by 0. The sizes grow beyond every bound on both sides of 3, and the sign is positive on one side and negative on the other. "Passing through infinity" is a picture for that. No value is infinite. One value is missing.
 
 (d) What is left is: a continuous quantity that is positive for x = α and negative for x = β is zero for some x between. That is the theorem which the principle was to prove. Bolzano says it in these words: the assertion "passes word for word into the proposition that was to be proved". The third kind of proof is a circle.
 
@@ -237,7 +237,7 @@ $$ae^{\,r+1} \cdot \frac{2}{1 - e}$$
 - (a) Get his formula for the growth from his formula for the value.
 - (b) Where does the 2 come from?
 - (c) Take a = 1 and e = 0.95. How far must the series be carried so that nothing that may still come adds 0.001 or more? Answer with his bound, and then with a bound that uses that e is positive.
-- (d) A program adds the terms and stops as soon as a term is below 0.001. How much of the sum is it missing? Which rule of lesson 8.9 says the same?
+- (d) A program adds the terms and stops as soon as a term is below 0.001. That term is not added any more. How much of the sum is it missing? Which rule of lesson 8.9 says the same?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -395,7 +395,7 @@ The second tool is the heart of the paper. Bolzano introduces it, in §11, with 
 
 > If a property M does not belong to all values of a variable quantity x, but does belong to all that are smaller than a certain u: then there is always a quantity U which is the greatest of those of which it can be asserted that all smaller x have the property M.
 
-In the remark that follows he calls this theorem "of the greatest importance", for analysis and for its applications alike. And he says what had been used in its place until then, a theorem that is false:
+In the remark that follows, his §13, he calls this theorem "of the greatest importance", for analysis and for its applications alike. And he says what had been used in its place until then, a theorem that is false:
 
 > If a property M does not belong to all x, but to all that are smaller than a certain one, then there is always a greatest x to which the property M belongs.
 
@@ -427,7 +427,7 @@ The two sentences differ by a few words. The first speaks of the greatest U such
 
 (f) U is the least upper bound of S. And it belongs to S. Take any x below U. Then x is not an upper bound of S, so some u in S is larger than x, and by the meaning of S that x has M. So every x below U has M, which says that U is in S.
 
-That is the point of the few words. The set of all x that have M may have no greatest member, as in (b), (c), (d) and (e), and in (d) even its least upper bound, 3, is the wrong number. Bolzano found the one set whose top always belongs to it. The false theorem of the books is the fourth proof of the preface once more: it asks for a last x with a property, and there is none.
+That is the point of the few words. The set of all x that have M may have no greatest member, as in (b), (c), (d) and (e), and in (d) even its least upper bound, 3, is the wrong number. Bolzano found the one set whose top always belongs to it. The false theorem of the books is the fourth proof of the preface once more: it asks for a last x with a property, and often there is none.
 
 **Check.** For (c): 1.41 has the square 1.9881 and has M, and 1.42 has the square 2.0164 and does not. So U lies between them. For (d): 2.5 has M and is larger than U = 1.
 
@@ -490,9 +490,9 @@ Leave out the repeated questions. Then each question after the first asks about 
 
 1.5 is too large, keep 1 to 1.5. Then 1.25 is too small, keep 1.25 to 1.5. Then 1.375 is too small, 1.4375 too large, 1.40625 too small, 1.421875 too large, and 1.4140625 too small. After seven steps the interval is 1.4140625 to 1.421875.
 
-These are the numbers of Bolzano's new questions after the first, in the same order. His u is the left end of the interval and his last no is the right end. The halving of lesson 8.7 is this proof. That lesson said that the proof is the method. Here is where it comes from: in 1817 the method was invented as a proof that a number exists.
+These are the numbers of Bolzano's new questions after the first, in the same order. His u is the left end of the interval and his last no is the right end. The halving of lesson 8.7 is this proof. That lesson said that the proof is the method. Here it is in a paper of 1817, and not as a way to compute a number but as a proof that the number exists.
 
-(e) The first term after u must be $$\tfrac{D}{2^m}$$. It is a part of the stretch D. With a 1 in its place, the sum would not change when the stretch is made ten times longer, and it must. The exponent of the next term must be m + n. The second round halves what the first round left, $$\tfrac{D}{2^m}$$, a further n times, so the exponents add. And the same sum stands correctly, with D and with m + n, in other lines of the same proof. A misprint in a formula can be repaired from the logic around it. Whoever copies formulas from papers without that check copies the slips too.
+(e) The first term after u must be $$\tfrac{D}{2^m}$$. It is a part of the stretch D. With a 1 in its place, this term would stay the same when the stretch is made ten times longer, while all the others grow with it. The exponent of the next term must be m + n. The second round halves what the first round left, $$\tfrac{D}{2^m}$$, a further n times, so the exponents add. And the same sum stands correctly, with D and with m + n, in other lines of the same proof. A misprint in a formula can be repaired from the logic around it. Whoever copies formulas from papers without that check copies the slips too.
 
 **Check.** 1.4140625² = 1.99957 and 1.421875² = 2.0217, so the number with the square 2 lies between the two ends. The width is $$\tfrac{1}{128} = 0.0078125$$, which is 1.421875 − 1.4140625.
 
@@ -536,7 +536,7 @@ U is an upper bound of T. If it were not, some member t′ of T would be larger 
 
 No smaller number is an upper bound, because every x below U has M, which says that it is not an upper bound. So U is the least upper bound of T.
 
-Problem 9 (f) went the other way and found the U of §12 as a least upper bound. So §12 and the guarantee of lesson 8.9 are one sentence in two wordings. Bolzano was the first to print it, and the first to see that the theorem about the zero hangs on it.
+Problem 9 (f) went the other way and found the U of §12 as the least upper bound of the set S. The guarantee may be used there, because S has a member, the u of §12, and an upper bound: any x that lacks M. So §12 and the guarantee of lesson 8.9 are one sentence in two wordings. Bolzano was the first to print it, and the first to see that the theorem about the zero hangs on it.
 
 **Check.** For (b): 1.4150390625 − 1.4142136 = 0.00083, which is below 0.001. For (d) on a small case: T is the set of all x < 5. A number is not an upper bound of T exactly if it is below 5, so M is "x < 5", U = 5, and 5 is the least upper bound of T.
 
@@ -571,7 +571,7 @@ Before he goes on, Bolzano blocks a shortcut. Somebody might want to prove §12 
 
 {% include figure.html name="lab8-series" caption="The values of two of the series after 1 to 30 terms. In both the terms go to 0 and the value grows with every term. One stays below 1. The other has passed 3 at the right edge and passes every bound." %}
 
-(b) The second and third rows agree in the first two columns and differ in the last two. So "terms go to 0" and "always grows" together decide nothing. Two inferences do hold. If the value always grows and stays below a bound, it settles: that is the theorem about rising sequences of lesson 8.5, which lesson 8.9 proved. And if the value settles, the terms go to 0, because a term is the difference of two values that both come close to the same number. Neither can be turned round, and rows 3 and 4 show it.
+(b) The second and third rows agree in the first two columns and differ in the last two. So "terms go to 0" and "always grows" together decide nothing. Three inferences do hold. If the value settles, it stays below a bound: every convergent sequence is bounded (lesson 8.5). If the value always grows and stays below a bound, it settles: that is the theorem about rising sequences of lesson 8.5, which lesson 8.9 proved. And if the value settles, the terms go to 0, because a term is the difference of two values that both come close to the same number. None of the three can be turned round. Row 4 stays below a bound and does not settle. The series 1/2 − 1/4 + 1/8 − …, which is not in the table, settles and does not always grow. In row 3 the terms go to 0 and the value does not settle.
 
 (c) After n terms the value is $$1 - \tfrac{1}{2^n}$$. It is above 0.999 when $$2^n > 1{,}000$$, so from n = 10 on, where it is $$1 - \tfrac{1}{1024} = 0.99902$$.
 
@@ -579,7 +579,7 @@ Before he goes on, Bolzano blocks a shortcut. Somebody might want to prove §12 
 
 **Check.** For (c): after 9 terms the value is $$1 - \tfrac{1}{512} = 0.99805$$, which is not above 0.999. For (d): 1.125 − 13 · 0.05 = 0.475.
 
-**Answer:** (a) See the table. (b) Grows and bounded gives settles. Settles gives terms to 0. Nothing else follows. (c) After 10 terms. (d) The premise that what always improves improves without limit. The team must show a lower bound for the gains.
+**Answer:** (a) See the table. (b) Grows and bounded gives settles. Settles gives bounded, and it gives terms to 0. None of these can be turned round. (c) After 10 terms. (d) The premise that what always improves improves without limit. The team must show a lower bound for the gains.
 
 </details>
 
@@ -587,7 +587,7 @@ Before he goes on, Bolzano blocks a shortcut. Somebody might want to prove §12 
 
 Now the main theorem can be stated and proved. It is §15, and Problem 2 quoted it already: if f and φ are continuous between α and β, with f(α) < φ(α) and f(β) > φ(β), then there is a value of x between α and β at which f(x) = φ(x).
 
-The proof takes two pages. Bolzano looks at the numbers ω for which f(α + ω) < φ(α + ω), and he calls that property M. By the sentence that Part 1 quoted from §15, M belongs to all ω below some size. It does not belong to all ω, because at β the inequality has turned round. So §12 gives a greatest U such that all ω below U have M. Then he asks how f and φ stand to each other at the place α + U. It cannot be that f < φ there. Continuity would carry the inequality a little further, and U would not be the greatest. It cannot be that f > φ there. Continuity would carry that inequality a little way back, and M would fail for some ω below U. So f = φ at α + U.
+The proof takes two pages. Bolzano looks at the numbers ω for which f(α + ω) < φ(α + ω), and he calls that property M. Here ω is the way from α towards β. So it is never negative, and "all ω below 0.25" means all from 0 up to 0.25. By the sentence that Part 1 quoted from §15, M belongs to all ω below some size. It does not belong to all ω, because at β the inequality has turned round. So §12 gives a greatest U such that all ω below U have M. Then he asks how f and φ stand to each other at the place α + U. It cannot be that f < φ there. Continuity would carry the inequality a little further, and U would not be the greatest. It cannot be that f > φ there. Continuity would carry that inequality a little way back, and M would fail for some ω below U. So f = φ at α + U.
 
 **13.** Follow the proof with two functions: f(x) = 4x and φ(x) = x³ + 1, between α = 0 and β = 1.
 
@@ -674,11 +674,11 @@ The second repair still needs a condition: the number of places must be finite. 
 
 (f) Call the difference g. g(0) = 3 and g(4) = −9. The midpoint 2 gives g(2) = 1, which is positive, so the program keeps 2 to 4. Then g(3) = 0: it has found the place 3.
 
-It can never find the place 1. The sign of g does not change there: g(0.5) = 0.625 and g(1.5) = 0.375 are both positive. A method that looks at signs sees only crossings. A zero where the curve touches the axis is invisible to it, however fine the steps. And such zeros are not exotic. They occur whenever two things just touch: a ball that just reaches a height, a beam that just carries a load, a budget that is just met.
+From this start it cannot find the place 1: the first step throws away the half from 0 to 2. And no sign would have told it to look there, because the sign of g does not change at 1: g(0.5) = 0.625 and g(1.5) = 0.375 are both positive. A method that looks at signs sees only crossings. It meets a zero where the curve touches the axis only by luck, when a midpoint hits it exactly, as it would at the first step from −2 to 4. And such zeros are not exotic. They occur whenever two things just touch: a ball that just reaches a height, a beam that just carries a load, a budget that is just met.
 
 **Check.** (2 − 1)²(3 − 2) = 1 = 23 − 22, and (4 − 1)²(3 − 4) = −9 = 83 − 92. Both agree with the table.
 
-**Answer:** (a) f(0) = 0 < 3 and f(4) = 92 > 83. (b) Equal at 1 (both 8) and at 3 (both 48). (c) φ − f = (x − 1)²(3 − x), so exactly two places. (d) The sentence that f must become greater soon after. §12 gives only that f < φ fails somewhere, and it fails by equality. (e) Count with multiplicity, or count the changes of sign, and demand finitely many places. (f) It finds 3 and can never find 1.
+**Answer:** (a) f(0) = 0 < 3 and f(4) = 92 > 83. (b) Equal at 1 (both 8) and at 3 (both 48). (c) φ − f = (x − 1)²(3 − x), so exactly two places. (d) The sentence that f must become greater soon after. §12 gives only that f < φ fails somewhere, and it fails by equality. (e) Count with multiplicity, or count the changes of sign, and demand finitely many places. (f) It finds 3. It cannot find 1, unless another start puts a midpoint exactly on it.
 
 </details>
 
@@ -686,7 +686,7 @@ The remark is not used anywhere in what follows. The theorem stands. But here is
 
 ## Part 6: From two functions to every polynomial
 
-Two steps are left. In §17 Bolzano shows that the functions of his title are continuous in the sense of his definition. He takes a function of the form $$a + bx^m + cx^n + \dots + px^r$$ with whole positive exponents and lets x become x + ω. By the binomial theorem of [lesson 5.8](/math/advanced-algebra/binomial-theorem/), the change of the function is ω times a bracket with finitely many terms. He lets S be what comes out when all terms of the bracket, for one definite $$\omega_1$$, are added "as if they all had the same sign". If the change is to be smaller than a given D, he says, take an ω that is smaller than $$\omega_1$$ and also smaller than $$\tfrac{D}{S}$$.
+Two steps are left. The first is the third tool. In §17 Bolzano shows that the functions of his title are continuous in the sense of his definition. He takes a function of the form $$a + bx^m + cx^n + \dots + px^r$$ with whole positive exponents and lets x become x + ω. By the binomial theorem of [lesson 5.8](/math/advanced-algebra/binomial-theorem/), the change of the function is ω times a bracket with finitely many terms. He lets S be what comes out when all terms of the bracket, for one definite $$\omega_1$$, are added "as if they all had the same sign". If the change is to be smaller than a given D, he says, take an ω that is smaller than $$\omega_1$$ and also smaller than $$\tfrac{D}{S}$$.
 
 **15.** §17 for the polynomial p(x) = x³ − 4x + 1 at the place x = 2.
 
@@ -777,7 +777,7 @@ That is the whole paper. Sixty pages for a sentence that a drawing shows in a se
 
 (c) The gap in §7 touches the foundation. The result stands only because the missing piece is true and was supplied later. The remark of §16 is false, and nothing rests on it. The slips on page 46 and the heading "§. 7." are the typesetter's and are repaired by reading. So: one flaw that needed fifty years of mathematics, one that needs a warning in the margin, and two that need a pencil. A reader who reports all four in one list with equal weight has not understood the paper.
 
-(d) Largely, yes. No step uses a drawing, a motion or time. The ground of the theorem is laid bare: continuity as a statement about differences, and a property of the numbers themselves, which is §12. The one thing the paper could not deliver was the ground of that ground. Bolzano saw exactly where it was missing. Nobody before him had seen that there was anything there to be missing.
+(d) Largely, yes. No step uses a drawing, a motion or time. The ground of the theorem is laid bare: continuity as a statement about differences, and a property of the numbers themselves, which is §12. The one thing the paper could not deliver was the ground of that ground. Bolzano saw exactly where a proof was needed, and he wrote one. That it has a gap he does not say. But nobody before him had seen that there was anything to be proved at this place.
 
 **Check.** The chain agrees with the uses in this lab: Problem 10 used §5 for the halvings, Problem 13 used §12 inside §15, and Problem 16 used §15 and §17 inside §18.
 
@@ -914,7 +914,7 @@ The older definition answers another question: can an upper bound be improved? c
 
 (e) The night job needs the total: T(n) = Θ(n), at most 3 steps per append on average. The average over a long run has its own name, the amortised cost. The single expensive appends do not matter there.
 
-The sound program needs the worst single append. With a million items in the list, one append in a while moves all of them, and the next sample does not wait. Here the statement that counts is that c(n) reaches n again and again, and that is the old Ω. The average says nothing about it. A program that must answer every time within a fixed delay is judged by its worst step, and it has to take its block of memory in full before it starts.
+The sound program needs the worst single append. With a million items in the list, one append in a while moves all of them, and the next sample does not wait. Here the statement that counts is that c(n) reaches n again and again, and that is the old Ω. The average says nothing about it. A program that must answer every time within a fixed delay is judged by its worst step. It must avoid the big move, for instance by taking its block of memory in full before it starts.
 
 **Check.** T(9) by the formula: K = 3, so 9 + 15 = 24, the sum of (a).
 
@@ -980,7 +980,7 @@ A guess at the discomfort, and it is this page's guess: the sign ≪ looks like 
 
 n² is the smaller number as soon as ln ln n > 2, which means $$n > e^{e^2} = e^{7.389} = 1{,}618.2$$. So from n = 1,619 on. Before that the function of the larger order is the smaller one: at n = 1,000 it is $$1{,}000^{1.9326} = 628{,}000$$ against 1,000,000. Lesson 8.6 warned how late the long run can begin. Here it begins at 1,619, and the lead grows slowly: at n = 1,000,000 the exponent is still only 2.63.
 
-(c) The function with the two cases is not built from arithmetic, exp and log alone. It needs a rule that looks at whether n is even. Hardy's theorem says that as long as two functions are written with +, −, ·, ÷, exp and log only, one of them wins in the long run or they keep a fixed ratio. So functions that cannot be compared need something that swings: a case distinction, a (−1)ⁿ, a sine or a cosine. When a cost function in a paper contains none of these, you can sort it into the ladder of lesson 8.6 without fear.
+(c) The function with the two cases is not built from arithmetic, exp and log alone. It needs a rule that looks at whether n is even. Hardy's theorem says that as long as two functions are written with +, −, ·, ÷, exp and log only, one of them wins in the long run or their ratio settles on a number. So functions that cannot be compared in this way need something that swings: a case distinction, a (−1)ⁿ, a sine or a cosine, or a rounding to whole numbers. The last is the most frequent one in programs. The total T(n) of Problem 20 holds a power of two that jumps, and its quotient with n swings between 2 and 3 for ever. When a cost function in a paper contains none of these, you can sort it into the ladder of lesson 8.6 without fear.
 
 **Check.** For (b): ln 1,619 = 7.38956 and ln 7.38956 = 2.00007, just above 2. And ln 1,618 = 7.38895 with ln 7.38895 = 1.99999, just below.
 
@@ -996,7 +996,7 @@ One more passage. The three signs, Knuth says, are meant for the vast majority o
 
 - (a) Compute w(22), w(44), w(355) and w(710). Why are these four n good places to look? Remember $$\tfrac{22}{7}$$ and $$\tfrac{355}{113}$$.
 - (b) Take as given that for whole numbers n the value cos n comes as close to 1 and to −1 as you like, again and again. Is w in O(1)? In Ω(1), by Knuth's definition? Is it Θ of anything on the ladder of lesson 8.6?
-- (c) For which n is ln ln n above 3, and for which above 4? What does that say about w in any computation that will ever be run?
+- (c) For which n is ln ln n above 3, and for which above 4? What does that say about w when n is the size of an input?
 - (d) When is it right to invent a notation, by Knuth's rule?
 
 <details class="check" markdown="1">
@@ -1013,15 +1013,15 @@ One more passage. The three signs, Knuth says, are meant for the vast majority o
 
 At 44 and 710 the function is ln ln n to four decimals, and at 22 and 355 it is one divided by that.
 
-(b) Where cos n is close to 1, w(n) is close to ln ln n, which passes every bound. So w is not in O(1). Where cos n is close to −1, w(n) is close to $$\tfrac{1}{\ln\ln n}$$, which goes to 0. So w is below every positive constant again and again, and it is not in Ω(1). It is in O(log log n) and in $$\Omega\left(\tfrac{1}{\log\log n}\right)$$, and the two bounds are far apart. No single function f makes it Θ(f), because w is neither bounded by a multiple of its own low values nor of its own high values. And it is the cosine that does it, in agreement with Problem 22.
+(b) Again and again cos n is above $$\tfrac12$$. There w(n) is at least $$\sqrt{\ln\ln n}$$, which passes every bound. So w is not in O(1). Again and again cos n is below $$-\tfrac12$$. There w(n) is at most $$\tfrac{1}{\sqrt{\ln\ln n}}$$, which goes to 0. So w is below every positive constant again and again, and it is not in Ω(1). It is in O(log log n) and in $$\Omega\left(\tfrac{1}{\log\log n}\right)$$, and the two bounds are far apart. No rung f of the ladder makes it Θ(f). The constant rung fails, because w is not in O(1). Every other rung passes every bound, and w comes back below 1 again and again. (Every positive function is Θ of itself, so f = w would do. That says nothing.) And it is the cosine that does it, in agreement with Problem 22.
 
-(c) ln ln n > 3 needs $$n > e^{e^3} = e^{20.086} = 5.3 \cdot 10^8$$. And ln ln n > 4 needs $$n > e^{e^4} = e^{54.598} = 5.1 \cdot 10^{23}$$, which is far more than the size of any input that a program has ever been given. So in every computation that will ever be run, w stays between about $$\tfrac14$$ and 4. In theory it is unbounded, and in practice it is a constant that wobbles. The same holds for a factor log log n in the running time of an algorithm: against a method without that factor, the constants decide and the order does not. The order of growth is a statement about the long run, and for log log n the long run does not fit into the universe.
+(c) ln ln n > 3 needs $$n > e^{e^3} = e^{20.086} = 5.3 \cdot 10^8$$. And ln ln n > 4 needs $$n > e^{e^4} = e^{54.598} = 5.1 \cdot 10^{23}$$, which is far more than the size of any input that a program has ever been given. So as long as n counts something, such as items, bytes or steps, w stays between about $$\tfrac14$$ and 4. (A number can be larger than any count. For n = 10¹⁰⁰, ln ln n is 5.4, and for the numbers of 600 digits in cryptography it is 7.2.) In theory it is unbounded, and in practice it is a constant that wobbles. The same holds for a factor log log n in the running time of an algorithm: against a method without that factor, the constants decide and the order does not. The order of growth is a statement about the long run, and for log log n the long run does not fit into the universe.
 
 (d) When the concept is needed often. For a thing that comes up once, say it in words, in the paper where it comes up. Every new sign costs every reader some effort, and a sign pays that back only through use. The same test applies to a helper function in a program and to an abbreviation in a report.
 
 **Check.** For (a): 7π = 21.9911, so 22 is 0.0089 past it, and cos 0.0089 = 0.99996. And 113π = 354.99997.
 
-**Answer:** (a) 0.8861, 1.3308, 0.5649 and 1.8818. The four n are close to whole multiples of π. (b) Not O(1), not Ω(1), not Θ of anything simple. It lies between 1/ln ln n and ln ln n. (c) Above 5.3 · 10⁸ and above 5.1 · 10²³. For every n that occurs, w is between about 1/4 and 4. (d) Only when the concept comes up often.
+**Answer:** (a) 0.8861, 1.3308, 0.5649 and 1.8818. The four n are close to whole multiples of π. (b) Not O(1), not Ω(1), not Θ of anything simple. It lies between 1/ln ln n and ln ln n. (c) Above 5.3 · 10⁸ and above 5.1 · 10²³. For every n that is the size of an input, w is between about 1/4 and 4. (d) Only when the concept comes up often.
 
 </details>
 
@@ -1105,7 +1105,7 @@ The left side of the derivation is $$e^{0.262342} = 1.29997$$. The last factor o
 
 At n = 10,000, $$\tfrac{(\ln n)^3}{n^2} = \tfrac{781.32}{10^8} = 0.0000078132$$, and the constant is $$\tfrac{-0.000004587}{0.0000078132} = -0.587$$.
 
-So the hidden constant is about −0.6. The O hid its sign: the simple formula of line 5 is a little too large, always.
+So the hidden constant is about −0.6. The O hid its sign: the simple formula of line 5 is a little too large, for every n from 3 on that a program has tried.
 
 (d) The main error enters at line 2, where ln(1 + x) is replaced by x. With $$x = \tfrac{H_n}{n}$$ the neglected part is close to $$-\tfrac{x^2}{2}$$, and after the multiplication by $$H_n$$ the exponent is off by about
 
@@ -1113,7 +1113,7 @@ $$-\frac{H_n^{\,3}}{2n^2}$$
 
 Since $$H_n$$ is close to ln n for large n, this is about $$-\tfrac12 \cdot \tfrac{(\ln n)^3}{n^2}$$. The constants should go to $$-\tfrac12$$. They do, and slowly: −0.636, −0.587, and −0.560 at n = 1,000,000, because $$H_n$$ is larger than ln n by γ and that difference fades only as ln n grows.
 
-So the error is not just at most of the order $$\tfrac{(\log n)^3}{n^2}$$. It is of exactly that order, and the O of line 5 could be a Θ. Knuth writes O, which is true and is all he needs. Whoever uses the formula knows more after this problem than the formula says: the sign of the error, its size, and that no cleverer bookkeeping will make it smaller.
+So the error is not just at most of the order $$\tfrac{(\log n)^3}{n^2}$$. Its size is of exactly that order. The error itself is negative, and by Problem 19 (d) Knuth's Θ is for positive functions only. So one may write 1 − Θ(…) in line 5, with a minus sign in place of the plus. Knuth writes O, which is true and is all he needs. Whoever uses the formula knows more after this problem than the formula says: the sign of the error, its size, and that no cleverer bookkeeping will make it smaller.
 
 {% include figure.html name="lab8-constant" caption="The constant that the O of line 5 hides, for n from 10 to a million, on a logarithmic axis for n. It is negative throughout, and from n = 50 on it creeps towards −1/2, the broken line." %}
 

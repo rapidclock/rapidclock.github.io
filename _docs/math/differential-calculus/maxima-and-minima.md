@@ -22,7 +22,7 @@ Too thin will not keep much in, the owner thinks, and too thick is a waste of ho
 
 $$q(r) = \frac{314}{\dfrac{\ln(r/5)}{0.15} + \dfrac{100}{r}}$$
 
-watts. The bottom adds up two obstacles for the heat. The first is the rubber itself, and it grows with the thickness. The second is the surface, where the heat has to pass into the air. It shrinks, because a thicker hose has more surface.
+watts. (The 314 is short for 2π times the difference of 50 degrees, that is 314.16, and the table below uses the longer number.) The bottom adds up two obstacles for the heat. The first is the rubber itself, and it grows with the thickness. The second is the surface, where the heat has to pass into the air. It shrinks, because a thicker hose has more surface.
 
 The friend differentiates, sets the derivative to 0 and finds r = 15. That is the only solution. So the rubber should be 10 millimetres thick all round. They fit it in an afternoon, and the next heating bill is higher than the last one.
 
@@ -169,7 +169,7 @@ For q = 0.6 it is 0.2, a fifth, as the paper says. Is it the best? For smaller �
 
 {% include figure.html name="max-open" caption="Three functions on the whole line. The first has a hilltop, but its right end goes higher than any hill. The second approaches 1 and never gets there, so it has a smallest value and no largest. The third falls back to 0 at both ends, and its hilltop and its valley are the global extrema." %}
 
-> **For an end that is missing, use the limit in place of the value.** If a limit is better than every candidate, there is no best place. If the best candidate is at least as good as every limit, it is the best place.
+> **For an end that is missing, use the limit in place of the value.** If a limit is better than every candidate, there is no best place. If the best candidate is at least as good as every limit, it is the best place. (This is for a function that is continuous on its range and has a limit, a number or ±∞, at each missing end. The two sides of a break count as missing ends.)
 
 ### Step 5: A best place at the edge
 
@@ -199,7 +199,7 @@ The sign tells you whether an edge can be the best place at all. If the slope at
 
 For the smallest value, exchange "positive" and "negative" in the table. These lines say what must be so, as in Step 1. They do not prove that the edge is the best.
 
-**Kelly once more.** Let the wire be right only 45 times in 100. The formula gives ℓ = 0.90 − 1 = −0.1, a stake below nothing, which lies outside the range. On 0 ≤ ℓ < 1 there is no critical point. At the left edge the slope is $$\tfrac{q - p}{\ln 2} = -\tfrac{0.1}{\ln 2}$$, which is negative, and from there on it only gets lower. So G falls all the way, and the best stake is 0. The calculation says what common sense says about a bet that is against you, and it says so by the sign at the edge.
+**Kelly once more.** Let the wire be right only 45 times in 100. The formula gives ℓ = 0.90 − 1 = −0.1, a stake below nothing, which lies outside the range. On 0 ≤ ℓ < 1 there is no critical point. At the left edge the slope is $$\tfrac{q - p}{\ln 2} = -\tfrac{0.1}{\ln 2}$$, which is negative, and from there on it only gets lower. So G falls all the way, and the best stake is 0. The calculation says what common sense says about a bet that is against you, and it says so by the sign at the edge. (May the gambler also bet on the opposite of the message? Then the range goes from −1 to 1, and −0.1 has a meaning: a tenth on the other side. A wire that is wrong more often than right is worth as much as one that is right just as often. Again it is the range that decides what the question is.)
 
 {% include figure.html name="max-edge" caption="Left: the cheese maker's profit. The hilltop at 9 tonnes is out of reach, the cellar ends at 6, and there the curve is still climbing at 30 thousand dollars a tonne. Right: Kelly's growth rate for a wire that is right 45 times in 100. It falls from the start, so the best stake is the left edge, 0." %}
 
@@ -242,7 +242,7 @@ Near a level hilltop the curve is a parabola, and the parabola has no first-orde
 
 $$f(c + h) \approx f(c) - \tfrac12\,\lvert f''(c) \rvert\,h^2$$
 
-The loss grows with the *square* of the miss. Half the miss costs a quarter. At a corner or at an edge with a slope, the loss is the slope times the miss. Half the miss costs half.
+The loss grows with the *square* of the miss. Half the miss costs a quarter. (If f″(c) is 0 as well, as for x⁴, the place is flatter still, and a small miss costs even less.) At a corner or at an edge with a slope, the loss is the slope times the miss. Half the miss costs half.
 
 | miss | level top | corner or edge |
 | --- | --- | --- |
@@ -436,7 +436,7 @@ What does the hour around x = 8 bring in? R′(8) = 126 − 72 = 54 dollars an h
 
 $$\text{normal wage} < 54 < \text{overtime wage}$$
 
-So the normal wage can rise from 45 to 54 and the overtime wage can fall from 72 to 54, and the best number of hours stays at 8 throughout. Only the profit moves.
+So the normal wage can rise from 45 to 54 and the overtime wage can fall from 72 to 54, and the best number of hours stays at 8 throughout. In the other two directions there is no limit: a dearer overtime hour or a cheaper normal hour only makes the corner sharper. Only the profit moves.
 
 Now you know why so many shops, offices and workshops work exactly up to the limit at which overtime begins, whatever they sell. A best place that sits on a corner is sticky. Small changes of prices and wages push a level top to and fro, and they leave a corner where it is.
 
@@ -892,7 +892,7 @@ At the best place the first factor is 0. So to first order it does not matter ho
 
 **Check.** For (b), the forecast misses by 135 · 0.01 = 1.35, the square term. ✓
 
-**Answer:** (a) $$20v^3/(v - u)$$ at v = 1.5u is 135u². (b) 226.8 against 228.15. (c) 233.3. (d) Both derivatives are 270u, because at the best place the detour over v contributes 0. (e) It rises by at most 30,000 dollars, and by nearly that much.
+**Answer:** (a) $$20v^3/(v - u)$$ at v = 1.5u is 135u². (b) 226.8 against 228.15. (c) 233.3. (d) Both derivatives are 270u, because at the best place the detour over v contributes 0. (e) It rises by at most 30,000 dollars, and by nearly that much if one cent is a small change of the price.
 
 </details>
 
@@ -1007,7 +1007,7 @@ $$k_{\max} = \frac{60}{2e \cdot 0.034} = 324.6$$
 
 The paper prints 324, which is right. With 0.186 it would have been 328. The author worked with the formula and not with the rounded number, which is a good habit.
 
-{% include figure.html name="max-aloha" caption="Left: the useful share S of the channel against the traffic G. It has its maximum at a traffic of one half. The level lines belong to 200, 300 and 324 users, and each of the first two cuts the curve twice. Right: the same curve as the paper draws it, with the traffic upwards. The paper shows the thick part only, which ends with a vertical direction. The thin part is missing in it." %}
+{% include figure.html name="max-aloha" caption="Left: the useful share S of the channel against the traffic G. It has its maximum at a traffic of one half. The level lines belong to 200, 300 and 324 users, and each of them cuts the curve twice, the last one so close to the top that the picture cannot show it. Right: the same curve as the paper draws it, with the traffic upwards. The paper shows the thick part only, which ends with a vertical direction. The thin part is missing in it." %}
 
 **A maximum seen from the side.** The paper plots the traffic *against* the utilization. That is the inverse function, and its curve is ours with the axes exchanged. Where S(G) is level, the inverse is vertical, by the rule for inverse functions in lesson 9.7: its slope would be one over 0. So in the paper's figure the maximum does not look like a hilltop. It looks like a wall at S = 0.184. When a plotted curve runs into a vertical line, ask which quantity has a maximum there.
 

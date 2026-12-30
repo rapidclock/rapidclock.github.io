@@ -34,7 +34,7 @@ There is one, and it is Chen's. At the end of this lesson you can say what it is
 
 ### Step 1: Two walls that leave room for one number
 
-Take Ana's columns. The depth grows with x, so in each piece the smallest depth is at its left end and the largest at its right end. Columns with the smallest depth stay inside the hollow. Columns with the largest depth stick out of it. For n pieces, the sum of the squares from [lesson 5.3](/math/advanced-algebra/sums-worth-knowing/) gives both sums as formulas:
+Take Ana's columns. The depth grows with x, so in each piece the smallest depth is at its left end and the largest at its right end. Columns with the smallest depth stay inside the hollow. Columns with the largest depth stick out of it. With n pieces, the cut number k is at 6k/n, and the depth there is (6k/n)²/12 = 3k²/n². Times the width 6/n that makes 18k²/n³. The upper sum adds this up for k from 1 to n, the lower sum for k from 0 to n − 1. The sum of the squares from [lesson 5.3](/math/advanced-algebra/sums-worth-knowing/) turns both into formulas:
 
 $$\begin{aligned} \text{lower}_n &= 6\left(1 - \tfrac1n\right)\left(1 - \tfrac1{2n}\right) \\[4pt] \text{upper}_n &= 6\left(1 + \tfrac1n\right)\left(1 + \tfrac1{2n}\right) \end{aligned}$$
 
@@ -51,7 +51,7 @@ Turn that round, and you have a definition. You do not need to know beforehand w
 
 > The **definite integral** of f from a to b is the one number that is at least as large as every lower sum and at most as large as every upper sum. If there is only one such number, f is called **integrable** from a to b.
 
-A **lower sum** takes the smallest value of f in each piece, an **upper sum** the largest. The pieces do not have to be equal.
+A **lower sum** takes the smallest value of f in each piece, an **upper sum** the largest. (A function with jumps may come as close as you like to a value in a piece and not reach it. Then take the least upper bound of [lesson 8.9](/math/limits-and-continuity/what-the-real-numbers-guarantee/) for the largest value, and the greatest lower bound for the smallest.) The pieces do not have to be equal.
 
 {% include figure.html name="di-squeeze" caption="The hollow turned over, so that depth points up. With 6 pieces and with 24. The dark part is certainly inside, the light blocks are the doubt. All the blocks together fit into one column, as wide as one piece." %}
 
@@ -101,7 +101,7 @@ Keep this trick in mind. The integral of a root is hard to get at from its own s
 
 The blocks between the walls have to vanish. When do they?
 
-**A function without jumps has one, always.** On a closed stretch a continuous function changes only a little inside a short piece, and "short" can be chosen for the whole stretch at once. The next section turns this into a proof.
+**A continuous function on a closed stretch has one, always.** It changes only a little inside a short piece, and "short" can be chosen for the whole stretch at once. The next section turns this into a proof.
 
 **A function with a few jumps has one too.** At a jump of the size J, the piece that contains it leaves a block of the height J, however narrow the piece is. But its *area* is J times the width, and that goes to 0. A price list with steps, a lamp that is switched on and off: no trouble at all. It does not even matter which value the function takes at the jump itself, because one single place has no width.
 
@@ -145,7 +145,7 @@ The widths are negative when you walk to the left. With this, the third rule hol
 
 $$m\,(b - a) \;\le\; \int_a^b f\,dx \;\le\; M\,(b - a)$$
 
-This is the rule for a quick estimate, and it needs no formula for the integral. And from $$-\lvert f\rvert \le f \le \lvert f\rvert$$ follows $$\left\lvert\int f\,dx\right\rvert \le \int \lvert f\rvert\,dx$$: the net change is never larger than the total.
+This is the rule for a quick estimate, and it needs no formula for the integral. It holds for a < b. With the limits the other way round both sides change their sign, and "at most" becomes "at least". And from $$-\lvert f\rvert \le f \le \lvert f\rvert$$ follows $$\left\lvert\int f\,dx\right\rvert \le \int \lvert f\rvert\,dx$$: the net change is never larger than the total.
 
 **Mirrors.** From −a to a, an odd function has the integral 0, because the two halves cancel. An even function has twice the integral of the right half. Look for this *before* you compute. It often saves the whole calculation.
 
@@ -187,7 +187,7 @@ Is there a number between all lower and all upper sums? Every lower sum is at mo
 
 $$b,\quad bq,\quad bq^2,\quad bq^3,\quad \dots$$
 
-These cuts never reach 0, so there are infinitely many pieces. That is no trouble. A geometric series adds them all. The piece from $$bq^{k+1}$$ to $$bq^k$$ has the width $$bq^k(1 - q)$$, and at its right end the height $$(bq^k)^p$$. So the column is worth
+These cuts never reach 0, so there are infinitely many pieces. That is no trouble. If you stop after m of them, one piece is left, from 0 to $$bq^m$$. Its column is at most $$(bq^m)^p$$ high, so it is worth at most $$(bq^m)^{p+1}$$, and that goes to 0 as m grows. A geometric series adds all the others. The piece from $$bq^{k+1}$$ to $$bq^k$$ has the width $$bq^k(1 - q)$$, and at its right end the height $$(bq^k)^p$$. So the column is worth
 
 $$b^p q^{kp} \cdot b q^k (1 - q) = b^{p+1}(1 - q)\,\bigl(q^{p+1}\bigr)^k$$
 
@@ -251,7 +251,7 @@ The night has between 144 + 36 = 180 and 144 + 50.94 = 194.94 degree-hours. The 
 
 (c) A night saves between 45.00 and 48.80 euros, a season between 5,400 and 5,856. The blanket has paid for itself after 15,000/5,856 = 2.6 seasons at the earliest and 15,000/5,400 = 2.8 at the latest. In the third summer, in any case.
 
-**Close.** The saving can be at most two thirds of the loss at night. The loss at night is at most 3.75 · 194.94 = 731, and two thirds of that is 488. ✓ And the night takes more than half of the daily 1,080, because it is the cold half. 731 is about two thirds. ✓
+**Close.** Divide the degree-hours by the twelve hours: the mean difference in the night lies between 180/12 = 15 and 194.94/12 = 16.2 degrees. It has to lie between the 12 degrees at 22 o'clock and the 18 at 4 o'clock, and under a dome nearer to the 18. ✓ And the night takes more than half of the daily 1,080 kilowatt-hours, because it is the cold half. It takes at most 3.75 · 194.94 = 731, about two thirds. ✓
 
 The exact value of C is 24/π = 7.64, and you will find it in two lines in the next lesson. The decision did not need it. It needed a guarantee, and that came from a triangle and two tangents.
 
@@ -270,7 +270,7 @@ The force that is left after the weight, times the time, is what gives the body 
 - (a) From 0 to 0.30 the plate shows less than the weight. What does the negative area mean?
 - (b) Find the integral of force − 700 from 0 to 0.70.
 - (c) Find the take-off speed and the height of the jump, v²/(2 · 9.8).
-- (d) The plate has an offset: it shows 10 newtons too little all the time, also while the jumper stands still at the beginning, and nobody corrects it. How much height is lost?
+- (d) Suppose that the plate had an offset. It shows 10 newtons too little all the time, so the list would begin with 690. The laboratory does not notice, and still subtracts the 700 that it knows from a bathroom scale. How much height is lost?
 
 <details class="check" markdown="1">
 <summary>Part (a): the negative area</summary>
@@ -348,7 +348,7 @@ That is 2.16 euros more, every day.
 
 (d) 2 · (0.60 − 0.10) = 1.00 euro each time.
 
-**How to notice.** There are three signs. The units: ∫p dt has the unit euros times hours per kilowatt-hour, and nobody has a use for that. An extreme case: if the family used electricity only between 17 and 21 o'clock, each kilowatt-hour would cost 60 cents, whatever the average says. And the question "when would it be right?": the integral of a product is the product of one mean and the other integral if one of the two is *constant*. As soon as both go up at the same time, the product is larger.
+**How to notice.** There are three signs. The units: ∫p dt has the unit euros times hours per kilowatt-hour, and nobody has a use for that. An extreme case: if the family used electricity only between 17 and 21 o'clock, each kilowatt-hour would cost 60 cents, whatever the average says. And the question "when would it be right?": the integral of a product is the product of one mean and the other integral if one of the two is *constant*. If both are high at the same hours, the true cost is larger than that. If one is high when the other is low, it is smaller.
 
 **Close.** The three numbers 0.30, 0.44 and 0.60 are all "the price of electricity". Before you use a mean of somebody else, ask what it was weighted with. The same trap lies between the average speed of the wind and its average force, and between the average class size that a school reports and the one that its pupils sit in.
 
@@ -356,7 +356,7 @@ That is 2.16 euros more, every day.
 
 ## What people get wrong
 
-**Multiplying integrals.** ∫fg is not ∫f · ∫g, and not mean times integral either. **How to notice:** put f = g = 1 on a stretch of the length 2. The left side is 2, the right side is 4.
+**Multiplying integrals.** ∫fg is not ∫f · ∫g, and not mean times integral either. **How to notice:** put f = g = 1 on a stretch of the length 2. The left side is 2, the right side is 4. Mean times integral passes this test. For that one take f = g = x from 0 to 1: the left side is ⅓, and mean times integral is ½ · ½ = ¼.
 
 **Taking the integral for the area when the curve goes below the axis.** $$\displaystyle\int_0^{2\pi}\sin x\,dx = 0$$, and nobody would paint that with an empty tin. **How to notice:** find the zeros of f before you integrate. If there is one inside the stretch, decide which question was asked.
 
@@ -364,9 +364,9 @@ That is 2.16 euros more, every day.
 
 **Carrying the letter out of the integral.** "∫ x² dx from 0 to 3 is x³/3." **How to notice:** the result of a definite integral contains only the limits and the constants. If the running letter is still there, something is not finished.
 
-**Using symmetry with limits that are not symmetric.** An odd function gives 0 from −a to a, and not from 0 to a or from −1 to 3. **How to notice:** fold the picture along the vertical axis. Both halves must cover each other completely.
+**Using symmetry with limits that are not symmetric.** An odd function gives 0 from −a to a, and not from 0 to a or from −1 to 3. **How to notice:** fold the x axis at 0. The two ends of the stretch must fall on each other.
 
-**Moving the function without moving the limits.** The integral of $$\sqrt{x}$$ from 1 to 4 is not that of $$\sqrt x$$ from 0 to 3. **How to notice:** the root is higher on the second stretch, so by comparison the two cannot be equal.
+**Moving the limits without moving the function.** The integral of $$\sqrt{x}$$ from 1 to 4 is not that of $$\sqrt x$$ from 0 to 3. **How to notice:** step by step, the root is higher on the way from 1 to 4 than on the way from 0 to 3, so by comparison the two cannot be equal.
 
 **Forgetting to flip the sign.** If the limits are exchanged, the sign changes. **How to notice:** for a positive function and a lower limit *above* the upper one, the integral must be negative.
 
@@ -506,7 +506,7 @@ So it is $$\displaystyle\int_0^1 \frac{1}{1 + x^2}\,dx$$. This lesson has no val
 
 (b) True. Suppose that f is positive at one place, with the value v. Because f is continuous, it is above v/2 on a short piece around this place. That piece alone gives a lower sum above 0, and nothing negative can make up for it.
 
-(c) False. f = 10 on a short piece and 0 elsewhere, g = 1.
+(c) False. From 0 to 1 take f = 10 up to 0.2 and 0 after it, and g = 1. The integrals are 2 and 1, and yet f is smaller than g on four fifths of the way.
 
 (d) True. x³ is odd and cos x is even, so the product is odd: it changes its sign when x does. And the limits are symmetric.
 
@@ -800,7 +800,7 @@ You have just proved it. It is the hollow of this lesson a third time: one regio
 
 (c) The diagonal has the area ½ below it. So Gini = 2 · (AUC − ½) = 2 · AUC − 1.
 
-(d) The first finds half of the ill without a single false alarm. After that it is no better than coins. Take it when a false alarm is terrible, for example before an operation. The second misses nobody, at the price of raising a false alarm for half of the well. Take it for a first check, when it must not miss anybody and a second test will follow. The two areas are equal, and the two tests are not. The mean over all possible thresholds forgets which threshold you are going to use.
+(d) The first finds half of the ill without a single false alarm. After that it is no better than coins. Take it when a false alarm is terrible, for example before an operation. The second misses nobody, at the price of raising a false alarm for half of the well. Take it for a first check, when it must not miss anybody and a second test will follow. The two areas are equal, and the two tests are not. By Step 7 the area is a mean: the share of the ill that are found, averaged over all shares of false alarms from 0 to 1. It forgets which share of false alarms you can afford.
 
 (e) The trapezoid ends in the corner, and the corner lies N to the right and **P** high. So the third entry must be P. As printed, the program takes N for the height. In the example there are 10 of each kind, and the two letters have the same value.
 

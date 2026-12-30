@@ -1015,7 +1015,7 @@ def _():
 
 @figure("seq-def")
 def _():
-    f = Fig(660, 310, "The first 30 terms of a sequence as dots. A dashed line marks the limit L and a shaded band around it marks the tolerance. The early dots swing far above and below the band. Two early dots happen to fall inside the band, and the dots after them leave it again. From the index N on, marked by an upright dashed line, every dot lies inside the band.")
+    f = Fig(660, 310, "The first 30 terms of a sequence as dots. A dashed line marks the limit L and a shaded band around it marks the tolerance. The early dots swing far above and below the band. Three early dots happen to fall inside the band, one at a time, and the dots after them leave it again. From the index N on, marked by an upright dashed line, every dot lies inside the band.")
     ax = Axes(f, (60, 30, 560, 236), (0, 31), (0, 4), grid=0, ticks=(5, 1), xname="", yname="", tick_labels=False)
     L, eps = 2.0, 0.3
     term = lambda n: L + 1.9 * math.cos(0.83 * n + 0.4) * 0.9 ** n  # noqa: E731

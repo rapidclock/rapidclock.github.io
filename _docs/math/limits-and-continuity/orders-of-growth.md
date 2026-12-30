@@ -80,7 +80,7 @@ Try the rule on the delivery firm. Divide the steps of method B by the trips of 
 
 The quotient goes to 0, and Step 2 will prove it. So B is of smaller order than A. Look at the first column, though. For five stops method B needs 13 times as many steps as method A. "Of smaller order" is a statement about a limit. It says who is ahead from some point on, and nothing about where that point lies. Here it lies at 8 stops.
 
-There is one more thing that the quotient says, and it is the reason why the order matters more than anything else in the long run. Suppose f is of smaller order than g, and somebody gives the method with cost g a machine that is K times faster. Its cost becomes g divided by K, and the quotient becomes K times what it was. K times something that goes to 0 still goes to 0. **A faster machine, a better programmer or a smarter compiler changes a constant factor. No constant factor changes an order.** The manager's thousand is a constant factor.
+There is one more thing that the quotient says, and it is the reason why the order matters more than anything else in the long run. Suppose f is of smaller order than g, and somebody gives the method with cost g a machine that is K times faster. Its cost becomes g divided by K, and the quotient becomes K times what it was. K times something that goes to 0 still goes to 0. **A faster machine, tighter code or a smarter compiler changes a constant factor. No constant factor changes an order. Only a different method does.** The manager's thousand is a constant factor.
 
 Two warnings before going on.
 
@@ -130,7 +130,7 @@ The table has $$\log_2 n$$ where the ladder has $$\ln n$$. For the order it make
 | --- | --- | --- | --- | --- | --- | --- |
 | $$(\ln n)^3$$ divided by $$\sqrt n$$ | 3.9 | 10.4 | 2.6 | 1.3 | 0.63 | 0.12 |
 
-The root does win, from about 24 million on. Up to there the "smaller" function is the larger one, at its worst by a factor of almost eleven.
+The root does win, from about 24 million on. From n = 4 up to there the "smaller" function is the larger one, at its worst by a factor of almost eleven.
 
 {% include figure.html name="ord-late" caption="The quotient of the cube of the logarithm by the square root. The scale along the bottom multiplies by 10 at each mark. The quotient goes to 0, as the ladder says, but first it climbs to almost 11, and it falls below 1 only beyond 24 million." %}
 
@@ -148,7 +148,7 @@ It can be far worse. The exponential $$1.01^n$$ beats the power $$n^{100}$$, as 
 
 $$n! \;\sim\; \sqrt{2\pi n}\,\left(\frac{n}{e}\right)^{n}$$
 
-which Stage 11 proves. On the left stands a product of n factors. On the right stand one power and one root, which a pocket calculator can work out for n = 1,000.
+which Stage 11 proves. On the left stands a product of n factors. On the right stand one power and one root. Even for n = 1,000 a pocket calculator can handle them, through the logarithm: $$\log_{10}$$ of the right side is $$1000 \cdot \log_{10}\tfrac{1000}{e} + \tfrac12 \log_{10}(2000\pi) = 2567.6$$. (The power itself has too many digits for its display.)
 
 | n | $$n!$$ | Stirling's formula | quotient | difference |
 | --- | --- | --- | --- | --- |
@@ -290,7 +290,7 @@ In this form the language states almost every approximation of physics and engin
 | $$e^h = 1 + h + O(h^2)$$ | proved in the next section |
 | $$\ln(1 + h) = h + O(h^2)$$ | the cage of lesson 8.5 |
 | $$\sin h = h + O(h^3)$$ | the cage of lesson 6.14 |
-| $$\cos h = 1 - \tfrac{h^2}{2} + O(h^4)$$ | from the line above |
+| $$\cos h = 1 - \tfrac{h^2}{2} + O(h^4)$$ | from the line above, with $$\cos h = 1 - 2\sin^2\tfrac{h}{2}$$ |
 
 The first two are cases of one rule, $$(1 + h)^a = 1 + a\,h + O(h^2)$$, with a = −1 and −h in place of h, and with a = ½. Lesson 4.6 used it as the rule for small changes, and Stage 9 proves it for every exponent a.
 
@@ -300,7 +300,7 @@ Take the two ways of estimating a rate that lesson 8.1 met. The quantity is $$t^
 
 $$\frac{(2 + h)^3 - 8}{h} = 12 + 6h + h^2 \qquad\qquad \frac{(2 + h)^3 - (2 - h)^3}{2h} = 12 + h^2$$
 
-The error of the first is $$6h + h^2$$, which is $$\Theta(h)$$. The error of the second is $$h^2$$. At h = 0.01 that is 0.0601 against 0.0001. Lesson 8.1 found by trial that putting the moment in the middle helps, and the reason is an order.
+The error of the first is $$6h + h^2$$, which is $$\Theta(h)$$. The error of the second is $$h^2$$. At h = 0.01 that is 0.0601 against 0.0001. Lesson 8.1 proved that the moment in the middle gives the exact speed when the speed changes evenly. For any other motion it is no longer exact, and it still helps, because its error is of a higher order.
 
 **The speed of a sequence.** Lesson 8.5 asked whether a sequence converges. The same signs say how fast, and the ladder for the errors decides whether a method can be used at all. The table takes five orders that the error after n steps can have, and counts the steps that ten correct digits cost.
 
@@ -318,15 +318,15 @@ In the fourth row every step multiplies the error by a fixed factor, so every st
 
 ## Where the formula comes from
 
-The whole ladder hangs on one inequality, and the inequality comes from lesson 8.5.
+The middle of the ladder, where powers meet logarithms and exponentials, hangs on one inequality, and the inequality comes from lesson 8.5. The factorials at the top get an argument of their own.
 
 **One inequality.** For every real number x,
 
 $$e^x \ge 1 + x$$
 
-Lesson 8.5 defined $$e^x$$ as the limit of $$\left(1 + \tfrac{x}{n}\right)^n$$. Bernoulli's inequality (lesson 5.5) says $$(1 + u)^n \ge 1 + n\,u$$ for every u from −1 upward. Put $$u = \tfrac{x}{n}$$, which is at least −1 as soon as n is at least −x. Then every term from there on satisfies $$\left(1 + \tfrac{x}{n}\right)^n \ge 1 + x$$, and a limit keeps "at least".
+Lesson 8.5 showed that $$e^x$$ is the limit of $$\left(1 + \tfrac{x}{n}\right)^n$$. Bernoulli's inequality (lesson 5.5) says $$(1 + u)^n \ge 1 + n\,u$$ for every u from −1 upward. Put $$u = \tfrac{x}{n}$$, which is at least −1 as soon as n is at least −x. Then every term from there on satisfies $$\left(1 + \tfrac{x}{n}\right)^n \ge 1 + x$$, and a limit keeps "at least".
 
-{% include figure.html name="ord-tangent" caption="The exponential curve and the line 1 + x. They touch at x = 0, and everywhere else the curve lies above the line. Every rung of the ladder comes from this picture." %}
+{% include figure.html name="ord-tangent" caption="The exponential curve and the line 1 + x. They touch at x = 0, and everywhere else the curve lies above the line. The rungs between logarithms, powers and exponentials come from this picture." %}
 
 **The exponential beats every power.** Let k be a whole number and x positive. Split the exponent into k + 1 equal parts and use the inequality on each part.
 
@@ -414,7 +414,7 @@ Method A. Each further stop multiplies the number of trips by the new n. From 15
 
 (d) If the cost is a power $$n^k$$, a machine that is K times faster multiplies the reach by $$K^{1/k}$$. If the cost is an exponential $$c^n$$, the machine adds $$\log_c K$$ to the reach, and it adds the same amount whether the reach was 25 or 2,500. If the cost is a factorial, it adds about $$\tfrac{\ln K}{\ln n}$$, and so less and less.
 
-**Close.** Check the direction with something more extreme. Suppose machines become a thousand times faster three times in a row, which is a factor of $$10^9$$. Method C then reaches $$25 \cdot \sqrt{10^9}$$, about 790,000 stops. Method B reaches 52, and method A reaches 22. Under a power law, speed multiplies what you can do. Under an exponential, each thousandfold adds the same nine or ten. Under a factorial it adds two, and later one. That is what the manager's note overlooked, and no table is needed to see it once the order is known.
+**Close.** Check the direction with something more extreme. Suppose machines become a thousand times faster three times in a row, which is a factor of $$10^9$$. Method C then reaches $$25 \cdot \sqrt{10^9}$$, about 790,000 stops. Method B reaches 52, and method A reaches 22. Under a power law, speed multiplies what you can do. Under an exponential, each thousandfold adds the same nine or ten. Under a factorial it adds two or three here (17, 19, 22 stops), and only one once the tours are longer than about 32 stops. That is what the manager's note overlooked, and no table is needed to see it once the order is known.
 
 ### Example 2: Your move. One vote in a million
 
@@ -503,7 +503,7 @@ A shift from 50% to 51% takes the chance from one in 1,250 to one in a number wi
 
 {% include figure.html name="ord-vote" caption="The chance of a tie against the number of voters, for four coins. Both scales multiply by a fixed factor at each mark, so a power law is a straight line. Only the fair coin gives one. Every other coin bends away downward, the sooner the less fair it is." %}
 
-**Close.** The result of (c) is as good as its two assumptions, an exactly fair coin and independent voters, and (e) shows how much rests on the first. A formula that is asymptotically right for one value of a parameter can be wrong by ninety orders of magnitude for a neighbouring value. Before you use an asymptotic formula, ask what it assumes and move the assumption a little.
+**Close.** The result of (c) is as good as its two assumptions, an exactly fair coin and independent voters, and (e) shows how much rests on the first. A formula that is asymptotically right for one value of a parameter can be wrong by 87 orders of magnitude for a neighbouring value. Before you use an asymptotic formula, ask what it assumes and move the assumption a little.
 
 ### Example 3: Off the usual path. The Sun pulls harder, and the Moon makes the tides
 
@@ -528,7 +528,7 @@ $$\text{Moon: } \frac{6.674 \cdot 10^{-11} \cdot 7.342 \cdot 10^{22}}{(3.844 \cd
 
 in newtons per kilogram. The Sun pulls 179 times as hard as the Moon. So the Sun should raise tides 179 times as high, and the Moon should hardly count.
 
-It is the other way round. On every coast the high water follows the Moon. It comes twice in 24 hours and 50 minutes, which is the time from one passage of the Moon to the next.
+It is the other way round. On nearly every coast the high water follows the Moon. On most it comes twice in 24 hours and 50 minutes, which is the time from one passage of the Moon to the next. (The shape of a sea basin can change the pattern. Parts of the Gulf of Mexico have one high water a day.)
 
 **The wrong turn.** A pull does not raise a tide. The pull on the centre of the Earth makes the whole Earth fall towards the Sun, or the Moon, water and all. The sea rises because the water on the near side is a little closer than the centre and is pulled a little more. What counts is the *difference* between the pull at the surface and the pull at the centre. That is a difference of two almost equal quantities, and Step 5 warned about those: the leading parts cancel, and the answer lives in what is left.
 
@@ -692,7 +692,7 @@ A quantity with the limit $$\tfrac12$$ has the quotient 1 with $$\tfrac12$$. Yes
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) Near 0 the higher power is the smaller one, and $$e^{-1/h}$$ is below every power. The logarithm is beaten by every power, so $$h \ln \tfrac1h$$ is larger than h, and smaller than $$\sqrt h$$: their quotient is $$\sqrt h \cdot \ln \tfrac1h$$, which is $$\tfrac{\ln t}{\sqrt t}$$ with $$t = \tfrac1h$$ and goes to 0.
+(a) Near 0 the higher power is the smaller one, and $$e^{-1/h}$$ is below every power. The quotient of $$h \ln \tfrac1h$$ by h is $$\ln \tfrac1h$$, which passes every bound, so $$h \ln \tfrac1h$$ is larger than h. And it is smaller than $$\sqrt h$$, because the logarithm is beaten by every power: their quotient is $$\sqrt h \cdot \ln \tfrac1h$$, which is $$\tfrac{\ln t}{\sqrt t}$$ with $$t = \tfrac1h$$ and goes to 0.
 
 $$e^{-1/h} \prec h^3 \prec h^2 \prec h \prec h \ln \tfrac1h \prec \sqrt h$$
 
@@ -783,7 +783,9 @@ The text below the table says:
 
 (c) An O is a ceiling with an unnamed constant. Read strictly, the table allows a recurrent layer that costs far less than $$n\,d^2$$, and it allows the two hidden constants to differ by a factor of a hundred. For "faster when n is smaller than d" two more things are needed: both entries must be floors as well, so Θ, and the two constants must be about equal.
 
-Here both hold, and a reader who knows the layers can check it. A self-attention layer compares every position with every other, which is $$n^2$$ pairs, and each comparison multiplies d numbers pairwise. A recurrent layer takes n steps and multiplies a table of d by d numbers with a list of d numbers at each step. Those counts are exact up to small factors. So the authors mean Θ and write O, as is common, and the crossing "at n = d" is right as an order of magnitude and not as an exact point.
+Do they hold here? A reader who knows the layers can count. A recurrent layer takes n steps and multiplies a table of d by d numbers with a list of d numbers at each step: $$n\,d^2$$, up to a small factor. Self-attention compares every position with every other, which is $$n^2$$ pairs, and each comparison multiplies d numbers pairwise: $$n^2 d$$, up to a small factor. For these two counts the authors mean Θ and write O, as is common, and the crossing "at n = d" is right as an order of magnitude.
+
+But the attention layer that the paper describes does more than compare. Before and after the comparing it multiplies the list of every position with tables of d by d numbers, four times in all. That is about $$4\,n\,d^2$$ further multiplications, and the table does not mention them. The whole layer is of the order $$n^2 d + n\,d^2$$. For n below d the second term is the larger one, and then the two layers cost the same up to a constant. So the quoted sentence is right about the comparing alone. What attention really gains for short sentences stands in the next column: no step has to wait for another.
 
 (d) $$O(1)$$ is "at most a constant": a quantity that stays below a fixed bound however large n gets. In the second column it says that the number of steps that must wait for one another does not grow with the length of the sequence.
 
@@ -793,7 +795,7 @@ In the third row k is not a fixed number. It is a parameter of the layer, like n
 
 **Check.** $$40^2 = 1600$$, $$512^2 = 262{,}144$$, $$4096^2 \cdot 512 = 8{,}589{,}934{,}592$$ and $$4096 \cdot 262{,}144 = 1{,}073{,}741{,}824$$. Their quotient is exactly 8.
 
-**Answer:** (a) $$\tfrac{n}{d}$$, below 1 when n is below d. (b) 12.8 times cheaper at n = 40, 8 times dearer at n = 4,096. (c) Ceilings only. The sentence needs Θ and equal constants, and both are roughly true. (d) Bounded by a constant, and k is a variable of the table. (e) Times 4 and times 2. Cheaper when r is below n.
+**Answer:** (a) $$\tfrac{n}{d}$$, below 1 when n is below d. (b) 12.8 times cheaper at n = 40, 8 times dearer at n = 4,096. (c) Ceilings only. The sentence needs Θ and about equal constants. Both are roughly true for the comparing, and not for the whole layer, which also costs a multiple of $$n\,d^2$$. (d) Bounded by a constant, and k is a variable of the table. (e) Times 4 and times 2. Cheaper when r is below n.
 
 </details>
 
@@ -849,7 +851,7 @@ $$\pi(x) \sim \frac{x}{\ln x}$$
 
 The quotient goes towards 1, and the difference grows. The theorem is of the second kind, and it says nothing about the difference.
 
-(b) The excess over 1 is 0.161, 0.084, 0.054. And $$\tfrac{1}{\ln x}$$ is 0.145, 0.072, 0.048. The two are close: the relative error of the formula is itself about $$\tfrac{1}{\ln x}$$, and that goes to 0 very slowly. For 1% one needs $$\ln x \approx 100$$, so $$x \approx e^{100} \approx 10^{43}$$. No count of primes will ever reach that far. The theorem is true, and as an approximation the bare formula is poor for every x that anybody can use.
+(b) The excess over 1 is 0.161, 0.084, 0.054. And $$\tfrac{1}{\ln x}$$ is 0.145, 0.072, 0.048. The two are close: the relative error of the formula is itself about $$\tfrac{1}{\ln x}$$, and that goes to 0 very slowly. For 1% one needs $$\ln x \approx 100$$, so $$x \approx e^{100} \approx 10^{43}$$. No count of primes has come near that. The theorem is true, and the bare formula is still off by more than 1% wherever it has been compared with a count. It becomes good only for numbers as long as those of part (d): at $$10^{300}$$ the same pattern gives an error of $$\tfrac{1}{691}$$, about 0.15%.
 
 (c)
 
@@ -915,7 +917,7 @@ The best error is of the order $$\varepsilon^{2/3}$$: about 11 of the 16 digits.
 
 (e) At $$h = 10^{-12}$$ the errors are $$8.9 \cdot 10^{-5}$$ and $$3.3 \cdot 10^{-5}$$. Four digits are right, where h = 10⁻⁵ would have given eleven. With a step that is too small the rounding error is the whole error.
 
-**Check.** The table has its smallest one-sided error at $$h = 10^{-8}$$ and its smallest symmetric error at $$h = 10^{-5}$$, where (c) and (d) put them. The errors in the table stay below the bounds, as they must: the bounds are for the worst case of the rounding.
+**Check.** The table has its smallest one-sided error at $$h = 10^{-8}$$ and its smallest symmetric error at $$h = 10^{-5}$$, where (c) and (d) put them. From $$h = 10^{-8}$$ down, where rounding rules, the errors in the table stay below the bounds, as they should: the bounds are for the worst case of the rounding. In the first row the one-sided error, 0.052, is a little above $$\tfrac{h}{2} = 0.05$$. That is the next term, about $$\tfrac{h^2}{6}$$, which the word "about" in (c) has left out.
 
 **Answer:** (a) $$\sim \tfrac{h}{2}$$ and $$\sim \tfrac{h^2}{6}$$. (b) Rounding, of the order $$\tfrac{\varepsilon}{h}$$. (c) $$h = 2 \cdot 10^{-8}$$, best error of the order $$\sqrt\varepsilon$$. (d) $$h = 8.4 \cdot 10^{-6}$$, best error of the order $$\varepsilon^{2/3}$$. (e) Only four digits are right.
 
@@ -961,7 +963,7 @@ The third uses the two means of lesson 8.5. Gauss knew it, and Eugene Salamin an
 
 Second road: 0.141593, 0.035764, 0.008964, 0.002242, 0.000561. Each doubling of n divides the error by 4.0, so the order is $$\tfrac{1}{n^2}$$. The error times n² is 5.10, 5.15, 5.16, 5.17, 5.17: the error is asymptotically equal to $$\tfrac{5.17}{n^2}$$.
 
-Third road: the errors are $$1.0 \cdot 10^{-3}$$, $$7.4 \cdot 10^{-9}$$ and $$1.8 \cdot 10^{-19}$$. Each is about the square of the one before, up to a factor. The number of correct digits doubles: 3, 8, 19.
+Third road: the errors are $$1.0 \cdot 10^{-3}$$, $$7.4 \cdot 10^{-9}$$ and $$1.8 \cdot 10^{-19}$$. Each is even smaller than the square of the one before, by a factor of about 140 and then 300. The number of correct digits a little more than doubles: 3, 8, 19.
 
 (b) First road: $$\tfrac1n < 10^{-10}$$ needs ten thousand million terms. Second road: $$\tfrac{5.17}{n^2} < 10^{-10}$$ needs n above 227,000, which the doubling reaches at $$6 \cdot 2^{16} = 393{,}216$$ corners, after 16 doublings. Third road: three steps, with nine places to spare.
 
@@ -1036,7 +1038,7 @@ Group instead as lesson 5.4 did: 1, then $$\tfrac12$$ and $$\tfrac13$$, then $$\
 
 $$\frac{m}{2} \;<\; H_n \;\le\; m + 1 \qquad \text{with } m = \log_2 n$$
 
-That is $$\Theta(\log n)$$. Every group weighs about the same, so the sum is of the order of the number of groups.
+For an n between $$2^m$$ and $$2^{m+1}$$ use that the sums rise: $$H_n$$ lies between $$\tfrac{m}{2}$$ and m + 2, while $$\log_2 n$$ lies between m and m + 1. So for every n from 2 on, $$\tfrac14 \log_2 n \le H_n \le 3 \log_2 n$$, and that is $$\Theta(\log n)$$. Every group weighs about the same, so the sum is of the order of the number of groups.
 
 (d) By the formula for the geometric sum (lesson 5.2) the sum is $$\tfrac{c^{n+1} - 1}{c - 1}$$ when c is not 1.
 
@@ -1083,7 +1085,7 @@ Jack Edmonds, "Paths, Trees, and Flowers", Canadian Journal of Mathematics, volu
 
 The paper solves a problem about pairing. Take a number of points, called vertices, and join some pairs of them by lines, called edges. Think of people, with an edge between two who are willing to share an office. A matching is a set of edges of which no two meet the same vertex: a way to fill offices so that nobody sits in two. The task is to find a matching with as many edges as possible. (Stage 19 works with such graphs. Nothing about them is needed here.)
 
-Before Edmonds describes his method, he stops for a section that he calls "Digression". It has no formula in it. It is the place where the idea of this lesson entered the study of algorithms: that a method should be judged by the order of its cost, and that the line that matters runs between the powers and the exponentials. The signs O and Θ were not yet in use for this, and [the lab of this stage](/math/limits-and-continuity/paper-lab/) reads the paper that introduced them. Edmonds has to say everything in words.
+Before Edmonds describes his method, he stops for a section that he calls "Digression". It has no formula in it. It is one of the two places where the idea of this lesson entered the study of algorithms (the other is a paper by Alan Cobham, printed in the same year): that a method should be judged by the order of its cost, and that the line that matters runs between the powers and the exponentials. The sign O was not yet in common use for this, and Θ did not exist. [The lab of this stage](/math/limits-and-continuity/paper-lab/) reads the paper of 1976 that settled what O, Ω and Θ mean. Edmonds has to say everything in words.
 
 > There is an obvious finite algorithm, but that algorithm increases in difficulty exponentially with the size of the graph. It is by no means obvious whether or not there exists an algorithm whose difficulty increases only algebraically with the size of the graph.
 
@@ -1124,9 +1126,9 @@ On a machine that does a million steps in a second, which only the fastest machi
 
 *"Exponentially" is used loosely.* The last computation shows it. Edmonds, like many authors after him, says "exponential" for everything above the powers. When a paper says that a cost is exponential, it may mean $$2^n$$, or $$n!$$, or $$2^{\sqrt n}$$. If the exact rung matters to you, look for the formula.
 
-*"An upper bound on the order."* The claim is a ceiling: in today's signs, $$F(n) = O(n^4)$$. Edmonds does not say that $$n^4$$ steps are ever needed, and they are not. Harold Gabow organised the same method in 1976 so that it needs $$O(n^3)$$ steps, and in 1980 Silvio Micali and Vijay Vazirani gave a method with $$O(\sqrt{n} \cdot m)$$ steps for a graph with m edges. Neither result contradicts the sentence of 1965. A ceiling can be lowered by a better argument. It cannot be refuted by one.
+*"An upper bound on the order."* The claim is a ceiling: in today's signs, $$F(n) = O(n^4)$$. Edmonds does not say that his method ever takes $$n^4$$ steps. And for the problem, that many are not needed. Harold Gabow organised the same method in 1976 so that it needs $$O(n^3)$$ steps, and in 1980 Silvio Micali and Vijay Vazirani gave a method with $$O(\sqrt{n} \cdot m)$$ steps for a graph with m edges. Neither result contradicts the sentence of 1965. They are ceilings for other ways of doing the work. Even for one and the same method, a better argument can lower a ceiling, and it cannot refute the higher one.
 
-*Which quantity is F?* The quotation defines it with care: the "least upper bound" of the cost over all problems of one size, which is the worst case. (The phrase "least upper bound" returns in lesson 8.9.) And the size has to be chosen first. Edmonds counts vertices. A graph with n vertices can have up to $$\tfrac{n\,(n-1)}{2}$$ edges, so a cost that is a power of the number of vertices is also a power of the number of edges, and the other way round. For the line between powers and exponentials the choice does not matter. For the exponent it does.
+*Which quantity is F?* The quotation defines it with care: the "least upper bound" of the cost over all problems of one size, which is the worst case. (The phrase "least upper bound" returns in lesson 8.9.) And the size has to be chosen first. Edmonds counts vertices. A graph with n vertices has at most $$\tfrac{n\,(n-1)}{2}$$ edges, so a cost that is bounded by a power of the number of edges is also bounded by a power of the number of vertices. For the other direction leave out the vertices that no edge meets, since no matching can use them. Every edge has two ends, so the vertices that remain are at most twice as many as the edges. For the line between powers and exponentials the choice does not matter. For the exponent it does.
 
 *"It cannot be rigged."* This is the clause "from some N on" of the definitions in Step 4. Whatever a method does for the sizes below some bound changes a constant, and no order.
 
@@ -1293,6 +1295,6 @@ for n in [250, 500, 1000, 2000, 4000, 8000, 16000]:
 
 Each doubling adds 1.00 to the comparisons per item, give or take a few hundredths. A quantity that grows by a fixed amount when n doubles is a logarithm to base 2, so the count per item is $$\log_2 n$$ minus a constant, and the cost is $$n \log_2 n$$ to leading order. If the cost were of the order $$n^{1.17}$$, the count per item would be of the order $$n^{0.17}$$, and every doubling would multiply it by $$2^{0.17} = 1.125$$. The additions would grow from row to row, from 0.83 at the top of this table to 1.5 at the bottom, and they do not.
 
-The first table already held a hint. A power has the same measured exponent at every size, and here the exponent drifts: 1.20, 1.18, 1.16, 1.14. It is on its way down to 1, and it will take for ever to arrive. The measured exponent is not wrong. It is the steepness of the curve at the sizes that were measured, and nothing more. A measurement over one range of sizes can refute an order. It can never prove one.
+The first table already held a hint. A power has the same measured exponent at every size, and here the exponent drifts: 1.20, 1.18, 1.16, 1.14. It is on its way down to 1, and it will take for ever to arrive. The measured exponent is not wrong. It is the steepness of the curve at the sizes that were measured, and nothing more. A measurement over one range of sizes can make an order likely or unlikely. It can neither prove one nor refute one, because an order speaks about all sizes from some point on. Here lesson 5.6 gives the proof: halving n down to 1 takes $$\log_2 n$$ rounds, with at most n comparisons in each.
 
 </details>

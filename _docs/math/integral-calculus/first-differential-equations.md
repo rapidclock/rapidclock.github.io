@@ -99,7 +99,7 @@ A short example with two factors: y′ = t/y with y(0) = 3. There is no resting 
 
 ### Step 4: Towards a level
 
-A room loses the more air, the worse its air is. A cup of tea loses the more heat, the hotter it is. Something comes in at a steady rate b, and a fixed share a of what is there goes out:
+The more carbon dioxide there is in the air of a room, the more of it leaves through the window in each minute. A cup of tea loses the more heat, the hotter it is. Something comes in at a steady rate b, and a fixed share a of what is there goes out:
 
 $$\frac{dy}{dt} = b - a\,y$$
 
@@ -161,7 +161,7 @@ Separate each one, and you find a quantity that grows evenly:
 | y | ln y | exponential |
 | y² | 1/y | infinite after a finite time |
 
-This table works in both directions. If you have measurements and do not know the law, try the scales in the middle column. The one on which your numbers make equal steps tells you what the rate depends on.
+This table works in both directions. If you have measurements and do not know the law, try the scales in the middle column. The one on which your numbers make equal steps tells you what the rate depends on. (If the quantity settles to a level, as tea does, take its *distance* from the level first.)
 
 In lesson 3.9 a skating club measured the ice on a pond, and y² = 9t fitted. Nobody could say why. Differentiate: 2y y′ = 9, so y′ = 4.5/y. *The rate is one over the thickness.* The heat of the water has to go out through the ice that is already there, and double the ice lets half as much through.
 
@@ -190,7 +190,7 @@ With tea this cannot happen, because nobody arrives. If the rate goes to 0 at le
 
 Take y′ = t − y. The right side is a difference, not a product. You can divide by whatever you like, y and t stay together. This equation does have a formula, and Stage 15 shows how to find it. Most do not.
 
-But the walk around the post from the beginning of this lesson always works. Start at y(0) = 1 and take steps of 0.2. In each step pretend that the rate stays as it is.
+But the walk around the post from the beginning of this lesson needs no formula at all. It only needs steps that are short enough. Start at y(0) = 1 and take steps of 0.2. In each step pretend that the rate stays as it is.
 
 | t | y | t − y | 0.2 · rate |
 | --- | --- | --- | --- |
@@ -201,7 +201,9 @@ But the walk around the post from the beginning of this lesson always works. Sta
 | 0.8 | 0.6192 | 0.1808 | 0.0362 |
 | 1 | 0.6554 | | |
 
-The true value at t = 1 is 0.7358. We are 0.080 too low. With ten steps you would be 0.038 too low, with a hundred 0.0037. Ten times the work buys one more digit. That is the behaviour of the left sum in lesson 10.1, and it is the same thing: each step uses the rate at its left end. This is **Euler's method**.
+The true value at t = 1 is 0.7358. (Here a lucky change of the unknown gives it. Take u = t − y. Then u′ = 1 − y′ = 1 − u, and that is Step 4 with the level 1. It starts at −1, so u = 1 − 2 $$e^{-t}$$, and y(1) = 1 − u(1) = 2/e.) We are 0.080 too low. With ten steps you would be 0.038 too low, with a hundred 0.0037. Ten times the work buys one more digit. That is the behaviour of the left sum in lesson 10.1, and it is the same thing: each step uses the rate at its left end. This is **Euler's method**.
+
+Two warnings. *Steps that are too long do not only lose digits.* Take y′ = −10y with y(0) = 1 and steps of 0.3. The walk goes 1, −2, 4, −8, while the truth falls quietly to 0. The step must be short compared with the time constant, here 0.1. *And the walk does not see a pole.* For y′ = y² from 1 the solution ends at t = 1, but the walk goes on behind it with harmless numbers. So walk twice, the second time with half the step, and trust only the digits that stay.
 
 Try some rules in the picture. Choose one, move the start up and down, and look for the heights where nothing moves.
 
@@ -263,7 +265,7 @@ $$\begin{aligned} t &= \int_{1.5}^{5} \frac{du}{0.04\,(u - 0.3)} = 25\,\ln\frac{
 
 In this time 68.3 cubic metres run in, more than the whole pool.
 
-**Close.** The formula y = 0.3 + 4.7 $$e^{-0.04t}$$ gives 1.50 at t = 34.1, and its slope is −0.04 · 4.7 $$e^{-0.04t}$$ = −0.04 (y − 0.3). Both conditions hold.
+**Close.** The formula y = 0.3 + 4.7 $$e^{-0.04t}$$ gives 1.50 at t = 34.1, and its slope is −0.04 · 4.7 $$e^{-0.04t}$$ = −0.04 (y − 0.3). Both conditions hold. (In sunlight chlorine also breaks down by itself. That is one more part that falls with y, so an outdoor pool is ready earlier. For the hotel 34 hours are the safe answer.)
 
 The hotel manager had another number. The chlorine falls by 0.04 · 4.7 = 0.188 per hour in the beginning. From 5 to 1.5 are 3.5, so that should take 18.6 hours. At that time y is still 2.5. The manager had used the first rate for the whole way, but the rate falls with the chlorine.
 
@@ -333,6 +335,8 @@ The other two steps are 1.31 and 0.45. Now 800 is out. Only the values after the
 <summary>Part (e): the harvest</summary>
 
 The growth per hour r y (1 − y/K) is a parabola with its top in the middle between its zeros 0 and K. So keep the vessel at 332 units, and take out 88 per hour. A full vessel gives nothing, because nothing grows in it.
+
+One condition is hidden here. The bracket stands for the sugar that is left. Whoever takes out only the yeast does not bring the sugar back, and the growth dies out all the same. The factory must take out yeast *together with the used liquid* and fill up with fresh sugar water.
 
 </details>
 
@@ -572,7 +576,7 @@ The layer is 19 per cent too thin. An electric field in it would be 23 per cent 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) The growth is largest at half of the ceiling: 0.4 · 100 · ½ = 20 thousand tonnes a year.
+(a) The growth is largest at half of the ceiling: 0.4 · 100 · ½ = 20 thousand tonnes a year. That is the edge and no advice. With a quota of exactly 20 the stock settles at 100, and the first bad year pushes it below 100. From there the catch is larger than the growth, and the stock falls to 0. A quota for real life must stay well below 20.
 
 (b) 0.4y − 0.002y² = 18 gives y² − 200y + 9,000 = 0, so y = 100 ± √1,000. The resting heights are 68.4 and 131.6. Between them the fish grow faster than they are caught, outside of them slower. So the full stock falls to 131.6 and stays there. But from 60 it falls to 0, *with the same quota* that was harmless before.
 
@@ -743,7 +747,7 @@ There is one more point. The last census lies almost at the bend, which came in 
 
 (c) y = 1/(0.004583 · (2032.3 − t)) = 218.2/(2032.3 − t).
 
-1800: 0.94. 2000: 6.76. 2020: 17.7. The first is good, and it was not used. The second is 11 per cent too high. The third is more than twice the truth.
+1800: 0.94. 2000: 6.76. 2020: 17.7. (With more digits the last one is 17.8. So close to a pole every rounding counts.) The first is good, and it was not used. The second is 11 per cent too high. The third is more than twice the truth.
 
 (d) c = 0.004583 per year and billion. 1960: 0.004583 · 3.02 = 1.4 per cent. 2000: 0.004583 · 6.76 = 3.1 per cent, instead of 1.3. In the late 1960s the share reached its highest value, about 2 per cent, and since then it has been falling. More people no longer meant faster growth, because families became smaller.
 

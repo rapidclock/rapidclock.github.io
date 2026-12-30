@@ -132,7 +132,7 @@ $$\begin{aligned} \frac{d}{dx}\,\sin(x°) &= \frac{\pi}{180}\,\cos(x°) \\[4pt] 
 
 Test it in the middle of the step, at 30.5°: $$0.017453 \cdot 0.86163 = 0.01504$$. ✓
 
-Lesson 8.3 met the same factor from the other side. In degrees the limit of $$\tfrac{\sin x}{x}$$ at 0 is $$\tfrac{\pi}{180}$$ and not 1. Radians are the one unit of angle in which that limit is 1, and so the one unit in which the derivative of the sine is the cosine with no factor. This is the real reason why every formula of calculus, every programming language and every paper measures angles in radians. Degrees are for people who read a compass. The moment a sine is differentiated, the factor 0.017453 appears on every line, and it appears squared on every second derivative.
+Lesson 8.3 met the same factor from the other side. In degrees the limit of $$\tfrac{\sin x}{x}$$ at 0 is $$\tfrac{\pi}{180}$$ and not 1. Radians are the one unit of angle in which that limit is 1, and so the one unit in which the derivative of the sine is the cosine with no factor. This is the real reason why the formulas of calculus are written for radians, and why the sine of almost every programming language expects them. Degrees are for people who read a compass or a map. Some programs and many papers use them too, so look before you put a number in. The moment a sine is differentiated, the factor 0.017453 appears on every line, and it appears squared on every second derivative.
 
 **Time.** In a wave $$\sin(\omega t)$$ the angle is $$\omega t$$, and the inner link has the rate ω:
 
@@ -182,7 +182,7 @@ Read from right to left, this line explains why sine waves are everywhere. Where
 
 {% include viz.html type="function-plot" family="wave" caption="Choose an amplitude, an angular frequency and a place. The thick curve is the wave, the dashed curve is its slope at every place, and the thin curve is the slope of the dashed one. Set ω to 1, then below 1, then above 1, and watch the three tops. Then move the place to a top of the wave and to a crossing." %}
 
-**The phone and the ship, done.** At the top of its swing the surface has $$y = A$$ and the acceleration $$-A\omega^2$$: it is pulled down hardest at the very top. That is where the coin leaves the phone, because 14.5 is more than the 9.81 that gravity can give the coin. And it is why you feel light on the crest of a swell and heavy in the trough, by 0.79 parts in 9.81, about a twelfth of your weight.
+**The phone and the ship, done.** At the top of its swing the surface has $$y = A$$ and the acceleration $$-A\omega^2$$: it is pulled down hardest at the very top. For the phone that is 14.5, more than the 9.81 that gravity can give the coin. So the coin does not even wait for the top. It leaves the case on the way up, where the pull down passes 9.81, and by $$y'' = -\omega^2 y$$ that is at $$\tfrac{9.81}{14.5} = 0.68$$ of the amplitude. And it is why you feel light on the crest of a swell and heavy in the trough, by 0.79 parts in 9.81, about a twelfth of your weight.
 
 The lesson to carry away is about judging motions. To know how hard a vibration is, the amplitude is not enough. A is the right number for "will it hit something". Aω goes with the energy of the motion, since the energy of a moving mass grows with the square of its speed, and it is the number that the vibration limits of machines are written in. Aω² is the right number for "will it shake loose, break or hurt", because it goes with the force. The three can rank the same two motions in opposite orders.
 
@@ -341,7 +341,7 @@ $$\frac{d\theta}{ds} = \frac{1}{\sqrt{1 - s^2}} = \frac{1}{\cos\theta}$$
 | 60° | 2.00 | 1.15° |
 | 85° | 11.5 | 6.6° |
 
-The third column is the second, times 0.01 radians, in degrees. Near level the sensor is good to about half a degree. At 85° the same sensor is off by more than six degrees. Close to upright it is worse than the table can say: a reading of 1.004 has no arcsine at all, and a program that calls the arcsine with it stops with an error.
+The third column is the second, times 0.01 radians, in degrees. Near level the sensor is good to about half a degree. At 85° the factor says more than six degrees, and there the factor itself can no longer be trusted, because it changes too fast. The true share is 0.9962. A reading that is 0.01 too low gives $$\arcsin 0.9862 = 80.5°$$, which is 4.5° off. A reading that is 0.01 too high is 1.0062 and has no arcsine at all, and a program that calls the arcsine with it stops with an error.
 
 The cure is not a better formula. It is a second sensor at a right angle to the first, which measures $$c = \cos\theta$$ and is at its best exactly where the first is at its worst. With both, the angle is an arctangent of $$\tfrac{s}{c}$$, and the next paragraphs show why that one is safe.
 
@@ -363,7 +363,7 @@ Now the phone with two sensors, which computes $$\theta = \arctan\tfrac{s}{c}$$.
 
 $$\frac{d\theta}{ds} = \frac{1}{1 + \left(\tfrac{s}{c}\right)^2} \cdot \frac{1}{c} = \frac{c}{c^2 + s^2}$$
 
-For true readings $$c^2 + s^2 = 1$$, so the factor is c itself, the cosine of the tilt. It is never more than 1, and it is smallest exactly where the single sensor was at its worst. An error of 0.01 in s costs at most 0.57° at any tilt.
+For true readings $$c^2 + s^2 = 1$$, so the factor is c itself, the cosine of the tilt. It is never more than 1, and it is smallest exactly where the single sensor was at its worst. An error of 0.01 in s costs at most 0.57° at any tilt. The second sensor has errors too. The same calculation with c as the variable gives the factor $$\tfrac{-s}{c^2 + s^2} = -s$$, which is never more than 1 in size either: near upright it is the second sensor that decides, and it too costs at most 0.57°. One thing is left to repair. At exactly upright c is 0 and the quotient does not exist, and beyond upright the arctangent answers with the wrong half of the circle. That is what $$\operatorname{atan2}(s, c)$$ of lesson 6.6 is for. It has the same slopes and no gap there.
 
 The gradient of a road is given in per cent: metres of climb for 100 metres along the map. A gradient of p per cent is the angle $$\arctan\tfrac{p}{100}$$. One more per cent adds $$\tfrac{0.01}{1 + (p/100)^2}$$ radians. On a level road that is 0.57°. On a wall of a road with a gradient of 100 per cent, which is 45°, one more per cent adds only 0.29°. Per cents of gradient are not shares of a right angle, and the derivative says by how much they differ.
 
@@ -399,7 +399,7 @@ The five bands above 0 mirror these. A swinging point spends 41 per cent of its 
 
 {% include figure.html name="dtrig-linger" caption="Left: half a swing, and ten bands of equal height. The swing crosses the middle bands quickly and takes a long time over the first and the last. Right: the share of the time for each unit of height. The curve is the derivative of the arcsine, divided by π. It is lowest in the middle and has no limit at the two ends." %}
 
-The rule behind this is general, and it is worth a sentence of its own: **where a quantity changes slowly, it is found often.** The share of the time per unit of value is one over the speed.
+The rule behind this is general, and it is worth a sentence of its own: **where a quantity changes slowly, it is found often.** Each passage through a value costs one over the speed there, in time per unit of value. Divide by the whole time, and you have the share.
 
 - A photograph of a pendulum with a long exposure shows the bob bright at the two ends of the swing and faint in the middle.
 - The voltage of a wall socket is within a tenth of its peak, on one side or the other, for 29 per cent of the time, and within a tenth of the peak's size around zero for only 6 per cent.
@@ -427,7 +427,7 @@ The top is 1 by the relation $$\cosh^2 x - \sinh^2 x = 1$$ of lesson 7.8. Put th
 
 $$\begin{aligned} (\tan x)' &= 1 + \tan^2 x \\[4pt] (\tanh x)' &= 1 - \tanh^2 x \end{aligned}$$
 
-One sign, and two opposite characters. The tangent's slope grows with the value, so the tangent runs away to infinity. The slope of tanh shrinks as the value approaches 1 or −1, so tanh can never get there. It flattens against the two levels.
+One sign, and two opposite characters. The tangent's slope grows with the value, so the tangent runs away to infinity. The slope of tanh shrinks as the value approaches 1 or −1, and it shrinks in step with the distance that is left: $$1 - \tanh^2 x = (1 - \tanh x)(1 + \tanh x)$$, which near 1 is about twice that distance. By lesson 9.6 a distance that shrinks at a rate proportional to itself fades like an exponential and is never used up. So tanh never gets there. It flattens against the two levels.
 
 | x | tanh x | slope 1 − tanh² x |
 | --- | --- | --- |
@@ -459,7 +459,7 @@ $$\theta(t) = \theta_0\cosh(kt)$$
 
 Check it: the slope $$\theta_0\,k\sinh(kt)$$ is 0 at the start, and the second derivative is $$k^2$$ times θ. For large kt the cosh is close to half of $$e^{kt}$$, so the lean grows tenfold in every $$\tfrac{\ln 10}{9.90} = 0.23$$ seconds.
 
-Suppose you set the pencil up with a lean of only a tenth of a degree. It has grown a hundredfold, to 10 degrees, when $$\cosh(kt) = 100$$, which is at kt = 5.30, a little over half a second after you let go. Now suppose you could set it up a hundred times better, with a lean of a thousandth of a degree. It takes until $$\cosh(kt) = 10{,}000$$, at kt = 9.90, which is 1.00 second. A hundred times the care buys less than half a second. That is what exponential growth means for anything that balances, and it is why nobody has ever stood a sharpened pencil on its tip.
+Suppose you set the pencil up with a lean of only a tenth of a degree. It has grown a hundredfold, to 10 degrees, when $$\cosh(kt) = 100$$, which is at kt = 5.30, a little over half a second after you let go. Now suppose you could set it up a hundred times better, with a lean of a thousandth of a degree. It takes until $$\cosh(kt) = 10{,}000$$, at kt = 9.90, which is 1.00 second. A hundred times the care buys less than half a second. That is what exponential growth means for anything that balances, and it is why a well sharpened pencil will not stay on its tip, however steady the hand.
 
 **Their inverse functions.** The method of Step 6 works here without change. For $$y = \text{artanh}\,x$$, write $$\tanh y = x$$ and differentiate: $$(1 - \tanh^2 y)\,y' = 1$$. For $$y = \text{arsinh}\,x$$, write $$\sinh y = x$$: $$\cosh y \cdot y' = 1$$, and $$\cosh y = \sqrt{1 + \sinh^2 y}$$.
 
@@ -721,7 +721,7 @@ Near the place where D′ = 0, a change of i hardly changes D. So a wide bundle 
 
 $$\begin{aligned} \sin^2 65.8° - \sin^2 52.5° &= 0.832 - 0.629 \\[4pt] &= 0.203 \end{aligned}$$
 
-of the face. A fifth of all the light that takes this path through the drop comes out within a single degree.
+of the face. A fifth of all the rays that take this path through the drop come out within a single degree. (The drop does not throw every ray back equally well. With that counted in, it is a little more than a fifth of the light.)
 
 This is the rule of Step 6 in another place: **where a quantity changes slowly, it is found often.** There it was a height that changes slowly in time. Here it is a direction that changes slowly from ray to ray.
 
@@ -749,11 +749,11 @@ The same three lines, with the two values of n.
 
 Red light piles up 42.37° from the shadow of your head and violet light 40.65° from it. The colours between them lie between. The bow is a band 1.72° wide, more than three times the width of the Moon, with red on the outside.
 
-A number that differs between the colours only in its third decimal, 1.331 against 1.343, has been turned into a band that anybody can see. It could happen only at a place where D′ = 0. Everywhere else the colours also leave in slightly different directions, but there the light of each colour is spread thin, the colours overlap, and the eye sees white.
+A number that differs between the colours by less than one per cent, 1.331 against 1.343, has been turned into a band that anybody can see. It could happen only at a place where D′ = 0. Everywhere else the colours also leave in slightly different directions, but there the light of each colour is spread thin, the colours overlap, and the eye sees white.
 
 </details>
 
-**Close.** The method was the chain rule with an arcsine as the outer link, and then a search for the place where a derivative is 0. The result is the oldest success of that search. René Descartes found the 42° in 1637 by working through a table of rays like the one in part (c), before there was a calculus. With a derivative it takes three lines, and the three lines also say why the bow is bright.
+**Close.** The method was the chain rule with an arcsine as the outer link, and then a search for the place where a derivative is 0. The result is older than the method. That the bow stands at 42° was measured in the 13th century, by Roger Bacon among others. René Descartes found the reason in 1637, by working through a table of rays like the one in part (c), before there was a calculus. With a derivative it takes three lines, and the three lines also say why the bow is bright.
 
 **Answer:** (a) $$D' = 2 - \tfrac{4\cos i}{\sqrt{n^2 - \sin^2 i}}$$. (b) At i = 59.41°, where D = 137.9° is the smallest turning. (c) A fifth of the returning light leaves within one degree of that direction, 42.1° from the point opposite the Sun. (d) Red at 42.37°, violet at 40.65°.
 
@@ -769,7 +769,7 @@ because one bend in two seconds is ω = π radians a second. That is a quarter o
 
 **The wrong turn.** "The curve is clean. Look closely and it has a ripple of about a millimetre on it, from my hand. A millimetre in 250 is 0.4 per cent. So the acceleration is good to 0.4 per cent as well, and the 6.4 is real: the patient moves more violently than it looks."
 
-It is the natural thing to think. An error of 0.4 per cent in the data should make an error of about 0.4 per cent in what is computed from the data. For a sum, a product or a mean that is true. For a derivative it is false, and Step 3 says by how much.
+It is the natural thing to think. An error of 0.4 per cent in the data should make an error of about 0.4 per cent in what is computed from the data. For a product or for a mean of positive numbers that is roughly true. For a derivative it is false, and Step 3 says by how much.
 
 **Plan.** Write the record as the sum of what the patient does and what the hand does. Differentiate the two parts separately, which the sum rule of lesson 9.3 allows. Then compare their sizes after each derivative.
 
@@ -797,7 +797,7 @@ The tremor is 0.4 per cent of the height, 8 per cent of the speed and 160 per ce
 What can be done about it? There are three ways, and all of them are in use.
 
 - **Smooth first, then differentiate.** At 240 frames a second, 24 frames in a row span exactly one period of a tremor of 10 a second. Their mean has no tremor in it, by the same sum of arrows that removed the hum from the heartbeat in lesson 7.7, and the slow knee bend keeps 99.6 per cent of its size. A real tremor is not one clean wave, so the cure is not perfect, and every smoothing also blurs fast things that are real.
-- **Measure the derivative itself.** A small acceleration sensor strapped to the hip reads the acceleration directly. Nothing has to be differentiated, and the tremor of a hand is not in it at all.
+- **Measure the derivative itself.** A small acceleration sensor strapped to the hip reads the acceleration itself, with gravity added to it: at rest it shows 9.81, and that has to be taken off. Nothing has to be differentiated, and the tremor of a hand is not in it at all.
 - **Keep the instrument still.** A phone on a tripod has no tremor.
 
 The mirror image of this trap is waiting in Stage 10. Going from an acceleration back to a position divides each wave by its ω, twice. Then fast disturbances shrink and slow ones grow, and a sensor's tiny, slow drift becomes a position that wanders off by metres.
@@ -811,7 +811,7 @@ The mirror image of this trap is waiting in Stage 10. Going from an acceleration
 - **Hertz in place of radians a second.** The ω in $$A\omega$$ and $$A\omega^2$$ is 2π times the number of waves a second. *How to notice:* a result that is off by a factor near 6 or near 40.
 - **Degrees.** Every derivative of a sine or a cosine in degrees carries the factor 0.01745. *How to notice:* a slope check on a calculator in degree mode comes out about 57 times too small.
 - **The raised −1 read as a reciprocal.** $$\sin^{-1} x$$ on a calculator key is the arcsine, with the derivative $$\tfrac{1}{\sqrt{1 - x^2}}$$. One over the sine is the cosecant, with the derivative $$-\csc x\cot x$$. *How to notice:* at x = 0.5 the arcsine is 0.524 and one over the sine is 2.09. They are different functions.
-- **A small error stays small.** Under a derivative an error grows by its ω, relative to a slower signal. *How to notice:* the differentiated curve wiggles faster than the thing that was measured can move.
+- **A small error stays small.** Under a derivative each wave is multiplied by its own ω. So relative to a slower signal an error grows by the ratio of the two, once for each derivative: 20 in Example 3. *How to notice:* the differentiated curve wiggles faster than the thing that was measured can move.
 - **The same signs for the hyperbolic functions.** The derivative of cosh is plus sinh, and the slope of tanh is $$1 - \tanh^2$$, where the slope of the tangent is $$1 + \tan^2$$. *How to notice:* cosh has its lowest point at 0 and rises to the right of it, so its slope is positive there, as sinh is.
 - **The top of a fading wave is under the top of its sine.** It comes earlier. *How to notice:* at the sine's top the sine is level and the fade is still pulling down, so the product is already falling.
 - **The arcsine can be trusted everywhere it is defined.** Near 1 and −1 its slope has no limit, and every error in x is magnified. *How to notice:* work out $$\tfrac{1}{\sqrt{1 - x^2}}$$ for the value in hand. At x = 0.999 it is 22.
@@ -976,7 +976,7 @@ Line 6: the rule of the cosine was carried over to cosh. There is no minus: $$2\
 
 - (a) Differentiate $$\sinh 3x$$, $$\tanh\tfrac{x}{2}$$ and $$\cosh^2 x - \sinh^2 x$$.
 - (b) Lesson 7.8 met a program that is punished with $$L = \ln\cosh z$$ when its prediction is off by z. A program learns by following the slope of its punishment. Find $$L'(z)$$, and work it out for z = 0.1, 1, 3 and 10. How hard does a small error pull, and how hard a huge one? Compare with the punishment $$\tfrac12 z^2$$.
-- (c) A rope hangs between two posts 3 metres apart, in the curve $$y = a\cosh\tfrac{x}{a}$$ with a = 2.5 metres and x measured from the lowest point. How steep is the rope at a post, and at what angle does it pull there? Lesson 7.8 said that the steepness is the length of rope up to that place, divided by a. How long is the rope?
+- (c) A rope hangs between two posts 3 metres apart, tied at the same height on both, in the curve $$y = a\cosh\tfrac{x}{a}$$ with a = 2.5 metres and x measured from the lowest point. How steep is the rope at a post, and at what angle does it pull there? Lesson 7.8 said that the steepness is the length of rope up to that place, divided by a. How long is the rope?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -996,7 +996,7 @@ $$L'(z) = \frac{\sinh z}{\cosh z} = \tanh z$$
 | pull, tanh z | 0.0997 | 0.762 | 0.995 | 1.000 |
 | pull of ½z² | 0.1 | 1 | 3 | 10 |
 
-For a small error the pull is the error itself, as with the square. For a huge error it is 1 and no more. One wild measurement that is off by 10 pulls ten times as hard as a normal one under the square, and no harder than a normal one under ln cosh. Lesson 7.8 found this from the values of L. The slope shows it directly, and it is the slope that the learning uses.
+For a small error the pull is the error itself, as with the square. For a huge error it is 1 and no more. One wild measurement that is off by 10 pulls ten times as hard as one that is off by 1 under the square, and only 1.3 times as hard under ln cosh. Lesson 7.8 found this from the values of L. The slope shows it directly, and it is the slope that the learning uses.
 
 (c) The slope is $$y' = a \cdot \tfrac1a\sinh\tfrac{x}{a} = \sinh\tfrac{x}{a}$$. A post stands at x = 1.5, where $$\tfrac{x}{a} = 0.6$$:
 
@@ -1070,7 +1070,7 @@ The first is below 4.9. The second is 3.2 times g.
 
 (d) $$A = \tfrac{4.905}{125.66^2} = \tfrac{4.905}{15{,}790} = 0.00031$$ metres, 0.31 millimetres. That is less than a sixth of the 2 millimetres.
 
-A maker has two ways out. One is to keep the sway small, with a heavy block of concrete bolted to the tub that holds the drum, which every washing machine has. The other is to spread the laundry evenly before the fast spin, which is what the machine is doing when it turns slowly to and fro for a while before it speeds up.
+A maker has two ways out. One is to keep the sway small, with a heavy weight bolted to the tub that holds the drum, in many machines a block of concrete. The other is to spread the laundry evenly before the fast spin, which is what the machine is doing when it turns slowly to and fro for a while before it speeds up.
 
 **Check.** (c) $$0.002 \cdot 49.5^2 = 4.90$$. ✓
 
@@ -1149,7 +1149,7 @@ The minus says that the angle shrinks: the thing moves from ahead to behind.
 
 (d) The rate is largest at x = 0, where it is $$\tfrac{40}{d}$$. That is at most 1.6 if $$d \ge \tfrac{40}{1.6} = 25$$ metres.
 
-(e) $$\tfrac{40}{384{,}400{,}000} = 1.04 \cdot 10^{-7}$$ radians a second. In an hour of travel that adds up to 0.02 of a degree. The Moon keeps its place in the window, and so it seems to travel with the train.
+(e) $$\tfrac{40}{384{,}400{,}000} = 1.04 \cdot 10^{-7}$$ radians a second. In an hour of travel that adds up to 0.02 of a degree. While the posts and the tower drift backwards, the Moon keeps its place in the window, and so it seems to travel with the train. (Over an hour it does move, by about 15 degrees. That is the turning of the Earth and has nothing to do with the train.)
 
 The eye uses this rule all the time without being told. The speed at which things slide across the view is the speed of travel divided by their distance, so the sliding is a measure of distance. Close one eye in a train and you can still tell near from far.
 
@@ -1246,7 +1246,7 @@ $$\begin{aligned} \left(\frac{\sin 1.0472}{1.0472}\right)^2 &= \left(\frac{0.866
 
 The app would have shown $$0.684 \cdot 3.95 = 2.70$$ m/s² of tremor. At 240 frames a second, n = 24 and the factor is 0.994, so it showed 3.93. The knee bend itself has 60 samples in a period even at 30 frames. Its factor is 0.999 there, and nearer to 1 still at 240.
 
-So the part of the result that comes from the patient does not care about the frame rate, and the part that comes from the hand changes from 3.93 to 2.70. That is one more way to notice the trap of Example 3: **compute the result again with a different step. What changes with the step is not in the thing that was measured.**
+So the part of the result that comes from the patient does not care about the frame rate, and the part that comes from the hand changes from 3.93 to 2.70. That is one more way to notice the trap of Example 3: **compute the result again with a different step. What changes with the step comes from something too fast for that step, and the number cannot be trusted as it stands.** Whether the fast thing is a disturbance or a real jerk is a second question. Here the answer is easy, because no hip moves up and down ten times a second.
 
 {% include figure.html name="dtrig-sinc" caption="The share of a wave's true slope that the symmetric quotient finds, against the number of samples in one period. With two samples in a period it finds nothing. From about 26 samples on, it is right within one per cent." %}
 
@@ -1256,7 +1256,7 @@ So the part of the result that comes from the patient does not care about the fr
 
 </details>
 
-**12.** A bird feeder hangs on a spring. Left alone, it bobs up and down with $$y'' = -16\,y$$, where y is its height above the resting place in metres and the time is in seconds. A bird lands on it. At the moment the clock starts, the feeder is 9 centimetres below its resting place and moving upwards at 48 centimetres a second.
+**12.** A bird feeder hangs on a spring. Left alone, it bobs up and down with $$y'' = -16\,y$$, where y is its height above the resting place in metres and the time is in seconds. A bird that has been sitting on it flies off, and the feeder is alone again. At the moment the clock starts, it is 9 centimetres below its resting place and moving upwards at 48 centimetres a second.
 
 - (a) By the section on where the formulas come from, the motion is $$y = a\cos 4t + b\sin 4t$$. Find a and b from the start.
 - (b) Find the amplitude of the bobbing, and write y as a single sine wave.
@@ -1305,7 +1305,7 @@ Here M is an angle that grows evenly with the time, by 2π in one round, and E i
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) $$\tfrac{dM}{dE} = 1 - e\cos E$$. The cosine lies between −1 and 1 and e is below 1, so this rate lies between 1 − e and 1 + e and is always positive: between 0.26 and 1.74 here. M rises with E and never turns back. So each value of M belongs to exactly one E, and the inverse function exists, formula or no formula.
+(a) $$\tfrac{dM}{dE} = 1 - e\cos E$$. The cosine lies between −1 and 1 and e is below 1, so this rate lies between 1 − e and 1 + e and is always positive: between 0.26 and 1.74 here. M rises with E and never turns back, so no value of M comes twice. M also has no break, and it runs from as far down to as far up as you like, so by lesson 8.7 no value is left out. So each value of M belongs to exactly one E, and the inverse function exists, formula or no formula.
 
 (b) By the rule for an inverse function, the two rates are reciprocals:
 
@@ -1408,7 +1408,7 @@ This is the curve of Step 6, to the last factor. There a point swung up at an ev
 
 Take a = 2 and b = 0. The angle 2x runs evenly from −2 to 2, a little more than the half swing. The outputs above 0.9 come from angles between arcsin 0.9 = 1.120 and 2, a stretch of 0.880 out of 4. That is a share of 22.0 per cent. The arcsine law gives 14.4 per cent.
 
-Take a = 1.6, just above $$\tfrac{\pi}{2}$$, and $$b = \tfrac{\pi}{2}$$. The angle runs evenly from −0.029 to 3.171. Its sine is negative only on the first and the last 0.029 of that stretch, so 1.8 per cent of the outputs are negative. The arcsine law gives 50 per cent, and it does depend on b.
+Take a = 1.6, just above $$\tfrac{\pi}{2}$$, and $$b = \tfrac{\pi}{2}$$. The angle runs evenly from −0.029 to 3.171. Its sine is negative only on the first and the last 0.029 of that stretch, so 1.8 per cent of the outputs are negative. The arcsine law gives 50 per cent. So the true share does depend on b.
 
 So as an exact statement the sentence is too wide. What holds exactly is this: the law is right when the angle covers the half swing from $$-\tfrac{\pi}{2}$$ to $$\tfrac{\pi}{2}$$, as in the lemma, and when it covers a whole number of periods, with any b. The supplement notes the second case itself. In between the law is an approximation that gets better as a grows, because one unfinished period weighs less among many finished ones. For a = 30, the paper's ω0, the outputs above 0.9 are 14.5 per cent of all with b = 0 and 13.5 per cent with $$b = \tfrac{\pi}{2}$$. The paper needs the law for units whose angle spans many periods or is spread like a bell curve, and there it is good enough. A reader who takes the printed sentence and applies it to a unit with a = 2 gets 14.4 per cent where the truth is 22.0.
 
@@ -1509,6 +1509,6 @@ frames  tremor    rule    both
    240   3.925   3.925   6.393
 ```
 
-The first two columns agree at every frame rate, so the rule of Problem 11 is exact for a sampled wave and not only close. The last column is the number that the app reports, and it runs from 5.2 to 6.4 with the frame rate. The patient did the same knee bends in all four rows. A result that changes when only the step of the measurement changes is not a property of the thing that was measured. Had the therapist filmed once at 30 frames and once at 240, the two answers would have told her that neither was the patient's acceleration.
+The first two columns agree at every frame rate, so the rule of Problem 11 is exact for a sampled wave and not only close. The last column is the number that the app reports, and it runs from 5.2 to 6.4 with the frame rate. The patient did the same knee bends in all four rows. A result that changes when only the step of the measurement changes is not yet a property of the thing that was measured. Had the therapist filmed once at 30 frames and once at 240, the two answers, 5.2 and 6.4, could not both have been the patient's acceleration, and she would have started to look for something fast in the record.
 
 </details>

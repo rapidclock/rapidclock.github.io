@@ -85,7 +85,7 @@ The other direction is false. Take strokes with the lengths 1, ½, ⅓, ¼, …,
 
 $$\begin{aligned} & -\tfrac12 + \tfrac14 - \tfrac16 + \dots = -\tfrac12\ln 2 \\[4pt] & 1 - \tfrac13 + \tfrac15 - \dots = \tfrac\pi4 \end{aligned}$$
 
-Both have a value. This walk arrives, but only because it keeps turning. If you go the same lengths straight to the east, you never arrive. So: a finite length always arrives, whatever the directions. With an endless length, it depends on the directions.
+Both have a value. This walk arrives, but only because it keeps turning. If you go the same lengths straight to the east, you never arrive. So: a finite length always arrives, whatever the directions. With an endless length, it depends on the directions. (And the strokes must at least shrink to 0. If they do not, no directions can help.)
 
 ### Step 3: The walk of the exponential function
 
@@ -131,7 +131,7 @@ In lesson 11.5 you proved what these two sums are. They are not something close 
 
 $$e^{i\theta} = \cos\theta + i\sin\theta$$
 
-That is the proof of **Euler's formula**. Look at who has done which part of the work. The *length* says that the walk arrives. The *ledgers* say where. And *lesson 11.5* says what stands in the ledgers. There is no "almost" in it, no small turn, and no drawing.
+That is the proof of **Euler's formula**. Look at who has done which part of the work. The *length* says that the walk arrives. The *ledgers* say where. And *lesson 11.5* says what stands in the ledgers. There is no "almost" in it, no small turn, and no new drawing. (The circle itself sits deeper down, in lesson 9.7, where the slope of the sine was found.)
 
 And the sorting, of which lesson 7.5 was afraid? It never happened. No stroke has left its place in the line.
 
@@ -174,7 +174,7 @@ The real part sets the size, the imaginary part the angle. Second, multiply $$e^
 
 $$\begin{aligned} \cos(\alpha + \beta) &= \cos\alpha\cos\beta - \sin\alpha\sin\beta \\[4pt] \sin(\alpha + \beta) &= \sin\alpha\cos\beta + \cos\alpha\sin\beta \end{aligned}$$
 
-Lesson 6.8 needed a clever drawing for these two. Now they are a fact about counting: how many products lie on a diagonal.
+Lesson 6.8 needed a clever drawing for these two. Here they are a fact about counting: how many products lie on a diagonal. (Do not take this for a new proof about angles in a circle. Lesson 9.7 got the slope of the sine from these very sums, and lesson 11.5 used that slope. But for the two *series* the rule needs no drawing at all, and Problem 13 builds everything from there.)
 
 Behind this is a principle that saves much work. **What is true for the lists of coefficients is true for every complex number that you put in, as long as the length of the way is finite.** The lists do not know whether x is real.
 
@@ -196,7 +196,7 @@ $$\begin{aligned} \text{east:}\quad & f(x) - \tfrac12f''(x)h^2 + \dots \\[4pt] \
 
 {% include figure.html name="ep-side" caption="The result of a step to the side, drawn as a walk with a very large step. The value lies to the east. The slope times the step points to the north. The two bends that follow are small when the step is small." %}
 
-Now you see why the program gets better and better. With an ordinary step, the value and the gain sit in *one* number. The value uses up the digits, and you must subtract it to see the gain. With a step to the side, they never meet. The number 0.0000125218 in the north ledger has all its digits, however small it is. Nothing is subtracted.
+Now you see why the program gets better and better. With an ordinary step, the value and the gain sit in *one* number. The value uses up the digits, and you must subtract it to see the gain. With a step to the side, they never meet. The number 0.0000125218 in the north ledger has all its digits, however small it is. Nothing is subtracted. (There is an end, but it is far away. Below about 10⁻³⁰⁰ an ordinary computer has no room for so small a number, and at last the ledger shows 0.)
 
 This is called the **complex-step method**. It works if every operation in the program has a power series at the place in question: +, −, ×, ÷, powers, roots of numbers other than 0, exponentials, logarithms, sines. It does *not* work for "without its sign", "the larger of the two", "round to whole numbers", or anything that asks "if x is larger than". Example 3 shows what happens then.
 
@@ -397,7 +397,7 @@ Each power turns by 45° more: 1, ½ + ½i, ½i, −¼ + ¼i, −¼, … So the 
 
 $$\begin{aligned} \text{east:}\quad & 1 + \tfrac12 + 0 - \tfrac14 - \tfrac14 - \tfrac18 + \dots = 1 \\[4pt] \text{north:}\quad & 0 + \tfrac12 + \tfrac12 + \tfrac14 + 0 - \tfrac18 - \dots = 1 \end{aligned}$$
 
-(c) The size is $$\sqrt2$$. The strokes grow. The walk never arrives. The formula gives $$\tfrac{1}{-i} = i$$ all the same, but that is not the sum of anything.
+(c) The size is $$\sqrt2$$. The strokes grow. The walk never arrives. The formula gives $$\tfrac{1}{-i} = i$$ all the same, but that is not the end of this walk.
 
 (d) The size is √(0.36 + 0.64) = 1. All strokes are 1 long and do not go to 0. So the walk goes round and round and never comes to rest.
 
@@ -564,7 +564,7 @@ in metres for each degree squared.
 
 **7.** A wok as an antenna. People have caught Wi-Fi signals with a wok behind the receiver. But a wok is dented. At a dent of the depth ε the wave makes a detour of 2ε, so its arrow is turned by $$\varphi = \tfrac{4\pi\varepsilon}{\lambda}$$, where λ is the wavelength. The receiver adds up the arrows from all parts of the wok. So the signal is multiplied by the *average* of $$e^{i\varphi}$$.
 
-- (a) Put φ into the layers and take the average of each. The dents go to both sides equally, so the average of φ, of φ³ and of every odd power is 0. The average of φ² is σ². What is the average of $$e^{i\varphi}$$, up to the second order? By what share does the *power* fall, which goes with the square of the signal?
+- (a) Put φ into the layers and take the average of each. The dents go to both sides equally, so the average of φ, of φ³ and of every odd power is 0. The average of φ² is σ². What is the average of $$e^{i\varphi}$$, up to the second order? By what share does the *power* fall, which goes with the square of the signal? (Up to the second order too.)
 - (b) The dents are 2 mm deep (this is the root of the average of ε²). Wi-Fi has a wavelength of 125 mm, television from a satellite 25 mm. Find σ for both, and the share of the power that is left according to (a).
 - (c) For satellite television the result of (a) makes no sense. Why?
 - (d) For dents whose depths follow a bell curve, the average of $$\varphi^{2m}$$ is $$\tfrac{(2m)!}{2^m\,m!}\sigma^{2m}$$. Add up all layers. Correct (b).
@@ -590,7 +590,7 @@ These are the layers of the exponential function. So the average is $$e^{-\sigma
 
 </details>
 
-**8.** The angle that does not exist. A fingerprint scanner in an office lock is a block of glass. Light with the wavelength 0.65 µm hits the upper side from inside, at 60° from the upright. In glass it is 1.5 times slower than in air. So the law of refraction asks for an angle β in the air with
+**8.** The angle that does not exist. A fingerprint scanner in an office lock is a block of glass. Light with the wavelength 0.65 µm (measured in air) hits the upper side from inside, at 60° from the upright. In glass it is 1.5 times slower than in air. So the law of refraction asks for an angle β in the air with
 
 $$\sin\beta = 1.5 \cdot \sin 60°$$
 
@@ -651,7 +651,7 @@ Below stands $$1 - 2r\cos\theta + r^2$$, because cos² + sin² = 1. The east par
 
 (c) θ = 0.10 gives 5.50, θ = 0.11 gives 5.05 and θ = 0.12 gives 4.64. So the half height is at about 0.11 radians, or 6.4°. The wave is flat for nearly the whole swing, and then comes a sharp peak, once in every swing. That is the buzz.
 
-(d) Make r smaller. Then the overtones fade sooner, and the peak becomes low and broad. For r = 1 the strokes do not shrink. The sum has no value, and the formula shows it at θ = 0, where it becomes $$\tfrac00$$.
+(d) Make r smaller. Then the overtones fade sooner, and the peak becomes low and broad. For r = 1 the strokes do not shrink. The sum has no value, for no θ. The formula shows it only at θ = 0, where it becomes $$\tfrac00$$. Everywhere else it gives a harmless ½. That is not the sum. The formula goes on beyond its border, as in Problem 1 (c).
 
 **Check.** At θ = 0 the sum is 1 + r + r² + … = $$\tfrac{1}{1 - 0.9}$$ = 10 ✓.
 
@@ -693,7 +693,7 @@ Below stands $$1 - 2r\cos\theta + r^2$$, because cos² + sin² = 1. The east par
 - (b) Show that $$f(x + \varepsilon) = f(x) + f'(x)\varepsilon$$ for every function with a power series. How large is the miss?
 - (c) Find $$\tfrac{1}{c + d\varepsilon}$$. When does it fail?
 - (d) Find the slope of $$x^2e^x$$ at x = 1. Put in 1 + ε and work from the inside to the outside, as a program would.
-- (e) The pairs a + bε are called **dual numbers**. A program that trains a neural network may use them, or the step to the side. Which has an error, and which needs less work?
+- (e) The pairs a + bε are called **dual numbers**. A program that needs a slope may use them, or the step to the side. Which has an error, and which needs less work?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -718,7 +718,7 @@ $$(1 + 2\varepsilon) \cdot e(1 + \varepsilon) = e(1 + 3\varepsilon)$$
 
 So the value is e and the slope is 3e = 8.155.
 
-(e) Dual numbers have no error of the method, for any step. The step to the side has $$\tfrac16f'''h^2$$, which you can make as small as you like. In both, each number becomes a pair. A product needs three real products for dual numbers and four for complex ones. On the other side, many languages have complex numbers built in, and nobody has to write anything new.
+(e) Dual numbers have no error of the method, for any step. The step to the side has $$\tfrac16f'''h^2$$, which you can make as small as you like. In both, each number becomes a pair. A product needs three real products for dual numbers and four for complex ones. On the other side, many languages have complex numbers built in, and nobody has to write anything new. Both share one limit: a run gives the slope for *one* input. A neural network with a million weights would need a million runs. That is why it is trained by going backwards instead (Paper Lab 9, Problem 17).
 
 **Check.** The product rule for (d): $$(x^2e^x)' = (2x + x^2)e^x$$, at 1 that is 3e ✓.
 
@@ -739,6 +739,8 @@ So the value is e and the slope is 3e = 8.155.
 
 (a) East: cos θ + ½ cos 2θ + ⅓ cos 3θ + … North: sin θ + ½ sin 2θ + ⅓ sin 3θ + …
 
+Does this walk arrive? The way has no finite length, and the signs do not simply take turns. But without the weights 1/k the strokes are a geometric sum, $$e^{i\theta} + \dots + e^{in\theta}$$, and its size is never above $$2/\lvert 1 - e^{i\theta}\rvert$$. So the running totals of the cosines and of the sines stay between two bounds, and the weights 1/k fall to 0. By Dirichlet's test (lesson 11.2) both ledgers have a value, for every θ between 0 and 2π.
+
 (b) As in lesson 7.7, take out half of the angle:
 
 $$\begin{aligned} 1 - e^{i\theta} &= e^{i\theta/2}\left(e^{-i\theta/2} - e^{i\theta/2}\right) \\[4pt] &= -2i\sin\tfrac\theta2 \cdot e^{i\theta/2} \end{aligned}$$
@@ -755,7 +757,7 @@ The second sum is a **straight line** between 0 and 2π.
 
 (d) At 90° the sines are 1, 0, −1, 0, 1, … So the sum is 1 − ⅓ + ⅕ − … And the line gives (π − π/2)/2 = π/4 ✓.
 
-(e) At θ = 0 every sine is 0, so the sum is 0. The line would give π/2. Just to the left of 0 stands the end of the last tooth, at −π/2. So the sum has a jump there, and at the jump it takes the middle. In the figure you see that the sum climbs very steeply near 0, and with more terms more steeply. No finite number of waves can jump.
+(e) At θ = 0 every sine is 0, so the sum is 0. The line would give π/2. Just to the left of 0 stands the end of the last tooth, at −π/2. So the sum has a jump there, and at the jump it takes the middle. In the figure you see that the sum climbs very steeply near 0, and with more terms more steeply. No finite number of waves can jump. And look at the tip beside the jump. It shoots over the line by about 0.28. More terms do not make it lower. They only push it closer to 0. So at every fixed θ the sum goes to the line, but there is always a θ, nearer and nearer to 0, where it is still off by 0.28.
 
 **Check.** At θ = 1 the line gives 1.0708. Three terms give 0.8415 + 0.4546 + 0.0470 = 1.3431, twenty terms give 1.0726. It comes slowly, because the way has no finite length.
 

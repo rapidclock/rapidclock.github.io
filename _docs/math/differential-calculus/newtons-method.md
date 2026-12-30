@@ -132,7 +132,7 @@ A bent curve makes K large, a steep one makes it small. For a straight line K is
 
 $$K \cdot \text{new error} \approx (K \cdot \text{old error})^2$$
 
-So K times the error is a pure number that is squared in every round. If it is 0.1, it becomes 0.01, then 0.0001. If it is 0.9, it becomes 0.81, 0.66, 0.43, and only then does the race begin. If it is above 1, squaring makes it larger, and the law promises nothing at all. **The good neighbourhood of a solution reaches about $$\tfrac1K$$ far.** For Newton's cubic that is 1.8. For a curve that bends hard near a level place it can be tiny.
+So K times the error is a pure number that is squared in every round. If it is 0.1, it becomes 0.01, then 0.0001. If it is 0.9, it becomes 0.81, 0.66, 0.43, and only then does the race begin. If it is above 1, squaring makes it larger, and the law promises nothing at all. **The good neighbourhood of a solution reaches about $$\tfrac1K$$ far, if the slope stays much the same on the way.** For Newton's cubic $$\tfrac1K$$ is 1.8, and to the right you may go that far. To the left you may not. The curve is level at 0.816, only 1.28 away, and well before that the slope is too small: from 1.2 the next guess is 3.64, further off than before. So ask two questions. How large is $$\tfrac1K$$? And where is the nearest level place? The nearer of the two sets the limit.
 
 **When may you stop?** The new guess is so much better than the old one that the step you have just made is nearly the whole of the old error. So the error that is *left* is about
 
@@ -168,9 +168,9 @@ And there is a seventh case that looks perfectly healthy: **the wrong zero.** Th
 
 **The safe side.** Look at the tank once more. Between 0 and π the curve rises, and it bends upwards, since f″ = sin θ is positive there. Now stand to the right of the solution, above the axis. The tangent of a curve that bends upwards lies *below* the curve. So it reaches the axis before the curve does: to the right of the solution, and to the left of where you stand. You come nearer, and you never jump over.
 
-> **The safe side.** Suppose that between the start and the solution f′ and f″ do not change their signs, and that f and f″ have the same sign at the start. Then every guess lies between the solution and the guess before it, and the guesses go to the solution.
+> **The safe side.** Suppose that everywhere between the start and the solution f′ keeps one sign and f″ keeps one sign, and that f has the same sign there as f″. Then every guess lies between the solution and the guess before it, and the guesses go to the solution.
 
-For the tank take θ = π, the half-full tank. f is positive there and so is f″. The guesses are 3.1416, 2.3562, 2.3103, 2.30988. They come down like a staircase and never pass the solution. The same start serves every mark below the half. For the mark "5 per cent left" it takes six rounds, and nothing can go wrong. This is worth more than a clever guess: **one start that is safe for every question.**
+For the tank take θ = π, the half-full tank. f is positive there, and f″ = sin θ is positive all the way from there down to the solution. (At π itself it is 0. That does no harm. What counts is the bend on the way.) The guesses are 3.1416, 2.3562, 2.3103, 2.30988. They come down like a staircase and never pass the solution. The same start serves every mark below the half. For the mark "5 per cent left" it takes six rounds, and nothing can go wrong. This is worth more than a clever guess: **one start that is safe for every question.**
 
 And from the other side? There f and f″ have different signs. The first step jumps over the solution, as it did from 2, and lands on the safe side. That is fine, if it does not jump out of the region where all this holds. From 0.5 it did.
 
@@ -179,7 +179,7 @@ And from the other side? There f and f″ have different signs. The first step j
 **The net.** Sometimes you know nothing about the bend, but you know an interval in which f changes its sign. Then join the two methods. Lesson 8.7 asked for this program.
 
 1. Keep an interval with a change of sign.
-2. Work out the tangent step. If it lands inside the interval, and if the last round made real progress, take it.
+2. Work out the tangent step. If it lands inside the interval, and if it is at most half as long as the step before it, take it. (So every round halves something, the step or the interval.)
 3. Otherwise halve.
 4. In both cases look at the sign at the new place and make the interval smaller.
 
@@ -193,13 +193,13 @@ Take $$f = e^x - 1000$$, and suppose you have no logarithm. From x = 1 the slope
 
 $$\frac{f}{f'} = \frac{e^x - 1000}{e^x} \approx 1$$
 
-So the guesses go down by 1 in each round: 367.9, 366.9, 365.9. It takes 368 rounds to get back. Lesson 9.6 told you this in other words: the tangent to an exponential reaches zero one time constant away, wherever you draw it. From x = 8, a guess on the safe side and near, five rounds give nine decimals.
+So the guesses go down by 1 in each round: 367.9, 366.9, 365.9. It takes 366 rounds until nine decimals are right. Lesson 9.6 told you this in other words: the tangent to an exponential reaches zero one time constant away, wherever you draw it. From x = 8, a guess on the safe side and near, five rounds give nine decimals.
 
 So before you compute, look at the shape and ask: **can I write the same equation so that the curve is nearly straight?** For a straight line one round is enough.
 
 - If an exponential dominates, take logarithms on both sides.
 - If the unknown is in a bottom, try its reciprocal as the unknown, or multiply up.
-- If the numbers are huge or tiny, choose units in which the answer is about 1.
+- If the numbers are huge or tiny, choose units in which the answer is about 1. This does not make the curve any straighter, and the rounds stay the same. But it makes "small enough" a question that has an answer (Problem 8).
 
 Two warnings. Whoever multiplies both sides by something with x in it may bring in a zero that the old equation did not have (Problem 7). And whoever divides by it may lose one.
 
@@ -382,7 +382,7 @@ The reason is the slope. Near the Sun it is only a little more than 0.033, and a
 
 At E = 0: f = −1 and f′ = 0.033. The step is $$\tfrac{1}{0.033} = 30.3$$. The next guess is nearly five full turns away, for a comet that is not yet a sixth of its orbit time under way.
 
-The start 0 is on the wrong side, and it is the very place where the slope is smallest. The rounds then stagger about: 30.3, −22.4, −9.8, −3.9, −0.6, 4.5. In this case they find the solution after 13 rounds, by luck. Nobody should build on that. For small M the same start works well, and so the program may pass all its tests and fail later.
+The start 0 is on the wrong side, and it is the very place where the slope is smallest. Part (c) seemed to allow it, since 0 is only 1.91 away from the solution and $$\tfrac1K$$ is 2.9. But that K was made with the slope at the solution, 1.323. The slope at the start is forty times smaller. The rounds then stagger about: 30.3, −22.4, −9.8, −3.9, −0.6, 4.5. In this case they find the solution after 13 rounds, by luck. Nobody should build on that. For small M the same start works well, and so the program may pass all its tests and fail later.
 
 </details>
 
@@ -407,7 +407,7 @@ With the angle θ of the oil tank, the flow as a share of the flow of the full p
 
 $$q(\theta) = \frac{(\theta - \sin\theta)^{5/3}}{2\pi\,\theta^{2/3}}$$
 
-(This is Manning's formula, as in lesson 9.6. The wet area is proportional to θ − sin θ, and the wetted wall to θ.) The pipe is 60 centimetres wide. We need q = 1.05.
+(This is Manning's formula. For a channel of any shape the flow goes with the wet area to the power $$\tfrac53$$, divided by the length of the wetted wall to the power $$\tfrac23$$. In the wide channel of lesson 9.6 the area is b · h and the wall is nearly b, and what is left is $$b\,h^{5/3}$$. In the pipe the wet area is proportional to θ − sin θ, and the wetted wall to θ.) The pipe is 60 centimetres wide. We need q = 1.05.
 
 **The wrong turn.** "A full pipe has q = 1, so the answer must be close to full. I start at θ = 2π," says the engineer. The program does what it always does:
 
@@ -436,7 +436,7 @@ And the other solution? It exists, but the water does not stay there. Suppose a 
 
 **Two more surprises.** Someone starts at 5.3, close to the top. The slope there is −0.005, and the step goes to 10.4. The rounds end calmly at θ = 8.1348. The program prints the depth 30 (1 − cos 4.0674) = 48.0 centimetres, and that looks perfectly reasonable. But 8.13 is more than a full turn. There is no such pipe. The cosine has folded a nonsense angle back into a sensible depth. So test the unknown itself, and not only what you make of it.
 
-Then the town plans for a heavier rain, 330 litres, q = 1.10. The program runs and runs: 5.00, 5.47, 4.79, 5.20, 6.61, 5.05, 5.57. It circles round the top and never settles. The top is at 1.076. There is no solution, and the pipe is too small. **When Newton wanders about a level place, the likeliest reason is that the curve does not reach the axis there.**
+Then the town plans for a heavier rain, 330 litres, q = 1.10. The program runs and runs: 5.00, 5.47, 4.79, 5.20, 6.61, 5.05, 5.57. It circles round the top. After a dozen rounds a guess comes too near to the level place and is thrown out to 20.7, and some rounds later the program stops with an error, because the angle has become negative. From other starts it settles at 8.336, beyond a full turn, and prints 45.5 centimetres. That is the nonsense of the paragraph above once more. The top is at 1.076. In the pipe there is no solution, and the pipe is too small. **When Newton wanders about a level place, the likeliest reason is that the curve does not reach the axis there.**
 
 **Close.** What does the engineer write? "At 315 litres the water stands at 52 centimetres, 87 per cent. The pipe can carry this only with an open surface. If anything makes it run full, its capacity falls to 300 litres, and it will flood. Take the next size." The number came from the method. The decision came from the drawing. Put 4.8316 into the formula: q = 1.0500. ✓ And 5.7955 gives 1.0500 too, which is exactly why the test alone does not protect you.
 
@@ -545,7 +545,7 @@ Take the steps, and divide each by the one before it.
 
 (C) −0.010889, −0.000026, 0.000000. This is Newton. What is left is about K times the square of the last visible step, below $$10^{-9}$$. All six decimals.
 
-(D) −0.25, −0.125, −0.0625, −0.03125. The quotient is ½ and the direction never changes. That is Newton at a double zero. What is still to go is as much as the last step, so the true zero is near 3.0000, and the last number has an error of 0.03 in spite of its five decimals. (Halving could print the same list, if it kept the lower half every time. Then too the zero lies between 3.00 and 3.03.)
+(D) −0.25, −0.125, −0.0625, −0.03125. The quotient is ½ and the direction never changes. That is Newton at a double zero. What is still to go is as much as the last step, so the true zero is near 3.0000, and the last number has an error of 0.03 in spite of its five decimals. (Halving could print the same list, if it kept the lower half every time. Then the zero lies between 3.00 and 3.06, and the last number is again wrong by up to 0.03.)
 
 **Check.** (B) and (C) solve the same equation, cos x = x, with the solution 0.739085. The last value of (B) is off by 0.0051, less than its last step 0.0128. ✓
 
@@ -601,7 +601,7 @@ Take the steps, and divide each by the one before it.
 
 (5) The zero is five-fold. The slope is 0 at the solution, and the error is multiplied by $$\tfrac45$$ in each round: $$x - \tfrac{x^5}{5x^4} = \tfrac45 x$$. After ten rounds the error is $$0.8^{10} = 0.107$$. There is not even one correct decimal.
 
-**Check.** (2): 0.7504 is the start of the list (C) in Problem 3, up to rounding. ✓
+**Check.** (2): at 1 the value of x − cos x was 0.4597, and at 0.7504 it is 0.7504 − 0.7314 = 0.0190. ✓ (The solution is 0.739085, as in Problem 3.)
 
 **Answer:** (1) sign, (2) f was not brought to one side, (3) level start, (4) degrees, (5) a zero that counts five times.
 
@@ -631,7 +631,7 @@ $$100\,(\pi + a\cos a - \sin a)$$
 
 $$20\cos 0.952848 = 11.587 \text{ metres}$$
 
-(d) The share is $$\tfrac{1}{\pi}(\pi + a\cos a - \sin a)$$, with the rate $$-\tfrac{a\sin a}{\pi} = -0.573$$ against a. The rope has the rate −10 sin(a ⁄ 2) = −8.15 against a. So 0.1 metres of rope are 0.0123 of a, and 0.0070 of the share. Half a per cent more or less: the goat will not notice.
+(d) The share is $$\tfrac{1}{\pi}(\pi + a\cos a - \sin a)$$, with the rate $$-\tfrac{a\sin a}{\pi} = -0.573$$ against a. The rope has the rate −10 sin(a ⁄ 2) = −8.15 against a. So 0.1 metres of rope are 0.0123 of a, and 0.0070 of the share. The goat has 49.3 or 50.7 per cent of the grass in place of 50, and will not notice.
 
 **Check.** On the safe side? Between 0 and 2 the slope a sin a grows, so the curve bends upwards, and f(2) is positive. ✓ All guesses come down.
 
@@ -693,7 +693,7 @@ $$\begin{aligned} h^3 &+ 1.8 \cdot 10^{-5}h^2 - 1.801 \cdot 10^{-11}h \\[4pt] &-
 
 (d) h = 9.598 · 10⁻⁷, and pH = 6 − log₁₀ 0.9598 = 6.018. Pure water has 7. The program in (a) would ask for the logarithm of a negative number and stop with an error, if you are lucky.
 
-(e) Compare the step with x itself: stop when it is smaller than a millionth *of the guess*. "Small" always needs an answer to the question: against what? Best of all, choose units in which the answer is about 1, as in (b). Then both kinds of rule work.
+(e) Compare the step with x itself: stop when it is smaller than a millionth *of the guess*. "Small" always needs an answer to the question: against what? Best of all, choose units in which the answer is about 1, as in (b). Then both kinds of rule work. The start has to go as well. With the better rule and the old start 0 the program runs on to $$-9.9 \cdot 10^{-9}$$, a true zero of the cubic, with all its digits, and still nonsense. A safe start is h = 10⁻⁶, where all the acid has split: f is positive there and the curve bends upwards.
 
 **Check.** The cubic has three zeros. f(0) is negative and f(1) positive, so there is one between 0 and 1. The two others are negative (−0.0099 and −18.95) and mean nothing here. The program of (a) was on its way to one of them. ✓
 
@@ -792,7 +792,7 @@ $$u = (x - r) \cdot \frac{h}{m\,h + (x - r)h'}$$
 
 and at r the second factor is $$\tfrac1m$$, not 0. Newton's rule for u doubles the digits again. The price is that it needs f″.
 
-(e) Near 1, f ≈ 3(x − 1)², since x + 2 ≈ 3. For the computer f is 0 as soon as $$3e^2 < 2 \cdot 10^{-16}$$, so $$e < 8 \cdot 10^{-9}$$. It can find the zero to about 8 digits and no better, whatever the method. **At a double zero half of the digits are lost**, and at a triple one two thirds. For the same reason such zeros are fragile. If the 2 becomes 2.0001, the double zero is gone.
+(e) Near 1, f ≈ 3(x − 1)², since x + 2 ≈ 3. For the computer f is 0 as soon as $$3e^2 < 2 \cdot 10^{-16}$$, so $$e < 8 \cdot 10^{-9}$$. It can find the zero to about 8 digits and no better, whatever it does with the values of f. (Only somebody who *knows* that the zero is double has a way out: solve f′ = 0 instead. There the 1 is a simple zero.) **At a double zero half of the digits are lost**, and at a triple one two thirds. For the same reason such zeros are fragile. If the 2 becomes 2.0001, the double zero is gone.
 
 **Check.** (b) $$0.0904 \cdot \left(\tfrac23\right)^3 = 0.0268$$, near the last value. ✓
 
@@ -837,7 +837,7 @@ Newton is the case x = y: $$\tfrac{(x - r)^2}{2x}$$. The secant method multiplie
 
 - (a) Show that the rule is $$x \to \tfrac12\left(x - \tfrac1x\right)$$.
 - (b) Write x = cot φ, with φ between 0 and π. Show that the new guess is cot 2φ. (Lesson 6.8 has sin 2φ and cos 2φ.)
-- (c) Which start leads to a division by zero after two rounds? Find a start that comes back to itself after three rounds.
+- (c) Which positive start gives the guess 0 after one round, so that the second round has to divide by zero? Find a start that comes back to itself after three rounds.
 - (d) Two computers start at 0.5 and at 0.5001. How long do they agree? Think of the angles.
 - (e) Now start at the complex number 1 + i, with the same rule. Do two rounds. Where does it go?
 
@@ -1052,7 +1052,7 @@ with the net:       0.500000 3.391593 2.341165 2.310091 2.309881 2.309881
 
 From 2 the bare rule needs four rounds for twelve digits. From 0.5 it is thrown out of the tank and does not come back in 60 rounds. With the net the same bad start is repaired by a single halving. In the table the start π is on the safe side for every mark. Look at the first and the last mark: they need the most rounds, because near the bottom and near the top of the tank the curve is almost level.
 
-The marks are the answer to the owners' question, and more than they asked for. The marks for 10 and for 90 per cent lie equally far from the two ends, as they must. Between 25 and 75 per cent a centimetre is worth almost the same everywhere. It is at the ends that a stick with equal divisions would lie.
+The marks are the answer to the owners' question, and more than they asked for. The marks for 10 and for 90 per cent lie equally far from the two ends, as they must. Between 25 and 75 per cent a centimetre is worth almost the same everywhere. Near the ends it is worth much less. A stick with equal divisions, like Ana's, is right only at the two ends and in the middle. It lies most at about a fifth of the depth, where it says 20 per cent and the tank holds 14, and that is just where one wants to order.
 
 **Your turn.** Program the start of the paper. Python can show the code of a number: `struct` packs it as a 32-bit number with "f" and unpacks the same bits as a whole number with "i". Then find the worst errors for x from 1 to 4, before and after one round, for the three constants.
 

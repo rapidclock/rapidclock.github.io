@@ -93,11 +93,11 @@ Read it aloud: "the limit, as h goes to zero, of the average speed is 18". In wo
 
 Now the question of the insurance company can be answered, because it has a meaning. The **speed at an instant** is the limit of the average speeds over shorter and shorter stretches around that instant. At the sign it was 18 m/s, which is 64.8 km/h. The car was too fast.
 
-This is a decision about the meaning of a word, and it is the right one. Any instrument in the car, however quick, measures over some short stretch of time. The quicker it is, the closer it comes to 18.
+This is a decision about the meaning of a word, and it is the right one. Any instrument in the car, however quick, measures over some short stretch of time. As long as its readings are exact, a quicker instrument comes closer to 18. (What happens when they are rounded is Example 3.)
 
 ### Step 3: What the limit looks like
 
-On the graph an average speed is the slope of a line through two points of the curve, a **chord**. Lesson 3.2 read average rates of change that way. When h shrinks, the second point slides along the curve towards the first, and the chord turns.
+On the graph an average speed is the slope of a line through two points of the curve, a **chord**. Lesson 3.2 read average rates of change that way and called the line a secant line. (Strictly, the chord is the piece between the two points.) When h shrinks, the second point slides along the curve towards the first, and the chord turns.
 
 {% include figure.html name="two-chords" caption="Chords from the sign to later points. As the second point slides towards the sign, the chord turns towards one line, which only touches the curve there." %}
 
@@ -161,7 +161,7 @@ Test both with n = 10: $$1000 \cdot 1.1 \cdot 1.05 = 1155$$ and $$1000 \cdot 0.9
 
 The true amount of water lies between these two for every n. Could it be 1001? No. For n = 10,000 the upper sum is already 1000.15. Could it be 999? No, because the lower sum climbs past it. Only one number lies between "too little" and "too much" for every n, and that is 1000. So exactly 1000 cubic metres went through.
 
-This is a limit again, of the same kind as before: as n grows without end, both sums come as close to 1000 as you like. Nobody ever adds up infinitely many columns. The limit is the number that all the finite sums point to.
+This is a limit again, of the same kind as before: as n grows without end, both sums come as close to 1000 as you like. In signs, $$\lim_{n \to \infty}$$ stands in front of the sum, read "the limit, as n goes to infinity". The ∞ is no number that n reaches. It says that n grows past every bound. Nobody ever adds up infinitely many columns. The limit is the number that all the finite sums point to.
 
 Nothing here depended on the ten minutes. With T minutes in place of 10 the same steps give the volume
 
@@ -181,7 +181,7 @@ It works for the car as well. The steps of Step 2, with t in place of 2, give it
 
 $$\frac{30 + 18}{2} \cdot 2 = 48$$
 
-These are the 48 metres to the sign. You began with the position, asked for its rate and got the speed, and adding up the speed gave the position back.
+These are the 48 metres to the sign. You began with the position, asked for its rate and got the speed, and adding up the speed gave the position back. More exactly, it gave the way since t = 0. A car that begins at the 200-metre mark has the same speeds, and they do not tell you the 200.
 
 {% include figure.html name="two-undo" caption="Volume and flow. The slope of the left curve at 5 minutes is the height of the right curve there. The area under the right curve up to 5 minutes is the height of the left curve there." %}
 
@@ -193,11 +193,11 @@ These are the 48 metres to the sign. You began with the position, asked for its 
 | the limit | shorter and shorter stretches | more and more columns |
 | name | the **derivative**, Stage 9 | the **integral**, Stage 10 |
 
-That slope and area belong together is not obvious from a picture. It is the central discovery of this part of mathematics, which is called **calculus**, and it makes hard areas easy: to find an area, look for a function whose rate you know.
+That slope and area belong together is not obvious from a picture. It is the central discovery of this part of mathematics, which is called **calculus**, and it makes hard areas easy: to find the area under a curve, look for a function whose rate is the height of this curve. For the curve $$3t^2$$ that is $$t^3$$, and no columns are needed.
 
 ### Step 7: What is new, and three sentences to avoid
 
-Algebra takes finitely many steps. You add, multiply, divide or draw a root, and after the last step you have the answer. Neither of our questions has a last step. Each has an endless supply of approximations, and the answer is the one number on which they agree. Finding that number is a new operation, and it has its own rules. This stage is about them.
+Algebra takes finitely many steps. You add, multiply, divide or draw a root, and after the last step you have the answer. Neither of our questions has a last step. Each has an endless supply of approximations, and the answer is the one number on which they agree. You have met such numbers before: the speed of a falling stone in lesson 3.7, the number e in lesson 4.2, the sum of an endless series in lesson 5.4. Each time a special trick found them. Here finding that number becomes an operation of its own, and it has its own rules. This stage is about them.
 
 Three sentences are often heard here, and each does harm.
 
@@ -348,11 +348,11 @@ $$\text{error} \le 4h + \frac{0.001}{h}$$
 
 The first part falls with h and the second one grows. Lesson 5.10 finds the best compromise. The product of the two parts is always 0.004, so their sum is smallest when they are equal: $$4h^2 = 0.001$$, so $$h = 0.0158$$ s. The error is then at most 0.126 m/s. So a stretch of about 16 ms is the best, not one of 1 ms.
 
-{% include figure.html name="two-sensor" caption="The two errors and their sum. To the left of the lowest point, a shorter stretch makes the answer worse." %}
+{% include figure.html name="two-sensor" caption="The two errors and their sum. To the left of the lowest point, a shorter stretch makes the possible error larger." %}
 
 There is a better idea. The force is steady, so the speed grows evenly, and then the average over a stretch is the speed in its middle (Problem 4 proves it). So put 0.737 s into the middle. From 0.637 s to 0.837 s the sled goes $$5313 - 3534 = 1779$$ mm in 200 ms, which is 8.895 m/s. Now the change of the speed causes no error at all, and a long stretch makes the rounding harmless: at most $$\tfrac{1}{200} = 0.005$$ m/s.
 
-**The wrong turn** is to remember "h must go to 0" and to take the shortest stretch in the list, 1 ms. That gives 9.00 m/s, and the next line gives 8.50. The check that exposes it: do the last few averages settle? If they jump, h is too short for the data. The limit belongs to the function, for which you can take h as small as you please. A list of measured numbers has no limit. It has a best h.
+**The wrong turn** is to remember "h must go to 0" and to take the shortest stretch in the list, 1 ms. That gives 9.00 m/s, and the next line gives 8.50. That 9.00 lies near the final answer is luck. Over 1 ms only a whole number can come out, and all you know is that it is wrong by at most 1 m/s or so. The check that exposes it: do the last few averages settle? If they jump, h is too short for the data. The limit belongs to the function, for which you can take h as small as you please. A list of measured numbers has no limit. It has a best h.
 
 **Answer:** 8.895 m/s, with an error of at most 0.005 m/s, from a stretch of 0.1 s on both sides.
 
@@ -361,7 +361,7 @@ There is a better idea. The force is steady, so the speed grows evenly, and then
 ## What people get wrong
 
 - **"At one instant nothing moves, so the speed is 0."** A photograph does not show the speed, and it does not show that there is none. The speed at an instant is a statement about the short stretches around it. *How to notice:* by the same argument every speed would be 0 at every moment, and the car would never arrive.
-- **"The speed after 2 seconds is s(2) divided by 2."** That is the average since the start. The two agree only when the speed is constant. *How to notice:* the answer uses the starting point. Move the start of the clock by one second, and a true speed does not care.
+- **"The speed after 2 seconds is s(2) divided by 2."** That is the average since the start. The two agree at every moment only when the speed is constant. *How to notice:* the answer uses the starting point. Move the start of the clock by one second, and a true speed does not care.
 - **Putting h = 0 too early.** At h = 0 the quotient reads $$\tfrac{0}{0}$$. First simplify, for h ≠ 0. *How to notice:* a zero below the line. It means that the work is not finished, and it does not mean that there is no answer.
 - **"A limit is never reached, so the answer is only approximate."** The averages are approximate. The limit is the number 18, exactly, just as $$0.999\ldots$$ is exactly 1 (lesson 5.4). *How to notice:* ask the person by how much 18 is wrong. Every number they name is too large.
 - **Columns on one side only.** A sum that is too small tells you nothing about how much is missing. *How to notice:* you cannot say how large the error is. Take the other sum as well.
@@ -581,7 +581,7 @@ The area of the circle lies between the two numbers of each row. After 96 sides 
 
 **8.** The moment of the bounce. A ball is dropped and hits the floor after 0.6 s. Its height in metres is
 
-$$\begin{aligned} h(t) &= 1.764 - 4.9\,t^2 &&\text{up to } t = 0.6 \\[4pt] h(t) &= 4.41\,(t - 0.6) - 4.9\,(t - 0.6)^2 &&\text{from } t = 0.6 \text{ on} \end{aligned}$$
+$$\begin{aligned} h(t) &= 1.764 - 4.9\,t^2 &&\text{up to } t = 0.6 \\[4pt] h(t) &= 4.41\,(t - 0.6) - 4.9\,(t - 0.6)^2 &&\text{from } t = 0.6 \text{ to } t = 1.5 \end{aligned}$$
 
 {% include figure.html name="two-bounce" caption="The height of the ball. At the floor the curve has a corner. However far you zoom in, the corner stays." %}
 
@@ -721,7 +721,7 @@ The average rate of V over the strip lies between two heights of the curve.
 
 **Check.** The gate: f(5) = 75 and f(5.1) = 78.03. The average rate of the volume from 5 to 5.1 is $$\tfrac{5.1^3 - 125}{0.1} = 76.51$$, which lies between them.
 
-You have just proved the main theorem of calculus for rising functions without jumps. Stage 10 removes the word "rising".
+You have just proved one half of the main theorem of calculus, for rising functions without jumps. Stage 10 removes the word "rising" and adds the other half.
 
 **Answer:** (a) Between $$h\,f(T)$$ and $$h\,f(T + h)$$. (b) It lies between f(T) and f(T + h). (c) That f does not jump at T. (d) It has a corner: slope 20 on the left, 50 on the right.
 
@@ -767,7 +767,7 @@ So now o is nothing. But the result was only obtained because o was something. H
 
 > All which seems a most inconsistent way of arguing, and such as would not be allowed of in Divinity.
 
-His opponents answered that these increases were neither something nor nothing, but quantities on the point of vanishing. Berkeley's reply in section XXXV became famous:
+The users of calculus had a way out: these increases were neither something nor nothing, but quantities on the point of vanishing. What Berkeley says to that in section XXXV became famous:
 
 > They are neither finite Quantities, nor Quantities infinitely small, nor yet nothing. May we not call them the Ghosts of departed Quantities?
 

@@ -47,7 +47,7 @@ Euler needs four signs.
 
 ## The question
 
-A body sends out light. Light has energy, so the body has less energy afterwards. Has it also less *mass*? Is it easier to push now? Nobody had a reason to think so. Energy was one account and mass another, and each of them was in balance by itself.
+A body sends out light. Light has energy, so the body has less energy afterwards. Has it also less *mass*? Is it easier to push now? For almost everybody energy was one account and mass another, and each of them was in balance by itself. (A few physicists had already found that light shut up in a moving box resists a push, as if it had mass. But their factors did not agree, and they took it for a peculiarity of electricity and light.)
 
 Einstein had finished his great paper on moving bodies in June. In September he sent three more pages, with a result that he calls "very interesting" in the first sentence. It follows from the first paper, he says, and it takes one page of algebra.
 
@@ -300,7 +300,7 @@ Now he takes the step that made the paper famous. The light is only an example, 
 
 **7.** An erg is a ten-millionth of a joule, or 1 gram · centimetre² / second².
 
-- (a) Where does 9 · 10²⁰ come from? Check the units. The exact speed of light is 2.99792458 · 10¹⁰ centimetres a second. How good is his number?
+- (a) He means L divided by (9 · 10²⁰). Where does this number come from? Check the units. The exact speed of light is 2.99792458 · 10¹⁰ centimetres a second. How good is his number?
 - (b) The battery of a phone holds 15 watt-hours. How much lighter is the phone when the battery is empty?
 - (c) A litre of water is heated from 20 °C to 100 °C. How much heavier does it get? (It takes 4,186 joules per degree.)
 - (d) Turn it round. How much energy belongs to one gram? How many households does it supply for a year, at 3,500 kilowatt-hours each?
@@ -319,7 +319,7 @@ In joules and kilograms the divisor is 9 · 10¹⁶.
 
 (d) 9 · 10²⁰ ergs are 9 · 10¹³ joules, or 25 million kilowatt-hours. That is enough for about 7,000 households.
 
-(e) 3.83 · 10²⁶/9 · 10¹⁶ = 4.3 · 10⁹ kilograms, so four million tonnes in every second. Ten billion years have 3.16 · 10¹⁷ seconds. In this time it is 1.3 · 10²⁷ kilograms, and that is 0.07 per cent of the Sun. It will not shrink away by shining.
+(e) 3.83 · 10²⁶/(9 · 10¹⁶) = 4.3 · 10⁹ kilograms, so four million tonnes in every second. Ten billion years have 3.16 · 10¹⁷ seconds. In this time it is 1.3 · 10²⁷ kilograms, and that is 0.07 per cent of the Sun. It will not shrink away by shining.
 
 **Check.** (d) backwards: 7,143 · 3,500 kilowatt-hours = 25 million ✓.
 
@@ -343,7 +343,7 @@ The numbers explain why nobody had noticed. Einstein saw this, and he looked for
 
 (a) A year has 8,766 hours. 100 · 4.184 · 10⁷ · 8,766 = 3.67 · 10¹³ ergs. Divided by 9 · 10²⁰ that is 4.1 · 10⁻⁸ grams.
 
-(b) 10⁻⁶/4.1 · 10⁻⁸ = 25 years.
+(b) 10⁻⁶/(4.1 · 10⁻⁸), so about 25 years.
 
 (c) If the gas escapes, the radium loses mass in the ordinary way, and much more of it. You would have to keep everything in a sealed glass, and you would have to weigh this glass to a few parts in a hundred million, over years. The idea was right, and the method was hopeless with the balances of 1905. (He did write "not impossible", and not "easy".)
 
@@ -382,7 +382,7 @@ Nineteen digits after the point. That is not luck. But how does somebody find ni
 - (a) Why is t(N − 1) − t(N) = 1/N²?
 - (b) Try $$t(N) = \frac1N + \frac a{N^2} + \frac b{N^3} + \frac c{N^4} + \frac d{N^5}$$. Put it into (a), expand everything in powers of 1/N and find a and b. (Then c = 0 and d = −1/30 come out in the same way.)
 - (c) The first ten terms add up to 1.549767731167. Correct this with the tail. How many digits of the sum do you get from ten terms?
-- (d) The English translation of this paper that most people read, by Jordan Bell, gives the first number as 1.644934066842264364. The Latin print has the number above. One of the two has lost a digit. Which one, and which digit? You need only your result from (c).
+- (d) The English translation of this paper that most people read, by Jordan Bell, gives the first number as 1.644934066842264364. The Latin print has the number above. One of the two has lost a digit. Which one, and which digit? You need only your result from (c) and two more corrections, + 1/(42N⁷) and − 1/(30N⁹).
 - (e) The next numbers in the row −½, 1/6, 0, −1/30 are 0, 1/42, 0, −1/30, 0, 5/66, 0, −691/2730, 0, 7/6. What will happen to this series if you go on and on with N = 10?
 
 <details class="check" markdown="1">
@@ -404,7 +404,7 @@ Now compare the coefficients in t(N − 1) − t(N) = 1/N².
 
 $$1.644934064501$$
 
-Eight digits are right, from ten terms. With the next one, 1/(42 · 10⁷) = 0.000000002381, it is 1.644934066882, and one more, −0.000000000033, gives 1.644934066849. That is eleven digits.
+Seven digits behind the point are right, from ten terms. With the next one, 1/(42 · 10⁷) = 0.000000002381, it is 1.644934066882, and one more, −0.000000000033, gives 1.644934066849. That is eleven digits behind the point.
 
 (d) Your number has …066849. The print has …066848, the translation …066842. So the print is right, and in the translation the digit 8 behind 06684 is missing. Everything behind it has moved up one place. With the shorter number the root would be 3.14159265358**4**, and Euler would have been wrong in the twelfth digit. (Check a number *yourself* before you copy it. It took you ten terms.)
 
@@ -412,7 +412,7 @@ Eight digits are right, from ten terms. With the next one, 1/(42 · 10⁷) = 0.0
 
 **Check.** π²/6 = 1.644934066848… ✓.
 
-**Answer:** (a) One term more, 1/N². (b) a = −½, b = ⅙. (c) Eight digits with four corrections, eleven with six. (d) The translation, the 8 in the twelfth place. (e) It gets better, then worse; stop at the smallest term.
+**Answer:** (a) One term more, 1/N². (b) a = −½, b = ⅙. (c) Behind the point seven digits with four corrections, eleven with six. (d) The translation, the 8 in the twelfth place. (e) It gets better, then worse; stop at the smallest term.
 
 </details>
 
@@ -420,7 +420,7 @@ So Euler had the value first and the reason afterwards. Daniel Bernoulli noticed
 
 ## Part 7: Read a polynomial from its zeros
 
-Here is the idea. A polynomial is known as soon as you know its zeros and one more value. If the zeros are A, B, C, and the value at s = 0 is 1, it must be
+Here is the idea. A polynomial is known as soon as you know *all* its zeros, each as often as it counts, and one more value. If the zeros are A, B, C, and the value at s = 0 is 1, it must be
 
 $$\left(1 - \frac sA\right)\left(1 - \frac sB\right)\left(1 - \frac sC\right)$$
 
@@ -515,7 +515,7 @@ Listen to the tone. He knows that something is missing. We come to it in Part 10
 
 **12.** In (b) of the last problem he adds the reciprocals in a certain order, by their size.
 
-- (a) The factors of a product may be written in any order. Take the reciprocals in another order: always *two* of the positive ones and then one of the negative ones, so 1 + ⅕ − ⅓ + 1/9 + 1/13 − 1/7 + …. Use the method of lesson 11.1 to find its sum. What would "the sum of all 1/A" be then?
+- (a) Finitely many factors may be written in any order. Suppose that endlessly many may too, and take the reciprocals in another order: always *two* of the positive ones and then one of the negative ones, so 1 + ⅕ − ⅓ + 1/9 + 1/13 − 1/7 + …. Use the method of lesson 11.1 to find its sum. What would "the sum of all 1/A" be then?
 - (b) So for which order is Euler's statement true? Can you give a reason, and not only a taste?
 - (c) Is the result for the squares in danger too?
 
@@ -528,7 +528,7 @@ $$\frac{1}{4n+1} + \frac{1}{4n+5} + \dots + \frac{1}{8n-3} \to \tfrac14\ln2$$
 
 So the new sum is π/4 + 0.1733 = 0.9587 instead of 0.7854. "The sum of all 1/A" would be 1.22 and not 1. If you took all the positive ones first, it would have no value at all.
 
-(b) For the order by size. Cut the sine off after many terms, and it is a true polynomial with finitely many zeros. If you want to compare it with the endless product, you have to take the zeros inside a window −R < s < R and let the window grow *evenly to both sides*. Whoever takes two on the right for one on the left has a lopsided window.
+(b) For the order by size. Cut the sine off after many terms, and it is a true polynomial with finitely many zeros. If you want to compare it with the endless product, you have to take the zeros inside a window −R < s < R and let the window grow *evenly to both sides*. Whoever takes two on the right for one on the left has a lopsided window. And the endless *product* notices it as well. Take logarithms: ln(1 − s/A) = −s/A − s²/(2A²) − …. The sums of the squares and of all higher powers do not depend on the order. But the first part is −s in one order and −1.22s in the other. So the lopsided product is not Euler's function. It is this function times $$e^{-0.22s}$$. It has the same zeros and the same value at 0, and it is another function. In Part 10 you will meet such an impostor again.
 
 (c) No. The squares are positive, their sum is finite, and then the order is free (lesson 11.1).
 
@@ -600,7 +600,7 @@ $$\begin{aligned} \frac{\sin s}{s} = {} & \left(1 - \frac{s^2}{\pi^2}\right)\lef
 
 (c) R = Qα − Pβ + 3γ = 1/540 − 1/720 + 1/1680 = 1/945. So the sum of all 1/n⁶ is π⁶/945 = 1.0173.
 
-(d) With y = 0 the zeros come in pairs nπ and −nπ. In the third powers they cancel, and you get 0 = 0. That is true and says nothing. With y = 1 the zeros on the left are 3π/2, 7π/2, … and they bring minus signs:
+(d) With y = 0 the zeros come in pairs nπ and −nπ. In the third powers they cancel, and you get 0 = 0. That is true and says nothing. With y = 1 the zeros on the left are −3π/2, −7π/2, … and their third powers are negative:
 
 $$1 - \frac1{27} + \frac1{125} - \dots = \frac{\pi^3}{32}$$
 
@@ -632,11 +632,11 @@ $$-\frac{s^2}{\pi^2}\sum_{n>N}\frac1{n^2} \approx -\frac{s^2}{\pi^2}\cdot\frac{1
 
 Here that is −0.25/10.5 = −0.0238, and $$e^{-0.0238} = 0.97647$$. So 0.65195 · 0.97647 = 0.63661. From two digits to four with one multiplication.
 
-(d) (10/π)² = 10.1. The missing part has the logarithm −10.1/10.5, about −1. So the value after ten factors is still nearly three times too large. As a rule N must be much larger than (s/π)². Up to N = s/π the curve has not even all of its zeros.
+(d) (10/π)² = 10.1. The missing part has the logarithm −10.1/10.5, about −1. So the value after ten factors is still nearly three times too large. As a rule N must be much larger than (s/π)². For a miss of ten per cent 10.1/N must be about 0.1, so you need about 100 factors, and for one per cent about 1,000. Up to N = s/π the curve has not even all of its zeros.
 
 **Check.** (d) −0.1449 · $$e^{-0.965}$$ = −0.0552, near the true −0.0544 ✓.
 
-**Answer:** (a) 2/π, Wallis' product. (b) 0.6836 and 0.65195; 7 and 2.4 per cent. (c) 0.63661. (d) The size of s²/π² counts; N must be much larger than it.
+**Answer:** (a) 2/π, Wallis' product. (b) 0.6836 and 0.65195; 7 and 2.4 per cent. (c) 0.63661. (d) The size of s²/π² counts; N must be much larger than it, about 100 for ten per cent.
 
 </details>
 
@@ -701,7 +701,7 @@ $$f(s) = e^{s^2/12}\cdot\frac{\sin s}{s}$$
 
 </details>
 
-Numbers have decided it, but they have not proved it. The general answer came in the nineteenth century, with the theory of functions of a complex number. It says how fast a function may grow before such a hidden factor is possible. The sine grows slowly enough. *Euler was right, and his reason was not sufficient.* Both can be true at once. When you read a paper, keep the two apart: the result, and the argument for it.
+Numbers have decided it, but they have not proved it. The general answer came in the nineteenth century, with the theory of functions of a complex number. It says how fast a function may grow before such a hidden factor is possible. The sine grows slowly enough to rule out a factor like $$e^{s^2/12}$$. A factor $$e^{cs}$$ could still hide there. But sin s/s has the same value at s and at −s, and so has the product, if each zero goes together with its partner. So c = 0. *Euler was right, and his reason was not sufficient.* Both can be true at once. When you read a paper, keep the two apart: the result, and the argument for it.
 
 ## Part 11: The second road
 

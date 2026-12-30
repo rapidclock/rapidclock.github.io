@@ -127,7 +127,7 @@ Divide by h³/6. The quotient lies between 1 − h²/20 and 1, so it goes to 1. 
 
 $$\frac86\left(1 + \frac12 + \frac14 + \dots\right) = 2 \cdot \frac86 = 2.67$$
 
-The true miss is 2.39. This is much closer than the 9.9 from Step 2, for the same amount of work. In general: *if from the first missing term on every factor is at most q, the miss is at most that term divided by 1 − q.*
+The true miss is 2.39. This is much closer than the 9.9 from Step 2, for the same amount of work. In general: *if from the first missing term on every factor is at most q, and q is below 1, the miss is at most that term divided by 1 − q.*
 
 You have three tools now. Look at the signs first.
 
@@ -161,7 +161,7 @@ $$\text{miss} = \frac{f^{(n+1)}(\xi)}{(n+1)!}\,h^{n+1}$$
 
 This is **Lagrange's form** of the miss. It is *exactly* the next term, only that the derivative is taken at a place that nobody tells you. That does not make it useless. You know that ξ lies between a and a + h, and that is all you need to put in the worst value.
 
-It also explains why the rough rule of lesson 11.4 is so good. The weight sits near the start. So ξ lies near a, and the higher the order, the nearer. For the crane at 70° it is ξ = 13°. For √104 from the tangent at 100 it is 101.3.
+It also explains why the rough rule of lesson 11.4 is so good. The weight sits near the start. So for steps that are not too large ξ lies near a, and the higher the order, the nearer (Problem 11). For the crane at 70° it is ξ = 13°. For √104 from the tangent at 100 it is 101.3.
 
 ### Step 6: More terms, or a smaller step?
 
@@ -283,7 +283,7 @@ $$\left\lvert\,p - \frac{L^2}{24R}\right\rvert \le \frac{L^4}{336\,R^3}$$
 
 For the tram: 160,000/42,000,000 = 0.0038 metres. The rule is right to 4 millimetres, and for a tram that is enough. You could stop here.
 
-*One term more.* But the true miss was only 0.0004. The guarantee is ten times too careful. Why? Take one more term in both series, and look:
+*One term more.* But the true miss was only about 0.0005. The guarantee is eight times too careful. Why? Take one more term in both series, and look:
 
 $$\frac{1}{336} - \frac{1}{384} = \frac{1}{2688}$$
 
@@ -297,7 +297,7 @@ For the tram that is 0.333333 − 0.000476 = 0.332857. For the railway of lesson
 
 $$\frac{L^4}{2688R^3} \cdot \frac{24R}{L^2} = \frac{1}{112}\left(\frac LR\right)^2$$
 
-So the quantity that has to be small is L/R. For L = R this is 0.9 per cent, and the terms after it add less than 0.1 per cent. (They are at most L⁶/(46,080R⁵), which is 0.05 per cent of p for L = R.) *As long as the transition is not longer than the radius, the rule is right to 1 per cent.* Now the rule has everything that a rule needs: what is small compared with what, a constant, and a range.
+So the quantity that has to be small is L/R. For L = R this is 0.9 per cent, and the terms after it add less than 0.1 per cent. (The next terms are L⁶/(42,240R⁵) from the transition and L⁶/(46,080R⁵) from the circle, again with opposite signs. So together they are at most L⁶/(42,240R⁵), which is 0.06 per cent of p for L = R.) *As long as the transition is not longer than the radius, the rule is right to 1 per cent.* Now the rule has everything that a rule needs: what is small compared with what, a constant, and a range.
 
 ### Example 2: Your move. How far do the short forms reach?
 
@@ -388,7 +388,7 @@ After half a second it is 57,665. You search for the mistake in the motor, in th
 
 **What went wrong.** Ask the three questions. *Which constant?* The second derivative is g/0.02², that is 2,500 · g. On the way it is worst at the start. So the miss of one step is at most
 
-$$\tfrac12 \cdot 2{,}500\,g \cdot 0.0025 = 3.1\,g$$
+$$\tfrac12 \cdot 2{,}500\,g \cdot 0.0025 = 3.125\,g$$
 
 *The miss can be three times as large as the gap itself.* The sentence with the O was not false. It only did not tell you that a 1,250 was hidden in it. *Small compared with what?* With the time constant. And h/0.02 = 2.5. The step was never small.
 
@@ -400,7 +400,7 @@ In truth the gap shrinks to $$e^{-2.5} = 0.082$$ of itself. The first order says
 
 *The unit.* h² is not 0.0025. It is 0.0025 seconds squared. In milliseconds the same thing is 2,500. A number that becomes large or small when you change the unit cannot be "small". Only a ratio can.
 
-*The sign.* A real motor comes closer and never jumps over the goal. Your numbers change their sign at every step.
+*The sign.* In this equation the gap closes more and more slowly and never jumps over the goal. Your numbers change their sign at every step.
 
 *Halve the step.* If the answer changes completely, you never were in the region of small steps.
 
@@ -571,7 +571,7 @@ Ben has the full order 3, so he is line 3. Dee is line 4. Ada and Cem are lines 
 
 (c) At h = 0.01 line 1 is at 0.00005. That is ½ · 0.01² ✓.
 
-(d) Six decimals cannot show a miss below half a millionth. From there on you see the rounding and not the mathematics. A smaller step does not help any more.
+(d) Rounding to six decimals makes a miss of its own, up to half a millionth, sometimes by luck much less. Once Ben's miss is smaller than that, you see the rounding and not the mathematics. A smaller step does not help any more.
 
 **Check.** For Cem, 1 + h + h²/3 has the miss h²/6. At h = 0.1 that is 0.0017, a third of 0.005 ✓.
 
@@ -727,7 +727,7 @@ and ξ = h/(n + 2). In lesson 10.12 you found the centre of mass of a triangle a
 
 (c) $$1 + 1 + \tfrac12 e^{1/3} = 2 + \tfrac12 \cdot 1.3956 = 2.6978$$. Order 2 gives 2.5, order 3 gives 2.6667. The truth is 2.7183. With *one* second derivative, taken at a clever place, you are better than with two more derivatives at the start.
 
-(d) The rule comes from the term after the next. If that is 0, ξ is decided by something else. For the cosine the seventh derivative at 0 is a sine, and it is 0. The sixth derivative is −cos ξ, which is flat at 0, and so what counts is the average of t² and not that of t.
+(d) The rule comes from the term after the next. If that is 0, ξ is decided by something else. For the cosine the seventh derivative at 0 is a sine, and it is 0. The sixth derivative is −cos ξ, which is flat at 0, and so what counts is the average of t² and not that of t. With the weight (h − t)⁵ that average is 2h²/(7 · 8) = h²/28. Its root is 70°/√28 = 13.2°, and there is the 13°.
 
 **Check.** For √104 from a = 100 the trick gives $$10.2 - \tfrac{2}{101.333^{3/2}} = 10.198039$$. The truth is 10.198039 ✓.
 
@@ -805,7 +805,7 @@ The trouble is the word "all". With 1.1 million stored lists, each new list cost
 
 > we take a low-order Taylor expansion of the exponential, resulting in features that are scaled monomials in the coordinates of the input vectors.
 
-A polynomial in x and x′ can be sorted: everything with x to one side, everything with x′ to the other. So all the stored lists can be added up *once*. After that a new list costs only as much as the polynomial has terms. With 39 numbers and r = 3 these are 11,480, instead of 1.1 million comparisons.
+A polynomial in x and x′ can be sorted: everything with x to one side, everything with x′ to the other. So all the stored lists can be added up *once*. After that a new list costs only as much as the polynomial has terms. With 39 numbers and r = 3 these are 11,480, instead of 1.1 million comparisons. (A term is a product of at most 3 of the 39 numbers, and a number may come twice. With stars and bars, lesson 5.7, that makes $$\tbinom{39 + 3}{3}$$.)
 
 **The guarantee.** You can read their argument now without help. By Taylor's theorem the missing terms
 

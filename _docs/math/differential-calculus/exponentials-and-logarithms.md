@@ -48,7 +48,7 @@ Two questions are in this pot, and they are the two halves of the lesson.
 
 **Which function has a slope that is a fixed multiple of its own height?** Lesson 4.2 answered from a table: the exponentials, and among them $$e^x$$, whose slope is exactly its height. That was evidence. Lesson 8.5 has since proved the limit behind it. This lesson makes the rule, and with it the pressure in the pot is $$1{,}000\,e^{-t/20}$$ and nothing else.
 
-**How long does the next millibar take?** The maker does not wait for a time. She waits for a pressure, and so she reads the same graph from the other axis: the time as a function of the pressure. At 1,000 millibars a millibar is gone in 0.02 seconds. At 30 it takes 0.67 seconds, and at 1 millibar it takes 20 seconds, a thousand times as long as at the start. The time for the next millibar is 20 divided by the pressure. The function with such a slope, one over the place where you stand, is the logarithm.
+**How long does the next millibar take?** The maker does not wait for a time. She waits for a pressure, and so she reads the same graph from the other axis: the time as a function of the pressure. At 1,000 millibars a millibar is gone in 0.02 seconds. At 30 it takes 0.67 seconds. At 1 millibar it would take 20 seconds at the rate of that moment, a thousand times as long as at the start, and really longer still, because the rate goes on sinking. The time that a millibar costs at the rate of the moment is 20 divided by the pressure. The function with such a slope, one over the place where you stand, is the logarithm.
 
 The two facts are one fact seen from two sides, as the pot will show. Out of them come the things that three earlier lessons have had to promise: the derivative of $$2^x$$, the power rule for an exponent like $$\sqrt2$$, and a scale on which changes of any size add up exactly. The second half of the lesson is about that scale, because it is where most of the practical use lies. A growth rate in per cent is the slope of a logarithm, and a formula with many factors is best differentiated after the logarithm has turned it into a sum.
 
@@ -106,7 +106,7 @@ The rate is k times the value. A constant in front stays in front, so $$A\,e^{kx
 
 Lesson 4.2 used this at the start of a discharge. It works at any point of a record, so one piece of a curve and a ruler are enough to find τ. In words: at every moment the pump is 20 seconds away from emptying the pot, if it could keep its present rate. It never keeps it.
 
-**Constant per second, factor per second.** The table of the opening showed a loss of 4.9 per cent in each full second, 4.88 to be exact, where the pump's share is 5. Now the two numbers can be told apart. The factor for one second is $$e^{-0.05} = 0.9512$$. The rate constant, 5 per cent per second, belongs to an instant. The other way round, a gauge that lost exactly 5 per cent in each full second would have the constant $$\ln 0.95 = -0.0513$$. For small rates the two numbers are close, and Step 3 will say why.
+**Constant per second, factor per second.** The table of the opening showed a loss of 4.9 per cent in each full second, 4.88 to be exact, where the pump's share is 5. Now the two numbers can be told apart. The factor for one second is $$e^{-0.05} = 0.9512$$. The rate constant, 5 per cent per second, belongs to an instant. The other way round, a gauge that lost exactly 5 per cent in each full second would have the constant $$\ln 0.95 = -0.0513$$. For small rates the two numbers are close, and Step 8 will say why.
 
 **Any base.** $$b^x$$ is an exponential in disguise. Lesson 4.3 wrote b as $$e^{\ln b}$$, so that $$b^x = e^{x \ln b}$$. That is $$e^{kx}$$ with k = ln b.
 
@@ -183,7 +183,7 @@ For base 10 the constant is $$\tfrac{1}{\ln 10} = 0.4343$$, and for base 2 it is
 
 | pressure | 1,000 | 100 | 30 | 1 |
 | --- | --- | --- | --- | --- |
-| seconds for a millibar | 0.02 | 0.2 | 0.67 | 20 |
+| seconds for a millibar, at the rate of the moment | 0.02 | 0.2 | 0.67 | 20 |
 
 The last column is why nobody pumps a pot like this one down to 1 millibar for a casting. From 1,000 to 30 takes 70 seconds. From 30 to 1 takes 68 more, for 29 millibars.
 
@@ -224,7 +224,7 @@ Is the pumpkin speeding up or slowing down around day 40? The gain says it is sp
 
 Which of the two matters depends on who asks. The grower who has to build a crate asks for kilograms a day. A breeder who compares this fruit with a smaller one asks for per cent a day. The last step of lesson 9.2 asked you to say which curve you mean. Here there are two curves again, the weight and its logarithm, and a sentence like "growth is slowing" is about the second.
 
-One detail of the table is worth a look. From day 20 to day 30 the weight rose by 215 per cent. That is not 21.5 per cent a day. The logarithm rose by 1.149 in ten days, so its average slope was 0.115 a day, and that is the growth rate: 11.5 per cent a day, at each instant. A change of a logarithm divided by the time is an average growth rate that is exactly right, for a step of any size. Counted from each day to the next, the same growth is $$e^{0.115} - 1$$, which is 12.2 per cent. Both figures are honest. The 21.5 is neither of them.
+One detail of the table is worth a look. From day 20 to day 30 the weight rose by 215 per cent. That is not 21.5 per cent a day. The logarithm rose by 1.149 in ten days, so its average slope was 0.115 a day, and that is the growth rate, averaged over the ten days: 11.5 per cent a day, in the sense of a rate at an instant. A change of a logarithm divided by the time is an average growth rate that is exactly right, for a step of any size. Counted from each day to the next, the same growth is $$e^{0.115} - 1$$, which is 12.2 per cent. Both figures are honest. The 21.5 is neither of them.
 
 **A scale on which changes add.** Lesson 9.4 found that the relative rates of two factors add for a product and subtract for a quotient, and it had to warn that this holds for small changes only. With the logarithm both the rule and the cure for its weakness take one line. Because ln(u · v) = ln u + ln v, the derivative of the left side is the sum of the derivatives on the right:
 
@@ -315,22 +315,22 @@ Often the middle line is the answer that was wanted, and the last step is not ne
 
 **Read it off the exponents.** Look at how each term arose: the exponent of a factor, times the relative rate of that factor. For a formula that is a product of powers there is nothing more to it.
 
-> If $$y = c \cdot A^a \cdot B^b \cdot C^c$$, then the relative rate of y is a times the relative rate of A, plus b times that of B, plus c times that of C.
+> If $$y = m \cdot A^a \cdot B^b \cdot C^c$$ with a fixed number m, then the relative rate of y is a times the relative rate of A, plus b times that of B, plus c times that of C.
 
 Engineers use this line daily, and without writing a logarithm. A river engineer estimates the flow in a channel that is much wider than it is deep with Manning's formula,
 
 $$Q = \frac{1}{n} \cdot b \cdot h^{5/3} \cdot S^{1/2}$$
 
-where b is the width and h the depth in metres, S is the slope of the bed, and n is a number for the roughness of the bed. For a channel 4 metres wide and 0.8 metres deep with S = 0.0009 and n = 0.025 the flow is $$40 \cdot 4 \cdot 0.6894 \cdot 0.03 = 3.31$$ cubic metres a second. The exponents are 1 for the width, $$\tfrac53$$ for the depth, $$\tfrac12$$ for the slope and −1 for the roughness.
+where b is the width and h the depth in metres, S is the slope of the bed, and n is a number for the roughness of the bed. For a channel 20 metres wide and 0.8 metres deep with S = 0.0009 and n = 0.025 the flow is $$40 \cdot 20 \cdot 0.6894 \cdot 0.03 = 16.5$$ cubic metres a second. The exponents are 1 for the width, $$\tfrac53$$ for the depth, $$\tfrac12$$ for the slope and −1 for the roughness.
 
-- *Rain.* The depth rises by 2 per cent an hour, and nothing else changes. The flow rises by $$\tfrac53 \cdot 2 = 3.3$$ per cent an hour, which is 0.11 cubic metres a second in each hour.
+- *Rain.* The depth rises by 2 per cent an hour, and nothing else changes. The flow rises by $$\tfrac53 \cdot 2 = 3.3$$ per cent an hour, which is 0.55 cubic metres a second in each hour.
 - *Summer.* Weeds grow, and the roughness rises by 1.5 per cent a week. At the same depth the flow would fall by 1.5 per cent a week. If the same water has to pass, the depth must rise until the two terms cancel: $$\tfrac53$$ times the relative rate of h equals 1.5 per cent, so the depth rises by 0.9 per cent a week, about 7 millimetres.
 
 **Where the method stops.** Three things can go wrong.
 
 *A sum.* The logarithm splits products, and it does not split sums: ln(u + v) is not ln u + ln v. For $$x^2 + e^x$$ the method brings nothing, and the sum rule is the right tool.
 
-*A negative value.* ln y does not exist where y is negative. Use $$\ln \lvert y \rvert$$ instead. By Step 3 its derivative is $$\tfrac{y'}{y}$$ as well, so every line of the method stays as it is.
+*A negative value.* ln y does not exist where y is negative. Use $$\ln \lvert y \rvert$$ instead. By Step 3 its derivative is $$\tfrac{y'}{y}$$ as well, so every line of the method stays as it is. The same goes for a single factor. For x between 0 and ½ the y of the example is positive, but 2x − 1 is negative and ln(2x − 1) does not exist. With $$\ln \lvert 2x - 1 \rvert$$ in its place the result holds there too.
 
 *A zero.* Where y = 0, the quotient $$\tfrac{y'}{y}$$ does not exist, even when $$y'$$ does. The formula above has y = 0 at x = 0, and $$\tfrac3x$$ cannot be evaluated there. The derivative at such a place has to come from the ordinary rules or from the definition.
 
@@ -344,7 +344,7 @@ A handful of functions made from $$e^x$$ fill the pages of physics, statistics a
 
 $$y' = -\frac{1}{\tau}\,(y_0 - L)\,e^{-t/\tau} = -\frac{y - L}{\tau}$$
 
-The rate is proportional to the distance from the level, and not to the quantity itself. A cup of tea cools towards the temperature of the room, a battery charges towards the voltage of the charger, and neither is an exponential until the level has been subtracted. The tangent at any moment points at the level, one time constant ahead. Example 3 shows what happens when the level is forgotten.
+The rate is proportional to the distance from the level, and not to the quantity itself. A cup of tea cools towards the temperature of the room, a capacitor charges towards the voltage of its supply, and neither is an exponential until the level has been subtracted. The tangent at any moment points at the level, one time constant ahead. Example 3 shows what happens when the level is forgotten.
 
 **2. The bell.** $$y = e^{-x^2/2}$$ has the derivative $$-x\,e^{-x^2/2}$$, which is −x times y. It is level at x = 0, the top. Its relative rate is −x, so the further out you are, the larger the share that the next step removes. A plain decay loses the same share everywhere, and this is why the tails of the bell die faster than any exponential.
 
@@ -354,7 +354,7 @@ $$y' = e^{-x} - x\,e^{-x} = (1 - x)\,e^{-x}$$
 
 The top is at x = 1 with the height $$\tfrac1e = 0.368$$. With a time constant, $$t\,e^{-t/\tau}$$ has its top at t = τ. Step 6 found that $$x^n e^{-x}$$ has its top at x = n. Lesson 8.3 met this shape as the amount of a drug in the body when it is absorbed and removed at the same rate k, namely $$D\,k\,t\,e^{-kt}$$. Its top is at $$t = \tfrac1k$$, five hours after the dose for the k = 0.2 per hour of that problem.
 
-{% include figure.html name="dexp-shapes" caption="The bell and the pulse, each with its derivative drawn dashed below. The bell is level at 0 and steepest near 1 on either side. The pulse is level at 1, where the dashed curve crosses zero." %}
+{% include figure.html name="dexp-shapes" caption="The bell and the pulse, each with its derivative drawn dashed in the same picture. The bell is level at 0 and steepest near 1 on either side. The pulse is level at 1, where the dashed curve crosses zero." %}
 
 **4. The sigmoid.** The function
 
@@ -392,9 +392,9 @@ A training step moves the weight against the slope of the loss, $$w \leftarrow w
 
 ### Step 8: Where these rules stop
 
-**The ground under the functions.** ln x exists for positive x only, and its slope $$\tfrac1x$$ grows without bound as x comes down to 0. $$b^x$$ needs a positive base. $$x^a$$ with an arbitrary exponent needs a positive x. For a negative x it is defined only for special exponents, such as whole numbers and fractions with an odd bottom, and for those the proofs of lessons 9.3 and 9.5 are the ones that count.
+**The ground under the functions.** ln x exists for positive x only, and its slope $$\tfrac1x$$ grows without bound as x comes down to 0. $$b^x$$ needs a positive base. $$x^a$$ with an arbitrary exponent needs a positive x. For a negative x it is defined only for special exponents, such as whole numbers and fractions with an odd bottom, and the proof above does not reach them. For whole exponents the proof of lesson 9.3 covers negative x. For a fraction with an odd bottom, as in $$\sqrt[3]{x}$$, the curve on the left of 0 is the curve on the right turned or mirrored, so its slopes are known as well, and the power rule holds there too.
 
-**A logarithm of something that can reach 0.** The rate of ln f is $$\tfrac{f'}{f}$$, and it explodes where f comes near 0. A loss of the form −ln p, with p the probability that a model gives to the right answer, has the slope $$-\tfrac1p$$: 10 at p = 0.1 and 1,000,000 at one in a million. That is wanted, because a confident mistake should be corrected hard. It is also a source of trouble, because a program that reaches p = 0 has to take the logarithm of 0. The section on a paper below turns on exactly this slope.
+**A logarithm of something that can reach 0.** The rate of ln f is $$\tfrac{f'}{f}$$, and it explodes where f comes near 0. A loss of the form −ln p, with p the probability that a model gives to the right answer, has the slope $$-\tfrac1p$$: −10 at p = 0.1 and −1,000,000 at one in a million. That is wanted, because a confident mistake should be corrected hard. It is also a source of trouble, because a program that reaches p = 0 has to take the logarithm of 0. The section on a paper below turns on exactly this slope.
 
 **"Exponential" is a claim that can be tested.** In daily speech the word means "fast". Here it means one thing: the relative rate is constant. There are three equivalent tests. The logarithm of the record is a straight line. The share lost or gained in equal times is the same. The tangent, drawn anywhere, runs the same distance to the axis. Three kinds of curve pass for exponentials at a glance and fail these tests: a power law, whose relative rate falls like $$\tfrac1x$$; a growth that runs out of room, which looks exponential while it is small; and a decay towards a level that is not 0.
 
@@ -634,7 +634,7 @@ The slopes are −0.0500, −0.0501, −0.0499 and −0.0503, and then −0.047 
 
 $$p' = -\frac{996}{20}\,e^{-t/20} = -\frac{p - 4}{20} = -\frac{p}{20} + 0.2$$
 
-Read the right side as two flows. The first is the pump, which removes a twentieth of the pressure each second, exactly as when it was new. The second adds 0.2 millibars each second, whatever the pressure. Something is letting air in at a steady rate. The gauge stops where the two cancel, at $$\tfrac{p}{20} = 0.2$$, which is p = 4.
+Read the right side as two flows. The first is the pump, which removes a twentieth of the pressure each second, exactly as when it was new. The second adds 0.2 millibars each second, whatever the pressure. Something is letting air in at a steady rate. The record cannot say where: air that comes in through the lid and air that leaks back through a worn pump give the same curve. The gauge stops where the two cancel, at $$\tfrac{p}{20} = 0.2$$, which is p = 4.
 
 *A test that tells the two causes apart.* Close the valve between the pump and the pot. If the pump were worn and the pot tight, the pressure would stay where it is. If air is coming in at 0.2 millibars a second, the pressure rises by 12 millibars in a minute. She closes the valve at 4 millibars, and a minute later the gauge shows 16. The seal of the lid has a cut in it. A new seal costs a fiftieth of a new pump.
 
@@ -750,7 +750,7 @@ Good for a step of a few hundredths, fair at 0.2, poor at 0.5.
 | 69.3 ÷ r | 34.65 | 8.66 | 3.47 |
 | 72 ÷ r | 36 | 9 | 3.6 |
 
-(d) The rule with 69.3 is always too short. The derivation showed that ln(1 + u) ≤ u: the logarithm lies below its tangent line. So the true bottom of the fraction is smaller than $$\tfrac{r}{100}$$, and the true doubling time is longer than $$\tfrac{69.3}{r}$$. A larger number on top makes up for it. 70 is right near 2 per cent, and 72 is right near 8 per cent, where money rates used to lie. 72 also divides by 2, 3, 4, 6, 8, 9 and 12. At 20 per cent no fixed number is good enough: 72 gives 3.6 where the truth is 3.8.
+(d) The rule with 69.3 is always too short. The derivation showed that ln(1 + u) ≤ u: the logarithm lies below its tangent line. So the true bottom of the fraction is smaller than $$\tfrac{r}{100}$$, and the true doubling time is longer than $$\tfrac{69.3}{r}$$. A larger number on top makes up for it. 70 is right near 2 per cent, and 72 is right near 8 per cent, where money rates used to lie. The two rules change places near 4 per cent: there the exact time is 17.67 years, 69.3 gives 17.33 and 72 gives 18.00, and the two misses are about equal. Below that 69.3 is closer, and above it 72. 72 also divides by 2, 3, 4, 6, 8, 9 and 12. At 20 per cent no fixed number is good enough: 72 gives 3.6 where the truth is 3.8.
 
 **Check.** 1.08 to the power 9 is 1.999, a doubling in 9 years. ✓
 
@@ -949,7 +949,7 @@ So a small change of the flux gives $$\Delta m \approx -1.0857 \cdot \tfrac{\Del
 
 (b) 1.0857 · 0.015 = 0.0163 magnitudes for the giant. 1.0857 · 0.000084 = 0.000091 magnitudes for the planet of the size of the Earth, less than a tenth of a millimagnitude.
 
-(c) $$\tfrac{0.002}{1.0857} = 0.0018$$, a dip of 0.18 per cent. The giant, at 1.5 per cent, is eight times larger than that and easy. The small planet, at 0.0084 per cent, is about 21 times too faint.
+(c) $$\tfrac{0.002}{1.0857} = 0.0018$$, a dip of 0.18 per cent. The giant, at 1.5 per cent, is eight times larger than that and easy. The dip of the small planet, at 0.0084 per cent, is about 22 times too small.
 
 (d) The line of (a) gives $$\tfrac{\Delta F}{F} = \tfrac{5}{1.0857} = 4.6$$: a rise of 460 per cent, to 5.6 times the old flux. The truth comes from the function itself. Five magnitudes are a factor of $$10^{5/2.5} = 100$$ in flux. A derivative is a statement about small changes, and here "small" means much less than one magnitude. For large changes there is nothing to estimate: on a log scale differences are ratios, exactly.
 
@@ -1013,7 +1013,7 @@ Let S(t) be the share of the 30-year-olds who are still alive t years later. The
 - (a) Show by differentiating that $$S(t) = \exp\!\left(-\tfrac{0.001}{B}\left(e^{Bt} - 1\right)\right)$$ has this death rate, and that S(0) = 1.
 - (b) Find the death rate at the ages of 50, 80 and 90, and the share that reaches 80.
 - (c) The deaths in each year of age, as a share of the starting group, are $$d = -S' = h \cdot S$$. Show that $$\tfrac{d'}{d} = B - h$$. At which age do the most deaths happen?
-- (d) Example 2 had lamps with a constant failure rate. At which age do most of those fail? What does the answer of (c) say about a component that wears out?
+- (d) Example 2 had lamps with a constant failure rate. At which age do the failures of those come thickest, counted for each hour of age? What does the answer of (c) say about a component that wears out?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -1040,7 +1040,7 @@ That is the age of 81.5. There $$S = \exp(-0.011542 \cdot 85.64) = 0.372$$ and d
 
 {% include figure.html name="dexp-gompertz" caption="The share that is still alive, falling from 1, and below it the deaths in each year of age. The deaths rise while the death rate is below 0.0866 a year and fall once it is above. The top is at the age of 81.5." %}
 
-(d) For a constant rate, h does not change, B is 0, and $$\tfrac{d'}{d} = -h$$ is negative from the start. Most lamps fail when they are new, simply because that is when most of them are still there to fail. A hump of failures at a late age cannot come from a constant rate. It is the mark of a rate that rises, which means wear. The hump sits where the failure rate has grown as large as its own relative rate of growth.
+(d) For a constant rate, h does not change, B is 0, and $$\tfrac{d'}{d} = -h$$ is negative from the start. The failures come thickest when the lamps are new, simply because that is when most of them are still there to fail. That does not mean that most lamps fail young: with a mean life of 1,000 hours, half of them outlast 693 hours. A hump of failures at a late age cannot come from a constant rate. It is the mark of a rate that rises, which means wear. The hump sits where the failure rate has grown as large as its own relative rate of growth.
 
 **Check.** d at the ages of 75, 81.5 and 88 is 0.0282, 0.0322 and 0.0266. The middle one is the largest. ✓ And the quotient for (a): $$-\tfrac{S(50.001) - S(49.999)}{0.002 \cdot S(50)} = 0.0761$$, which is h(50). ✓
 
@@ -1054,7 +1054,7 @@ That is the age of 81.5. There $$S = \exp(-0.011542 \cdot 85.64) = 0.372$$ and d
 - (b) Where is it largest, and how large?
 - (c) Among the whole numbers, which n has the largest n-th root of n? Which two have the same?
 - (d) Decide without a calculator which is larger, $$e^{\pi}$$ or $$\pi^e$$.
-- (e) $$2^4 = 4^2$$. Is there another pair of different whole numbers with $$x^y = y^x$$?
+- (e) $$2^4 = 4^2$$. Is there another pair of different positive whole numbers with $$x^y = y^x$$?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -1069,7 +1069,7 @@ $$y' = x^{1/x} \cdot \frac{1 - \ln x}{x^2}$$
 
 (d) The top is at e, and π is another place, so $$e^{1/e} > \pi^{1/\pi}$$. Raise both sides to the power e · π, which is positive and keeps the order: $$e^{\pi} > \pi^{e}$$.
 
-(e) Take the $$\tfrac{1}{xy}$$-th power of both sides: $$x^y = y^x$$ is the same as $$x^{1/x} = y^{1/y}$$. So the question is where the curve of (a) takes the same height twice. It rises up to e and falls after it, so two different places with the same height must lie on different sides of e. The only whole number between 1 and e is 2, and x = 1 is out, because $$1^y = 1$$ and $$y^1 = y$$. So the left place is 2, and its partner is 4. There is no other pair.
+(e) Take the $$\tfrac{1}{xy}$$-th power of both sides: $$x^y = y^x$$ is the same as $$x^{1/x} = y^{1/y}$$. So the question is where the curve of (a) takes the same height twice. It rises up to e and falls after it, so two different places with the same height must lie on different sides of e. The only whole number between 1 and e is 2, and x = 1 is out, because $$1^y = 1$$ and $$y^1 = y$$. So the left place is 2, and its partner is 4. There is no other pair. The word "positive" matters: $$(-2)^{-4}$$ and $$(-4)^{-2}$$ are both $$\tfrac{1}{16}$$, and the curve of (a) knows nothing of negative numbers.
 
 **Check.** (d) on a calculator: $$e^{\pi} = 23.14$$ and $$\pi^e = 22.46$$. ✓ (b): $$2.7^{1/2.7} = 1.44466$$ and $$2.75^{1/2.75} = 1.44463$$, both just below 1.44467. ✓
 
@@ -1154,7 +1154,7 @@ It is 0 where a(1 − y) = b y, which is $$y = \tfrac{a}{a + b}$$. For positive 
 | --- | --- | --- | --- |
 | value | −0.2274 | −0.2249 | −0.2279 |
 
-In the proof, a is the density of the real data at a sample x and b the density of the generator's samples there, and y is D(x). So the best answer of the discriminator is the paper's equation (2), the share of the real data at that place:
+In the proof, a is the density of the real data at a sample x, a number that says how often real data turn up close to x. In the same way b is the density of the generator's samples there, and y is D(x). So the best answer of the discriminator is the paper's equation (2), the share of the real data at that place:
 
 $$D^*(x) = \frac{p_{\text{data}}(x)}{p_{\text{data}}(x) + p_g(x)}$$
 
@@ -1200,7 +1200,7 @@ Now read the last row. When the generator is winning and D gives its fakes 0.881
 
 > Theorem 1. The global minimum of the virtual training criterion C(G) is achieved if and only if p\_g = p\_data. At that point, C(G) achieves the value − log 4.
 
-If the fakes are distributed exactly like the data, the two densities are equal everywhere, and the best discriminator of equation (2) answers ½ at every sample. Each of the two logarithms in V is then ln ½ = −0.693, and their sum is −1.386, which is −ln 4. A reader with a training log can use the number. A discriminator whose two averages add up to about −1.39, or whose loss stands near 0.69 for each kind of sample, has stopped telling real from fake. It is tossing a coin.
+If the fakes are distributed exactly like the data, the two densities are equal everywhere, and the best discriminator of equation (2) answers ½ at every sample. Each of the two logarithms in V is then ln ½ = −0.693, and their sum is −1.386, which is −ln 4. A reader with a training log can use the number. A discriminator whose two averages add up to about −1.39, or whose loss stands near 0.69 for each kind of sample, does no better, by this measure, than one that answers ½ every time. Often that means that it has stopped telling real from fake and is tossing a coin. But the number alone does not prove it. A discriminator that gives the right answer 0.9 on eight samples of ten and 0.048 on the other two has the same average loss of 0.69. Look at a few single answers before you decide.
 
 **Three things for a reader.**
 
