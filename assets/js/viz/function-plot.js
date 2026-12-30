@@ -1032,6 +1032,73 @@ function moves(p) {
   };
 }
 
+// The candidates on a range with two edges that can be moved: level places,
+// a corner and the edges, with the largest and the smallest value named.
+const BEST_LEVELS = [-6.0142, -0.2901, 6.3043];
+const BEST = [
+  { name: "y = x³/50 − 1.5x", f: (x) => x ** 3 / 50 - 1.5 * x, d: (x) => (3 * x * x) / 50 - 1.5, level: [-5, 5], corner: [] },
+  { name: "two hills", f: (x) => -(x ** 4) / 400 + 0.19 * x * x + 0.11 * x + 0.5, d: (x) => -(x ** 3) / 100 + 0.38 * x + 0.11, level: BEST_LEVELS, corner: [] },
+  { name: "y = 4 − 0.75·|x − 2|", f: (x) => 4 - 0.75 * Math.abs(x - 2), d: (x) => (x < 2 ? 0.75 : -0.75), level: [], corner: [2] },
+  { name: "y = x³/200", f: (x) => x ** 3 / 200, d: (x) => (3 * x * x) / 200, level: [0], corner: [] },
+  { name: "a wave with period 10", f: (x) => 4 * Math.sin(MOVES_WAVE * x), d: (x) => 4 * MOVES_WAVE * Math.cos(MOVES_WAVE * x), level: [-7.5, -2.5, 2.5, 7.5], corner: [] },
+];
+
+const listed = (items) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
+
+function best(p) {
+  const which = Math.round(num(p.curve, 1, 1, 5));
+  const a = num(p.a, -8, -10, 0);
+  const b = num(p.b, 6, 1, 10);
+  const { name, f, d, level, corner } = BEST[which - 1];
+  const near = (u, v) => Math.abs(u - v) < 0.03;
+  const kind = (x) => (level.some((v) => near(v, x)) ? "level" : corner.some((v) => near(v, x)) ? "corner" : "edge");
+  const inside = [...level.map((x) => ({ x, why: "level place" })), ...corner.map((x) => ({ x, why: "corner" }))].filter(({ x }) => x > a + 0.03 && x < b - 0.03);
+  const all = [{ x: a, why: "left edge" }, ...inside, { x: b, why: "right edge" }].map((c) => ({ ...c, y: f(c.x) }));
+  const hi = Math.max(...all.map((c) => c.y));
+  const lo = Math.min(...all.map((c) => c.y));
+  const tops = all.filter((c) => hi - c.y < 0.005);
+  const lows = all.filter((c) => c.y - lo < 0.005);
+  const prims = [
+    { k: "text", id: "eq", x: BOX.x + BOX.w - 8, y: BOX.y + 12, text: name, size: 14, variant: "mono", state: "path", anchor: "end" },
+    segment("ea", a, VIEW.y[0], a, VIEW.y[1], "active", { width: 1.6, dashed: true }),
+    segment("eb", b, VIEW.y[0], b, VIEW.y[1], "active", { width: 1.6, dashed: true }),
+    ...curve("outside", f, "muted", { width: 1.6 }),
+    ...curve("base", f, "path", { width: 3.2, from: a, to: b }),
+  ];
+  for (const [i, c] of all.entries()) {
+    const top = tops.includes(c);
+    const low = lows.includes(c);
+    prims.push({ k: "dot", id: `c${i}`, x: sx(c.x), y: sy(c.y), r: top || low ? 7 : 5, state: top ? "done" : low ? "warn" : "active" });
+    if (top || low) {
+      const right = c.x > 6.5;
+      prims.push({ k: "text", id: `n${i}`, x: sx(c.x) + (right ? -8 : 8), y: sy(c.y) + (top ? -15 : 19), text: top ? "largest" : "smallest", size: 13, variant: "mono", state: top ? "done" : "warn", anchor: right ? "end" : "start" });
+    }
+  }
+  const at = (c) => `${show(c.y)} at ${show(c.x)} (${c.why})`;
+  let text = `The range runs from ${show(a)} to ${show(b)}, and the candidates are ${listed(all.map(at))}. `;
+  text += `The largest value is ${show(hi)}, at ${listed(tops.map((c) => show(c.x)))}, and the smallest is ${show(lo)}, at ${listed(lows.map((c) => show(c.x)))}. `;
+  const only = tops.length === 1 ? tops[0] : null;
+  if (!only && tops.every((c) => c.why === "level place")) text += "Several hilltops share the largest value. A maximum may have more than one place.";
+  else if (!only) text += "Two places or more share the largest value, and one of them is an edge. Move that edge by a little and see which of them keeps it.";
+  else if (only.why === "level place") text += "The best place is level. Moving an edge a little changes nothing: neither limit has a price.";
+  else if (only.why === "corner") text += "The best place is a corner, where the slope jumps from 0.75 to −0.75. No solution of f′ = 0 would have found it.";
+  else {
+    const m = d(only.x) * (only.why === "right edge" ? 1 : -1);
+    const free = only.why === "right edge" ? b < 10 : a > -10;
+    if (kind(only.x) === "level") text += "The best place is an edge that happens to lie on a level place, so the limit has no price just now.";
+    else text += `The best place is the ${only.why}. The slope there is ${show(d(only.x))} and not 0. ${free ? `Moving this edge outwards by a tenth would raise the largest value by about ${show(Math.abs(m) / 10, 3)}.` : "The picture ends here, and a larger range would do better still."}`;
+  }
+  return {
+    prims,
+    caption: text,
+    panels: [
+      { label: "candidates", value: String(all.length), state: "active" },
+      { label: "largest value", value: `${show(hi)} at ${listed(tops.map((c) => show(c.x)))}`, state: "done" },
+      { label: "smallest value", value: `${show(lo)} at ${listed(lows.map((c) => show(c.x)))}`, state: "warn" },
+    ],
+  };
+}
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -1127,6 +1194,11 @@ const FAMILIES = {
     title: "Four ways to move: the value, the slope and the second derivative",
     fields: [slider("curve", "curve, 1 to 5", 1, 5, 1, 1), slider("a", "the place x", -8, 8, 0.1, -6)],
     build: moves,
+  },
+  best: {
+    title: "Candidates for the largest and the smallest value on a range",
+    fields: [slider("curve", "curve, 1 to 5", 1, 5, 1, 1), slider("a", "left edge", -10, 0, 0.1, -8), slider("b", "right edge", 1, 10, 0.1, 7)],
+    build: best,
   },
   columns: {
     title: "An area between two staircases",

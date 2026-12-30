@@ -11,7 +11,7 @@ prereqs:
   - /math/differential-calculus/exponentials-and-logarithms/
   - /math/differential-calculus/linear-approximation-and-error-propagation/
 next:
-  - /math/differential-calculus/
+  - /math/differential-calculus/maxima-and-minima/
 ---
 
 ## The problem

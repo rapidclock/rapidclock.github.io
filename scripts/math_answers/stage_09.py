@@ -1622,3 +1622,155 @@ def _(a):
     a("paper, not a parabola", rounds_to(ch[0], "0.238") and rounds_to(ch[1], "0.0044") and 2.5e-8 < ch[2] < 3.5e-8 and [round(v, 3) for v in qu] == [0.667, 0.444, 0.296] and rounds_to(co[0], "-0.557") and rounds_to(co[1], "0.066") and rounds_to(co[2], "-0.0001"), says="| cos W | W − tan W | −0.557, 0.066, −0.0001 |")
     a("paper, many weights", close(1 - 0.06 / 3, 0.98) and math.ceil(ln(0.01) / ln(0.98)) == 228, says="it takes 228 steps to get rid of 99 per cent of it")
     a("code, the border", close(0.4 * 2**2, 1.6) and close(2 * (0.6 - 0.4 * 4), -2) and rounds_to(2 / 13, "0.15") and close(1 + 3 * 2**2, 13), says=r"$$w - 0.4\,(w + w^3) = w\,(0.6 - 0.4w^2)$$")
+
+
+# ----- 9.11 maxima and minima -----
+
+
+def _zero911(g, a, b):
+    """The place between a and b where g changes its sign, by halving."""
+    for _ in range(200):
+        m = (a + b) / 2
+        if g(a) * g(m) <= 0:
+            b = m
+        else:
+            a = m
+    return (a + b) / 2
+
+
+def _kind911(f, x, d=1e-3):
+    """hill, valley or pause, from the values on both sides of x."""
+    left, right = f(x) - f(x - d), f(x) - f(x + d)
+    return "hill" if left > 0 and right > 0 else "valley" if left < 0 and right < 0 else "pause"
+
+
+def _grid911(f, a, b, n=200000):
+    """The best place of f on a fine grid from a to b, with its value."""
+    return max(((f(a + (b - a) * i / n), a + (b - a) * i / n) for i in range(n + 1)))
+
+
+@page(S + "maxima-and-minima/")
+def _(a):
+    sin, cos, exp, ln, sqrt, pi, e, log2 = math.sin, math.cos, math.exp, math.log, math.sqrt, math.pi, math.e, math.log2
+
+    loss = lambda r, k=0.15: 100 * pi / (ln(r / 5) / k + 100 / r)
+    rows = ((0, "15.7", "314"), (2, "19.0", "380"), (5, "21.5", "430"), (10, "22.5", "449"), (20, "21.3", "427"), (40, "18.6", "372"), (79, "15.7", "314"))
+    a("opening, the table", all(rounds_to(loss(5 + t), w) and rounds_to(20 * loss(5 + t), all20) for t, w, all20 in rows), says="| 10 | 22.5 | 449 |")
+    a("opening, the top", close(_zero911(lambda r: _slope(loss, r), 8.0, 30.0), 15, rel=1e-4) and _kind911(loss, 15.0) == "hill" and all(loss(5 + t) > loss(5) for t in range(1, 79)) and loss(85) < loss(5), says="It would have to be 79 millimetres thick before it did any good at all.")
+    a("step 2, foam", close(100 * 0.035, 3.5) and rounds_to(loss(5, 0.035), "15.7") and rounds_to(loss(15, 0.035), "8.3") and all(_slope(lambda r: loss(r, 0.035), r) < 0 for r in (5.1, 8.0, 20.0)), says="from 15.7 down to 8.3 watts")
+
+    f = lambda x: x**3 - 12 * x + 5
+    a("step 2, the cubic", [f(x) for x in (-3, -2, 2, 5, 3)] == [14, 21, -11, 70, -4] and close(_grid911(f, -3, 5)[1], 5) and close(_grid911(f, -3, 3)[1], -2, rel=1e-3), says="The largest value is 70, at the right edge.")
+    g = lambda x: abs(x * x - 4)
+    a("step 2, the corners", [g(x) for x in (-3, -2, 0, 2, 3)] == [5, 0, 4, 0, 5], says="The largest value is 5, taken twice, and the smallest is 0, also taken twice.")
+    g = lambda x: 3 * x**5 - 20 * x**3
+    d = lambda x: 15 * x * x * (x * x - 4)
+    a("step 3, the signs", all(close(_slope(g, x), d(x), rel=1e-5) for x in (-3.0, -1.0, 1.0, 3.0)) and d(-3) > 0 > d(-1) and d(1) < 0 < d(3) and g(-2) == 64 and g(2) == -64 and [_kind911(g, x) for x in (-2, 0, 2)] == ["hill", "pause", "valley"], says="That is a pause and no extremum at all.")
+    a("step 3, the bend", all(60 * x**3 - 120 * x == v for x, v in ((-2, -240), (0, 0), (2, 240))) and _kind911(lambda x: x**4, 0.0) == "valley", says="At −2 it is −240, a dome, hence a hilltop.")
+
+    kelly = lambda s, q=0.6: q * log2(1 + s) + (1 - q) * log2(1 - s)
+    a("step 4, Kelly", close(_zero911(lambda s: _slope(kelly, s), 0.01, 0.9), 0.2, rel=1e-5) and rounds_to(kelly(0.1), "0.02170") and rounds_to(kelly(0.2), "0.02905") and rounds_to(kelly(0.3), "0.02128") and close(_zero911(lambda s: _slope(lambda u: kelly(u, 0.8), s), 0.01, 0.95), 0.6, rel=1e-5), says=r"\ell = q - p = 2q - 1")
+    t = lambda x: x / (1 + x * x)
+    a("step 4, three on the line", (-2) ** 3 + 24 == 16 and 10**3 - 120 > 16 and close(t(1), 0.5) and close(t(-1), -0.5) and _kind911(t, 1.0) == "hill" and t(1000) < 0.002 and 0.999 < 1e4 / (1 + 1e4) < 1, says="so ½ is the maximum and −½ the minimum.")
+
+    cheese = lambda x: 90 * x - 5 * x * x
+    a("step 5, the cellar", cheese(6) == 360 and cheese(7) - cheese(6) == 25 and cheese(8) - cheese(7) == 15 and close(_slope(cheese, 6.0), 30, rel=1e-6) and close(_slope(cheese, 7.0), 20, rel=1e-6) and abs(_slope(cheese, 9.0)) < 1e-6 and cheese(0) == 0, says="To the dollar: P(7) − P(6) = 385 − 360 = 25 thousand.")
+    a("step 5, a bad wire", close(_slope(lambda s: kelly(s, 0.45), 0.0), -0.1 / ln(2), rel=1e-4) and all(_slope(lambda s: kelly(s, 0.45), s) < _slope(lambda s: kelly(s, 0.45), s - 0.05) for s in (0.1, 0.3, 0.6)), says=r"\tfrac{q - p}{\ln 2} = -\tfrac{0.1}{\ln 2}")
+
+    prod = lambda x: x * x * (30 - x) ** 3
+    a("step 6, the product", close(_grid911(prod, 0, 30, 30000)[1], 12) and all(close(_grid911(lambda x: x**m * (10 - x) ** n, 0, 10, 10000)[1], 10 * m / (m + n), rel=2e-4) for m, n in ((1, 3), (2, 2), (3, 1))), says="30 was split into 12 and 18, in the ratio 2 to 3, the ratio of the exponents.")
+    wall = lambda r: ln(r / 5) / 0.15 + 100 / r
+    a("step 6, turned over", close(1 / (0.15 * 15), 100 / 15**2) and _kind911(wall, 15.0) == "valley" and (-3) ** 2 > 2**2, says="W has a *valley* at 15.")
+
+    bend = -(0.6 / 1.2**2 + 0.4 / 0.8**2) / ln(2)
+    a("step 7, half the stake", rounds_to(bend, "-1.503") and rounds_to(0.6 / 1.44 + 0.4 / 0.64, "1.0417") and rounds_to(-0.5 * bend * 0.01, "0.0075") and rounds_to(100 * kelly(0.1) / kelly(0.2), "75") and 0.7 < kelly(0.3) / kelly(0.2) < 0.75 and kelly(0.4) < 0, says="The true value at 0.1 is 0.02170, which is 75 per cent of it.")
+    glue = lambda x: 40 - 0.01 * (x - 150) ** 2
+    s1, s2 = (35.9 - 36.3) / 40, (36.3 - 2 * 40.2 + 35.9) / 400
+    a("step 7, the glue", close(glue(145), 39.75) and close(glue(155), 39.75) and 0.25 / 40 < 0.01 and close(s1, -0.01) and close(s2, -0.0205) and rounds_to(-s1 / s2, "-0.5") and rounds_to(150 - s1 / s2, "149.5"), says="degrees away, at 149.5.")
+    whole = lambda x: x * x * exp(-x / 1.24)
+    a("step 8, whole numbers", close(_zero911(lambda x: _slope(whole, x), 1.0, 5.0), 2.48, rel=1e-4) and rounds_to(whole(2), "0.797") and rounds_to(whole(3), "0.801"), says="Its value at 2 is 0.797 and at 3 it is 0.801")
+
+    up = lambda v, u=1.2: 20 * v**3 / (v - u)
+    trip = lambda v: up(v) * 4000 / 3600
+    a("example 1, the best speed", close(_zero911(lambda v: _slope(up, v), 1.3, 3.0), 1.8, rel=1e-5) and rounds_to(up(1.8), "194.4") and close(trip(1.8), 216) and rounds_to(4000 / 0.6, "6667") and close(1.8**3, 5.832), says="that is 216 watt-hours")
+    a("example 1, too slow", rounds_to(up(1.4), "274.4") and rounds_to(trip(1.4), "305") and 848 < 4000 - 240 * 3600 / up(1.4) < 855 and close(1.4**3, 2.744) and close((4000 / 0.2) / (4000 / 0.6), 3) and 1.4**3 / 1.8**3 < 0.5, says="about 850 metres short of the camp")
+    gate = 1.2 + 4000 / 4800
+    a("example 1, the gate", rounds_to(gate, "2.0333") and rounds_to(up(gate), "201.8") and rounds_to(trip(gate), "224") and rounds_to(trip(gate) - trip(1.8), "8") and _slope(up, gate) > 0, says="joules a metre, 224 watt-hours in all.")
+    a("example 1, down and exact", all(_slope(lambda v: up(v, -1.2), v) > 0 for v in (0.1, 1.0, 3.0)) and rounds_to(4000 / 1.2, "3333") and rounds_to(up(1.62), "202.5") and rounds_to(up(1.98), "199.0") and rounds_to(100 * (up(1.62) / up(1.8) - 1), "4.1") and rounds_to(100 * (up(1.98) / up(1.8) - 1), "2.4"), says="| 1.62 | 202.5 | 4.1 % |")
+
+    low, high = (lambda x: 81 * x - 4.5 * x * x), (lambda x: 54 * x - 4.5 * x * x + 216)
+    day = lambda x: 126 * x - 4.5 * x * x - (45 * x if x <= 8 else 360 + 72 * (x - 8))
+    a("example 2, two pieces", all(close(day(x), low(x)) for x in (1, 5, 8)) and all(close(day(x), high(x)) for x in (8, 9, 14)) and low(8) == high(8) == 360, says="They meet, so P is continuous")
+    a("example 2, the best", close(_grid911(day, 0, 14, 14000)[1], 8) and day(14) == 90 and low(9) == 364.5 and high(6) == 378 and day(9) == 337.5 and day(6) == 324, says="The best is 8 hours, with 360 dollars a day.")
+    shift = lambda w1, w2, k=126: _grid911(lambda x: k * x - 4.5 * x * x - (w1 * x if x <= 8 else 8 * w1 + w2 * (x - 8)), 0, 14, 1400)[1]
+    a("example 2, the wages", all(close(shift(w1, w2), 8) for w1, w2 in ((53.9, 72), (45, 54.1), (53, 55))) and shift(56, 72) < 8 < shift(45, 52) and close(shift(45, 72, 143), 8) and shift(45, 72, 146) > 8, says=r"\text{normal wage} < 54 < \text{overtime wage}")
+    a("example 2, the misses", day(8) - day(7) == 13.5 and day(8) - day(9) == 22.5 and close(day(8) - day(7.5), 5.625) and close(day(8) - day(8.5), 10.125), says="from 13.50 to 5.63 and from 22.50 to 10.13")
+
+    sun = lambda v, s=3.0: v * max(9 - exp(v - 16), s - exp(v - 34))
+    left = _zero911(lambda v: 9 - (1 + v) * exp(v - 16), 10, 17)
+    right = lambda s: _zero911(lambda v: s - (1 + v) * exp(v - 34), 25, 35)
+    a("example 3, the list", rounds_to(left, "15.40") and rounds_to(sun(left), "130.1") and rounds_to(right(3), "31.61") and rounds_to(sun(right(3)), "91.9") and rounds_to(16 + ln(6), "17.79") and rounds_to(3 * 17.79, "53.4") and rounds_to(34 + ln(3), "35.10") and exp(17.79 - 34) < 1.1e-7, says="| 15.40 | level | 130.1 |")
+    c, v, seen = 16 + ln(9), 16.0, []
+    for _ in range(3):
+        v = c - ln(1 + v)
+        seen.append(v)
+    a("example 3, by repeating", rounds_to(c, "18.197") and all(rounds_to(x, s) for x, s in zip(seen, ("15.364", "15.402", "15.400"))) and rounds_to(9 - exp(-0.6), "8.4512"), says="From V = 16 you get 15.364, then 15.402, then 15.400")
+    a("example 3, the loss and the shade", rounds_to(sun(left) - sun(right(3)), "38") and rounds_to(100 * (1 - sun(right(3)) / sun(left)), "29") and all(rounds_to(right(s) * (s - exp(right(s) - 34)), w) for s, w in ((4, "123.7"), (4.2, "130.1"), (5, "155.7"))), says="With 4 amperes from the shaded panel it is 123.7 watts, with 4.2 it is 130.1, and with 5 it is 155.7.")
+
+    r23 = lambda x: abs(x) ** (2 / 3) * (5 - x)
+    dsum = lambda x: x + 2 * cos(x)
+    a(1, (-3) ** 3 + 81 == 54 and 3**3 - 81 == -54 and 16 - 32 == -16 and [_kind911(lambda x: x**4 - 8 * x * x, x) for x in (-2, 0, 2)] == ["valley", "hill", "valley"] and rounds_to(4 * exp(-2), "0.541") and _kind911(lambda x: x * x * exp(-x), 2.0) == "hill" and rounds_to(dsum(pi / 6), "2.256") and rounds_to(dsum(5 * pi / 6), "0.886") and _kind911(dsum, pi / 6) == "hill" and _kind911(dsum, 5 * pi / 6) == "valley" and _kind911(r23, 0.0) == "valley" and _kind911(r23, 2.0) == "hill" and rounds_to(r23(2), "4.762") and rounds_to(r23(-0.1), "1.099") and rounds_to(r23(0.1), "1.056"), says="(a) Hilltop 54 at −3, valley −54 at 3. (b) Valleys −16 at ±2, hilltop 0 at 0. (c) Valley 0 at 0, hilltop 0.541 at 2. (d) Hilltop 2.256 at π/6, valley 0.886 at 5π/6. (e) A pause at 3. (f) A sharp valley 0 at 0, hilltop 4.762 at 2.")
+    ab = lambda x: abs(x * x - 5 * x + 4)
+    root = lambda x: x - 2 * sqrt(x)
+    a(2, [x**3 - 3 * x * x for x in (-1, 0, 2, 3)] == [-4, 0, -4, 0] and [root(x) for x in (0, 1, 9)] == [0, -1, 3] and [ab(x) for x in (0, 1, 2.5, 4, 6, 5)] == [4, 0, 2.25, 0, 10, 4] and close(_grid911(ab, 0, 6, 6000)[0], 10) and close(ln(e * e), 2) and close(1 / 0.001, 1000), says="(a) Largest 0 at 0 and 3, smallest −4 at −1 and 2. (b) Largest 3 at 9, smallest −1 at 1. (c) Largest 10 at 6, smallest 0 at 1 and 4. (d) Largest 2 at e², smallest 0 at 1. (e) Neither exists.")
+    pts, vals = [(-5, 2), (-3, 0), (-2, -1), (-1, 0), (1, -2)], [0.0]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        vals.append(vals[-1] + (y0 + y1) / 2 * (x1 - x0))
+    tail = [vals[-1] + 4.5, vals[-1] + 4.5 - 2]
+    a(3, vals == [0, 2, 1.5, 1, -1] and tail == [3.5, 1.5] and max(vals + tail) == 3.5 and min(vals + tail) == -1 and (3 + 0) / 2 * 3 == 4.5 and (0 - 2) / 2 * 2 == -2, says="(a) −5, −3, −1, 1, 4, 6. (b) Hilltop, pause, valley with a corner, hilltop. (c) Largest 3.5 at 4, smallest −1 at 1. (d) The values become 13.5 and 9, and the places stay.")
+    a(4, rounds_to(2 / e, "0.736") and 3 + 9 / 3 == 6 and rounds_to(ln(4) - 1, "0.386") and 1 - 4 == -3 and rounds_to(ln(10) - 2.5, "-0.197") and _kind911(lambda x: x * exp(-x / 2), 2.0) == "hill" and _kind911(lambda x: x + 9 / x, 3.0) == "valley" and _kind911(lambda x: ln(x) - x / 4, 4.0) == "hill" and _kind911(lambda x: x**4 - 4 * x, 1.0) == "valley", says="(a) Largest 0.736 at 2, smallest 0 at 0. (b) Smallest 6 at 3, no largest. (c) Largest 0.386 at 4, no smallest. (d) Smallest ½ at 2, no largest. (e) Smallest −3 at 1, no largest. (f) Neither: 0 and 1 are approached and not reached.")
+    unit = lambda x: 60 - 0.5 * x - 800 / x
+    a(5, _kind911(lambda x: x**3 - 3 * x * x + 3 * x, 1.0, 0.1) == "pause" and close(1 / 16, 0.0625) and -2 + 4 / -2 == -4 and 2 + 4 / 2 == 4 and close(unit(40), 20) and _kind911(unit, 40.0, 0.1) == "hill" and 40 * unit(40) == 800 and close(60 * unit(60), 1000) and rounds_to(unit(60), "16.67"), says="(a) A pause. (b) Largest 1 at 1, smallest 1/16 at 4. (c) Smallest 0 at 0, where there is no derivative, largest 1 at both edges. (d) Local extrema on two branches with a break between them may stand in any order. (e) The profit is largest at 60 units, with 1,000 dollars against 800.")
+    today = lambda t: 2000 * exp(0.4 * sqrt(t) - 0.04 * t)
+    a(6, close(_grid911(today, 1, 60, 59000)[1], 25, rel=1e-3) and rounds_to(2000 * exp(2), "14778") and rounds_to(today(25), "5437") and rounds_to(today(16), "5223") and 5437 - 5223 == 214 and rounds_to(100 * (1 - today(16) / today(25)), "3.9"), says="(a) After 25 years. (b) The derivative of the logarithm changes from + to − there and nowhere else. (c) 14,778 dollars, worth 5,437 today. (d) Wait as long as the cask grows faster than the bank, and sell when the rates are equal. (e) 3.9 per cent.")
+    farms = (0, 1, 2, 6, 11)
+    far = lambda x, fs=farms: sum(abs(x - v) for v in fs)
+    a(7, close(-_grid911(lambda x: -far(x), 0, 11, 1100)[0], 16) and far(2) == 16 and far(4) == 18 and sum((4 - v) ** 2 for v in farms) == 82 and sum((2 - v) ** 2 for v in farms) == 102 and sum(farms) / 5 == 4 and (0 + 1 + 2 + 6 + 31) / 5 == 8 and 31 / 2 == 15.5 and all(far(x, (0, 1, 6, 11)) == 16 for x in (1, 3, 6)) and far(0.5, (0, 1, 6, 11)) > 16, says="(a) At 2, the median, with 16 kilometres. (b) At 4, the mean. (c) At 5.5, half-way between the ends. (d) The letterbox stays, the pylon goes to 8 and the defibrillator to 15.5. (e) Every place from 1 to 6 is equally good.")
+    coin = lambda s: 0.5 * ln(1 + 0.5 * s) + 0.5 * ln(1 - 0.4 * s)
+    a(8, rounds_to(0.9**25, "0.072") and close(_grid911(coin, 0, 1, 10000)[1], 0.25) and rounds_to(coin(0.25), "0.0062") and rounds_to(1.0125**25, "1.36") and close(1.25 * 0.8, 1) and rounds_to(coin(0.125), "0.00467") and rounds_to(100 * coin(0.125) / coin(0.25), "75") and rounds_to(1.05**50, "11.5"), says="(a) By 0.072. (b) A quarter. (c) From a half on. (d) Three quarters. (e) The average over many people, which few of them get.")
+    bush = lambda t, w=9: 600 * t / (t + 4) / (w + t)
+    a(9, close(_grid911(bush, 0, 40, 40000)[1], 6) and close(bush(6), 24) and close(2400 / 100, 24) and close(_grid911(lambda t: bush(t, 4), 0, 40, 40000)[1], 4) and close(bush(4, 4), 37.5) and close(36 / 40, 0.9) and close(bush(36), 12) and rounds_to(bush(5), "23.8") and rounds_to(bush(7), "23.9"), says="(a) 6 minutes, for 24 grams a minute. (b) f′(6) = 24 as well. (c) The line from (−9, 0) touches the curve at the best time. (d) 4 minutes. (e) Half as well as possible. Biologists have found bees, starlings and parasitic wasps close to this rule, and call it the marginal value theorem.")
+    grow = lambda s: 0.4 * s * (1 - s / 500)
+    stock, years = 200.0, []
+    while stock > 0:
+        stock += grow(stock) - 50
+        years.append(stock)
+    fifth = 200.0
+    for _ in range(300):
+        fifth += grow(fifth) - fifth / 5
+    calm = lambda s: s if s <= 0 else s + grow(s) - 48
+    ends = []
+    for s in (205.0, 240.0, 400.0, 195.0):
+        for _ in range(400):
+            s = calm(s)
+        ends.append(s)
+    a(10, close(grow(250), 50) and close(grow(200), 48) and close(grow(300), 48) and len(years) == 22 and rounds_to(years[9], "169") and rounds_to(years[14], "134") and rounds_to(years[19], "52") and all(abs(s - 300) < 1 for s in ends[:3]) and ends[3] <= 0 and close(0.0008 * 50**2, 2) and abs(fifth - 250) < 0.01 and close(200 / 5, 40), says="(a) At 250 thousand tonnes, with 50 a year. (b) The stock shrinks slowly, then quickly, and is gone in the 22nd year. (c) 200 and 300. It settles at 300 from anywhere above 200 and collapses from below. (d) At a level top the loss grows with the square of the distance. (e) At 250, with a catch of 50, and it recovers.")
+    least = lambda u: up(1.5 * u, u)
+    a(11, close(least(1.2), 194.4) and close(least(2.0), 135 * 4) and close(_slope(least, 1.2), 324, rel=1e-5) and rounds_to(least(1.3), "228.15") and rounds_to(194.4 + 32.4, "226.8") and rounds_to(up(1.8, 1.3), "233.3") and close(_slope(lambda u: up(1.8, u), 1.2), 324, rel=1e-5) and rounds_to(up(1.8, 1.3) - least(1.3), "5") and close(3e6 * 0.01, 30000), says="(a) $$20v^3/(v - u)$$ at v = 1.5u is 135u². (b) 226.8 against 228.15. (c) 233.3. (d) Both derivatives are 270u, because at the best place the detour over v contributes 0. (e) It rises by at most 30,000 dollars, and by nearly that much.")
+    mix = lambda q: 0.6 * ln(q) + 0.4 * ln(1 - q)
+    a(12, all(ln(x) <= x - 1 for x in (0.1, 0.9, 1.0, 1.1, 5)) and rounds_to(mix(0.5), "-0.6931") and rounds_to(mix(0.6), "-0.6730") and close(_grid911(mix, 0.01, 0.99, 9800)[1], 0.6) and close(_grid911(lambda x: ln(x) / x, 1, 10, 90000)[1], e, rel=1e-4) and e**pi > pi**e and rounds_to(e**pi, "23.14") and rounds_to(pi**e, "22.46"), says="(a) The smallest value is 0 at 1, so ln x ≤ x − 1. (b) Add up (a) for the fractions q/p. (c) ℓ = 2q − 1. (d) 1/e at x = e. (e) $$e^{\\pi}$$ is larger.")
+    odd = lambda x: 2 * x * (2 + sin(1 / x)) - cos(1 / x)
+    wavy = lambda x: x + 2 * sin(x)
+    a(13, all(odd(1 / (2 * pi * n)) < 0 < odd(1 / ((2 * n + 1) * pi)) for n in range(1, 50)) and rounds_to(odd(1 / (2 * pi)), "-0.363") and rounds_to(wavy(2 * pi / 3), "3.826") and rounds_to(wavy(4 * pi / 3), "2.457") and close(wavy(2 * pi / 3 + 2 * pi) - wavy(2 * pi / 3), 2 * pi) and _kind911(wavy, 2 * pi / 3) == "hill", says="(a) The largest value on the interval is inside, and there f′ = 0. Without this a slope could change its sign without a critical point. (b) Take the smallest value between the two. (c) f(x) ≥ x² proves the minimum. The sign test does not apply. (d) Hilltops at 2π/3 and valleys at 4π/3, each plus whole turns. No global maximum.")
+
+    share = lambda g: g * exp(-2 * g)
+    a("paper, the maximum", close(_grid911(share, 0, 3, 30000)[1], 0.5) and rounds_to(2 * e, "5.4366") and rounds_to(1 / (2 * e), "0.1839") and rounds_to(60 / (2 * e * 0.034), "324.6") and rounds_to(60 * 0.186 / 0.034, "328"), says="The paper prints 324, which is right.")
+    users = lambda k: k * 0.034 / 60
+    rows = ((200, "0.154", "0.36", "1.165", "9.3"), (300, "0.327", "0.92", "0.726", "3.3"), (324, "0.470", "1.56", "0.531", "1.9"))
+    ok = True
+    for k, g1, r1, g2, r2 in rows:
+        lower = _zero911(lambda g: share(g) - users(k), 1e-9, 0.5)
+        upper = _zero911(lambda g: share(g) - users(k), 0.5, 20)
+        ok = ok and rounds_to(lower, g1) and rounds_to(exp(2 * lower) - 1, r1) and rounds_to(upper, g2) and rounds_to(exp(2 * upper) - 1, r2)
+    a("paper, two solutions", ok and close(users(300), 0.17) and rounds_to(1.165 / 0.154, "7.6") and rounds_to(100 * (0.531 / 0.470 - 1), "13"), says="| 300 | 0.327 | 0.92 | 0.726 | 3.3 |")
+    a("paper, the claims", rounds_to(e - 1, "1.72") and rounds_to(0.15 * 60 / 0.034, "265") and rounds_to(1 / e, "0.368") and rounds_to(60 / (e * 0.034), "649"), says="0.15 is 265 users, and not 324.")

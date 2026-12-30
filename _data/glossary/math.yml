@@ -258,6 +258,10 @@
 - term: "cover-up rule"
   home: /math/advanced-algebra/partial-fractions/
   definition: "A fast way to split a fraction: cover one factor of the bottom and put its zero into what is left."
+- term: "critical point"
+  also: ["critical points"]
+  home: /math/differential-calculus/maxima-and-minima/
+  definition: "A place inside the range of a function where its derivative is 0 or does not exist. Together with the edges of the range the critical points are the only places where a largest or a smallest value can be."
 - term: "curvature"
   home: /math/differential-calculus/the-second-derivative/
   definition: "How fast the direction of a curve turns for each unit of length along it. It is the size of y″ divided by (1 + y′²) to the power 3/2, and one over it is the radius of the circle that fits the curve best. Where the slope is small it is nearly the size of the second derivative."
@@ -413,11 +417,19 @@
 - term: "extreme value theorem"
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
   definition: "A continuous function on a closed interval reaches a largest and a smallest value. It fails when an end is missing, when the interval runs on for ever, or when the function has a break."
+- term: "extremum"
+  also: ["extrema"]
+  home: /math/differential-calculus/maxima-and-minima/
+  definition: "A maximum or a minimum, local or global."
 - term: "factoring"
   also: ["factor", "factored"]
   auto: false
   home: /math/algebra-refresher/expressions/
   definition: "Writing a sum as a product. It is expanding, run backwards."
+- term: "Fermat's theorem"
+  auto: false
+  home: /math/differential-calculus/maxima-and-minima/
+  definition: "At a local maximum or minimum inside the range, the derivative is 0 if it exists. The converse is false: a derivative of 0 may also belong to a pause."
 - term: "Fibonacci numbers"
   home: /math/advanced-algebra/recurrences/
   definition: "1, 1, 2, 3, 5, 8 and so on. Each number is the sum of the two before it."
@@ -452,6 +464,13 @@
   auto: false
   home: /math/advanced-algebra/arithmetic-and-geometric-sequences/
   definition: "A list of numbers that is multiplied by the same factor at each step, like 3, 6, 12, 24."
+- term: "Gibbs' inequality"
+  home: /math/differential-calculus/maxima-and-minima/
+  definition: "For two lists of positive chances with the sum 1 each, the sum of p · ln q is largest when every q equals its p. It says that an honest forecast earns the best average logarithmic score."
+- term: "global maximum"
+  also: ["global maxima", "global minimum", "global minima"]
+  home: /math/differential-calculus/maxima-and-minima/
+  definition: "The largest value of a function on its whole range, as opposed to a local maximum, which is only the largest among its neighbours. For the smallest value one says global minimum."
 - term: "greatest lower bound"
   also: ["infimum"]
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
@@ -644,6 +663,10 @@
   auto: false
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
   definition: "The largest member of a set, or the largest value of a function. It has to be a member, so a set can have a least upper bound and no maximum."
+- term: "median"
+  auto: false
+  home: /math/differential-calculus/maxima-and-minima/
+  definition: "The number in the middle of an ordered list. It is the place with the smallest sum of distances to the numbers of the list, and one number that is far off does not move it."
 - term: "midline"
   home: /math/trigonometry/sine-waves/
   definition: "The level halfway between the top and the bottom of a wave."
@@ -993,6 +1016,9 @@
   auto: false
   home: /math/reading-and-reasoning/sets-and-intervals/
   definition: "A collection of things. The only question about a thing is whether it is in the set."
+- term: "shadow price"
+  home: /math/differential-calculus/maxima-and-minima/
+  definition: "How fast the best value would improve if a limit gave way a little: the size of the derivative at the edge where the best place sits. A limit that is not touched has the price 0."
 - term: "sigmoid"
   also: ["sigmoids"]
   home: /math/differential-calculus/exponentials-and-logarithms/

@@ -3561,3 +3561,327 @@ def _():
     cx.label(3.5, 14.5, "1/6", "done", 13, "end", dx=-9, dy=2, bold=True)
     cx.label(3.2, e(3.2), "0.1", "compare", 13, "start", dx=10, dy=7, bold=True)
     return f
+
+
+# -- 9.11 maxima and minima ------------------------------------
+
+
+def _pipe911(r):
+    """Watts that a metre of the pipe loses when the rubber reaches out to r millimetres."""
+    return 100 * math.pi / (math.log(r / 5) / 0.15 + 100 / r)
+
+
+@figure("max-pipe")
+def _():
+    f = Fig(640, 330, "The loss of heat in watts for each metre of pipe against the thickness of the rubber from 0 to 100 millimetres. The curve starts at 15.7 for the bare pipe, climbs steeply to its top of 22.5 at 10 millimetres and then falls slowly. A dashed level line at 15.7 runs from the start and meets the curve again at 79 millimetres.")
+    ax = _panel(f, (56, 40, 550, 236), (0, 100), (0, 25), (10, 5), tuple(range(0, 101, 20)), (0, 5, 10, 15, 20, 25))
+    ax.label(0, 25, "watts for each metre", "ink", 13, "start", dx=10, dy=-14)
+    ax.label(100, 0, "rubber in millimetres", "ink", 13, "end", dy=33)
+    ax.seg(0, _pipe911(5), 100, _pipe911(5), "ink", 1.4, dash=True)
+    ax.plot(lambda t: _pipe911(5 + t), "path", 3, domain=(0, 100))
+    ax.dot(10, _pipe911(15), "warn")
+    ax.label(10, _pipe911(15), "derivative 0: the greatest loss, 22.5", "warn", 13, "start", dx=4, dy=-13, bold=True)
+    ax.dot(0, _pipe911(5), "done")
+    ax.label(0, _pipe911(5), "bare pipe: 15.7", "done", 13, "start", dx=12, dy=19, bold=True)
+    ax.dot(79, _pipe911(84), "ink")
+    ax.label(79, _pipe911(84), "79 mm: 15.7 again", "ink", 13, "middle", dy=-14)
+    return f
+
+
+@figure("max-kinds")
+def _():
+    f = Fig(690, 230, "Five small panels, each with a curve and a marked point. First: a hilltop with a level tangent. Second: a valley floor with a level tangent. Third: a rising curve that becomes level for an instant and goes on rising. Fourth: two straight pieces that meet in a peak, without a tangent. Fifth: a curve that is still climbing where the range ends at a dashed vertical line.")
+    cases = (
+        ("hilltop", "*f*′ = 0", lambda x: 2.2 - 1.6 * (x - 1) ** 2, 1.0, True),
+        ("valley", "*f*′ = 0", lambda x: 0.6 + 1.6 * (x - 1) ** 2, 1.0, True),
+        ("pause", "*f*′ = 0", lambda x: 1.4 + 1.1 * (x - 1) ** 3, 1.0, True),
+        ("corner", "no *f*′", lambda x: 2.2 - 1.4 * abs(x - 1), 1.0, False),
+        ("edge", "*f*′ > 0", lambda x: 0.5 + 0.55 * x + 0.25 * x * x, 1.7, False),
+    )
+    for i, (name, note, g, c, level) in enumerate(cases):
+        x0 = 14 + i * 135
+        ax = Axes(f, (x0, 40, 120, 130), (0, 2), (0, 2.8), grid=0, ticks=0, xname="", yname="", tick_labels=False)
+        if level:
+            ax.seg(c - 0.5, g(c), c + 0.5, g(c), "done", 2)
+        ax.plot(g, "path", 3, domain=(0.05, 1.95 if name != "edge" else c))
+        if name == "edge":
+            ax.seg(c, 0, c, 2.8, "ink", 1.4, dash=True)
+        ax.dot(c, g(c), "warn")
+        f.text(x0 + 60, 24, name, "ink", 13.5, bold=True)
+        f.text(x0 + 60, 196, note, "done" if level else "warn", 13.5, bold=True)
+    return f
+
+
+@figure("max-signs")
+def _():
+    f = Fig(620, 420, "Two panels over x from −2.5 to 2.5. Upper: the curve 3 x to the fifth minus 20 x cubed. It rises to 64 at −2, falls, is level for an instant at 0 where its value is 0, falls on to −64 at 2 and rises. Lower: its derivative. It is positive up to −2, negative from −2 to 0, touches the axis at 0, is negative again up to 2 and positive after that. Dashed vertical lines join the three places.")
+    g = lambda x: 3 * x**5 - 20 * x**3  # noqa: E731
+    d = lambda x: 15 * x * x * (x * x - 4)  # noqa: E731
+    ax = _panel(f, (58, 34, 530, 180), (-2.5, 2.5), (-90, 90), (0.5, 30), (), (-60, 0, 60))
+    bx = _panel(f, (58, 262, 530, 120), (-2.5, 2.5), (-75, 105), (0.5, 30), (-2, -1, 0, 1, 2), (-60, 0, 60))
+    for x in (-2, 0, 2):
+        f.line(ax.X(x), 34, ax.X(x), 214, "ink", 1.3, dash=True)
+        f.line(ax.X(x), 262, ax.X(x), 382, "ink", 1.3, dash=True)
+    ax.plot(g, "path", 3, domain=(-2.5, 2.5))
+    bx.plot(d, "warn", 3, domain=(-2.45, 2.45))
+    for x, s, dy in ((-2, "hilltop, 64", -14), (0, "pause, 0", -14), (2, "valley, −64", 21)):
+        ax.dot(x, g(x), "path")
+        ax.label(x, g(x), s, "ink", 13, "end" if x > 0 else "start", dx=-8 if x > 0 else 8, dy=dy, bold=True)
+        bx.dot(x, 0, "warn")
+    for x, s in ((-2.28, "+"), (-1, "−"), (1, "−"), (2.28, "+")):
+        bx.label(x, 60 if s == "+" else 34, s, "done" if s == "+" else "warn", 20, "end" if x < -2 else ("start" if x > 2 else "middle"), dx=-4 if x < -2 else (4 if x > 2 else 0), bold=True)
+    f.text(64, 20, "*g*", "path", 14, "start", bold=True)
+    f.text(64, 248, "its derivative *g*′", "warn", 13.5, "start", bold=True)
+    return f
+
+
+@figure("max-open")
+def _():
+    f = Fig(690, 250, "Three panels. Left: a cubic curve with a hilltop on the left and a valley on the right, whose right end climbs above the height of the hilltop, which a dashed line marks. Middle: a curve that is 0 at 0 and climbs on both sides towards a dashed line at the height 1 without reaching it. Right: a curve with a valley at −1 and a hilltop at 1 that returns to the axis on both sides.")
+    ax = Axes(f, (20, 44, 206, 170), (-4.1, 4.4), (-24, 34), grid=0, ticks=0, xname="", yname="", tick_labels=False)
+    ax.seg(-4.1, 16, 4.4, 16, "ink", 1.3, dash=True)
+    ax.plot(lambda x: x**3 - 12 * x, "path", 3, domain=(-4.05, 4.36))
+    ax.dot(-2, 16, "warn")
+    ax.label(-2, 16, "16", "warn", 13, "middle", dy=-12, bold=True)
+    ax.label(4.2, 26, "higher", "path", 13, "end", dx=-10, dy=-4)
+    bx = Axes(f, (242, 44, 206, 170), (-6, 6), (-0.15, 1.25), grid=0, ticks=0, xname="", yname="", tick_labels=False)
+    bx.seg(-6, 1, 6, 1, "ink", 1.3, dash=True)
+    bx.plot(lambda x: x * x / (1 + x * x), "path", 3, domain=(-6, 6))
+    bx.dot(0, 0, "done")
+    bx.label(0, 1, "1 is never reached", "ink", 12.5, "start", dx=8, dy=-11)
+    bx.label(0, 0, "smallest: 0", "done", 13, "start", dx=26, dy=-8, bold=True)
+    cx = Axes(f, (464, 44, 206, 170), (-7, 7), (-0.72, 0.72), grid=0, ticks=0, xname="", yname="", tick_labels=False)
+    cx.plot(lambda x: x / (1 + x * x), "path", 3, domain=(-7, 7))
+    cx.dot(1, 0.5, "warn")
+    cx.dot(-1, -0.5, "done")
+    cx.label(1, 0.5, "largest: ½", "warn", 13, "start", dx=2, dy=-13, bold=True)
+    cx.label(-1, -0.5, "smallest: −½", "done", 13, "end", dx=8, dy=20, bold=True)
+    for x, s in ((123, "*x*³ − 12*x*"), (345, "*x*² ÷ (1 + *x*²)"), (567, "*x* ÷ (1 + *x*²)")):
+        f.text(x, 26, s, "ink", 14, bold=True)
+    return f
+
+
+@figure("max-edge")
+def _():
+    f = Fig(680, 320, "Two panels. Left: the profit in thousands of dollars against the tonnes of cheese. The curve climbs to 360 at 6 tonnes, where a dashed vertical line marks the full cellar and a tangent shows the slope 30. Beyond the line the curve is drawn thin up to its hilltop of 405 at 9 tonnes. Right: the growth rate for a wire that is right 45 times in 100, against the stake from 0 to 0.4. It starts at 0 and falls all the way.")
+    ax = _panel(f, (52, 40, 318, 228), (0, 11), (0, 450), (1, 50), tuple(range(0, 11, 2)), (0, 100, 200, 300, 400))
+    p = lambda x: 90 * x - 5 * x * x  # noqa: E731
+    ax.label(0, 450, "thousand dollars", "ink", 13, "start", dx=10, dy=-13)
+    ax.label(11, 0, "tonnes", "ink", 13, "end", dy=33)
+    ax.plot(p, "muted", 1.8, domain=(6, 11), dash=True)
+    ax.plot(p, "path", 3, domain=(0, 6))
+    ax.seg(6, 0, 6, 450, "ink", 1.6, dash=True)
+    ax.seg(4.4, 360 - 1.6 * 30, 7.8, 360 + 1.8 * 30, "done", 2)
+    ax.dot(6, 360, "warn")
+    ax.label(6, 360, "best: 360", "warn", 13, "end", dx=-10, dy=-12, bold=True)
+    ax.label(7.8, 414, "slope 30", "done", 13, "middle", dx=6, dy=-12, bold=True)
+    ax.dot(9, 405, "muted")
+    ax.label(9, 405, "out of reach", "muted", 12.5, "middle", dx=8, dy=20)
+    ax.label(6, 60, "the cellar is full", "ink", 12.5, "start", dx=8)
+    bx = _panel(f, (446, 40, 210, 228), (0, 0.4), (-0.2, 0.05), (0.1, 0.05), (0, 0.1, 0.2, 0.3, 0.4), (-0.2, -0.1, 0))
+    bx.label(0, 0.05, "growth per bet", "ink", 13, "start", dx=8, dy=-13)
+    bx.label(0.4, -0.2, "stake", "ink", 13, "end", dy=33)
+    bx.seg(0, 0, 0.4, 0, "ink", 1.3)
+    bx.plot(lambda s: 0.45 * math.log2(1 + s) + 0.55 * math.log2(1 - s), "path", 3, domain=(0, 0.4))
+    bx.dot(0, 0, "warn")
+    bx.label(0, 0, "best: no bet", "warn", 13, "start", dx=12, dy=-14, bold=True)
+    return f
+
+
+@figure("max-flat")
+def _():
+    f = Fig(660, 280, "Two panels with a peak of the same height. A strip below the top is shaded in both. Left: a level hilltop. The curve is inside the strip over a wide range of places, which a bracket below marks. Right: a peak with a corner. The curve is inside the strip only over a narrow range.")
+    for i, (title, g, half) in enumerate((("a level top", lambda x: 4 - x * x, 0.7071), ("a corner", lambda x: 4 - 2.2 * abs(x), 0.5 / 2.2))):
+        x0 = 24 + i * 328
+        ax = Axes(f, (x0, 40, 284, 180), (-1.7, 1.7), (0.6, 4.5), grid=0, ticks=0, xname="", yname="", tick_labels=False)
+        ax.area([(-1.7, 3.5), (1.7, 3.5), (1.7, 4), (-1.7, 4)], "done")
+        ax.seg(-1.7, 3.5, 1.7, 3.5, "done", 1.3, dash=True)
+        ax.seg(-1.7, 4, 1.7, 4, "done", 1.3, dash=True)
+        for s in (-half, half):
+            ax.seg(s, 3.5, s, 0.6, "warn", 1.5, dash=True)
+        ax.plot(g, "path", 3, domain=(-1.5, 1.5))
+        ax.dot(0, 4, "warn")
+        f.brace(ax.X(-half), ax.X(half), 224, "good enough", "warn")
+        f.text(x0 + 142, 24, title, "ink", 14, bold=True)
+    return f
+
+
+@figure("max-canoe")
+def _():
+    f = Fig(680, 330, "Two panels. Left: the energy in joules for each metre upstream against the speed through the water from 1.2 to 3 metres a second. The curve comes down from beyond every bound next to a dashed vertical line at 1.2, reaches its lowest value of 194.4 at 1.8 and climbs again. A second dashed line at 2.03 marks the slowest speed that is in time for the gate, and the curve to its right is drawn thicker. Right: the energy for each metre downstream against the speed from 0 to 2. It starts at 0 and climbs.")
+    e = lambda v, u: 20 * v**3 / (v - u)  # noqa: E731
+    ax = _panel(f, (56, 40, 340, 236), (1, 3), (0, 400), (0.2, 50), (1, 1.4, 1.8, 2.2, 2.6, 3), (0, 100, 200, 300, 400))
+    ax.label(1, 400, "upstream, J for each metre", "ink", 13, "start", dx=8, dy=-14)
+    ax.label(3, 0, "speed in the water, m/s", "ink", 13, "end", dy=33)
+    ax.seg(1.2, 0, 1.2, 400, "ink", 1.4, dash=True)
+    gate = 1.2 + 4000 / 4800
+    ax.seg(gate, 0, gate, 400, "warn", 1.4, dash=True)
+    ax.plot(lambda v: e(v, 1.2) if v > 1.301 else 1e9, "path", 2.2, domain=(1.302, gate))
+    ax.plot(lambda v: e(v, 1.2), "path", 4, domain=(gate, 3))
+    ax.dot(1.8, 194.4, "done")
+    ax.label(1.8, 194.4, "1.8: 194", "done", 13, "middle", dx=-10, dy=22, bold=True)
+    ax.dot(gate, e(gate, 1.2), "warn")
+    ax.label(gate, e(gate, 1.2), "2.03: 202", "warn", 13, "start", dx=10, dy=20, bold=True)
+    ax.label(gate, 350, "in time for the gate", "warn", 12.5, "start", dx=8)
+    ax.label(1.2, 40, "standing still", "ink", 12, "start", dx=6)
+    bx = _panel(f, (456, 40, 200, 236), (0, 2), (0, 60), (0.5, 10), (0, 0.5, 1, 1.5, 2), (0, 20, 40, 60))
+    bx.label(0, 60, "downstream", "ink", 13, "start", dx=8, dy=-14)
+    bx.label(2, 0, "m/s", "ink", 13, "end", dy=33)
+    bx.plot(lambda v: e(v, -1.2), "path", 3, domain=(0, 2))
+    bx.dot(0, 0, "done")
+    bx.label(0, 0, "drift: 0", "done", 13, "start", dx=12, dy=-14, bold=True)
+    return f
+
+
+@figure("max-shop")
+def _():
+    f = Fig(640, 340, "The profit of a day in dollars against the opening hours from 2 to 13. A thick curve climbs to 360 at 8 hours, has a corner there and falls. Two thin dashed curves continue the two formulas beyond the corner. The first has its top of 364.50 at 9 hours, to the right of the corner. The second has its top of 378 at 6 hours, to the left of it.")
+    low = lambda x: 81 * x - 4.5 * x * x  # noqa: E731
+    high = lambda x: 54 * x - 4.5 * x * x + 216  # noqa: E731
+    ax = _panel(f, (56, 36, 550, 250), (2, 13), (100, 420), (1, 40), tuple(range(2, 14)), (100, 180, 260, 340, 420))
+    ax.label(2, 420, "dollars a day", "ink", 13, "start", dx=10, dy=-13)
+    ax.label(13, 100, "opening hours", "ink", 13, "end", dy=33)
+    ax.plot(low, "compare", 1.8, domain=(8, 13), dash=True)
+    ax.plot(high, "done", 1.8, domain=(2, 8), dash=True)
+    ax.plot(low, "path", 3.6, domain=(2, 8))
+    ax.plot(high, "path", 3.6, domain=(8, 13))
+    ax.dot(8, 360, "warn")
+    ax.label(8, 360, "best: 8 hours, 360", "warn", 13, "middle", dy=50, bold=True)
+    ax.dot(9, 364.5, "compare", hollow=True)
+    ax.label(9, 364.5, "9 hours: normal wage only", "compare", 12.5, "start", dx=2, dy=-14)
+    ax.dot(6, 378, "done", hollow=True)
+    ax.label(6, 378, "6 hours: overtime wage only", "done", 12.5, "middle", dx=-28, dy=-14)
+    return f
+
+
+_SUN911 = lambda v, s=3.0: v * max(9 - math.exp(v - 16), s - math.exp(v - 34))  # noqa: E731
+
+
+@figure("max-solar")
+def _():
+    f = Fig(650, 330, "The power in watts against the voltage from 0 to 35 volts. The curve climbs in an almost straight line to 130.1 watts at 15.4 volts, falls steeply to 53.4 watts at 17.8 volts, turns in a corner, climbs in a straight line to 91.9 watts at 31.6 volts and falls steeply to 0 at 35.1. An arrow shows the box climbing from the right end to the second hilltop.")
+    ax = _panel(f, (56, 40, 560, 236), (0, 36), (0, 160), (2, 20), tuple(range(0, 37, 4)), (0, 40, 80, 120, 160))
+    ax.label(0, 160, "watts", "ink", 13, "start", dx=10, dy=-14)
+    ax.label(36, 0, "volts", "ink", 13, "end", dy=33)
+    ax.plot(_SUN911, "path", 3, domain=(0, 35.098), samples=1400)
+    for v, s, colour, dx, dy, anchor in ((15.4, "15.4 V: 130.1 W", "done", 0, -14, "middle"), (17.79, "a corner: 53.4 W", "ink", 6, 21, "start"), (31.614, "the box: 91.9 W", "warn", 0, -14, "middle")):
+        ax.dot(v, _SUN911(v), colour)
+        ax.label(v, _SUN911(v), s, colour, 13, anchor, dx=dx, dy=dy, bold=True)
+    ax.seg(35.7, 12, 34.6, 74, "warn", 1.8, arrow=True)
+    return f
+
+
+@figure("max-prime")
+def _():
+    f = Fig(600, 330, "The graph of a derivative over x from −5 to 6, made of straight pieces. It falls from 2 at −5 to 0 at −3 and to −1 at −2, rises to 0 at −1, falls to −1 at 0 and to −2 at 1. There it jumps to 3 and falls through 0 at 4 to −2 at 6. Open circles mark the two ends at the jump.")
+    ax = _panel(f, (48, 40, 510, 240), (-5, 6), (-3, 4), (1, 1), tuple(range(-5, 7)), tuple(range(-3, 5)))
+    ax.label(-5, 4, "*f*′(*x*)", "warn", 14, "start", dx=10, dy=-14, bold=True)
+    ax.label(6, -3, "*x*", "ink", 14, "end", dy=33)
+    ax.seg(-5, 0, 6, 0, "ink", 1.6)
+    left = ((-5, 2), (-3, 0), (-2, -1), (-1, 0), (0, -1), (1, -2))
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in left], "warn", None, 3)
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in ((1, 3), (4, 0), (6, -2))], "warn", None, 3)
+    ax.seg(1, -2, 1, 3, "muted", 1.3, dash=True)
+    for y in (-2, 3):
+        ax.dot(1, y, "warn", hollow=True)
+    return f
+
+
+@figure("max-farms")
+def _():
+    f = Fig(680, 420, "Three panels below one another over a road from 0 to 11 kilometres. Dashed vertical lines mark the farms at 0, 1, 2, 6 and 11. Upper: the sum of the distances, a chain of straight pieces with its lowest point, 16, at 2. Middle: the sum of the squares, a bowl with its lowest point, 82, at 4. Lower: the longest distance, a V with its lowest point, 5.5, at 5.5.")
+    farms = (0, 1, 2, 6, 11)
+    specs = (
+        ("sum of the distances", lambda x: sum(abs(x - a) for a in farms), (13, 36), 2, "16 at 2", "path"),
+        ("sum of the squares", lambda x: sum((x - a) ** 2 for a in farms), (40, 340), 4, "82 at 4", "done"),
+        ("longest distance", lambda x: max(abs(x - a) for a in farms), (4, 12), 5.5, "5.5 at 5.5", "warn"),
+    )
+    for i, (name, g, yr, best, note, colour) in enumerate(specs):
+        y0 = 34 + i * 122
+        ax = Axes(f, (40, y0, 600, 88), (-0.4, 11.4), yr, grid=0, ticks=0, xname="", yname="", tick_labels=False)
+        for a in farms:
+            ax.seg(a, yr[0], a, yr[1], "muted", 1.2, dash=True)
+        ax.plot(g, colour, 3, domain=(-0.3, 11.3), samples=1180)
+        ax.dot(best, g(best), "ink")
+        ax.label(best, g(best), note, "ink", 13, "start" if best == 2 else "middle", dx=10 if best == 2 else 0, dy=-14, bold=True)
+        ax.label(3.0, yr[1], name, colour, 13, "start", dy=-8, bold=True)
+        if i == 2:
+            for a in farms:
+                f.text(ax.X(a), y0 + 104, str(a), "ink", 12.5)
+            f.text(ax.X(8.5), y0 + 104, "kilometres along the road", "ink", 12.5)
+    return f
+
+
+@figure("max-berries")
+def _():
+    f = Fig(650, 330, "The harvest from one bush in grams against the time in minutes. The curve starts at 0 at the arrival and climbs less and less steeply. A straight line starts at −9 minutes, when the walk began, and touches the curve at 6 minutes and 360 grams. A dashed line starts at −4 minutes and touches the curve at 4 minutes and 300 grams.")
+    g = lambda t: 600 * t / (t + 4)  # noqa: E731
+    ax = _panel(f, (52, 36, 560, 244), (-10, 16), (0, 600), (2, 100), tuple(range(-10, 17, 2)), (0, 200, 400, 600))
+    ax.label(-10, 600, "grams", "ink", 13, "start", dx=10, dy=-13)
+    ax.label(16, 0, "minutes at the bush", "ink", 13, "end", dy=33)
+    ax.seg(0, 0, 0, 600, "ink", 1.4)
+    ax.seg(-9, 0, 13.5, 24 * 22.5, "done", 2.2)
+    ax.seg(-4, 0, 9.5, 37.5 * 13.5, "compare", 1.8, dash=True)
+    ax.plot(g, "path", 3, domain=(0, 16))
+    ax.dot(6, 360, "done")
+    ax.label(6, 360, "walk 9 minutes: stay 6", "done", 13, "start", dx=8, dy=19, bold=True)
+    ax.dot(4, 300, "compare")
+    ax.label(9.5, 506, "walk 4 minutes: stay 4", "compare", 13, "end", dx=-14, dy=0, bold=True)
+    ax.dot(-9, 0, "done")
+    ax.dot(-4, 0, "compare")
+    ax.label(-5.2, 0, "the walk", "ink", 13, "middle", dx=-8, dy=-12)
+    return f
+
+
+@figure("max-herring")
+def _():
+    f = Fig(640, 330, "The yearly growth of the herring stock in thousand tonnes against the stock from 0 to 500. The curve is a dome with its top of 50 at 250. A level line at 50 touches the top. A second level line at 48 cuts the curve at 200 and at 300. Arrows on the second line point to the left below 200, to the right between 200 and 300 and to the left above 300.")
+    g = lambda s: 0.4 * s * (1 - s / 500)  # noqa: E731
+    ax = _panel(f, (56, 40, 550, 236), (100, 400), (30, 56), (20, 2), (100, 150, 200, 250, 300, 350, 400), (30, 40, 50))
+    ax.label(100, 56, "growth or catch in a year", "ink", 13, "start", dx=10, dy=-14)
+    ax.label(400, 30, "stock in thousand tonnes", "ink", 13, "end", dy=33)
+    ax.plot(g, "path", 3, domain=(100, 400))
+    ax.seg(100, 50, 400, 50, "warn", 2)
+    ax.seg(100, 48, 400, 48, "done", 2, dash=True)
+    ax.dot(250, 50, "warn")
+    ax.label(250, 50, "quota 50: no margin", "warn", 13, "middle", dy=-14, bold=True)
+    ax.dot(200, 48, "done", hollow=True)
+    ax.dot(300, 48, "done")
+    ax.label(200, 48, "200: the border", "done", 13, "middle", dx=20, dy=30, bold=True)
+    ax.label(300, 48, "300: settles here", "done", 13, "middle", dx=-22, dy=30, bold=True)
+    y = 44.0
+    for a, b in ((180, 140), (222, 278), (380, 340)):
+        ax.seg(a, y - 2.6 if a == 222 else y - 6, b, y - 2.6 if a == 222 else y - 6, "ink", 1.8, arrow=True)
+    ax.label(250, 41.4, "recovers", "ink", 12.5, "middle", dy=17)
+    ax.label(160, 38, "shrinks", "ink", 12.5, "middle", dy=17)
+    ax.label(360, 38, "shrinks", "ink", 12.5, "middle", dy=17)
+    return f
+
+
+@figure("max-aloha")
+def _():
+    f = Fig(690, 340, "Two panels. Left: the useful share S of the channel against the traffic G from 0 to 1.5. The curve climbs to 0.184 at G = 0.5 and falls slowly. Level dashed lines at 0.113, 0.170 and 0.184 belong to 200, 300 and 324 users. The line for 300 users cuts the curve at 0.327 and 0.726. Right: the same curve with the axes exchanged. A thick part climbs from the origin to the point S = 0.184, G = 0.5, where its direction is vertical, and a thin part goes on upwards and back to the left.")
+    s = lambda g: g * math.exp(-2 * g)  # noqa: E731
+    ax = _panel(f, (54, 40, 350, 246), (0, 1.5), (0, 0.22), (0.25, 0.05), (0, 0.5, 1, 1.5), (0, 0.05, 0.1, 0.15, 0.2))
+    ax.label(0, 0.22, "useful share *S*", "ink", 13, "start", dx=8, dy=-14)
+    ax.label(1.5, 0, "traffic *G*", "ink", 13, "end", dy=33)
+    for k in (200, 300, 324):
+        v = k * 0.034 / 60
+        ax.seg(0, v, 1.5, v, "ink", 1.3, dash=True)
+        ax.label(1.5, v, f"{k} users", "ink", 12.5, "end", dx=-4, dy=14 if k == 300 else -8)
+    ax.plot(s, "path", 3, domain=(0, 1.5))
+    for g in (0.32685, 0.7256):
+        ax.dot(g, 0.17, "done" if g < 0.5 else "warn")
+    ax.label(0.32685, 0.17, "0.327", "done", 13, "start", dx=3, dy=19, bold=True)
+    ax.label(0.7256, 0.17, "0.726", "warn", 13, "end", dx=-2, dy=19, bold=True)
+    bx = _panel(f, (470, 40, 196, 246), (0, 0.22), (0, 1.5), (0.05, 0.25), (0, 0.1, 0.2), (0, 0.5, 1, 1.5))
+    bx.label(0, 1.5, "traffic *G*", "ink", 13, "start", dx=8, dy=-14)
+    bx.label(0.22, 0, "share *S*", "ink", 13, "end", dy=33)
+    pts = [(bx.X(s(i / 200)), bx.Y(i / 200)) for i in range(0, 301)]
+    f.poly(pts[100:], "muted", None, 1.8)
+    f.poly(pts[:101], "path", None, 3.6)
+    bx.seg(1 / (2 * math.e), 0.2, 1 / (2 * math.e), 0.8, "warn", 1.6, dash=True)
+    bx.dot(1 / (2 * math.e), 0.5, "warn")
+    bx.label(0.02, 0.8, "not in the paper", "muted", 12.5, "start", dx=2, dy=-4)
+    bx.label(0.02, 0.45, "in the paper", "path", 12.5, "start", dx=2, bold=True)
+    return f
