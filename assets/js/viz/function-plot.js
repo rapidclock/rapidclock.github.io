@@ -2381,6 +2381,59 @@ function doubling(p) {
 }
 /* end of doubling */
 
+/* A function, the first terms of its power series, and the stretch in which the series converges. */
+const alternate = (k) => (k % 2 ? -1 : 1);
+const POWERS = {
+  geo: { label: "1/(1 − x)", f: (x) => (x === 1 ? NaN : 1 / (1 - x)), c: () => 1, r: 1, lo: -3, hi: 6, why: "The function runs away at 1." },
+  hill: { label: "1/(1 + x²)", f: (x) => 1 / (1 + x * x), c: (k) => (k % 2 ? 0 : alternate(k / 2)), r: 1, lo: -1, hi: 2, why: "On the line you see no reason. The bad places are i and −i." },
+  half: { label: "1/(2 − x)", f: (x) => (x === 2 ? NaN : 1 / (2 - x)), c: (k) => 0.5 ** (k + 1), r: 2, lo: -1.5, hi: 3, why: "The function runs away at 2." },
+  log: { label: "ln(1 + x)", f: (x) => (x > -1 ? Math.log(1 + x) : NaN), c: (k) => (k ? -alternate(k) / k : 0), r: 1, lo: -3, hi: 3, why: "The function falls away at −1, and that stops the series on both sides." },
+  root: { label: "√(1 + x)", f: (x) => (x >= -1 ? Math.sqrt(1 + x) : NaN), c: (k) => { let v = 1; for (let j = 0; j < k; j++) v *= (0.5 - j) / (j + 1); return v; }, r: 1, lo: -1, hi: 3, why: "The root begins at −1 with a vertical tangent, and that stops the series on both sides." },
+  exp: { label: "e to the power x", f: (x) => Math.exp(x), c: (k) => { let v = 1; for (let j = 1; j <= k; j++) v /= j; return v; }, r: Infinity, lo: -2, hi: 10, why: "" },
+};
+function reach(p) {
+  const one = POWERS[p.which] || POWERS.geo;
+  const n = Math.round(num(p.n, 4, 1, 40));
+  const x = Math.round(num(p.x, 0.5, -2.8, 2.8) * 20) / 20;
+  const list = Array.from({ length: n }, (_, k) => one.c(k));
+  const sum = (v) => list.reduceRight((s, c) => s * v + c, 0);
+  const wide = 3;
+  const tall = 12 / (one.hi - one.lo);
+  const Y = (v) => -6 + (v - one.lo) * tall;
+  const prims = [];
+  const r = Math.min(one.r, 3);
+  prims.push({ k: "path", id: "stretch", state: "active", fill: true, width: 0.5, closed: true, points: [[sx(-r * wide), sy(-6)], [sx(-r * wide), sy(6)], [sx(r * wide), sy(6)], [sx(r * wide), sy(-6)]] });
+  prims.push(segment("xline", -9.4, Y(0), 9.4, Y(0), "muted", { width: 1.5 }), segment("yline", 0, -6, 0, 6.4, "muted", { width: 1.5 }));
+  for (let k = -3; k <= 3; k++) {
+    if (k) prims.push(segment(`t${k}`, k * wide, Y(0) - 0.12, k * wide, Y(0) + 0.12, "muted"), { k: "text", id: `x${k}`, x: sx(k * wide), y: sy(Y(0)) + 15, text: show(k), size: 12, variant: "mono", state: "muted" });
+  }
+  const step = one.hi - one.lo > 6 ? 2 : 1;
+  for (let v = Math.ceil(one.lo / step) * step; v <= one.hi; v += step) {
+    if (v) prims.push(segment(`u${v}`, -0.12, Y(v), 0.12, Y(v), "muted"), { k: "text", id: `y${v}`, x: sx(0) - 9, y: sy(Y(v)), text: show(v), size: 12, variant: "mono", state: "muted", anchor: "end" });
+  }
+  const inside = (g) => (u) => { const y = Y(g(u / wide)); return Number.isFinite(y) ? Math.max(-7.5, Math.min(7.5, y)) : NaN; };
+  prims.push(...curve("f", inside(one.f), "compare", { width: 4, from: -9, to: 9 }), ...curve("s", inside(sum), "new", { width: 2.5, from: -9, to: 9 }));
+  const truth = one.f(x);
+  const here = sum(x);
+  prims.push(segment("probe", x * wide, -6, x * wide, 6, "warn", { dashed: true, width: 1.5 }));
+  if (Number.isFinite(truth) && Math.abs(Y(truth)) < 7) prims.push({ k: "dot", id: "true", x: sx(x * wide), y: sy(Y(truth)), r: 6, state: "compare" });
+  if (Math.abs(Y(here)) < 7) prims.push({ k: "dot", id: "sum", x: sx(x * wide), y: sy(Y(here)), r: 5, state: "new" });
+  const word = (v) => (!Number.isFinite(v) ? "no value" : Math.abs(v) >= 1e6 ? "over a million" : Math.abs(v) >= 1000 ? String(Math.round(v)) : show(v, 4));
+  let line;
+  const gap = Math.abs(here - truth);
+  if (one.r === Infinity) line = gap < 0.0005 ? "This series converges for every x. At your x the terms are already enough." : "This series converges for every x. Far out it only needs more terms.";
+  else if (Math.abs(x) > one.r) line = `Your x is outside the stretch. More terms make it worse. ${one.why}`;
+  else if (Math.abs(x) === one.r) line = `Your x is one of the two ends. Here each series must be tested by itself. ${one.why}`;
+  else if (gap < 0.0005) line = "Inside the stretch, and the terms are already enough here.";
+  else line = Math.abs(x) > 0.8 * one.r ? "Inside, but close to an end. It converges here, only slowly." : "Inside the stretch. More terms bring the sum closer.";
+  return {
+    prims,
+    caption: line,
+    panels: [{ label: `sum of ${n} terms at x = ${show(x)}`, value: word(here), state: "new" }, { label: "the function there", value: word(truth), state: "compare" }, { label: "radius of convergence", value: one.r === Infinity ? "no border" : show(one.r), state: "active" }],
+  };
+}
+/* end of reach */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -2599,6 +2652,12 @@ const FAMILIES = {
     title: "Blocks that double",
     fields: [slider("power", "power of n below", 0, 2.5, 0.1, 1), slider("q", "factor q in every step", 0.95, 1.01, 0.01, 1), slider("n", "number of blocks", 2, 12, 1, 8)],
     build: doubling,
+  },
+  reach: {
+    own: true,
+    title: "How far does a series reach?",
+    fields: [{ name: "which", label: "function", type: "select", value: "hill", options: Object.entries(POWERS).map(([value, one]) => ({ value, label: one.label })) }, slider("n", "number of terms", 1, 40, 1, 5), slider("x", "your x", -2.8, 2.8, 0.05, 0.5)],
+    build: reach,
   },
   columns: {
     title: "An area between two staircases",

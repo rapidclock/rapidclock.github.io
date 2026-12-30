@@ -596,3 +596,318 @@ def _():
         f.text(ax.x + 98, 280, word, colour, 13, bold=True)
     f.text(20, 26, "%", "muted", 12)
     return f
+
+
+# -- 11.3 power series ----------------------------------------------------------
+
+
+def _ps(coeffs, x):
+    """The value of a polynomial, given by its list of coefficients."""
+    v = 0.0
+    for c in reversed(coeffs):
+        v = v * x + c
+    return v
+
+
+def _root1103(n):
+    """The first n coefficients of the root of 1 + x."""
+    c = [1.0]
+    for k in range(n - 1):
+        c.append(c[-1] * (0.5 - k) / (k + 1))
+    return c
+
+
+@figure("ps-line")
+def _():
+    f = Fig(660, 170, "A number line with a thick stretch from minus R to R around 0. Inside it says converges, outside on both sides it says diverges. At the two ends stand question marks.")
+    y, x0, r = 92, 330, 170
+    f.line(24, y, 636, y, "ink", 1.6)
+    f.line(24, y, x0 - r, y, "warn", 5)
+    f.line(x0 + r, y, 636, y, "warn", 5)
+    f.line(x0 - r, y, x0 + r, y, "active", 9)
+    f.dot(x0, y, "ink", 5)
+    for s, word in ((-1, "−R"), (1, "R")):
+        f.hollow(x0 + s * r, y, "ink", 8)
+        f.text(x0 + s * r, y + 34, word, "ink", 16, bold=True)
+        f.text(x0 + s * r, y - 30, "test this end", "ink", 13)
+        f.text(x0 + s * (r + 76), y - 26 if False else y + 34, "diverges", "warn", 14.5, bold=True)
+    f.text(x0, y + 34, "0", "ink", 16)
+    f.text(x0, y - 24, "converges", "active", 14.5, bold=True)
+    f.line(x0 + 6, y + 56, x0 + r - 4, y + 56, "muted", 1.3, arrow=True)
+    f.line(x0 - 6, y + 56, x0 - r + 4, y + 56, "muted", 1.3, arrow=True)
+    f.text(x0, y + 70, "the same length on both sides", "muted", 12.5)
+    return f
+
+
+@figure("ps-disc")
+def _():
+    f = Fig(720, 330, "Left: the gentle hill of 1 over 1 plus x squared from minus 2 to 2. Partial sums with 6 and 7 terms lie on it between minus 1 and 1, and shoot up and down outside. Right: the plane of complex numbers with a shaded disc of radius 1 around 0. The points i and minus i sit on its rim.")
+    ax = _panel(f, (34, 40, 330, 230), (-2.1, 2.1), (-0.55, 1.75), (0.5, 0.5), (-2, -1, 1, 2), (0.5, 1, 1.5))
+    for x in (-1, 1):
+        ax.seg(x, -0.55, x, 1.75, "muted", 1.5, dash=True)
+    ax.plot(lambda x: 1 / (1 + x * x), "path", 3)
+    for k, colour in ((6, "warn"), (7, "active")):
+        ax.plot(lambda x, k=k: sum((-x * x) ** j for j in range(k)), colour, 1.8, samples=900)
+    ax.label(1.18, 1.52, "7 terms", "active", 13, "start", bold=True)
+    ax.label(1.18, -0.36, "6 terms", "warn", 13, "start", bold=True)
+    ax.label(1.45, 0.32, "the function", "path", 13, "start", dx=-8, dy=-20, bold=True)
+    cx, cy, u = 560, 155, 78
+    f.circle(cx, cy, u, "active", "active", 2)
+    f.line(cx - 140, cy, cx + 146, cy, "ink", 1.5, arrow=True)
+    f.line(cx, cy + 136, cx, cy - 138, "ink", 1.5, arrow=True)
+    for s, word in ((-1, "i"), (1, "−i")):
+        f.dot(cx, cy + s * u, "warn", 7)
+        f.text(cx + 16, cy + s * (u + 14), word, "warn", 17, "start", bold=True)
+    for s, word in ((-1, "−1"), (1, "1")):
+        f.dot(cx + s * u, cy, "ink", 4)
+        f.text(cx + s * (u + 14), cy + 16, word, "ink", 14)
+    f.text(cx, cy + 22, "converges here", "ink", 13, bold=True)
+    f.text(cx - 80, cy - u - 26, "bad place", "warn", 13, bold=True)
+    f.text(cx - 80, cy + u + 26, "bad place", "warn", 13, bold=True)
+    f.text(199, 312, "on the line", "ink", 14)
+    f.text(cx, 312, "in the plane", "ink", 14)
+    return f
+
+
+@figure("ps-family")
+def _():
+    f = Fig(720, 340, "A family tree. In the middle stands 1 over 1 minus x with the list 1, 1, 1, 1. Arrows lead to 1 over 1 plus x by putting in minus x, to 1 over 1 plus x squared by putting in minus x squared, and to 1 over 1 minus x, squared, by differentiating. From these, integrating leads to the logarithm and to the arctangent, and multiplying by x and differentiating again leads to the squares.")
+
+    def box(x, y, head, row, colour, w=196):
+        f.rect(x - w / 2, y - 29, w, 58, colour, None, 2, r=8)
+        f.text(x, y - 11, head, colour, 15, bold=True)
+        f.text(x, y + 13, row, "ink", 13)
+
+    top, mid, low = 50, 170, 290
+    box(120, mid, "1/(1 − x)", "1 + x + x² + x³ + …", "active", 188)
+    box(400, top, "1/(1 + x)", "1 − x + x² − x³ + …", "path")
+    box(400, mid, "1/(1 + x²)", "1 − x² + x⁴ − x⁶ + …", "path")
+    box(400, low, "1/(1 − x)²", "1 + 2x + 3x² + 4x³ + …", "path")
+    box(622, top, "ln(1 + x)", "x − x²/2 + x³/3 − …", "compare", 172)
+    box(622, mid, "arctan x", "x − x³/3 + x⁵/5 − …", "compare", 172)
+    box(622, low, "x(1 + x)/(1 − x)³", "x + 4x² + 9x³ + …", "compare", 172)
+    f.line(216, mid - 24, 298, top + 10, "ink", 1.6, arrow=True)
+    f.line(216, mid, 298, mid, "ink", 1.6, arrow=True)
+    f.line(216, mid + 24, 298, low - 10, "ink", 1.6, arrow=True)
+    f.text(236, 88, "put in −x", "ink", 13)
+    f.text(257, mid - 14, "put in −x²", "ink", 13)
+    f.text(222, 254, "differentiate", "ink", 13)
+    for y in (top, mid, low):
+        f.line(500, y, 533, y, "ink", 1.6, arrow=True)
+    f.text(517, top - 42 + 6, "integrate", "ink", 12.5)
+    f.text(517, mid - 42 + 6, "integrate", "ink", 12.5)
+    f.text(517, low - 42 + 6, "· x, differentiate, · x", "ink", 12.5)
+    return f
+
+
+@figure("ps-jump")
+def _():
+    f = Fig(660, 310, "Five curves over the stretch from 0 to 1. All start at 1 and end at 0 on the right. The more terms, the longer they stay near 1 and the more suddenly they fall. A dot marks 0 at x = 1, a hollow dot marks 1 at x = 1.")
+    ax = _panel(f, (54, 26, 430, 230), (0, 1.0), (0, 1.12), (0.1, 0.25), (0, 0.2, 0.4, 0.6, 0.8, 1), (0, 0.5, 1))
+    for k, colour in ((1, "muted"), (2, "muted"), (5, "compare"), (20, "path"), (100, "active")):
+        ax.plot(lambda x, k=k: 1 - x**k, colour, 2.2, samples=1500)
+    ax.label(0.42, 0.5, "n = 1", "ink", 13, "end", dx=-4, dy=6)
+    ax.label(0.6, 0.6, "n = 2", "ink", 13, "end", dx=-2, dy=6)
+    ax.label(0.73, 0.77, "n = 5", "compare", 13, "end", dx=-2, dy=6, bold=True)
+    ax.dot(1, 1, "active", hollow=True)
+    ax.dot(1, 0, "active")
+    ax.label(1, 1, "all other x go to 1", "active", 13, "start", dx=12)
+    ax.label(1, 0, "x = 1 stays at 0", "active", 13, "start", dx=16, dy=-14)
+    ax.label(1, 0.5, "n = 20 and 100", "path", 13, "start", dx=10)
+    ax.label(0.5, 0, "x", "ink", 14, dy=34)
+    return f
+
+
+@figure("ps-wire")
+def _():
+    f = Fig(700, 340, "Left: a vice holds a wire that rises, bends over to the right, and its tip points sideways. Right: curves for the angle over the distance from the top. The true curve starts at 1, sinks and crosses 0 at 1.986. The partial sums with 2, 3 and 4 terms leave it one after the other.")
+    f.rect(52, 280, 60, 34, "ink", "muted", 1.6, r=3)
+    f.line(30, 316, 250, 316, "ink", 1.6)
+    # the shape of a wire of the scaled length 2.2: with this lean at the tip it stands straight in the clamp
+    th, w, h, line = 1.587, 0.0, 2.2 / 1200, []
+    for i in range(1200):
+        w -= h * (i + 0.5) * h * math.sin(th)
+        th += h * w
+        line.append(th)
+    x, y, pts = 82.0, 280.0, [(82.0, 280.0)]
+    for i in range(1199, -1, -1):
+        x, y = x + 118 * h * math.sin(line[i]), y - 118 * h * math.cos(line[i])
+        if i % 20 == 0:
+            pts.append((x, y))
+    f.poly(pts, "active", None, 4)
+    f.dot(*pts[-1], "active", 4)
+    f.text(pts[-1][0], pts[-1][1] - 20, "x = 0, the top", "active", 13, bold=True)
+    f.text(122, 298, "clamp: θ = 0", "ink", 13, "start")
+    ax = _panel(f, (356, 30, 300, 240), (0, 2.6), (-0.6, 1.15), (0.5, 0.5), (0.5, 1, 1.5, 2, 2.5), (-0.5, 0.5, 1))
+    c = [1, 0, 0, -1 / 6, 0, 0, 1 / 180, 0, 0, -1 / 12960, 0, 0, 1 / 1710720]
+    for k, colour in ((3, "muted"), (6, "compare"), (9, "warn")):
+        ax.plot(lambda t, k=k: _ps(c[: k + 1], t), colour, 1.8)
+    ax.plot(lambda t: _ps(c, t), "active", 3)
+    ax.dot(1.986, 0, "ink")
+    ax.label(1.986, 0, "1.986", "ink", 14, "start", dx=6, dy=-14, bold=True)
+    ax.label(2.05, -0.5, "2 terms", "muted", 13, "end", dx=-10)
+    ax.label(2.6, 0.13, "3 terms", "compare", 13, "end", dy=-40, bold=True)
+    ax.label(0.1, 0.34, "4 and 5 terms:", "active", 13, "start", bold=True)
+    ax.label(0.1, 0.34, "one line up to here", "active", 13, "start", dy=17, bold=True)
+    ax.label(1.3, -0.6, "t, distance from the top", "ink", 13, dy=34)
+    ax.label(0, 1.15, "θ", "ink", 15, "start", dx=12, dy=-6)
+    return f
+
+
+@figure("ps-chance")
+def _():
+    f = Fig(600, 330, "The curve G(x) = 0.7x over 1 minus 0.3x from 0 to 1.2. A dot at x = 0.9 has the height 0.863. A dot at x = 1 has the height 1. A straight line touches the curve there with the slope 1.43.")
+    ax = _panel(f, (54, 24, 430, 250), (0, 1.25), (0, 1.4), (0.25, 0.25), (0, 0.5, 1), (0, 0.5, 1))
+    g = lambda x: 0.7 * x / (1 - 0.3 * x)  # noqa: E731
+    ax.seg(0.9, 0, 0.9, g(0.9), "compare", 1.5, dash=True)
+    ax.seg(0, g(0.9), 0.9, g(0.9), "compare", 1.5, dash=True)
+    ax.seg(1, 0, 1, 1, "ink", 1.5, dash=True)
+    ax.seg(0, 1, 1, 1, "ink", 1.5, dash=True)
+    ax.plot(g, "active", 3)
+    ax.seg(0.62, 1 - 0.38 * 1.4286, 1.24, 1 + 0.24 * 1.4286, "warn", 2)
+    ax.dot(0.9, g(0.9), "compare")
+    ax.dot(1, 1, "ink")
+    ax.label(0.9, 0, "0.9", "compare", 13, dy=14, dx=-4, bold=True)
+    ax.label(0.03, 1, "1: all chances together", "ink", 13, "start", dy=-11)
+    ax.label(0.03, g(0.9), "0.863: whole berries", "compare", 13, "start", dy=14, bold=True)
+    ax.label(1.24, 1.343, "slope 1.43:", "warn", 13, "start", dx=8, dy=-6, bold=True)
+    ax.label(1.24, 1.343, "the mean", "warn", 13, "start", dx=8, dy=12, bold=True)
+    ax.label(0.42, g(0.42), "G(x)", "active", 14, "end", dx=-6, dy=-12, bold=True)
+    ax.label(0.625, 0, "x", "ink", 14, dy=34)
+    return f
+
+
+@figure("ps-altimeter")
+def _():
+    f = Fig(680, 350, "Shown height against true height, from 0 to 8,000 metres. The true line is straight. The curves for 4, 6 and 8 terms leave it at about 4,000 to 5,000 metres, turn at the dashed line and fall. The one for 8 terms falls fastest. A dashed line stands at 5,545 metres.")
+    ax = _panel(f, (64, 24, 520, 268), (0, 9), (-4, 9.5), (1, 2), (0, 2, 4, 6, 8), (-4, -2, 2, 4, 6, 8), fx=lambda v: _thousands(1000 * v), fy=lambda v: _thousands(1000 * v))
+    ax.seg(5.545, -4, 5.545, 9.5, "ink", 1.8, dash=True)
+    ax.label(5.545, 9.5, "p₀/p = 2: the border", "ink", 13, "end", dx=-8, dy=8)
+    for k, colour in ((4, "compare"), (6, "warn"), (8, "active")):
+        ax.plot(lambda h, k=k: 8 * sum((-1) ** (j + 1) * (math.exp(h / 8) - 1) ** j / j for j in range(1, k + 1)), colour, 2.3, samples=900)
+    ax.plot(lambda h: h, "path", 3)
+    ax.label(8.5, 8.5, "true", "path", 13.5, "end", dx=-14, dy=-4, bold=True)
+    ax.seg(9, 3.2, 7.12, 2.64, "compare", 1)
+    ax.seg(9, 1.4, 7.12, 0.74, "warn", 1)
+    ax.label(9, 3.2, "4 terms", "compare", 13.5, "start", dx=6, dy=0, bold=True)
+    ax.label(9, 1.4, "6 terms", "warn", 13.5, "start", dx=6, bold=True)
+    ax.label(7.05, -1.9, "8 terms", "active", 13.5, "end", dx=-8, bold=True)
+    ax.label(4.5, -4, "true height in metres", "ink", 13, dy=36)
+    ax.label(0, 9.5, "the watch shows", "ink", 13, "start", dx=10, dy=-8)
+    return f
+
+
+@figure("ps-read")
+def _():
+    f = Fig(720, 542, "Four pictures. A: a hill, the dashed curves leave it at minus 1 and 1. B: a curve that rises to the right, the dashed curves leave it at about minus 2 and 2. C: a falling curve, the longer dashed curve lies on it in the whole picture. D: a curve that falls steeply near minus 1 and rises slowly to the right, the dashed curves leave it at 1.")
+    log = [0.0] + [(-1) ** (k + 1) / k for k in range(1, 40)]
+    exp = [(-1) ** k / math.factorial(k) for k in range(30)]
+    hill = [0.0 if k % 2 else (-1) ** (k // 2) for k in range(60)]
+    for i, (name, fn, c, short, long, yr) in enumerate((("A", lambda x: 1 / (1 + x * x), hill, 5, 31, (-0.6, 1.9)), ("B", lambda x: 1 / (2 - x) if x < 1.96 else None, [0.5 ** (k + 1) for k in range(40)], 3, 16, (-0.6, 2.6)), ("C", lambda x: math.exp(-x), exp, 3, 14, (-2.4, 8)), ("D", lambda x: math.log(1 + x) if x > -0.99 else None, log, 4, 16, (-3, 2.2)))):
+        ax = _panel(f, (34 + 362 * (i % 2), 38 + 260 * (i // 2), 306, 190), (-2.6, 2.6), yr, (1, 1 if i < 2 else 2), (-2, -1, 1, 2), ())
+        ax.plot(fn, "path", 3.4, samples=900)
+        ax.plot(lambda x, c=c, k=short: _ps(c[:k], x), "compare", 1.9, dash=True, samples=900)
+        ax.plot(lambda x, c=c, k=long: _ps(c[:k], x), "active", 1.9, dash=True, samples=1500)
+        f.text(ax.x + 10, ax.y - 14, name, "ink", 17, bold=True)
+    f.line(170, 532, 214, 532, "path", 3.4)
+    f.text(222, 532, "function", "ink", 13, "start")
+    f.line(300, 532, 344, 532, "compare", 1.9, True)
+    f.text(352, 532, "few terms", "ink", 13, "start")
+    f.line(440, 532, 484, 532, "active", 1.9, True)
+    f.text(492, 532, "many terms", "ink", 13, "start")
+    return f
+
+
+@figure("ps-well")
+def _():
+    f = Fig(720, 310, "Two pictures of the same sinking water level. Left, with an ordinary time axis up to 100 days, the curve drops fast at first and then seems to level off. Right, with a logarithmic time axis from 0.1 to 1,000 days, it is a straight line that falls by 0.366 metres per factor of 10.")
+
+    def sunk(days):
+        u = 1e4 * 0.0002 / (4 * 0.005 * 86400 * days)
+        return -(0.01 / (4 * math.pi * 0.005)) * (-0.5772157 - math.log(u) + sum((-1) ** (k + 1) * u**k / (k * math.factorial(k)) for k in range(1, 15)))
+
+    ax = _panel(f, (56, 34, 270, 212), (0, 105), (-2.3, 0), (25, 0.5), (0, 25, 50, 75, 100), (0, -0.5, -1, -1.5, -2))
+    ax.plot(lambda d: sunk(d) if d > 0.05 else None, "path", 3, samples=1500)
+    ax.label(52, -2.3, "days", "ink", 13, dy=34)
+    ax.label(100, -1.2, "at rest?", "path", 14, "end", bold=True)
+    ax = _panel(f, (408, 34, 280, 212), (-1, 3.05), (-2.3, 0), (1, 0.5), (-1, 0, 1, 2, 3), (0, -0.5, -1, -1.5, -2), fx=lambda v: {-1: "0.1", 0: "1", 1: "10", 2: "100", 3: "1,000"}[v])
+    ax.plot(lambda t: sunk(10**t), "active", 3)
+    for k in (0, 1, 2):
+        ax.dot(k, sunk(10**k), "ink")
+        if k < 2:
+            ax.seg(k, sunk(10**k), k + 1, sunk(10**k), "muted", 1.5)
+            ax.seg(k + 1, sunk(10**k), k + 1, sunk(10 ** (k + 1)), "warn", 2.4)
+            ax.label(k + 1, (sunk(10**k) + sunk(10 ** (k + 1))) / 2, "0.366", "warn", 13, "start", dx=8, bold=True)
+    ax.label(1, -2.3, "days, each step 10 times", "ink", 13, dy=34)
+    for x in (56, 408):
+        f.text(x, 14, "sunk, in metres", "ink", 13, "start")
+    return f
+
+
+@figure("ps-hands")
+def _():
+    f = Fig(720, 170, "Five circles with six dots each. In every circle three lines join the dots in pairs, and no two lines cross. In two circles all pairs are neighbours. In three circles two parallel short lines lie beside one line through the middle.")
+    pairs = (((0, 1), (2, 3), (4, 5)), ((1, 2), (3, 4), (5, 0)), ((0, 3), (1, 2), (4, 5)), ((1, 4), (2, 3), (5, 0)), ((2, 5), (3, 4), (0, 1)))
+    for i, ways in enumerate(pairs):
+        cx, cy, r = 76 + 142 * i, 84, 48
+        at = [(cx + r * math.cos(math.radians(90 + 60 * k)), cy - r * math.sin(math.radians(90 + 60 * k))) for k in range(6)]
+        f.circle(cx, cy, r, "muted", None, 1.4)
+        for a, b in ways:
+            f.line(*at[a], *at[b], "active", 3.2)
+        for k, (x, y) in enumerate(at):
+            f.dot(x, y, "warn" if k == 0 else "ink", 6)
+    f.text(360, 160, "the fixed person is the topmost dot in each circle", "muted", 12.5)
+    return f
+
+
+_NEWMAN1103 = (0.150 / 2.296, 0.726 / 2.296, 0.714 / 2.296, 0.436 / 2.296, 0.270 / 2.296)
+
+
+@figure("ps-cut")
+def _():
+    f = Fig(720, 340, "Two squares with a diagonal. Left: a curve that starts at 0.07 lies below the diagonal from 0.10 on and meets it again at 1. A staircase from 0 climbs between the curve and the diagonal and ends at 0.10. Right: a curve that starts at 0.42 stays above the diagonal and meets it only at 1. The staircase climbs to 1.")
+    for x0, t, word in ((44, 1.0, "every contact passes it on"), (404, 0.4, "4 of 10 contacts pass it on")):
+        ax = _panel(f, (x0, 36, 262, 236), (0, 1.0), (0, 1.0), (0.2, 0.2), (0, 0.2, 0.4, 0.6, 0.8, 1), (0, 0.2, 0.4, 0.6, 0.8, 1))
+        fn = lambda x, t=t: _ps(_NEWMAN1103, 1 - t + t * x)  # noqa: E731
+        ax.seg(0, 0, 1, 1, "ink", 1.6)
+        ax.plot(fn, "active", 3)
+        u = 0.0
+        for _ in range(60):
+            v = fn(u)
+            ax.seg(u, u, u, v, "warn", 1.8)
+            ax.seg(u, v, v, v, "warn", 1.8)
+            u = v
+        ax.dot(u if t == 1 else 1, u if t == 1 else 1, "warn")
+        if t == 1:
+            ax.label(0.1, 0.1, "u = 0.10", "warn", 14, "start", dx=12, dy=12, bold=True)
+            ax.label(0.62, 0.33, "G₁(u)", "active", 14, "start", dx=6, dy=2, bold=True)
+        else:
+            ax.label(1, 1, "u = 1", "warn", 14, "end", dx=-10, dy=-10, bold=True)
+            ax.label(0.1, 0.62, "with t = 0.4", "active", 14, "start", dy=-30, bold=True)
+        f.text(x0 + 131, 312, word, "ink", 13.5)
+    return f
+
+
+@figure("ps-share")
+def _():
+    f = Fig(620, 310, "The share of people that a rumour can reach, over the chance t. It is 0 up to t = 0.506, then it climbs steeply, to 0.40 at 0.6, 0.77 at 0.8 and 0.895 at 1.")
+    ax = _panel(f, (56, 24, 500, 226), (0, 1.0), (0, 1.0), (0.1, 0.2), (0, 0.2, 0.4, 0.6, 0.8, 1), (0, 0.2, 0.4, 0.6, 0.8, 1))
+    people = (0.086, 0.150, 0.363, 0.238, 0.109, 0.054)
+
+    def share(t):
+        if t <= 0.5055:
+            return 0.0
+        u = 0.0
+        for _ in range(4000):
+            u = _ps(_NEWMAN1103, 1 - t + t * u)
+        return 1 - _ps(people, 1 - t + t * u)
+
+    pts = [(0.0, 0.0), (0.5055, 0.0)] + [(0.5055 + k * 0.4945 / 60, share(0.5055 + k * 0.4945 / 60)) for k in range(1, 61)]
+    f.poly([(ax.X(a), ax.Y(b)) for a, b in pts], "active", None, 3)
+    for t, word in ((0.6, "0.40"), (0.8, "0.77"), (1.0, "0.895")):
+        ax.dot(t, share(t), "active")
+        ax.label(t, share(t), word, "active", 13.5, "start" if t < 0.9 else "end", dx=10 if t < 0.9 else -4, dy=10 if t < 0.9 else -16, bold=True)
+    ax.dot(0.5055, 0, "warn")
+    ax.label(0.5055, 0, "border 0.506", "warn", 13.5, "end", dx=-8, dy=-16, bold=True)
+    ax.label(0.5, 0, "t, the chance that a contact passes it on", "ink", 13, dy=36)
+    return f

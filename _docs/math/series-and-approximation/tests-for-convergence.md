@@ -9,7 +9,7 @@ prereqs:
   - /math/limits-and-continuity/orders-of-growth/
   - /math/integral-calculus/sums-and-integrals/
 next:
-  - /math/series-and-approximation/
+  - /math/series-and-approximation/power-series/
 ---
 
 ## The problem

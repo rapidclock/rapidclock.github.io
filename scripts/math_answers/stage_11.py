@@ -212,3 +212,132 @@ def _(a):
     a("paper (a), (b)", _all([(h1023, "7.51"), (4 * 7.51, "30.0"), (4 / 30, "0.13"), (_sum(lambda j: 1 / j, 512, 1023), "0.694"), (4 * 0.694, "2.78"), (2.78 / 30, "0.09"), (2 / 2.612 / 10, "0.077"), (2 / 2.612 / 100, "0.0077")]), says="2.78/30 = 9 per cent")
     bound = lambda n: (1 + math.log2(n)) * 128 * ln(6 * n)
     a("paper (e)", _all([(math.log2(1000), "9.97"), (ln(6000), "8.70")]) and abs(bound(1000) - 12200) < 50 and bound(9500) > 2 * 9500 - 2 and bound(10200) < 2 * 10200 - 2, says="The bound beats 2n − 2 only from about n = 10,000 on.")
+
+
+# ----- 11.3 power series -----
+
+
+def _times(a, b, n):
+    """The product of two power series, as lists with n terms."""
+    return [sum(a[i] * b[k - i] for i in range(k + 1) if i < len(a) and k - i < len(b)) for k in range(n)]
+
+
+def _recip(a, n):
+    """The list of 1/A for a series A with a first number that is not 0."""
+    out = []
+    for k in range(n):
+        out.append(((1 if k == 0 else 0) - sum((a[i] if i < len(a) else 0) * out[k - i] for i in range(1, k + 1))) / F(a[0]))
+    return out
+
+
+def _at(c, x):
+    """The value of a list of coefficients at x."""
+    v = 0
+    for one in reversed(c):
+        v = v * x + one
+    return v
+
+
+def _digits(p, q, n):
+    """The first n digits of p/q behind the point."""
+    return str(p * 10**n // q).zfill(n)
+
+
+@page(S + "power-series/")
+def _(a):
+    ln, exp, sqrt, pi, fact = math.log, math.exp, math.sqrt, math.pi, math.factorial
+    ones = [F(1)] * 40
+    root = [F(1)]
+    for k in range(39):
+        root.append(root[-1] * (F(1, 2) - k) / (k + 1))
+    log1 = [F(0)] + [F((-1) ** (k + 1), k) for k in range(1, 40)]
+    a("problem, two fractions", _digits(100, 9899, 20) == "01010203050813213455" and _digits(10100, 970299, 16) == "0104091625364964", says="01\\,01\\,02\\,03\\,05\\,08\\,13\\,21\\,34\\,55")
+    a("step 1", _digits(1, 99, 8) == "01010101" and _digits(1, 999, 9) == "001001001" and _digits(100, 9899, 24)[20:22] == "90", says="its 1 is carried over to the 89")
+    a("step 2, the slow end", 680 < ln(0.001) / ln(0.99) < 700, says="At x = 0.99 you need about 700 terms for three digits.")
+    a("step 3", _recip([F(2), F(-1)], 4) == [F(1, 2), F(1, 4), F(1, 8), F(1, 16)] and _recip([1, 0, 1], 7) == [1, 0, -1, 0, 1, 0, -1], says="\\frac12 + \\frac x4 + \\frac{x^2}{8} + \\frac{x^3}{16}")
+    a("step 4", close(abs(complex(-2, 3)), sqrt(13)) and rounds_to(sqrt(13), "3.6") and abs((-2 + 3j) ** 2 + 4 * (-2 + 3j) + 13) < 1e-12, says="So R = 3.6.")
+    squares = _times([0, 1, 1], _recip([1, -3, 3, -1], 9), 9)
+    a("step 5, the squares", squares == [n * n for n in range(9)] and rounds_to(0.01 * 1.01, "0.0101") and close(0.99**3, 0.970299), says="At x = 0.01 the right side is 0.0101/0.970299.")
+    a("step 5, the angle", _all([(0.2**3 / 3, "0.002667"), (0.2**5 / 5, "0.000064"), (0.2 - 0.002667 + 0.000064, "0.197397"), (math.atan(0.2), "0.197396")]), says="= 0.197397")
+    fib = _times([0, 1], _recip([1, -1, -1], 12), 12)
+    a("step 6, Fibonacci", fib == [0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89] and _all([((sqrt(5) - 1) / 2, "0.618"), (1 / 0.618, "1.618")]) and close(0.01 / 0.9899, 100 / 9899), says="At x = 0.01 this is 0.01/0.9899 = 100/9899.")
+    a("step 6, the root", root[:5] == [1, F(1, 2), F(-1, 8), F(1, 16), F(-5, 128)] and _times(root, root, 12) == [1, 1] + [0] * 10, says="\\frac{5x^4}{128}")
+    a("step 7", all(close(sum(x**k - x ** (k + 1) for k in range(n)), 1 - x**n) for x in (0.1, 0.5, 0.9) for n in (1, 4, 9)) and 0.5**10 < 0.001 < 0.999**1000, says="After n terms it is $$1 - x^n$$.")
+    a("formula, the product", _times([2, 3, 5], [7, 11, 13], 3) == [14, 2 * 11 + 3 * 7, 2 * 13 + 3 * 11 + 5 * 7], says="a_0b_2 + a_1b_1 + a_2b_0")
+
+    lean = [F(1), 0, 0]
+    for n in range(3, 25):
+        lean.append(-lean[n - 3] / F(n * (n - 1)))
+    u_of = lambda u: _at([lean[3 * k] for k in range(5)], u)
+    lo, hi = 7.0, 8.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if _at([float(lean[3 * k]) for k in range(8)], mid) > 0 else (lo, mid)
+    a("example 1, the series", [lean[3 * k] for k in range(5)] == [1, F(-1, 6), F(1, 180), F(-1, 12960), F(1, 1710720)] and _all([(float(u_of(F(7))), "0.0805"), (float(u_of(F(8))), "-0.0149"), (float(u_of(F(78, 10))), "0.0035"), (float(u_of(F(784, 100))), "-0.0002"), (lo, "7.837"), (lo ** (1 / 3), "1.986")]), says="So u = 7.837, and t is its cube root, 1.986.")
+    rod = lambda e, r, d: e * r * r / (4 * d * 9.81)
+    a("example 1, the lengths", _all([(rod(2e11, 0.0005, 7850), "0.162"), (0.162 ** (1 / 3), "0.545"), (1.986 * 0.545, "1.08")]) and 48 < 1.986 * rod(1e10, 0.25, 900) ** (1 / 3) < 53 and close(8 ** (2 / 3), 4), says="= 1.08 metres")
+    g = lambda x: 0.7 * x / (1 - 0.3 * x)
+    p = [0] + [0.7 * 0.3 ** (n - 1) for n in range(1, 40)]
+    a("example 2", close(_at(p, 0.9), g(0.9), 1e-9) and _all([(1 / 0.3, "3.33"), (0.63 / 0.73, "0.863"), (0.7 / 0.49, "1.43"), (0.49 * 0.27, "0.132"), (sum(n * v for n, v in enumerate(p)), "1.43")]) and close(_times(p, p, 5)[4], 0.1323), says="So the chance is 0.49 · 0.27 = 0.132.")
+    watch = lambda h, n: 8000 * sum((-1) ** (k + 1) * (exp(h / 8000) - 1) ** k / k for k in range(1, n + 1))
+    a("example 3, the watch", [round(watch(h, 6)) for h in (500, 1500, 3000, 4500, 5500, 8000)] == [500, 1500, 2997, 4403, 4932, -12320] and [round(watch(h, 8)) for h in (1500, 3000, 8000)] == [1500, 2999, -37768], says="At 8,000 metres it now shows −37,768.")
+    x45 = exp(4500 / 8000) - 1
+    a("example 3, the border", _all([(exp(1), "2.72"), (8000 * ln(2), "5545"), (x45, "0.755"), (x45**7 / 7, "0.020"), (1 - exp(-1), "0.632")]) and abs(8000 * sum((1 - exp(-1)) ** k / k for k in range(1, 16)) - 8000) < 1, says="that is a height of 8000 · ln 2 = 5,545 metres")
+    a("example 3, the repair", _all([(0.5**3 / 3, "0.041667"), (0.5**5 / 5, "0.00625"), (0.5**7 / 7, "0.001116"), (2 * (0.5 + 0.041667 + 0.00625 + 0.001116), "1.09807"), (ln(3), "1.09861"), (8000 * 1.09807, "8785"), (8000 * ln(3), "8789")]), says="The watch would show 8,785 instead of 8,789 metres.")
+    a("mistakes", rounds_to(ln(2), "0.69") and _times(_recip([1, -1], 6), _recip([1, -1], 6), 6) == [1, 2, 3, 4, 5, 6], says="ln 2 + x/2 − x²/8 + …")
+
+    a(1, close(3.61 / 4, 0.9025) and close(9 / 4, 2.25) and all(1 / sqrt(k) > 1 / sqrt(k + 1) for k in range(1, 9)), says="(a) −3 < x < 3. (b) −1 ≤ x < 1. (c) −5 ≤ x ≤ 5. (d) −2 < x < 2. (e) all x. (f) only x = 0.")
+    a(2, _recip([1, 5], 4) == [1, -5, 25, -125] and _recip([4, -1], 4) == [F(1, 4), F(1, 16), F(1, 64), F(1, 256)] and [3 * v for v in _recip([2, 0, 1], 7)] == [F(3, 2), 0, F(-3, 4), 0, F(3, 8), 0, F(-3, 16)] and _recip([1, -3, 3, -1], 4) == [1, 3, 6, 10] and _all([(1 / 0.729, "1.3717"), (sqrt(2), "1.41")]), says="(a) 1 − 5x + 25x² − 125x³, R = 0.2. (b) 1/4 + x/16 + x²/64 + x³/256, R = 4. (c) x² + x⁵ + x⁸ + x¹¹, R = 1. (d) 3/2 − 3x²/4 + 3x⁴/8 − 3x⁶/16, R = √2. (e) 1 + 3x + 6x² + 10x³, R = 1. (f) −x − x²/2 − x³/3 − x⁴/4, R = 1.")
+    a(3, abs(1 + 1j * 1j) < 1e-12 and abs(_at([(-1.0) ** k / fact(k) for k in range(14)], 2.5) - exp(-2.5)) < 1e-3 and abs(_at([float(v) for v in log1[:16]], 1.5)) > 10, says="(a) 1, 2, ∞, 1. (b) C. (c) A. (d) The pole-like fall at −1 fixes the radius for both sides.")
+    s = lambda f, n=200: _sum(f, 1, n)
+    a(4, close(s(lambda n: n / 3**n), 3 / 4) and close(s(lambda n: 1 / (n * 2**n)), ln(2)) and close(s(lambda n: 2.0**n / fact(n), 60) + 1, exp(2)) and close(s(lambda n: n * n / 4**n), 20 / 27) and close(sum((-1) ** k / ((2 * k + 1) * 3**k) for k in range(60)), sqrt(3) * pi / 6) and _all([(exp(2), "7.389"), (sqrt(3) * pi / 6, "0.9069"), (20 / 27, "0.741"), (0.3333 + 0.2222 + 0.1111 + 0.0494 + 0.0206 + 0.0082, "0.745"), (1 - 0.1111 + 0.0222 - 0.0053 + 0.0014, "0.9072")]), says="(a) 3/4. (b) ln 2 = 0.693. (c) e² = 7.389. (d) 20/27 = 0.741. (e) √3 · π/6 = 0.907.")
+    lists = [ones]
+    for _ in range(3):
+        lists.append(_times(lists[-1], ones, 6))
+    a(5, [v[:4] for v in lists] == [[1, 1, 1, 1], [1, 2, 3, 4], [1, 3, 6, 10], [1, 4, 10, 20]] and _times([-v if k % 2 == 0 else v for k, v in enumerate(log1)], ones, 6) == [0] + [sum(F(1, j) for j in range(1, k + 1)) for k in range(1, 6)] and close(s(lambda n: _harm(n) / 2**n, 90), 2 * ln(2)) and _all([(2 * ln(2), "1.386"), (0.5 + 0.375 + 0.2292 + 0.1302 + 0.0714 + 0.0383, "1.344")]), says="(a) Running totals. (b) 1, 1, 1, 1; 1, 2, 3, 4; 1, 3, 6, 10; 1, 4, 10, 20, from Pascal's triangle. (c) The harmonic numbers. (d) 2 ln 2 = 1.386. (e) Multiplying by 1 − x. It gives the differences.")
+    well = lambda u: -0.5772157 - ln(u) + sum((-1) ** (k + 1) * u**k / (k * fact(k)) for k in range(1, 25))
+    us = [1e4 * 0.0002 / (4 * 0.005 * 86400 * d) for d in (1, 10, 100)]
+    c = 0.01 / (4 * pi * 0.005)
+    tail = lambda u: sum(exp(-u * exp(t)) * 0.001 for t in [0.0005 + 0.001 * i for i in range(9000)])
+    a(6, close(tail(0.1), well(0.1), 1e-4) and _all([(well(0.1), "1.8229"), (-0.57722 + 2.30259 + 0.1 - 0.0025 + 0.00006, "1.82293"), (us[0], "0.001157"), (well(us[0]), "6.186"), (well(us[1]), "8.487"), (well(us[2]), "10.790"), (c, "0.1592"), (c * well(us[0]), "0.98"), (0.1592 * 6.1855, "0.985"), (0.1592 * 8.487, "1.351"), (0.1592 * 10.790, "1.718"), (c * ln(10), "0.366"), (well(1), "0.219"), (-0.5772 + 1 - 0.25 + 0.0556 - 0.0104 + 0.0017 - 0.0002, "0.219"), (well(0.01), "4.04")]), says="(a) u − u²/4 + u³/18 − …, R = ∞. (b) 1.8229, three terms. (c) 0.98, 1.35 and 1.72 metres. (d) ln u changes by the same amount for each factor of 10. It never stops by itself. (e) For u below about 0.01. At u = 1 it gives −0.58 instead of 0.22.")
+    shows = _recip([1, -1, -1, -1], 11)
+    a(7, shows == [1, 1, 2, 4, 7, 13, 24, 44, 81, 149, 274] and _recip([1, 0, -1, -1], 11) == [1, 0, 1, 1, 1, 2, 2, 3, 4, 5, 7] and _all([(274 / 149, "1.839"), (1 / 0.5437, "1.839")]) and abs(1 - 0.5437 - 0.5437**2 - 0.5437**3) < 1e-3 and math.comb(4, 2) == 6, says="(a) $$a_n = a_{n-1} + a_{n-2} + a_{n-3}$$. (b) 1/(1 − x − x² − x³). (c) 274. (d) 1.839 per minute. (e) Only 1 minute. 7 programmes.")
+    r4 = lambda x, n=4: _at([float(v) for v in root[:n]], x)
+    a(8, _all([(1 + 0.02 - 0.0002 + 0.000004, "1.019804"), (5 * 1.019804, "5.09902"), (sqrt(26), "5.0990195"), (24 / 1024, "0.0234375"), (1 - 0.0117188 - 0.0000687 - 0.0000008, "0.9882117"), (32 * 0.9882117, "31.62277"), (sqrt(1000), "31.6227766"), (1 + 1 / 49, "1.020408"), (1.4 * (1 + 0.0102041 - 0.0000521), "1.4142128"), (5.09902**2, "26.000005"), (1.4142128**2, "1.999998")]) and _all([(r4(1, n), t) for n, t in zip((1, 2, 3, 4, 5), ("1", "1.5", "1.375", "1.4375", "1.3984"))]) and abs(1.4142128 - sqrt(2)) < 1e-6, says="(a) 5.09902. (b) 31.62277. (c) 1, 1.5, 1.375, 1.4375, 1.3984: far too slow. (d) 1.414213. (e) Split off the square of a good guess.")
+    flips = [math.comb(8, k) * 0.01**k * 0.99 ** (8 - k) for k in range(9)]
+    a(9, _all([(0.98**8, "0.85076"), ((1 + 0.98**8) / 2, "0.92538"), (0.99**8, "0.92274"), (sum(flips[2::2]), "0.00264"), (28 * 0.01**2 * 0.99**6, "0.00264"), (0.98**1000 * 1e9, "2")]) and close(sum(flips[::2]), (1 + 0.98**8) / 2), says="(a) One factor for each bit. (b) The chance of an even number. (c) 0.0026. (d) Half of all cases pass, so the check says nothing. The same for the long block.")
+    chain = [F((-1) ** k, fact(k) ** 2) for k in range(12)]
+    swing = lambda u: _at([float(v) for v in chain], u)
+    a(10, [abs(1 / chain[k]) for k in range(1, 6)] == [1, 4, 36, 576, 14400] and _all([(1 - 1.4 + 0.49 - 0.07622 + 0.00667 - 0.00037, "0.0201"), (1 - 1.45 + 0.52563 - 0.08468 + 0.00767 - 0.00045, "-0.0018"), (1.4 + 0.05 * 0.0201 / 0.0219, "1.446"), (2 * pi * sqrt(1 / 14.19), "1.67"), (2 * pi * sqrt(1 / 9.81), "2.01"), (1 / 1.446, "0.69")]) and swing(1.4455) > 0 > swing(1.4465), says="(a) $$\\sum (-1)^n \\tfrac{u^n}{(n!)^2}$$. (b) ∞. (c) 1.446. (d) 1.67 seconds against 2.01 seconds.")
+    cubes = _times([0, 1, 4, 1], _recip([1, -4, 6, -4, 1], 9), 9)
+    blocks = [_digits(1, 998001, 3000)[3 * k : 3 * k + 3] for k in range(1000)]
+    a(11, cubes == [n**3 for n in range(9)] and 1000**2 + 4 * 1000 + 1 == 1004001 and _digits(1004001000, 996005996001, 12) == "001008027064" and 999**2 == 998001 and set(f"{k:03d}" for k in range(1000)) - set(blocks) == {"998"} and _digits(1, 98, 14) == "01020408163265" and _digits(1, 998, 30) == "001002004008016032064128256513", says="(a) 1004001000/996005996001. (b) It is 1/999², which carries 1, 2, 3, … The 998 is missing, because of the carry. (c) Powers of 2, right up to 32. 1/998 is right up to 256. (d) No, R = 0.")
+    hands = [1]
+    for n in range(1, 7):
+        hands.append(sum(hands[i] * hands[n - 1 - i] for i in range(n)))
+    four = [root[k] * (-4) ** k for k in range(7)]
+    a(12, hands[:6] == [1, 1, 2, 5, 14, 42] and four == [1, -2, -2, -4, -10, -28, -84] and [-v / 2 for v in four[1:]] == hands[:6] and 1 * 14 + 1 * 5 + 2 * 2 + 5 * 1 + 14 * 1 == 42, says="(a) 1, 2, 5. (b) As shown. (c) $$C = \\tfrac{1 - \\sqrt{1-4x}}{2x}$$. (d) 1, 1, 2, 5, 14, 42. Ten people: 42. (e) Nearly 4.")
+    near = 0.9999
+    a(13, abs(math.atan(near) - pi / 4) < 1e-4 and rounds_to(pi / 4, "0.785") and rounds_to(sum((-1) ** k / (2 * k + 1) for k in range(6)), "0.744") and rounds_to(sum((-1) ** k / (2 * k + 1) for k in range(7)), "0.821") and close((1 - 0.9) * sum((1 if k % 2 == 0 else 0) * 0.9**k for k in range(600)), 1 / 1.9), says="(a) to (c) as shown. (d) π/4 and ln 2. (e) f(x) = 1/(1 + x) goes to ½, but the series has no sum. No contradiction: the reverse was never claimed.")
+
+    town = [86, 150, 363, 238, 109, 54]
+    z = sum(k * n for k, n in enumerate(town)) / 1000
+    q = [k * n / 1000 / z for k, n in enumerate(town)][1:]
+    second = sum(k * (k - 1) * n for k, n in enumerate(town)) / 1000
+    a("paper (a), (b)", sum(town) == 1000 and close(z, 2.296) and close(second, 4.542) and _all([(4.542 / 2.296, "1.978"), (1 + 1.978, "2.98")]) and _all([(v, t) for v, t in zip(q, ("0.0653", "0.3162", "0.3110", "0.1899", "0.1176"))]), says="So 4.542/2.296 = 1.978.")
+    u, walk = 0.0, [0.0]
+    for _ in range(9):
+        u = _at(q, u)
+        walk.append(u)
+    share = 1 - _at([n / 1000 for n in town], u)
+    a("paper (c)", _all([(v, t) for v, t in zip(walk, ("0", "0.0653", "0.0874", "0.0955", "0.0985", "0.0997", "0.1001", "0.1003", "0.1004", "0.1004"))]) and _all([(0.086 + 0.0151 + 0.0037 + 0.0002, "0.1050"), (0.15 * 0.1004, "0.0151"), (0.363 * 0.1004**2, "0.0037"), (0.238 * 0.1004**3, "0.0002"), (share, "0.895")]), says="So u = 0.1004.")
+    a("paper (d)", _all([(0.150 * 0.0653, "0.0098"), (0.150 * 0.0653 * 0.3162, "0.0031"), (0.363 * 0.0653**2, "0.0015")]) and close(0.0031 + 0.0015, 0.0046), says="Three: 0.0031 + 0.0015 = 0.0046.")
+
+    def reached(t):
+        v = 0.0
+        for _ in range(3000):
+            v = _at(q, 1 - t + t * v)
+        return 1 - _at([n / 1000 for n in town], 1 - t + t * v)
+
+    a("paper (e)", _all([(1 / 1.978, "0.506"), (reached(0.6), "0.40"), (reached(0.8), "0.77"), (reached(1), "0.895")]) and reached(0.5) < 1e-6 and reached(0.4) < 1e-6, says="So the border is t = 1/1.978 = 0.506.")
+    a("paper (f)", [-v * (-1) ** k for k, v in enumerate(root[1:5], 1)] == [F(1, 2), F(1, 8), F(1, 16), F(5, 128)] and close(float(sum(-v * (-1) ** k for k, v in enumerate(root[1:], 1))), 1, 0.1), says="Take the chances ½, ⅛, 1/16, 5/128, …")
