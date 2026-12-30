@@ -9,7 +9,7 @@ prereqs:
   - /math/probability-and-statistics/conditional-probability-and-bayes-rule/
   - /math/exponentials-and-logarithms/logarithms/
 next:
-  - /math/probability-and-statistics/
+  - /math/probability-and-statistics/mixed-practice/
 ---
 
 ## The problem

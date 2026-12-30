@@ -1221,3 +1221,115 @@ def _(a):
     a("rule (e)", "00111" not in words and not any("00111".startswith(w) for w in words) and sum(w.startswith("00111") for w in words) == 2, says="*His own code breaks his rule.*")
     eight = [F(k, 100) for k in (22, 20, 18, 15, 10, 8, 5, 2)]
     a("Huffman, four signs", _knots(eight, 4)[1] == F(147, 100) and _knots(eight, 4)[0] == [1, 1, 1, 2, 2, 2, 3, 3] and F(25, 100) + F(75, 100) + 1 == 2 and rounds_to(H(eight) / 2, "1.377"), says="0.60 · 1 + 0.33 · 2 + 0.07 · 3 = 1.47")
+
+
+# ----- Stage 14 mixed practice -----
+
+
+@page(S + "mixed-practice/")
+def _(a):
+    root, ln, exp = math.sqrt, math.log, math.exp
+    H, bin_ = _surprises, _some_of
+
+    # 1 eight quick questions
+    a(1, _all([(exp(-0.5), "0.61"), ((399 / 400) ** 200, "0.6062"), (0.98**50, "0.36")]) and F(5 * 12, 30) == 2 and close(0.7 + 0.6 - 1, 0.3) and root(9 + 16) == 5 and 100 * (0.5 / 0.25) ** 2 == 400 and F(20, 100) == F(1, 5), says="(a) 0.61. (b) 50; 0.36. (c) No; 2. (d) 0.3. (e) 5. (f) 400. (g) 1/5. (h) No.")
+    # 2 the suitcase
+    silent = lambda t: 0.05 + 0.95 * (1 - t / 20)  # noqa: E731
+    a(2, _all([(0.05 / silent(t), s) for t, s in ((10, "0.095"), (15, "0.17"), (19, "0.51"))] + [(0.0475 / silent(t), s) for t, s in ((0, "0.05"), (10, "0.09"), (15, "0.17"), (19, "0.49"))] + [(0.05 / (0.05 + 0.95 * 0.03), "0.64")]) and close(0.0475 / silent(19), 0.95 * (1 / 20) / silent(19)), says='(a) 0.095, 0.17, 0.51. (b) 0.05, 0.09, 0.17, 0.49. (c) "Later" disappears. (d) 0.64.')
+    # 3 fire engines: the window, and the exact share lost with two engines
+    more = lambda m, k: 1 - sum(_events(m, k - 1))  # noqa: E731
+    lost = lambda m: (m * m / 2) / (1 + m + m * m / 2)  # noqa: E731
+    a(3, _all([(more(0.1, 1), "0.095"), (438 * more(0.1, 2), "2"), (438 * lost(0.1), "1.98"), (438 * more(0.1, 3), "0.07"), (438 * more(0.05, 2), "0.5"), (12 * lost(4), "7.4")]) and close(lost(4), 8 / 13) and 12 * lost(4) > 3 * 438 * lost(0.1), says="(a) 0.095. (b) About 2. (c) 0.07 and 0.5 a year. (d) About 7, more than three years of (b).")
+    # 4 parking
+    fines = bin_(220, 0.04)
+    a(4, _all([(220 * 0.04 * 40, "352"), (220 * 2.5, "550"), (40 * root(220 * 0.04 * 0.96), "116"), (sum(fines[14:]), "0.06"), ((13.5 - 8.8) / 2.907, "1.62"), (_above(1.62), "0.05"), (198 / 116.3, "1.70"), (2.5 / 40, "0.0625"), (2.5 / 0.04, "62.5")]) and 13 * 40 < 550 < 14 * 40, says="(a) 352 and 550 euros. (b) 116 euros. (c) About 0.06. (d) 0.0625, or 62.50 euros. (e) That a control does not remember.")
+    # 5 the shelf
+    a(5, _all([(4800 / 5000, "0.96"), ((60 / 200) ** 2, "0.09"), (exp(-2 * 200**2 / (400 * 225)), "0.41"), (_above(200 / 60), "0.0004")]) and 36 / 1700 < exp(-1700 / 450) and 36 / 1900 > exp(-1900 / 450), says="(a) 0.96 and 0.09. (b) 0.41; it does not know σ. (c) 0.0004. (d) About 1,800. (e) Boxes that hang together.")
+    # 6 the baby
+    pairs = lambda var: math.ceil((1.96 / 0.1) ** 2 * var)  # noqa: E731
+    a(6, _all([(root(0.08), "0.28"), (0.01 * 6.7, "0.07"), (root(0.08 - 2 * 0.8 * 0.04), "0.126"), (root(2 * 0.08), "0.40"), (root(2 * 0.016), "0.18"), (71.6 - 64.9, "6.7")]) and pairs(0.08) == 31 and pairs(0.016) == 7, says="(a) 6.7 ± 0.28 kg. (b) The first disappears, the second is 0.07 kg. (c) 31. (d) 7. (e) No, the error is 0.18 kg at best.")
+    # 7 the playlist, also by shuffling
+    rng = random.Random(1417)
+    songs, runs, none, three = [i // 20 for i in range(300)], 0, 0, 0
+    for _ in range(4000):
+        play = rng.sample(songs, 60)
+        same = [x == y for x, y in zip(play, play[1:])]
+        runs, none, three = runs + sum(same), none + (sum(same) == 0), three + any(x and y for x, y in zip(same, same[1:]))
+    a(7, _all([(59 * 19 / 299, "3.7"), (exp(-3.75), "0.02"), (1 - exp(-58 * 19 / 299 * 18 / 298), "0.20"), (math.prod(1 - i / 300 for i in range(60)), "0.002")]) and close(runs / 4000, 3.75, abs_=0.12) and close(none / 4000, 0.022, abs_=0.008) and close(three / 4000, 0.20, abs_=0.03), says="(a) 3.7 times. (b) 0.02. (c) 0.2. (d) 0.002. (e) Variety, not chance.")
+    # 8 the turtles
+    years = [52, 31, 44, 25, 58, 36, 47, 27]
+    spread = root(sum((y - 40) ** 2 for y in years) / 7)
+    a(8, sum(years) == 320 and sum((y - 40) ** 2 for y in years) == 1024 and _all([(root(40), "6.3"), (sum(_events(40, 28)), "0.03"), (spread, "12.1"), (-12 / spread, "−1.0"), (-14 / root(spread**2 / 3 + spread**2 / 8), "−1.7"), (root(1024 / 7 - 40), "10")]), says="(a) 6.3; 3 in 100. (b) They scatter by 12.1. (c) Ordinary, z = −1.0. (d) z = −1.7, a serious hint.")
+    # 9 the clocks
+    good = 0.9 / 0.95
+    a(9, close(0.81 + 0.18 / 2, 0.9) and _all([(sum(bin_(3, 0.9)[2:]), "0.972"), (sum(bin_(5, 0.9)[3:]), "0.991"), (0.95 * sum(bin_(3, good)[2:]), "0.942"), (1000 * (1 - 0.95 * sum(bin_(3, good)[2:])), "58")]) and sorted((0, 1, 60))[1] == 1, says="(a) 0.90, no better, but one notices it. (b) 0.972 and 0.991. (c) The middle one, 12:01. (d) 0.942, and never above 0.95.")
+    # 10 the auction
+    top = lambda n: _area(lambda z: z * n * (1 - _above(z)) ** (n - 1) * exp(-z * z / 2) / root(2 * math.pi), -8, 8, 4000)  # noqa: E731
+    a(10, _all([(top(2) * 200, "113"), (200 / root(math.pi), "113"), (1.42 * 200, "284"), (top(8), "1.42"), (top(20), "1.87"), (1 - 0.5**8, "0.996"), (1000 - 1.42 * 200, "716"), (1000 - 1.87 * 200, "626"), (top(12), "1.63")]), says="(a) 113 euros. (b) 284 euros; 99.6 per cent. (c) Winning selects the errors. (d) 716 and 626 euros. (e) The best setting, the published study.")
+
+    # 11 the theatre, every case for small n
+    def seats(free, k, n):
+        """From guest k on: the chance that the last one sits right, and the mean number in wrong seats."""
+        if k > n:
+            return F(0), F(0)
+        choice = [k] if k > 1 and k in free else sorted(free)
+        lucky = wrong = F(0)
+        for s in choice:
+            later = seats(free - {s}, k + 1, n)
+            lucky += (later[0] if k < n else F(s == n)) / len(choice)
+            wrong += (later[1] + (s != k)) / len(choice)
+        return lucky, wrong
+
+    sums = lambda n: sum(F(1, k) for k in range(1, n))  # noqa: E731
+    a(11, all(seats(frozenset(range(1, n + 1)), 1, n) == (F(1, 2), sums(n)) for n in (2, 3, 4, 5, 6)) and _all([(float(sums(100)), "5.2"), (ln(9999) + 0.5772, "9.8")]) and sums(3) == F(3, 2), says="(a) 1/2, 1/2. (b) 1/2; first and last seat are equally attractive. (c) 5.2. (d) 9.8.")
+    # 12 the two vets
+    table = [0.84, 0.06, 0.06, 0.04]
+    told = H([0.9, 0.1]) - 0.9 * H([168 / 180, 12 / 180]) - 0.1 * H([0.6, 0.4])
+    a(12, _all([(176 / 200, "0.88"), (0.81 + 0.01, "0.82"), (0.06 / 0.18, "0.333"), (8 / 20, "0.4"), (told, "0.054"), (H([0.9, 0.1]), "0.469"), (_apart(table, [0.81, 0.09, 0.09, 0.01]), "0.054"), (180 / 200, "0.90")]), says="(a) 88 and 82 per cent. (b) 1/3. (c) 40 per cent. (d) 0.054 of 0.469 bits. (e) 90 per cent, with no knowledge at all.")
+
+    # 13 the mushroom
+    supper = lambda odds: (odds - 2000) / (odds + 1)  # noqa: E731
+    a(13, _all([(supper(199), "−9"), (2000 / 2001, "0.9995"), (199 * 49 / (199 * 49 + 1), "0.9999"), (supper(199 * 49), "0.79"), (199 * 1.96, "390"), (supper(390), "−4.1"), (2000 / 199, "10")]) and supper(2000) == 0, says="(a) No, −9; at least 0.9995. (b) 0.9999, +0.79. (c) 390 : 1, −4.1, no. (d) A ratio of 10, from a different kind of feature.")
+    # 14 the glacier
+    ice = [3, 12, 27, 34, 49, 55]
+    start, slope, rests, s, se, r2, sxx = _fit(range(6), ice)
+    steps = [y - x for x, y in zip(ice, ice[1:])]
+    mean, scatter, error = _line(steps)
+    a(14, close(start, 3) and close(slope, 10.8) and sxx == 17.5 and _all([(s, "2.39"), (se, "0.57"), (r2, "0.989"), (117 / 10.8, "10.8"), (117 / 9.2, "12.7"), (117 / 12.4, "9.4"), (s * root(1 + 1 / 6 + 8.5**2 / 17.5), "5.5"), (2.776 * s * root(1 + 1 / 6 + 8.5**2 / 17.5), "15"), (mean, "10.4"), (scatter, "4.3"), (error, "1.9"), (2.776 * error, "5.4")]) and [round(x, 1) for x in rests] == [0.0, -1.8, 2.4, -1.4, 2.8, -2.0] and error > 3 * se, says="(a) 10.8 ± 0.57. (b) Year 11. (c) It does not speak about the future. (d) ± 1.9; the errors add up from year to year. (e) Rather the second.")
+    # 15 the classes
+    rooms = [15] * 6 + [35] * 4
+    pupils = [x for x in rooms for _ in range(x)]
+    a(15, sum(rooms) == 230 and _all([(sum(rooms) / 10, "23"), (sum(pupils) / 230, "27.2"), (23 + 96 / 23, "27.2"), (140 / 230, "0.61")]) and sum(F(1, x) for x in pupils) / 230 == F(1, 23), says="(a) 23 and 27.2, over classes and over pupils. (b) E(X²)/E(X). (c) 61 per cent. (d) One divided by the mean of 1/x. (e) Full trains have more witnesses.")
+    # 16 three windows
+    done = lambda m: more(m, 3)  # noqa: E731
+    a(16, _all([(root(75), "8.7"), (done(4), "0.76"), (1 - _above(5 / root(75)), "0.72"), (1 - done(6), "0.062"), (1 - done(6.3), "0.050"), (6.3 * 5, "31.5"), (1 - _above(5 / root(3)), "0.998")]) and close(_area(lambda t: t * t / 250 * exp(-t / 5), 0, 20), done(4), rel=1e-5), says="(a) 15 and 8.7 minutes. (b) 0.76. (c) 0.72; too few and too lopsided. (d) About 32 minutes. (e) 0.998.")
+    # 17 the disks
+    dead = 1 - 0.97**10
+    a(17, _all([(0.03**3 * 1e6, "27"), (0.002 + 0.998 * 0.03**3, "0.0020"), ((0.002 * 0.03 + 0.998 * 0.03**3) * 1e6, "87"), (dead**3, "0.018"), ((0.002 + 0.03**3) / 0.03**3, "75")]) and close(dead**3 / 0.03**3, 670, rel=0.01), says="(a) 0.000027. (b) 0.0020. (c) 0.000087. (d) 0.018. (e) A mistake that is copied faithfully.")
+    # 18 the chain
+    weak = _above(3.125)
+    a(18, _all([(weak, "0.00089"), (1 - (1 - weak) ** 150, "0.125"), (1 - (1 - weak) ** 1500, "0.74"), (1 - 0.5 ** (1 / 150), "0.0046"), (12 - 2.6 * 0.8, "9.9"), (_above(2.604), "0.0046"), (_above(1.875), "0.0304"), (1 - (1 - 0.0304) ** 150, "0.99")]), says="(a) 0.00089; 0.125. (b) 9.9 kN. (c) 0.74. (d) The tail has never been seen. (e) 9.5 is safe, but 99 of 100 chains fail the test.")
+    # 19 the straw: three experiments with the radius 1
+    turn = lambda: 2 * math.pi * rng.random()  # noqa: E731
+    long_ = root(3)
+    ends = sum(2 * abs(math.sin((turn() - turn()) / 2)) > long_ for _ in range(20000)) / 20000
+    away = sum(2 * root(1 - rng.random() ** 2) > long_ for _ in range(20000)) / 20000
+    spot = sum(2 * root(1 - rng.random()) > long_ for _ in range(20000)) / 20000
+    a(19, close(ends, 1 / 3, abs_=0.015) and close(away, 0.5, abs_=0.015) and close(spot, 0.25, abs_=0.015), says="(a) 1/3. (b) 1/2. (c) 1/4. (d) All, for three experiments. (e) 1/2.")
+    # 20 the message
+    step = lambda q: F(2, 10) + F(5, 10) * q + F(3, 10) * q * q  # noqa: E731
+    q, seen = F(0), []
+    for _ in range(10):
+        q = step(q)
+        seen.append(float(q))
+    a(20, step(F(2, 3)) == F(2, 3) and step(F(1)) == 1 and _all([(1.1**10, "2.6"), (seen[0], "0.2"), (seen[1], "0.312"), (seen[2], "0.385"), ((2 / 3) ** 5, "0.13"), (seen[9], "0.58"), (1.1**10 / (1 - seen[9]), "6")]) and close(1.1 * 10 / 11, 1), says="(a) 1.1; 2.6. (b) 2/3. (c) 0.2, 0.312, 0.385. (d) 0.13. (e) Below 1 on the average, one forward in eleven less.")
+    # 21 the pharmacies
+    a(21, _all([(40 + 1.96 * 8, "55.7"), (80 + 1.96 * 8 * root(2), "102.2"), (80 + 1.96 * root(204.8), "108.05"), (80 + 1.96 * 16, "111.4"), (2 * 0.025 * 0.975, "0.049"), (1.96 * 8 / 10, "1.6")]), says="(a) 56, together 112. (b) 103. (c) 109; nothing is saved. (d) 0.049. (e) Dependence in bad weeks, the way, and the fire.")
+    # 22 the cows
+    a(22, _all([(sum(bin_(36, 0.5)[26:]), "0.006"), (_above(2.5), "0.006"), (3 * root(5), "6.7"), (_above(7.5 / (3 * root(5))), "0.13"), (36 / 5, "7.2"), (0.5**4, "0.0625")]) and 1 + 8 * 0.5 == 5, says="(a) 0.006. (b) 6.7; 0.13. (c) Four herds, four cows. (d) One number for each herd, many herds. (e) Sun, wind, slope.")
+    # 23 the table
+    gap = root(0.36 / 5 + 0.25 / 5)
+    a(23, _all([(1.1 / gap, "3.1"), (1.1 / root(0.61), "1.4"), (100 * root(0.82 * 0.18 / 1000), "1.2"), (5.5 / (root(69) / 2), "1.3"), (1.63 * 0.5, "0.8")]) and close(_hits(8, 2.306), 0.95, abs_=0.001), says="(a) t = 3.1, yes. (b) t = 1.4, no. (c) 1.2 points. (d) z = 1.3, not shown. (e) About 0.8 of it may come from choosing.")
+    # 24 the road
+    days = ((10, 0.06), (30, 0.01), (60, 0.001))
+    a(24, _all([(0.03 / 2, "0.015"), (2 * sum(n * p for n, p in days), "1.92"), (0.3 + 2 * sum(n * p for n, p in days[1:]), "1.02"), (0.94**10, "0.54"), (0.9 * 0.01 * 2e6, "18000"), (0.9 * 0.001 * 2e6, "1800"), (0.006 * 2e6 + 8000, "20000"), (2e6 / 3e4, "67")]), says="(a) 0.015. (b) 1.92, 3 and 1.02 million. (c) That is the price of the rule. (d) 0.54; no. (e) On the days with 0.01 and 0.06, not with 0.001.")

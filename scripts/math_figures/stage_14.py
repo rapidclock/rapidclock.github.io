@@ -2031,3 +2031,180 @@ def _():
     f.text(20, 24, "how often the messages come", "path", 14, "start", bold=True)
     f.text(20, 186, "what the words believe", "active", 14, "start", bold=True)
     return f
+
+
+# -- 14.17 mixed practice ---------------------------------------------------
+
+
+def _small(f, xr, yr, box=(38, 12, 240, 170)):
+    """Axes for a picture that stands inside a solution."""
+    ax = _Open(f, box, xr, yr)
+    f.line(ax.X(xr[0]), ax.Y(yr[0]), ax.X(xr[1]), ax.Y(yr[0]), "ink", 1.5)
+    f.line(ax.X(xr[0]), ax.Y(yr[0]), ax.X(xr[0]), ax.Y(yr[1]), "ink", 1.5)
+    return ax
+
+
+@figure("mq-suitcase")
+def _():
+    f = Fig(290, 236, "Three bands over the waiting time from 0 to 19 minutes, together always 1. The band for later is large at the beginning and vanishes at the end. The bands for lost and for the next minute are thin for ten minutes and share everything at 19 minutes.")
+    ax = _small(f, (0, 19), (0, 1))
+    left = lambda t: 0.05 + 0.95 * (1 - t / 20)  # noqa: E731
+    ts = [19 * i / 80 for i in range(81)]
+    low = [(ax.X(t), ax.Y(0.05 / left(t))) for t in ts]
+    mid = [(ax.X(t), ax.Y(0.0975 / left(t))) for t in ts]
+    f.poly([(ax.X(0), ax.Y(1)), (ax.X(19), ax.Y(1))] + mid[::-1], "muted", "muted", 0, closed=True)
+    f.poly(mid + low[::-1], "path", "path", 0, closed=True)
+    f.poly([(ax.X(0), ax.Y(0)), *low, (ax.X(19), ax.Y(0))], "warn", "warn", 0, closed=True)
+    f.poly(mid, "path", None, 2.6)
+    f.poly(low, "warn", None, 2.6)
+    for t in (0, 5, 10, 15, 19):
+        f.text(ax.X(t), 200, str(t), "ink", 12)
+    for v in (0.5, 1):
+        f.text(ax.X(0) - 7, ax.Y(v) + 4, f"{v:g}", "ink", 12, "end")
+    f.text(ax.X(7), ax.Y(0.62), "comes later", "ink", 13.5, bold=True)
+    f.text(ax.X(13.4), ax.Y(0.38), "next minute", "path", 13, "end", bold=True)
+    f.line(ax.X(13.6), ax.Y(0.37), ax.X(16.6), ax.Y(0.33), "path", 1.3)
+    f.text(ax.X(18.6), ax.Y(0.12), "lost", "warn", 13.5, "end", bold=True)
+    f.text(158, 226, "minutes waited", "ink", 13)
+    return f
+
+
+@figure("mq-auction")
+def _():
+    f = Fig(290, 226, "Two hills over the estimates from 400 to 1,700 euros. The wide one has its middle at the true value 1,000. The narrower and higher one is shifted to the right, with its mean at 1,284.")
+    ax = _Open(f, (10, 12, 270, 160), (400, 1700), (0, 0.0036))
+    one = lambda x: _bell_at(x, 1000, 200)  # noqa: E731
+    below = lambda x: 0.5 * (1 + math.erf((x - 1000) / (200 * math.sqrt(2))))  # noqa: E731
+    most = lambda x: 8 * below(x) ** 7 * one(x)  # noqa: E731
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in _under(ax, most, 700, 1700, 120)], "warn", "warn", 1, closed=True)
+    _curve(ax, one, 400, 1700, "path", 2.8, 120)
+    _curve(ax, most, 700, 1700, "warn", 3, 120)
+    f.line(10, ax.Y(0), 280, ax.Y(0), "ink", 1.5)
+    f.line(ax.X(1000), ax.Y(0), ax.X(1000), ax.Y(0.0021), "path", 1.6, dash=True)
+    f.line(ax.X(1284), ax.Y(0), ax.X(1284), ax.Y(0.0031), "warn", 1.6, dash=True)
+    f.text(ax.X(1000), 190, "1,000", "path", 13, bold=True)
+    f.text(ax.X(1284), 190, "1,284", "warn", 13, bold=True)
+    f.text(ax.X(770), ax.Y(0.00155), "one", "path", 13.5, "end", bold=True)
+    f.text(ax.X(1395), ax.Y(0.0029), "the highest", "warn", 13.5, "start", bold=True)
+    f.text(ax.X(1395), ax.Y(0.0029) + 17, "of eight", "warn", 13.5, "start", bold=True)
+    f.text(145, 216, "estimate in euros", "ink", 13)
+    return f
+
+
+@figure("mq-glacier")
+def _():
+    f = Fig(290, 246, "Six points from year 0 to year 5 close to a line that climbs by 10.8 metres a year. Around the line a band that becomes wider towards year 13. A dashed level at 120 metres meets the line in year 10.8.")
+    ax = _small(f, (0, 13), (0, 160), (42, 12, 238, 180))
+    wide = lambda t: 2.776 * 2.387 * math.sqrt(1 + 1 / 6 + (t - 2.5) ** 2 / 17.5)  # noqa: E731
+    ts = [13 * i / 60 for i in range(61)]
+    up = [(ax.X(t), ax.Y(3 + 10.8 * t + wide(t))) for t in ts]
+    down = [(ax.X(t), ax.Y(max(0, 3 + 10.8 * t - wide(t)))) for t in ts]
+    f.poly(up + down[::-1], "path", "path", 0, closed=True)
+    ax.seg(0, 3, 13, 143.4, "path", 2.8)
+    f.line(ax.X(0), ax.Y(120), ax.X(13), ax.Y(120), "warn", 1.8, dash=True)
+    for t, y in enumerate((3, 12, 27, 34, 49, 55)):
+        f.dot(ax.X(t), ax.Y(y), "ink", 4.2)
+    f.dot(ax.X(10.83), ax.Y(120), "warn", 5.5)
+    for t in (0, 5, 10):
+        f.text(ax.X(t), 210, str(t), "ink", 12)
+    for v in (50, 100, 150):
+        f.text(ax.X(0) - 6, ax.Y(v) + 4, str(v), "ink", 12, "end")
+    f.text(ax.X(0.4), ax.Y(120) - 7, "end of the view", "warn", 13, "start", bold=True)
+    f.text(161, 236, "year", "ink", 13)
+    f.text(ax.X(0) + 6, 22, "metres", "ink", 12, "start")
+    return f
+
+
+@figure("mq-chain")
+def _():
+    f = Fig(290, 226, "Two hills over the strength from 8.5 to 14.5 kilonewtons. The wide one of a single link has its middle at 12. The one of the weakest of 150 links is narrow and high and has its top near 10. A dashed line at 9.5 cuts off the left end of the narrow hill.")
+    ax = _Open(f, (10, 12, 270, 160), (8.5, 14.5), (0, 1.35))
+    link = lambda x: _bell_at(x, 12, 0.8)  # noqa: E731
+    above = lambda x: 0.5 * (1 - math.erf((x - 12) / (0.8 * math.sqrt(2))))  # noqa: E731
+    weakest = lambda x: 150 * above(x) ** 149 * link(x)  # noqa: E731
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in _under(ax, weakest, 8.5, 9.5, 60)], "warn", "warn", 1, closed=True)
+    _curve(ax, link, 8.5, 14.5, "path", 2.8, 140)
+    _curve(ax, weakest, 8.5, 11.6, "active", 3, 160)
+    f.line(10, ax.Y(0), 280, ax.Y(0), "ink", 1.5)
+    f.line(ax.X(9.5), ax.Y(0), ax.X(9.5), ax.Y(1.1), "warn", 1.8, dash=True)
+    for t in (12, 14):
+        f.text(ax.X(t), 190, str(t), "ink", 12)
+    f.text(ax.X(9.5), 190, "9.5", "warn", 12.5, bold=True)
+    f.text(ax.X(10.35), ax.Y(1.12), "weakest of 150", "active", 13.5, "start", bold=True)
+    f.text(ax.X(12.9), ax.Y(0.4), "one link", "path", 13.5, "start", bold=True)
+    f.text(145, 216, "strength in kilonewtons", "ink", 13)
+    return f
+
+
+@figure("mq-chord")
+def _():
+    f = Fig(290, 150, "Three round tables with the triangle of equal sides. In the first the ends are points on the edge, and one of three arcs is marked. In the second the distance from the centre is marked from 0 to a half. In the third the inner circle with half the radius is filled.")
+    r = 42
+    for k, (cx, name, value) in enumerate(((49, "ends", "1/3"), (145, "distance", "1/2"), (241, "middle", "1/4"))):
+        cy = 52
+        P = lambda deg, q=1.0, cx=cx, cy=cy: (cx + q * r * math.cos(math.radians(deg)), cy - q * r * math.sin(math.radians(deg)))  # noqa: E731
+        if k == 2:
+            f.circle(cx, cy, r / 2, "path", "path", 1.5)
+        f.circle(cx, cy, r, "ink", None, 1.6)
+        f.poly([P(90), P(210), P(330)], "muted", None, 1.6, closed=True)
+        if k == 0:
+            f.poly([P(a) for a in range(210, 331, 6)], "path", None, 5)
+            f.line(*P(90), *P(262), "warn", 2.4)
+            f.dot(*P(90), "ink", 4)
+        if k == 1:
+            f.line(cx, cy, *P(270), "ink", 1.4)
+            f.line(cx, cy, *P(270, 0.5), "path", 5)
+            y = cy + 0.28 * r
+            half = r * math.sqrt(1 - 0.28**2)
+            f.line(cx - half, y, cx + half, y, "warn", 2.4)
+        if k == 2:
+            a, b = P(65), P(188)
+            f.line(*a, *b, "warn", 2.4)
+            f.dot((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, "ink", 4)
+        f.text(cx, 118, name, "ink", 13)
+        f.text(cx, 139, value, "path", 15, bold=True)
+    return f
+
+
+@figure("mq-rumour")
+def _():
+    f = Fig(290, 250, "A curve from 0.2 at the left to 1 at the right, and the diagonal. They meet at two thirds and at 1. A staircase starts at 0, climbs to 0.2, 0.312, 0.385 and on, and comes close to the first meeting point.")
+    ax = _small(f, (0, 1), (0, 1), (38, 12, 200, 200))
+    g = lambda q: 0.2 + 0.5 * q + 0.3 * q * q  # noqa: E731
+    ax.seg(0, 0, 1, 1, "muted", 1.8)
+    _curve(ax, g, 0, 1, "path", 3, 80)
+    q = 0.0
+    for _ in range(9):
+        ax.seg(q, q, q, g(q), "warn", 1.9)
+        ax.seg(q, g(q), g(q), g(q), "warn", 1.9)
+        q = g(q)
+    f.dot(ax.X(2 / 3), ax.Y(2 / 3), "warn", 5)
+    f.dot(ax.X(1), ax.Y(1), "ink", 4.5)
+    for v, name in ((0.2, "0.2"), (1, "1")):
+        f.text(ax.X(0) - 6, ax.Y(v) + 4, name, "ink", 12, "end")
+    f.text(ax.X(2 / 3), 231, "2/3", "warn", 13, bold=True)
+    f.line(ax.X(2 / 3), ax.Y(2 / 3), ax.X(2 / 3), ax.Y(0), "warn", 1.3, dash=True)
+    f.text(ax.X(0), 231, "0", "ink", 12)
+    f.text(ax.X(1), 231, "1", "ink", 12)
+    f.text(ax.X(0.36), ax.Y(0.62), "right side", "path", 13.5, "end", bold=True)
+    return f
+
+
+@figure("mq-road")
+def _():
+    f = Fig(290, 236, "Costs of one day in thousands of euros over the chance of an avalanche from 0 to 0.03. A level line at 30 for the closed road, a line from 0 to 60 for the open road. They cross at 0.015.")
+    ax = _small(f, (0, 0.03), (0, 62), (42, 12, 236, 170))
+    ax.seg(0, 30, 0.03, 30, "active", 3)
+    ax.seg(0, 0, 0.03, 60, "path", 3)
+    f.line(ax.X(0.015), ax.Y(0), ax.X(0.015), ax.Y(30), "warn", 1.8, dash=True)
+    f.dot(ax.X(0.015), ax.Y(30), "warn", 5.5)
+    f.text(ax.X(0), 200, "0", "ink", 12)
+    f.text(ax.X(0.015), 200, "0.015", "warn", 13, bold=True)
+    f.text(ax.X(0.0288), 200, "0.03", "ink", 12)
+    for v in (30, 60):
+        f.text(ax.X(0) - 6, ax.Y(v) + 4, str(v), "ink", 12, "end")
+    f.text(ax.X(0.001), ax.Y(30) - 9, "closed", "active", 13.5, "start", bold=True)
+    f.text(ax.X(0.0215), ax.Y(47), "open", "path", 13.5, "end", bold=True)
+    f.text(160, 226, "chance of an avalanche", "ink", 13)
+    f.text(ax.X(0) + 6, 22, "thousand euros a day", "ink", 12, "start")
+    return f
