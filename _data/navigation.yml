@@ -1437,6 +1437,8 @@
       url: /math/linear-algebra/matrix-multiplication/
     - title: Solving Ax = b
       url: /math/linear-algebra/solving-linear-systems/
+    - title: The Inverse
+      url: /math/linear-algebra/the-inverse/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

@@ -784,6 +784,13 @@
   also: ["inverse functions"]
   home: /math/functions/inverse-functions/
   definition: "The function that undoes another one. It takes the output and gives back the input."
+- term: "inverse matrix"
+  also: ["inverse matrices", "inverse of a matrix"]
+  home: /math/linear-algebra/the-inverse/
+  definition: "The matrix that undoes another one: applied before or after it, the two together change nothing. Only square matrices that lose nothing have one."
+- term: "invertible"
+  home: /math/linear-algebra/the-inverse/
+  definition: "Said of a square matrix that has an inverse. It never gives the same output for two different inputs."
 - term: "irrational"
   also: ["irrational number", "irrational numbers"]
   home: /math/reading-and-reasoning/sets-and-intervals/
@@ -1406,6 +1413,10 @@
   also: ["sine waves"]
   home: /math/trigonometry/sine-waves/
   definition: "The graph of a steady turn: the height of a point that runs round a circle, drawn against time."
+- term: "singular"
+  also: ["singular matrix", "singular matrices"]
+  home: /math/linear-algebra/the-inverse/
+  definition: "Said of a square matrix without an inverse. It turns some list other than 0 into 0, so something is lost that nobody can bring back."
 - term: "skew"
   auto: false
   home: /math/linear-algebra/lines-planes-and-the-cross-product/

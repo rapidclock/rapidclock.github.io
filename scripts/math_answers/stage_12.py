@@ -578,3 +578,111 @@ def _(a):
     good = lambda k, more=0: math.prod(1 - 2.0 ** -(i + more) for i in range(1, k + 1))
     a("paper (c)", F(7 * 6 * 4, 512) == F(21, 64) and _all([(F(21, 64), "0.328"), (good(11), "0.289"), (good(60), "0.289"), (1 - good(60), "0.711")]), says="7 · 6 · 4/512 = 0.328")
     a("paper (d), (e)", all(1 - good(50, e) <= 2.0**-e for e in range(20)) and 2.0**-20 < 1e-6 < 2.0**-19 and 2.0**-10 < 1e-3 and rounds_to(10 * math.log(1e6), "138") and 2.0**-7 < 0.01 < 2.0**-6 and 1 - 0.999**10000 > 0.9999, says="10,000 · ln(1,000,000) = 138,000 plain pieces.")
+
+
+# ----- 12.7 the inverse -----
+
+
+def _unit(n):
+    """The identity matrix."""
+    return tuple(tuple(F(int(i == j)) for j in range(n)) for i in range(n))
+
+
+def _inverse(rows):
+    """The inverse, column by column, or None."""
+    n = len(rows)
+    got = [_family(_tag(rows, e)) for e in _unit(n)]
+    if any(g is None or g[1] for g in got):
+        return None
+    return tuple(zip(*(g[0] for g in got)))
+
+
+def _scale(c, rows):
+    """c times a matrix."""
+    return tuple(tuple(c * v for v in row) for row in rows)
+
+
+def _plus(*many):
+    """The sum of matrices."""
+    return tuple(tuple(sum(v) for v in zip(*rows)) for rows in zip(*many))
+
+
+@page(S + "the-inverse/")
+def _(a):
+    half = F(1, 2)
+    M = ((1, half), (F(2, 5), 1))
+    back = ((F(5, 4), F(-5, 8)), (F(-1, 2), F(5, 4)))
+    a("microphones", _inverse(M) == back and _apply(M, (6, 4)) == (8, F(32, 5)) and _apply(back, (8, F(32, 5))) == (6, 4), says="v = 10 − 4 = 6 and g = −4 + 8 = 4 ✓")
+    a("the same place", _inverse(((1, half), (1, half))) is None and 6 + half * 4 == 7 + half * 2 == 8 and _apply(((1, half), (1, half)), (1, -2)) == (0, 0), says="Voice 6 and guitar 4 sound at both microphones like voice 7 and guitar 2.")
+    near = _inverse(((1, F(9, 10)), (F(9, 10), 1)))
+    a("almost singular", _all([(near[0][0], "5.26"), (near[0][1], "-4.74"), (F(1, 10) * (near[0][0] - near[0][1]), "1.0")]), says="In the voice this becomes up to 5.26 · 0.1 + 4.74 · 0.1 = 1.0.")
+
+    barrels = ((2, 1, 0), (0, 1, 1), (1, 0, 1))
+    card = _scale(F(1, 3), ((1, -1, 1), (1, 2, -2), (-1, 1, 2)))
+    a("example 1", _inverse(barrels) == card and _apply(card, (11, 8, 9)) == (4, 3, 5) and _apply(card, (12, 3, 3)) == (4, 4, -1), says="For (12, 3, 3) the card says 4, 4 and −1 litres.")
+    A = ((F(1, 10), half), (F(1, 5), 0))
+    whole = _inverse(_plus(_unit(2), _scale(-1, A)))
+    worn = _inverse(_plus(_unit(2), _scale(-1, ((F(3, 5), F(9, 10)), (F(4, 5), 0)))))
+    a("example 2", whole == ((F(5, 4), F(5, 8)), (F(1, 4), F(9, 8))) and _apply(whole, (40, 24)) == (65, 37) and _apply(whole, (0, 4)) == (F(5, 2), F(9, 2)) and _plus(_unit(2), A, _times(A, A)) == ((F(121, 100), F(55, 100)), (F(22, 100), F(11, 10))) and worn == ((F(-25, 8), F(-45, 16)), (F(-5, 2), F(-5, 4))), says="Production: 50 + 15 = 65 units of electricity and 10 + 27 = 37 units of water.")
+    dark = lambda n: n[1] / math.hypot(*n)
+    a("example 3", _dot((6, 1), (-3, 2)) == -16 and _dot((6, 1), (-1, 6)) == 0 and _apply(_inverse(((3, 0), (0, 1))), (-1, 2)) == (F(-1, 3), 2) and dark((-3, 2)) < dark((-1, 2)) < dark((-1, 6)), says="(6, 1) · (−3, 2) = −18 + 2 = −16")
+
+    one, two, three = ((3, 1), (5, 2)), ((2, 4), (1, 2)), ((4, 3), (2, 1))
+    a(1, _inverse(one) == ((2, -1), (-5, 3)) and _apply(_inverse(one), (4, 7)) == (1, 1) and _apply(_inverse(one), (1, 0)) == (2, -5) and _inverse(two) is None and _apply(two, (1, 1)) == _apply(two, (3, 0)) == (6, 3) and _inverse(three) == ((-half, F(3, 2)), (1, -2)), says="(a) See above; B has none. (b) (1, 1) and (2, −5). (c) For example (1, 1) and (3, 0).")
+    pairs = [(((0, -1), (1, 0)), ((0, 1), (-1, 0))), (((1, 3), (0, 1)), ((1, -3), (0, 1))), (((0, 1), (1, 0)), ((0, 1), (1, 0))), (((4, 0), (0, -2)), ((F(1, 4), 0), (0, -half))), (((1, 0, 5), (0, 1, -2), (0, 0, 1)), ((1, 0, -5), (0, 1, 2), (0, 0, 1))), (((3, -4), (4, 3)), ((F(3, 25), F(4, 25)), (F(-4, 25), F(3, 25))))]
+    a(2, all(_inverse(p) == q for p, q in pairs), says="(a) the transpose, (b) with −3, (c) itself, (d) diag(1/4, −1/2), (e) shift by (−5, 2), (f) the transpose over 25.")
+    G = ((1, 1), (1, 0))
+    a(3, _inverse(_plus(_unit(2), _unit(2))) == _scale(half, _unit(2)) and _times(G, G) == _plus(G, _unit(2)) and _inverse(G) == _plus(G, _scale(-1, _unit(2))) == ((0, 1), (1, -1)) and any(v.denominator > 1 for row in _inverse(three) for v in row), says="(a) false, (b) true, (c) true, (d) true, (e) false.")
+    slips = ((1, 2, 1), (2, 5, 3), (1, 4, 4))
+    undo = ((8, -4, 1), (-5, 3, -1), (3, -2, 1))
+    a(4, _inverse(slips) == undo and _apply(undo, (75, 182, 154)) == (26, 17, 15) and F(1, 4) * 13 == F(13, 4) and 25 - 3.25 == 21.75 and 25 + 3.25 == 28.25, says='(a) See above. (b) (+1, −1, +1). (c) 3.25 kg. (d) Say "between 21.75 and 28.25".')
+    A, B = ((1, 1), (0, 1)), ((1, 0), (2, 1))
+    X = _times(_inverse(A), B)
+    a(5, X == ((-1, -1), (2, 1)) and _times(X, A) == ((-1, -2), (2, 3)) != B and _times(B, _inverse(A)) == ((1, -1), (2, -1)) and _times(_times(B, _inverse(A)), A) == B, says="(a) $$A^{-1}B$$, $$BA^{-1}$$, $$A^{-1}CB^{-1}$$, $$(A + I)^{-1}B$$. (b) The inverse is on the wrong side; multiply X by A as a test.")
+
+    A, t = ((6, 8), (8, -6)), (50, 400)
+    film = lambda p: tuple(u + v for u, v in zip(_apply(A, p), t))
+    a(6, film((10, 20)) == (270, 360) and _times(A, A) == _scale(100, _unit(2)) and film((12, 31)) == (370, 310) and _less(_apply(_inverse(A), (370, 310)), t) == (-3, -389), says="(a) (270, 360). (b) A² = 100 I, so the inverse is A/100. (c) (12, 31). (d) (−3, −389); the shift must be undone first. (e) To 0.3 m.")
+    BT = _apply(_inverse(((1, F(1, 10)), (F(2, 5), 1))), (F(1, 10), F(2, 5)))
+    rounds, tax = [], F(0)
+    for _k in range(5):
+        bonus = F(1, 10) * (160000 - tax)
+        tax = F(2, 5) * (160000 - bonus)
+        rounds.append((bonus, tax))
+    change = [max(abs(p - q) for p, q in zip(u, v)) for u, v in zip(rounds, rounds[1:])]
+    a(7, BT == (F(1, 16), F(3, 8)) and _scale(160000, (BT,)) == ((10000, 60000),) and rounds[2] == (F(100096, 10), F(5999616, 100)) and change[2] > 1 > change[3] and all((u[0] - 10000) == F(1, 25) * (w[0] - 10000) for u, w in zip(rounds[1:], rounds)), says="(b) B = 0.0625P, T = 0.375P. (c) 10,000 and 60,000. (d) About four rounds; each multiplies the error by 0.04.")
+    close_by, apart = ((F(80, 100), F(70, 100)), (F(70, 100), F(69, 100))), ((F(20, 100), F(60, 100)), (F(60, 100), F(10, 100)))
+    r1, o1 = _apply(_inverse(close_by), (F(151, 100), F(139, 100)))
+    r2, o2 = _apply(_inverse(apart), (F(81, 100), F(70, 100)))
+    a(8, _apply(close_by, (1, 1)) == (F(3, 2), F(139, 100)) and _apply(apart, (1, 1)) == (F(4, 5), F(7, 10)) and _all([(r1, "1.11"), (o1, "0.89"), (r2, "0.997"), (o2, "1.018"), (_inverse(close_by)[0][0], "11.13"), (_inverse(close_by)[0][1], "-11.29"), (_inverse(close_by)[1][1], "12.90")]), says="(a) Numbers of 11 to 13 in the inverse. (b) 1.11 and 0.89. (c) 0.997 and 1.018. (d) Where the two differ most.")
+    blur = lambda n: tuple(tuple(F(int(abs(i - j) <= 1), 3) for j in range(n)) for i in range(n))
+    sharp = _scale(3, ((1, 0, -1, 1), (0, 0, 1, -1), (-1, 1, 0, 0), (1, -1, 0, 1)))
+    a(9, _inverse(blur(4)) == sharp and _apply(sharp, (40, 60, 90, 50)) == (0, 120, 60, 90) and _apply(sharp, (40, 61, 90, 50)) == (0, 120, 63, 87) and _apply(blur(5), (1, -1, 0, 1, -1)) == (0,) * 5 and [n for n in range(2, 12) if _inverse(blur(n)) is None] == [2, 5, 8, 11], says="(b) (0, 120, 60, 90). (c) (0, 120, 63, 87). (d) Its invisible pattern. (e) Lost is lost.")
+    gap, lens = lambda d: ((1, d), (0, 1)), lambda f: ((1, 0), (F(-1, f), 1))
+    way = _times(gap(60), lens(50), gap(300))
+    a(10, way == ((F(-1, 5), 0), (F(-1, 50), -5)) and F(1, 300) + F(1, 60) == F(1, 50) and _apply(way, (40, 0))[0] == -8 and _apply(_inverse(way), (-8, F(1, 50))) == (40, F(-164, 1000)) and all(_times(gap(b), lens(f), gap(c)) == ((1 - F(b, f), c + b - F(c * b, f)), (F(-1, f), 1 - F(c, f))) for b, f, c in ((3, 7, 11), (5, 2, 9))), says="(c) The upper right one; 1/a + 1/b = 1/f. (d) 60 mm; 8 mm, upside down. (e) From the height 40 mm, with the slope −0.164.")
+
+    A = ((1, 0), (0, 1), (1, 1))
+    best = _scale(F(1, 3), ((2, -1, 1), (-1, 2, 1)))
+    a(11, all(_times(X, A) == _unit(2) for X in (((1, 0, 0), (0, 1, 0)), ((0, -1, 1), (0, 1, 0)), best)) and _family(_tag(A, (1, 1, 1))) is None and _all([(F(3, 10) * F(4, 3), "0.4"), (0.3 * math.sqrt(6) / 3, "0.245")]), says="(a) For example rows (1, 0, 0), (0, 1, 0), and rows (0, −1, 1), (0, 1, 0). (b) A does not reach every list. (d) 0.4 against 0.3 in the worst case, 0.245 against 0.3 for independent noises.")
+    A = ((0, 0, 0), (3, 0, 0), (6, 4, 0))
+    total = _plus(_unit(3), A, _times(A, A))
+    a(12, _times(A, A, A) == _scale(0, _unit(3)) and total == ((1, 0, 0), (3, 1, 0), (18, 4, 1)) == _inverse(_plus(_unit(3), _scale(-1, A))) and _apply(total, (10, 5, 20)) == (10, 35, 220) and 35 * 4 + 10 * 6 + 20 == 220, says="(a) $$I - A^{n+1}$$. (b) $$(I - A)^{-1}$$ is the sum. (c) A wheel has no parts. (d) 10, 35 and 220.")
+    more = ((3, 1, 0), (0, 1, 1), (1, 0, 1))
+    u = tuple(row[0] for row in card)
+    s = card[0][0]
+    rule = tuple(tuple(card[i][j] - u[i] * card[0][j] / (1 + s) for j in range(3)) for i in range(3))
+    a(13, rule == _inverse(more) == _scale(F(1, 4), ((1, -1, 1), (1, 3, -3), (-1, 1, 3))) and _inverse(((-1, 1, 0), (0, 1, 1), (1, 0, 1))) is None and 1000**3 // (3 * 1000**2) == 333, says="(a) A table; a number; $$\\mathbf u = \\mathbf v = \\mathbf e_1$$. (c) The card above. (d) 3n² against n³. (e) The new matrix is singular.")
+
+    hill = "kpcoharngzeysmwflviqduxbtj"
+    code = lambda m, v: tuple(x % 26 for x in _apply(m, v))
+    T = ((11, 0, 3), (9, 22, 0), (6, 7, 11))
+    word = [hill.index(c) for c in "mississippik"]
+    a("paper (a)", "".join(hill[x] for k in range(0, 12, 3) for x in code(T, word[k : k + 3])) == "bqtseiaepyfc" and _apply(T, (13, 18, 12)) == (179, 513, 336) and code(T, (13, 18, 12)) == (23, 19, 24), says="That is \"bqt\", as in the paper.")
+    K, L = ((5, 2), (3, 7)), ((11, 8), (25, 19))
+    mod = lambda m: tuple(tuple(x % 26 for x in row) for row in m)
+    P, C = ((13, 14), (14, 13)), ((15, 18), (7, 3))
+    a("paper (b), (c)", mod(_times(L, K)) == mod(_times(P, P)) == _unit(2) and mod(_times(K, P)) == C and mod(_times(L, C)) == P and mod(_times(C, P)) == K and "phsd" == "".join(chr(97 + x) for x in (15, 7, 18, 3)), says="The word is a gift: 13² + 14² = 365 = 1, and 2 · 13 · 14 = 364 = 0.")
+    a("paper (d), (e)", 26**5 == 11881376 and 26**3 == 17576 and [word[k] for k in (1, 4, 7, 10)] == [18] * 4 and [x for x in range(26) if math.gcd(x, 26) == 1] == [1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25], says="there are almost twelve million blocks")
+    keys = sum(1 for p, q, r, s in itertools.product(range(26), repeat=4) if math.gcd(p * s - q * r, 26) == 1)
+    a("read closely", (4 - 169) % 26 == 17 and math.gcd(17, 26) == 1 and math.gcd(2, 26) > 1 and math.gcd(13, 26) > 1 and keys == 157248, says="The determinant is 4 − 169 = −165 = 17")

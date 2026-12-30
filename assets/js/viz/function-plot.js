@@ -3143,6 +3143,124 @@ function hinge(p) {
 }
 /* end of hinge */
 
+/* Two microphones: a small disc round the readings, and the ellipse of what may have been sung and played. */
+function undo(p) {
+  const f = (v, d) => Math.round(num(v, d, 0, 1) * 20) / 20;
+  const a = f(p.p, 0.5);
+  const b = f(p.q, 0.4);
+  const r = Math.round(num(p.r, 0.3, 0.1, 0.6) * 20) / 20;
+  const D = 1 - a * b;
+  const lost = D < 1e-9;
+  const V = 3;
+  const G = 2;
+  /* left: tracks, 0 to 6; right: voice and guitar, −1 to 6 */
+  const L = [-9.4, -5.2, 1.4, 0, 6.1];
+  const R = [2.3, -3.9, 1.27, -1, 6];
+  const at = (P) => (x, y) => [sx(P[0] + P[2] * x), sy(P[1] + P[2] * y)];
+  const prims = [];
+  const clip = (P, x, y, u, v) => {
+    let lo = -99;
+    let hi = 99;
+    for (const [s, d] of [[x, u], [y, v]]) {
+      if (Math.abs(d) < 1e-9) {
+        if (s < P[3] - 1e-9 || s > P[4] + 1e-9) return null;
+      } else {
+        const t = [(P[3] - s) / d, (P[4] - s) / d].sort((m, n) => m - n);
+        lo = Math.max(lo, t[0]);
+        hi = Math.min(hi, t[1]);
+      }
+    }
+    return hi - lo > 1e-6 ? [x + lo * u, y + lo * v, x + hi * u, y + hi * v] : null;
+  };
+  const seg = (id, P, q, state, o) => {
+    if (!q) return;
+    const [x1, y1] = at(P)(q[0], q[1]);
+    const [x2, y2] = at(P)(q[2], q[3]);
+    prims.push({ k: "edge", id, x1, y1, x2, y2, state, ...o });
+  };
+  const inside = (P, pts) => {
+    let out = pts;
+    for (const [i, s, e] of [[0, 1, P[3]], [0, -1, P[4]], [1, 1, P[3]], [1, -1, P[4]]]) {
+      const d = (q) => s * (q[i] - e);
+      const next = [];
+      out.forEach((q, k) => {
+        const o = out[(k + 1) % out.length];
+        if (d(q) >= 0) next.push(q);
+        if (d(q) >= 0 !== d(o) >= 0) {
+          const t = d(q) / (d(q) - d(o));
+          next.push([q[0] + t * (o[0] - q[0]), q[1] + t * (o[1] - q[1])]);
+        }
+      });
+      out = next;
+    }
+    return out;
+  };
+  const fill = (id, P, pts, state) => {
+    const q = inside(P, pts);
+    if (q.length < 3) return;
+    prims.push({ k: "path", id, points: q.map(([x, y]) => at(P)(x, y)), closed: true, fill: true, state, width: 2 });
+  };
+  const word = (id, x, y, text, state, size = 14) => prims.push({ k: "text", id, x: sx(x), y: sy(y), text, size, state });
+  const thin = { width: 0.7, opacity: 0.45 };
+  for (let k = 0; k <= 12; k++) {
+    seg(`n${k}`, L, clip(L, k - 6 * a, k * b - 6, a, 1), "muted", thin);
+    seg(`m${k}`, L, clip(L, k * a - 6, k - 6 * b, 1, b), "muted", thin);
+  }
+  for (let k = -1; k <= 6; k++) {
+    seg(`v${k}`, R, [k, -1, k, 6], "muted", k ? thin : { width: 1.8, opacity: 0.9 });
+    seg(`g${k}`, R, [-1, k, 6, k], "muted", k ? thin : { width: 1.8, opacity: 0.9 });
+  }
+  seg("lx", L, [0, 0, 6.1, 0], "muted", { width: 1.8, opacity: 0.9 });
+  seg("ly", L, [0, 0, 0, 6.1], "muted", { width: 1.8, opacity: 0.9 });
+  const ring = [...Array(72).keys()].map((k) => [r * Math.cos((k * Math.PI) / 36), r * Math.sin((k * Math.PI) / 36)]);
+  const m = [V + a * G, b * V + G];
+  fill("disc", L, ring.map(([x, y]) => [m[0] + x, m[1] + y]), "warn");
+  if (lost) {
+    const w = r / 2 / Math.SQRT2;
+    fill("may", R, [[-20 - w, 25 - w], [-20 + w, 25 + w], [25 + w, -20 + w], [25 - w, -20 - w]], "warn");
+  } else fill("may", R, ring.map(([x, y]) => [V + (x - a * y) / D, G + (y - b * x) / D]), "warn");
+  seg("cv", L, [0, 0, 1, b], "path", { width: 2.2, arrow: true });
+  seg("cg", L, [0, 0, a, 1], "done", { width: 2.2, arrow: true });
+  seg("ev", R, [0, 0, 1, 0], "path", { width: 2.2, arrow: true });
+  seg("eg", R, [0, 0, 0, 1], "done", { width: 2.2, arrow: true });
+  const [hx, hy] = at(R)(V, G);
+  prims.push({ k: "dot", id: "true", x: hx, y: hy, r: 4, state: "active" });
+  const [tx, ty] = at(L)(m[0], m[1]);
+  prims.push({ k: "dot", id: "seen", x: tx, y: ty, r: 4, state: "active" });
+  word("tl", -5.1, 5.3, "what the microphones show", "ink");
+  word("tr", 5.5, 5.3, "what may have been", "ink");
+  word("xl", -5.1, -6.1, "track 1", "muted", 13);
+  word("yl", -9.4, 4.0, "track 2", "muted", 13);
+  word("xr", 5.5, -6.1, "voice", "path", 13);
+  word("yr", 2.3, 4.4, "guitar", "done", 13);
+  const s = (v) => show(Math.round(v * 100) / 100 + 0);
+  const s3 = (v) => show(Math.round(v * 1000) / 1000 + 0, 3);
+  const ev = Math.hypot(1, a) / D;
+  const eg = Math.hypot(1, b) / D;
+  let text;
+  if (lost) text = "Both microphones hear the same. Every point of the strip could have given these readings, and the strip goes on for ever. There is no inverse.";
+  else {
+    const grow = Math.max(ev, eg);
+    if (a === 0 && b === 0) text = "Each microphone hears only its own side. Nothing has to be undone, and the disc stays a disc.";
+    else if (grow < 2) text = "The disc comes back a little larger and drawn out. This is easy to undo.";
+    else if (grow < 5) text = "The two arrows come closer to each other, and the disc is drawn out. The sum of voice and guitar is still known well, the difference is not.";
+    else text = `The inverse exists, and it makes the error up to ${s(grow)} times as large. Even no voice at all would fit the readings.`;
+    if (grow >= 5 && ev * r < 3) text = `The inverse exists, and it makes the error up to ${s(grow)} times as large. The sum of voice and guitar is still known well, the difference is not.`;
+  }
+  return {
+    prims,
+    caption: text,
+    panels: [
+      { label: "ad − bc", value: s3(D), state: "active" },
+      { label: "inverse, row 1", value: lost ? "none" : `${s3(1 / D)}, ${s3(-a / D)}`, state: "path" },
+      { label: "inverse, row 2", value: lost ? "none" : `${s3(-b / D)}, ${s3(1 / D)}`, state: "done" },
+      { label: "voice 3, off by up to", value: lost ? "anything" : s(r * ev), state: "path" },
+      { label: "guitar 2, off by up to", value: lost ? "anything" : s(r * eg), state: "done" },
+    ],
+  };
+}
+/* end of undo */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -3433,6 +3551,12 @@ const FAMILIES = {
     title: "Take row 1 away from row 2",
     fields: [slider("m", "m, times row 1", -2, 4, 0.25, 0), slider("a", "x in row 2", -2, 3, 0.5, 2), slider("r", "right side of row 2", -5, 8, 1, 2)],
     build: hinge,
+  },
+  undo: {
+    own: true,
+    title: "Two microphones and the way back",
+    fields: [slider("p", "guitar in microphone 1", 0, 1, 0.05, 0.5), slider("q", "voice in microphone 2", 0, 1, 0.05, 0.4), slider("r", "error of the readings", 0.1, 0.6, 0.05, 0.3)],
+    build: undo,
   },
   columns: {
     title: "An area between two staircases",

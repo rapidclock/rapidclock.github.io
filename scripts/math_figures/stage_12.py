@@ -1343,3 +1343,138 @@ def _():
         f.text(x, 170, str((1, 0, 1, 1)[n - 1]), "ink", 16, bold=True)
         f.text(x, 210, f"t{'₁₂₃₄'[n - 1]}", "active", 15, bold=True)
     return f
+
+
+# -- 12.7 the inverse ----------------------------------------------------------------
+
+
+@figure("iv-mics")
+def _():
+    f = Fig(680, 262, "Voice and guitar on the left, two microphones in the middle, voice and guitar again on the right. Lines from left to the middle carry 1, 0.5, 0.4 and 1. Lines from the middle to the right carry 1.25, minus 0.625, minus 0.5 and 1.25.")
+    xs, ys = (70, 340, 610), (92, 206)
+    f.text(205, 22, "M mixes", "path", 15, bold=True)
+    f.text(475, 22, "the inverse separates", "active", 15, bold=True)
+    for k, (colour, m) in enumerate((("path", (("1", "0.5"), ("0.4", "1"))), ("active", (("1.25", "−0.625"), ("−0.5", "1.25"))))):
+        for i in (0, 1):
+            for j in (0, 1):
+                x1, y1, x2, y2 = xs[k] + 50, ys[j], xs[k + 1] - 50, ys[i]
+                f.line(x1, y1 + (0 if i == j else 8 * (i - j)), x2, y2 + (0 if i == j else 8 * (j - i)), colour, 2, arrow=True)
+                t = 0.5 if i == j else 0.24
+                x, y = x1 + t * (x2 - x1), y1 + 8 * (i - j) + t * (y2 - y1 - 16 * (i - j))
+                f.text(x + (0 if i == j else 20), y + (-13 if i == 0 else 15) if i == j else y + (-7 if i > j else 9), m[i][j], colour, 14, "middle" if i == j else "start", bold=True)
+    for k, names in enumerate((("voice", "guitar"), ("track 1", "track 2"), ("voice", "guitar"))):
+        for y, name, value in zip(ys, names, (("6", "4"), ("8", "6.4"), ("6", "4"))[k]):
+            f.rect(xs[k] - 44, y - 22, 88, 44, "ink", "muted", 1.6, r=8)
+            f.text(xs[k], y - 8, name, "ink", 13.5, bold=True)
+            f.text(xs[k], y + 11, value, "ink", 13.5)
+    return f
+
+
+@figure("iv-lost")
+def _():
+    f = Fig(680, 306, "Two planes. On the left, voice to the right and guitar upwards, four parallel lines that run down to the right. On one of them lie the points 6, 4 and 7, 2. On the right, what the two microphones show: all points lie on one diagonal, and each line of the left picture has become a single point.")
+    left = _panel(f, (56, 36, 250, 230), (0, 10), (0, 9.2), 2, (0, 2, 4, 6, 8, 10), (2, 4, 6, 8))
+    right = _panel(f, (410, 36, 250, 230), (0, 13), (0, 11.96), 2, (0, 4, 8, 12), (4, 8))
+    f.text(181, 16, "what was sung and played", "ink", 14, bold=True)
+    f.text(535, 16, "what the microphones show", "ink", 14, bold=True)
+    f.text(181, 296, "voice", "ink", 13)
+    f.text(535, 296, "microphone 1", "ink", 13)
+    right.seg(0, 0, 11.96, 11.96, "muted", 1.4, dash=True)
+    for c, colour in ((3, "muted"), (5.5, "done"), (8, "active"), (10.5, "path")):
+        pts = [(c, 0) if c <= 10 else (10, 2 * (c - 10)), (0, 2 * c) if 2 * c <= 9.2 else (c - 4.6, 9.2)]
+        left.seg(*pts[0], *pts[1], colour, 3.6 if c == 8 else 2.4)
+        f.dot(right.X(c), right.Y(c), colour, 6.5 if c == 8 else 5)
+    for v, g in ((6, 4), (7, 2)):
+        f.dot(left.X(v), left.Y(g), "warn", 5.5)
+        left.label(v, g, f"({v}, {g})", "warn", 13, "start", dx=9, dy=-9, bold=True)
+    right.label(8, 8, "8 and 8", "active", 14, "end", dx=-11, dy=-9, bold=True)
+    f.line(322, 150, 372, 150, "ink", 2.4, arrow=True)
+    return f
+
+
+@figure("iv-ramp")
+def _():
+    f = Fig(640, 268, "On the left a hill with a ramp in the direction 2, 1 and an arrow at right angles to it. On the right the same hill three times as long. A dashed arrow in the direction minus 3, 2 leans far to the left and is not at right angles to the ramp. A second arrow in the direction minus 1, 6 is.")
+    u = 43
+    for x0, k, head in ((30, 1, "before"), (238, 3, "stretched to three times the length")):
+        base = 232
+        P = lambda x, y: (x0 + u * x, base - u * y)
+        lift = 1.2
+        top = (2 * k, 1)
+        foot = 0.6 * k
+        f.poly([P(0.3, 0), P(0.3 + top[0], 1), P(0.3 + top[0] + foot * 1.5, 1), P(0.3 + top[0] + foot * 1.5, 0)], "muted", "muted", 0, closed=True)
+        f.line(*P(0.3, 0), *P(0.3 + top[0], 1), "path", 4, arrow=True)
+        f.line(*P(0.3 + top[0], 1), *P(0.3 + top[0] + foot * 1.5, 1), "muted", 2)
+        mid = (0.3 + top[0] / 2, 0.5)
+        f.text(P(0.3 + top[0] * 0.78, 0)[0], P(0, 0.4 if k == 1 else 0.38)[1], f"({2 * k}, 1)", "path", 14, bold=True)
+        if k == 1:
+            f.line(*P(*mid), *P(mid[0] - 1, mid[1] + 2), "done", 3.4, arrow=True)
+            f.text(*P(mid[0] - 0.95, mid[1] + 2.35), "(−1, 2)", "done", 14, bold=True)
+        else:
+            f.line(*P(*mid), *P(mid[0] - 2.4, mid[1] + 1.6), "warn", 3, dash=True, arrow=True)
+            f.text(*P(mid[0] - 2.3, mid[1] + 1.98), "(−3, 2), wrong", "warn", 14, bold=True)
+            f.line(*P(*mid), *P(mid[0] - 0.37, mid[1] + 2.2), "done", 3.4, arrow=True)
+            f.text(P(mid[0], 0)[0] + 2, P(0, mid[1] + 2.2)[1] + 4, "(−1, 6), right", "done", 14, "start", bold=True)
+        f.text(P(0.3 + (top[0] + foot * 1.5) / 2, 0)[0], base + 20, head, "ink", 14, bold=True)
+    return f
+
+
+@figure("iv-dyes")
+def _():
+    f = Fig(660, 322, "Two planes with the readings at two kinds of light. On the left, 510 and 500: the arrows of the two dyes lie almost on top of each other, and the parallelogram between them is a thin strip. On the right, 480 and 540: the arrows point in very different directions and span a wide parallelogram.")
+    for x0, a, b, names in ((56, (0.80, 0.70), (0.70, 0.69), ("reading at 510", "reading at 500")), (396, (0.20, 0.60), (0.60, 0.10), ("reading at 480", "reading at 540"))):
+        ax = _panel(f, (x0, 40, 246, 236), (0, 1.66), (0, 1.593), 0.5, (0, 0.5, 1, 1.5), (0.5, 1, 1.5))
+        ax.area([(0, 0), a, (a[0] + b[0], a[1] + b[1]), b], "active")
+        _arrow(ax, *a, "warn", width=3)
+        _arrow(ax, *b, "compare", width=3)
+        near = a[0] > 0.5
+        ax.label(*a, "red", "warn", 14, "start" if near else "middle", dx=8 if near else 0, dy=8 if near else -13, bold=True)
+        ax.label(*b, "orange", "compare", 14, "end" if near else "start", dx=-10 if near else 9, dy=-6 if near else -5, bold=True)
+        ax.dot(a[0] + b[0], a[1] + b[1], "ink")
+        ax.label(a[0] + b[0], a[1] + b[1], "one of each", "ink", 13, "end" if near else "start", dx=-10 if near else 10, dy=-8)
+        f.text(x0 + 123, 306, names[0], "ink", 13)
+        f.text(x0, 22, names[1], "ink", 13, "start")
+    return f
+
+
+@figure("iv-lens")
+def _():
+    f = Fig(600, 256, "A flower on the left, a lens in the middle, the sensor on the right. Three rays leave the top of the flower with different slopes, are bent in the lens and meet again in one point on the sensor, below the axis. The distances a and b are marked.")
+    x0, xl, xs, ay = 70, 340, 475, 108
+    h = 58
+    f.line(30, ay, 570, ay, "muted", 1.4)
+    m = (xs - xl) / (xl - x0)
+    for y in (h, 6, -46):
+        f.line(x0, ay - h, xl, ay - y, "active", 2)
+        f.line(xl, ay - y, xs, ay + m * h, "active", 2)
+    f.line(x0, ay, x0, ay - h, "done", 5, arrow=True)
+    f.line(xs, ay, xs, ay + m * h, "done", 5, arrow=True)
+    lens = [(xl + 13 * (1 - (t / 82) ** 2), ay + t) for t in range(-82, 83, 4)]
+    f.poly(lens + [(2 * xl - x, y) for x, y in reversed(lens)], "path", "path", 2, closed=True)
+    f.line(xs + 5, ay - 60, xs + 5, ay + 66, "ink", 3)
+    f.text(x0 - 4, ay - h - 16, "flower", "done", 14, bold=True)
+    f.text(xl, 14, "lens", "path", 14, bold=True)
+    f.text(xs + 5, ay - 72, "sensor", "ink", 14, bold=True)
+    for a, b, s in ((x0, xl, "a"), (xl, xs, "b")):
+        f.line(a + 4, 212, b - 4, 212, "ink", 1.4, arrow=True)
+        f.line(b - 4, 212, a + 4, 212, "ink", 1.4, arrow=True)
+        f.text((a + b) / 2, 230, s, "ink", 15, bold=True)
+    return f
+
+
+@figure("iv-cipher")
+def _():
+    f = Fig(620, 268, "Two rows with the same equation, cipher C equals key K times message P. For the receiver C and K are known and P is looked for: K inverse times C. For the opponent C and P are known and K is looked for: C times P inverse.")
+    for r, (who, known, how) in enumerate((("the receiver", (True, True, False), "P = K⁻¹C"), ("the opponent", (True, False, True), "K = CP⁻¹"))):
+        y = 78 + 124 * r
+        f.text(20, y - 50, who, "ink", 15, "start", bold=True)
+        for k, (name, sub, x) in enumerate((("C", "cipher", 76), ("K", "key", 214), ("P", "message", 344))):
+            colour = "done" if known[k] else "active"
+            f.rect(x - 50, y - 30, 100, 60, colour, colour if not known[k] else "muted", 2.6, dash=not known[k], r=8)
+            f.text(x, y - 9, name, colour, 18, bold=True)
+            f.text(x, y + 13, sub if known[k] else f"{sub} ?", colour, 13)
+        f.text(145, y, "=", "ink", 20, bold=True)
+        f.text(279, y, "·", "ink", 22, bold=True)
+        f.line(406, y, 448, y, "ink", 2.4, arrow=True)
+        f.text(464, y, how, "active", 18, "start", bold=True)
+    return f

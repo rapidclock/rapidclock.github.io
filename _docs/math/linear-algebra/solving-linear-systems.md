@@ -8,7 +8,7 @@ prereqs:
   - /math/linear-algebra/matrix-multiplication/
   - /math/algebra-refresher/systems-of-linear-equations/
 next:
-  - /math/linear-algebra/
+  - /math/linear-algebra/the-inverse/
 ---
 
 ## The problem
