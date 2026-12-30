@@ -11,7 +11,7 @@ prereqs:
   - /math/differential-calculus/exponentials-and-logarithms/
   - /math/differential-calculus/the-second-derivative/
 next:
-  - /math/differential-calculus/
+  - /math/differential-calculus/optimisation-from-words/
 ---
 
 ## The problem

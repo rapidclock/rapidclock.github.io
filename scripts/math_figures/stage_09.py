@@ -3885,3 +3885,381 @@ def _():
     bx.label(0.02, 0.8, "not in the paper", "muted", 12.5, "start", dx=2, dy=-4)
     bx.label(0.02, 0.45, "in the paper", "path", 12.5, "start", dx=2, bold=True)
     return f
+
+
+# -- 9.12 optimisation from words ------------------------------
+
+
+@figure("opt-concert")
+def _():
+    f = Fig(680, 310, "Two panels over the price of a ticket from 10 to 30 dollars. Left: two hill-shaped curves. The takings have their top of 4,500 dollars at a price of 15. The money left over has its top of 3,380 dollars at a price of 17. Both reach 0 at 30. Right: the margin climbs from 60 per cent at 10 dollars to 87 per cent at 30 dollars, where a hollow dot carries the words: nobody comes.")
+    ax = _panel(f, (60, 40, 330, 216), (10, 30), (0, 5000), (5, 1000), (10, 15, 20, 25, 30), (0, 1000, 2000, 3000, 4000, 5000), _thousands)
+    ax.label(10, 5000, "dollars in one evening", "ink", 13, "start", dx=8, dy=-14)
+    ax.label(30, 0, "price of a ticket", "ink", 13, "end", dy=33)
+    t = lambda p: p * (600 - 20 * p)  # noqa: E731
+    s = lambda p: (p - 4) * (600 - 20 * p)  # noqa: E731
+    ax.plot(t, "path", 3, domain=(10, 30))
+    ax.plot(s, "done", 3, domain=(10, 30))
+    ax.dot(15, 4500, "path")
+    ax.label(15, 4500, "takings: 15", "path", 13, "start", dx=8, dy=-12, bold=True)
+    ax.dot(17, 3380, "done")
+    ax.label(17, 3380, "left over: 17", "done", 13, "middle", dx=-6, dy=20, bold=True)
+    bx = _panel(f, (456, 40, 200, 216), (10, 30), (0, 100), (5, 20), (10, 15, 20, 25, 30), (0, 20, 40, 60, 80, 100))
+    bx.label(10, 100, "margin in per cent", "ink", 13, "start", dx=8, dy=-14)
+    bx.label(30, 0, "price of a ticket", "ink", 13, "end", dy=33)
+    bx.plot(lambda p: 100 * (p - 4) / p, "warn", 3, domain=(10, 30))
+    bx.dot(30, 100 * 26 / 30, "warn", hollow=True)
+    bx.label(30, 100 * 26 / 30, "nobody comes", "warn", 13, "end", dx=0, dy=24, bold=True)
+    return f
+
+
+@figure("opt-cans")
+def _():
+    f = Fig(640, 290, "Four cans standing side by side on one line, drawn to the same scale. The first is 81 millimetres wide and 81 tall. The second is 75 wide and 96 tall. The third is 71 wide and 108 tall. The fourth is 73 wide and 110 tall and has a rim at the top and at the bottom.")
+    k = 1.55
+    base = 214
+    for i, (w, h, one, two, colour) in enumerate(((81.49, 81.49, "metal in", "the can", "path"), (75.2, 95.7, "metal", "bought", "path"), (70.8, 108.1, "bought, lids", "thicker", "path"), (73, 110, "on the", "shelf", "warn"))):
+        cx = 88 + i * 155
+        x0, x1, top = cx - w * k / 2, cx + w * k / 2, base - h * k
+        ry = 9
+        side = [(x0, top), (x0, base)] + [(cx - w * k / 2 * math.cos(math.radians(a)), base + ry * math.sin(math.radians(a))) for a in range(0, 181, 6)] + [(x1, top)]
+        f.poly(side, colour, colour, 2, closed=True)
+        lid = [(cx + w * k / 2 * math.cos(math.radians(a)), top + ry * math.sin(math.radians(a))) for a in range(0, 360, 6)]
+        f.poly(lid, colour, None, 2, closed=True)
+        f.text(cx, (top + base) / 2 + 4, f"{show(w, 0)} × {show(h, 0)}", "ink", 14, bold=True)
+        f.text(cx, base + 34, one, "ink", 13)
+        f.text(cx, base + 52, two, "ink", 13)
+    return f
+
+
+@figure("opt-tug")
+def _():
+    f = Fig(660, 340, "Three curves against the number of days between two cleanings, from 0 to 45. A straight line climbs from 0 to 225. A falling curve comes down from above. They cross at 18 days, at 90 dollars each. Their sum has its lowest point there, 180 dollars. At 9 days and at 36 days the sum is 225, and a dashed level line joins the two points.")
+    ax = _panel(f, (60, 36, 570, 250), (0, 45), (0, 320), (5, 40), tuple(range(0, 46, 9)), tuple(range(0, 321, 80)))
+    ax.label(0, 320, "dollars a day", "ink", 13, "start", dx=8, dy=-14)
+    ax.label(45, 0, "days between two cleanings", "ink", 13, "end", dy=33)
+    ax.plot(lambda t: 5 * t, "done", 2.5, domain=(0, 45))
+    ax.plot(lambda t: 1620 / t, "compare", 2.5, domain=(5.07, 45))
+    ax.plot(lambda t: 5 * t + 1620 / t, "path", 3.2, domain=(5.63, 45))
+    ax.seg(9, 225, 36, 225, "ink", 1.3, dash=True)
+    ax.seg(18, 0, 18, 180, "ink", 1.3, dash=True)
+    for t in (9, 36):
+        ax.dot(t, 225, "ink")
+        ax.seg(t, 0, t, 225, "ink", 1.1, dash=True)
+    ax.dot(18, 90, "ink")
+    ax.dot(18, 180, "warn")
+    ax.label(18, 180, "best: 90 + 90 = 180", "warn", 13, "start", dx=8, dy=20, bold=True)
+    ax.label(27, 225, "both 225", "ink", 12.5, "middle", dy=-9)
+    ax.label(41, 205, "dust", "done", 13, "start", dx=2, dy=20, bold=True)
+    ax.label(41, 1620 / 41, "cleaning", "compare", 13, "middle", dy=-11, bold=True)
+    ax.label(43, 5 * 43 + 1620 / 43, "sum", "path", 13, "end", dx=-10, dy=-8, bold=True)
+    return f
+
+
+@figure("opt-log")
+def _():
+    f = Fig(620, 310, "Two panels. Left: a circle with a rectangle inside it, higher than wide, whose corners lie on the circle. A dashed diagonal is divided into three equal parts by two dots. From one dot a line at a right angle goes to one corner, from the other dot to the opposite corner. Right: the strength of the beam against its width from 0 to 30 centimetres. It climbs to 10,392 at 17.3 and falls to 0 at 30. A second dot at 21.2 marks the square beam.")
+    cx, cy, r = 146, 156, 116
+    f.circle(cx, cy, r, "ink", "muted", 2)
+    w, h = 1 / math.sqrt(3), math.sqrt(2 / 3)
+    P = [(cx - r * w, cy + r * h), (cx + r * w, cy + r * h), (cx + r * w, cy - r * h), (cx - r * w, cy - r * h)]
+    f.poly(P, "path", "path", 2.4, closed=True)
+    a, c = P[0], P[2]
+    f.line(a[0], a[1], c[0], c[1], "ink", 1.6, dash=True)
+    m1 = (a[0] + (c[0] - a[0]) / 3, a[1] + (c[1] - a[1]) / 3)
+    m2 = (a[0] + 2 * (c[0] - a[0]) / 3, a[1] + 2 * (c[1] - a[1]) / 3)
+    f.line(m1[0], m1[1], P[1][0], P[1][1], "warn", 2)
+    f.line(m2[0], m2[1], P[3][0], P[3][1], "warn", 2)
+    for m in (m1, m2):
+        f.dot(m[0], m[1], "warn")
+    f.text(cx, cy + r * h + 14, "*w*", "path", 14, bold=True)
+    f.text(cx - r * w - 13, cy + 5, "*h*", "path", 14, bold=True)
+    f.text(cx, 24, "30 cm across", "ink", 13)
+    ax = _panel(f, (348, 40, 250, 216), (0, 30), (0, 12000), (5, 2000), (0, 10, 20, 30), (0, 4000, 8000, 12000), _thousands)
+    ax.label(0, 12000, "strength", "ink", 13, "start", dx=8, dy=-14)
+    ax.label(30, 0, "width in centimetres", "ink", 13, "end", dy=33)
+    g = lambda x: x * (900 - x * x)  # noqa: E731
+    ax.plot(g, "path", 3, domain=(0, 30))
+    b = 30 / math.sqrt(3)
+    ax.seg(b, 0, b, g(b), "ink", 1.3, dash=True)
+    ax.dot(b, g(b), "warn")
+    ax.label(b, g(b), "17.3", "warn", 13, "middle", dy=-13, bold=True)
+    q = 30 / math.sqrt(2)
+    ax.dot(q, g(q), "ink")
+    ax.label(q, g(q), "square", "ink", 13, "start", dx=10, dy=-3)
+    return f
+
+
+def _wood912(x):
+    """Hours from the hiker to the hut when the path enters the wood at x."""
+    return math.hypot(2, x) / 5 + math.hypot(1.5, 4 - x) / 2.5
+
+
+@figure("opt-wood")
+def _():
+    f = Fig(690, 350, "Left: a map. The hiker stands at the lower left, 2 kilometres below the edge of a wood. The hut lies at the upper right, 1.5 kilometres beyond the edge and 4 kilometres along. A dashed straight line joins them. The best path runs flatter through the meadow, meets the edge at 3.29 kilometres and climbs steeply through the wood. The angles alpha and beta lie between the path and the perpendicular to the edge. Right: the time in minutes against the place of entry from 0 to 4. The curve falls from 127 to 86 at 3.29 and rises a little.")
+    k = 82
+    x0, ye = 34, 146
+    f.rect(x0 - 14, ye - 1.7 * k, 4.32 * k, 1.7 * k, "done", "done", 0.8)
+    f.line(x0 - 14, ye, x0 - 14 + 4.32 * k, ye, "ink", 2)
+    A, B, E = (x0, ye + 2 * k), (x0 + 4 * k, ye - 1.5 * k), (x0 + 3.291 * k, ye)
+    f.line(A[0], A[1], B[0], B[1], "muted", 1.8, dash=True)
+    f.line(A[0], A[1], E[0], E[1], "path", 3)
+    f.line(E[0], E[1], B[0], B[1], "path", 3)
+    f.line(E[0], ye - 78, E[0], ye + 78, "ink", 1.3, dash=True)
+    for p, c in ((A, "ink"), (E, "warn"), (B, "ink")):
+        f.dot(p[0], p[1], c)
+    f.text(A[0] + 8, A[1] + 20, "hiker", "ink", 13, "start", bold=True)
+    f.text(B[0] - 10, B[1] - 2, "hut", "ink", 13, "end", bold=True)
+    f.text(x0, ye - 112, "wood: 2.5 km/h", "ink", 13, "start")
+    f.text(x0 + 4.1 * k, ye + 128, "meadow: 5 km/h", "ink", 13, "end")
+    f.text(E[0] - 24, ye + 46, "*α*", "warn", 15, bold=True)
+    f.text(E[0] + 12, ye - 54, "*β*", "warn", 15, bold=True)
+    ax = _panel(f, (456, 40, 210, 226), (0, 4), (80, 130), (1, 10), (0, 1, 2, 3, 4), (80, 90, 100, 110, 120, 130))
+    ax.label(0, 130, "minutes", "ink", 13, "start", dx=8, dy=-14)
+    ax.label(4, 80, "entry, km along", "ink", 13, "end", dy=33)
+    ax.plot(lambda x: 60 * _wood912(x), "path", 3, domain=(0, 4))
+    s = 8 / 3.5
+    ax.dot(s, 60 * _wood912(s), "muted")
+    ax.label(s, 60 * _wood912(s), "straight line", "ink", 12.5, "start", dx=2, dy=-12)
+    ax.dot(3.291, 60 * _wood912(3.291), "warn")
+    ax.label(3.291, 60 * _wood912(3.291), "3.29: 86.0", "warn", 13, "middle", dx=-14, dy=20, bold=True)
+    return f
+
+
+@figure("opt-cable")
+def _():
+    f = Fig(660, 470, "Upper part: a map. The fish farm lies 600 metres below the straight coast. A cable runs through the water to a landing point 250 metres along the coast and from there along the coast to the transformer at 1,500 metres. A shaded band on the coast from 150 to 350 metres marks rocks. Lower part: the cost in thousands of dollars against the landing point from 0 to 1,500. It falls from 153 to 147 at 250 and rises to 210. The band from 150 to 350 is shaded, and the curve has dots at its two edges, both near 148.")
+    X = lambda m: 62 + m * 0.37  # noqa: E731
+    yc = 40
+    f.rect(X(-130), yc, 0.37 * 1720, 150, "new", "new", 0.8)
+    f.line(X(-130), yc, X(1590), yc, "ink", 2.4)
+    f.rect(X(150), yc - 7, 0.37 * 200, 14, "warn", "warn", 1)
+    fy = yc + 0.2 * 600
+    f.line(X(0), yc, X(0), fy, "ink", 1.2, dash=True)
+    f.line(X(0), fy, X(250), yc, "path", 3)
+    f.line(X(250), yc, X(1500), yc, "path", 4.5)
+    f.dot(X(0), fy, "ink", 6)
+    f.dot(X(1500), yc, "ink", 6)
+    f.dot(X(250), yc, "done", 5)
+    f.text(X(0) + 12, fy + 8, "fish farm", "ink", 13, "start", bold=True)
+    f.text(X(1500), yc - 16, "transformer", "ink", 13, "end", bold=True)
+    f.text(X(250), yc - 16, "rocks", "warn", 13, bold=True)
+    f.text(X(0) - 6, yc + 62, "600", "ink", 13, "end")
+    f.text(X(170), yc + 62, "650 m in the sea", "path", 13, "start", bold=True)
+    f.text(X(860), yc + 22, "1,250 m along the coast", "path", 13, bold=True)
+    c = lambda x: (130 * math.hypot(x, 600) + 50 * (1500 - x)) / 1000  # noqa: E731
+    ax = _panel(f, (62, 232, 0.37 * 1500, 186), (0, 1500), (140, 220), (100, 10), (0, 250, 500, 750, 1000, 1250, 1500), (140, 160, 180, 200, 220))
+    ax.area([(150, 140), (350, 140), (350, 220), (150, 220)], "warn")
+    ax.label(0, 220, "thousand dollars", "ink", 13, "start", dx=8, dy=-12)
+    ax.label(1500, 140, "landing point in metres", "ink", 13, "end", dy=33)
+    ax.plot(c, "path", 3, domain=(0, 1500))
+    ax.dot(250, c(250), "done")
+    ax.label(250, c(250), "147.0", "done", 13, "middle", dy=-13, bold=True)
+    for x, s, an, dx in ((150, "147.9", "end", -6), (350, "147.8", "start", 6)):
+        ax.dot(x, c(x), "warn")
+        ax.label(x, c(x), s, "warn", 13, an, dx=dx, dy=-14, bold=True)
+    return f
+
+
+@figure("opt-pipe")
+def _():
+    f = Fig(640, 340, "Three curves against the inside diameter from 0.8 to 1.8 decimetres. The price of the pipe is a line that climbs from 4,000 to 9,000 dollars. The price of the electricity falls steeply from above to about 200. Their sum has a valley of 7,560 at 1.26. Four dots on the sum mark the sizes in the shop: 11,274 at 0.9, 7,984 at 1.1, 7,561 at 1.25 and 8,381 at 1.6.")
+    ax = _panel(f, (68, 36, 540, 250), (0.8, 1.8), (0, 14000), (0.1, 2000), (0.8, 1.0, 1.2, 1.4, 1.6, 1.8), tuple(range(0, 14001, 2000)), _thousands)
+    ax.label(0.8, 14000, "dollars in 15 years", "ink", 13, "start", dx=8, dy=-14)
+    ax.label(1.8, 0, "inside diameter in decimetres", "ink", 13, "end", dy=33)
+    ax.plot(lambda d: 5000 * d, "done", 2.5, domain=(0.8, 1.8))
+    ax.plot(lambda d: 4000 / d**5, "compare", 2.5, domain=(0.8, 1.8))
+    k = lambda d: 5000 * d + 4000 / d**5  # noqa: E731
+    ax.plot(k, "path", 3.2, domain=(0.836, 1.8))
+    for d, s, an, dx, dy in ((0.9, "0.9", "start", 9, -4), (1.1, "1.1", "start", 3, -13), (1.25, "1.25", "middle", 3, -14), (1.6, "1.6", "middle", -4, -14)):
+        ax.dot(d, k(d), "warn" if d == 1.25 else "ink")
+        ax.label(d, k(d), s, "warn" if d == 1.25 else "ink", 13, an, dx=dx, dy=dy, bold=True)
+    ax.label(1.7, 8500, "pipe", "done", 13, "middle", dx=12, dy=20, bold=True)
+    ax.label(1.55, 4000 / 1.55**5, "electricity", "compare", 13, "middle", dy=-13, bold=True)
+    ax.label(1.0, 9000, "sum", "path", 13, "start", dx=10, dy=-6, bold=True)
+    return f
+
+
+@figure("opt-corner")
+def _():
+    f = Fig(690, 330, "Left: the corner from above. A passage 1.6 metres wide comes from the left and meets a passage 0.9 metres wide that goes up. A pipe touches the inner corner, the outer wall below and the outer wall on the right. Its angle with the wide passage is theta. Right: the room for a pipe against theta from 15 to 80 degrees. The curve has a valley of 3.49 metres at 50.5 degrees. A dashed level line at 4 metres cuts it at 33 and 66 degrees, and one at 3.4 metres stays below it.")
+    k = 82
+    ox, oy = 262, 278
+    wide, slim = 1.6 * k, 0.9 * k
+    f.poly([(20, oy), (ox, oy), (ox, 24)], "ink", None, 3)
+    f.poly([(20, oy - wide), (ox - slim, oy - wide), (ox - slim, 24)], "ink", None, 3)
+    th = math.atan((1.6 / 0.9) ** (1 / 3))
+    c = (ox - slim, oy - wide)
+    low = (c[0] - wide / math.tan(th), oy)
+    top = (ox, c[1] - slim * math.tan(th))
+    f.line(low[0], low[1], top[0], top[1], "path", 5)
+    f.dot(c[0], c[1], "warn", 5)
+    f.arc(low[0], low[1], 34, 0, math.degrees(th), "warn", 2)
+    f.text(low[0] + 48, low[1] - 15, "*θ*", "warn", 15, bold=True)
+    f.line(40, oy - 4, 40, oy - wide + 4, "ink", 1.3, arrow=True)
+    f.line(40, oy - wide + 4, 40, oy - 4, "ink", 1.3, arrow=True)
+    f.text(48, oy - wide / 2 + 4, "1.6 m", "ink", 13, "start")
+    f.line(ox - slim + 4, 42, ox - 4, 42, "ink", 1.3, arrow=True)
+    f.line(ox - 4, 42, ox - slim + 4, 42, "ink", 1.3, arrow=True)
+    f.text(ox - slim / 2, 32, "0.9 m", "ink", 13)
+    ax = _panel(f, (376, 40, 290, 226), (15, 80), (3, 6), (5, 0.5), (20, 30, 40, 50, 60, 70, 80), (3, 4, 5, 6))
+    ax.label(15, 6, "room in metres", "ink", 13, "start", dx=8, dy=-14)
+    ax.label(80, 3, "angle *θ* in degrees", "ink", 13, "end", dy=33)
+    room = lambda t: 1.6 / math.sin(math.radians(t)) + 0.9 / math.cos(math.radians(t))  # noqa: E731
+    ax.plot(room, "path", 3, domain=(19.2, 77.9))
+    ax.seg(15, 4, 80, 4, "warn", 1.6, dash=True)
+    ax.seg(15, 3.4, 80, 3.4, "done", 1.6, dash=True)
+    ax.label(80, 4, "4 m", "warn", 13, "end", dx=-4, dy=-9, bold=True)
+    ax.label(80, 3.4, "3.4 m", "done", 13, "end", dx=-4, dy=17, bold=True)
+    b = math.degrees(th)
+    ax.dot(b, room(b), "ink")
+    ax.label(b, room(b), "narrowest: 3.49", "ink", 13, "middle", dy=27, bold=True)
+    return f
+
+
+@figure("opt-gutter")
+def _():
+    f = Fig(640, 410, "Upper part: three cross-sections made from the same strip. Upright walls 7.5 high on a base of 15, area 112.5. A base of 10 with two walls of 10 at 60 degrees, area 129.9. A half circle, area 143.2. Lower part: the area against the angle from 0 to 120 degrees for walls that are thirds. It climbs from 0 to 129.9 at 60 degrees and falls. At 90 degrees it is 100.")
+    k = 6.4
+    y = 132
+    f.poly([(40, y - 7.5 * k), (40, y), (40 + 15 * k, y), (40 + 15 * k, y - 7.5 * k)], "path", None, 4)
+    f.text(40 + 7.5 * k, y - 20, "112.5", "ink", 14, bold=True)
+    s3 = math.sqrt(3) / 2
+    cx = 320
+    f.poly([(cx - 10 * k, y - 10 * s3 * k), (cx - 5 * k, y), (cx + 5 * k, y), (cx + 10 * k, y - 10 * s3 * k)], "warn", None, 4)
+    f.text(cx, y - 20, "129.9", "ink", 14, bold=True)
+    r = 30 / math.pi * k
+    f.arc(546, y - r, r, 180, 360, "path", 4)
+    f.text(546, y - 20, "143.2", "ink", 14, bold=True)
+    for x, s in ((40 + 7.5 * k, "upright walls"), (cx, "walls at 60 degrees"), (546, "half circle")):
+        f.text(x, 30, s, "ink", 13)
+    ax = _panel(f, (68, 186, 540, 172), (0, 120), (0, 150), (10, 25), (0, 30, 60, 90, 120), (0, 50, 100, 150))
+    ax.label(0, 150, "area in cm²", "ink", 13, "start", dx=8, dy=-12)
+    ax.label(120, 0, "angle of the walls in degrees", "ink", 13, "end", dy=33)
+    g = lambda t: 100 * math.sin(math.radians(t)) * (1 + math.cos(math.radians(t)))  # noqa: E731
+    ax.plot(g, "path", 3, domain=(0, 120))
+    ax.dot(60, g(60), "warn")
+    ax.label(60, g(60), "60°: 129.9", "warn", 13, "middle", dy=20, bold=True)
+    ax.dot(90, 100, "ink")
+    ax.label(90, 100, "90°: 100", "ink", 13, "start", dx=9, dy=-6)
+    return f
+
+
+@figure("opt-queue")
+def _():
+    f = Fig(620, 310, "The cost of a day in dollars against the spare capacity from 0 to 60 requests a second. The curve comes down from above, has its lowest point of 80 at 20 and climbs slowly to 133 at 60. The dashed line for the spare capacity climbs from 0, and the dashed curve for the waiting falls. An arrow at the left edge says: at a spare capacity of 1 the cost is 794.")
+    ax = _panel(f, (56, 36, 530, 220), (0, 60), (0, 250), (5, 50), (0, 10, 20, 30, 40, 50, 60), (0, 50, 100, 150, 200, 250))
+    ax.label(0, 250, "dollars a day", "ink", 13, "start", dx=8, dy=-14)
+    ax.label(60, 0, "spare capacity, requests a second", "ink", 13, "end", dy=33)
+    ax.plot(lambda s: 2 * s, "done", 2, domain=(0, 60), dash=True)
+    ax.plot(lambda s: 800 / s, "compare", 2, domain=(3.2, 60), dash=True)
+    ax.plot(lambda s: 2 * s + 800 / s, "path", 3.2, domain=(3.3, 60))
+    ax.dot(20, 80, "warn")
+    ax.label(20, 80, "best: 20", "warn", 13, "middle", dy=-14, bold=True)
+    ax.label(60, 100, "spare capacity", "done", 13, "end", dx=-2, dy=16, bold=True)
+    ax.label(48, 800 / 48, "waiting", "compare", 13, "middle", dy=-11, bold=True)
+    ax.label(56, 2 * 56 + 800 / 56, "sum", "path", 13, "end", dx=-6, dy=-8, bold=True)
+    ax.label(5, 222, "far above the picture: 794 at a spare capacity of 1", "ink", 12.5, "start", dx=14)
+    return f
+
+
+@figure("opt-river")
+def _():
+    f = Fig(690, 400, "Two maps with a river drawn as a level line. Left: the first village lies 3 kilometres above it, the second 5 kilometres above it and 6 kilometres farther along. Two pipes meet at the pump at 2.25 kilometres. A dashed line leads on from the pump to the mirror image of the second village below the river. Right: the same villages. One pipe goes up from the river at 1.27 kilometres to a fork 2.27 kilometres above it, where it splits into two pipes.")
+    k = 38
+    for i in (0, 1):
+        x0 = 44 + i * 344
+        yr = 224
+        f.line(x0 - 26, yr, x0 + 6 * k + 30, yr, "new", 5)
+        A, B = (x0, yr - 3 * k), (x0 + 6 * k, yr - 5 * k)
+        f.line(A[0], A[1], A[0], yr, "ink", 1.1, dash=True)
+        f.line(B[0], B[1], B[0], yr, "ink", 1.1, dash=True)
+        f.text(A[0] - 7, yr - 1.5 * k + 4, "3", "ink", 13, "end")
+        f.text(B[0] + 7, yr - 2.5 * k + 4, "5", "ink", 13, "start")
+        if i == 0:
+            P, M = (x0 + 2.25 * k, yr), (B[0], yr + 3.9 * k)
+            f.line(P[0], P[1], A[0], A[1], "path", 3)
+            f.line(P[0], P[1], B[0], B[1], "path", 3)
+            e = (P[0] + 3.75 * k * 0.78, yr + 5 * k * 0.78)
+            f.line(P[0], P[1], e[0], e[1], "muted", 2, dash=True, arrow=True)
+            f.dot(P[0], P[1], "warn", 6)
+            f.text(P[0] - 4, yr + 22, "pump at 2.25", "warn", 13, "end", bold=True)
+            f.text(e[0] - 14, e[1] - 6, "to the mirror image", "ink", 12.5, "end")
+            f.text(x0 + 3 * k, 22, "two pipes: 10 km", "ink", 14, bold=True)
+        else:
+            J, P = (x0 + 1.268 * k, yr - 2.268 * k), (x0 + 1.268 * k, yr)
+            f.line(P[0], P[1], J[0], J[1], "path", 3)
+            f.line(J[0], J[1], A[0], A[1], "path", 3)
+            f.line(J[0], J[1], B[0], B[1], "path", 3)
+            f.dot(P[0], P[1], "warn", 6)
+            f.dot(J[0], J[1], "done", 5)
+            f.text(J[0] + 12, J[1] + 16, "fork", "done", 13, "start", bold=True)
+            f.text(P[0], yr + 22, "pump", "warn", 13, "middle", bold=True)
+            f.text(x0 + 3 * k, 22, "with a fork: 9.2 km", "ink", 14, bold=True)
+        for p in (A, B):
+            f.dot(p[0], p[1], "ink", 6)
+    return f
+
+
+@figure("opt-flats")
+def _():
+    f = Fig(600, 310, "The chance to get the best flat against the number of flats that are refused, from 0 to 9. Nine dots: 0.283, 0.366, 0.399, 0.398, 0.373, 0.327, 0.265, 0.189 and 0.1 for 1 to 9 refused flats. At 0 the chance is 0.1. A thin curve for a large number of flats starts at 0, has its top at 3.68 and falls to 0 at 10.")
+    ax = _panel(f, (56, 36, 510, 220), (0, 10), (0, 0.5), (1, 0.1), tuple(range(11)), (0, 0.1, 0.2, 0.3, 0.4, 0.5))
+    ax.label(0, 0.5, "chance to get the best", "ink", 13, "start", dx=8, dy=-14)
+    ax.label(10, 0, "flats refused at the start, out of 10", "ink", 13, "end", dy=33)
+    ax.plot(lambda r: 0 if r <= 0 else -(r / 10) * math.log(r / 10), "muted", 2, domain=(0, 10))
+    p = [0.1] + [r / 10 * sum(1 / j for j in range(r, 10)) for r in range(1, 10)]
+    for r, v in enumerate(p):
+        ax.dot(r, v, "warn" if r == 3 else "path")
+    ax.label(3, p[3], "3: 0.399", "warn", 13, "middle", dy=-14, bold=True)
+    ax.label(8, 0.8 * math.log(1.25), "many flats", "ink", 12.5, "end", dx=-8, dy=8)
+    return f
+
+
+def _save912(t):
+    """Time and energy (in units of 10) for a minute of work in the paper's model, omega = 1/2, mu = 300."""
+    a, b = 5, 1 - 16 / 300
+    time = t / ((t - a) * (b - t / 600))
+    fails = time / 300
+    compute = 1 + fails * (5 + (t * t - 100) / (2 * t) + 50 / (2 * t))
+    disk = 10 / (t - a) + fails * (10 + 100 / (2 * t))
+    return time, time + compute + 10 * disk
+
+
+@figure("opt-checkpoint")
+def _():
+    f = Fig(680, 430, "Upper part: a time line with three periods. Each period is a long bar for work and a short bar for the checkpoint. In the third period a failure strikes, and an arrow leads back to the last checkpoint: the work since then is done again. Lower part, left: the time for a minute of work against the period from 20 to 250 minutes. It has its lowest point of 1.286 at 53 minutes. Right: the energy. It has its lowest point of 4.05 at 128 minutes.")
+    y = 50
+    x = 40
+    for i in range(3):
+        w = 150 if i < 2 else 104
+        f.rect(x, y, w, 30, "path", "path", 1.5)
+        f.text(x + w / 2, y + 20, "work", "ink", 13)
+        if i < 2:
+            f.rect(x + w, y, 34, 30, "compare", "compare", 1.5)
+            f.text(x + w + 17, y + 20, "C", "ink", 13, bold=True)
+            x += w + 34
+    fx = x + 104
+    f.line(fx, y - 16, fx, y + 46, "warn", 3)
+    f.text(fx + 8, y - 6, "failure", "warn", 13, "start", bold=True)
+    f.rect(fx + 10, y, 60, 30, "ink", "muted", 1.5)
+    f.text(fx + 40, y + 20, "D + R", "ink", 12.5)
+    f.line(fx, y + 58, x + 4, y + 58, "warn", 2, arrow=True)
+    f.text((x + fx) / 2, y + 76, "done again", "warn", 13, bold=True)
+    f.brace(40, 224, y + 36, "one period *T*", "ink")
+    ax = _panel(f, (56, 186, 270, 186), (0, 250), (1, 2.2), (50, 0.2), (50, 100, 150, 200, 250), (1, 1.4, 1.8, 2.2), _one)
+    bx = _panel(f, (386, 186, 270, 186), (0, 250), (3, 9), (50, 1), (50, 100, 150, 200, 250), (3, 5, 7, 9))
+    ax.label(0, 2.2, "time for a minute of work", "ink", 13, "start", dx=8, dy=-12)
+    bx.label(0, 9, "energy for a minute of work", "ink", 13, "start", dx=8, dy=-12)
+    for q in (ax, bx):
+        q.label(250, 1 if q is ax else 3, "period in minutes", "ink", 13, "end", dy=33)
+    ax.plot(lambda t: _save912(t)[0], "path", 3, domain=(20, 250))
+    bx.plot(lambda t: _save912(t)[1], "warn", 3, domain=(22, 250))
+    ax.dot(53.3, _save912(53.3)[0], "path")
+    ax.label(53.3, _save912(53.3)[0], "53", "path", 13, "middle", dy=-13, bold=True)
+    bx.dot(128.1, _save912(128.1)[1], "warn")
+    bx.label(128.1, _save912(128.1)[1], "128", "warn", 13, "middle", dy=-13, bold=True)
+    bx.dot(53.3, _save912(53.3)[1], "path")
+    bx.label(53.3, _save912(53.3)[1], "53: a fifth more", "path", 13, "start", dx=8, dy=-6, bold=True)
+    return f

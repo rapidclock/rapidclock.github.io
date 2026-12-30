@@ -1099,6 +1099,56 @@ function best(p) {
   };
 }
 
+// A cost that grows with x and a cost that shrinks with x, and their sum.
+function tug(p) {
+  const a = num(p.a, 0.3, 0.05, 1);
+  const b = num(p.b, 10, 2, 20);
+  const m = Math.round(num(p.m, 1, 1, 2));
+  const x = num(p.x, 3, 0.5, 10);
+  const up = (t) => a * t ** m;
+  const down = (t) => b / t;
+  const f = (t) => up(t) + down(t);
+  const best = (b / (m * a)) ** (1 / (m + 1));
+  const from = 0.05;
+  const seen = (y) => y <= VIEW.y[1];
+  const prims = [
+    ...curve("up", up, "done", { width: 2.2, from: 0, to: 10 }),
+    ...curve("down", down, "compare", { width: 2.2, from, to: 10 }),
+    ...curve("sum", f, "path", { width: 3.4, from, to: 10 }),
+    { k: "text", id: "eq", x: BOX.x + 8, y: BOX.y + 14, text: `${show(a)}·${m === 1 ? "x" : "x²"} + ${show(b)}/x`, size: 14, variant: "mono", state: "path", anchor: "start" },
+  ];
+  if (best <= 10 && seen(f(best))) {
+    prims.push(segment("sb", best, 0, best, f(best), "warn", { width: 1.6, dashed: true }));
+    prims.push({ k: "dot", id: "best", x: sx(best), y: sy(f(best)), r: 6, state: "warn" });
+    prims.push({ k: "text", id: "bn", x: sx(best), y: sy(0) + 36, text: `best ${show(best)}`, size: 13, variant: "mono", state: "warn", anchor: "middle" });
+  }
+  if (seen(f(x))) {
+    prims.push(segment("sx", x, 0, x, f(x), "active", { width: 1.6, dashed: true }));
+    prims.push({ k: "dot", id: "here", x: sx(x), y: sy(f(x)), r: 6, state: "active" });
+  }
+  if (seen(up(x))) prims.push({ k: "dot", id: "pu", x: sx(x), y: sy(up(x)), r: 4.5, state: "done" });
+  if (seen(down(x))) prims.push({ k: "dot", id: "pd", x: sx(x), y: sy(down(x)), r: 4.5, state: "compare" });
+  const [A, B] = [up(x), down(x)];
+  const gain = m * A;
+  const more = (100 * (f(x) - f(best))) / f(best);
+  let text = `At x = ${show(x)} the growing part costs ${show(A)} and the shrinking part ${show(B)}, together ${show(A + B)}. `;
+  text += `If x grows by 1 per cent, the first part grows by ${m} per cent and the second falls by 1 per cent: ${show(gain / 100, 4)} more against ${show(B / 100, 4)} less. `;
+  if (more < 0.02) text += "The two changes almost cancel, so no other place is noticeably better. ";
+  else text += gain < B ? "The saving is larger, so the sum is still falling. " : "The extra cost is larger, so the sum is rising again. ";
+  text += `The best place is ${show(best)}, with ${show(up(best))} and ${show(down(best))}. `;
+  if (more >= 0.02) text += `Here you pay ${show(more, 1)} per cent more than there.`;
+  else text += m === 1 ? "The two parts are equal." : "The second part is twice the first.";
+  return {
+    prims,
+    caption: text,
+    panels: [
+      { label: "growing part", value: show(A), state: "done" },
+      { label: "shrinking part", value: show(B), state: "compare" },
+      { label: "more than the best", value: `${show(more, 1)} %`, state: "warn" },
+    ],
+  };
+}
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -1199,6 +1249,11 @@ const FAMILIES = {
     title: "Candidates for the largest and the smallest value on a range",
     fields: [slider("curve", "curve, 1 to 5", 1, 5, 1, 1), slider("a", "left edge", -10, 0, 0.1, -8), slider("b", "right edge", 1, 10, 0.1, 7)],
     build: best,
+  },
+  tug: {
+    title: "Two costs that pull in opposite directions",
+    fields: [slider("x", "your choice, x", 0.5, 10, 0.1, 3), slider("a", "growing cost", 0.05, 1, 0.05, 0.3), slider("b", "shrinking cost", 2, 20, 1, 10), slider("m", "power of the growing part", 1, 2, 1, 1)],
+    build: tug,
   },
   columns: {
     title: "An area between two staircases",

@@ -218,6 +218,10 @@
 - term: "constant term"
   home: /math/functions/polynomial-functions/
   definition: "The part of a polynomial without the variable. It is the value at zero."
+- term: "constraint"
+  also: ["constraints"]
+  home: /math/differential-calculus/optimisation-from-words/
+  definition: "An equation or a limit that ties the free quantities of a problem together, such as a volume that a can must hold. Each equation of this kind lets you remove one letter before you differentiate."
 - term: "continuous"
   auto: false
   home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
@@ -723,6 +727,11 @@
   also: ["numerators"]
   home: /math/algebra-refresher/fractions-ratios-percentages/
   definition: "The top number of a fraction. It says how many of the equal parts you have."
+- term: "objective function"
+  also: ["objective"]
+  auto: false
+  home: /math/differential-calculus/optimisation-from-words/
+  definition: "The one number, with its unit, that is to be as large or as small as possible, written as a function of what may be chosen."
 - term: "odd function"
   also: ["odd functions", "odd"]
   auto: false

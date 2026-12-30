@@ -1774,3 +1774,118 @@ def _(a):
         ok = ok and rounds_to(lower, g1) and rounds_to(exp(2 * lower) - 1, r1) and rounds_to(upper, g2) and rounds_to(exp(2 * upper) - 1, r2)
     a("paper, two solutions", ok and close(users(300), 0.17) and rounds_to(1.165 / 0.154, "7.6") and rounds_to(100 * (0.531 / 0.470 - 1), "13"), says="| 300 | 0.327 | 0.92 | 0.726 | 3.3 |")
     a("paper, the claims", rounds_to(e - 1, "1.72") and rounds_to(0.15 * 60 / 0.034, "265") and rounds_to(1 / e, "0.368") and rounds_to(60 / (e * 0.034), "649"), says="0.15 is 265 users, and not 324.")
+
+
+# ----- 9.12 optimisation from words -----
+
+
+def _low912(f, a, b):
+    """The place of the smallest value of f between a and b, for a function with one valley."""
+    for _ in range(200):
+        c, d = a + (b - a) * 0.381966, a + (b - a) * 0.618034
+        if f(c) < f(d):
+            b = d
+        else:
+            a = c
+    return (a + b) / 2
+
+
+def _save912(t, mu=300, om=0.5, c=10, r=10, d=1):
+    """Time and energy for a minute of work, by the model of Aupy and others (powers 10, 10 and 100, in units of 10)."""
+    a, b = (1 - om) * c, 1 - (d + r + om * c) / mu
+    time = t / ((t - a) * (b - t / (2 * mu)))
+    fails = time / mu
+    compute = 1 + fails * (om * c + (t * t - c * c) / (2 * t) + om * c * c / (2 * t))
+    disk = c / (t - a) + fails * (r + c * c / (2 * t))
+    return time, time + compute + 10 * disk
+
+
+@page(S + "optimisation-from-words/")
+def _(a):
+    sin, cos, tan, ln, sqrt, pi, e, hyp, deg, rad = math.sin, math.cos, math.tan, math.log, math.sqrt, math.pi, math.e, math.hypot, math.degrees, math.radians
+
+    guests = lambda p: 600 - 20 * p
+    rows = ((10, 400, 2400), (15, 300, 3300), (17, 260, 3380), (30, 0, 0))
+    a("opening, the table", all(guests(p) == g and (p - 4) * g == left for p, g, left in rows) and max(range(10, 31), key=lambda p: p * guests(p)) == 15 and max(range(10, 31), key=lambda p: (p - 4) * guests(p)) == 17, says="| most left over | 17 | 260 | 3,380 |")
+    a("opening, the margin", all((p - 3) / (p + 1) > (p - 4) / p for p in range(10, 30)) and rounds_to(100 * 26 / 30, "87"), says="87 per cent")
+
+    shape = lambda k: ((850 / (2 * k)) ** (1 / 3), 425 / (pi * (850 / (2 * k)) ** (2 / 3)))
+    cans = [shape(k) for k in (2 * pi, 8, 9.6)]
+    a("step 1, the cans", [(round(20 * r), round(10 * h)) for r, h in cans] == [(81, 81), (75, 96), (71, 108)] and close(_low912(lambda r: 8 * r * r + 850 / r, 0.5, 20), cans[1][0], rel=1e-6), says="| the same, lids thicker | 71 | 108 |")
+    a("step 1, r and h", rounds_to(cans[1][0], "3.76") and rounds_to(425 / (pi * 3.76**2), "9.57") and rounds_to(cans[2][0], "3.54") and rounds_to(cans[2][1], "10.8") and rounds_to(850 / 16, "53.13"), says="r = 3.54 and h = 10.8")
+
+    lorry = lambda v, wage: 0.1 + v * v / 20000 + wage / v
+    a("step 2, the lorry", rounds_to(_low912(lambda v: lorry(v, 24), 5, 200), "62") and rounds_to(_low912(lambda v: lorry(v, 60), 5, 200), "84") and close(240000 ** (1 / 3), _low912(lambda v: lorry(v, 24), 5, 200), rel=1e-6), says="v³ = 600,000, and the best speed is 84")
+
+    dust = lambda t: 5 * t + 1620 / t
+    a("step 3, the panels", close(_low912(dust, 1, 100), 18, rel=1e-6) and dust(18) == 180 and close(dust(9), 225) and close(dust(36), 225), says="$$f(18) = 90 + 90 = 180$$")
+    a("step 3, the width", all(rounds_to((k + 1 / k) / 2, w) for k, w in ((0.5, "1.25"), (0.8, "1.025"), (1.25, "1.025"), (2, "1.25"))) and close(sqrt(1.2), 1.0954, rel=1e-4), says="| 0.8 | 1.025 |")
+    r = cans[1][0]
+    a("step 3, one to two", rounds_to(8 * r * r, "113") and rounds_to(850 / r, "226") and close(2 * 8 * r * r, 850 / r), says="2\\ \\%\\ \\text{of } 113 = 1\\ \\%\\ \\text{of } 226")
+
+    beam = lambda w: w * (900 - w * w)
+    w = 30 / sqrt(3)
+    a("step 4, the log", close(_low912(lambda x: -beam(x), 1, 29), w, rel=1e-6) and rounds_to(w, "17.3") and rounds_to(sqrt(600), "24.5") and rounds_to(beam(w), "10392") and rounds_to(beam(30 / sqrt(2)), "9546") and rounds_to(30 / sqrt(2), "21.2") and close(27000 * cos(math.acos(w / 30)) * sin(math.acos(w / 30)) ** 2, beam(w)), says="It carries 10,392 in these units.")
+
+    walk = lambda x: hyp(x, 2) / 5 + hyp(4 - x, 1.5) / 2.5
+    rate = lambda x: x / (5 * hyp(x, 2)) - (4 - x) / (2.5 * hyp(4 - x, 1.5))
+    x = _low912(walk, 0, 4)
+    a("step 5, the entry", rounds_to(x, "3.29") and rounds_to(rate(3.25), "-0.0086") and rounds_to(rate(3.30), "0.0019") and rounds_to(60 * walk(x), "86.0") and rounds_to(8 / 3.5, "2.29") and rounds_to(60 * walk(8 / 3.5), "91.1") and rounds_to(60 * walk(4), "89.7"), says="T′ is −0.0086 at 3.25 and 0.0019 at 3.30.")
+    a("step 5, the angles", rounds_to(deg(math.atan(x / 2)), "58.7") and rounds_to(deg(math.atan((4 - x) / 1.5)), "25.3") and rounds_to(x / hyp(x, 2), "0.855") and rounds_to((4 - x) / hyp(4 - x, 1.5), "0.427") and close(x / hyp(x, 2), 2 * (4 - x) / hyp(4 - x, 1.5), rel=1e-6), says="58.7 and 25.3 degrees")
+
+    a("step 6, neighbours", rounds_to(dust(17), "180.3") and rounds_to(dust(19), "180.3") and rounds_to(dust(14), "185.7") and rounds_to(dust(21), "182.1") and rounds_to(dust(10), "212") and rounds_to(dust(29), "201"), says="f(14) = 185.7 \\qquad f(21) = 182.1")
+    bake = lambda n: (4 * min(n, 50) + 4 * min(n, 150)) / 2 - n
+    a("step 7, the baker", bake(100) == 200 and bake(150) == 250 and max(range(0, 201), key=bake) == 150 and 3380 - 2400 == 980 and 400 - 260 == 140, says="140 more listeners are worth 980 dollars")
+    a("derivation, the shape", all(close((lambda r: 425 * v / (pi * r * r) / (2 * r))((425 * v / 8) ** (1 / 3)), 4 / pi) for v in (0.5, 1, 7)) and rounds_to(4 / pi, "1.27"), says="\\frac{h}{2r} = \\frac{4}{\\pi} = 1.27")
+
+    cost = lambda x, sea=130, far=1500: sea * hyp(x, 600) + 50 * (far - x)
+    a("example 1, a and b", close(_low912(cost, 0, 1500), 250, rel=1e-5) and close(cost(250), 147000) and cost(0) == 153000 and rounds_to(130 * hyp(600, 1500), "210021") and rounds_to(hyp(600, 1500), "1615.5"), says="$$C(250) = 84{,}500 + 62{,}500 = 147{,}000$$")
+    a("example 1, c", 130 * 200 / hyp(200, 600) < 50 and rounds_to(130 * hyp(200, 600), "82219") and rounds_to(hyp(200, 600), "632.5") and 130 * 650 + 50 * 50 == 87000, says="632.5 metres of sea cable for 82,219 dollars")
+    a("example 1, d", rounds_to(cost(150), "147901") and rounds_to(cost(350), "147801") and rounds_to(hyp(150, 600), "618.47") and rounds_to(hyp(350, 600), "694.62") and rounds_to(cost(200), "147219") and rounds_to(cost(300), "147207"), says="The rocks cost 801 dollars.")
+
+    pipe = lambda d, k=4000: 5000 * d + k / d**5
+    d = 2 ** (1 / 3)
+    a("example 2, a", close(_low912(pipe, 0.5, 4), d, rel=1e-6) and rounds_to(d, "1.26") and close(5000 * d, 5 * 4000 / d**5) and rounds_to(pipe(d) / 10, "756"), says="6,300 + 1,260 = 7,560")
+    a("example 2, b", all(rounds_to(4000 / q**5, p) and rounds_to(pipe(q), t) for q, p, t in ((0.9, "6774", "11274"), (1.1, "2484", "7984"), (1.25, "1311", "7561"), (1.6, "381", "8381"))), says="| 1.1 | 5,500 | 2,484 | 7,984 |")
+    a("example 2, d", rounds_to(32 ** (1 / 6), "1.78") and rounds_to(pipe(1.25, 32000), "16736") and rounds_to(pipe(1.6, 32000), "11052") and 8381 - 7561 == 820 and 16736 - 11052 == 5684, says="| 1.6 | 8,381 | 11,052 |")
+
+    room = lambda t: 1.6 / sin(rad(t)) + 0.9 / cos(rad(t))
+    t = _low912(room, 5, 85)
+    a("example 3, a", rounds_to(t, "50.46") and rounds_to(room(t), "3.49") and close(tan(rad(t)) ** 3, 1.6 / 0.9, rel=1e-5) and rounds_to(tan(rad(t)), "1.2114") and rounds_to(sin(rad(t)), "0.7712") and rounds_to(cos(rad(t)), "0.6366") and room(33) > 4 > room(34) and room(66) < 4 < room(67), says="and θ = 50.46°")
+    wider = lambda p, q: (p ** (2 / 3) + q ** (2 / 3)) ** 1.5
+    a("example 3, b and c", rounds_to(hyp(room(t), 2.4), "4.23") and rounds_to(hyp(3.49, 2.4), "4.24") and rounds_to(1 / sin(rad(t)), "1.30") and rounds_to(1 / cos(rad(t)), "1.57") and rounds_to(wider(1.6, 1.0) - wider(1.6, 0.9), "0.16") and rounds_to(wider(1.7, 0.9) - wider(1.6, 0.9), "0.13"), says="Ten centimetres give about 16 centimetres of pipe there, and 13 in the wide one.")
+
+    a(1, (lambda x: x * (60 - 2 * x))(10) == 400 and close(10 * 10 + 4 * 10 * 40, 1700) and all((x - 4) ** 2 + (2 * x + 1) ** 2 == 5 * x * x - 4 * x + 17 for x in range(-5, 6)) and (80 + 5 * 0) * 40 == 3200, says="(a) x(60 − 2x) on $$[0, 30]$$. (b) x² + 16,000/x, x > 0. (c) x + 50/x, x > 0. (d) 5x² − 4x + 17. (e) (80 + 5n)(40 − 2n), n from 0 to 20. (f) 2x(12 − x²) on $$[0, \\sqrt{12}]$$.")
+    a(2, max(range(0, 31), key=lambda x: x * (60 - 2 * x)) == 15 and close(_low912(lambda x: x * x + 16000 / x, 1, 100), 20, rel=1e-5) and rounds_to(sqrt(50), "7.07") and rounds_to(2 * sqrt(50), "14.14") and close(_low912(lambda x: 5 * x * x - 4 * x + 17, -5, 5), 0.4, rel=1e-5) and rounds_to(sqrt(16.2), "4.02") and max(range(0, 21), key=lambda n: (80 + 5 * n) * (40 - 2 * n)) == 2 and 90 * 36 == 3240 and close(_low912(lambda x: -2 * x * (12 - x * x), 0, 3.4), 2, rel=1e-5), says="(a) 15 m by 30 m. (b) 20 by 20 by 10 cm. (c) both 7.07. (d) (0.4, 1.8). (e) 90 dollars. (f) 4 by 8.")
+    six = lambda n: 4 * n + 150 / n
+    a(3, all(close(_low912(g, 0.1, 100), p, rel=1e-5) and close(g(p), v) for g, p, v in ((lambda x: 3 * x + 12 / x, 2, 12), (lambda x: 0.5 * x + 200 / x, 20, 20), (lambda x: 2 * x + 3 + 50 / x, 5, 23), (lambda x: x * x + 54 / x, 3, 27))) and rounds_to(6 + 20 / 6, "9.33") and min(range(1, 50), key=six) == 6 and six(6) == 49 and rounds_to(six(7), "49.43"), says="(a) 12 at 2. (b) 20 at 20. (c) 23 at 5. (d) 27 at 3. (e) 9.33 at the edge 6. (f) 49 at n = 6.")
+    a(4, True, says="(a) Hang up. (b) One bus a day. (c) Stop the machines. (d) Remove the battery. (e) Turn all but one away. The repair always brings in what the first version left out.")
+    filt = lambda n: n + 1236 / n**4
+    a(5, close(_low912(lambda x: -x * (20 - 2 * x) ** 2, 0, 10), 10 / 3, rel=1e-5) and rounds_to(10 / 3 * (40 / 3) ** 2, "593") and max(range(0, 13), key=lambda y: (12 - y) * y * y) == 8 and 4 * 64 == 256 and rounds_to(_low912(filt, 1, 20), "5.48") and min(range(1, 20), key=filt) == 6 and rounds_to(filt(5), "6.98") and rounds_to(filt(6), "6.95") and lorry(50, 24) < lorry(49, 24), says="(a) 3.33 cm. (b) 4 and 8. (c) Divide by T, 18 days. (d) 6 filters. (e) 50, the edge.")
+    lot = lambda x, m=1000, s=2, c=0.1: 100 * ((c * x + s) / (240 * m) + s / x)
+    best = sqrt(240 * 1000 * 2 / 0.1)
+    a(6, close(_low912(lot, 10, 1e5), best, rel=1e-5) and rounds_to(best, "2191") and rounds_to(lot(best), "0.183") and rounds_to(lot(1000), "0.2425") and rounds_to(lot(5000), "0.2492") and rounds_to(lot(1000) - lot(best), "0.059") and rounds_to(lot(5000) - lot(best), "0.066") and close(sqrt(240 * 4000 * 2 / 0.1), 2 * best) and rounds_to(200 / 240000, "0.0008"), says='(a) Y as above. (b) The two terms with X are equal at the best place. (c) 2,191 pieces, 0.183 cents and not 0.188, and 0.06 to 0.07 cents more at the two ends. (d) "Four-fold" is right, and the other sentence lacks the word "root". (e) S/(240M) is a constant and does not move the best X.')
+    pay = lambda n: 40 * n if n <= 25 else n * (60 - 0.8 * n)
+    a(7, close(pay(37), 1124.8) and close(pay(38), 1124.8) and all(pay(n) < 1124.8 - 1e-6 for n in range(1, 61) if n not in (37, 38)) and max(range(1, 61), key=lambda n: pay(n) - 6 * n) == 34 and close(pay(34) - 204, 911.2) and close(pay(33) - 198, 910.8) and close(pay(45), 1080) and close(pay(30), 1080) and close(pay(60), 720) and pay(18) == 720 and close(60 - 0.8 * 37.5, 30), says="(a) 40n up to 25, then n(60 − 0.8n). (b) 37 or 38 for the takings, 34 for what is left. (c) Both groups pay 1,080. (d) Both pay 720. The discount is given to everybody and grows without a limit. (e) A lowest price of 30 dollars.")
+    area = lambda t: 100 * sin(rad(t)) * (1 + cos(rad(t)))
+    a(8, close(_low912(lambda t: -area(t), 1, 179), 60, rel=1e-5) and rounds_to(area(60), "129.9") and close(area(90), 100) and 7.5 * 15 == 112.5 and rounds_to(450 / pi, "143.2") and rounds_to(100 * (1 - area(60) / (450 / pi)), "9") and close(_low912(lambda x: -(30 * x - 1.5 * x * x), 0, 15), 10, rel=1e-5) and rounds_to(area(45), "120.7") and rounds_to(area(75), "121.6"), says="(a) The angle avoids a root. (b) 60 degrees, 129.9 cm². (c) 100 and 112.5. (d) 9 per cent. (e) x = 10. No, because both letters may change together.")
+    load = lambda s, lam: 2 * s + 8 * lam / s
+    a(9, close(_low912(lambda s: load(s, 100), 1, 200), 20, rel=1e-5) and load(20, 100) == 80 and load(40, 400) == 160 and rounds_to(100 * 100 / 120, "83") and rounds_to(100 * 400 / 440, "91") and rounds_to(160 - load(sqrt(800), 200), "47") and rounds_to(load(100 / 0.99 - 100, 100), "794"), says="(a) s = 20, capacity 120, 280 dollars. (b) 83 per cent, 40 and 40. (c) 440, 91 per cent, the square root of the traffic. (d) 47 dollars a day. (e) 794 instead of 80. The objective had left out a cost.")
+    river = lambda x, k=1: hyp(3, x) + k * hyp(5, 6 - x)
+    j = 3 - sqrt(3)
+    a(10, close(_low912(river, 0, 6), 2.25, rel=1e-5) and close(river(2.25), 10) and rounds_to(river(4), "10.39") and rounds_to(_low912(lambda x: river(x, 2), 0, 6), "3.85") and rounds_to(j, "1.268") and rounds_to(hyp(j, 0.732), "1.464") and rounds_to(hyp(6 - j, 5 - (1 + j)), "5.464") and rounds_to(1 + j + hyp(j, 2 - j) + hyp(6 - j, 4 - j), "9.196"), says="(a) x = 2.25, 10 km, equal angles. (b) The straight line to the mirror image. (c) 0.39 km, 4 per cent. (d) sin α = 2 sin β. (e) 9.196 km. The best of a family of plans need not be the best plan.")
+    share = lambda k, m, n: (n * k**m + m * k**-n) / (m + n)
+    a(11, all(abs(share(1 + h, m, n) - 1 - m * n * h * h / 2) < 40 * abs(h) ** 3 for m, n in ((1, 1), (2, 1), (1, 5)) for h in (0.01, -0.01, 0.003)) and rounds_to(share(1.1, 1, 5), "1.0202") and rounds_to(share(0.9, 1, 5), "1.0323") and rounds_to(1.1 ** (1 / 6), "1.016") and rounds_to(share(1.1, 1, 1), "1.0045"), says="(a) mA = nB, total A(1 + m/n). (b) By 1/(m + n) per cent. (c) About 1.6 per cent. (d) As shown. (e) 0.5, 1 and 2.5 per cent. The larger the powers, the less forgiving.")
+    box = lambda x, p, q, v=1000: 2 * p * x * x + 4 * q * v / x
+    a(12, all((lambda x: close(v / x**2 / x, p / q, rel=1e-4) and close(2 * (2 * p * x * x), 4 * q * v / x, rel=1e-4))(_low912(lambda x: box(x, p, q, v), 0.1, 200)) for p, q, v in ((1, 1, 1000), (2, 1, 700), (3, 5, 40))) and rounds_to(box(9, 1, 1), "606.4"), says="(a) dh = −(2h/x) dx. (b) px = qh, h/x = p/q. (c) 2px² against 4px². (d) Twice as high as wide. Carrying and stacking are missing. (e) The same shape.")
+    luck = lambda r, n=10: r / n * sum(1 / k for k in range(r, n))
+    a(13, all(rounds_to(luck(r), v) for r, v in ((2, "0.366"), (3, "0.399"), (4, "0.398"), (5, "0.373"))) and max(range(1, 10), key=luck) == 3 and max(range(1, 1000), key=lambda r: luck(r, 1000)) == 368 and close(_low912(lambda x: x * ln(x), 0.01, 1), 1 / e, rel=1e-5) and close(luck(9), 0.1), says="(a) Too little knowledge, or the best is gone. (b) r/(k − 1). (c) Add over k. (d) r = 3, with 0.399. (e) The share 1/e, and the chance is 1/e too. (f) It counts only the very best. Who wants a good flat should stop looking sooner.")
+
+    a("paper, half a period", all(close((t - c) / t * (t - c) / 2 + c / t * (t - c / 2), t / 2) for t, c in ((53, 10), (20, 3), (128, 7))), says="All the C have gone.")
+    mine = [_low912(lambda t: _save912(t)[i], 11, 400) for i in (0, 1)]
+    a("paper, the two periods", rounds_to(mine[0], "53.3") and close(mine[0], sqrt(2 * 300 * 5 * (1 - 16 / 300)), rel=1e-5) and rounds_to(mine[1], "128") and rounds_to(1 - 16 / 300, "0.9467"), says="\\sqrt{2 \\cdot 300 \\cdot 5 \\cdot 0.9467} = 53.3")
+    a("paper, the table", all(rounds_to(_save912(t)[0], u) and rounds_to(_save912(t)[1], v) for t, u, v in ((53.3, "1.286", "4.96"), (60, "1.288", "4.72"), (100, "1.350", "4.12"), (128, "1.419", "4.05"), (200, "1.672", "4.34"))), says="| 100 | 1.350 | 4.12 |")
+    ratio = lambda mu: _low912(lambda t: _save912(t, mu, 0)[1], 11, mu) / _low912(lambda t: _save912(t, mu, 0)[0], 11, mu)
+    a("paper, the root", rounds_to(sqrt(5.5), "2.35") and rounds_to(ratio(300), "1.80") and rounds_to(ratio(300000), "2.33"), says="the factor is 1.80 when μ is 300 minutes, and 2.33 when μ is 300,000")
+    a("paper, the slips", 20e6 / 1e6 == 20 and rounds_to(1.419 / 1.286, "1.103") and rounds_to(4.96 / 4.05, "1.22") and rounds_to(100 * (4.96 - 4.05) / 4.96, "18"), says="that is 18 per cent")
+    a("paper, saving your work", rounds_to(sqrt(36000) / 10, "19") and rounds_to(0.5 / 190, "0.0026") and rounds_to(190 / 72000, "0.0026") and rounds_to(3600 * (0.5 / 190 + 190 / 72000), "19") and close(10800 / 72000, 0.15), says="some 19 seconds in an hour")
