@@ -2083,6 +2083,72 @@ function balance(p) {
 }
 /* end of balance */
 
+/* A sum as a row of bars, its integral as the area under a curve. */
+function fence(p) {
+  const KINDS = {
+    inv: { name: "1/x", f: (x) => 1 / x, F: (x) => (x > 0 ? Math.log(x) : -Infinity), top: 1, falls: true },
+    root: { name: "1/√x", f: (x) => 1 / Math.sqrt(x), F: (x) => 2 * Math.sqrt(x), top: 1, falls: true },
+    square: { name: "1/x²", f: (x) => 1 / (x * x), F: (x) => (x > 0 ? -1 / x : -Infinity), top: 1, falls: true },
+    rise: { name: "√x", f: (x) => Math.sqrt(x), F: (x) => (2 * Math.pow(x, 1.5)) / 3, top: 3.4, falls: false },
+    grow: { name: "1.5^x", f: (x) => Math.pow(1.5, x), F: (x) => Math.pow(1.5, x) / Math.log(1.5), top: 0, falls: false },
+  };
+  const kind = KINDS[p.kind] || KINDS.inv;
+  const n = Math.round(num(p.n, 6, 1, 10));
+  const place = ["right", "middle", "left"].includes(p.place) ? p.place : "right";
+  const shift = place === "right" ? 0 : place === "middle" ? -0.5 : -1;
+  const push = p.gaps === "push" && place === "right" && kind.falls;
+  const from = 1 + shift;
+  const to = n + 1 + shift;
+  const top = kind.top || Math.pow(1.5, n + 1);
+  const X = (u) => -8.8 + 1.62 * u;
+  const Y = (v) => -5.2 + (9.6 * v) / top;
+  const cap = (u) => (u <= 0 && kind.falls ? 1.18 * top : Math.min(1.18 * top, kind.f(u)));
+  const M = 24;
+  const prims = [];
+  const under = [[sx(X(from)), sy(Y(0))]];
+  for (let j = 0; j <= M * n; j++) {
+    const u = from + j / M;
+    under.push([sx(X(u)), sy(Y(cap(u)))]);
+  }
+  under.push([sx(X(to)), sy(Y(0))]);
+  prims.push({ k: "path", id: "area", closed: true, fill: true, state: "compare", width: 0.5, points: under });
+  let sum = 0;
+  for (let k = 1; k <= n; k++) {
+    const h = kind.f(k);
+    sum += h;
+    const a = X(k + shift);
+    const b = X(k + 1 + shift);
+    prims.push({ k: "path", id: `bar${k}`, closed: true, fill: false, state: "active", width: 2, points: [[sx(a), sy(Y(0))], [sx(a), sy(Y(h))], [sx(b), sy(Y(h))], [sx(b), sy(Y(0))]] });
+    if (place === "right" && kind.falls) {
+      const base = push ? 0 : k;
+      const piece = [[sx(X(base)), sy(Y(h))], [sx(X(base + 1)), sy(Y(h))]];
+      for (let j = M; j >= 0; j--) piece.push([sx(X(base + j / M)), sy(Y(kind.f(k + j / M)))]);
+      prims.push({ k: "path", id: `gap${k}`, closed: true, fill: true, state: "warn", width: 0.8, points: piece });
+    }
+    prims.push({ k: "text", id: `n${k}`, x: sx(X(k)), y: sy(-6.3), text: String(k), size: 13, variant: "mono", state: "muted", anchor: "middle" });
+  }
+  const line = [];
+  for (let u = Math.max(from, 0.02); u <= Math.min(to + 0.6, 11) + 1e-9; u += 0.05) if (kind.f(u) <= 1.18 * top) line.push([sx(X(u)), sy(Y(kind.f(u)))]);
+  prims.push({ k: "path", id: "curve", state: "path", width: 3, points: line });
+  prims.push(segment("base", X(0), Y(0), X(11), Y(0), "muted", { width: 1.5 }));
+  const area = kind.F(to) - kind.F(from);
+  const endless = !Number.isFinite(area);
+  const diff = sum - area;
+  const where = `The bars stand ${place === "middle" ? "around" : place === "right" ? "to the right of" : "to the left of"} their numbers.`;
+  let verdict;
+  if (endless) verdict = "Next to 0 this curve has no finite area. Take the first bar out and add it by hand.";
+  else if (place === "middle") verdict = `Sum and area differ by ${show(Math.abs(diff), 3)}, that is ${show((100 * Math.abs(diff)) / sum, 1)} per cent of the sum.`;
+  else verdict = `The sum is ${diff > 0 ? "larger" : "smaller"} than the area.`;
+  if (push) verdict += " All the gaps fit into one column.";
+  else if (p.gaps === "push") verdict += " (Gaps can be pushed together only for a falling curve with the bars to the right.)";
+  return {
+    prims,
+    caption: `${where} ${verdict}`,
+    panels: [{ label: "sum of the bars", value: show(sum, 3), state: "active" }, { label: `area from ${show(from, 1)} to ${show(to, 1)}`, value: endless ? "no end" : show(area, 3), state: "compare" }, { label: "sum minus area", value: endless ? "none" : show(diff, 3), state: "warn" }],
+  };
+}
+/* end of fence */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -2268,6 +2334,11 @@ const FAMILIES = {
     title: "The mean level and the point of balance",
     fields: [{ name: "shape", label: "shape", type: "select", value: "root", options: [{ value: "root", label: "root of x" }, { value: "pulse", label: "heartbeat" }, { value: "ramp", label: "ramp" }, { value: "hump", label: "hump" }, { value: "stair", label: "two steps" }] }, slider("level", "level", 0, 2, 0.01, 1), slider("prop", "support at x", 0, 4, 0.05, 2)],
     build: balance,
+  },
+  fence: {
+    title: "A sum and its integral",
+    fields: [{ name: "kind", label: "function", type: "select", value: "inv", options: [{ value: "inv", label: "1/x" }, { value: "root", label: "1/√x" }, { value: "square", label: "1/x²" }, { value: "rise", label: "√x" }, { value: "grow", label: "1.5 to the x" }] }, { name: "place", label: "the bars stand", type: "select", value: "right", options: [{ value: "right", label: "right of the number" }, { value: "middle", label: "around the number" }, { value: "left", label: "left of the number" }] }, { name: "gaps", label: "gaps", type: "select", value: "stay", options: [{ value: "stay", label: "leave them" }, { value: "push", label: "push together" }] }, slider("n", "number of bars", 1, 10, 1, 6)],
+    build: fence,
   },
   columns: {
     title: "An area between two staircases",

@@ -816,3 +816,75 @@ def _(a):
     runs = [7, 16, 15, 30, 6, 10, 9, 20, 15, 14, 8, 10, 20]
     a("paper, seven customers", sum(inside) == 180 == sum(q - p for p, q in people) == sum(runs) and sum(inside[:45]) == 80 and sum(q - p for p, q in people[:4]) == 100 and close(F(7, 120) * F(180, 7), F(3, 2)) and rounds_to(180 / 7, "25.7"), says="7 + 16 + 15 + 30 + 6 + 10 + 9 + 20 + 15 + 14 + 8 + 10 + 20 = 180")
     a("paper, uses", close(170 / 34, 5) and close(500 * 0.2, 100) and close(60 / 40, 1.5), says="Hospital: W = 170/34 = 5 days.")
+
+
+# ----- 10.13 sums and integrals -----
+
+
+@page(S + "sums-and-integrals/")
+def _(a):
+    ln, sqrt, pi, exp, atan = math.log, math.sqrt, math.pi, math.exp, math.atan
+    gamma = 0.5772156649
+    H = lambda n: sum(1 / k for k in range(1, n + 1))
+    add = lambda f, lo, hi: sum(f(k) for k in range(lo, hi + 1))
+    near = lambda x, y, tol: abs(x - y) <= tol
+    a("opening", _all([(H(136), "5.49"), (H(136) - H(100), "0.31"), (H(10), "2.93")]) and near(H(10), 3, 0.08), says="In the last 36 years you expect 0.31, so less than a third of a record.")
+    a("step 2", _all([(ln(137), "4.92"), (1 + ln(136), "5.91"), (H(9), "2.829"), (ln(13.7), "2.617"), (0.1 + ln(13.6), "2.710"), (H(9) + ln(13.7), "5.446"), (H(9) + 0.1 + ln(13.6), "5.539")]) and ln(137) < H(136) < 1 + ln(136), says="Together: between 5.446 and 5.539.")
+    a("step 3", _all([(H(10) - ln(10), "0.6264"), (H(100) - ln(100), "0.5822"), (H(1000) - ln(1000), "0.5777")]) and gamma > 0.5, says="0.577216")
+    a("step 4", _all([(ln(136), "4.9127"), (1 / 272, "0.0037"), (H(136), "5.4935"), (H(10) - ln(10) - gamma, "0.0492"), (H(100) - ln(100) - gamma, "0.0050")]) and close(4.9127 + 0.5772 + 0.0037, 5.4936), says="4.9127 + 0.5772 + 0.0037 = 5.4936")
+    a("step 5", _all([(ln(136.5 / 100.5), "0.306"), (H(136) - H(100), "0.306"), (2 / 3 * (100.5**1.5 - 0.5**1.5), "671.44"), (add(sqrt, 1, 100), "671.46")]), says="The rule gives ⅔(100.5^1.5 − 0.5^1.5) = 671.44.")
+    fact = lambda n: math.lgamma(n + 1)
+    st = lambda n: n * ln(n) - n + ln(n) / 2
+    a("step 6", math.factorial(10) == 3628800 and _all([(fact(10), "15.1044"), (st(10), "14.1771"), (fact(10) - st(10), "0.927"), (fact(10**6) - st(10**6), "0.919"), (100 * ln(100), "460.517"), (fact(100), "363.739"), (363.739 / 2.3026, "157.97"), (exp(0.919), "2.507"), (sqrt(2 * pi), "2.507")]) and len(str(math.factorial(100))) == 158, says="So 100! has 158 digits.")
+    b10 = add(lambda k: 1 / k**2, 1, 10)
+    a("step 7", _all([(b10, "1.54977"), (1 / 10.5, "0.09524"), (b10 + 1 / 10.5, "1.64501"), (pi**2 / 6, "1.64493")]) and 1 / (b10 + 1 / 10.5 - pi**2 / 6) > 10000, says="Together 1.64501. The true value is 1.64493.")
+    a("step 8", sum(2**k for k in range(13)) == 8191 and _all([(4095 / ln(2), "5908"), (8191 / ln(2), "11817"), ((2**12.5 - 2**-0.5) / ln(2) / 8191, "1.02"), (ln(136.5 / 0.5), "5.61")]), says="The two bounds are 5,908 and 11,817, which is useless.")
+    ends = 666 + 5.5 + (0.05 - 0.5) / 12
+    a("the end", close(ends, 671.4625) and rounds_to(add(sqrt, 1, 100), "671.4629") and rounds_to(2.928968 - 2.302585 - 0.05 + 1 / 1200, "0.577216"), says="Total: 671.4625. The exact sum is 671.4629.")
+
+    p = 0.678
+    air = 1 + (100.5**p - 1.5**p) / p
+    a("example 1", _all([(-ln(0.8) / ln(2), "0.322"), (100.5**p, "22.776"), (1.5**p, "1.316"), (air, "32.65"), (add(lambda k: k**-0.322, 1, 100), "32.64"), ((101**p - 1) / p, "32.23"), (1 + (100**p - 1) / p, "33.00"), (200.5**p, "36.378"), ((36.378 - 22.776) / p, "20.06")]) and close(40000 * 32.65, 1306000) and near(40000 * 100**-0.322, 9080, 2) and close(1306000 - 908000, 398000) and near(40000 * 20.06, 802000, 500), says="That makes 40,000 · 32.65 = 1,306,000 hours.")
+    a("example 2", _all([(1000 * ln(1000) - 999, "5908.755"), (1001 * ln(1001) - 1000, "5915.664"), (fact(1000), "5912.128"), (fact(1000) / ln(2), "8529.4"), (1 / ln(2), "1.44"), ((10000 - 8530) / 1000, "1.47")]) and near(6907.755 - 1000 + 3.454 + 0.919, 5912.128, 1e-9) and math.ceil(8530 / 8) == 1067, says="So 8,530 bits are needed, or 1,067 bytes.")
+    q = lambda lo, hi: 40000 * (1.05**hi - 1.05**lo) / ln(1.05)
+    exact = 40000 * (1.05**10 - 1) / 0.05
+    a("example 3", near(q(0, 9), 452000, 50) and near(q(-0.5, 9.5), 503200, 50) and near(exact, 503100, 50) and near(q(-0.5, 9.5) - exact, 50, 1) and near(exact - q(0, 9), 51000, 200) and near(40000 * 1.05**9, 62000, 100), says="The bars in the middle miss by 50 tonnes in half a million.")
+    long = sum(k**-1.01 for k in range(1, 10**6 + 1))
+    million = H(10**6)
+    a("mistakes", rounds_to(million, "14.39") and rounds_to(pi**2 / 6, "1.645"), says="The harmonic sum after a million terms is 14.39")
+
+    a(1, _all([(ln(50.5 / 9.5), "1.6707"), ((20.5**4 - 0.5**4) / 4, "44152.5"), (1 / 19.5, "0.05128"), (ln(5.1), "1.629"), (0.1 + ln(5), "1.709"), (H(50) - H(9), "1.6702"), (pi**2 / 6 - add(lambda k: 1 / k**2, 1, 19), "0.05127")]) and sum(k**3 for k in range(1, 21)) == 44100, says="(a) 1.671. (b) 44,152.5 against 44,100. (c) 0.0513. (d) 1.629 and 1.709.")
+    a(2, _all([(2 / sqrt(100.5), "0.200"), (1 / ln(100.5), "0.217"), (1 / ln(10**6), "0.07")]) and near(_area(lambda u: 1 / u**2, ln(2), ln(100.5)), 1 / ln(2) - 1 / ln(100.5), 1e-4), says="(a) finite, 0.200. (b) infinite. (c) finite, practically 0. (d) infinite. (e) finite, 0.217. (f) infinite.")
+    odd = sum(1 / k for k in range(1, 200, 2))
+    a(3, _all([(H(50), "4.4992"), (exp(19.42278) / 1e6, "272.4"), (H(200) - H(100), "0.6907"), (ln(200.5 / 100.5), "0.6907"), (H(200), "5.87803"), (H(100) / 2, "2.59369"), (odd, "3.28434"), (ln(100) / 2, "2.303")]), says="(a) 4.4992. (b) About 272 million. (c) 0.6907, and ln 2. (d) 3.2843.")
+    five = add(lambda k: 1 / k**3, 1, 5)
+    zeta = add(lambda k: 1 / k**3, 1, 3000) + 1 / (2 * 3000.5**2)
+    a(4, _all([(five, "1.185662"), (1 / 2 / 5.5**2, "0.016529"), (five + 1 / 2 / 5.5**2, "1.202191"), (zeta, "1.202057"), (five + 1 / 72, "1.19955"), (five + 1 / 50, "1.20566"), (1 / 2 / 61**2, "0.000134")]), says="(a) 1.2022. (b) 1.1995 and 1.2057. (c) About 61.")
+    a(5, _all([(add(lambda k: 1 / k**2, 1, 100), "1.63498"), (1 / 100.5, "0.00995"), (b10 + 1 / 10.5 - 1 / 100.5, "1.63506"), (long, "13.4816"), (100 * 10**-0.06, "87.1"), (long + 87.1, "100.6"), ((3**10.5 - 3**-0.5) / ln(3), "93095"), ((3**10.5 - 3**-0.5) / ln(3) / 88573, "1.05")]) and sum(3**k for k in range(11)) == 88573 == (3**11 - 1) // 2 and long / 100.6 < 1 / 7, says="(a) 1.635. (b) About 100.6. (c) 88,573. (d) 0.")
+    speeds = (74, 78, 89, 57, 79, 93, 95, 51, 79, 77, 70, 98)
+    a(6, rounds_to(H(200), "5.878") and rounds_to(ln(2), "0.69") and close(sum(range(1, 201)) / 200, 100.5) and sum(v < min(speeds[:k], default=999) for k, v in enumerate(speeds)) == 3, says="(b) 5.9. (c) 0.69. (d) 100.5.")
+    row = lambda n: 2 * sum((-1) ** (k + 1) / k for k in range(1, n + 1))
+    a(7, _all([(2 * ln(2), "1.386"), (row(10), "1.291"), (row(11), "1.473"), ((row(10) + row(11)) / 2, "1.382"), (1.386 * 5.11, "7.08"), (2 * million, "28.8")]) and near(row(12) / 2, H(12) - H(6), 1e-12) and rounds_to(8.988e9 * 1.602e-19 / 0.282e-9, "5.11"), says="(b) 1.386. (c) The mean of both, 1.382. (d) 7.08 eV.")
+    top = lambda h: 1 / h**2 + 2 * add(lambda k: 1 / (h * h + k * k), 1, 5) + 2 / h * (pi / 2 - atan(5.5 / h))
+    gap = lambda h: 2 * add(lambda k: 1 / (h * h + (k + 0.5) ** 2), 0, 4) + 2 / h * (pi / 2 - atan(5 / h))
+    a(8, _all([(top(1), "3.154"), (gap(1), "3.131"), (top(0.5), "6.852"), (gap(0.5), "5.764"), ((top(0.5) - gap(0.5)) / 2 / pi, "0.17"), ((top(1) - gap(1)) / pi, "0.007"), (1000 / 60, "16.7")]) and gap(1) < pi < top(1) and gap(0.5) < 2 * pi < top(0.5), says="(a) π/h. (b) 3.154 and 3.131. (c) 6.852 and 5.764. (d) 10 mm no, 17 mm yes.")
+    turn = lambda n: sum(atan(1 / sqrt(k)) for k in range(1, n + 1))
+    br = lambda x: 2 * sqrt(x) + 2 / 3 / sqrt(x)
+    a(9, _all([(turn(5), "2.8087"), (math.degrees(turn(5)), "160.92"), (br(5.5), "4.9747"), (br(16.5), "8.2882"), (br(17.5), "8.5260"), (turn(5) + br(16.5) - br(5.5), "6.122"), (turn(5) + br(17.5) - br(5.5), "6.360"), (turn(16), "6.129"), (turn(17), "6.367"), (32.5**2, "1056")]) and turn(16) < 2 * pi < turn(17) and turn(1054) < 20 * pi < turn(1055), says="(b) 16. (c) About 1,056; radius 3.25 m. (d) 31.4 cm.")
+    r = lambda n: add(lambda k: 1 / sqrt(k), 1, n)
+    s = 5 + sqrt(25 - 7.3)
+    a(10, _all([(r(4), "2.7845"), (r(4) - 4.25, "-1.466"), (r(10**5) - 2 * sqrt(10**5) - 1 / 2 / sqrt(10**5), "-1.460"), (r(25), "8.64"), (s, "9.21"), (s * s, "85"), (300 * r(25) * 15 / 25, "1555")]) and close(300 * 8.64, 2592) and close(2592 * 15 - 22500, 16380) and 4500 * r(85) - 900 * 85 > 0 > 4500 * r(86) - 900 * 86, says="(a) 25. (b) −1.466. (c) 2,592 customers, 16,380 dollars.")
+    a(11, _all([(exp(9.4228) / 1440, "8.6"), (exp(4.4228), "83"), (exp(20 - gamma) / 60 / 24 / 365.25, "518"), (exp(10), "22026")]) and H(12366) < 10 < H(12367) and near(exp(9.4228), 12367, 1) and close(sum(0.1 / 2**k for k in range(60)), 0.2), says="(b) Yes, after 12,367 minutes. (c) After 83 minutes. (d) 518 years.")
+    marks = lambda n: 2 * sum(n // k for k in range(1, math.isqrt(n) + 1)) - math.isqrt(n) ** 2
+    a(12, sum(100 // k for k in range(1, 101)) == marks(100) == 482 and sum(100 // k for k in range(1, 11)) == 291 and marks(10**6) == 13970034 and _all([(H(100), "5.19"), (ln(100) + 2 * gamma - 1, "4.76"), (ln(10**6) + 0.1544, "13.97"), (10 * (ln(10**7) + 0.1544) / (ln(10**6) + 0.1544), "11.6")]), says="(b) 482. (c) About n(ln n + 0.154). (d) 13.97 million; 11.6 times as many.")
+    e1 = lambda t: (1 - exp(-t)) / t if t else 1.0
+    inner = (1 + 4 * e1(0.25) + 2 * e1(0.5) + 4 * e1(0.75) + e1(1)) / 12
+    outer = _rule(lambda t: exp(-t) / t, 1, 30, 3000)
+    a(13, _all([(inner, "0.7966"), (outer, "0.2194"), (inner - outer, "0.5772"), (e1(0.25), "0.8848"), (e1(0.5), "0.7869"), (e1(0.75), "0.7035"), (e1(1), "0.6321")]) and near(_rule(lambda x: (1 - (1 - x) ** 7) / x if x else 7, 0, 1, 200), H(7), 1e-6), says="(d) 0.7966 − 0.2194 = 0.5772. (e) ln A + 0.5772.")
+
+    omega = 1 / million
+    part = lambda n: add(lambda k: k**-0.75, 1, n)
+    a("paper, sizes", _all([(million, "14.393"), (omega, "0.0695"), (H(1000), "7.485"), (H(1000) * omega, "0.52"), (ln(10) * omega, "0.16"), (part(10), "3.760"), (4 * 10.5**0.25, "7.200"), (part(100), "9.22"), (part(10**4), "36.56"), (part(10**4) / part(100), "3.96"), (100**0.25, "3.16"), (math.log10(part(10**4) / part(100)) / 2, "0.299")]), says="In a log-log plot this looks like the slope 0.299 and not 0.25.")
+    hit = sum(omega / i * (1 - (1 - omega / i) ** 1000) for i in range(1, 10**6 + 1))
+    a("paper, edge", _all([(1000 * omega, "69.5"), (omega * ln(1000 * omega), "0.295"), (omega * ln(1000), "0.480"), (hit, "0.375"), (omega * (ln(1000 * omega) + 2 * gamma), "0.375"), (2 * gamma, "1.154")]), says="The exact sum, added by a machine, is 0.375.")
+    a("paper, return", _all([(0.7 ** (1 / 0.36), "0.37"), (0.7 ** (1 / 0.17), "0.12"), (1 - 1 / (pi**2 / 6), "0.39"), (1000 / 1000 / ln(10**6), "0.0724"), (omega, "0.0695")]) and near(sum((omega / i) ** 2 * (1 - omega / i) ** 999 for i in range(1, 10**6 + 1)), 6.95e-5, 5e-8), says="The approximation is 39 per cent too small.")

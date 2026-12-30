@@ -459,6 +459,9 @@
 - term: "escape speed"
   home: /math/limits-and-continuity/limits-at-infinity-and-infinite-limits/
   definition: "The smallest speed at which a body that is thrown upwards never falls back. At the surface of the Earth it is about 11.2 km/s."
+- term: "Euler's constant"
+  home: /math/integral-calculus/sums-and-integrals/
+  definition: "The number γ = 0.577216…, by which the sum 1 + 1/2 + … + 1/n finally exceeds ln n. It is the area of all the gaps between the bars 1/k and the curve 1/x."
 - term: "Euler's formula"
   home: /math/complex-numbers/eulers-formula/
   definition: "e to the power iθ is cos θ + i sin θ, the point of the unit circle at the angle θ."
@@ -664,6 +667,9 @@
   also: ["integrals"]
   home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
   definition: "The total of a changing quantity, found as the limit of sums of narrow columns. For a positive function it is the area under the graph."
+- term: "integral test"
+  home: /math/integral-calculus/sums-and-integrals/
+  definition: "For a positive, falling function, the endless sum of its values at the whole numbers is finite exactly when the endless integral is finite."
 - term: "integrand"
   home: /math/integral-calculus/the-definite-integral/
   definition: "The function between the integral sign and the dx."
@@ -1364,3 +1370,6 @@
   auto: false
   home: /math/functions/polynomial-functions/
   definition: "An input at which the output is 0. It is also called a root."
+- term: "Zipf's law"
+  home: /math/integral-calculus/sums-and-integrals/
+  definition: "A list sorted by frequency in which the second entry is half as frequent as the first, the third a third as frequent, and so on: a power law with the exponent 1."

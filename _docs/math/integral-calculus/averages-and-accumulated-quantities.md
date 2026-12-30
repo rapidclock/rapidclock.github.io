@@ -9,7 +9,7 @@ prereqs:
   - /math/integral-calculus/areas-volumes-and-lengths/
   - /math/differential-calculus/the-second-derivative/
 next:
-  - /math/integral-calculus/
+  - /math/integral-calculus/sums-and-integrals/
 ---
 
 ## The problem

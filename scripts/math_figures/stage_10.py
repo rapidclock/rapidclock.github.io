@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from random import Random
 
 from . import Axes, Fig, figure, show
 
@@ -3167,4 +3168,220 @@ def _():
     f.text(66, 18, "who is inside, and for how many minutes", "ink", 13, "start")
     f.text(66, 238, "how many are inside", "ink", 13, "start")
     f.text(620, 392, "minutes", "ink", 13, "end")
+    return f
+
+
+# -- 10.13 sums and integrals ----------------------------------
+
+
+@figure("si-records")
+def _():
+    f = Fig(660, 300, "The rain of an invented town as 136 thin bars, one for each year from 1890 to 2025. The heights go up and down by chance. Five bars are marked, because each of them was the highest so far: 1890, 1891, 1893, 1921 and 1962.")
+    ax = _panel(f, (62, 34, 580, 216), (0, 137), (0, 1000), (10, 250), (), (0, 500, 1000), show, show)
+    rng, best = Random(60), 0
+    for k in range(136):
+        v = 620 + 110 * rng.gauss(0, 1)
+        new = v > best
+        best = max(best, v)
+        ax.area([(k + 0.12, 0), (k + 0.12, v), (k + 0.88, v), (k + 0.88, 0)], "path")
+        if new:
+            ax.seg(k + 0.5, 0, k + 0.5, v, "warn", 3.2)
+            ax.dot(k + 0.5, v + 26, "warn")
+    for year in (1890, 1920, 1950, 1980, 2010):
+        f.text(ax.X(year - 1889.5), ax.y + ax.h + 16, str(year), "muted", 12)
+    f.text(80, 18, "rain in mm", "ink", 13, "start")
+    f.text(642, 288, "year", "ink", 13, "end")
+    return f
+
+
+@figure("si-bracket")
+def _():
+    f = Fig(680, 270, "Two drawings of the curve 1/x with bars of the heights 1, 1/2, 1/3, 1/4 and 1/5. On the left the bars reach from 1 to 6 and each rises above the curve. On the right they reach from 0 to 5 and the curve runs above each of them.")
+    for x0, shift, colour in ((44, 0, "active"), (384, -1, "compare")):
+        ax = _panel(f, (x0, 24, 270, 200), (0, 6.3), (0, 1.12), (1, 0.25), range(0, 7), (0, 0.5, 1), show, show)
+        for k in range(1, 6):
+            _column(ax, k + shift, k + 1 + shift, 1 / k, colour, 1.8)
+        ax.plot(lambda x: 1 / x, "path", 3.2, domain=(0.9, 6.3), samples=200)
+    f.text(179, 258, "bars to the right: too much", "active", 14, bold=True)
+    f.text(519, 258, "bars to the left: too little", "compare", 14, bold=True)
+    return f
+
+
+@figure("si-gaps")
+def _():
+    f = Fig(660, 320, "The bars 1/k from 1 to 8 with the curve 1/x. The pieces above the curve are shaded. In the column between 0 and 1 the same pieces stand above one another, from the height 1 downwards, without overlap.")
+    ax = _panel(f, (44, 24, 590, 250), (0, 9.2), (0, 1.1), (1, 0.25), range(0, 10), (0, 0.5, 1), show, show)
+    for k in range(1, 9):
+        for a, b, c, d in ((k, 1 / k, k + 1, 1 / k), (k, 0, k, 1 / k), (k + 1, 0, k + 1, 1 / k)):
+            ax.seg(a, b, c, d, "muted", 1.4)
+        for base in (k, 0):
+            piece = [(base, 1 / k), (base + 1, 1 / k)] + [(base + j / 20, 1 / (k + j / 20)) for j in range(20, -1, -1)]
+            ax.area(piece, "warn")
+            for p, q in zip(piece[1:], piece[2:]):
+                ax.seg(*p, *q, "warn", 1)
+            ax.seg(base, 1 / k, base + 1, 1 / k, "warn", 1.8)
+    ax.seg(0, 1, 1, 1, "ink", 2)
+    ax.seg(1, 0, 1, 1, "ink", 2)
+    ax.plot(lambda x: 1 / x, "path", 3.2, domain=(1, 9.2), samples=200)
+    for k in (2, 3):
+        f.line(ax.X(k + 0.72), ax.Y(1 / k - 0.035), ax.X(1.08), ax.Y(1 / k - 0.035), "ink", 1.6, arrow=True)
+    ax.label(4.6, 0.62, "each piece slides to the left", "ink", 15, "start", bold=True)
+    return f
+
+
+@figure("si-centred")
+def _():
+    f = Fig(660, 290, "The curve 1/x and bars of the heights 1/2, 1/3, 1/4 and 1/5, each centred over its number. In every bar a small piece of the bar lies above the curve on the right, and a small piece under the curve lies above the bar on the left.")
+    ax = _panel(f, (44, 24, 590, 218), (1.2, 5.9), (0, 0.72), (1, 0.25), range(2, 6), (0, 0.25, 0.5), show, show)
+    for k in range(2, 6):
+        for a, b, c, d in ((k - 0.5, 1 / k, k + 0.5, 1 / k), (k - 0.5, 0, k - 0.5, 1 / k), (k + 0.5, 0, k + 0.5, 1 / k)):
+            ax.seg(a, b, c, d, "ink", 2)
+        left = [(k - 0.5 + j / 40, 1 / (k - 0.5 + j / 40)) for j in range(21)]
+        right = [(k + j / 40, 1 / (k + j / 40)) for j in range(21)]
+        ax.area(left + [(k - 0.5, 1 / k)], "compare")
+        ax.area(right + [(k + 0.5, 1 / k)], "active")
+        ax.seg(k, 0, k, 1 / k, "muted", 1.4, dash=True)
+        ax.dot(k, 1 / k, "path")
+    ax.plot(lambda x: 1 / x, "path", 3.2, domain=(1.42, 5.9), samples=200)
+    ax.label(2.62, 0.56, "curve above the bar", "compare", 14, "start")
+    ax.label(2.62, 0.49, "bar above the curve", "active", 14, "start")
+    f.text(ax.X(1.5), 282, "1.5", "ink", 13, bold=True)
+    f.text(ax.X(5.5), 282, "5.5", "ink", 13, bold=True)
+    return f
+
+
+@figure("si-log")
+def _():
+    f = Fig(660, 280, "Bars of the heights ln 1 to ln 12, each centred over its number. The curve ln x passes through the middle of each top.")
+    ax = _panel(f, (44, 24, 590, 208), (0, 13), (0, 2.8), (1, 0.5), range(1, 13), (0, 1, 2), show, show)
+    for k in range(2, 13):
+        _column(ax, k - 0.5, k + 0.5, math.log(k), "active", 1.4)
+    ax.plot(math.log, "path", 3.2, domain=(1, 13), samples=200)
+    ax.label(4.1, 2.1, "ln *x*", "path", 17, "end", bold=True)
+    f.text(634, 272, "*k*", "ink", 14, "end")
+    return f
+
+
+@figure("si-tail")
+def _():
+    f = Fig(660, 280, "The first bars of 1 over k squared, each centred over its number, up to 5. From a dashed line at 5.5 on the area under the curve is shaded instead.")
+    ax = _panel(f, (44, 24, 590, 208), (0, 13), (0, 0.32), (1, 0.1), range(1, 13), (0, 0.1, 0.2, 0.3), show, show)
+    for k in range(1, 6):
+        h = min(0.32, 1 / k**2)
+        _column(ax, k - 0.5, k + 0.5, h, "active", 1.6)
+    _under(ax, lambda x: 1 / x**2, 5.5, 13, "compare")
+    ax.plot(lambda x: 1 / x**2, "path", 3, domain=(1.78, 13), samples=200)
+    ax.seg(5.5, 0, 5.5, 0.27, "ink", 2, dash=True)
+    ax.label(5.3, 0.29, "added by hand", "active", 15, "end", bold=True)
+    ax.label(5.7, 0.29, "one area", "compare", 15, "start", bold=True)
+    return f
+
+
+@figure("si-wave")
+def _():
+    f = Fig(660, 240, "The wave cosine of 2 pi x from 0 to 6.4. It has a crest at every whole number. A dot marks each of these crests, and all dots lie at the height 1.")
+    ax = _panel(f, (44, 24, 590, 176), (0, 6.6), (-1.15, 1.25), (1, 1), range(0, 7), (-1, 0, 1), show, show)
+    ax.plot(lambda x: math.cos(2 * math.pi * x), "path", 3, domain=(0, 6.5), samples=600)
+    ax.seg(0, 1, 6.5, 1, "warn", 1.8, dash=True)
+    for k in range(1, 7):
+        ax.dot(k, 1, "warn")
+    return f
+
+
+@figure("si-fence")
+def _():
+    f = Fig(660, 300, "Ten bars for the ten years, from 40 to 62 thousand tonnes, each centred over its number. The part from 1 to 10 is shaded in one way, the first half of the first bar and the last half of the last bar in another.")
+    ax = _panel(f, (56, 34, 580, 208), (0, 11), (0, 79), (1, 10), range(1, 11), (0, 20, 40, 60), show, show)
+    for k in range(1, 11):
+        h = 40 * 1.05 ** (k - 1)
+        ax.area([(k - 0.5, 0), (k - 0.5, h), (k + 0.5, h), (k + 0.5, 0)], "path")
+        if k == 1:
+            ax.area([(0.5, 0), (0.5, h), (1, h), (1, 0)], "warn")
+        if k == 10:
+            ax.area([(10, 0), (10, h), (10.5, h), (10.5, 0)], "warn")
+        for a, b, c, d in ((k - 0.5, h, k + 0.5, h), (k - 0.5, 0, k - 0.5, h), (k + 0.5, 0, k + 0.5, h)):
+            ax.seg(a, b, c, d, "ink", 1.4)
+    for x in (1, 10):
+        ax.seg(x, 0, x, 70, "ink", 2.2, dash=True)
+    f.line(ax.X(1.05), ax.Y(66), ax.X(9.95), ax.Y(66), "ink", 2, arrow=True)
+    ax.label(5.5, 66, "from 1 to 10: nine steps", "ink", 15, dy=-8, bold=True)
+    f.text(74, 18, "thousand tonnes", "ink", 13, "start")
+    f.text(636, 290, "year", "ink", 13, "end")
+    return f
+
+
+@figure("si-gorge")
+def _():
+    f = Fig(660, 280, "Twelve cars as bars, in the order in which they drive in. The heights are the speeds the drivers would like: 74, 78, 89, 57, 79, 93, 95, 51, 79, 77, 70, 98. The first, the fourth and the eighth are marked. Each is lower than all bars before it.")
+    ax = _panel(f, (56, 34, 580, 196), (0, 12.6), (0, 110), (1, 20), range(1, 13), (0, 50, 100), show, show)
+    slow = 999
+    for k, v in enumerate((74, 78, 89, 57, 79, 93, 95, 51, 79, 77, 70, 98), 1):
+        head = v < slow
+        slow = min(slow, v)
+        _column(ax, k - 0.36, k + 0.36, v, "warn" if head else "path", 2)
+        ax.label(k, v, str(v), "warn" if head else "path", 13, dy=-9, bold=head)
+    f.text(74, 18, "speed in km/h", "ink", 13, "start")
+    f.text(636, 272, "place in the line", "ink", 13, "end")
+    return f
+
+
+@figure("si-led")
+def _():
+    f = Fig(660, 290, "The brightness along the cover from 0 to 4, measured against its mean. For half a spacing the curve swings between 0.92 and 1.09. For one spacing it is almost a straight line at 1.")
+    ax = _panel(f, (56, 34, 580, 206), (0, 4.02), (0.86, 1.14), (0.5, 0.05), range(0, 5), (0.9, 1.0, 1.1), show, lambda v: f"{v:.1f}")
+
+    def light(h, x):
+        q = 2 * math.pi
+        return math.sinh(q * h) / (math.cosh(q * h) - math.cos(q * x))
+
+    ax.plot(lambda x: light(0.5, x), "warn", 3, domain=(0, 4), samples=400)
+    ax.plot(lambda x: light(1, x), "path", 3, domain=(0, 4), samples=400)
+    for k in range(5):
+        ax.dot(k, 0.865, "ink")
+    ax.label(1.5, 0.92, "height ½", "warn", 15, dy=26, bold=True)
+    ax.label(2.5, 1, "height 1", "path", 15, dy=-12, bold=True)
+    f.text(74, 18, "brightness, mean = 1", "ink", 13, "start")
+    f.text(636, 278, "place along the strip (dots: LEDs)", "ink", 13, "end")
+    return f
+
+
+@figure("si-spiral")
+def _():
+    f = Fig(560, 350, "Twelve right triangles around one centre. Each stands on the long side of the one before, and every outer side has the same length. Together they turn through about three quarters of a circle.")
+    s, cx, cy = 50, 290, 146
+    angle = -0.35
+    r, names = 1.0, []
+    P = lambda r, a: (cx + s * r * math.cos(a), cy - s * r * math.sin(a))
+    for k in range(1, 13):
+        nxt = angle + math.atan(1 / math.sqrt(k))
+        colour = "active" if k % 2 else "path"
+        f.poly([(cx, cy), P(r, angle), P(math.sqrt(k + 1), nxt)], colour, colour, 2, closed=True)
+        mid = [(p + q) / 2 for p, q in zip(P(r, angle), P(math.sqrt(k + 1), nxt))]
+        out = math.hypot(mid[0] - cx, mid[1] - cy)
+        f.text(mid[0] + 13 * (mid[0] - cx) / out, mid[1] + 13 * (mid[1] - cy) / out + 5, "1", "ink", 14)
+        if k in (1, 2, 3):
+            q = P(0.7 * math.sqrt(k + 1), nxt + 0.2)
+            names.append((q[0], q[1] + 5, f"√{k + 1}"))
+        angle, r = nxt, math.sqrt(k + 1)
+    for x, y, s in names:
+        f.text(x, y, s, "ink", 13, bold=True)
+    f.dot(cx, cy, "ink", 5)
+    return f
+
+
+@figure("si-cache")
+def _():
+    f = Fig(640, 320, "The hit ratio against the size of the cache on a scale of powers of ten from 1 to 1,000,000. Exact sums are marked as points, at 0.07, 0.20, 0.36, 0.52, 0.68, 0.84 and 1. A straight line runs below them at a constant distance of 0.04, from 0 to 0.96.")
+    ax = _panel(f, (62, 34, 550, 230), (-0.15, 6.2), (0, 1.08), (1, 0.2), (), (0, 0.2, 0.4, 0.6, 0.8, 1), show, show)
+    omega = 1 / 14.392727
+    for e, total in enumerate((1, 2.928968, 5.187378, 7.485471, 9.787606, 12.090146, 14.392727)):
+        ax.dot(e, total * omega, "active")
+        if e:
+            ax.seg(e, math.log(10**e) * omega, e, total * omega, "warn", 2)
+        f.text(ax.X(e), ax.y + ax.h + 16, f"{10**e:,}", "muted", 12)
+    ax.seg(0, 0, 6, math.log(10**6) * omega, "path", 3)
+    ax.label(3.1, 0.40, "Ω ln *C*", "path", 16, "start", dy=14, bold=True)
+    ax.label(2.9, 0.58, "exact sum", "active", 16, "end", bold=True)
+    f.text(80, 18, "hit ratio", "ink", 13, "start")
+    f.text(612, 310, "pages in the cache, *C*", "ink", 13, "end")
     return f
