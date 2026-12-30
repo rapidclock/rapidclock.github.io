@@ -2823,6 +2823,68 @@ function common(p) {
 }
 /* end of common */
 
+/* Shade: a density above and its cumulative curve below, with the stretch from a to b. */
+function shade(p) {
+  const kind = ["even", "wait", "bell"].includes(p.kind) ? p.kind : "wait";
+  let a = num(p.a, 0, 0, 100);
+  let b = num(p.b, 20, 0, 100);
+  if (a > b) [a, b] = [b, a];
+  const erf = (z) => {
+    let sum = z;
+    let term = z;
+    for (let k = 1; k < 90; k++) {
+      term *= (-z * z) / k;
+      sum += term / (2 * k + 1);
+    }
+    return (2 / Math.sqrt(Math.PI)) * sum;
+  };
+  const curves = {
+    even: { f: (x) => (x <= 60 ? 1 / 60 : 0), F: (x) => Math.min(1, x / 60), name: "evenly spread from 0 to 60 minutes" },
+    wait: { f: (x) => Math.exp(-x / 30) / 30, F: (x) => 1 - Math.exp(-x / 30), name: "exponential with the average 30 minutes" },
+    bell: { f: (x) => Math.exp(-((x - 50) ** 2) / 200) / (10 * Math.sqrt(2 * Math.PI)), F: (x) => 0.5 * (1 + erf(Math.max(-4, Math.min(4, (x - 50) / (10 * Math.SQRT2))))), name: "a bell around 50 minutes with σ = 10" },
+  };
+  const { f, F, name } = curves[kind];
+  const X = (x) => 66 + x * 4.66;
+  const top = (v) => 168 - v * 3700;
+  const low = (v) => 352 - v * 138;
+  const prims = [];
+  const run = (from, to, fn, Y) => {
+    const points = [];
+    for (let i = 0; i <= 120; i++) points.push([X(from + ((to - from) * i) / 120), Y(fn(from + ((to - from) * i) / 120))]);
+    return points;
+  };
+  if (b > a) prims.push({ k: "path", id: "area", points: [[X(a), top(0)], ...run(a, b, f, top), [X(b), top(0)]], closed: true, fill: true, state: "active", width: 1.5 });
+  const line = kind === "even" ? [[X(0), top(1 / 60)], [X(60), top(1 / 60)], [X(60), top(0)], [X(100), top(0)]] : run(0, 100, f, top);
+  prims.push({ k: "path", id: "f", points: line, state: "path", width: 3 });
+  prims.push({ k: "path", id: "F", points: run(0, 100, F, low), state: "path", width: 3 });
+  for (const Y of [top, low]) prims.push({ k: "path", id: `ax${Y(0)}`, points: [[X(0), Y(0)], [X(100) + 6, Y(0)]], state: "path", width: 1.6 });
+  for (let v = 0; v <= 100; v += 20) {
+    prims.push({ k: "text", id: `x${v}`, x: X(v), y: 372, text: String(v), size: 13, state: "path" });
+    prims.push({ k: "text", id: `t${v}`, x: X(v), y: 184, text: String(v), size: 13, state: "path" });
+  }
+  for (const [id, v] of [["a", a], ["b", b]]) {
+    prims.push({ k: "path", id: `u${id}`, points: [[X(v), low(0)], [X(v), low(F(v))], [X(0), low(F(v))]], state: "muted", width: 1.6, dashed: true });
+    prims.push({ k: "dot", id: `d${id}`, x: X(v), y: low(F(v)), r: 5, state: "active" });
+  }
+  prims.push({ k: "path", id: "gain", points: [[X(0) - 6, low(F(a))], [X(0) - 6, low(F(b))]], state: "active", width: 5 });
+  prims.push({ k: "text", id: "one", x: X(0) - 16, y: low(1), text: "1", size: 13, state: "path", anchor: "end" });
+  prims.push({ k: "text", id: "zero", x: X(0) - 16, y: low(0), text: "0", size: 13, state: "path", anchor: "end" });
+  prims.push({ k: "text", id: "nf", x: 534, y: 28, text: "chance per minute", size: 14, state: "path", anchor: "end" });
+  prims.push({ k: "text", id: "nF", x: 534, y: 334, text: "share up to here", size: 14, state: "path", anchor: "end" });
+  const area = F(b) - F(a);
+  const beyond = 1 - F(a);
+  return {
+    prims,
+    caption: `The curve is ${name}. Between ${show(a, 0)} and ${show(b, 0)} minutes lies the area ${show(area, 3)}. To the right of ${show(a, 0)} lies ${show(beyond, 3)}. ${beyond > 1e-4 ? `Of the cases that get as far as ${show(a, 0)}, the part ${show(area / beyond, 3)} ends before ${show(b, 0)}.` : `Nothing gets as far as ${show(a, 0)}.`}`,
+    panels: [
+      { label: "F(b) − F(a)", value: `${show(F(b), 3)} − ${show(F(a), 3)} = ${show(area, 3)}` },
+      { label: "right of a", value: show(beyond, 3) },
+      { label: "area divided by that", value: beyond > 1e-4 ? show(area / beyond, 3) : "none" },
+    ],
+  };
+}
+/* end of shade */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -5403,6 +5465,16 @@ const FAMILIES = {
       slider("r", "correlation ρ", 0, 1, 0.01, 0),
     ],
     build: common,
+  },
+  shade: {
+    own: true,
+    title: "An area above, two heights below",
+    fields: [
+      { name: "kind", label: "curve", type: "select", value: "wait", options: [{ value: "wait", label: "exponential" }, { value: "even", label: "uniform" }, { value: "bell", label: "normal" }] },
+      slider("a", "from a", 0, 100, 1, 0),
+      slider("b", "to b", 0, 100, 1, 20),
+    ],
+    build: shade,
   },
   columns: {
     title: "An area between two staircases",

@@ -459,3 +459,66 @@ def _(a):
     a("paper left", 2**11 == 2048 and 2**15 == 32768 and 16500 < 5.9 * 4.2**2 * 2.9**2 * 2.1**4 < 17500, says="5.9 · 4.2² · 2.9² · 2.1⁴ = 17,000")
     toy = [(w, x, F(1, 6)) for w in (-1, 1) for x in (0, 1, 3)]
     a("paper product", _var((w * x, q) for w, x, q in toy) == 1 * F(10, 3) and _var((x, F(1, 3)) for x in (0, 1, 3)) != F(10, 3), says="Var(wx) = Var(w) · E(x²)")
+
+
+# ----- 14.6 continuous distributions -----
+
+
+def _area(fn, a, b, n=20000):
+    """The integral by the middle rule."""
+    h = (b - a) / n
+    return h * sum(fn(a + (i + 0.5) * h) for i in range(n))
+
+
+def _fade(t):
+    return math.exp(-t)
+
+
+@page(S + "continuous-distributions/")
+def _(a):
+    root, ln = math.sqrt, math.log
+    a("problem", rounds_to(_fade(2 / 3), "0.51") and rounds_to(30 * ln(2), "21"), says="*About every second time you can eat your soup in peace.*")
+    a("step 2", 2 * 0.5 == 1 and close(_area(lambda x: 10, 0, 0.1), 1), says="then f = 10 per metre")
+    a("step 3", _all([(5 / root(12), "1.44"), (5 / root(12) / 10, "0.14")]) and close(_area(lambda x: (x - 6) ** 2 / 12, 0, 12), 12, rel=1e-6), says="σ = 5/√12 = 1.44, and the mean of a hundred has 1.44/√100 = 0.14")
+    lam = 1 / 30
+    dens = lambda t: lam * _fade(lam * t)
+    mean = _area(lambda t: t * dens(t), 0, 1500)
+    square = _area(lambda t: t * t * dens(t), 0, 1500)
+    a("step 4", close(mean, 30, rel=1e-5) and close(square, 1800, rel=1e-5) and close(root(square - mean**2), 30, rel=1e-4) and close(_fade(lam * 60) / _fade(lam * 40), _fade(lam * 20)), says="No. It is as at the beginning.")
+    a("step 5", _all([(2 * _left(1) - 1, "0.68"), (2 * _left(2) - 1, "0.95"), (2 * _left(3) - 1, "0.997"), (2 * _left(1.96) - 1, "0.950"), (1 - _fade(2), "0.86")]), says="86 per cent lie within one σ")
+    a("visual", close((_fade(40 / 30) - _fade(2)) / _fade(40 / 30), 1 - _fade(2 / 3)) and close(_fade(40 / 30) - _fade(2), 0.128, abs_=1e-3), says="Then from 40 to 60.")
+    a("proof scale", close(_area(lambda y: 1 / (2 * root(y)), 0.04, 0.49), 0.7 - 0.2, rel=1e-4), says=r"\frac{f_X(x)}{g'(x)}")
+
+    ratio = _area(lambda u: min(u, 1 - u) / max(u, 1 - u), 0, 1)
+    a("ex1", close(ratio, 2 * ln(2) - 1, rel=1e-5) and rounds_to(2 * (ln(2) - 0.5), "0.386") and close(_area(lambda r: 2 / (1 + r) ** 2, 0, 1), 1) and F(2, 3) / F(4, 3) == F(1, 2) and close(_area(lambda u: min(u, 1 - u), 0, 1), 0.25, rel=1e-6), says=r"\tfrac12\bigr) = 0.386")
+    a("ex2", _all([(1 - _fade(0.25), "0.22"), (4 * ln(20), "12.0"), (4 * ln(2), "2.8"), (_fade(2.5), "0.08"), (1 - _fade(1 / 8), "0.12")]) and F(1, 4) + F(1, 6) == F(5, 12), says="So 12/5 = 2.4 minutes on the average.")
+    small, large = 0.8 * _fade(4), 0.2 * _fade(0.5)
+    part = large / (small + large)
+    a("ex3", _all([(0.8 * 0.5 + 0.2 * 4, "1.2"), (_fade(4), "0.0183"), (_fade(0.5), "0.6065"), (small, "0.0147"), (large, "0.1213"), (small + large, "0.1360"), (part, "0.892"), (0.892 * 4 + 0.108 * 0.5, "3.6")]), says="0.1213/0.1360 = 0.892")
+
+    van = lambda t: (6 - t) / 18
+    a(1, close(_area(van, 0, 6), 1) and close(_area(van, 0, 2), 5 / 9) and rounds_to(5 / 9, "0.56") and close(_area(lambda t: t * van(t), 0, 6), 2, rel=1e-6) and close(_area(van, 0, 6 - root(18)), 0.5) and rounds_to(6 - root(18), "1.76"), says="(a) 1/18. (b) 0.56. (c) 1 − (6 − t)²/36. (d) 2 hours and 1.76 hours.")
+    a(2, _all([(12 / root(12), "3.46")]) and F(4, 12) == F(1, 3) and close(_area(lambda t: (t - 8) / 4, 8, 12), 2), says="(a) ⅓. (b) 6 and 3.46. (c) 2. (e) 1/(12 − t).")
+    a(3, _all([(_fade(1), "0.368"), (1 - _fade(0.2), "0.181"), (_fade(1) - _fade(2), "0.233"), (5 * ln(2), "3.47"), (1 - sum(_events(1, 2)), "0.080")]), says="(a) 0.37. (b) 0.18. (c) 0.23. (d) 3.5 hours. (e) 0.08.")
+    a(4, _all([(_left(-5 / 3), "0.048"), (_left(-2.326), "0.010"), (1 - _left(1.282), "0.100"), (500 + 2.326 * 3, "507.0"), (505 - 1.96 * 3, "499.1"), (505 + 1.96 * 3, "510.9"), (505 + 1.282 * 3, "508.8"), (2 * 2.326, "4.65")]), says="(a) 4.8 per cent. (b) 507.0. (c) 499.1 to 510.9. (d) 508.8. (e) 4,650 litres.")
+    a(5, rounds_to(1 - _fade(1), "0.632") and _area(lambda x: 2, 0, 0.5) > 0.999, says="True: (a), (d), (e). False: (b), (c), (f).")
+    alive = lambda t: _fade((t / 4) ** 2)
+    a(6, _all([(alive(1), "0.94"), (alive(3), "0.57"), (alive(4) / alive(3), "0.65"), (_area(alive, 0, 60), "3.54"), (2 * root(math.pi), "3.54"), (4 * root(ln(2)), "3.33")]) and close((alive(2) - alive(2.0001)) / 0.0001 / alive(2), 2 / 8, rel=1e-3), says="(a) 0.94, 0.57. (b) 0.65. (c) h = t/8. (d) Yes, here. (e) 3.54 years.")
+    a(7, _all([(_fade(1), "0.37"), (1000 * _harmonic(10), "2929")]) and 100000 / 2000 == 50, says="(a) 100 hours. (b) 0.37. (c) 2,929 hours. (d) Every 50 hours.")
+    first = [math.log10(1 + 1 / d) for d in range(1, 10)]
+    town = [int(str(3.7 * 10 ** (k / 100000))[0]) for k in range(100000)]
+    a(8, _all([(first[0], "0.301"), (first[8], "0.046")]) and close(sum(first), 1) and all(abs(town.count(d) / 100000 - first[d - 1]) < 1e-4 for d in range(1, 10)), says="(a) log₁₀ x and 1/(x ln 10). (b) 0.30, 0.046, log₁₀(1 + 1/d). (c) No.")
+    rings = [-30 * ln(1 - u) for u in (0.30, 0.72, 0.05)]
+    a(9, _all(list(zip(rings, ("10.7", "38.2", "1.5"))) + [(sum(rings[:2]), "48.9"), (sum(rings), "50.4"), (6 - 6 * root(0.5), "1.76")]), says="(a) −30 ln(1 − U) minutes. (b) 10.7, 38.2, 1.5. (c) About 22:10, 22:48, 22:50. (d) No. (e) 6 − 6√(1 − U).")
+    a(10, _all([(1 - _fade(0.25), "0.22"), (_fade(0.25), "0.7788"), (2000 * _fade(0.25), "1558"), (2000 * (1 - _fade(2.5)), "1836"), (2000 * (1 - _fade(0.25)), "442")]) and close(_area(lambda x: max(0, x - 500) * _fade(x / 2000) / 2000, 0, 60000, 60000), 2000 * _fade(0.25), rel=1e-4), says="(a) 0.22. (b) 2,000. (c) 1,558. (d) 1,836. (e) No, 442.")
+    a(11, close(0.3 ** (1 / 2) * 0.3 ** (1 / 2), 0.3) and close(_fade(1.7 * 0.6) * _fade(1.7 * 0.9), _fade(1.7 * 1.5)), says="(a) G(1)^(m/n). (c) It is the only one.")
+    coast = lambda x: 0.5 + math.atan(x) / math.pi
+    a(12, close(coast(1) - coast(-1), 0.5) and rounds_to(coast(10) - coast(-10), "0.937") and rounds_to(math.atan(10), "1.4711") and close((coast(2.001) - coast(2)) / 0.001, 1 / (math.pi * 5), rel=1e-3), says="(a) 1/(π(1 + x²)). (b) 0.5 and 0.94. (c) It is infinite. (e) The median.")
+    third = lambda t: t * t * _fade(t) / 2
+    a(13, _all([(_fade(3) * 8.5, "0.42"), (_fade(3), "0.0498")]) and close(_area(third, 3, 60), sum(_events(3, 2)), rel=1e-5) and close(_area(lambda t: t * third(t), 0, 60), 3, rel=1e-5) and close(_area(lambda t: (t - 3) ** 2 * third(t), 0, 60), 3, rel=1e-5), says="(a) At most two customers in the time t. (b) λ³t²$$e^{-\\lambda t}$$/2. (c) 3/λ, 3/λ². (d) 0.42.")
+
+    a("paper rate", _all([(8760 / 1e6, "0.0088"), (1e6 / 8760, "114"), (_fade(5 * 0.0088), "0.957"), (_fade(5 * 0.0301), "0.860")]) and 365 / 301 < 1.25, says="So one million hours mean 8,760/1,000,000 = 0.88 per cent a year.")
+    gap = lambda t: _fade(0.049 * t**0.71)
+    a("paper gaps", _all([(1 - _fade(1 / 96), "0.010"), (1 - _fade(10 / 96), "0.099"), (1 - gap(1), "0.048"), (10**0.71, "5.13"), (1 - gap(10), "0.222"), ((1 - gap(1)) / (1 - _fade(1 / 96)), "4.6"), ((1 - gap(10)) / (1 - _fade(10 / 96)), "2.2"), (0.049 * 0.71, "0.035")]), says="4.6 times and 2.2 times as much as in (c)")
+    long = _area(gap, 0, 6000, 60000)
+    a("paper average", _all([(long, "87"), (long / 24, "3.6"), (60 * 0.049 * math.gamma(1 + 1 / 0.71), "4")]), says="Then the average is 87 hours, 3.6 days, and it fits.")

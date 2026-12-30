@@ -433,6 +433,10 @@
   also: ["cross products"]
   home: /math/linear-algebra/lines-planes-and-the-cross-product/
   definition: "A vector made from two vectors in space. It stands at right angles to both, and its length is the area of the parallelogram between them."
+- term: "cumulative distribution function"
+  also: ["cumulative curve"]
+  home: /math/probability-and-statistics/continuous-distributions/
+  definition: "F(x) is the chance that the value is at most x. It never falls, runs from 0 to 1, and its derivative is the density."
 - term: "curvature"
   home: /math/differential-calculus/the-second-derivative/
   definition: "How fast the direction of a curve turns for each unit of length along it. It is the size of y″ divided by (1 + y′²) to the power 3/2, and one over it is the radius of the circle that fits the curve best. Where the slope is small it is nearly the size of the second derivative."
@@ -673,6 +677,9 @@
 - term: "exponential decay"
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
   definition: "Losing the same share in every equal step of time."
+- term: "exponential distribution"
+  home: /math/probability-and-statistics/continuous-distributions/
+  definition: "The waiting time for an event that comes at a constant rate λ. It lasts longer than t with the chance e to the power −λt, and it has no memory."
 - term: "exponential function"
   also: ["exponential functions"]
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
@@ -839,6 +846,10 @@
   also: ["memoryless"]
   home: /math/probability-and-statistics/random-variables-and-their-distributions/
   definition: "Said of a waiting time for which the past does not matter: however long you have waited, the rest of the wait has the same distribution as at the start."
+- term: "hazard rate"
+  also: ["hazard rates"]
+  home: /math/probability-and-statistics/continuous-distributions/
+  definition: "The chance per unit of time that something happens now, given that it has not happened yet. Constant for the exponential distribution, rising for things that wear out."
 - term: "Hessian matrix"
   also: [Hessian, Hessians]
   home: /math/multivariable-calculus/jacobians-hessians-and-second-order-approximation/
@@ -1294,6 +1305,10 @@
   auto: false
   home: /math/trigonometry/polar-coordinates-and-parametric-curves/
   definition: "A direction at right angles to a line."
+- term: "normal distribution"
+  also: ["normally distributed"]
+  home: /math/probability-and-statistics/continuous-distributions/
+  definition: "The distribution whose density is the bell curve, fixed by its average μ and its standard deviation σ. 68 per cent of the values lie within one σ, 95 within two."
 - term: "normal equations"
   home: /math/linear-algebra/orthogonality-and-least-squares/
   definition: "The equations AᵀAx = Aᵀb. They say that the errors b − Ax stand at right angles to every column of A. Their solution is the least squares fit."
@@ -1508,6 +1523,10 @@
   auto: false
   home: /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
   definition: "A number between 0 and 1 that says how likely something is. It is the sum of the weights of all outcomes for which the thing happens."
+- term: "probability density"
+  also: ["probability densities"]
+  home: /math/probability-and-statistics/continuous-distributions/
+  definition: "The chance per unit at a place on the number line. The chance of a stretch is the area under the density above it."
 - term: "product rule"
   home: /math/differential-calculus/products-and-quotients/
   definition: "The derivative of a product uv is u′v + uv′: the rate of each factor times the size of the other, added. It is not the product of the two derivatives."
@@ -2000,6 +2019,9 @@
 - term: "triple product"
   home: /math/linear-algebra/lines-planes-and-the-cross-product/
   definition: "The dot product of a vector with the cross product of two others. Its size is the volume of the slanted box with these three edges, and its sign says on which side the third lies."
+- term: "uniform distribution"
+  home: /math/probability-and-statistics/continuous-distributions/
+  definition: "All stretches of the same length between a and b are equally likely. The density is level, with the height 1/(b − a)."
 - term: "uniformly continuous"
   also: ["uniform continuity"]
   home: /math/limits-and-continuity/the-exact-definition/

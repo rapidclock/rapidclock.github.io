@@ -598,3 +598,134 @@ def _():
         f.text(ax.X(w), ax.Y(0) + 15, str(w), "ink", 12.5)
     f.text(ax.X(0.5), 222, "share w of the kayaks", "ink", 13)
     return f
+
+
+# -- 14.6 continuous distributions ----------------------------------------------------
+
+
+def _axis(f, x, y, w, marks, scale, label=None):
+    """A line with labels under it; scale turns a value into pixels from x."""
+    f.line(x - 4, y, x + w + 6, y, "ink", 1.5)
+    for v in marks:
+        f.line(x + scale * v, y, x + scale * v, y + 5, "ink", 1.2)
+        f.text(x + scale * v, y + 17, str(v), "ink", 12.5)
+    if label:
+        f.text(x + w / 2, y + 34, label, "ink", 13)
+
+
+@figure("cd-finer")
+def _():
+    f = Fig(640, 214, "The same waiting times in three pictures. With columns of 20 minutes there are six wide steps, with 10 minutes twelve narrower ones, with 4 minutes thirty very narrow ones whose tops follow a falling curve.")
+    for i, wide in enumerate((20, 10, 4)):
+        x0 = 14 + 212 * i
+        scale = 190 / 120
+        for k in range(int(120 / wide)):
+            share = math.exp(-k * wide / 30) - math.exp(-(k + 1) * wide / 30)
+            h = share / wide * 4600
+            f.rect(x0 + scale * k * wide, 160 - h, scale * wide, h, "path", "path", 1.2)
+        points = [(x0 + scale * t, 160 - math.exp(-t / 30) / 30 * 4600) for t in range(0, 121, 2)]
+        f.poly(points, "active", None, 2.4)
+        _axis(f, x0, 160, 190, (0, 40, 80, 120), scale, f"columns of {wide} minutes")
+    return f
+
+
+@figure("cd-pair")
+def _():
+    f = Fig(560, 372, "Above a hill-shaped density with a shaded stretch from a to b. Below the cumulative curve that rises from 0 to 1, with two dashed lines that lead from a and b up to the curve and across to the axis.")
+    dens = lambda x: x * x * math.exp(-x) / 2  # noqa: E731
+    cum = lambda x: 1 - math.exp(-x) * (1 + x + x * x / 2)  # noqa: E731
+    top = _Open(f, (70, 16, 440, 130), (0, 9), (0, 0.3))
+    low = _Open(f, (70, 196, 440, 140), (0, 9), (0, 1.05))
+    a, b = 2, 4
+    f.poly([(top.X(a), top.Y(0))] + [(top.X(a + (b - a) * i / 40), top.Y(dens(a + (b - a) * i / 40))) for i in range(41)] + [(top.X(b), top.Y(0))], "active", "active", 1.4, closed=True)
+    for ax, fn in ((top, dens), (low, cum)):
+        f.line(ax.X(0), ax.Y(0), ax.X(9) + 8, ax.Y(0), "ink", 1.5)
+        f.line(ax.X(0), ax.Y(0), ax.X(0), ax.y - 4, "ink", 1.5)
+        _curve(ax, fn, 0, 9, "path", 2.8, 120)
+    for v, name in ((a, "a"), (b, "b")):
+        f.line(low.X(v), low.Y(0), low.X(v), low.Y(cum(v)), "muted", 1.4, dash=True)
+        f.line(low.X(0), low.Y(cum(v)), low.X(v), low.Y(cum(v)), "muted", 1.4, dash=True)
+        f.dot(low.X(v), low.Y(cum(v)), "path", 4.5)
+        f.text(top.X(v), top.Y(0) + 16, name, "ink", 14)
+        f.text(low.X(v), low.Y(0) + 16, name, "ink", 14)
+        f.text(low.X(0) - 10, low.Y(cum(v)), f"F({name})", "ink", 13, "end")
+    f.line(low.X(0) + 5, low.Y(cum(a)), low.X(0) + 5, low.Y(cum(b)), "active", 5)
+    f.text(low.X(0) - 10, low.Y(1), "1", "ink", 13, "end")
+    f.text(top.X(5.6), top.Y(0.2), "density f", "path", 14, "start", bold=True)
+    f.text(low.X(5.6), low.Y(0.72), "F, the share up to here", "path", 14, "start", bold=True)
+    return f
+
+
+@figure("cd-memory")
+def _():
+    f = Fig(620, 210, "On the left a falling exponential curve, whose part to the right of 40 minutes is shaded. An arrow leads to the right picture, in which this shaded part is stretched upwards until it starts at the same height as the original.")
+    scale = 250 / 140
+    dens = lambda t: math.exp(-t / 30)  # noqa: E731
+    for x0, shift in ((20, 0), (350, 40)):
+        X = lambda t, x0=x0: x0 + scale * t
+        Y = lambda v: 160 - 130 * v
+        if shift == 0:
+            f.poly([(X(40), Y(0))] + [(X(t), Y(dens(t))) for t in range(40, 141, 4)] + [(X(140), Y(0))], "active", "active", 1.6, closed=True)
+            f.poly([(X(t), Y(dens(t))) for t in range(0, 141, 2)], "path", None, 2.8)
+            f.line(X(40), Y(0), X(40), Y(0.6), "warn", 2, dash=True)
+            f.text(X(44), Y(0.66), "nobody until here", "warn", 13, "start")
+            _axis(f, x0, 160, 250, (0, 40, 80, 120), scale, "minutes")
+        else:
+            f.poly([(X(0), Y(0))] + [(X(t), Y(dens(t))) for t in range(0, 141, 4)] + [(X(140), Y(0))], "active", "active", 2.4, closed=True)
+            f.line(x0 - 4, 160, x0 + 256, 160, "ink", 1.5)
+            for t in (0, 40, 80, 120):
+                f.line(X(t), 160, X(t), 165, "ink", 1.2)
+                f.text(X(t), 177, str(t + 40), "ink", 12.5)
+            f.text(x0 + 125, 194, "minutes", "ink", 13)
+    f.line(286, 96, 334, 96, "muted", 2.6, arrow=True)
+    return f
+
+
+@figure("cd-rest")
+def _():
+    f = Fig(520, 260, "A curve that begins at 1.2 hours, rises steeply between one and three hours, passes 3.6 at two hours and approaches a dashed line at 4.")
+    ax = _Open(f, (62, 20, 420, 180), (0, 6), (0, 4.6))
+    f.line(ax.X(0), ax.Y(0), ax.X(6) + 8, ax.Y(0), "ink", 1.5)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(4.6), "ink", 1.5)
+
+    def rest(t):
+        small, large = 0.8 * math.exp(-t / 0.5), 0.2 * math.exp(-t / 4)
+        return (0.5 * small + 4 * large) / (small + large)
+
+    f.line(ax.X(0), ax.Y(4), ax.X(6), ax.Y(4), "muted", 1.6, dash=True)
+    f.text(ax.X(5.9), ax.Y(4) - 12, "a large job", "muted", 13, "end")
+    _curve(ax, rest, 0, 6, "path", 3, 120)
+    f.line(ax.X(2), ax.Y(0), ax.X(2), ax.Y(rest(2)), "active", 1.8, dash=True)
+    f.dot(ax.X(2), ax.Y(rest(2)), "active", 6)
+    f.text(ax.X(2.15), ax.Y(3.2), "after 2 hours: 3.6 more", "active", 14, "start", bold=True)
+    f.dot(ax.X(0), ax.Y(1.2), "path", 5)
+    f.text(ax.X(0.18), ax.Y(0.95), "1.2 at the start", "path", 13.5, "start")
+    for v in range(0, 5):
+        f.text(ax.X(0) - 9, ax.Y(v), str(v), "ink", 12.5, "end")
+    for t in range(0, 7):
+        f.text(ax.X(t), ax.Y(0) + 16, str(t), "ink", 12.5)
+    f.text(ax.X(3), 238, "hours that the repair has already taken", "ink", 13)
+    return f
+
+
+@figure("cd-coast")
+def _():
+    f = Fig(290, 230, "A lighthouse above a straight coast. Eleven beams at equal angles go down to the coast. Near the middle their points lie close together, further out they lie far apart, and the outermost beams leave the picture.")
+    x0, y0, y1 = 145, 34, 150
+    f.line(6, y1, 284, y1, "ink", 2)
+    for k in range(-5, 6):
+        angle = k * math.pi / 13
+        x = x0 + (y1 - y0) * math.tan(angle)
+        if 8 < x < 282:
+            f.line(x0, y0, x, y1, "active", 1.4)
+            f.dot(x, y1, "warn", 4)
+        else:
+            edge = 8 if x < 8 else 282
+            f.line(x0, y0, edge, y0 + (edge - x0) / math.tan(angle), "active", 1.4)
+    f.dot(x0, y0, "path", 7)
+    f.text(x0, 14, "lamp", "path", 13.5, bold=True)
+    f.text(x0, y1 + 20, "0", "ink", 13)
+    f.text(x0 + (y1 - y0), y1 + 20, "1 km", "ink", 13)
+    f.text(x0 - (y1 - y0), y1 + 20, "−1 km", "ink", 13)
+    f.text(x0, 214, "equal angles, unequal distances", "muted", 13)
+    return f

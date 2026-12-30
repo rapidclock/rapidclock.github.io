@@ -8,7 +8,7 @@ prereqs:
   - /math/probability-and-statistics/expectation/
   - /math/linear-algebra/dot-product-length-and-projection/
 next:
-  - /math/probability-and-statistics/
+  - /math/probability-and-statistics/continuous-distributions/
 ---
 
 ## The problem

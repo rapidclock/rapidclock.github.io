@@ -1507,6 +1507,8 @@
       url: /math/probability-and-statistics/expectation/
     - title: Variance and Covariance
       url: /math/probability-and-statistics/variance-and-covariance/
+    - title: Continuous Distributions
+      url: /math/probability-and-statistics/continuous-distributions/
   - title: Glossary
     url: /math/glossary/
 - title: Languages
