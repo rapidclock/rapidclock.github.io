@@ -703,3 +703,259 @@ def _():
     f.text(446, 138, "p − q", "path", 16, bold=True)
     f.text(580, 180, "q − p", "done", 16, bold=True)
     return f
+
+
+# -- 12.4 matrices as machines ---------------------------------------------------
+
+_LETTER = ((0, 0), (1, 0), (1, 2), (2, 2), (2, 3), (1, 3), (1, 4), (3, 4), (3, 5), (0, 5))
+
+
+def _go(m, p):
+    """A 2 by 2 matrix, written row by row, times a point."""
+    return (m[0][0] * p[0] + m[0][1] * p[1], m[1][0] * p[0] + m[1][1] * p[1])
+
+
+def _letter(ax, m, colour, size=1.0, width=1.6):
+    """The letter F after the machine m."""
+    ax.f.poly([(ax.X(x), ax.Y(y)) for x, y in (_go(m, (size * a, size * b)) for a, b in _LETTER)], colour, colour, width, closed=True)
+
+
+def _net(ax, m, i0, i1, j0, j1, colour="muted", width=0.9):
+    """The square net from i0 to i1 and j0 to j1 after the machine m."""
+    for i in range(i0, i1 + 1):
+        ax.seg(*_go(m, (i, j0)), *_go(m, (i, j1)), colour, width)
+    for j in range(j0, j1 + 1):
+        ax.seg(*_go(m, (i0, j)), *_go(m, (i1, j)), colour, width)
+
+
+@figure("mm-window")
+def _():
+    f = Fig(620, 316, "Two panes of glass. In the left one an F that leans to the right, as seen from the street. In the right one the same letter from inside the shop: the F is mirrored and leans to the left.")
+    for x, name, m in ((20, "seen from the street", ((1, 0.2), (0, 1))), (330, "seen from inside the shop", ((-1, -0.2), (0, 1)))):
+        f.rect(x, 36, 270, 262, "muted", None, 2, r=4)
+        f.text(x + 135, 18, name, "ink", 14, bold=True)
+        s = -2 if m[0][0] > 0 else 2
+        pts = [(x + 135 + 40 * (a + s), 268 - 40 * b) for a, b in (_go(m, p) for p in _LETTER)]
+        f.poly(pts, "path" if m[0][0] > 0 else "new", "path" if m[0][0] > 0 else "new", 1.8, closed=True)
+    return f
+
+
+@figure("mm-grid")
+def _():
+    f = Fig(660, 372, "Left a square net with the letter F, right the slanted net after the machine. The corner of the letter is three steps along the first arrow and five along the second in both nets.")
+    keep, m = ((1, 0), (0, 1)), ((-1, -0.2), (0, 1))
+    for x, w, xr, t in ((14, 272, (-1.2, 5.6), keep), (320, 326, (-6.3, 1.85), m)):
+        ax = _plane(f, (x, 26, w, 330), xr, (-1.1, 7.15), 0)
+        ax.f = f
+        _net(ax, t, -1 if t is keep else -1, 5, -1, 6)
+        _letter(ax, t, "path", width=1.4)
+        a, b = _go(t, (1, 0)), _go(t, (0, 1))
+        for k in range(3):
+            ax.seg(*_go(t, (k, 0)), *_go(t, (k + 1, 0)), "active", 3, arrow=True)
+        for k in range(5):
+            ax.seg(*_go(t, (3, k)), *_go(t, (3, k + 1)), "done", 3, arrow=True)
+        ax.dot(*_go(t, (3, 5)), "warn")
+        ax.dot(0, 0, "ink")
+        q = _go(t, (3, 5))
+        f.text(ax.X(q[0]), ax.Y(q[1]) - 16, f"({show(q[0])}, {show(q[1])})", "warn", 14, bold=True)
+        q = _go(t, (1.5, 0))
+        f.text(ax.X(q[0]), ax.Y(0) + 17, "3 steps", "active", 13, bold=True)
+        q = _go(t, (3, 2.5))
+        f.text(ax.X(q[0]) + (10 if t is keep else -10), ax.Y(q[1]), "5 steps", "done", 13, "start" if t is keep else "end", bold=True)
+    f.text(150, 14, "before", "ink", 14, bold=True)
+    f.text(483, 14, "after", "ink", 14, bold=True)
+    return f
+
+
+@figure("mm-gallery")
+def _():
+    f = Fig(680, 540, "Six small pictures of the letter F after six machines: stretch, lean, mirror, turn, turn and stretch, flatten. In each the two columns are drawn as arrows, and the original letter is grey.")
+    c, s = math.cos(math.radians(40)), math.sin(math.radians(40))
+    cases = (
+        ("stretch", ((1.6, 0), (0, 0.6))), ("lean", ((1, 0.5), (0, 1))), ("mirror", ((-1, 0), (0, 1))),
+        ("turn by 40°", ((c, -s), (s, c))), ("turn and stretch", ((0.6, -0.9), (0.9, 0.6))), ("flatten", ((1, 0.5), (0.5, 0.25))),
+    )
+    for k, (name, m) in enumerate(cases):
+        x, y = 8 + 226 * (k % 3), 26 + 270 * (k // 3)
+        ax = _plane(f, (x + 6, y + 16, 190, 166), (-2.55, 2.75), (-0.93, 3.7), 0)
+        f.rect(x, y, 210, 186, "muted", None, 1, r=4)
+        ax.f = f
+        _letter(ax, ((1, 0), (0, 1)), "muted", 0.5, 0.8)
+        if name == "flatten":
+            ax.seg(-1.4, -0.7, 2.9, 1.45, "muted", 1, dash=True)
+            ax.seg(0, 0, *_go(m, (1.5, 2.5)), "path", 6)
+        else:
+            _letter(ax, m, "path", 0.5, 1.5)
+        second = _go(m, (0, 1))
+        first = _go(m, (1, 0))
+        ax.seg(0, 0, *first, "active", 3, arrow=True)
+        ax.seg(0, 0, *second, "done", 3, arrow=True)
+        ax.dot(0, 0, "ink")
+        f.text(x + 105, y - 12, name, "ink", 14, bold=True)
+        for r in range(2):
+            for q in range(2):
+                f.text(x + 84 + 52 * q, y + 206 + 20 * r, show(m[r][q]), "active" if q == 0 else "done", 13.5, bold=True)
+        for side, d in ((x + 58, 6), (x + 158, -6)):
+            f.poly([(side + d, y + 194), (side, y + 194), (side, y + 238), (side + d, y + 238)], "ink", None, 1.4)
+    return f
+
+
+@figure("mm-size")
+def _():
+    f = Fig(560, 268, "A matrix with two rows and three columns between a list of three inputs on the right and a list of two outputs on the left. The second column and the second input are marked, and the first row and the first output.")
+    u = 46
+    x0, y0 = 214, 66
+    for r in range(2):
+        for c in range(3):
+            f.rect(x0 + u * c, y0 + u * r, u, u, "muted", None, 1.2)
+            f.text(x0 + u * (c + 0.5), y0 + u * (r + 0.5), f"a{'₁₂'[r]}{'₁₂₃'[c]}", "ink", 15)
+    f.rect(x0 + u + 3, y0 + 3, u - 6, 2 * u - 6, "active", None, 2.6, r=5)
+    f.rect(x0 + 3, y0 + 3, 3 * u - 6, u - 6, "path", None, 2.6, r=5)
+    for k in range(3):
+        f.rect(404, y0 - u / 2 + u * k, u, u, "active" if k == 1 else "muted", None, 2.6 if k == 1 else 1.2)
+        f.text(404 + u / 2, y0 + u * k, f"x{'₁₂₃'[k]}", "active" if k == 1 else "ink", 15, bold=k == 1)
+    for k in range(2):
+        f.rect(92, y0 + u * k, u, u, "path" if k == 0 else "muted", None, 2.6 if k == 0 else 1.2)
+        f.text(92 + u / 2, y0 + u * (k + 0.5), f"y{'₁₂'[k]}", "path" if k == 0 else "ink", 15, bold=k == 0)
+    f.text(176, y0 + u, "=", "ink", 20)
+    f.text(x0 + 1.5 * u, y0 - 26, "one column for each input", "active", 13.5, bold=True)
+    f.text(427, y0 + 2.5 * u + 18, "3 inputs", "ink", 13.5)
+    f.text(115, y0 + 2 * u + 18, "2 outputs", "ink", 13.5)
+    f.text(x0 + 1.5 * u, y0 + 2 * u + 22, "one row for each output", "path", 13.5, bold=True)
+    f.text(x0 + 1.5 * u, y0 + 2 * u + 60, "y₁ takes a₁₂ times the input x₂", "muted", 13)
+    return f
+
+
+@figure("mm-scan")
+def _():
+    f = Fig(640, 330, "Left the sheet with a square in its lower corner and a mark for the sleeve. Right the scan, turned and a little squeezed, with the same square and mark.")
+    for x, name, m, inv in ((16, "the sheet", ((1, 0), (0, 1)), False), (330, "the scan", ((0.95, -0.17), (0.14, 1.0)), True)):
+        ax = _plane(f, (x, 30, 294, 286), (-6.5, 35), (-4.5, 35.9), 0)
+        f.text(x + 147, 16, name, "ink", 14, bold=True)
+        P = lambda a, b: (ax.X(_go(m, (a, b))[0]), ax.Y(_go(m, (a, b))[1]))
+        f.poly([P(0, 0), P(30, 0), P(30, 27), P(0, 27)], "muted", "muted", 1.4, closed=True)
+        f.poly([P(4, 14), P(11, 21), P(18, 17), P(25, 16), P(27, 5), P(14, 3)], "ink", None, 1.2, closed=True, dash=True)
+        f.poly([P(0, 0), P(10, 0), P(10, 10), P(0, 10)], "path", "path", 1.6, closed=True)
+        f.line(*P(0, 0), *P(10, 0), "active", 3, arrow=True)
+        f.line(*P(0, 0), *P(0, 10), "done", 3, arrow=True)
+        f.dot(*P(10, 10), "path", 5)
+        f.dot(*P(25, 16), "warn", 6)
+        f.text(P(25, 16)[0], P(25, 16)[1] - 16, "sleeve", "warn", 13.5, bold=True)
+        f.text(P(5, 0)[0] + 4, P(5, 0)[1] + 18, "10 cm" if not inv else "column 1 × 10", "active", 12.5, "middle" if not inv else "start", bold=True)
+    return f
+
+
+@figure("mm-desk")
+def _():
+    f = Fig(500, 372, "Four arrows in a plane. To the right the share for the left loudspeaker, upwards the share for the right one. Voice and drum lie on the same line, the guitar points to the right, the piano upwards.")
+    ax = Axes(f, (56, 20, 420, 312), (0, 1.09), (0, 0.95), grid=0.1, ticks=0.5, xname="", yname="", tick_labels=True)
+    f.text(266, 358, "how much goes to the left loudspeaker", "ink", 13)
+    f.text(64, 10, "how much goes to the right one", "ink", 13, "start")
+    ax.seg(0, 0, 0.9, 0.9, "muted", 1.1, dash=True)
+    ax.seg(0, 0, 0.7, 0.7, "active", 2.6, arrow=True)
+    ax.seg(0, 0, 0.5, 0.5, "warn", 6, arrow=False)
+    ax.dot(0.5, 0.5, "warn")
+    ax.seg(0, 0, 0.9, 0.3, "path", 2.8, arrow=True)
+    ax.seg(0, 0, 0.2, 0.8, "done", 2.8, arrow=True)
+    ax.label(0.7, 0.7, "voice (0.7, 0.7)", "active", 14, "start", dx=12, dy=4, bold=True)
+    ax.label(0.5, 0.5, "drum (0.5, 0.5)", "warn", 14, "start", dx=14, dy=6, bold=True)
+    ax.label(0.9, 0.3, "guitar (0.9, 0.3)", "path", 14, dx=-4, dy=22, bold=True)
+    ax.label(0.2, 0.8, "piano (0.2, 0.8)", "done", 14, dx=26, dy=-14, bold=True)
+    return f
+
+
+@figure("mm-laser")
+def _():
+    f = Fig(520, 440, "A plate from above with crosses at regular places. An arrow at each cross shows the mistake of the prediction. On the line between the two test crosses the arrows vanish, beyond it they grow, and at 0 the arrow points the other way.")
+    ax = _panel(f, (56, 22, 430, 372), (-22, 266), (-22, 227), 0, (0, 100, 200), (0, 100, 200))
+    f.text(271, 430, "millimetres", "muted", 12.5)
+    ax.seg(-20, 120, 120, -20, "done", 1.8, dash=True)
+    ax.label(120, -20, "no mistake on this line", "done", 13, "start", dx=8, dy=-2, bold=True)
+    for x in range(0, 201, 50):
+        for y in range(0, 201, 50):
+            e = 3 * ((x + y) / 100 - 1)
+            ax.seg(x - 2.4, y, x + 2.4, y, "ink", 1.3)
+            ax.seg(x, y - 2.4, x, y + 2.4, "ink", 1.3)
+            if e:
+                ax.seg(x, y, x + 4 * e, y + 4 * e, "warn", 2.4, arrow=True)
+    for x, y in ((100, 0), (0, 100)):
+        ax.dot(x, y, "active")
+    ax.label(100, 0, "test cross", "active", 13, "start", dx=8, dy=-12, bold=True)
+    ax.label(0, 100, "test cross", "active", 13, "start", dx=9, dy=-11, bold=True)
+    ax.dot(50, 50, "done")
+    ax.label(50, 50, "third test", "done", 13, "start", dx=9, dy=-8, bold=True)
+    ax.label(200, 200, "9 mm each way", "warn", 13, dx=14, dy=20, bold=True)
+    return f
+
+
+@figure("mm-shelf")
+def _():
+    f = Fig(400, 464, "A drawing of a shelf 80 wide, 40 deep and 180 high. The depth is drawn to the upper right. A screw in the front edge and a hole at the back lie on one spot of the paper.")
+    ax = _plane(f, (60, 38, 280, 412), (-8, 128), (-6, 194), 0)
+    P = lambda x, y, z: (ax.X(x + 0.4 * y), ax.Y(0.3 * y + z))
+    f.poly([P(0, 40, 0), P(80, 40, 0), P(80, 40, 180), P(0, 40, 180)], "muted", "muted", 1, closed=True)
+    for z in (0, 45, 90, 135, 180):
+        f.poly([P(0, 0, z), P(80, 0, z), P(80, 40, z), P(0, 40, z)], "path", "path", 1.3, closed=True)
+    for x in (0, 80):
+        f.poly([P(x, 0, 0), P(x, 40, 0), P(x, 40, 180), P(x, 0, 180)], "ink", None, 1.6, closed=True)
+    f.line(*P(0, 0, 0), *P(80, 0, 0), "active", 3.2, arrow=True)
+    f.line(*P(80, 0, 0), *P(80, 40, 0), "done", 3.2, arrow=True)
+    f.line(*P(80, 40, 0), *P(80, 40, 180), "new", 3.2, arrow=True)
+    f.dot(*P(80, 40, 180), "ink", 5)
+    f.text(P(80, 40, 180)[0], P(80, 40, 180)[1] - 14, "(96, 192)", "ink", 14, bold=True)
+    f.text(P(40, 0, 0)[0], P(40, 0, 0)[1] + 16, "80 wide", "active", 13, bold=True)
+    f.text(P(80, 20, 0)[0] + 12, P(80, 20, 0)[1] + 10, "40 deep", "done", 13, "start", bold=True)
+    f.text(P(80, 40, 90)[0] + 10, P(80, 40, 90)[1], "180", "new", 13, "start", bold=True)
+    f.dot(*P(30, 0, 50), "warn", 6)
+    f.text(P(30, 0, 50)[0] + 4, P(30, 0, 50)[1] - 18, "screw and hole", "warn", 13, bold=True)
+    return f
+
+
+@figure("mm-wheels")
+def _():
+    f = Fig(440, 400, "A round robot from above with three wheels on its rim, one in front and two at the back left and right. An arrow at each wheel shows the direction in which it drives, all against the clock.")
+    cx, cy, u = 220, 214, 560
+    f.circle(cx, cy, 0.2 * u, "muted", "muted", 1.6)
+    f.dot(cx, cy, "ink", 4)
+    f.line(cx, cy, cx, cy - 74, "muted", 1.8, arrow=True)
+    f.text(cx + 8, cy - 58, "forwards", "muted", 13, "start")
+    for k, (a, name, tx, ty) in enumerate(((90, "wheel 1: (−1, 0)", 8, -46), (210, "wheel 2: (0.5, −0.866)", -30, 74), (330, "wheel 3: (0.5, 0.866)", 26, 58))):
+        r = math.radians(a)
+        x, y = cx + 0.2 * u * math.cos(r), cy - 0.2 * u * math.sin(r)
+        d = (-math.sin(r), -math.cos(r))
+        e = (math.cos(r), -math.sin(r))
+        f.poly([(x + 26 * i * d[0] + 9 * j * e[0], y + 26 * i * d[1] + 9 * j * e[1]) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], "ink", "path", 1.8, closed=True)
+        g = (x + 22 * e[0], y + 22 * e[1])
+        f.line(g[0] - 34 * d[0], g[1] - 34 * d[1], g[0] + 40 * d[0], g[1] + 40 * d[1], "active", 2.8, arrow=True)
+        f.text(x + tx, y + ty, name, "active", 13.5, bold=True)
+    f.line(cx, cy, cx + 0.2 * u * math.cos(math.radians(330)), cy + 0.1 * u, "ink", 1.3, dash=True)
+    f.text(cx + 34, cy + 36, "0.2 m", "ink", 13)
+    return f
+
+
+@figure("mm-holes")
+def _():
+    f = Fig(660, 252, "Three pictures made of points: the letter F, the turned letter with many holes in it, and the turned letter without holes.")
+    rows = ("#######", "#######", "##.....", "##.....", "#####..", "#####..", "##.....", "##.....", "##.....", "##.....")
+    letter = {(i - 3, 5 - j) for j, line in enumerate(rows) for i, sign in enumerate(line) if sign == "#"}
+    half = 7
+
+    def machine(degrees, k):
+        a = math.radians(degrees)
+        return ((k * math.cos(a), -k * math.sin(a)), (k * math.sin(a), k * math.cos(a)))
+
+    there, back = machine(30, 1.25), machine(-30, 0.8)
+    snap = lambda p: (round(p[0]), round(p[1]))
+    pushed = {snap(_go(there, p)) for p in letter}
+    fetched = {(x, y) for x in range(-half, half + 1) for y in range(-half, half + 1) if snap(_go(back, (x, y))) in letter}
+    u = 13.6
+    for k, (name, points, colour) in enumerate((("the photo", letter, "path"), ("pushed forward", pushed, "warn"), ("fetched", fetched, "done"))):
+        x0 = 8 + 222 * k
+        f.text(x0 + 7.5 * u, 14, name, "ink", 14, bold=True)
+        f.rect(x0, 28, 15 * u, 15 * u, "muted", None, 1)
+        for x in range(-half, half + 1):
+            for y in range(-half, half + 1):
+                cx, cy = x0 + (x + half) * u, 28 + (half - y) * u
+                if (x, y) in points:
+                    f.rect(cx + 0.7, cy + 0.7, u - 1.4, u - 1.4, colour, colour, 1)
+    return f

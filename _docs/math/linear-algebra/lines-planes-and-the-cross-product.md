@@ -7,7 +7,7 @@ math: true
 prereqs:
   - /math/linear-algebra/dot-product-length-and-projection/
 next:
-  - /math/linear-algebra/
+  - /math/linear-algebra/matrices-as-machines/
 ---
 
 ## The problem

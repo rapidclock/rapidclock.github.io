@@ -1431,6 +1431,8 @@
       url: /math/linear-algebra/dot-product-length-and-projection/
     - title: "Lines, Planes and the Cross Product"
       url: /math/linear-algebra/lines-planes-and-the-cross-product/
+    - title: Matrices as Machines
+      url: /math/linear-algebra/matrices-as-machines/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

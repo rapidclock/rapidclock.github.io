@@ -2949,6 +2949,78 @@ function sail(p) {
 }
 /* end of sail */
 
+/* The letter F and the square net after a two by two matrix, whose columns you choose. */
+function letter(p) {
+  const q = (v, d) => Math.round(num(v, d, -2, 2) * 10) / 10;
+  const a = [q(p.a1, 1), q(p.a2, 0)];
+  const b = [q(p.b1, 0.2), q(p.b2, 1)];
+  const go = (x, y) => [x * a[0] + y * b[0], x * a[1] + y * b[1]];
+  const F = [[0, 0], [1, 0], [1, 2], [2, 2], [2, 3], [1, 3], [1, 4], [3, 4], [3, 5], [0, 5]];
+  const area = a[0] * b[1] - a[1] * b[0];
+  const la = Math.hypot(a[0], a[1]);
+  const lb = Math.hypot(b[0], b[1]);
+  const prims = [];
+  const near = (u, v) => Math.abs(u - v) < 0.03;
+  const lim = [10.4, 7.2];
+  /* One line of the net, cut off at the edge of the picture. */
+  const wire = (id, from, dir) => {
+    let lo = -40;
+    let hi = 40;
+    for (let k = 0; k < 2; k++) {
+      if (Math.abs(dir[k]) < 1e-9) {
+        if (Math.abs(from[k]) > lim[k]) return;
+      } else {
+        const s = (-lim[k] - from[k]) / dir[k];
+        const t = (lim[k] - from[k]) / dir[k];
+        lo = Math.max(lo, Math.min(s, t));
+        hi = Math.min(hi, Math.max(s, t));
+      }
+    }
+    if (hi > lo) prims.push(segment(id, from[0] + lo * dir[0], from[1] + lo * dir[1], from[0] + hi * dir[0], from[1] + hi * dir[1], "path", { width: 1, opacity: 0.35 }));
+  };
+  const flat = Math.abs(area) < 0.005;
+  if (la > 0.05 && lb > 0.05 && !flat) {
+    for (let k = -8; k <= 8; k++) {
+      wire(`u${k}`, go(0, k), a);
+      wire(`v${k}`, go(k, 0), b);
+    }
+  }
+  const shape = (id, pts, state, width, opacity) => prims.push({ k: "path", id, closed: true, fill: true, state, width, opacity, points: pts.map(([x, y]) => [sx(x), sy(y)]) });
+  shape("old", F, "muted", 1, 0.8);
+  shape("new", F.map(([x, y]) => go(x, y)), flat ? "warn" : "path", flat ? 5 : 2, 1);
+  const arrow = (id, to, state, name) => {
+    if (Math.hypot(to[0], to[1]) < 0.05) return;
+    prims.push({ k: "edge", id, x1: sx(0), y1: sy(0), x2: sx(to[0]), y2: sy(to[1]), arrow: true, state, width: 2 });
+    const len = Math.hypot(to[0], to[1]) || 1;
+    prims.push({ k: "text", id: `${id}n`, x: sx(to[0] + (0.6 * to[0]) / len), y: sy(to[1] + (0.6 * to[1]) / len), text: name, size: 14, state });
+  };
+  arrow("a", a, "active", "1");
+  arrow("b", b, "done", "2");
+  prims.push({ k: "dot", id: "zero", x: sx(0), y: sy(0), r: 4, state: "ink" });
+  const square = Math.abs(a[0] * b[0] + a[1] * b[1]) < 0.02 && la > 0.05 && lb > 0.05;
+  let line;
+  if (near(a[0], 1) && near(a[1], 0) && near(b[0], 0) && near(b[1], 1)) line = "The machine that does nothing.";
+  else if (la < 0.05 && lb < 0.05) line = "Everything lands on 0.";
+  else if (flat) line = "Both arrows lie on one line. The letter is flattened onto it, and nothing brings it back.";
+  else if (square && near(la, 1) && near(lb, 1)) line = area > 0 ? "A pure turn. Lengths and angles stay as they were." : "A mirror. Lengths and angles stay, but the letter is the wrong way round.";
+  else if (square && near(la, lb)) line = area > 0 ? "A turn and a stretch, the same in all directions." : "A mirror and a stretch, the same in all directions.";
+  else if (near(a[0], -1) && near(a[1], 0) && near(b[0], -0.2) && near(b[1], 1)) line = "This is the baker's letter, as the machine must cut it.";
+  else if (area < 0) line = "The way from arrow 1 to arrow 2 goes with the clock, so the letter is the wrong way round.";
+  else if (square) line = "The arrows stay at right angles but are not equally long. The letter is stretched more in one direction.";
+  else line = "The net is slanted. Right angles are lost, but parallel lines stay parallel.";
+  return {
+    prims,
+    caption: line,
+    panels: [
+      { label: "typed", value: `${show(a[0])}  ${show(a[1])}  ${show(b[0])}  ${show(b[1])}`, state: "ink" },
+      { label: "column 1", value: `(${show(a[0])}, ${show(a[1])})`, state: "active" },
+      { label: "column 2", value: `(${show(b[0])}, ${show(b[1])})`, state: "done" },
+      { label: "corner (3, 5) lands at", value: `(${show(3 * a[0] + 5 * b[0])}, ${show(3 * a[1] + 5 * b[1])})`, state: "path" },
+    ],
+  };
+}
+/* end of letter */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -3221,6 +3293,12 @@ const FAMILIES = {
     title: "One arrow, three answers",
     fields: [slider("hb", "height of hook B", 2.5, 5.5, 0.25, 4), slider("hc", "height of hook C", 1.5, 5, 0.25, 2.25), slider("turn", "walk around it", -80, 80, 5, 20)],
     build: sail,
+  },
+  letter: {
+    own: true,
+    title: "Where do the two arrows land?",
+    fields: [slider("a1", "arrow 1, right", -2, 2, 0.1, 1), slider("a2", "arrow 1, up", -2, 2, 0.1, 0), slider("b1", "arrow 2, right", -2, 2, 0.1, 0.2), slider("b2", "arrow 2, up", -2, 2, 0.1, 1)],
+    build: letter,
   },
   columns: {
     title: "An area between two staircases",

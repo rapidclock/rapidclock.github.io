@@ -307,3 +307,82 @@ def _(a):
     a("paper (a) to (d)", (A, B, C) == ((2, 1, 1), (-3, 2, 2), (-1, -3, 1)) and (U, V, W) == (-11, -5, -7) and t == F(28, 23) and two(A, B) == 7 and _mix((F(11, 23), F(5, 23), F(7, 23)), ((5, 1, 4), (2, 1, 8), (2, -3, 4))) == hit and _all(list(zip(hit, ("3.43", "-0.22", "4.87")))), says="The point is P + tD = (3.43, −0.22, 4.87).")
     A, B, C = (1, 1), (2, 1), (3, 1)
     a("paper, the correction", (two(C, B), two(A, C), two(B, A)) == (1, -2, 1), says="U = 3 · 1 − 1 · 2 = 1, V = 1 · 1 − 1 · 3 = −2, W = 2 · 1 − 1 · 1 = 1.")
+
+
+# ----- 12.4 matrices as machines -----
+
+
+def _apply(m, x):
+    """A matrix, given as a tuple of rows, times a list."""
+    assert all(len(row) == len(x) for row in m)
+    return tuple(_dot(row, x) for row in m)
+
+
+def _turn(degrees, k=1):
+    """The matrix that turns the plane against the clock and stretches it by k."""
+    c, s = k * math.cos(math.radians(degrees)), k * math.sin(math.radians(degrees))
+    return ((c, -s), (s, c))
+
+
+@page(S + "matrices-as-machines/")
+def _(a):
+    baker = ((-1, F(-1, 5)), (0, 1))
+    wrong = ((-1, F(1, 5)), (0, 1))
+    a("step 2", _apply(baker, (3, 5)) == (-4, 5) == _mix((3, 5), ((-1, 0), (F(-1, 5), 1))) and _apply(wrong, (0, 5))[0] > 0, says="Type **−1 0 −0.2 1**.")
+    sacks = ((10, 4, 12), (4, 2, 5), (2, 14, 9))
+    a("step 5", _apply(sacks, (3, 3, 0)) == (42, 18, 48) and _near(_apply(((0.92, -0.45, 0), (-0.10, -0.42, 1)), (2, 4, 2.25)), (0.04, 0.37), 1e-9), says="\\begin{pmatrix} 42 \\\\ 18 \\\\ 48 \\end{pmatrix}$$")
+    a("step 6", _apply(((1, 0, 5), (0, 1, 2)), (7, 3, 1)) == (12, 5), says="\\begin{pmatrix} x + 5 \\\\ y + 2 \\end{pmatrix}$$")
+    m = ((3, 1), (1, 4))
+    a("step 7", _apply(m, (2, 0)) == (6, 2) and _apply(m, (1, 1)) == (4, 5), says="lands at (4, 5) − (3, 1) = (1, 4).")
+    w = (2, 1, -2)
+    shadow = tuple(tuple(F(p * q, 9) for q in w) for p in w)
+    a("a shadow", tuple(9 * v for row in shadow for v in row) == (4, 2, -4, 2, 1, -2, -4, -2, 4) and all(_apply(shadow, x) == tuple(F(_dot(w, x), 9) * v for v in w) for x in ((1, 2, 3), (190, 100, -120), (0, 2, 1))), says="$$P = \\frac19\\begin{pmatrix} 4 & 2 & -4 \\\\ 2 & 1 & -2 \\\\ -4 & -2 & 4 \\end{pmatrix}$$")
+
+    scan = ((F(98, 100), F(-5, 100)), (F(4, 100), 1))
+    a("example 1", _apply(scan, (10, 10)) == (F(93, 10), F(104, 10)) and _apply(scan, (25, 16)) == (F(237, 10), 17) and _all([(_len((25, 16)), "29.7"), (_len((23.7, 17)), "29.2"), (_len((0.98, 0.04)), "0.981"), (_len((0.05, 1)), "1.001"), (math.degrees(math.atan(0.04 / 0.98)), "2.3"), (math.degrees(math.atan(0.05)), "2.9")]), says="The mark is at (25, 16) on the sheet.")
+    desk = ((F(7, 10), F(9, 10), F(2, 10), F(5, 10)), (F(7, 10), F(3, 10), F(8, 10), F(5, 10)))
+    a("example 2", _apply(desk, (2, -1, 3, 4)) == (F(31, 10), F(55, 10)) == _apply(desk, (7, -1, 3, -3)) and _apply(desk, (5, 0, 0, -7)) == (0, 0) and _less(*desk) == (0, F(6, 10), F(-6, 10), 0), says="the inputs (2, −1, 3, 4) and (7, −1, 3, −3) both give (3.1, 5.5).")
+    true = lambda x, y: _mix((1, 1), (_apply(((1, F(-4, 100)), (F(1, 100), F(99, 100))), (x, y)), (3, 3)))
+    guess = ((F(103, 100), F(-1, 100)), (F(4, 100), F(102, 100)))
+    a("example 3", true(100, 0) == (103, 4) and true(0, 100) == (-1, 102) and true(50, 50) == (51, 53) == _apply(guess, (50, 50)) and true(200, 200) == (195, 203) and _apply(guess, (200, 200)) == (204, 212) and all(_less(_apply(guess, (x, y)), true(x, y)) == (3 * (F(x + y, 100) - 1),) * 2 for x in range(0, 201, 25) for y in range(0, 201, 25)), says="It should come out at (204, 212). It is at (195, 203)")
+
+    A, B = ((2, -1), (0, 3), (1, 1)), ((1, 0, 2), (-1, 1, 0))
+    a(1, _apply(A, (4, -1)) == (9, -3, 3) == _mix((4, -1), ((2, 0, 1), (-1, 3, 1))) and _apply(B, (2, 1, -3)) == (-4, -1) and _apply(A, (F(1, 2), 1)) == (0, 3, F(3, 2)), says="(a) $$A\\mathbf x$$ and $$B\\mathbf y$$. (b) (9, −3, 3). (c) (−4, −1). (d) (0.5, 1).")
+    a(2, _apply(((0, 1), (-1, 0)), (2, 1)) == (1, -2) and _apply(((1, F(-1, 5)), (0, 1)), (0, 5)) == (-1, 5) and _apply(((1, 1, 1), (F(1, 3),) * 3), (3, 6, 9)) == (18, 6), says="the seven matrices above.")
+    mirror = ((0.6, 0.8), (0.8, -0.6))
+    a(3, rounds_to(math.degrees(math.atan2(0.8, 0.6)), "53.1") and rounds_to(math.degrees(math.atan2(0.8, 0.6)) / 2, "26.6") and _near(_apply(mirror, (2, 1)), (2, 1), 1e-9) and _apply(((2, 4), (1, 2)), (2, 0)) == _apply(((2, 4), (1, 2)), (0, 1)) == (4, 2) and _near(_apply(_turn(-45, math.sqrt(2)), (1, 0)), (1, -1), 1e-9) and _near(_apply(_turn(-45, math.sqrt(2)), (0, 1)), (1, 1), 1e-9), says="(a) turn by 53.1° against the clock; (b) mirror on the line through (2, 1); (c) turn by 45° with the clock and stretch by √2; (d) flatten onto the direction (2, 1); (e) stretch by 3 to the side and flip up and down.")
+    mean = lambda x: tuple(t - F(sum(x), 5) for t in x)
+    a(4, mean((10, 0, 0, 0, 0)) == (8, -2, -2, -2, -2) and all(mean(_mix((2, 3), (x, y))) == _mix((2, 3), (mean(x), mean(y))) for x, y in (((1, 2, 3, 4, 9), (5, 0, 0, 1, -2)), ((0, 0, 1, 7, 7), (3, 3, 3, 3, 3)))), says="(a), (c) and (d) are linear, (b) and (e) are not.")
+    m = ((2, 1), (3, -2))
+    a(5, _apply(m, (1, 1)) == (3, 1) and _apply(m, (1, -1)) == (1, 5) and _apply(m, (4, 2)) == (10, 8) == _mix((3, 1), ((3, 1), (1, 5))) and _apply(((3, 0), (1, 0)), (1, 1)) == _apply(((0, 3), (0, 1)), (1, 1)) == (3, 1), says="(a) (10, 8). (b) Columns (2, 3) and (1, −2). (c) Only that the columns add up to (3, 1). (d) The machine is not linear, or the test is wrong.")
+    sepia = ((0.393, 0.769, 0.189), (0.349, 0.686, 0.168), (0.272, 0.534, 0.131))
+    red, blue = _apply(sepia, (200, 60, 30)), _apply(sepia, (30, 60, 200))
+    a(6, _all(list(zip(_apply(sepia, (100,) * 3), ("135.1", "120.3", "93.7"))) + list(zip(red, ("130.4", "116.0", "90.4"))) + list(zip(blue, ("95.7", "85.2", "66.4"))) + list(zip(_apply(sepia, (255,) * 3), ("344.5", "306.8", "238.9"))) + [(q[i] / q[i + 1], ("1.12", "1.28")[i]) for q in (red, blue) for i in (0, 1)] + [(255 / 1.351, "188.7"), (1 / 1.351, "0.740"), (255 * 1.203 / 1.351, "227"), (255 * 0.937 / 1.351, "177")]) and 188 * 1.351 < 255 < 189 * 1.351, says="(a) (135.1, 120.3, 93.7). (b) Green, column 2. (c) The quotients agree, because the columns are almost parallel. (d) (255, 255, 239); from 189 on. (e) Multiply all nine numbers by 0.740.")
+    draw = ((1, F(4, 10), 0), (0, F(3, 10), 1))
+    a(7, _apply(draw, (80, 40, 180)) == (96, 192) and _apply(draw, (-4, 10, -3)) == (0, 0) and _apply(draw, (14, 40, 38)) == _apply(draw, (30, 0, 50)) == (30, 50) and _len((0.4, 0.3)) == 0.5, says="(a) The columns are (1, 0), (0.4, 0.3), (0, 1), and the depth becomes 20 cm. (b) (96, 192). (c) All multiples of (−4, 10, −3). (d) (14, 40, 38). (e) The depth is lost.")
+    h = math.sqrt(3) / 2
+    wheels = ((-1, 0, 0.2), (0.5, -h, 0.2), (0.5, h, 0.2))
+    cols = tuple(zip(*wheels))
+    move = tuple(_dot(c, (0, 0.5, 0.5)) / _dot(c, c) for c in cols)
+    a(8, all(abs(_dot(cols[i], cols[j])) < 1e-12 for i, j in ((0, 1), (0, 2), (1, 2))) and _all([(_dot(cols[0], cols[0]), "1.5"), (_dot(cols[1], cols[1]), "1.5"), (_dot(cols[2], cols[2]), "0.12"), (move[0], "0.33"), (move[2], "1.67"), (math.degrees(move[2]), "95"), (math.degrees(1.5), "86"), (move[0] / move[2], "0.20")]) and abs(move[1]) < 1e-12 and _near(_apply(wheels, (0, 0, 1.5)), (0.3, 0.3, 0.3), 1e-9), says="(a) (0, −0.866, 0.866); wheel 1 slides; for turning all equally fast. (b) The distance from the middle in metres; the direction of the wheel. (c) It turns on the spot with 1.5 rad/s. (d) The three formulas. (e) It moves to the right with 0.33 m/s and spins with 1.67 rad/s.")
+    table = ((F(7, 10), F(2, 10), F(1, 10)), (F(3, 10), F(5, 10), F(2, 10)), (F(2, 10), F(2, 10), F(6, 10)))
+    flip = tuple(zip(*table))
+    a(9, _apply(table, (50, 30, 20)) == (43, 34, 28) and _apply(flip, (50, 30, 20)) == (48, 29, 23) and all(sum(c) == 1 for c in zip(*flip)) and _apply(table, (40, 40, 40)) == (40, 40, 40) != _apply(flip, (40, 40, 40)), says="(a) (43, 34, 28), and five umbrellas too many. (b) (48, 29, 23). (c) To 1, since no umbrella gets lost. (d) The average waiting time of somebody who borrows at A.")
+    blur = lambda n: tuple(tuple(F(1, 3) if abs(i - j) < 2 else 0 for j in range(n)) for i in range(n))
+    a(10, _apply(blur(5), (0, 0, 90, 0, 0)) == (0, 30, 30, 30, 0) and _apply(blur(5), (90, 90, 0, 0, 0)) == (60, 60, 30, 0, 0) and _apply(blur(5), (60,) * 5) == _apply(blur(5), (90, 30, 60, 90, 30)) == (40, 60, 60, 60, 40) and _apply(blur(5), (30, -30, 0, 30, -30)) == (0,) * 5 and [x for x in itertools.product(range(-3, 4), repeat=4) if not any(_apply(blur(4), x))] == [(0,) * 4], says="(a) The matrix above. (b) (0, 30, 30, 30, 0) and (60, 60, 30, 0, 0). (c) Both give (40, 60, 60, 60, 40). (d) It gives 0, so sharpening has no unique answer. (e) No, with four points only 0 gives 0.")
+    d4 = ((0, 1, 0, 0), (0, 0, 2, 0), (0, 0, 0, 3), (0, 0, 0, 0))
+    g = lambda x: math.exp(2 * x) * (2 * math.cos(3 * x) + 3 * math.sin(3 * x)) / 13
+    a(11, _apply(d4, (5, -2, 0, 4)) == (-2, 0, 12, 0) and _apply(((2, 3), (-3, 2)), (F(2, 13), F(3, 13))) == (1, 0) and all(close((g(x + 1e-5) - g(x - 1e-5)) / 2e-5, math.exp(2 * x) * math.cos(3 * x), 1e-6) for x in (0, 0.4, 1.1)), says="(a) The matrix with 1, 2, 3 above the diagonal. (b) The constants; everything with x³. (c) A quarter turn with the clock, and four of them make a full turn. (d) Columns (2, −3) and (3, 2); $$\\tfrac{1}{13}e^{2x}(2\\cos 3x + 3\\sin 3x)$$.")
+    for t in (10, 25, 70):
+        c, s = math.cos(math.radians(2 * t)), math.sin(math.radians(2 * t))
+        u = (math.cos(math.radians(t)), math.sin(math.radians(t)))
+        assert _near(_apply(((c, s), (s, -c)), (3, 4)), _less(tuple(2 * _dot(u, (3, 4)) * v for v in u), (3, 4)), 1e-9)
+    a(12, rounds_to(20 * math.tan(math.radians(2)), "0.70"), says="(a) The matrix above. (b) 2P − I. (c) At 50°; by 2°; 0.70 m. (d) Equal numbers on the diagonal mean a turn, opposite ones a mirror. (If both are 0, look at the two others.)")
+    see = lambda x, y, z: (F(x) / z, F(y) / z)
+    a(13, see(0, F(3, 2), 3) == see(0, 3, 6) == (0, F(1, 2)) and _all([(1.5 / 9, "0.167"), ((0.5 + 1.5 / 9) / 2, "0.333"), (1.5 / 6, "0.25")]) and _near(_apply(((1, 0, 0, 0), (0, 1, 0, -1.6), (0, 0, 1, 0)), (0.5, 2.2, 8, 1)), (0.5, 0.6, 8), 1e-9) and (0.5 / 8, round(0.6 / 8, 9)) == (0.0625, 0.075), says="(a) No, both are drawn at (0, 0.5). (b) On straight lines to (0, 0). (c) At $$(d_1/d_3, d_2/d_3)$$. (d) The middle does not stay the middle. (e) The matrix above; at (0.0625, 0.075).")
+
+    a("paper (a)", close(0.4 - 0.5, -0.1) and close(-0.3 - 0.5, -0.8), says="(a) x runs from 0.4 − 0.5 = −0.1 to 0.9, and y from −0.8 to 0.2.")
+    a("paper (d), (e)", close(2.4 * 0.25, 0.6) and rounds_to(sum(map(abs, _turn(30)[0])), "1.37"), says="For the turn in (c) the sum is 1.37.")
+    square, wide = (_turn(90), (64, 32))
+    pix = lambda x, y: tuple(p * k for p, k in zip(_apply(square, (x / 64, y / 32)), wide))
+    a("paper (f)", _near(pix(64, 0), (0, 32), 1e-9) and _near(pix(0, 32), (-64, 0), 1e-9), says="The clock face becomes an ellipse, 4 times as wide as it is high.")

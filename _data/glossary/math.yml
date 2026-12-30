@@ -26,6 +26,9 @@
   auto: false
   home: /math/trigonometry/right-triangles/
   definition: "In a right triangle, the short side that touches the chosen angle."
+- term: "affine"
+  home: /math/linear-algebra/matrices-as-machines/
+  definition: "Said of a machine that is a matrix plus a fixed shift. A straight line y = mx + b with b other than 0 is affine and not linear in the sense of linear algebra."
 - term: "algebraic fraction"
   also: ["algebraic fractions"]
   home: /math/algebra-refresher/algebraic-fractions-and-roots/
@@ -681,6 +684,9 @@
 - term: "identity function"
   home: /math/functions/composing-functions/
   definition: "The function that gives back what it was given."
+- term: "identity matrix"
+  home: /math/linear-algebra/matrices-as-machines/
+  definition: "The square matrix with 1 on the diagonal from the upper left to the lower right and 0 elsewhere. It leaves every vector as it is, and it is written I."
 - term: "if and only if"
   home: /math/reading-and-reasoning/statements/
   definition: "Each of the two statements follows from the other. They are true together or false together."
@@ -835,6 +841,10 @@
 - term: "linear interpolation"
   home: /math/trigonometry/polar-coordinates-and-parametric-curves/
   definition: "Moving in a straight line from one value to another: (1 − t) of the first and t of the second."
+- term: "linear map"
+  also: ["linear maps"]
+  home: /math/linear-algebra/matrices-as-machines/
+  definition: "A machine for vectors that respects mixing: the output of a sum is the sum of the outputs, and a multiple of the input gives the same multiple of the output. Each one can be written as a matrix."
 - term: "linearity"
   home: /math/differential-calculus/powers-multiples-and-sums/
   definition: "The property of an operation that passes through sums and constant factors: applied to a · f + b · g it gives a times its result for f plus b times its result for g. Differentiating has it, and so has averaging."
@@ -896,6 +906,10 @@
   also: ["marginal rates"]
   home: /math/functions/functions-in-pieces/
   definition: "What the next unit costs or brings, and not the average over all of them."
+- term: "matrix"
+  also: ["matrices"]
+  home: /math/linear-algebra/matrices-as-machines/
+  definition: "A table of numbers with rows and columns, read as a machine that takes in a vector and gives out a vector. Its columns are the places where the standard basis lands."
 - term: "maximum"
   auto: false
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
@@ -1393,6 +1407,9 @@
   auto: false
   home: /math/advanced-algebra/recurrences/
   definition: "A fixed point is stable when values that start near it move towards it."
+- term: "standard basis"
+  home: /math/linear-algebra/matrices-as-machines/
+  definition: "The vectors with a single 1 and otherwise zeros, one for each place of the list. Every vector is a mixture of them, with its own components as amounts."
 - term: "Stirling's formula"
   also: ["Stirling’s formula"]
   home: /math/series-and-approximation/stirling-and-asymptotic-formulas/
