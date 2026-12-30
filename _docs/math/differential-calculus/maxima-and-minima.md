@@ -586,7 +586,7 @@ It is 0 at 2. At 0 it does not exist, and the function does: so 0 is a critical 
 
 (e) Step 1 of the method fails. The function has a break at 2, inside the interval. The edges give −0.5 and 1, and a quick reader would report them. But at 2.001 the value is 1,000 and at 1.999 it is −1,000. There is no largest and no smallest value.
 
-**Check.** For (c), try one more place, x = 5: |25 − 25 + 4| = 4, below 10. ✓
+**Check.** For (c), try one more place, x = 5: the size of 25 − 25 + 4 is 4, below 10. ✓
 
 **Answer:** (a) Largest 0 at 0 and 3, smallest −4 at −1 and 2. (b) Largest 3 at 9, smallest −1 at 1. (c) Largest 10 at 6, smallest 0 at 1 and 4. (d) Largest 2 at e², smallest 0 at 1. (e) Neither exists.
 
@@ -733,7 +733,7 @@ This is 0 when $$\sqrt{t} = 5$$, so after 25 years.
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) The distance to a farm at a is |x − a|. Its slope is 1 to the right of the farm and −1 to the left. So the slope of the sum is the number of farms on the left minus the number on the right:
+(a) The distance to a farm at a is $$\lvert x - a\rvert$$. Its slope is 1 to the right of the farm and −1 to the left. So the slope of the sum is the number of farms on the left minus the number on the right:
 
 | between | left | right | slope |
 | --- | --- | --- | --- |
@@ -951,7 +951,7 @@ The rule of one says that on a stretch without critical points the slope keeps i
 
 (b) On $$[c, d]$$ the function has a smallest value. If it is taken at a place inside, that place is a local minimum. Suppose it is taken at c. Near c, on the right, the values are at most f(c), since c is a local maximum, and at least f(c), since f(c) is the smallest. So they are all equal to f(c). The function is constant on a short stretch, and any place inside that stretch is a local minimum as well. The same goes for d.
 
-(c) The bracket lies between 1 and 3. So for x ≠ 0 the function is at least x², which is positive, and f(0) = 0 is the smallest value. For the derivative at 0, the difference quotient is $$h\left(2 + \sin\tfrac1h\right)$$, whose size is at most 3|h|, so it goes to 0. For x ≠ 0 the rules give
+(c) The bracket lies between 1 and 3. So for x ≠ 0 the function is at least x², which is positive, and f(0) = 0 is the smallest value. For the derivative at 0, the difference quotient is $$h\left(2 + \sin\tfrac1h\right)$$, whose size is at most $$3\lvert h\rvert$$, so it goes to 0. For x ≠ 0 the rules give
 
 $$f'(x) = 2x\left(2 + \sin\tfrac1x\right) - \cos\tfrac1x$$
 
