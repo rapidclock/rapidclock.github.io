@@ -212,7 +212,7 @@ ordinary    kept  54.0 MB for the way back, first slope 0.0805
 checkpoint  kept   4.7 MB for the way back, first slope 0.0805
 ```
 
-A tenth of the memory, and the same slopes. The price is about a third more time, because each block is calculated twice on the way forward. Do it for the big blocks, not for every layer.
+A tenth of the memory, and the same slopes. The price is about a third more time, because the forward pass of each block is calculated twice, the second time on the way back. Do it for the big blocks, not for every layer.
 
 ## Small things that cost nothing
 
