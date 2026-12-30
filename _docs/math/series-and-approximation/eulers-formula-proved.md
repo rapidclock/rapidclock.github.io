@@ -10,7 +10,7 @@ prereqs:
   - /math/complex-numbers/eulers-formula/
   - /math/advanced-algebra/binomial-theorem/
 next:
-  - /math/series-and-approximation/
+  - /math/series-and-approximation/how-good-is-the-approximation/
 ---
 
 ## The problem

@@ -593,6 +593,10 @@
 - term: "generating function"
   home: /math/series-and-approximation/power-series/
   definition: "A function whose power series has the numbers of a list as its coefficients. One formula then carries the whole list."
+- term: "geometric cap"
+  also: ["geometric caps"]
+  home: /math/series-and-approximation/how-good-is-the-approximation/
+  definition: "A guarantee for missing terms with the same sign. If each is at most q times the one before, all of them together are at most the first one divided by 1 − q."
 - term: "geometric mean"
   also: ["geometric means"]
   home: /math/advanced-algebra/arithmetic-and-geometric-sequences/
@@ -763,6 +767,10 @@
 - term: "L'Hôpital's rule"
   home: /math/differential-calculus/lhopitals-rule/
   definition: "If f and g both go to 0, or g passes every bound, and the quotient of the rates f′/g′ has a limit, then f/g has the same limit. It says nothing if f′/g′ has none."
+- term: "Lagrange's form"
+  also: ["Lagrange form"]
+  home: /math/series-and-approximation/how-good-is-the-approximation/
+  definition: "The miss of a Taylor polynomial of order n, written as the next term with the derivative taken at some place ξ on the way: f with n + 1 derivatives at ξ, times h to the power n + 1, divided by (n + 1)!. The place is not known, but the worst value on the way gives a guarantee."
 - term: "leading coefficient"
   home: /math/functions/polynomial-functions/
   definition: "The number in front of the highest power of a polynomial."
@@ -1411,6 +1419,10 @@
   auto: false
   home: /math/series-and-approximation/taylor-polynomials/
   definition: "Counting only the terms with the first power of the small step, and dropping its square and everything beyond. To second order keeps the square as well."
+- term: "to leading order"
+  also: ["leading order"]
+  home: /math/series-and-approximation/how-good-is-the-approximation/
+  definition: "Only the first term that is not 0 is kept, whatever its power is. To leading order x − sin x is x³/6."
 - term: "trapezoid sum"
   also: ["trapezoid rule", "trapezoidal rule"]
   home: /math/integral-calculus/adding-up-change/

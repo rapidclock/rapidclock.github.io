@@ -577,3 +577,80 @@ def _(a):
     inner = lambda x: (1 - cmath.cos(x)) / (x * x)
     other = lambda x: 2 * cmath.sin(x / 2) ** 2 / (x * x)
     a("paper, inside F", _all([(-1e-4 / 12, "-0.0000083"), (other(1e-4 + 1e-20j).imag / 1e-20, "-0.0000083333")]) and all(4.3e-5 < inner(complex(1e-4, h)).imag / h < 4.5e-5 for h in (1e-10, 1e-20)), says="It has the wrong sign, and it does not change when you change h")
+
+
+# ----- 11.7 how good is the approximation? -----
+
+
+def _cosine(t, order):
+    """The series of the cosine up to a power."""
+    return sum((-1) ** k * t ** (2 * k) / math.factorial(2 * k) for k in range(order // 2 + 1))
+
+
+def _reach(true, short, share=0.01):
+    """Where a short form first misses by this share of the truth, for positive x."""
+    good, bad = 1e-6, 1.5
+    for _ in range(60):
+        middle = (good + bad) / 2
+        good, bad = (middle, bad) if abs(short(middle) / true(middle) - 1) <= share else (good, middle)
+    return good
+
+
+@page(S + "how-good-is-the-approximation/")
+def _(a):
+    ln, exp, sqrt, sin, cos, fact, rad, deg = math.log, math.exp, math.sqrt, math.sin, math.cos, math.factorial, math.radians, math.degrees
+    top = rad(70)
+    far = lambda d, order=None: 40 * (cos(rad(d)) if order is None else _cosine(rad(d), order))
+    a("problem, the table", _all([(far(10), "39.392"), (far(10, 2), "39.391"), (far(10, 4), "39.392"), (far(30), "34.641"), (far(30, 2), "34.517"), (far(30, 4), "34.642"), (far(50), "25.712"), (far(50, 2), "24.769"), (far(50, 4), "25.736"), (far(70), "13.681"), (far(70, 2), "10.147"), (far(70, 4), "13.861"), (40 * top**6 / 720, "0.18"), (top, "1.22173")]), says="70° | 13.681 | 10.147 | 13.861")
+    a("step 1", _all([(8 / 6, "1.33"), (exp(2) - 5, "2.39"), (exp(2) * 8 / 6, "9.9")]), says="The miss is 2.39, almost twice as much.")
+    a("step 3", 40 * top**6 / 720 <= 0.185 and rounds_to(40 * 1.2218**6 / 720, "0.185") and rounds_to(50 * 1.2218**6 / 720, "0.231") and 50 * 1.2218**6 / 720 <= 0.232, says="and get 23.2 centimetres")
+    a("step 4", 40 * top**4 / 24 <= 3.72 and all(far(d, 4) >= far(d) >= far(d, 2) for d in range(71)) and all(1 - h * h / 20 <= (h - sin(h)) / (h**3 / 6) <= 1 for h in (0.1, 0.5, 1.0, 2.0)) and exp(2) - 5 <= 8 / 3 and rounds_to(8 / 3, "2.67"), says="The true miss is 2.39. This is much closer than the 9.9")
+    xi = deg(math.acos((far(70, 4) - far(70)) / (40 * top**6 / 720)))
+    a("step 5", _all([(xi, "13"), ((2 / (10.2 - sqrt(104))) ** (2 / 3), "101.3")]) and all(close(_sum(lambda i: (2 - (i + 0.5) / 5000) ** n / fact(n) * exp((i + 0.5) / 5000) / 5000, 0, 9999), exp(2) - sum(2**k / fact(k) for k in range(n + 1)), 1e-6) for n in (1, 2, 4)), says="For the crane at 70° it is ξ = 13°.")
+
+    def powers(x):
+        term, terms = 1.0, []
+        for k in range(1, 160):
+            terms.append(term)
+            term *= x / k
+        return next(n for n in range(150) if math.fsum(terms[n + 1:]) < 1e-10 * exp(x))
+
+    a("step 6", [powers(x) for x in (1.0, 2.0, 10.0, 20.0)] == [12, 16, 36, 54], says="up to the 12th at x = 1, up to the 16th at x = 2, the 36th at x = 10 and the 54th at x = 20")
+    a("step 7", close(1000 * 0.01**2, 0.1), says="at x = 0.01 the miss can be 0.1")
+
+    def shift(r, length, n=20000):
+        s = [(i + 0.5) * length / n for i in range(n)]
+        return math.fsum(sin(v * v / (2 * r * length)) for v in s) * length / n - r * (1 - cos(length / (2 * r)))
+
+    a("example 1", F(1, 6) - F(1, 8) == F(1, 24) and F(1, 336) - F(1, 384) == F(1, 2688) and F(24, 2688) == F(1, 112) and _all([(20**4 / (336 * 50**3), "0.0038"), (400 / 1200 - 20**4 / (2688 * 50**3), "0.332857"), (3600 / 7200 - 60**4 / (2688 * 300**3), "0.499821"), (shift(50, 20), "0.3329"), (shift(300, 60), "0.4998"), (100 / 112, "0.9"), (2400 / 46080, "0.05"), (1 - shift(50, 50) / (2500 / 1200), "0.009")]) and abs(shift(50, 50) - 2500 / 1200) <= 0.01 * shift(50, 50), says="As long as the transition is not longer than the radius, the rule is right to 1 per cent.")
+    forms = ((sin, lambda x: x, "0.2441", 0.2437), (cos, lambda x: 1, "0.1408", 0.1407), (cos, lambda x: 1 - x * x / 2, "0.6620", 0.65), (exp, lambda x: 1 + x, "0.1486", 0.1414), (lambda x: sqrt(1 + x), lambda x: 1 + x / 2, "0.3266", 0.2828), (lambda x: 1 / (1 + x), lambda x: 1 - x, "0.1000", 0.1), (lambda x: ln(1 + x), lambda x: x, "0.0201", 0.0198))
+    a("example 2", all(rounds_to(_reach(t, s), v) and hand <= _reach(t, s) + 1e-9 for t, s, v, hand in forms) and _all([(deg(0.2437), "14.0"), (deg(_reach(sin, lambda x: x)), "13.99"), (sqrt(0.02 / 1.01), "0.1407"), (sqrt(0.06 / 1.01), "0.2437"), (0.65**4 / 24, "0.0074"), (0.01 * (1 - 0.65**2 / 2), "0.0079"), (0.66**4 / 24, "0.0079"), (0.01 * (1 - 0.66**2 / 2), "0.0078"), (0.02 / 1.01, "0.0198"), (sqrt(0.08), "0.2828")]) and deg(0.2437) > 13.9 and 8.0 < deg(0.1407) < 8.1 and 37 < deg(0.65) < 37.3, says="So x² ≤ 0.0594 and x ≤ 0.2437. That is 13.9°.")
+    a("example 3", _all([(0.5 * 2500 * 0.0025, "3.1"), (exp(-2.5), "0.082"), (1000 * 1.5**4, "5063"), (1000 * 1.5**10, "57665"), (exp(-0.1), "0.905"), (exp(-0.5), "0.607"), (exp(-1), "0.368"), (exp(-2), "0.135")]), says="After half a second it is 57,665.")
+    signed = [F(1, 2) ** k * (1 if k % 2 else -1) for k in (1, 0, 3, 2, 5, 4)]
+    odd = [sum(signed[: k + 1]) for k in range(6)]
+    a("wrong ideas", [float(v) for v in odd] == [0.5, -0.5, -0.375, -0.625, -0.59375, -0.65625] and F(2, 3) - F(4, 3) == F(-2, 3) and rounds_to(70**6 / 720 / 1e6, "163"), says="and the value is −0.667")
+
+    a(1, 0.3**5 / 120 <= 0.0000203 and 0.5**4 / 24 <= 0.00261 and exp(0.2) <= 3**0.2 <= 1.25 and rounds_to(3**0.2, "1.246") and rounds_to(1.25 * 0.008 / 6, "0.00167") and rounds_to(0.008 / 6, "0.00133") and _all([(sin(0.3), "0.29552021"), (cos(0.5), "0.877583"), (exp(0.2), "1.221403"), (sqrt(26), "5.099020"), (sin(0.3) - 0.2955, "0.0000202"), (cos(0.5) - 0.875, "0.00258"), (exp(0.2) - 1.22, "0.00140"), (sqrt(26) - 5.1, "-0.00098")]), says="(a) at most 0.0000203, truth above. (b) At most 0.00261, above. (c) At most 0.00167, above. (d) At most 0.001, below.")
+    fast = 2 * sum(0.2**k / k for k in (1, 3, 5, 7))
+    a(2, 3 / fact(9) > 1e-6 > 3 / fact(10) and 1 / fact(8) > 1e-6 > 1 / fact(10) and 0.5**15 / 15 > 1e-6 > 0.5**16 / 16 and 2 * 0.2**7 / 7 > 1e-6 > 2 * 0.2**9 / 9 / 0.96 and _all([(3 / fact(9) * 1e6, "8.3"), (3 / fact(10) * 1e7, "8.3"), (2 * 0.2**7 / 7 * 1e6, "3.7"), (fast, "0.4054650"), (ln(1.5), "0.4054651")]), says="(a) the 9th. (b) The 8th. (c) The 15th. (d) The 7th, with four terms only.")
+    a(3, close(3.2 + 0.5, 3 + 0.2 + 50 * 0.01), says="(a), (c), (d) and (f) follow. (b) and (e) do not.")
+    briggs = 1024 * (10 ** (1 / 1024) - 1)
+    a(4, _all([(exp(1) / 200, "0.01359"), (exp(1) - 1.01**100, "0.01347"), (ln(10) ** 2 / 2048, "0.00259"), (briggs, "2.305176"), (briggs - ln(10), "0.00259")]), says="(a) The logarithm is 1 − 1/(2n) + …, so e/(2n) is missing. (b) The error is ½(ln 10)² · h with h = 1/2ᵏ. For k = 10 it is 0.0026.")
+    a(5, _all([(exp(0.1) - 1.1, "0.005"), (exp(0.1) - 1.1 - 0.01 / 3, "0.0018"), (0.01 / 6, "0.0017"), (exp(0.01) - 1.01, "0.00005")]) and all(abs(exp(h) - round(1 + h + h * h / 2, 6)) < 6e-7 for h in (0.001, 0.003, 0.005, 0.01)), says="(a) 1 Ada, 2 Cem, 3 Ben, 4 Dee. (b) The slope is 2 and should be 3. (c) 0.00005 at h = 0.01. (d) Rounding.")
+    a(6, all(1 / cos(rad(d)) * (1 + 2 * math.tan(rad(d)) ** 2) <= 1.02 for d in (0, 2, 4, 5)) and 0.02556 < sqrt(1 / 1530) < 0.02557 and _all([(deg(0.02556), "1.46"), (rad(0.5), "0.0087266"), (1530 * 0.0087266**2, "0.117"), (1530 * rad(0.3) ** 2, "0.04"), (3000 * (1 / cos(rad(1.46)) - 1), "0.97")]), says="(a) 1 + δ²/2, always too large. (b) Up to 1.46°. (c) 0.12 mm. (d) The true reading is the least one, and near the least one the error is of second order.")
+    a(7, _all([(0.008 / 3, "0.00267"), (0.95**2 / 2, "0.45"), (0.95 + 0.95**2 / 2, "1.40"), (-ln(0.05), "3.00"), (0.95**3 / 3, "0.286"), (0.95**3 / 3 / 0.05, "5.7"), (-ln(0.8), "0.22314")]) and 0.008 / 3 / 0.8 <= 0.0034 and 0.22 < -ln(0.8) < 0.2234, says="(a) Too little, by at most x²/2. (b) Up to x = 0.1. (c) 0.22, and at most 0.0034 is missing. (d) 1.40 instead of 3.00: it warns too weakly when the water is worst.")
+    a(8, _all([(0.5 * 50 * 0.02**2, "0.01"), (deg(0.01), "0.573"), (rad(0.1), "0.0017453"), (deg(25 * 0.0083**2), "0.099"), (2000 * 0.02**3 / 6, "0.002667"), (deg(2000 * 0.02**3 / 6), "0.153"), (6 * rad(0.1) / 2000 * 1e6, "5.236"), ((6 * rad(0.1) / 2000) ** (1 / 3), "0.01736"), (deg(2000 * 0.0173**3 / 6), "0.099")]) and 0.00835 < sqrt(rad(0.1) / 25) < 0.00836, says="(a) 0.58°. (b) 8.3 ms. (c) 0.16°, and 17.3 ms. (d) No: the future push is not contained in the derivatives of now.")
+    a(9, _all([(ln(0.5), "-0.6931"), (-0.5 - ln(0.5), "0.193"), (0.5**3 / 3, "0.0417"), (0.5**4 / 4, "0.0156"), (0.5 - ln(1.5), "0.0945")]) and 0.193 < 0.25 < 0.5 and close(0.5 * 4 * 0.25, 0.5) and close(0.125 / 0.5, 0.25), says="(a) 0.193; the derivative was taken at 0 and not at its worst place. (b) 0.5. (c) 0.25. (d) To the right the worst place is the start.")
+    half = lambda u: exp(-0.5) * (1 - (u - 0.5) + (u - 0.5) ** 2 / 2)
+    a(10, _all([(0.5 - exp(-1), "0.132"), (exp(-0.5), "0.6065"), (half(0), "0.9856"), (1 - half(0), "0.0144"), (half(1), "0.3791"), (half(1) - exp(-1), "0.0112"), (exp(-1), "0.3679")]) and max(abs(half(k / 100) - exp(-k / 100)) for k in range(101)) <= 1 / 48 <= 0.0209 and max(abs(1 - k / 100 + (k / 100) ** 2 / 2 - exp(-k / 100)) for k in range(101)) <= 1 / 6, says="(a) At most 0.167, at the end 0.132. (b) At most 0.0209. (c) Nothing. (d) 8, because h is halved and stands in the third power. With order 5 it is 64.")
+    a(11, all(close((c + h) ** 3 - c**3 - 3 * c * c * h, 3 * (c + h / 3) * h * h) for c, h in ((1.0, 0.5), (2.0, -1.0))) and _all([(exp(1 / 3), "1.3956"), (2 + exp(1 / 3) / 2, "2.6978"), (2.5 + 1 / 6, "2.6667"), (10.2 - 2 / 101.333**1.5, "10.198039"), (sqrt(104), "10.198039")]) and abs(exp(1) - 2.6978) < abs(exp(1) - 2.6667), says="(a) a + h/3. (b) See above. (c) 2.6978, better than both 2.5 and 2.6667. (d) The next derivative after the sixth is 0 at the start.")
+    small = 10 / 1024
+    a(12, _all([(10**10 / fact(10), "2756"), (10**9 / fact(9), "2756"), (small, "0.0097656"), (small**5 / 120 * 1e13, "7.4"), (small**6 / 720 * 1e15, "1.2"), ((10 / exp(1)) ** 10 / 1000, "454.0"), (2 * exp(1), "5.4")]) and all(fact(n) > (n / exp(1)) ** n for n in range(1, 60)) and close(sum(small**k / fact(k) for k in range(6)) ** 1024, exp(10), 1e-10), says="(a) 2,756. (b) See above. (c) It grows like x, with about 5.4 · x as a safe number. (d) Up to the 5th power, then ten squarings.")
+    b = math.sinh(1)
+    c = (math.cosh(1) + b * (1 - ln(b))) / 2
+    gap = max(abs(exp(-1 + k / 5000) - c - b * (-1 + k / 5000)) for k in range(10001))
+    a(13, _all([(exp(1) - 2, "0.7183"), (b, "1.17520"), (ln(b), "0.16144"), (math.cosh(1), "1.54308"), (b * ln(b), "0.18972"), (math.cosh(1) + b * ln(b), "1.73280"), (math.cosh(1) + b * ln(b) - b, "0.55760"), (c, "1.26428"), (gap, "0.2788"), (exp(0.1) - 1.1, "0.0052"), (c + 0.1 * b - exp(0.1), "0.277"), (c - b, "0.08908"), (exp(-1), "0.36788")]), says="(a) 0.718. (b) 0.279 with 1.2643 + 1.1752x. (c) Two lines would cross twice. (d) For small steps around one point.")
+
+    kernel = lambda z, r: exp(-z) * sum(z**k / fact(k) for k in range(r + 1))
+    a("paper (a), (b)", _all([(sum(1 / fact(k) for k in range(5)), "2.70833"), (exp(-1), "0.367879"), (kernel(1, 4), "0.99634"), (1 - kernel(1, 4), "0.0037"), (1 / 120, "0.0083"), (sum(8**k / fact(k) for k in range(5)), "297"), (exp(-8), "0.00033546"), (kernel(8, 4), "0.0996"), (1 - kernel(8, 4), "0.90"), (8**5 / 120, "273")]), says="Two equal lists get the mark 0.10 instead of 1.")
+    a("paper (c)", _all([(8**23 / fact(23), "0.0228"), (8**24 / fact(24), "0.0076"), (math.comb(62, 23) / 1e16, "6"), (max(8 ** (r + 1) / fact(r + 1) for r in range(25)), "416")]) and math.comb(42, 3) == 11480 and close(0.5 / 0.03125, 16) and 3.5 < 12.3 / 3.3 < 4, says="With lists of 39 numbers such a polynomial would have about 6 · 10¹⁶ terms.")

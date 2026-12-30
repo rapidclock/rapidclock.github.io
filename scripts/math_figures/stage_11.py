@@ -1653,3 +1653,293 @@ def _():
     ax.label(10.4, -16.4, "the step h, smaller and smaller", "ink", 13, dy=34)
     ax.label(0, 2.2, "size of the miss", "ink", 13, "start", dx=12, dy=8)
     return f
+
+
+# -- 11.7 how good is the approximation? ----------------------------------------
+
+
+@figure("gd-crane")
+def _():
+    f = Fig(700, 404, "A crane arm of 40 metres raised to 70 degrees. The hook hangs 13.68 metres in front of its foot. Beside it, three bars: the true reach 13.68 metres, the old chip 10.15 metres, the new chip 13.86 metres.")
+    s, x0, y0 = 8.4, 70, 366
+    hx, hy = x0 + s * 40 * math.cos(math.radians(70)), y0 - s * 40 * math.sin(math.radians(70))
+    f.line(24, y0, 300, y0, "ink", 2)
+    f.rect(x0 - 30, y0 - 26, 60, 26, "ink", "muted", 1.5, r=3)
+    f.line(x0, y0 - 2, hx, hy, "path", 6)
+    f.arc(x0, y0 - 2, 50, 0, 70, "ink", 1.6)
+    f.text(x0 + 50, y0 - 38, "70°", "ink", 14, "start", bold=True)
+    f.text(x0 + 34, hy + 150, "40 m", "path", 14, "end", bold=True)
+    f.line(hx, hy, hx, y0 - 44, "ink", 1.5)
+    f.rect(hx - 13, y0 - 44, 26, 22, "ink", "active", 1.5)
+    f.line(x0, y0 + 18, hx, y0 + 18, "ink", 1.5, arrow=True)
+    f.text((x0 + hx) / 2 - 6, y0 + 34, "reach", "ink", 13)
+    left, k = 338, 20
+    for y, v, colour, name in ((110, 40 * math.cos(math.radians(70)), "ink", "true reach"), (190, 10.147, "warn", "chip with θ²"), (270, 13.861, "path", "chip with θ⁴")):
+        f.text(left, y - 12, f"{name}: {v:.2f} m", colour, 14, "start", bold=True)
+        f.rect(left, y, k * v, 22, colour, colour, 1.5)
+    edge = left + k * 13.681
+    f.line(edge, 96, edge, 306, "ink", 1.4, dash=True)
+    return f
+
+
+@figure("gd-about")
+def _():
+    f = Fig(660, 336, "Three curves over the step from 0 to 2. The next term reaches 1.33, the true miss 2.39 and the guarantee 9.85. Up to about 0.5 they cannot be told apart.")
+    ax = _panel(f, (48, 24, 440, 264), (0, 2.08), (0, 10.4), (0.5, 2), (0, 0.5, 1, 1.5, 2), (0, 2, 4, 6, 8, 10))
+    curves = (
+        (lambda h: math.exp(h) * h**3 / 6, "active", "the guarantee: 9.85"),
+        (lambda h: math.exp(h) - 1 - h - h * h / 2, "ink", "the true miss: 2.39"),
+        (lambda h: h**3 / 6, "warn", "the next term: 1.33"),
+    )
+    for fn, colour, name in curves:
+        ax.plot(fn, colour, 2.8, domain=(0, 2))
+        ax.dot(2, fn(2), colour)
+        ax.label(2, fn(2), name, colour, 13, "start", dx=12, dy=-4 if colour == "ink" else 6 if colour == "warn" else 0, bold=True)
+    ax.label(1.04, 0, "the step h", "ink", 13, dy=34)
+    return f
+
+
+@figure("gd-ladder")
+def _():
+    f = Fig(700, 420, "Four small pictures. The third derivative stays between minus M and M. The difference of the accelerations then stays in a wedge, that of the speeds between two parabolas, and that of the places between two cubic curves.")
+    n = 400
+    dt = 2 / n
+    jerk = [0.95 * math.sin(3.1 * i * dt + 0.5) for i in range(n + 1)]
+    acc, speed, place = [0.0], [0.0], [0.0]
+    for i in range(n):
+        acc.append(acc[-1] + jerk[i] * dt)
+        speed.append(speed[-1] + acc[i] * dt)
+        place.append(place[-1] + speed[i] * dt)
+    parts = (
+        ("change of the acceleration", "at most M", jerk, lambda t: 1.0, 1.35),
+        ("difference of the accelerations", "at most M · t", acc, lambda t: t, 2.2),
+        ("difference of the speeds", "at most M · t²/2", speed, lambda t: t * t / 2, 2.2),
+        ("difference of the places", "at most M · t³/6", place, lambda t: t**3 / 6, 1.5),
+    )
+    for k, (name, limit, true, wall, top) in enumerate(parts):
+        ax = _panel(f, (28 + 346 * (k % 2), 34 + 204 * (k // 2), 298, 140), (0, 2.05), (-top, top), (0.5, top / 2))
+        up = [(2 * i / 80, wall(2 * i / 80)) for i in range(81)]
+        ax.area(up + [(u, -v) for u, v in reversed(up)], "active")
+        for sign in (1, -1):
+            f.poly([(ax.X(u), ax.Y(sign * v)) for u, v in up], "active", None, 1.8)
+        f.poly([(ax.X(i * dt), ax.Y(v)) for i, v in enumerate(true)], "path", None, 2.8)
+        ax.label(0, top, name, "ink", 13, "start", dx=12, dy=-12, bold=True)
+        ax.label(2.05, -top, limit, "active", 13, "end", dy=16, bold=True)
+        ax.label(0, -top, "time", "muted", 11, "start", dy=15)
+    return f
+
+
+@figure("gd-walls")
+def _():
+    f = Fig(700, 340, "Left: the true reach against the angle runs above the curve of the old chip and inside its band, which is almost four metres wide at 70 degrees. Right: truth minus display for the new chip, in centimetres. It runs from 0 down to minus 18 and stays inside the band.")
+    ax = _panel(f, (42, 40, 290, 246), (0, 73), (0, 43), (10, 10), (0, 20, 40, 60), (0, 10, 20, 30, 40), fx=lambda v: f"{v}°")
+    old = lambda d: 40 * (1 - math.radians(d) ** 2 / 2)
+    top = lambda d: old(d) + 40 * math.radians(d) ** 4 / 24
+    pts = [(70 * i / 60) for i in range(61)]
+    ax.area([(d, old(d)) for d in pts] + [(d, top(d)) for d in reversed(pts)], "warn")
+    ax.plot(old, "warn", 2.6, domain=(0, 70))
+    ax.plot(top, "warn", 1.4, domain=(0, 70), dash=True)
+    ax.plot(lambda d: 40 * math.cos(math.radians(d)), "ink", 2.4, domain=(0, 70))
+    ax.label(0, 43, "old chip: the reach in metres", "ink", 13, "start", dx=12, dy=-14, bold=True)
+    ax.label(61, 25, "truth", "ink", 13, "start", bold=True)
+    ax.label(47, 20, "display", "warn", 13, "end", bold=True)
+    bx = _panel(f, (398, 40, 290, 246), (0, 73), (-20, 1.6), (10, 5), (0, 20, 40, 60), (0, -5, -10, -15, -20), fx=lambda v: f"{v}°")
+    low = lambda d: -4000 * math.radians(d) ** 6 / 720
+    bx.area([(0, 0), (70, 0)] + [(d, low(d)) for d in reversed(pts)], "path")
+    bx.plot(low, "path", 1.8, domain=(0, 70), dash=True)
+    bx.plot(lambda d: 4000 * (math.cos(math.radians(d)) - 1 + math.radians(d) ** 2 / 2 - math.radians(d) ** 4 / 24), "ink", 2.4, domain=(0, 70))
+    bx.label(0, 1.6, "new chip: truth minus display in cm", "ink", 13, "start", dx=12, dy=-14, bold=True)
+    bx.label(50, -9.4, "guarantee", "path", 13, "end", bold=True)
+    f.text(187, 322, "angle of the arm", "ink", 13)
+    f.text(543, 322, "angle of the arm", "ink", 13)
+    return f
+
+
+@figure("gd-weight")
+def _():
+    f = Fig(640, 326, "Three falling curves over the way from the start to the end. For order 1 it is a straight line, for order 2 a parabola, for order 5 it is almost down to zero after half the way. Dots mark the average places: a third, a quarter and a seventh of the way.")
+    ax = _panel(f, (48, 24, 420, 250), (0, 1.02), (0, 1.06), (0.25, 0.25), (0, 0.25, 0.5, 0.75, 1), (0, 0.5, 1), fx=lambda v: {0: "start", 0.25: "¼", 0.5: "½", 0.75: "¾", 1: "end"}[v])
+    for order, colour, at in ((1, "path", 0.5), (2, "active", 0.45), (5, "warn", 0.3)):
+        ax.plot(lambda t, k=order: (1 - t) ** k, colour, 2.8, domain=(0, 1))
+        m = 1 / (order + 2)
+        ax.seg(m, 0, m, (1 - m) ** order, colour, 1.3, dash=True)
+        ax.dot(m, 0, colour)
+    for y, order, colour, part in ((92, 1, "path", "a third"), (142, 2, "active", "a quarter"), (192, 5, "warn", "a seventh")):
+        f.text(478, y, f"order {order}", colour, 14, "start", bold=True)
+        f.text(478, y + 17, f"on average at {part}", colour, 12, "start")
+    ax.label(0.5, 0, "moment of the push", "ink", 13, dy=36)
+    ax.label(0, 1.06, "how much it counts", "ink", 13, "start", dx=26, dy=8)
+    return f
+
+
+@figure("gd-layers")
+def _():
+    f = Fig(680, 350, "Missing part of the exponential against the number of layers, on a log scale, for x = 1, 2, 10 and 20. The curves cross one ten-billionth after 12, 16, 36 and 54 layers. The last two stay at the top first and then drop more and more steeply.")
+    sup = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
+    ax = _panel(f, (58, 24, 590, 270), (0, 62), (-12.4, 0.6), (10, 2), (0, 10, 20, 30, 40, 50, 60), (0, -2, -4, -6, -8, -10, -12), fy=lambda v: "all" if v == 0 else "10" + str(v).translate(sup))
+    ax.seg(0, -10, 62, -10, "ink", 1.6, dash=True)
+    for x, colour, last, at in ((1, "path", 12, -5.2), (2, "new", 16, -5.2), (10, "active", 36, -5.2), (20, "warn", 54, -5.2)):
+        term, terms = 1.0, []
+        for k in range(1, 140):
+            terms.append(term)
+            term *= x / k
+        pts = []
+        for k in range(0, 63):
+            miss = math.log10(math.fsum(terms[k + 1:]) / math.exp(x))
+            if miss > -12.4:
+                pts.append((k, miss))
+        f.poly([(ax.X(u), ax.Y(v)) for u, v in pts], colour, None, 2.6)
+        near = min(pts, key=lambda q: abs(q[1] - at))
+        ax.label(near[0], near[1], f"x = {x}", colour, 14, "end" if x == 1 else "start", dx=-9 if x == 1 else 9, dy=-5, bold=True)
+        ax.dot(last, next(v for u, v in pts if u == last), colour)
+    ax.label(31, -12.4, "power of x up to which you go", "ink", 13, dy=36)
+    return f
+
+
+@figure("gd-spiral")
+def _():
+    f = Fig(700, 330, "A straight track runs from the left. From one point on it bends more and more and joins a circle. The circle, continued backwards, has its lowest point a little above the straight line. This distance is p.")
+    r, length = 50.0, 80.0
+    n = 400
+    pts, x, y = [(0.0, 0.0)], 0.0, 0.0
+    for i in range(n):
+        s = (i + 0.5) * length / n
+        u = s * s / (2 * r * length)
+        x, y = x + math.cos(u) * length / n, y + math.sin(u) * length / n
+        pts.append((x, y))
+    th = length / (2 * r)
+    cx, cy = x - r * math.sin(th), y + r * math.cos(th)
+    k, ox, oy = 4.1, 190, 290
+    P = lambda u, v: (ox + k * u, oy - k * v)
+    f.line(*P(-42, 0), *P(118, 0), "muted", 1.4, dash=True)
+    f.poly([P(cx + r * math.sin(a), cy - r * math.cos(a)) for a in [-0.75 + (th + 0.75) * i / 60 for i in range(61)]], "muted", None, 2, dash=True)
+    f.poly([P(-42, 0), P(0, 0)], "path", None, 5)
+    f.poly([P(*q) for q in pts], "active", None, 5)
+    f.poly([P(cx + r * math.sin(a), cy - r * math.cos(a)) for a in [th + 0.62 * i / 40 for i in range(41)]], "new", None, 5)
+    f.line(*P(cx, cy), *P(cx, cy - r), "muted", 1.2, dash=True)
+    f.line(*P(cx, cy), *P(x, y), "muted", 1.2, dash=True)
+    f.dot(*P(cx, cy), "muted")
+    f.dot(*P(0, 0), "ink")
+    f.dot(*P(x, y), "ink")
+    f.line(P(cx, 0)[0], P(cx, 0)[1], P(cx, cy - r)[0], P(cx, cy - r)[1], "warn", 4)
+    f.text(P(cx, 0)[0] - 4, oy + 20, "p", "warn", 17, bold=True)
+    f.text(P(-24, 0)[0], oy - 14, "straight", "path", 14, bold=True)
+    f.text(P(40, 0)[0] + 106, oy - 26, "transition, length L", "active", 14, "start", bold=True)
+    f.text(P(x, y)[0] + 60, P(x, y)[1] - 4, "circle", "new", 14, "start", bold=True)
+    f.text((P(cx, cy)[0] + P(x, y)[0]) / 2 + 12, (P(cx, cy)[1] + P(x, y)[1]) / 2 - 6, "R", "ink", 15, "start", bold=True)
+    return f
+
+
+@figure("gd-reach")
+def _():
+    f = Fig(660, 372, "Nine bars, from the shortest reach to the longest: ln(1 + x) about x 0.020; 1/(1 + x) 0.100; cosine about 1 0.141; e to the x 0.149; one over the root 0.168; tangent 0.173; sine 0.244; root 0.327; cosine with the square 0.662.")
+    rows = (("ln(1 + x) ≈ x", 0.0201), ("1/(1 + x) ≈ 1 − x", 0.1), ("cos x ≈ 1", 0.1408), ("eˣ ≈ 1 + x", 0.1486), ("1/√(1 + x) ≈ 1 − x/2", 0.1676), ("tan x ≈ x", 0.173), ("sin x ≈ x", 0.2441), ("√(1 + x) ≈ 1 + x/2", 0.3266), ("cos x ≈ 1 − x²/2", 0.662))
+    ax = _panel(f, (180, 20, 440, 306), (0, 0.75), (0, 9), (0.1, 9), (0, 0.2, 0.4, 0.6))
+    for i, (name, v) in enumerate(rows):
+        y = 8.5 - i
+        f.text(170, ax.Y(y) + 4, name, "ink", 13, "end")
+        colour = "warn" if i == 0 else "new" if i == 8 else "path"
+        ax.area([(0, y - 0.28), (0, y + 0.28), (v, y + 0.28), (v, y - 0.28)], colour)
+        ax.seg(v, y - 0.28, v, y + 0.28, colour, 3)
+        ax.label(v, y, f"{v:.3f}", colour, 13, "start", dx=8, dy=4, bold=True)
+    ax.label(0.375, 0, "x", "ink", 14, dy=32, bold=True)
+    return f
+
+
+@figure("gd-motor")
+def _():
+    f = Fig(680, 360, "The true gap falls from 1,000 to nearly 0 within 100 milliseconds. The simulator goes along straight lines: from 1,000 to minus 1,500 at 50 milliseconds, to 2,250 at 100, to minus 3,375 at 150.")
+    ax = _panel(f, (64, 22, 500, 290), (0, 158), (-3700, 2700), (10, 1000), (0, 50, 100, 150), (-3000, -2000, -1000, 0, 1000, 2000), fy=_thousands)
+    sim = [1000 * (-1.5) ** k for k in range(4)]
+    f.poly([(ax.X(50 * k), ax.Y(v)) for k, v in enumerate(sim)], "warn", None, 2.6)
+    ax.plot(lambda t: 1000 * math.exp(-t / 20), "path", 3, domain=(0, 155))
+    for k, v in enumerate(sim):
+        ax.dot(50 * k, v, "warn")
+    ax.dot(20, 0, "ink")
+    ax.label(20, 0, "20 ms", "ink", 13, "end", dx=-8, dy=19, bold=True)
+    ax.label(50, -1500, "−1,500", "warn", 13, dy=22, bold=True)
+    ax.label(100, 2250, "2,250", "warn", 13, dy=-12, bold=True)
+    ax.label(150, -3375, "−3,375", "warn", 13, "start", dx=10, bold=True)
+    ax.label(143, 330, "the real motor", "path", 13, bold=True)
+    ax.label(79, -3700, "milliseconds", "ink", 13, dy=34)
+    ax.label(0, 2700, "gap, turns a minute", "ink", 13, "start", dx=12, dy=16)
+    return f
+
+
+@figure("gd-lines")
+def _():
+    f = Fig(640, 410, "Four lines on two log scales, with the step from a thousandth to 1. Lines 1 and 2 fall by two decades for each decade of the step, line 2 lying a little lower. Line 3 falls by three decades. Line 4 follows line 3 and then stays near one millionth.")
+    sup = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
+    ax = _panel(f, (66, 20, 510, 330), (-3.05, 0.1), (-10.2, 0.2), (1, 1), (-3, -2, -1, 0), (0, -2, -4, -6, -8, -10), fx=lambda v: {-3: "0.001", -2: "0.01", -1: "0.1", 0: "1"}[v], fy=lambda v: "1" if v == 0 else "10" + str(v).translate(sup))
+    rest = lambda h, k: math.fsum(h**j / math.factorial(j) for j in range(k, 25))
+    size = lambda v: math.log10(max(abs(v), 1e-12))
+    grid = [-3 + 3 * i / 60 for i in range(61)]
+    lines = (
+        ("1", "path", lambda h: rest(h, 2)),
+        ("2", "active", lambda h: rest(h, 2) - h * h / 3),
+        ("3", "new", lambda h: rest(h, 3)),
+    )
+    for name, colour, miss in lines:
+        f.poly([(ax.X(g), ax.Y(size(miss(10**g)))) for g in grid], colour, None, 2.8)
+    dee = []
+    for g in [-3 + 3 * i / 46 for i in range(47)]:
+        h = 10**g
+        dee.append((g, size(math.exp(h) - round(1 + h + h * h / 2, 6))))
+    f.poly([(ax.X(u), ax.Y(v)) for u, v in dee], "warn", None, 2, dash=True)
+    ax.label(-1.62, -3.05, "1", "path", 18, bold=True)
+    ax.label(-1.3, -4.15, "2", "active", 18, bold=True)
+    ax.label(-2.2, -8.1, "3", "new", 18, bold=True)
+    ax.label(-2.5, -7.75, "4", "warn", 18, bold=True)
+    ax.label(-1.5, -10.2, "the step h", "ink", 13, dy=36)
+    ax.label(-3.05, 0.2, "the miss", "ink", 13, "start", dx=12, dy=16)
+    return f
+
+
+@figure("gd-cheb")
+def _():
+    f = Fig(620, 390, "The exponential from minus 1 to 1. The tangent at 0 lies below it and is 0.72 too low at the right end. The other line is 0.28 too low at both ends and 0.28 too high in the middle.")
+    ax = _panel(f, (46, 20, 450, 320), (-1.08, 1.08), (-0.1, 2.95), (0.5, 0.5), (-1, -0.5, 0, 0.5, 1), (0, 1, 2))
+    even = lambda x: 1.264279 + 1.175201 * x
+    ax.plot(lambda x: 1 + x, "warn", 2.4, domain=(-1, 1))
+    ax.plot(even, "path", 2.8, domain=(-1, 1))
+    ax.plot(math.exp, "ink", 3, domain=(-1, 1))
+    for x, y in ((-1, even(-1)), (0.16144, even(0.16144)), (1, even(1))):
+        ax.seg(x, y, x, math.exp(x), "active", 4)
+    ax.label(-1, 0.37, "0.28", "active", 13, "start", dx=-6, dy=-14, bold=True)
+    ax.label(0.16144, 1.454, "0.28", "active", 13, "end", dx=0, dy=-12, bold=True)
+    ax.label(1, 2.62, "0.28", "active", 13, "end", dx=-10, dy=-6, bold=True)
+    ax.label(1, math.e, "the curve", "ink", 13, "start", dx=14, dy=-4, bold=True)
+    ax.label(1, even(1), "the even line", "path", 13, "start", dx=14, dy=5, bold=True)
+    ax.label(1, 2, "the tangent", "warn", 13, "start", dx=14, dy=4, bold=True)
+    return f
+
+
+@figure("gd-paper")
+def _():
+    f = Fig(700, 350, "Two pictures on log scales. For z = 1 the promise falls from 1 to about three millionths at r = 8, and the true miss runs just below it. For z = 8 the promise climbs from 8 to 416 and falls below 0.01 only at r = 23, while the true miss starts at 1 and falls below 0.01 at r = 15.")
+    sup = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
+    fy = lambda v: "1" if v == 0 else "10" + str(v).translate(sup)
+    for left, z, top, xs, name in ((56, 1.0, 8, (0, 2, 4, 6, 8), "z = 1"), (404, 8.0, 25, (0, 5, 10, 15, 20, 25), "z = 8")):
+        ax = _panel(f, (left, 40, 280, 250), (-top * 0.03, top * 1.04), (-6.4, 3.2), (xs[1], 1), xs, (2, 0, -2, -4, -6), fy=fy)
+        ax.seg(-top * 0.03, 0, top * 1.04, 0, "muted", 1.6, dash=True)
+        ax.seg(-top * 0.03, -2, top * 1.04, -2, "ink", 1.2, dash=True)
+        term, terms = 1.0, []
+        for k in range(1, 90):
+            terms.append(term)
+            term *= z / k
+        bound = [(r, math.log10(terms[r + 1])) for r in range(top + 1)]
+        true = [(r, math.log10(math.fsum(terms[r + 1:]) * math.exp(-z))) for r in range(top + 1)]
+        for pts, colour in ((bound, "active"), (true, "path")):
+            pts = [q for q in pts if q[1] > -6.4]
+            f.poly([(ax.X(u), ax.Y(v)) for u, v in pts], colour, None, 2)
+            for u, v in pts:
+                f.dot(ax.X(u), ax.Y(v), colour, 3.4)
+        f.text(left, 26, name, "ink", 15, "start", bold=True)
+        f.text(left + 140, 326, "order r", "ink", 13)
+        if z == 8:
+            ax.label(12, 2.05, "the promise", "active", 13, "start", dx=8, dy=-6, bold=True)
+            ax.label(14.5, -3.6, "the true miss", "path", 13, "end", dx=22, bold=True)
+        else:
+            ax.label(2.6, -0.8, "the promise", "active", 13, "start", dx=10, bold=True)
+            ax.label(3.2, -3.5, "the true miss", "path", 13, "end", dx=6, bold=True)
+    return f

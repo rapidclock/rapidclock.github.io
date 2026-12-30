@@ -2628,6 +2628,69 @@ function strides(p) {
 }
 /* end of strides */
 
+/* A Taylor polynomial and the band that the worst value of the next derivative allows around it. */
+function walls(p) {
+  const one = TOUCHED[p.which] || TOUCHED.exp;
+  const n = Math.round(num(p.n, 1, 0, 6));
+  const a = Math.round(num(p.a, 0, -2.5, 2.5) * 20) / 20;
+  const x = Math.round(num(p.x, 1.5, -3, 3) * 20) / 20;
+  const list = one.c(a, n);
+  const poly = (u) => list.reduceRight((s, c) => s * (u - a) + c, 0);
+  const fine = 0.025;
+  const bound = new Map([[0, { size: 0, worst: a }]]);
+  for (const d of [-1, 1]) {
+    let top = Math.abs(one.c(a, n + 1)[n + 1]);
+    let worst = a;
+    for (let i = 1; Math.abs(a + d * i * fine) <= 3.0001; i++) {
+      const here = Math.abs(one.c(a + d * i * fine, n + 1)[n + 1]);
+      if (here > top + 1e-12) { top = here; worst = a + d * i * fine; }
+      bound.set(d * i, { size: top * (i * fine) ** (n + 1), worst });
+    }
+  }
+  const at = (u) => bound.get(Math.round((u - a) / fine));
+  const wide = 3;
+  const tall = 12 / (one.hi - one.lo);
+  const Y = (v) => -6 + (v - one.lo) * tall;
+  const cut = (v) => Math.max(-6.4, Math.min(6.4, Y(v)));
+  const prims = [];
+  const steps = [...bound.keys()].sort((u, v) => u - v);
+  const edge = (sign) => steps.map((i) => { const u = a + i * fine; return [sx(u * wide), sy(cut(poly(u) + sign * bound.get(i).size))]; });
+  prims.push({ k: "path", id: "band", state: "active", fill: true, width: 1, closed: true, points: [...edge(1), ...edge(-1).reverse()] });
+  prims.push(segment("xline", -9.4, Y(0), 9.4, Y(0), "muted", { width: 1.5 }), segment("yline", 0, -6, 0, 6.4, "muted", { width: 1.5 }));
+  for (let k = -3; k <= 3; k++) {
+    if (k) prims.push(segment(`t${k}`, k * wide, Y(0) - 0.12, k * wide, Y(0) + 0.12, "muted"), { k: "text", id: `x${k}`, x: sx(k * wide), y: sy(Y(0)) + 15, text: show(k), size: 12, variant: "mono", state: "muted" });
+  }
+  const step = one.hi - one.lo > 6 ? 2 : 1;
+  for (let v = Math.ceil(one.lo / step) * step; v <= one.hi; v += step) {
+    if (v) prims.push(segment(`u${v}`, -0.12, Y(v), 0.12, Y(v), "muted"), { k: "text", id: `y${v}`, x: sx(0) - 9, y: sy(Y(v)), text: show(v), size: 12, variant: "mono", state: "muted", anchor: "end" });
+  }
+  const inside = (g) => (u) => { const y = Y(g(u / wide)); return Number.isFinite(y) ? Math.max(-7.5, Math.min(7.5, y)) : NaN; };
+  prims.push(...curve("p", inside(poly), "new", { width: 2.5, from: -9, to: 9 }), ...curve("f", inside(one.f), "compare", { width: 3.5, from: -9, to: 9 }));
+  const { size, worst } = at(x);
+  const miss = one.f(x) - poly(x);
+  prims.push(segment("wall", x * wide, cut(poly(x) - size), x * wide, cut(poly(x) + size), "warn", { width: 3 }));
+  prims.push({ k: "dot", id: "place", x: sx(a * wide), y: sy(Y(one.f(a))), r: 6, state: "ink" });
+  if (Math.abs(Y(one.f(x))) <= 6.4) prims.push({ k: "dot", id: "truth", x: sx(x * wide), y: sy(Y(one.f(x))), r: 5, state: "warn" });
+  const small = (v) => (Math.abs(v) < 1e-9 ? "0" : Math.abs(v) < 0.0001 ? "below 0.0001" : show(v, Math.abs(v) < 0.01 ? 4 : 3));
+  let line;
+  if (x === a) line = "You stand at the place of contact. Nothing is missing here.";
+  else if (size < 1e-9) line = "The next derivative is 0 everywhere. The polynomial is the function itself.";
+  else if (2 * size > one.hi - one.lo) line = "At your x the band is wider than the whole picture. The guarantee is true, and it tells you nothing.";
+  else if (size < 0.001) line = "The guarantee is below a thousandth. You can stop here.";
+  else if (Math.abs(miss) > size / 1.5) line = "The guarantee is close to the miss itself.";
+  else line = `The guarantee is ${show(size / Math.max(Math.abs(miss), 1e-9), 1)} times the true miss. Safe, but generous.`;
+  return {
+    prims,
+    caption: line,
+    panels: [
+      { label: "miss at most", value: small(size), state: "active" },
+      { label: "true miss", value: small(miss), state: "warn" },
+      { label: `derivative ${n + 1} is worst at`, value: x === a ? "the start" : size < 1e-9 ? "no place, it is 0" : show(worst), state: "ink" },
+    ],
+  };
+}
+/* end of walls */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -2870,6 +2933,12 @@ const FAMILIES = {
     title: "Walk to e to the power z",
     fields: [slider("turn", "angle of z in degrees", 0, 180, 5, 90), slider("r", "size of z", 0, 6, 0.25, 2), slider("n", "number of strokes", 1, 20, 1, 5)],
     build: strides,
+  },
+  walls: {
+    own: true,
+    title: "The band of the guarantee",
+    fields: [{ name: "which", label: "curve", type: "select", value: "exp", options: Object.entries(TOUCHED).map(([value, one]) => ({ value, label: one.label })) }, slider("n", "order", 0, 6, 1, 1), slider("a", "place of contact", -2.5, 2.5, 0.05, 0), slider("x", "your x", -3, 3, 0.05, 1.5)],
+    build: walls,
   },
   columns: {
     title: "An area between two staircases",
