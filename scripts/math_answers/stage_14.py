@@ -1104,3 +1104,120 @@ def _(a):
     a("lower bound", _all([(gap(0.4, 0.5), "0.0201"), (0.1 / gap(0.4, 0.5), "4.97"), (0.9 / gap(0.4, 0.5), "44.7"), (ln(10000), "9.21"), (44.7 * 9.21, "412"), (455 / 412, "1.10"), (0.18 / gap(0.48, 0.5) * ln(10), "518"), (0.20 / gap(0.48, 0.5) * ln(10), "575")]), says="So the bound rises by 412.")
     var = lambda x, y: x * y / ((x + y) ** 2 * (x + y + 1))  # noqa: E731
     a("reshaping", _all([(var(5, 5), "0.0227"), (var(10, 10), "0.0119"), (var(10, 10) / var(5, 5), "0.52"), (var(100, 100) / var(50, 50), "0.50")]), says="Beta(5, 5) has 0.0227 and Beta(10, 10) has 0.0119")
+
+
+# ----- 14.16 information -----
+
+
+def _surprises(p, q=None):
+    """Mean surprise in bits for the book q in the world p; without q the entropy."""
+    return sum(-float(x) * math.log2(y) for x, y in zip(p, q or p) if x > 0)
+
+
+def _apart(p, q):
+    """Divergence D(p, q) in bits: the true list comes first."""
+    return _surprises(p, q) - _surprises(p)
+
+
+def _knots(chances, ways=2):
+    """Lengths and mean of the best code by tying together the smallest ones."""
+    chances = [F(c) for c in chances]
+    lengths, pile, knots = [0] * len(chances), [(c, [i]) for i, c in enumerate(chances)], []
+    while len(pile) > 1:
+        first = (len(pile) - 2) % (ways - 1) + 2 if not knots else ways
+        pile.sort(key=lambda x: x[0])
+        low, pile = pile[:first], pile[first:]
+        for _, names in low:
+            for i in names:
+                lengths[i] += 1
+        knots.append(sum(c for c, _ in low))
+        pile.append((knots[-1], [i for _, names in low for i in names]))
+    return lengths, sum(c * n for c, n in zip(chances, lengths)), knots
+
+
+def _shuffled(groups, hits, least=0.0):
+    """Mean information of a column with these group sizes when the hits are shuffled, and the share with at least `least`."""
+    n, total, reach, ways = sum(groups), 0.0, 0, 0
+    for split in itertools.product(*(range(g + 1) for g in groups)):
+        if sum(split) == hits:
+            w = math.prod(math.comb(g, k) for g, k in zip(groups, split))
+            i = _surprises([hits / n, 1 - hits / n]) - sum(g / n * _surprises([k / g, 1 - k / g]) for g, k in zip(groups, split))
+            total, ways, reach = total + w * i, ways + w, reach + w * (i >= least - 1e-9)
+    return total / ways, reach / ways
+
+
+@page(S + "information-entropy-cross-entropy-and-divergence/")
+def _(a):
+    log2, ln = math.log2, math.log
+    H, D = _surprises, _apart
+    south, north = [F(1, 2), F(1, 4), F(1, 8), F(1, 8)], [F(1, 8), F(1, 2), F(1, 4), F(1, 8)]
+    a("south side", H(south) == 1.75 and _knots(south)[1] == F(7, 4) and _all([(365 * 1.75, "639"), (2**1.75, "3.4")]), says="signs, and a year 639.")
+    a("two results", _all([(H([p, 1 - p]), s) for p, s in ((0.5, "1"), (0.3, "0.881"), (0.1, "0.469"), (0.01, "0.081"))] + [(log2(1 / 0.9), "0.152"), (log2(6), "2.58"), (log2(1000), "10")]), says="| 0.3 | 0.881 |")
+    valley = [F(70, 100), F(15, 100), F(10, 100), F(5, 100)]
+    days = {n: float(_knots([math.prod(x) for x in itertools.product(valley, repeat=n)])[1]) / n for n in (1, 2, 3, 4)}
+    a("valley", _all([(H(valley), "1.319"), (days[1], "1.45"), (days[2], "1.329"), (days[3], "1.337"), (days[4], "1.324"), *zip([log2(1 / x) for x in valley], ("0.51", "2.74", "3.32", "4.32"))]) and all(H(valley) <= v < H(valley) + 1 / n for n, v in days.items()), says="With four days in one word it is 1.324.")
+    a("the wrong book", H(north, south) == 2.25 and H(north) == 1.75 and D(north, south) == 0.5 and D(south, north) == 0.625, says="1/8 + 1 + 3/4 + 3/8 = 2.25 signs")
+    world = [0.2, 0.5, 0.3]
+    a("try it", _all([(D(world, [0.6, 0.3, 0.1]), "0.53"), (D(world, [0.69, 0.30, 0.01]), "1.5")]), says="the divergence rises from 0.53 to about 1.5 bits")
+    coin = D([0.55, 0.45], [0.5, 0.5])
+    a("evidence", _all([(coin, "0.0072"), (coin * 10 * math.log10(2), "0.0218"), (log2(20) / coin, "598"), (D([0.4, 0.6], [0.5, 0.5]) * ln(2), "0.0201"), (1 / ln(2), "1.443")]) and 2**5 == 32, says="D = 0.55 log₂ 1.1 + 0.45 log₂ 0.9 = 0.0072 bits")
+    glass = [F(3, 8), F(1, 8), F(1, 8), F(3, 8)]
+    a("barometer", _all([(H([0.75, 0.25]), "0.811"), (1 - H([0.75, 0.25]), "0.189"), (D(glass, [F(1, 4)] * 4), "0.189"), (H(glass), "1.811"), (1.75 - 0.2, "1.55")]), says="*So the barometer has answered 0.189 bits of the question.*")
+    rng = random.Random(1416)
+    ok = True
+    for _ in range(300):
+        p, q = ([rng.random() ** 3 + 1e-9 for _ in range(5)] for _ in range(2))
+        p, q = [x / sum(p) for x in p], [x / sum(q) for x in q]
+        ok &= D(p, q) >= 0 and H(p) - 1e-9 <= float(_knots(p)[1]) < H(p) + 1 and sum(2.0 ** -math.ceil(log2(1 / x)) for x in p) <= 1
+    a("limits", ok, says="so the mean is below H + 1")
+
+    sea, storm = [F(k, 100) for k in (45, 25, 15, 10, 5)], [F(k, 100) for k in (5, 10, 25, 35, 25)]
+    code = _knots(sea)
+    a("ex1", code[0] == [1, 2, 3, 4, 4] and code[1] == 2 and _all([(H(sea), "1.977"), (H(storm), "2.08")]) and sum(c * n for c, n in zip(storm, code[0])) == F(34, 10) and close(D(storm, [2.0**-n for n in code[0]]), 1.32, abs_=0.003), says="0.45 · 1 + 0.25 · 2 + 0.15 · 3 + 0.10 · 4 + 0.05 · 4 = 2.00 signs")
+    left = 0.3 * H([0.2, 0.8]) + 0.7 * H([34 / 70, 36 / 70])
+    share = H([0.4, 0.6]) - left
+    a("ex2", _all([(H([0.4, 0.6]), "0.971"), (H([0.2, 0.8]), "0.722"), (H([34 / 70, 36 / 70]), "0.999"), (left, "0.916"), (share, "0.055"), (D([0.24, 0.06, 0.36, 0.34], [0.18, 0.12, 0.42, 0.28]), "0.055"), (1 / (200 * ln(2)), "0.007"), (200 * share * ln(2), "7.6"), (math.sqrt(7.6), "2.8")]) and close(_both(math.sqrt(200 * share * ln(2))), 1 / 170, rel=0.01), says="0.2166 + 0.6993 = 0.916")
+    a("ex3", _all([(1 - H([1 / 6, 5 / 6]), "0.350"), (1 - H([1 / 3, 2 / 3]), "0.082"), (_shuffled([6, 6], 6)[0], "0.069"), (_shuffled([3] * 4, 6)[0], "0.249"), (_shuffled([6, 6], 6, 1 - H([1 / 6, 5 / 6]))[1], "0.08"), (_shuffled([1] * 12, 6)[0], "1.000")]) and _shuffled([3] * 4, 6, 1 - H([1 / 3, 2 / 3]))[1] == 1, says="For the colour it is 0.249.")
+
+    a(1, _all([(log2(6), "2.585"), (H([0.5, 0.25, 0.25]), "1.5"), (log2(10), "3.322"), (H([0.1, 0.9]), "0.469"), (3 * log2(6), "7.755"), (H([0.1, 0.9]) * ln(2), "0.325")]) and close(log2(216), 3 * log2(6)), says="(a) 2.585 and 2.585. (b) 1.5. (c) 0.152, 3.322, 0.469. (d) 7.755. (e) 0.325.")
+    square = {(x, x * x): F(1, 3) for x in (-1, 0, 1)}
+    a(2, _all([(-0.37 * log2(0.37), "0.53"), (0.01 * log2(100), "0.066")]) and H([1, 0, 0, 0], south) == 1 and sum(x * y * p for (x, y), p in square.items()) == 0 and H([F(1, 3), F(2, 3)]) > 0.9, says="(a) true, (b) false, (c) false, (d) true, (e) true, (f) false.")
+    budget = lambda lengths: sum(F(1, 2**n) for n in lengths)  # noqa: E731
+    free = lambda words: not any(u != v and v.startswith(u) for u in words for v in words)  # noqa: E731
+    seven = ["00", "01", "100", "101", "110", "1110", "1111"]
+    a(3, budget((1, 2, 3, 4)) == F(15, 16) and budget((2, 2, 2, 2, 3)) == F(9, 8) and budget(map(len, seven)) == 1 and free(seven) and free(["0", "10", "110", "111"]) and not free(["1", "10", "100", "1000"]), says="(a) 15/16, readable, 111 is enough. (b) 9/8, impossible. (c) 15/16, readable with a delay. (d) Possible, budget 1.")
+    fair, bent = [0.5, 0.5], [0.9, 0.1]
+    a(4, _all([(H(fair, bent), "1.737"), (D(fair, bent), "0.737"), (D(bent, fair), "0.531")]) and D([1, 0], fair) == 1, says="(a) 1.737 and 0.737. (b) 1 and 0.531. (c) Evidence for each throw. (d) ∞ and 1.")
+    snacks = [F(k, 10) for k in (4, 2, 2, 1, 1)]
+    spread = lambda lengths: sum(p * (n - F(22, 10)) ** 2 for p, n in zip(snacks, lengths))  # noqa: E731
+    a(5, all(sum(p * n for p, n in zip(snacks, x)) == F(22, 10) and budget(x) == 1 for x in ((2, 2, 2, 3, 3), (1, 2, 3, 4, 4))) and _knots(snacks)[1] == F(22, 10) and spread((2, 2, 2, 3, 3)) == F(16, 100) and spread((1, 2, 3, 4, 4)) == F(136, 100) and rounds_to(H(snacks), "2.122"), says="(a) As shown. (b) 2.2 and 2.2 against 2.122. (c) The first, its variance is 0.16 and not 1.36.")
+
+    weigh = lambda k, n: H([F(2 * k, 2 * n), F(2 * k, 2 * n), F(2 * n - 4 * k, 2 * n)])  # noqa: E731
+    a(6, _all([(log2(24), "4.585"), (log2(3), "1.585"), (weigh(6, 12), "1"), (weigh(4, 12), "1.585"), (weigh(3, 12), "1.5")]) and max(range(1, 7), key=lambda k: weigh(k, 12)) == 4 and all(max(2 * k, 26 - 4 * k) > 9 for k in range(1, 7)), says="(a) 24 cases, 4.585 bits, at least 3. (b) 1, 1.585 and 1.5 bits. (c) 10 cases are always left over in one of the outcomes. (d) One with answers that are equally likely.")
+    says_ = lambda skill, claim: H([skill, 1 - skill], [claim, 1 - claim])  # noqa: E731
+    a(7, _all([(says_(0.8, 0.8), "0.722"), (says_(0.9, 0.9), "0.469"), (says_(0.9, 0.99) - says_(0.9, 0.9), "0.208"), (says_(0.9, 0.8) - says_(0.9, 0.9), "0.053"), (says_(0.9, 0.99), "0.677"), (says_(0.9, 0.8), "0.522")]) and min(range(1, 100), key=lambda c: says_(0.9, c / 100)) == 90, says="(a) 0.722 and ∞. (b) 0.9; 0.469. (c) 0.208 and 0.053. (d) Whether the stated certainty is true.")
+    a(8, all(sum(2**k for k in range(n)) == 2**n - 1 and sum(2**k for k in range(n - 9)) < 2**n / 512 for n in (12, 20, 40)), says="(a) $$2^n$$ and $$2^n-1$$, so the promise is false. (b) Fewer than 1/512. (c) Real files are a small, uneven part. (d) Nothing more is saved.")
+    safe = 0.1 * log2(10) + 0.05 * log2(20) + 0.35 * log2(366 / 0.35) + 0.5 * log2(20000)
+    a(9, _all([(safe, "11.2"), (log2(10000), "13.3"), (log2(366 / 0.35), "10.03"), (log2(20000), "14.29"), (0.15 + 3 * 0.35 / 366, "0.153"), (500 / 2350, "0.2"), (0.1 * 3.32 + 0.05 * 4.32 + 0.35 * 10.03 + 0.5 * 14.29, "11.2")]) and close(2**11.2, 2350, rel=0.002), says="(a) 11.2 against 13.3. (b) About 2,350; 0.2 per cent. (c) 15 per cent. (d) The surprise of the top code, 3.3 bits; forbid it or give out random codes.")
+    worse, same = D([0.02, 0.98], [0.01, 0.99]), D([0.01, 0.99], [0.02, 0.98])
+    a(10, _all([(worse, "0.00565"), (same, "0.0045"), (coin * ln(2), "0.00501"), (2 * ln(20), "6.0"), (0.125 / ln(2), "0.18"), (log2(20) / (0.125 / ln(2)), "24")]) and close(log2(20) / worse, 765, abs_=1) and close(log2(20) / same, 960, abs_=3), says="(a) 0.00565 bits, about 765. (b) 0.0045 bits, about 960. (c) 0.005 against 0.00501; the same law with 1/d². (d) Measure instead of counting.")
+
+    wide = math.sqrt(2 * math.pi * math.e)
+    bell = lambda x, m, s: exp_(-((x - m) ** 2) / (2 * s * s)) / (s * math.sqrt(2 * math.pi))  # noqa: E731
+    exp_ = math.exp
+    gap = lambda m, s, n, t: _area(lambda x: bell(x, m, s) * ln(bell(x, m, s) / bell(x, n, t)), m - 9 * s, m + 9 * s, 4000)  # noqa: E731
+    a(11, _all([(wide, "4.133"), (log2(7 * wide), "4.85"), (log2(0.07 * wide), "−1.79"), (gap(0, 1, 0, 2), "0.318"), (gap(0, 2, 0, 1), "0.807")]) and close(gap(1, 2, 4, 2), 9 / 8, rel=1e-5), says="(a) 4.85 and −1.79 bits; h depends on the unit. (b) As shown; nothing. (c) Least squares. (d) 0.318 and 0.807, too narrow is worse.")
+    ten, sixteen = math.comb(100, 10), sum(math.comb(100, k) for k in range(17))
+    a(12, _all([(0.9**100, "0.0000266"), (100 * log2(1 / 0.9), "15.2"), (90 * log2(1 / 0.9) + 10 * log2(10), "46.9"), (ten / 1e13, "1.73"), (ten * 0.9**90 * 0.1**10, "0.13"), (sixteen / 1e18, "1.65"), (log2(sixteen), "60.5"), (sum(_some_of(100, 0.1)[:17]), "0.979"), (0.979 * 62 + 0.021 * 101, "62.8")]), says="(a) All sunny, 0.0000266, 15.2 bits. (b) 46.9 bits, the same. (c) 0.13. (d) 61 signs, 62.8 with the sign in front. (e) The scatter; the share of it goes to 0.")
+    p, q, r = [0.5, 0.3, 0.2], [0.25, 0.25, 0.5], [0.7, 0.2, 0.1]
+    grow = lambda b: sum(x * log2(y / z) for x, y, z in zip(p, b, q))  # noqa: E731
+    a(13, _all([(D(p, q), "0.3145"), (2 ** (10 * D(p, q)), "8.8"), (D(p, r), "0.133"), (grow(r), "0.182"), (log2(1 / 0.9), "0.152"), (grow(p) - log2(1 / 0.9), "0.16"), (grow(r) - log2(1 / 0.9), "0.03")]) and all(grow([i / 20, j / 20, (20 - i - j) / 20]) <= grow(p) + 1e-12 for i in range(1, 19) for j in range(1, 20 - i)), says="(a) $$b_i/q_i$$; no. (b) b = p. (c) 0.3145 bits, about 8.8 dollars. (d) Yes, 0.182 bits. (e) 0.152 bits less each evening.")
+
+    paper = [F(k, 100) for k in (20, 18, 10, 10, 10, 6, 6, 4, 4, 4, 4, 3, 1)]
+    lengths = [2, 3, 3, 3, 3, 4, 5, 5, 5, 5, 5, 6, 6]
+    words = "10 000 011 110 111 0101 00100 00101 01000 01001 00110 001110 001111".split()
+    knots = [F(k, 100) for k in (4, 8, 8, 10, 14, 18, 20, 24, 36, 40, 60, 100)]
+    a("Huffman, two signs", list(map(len, words)) == lengths and free(words) and budget(lengths) == 1 and sum(p * n for p, n in zip(paper, lengths)) == sum(knots) == _knots(paper)[1] == F(342, 100) and _knots(paper)[2] == knots and _all([(H(paper), "3.355"), (3.42 - H(paper), "0.065")]) and all(0.5 < float(p) * 2**n < 2 for p, n in zip(paper, lengths)), says="+ 0.40 + 0.60 + 1.00 = 3.42")
+    a("rule (e)", "00111" not in words and not any("00111".startswith(w) for w in words) and sum(w.startswith("00111") for w in words) == 2, says="*His own code breaks his rule.*")
+    eight = [F(k, 100) for k in (22, 20, 18, 15, 10, 8, 5, 2)]
+    a("Huffman, four signs", _knots(eight, 4)[1] == F(147, 100) and _knots(eight, 4)[0] == [1, 1, 1, 2, 2, 2, 3, 3] and F(25, 100) + F(75, 100) + 1 == 2 and rounds_to(H(eight) / 2, "1.377"), says="0.60 · 1 + 0.33 · 2 + 0.07 · 3 = 1.47")

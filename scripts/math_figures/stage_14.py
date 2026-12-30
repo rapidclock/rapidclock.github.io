@@ -1900,3 +1900,134 @@ def _():
     f.text(ax.X(0.2), ax.Y(2.4), "two misses", "warn", 14.5, "start", bold=True)
     f.text(280, 271, "share p of the arm", "ink", 13.5)
     return f
+
+
+# -- 14.16 information ------------------------------------------------------
+
+
+@figure("in-tree")
+def _():
+    f = Fig(560, 330, "A tree that grows downwards. From the top a branch 0 ends at sun. A branch 1 forks into 0, which ends at cloud, and 1, which forks into rain and snow. Below it a bar of the same width is divided into one half, one quarter and two eighths.")
+    X = lambda t: 30 + 500 * t  # noqa: E731
+    level = [34, 96, 158, 220]
+    for x0, y0, x1, y1, sign in ((0.5, 0, 0.25, 1, "0"), (0.5, 0, 0.75, 1, "1"), (0.75, 1, 0.625, 2, "0"), (0.75, 1, 0.875, 2, "1"), (0.875, 2, 0.8125, 3, "0"), (0.875, 2, 0.9375, 3, "1")):
+        f.line(X(x0), level[y0], X(x1), level[y1], "ink", 2)
+        side = -1 if x1 < x0 else 1
+        f.text((X(x0) + X(x1)) / 2 + 12 * side, (level[y0] + level[y1]) / 2 - 3, sign, "ink", 14.5, bold=True)
+    for x, y in ((0.5, 0), (0.75, 1), (0.875, 2)):
+        f.dot(X(x), level[y], "ink", 4)
+    for x, y, name, colour, a, b, size in ((0.25, 1, "sun", "path", 0, 0.5, "1/2"), (0.625, 2, "cloud", "active", 0.5, 0.75, "1/4"), (0.8125, 3, "rain", "done", 0.75, 0.875, "1/8"), (0.9375, 3, "snow", "compare", 0.875, 1, "1/8")):
+        f.line(X(x), level[y] + 30, X(x), 264, colour, 1.4, dash=True)
+        f.dot(X(x), level[y], colour, 7)
+        f.text(X(x), level[y] + 21, name, colour, 14.5, bold=True)
+        f.rect(X(a), 268, X(b) - X(a), 34, colour, colour, 1.6)
+        f.text((X(a) + X(b)) / 2, 290, size, colour, 14, bold=True)
+    f.text(280, 322, "the budget, all together 1", "ink", 13.5)
+    return f
+
+
+@figure("in-coin")
+def _():
+    f = Fig(560, 300, "A curve over the chances from 0 to 1. It starts at 0, climbs steeply, reaches 1 bit at 0.5 and falls back to 0 in the same way. Marked points: 0.1 with 0.469 and 0.5 with 1.")
+    ax = _Open(f, (52, 18, 480, 224), (0, 1), (0, 1.08))
+    h = lambda p: 0.0 if p <= 0 or p >= 1 else -p * math.log2(p) - (1 - p) * math.log2(1 - p)  # noqa: E731
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in _under(ax, h, 0, 1, 200)], "path", "path", 1, closed=True)
+    _curve(ax, h, 0, 1, "path", 3.2, 240)
+    f.line(ax.X(0), ax.Y(0), ax.X(1), ax.Y(0), "ink", 1.5)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(1.06), "ink", 1.5)
+    for t in range(0, 11, 2):
+        f.text(ax.X(t / 10), 262, f"{t / 10:.1f}", "ink", 12.5)
+    for v, name in ((0.5, "0.5"), (1, "1")):
+        f.line(ax.X(0) - 5, ax.Y(v), ax.X(0), ax.Y(v), "ink", 1.5)
+        f.text(ax.X(0) - 10, ax.Y(v) + 4, name, "ink", 12.5, "end")
+    for p, dx, dy, anchor in ((0.1, 16, 12, "start"), (0.5, 0, 26, "middle")):
+        f.dot(ax.X(p), ax.Y(h(p)), "warn", 6)
+        f.text(ax.X(p) + dx, ax.Y(h(p)) + dy, f"{h(p):.3f}" if p < 0.5 else "1 bit", "warn", 14.5, anchor, bold=True)
+    f.text(292, 290, "chance p of one of the two results", "ink", 13.5)
+    return f
+
+
+@figure("in-wrong")
+def _():
+    f = Fig(560, 338, "Four columns, side by side. Sun is an eighth wide, the thick line is at 1 and the dashed line at 3. Cloud is a half wide, thick 2, dashed 1. Rain is a quarter wide, thick 3, dashed 2. Snow is an eighth wide, both at 3.")
+    ax = _Open(f, (46, 24, 494, 240), (0, 1), (0, 3.2))
+    left = 0.0
+    rows = (("sun", 1 / 8, 1, 3), ("cloud", 1 / 2, 2, 1), ("rain", 1 / 4, 3, 2), ("snow", 1 / 8, 3, 3))
+    for name, p, book, own in rows:
+        f.rect(ax.X(left), ax.Y(book), ax.X(left + p) - ax.X(left), ax.Y(0) - ax.Y(book), "path", "path", 0.8)
+        f.text(ax.X(left + p / 2), ax.Y(0) + 19, name, "ink", 14, bold=True)
+        f.text(ax.X(left + p / 2), ax.Y(0) + 38, {1 / 8: "1/8", 1 / 4: "1/4", 1 / 2: "1/2"}[p], "ink", 13)
+        left += p
+    left = 0.0
+    for name, p, book, own in rows:
+        f.line(ax.X(left), ax.Y(book), ax.X(left + p), ax.Y(book), "path", 4)
+        lift = 7 if own == book else 0
+        f.line(ax.X(left) + 2, ax.Y(own) - lift, ax.X(left + p) - 2, ax.Y(own) - lift, "warn", 2.8, dash=True)
+        left += p
+    f.line(ax.X(0), ax.Y(0), ax.X(1), ax.Y(0), "ink", 1.5)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(3.2), "ink", 1.5)
+    for v in (1, 2, 3):
+        f.text(ax.X(0) - 9, ax.Y(v) + 4, str(v), "ink", 12.5, "end")
+    f.text(ax.X(0.375), ax.Y(2) - 11, "with the old book", "path", 14, bold=True)
+    f.text(ax.X(0.375), ax.Y(1) - 10, "with the right one", "warn", 14, bold=True)
+    f.text(ax.X(0) + 6, 16, "signs", "ink", 12.5, "start")
+    f.text(293, 325, "width = how often it really happens", "ink", 13.5)
+    return f
+
+
+@figure("in-two")
+def _():
+    f = Fig(560, 230, "Three bars of bits. The upper one is 1.811 long. Below it the barometer has 1 bit from the left end and the weather 1 bit up to the right end. The two overlap in a strip of 0.189.")
+    X = lambda t: 40 + 265 * t  # noqa: E731
+    f.rect(X(0.811), 86, X(1) - X(0.811), 122, "warn", "warn", 0)
+    for a, b, y, name, colour in ((0, 1.811, 34, "both together, 1.811 bits", "ink"), (0, 1, 92, "barometer, 1 bit", "path"), (0.811, 1.811, 150, "weather, 1 bit", "active")):
+        f.rect(X(a), y, X(b) - X(a), 36, colour, colour if colour != "ink" else None, 2)
+        f.text((X(a) + X(b)) / 2 + (22 if colour == "active" else -22 if colour == "path" else 0), y + 23, name, colour, 14.5, bold=True)
+    for t in (0.811, 1):
+        f.line(X(t), 78, X(t), 208, "warn", 1.8, dash=True)
+    f.text(X(0.9055), 224, "0.189 in both", "warn", 14, bold=True)
+    return f
+
+
+@figure("in-buoy")
+def _():
+    f = Fig(560, 350, "A tree with knots 1.00, 0.55, 0.30 and 0.15 from top to bottom. On the left hangs calm 0.45, then light 0.25, moderate 0.15, and at the bottom rough 0.10 and very rough 0.05.")
+    xs = [58, 166, 274, 382, 490]
+    knots = [((58 + 273) / 2, 28, "1.00"), ((166 + 355) / 2, 92, "0.55"), ((274 + 436) / 2, 156, "0.30"), (436, 220, "0.15")]
+    leaves = [("calm", "0.45", "0", 92), ("light", "0.25", "10", 156), ("moderate", "0.15", "110", 220), ("rough", "0.10", "1110", 284), ("very rough", "0.05", "1111", 284)]
+    for i, (x, y, _) in enumerate(knots):
+        a = (xs[i], leaves[i][3])
+        b = (knots[i + 1][0], knots[i + 1][1]) if i < 3 else (xs[4], leaves[4][3])
+        for (u, v), sign, side in ((a, "0", -1), (b, "1", 1)):
+            f.line(x, y, u, v, "ink", 2)
+            f.text((x + u) / 2 + 11 * side, (y + v) / 2 - 5, sign, "ink", 14, bold=True)
+    for x, y, name in knots:
+        f.rect(x - 25, y - 14, 50, 28, "active", "active", 1.6)
+        f.text(x, y + 5, name, "active", 14, bold=True)
+    for x, (name, chance, word, y) in zip(xs, leaves):
+        f.rect(x - 25, y - 14, 50, 28, "path", "path", 1.6)
+        f.text(x, y + 5, chance, "path", 14, bold=True)
+        f.text(x, y + 33, name, "ink", 13.5)
+        f.text(x, y + 53, word, "path", 14.5, bold=True)
+    return f
+
+
+@figure("in-thirteen")
+def _():
+    f = Fig(700, 200, "Two bars of the same length. The upper one is divided into the thirteen chances 0.20, 0.18, three times 0.10, two times 0.06, four times 0.04, 0.03 and 0.01. The lower one is divided into 1/4, four times 1/8, 1/16, five times 1/32 and two times 1/64. Thin lines join the borders.")
+    chances = [0.20, 0.18, 0.10, 0.10, 0.10, 0.06, 0.06, 0.04, 0.04, 0.04, 0.04, 0.03, 0.01]
+    believed = [2.0**-n for n in (2, 3, 3, 3, 3, 4, 5, 5, 5, 5, 5, 6, 6)]
+    X = lambda t: 20 + 660 * t  # noqa: E731
+    a = b = 0.0
+    for i, (p, q) in enumerate(zip(chances, believed)):
+        for start, w, y, colour in ((a, p, 34, "path"), (b, q, 126, "active")):
+            f.rect(X(start), y, X(start + w) - X(start), 38, colour, colour if i % 2 == 0 else None, 1.5)
+        if i < 6:
+            f.text(X(a + p / 2), 58, f"{p:.2f}", "path", 13.5, bold=True)
+            f.text(X(b + q / 2), 150, {2: "1/4", 3: "1/8", 4: "1/16"}[(2, 3, 3, 3, 3, 4)[i]], "active", 13.5, bold=True)
+        a, b = a + p, b + q
+        if i < 12:
+            f.line(X(a), 74, X(b), 124, "muted", 1.1)
+    f.text(20, 24, "how often the messages come", "path", 14, "start", bold=True)
+    f.text(20, 186, "what the words believe", "active", 14, "start", bold=True)
+    return f

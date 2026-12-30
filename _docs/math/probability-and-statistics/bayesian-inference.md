@@ -8,7 +8,7 @@ prereqs:
   - /math/probability-and-statistics/conditional-probability-and-bayes-rule/
   - /math/probability-and-statistics/confidence-intervals-and-error-bars/
 next:
-  - /math/probability-and-statistics/
+  - /math/probability-and-statistics/information-entropy-cross-entropy-and-divergence/
 ---
 
 ## The problem

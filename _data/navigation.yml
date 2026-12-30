@@ -1527,6 +1527,8 @@
       url: /math/probability-and-statistics/regression/
     - title: Bayesian Inference
       url: /math/probability-and-statistics/bayesian-inference/
+    - title: "Information: Entropy, Cross-Entropy and Divergence"
+      url: /math/probability-and-statistics/information-entropy-cross-entropy-and-divergence/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

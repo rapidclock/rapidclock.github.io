@@ -3432,6 +3432,56 @@ function belief(p) {
 }
 /* end of belief */
 
+/* Surprise: a world p and a book q for three kinds of weather; columns as wide as the chance and as high as the surprise. */
+function surprise(p) {
+  const pair = (u, v) => {
+    const a = Math.round(num(u, 20, 1, 98));
+    const b = Math.min(Math.round(num(v, 50, 1, 98)), 99 - a);
+    return [a / 100, b / 100, (100 - a - b) / 100];
+  };
+  const world = pair(p.ps, p.pc);
+  const book = pair(p.qs, p.qc);
+  const names = ["sun", "cloud", "snow"];
+  const states = ["path", "active", "compare"];
+  const bits = (x) => Math.log2(1 / x);
+  const top = 7;
+  const X = (t) => 40 + 500 * t;
+  const Y = (v) => 366 - (336 * v) / top;
+  const prims = [];
+  let left = 0;
+  let own = 0;
+  let cross = 0;
+  world.forEach((w, i) => {
+    const h = bits(book[i]);
+    const k = bits(w);
+    own += w * k;
+    cross += w * h;
+    const a = X(left);
+    const b = X(left + w);
+    prims.push({ k: "path", id: `c${i}`, points: [[a, Y(0)], [a, Y(h)], [b, Y(h)], [b, Y(0)]], closed: true, fill: true, state: states[i], width: 1 });
+    prims.push({ k: "path", id: `b${i}`, points: [[a, Y(h)], [b, Y(h)]], state: states[i], width: 5 });
+    prims.push({ k: "path", id: `o${i}`, points: [[a, Y(k)], [b, Y(k)]], state: "warn", width: 2.8, dashed: true });
+    if (w >= 0.08) prims.push({ k: "text", id: `n${i}`, x: (a + b) / 2, y: 385, text: names[i], size: 14, state: states[i] });
+    left += w;
+  });
+  prims.push({ k: "path", id: "ax", points: [[40, 24], [40, 366], [540, 366]], state: "muted", width: 1.4 });
+  for (let v = 0; v <= 6; v += 2) prims.push({ k: "text", id: `t${v}`, x: 24, y: Y(v) + 4, text: String(v), size: 13, state: "muted" });
+  prims.push({ k: "text", id: "u", x: 48, y: 32, text: "bits of surprise", size: 13, state: "muted", anchor: "start" });
+  const d = Math.max(0, cross - own);
+  const list = (q) => q.map((x) => show(x, 2)).join(", ");
+  const say = d < 0.0005 ? "The book is right, and nothing is lost." : `The wrong book costs ${show(d, 3)} bits more each day.`;
+  return {
+    prims,
+    caption: `World: ${list(world)}. Book: ${list(book)}. ${say} The dashed lines show the surprise with the right book.`,
+    panels: [
+      { label: "entropy", value: show(own, 3) },
+      { label: "cross-entropy", value: show(cross, 3) },
+      { label: "divergence", value: show(d, 3) },
+    ],
+  };
+}
+/* end of surprise */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -6120,6 +6170,17 @@ const FAMILIES = {
       slider("b", "prior, unhappy", 1, 40, 1, 1),
     ],
     build: belief,
+  },
+  surprise: {
+    own: true,
+    title: "The world and the book",
+    fields: [
+      slider("ps", "world, sun %", 1, 98, 1, 20),
+      slider("pc", "world, cloud %", 1, 98, 1, 50),
+      slider("qs", "book, sun %", 1, 98, 1, 60),
+      slider("qc", "book, cloud %", 1, 98, 1, 30),
+    ],
+    build: surprise,
   },
   columns: {
     title: "An area between two staircases",
