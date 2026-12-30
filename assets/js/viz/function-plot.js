@@ -3973,6 +3973,65 @@ const PAIRS = {
 };
 /* end of helper */
 
+/* A map, a point with its gradient, a direction to walk in, and the slope for every direction. */
+function fallline(p) {
+  const land = LANDS[p.land] ? p.land : "hills";
+  const { f, levels, truth } = LANDS[land];
+  const x = num(p.x, 0.6, -2.5, 2.5);
+  const y = num(p.y, 0.8, -2.5, 2.5);
+  const angle = num(p.angle, 90, 0, 360);
+  const h = 1e-4;
+  const g = [(f(x + h, y) - f(x - h, y)) / (2 * h), (f(x, y + h) - f(x, y - h)) / (2 * h)];
+  const size = Math.hypot(g[0], g[1]);
+  const flat = size < 0.005;
+  const u = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)];
+  const here = g[0] * u[0] + g[1] * u[1];
+  const prims = [];
+  const half = 3;
+  const mx = (a) => sx(-5.1 + 1.52 * a);
+  const my = (b) => sy(0.4 + 1.52 * b);
+  prims.push({ k: "path", id: "frame", points: [[-half, -half], [half, -half], [half, half], [-half, half], [-half, -half]].map(([a, b]) => [mx(a), my(b)]), state: "muted", width: 1 });
+  let count = 0;
+  for (const level of levels) {
+    for (const line of levelLines(f, level, half, 54)) prims.push({ k: "path", id: `c${count++}`, points: line.map(([a, b]) => [mx(a), my(b)]), state: "path", width: 1.3 });
+  }
+  const inside = (v) => Math.max(-half, Math.min(half, v));
+  if (!flat) {
+    const reach = 0.35 + 0.28 * Math.min(size, 5);
+    prims.push({ k: "edge", id: "grad", x1: mx(x), y1: my(y), x2: mx(inside(x + (reach * g[0]) / size)), y2: my(inside(y + (reach * g[1]) / size)), state: "active", width: 4, arrow: true });
+  }
+  prims.push({ k: "edge", id: "walk", x1: mx(x), y1: my(y), x2: mx(inside(x + 0.9 * u[0])), y2: my(inside(y + 0.9 * u[1])), state: "done", width: 3, arrow: true });
+  prims.push({ k: "dot", id: "me", x: mx(x), y: my(y), r: 5, state: "done" });
+  prims.push({ k: "text", id: "t1", x: mx(0), y: sy(5.6), text: "the map", size: 14, state: "muted" });
+  prims.push({ k: "text", id: "t2", x: sx(5.3), y: sy(5.6), text: "slope against direction", size: 14, state: "muted" });
+  const px = (deg) => sx(1 + (8.4 * deg) / 360);
+  const top = Math.max(1, Math.ceil(size));
+  const py = (v) => sy(0.4 + (4 * v) / top);
+  prims.push({ k: "edge", id: "base", x1: px(0), y1: py(0), x2: px(366), y2: py(0), state: "muted", width: 1.3, arrow: true });
+  prims.push({ k: "edge", id: "up", x1: px(0), y1: py(-top), x2: px(0), y2: py(top), state: "muted", width: 1.3, arrow: true });
+  for (const deg of [90, 180, 270, 360]) prims.push({ k: "text", id: `d${deg}`, x: px(deg), y: py(0) + 17, text: `${deg}°`, size: 12, state: "muted" });
+  const wave = [];
+  for (let d = 0; d <= 360; d += 5) wave.push([px(d), py(g[0] * Math.cos((d * Math.PI) / 180) + g[1] * Math.sin((d * Math.PI) / 180))]);
+  prims.push({ k: "path", id: "wave", points: wave, state: "path", width: 2.6 });
+  if (!flat) {
+    const best = ((Math.atan2(g[1], g[0]) * 180) / Math.PI + 360) % 360;
+    prims.push({ k: "dot", id: "best", x: px(best), y: py(size), r: 6, state: "active" });
+  }
+  prims.push({ k: "dot", id: "now", x: px(angle), y: py(here), r: 6, state: "done" });
+  let between = flat ? 0 : (Math.acos(Math.max(-1, Math.min(1, here / size))) * 180) / Math.PI;
+  if (Math.abs(between) < 0.5) between = 0;
+  return {
+    prims,
+    caption: flat ? `No gradient here: every direction is level. The land: ${truth}.` : Math.abs(here) < 0.03 * size ? "You walk along the contour line, at a right angle to the gradient." : here > 0 ? "You walk uphill. No direction is steeper than the gradient." : "You walk downhill, more than 90 degrees away from the gradient.",
+    panels: [
+      { label: "gradient", value: `(${show(g[0], 2)}, ${show(g[1], 2)})` },
+      { label: "its length, the steepest slope", value: show(size, 2) },
+      { label: "slope in your direction", value: flat ? "0" : `${show(here, 2)} = ${show(size, 2)} · cos ${show(between, 0)}°` },
+    ],
+  };
+}
+/* end of fallline */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -4343,6 +4402,17 @@ const FAMILIES = {
       slider("other", "other letter, in per cent of the range", 5, 70, 5, 30),
     ],
     build: helper,
+  },
+  fallline: {
+    own: true,
+    title: "The gradient, and the slope in your direction",
+    fields: [
+      { name: "land", label: "landscape", type: "select", value: "hills", options: Object.entries(LANDS).map(([value, one]) => ({ value, label: one.label })) },
+      slider("x", "place, x", -2.5, 2.5, 0.1, 0.6),
+      slider("y", "place, y", -2.5, 2.5, 0.1, 0.8),
+      slider("angle", "direction you walk, in degrees", 0, 360, 5, 90),
+    ],
+    build: fallline,
   },
   columns: {
     title: "An area between two staircases",

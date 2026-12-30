@@ -157,3 +157,65 @@ def _(a):
     a("paper, time", close(0.06 * 5 - 0.06 * 15 * 0.5 - 0.5 * 0.16 * 225 * 0.03, -0.69) and close(-2 * 0.54 + 2 * 0.69, 0.3) and close(0.06 * 5, 0.3), says="0.30 − 0.45 − 0.54 = −0.69 dollars per year.")
     a("paper, delta", all(rounds_to(d(lambda x, t: _ticket(x, t)[0], 0, x, 0.5) - _bell(_ticket(x, 0.5)[1]), "0.00000") for x in (80.0, 100.0, 125.0)), says="The bracket is 0, and that needs a proof.")
     a("code", _all([(_ticket(100, 0.5)[0], "6.889"), (0.43 / 6.89, "0.06")]), says="With an option worth 6.89, daily adjusting still leaves an error of about 6 per cent.")
+
+
+# ----- 13.3 gradient and directional derivatives -----
+
+
+def _toward(f, p, arrow):
+    """The slope of f at p in the direction of the arrow, whatever its length."""
+    return _dot(_grad(f, p), arrow) / _len(arrow)
+
+
+@page(S + "gradient-and-directional-derivatives/")
+def _(a):
+    deg = lambda t: math.degrees(math.atan(t))
+    ski = (0.36, 0.48)
+    a("problem", _all([(deg(0.36), "20"), (deg(0.48), "26"), (deg(0.6), "31")]), says="That is 0.48, or 26 degrees.")
+    a("step 1", close(3 * 0.36 + 4 * 0.48, 3) and _len((3, 4)) == 5, says="The slope in this direction is 3.00 : 5 = 0.60.")
+    way = lambda arrow: _dot(ski, arrow) / _len(arrow)
+    a("step 2, table", _all([(way(v), s) for v, s in (((0, 1), "0.480"), ((1, 1), "0.594"), ((1, 0), "0.360"), ((1, -1), "-0.085"), ((-1, 1), "0.085"))]), says="| south-east | −0.085 | north-west | 0.085 |")
+    a("step 4", close(_len(ski), 0.6) and close(0.6 * math.cos(math.radians(60)), 0.3) and rounds_to(math.degrees(math.atan2(-0.36, -0.48)) % 360, "217") and 202.5 < 217 < 225, says="So the friends must stay at least 60 degrees away from the steepest direction.")
+    a("step 6", _near(_grad(lambda *p: sum(v * v for v in p), (1.0, 2.0, -2.0)), (2, 4, -4), 1e-5), says="It points straight away from the centre, as it should.")
+    a("step 7", rounds_to(deg(3), "72"), says="a slope of 3.00, a wall of 72 degrees.")
+
+    sugar = lambda x, y: 600 / math.hypot(x, y)
+    g = _grad(sugar, (30.0, 40.0))
+    a("example 1", _near(g, (-0.144, -0.192), 1e-6) and _all([(_dot(g, (-20, 0)), "2.88"), (0.144 * 14.14, "2.036"), (0.192 * 14.14, "2.715"), (_dot(g, (-200**0.5, 200**0.5)), "-0.68"), (math.hypot(10, 40), "41.2"), (sugar(10, 40), "14.55"), (sugar(30, 40), "12.00")]), says="The change is 2.55, a bit less than 2.88")
+    q = (6378 / 6357) ** 2
+    far = math.sqrt(2) / math.sqrt(1 / 6378**2 + 1 / 6357**2)
+    a("example 2", _all([(q, "1.00662"), (deg(q), "45.19"), (far, "6367"), (math.radians(deg(q) - 45), "0.0033"), (far * math.sin(math.radians(deg(q) - 45)), "21")]), says="and its arctangent is 45.19 degrees.")
+    bread = lambda t, m: 90 - 0.01 * (t - 220) ** 2 - 0.01 * (m - 45) ** 2
+    a("example 3", _near(_grad(bread, (200.0, 30.0)), (0.4, 0.3), 1e-6) and _near([0.3 / 60, 0.3 * 60, 0.4 * 10, 0.3 * 5, 4 * 0.005 / 0.4, 4 * 18 / 0.4, 5 * 1.5 / 4], [0.005, 18, 4, 1.5, 0.05, 180, 1.875]) and all(bread(220, 45) > bread(220 + i, 45 + j) for i, j in ((5, 0), (-3, 2), (0, -4))), says="so for every 10 degrees go up by 0.375 notches of time, that is 1.9 minutes.")
+
+    a(1, all(_near(_grad(f, p), want, 1e-5) for f, p, want in ((lambda x, y: x * x * y, (1.0, 3.0), (6, 1)), (lambda x, y: math.log(x * x + y * y), (3.0, 4.0), (0.24, 0.32)), (lambda x, y: math.exp(x - 2 * y), (2.0, 1.0), (1, -2)), (lambda x, y, z: x * y * z, (1.0, 2.0, 3.0), (6, 3, 2)), (lambda x, y: 3 * x - 5 * y + 7, (9.0, -2.0), (3, -5)))) and close(_len((0.24, 0.32)), 0.4), says="(a) (6, 1). (b) (0.24, 0.32). (c) (1, −2). (d) (6, 3, 2). (e) (3, −5).")
+    f = lambda x, y: x * x + 3 * x * y
+    p = (1.0, 2.0)
+    a(2, _near(_grad(f, p), (8, 3), 1e-5) and _all([(_toward(f, p, (3, 4)), "7.2"), (_toward(f, p, (1, -1)), "3.54"), (73**0.5, "8.54"), (f(1.006, 2.008), "7.0722")]) and _dot((8, 3), (3, -8)) == 0, says="(a) 7.2. (b) 3.54. (c) 8.54 in the direction (8, 3). (d) (3, −8) and (−3, 8).")
+    ring = lambda x, y: 100 - 10 * (-30 * x + math.sqrt(900 * x * x + 4000 * (x * x + y * y))) / 2000
+    a(3, _near(_grad(ring, (-40.0, 0.0)), (0.5, 0), 1e-5) and _near(_grad(ring, (100.0, 0.0)), (-0.2, 0), 1e-5) and rounds_to(_grad(ring, (30.0, 70.0))[1], "-0.29") and all(close(ring(*v), 80) for v in ((-40, 0), (100, 0), (30, 70))) and rounds_to(70 - math.sqrt(35**2 - 15**2), "38"), says="P: east, 0.5. Q: west, 0.2. R: south, about 0.25 to 0.3. The water runs to the east.")
+    a(4, _len((3, 4)) == 5 and _dot((3, 4), (4, -3)) == 0, says="(a) False. (b) True. (c) True. (d) False. (e) False.")
+    y = 3 * 2**0.5 - 2
+    a(5, _all([(3 * 2**0.5, "4.243"), (y, "2.243"), (_len((2, y)), "3.005"), (deg(y / 2), "48.3")]) and rounds_to(3.005 * math.cos(math.radians(3.3)), "3.000"), says="3.0 per cent, at 48 degrees from east towards north.")
+    tan = lambda t: math.tan(math.radians(t))
+    a(6, _all([(20 / tan(30), "34.6"), (20 / tan(30) / 25, "1.39"), (20 / tan(45) / 25, "0.80"), (deg(0.8), "38.7"), (20 / 62.5, "0.32"), (20 / 31.25, "0.64")]) and close(1.25 / 2.5, 0.5), says="(a) 1.39 and 0.8 millimetres. (b) 38.7 degrees. (c) 0.32, at 60 degrees to the gradient. (d) Steps between two lines do not show.")
+    a(7, _near([(13.2 - 14) / 0.1, (14.6 - 14) / 0.1, _len((-8, 6)), 2 * _len((-8, 6)), 14 - 8 * 0.16 - 6 * 0.12, 14 - 0.8 + 0.6 - 13.5], [-8, 6, 10, 20, 12, 0.3]), says="(a) (−8, 6) degrees per metre. (b) (16, −12), 20 W/m². (c) 20 cm away, in the direction (0.8, −0.6). (d) The field bends, and (c) is only an estimate.")
+    g = (0.3, -0.1, 0.2)
+    s = [0.05, -0.05, 0.05]
+    a(8, close(_dot(g, s), 0.03) and all(_dot(g, (i, j, k)) <= 0.03 + 1e-12 for i in (-0.05, 0, 0.05) for j in (-0.05, 0, 0.05) for k in (-0.05, 0, 0.05)) and _all([(_len(s), "0.0866"), (_len(g), "0.374"), (0.0866 * _len(g), "0.0324")]) and _all([(0.0866 / _len(g) * v, w) for v, w in zip(g, ("0.069", "-0.023", "0.046"))]), says="(a) (0.05, −0.05, 0.05), rise 0.030. (b) (0.069, −0.023, 0.046), rise 0.0324; one pixel changes by more than 0.05. (c) Both, it depends on the measure of a step. (d) εnγ.")
+    shine = lambda u, v: (0.5 * u - 0.5 * v + 0.5**0.5) / math.sqrt(1 + u * u + v * v)
+    a(9, _all([(shine(0, 0), "0.707"), (shine(0.5, -0.5), "0.986"), (shine(-0.5, 0.5), "0.169"), (1.5**0.5, "1.225")]) and shine(-1, 1) < 0, says="(a) See above. (b) 0.707. (c) A faces the light: 0.986. B: 0.169. (d) The eye expects light from above.")
+    cable = lambda v: 2 * math.hypot(4, v) + 10 - v
+    best = 4 / 3**0.5
+    unit = lambda x, y: [x / math.hypot(x, y), y / math.hypot(x, y)]
+    a(10, _all([(best, "2.309"), (4 / math.sin(math.radians(60)), "4.619"), (10 - best, "7.691"), (cable(best), "16.928"), (cable(0), "18"), (cable(10 / 3), "17.08"), (cable(2.2), "16.930"), (cable(2.4), "16.930")]) and _near(_plus([unit(4, best)], [unit(-4, best)], [unit(0, best - 10)])[0], (0, 0)), says="(a) Three arrows of length 1, away from the farms. (b) 120 degrees between any two. (c) (4, 2.31), 16.93 km. (d) 18 and 17.08 km.")
+    u, w = unit(6, 3.2), unit(0, 3.2)
+    a(11, close(9 / 25 + 3.2**2 / 16, 1) and close(math.hypot(6, 3.2) + 3.2, 10) and _all([(u[0], "0.882"), (u[1], "0.471"), (u[0] / (u[1] + w[1]), "0.600"), (0.24 / 0.4, "0.600")]), says="(a) The sum of two unit arrows halves the angle. (b) It meets in the other focus. (c) Both have the quotient 0.6.")
+    crumple = lambda x, y: x * x * y / (x * x + y * y)
+    a(12, all(close(crumple(1e-3 * math.cos(t), 1e-3 * math.sin(t)) / 1e-3, math.cos(t) ** 2 * math.sin(t)) for t in (0.3, 1.0, 2.5)) and rounds_to(math.cos(math.pi / 4) ** 3, "0.354") and close(crumple(0.1, 0.1), 0.05), says="(a) cos²θ sin θ. (b) (0, 0). (c) They disagree; f is not differentiable. (d) Yes.")
+    a(13, close(2 / 16, 1 / 8) and all(close(2 * (x * x / 8) / x, x / 4) for x in (1, 2, 4)) and _all([(deg(0.5), "26.6"), (45 - deg(0.5), "18.4")]), says="(a) 4y/(2x). (b) y = kx², and the y-axis. (c) y = x²/8, 18.4 degrees. (d) Along the x-axis, the direction of the smaller curvature.")
+
+    sure = lambda i, j, k: 4 * i - j * j + 0.01 * k
+    stripes = [_toward(sure, (1.0, b, 1.0), (0.6, 0.8, 0)) for b in (0, 1, 1.4, 2)]
+    a("paper, stripes", _all(list(zip(stripes, ("2.40", "0.80", "0.16", "-0.80")))) and sum(v > 0 for v in stripes) / 4 == 0.75, says="Three of four are positive, and the score is 0.75.")
+    a("paper, work it", all(rounds_to(_toward(sure, (1.0, b, 1.0), (0, 0, 1)), "0.010") for b in (0, 1, 1.4, 2)) and _near([_toward(sure, (1.0, b, 1.0), (0, 1, 0)) for b in (0, 1, 1.4, 2)], (0, -2, -2.8, -4), 1e-5), says="S = −2b: 0, −2, −2.8, −4.")

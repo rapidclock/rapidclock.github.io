@@ -479,6 +479,10 @@
   auto: false
   home: /math/linear-algebra/subspaces-basis-dimension-and-rank/
   definition: "The number of vectors in each basis of a subspace. It counts the free decisions, not the entries of the vectors."
+- term: "directional derivative"
+  also: ["directional derivatives"]
+  home: /math/multivariable-calculus/gradient-and-directional-derivatives/
+  definition: "The slope of a function in the direction of an arrow of length 1. It is the dot product of the gradient with this arrow."
 - term: "directrix"
   home: /math/advanced-algebra/conic-sections/
   definition: "A line that belongs to a conic section. The distances of each point of the curve to the focus and to this line have a fixed ratio."
@@ -709,6 +713,10 @@
   also: ["global maxima", "global minimum", "global minima"]
   home: /math/differential-calculus/maxima-and-minima/
   definition: "The largest value of a function on its whole range, as opposed to a local maximum, which is only the largest among its neighbours. For the smallest value one says global minimum."
+- term: "gradient"
+  also: ["gradients"]
+  home: /math/multivariable-calculus/gradient-and-directional-derivatives/
+  definition: "The arrow made of all partial derivatives of a function, written ∇f. It points in the direction of the steepest rise, its length is the slope in that direction, and it crosses the contour lines at a right angle."
 - term: "gradient descent"
   home: /math/differential-calculus/paper-lab/
   definition: "Making a function of many letters small by changing every letter a little against its derivative, again and again. It walks downhill, stops at level places of any kind, and nearly stops on a plain."

@@ -9,7 +9,7 @@ prereqs:
   - /math/differential-calculus/linear-approximation-and-error-propagation/
   - /math/differential-calculus/the-mean-value-theorem/
 next:
-  - /math/multivariable-calculus/
+  - /math/multivariable-calculus/gradient-and-directional-derivatives/
 ---
 
 ## The problem

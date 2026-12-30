@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 
 from . import Axes, Fig, figure, show
-from .stage_12 import _arrow, _panel, _plane, _Space
+from .stage_12 import _arrow, _Open, _panel, _plane, _Space
 
 
 def _thin(points, eps=0.12):
@@ -442,4 +442,230 @@ def _():
         bx.dot(x, x - 2 * w(x), "ink", name, dx=dx, dy=17 if x != 15 else -15, anchor="middle")
     f.text(400, 20, "left in the bet", "ink", 13, "start")
     f.text(533, 322, "price of the share", "ink", 13)
+    return f
+
+
+# -- 13.3 gradient and directional derivatives -------------------------------------
+
+
+@figure("mg-rose")
+def _():
+    f = Fig(440, 400, "Rays from one point in all directions. Their ends lie on a circle that passes through the point and has the gradient, slope 0.60, as its diameter to the upper right. Opposite to it a dashed circle of the same size shows the falling directions. The ray to the north has 0.48, the one to the east 0.36. A line at a right angle to the gradient touches both circles.")
+    cx, cy, k = 200, 222, 285
+    to = lambda deg: (math.cos(math.radians(deg)), math.sin(math.radians(deg)))  # noqa: E731
+    gx, gy = 0.36, 0.48
+    f.line(cx - 180, cy, cx + 205, cy, "muted", 1.2, arrow=True)
+    f.line(cx, cy + 165, cx, cy - 195, "muted", 1.2, arrow=True)
+    f.text(cx + 212, cy + 16, "east", "muted", 13, "end")
+    f.text(cx - 8, cy - 190, "north", "muted", 13, "end")
+    for sign, c in ((1, "path"), (-1, "compare")):
+        f.circle(cx + sign * gx * k / 2, cy - sign * gy * k / 2, 0.3 * k, c, None, 2.4, dash=sign < 0)
+    for deg in range(0, 360, 15):
+        c, s = to(deg)
+        v = gx * c + gy * s
+        if v > 0.02:
+            f.line(cx, cy, cx + v * k * c, cy - v * k * s, "path", 1)
+        elif v < -0.02:
+            f.line(cx, cy, cx - v * k * c, cy + v * k * s, "compare", 1, dash=True)
+    f.line(cx, cy, cx + gx * k, cy - gy * k, "active", 4, arrow=True)
+    f.line(cx - 0.8 * 165, cy - 0.6 * 165, cx + 0.8 * 165, cy + 0.6 * 165, "done", 2.4)
+    f.dot(cx, cy, "ink")
+    f.text(cx + gx * k + 14, cy - gy * k - 8, "0.60", "active", 15, "start", bold=True)
+    f.text(cx - 10, cy - 0.48 * k - 8, "0.48", "path", 14, "end", bold=True)
+    f.text(cx + 0.36 * k + 8, cy + 15, "0.36", "path", 14, "start", bold=True)
+    f.text(cx + 0.8 * 165 - 4, cy + 0.6 * 165 + 20, "level", "done", 14, bold=True)
+    return f
+
+
+@figure("mg-ski")
+def _():
+    f = Fig(520, 380, "A tilted slope from above with slanted, equally spaced contour lines. From a point an arrow crosses the lines at a right angle. On each side of it a longer line at 60 degrees climbs to the next contour line. An arrow in the opposite direction shows where the snow would slide.")
+    ax = _plane(f, (30, 14, 440, 340), (-5.5, 5.5), (-3.9, 4.6), 1)
+    g = (0.36, 0.48)
+    for h in range(-4, 5):
+        pts = []
+        for x in (-5.5, 5.5):
+            pts.append((x, (h - g[0] * x) / g[1]))
+        (x1, y1), (x2, y2) = pts
+        ends = []
+        for y in (-3.9, 4.6):
+            x = (h - g[1] * y) / g[0]
+            if -5.5 <= x <= 5.5:
+                ends.append((x, y))
+        ends += [q for q in pts if -3.9 <= q[1] <= 4.6]
+        if len(ends) >= 2:
+            ax.seg(*ends[0], *ends[1], "path", 1.7)
+    u = (0.6, 0.8)
+    ax.seg(0, 0, 3.33 * u[0], 3.33 * u[1], "active", 4, arrow=True)
+    ax.seg(0, 0, -2.4 * u[0], -2.4 * u[1], "compare", 3, arrow=True)
+    for t in (60, -60):
+        c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
+        v = (u[0] * c - u[1] * s, u[0] * s + u[1] * c)
+        ax.seg(0, 0, 3.333 * v[0], 3.333 * v[1], "warn", 4, arrow=True)
+    ax.dot(0, 0, "ink")
+    _plate(f, ax.X(2.0) + 40, ax.Y(2.66) - 14, "gradient", "active", 14)
+    _plate(f, ax.X(3.31) + 8, ax.Y(-0.4) + 18, "track", "warn", 14)
+    _plate(f, ax.X(-1.31) - 26, ax.Y(3.06) - 14, "track", "warn", 14)
+    _plate(f, ax.X(-1.44) - 4, ax.Y(-1.92) + 18, "snow", "compare", 14)
+    return f
+
+
+def _twin(x, y):
+    """Two long hills that lie slanted, with a pass between them."""
+    out = 0.0
+    for cx, cy, turn, high in ((-1.45, -0.1, 0.5, 3.2), (1.5, 0.1, -0.45, 3.8)):
+        c, s = math.cos(turn), math.sin(turn)
+        u, v = (x - cx) * c + (y - cy) * s, (y - cy) * c - (x - cx) * s
+        out += high * math.exp(-(u * u / 1.9 + v * v / 0.55))
+    return out
+
+
+def _rise(fn, x, y, h=1e-5):
+    return (fn(x + h, y) - fn(x - h, y)) / (2 * h), (fn(x, y + h) - fn(x, y - h)) / (2 * h)
+
+
+@figure("mg-lines")
+def _():
+    f = Fig(560, 330, "A map with two long slanted hills side by side, drawn by contour lines. Ten arrows start on contour lines and cross them at a right angle towards the higher side; most of them do not point at a summit. On the pass between the hills there is only a dot.")
+    ax = _Open(f, (20, 14, 520, 300), (-3.3, 3.3), (-1.9, 1.9))
+    f.rect(20, 14, 520, 300, "muted", None, 1)
+    levels = [0.3, 0.7, 1.2, 1.8, 2.4, 3.0, 3.5]
+    _contour(ax, _twin, levels, "path", 1.6, 120)
+    for x, y, level in ((2.75, 0.1, 0.7), (2.6, -0.9, 0.7), (1.2, -0.7, 0.7), (0.9, 1.1, 0.7), (1.9, 0.5, 1.8), (-2.75, -0.2, 0.7), (-2.3, 0.3, 0.7), (-1.0, 0.95, 0.7), (-0.8, -0.6, 0.7), (-1.9, -0.8, 1.8)):
+        for _step in range(40):
+            p, q = _rise(_twin, x, y)
+            t = (level - _twin(x, y)) / (p * p + q * q)
+            x, y = x + max(-0.5, min(0.5, t)) * p, y + max(-0.5, min(0.5, t)) * q
+        ax.seg(x, y, x + 0.17 * p, y + 0.17 * q, "active", 3.2, arrow=True)
+    x, y = 0.0, 0.3
+    for _step in range(60):
+        h = 1e-3
+        p, q = _rise(_twin, x, y)
+        a = (_rise(_twin, x + h, y)[0] - _rise(_twin, x - h, y)[0]) / (2 * h)
+        b = (_rise(_twin, x, y + h)[0] - _rise(_twin, x, y - h)[0]) / (2 * h)
+        c = (_rise(_twin, x, y + h)[1] - _rise(_twin, x, y - h)[1]) / (2 * h)
+        d = a * c - b * b
+        x, y = x - (c * p - b * q) / d, y - (a * q - b * p) / d
+    ax.dot(x, y, "ink")
+    _plate(f, ax.X(x), ax.Y(y) + 17, "pass", "ink", 13.5)
+    ax.dot(-1.45, -0.1, "ink")
+    ax.dot(1.5, 0.1, "ink")
+    return f
+
+
+@figure("mg-plumb")
+def _():
+    f = Fig(440, 330, "A quarter of a flattened globe. From the centre a dashed line goes at 45 degrees to a place on the surface. At the place an arrow stands at a right angle to the surface. Its extension downwards meets the plane of the equator to the right of the centre.")
+    ox, oy, a, b = 40, 288, 340, 225
+    f.poly([(ox + a * math.cos(math.radians(t)), oy - b * math.sin(math.radians(t))) for t in range(0, 91, 3)] + [(ox, oy)], "path", "path", 2.4, closed=True)
+    r = math.sqrt(2) / math.sqrt(1 / a**2 + 1 / b**2)
+    x = z = r / math.sqrt(2)
+    n = (x / a**2, z / b**2)
+    m = math.hypot(*n)
+    n = (n[0] / m, n[1] / m)
+    down = z / n[1]
+    f.line(ox, oy, ox + x, oy - z, "compare", 2.2, dash=True)
+    f.line(ox + x, oy - z, ox + x - down * n[0], oy - z + down * n[1], "active", 2.4)
+    f.line(ox + x, oy - z, ox + x + 74 * n[0], oy - z - 74 * n[1], "active", 3.4, arrow=True)
+    t = (-n[1], n[0])
+    f.line(ox + x - 62 * t[0], oy - z + 62 * t[1], ox + x + 62 * t[0], oy - z - 62 * t[1], "done", 2.4)
+    f.dot(ox, oy, "ink")
+    f.dot(ox + x, oy - z, "ink")
+    f.text(ox - 4, oy + 20, "centre", "ink", 13.5, "start")
+    f.text(ox + x + 74 * n[0] + 10, oy - z - 74 * n[1] + 2, "gradient", "active", 14, "start", bold=True)
+    f.text(ox + x + 66, oy - z + 40, "calm water", "done", 14, "start", bold=True)
+    return f
+
+
+@figure("mg-bread")
+def _():
+    f = Fig(700, 330, "Two maps of the same function, temperature to the right and time upwards. Left: the contour lines are circles and the arrow from the loaf at 200 degrees and 30 minutes points at their centre. Right: the time axis is stretched, the lines are tall ellipses, the arrow at a right angle to the line runs almost level and misses the centre; the old arrow is dashed and points at the centre.")
+    for bx, ty, ts, name in (((56, 40, 266, 246), (15, 75), (15, 30, 45, 60, 75), "time in minutes"), ((410, 40, 266, 246), (27, 47), (30, 35, 40, 45), "time in minutes, stretched")):
+        ax = _panel(f, bx, (190, 255), ty, (10, 10 if ty[0] == 15 else 5), (200, 210, 220, 230, 240, 250), ts)
+        for r in (11, 18, 25, 32, 40):
+            _contour(ax, lambda x, y: math.hypot(x - 220, y - 45), [r], "warn" if r == 25 else "path", 2.4 if r == 25 else 1.5, 110)
+        f.text(bx[0], 16, name, "ink", 13, "start")
+        f.text(bx[0] + 133, 320, "temperature in °C", "ink", 13)
+        ax.dot(220, 45, "done", "best", dx=0, dy=-13, anchor="middle", size=13.5)
+        if ty[0] == 15:
+            ax.seg(200, 30, 216, 42, "active", 4, arrow=True)
+        else:
+            ax.seg(200, 30, 216, 42, "active", 2.6, dash=True, arrow=True)
+            ax.seg(200, 30, 224, 32, "active", 4, arrow=True)
+        ax.dot(200, 30, "ink")
+    return f
+
+
+@figure("mg-read")
+def _():
+    f = Fig(500, 390, "A map with three nested circles for the heights 90, 80 and 70, not centred, so that they lie close together on the left and far apart on the right. P is on the left end of the middle circle, Q on its right end, R at its upper end.")
+    ax = _Open(f, (20, 14, 450, 360), (-100, 200), (-120, 120))
+    for x in range(-100, 201, 50):
+        ax.seg(x, -120, x, 120, "muted", 0.6)
+    for y in range(-100, 101, 50):
+        ax.seg(-100, y, 200, y, "muted", 0.6)
+    for k in (1, 2, 3):
+        f.poly([(ax.X(15 * k + 35 * k * math.cos(math.radians(t))), ax.Y(35 * k * math.sin(math.radians(t)))) for t in range(0, 361, 4)], "path", None, 2.2)
+        t = -0.8
+        _plate(f, ax.X(15 * k + 35 * k * math.cos(t)), ax.Y(35 * k * math.sin(t)), str(100 - 10 * k))
+    for x, y, name, dx, dy in ((-40, 0, "P", -13, -13), (100, 0, "Q", 14, -13), (30, 70, "R", 0, -16)):
+        ax.dot(x, y, "active")
+        ax.label(x, y, name, "active", 16, dx=dx, dy=dy, bold=True)
+    return f
+
+
+@figure("mg-farms")
+def _():
+    f = Fig(340, 370, "A triangle of farms, A and B below and C far above. From a box at P near the lower side three cables run to the farms. Three short arrows at P point away from the farms and make equal angles.")
+    ox, oy, k = 48, 326, 30
+    to = lambda x, y: (ox + k * x, oy - k * y)  # noqa: E731
+    p = (4, 4 / math.sqrt(3))
+    for q, name, dx, dy in (((0, 0), "A", -14, 6), ((8, 0), "B", 14, 6), ((4, 10), "C", 16, 0)):
+        f.line(*to(*p), *to(*q), "path", 2.6)
+        d = math.dist(p, q)
+        u = ((p[0] - q[0]) / d, (p[1] - q[1]) / d)
+        f.line(*to(*p), *to(p[0] + 1.7 * u[0], p[1] + 1.7 * u[1]), "active", 4, arrow=True)
+        f.dot(*to(*q), "ink", 5.5)
+        f.text(to(*q)[0] + dx, to(*q)[1] + dy, name, "ink", 16, bold=True)
+    f.dot(*to(*p), "ink")
+    f.text(to(*p)[0] + 24, to(*p)[1] - 2, "P", "ink", 16, bold=True)
+    return f
+
+
+@figure("mg-ellipse")
+def _():
+    f = Fig(500, 366, "An ellipse with its two foci. Lines run from the foci to a point P on the upper right of the ellipse. Two arrows of equal length continue these lines beyond P. A third arrow, their sum, lies in the middle between them and stands at a right angle to the ellipse.")
+    ox, oy, k = 216, 200, 37
+    to = lambda x, y: (ox + k * x, oy - k * y)  # noqa: E731
+    f.poly([to(5 * math.cos(math.radians(t)), 4 * math.sin(math.radians(t))) for t in range(0, 361, 3)], "path", None, 2.4)
+    p = (3, 3.2)
+    total = [0, 0]
+    for q in ((-3, 0), (3, 0)):
+        d = math.dist(p, q)
+        u = ((p[0] - q[0]) / d, (p[1] - q[1]) / d)
+        total = [total[0] + u[0], total[1] + u[1]]
+        f.line(*to(*q), *to(*p), "muted", 2)
+        f.line(*to(*p), *to(p[0] + 1.35 * u[0], p[1] + 1.35 * u[1]), "warn", 3, arrow=True)
+        f.dot(*to(*q), "ink")
+    f.line(*to(*p), *to(p[0] + 1.35 * total[0], p[1] + 1.35 * total[1]), "active", 4, arrow=True)
+    f.dot(*to(*p), "ink")
+    f.text(to(-3, 0)[0], to(-3, 0)[1] + 18, "focus", "ink", 13.5)
+    f.text(to(3, 0)[0], to(3, 0)[1] + 18, "focus", "ink", 13.5)
+    f.text(to(*p)[0] - 11, to(*p)[1] + 25, "P", "ink", 16, bold=True)
+    return f
+
+
+@figure("mg-drops")
+def _():
+    f = Fig(520, 330, "Oval contour lines around the lowest point, longer to the left and right than up and down. Six paths start on the outer oval, cross every line at a right angle and bend towards the horizontal axis before they reach the middle.")
+    ax = _plane(f, (20, 14, 470, 300), (-4.7, 4.7), (-3, 3), 1)
+    for c in (1, 3, 6, 10, 15):
+        f.poly([(ax.X(math.sqrt(c) * math.cos(math.radians(t))), ax.Y(math.sqrt(c / 2) * math.sin(math.radians(t)))) for t in range(0, 361, 4)], "path", None, 1.6)
+    for x, y in ((3.6, 1.0), (2.6, 2.05), (1.1, 2.6), (-3.6, 1.0), (-2.6, -2.05), (3.0, -1.7), (-1.1, 2.6)):
+        k = y / x**2
+        pts = [(x * (1 - i / 40), k * (x * (1 - i / 40)) ** 2) for i in range(39)]
+        f.poly([(ax.X(u), ax.Y(v)) for u, v in pts], "active", None, 2.8)
+        a, b = pts[14], pts[16]
+        f.head(ax.X(a[0]), ax.Y(a[1]), ax.X(b[0]), ax.Y(b[1]), "active", 11)
+    ax.dot(0, 0, "ink")
     return f

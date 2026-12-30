@@ -1468,6 +1468,8 @@
       url: /math/multivariable-calculus/functions-of-several-variables/
     - title: Partial Derivatives
       url: /math/multivariable-calculus/partial-derivatives/
+    - title: The Gradient and Directional Derivatives
+      url: /math/multivariable-calculus/gradient-and-directional-derivatives/
   - title: Glossary
     url: /math/glossary/
 - title: Languages
