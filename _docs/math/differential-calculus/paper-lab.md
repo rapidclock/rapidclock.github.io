@@ -412,7 +412,7 @@ By Problem 3 the lower signs are the ones to take. Compute both halves with the 
 
 (a) n = −2 + 3 = 1, p = 8 − 1 = 7, q = 1 + 1 = 2, r = 9 + 16 = 25, s = 1 + 1 + 2 = 4. The members are
 
-$$\frac14 + \frac{1 \cdot 7}{4} - 2 \cdot 5 + \frac{16}{2} = 0.25 + 1.75 - 10 + 8$$
+$$\begin{aligned} &\frac14 + \frac{1 \cdot 7}{4} - 2 \cdot 5 + \frac{16}{2} \\[4pt] &= 0.25 + 1.75 - 10 + 8 \end{aligned}$$
 
 and that is 0.
 
@@ -422,7 +422,7 @@ $$\begin{aligned} dn &= b\,dx = 3\,dx \\ dp &= -2x\,dx = -2\,dx \\ dq &= (e + 2f
 
 (c) The first member is a quotient:
 
-$$\frac{y\,dx - x\,dy}{yy} = \frac{4\,dx - dy}{16} = 0.25\,dx - 0.0625\,dy$$
+$$\begin{aligned} \frac{y\,dx - x\,dy}{yy} &= \frac{4\,dx - dy}{16} \\[4pt] &= 0.25\,dx - 0.0625\,dy \end{aligned}$$
 
 The second is a quotient with a product on top. The rule gives
 
@@ -434,7 +434,7 @@ $$a\sqrt r\,dx + \frac{ax\,dr}{2\sqrt r} = -10\,dx - 1.6\,dy$$
 
 The fourth:
 
-$$\frac{4ys\,dy - yy\,ds}{2s\sqrt s} = \frac{64\,dy - 80\,dx}{16} = 4\,dy - 5\,dx$$
+$$\begin{aligned} \frac{4ys\,dy - yy\,ds}{2s\sqrt s} &= \frac{64\,dy - 80\,dx}{16} \\[4pt] &= 4\,dy - 5\,dx \end{aligned}$$
 
 The sum has to be 0:
 
@@ -565,18 +565,22 @@ $$\frac{(x - x_4)\,dx + y\,dy}{34}$$
 
 The sum of the six is constant, so the six differentials add up to 0. Collect the terms with dy and the terms with dx. In each term with dy stands y = 23, over the distance. In each term with dx stands x − x₄ and so on, which is the length 24, but with a sign: positive if the fixed point lies to the left of the foot, negative if it lies to the right. So
 
-$$\left(\frac{23}{34} + \dots\right) dy = -\left(\frac{24}{34} + \frac{25}{35} - \frac{26}{36} - \dots\right) dx$$
+$$\begin{aligned} &\left(\frac{23}{34} + \dots\right) dy \\[4pt] &= -\left(\frac{24}{34} + \frac{25}{35} - \frac{26}{36} - \dots\right) dx \end{aligned}$$
 
 Turn the minus into the bracket and read off dx : dy, which is T2 : 23. The points 4 and 5 are the two on the left, and that is why they carry the minus.
 
 (b) The distances are the long sides of right triangles with the height 12: 20, 13, 12.5, 15, 20 and 37. So g = 117.5.
 
-| Point | 4 | 5 | 6 | 7 | 8 | 9 |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| dy | 0.6 | 0.923 | 0.96 | 0.8 | 0.6 | 0.324 |
-| dx | −0.8 | −0.385 | 0.28 | 0.6 | 0.8 | 0.946 |
+| Point | distance | dy | dx |
+| ---: | ---: | ---: | ---: |
+| 4 | 20 | 0.6 | −0.8 |
+| 5 | 13 | 0.923 | −0.385 |
+| 6 | 12.5 | 0.96 | 0.28 |
+| 7 | 15 | 0.8 | 0.6 |
+| 8 | 20 | 0.6 | 0.8 |
+| 9 | 37 | 0.324 | 0.946 |
 
-The first row adds up to 4.207 and the second to 1.441. The slope is dy : dx = 1.441/4.207 = 0.343, and T2 = 12 · 4.207/1.441 = 35.0. The slope is positive, so T lies 35.0 to the left of the foot.
+The column for dy adds up to 4.207 and the one for dx to 1.441. The slope is dy : dx = 1.441/4.207 = 0.343, and T2 = 12 · 4.207/1.441 = 35.0. The slope is positive, so T lies 35.0 to the left of the foot.
 
 {% include figure.html name="lab9-six" caption="The six fixed points on the axis and the curve on which the six distances add up to 117.5. The tangent at the point 3 comes from two sums of six fractions." %}
 
@@ -1016,7 +1020,7 @@ $$\begin{aligned} w(t+1) - w(t) &= -\varepsilon h\,w(t) \\ &\quad + \alpha\,(w(t
 
 and that is the equation. With $$w(t) = r^t$$ it becomes r² − (1 + α − εh) r + α = 0. For h = 0.01 that is r² − 1.899r + 0.9 = 0:
 
-$$r = \frac{1.899 \pm \sqrt{3.606201 - 3.6}}{2} = \frac{1.899 \pm 0.07875}{2}$$
+$$\begin{aligned} r &= \frac{1.899 \pm \sqrt{3.606201 - 3.6}}{2} \\[4pt] &= \frac{1.899 \pm 0.07875}{2} \end{aligned}$$
 
 so r = 0.98887 or 0.91013. The larger one lasts longest and sets the pace: n = ln 1000/0.01119 = 617.3, so about 618 sweeps.
 

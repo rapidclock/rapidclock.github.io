@@ -2807,5 +2807,5 @@ def _(a):
     # 27 a barrier and the way round it
     e27 = lambda w, b=0.0: (sig(4 * w + b) ** 2 + (1 - sig(w + b)) ** 2) / 2
     a(27, _all([(e27(-1), "0.267"), (e27(-0.33), "0.191"), (e27(0), "0.250"), (e27(1.1), "0.519"), (e27(3), "0.501"), (e27(6), "0.500"), (_slope(lambda b: e27(-0.33, b), 0, 1e-6), "-0.106"), (sig(-4), "0.018"), (sig(5), "0.993"), (_slope(lambda b: e27(2, b), 0, 1e-6), "-0.012")]) and abs(_slope(e27, -0.3284, 1e-6)) < 1e-4 and abs(_slope(e27, 1.104, 1e-6)) < 1e-4 and all(e27(k / 10) > 0.4999 for k in range(8, 200)), says="(a) A valley with 0.191 near −0.33, a hill with 0.519 near 1.1, and a plain towards 0.5. From −1 the valley, from 2 the plain. (b) Both totals have the sign of w. (c) −0.106, so it is a hillside. (d) For example w = −3, b = 8. (e) The first output is wrong and sure of itself, so it hardly counts. The extra direction opened the valley. It does not lead off the plain.")
-    a("the table of six points", _all([(12 / 13, "0.923"), (12 / 37, "0.324"), (-5 / 13, "-0.385"), (35 / 37, "0.946")]), says="| dx | −0.8 | −0.385 | 0.28 | 0.6 | 0.8 | 0.946 |")
+    a("the table of six points", _all([(12 / 13, "0.923"), (12 / 37, "0.324"), (-5 / 13, "-0.385"), (35 / 37, "0.946")]), says="| 9 | 37 | 0.324 | 0.946 |")
     a("the cheap trick", rounds_to((7 * (8 / 9) ** 2 + 56 * (1 / 9) ** 2) / 2, "3.11"), says="= 3.11$$")
