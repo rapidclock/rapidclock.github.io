@@ -2488,61 +2488,61 @@ function hug(p) {
 }
 /* end of hug */
 
-/* The terms of a series as bars, their running sum, and what a chip with seven digits makes of it. */
-const HEAPS = {
-  exp: { label: "e to the power x", f: Math.exp, first: () => 1, next: (t, k, x, r) => r(t * x) / k },
-  sin: { label: "sin x", f: Math.sin, first: (x) => x, next: (t, k, x, r) => r(-t * r(x * x)) / (2 * k * (2 * k + 1)) },
-  cos: { label: "cos x", f: Math.cos, first: () => 1, next: (t, k, x, r) => r(-t * r(x * x)) / ((2 * k - 1) * 2 * k) },
-};
+/* Heap: the round hill exp(-(x² + y²)) is added up in slices or in rings. */
 function heap(p) {
-  const one = HEAPS[p.which] || HEAPS.exp;
-  const x = Math.round(num(p.x, -6, -15, 15) * 2) / 2;
-  const n = Math.round(num(p.n, 30, 1, 60));
-  const chip = Math.fround;
-  let term = one.first(x);
-  let rough = chip(term);
-  let sum = term;
-  let dirty = rough;
-  const terms = [term];
-  const sums = [sum];
-  for (let k = 1; k < n; k++) {
-    term = one.next(term, k, x, (v) => v);
-    rough = chip(one.next(rough, k, x, chip));
-    sum += term;
-    dirty = chip(dirty + rough);
-    terms.push(term);
-    sums.push(sum);
+  const round = p.cut === "rings";
+  const share = num(p.place, 40, 0, 100) / 100;
+  const hill = (x, y) => Math.exp(-x * x - y * y);
+  const unit = 2.6;
+  const at = (x, y, z) => [sx(x * unit + (round ? 0 : y * 0.85)), sy(-1.6 + y * 0.95 + z * 7.2)];
+  const prims = [];
+  const wave = (y, reach = 2.7) => Array.from({ length: 73 }, (_, i) => -reach + (2 * reach * i) / 72).map((x) => at(x, y, hill(x, y)));
+  const ring = (r, z, from = 0, to = 2 * Math.PI) => Array.from({ length: 61 }, (_, i) => from + ((to - from) * i) / 60).map((t) => at(r * Math.cos(t), r * Math.sin(t), z));
+  const root = Math.sqrt(Math.PI);
+  let size;
+  let sofar;
+  let caption;
+  if (round) {
+    const r = 2.7 * share;
+    const n = 9;
+    for (let i = n; i > 0; i--) {
+      const q = (2.7 * i) / n;
+      prims.push({ k: "path", id: `r${i}`, points: ring(q, hill(q, 0)), closed: true, state: q <= r ? "done" : "path", width: 1.4 });
+    }
+    const top = hill(r, 0);
+    prims.push({ k: "path", id: "wall", points: [...ring(r, 0, Math.PI, 2 * Math.PI), ...ring(r, top, Math.PI, 2 * Math.PI).reverse()], closed: true, fill: true, state: "active", width: 2 });
+    prims.push({ k: "path", id: "rim", points: ring(r, top), closed: true, state: "active", width: 3 });
+    size = 2 * Math.PI * r * top;
+    sofar = Math.PI * (1 - Math.exp(-r * r));
+    caption = `The ring at r = ${show(r, 2)} is ${show(2 * Math.PI * r, 2)} long and ${show(top, 3)} high. Everything inside it is ${show((100 * sofar) / Math.PI, 1)} per cent of the hill.`;
+  } else {
+    const y = -2.7 + 5.4 * share;
+    const n = 9;
+    const list = [];
+    for (let i = n; i >= -n; i--) list.push({ q: (2.7 * i) / n, hot: false });
+    list.push({ q: y, hot: true });
+    list.sort((a, b) => b.q - a.q);
+    list.forEach((one, i) => {
+      const pts = wave(one.q);
+      if (one.hot) prims.push({ k: "path", id: "slice", points: pts, closed: true, fill: true, state: "active", width: 3 });
+      else prims.push({ k: "path", id: `s${i}`, points: pts, state: one.q <= y ? "done" : "path", width: 1.4 });
+    });
+    size = root * Math.exp(-y * y);
+    let sum = 0;
+    const m = 600;
+    for (let i = 0; i < m; i++) sum += Math.exp(-((-6 + ((y + 6) * (i + 0.5)) / m) ** 2));
+    sofar = (root * sum * (y + 6)) / m;
+    caption = `The slice at y = ${show(y, 2)} has the shape of the middle one, ${show(Math.exp(-y * y), 3)} times as high. In front of it lie ${show((100 * sofar) / Math.PI, 1)} per cent of the hill.`;
   }
-  const truth = one.f(x);
-  const top = Math.max(...terms.map(Math.abs), ...sums.map(Math.abs), 1e-9);
-  const mixed = terms.some((v) => v < 0) && terms.some((v) => v > 0);
-  const base = mixed ? 0 : -5.6;
-  const tall = (mixed ? 5.6 : 11.2) / top;
-  const Y = (v) => base + v * tall;
-  const wide = 18 / n;
-  const X = (k) => -9 + (k + 0.5) * wide;
-  const prims = [segment("ground", -9.4, base, 9.4, base, "muted", { width: 1.5 })];
-  terms.forEach((v, k) => {
-    const a = X(k) - 0.36 * wide;
-    const b = X(k) + 0.36 * wide;
-    prims.push({ k: "path", id: `bar${k}`, state: v < 0 ? "warn" : "compare", fill: true, width: 1, closed: true, points: [[sx(a), sy(base)], [sx(a), sy(Y(v))], [sx(b), sy(Y(v))], [sx(b), sy(base)]] });
-  });
-  prims.push({ k: "path", id: "sums", state: "new", width: 2.5, points: sums.map((v, k) => [sx(X(k)), sy(Y(v))]) });
-  if (n <= 24) sums.forEach((v, k) => prims.push({ k: "dot", id: `s${k}`, x: sx(X(k)), y: sy(Y(v)), r: 3.5, state: "new" }));
-  const large = Math.max(...terms.map(Math.abs));
-  const word = (v) => (v === 0 ? "0" : Math.abs(v) >= 1e5 ? String(Math.round(v)).replace("-", "−") : Math.abs(v) >= 0.001 ? show(v, 5) : v.toFixed(8).replace(/0+$/, "").replace("-", "−"));
-  const done = Math.abs(sum - truth) <= 1e-7 * Math.max(large, Math.abs(truth));
-  const lost = large / Math.max(Math.abs(truth), 1e-300);
-  const wrong = Math.abs(dirty - truth) / Math.abs(truth);
-  let line;
-  if (!done) line = "Not enough terms yet. The bars are still tall, or the sum has not settled.";
-  else if (wrong > 0.5) line = "The terms are down to nothing, and the chip is still completely wrong. All its digits were used up by the tall bars.";
-  else if (lost > 100) line = `The tallest bar is about ${lost >= 1000 ? Math.round(lost / 1000) + " thousand" : Math.round(lost)} times the answer. So many digits cancel.`;
-  else line = mixed ? "The signs change, but no bar is much taller than the answer. Little is lost." : "All bars point the same way. Nothing cancels.";
+  prims.push({ k: "text", id: "t", x: sx(0), y: sy(-6.1), text: round ? "rings, from the middle outwards" : "slices, from the front to the back", size: 15, state: "path" });
   return {
     prims,
-    caption: line,
-    panels: [{ label: "tallest bar", value: word(large), state: "compare" }, { label: "chip says", value: word(dirty), state: "warn" }, { label: "true value", value: word(truth), state: "new" }],
+    caption,
+    panels: [
+      { label: round ? "ring: 2πr times height" : "area of this slice", value: show(size, 3) },
+      { label: "volume so far", value: show(sofar, 4) },
+      { label: "root of the volume so far", value: show(Math.sqrt(sofar), 4) },
+    ],
   };
 }
 /* end of heap */
@@ -4836,8 +4836,11 @@ const FAMILIES = {
   },
   heap: {
     own: true,
-    title: "What the terms add up to",
-    fields: [{ name: "which", label: "function", type: "select", value: "exp", options: Object.entries(HEAPS).map(([value, one]) => ({ value, label: one.label })) }, slider("x", "your x", -15, 15, 0.5, -6), slider("n", "number of terms", 1, 60, 1, 30)],
+    title: "One hill, cut in two ways",
+    fields: [
+      { name: "cut", label: "cut into", type: "select", value: "slices", options: [{ value: "slices", label: "slices, all parallel" }, { value: "rings", label: "rings around the middle" }] },
+      slider("place", "how far, per cent of the way", 0, 100, 1, 40),
+    ],
     build: heap,
   },
   strides: {

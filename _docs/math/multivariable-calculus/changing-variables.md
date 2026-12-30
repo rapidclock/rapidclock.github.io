@@ -9,7 +9,7 @@ prereqs:
   - /math/multivariable-calculus/jacobians-hessians-and-second-order-approximation/
   - /math/trigonometry/polar-coordinates-and-parametric-curves/
 next:
-  - /math/multivariable-calculus/
+  - /math/multivariable-calculus/the-gaussian-integral/
 ---
 
 ## The problem

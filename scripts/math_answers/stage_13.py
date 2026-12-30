@@ -1145,3 +1145,70 @@ def _(a):
     a("paper cost", 3 * 32 * 32 == 3072 and 9e9 < 3072**3 / 3 < 1e10, says="takes about 3,072³/3 multiplications")
     A, B = [[1, 0], [1, 1]], [[1, 1], [0, 1]]
     a("paper order", _times(B, A) == ((2, 1), (1, 1)) and _times(A, B) == ((1, 1), (1, 2)) and close(_det(_times(A, B)), 1) and close(_det(_times(B, A)), 1), says="*Whoever copies formula (10) for another purpose gets a wrong table.*")
+
+
+# ----- 13.13 the gaussian integral -----
+
+
+def _left(z):
+    """The share of a bell to the left of z."""
+    return 0.5 * (1 + math.erf(z / math.sqrt(2)))
+
+
+@page(S + "the-gaussian-integral/")
+def _(a):
+    pi, root = math.pi, math.sqrt(math.pi)
+    line = lambda f, reach=12.0: _sum(f, -reach, reach)
+    half = lambda f, reach=12.0: _sum(f, 0, reach)
+    bell = lambda x, m, s: math.exp(-(((x - m) / s) ** 2) / 2) / (s * math.sqrt(2 * pi))
+    a("problem", close(half(lambda r: math.exp(-r * r) * 2 * pi * r), pi, rel=1e-6) and close(line(lambda x: math.exp(-x * x)), root, rel=1e-9) and rounds_to(root, "1.7725"), says="And √π = 1.7725. ✓ This is the **Gaussian integral**.")
+    a("step 2", close(line(lambda x: bell(x, 1, 0.7)), 1, rel=1e-9) and _all([(math.sqrt(2 * pi), "2.5066"), (1 / math.sqrt(2 * pi), "0.3989"), (bell(0, 0, 0.1), "3.99")]), says="For σ = 0.1 the top is at 3.99. Only areas are shares.")
+    a("step 3", close(line(lambda z: z * z * bell(z, 0, 1)), 1, rel=1e-9) and close(_slope(lambda z: _slope(lambda w: math.exp(-w * w / 2), z, h=1e-4), 1.0, h=1e-3), 0, abs_=1e-4), says="It is 0 at z = ±1. So the curve changes its bend one σ away from the middle.")
+    table = {0: "0.5000", 0.5: "0.6915", 1: "0.8413", 1.28: "0.8997", 1.5: "0.9332", 1.64: "0.9495", 2: "0.9772", 2.05: "0.9798", 2.5: "0.9938", 3: "0.9987"}
+    a("step 4", _all([(_left(z), w) for z, w in table.items()] + [(1 - _left(1), "0.1587")] + [(100 * (2 * _left(k) - 1), w) for k, w in ((1, "68"), (2, "95"), (3, "99.7"))]), says="- within three σ: 99.7 per cent")
+    both = lambda s, p, q: line(lambda x: bell(x, 0, p) * bell(s - x, 0, q), 30)
+    a("step 5", all(close(both(s, 3, 4), bell(s, 0, 5), rel=1e-6) for s in (0, 2.5, 8)) and close(both(1.5, 1, 1), bell(1.5, 0, math.sqrt(2)), rel=1e-8) and rounds_to(math.sqrt(10), "3.16"), says="With 3 and 4 minutes you get 5 minutes and not 7.")
+    low, high = math.sqrt(pi * (1 - math.exp(-9))), math.sqrt(pi * (1 - math.exp(-18)))
+    a("proof edge", low < root * math.erf(3) < high < root and _all([(low, "1.77234"), (high, "1.77245")]), says="*Three units are nearly the whole line.*")
+    a("proof letter", close(line(lambda x: x * x * math.exp(-1.7 * x * x)), root / (2 * 1.7**1.5), rel=1e-8) and close(line(lambda x: math.exp(-1.7 * x * x)), math.sqrt(pi / 1.7), rel=1e-8), says="*One formula with a letter in it is a whole family, and its derivatives are free.*")
+
+    walk = math.hypot(3, 1.5)
+    a("ex1", _all([(4 / 3, "1.33"), (_left(4 / 3), "0.9088"), (1 - _left(4 / 3), "0.0912"), (1 + 2.05 * 3, "7.2"), (4.15 + 3 + 3, "10.2"), (walk, "3.35"), (4 / walk, "1.19"), (100 * (1 - _left(4 / walk)), "11.7"), (1e5 * (1 - _left(4)), "3")]), says="*You miss it on 9 days out of 100.*")
+    a("ex2 a", rounds_to(math.sqrt(pi / 3), "1.02"), says="a = 3, so √(π/3) = 1.02.")
+    a("ex2 b", _all([(math.sqrt(50 * pi), "12.53"), (math.sqrt(50 * pi) / 2, "6.27")]) and close(half(lambda x: math.exp(-x * x / 50), 60), math.sqrt(50 * pi) / 2, rel=1e-6), says="Half of it is 6.27.")
+    a("ex2 c", close(line(lambda x: math.exp(-x * x + 4 * x)), math.exp(4) * root, rel=1e-8) and _all([(math.exp(4), "54.60"), (math.exp(4) * root, "96.8")]), says=r"$$e^4\sqrt\pi$$ = 54.60 · 1.7725 = 96.8.")
+    a("ex2 d", close(math.gamma(0.5), root) and close(math.gamma(1.5), root / 2) and rounds_to(root / 2, "0.886"), says="*That is why the circle turned up in ½!.*")
+    tilt = lambda x, y: math.exp(-(x * x + x * y + y * y))
+    a("ex2 e", close(_box(tilt, lambda u, v: (u, v), (-7, 7), (-7, 7)), 2 * pi / math.sqrt(3), rel=1e-6) and rounds_to(2 * pi / math.sqrt(3), "3.63"), says="A little more than π. ✓")
+    true = root / 2 * math.erf(1)
+    a("ex3", _all([(pi / 4 * (1 - math.exp(-1)), "0.4965"), (math.sqrt(0.4965), "0.7046"), (pi / 4 * (1 - math.exp(-4 / pi)), "0.5655"), (true, "0.7468"), ((1 + 4 * math.exp(-0.25) + math.exp(-1)) / 6, "0.7472"), (4 * 0.7788, "3.1152"), (2 / root, "1.128"), (100 * (0.7521 / true - 1), "0.7")]) and 0.7046 < true < math.sqrt(pi / 4 * (1 - math.exp(-4 / pi))) < 0.7521, says="So 0.7046 < I < 0.7521")
+
+    a(1, _all([(math.sqrt(pi / 5), "0.793"), (math.sqrt(9 * pi), "5.317"), (math.sqrt(9 * pi) / 2, "2.66"), (root, "1.77")]) and close(line(lambda x: x * math.exp(-x * x)), 0, abs_=1e-9) and close(half(lambda x: x * math.exp(-x * x)), 0.5, rel=1e-6), says="(a) 0.793. (b) 2.66. (c) 1.77. (d) 0. (e) ½.")
+    a(2, _all([(bell(20, 20, 4), "0.0997"), (bell(28, 20, 4), "0.0135"), (1 / math.sqrt(2 * pi) / 2, "0.199"), (12 * 3 * 2.5066, "90.2"), (math.sqrt(2 * math.log(2)), "1.177"), (2 * math.sqrt(2 * math.log(2)), "2.355")]), says="(a) 0.0997 and 0.0135. (b) 0.199. (c) 90.2. (d) 2.355 σ.")
+    a(3, _all([(100 * _left(1.5), "93.3"), (100 * (_left(2) - _left(-1)), "81.9"), (100 * _left(-0.5), "30.9"), (200 * (1 - _left(2.5)), "1.24"), (400 * _left(-1.5), "27")]) and abs(_left(1.64) - 0.95) < 1e-3 and abs(_left(1.28) - 0.9) < 1e-3, says="(c) 1.64, and ±1.28. (d) About 27.")
+    a(4, bell(0, 0, 0.1) > 1 and rounds_to((root / 2) ** 2, "0.785") and math.hypot(3, 4) == 5 and close(bell(0, 0, 2), bell(0, 0, 1) / 2), says="(a) True. (b) False. (c) False. (d) True. (e) True. (f) False.")
+    a(5, close(line(lambda x: math.exp(2 * x - x * x)), math.e * root, rel=1e-8) and close(line(lambda x: math.exp(-2 * x * x - 8 * x)), math.exp(8) * math.sqrt(pi / 2), rel=1e-8) and close(line(lambda x: math.exp(-((x - 1) ** 2) - (x - 3) ** 2)), math.exp(-2) * math.sqrt(pi / 2), rel=1e-8) and _all([(math.e * root, "4.82"), (math.exp(8) * math.sqrt(pi / 2), "3736"), (math.exp(-2) * math.sqrt(pi / 2), "0.170")]), says="(a) 4.82. (b) 3736. (c) At 2, narrower by √2, area 0.170.")
+    a(6, _all([(1 / (18 * pi), "0.0177"), (0.3989 / 3, "0.133"), (3 * math.sqrt(2 * pi), "7.52")]) and 41 * 41 == 1681 and 41 + 41 == 82 and 20 < 1681 / 82 < 21, says="(a) 0.0177, with 0.133 the picture is 7.5 times too bright.")
+    hill = lambda x, y: math.exp(-(x * x + y * y) / 32) / (32 * pi)
+    a(7, close(_box(hill, _polar, (0, 6), (0, 2 * pi)), 1 - math.exp(-1.125), rel=1e-4) and _all([(100 * (1 - math.exp(-1.125)), "67.5"), (4 * math.sqrt(2 * math.log(2)), "4.7"), (4 * math.sqrt(2 * math.log(20)), "9.8"), (math.sqrt(2 * math.log(20)), "2.448"), (100 * (2 * _left(1.5) - 1), "87"), (100 * (2 * _left(1.5) - 1) ** 2, "75")]), says="(b) 67.5 per cent. (c) 4.7 m and 9.8 m.")
+    salt = lambda x, t: 2000 * bell(x, 0, math.sqrt(0.1 * t))
+    peak = salt(100, 1e5)
+    a(8, max(salt(100, 1e5 * k / 50) for k in range(1, 400)) <= peak * (1 + 1e-12) and _all([(peak, "4.8"), (1e5 / 3600, "28"), (salt(50, 25000), "9.7"), (salt(97, 97**2 / 0.1), "5.0"), (math.exp(-0.5), "0.6065")]) and 1.05 * peak > 5 > peak, says="(b) After 28 hours, 4.8 g per m³. (c) Earlier, but not worse. (d) Yes, just.")
+    jam = lambda p, q, gap=2: 100 * _left(-gap / math.hypot(p, q))
+    a(9, _all([(jam(0.8, 0.6), "2.3"), (jam(0.4, 0.6), "0.28"), (jam(0.8, 0.3), "0.96"), (jam(0.8, 0.6, 2.3), "1.1"), (math.hypot(0.4, 0.6), "0.721"), (math.hypot(0.8, 0.3), "0.854"), (2 / math.hypot(0.4, 0.6), "2.77"), (2 / math.hypot(0.8, 0.3), "2.34")]), says="(a) 2.3 per cent. (b) The machine for the drawers. (c) About 1.1 per cent, with more play.")
+    r = math.sqrt(-2 * math.log(0.1))
+    x, y = _polar(r, 0.4 * pi)
+    a(10, _all([(r, "2.146"), (x, "0.663"), (y, "2.041"), (40 + 5 * x, "43.3"), (40 + 5 * y, "50.2"), (math.sqrt(64 * math.log(2)), "6.66"), (2 * math.log(10), "4.605")]) and 4e9 < 2**32 < 4.5e9, says="(c) 0.663 and 2.041, then 43.3 and 50.2. (d) ln 0, and the largest r is 6.66.")
+    a(11, close(line(lambda z: z**4 * bell(z, 0, 1)), 3, rel=1e-8) and close(line(lambda z: math.exp(0.6 * z) * bell(z, 0, 1)), math.exp(0.18), rel=1e-8) and rounds_to(0.5**-2.5, "5.657") and abs(30000 * math.exp(0.18) - 35900) < 50 and rounds_to(100 * _left(0.3), "62"), says="(a) 3. (c) 30,000 and about 35,900. (d) About 62 per cent.")
+    form = lambda x, y: math.exp(-(2 * x * x + 2 * x * y + 3 * y * y) / 2)
+    a(12, close(_box(form, lambda u, v: (u, v), (-9, 9), (-9, 9)), 2 * pi / math.sqrt(5), rel=1e-6) and rounds_to(2 * pi / math.sqrt(5), "2.81"), says="(b) 2.81. (c) Infinite. (d) From the constant that makes the volume 1.")
+    V = lambda n: pi ** (n / 2) / math.gamma(n / 2 + 1)
+    a(13, close(V(3), 4 * pi / 3) and close(V(10), pi**5 / 120) and _all([(V(5), "5.26"), (V(20), "0.026"), (math.gamma(3.5), "3.323"), (pi**2.5, "17.493"), (math.sqrt(99), "9.95")]), says=r"(a) $$\pi^{n/2}$$. (c) 5.26 and 0.026. (d) At about 10.")
+
+    al = 417
+    speed = lambda v: 4 / (al**3 * root) * v * v * math.exp(-v * v / al**2)
+    a("paper mean", close(half(speed, 6000), 1, rel=1e-8) and close(half(lambda v: v * speed(v), 6000), 2 * al / root, rel=1e-8) and close(half(lambda v: v * v * speed(v), 6000), 1.5 * al**2, rel=1e-8) and _all([(2 * al / root, "471"), (4 / pi, "1.27"), (100 * _sum(speed, 1000, 6000), "0.9"), (math.sqrt(2 * 8.314 * 293.15 / 0.028), "417")]), says="The mean is 2 · 417/1.7725 = 471 m/s, faster than sound.")
+    fast = lambda molar: math.sqrt(2 * 8.314 * 1000 / molar)
+    a("paper escape", _all([(fast(0.028), "771"), ((11200 / fast(0.028)) ** 2, "211"), ((11200 / fast(0.002016)) ** 2, "15.2")]) and abs(fast(0.002016) - 2870) < 5 and 3.8e6 < math.exp(15.2) < 4.2e6, says="one part in four million.")
+    k = math.sqrt(287.055 * 288.706) / 0.3048
+    a("paper count", _all([(2 * 930 * math.sqrt(2 / pi), "1484"), (math.sqrt(2 / pi), "0.7979"), (k, "944"), (2 * k * math.sqrt(2 / pi), "1507"), (1505 * 0.3048, "459")]), says="The two numbers do not belong together.")

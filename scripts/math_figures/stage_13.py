@@ -2109,3 +2109,159 @@ def _():
         f.text(ax.X(0), 280, ("before: x₁ to the right, x₂ upwards", "after: y₁ to the right, y₂ upwards")[k], "ink", 13.5)
     f.line(262, 134, 298, 134, "ink", 2.2, arrow=True)
     return f
+
+
+# -- 13.13 the gaussian integral ----------------------------------------------------
+
+
+def _bell_at(x, mean=0.0, sigma=1.0):
+    return math.exp(-(((x - mean) / sigma) ** 2) / 2) / (sigma * math.sqrt(2 * math.pi))
+
+
+def _under(ax, fn, a, b, n=60):
+    """Points of the area between a curve and the level line at 0."""
+    xs = [a + (b - a) * i / n for i in range(n + 1)]
+    return [(a, 0)] + [(x, fn(x)) for x in xs] + [(b, 0)]
+
+
+def _curve(ax, fn, a, b, colour, width=2.4, n=160):
+    ax.f.poly([(ax.X(a + (b - a) * i / n), ax.Y(fn(a + (b - a) * i / n))) for i in range(n + 1)], colour, None, width)
+
+
+@figure("gi-heap")
+def _():
+    f = Fig(640, 306, "The same round hill twice. On the left it is made of upright slices, one behind the other, all of the same shape and lower towards the front and the back. On the right it is made of rings, and one ring is drawn as an upright wall.")
+    hill = lambda x, y: math.exp(-x * x - y * y)  # noqa: E731
+    s = _Space(f, 156, 196, 60, ex=(1.0, 0.0), ey=(0.34, -0.36), ez=(0.0, -2.4))
+    for i in range(8, -9, -1):
+        y = i / 4
+        hot = i == -3
+        c = "active" if hot else "path"
+        f.poly([s.P(x / 20, y, hill(x / 20, y)) for x in range(-38, 39)], c, c, 2.8 if hot else 1.3, closed=True)
+    f.text(212, 88, "one slice:", "active", 14, "start", bold=True)
+    f.text(212, 108, "e^(−y²) times A", "active", 14, "start", bold=True)
+    f.text(156, 272, "slices: all of one shape", "ink", 14, bold=True)
+    f.text(156, 294, "together A · A", "ink", 14)
+    s = _Space(f, 470, 196, 60, ex=(1.0, 0.0), ey=(0.0, -0.36), ez=(0.0, -2.4))
+    for r in (2.0, 1.75, 1.5, 1.25, 1.0, 0.75, 0.5, 0.25):
+        ring = [(r * math.cos(t / 30 * math.pi), r * math.sin(t / 30 * math.pi)) for t in range(60)]
+        if r == 1.0:
+            low = [(r * math.cos(math.pi + t / 30 * math.pi), r * math.sin(math.pi + t / 30 * math.pi)) for t in range(31)]
+            f.poly([s.P(*p, 0) for p in low] + [s.P(*p, hill(r, 0)) for p in low[::-1]], "done", "done", 2.4, closed=True)
+        f.poly([s.P(*p, hill(r, 0)) for p in ring], "done" if r == 1.0 else "path", "path", 2.8 if r == 1.0 else 1.3, closed=True)
+    f.text(530, 84, "one ring:", "done", 14, "start", bold=True)
+    f.text(530, 104, "2πr dr · e^(−r²)", "done", 14, "start", bold=True)
+    f.text(470, 272, "rings: easy to add", "ink", 14, bold=True)
+    f.text(470, 294, "together π", "ink", 14)
+    return f
+
+
+@figure("gi-bells")
+def _():
+    f = Fig(560, 286, "Three bell curves about the same middle. The narrow one with sigma one half is 0.80 high, the one with sigma 1 is 0.40 high, the wide one with sigma 2 is 0.20 high. On each curve two dots mark the places one sigma from the middle.")
+    ax = _Open(f, (20, 14, 520, 236), (-5.2, 5.2), (0, 0.84))
+    for sg, c in ((2, "done"), (1, "path"), (0.5, "active")):
+        fn = lambda x, sg=sg: _bell_at(x, 0, sg)  # noqa: E731
+        f.poly([(ax.X(x), ax.Y(y)) for x, y in _under(ax, fn, -5.2, 5.2, 160)], c, c, 0, closed=True)
+        _curve(ax, fn, -5.2, 5.2, c, 2.6, 260)
+        for x in (-sg, sg):
+            f.dot(ax.X(x), ax.Y(fn(x)), c, 5)
+    ax.seg(-5.2, 0, 5.2, 0, "ink", 1.4)
+    f.text(ax.X(0.62), ax.Y(0.7), "σ = ½, height 0.80", "active", 14, "start", bold=True)
+    f.text(ax.X(1.2), ax.Y(0.33), "σ = 1, height 0.40", "path", 14, "start", bold=True)
+    f.text(ax.X(2.5), ax.Y(0.155), "σ = 2, height 0.20", "done", 14, "start", bold=True)
+    for k in range(-5, 6):
+        ax.seg(k, 0, k, -0.012, "ink", 1.2)
+        f.text(ax.X(k), 268, f"{k}".replace("-", "−"), "muted", 13)
+    return f
+
+
+@figure("gi-squeeze")
+def _():
+    f = Fig(300, 286, "A square with a disc inside that touches its four sides, and a larger disc around it that goes through its four corners.")
+    cx, cy, r = 150, 140, 90
+    f.circle(cx, cy, r * math.sqrt(2), "done", "done", 2.2)
+    f.rect(cx - r, cy - r, 2 * r, 2 * r, "path", "path", 2.6)
+    f.circle(cx, cy, r, "active", "active", 2.2)
+    f.line(cx, cy, cx + r, cy, "active", 2.2)
+    f.text(cx + r / 2, cy - 11, "R", "active", 14, bold=True)
+    f.line(cx, cy, cx - r, cy + r, "done", 2.2)
+    f.text(cx - r / 2 + 14, cy + r / 2 + 12, "R√2", "done", 14, "start", bold=True)
+    f.dot(cx, cy, "ink", 4)
+    return f
+
+
+@figure("gi-train")
+def _():
+    f = Fig(334, 214, "A bell curve with its top at 1 minute. The part to the right of 5 minutes is filled. It holds 9 per cent of the area.")
+    ax = _Open(f, (12, 14, 310, 156), (-9, 13), (0, 0.142))
+    fn = lambda x: _bell_at(x, 1, 3)  # noqa: E731
+    _curve(ax, fn, -9, 13, "path", 2.6)
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in _under(ax, fn, 5, 13)], "warn", "solid-warn", 1, closed=True)
+    ax.seg(-9, 0, 13, 0, "ink", 1.4)
+    ax.seg(1, 0, 1, fn(1), "muted", 1.4, dash=True)
+    ax.seg(5, 0, 5, 0.075, "warn", 2)
+    f.text(ax.X(5) + 6, ax.Y(0.078), "9 of 100", "warn", 14, "start", bold=True)
+    for k in (-8, -5, -2, 1, 4, 7, 10):
+        f.text(ax.X(k), 188, f"{k}".replace("-", "−"), "muted", 13)
+    f.text(ax.X(2), 206, "minutes late", "ink", 13)
+    return f
+
+
+@figure("gi-quarter")
+def _():
+    f = Fig(334, 256, "A square with the side 1 in the corner of the axes. A quarter disc with the radius 1 lies inside it. A second quarter disc with the radius 1.13 has the same area as the square. It leaves out the corner and sticks out at the two axes.")
+    ax = _Open(f, (46, 12, 247, 218), (0, 1.36), (0, 1.2))
+    big = 2 / math.sqrt(math.pi)
+    q = lambda r: [(0, 0)] + [(r * math.cos(i / 40 * math.pi / 2), r * math.sin(i / 40 * math.pi / 2)) for i in range(41)]  # noqa: E731
+    pts = lambda v: [(ax.X(x), ax.Y(y)) for x, y in v]  # noqa: E731
+    f.poly(pts(q(1)), "warn", "warn", 2.2, closed=True)
+    f.poly(pts([(0, 0), (1, 0), (1, 1), (0, 1)]), "path", None, 2.8, closed=True)
+    f.poly(pts(q(big)), "done", None, 2.4, closed=True)
+    f.text(ax.X(1.02), ax.Y(1.03), "square", "path", 13.5, "start", bold=True)
+    f.text(ax.X(0.42), ax.Y(0.42), "0.4965", "warn", 14, bold=True)
+    f.text(ax.X(1.14), ax.Y(0.3), "0.5655", "done", 14, "start", bold=True)
+    f.text(ax.X(0.5), ax.Y(0) + 17, "x", "ink", 14)
+    f.text(ax.X(0) - 14, ax.Y(0.5), "y", "ink", 14)
+    return f
+
+
+@figure("gi-salt")
+def _():
+    f = Fig(284, 196, "The concentration at the intake is nearly zero for the first hours, rises to 4.8 grams at 28 hours and then falls slowly. A dashed line marks the limit of 5 grams.")
+    ax = _Open(f, (34, 12, 240, 140), (0, 96), (0, 5.6))
+    fn = lambda t: 0 if t <= 0 else 2000 / math.sqrt(2 * math.pi * 0.1 * 3600 * t) * math.exp(-10000 / (0.2 * 3600 * t))  # noqa: E731
+    ax.seg(0, 0, 96, 0, "ink", 1.4)
+    ax.seg(0, 0, 0, 5.6, "ink", 1.4)
+    ax.seg(0, 5, 96, 5, "warn", 1.8, dash=True)
+    _curve(ax, fn, 0, 96, "path", 2.6)
+    t = 100000 / 3600
+    ax.seg(t, 0, t, fn(t), "active", 1.6, dash=True)
+    f.dot(ax.X(t), ax.Y(fn(t)), "active", 5)
+    for k in (0, 24, 48, 72, 96):
+        f.text(ax.X(k), 169, f"{k}", "muted", 13)
+    for k in (0, 5):
+        f.text(27, ax.Y(k), f"{k}", "muted", 13, "end")
+    f.text(ax.X(48), 187, "hours", "ink", 13)
+    f.text(ax.X(58), ax.Y(2.3), "g per m³", "path", 13.5, bold=True)
+    return f
+
+
+@figure("gi-maxwell")
+def _():
+    f = Fig(284, 204, "A curve that starts at 0, rises to its top at 417 metres per second, falls and runs out near 1,300. A second mark stands at 471. The small part above 1,000 is filled.")
+    ax = _Open(f, (8, 12, 268, 146), (0, 1400), (0, 2.15))
+    a = 417
+    fn = lambda v: 4 / (a**3 * math.sqrt(math.pi)) * v * v * math.exp(-v * v / a / a) * 1000  # noqa: E731
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in _under(ax, fn, 1000, 1400)], "warn", "solid-warn", 1, closed=True)
+    _curve(ax, fn, 0, 1400, "path", 2.6)
+    ax.seg(0, 0, 1400, 0, "ink", 1.4)
+    ax.seg(417, 0, 417, fn(417), "active", 1.8, dash=True)
+    ax.seg(471, 0, 471, fn(471), "done", 1.8, dash=True)
+    f.text(ax.X(400), ax.Y(0.55), "417", "active", 13.5, "end", bold=True)
+    f.text(ax.X(490), ax.Y(0.55), "471", "done", 13.5, "start", bold=True)
+    f.text(ax.X(1000), ax.Y(0.3), "0.9 %", "warn", 13.5, "start", bold=True)
+    for k in (0, 500, 1000):
+        f.text(ax.X(k) + (6 if k == 0 else 0), 176, f"{k:,}", "muted", 13)
+    f.text(ax.X(700), 194, "metres per second", "ink", 13)
+    return f

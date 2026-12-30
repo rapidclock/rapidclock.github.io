@@ -144,6 +144,10 @@
   auto: false
   home: /math/trigonometry/adding-waves/
   definition: "The slow swelling and fading that you hear when two tones of nearly the same frequency sound together."
+- term: "bell curve"
+  also: ["bell curves"]
+  home: /math/multivariable-calculus/the-gaussian-integral/
+  definition: "The curve e^(−(x − μ)²/(2σ²)), divided by σ√(2π) so that its area is 1. μ is the mean and σ the root of the mean squared distance from it."
 - term: "Benford's law"
   home: /math/integral-calculus/substitution/
   definition: "In many collections of numbers that reach over several powers of ten, the share with the first digit d is the logarithm to the base 10 of 1 + 1/d. It is the only law of first digits that does not depend on the unit."
@@ -705,6 +709,10 @@
 - term: "Gaussian elimination"
   home: /math/linear-algebra/solving-linear-systems/
   definition: "The orderly way to solve a system of linear equations: use one row to clear the first column below it, leave that row alone, and go on with the rest."
+- term: "Gaussian integral"
+  also: ["Gaussian integrals"]
+  home: /math/multivariable-calculus/the-gaussian-integral/
+  definition: "The area under e^(−x²) over the whole line. It is √π, although the function has no antiderivative that can be written down."
 - term: "generating function"
   home: /math/series-and-approximation/power-series/
   definition: "A function whose power series has the numbers of a list as its coefficients. One formula then carries the whole list."
