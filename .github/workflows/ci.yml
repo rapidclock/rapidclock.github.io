@@ -99,6 +99,7 @@ jobs:
           name: programs-${{ matrix.part }}
           path: reports/
           retention-days: 7
+          overwrite: true # when only the failed machines are started again
 
   # Fails unless these machines together ran every program exactly once.
   examples:

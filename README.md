@@ -63,9 +63,10 @@ GitHub Actions runs these on every commit of a pull request and on `master`
 (`.github/workflows/ci.yml`), plus a link check over the built site. A branch
 is checked once it has a pull request; a draft is enough. A newer commit stops
 the run of the older one. The Python packages stand in
-[scripts/requirements.txt](scripts/requirements.txt). GitHub also deploys `main` to GitHub Pages
-(`.github/workflows/deploy-pages.yml`; in the repository settings, Pages
-source must be "GitHub Actions").
+[scripts/requirements.txt](scripts/requirements.txt).
+
+`master` is also deployed to GitHub Pages (`.github/workflows/deploy-pages.yml`;
+in the repository settings, Pages source must be "GitHub Actions").
 
 ## Adding content
 

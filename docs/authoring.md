@@ -1154,7 +1154,8 @@ early.
   having the whole machine, a fixed port or a fixed file in `/tmp`.
 - `scripts/check_rest.py` runs the smaller Python checks side by side. A new
   `scripts/check_*.py` or `scripts/export_*.py` is run without a change of the
-  workflow. It must not write anything when it only checks. Packages that it needs go into `scripts/requirements.txt`.
+  workflow. It must not write anything when it only checks. Packages that it
+  needs go into `scripts/requirements.txt`.
 - `_plugins/draw_once.rb` keeps the site build from drawing the menu again for
   every page.
 
