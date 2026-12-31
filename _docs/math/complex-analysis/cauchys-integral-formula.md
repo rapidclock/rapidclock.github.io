@@ -62,7 +62,7 @@ Nothing forces the nail to be in the middle. Put it at any place a inside, and l
 
 $$\boxed{\;f(a) = \frac{1}{2\pi i}\oint\frac{f(z)}{z-a}\,dz\;}$$
 
-This is **Cauchy's integral formula**. Read it once more, slowly. On the right side f appears only *on the loop*. On the left side stands its value *inside*, at a place where nobody has looked. If f has a slope everywhere inside, its values on the loop leave it no freedom at all. **The rim knows everything.**
+This is **Cauchy's integral formula**. It holds for a loop that goes once to the left round a, if f has a slope at every place on the loop and inside it. Read it once more, slowly. On the right side f appears only *on the loop*. On the left side stands its value *inside*, at a place where nobody has looked. If f has a slope everywhere inside, its values on the loop leave it no freedom at all. **The rim knows everything.**
 
 Try it with something that you know, f(z) = z². Divide: z² = (z − a)(z + a) + a². So
 
@@ -104,7 +104,7 @@ The formula holds for every a. So we can move a a little and ask how f(a) change
 
 $$f'(a) = \frac{1}{2\pi i}\oint\frac{f(z)}{(z-a)^2}\,dz$$
 
-For a = 0 and a ring it is the mean of f(z)/z. That is what "ask all round" in lesson 18.1 had found, and it is exact. *A slope was meant to be something that happens in the smallest neighbourhood. For these functions one can measure it on a ring as large as one likes.*
+For a = 0 and a ring it is the mean of f(z)/z. That is what "ask all round" in lesson 18.1 had found, and it is exact. *A slope was meant to be something that happens in the smallest neighbourhood. For these functions one can measure it on a large ring, as long as no nail of f lies inside it.*
 
 Do it again. The slope of 1/(z − a)² is 2/(z − a)³, then 6/(z − a)⁴, and so on:
 
@@ -114,13 +114,13 @@ And now look at what has happened without our asking for it. We only knew that f
 
 ### Step 5: What the rim forbids
 
-*No hot spot inside.* The value at a place is the mean of a ring round it. A mean cannot be larger than all the numbers of which it is made. So no place inside can be warmer than everything round it. **The hottest place is on the rim, and so is the coldest.** The same holds for the size $$\lvert f\rvert$$. You know this maximum principle from lesson 15.10.
+*No hot spot inside.* The value at a place is the mean of a ring round it. A mean cannot be larger than all the numbers of which it is made. So no place inside can be warmer than everything round it. **The hottest place is on the rim, and so is the coldest.** The *largest* value of the size $$\lvert f\rvert$$ is on the rim as well. (For its smallest value there is an exception, and Problem 4 looks for it.) You know this maximum principle from lesson 15.10.
 
 *No steep slope inside.* Let $$\lvert f\rvert$$ be at most M on a ring with the radius R round a. In the formula for the slope the size is at most M/R² and the way is 2πR long. So
 
 $$\lvert f'(a)\rvert \le \frac MR, \qquad \lvert f^{(n)}(a)\rvert \le \frac{n!\,M}{R^n}$$
 
-*Nothing at all in the whole plane.* What if f has a slope everywhere in the plane and never gets larger than M? Then you may take R as large as you like, and $$\lvert f'(a)\rvert$$ is smaller than every M/R. So f' = 0, everywhere. **Whoever is bounded in the whole plane is constant.** That is **Liouville's theorem**. It sounds like a curiosity, and yet in Problem 11 it proves in three lines that every polynomial has a root.
+*And in the whole plane it leaves nothing but constants.* What if f has a slope everywhere in the plane and never gets larger than M? Then you may take R as large as you like, and $$\lvert f'(a)\rvert$$ is smaller than every M/R. So f' = 0, everywhere. **Whoever is bounded in the whole plane is constant.** That is **Liouville's theorem**. It sounds like a curiosity, and yet in Problem 11 it proves in three lines that every polynomial has a root.
 
 ### Step 6: Twelve thermometers are not a rim
 
@@ -209,7 +209,7 @@ That is 0.126 of 180°, and so 40 · 0.126 = **5.0 nanotesla**.
 
 At 10 metres the wall still stands out from the disturbance of 2 nanotesla. At 20 metres it does not.
 
-**Close.** *From above everything is blurred, and the blur is as wide as the height.* If two walls, each 2 metres wide, lie 8 metres apart, then at 2 metres the instrument shows 12.6 above a wall and 5.3 between them. At 5 metres it shows 6.5 and 6.2, and nobody can see that there are two. As a rule: fly no higher than half the distance of the things that you want to tell apart. The model takes it that the wall is long and the ground is flat.
+**Close.** *From above everything is blurred, and the blur is as wide as the height.* If two walls, each 2 metres wide, lie 8 metres apart from middle to middle, then at 2 metres the instrument shows 12.6 above a wall and 5.3 between them. At 5 metres it shows 6.5 and 6.2, and nobody can see that there are two. As a rule: fly no higher than half the distance of the things that you want to tell apart. The model takes it that the wall is long and the ground is flat.
 
 ### Example 2: Your move. The inside of a magnet
 
@@ -297,7 +297,7 @@ in place of 4. If there were only $$c_2$$, it would have stayed 4. So something 
 
 </details>
 
-**Close.** One ring, four probes, and the whole inside is known. It works because nothing is inside that makes a field of its own. That is the same condition as "no heat from above" in the cheese.
+**Close.** The ring knows the whole inside, and four probes know it as far as no higher part hides between them. It works because nothing is inside that makes a field of its own. That is the same condition as "no heat from above" in the cheese.
 
 ### Example 3: Off the usual path. Hotter than the oven
 
@@ -330,7 +330,7 @@ $$\begin{aligned} T &\approx \frac{\text{sum of weight}\cdot\text{reading}}{\tex
 
 **25.6 degrees.** The oven may stay on. Now the result can never leave the range of the readings, and at the rim itself it goes over into the reading that is there.
 
-**Close.** The formula was right all the time, but *twelve values are not a rim*. The division is a small thing with a large effect. In Problem 12 you find out why it works so well.
+**Close.** The formula was right all the time, but *twelve values are not a rim*. The division is a small thing with a large effect. In Problem 12 you find out why it works so well, for the weights of the formula in Step 2, which are close relatives of these.
 
 ## What people get wrong
 
@@ -452,7 +452,7 @@ Each is the mean of a function with a slope on the ring $$\lvert z\rvert$$ = 1. 
 
 </details>
 
-**5.** All that you know of a function f is that it has a slope everywhere in the disc $$\lvert z\rvert$$ ≤ 2 and that $$\lvert f\rvert$$ is at most 10 on its rim. How large can these be at most?
+**5.** All that you know of a function f is that it has a slope everywhere in the disc $$\lvert z\rvert$$ ≤ 2 and that $$\lvert f\rvert$$ is at most 10 on its rim. Which upper bound does Step 5 give for each of these?
 
 - (a) $$\lvert f(0)\rvert$$
 - (b) $$\lvert f'(0)\rvert$$
@@ -471,7 +471,7 @@ Each is the mean of a function with a slope on the ring $$\lvert z\rvert$$ = 1. 
 
 (d) By the maximum principle **10**.
 
-(e) The largest ring round 1 that fits has the radius 1. On it $$\lvert f\rvert$$ ≤ 10 by the maximum principle. So M/R = **10**.
+(e) The largest ring round 1 that fits has the radius 1. On it $$\lvert f\rvert$$ ≤ 10 by the maximum principle. So M/R = **10**. (This bound is safe, but no function reaches it. With finer means than one ring round 1 one finds that the slope there is at most 6.7.)
 
 **Check.** For f = 5z the slope is 5 and $$\lvert f\rvert$$ is 10 on the rim. So the bound in (b) can be reached ✓. For f = 2.5z² the second slope is 5, and again $$\lvert f\rvert$$ = 10 on the rim ✓.
 
@@ -531,7 +531,7 @@ $$S(w) = \frac{1}{1+L(w)}$$
 
 (a) L(0) = **0**, because each part has at least one delay. So S(0) = **1**.
 
-(b) 1 + L is a function with a slope and without a zero in the disc. So **ln(1 + L)** has a slope there, too.
+(b) 1 + L is a function with a slope and without a zero in the disc. So L′/(1 + L) has no nail in the disc, and by lesson 18.4 it is the slope of something there. This something is **ln(1 + L)**, without a seam in the whole disc.
 
 (c) ln$$\lvert S\rvert$$ is minus the real part of ln(1 + L). Its mean over the rim is the value in the middle, −ln$$\lvert 1+L(0)\rvert$$ = −ln 1 = **0**.
 
@@ -694,7 +694,7 @@ $$F_N(a) = \frac1N\sum_k f(z_k)\,\frac{z_k}{z_k-a}$$
 
 (e) At all N places zᴺ is 1. It cannot be told from f = 1, so the divided formula says **1** in place of aᴺ. *No method can do better, for it knows only the twelve values.*
 
-**Check.** (d) 1/(1 − 0.2824) = 1.3936 ✓. (For the real weights of Step 3 the factor is another one, 1.79, but it does the same.)
+**Check.** (d) 1/(1 − 0.2824) = 1.3936 ✓. (With the real weights of Step 3 the factor for f = 1 is another one, 1.79. There the division takes away the false peak, too, but it is exact only for f = 1. For f = z and a = 0.9 it gives 0.947 in place of 0.9.)
 
 **Answer:** (a) 1/(1 − aᴺ). (b) aᵐ/(1 − aᴺ). (c) aᵐ; for polynomials of degree less than N. (d) 1.39 and 1.00024. (e) It says 1.
 
@@ -718,7 +718,7 @@ $$F_N(a) = \frac1N\sum_k f(z_k)\,\frac{z_k}{z_k-a}$$
 
 (c) $$\lvert g(z)\rvert$$ ≤ 1/r for *every* r between $$\lvert z\rvert$$ and 1. So $$\lvert g\rvert$$ ≤ 1: **$$\lvert f(z)\rvert$$ ≤ $$\lvert z\rvert$$ and $$\lvert f'(0)\rvert$$ ≤ 1**. Every place comes nearer to the middle, or keeps its distance.
 
-(d) Then $$\lvert g\rvert$$ = 1 at a place inside. The largest value is reached inside, and by the maximum principle g is constant there. So **f(z) = cz with $$\lvert c\rvert$$ = 1**, a turn.
+(d) Then $$\lvert g\rvert$$ = 1 at a place inside. On every ring round this place the value there is the mean of g, and all these arrows are at most 1 long. A mean of such arrows has the length 1 only if all of them are the same arrow. So g is constant on these rings, and from there, ring by ring, everywhere. So **f(z) = cz with $$\lvert c\rvert$$ = 1**, a turn.
 
 (e) By (c) the map brings nothing further out, and its way back does not either. So $$\lvert f(z)\rvert$$ = $$\lvert z\rvert$$, and by (d) it is **a turn**. Nothing else.
 
@@ -752,7 +752,7 @@ By this lesson its values on the ring $$\lvert z\rvert$$ = 1 know everything, an
 
 $$\hat K(z) = CB\cdot\frac{1-a^Lz^L}{1-az}$$
 
-*And at the L places $$z^L$$ is 1.* So the numerator is a fixed number, and only 1/(1 − az) has to be calculated. With N numbers on the diagonal of A one gets N such fractions, each with its own nail. It is the fraction of Cauchy's formula, and so the authors call their table of all 1/(ω − λ) a *Cauchy kernel*. A memory that fades has $$\lvert a\rvert$$ < 1. So its nail 1/a lies outside the ring, and the formula holds.
+*And at the L places $$z^L$$ is 1.* So the numerator is a fixed number, and only 1/(1 − az) has to be calculated. With N numbers on the diagonal of A and zeros elsewhere one gets N such fractions, each with its own nail. (The A of the paper is not of this kind. The authors bring it into the form "diagonal plus a table of rank 1", and a known identity then needs four such sums in place of one.) It is the fraction of Cauchy's formula, and so the authors call their table of all 1/(ω − λ) a *Cauchy kernel*. A memory that fades has $$\lvert a\rvert$$ < 1. So its nail 1/a lies outside the ring, and the formula holds.
 
 {% include figure.html name="cf-memory" caption="Left, eight places on the ring and the nail of a fading memory outside it. Right, what comes out: how strongly the last eight inputs still count." %}
 

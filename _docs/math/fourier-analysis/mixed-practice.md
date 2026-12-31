@@ -138,7 +138,7 @@ And here are the sizes of their transforms, in another order. The marks are one 
 
 (d) (1, 1, 1, 0) is (1, 1, 1, 1) minus (0, 0, 0, 1). The first list has only drawer 0. The second is **one single bang**, and a single bang holds all waves equally. So the fault itself brings one unit into every drawer.
 
-(e) The list is (0, 1, 0, 1): 2, 0, −2, 0. Only drawers 0 and 2 are filled. That is a clean tone of **50 hertz**, an octave lower, and nothing at 25. The engine is weak, but it sounds even. *A regular fault is harder to hear than an irregular one.*
+(e) The list is (0, 1, 0, 1): 2, 0, −2, 0. Only drawers 0 and 2 are filled. That is a clean tone of **50 hertz**, an octave lower, and nothing at 25. The engine is weak, but it sounds even. *A regular fault does not growl. It sounds like a healthy engine that turns more slowly.* The ear is deceived, the transform is not: the line at 50 hertz is twice as large as each new line in (c).
 
 (f) (1, 1, 1, 0.8) is the healthy list minus 0.2 of a single bang. The new lines have the size **0.2**, a twentieth of the main tone. A microphone and a transform see that at once, because at 25 hertz there should be *nothing at all*. That is how one finds a weak cylinder without taking the engine apart.
 
@@ -191,7 +191,7 @@ And here are the sizes of their transforms, in another order. The marks are one 
 {% include figure.html name="fm-table" caption="Two ways from the mouth to the microphone. On the second one the table top throws the sound back like a mirror." %}
 
 - (a) How much longer is the way over the table? How much later does this copy arrive?
-- (b) The copy is 0.8 times as strong as the direct sound. What does the microphone do to a wave with the frequency f? Where are the holes, and how deep are they?
+- (b) Linn looks down at the notes on the table while speaking, so much of the voice goes that way. The copy is 0.8 times as strong as the direct sound. What does the microphone do to a wave with the frequency f? Where are the holes, and how deep are they?
 - (c) A friend says: "Then raise these frequencies again in the computer." What is wrong with that?
 - (d) Another friend says: "Lay the microphone flat on the table." Then it is 1 centimetre above it. What happens to the holes?
 - (e) What else helps, if the microphone cannot lie down? Say what changes in the formula.
@@ -211,7 +211,7 @@ The size is smallest where the second arrow points backwards: at half a turn, on
 
 (c) Raise by what? At a hole one has to multiply by 5, and this multiplies the noise by 5 as well. Worse: *the holes move when the mouth moves.* If Linn leans back by a few centimetres, τ changes, and the machine raises places that are no longer holes. It would work only for a doll.
 
-(d) Straight √(0.5² + 0.39²) = 0.6341, over the table √(0.5² + 0.41²) = 0.6466 metres. The difference is 1.25 centimetres, or 0.036 milliseconds. The first hole is at **13,700 hertz**, far above everything that matters in a voice. Below it both copies arrive in step, and the microphone even gets nearly double the strength. *Do not fight the echo. Let it come at the same time.*
+(d) Straight √(0.5² + 0.39²) = 0.6341, over the table √(0.5² + 0.41²) = 0.6466 metres. The difference is 1.25 centimetres, or 0.036 milliseconds. The first hole is at **13,700 hertz**, above nearly everything that matters in a voice. Far below it, up to some 3,000 hertz, both copies arrive nearly in step, and the microphone even gets nearly double the strength. Then the size falls slowly. The hole is still there, but it has moved to a place where it does little harm. *Do not fight the echo. Let it come at the same time.*
 
 (e) Two things change H. **Make 0.8 smaller**: a thick cloth on the table, or the microphone close to the mouth. Then the direct sound is much stronger, while the detour stays as it was. With 0.2 instead of 0.8 the ripple goes only from 0.8 to 1.2, about 3.5 decibels. **Or change τ**, as in (d).
 
@@ -285,7 +285,7 @@ $$w = \frac{1}{\pi\cdot 0.583} = 0.55\ \text{Hz}$$
 
 $$\Delta f = \frac{w}{2}\tan 5^\circ = 0.0437\,w$$
 
-With the good can: 0.0239 hertz, or 0.73 millionths, about **2 seconds a month**. With the leak: 0.167 hertz, 5.1 millionths, about **13 seconds a month**. *The width itself does no harm. It makes every other fault seven times larger.* That is why the can must be tight.
+The fork must be 5° early, and by the formula it is early only below f₀. So the watch runs slow. With the good can: 0.0239 hertz, or 0.73 millionths, about **2 seconds a month**. With the leak: 0.167 hertz, 5.1 millionths, about **13 seconds a month**. *The width itself does no harm. It makes every other fault seven times larger.* That is why the can must be tight.
 
 **Check.** 3.82/0.546 = 7.0, and 13.2/1.89 = 7.0 ✓. The error of the watch grows exactly as the width does.
 
@@ -301,7 +301,7 @@ $$\begin{aligned} i = 0.060\cos\omega t &- 0.045\cos 3\omega t \\[4pt] &+ 0.030\
 - (b) How large is the current as the wires feel it, that is, the root of the mean square?
 - (c) The makers print "9.75 watts". The supplier says: "For us it is like 13." Who is right?
 - (d) How much more heat arises in the wires than with a lamp of the same power that draws a clean wave?
-- (e) In the evening, when many such lamps are on, the voltage itself is bent: v = 325 cos ωt − 10 cos 3ωt. What does the meter count now?
+- (e) In the evening many televisions and chargers are on. They draw their current only near the top of the wave and press the top flat. So the voltage itself is bent: v = 325 cos ωt − 10 cos 3ωt. What does the meter count now?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -320,7 +320,7 @@ $$P = \tfrac12\cdot 325\cdot 0.060 = 9.75$$
 
 (d) The heat in a wire goes with the square of the current. A clean lamp needs only the first wave: 0.060² = 0.0036. This one has 0.0036 + 0.002025 + 0.0009 = 0.006525. That is **1.8 times** as much.
 
-(e) Now there is a second pair with the same frequency: ½ · (−10) · (−0.045) = 0.225. The meter counts **9.98 watts**. (If the bend in the voltage had the other sign, the third wave would carry power *back*.)
+(e) Now there is a second pair with the same frequency: ½ · (−10) · (−0.045) = 0.225. The meter counts **9.98 watts**. (If the bend had the other sign, the third wave would carry power *back*. That happens when these lamps bend the voltage themselves. The wires lose a voltage in step with the current, so where i has −cos 3ωt, v gets +cos 3ωt. It must be so: the third wave heats the wires, and the power station sends only the first wave. So this heat comes back out of the lamps.)
 
 **Check.** The parts of (d) against (b): ½ · 0.006525 = 0.0032625, and its root is 0.0571 ✓.
 
@@ -328,10 +328,10 @@ $$P = \tfrac12\cdot 325\cdot 0.060 = 9.75$$
 
 </details>
 
-**9.** *A ferry for a delicate stomach.* Ira gets seasick and has to cross a bay. There is a small ferry, 25 metres long, and a large one with 125 metres. A long and narrow ship on a wave is lifted, roughly, by the **mean** of the height of the water along its whole length. In deep water a wave with the period T seconds is 1.56 T² metres long.
+**9.** *A ferry for a delicate stomach.* Ira gets seasick and has to cross a bay. There is a small ferry, 25 metres long, and a large one with 125 metres. The waves run along the ship, not from the side. A long and narrow ship on a wave is lifted, roughly, by the **mean** of the height of the water along its whole length. In deep water a wave with the period T seconds is 1.56 T² metres long.
 
 - (a) By which number is a wave of length λ multiplied when a ship of length L takes the mean?
-- (b) Today a swell with a period of 8 seconds comes in, 1 metre high from the middle to the top. How far is each ship lifted when it rests? And tomorrow, with a wind sea of 5 seconds?
+- (b) Today a swell with a period of 8 seconds comes in, 1 metre high from the middle to the top. How far is each ship lifted when it rests? And tomorrow, with a wind sea of 5 seconds that is just as high?
 - (c) For the large ship on the swell the number is negative. What does it mean?
 - (d) People get seasick most easily when they go up and down about once in 5 seconds. The large ferry is fast: 15 metres a second. In what rhythm does it meet the swell when it runs against it? When it runs with it? Which speed against the swell would be the worst?
 - (e) Where on the ship should Ira sit, and why?
@@ -351,7 +351,7 @@ $$P = \tfrac12\cdot 325\cdot 0.060 = 9.75$$
 | 25 m | sinc 0.25 = 0.90 | sinc 0.64 = 0.45 |
 | 125 m | sinc 1.25 = −0.18 | sinc 3.21 = −0.06 |
 
-On the swell the small ferry goes up and down by **90 centimetres**, the large one by **18**. On the wind sea it is **45** and **6**.
+On the swell the small ferry goes **90 centimetres** up from its middle place and as far down, the large one **18**. On the wind sea it is **45** and **6**.
 
 {% include figure.html name="fm-ferry" caption="The same swell under both ships. The small one feels the crest. The large one lies on a crest and on two valleys, and the valleys win a little." %}
 
@@ -470,7 +470,7 @@ And so it goes on with all drawers, like one over the distance. With 364 days th
 
 So a wave of 30 days comes through well, but a school holiday of a week or two looks flatter than it was.
 
-(e) A month has 31 days, four weeks and three days. One March has five Saturdays, another has four. **Compare 28 days with the 28 days that began 364 days earlier.** Then both have four of each weekday. (And look where Easter was. This is a wave that no calendar holds still.)
+(e) March has 31 days. That is four weeks and three days. One March has five Saturdays, another has four. **Compare 28 days with the 28 days that began 364 days earlier.** Then both have four of each weekday. (And look where Easter was. This is a wave that no calendar holds still.)
 
 **Check.** (b) No energy gets lost: 0.97² + 0.16² + 0.12² = 0.98. The missing 2 per cent are in the drawers further out ✓.
 
@@ -508,7 +508,7 @@ So a wave of 30 days comes through well, but a school holiday of a week or two l
 
 (f) **False.** You get more points on the same curve. The hump of each tone stays as wide as before, one over the time that you listened. *Zeros add no knowledge* (lesson 17.8).
 
-(g) **It depends** on how fast the sizes fall. With 1/n² the sum has no jump. With 1/n it can be a square wave, which has one (lesson 17.1).
+(g) **It depends** on how fast the sizes fall. With 1/n it can be a square wave, which jumps. With 1/n² it cannot jump, but it can still have corners, like the triangle (lesson 17.1). If the sizes fall faster than every power of 1/n, for example like 1/2ⁿ, the sum is smooth in every respect.
 
 (h) **False.** One wave goes in, and the same wave comes out, larger or smaller and later. New tones come from tools that do not add, like a loudspeaker that is turned up too far, or that do look at the clock, like a flickering lamp (lesson 17.3).
 
@@ -618,9 +618,9 @@ $$\sin\theta = \frac{m\,\lambda}{d}$$
 
 (c) The angle depends on λ, so each colour leaves in its own direction. On the film disc red goes to 61° and blue (450 nanometres) to 37°. That is the rainbow. On the newest disc every visible λ is larger than 0.32 micrometres, so sin θ would have to be more than 1. *A mirror whose pattern is finer than the light looks like a plain mirror.* (Light that comes in at a slant can still make some colour.)
 
-(d) 1 millimetre over 0.74 micrometres: about **1,350 lines**. The row is that long, so each direction is that sharp: two wavelengths can be told apart when they differ by one part in 1,350. For red this is 650/1,350 = **0.5 nanometres**. It is the old rule again: *look longer, and you separate more finely.* Here "longer" means a wider spot.
+(d) 1 millimetre over 0.74 micrometres: about **1,350 lines**. Count in waves per metre, as in (a). The first bright direction stands at 1/d. The row is cut off after 1 millimetre, so this peak is about 1/(1 millimetre) wide. The width is to the place as 0.74 micrometres to 1 millimetre, that is one part in 1,350. Two colours whose wavelengths differ by less fall into the same peak. So two wavelengths can be told apart when they differ by one part in 1,350. For red this is 650/1,350 = **0.5 nanometres**. It is the old rule again: *look longer, and you separate more finely.* Here "longer" means a wider spot.
 
-(e) Let the light fall straight on the disc, so that the middle spot goes back into the pointer. Measure how far the first spot on the wall is from the middle. For a music disc it is tan 24° = 0.44 metres. Then tan θ gives θ, and d = λ/sin θ. (Never let the reflected spot run over anybody's eyes.)
+(e) Put the disc upright, facing the wall, one metre away. Hold the pointer at the wall and let the light fall straight on the disc, so that the middle spot goes back into the pointer. Measure how far the first spot on the wall is from the pointer. For a music disc it is tan 24° = 0.44 metres. Then tan θ gives θ, and d = λ/sin θ. (Never let the reflected spot run over anybody's eyes.)
 
 **Check.** Turn (b) round: 0.65/sin 24.0° = 1.60 micrometres ✓.
 
@@ -738,7 +738,7 @@ For child 4 the odd waves have the other sign: ⅛(1 − 2 · 0.114 + …) = **0
 
 (e) Now α = 2π/16, and H₁ = 0.949. ln 200/(−ln 0.949) = 101.7: **102 rounds**, about four times as many. For long waves H is nearly 1 − α²/3, so twice as many children need four times as long. It is the law of everything that spreads by small steps to and fro: twice the way, four times the time.
 
-(f) Then $$H_k = \cos\alpha$$, and for k = 4 it is **−1**. This wave never dies. It is the wave "even and odd": after an even number of rounds the parcel is always with a child of even number. *A factor of size 1 is a memory that never fades.* To stay now and then costs nothing, and it is the cure.
+(f) Then $$H_k = \cos\alpha$$, and for k = 4 it is **−1**. This wave never dies. It is the wave "even and odd": after an even number of rounds the parcel is always with a child of even number. *A factor of size 1 is a memory that never fades.* To stay now and then is the cure. It has a small price: the coin gives k = 1 the factor cos 45° = 0.707, the die 0.805, so with the die the long wave needs 25 rounds and not 15. But it does fade, and so do all the others.
 
 **Check.** Two rounds by foot. Child 0 gets the parcel back when it stays twice, or goes there and back: 3 of 9 ways, 0.333. By waves: ⅛(1 + 2 · 0.648 + 2 · 0.111 + 2 · 0.019 + 0.111) = 0.333 ✓.
 
@@ -790,7 +790,7 @@ For child 4 the odd waves have the other sign: ⅛(1 − 2 · 0.114 + …) = **0
 
 **Recognise it.** "Only on a piece of the width D" is a wave that is cut off. It is the rule of listening for a short time, with metres in place of seconds (lessons 17.4 and 17.5).
 
-(a) A block of width D has the transform sinc(D · θ/λ). So **a star becomes a spot with weak rings**, and the first zero is where D · θ/λ = 1: **θ = λ/D**. (For a round mirror it is 1.22 λ/D. The rule stays the same: wavelength over width.) *One star or two stars closer than this look the same.*
+(a) A block of width D has the transform sinc(D · θ/λ). So **a star becomes a spot with weak rings**, and the first zero is where D · θ/λ = 1: **θ = λ/D**. (This is the light wave. The camera counts its energy, so the picture shows sinc². The zeros stay where they are.) (For a round mirror it is 1.22 λ/D. The rule stays the same: wavelength over width.) *One star or two stars closer than this look the same.*
 
 (b) 550 · 10⁻⁹/2.4 = 2.3 · 10⁻⁷. That is 0.047 seconds of arc. Times 384,400,000 metres: **88 metres**. For Hubble, a football pitch on the Moon is hardly more than one dot.
 
@@ -823,11 +823,11 @@ For child 4 the odd waves have the other sign: ⅛(1 − 2 · 0.114 + …) = **0
 
 (b) 2 · (20 · 8 + 100 · 3) = 2 · 460 = **920 bits**. Before, it was 1,024 · 16 = 16,384. That is **18 times smaller**, about 40,000 bits a second in place of 705,600. (A real file also has to say which drawers get how many bits. So it is a bit larger.)
 
-(c) The number may be wrong by 4. So it is enough to know in which of 1,000/4 = 250 steps it lies, and log₂ 250 = 7.97: **8 bits**. *You pay for size over allowed error, and one bit less doubles the error.* The ear hears badly next to a loud tone. That is where most of the saving comes from.
+(c) The number lies between −1,000 and 1,000. It may be wrong by 4 to each side, so a step may be 8 wide. It is enough to know in which of 2,000/8 = 250 steps it lies, and log₂ 250 = 7.97: **8 bits**. *You pay for size over allowed error, and one bit less doubles the error.* The ear hears badly next to a loud tone. That is where most of the saving comes from.
 
 (d) Over time all values are about equally large and equally important. An error in one of them is a little click. After the transform the energy is in a few drawers, and the ear judges drawer by drawer, too. It does not work with **noise**: rain, applause, a waterfall. There all drawers are equally strong, and nothing can be thrown away. That is why applause sounds so bad in small files.
 
-(e) A drawer is a wave that lasts **through the whole piece**. If it is a little wrong, the error is there from the beginning to the end, also before the hit. By the rule of energy it has exactly the size that was saved in the drawers. So one hears a soft hiss for 12 milliseconds *before* the castanets. The cure is **short pieces**: with 128 values a piece lasts 2.9 milliseconds, and the ear does not notice such a short rush before a loud bang. But then the drawers are 345 hertz wide, and pure tones cost more. *So good programs change the length all the time: long for the violin, short for the castanets.*
+(e) A drawer is a wave that lasts **through the whole piece**. If it is a little wrong, the error is there from the beginning to the end, also before the hit. By the rule of energy nothing of the error gets lost on the way back: whatever energy the errors have in the drawers, the hiss has it too, now spread over the whole piece. So one hears a soft hiss for 12 milliseconds *before* the castanets. The cure is **short pieces**: with 128 values a piece lasts 2.9 milliseconds, and the ear does not notice such a short rush before a loud bang. But then the drawers are 345 hertz wide, and pure tones cost more. *So good programs change the length all the time: long for the violin, short for the castanets.*
 
 **Check.** One extreme case. A pure tone that fits exactly fills one drawer: 2 numbers in place of 1,024. One single click fills all drawers equally: nothing is saved ✓. Music is somewhere between.
 
@@ -841,7 +841,7 @@ For child 4 the odd waves have the other sign: ⅛(1 − 2 · 0.114 + …) = **0
 - (b) How long must one measure at least to be able to tell 0.200 from 0.188?
 - (c) To save power the logger looks only once in 3 seconds. What does it show before and after? What would a careless report say?
 - (d) How often should it look?
-- (e) Before the earthquake the line at 0.200 was 0.004 hertz wide at half of its power. Now it is 0.010. How long does the tower swing after a gust, before and after? Why is that a second warning?
+- (e) Before the earthquake the line at 0.200 was 0.004 hertz wide at half of its power. Now it is 0.010. How long does it take after a gust until the swing has fallen to 1/e, that is 37 per cent, before and after? Why is that a second warning?
 - (f) A colleague says: "0.188 instead of 0.200, that can also be the weather." How would you find out?
 
 <details class="check" markdown="1">

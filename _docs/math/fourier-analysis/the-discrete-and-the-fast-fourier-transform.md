@@ -22,7 +22,7 @@ In the air everything adds up. An antenna does not hear 52 voices. It hears one 
 
 {% include figure.html name="df-air" caption="Above, four of the voices. Below, their sum with 64 looks. The phone gets only the dots." %}
 
-How it is done you know since lesson 17.2: multiply by the wave you are looking for, and take the mean. All others cancel. For one voice this takes 64 multiplications. There are 64 waves that the list can tell apart. So one chord needs 64 · 64 = 4,096 multiplications, and a second needs
+How it is done you know since lesson 17.2: multiply by the wave you are looking for, and take the mean. All others cancel. For one voice this takes 64 multiplications. There are 64 waves that the list can tell apart. (Twelve of them are left empty on purpose, but let us ask for all.) So one chord needs 64 · 64 = 4,096 multiplications, and a second needs
 
 $$4{,}096\cdot250{,}000 \approx 1{,}000{,}000{,}000$$
 
@@ -130,7 +130,7 @@ There are two screws to turn, and people mix them up all the time:
 | drawers that lie closer together | look *longer* (T) |
 | to see faster waves | look *more often* (F) |
 
-The distance of the drawers is 1/T, and nothing else goes into it. If you look twice as often for the same time, you get twice as many drawers, but the new ones all lie at the far end. The distance stays the same. This is the price list of lesson 17.5 once more: who wants to tell 440 from 441 hertz has to listen for a second.
+The distance of the drawers is 1/T, and nothing else goes into it. If you look twice as often for the same time, you get twice as many drawers, but the new ones all lie at the far end. The distance stays the same. This is the price list of lesson 17.5 once more: if you want to tell 440 from 441 hertz, you have to listen for a second.
 
 ### Step 5: The tone that does not fit
 
@@ -237,7 +237,7 @@ In lesson 17.6 we sent a song of three minutes into the cathedral of Hagia Sophi
 
 But a convolution is a multiplication of waves. The way over the waves goes: transform the song, transform the hall, multiply drawer by drawer, and transform back. The circle needs at least 9,168,000 places, so that the tail does not bite the head. The next power of two is $$2^{24} = 16{,}777{,}216$$. Each of the three transforms costs $$2^{23}\cdot24 \approx 201$$ million products, and the multiplication in between 17 million. Together 621 million.
 
-*That is 7,300 times less.* With a billion products a second the first way takes an hour and a quarter, and the second one 0.6 seconds.
+*That is 7,300 times less.* With a billion products a second the first way takes an hour and a quarter, and the second one 0.6 seconds. (To be fair: the products of the detour are products of complex numbers, and each of them costs four ordinary ones. Then it is about 1,800 times less, and 2.5 seconds. The same holds wherever a problem compares a convolution with its detour.)
 
 This is the true reason why the FFT is everywhere. Few people want to see drawers. But convolutions are everywhere: echoes, blurs, filters, moving averages, sums of random numbers, heat that spreads. Even the multiplication of two long numbers is one, as you will see in Example 2. The detour over the waves makes all of them fast.
 
@@ -275,7 +275,7 @@ if d is small against N, because then the sine below is nearly its angle.
 
 $$X_k \ \to\ \frac{X_k}2-\frac{X_{k-1}+X_{k+1}}4$$
 
-There one sees why it works. By the last formula the leaks of a tone fall like 1/d, on a smooth curve. Three neighbours on a smooth curve lie nearly on a straight line, and then the middle one is the mean of the other two. *So the mixture takes away nearly everything and leaves only the bend of the curve.* The bend of 1/d falls like 1/d³. (It is the second derivative, lesson 9.10.) Problem 4 lets you try it with four numbers.
+There one sees why it works. Look once more at the fraction for $$X_k$$. From one drawer to the next, d changes by 1. So the upper part $$e^{2\pi id}-1$$ is the same number for all drawers, and only the lower part changes, nearly in proportion to d. The leaks of a tone therefore fall like 1/d, on a smooth curve, and on each side of the tone they all have the same sign. Three neighbours on a smooth curve lie nearly on a straight line, and then the middle one is the mean of the other two. *So the mixture takes away nearly everything and leaves only the bend of the curve.* The bend of 1/d falls like 1/d³. (It is the second derivative, lesson 9.10.) Problem 4 lets you try it with four numbers.
 
 **The sharing.** Let N be even. Sort the sum (1) into even places n = 2m and odd places n = 2m + 1:
 
@@ -449,11 +449,11 @@ Kai has a bell on the test stand. The phone records it with 2,000 looks a second
 
 **How to notice.** Three ways, and none of them needs the truth.
 
-- *Take another piece.* Cut out half a second that begins 0.3 seconds later. Now there is only *one* summit, at 219.7. A tone does not depend on when one begins to listen. This picture does.
-- *Calculate 1/T first.* With T = 0.5 s one cannot trust any distance below 2 hertz, whatever the program prints.
+- *Take another piece.* Strike the bell once more, and this time cut out half a second that begins 0.3 seconds later after the stroke. Now there is only *one* summit, at 219.7. A tone does not depend on when one begins to listen. This picture does.
+- *Calculate 1/T first.* With T = 0.5 s each hump is 2 hertz wide to each side. So two humps are clear of each other only if their tones are about 2/T = 4 hertz apart. Kai's 2.5 hertz are far less, whatever the program prints.
 - *Use the ear.* Kai counts the swelling with a watch: 15 times in 10 seconds. So the tones are 1.5 hertz apart (lesson 6.11). For this one listens for 10 seconds and not for half a second, and that is why the ear wins.
 
-**The right way.** Wait for a quiet moment and record longer. Two seconds are enough for a distance of 1/T = 0.5 hertz. Then the two tones lie three drawers apart. They appear in the drawers 438 and 441, and the frequencies are 438/2 = 219.0 and 441/2 = 220.5 hertz.
+**The right way.** Wait for a quiet moment and record longer. With two seconds 1/T is 0.5 hertz and 2/T is 1 hertz, less than the 1.5 that the ear has counted. Then the two tones lie three drawers apart. They appear in the drawers 438 and 441, and the frequencies are 438/2 = 219.0 and 441/2 = 220.5 hertz.
 
 **Close.** There are two honest uses for the zeros. They make a power of two out of an awkward length, and they help to find the summit of a *single* tone between two drawers. But they add no knowledge. *What was not listened to cannot be calculated.* (That both tones fall exactly onto a drawer here is good luck. In general one would see small leaks, and take a window.)
 
@@ -461,7 +461,7 @@ Kai has a bell on the test stand. The phone records it with 2,000 looks a second
 
 1. **The number of the drawer is taken for hertz.** "The highest value is number 12, so it is 12 hertz." The drawer 12 has 12 turns *in the whole list*. *How to notice:* change the length of the list. The number of the drawer changes, and k/T does not.
 2. **The mean stays in.** A list of air pressures around 1,013 has a giant in the drawer 0, and with a window or with leaks it covers its neighbours. *How to notice:* the largest drawer is always number 0 or 1. Take away the mean first, and if the list climbs, also the straight line.
-3. **Zeros are taken for knowledge.** That was the bell. *How to notice:* calculate 1/T by hand before you look at the picture. Nothing narrower than that is real.
+3. **Zeros are taken for knowledge.** That was the bell. *How to notice:* calculate 1/T by hand before you look at the picture. Two tones that are closer than that cannot be told apart, and up to 2/T their summits may stand in the wrong places. (A *single* tone can be placed more exactly, as in Problem 7.)
 4. **A leak is taken for many tones.** One strong tone between two drawers makes a whole mountain range. *How to notice:* the sizes fall evenly to both sides, for a tone in the middle between two drawers like 1, ⅓, ⅕. Make the list a little shorter or put a window on it. True tones stay, leaks change.
 5. **The second half is taken for high tones.** In a program with 1,000 real values the drawer 990 is as large as the drawer 10, and somebody sees a tone of nearly F. *How to notice:* the picture is symmetric. For real values look only as far as N/2.
 6. **The tail bites the head.** Two lists are multiplied in the drawers without room for the end. *How to notice:* the result is wrong at its beginning. Test it with a single 1 at the *last* place of the list.
@@ -534,7 +534,7 @@ The clock is 1, −i, −1, i.
 - (a) How many products does a list of 256 values need, plain and fast?
 - (b) A phone needs 8 milliseconds for the FFT of $$2^{20}$$ values. How long does it take for $$2^{23}$$?
 - (c) How long would the plain way take for $$2^{23}$$ values, if each product takes as long as in (b)?
-- (d) You need only a few drawers of a list of 1,024 values. Up to how many of them is it cheaper to calculate single sums with (1)?
+- (d) You need only a few drawers of a list of 1,024 values. Up to how many of them do single sums with (1) cost no more than the FFT?
 - (e) Twice as many values, twice as much work? What is the true factor at N = 1,024?
 
 <details class="check" markdown="1">
@@ -724,7 +724,7 @@ The two sines are equal. So the sizes are as 1/d to 1/(1 − d), and that is (1 
 - (a) How many products does the way back cost, fast and plain? (Plain means: each point from all 65,536 drawers.)
 - (b) The knee must be kept still for four minutes. To halve the time, somebody measures only the even lines and puts zeros into the others. Show what comes back from a list of N values if all odd drawers are set to zero.
 - (c) What does one see in the picture?
-- (d) There are two receiver coils around the knee. At a certain point the first one shows 5.1 and the second one 3.9. From the place of the coils one knows: the first one hears the true point p with the weight 0.9 and the point q, half a picture away, with 0.2. The second one hears them with 0.3 and 0.8. Find p and q.
+- (d) There are two receiver coils around the knee. The computer has already doubled all values, to make up for the half in (b). At a certain point the first one shows 5.1 and the second one 3.9. From the place of the coils one knows: the first one hears the true point p with the weight 0.9 and the point q, half a picture away, with 0.2. The second one hears them with 0.3 and 0.8. Find p and q.
 - (e) An electric spark spoils one single drawer. What does it do to the picture?
 
 <details class="check" markdown="1">
@@ -773,7 +773,7 @@ $$\begin{aligned} p &= \frac{0.8\cdot5.1-0.2\cdot3.9}{0.66} = 5 \\[6pt] q &= \fr
 
 (a) 0.4 microseconds of light are 120 metres. That is 8 looks. The voices are 1/3.2 microseconds apart, 312,500 hertz.
 
-(b) Without this, the echo of the *last* chord would fall into the beginning of the new one. With it, the first 0.8 microseconds are a waste bin into which this echo falls. The phone waits until it has passed. Then it finds in its list each value and half of the value that came 8 looks before. For the first eight places these are values from the end of the *same* chord. So on the circle
+(b) Without this, the echo of the chord *before* would fall into the beginning of the new one. With it, the first 0.8 microseconds are a waste bin into which this echo falls. The phone waits until it has passed. Then it finds in its list each value and half of the value that came 8 looks before. For the first eight places these are values from the end of the *same* chord. So on the circle
 
 $$y_n = x_n+\tfrac12x_{n-8}$$
 
@@ -874,7 +874,7 @@ $$\sum_k X_k\,w^{kn}$$
 
 The way back (2) is the same sum with $$w^{-kn}$$, divided by N. So the second transform gives N times the value at the place −n, that is at N − n on the circle.
 
-(b) The mirror of the mirror is the old list. So four times F is N² times the list. If F x = λx, then $$\lambda^4 = N^2$$, and λ is one of √N, −√N, i√N and −i√N.
+(b) The mirror of the mirror is the old list. So four times F is N² times the list. If F x = λx, then $$\lambda^4 = N^2$$, and λ is one of √N, −√N, i√N and −i√N. (No other number is possible. But not each of the four must occur: for N = 4 there is no list with 2i.)
 
 (c) (1, 0, 1, 0) has the drawers (2, 0, 2, 0): λ = 2. And (1, −1, −1, −1) has the sum −2. $$X_1 = 1+i+1-i = 2$$, $$X_2 = 1+1-1+1 = 2$$ and $$X_3 = 2$$. That is −2 times the list: λ = −2.
 

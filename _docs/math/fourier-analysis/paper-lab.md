@@ -415,7 +415,7 @@ The paper ends with a table that is easily overlooked. The program calculates su
 
 (b) .13 minutes are 7.8 seconds. 7.8/212,992 = **37 millionths of a second**.
 
-(c) 8,192² = 67,108,864 operations. With 37 millionths of a second each that makes 2,460 seconds, or **41 minutes** instead of 8 seconds. The factor is N/(2 log₂ N) = 8,192/26 = 315. *From a tea break to a sip.*
+(c) 8,192² = 67,108,864 operations. With 37 millionths of a second each that makes 2,460 seconds, or **41 minutes** instead of 8 seconds. (Really it was still longer. In the fast way most of the counted multiplications are by 1 and cost nothing, as (d) will show. In the plain formula hardly any are.) The factor is N/(2 log₂ N) = 8,192/26 = 315. *From a tea break to a sip.*
 
 {% include figure.html name="lab17-clock" caption="The seven times of the paper, and what the plain formula would have needed at the same speed. Both axes grow by factors." %}
 
@@ -507,7 +507,7 @@ with the energy E and the mean power P. In words: *the square of the length is t
 - (b) How far are f and g apart?
 - (c) Now four new axes. u₀ = ½(1, 1, 1, 1), u₁ = (1, 0, −1, 0)/√2, u₂ = (0, 1, 0, −1)/√2, u₃ = ½(1, −1, 1, −1). Show that they have the length 1 and stand at right angles to each other. Which waves are they?
 - (d) Find the co-ordinates of f and g on the new axes. Do the length and the distance change?
-- (e) A filter removes the wave u₃. What becomes of g, and how far are the two signals apart afterwards? Can a filter ever move two signals further apart?
+- (e) A filter removes the wave u₃. What becomes of g, and how far are the two signals apart afterwards? Can a filter that only removes or weakens waves ever move two signals further apart?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -527,11 +527,11 @@ with the energy E and the mean power P. In words: *the square of the length is t
 
 Length of f: 4 + 8 = **12** again. Distance: 1 + 2 + 2 + 1 = **6** again. Nothing has happened to the points. Only the axes have been turned. In Shannon's words the new co-ordinates "are obtained by what is essentially a rotation of the original co-ordinate system". And on the new axes one sees at once what f is: a constant 1 and a cosine with the height 2.
 
-(e) g loses its last co-ordinate and becomes 1, 1.41, 1.41, 0. In values that is **1.5, 1.5, −0.5, −0.5**. The distance is now √(1 + 2 + 2) = **2.24** instead of 2.45. *A filter is a shadow*: it leaves out co-ordinates, and the squares that remain can only be fewer. So it can **never** move two signals apart. What a filter has mixed up, no cleverness brings back.
+(e) g loses its last co-ordinate and becomes 1, 1.41, 1.41, 0. In values that is **1.5, 1.5, −0.5, −0.5**. The distance is now √(1 + 2 + 2) = **2.24** instead of 2.45. *A filter is a shadow*: it leaves out co-ordinates, and the squares that remain can only be fewer. So it can **never** move two signals apart. (A filter that makes a wave stronger can. With the factor 2 for u₃ the distance would be √(1 + 2 + 2 + 4) = 3. But it makes the noise in this wave stronger by the same factor, so the receiver gains nothing.) What a filter has removed, no cleverness brings back.
 
 **Check.** ½(1, 1, 1, 1) + (1, 0, −1, 0) + (0, 1, 0, −1) = 1.5, 1.5, −0.5, −0.5 ✓. And g without its share ½(1, −1, 1, −1) is 2 − ½, 1 + ½, 0 − ½, −1 + ½ ✓.
 
-**Answer:** (a) 3.46; E = 3, P = 3; (b) 2.45; (c) the constant, one cosine, one sine, and the fastest wave; (d) f = (2, 2.83, 0, 0) and g = (1, 1.41, 1.41, 1), length and distance stay as they were; (e) g becomes 1.5, 1.5, −0.5, −0.5, the distance falls to 2.24, and a filter never moves signals apart
+**Answer:** (a) 3.46; E = 3, P = 3; (b) 2.45; (c) the constant, one cosine, one sine, and the fastest wave; (d) f = (2, 2.83, 0, 0) and g = (1, 1.41, 1.41, 1), length and distance stay as they were; (e) g becomes 1.5, 1.5, −0.5, −0.5, the distance falls to 2.24, and a filter that only removes or weakens waves never moves signals apart
 
 </details>
 
@@ -579,7 +579,7 @@ $$z=.a_1b_1a_2b_2a_3b_3\dots \tag{15}$$
 
 (b) The digits 3, 0, 0, 0 give **x = .3000**, and before it was .3999. An error of one hundred-millionth in z has become an error of a tenth in x. Such jumps lie everywhere on the line, between any two numbers, so the noise will find them. *Two numbers in one is possible without noise, and useless with it.*
 
-(c) Because .2 can be written in two ways, as .2000… and as .1999… The first gives z = .23000…, the second z = .139090…. Both z mean the same point. So one has to agree on one of the two ways, for example never an endless row of nines. Then each point has one z, but **some z belong to no point**. It is a gap that can be mended, and for Shannon's purpose it does not matter.
+(c) Because .2 can be written in two ways, as .2000… and as .1999… The first gives z = .23000…, the second z = .139090…. And .3 is also .2999…, which gives two more, .220909… and .129999…. All four z mean the same point. So one has to agree on one of the two ways, for example never an endless row of nines. Then each point has one z, but **some z belong to no point**. It is a gap that can be mended, and for Shannon's purpose it does not matter.
 
 (d) If the strands are 0.02 apart, a push of at most 0.01 never brings the point nearer to a neighbour strand than to its own. That makes 50 strands with the length 1, so **L is about 50**. The message is a place on a line that is 50 times as long, and the noise is still 0.01. So the place is known **50 times more exactly** than if one had sent it on one line of length 1. The price is a second number for each message, a band that is twice as wide.
 
@@ -587,7 +587,7 @@ $$z=.a_1b_1a_2b_2a_3b_3\dots \tag{15}$$
 
 **Check.** For (d): 50 strands at a distance of 0.02 fill the side, 50 · 0.02 = 1 ✓.
 
-**Answer:** (a) .32174118, take the digits in turn; (b) .3000 instead of .3999; (c) .2 is also .1999…, so the point has two z; (d) 50 strands, L ≈ 50, and the message is known 50 times more exactly; (e) now and then a wrong strand is taken, and the error jumps
+**Answer:** (a) .32174118, take the digits in turn; (b) .3000 instead of .3999; (c) .2 is also .1999… and .3 is also .2999…, so the point has four z; (d) 50 strands, L ≈ 50, and the message is known 50 times more exactly; (e) now and then a wrong strand is taken, and the error jumps
 
 </details>
 
@@ -641,7 +641,7 @@ In a plane one would say: usually near, sometimes far. In a space with thousands
 
 (d) Not like a cloud that is thick in the middle. **Like the skin of a ball**, with the radius √(nN) and nearly no thickness. Shannon writes that "the perturbation will almost certainly be to some point near the surface of a sphere of radius √(2TWN) centered at the original signal point". And he finds a picture for it: the regions of the noise can be thought of "roughly as sharply defined billiard balls". *One push by chance is unforeseeable. The sum of six thousand squares is as good as known.* That is the law of large numbers of [lesson 14.10](/math/probability-and-statistics/the-law-of-large-numbers-and-the-central-limit-theorem/), and here it draws a sharp edge around chance.
 
-**Check.** The two exercises agree: noise of a fixed power is a point chosen by lot in a ball, and both say that it lies on the skin ✓.
+**Check.** A point chosen by lot in a ball and a push by a bell curve in each value are two kinds of chance. In many dimensions both end on a skin, the first for want of room inside, the second because so many squares add up ✓.
 
 **Answer:** (a) nN and N√(2n); (b) 1/√(2n); (c) 16 %, 0.9 %, 0.026 %; (d) a sharp skin with the radius √(nN)
 
@@ -686,7 +686,7 @@ Now comes the drawing on which our whole world of phones rests. All that may arr
 **16.** One division, and the most famous formula of the subject is there.
 
 - (a) Divide the two volumes, and find the largest possible number M of signals. (It is his (21).)
-- (b) M different signals carry log₂ M binary digits, and they take T seconds. Derive C = W log₂((P + N)/N). What has become of T?
+- (b) M different signals carry log₂ M binary digits, and they take T seconds. Derive C = W log₂((P + N)/N), his (22). What has become of T?
 - (c) A telephone line lets through 3,000 hertz, and the signal is 1,000 times as strong as the noise. How many binary digits a second are possible?
 - (d) What brings more: twice the power, or twice the band? (A wider band collects twice as much noise.)
 - (e) The dots in the picture do not fill the circle. So is (22) proved only as an upper bound? What is still missing for the theorem?
@@ -700,7 +700,7 @@ $$M\le\left(\sqrt{\frac{P+N}{N}}\right)^{2TW}=\left(\frac{P+N}{N}\right)^{TW}$$
 
 (b) log₂ M = TW log₂((P + N)/N). Divided by T it is **W log₂((P + N)/N)**. T has cancelled. Twice the time gives twice as many dimensions, and in each of them the same number of steps fit. *The ratio of the radii says how many steps can be told apart in one value, and 2W says how many values come in a second.*
 
-(c) 3,000 · log₂ 1,001 = 3,000 · 9.967 = **29,900**. The modems for voice lines came to a stop at 33,600, after more than thirty years of hard work, and on lines that were a little better than this one.
+(c) 3,000 · log₂ 1,001 = 3,000 · 9.967 = **29,900**. The modems for voice lines came to a stop at 33,600, after more than thirty years of hard work, and on lines that were a little better than this one. (The 56,000 on later boxes is no counterexample. It held only for the way to the house, and only because the provider at the other end was connected digitally. So a part of the noise did not arise at all.)
 
 (d) Twice the power: 3,000 · log₂ 2,001 = 32,900, that is **10 % more**. Twice the band: 6,000 · log₂ 501 = 53,800, that is **80 % more**. *Power stands inside the logarithm, and the band in front of it.* As long as the signal is much stronger than the noise, one should buy band.
 
@@ -720,7 +720,7 @@ A decibel (dB, he writes db) is a way to write ratios: ten times the ratio is 10
 
 **17.** You are going to recalculate his figure with one line.
 
-- (a) Let the steps be d apart. The noise has the standard deviation √N. The bell curve has the share 10⁻⁵ beyond 4.265 standard deviations. How large must d be?
+- (a) Let the steps be d apart. The noise has the standard deviation √N. On each side, the bell curve has the share 10⁻⁵ beyond 4.265 standard deviations. How large must d be?
 - (b) Take b = 2, the voltages +d/2 and −d/2. Which ratio P/N is needed? How many binary digits per second and hertz are sent? Which P/N would be enough for this by Shannon's formula? Give the gap in dB.
 - (c) For b equal steps, lying evenly around 0, the mean square is d²(b² − 1)/12. Test it with −3, −1, 1, 3. Then show that the gap is the same for each b.
 - (d) A step in the middle can be misread to both sides. What does this change?
@@ -776,7 +776,7 @@ So no plan at all. One throws M points into the ball, blindfold, and gives a cop
 
 $$\begin{aligned} \left(\frac{h}{\sqrt P}\right)^{2TW}&=\left(\sqrt{\frac{N}{P+N}}\right)^{2TW} \\[8pt] &=\left(\frac{N}{P+N}\right)^{TW} \end{aligned}$$
 
-(d) At most M times as large, $$M\left(\tfrac{N}{P+N}\right)^{TW}$$ in all. (Chances of several mishaps add up at most.) To keep this below a small number ε, take $$M=\varepsilon\left(\tfrac{P+N}{N}\right)^{TW}$$ points. That is the number in (21), only with the factor ε. *Counting from above, "no more can fit", and counting from below, "by lot so many fit", lead to the same number.* And the factor ε costs hardly anything: in log₂ M/T it is log₂ ε/T, and this goes to 0 when T grows.
+(d) At most M times as large, $$M\left(\tfrac{N}{P+N}\right)^{TW}$$ in all. (Chances of several mishaps add up at most.) This holds for noise of exactly its usual length, at exactly a right angle. The messages for which that fails come on top. By Problem 14 they become as rare as one likes when T grows, but for a short message they are the larger part. To keep this below a small number ε, take $$M=\varepsilon\left(\tfrac{P+N}{N}\right)^{TW}$$ points. That is the number in (21), only with the factor ε. *Counting from above, "no more can fit", and counting from below, "by lot so many fit", lead to the same number.* And the factor ε costs hardly anything: in log₂ M/T it is log₂ ε/T, and this goes to 0 when T grows.
 
 (e) If the mean of the error over all codes is below ε, then not all of them can lie above it. So **at least one code is better than ε**. He proves that it exists, and he does not name it. It is the same trick as in [Paper Lab 14](/math/probability-and-statistics/paper-lab/), with the code of 1948.
 
@@ -791,7 +791,7 @@ So the old bargain is dead. One need not speak more slowly to be understood bett
 **19.** W = 3,000 hertz and P/N = 3.
 
 - (a) How large is C?
-- (b) One sends 5,400 binary digits a second and wants an error in at most one of a million messages. How long must a message be? Use the bound of Problem 18 (d), with $$M=2^{RT}$$ for the rate R.
+- (b) One sends 5,400 binary digits a second and wants an error in at most one of a million messages. How long must a message be at least? Use the bound of Problem 18 (d), with $$M=2^{RT}$$ for the rate R. Then ask Problem 14 whether the noise of so short a message really has a sharp length.
 - (c) How many signals does the list have on which the receiver looks for the nearest one? Compare with the number of atoms in the part of the universe that we can see, about 2²⁶⁶.
 - (d) Do the same for 5,940 digits a second, 99 % of C.
 - (e) At the end of the proof stands a strange remark: "We can also send *at* the rate C with arbitrarily small ε, since the extra binary digits need not be sent at all, but can be filled in at random at the receiver." How many of the digits are wrong if one sends 99 % and fills in the rest by tossing a coin?
@@ -801,17 +801,17 @@ So the old bargain is dead. One need not speak more slowly to be understood bett
 
 (a) C = 3,000 · log₂ 4 = **6,000** digits a second.
 
-(b) By the definition of C, $$\left(\tfrac{P+N}{N}\right)^{TW}=2^{CT}$$. So the bound is $$2^{RT}\cdot2^{-CT}=2^{-(C-R)T}$$, and it should be $$10^{-6}=2^{-19.93}$$ or less. With C − R = 600: T = 19.93/600 = **33 thousandths of a second**. That is nothing. Nobody notices such a delay on the telephone.
+(b) By the definition of C, $$\left(\tfrac{P+N}{N}\right)^{TW}=2^{CT}$$. So the bound is $$2^{RT}\cdot2^{-CT}=2^{-(C-R)T}$$, and it should be $$10^{-6}=2^{-19.93}$$ or less. With C − R = 600: T = 19.93/600 = **33 thousandths of a second**. *Now test the assumption.* In this time fall only n = 2TW = 199 values. By Problem 14 the sum of their squares scatters by √(2/199), that is 10 %. If the noise happens to be 21 % stronger than usual, the limit for this one message is 3,000 · log₂(1 + 3/1.21) = 5,400, and the message is lost. That is only two standard deviations, so it happens to about 2 messages in 100, and not to one in a million. So 33 milliseconds are a lower limit and no more. The full calculation, which counts the scatter, gives about ten times as much, a third of a second.
 
 (c) RT = 5,400 · 0.0332 = 179 digits, so **M = 2¹⁷⁹** signals. No store can hold such a list, and no machine can go through it. It is less than the number of atoms, but it is no comfort.
 
-(d) C − R = 60, so T = **0.33 seconds**, and RT = 1,973. The list has **2¹⁹⁷³** entries, far more than there are atoms. *The nearer to C, the longer the message, and the list grows with the power of it.*
+(d) C − R = 60, so T = **0.33 seconds**, and RT = 1,973. The list has **2¹⁹⁷³** entries, far more than there are atoms. *The nearer to C, the longer the message, and each further digit doubles the list.* (Here too the bound is only a lower limit. The scatter falls like 1/√n, and it must now fit into a gap that is ten times smaller. So the true time is about a hundred times the true time in (b), more than half a minute.)
 
 (e) 1 % of the digits is guessed, and half of the guesses are wrong. So **0.5 %** of all digits. It is legal, and a bit of a lawyer's trick: "arbitrarily small" is true if one takes 99.99 % instead of 99 %.
 
-**Check.** The delay is ten times as long when the distance from C is ten times smaller ✓.
+**Check.** In the bound the delay is ten times as long when the distance from C is ten times smaller ✓. The scatter makes it a hundred times.
 
-**Answer:** (a) 6,000; (b) 33 ms; (c) 2¹⁷⁹; (d) 0.33 s and 2¹⁹⁷³; (e) 0.5 %
+**Answer:** (a) 6,000; (b) 33 ms by the bound, really about ten times as long, because the noise scatters; (c) 2¹⁷⁹; (d) 0.33 s and 2¹⁹⁷³ by the bound, really much longer; (e) 0.5 %
 
 </details>
 
@@ -884,7 +884,7 @@ The method is called ADSL, and it is Shannon's sentence word for word: divide th
 - (a) How far up does the band go?
 - (b) In one band the signal arrives 1,000 times as strong as the noise. In each of the 4,000 rounds a second it carries one complex number, that is two real ones. How many digits could it carry in a round at most?
 - (c) A real device with simple steps needs 6 times the power of the ideal one (Problem 17). How many whole digits remain?
-- (d) At most 15 digits per round are allowed for one band. Which P/N does that need?
+- (d) At most 15 digits per round are allowed for one band. Which P/N does the real device of (c) need for that?
 - (e) On some evening 100 bands carry 10 digits each, 80 bands 6, and 50 bands 2. The rest lies under radio stations or is needed for the telephone. How fast is the connection?
 
 <details class="check" markdown="1">

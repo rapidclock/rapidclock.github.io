@@ -186,7 +186,7 @@ $$S(x) = \int_0^x \frac{\sin 2Nt}{2\sin t}\,dt$$
 
 **Why the top is flat.** Take any place x between 0 and 90°, and compare it with 90°. The difference of the two heights is the integral from x to π/2. In it sin 2Nt swings very fast, and 1/(2 sin t) hardly changes meanwhile. Hills and valleys nearly cancel. Integration by parts turns this into a number. Integrate the fast wave, which brings 1/(2N):
 
-$$\begin{aligned} & \int_x^{\pi/2} \frac{\sin 2Nt}{2\sin t}\,dt = \left[-\frac{\cos 2Nt}{2N}\cdot\frac{1}{2\sin t}\right]_x^{\pi/2} \\[10pt] & \quad + \frac{1}{2N}\int_x^{\pi/2}\cos 2Nt\cdot\left(\frac{1}{2\sin t}\right)'dt \end{aligned}$$
+$$\begin{aligned} & \int_x^{\pi/2} \frac{\sin 2Nt}{2\sin t}\,dt \\[10pt] & \quad = \left[-\frac{\cos 2Nt}{2N}\cdot\frac{1}{2\sin t}\right]_x^{\pi/2} \\[10pt] & \quad + \frac{1}{2N}\int_x^{\pi/2}\cos 2Nt\cdot\left(\frac{1}{2\sin t}\right)'dt \end{aligned}$$
 
 Now collect the ends and the rest:
 

@@ -97,7 +97,7 @@ Must we now learn to differentiate again? No. Look back at how the product rule 
 | $$f\,g$$ | $$f'g + fg'$$ |
 | $$f(g(z))$$ | $$f'(g(z))\,g'(z)$$ |
 
-For the exponential use $$e^{z+h} - e^z = e^z(e^h - 1)$$ and $$e^h = 1 + h + \tfrac{h^2}{2} + \dots$$, which holds for every complex h. Then sin z and cos z follow, because they are made of exponentials (lesson 7.7).
+For the exponential use $$e^{z+h} - e^z = e^z(e^h - 1)$$ and $$e^h = 1 + h + \tfrac{h^2}{2} + \dots$$, which holds for every complex h. Then sin z and cos z follow, because they are made of exponentials (lesson 7.7). And ln z follows from $$e^{\ln z} = z$$: by the chain rule z · (ln z)′ = 1.
 
 *Whoever can differentiate a formula in x can differentiate the same formula in z.* The new question is only whether it *is* a formula in z.
 
@@ -123,7 +123,7 @@ So $$z = -0.318 + 1.337i$$. Read it.
 - *The imaginary part.* The zigzag goes on by 1.337 in one delay of 3 seconds. A full swing is 2π, so it takes 2π/1.337 = 4.7 delays, or 14 seconds.
 - *The real part.* It is negative. In one delay the zigzag shrinks to $$e^{-0.318} = 0.73$$, and in a full swing to $$e^{-0.318\cdot4.7} = 0.22$$.
 
-The boat calms down. Half a metre to the right after 6 seconds, a quarter of a metre to the left after 13, a tenth to the right after 20. (The mirror number $$-0.318 - 1.337i$$ is a solution too, and the two together make a real swing, as in lesson 7.9. There are endlessly many others. They all have a real part below −2, so they are gone after a few seconds.)
+The boat calms down. Half a metre to the right after 6 seconds, a quarter of a metre to the left after 13, a tenth to the right after 20. (The mirror number $$-0.318 - 1.337i$$ is a solution too, and the two together make a real swing, as in lesson 7.9. There are endlessly many others. They all have a real part below −2, so they are gone after a few seconds. The next one is $$-2.06 + 7.59i$$. Newton's walk does not tell you that. *It finds one solution near the place where you started, and it is silent about the rest.* One other solution with a positive real part, and the boat would end in the reeds. Lesson 18.7 proves that there is none.)
 
 If Tam knew this, Tam would not push harder when nothing happens. Problem 7 shows what happens to those who do, and how much is just right.
 
@@ -221,7 +221,7 @@ How much it ties them, we can only hint at now. On the real line a function can 
 
 $$\begin{aligned} & fg + (f'g + fg')\,h \\[4pt] & \quad + (\text{terms with } r,\ s \text{ and } h^2) \end{aligned}$$
 
-Subtract fg and divide by h. In the last bracket each term divided by h still goes to 0, because $$\lvert r/h\rvert$$ and $$\lvert s/h\rvert$$ do, whatever the direction of h. What remains is f′g + fg′. The only thing that is used is that the size of a product is the product of the sizes. That holds for complex numbers as for real ones. The chain rule is the same: g(z + h) is g(z) plus the small arrow g′h, and f turns and stretches this small arrow by f′(g(z)). *One turning after the other is a product.*
+Subtract fg and divide by h. In the last bracket each term divided by h still goes to 0, because $$\lvert r/h\rvert$$ and $$\lvert s/h\rvert$$ do, whatever the direction of h. What remains is f′g + fg′. Two things are used: the size of a product is the product of the sizes, and a sum of arrows is never longer than all of them together. Both hold for complex numbers as for real ones. The chain rule is the same: g(z + h) is g(z) plus the small arrow g′h, and f turns and stretches this small arrow by f′(g(z)). *One turning after the other is a product.*
 
 **The two equations, both ways.** Suppose f has a slope. Then the quotient may be asked to the east and to the north, both answers are f′(z), and b = ia follows. Now suppose that b = ia holds, and that $$u_x, u_y, v_x, v_y$$ exist around the place and are continuous there. Then the total differential is right for u and for v with misses that are small when compared with $$\lvert h\rvert$$ (lesson 13.2). So
 
@@ -276,7 +276,7 @@ And 3.4 + 2.3 = 5.7. The tape measure is right, and the receiver is right. *It d
 
 {% include figure.html name="dc-sub" caption="By how many metres the box seems to be further away, for each frequency. A pure delay would be a level line. This filter comes close to it, below its border at 80 hertz." %}
 
-**Close.** Test it without a derivative. H at 39 hertz has the angle −84.25°, at 41 hertz −89.02°. That is 4.77° for two hertz, or 0.0416 for each hertz in radians ✓. And what if Jona trusts the tape and types in 3.4? At 80 hertz s = i, so N = √2 i, N² = −2 and H = −½. The box swings exactly the wrong way round at the border, where the front loudspeakers play the same tone. They pull while it pushes, and the bass gets thin.
+**Close.** Test it without a derivative. H at 39 hertz has the angle −84.25°, at 41 hertz −89.02°. That is 4.77° for two hertz, or 0.0416 for each hertz in radians ✓. And what if Jona trusts the tape and types in 3.4? At 80 hertz s = i, so N = √2 i, N² = −2 and H = −½. The box swings exactly the wrong way round at the border. If the front loudspeakers play the same tone without a filter, they pull while it pushes, and the bass gets thin. With 5.7 they wait 0.0066 seconds, that is 0.53 of a turn at 80 hertz, and both push together again, or nearly.
 
 *One derivative has given two answers, how late and how much weaker.* For a function of a real letter we would have needed two real functions and two derivatives. Here they come in one packet.
 
@@ -345,7 +345,7 @@ At x = 0, y = 1: $$u_x = 1+\tfrac12\cos0\,\cosh1 = 1.77$$ and $$v_x = -\tfrac12\
 
 **Answer:** Round, 1.77 millimetres, not turned, and readable.
 
-**Close.** Because sin(x + iy) = sin x cosh y + i cos x sinh y (lesson 7.8), this effect is $$z+\tfrac12\sin z$$, and $$1+\tfrac12\cos z$$ is its slope. *Whoever types formulas in z cannot spoil a coin.* So Mio may take any formula in z, work out its two parts, and type them in.
+**Close.** The sine of a sum, with cos iy = cosh y and sin iy = i sinh y (lesson 7.8), gives sin(x + iy) = sin x cosh y + i cos x sinh y. So this effect is $$z+\tfrac12\sin z$$, and $$1+\tfrac12\cos z$$ is its slope. *Whoever types formulas in z cannot spoil a coin.* So Mio may take any formula in z, work out its two parts, and type them in.
 
 {% include figure.html name="dc-coins" caption="What the four effects make of the same coin. The sizes are adapted. Only (a) and (d) can be read, and only (b) is an egg." %}
 
@@ -467,7 +467,7 @@ The function has no value, and so no slope, where z² = −1, that is at i and a
 
 Always the same question: is the north arrow b = $$u_y+i\,v_y$$ equal to i times the east arrow a = $$u_x+i\,v_x$$?
 
-(a) a = 2x + 1 + 2yi, b = −2y + (2x + 1)i = ia ✓ everywhere. With y = 0 the map is x² + x, so it is z² + z.
+(a) a = 2x + 1 + 2yi, b = −2y + (2x + 1)i = ia ✓ everywhere. Which function is it? With y = 0 the map is x² + x, so try z² + z. Its two parts are x² − y² + x and 2xy + y ✓.
 
 (b) a = 1 + i, b = 1 − i. But ia = i − 1 = −b. A mirror: f = (1 + i)$$\bar z$$. No slope anywhere.
 
@@ -590,7 +590,7 @@ $$f(z) = z + c\,e^{-z} = 0$$
 
 (a) f′ = 1 − c e⁻ᶻ = 0 says c e⁻ᶻ = 1. Put this into f = 0: z + 1 = 0, so z = −1. Then c = e⁻¹ = 0.368. For a smaller c there are two real solutions, one above −1 and one below.
 
-(b) $$i\omega+c\,e^{-i\omega} = 0$$, that is iω + c cos ω − ic sin ω = 0. The real part says cos ω = 0, so ω = π/2. The imaginary part says ω = c sin ω = c. So c = π/2 = 1.571.
+(b) $$i\omega+c\,e^{-i\omega} = 0$$, that is iω + c cos ω − ic sin ω = 0. The real part says cos ω = 0, so ω = π/2 or 3π/2 or 5π/2 and so on. The imaginary part says ω = c sin ω. With π/2 this is c = π/2 = 1.571. With 3π/2 c would be negative, and with 5π/2 it would be 7.85. Tam pushes harder and harder and comes to the smallest one first: c = ω = π/2.
 
 (c) 2π/(π/2) = 4 delays.
 
@@ -614,7 +614,7 @@ So z ≈ 0.0565 + 1.604i. A full swing takes 2π/1.604 = 3.92 delays, and in thi
 
 - (a) F = F₁ + iF₂ with a positive F₂. What does F₂ do?
 - (b) To set up the instrument somebody fills in dry plastic beads, which swallow nothing. ε grows by 0.10, and F falls by 4.0 megahertz. What is the slope of F? Why is one measurement with a *real* change enough?
-- (c) The grain changes ε by 0.25 − 0.03i. By how much does the ringing get lower, and after what time has it died down to $$\tfrac1e$$?
+- (c) The empty pipe loses so little that we may take its F as real. The grain changes ε by 0.25 − 0.03i. By how much does the ringing get lower, and after what time has it died down to $$\tfrac1e$$?
 - (d) The grain may lie loosely or be shaken down. Then ε changes by p · (0.25 − 0.03i), with an unknown p. Which quantity does not depend on p?
 - (e) When would this fail?
 
@@ -667,7 +667,7 @@ So $$\lvert A\rvert = \sqrt{1.25} = 1.118$$ and $$\lvert B\rvert = 0.5$$. The eg
 
 $$r\,s' + i\,r\,s\,\varphi' = 0$$
 
-Real and imaginary parts: s′ = 0 and φ′ = 0. So s and φ are constant, and S only turns and stretches the whole picture. *A swirl that looks the same on all sides spoils every coin.*
+Real and imaginary parts: s′ = 0 and φ′ = 0. So s and φ are constant, and S only turns and stretches the whole picture. *A swirl that looks the same on all sides spoils each coin that lies where the turning or the stretching changes with r.*
 
 (d) Write z = $$r\,e^{i\theta}$$. Then (1 + 0.5i)(ln r + iθ) has the real part ln r − 0.5θ and the imaginary part θ + 0.5 ln r. The angle grows with ln r: that is the swirl. But the size is $$r\,e^{-0.5\theta}$$, and it depends on θ. Once round, the picture has shrunk to $$e^{-\pi} = 0.043$$. *It does not close. There is a seam from the centre to the edge,* where a large picture meets a small one. The next lesson shows a picture in which this seam has been made to disappear.
 
@@ -679,7 +679,7 @@ Real and imaginary parts: s′ = 0 and φ′ = 0. So s and φ are constant, and 
 
 </details>
 
-**10.** *The car at the end of the cable.* A farm hangs on a long cable. At its beginning there are 230 volts, and the cable has the resistance Z = 0.5 + 0.2i ohms. A car is being charged, and it takes P = 7,400 watts. The voltage U at the farm is a complex number, because the cable also shifts the swing. For alternating current the power is $$U\bar I$$, and the current is I = (230 − U)/Z. So
+**10.** *The car at the end of the cable.* A farm hangs on a long cable. At its beginning there are 230 volts, and the cable has the resistance Z = 0.5 + 0.2i ohms. A car is being charged, and it takes P = 7,400 watts. The voltage U at the farm is a complex number, because the cable also shifts the swing. For alternating current the power is the real part of $$U\bar I$$ (lesson 7.9). A charger takes its current in step with the voltage, so here $$U\bar I$$ is real, and it is P itself. The current is I = (230 − U)/Z. So
 
 $$F(U) = U\,(230-\bar U) - P\,\bar Z = 0$$
 
@@ -706,7 +706,11 @@ So −230$$\bar h$$ = 3,700 − 1,480i, $$\bar h$$ = −16.1 + 6.4i and h = −1
 
 (d) $$\lvert 212.4-6.4i\rvert$$ = 212.5 volts, allowed. $$\lvert 190.2-12.9i\rvert$$ is about 191 volts, not allowed: lamps get dim and motors hot. The second car has to wait until night, or both charge with half the power.
 
-(e) $$\lvert230-\bar U\rvert = \lvert U\rvert$$. *As much voltage is lost on the way as arrives.* Beyond this no solution exists. If one takes still more current, more is lost than won, and the power falls. This is the most that the cable can give, here about 25,500 watts. In a large network this is how a blackout begins: the voltage collapses because everybody wants to have more than the lines can carry.
+(e) $$\lvert230-\bar U\rvert = \lvert U\rvert$$. *As much voltage is lost on the way as arrives.* Beyond this no solution exists. The two parts of the equation show it. Write U = x + iy. The left side is 230U − $$\lvert U\rvert^2$$. The imaginary parts give 230y = −0.2P, and the real parts give 230x − x² − y² = 0.5P, or
+
+$$(x-115)^2 = 13{,}225-0.5P-y^2$$
+
+As long as the right side is positive, there are two solutions, one on each side of x = 115. At 25,400 watts it is still 37, at 25,500 watts it is −17, and no square is negative. Between the two it is 0. There x = 115, so U and 230 − U are equally long: that is the fold. If one takes still more current, more is lost than won, and the power falls. This is the most that the cable can give, here about 25,500 watts. In a large network this is one of the ways in which a blackout begins: the voltage collapses because everybody wants to have more than the lines can carry.
 
 {% include figure.html name="dc-cable" caption="The voltage at the farm against the power. For each power there are two solutions. The upper one is wanted. At the tip the map folds, and beyond it there is none." %}
 
@@ -858,7 +862,7 @@ The two answers differ, except for b = 0. *So there is no slope, not at one sing
 
 So CReLU wins clearly among the complex ones, and is as good as the real network. On the transcription of music and the prediction of speech, where the numbers come with an angle by nature, the deep complex networks were better than the real ones.
 
-Now set the two results side by side. zReLU has a slope nearly everywhere. CReLU has none in half of the plane. *The better behaved function is the worse one.* A slope makes the calculation shorter. It does not make the function useful. The authors knew this from the literature: it is "unnecessarily restrictive to limit oneself only to holomorphic activation functions". It is enough to know A *and* B.
+Now set the two results side by side. zReLU has a slope nearly everywhere. CReLU has none in half of the plane. *The better behaved function is the worse one.* But do not turn this into a rule: modReLU has no slope anywhere outside its dead zone, and it is the worst of all. The slope simply does not decide the order. A slope makes the calculation shorter. It does not make the function useful. The authors knew this from the literature: it is "unnecessarily restrictive to limit oneself only to holomorphic activation functions". It is enough to know A *and* B.
 
 **Read closely.** Three things.
 

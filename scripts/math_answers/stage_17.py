@@ -966,13 +966,13 @@ def _(a):
     dot = lambda p, q: sum(u * v for u, v in zip(p, q))  # noqa: E731
     fn, gn = [dot(f, u) for u in axes], [dot(g, u) for u in axes]
     kept = [sum(gn[i] * axes[i][k] for i in range(3)) for k in range(4)]
-    a(10, all(close(dot(axes[i], axes[j]), float(i == j), abs_=1e-12) for i in range(4) for j in range(4)) and rounds_to(root(dot(f, f)), "3.46") and close(dot(f, f) / 4, 3) and rounds_to(math.dist(f, g), "2.45") and close(math.dist(fn, gn), math.dist(f, g)) and _near(fn, [2, r8, 0, 0]) and _near(gn, [1, root(2), root(2), 1]) and _near(kept, [1.5, 1.5, -0.5, -0.5]) and rounds_to(math.dist(fn[:3], gn[:3]), "2.24"), says="(a) 3.46; E = 3, P = 3; (b) 2.45; (c) the constant, one cosine, one sine, and the fastest wave; (d) f = (2, 2.83, 0, 0) and g = (1, 1.41, 1.41, 1), length and distance stay as they were; (e) g becomes 1.5, 1.5, −0.5, −0.5, the distance falls to 2.24, and a filter never moves signals apart")
+    a(10, all(close(dot(axes[i], axes[j]), float(i == j), abs_=1e-12) for i in range(4) for j in range(4)) and rounds_to(root(dot(f, f)), "3.46") and close(dot(f, f) / 4, 3) and rounds_to(math.dist(f, g), "2.45") and close(math.dist(fn, gn), math.dist(f, g)) and _near(fn, [2, r8, 0, 0]) and _near(gn, [1, root(2), root(2), 1]) and _near(kept, [1.5, 1.5, -0.5, -0.5]) and rounds_to(math.dist(fn[:3], gn[:3]), "2.24"), says="(a) 3.46; E = 3, P = 3; (b) 2.45; (c) the constant, one cosine, one sine, and the fastest wave; (d) f = (2, 2.83, 0, 0) and g = (1, 1.41, 1.41, 1), length and distance stay as they were; (e) g becomes 1.5, 1.5, −0.5, −0.5, the distance falls to 2.24, and a filter that only removes or weakens waves never moves signals apart")
     # 11 the song
     n = 2 * 180 * 20000
     a(11, n == 7200000 and rounds_to(n**2 / 1e9 / 3600, "14") and rounds_to(2 * n * lb(n) / 1e9, "0.33") and rounds_to(n / (2 * lb(n)) / 1000, "158"), says="(a) 7.2 million; (b) 14 hours against a third of a second; (c) he only needs that lengths and distances do not change")
     # 12 two numbers in one
     mixed = lambda p, q: "".join(u + v for u, v in zip(p, q))  # noqa: E731
-    a(12, mixed("3141", "2718") == "32174118" and "33000000"[::2] == "3000" and "32999999"[::2] == "3999" and mixed("1999", "3000").startswith("139090") and mixed("2000", "3000").startswith("23000") and close(1 / 0.02, 50), says="(a) .32174118, take the digits in turn; (b) .3000 instead of .3999; (c) .2 is also .1999…, so the point has two z; (d) 50 strands, L ≈ 50, and the message is known 50 times more exactly; (e) now and then a wrong strand is taken, and the error jumps")
+    a(12, mixed("3141", "2718") == "32174118" and "33000000"[::2] == "3000" and "32999999"[::2] == "3999" and mixed("1999", "3000").startswith("139090") and mixed("2000", "3000").startswith("23000") and close(1 / 0.02, 50), says="(a) .32174118, take the digits in turn; (b) .3000 instead of .3999; (c) .2 is also .1999… and .3 is also .2999…, so the point has four z; (d) 50 strands, L ≈ 50, and the message is known 50 times more exactly; (e) now and then a wrong strand is taken, and the error jumps")
     # 13 balls of skin
     a(13, _all([(100 * (1 - 0.99**2), "2"), (100 * (1 - 0.99**3), "3"), (100 * (1 - 0.99**100), "63"), (100 * (1 - 0.99**1000), "99.996"), (100 * (1 - 0.5**0.001), "0.07")]), says="(a) 2 %, 3 %, 63 %, 99.996 %; (b) 0.07 % of the radius; (c) nearly exactly r; (d) in three dimensions the skin holds only 3 %, the effect comes with n")
     # 14 the noise has a length
@@ -997,7 +997,7 @@ def _(a):
     a(18, rounds_to(math.degrees(1 / root(6000)), "0.7") and close(root(p) * root(q) / 2, root(p + q) * h / 2) and close((h / root(p)) ** 2, q / (p + q)) and close(h, root(p) / 2), says="(a) the cosine is about 1/√n, which is 0.7° for n = 6,000; (b) h = √(PN/(P + N)), times √(2TW); (c) the ratio of the balls to the power 2TW; (d) below $$M\\left(\\tfrac{N}{P+N}\\right)^{TW}$$ in all, which allows $$M=\\varepsilon\\left(\\tfrac{P+N}{N}\\right)^{TW}$$ points, the bound (21) except for ε; (e) if the mean is below ε, one code must be, but he does not say which")
     # 19 the price of a code by lot
     c, need = 3000 * lb(4), lb(1e6)
-    a(19, close(c, 6000) and rounds_to(1000 * need / 600, "33") and rounds_to(5400 * need / 600, "179") and rounds_to(need / 60, "0.33") and rounds_to(5940 * need / 60, "1973") and close(100 * 0.01 / 2, 0.5), says="(a) 6,000; (b) 33 ms; (c) 2¹⁷⁹; (d) 0.33 s and 2¹⁹⁷³; (e) 0.5 %")
+    a(19, close(c, 6000) and rounds_to(1000 * need / 600, "33") and rounds_to(5400 * need / 600, "179") and rounds_to(need / 60, "0.33") and rounds_to(5940 * need / 60, "1973") and close(100 * 0.01 / 2, 0.5), says="(a) 6,000; (b) 33 ms by the bound, really about ten times as long, because the noise scatters; (c) 2¹⁷⁹; (d) 0.33 s and 2¹⁹⁷³ by the bound, really much longer; (e) 0.5 %")
     # 20 the price of one digit
     power, hiss = 1e-16, 4e-21
     wide = power / hiss

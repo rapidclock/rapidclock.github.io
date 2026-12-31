@@ -134,7 +134,7 @@ By looking at the *size* of the function, as if it were a landscape. Where $$\lv
 
 {% include figure.html name="ct-valleys" caption="The landscape of the size of e to the power iz², with lines of equal size: ½, 0.1 and 0.01. There are two valleys, to the north-east and to the south-west, and two hills. The roads along the axes run on the edge between them." %}
 
-1. **The ends stay fixed.** Only an end at infinity may be moved, and only within one valley, for only there does the connection cost nothing.
+1. **The ends stay fixed.** Only an end at infinity may be moved, and only within one valley, for only there does the connection cost nothing. (Devon's own road ran on the *edge* of the valley. There one has to check the connection by hand, as in Step 5.)
 2. **No nail between the old road and the new one.** Look for the nails *before* you move anything.
 3. **Go where the function stops turning.** Where it only gets smaller, all arrows point in the same direction, and the sum is easy.
 
@@ -168,7 +168,7 @@ Look at why it works. The number of squares grows as fast as their area shrinks.
 
 For rectangles the proof is the same. Now take a region without nails, for example a disc, and build an F for f. Choose a starting place, and let F(z) be the integral on the way *first east, then north* to z. The way *first north, then east* brings the same, for the difference is a rectangle.
 
-How does F change if you take a small step h? Look at the first way, and step to the north: F grows by about f(z) · h. Look at the second way, and step to the east: F grows by about f(z) · h as well. Both directions have the same answer f(z), so F has a slope, and it is f. *So every f with a slope is itself the slope of something*, as long as no nail is about. And then by lesson 18.3 every loop in this region brings 0, not only rectangles.
+How does F change if you take a small step h? Look at the first way, and step to the north: F grows by about f(z) · h. Look at the second way, and step to the east: F grows by about f(z) · h as well. Both directions have the same answer f(z). And f is continuous, because it has a slope. So the two questions are enough (lesson 18.1): F has a slope, and it is f. *So every f with a slope is itself the slope of something*, as long as no nail is about. And then by lesson 18.3 every loop in this region brings 0, not only rectangles.
 
 ### Where the nails come in
 
@@ -418,7 +418,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 - (a) What does each of the four sides bring?
 - (b) Add them up.
-- (c) On the right side the integral is far smaller than "largest size times length". How much smaller, and why?
+- (c) On the right side the integral is smaller than "largest size times length", although the size is the same everywhere on this side. How much smaller, and why?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -558,7 +558,7 @@ A sound that goes up to the board at the distance x from the middle, and down ag
 - (a) How much does each well take?
 - (b) Why does it not matter how the lines run, as long as the right wells are inside?
 - (c) A fourth line, round the whole field, gives 104. What does that mean?
-- (d) With how many further measurements can you find the place, at least roughly?
+- (d) How many further measurements do you need to find the place, up to a piece of about one thirtieth of the field?
 - (e) A line has the shape of an 8 and runs to the left round A and to the right round B. What does it give?
 - (f) It rains, and water seeps in everywhere. What goes wrong now?
 
@@ -717,7 +717,7 @@ Every loop is worth 6m + 10n, where m and n are its winding numbers.
 
 </details>
 
-**13.** How fast do the waves die out? In Stage 17 there was a rule: the smoother a function, the faster its transform $$\hat g(f)$$ falls. Now you can say it much more sharply. Suppose that g has a slope in the whole strip of the height a above and below the real axis, and that on each line in this strip the integral of $$\lvert g\rvert$$ is at most M.
+**13.** How fast do the waves die out? In Stage 17 there was a rule: the smoother a function, the faster its transform $$\hat g(f)$$ falls. Now you can say it much more sharply. Suppose that g has a slope in the whole strip of the height a above and below the real axis, that g dies out far to the left and far to the right in it, and that on each level line in this strip the integral of $$\lvert g\rvert$$ is at most M.
 
 - (a) Take f > 0. On the road at the height −b, with b < a, how large is $$e^{-2\pi ift}$$?
 - (b) Show that $$\lvert\hat g(f)\rvert \le M\,e^{-2\pi af}$$.
@@ -730,7 +730,7 @@ Every loop is worth 6m + 10n, where m and n are its winding numbers.
 
 (a) With t = x − ib: $$-2\pi if(x-ib) = -2\pi ifx-2\pi fb$$. The size is $$e^{-2\pi bf}$$, on the whole road.
 
-(b) There is no nail between the axis and this road, and the connections at the sides bring nothing if g dies out there. So $$\lvert\hat g(f)\rvert$$ is at most $$e^{-2\pi bf}$$ times the integral of $$\lvert g\rvert$$ on the new road, at most $$M\,e^{-2\pi bf}$$. This holds for every b < a, so it holds for a.
+(b) There is no nail between the axis and this road, and the connections at the sides bring nothing, because g dies out there. So $$\lvert\hat g(f)\rvert$$ is at most $$e^{-2\pi bf}$$ times the integral of $$\lvert g\rvert$$ on the new road, at most $$M\,e^{-2\pi bf}$$. This holds for every b < a, so it holds for a.
 
 (c) The nails are at i and −i, so the strip has the height **1**, and the rule promises $$e^{-2\pi f}$$. *That is exactly the true rate.* The nearest nail sets the speed.
 
@@ -770,7 +770,7 @@ $$I_h-I = \sum_{j\ne0}\int_{-\infty}^\infty w(x)\,e^{2\pi ijx/h}\,dx$$
 
 $$\lvert I_h-I\rvert \le \frac{2M}{e^{2\pi a/h}-1}$$
 
-M is a bound for the integral of $$\lvert w\rvert$$ on every line in the strip. *With half the distance, the error is not halved. It is squared.* The number of correct digits doubles.
+M is a bound for the integral of $$\lvert w\rvert$$ on every line in the strip. *With half the distance, the error is not halved. It is squared,* apart from a fixed factor. The number of correct digits doubles. (The bell does even better. It has no nail, so for a smaller h one may take a wider strip, and the number of correct digits grows fourfold: compare 2π/4 and 2π/8 in the table.)
 
 {% include figure.html name="ct-rule" caption="The bell and a wave that has the same value at every place where the rule looks. The rule cannot tell this wave from a constant." %}
 
@@ -780,11 +780,11 @@ $$I_h \approx 1+2e^{-\pi^2/h^2}$$
 
 With h = 2π/n that is 1 + 2$$e^{-n^2/4}$$. For n = 5 it is $$2e^{-6.25} = 0.0039$$, for n = 8 $$2e^{-16} = 0.00000023$$, and for n = 12 $$2e^{-36} = 0.00000000000000046$$. Compare with the table: *the errors agree, down to the sixteenth digit.*
 
-**Work it.** The oldest example is from Siméon Poisson, in the 1820s. An ellipse is 1/π long and 0.6/π wide, and its perimeter is
+**Work it.** The oldest example is from Siméon Poisson, in the 1820s. An ellipse is 1/π long and 0.8/π wide, and its perimeter is
 
 $$I = \frac{1}{2\pi}\int_0^{2\pi}\sqrt{1-0.36\sin^2\theta}\;d\theta$$
 
-Its value is 0.9027799278, but there is no antiderivative that one could write down. The rule with N places is simply the mean of N values. Find the mean for N = 4 and for N = 8 by hand. You need √0.82 = 0.905539. Then find the nails of the function. How high above the axis are they, and what does that say about the error?
+(The paper writes 0.6/π for the width. That is a slip. The width is √(1 − 0.36) = 0.8 times the length, and 0.6 is the eccentricity. An ellipse of the width 0.6/π would have the perimeter 0.8125.) The value of the integral is 0.9027799278, but there is no antiderivative that one could write down. The rule with N places is simply the mean of N values. Find the mean for N = 4 and for N = 8 by hand. You need √0.82 = 0.905539. Then find the nails of the function. How high above the axis are they, and what does that say about the error?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -819,7 +819,7 @@ since (3 + ⅓)/2 = 5/3. So the nails are at the height **ln 3 = 1.099**. The wa
 
 - "Often" in the first sentence is a word to stop at. When not? If the function has a corner, if it has ends that do not fit together, or if it dies out slowly. Look for the nails, and you know.
 - The ratio a/h is all that counts, the height of the strip compared with the distance of the places. If a paper finds *one* number on which everything depends, write it on the margin.
-- A theorem with a bound and a table with true errors are two different things. Put them side by side. Here the bound for N = 10 is 0.000000028, and the true error is eight times smaller.
+- A theorem with a bound and a table with true errors are two different things. Put them side by side. For the paper's example $$e^{\cos\theta}$$ the bound for N = 10 is 0.000000028, and the true error is eight times smaller.
 - If a simple rule works far too well, do not just be glad. Ask why. That question was worth 74 pages.
 
 ## In code

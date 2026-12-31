@@ -111,7 +111,7 @@ $$\begin{aligned} \int_0^1 t^2(1+i)^2\,(1+i)\,dt &= \frac{(1+i)^3}{3} \\[6pt] &=
 
 *First to the east, then to the north:* on the first part z = t, z′ = 1; on the second z = 1 + it, z′ = i.
 
-$$\begin{aligned} &\int_0^1t^2\,dt+\int_0^1(1+it)^2\,i\,dt \\[6pt] &\quad= \frac13+\left(\frac{(1+i)^3}{3}-\frac13\right) \end{aligned}$$
+$$\begin{aligned} &\int_0^1t^2\,dt+\int_0^1(1+it)^2\,i\,dt \\[6pt] &\quad= \frac13+\int_0^1\bigl(-2t+i\,(1-t^2)\bigr)\,dt \\[6pt] &\quad= \frac13-1+\frac23i = \frac{-2+2i}{3} \end{aligned}$$
 
 The same number. *Now take the mirror image $$\bar z$$ and go the same two ways.* Straight: $$\int_0^1t(1-i)(1+i)\,dt = 1$$. Over the corner: $$\int_0^1t\,dt+\int_0^1(1-it)\,i\,dt = \tfrac12+i+\tfrac12 = 1+i$$.
 
@@ -125,13 +125,13 @@ $$\boxed{\;\int_C F'(z)\,dz = F(\text{end})-F(\text{start})\;}$$
 
 for every path on which F has a slope everywhere. On a loop start and end are the same, so **the integral over a loop is 0 if the function is the slope of another one along the whole loop.**
 
-All powers have such an F. The slope of $$\frac{z^{n+1}}{n+1}$$ is zⁿ. That works for n = 2 and for n = 0. It also works for n = −2: the slope of −1/z is 1/z². *So even $$\oint\frac{dz}{z^2} = 0$$, although 1/z² explodes in the middle of the loop.* The loop never goes near the middle, and that is all that counts here.
+All whole powers have such an F. (A root has a seam, and so has its F, so it does not belong here.) The slope of $$\frac{z^{n+1}}{n+1}$$ is zⁿ. That works for n = 2 and for n = 0. It also works for n = −2: the slope of −1/z is 1/z². *So even $$\oint\frac{dz}{z^2} = 0$$, although 1/z² explodes in the middle of the loop.* The loop never goes near the middle, and that is all that counts here.
 
 It fails for a single power: **n = −1**, for n + 1 would be 0. The function whose slope is 1/z is the logarithm. And the logarithm does not come home.
 
 | f | $$\oint f\,dz$$ once round 0 |
 | --- | --- |
-| zⁿ, n ≠ −1 | 0 |
+| zⁿ, n a whole number, n ≠ −1 | 0 |
 | 1/z | 2πi |
 
 This short table is the machine room of the next five lessons. All that is left of a loop, in the end, is the part with 1/z.
@@ -322,7 +322,7 @@ Times π/2: **50.3 − 37.7i**, in centimetres per second times metres. The ring
 <details class="check" markdown="1">
 <summary>Part (e): the wind</summary>
 
-The mean of the four velocities is (8 + 0i)/4 = 2. So the wind pushes the surface to the east with **2 cm/s**. The mirror image of a fixed velocity is a fixed number c, and $$\oint c\,dz = 0$$. What comes in on one side goes out on the other.
+At two opposite places of the ring the whirl and the hole pull in opposite directions and with the same strength. So in the mean of the four velocities both cancel, and only what is the same everywhere is left. The mean is (8 + 0i)/4 = 2. So the wind pushes the surface to the east with **2 cm/s**. The mirror image of a fixed velocity is a fixed number c, and $$\oint c\,dz = 0$$. What comes in on one side goes out on the other.
 
 **Answer:** With 2 cm/s, and a constant gives 0 on every loop.
 
@@ -360,7 +360,7 @@ The program adds the winding numbers of all borders of a zone. Its rule is: *if 
 ## What people get wrong
 
 1. **Losing the step.** Somebody writes $$\int f(z(t))\,dt$$ and forgets z′(t). *How to notice:* put f = 1. Then the end minus the start must come out, and not the time that the walk has taken.
-2. **"A loop gives 0."** Or the other way round: *"there is a bad place inside, so it does not give 0."* Both are too quick. 1/z gives 2πi, 1/z² gives 0, and $$\bar z$$ has no bad place at all and does not give 0. *How to notice:* ask whether f is the slope of something along the *whole* loop.
+2. **"A loop gives 0."** Or the other way round: *"there is a bad place inside, so it does not give 0."* Both are too quick. 1/z gives 2πi, 1/z² gives 0, and $$\bar z$$ is infinite nowhere and still does not give 0. *How to notice:* ask whether f is the slope of something along the *whole* loop.
 3. **Adding up sizes.** The sum of $$\lvert f\rvert$$ · $$\lvert h\rvert$$ is only the most that the integral can be. For z² on the circle with the radius 1 it is 2π, and the integral is 0. *How to notice:* arrows that point in all directions cancel.
 4. **The direction of the walk.** The area comes out negative, or the winding number is −1. *How to notice:* say aloud which hand the inside is on. It must be the left.
 5. **Too large a step for an angle.** From one reading to the next somebody has gone more than half round you. The angle between −180° and 180° then takes the short way, which is the wrong one. *How to notice:* look at the largest angle in the list. Near 180° nothing is certain (Problem 6).
@@ -512,7 +512,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (a) The quotients have the angles 53.1°, 73.7°, 53.1°, 53.1°, 90° and 36.9°. The sum is 360°: **one round**.
 
-(b) 53.1°, −90°, 36.9°. The sum is **0**. A counter that only counts "the crank has passed the top" would have counted. The winding number is not deceived by rocking.
+(b) 53.1°, −90°, 36.9°. The sum is **0**. A counter that only counts "the crank has passed its starting place" would have counted. The winding number is not deceived by rocking.
 
 (c) From one reading to the next the crank must turn by less than half a round. Otherwise the short way is taken for the true one (lesson 17.7). With five readings a second that is less than 2.5 rounds a second, **150 rounds per minute**. For safety take ten readings a second.
 
@@ -551,7 +551,7 @@ The program can notice it: the size of the readings swings between 1 and 11, alt
 
 (d) The direction sways a little and comes back: **0**. So the program walks round every small square of the picture, and wherever the sum is not 0, there is something.
 
-(e) If you put two loops of the walk side by side, the common piece is walked in both directions and cancels. So the sum on the rim is the sum over all places inside: (number of loops − number of deltas) · 180° = 0. **There are as many loops as deltas.**
+(e) If you put two small round walks side by side, the common piece is walked in both directions and cancels. So the sum on the rim is the sum over all places inside: (number of loops − number of deltas) · 180° = 0. **There are as many loops as deltas.**
 
 **Check.** A whorl, where the ridges run in full circles, turns by 360°, for a circle turns once. It counts as two loops, and indeed one finds two deltas with it.
 
@@ -658,7 +658,7 @@ $$\begin{aligned} &50+5i,\ \ 120+10i,\ \ 120+80i, \\[4pt] &90+120i,\ \ 50+95i \e
 
 - (a) What is $$\oint\frac{p(z)}{z^{n+1}}\,dz$$, once to the left round 0?
 - (b) On the circle with the radius 1 write the integral as a mean over all directions.
-- (c) A computer takes only N places on the circle, $$w^k$$ with $$w = e^{2\pi i/N}$$. Show that it gets $$c_n+c_{n+N}+c_{n+2N}+\dots$$ instead of cₙ.
+- (c) A computer takes only N places on the circle, $$w^k$$ with $$w = e^{2\pi i/N}$$. Let n be smaller than N. Show that it gets $$c_n+c_{n+N}+c_{n+2N}+\dots$$ instead of cₙ.
 - (d) For p = 3 − 2z + z³ + 5z⁴, which value does it find for c₀ with N = 4, and with N = 5?
 - (e) Why were four corks enough in Example 2, although the field was not constant on the quarters?
 
@@ -784,7 +784,7 @@ and the share of the line is the angle under which you see the gap, divided by 3
 
 **What came out.** The cat got an inside. With the whole numbers replaced by numbers in between, the method then cuts space into small cells and decides for each of them, so that neighbouring cells agree as far as possible. For the cat all this took about half a minute on a computer of that time.
 
-It is also fast, and the reason is Step 4: *only the ends count.* If you stand outside the box round some part of the skin, then this part and any patch that closes its rim give 0 together. So the part may be replaced by the simplest patch over the same rim, with the opposite sign. A wrinkled ear with ten thousand triangles counts as much as a flat lid. The measured times grow like $$m^{0.94}$$ with the number m of triangles for the simple sum, and like $$m^{0.43}$$ with the lids. For a thousand times as many triangles that is 660 times as long, against 20 times.
+It is also fast, and the reason is Step 4: *only the ends count.* If you stand outside the box round some part of the skin, then this part and any patch inside the box that closes its rim give 0 together. So the part may be replaced by the simplest patch over the same rim, with the opposite sign. A wrinkled ear with ten thousand triangles counts as much as a flat lid. The measured times grow like $$m^{0.94}$$ with the number m of triangles for the simple sum, and like $$m^{0.43}$$ with the lids. For a thousand times as many triangles that is 660 times as long, against 20 times.
 
 {% include figure.html name="ip-chain-end" caption="From outside the box, a wrinkled chain and a straight line between its ends turn you by the same angle." %}
 
@@ -794,7 +794,7 @@ It is also fast, and the reason is Step 4: *only the ends count.* If you stand o
 
 *An arctangent forgets half of the circle.* Formula (3) is right, and yet a trap. The first side of Lior's zone turns you by 119.7°. The tangent of this is −1.75, and the arctangent of −1.75 is −60.3°. The function knows only angles between −90° and 90°. *A quotient has lost which of its two parts was negative.* Take a function that gets both parts, such as `atan2` or the phase of a complex number.
 
-*When one half is not the line.* The paper calls the rule w < 0.5 "an obvious first approach". Then why the trouble with the cells? Because parts of a skin may be there twice. "These shift the winding number range locally", and "This disqualifies simply thresholding the winding number for final segmentation". If a patch lies there twice, the numbers near it go up to 1½ and down to −½. It is Emery's playground again: *a sum of borders is only as good as the list of borders.*
+*When one half is not the line.* The paper calls the rule w < 0.5 "an obvious first approach". Then why the trouble with the cells? Because parts of a skin may be there twice. "These shift the winding number range locally", and "This disqualifies simply thresholding the winding number for final segmentation". If a patch lies there twice, the numbers near it go up to 1½ and down to −½. That alone would do no harm. But the patch adds its share at the gaps as well. Let the left half of our circle lie there twice. Then the number on the straight line across the gap is no longer 0.5 but 0.80, and it falls to one half only at 1.27, well outside. It is Emery's playground again: *a sum of borders is only as good as the list of borders.*
 
 **Four things for a reader.**
 

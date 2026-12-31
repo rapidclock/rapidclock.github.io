@@ -51,7 +51,7 @@ After five looks the arrow stands where it began. In truth it has made six turns
 
 Draw the true temperature into the chart, and you see how the trick works:
 
-{% include figure.html name="sa-fast" caption="The same dots with the true curve. The fast wave and the slow one meet exactly where the thermometer looks, and nowhere else do they agree for long." %}
+{% include figure.html name="sa-fast" caption="The same dots with the true curve. The fast wave and the slow one meet each time the thermometer looks. They also cross at other moments, but nobody looks there." %}
 
 To look at something again and again at equal distances is called **sampling**, and we call the number of looks in a unit of time the **sampling rate** F. Here F = 1/60 per minute. The time between two looks is 1/F. A false slow wave that comes about in this way is called an **alias**, and the whole phenomenon **aliasing**. An alias is a false name under which somebody goes.
 
@@ -83,7 +83,7 @@ The place of the first fold, F/2, is called the **Nyquist frequency**. Below it,
 
 Now all waves at once. Let g be any function, with the transform $$\hat g$$. What remains of $$\hat g$$ when only the values g(n/F) are left?
 
-In the last lesson a song was a row of small bangs. Here it is literally one. Each value of the list is a kick at its place n/F. Give it the strength g(n/F)/F, so that the sum of all kicks is as large as the area under g. The kick at the time n/F sends the arrow $$e^{-2\pi ifn/F}$$ into the picture of waves (lesson 17.4). So the list has the transform
+In the last lesson a song was a row of small bangs. Here it is literally one. Each value of the list is a kick at its place n/F. Give it the strength g(n/F)/F, the height times the distance of the looks, so that the sum of all kicks is about as large as the area under g. The kick at the time n/F sends the arrow $$e^{-2\pi ifn/F}$$ into the picture of waves (lesson 17.4). So the list has the transform
 
 $$\frac1F\sum_n g\bigl(\tfrac nF\bigr)\,e^{-2\pi ifn/F}$$
 
@@ -155,13 +155,13 @@ Then no slow wave fits the dots. The compressor does not vanish. But it appears 
 
 *An honest noise is better than a false melody.* If your looks come by themselves with a clock, ask what else in the house goes by a clock.
 
-The little brother of this trick is to take two different rates. A wave that is really there does not care how often you look. An alias moves. *If the frequency changes when you change the rate, it is false.*
+The little brother of this trick is to take two different rates. A wave that is really there does not care how often you look. An alias nearly always moves. *If the frequency changes when you change the rate, it is false.* The opposite is not certain. If Ellis strikes out every second value on the chart, the compressor makes 2.4 turns between two looks, 0.4 are seen, and the false wave still takes five hours. A list with some values left out knows nothing new. So the second rate must bring new moments, such as 45 minutes in place of 60.
 
 ### Step 8: Folding as a tool
 
 If a fast wave turns up slow and harmless, one can also do that on purpose. A **stroboscope** sends flashes that are nearly as fast as a machine turns. Then the machine seems to turn in slow motion, and one can watch how a belt flaps or a valve closes. Some oscilloscopes show a wave of a billion swings a second by looking only once in a thousand swings, each time a little later in the swing.
 
-And a radio can look at a signal of 100 million swings a second much less often than one would think. If one *knows* that all waves lie between 87.5 and 108 megahertz, then no wave there needs to have a partner elsewhere. The copies have only to fit into the gaps. *What counts is how broad the band is, and not how high it lies.* Problem 11 finds the smallest rate.
+And a radio can look at a signal of 100 million swings a second much less often than one would think. If one *knows* that all waves lie between 87.5 and 108 megahertz, then the other members of each family are silent. It is enough that no two waves *of the band* belong to the same family. In the picture of waves this means that the copies fit into the gaps. *What counts is how broad the band is, and not how high it lies.* Problem 11 finds the smallest rate.
 
 ## Where the formula comes from
 
@@ -190,6 +190,8 @@ Now take the way back, which has to run only from −F/2 to F/2:
 $$\begin{aligned} g(t) &= \int_{-F/2}^{F/2}\hat g(f)\,e^{2\pi ift}\,df \\[8pt] &= \sum_n g\bigl(\tfrac nF\bigr)\,\frac1F\int_{-F/2}^{F/2}e^{2\pi if(t-n/F)}\,df \end{aligned}$$
 
 The last integral with its factor is the mean of a turning arrow, and that is sinc(Ft − n). There is the theorem.
+
+And a wave that never ends, like that of the compressor? It does not die away, so the proof does not speak about it. Multiply it by sinc²(εt) with a tiny ε. Now it dies away, and in place of its line stands a narrow tent of the width 2ε. If the wave lies *below* the fold, then for small ε the whole tent does so too, and the formula holds. Then let ε go to 0. On the fold itself this does not work, and Step 5 has shown why.
 
 **And if the condition is not quite fulfilled?** In truth it never is. By the last problem of lesson 17.5 a function that begins and ends has waves of every frequency. So we need to know what a small rest beyond F/2 does. Build the function with the formula from the list. A wave $$\hat g(f)$$ beyond F/2 then causes two faults: it is missing at its own place, and it turns up at a wrong one. Each fault is at most as large as the wave itself. So
 
@@ -232,9 +234,9 @@ The cycles are 300 minutes divided by these numbers: 300, 75, 50, 33.3, 27.3, 21
 
 *Hang it up.* After two days the old logger shows a wave of seven and a half hours. So there really is no wave of five hours, because a true one would have stayed at five. The cycle is 50 minutes or 21.4 minutes, or a still faster one further down in the table.
 
-*One fact from outside.* The controller of the compressor allows at most two starts an hour, to protect the motor. So the cycle has at least 30 minutes, and only the 50 are left. Now one looks at the compressor, and only at it.
+*One fact from outside.* The controller of the compressor allows at most two starts an hour, to protect the motor. So a cycle takes at least 30 minutes, and only the one of 50 minutes is left. Now one looks at the compressor, and only at it.
 
-*How good are both loggers together?* Two frequencies fool both of them only if they differ by a multiple of 1/60 and at the same time by a multiple of 1/45. The smallest number that is both is 1/15. *For regular waves the two together are as good as one logger that looks every 15 minutes.* So everything slower than one turn in 30 minutes is settled.
+*How good are both loggers together?* Think of arrows first. Two of them fool both loggers only if their frequencies differ by a multiple of 1/60 and at the same time by a multiple of 1/45. The smallest number that is both is 1/15. *For arrows the two together are as good as one logger that looks every 15 minutes.* But a temperature has no direction, and that leaves a hole: one logger may see f and the other one −f. A cycle of 51.4 minutes makes 7/6 turns in 60 minutes and 7/8 turns in 45. The rests are 1/6 and −1/8, and so *both* charts show a wave of six hours. (Only the moments of the tops would not fit together, if both loggers go by the same clock.) So the test works in one direction only. *A wave that moves is false. A wave that stays is probably true*, and a third rate makes it safer.
 
 *And from now on?* Ellis wants to see slow changes: a warm night, a tired motor, a door that does not close well. A look every 10 minutes shows cycles down to 20 minutes with their true names. In the office one value an hour is enough. The mean of six looks multiplies the compressor's wave by
 
@@ -242,7 +244,7 @@ $$\frac{\sin(6\cdot0.2\pi)}{6\sin(0.2\pi)} = -\frac16$$
 
 because these six arrows are 0.2 turns apart, as with the bridge in the last lesson. The mean of *five* looks gives 0, since they are spread over exactly one cycle. So take five, or ten. And the bottle of water keeps away what is even faster, such as the two minutes of an open door.
 
-**Close.** Check: 50 and 21.4 minutes are 6/300 and 14/300 turns a minute, and together 20/300 = 1/15 ✓. Notice what did *not* help: a second thermometer beside the first one, with the same clock. It confirmed the false wave to a tenth of a degree. *Repeating a measurement protects you against accidents. Against an alias only a different rate helps.*
+**Close.** Check: 50 and 21.4 minutes are 6/300 and 14/300 turns a minute, and together 20/300 = 1/15 ✓. Notice what did *not* help: a second thermometer beside the first one, with the same clock. It confirmed the false wave to a tenth of a degree. *Repeating a measurement protects you against accidents. Against an alias only looks at other moments help.*
 
 ### Example 2: Your move. The helicopter that hangs from nothing
 
@@ -341,7 +343,7 @@ And do not trust a value because it is lively. The mains in Europe wanders a lit
 
 **"Two looks for each swing are enough."** Exactly two are not enough: the list depends on where you began. And a little more than two are enough only for the formula with the long arms, not for the eye. *How to notice:* dots joined by straight lines, and a height that swells and fades.
 
-**"Then we look twice as often, and it is over."** Doubling helps for sure only if it brings you beyond twice the fastest wave. Otherwise the alias moves to another place, and with bad luck to a worse one. *How to notice:* calculate the new place before you pay for the new device.
+**"Then we look twice as often, and it is over."** Doubling helps for sure only if it brings you beyond twice the fastest wave. Otherwise the alias moves to another place, with bad luck to a worse one, or it even stays: 19 swings look like 1 with 10 looks, and also with 20. *How to notice:* calculate the new place before you pay for the new device.
 
 **Confirming the false wave with a second device.** Two devices with the same clock have the same alias. It is then "confirmed twice". *How to notice:* everything agrees too well, even the phase. Take another rate or irregular looks.
 
@@ -548,7 +550,7 @@ The last two fractions together are 2t/(t² − 1), and 2/t − 2t/(t² − 1) =
 
 (d) The rate is 2,822.4 kilohertz. The lowest dangerous frequency is 2,822.4 − 20 = 2,802.4. There the cheap filter leaves 0.014. Three such stages in a row leave three millionths.
 
-(e) In the long list nothing has been folded yet. So now a filter in the *program* may do the steep work, removing everything from 24.1 on. After that one keeps only each 64th value. This second look also is a sampling, and before this one the filter comes in time.
+(e) In the long list nothing has been folded yet. So now a filter in the *program* may do the steep work, removing everything from 24.1 on. After that one keeps only every 64th value. This second look also is a sampling, and before this one the filter comes in time.
 
 **Check.** (d) 2802.4/40 = 70, and 1/70 = 0.0143 ✓.
 
@@ -596,7 +598,7 @@ The last two fractions together are 2t/(t² − 1), and 2/t − 2t/(t² − 1) =
 - (a) At which speed, in turns a minute, does the chuck seem to stand still?
 - (b) Nico sets 1,980 turns a minute. What does the chuck seem to do?
 - (c) What does one see at 3,000 turns a minute?
-- (d) The brightness of the tube is 1 + 0.9 cos(2π · 100t). A second tube hangs beside it, which gets its current from another phase, so that it flashes exactly between the flashes of the first one. What do both together give?
+- (d) The brightness of the tube is 1 + 0.9 cos(2π · 100t). A second tube hangs beside it. A small part in its wire lets its current come a quarter of a swing of the mains later, 5 milliseconds, so that it flashes exactly between the flashes of the first one. What do both together give?
 - (e) A tube has a second wave as well, 0.2 cos(2π · 200t). What do both tubes make of this one? How would three tubes on three phases do, each a third of a flash later?
 - (f) Old bulbs with a glowing wire flicker only by a few per cent. Why?
 
@@ -819,7 +821,7 @@ The second column is our calculation, and the others are from Table 6 of the pap
 
 **Read closely.** Three things.
 
-1. *The maximum makes waves itself.* The row at the beginning, 0, 0, 1, 1, has no wave with two pixels at all: 0 − 0 + 1 − 1 = 0. After the maximum there is one, with the size ¼. A maximum does not add, in the sense of the last lesson, and what does not add can make new waves. So it does not help to blur the photo at the beginning. The filter must stand *directly before the second look*. The author has tried out the other order as well, blur first and then the maximum, and it was worse.
+1. *The maximum makes waves itself.* The row at the beginning, 0, 0, 1, 1, has no wave with two pixels at all: 0 − 0 + 1 − 1 = 0. After the maximum there is one, with the size ¼. A maximum does not add, in the sense of the last lesson, and what does not add can make new waves. So it is not enough to blur the photo at the beginning. The filter must stand *directly before the second look*. The author has tried out the other order as well, blur first and then the maximum, and it was worse.
 2. *"Invariant again" is a large word.* With the best filter ResNet50 still gives two different answers for 8.7 of 100 pairs. Before it was 10.8. So a fifth of the disagreement is gone, and four fifths have stayed. You can name some reasons. The filters are short, and leave a quarter at the edge. The first layer was left as it was in most of the networks, because it would have cost too much computing time. And after each filter the next layer comes, cuts off everything below 0, and makes new fast waves.
 3. *Is it a surprise that it gets better?* The author calls it a "surprising, unexpected result, as low-pass filtering removes information". But keeping only each second value also removes half of the information, with or without a filter. The filter only decides *which* half. Without it the fast waves are not removed. They are laid on top of the slow ones, and spoil these as well. Even so, the gain is not guaranteed. When the network for the small pictures was trained with moved photos, it lost some right answers with the longer filters: 93.8 became 93.2.
 

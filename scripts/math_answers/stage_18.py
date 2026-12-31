@@ -176,12 +176,12 @@ def _(a):
     a(2, _near([half(z) for z in (0, 1, -1, 1j)], [-1, -1j, 1j, 0], 1e-12) and all(_same(half(1j * (1 + t) / (1 - t)), t) for t in (0.3j, -0.5, 0.2 - 0.7j)) and abs(half(2 + 3j)) < 1 < abs(half(2 - 3j)), says="(a) −1, −i, i, 0, and nearly 1. (b) The circle with the radius 1. (c) The inside, the outside. (d) $$z = i\\,\\tfrac{1+w}{1-w}$$.")
     spots = (1 + 1j, 0.4 - 0.7j, -1.2 + 0.3j)
     a(3, all(_same(z * z + 4j * z, complex(z.real**2 - z.imag**2 - 4 * z.imag, 2 * z.real * z.imag + 4 * z.real)) and _same(e(-z), complex(math.exp(-z.real) * math.cos(z.imag), -math.exp(-z.real) * math.sin(z.imag))) and _same(z**3, complex(z.real**3 - 3 * z.real * z.imag**2, 3 * z.real**2 * z.imag - z.imag**3)) for z in spots) and close(_bend(lambda x, y: x * x + y * y, 1, 2), 4, rel=1e-5), says="(a) z² + 4iz. (b) No. (c) $$e^{-z}$$. (d) z³. (e) 2 ln z, but the partner 2θ has a seam.")
-    a(4, all(close(abs(1 / (3 + 2 * t) - 0.6), 0.4) for t in around) and _same(1 / (3 + 2j), 0.2308 - 0.1538j, 1e-4) and close(1 / 0.6, 5 / 3), says="(a) 1 and 0.2. (b) Centre 0.6, radius 0.4. (c) To 1/3; 5/3 goes to the new centre. (d) On the right part, near 1, because one over z enlarges what is near 0.")
+    a(4, all(close(abs(1 / (3 + 2 * t) - 0.6), 0.4) for t in around) and _same(1 / (3 + 2j), 0.2308 - 0.1538j, 1e-4) and close(1 / 0.6, 5 / 3), says="(a) 1 and 0.2. (b) Centre 0.6, radius 0.4. (c) To 1/3; 5/3 goes to the new centre. (d) 315° of the 360°, the part round 1, because one over z enlarges what is near 0.")
     p, q, k = _middle(9, 2, 5)
     a(5, _near([p, q, k], [5.4, 15, 3], 1e-9) and _all([(math.log(4.5) / math.log(3), "1.369")]), says="(a) 2 and 12. (b) 5.4 and 15. (c) 3. (d) 37 %.")
     k = _middle(5, 1.5, 1.5)[2]
-    ohms, least = 75 * math.log(k) / math.log(5 / 1.5), math.exp(0.98 * math.log(5 / 1.5))
-    a(6, close(k, 3) and _all([(ohms, "68.4"), (100 * (75 - ohms) / (75 + ohms), "4.6"), (least, "3.254"), (math.sqrt(27.25 - 7.5 * (least + 1 / least)), "0.73")]), says="(b) 68.4 ohms. (c) 4.6 %. (d) 0.73 mm.")
+    ohms, least = 50 * math.log(k) / math.log(5 / 1.5), math.exp(0.98 * math.log(5 / 1.5))
+    a(6, close(k, 3) and _all([(ohms, "45.6"), (100 * (50 - ohms) / (50 + ohms), "4.6"), (least, "3.254"), (math.sqrt(27.25 - 7.5 * (least + 1 / least)), "0.73")]), says="(b) 45.6 ohms. (c) 4.6 %. (d) 0.73 mm.")
     a(7, close(2 * 1 / 4, 0.5) and close(2 * 0.25 / 4, 0.125) and close(2 * (0.5 / 4) ** (-1 / 3), 4) and close(2 * (0.0625 / 4) ** (-1 / 3), 8) and close(180 / 270, 2 / 3) and close(180 / 360 - 1, -0.5), says="(a) In proportion to r. (b) 0.5 and 0.125 m/s. (c) $$z^{2/3}$$, as $$r^{-1/3}$$. (d) 4 and 8 m/s. (e) $$r^{\\pi/\\alpha-1}$$; as $$1/\\sqrt r$$, without limit.")
     under = lambda x: 3 * math.acos(x / 10) / pi  # noqa: E731
     lift = lambda x, b=10: 3 / pi / math.sqrt(x * x - b * b)  # noqa: E731

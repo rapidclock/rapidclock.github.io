@@ -74,6 +74,8 @@ A real song has no beats. Cut it into pieces so short that each one is as good a
 
 $$(g*h)(t) = \int_{-\infty}^{\infty} g(u)\,h(t-u)\,du$$
 
+(And the bangs that come after the moment t? Their age is negative. A hall does not answer before it is asked, so h is 0 there, and they bring nothing.)
+
 You have met it twice already, in lesson 14.7, where it gave the density of a sum, and in lesson 15.5, where rain ran through a brook. Now it gets its own name and its own picture.
 
 Take a block of the length 1 and let it go through a thing whose answer is also a block of the length 1. Turn the second block round (one does not see that), and push it along. When the two do not touch, there is 0. Then they begin to overlap, and the overlap grows evenly. For one moment they lie exactly on top of each other: 1. Then it goes down again. Out comes a *tent*.
@@ -110,7 +112,7 @@ This is why the balloon works. And this is where you have to look when it does n
 | a shop | returns after a sale | it is Christmas |
 | a drug | its level in the blood | the liver is busy |
 
-Look at the last column. In each case one of the two properties has gone. A full hall is another hall than an empty one: coats swallow sound. So with the balloon one hears a choir in an *empty* church. That is a real limit of the project, and it is no fault of the calculation.
+Look at the last column. In each case one of the two properties has gone. With the drug it is the first: a liver that is busy does not break down twice as much when the dose is twice as large. With the others it is the second. (For a lens the "clock" is the place in the picture: a point at the rim must give the same spot as a point in the middle.) A full hall is another hall than an empty one: coats swallow sound. So with the balloon one hears a choir in an *empty* church. That is a real limit of the project, and it is no fault of the calculation.
 
 You can test a thing without knowing how it works. Give it a bang, and then a bang that is twice as strong. Then give it a bang tomorrow. If the answers are not twice as large, or not the same as today, then no impulse response will describe it. *Two bangs are a good measurement. Three are an honest one.*
 
@@ -144,7 +146,7 @@ What does it do to a wave? For a block around 0 the number is
 
 $$\hat h(f) = \text{sinc}(fT)$$
 
-where fT says how many swings fit into the piece over which you take the mean.
+where fT says how many swings fit into the piece over which you take the mean. (A block around 0 takes half of its days before the moment and half after it. The mean over the *last* T days is the same curve, only T/2 later. So the sizes are the same, and each arrow is turned back by fT/2 turns as well.)
 
 | swings in the piece | what is left |
 | --- | --- |
@@ -168,7 +170,7 @@ But look at the row with 1½. The number is *negative*. The wave has not only be
 
 A blurred picture is photographed with a second blurred camera. How blurred is it now?
 
-Take answers that are nowhere negative and have the area 1. Then they are densities, as in Stage 14, with a mean and a standard deviation. The convolution is the density of the sum. So
+Take answers that are nowhere negative and have the area 1. Then they are densities, as in Stage 14, with a mean and a standard deviation. If two random numbers are *independent* and have these densities, then the convolution is the density of their sum (lesson 14.7). For the blur this means: the first camera moves each grain of light by a random step, and the second one adds a step of its own. So
 
 > The means add, and the variances add: $$\sigma^2 = \sigma_1^2 + \sigma_2^2$$
 
@@ -299,7 +301,7 @@ $$\begin{aligned} \text{sinc}\tfrac{11}7 &= \frac{\sin(1.571\,\pi)}{1.571\,\pi} 
 <details class="check" markdown="1">
 <summary>Part (b): eleven arrows</summary>
 
-The days −5 to 5 give eleven arrows, each turned by 360°/7 = 51.4° against the one before. Their sum lies on the real axis, because the days on both sides are mirror images. By lesson 7.9 or by adding up:
+The days −5 to 5 give eleven arrows, each turned by 360°/7 = 51.4° against the one before. Their sum lies on the real axis, because the days on both sides are mirror images. By Step 9 of lesson 7.7 or by adding up:
 
 $$\begin{aligned} \frac1{11}\sum_{k=-5}^{5}\cos\frac{2\pi k}7 &= \frac{\sin(11\pi/7)}{11\sin(\pi/7)} \\[4pt] &= \frac{-0.975}{4.773} = -0.204 \end{aligned}$$
 
@@ -353,7 +355,7 @@ It is evening. A car hits a parked one and drives on. A camera at a petrol stati
 
 Here is one row of the picture, with 120 pixels. A dark stroke has the value 1, the background 0, and the camera adds noise with a standard deviation of 0.03. After the division the values go from −1.02 to 1.98. Of the 18 dark pixels only 13 are among the 18 darkest. It looks like snow.
 
-And there is a trap in the trap. The culprit tests the result: "I blur my picture again and compare it with the photo. It fits to 0.02 everywhere. So it is right."
+And there is a trap in the trap. Whoever has divided like this now tests the result: "I blur my picture again and compare it with the photo. It fits to 0.02 everywhere. So it is right."
 
 {% include figure.html name="cn-plate" caption="One row of the plate. From above: the truth, the photo, the plain division, and the careful one. The marks below the last two show where the true strokes are." %}
 
@@ -363,7 +365,7 @@ And why does the test succeed? The blur kills just those waves in which the rubb
 
 **How to notice.** Three signs. A quantity that must lie between 0 and 1 goes from −1 to 2. The result changes completely if you change the photo by a grain of noise: do it, and compare. And the *factors* tell you before you begin: print $$1/\lvert\hat h\rvert$$ for all waves, and look at the largest one.
 
-**The right way.** Divide carefully, as in Step 8, with $$\lvert\hat h\rvert^2 + r^2$$ below. The noise of a wave is about a tenth of a typical wave of the strokes, so r = 0.1. Where $$\hat h$$ is 0.9, we multiply by 0.9/(0.81 + 0.01) = 1.10, nearly the full 1.11. Where it is 0.026, we multiply by 0.026/(0.0007 + 0.01) = 2.4 in place of 38. Now all 18 dark pixels are the 18 darkest. (With other grains of noise it is sometimes 17.) The mean error, the root of the mean square, has fallen from 0.45 to 0.21, less than half.
+**The right way.** Divide carefully, as in Step 8, with $$\lvert\hat h\rvert^2 + r^2$$ below. The noise of a wave is about a tenth of a typical wave of the strokes, so r = 0.1. Where $$\hat h$$ is 0.9, we multiply by 0.9/(0.81 + 0.01) = 1.10, nearly the full 1.11. Where it is 0.026, we multiply by 0.026/(0.0007 + 0.01) = 2.4 in place of 38. Now all 18 dark pixels are the 18 darkest. (That was a little luck. With other grains of noise it is mostly 17, and sometimes 16 or 18.) The mean error, the root of the mean square, has fallen from 0.45 to 0.21, less than half.
 
 | r | mean error | fits the photo to |
 | --- | --- | --- |
@@ -384,7 +386,7 @@ Look at the last column. *The best picture is not the one that fits the photo be
 
 **Giving the result the length of the song.** The lengths add. *How to notice:* the last note breaks off instead of dying away, or the sum of what comes out is not the product of the two sums.
 
-**Letting the tail bite the head.** Who multiplies lists of waves on a computer calculates on a circle. The end of the last note sounds at the beginning, before anybody has sung. *How to notice:* there is something in front of the first note. The cure is to put enough zeros behind the song.
+**Letting the tail bite the head.** Whoever multiplies lists of waves on a computer calculates on a circle. The end of the last note sounds at the beginning, before anybody has sung. *How to notice:* there is something in front of the first note. The cure is to put enough zeros behind the song.
 
 **Losing the step.** A program adds up g · h over all samples. The integral is this sum *times the distance of the samples*. *How to notice:* you take twice as many samples, and the result is twice as large.
 
@@ -486,7 +488,7 @@ and each fraction is the transform of a decay. So $$e^{-t}-e^{-2t}$$ again.
 
 - (a) A bell with the spread 3 around 2, with a bell with the spread 4 around 5. Both have the area 1.
 - (b) sinc t ∗ sinc t. What does this say about smoothing with a sinc twice?
-- (c) cos 2πt with a block of the length 1 and the height 1. And with a block of the length ½ and the height 2?
+- (c) cos 2πt with a block of the length 1 and the height 1, with its middle at 0. And with a block of the length ½ and the height 2, also with its middle at 0?
 - (d) g ∗ (a kick at 2, minus a kick at 0).
 - (e) Show with the waves that (g ∗ h)′ = g′ ∗ h. Then find the slope of tent = block ∗ block without calculating the tent.
 
@@ -737,7 +739,7 @@ The next terms have n² below them. After the power n they still have an n below
 
 **Answer:** (b) $$\text{sinc}(f/\sqrt n)^n$$. (c) $$e^{-\pi^2f^2/6}$$ (d) The bell with σ² = 1/12. (e) Only area, mean and variance count. (f) 0.798.
 
-**Close.** Lesson 14.10 proved the central limit theorem by exchanging one part of the sum after the other, and used waves only for coins. Now the waves do it for every density with a variance, in three lines. *A convolution is a product, a product of many numbers near 1 is an exponential, and what is left in the exponent is f².*
+**Close.** Lesson 14.10 proved the central limit theorem by exchanging one part of the sum after the other, and used waves only for coins. Now the waves do it for every density with a variance, in three lines. (One step is taken on trust: if the transforms go to that of the bell for every f, then the chances go to those of the bell too. This is a theorem of Paul Lévy.) *A convolution is a product, a product of many numbers near 1 is an exponential, and what is left in the exponent is f².*
 
 </details>
 
@@ -747,7 +749,7 @@ The next terms have n² below them. After the power n they still have an n below
 - (b) So the time t acts like a convolution. With which bell? How wide is it?
 - (c) First the time $$t_1$$ goes by, then $$t_2$$. What does Step 7 say, and why must it be so?
 - (d) How wide is the blur after 100 years?
-- (e) Somebody measures the temperature in the borehole today and calculates back to the state 100 years ago. The measurement is good to 1 per cent of each wave. Which waves can be brought back?
+- (e) Somebody measures the temperature in the borehole today and calculates back to the state 100 years ago. The error of the measurement is as large as 1 per cent of what each wave was 100 years ago. Which waves can be brought back?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -846,7 +848,7 @@ The wave with three swings is gone. So 1.5 − 2 sin 2πx comes out. Now the poi
 
 And the fast waves that have been thrown away? The bend brings them back. 1.5 − 2 sin 2πx, cut off at 0, has two corners, and by lesson 17.1 corners are made of waves of every speed.
 
-**Work it.** How large is the network? In the text stands, for flat pictures: "We set $$k_{\max,j} = 16,\ d_v = 64$$ for the 1-d problem and $$k_{\max,j} = 12,\ d_v = 32$$ for the 2-d problems." So there are 12 waves in each direction and 32 channels, that is, 32 pictures side by side in each layer. And in Table 1 stands that the network FNO-2D has 414,517 numbers to learn. Do the two fit together?
+**Work it.** How large is the network? For flat pictures the text says: "We set $$k_{\max,j} = 16,\ d_v = 64$$ for the 1-d problem and $$k_{\max,j} = 12,\ d_v = 32$$ for the 2-d problems." So there are 12 waves in each direction and 32 channels, that is, 32 pictures side by side in each layer. And Table 1 says that the network FNO-2D has 414,517 numbers to learn. Do the two fit together?
 
 For each wave, R turns 32 channels into 32 channels. That makes 32 · 32 complex numbers, or twice as many real ones. In the first direction the waves run to the right and to the left, 12 each. In the second direction one half is enough, since the other half is its mirror image. Four layers:
 

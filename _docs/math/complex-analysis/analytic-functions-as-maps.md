@@ -86,6 +86,8 @@ $$T(z) = U\bigl(f(z)\bigr)$$
 
 Is T a resting temperature on the first sheet? U has a partner V, at least in a small piece round each point, so U is the real part of a function F with a slope. Then F(f(z)) has a slope as well, for the chain rule holds as ever (lesson 18.1). And T is its real part. *So T obeys Laplace's equation.*
 
+If T also has the right values on the rims, it is *the* answer, for there is no second one. Suppose that two resting temperatures had the same values on all rims. Their difference obeys Laplace's equation, too, and it is 0 on the rims. Inside, no place can be the highest or the lowest one (lesson 16.3). So the difference is 0 everywhere. (If the region goes on for ever, one must add that the temperature does not grow without limit far away.)
+
 > **The heat does not notice a map that has a slope.** Solve the problem where it is easy, and carry the answer back.
 
 Compare this with a map that has no slope. Squeeze the plane upright to one half. A pipe in the middle becomes an egg, the circles of equal temperature become eggs, and it looks like a perfectly good picture of heat round an egg. It is wrong. Between two eggs of this kind the gap is twice as wide at the sides as at the top, and the heat *would* notice.
@@ -94,11 +96,11 @@ Compare this with a map that has no slope. Squeeze the plane upright to one half
 
 A map is quickly written down. Before you trust the answer, look at three things.
 
-**The map needs a slope at every place of the region,** here at every place in the wool. A bar in the formula, or a place where it divides by 0, spoils everything.
+**The map needs a slope at every place of the region,** here at every place in the wool. A formula in which z and $$\bar z$$ are mixed, or a place where it divides by 0, spoils everything. (With $$\bar z$$ alone it is only a mirror and then a map with a slope. The heat does not mind a mirror.)
 
 **The region has to go to the region, not only the rim to the rim.** This is forgotten most often. If a map brings both circles where you want them, but sends some place in the wool to infinity, it is useless. So test one point from the inside.
 
-**Count how often the picture is covered.** The function z² takes z and −z to the same place. Such a map still gives a right temperature, if it fits on the rims. But one walk round the pipe on the first sheet has become two walks on the second, and the heat is counted twice. With a map that takes different places to different places you need not think about it.
+**Count how often the picture is covered.** The function z² takes z and −z to the same place. Such a map still gives a right temperature, if it fits on the rims. But one walk round the pipe on the first sheet has become two walks on the second. So the pipe on the first sheet loses twice as much as the ring on the second sheet, and whoever forgets this is wrong by a factor of 2. With a map that takes different places to different places you need not think about it.
 
 And what happens where the slope is **0**? There is nothing to turn and to stretch. For z² at the place 0 the change is not 2z·h, for that is 0. It is h². And h² has twice the angle of h. If the first piece of the change that is not 0 is $$c\,h^3$$, angles are three times as large.
 
@@ -132,7 +134,7 @@ $$w = \frac{z-2.5}{z-10}$$
 
 {% include figure.html name="mp-ratio" caption="The tube, the pipe and the two points p and q. From every place on the tube it is twice as far to q as to p. From every place on the pipe it is four times as far." %}
 
-We have tested two points of each circle. Test others:
+We have used only two points of each circle. That is enough. The places with a fixed ratio form a circle, and because p and q lie on the real axis, this circle is its own mirror image in the axis. So the two places where it cuts the axis are the ends of a diameter, and there is only one circle with a given diameter. Who does not trust this may test other places:
 
 | place | distance to p | distance to q | ratio |
 | --- | --- | --- | --- |
@@ -402,7 +404,7 @@ A partner with a seam is nothing to be afraid of. It is the sign that something 
 ## What people get wrong
 
 1. **"The middle goes to the middle."** Circles go to circles, so one thinks that their centres match. *How to notice:* take the two ends of a diameter. Under 1/z the circle through 1 and 5 goes to the circle through 1 and 0.2, with the centre 0.6. But 1/3 is not 0.6 (Problem 4).
-2. **Taking over the strength of the flow.** Temperatures of matching places are equal, so one writes down the same flow. *How to notice:* the slope of a temperature has a length in it, and lengths are not kept. The flow needs the factor $$\lvert f'\rvert$$. On the sunk pipe it differs by 9 from place to place.
+2. **Taking over the strength of the flow.** Temperatures of matching places are equal, so one writes down the same flow. *How to notice:* the slope of a temperature has a length in it, and lengths are not kept. The flow needs the factor $$\lvert f'\rvert$$. On the tube round the sunk pipe it is 9 times as large at one place as at another.
 3. **Any smooth function has a partner.** Somebody looks for the f with the real part x² + y². *How to notice:* Laplace first. Here $$u_{xx}+u_{yy} = 4$$, so there is no partner, and there is a source.
 4. **Subtracting angles over a seam.** As in Example 3. *How to notice:* test with a tiny stretch. Its share must be tiny, too.
 5. **The rims fit, so the map fits.** One over z takes the circle with the radius 2 to the circle with the radius ½, so one expects that the inside goes to the inside. It goes to the outside, and the middle goes to infinity. *How to notice:* take one place inside the region and see where it lands. Then find the places where w becomes infinite, and check that none of them lies in the region.
@@ -497,7 +499,7 @@ $$z = i\,\frac{1+w}{1-w}$$
 - (a) The circle cuts the real axis at two places, and there at right angles. Where do these two places go?
 - (b) Why must the image be a circle again, and why does it cut the real axis at right angles? Find its centre and its radius.
 - (c) Where does the old centre go? Which place goes to the new centre?
-- (d) On which half of the new circle do the images of the old left half lie, and why is it larger?
+- (d) Cut the old circle upright through its centre 3. Which part of the new circle belongs to the left half, and why is it so much more than a half?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -508,11 +510,11 @@ $$z = i\,\frac{1+w}{1-w}$$
 
 (c) 3 goes to **1/3**, and not to 0.6. The place that goes to 0.6 is 1/0.6 = **5/3**.
 
-(d) The left half is nearer to 0. It goes to the **right** part, near 1. There the slope has the size 1/$$\lvert z\rvert^2$$, which is 1 at z = 1 and only 0.04 at z = 5. What is near 0 is enlarged, what is far away shrinks.
+(d) The left half runs from 3 + 2i over 1 to 3 − 2i. Its image runs from 0.23 − 0.15i over 1 to 0.23 + 0.15i. Seen from the new centre 0.6, that is **315 of the 360 degrees**. The left half is nearer to 0, and there the slope is large. It has the size 1/$$\lvert z\rvert^2$$, which is 1 at z = 1 and only 0.04 at z = 5. What is near 0 is enlarged, what is far away shrinks.
 
 **Check.** Take a place on the circle that is not on the axis: 3 + 2i. It goes to $$\frac{3-2i}{13} = 0.2308-0.1538i$$. Its distance from 0.6 is √(0.3692² + 0.1538²) = 0.4 ✓.
 
-**Answer:** (a) 1 and 0.2. (b) Centre 0.6, radius 0.4. (c) To 1/3; 5/3 goes to the new centre. (d) On the right part, near 1, because one over z enlarges what is near 0.
+**Answer:** (a) 1 and 0.2. (b) Centre 0.6, radius 0.4. (c) To 1/3; 5/3 goes to the new centre. (d) 315° of the 360°, the part round 1, because one over z enlarges what is near 0.
 
 </details>
 
@@ -542,11 +544,11 @@ $$z = i\,\frac{1+w}{1-w}$$
 
 ### In the wild
 
-**6.** Somebody has stepped on an aerial cable. In lesson 16.7 you saw such a cable: a wire in the middle, a braid round it, plastic in between. The number on the cable, 75 ohms, is proportional to the logarithm of the ratio of the two radii. This one is a thick cable. The braid has the radius 5 millimetres, the wire 1.5 millimetres. Now the wire is 1.5 millimetres out of the middle.
+**6.** Somebody has stepped on an aerial cable. In lesson 16.7 you saw such a cable: a wire in the middle, a braid round it, plastic in between. The number on the cable is proportional to the logarithm of the ratio of the two radii. This one is a thick cable from a radio mast, and 50 ohms are printed on it. The braid has the radius 5 millimetres, the wire 1.5 millimetres. Now the wire is 1.5 millimetres out of the middle.
 
 - (a) What has a map to do with the voltage in a cable?
 - (b) How many ohms has the cable at this place?
-- (c) Where the number changes from 75 to Z, the part $$\frac{Z-75}{Z+75}$$ of the signal is thrown back. How much is it?
+- (c) Where the number changes from 50 to Z, the part $$\frac{Z-50}{Z+50}$$ of the signal is thrown back. How much is it?
 - (d) The maker allows at most 2 per cent fewer ohms. How far may the wire be out of the middle?
 
 <details class="check" markdown="1">
@@ -556,15 +558,15 @@ $$z = i\,\frac{1+w}{1-w}$$
 
 (a) Between wire and braid there is no charge. So the voltage obeys Laplace's equation, and it is the same all round the wire and all round the braid. The map makes the wire central.
 
-(b) $$k+\frac1k = \frac{25+2.25-2.25}{7.5} = \frac{10}{3}$$, so k = 3. In the middle it was 5/1.5 = 3.333. Therefore Z = 75 · ln 3/ln 3.333 = **68.4 ohms**.
+(b) $$k+\frac1k = \frac{25+2.25-2.25}{7.5} = \frac{10}{3}$$, so k = 3. In the middle it was 5/1.5 = 3.333. Therefore Z = 50 · ln 3/ln 3.333 = **45.6 ohms**.
 
-(c) (68.4 − 75)/(68.4 + 75) = −0.046. **4.6 per cent** of the signal come back, upside down. It is a faint echo. On an old television it stood as a ghost beside the picture.
+(c) (45.6 − 50)/(45.6 + 50) = −0.046. **4.6 per cent** of the signal come back, upside down. It is a faint echo. On an old television such an echo stood as a ghost beside the picture.
 
 (d) ln k may fall to 0.98 · ln 3.333 = 1.1799, so k = 3.254 and k + 1/k = 3.561. Then d² = 25 + 2.25 − 7.5 · 3.561 = 0.54, and d = **0.73 millimetres**. That is quite a lot, half of the radius of the wire. *Near the middle a small shift does nearly nothing.*
 
 **Check.** Put d = 0 into the formula: 27.25/7.5 = 3.633 = 3.333 + 0.3 ✓.
 
-**Answer:** (b) 68.4 ohms. (c) 4.6 %. (d) 0.73 mm.
+**Answer:** (b) 45.6 ohms. (c) 4.6 %. (d) 0.73 mm.
 
 </details>
 
@@ -689,7 +691,7 @@ where a is the place that was tapped. The disc has the radius 1.
 
 (d) **No, not directly.** Here $$T_t = D\,(T_{xx}+T_{yy})$$, and the bracket gets the factor $$\lvert f'\rvert^2$$. On the second sheet the law would have another D at every place.
 
-(e) **Yes, with care.** The source gets the factor $$\lvert f'\rvert^2$$ for each square centimetre, but a wire is thin, and its total strength is kept. So: the same strength at the matching place.
+(e) **Yes, with care.** The source gets the factor $$\lvert f'\rvert^2$$ for each square centimetre, but a wire is thin, and its total strength is kept. So: the same strength at the matching place. If the wire is not in the middle, the map of Problem 9 brings it there.
 
 (f) **Yes.** If the skin is nearly flat, each place is at the mean height of its neighbours. If it is bent strongly, no longer.
 
@@ -739,7 +741,7 @@ So E stands 0.012/0.122 = **0.1 metres** off the circle. In four thousand years 
 
 </details>
 
-**12.** A beetle sits on a round table. It runs about without any aim, a little in this direction, a little in that, until it falls off the edge. One half of the edge faces the window. The beetle starts on the straight line from the middle to the window, at 60 % of the way. What is the chance that it falls off on the window side?
+**12.** A beetle sits on a round table. It runs about without any aim, a little in this direction, a little in that, until it falls off the edge. One half of the edge faces the window. The beetle starts on the straight line from the middle towards the window, at 60 % of the way from the middle to the edge. What is the chance that it falls off on the window side?
 
 - (a) Let P(z) be this chance for a start at z. Why does P obey Laplace's equation, and which values does it have on the edge?
 - (b) How large is P in the middle? And how large would it be in the middle for an arc that is a part s of the edge?
@@ -786,7 +788,7 @@ This is **−0.882 + 0.471i**, or (−15 + 8i)/17. And −i goes to the mirror i
 
 $$\frac{d^2}{Rr}\cdot\frac{Rr}{R^2-r^2} = \frac{d^2}{R^2-r^2}$$
 
-(d) ln k may fall from 0.9163 to 0.9163/1.05 = 0.8727, that is by 0.0436. So d² = 21 · 0.0436 = 0.916 and d = **0.96 centimetres**. The exact formula: k = 2.393, k + 1/k = 2.811, d² = 29 − 28.11 = 0.89, d = **0.94 centimetres**. *Within one centimetre is good enough.* The loss begins like a parabola: a small shift costs almost nothing, and that is why nobody noticed for forty years.
+(d) ln k may fall from 0.9163 to 0.9163/1.05 = 0.8727, that is by 0.0436. So d² = 21 · 0.0436 = 0.916 and d = **0.96 centimetres**. The exact formula: k = 2.393, k + 1/k = 2.811, d² = 29 − 28.11 = 0.89, d = **0.94 centimetres**. *Nine millimetres are good enough, a whole centimetre is just too much (5.7 %).* The loss begins like a parabola: a small shift costs almost nothing, and that is why nobody noticed for forty years.
 
 **Check.** For d = 2 the rule gives ln k = 0.916 − 0.190 = 0.726, the truth is 0.693. For large shifts the rule is too kind.
 
@@ -806,7 +808,7 @@ All three steps are maps with a slope: a logarithm, a multiplication by a number
 
 {% include figure.html name="mp-droste" caption="Left, a picture that contains itself, 16 times smaller. Middle, its logarithm: a wallpaper. The dashed arrow is one repeat to the side together with one round. Right, the wallpaper rolled up along this arrow. Follow the outer frame once round, and you are one frame deeper." %}
 
-And with this the promise of the last lesson is kept. There the power 1 + ½i twisted a net, and after one round the picture had shrunk to $$e^{-\pi} = 0.043$$, so there was a seam where a large picture met a small one. *If the picture contains itself, 23.1 times smaller, then at the seam it meets itself.* The seam is still there, and nobody can see it.
+And with this the promise of the last lesson is kept. There the power 1 + ½i had a seam: after one round its value had shrunk to $$e^{-\pi} = 0.043$$. Now use this power to *ask*. Each place w of an empty sheet takes the colour that the old picture has at the place $$w^{1+0.5i}$$. After one round it asks at a place that is 23.1 times nearer to the centre. *If the picture contains itself, 23.1 times smaller, the colour there is the same.* The seam is still there, and nobody can see it. (Whoever wants to carry the picture along, and not to ask, needs the way back, the power 1/(1 + ½i).)
 
 **Count along.** The ship contains itself about 227 times smaller. How wide is one repeat of the wallpaper, and what does the twist do? With L = ln 227 = 5.425 the wallpaper repeats after 5.425 to the side and after 2π = 6.283 upwards. The slanted arrow $$2\pi i+L$$ must become $$2\pi i$$, so
 
@@ -928,7 +930,7 @@ place      by the map   by 10,000 beetles
 2+3j          39.6        40.0
 ```
 
-In the first table the loss hardly moves up to a shift of 1, and at 2.8, with 2 millimetres of wool left, it is 2.7 times as large. In the second table the beetles agree with the map. With 10,000 of them, one half of a degree is what chance alone may do (lesson 14.10). *The function `walk` does not know what a circle is.* Give it another `room`, for a square box or for three pipes, and it still works, where no simple map is known. The map gives the answer at once, exactly, and shows how it depends on the shift. The beetles are slow, rough and fit everywhere.
+In the first table the loss hardly moves up to a shift of 1, and at 2.8, with 2 millimetres of wool left, it is 2.7 times as large. In the second table the beetles agree with the map. With 10,000 of them, one half of a degree is what chance alone may do (lesson 14.10). *The function `walk` does not know which shape the wool has. It only asks how far away the nearest rim is.* Give it another `room`, for a square box or for three pipes, and it still works, where no simple map is known. The map gives the answer at once, exactly, and shows how it depends on the shift. The beetles are slow, rough and fit everywhere.
 
 **Your turn.** Use `walk` for the beetle on the round table of Problem 12, and compare with the map: for the starts 0.6 and 0.9, for 0.6i, and for −0.3 + 0.5i. Guess the third one first.
 
