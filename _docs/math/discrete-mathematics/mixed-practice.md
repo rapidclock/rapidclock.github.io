@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/discrete-mathematics/counting-arguments/
 next:
-  - /math/discrete-mathematics/
+  - /math/discrete-mathematics/paper-lab/
 ---
 
 In a lesson on remainders the problems are about remainders. Outside, a robot leaves stripes on the floor, an exam plan does not work out, or somebody asks whether two files are the same. Nothing about it says "take a dial". Discrete mathematics has few formulas and many disguises, so here the choosing is most of the work.

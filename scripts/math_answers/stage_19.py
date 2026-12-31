@@ -1014,3 +1014,132 @@ def _(a):
 
     primes = 2**64 / (64 * math.log(2))
     a(24, close(primes, 4.2e17, rel=0.02) and close(1e9 / primes, 2.4e-9, rel=0.01) and math.ceil(math.log2(1e9)) * 128 == 3840 and len(_bricks(30)) == 3, says="(a) 128; different for sure, equal very probably. (b) Their product would be too large. (c) At most 2.4 · 10⁻⁹. (d) Double, add, reduce. (e) Then the bad pairs are fixed for ever. (f) By halving, 3,840 bits.")
+
+
+# ----- 19.10 paper lab -----
+def _euler_sign(a, b):
+    """J(a, b) by the recipe of Rivest, Shamir and Adleman, section VII B."""
+    if a == 1:
+        return 1
+    if a % 2 == 0:
+        return _euler_sign(a // 2, b) * (-1) ** ((b * b - 1) // 8)
+    return _euler_sign(b % a, a) * (-1) ** ((a - 1) * (b - 1) // 4)
+
+
+def _fooled(b):
+    """All a from 1 to b - 1 with which b passes the test of Solovay and Strassen."""
+    return [a for a in range(1, b) if math.gcd(a, b) == 1 and pow(a, (b - 1) // 2, b) == _euler_sign(a, b) % b]
+
+
+def _until_small(m, h, step):
+    """Encipher m until the result is below h: the result and the number of steps."""
+    m, k = step(m), 1
+    while m >= h:
+        m, k = step(m), k + 1
+    return m, k
+
+
+def _three_squares(n, stop):
+    """Steps for a square with n binary digits, 8n^2 at school and 70n for each halving."""
+    if n <= stop:
+        return 8 * n * n if n > 1 else 1
+    return 3 * _three_squares(n // 2, stop) + 70 * n
+
+
+def _schroeppel(digits):
+    size = digits * math.log(10)
+    return math.exp(math.sqrt(size * math.log(size)))
+
+
+def _sieve(digits):
+    size = digits * math.log(10)
+    return math.exp(1.923 * size ** (1 / 3) * math.log(size) ** (2 / 3))
+
+
+@page(S + "paper-lab/")
+def _(a):
+    n, e, d = 47 * 59, 17, 157
+    a(1, 10000 * 9999 // 2 == 49995000 and 7 * 6 // 2 == 21, says="(a) 49,995,000; 9,999 each. (b) 10,000. (c) 10,000, and the office reads along. (d) 10,000; everybody meets the keeper once. (e) Protection against changes.")
+    strings = list(itertools.product(range(26), repeat=3))
+    kinds = [sum(len(set(s)) == k for s in strings) for k in (1, 2, 3)]
+    bits = math.log2(math.factorial(26))
+    a(2, kinds == [26, 1950, 15600] and _all([(bits, "88.4"), (math.log2(26), "4.70"), (bits / 3.2, "27.6")]) and all(len(set(w)) == 3 for w in ("the", "cat", "you")) and len(set("see")) == 2, says="(a) the, cat, you; 15,600. (b) 26!; $$2^{88.4-3.2n}$$; from 28 letters on. (c) All; nothing but the length. (d) The key grows with the text.")
+
+    def moves(order):
+        rows = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+        for source, target in order:
+            rows[target] = [(x + y) % 2 for x, y in zip(rows[target], rows[source])]
+        return rows
+
+    def times(table, column):
+        return [sum(x * y for x, y in zip(row, column)) % 2 for row in table]
+
+    lock, key = moves([(0, 1), (1, 2), (2, 0)]), moves([(2, 0), (1, 2), (0, 1)])
+    a(3, lock == [[0, 1, 1], [1, 1, 0], [1, 1, 1]] and key == [[1, 0, 1], [1, 1, 1], [0, 1, 1]] and times(lock, [1, 0, 1]) == [1, 1, 0] and times(key, [1, 1, 0]) == [1, 0, 1] and all(times(key, times(lock, list(m))) == list(m) for m in itertools.product((0, 1), repeat=3)) and 10**12 / 8 / 10**9 == 125, says="(a) (1, 1, 0). (b) E, and its inverse D. (c) (1, 0, 1). (d) n; a million; 125 gigabytes. (e) A gap that grows exponentially.")
+    cost = lambda x: x.bit_length() + x.bit_count() - 2  # noqa: E731
+    a(4, cost(18) == 5 and cost(2**200 - 1) == 398 and rounds_to(2**100 / 1e30, "1.27") and all(cost(x) <= 2 * x.bit_length() - 2 for x in range(2, 3000)), says="(a) 5; 17. (b) b + w − 2. (c) 398; 1.27 · $$10^{30}$$. (d) 20 digits, 40 multiplications. (e) That logarithms are hard, and that nobody gets by without them.")
+    q, secret = 107, {"Nika": 10, "Tamme": 25, "Rieke": 47}
+    said = {k: pow(2, x, q) for k, x in secret.items()}
+    pairs = [(k, m, pow(said[k], secret[m], q), pow(said[m], secret[k], q)) for k, m in itertools.combinations(secret, 2)]
+    a(5, _order(2, q) == 106 and list(said.values()) == [61, 88, 5] and [p[2] for p in pairs] == [37, 56, 84] == [p[3] for p in pairs], says="(a) 61, 88, 5. (b) 37, 56, 84. (c) All pairs; one number each. (d) The key never changes. (e) Who is at the other end.")
+    a(6, _all([(26**6 * 1e6 / 1e14, "3.1"), (26**6 * 0.1 / 1e6, "31"), (26**6 * 1e6 / 1e12 / 60, "5"), (24 / math.log10(26), "17.0"), (26**17 / 1e24, "1.1"), (26**16 / 1e22, "4.4")]), says="(a) No. (b) 3.1 · 10¹⁴; 31 million dollars; five minutes. (c) 17 letters. (d) No; a random number for each user.")
+    f = lambda x: pow(5, x, 23)  # noqa: E731
+    chain = [3]
+    for _k in range(6):
+        chain.append(f(chain[-1]))
+    marks = min(range(1, 5000), key=lambda s: s + 2592000 / s)
+    a(7, chain == [3, 10, 9, 11, 22, 1, 5] and 30 * 86400 == 2592000 and marks == 1610, says="(a) 3, 10, 9, 11, 22, 1, 5; it stores 5; you say 1, then 22. (b) A logarithm. (c) Both right. (d) The last word accepted. (e) T/s; s = 1,610.")
+    a(7, _all([(2592000 / 2e6, "1.3")]), says="**1.3 million**")
+    images = [[f(x) for x in row] for row in ((7, 12), (14, 6), (20, 8))]
+    a(8, images == [[17, 18], [13, 8], [12, 16]] and 5000 / 10**6 == 0.005 and (5000 + 2 * 50 * 100) / 10**6 == 0.015 and 2**52 / 2**50 == 4 and rounds_to(2**26 / 1e6, "67"), says="(a) 17, 18; 13, 8; 12, 16; signature 12, 14, 8. (b) 001 and 111. (c) 0.5 and 1.5 per cent. (d) $$2^{26}$$; about 4; swap the contracts. (e) Over 160.")
+    hits = {"a": 1, "b": 3, "d": 2}
+    a(9, rounds_to(sum(k * k for k in hits.values()) / 6, "2.33") and close(sum((k + 1) * math.exp(-1) / math.factorial(k) for k in range(40)), 2) and rounds_to(100 * math.exp(-1), "37"), says="(a) 1; 2.33. (b) 1/N; nearly 2. (c) k others, Poisson with the mean 1. (d) 37 per cent. (e) No, a small factor.")
+    counts = {}
+    for k in range(5):
+        for some in itertools.combinations((2, 3, 5, 7), k):
+            counts[sum(some)] = counts.get(sum(some), 0) + 1
+    packs = [sum(some) for k in range(6) for some in itertools.combinations((2, 3, 7, 15, 31), k)]
+    tries = sum(Fraction(c, 16) * Fraction(16, c) for c in counts.values())
+    a(10, sorted(counts) == [0, 2, 3, 5, 7, 8, 9, 10, 12, 14, 15, 17] and tries == 12 and _all([(math.log2(100 * 2**32), "38.6"), (100 - math.log2(100 * 2**32), "61.4")]) and 40 in packs and 28 not in packs and len(set(packs)) == 32, says="(a) 12. (b) As many tries as there are different sums. (c) $$2^{38.6}$$. (d) Some y has at least $$2^{61.4}$$. (e) Begin with the largest; 40 = 31 + 7 + 2, and 28 cannot be packed.")
+    clear = "0920 1900 0112 1200 0718 0505 1100 2015 0013 0500".split()
+    sent = "0948 2342 1084 1444 2663 2390 0778 0774 0219 1655".split()
+    a(11, [f"{pow(int(m), e, n):04d}" for m in clear] == sent and [f"{pow(int(c), d, n):04d}" for c in sent] == clear and pow(d, -1, 2668) == e, says="(a) 17. (b) 948. (c) 0500. (d) 7 and 8; true if the two empty steps are not counted.")
+    recipe = lambda x: x.bit_length() + x.bit_count()  # noqa: E731
+    a(11, recipe(17) == 7 and recipe(15) == 8 > 2 * math.log2(15) and _all([(2 * math.log2(17), "8.2"), (2 * math.log2(15), "7.8")]) and all(recipe(x) - 2 <= 2 * math.log2(x) for x in range(2, 3000)), says="7 and 8; true if the two empty steps are not counted")
+    still = [m for m in range(n) if pow(m, e, n) == m]
+    a(12, still == [0, 1, 235, 236, 471, 2302, 2537, 2538, 2772] and math.gcd(470, n) == 47 and all(1 < math.gcd(m - 1, n) < n or 1 < math.gcd(m, n) < n for m in still if m not in (0, 1, 2772)) and 1335 * 1335 % 2668 == 1 and all(pow(m, 1335, n) == m for m in range(n)), says="(a) 0000, 0001. (b) 0, 1, 235, 236, 471, 2,302, 2,537, 2,538, 2,772. (c) gcd(470, 2,773) = 47. (d) 0, 1 and −1 on both dials. (e) Allowed; e = 1,335; it changes nothing.")
+    a(12, all((1 + math.gcd(x - 1, 46)) * (1 + math.gcd(x - 1, 58)) >= 9 for x in range(1, 2668) if math.gcd(x, 2668) == 1), says="at least nine addresses")
+    sign = lambda m: pow(m, d, n)  # noqa: E731
+    blind = 1234 * pow(2, e, n) % n
+    a(13, (sign(8), sign(125)) == (1249, 953) and 1249 * 953 % n == 680 == sign(1000) and blind == 2077 and sign(blind) == 1452 and 1452 // 2 == 726 == sign(1234) and pow(726, e, n) == 1234, says="(a) 680. (b) 2,077; 726. (c) Nothing. (d) Votes and coins; open 99 of 100. (e) Sign g(m).")
+    cube = lambda m: pow(m, 3, 55)  # noqa: E731
+    walks = {m: _until_small(m, 40, cube) for m in range(40)}
+    c, steps = 948, 0
+    while pow(c, e, n) != 948:
+        c, steps = pow(c, e, n), steps + 1
+    a(14, walks[6] == (6, 4) and walks[14] == (4, 2) and walks[20] == (25, 1) and sum(k for _m, k in walks.values()) == 52 and len({m for m, _k in walks.values()}) == 40 and (c, steps) == (920, 43) and _order(17, 1334) == 44, says="(a) 6, 4, 25. (b) E runs in rings. (c) Each large number is met at most once. (d) 44; one step before the end stands 920. (e) Against short rings.")
+    a(14, _order(17, 23) == 22 and _order(17, 29) == 4, says="lcm(22, 4) = **44**")
+    roots = [pow(x, 667, n) for x in range(1, n) if math.gcd(x, n) == 1]
+    a(15, e * d - 1 == 2668 == 4 * 667 and pow(2, 667, n) == 471 and 471**2 % n == 1 and pow(3, 667, n) == 1 and 2 * sum(r not in (1, n - 1) for r in roots) == len(roots), says="(a) 4 · 667. (b) gcd(470, 2,773) = 47. (c) It is the trivial root; one half. (d) No, n must be new.")
+    rows = {50: "1.4e10", 75: "9.0e12", 100: "2.3e15", 200: "1.2e23", 300: "1.5e29", 500: "1.3e39"}
+    a(16, all(f"{_schroeppel(k):.1e}".replace("e+", "e") == v for k, v in rows.items()) and _all([(_schroeppel(50) / 3.6e9, "3.9"), (_schroeppel(75) / 8.64e10, "104"), (_schroeppel(100) / 3.156e13, "74"), (_schroeppel(200) / 3.156e13 / 1e9, "3.8"), (_schroeppel(300) / 3.156e13 / 1e15, "4.9"), (_schroeppel(500) / 3.156e13 / 1e25, "4.2")]), says="3.8 · 10⁹ years")
+    a(16, _all([(_schroeppel(200) / _sieve(200), "30"), (_schroeppel(617) / 1e44, "1.3"), (_sieve(617) / 1e35, "1.6"), (_schroeppel(200) / _schroeppel(100) / 1e7, "5"), (_schroeppel(129) / 3.156e13 / 1e4, "2.3")]), says="(a) All are $$e^{\\sqrt{L\\ln L}}$$. (b) Right. (c) 5 · 10⁷; 8; 10⁵⁰. (d) One slow machine, and no better method. (e) 30 times fewer; about 10⁹ times fewer.")
+    a(17, _all([(100 * math.log(10) / 2, "115"), (114 / 32, "3.6"), (100 * (114 / 32) / (1 + 114 / 32), "78")]) and 114 / 2**107 < 1 / 2**100 < 114 / 2**106, says="(a) 230.26/2. (b) Passing, given composite. (c) 3.6; up to 78 per cent. (d) The condition is turned round; no.")
+    a(18, _fooled(15) == [1, 14] and pow(2, 7, 15) == 8 and _euler_sign(14, 15) == -1 and [x * 2 % 15 for x in _fooled(15)] == [2, 13] and rounds_to(100 * 12 / 14, "86"), says="(a) Witness; liar. (b) Products of agreements agree. (c) Pair each liar with liar times w. (d) 2 and 13; 12 of 14.")
+    a(18, len(_fooled(561)) == 80, says="only 80 of 560 are liars here")
+    printed = lambda m, x, y, s: Fraction(2) ** (m - s) * (x + y) ** 2 + (4**m - Fraction(2) ** (m - s)) * x * x + (1 - Fraction(2) ** (m - s)) * y * y  # noqa: E731
+    a(19, printed(2, 2, 1, 4) == 66 and all(printed(m, x, y, 0) == (2**m * x + y) ** 2 for m in range(1, 6) for x in range(2**m) for y in range(2**m)) and 4 * 13**2 + 4 * 13 + 1 == 729 == 27**2, says="(a) 2 and 1; 66 in place of 81. (b) $$2^m$$ at all three places. (c) Three against four. (d) Split off the last digit.")
+    parts, beats = [1], [1]
+    for r in range(12):
+        parts.append(3 * parts[-1] + 2**r)
+        beats.append(beats[-1] + r)
+    a(20, parts == [2 * 3**r - 2**r for r in range(13)] and beats == [1 + r * (r - 1) // 2 for r in range(13)], says="(a) s. (b) Time against parts; m² log m always. (c) $$2^r$$ digits. (d) $$2\\cdot3^r-2^r$$ and 1 + r(r − 1)/2. (e) $$m^{1.585}\\log^2m$$.")
+    a(21, 5263 * 2914 == 15336382 == 10000 * 52 * 29 + 100 * (115 * 43 - 52 * 29 - 63 * 14) + 63 * 14 and (5263 + 2914, 5263 - 2914) == (8177, 2349) and (4**10, 3**10) == (1048576, 59049), says="(a) 15,336,382. (b) Six; only a factor 2. (c) 1,048,576 and 59,049. (d) No, three independent quantities need three products.")
+    a(22, all(_three_squares(2**m, 1) == 141 * 3**m - 140 * 2**m for m in range(12)) and rounds_to(26.25 ** (1 / (2 - math.log2(3))), "2626") and 3 * 8 * 18**2 + 70 * 36 < 8 * 36**2 and 3 * 8 * 17**2 + 70 * 34 > 8 * 34**2, says="(a) n ≥ 3. (b) 141 · 3ᵐ − 140 · 2ᵐ. (c) About 2,626; one may choose at each halving. (d) From 36 digits on. (e) 33.6, 24.7 and 8.95 million.")
+    a(22, _all([(8 * 2048**2 / 1e6, "33.6"), (_three_squares(2048, 1) / 1e6, "24.7"), (_three_squares(2048, 32) / 1e6, "8.95"), (729 * 8192 / 1e6, "5.97")]) and 62 * 2 + 24 == 148, says="Together **8.95 million**")
+    left, right = (1, 2, 3), (3, 2, 1)
+    product = [sum(left[i] * right[k - i] for i in range(3) if 0 <= k - i < 3) for k in range(5)]
+    value = lambda c, x: sum(v * x ** (len(c) - 1 - i) for i, v in enumerate(c))  # noqa: E731
+    a(23, product == [3, 8, 14, 8, 3] and [value(product, x) for x in (0, 1, -1, 2, 10)] == [3, 36, 4, 187, 39483] == [value(left, x) * value(right, x) for x in (0, 1, -1, 2, 10)] and _all([(math.log(2 * k - 1) / math.log(k), v) for k, v in ((2, "1.585"), (3, "1.465"), (10, "1.279"), (1000, "1.100"))]), says="(a) 4; five. (b) 3, 36, 4, 187, 3; 39,483. (c) 0, 1 and the first coefficient. (d) $$\\log_k(2k-1)$$; it goes to 1. (e) The numbers in front.")
+    a(24, sign(920) == 192 and (192 % 47, 192 % 59) == (4, 15) and (428 % 47, 428 % 59) == (5, 15) and pow(428, e, n) == 743 and math.gcd(743 - 920, n) == 59 and _all([(3072 * 3 * 8.95e6 / 1e10, "8.2"), (2 * 1536 * 3 * 2.94e6 / 1e10, "2.7"), (_three_squares(1024, 32) / 1e6, "2.94")]), says="(a) n multiplications of n²; 8 and 6. (b) 4 and 3. (c) 8.2 · 10¹⁰ and 2.7 · 10¹⁰; 0.08 and 0.03 seconds. (d) gcd(177, 2,773) = 59; test the signature first.")
+    a(25, (pow(2, 8, q), pow(2, 15, q)) == (42, 26) and pow(26, 8, q) == pow(42, 15, q) == 13 and sign(2642) == 2662 and pow(2662, e, n) == 2642, says="(a) 42 and 26; 13. (b) 2,662; to the 17th power. (c) So that it cannot be used again. (d) By a signature of somebody whose key is in the telephone. (e) See the list.")

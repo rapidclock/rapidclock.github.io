@@ -2119,3 +2119,177 @@ def _():
             f.rect(x, y, 28, 28, "active" if hot else "path", "active" if hot else "path", 1.5, r=3)
             f.text(x + 14, y + 14.5, str(b), "ink", 14, bold=hot)
     return f
+
+
+# -- 19.10 paper lab ----------------------------------------------------------
+@figure("lab19-pairs")
+def _():
+    f = Fig(342, 190, "Left: seven people on a circle, each joined to each other one, 21 lines. Right: seven people around a book, each joined only to the book, 7 lines.")
+    for side in (0, 1):
+        cx, cy = 86 + 170 * side, 84
+        at = [_dial(f, cx, cy, 62, 7, k) for k in range(7)]
+        if side:
+            for p in at:
+                f.line(*p, cx, cy, "done", 1.8)
+            f.rect(cx - 20, cy - 14, 40, 28, "done", "done", 1.6, r=3)
+            f.line(cx, cy - 14, cx, cy + 14, "done", 1.6)
+        else:
+            for i in range(7):
+                for j in range(i):
+                    f.line(*at[i], *at[j], "path", 1.4)
+        for p in at:
+            f.hollow(*p, "ink", 7)
+        f.text(cx, 174, "7 entries" if side else "21 keys", "ink", 14, bold=True)
+    return f
+
+
+@figure("lab19-chain")
+def _():
+    f = Fig(342, 124, "A chain of seven circles, 0 to 6, with arrows named f to the right. 0 is the secret, 6 is stored. Number 5 is said first, then 4, then 3.")
+    X = lambda k: 28 + 47.5 * k  # noqa: E731
+    for k in range(7):
+        colour = "active" if k == 0 else "done" if k == 6 else "path"
+        f.circle(X(k), 52, 15, colour, colour if k in (0, 6) else None, 1.8)
+        f.text(X(k), 52.5, str(k), "ink", 14, bold=True)
+        if k < 6:
+            f.line(X(k) + 17, 52, X(k + 1) - 18, 52, "ink", 1.5, arrow=True)
+            f.text(X(k) + 24, 38, "f", "muted", 13)
+    f.text(X(0) - 14, 20, "secret", "active", 13, "start")
+    f.text(X(6) + 14, 20, "stored", "done", 13, "end")
+    for k, word in ((5, "1st"), (4, "2nd"), (3, "3rd")):
+        f.text(X(k), 87, word, "path", 13)
+        f.line(X(k), 68, X(k), 77, "path", 1.2)
+    f.line(X(5) + 12, 108, X(1) + 14, 108, "path", 1.6, arrow=True)
+    f.text(X(1) + 6, 108, "said aloud", "path", 13, "end")
+    return f
+
+
+@figure("lab19-nine")
+def _():
+    f = Fig(292, 262, "A square of 25 cells around the message 0. Across the places minus 2 to 2 on the dial of 59, upward the places minus 2 to 2 on the dial of 47. The nine cells in the middle are marked: 235, 0, 2538 in the middle row, 471, 236, 1 above, 2772, 2537, 2302 below.")
+    names = ["−2", "−1", "0", "1", "2"]
+    for i in range(-2, 3):
+        x = 156 + 46 * i
+        f.text(x, 14, names[i + 2], "muted", 13)
+        for j in range(-2, 3):
+            y = 122 - 38 * j
+            if i == -2:
+                f.text(34, y, names[j + 2], "muted", 13, "end")
+            m = next(m for m in range(2773) if m % 47 == j % 47 and m % 59 == i % 59)
+            still = max(abs(i), abs(j)) < 2
+            f.rect(x - 22, y - 18, 44, 36, "done" if still else "muted", "done" if still else None, 1.4, r=3)
+            f.text(x, y + 0.5, str(m), "ink" if still else "muted", 13, bold=still)
+    f.text(156, 232, "across: place on the dial of 59", "muted", 13)
+    f.text(156, 250, "upward: place on the dial of 47", "muted", 13)
+    return f
+
+
+@figure("lab19-ring")
+def _():
+    f = Fig(292, 252, "A ring with 44 places. At the top is 920. One step further clockwise is 948. A short arrow leads back from 948 to 920, marked owner. A long arrow leads the other way round the ring, marked thief, 43 steps.")
+    cx, cy, r = 146, 134, 84
+    for k in range(44):
+        f.dot(*_dial(f, cx, cy, r, 44, k), "muted", 2.4)
+    p, q = _dial(f, cx, cy, r, 44, 0), _dial(f, cx, cy, r, 44, 1)
+    f.dot(*p, "done", 5.5)
+    f.dot(*q, "active", 5.5)
+    f.text(p[0] - 10, p[1] - 14, "920", "done", 14, "end", bold=True)
+    f.text(q[0] + 8, q[1] - 13, "948", "active", 14, "start", bold=True)
+    pts = [_dial(f, cx, cy, r - 14, 44, 1.4 + 42.0 * k / 60) for k in range(61)]
+    f.poly(pts[:-1], "warn", None, 2)
+    f.line(*pts[-3], *pts[-1], "warn", 2, arrow=True)
+    f.text(cx, cy - 10, "thief:", "warn", 14, bold=True)
+    f.text(cx, cy + 10, "43 steps with", "warn", 13)
+    f.text(cx, cy + 28, "the public key", "warn", 13)
+    f.line(q[0] + 4, 24, p[0] - 2, 24, "done", 2, arrow=True)
+    f.text(cx + 14, 11, "owner: one step", "done", 13)
+    return f
+
+
+@figure("lab19-table")
+def _():
+    f = Fig(342, 262, "Steps against digits from 50 to 500. The curve of Schroeppel rises from 10 to the 10 to 10 to the 39 and bends. Trying all divisors is a steep line that leaves the picture at 90 digits. The cube of the digits lies flat near the bottom.")
+    X = lambda v: 48 + (v - 50) * 0.62  # noqa: E731
+    Y = lambda v: 222 - v * 4.6  # noqa: E731
+    for v in (0, 10, 20, 30, 40):
+        f.line(48, Y(v), 330, Y(v), "muted", 0.8)
+        for text, dx, dy, size in (("10", 0, 0, 12), (str(v), 2, -5, 10)):
+            f.text(30 + dx, Y(v) + dy, text, "muted", size, "end" if not dx else "start")
+    for v in (100, 200, 300, 400, 500):
+        f.text(X(v), 238, str(v), "muted", 12)
+    f.text(190, 254, "decimal digits of n", "muted", 12)
+    ten = math.log(10)
+    work = lambda d: math.sqrt(d * ten * math.log(d * ten)) / ten  # noqa: E731
+    f.poly([(X(d), Y(work(d))) for d in range(50, 501, 5)], "path", None, 2.4)
+    for d in (50, 75, 100, 200, 300, 500):
+        f.dot(X(d), Y(work(d)), "path", 4)
+    f.poly([(X(d), Y(d / 2)) for d in range(50, 89, 2)], "warn", None, 2.2)
+    f.text(X(88) + 8, Y(42), "all divisors up to √n", "warn", 13, "start")
+    f.poly([(X(d), Y(3 * math.log10(d))) for d in range(50, 501, 10)], "done", None, 2.2)
+    f.text(X(500), Y(8.1) + 15, "cube of the digits (the owner)", "done", 13, "end")
+    f.text(X(330), Y(27), "table of 1978", "path", 13, "start")
+    return f
+
+
+@figure("lab19-square")
+def _():
+    f = Fig(292, 210, "A large square with the side A plus B, cut into the square of A, the square of B, and two equal rectangles A times B.")
+    x, y, a, b = 70, 28, 104, 56
+    f.rect(x, y, a, a, "path", "path", 1.8)
+    f.rect(x + a, y + a, b, b, "done", "done", 1.8)
+    f.rect(x + a, y, b, a, "muted", "muted", 1.8)
+    f.rect(x, y + a, a, b, "muted", "muted", 1.8)
+    f.text(x + a / 2, y + a / 2, "A²", "path", 17, bold=True)
+    f.text(x + a + b / 2, y + a + b / 2, "B²", "done", 17, bold=True)
+    f.text(x + a + b / 2, y + a / 2, "AB", "ink", 15)
+    f.text(x + a / 2, y + a + b / 2, "AB", "ink", 15)
+    f.text(x + a / 2, 15, "A", "ink", 14)
+    f.text(x + a + b / 2, 15, "B", "ink", 14)
+    f.text(x - 12, y + a / 2, "A", "ink", 14)
+    f.text(x - 12, y + a + b / 2, "B", "ink", 14)
+    f.text(x + (a + b) / 2, 203, "2AB = (A + B)² − A² − B²", "ink", 13)
+    return f
+
+
+@figure("lab19-mix")
+def _():
+    f = Fig(292, 250, "Steps divided by the school's steps, against the number of digits from 4 to 4096. The school is the level line at 1. The trick all the way down starts at 4 above it and crosses the line at 1024. The mixture leaves the line at 64 and falls to 0.2.")
+    X = lambda m: 34 + (m - 2) * 23.6  # noqa: E731
+    Y = lambda v: 204 - v * 43  # noqa: E731
+    for v in (0, 1, 2, 3, 4):
+        f.line(34, Y(v), 274, Y(v), "muted", 0.8)
+        f.text(26, Y(v), str(v), "muted", 12, "end")
+    for m in (2, 4, 6, 8, 10, 12):
+        f.text(X(m), 219, str(2**m), "muted", 12)
+    f.text(152, 238, "binary digits n", "muted", 12)
+    best, pure = {0: 8}, {0: 1}
+    for m in range(1, 13):
+        n = 2**m
+        best[m] = min(8 * n * n, 3 * best[m - 1] + 70 * n)
+        pure[m] = 3 * pure[m - 1] + 70 * n
+    f.line(X(2), Y(1), X(12), Y(1), "ink", 2)
+    f.text(X(2) + 4, Y(1) + 13, "school", "ink", 13, "start")
+    f.poly([(X(m), Y(pure[m] / (8 * 4**m))) for m in range(2, 13)], "warn", None, 2.2)
+    f.poly([(X(m), Y(best[m] / (8 * 4**m))) for m in range(5, 13)], "done", None, 2.6)
+    f.text(X(6) + 14, Y(2.78), "trick down to one digit", "warn", 13, "start")
+    f.text(X(9.4), Y(0.18), "trick, then school", "done", 13, "end")
+    return f
+
+
+@figure("lab19-train")
+def _():
+    f = Fig(292, 256, "The telephone on the left sends 42. The railway's computer on the right answers with 26, with the signature 2662 under 2642, and with the sentence that the key 17, 2773 belongs to the railway, signed by somebody whom the telephone knows. Below, both calculate 13.")
+    for x, name in ((42, "telephone"), (250, "railway")):
+        f.text(x, 14, name, "ink", 14, bold=True)
+        f.line(x, 28, x, 218, "muted", 1.4)
+    rows = [(54, 1, "42", "path"), (94, -1, "26", "path"), (134, -1, "signature 2662 for 26 42", "active"),
+            (174, -1, "“the key (17, 2773)", "done")]
+    for y, way, words, colour in rows:
+        f.text(146, y - 11, words, colour, 13)
+        if y == 174:
+            f.text(146, y + 6, "is the railway’s”, signed", colour, 13)
+            y += 18
+        f.line(48 if way > 0 else 244, y, 244 if way > 0 else 48, y, colour, 1.8, arrow=True)
+    f.rect(8, 218, 276, 30, "ink", None, 1.4, r=6)
+    f.text(146, 233.5, "both: 13, and from here on in cipher", "ink", 13)
+    return f
