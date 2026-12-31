@@ -9,6 +9,7 @@ prereqs:
 next:
   - /ai/neural-networks/choosing-layers/
   - /ai/neural-networks/convolutional-networks/
+  - /ai/pytorch/tensors/
 papers:
   - kingma-2014
   - srivastava-2014

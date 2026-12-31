@@ -8,6 +8,7 @@ prereqs:
   - /languages/arrays/
 next:
   - /languages/frameworks/python/pandas/
+  - /languages/frameworks/python/pytorch/
 requires:
   python: [numpy, scipy]
 ---
@@ -132,7 +133,7 @@ NumPy is the wrong tool for labelled, mixed-type tables (pandas), for data with 
 | [pandas](/languages/frameworks/python/pandas/) | Tables with named columns, mixed types, dates and missing values |
 | statsmodels | Regression and statistical models with full summaries and diagnostics |
 | scikit-learn | Machine learning: classification, clustering, model selection |
-| JAX or PyTorch | You need automatic gradients or a GPU |
+| [PyTorch](/languages/frameworks/python/pytorch/) or JAX | You need automatic gradients or a GPU |
 | Numba | A loop can't be vectorised; compile it to machine code with a decorator |
 
 ## Check yourself

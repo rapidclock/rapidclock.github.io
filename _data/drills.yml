@@ -4940,3 +4940,128 @@ harbor-design:
       right: true
       reply: "This tests the commitments end to end. Other launch conditions remain separate."
   done: "Leave the next operator evidence they can reproduce."
+
+# ---------------------------------------------------------------- #
+# PyTorch                                                          #
+# ---------------------------------------------------------------- #
+
+pytorch-step:
+  kind: order
+  first: "Your program grows here. Which line comes first?"
+  early: "Not yet. This line needs something that isn't there so far. What?"
+  ask: Click the line that comes next. Two of them do not belong here at all.
+  lines:
+    - id: train
+      text: "`model.train()`"
+    - id: scores
+      text: "`scores = model(x)`"
+      after: [train]
+    - id: loss
+      text: "`loss = F.cross_entropy(scores, y)`"
+      after: [scores]
+    - id: zero
+      text: "`optimiser.zero_grad()`"
+      after: [train]
+    - id: backward
+      text: "`loss.backward()`"
+      after: [loss, zero]
+    - id: step
+      text: "`optimiser.step()`"
+      after: [backward]
+    - id: eval
+      text: "`model.eval()`"
+      after: [step]
+    - id: measure
+      text: "`with torch.inference_mode(): right = (model(new_x).argmax(dim=1) == new_y).float().mean()`"
+      after: [eval]
+    - id: softmax
+      text: "`scores = scores.softmax(dim=1)`"
+      reply: >-
+        `cross_entropy` does the softmax itself. A second one squeezes all the scores together, and the loss
+        gets stuck. You only need it when you want to show percentages.
+    - id: again
+      text: "`optimiser = torch.optim.AdamW(model.parameters())`"
+      reply: >-
+        That happens once, before the loop. An optimiser made in every step has forgotten what it noted about
+        each weight, so AdamW would start from the beginning every time.
+  mixed: [step, softmax, eval, loss, zero, measure, train, again, backward, scores]
+  done: |-
+    Did you clear the slopes at another place? `zero_grad()` may stand anywhere **after the last `step()` and before the next `backward()`**. Everything else has only one place.
+
+pytorch-fault:
+  kind: pick
+  text: |-
+    Somebody gives a pretrained network a new last layer for ten classes. The program runs, the loss falls, and the score looks good. But after the training, the new layer still holds exactly the random numbers it began with.
+  ask: Which line is the fault?
+  lines:
+    - text: "`model = resnet18(weights=ResNet18_Weights.DEFAULT)`"
+      reply: >-
+        This line is fine. It loads the network and its weights.
+    - text: "`optimiser = torch.optim.AdamW(model.parameters(), lr=1e-4)`"
+      right: true
+      reply: >-
+        Yes. The line is correct, but it comes **too early**. It collects the weights that exist at this moment,
+        including those of the old last layer. The new one never gets onto the list.
+    - text: "`model.fc = nn.Linear(512, 10)`"
+      reply: >-
+        The layer is right: 512 numbers come in, and ten classes go out. But who knows about its weights?
+    - text: "`model.train()`"
+      reply: >-
+        That's what you want before training. With so few pictures you might keep batch normalisation in `eval`,
+        but this isn't why the new layer doesn't learn.
+    - text: "`loss = F.cross_entropy(model(x), y)`"
+      reply: >-
+        Raw scores and whole numbers as labels. Nothing is wrong here.
+    - text: "`optimiser.zero_grad(); loss.backward(); optimiser.step()`"
+      reply: >-
+        The order is right. `backward()` even works out slopes for the new layer. Ask yourself who uses them.
+  done: |-
+    The rest of the network bends itself to fit the random last layer, so the score hides the fault. With the 200 satellite pictures of the fine-tuning page, it was 84% with the fault and 84% without it. Freeze the rest, and nothing at all would be learned.
+
+    **Build the model completely, and make the optimiser after that.** The check-up on this page would have named the two lost weights: `fc.weight` and `fc.bias`.
+
+pytorch-where:
+  kind: sort
+  bins:
+    cpu: Stay on the CPU
+    gpu: Use the GPU
+  ask: Where should each of these run?
+  lines:
+    - text: "Training on a table with 20 columns, 32 rows at a time"
+      bin: cpu
+      reply: >-
+        The matrices are tiny. Each step would spend more time on writing orders than on the work.
+      hint: >-
+        How large is the largest matrix here? Compare it with the first lines of the table above.
+    - text: "Training ResNet-18 on photos, 32 at a time"
+      bin: gpu
+      reply: >-
+        Millions of equal multiplications per photo. On the M1 Max, that was seven times faster.
+      hint: >-
+        How many times does each small window slide over each photo?
+    - text: "One product of two 4096 x 4096 matrices"
+      bin: gpu
+      reply: >-
+        It's only one order, but there are 69 billion multiplications in it.
+      hint: >-
+        It's only one job. But how much work is in it?
+    - text: "A Python loop that adds up a million numbers, one tensor at a time"
+      bin: cpu
+      reply: >-
+        A million trips for a million eggs. Better still, get rid of the loop: `x.sum()` is a single order.
+      hint: >-
+        How many orders does Python have to write for this?
+    - text: "A small text model that answers two questions a minute"
+      bin: cpu
+      reply: >-
+        It has 30 seconds for each answer. A GPU would stand idle nearly all day, and somebody has to pay for it.
+      hint: >-
+        It might be faster over there. But does anybody need it to be?
+    - text: "Fine-tuning a language model with 100 million weights"
+      bin: gpu
+      reply: >-
+        Large matrices, long texts, thousands of steps. It would work on a CPU too, for a very short training.
+      hint: >-
+        What happens to the size of the matrices when a model has this many weights?
+  done: |-
+    You never needed to know the chip. Two questions were enough: **how much work is in one order**, and **does anybody wait for the answer?**
