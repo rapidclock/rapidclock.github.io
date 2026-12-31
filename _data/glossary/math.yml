@@ -357,6 +357,9 @@
   also: ["Chernoff bounds"]
   home: /math/probability-and-statistics/tail-bounds/
   definition: "A promise about a far tail that you get by taking the average of e^(s(X − a)) in place of the chance, and then choosing the best s. For sums of independent values it falls exponentially."
+- term: "Chinese remainder theorem"
+  home: /math/discrete-mathematics/inverses-fermat-and-euler/
+  definition: "If m and n are relatively prime, a place on the dial of m · n is the same as a pair of places on the dials of m and n, and every pair occurs exactly once."
 - term: "Cholesky factorisation"
   home: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
   definition: "Writing a positive definite matrix as G = RᵀR with an upper triangle R. It is the quickest test for positive definiteness: it fails when a root of a negative number would be needed."
@@ -881,6 +884,13 @@
 - term: "Euler's method"
   home: /math/integral-calculus/first-differential-equations/
   definition: "Solving a differential equation in small steps, each with the rate at its left end. Ten times as many steps make the error about ten times smaller."
+- term: "Euler's phi function"
+  also: ["phi function"]
+  home: /math/discrete-mathematics/inverses-fermat-and-euler/
+  definition: "φ(n) counts the numbers from 1 to n that are relatively prime to n. φ(p) = p − 1 for a prime p, and φ(pq) = (p − 1)(q − 1) for two different primes."
+- term: "Euler's theorem"
+  home: /math/discrete-mathematics/inverses-fermat-and-euler/
+  definition: "If a and n are relatively prime, the power of a with the exponent φ(n) leaves the remainder 1 on division by n. For a prime n this is Fermat's little theorem."
 - term: "even function"
   also: ["even functions", "even"]
   auto: false
@@ -943,6 +953,9 @@
   also: ["FFT"]
   home: /math/fourier-analysis/the-discrete-and-the-fast-fourier-transform/
   definition: "An order of calculation that finds the discrete Fourier transform of N values with about ½ N log₂ N products in place of N². It splits the list into even and odd places, transforms both halves, and puts them together by sums and differences."
+- term: "Fermat's little theorem"
+  home: /math/discrete-mathematics/inverses-fermat-and-euler/
+  definition: "For a prime p and every a that is not a multiple of p, the power of a with the exponent p − 1 leaves the remainder 1 on division by p. The other direction is not true: a number can pass this test without being prime."
 - term: "Fermat's theorem"
   auto: false
   home: /math/differential-calculus/maxima-and-minima/
@@ -1354,6 +1367,10 @@
   also: ["inverse matrices", "inverse of a matrix"]
   home: /math/linear-algebra/the-inverse/
   definition: "The matrix that undoes another one: applied before or after it, the two together change nothing. Only square matrices that lose nothing have one."
+- term: "inverse modulo n"
+  also: ["modular inverse"]
+  home: /math/discrete-mathematics/inverses-fermat-and-euler/
+  definition: "The number that undoes a multiplication on the dial of n: a times its inverse leaves the remainder 1. It exists exactly when a and n are relatively prime, and Euclid's algorithm finds it."
 - term: "inverse square law"
   also: ["inverse square"]
   home: /math/vector-calculus/vector-fields/
@@ -1872,6 +1889,9 @@
 - term: "order of a method"
   home: /math/differential-equations/solving-by-steps/
   definition: "The exponent p in the statement that the miss at the end of a walk goes like the step to the power p. With half the step, the miss gets about 2 to the power p times smaller."
+- term: "order of a modulo n"
+  home: /math/discrete-mathematics/inverses-fermat-and-euler/
+  definition: "The smallest positive exponent for which the power of a leaves the remainder 1 on division by n. It is the length of the ring in which the powers run, and it divides φ(n)."
 - term: "order of magnitude"
   also: ["orders of magnitude"]
   home: /math/algebra-refresher/powers-roots-scientific-notation/

@@ -2862,49 +2862,47 @@ function field(p) {
 }
 /* end of field */
 
-/* The numbers 1, -1/2, 1/3, -1/4, ... added up in rounds of so many positive and so many negative ones. */
+/* A deck of cards after some perfect shuffles: place across, card upwards. */
 function riffle(p) {
-  const plus = Math.round(num(p.plus, 1, 1, 6));
-  const minus = Math.round(num(p.minus, 1, 1, 6));
-  const n = Math.round(num(p.n, 40, 1, 90));
-  const X = (k) => -9.2 + 0.205 * k;
-  const Y = (v) => (v - 0.8) * 5.6;
-  const goal = Math.log(2) + 0.5 * Math.log(plus / minus);
-  const usual = Math.log(2);
+  const size = 2 * Math.round(num(p.size, 52, 4, 64) / 2);
+  const times = Math.round(num(p.times, 1, 0, 64));
+  const outer = p.kind !== "in";
+  const card = Math.min(size, Math.round(num(p.card, 2, 1, 64)));
+  const shuffled = (deck) => {
+    const half = size / 2;
+    const [a, b] = outer ? [deck.slice(0, half), deck.slice(half)] : [deck.slice(half), deck.slice(0, half)];
+    return a.flatMap((c, i) => [c, b[i]]);
+  };
+  let deck = Array.from({ length: size }, (_, k) => k + 1);
+  for (let i = 0; i < times; i++) deck = shuffled(deck);
+  const dial = outer ? size - 1 : size + 1;
+  let round = 1;
+  for (let z = 2 % dial; z !== 1; z = (2 * z) % dial) round++;
   const prims = [];
-  [0, 0.5, 1, 1.5].forEach((v) => {
-    prims.push(segment(`g${v}`, X(0), Y(v), 9.4, Y(v), "muted", { width: 0.8, opacity: 0.6 }));
-    prims.push({ k: "text", id: `t${v}`, x: sx(X(0)) - 6, y: sy(Y(v)), text: show(v, 1), size: 13, variant: "mono", state: "muted", anchor: "end" });
-  });
-  if (plus !== minus) prims.push(segment("usual", X(0), Y(usual), 9.4, Y(usual), "compare", { width: 2, dashed: true }));
-  prims.push(segment("goal", X(0), Y(goal), 9.4, Y(goal), "warn", { width: 2.5, dashed: true }));
-  let s = 0;
-  let up = 1;
-  let down = 2;
-  const pts = [[sx(X(0)), sy(Y(0))]];
-  const first = [];
-  for (let k = 1; k <= n; k++) {
-    if ((k - 1) % (plus + minus) < plus) {
-      s += 1 / up;
-      if (first.length < 7) first.push(up === 1 ? "1" : `+ 1/${up}`);
-      up += 2;
-    } else {
-      s -= 1 / down;
-      if (first.length < 7) first.push(`\u2212 1/${down}`);
-      down += 2;
-    }
-    pts.push([sx(X(k)), sy(Y(s))]);
-  }
-  prims.push({ k: "path", id: "walk", state: "active", width: 2, points: pts });
-  prims.push(ring("here", X(n), Y(s), "active"));
-  let word = "One of each in turn: this is the usual order, and the sum is ln 2.";
-  if (plus > minus) word = "More income per round than debts: the same numbers now have a larger sum.";
-  else if (plus < minus) word = Math.abs(goal) < 1e-9 ? "Four debts for each income: the same numbers now add up to 0." : "More debts per round than income: the same numbers now have a smaller sum.";
-  else if (plus > 1) word = "As many of one kind as of the other: larger rounds, wider swings, the same sum ln 2.";
+  const say = (id, x, y, text, fs, state, anchor = "middle") => prims.push({ k: "text", id, x, y, text, size: fs, anchor, state });
+  const [x0, y0, w] = [150, 30, 320];
+  const at = (k) => (w * (k - 0.5)) / size;
+  const home = times % round === 0;
+  prims.push({ k: "path", id: "box", points: [[x0, y0], [x0 + w, y0], [x0 + w, y0 + w], [x0, y0 + w]], state: home ? "done" : "muted", width: home ? 3 : 1.5, closed: true });
+  const place = deck.indexOf(card) + 1;
+  prims.push({ k: "path", id: "guide", points: [[x0, y0 + w - at(card)], [x0 + at(place), y0 + w - at(card)], [x0 + at(place), y0 + w]], state: "active", width: 1.5 });
+  deck.forEach((c, i) => prims.push({ k: "dot", id: `card${c}`, x: x0 + at(i + 1), y: y0 + w - at(c), r: c === card ? 7 : size > 36 ? 3.2 : 4.5, state: c === card ? "active" : home ? "done" : "path" }));
+  say("top", x0, y0 + w + 22, "top", 15, "muted", "start");
+  say("bottom", x0 + w, y0 + w + 22, "bottom", 15, "muted", "end");
+  say("across", x0 + w / 2, y0 + w + 42, "place in the deck", 15, "ink");
+  say("card", x0 - 12, y0 + w - at(card) + 5, `card ${card}`, 15, "active", "end");
+  const caption = home
+    ? `${times === 0 ? "Before the first shuffle" : `After ${times} shuffle${times === 1 ? "" : "s"}`} every card is in its place.`
+    : `After ${times} shuffle${times === 1 ? "" : "s"} card ${card} lies at place ${place} from the top.`;
   return {
     prims,
-    caption: `${first.join(" ")} ${n > 7 ? "\u2026 " : ""}${word}`,
-    panels: [{ label: `after ${n} ${n === 1 ? "term" : "terms"}`, value: show(s, 3), state: "active" }, { label: "sum in this order", value: show(goal, 3), state: "warn" }, { label: "sum in the usual order", value: show(usual, 3), state: "compare" }],
+    caption,
+    panels: [
+      { label: "size of the dial", value: String(dial) },
+      { label: "in order again after", value: `${round} shuffle${round === 1 ? "" : "s"}` },
+      { label: "card on top", value: String(deck[0]) },
+      { label: "the marked card lies at", value: `place ${place}` },
+    ],
   };
 }
 /* end of riffle */
@@ -8550,8 +8548,13 @@ const FAMILIES = {
   },
   riffle: {
     own: true,
-    title: "The same numbers in another order",
-    fields: [slider("plus", "positive terms per round", 1, 6, 1, 2), slider("minus", "negative terms per round", 1, 6, 1, 1), slider("n", "terms added", 1, 90, 1, 40)],
+    title: "Perfect shuffles",
+    fields: [
+      { name: "kind", label: "the top card", type: "select", value: "out", options: [{ value: "out", label: "stays on top" }, { value: "in", label: "slips under the first one" }] },
+      slider("size", "cards in the deck", 4, 64, 2, 52),
+      slider("times", "number of shuffles", 0, 64, 1, 1),
+      slider("card", "marked card", 1, 64, 1, 2),
+    ],
     build: riffle,
   },
   doubling: {

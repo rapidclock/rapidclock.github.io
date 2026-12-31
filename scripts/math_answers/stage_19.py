@@ -195,3 +195,76 @@ def _(a):
         z = 16807 * z % m
     a("paper, standard", z == 1043618065 and divmod(m, 16807) == (127773, 2836) and divmod(m, 48271) == (44488, 3399) and close(1e10 / (2 * m), 2.33, abs_=0.01), says="must be 1,043,618,065")
     a("paper, RANDU", (65539**2 - 6 * 65539 + 9) == 2**32 and 65539**2 % 2**31 == 393225 == 6 * 65539 - 9 and [25173 % 2, 13849 % 2, 25173 % 4, 13849 % 4] == [1, 1, 1, 1], says="all of them lie on 15 planes")
+
+
+# ----- 19.3 inverses, Fermat and Euler -----
+
+
+def _phi(n):
+    return sum(math.gcd(k, n) == 1 for k in range(1, n + 1))
+
+
+def _order(b, n):
+    """The number of steps until the powers of b stand at 1."""
+    k, z = 1, b % n
+    while z != 1:
+        z, k = z * b % n, k + 1
+    return k
+
+
+def _faro(deck, out=True):
+    """A perfect shuffle; out: the top card stays on top."""
+    half = len(deck) // 2
+    first, second = (deck[:half], deck[half:]) if out else (deck[half:], deck[:half])
+    return [c for pair in zip(first, second) for c in pair]
+
+
+def _back(size, out=True):
+    new = list(range(size))
+    deck, count = _faro(new, out), 1
+    while deck != new:
+        deck, count = _faro(deck, out), count + 1
+    return count
+
+
+@page(S + "inverses-fermat-and-euler/")
+def _(a):
+    a("deck of 52", _back(52) == 8 == _order(2, 51) and _back(52, False) == 52 == _order(2, 53) and _back(54) == 52 and _back(54, False) == 20 == _order(2, 55), says="It comes back after 52 shuffles.")
+    deck = _faro(list(range(52)))
+    a("places double", all(deck.index(k) == 2 * k % 51 for k in range(51)) and deck[51] == 51 and all(_faro(list(range(1, 53)), False).index(k) + 1 == 2 * k % 53 for k in range(1, 53)) and pow(2, 8, 53) == 44 and 256 == 5 * 51 + 1, says="on the dial of 51")
+    a("inverse of 2", 2 * 26 % 51 == 1 and 14 * 26 == 7 * 51 + 7 and 2**7 == 2 * 51 + 26 and pow(2, 4, 51) ** 2 % 51 == 1 and pow(2, 26, 53) == 52, says="Back at 7, and no fraction was needed.")
+    a("coffee stain", _made(97, 50)[:3] == (1, -17, 33) and 33 * 50 == 17 * 97 + 1 and 33 * 59 == 1947 and 1947 % 97 == 7, says="So 33 is the inverse of 50.")
+    a("Fermat and Euler", all(pow(b, p - 1, p) == 1 for p in range(2, 60) if _prime(p) for b in range(1, p)) and all(pow(b, _phi(n), n) == 1 % n for n in range(1, 60) for b in range(1, 60) if math.gcd(b, n) == 1) and [3 * k % 7 for k in range(1, 7)] == [3, 6, 2, 5, 1, 4], says="the same numbers as the upper one")
+    a("two dials", len({(k % 3, k % 5) for k in range(15)}) == 15 and [_phi(n) for n in (15, 51, 55, 1000)] == [8, 32, 40, 400] and (8 % 3, 8 % 5) == (2, 3) and all(_phi(m * n) == _phi(m) * _phi(n) for m in range(1, 13) for n in range(1, 13) if math.gcd(m, n) == 1), says="So φ(51) = 2 · 16 = 32.")
+    a("order divides", all(_phi(n) % _order(b, n) == 0 for n in range(2, 50) for b in range(1, n) if math.gcd(b, n) == 1) and [pow(2, k, 53) for k in (4, 13, 26)] == [16, 30, 52] and _back(32) == 5 and _back(30, False) == 5, says="is a divisor of φ(n)")
+    a("uses", pow(3, 1000, 17) == pow(3, 8, 17) == 16 and 3**3 % 11 == 5 and pow(5, 7, 11) == 3 and all(pow(pow(x, 3, 11), 7, 11) == x for x in range(11)), says="An exponent is undone by its inverse")
+    a("store", _made(96, 35)[:3] == (1, -4, 11) and 11 * 35 == 385 == 4 * 96 + 1 and [11 * k % 96 for k in (2, 13, -1)] == [22, 47, 85], says="11 pulses")
+    digits = str(10**42 // 49).zfill(42)
+    a("frieze", digits.startswith("020408163265306122448979591836734693877551") and _order(10, 49) == 42 == _phi(49) and [pow(10, k, 49) for k in (6, 14, 21)] == [8, 30, 48] and all(int(x) + int(y) == 9 for x, y in zip(digits[:21], digits[21:])), says="The length is 42.")
+    a("frieze, short ones", [n for n in range(2, 1000) if math.gcd(n, 10) == 1 and _order(10, n) == 2] == [11, 33, 99] and [n for n in range(2, 1000) if math.gcd(n, 10) == 1 and _order(10, n) == 3] == [27, 37, 111, 333, 999] and _order(10, 13) == 6, says="3 and 9; 11, 33, 99; 27, 37, 111, 333, 999")
+    a("lights", 341 == 11 * 31 and pow(2, 10, 341) == 1 and pow(2, 340, 341) == 1 and pow(2, 85, 341) == 32 and (math.gcd(31, 341), math.gcd(33, 341)) == (31, 11) and _spots(11, 341) == 31 and _prime(337) and not any(_prime(n) for n in range(338, 347)) and _prime(347), says="At the step of 11 only 31 lights blink.")
+    a("get wrong", pow(3, 1000, 17) != pow(3, 14, 17) and 1000 % 17 == 14 and pow(2, 14, 15) == 4 and _phi(9) == 6 and 2**4 % 12 == 4, says="is at 4, not at 1")
+    a(1, [pow(3, -1, 10), pow(5, -1, 12), pow(8, -1, 9), pow(27, -1, 40)] == [7, 5, 8, 3] and math.gcd(6, 9) == 3, says="(a) 7. (b) 5. (c) None. (d) 8. (e) 3.")
+    a(2, [_sit(7, 4, 26), _sit(14, 6, 26), _sit(14, 5, 26), _sit(35, 40, 96)] == [[8], [6, 19], [], [56]], says="(a) 8. (b) 6 and 19. (c) None. (d) 56.")
+    a(3, [_phi(n) for n in (12, 77, 97, 100, 36)] == [4, 60, 96, 40, 12] and all((_phi(n) == n - 1) == _prime(n) for n in range(2, 80)), says="(a) 4. (b) 60, 96, 40. (c) 12. (d) For the prime numbers.")
+    a(4, pow(5, 1000, 13) == 1 and pow(3, 2026, 100) == pow(3, 26, 100) == 29 and pow(7, 11, 13) == 2 and [x for x in range(11) if x**3 % 11 == 5] == [3] and _order(3, 100) == 20, says="(a) At 1. (b) 29. (c) 2. (d) 3.")
+    a(5, math.gcd(1 + 1, 10) == 2 and not _prime(341) and all(not _prime(n) for n in range(2, 60) for b in range(1, n) if pow(b, n - 1, n) != 1) and all(_prime(n) for n in range(2, 60) for b in range(1, n) if math.gcd(b, n) == 1 and _order(b, n) == n - 1), says="True: (a), (c), (e), (f). False: (b), (d).")
+    trick = list(range(52))
+    for out in (False, True, False, False, True):
+        trick = _faro(trick, out)
+    a(6, _back(32) == 5 and _back(32, False) == 10 and trick.index(0) == 22 and [n for n in range(4, 400, 2) if _order(2, n - 1) == 8] == [18, 52, 86, 256], says="(a) 5 and 10. (b) Five. (c) k + k or k + (k + 1) cards lie above it. (d) In, out, in, in, out. (e) 18, 52, 86 and 256 cards.")
+    send = lambda text, f: "".join(chr(f(ord(c) - 65) % 26 + 65) if c.isalpha() else c for c in text)  # noqa: E731
+    a(7, send("KEY", lambda x: 7 * x + 3) == "VFP" and send("GAF VFP HZ NQYFS GAF EFDS", lambda y: 15 * (y - 3)) == "THE KEY IS UNDER THE PEAR" and 26 * _phi(26) == 312 and [(m, n) for m in range(26) for n in range(26) if (4 * m + n) % 26 == 5 and (19 * m + n) % 26 == 6] == [(7, 3)] and 4 * 13 % 26 == 0, says="(a) VFP. (b) x ≡ 15(y − 3). (c) THE KEY IS UNDER THE PEAR. (d) 312 (311 that change something); other a lay letters on top of each other. (e) From two equations: a = 7 and b = 3.")
+    camp = lambda r, s, t: [n for n in range(385) if (n % 5, n % 7, n % 11) == (r, s, t)]  # noqa: E731
+    a(8, camp(2, 4, 3) == [102] and [(b % 5, b % 7, b % 11) for b in (231, 330, 210)] == [(1, 0, 0), (0, 1, 0), (0, 0, 1)] and (231 * 2 + 330 * 4 + 210 * 3) == 2412 == 6 * 385 + 102 and camp(1, 3, 2) == [101] and not [n for n in range(200) if n % 6 == 1 and n % 9 == 2], says="(a) 102. (b) 231, 330 and 210; 231r + 330s + 210t on the dial of 385. (c) One child is missing. (d) They share the divisor 3; remainders that differ on the dial of 3 cannot appear together.")
+    jump = lambda n: (n - 1) // 2 if n % 2 else n // 2 - (1 if n % 4 == 0 else 2)  # noqa: E731
+    a(9, [s for s in range(1, 12) if _spots(s, 12) == 12] == [1, 5, 7, 11] and _phi(6) == 2 and all(math.gcd(jump(n), n) == 1 and jump(n) > 1 for n in [5, *range(7, 200)]) and jump(6) == 1, says="(a) 1, 5, 7, 11; 5 (or 7). (b) Jumps with an inverse; a and n − a are the same star. (c) φ(6) = 2, both go to the neighbour; change the jump on the way. (d) The three jumps have no common divisor with n and are larger than 1.")
+    fits = lambda lo, hi, top: sorted({n for n in range(1, top + 1) for k in range(n + 1) if lo <= 100 * k / n < hi})  # noqa: E731
+    a(10, _all([(400 / 7, "57.142857"), (300 / 13, "23.0769"), (500 / 37, "13.5135"), (700 / 12, "58.3")]) and 230769 * 13 == 999999 * 3 and 135 * 37 == 999 * 5 and fits(58.25, 58.35, 40) == [12, 24, 36], says="(a) 4/7, at least 7. (b) 13. (c) 5/37. (d) One knows only a divisor, so a lower bound. (e) 12, 24 and 36.")
+    a(11, all([x for x in range(p) if x * x % p == 1] == [1, p - 1] for p in range(3, 60) if _prime(p)) and all(math.factorial(p - 1) % p == p - 1 for p in range(2, 40) if _prime(p)) and all(math.factorial(n - 1) % n == 0 for n in range(5, 60) if not _prime(n)) and 3628801 == 11 * 329891 and [pow(k, -1, 11) for k in (2, 3, 5, 7)] == [6, 4, 9, 8], says="(a) p divides one of the factors x − 1 and x + 1. (b) 1 and 10; −1. (c) All others cancel in pairs. (d) 0. (e) It takes about n steps.")
+    fooled = [b for b in range(1, 561) if pow(b, 560, 561) == 1]
+    a(12, len(fooled) == 320 == _phi(561) and rounds_to(100 * 240 / 560, "43") and pow(2, 280, 561) == 1 and pow(2, 140, 561) == 67 and 67**2 == 8 * 561 + 1 and (math.gcd(66, 561), math.gcd(68, 561)) == (33, 17), says="(a) 560 is a multiple of 2, 10 and 16. (b) It is a multiple of all three primes; the test always says \"at 1\". (c) The 240 with a common divisor, 43 per cent. (d) 33 and 17.")
+    a(13, [_phi(d) for d in (12, 6, 4, 3, 2, 1)] == [4, 2, 2, 2, 1, 1] and all(sum(_phi(d) for d in range(1, n + 1) if n % d == 0) == n for n in range(1, 80)) and all(sum(12 // math.gcd(k, 12) == d for k in range(1, 13)) == _phi(d) for d in (1, 2, 3, 4, 6, 12)), says="(a) 4, 2, 2, 2, 1, 1: the values of φ. (b) Sort the n fractions by their cancelled denominators. (c) p − 1 and (p − 1)(q − 1). (d) φ(d), for each divisor d of 12.")
+    lots = lambda x, y, p, b: sum(((m * x + n) % p) % b == ((m * y + n) % p) % b for m in range(1, p) for n in range(p))  # noqa: E731
+    a("paper, lots", lots(1, 4, 7, 3) == 10 and {(m, n): ((m + n) % 7, (4 * m + n) % 7) for m in range(1, 7) for n in range(7)}[1, 1] == (2, 5) and ((6 + 1) % 7, (24 + 1) % 7) == (0, 4) and len({((m + n) % 7, (4 * m + n) % 7) for m in range(1, 7) for n in range(7)}) == 42, says="(c) 10, allowed are 14.")
+    a("paper, without n", [m for m in range(1, 23) if m % 23 % 10 == 11 * m % 23 % 10] == [1, 2, 21, 22] and 1000 % 31 == 8 and 1000 == 31 * 32 + 8, says="Under 4, allowed would be 2.2.")

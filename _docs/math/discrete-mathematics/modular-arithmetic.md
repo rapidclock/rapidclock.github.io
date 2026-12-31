@@ -8,7 +8,7 @@ prereqs:
   - /math/discrete-mathematics/divisibility-and-euclid/
   - /math/functions/functions-in-pieces/
 next:
-  - /math/discrete-mathematics/
+  - /math/discrete-mathematics/inverses-fermat-and-euler/
 ---
 
 ## The problem

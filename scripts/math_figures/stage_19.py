@@ -508,3 +508,228 @@ def _():
     f.text(12, y0 + 12, "1", "ink", 12)
     f.text(12, y0 + h, "0", "ink", 12)
     return f
+
+
+# -- 19.3 inverses, Fermat and Euler ------------------------------------------
+
+
+def _riffle(row, top_stays=True):
+    """One perfect shuffle: cut in the middle and lay the halves into each other."""
+    half = len(row) // 2
+    first, second = (row[:half], row[half:]) if top_stays else (row[half:], row[:half])
+    return [c for pair in zip(first, second) for c in pair]
+
+
+def _star(f, cx, cy, r, n, step, colour="path"):
+    """n places on a ring, joined in steps."""
+    k = 0
+    for _ in range(n):
+        _hop(f, _dial(f, cx, cy, r, n, k), _dial(f, cx, cy, r, n, k + step), colour, 11, 1.4)
+        k += step
+
+
+@figure("iv-cut")
+def _():
+    f = Fig(342, 264, "A deck of eight cards, numbered 0 to 7 from the top. It is cut into 0 to 3 and 4 to 7. After the shuffle the order from the top is 0, 4, 1, 5, 2, 6, 3, 7. Arrows show where each card goes.")
+    f.text(60, 16, "before", "ink", 14, bold=True)
+    f.text(282, 16, "after", "ink", 14, bold=True)
+    row = _riffle(list(range(8)))
+    for k in range(8):
+        colour = "path" if k < 4 else "compare"
+        y = 42 + 25 * k + (10 if k > 3 else 0)
+        f.rect(28, y - 10, 64, 20, colour, colour, 1.6, r=3)
+        f.text(60, y, str(k), "ink", 14, bold=True)
+        j = row.index(k)
+        y1 = 47 + 25 * j
+        f.rect(250, y1 - 10, 64, 20, colour, colour, 1.6, r=3)
+        f.text(282, y1, str(k), "ink", 14, bold=True)
+        f.line(95, y, 246, y1, colour, 1.5, arrow=True)
+    f.line(14, 129.5, 104, 129.5, "warn", 1.6, True)
+    f.text(14, 252, "The dashed line: cut here", "warn", 13, "start")
+    return f
+
+
+@figure("iv-eight")
+def _():
+    f = Fig(342, 390, "Nine small pictures of a deck of 52 cards. Across is the place in the deck, upwards the number of the card. Before the first shuffle the dots make one rising line. After one shuffle they make two lines, after two four, and so on. After seven shuffles there are two lines again, and after eight the single line is back.")
+    row, s = list(range(52)), 94 / 51
+    for k in range(9):
+        x0, y0 = 14 + 112 * (k % 3), 26 + 128 * (k // 3)
+        f.rect(x0 - 4, y0 - 4, 102, 102, "done" if k in (0, 8) else "muted", None, 1.8 if k in (0, 8) else 0.8)
+        for i, c in enumerate(row):
+            f.dot(x0 + s * i, y0 + 94 - s * c, "done" if k in (0, 8) else "path", 1.7)
+        f.text(x0 + 47, y0 - 14, ("before", "1", "2", "3", "4", "5", "6", "7", "after 8")[k], "ink", 13, bold=k in (0, 8))
+        row = _riffle(row)
+    return f
+
+
+@figure("iv-undo")
+def _():
+    f = Fig(342, 216, "Three columns with the numbers 0 to 6. Arrows from the first to the second column multiply by 3. Arrows from the second to the third multiply by 5. Every number comes back to its own height.")
+    for x, name in ((30, "start"), (171, "times 3"), (312, "times 5")):
+        f.text(x, 14, name, "ink", 14, bold=True)
+        for k in range(7):
+            f.text(x, 42 + 26 * k, str(k), "ink", 14)
+    for k in range(7):
+        on = k == 4
+        f.line(42, 42 + 26 * k, 158, 42 + 26 * (3 * k % 7), "active" if on else "path", 2.6 if on else 1.3, arrow=True)
+        f.line(184, 42 + 26 * k, 300, 42 + 26 * (5 * k % 7), "active" if k == 5 else "path", 2.6 if k == 5 else 1.3, arrow=True)
+    return f
+
+
+@figure("iv-order")
+def _():
+    f = Fig(342, 156, "Two rows. Above the numbers 1 to 6, below the numbers 3, 6, 2, 5, 1, 4. Arrows go from each number of the upper row to three times this number on the dial of 7. The lower row holds the same six numbers in another order.")
+    for k in range(1, 7):
+        x = 82 + 44 * (k - 1)
+        _place(f, x, 30, 14, "path", str(k), size=15)
+        _place(f, x, 122, 14, "done", str(3 * k % 7), size=15)
+        f.line(x, 47, x, 104, "path", 1.8, arrow=True)
+        f.text(x + 15, 74, "·3", "muted", 12)
+    f.text(28, 30, "row 1", "ink", 13)
+    f.text(28, 122, "row 2", "ink", 13)
+    return f
+
+
+@figure("iv-two-dials")
+def _():
+    f = Fig(342, 214, "A table with three rows for the dial of 3 and five columns for the dial of 5. The numbers 0 to 14 are written into it along slanted lines, each once. Eight fields are tinted: those not in row 0 and not in column 0.")
+    x0, y0, w, h = 66, 50, 52, 42
+    f.text(x0 + 2.5 * w, 12, "place on the dial of 5", "ink", 13)
+    f.text(18, y0 + 1.5 * h, "dial", "ink", 13)
+    f.text(18, y0 + 1.5 * h + 17, "of 3", "ink", 13)
+    for c in range(5):
+        f.text(x0 + (c + 0.5) * w, 36, str(c), "muted", 14, bold=True)
+    for r in range(3):
+        f.text(x0 - 14, y0 + (r + 0.5) * h, str(r), "muted", 14, bold=True)
+    for k in range(15):
+        r, c = k % 3, k % 5
+        unit = r and c
+        f.rect(x0 + c * w, y0 + r * h, w, h, "done" if unit else "muted", "done" if unit else None, 1.6 if unit else 0.8)
+        f.text(x0 + (c + 0.5) * w, y0 + (r + 0.5) * h, str(k), "ink" if unit else "muted", 16, bold=bool(unit))
+    f.text(x0 + 2.5 * w, y0 + 3 * h + 20, "2 rows with 4 fields each are left: 8", "done", 14, bold=True)
+    return f
+
+
+@figure("iv-rings")
+def _():
+    f = Fig(342, 152, "The twelve numbers from 1 to 12 in three rings of four. Times 5 on the dial of 13 leads round each ring: 1, 5, 12, 8, then 2, 10, 11, 3, then 4, 7, 9, 6.")
+    for i, z in enumerate((1, 2, 4)):
+        cx, cy, colour = 58 + 113 * i, 66, ("active", "path", "path")[i]
+        spots = [(cx, cy - 38), (cx + 38, cy), (cx, cy + 38), (cx - 38, cy)]
+        for p, q in zip(spots, spots[1:] + spots[:1]):
+            _hop(f, p, q, colour, 15, 1.7)
+        for p in spots:
+            _place(f, *p, 13, colour, str(z), size=14)
+            z = 5 * z % 13
+        f.text(cx, 134, ("begins at 1", "times 2", "times 4")[i], "ink", 13)
+    return f
+
+
+@figure("iv-store")
+def _():
+    f = Fig(342, 268, "A ring with 96 compartments and a window at the top. One pulse turns it by 35 compartments. After eleven pulses, a good four turns, the compartment next to the first one stands at the window. The stops of the eleven pulses are marked.")
+    cx, cy, r = 171, 146, 100
+    for k in range(96):
+        x0, y0 = _dial(f, cx, cy, r - 8, 96, k)
+        x1, y1 = _dial(f, cx, cy, r + 4, 96, k)
+        f.line(x0, y0, x1, y1, "muted", 1)
+    f.circle(cx, cy, r + 4, "ink", None, 1.6)
+    f.circle(cx, cy, r - 8, "ink", None, 1.6)
+    for j in range(12):
+        k = 35 * j % 96
+        x, y = _dial(f, cx, cy, r - 2, 96, k)
+        f.dot(x, y, "active" if j in (0, 11) else "path", 4.5)
+        x, y = _dial(f, cx, cy, r + (18 if j != 11 else 18), 96, k + (1.4 if j == 11 else -0.9 if j == 0 else 0))
+        f.text(x, y, str(j), "active" if j in (0, 11) else "ink", 14, bold=j in (0, 11))
+    _hop(f, _dial(f, cx, cy, r - 16, 96, 0), _dial(f, cx, cy, r - 16, 96, 35), "path", 4, 2)
+    f.text(cx - 14, cy + 20, "one pulse:", "path", 14)
+    f.text(cx - 14, cy + 38, "35 further", "path", 14)
+    return f
+
+
+@figure("iv-frieze")
+def _():
+    f = Fig(290, 290, "The 42 digits of one divided by 49 written round a ring: 020408163265306122448979591836734693877551.")
+    digits = "020408163265306122448979591836734693877551"
+    cx, cy = 145, 145
+    f.circle(cx, cy, 138, "muted", None, 1)
+    f.circle(cx, cy, 112, "muted", None, 1)
+    for k, c in enumerate(digits):
+        pair = k // 2
+        x, y = _dial(f, cx, cy, 125, 42, k + 0.5)
+        f.text(x, y, c, "path" if pair % 2 else "compare", 15, bold=True)
+        if k % 2 == 0:
+            f.line(*_dial(f, cx, cy, 112, 42, k), *_dial(f, cx, cy, 138, 42, k), "muted", 0.8)
+    f.text(cx, cy - 12, "1 : 49", "ink", 20, bold=True)
+    f.text(cx, cy + 14, "02, 04, 08, 16, 32, …", "ink", 14)
+    return f
+
+
+@figure("iv-lights")
+def _():
+    f = Fig(342, 222, "A ring of 341 small lights. Every eleventh one is lit, 31 lights in all, at equal distances.")
+    cx, cy, r = 171, 108, 96
+    for k in range(341):
+        x, y = _dial(f, cx, cy, r, 341, k)
+        f.dot(x, y, "muted", 1.2)
+    for k in range(31):
+        x, y = _dial(f, cx, cy, r, 31, k)
+        f.dot(x, y, "active", 4)
+    f.text(cx, cy - 10, "341 lights", "ink", 16, bold=True)
+    f.text(cx, cy + 12, "steps of 11", "ink", 14)
+    f.text(cx, cy + 34, "31 are lit", "active", 14, bold=True)
+    return f
+
+
+@figure("iv-bolts")
+def _():
+    f = Fig(290, 176, "Two flanges. The left one has twelve bolts, tightened in steps of five: the path is a star that visits every bolt. The right one has six bolts. The path jumps to the opposite bolt and then to the one next to it.")
+    _star(f, 74, 84, 56, 12, 5)
+    for k in range(12):
+        _place(f, *_dial(f, 74, 84, 56, 12, k), 8, "ink", str(k), size=11)
+    six = [0, 3, 1, 4, 2, 5]
+    for a, b in zip(six, six[1:]):
+        _hop(f, _dial(f, 218, 84, 56, 6, a), _dial(f, 218, 84, 56, 6, b), "compare", 11, 1.6)
+    for k in range(6):
+        _place(f, *_dial(f, 218, 84, 56, 6, k), 9, "ink", str(k), size=12)
+    f.text(74, 164, "12 bolts, steps of 5", "ink", 13)
+    f.text(218, 164, "6 bolts: 0 3 1 4 2 5", "ink", 13)
+    return f
+
+
+@figure("iv-parts")
+def _():
+    f = Fig(290, 210, "The twelve fractions from one twelfth to twelve twelfths, cancelled and sorted by their denominators: one with 12 at the bottom four times, 6 twice, 4 twice, 3 twice, 2 once and 1 once.")
+    rows = {}
+    for k in range(1, 13):
+        g = math.gcd(k, 12)
+        rows.setdefault(12 // g, []).append((k // g, k))
+    f.text(38, 12, "bottom", "muted", 12)
+    f.text(262, 12, "number", "muted", 12)
+    for i, d in enumerate((1, 2, 3, 4, 6, 12)):
+        y = 36 + 30 * i
+        f.text(38, y, str(d), "ink", 15, bold=True)
+        f.line(64, y, 236, y, "muted", 0.8)
+        for top, k in rows[d]:
+            _place(f, 64 + 14 * k, y, 9.5, "path", str(top), size=11)
+        f.text(262, y, str(len(rows[d])), "done", 15, bold=True)
+    return f
+
+
+@figure("iv-meet")
+def _():
+    f = Fig(286, 290, "A table with seven rows and seven columns for the places r and s of two keys on the dial of 7. The diagonal is empty. Ten of the other 42 fields are tinted, those where r and s are at the same place when divided by 3.")
+    x0, y0, w = 54, 40, 32
+    f.text(x0 + 3.5 * w, 10, "place s of the second key", "ink", 13)
+    f.text(16, y0 + 3.5 * w, "place", "ink", 12)
+    f.text(16, y0 + 3.5 * w + 15, "r", "ink", 13)
+    for k in range(7):
+        f.text(x0 + (k + 0.5) * w, 29, str(k), "muted", 13)
+        f.text(x0 - 11, y0 + (k + 0.5) * w, str(k), "muted", 13)
+    for r in range(7):
+        for s in range(7):
+            hit = r != s and r % 3 == s % 3
+            f.rect(x0 + s * w, y0 + r * w, w, w, "warn" if hit else "muted", "warn" if hit else None, 1.6 if hit else 0.6)
+            f.text(x0 + (s + 0.5) * w, y0 + (r + 0.5) * w, "–" if r == s else str(r % 3) if hit else "·", "ink" if hit else "muted", 14, bold=hit)
+    return f

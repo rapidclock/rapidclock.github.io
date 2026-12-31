@@ -1681,6 +1681,8 @@
       url: /math/discrete-mathematics/divisibility-and-euclid/
     - title: Modular Arithmetic
       url: /math/discrete-mathematics/modular-arithmetic/
+    - title: "Inverses, Fermat and Euler"
+      url: /math/discrete-mathematics/inverses-fermat-and-euler/
   - title: Glossary
     url: /math/glossary/
 - title: Languages
