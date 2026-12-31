@@ -3037,3 +3037,304 @@ def _():
     for z in _all_zeros(_tosses(100)):
         f.dot(c + s * z.real, c - s * z.imag, "path", 3.2)
     return f
+
+
+# -- 18.10 paper lab --------------------------------------------------------
+
+
+@figure("lab18-loop")
+def _():
+    f = Fig(340, 196, "A loop. The disturbance comes in from the left and is added to what comes back. The sum goes through the amplifier A and leaves on the right. From there a line runs back below, through a box with the letter J, to the place where it is added.")
+    f.circle(66, 62, 15, "ink", "compare", 2)
+    f.text(66, 67, "+", "ink", 18, bold=True)
+    _tip(f, 8, 62, 50, 62, "path", 3, 10)
+    f.rect(132, 36, 96, 52, "ink", "compare", 2)
+    f.text(180, 67, "amplifier A", "ink", 14.5, bold=True)
+    _tip(f, 82, 62, 131, 62, "path", 3, 10)
+    _tip(f, 229, 62, 332, 62, "path", 3, 10)
+    f.rect(132, 124, 96, 52, "ink", "done", 2)
+    f.text(180, 155, "network J", "ink", 14.5, bold=True)
+    f.poly([(280, 62), (280, 150)], "warn", None, 3)
+    _tip(f, 281.5, 150, 229, 150, "warn", 3, 10)
+    f.poly([(131, 150), (66, 150)], "warn", None, 3)
+    _tip(f, 66, 151.5, 66, 78, "warn", 3, 10)
+    f.dot(280, 62, "ink", 4.5)
+    f.text(8, 42, "blow", "ink", 14, "start")
+    f.text(332, 42, "heard", "ink", 14, "end")
+    f.text(12, 186, "one round trip: times AJ", "warn", 13.5, "start")
+    return f
+
+
+@figure("lab18-trips")
+def _():
+    f = Fig(292, 218, "The first six trips over the time. The first falls from 1 at once. Each further one is a hill, the first at time 1 with the height 0.37, the second at time 2 with 0.27, and so on, each flatter and wider. Their sum over all trips is a level line at 1.")
+    ax = _Open(f, (34, 26, 242, 146), (0, 9), (0, 1.08))
+    for v in (0, 0.5, 1):
+        f.line(ax.X(0), ax.Y(v), ax.X(9), ax.Y(v), "muted", 0.8)
+        f.text(ax.X(0) - 6, ax.Y(v) + 4, str(v), "muted", 13, "end")
+    for h in range(0, 10, 2):
+        f.text(ax.X(h), ax.Y(0) + 18, str(h), "muted", 13)
+    f.text(ax.X(4.5), ax.Y(0) + 36, "time, in units of 1/α", "muted", 13)
+    for n in range(6):
+        colour = "path" if n % 2 == 0 else "active"
+        fn = lambda t, n=n: math.exp(-t) * t**n / math.factorial(n)  # noqa: E731
+        f.poly([(ax.X(k / 20), ax.Y(fn(k / 20))) for k in range(181)], colour, None, 2.4)
+        if n:
+            f.text(ax.X(n), ax.Y(fn(n)) - 7, str(n), "ink", 13)
+    f.text(ax.X(0.42), ax.Y(0.76), "0", "ink", 13, "start")
+    f.line(ax.X(0), ax.Y(1), ax.X(9), ax.Y(1), "warn", 3.2)
+    f.text(ax.X(9), ax.Y(1) - 8, "all trips together", "warn", 13.5, "end", bold=True)
+    return f
+
+
+@figure("lab18-roads")
+def _():
+    f = Fig(340, 336, "The plane of z. A shaded circle with the middle at minus alpha and the radius 2 alpha. Inside it w is larger than 1 in size. The imaginary axis runs through it. A large half circle on the right runs from far down on the axis to far up. A cross at alpha, where the shaded circle meets the real axis, marks the nail.")
+    cx, cy, s = 122, 168, 37
+    f.circle(cx - s, cy, 2 * s, "warn", "warn", 1.6)
+    f.line(6, cy, 334, cy, "muted", 1.2)
+    f.line(cx, 6, cx, 330, "active", 3)
+    far = 4.05
+    pts = [(cx + far * s * math.cos(a), cy - far * s * math.sin(a)) for a in [math.pi * (k / 60 - 0.5) for k in range(61)]]
+    f.poly(pts, "path", None, 3.2)
+    for m in (0.22, 0.5, 0.8):
+        _march(f, pts, "path", 3.2, m, 12)
+    _march(f, [(cx, 330), (cx, 6)], "active", 3, 0.13, 11)
+    for x, word in ((-1, "−α"), (0, "0")):
+        f.line(cx + s * x, cy - 4, cx + s * x, cy + 4, "ink", 1.6)
+        f.text(cx + s * x + (0 if x else 9), cy + 20, word, "ink", 13)
+    for a, b in ((-6, -6), (-6, 6)):
+        f.line(cx + s + a, cy + b, cx + s - a, cy - b, "ink", 3)
+    f.text(cx + s + 12, cy - 12, "nail at α", "ink", 14, "start", bold=True)
+    f.text(cx - 1.35 * s, cy - 34, "|w| > 1", "ink", 14)
+    f.text(cx + 1.9 * s, cy - 78, "|w| < 1", "ink", 14)
+    f.text(cx + 3.05 * s, 44, "s+", "path", 17, "start", bold=True)
+    f.text(cx - 10, 26, "the axis", "active", 14, "end", bold=True)
+    return f
+
+
+@figure("lab18-circles")
+def _():
+    f = Fig(292, 262, "Two circles in the plane of w that both begin at 0. The small one reaches to 0.5, the large one to 2. The point 1 on the axis lies outside the small circle and inside the large one, exactly in its middle.")
+    cx, cy, s = 40, 128, 108
+    f.line(8, cy, 286, cy, "muted", 1.2)
+    f.line(cx, 10, cx, 246, "muted", 1.2)
+    for b, colour in ((0.5, "path"), (2, "warn")):
+        w = lambda y, b=b: b / complex(1, y)  # noqa: E731
+        run = [w(math.tan(math.pi / 2 * k / 80)) for k in range(80)] + [0j]
+        f.poly([(cx + s * z.real, cy - s * z.imag) for z in run], colour, None, 3.2)
+        f.poly([(cx + s * z.real, cy + s * z.imag) for z in run], colour, None, 2, dash=True)
+        _march(f, [(cx + s * z.real, cy - s * z.imag) for z in run], colour, 3.2, 0.4, 11)
+    f.dot(cx + s, cy, "ink", 5.5)
+    f.text(cx + s, cy - 12, "1", "ink", 17, bold=True)
+    f.text(cx + 17, cy + 47, "B = ½α", "path", 13.5, "start")
+    f.text(cx + 1.02 * s, cy + 82, "B = 2α", "warn", 14, bold=True)
+    f.text(cx - 9, cy + 17, "0", "muted", 13)
+    f.text(cx + 2 * s + 7, cy - 8, "2", "muted", 13, "start")
+    return f
+
+
+@figure("lab18-stages")
+def _():
+    f = Fig(292, 236, "Three curves that all begin at minus 5 and run over the top to 0. With two stages the curve comes to 0 along the positive axis without crossing it. With three stages it crosses the axis at 0.6, before the point 1. With four stages it crosses at 1.25, beyond the point 1.")
+    ax = _Open(f, (10, 14, 272, 208), (-5.3, 2.5), (-1.3, 4.66))
+    f.line(ax.X(-5.3), ax.Y(0), ax.X(2.5), ax.Y(0), "muted", 1.2)
+    f.line(ax.X(0), ax.Y(-1.3), ax.X(0), ax.Y(4.66), "muted", 1.2)
+    for m, colour in ((2, "done"), (3, "path"), (4, "warn")):
+        run = [-5 / (1 + 1j * math.tan(math.pi / 2 * k / 240)) ** m for k in range(240)] + [0j]
+        pts = [(ax.X(z.real), ax.Y(z.imag)) for z in run]
+        f.poly(pts, colour, None, 3)
+        _march(f, pts, colour, 3, 0.45, 10)
+    f.dot(ax.X(1), ax.Y(0), "ink", 5)
+    f.text(ax.X(1) + 3, ax.Y(0) + 20, "1", "ink", 16, bold=True)
+    f.text(ax.X(-5.2), ax.Y(0) + 18, "−5", "muted", 13, "start")
+    f.text(ax.X(0.3), ax.Y(1.05), "2", "done", 16, bold=True)
+    f.text(ax.X(0.93), ax.Y(1.05), "3", "path", 16, bold=True)
+    f.text(ax.X(2.0), ax.Y(1.05), "4", "warn", 16, bold=True)
+    return f
+
+
+@figure("lab18-pocket")
+def _():
+    f = Fig(292, 244, "The same curve three times, for the strengths 10, 100 and 200. To the right goes the size on a squeezed scale from 0.03 to 100, upwards the angle from minus 8 to 30 degrees. Each curve comes down from the right, dips below the line of angle 0 and rises again to the left. The point of size 1 and angle 0 lies to the right of both crossings for strength 10, between the two for 100, and to the left of both for 200.")
+    lo, hi = math.log10(0.03), math.log10(100)
+    ax = _Open(f, (40, 14, 230, 168), (lo, hi), (-8, 30))
+    for v in (0, 10, 20, 30):
+        f.line(ax.X(lo), ax.Y(v), ax.X(hi), ax.Y(v), "ink" if v == 0 else "muted", 1.6 if v == 0 else 0.8)
+        f.text(ax.X(lo) - 6, ax.Y(v) + 4, f"{v}°", "muted", 13, "end")
+    for v in (0.1, 1, 10, 100):
+        f.line(ax.X(math.log10(v)), ax.Y(-8), ax.X(math.log10(v)), ax.Y(30), "muted", 0.8)
+        f.text(ax.X(math.log10(v)), ax.Y(-8) + 18, str(v), "muted", 13)
+    f.text(ax.X((lo + hi) / 2), ax.Y(-8) + 38, "how much stronger it comes back", "muted", 13)
+    for strength, colour in ((10, "done"), (100, "warn"), (200, "path")):
+        pts = []
+        for k in range(1201):
+            z = 1j * 1.4 * (25 / 1.4) ** (k / 1200)
+            w = -strength * (1 + z / 10) ** 2 / (1 + z) ** 3
+            x, y = math.log10(abs(w)), math.degrees(cmath.phase(w))
+            if lo <= x <= hi and -8 <= y <= 29.5:
+                pts.append((ax.X(x), ax.Y(y)))
+        f.poly(pts, colour, None, 3)
+        _march(f, pts, colour, 3, 0.2, 10)
+    f.dot(ax.X(0), ax.Y(0), "ink", 6)
+    f.text(ax.X(math.log10(1.95)), ax.Y(25), "10", "done", 15, "start", bold=True)
+    f.text(ax.X(math.log10(11.5)), ax.Y(25), "100", "warn", 15, "end", bold=True)
+    f.text(ax.X(math.log10(35)), ax.Y(25), "200", "path", 15, "start", bold=True)
+    return f
+
+
+@figure("lab18-corridor")
+def _():
+    f = Fig(292, 236, "A curve in the plane of w that begins at 3. Without the small sluggishness it is a circle from 3 to 1.5 and the point 1 is outside. With it, a second circle of nearly the same size follows from 1.5 to 0, and the point 1 lies inside.")
+    cx, cy, s = 22, 116, 82
+    f.line(6, cy, 286, cy, "muted", 1.2)
+    f.line(cx, 20, cx, 212, "muted", 1.2)
+    w = lambda y, e: 3 * (1 + 1j * y) / ((1 + 2j * y) * (1 + 1j * e * y))  # noqa: E731
+    ys = [10 ** (-3 + 8 * k / 400) for k in range(401)]
+    slow = [w(y, 0.0004) for y in ys]
+    f.poly([(cx + s * z.real, cy - s * z.imag) for z in slow], "warn", None, 5.5)
+    f.poly([(cx + s * z.real, cy + s * z.imag) for z in slow], "warn", None, 2.2, dash=True)
+    f.poly([(cx + s * z.real, cy - s * z.imag) for z in (w(y, 0) for y in ys)], "path", None, 2.4)
+    f.dot(cx + s, cy, "ink", 5.5)
+    f.text(cx + s, cy - 12, "1", "ink", 17, bold=True)
+    f.text(cx + 3 * s + 7, cy - 8, "3", "muted", 13, "start")
+    f.text(cx + 1.5 * s + 12, cy - 8, "1.5", "muted", 13, "start")
+    f.text(cx + 2.25 * s, cy + 82, "without", "path", 14, bold=True)
+    f.text(cx + 0.75 * s, cy + 82, "with it, further on", "warn", 14, bold=True)
+    return f
+
+
+@figure("lab18-mirror")
+def _():
+    f = Fig(340, 196, "Two pictures of a half-silvered mirror, drawn as a level line. One particle comes from the upper left, one from the lower left. On the left both go straight through. On the right both are thrown back. In both cases one leaves to the upper right and one to the lower right.")
+    for k in range(2):
+        cx, cy = 86 + 170 * k, 92
+        f.line(cx - 56, cy, cx + 56, cy, "muted", 6)
+        for side, colour in ((-1, "path"), (1, "warn")):
+            f.line(cx - 66, cy + side * 62, cx - 4, cy + side * 5, colour, 3)
+            out = -side if k == 0 else side
+            _tip(f, cx + 4, cy + out * 5, cx + 66, cy + out * 62, colour, 3, 11)
+            f.dot(cx - 66, cy + side * 62, colour, 5.5)
+        f.text(cx, 184, ("both through: i/2", "both back: −i/2")[k], "ink", 14, bold=True)
+    return f
+
+
+@figure("lab18-rooks")
+def _():
+    f = Fig(340, 158, "Three boards of three by three cells with the deviations from 1. On the first a frame marks the cell with minus 0.2 in the upper right. On the second there is a further frame in the lower left. On the third there are three frames along the diagonal from the upper right to the lower left.")
+    values = ((-0.1, 0, -0.2), (0, -0.1, -0.1), (-0.2, 0, 0))
+    sets = (((0, 2),), ((0, 2), (2, 0)), ((0, 2), (1, 1), (2, 0)))
+    words = ("−0.2", "+0.04", "−0.004")
+    for b, rooks in enumerate(sets):
+        x0 = 8 + 114 * b
+        for r in range(3):
+            for c in range(3):
+                x, y = x0 + 32 * c, 12 + 32 * r
+                f.rect(x, y, 32, 32, "muted", None, 1.2)
+                if (r, c) in rooks:
+                    f.rect(x + 1.5, y + 1.5, 29, 29, "warn", "warn", 2.8)
+                v = values[r][c]
+                f.text(x + 16, y + 21, "0" if v == 0 else f"−{-v}", "ink", 12.5)
+        f.text(x0 + 48, 134, words[b], "warn", 15, bold=True)
+        f.text(x0 + 48, 152, f"k = {b + 1}", "muted", 13)
+    return f
+
+
+@figure("lab18-zeros")
+def _():
+    f = Fig(292, 236, "The plane of z with the circle of radius 1 round 0. The road runs from 0 to 1 on the real axis. The zeros of the tables: for n = 2 at 1 plus and minus i, for n = 3 at 0.91 plus and minus 0.54i just outside the circle, for n = 4 at 0.89 plus and minus 0.37i just inside, and a further pair to the right.")
+    cx, cy, s = 98, 118, 86
+    f.line(6, cy, 286, cy, "muted", 1.2)
+    f.circle(cx, cy, s, "ink", None, 2)
+    f.line(cx, cy, cx + s, cy, "path", 4.5)
+    f.dot(cx, cy, "path", 5)
+    f.dot(cx + s, cy, "path", 5)
+    f.text(cx, cy + 20, "0", "ink", 14)
+    f.text(cx - 40, cy - 12, "|z| = 1", "muted", 13)
+    for n, colour in ((2, "done"), (3, "active"), (4, "warn")):
+        # an order with j things in place gives u^(n - j), u = 1 - z
+        away = [1, 0]
+        for k in range(2, n + 1):
+            away.append((k - 1) * (away[-1] + away[-2]))
+        whole = [math.comb(n, k) * away[k] for k in range(n + 1)]
+        for u in _all_zeros(whole[::-1], 300):
+            z = 1 - u
+            if z.real < 2.15:
+                f.dot(cx + s * z.real, cy - s * z.imag, colour, 5)
+                if z.imag > 0 and abs(z - 1) < 1.05:
+                    f.text(cx + s * z.real + 9, cy - s * z.imag + 5, str(n), colour, 14, "start", bold=True)
+    return f
+
+
+@figure("lab18-threshold")
+def _():
+    f = Fig(292, 262, "To the right the angle that goes in, upwards the angle that comes out, both from 0 to 1.2. A straight line shows where they are equal. The curve for 0.15 begins at 0.36, cuts the line at 0.40 and stays below it for a while. The curve for 0.195 touches the line at 0.76. The curve for 0.25 stays above the line.")
+    ax = _Open(f, (36, 14, 212, 200), (0, 1.2), (0, 1.3))
+    for v in (0, 0.4, 0.8, 1.2):
+        f.line(ax.X(0), ax.Y(v), ax.X(1.2), ax.Y(v), "muted", 0.8)
+        f.text(ax.X(0) - 6, ax.Y(v) + 4, str(v), "muted", 13, "end")
+        f.text(ax.X(v), ax.Y(0) + 18, str(v), "muted", 13)
+    f.text(ax.X(0.6), ax.Y(0) + 38, "angle that goes in", "muted", 13)
+    f.line(ax.X(0), ax.Y(0), ax.X(1.2), ax.Y(1.2), "ink", 2)
+    for d, colour, x, y in ((0.15, "done", 1.0, 0.5), (0.195, "path", 0.32, 0.65), (0.25, "warn", 0.2, 0.92)):
+        pts = []
+        for k in range(301):
+            t = 1.2 * k / 300
+            c = math.cos(t + 2 * math.asin(d))
+            out = 2 * d / ((1 - d) * math.sqrt(c)) if c > 0 else 9
+            if out <= 1.3:
+                pts.append((ax.X(t), ax.Y(out)))
+        f.poly(pts, colour, None, 3)
+        f.text(ax.X(x), ax.Y(y), str(d), colour, 14, bold=True)
+    f.dot(ax.X(0.7611), ax.Y(0.7611), "path", 5)
+    f.text(ax.X(1.2) + 4, ax.Y(1.2) + 5, "equal", "ink", 13, "start")
+    return f
+
+
+@figure("lab18-fan")
+def _():
+    f = Fig(340, 214, "Four arrows that start at one point and lie in a fan of 70 degrees, with a level line through its middle. From each tip a dashed line goes straight to the middle line. The feet of these lines mark the shadows, and all shadows point to the right.")
+    x0, y0 = 26, 108
+    f.line(8, y0, 334, y0, "ink", 2)
+    edge = math.radians(35)
+    for side in (1, -1):
+        f.line(x0, y0, x0 + 186 * math.cos(edge), y0 - side * 186 * math.sin(edge), "muted", 1.4, dash=True)
+    for size, angle in ((158, 35), (228, 22), (258, -10), (142, -35)):
+        a = math.radians(angle)
+        x, y = x0 + size * math.cos(a), y0 - size * math.sin(a)
+        f.line(x, y, x, y0, "warn", 1.8, dash=True)
+        _tip(f, x0, y0, x, y, "path", 3.2, 11)
+        f.dot(x, y0, "warn", 4.5)
+    f.arc(x0, y0, 52, -35, 35, "active", 2.6)
+    f.text(x0 + 66, y0 - 9, "α", "active", 17, bold=True)
+    f.text(334, y0 - 10, "middle line", "ink", 14, "end")
+    f.text(204, 206, "feet of the shadows", "warn", 14, "start")
+    return f
+
+
+@figure("lab18-walk")
+def _():
+    f = Fig(292, 262, "The way of g, with distances from 0 true up to 1 and squeezed beyond. It starts at 1 on the right, passes just above 0, runs left and down in a growing bow and comes to 233 on the right. The second half of the way is the mirror image. Together the way goes round 0 twice.")
+    cx, cy, s = 140, 131, 36
+
+    def put(v):
+        r = abs(v)
+        q = r if r <= 1 else 1 + math.log10(r)
+        return cx + s * q * v.real / r, cy - s * q * v.imag / r
+
+    g = lambda z: 24 - 72 * z + 84 * z**2 - 44 * z**3 + 9 * z**4  # noqa: E731
+    run = [g(cmath.exp(1j * math.pi * k / 720)) for k in range(721)]
+    f.line(6, cy, 286, cy, "muted", 1.2)
+    f.line(cx, 6, cx, 256, "muted", 1.2)
+    f.circle(cx, cy, s, "muted", None, 1.2, True)
+    first = [put(v) for v in run]
+    f.poly(first, "path", None, 3.2)
+    f.poly([put(v.conjugate()) for v in run], "active", None, 2.2, dash=True)
+    for m in (0.3, 0.55, 0.8):
+        _march(f, first, "path", 3.2, m, 11)
+    f.dot(cx, cy, "warn", 5.5)
+    f.dot(cx + s, cy, "ink", 4.5)
+    f.text(cx + s + 6, cy + 17, "1", "ink", 14, "start")
+    f.text(put(233)[0] - 7, cy - 9, "233", "ink", 14, "end")
+    f.text(cx - 8, cy + 17, "0", "warn", 15, "end", bold=True)
+    return f

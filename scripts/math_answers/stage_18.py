@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import cmath
+import itertools
 import math
 
 from . import close, page, rounds_to
@@ -1064,3 +1065,165 @@ def _(a):
     # 24 three old friends
     G = math.gamma
     a(24, all(close(G(s) * G(1 - s), pi / sin(pi * s)) for s in (0.1, 0.3, 0.5, 0.77)) and close(G(0.5), root(pi)) and close(pi / 3 / sin(pi / 3), whole) and all(close(math.prod(sin(pi * k / n) for k in range(1, n)), n / 2 ** (n - 1)) and close(math.prod(G(k / n) for k in range(1, n)), (2 * pi) ** ((n - 1) / 2) / root(n)) for n in (2, 3, 5, 8)) and all(close(1e-6 * G(-m + 1e-6), (-1) ** m / math.factorial(m), rel=1e-4) for m in range(5)), says="(a) π/sin πs. (b) √π, the area of the bell. (c) By x = uⁿ; Problem 3. (d) $$(2\\pi)^{(n-1)/2}/\\sqrt n$$. (e) At 0, −1, −2, …, with the tags (−1)ᵐ/m!; no zero.")
+
+
+# ----- 18.10 paper lab -----
+
+
+def _pocket(strength):
+    return lambda z: -strength * (1 + z / 10) ** 2 / (1 + z) ** 3
+
+
+def _howls(w, top=1e5, n=20000):
+    """Turns of the arrow from 1 to w on the way down the imaginary axis (howling waves)."""
+    span, total, old = math.asinh(top), 0.0, w(1j * top) - 1
+    for k in range(1, n + 1):
+        new = w(1j * math.sinh(span * (1 - 2 * k / n))) - 1
+        total += cmath.phase(new / old)
+        old = new
+    return total / (2 * math.pi)
+
+
+def _rook_sums(table):
+    ways = {0: 1}
+    for row in table:
+        after = dict(ways)
+        for used, value in ways.items():
+            for j, entry in enumerate(row):
+                if not used >> j & 1:
+                    after[used | 1 << j] = after.get(used | 1 << j, 0) + value * (entry - 1)
+        ways = after
+    out = [0] * (len(table) + 1)
+    for used, value in ways.items():
+        out[bin(used).count("1")] += value
+    return out
+
+
+def _path(table):
+    """Coefficients of per(J + z(A - J)), lowest power first."""
+    n = len(table)
+    return [math.factorial(n - k) * r for k, r in enumerate(_rook_sums(table))]
+
+
+def _all_roots(numbers, rounds=200):
+    """All zeros of a polynomial, highest power first (Weierstrass's method)."""
+    p = [c / numbers[0] for c in numbers]
+    at = [(0.4 + 0.9j) ** k * (1 + max(abs(c) for c in p) ** (1 / (len(p) - 1))) for k in range(len(p) - 1)]
+    for _ in range(rounds):
+        for k, z in enumerate(at):
+            value = 0
+            for c in p:
+                value = value * z + c
+            at[k] = z - value / math.prod(z - v for j, v in enumerate(at) if j != k)
+    return at
+
+
+def _permanent(table):
+    return sum(math.prod(table[i][s[i]] for i in range(len(table))) for s in itertools.permutations(range(len(table))))
+
+
+def _log_list(g, m):
+    """The first m terms of the list of ln(g(z)/g(0))."""
+    c = [x / g[0] for x in g] + [0] * m
+    f = [0]
+    for k in range(1, m + 1):
+        f.append(c[k] - sum(j * f[j] * c[k - j] for j in range(1, k)) / k)
+    return f[1:]
+
+
+_NIGHTS = [[0.9, 1, 0.8], [1, 0.9, 0.9], [0.8, 1, 1]]
+_ONES = [[int(i == j) for j in range(4)] for i in range(4)]
+
+
+@page(S + "paper-lab/")
+def _(a):
+    # 1 and 2: the list, the formula, two loops
+    total = lambda q, n: sum(q**k for k in range(n + 1))  # noqa: E731
+    a(1, _all([(total(0.8, n), s) for n, s in ((1, "1.8"), (2, "2.44"), (3, "2.95"), (10, "4.57"))]) and [total(-2, n) for n in (1, 2, 3, 10)] == [-1, 3, -5, 683] and [total(2, n) for n in (1, 2, 3, 10)] == [3, 7, 15, 2047] and close(1 / (1 - 0.8), 5) and close(1 / 3, 1 / (1 + 2)), says="(a) 1.8, 2.44, 2.95, 4.57; −1, 3, −5, 683; 3, 7, 15, 2,047; (b) 5, ⅓ and −1; (c) the list is wrong about −2, the formula is wrong about 2; (d) a state that would keep itself up but is never reached")
+    x = [1]
+    for _k in range(4):
+        x.append(1 - 2 * x[-1])
+    v, h = 0.0, 1e-4
+    for _k in range(int(5 / h)):
+        v += h * (-v - 2 * (1 + v))
+    a(2, x == [1, -1, 3, -5, 11] and close(1 + v, 1 / 3, rel=1e-3) and abs(-2 * cmath.exp(-1j * math.pi) - 2) < 1e-12, says="(a) 1, −1, 3, −5, 11; (b) x = ⅓ + ⅔$$e^{-3t}$$, and it becomes ⅓; (c) loop A at ω = π, 3π, 5π, … with the factor 2, loop B never; (d) it names one rate, and a disturbance contains them all")
+    # 3 and 4: single trips
+    hill = lambda n, t: math.exp(-t) * t**n / math.factorial(n)  # noqa: E731
+    trip = lambda n, t: _road(lambda u: math.exp(-(t - u.real)) * hill(n - 1, u.real), 0, t, 200).real  # noqa: E731
+    a(3, _all([(hill(n, n), s) for n, s in ((1, "0.368"), (2, "0.271"), (3, "0.224"))]) and all(close(trip(n, 1.7), hill(n, 1.7), rel=1e-6) for n in (1, 2, 3)) and close(sum(hill(n, 2.5) for n in range(60)), 1), says="(a) f₁ = B²t$$e^{-\\alpha t}$$, f₂ = ½B³t²$$e^{-\\alpha t}$$, in general (42); (b) at t = n/α, with the heights 1, 0.368, 0.271, 0.224 times α; (c) every trip dies out, the sum dies out for B < α, stays for B = α and runs away for B > α; (d) new trips come up while the old ones sink")
+    share = [math.exp(-6) * 6**n / math.factorial(n) for n in range(40)]
+    a(4, rounds_to(math.exp(6), "403") and rounds_to(math.exp(3), "20") and rounds_to(sum(share[:12]), "0.980") and rounds_to(sum(share[:13]), "0.991") and sum(share[:12]) < 0.99 < sum(share[:13]), says="(a) integrate the bound of the trip before; (b) at most 403 B, really 20 B; (c) twelve; (d) the sum exists at every time, but nothing is said about late times; the old list has no time in it")
+    # 5 and 6: the far road, two formulas
+    B, al = 2.0, 1.0
+    w = lambda z: B / (z + al)  # noqa: E731
+    a(5, rounds_to(math.sqrt(3), "1.73") and abs(w(1.7320508j)) - 1 < 1e-6 and abs(_tag(lambda z: w(z) / (1 - w(z)) * cmath.exp(0.7 * z), 1, 0.5) - 2 * math.exp(0.7)) < 1e-9 and close(1 / (1 - w(0)), -1) and all(abs(w(4 * cmath.exp(1j * k / 10))) < 1 for k in range(-15, 16)), says="(a) outside the circle round −α with radius 2α; $$\\lvert \\omega\\rvert$$ ≤ 1.73 α does not belong to it; (b) on s+, and the sum is F/(1 − w); (c) at z = α, with 2α$$e^{\\alpha t}$$, and nothing is left; (d) 0 after the blow and −2α$$e^{\\alpha t}$$ before it, an answer before the question")
+    slope = lambda z: -B / (z + al) ** 2  # noqa: E731
+    s = -sum(1.3 / (n + 1) * B * math.exp(-1.3) * (B * 1.3) ** n / math.factorial(n) for n in range(60))
+    a(6, abs(_tag(lambda z: slope(z) / (1 - w(z)) * cmath.exp(1.3 * z), 1, 0.5) + math.exp(1.3)) < 1e-9 and close(s, -math.exp(-1.3) * (math.exp(2.6) - 1)) and close(-w(1) / slope(1), B), says="(a) $$-r\\,e^{z_jt}$$, the minus is missing; (b) minus, by adding the trips; (c) it ought to be B$$e^{(B-\\alpha)t}$$, and (39) needs w′ in the denominator and a minus in front; (d) no, the rule only asks whether a growing term exists")
+    # 7 and 8: the rule, equal stages
+    turns = lambda f: round(_howls(f), 3)  # noqa: E731
+    a(7, turns(lambda z: 0.5 / (z + 1)) == 0 and turns(w) == 1 and all(close(abs(w(1j * y) - 1), 1) for y in (0.3, 1, 7)), says="(a) the places with w = 1 on the right, and there are no nails because the network alone comes to rest; (b) w is nearly 0 there; the picture of the imaginary axis is enough; (c) the point 1 lies inside for B > α; (d) no, then the arrow must turn once for each nail, the other way round")
+    edge = lambda m: math.cos(math.pi / m) ** -m  # noqa: E731
+    stage = lambda G, m: (lambda z: -G / (1 + z) ** m)  # noqa: E731
+    a(8, _all([(edge(3), "8"), (edge(4), "4"), (edge(6), "2.37"), (edge(10), "1.65"), (edge(100), "1.05")]) and turns(stage(900, 2)) == 0 and turns(stage(7.9, 3)) == 0 and turns(stage(8.1, 3)) == 2 and turns(stage(3.9, 4)) == 0 and turns(stage(4.1, 4)) == 2 and close((-1 + 2**0.5 * cmath.exp(0.25j * math.pi)).real, 0, abs_=1e-12), says="(a) two stages turn by less than half a circle; stable for every B; (b) ω = α tan(180°/m); 8, 4 and 2.37; (c) −α + B/√2 ± iB/√2; (d) it must be B/√2 − α; (e) the limit goes to 1, a pure delay")
+    # 9 and 10: the hall, the lazy stage
+    late = 6.3 / 340
+    tone = 6 / late
+    gain = 0.7 + 0.55 * (tone - 300) / 25
+    a(9, close(6.8 / 340, 0.02) and rounds_to(325 * 0.02, "6.5") and rounds_to(325 * late, "6.02") and rounds_to(tone, "324") and rounds_to(gain, "1.22") and rounds_to(math.log(2) / math.log(gain) * late, "0.06"), says="(a) the two cases stand crosswise, a rate with AJ ≥ 1 means unstable; (b) all crossings go the same way and cannot cancel; (c) 300, 350 and 400 Hz, no howl, and 325 Hz comes back upside down; (d) 324 Hz comes back in step with 1.22, and it howls; (e) keep every tone below 1")
+    most = lambda tau: 2 / tau + 4 + 2 * tau  # noqa: E731
+    lazy = lambda G, tau: (lambda z: -G / ((1 + z) * (1 + tau * z) ** 2))  # noqa: E731
+    a(10, close(most(1), 8) and rounds_to(most(1 / 48), "100") and rounds_to(most(1 / 12), "28.2") and turns(lazy(99, 1 / 48)) == 0 and turns(lazy(101, 1 / 48)) == 2 and turns(lazy(100, 1 / 12)) == 2 and turns(lazy(28, 1 / 12)) == 0, says="(a) ω² = (1 + 2τ)/τ², G = 2/τ + 4 + 2τ; (b) 8 ✓, and τ about 1/48; (c) the limit falls to 28, it howls; (d) one lazy stage, all others much faster")
+    # 11 and 12: the pocket
+    r8, r35 = math.sqrt(8), math.sqrt(35)
+    root = lambda A: [z for z in _all_roots([1, 3 + A / 100, 3 + A / 5, 1 + A]) if z.real > 1e-9]  # noqa: E731
+    in_step = lambda A, rate, y: (_pocket(A)(rate + 1j * y))  # noqa: E731
+    a(11, _same(_pocket(100)(1j * r8), 4, 1e-9) and _same(_pocket(100)(1j * r35), 0.625, 1e-9) and [turns(_pocket(A)) for A in (10, 100, 200)] == [0, 2, 0] and [len(root(A)) for A in (10, 24.9, 25.1, 159, 161, 200)] == [0, 0, 2, 2, 0, 0] and close((0.37 - 0.27) / 0.004, 25) and close((0.37 + 0.27) / 0.004, 160), says="(a) A/25 and A/160; (b) 0.4 and 0.0625; 4 and 0.625; 8 and 1.25; (c) none, two, none; stable, unstable, stable; (d) A = 25 and A = 160; (e) a growing wave would have to come back in step and exactly once as strong, and it is out of step before that")
+    a("11 in step at a growth of 0.1", abs(in_step(200, 0.1, 3.67).imag) < 0.02 and rounds_to(in_step(200, 0.1, 3.67).real, "4.1") and abs(in_step(200, 0.1, 5.05).imag) < 0.02 and rounds_to(in_step(200, 0.1, 5.05).real, "1.8") and all(in_step(200, 0.2, y / 50).imag > 0 or in_step(200, 0.2, y / 50).real < 0 for y in range(1, 3000)), says="At σ = 0.2 there is no rate in step any more.")
+    a(12, _pocket(200)(1j * r8).real > 7.99 and turns(_pocket(200)) == 0 and turns(_pocket(100)) == 2 and all(turns(stage(G, 3)) == 0 for G in (1, 3, 7)), says="(a) wherever the angle turns back, as in Figures 3 and 4; (b) it begins to howl and goes on; (c) it passes through the howling band; (d) no, less strength is safe there")
+    # 13 and 14: where the rule ends
+    grow = lambda A, e: (-(2 + e - A) + math.sqrt((2 + e - A) ** 2 - 8 * e * (1 - A))) / (4 * e)  # noqa: E731
+    a(13, rounds_to(grow(3, 0.01), "51.4") and rounds_to(-100 / grow(3, 0.01), "-1.94") and rounds_to(grow(3, 0.001), "501") and grow(1.01, 1e-3) > 0 and turns(lambda z: 3 * (1 + z) / ((1 + 2 * z) * (1 + 0.01 * z))) == 1, says="(a) (A − 1)/(2 − A), it agrees; (b) one should not; (c) −1.94 and +51.4; (d) the product of the roots is negative for A > 1; the smaller ε, the faster; (e) leaving out is allowed only where it can be shown to shift and not to create")
+    boat = lambda c: (lambda z: z + c * cmath.exp(-z))  # noqa: E731
+    a(14, rounds_to(math.pi / 2, "1.571") and rounds_to(2.5 * math.pi, "7.85") and rounds_to(4.5 * math.pi, "14.1") and abs(boat(math.pi / 2)(0.5j * math.pi)) < 1e-12, says="(a) a huge half circle through the left side; (b) at ω = π/2 with 2c/π, so c < 1.571; (c) the same limit, and the next pairs at 7.85 and 14.1")
+    # 15 and 16: the permanent, the mirror
+    year = 3.156e7
+    a(15, close(_permanent(_NIGHTS), 4.716) and rounds_to(math.factorial(20) / 1e9 / year, "77") and rounds_to(20 * 2**20 / 1e6, "21") and rounds_to(60 * 2**60 / 1e18, "69") and 2150 < 60 * 2**60 / 1e9 / year < 2250 and rounds_to(math.factorial(60) / 1e81, "8"), says="(a) 4.716; (b) the average number of plans that work, no chance; that there is a plan is certain; (c) it goes from 2 to 4, so rows must not be added; (d) 77 years and 8·10⁸¹ products; with Ryser a fiftieth of a second and 2,200 years")
+    p, q = (1 + 1j) / 2, (1 - 1j) / 2
+    a(16, abs(_permanent([[p, q], [q, p]])) < 1e-12 and rounds_to(abs(p - 1), "0.707") and close(4 * math.asin(math.sqrt(0.5)), math.pi), says="(a) 0, they always leave together, marbles would part in half of the cases; (b) 0.707, so δ must be smaller; (c) between ±arcsin δ, and 4 arcsin δ must reach 180°")
+    # 17 and 18: the walk from J
+    g = _path(_NIGHTS)
+    a(17, _near(g, [6, -1.4, 0.12, -0.004], 1e-9) and close(sum(g), 4.716) and rounds_to((20 * 19 * 18 * 17) ** 2 / 24 / 1e8, "5.6"), says="(a) k rooks and (n − k)! ways for the rest; (b) −0.7, 0.12 and −0.004, g = 6 − 1.4z + 0.12z² − 0.004z³; (c) 5.6·10⁸")
+    f = _log_list(g, 5)
+    sums = [math.log(6) + sum(f[:m]) for m in (1, 2, 3)]
+    a(18, _all([(f[0], "-0.23333"), (2 * f[1], "-0.01444"), (6 * f[2], "-0.00141"), (math.exp(sums[0]), "4.7513"), (math.exp(sums[1]), "4.7171"), (math.exp(sums[2]), "4.71604"), (6 * (1 - 0.7 / 9) ** 3, "4.706")]), says="(a) −0.23333, −0.01444, −0.00141; (b) 4.7513, 4.7171, 4.71604; (c) all plans, each factor with the average deviation; (d) n times the list of ln(1 + b)")
+    # 19 to 21: the nearest zero
+    bound = lambda n, m, b: n / ((m + 1) * b**m * (b - 1))  # noqa: E731
+    leash = lambda b: 1.4 * b + 0.12 * b * b + 0.004 * b**3  # noqa: E731
+    zeros = _all_roots(g[::-1])
+    a(19, rounds_to(min(abs(z) for z in zeros), "10") and _all([(bound(3, 1, 10), "0.017"), (bound(3, 2, 10), "0.0011"), (bound(3, 3, 10), "0.00008"), (sums[0] - math.log(4.716), "0.0075"), (sums[1] - math.log(4.716), "0.00024"), (sums[2] - math.log(4.716), "0.00001"), (leash(3.2), "5.84"), (leash(3.3), "6.07"), (bound(3, 2, 3.2), "0.044")]), says="(a) a geometric tail for each of at most n zeros; (b) 10 away; 0.017, 0.0011, 0.00008 against 0.0075, 0.00024, 0.00001; (c) β = 3.2; (d) no, 0.2 is too far from 1; (e) an error η of f is a factor $$e^{\\eta}$$ of per A")
+    two = sum(-2 / k * 2 ** (-k / 2) * math.cos(math.pi * k / 4) for k in range(1, 9))
+    ones = _path(_ONES)
+    tail = lambda m: math.log(24) + sum(_log_list(ones, m))  # noqa: E731
+    fixed = [sum(1 for s in itertools.permutations(range(4)) if sum(s[i] == i for i in range(4)) == j) for j in range(5)]
+    a(20, rounds_to(math.log(2) + two, "0.0013") and fixed == [9, 8, 6, 0, 1] and ones == [24, -72, 84, -44, 9] and rounds_to(min(abs(z) for z in _all_roots(ones[::-1])), "0.966") and _all([(tail(3), "-1.16"), (tail(8), "0.01"), (tail(10), "0.50"), (tail(100), "-1.70"), (tail(300), "595")]), says="(a) 1 ± i, the sum gives 0.0013; (b) 6 orders with two fixed, 8 with one, 9 with none; (c) a zero at the distance 0.966, so the list diverges at 1; (d) a coincidence, later the sums run away")
+    need = lambda n, b: next(m for m in range(999) if bound(n, m, b) < 0.01)  # noqa: E731
+    count = lambda n, m: math.perm(n, m) ** 2 / math.factorial(m)  # noqa: E731
+    a(21, need(20, 195 / 190) == 225 and [need(n, 3.9) for n in (20, 40)] == [4, 5] and [need(n, 10) for n in (20, 40)] == [2, 3] and _all([(count(20, 4) / 1e8, "6"), (count(40, 5) / 1e13, "5"), (count(20, 2) / 1e4, "7"), (count(40, 3) / 1e8, "6"), (20 * 2**20 / 1e7, "2"), (40 * 2**40 / 1e13, "4")]) and need(310, 195 / 190) > 310 and need(320, 195 / 190) < 320, says="(a) the polynomial has only the degree 20, so 225 slopes are absurd; (b) 4 and 5; (c) 2 and 3, and then it beats the exact method by far; (d) the powers of β have to beat n; between a power and an exponential")
+    # 22 and 23: arrows in a fan
+    old = lambda t, d: 2 * d / ((1 - d) * math.sqrt(math.cos(t + 2 * math.asin(d))))  # noqa: E731
+    seen, t = [], 0.0
+    for _k in range(4):
+        t = old(t, 0.1)
+        seen.append(t)
+    a(22, _all([(seen[0], "0.2245"), (seen[1], "0.2328"), (seen[2], "0.2333"), (seen[3], "0.2333"), (old(0, 0.3), "0.947"), (old(old(0, 0.3), 0.3), "7.03"), (2 * math.sqrt(0.5), "1.41"), (math.sqrt(3), "1.73"), (old(0.7611, 0.195), "0.7611")]) and min(old(k / 1000, 0.1953) - k / 1000 for k in range(1100)) < 0 < min(old(k / 1000, 0.1955) - k / 1000 for k in range(1100)), says="(a) each scalar product is at least cos α times the lengths; (b) it promises 1.41, the sum is 1.73; (c) θ must come out no larger than it went in; (d) 0.2333, and it bursts; (e) it is just below the largest δ for which there is a fixed point, 0.1954")
+    new = lambda t, d: 2 * d / ((1 - d) * math.cos(t / 2 + math.asin(d)))  # noqa: E731
+    a(23, _all([(new(1.0724, 0.27), "1.0724"), (math.cos(math.radians(30)), "0.866"), (math.cos(math.radians(45)), "0.707")]) and min(new(k / 1000, 0.2795) - k / 1000 for k in range(1500)) < 0 < min(new(k / 1000, 0.2797) - k / 1000 for k in range(1500)) and close(2 * math.asin(0.5 / math.cos(math.pi / 4)), math.pi / 2), says="(a) shadows on the middle line; 0.866 against 0.707 and 0.707 against 0; (b) three arrows at 120° cancel; (c) 1.0724 comes back ✓; (d) the leash δ$$\\lvert u\\rvert$$/cos(θ/2), seen from 0; (e) 2 arcsin 0.7071 = 90°, so entries within ½ of 1 never give 0")
+    # 24 and 25: the question, both papers
+    block = lambda m: [[p if (i < m) == (j < m) else q for j in range(2 * m)] for i in range(2 * m)]  # noqa: E731
+    u, r = 0.6 + math.sqrt(0.29) * 1j, 0.3
+    three = [[u, u.conjugate(), r], [u.conjugate(), r, u], [r, u, u.conjugate()]]
+    a(24, abs(_permanent(block(3))) < 1e-9 and abs(_permanent(block(2))) > 0.9 and all(abs(sum(math.comb(m, k) ** 2 * (-1) ** (m - k) for k in range(m + 1))) == 0 for m in (1, 3, 5, 7)) and abs(_permanent(three)) < 1e-12 and close(max(abs(x - 1) for row in three for x in row), 0.7) and rounds_to(abs(u - 1), "0.671"), says="(a) four choices and four orders; (b) i/2 and −i/2, and the terms cancel in pairs; (c) no, there are zeros at the distance 0.7071 for 6, 10, 14, … rows; (d) the permanent is 0 and the largest distance 0.7")
+    way = lambda z: sum(c * z**k for k, c in enumerate(ones))  # noqa: E731
+    ring = lambda deg: way(cmath.exp(1j * math.radians(deg)))  # noqa: E731
+    a(25, _same(way(1), 1, 1e-9) and _same(way(1j), -51 - 28j, 1e-9) and _same(way(-1), 233, 1e-9) and _same(ring(30), -0.85 + 0.54j, 6e-3) and _same(ring(60), -14.5 + 2.6j, 0.06) and _same(ring(120), -30.5 - 127.3j, 0.06) and _same(ring(150), 123.9 - 160.5j, 0.08) and [round(_count(way, 0, R, 720)[0], 2) for R in (0.9, 1, 1.7)] == [0, 2, 4] and round(_count(lambda z: sum(c * z**k for k, c in enumerate(g)), 0, 3.2, 720)[0], 2) == 0, says="(a) 1, −51 − 28i, 233, and two turns; (b) two zeros inside, as in Problem 20; (c) none, the leash is too short; (d) Nyquist counts turns for one loop, Barvinok bounds a whole crowd; (e) if $$\\lvert AJ\\rvert$$ < 1 for all ω the loop is stable")

@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/complex-analysis/real-integrals-by-residues/
 next:
-  - /math/complex-analysis/
+  - /math/complex-analysis/paper-lab/
 ---
 
 A lesson on residues has residue problems, and its title gives the method away. Outside, a cord gets twisted, a map shows a ditch that is not there, or a bucket of rags begins to smoke. Nobody says "a function with a slope". Choosing is a skill of its own, and one learns it only where nobody has chosen before.

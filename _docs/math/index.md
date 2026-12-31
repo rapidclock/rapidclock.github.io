@@ -46,7 +46,7 @@ The fourth move is the one that people skip, and it is the one that separates an
 
 ## The stages
 
-The track has twenty stages. **Stages 1 to 17 are here now**, and the others follow in this order.
+The track has twenty stages. **Stages 1 to 18 are here now**, and the others follow in this order.
 
 | Stage | What it gives you |
 | --- | --- |
@@ -67,7 +67,8 @@ The track has twenty stages. **Stages 1 to 17 are here now**, and the others fol
 | 15 [Differential equations](/math/differential-equations/) | Laws that say how fast something changes: followers, swings, pushes, the Laplace transform, systems, the phase plane, epidemics and prey, walking by steps, heat and waves, from words to an equation |
 | 16 [Vector calculus](/math/vector-calculus/) | Fields of arrows, what a way costs, sources and whirls, what flows through a surface, one theorem in five costumes, nothing gets lost, Maxwell's four sentences |
 | 17 [Fourier analysis](/math/fourier-analysis/) | Every curve is a sum of waves: finding the waves, turning arrows, the transform and its rules, echoes and blurs, how often one has to look, the fast way to calculate it all |
-| 18 and 19 Beyond | Complex analysis, discrete mathematics |
+| 18 [Complex analysis](/math/complex-analysis/) | Slopes in the plane, maps that heat does not notice, walks round a hole, a rim that knows everything, lists and their nails, counting zeros with a loop, integrals that the real line cannot do |
+| 19 Discrete mathematics | Whole numbers, remainders, secrets that anybody may lock, counting without counting, networks, how long a program takes |
 | 20 Reading and reproducing papers | Whole papers, read and rebuilt from the first line to the last |
 
 ## Beside the AI track
