@@ -217,3 +217,294 @@ def _():
     f.text(14, 20, "cooler: every 10", "path", 14, "start", bold=True)
     f.text(14, 138, "compressor: every 14, first at 3", "warn", 14, "start", bold=True)
     return f
+
+
+# -- 19.2 modular-arithmetic -------------------------------------------------
+
+
+def _dial(f, cx, cy, r, n, k, d=0.0):
+    """The place of number k on a round dial with n places, 0 at the top."""
+    t = 2 * math.pi * k / n
+    return cx + (r + d) * math.sin(t), cy - (r + d) * math.cos(t)
+
+
+def _place(f, x, y, r, colour, name, ink="ink", size=12, bold=False):
+    f.hollow(x, y, colour, r)
+    f.text(x, y + 0.5, name, ink, size, bold=bold)
+
+
+def _hop(f, p, q, colour, gap=9, width=1.8):
+    """An arrow from place p to place q that leaves room for the numbers."""
+    (x0, y0), (x1, y1) = p, q
+    size = math.hypot(x1 - x0, y1 - y0)
+    u, v = (x1 - x0) / size, (y1 - y0) / size
+    f.line(x0 + gap * u, y0 + gap * v, x1 - gap * u, y1 - gap * v, colour, width, arrow=True)
+
+
+@figure("md-app")
+def _():
+    f = Fig(342, 132, "A box of a bank app with the account number DE89 3704 0044 0582 0130 00. The digit 8 in the fourth group has a ring round it. Below stands: This number is not correct.")
+    f.rect(6, 8, 330, 82, "muted", None, 1.6, r=10)
+    f.text(20, 30, "Account number (IBAN)", "muted", 13, "start")
+    row = ["DE89", "3704", "0044", "0582", "0130", "00"]
+    x = 20
+    for k, part in enumerate(row):
+        for j, c in enumerate(part):
+            wrong = k == 3 and j == 2
+            f.text(x, 66, c, "warn" if wrong else "ink", 17, bold=wrong)
+            if wrong:
+                f.circle(x + 5, 65.5, 11.5, "warn", None, 1.8)
+            x += 12
+        x += 9
+    f.text(20, 116, "This number is not correct.", "warn", 15, "start", True)
+    return f
+
+
+@figure("md-wound")
+def _():
+    f = Fig(342, 330, "A dial with seven places, 0 to 6. The numbers 0 to 24 run round it in a spiral that grows outwards. On the ray of place 3 lie the numbers 3, 10, 17 and 24.")
+    cx, cy = 171, 166
+    names = ["0", "1", "2", "3", "4", "5", "6"]
+    for k in range(7):
+        x0, y0 = _dial(f, cx, cy, 26, 7, k)
+        x1, y1 = _dial(f, cx, cy, 134, 7, k)
+        f.line(x0, y0, x1, y1, "compare" if k == 3 else "muted", 5 if k == 3 else 1)
+        x, y = _dial(f, cx, cy, 151, 7, k)
+        f.text(x, y, names[k], "compare" if k == 3 else "ink", 16, bold=True)
+
+    def spot(t):
+        return _dial(f, cx, cy, 38 + 26 * t / 7, 7, t)
+
+    f.poly([spot(t / 12) for t in range(-6, 12 * 25 + 1)], "path", None, 2)
+    for k in range(25):
+        x, y = spot(k)
+        _place(f, x, y, 10.5, "compare" if k % 7 == 3 else "path", str(k), "compare" if k % 7 == 3 else "ink", 12)
+    return f
+
+
+@figure("md-rect")
+def _():
+    f = Fig(342, 258, "A rectangle of small squares, 17 wide and 9 high. The width is cut into 3, 7 and 7, the height into 2 and 7. Only the corner of 2 rows with 3 squares is tinted. All other blocks have a side of 7.")
+    x0, y0, s = 58, 34, 14.5
+    w, h = 17, 9
+    f.rect(x0, y0, 3 * s, 2 * s, "active", "active", 2)
+    for a, b, c, d in ((3, 0, 7, 2), (10, 0, 7, 2), (0, 2, 3, 7), (3, 2, 7, 7), (10, 2, 7, 7)):
+        f.rect(x0 + a * s, y0 + b * s, c * s, d * s, "path", None, 1.6)
+    for k in range(1, w):
+        f.line(x0 + k * s, y0, x0 + k * s, y0 + h * s, "muted", 0.6)
+    for k in range(1, h):
+        f.line(x0, y0 + k * s, x0 + w * s, y0 + k * s, "muted", 0.6)
+    for a, c, t in ((0, 3, "3"), (3, 7, "7"), (10, 7, "7")):
+        f.text(x0 + (a + c / 2) * s, 24, t, "active" if t == "3" else "ink", 15, bold=t == "3")
+    f.text(42, y0 + s, "2", "active", 15, bold=True)
+    f.text(42, y0 + 5.5 * s, "7", "ink", 15)
+    f.text(x0 + w * s / 2, y0 + h * s + 24, "17 in a row = 3 + two sevens", "ink", 14)
+    f.text(x0 + w * s / 2, y0 + h * s + 43, "9 rows = 2 + one seven", "ink", 14)
+    f.text(x0 + w * s / 2, y0 + h * s + 68, "only the corner of 2 times 3 counts", "active", 14, bold=True)
+    return f
+
+
+@figure("md-ladder")
+def _():
+    f = Fig(342, 196, "The powers 1, 2, 4, 8 and 16 of ten and their remainders on division by 97: 10, 3, 9, 81 and 62. Each comes from the one before by squaring. The powers 1, 2, 4 and 16 are marked, because they add up to 23.")
+    vals = [("1", "10", 1), ("2", "3", 1), ("4", "9", 1), ("8", "81", 0), ("16", "62", 1)]
+    f.text(8, 26, "power", "muted", 13, "start")
+    f.text(8, 62, "rest", "muted", 13, "start")
+    f.text(8, 128, "23 =", "muted", 13, "start")
+    for k, (p, v, on) in enumerate(vals):
+        x = 74 + 60 * k
+        f.text(x, 26, p, "ink", 15)
+        f.rect(x - 20, 44, 40, 34, "active" if on else "muted", "active" if on else None, 2 if on else 1.2, r=6)
+        f.text(x, 62, v, "ink" if on else "muted", 16, bold=bool(on))
+        f.text(x, 128, p if on else "·", "active" if on else "muted", 16, bold=bool(on))
+        if k < 4:
+            f.line(x + 22, 61, x + 38, 61, "path", 1.8, arrow=True)
+            f.text(x + 30, 97, "square", "path", 11)
+        if on and k < 4:
+            f.text(x + (60 if k == 2 else 30), 128, "+", "ink", 15)
+    f.text(171, 164, "10 · 3 · 9 · 62 leaves 56", "active", 15, bold=True)
+    f.text(171, 184, "four squarings, three products", "ink", 13)
+    return f
+
+
+@figure("md-rings")
+def _():
+    f = Fig(560, 226, "Three dials. Times 3 on a dial of 7: one ring through 1, 3, 2, 6, 4, 5 and back to 1. Times 2 on a dial of 7: two rings, 1, 2, 4 and 3, 6, 5. Times 2 on a dial of 12: from 1 to 2 to 4, and then 4 and 8 in turn.")
+    for cx, n, a, starts, name, note in (
+        (96, 7, 3, (1,), "times 3, dial of 7", "one ring of six"),
+        (280, 7, 2, (1, 3), "times 2, dial of 7", "two rings of three"),
+        (464, 12, 2, (1,), "times 2, dial of 12", "a tail, then a ring"),
+    ):
+        cy, r = 112, 66
+        f.circle(cx, cy, r, "muted", None, 0.8)
+        for j, z in enumerate(starts):
+            seen = []
+            while z not in seen:
+                seen.append(z)
+                y = a * z % n
+                tail = n == 12 and z in (1, 2)
+                _hop(f, _dial(f, cx, cy, r, n, z), _dial(f, cx, cy, r, n, y), "warn" if tail else ("compare" if j else "path"), 11)
+                z = y
+        for k in range(n):
+            x, y = _dial(f, cx, cy, r, n, k)
+            used = k and (n == 7 or k in (1, 2, 4, 8))
+            _place(f, x, y, 9.5, "ink" if used else "muted", str(k), "ink" if used else "muted", 12)
+        f.text(cx, 20, name, "ink", 14, bold=True)
+        f.text(cx, 214, note, "ink", 14)
+    return f
+
+
+@figure("md-fold")
+def _():
+    f = Fig(342, 250, "Two pairs of columns with the numbers 0 to 9. Times 2: the arrows from 0 and 5 meet at 0, those from 1 and 6 at 2, and so on, and the odd numbers on the right are never hit. Times 3: every number on the right is hit exactly once.")
+    for x, a, name in ((22, 2, "times 2"), (198, 3, "times 3")):
+        f.text(x + 61, 18, name, "ink", 15, bold=True)
+        for k in range(10):
+            y = 42 + 21 * k
+            f.text(x, y, str(k), "ink", 13)
+            hit = any(a * j % 10 == k for j in range(10))
+            f.text(x + 122, y, str(k), "ink" if hit else "muted", 13, bold=hit)
+            f.line(x + 10, y, x + 110, 42 + 21 * (a * k % 10), "compare" if a == 2 and k >= 5 else "path", 1.4, arrow=True)
+    return f
+
+
+@figure("md-ticket")
+def _():
+    import datetime
+
+    f = Fig(342, 238, "A table of dots: the years 1998 to 2010 across, the days of the week down. The dot for 14 June goes down one row each year and two rows in 2000, 2004 and 2008. It lies on Friday only in 2002.")
+    days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    y0, dy = 26, 26
+    f.rect(44, y0 + 4 * dy - 12, 292, 24, "active", "active", 0)
+    for k, d in enumerate(days):
+        f.text(38, y0 + dy * k, d, "active" if k == 4 else "ink", 13, "end", k == 4)
+        f.line(46, y0 + dy * k, 334, y0 + dy * k, "muted", 0.6)
+    spots = []
+    for j, year in enumerate(range(1998, 2011)):
+        x = 58 + 22.4 * j
+        k = datetime.date(year, 6, 14).weekday()
+        spots.append((x, y0 + dy * k, year, k))
+    for (x0, a, _, j), (x1, b, year, k) in zip(spots, spots[1:]):
+        if k > j:
+            f.line(x0, a, x1, b, "warn" if k - j == 2 else "path", 1.8)
+    for x, y, year, k in spots:
+        f.dot(x, y, "active" if k == 4 else "path", 6 if k == 4 else 4.5)
+        if year % 2 == 0:
+            f.text(x, y0 + 6 * dy + 26, str(year), "active" if k == 4 else "ink", 11.5, bold=k == 4)
+    f.text(190, y0 + 6 * dy + 48, "two rows down: a 29 February lies between", "warn", 13)
+    return f
+
+
+@figure("md-swap")
+def _():
+    f = Fig(342, 196, "Two rows with the thirteen digits of a barcode under the weights 1 and 3 in turn. In the second row the neighbours 7 and 2 have changed places. The totals are 100 and 90, and both end in 0.")
+    good = [4, 0, 1, 2, 3, 4, 5, 7, 2, 6, 0, 9, 1]
+    bad = good[:7] + [2, 7] + good[9:]
+    f.text(171, 18, "weights", "muted", 13)
+    for k in range(13):
+        x = 27 + 24 * k
+        w = 1 if k % 2 == 0 else 3
+        on = k in (7, 8)
+        f.text(x, 38, str(w), "muted", 13)
+        for y, row in ((74, good), (132, bad)):
+            f.rect(x - 10, y - 17, 20, 25, "warn" if on else "muted", "warn" if on else None, 1.8 if on else 0.8, r=3)
+            f.text(x, y - 3.5, str(row[k]), "ink", 15, bold=on)
+    f.text(171, 100, "total 100", "done", 14, bold=True)
+    f.text(171, 158, "total 90", "done", 14, bold=True)
+    f.text(171, 184, "both end in 0, so both are accepted", "warn", 14)
+    return f
+
+
+@figure("md-pairs")
+def _():
+    f = Fig(280, 252, "Seven players on a ring, numbered 0 to 6. Three parallel lines join 0 with 4, 1 with 3 and 5 with 6. Player 2 has no partner.")
+    cx, cy, r = 140, 132, 92
+    f.text(cx, 16, "round 4", "ink", 15, bold=True)
+    for i in range(7):
+        j = (4 - i) % 7
+        if i < j:
+            x0, y0 = _dial(f, cx, cy, r, 7, i)
+            x1, y1 = _dial(f, cx, cy, r, 7, j)
+            f.line(x0, y0, x1, y1, "path", 2.4)
+    for k in range(7):
+        x, y = _dial(f, cx, cy, r, 7, k)
+        free = k == 2
+        _place(f, x, y, 14, "active" if free else "path", str(k), "active" if free else "ink", 15, bold=free)
+    x, y = _dial(f, cx, cy, r, 7, 2)
+    f.text(x - 2, y + 34, "rests", "active", 13, bold=True)
+    return f
+
+
+@figure("md-twelve")
+def _():
+    f = Fig(290, 262, "A dial with the twelve notes of the octave, C at the top. Arrows of seven steps each make a star that visits every note once.")
+    cx, cy, r = 145, 130, 94
+    names = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"]
+    for k in range(12):
+        _hop(f, _dial(f, cx, cy, r, 12, k), _dial(f, cx, cy, r, 12, k + 7), "path", 11, 1.3)
+    for k in range(12):
+        x, y = _dial(f, cx, cy, r, 12, k)
+        _place(f, x, y, 10, "ink", str(k), "ink", 12)
+        x, y = _dial(f, cx, cy, r + 23, 12, k)
+        f.text(x, y, names[k], "muted", 13)
+    return f
+
+
+@figure("md-rota")
+def _():
+    f = Fig(290, 206, "Six weeks of seven days, numbered 0 to 41. The free days 4, 5, 10, 11, 16, 17 and so on are tinted. Only in week 6 are Saturday and Sunday, the days 40 and 41, both free.")
+    for k, d in enumerate(("M", "T", "W", "T", "F", "S", "S")):
+        f.text(74 + 31 * k, 18, d, "active" if k > 4 else "ink", 14, bold=k > 4)
+    for t in range(42):
+        x, y = 74 + 31 * (t % 7), 40 + 27 * (t // 7)
+        free = t % 6 in (4, 5)
+        f.rect(x - 14, y - 12, 28, 24, "done" if free else "muted", "done" if free else None, 1.8 if free else 0.8, r=3)
+        f.text(x, y, str(t), "ink" if free else "muted", 12, bold=free)
+    for w in range(6):
+        f.text(8, 40 + 27 * w, f"week {w + 1}", "active" if w == 5 else "ink", 12, "start", w == 5)
+    return f
+
+
+@figure("md-lattice")
+def _():
+    f = Fig(342, 208, "Two square pictures with twelve dots each. In both, the dots lie on a few slanted lines. The right picture is the left one, turned upside down.")
+    for x0, a in ((30, 7), (202, 6)):
+        s = 10.4
+        f.rect(x0, 30, 13 * s, 13 * s, "muted", None, 1)
+        f.text(x0 + 6.5 * s, 18, f"times {a}", "ink", 14, bold=True)
+        for c in range(-1 if a == 7 else 0, 3):
+            # lines through the points: next = z/2 + c*13/2, mirrored for 6
+            pts = []
+            for u in range(0, 131):
+                z = u / 10
+                y = z / 2 + 6.5 * c
+                if 0 <= y <= 13:
+                    y = y if a == 7 else 13 - y
+                    pts.append((x0 + s * z, 30 + s * (13 - y)))
+            if len(pts) > 1:
+                f.poly(pts, "compare", None, 1, dash=True)
+        for z in range(1, 13):
+            f.dot(x0 + s * z, 30 + s * (13 - a * z % 13), "path", 3.6)
+    f.text(171, 190, "across: one number, up: the next one", "ink", 13)
+    return f
+
+
+@figure("md-randu")
+def _():
+    f = Fig(290, 236, "About 1,500 dots. They all lie on fifteen steep, equally spaced stripes, and the space between the stripes is empty.")
+    z, m = 1, 2**31
+    row = []
+    for _ in range(1500):
+        row.append(z)
+        z = 65539 * z % m
+    x0, y0, w, h = 26, 14, 252, 180
+    f.rect(x0, y0, w, h, "muted", None, 1)
+    for a, b, c in zip(row[20:], row[21:], row[22:]):
+        u = (9 * a - 6 * b) / m
+        f.dot(x0 + w * (u + 6) / 15, y0 + h * (1 - c / m), "path", 1.3)
+    for k in (-6, 0, 9):
+        f.text(x0 + w * (k + 6) / 15, y0 + h + 16, str(k).replace("-", "−"), "ink", 12)
+    f.text(x0 + w / 2, y0 + h + 36, "9 times the first − 6 times the second", "ink", 13)
+    f.text(12, y0 + 12, "1", "ink", 12)
+    f.text(12, y0 + h, "0", "ink", 12)
+    return f

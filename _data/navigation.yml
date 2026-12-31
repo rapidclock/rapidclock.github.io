@@ -1679,6 +1679,8 @@
     children:
     - title: "Divisibility, Primes and Euclid's Algorithm"
       url: /math/discrete-mathematics/divisibility-and-euclid/
+    - title: Modular Arithmetic
+      url: /math/discrete-mathematics/modular-arithmetic/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

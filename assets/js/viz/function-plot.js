@@ -2346,6 +2346,66 @@ function skid(p) {
 }
 /* end of skid */
 
+/* A dial with n places and one rule, "add a" or "multiply by a", followed until a place comes back. */
+function dial(p) {
+  const times = p.rule !== "add";
+  const size = Math.round(num(p.size, 13, 2, 36));
+  const step = Math.round(num(p.step, 5, 0, 36));
+  const start = Math.round(num(p.start, 1, 0, 35)) % size;
+  const prims = [];
+  const say = (id, x, y, text, fs, state, anchor = "middle") => prims.push({ k: "text", id, x, y, text, size: fs, anchor, state });
+  const [cx, cy, r] = [290, 196, 150];
+  const put = (k, d = r) => [cx + d * Math.sin((2 * Math.PI * k) / size), cy - d * Math.cos((2 * Math.PI * k) / size)];
+  const next = (z) => (times ? step * z : step + z) % size;
+  const seen = new Map();
+  const walk = [];
+  let z = start;
+  while (!seen.has(z)) {
+    seen.set(z, walk.length);
+    walk.push(z);
+    z = next(z);
+  }
+  const tail = seen.get(z);
+  const ring = walk.length - tail;
+  prims.push({ k: "path", id: "rim", points: Array.from({ length: 72 }, (_, k) => [cx + r * Math.cos((Math.PI * k) / 36), cy + r * Math.sin((Math.PI * k) / 36)]), state: "muted", width: 1, closed: true });
+  walk.forEach((a, i) => {
+    const b = next(a);
+    if (a === b) return;
+    const [x0, y0] = put(a);
+    const [x1, y1] = put(b);
+    const d = Math.hypot(x1 - x0, y1 - y0);
+    const [u, v] = [(x1 - x0) / d, (y1 - y0) / d];
+    const gap = Math.min(size > 24 ? 9 : 13, 0.35 * d);
+    const tip = [x1 - gap * u, y1 - gap * v];
+    const tone = i < tail ? "warn" : "path";
+    prims.push({ k: "path", id: `hop${i}`, points: [[x0 + gap * u, y0 + gap * v], tip], state: tone, width: 2 });
+    prims.push({ k: "path", id: `tip${i}`, points: [tip, [tip[0] - 9 * u + 4 * v, tip[1] - 9 * v - 4 * u], [tip[0] - 9 * u - 4 * v, tip[1] - 9 * v + 4 * u]], state: tone, width: 1.5, closed: true, fill: true });
+  });
+  for (let k = 0; k < size; k++) {
+    const [x, y] = put(k, r + 21);
+    const [a, b] = put(k);
+    const on = seen.has(k);
+    prims.push({ k: "dot", id: `spot${k}`, x: a, y: b, r: k === start ? 7 : on ? 5 : 3, state: k === start ? "active" : on ? (seen.get(k) < tail ? "warn" : "path") : "muted" });
+    say(`name${k}`, x, y + 5, String(k), size > 24 ? 12 : 15, on ? "ink" : "muted");
+  }
+  const list = walk.slice(0, 14).join(", ") + (walk.length > 14 ? ", …" : "");
+  let caption = `${times ? `Multiply by ${step}` : `Add ${step}`} on the dial of ${size}, from ${start}: ${list}, then ${next(walk[walk.length - 1])} again.`;
+  if (tail) caption += ` The first ${tail === 1 ? "place is a tail and never comes" : `${tail} places are a tail and never come`} back.`;
+  let g = size;
+  for (let h = step % size; h; ) [g, h] = [h, g % h];
+  return {
+    prims,
+    caption,
+    panels: [
+      { label: "length of the ring", value: String(ring) },
+      { label: "length of the tail", value: String(tail) },
+      { label: "places never visited", value: String(size - walk.length) },
+      { label: "common divisor of step and dial", value: String(g) },
+    ],
+  };
+}
+/* end of dial */
+
 /* Three rules for an area over equal strips, and what twice as many strips are worth. */
 const ROOFS = {
   smooth: { fn: (u) => 1.2 + Math.sin(1.5 * u), a: 0, b: 3, top: 2.2, area: 3.6 + (1 - Math.cos(4.5)) / 1.5 },
@@ -9263,6 +9323,17 @@ const FAMILIES = {
       slider("halts", "number of skids", 1, 60, 1, 12),
     ],
     build: skid,
+  },
+  dial: {
+    own: true,
+    title: "Walks on a dial",
+    fields: [
+      { name: "rule", label: "in each step", type: "select", value: "times", options: [{ value: "times", label: "multiply by the step" }, { value: "add", label: "add the step" }] },
+      slider("size", "places on the dial", 2, 36, 1, 13),
+      slider("step", "step", 0, 36, 1, 5),
+      slider("start", "start", 0, 35, 1, 1),
+    ],
+    build: dial,
   },
   columns: {
     title: "An area between two staircases",

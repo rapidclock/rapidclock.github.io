@@ -349,6 +349,10 @@
 - term: "Chebyshev's inequality"
   home: /math/probability-and-statistics/tail-bounds/
   definition: "A value lies k standard deviations or more from its average with a chance of at most 1/k², whatever the distribution looks like."
+- term: "check digit"
+  also: ["check digits"]
+  home: /math/discrete-mathematics/modular-arithmetic/
+  definition: "A digit that is added to a number so that the whole fulfils a simple condition on remainders. A typing mistake usually breaks the condition. Passing the test does not prove that the number is right."
 - term: "Chernoff bound"
   also: ["Chernoff bounds"]
   home: /math/probability-and-statistics/tail-bounds/
@@ -1709,6 +1713,9 @@
   also: ["mixing times"]
   home: /math/linear-algebra/diagonalisation-and-matrix-powers/
   definition: "How many steps a Markov chain needs until its distance from the steady state has fallen by the factor e. With μ for the second largest eigenvalue in size it is 1/ln(1/μ)."
+- term: "modular arithmetic"
+  home: /math/discrete-mathematics/modular-arithmetic/
+  definition: "Calculating with remainders. In sums, differences and products every number may be replaced by another one with the same remainder. Dividing needs care, and exponents follow another rule."
 - term: "modulation"
   auto: false
   home: /math/fourier-analysis/rules-of-the-transform/
@@ -1716,7 +1723,7 @@
 - term: "modulus"
   also: ["moduli"]
   home: /math/complex-numbers/the-complex-plane/
-  definition: "The length of the arrow of a complex number, √(a² + b²)."
+  definition: "Of a complex number: the length of its arrow, √(a² + b²). In calculating with remainders: the size n of the dial, as in 24 ≡ 3 (mod 7) with the modulus 7."
 - term: "moment of inertia"
   also: ["moments of inertia"]
   home: /math/multivariable-calculus/double-and-triple-integrals/
@@ -2289,6 +2296,10 @@
   also: ["removable discontinuities"]
   home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
   definition: "A break at which the limit exists, and the value is missing or is another number. Giving the function the limit as its value repairs it."
+- term: "repeated squaring"
+  also: ["squaring repeatedly"]
+  home: /math/discrete-mathematics/modular-arithmetic/
+  definition: "A fast way to a high power: square again and again, which doubles the exponent each time, and multiply those squares whose exponents add up to the wanted one. An exponent of a million needs at most 38 multiplications."
 - term: "reservoir"
   also: ["reservoir sampling"]
   auto: false

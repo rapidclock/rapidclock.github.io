@@ -8,7 +8,7 @@ prereqs:
   - /math/reading-and-reasoning/contradiction-and-contrapositive/
   - /math/advanced-algebra/induction/
 next:
-  - /math/discrete-mathematics/
+  - /math/discrete-mathematics/modular-arithmetic/
 ---
 
 ## The problem

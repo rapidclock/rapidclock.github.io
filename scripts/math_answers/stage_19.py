@@ -107,3 +107,91 @@ def _(a):
     a("paper, slip", len("x..x..x..x..x....") == 17 and _gaps(_spread(5, 16)) == [3, 3, 3, 3, 4] and _gaps("x..x..x...x.x...") == [3, 3, 4, 2, 4], says="17 and not 16")
     pairs2 = [math.gcd(x, y) == 1 for x in range(1, 301) for y in range(1, 301)]
     a("relatively prime by chance", close(sum(pairs2) / len(pairs2), 6 / math.pi**2, abs_=0.004), says="About 61 pairs in 100")
+
+
+# ----- 19.2 modular arithmetic -----
+
+
+def _in_pairs(digits):
+    """The remainders on division by 97, pair by pair, with 100 = 3."""
+    here, out = 0, []
+    for k in range(0, len(digits), 2):
+        here = (3 * here + int(digits[k:k + 2])) % 97
+        out.append(here)
+    return out
+
+
+def _orbit(step, start):
+    """Tail and ring of a walk."""
+    path = [start]
+    while (z := step(path[-1])) not in path:
+        path.append(z)
+    return path[:path.index(z)], path[path.index(z):]
+
+
+def _sit(c, r, n):
+    """All places x with c x at r on the dial of n."""
+    return [x for x in range(n) if (c * x - r) % n == 0]
+
+
+@page(S + "modular-arithmetic/")
+def _(a):
+    from datetime import date
+
+    right, typed = "370400440532013000131489", "370400440582013000131489"
+    a("garden", 9 * 17 == 153 == 21 * 7 + 6 and [24 % 7, -1 % 7, (17 + 9) % 7] == [3, 6, 5] and 2026 % 7 == 3 and 1999 % 7 == 4 and 2026 * 1999 == 4049974 and 4049974 % 7 == 5, says="153 = 21 · 7 + 6")
+    a("table of pairs", _in_pairs(right) == [37, 18, 54, 12, 41, 58, 78, 70, 16, 61, 3, 1] and int(right) % 97 == 1 and 98 - int(right[:-2] + "00") % 97 == 89, says="a number of 24 digits has been divided by 97")
+    a("mistake", _in_pairs(typed)[5:] == [11, 34, 35, 8, 37, 28, 76] and [(y - x) % 97 for x, y in zip(_in_pairs(right), _in_pairs(typed))][5:] == [50, 53, 62, 89, 73, 25, 75], says="(From 58 to 11 it is −47, which is 50.)")
+    a("every wrong digit", all(d * 10**k % 97 for d in range(1, 10) for k in range(40)) and all(9 * d * 10**k % 97 for d in range(1, 10) for k in range(40)) and (141 - 44) % 97 == 0, says="one wrong digit is always noticed")
+    a("swap at any distance", next(k for k in range(1, 200) if pow(10, k, 97) == 1) == 96 and max(n for n in range(2, 100) if _prime(n)) == 97, says="a swap is noticed at any distance")
+    a("ladder", [pow(10, e, 97) for e in (1, 2, 4, 8, 16, 23)] == [10, 3, 9, 81, 62, 56] and int("4" + right[1:]) % 97 == 57 and 16**2 == 2 * 97 + 62, says="the last line will be 1 + 56 = 57")
+    a("number of products", max(e.bit_length() - 1 + e.bit_count() - 1 for e in range(1, 10**6 + 1, 1)) <= 38 and 2 * ((10**300 - 1).bit_length() - 1) == 1992, says="at most 38 multiplications")
+    a("rings", _orbit(lambda z: 3 * z % 7, 1) == ([], [1, 3, 2, 6, 4, 5]) and _orbit(lambda z: 2 * z % 7, 1)[1] == [1, 2, 4] and _orbit(lambda z: 2 * z % 12, 1) == ([1, 2], [4, 8]) and all((_orbit(lambda z: s * z % n, 1)[0] == []) == (math.gcd(s, n) == 1) for n in range(2, 40) for s in range(1, n)), says="exactly when a and n are relatively prime")
+    a("cancelling", all(((c * x - c * y) % n == 0) == ((x - y) % (n // math.gcd(c, n)) == 0) for n in range(2, 16) for c in range(1, 16) for x in range(n) for y in range(n)) and pow(2, 10, 7) == 2 and pow(2, 3, 7) == 1, says="the dial becomes smaller")
+    june = {y: date(y, 6, 14).weekday() for y in range(1998, 2027)}
+    a("ticket", [y for y in range(1998, 2011) if june[y] == 4] == [2002] and june[2026] == 6 and june[2010] == 0 and june[2013] == 4 and (16 + 4) % 7 == 6, says="The concert was in 2002.")
+    stain = [_in_pairs(f"991200421{d}603851102970")[-1] for d in range(10)]
+    a("stain", stain[0] == 39 and stain[7] == 1 and stain.count(1) == 1 and pow(3, 6, 97) == 50 and [50 * k % 97 for k in range(1, 8)] == [50, 3, 53, 6, 56, 9, 59], says="AT70 9912 0042 1760 3851")
+    total = lambda s: sum(int(c) * (1 + 2 * (i % 2)) for i, c in enumerate(s))  # noqa: E731
+    a("barcode", total("4012345726091") == 100 and total("4012345276091") == 90 and sum(2 * (x - y) % 10 == 0 for x in range(10) for y in range(10) if x != y) == 10, says="one swap in nine slips through")
+    a("cancel with 9", _sit(6, 6, 9) == [1, 4, 7], says="and that allows 1, 4 and 7")
+    a(1, [1000 % 7, -17 % 6, 47 * 38 % 5, (15 + 100) % 24, (15 - 100) % 24, 2026**3 % 5] == [6, 1, 1, 19, 11, 1], says="(a) Sunday. (b) 1. (c) 1. (d) 19 o'clock and 11 o'clock. (e) 1.")
+    a(2, all((x - y) % 4 == 0 for x in range(60) for y in range(60) if (x - y) % 12 == 0) and 4 % 12 and 12 % 24 and (9 - 1) % 8 == 0 and (3 - 1) % 8 and (3 + 1) % 8 and 2**3 % 3 == 2, says="Only (a) is true.")
+    a(3, pow(3, 100, 7) == 4 and pow(7, 222, 10) == 9 and pow(2, 1000, 100) == 76 and 1000 .bit_length() - 1 + 1000 .bit_count() - 1 == 14, says="(a) At 4. (b) 9. (c) 76. (d) 14 instead of 999.")
+    n = 123456789
+    a(4, [n % 9, n % 11, n % 7, n % 13, 789 - 456 + 123] == [0, 5, 1, 1, 456] and all(1000 % p == p - 1 for p in (7, 11, 13)) and all(1001 * k % 1001 == 0 for k in (417, 100, 999)), says="(a) 0 and 5. (b) It stands at −1 on each. N leaves 1 on division by 7 and 1 on division by 13. (c) It is a multiple of 1,001. (d) Because 100 is at 0 on the dial of 4.")
+    a(5, [_sit(5, 1, 12), _sit(4, 2, 6), _sit(6, 4, 9), _sit(6, 3, 9)] == [[5], [2, 5], [], [2, 5, 8]], says="(a) 5. (b) 2 and 5. (c) None. (d) 2, 5 and 8.")
+    free = lambda t, s=0: (t - s) % 6 in (4, 5)  # noqa: E731
+    a(6, next(t for t in range(5, 400, 7) if free(t) and free(t + 1)) == 40 and sum(free(t) or free(t + 1) for t in range(5, 42, 7)) == 3 and [s for s in range(18) if free(19, s) and free(20, s)] == [3, 9, 15] and sum(t % 8 in (6, 7) and (t + 1) % 8 in (6, 7) for t in range(5, 56, 7)) == 1, says="(a) 4 and 5; 5 and 6. (b) The days 40 and 41, in the sixth week, and then every six weeks. (c) Three. (d) By three days (or 9, or 15). (e) On a dial of 7 the free days never move. Take a length that is relatively prime to 7.")
+    visits = {s: len(_orbit(lambda z: (z + s) % 12, 0)[1]) for s in range(1, 12)}
+    a(7, [7 * k % 12 for k in range(12)] == [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5] and [s for s in visits if visits[s] == 12] == [1, 5, 7, 11] and [visits[s] for s in (3, 4, 8)] == [4, 3, 3] and 49 % 12 == 1 and (2 - 3) % 12 == 11 and sorted(-x % 12 for x in (0, 4, 7)) == [0, 5, 8] and sorted((x - 5) % 12 for x in (0, 5, 8)) == [0, 3, 7], says="(a) The circle of fifths, all twelve notes, back after 12. (b) 1, 5, 7, 11; 4, 3 and 3 notes. (c) The usual order, because 49 ≡ 1. (d) D♯, G♯, A♯; one grips B. (e) F minor.")
+    a(8, [(i, (4 - i) % 7) for i in range(7) if i < (4 - i) % 7] == [(0, 4), (1, 3), (5, 6)] and all(_sit(2, r, 7) == [4 * r % 7] for r in range(7)) and _sit(2, 4, 8) == [2, 6] and _sit(2, 5, 8) == [], says="(a) 0–4, 1–3, 5–6, and 2 rests. (b) The opponent is r − i. (c) They meet in round i + j. (d) Player 4r, on the dial of 7. (e) The new one plays against the one who rests. (f) In round 4 two rest, in round 5 nobody, and it takes eight rounds.")
+    book = [4520, 2875, 6190, 9360, 1235, 780, 4000, 525]
+    swapped = [v for v in book if v // 100 % 10 * 1000 + v // 1000 * 100 + v % 100 - v == 5400]
+    a(9, sum(book) == 29485 and 34885 - 29485 == 5400 == 9 * 600 and swapped == [2875] and 600 not in book and 2710 % 9 == 1 and 2 * 1355 == 2710 and 4837 * 628 == 3037636 and 3037363 % 9 == 7 and 3073636 % 9 == 3037636 % 9 == 1, says="(a) It changes by a multiple of 9. (b) 28.75 should be 82.75. (c) A slipped decimal point; no entry fits. (d) No swap. Look for 27.10 or for 13.55 with a wrong sign. (e) The first is shown to be wrong, the second passes and is wrong all the same.")
+
+    def lost(steps, last=100):
+        """What is still missing when the player who has to move has lost."""
+        out = []
+        for d in range(last + 1):
+            if not any(d - s in out for s in steps):
+                out.append(d)
+        return out
+
+    a(10, [100 - d for d in lost(range(1, 11))][::-1] == [1, 12, 23, 34, 45, 56, 67, 78, 89, 100] and [100 - d for d in lost(range(1, 8))][::-1][:3] == [4, 12, 20] and 99 in lost(range(1, 11), 99) and all((d in lost((1, 3, 4))) == (d % 7 in (0, 2)) for d in range(101)), says="(a) One needs from 1 to 10 after any answer; 78, 67, and so on. (b) Says 1, then completes to 11; whoever begins wins. (c) 4, 12, 20, …, 92. (d) The second player. (e) The missing amount should be at 0 or 2 on the dial of 7.")
+    fib = [0, 1]
+    while len(fib) < 2027:
+        fib.append(fib[-1] + fib[-2])
+    back = lambda m: next(k for k in range(1, 400) if fib[k] % m == 0 and fib[k + 1] % m == 1)  # noqa: E731
+    a(11, back(10) == 60 and back(2) == 3 and fib[46] == 1836311903 and fib[2026] % 10 == 3 and _orbit(lambda p: (p[1], (p[1] + 2 * p[0]) % 10), (0, 1)) == ([(0, 1)], [(1, 1), (1, 3), (3, 5), (5, 1)]), says="(a) After at most 100 steps. (b) The rule can be reversed. (c) 3. (d) Three; exactly every third one is even. (e) Yes, the 0.")
+    two = lambda n: [(x, y) for x in range(46) for y in range(x, 46) if x * x + y * y == n]  # noqa: E731
+    a(12, {(x * x + y * y) % 4 for x in range(4) for y in range(4)} == {0, 1, 2} and not two(2027) and two(2026) == [(1, 45)] and two(2025) == [(0, 45), (27, 36)] and {(x * x + y * y + z * z) % 8 for x in range(8) for y in range(8) for z in range(8)} == set(range(7)) and 2031 % 8 == 7 and not two(21) and 21 % 4 == 1 and all(int("1" * k) % 4 == 3 for k in range(2, 12)), says="(a) At 0 or 1; at 0, 1 or 2. (b) No, yes, yes. (c) All numbers at 7 on the dial of 8; 2,031. (d) They are at 3 on the dial of 4. (e) No. The condition is necessary, not sufficient.")
+    a(13, [w for w in range(10) if all(w * d % 10 for d in range(1, 10))] == [1, 3, 7, 9] and all((v - w) * 5 % 10 == 0 for v in (1, 3, 7, 9) for w in (1, 3, 7, 9)) and all((v - w) * (x - y) % 11 for v in range(1, 11) for w in range(1, 11) for x in range(11) for y in range(11) if v != w and x != y), says="(a) Those at 1, 3, 7 and 9. (b) By (v − w)(b − a); a swap of two digits that differ by 5 is always missed. (c) 11 is prime and divides neither factor. (d) The value 10 needs a sign of its own, the X. (e) No, it leaves the assumption of (b).")
+    six, seven = (_orbit(lambda z: s * z % 13, 1)[1] for s in (6, 7))
+    a("paper, twins", six == [1, 6, 10, 8, 9, 2, 12, 7, 3, 5, 4, 11] and seven == [1, 7, 10, 5, 9, 11, 12, 6, 3, 8, 4, 2] and all(x == y if k % 2 == 0 else x + y == 13 for k, (x, y) in enumerate(zip(six, seven))) and len(_orbit(lambda z: 5 * z % 13, 1)[1]) == 4, says="every second number is equal, and the others add up to 13")
+    m = 2**31 - 1
+    z = 1
+    for _k in range(10000):
+        z = 16807 * z % m
+    a("paper, standard", z == 1043618065 and divmod(m, 16807) == (127773, 2836) and divmod(m, 48271) == (44488, 3399) and close(1e10 / (2 * m), 2.33, abs_=0.01), says="must be 1,043,618,065")
+    a("paper, RANDU", (65539**2 - 6 * 65539 + 9) == 2**32 and 65539**2 % 2**31 == 393225 == 6 * 65539 - 9 and [25173 % 2, 13849 % 2, 25173 % 4, 13849 % 4] == [1, 1, 1, 1], says="all of them lie on 15 planes")
