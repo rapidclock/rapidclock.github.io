@@ -51,9 +51,9 @@ The stool has three handles and three legs. For any three heights you find x, th
 
 Look at the set of all lists of heights that the cooker can take in the air. If you add two of them, you get another one: do both movements. If you multiply one by a number, you also get another one. You can mix as much as you like, and you never get out.
 
-> A **subspace** is a set of vectors with this property: the sum of any two members is a member, and so is every multiple of a member.
+> A **subspace** is a set of vectors that is not empty and has this property: the sum of any two members is a member, and so is every multiple of a member.
 
-Every subspace contains $$\mathbf 0$$, because 0 times a member is a member. In the plane there are only three kinds: the point $$\mathbf 0$$ alone, a line through $$\mathbf 0$$, and the whole plane. In space planes through $$\mathbf 0$$ are added.
+Every subspace contains $$\mathbf 0$$, because 0 times a member is a member. In the plane there are only three kinds: the point $$\mathbf 0$$ alone, a line through $$\mathbf 0$$, and the whole plane. In space there are four: the point $$\mathbf 0$$, the lines and the planes through $$\mathbf 0$$, and the whole space.
 
 {% include figure.html name="rk-sets" caption="One subspace and three sets that are none. On the line that misses 0, a sum of two members lies outside. From the quarter you get out with the factor −1, and from the two lines with a sum." %}
 
@@ -106,7 +106,7 @@ So lesson 12.1 was right: with fewer than n scoops you never fill $$\mathbb R^n$
 
 ### Step 5: Read everything from the stairs
 
-At the factory the cookers stand on a lifting table with one post under each corner. The panel has five buttons: *all up*, *right side up*, *back side up*, *front side up*, *left side up*. Each press moves the corners concerned by one millimetre. What can this panel do, and what is superfluous?
+At the factory the cookers stand on a lifting table with one post under each corner. The panel has five buttons: *all up*, *right side up*, *back side up*, *front side up*, *left side up*. Each press moves the corners concerned by one millimetre. A switch turns the direction round, and then a press counts as −1: "all up" becomes "all down". What can this panel do, and what is superfluous?
 
 One column for each button, one row for each corner:
 
@@ -120,7 +120,7 @@ Here there are zeros above the pivots too, and each pivot is 1. If that does not
 
 **Which buttons are enough?** The pivots stand in columns 1, 2 and 3. So columns 1, 2 and 3 *of the original table* are a basis of the column space: all, right, back.
 
-**What about the others?** Column 4 of the staircase is (1, 0, −1, 0). It says: once column 1, minus once column 3. So "front side up" is "all up" minus "back side up". That is true. Column 5 says that "left" is "all" minus "right". The moves on the rows have changed the columns, but not *what the columns have to do with one another*. This is why the staircase may tell you the numbers of the pivot columns, but the columns themselves you must take from A.
+**What about the others?** Column 4 of the staircase is (1, 0, −1, 0). It says: once column 1, minus once column 3. So "front side up" is "all up" minus "back side up". That is true. Column 5 says that "left" is "all" minus "right". The moves on the rows have changed the columns, but not *what the columns have to do with one another*. For "column 4 is column 1 minus column 3" means that the input (1, 0, −1, −1, 0) gives $$\mathbf 0$$, and the moves neither lose nor add a solution of $$A\mathbf x = \mathbf 0$$. This is why the staircase may tell you the numbers of the pivot columns, but the columns themselves you must take from A.
 
 **What is lost?** Columns 4 and 5 have no pivot, so $$x_4$$ and $$x_5$$ are free. Set one of them to 1 and the other to 0, and calculate the rest from the rows:
 
@@ -177,6 +177,8 @@ $$W\mathbf x = B(C\mathbf x) = B\,\mathbf 0 = \mathbf 0$$
 So a mixture of the r + 1 vectors, with amounts that are not all 0, is $$\mathbf 0$$. They are dependent.
 
 **All bases have the same number of vectors.** Let one basis have r vectors and another one s. The first is enough, and the second is independent, so s cannot be larger than r. Exchange the roles, and r cannot be larger than s.
+
+**And there always is one.** Take a member of the subspace other than $$\mathbf 0$$. Then take one that is no mixture of the first, then one that is no mixture of these two, and so on. The list stays independent. In $$\mathbb R^n$$ you must stop after n vectors at the latest, because of the counting theorem. And when no new member can be found, the list is enough.
 
 **The three savings from Step 4.** More than d are dependent: that is the theorem. If fewer than d were enough, then the d vectors of a basis would be dependent, and they are not. And if d independent vectors did *not* reach some member, you could add it to the list and would have d + 1 independent ones. That is impossible.
 
@@ -326,9 +328,9 @@ In a village there are five iron bolts in the walls of old houses, A to E. A tra
 
 **How to notice.** Do not count equations. Ask: *what could I change without a single instrument noticing it?* That is the question for the null space, and you can ask it before you calculate anything. If you find such a change, you need another *kind* of measurement. The same thing lies in wait wherever only differences are measured: voltages, clocks that are compared with each other, the ratings of chess players.
 
-**The right way.** *First the missing kind.* One height must come from outside. On bolt A there is an old plate of the land survey: 212.40 metres. That is a new row, (1, 0, 0, 0, 0), and it does not give 0 for (1, 1, 1, 1, 1). Now the rank is 5.
+**The right way.** *First the missing kind.* One height must come from outside. On bolt A there is an old plate of the land survey: 212.40 metres. That is a new row, (1, 0, 0, 0, 0), and it does not give 0 for (1, 1, 1, 1, 1). Now the rank is 5: when A is fixed, the measured pairs give B, C and D, and then E, so nothing is lost any more. (This needs a chain of measured pairs from A to each bolt. Look at the picture.)
 
-*Then the surplus.* The seven differences have the rank 4, so they must obey 7 − 4 = 3 conditions. They are of no use for the heights, but they are a gift all the same: *three checks for nothing*. Which ones? Whoever walks in a circle ends up at the same height.
+*Then the surplus.* The seven differences alone lose the lifting of the village and nothing else. So they have the rank 5 − 1 = 4, and they must obey 7 − 4 = 3 conditions. They are of no use for the heights, but they are a gift all the same: *three checks for nothing*. Which ones? Whoever walks in a circle ends up at the same height.
 
 {% include figure.html name="rk-heights" caption="Five bolts, seven measured differences and three circles. An arrow against the direction of the circle counts with a minus." %}
 
@@ -354,7 +356,7 @@ Not every mistake can be found in this way. If the *first* circle had failed, A 
 
 **Speaking of "the" basis.** Your neighbour has solved the same task, and the vectors look different. Both can be right. Only the *number* must agree. *How to notice:* try to mix each vector of your neighbour's list from yours. If all of them work, and the numbers are equal, both lists describe the same subspace.
 
-**Looking for the rank of measured numbers.** With exact numbers a row of zeros is 0. With measured ones it is 0.003, and the program reports full rank. *How to notice:* change the last digit of each number a little. If the rank changes, it was not a fact but noise. Lesson 12.6 showed what such a false pivot does, and lesson 12.15 has the right question: how *large* is what comes through?
+**Looking for the rank of measured numbers.** With exact numbers a row of zeros is 0. With measured ones it is 0.003, and the program reports full rank. *How to notice:* change the last digit of each number a little and watch the smallest pivot. If it jumps by about its own size, say from 0.003 to −0.002, it is not a fact but noise. (The rank itself does not warn you. It stays full all the time.) Lesson 12.6 showed what such a false pivot does, and lesson 12.15 has the right question: how *large* is what comes through?
 
 ## Your turn
 
@@ -498,7 +500,7 @@ Two conditions, 4 − 2 = 2 ✓.
 
 (c) 2. There are only two different rows, and they alternate.
 
-(d) 2. The last two rows are multiples of each other, (0, 0, 5) and (0, 0, 2). *Do not count the numbers on the diagonal that are not 0.* That would work only if there were no 0 on it.
+(d) 2. The last two rows are multiples of each other, (0, 0, 5) and (0, 0, 2). *Do not count the numbers on the diagonal that are not 0.* Here this gives 2 as well, but by luck. For the rows (0, 1) and (0, 0) it gives 0, and the rank is 1. You can trust the diagonal of a triangle only if there is no 0 on it.
 
 (e) The rank falls if the rows are multiples of each other, so if the determinant 4 − t² is 0: for t = 2 and t = −2 it is 1. For all other t it is 2. It is never 0, because the 1 is always there.
 

@@ -94,14 +94,14 @@ Draw these six points, join them, and the chart is finished.
 
 {% include figure.html name="mv-chill" caption="The chart for the wall. Below the middle line it feels colder than −20, and the children stay in. The dot is this morning: −12 degrees and a wind of 25. The lowest line, −28, is the one from which bare skin can freeze within half an hour." %}
 
-*One line replaces the formula.* Every point below it is a cold day, every point above it a day for the yard. The chart also shows something that the formula hides: at −8 and warmer the children always go out, whatever the wind does (up to 60), and at −17 and colder they never do. Only between the two does the wind decide.
+*One line replaces the formula.* Every point below it is a cold day, every point above it a day for the yard. The chart also shows something that the formula hides: at −8 and warmer the children always go out, whatever the wind does (up to 60), and at −17 and colder they never do, as soon as there is a wind of 5. Between the two the wind decides. (In calm air −17 feels like −17, and they may go out. The chart is silent there, because the formula begins only at a wind of 5.)
 
 ### Step 5: What the lines say
 
 Draw contours for heights in equal steps, say every 5 degrees or every 10 metres. Then the map tells you more than where the lines are.
 
 - **Lines close together: steep. Lines far apart: gentle.** Between two neighbours the height changes by the same amount, so the shorter the way, the steeper.
-- **Lines never meet.** A point has one height, not two.
+- **Lines of different heights never meet.** A point has one height, not two. (A single line may cross itself. You will see it at each pass.)
 - **Closed rings** surround a top or a hollow. Which of the two? The lines alone do not say. You need the numbers.
 
 Some landscapes come back again and again. Learn to see them from the formula:
@@ -114,7 +114,7 @@ Some landscapes come back again and again. Learn to see them from the formula:
 - **xy** is positive in two opposite corners and negative in the other two. It is the saddle of lesson 12.14. Its line of height 0 is a cross, both axes together.
 - **(x + y)²** depends only on the sum x + y. Along x + y = const nothing changes. It is a gutter.
 
-*Ask what the formula really depends on.* If two letters enter only through one combination, the lines of that combination are the contour lines.
+*Ask what the formula really depends on.* If two letters enter only through one combination, the contour lines are made of the lines of that combination. (Several of them may share one height: (x + y)² = 4 is x + y = 2 *and* x + y = −2.)
 
 ### Step 6: Look along any line
 
@@ -313,11 +313,11 @@ They look at the hiking map. It has a line every 10 metres. Between the spring a
 | 350 | 745.0 | 741.75 | 3.25 |
 | 400 | 742.0 | 741.00 | 1.00 |
 
-For half of the way the pipe would hang in the air, up to 3.75 metres high, and near the hut it would lie more than 3 metres deep. The plan is dead.
+For more than half of the way the pipe would hang in the air, up to 3.75 metres high, and near the hut it would lie more than 3 metres deep. The plan is dead.
 
 {% include figure.html name="mv-pipe" caption="The profile between the spring and the hut. The dashed line is the planned pipe. Both dotted lines are the only thing that the map says: the ground stays between them." %}
 
-There is a way out, and it is an old one. Water in a *closed* pipe also runs uphill, as long as no point of the pipe lies higher than its beginning. So let the pipe follow the ground, one metre deep. It starts at 747. Its highest later points are 744.5 (after 50 metres) and 744 (after 350 metres). Both lie lower than 747, so the water gets to the hut. At the second high point air will collect, and there the builders put a small valve.
+There is a way out, and it is an old one. Water in a *closed* pipe also runs uphill, as long as no point of the pipe lies higher than its beginning. So let the pipe follow the ground, one metre deep. It starts at 747, falls to 739.5 (after 200 metres), climbs again to 744 (after 350 metres) and ends at 741. The high point at 350 metres lies 3 metres lower than the beginning, so the water gets to the hut. At this high point air will collect, and there the builders put a small valve. (The builders have measured only every 50 metres. Before they dig, they walk the line once and look whether a hump between two measured points rises above 748.)
 
 **Close.** Is the profile in agreement with the map? All heights lie between 740.5 and 748. No line is crossed, and so the map was right. It was only asked the wrong question. A map with lines every 10 metres may be used for a question about 100 metres of climbing, and not for one about a trench.
 
@@ -766,13 +766,13 @@ One map for both networks, as it should be.
 
 > However, apparent convexity in the low-dimensional surface does not mean the high-dimensional function is truly convex. Rather it means that the positive curvatures are dominant (more formally, the mean curvature, or average eigenvalue, is positive).
 
-Convex means, roughly, shaped like a bowl. You can check this warning with three letters: f(x, y, z) = 3x² + 3y² − z². Along (0, 0, 1) it goes down. But cut along two random directions, and you will most often see a bowl, since two of the three curvatures are positive and large. It is the lamp of lesson 12.14 again: the tester looks in two directions and does not see the third.
+Convex means, roughly, shaped like a bowl. You can check this warning with three letters: f(x, y, z) = 30x² + 30y² − z². Along (0, 0, 1) it goes down. But cut along two random directions, and in about 8 of 10 cases you will see a bowl, since two of the three curvatures are positive and large. It is the lamp of lesson 12.14 again: the tester looks in two directions and does not see the third.
 
 **Four things for a reader.**
 
 - Before you look at a landscape in a paper, find out what the axes are. Here they are two random directions and not two weights.
 - Two pictures can be compared only if a step means the same in both. Ask for the scale of the axes, and for the step between the contour lines.
-- A cut can prove that a valley is there. It cannot prove that there is nothing else.
+- A cut can prove that the land is *not* a bowl: one hill in the profile is enough. It cannot prove that it is one. A valley in the profile may be a pass in the land, as between the two fires of Problem 8.
 - If the thing that is drawn does not change when you rescale something, the picture should not change either. If it does, it shows the scale.
 
 ## In code
@@ -880,6 +880,6 @@ It prints:
  193 columns, 0.021 apart: the wall is seen in 41 of 41 rows
 ```
 
-With 48 columns on a width of 4 the points are 0.085 apart. The wall is 0.04 wide, so in most rows it falls between two points, and the program never asks there. With 97 columns the distance is 0.042, and almost every row has a point on the wall. With 193 columns none is missed. *A map made of samples can miss whatever is narrower than the distance between the samples.* The program cannot know that something is missing.
+With 48 columns on a width of 4 the points are 0.085 apart. The wall is 0.04 wide, so in most rows it falls between two points, and the program never asks there. With 97 columns the distance is 0.042, and almost every row has a point on the wall. With 193 columns none is missed. In each row the wall takes up a piece 0.04 wide, so as soon as the points are less than 0.04 apart, one of them must fall into it. That needs 4 : 0.04 = 100 gaps and a little more, so 102 columns. *A map made of samples can miss whatever is narrower than the distance between the samples.* The program cannot know that something is missing.
 
 </details>

@@ -28,7 +28,7 @@ Then the hill is cut through the middle, so that visitors can look inside, and a
 
 $$A = \int_{-\infty}^\infty e^{-x^2}\,dx$$
 
-But here every method of Stage 10 fails. The function $$e^{-x^2}$$ has no antiderivative that you could write down (lesson 10.14). You can add up narrow strips, and you get 1.7725 square metres. Is that some number, or does it have a name?
+But here every method of Stage 10 fails. The function $$e^{-x^2}$$ has no antiderivative that you could write down (lesson 10.14). You can add up narrow strips, and you get 1.7725 square metres. Lesson 10.14 told you that this is √π, and you took it on credit. But why? There is no circle anywhere in this curve.
 
 *The volume was easy and the area is hard. So let the volume tell you the area.*
 
@@ -56,11 +56,11 @@ And √π = 1.7725. ✓ This is the **Gaussian integral**.
 
 {% include figure.html name="gi-heap" caption="The same hill in slices and in rings. All slices have the same shape and add up to A². The rings add up to π." %}
 
-**Why was the plane easier than the line?** Because of the factor r. The function $$e^{-x^2}$$ alone has no antiderivative. The function $$x\,e^{-x^2}$$ has one, since the x is just what the chain rule asks for. On the line this x is missing. In the plane the rings bring it along: a ring farther out is longer. *The circle has nothing to do with the line. It comes in through the round hill, and it leaves its π behind.*
+**Why was the plane easier than the line?** Because of the factor r. The function $$e^{-x^2}$$ alone has no antiderivative that you could write down. For $$x\,e^{-x^2}$$ there is one, $$-\tfrac12e^{-x^2}$$, since the x is just what the chain rule asks for. On the line this x is missing. In the plane the rings bring it along: a ring farther out is longer. *The circle has nothing to do with the line. It comes in through the round hill, and it leaves its π behind.*
 
 {% include viz.html type="function-plot" family="heap" %}
 
-*Try it:* let the slices run from one side to the other, and look at the volume so far. Then do the same with the rings, from the middle outwards. Which slice is the largest one? And which ring?
+*Try it:* let the slices run from one side to the other, and look at the volume so far. Then do the same with the rings, from the middle outwards. Which slice is the largest one? And which ring? (The slice is the middle one. The ring is not: it lies near r = 0.71. Farther in the rings are high but short. You will meet this again in the paper.)
 
 ### Step 2: One constant for all bells
 
@@ -79,7 +79,7 @@ If the curve is to say how a quantity is spread, its whole area must be 1. (All 
 
 $$f(x) = \frac{1}{\sigma\sqrt{2\pi}}\;e^{-\tfrac{(x-\mu)^2}{2\sigma^2}}$$
 
-For σ = 1 the number in front is 1/√(2π) = 0.3989. You have used it since lesson 10.5 without knowing where it came from. And the 2.5066 in Stirling's formula (lesson 11.8) is √(2π).
+For σ = 1 the number in front is 1/√(2π) = 0.3989. You have used it since lesson 10.5. Its reciprocal √(2π) = 2.5066 stands in Stirling's formula, and lesson 11.8 reached it on a long detour, through coin tosses. Here it takes two lines.
 
 {% include figure.html name="gi-bells" caption="Three bells with the area 1. Half the width means twice the height. The dots mark the places μ − σ and μ + σ, where each curve changes its bend." %}
 
@@ -121,7 +121,7 @@ These three numbers are worth knowing by heart. They turn every "mean 40, σ 5" 
 
 A result often has two independent causes. A train is late by some minutes, and the walk to the next platform takes a little more or less than usual. Both follow bells, one with $$\sigma_1$$ and one with $$\sigma_2$$. How is the *sum* spread?
 
-Think of the round hill once more. This time it shows how often each pair (x, y) occurs, first with both σ equal to 1. All pairs with the same sum x + y = s lie on a slanted line. Its distance from the middle is s/√2.
+Think of the round hill once more. This time it shows how often each pair (x, y) occurs, first with both σ equal to 1. *Independent* means that one cause tells you nothing about the other. If x lies in some place on 10 per cent of the days, and y in some place on 20 per cent, then both happen on 10 per cent of the 20 per cent, which is 2 per cent. The shares multiply, and $$e^{-x^2/2}\cdot e^{-y^2/2}$$ is the round hill again. All pairs with the same sum x + y = s lie on a slanted line. Its distance from the middle is s/√2.
 
 *Now turn your head.* The hill is round, so it looks the same from every side. Along the diagonal it has the same bell as along the x axis. The number s/√2 is just the place along the diagonal. So s/√2 is spread like a bell with σ = 1, and s like a bell with σ = √2.
 
@@ -129,7 +129,7 @@ With different widths the direction changes, but not the argument (see below). T
 
 $$\sigma^2 = \sigma_1^2 + \sigma_2^2$$
 
-Not the σ add up, but their squares, as with the two sides of a right triangle. With 3 and 4 minutes you get 5 minutes and not 7. The reason is that the two causes often work against each other. *And for a difference it is the same sum. A minus sign turns a bell around, and it looks the same.*
+It is not the σ that add up but their squares, as with the two short sides of a right triangle. With 3 and 4 minutes you get 5 minutes and not 7. The reason is that the two causes often work against each other. *And for a difference it is the same sum. A minus sign turns a bell around, and it looks the same.*
 
 One consequence is worth money. With $$\sigma_1$$ = 3 and $$\sigma_2$$ = 1, the total is 3.16. If you remove the small cause completely, 3 are left. *Work on the largest σ first.*
 
@@ -193,7 +193,7 @@ Now the walk. The sum of lateness and walk has the mean 1 + 3 = 4 minutes. If th
 
 $$\sigma = \sqrt{3^2 + 1.5^2} = \sqrt{11.25} = 3.35$$
 
-You miss the train if the sum is above 8, so z = (8 − 4)/3.35 = 1.19. That leaves 11.7 per cent.
+You miss the train if the sum is above 8, so z = (8 − 4)/3.35 = 1.19. In the table this lies between 0.8413 and 0.8997, about two thirds of the way, near 0.88. That leaves 12 per cent on the right. (Exactly 11.7.)
 
 {% include figure.html name="gi-train" caption="How late the train is. The dark part to the right of 5 minutes holds the days on which you miss the connection." %}
 
@@ -294,7 +294,7 @@ $$\begin{aligned} I^2 &< \frac\pi4\big(1 - e^{-4/\pi}\big) = 0.5655\dots \\[4pt]
 
 **Reading a height as a share.** The curve may be 3.99 high. *How to notice:* a height has the unit "per minute" or "per gram", and a share has none.
 
-**Adding the σ, or subtracting them for a difference.** *How to notice:* two sources of error can never make the difference *more* exact than each of them.
+**Adding the σ, or subtracting them for a difference.** *How to notice:* the result must be larger than each σ alone and smaller than their sum. With 3 and 4 it lies between 4 and 7. Two independent errors cannot make a difference *more* exact than each of them.
 
 **Forgetting one of two tails.** "More than two σ away" means both sides, 4.6 per cent. "More than two σ above" means one side, 2.3 per cent. *How to notice:* say the sentence with "above" and "below".
 
@@ -454,7 +454,7 @@ Thirteen problems. Work each one on paper before you open its solution. The tabl
 
 (c) The squares add: σ = 5. (Each blur moves light around like a random step.)
 
-(d) No. $$e^{-\sqrt{x^2 + y^2}/\sigma}$$ is round, but it is not a product of a function of x and a function of y. The bell is the only one that can do both, and the paper below shows why.
+(d) No. $$e^{-\sqrt{x^2 + y^2}/\sigma}$$ is round, but it is not a product of a function of x and a function of y. Test it with σ = 1 at the point (3, 4). The height at 0 is 1, so the two factors would have to be the heights at (3, 0) and (0, 4), and $$e^{-3}\cdot e^{-4} = e^{-7}$$. But the point has the distance 5, and the height is $$e^{-5}$$. The bell is the only one that can do both, and the paper below shows why.
 
 **Check.** (a) the ratio 0.133/0.0177 is σ√(2π) = 7.52. ✓
 
@@ -495,7 +495,7 @@ $$\frac{2\pi}{2\pi\sigma^2}\int_R^\infty e^{-r^2/(2\sigma^2)}\,r\,dr = e^{-R^2/(
 - (a) Write down the concentration at the distance x.
 - (b) A town takes its water 100 m away. When is it worst there, and how bad does it get?
 - (c) What if the mixing is twice as strong?
-- (d) The limit is 5 grams per cubic metre. Is it kept?
+- (d) Some salt is in the water anyway. The town allows an accident to add at most 5 grams per cubic metre. Is that kept?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -547,7 +547,7 @@ That is 4.8 grams per cubic metre.
 
 </details>
 
-**10.** Making bell numbers. Most programs can only draw even random numbers U between 0 and 1. In lesson 6.3 there was a recipe: take two of them, the direction $$\theta = 2\pi U_2$$ and the distance $$r = \sqrt{-2\ln U_1}$$. Then x = r cos θ and y = r sin θ both follow the bell with σ = 1. Now you can prove it.
+**10.** Making bell numbers. At the bottom, a computer draws random numbers U that are spread evenly between 0 and 1. Everything else must be made from them. In lesson 6.3 there was a recipe: take two of them, the direction $$\theta = 2\pi U_2$$ and the distance $$r = \sqrt{-2\ln U_1}$$. Then x = r cos θ and y = r sin θ both follow the bell with σ = 1. Now you can prove it.
 
 - (a) Over the plane lies the hill $$\tfrac{1}{2\pi}e^{-(x^2 + y^2)/2}$$. What share lies farther out than r? Why does the recipe follow?
 - (b) Why are x and y independent of each other, although both come from the same r and the same θ?
@@ -559,7 +559,7 @@ That is 4.8 grams per cubic metre.
 
 **Recognise it.** Rings again, and the root trick from the round lake in lesson 13.12.
 
-(a) By Problem 7 the share is $$e^{-r^2/2}$$. Let U₁ play the part of this share and solve for r: $$r = \sqrt{-2\ln U_1}$$. Every direction is equally likely, since the hill is round.
+(a) By Problem 7 the share is $$e^{-r^2/2}$$. Let U₁ play the part of this share and solve for r: $$r = \sqrt{-2\ln U_1}$$. Test it: this r is larger than 2 when U₁ is smaller than $$e^{-2}$$ = 0.135. Since U₁ is spread evenly between 0 and 1, that happens in 13.5 per cent of the draws, just the share that the hill has outside 2. The same holds for every other distance. And every direction is equally likely, since the hill is round.
 
 (b) The recipe makes points that are spread like the hill. And the hill is a product, $$e^{-x^2/2}\cdot e^{-y^2/2}$$ with its constants. So the share of the pairs in a small cell is the share of x times the share of y. That *is* independence.
 
@@ -645,7 +645,7 @@ The integral is (n/2 − 1)!, and times n/2 it is (n/2)!. So $$V_n\,(\tfrac n2)!
 
 (d) The share of a layer is in proportion to $$r^{n-1}e^{-r^2/2}$$. The logarithm (n − 1) ln r − r²/2 is largest at r² = n − 1. For n = 100 that is r = 9.95.
 
-Strange: the hill is highest at 0, and yet nobody is there. The layers near 0 are far too small. *In many dimensions a bell is not a hill with a crowd on its top. It is a shell.* Whoever takes the point 0 as "the typical picture" of a random cloud, as in the paper of lesson 13.12, takes one that never occurs.
+Strange: the hill is highest at 0, and yet nobody is there. The layers near 0 are far too small. *In many dimensions a bell is not a hill with a crowd on its top. It is a shell.* The paper of lesson 13.12 turned pictures into such a cloud, with n = 3,072. Whoever takes the point 0 of it as "the typical picture" takes one that practically never occurs.
 
 **Check.** (b) for n = 2: π/1! = π, and for n = 3: $$\pi^{1.5}$$/(1.5 · ½√π) = 4π/3. ✓
 
@@ -755,7 +755,7 @@ def rings(width=6.0, n=600):
 
 
 def two_bells(first, second):
-    """Two bell numbers from two even random numbers (Problem 10)."""
+    """Two bell numbers from two draws, each spread evenly (Problem 10)."""
     r, angle = math.sqrt(-2 * math.log(1 - first)), 2 * math.pi * second
     return r * math.cos(angle), r * math.sin(angle)
 

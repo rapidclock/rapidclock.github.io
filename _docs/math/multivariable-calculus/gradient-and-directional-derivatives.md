@@ -120,7 +120,7 @@ Now move a point through the landscapes, turn the direction, and compare the slo
 
 Nothing in Step 3 needed the number of letters to be two. For f(x, y, z) the gradient has three components, for a neural network with a million weights it has a million, and the slope in the direction $$\mathbf u$$ is still $$\nabla f \cdot \mathbf u$$.
 
-With three letters the place of the contour lines is taken by level surfaces. *The gradient stands at a right angle to the level surface.* So you can find the normal vector of a curved surface without any effort: write the surface as F(x, y, z) = c, and take ∇F. For the ball x² + y² + z² = 25, ∇F = (2x, 2y, 2z). It points straight away from the centre, as it should.
+With three letters the place of the contour lines is taken by level surfaces. *The gradient stands at a right angle to the level surface.* So you can find the normal vector of a curved surface without any effort: write the surface as F(x, y, z) = c, and take ∇F. For the ball x² + y² + z² = 25, ∇F = (2x, 2y, 2z). It points straight away from the centre, as it should. (Look whether ∇F is the zero arrow somewhere. For the double cone x² + y² − z² = 0 it is zero at the tip, and there is no normal vector there.)
 
 For a surface given as z = f(x, y), write F = z − f(x, y) = 0. Then
 
@@ -226,7 +226,7 @@ with a = 6,378 kilometres to the equator and b = 6,357 kilometres to the pole. A
 
 $$\nabla F = \left(\frac{2x}{a^2},\ \frac{2z}{b^2}\right)$$
 
-The surface is a level line of F. So ∇F stands at a right angle to it, and that is the direction of the plumb line (upwards). The arrow from the centre to the place is (x, z). The two have the same direction only if a² and b² do the same to both components.
+The surface is a level line of F. So ∇F stands at a right angle to it, and that is the direction of the plumb line (upwards). The arrow from the centre to the place is (x, z). For a place where x and z are both different from 0, the two have the same direction only if a² and b² do the same to both components, that is, only if a = b.
 
 </details>
 
@@ -289,13 +289,13 @@ Three things do not depend on the sheet: the contour lines, the sign of each rat
 
 ## What people get wrong
 
-- **Forgetting to make the arrow short.** The direction is given as (3, 4), and someone multiplies with (3, 4). *How to notice:* no slope can be larger than $$\lvert\nabla f\rvert$$. If yours is, the arrow was not of length 1.
+- **Forgetting to make the arrow short.** The direction is given as (3, 4), and someone multiplies with (3, 4). *How to notice:* no slope can be larger than $$\lvert\nabla f\rvert$$. If yours is, the arrow was not of length 1. But a smaller number proves nothing: on the ski slope (1, −1) gives −0.12 in place of −0.085. The sure test is the arrow itself. The squares of its components must add up to 1.
 - **"The gradient points up the mountain, into the air."** It lies in the plane of the inputs and has as many components as there are letters. *How to notice:* count the components. A function of two letters has a gradient with two.
 - **"The gradient points at the summit."** It points where it is steepest *here*. *How to notice:* follow it with a ruler on a map with long ovals. It misses the middle.
 - **"The steepest direction is the axis with the larger partial derivative."** In the problem of this page neither axis was steep, and the ground was. *How to notice:* calculate $$\sqrt{f_x^2 + f_y^2}$$ before you call a place harmless.
 - **Adding slopes without the length.** Going north-east one adds 0.36 + 0.48 = 0.84. *How to notice:* the way to the north-east is √2 metres long for one metre east and one metre north. Divide.
 - **Trusting a steepest direction between unlike things.** Degrees and minutes, euros and hours. *How to notice:* change one unit. If the direction turns, it was a property of the units.
-- **Taking the gradient for something at a contour line's end.** ∇f = 0 says that all slopes are 0 *at this place*. It can be a top, a hollow, a pass or a flat piece. *How to notice:* go a small step in several directions, and look at the second-order terms (lesson 13.7).
+- **"The gradient is 0, so this is the top."** ∇f = 0 says only that all slopes are 0 *at this place*. It can be a top, a hollow, a pass or a flat piece. *How to notice:* go a small step in several directions, and look at the second-order terms (lesson 13.7).
 
 ## Your turn
 
@@ -487,7 +487,7 @@ So the robot was almost looking the right way with its second reading.
 
 (c) Both are, each for its own idea of "a step of equal size". Example 3 again: first say how a step is measured. If the *largest* change of a pixel counts, the best step is the list of signs. If the length counts, it is the gradient.
 
-(d) ε · n · γ. With the number of pixels it grows without limit, although no pixel changes by more than ε. A million tiny pushes in the right direction add up.
+(d) ε · n · γ. If γ stays the same, it grows with the number of pixels, although no pixel changes by more than ε. (If γ gets smaller in larger pictures, it grows more slowly. It still grows as long as nγ does.) A million tiny pushes in the right direction add up.
 
 **Check.** In (a), the length of the step is 0.05 · √3 = 0.0866.
 
@@ -534,6 +534,8 @@ $$\mathbf n \cdot \mathbf s = \frac{0.5f_x - 0.5f_y + 0.707}{\sqrt{1 + f_x^2 + f
 (a) L = r₁ + r₂ + r₃, the distances from P to A, B and C. By Example 1 the gradient of each is an arrow of length 1 that points away from the farm.
 
 (b) Three arrows of length 1 add up to zero. Laid end to end they close to a triangle with equal sides. So any two of them make an angle of 120 degrees. *The cables meet at 120 degrees.*
+
+One warning. A distance has no gradient at its own zero point, just as $$\lvert x\rvert$$ has no slope at 0. So the farms themselves are not covered by this rule, and one has to test them separately. With the box at A the cables are 8 + 10.77 = 18.77 kilometres long. If the triangle has an angle of 120 degrees or more, the farm at that corner *is* the best place.
 
 (c) The cables to A and B make 60 degrees with the line of symmetry. So 4 : y = tan 60° = 1.732 and y = 2.309. The two are 4 : sin 60° = 4.619 long each, the third is 10 − 2.309 = 7.691. Together 16.93 kilometres.
 
@@ -630,7 +632,7 @@ Been Kim, Martin Wattenberg, Justin Gilmer, Carrie Cai, James Wexler, Fernanda V
 
 A network looks at a photo and says "zebra". Does it care about the stripes? The network knows no word for stripes. It has pixels, and inside it has lists of numbers, the activations. One can ask how the answer changes with a single pixel, by a partial derivative. But no human asks about pixel (112, 87).
 
-**The idea.** A concept is a *direction*. The authors collect photos of striped things and photos of other things, and look at the lists of numbers that a layer of the network makes of them. Then they separate the two groups with a flat border, and take its normal vector v. They call it a "concept activation vector", a CAV. If the list of a zebra photo is moved a little along v, does the network become more certain that it sees a zebra? That is a slope in a direction. With h for the function that makes the certainty for class k out of the activations, their equation (1) reads, in our signs,
+**The idea.** A concept is a *direction*. The authors collect photos of striped things and photos of other things, and look at the lists of numbers that a layer of the network makes of them. Then they separate the two groups with a flat border, and take its normal vector v, the one that points to the side of the striped photos. (With the other one all signs would be turned round.) They call it a "concept activation vector", a CAV. If the list of a zebra photo is moved a little along v, does the network become more certain that it sees a zebra? That is a slope in a direction. With h for the function that makes the certainty for class k out of the activations, their equation (1) reads, in our signs,
 
 $$S = \lim_{\varepsilon \to 0} \frac{h(\mathbf f + \varepsilon\mathbf v) - h(\mathbf f)}{\varepsilon} = \nabla h(\mathbf f) \cdot \mathbf v$$
 
@@ -661,7 +663,7 @@ Four zebra photos have b = 0, 1, 1.4 and 2. The slopes are 2.4, 0.8, 0.16 and �
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) S = 0.01 for every photo. All four are positive, so the score is 1.00. *Grass* has the higher score, but its slope is 0.01 where *striped* has up to 2.4. A step along *grass* changes nothing that anybody would notice. The score says how *often* the sign is positive. It does not say how *much* the concept does.
+(a) S = 0.01 for every photo. All four are positive, so the score is 1.00. *Grass* has the higher score, but its slope is 0.01 where *striped* has up to 2.4. If the three numbers of the layer vary by about the same amount, a step along *grass* changes nothing that anybody would notice. (If c ran over thousands, it would be otherwise. This is Example 3 again.) The score says how *often* the sign is positive. It does not say how *much* the concept does.
 
 (b) S = −2b: 0, −2, −2.8, −4. None is positive, so the score is 0. (For b = 0 the slope is 0, and that does not count as positive.) A score of 0 is a strong statement: more dots make it less of a zebra, or at least not more.
 
@@ -683,7 +685,7 @@ Four zebra photos have b = 0, 1, 1.4 and 2. The slopes are 2.4, 0.8, 0.16 and �
 
 So they repeat the calculation, "typically 500" times, against other random photos, and throw away concepts whose score does not stay away from 0.5.
 
-One more thing you can see with this page. The normal vector of a border is not the arrow from the middle of one group to the middle of the other. It depends on how the groups are spread out. And it depends on units: multiply one activation by 10 and its weight in the next layer by 0.1, and the network stays the same, but "at a right angle to the border" is now another direction (Example 3). The slope of a *fixed* change does not care. Which change is called "more striped" does.
+One more thing you can see with this page. The normal vector of a border is in general not the arrow from the middle of one group to the middle of the other. It depends on how the groups are spread out. And it depends on units: multiply one activation by 10 and its weight in the next layer by 0.1, and the network stays the same, but "at a right angle to the border" is now another direction (Example 3). The slope of a *fixed* change does not care. Which change is called "more striped" does.
 
 **Four things for a reader.**
 

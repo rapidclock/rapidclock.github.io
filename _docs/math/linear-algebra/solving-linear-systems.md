@@ -133,7 +133,7 @@ For three unknowns that is a handful, and for a thousand about 330 million. A la
 
 *One thing can stop you:* the number that should be the pivot is 0. Then swap with a row further down that has something in this column. If there is none, the column has no pivot, and you go on to the next column with the same row.
 
-*And one thing is worse, because it does not stop you.* The number is not 0 but tiny. In exact arithmetic that does not matter. But a computer rounds, and dividing by a tiny number makes the rounding errors huge. So every good program looks through the column and takes the *largest* number as its pivot, even if nothing forces it to swap. In Problem 12 you calculate with three digits like a very small computer, and you will see what happens without this rule.
+*And one thing is worse, because it does not stop you.* The number is not 0 but tiny. In exact arithmetic that does not matter. But a computer rounds, and dividing by a tiny number makes the rounding errors huge. So every good program looks through the column and takes the *largest* number as its pivot, even if nothing forces it to swap. (Only the size counts, not the sign: −17 is a better pivot than −3.) In Problem 12 you calculate with three digits like a very small computer, and you will see what happens without this rule.
 
 What does a move look like in the plane, where a row is a line? Take away more and more of row 1 from row 2, and watch.
 
@@ -161,7 +161,7 @@ The divisions, the right side and the way up need only about n² each. For large
 
 $$\begin{aligned} &\begin{pmatrix} 1 & 0 & 0 \\ 2 & 1 & 0 \\ 1 & 2 & 1 \end{pmatrix}\begin{pmatrix} 1 & 2 & 1 \\ 0 & 1 & 1 \\ 0 & 0 & 1 \end{pmatrix} \\[4pt] &= \begin{pmatrix} 1 & 2 & 1 \\ 2 & 5 & 3 \\ 1 & 4 & 4 \end{pmatrix} \end{aligned}$$
 
-That is A again. Row 3 says: once row 1, plus twice row 2, plus the new row 3. It is only the way back, written as a matrix. This is called the **LU decomposition**, L for *lower* and U for *upper*. It is useful when new results come in with the same matrix, for example a new weighing every day. The expensive part, n³/3, is done once. Each new right side costs only about n². *When a program offers you a "factorisation" for a system, this is what it means.*
+That is A again. Row 3 says: once row 1, plus twice row 2, plus the new row 3. It is only the way back, written as a matrix. This is called the **LU decomposition**, L for *lower* and U for *upper*. (If you have swapped rows on the way, the product is A with its rows in the new order. That is why programs also hand you a list with this order. Put each new right side into the same order.) It is useful when new results come in with the same matrix, for example a new weighing every day. The expensive part, n³/3, is done once. Each new right side costs only about n². *When a program offers you a "factorisation" for a system, this is what it means.*
 
 <div class="callout callout-tip" markdown="1">
 **Rebuild, do not memorise.** Clear the first column with the first row, then leave that row alone and do the same with the rest. Each move can be undone, so no solution is lost and none is added. At the bottom you see the ending: 0 = 5 means none, a column without a pivot means a free unknown, and otherwise there is one. All solutions are one of them plus everything that A turns into 0.
@@ -304,7 +304,7 @@ Now take 17/3 of row 2 away from row 3. In column 3 you get −5.9 + 6.2333 = 0.
 
 Look at the pivot 0.3333. It is the *difference of two numbers near 6*. These come from labels that were rounded to whole per cents. If the label of powder 3 says 23, it may be anything from 22.5 to 23.5. In fact somebody at the factory has made powder 3 from two parts of powder 1 and one part of powder 2. That has (60, 23.33, 16.67) per cent, and the label rounds this. With the exact numbers the pivot is 0. *The whole pivot is made of rounding.* And the result was divided by it.
 
-**How to notice.** *First:* the amounts are large and have different signs, although only 1 kilogram is wanted. They cancel each other almost completely. *Second:* a pivot is much smaller than the numbers from whose difference it came. *Third,* and this test always works: change one input by as much as you do not know it, and calculate again. If the answer jumps, it was never an answer. The check with the original equations cannot show you that. It says that the calculation is right, not that the question was a good one.
+**How to notice.** *First:* the amounts are large and have different signs, although only 1 kilogram is wanted. One amount is twice as large as the whole mixture, and the others have to take half of it away again. *Second:* a pivot is much smaller than the numbers from whose difference it came. *Third,* and this is the surest test: change the inputs, one after the other, each by as much as you do not know it, and calculate again. If the answer jumps for even one of them, it was never an answer. (Go through all of them. With 40.5 instead of 40 for the silica of powder 2 you get (−0.8, −0.2, 2.0), and all looks calm. With 23.5 instead of 23 for the alumina of powder 3 you get (−8.3, −4.1, 13.3).) The check with the original equations cannot show you that. It says that the calculation is right, not that the question was a good one.
 
 **The right way.** Powder 3 is nothing new. So use only powders 1 and 2, with the shares s and 1 − s:
 
@@ -324,9 +324,9 @@ For 56 per cent silica you need s = 16/30 = 0.533. Then there are 24.7 per cent 
 
 **They stop at "no unique solution".** *How to notice:* you have written nothing about what is certain. Write down the family. Then ask which question you really have, and whether the free part changes its answer.
 
-**They trust the check.** The check finds mistakes in the calculation, not in the data. *How to notice:* change an input a little and look at the output.
+**They trust the check.** The check finds mistakes in the calculation, not in the data. *How to notice:* change the inputs a little, one after the other, and look at the output each time.
 
-**They think that a computer would give an error message.** Often a pivot that should be 0 comes out as 0.00000000000000006 because of rounding, and the program goes on. *How to notice:* results with 15 digits before the point.
+**They think that a computer would give an error message.** Often a pivot that should be 0 comes out as 0.00000000000000006 because of rounding, and the program goes on. *How to notice:* if the equations contradict each other, you get results with 15 digits before the point. If they agree, nothing looks wrong. For the rows (0.1, 0.2, 0.3), (0.4, 0.5, 0.6), (0.7, 0.8, 0.9) with 0.6, 1.5, 2.4 on the right a common program answers (1.44, 0.11, 1.44). But (1, 1, 1) is a solution too, and so is a whole line. So look at the *pivots* and not only at the results. A pivot that is $$10^{-16}$$ times as large as the numbers you began with is a zero.
 
 ## Your turn
 
@@ -652,7 +652,7 @@ $$T_1$$ is too low by 17.5, then 8.75, then 4.375. The error halves each time.
 
 (d) At −4498.6. There 1.4 was swallowed almost whole, and in the same way 5.8 was damaged. *The second equation, with everything it knew about x, was drowned in a multiple of the first.* The tiny pivot is only the reason for the huge multiplier. Large multipliers are the sign.
 
-(e) No. The multiplier is now small, 1.5/40 = 0.0375, but 0.0375 · 120,000 = 4500, and the same thing happens: y = 2.00 and x = 0. So good programs compare a pivot with the largest number *in its own row*. The scale of an equation is arbitrary, and a good rule must not depend on it.
+(e) No. The multiplier is now small, 1.5/40 = 0.0375, but 0.0375 · 120,000 = 4500, and the same thing happens: y = 2.00 and x = 0. So a careful program compares a pivot with the largest number *in its own row*. The scale of an equation is arbitrary, and a good rule must not depend on it. But many common programs look only at the column. So choose the units yourself so that the largest numbers of all rows have about the same size, before you start.
 
 **Check.** Put (0, 2) into the second equation: 2.8 instead of 5.8. The check finds this mistake, because this time the calculation was wrong, and not the data ✓.
 
@@ -687,7 +687,7 @@ So $$x_3 = 0$$, $$x_2 = 1$$, $$x_1 = 0$$. Press only the one in the middle.
 
 (d) Both switches change both lamps. So only "both on" and "both off" can be switched off. If one lamp is on, one will always be on.
 
-(e) Lamp 1 is changed by 1 and 2, lamp 2 by 1 and 2, lamp 3 by 2 and 4, lamp 4 by 4 and 5, lamp 5 by 4 and 5. Each of them twice, so nothing changes. So (1, 1, 0, 1, 1) solves the homogeneous system. *Here a free unknown gives not infinitely many solutions but two,* because it can only be 0 or 1. There are 32 ways to press, and each two of them do the same. So only 16 of the 32 patterns can be switched off.
+(e) Lamp 1 is changed by 1 and 2, lamp 2 by 1 and 2, lamp 3 by 2 and 4, lamp 4 by 4 and 5, lamp 5 by 4 and 5. Each of them twice, so nothing changes. So (1, 1, 0, 1, 1) solves the homogeneous system. Is there another one? Lamp 1 stays as it is only if switches 1 and 2 are both pressed or both not. Then lamp 2 says that switch 3 is not pressed, lamp 3 says that 4 does the same as 2, and lamp 4 says that 5 does the same as 4. So switch 1 decides everything, and only one unknown is free. *Here a free unknown gives not infinitely many solutions but two,* because it can only be 0 or 1. There are 32 ways to press, and they come in pairs that do the same. So only 16 of the 32 patterns can be switched off.
 
 Which ones? Count the lit lamps among 1, 2, 4 and 5. Every switch changes exactly two of these: switch 1 changes 1 and 2, switch 2 the same (and 3), switch 3 changes 2 and 4, switch 4 changes 4 and 5, and so does 5. So whether this number is even or odd never changes. It must be even. That is a half of all patterns, 16, so it is exactly those.
 
@@ -736,7 +736,7 @@ Add row 1 to row 3: (0, 0, 1) and 1. So $$s_3 = 1$$, $$s_2 = 0$$, $$s_1 = 1$$. *
 
 (c) The first drop must not be empty: 7 of the 8 mixtures are good. The second must be neither empty nor equal to the first: 6 of 8. The third must be none of the mixtures of the first two, and there are 4 of these: 4 of 8. Together 7 · 6 · 4/512 = 0.328. For larger K more factors come in, but they are close to 1, and the product falls only to 0.289.
 
-(d) All solutions are one solution plus a solution of the homogeneous system. So the receiver fails only if there is a pattern of changes, not all 0, that no drop notices. Take one such pattern. A random drop does not notice it if it contains an even number of the changed pieces. That happens with the chance 1/2. All K + E drops miss it with the chance $$2^{-(K+E)}$$. There are fewer than $$2^K$$ patterns. So the chance that *some* pattern stays unnoticed is less than
+(d) All solutions are one solution plus a solution of the homogeneous system. So the receiver fails only if there is a pattern of changes, not all 0, that no drop notices. Take one such pattern. A random drop does not notice it if it contains an even number of the changed pieces. That happens with the chance 1/2, however many pieces are changed: throw the coin of one changed piece last, and this coin decides between even and odd. All K + E drops miss it with the chance $$2^{-(K+E)}$$. There are fewer than $$2^K$$ patterns. So the chance that *some* pattern stays unnoticed is less than
 
 $$2^K\cdot 2^{-(K+E)} = 2^{-E}$$
 

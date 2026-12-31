@@ -134,14 +134,14 @@ The scooters are an example of a **Markov chain**. Each scooter is in one of a f
 
 **Steady does not mean still.** With (200, 600), 0.3 · 200 = 60 scooters go down every night, and 0.1 · 600 = 60 come up. The two streams are equal. For two places this gives you the steady state in one line, without any eigenvector: *the shares are in the ratio 0.1 to 0.3.*
 
-**How fast.** That is decided by the largest eigenvalue after the 1. After k days $$0.6^k$$ of the distance is left. One hundredth is left when $$0.6^k = 0.01$$, so k = ln 0.01 / ln 0.6 = 9.02. After ten days the start is as good as forgotten. With 0.99 in place of 0.6 it would take 459 days.
+**How fast.** That is decided by the eigenvalue that is the largest *in size* after the 1. (So −0.9 counts more than 0.5.) After k days $$0.6^k$$ of the distance is left. One hundredth is left when $$0.6^k = 0.01$$, so k = ln 0.01 / ln 0.6 = 9.02. After ten days the start is as good as forgotten. With 0.99 in place of 0.6 it would take 459 days.
 
 **Why just 0.6?** Look at the two rows of the table. Wherever a scooter stood, it has *at least* the chance 0.1 to be up tomorrow and *at least* 0.3 to be down. Take this common part out:
 
 - With the chance 0.4 the scooter is placed anew, a quarter of the time up and three quarters of the time down. *Nobody asks where it was.*
 - With the chance 0.6 it stays where it is.
 
-Test: up there it stays up with 0.6 + 0.4 · ¼ = 0.7 ✓, and from below it comes up with 0.4 · ¼ = 0.1 ✓. It is the same table. Now you see what the second eigenvalue is: *the share that has not yet been shuffled.* After k days a scooter has the chance $$0.6^k$$ of never having been placed anew. All the others have forgotten where they began.
+Test: up there it stays up with 0.6 + 0.4 · ¼ = 0.7 ✓, and from below it comes up with 0.4 · ¼ = 0.1 ✓. It is the same table. Now you see what the second eigenvalue is: *the share that has not yet been shuffled.* (For two places this is exact, up to the sign. For more places the share that is left over is only an upper limit for the size of the second eigenvalue. The proof below shows why.) After k days a scooter has the chance $$0.6^k$$ of never having been placed anew. All the others have forgotten where they began.
 
 {% include figure.html name="dp-forget" caption="Each column of the table, cut into two. The lower part is the same for both: placed anew, whatever was before. Only the upper part, 0.6, remembers." %}
 
@@ -322,7 +322,7 @@ After one hour that is 270 + 80 = 350 ✓. After two hours 243 + 16 = 259, after
 <details class="check" markdown="1">
 <summary>Part (c): two speeds</summary>
 
-The part with 0.2 is gone after three hours. *It was not removed from the body. It moved into the tissue.* From then on only the part with 0.9 is left. It halves in ln 0.5 / ln 0.9 = 6.6 hours, and not in one. After six hours there are still 159 milligrams in the blood, and as much again in the tissue. The nurse expects 700/64 = 11.
+The part with 0.2 is gone after three hours. *Most of it was not removed from the body. It moved into the tissue.* You can read this from 100 · (4, −3): the blood loses 400 milligrams, the tissue gains 300, and only 100 have left through the kidneys. From then on only the part with 0.9 is left. It halves in ln 0.5 / ln 0.9 = 6.6 hours, and not in one. After six hours there are still 159 milligrams in the blood, and as much again in the tissue. The nurse expects 700/64 = 11.
 
 {% include figure.html name="dp-drug" caption="The amount in the blood on a scale where equal factors are equal steps. First it falls steeply, then along a straight line. Only this line shows how fast the body gets rid of the medicine." %}
 
@@ -383,7 +383,7 @@ The same happens in programs. "Stop when the result changes by less than 0.001" 
 
 **Putting eigenvalues and arrows in a different order.** Column 1 of P belongs to the first number of D. *How to notice:* again k = 1.
 
-**Mixing up rows and columns in a table of chances.** If the rows have the sum 1, the steady state is not among the eigenvectors that you find in the usual way. You must turn the table on its side first. *How to notice:* your "steady state" is (1, 1, 1). For such a table this arrow always comes out, whatever the chances are. (Only if the table is symmetric is it also the steady state.)
+**Mixing up rows and columns in a table of chances.** If the rows have the sum 1, the steady state is not among the eigenvectors that you find in the usual way. You must turn the table on its side first. *How to notice:* your "steady state" is (1, 1, 1). For such a table this arrow always comes out, whatever the chances are. (It is also the steady state only if the columns have the sum 1 as well. In a symmetric table they always do.)
 
 **Thinking that λ = 1 means "it settles".** Every table of chances has the eigenvalue 1. The question is what the *others* do. *How to notice:* ask for the second largest in size, and do not forget the negative ones.
 
@@ -457,7 +457,7 @@ With both signs free there are four roots.
 
 (e) The size is √(0.36 + 0.64) = 1. So it neither grows nor shrinks. In a suitable net it turns by 53.1 degrees in each step, on and on.
 
-(f) This is the slant. The arrow gets longer in *equal* steps, by the same amount each time.
+(f) This is the slant. The tip of the arrow moves on by the *same* step each time, along the only direction. So in the long run the arrow grows evenly, and not by a factor.
 
 **Check.** (a) $$0.3^4 = 0.0081$$ ✓. (c) $$1.02^{35} = 2.0$$ ✓.
 
@@ -578,7 +578,7 @@ $$0.1 + 0.9\cdot 0.9^k$$
 - (a) How are the roads distributed in the long run under each plan? Use the streams.
 - (b) What does each plan cost per year in the long run?
 - (c) The county has lived with plan A for a long time and changes to plan B. What does the first year cost?
-- (d) For plan B the size of the other two eigenvalues is √0.12. How long until the change is over?
+- (d) For plan B the size of the other two eigenvalues is √0.12. How long until less than 5 per cent of the change is still to come?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -591,7 +591,7 @@ $$0.1 + 0.9\cdot 0.9^k$$
 
 (c) At the change, 433 kilometres are worn and 217 are bad. 433.3 · 0.4 · 50,000 = 8.7 million, and in addition the 26 million as before. *The first year costs 34.7 million, a third more than the plan that was given up.* The next year costs 26.9 million, and only then does plan B become cheaper.
 
-(d) √0.12 = 0.346. After three years 0.346³ = 0.04 of the difference is left. So the change is over after about three years. *Whoever judges after one year goes back to plan A.*
+(d) √0.12 = 0.346. After two years 0.346² = 0.12 of the difference is left, after three years 0.346³ = 0.04. So the change is over after about three years. *Whoever judges after one year goes back to plan A.*
 
 **Check.** (a) Plan B, the stream into "good": 0.4 · 300 + 0.6 · 100 = 180, and out of it: 0.2 · 900 = 180 ✓.
 
@@ -601,7 +601,7 @@ $$0.1 + 0.9\cdot 0.9^k$$
 
 **8.** In table tennis the score is 10 to 10. Now whoever is two points ahead wins. You win each point with the chance 0.6, whatever happened before.
 
-- (a) As long as the game goes on, there are three states: level, you ahead, you behind. Write the table Q of the chances between them. Its columns do not have the sum 1. What does the missing part mean?
+- (a) As long as the game goes on, there are three states: level, you ahead, you behind. Write the table Q of the chances between them. Two of its columns do not have the sum 1. What does the missing part mean?
 - (b) Find the eigenvalues of Q. Why does the game end with certainty?
 - (c) The sum I + Q + Q² + … counts something. What? Find its first column.
 - (d) How many points are played on average? With which chance do you win?
@@ -649,7 +649,7 @@ What is missing in a column is the chance that the game is over after this point
 
 (d) (1, 0) = 0.1 · (4, 3) + 0.3 · (2, −1). *It too runs to (4, 3).* After 10 washes the hem has turned up by 30.0 degrees and the seam has come down to 42.0. Between them there are only 12.0 degrees left of the 90.
 
-(e) It fails. *Every* start runs to the strongest arrow. If you want the second one, you must take away the part along the first arrow after each step. With arrows at right angles that is a shadow (lesson 12.2), and lesson 12.13 makes a method of it.
+(e) It fails. *Every* start that contains anything of the strongest arrow runs to it. Only a start exactly along (2, −1) would not, and to choose it you would have to know the answer. If you want the second one, you must take away the part along the first arrow after each step. With arrows at right angles that is a shadow (lesson 12.2), and lesson 12.13 makes a method of it.
 
 **Check.** (d) The area between them must shrink with the determinant 0.8 per wash: $$0.8^{10} = 0.107$$. The two arrows are 0.536 and 0.961 long, and 0.536 · 0.961 · sin 12.0° = 0.107 ✓.
 
@@ -736,7 +736,7 @@ And tA has the entries a² + ae, b(a + e), c(a + e) and ae + e². On the diagona
 
 $$\tfrac12\bigl(w^{j(m-1)} + w^{j(m+1)}\bigr) = \tfrac12\bigl(w^{-j} + w^{j}\bigr)\,w^{jm}$$
 
-*The bracket does not depend on m.* And ½(w⁻ʲ + wʲ) is the cosine of the angle j · 360°/n (lesson 7.7). So the eigenvalues are cos(j · 360°/n) for j = 0, 1, …, n − 1. The powers of w go once round the ring without a jump, since $$w^n = 1$$.
+*The bracket does not depend on m.* And ½(w⁻ʲ + wʲ) is the cosine of the angle j · 360°/n (lesson 7.7). So the eigenvalues are cos(j · 360°/n) for j = 0, 1, …, n − 1. The list closes round the ring without a jump, since $$w^n = 1$$. And there are no other eigenvalues, because the n lists are a complete net. Multiply the list for j, entry by entry, by the list for −l, and add up round the ring. You get the sum of all $$w^{(j-l)m}$$. For j ≠ l these are roots of 1, spread evenly over the circle, and their sum is 0 (lesson 7.6). For j = l the sum is n. So if a mixture of the lists is 0, this test picks out one amount after the other, and each is 0.
 
 {% include figure.html name="dp-ring" caption="The eigenvalues for the frog on 12 pads. Put 12 points evenly on a circle. Their shadows on the horizontal axis are the numbers. On the left −1 is among them: this frog never settles. For the lazy frog on the right the circle is half as large, and all shadows lie between 0 and 1." %}
 
@@ -824,7 +824,7 @@ You can find the eigenvalues without a polynomial. (1, 1, 1, 1) has the 1. The p
 
 $$P^\star = \tfrac1{11}\begin{pmatrix} 6 & 5 & 0 & 0 \\ 5 & 0 & 3 & 3 \\ 0 & 3 & 4 & 4 \\ 0 & 3 & 4 & 4 \end{pmatrix}$$
 
-(a) Show that (5, 1, −3, −3) and (2, −4, 1, 1) are eigenvectors, and find all eigenvalues. What is μ? (b) How much faster is it? Compare τ, and the number of steps for 0.01. (c) The paper says that the best choice is not the only one: the lower right block may also have the entries 3, 5 and 5, 3, "Any convex combination of these two sub-blocks would also provide an optimal chain." In general let the connection between 3 and 4 have the chance d. For which d does μ stay the same? (d) Third example of the paper: the places 1 and 3 are each connected with 2, 4 and 5. The simple rule gives 2/3 again. The best choice has 2/7 on each connection. Find its eigenvalues with (0, 1, 0, −1, 0), (0, 1, 0, 0, −1), (1, 0, −1, 0, 0) and the trace.
+(a) Show that (5, 1, −3, −3) and (2, −4, 1, 1) are eigenvectors, and find all eigenvalues. What is μ? (b) How much faster is it? Compare τ, and the number of steps for 0.01. (c) The paper says that the best choice is not the only one: the lower right block may also have the entries 3, 5 and 5, 3, "Any convex combination of these two sub-blocks would also provide an optimal chain." (A convex combination is a mixture whose amounts are not negative and have the sum 1, so everything in between.) In general let the connection between 3 and 4 have the chance d. For which d does μ stay the same? (d) Third example of the paper: the places 1 and 3 are each connected with 2, 4 and 5. The simple rule gives 2/3 again. The best choice has 2/7 on each connection. Find its eigenvalues with (0, 1, 0, −1, 0), (0, 1, 0, 0, −1), (1, 0, −1, 0, 0) and the trace.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -843,7 +843,7 @@ $$P^\star = \tfrac1{11}\begin{pmatrix} 6 & 5 & 0 & 0 \\ 5 & 0 & 3 & 3 \\ 0 & 3 &
 
 **Read closely.** Three things do not stand in the headline.
 
-*"Fastest" is meant for the long run and for the worst start.* Begin at place 2 of the second example. After two steps the simple table is 0.083 away from the even distribution, and the "fastest" one 0.105. After ten steps it is 0.00001 against 0.0015. The simple one is better all the time. How can that be? Its slow arrow (2, 0, −1, −1) has a 0 at place 2. A walk that starts there contains nothing of it. *An eigenvalue counts only if the start contains its arrow.*
+*"Fastest" is meant for the long run and for the worst start.* Begin at place 2 of the second example. After two steps the simple table is 0.083 away from the even distribution, and the "fastest" one 0.105. After ten steps it is 0.00001 against 0.0015. From the second step on the simple one is always the better one. How can that be? Its slow arrow (2, 0, −1, −1) has a 0 at place 2. A walk that starts there contains nothing of it. *An eigenvalue counts only if the start contains its arrow.*
 
 *The cleverer rule is not always better than the simple one.* In the fourth example of the paper the simple rule gives 1/4, and this is the best possible. The cleverer rule, named after Metropolis and Hastings, gives 7/12. The number stands in the table, and the text does not mention it.
 

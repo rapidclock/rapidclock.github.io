@@ -106,7 +106,7 @@ Real limits are mostly "at most". Suppose the history books are in a library, an
 
 If the library were open for 20 hours, the best plan would still be 9 and 16. The limit b ≤ 20 does not pinch, and one hour more of it is worth nothing. Its price is 0.
 
-*Each "at most" either pinches, and then it has a price that is not negative, or it does not pinch, and then its price is 0.* There is no third case. So with several limits you go through the cases: assume which ones pinch, solve, and check whether all prices are ≥ 0 and all limits are kept. In papers you find this as the **KKT conditions**. Karush wrote them down in 1939, in a master's thesis that was never published. Kuhn and Tucker published them in 1951.
+*Each "at most" either pinches, and then it has a price that is not negative, or it does not pinch, and then its price is 0.* There is no third case. (This is for a largest value. If f is a cost and is to be as small as possible, more room can only make the best value smaller. Then the λ of an "at most" is 0 or negative, and −λ is what one more unit saves.) So with several limits you go through the cases: assume which ones pinch, solve, and check whether all prices have the right sign and all limits are kept. In papers you find this as the **KKT conditions**. Karush wrote them down in 1939, in a master's thesis that was never published. Kuhn and Tucker published them in 1951.
 
 With several limits that pinch, the gradient of f is built from all of their gradients:
 
@@ -116,7 +116,7 @@ and each λ is the price of its own limit.
 
 ### Step 6: Where the recipe says nothing
 
-**Where ∇g is 0.** The recipe assumes that the set g = c is a smooth curve or surface at the place in question. By lesson 13.6 this is so where ∇g is not 0. At a crossing or a tip, the best place can sit without satisfying any equation. Example 3 shows how you can even make this trouble yourself.
+**Where ∇g is 0.** The recipe assumes that the set g = c is a smooth curve or surface at the place in question. By lesson 13.6 this is so where ∇g is not 0. At a crossing or a tip, the best place can sit without satisfying any equation. Example 3 shows how you can even make this trouble yourself. With two limits there is one more trap: their gradients may lie on one line. Take y = 0 and y − x² = 0. Both are kept only at (0, 0), so this is the best place for f = x. But both gradients are (0, 1) there, and ∇f = (1, 0) cannot be built from them.
 
 **At the ends.** a and b cannot be negative. If the best place lies at a = 0, that is a limit that pinches, with its own price.
 
@@ -144,7 +144,7 @@ $$\begin{aligned} \nabla g\cdot\frac{d\mathbf x}{dc} &= 1 \\[4pt] \frac{dV}{dc} 
 
 (This needs that **x**(c) is differentiable. By lesson 13.6 one determinant decides it.) *How* the plan changes is d**x**/dc, and it has dropped out. That is why the extra hour may go anywhere.
 
-**Why the price of "at most" is not negative.** More room cannot make the best plan worse, because the old plan is still allowed. So V does not fall when c grows, and dV/dc ≥ 0.
+**Why the price of "at most" is not negative.** More room cannot make the best plan worse, because the old plan is still allowed. So V does not fall when c grows, and dV/dc ≥ 0. (If V is the smallest cost, "not worse" means "not larger", and dV/dc ≤ 0.)
 
 <div class="callout callout-tip" markdown="1">
 **Rebuild, do not memorise.** Think of moving one unit from here to there. At the best place it must not matter. So for each letter: what the next unit brings, divided by what it uses up of the limit, is the same number. This number is λ, and it is the price of the limit.
@@ -174,7 +174,7 @@ Try with A and B alone: 15λ − 250 = 500, so λ = 50, a = 300 and b = 200. Pla
 
 In the evening all three run: 25λ − 750 = 560, so λ = 52.4 and a = 324, b = 212, c = 24.
 
-And at night, with 440 megawatts? A and B: 15λ − 250 = 440, λ = 46, a = 260, b = 180. C costs 50 for its first megawatt, more than 46. It stays off, and "not below 0" pinches. *The one equation for c is not satisfied, and that is right so.*
+And at night, with 440 megawatts? A and B: 15λ − 250 = 440, λ = 46, a = 260, b = 180. C costs 50 for its first megawatt, more than 46. It stays off, and "not below 0" pinches. *The equation for c is not satisfied, and it need not be.* For a plant that stands still, it is enough that its first megawatt costs more than λ.
 
 {% include figure.html name="lg-power" caption="What the next megawatt costs, for each plant. A level line at the height of 50 shows how much each one delivers at 500 megawatts. Plant C is just about to start." %}
 
@@ -263,7 +263,7 @@ And if the set itself has a tip, no other description helps. Take the smallest x
 
 **Taking a flat place for the best one.** The recipe finds the best place, the worst place, and places that are neither. *How to notice:* you have not compared any values, and you have not looked at the ends.
 
-**Treating "at most" like "equal".** Then the recipe forces you to use up something that you do not even want. *How to notice:* a price comes out negative. That means: less of it would be better. Drop this limit and calculate again.
+**Treating "at most" like "equal".** Then the recipe forces you to use up something that you do not even want. *How to notice:* you look for a largest value and a price comes out negative, or you look for a smallest cost and a λ comes out positive. That means: less of it would be better. Drop this limit and calculate again.
 
 **Using the recipe for whole things.** You cannot take 0.6 of a sofa. *How to notice:* the letters count things. Then the prices still help, but they no longer decide (Problem 13).
 
@@ -353,7 +353,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (a) 2x = 2λ, 2y = 2λ, 2z = λ. So x = y = λ and z = λ/2. Then 2λ + 2λ + λ/2 = 4.5λ = 18, λ = 4. The point is (4, 4, 2), with the distance √(16 + 16 + 4) = 6.
 
-(b) (4, 4, 2) is 2 · (2, 2, 1), the direction of the normal of the plane. The gradient of the squared distance is twice the arrow itself, and the recipe wants it parallel to ∇g. In lesson 12.3 the same thing was the plumb line.
+(b) (4, 4, 2) is 2 · (2, 2, 1), the direction of the normal of the plane. The gradient of the squared distance is twice the arrow itself, and the recipe wants it parallel to ∇g. In lesson 12.3 you found such a nearest point in the same way: from the origin you went along the normal until you met the plane.
 
 (c) 2x = λ + μ, 2y = λ − μ, 2z = λ. The sum gives 2 · 6 = 3λ, so λ = 4. The difference gives 2 · 2 = 2μ, so μ = 2. The point is (3, 1, 2), and the square of the distance is 14.
 
@@ -407,7 +407,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (c) 17.3 + 3.5 = 20.8 is more than 20. So this limit pinches as well. Now two equations fix the plan: h + k = 20 and 5√h + 6√k = 32. The feed of today, h = 16 and k = 4, satisfies both: 20 + 12 = 32. It costs 4.00 euros. (There is a second solution with little hay and much grain. It costs far more.) *The feed of today had been right all along, because of a limit that nobody had written down.*
 
-(d) With two limits: 0.15 = μ · 2.5/4 − ν and 0.40 = μ · 3/2 − ν. The difference is 0.25 = 0.875μ, so μ = 0.2857 and ν = 0.1786 − 0.15 = 0.029. One more kilogram of appetite saves about 3 cents a day.
+(d) Now there are two multipliers, μ for the milk and one more for the 20 kilograms. More room *lowers* the cost, so this second one is negative (Step 5). Write it as −ν. Then ν is what one more kilogram saves. The two equations are 0.15 = μ · 2.5/4 − ν and 0.40 = μ · 3/2 − ν. The difference is 0.25 = 0.875μ, so μ = 0.2857 and ν = 0.1786 − 0.15 = 0.029. One more kilogram of appetite saves about 3 cents a day.
 
 **Check.** Without the limit the cost was 3.99, just 1 cent less. ν is the *first* step only: at 20.8 kilograms the price is down to 0. ✓
 
@@ -507,7 +507,7 @@ Engineers really call it **water-filling**. Every modem and every mobile phone n
 
 (c) p = 40: 50 machines, 50 missing, so p = 60. Then 75 machines, 25 missing, p = 70. Then 87.5, p = 75. Then 93.75, p = 77.5. The gap to 80 is halved each month. The price goes to 80, *the multiplier,* and at 80 the workshops make 20 and 80.
 
-(d) It need not know anything about the costs, only the total. That is the great strength of prices. But they need rising costs for the next machine. If the next one gets cheaper and cheaper, a workshop makes either nothing or as many as it can, and no price leads to 100. The next lesson gives this condition a name.
+(d) It need not know the costs of the workshops, only the total. That is the great strength of prices. (One thing can go wrong: the rise for each missing machine must not be too large. With 2 euros in place of 0.4 the prices would be 40, 140, −10, 215, and so on. The next lesson shows where the limit is.) But they need rising costs for the next machine. If the next one gets cheaper and cheaper, a workshop makes either nothing or as many as it can, and no price leads to 100. The next lesson gives this condition a name.
 
 **Check.** At p = 80: 1.25 · 80 = 100 ✓. And 4 · 20 = 80 = 1 · 80 ✓.
 
@@ -620,7 +620,7 @@ The derivative by x: 2x + 2c(2x − 1) = 0, so x(1 + 2c) = c and
 
 $$x = \frac{c}{1 + 2c}$$
 
-For c = 1 this is 0.333, for 10 it is 0.476 and for 100 it is 0.498. The right answer is ½. It is never reached, for no c at all.
+For c = 1 this is 0.333, for 10 it is 0.476 and for 100 it is 0.498. The right answer is ½. It is never reached, however large c is.
 
 It must be so. In the lowest point the pull of the rubber band has to balance the pull of the function. A rubber band that is not stretched does not pull.
 

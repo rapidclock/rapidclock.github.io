@@ -123,7 +123,7 @@ The thing under the integral decides what you get.
 | x · density, then divide by the mass | the x of the centre of mass |
 | a share per area | a chance (Stage 14) |
 
-For the snow: the average load is 2160/24 = 90 kg on a square metre. The centre of the load has x = 3.33 and y = 2.22, not (3, 2), since the snow is heavier in the north-east. A single prop under the roof should stand there.
+For the snow: the average load is 2160/24 = 90 kg on a square metre. For the centre of the load, add x · q over the roof: the part 60x gives 60 · 18 · 4 = 4,320, and the part 5x²y gives 5 · 72 · 8 = 2,880. Together 7,200, and divided by 2,160 this is x = 3.33. In the same way y · q gives 4,800, so y = 2.22. This is not the middle (3, 2), since the snow is heavier in the north-east. A single prop under the roof should stand there.
 
 ### Step 6: A third letter
 
@@ -258,7 +258,7 @@ Let x and y be the times of arrival, in hours after five. All pairs together are
 
 With the density 2y the two triangles no longer weigh the same. Where the second one comes first, x is above y + ¼: the integral of 2y(¾ − y) from 0 to ¾ is 9/64. Where the second one comes last, y is above x + ¼: the integral of 2y(y − ¼) from ¼ to 1 is 27/64. Together 36/64 = 9/16. *The chance to meet is 7/16 again.*
 
-Did you guess a smaller one? Turn the square by half a turn: (x, y) becomes (1 − x, 1 − y). The band of meetings goes to itself, and the density 2y becomes 2 − 2y. The average of the two is 1.
+Did you guess a smaller one? Turn the square by half a turn: (x, y) becomes (1 − x, 1 − y). The band of meetings goes to itself, and the density 2y becomes 2 − 2y. So these two densities give the same chance. Their average is the density 1, so its chance is the average of two equal numbers. All three are 7/16. In other words: who comes at ten to six has just as good a chance of a meeting as who comes at ten past five. So being late instead of early changes nothing.
 
 </details>
 
@@ -300,7 +300,7 @@ The inner integral is 40t − 200. The outer one gives 20(100 − s²) − 200(1
 
 **What went wrong.** Each integral sign has taken its limits along. But the limits belong to a *region*, and not to a letter. In the new order the outer limits contain s, and s has already been used up.
 
-**How to notice.** *The answer still contains a letter.* It should be a number of megajoules. If you see a letter in an outermost limit, stop.
+**How to notice.** *The answer still contains a letter.* It should be a number of megajoules. If an outermost limit contains a letter over which you have already added, stop. (A letter that stands for a fixed number from outside, like the t in the proof above, may stand there.)
 
 Some people see this and repair it in the wrong way: they put 0 and 10 everywhere. Then the letter is gone, and the result is ∫₀¹⁰ (40t − 200) dt = 0. No heat at all. How to notice this one? Ask what a point of the region means. In the full square there are points with t < s: heat from concrete that has not been poured yet, and with a minus sign.
 
@@ -322,11 +322,11 @@ And the first plan: ∫₀¹⁰ 2(10 − s)² ds = 2000/3. ✓
 
 **Turning the inner limits round.** Then the length of the strip is negative. *How to notice:* put a middle value of the outer letter into both limits and compare. The upper one must be larger.
 
-**Taking a product apart over a triangle.** ∬ g(x)h(y) dA is a product of two integrals only if the region is a rectangle with its sides along the axes (or if both ranges have no end and do not depend on each other). *How to notice:* one of the limits contains a letter.
+**Taking a product apart over a triangle.** You may split ∬ g(x)h(y) dA into a product of two integrals only if the region is a rectangle with its sides along the axes (or if both ranges have no end and do not depend on each other). *How to notice:* one of the limits contains a letter.
 
 **Overlooking a corner in the edge.** If a strip leaves through one curve on the left and through another one on the right, one integral is not enough. *How to notice:* move the strip over the whole region in your mind. Does the rule for its end change?
 
-**Dividing by the wrong thing.** The average over a region needs the area of the region, not the area of the box around it. *How to notice:* the average lies below the smallest value.
+**Dividing by the wrong thing.** The average over a region needs the area of the region, not the area of the box around it. *How to notice:* put f = 1 into your calculation. Its average must come out as 1. If you divide by the box, it is less.
 
 **Reading the total as if it were the worst place.** *How to notice:* the question was whether something holds, hurts or poisons.
 
@@ -661,7 +661,7 @@ $$\int_0^x\int_t^x f(t)\,ds\,dt = \int_0^x (x - t)\,f(t)\,dt$$
 
 $$\int_0^x\frac{(x - t)^{n-1}}{(n - 1)!}\,f(t)\,dt$$
 
-This is the remainder of Taylor's formula in lesson 11.4, if f is the n-th derivative.
+This is the miss of a Taylor polynomial from lesson 11.7, if f is the n-th derivative of the function that is approximated.
 
 (d) Velocity is one integral, place is two. So an error at the time t counts with the 60 − t seconds that are left. First second: 0.02 · 59.5 = 1.19 m. Last second: 0.02 · 0.5 = 0.01 m.
 

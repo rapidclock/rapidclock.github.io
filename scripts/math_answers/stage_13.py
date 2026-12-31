@@ -152,7 +152,7 @@ def _(a):
     a(13, _all([(d(cakes, 0, 4, 9), "9.000"), (d(cakes, 1, 4, 9), "4.000")]) and close(cakes(4, 9), 72) and close(4 * 9 + 9 * 4, 72), says=r"(a) Yes. (b) x $$f_{x}$$ + y $$f_{y}$$ = f. (c) 9 and 4 cakes per hour, and nothing is left. (d) x $$f_{x}$$ + y $$f_{y}$$ = 2f.")
 
     worth = {10: 2.875, 15: 5.0, 20: 7.875}
-    a("paper, bet", [x - 2 * worth[x] for x in (10, 15, 20)] == [4.25, 5.0, 4.25] and close((worth[20] - worth[10]) / 10, 0.5) and close((worth[20] - 10 + worth[10]) / 25, 0.03), says="That is the missing money, to the cent.")
+    a("paper, bet", [x - 2 * worth[x] for x in (10, 15, 20)] == [4.25, 5.0, 4.25] and close((worth[20] - worth[10]) / 10, 0.5) and close((worth[20] - 10 + worth[10]) / 25, 0.03), says="That is the missing money.")
     steps = [0.5 + 0.03 * k for k in range(5)]
     a("paper, adjusting", rounds_to(sum(0.015 / one for one in steps), "0.13"), says="loses about 13 cents on the way to 20, and not 75.")
     a("paper, time", close(0.06 * 5 - 0.06 * 15 * 0.5 - 0.5 * 0.16 * 225 * 0.03, -0.69) and close(-2 * 0.54 + 2 * 0.69, 0.3) and close(0.06 * 5, 0.3), says="0.30 − 0.45 − 0.54 = −0.69 dollars per year.")
@@ -473,7 +473,7 @@ def _(a):
     rate = lambda h, k: _grad(milk, [h, k])[1] / _grad(milk, [h, k])[0]
     a(7, milk(16, 4) == 32 and close(rate(16, 4), 2.4, rel=1e-6) and _all([(hay(3), "18.68"), (hay(3) - 16, "2.68"), (rate(hay(3), 3), "2.99"), (0.4 / 0.15, "2.67"), (3 * 0.15, "0.45")]), says="(d) 2.68 kg; 2.99; stop where the rate is 2.67.")
     sides = lambda area: (10 + math.sqrt(100 - area), 10 - math.sqrt(100 - area))
-    a(8, _same(_table(lambda x, y: (x * y, 2 * x + 2 * y), [7, 4]), [[4, 7], [2, 2]]) and [sides(v) for v in (96, 99, 100)] == [(12, 8), (11, 9), (10, 10)], says="(b) 12 and 8, 11 and 9, 10 and 10. (c) 10 per cent.")
+    a(8, _same(_table(lambda x, y: (x * y, 2 * x + 2 * y), [7, 4]), [[4, 7], [2, 2]]) and [sides(v) for v in (96, 99, 100)] == [(12, 8), (11, 9), (10, 10)], says="(b) 12 and 8, 11 and 9, 10 and 10. (c) 10 per cent; with 101 there is no such field.")
     cubic = lambda a1, c: [_zero(lambda x: x**3 - 6 * x * x + a1 * x + c, *w) for w in ((0.7, 1.3), (1.7, 2.3), (2.7, 3.3))]
     a(9, _near(cubic(11, -6.01), [1.005, 1.990, 3.005], 1.5e-4) and _near(cubic(11.01, -6), [0.995, 2.02, 2.985], 7e-4) and abs(1.005**3 - 6 * 1.005**2 + 11 * 1.005 - 6.01) < 8e-5, says="(b) 1.005, 1.990, 3.005. (c) 0.995, 2.02, 2.985.")
     warm = lambda k: 1.2 / (1 - k)
@@ -784,7 +784,7 @@ def _(a):
     price = [70.0]
     for _ in range(3):
         price.append(price[-1] + 2 * (100 - 1.25 * price[-1]))
-    a(5, price == [70, 95, 57.5, 113.75] and 2 / 1.25 == 1.6 and 1 - 0.8 * 1.25 == 0 and close(1 - 1.2 * 1.25, -0.5) and close(1 - 1.2 * 2, -1.4), says="(c) From 1.6 on; 70, 95, 57.5, 113.75. (d) The factor is −1.4")
+    a(5, price == [70, 95, 57.5, 113.75] and 2 / 1.25 == 1.6 and 1 - 0.8 * 1.25 == 0 and close(1 - 1.2 * 1.25, -0.5) and close(1 - 1.2 * 2, -1.4), says="(c) Above 1.6; 70, 95, 57.5, 113.75. (d) The factor is −1.4")
     logs = {"B": lambda n: 95 * 0.6**n + 5 * 0.965**n, "C": lambda n: 100 * 0.8**n + 0.0008 * 1.27**n, "D": lambda n: 90 * 0.72**n + 10}
     a(6, logs["C"](20) < logs["C"](5) < 100 < logs["C"](60) and close(logs["B"](60) / logs["B"](59), 0.965, rel=1e-6) and close(logs["D"](60), 10, rel=1e-3), says="(a) C. (b) B. (c) D")
     wish = lambda u, v, w: 0.5 * ((u - 6) ** 2 + (v - 16) ** 2 + (w - 2) ** 2 + (v - u) ** 2 + (w - v) ** 2)
@@ -961,7 +961,7 @@ def _(a):
     e2 = lambda x, y: math.exp(y * y)
     a("step 4", close(_twice(e2, 0, 1, lambda x: x, _const(1)), (math.e - 1) / 2, rel=1e-5) and rounds_to((math.e - 1) / 2, "0.859"), says="And this y is just what the substitution of lesson 10.5 needs.")
     mx, my = _twice(lambda x, y: x * q(x, y), 0, 6, _const(0), _const(4)) / 2160, _twice(lambda x, y: y * q(x, y), 0, 6, _const(0), _const(4)) / 2160
-    a("step 5", _all([(mx, "3.33"), (my, "2.22")]) and 2160 / 24 == 90, says="The centre of the load has x = 3.33 and y = 2.22")
+    a("step 5", _all([(mx, "3.33"), (my, "2.22")]) and 2160 / 24 == 90, says="divided by 2,160 this is x = 3.33. In the same way y · q gives 4,800, so y = 2.22")
     tank = _twice(lambda x, y: 2 * (1 - x / 6 - y / 3), 0, 6, _const(0), lambda x: 3 * (1 - x / 6))
     sheets = _twice(lambda z, y: 6 * (1 - z / 2 - y / 3), 0, 2, _const(0), lambda z: 3 * (1 - z / 2))
     a("step 6", close(tank, 6, rel=1e-4) and close(sheets, 6, rel=1e-4), says="In general such a corner has the volume abc/6.")
@@ -1239,7 +1239,7 @@ def _(a):
     ring = [(0.01 * math.cos(turn(g)), 0.01 * math.sin(turn(g))) for g in range(360)]
     a(5, ways(0, 0) == 480 and rounds_to(ways(240 / 130, 240 / 130), "531") and rounds_to(240 / 130, "1.85") and rounds_to(ways(0.1, 0), "483.03") and all(ways(*p) >= 480 + 0.0999 for p in ring) and min(ways(p[0], p[1], 49) for p in ring) < 480 <= min(ways(p[0], p[1], 50) for p in ring) and all(ways(x / 4, y / 4) >= 480 for x in range(-8, 41) for y in range(-8, 33)) and math.hypot(4, 3) == math.hypot(4, -3) == 5, says="(b) 531 against 480 km. (c) 60 is more than the pull of 50. (d) From 49 on. (e) For the sum of the squares; for the longest way.")
     # 6 valley
-    a(6, close(0.8 * 3, 0.6 * 4) and close(0.8 * 3 / 5, 0.48) and close(0.8 * 0.6, 0.6 * 0.8) and close(1 / 0.64 + 1 / 0.36, 1 / 0.48**2) and _all([(1 / 0.64 + 1 / 0.36, "4.3403")]) and 0.48 < 0.5 < 0.6, says="(a) Along (3, 4). (b) 0.48. (d) No, not in the valley. (e) The valley is always the flattest.")
+    a(6, close(0.8 * 3, 0.6 * 4) and close(0.8 * 3 / 5, 0.48) and close(0.8 * 0.6, 0.6 * 0.8) and close(1 / 0.64 + 1 / 0.36, 1 / 0.48**2) and _all([(1 / 0.64 + 1 / 0.36, "4.3403")]) and 0.48 < 0.5 < 0.6, says="(a) Along (3, 4). (b) 0.48. (d) No, not in the valley. (e) The valley is always flatter than both roofs.")
     # 7 blue circle
     within = lambda r, s: 1 - math.exp(-r * r / (2 * s * s))
     s = 15 / math.sqrt(-2 * math.log(0.32))
@@ -1279,7 +1279,7 @@ def _(a):
     jack = [0.0, 10.0]
     for k in range(10):
         jack[k % 2] = 0.8 * jack[1 - k % 2]
-    a(15, all(close(36 * tilt(x, y), 10 * x * x - 16 * x * y + 10 * y * y, abs_=1e-9) for x, y in ((3, 1), (-2, 5), (0, 10))) and min(range(-20, 21), key=lambda x: tilt(x, 10)) == 8 and rounds_to(jack[1], "1.07") and rounds_to(jack[0], "1.34") and tilt(0, 0) == 0 and _axes(((20, -16), (-16, 20))) in ((4, 36), (36, 4)), says="(b) It moves it from 0 to 8. (c) By 0.8; 1.07 and 1.34 cm. (d) Both opposite, then both together. (e) If the jacks stood twice as far apart as they are behind the axle.")
+    a(15, all(close(36 * tilt(x, y), 10 * x * x - 16 * x * y + 10 * y * y, abs_=1e-9) for x, y in ((3, 1), (-2, 5), (0, 10))) and min(range(-20, 21), key=lambda x: tilt(x, 10)) == 8 and rounds_to(jack[1], "1.07") and rounds_to(jack[0], "1.34") and tilt(0, 0) == 0 and _axes(((20, -16), (-16, 20))) in ((4, 36), (36, 4)), says="(b) It moves it from 0 to 8. (c) At 0.8 of it; 1.07 and 1.34 cm. (d) Both opposite, then both together. (e) If the jacks stood twice as far apart as they are behind the axle.")
     # 16 oval pond
     pond = lambda shape: 150 * 2.4 * _sum(lambda r: shape(r) * 2 * math.pi * r, 0, 1)
     a(16, close(pond(lambda r: 1 - r * r), 180 * math.pi, rel=1e-6) and round(180 * math.pi) == 565 and rounds_to(2 * 180 * math.pi / 1000, "1.13") and close(pond(lambda r: 1 - r), 120 * math.pi, rel=1e-6) and round(120 * math.pi) == 377 and round(150 * math.pi) == 471 and close(2.4 * 0.75, 1.8) and _factor(lambda u, v: (15 * u, 10 * v), 0.3, 0.2) > 149.9, says="(a) x = 15u, y = 10v, factor 150. (b) 565 m³, 1.13 kg. (c) 1.2 m; no. (d) 377 m³. (e) The depth halfway: 1.8 or 1.2 m.")
@@ -1306,7 +1306,7 @@ def _(a):
     x, W = (1, 2), ((1, 0), (1, 1))
     wrong = lambda t: tuple(p - q for p, q in zip(_apply(W, x), t))
     E = lambda M: sum((p - q) ** 2 for p, q in zip(_apply(M, x), (0, 2))) / 2
-    a(22, wrong((0, 1)) == (1, 2) and _outer((1, 2), x) == _outer(x, (1, 2)) and wrong((0, 2)) == (1, 1) and close((E(((1, 0.01), (1, 1))) - E(((1, -0.01), (1, 1)))) / 0.02, 2) and _same(_mgrad(E, W, 1e-4), _outer((1, 1), x), 1e-6) and not _same(_mgrad(E, W, 1e-4), _outer(x, (1, 1)), 0.5), says="(a) W is square. (b) Both (1, 2; 2, 4), since **e** = **x**. (c) The slope is 2: $$\\mathbf e\\mathbf x^{\\mathsf T}$$. (e) Random, uneven, not square.")
+    a(22, wrong((0, 1)) == (1, 2) and _outer((1, 2), x) == _outer(x, (1, 2)) and wrong((0, 2)) == (1, 1) and close((E(((1, 0.01), (1, 1))) - E(((1, -0.01), (1, 1)))) / 0.02, 2) and _same(_mgrad(E, W, 1e-4), _outer((1, 1), x), 1e-6) and not _same(_mgrad(E, W, 1e-4), _outer(x, (1, 1)), 0.5), says="(a) W is square. (b) Both (1, 2; 2, 4), since **e** = **x**. (c) The slope is 2: $$\\mathbf e\\mathbf x^{\\mathsf T}$$. (e) Random and crooked numbers, tables that are not square.")
     # 23 two eyes
     eyes = lambda p, q: (math.atan((p + 3.2) / q), math.atan((p - 3.2) / q))
     s = 40 * 40 + 3.2 * 3.2

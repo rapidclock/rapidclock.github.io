@@ -179,7 +179,7 @@ The way back is useful too. You see a sum, and you want to know what it is. *Div
 
 Try 1 − ½ + ⅛ − 1/48 + 1/384 − … The factors are −½, −¼, −1/6, −1/8. That is (−½)/(k + 1). So x = −½, and the sum is $$e^{-1/2}$$ = 0.6065.
 
-{% include viz.html type="function-plot" family="heap" caption="The terms of a series as bars, and their running sum. Make x large and negative, and compare the bars with the answer. The chip works with seven digits." %}
+{% include viz.html type="function-plot" family="chip" caption="The terms of a series as bars, and their running sum. Make x large and negative, and compare the bars with the answer. The chip works with seven digits." %}
 
 ## Where the formula comes from
 

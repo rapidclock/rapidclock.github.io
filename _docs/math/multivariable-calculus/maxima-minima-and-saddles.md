@@ -30,7 +30,7 @@ But it was exactly this spot. The road goes over it today, and there is no lower
 
 Suppose you stand on a slope. The gradient is an arrow with some length. A small step along it leads higher, and a small step against it leads lower. So you stand neither on a summit nor in a hollow.
 
-*A highest or lowest place inside a landscape can only be where the gradient is 0.* The tangent plane is level there. We call such a point a **flat place**. In papers it is called a **critical point** or a **stationary point**.
+*A highest or lowest place inside a landscape can only be where the gradient is 0,* or where there is no gradient at all, as on the tip of a cone. Where the gradient is 0, the tangent plane is level. We call such a point a **flat place**. In papers it is called a **critical point** or a **stationary point**.
 
 This gives as many equations as letters. For the mountains there is a formula. x goes to the east and y to the north, both in units of 5 kilometres, and h is in hundreds of metres:
 
@@ -103,7 +103,7 @@ Choose a place, and turn the direction of the walk. On the left is the map, on t
 
 In lesson 9.8 you saw a ground with two hollows and a pass between them, and the water rose until two lakes became one. Now we can say what a pass is.
 
-**It is the highest point of the lowest road.** In our mountains you can see it without any calculus. On both axes xy = 0, so the height is exactly 12 all along. A road from the northeastern village to the southwestern one must cross an axis somewhere. So no road can stay below 1,200 metres. And the road along the diagonal y = x has the height 12 + 8x²(x² − 2), which on our map is never above 12. So this is the best possible road, and its highest point is the spot in the fog.
+**It is the highest point of the lowest road.** In our mountains you can see it without any calculus. On both axes xy = 0, so the height is exactly 12 all along. A road from the northeastern village to the southwestern one must cross an axis somewhere. So no road can stay below 1,200 metres. And the road along the diagonal y = x has the height 12 + 8x²(x² − 2), which on our map is never above 12. So this is the best possible road, and its highest point is the spot in the fog. (In other mountains there can be a lower way round, by a third valley. Then the sentence holds only for the roads close by. Problem 10 has such a pass.)
 
 *Along the road the pass is the highest point, and across the road it is the lowest.* It is a maximum and a minimum at once, each in its own direction. That is what the two signs mean.
 
@@ -156,7 +156,7 @@ For negative eigenvalues use −f. If H has a positive and a negative eigenvalue
 
 $$\begin{aligned} & au^2 + 2buv + cv^2 \\[4pt] & \qquad = a\left(u + \tfrac{b}{a}v\right)^2 + \frac{ac - b^2}{a}\,v^2 \end{aligned}$$
 
-If D = ac − b² > 0, both squares have the sign of a. If D < 0, they have different signs.
+If D = ac − b² > 0, both squares have the sign of a. If D < 0, they have different signs. And if a = 0, as for the surveyor, then D = −b². For b ≠ 0 the form is v(2bu + cv). Hold a small v fixed: with u far to one side it is positive, and far to the other side negative. A saddle again.
 
 **Units do not matter for the signs.** If you measure y in centimetres and no longer in metres, $$f_{yy}$$ is divided by 100² and $$f_{xy}$$ by 100. So D is divided by 100². Its size changes, and its sign does not. This is good to know when one letter is a length and the other an angle.
 
@@ -267,9 +267,9 @@ $$h(x, y) = (y - x^2)(y - 3x^2)$$
 
 **The wrong turn.** "Multiply out: y² − 4x²y + 3x⁴. The gradient at 0 is 0. H has the entries 0, 0 and 2, so D = 0, and the test is silent. So I check every direction myself. On the line y = mx the height is m²x² − 4mx³ + 3x⁴. For m ≠ 0 the second derivative at 0 is 2m² > 0, so it goes up on both sides. For m = 0 it is 3x⁴, up again. And for x = 0 it is y², up. *It rises in each straight direction.* So the middle is a lowest point, and the marble stays."
 
-**What went wrong.** The marble rolls away. On the curve y = 2x² the height is x² · (−x²) = −x⁴. This is below 0 everywhere except in the middle. A marble does not have to roll on a straight line.
+**What went wrong.** After the smallest push the marble rolls away. On the curve y = 2x² the height is x² · (−x²) = −x⁴. This is below 0 everywhere except in the middle. A marble does not have to roll on a straight line.
 
-How can this be, if every line goes up? On the line y = mx the height is x²(m − x)(m − 3x). As long as x is closer to 0 than m/3, this is positive. Beyond that, on one side, it goes below 0. For m = 0.3 the climb ends at x = 0.1, after one centimetre. The flatter the line, the shorter the climb. *Each direction has its own distance on which it goes up, and there is no distance that is good for all of them.*
+How can this be, if every line goes up? On the line y = mx the height is x²(m − x)(m − 3x). As long as x is closer to 0 than m/3, this is positive. Beyond that, on one side, it goes below 0. For m = 0.3 the climb ends at x = 0.063 already, and at x = 0.1, after one centimetre, you are back at the height of the middle. The flatter the line, the shorter the climb. *Each direction has its own distance on which it goes up, and there is no distance that is good for all of them.*
 
 **How to notice.** "In each direction there is a neighbourhood" and "there is a neighbourhood for all directions" are different sentences. It is the difference between two orders of "for each" and "there is", from lesson 2.4. As soon as you have checked cases one at a time, ask whether the promise holds for all with the *same* number.
 
@@ -389,7 +389,7 @@ So the coldest place is (½, 0), and the hottest are (−½, ±0.866).
 
 (c) False. x⁴ + y⁴ at (0, 0).
 
-(d) False, and this is surprising. In one letter there is always a valley between two hills. In the plane, the pass can move away to infinity. (Problem 11 shows how such a thing happens.)
+(d) False, and this is surprising. In one letter there is always a valley between two hills. In the plane, the pass can move away to infinity. An example is f = −(x² − 1)² − (x²y − x − 1)². It is never above 0, and it is 0 only where both brackets are 0: at (1, 2) and at (−1, 0). These are two summits. There is no other flat place. For $$f_{y}$$ = −2x²(x²y − x − 1) is 0 only if x = 0 or if the bracket is 0. For x = 0 you get $$f_{x}$$ = −2. If the bracket is 0, then $$f_{x}$$ = −4x(x² − 1), which leaves only x = ±1. (Problem 11 shows where the pass has gone.)
 
 (e) True. The gradient is never 0, so not inside. On each side it is a linear function of one letter, so its largest value is at an end. *(If two corners have the same value, the whole side has it.)*
 
@@ -459,7 +459,7 @@ $$S(a, b) = 74 + 2a + 2b - 5a^2 + 8ab - 5b^2$$
 
 - (a) Find the best setting, its strength and its kind.
 - (b) Find the eigenvalues of H and their directions.
-- (c) How far may you be off in each of the two directions, if at most 1 may be lost?
+- (c) How far may you be off in each of the two directions, if at most 1 may be lost? Give the length of the step **d**.
 - (d) The press is too hot today, a = 2, and it cannot be changed. The worker keeps the time b = 1, "since that is the best time". What is lost? Which b would be better?
 
 <details class="check" markdown="1">
@@ -469,7 +469,7 @@ $$S(a, b) = 74 + 2a + 2b - 5a^2 + 8ab - 5b^2$$
 
 (b) H has −10, −10 and 8. In the direction (1, 1): −10 + 8 = −2. In the direction (1, −1): −10 − 8 = −18.
 
-(c) ½ · 2 · s² = 1 gives s = 1. ½ · 18 · s² = 1 gives s = ⅓. So one full step if both go up together, and only a third of a step if one goes up and the other down.
+(c) ½ · 2 · s² = 1 gives s = 1. ½ · 18 · s² = 1 gives s = ⅓. So the step may have the length 1 if both go up together, and only the length ⅓ if one goes up and the other down. In the two settings themselves this is 1/√2 = 0.71 for each in the first case, and 0.24 for each in the second.
 
 (d) S(2, 1) = 74 + 4 + 2 − 20 + 16 − 5 = 71. So 5 is lost. For a = 2 the best b satisfies 2 + 16 − 10b = 0, b = 1.8, with S = 74.2. Then only 1.8 is lost.
 
@@ -598,7 +598,7 @@ In between nothing changes. At the end the sea is at its place, the island is on
 
 - (a) Find all flat places and their kinds.
 - (b) Gradient descent makes the step **p** − 0.1∇f. Start at (1, 0.01). What happens to x and to y in each step, as long as y is small? After about how many steps is y larger than 0.5?
-- (c) From which starting points does gradient descent run into the saddle?
+- (c) Take starting points with y between −3 and 3. From which of them does gradient descent run into the saddle?
 - (d) Newton's method solves H**d** = −∇f. Start at (1, 0.3) and make two steps. Where does it go?
 - (e) Explain (d) in one sentence.
 
@@ -609,7 +609,7 @@ In between nothing changes. At the end the sea is at its place, the island is on
 
 (b) x is multiplied by 0.9 and y by about 1.1. After n steps y is about 0.01 · 1.1ⁿ, and this is 0.5 for n = ln 50 : ln 1.1 = 41. The exact calculation says 43. In all this time f hardly changes, and it looks as if the search were finished.
 
-(c) Only from points with y = 0 exactly. This is a single line in the plane. The slightest shake leads away from it.
+(c) Only from points with y = 0 exactly. The next y is y(1.1 − 0.1y²), and for these y the bracket is positive. So a y above 0 stays above 0, and as long as it is small, it grows. The line y = 0 is a single line in the plane. The slightest shake leads away from it. (Far outside, a step can jump. From y = √11 = 3.317 the bracket is 0, and the next y is exactly 0. But this, too, is only a single line.)
 
 (d) For x: 1 − 1 = 0 at once. For y the rule is y − (−y + y³)/(−1 + 3y²) = 2y³/(3y² − 1). From 0.3: 0.054 : (−0.73) = −0.074. Then 0.0008. It goes straight into the saddle.
 
@@ -672,12 +672,12 @@ $$\begin{aligned} E_x &= 2x\,(8x^2 + 5y^2 - 8) = 0 \\[2pt] E_y &= 2y\,(5x^2 + 2y
 
 > However, our results, and in particular the main features of the landscape of E, hold true in the case of linear networks with several hidden layers.
 
-In 2016, after 27 years, Kenji Kawaguchi proved it for the minima: with any number of layers, each local minimum is a global one. But the saddles change their character. You can see it with the smallest example. Two layers with one weight each, which must learn "times 1", have the error (1 − ab)². Three layers have (1 − abc)². At 0:
+In 2016, after 27 years, Kenji Kawaguchi proved it: with any number of layers, each local minimum is a global one, and every other flat place is a saddle. But the saddles change their character. You can see it with the smallest example. Two layers with one weight each, which must learn "times 1", have the error (1 − ab)². Three layers have (1 − abc)². At 0:
 
 - **Two layers.** The Hessian has the rows (0, −2) and (−2, 0). It has a negative eigenvalue. A search with second derivatives sees the way down.
 - **Three layers.** All second derivatives are 0. The first term that does anything is −2abc. The test is silent, and the ground is much flatter. With 0.1 for every weight, the error has fallen by 0.02 with two layers, and by 0.002 with three.
 
-Kawaguchi calls such places "bad" saddle points. *The sentence of 1989 was right about the valleys. About all "main features" it was too bold.*
+Kawaguchi calls such places "bad" saddle points. *The sentence of 1989 was right: there are no bad valleys, and all other flat places are saddles. What it did not say is that with more layers some of these saddles are much harder to leave.*
 
 **Four things for a reader.**
 
@@ -759,7 +759,7 @@ It prints:
 
 These are the nine flat places of the mountain formula. Four of the five passes lie outside of our map, all at the same height.
 
-**Your turn.** (a) Let the program find the lowest road between the two villages, without any derivative. Use a grid, and always go on from the lowest point that can be reached. (b) Try the plaster surface: how far does it go up on the line y = 0.1x, and how high is the curve y = 2x² at x = 0.05?
+**Your turn.** (a) Let the program find the lowest road between the two villages, without any derivative. Use a grid, and always go on from the lowest point that can be reached. (b) Try the plaster surface: how far does the line y = 0.1x stay above the middle, and how high is the curve y = 2x² at x = 0.05?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>

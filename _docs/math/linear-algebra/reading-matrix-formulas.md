@@ -132,7 +132,7 @@ Three uses appear in nearly every paper:
 
 - *A number is its own trace.* So $$\mathbf x^{\mathsf T}A\mathbf x = \operatorname{tr}(\mathbf x^{\mathsf T}A\mathbf x) = \operatorname{tr}(A\,\mathbf x\mathbf x^{\mathsf T})$$. The **x** have come together. If you now average over many **x**, you can pull the average inside.
 - *The sum of all squares:* $$\sum_{i,j}a_{ij}a_{ij} = \operatorname{tr}(A^{\mathsf T}A)$$. That was the fourth sum on the board. More generally $$\operatorname{tr}(A^{\mathsf T}B) = \sum_{i,j}a_{ij}b_{ij}$$ is the dot product of two tables.
-- *Change of net:* $$\operatorname{tr}(P^{-1}AP) = \operatorname{tr}(APP^{-1}) = \operatorname{tr}A$$. Lesson 12.10 needed a paragraph for that. Now it is one line. So the trace is also the sum of the eigenvalues.
+- *Change of net:* $$\operatorname{tr}(P^{-1}AP) = \operatorname{tr}(APP^{-1}) = \operatorname{tr}A$$. Lesson 12.10 needed a paragraph for that. Now it is one line. Take a full net of eigenvectors for P, and $$P^{-1}AP$$ is the table D with the eigenvalues on its diagonal (lesson 12.12). So the trace is also the sum of the eigenvalues.
 
 ### Step 5: Bars, single and double
 
@@ -145,7 +145,7 @@ Papers write lengths with double bars and hang a small sign on them. The sign de
 | $$\lVert\mathbf x\rVert_\infty$$ | the largest size | 12 |
 | $$\lVert\mathbf x\rVert_W^2$$ | $$\mathbf x^{\mathsf T}W\mathbf x$$ | depends on W |
 
-Without a sign it is nearly always the first. For matrices there are three that you must keep apart. With the singular values σ (lesson 12.15):
+(In the last line W must be positive definite, lesson 12.14. Otherwise some arrow would have a "square" that is 0 or negative.) Without a sign it is nearly always the first. For matrices there are three that you must keep apart. With the singular values σ (lesson 12.15):
 
 | sign | name | value |
 | --- | --- | --- |
@@ -157,6 +157,8 @@ Without a sign it is nearly always the first. For matrices there are three that 
 
 What do they want to tell you? A 1 or a star under a sum that is made small usually means: "we want many zeros", in the list or among the σ. A 2 with a square means: "we want nothing large". An ∞ means: "the worst place counts".
 
+*Why does the 1 make zeros?* Move a number from 0 to 0.01. Under the 1 this costs 0.01. Under the square it costs only 0.0001, a hundred times less. So with the square it nearly always pays to leave 0 a little. With the 1 it pays only if something else gains more than the price, and so many numbers stay exactly at 0.
+
 ### Step 6: The sums disappear
 
 Einstein had to write a great many of these sums. In 1916, in his large paper on general relativity, he left out the Σ, with one rule:
@@ -166,6 +168,8 @@ Einstein had to write a great many of these sums. In 1916, in his large paper on
 This is the **summation convention**. Then $$y_i = a_{ij}x_j$$ is the product A**x**, $$a_{ii}$$ is the trace, and $$a_{ij}b_{jk}c_{ki}$$ is tr(ABC). You will meet it in mechanics, in electricity and in the theory of relativity. (There the letters stand partly above and partly below. The rule is the same: one above and one below are summed.)
 
 *Three times is forbidden.* $$w_ir_ir_i$$ has no meaning in this notation, since nobody knows which two belong together. If you want $$\sum_i w_ir_i^2$$, you must write the Σ, or use a diagonal matrix: $$\mathbf r^{\mathsf T}\operatorname{diag}(\mathbf w)\,\mathbf r$$.
+
+*And three lines of the dictionary in Step 2 change their meaning.* There $$a_{ij}b_{ij}$$ was a table, place by place. With the convention it is a single number, the sum of all these products. And $$d_ia_{ij}$$ was row i times $$d_i$$. Now it is the list $$A^{\mathsf T}\mathbf d$$. So find out first whether a paper uses the convention. It usually says so in one sentence near the beginning.
 
 Two helpers go with it.
 
@@ -352,19 +356,19 @@ The formula was right at first: $$\sum_i n_ip_i$$. *The letter i stands on both 
 
 And why did the two wrong ways confirm each other? *Because they are the same mistake twice.*
 
-**How to notice.** Three signs. *A letter used by two sums at once.* As soon as you see $$\sum_i\dots\sum_i$$, rename one of them. Then you see what is really there. *A test with an extreme case:* let the night line have only one trip. The true share must then be nearly 10 per cent, the wrong formula says 20 still. *A share of what?* Shares may only be averaged if they belong to equally large groups.
+**How to notice.** Three signs. *A letter used by two sums at once.* As soon as you see $$\sum_i\dots\sum_i$$, rename one of them. Then you see what is really there. *A test with an extreme case:* let the night line have only one trip. The true share must then be nearly 10 per cent, the wrong formula says 20 still. *A share of what?* Before you average shares, ask how large the group behind each one is. If the groups differ, each share needs its group as a weight.
 
 **The right way.** In letters and in matrices:
 
 $$\text{share} = \frac{\sum_i n_ip_i}{\sum_i n_i} = \frac{\mathbf n^{\mathsf T}\mathbf p}{\mathbf n^{\mathsf T}\mathbf 1} = \frac{33}{300}$$
 
-*A product may be pulled out of a sum only if it does not contain the letter.* With two different letters tearing apart is allowed: $$\sum_i\sum_j a_ib_j = \sum_i a_i\cdot\sum_j b_j$$. With one letter it is not.
+*A factor may be pulled out of a sum only if it does not contain the letter of the sum.* With two different letters tearing apart is allowed: $$\sum_i\sum_j a_ib_j = \sum_i a_i\cdot\sum_j b_j$$. With one letter it is not.
 
 **Close.** When is the simple average right after all? If all $$n_i$$ are equal, or if the shares have nothing to do with the sizes of the groups. In general
 
 $$\begin{aligned} &\frac13\sum_i n_ip_i - \bar n\,\bar p \\ &\quad = \frac13\sum_i(n_i - \bar n)(p_i - \bar p) \end{aligned}$$
 
-with the means $$\bar n$$ and $$\bar p$$. *What is missing is the sum of the common deviations.* Here it is negative: the small line is the late one. In Stage 14 it gets the name *covariance*. And this mistake is made not only with buses: average marks of classes of different sizes, unemployment of districts, the reviews of a shop.
+with the means $$\bar n$$ and $$\bar p$$. *What is missing is the mean of the products of the deviations.* Here the left side is 11 − 20 = −9 late trips per line. It is negative, because the small line is the late one. In Stage 14 it gets the name *covariance*. And this mistake is made not only with buses: average marks of classes of different sizes, unemployment of districts, the reviews of a shop.
 
 ## What people get wrong
 
@@ -521,7 +525,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (c) $$A^{\mathsf T}\!A$$ has the rows (5, 3), (3, 5): λ = 8 and 2, so σ = 2.83 and 1.41. Frobenius √(8 + 2) = **3.16**, spectral **2.83**, nuclear **4.24**. *The same order as in (b), since these are the three norms of the list of the σ.*
 
-(d) A good fit (first part) with **many numbers that are exactly 0** (second part). μ says how much a fit may cost. With $$\lVert\mathbf x\rVert_2^2$$ it would be the ridge of lesson 12.13, which makes all numbers small and none 0.
+(d) A good fit (first part) with **many numbers that are exactly 0** (second part). μ is the price: the larger it is, the more zeros there are, and the worse is the fit. With $$\lVert\mathbf x\rVert_2^2$$ it would be the ridge of lesson 12.13, which makes all numbers smaller but hardly ever exactly 0.
 
 **Check.** (c) The squares of all entries: 4 + 4 + 1 + 1 = 10 ✓.
 
@@ -583,13 +587,13 @@ $$B = \tfrac19\begin{pmatrix} 64 & -32 & -32 \\ -32 & 97 & -65 \\ -32 & -65 & 97
 
 (c) B(2, −1, −1) = (192, −96, −96)/9 = $$\tfrac{32}3$$ · (2, −1, −1) ✓. B(0, 1, −1) = (0, 162, −162)/9 = 18 · (0, 1, −1) ✓. The third eigenvalue is 0, along **1**.
 
-(d) B = $$\lambda_1\mathbf q_1\mathbf q_1^{\mathsf T} + \lambda_2\mathbf q_2\mathbf q_2^{\mathsf T}$$. So take $$\sqrt{\lambda}\,\mathbf q$$ as the columns of the places. With λ = 18: √18 · (0, 1, −1)/√2 = (0, 3, −3). With 32/3: √(32/3) · (2, −1, −1)/√6 = $$\tfrac43$$ · (2, −1, −1).
+(d) By (a), B is $$ZZ^{\mathsf T}$$, if the rows of Z are the places. So look for a table Z with $$ZZ^{\mathsf T} = B$$. *Any such Z will do,* because the distances follow from B alone: $$d_{ij} = b_{ii} + b_{jj} - 2b_{ij}$$. The spectral theorem says B = $$\lambda_1\mathbf q_1\mathbf q_1^{\mathsf T} + \lambda_2\mathbf q_2\mathbf q_2^{\mathsf T}$$. So take $$\sqrt{\lambda_1}\,\mathbf q_1$$ and $$\sqrt{\lambda_2}\,\mathbf q_2$$ as the two columns of Z. With λ = 18: √18 · (0, 1, −1)/√2 = (0, 3, −3). With 32/3: √(32/3) · (2, −1, −1)/√6 = $$\tfrac43$$ · (2, −1, −1).
 
 The nests lie at **(0, 8/3), (3, −4/3), (−3, −4/3)**: a triangle with the base 6 and the height 4 ✓.
 
 {% include figure.html name="mf-map" caption="Left the nests on the wall, right the map from the distances alone. It hangs upside down, but every distance is right." %}
 
-*The map may be shifted, turned or mirrored.* Distances do not know where north is. But every distance is right. In this way you get maps from travel times, from the similarity of languages, or from judgements such as "these two cheeses taste alike". And that there are only two eigenvalues other than 0 tells you: these points fit on a sheet of paper.
+*The map may be shifted, turned or mirrored.* Distances do not know where north is. But every distance is right. In this way you get maps from travel times, from the similarity of languages, or from judgements such as "these two cheeses taste alike". With more points the eigenvalues tell you something in addition. If only two of them are clearly above 0, all the points fit on a sheet of paper. (For three points this is no news. Three points always do.)
 
 **Check.** From (0, 8/3) to (3, −4/3): 9 + 16 = 25 ✓.
 
@@ -661,7 +665,7 @@ $$\begin{aligned} I &= \begin{pmatrix} 4 & -4 & 0 \\ -4 & 4 & 0 \\ 0 & 0 & 8 \en
 
 $$t_i = s_{ij}n_j$$
 
-The mast is pulled along the x axis with 39 newtons per square millimetre, so only $$s_{11} = 39$$ is not 0. The glue holds a sideways push of 8, but a direct pull of only 2.
+The mast is pulled along the x axis with 39 newtons per square millimetre, so only $$s_{11} = 39$$ is not 0. In the same unit, the glue holds a sideways push of 8, but a direct pull of only 2.
 
 {% include figure.html name="mf-scarf" caption="Two ways to join two planks. The arrow n stands across the cut." %}
 
@@ -762,7 +766,7 @@ $$B \otimes A = \begin{pmatrix} 3 & 6 & 0 & 0 \\ 0 & 3 & 0 & 0 \\ 1 & 2 & 1 & 2 
 
 (c) On the left i is summed. If j = k or l = m, both sides are 0. If j ≠ k, only one i is left that is different from both. Then l and m must be the other two numbers, that is, the pair (l, m) is (j, k) or (k, j). In the first case both signs are equal, product +1. In the second they are opposite, −1. The right side says just this ✓.
 
-Now $$\big(\mathbf a\times(\mathbf b\times\mathbf c)\big)_k = \varepsilon_{kij}a_i\varepsilon_{jlm}b_lc_m$$. Turn the circle in both signs, so that j stands in front: $$\varepsilon_{jki}\varepsilon_{jlm} = \delta_{kl}\delta_{im} - \delta_{km}\delta_{il}$$. So
+Now $$\big(\mathbf a\times(\mathbf b\times\mathbf c)\big)_k = \varepsilon_{kij}a_i\varepsilon_{jlm}b_lc_m$$. Turn the circle in the first sign, so that j stands in front as in the second: $$\varepsilon_{jki}\varepsilon_{jlm} = \delta_{kl}\delta_{im} - \delta_{km}\delta_{il}$$. So
 
 $$\begin{aligned} &(\delta_{kl}\delta_{im} - \delta_{km}\delta_{il})\,a_ib_lc_m \\ &\quad = b_k\,(a_ic_i) - c_k\,(a_ib_i) \end{aligned}$$
 
@@ -868,7 +872,7 @@ That is already (7), with $$b_i = \log X_i$$ and $$\tilde b_k = -\log c_k$$. Not
 
 $$\begin{aligned} &(w_i - w_j)^{\mathsf T}(\tilde w_i - \tilde w_j) \\ &\quad = \log\frac{X_{ii}X_{jj}}{X_{ij}X_{ji}} \end{aligned}$$
 
-If the two sets were the same, the left side would be a square and never negative. But take two words that stand near each other more often than near themselves, perhaps "salt" and "pepper". The fraction is below 1, the logarithm negative. *Then the two differences must point in rather opposite directions,* and no chance is to blame. The roles are equal, so you may exchange the two sets as a whole. But they are not two tries at the same thing.
+If the two sets were the same, the left side would be a square and never negative. But take two words that stand near each other more often than near themselves, perhaps "salt" and "pepper". The fraction is below 1, the logarithm negative. *Then the two differences must point in rather opposite directions,* as far as (7) is fulfilled for these four pairs, and no chance is to blame. (The counts for salt and pepper are a guess here, not looked up. But one pair of this kind is enough for the argument.) The roles are equal, so you may exchange the two sets as a whole. But they are not two tries at the same thing.
 
 **Four things for a reader.**
 

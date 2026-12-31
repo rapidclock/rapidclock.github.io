@@ -5,6 +5,7 @@ Checks that run on every page:
   * every page in _data/navigation.yml exists, and every page is in the nav
   * `prereqs:` and `next:` front matter point at real pages
   * every `{% include viz.html type="x" %}` has assets/js/viz/x.js
+  * every family of the function plot exists, and no two mathematics pages use the same one
   * every `{% include drill.html id="x" %}` is a complete click exercise in
     _data/drills.yml, and every exercise there is on a page
 
@@ -502,6 +503,26 @@ def check_tracks(pages, errors: list[str], warnings: list[str]) -> None:
 PAPER_NOTES = ("problem", "idea", "impact", "read")
 
 
+def check_families(pages, errors: list[str]) -> None:
+    """The function plots share one list of families, so a new family with a name that is
+    already in use would silently replace the picture of another page."""
+    js = (VIZ / "function-plot.js").read_text(encoding="utf-8")
+    block = js[js.index("const FAMILIES = {"):js.index("\nconst pick =")]
+    names = re.findall(r'^  "?([\w-]+)"?: \{$', block, re.M)
+    for name in {n for n in names if names.count(n) > 1}:
+        errors.append(f"assets/js/viz/function-plot.js: the family '{name}' is there twice")
+    users: dict[str, set[str]] = {}
+    for path, text, _ in pages.values():
+        for tag in re.findall(r'\{%\s*include\s+viz\.html\s[^%]*type="function-plot"[^%]*%\}', text):
+            found = re.search(r'family="([^"]+)"', tag)
+            users.setdefault(found.group(1) if found else "line", set()).add(str(path.relative_to(ROOT)))
+    for name, where in sorted(users.items()):
+        if name not in names:
+            errors.append(f"{min(where)}: the family '{name}' is not in assets/js/viz/function-plot.js")
+        if len(where) > 1 and any("/math/" in w for w in where):
+            errors.append(f"{', '.join(sorted(where))}: both use the family '{name}'; give one of them a new name")
+
+
 def check_papers(pages, errors: list[str]) -> None:
     papers = load_papers()
     used: set[str] = set()
@@ -794,6 +815,7 @@ def main() -> int:
         check_build_by_hand(rel, text, body, errors, closing=("Check it",))
 
     check_papers(pages, errors)
+    check_families(pages, errors)
     check_drills(pages, errors)
     check_glossaries(pages, errors, warnings)
     check_tracks(pages, errors, warnings)

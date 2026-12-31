@@ -134,7 +134,7 @@ Look at the size of the numbers. The voice is now the *difference of two huge th
 
 > **Large numbers in the inverse mean: small errors at the output become large errors at the input.**
 
-So there is no sharp line between "can be undone" and "cannot". There is a slope, and the size of the numbers in $$A^{-1}$$ tells you where you stand on it. The remedy is not a better formula but a better place for the microphones.
+So there is no sharp line between "can be undone" and "cannot". There is a slope, and the size of the numbers in $$A^{-1}$$ tells you where you stand on it. (Compare them with one over the numbers in A. The inverse of diag(0.001, 0.001) is diag(1000, 1000), and nothing about it is dangerous. It only has other units.) The remedy is not a better formula but a better place for the microphones.
 
 {% include viz.html type="function-plot" family="undo" caption="On the left what the microphones show. The small disc says how exactly they show it. On the right what may have been sung and played. Let both microphones hear more and more of the other side, and watch how the disc is drawn out." %}
 
@@ -142,7 +142,7 @@ So there is no sharp line between "can be undone" and "cannot". There is a slope
 
 **Why the two halves of [A, I] do it.** Each column on the right is one system $$A\mathbf x = \mathbf e_k$$. The moves change all right sides at the same time and lose no solution. When I stands on the left, the system reads $$I\mathbf x = \dots$$, so the right column is the solution. If the staircase gets stuck, some column has no pivot. Then $$A\mathbf x = \mathbf 0$$ has a solution other than 0, and there can be no inverse.
 
-**Why one side is enough.** The matrix X that we have found satisfies AX = I, because each of its columns solves its system. Is XA = I as well? Look at A(XA) = (AX)A = A = A · I. Both XA and I are turned into the same thing by A. Nothing gets lost in A, so column by column XA = I. For *square* matrices you therefore need to check only one of the two products. For others that is wrong (Problem 11).
+**Why one side is enough.** The matrix X that we have found satisfies AX = I, because each of its columns solves its system. Is XA = I as well? Look at A(XA) = (AX)A = A = A · I. Both XA and I are turned into the same thing by A. And nothing gets lost in A, because every $$\mathbf b$$ is reached: $$A(X\mathbf b) = \mathbf b$$. (That the one follows from the other is shown below, under "The four sentences".) So column by column XA = I. This works for every square X with AX = I, not only for the one from the staircase. For *square* matrices you therefore need to check only one of the two products. For others that is wrong (Problem 11).
 
 **There is only one.** Let X and Y both be inverses of A. Then X = X(AY) = (XA)Y = Y. It is again the free choice of the brackets that does the work.
 
@@ -512,7 +512,7 @@ $$\mathbf p = \begin{pmatrix} 6 & 8 \\ 8 & -6 \end{pmatrix}\begin{pmatrix} x \\ 
 
 </details>
 
-**7.** *A circular reference.* In a small company the manager gets a bonus of 10 per cent of the profit *after* tax. The tax is 40 per cent of the profit *after* the bonus. The profit before both is P. The spreadsheet says: "Circular reference."
+**7.** *A circular reference.* The profit of a small company before bonus and tax is P. The manager gets a bonus: 10 per cent of what is left of P when *only the tax* has been taken away. The tax is 40 per cent of what is left of P when *only the bonus* has been taken away. The spreadsheet says: "Circular reference."
 
 - (a) Write two equations for the bonus B and the tax T, and bring them into the form of a matrix times (B, T).
 - (b) Find the inverse, and B and T for every P.
@@ -629,7 +629,7 @@ $$D = \begin{pmatrix} 1 & d \\ 0 & 1 \end{pmatrix}$$
 
 $$L = \begin{pmatrix} 1 & 0 \\ -1/f & 1 \end{pmatrix}$$
 
-The inverses have −d in place of d and +1/f in place of −1/f. In both cases ad − bc = 1. $$D^{-1}$$ follows the ray back.
+The inverses have −d in place of d and +1/f in place of −1/f. In both cases ad − bc = 1. $$D^{-1}$$ follows the ray back over the distance d. $$L^{-1}$$ is a lens with the focal length −f: it spreads the rays exactly as much as L gathers them.
 
 (b) First the distance a, then the lens, then the distance b. $$LD_a$$ has the rows (1, a) and (−1/f, 1 − a/f). Then $$D_b$$ adds b times the second row to the first:
 
@@ -692,9 +692,9 @@ $$B = \frac13\begin{pmatrix} 2 & -1 & 1 \\ -1 & 2 & 1 \end{pmatrix}$$
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) $$I + A + \dots + A^n - A - A^2 - \dots - A^{n+1} = I - A^{n+1}$$. Everything in between cancels, as in lesson 5.4. It works because powers of the *same* matrix may be swapped.
+(a) $$I + A + \dots + A^n - A - A^2 - \dots - A^{n+1} = I - A^{n+1}$$. Everything in between cancels, as in lesson 5.4. It works because $$A\cdot A^k = A^{k+1}$$. No two matrices have to be swapped.
 
-(b) If $$A^{n+1}$$ goes to 0, then $$(I - A)(I + A + A^2 + \dots) = I$$, so the infinite sum is $$(I - A)^{-1}$$. If $$A^3 = 0$$, the sum ends by itself: $$(I - A)^{-1} = I + A + A^2$$, exactly.
+(b) Let $$A^{n+1}$$ go to 0. Then nothing gets lost in I − A: if $$\mathbf x = A\mathbf x$$, then also $$\mathbf x = A^{n+1}\mathbf x$$ for every n, and that goes to $$\mathbf 0$$, so $$\mathbf x = \mathbf 0$$. So I − A has an inverse. Apply it on the left to (a): $$I + A + \dots + A^n = (I - A)^{-1}(I - A^{n+1})$$. The right side goes to $$(I - A)^{-1}$$. So the sum settles, and this is its value. (That the terms go to 0 would not be enough by itself. Think of 1 + 1/2 + 1/3 + ….) If $$A^3 = 0$$, the sum ends by itself: $$(I - A)^{-1} = I + A + A^2$$, exactly.
 
 (c) Columns: what a train, a wagon, a wheel needs.
 
@@ -743,7 +743,7 @@ $$\frac14\begin{pmatrix} 1 & -1 & 1 \\ 1 & 3 & -3 \\ -1 & 1 & 3 \end{pmatrix}$$
 
 (d) $$A^{-1}\mathbf u$$, $$\mathbf v^{\mathsf T}A^{-1}$$ and the table from both: about 3n², compared with n³. For n = 1000 that is 300 times cheaper.
 
-(e) Then the changed matrix has no inverse. In the greenhouse this would happen if the number in barrel 1 changed by −3, because then 1 + s = 1 − 1 = 0. No barrel holds minus one gram, so the gardener need not worry.
+(e) Then the changed matrix has no inverse. Put $$A^{-1}\mathbf u$$ into it. Out comes $$\mathbf u + s\,\mathbf u = (1 + s)\,\mathbf u = \mathbf 0$$. And $$A^{-1}\mathbf u$$ is not $$\mathbf 0$$ itself, because then s would be 0 and not −1. So something gets lost. In the greenhouse this would happen if the number in barrel 1 changed by −3, because then 1 + s = 1 − 1 = 0. No barrel holds minus one gram, so the gardener need not worry.
 
 **Check.** New first row times the new first column (3, 0, 1): (3 + 1)/4 = 1 ✓. Times (1, 1, 0): 0 ✓. Times (0, 1, 1): 0 ✓.
 
@@ -820,7 +820,7 @@ $$\begin{aligned} 15\cdot 13 + 18\cdot 14 &= 447 = 5 \\ 15\cdot 14 + 18\cdot 13 
 
 {% include figure.html name="iv-cipher" caption="The two ways through the same equation. The receiver knows the matrix and looks for the message. The opponent knows a piece of the message and looks for the matrix." %}
 
-**Read closely.** Hill does not find the inverses with the staircase but with determinants. You could think that this is only an old habit. But with 26 letters it has a reason. Try the staircase with the rows (2, 13) and (13, 2). The determinant is 4 − 169 = −165 = 17, and 17 has a reciprocal, so there is an inverse. But the staircase is stuck at the first step, because neither 2 nor 13 has a reciprocal, and you may not divide. *Our rule "the staircase finds a pivot whenever there is an inverse" needs numbers in which everything except 0 can be divided by.* The author sees this quite clearly. In his concluding remarks he proposes to leave out one letter, or to add a sign, so that there are 25 or 27 of them, and then one can make a system of numbers in which every division is possible. (With 25 it takes more than counting around a circle. With 29 signs simple counting would do, because 29 is a prime number.)
+**Read closely.** Hill does not find the inverses with the staircase but with determinants. You could think that this is only an old habit. But with 26 letters it has a reason. Try the staircase with the rows (2, 13) and (13, 2). The determinant is 4 − 169 = −165 = 17, and 17 has a reciprocal, so there is an inverse. But the staircase as you know it is stuck at the first step, because neither 2 nor 13 has a reciprocal, and you may not divide. (There is a way round: take 6 times row 1 from row 2, and row 2 becomes (1, 2). But you have to find such a way each time, and the determinants need none.) *Our rule "the staircase finds a pivot whenever there is an inverse" needs numbers in which everything except 0 can be divided by.* The author sees this quite clearly. In his concluding remarks he proposes to leave out one letter, or to add a sign, so that there are 25 or 27 of them, and then one can make a system of numbers in which every division is possible. (With 25 it takes more than counting around a circle. With 29 signs simple counting would do, because 29 is a prime number.)
 
 **What became of it.** Nobody who needs secrecy would use this cipher alone today, for the reason in (c). But the idea was not lost. The standard AES, which protects a large part of the traffic on the internet today, also mixes its data with an invertible matrix, four by four. And between the matrices it puts a step that is *not* linear. That is the lesson from (c): a chain of matrices is one matrix, however long it is (lesson 12.5).
 

@@ -56,7 +56,7 @@ This rules out most mistakes. For the suitcases, X is the table of the weighings
 
 $$X = \begin{pmatrix} 1 & 0 \\ 0 & 1 \\ 1 & 1 \end{pmatrix}, \qquad \mathbf y = \begin{pmatrix} 15 \\ 13 \\ 31 \end{pmatrix}$$
 
-X is 3 by 2, **w** has 2 numbers, and the gaps X**w** − **y** are 3 numbers. The gradient must have 2. From 3 numbers you get to 2 only with the table Xᵀ, which is 2 by 3. So something like Xᵀ(X**w** − **y**) is the *only* possibility.
+X is 3 by 2, **w** has 2 numbers, and the gaps X**w** − **y** are 3 numbers. The gradient must have 2. From 3 numbers you get to 2 only with the table Xᵀ, which is 2 by 3. So something like Xᵀ(X**w** − **y**) must stand there. The shape does not tell you the factor in front, and Example 3 shows a mistake that the shape does not notice.
 
 {% include figure.html name="dm-shapes" caption="The shapes in the gradient of the squared error, for many weighings and few suitcases. Neighbouring sides must be equally long, and the result must be as tall as w." %}
 
@@ -85,7 +85,7 @@ Let X walk over: 2**r** · X**h** = 2Xᵀ**r** · **h**. Read off:
 
 $$\nabla E = 2X^{\mathsf T}(X\mathbf w - \mathbf y)$$
 
-And what does it *say*? X**w** goes from the letters to the weighings: what would the scale show? Xᵀ goes back, from the gaps to the letters. *Each letter collects the gaps of all weighings in which it took part.* If a suitcase was in many weighings that came out too heavy, its weight is pushed down.
+And what does it *say*? X**w** goes from the letters to the weighings: what would the scale show? Xᵀ goes back, from the gaps to the letters. *Each letter collects the gaps of all weighings in which it took part.* If a suitcase was in many weighings for which X**w** forecasts more than the scale showed, the gaps are positive, and a step downhill makes its weight smaller.
 
 {% include figure.html name="dm-back" caption="Forwards: the weights go into the weighings in which they took part. Backwards: each gap goes to all suitcases of its weighing. The table for the way back is the transposed one." %}
 
@@ -129,7 +129,11 @@ $$\mathbf s = W_1\mathbf x, \qquad \mathbf h = \varphi(\mathbf s), \qquad \mathb
 
 $$\begin{aligned} \nabla_{W_2} &= \mathbf d\,\mathbf h^{\mathsf T} \\[4pt] \mathbf d_1 &= (W_2^{\mathsf T}\mathbf d)\circ\varphi'(\mathbf s) \\[4pt] \nabla_{W_1} &= \mathbf d_1\,\mathbf x^{\mathsf T} \end{aligned}$$
 
-The small circle means: multiply number by number, because φ also works number by number. That is back-propagation, the subject of the paper lab of Stage 9, in three lines. For a hundred layers there are a hundred times the last two lines.
+The small circle means: multiply number by number, because φ also works number by number.
+
+Why are the three lines right? Read them off as before. (Here **h** is the middle layer, so let a small step be called **e**.) If W₂ moves by a small table H, then **z** moves by H**h**, and E by **d** · H**h** = ⟨$$\mathbf{d}\mathbf{h}^{\mathsf T}$$, H⟩. That is the first line. If **s** moves by **e**, then **h** moves by φ′(**s**) ∘ **e**, and E by **d** · W₂(φ′(**s**) ∘ **e**). W₂ walks over, and this is (W₂ᵀ**d**) · (φ′(**s**) ∘ **e**), a sum of products of three numbers. In each product φ′ may just as well stand with the first number. What is then in front of **e** is **d**₁. The third line is the first one again, one layer earlier.
+
+That is back-propagation, the subject of the paper lab of Stage 9, in three lines. For a hundred layers there are a hundred times the last two lines.
 
 {% include figure.html name="dm-net" caption="Above: forwards through two layers. Below: the gap goes back, and each table gets its gradient on the way." %}
 
@@ -143,7 +147,7 @@ With t about a hundred-thousandth, the two should agree in many digits. If they 
 
 ## Where the formula comes from
 
-**Why may you read off the gradient?** Suppose you have found the change once as **g** · **h** and once as **k** · **h**, for all small **h**. Then (**g** − **k**) · **h** = 0 for all **h**, also for **h** = t(**g** − **k**). So the length of **g** − **k** is 0, and **g** = **k**. *There is only one gradient,* and however you have found it, it is the right one. This is the reason why the shortcuts are allowed.
+**Why may you read off the gradient?** Suppose you have found the change once as **g** · **h** and once as **k** · **h**, for all small **h**. Both are right up to terms of second order. So (**g** − **k**) · **h** is itself of second order for all **h**, also for **h** = t(**g** − **k**) with a small number t. But there it is t times the squared length of **g** − **k**, and that is of *first* order in t, unless this length is 0. So **g** = **k**. *There is only one gradient,* and however you have found it, it is the right one. This is the reason why the shortcuts are allowed.
 
 **Why does a matrix change sides transposed?** In letters:
 
@@ -270,9 +274,9 @@ A program needs the gradient at **x** = (1, 1).
 
 ## What people get wrong
 
-**Looking up formulas without their conditions.** Lists of matrix derivatives are useful, and half of the lines need a symmetric matrix or use the other layout. *How to notice:* the list writes a gradient as a row, or it says "for symmetric A" somewhere at the top.
+**Looking up formulas without their conditions.** Lists of matrix derivatives are useful, but some lines hold only for a symmetric matrix, and some lists use the other layout throughout. *How to notice:* the list writes a gradient as a row, or it says "for symmetric A" somewhere at the top.
 
-**Dividing by a matrix.** From XᵀX**w** = Xᵀ**y** one must not cancel Xᵀ. Then X**w** = **y** would be left, and that has no solution. *How to notice:* the matrix that you want to cancel is not square.
+**Dividing by a matrix.** From XᵀX**w** = Xᵀ**y** one must not cancel Xᵀ. Then X**w** = **y** would be left, and that has no solution. *How to notice:* the matrix that you want to cancel has no inverse. It is not square, or its determinant is 0.
 
 **Changing the order.** Numbers may be exchanged, matrices not. The change of X² is (dX)X + X(dX), and not 2X dX. *How to notice:* a formula looks exactly like the one for numbers although several matrices meet.
 
@@ -299,7 +303,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) X**w** − **y** has 5 numbers. The first asks for a table with 3 rows of input, but gets 5: impossible. The second: 3 by 5 times 5 gives 3 numbers. Right. The third: a column 5 by 1 times 3 by 5: impossible. The fourth: 1 by 5 times 5 by 3 gives a *row* with 3 numbers.
+(a) X**w** − **y** has 5 numbers. The first: X can only be applied to 3 numbers, and here it gets 5. Impossible. The second: 3 by 5 times 5 gives 3 numbers. Right. The third: a column 5 by 1 times 3 by 5: impossible. The fourth: 1 by 5 times 5 by 3 gives a *row* with 3 numbers.
 
 (b) The fourth. Where the derivative of a number is written as a row, this is the same gradient, only lying down.
 
@@ -448,13 +452,13 @@ $$\begin{aligned} S &= \begin{pmatrix} 1 & 0 & 1 \\ 0 & 1 & 1 \end{pmatrix} \\[4
 
 $$\begin{aligned} M &= \tfrac13\begin{pmatrix} 7.2 - 2.4 & -3.6 + 4.8 \\ 1.8 - 1.8 & -0.9 + 3.6 \end{pmatrix} \\[4pt] &= \begin{pmatrix} 1.6 & 0.4 \\ 0 & 0.9 \end{pmatrix} \end{aligned}$$
 
-(c) The first channel is far too weak and must be multiplied by 1.6, and a part of its light has ended up in the second: 0.4 of the second has to be added. The second channel is a little too strong.
+(c) Read M row by row. True first colour = 1.6 · (first channel) + 0.4 · (second channel). So the first channel is far too weak, and where there is light of the second colour it shows still less than it should. The second patch is an example: the camera saw nothing in the first channel, and M puts 0.4 there. True second colour = 0.9 · (second channel). So the second channel is a little too strong, and the 0 beside the 0.9 says that the first colour does not disturb it.
 
 (d) With 2 patches, M would fit exactly, together with all errors of these two photographs. With more patches the errors are shared, and the gaps show how good the correction is. And one sees whether a table is enough at all, or whether the camera is not straight.
 
 **Check.** The gaps of M: M · (1, 0) = (1.6, 0) against (1.5, 0.1), M · (0, 1) = (0.4, 0.9) against (0.3, 1.0), M · (1, 1) = (2.0, 0.9) against (2.1, 0.8). In each row the gaps are 0.1, 0.1, −0.1 and −0.1, −0.1, 0.1: at right angles to both rows of S. ✓
 
-**Answer:** (a) M = TSᵀ(SSᵀ)⁻¹. (b) (1.6, 0.4; 0, 0.9). (c) The first channel is too weak and has lost light to the second. (d) To share the errors and to see them.
+**Answer:** (a) M = TSᵀ(SSᵀ)⁻¹. (b) (1.6, 0.4; 0, 0.9). (c) The first channel is too weak, and light of the second colour makes it read lower still. The second is a little too strong. (d) To share the errors and to see them.
 
 </details>
 
@@ -478,7 +482,7 @@ $$W_1 = \begin{pmatrix} 1 & 0 \\ -1 & 1 \end{pmatrix}, \qquad W_2 = \begin{pmatr
 
 (c) W₂ becomes (2.1, 1.1), W₁ becomes (1.2, 0.4; −0.9, 1.2). **s** = (2.0, 1.5), z = 4.2 + 1.65 = 5.85, E = ½ · 0.85² = 0.36. Much better, and a little too far.
 
-(d) **s** = (1, −1), so **h** = (1, 0). The second unit is off. Then its φ′ is 0, and the whole second row of the gradient for W₁ is 0. And the second entry for W₂ is 0 too, since h₂ = 0. This unit learns nothing from this case. If that is so for all cases, it is dead, and it will never recover.
+(d) **s** = (1, −1), so **h** = (1, 0), z = 2 and d = −3. The gradient for W₂ is (−3, 0), **d**₁ is (−6, 0), and the gradient for W₁ has the rows (−6, −12) and (0, 0). The second unit is off. Then its φ′ is 0, and the whole second row of the gradient for W₁ is 0. And the second entry for W₂ is 0 too, since h₂ = 0. This unit learns nothing from this case. If that is so for all cases, it is dead, and it will never recover.
 
 **Check.** Raise the entry 0 of W₁ (row 1, column 2) to 0.01: s₁ = 1.02, z = 3.04, E = ½ · 1.96² = 1.9208. The change is −0.0792, about −8 · 0.01. ✓
 
@@ -524,7 +528,7 @@ $$W_1 = \begin{pmatrix} 1 & 0 \\ -1 & 1 \end{pmatrix}, \qquad W_2 = \begin{pmatr
 
 (b) XᵀX = (2, 1; 1, 2) has the eigenvalues 3 and 1. So k < ⅓.
 
-(c) The mean divides E and all bends by n, so the limit is n times as large. With the sum, more data mean larger bends, and a step that worked for 100 cases explodes for 1,000. With the mean the bends stay about the same when more data of the same kind come in.
+(c) The mean divides E and all bends by n, so the limit is n times as large. With the sum, more data mean larger bends, and a step that worked well for 100 cases can explode for 1,000, where the bends are about ten times as large. With the mean the bends stay about the same when more data of the same kind come in.
 
 (d) X contains only zeros and ones: "was on the scale or not". It does not change, and neither do the bends and the limit. The weights and the readings are 1,000 times as large, and so are the gaps, the gradient and the steps. Everything fits. *It would be different if a column of X itself were in other units.*
 
@@ -598,9 +602,9 @@ $$f(S) = \ln\det S - \operatorname{tr}(SC)$$
 
 (a) Let R = $$\mathbf{u}\mathbf{v}^{\mathsf T}$$ − V. If **u** moves by **h**, the change is 2⟨R, $$\mathbf{h}\mathbf{v}^{\mathsf T}$$⟩ = 2(R**v**) · **h**. So the gradient by **u** is 2R**v** = 2($$\lvert \mathbf{v}\rvert^2$$**u** − V**v**). In the same way, by **v**: 2Rᵀ**u** = 2($$\lvert \mathbf{u}\rvert^2$$**v** − Vᵀ**u**).
 
-(b) V**v** = $$\lvert \mathbf{v}\rvert^2$$**u** and Vᵀ**u** = $$\lvert \mathbf{u}\rvert^2$$**v**. Put the second into the first: VVᵀ**u** = $$\lvert \mathbf{u}\rvert^2$$ V**v** = $$\lvert \mathbf{u}\rvert^2 \lvert \mathbf{v}\rvert^2$$ **u**. So **u** is an eigenvector, with the eigenvalue $$\lvert \mathbf{u}\rvert^2 \lvert \mathbf{v}\rvert^2$$.
+(b) V**v** = $$\lvert \mathbf{v}\rvert^2$$**u** and Vᵀ**u** = $$\lvert \mathbf{u}\rvert^2$$**v**. Put the second into the first: VVᵀ**u** = $$\lvert \mathbf{u}\rvert^2$$ V**v** = $$\lvert \mathbf{u}\rvert^2 \lvert \mathbf{v}\rvert^2$$ **u**. So **u** is an eigenvector if it is not **0**, with the eigenvalue $$\lvert \mathbf{u}\rvert^2 \lvert \mathbf{v}\rvert^2$$.
 
-(c) VVᵀ has the rows (9, 0) and (0, 1). *First:* **u** and **v** along (1, 0), with $$\mathbf{u}\mathbf{v}^{\mathsf T}$$ = (3, 0; 0, 0) and f = 1. *Second:* along (0, 1), with $$\mathbf{u}\mathbf{v}^{\mathsf T}$$ = (0, 0; 0, 1) and f = 9. The first is the best one. The second is flat, too, but it is not a hollow: mix a little of (1, 0) into both, and f falls. It is a saddle.
+(c) If one of **u** and **v** is **0**, the two equations of (b) say that V or Vᵀ sends the other one to **0**. V has an inverse, so the other one is **0** too. In all other cases **u** is an eigenvector of VVᵀ, which has the rows (9, 0) and (0, 1). So **u** lies on one of the two axes, and **v** = Vᵀ**u**/$$\lvert \mathbf{u}\rvert^2$$ lies on the same one. *First:* **u** and **v** along (1, 0), with $$\mathbf{u}\mathbf{v}^{\mathsf T}$$ = (3, 0; 0, 0) and f = 1. *Second:* along (0, 1), with $$\mathbf{u}\mathbf{v}^{\mathsf T}$$ = (0, 0; 0, 1) and f = 9. The first is the best one. The second is flat, too, but it is not a hollow: mix a little of (1, 0) into both, and f falls. It is a saddle.
 
 (d) No. If **u**, **v** is a best place, so is −**u**, −**v**, and in the middle, at **0**, f is $$\lvert V\rvert^2$$ = 10, more than both. So there are several best places and saddles between them, and the start decides to which one a search goes. In this problem all hollows are equally deep (lesson 13.7, the paper), but in general one may not count on that.
 
@@ -670,7 +674,7 @@ The best place, from the normal equations, is (3.33, 1.33) with the error 0.33. 
 
 > application of the update rules in Eqs. (4) and (5) are guaranteed to find at least locally optimal solutions of Problems 1 and 2, respectively.
 
-**Work it.** Take the two bells again, but start with **h** = (0, 1).
+**Work it.** Take the two bells again, but start with **h** = (0, 1). Only **h** moves here, and W waits.
 
 - (a) Make two steps. Where does it stay?
 - (b) Is this a flat place? Calculate the gradient there. What would it cost or bring to let the first bell sound a little?
@@ -683,7 +687,7 @@ The best place, from the normal equations, is (3.33, 1.33) with the error 0.33. 
 
 (b) The gradient is 2 · (3 − 8, 6 − 6) = (−10, 0). It is *not* flat. Making the first bell a little louder would lower the error by 10 for each unit. The error here is 3² + 2² + 2² = 17, against 0.33 at the best place. By lesson 13.8, too: the limit h₁ ≥ 0 pinches with a price of −10, and a negative price says that this limit should not pinch.
 
-(c) The "only if" in the first sentence is wrong as soon as an entry is 0. The second sentence does not follow from the proof. "The error never grows" does not mean "it arrives at the lowest place nearby". It could stay somewhere else, and here it does.
+(c) The "only if" in the first sentence can fail as soon as an entry is 0: nothing moves, and the place need not be flat. The second sentence does not follow from the proof. "The error never grows" does not mean "it arrives at the lowest place nearby". It could stay somewhere else, and here it does.
 
 {% include figure.html name="dm-bells" caption="The error for all loudnesses of the two bells. From (1, 1) the steps go to the lowest place. From (0, 1) they never leave the axis and end at (0, 3)." %}
 

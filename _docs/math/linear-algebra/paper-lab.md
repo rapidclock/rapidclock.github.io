@@ -101,7 +101,7 @@ Write all the errors into one arrow and all the numbers b into another. The dot 
 
 $$\sum E^2 + 2\sum Ee + \sum e^2$$
 
-The middle sum is 2(δx ΣbE + δy ΣcE + δz ΣfE), and all three sums are zero. So the new sum is the old one plus Σe², and that can't be negative. In *no* direction does it go down. (For a landscape of any other kind three directions would not be enough. Think of the saddle in lesson 12.14, turned by 45°. It is the squares that make the argument safe.)
+The middle sum is 2(δx ΣbE + δy ΣcE + δz ΣfE), and all three sums are zero. So the new sum is the old one plus Σe², and that can't be negative. In *no* direction does it go down. (In other landscapes three directions need not be enough. Think of a saddle (lesson 12.14), for example z = xy. Along both axes it is flat, and between them it goes down. A sum of squares has no saddles, and that makes the argument safe.)
 
 (d) a is the number *without* an unknown. It does not move. The change of E is bδx + cδy + fδz. He, or the printer, has begun one letter too early.
 
@@ -204,7 +204,7 @@ $$\begin{aligned} 4p - 0.155\,q &= 32.9 \\[4pt] -0.155\,p + 0.046285\,q &= -12.1
 
 The determinant is 4 · 0.046285 − 0.155² = 0.161115. Then q = (4 · (−12.1947) + 0.155 · 32.9)/0.161115 = −271.1, and p = (32.9 + 0.155 · (−271.1))/4 = −2.3.
 
-(d) p + 28,500 is the degree in the middle, D = 28,497.7. And q = −(3/2)αD, so α = 271.1/(1.5 · 28,497.7) = 0.00634, or 1/158.
+(d) Divide his formula by L′ − L. For small angles (180/π) sin(L′ − L) is almost exactly L′ − L (lesson 6.14), so what remains is D − (3/2)αD · cos(L′ + L). That is a line in the cosine. So p + 28,500 is the degree in the middle, D = 28,497.7. And q = −(3/2)αD, so α = 271.1/(1.5 · 28,497.7) = 0.00634, or 1/158.
 
 {% include figure.html name="lab12-degrees" caption="The four measured degrees over cos(L + L′), from Dunkirk (1) to Barcelona (4), with the best line. The dashed line has the slope that belongs to 1/320." %}
 
@@ -321,7 +321,7 @@ Stop for a moment and admire this. Two seconds of arc: that is the width of a sm
 
 ## Part 4: The best fit and the wrong Earth
 
-The fit is beautiful. And he does not believe it. The flattening 1/148 "agrees too little with the one that is known from other phenomena" to be accepted. So he does something that belongs into every textbook. He puts the *known* α = 1/320 into the table, lets only C be free, and looks at what the measurements say to that.
+The fit is beautiful. And he does not believe it. The flattening 1/148 "agrees too little with the one that is known from other phenomena" to be accepted. So he does something that belongs in every textbook. He puts the *known* α = 1/320 into the table, lets only C be free, and looks at what the measurements say to that.
 
 **6.** Do it, and then find out why the best answer is so bad.
 
@@ -333,11 +333,13 @@ The fit is beautiful. And he does not believe it. The flattening 1/148 "agrees t
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) One unknown, one equation: 0 = ΣCk · number + 62.726 C. The sum is 4.912 · 0.001554 + 2.720 · 0.000391 − 0.048 · 0.001612 + 2.914 · 0.000663 − 4.765 · 0.000323 = 0.009012. So C = −0.0001437, and D = 28,500/(1 − 0.0001437) = 28,504.1. That fits perfectly to the 28,504.10 that a comparison with Peru had given.
+(a) One unknown, one equation: 0 = ΣCk · number + 62.726 C. The sum is 4.912 · 0.001554 + 2.720 · 0.000391 − 0.048 · 0.001612 + 2.914 · 0.000663 − 4.765 · 0.000323 = 0.009012. So C = −0.0001437, and D = 28,500/(1 − 0.0001437) = 28,504.1. That agrees perfectly with the 28,504.10 that a comparison with Peru had given.
 
 (b) 0.73² + 1.83² + 1.55² + 0.42² + 0.03² = 6.5, and 3.06² + 0 + 5.83² + 0.88² + 3.62² = 57.2. In the sense of least squares the first is nine times better. It is the best that there is. *And it is wrong.* Today we know the flattening: in his sense it is 1/297. The second solution is much nearer to the truth, although it fits worse.
 
 (c) 360 · 60 · 60 seconds are 40,000 kilometres, so a second is 31 metres.
+
+Where do 0.8 and 0.2 come from? In Problem 4 (c) all errors are counted from Evaux. If its latitude is larger by δ, the arc to the north has δ fewer degrees and the arc to the south δ more. Both times the numbers of the other places rise by δ against Evaux. The average of δ, δ, 0, δ, δ is 0.8 δ. Take it away, and 0.2 δ is left for the four and −0.8 δ for Evaux.
 
 The changes of the two equations: Σ(number · C-column) changes by −δ · 0.048, because the column itself adds up to zero, and Σ(number · α-column) by −δ · 0.324. So the unknowns change by ΔC and Δα with
 
@@ -571,7 +573,7 @@ $$\Phi^{\mathsf T}\Phi - \Phi^{\mathsf T}\Phi_f - \Phi_f^{\mathsf T}(\Phi - \Phi
 
 The last sign must be a minus. But $$\Phi_f$$ stands at a right angle to $$\Phi - \Phi_f$$, that is what "foot" means. So this term is zero, and it does not matter whether zero is added or subtracted. For the same reason $$\Phi^{\mathsf T}\Phi_f = \Phi_f^{\mathsf T}\Phi_f$$.
 
-(b) The sum must be *subtracted*, and every bracket has to be *squared*. For person 2 the right formula gives 8 − 2.619² − 1.069² = 0. The printed one gives 8 + 2.619 − 1.069 = 9.55. A training photograph far away from its own face space: that can't be. (It is a slip of the pen on the page. If their machine had calculated like this, nothing would have worked.)
+(b) The sum must be *subtracted*, and every bracket has to be *squared*. For person 2 the right formula gives 8 − 2.619² − 1.069² = 0. The printed one gives 8 + 2.619 − 1.069 = 9.55. A training photograph far away from its own face space: that can't be. (It is a slip of the pen. A few lines higher, in equation (12), the minus and the squares are there. They got lost when the formula was written out.)
 
 (c) Take the differences (1, 1, 1, 0, 0) in the hair and the eyes, and do in the seven other pixels whatever you like. Both eigenfaces are zero there and see nothing of it. If you make all seven darker by 5, then ε² = 7 · 25 = 175. The nose is gone, the mouth nearly black, and the address is that of person 1.
 
@@ -589,7 +591,7 @@ The method takes the direction in which the *photographs* differ most. Nobody ha
 
 **13.** A cloudy day. The same three people come in again, and on every photograph every pixel is darker by the same number k.
 
-- (a) What does this do to ω₁ and ω₂? To which of the eigenfaces is it more like?
+- (a) What does this do to ω₁ and ω₂? Which of the two eigenfaces is it more like?
 - (b) k = 2, and person 3 stands before the camera. Who is it, says the system? How far is this photograph from face space?
 - (c) Repair it with one line of calculation before the eigenfaces.
 - (d) Why is this repair not enough for a real lamp?
@@ -602,7 +604,7 @@ The method takes the direction in which the *photographs* differ most. Nobody ha
 
 (b) Person 3 has hair 5 and eyes 3, now 7 and 5. *These are the numbers of person 1.* The address is exactly the same, distance zero. The system says "person 1" and could not be more certain. The seven other pixels are darker by 2 as well, so ε² = 7 · 4 = 28. With a threshold of 30, as in the last problem, no alarm.
 
-(c) Take from every photograph *its own* average before you do anything else. A constant k then drops out completely. The paper has this in mind when it speaks of a "centered and normalized" face image.
+(c) Take from every photograph *its own* average before you do anything else. A constant k then drops out completely. Do not mix up the two averages. The paper takes away Ψ, the average *photograph*, and that does not touch k. It also speaks of a "centered and normalized" face image, but it says "centered" of a head that is in the middle of the picture.
 
 (d) A real lamp stands somewhere. One half of the face gets lighter, the other one lies in the shade, and the shadow of the nose moves. That is not the same number in every pixel. Six years later three authors showed how much harm it does. They write that the eigenface method keeps "unwanted variations due to lighting and facial expression". Some people threw away the first three eigenfaces for this reason and hoped that these were the lamp. That can help, and it throws away a part of the faces too.
 
@@ -616,7 +618,7 @@ The method takes the direction in which the *photographs* differ most. Nobody ha
 
 {% include figure.html name="lab12-space" caption="Face space with the addresses of the three people. When it gets darker, all addresses move along the arrows. After two steps person 3 stands exactly on the place of person 1." %}
 
-One more sentence deserves a stop. It stands far behind the formulas, under "Other issues": "In the experiments …, the background was a significant part of the image used to classify the faces." The pictures show a head *and* the room behind it. A pixel of the wall counts as much as a pixel of the nose. *Ask of every success with pictures what else was in the picture.*
+One more sentence deserves a stop. It stands far behind the formulas, under "Other issues": "In the experiments …, the background was a significant part of the image used to classify the faces." The pictures show a head *and* the room behind it. A pixel of the wall counts as much as a pixel of the nose. The authors saw this themselves. In the next paragraph they multiply each picture by a window that lets everything fade towards the edges. *Ask of every success with pictures what else was in the picture.*
 
 ## Part 9: The rank of a page
 
@@ -777,7 +779,7 @@ The bars with the small 1 mean: add up the absolute values. "Note that the d fac
 
 (a) After the third line R = (¼, ⅛, ⅜, ¼) with the total 1. So d = 1 − 1 = 0, and nothing is added. In the second round again.
 
-(b) The simple rank of Part 9, with the trap and with the jumping to and fro. E never comes in. The program falls into the hole that the page before has just covered.
+(b) The simple rank of Part 9, with the trap and with the jumping to and fro. E never comes in. The program falls into the hole that the page before has just covered. (Under the program the paper says: "The use of d may have a small impact on the influence of E." In the printed form the influence is gone altogether.)
 
 (c) Only if rank gets lost, and it gets lost only at pages without links. Then d returns what was lost, shared out like E. But these pages have been removed first. So d is zero, or nearly so, and the source is dry. *Each of the two pages in the paper is right for itself. Together they do not work.*
 
@@ -807,7 +809,7 @@ Their Figure 5 shows the calculation for all links. For every round it gives the
 - (b) So how large can an eigenvalue of the whole calculation be, apart from the 1? How many rounds does it take at most until the difference has one zero more behind the decimal point? Where in your answer is the number of pages?
 - (c) What does the quick convergence say about the Web, then?
 - (d) Take the numbers of the table. By which factor does the difference shrink per round, in each stretch of ten? Where does this seem to lead?
-- (e) The program stopped at a fixed total difference, near 100, in both runs. The pages have the average rank 1, so with twice as many pages everything begins twice as high. How many more rounds does that cost? Compare.
+- (e) The pages have the average rank 1, so with twice as many pages everything begins twice as high. How many more rounds does it take then to come down to the same total difference, say 100? Compare with the figure of the paper: the smaller run reaches 100 in its last round, round 45. The larger one passes 100 in round 50 and stops two rounds later, near 70.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -822,11 +824,11 @@ And S does not enlarge the sum of the absolute values: a page with the differenc
 
 (c) Very little. Every web behaves like this, even one that falls into two halves with no link between them, and such a web is the opposite of an expander. The quick convergence comes from the bored surfer, whom the authors have put in themselves. *Before you conclude something from a result, ask whether it would have come out in any case.*
 
-(d) The tenth root of the quotient: (63/1,270)⁰·¹ = 0.74, then 0.78, 0.81 and 0.83. In the last rounds of the figure it is 0.84. It climbs slowly and must stay below 0.87. Here you see the second eigenvalue of the Web, or nearly so: at the beginning the small eigenvalues die out, and at the end only the largest of them are left.
+(d) The tenth root of the quotient: (63/1,270)⁰·¹ = 0.74, then 0.78, 0.81 and 0.83. In the last rounds of the figure it is 0.84. It climbs slowly and must stay below 0.87. Here you see the second eigenvalue of the calculation (the factor c included), or nearly so: at the beginning the small eigenvalues die out, and at the end only the largest of them are left.
 
 {% include figure.html name="lab12-rounds" caption="The total difference between two rounds, read from Figure 5 of the paper for 322 million links. The scale on the left is logarithmic. The dashed line falls by 13 per cent in each round, and the points may not fall more slowly than that. The second point lies higher than the first." %}
 
-(e) Twice as high costs ln 2/ln 1.15 = 5 rounds at most. In the figure the two curves pass 100 at about round 45 and round 50. So the famous "roughly linear in log n" comes from the place where the program stops, not from the Web.
+(e) Twice as high costs ln 2/ln 1.15 = 5 rounds at most. In the figure the two curves pass 100 at about round 45 and round 50. (The 52 rounds of the text are not a contradiction. The larger run was simply allowed to go a little further down.) So the famous "roughly linear in log n" comes from the place where the program stops, not from the Web.
 
 **Check.** 0.87 · 0.87 · … sixteen and a half times: 16.5 · ln 0.8696 = −2.306, and ln 0.1 = −2.303 ✓.
 
@@ -870,7 +872,7 @@ because 1 − c² = (1 − c)(1 + c) and t = (1 − c)/n.
 
 ## What became of the three papers
 
-**The method of 1805** was a standard tool of the astronomers in France, Italy and Prussia within ten years. In 1809 Carl Friedrich Gauss wrote that he had known the principle since 1795, and Legendre, who had published it first, never forgave him. Gauss gave a *reason* for the squares, and it is the bell curve. You will meet it in Stage 14. And in Stage 13 the two equations of Problem 1 come out in one line. The metre of 1799 stayed as it was, a fifth of a millimetre too short. Today the speed of light defines it, and nobody has to walk to Barcelona.
+**The method of 1805** was a standard tool of the astronomers in France, Italy and Prussia within ten years. In 1809 Carl Friedrich Gauss wrote that he had known the principle since 1795, and Legendre, who had published it first, never forgave him. Gauss gave a *reason* for the squares, and it is the bell curve. You will meet it in Stage 14. And in Stage 13 the equations of Problem 1 come out in one line. The metre of 1799 stayed as it was, a fifth of a millimetre too short. Today the speed of light defines it, and nobody has to walk to Barcelona.
 
 **The eigenfaces** were not the first machine for faces (the paper itself names one of 1973), but for years they were the method with which every new one had to compare itself. In 1997 came the reply that you read about in Problem 13. It looks for directions in which *people* differ and not photographs. Today networks with many layers do this work. The question of Problem 12 (d) has stayed. In 2018 Joy Buolamwini and Timnit Gebru tested three commercial systems that were to tell women from men. For men with light skin at most 0.8 per cent of the answers were wrong, for women with dark skin up to 34.7 per cent. The collections with which such systems were tested contained mostly light faces. A system knows only the differences that it has been shown.
 
@@ -883,7 +885,7 @@ because 1 − c² = (1 − c)(1 + c) and t = (1 − c)/n.
 - **A slope from a short piece is weak.** Look for the measurement at the far end.
 - **An outlier is an outlier for a model.** Before you throw it out, find a reason outside the fit.
 - **Sums of squares have a sign.** A minus on the diagonal of the normal equations is a misprint, whatever the numbers are.
-- **AᵀA and AAᵀ share their eigenvalues.** Take the smaller one, and then divide by √μ.
+- **AᵀA and AAᵀ share the eigenvalues that are not zero.** Take the smaller matrix, and then divide A**v** by √μ.
 - **Send something through that must come back exactly.** A training photograph finds the forgotten length in a minute.
 - **The largest variation is not the most interesting one.** Ask what else was different when the pictures were taken.
 - **Test the direction of a matrix with one page.** Rows or columns "from"? Papers disagree, sometimes within one page.
@@ -894,7 +896,7 @@ because 1 − c² = (1 − c)(1 + c) and t = (1 − c)/n.
 
 Legendre's nine pages are free on the internet, as a scan of the book of 1805. With the dictionary above you can follow every formula, even without French. If you find a version that has been typed again, check the signs. The scan of the book has them right.
 
-"Eigenfaces for Recognition" is easy to read, and you know the difficult part already. Look at the photographs on page 74 and at the eigenfaces beside them, and then at the flower on page 78 that is turned into a face. Carry your corrections with you: the length in equation (6), the sign in (10), the squares and the sign in (13) and (15).
+"Eigenfaces for Recognition" is easy to read, and you know the difficult part already. Look at the photographs on page 74 and at the eigenfaces beside them, and then at the flower on page 78 that is turned into a face. Carry your corrections with you: the length in equation (6), the sign in (10), the missing squares in (13), and the squares and the sign in (15).
 
 The PageRank report is the one for a long evening. Sections 1 to 4 you have rebuilt. Go on with Section 6, where the authors rank the Web from the point of view of one computer scientist, and with the table of the fifteen top pages of July 1996. Hardly one of them still exists.
 

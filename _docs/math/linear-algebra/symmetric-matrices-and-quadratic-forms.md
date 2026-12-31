@@ -18,8 +18,8 @@ A designer has built a floor lamp from two rods. The lower one stands on the bas
 
 Before the lamp is sold, a tester pushes it:
 
-- The lower rod leans by a small angle, the upper one is held upright. Let go, and the lamp swings back.
-- The upper rod leans, the lower one is held. It swings back as well.
+- One hand holds the upper rod upright the whole time. The other hand tilts the lower rod by a small angle and lets it go. It swings back.
+- Now one hand holds the lower rod the whole time, and the upper one is tilted and let go. It swings back as well.
 
 Both joints pass. In the first night, in the shop window, the lamp falls over. Nobody has touched it.
 
@@ -27,7 +27,7 @@ For small angles, the energy of a lamp like this is always a sum of squares and 
 
 $$E = 7x^2 - 8xy + y^2$$
 
-Where E is positive, you must put in work, and the lamp comes back. Where E is negative, the lamp gives energy away. It goes there by itself.
+Where E is positive, you must put in work to bring the lamp there. Where E is negative, the lamp gives energy away. It goes there by itself. Only if E is positive for *every* lean does a free lamp come back from each small push.
 
 **Why did the tester not see it? In which direction does the lamp fall? And how do you test so that nothing can hide?**
 
@@ -77,7 +77,7 @@ So take these two as new axes. Turn the paper, nothing is bent or slanted. Let u
 
 $$u = \frac{2x - y}{\sqrt5} \qquad v = \frac{x + 2y}{\sqrt5}$$
 
-In these axes A only stretches: u by 9, v by −1. So
+In these axes A only stretches: u by 9, v by −1. The arrow with the address (u, v) becomes the one with the address (9u, −v). The form is the dot product of the two, and in a net of unit arrows at right angles you calculate a dot product as always: u · 9u + v · (−v). So
 
 $$E = 9u^2 - v^2$$
 
@@ -106,7 +106,7 @@ With $$\lambda_1u^2 + \lambda_2v^2$$ there are only a few possible landscapes, a
 - **Both positive: a bowl.** The form is above 0 everywhere except at the point 0. It is called **positive definite**. A ball in it comes to rest in the middle. The lines of equal height are ellipses.
 - **Both negative: a hill.** *Negative definite.* The same upside down.
 - **One of each: a saddle.** The form is called **indefinite**. Up in one direction, down in the other. The lines of equal height are hyperbolas, and two straight lines at the height 0.
-- **One is 0: a gutter.** Along one direction nothing changes at all. If the other is positive, the form is never negative. It is called **positive semidefinite**.
+- **One is 0: a gutter.** Along one direction nothing changes at all. If the other is positive, the form is never negative. It is called **positive semidefinite**. (If both are 0, the table is 0 and everything is flat.)
 
 {% include figure.html name="qf-shapes" caption="The four landscapes, seen from above as lines of equal height. Solid lines lie above zero, dashed ones below." %}
 
@@ -138,7 +138,7 @@ A sum of squares with the numbers 7 and −9/7 in front. The minus shows the sad
 
 > **A symmetric matrix is positive definite exactly when the staircase, without swapping rows, shows only positive pivots.**
 
-The pivots are not the eigenvalues. Here they are 7 and −1.29 in place of 9 and −1. But the *signs* agree in number. That is all that you need for the shape.
+The pivots are not the eigenvalues. Here they are 7 and −1.29 in place of 9 and −1. But the *signs* agree in number: as many positive pivots as positive eigenvalues, and as many negative ones. (This holds as long as no pivot on the way is 0. With two letters the determinant shows it. For more letters it is called Sylvester's law, and below we prove only the most important case, the bowl.) That is all that you need for the shape.
 
 **For free: $$A^{\mathsf T}\!A$$.** Every table of this kind gives a form that is never negative, because
 
@@ -246,7 +246,7 @@ The bracket is 0 at best. Then 4.5x² = 36, so x = √8 = **2.83** kilometres.
 
 **Close.** *Check:* the end of the long axis is 3 · (2, −1)/√5 = (2.683, −1.342). Put in: 5 · 7.2 + 4 · (−3.6) + 8 · 1.8 = 36 − 14.4 + 14.4 = 36 ✓.
 
-*Take home the difference between the cut and the shadow.* "How far to the east, if I do not go north or south?" gives 2.68. "How far to the east at all?" gives 2.83. With a rounder ellipse they are the same, and with a slim, slanted one they can be ten times apart. In statistics both are called "the uncertainty of x", and people mix them up all the time. The first holds only if you know y exactly.
+*Take home the difference between the cut and the shadow.* "How far to the east, if I do not go north or south?" gives 2.68. "How far to the east at all?" gives 2.83. Without a mixed term, so with an ellipse that lies straight along the axes, they are the same. With a slim, slanted one they can be ten times apart. In statistics both are called "the uncertainty of x", and people mix them up all the time. The first holds only if you know y exactly.
 
 ### Example 2: Your move. Which spring saves the lamp?
 
@@ -361,7 +361,7 @@ The first is not negative as long as c ≥ −1/3. The angle with the cosine −
 
 **Changing one thing at a time.** The baker, the tester, and everybody who optimises a setting with one knob after the other. *How to notice:* two knobs influence each other if the effect of the one depends on where the other stands. Then try the four corners too, and not only the cross.
 
-**Taking a flat place for a goal.** Slope 0 only says that the place is flat. It may be a top, a bottom or a saddle, and with many letters a saddle is the usual case (see the paper below). *How to notice:* go a little way in several directions, also slanted ones, and look whether you come higher and lower.
+**Taking a flat place for a goal.** Slope 0 only says that the place is flat. It may be a top, a bottom or a saddle, and in a landscape with many letters and no special order it is nearly always a saddle (see the paper below). *How to notice:* go a little way in several directions, also slanted ones, and look whether you come higher and lower.
 
 ## Your turn
 
@@ -399,7 +399,7 @@ $$\begin{pmatrix} 1 & 0 & 2 \\ 0 & -1 & -3 \\ 2 & -3 & 2 \end{pmatrix}$$
 
 - (a) Write A as $$\lambda_1P_1 + \lambda_2P_2$$, where the P are the projections onto the two own directions.
 - (b) Use (a) to write down $$A^{-1}$$ and $$A^3$$.
-- (c) Find a symmetric S with S² = A, up to numbers with roots. Is there more than one?
+- (c) Find a symmetric S with S² = A. (You may leave roots in it.) Is there more than one?
 - (d) Let B = A − 3I. Make a table $$\lvert B\rvert$$ from B by taking each eigenvalue without its sign. (You will need it for the paper.)
 
 <details class="check" markdown="1">
@@ -411,7 +411,7 @@ $$P_1 = \tfrac15\begin{pmatrix} 4 & 2 \\ 2 & 1 \end{pmatrix} \quad P_2 = \tfrac1
 
 A = P₁ + 6P₂.
 
-(b) *Just change the weights.* The inverse is P₁ + P₂/6 = (24 + 1, 12 − 2; 10, 6 + 4)/30, so
+(b) *Just change the weights.* The inverse is P₁ + P₂/6, with the rows (24 + 1, 12 − 2)/30 and (12 − 2, 6 + 4)/30, so
 
 $$A^{-1} = \tfrac16\begin{pmatrix} 5 & 2 \\ 2 & 2 \end{pmatrix} \qquad A^3 = \begin{pmatrix} 44 & -86 \\ -86 & 173 \end{pmatrix}$$
 
@@ -519,7 +519,7 @@ $$I = \begin{pmatrix} 177 & -104 \\ -104 & 177 \end{pmatrix}$$
 
 The axes are parallel to the legs.
 
-- (a) A builder tests the post along both legs and finds 177 each time. What is the smallest resistance, and in which direction?
+- (a) A builder looks up the resistance along both legs in the table and finds 177 each time. What is the smallest resistance, and in which direction?
 - (b) The post is pushed exactly along one leg, with the force **f** = (0, −1). The bending is a multiple of $$I^{-1}\mathbf f$$. In which direction does the post really move?
 - (c) Why does the minus sign beside the diagonal make sense? The entry there is the sum of x · y over all pieces of the steel, measured from the centre of gravity.
 - (d) Two such bars are screwed back to back, one the mirror image of the other, so that the entries beside the diagonal cancel. What does that change?
@@ -527,15 +527,15 @@ The axes are parallel to the legs.
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) Equal numbers on the diagonal, so the arrows are (1, −1) with 177 + 104 = 281 and (1, 1) with 177 − 104 = **73**. The post is weakest along the diagonal between the legs. *There it has only 41 per cent of the strength that both tests have shown.* If it is loaded too heavily from above, it does not give way along one of the legs, but diagonally.
+(a) Equal numbers on the diagonal, so the arrows are (1, −1) with 177 + 104 = 281 and (1, 1) with 177 − 104 = **73**. The post is weakest along the diagonal between the legs. *There it has only 41 per cent of the strength that the two numbers promise.* If it is loaded too heavily from above, it does not give way along one of the legs, but diagonally.
 
 {% include figure.html name="qf-angle" caption="The L from above. The resistance is 177 along each leg. Along the diagonal it is only 73, and across it 281." %}
 
-(b) The inverse has the rows (177, 104) and (104, 177), divided by the determinant. So $$I^{-1}\mathbf f$$ points along (−104, −177). For every 177 down it moves 104 to the side. *It moves not only in the direction in which you push.* That happens with every direction which is not an eigenvector.
+(b) The inverse has the rows (177, 104) and (104, 177), divided by the determinant. So $$I^{-1}\mathbf f$$ points along (−104, −177). For every 177 down it moves 104 to the side. *It moves not only in the direction in which you push.* That happens with every direction which is not an eigenvector. And along the leg it gives way more easily than the 177 promises. The determinant is 20,513, so it moves by 177/20,513 for each unit of force, as if the resistance were 116. The 177 holds only if a guide stops the movement to the side. *That is again the difference between the cut and the shadow in Example 1.*
 
 (c) One leg lies along x: its far pieces have a large positive x and a small negative y. The other lies along y, with a large positive y and a small negative x. So nearly everywhere the product x · y is negative.
 
-(d) The table of the pair has 0 beside the diagonal. So the legs are now own directions, and no weak diagonal is left. The table of each bar alone would add up to the rows (354, 0) and (0, 354). (Screwed together firmly, the pair is even a little stronger, since the pieces then lie farther from the common centre.) For the price of a second bar you do not get twice the smallest resistance, but 354/73, nearly *five* times.
+(d) The table of the pair has 0 beside the diagonal. So the legs are now own directions, and no weak diagonal is left. The table of each bar alone would add up to the rows (354, 0) and (0, 354). (Screwed together firmly, the pair is much stronger still across the common face, since in this direction the pieces lie farther from the common centre. Along the face nothing is gained, so the smallest resistance stays at 354.) For the price of a second bar you do not get twice the smallest resistance, but 354/73, nearly *five* times.
 
 **Check.** (a) The trace 354 = 281 + 73 ✓.
 
@@ -605,7 +605,7 @@ The share x goes to ice cream, y = 1 − x to soup.
 
 (d) A(0.4, 0.6) = (2 − 1.5, −1 + 1.5) = (0.5, 0.5). *Both entries are equal.* This is no accident. The only allowed walk is along (1, −1): more of the one, less of the other. At the lowest point the slope along it is 0. The slope is twice (1, −1) · Ax. So both entries must agree. In words: at the best division a little more ice cream adds just as much unrest as a little more soup. If it did not, you would exchange some.
 
-(e) 5x² + 5x(1 − x) + 2.5(1 − x)² = 2.5x² + 2.5. The smallest value is at x = 0: only lemonade. Both products need the same sun. *Mixing helps only if the parts do not swing together.* Whoever owns ten shops in the same street has not divided the risk.
+(e) 5x² + 5x(1 − x) + 2.5(1 − x)² = 2.5x² + 2.5. The smallest value is at x = 0: only lemonade. Both products need the same sun. *Mixing helps only if the parts do not swing together too closely.* (With +2xy in place of +5xy it would still help a little: 5.5x² − 3x + 2.5 is lowest at x = 0.27, with 2.09 in place of 2.5.) Whoever owns ten shops in the same street has not divided the risk.
 
 **Check.** (c) The four days with 0.4 and 0.6: 0, 1, −1, 0. Mean square 2/4 = 0.5 ✓.
 
@@ -676,7 +676,7 @@ Along (4, −3): 20 metres. Along (3, 4): 20/√2 = 14 metres. *The third line m
 
 ### Stretch
 
-**11.** *The circle behind the eigenvalues.* Take the arrow **n** = (cos θ, sin θ) and the form with a, 2b and c.
+**11.** *The circle behind the eigenvalues.* Take the arrow **n** = (cos θ, sin θ) and the form ax² + 2bxy + cy².
 
 - (a) Show that its value is M + R cos(2θ − φ), where M is the mean of a and c, and $$R = \sqrt{\big(\tfrac{a - c}2\big)^2 + b^2}$$. What is φ?
 - (b) Conclude without any determinant: the largest and the smallest value are M ± R, and they lie 90° apart.
@@ -760,9 +760,13 @@ $$R = \begin{pmatrix} 2 & 1 & -1 \\ 0 & 3 & 1 \\ 0 & 0 & 1 \end{pmatrix}$$
 
 (c) The last step says s = 2 + r², so **s > 2**. At s = 2 the last entry is 0, and R**x** = **0** has a solution other than **0**: from the second row z = −3y, from the first 2x = −y + z. With y = −1: z = 3 and x = 2, so (2, −1, 3).
 
-(d) $$\mathbf x^{\mathsf T}G\mathbf x = \lvert R\mathbf x\rvert^2$$, and R has no 0 on its diagonal, so only **0** goes to **0**. The pivots of G are the squares of the diagonal: 4, 9, 1.
+(d) $$\mathbf x^{\mathsf T}G\mathbf x = \lvert R\mathbf x\rvert^2$$, and R has no 0 on its diagonal, so only **0** goes to **0**. Written out, this is
 
-This is the **Cholesky factorisation**. It needs half the work of the staircase, and it is the quickest test for a bowl: *just try to take the root. If a negative number appears under a root, it is none.* It is also used the other way round. If you take independent random numbers and multiply them by $$R^{\mathsf T}$$, you get random numbers that swing together just as G says. Simulations of prices and of the weather do that all the time.
+$$\begin{aligned} &(2x + y - z)^2 + (3y + z)^2 + z^2 \\ &= 4\big(x + \tfrac12y - \tfrac12z\big)^2 + 9\big(y + \tfrac13z\big)^2 + z^2 \end{aligned}$$
+
+*R has completed the squares.* So the pivots of G are the squares of the diagonal: 4, 9, 1.
+
+This is the **Cholesky factorisation**. It needs half the work of the staircase, and it is the quickest test for a bowl: *just try to take the root. If a negative number or a 0 appears under a root, it is none.* It is also used the other way round. If you take independent random numbers and multiply them by $$R^{\mathsf T}$$, you get random numbers that swing together just as G says. Simulations of prices and of the weather do that all the time.
 
 **Check.** (c) With s = 2: (4, 2, −2) · (2, −1, 3) = 8 − 2 − 6 = 0, (2, 10, 2) gives 4 − 10 + 6 = 0, (−2, 2, 2) gives −4 − 2 + 6 = 0 ✓.
 
@@ -835,9 +839,9 @@ Determinant 36. The inverse times (6, −6): (5.2 · 6 − 6.4 · 6, 6.4 · 6 �
 
 (c) In the net of the eigenvectors the left side is $$\lvert\lambda_1u_1^2 + \lambda_2u_2^2 + \dots\rvert$$. A sum is at most as large as the sum of the sizes: $$\lvert\lambda_1\rvert u_1^2 + \lvert\lambda_2\rvert u_2^2 + \dots$$. That is the right side ✓.
 
-*The test:* the eigenvalues are 1 and −1. Without their signs both are 1, so $$\lvert A\rvert$$ = I and the right side is 2. The left side is 1 + 10 − 1 = 10. **10 ≤ 2 is false.** *The lemma holds only for symmetric tables,* and the word is missing. The proof in the appendix uses that the shadows on the eigenvectors add up to **x**, and that is so only at right angles. For the method itself there is no harm, because a table of second derivatives is symmetric.
+*The test:* the eigenvalues are 1 and −1. Without their signs both are 1, so $$\lvert A\rvert$$ = I and the right side is 2. The left side is 1 + 10 − 1 = 10. **10 ≤ 2 is false.** *Without symmetry the lemma can fail,* and the word is missing. The proof in the appendix uses that the shadows on the eigenvectors add up to **x**, and that is so only at right angles. For the method itself there is no harm, because a table of second derivatives is symmetric.
 
-(d) It is a bowl if the smaller eigenvalue M − R is positive, so if M > √(D² + b²). Look at (D, b, M) as a point in space. *Three independent numbers of the same bell shape have no favourite direction.* The condition says that the point lies in a cone around the M axis with the opening angle of 45° to each side. This cone cuts the share (1 − cos 45°)/2 out of the sphere:
+(d) It is a bowl if the smaller eigenvalue M − R is positive, so if M > √(D² + b²). Look at (D, b, M) as a point in space. *Three independent numbers of the same bell shape have no favourite direction.* (The bell is $$e^{-x^2/2}$$, up to the width. The product of three such bells is $$e^{-(D^2 + b^2 + M^2)/2}$$, and there only the distance from 0 counts.) The condition says that the point lies in a cone around the M axis with the opening angle of 45° to each side. So you need the share of the sphere that lies in this cone. By lesson 10.11 the share of a cap is its thickness divided by the diameter, here (1 − cos 45°)/2:
 
 $$\frac{1 - 0.7071}2 = 0.146$$
 
@@ -928,7 +932,7 @@ damped, 3         -16.2    -145.8   -1312.2 -106288.2
 saddle-free        -7.2     -28.8    -115.2   -1843.2
 ```
 
-Newton stands on the saddle and does not notice. The downhill search has lost its lead of the first step and creeps. With α = 3 the damped method is the fastest here. But that is luck: there is only one negative eigenvalue, and α was chosen to fit it.
+Newton stands on the saddle and does not notice. The downhill search gains 2.2 in its first step, because the steep part nearly disappears at once. After that only the falling part is left, it grows by a tenth in each step, and the search creeps. With α = 3 the damped method is the fastest here. But that is luck: there is only one negative eigenvalue, and α was chosen to fit it.
 
 **Your turn.** How often is a random symmetric table a bowl? Fill a table with random numbers, add its transpose, and test with the staircase. Do it 100,000 times for each size from 1 to 5, and compare with coins.
 

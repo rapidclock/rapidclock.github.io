@@ -9252,6 +9252,289 @@ function cells(p) {
 }
 /* end of cells */
 
+/* A board with its grain: turn the grain, let it shrink, and read the same machine in two nets. */
+function board(p) {
+  const deg = Math.round(num(p.t, 37, 0, 180));
+  const loss = Math.round(num(p.s, 5, 0, 40));
+  const a = (deg * Math.PI) / 180;
+  const [c, s] = [Math.cos(a), Math.sin(a)];
+  const k = 1 - loss / 100;
+  const A = [c * c + k * s * s, (1 - k) * c * s, (1 - k) * c * s, s * s + k * c * c];
+  const size = 8;
+  const at = (x, y) => [sx(-7.6 + size * x), sy(-5 + size * y)];
+  const go = (x, y) => at(A[0] * x + A[1] * y, A[2] * x + A[3] * y);
+  const prims = [];
+  const seg = (id, u, v, state, o) => prims.push({ k: "edge", id, x1: u[0], y1: u[1], x2: v[0], y2: v[1], state, ...o });
+  const square = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  const goal = square.map(([x, y]) => go(x, y));
+  prims.push({ k: "path", id: "dry", closed: true, fill: true, state: "compare", width: 2, opacity: 0.9, points: goal });
+  for (let i = -8; i <= 8; i++) {
+    // the grain: lines through (0.5, 0.5) + shift across it, cut at the edges of the square
+    const [x0, y0] = [0.5 - s * i * 0.09, 0.5 + c * i * 0.09];
+    let [lo, hi] = [-9, 9];
+    for (const [q, d] of [[x0, c], [y0, s]]) {
+      if (Math.abs(d) < 1e-9) {
+        if (q < 0 || q > 1) hi = -10;
+        continue;
+      }
+      const ends = [-q / d, (1 - q) / d].sort((m, n) => m - n);
+      lo = Math.max(lo, ends[0]);
+      hi = Math.min(hi, ends[1]);
+    }
+    if (hi > lo) seg(`l${i}`, go(x0 + lo * c, y0 + lo * s), go(x0 + hi * c, y0 + hi * s), "compare", { width: 1.2, opacity: 0.8 });
+  }
+  square.forEach((q, i) => seg(`o${i}`, at(...q), at(...square[(i + 1) % 4]), "muted", { width: 1.6 }));
+  seg("e1", goal[0], goal[1], "active", { width: 2.4, arrow: true });
+  seg("e2", goal[0], goal[3], "done", { width: 2.4, arrow: true });
+  const mid = [5.4, 1.2];
+  const to = (x, y) => [sx(mid[0] + 2.8 * x), sy(mid[1] + 2.8 * y)];
+  seg("u", to(0, 0), to(c, s), "ink", { width: 2.4, arrow: true });
+  seg("v", to(0, 0), to(-s, c), "ink", { width: 2.4, arrow: true });
+  const name = (id, x, y, text) => prims.push({ k: "text", id, x: to(x, y)[0], y: to(x, y)[1] + 5, text, size: 15, state: "ink" });
+  name("tu", 1.22 * c, 1.22 * s, "u");
+  name("tv", -1.22 * s, 1.22 * c, "v");
+  prims.push({ k: "text", id: "net", x: sx(mid[0]), y: sy(-3.4), text: "net of the grain", size: 14, state: "muted" });
+  const w = (v) => show(Math.round(v * 1000) / 1000 + 0, 3);
+  const dot = A[0] * A[1] + A[2] * A[3];
+  const corner = (Math.acos(dot / Math.hypot(A[0], A[2]) / Math.hypot(A[1], A[3])) * 180) / Math.PI;
+  const straight = deg % 90 === 0;
+  let text;
+  if (loss === 0) text = "Nothing shrinks. The table is I, and I looks the same in every net.";
+  else if (straight) text = "The grain runs along an edge. Now both nets have the same directions, the table has zeros beside the diagonal, and the corners stay right angles.";
+  else text = `The board shrinks only across the grain, in the direction v. The corner at the lower left now has ${show(Math.round(corner * 10) / 10, 1)} degrees.`;
+  return {
+    prims,
+    caption: text,
+    panels: [
+      { label: "row 1", value: `${w(A[0])}, ${w(A[1])}`, state: "active" },
+      { label: "row 2", value: `${w(A[2])}, ${w(A[3])}`, state: "active" },
+      { label: "in the net of the grain", value: `1, ${w(k)}` },
+      { label: "trace", value: w(A[0] + A[3]), state: "done" },
+      { label: "determinant", value: w(A[0] * A[3] - A[1] * A[2]), state: "done" },
+    ],
+  };
+}
+/* end of board */
+
+/* An arrow and the place where a machine sends it: look for the lines that stay. */
+function stayers(p) {
+  const machines = [
+    ["the shirt", [0.88, 0.16, 0.06, 0.92]],
+    ["a symmetric table", [1.2, 0.4, 0.4, 0.6]],
+    ["a mirror", [0, 1, 1, 0]],
+    ["a slant", [1, 0.6, 0, 1]],
+    ["a turn", [0.8, -0.6, 0.6, 0.8]],
+    ["a shadow", [0.5, 0.5, 0.5, 0.5]],
+  ];
+  const m = Math.round(num(p.m, 1, 1, machines.length));
+  const [name, [a, b, c, d]] = machines[m - 1];
+  // the lines that stay, as angles between 0 and 180 degrees
+  const own = [];
+  const root = (a + d) ** 2 - 4 * (a * d - b * c);
+  if (root > -1e-9)
+    for (const sign of root < 1e-9 ? [1] : [1, -1]) {
+      const l = (a + d + sign * Math.sqrt(Math.max(root, 0))) / 2;
+      const [x, y] = Math.abs(a - l) + Math.abs(b) > 1e-9 ? [b, l - a] : [l - d, c];
+      own.push([(Math.atan2(y, x) * 180 / Math.PI + 360) % 180, l]);
+    }
+  let t = Math.round(num(p.t, 90, 0, 360));
+  const hit = own.find(([w]) => Math.min((t - w + 360) % 180, (w - t + 360) % 180) <= 0.6);
+  if (hit) t = [hit[0], hit[0] + 180, hit[0] + 360].sort((u, v) => Math.abs(u - t) - Math.abs(v - t))[0];
+  const rad = (t * Math.PI) / 180;
+  const [x, y] = [Math.cos(rad), Math.sin(rad)];
+  const [u, v] = [a * x + b * y, c * x + d * y];
+  const unit = 4.6;
+  const at = (q, r) => [sx(unit * q), sy(unit * r)];
+  const prims = [];
+  const seg = (id, q, r, state, o) => prims.push({ k: "edge", id, x1: q[0], y1: q[1], x2: r[0], y2: r[1], state, ...o });
+  const ring = (f) => Array.from({ length: 73 }, (_, i) => f(Math.cos((i * Math.PI) / 36), Math.sin((i * Math.PI) / 36)));
+  prims.push({ k: "path", id: "before", closed: true, state: "muted", width: 1.4, points: ring((q, r) => at(q, r)) });
+  prims.push({ k: "path", id: "after", closed: true, state: "compare", width: 1.8, points: ring((q, r) => at(a * q + b * r, c * q + d * r)) });
+  const far = Math.min(9.6 / (unit * Math.max(Math.abs(x), 1e-6)), 6.8 / (unit * Math.max(Math.abs(y), 1e-6)));
+  seg("line", at(-far * x, -far * y), at(far * x, far * y), hit ? "done" : "muted", { width: hit ? 2 : 1, opacity: hit ? 1 : 0.7 });
+  const size = Math.hypot(u, v);
+  seg("v", at(0, 0), at(x, y), "ink", { width: 2.4, arrow: true });
+  if (size > 0.02) seg("w", at(0, 0), at(u, v), hit ? "done" : "active", { width: 3.4, arrow: true });
+  const tag = (id, q, r, text, state) => prims.push({ k: "text", id, x: at(q, r)[0], y: at(q, r)[1] + 5, text, size: 15, state });
+  tag("tv", 1.13 * x, 1.13 * y, "v", "ink");
+  if (size > 0.3 && !hit) tag("tw", u * (1 + 0.14 / size), v * (1 + 0.14 / size), "Av", "active");
+  let turned = size > 0.02 ? (Math.atan2(v, u) * 180) / Math.PI - t : 0;
+  turned = ((((turned + 180) % 360) + 360) % 360) - 180;
+  if (turned < -179.9) turned = 180;
+  const w = (q, k) => show(Math.round(q * 10 ** k) / 10 ** k + 0, k);
+  let text;
+  if (hit) {
+    const l = hit[1];
+    const what = Math.abs(l) < 1e-9 ? "The arrow is lost. The eigenvalue is 0." : l < 0 ? `It flips to the other side. The eigenvalue is ${w(l, 2)}.` : `It stays on its line. The eigenvalue is ${w(l, 2)}.`;
+    text = `An eigenvector of ${name}. ${what}`;
+  } else if (!own.length) text = `This is ${name}. Every arrow leaves its line, wherever you look. Its eigenvalues are ${w((a + d) / 2, 2)} ± ${w(Math.sqrt(-root) / 2, 2)}i.`;
+  else text = `This is ${name}. The arrow leaves its line. Turn it until both lie on one line. There ${own.length === 1 ? "is one such line" : "are two such lines"}.`;
+  return {
+    prims,
+    caption: text,
+    panels: [
+      { label: "v", value: `(${w(x, 2)}, ${w(y, 2)})` },
+      { label: "Av", value: `(${w(u, 2)}, ${w(v, 2)})`, state: "active" },
+      { label: "length of Av", value: w(size, 2) },
+      { label: "turned by", value: size > 0.02 ? `${w(turned, 1)}°` : "–", state: hit ? "done" : "warn" },
+    ],
+  };
+}
+/* end of stayers */
+
+/* The numbers 1, -1/2, 1/3, -1/4, ... added up in rounds of so many positive and so many negative ones. */
+function shares(p) {
+  const plus = Math.round(num(p.plus, 1, 1, 6));
+  const minus = Math.round(num(p.minus, 1, 1, 6));
+  const n = Math.round(num(p.n, 40, 1, 90));
+  const X = (k) => -9.2 + 0.205 * k;
+  const Y = (v) => (v - 0.8) * 5.6;
+  const goal = Math.log(2) + 0.5 * Math.log(plus / minus);
+  const usual = Math.log(2);
+  const prims = [];
+  [0, 0.5, 1, 1.5].forEach((v) => {
+    prims.push(segment(`g${v}`, X(0), Y(v), 9.4, Y(v), "muted", { width: 0.8, opacity: 0.6 }));
+    prims.push({ k: "text", id: `t${v}`, x: sx(X(0)) - 6, y: sy(Y(v)), text: show(v, 1), size: 13, variant: "mono", state: "muted", anchor: "end" });
+  });
+  if (plus !== minus) prims.push(segment("usual", X(0), Y(usual), 9.4, Y(usual), "compare", { width: 2, dashed: true }));
+  prims.push(segment("goal", X(0), Y(goal), 9.4, Y(goal), "warn", { width: 2.5, dashed: true }));
+  let s = 0;
+  let up = 1;
+  let down = 2;
+  const pts = [[sx(X(0)), sy(Y(0))]];
+  const first = [];
+  for (let k = 1; k <= n; k++) {
+    if ((k - 1) % (plus + minus) < plus) {
+      s += 1 / up;
+      if (first.length < 7) first.push(up === 1 ? "1" : `+ 1/${up}`);
+      up += 2;
+    } else {
+      s -= 1 / down;
+      if (first.length < 7) first.push(`\u2212 1/${down}`);
+      down += 2;
+    }
+    pts.push([sx(X(k)), sy(Y(s))]);
+  }
+  prims.push({ k: "path", id: "walk", state: "active", width: 2, points: pts });
+  prims.push(ring("here", X(n), Y(s), "active"));
+  let word = "One of each in turn: this is the usual order, and the sum is ln 2.";
+  if (plus > minus) word = "More income per round than debts: the same numbers now have a larger sum.";
+  else if (plus < minus) word = Math.abs(goal) < 1e-9 ? "Four debts for each income: the same numbers now add up to 0." : "More debts per round than income: the same numbers now have a smaller sum.";
+  else if (plus > 1) word = "As many of one kind as of the other: larger rounds, wider swings, the same sum ln 2.";
+  return {
+    prims,
+    caption: `${first.join(" ")} ${n > 7 ? "\u2026 " : ""}${word}`,
+    panels: [{ label: `after ${n} ${n === 1 ? "term" : "terms"}`, value: show(s, 3), state: "active" }, { label: "sum in this order", value: show(goal, 3), state: "warn" }, { label: "sum in the usual order", value: show(usual, 3), state: "compare" }],
+  };
+}
+/* end of shares */
+
+/* A pole beside the road: what a watcher at (a, b) reports about a walk along the axis. */
+function roadside(p) {
+  const kind = p.kind === "distance" ? "distance" : "angle";
+  const a = num(p.a, 2, -6, 6);
+  const b = num(p.b, 3, 0, 5);
+  let from = num(p.from, 2, -9, 9);
+  let to = num(p.to, 6, -9, 9);
+  if (to < from) [from, to] = [to, from];
+  const hit = b === 0 && a >= from && a <= to;
+  const near = Math.hypot(from - a, b);
+  const far = Math.hypot(to - a, b);
+  const turned = b === 0 ? 0 : Math.atan((to - a) / b) - Math.atan((from - a) / b);
+  const change = hit ? NaN : Math.log(far / near);
+  // The graph of the fraction hangs under the road, on a base line of its own.
+  const base = kind === "angle" ? -6.2 : -3.6;
+  const scale = kind === "angle" ? 5 : 8;
+  const height = (x) => {
+    const r2 = (x - a) ** 2 + b * b;
+    if (r2 === 0) return base;
+    return Math.max(-6.6, Math.min(-0.9, base + (scale * (kind === "angle" ? b : x - a)) / r2));
+  };
+  const prims = [];
+  if (!hit && to > from) {
+    const n = 80;
+    const top = Array.from({ length: n + 1 }, (_, k) => from + ((to - from) * k) / n).map((x) => [sx(x), sy(height(x))]);
+    prims.push({ k: "path", id: "area", closed: true, fill: true, state: "compare", width: 1, points: [[sx(from), sy(base)], ...top, [sx(to), sy(base)]] });
+  }
+  prims.push({ k: "path", id: "seen", closed: true, fill: true, state: "active", width: 1, points: [[sx(a), sy(b)], [sx(from), sy(0)], [sx(to), sy(0)]] });
+  prims.push(segment("base", -10, base, 10, base, "muted", { width: 1 }));
+  prims.push(...curve("f", height, "compare", { width: 2.5 }));
+  prims.push(segment("l0", a, b, from, 0, "path", { width: 3 }), segment("l1", a, b, to, 0, "path", { width: 3 }));
+  prims.push(segment("walk", from, 0, to, 0, "warn", { width: 5 }));
+  prims.push({ k: "text", id: "w", x: sx(a), y: sy(b) - 14, text: b === 0 ? "on the road" : "watcher", size: 13, variant: "mono", state: "warn", anchor: "middle" });
+  prims.push(segment("eye", a - 0.12, b, a + 0.12, b, "warn", { width: 9 }));
+  const degrees = (turned * 180) / Math.PI;
+  prims.push(note("n0", 0, kind === "angle" ? "under the road, enlarged: b / r²" : "under the road, enlarged: (x − a) / r²", "muted"));
+  const words = hit
+    ? `The watcher stands on the road at ${show(a)}, inside the walk. The fraction runs away there, and there is no area.`
+    : `The distance goes from ${show(near, 2)} to ${show(far, 2)}, a ratio of ${show(far / near, 3)}, and its logarithm is ${show(change, 3)}. The head turns by ${show(degrees, 1)}°, which is ${show(turned, 3)}. The shaded area is ${show(kind === "angle" ? turned : change, 3)}.`;
+  return {
+    prims,
+    caption: words,
+    panels: [{ label: "ln of the distance ratio", value: hit ? "none" : show(change, 3), state: "path" }, { label: "angle", value: hit ? "none" : show(turned, 3), state: "active" }, { label: "area", value: hit ? "none" : show(kind === "angle" ? turned : change, 3), state: "compare" }],
+  };
+}
+/* end of roadside */
+
+/* The terms of a series as bars, their running sum, and what a chip with seven digits makes of it. */
+const HEAPS = {
+  exp: { label: "e to the power x", f: Math.exp, first: () => 1, next: (t, k, x, r) => r(t * x) / k },
+  sin: { label: "sin x", f: Math.sin, first: (x) => x, next: (t, k, x, r) => r(-t * r(x * x)) / (2 * k * (2 * k + 1)) },
+  cos: { label: "cos x", f: Math.cos, first: () => 1, next: (t, k, x, r) => r(-t * r(x * x)) / ((2 * k - 1) * 2 * k) },
+};
+function chip(p) {
+  const one = HEAPS[p.which] || HEAPS.exp;
+  const x = Math.round(num(p.x, -6, -15, 15) * 2) / 2;
+  const n = Math.round(num(p.n, 30, 1, 60));
+  const chip = Math.fround;
+  let term = one.first(x);
+  let rough = chip(term);
+  let sum = term;
+  let dirty = rough;
+  const terms = [term];
+  const sums = [sum];
+  for (let k = 1; k < n; k++) {
+    term = one.next(term, k, x, (v) => v);
+    rough = chip(one.next(rough, k, x, chip));
+    sum += term;
+    dirty = chip(dirty + rough);
+    terms.push(term);
+    sums.push(sum);
+  }
+  const truth = one.f(x);
+  const top = Math.max(...terms.map(Math.abs), ...sums.map(Math.abs), 1e-9);
+  const mixed = terms.some((v) => v < 0) && terms.some((v) => v > 0);
+  const base = mixed ? 0 : -5.6;
+  const tall = (mixed ? 5.6 : 11.2) / top;
+  const Y = (v) => base + v * tall;
+  const wide = 18 / n;
+  const X = (k) => -9 + (k + 0.5) * wide;
+  const prims = [segment("ground", -9.4, base, 9.4, base, "muted", { width: 1.5 })];
+  terms.forEach((v, k) => {
+    const a = X(k) - 0.36 * wide;
+    const b = X(k) + 0.36 * wide;
+    prims.push({ k: "path", id: `bar${k}`, state: v < 0 ? "warn" : "compare", fill: true, width: 1, closed: true, points: [[sx(a), sy(base)], [sx(a), sy(Y(v))], [sx(b), sy(Y(v))], [sx(b), sy(base)]] });
+  });
+  prims.push({ k: "path", id: "sums", state: "new", width: 2.5, points: sums.map((v, k) => [sx(X(k)), sy(Y(v))]) });
+  if (n <= 24) sums.forEach((v, k) => prims.push({ k: "dot", id: `s${k}`, x: sx(X(k)), y: sy(Y(v)), r: 3.5, state: "new" }));
+  const large = Math.max(...terms.map(Math.abs));
+  const word = (v) => (v === 0 ? "0" : Math.abs(v) >= 1e5 ? String(Math.round(v)).replace("-", "−") : Math.abs(v) >= 0.001 ? show(v, 5) : v.toFixed(8).replace(/0+$/, "").replace("-", "−"));
+  const done = Math.abs(sum - truth) <= 1e-7 * Math.max(large, Math.abs(truth));
+  const lost = large / Math.max(Math.abs(truth), 1e-300);
+  const wrong = Math.abs(dirty - truth) / Math.abs(truth);
+  let line;
+  if (!done) line = "Not enough terms yet. The bars are still tall, or the sum has not settled.";
+  else if (wrong > 0.5) line = "The terms are down to nothing, and the chip is still completely wrong. All its digits were used up by the tall bars.";
+  else if (lost > 100) line = `The tallest bar is about ${lost >= 1000 ? Math.round(lost / 1000) + " thousand" : Math.round(lost)} times the answer. So many digits cancel.`;
+  else line = mixed ? "The signs change, but no bar is much taller than the answer. Little is lost." : "All bars point the same way. Nothing cancels.";
+  return {
+    prims,
+    caption: line,
+    panels: [{ label: "tallest bar", value: word(large), state: "compare" }, { label: "chip says", value: word(dirty), state: "warn" }, { label: "true value", value: word(truth), state: "new" }],
+  };
+}
+/* end of chip */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -10360,6 +10643,35 @@ const FAMILIES = {
     title: "Three directions, two theories",
     fields: [slider("ab", "a to b, degrees", 0, 180, 1, 60), slider("bc", "b to c, degrees", 0, 180, 1, 60), slider("v", "v, quality of the source", 0.5, 1, 0.01, 1)],
     build: tripod,
+  },
+  board: {
+    own: true,
+    title: "The board and its grain",
+    fields: [slider("t", "direction of the grain (degrees)", 0, 180, 1, 37), slider("s", "shrinking across the grain (%)", 0, 40, 1, 5)],
+    build: board,
+  },
+  stayers: {
+    own: true,
+    title: "Which arrows stay on their line?",
+    fields: [slider("t", "direction of the arrow (degrees)", 0, 360, 1, 90), slider("m", "machine (1 to 6)", 1, 6, 1, 1)],
+    build: stayers,
+  },
+  shares: {
+    own: true,
+    title: "The same numbers in another order",
+    fields: [slider("plus", "positive terms per round", 1, 6, 1, 2), slider("minus", "negative terms per round", 1, 6, 1, 1), slider("n", "terms added", 1, 90, 1, 40)],
+    build: shares,
+  },
+  roadside: {
+    title: "Somebody beside the road",
+    fields: [{ name: "kind", label: "area", type: "select", value: "angle", options: [{ value: "angle", label: "angle: b / r²" }, { value: "distance", label: "distance: (x − a) / r²" }] }, slider("a", "level with a", -6, 6, 0.5, 2), slider("b", "to the side b", 0, 5, 0.25, 3), slider("from", "start", -9, 9, 0.5, 2), slider("to", "end", -9, 9, 0.5, 6)],
+    build: roadside,
+  },
+  chip: {
+    own: true,
+    title: "What the terms add up to",
+    fields: [{ name: "which", label: "function", type: "select", value: "exp", options: Object.entries(HEAPS).map(([value, one]) => ({ value, label: one.label })) }, slider("x", "your x", -15, 15, 0.5, -6), slider("n", "number of terms", 1, 60, 1, 30)],
+    build: chip,
   },
   columns: {
     title: "An area between two staircases",

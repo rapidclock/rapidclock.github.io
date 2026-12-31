@@ -42,7 +42,7 @@ Now look at this as a picture. A list of three weighings is a point in space. Th
 
 {% include figure.html name="ls-plane" caption="All results without contradiction lie in a plane. The measured point hangs above it. The best guess is the point of the plane straight below." %}
 
-The jumping of the display has pushed the point out of the plane. Nobody knows in which direction. *The most reasonable guess is the nearest point of the plane.* You know from lesson 12.2 how to recognise it: the way there stands at a right angle to the plane.
+The jumping of the display has pushed the point out of the plane. Nobody knows in which direction, and no weighing deserves more trust than another. (If one did, you would have to give it more weight. Problem 8 does that.) *Then the most reasonable guess is the nearest point of the plane.* You know from lesson 12.2 how to recognise it: the way there stands at a right angle to the plane.
 
 At a right angle to a plane means: at a right angle to *both* columns. So take the errors, measured minus possible,
 
@@ -120,9 +120,9 @@ These are the two equations of Legendre from the paper in lesson 1.7. There they
 
 *The test:* the errors are 0.2, −0.9, 1.0, −0.1 and −0.2. Their sum is 0. That is the column of ones. And 0 − 0.9 + 2.0 − 0.3 − 0.8 = 0. That is the column of the kilometres. ✓
 
-Say in words what these two sums mean. The first: *the line lies neither too high nor too low.* The second: *the errors do not lean to one side.* If the errors were mostly negative on the left and positive on the right, a steeper line would be better.
+Say in words what these two sums mean. The first: *the line lies neither too high nor too low.* The second: *the errors do not lean to one side.* If the errors were mostly negative on the left and positive on the right, you should turn the line, down on the left and up on the right. (Our line falls, so it would become flatter.)
 
-**The unknowns must stand there simply. The rest is free.** "Linear" means that the unknowns are only multiplied by known numbers and added. The columns may hold what they like: squares, sines, logarithms. A parabola c + mt + kt² has three columns, and a sound has one for each tone. All of these are the same calculation.
+**The unknowns must stand there simply. The rest is free.** "Linear" means that the unknowns are only multiplied by known numbers and added. The columns may hold what they like: squares, sines, logarithms. A parabola c + mt + kt² has three columns, and a sound has two for each tone, a cosine and a sine. All of these are the same calculation.
 
 ### Step 4: Right angles make everything easy
 
@@ -136,7 +136,7 @@ The rule is that of lesson 12.2. In a net with right angles, each address is sim
 
 $$x_i = \frac{\mathbf a_i\cdot\mathbf b}{\mathbf a_i\cdot\mathbf a_i}$$
 
-And if another column at a right angle comes in, the old results stay as they are. With slanted columns everything changes each time.
+And if another column at a right angle comes in, the old results stay as they are. With slanted columns, as a rule, every number changes.
 
 **So make the columns right-angled.** You just did it. You took the column (0, 1, 2, 3, 4) and subtracted its shadow on (1, 1, 1, 1, 1), which is the mean, 2. It works in general:
 
@@ -160,9 +160,9 @@ The shadow of the measurements on it: (−260 + 810 + 695)/1.5 = 1245/1.5 = **83
 
 Remember this sentence. It explains why numbers go wild when two columns are nearly parallel. Then a column has hardly anything of its own, you divide by a tiny number, and every small error is blown up. The paper of this lesson is about nothing else.
 
-**For computers.** If you write down in a table R how the old columns are made of the new ones (of length 1), you get A = QR with an upper triangle R. The normal equations shrink to $$R\mathbf x = Q^{\mathsf T}\mathbf b$$, and you solve them from the bottom up. Good programs do it like this and do not form $$A^{\mathsf T}\!A$$. If two columns differ only by $$10^{-8}$$, then in $$A^{\mathsf T}\!A$$ the difference has the size $$10^{-16}$$, and there the 16 digits of the machine come to an end.
+**For computers.** If you write down in a table R how the old columns are made of the new ones (of length 1), you get A = QR with an upper triangle R. Then $$A^{\mathsf T}\!A = R^{\mathsf T}Q^{\mathsf T}QR = R^{\mathsf T}R$$, because $$Q^{\mathsf T}Q = I$$, and $$A^{\mathsf T}\mathbf b = R^{\mathsf T}Q^{\mathsf T}\mathbf b$$. If the columns are independent, $$R^{\mathsf T}$$ has an inverse and drops out on both sides. The normal equations shrink to $$R\mathbf x = Q^{\mathsf T}\mathbf b$$, and you solve them from the bottom up. Good programs do it like this and do not form $$A^{\mathsf T}\!A$$. If two columns differ only by $$10^{-8}$$, then in $$A^{\mathsf T}\!A$$ the difference has the size $$10^{-16}$$, and there the 16 digits of the machine come to an end.
 
-**And a debt is paid.** Power iteration (lesson 12.12) always finds the strongest eigenvector. If the eigenvectors stand at right angles, subtract the shadow on the first one after every step. Then the second strongest wins. For tables that are equal to their transpose this always works, and lesson 12.14 says why.
+**And a debt is paid.** Power iteration (lesson 12.12) finds only the strongest eigenvector. If the eigenvectors stand at right angles, subtract the shadow on the first one after every step. Then the second strongest wins. Tables that are equal to their transpose always have such eigenvectors at right angles, and lesson 12.14 says why.
 
 ### Step 5: The shadow as a machine, and what is left for checking
 
@@ -176,7 +176,11 @@ $$P = \frac13\begin{pmatrix} 2 & -1 & 1 \\ -1 & 2 & 1 \\ 1 & 1 & 2 \end{pmatrix}
 
 Test: the first row makes (1040 − 810 + 1390)/3 = 540 from the measurements ✓.
 
-You recognise such a machine by two properties. $$P^2 = P$$: *whoever already lies on the floor falls no further.* And $$P^{\mathsf T} = P$$: it drops at a *right angle*, and not at a slant (Problem 3).
+You recognise such a machine by two properties. $$P^2 = P$$: *whoever already lies on the floor falls no further.* And $$P^{\mathsf T} = P$$: it drops at a *right angle*, and not at a slant (Problem 3). Our formula has both. In P² one $$A^{\mathsf T}\!A$$ in the middle cancels one inverse, and if you transpose the product, the same product comes out.
+
+Why does the transpose speak about right angles? Take any arrow $$P\mathbf c$$ on the floor and the way up from the foot, $$\mathbf b - P\mathbf b$$. With both properties their dot product is
+
+$$\begin{aligned} (P\mathbf c)^{\mathsf T}(\mathbf b - P\mathbf b) &= \mathbf c^{\mathsf T}P(\mathbf b - P\mathbf b) \\ &= \mathbf c^{\mathsf T}(P\mathbf b - P^2\mathbf b) = 0 \end{aligned}$$
 
 What are its eigenvalues? Arrows in the plane stay as they are: 1. Arrows at right angles to it disappear: 0. So the trace, the sum of the eigenvalues, counts the dimension of the plane. Here it is 2/3 + 2/3 + 2/3 = 2 ✓.
 
@@ -232,7 +236,7 @@ A length of 0 means $$A\mathbf x = \mathbf 0$$. So $$A^{\mathsf T}\!A$$ and A se
 
 **Why a number belongs to what a column has of its own.** Let $$\mathbf q$$ be the last column minus its foot in the span of the others. Write the nearest point as a mixture of all columns, with the number x in front of the last one. Take the dot product with $$\mathbf q$$. All other columns vanish. The last column gives $$\mathbf q\cdot\mathbf q$$, since its foot also stands at a right angle to $$\mathbf q$$. The error $$\mathbf b - \mathbf p$$ is at right angles to all columns, so also to $$\mathbf q$$. What remains is $$\mathbf q\cdot\mathbf b = x\,(\mathbf q\cdot\mathbf q)$$. And any column can be put last.
 
-**Why n − r.** Suppose the noise in the n measurements is independent, has the mean 0 and the average square σ². Measure it along any direction $$\mathbf u$$ of length 1. Independent errors add in squares, so the average square of this shadow is $$(u_1^2 + \dots + u_n^2)\,\sigma^2 = \sigma^2$$. *Noise is equally strong in every direction.* Now lay an orthonormal net into the space, with r arrows in the span of the columns and n − r at right angles to it. What falls along the r arrows is taken by the fit for a real change. What falls along the n − r others stays as an error. So the sum of the squared errors is on average (n − r) σ².
+**Why n − r.** Suppose the noise in the n measurements is independent, has the mean 0 and the average square σ². Measure it along any direction $$\mathbf u$$ of length 1. Independent errors add in squares (lesson 9.9: the mixed products cancel on average), so the average square of this shadow is $$(u_1^2 + \dots + u_n^2)\,\sigma^2 = \sigma^2$$. *Noise is equally strong in every direction.* Now lay an orthonormal net into the space, with r arrows in the span of the columns and n − r at right angles to it. What falls along the r arrows is taken by the fit for a real change. What falls along the n − r others stays as an error. So the sum of the squared errors is on average (n − r) σ².
 
 <div class="callout callout-tip" markdown="1">
 **Rebuild, do not memorise.** Draw a floor, a point above it, and the straight way down. Write beside it: "the error stands at a right angle to every column". In symbols this is Aᵀ(b − Ax) = 0, and everything else follows by multiplying out. If you ever doubt whether it is AᵀA or AAᵀ, count: the result must have as many rows as there are unknowns.
@@ -390,7 +394,7 @@ The quality looks splendid. Around their mean the powers have the sum of squares
 | --- | --- | --- | --- | --- | --- |
 | error (W) | 13.2 | −5.3 | −14.8 | −7.3 | 14.2 |
 
-*Plus, minus, minus, minus, plus.* That is a bowl. Accidental errors have no shape. **If you can see a pattern in the errors, a column is missing.** This takes ten seconds and catches more mistakes than any percentage.
+*Plus, minus, minus, minus, plus.* That is a bowl. Accidental errors seldom have a shape. **If you can see a pattern in the errors, ask which column is missing.** This takes ten seconds and catches more mistakes than any percentage. (It is an alarm and not a proof. With only five points, chance alone draws a bowl or a hill about one time in seven. So look for a reason as well, or measure more points.)
 
 A second alarm: at n = 0 the line gives −146 watts. A fan that stands still would supply electricity.
 
@@ -454,7 +458,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 - (a) Make the columns (1, 1, 1, 1), (0, 1, 2, 3) and (0, 1, 4, 9) right-angled. Multiply by a suitable number wherever you get fractions.
 - (b) Find the best line and the best parabola from three shadows.
 - (c) Give the errors of both. By how much has the sum of squares fallen, and could you have known it beforehand?
-- (d) The errors of the parabola look alike. Why must they?
+- (d) Read the errors of the parabola from both ends. They are the same numbers with opposite signs. Why must they be so, whatever the four measurements are?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -523,7 +527,11 @@ Test both: does the square equal the matrix, and is it equal to its transpose?
 
 (b) Take away the shadow on it. The sum of **b** is −20, so the shadow is −20/4 = −5 times (1, 1, 1, 1). The nearest possible list is **b** plus 5: (205, −135, 155, −225). In words: 205 in, 135 out, 155 in, 225 out. Together 360 in and 360 out ✓.
 
-(c) The rank is 3 and not 4, so $$A^{\mathsf T}\!A$$ has no inverse. The equations have infinitely many solutions, all with the *same* counts at the corners. They differ by the number of cars that drive in circles: (205 + s, 70 + s, 225 + s, s). *What the counters cannot see, no method can calculate.*
+(c) Each column has two entries, so its squared length is 2. Two streets that meet at a corner have the dot product −1, two opposite ones 0:
+
+$$\begin{aligned} 2x_1 - x_2 - x_4 &= 340 \\ -x_1 + 2x_2 - x_3 &= -290 \\ -x_2 + 2x_3 - x_4 &= 380 \\ -x_1 - x_3 + 2x_4 &= -430 \end{aligned}$$
+
+If you add up all four, 0 = 0 is left, so one of them is superfluous. The rank is 3 and not 4, and $$A^{\mathsf T}\!A$$ has no inverse. The equations have infinitely many solutions, all with the *same* counts at the corners. They differ by the number of cars that drive in circles: (205 + s, 70 + s, 225 + s, s). *What the counters cannot see, no method can calculate.*
 
 (d) If the counters are not equally good, or if one of them is broken. The method spreads every contradiction evenly, also when one single device is to blame. It cannot find the guilty one, because there is only one spare equation. Then the only thing that helps is to look at the devices.
 
@@ -583,7 +591,7 @@ Test both: does the square equal the matrix, and is it equal to its transpose?
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) The mother's beats are at 2 and 6, one every four moments. In the belly row they are the largest numbers, and the child is hard to tell from the rest.
+(a) The mother's beats are at 2 and 6, one every four moments. In the belly row they are the largest numbers. The small 1 at the moments 1 and 4 may be the child or a disturbance. A third beat is there too, but it hides: at moment 7 there is −2, where −3 stood at moment 3. *A beat that falls together with one of the mother's cannot be seen directly.*
 
 (b) Belly with chest: 18 + 18 + 18 + 12 = 66. Chest with itself: 4 · 36 = 144. The number is 66/144 = 0.458. Subtract 0.458 times the chest row, that is 2.75 from each 6:
 
@@ -737,7 +745,7 @@ They write: "Our formula has *no* errors. The old line was wrong by up to one pe
 
 {% include figure.html name="ls-app" caption="The line and the formula with five columns. Between 0 and 40 kilometres the formula hits every point. After that it charges the battery." %}
 
-**Check.** (d) −14 + 3 = −11 ✓ and −11 − 3 = −14 ✓.
+**Check.** (d) For a curve of the third degree the fourth difference is 0, with the numbers 1, 4, 6, 4, 1 and changing signs: 38 − 4 · 61 + 6 · 75 − 4 · 86 + 100 = 0 ✓.
 
 **Answer:** (b) 50 and 91 per cent. (c) It would hit any five numbers. (d) The line predicts 48.5, the curve 38, measured were 48.
 
@@ -799,7 +807,7 @@ A Taylor polynomial needs the derivatives at one point, and at 0 this function h
 
 That gives 0.6, 0.3, 0.2, 0.3, 0.6. *The points at the ends pull hardest,* as on a long lever. If the last reading is wrong by 1, the line there goes along by 0.6 and hides most of the mistake. The sum is 2: the trace of P, the number of columns.
 
-(c) Let z be what the new line (without point i) says at place i. Now put z in as the i-th measurement and fit all n points. The new line has the error 0 there, and with the others it was already the best. So it is still the best. From the old measurement to z the i-th entry has changed by $$z - b_i$$. By (a) the line at place i has therefore moved from $$b_i - e_i$$ by $$h_i(z - b_i)$$, and it has arrived at z:
+(c) We need $$h_i < 1$$. (If $$h_i = 1$$, the line goes exactly through point i whatever is measured there, and without this point it is not fixed at all.) Let z be what the new line (without point i) says at place i. Now put z in as the i-th measurement and fit all n points. The new line has the error 0 there, and with the others it was already the best. So it is still the best. From the old measurement to z the i-th entry has changed by $$z - b_i$$. By (a) the line at place i has therefore moved from $$b_i - e_i$$ by $$h_i(z - b_i)$$, and it has arrived at z:
 
 $$b_i - e_i + h_i(z - b_i) = z$$
 
@@ -828,7 +836,7 @@ Sort: $$-e_i = (1 - h_i)(z - b_i)$$, so $$b_i - z = \tfrac{e_i}{1 - h_i}$$. *You
 
 (b) Every other solution is **x** + **n** with $$A\mathbf n = \mathbf 0$$ (lesson 12.6). Since **n** stands at a right angle to **x**, Pythagoras says $$\lvert\mathbf x + \mathbf n\rvert^2 = \lvert\mathbf x\rvert^2 + \lvert\mathbf n\rvert^2$$. That is at least $$\lvert\mathbf x\rvert^2$$.
 
-(c) $$A\mathbf n = \mathbf 0$$ says that **n** stands at right angles to every row. So every mixture of rows stands at right angles to every **n**. Put $$\mathbf x = A^{\mathsf T}\mathbf y$$ into the equations: $$AA^{\mathsf T}\mathbf y = \mathbf b$$. Here the two rows are at right angles, with the squared lengths 4 and 10:
+(c) $$A\mathbf n = \mathbf 0$$ says that **n** stands at right angles to every row. So every mixture of rows stands at right angles to every **n**. If you find a solution among these mixtures, it is the **x** of (b). There is no other one: the difference of two such solutions would be an **n** that stands at a right angle to itself, and that is only **0**. So look for it there. Put $$\mathbf x = A^{\mathsf T}\mathbf y$$ into the equations: $$AA^{\mathsf T}\mathbf y = \mathbf b$$. Here the two rows are at right angles, with the squared lengths 4 and 10:
 
 $$4y_1 = 40 \qquad 10y_2 = 20$$
 
@@ -878,7 +886,7 @@ $$\lvert Y - X\beta\rvert^2 + k\,\lvert\beta\rvert^2$$
 
 and in the normal equations each new row adds just k to one place of the diagonal. The right side stays as it is. That is the formula. So k says how strongly you believe, before any measurement, that the numbers are small.
 
-**Count along.** Two columns with the cosine 0.98, and X′Y = (0.97, 0.91). Both columns go along with Y nearly equally well. Split into the eigenvectors:
+**Count along.** This small example is ours, not the paper's. Two columns with the cosine 0.98, and X′Y = (0.97, 0.91). Both columns go along with Y nearly equally well. Split into the eigenvectors:
 
 $$\begin{pmatrix} 0.97 \\ 0.91 \end{pmatrix} = 0.94\begin{pmatrix} 1 \\ 1 \end{pmatrix} + 0.03\begin{pmatrix} 1 \\ -1 \end{pmatrix}$$
 
@@ -1008,7 +1016,7 @@ battery   99.8 -1.29   empty at 77.4 km
 0.500        0.024              1.049
 ```
 
-For k = 0.1 you calculated 0.0196 and 0.800. The trials come very near. In the left column a larger k is better for a long time. In the right column only the smallest helps.
+For k = 0.1 you calculated 0.0196 and 0.800. The trials come very near. In the left column a larger k is better for a long time. In the right column a small k helps too, 0.005 more than 0.02. (With the formula of (b) the gain ends a little above k = 0.03. The limit 0.0089 of (e) is the one that is *certain*, not the last one that helps.) At 0.1 it already does harm.
 
 **Your turn.** Can the data choose k themselves? Take 20 measurements with two nearly parallel columns. For each k in a list, leave out one row at a time, predict it from the others, and add up the squares. Take the k with the smallest sum. Repeat this 2,000 times for both truths. Does the chosen k beat k = 0?
 

@@ -62,7 +62,7 @@ If only the left motor gives out one centimetre, the pen moves 1.2 centimetres t
 
 The four entries of this table are the rates ∂x/∂a, ∂x/∂b, ∂y/∂a and ∂y/∂b. So *the Jacobian of the way back is the inverse of the Jacobian*. Notice that ∂x/∂a = 1.2 is not 1 : 0.6. In Example 3 you see why.
 
-What does the determinant say? In lesson 12.8 it was the factor for areas. A tiny square of pen positions becomes a tiny parallelogram of string lengths, with 0.8 times the area. When the determinant is near 0, the way back is in danger. Put the pen 5 centimetres below the line between the motors, in the middle. There the two strings are almost one straight line, the determinant is 0.16, and if each motor gives out one single centimetre, the pen drops by 7. *A small mistake of the motors becomes a large mistake of the picture.* So such machines never draw close to the top.
+What does the determinant say? In lesson 12.8 it was the factor for areas. A tiny square of pen positions becomes a tiny parallelogram of string lengths, with 0.8 times the area. When the determinant is near 0, the way back is in danger. Put the pen 5 centimetres below the line between the motors, in the middle. There the two strings are almost one straight line, the determinant is 0.16, and if each motor gives out one single centimetre, the pen drops by 7. (That is the exact value, from Pythagoras. J⁻¹ says 12.5. So close to the top even one centimetre is no small step any more. Step 4 comes back to this.) *A small mistake of the motors becomes a large mistake of the picture.* So such machines never draw close to the top.
 
 {% include figure.html name="mj-net" caption="Circles around the left motor and around the right one, 10 centimetres of string from one to the next. Further down, the cells are nearly square. Close to the line between the motors they are long and thin." %}
 
@@ -138,7 +138,7 @@ $$\begin{aligned} \text{mean of the ends} &\approx a_{\text{middle}} + \tfrac12\
 
 The slopes to the left and to the right cancel. The bend does not. In the middle, at (70, 120), $$a_{xx}$$ = 120²/138.9³ = 0.00537, and for the right string it is 120²/132.0³ = 0.00626. With L²/8 = 200, the left string is too long by 1.07 centimetres and the right one by 1.25. *Both* are too long, so the pen hangs too low. The inverse Jacobian at this point turns the two numbers into a way for the pen: 0.13 to the left and 1.32 down. That is the belly.
 
-And the cure stands in the formula. The belly grows with L². *Cut the line into n pieces, and calculate the lengths at each cut. Then the belly is smaller by n².* With 4 pieces it is 0.9 millimetres, with 10 pieces 0.14, much thinner than the pen. Every machine of this kind does it.
+And the cure stands in the formula. The belly grows with L². *Cut the line into n pieces, and calculate the lengths at each cut. Then the belly is smaller by n².* With 4 pieces it is 0.9 millimetres in the worst piece, with 10 pieces 0.14, much thinner than the pen. (That is a little more than 13.2 : 16 and 13.2 : 100, because not all pieces bend equally.) Every machine of this kind does it.
 
 {% include viz.html type="function-plot" family="strings" %}
 
@@ -165,7 +165,7 @@ At t = 0 that is **d**ᵀH**d**. Put g(1) = f(**p** + **d**), g(0) = f(**p**) an
 **The inverse.** Go from the pen to the strings and back. The result is the pen where it was, and the Jacobian of "nothing happens" is the identity. By the chain rule it is also (Jacobian of the way back) · J. So this product is the identity, and the first factor is J⁻¹. *This needs that a way back exists and is differentiable.* When it does is the question of the next lesson.
 
 <div class="callout callout-tip" markdown="1">
-**Rebuild, do not memorise.** Jacobian: a row for each result, a column for each letter that moves, and in each place the rate. If the sizes fit so that J times a step gives a change of the results, the table stands the right way round. Hessian: walk along a line, differentiate twice with the chain rule, and see which four numbers appear. Height, slope times step, half of the bend times step times step.
+**Rebuild, do not memorise.** Jacobian: a row for each result, a column for each letter that moves, and in each place the rate. J times a step must give the change of the results. So move one letter alone: what happens to all results must stand in one column. Hessian: walk along a line, differentiate twice with the chain rule, and see which four numbers appear. Height, slope times step, half of the bend times step times step.
 </div>
 
 ## Worked by hand
@@ -281,12 +281,12 @@ One metre to the right, nothing up: that is the first column. The arm must get *
 
 ## What people get wrong
 
-- **The table on its side.** Somebody writes the results in columns and the letters in rows. *How to notice:* multiply the sizes. J times a step must have as many entries as there are results. Some books and many programs do use the other way round on purpose. So look for a sentence such as "denominator layout" before you copy a formula.
+- **The table on its side.** Somebody writes the results in columns and the letters in rows. *How to notice:* multiply the sizes. J times a step must have as many entries as there are results. If the table is square, the sizes say nothing. Then move one letter alone, and read off what happens to all results: these numbers must stand in one *column*. Some books and many programs do use the other way round on purpose. So look for a sentence such as "denominator layout" before you copy a formula.
 - **Turning one entry over.** ∂r/∂x is not 1 divided by ∂x/∂r. *How to notice:* name what is held on each side. Turn over the whole table, never a single entry.
 - **Forgetting the ½, or counting the mixed derivative once.** *How to notice:* test the formula on f = xy with the step (h, k). The second-order part must be hk. With one mistake it is hk/2 or 2hk.
 - **The product in the wrong order.** *How to notice:* the first map stands on the right, next to the step it works on. If both tables are square, the sizes do not warn you.
 - **A Jacobian from another place.** It belongs to one point. *How to notice:* after a large step, calculate it again. The table in Step 4 shows how fast it gets old.
-- **Trusting the second order far away.** It is better than the first *near* the point. Far away it can be worse. *How to notice:* halve the step. If the error does not fall by about eight, you are outside the region in which the formula is good.
+- **Trusting the second order far away.** It is better than the first *near* the point. Far away it can be worse. *How to notice:* halve the step. If the error falls by much less than eight, you are outside the region in which the formula is good. (If it falls by more, so much the better. In Problem 3 (b) it is 16, because there are no terms of degree 3.)
 
 ## Your turn
 
@@ -407,7 +407,7 @@ $$\begin{pmatrix} 6 & 0 \\ 2 & 3 \end{pmatrix}\begin{pmatrix} 1 & 1 \\ 2 & 1 \en
 
 (a) False. A row for each result: two rows, three columns.
 
-(b) False. The pen has 0.8 and −0.28. Only Jacobians of gradients are symmetric, for functions with continuous second derivatives.
+(b) False. The pen has 0.8 and −0.28. What is always symmetric is the Jacobian of a *gradient*, if the second derivatives are continuous. The two lengths of the strings are not the gradient of anything.
 
 (c) False. About 0.0025, a quarter.
 
@@ -518,7 +518,7 @@ $$\begin{pmatrix} 6 & 0 \\ 2 & 3 \end{pmatrix}\begin{pmatrix} 1 & 1 \\ 2 & 1 \en
 
 (c) **u**ᵀH**u** = 2u₁u₂/12. It is 0 for u₁ = 0 or u₂ = 0, along the two axes.
 
-(d) Hold y still. Then z = 3 + (y/12) · x is a *straight line* in x, exactly and not only to second order. The same with x held. So through each point go two boards, one in each direction. Such roofs are built with straight timber or straight steel and look like a blown sheet.
+(d) Hold y still. Then z = 3 + (y/12) · x is a *straight line* in x, exactly and not only to second order. The same with x held. So through each point go two boards, one in each direction. There is no third one: by (c) the roof bends in every other direction, and a straight board does not bend. Such roofs are built with straight timber or straight steel and look like a sail in the wind.
 
 (e) Downhill, along −∇z = −(y/12, x/12) = −(0.5, 0.25). It runs towards the side of smaller x, twice as fast as towards smaller y.
 
@@ -833,6 +833,6 @@ round 4: x = 69.872569, y = 121.317040
 largest eigenvalue 4.302776, exact 4.302776
 ```
 
-The pen hangs at the height 121.32 instead of 120. That is the belly from the beginning, and this time without a formula for the way back.
+The pen hangs 121.32 centimetres below the motors instead of 120, so 1.32 too low. That is the belly from the beginning, and this time without a formula for the way back.
 
 </details>

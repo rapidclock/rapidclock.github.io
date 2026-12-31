@@ -136,7 +136,7 @@ In lesson 12.9 the rank of a measured table was a sore point: a small error make
 
 ### Step 6: Peel off layers
 
-Write $$U\Sigma V^{\mathsf T}$$ as a sum, column times row (lesson 12.5):
+Put an arrow **x** into $$U\Sigma V^{\mathsf T}$$. First $$V^{\mathsf T}$$ makes a list of the shadows $$\mathbf v_1\cdot\mathbf x$$, $$\mathbf v_2\cdot\mathbf x$$ and so on. Then Σ multiplies each by its σ. Then U mixes its columns **u** with these amounts. The first part of the result is $$\sigma_1\mathbf u_1(\mathbf v_1\cdot\mathbf x) = \sigma_1\mathbf u_1\mathbf v_1^{\mathsf T}\mathbf x$$, and the others look the same. So the table is a sum, and each part is a column times a row (lesson 12.5):
 
 $$M = \sigma_1\mathbf u_1\mathbf v_1^{\mathsf T} + \sigma_2\mathbf u_2\mathbf v_2^{\mathsf T} + \dots$$
 
@@ -174,7 +174,7 @@ The factor in front is the **condition number** of the table. You know the word 
 
 And how close is a table to one without an inverse? By the theorem of Step 6, the nearest table of smaller rank lies at the distance $$\sigma_{\min}$$. *This is the whole truth that lesson 12.8 has promised.* A small determinant is no danger in itself. The danger is a σ that is small in comparison with the errors of your numbers.
 
-What do you do if a σ is hopelessly small? You leave out its layer in the inverse too. In this direction the data say nothing, and dividing by dust only makes noise. What you get is the shortest solution that fits as well as the data allow, and it is called the **pseudoinverse**. You met it in lesson 12.7 (the best inverse from one side) and in lesson 12.13 (the boat with four nozzles).
+What do you do if a σ is hopelessly small? You leave out its layer in the inverse too. In this direction the data say nothing, and dividing by dust only makes noise. What you get is called the **pseudoinverse**. It is the sum of the layers $$\tfrac1{\sigma_i}\mathbf v_i\mathbf u_i^{\mathsf T}$$ over all σ that you keep, and every table has one, square or not. Multiply it by **b**, and you get the best fit that the kept layers allow, and among equally good ones the shortest. You met two of them already: the one-sided inverse in Problem 11 (c) of lesson 12.7, and the boat with four jets in lesson 12.13.
 
 Now look for the surviving right angle yourself.
 
@@ -250,7 +250,7 @@ The first one is 1.618 · (1.618, 1). So $$\mathbf u_1$$ lies along (1.618, 1), 
 
 **Close.** *Check:* σ₁ · σ₂ = 1.618 · 0.618 = 1 = det S ✓. The arrows on the right: 2.618 · (−0.618) + 1.618 · 1 = 0 ✓.
 
-*And if you push further?* For a shift by k per unit of height, the same calculation gives σ₁ − σ₂ = k and σ₁σ₂ = 1. With k = 10: σ₁ = 10.1 and σ₂ = 0.099, and the long axis lies at 5.7°. So the ellipse becomes a thin, nearly level streak. In rock where two parts of the crust have slid past each other, all grains look like that.
+*And if you push further?* For a shift by k per unit of height, the same calculation gives σ₁ − σ₂ = k and σ₁σ₂ = 1. With k = 10: σ₁ = 10.1 and σ₂ = 0.099, and the long axis lies at 5.7°. So the ellipse becomes a thin, nearly level streak. In rock where two parts of the crust have slid past each other, the soft grains often look like that. (Hard ones stay round and roll.)
 
 ### Example 2: Your move. Three kiosks
 
@@ -317,7 +317,7 @@ The two layers together are
 
 $$\begin{pmatrix} 20 & 80 & 70 \\ 100 & 130 & 80 \\ 160 & 100 & 20 \end{pmatrix}$$
 
-This is the nearest table of rank 2. Its distance is just σ₃ = 9, so about 9/√9 = 3 pieces per place. From week to week the sales surely change by more than that. *Leave the third layer out.* It is probably chance, and it has no story to tell.
+This is the nearest table of rank 2. Its distance is just σ₃ = 9, so about 9/√9 = 3 pieces per place. From week to week the sales surely change by more than that, so for the next order it makes no difference. *Leave the third layer out.* Whether it is only chance, you cannot tell from this table. It holds averages, and in an average chance is smaller than in a single week. Calculate the table once from the even weeks and once from the odd ones. A layer that comes out the same both times is real, even if it is small.
 
 </details>
 
@@ -339,7 +339,7 @@ The advice is worthless if the lake is a place of its own kind. Perhaps there is
 <details class="check" markdown="1">
 <summary>Part (f): does it pay?</summary>
 
-One layer needs a **u**, a **v** and a σ: 3 + 3 + 1 = 7 numbers. Two layers need 14. *That is more than nine.* For such a small table you save nothing. You only understand it better.
+One layer needs a **u**, a **v** and a σ: 3 + 3 + 1 = 7 numbers. Two layers need 14. (If you multiply each σ into its **u**, 12 are enough.) *That is more than nine.* For such a small table you save nothing. You only understand it better.
 
 With 1,000 kiosks and 500 goods, two layers need 2 · (1000 + 500 + 1) = 3,002 numbers in place of 500,000.
 
@@ -497,7 +497,7 @@ The distance is σ₂ = √5 = **2.24**.
 - (b) The singular values of A² are the squares of those of A.
 - (c) If A has an inverse, the singular values of $$A^{-1}$$ are the reciprocals.
 - (d) If all singular values are 1, A keeps all lengths.
-- (e) The largest singular value of A + B is at most the sum of the two largest ones.
+- (e) The largest singular value of A + B is at most the largest one of A plus the largest one of B.
 - (f) Every eigenvalue has a size of at most σ₁.
 - (g) Two tables with the same singular values are similar.
 
@@ -557,8 +557,8 @@ $$\begin{aligned} \begin{pmatrix} v_x \\ v_y \end{pmatrix} &= J\begin{pmatrix} \
 
 - (a) A deep squat, β = 60°. Find the singular values.
 - (b) Nearly straight, β = 10°. Find them again. In which direction does the foot move easily, in which hardly at all?
-- (c) Turning a joint with the force of the muscles gives τ₁ and τ₂. The power must be the same on both sides: **F** · **v** = **τ** · **ω** for every movement. Show that **τ** = $$J^{\mathsf T}\mathbf F$$. What follows for the direction with the small σ?
-- (d) How strongly must the knee turn to carry a load F straight down, in the squat and nearly straight? Why does nobody jump with straight legs?
+- (c) The muscles turn the two joints with the torques τ₁ and τ₂ (force times lever, lesson 12.3), and the foot pushes with the force **F**. Power is force times speed at the foot, and torque times turning speed at a joint. It must be the same on both sides: **F** · **v** = **τ** · **ω** for every movement. Show that **τ** = $$J^{\mathsf T}\mathbf F$$. What follows for the direction with the small σ?
+- (d) The foot must push straight down with the force F, to hold a load. How large is the torque in the knee, in the squat and nearly straight? Why does nobody jump with straight legs?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -604,7 +604,7 @@ The error of b is (0.18 · 0.02 + 0.27 · 0.02)/0.0612 = **0.147**. The error of
 
 How can that be more than ten times as much? The bound of Step 7 is about the arrow (b, s) as a whole, and this is 20 long. An error of 0.33 is 1.6 per cent of it. But all patients want to know only about the small part b.
 
-(d) The first row of $$A^{\mathsf T}\!A - 0.0063\,I$$ is (0.491, 0.2205), so **v** lies along (0.41, −0.91). *In words: a little more bone and about twice as much flesh less looks almost the same in both pictures.* In this direction the machine is nearly blind.
+(d) The first row of $$A^{\mathsf T}\!A - 0.0063\,I$$ is (0.491, 0.2205), so **v** lies along (0.41, −0.91). *In words: more bone and about twice as much less flesh nearly hide each other.* With 0.41 grams more bone and 0.91 grams less flesh the pictures change by only 0.08 altogether. A step of the same length along the other arrow changes them by 0.77. In this direction the machine is nearly blind.
 
 (e) No. The determinant is 0.0558 − 0.044 = 0.0118, only a fifth. All squares add up to 0.0961 + 0.04 + 0.0484 + 0.0324 = 0.217, so σ₁ is about 0.465 and σ₂ about 0.025. *Three times smaller, so three times larger errors.* The more alike two questions are, the less you learn from the second.
 
@@ -629,7 +629,7 @@ How can that be more than ten times as much? The bound of Step 7 is about the ar
 
 (b) *Level stripes: 1.* All columns are the same. *Chessboard: 2.* There are only two different rows, and neither is a multiple of the other. *Diagonal: full rank.* It is the table I.
 
-(c) All 100 singular values are 1. After 50 layers the rest has the length √50 = 7.1, the whole has √100 = 10. *71 per cent of the line is still missing*, although you have used more numbers than the picture has. The SVD looks for things that run along rows and columns. Everything slanted is hard for it.
+(c) All 100 singular values are 1. After 50 layers the rest has the length √50 = 7.1, the whole has √100 = 10. *The distance is still 71 per cent of the whole length*, although you have used more numbers than the picture has. (In dots: 50 of the 100 can be there, and the other 50 are missing. That is half of the squares, and the root of ½ is 0.71.) The SVD looks for things that run along rows and columns. Everything slanted is hard for it.
 
 (d) The rest of the sum after 50 is close to $$\int_{50.5}^\infty\tfrac{dx}{x^2} = 0.0198$$. Compared with 1.645 that is 1.2 per cent of the squares. The root is **11 per cent** of the length. That is a quick but blurred preview. For each further halving of the error you need four times as many layers.
 
@@ -637,16 +637,16 @@ How can that be more than ten times as much? The bound of Step 7 is about the ar
 
 **Check.** (a) 250,050/6,000,000 = 0.0417 ✓.
 
-**Answer:** (a) 4.2 per cent. (b) 1, 2, full. (c) 71 per cent of the length is still missing. (d) 11 per cent. (e) Small pieces are simple.
+**Answer:** (a) 4.2 per cent. (b) 1, 2, full. (c) Badly: the distance is 71 per cent of the length of the whole table. (d) 11 per cent. (e) Small pieces are simple.
 
 </details>
 
-**9.** *The plan without a north arrow.* In an archive lies an old plan of a castle ruin. Three corner stones can still be found in the meadow. With the middle of the three as the origin, in metres, the plan has the points (5, 0), (−5, 5), (0, −5). In the meadow, with x to the east, they lie at (4.2, 2.9), (−7.1, 1.3), (2.9, −4.2). You look for the turn R that brings the plan as close as possible to the meadow, in the sum of squares.
+**9.** *The plan without a north arrow.* In an archive lies an old plan of a castle ruin. Three corner stones can still be found in the meadow. Take the mean of the three as the origin, on the plan and in the meadow. Then the plan has, in metres, the points (5, 0), (−5, 5), (0, −5). In the meadow, with x to the east, they lie at (4.2, 2.9), (−7.1, 1.3), (2.9, −4.2). You look for the turn R that brings the plan as close as possible to the meadow, in the sum of squares.
 
 - (a) Show that you must make the sum of all $$\mathbf q_i\cdot R\mathbf p_i$$ as large as possible, with **p** from the plan and **q** from the meadow.
 - (b) Let H be the sum of the tables $$\mathbf p_i\mathbf q_i^{\mathsf T}$$. Calculate H. Show for a turn by φ that the sum in (a) is $$(H_{11} + H_{22})\cos\varphi + (H_{12} - H_{21})\sin\varphi$$. Find φ.
 - (c) In general the answer is $$R = VU^{\mathsf T}$$, if $$H = U\Sigma V^{\mathsf T}$$. Why? (It is enough to look at the diagonal of a suitable product.)
-- (d) Somebody has scanned the plan from the back, so all x have the wrong sign. The formula in (c) still gives a perfect result. Why is that a disaster? How do you notice?
+- (d) Somebody has scanned the plan from the back, so all x have the wrong sign. The formula in (c) still gives a perfect result. Why is that dangerous? How do you notice?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -659,9 +659,9 @@ $$H = \begin{pmatrix} 56.5 & 8 \\ -50 & 27.5 \end{pmatrix}$$
 
 With R**p** = (cos φ · p₁ − sin φ · p₂, sin φ · p₁ + cos φ · p₂) the dot product with **q** is cos φ · (p₁q₁ + p₂q₂) + sin φ · (p₁q₂ − p₂q₁). Add up over the three stones, and the formula is there: 84 cos φ + 58 sin φ. It is largest in the direction of the arrow (84, 58): tan φ = 58/84, so **φ = 34.6°**, counterclockwise.
 
-(c) The sum in (a) is the sum of the diagonal of RH. (Entry i of the diagonal of RH collects just these products.) That of $$RU\Sigma V^{\mathsf T}$$ is the same as that of $$V^{\mathsf T}RU\,\Sigma$$. *Moving a factor to the other end does not change the sum of the diagonal, as lesson 12.16 will show.* Now $$V^{\mathsf T}RU$$ is an orthogonal matrix, so its entries are at most 1. So the sum is at most σ₁ + σ₂. It gets there if the product is I, that is for $$R = VU^{\mathsf T}$$.
+(c) The sum in (a) is the sum of the diagonal of RH. (Take one stone. On the diagonal of $$R\mathbf p\,\mathbf q^{\mathsf T}$$ stand the products of R**p** and **q** place by place, so their sum is **q** · R**p**. And RH is the sum of these tables over the stones.) That of $$RU\Sigma V^{\mathsf T}$$ is the same as that of $$V^{\mathsf T}RU\,\Sigma$$. *Moving a factor to the other end does not change the sum of the diagonal, as lesson 12.16 will show.* Now $$V^{\mathsf T}RU$$ is an orthogonal matrix, so its entries are at most 1. So the sum is at most σ₁ + σ₂. It gets there if the product is I, that is for $$R = VU^{\mathsf T}$$.
 
-(d) The best orthogonal matrix is then a *mirror*. The program lays the plan upside down and reports that everything fits. On the meadow nobody can turn over the castle, and the digging starts at the wrong place. *How to notice:* det R = −1 in place of 1. You must look at the determinant every time. If only turns are allowed, the best sum is σ₁ − σ₂, and here the misfit rises from 0.04 to 102 square metres. That is a clear sign that something is wrong with the plan.
+(d) The best orthogonal matrix is then a *mirror*. It undoes the mistake of the scan, so each point that is sent through R even lands where it belongs. But you asked for a turn, and the program only reports that everything fits. *Nobody learns that the scan is the wrong way round.* Whoever now reads an angle off R, or lays the printed plan on the meadow and turns it, starts to dig in the wrong place. *How to notice:* det R = −1 in place of 1. You must look at the determinant every time. If only turns are allowed, the best sum is σ₁ − σ₂, and here the misfit rises from 0.04 to 102 square metres. That is a clear sign that something is wrong with the plan.
 
 **Check.** The largest value √(84² + 58²) = 102.08. All squares: 100 + 104.2 − 2 · 102.08 = 0.04, so about 12 centimetres per stone ✓.
 
@@ -708,7 +708,7 @@ This is really how it works. Modern Wi-Fi and mobile phones measure H many times
 
 - (a) Get R and S from U, Σ and V.
 - (b) Calculate both for the slab of the opening.
-- (c) For two letters there is a short way. S = $$R^{\mathsf T}M$$ must be symmetric. For M with the rows (a, b), (c, d) show that tan φ = (c − b)/(a + d).
+- (c) For two letters there is a short way, if the determinant of M is positive. Then R is a real turn, by an angle φ. S = $$R^{\mathsf T}M$$ must be symmetric. For M with the rows (a, b), (c, d) show that tan φ = (c − b)/(a + d).
 - (d) Test it on the pack of cards.
 
 <details class="check" markdown="1">
@@ -722,7 +722,7 @@ $$\begin{aligned} S &= \begin{pmatrix} 1.28 + 0.18 & 0.96 - 0.24 \\ 0.96 - 0.24 
 
 R turns from (0.8, 0.6) to (0.6, 0.8), so by 53.13° − 36.87° = **16.26°**.
 
-(c) With R**e**₁ = (cos φ, sin φ) and R**e**₂ = (−sin φ, cos φ) the table $$R^{\mathsf T}M$$ has b cos φ + d sin φ at the top right and −a sin φ + c cos φ at the bottom left. They are equal if (a + d) sin φ = (c − b) cos φ ✓.
+(c) With R**e**₁ = (cos φ, sin φ) and R**e**₂ = (−sin φ, cos φ) the table $$R^{\mathsf T}M$$ has b cos φ + d sin φ at the top right and −a sin φ + c cos φ at the bottom left. They are equal if (a + d) sin φ = (c − b) cos φ ✓. *Two angles have this tangent, half a turn apart.* Take the one for which (cos φ, sin φ) points the same way as (a + d, c − b). The other one gives −S, and that turns every arrow of S round.
 
 (d) tan φ = (0 − 1)/(1 + 1) = −½, so −26.6° ✓. *That is the hidden turn of Example 1.*
 
@@ -781,7 +781,7 @@ So never judge by the determinant, nor by the eigenvalues of an unsymmetric tabl
 
 (d) Then all x are nearly 0, and y = wx has no useful w. A slope cannot describe a vertical line. An arrow **n** has no such trouble. It also gives the same wall after every turn of the robot, and the recipe with the errors in y does not.
 
-(e) For a line with the direction **n** and any shift c the sum of (**p** · **n** − c)² is smallest if c is the mean of the shadows. And that is the shadow of the mean. So the mean lies on the line.
+(e) Take a line with the unit arrow **n** across it, shifted by c. Its points are those with **x** · **n** = c. The sum of (**p** · **n** − c)² is smallest if c is the mean of the shadows. And that is the shadow of the mean. So the mean lies on the line.
 
 This is called *total least squares*. It fits walls and floors in rooms, tracks of particles, and planes through clouds of points. But it stands on the assumption that the errors are equally large in both directions. If x is a time and y a temperature, "at a right angle" means nothing (Example 3).
 
@@ -805,7 +805,7 @@ with the "scalar product" (α, β) = $$\sum_{ij}\alpha_{ij}\beta_{ij}$$, that is
 
 > This amounts to requiring a least-squares solution of the approximation problem, every element of the given matrix being given equal weight.
 
-*The last seven words are the small print of the whole method.* The trout farmer has not read them.
+*The last ten words are the small print of the whole method.* The trout farmer has not read them.
 
 **The translation.** Their letters differ from those of today.
 
@@ -836,7 +836,7 @@ Then they say that the solution is unique unless $$\lambda_r = \lambda_{r+1}$$, 
 | 1 | 90.4 | 284.7 · √(2/3) = 232.5 |
 | 2 | 9 | 284.7 · √(1/3) = 164.4 |
 
-The bound holds, but it is far away. It would be reached if all three multipliers were equal. *So you can use it as a measure:* the further below the bound you are, the more order there is in the table. For random numbers you come close to it.
+The bound holds, but it is far away. It would be reached if all three multipliers were equal. *So you can use it as a measure:* the further below the bound you are, the more order there is in the table. But be careful with small tables. Chance numbers around 0 come close to the bound only in a long table, say with 10 columns and 1,000 rows. With three rows and three columns they reach on average only about 60 per cent of it for r = 1, and 24 per cent for r = 2. So compare with chance numbers in a table of the same shape before you speak of order. (The kiosks have 39 and 5 per cent.)
 
 **Work it.** (a) Prove the bound. When exactly is it reached? (b) A little later the authors write that if β is the best approximation to α, then ββ′ is also the best approximation (of the same rank) to αα′, and: "This is not surprising, but requires proof; the proof is readily supplied from the foregoing results." Supply it. (c) To find the minimum, they change u and U by tiny amounts and demand that the distance does not change to first order. This leads them to all the tables that you get by keeping *any* r multipliers. How many are there for the kiosks with r = 1, and how far away is each? What kind of places are the others: hollows, summits or saddles? (d) About eigenvalues and multipliers the paper says: "for a general square matrix, there is no simple relation between the two". You know at least two relations. Which?
 
@@ -845,7 +845,7 @@ The bound holds, but it is far away. It would be reached if all three multiplier
 
 (a) Sort $$\lambda_1 \ge \dots \ge \lambda_R$$. The mean of the squares of the R − r smallest ones is at most the mean of all R squares, $$l^2/R$$. So $$x^2 \le (R - r)\,l^2/R = l^2(1 - r/R)$$ ✓. It is reached exactly when all multipliers that are not 0 are equal.
 
-(b) $$\alpha\alpha' = u'\lambda\lambda'u$$. The multipliers of αα′ are the squares $$\lambda_i^2$$, with the same arrows on both sides. *Squares of numbers that are not negative keep their order.* So the r largest of αα′ belong to the r largest of α. If you keep just these, you get $$u'\mu\mu'u = \beta\beta'$$ ✓.
+(b) $$\alpha\alpha' = u'\lambda\lambda'u$$. The multipliers of αα′ are the squares $$\lambda_i^2$$, with the same arrows on both sides. *Squares of numbers that are not negative keep their order.* So the r largest of αα′ belong to the r largest of α. Let μ be λ with zeros in place of all but the r largest, so $$\beta = u'\mu U$$. If you keep just these in αα′, you get $$u'\mu\mu'u = \beta\beta'$$ ✓.
 
 (c) Three. If you keep 270, the distance is 90.4. If you keep 90, it is √(270² + 9²) = 270.1. If you keep 9, it is √(270² + 90²) = 284.6. The two others are **saddles**. Turn the layer of 90 a little towards that of 270: the distance falls. Make its σ a little larger or smaller: the distance grows. So up in one direction and down in another. *"An obvious solution", the paper says, and takes the largest. That is right. But the equations alone would not have told you.* You must compare the candidates.
 

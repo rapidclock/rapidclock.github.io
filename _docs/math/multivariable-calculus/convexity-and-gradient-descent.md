@@ -65,7 +65,7 @@ $$k = \frac{2}{\lambda_{\min} + \lambda_{\max}}, \qquad \text{factor} = \frac{\k
 
 where κ = $$\lambda_{\max}$$/$$\lambda_{\min}$$ is the condition number, as in lesson 12.14. For the telescope: k = 2/10 = 0.2 and the factor 0.8. So the second night had the best step of all.
 
-How many steps does it take until the error is a thousandth?
+How many steps does it take until the error is a thousandth? (The error is here the distance from the best place, and so it is in Problems 1, 2 and 8. The blur is made of squares, so it is down to a thousandth after half as many steps.)
 
 | κ | factor | steps |
 | --- | --- | --- |
@@ -166,11 +166,11 @@ Every example is worked in the same four moves: **Asked**, **Plan**, **Work**, *
 
 ### Example 1: One line, and four clocks
 
-Somebody counts the stork nests in a village: 4, 7, 8, 11 and 15 in the years 2021 to 2025. A program is to fit the line u + v · t by gradient descent. The error is half the mean of the squared gaps:
+Somebody counts the stork nests in a village: 4, 7, 8, 11 and 15 in the years 2021 to 2025. A program is to fit the line u + v · t by gradient descent. What is to become small is half the mean of the squared gaps:
 
 $$E(u, v) = \tfrac12\ \text{mean of}\ (u + v\,t - y)^2$$
 
-**Asked.** How many steps are needed until the error is a thousandth, if t is the year, 2021 to 2025? And if t runs from 1 to 5? Or from −2 to 2?
+**Asked.** How many steps are needed until the distance of (u, v) from the best place is a thousandth of what it was, if t is the year, 2021 to 2025? And if t runs from 1 to 5? Or from −2 to 2?
 
 **Plan.** Find the Hessian. Its eigenvalues give the condition number, and this gives the number of steps.
 
@@ -194,7 +194,7 @@ The counts of the nests do not appear in it. *Only the clock decides about the v
 
 *Clock D: t = −2 to 2, divided by √2.* Now the mean of the squares is 1 and H = I. One step with k = 1, and you are there.
 
-**Close.** The line is the same in all four cases: 9 nests in the middle year and 2.6 more each year. Only the letters are different. With clock A, u is the number of nests in the year 0, two thousand years away from the data. The smallest change of the slope moves it by thousands. *This is what makes the valley long: a letter that asks about a place far from the data.* So before each such search, subtract the mean from every column of the data and divide by the spread. It costs two lines and here saves eleven months.
+**Close.** The line is the same in all four cases: 9 nests in the middle year and 2.6 more each year. Only the letters are different. With clock A, u is the number of nests in the year 0, two thousand years away from the data. If the slope changes by only 0.1, the number for the year 0 moves by 202. *This is what makes the valley long: a letter that asks about a place far from the data.* So before each such search, subtract the mean from every column of the data and divide by the spread. It costs two lines and here saves eleven months.
 
 {% include figure.html name="gd-clocks" caption="The lines of equal error for clock B (left) and clock D (right), with the way of the search. On the left the path jumps to and fro across the narrow valley and hardly moves along it. On the right it takes one step." %}
 
@@ -259,7 +259,7 @@ $$\begin{aligned} (4, 3) &\to (-6,\, -4.5) \\[2pt] &\to (27.75,\, 20.81) \\[2pt]
 
 **What went wrong.** The bend at the *goal* says how the last steps go. For the first ones, the bend *on the way* counts. In the direction outwards it is 3(x² + y²), and at (4, 3) this is 75. There, 2/75 = 0.027 is the limit that is always safe, and 0.1 is far above it. In fact, k = 0.1 works for all starts inside the circle x² + y² < 20 and for none outside. (4, 1) is all right with 17, and (4, 3) is not.
 
-**How to notice.** The error rises from one step to the next. Watch E, not the place. A single rise may be harmless, but rising twice in a row by growing amounts is the beginning of the end. And ask of each test: did it start as far away as the real case?
+**How to notice.** The error rises from one step to the next. Watch E, not the place. A single rise may be harmless, but rising twice in a row by growing amounts is a clear warning. On a landscape with fixed bends it is the beginning of the end. (Where the bends change, the search may still save itself. The paper below shows such a case.) And ask of each test: did it start as far away as the real case?
 
 **The right way.** Try, look, and halve if necessary. At (4, 3), E is ¼ · 25² = 156. With k = 0.1 you come to (−6, −4.5) with E = 791. Worse, so go back and halve: k = 0.05 has the factor 1 − 1.25 = −0.25 and leads to (−1, −0.75), with E = 0.61. Accepted.
 
@@ -267,7 +267,7 @@ $$\begin{aligned} (4, 3) &\to (-6,\, -4.5) \\[2pt] &\to (27.75,\, 20.81) \\[2pt]
 
 ## What people get wrong
 
-**Looking at the size of the steps to judge the progress.** In a long valley the steps get small far away from the goal. *How to notice:* the program stops because "nothing changes any more". Then try a start from another side. If it stops somewhere else, neither place was the goal.
+**Looking at the size of the steps to judge the progress.** In a long valley the steps get small far away from the goal. *How to notice:* the program stops because "nothing changes any more". Then try a start from another side. If it stops somewhere else, then stopping does not prove that you have arrived. Compare the two values, and look at the size of the gradient at both places.
 
 **Making the step smaller whenever something goes wrong.** A smaller k cures growing zigzags. It does not cure slowness, wrong valleys or wrong gradients. *How to notice:* with half the step, the same thing happens in twice as many steps.
 
@@ -361,7 +361,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 **4.** True or false? Give a reason or a counterexample.
 
-- (a) If the value rises in a step, k was above 2/$$\lambda_{\max}$$.
+- (a) On a landscape with the same bends everywhere: if the value rises in a step, k was above 2/$$\lambda_{\max}$$.
 - (b) If the value falls in every step, k was well chosen.
 - (c) If f and g are convex, then f · g is convex.
 - (d) A convex function has exactly one lowest place.
@@ -390,7 +390,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 - (a) Write the new price. By which factor does the distance from the right price, 80, change?
 - (b) What was the factor for k = 0.4? Which k reaches 80 in one month?
-- (c) From which k on does the price run away? Follow k = 2 from p = 70 for three months.
+- (c) Above which k does the price run away? Follow k = 2 from p = 70 for three months.
 - (d) A third workshop is built, and now 2p machines are made. Nobody tells the company, and it keeps k = 1.2. What happens?
 
 <details class="check" markdown="1">
@@ -400,13 +400,13 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (b) 1 − 0.5 = 0.5: the distance is halved, as we saw. For k = 0.8 the factor is 0.
 
-(c) From k = 2/1.25 = 1.6 on. With k = 2 the factor is −1.5: the distances are −10, 15, −22.5, 33.75, so the prices are 70, 95, 57.5, 113.75.
+(c) For each k above 2/1.25 = 1.6. (At 1.6 exactly the factor is −1, and the price swings for ever.) With k = 2 the factor is −1.5: the distances are −10, 15, −22.5, 33.75, so the prices are 70, 95, 57.5, 113.75.
 
 (d) The factor was 1 − 1.5 = −0.5, a safe zigzag. Now it is 1 − 1.2 · 2 = −1.4, and the price runs away. *The workshops answer more strongly than before, and a rule that was tested becomes too strong.* This happens in real markets, and in each control system in which a part is exchanged for a stronger one.
 
 **Check.** From 70: 100 − 87.5 = 12.5 missing, times 2 is 25, so 95. ✓
 
-**Answer:** (a) 1 − 1.25k. (b) 0.5; k = 0.8. (c) From 1.6 on; 70, 95, 57.5, 113.75. (d) The factor is −1.4, and the price runs away.
+**Answer:** (a) 1 − 1.25k. (b) 0.5; k = 0.8. (c) Above 1.6; 70, 95, 57.5, 113.75. (d) The factor is −1.4, and the price runs away.
 
 </details>
 
@@ -456,7 +456,7 @@ $$\begin{aligned} E = {}&\tfrac12\left[(u - 6)^2 + (v - 16)^2 + (w - 2)^2\right]
 
 (c) H has the rows (2, −1, 0), (−1, 3, −1), (0, −1, 2). H(1, 1, 1) = (1, 1, 1), bend 1. H(1, 0, −1) = (2, 0, −2), bend 2. H(1, −2, 1) = (4, −8, 4), bend 4. So k < ½, and the best is 2/(1 + 4) = 0.4, with the factor 0.6.
 
-(d) The readings are 8 · (1, 1, 1) + 2 · (1, 0, −1) − 4 · (1, −2, 1). The solution divides each part by its bend: 8, 1 and −1. *The mean stays, the slope is halved, and the zigzag keeps only a quarter.* The bend 4 belongs to the pattern that goes up and down the most. Such a filter lets slow changes pass and weakens fast ones. In Stage 17 you meet it with waves.
+(d) The readings are 8 · (1, 1, 1) + 2 · (1, 0, −1) − 4 · (1, −2, 1). The system in (b) says: H times (u, v, w) is the list of the readings. H multiplies each part by its bend. So the solution has each part of the readings *divided* by its bend: 8/1, 2/2 and −4/4, that is 8, 1 and −1. *The mean stays, the slope is halved, and the zigzag keeps only a quarter.* The bend 4 belongs to the pattern that goes up and down the most. Such a filter lets slow changes pass and weakens fast ones. In Stage 17 you meet it with waves.
 
 **Check.** 8 + 1 − 1 = 8, 8 + 0 + 2 = 10, 8 − 1 − 1 = 6. ✓
 
@@ -504,7 +504,7 @@ Here d₁ and d₂ are the distances of **p** from the buoys.
 
 (a) (0, 4) and (0, −4), since √(9 + 16) = 5. In the middle of the string, at (0, 0), E = (3 − 5)² + (3 − 5)² = 8. That is above the string, which is at 0.
 
-(b) The x-axis is a mirror for E. On it, the gradient has no part across it, so no path crosses it with small steps. From (1, 1) the search ends at (0, 4), and from (1, −0.1) at (0, −4). The start decides.
+(b) The x-axis is a mirror for E. On it, the gradient has no part across it, so no path crosses it with small steps. And above the axis there is only one flat place. The gradient is built from the two arrows of length 1 that point away from the buoys, with the factors 2(d₁ − 5) and 2(d₂ − 5). Off the axis these arrows do not lie on one line, so they cancel only if both factors are 0. That is the place with d₁ = d₂ = 5. From (1, 1) the search ends at (0, 4), and from (1, −0.1) at (0, −4). The start decides.
 
 (c) It stays on the x-axis for ever and comes to (0, 0), with E = 8. This is a saddle: a lowest place along the axis, a highest one across it. With an exact zero it never leaves. With rounding errors it would, at some time.
 
@@ -628,7 +628,7 @@ $$H = \begin{pmatrix} y^2 & xy \\ xy & x^2 \end{pmatrix} = \begin{pmatrix} y \\ 
 
 It has rank 1. Along (y, x), across the valley, the bend is x² + y². Along (x, −y), in the direction of the valley, it is 0.
 
-(c) The bend has to be at most 2/k, otherwise each small error grows. For k = 0.25: x² + y² ≤ 8. For k = 0.2: x² + y² ≤ 10. For example, (3, ⅓) has 9.11. With k = 0.2 the search can stay there, and with k = 0.25 it cannot. *A larger step does not only change how quickly you arrive. It decides at which places you can arrive.*
+(c) The bend has to be at most 2/k, otherwise each small error grows. (A start exactly on the hyperbola stays there for every k. Such lucky hits are left aside here.) For k = 0.25: x² + y² ≤ 8. For k = 0.2: x² + y² ≤ 10. For example, (3, ⅓) has 9.11. With k = 0.2 the search can stay there, and with k = 0.25 it cannot. *A larger step does not only change how quickly you arrive. It decides at which places you can arrive.*
 
 (d) On the hyperbola, x² + y² is smallest at (1, 1) and (−1, −1), where it is 2 (lesson 5.10: x² + y² ≥ 2xy). So for 2/k < 2, k > 1, no place is left.
 
@@ -689,7 +689,7 @@ So the training lives for thousands of steps on exactly the edge that you have c
 
 (b) xy − 1 = −0.1. So x = 3 + 0.25 · 0.1 · 0.3 = 3.0075 and y = 0.3 + 0.25 · 0.1 · 3 = 0.375. Then xy − 1 = 0.1278, which gives x = 2.9955 and y = 0.2789. Then xy − 1 = −0.1645, and x = 3.0070, y = 0.4021. The gap grows and changes its sign each time: −0.1, 0.128, −0.165, 0.209.
 
-(c) Look at x² − y². One step multiplies it by 1 − k²(xy − 1)²: write out (x − kry)² − (y − krx)² with r = xy − 1, and the mixed terms cancel. This factor is a little less than 1. *Each swing makes x² − y² smaller,* and the larger the swing, the more. So the search slides along the valley to places where x and y are more alike. There the bend x² + y² is smaller. When it is below 8, the swings die out, and the search comes to rest: at (2.55, 0.39), with the bend 6.66.
+(c) Look at x² − y². One step multiplies it by 1 − k²(xy − 1)²: write out (x − kry)² − (y − krx)² with r = xy − 1, and the mixed terms cancel. This factor is a little less than 1. *Each swing makes x² − y² smaller,* and the larger the swing, the more. So the search slides along the valley to places where x and y are more alike. There the bend x² + y² is smaller, because (x² + y²)² = (x² − y²)² + 4x²y², and in the valley the last term stays near 4. When it is below 8, the swings die out, and the search comes to rest: at (2.55, 0.39), with the bend 6.66.
 
 *The error along the steep direction itself pushes the search away from the steep region.* In 2022 Damian, Nichani and Lee showed that something similar goes on in large networks, and called it self-stabilization.
 

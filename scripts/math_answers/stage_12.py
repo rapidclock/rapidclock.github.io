@@ -200,7 +200,7 @@ def _(a):
     kim, lou, mx = (9, 6, 9, 5, 6), (5, 8, 6, 9, 7), (4, 3, 4, 2, 2)
     low = lambda t: _rest(t, (1,) * 5)
     gap = lambda s, t: _len([z - y for z, y in zip(s, t)])
-    a(10, low(kim) == (2, -1, 2, -2, -1) and low(lou) == (-2, 1, -1, 2, 0) and low(mx) == (1, 0, 1, -1, -1) and _dot(kim, lou) == 234 and _all([(234 / math.sqrt(259 * 255), "0.911"), (gap(kim, lou), "6.8"), (gap(kim, mx), "9.2"), (-11 / math.sqrt(140), "-0.93"), (7 / math.sqrt(56), "0.94")]) and _dot(low(kim), low(lou)) == -11 and _dot(low(kim), low(mx)) == 7, says="(a) Yes. (b) Their taste is opposite; positive lists always look alike. (c) −0.93 and 0.94. (d) If the level is what you want to know, or if there is nothing left.")
+    a(10, low(kim) == (2, -1, 2, -2, -1) and low(lou) == (-2, 1, -1, 2, 0) and low(mx) == (1, 0, 1, -1, -1) and _dot(kim, lou) == 234 and _all([(234 / math.sqrt(259 * 255), "0.911"), (gap(kim, lou), "6.8"), (gap(kim, mx), "9.2"), (-11 / math.sqrt(140), "-0.93"), (7 / math.sqrt(56), "0.94")]) and _dot(low(kim), low(lou)) == -11 and _dot(low(kim), low(mx)) == 7, says="(a) Yes. (b) Their taste is opposite; lists of positive numbers of similar size look alike even then. (c) −0.93 and 0.94. (d) If the level is what you want to know, or if there is nothing left.")
     km, lt = (120, 310, 80, 240), (7.6, 18.9, 5.6, 14.9)
     each = [t / s for s, t in zip(km, lt)]
     a(11, _dot(km, km) == 174500 and _all([(_dot(km, lt), "10795"), (100 * sum(lt) / sum(km), "6.27"), (100 * sum(each) / 4, "6.41"), (100 * _dot(km, lt) / _dot(km, km), "6.19")]) and _all(list(zip((100 * e for e in each), ("6.33", "6.10", "7.00", "6.21")))), says="(a) 6.27, 6.41 and 6.19. (b) Smallest sum of squared errors. (c) Orthogonal to the list of ones, and to x. (d) The first. The second counts the short trip as much as the long ones.")
@@ -460,7 +460,7 @@ def _(a):
     T = ((1, 1, 0), (1, 0, 0), (1, 1, 1), (0, 1, 1))
     a(10, _times(_flip(T), T) == ((3, 2, 1), (2, 3, 2), (1, 2, 2)) and _times(T, _flip(T))[0] == (2, 1, 2, 1) and sum(map(sum, T)) == 8, says="(a) The matrix above. (b) Common species of two places; (2, 1, 2, 1). (c) The first holds in the data (2 of 2), the second does not (2 of 3). (d) It suggests goods; together does not mean because.")
     mirror = lambda t: ((math.cos(math.radians(2 * t)), math.sin(math.radians(2 * t))), (math.sin(math.radians(2 * t)), -math.cos(math.radians(2 * t))))
-    a(11, all(_near(sum(_times(mirror(t), mirror(u)), ()), sum(_turn(2 * (t - u)), ()), 1e-9) for t, u in ((90, 0), (117, 27), (70, 25), (33, 33), (10, 80))) and _near(sum(_turn(180), ()), (-1, 0, 0, -1), 1e-9), says="(a) A turn by 2(θ − φ). (b) Back where it came from; no. (c) The direction does not change. (d) By 90°; errors of the mounting cancel. (e) No, except at 90°.")
+    a(11, all(_near(sum(_times(mirror(t), mirror(u)), ()), sum(_turn(2 * (t - u)), ()), 1e-9) for t, u in ((90, 0), (117, 27), (70, 25), (33, 33), (10, 80))) and _near(sum(_turn(180), ()), (-1, 0, 0, -1), 1e-9), says="(a) A turn by 2(θ − φ). (b) Back where it came from; no. (c) The direction does not change. (d) By 90°; errors of the mounting cancel. (e) No, except at 90° and for parallel mirrors.")
     net = lambda x: max(x, 0) + max(-x, 0)
     W1, W2, b1, b2 = ((2, 1), (1, -1)), ((1, 3), (0, -1)), (4, -2), (1, 5)
     two = lambda x: _mix((1, 1), (_apply(W2, _mix((1, 1), (_apply(W1, x), b1))), b2))
@@ -736,7 +736,7 @@ def _(a):
     a(6, _all([(10000 / (5 * 4.33), "462"), (_len((2.5, 4.33)), "5.00"), (10000 / 19, "526"), (_len(u), "4.12"), (_len(v), "5.10")]) and _det((u, v)) == 19 and _less(u, v) == (3, -4) and _det(((5, 6), (9, 7))) == -19 and _det(((5, 6), (3, -4))) == -38 and _mix((1, 1), (u, v)) == (5, 6) and _mix((2, 1), (u, v)) == (9, 7) and _mix((2, -1), ((5, 6), (9, 7))) == v and rounds_to(462 / 400 * 100 - 100, "15"), says="(a) 400. (b) 5.00 m, 462. (c) 526, 4.12 m. (d) Yes; no, that one misses half of the trees.")
     p, q, r = (1, 1, 1), (1, -1, -1), (-1, 1, -1)
     down = lambda w: (w[0], w[1], -w[2])
-    a(7, _det((p, q, r)) == 4 and _det((q, p, r)) == -4 == _det(tuple(map(down, (p, q, r)))) == _det((p, q, (-1, -1, 1))) and _mix((-1, -1, -1), (p, q, r)) == (-1, -1, 1), says="(a) 4. (b) Stays; becomes −4. (c) −4, the wrong smell. (d) A wrong position in the file.")
+    a(7, _det((p, q, r)) == 4 and _det((q, p, r)) == -4 == _det(tuple(map(down, (p, q, r)))) == _det((p, q, (-1, -1, 1))) and _mix((-1, -1, -1), (p, q, r)) == (-1, -1, 1), says="(a) 4. (b) Stays; becomes −4. (c) −4, the wrong smell. (d) Other units, or, if the lengths are as usual, a wrong position in the file.")
     glass, gap = ((1, 0), (F(-1, 100), 1)), ((1, 100), (0, 1))
     a(8, _det(glass) == _det(gap) == 1 == _det(_times(gap, glass)) and _times(gap, glass) == ((0, 100), (F(-1, 100), 1)) and _all([(50 * 0.0093, "0.465"), (100 * 0.0093, "0.93"), (0.465 / 2, "0.2325")]) and abs((50 / 0.93) ** 2 - 2890) < 5 and abs((50 / 0.2325) ** 2 - 46250) < 10 and abs(46000 / 400000 - 1 / 9) < 0.01, says="(a) 1 each time. (b) 0.465; 0.93 mm. (c) 2,890. (d) At least 0.23 mm, at most 46,000 times. (e) No.")
     market = lambda a_, d, s, t: _family([(d, 1, a_), (s, -1, s * t)])[0]
@@ -1528,7 +1528,7 @@ def _(a):
     second = _sigmas(((0.31, 0.20), (0.22, 0.18)))
     a(7, _apply(ray, (1, 20)) == (F(607, 100), F(382, 100)) and _det(ray) == F(612, 10000) and rounds_to(r[0], "0.772") and rounds_to(r[1], "0.079") and 9.5 < r[0] / r[1] < 10 and rounds_to(float(wrong[0]), "0.147") and rounds_to(float(wrong[1]), "-0.29") and rounds_to(2 / 6.07, "0.3") and rounds_to(2 / 3.82, "0.5") and rounds_to(second[0], "0.465") and rounds_to(second[1], "0.025") and 3 < r[1] / second[1] < 3.2 and rounds_to(100 * math.hypot(*map(float, wrong)) / math.hypot(1, 20), "1.6") and rounds_to(0.2205 / math.hypot(0.491, 0.2205), "0.41"), says="In this direction the machine is nearly blind.")
     rest = math.pi ** 2 / 6 - sum(1 / k ** 2 for k in range(1, 51))
-    a(8, 50 * 5001 == 250050 and rounds_to(100 * 250050 / 6e6, "4.2") and _rank(((0, 1, 0), (1, 0, 1), (0, 1, 0))) == 2 and 50 * 201 > 10 ** 4 and rounds_to(100 * math.sqrt(0.5), "71") and rounds_to(rest, "0.0198") and rounds_to(1 / 50.5, "0.0198") and rounds_to(100 * rest * 6 / math.pi ** 2, "1.2") and rounds_to(100 * math.sqrt(rest * 6 / math.pi ** 2), "11"), says="*71 per cent of the line is still missing*")
+    a(8, 50 * 5001 == 250050 and rounds_to(100 * 250050 / 6e6, "4.2") and _rank(((0, 1, 0), (1, 0, 1), (0, 1, 0))) == 2 and 50 * 201 > 10 ** 4 and rounds_to(100 * math.sqrt(0.5), "71") and rounds_to(rest, "0.0198") and rounds_to(1 / 50.5, "0.0198") and rounds_to(100 * rest * 6 / math.pi ** 2, "1.2") and rounds_to(100 * math.sqrt(rest * 6 / math.pi ** 2), "11"), says="*The distance is still 71 per cent of the whole length*")
     plan, stones = ((5, 0), (-5, 5), (0, -5)), ((t(42), t(29)), (t(-71), t(13)), (t(29), t(-42)))
     H = tuple(tuple(sum(p[i] * q[j] for p, q in zip(plan, stones)) for j in range(2)) for i in range(2))
     turn = math.degrees(math.atan2(H[0][1] - H[1][0], H[0][0] + H[1][1]))
@@ -1684,7 +1684,7 @@ def _(a):
     share = _apply(_inverse(legs), (1, 6, 3))
     guest = _apply(_inverse(legs), (1, 12, 6))
     area = lambda p, q, r: abs(F(_det(((q[0] - p[0], q[1] - p[1]), (r[0] - p[0], r[1] - p[1]))), 2))
-    a(2, tuple(480 * v for v in share) == (168, 216, 96) and tuple(80 * v for v in guest) == (-24, 72, 32) and tuple(480 * v + 80 * w for v, w in zip(share, guest)) == (144, 288, 128) and 168 / F(3, 10) == 560 and area((0, 0), (12, 0), (6, 3)) == 18 and area((0, 0), (12, 0), (3, 15)) == 90 and share[2] == F(18, 90), says="(b) 168, 216, 96 kg. (c) 144, 288, 128 kg, it does not tip. (d) They are equal, by Cramer's rule. (e) The share of each single leg.")
+    a(2, tuple(480 * v for v in share) == (168, 216, 96) and tuple(80 * v for v in guest) == (-24, 72, 32) and tuple(480 * v + 80 * w for v, w in zip(share, guest)) == (144, 288, 128) and 168 / F(3, 10) == 560 and area((0, 0), (12, 0), (6, 3)) == 18 and area((0, 0), (12, 0), (3, 15)) == 90 and share[2] == F(18, 90), says="(b) 168, 216, 96 kg. (c) 144, 288, 128 kg, it does not tip. (d) The share of C is the quotient of the two areas, by Cramer's rule. (e) The share of each single leg.")
     # 3 mattress
     X, Y, Z = ((1, 0, 0), (0, -1, 0), (0, 0, -1)), ((-1, 0, 0), (0, 1, 0), (0, 0, -1)), ((-1, 0, 0), (0, -1, 0), (0, 0, 1))
     quarter = ((0, -1, 0), (1, 0, 0), (0, 0, 1))
@@ -1699,7 +1699,7 @@ def _(a):
     t = lambda v: F(v, 10)
     D = ((t(12), t(8)), (t(3), t(14)))
     six = _apply(_power(D, 6), (1, 1))
-    a(4, _own(D, t(18), (4, 3)) and _own(D, t(8), (2, -1)) and rounds_to(float(six[0]), "40.8") and rounds_to(float(six[1]), "30.6") and rounds_to(1.8**6, "34.01") and rounds_to(0.8**6, "0.26") and rounds_to(0.8 / 1.8, "0.44") and _mix((t(3), t(-1)), ((4, 3), (2, -1))) == (1, 1) and all(_mix((F(x + 2 * y, 10), F(3 * x - 4 * y, 10)), ((4, 3), (2, -1))) == (x, y) for x, y in ((1, 0), (0, 1), (5, 2))), says="(a) 1.5 and 2.2. (b) 1.8 with (4, 3), 0.8 with (2, −1). (c) About 40.8 and 30.6. (d) 4 to 3, the deviation shrinks by 0.44 a week. (e) No, and no.")
+    a(4, _own(D, t(18), (4, 3)) and _own(D, t(8), (2, -1)) and rounds_to(float(six[0]), "40.8") and rounds_to(float(six[1]), "30.6") and rounds_to(1.8**6, "34.01") and rounds_to(0.8**6, "0.26") and rounds_to(0.8 / 1.8, "0.44") and _mix((t(3), t(-1)), ((4, 3), (2, -1))) == (1, 1) and all(_mix((F(x + 2 * y, 10), F(3 * x - 4 * y, 10)), ((4, 3), (2, -1))) == (x, y) for x, y in ((1, 0), (0, 1), (5, 2))), says="(a) 1.5 and 2.2. (b) 1.8 with (4, 3), 0.8 with (2, −1). (c) About 40.8 and 30.6. (d) 4 to 3, and the deviation is multiplied by 0.44 each week. (e) No, and no.")
     # 5 debts
     M = ((-1, 0, 1, 0, 1), (1, -1, 0, 0, 0), (0, 1, -1, -1, 0), (0, 0, 0, 1, -1))
     owed = (30, 50, 20, 15, 40)

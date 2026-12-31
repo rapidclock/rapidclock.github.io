@@ -163,7 +163,7 @@ $$1 + \frac13 - \frac12 + \frac15 + \frac17 - \frac14 + \dots$$
 
 No number is left out, and none is used twice. Each will have its turn. But the partial sums now close in on 1.040. And if you take one positive number and then *four* negative ones, they close in on 0. Try it:
 
-{% include viz.html type="function-plot" family="riffle" caption="The terms are always the same: 1, 1/3, 1/5, … with plus and 1/2, 1/4, 1/6, … with minus. Choose how many of each kind are taken in every round." %}
+{% include viz.html type="function-plot" family="shares" caption="The terms are always the same: 1, 1/3, 1/5, … with plus and 1/2, 1/4, 1/6, … with minus. Choose how many of each kind are taken in every round." %}
 
 How can the order change a sum? Look at the two heaps from which you take. All positive terms together, 1 + ⅓ + ⅕ + …, have no end. All negative terms together have none either. The sum is a race between endless income and endless debt, and what you have at any moment depends on how *fast* you draw from each heap. If you take from the positive heap twice as fast, you have had more income and fewer bills than with the old order, at every moment from the fourth number on, and that lead does not melt away.
 

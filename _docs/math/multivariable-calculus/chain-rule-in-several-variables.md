@@ -106,7 +106,7 @@ Go backwards instead. Start at L, and ask of each quantity just before it: *how 
 
 $$\begin{aligned} &\text{the sum over all arrows forward:} \\[2pt] &\text{rate on the arrow} \times \text{answer at its end} \end{aligned}$$
 
-When you arrive at the million letters, all of them have their answer, and every arrow has been used once. *One walk back gives all the partial derivatives at once.* You did this by hand in the paper lab of Stage 9, where it was called back-propagation. Every program that trains a neural network does it. The program at the end of this page does it in thirty lines.
+When you arrive at the million letters, all of them have their answer, and every arrow has been used once. *One walk back gives all the partial derivatives at once.* You did this by hand in the paper lab of Stage 9, where it was called back-propagation. Nearly every program that trains a neural network does it. The program at the end of this page does it in forty lines.
 
 {% include viz.html type="function-plot" family="ferry" %}
 
@@ -167,7 +167,7 @@ Now the cost K = 0.005 · q · n. It grows with q at the rate 0.005 · 300 = 1.5
 
 $$\begin{aligned} \frac{dK}{dp} &= 1.5 \cdot 20 + 0.5 \cdot (-40) \\[2pt] &= 30 - 20 = 10 \end{aligned}$$
 
-What remains of the 220 is 210.
+What remains of the 220 is 210. To judge the idea, do the same for the old way. There the portions stay as they are and 120 fewer are sold, so the cost *falls* by 0.5 · 120 = 60, and 60 + 60 = 120 remain. The new idea brings 90 euros more than the old one. It is worth it.
 
 **Close.** Test it with 10 cents more: p = 2.10, q = 102, n = 300 − 12 + 8 = 296. The takings are 2.10 · 296 = 621.60, so 21.60 more than 600. The rule says 22. The difference is the second-order term. The two rates −120 and 4 were measured near today's price. Nobody knows what a portion for 5 euros would do.
 
@@ -222,7 +222,7 @@ Later the percentages fall. The rings stay about as thick, but 0.4 centimetres a
 
 ### Example 3: Off the usual path. The leaves that never rot
 
-In autumn, leaves fall on the ground of a forest, 200 grams on each square metre in a month. What lies there rots. A tenth of it would go in a month, so that a gram which has been there for the time s has become $$e^{-0.1s}$$ grams. How much lies there after t months? Every moment u before t has left something, and that has been rotting for t − u:
+In autumn, leaves fall on the ground of a forest, 200 grams on each square metre in a month. What lies there rots, at each moment at the rate of a tenth of itself per month. So a gram which has been there for the time s has become $$e^{-0.1s}$$ grams. (After one month that is 0.905 and not 0.9, because the rate falls together with what is left.) How much lies there after t months? Every moment u before t has left something, and that has been rotting for t − u:
 
 $$A(t) = \int_0^t 200\,e^{-0.1(t - u)}\,du$$
 
@@ -440,7 +440,7 @@ $$x^{1/x}\left(\frac{1}{x^2} - \frac{\ln x}{x^2}\right) = x^{1/x}\cdot\frac{1 - 
 
 (b) Takings are people times use times price: 1 − 2 + 4 = 3 per cent.
 
-(c) 3 − 2.5 = 0.5 per cent. To double takes about 70 : 0.5 = 140 years. (With both numbers below 3 per cent, a small change in one of them changes the answer a lot. With 3.5 per cent it would be 70 years.)
+(c) 3 − 2.5 = 0.5 per cent. To double takes about 70 : 0.5 = 140 years. (The two numbers are nearly equal, so a small change in one of them changes their difference a lot. If the income grew by 3.5 per cent, it would be 70 years.)
 
 (d) Over a whole year the percentages are not small steps but factors: 1.01 · 0.98 · 1.04 = 1.0294, so 2.94 per cent. The products of the changes are missing in the rule. For a 50 per cent rise and a 50 per cent fall the rule says 0, and the truth is 1.5 · 0.5 = 0.75.
 
@@ -483,12 +483,12 @@ $$P = \frac{B + G \cdot H}{N} + L$$
 - (c) What does an extra hour cost each person? What does it save each one if one more person comes?
 - (d) How many multiplications did (b) need? How many would be needed if each of the five letters were followed forward on its own?
 
-{% include figure.html name="mr-bus" caption="The ticket for the bus trip. Each point carries its value." %}
-
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-F = 320, S = 920, Q = 23, P = 35.
+(a) G and H lead to F, then B and F to S, then S and N to Q, and Q and L to P. Going forward once, you find the values: F = 320, S = 920, Q = 23, P = 35.
+
+{% include figure.html name="mr-bus" caption="The ticket for the bus trip. Each point carries its value." %}
 
 (b) P itself: 1. P = Q + L, so Q: 1 and L: 1. Q = S/N, so S: 1/N = 0.025, and N: −S/N² = −920/1600 = −0.575. S = B + F, so B: 0.025 and F: 0.025. F = G · H, so G: 0.025 · 8 = 0.20, and H: 0.025 · 40 = 1.00.
 
@@ -528,7 +528,7 @@ F = 320, S = 920, Q = 23, P = 35.
 
 </details>
 
-**12.** A letter inside an integral, with fixed limits, may be differentiated inside. Use this to find an integral that resists all methods of Stage 10. For a > −1 let
+**12.** In Example 3 each piece of a sum changed at its own rate, and the whole sum changed at the sum of these rates. So a letter inside an integral, with fixed limits, may be differentiated inside. (This is safe when the derivative inside is continuous in both letters, the ends included. For a ≤ 0 it is not quite so here at x = 0, but the area near 0 is small enough, and the rule holds.) Use this to find an integral that resists all methods of Stage 10. For a > −1 let
 
 $$I(a) = \int_0^1 \frac{x^a - 1}{\ln x}\,dx$$
 
@@ -634,7 +634,7 @@ $$\begin{aligned} u &= \bar u - E_x\,\frac{E_x\bar u + E_y\bar v + E_t}{\alpha^2
 
 (c) The fraction is (3 · 1 + 0 − 2)/25 = 0.04. So u = 1 − 0.12 = 0.88 and v = −0.16. Test: 3 · 0.88 − 4 · 0.16 = 2.00 ✓. The rule goes from the guess of the neighbours straight to the line. With α = 5 the denominator is 50, and it goes only half the way: (0.94, −0.08). The larger α is, the more the neighbours are believed and the less the measurement.
 
-(d) Every board stands where another one stood before. So $$E_t = 0$$ in every cell. The equation says u = 0: nothing has moved. The chain rule speaks about small steps. A step as long as the pattern is not small. It is the same with wagon wheels in old films that seem to stand still or to turn backwards.
+(d) Every board stands where another one stood before. So $$E_t = 0$$ in every cell. The boards are upright, so $$E_y = 0$$ as well, and what is left is $$E_x\,u = 0$$. At every edge of a board the equation says u = 0: nothing has moved. The chain rule speaks about small steps. A step as long as the pattern is not small. It is the same with wagon wheels in old films that seem to stand still or to turn backwards.
 
 </details>
 

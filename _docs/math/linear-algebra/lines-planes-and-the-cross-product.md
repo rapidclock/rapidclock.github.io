@@ -66,7 +66,7 @@ And here you can read the normal vector at sight: it stands in front of the lett
 
 $$\begin{aligned} \text{distance} &= \frac{\mathbf n\cdot\mathbf x - c}{\lvert\mathbf n\rvert} \\[4pt] &= \frac{35 - 36}{9} = -0.11 \text{ m} \end{aligned}$$
 
-Eleven centimetres. That fits on paper. In the first wind the cloth hits the lamp.
+Eleven centimetres. That fits on paper. In the first wind the cloth hits the lamp. (Is there cloth above the lamp at all? Yes. Seen from above, the edge from B to C runs from (4, 0) to (2, 4), and at y = 1 it has x = 3.5. The lamp has x = 3.)
 
 ### Step 3: One arrow at right angles to two others
 
@@ -76,7 +76,7 @@ $$\begin{aligned} 4n_1 - 0.5n_3 &= 0 \\ 2n_1 + 4n_2 - 2.25n_3 &= 0 \end{aligned}
 
 You may choose one number, because every multiple of a normal vector is one too. Take $$n_3 = 16$$. Then $$n_1 = 2$$, and $$4n_2 = 36 - 4$$, so $$n_2 = 8$$. The vector is (2, 8, 16), or shorter (1, 4, 8).
 
-You can do this once and for all, with letters. The result is called the **cross product**:
+You can do this once and for all, with letters. Choose for $$n_3$$ the number $$D = u_1v_2 - u_2v_1$$ of lesson 12.1. Then two equations for $$n_1$$ and $$n_2$$ are left, $$u_1n_1 + u_2n_2 = -u_3D$$ and $$v_1n_1 + v_2n_2 = -v_3D$$. Solve them with the formulas of that lesson, and D cancels: $$n_1 = u_2v_3 - u_3v_2$$ and $$n_2 = u_3v_1 - u_1v_3$$. (That it also works for D = 0 is shown below, by a test.) The result is called the **cross product**:
 
 $$\mathbf u\times\mathbf v = \begin{pmatrix} u_2v_3 - u_3v_2 \\ u_3v_1 - u_1v_3 \\ u_1v_2 - u_2v_1 \end{pmatrix}$$
 
@@ -104,7 +104,7 @@ Where does an area come from in such a formula? Look at the shadows. At noon wit
 
 {% include figure.html name="cp-shadows" caption="The three shadows of the sail: 8 square metres on the ground, 4 on one wall and 1 on the other. They are the three components of half the cross product." %}
 
-*The three components of the cross product are the areas of the three shadows.* The third component $$u_1v_2 - u_2v_1$$ contains no heights at all. It is the area of what you see from above. This little formula has followed you since lesson 6.12, and in 12.1 it told you whether a net is a real net. Now you know what it measures.
+*Apart from their signs, the three components of the cross product are the areas of the three shadows of the parallelogram.* For the triangle it is half of each. The third component $$u_1v_2 - u_2v_1$$ contains no heights at all. It is the area of what you see from above. This little formula has followed you since lesson 6.12, and in 12.1 it told you whether a net is a real net. Now you know what it measures.
 
 And there is a Pythagoras for areas: 1² + 4² + 8² = 81 = 9² ✓. The square of a slanted area is the sum of the squares of its three shadows.
 
@@ -176,7 +176,7 @@ With $$\mathbf u\cdot\mathbf v = \lvert\mathbf u\rvert\lvert\mathbf v\rvert\cos\
 
 $$\lvert\mathbf u\times\mathbf v\rvert = \lvert\mathbf u\rvert\,\lvert\mathbf v\rvert\sin\theta$$
 
-*The dot product measures how much two arrows agree. The cross product measures how much they differ.* The one is largest when they are parallel, the other when they stand at right angles.
+*The dot product measures how much two arrows agree. The cross product measures how much they stand across each other.* The one is largest when both point the same way, the other when they stand at right angles. (For two opposite arrows the cross product is 0, just as for two equal ones.)
 
 **The distance from a plane.** Let $$\mathbf p$$ be your point and $$\mathbf q$$ any point of the plane. The distance is the shadow of $$\mathbf p - \mathbf q$$ on the normal: $$\frac{\mathbf n\cdot(\mathbf p - \mathbf q)}{\lvert\mathbf n\rvert}$$. And because $$\mathbf n\cdot\mathbf q = c$$, this is $$\frac{\mathbf n\cdot\mathbf p - c}{\lvert\mathbf n\rvert}$$. You do not even need to know the foot. The sign says on which side you are, plus on the side to which $$\mathbf n$$ points.
 
@@ -210,7 +210,7 @@ So t = 1.4, and the tip throws its shadow at (2.2, 2.4, 4.2).
 
 **Close.** *Check:* −2.4 + 8.4 = 6 ✓, and t is positive, so the roof lies in front of the light and not behind it ✓. With x = 2.2 and y = 2.4 the point lies on the panel.
 
-*And the rest of the pole?* Its foot stands on the roof, so the shadow begins there, at (5, 1), and it ends at (2.2, 2.4). It is a straight piece, because all rays that touch the pole lie in one plane, and two planes cut in a line. It enters the panel at x = 3. So of its length from x = 5 to x = 2.2 the last 0.8 of 2.8 lies on the panel, about 29 per cent.
+*And the rest of the pole?* Its foot stands on the roof, so the shadow begins there, at (5, 1), and it ends at (2.2, 2.4). It is a straight piece, because all rays that touch the pole lie in one plane, and two planes cut in a line. It enters the panel at x = 3. (There y = 1 + 1.4 · 2/2.8 = 2, so it comes in just at the corner. From there on both x and y are inside.) So of its length from x = 5 to x = 2.2 the last 0.8 of 2.8 lies on the panel, about 29 per cent.
 
 *What does that mean for the owner?* One direction of light is one moment. For a decision you need the whole day, and the winter with its low Sun. But you have the machine for it now: only the direction changes, and the roof stays.
 
@@ -258,7 +258,7 @@ Only 9 metres. The plan breaks the rule. The gap of 27 metres was measured strai
 <details class="check" markdown="1">
 <summary>Part (d): the two nearest points</summary>
 
-From a point (s, s, 30) you go 9 metres along the normal, that is 3 · (2, −2, 1) = (6, −6, 3), and you must arrive on the cable:
+From a point (s, s, 30) you go 9 metres along the normal, that is 3 · (2, −2, 1) = (6, −6, 3). (The 9 in (c) was positive, so the cable lies on the side to which the normal points. With −9 you would go the other way.) There you must arrive on the cable:
 
 $$\begin{aligned} s + 6 &= 31 + t \\ s - 6 &= 4 + 2t \\ 33 &= 3 + 2t \end{aligned}$$
 
@@ -307,7 +307,7 @@ The third gives t = 6, then the second gives s = 8, and the first says 48 = 48 �
 
 **Forgetting the half.** The cross product gives the parallelogram. A triangle is half of it, and a pyramid with a triangular floor is a sixth of the box. *How to notice:* test with (1, 0, 0) and (0, 1, 0). The triangle between them has the area ½.
 
-**Three points that do not make a plane.** If they lie on one line, the cross product is 0, and there is no normal. If they lie *nearly* on one line, it is worse: you get a normal, and it is mostly noise. *How to notice:* compare the length of the cross product with the product of the two lengths. The quotient is sin θ. If it is tiny, take a third point that is farther away.
+**Three points that do not make a plane.** If they lie on one line, the cross product is 0, and there is no normal. If they lie *nearly* on one line, it is worse: you get a normal, and it is mostly noise. *How to notice:* compare the length of the cross product with the product of the two lengths. The quotient is sin θ. If it is tiny, take a third point that lies farther away from the line through the first two.
 
 **A line that hits the plane, but not the wall.** The equation of a plane knows no edges. *How to notice:* after you have found t, ask two more questions. Is t positive? Is the point inside?
 
@@ -403,11 +403,11 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (b) The same normal, so the planes are parallel. (15 − 9)/3 = 2. For the last one divide the equation by 2 first: 2x − y + 2z = 4.5. Then (9 − 4.5)/3 = 1.5. If you subtract 9 − 9 = 0, you have compared equations with different normals.
 
-(c) The angle between two planes is the angle between their normals. (2, −1, 2) · (1, 2, 2) = 2 − 2 + 4 = 4, and both have the length 3. So cos θ = 4/9 and θ = 63.6°.
+(c) The angle between two planes is the angle between their normals. (If that comes out above 90°, turn one normal round, so take 180° minus it.) (2, −1, 2) · (1, 2, 2) = 2 − 2 + 4 = 4, and both have the length 3. So cos θ = 4/9 and θ = 63.6°.
 
 (d) z does not appear, so z may be anything. It is an upright wall above the line x + y = 3 of the ground. A missing letter is not a zero. It is a freedom.
 
-**Check.** In (b) take the points (2, −1, 2) on the first plane and one third of the way further, (2, −1, 2) · 15/9, on the second. Their distance is 3 · 6/9 = 2 ✓.
+**Check.** In (b) take the points (2, −1, 2) on the first plane and two thirds of this way further, (2, −1, 2) · 15/9, on the second. Their distance is 3 · 6/9 = 2 ✓.
 
 **Answer:** (a) 3, at (2, −1, 2). (b) 2 and 1.5. (c) 63.6°. (d) An upright wall.
 
@@ -431,7 +431,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (c) False. If the three points lie on one line, there are endlessly many planes, like the pages of a book around its spine.
 
-(d) True. The direction of this line is orthogonal to both normals, so it is $$\mathbf n_1\times\mathbf n_2$$, and this is not 0.
+(d) True. First, they have a common point. $$\mathbf n_1\times\mathbf n_2$$ is not $$\mathbf 0$$, so one of its components is not 0, say the third. Put z = 0. Then two equations for x and y are left, and their number D is just this component, so there is a solution. Second, from this point you can walk along $$\mathbf n_1\times\mathbf n_2$$ and stay in both planes, because it is orthogonal to both normals.
 
 (e) False. They can be skew, like a bridge and the road below it.
 
@@ -699,7 +699,7 @@ The ray hits if no two of the three have opposite signs. And there is a present.
 
 327 of 100 million is about three in a million. That sounds like nothing. But a picture with 8 million points and hundreds of rays for each point has thousands of such holes.
 
-**A sentence that you can correct.** At the end of Section 3.1 the authors speak of triangles that have shrunk to a point or to a piece of a line, and write: "For these triangles, all three edge equations always evaluate to exactly 0 for each ray." For a point that is true. For a piece of a line it is not. Take A′ = (1, 1), B′ = (2, 1) and C′ = (3, 1): U = 3 · 1 − 1 · 2 = 1, V = 1 · 1 − 1 · 3 = −2, W = 2 · 1 − 1 · 1 = 1. What is always 0 is the *sum*, because this triangle has no area. The conclusion survives. If the three are not all 0 and add up to 0, then they have different signs, and the triangle is missed anyway. If they are all 0, the test of the sum catches it.
+**A sentence that you can correct.** At the end of Section 3.1 the authors speak of triangles that have shrunk to a point or to a piece of a line, and write: "For these triangles, all three edge equations always evaluate to exactly 0 for each ray." For a point that is true. For a piece of a line it is not. Take A′ = (1, 1), B′ = (2, 1) and C′ = (3, 1): U = 3 · 1 − 1 · 2 = 1, V = 1 · 1 − 1 · 3 = −2, W = 2 · 1 − 1 · 1 = 1. What is always 0 is the *sum*, because this triangle has no area. With exact numbers the conclusion survives. If the three are not all 0 and add up to 0, then they have different signs, and the triangle is missed anyway. If they are all 0, the test of the sum catches it. (With rounded numbers this is not certain. If the ray passes exactly through the piece of a line, the three are tiny, and rounding can give all of them the same sign.)
 
 **Four things for a reader.** *First,* draw what is left after a clever change of coordinates. Here three formulas in space become three areas in the plane. *Second,* ask what two neighbours have in common. The whole trick is that both use the *same* two products for the common edge. *Third,* exact arithmetic is often not needed. It is enough that the errors on both sides are the same. *Fourth,* test sentences with "always" on the smallest case that you can calculate. It takes one line, and usually it teaches you why the conclusion holds.
 
@@ -805,7 +805,7 @@ def volume(faces):
 
 
 def suspects(faces):
-    """Faces with an edge that runs the same way in two triangles."""
+    """Faces whose three edges all run the same way in a neighbour, too."""
     ways = Counter((f[k], f[(k + 1) % 3]) for f in faces for k in range(3))
     return [i for i, f in enumerate(faces)
             if all(ways[f[k], f[(k + 1) % 3]] > 1 for k in range(3))]

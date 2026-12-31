@@ -102,7 +102,7 @@ That is no accident. Both times you have calculated
 
 $$11.11 - 10.00 - 6.67 + 6.00 = 0.44$$
 
-two opposite corners minus the two others. In Problem 13 of the last lesson this combination was the test for whether two influences simply add up. Now make the rectangle smaller and smaller, and divide by its two sides. What you get is a second derivative: differentiate with respect to one letter, and then with respect to the other. It is called the **mixed partial derivative**:
+the corner where both letters are large, plus the corner where both are small, minus the two others. (Begin with the wrong pair, and the sign is turned round.) In Problem 13 of the last lesson this combination was the test for whether two influences simply add up. Now make the rectangle smaller and smaller, and divide by its two sides. What you get is a second derivative: differentiate with respect to one letter, and then with respect to the other. It is called the **mixed partial derivative**:
 
 $$\frac{\partial^2 P}{\partial C\,\partial L} = \frac{\partial}{\partial C}\left(\frac{\partial P}{\partial L}\right) = P_{LC}$$
 
@@ -115,6 +115,8 @@ and at (1, 4) this is 960/(25 · 64) = 0.60. (The rectangle gave 0.44, because i
 - **Positive:** each makes the other more useful. They help each other.
 - **Negative:** each makes the other less useful. They stand in for each other.
 - **Zero everywhere:** the two effects simply add, and each can be studied alone.
+
+This is the reading when f is something that you want, and when both letters are turned up. For a cost or a loss it is turned round. The loss 100/(ab) behind two layers a and b has a *positive* mixed derivative, 100/(a²b²), and still the layers stand in for each other: with more b, one more unit of a saves less. So do not trust the sign alone. Say in words what happens to the rate of the one when the other grows.
 
 So the mixed derivative is not a technical matter. It answers the question *does it depend on the other one?*
 
@@ -152,7 +154,7 @@ $$df = \frac{\partial f}{\partial x}\,dx + \frac{\partial f}{\partial y}\,dy$$
 
 This is called the **total differential**. You have used it since lesson 9.9 for the doubt in a result. *Each change is multiplied by its own rate, and the effects are added.* Half a unit of light and half a unit of carbon dioxide bring about 4.80 · 0.5 + 0.75 · 0.5 = 2.8 to the grower in January. The true value is 2.66, because half a unit is not quite small here. With steps of 0.05 the rule says 0.278 and the truth is 0.276.
 
-But why may the effects be added, if light and carbon dioxide help each other? Because the help is of the second order. It is 0.60 · 0.5 · 0.5 = 0.15, a product of two small changes. When the changes are ten times smaller, the help is a hundred times smaller.
+But why may the effects be added, if light and carbon dioxide help each other? Because the help is of the second order. It is 0.60 · 0.5 · 0.5 = 0.15, a product of two small changes. (Why is the true value then *lower* than the sum? Because each of the two curves also flattens on the way, and that takes away 0.26. This is of the second order as well: ½ times the bend times the square of the step.) When the changes are ten times smaller, the help is a hundred times smaller.
 
 ## Where the formula comes from
 
@@ -168,7 +170,7 @@ $$\begin{aligned} f(a + h, b + k) - f(a, b) &= f_x\,h + f_y\,k \\[2pt] &+ \varep
 
 and ε and δ go to 0. The last two terms are small compared with the step itself. That is what "the surface looks like a plane from close by" means, and a function with this property is called **differentiable** at the point.
 
-*The condition is needed.* The function xy/(x² + y²) of the last lesson has both partial derivatives at the origin. They are 0, because it is 0 on both axes. But there is no plane that touches it there. It is not even continuous. Two slopes that exist are not enough. They must also be continuous nearby.
+*Without a condition it is false.* The function xy/(x² + y²) of the last lesson has both partial derivatives at the origin. They are 0, because it is 0 on both axes. But there is no plane that touches it there. It is not even continuous. Two slopes that exist are not enough. If they are also continuous nearby, the proof above works, and you are on the safe side. (It does not run backwards. A few odd functions have a touching plane although their slopes jump about nearby.)
 
 **The order does not matter.** Let D be the combination of the four corners of a rectangle with the sides h and k:
 
@@ -183,7 +185,7 @@ This is again a difference in which one letter moves, so it is k times a slope: 
 Start with the other pair of corners, and the same argument gives D = hk · $$f_{yx}$$ at some other point of the rectangle. Divide by hk, and let the rectangle shrink. If both mixed derivatives are continuous, the two sides become $$f_{xy}(a, b)$$ and $$f_{yx}(a, b)$$. They come from the same D, and so they are equal.
 
 <div class="callout callout-tip" markdown="1">
-**Rebuild, do not memorise.** Hold the other letters still, and it is Stage 9. For a small step, add up rate times change, one term for each letter. For the question "do they help each other?", take the four corners of a rectangle: two opposite ones minus the two others. Divided by the two sides, that is the mixed derivative, and it shows by itself that the order does not matter.
+**Rebuild, do not memorise.** Hold the other letters still, and it is Stage 9. For a small step, add up rate times change, one term for each letter. For the question "do they help each other?", take the four corners of a rectangle: both large plus both small, minus the two others. Divided by the two sides, that is the mixed derivative, and it shows by itself that the order does not matter.
 </div>
 
 ## Worked by hand
@@ -320,7 +322,7 @@ $$\left(\frac{\partial V}{\partial r}\right)_h = 12.57 \qquad \left(\frac{\parti
 - **Cancelling the round ∂.** The three partial derivatives of Example 2 have the product −1. *How to notice:* before you treat ∂p/∂V like a fraction, check that the same letters are held in every factor.
 - **Comparing rates with different units.** "60 per degree is less than 120 per centimetre, so the wall is better." It depends on what a degree and a centimetre cost. *How to notice:* put the units next to the numbers. If they differ, you need a price or a percentage before you may compare.
 - **Taking the rate for the whole way.** The first centimetre saved 120 watts, so ten save 1,200? The house loses only 960. *How to notice:* multiply the rate by the whole step, and ask whether the result is possible.
-- **"Both slopes are 0, so it is flat here."** xy has both slopes 0 at the origin and goes up to the north-east. *How to notice:* two slopes tell about two directions, and about the others only if the function is differentiable there. For the shape one needs the second derivatives too (lesson 13.7).
+- **"Both slopes are 0, so it is flat here."** xy has both slopes 0 at the origin and goes up to the north-east. The touching plane is level there, but the land leaves it on both sides, like t² to the north-east and like −t² to the south-east. *How to notice:* walk a little way along a diagonal and put in the numbers. Slopes tell how the land begins, and not how it goes on. For the shape one needs the second derivatives too (lesson 13.7).
 
 ## Your turn
 
@@ -375,7 +377,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (b) 13.4 + 0.65 · 0.5 − 1.0 · 0.2 = 13.4 + 0.325 − 0.2 = 13.5.
 
-(c) Two opposite corners minus the two others, divided by the two sides:
+(c) The plus goes to the corner where x and y are both large (13.0) and to the one where both are small (12.6). In this table y grows *upwards*, so they stand at the upper right and at the lower left, and not where they stood in the table of Step 5. Then divide by the two sides:
 
 $$\begin{aligned} \frac{13.0 - 11.0 - 15.8 + 12.6}{4 \cdot 2} &= \frac{-1.2}{8} \\[4pt] &= -0.15 \end{aligned}$$
 
@@ -467,7 +469,7 @@ Use $$20^{0.16} = 1.615$$ and $$20^{-0.84} = 0.0807$$.
 - (a) Find ∂W/∂T and ∂W/∂V, with their units.
 - (b) How much more wind feels like one degree less?
 - (c) Find the mixed derivative. Do wind and cold help each other or stand in for each other?
-- (d) The same question about ∂W/∂V at a wind of 60. What does a cyclist learn from this?
+- (d) Find ∂W/∂V once more, now at a wind of 60, with $$60^{-0.84} = 0.0321$$. What does a cyclist learn from the comparison with (a)?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -646,7 +648,7 @@ $$f(x, y) = xy \cdot \frac{x^2 - y^2}{x^2 + y^2}$$
 
 **Check.** (d): $$f_{x}$$ = 6xy + y², $$f_{y}$$ = 3x² + 2xy.
 
-In Stage 16 this test decides whether a field of forces has an energy.
+In Stage 16 this test decides whether a field of forces has an energy, as long as the region has no hole in it.
 
 **Answer:** (a) x²y + x + y³ + c. (b) There is none, because g′(y) would have to contain x. (c) Compare the mixed derivatives. (d) c = 6, f = 3x²y + xy² + const.
 
@@ -712,9 +714,9 @@ At 15 the bet has the slope 0. That was the plan. Still, 75 cents are missing on
 
 $$2 \cdot \tfrac12\,w_{11}\,(\Delta x)^2 = 0.03 \cdot 25 = 0.75$$
 
-That is the missing money, to the cent. If the share moves by only 1 dollar, 3 cents are missing. Whoever adjusts the number of options after every dollar loses about 13 cents on the way to 20, and not 75. "If the hedge is maintained continuously, then the approximations mentioned above become exact," the authors write.
+That is the missing money. (It has to fit to the cent, because the bend was read from the same three values. What you learn is the *form* of the loss: it goes with the square of the step.) If the share moves by only 1 dollar, 3 cents are missing. Whoever adjusts the number of options after every dollar loses about 13 cents on the way to 20, and not 75. "If the hedge is maintained continuously, then the approximations mentioned above become exact," the authors write.
 
-**And now the time.** One would think that with smaller and smaller steps the second-order term goes away. It does so for smooth motion. A share price trembles. In a time Δt it moves by about vx√Δt, where v measures the unrest, so (Δx)² is about v²x²Δt, and that is as large as the other terms with Δt. This is why the change of the option has three terms in the paper, two slopes and one bend:
+**And now the time.** One would think that with smaller and smaller steps the second-order term goes away. It does so for smooth motion. A share price trembles. Its many small pushes are separate from each other, and separate pushes add up like the separate doubts of lesson 9.9: four times as many of them bring only *twice* the way. So in a time Δt the price moves by about vx√Δt, where v measures the unrest, so (Δx)² is about v²x²Δt, and that is as large as the other terms with Δt. This is why the change of the option has three terms in the paper, two slopes and one bend:
 
 $$\Delta w = w_1\,\Delta x + \tfrac12\,w_{11}v^2x^2\,\Delta t + w_2\,\Delta t$$
 

@@ -1,6 +1,6 @@
 ---
 title: "Implicit and Inverse Functions"
-description: "In an old holiday flat, no position of the two taps gives a warm and strong shower, and mixing in cold water changes nothing at all. You learn to tell from one determinant whether two wishes can be fulfilled with two knobs, and how to answer when the world changes and the knobs must follow, without solving a single equation. With it you find out what a headwind costs on a bicycle, why an old sewing machine sometimes starts backwards, how a frost moves the price of cherries, and why nobody can say exactly how warm the Earth will get. In the paper millions of settings are tuned at once, and a printed recipe goes wrong in the first version."
+description: "In an old holiday flat, no position of the two taps gives a cooler shower with the same jet: whoever turns down the hot tap and adds as much cold changes nothing at all. You learn to tell from one determinant whether two wishes can be fulfilled with two knobs, and how to answer when the world changes and the knobs must follow, without solving a single equation. With it you find out what a headwind costs on a bicycle, why an old sewing machine sometimes starts backwards, how a frost moves the price of cherries, and why nobody can say exactly how warm the Earth will get. In the paper millions of settings are tuned at once, and a printed recipe goes wrong in the first version."
 level: Beginner
 time: 4 h
 math: true
@@ -19,7 +19,7 @@ An old holiday flat has a small electric water heater on the bathroom wall. The 
 
 The thermometer shows 40.
 
-The guest tries 6 and 4. Still 40. Only when the jet gets stronger does the water get cooler, and when it gets weaker the water gets hotter. A strong and warm shower cannot be found.
+The guest tries 6 and 4. Still 40. Only when the jet gets stronger does the water get cooler, and when it gets weaker the water gets hotter. A cooler shower with the same jet cannot be found.
 
 At home, with a modern heater, every wish comes true with the same two taps.
 
@@ -105,7 +105,7 @@ $$\begin{pmatrix} dh \\ dc \end{pmatrix} = -A^{-1}B\,dH = \begin{pmatrix} -0.112
 
 For each degree that the heater loses, 0.112 litres more hot and 0.112 less cold. If it loses 10 degrees, that makes h = 6.7. The exact answer is 7.0. (For 10 degrees the first order is a bit coarse.)
 
-**The implicit function theorem.** Let there be n equations in n unknown letters and any number of given ones. If the n by n table A of the rates by the *unknown* letters has a determinant that is not 0, then near the point the equations define the unknown letters as functions of the given ones, and their Jacobian is
+**The implicit function theorem.** Let there be n equations in n unknown letters and any number of given ones, with continuous partial derivatives, and one point at which all the equations hold. If there the n by n table A of the rates by the *unknown* letters has a determinant that is not 0, then near the point the equations define the unknown letters as functions of the given ones, and their Jacobian is
 
 $$-A^{-1}B$$
 
@@ -127,9 +127,11 @@ Two people telephone in the same office. Each speaks louder when the other gets 
 
 $$\begin{pmatrix} 1 & -0.5 \\ -0.4 & 1 \end{pmatrix}\begin{pmatrix} da \\ db \end{pmatrix} = \begin{pmatrix} 3 \\ 0 \end{pmatrix}$$
 
-This has the same solution, 3.75 and 1.5. *The two ways are one.* In lesson 12.12 you saw I + G + G² + … = (I − G)⁻¹. The power Gᵏ collects all roads that go k steps inside the circle.
+This has the same solution, 3.75 and 1.5. *As long as the walk settles, the two ways are one.* In lesson 12.12 you saw I + G + G² + … = (I − G)⁻¹, if all eigenvalues of G are smaller than 1 in size. The power Gᵏ collects all roads that go k steps inside the circle.
 
 The determinant is 1 − 0.5 · 0.4 = 0.8. If the two factors were 1 and 1, it would be 0, and there would be no new balance. Both would shout louder and louder.
+
+*And here the determinant alone deceives.* Let the factors be 2 and 1. Now the determinant is 1 − 2 = −1, not 0, and the equation has the solution 3/(1 − 2) = −3. Would the printer make A quieter? Walk around: 3, then 6 more, then 12 more. It runs away. The −3 is a balance on paper that nobody ever reaches. So with a circle ask two questions: is the determinant different from 0, and does a round make the push *smaller*?
 
 {% include viz.html type="function-plot" family="taps" %}
 
@@ -146,6 +148,8 @@ $$\mathbf x_{\text{new}} = \mathbf x + J^{-1}\big(\mathbf w - f(\mathbf x)\big)$
 If this rule leaves a point where it is, then **w** − f(**x**) = 0, and the point is what we look for. What does the rule do with two different guesses? Its own Jacobian is I − J⁻¹J(**x**), where J(**x**) is the table at the guess. At **p** this is I − I = 0. The partial derivatives are continuous, so close to **p** all its entries are tiny. So there is a small disc around **p** in which one step brings any two guesses at least twice as close together.
 
 Now two things follow. *There is at most one solution in the disc:* two solutions would both stay where they are, and also come closer to each other. *There is one, if the wish is close enough to the old result:* then the first correction is so small that all following ones, each at most half as long as the one before, never lead out of the disc. By lesson 8.9 such a sequence has a limit. The rule leaves the limit where it is, so it is the solution.
+
+*And the way back is smooth.* Take two settings in the disc that differ by the arrow Δ**x**, with results that differ by Δ**w**. Use the rule on both with one and the same wish. Afterwards they differ by Δ**x** − J⁻¹Δ**w**, and this is at most half as long as Δ**x**. So Δ**x** itself is at most twice as long as J⁻¹Δ**w**: a small change of the wish needs only a small change of the setting. Now start at **p**. There Δ**w** = J Δ**x** plus something that is small compared with Δ**x**. Multiply by J⁻¹: Δ**x** = J⁻¹Δ**w** plus something that is small compared with Δ**w**. That is what "the way back has the Jacobian J⁻¹" means.
 
 In Problem 13 you do this with the taps. It is also how many machines do it: they keep the old table and correct a few times.
 
@@ -243,11 +247,11 @@ All together still get 3,600 euros. That was put in with the first equation, and
 
 ### Example 3: Off the usual path. The sewing machine that starts backwards
 
-An old sewing machine is driven by the feet. A rod of 25 centimetres joins the pedal to a crank of 5 centimetres on the wheel. If the crank stands at the angle θ from the top, the lower end of the rod is at the distance x from the axle of the wheel, and by Pythagoras
+An old sewing machine is driven by the feet. A rod of 25 centimetres joins the pedal to a crank of 5 centimetres on the wheel. Let x be the distance from the axle of the wheel to the end of the rod at the pedal, and measure the angle θ of the crank from the direction towards the pedal. At θ = 0 the crank points straight at the pedal, and x = 5 + 25 = 30. For any other angle, by Pythagoras
 
 $$(x - 5\cos\theta)^2 + 25\sin^2\theta - 625 = 0$$
 
-**Asked.** The foot decides x. How does the wheel answer? What is dθ/dx when the crank stands at the top, at θ = 0 and x = 30?
+**Asked.** The foot decides x. How does the wheel answer? What is dθ/dx when the crank points straight at the pedal, at θ = 0 and x = 30?
 
 **The wrong turn.** "$$F_{x}$$ = 2(x − 5 cos θ) = 50. And $$F_{\theta}$$ = 10x sin θ, which is 0 for θ = 0. So dθ/dx = −50 : 0. My calculator says error. I take θ = 0.001 instead, and get −167. So one millimetre of pedal turns the wheel by 17 radians, almost three full turns."
 
@@ -255,13 +259,13 @@ $$(x - 5\cos\theta)^2 + 25\sin^2\theta - 625 = 0$$
 
 **How to notice.** The rate depends wildly on which small number you take. With θ = 0.0001 it would be ten times as large. Whenever a result hangs on an arbitrary choice of yours, it is not a result.
 
-**The right way.** Ask the letters the other way round. $$F_{x}$$ = 50 is not 0. So x is a function of θ, with the slope 0 at the top, and one goes to second order. From the equation, x = 5 cos θ + √(625 − 25 sin²θ), and near θ = 0
+**The right way.** Ask the letters the other way round. $$F_{x}$$ = 50 is not 0. So x is a function of θ, with the slope 0 at θ = 0, and one goes to second order. From the equation, x = 5 cos θ + √(625 − 25 sin²θ), and near θ = 0
 
 $$x \approx 5 - \tfrac52\theta^2 + 25 - \tfrac12\theta^2 = 30 - 3\theta^2$$
 
 Now go back. If the pedal has moved by one millimetre, x = 29.9, then 3θ² = 0.1 and θ = ±0.183 radians, or 10.5 degrees. *There are two answers.* The wheel can turn to either side.
 
-{% include figure.html name="mk-crank" caption="Left: the crank at the top. Rod and crank are in one line, and pushing cannot turn the wheel. Right: the distance x against the angle. Below the top each x belongs to two angles." %}
+{% include figure.html name="mk-crank" caption="Left: the crank points straight at the pedal. (The picture stands on its head. In the real machine the pedal is below the wheel.) Rod and crank are in one line, and pushing cannot turn the wheel. Right: the distance x against the angle. Below the greatest distance each x belongs to two angles." %}
 
 **Close.** This is the dead centre that everybody knows who has used such a machine. In the dead centre the foot can push as hard as it likes, and the wheel stands still. A little beside it, the wheel starts, forwards or backwards. That is why one helps with the hand first. *The zero of $$F_{\theta}$$ was no accident of the calculation. It was the machine itself.*
 
@@ -408,14 +412,14 @@ and the sky turns 15 degrees in an hour. (Leave aside the bending of the light i
 - (a) How long is the day at 50° north?
 - (b) Show that dH/dφ = tan 23.4° : (cos²φ · sin H). By how many minutes is the day longer for each degree further north, at 50° and at 60°?
 - (c) A family drives 300 kilometres north from 50°, for the holidays. One degree is 111 kilometres. How much more light do they get?
-- (d) Where does the theorem stop to work? What happens there?
+- (d) Where does the theorem stop working? What happens there?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
 (a) tan 50° · tan 23.4° = 1.1918 · 0.4327 = 0.5157. So cos H = −0.5157, H = 121.0°, and the day has 2H/15 = 16.1 hours.
 
-(b) $$F_{H}$$ = −sin H and $$F_{\varphi}$$ = tan 23.4°/cos²φ. So dH/dφ = −$$F_{\varphi}$$/$$F_{H}$$, which is the formula. At 50°: 0.4327 : (0.4132 · 0.8568) = 1.222. Twice that, divided by 15, is 0.163 hours: 9.8 minutes for each degree. At 60°: H = 138.5°, and 0.4327 : (0.25 · 0.662) = 2.61, so 20.9 minutes.
+(b) $$F_{H}$$ = −sin H and $$F_{\varphi}$$ = tan 23.4°/cos²φ. So dH/dφ = −$$F_{\varphi}$$/$$F_{H}$$, which is the formula. (These rules need radians. But both angles are measured in the same unit, so the factor cancels, and the rate is also right in degrees per degree.) At 50°: 0.4327 : (0.4132 · 0.8568) = 1.222. Twice that, divided by 15, is 0.163 hours: 9.8 minutes for each degree. At 60°: H = 138.5°, and 0.4327 : (0.25 · 0.662) = 2.61, so 20.9 minutes.
 
 (c) 2.7 degrees, about 26 minutes. A bit more in truth, since the rate grows on the way.
 
@@ -443,7 +447,7 @@ and the sky turns 15 degrees in an hour. (Leave aside the bending of the light i
 
 (c) 2.4 · 0.15 = 0.36 euros of hay against 0.40 of grain. Just about.
 
-(d) 5√h = 32 − 6√3 = 21.61, so h = 18.68. That is 2.68 kilograms more, not 2.4. At the new point $$M_{k}$$ : $$M_{h}$$ = 1.732 : 0.578 = 2.99. The next kilogram would need 3 kilograms of hay, for 0.45 euros. The farmer should stop earlier. The best place is where the exchange rate equals the ratio of the prices, 0.40 : 0.15 = 2.67. (Keep this for lesson 13.8.)
+(d) 5√h = 32 − 6√3 = 21.61, so h = 18.68. That is 2.68 kilograms more, not 2.4. At the new point $$M_{k}$$ : $$M_{h}$$ = 1.732 : 0.578 = 2.99. The next kilogram would need even more than 3 kilograms of hay, because this rate grows on the way too: exactly it is 3.44, for 0.52 euros. And look back: the first kilogram needed 2.68 · 0.15 = 0.40 euros of hay, just as much as it saved. The farmer should stop earlier. The best place is where the exchange rate equals the ratio of the prices, 0.40 : 0.15 = 2.67. (Keep this for lesson 13.8.)
 
 **Check.** The new point: 5 · 4.322 + 6 · 1.732 = 21.61 + 10.39 = 32.0. ✓
 
@@ -455,7 +459,7 @@ and the sky turns 15 degrees in an hour. (Leave aside the bending of the light i
 
 - (a) Find the Jacobian of (A, P) by (a, b), and its determinant. When is it 0?
 - (b) The fence is 40 metres. What are the sides for the areas 96, 99 and 100 square metres?
-- (c) The area 100 was measured wrong by 1 per cent. By how many per cent are the sides wrong?
+- (c) The area is 100, but somebody measures 1 per cent too little. By how many per cent are the sides wrong? And what if they measure 1 per cent too much?
 - (d) Which pairs (A, P) belong to no field at all? What has the border of these pairs to do with (a)?
 
 <details class="check" markdown="1">
@@ -465,7 +469,7 @@ and the sky turns 15 degrees in an hour. (Leave aside the bending of the light i
 
 (b) a + b = 20. For 96: 12 and 8. For 99: 11 and 9. For 100: 10 and 10.
 
-(c) From 99 to 100 the sides go from 11 and 9 to 10 and 10. So 1 per cent of area makes 10 per cent in the sides. Near the square the way back is extremely nervous.
+(c) From 99 to 100 the sides go from 11 and 9 to 10 and 10. So 1 per cent of area makes 10 per cent in the sides. Near the square the way back is extremely nervous. With 1 per cent too much, 101, there is no way back at all: no field with 40 metres of fence is so large.
 
 (d) Those with A > P²/16. The square has the largest area for a given fence. On the border A = P²/16 lie exactly the squares, where the determinant is 0. The plane of the fields is *folded* there: the field (11, 9) and the field (9, 11) lie on top of each other.
 
@@ -473,7 +477,7 @@ and the sky turns 15 degrees in an hour. (Leave aside the bending of the light i
 
 **Check.** Second order at the square: (10 + s)(10 − s) = 100 − s². An area of 99 needs s = 1. ✓
 
-**Answer:** (a) 2(b − a), 0 for squares. (b) 12 and 8, 11 and 9, 10 and 10. (c) 10 per cent. (d) A > P²/16; the squares.
+**Answer:** (a) 2(b − a), 0 for squares. (b) 12 and 8, 11 and 9, 10 and 10. (c) 10 per cent; with 101 there is no such field. (d) A > P²/16; the squares.
 
 </details>
 
@@ -501,7 +505,7 @@ and the sky turns 15 degrees in an hour. (Leave aside the bending of the light i
 
 </details>
 
-**10.** *Why nobody knows it exactly.* If the carbon dioxide in the air doubles, and nothing else reacted, it would get about 1.2 degrees warmer. But warm air holds more water vapour, which warms again, snow and ice melt, and the ground gets darker. Say that for each degree of warming these answers together add k degrees.
+**10.** *Why nobody knows it exactly.* If the carbon dioxide in the air doubled and nothing else reacted, it would get about 1.2 degrees warmer. But warm air holds more water vapour, which warms again, snow and ice melt, and the ground gets darker. Say that for each degree of warming these answers together add k degrees.
 
 - (a) Draw the circle. By how much does it get warmer in the end, for k = 0.6?
 - (b) How much of it comes in the first round, and how much in the first three?
@@ -536,7 +540,7 @@ and the sky turns 15 degrees in an hour. (Leave aside the bending of the light i
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) (−$$F_{y}$$/$$F_{x}$$) · (−$$F_{z}$$/$$F_{y}$$) · (−$$F_{x}$$/$$F_{z}$$) = −1. All rates cancel, and three minus signs remain.
+(a) (−$$F_{y}$$/$$F_{x}$$) · (−$$F_{z}$$/$$F_{y}$$) · (−$$F_{x}$$/$$F_{z}$$) = −1. All rates cancel, and three minus signs remain. (None of the three rates may be 0 at the point. Otherwise one of the letters cannot answer, and one of the three derivatives does not exist.)
 
 (b) The sign ∂x in the first factor is a step while z waits. The ∂x in the last factor is a step while y waits. They are different steps with the same name.
 

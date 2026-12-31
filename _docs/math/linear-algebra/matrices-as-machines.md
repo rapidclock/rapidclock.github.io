@@ -107,7 +107,7 @@ Two columns are two arrows. Draw them, and you see what the machine does.
 
 {% include figure.html name="mm-gallery" caption="Six machines and what they do to the same F. The two arrows are the two columns." %}
 
-- **Stretch.** Each arrow keeps its direction and changes its length. All other numbers are 0.
+- **Stretch.** Each arrow keeps its direction and changes its length. So the first column has a number only at the top, and the second only at the bottom. The places from the upper left to the lower right are called the **diagonal** of the matrix. A stretch has numbers on the diagonal and 0 everywhere else.
 - **Lean.** One arrow stays, and the other tips over. In books this is called a *shear*.
 - **Mirror.** The way from the first arrow to the second now goes *with* the clock, and not against it as before. The letter can no longer be read.
 - **Turn.** Both arrows turn by the same angle θ. The first one lands at (cos θ, sin θ), by the unit circle. The second one stands a quarter turn further on, at (−sin θ, cos θ):
@@ -172,7 +172,7 @@ The third column is the shift. For this reason the "transform" fields of web pag
 
 ### Step 7: Get the matrix from tests
 
-You will often meet a machine of which you have no formula: a scanner, a sensor, a program that somebody else wrote. If it is linear, you can find out *everything* about it with a few tests. Put in $$\mathbf e_1$$ and write down what comes out. That is column 1. Put in $$\mathbf e_2$$, and that is column 2. With n inputs you need n tests. Then one more, with any input, to see whether the machine is linear at all.
+You will often meet a machine of which you have no formula: a scanner, a sensor, a program that somebody else wrote. If it is linear, you can find out *everything* about it with a few tests. Put in $$\mathbf e_1$$ and write down what comes out. That is column 1. Put in $$\mathbf e_2$$, and that is column 2. With n inputs you need n tests. Then test the table itself: put in 0, and put in one more list that is far away from the others. If the table predicts the output wrongly, the machine is not linear. If it predicts it rightly, that is a good sign, but no proof. (Example 3 shows a test that passes for the wrong reason.)
 
 If you cannot put in exactly these arrows, take others and calculate back. Suppose that (2, 0) lands at (6, 2) and (1, 1) lands at (4, 5). Then $$\mathbf e_1$$ lands at half of the first, (3, 1). And $$\mathbf e_2 = (1, 1) - \mathbf e_1$$ lands at (4, 5) − (3, 1) = (1, 4). Done: all that a linear machine needs is mixing.
 
@@ -331,13 +331,13 @@ And because careful people test, a third cross goes to the middle, to (50, 50). 
 
 Then why did the test pass? The matrix W makes from the input (x, y) the sum of x/100 of the first cross and y/100 of the second. In each of them there is one shift. So the prediction contains the shift x/100 + y/100 times, and the truth contains it once. In the middle, at (50, 50), that is ½ + ½ = 1 time. *Just there the mistake cancels.* It cancels on the whole line through the two crosses. At (200, 200) the shift is counted 4 times, three times too often, and that makes 3 · 3 = 9 millimetres.
 
-**How to notice.** Always test 0. If 0 does not stay at 0, the machine is no matrix. And do not place the test between the points that you have used already. Place it far outside, where a mistake grows. A test that stands where the data are tests hardly anything.
+**How to notice.** Always test 0. If 0 does not stay at 0, the machine is no matrix. And do not place the test between the points that you have used already. Place it far outside, and not on the line through two of them. There a mistake grows. (At (300, −200) the operator would have found nothing again.) A test that stands where the data are tests hardly anything.
 
 **The right way.** Three crosses: at 0, at (100, 0) and at (0, 100). Subtract the first from the two others: (103, 4) − (3, 3) = (100, 1) and (−1, 102) − (3, 3) = (−4, 99). So
 
 $$\text{place} = \begin{pmatrix} 1.00 & -0.04 \\ 0.01 & 0.99 \end{pmatrix}\begin{pmatrix} x \\ y \end{pmatrix} + \begin{pmatrix} 3 \\ 3 \end{pmatrix}$$
 
-For (200, 200) that is (192, 200) + (3, 3) = (195, 203) ✓. A fourth cross somewhere far out is the test. Or write it as *one* matrix with three columns, with the input (x, y, 1), as in Step 6. Then three unknown columns need three tests, and nobody can forget one.
+For (200, 200) that is (192, 200) + (3, 3) = (195, 203) ✓. (Look at the columns as in Step 4. A plate that is only turned would give (a, b) and (−b, a). Here the first arrow is tipped by 0.6° and the second by 2.3°. So the laser itself also draws a little slanted. The three crosses catch this too.) A fourth cross somewhere far out is the test. Or write it as *one* matrix with three columns, with the input (x, y, 1), as in Step 6. Then three unknown columns need three tests, and nobody can forget one.
 
 {% include figure.html name="mm-laser" caption="How far the operator's matrix is off, drawn four times too large. On the line through the two test crosses there is no mistake. Away from it the mistake grows." %}
 
@@ -463,7 +463,7 @@ $$\begin{pmatrix} 1 & 1 & 1 \\ \tfrac13 & \tfrac13 & \tfrac13 \end{pmatrix}$$
 
 (e) Three times as wide, and upside down. (Up and down change places. That is a mirror, not a turn: the letter cannot be read even if you stand on your head.)
 
-**Check.** In (a) and (b) test the length of one more point: (5, 0) goes to (3, 4), and its length is 5 both times ✓.
+**Check.** In (a) and (b) test the length of one more point that needs both columns. (3, 4) has the length 5. In (a) it goes to (−1.4, 4.8), and 1.96 + 23.04 = 25. In (b) it goes to (5, 0). The length is 5 each time ✓.
 
 **Answer:** (a) turn by 53.1° against the clock; (b) mirror on the line through (2, 1); (c) turn by 45° with the clock and stretch by √2; (d) flatten onto the direction (2, 1); (e) stretch by 3 to the side and flip up and down.
 
@@ -486,7 +486,7 @@ $$\begin{pmatrix} 1 & 1 & 1 \\ \tfrac13 & \tfrac13 & \tfrac13 \end{pmatrix}$$
 
 (c) *Linear.* Row 1 is (1, 0, 0, 0, 0), row 2 is (1, 1, 0, 0, 0), and so on. The matrix has 1 on the diagonal and below it, and 0 above.
 
-(d) *Linear*, although it does not look like it. The average is one fifth of each input, added up. So output 1 is ⅘ of input 1 minus ⅕ of each other. The matrix has ⅘ on the diagonal and −⅕ everywhere else. (It is I minus a shadow, the shadow on the list of ones. Lesson 12.2, Problem 1.)
+(d) *Linear*, although it does not look like it. The average is one fifth of each input, added up. So output 1 is ⅘ of input 1 minus ⅕ of each other. The matrix has ⅘ on the diagonal and −⅕ everywhere else. (It is I minus a shadow, the shadow on the list of ones. Lesson 12.2, Problem 3.)
 
 (e) *Not linear.* Twice the input gives the *same* output and not twice as much: (1, 1, 1, 1, 1) gives five times 0.2, and (2, 2, 2, 2, 2) does so too. And for a sum of 0 it gives nothing at all.
 
@@ -520,7 +520,7 @@ Or the other way round, or anything between and beyond:
 
 $$\begin{pmatrix} 0 & 3 \\ 0 & 1 \end{pmatrix}$$
 
-Two tests are enough only if the two inputs point in different directions.
+Two tests are enough only if neither input is a multiple of the other. (An input in the opposite direction, such as (−1, −1), brings nothing new either.)
 
 (d) Then the machine is not linear, or somebody has measured badly.
 
@@ -617,7 +617,7 @@ $$\begin{pmatrix} s_1 \\ s_2 \\ s_3 \end{pmatrix} = \begin{pmatrix} -1 & 0 & 0.2
 
 $$\begin{aligned} v_1 &= \frac{-s_1 + 0.5s_2 + 0.5s_3}{1.5} \\[4pt] v_2 &= \frac{0.866\,(s_3 - s_2)}{1.5} \\[4pt] w &= \frac{0.2\,(s_1 + s_2 + s_3)}{0.12} \end{aligned}$$
 
-(e) Ordered is column 1, (−1, 0.5, 0.5). What the wheels do is (0, 0.5, 0.5). Put this into (d): $$v_1 = 0.5/1.5 = 0.33$$, $$v_2 = 0$$ and w = 0.2/0.12 = 1.67. *The robot creeps to the right at a third of the speed and spins at the same time*, with about 95° per second. Seen from outside, it goes in a small circle with a radius of 20 centimetres. One dead motor does not take away one third of the motion. It makes another motion.
+(e) Ordered is column 1, (−1, 0.5, 0.5). What the wheels do is (0, 0.5, 0.5). Put this into (d): $$v_1 = 0.5/1.5 = 0.33$$, $$v_2 = 0$$ and w = 0.2/0.12 = 1.67. *The robot creeps to the right at a third of the speed and spins at the same time*, with about 95° per second. Seen from outside, it goes in a small circle with the radius speed by angular speed, 0.33/1.67 = 0.2 metres. That is just the distance to wheel 1: the robot swings around its dead wheel. One dead motor does not take away one third of the motion. It makes another motion.
 
 **Check.** Send (0.333, 0, 1.667) through the matrix: −0.333 + 0.333 = 0 ✓ and 0.167 + 0.333 = 0.5 ✓.
 
@@ -684,7 +684,7 @@ $$\frac13\begin{pmatrix} 1 & 1 & 0 & 0 & 0 \\ 1 & 1 & 1 & 0 & 0 \\ 0 & 1 & 1 & 1
 
 (e) Let the input be (a, b, c, d). Row 1: a + b = 0. Row 2: a + b + c = 0, so c = 0. Row 4: c + d = 0, so d = 0. Row 3: b + c + d = 0, so b = 0, and then a = 0. Only black gives black. *With four points nothing gets lost*, and the blur can be undone. Whether a machine loses something cannot be guessed from its purpose. You must look at the numbers.
 
-**Check.** In (c) the sums before and after differ: 300 goes in, and 260 comes out. The missing 40 have been smeared out over the edge, 20 on each side ✓.
+**Check.** In (c) the sums before and after differ: 300 goes in, and 260 comes out. The missing 40 have been smeared out over the edge. In the even line 60/3 = 20 are lost on each side, in the other one 90/3 = 30 on the left and 30/3 = 10 on the right ✓.
 
 **Answer:** (a) The matrix above. (b) (0, 30, 30, 30, 0) and (60, 60, 30, 0, 0). (c) Both give (40, 60, 60, 60, 40). (d) It gives 0, so sharpening has no unique answer. (e) No, with four points only 0 gives 0.
 
@@ -777,7 +777,7 @@ These are the double angles of lesson 6.8. You have just proved them with a mirr
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) (0, 1.5, 3) is drawn at (0, 0.5). Twice the point, (0, 3, 6), is drawn at (0, 0.5) too. A linear machine would have to give (0, 1). So it is not linear. (The division by z is a product with the input 1/z, and such things are forbidden.) *A lamp that is twice as large and twice as far away looks the same.* That is why nobody can tell from one photo how large a thing is.
+(a) (0, 1.5, 3) is drawn at (0, 0.5). Twice the point, (0, 3, 6), is drawn at (0, 0.5) too. A linear machine would have to give (0, 1). So it is not linear. (Every output must be a sum of *fixed* multiples of the inputs. Here x is multiplied by 1/z, and that is not fixed: it depends on another input.) *A lamp that is twice as large and twice as far away looks the same.* That is why nobody can tell from one photo how large a thing is.
 
 (b) The point (1, −1.2, z) is drawn at (1/z, −1.2/z). All these points lie on the straight line "second = −1.2 times first". For large z both numbers go to 0. The other rail is drawn at (−1/z, −1.2/z), and it also runs to (0, 0). There they meet, in the picture. In space they never do.
 
@@ -793,7 +793,7 @@ In the same way the second goes to $$d_2/d_3$$. The start has dropped out. Every
 
 $$\begin{pmatrix} 1 & 0 & 0 & 0 \\ 0 & 1 & 0 & -1.6 \\ 0 & 0 & 1 & 0 \end{pmatrix}$$
 
-The sign becomes (0.5, 0.6, 8), and it is drawn at (0.0625, 0.075). All computer games do it like this. *Everything is a matrix except the last step, one division.*
+The sign becomes (0.5, 0.6, 8), and it is drawn at (0.0625, 0.075). Most computer games that show a world in space do it like this. *Everything is a matrix except the last step, one division.*
 
 **Check.** For the sign: 0.0625 · 8 = 0.5 ✓ and 0.075 · 8 = 0.6 ✓. In (c) a direction parallel to the picture, with $$d_3 = 0$$, has no vanishing point. Such lines stay parallel ✓.
 
@@ -819,7 +819,7 @@ The letters s and t mean *source* and *target*. The source is the photo, and the
 
 > each output pixel is computed by applying a sampling kernel centered at a particular location in the input feature map
 
-Why? Try the first way with a letter made of points and enlarge it by a quarter. There are more places than points, so some places stay empty, and at others two points arrive. If each place of the new picture fetches its value, none can stay empty.
+Why? Try the first way with a letter made of points and enlarge it by a quarter. There are more places than points, so some places stay empty. (If you make the letter smaller, you get the opposite trouble: two points arrive at one place.) If each place of the new picture fetches its value, none can stay empty.
 
 {% include figure.html name="mm-holes" caption="A letter turned by 30 degrees and enlarged by a quarter. Pushing each point forward leaves holes. Letting each new place fetch its value leaves none." %}
 

@@ -36,7 +36,7 @@ Do them in two sittings of twelve.
 - (b) A table with four rows and columns has the trace 10. Three of its eigenvalues are 1, 2 and 3. What is its determinant?
 - (c) **x** has six numbers, **y** has four. What shape and what rank has $$\mathbf x\mathbf y^{\mathsf T}$$?
 - (d) A symmetric table has 3, −1 and 8 on its diagonal. Can all its eigenvalues be positive?
-- (e) A has 100 rows and 3 independent columns. Which of $$A^{\mathsf T}\!A$$ and $$AA^{\mathsf T}$$ has an inverse?
+- (e) A has 100 rows and only 3 columns, and these are independent. Which of $$A^{\mathsf T}\!A$$ and $$AA^{\mathsf T}$$ has an inverse?
 - (f) A² = I. Must A be I or −I?
 - (g) In space, two arrows have the dot product 0 *and* the cross product **0**. What do you know?
 
@@ -94,7 +94,7 @@ $$\begin{aligned} a + b + c &= 1 \\ 0a + 12b + 3c &= 6 \\ 0a + 0b + 15c &= 3 \en
 
 **Check.** 168 + 216 + 96 = 480 ✓. And 0.45 · 12 + 0.2 · 3 = 6 ✓.
 
-**Answer:** (b) 168, 216, 96 kg. (c) 144, 288, 128 kg, it does not tip. (d) They are equal, by Cramer's rule. (e) The share of each single leg.
+**Answer:** (b) 168, 216, 96 kg. (c) 144, 288, 128 kg, it does not tip. (d) The share of C is the quotient of the two areas, by Cramer's rule. (e) The share of each single leg.
 
 </details>
 
@@ -115,7 +115,7 @@ $$\begin{aligned} a + b + c &= 1 \\ 0a + 12b + 3c &= 6 \\ 0a + 0b + 15c &= 3 \en
 
 (b) XY = diag(−1, −1, 1) = **Z**. *Rolling and flipping together is a spin.* And XX = I. The order does not matter, since diagonal matrices may be swapped. For turns in space that is a rare exception.
 
-(c) **Four**: as it was, X, Y and Z. Every product of these is again one of them. Whoever always repeats the same move goes to and fro between two positions, for X · X = I. *Half of the mattress never gets its turn.*
+(c) **Four**: as it was, X, Y and Z. Every product of these is again one of them. Whoever always repeats the same move goes to and fro between two positions, for X · X = I. *Two of the four positions never get their turn.* Whoever only rolls it always has the head at the same end, and whoever only spins it never sleeps on the other face.
 
 (d) Alternate two of the moves: roll in spring, flip in autumn. The positions are then I, X, YX = Z, XZ = Y, YY = I. All four appear in two years.
 
@@ -152,13 +152,13 @@ $$0.3\cdot1.8^k\begin{pmatrix} 4 \\ 3 \end{pmatrix} - 0.1\cdot0.8^k\begin{pmatri
 
 After six weeks $$1.8^6$$ = 34.01 and $$0.8^6$$ = 0.26: about **(40.8, 30.6)**.
 
-(d) The first part grows, the second dies away. What remains is the proportion 4 to 3. Compared with the whole, the deviation shrinks by 0.8/1.8 = 0.44 each week.
+(d) The first part grows, the second dies away. What remains is the proportion 4 to 3. Compared with the whole, the deviation is multiplied by 0.8/1.8 = 0.44 each week, so it loses more than half.
 
 (e) Nothing is wrong. The second arrow is no pair of areas, it is a *difference* between two: too much of x and too little of y. And the first part is always there. For the start (x, y) its amount is (x + 2y)/10. This is positive for every real start, and a single leaf on a duck's foot is enough. *The formula says something more:* a leaf on the sunny pond is worth twice as much in the long run as one in the shade.
 
 **Check.** (1.2 · 4 + 0.8 · 3, 0.3 · 4 + 1.4 · 3) = (7.2, 5.4) = 1.8 · (4, 3) ✓.
 
-**Answer:** (a) 1.5 and 2.2. (b) 1.8 with (4, 3), 0.8 with (2, −1). (c) About 40.8 and 30.6. (d) 4 to 3, the deviation shrinks by 0.44 a week. (e) No, and no.
+**Answer:** (a) 1.5 and 2.2. (b) 1.8 with (4, 3), 0.8 with (2, −1). (c) About 40.8 and 30.6. (d) 4 to 3, and the deviation is multiplied by 0.44 each week. (e) No, and no.
 
 </details>
 
@@ -256,7 +256,7 @@ $$\begin{aligned} \lVert Q\rVert_\infty &\le \lVert Q\rVert_2 \le \lVert P\rVert
 
 So the detour costs at most **41 per cent**. In (c) it is 36 per cent, nearly the worst case.
 
-(e) $$\max(\lvert x\rvert/2, \lvert y\rvert)$$, the largest norm after a diagonal matrix: $$\lVert D\mathbf x\rVert_\infty$$ with D = diag(½, 1). *In general: a norm is a unit of effort. Change the machine, and the norm changes.*
+(e) $$\max(\lvert x\rvert/2, \lvert y\rvert)$$, the largest norm after a diagonal matrix: $$\lVert D\mathbf x\rVert_\infty$$ with D = diag(½, 1). *In general: a norm measures an effort. Change the machine, and the norm changes.*
 
 **Check.** 38/28 = 1.357, below 1.414 ✓.
 
@@ -264,7 +264,7 @@ So the detour costs at most **41 per cent**. In (c) it is 36 per cent, nearly th
 
 </details>
 
-**8.** *When will the cat go out?* A flat has a kitchen, a bedroom and a hall. The kitchen and the bedroom each have a door to the other and one to the hall. The hall has a door to the kitchen, one to the bedroom, and a cat flap to the garden. Every hour the cat gets bored and goes through one of the doors of its room, each with the same chance. Once in the garden, it stays there.
+**8.** *When will the cat go out?* A flat has a kitchen, a bedroom and a hall. The kitchen and the bedroom each have a door to the other and one to the hall. The hall has a door to the kitchen, one to the bedroom, and a cat flap to the garden. Every hour the cat gets bored and goes through one of the doors of its room, each with the same chance (the flap counts as a door). Once in the garden, it stays there.
 
 - (a) Let $$t_K$$, $$t_B$$, $$t_H$$ be the mean number of hours until it is in the garden. Write down one equation for each.
 - (b) Solve them.
@@ -320,7 +320,7 @@ $$\begin{aligned} t_K &= 1 + \tfrac12t_B + \tfrac12t_H \\ t_B &= 1 + \tfrac12t_K
 
 (b) List 1 is $$\mathbf x\mathbf y^{\mathsf T}$$, rank **1**. List 2 is $$\mathbf x\mathbf 1^{\mathsf T} + \mathbf 1\mathbf y^{\mathsf T}$$, a sum of two layers, so its rank is at most 2. Here it is **2**.
 
-(c) The determinant must be 0: 1 · (5z − 48) − 2 · (4z − 42) + 3 · (32 − 35) = −3z + 27. So z = **9**. Then the first two rows differ, and the rank is really 2.
+(c) The determinant must be 0: 1 · (5z − 48) − 2 · (4z − 42) + 3 · (32 − 35) = −3z + 27. So z = **9**. And the first two rows are not multiples of each other, so the rank is really 2 and not 1.
 
 (d) The factor of z in the determinant is 1 · 4 − 2 · 2 = 0. The determinant is 0 *whatever z is*. **Any number fits.** The first two columns lie on one line, so the third row says nothing about the third column. *A missing number can only be filled in if the rest of the table holds it fast.*
 
@@ -347,7 +347,7 @@ Programs that guess what film you would like do the same thing with a table of p
 
 (a) The length is 9.81, so **u** = **(2, −2, 1)/3**.
 
-(b) **m** = h · north + v · up, with some number v. The product of up with up is **0**. *So the wrong part falls away by itself.* There remains h · (north × up), and this is h · east. Numbers: (43.3 · 1 − 1.7 · 2, −1.7 · 2 + 23.3 · 1, 23.3 · 2 − 43.3 · 2)/3 = (39.9, 19.9, −40.0)/3 = (13.3, 6.6, −13.3). Its length is about 20, so **e** ≈ **(2, 1, −2)/3**.
+(b) **m** = h · north + v · up, with some number v. The product of up with up is **0**. *So the wrong part falls away by itself.* There remains h · (north × up), and this is h · east: bend the fingers of the right hand from north towards up, and the thumb points east. (With **u** × **m** you would get west.) Numbers: (43.3 · 1 − 1.7 · 2, −1.7 · 2 + 23.3 · 1, 23.3 · 2 − 43.3 · 2)/3 = (39.9, 19.9, −40.0)/3 = (13.3, 6.6, −13.3). Its length is about 20, so **e** ≈ **(2, 1, −2)/3**.
 
 (c) **n** = **u** × **e** = (4 − 1, 2 + 4, 2 + 4)/9 = **(1, 2, 2)/3**.
 
@@ -370,7 +370,7 @@ $$S = \begin{pmatrix} 1 & 0.8 \\ 0.8 & 1 \end{pmatrix}$$
 - (a) Calculate q for the deviations (1.5, 1.5) and (1.2, −1.2). What is surprising?
 - (b) Find the eigenvalues and eigenvectors of S, and write q without a mixed product.
 - (c) What shape is the region of the accepted notes? Give its half-axes.
-- (d) A simpler machine rejects a note if one of the two deviations is above 2. What does it do with (1.2, −1.2), and what with (2.2, 2.0)? Who is right?
+- (d) A simpler machine rejects a note if one of the two deviations is larger than 2 in size, whether too large or too small. What does it do with (1.2, −1.2), and what with (2.2, 2.0)? Who is right?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -440,7 +440,7 @@ This is the reason why one cannot calculate back in many processes. Mixing forge
 - (b) The eigenvalues of A + B are the sums of the eigenvalues of A and B.
 - (c) The rank of A + B is at most the rank of A plus the rank of B.
 - (d) If AB = 0, then A = 0 or B = 0.
-- (e) A has five rows and three independent columns. Then A**x** = **b** always has a solution.
+- (e) A has five rows and three columns, and these are independent. Then A**x** = **b** always has a solution.
 - (f) det(2A) = 2 det A
 - (g) A and $$A^{\mathsf T}$$ have the same eigenvalues.
 - (h) If A is symmetric and all its numbers are positive, then A is positive definite.
@@ -448,11 +448,11 @@ This is the reason why one cannot calculate back in many processes. Mixing forge
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-**Recognise it.** Each sentence is true for ordinary numbers, that is, for tables with one row and one column. Two rows are nearly always enough to break it. So try diagonal tables, tables with a single 1, and mirrors.
+**Recognise it.** Each sentence except (e) is true for ordinary numbers, that is, for tables with one row and one column. Two rows are nearly always enough to break it. So try diagonal tables, tables with a single 1, and mirrors.
 
 (a) *False.* A = B = I with two rows: 4 against 2.
 
-(b) *False.* A with the rows (0, 1), (0, 0) and B with the rows (0, 0), (1, 0) have only the eigenvalue 0. Their sum has 1 and −1. It is true if both have the same eigenvectors.
+(b) *False.* A with the rows (0, 1), (0, 0) and B with the rows (0, 0), (1, 0) have only the eigenvalue 0. Their sum has 1 and −1. It is true if one basis consists of eigenvectors of both. Then you add the two numbers that belong to the same arrow.
 
 (c) *True.* Every column of A + B is mixed from the columns of A and those of B. So the net needs at most as many arrows as both have together.
 
@@ -561,9 +561,9 @@ So **c = (1, 3)**. The distances of (0, 0), (2, 0), (3.6, 1.2), (4.16, 3.12) are
 
 (b) 120/100 = **1.2**, that is 1,200 euros per engine.
 
-(c) Engines with size: 14 + 1 + 1 + 14 = 30, divided by 10 gives 3. What remains is (−1, 2, 0, −2, 1). Damage with size: 12 + 5 + 3 + 20 = 40, that gives 4, and what remains is (2, −1, −2, −1, 2). The dot product of the two rests is −2 − 2 + 0 + 2 + 2 = **0**. *Among fires of the same size, the number of engines and the damage have nothing to do with each other.*
+(c) Engines with size: 14 + 1 + 1 + 14 = 30, divided by 10 gives 3. What remains is (−1, 2, 0, −2, 1). Damage with size: 12 + 5 + 3 + 20 = 40, that gives 4, and what remains is (2, −1, −2, −1, 2). The dot product of the two rests is −2 − 2 + 0 + 2 + 2 = **0**. *Once the size has been taken out of both lists, nothing is left of the connection between engines and damage.* A fire with more engines than its size suggests did not do more damage than its size suggests.
 
-(d) Damage = 4 · size + **0** · engines, measured from the means. The coefficient of a column is its shadow on what the column has *of its own* (lesson 12.13). Of its own, "engines" has only the rest from (c).
+(d) Damage = 4 · size + **0** · engines, measured from the means. The number in front of a column is the shadow of the damage on what this column has *of its own* (lesson 12.13). Of its own, "engines" has only the rest from (c).
 
 (e) That the size of the fire matters. *No calculation finds a column that is not in the table.* So the first question is never "how large is the cosine", but "what could be behind both".
 
@@ -590,7 +590,7 @@ So **c = (1, 3)**. The distances of (0, 0), (2, 0), (3.6, 1.2), (4.16, 3.12) are
 
 $$\begin{pmatrix} 1 & -a & -a \\ -a & 1 & -a \\ -a & -a & 1 \end{pmatrix}\begin{pmatrix} x \\ y \\ z \end{pmatrix} = \begin{pmatrix} 1 \\ 1 \\ 1 \end{pmatrix}$$
 
-(b) All three are equal, so x = 1 + 2ax and x = 1/(1 − 2a). For 0.3: **2.5**. For 0.4: **5**.
+(b) Subtract the second equation from the first: (1 + a)(x − y) = 0, so x = y, and in the same way y = z. All three are equal, so x = 1 + 2ax and x = 1/(1 − 2a). For 0.3: **2.5**. For 0.4: **5**.
 
 (c) The table is (1 + a)I minus a times the table of ones. The table of ones has the eigenvalues 3, 0, 0. So here they are 1 − 2a, 1 + a, 1 + a, and the determinant is **(1 − 2a)(1 + a)²**. It is 0 for **a = ½**. Then x = 1 + x is asked for, and there is no such number.
 
@@ -617,7 +617,7 @@ That people raise their voice in noise is called the Lombard effect.
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-**Recognise it.** A rule that treats every day alike. Such a rule only stretches waves. They are its eigenvectors, whatever the rule is.
+**Recognise it.** A rule that treats every day alike, and the day before like the day after. Such a rule only stretches waves. They are its eigenvectors, whatever the weights are. (A mean of today and the two days *before* would also make every wave late.)
 
 (a) On a lazy day (10,000 + 4,000 + 10,000)/3 = **8,000**. On a busy day (4,000 + 10,000 + 4,000)/3 = **6,000**. *The app shows more for the lazy days than for the busy ones.*
 
@@ -684,9 +684,9 @@ $$\begin{aligned} S &= \begin{pmatrix} 1 & -t \\ 0 & 1 \end{pmatrix} \\[4pt] T &
 
 (a) TS has the rows (1, −1/3), (0.6, 0.8). Then STS has the first row (1 − 0.2, −1/3 − 0.8/3) = (0.8, −0.6) and the second (0.6, 0.8). **The turn with cos θ = 0.8 and sin θ = 0.6**, that is 36.9°.
 
-(b) In general STS has the rows (1 − ts, −t(2 − ts)), (s, 1 − ts). By lesson 6.7 tan(θ/2) = (1 − cos θ)/sin θ. So ts = 1 − cos θ, and 1 − ts = cos θ ✓. And t(2 − ts) = tan(θ/2)(1 + cos θ) = sin θ ✓, since the same tangent is also sin θ/(1 + cos θ).
+(b) In general STS has the rows (1 − ts, −t(2 − ts)), (s, 1 − ts). By lesson 6.8 tan(θ/2) = (1 − cos θ)/sin θ. So ts = 1 − cos θ, and 1 − ts = cos θ ✓. And t(2 − ts) = tan(θ/2)(1 + cos θ) = sin θ ✓, since the same tangent is also sin θ/(1 + cos θ).
 
-(c) S leaves y as it is and moves the row y sideways by ty. A whole row is pushed as one piece, by a rounded number of points. *Nothing is torn, nothing is covered.* The determinant is 1 each time, for area is neither made nor lost.
+(c) S leaves y as it is and moves the row y sideways by ty. A whole row is pushed as one piece, by a rounded number of points. T does the same with the columns: column x moves up by sx. *Nothing is torn, nothing is covered.* The determinant is 1 each time, for area is neither made nor lost.
 
 (d) They need not fit. *The eigenvalues of a product are not the products of the eigenvalues,* if the factors have different eigenvectors. Only the determinants multiply: 1 · 1 · 1 = 1, and $$\lvert\lambda\rvert^2 = 1$$ for the turn ✓.
 
@@ -754,7 +754,7 @@ It is the Laplace matrix of the league (lesson 12.16).
 
 (d) 45° in place of 5°: at most 50/sin 45° = **71 metres** in each of the two directions.
 
-(e) It gives x directly, up to 50 metres. In the least squares solution the worst error along x is (0.0872 · 100 + 50)/1.0152 = **58 metres** in place of 574. An antenna beside the others brings a row that is nearly the same again. The errors get a little smaller on average, but the long diamond remains long. *A new measurement helps as much as it is different.*
+(e) It gives x directly, up to 50 metres. In the least squares solution the worst error along x is (0.0872 · 100 + 50)/1.0152 = **58 metres** in place of 574. (More than 50? Yes. Least squares is best on average, not in the worst case. It listens a little to the two poor lines as well.) An antenna beside the others brings a row that is nearly the same again. The errors get a little smaller on average, but the long diamond remains long. *A new measurement helps as much as it is different.*
 
 **Check.** The product of the singular values is 2 sin 5° cos 5° = sin 10° = 0.174, the determinant ✓.
 
@@ -769,7 +769,7 @@ It is the Laplace matrix of the league (lesson 12.16).
 (X: one row per patient, one column per gene. Y: one row per patient, one column per blood value.)
 
 - (a) Give the shape of every matrix, W included. How do you predict the values of a new patient?
-- (b) What rank has $$X^{\mathsf T}\!X$$ at most? Why does the formula make no sense for k = 0, and why does it for every k > 0?
+- (b) What rank has $$X^{\mathsf T}\!X$$ at most? Why does the formula make no sense for k = 0, and why does it make sense for every k > 0?
 - (c) Prove that W is also equal to $$X^{\mathsf T}(XX^{\mathsf T} + kI)^{-1}Y$$.
 - (d) How much cheaper is this second form? (An inverse with n rows costs about n³ multiplications.)
 - (e) One patient, three genes, one value: X = (1, 2, 2), Y = 9. Find W for k = 9 and for a tiny k. What does k do?
@@ -825,7 +825,7 @@ That is **18.75, 27.5 and 16.25 centimetres**.
 
 (b) How deep peg 1 sinks if a weight of size F hangs at peg 3: 0.25 metres. *Symmetric means: peg 3 sinks just as much if the same weight hangs at peg 1.* This is not obvious at all. It holds for every bridge and every shelf, as long as they bend only a little, and engineers save half of their measurements with it.
 
-(c) The number in the middle of $$K^{-1}$$ is the largest. So the *lightest* thing belongs in the middle. (10, 5, 20): $$\tfrac14$$(0.3 + 0.1 + 0.2, 0.2 + 0.2 + 0.4, 0.1 + 0.1 + 0.6) = (0.15, 0.2, 0.2). **20 centimetres in place of 27.5.**
+(c) The number in the middle of $$K^{-1}$$ is the largest. So the *lightest* thing belongs in the middle. (10, 5, 20): $$\tfrac14$$(0.3 + 0.1 + 0.2, 0.2 + 0.2 + 0.4, 0.1 + 0.1 + 0.6) = (0.15, 0.2, 0.2). **20 centimetres in place of 27.5.** Only what hangs in the middle matters for the choice, since the two ends may be exchanged. The third case, 10 in the middle, gives 22.5.
 
 (d) Multiply out: $$2y_1^2 - 2y_1y_2 + 2y_2^2 - 2y_2y_3 + 2y_3^2$$ ✓. A sum of squares is never negative. It is 0 only if $$y_1 = 0$$, then $$y_2 = 0$$, then $$y_3 = 0$$. So K is **positive definite**, and there is always exactly one solution.
 

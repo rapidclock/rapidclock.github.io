@@ -98,7 +98,7 @@ Look at the third and the fifth row. **A new vector makes the span larger only i
 
 $$\begin{pmatrix} 12 \\ 5 \\ 9 \end{pmatrix} = 1 \cdot \begin{pmatrix} 10 \\ 4 \\ 2 \end{pmatrix} + \tfrac12 \cdot \begin{pmatrix} 4 \\ 2 \\ 14 \end{pmatrix}$$
 
-"Complete" is one scoop of pellets and half a scoop of grain, already mixed. Somebody has poured the first two sacks together and printed a new name on the bag. Whatever you can do with it, you can do without it. So the three sacks reach exactly what two of them reach, a plane, and the ration does not lie in this plane.
+"Complete" is one scoop of pellets and half a scoop of grain, already mixed. Somebody has poured the first two sacks together, two parts to one, ground them so fine that a scoop and a half now fits into one scoop, and printed a new name on the bag. Whatever you can do with it, you can do without it. So the three sacks reach exactly what two of them reach, a plane, and the ration does not lie in this plane.
 
 Play with it. In the picture you choose the direction of the second arrow and the two amounts. Try to reach the marked point. Then turn the second arrow onto the line of the first.
 
@@ -110,7 +110,7 @@ You do not want to try for an hour. You want to know. With two sacks and a targe
 
 $$\begin{aligned} 10a + 4b &= 48 \\ 4a + 2b &= 20 \\ 2a + 14b &= 50 \end{aligned}$$
 
-*Two equations find the amounts. The others are the test.* The first two give a = 4 and b = 2, and nothing else (lesson 1.7). Then the third one must hold by itself: 8 + 28 = 36, and not 50. So the ration is not in the span. No more trying.
+*Two equations find the amounts. The others are the test.* The first two give a = 4 and b = 2, and nothing else (lesson 1.7). (If the two equations say the same thing, so that the amounts stay open, take another pair.) Then the third one must hold by itself: 8 + 28 = 36, and not 50. So the ration is not in the span. No more trying.
 
 You can do this once for all targets. Let the target be (P, F, C). The first two equations give
 
@@ -128,13 +128,13 @@ And now the keeper has something to say to the vet. With 48 grams of protein and
 
 $$1\cdot\mathbf p + \tfrac12\cdot\mathbf g - 1\cdot\mathbf k = \mathbf 0$$
 
-*Dependent means: you can walk and come back to the start, although not all amounts are 0.* (The bold $$\mathbf 0$$ is the vector with zeros in all places.) For independent vectors the only way to arrive at $$\mathbf 0$$ is not to walk at all.
+*Dependent means: you can walk and come back to the start, although not all amounts are 0.* (The bold $$\mathbf 0$$ is the vector with zeros in all places.) It also works backwards. Take a vector whose amount in the round trip is not 0, bring all the others to the other side and divide by its amount. Then it stands there as a combination of the others. For independent vectors the only way to arrive at $$\mathbf 0$$ is not to walk at all.
 
-What would a useful fourth sack look like? Nearly every one will do. It must only fail the test C = 33F − 13P. Honey, with (0, 0, 10) a spoon, fails it. And in fact four scoops of pellets, two of grain and 1.4 spoons of honey hit the ration: 36 + 14 = 50.
+What would a useful fourth sack look like? If every amount were allowed, nearly every one would do. It must only fail the test C = 33F − 13P. (Step 5 adds a second condition.) Honey, with (0, 0, 10) a spoon, fails it. And in fact four scoops of pellets, two of grain and 1.4 spoons of honey hit the ration: 36 + 14 = 50.
 
 ### Step 5: Which amounts are allowed?
 
-The span allows every amount. Life does not. Ask for the ration (14, 8, 82). It passes the test, 33 · 8 − 13 · 14 = 82 ✓. So it is in the plane. But its amounts are a = −1 and b = 6. You would have to take a scoop of pellets *out* of a bowl of grain. The mathematics says yes, and the keeper says no.
+The span allows every amount. Life does not. Ask for the ration (14, 8, 82). It passes the test, 33 · 8 − 13 · 14 = 82 ✓. So it is in the plane. But its amounts are a = −1 and b = 6. You would have to take a scoop of pellets *out* of a bowl of grain. The mathematics says yes, and the keeper says no. The same goes for the fourth sack. Pure fat, (0, 10, 0), fails the test of Step 4 just as honey does. But 3.58 scoops of pellets and 3.06 of grain hit protein and carbohydrates, and they bring 20.42 grams of fat already. So you would need *minus* 0.04 scoops of fat. The ration floats above the sheet, and only an arrow that points to the same side of it can help.
 
 So always ask what the amounts mean. There are four common cases, and each has its own picture:
 
@@ -175,7 +175,7 @@ From this you also see why the third sack was useless. "Complete" is a mixture, 
 
 $$a\,\mathbf u + b\,\mathbf v + c\,\mathbf w = a'\,\mathbf u + b'\,\mathbf v + c'\,\mathbf w$$
 
-Bring everything to one side. Then $$(a - a')\,\mathbf u + (b - b')\,\mathbf v + (c - c')\,\mathbf w = \mathbf 0$$, and not all three differences are 0. So the vectors are dependent. Now the other way round. If they are dependent, there is a round trip that ends at $$\mathbf 0$$. You can add this round trip to *any* address, once, twice, or half of it, and you arrive at the same point. So every point that you can reach has endlessly many addresses. The keeper's table shows it. From each row to the next goes the round trip −1, −½, +1.
+Bring everything to one side. Then $$(a - a')\,\mathbf u + (b - b')\,\mathbf v + (c - c')\,\mathbf w = \mathbf 0$$, and not all three differences are 0. So the vectors are dependent. Now the other way round. If they are dependent, there is a round trip that ends at $$\mathbf 0$$. You can add this round trip to *any* address, once, twice, or half of it, and you arrive at the same point. So every point that you can reach has endlessly many addresses. The keeper's table shows it. From each row to the next goes the round trip −1, −½, +1, and in the last step it is taken twice.
 
 **When do two arrows open the plane?** Let the target be $$\mathbf w$$. You need a and b with
 
@@ -185,7 +185,7 @@ Multiply the first line by $$v_2$$, the second by $$v_1$$, and subtract. Then b 
 
 $$\begin{aligned} a &= \frac{w_1 v_2 - w_2 v_1}{u_1 v_2 - u_2 v_1} \\[6pt] b &= \frac{u_1 w_2 - u_2 w_1}{u_1 v_2 - u_2 v_1} \end{aligned}$$
 
-Everything hangs on the number below, $$D = u_1 v_2 - u_2 v_1$$. If it is not 0, *every* target has exactly one address. When is it 0? If both arrows lie on one line, then $$\mathbf v = t\,\mathbf u$$ and D is $$u_1 t u_2 - u_2 t u_1 = 0$$. And if D = 0 and $$\mathbf u$$ is not $$\mathbf 0$$, then the arrows do lie on one line. (Say $$u_1 \neq 0$$. Then $$v_2 = u_2 v_1/u_1$$, so $$\mathbf v = (v_1/u_1)\,\mathbf u$$.) You met this number in lesson 1.7, where it decided whether two lines cross. It has a name, the determinant, and lesson 12.8 is about it.
+Everything hangs on the number below, $$D = u_1 v_2 - u_2 v_1$$. If it is not 0, *every* target has exactly one address. (The steps show that no other amounts are possible. That these two really fit, you see when you put them in: in the first equation $$u_1 w_2 v_1$$ cancels, and what is left is $$w_1 D/D = w_1$$.) When is it 0? If both arrows lie on one line, then $$\mathbf v = t\,\mathbf u$$ and D is $$u_1 t u_2 - u_2 t u_1 = 0$$. And if D = 0 and $$\mathbf u$$ is not $$\mathbf 0$$, then the arrows do lie on one line. (Say $$u_1 \neq 0$$. Then $$v_2 = u_2 v_1/u_1$$, so $$\mathbf v = (v_1/u_1)\,\mathbf u$$.) You met this number in lesson 1.7, where it decided whether two lines cross. It has a name, the determinant, and lesson 12.8 is about it.
 
 **And with three components?** Two amounts can satisfy two equations. The third component is then no longer free. For pellets and grain it had to be 33F − 13P. So two vectors never fill space. In general *fewer than n vectors never reach all of $$\mathbb R^n$$*, and more than n vectors are always dependent. That sounds obvious. The proof needs a little order in the calculation, and you get it in lesson 12.9.
 
@@ -245,7 +245,7 @@ Inside a space station floats a camera drone. In the plane of the picture it has
 
 (1, 3) lies in the wedge between the first and the second nozzle. So try those two: 4a − 2b = 1 and 3b = 3. That gives b = 1 and a = 0.75. The second nozzle runs at full power.
 
-Is there another way? You may add the round trip of (a), the same amount t for all three. But the second nozzle stands at 1 already, and more is not possible. Less is not possible either, for then the third would be negative. So within the limits this is the only way.
+Is there another way? You may add the round trip of (a), the same amount t for all three. (It is the only kind of round trip: 3b − 3c = 0 says b = c, and then 4a − 4b = 0 says a = b.) But the second nozzle stands at 1 already, and more is not possible. Less is not possible either, for then the third would be negative. So within the limits this is the only way.
 
 </details>
 
@@ -270,7 +270,7 @@ The dependence is not a fault here. It is the reason why the drone works. *A sup
 <details class="check" markdown="1">
 <summary>Part (e): one nozzle less</summary>
 
-Only the wedge between (−2, 3) and (−2, −3) is left. These are the directions that point more or less to the left. To the right, the drone cannot even brake. (In practice you would turn the whole drone first.) So a drone with exactly as many nozzles as it needs has no reserve. That is why real ones have more.
+Only the wedge between (−2, 3) and (−2, −3) is left. These are the directions that point more or less to the left. A push to the right is no longer possible, so a drone that drifts to the left cannot even brake. (In practice you would turn the whole drone first.) So a drone with exactly as many nozzles as it needs has no reserve. That is why real ones have more.
 
 </details>
 
@@ -290,7 +290,7 @@ The owner wants to know what a hundred flyers bring, and what a radio spot bring
 
 $$a \begin{pmatrix} 10 \\ 20 \\ 31 \end{pmatrix} + b \begin{pmatrix} 5 \\ 10 \\ 15 \end{pmatrix} = \begin{pmatrix} 30 \\ 60 \\ 95 \end{pmatrix}$$
 
-The two vectors do not lie on one line, so the address is unique. The first equation gives b = 6 − 2a. Put this into the third: 31a + 90 − 30a = 95, so a = 5 and b = −4. Test all three weeks: 50 − 20 = 30 ✓, 100 − 40 = 60 ✓, 155 − 60 = 95 ✓. Everything fits. So a hundred flyers bring five guests, and each radio spot *drives four guests away*. The owner cancels the radio.
+The two vectors do not lie on one line, so the address is unique. The second equation is only the first one doubled, so it cannot help. The first gives b = 6 − 2a. Put this into the third: 31a + 90 − 30a = 95, so a = 5 and b = −4. Test all three weeks: 50 − 20 = 30 ✓, 100 − 40 = 60 ✓, 155 − 60 = 95 ✓. Everything fits. So a hundred flyers bring five guests, and each radio spot *drives four guests away*. The owner cancels the radio.
 
 **What went wrong.** The calculation is right, and the result is worthless. Look at the two columns. The flyers are twice the radio spots, except for a single hundred in the last week:
 
@@ -478,7 +478,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (c) Now you divide by 0.05. The miss grows to 10, and with the rounding of the street, 0.5 · 0.95/0.05, by 9.5 more. The scene comes out grainy. The amounts are 20 and −19: two large walks in opposite directions, as with the radio of Example 3.
 
-(d) Hardly anything. The true sum was 255 *or more*, and the camera has cut it off. At this point the photo is no linear combination any more. You only know a lower limit for the scene. Before you calculate, mark all points with 255 and leave them out.
+(d) Hardly anything. The true sum was 255 *or more*, and the camera has cut it off. At this point the photo is no linear combination any more. You only know a lower limit for the scene. Before you calculate, mark all points with 255 and leave them out. (If you try this at home: the numbers in an ordinary photo file are bent by a curve and are not proportional to the light. Use the raw file, or undo the curve first.)
 
 **Check.** 0.8 · 137.5 + 0.2 · 200 = 110 + 40 = 150 ✓.
 
@@ -491,14 +491,14 @@ Thirteen problems. Work each one on paper before you open its solution.
 - (a) How many molecules of oxygen does one molecule of propane need, and what comes out?
 - (b) What has "to balance a reaction" to do with dependence?
 - (c) In a bad stove carbon monoxide (1, 0, 1) is also formed. Show that the atoms no longer decide what comes out.
-- (d) Why does a bad stove never save oxygen for the people in the room?
+- (d) "Then a bad stove leaves more oxygen for the people in the room." Is that true, and is it good news?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
 (a) $$(3, 8, 0) + x\,(0, 0, 2) = y\,(1, 0, 2) + z\,(0, 2, 1)$$. Carbon: y = 3. Hydrogen: 2z = 8, so z = 4. Oxygen: 2x = 6 + 4, so x = 5. One propane and five oxygen give three carbon dioxide and four water.
 
-(b) Bring everything to one side: 1, 5, −3, −4 is a round trip of the four vectors. A reaction is possible exactly if the vectors of its substances are dependent, with positive amounts on both sides. And because you may double a round trip, only the *ratio* of the amounts is fixed.
+(b) Bring everything to one side: 1, 5, −3, −4 is a round trip of the four vectors. A reaction can be balanced exactly if the vectors of its substances have a round trip with positive amounts for everything on the left side and negative ones for everything on the right. (Whether it really happens is a question for chemistry.) And because you may double a round trip, only the *ratio* of the amounts is fixed.
 
 (c) Now there are five vectors with three components. There are two round trips that are not multiples of each other. The second is the reaction with nothing but carbon monoxide: 2x = 3 + 4, so one propane and 3.5 oxygen give three carbon monoxide and four water. Every mixture of the two is balanced as well. How much of each there is depends on the air and the flame, not on the counting of atoms.
 
@@ -637,7 +637,7 @@ $$\begin{aligned} L_0 &= (x - 1)(x - 2) \\ L_1 &= x(x - 2) \\ L_2 &= x(x - 1) \e
 
 (d) $$\tfrac32 L_0 - 4L_1 + \tfrac92 L_2$$. Multiplied out: 1.5x² − 4.5x + 3 − 4x² + 8x + 4.5x² − 4.5x = 2x² − x + 3.
 
-**Check.** 2x² − x + 3 is 3 at 0, 4 at 1 and 9 at 2 ✓. In (a): x² has ½ − 3 + 3.5 = 1 ✓.
+**Check.** 2x² − x + 3 is 3 at 0, 4 at 1 and 9 at 2 ✓. In (a): x² has ½ − 3 + 3.5 = 1, x has −1.5 + 6 − 3.5 = 1, and the constant is ½ · 2 = 1 ✓.
 
 **Answer:** (a) ½, −3, 3.5. (b) Put in 0, 1 and 2. (c) Values at 0, 1, 2 with fixed factors. (d) 2x² − x + 3.
 
@@ -659,7 +659,7 @@ $$\begin{aligned} L_0 &= (x - 1)(x - 2) \\ L_1 &= x(x - 2) \\ L_2 &= x(x - 1) \e
 
 (c) If one of the brackets is not 0, that is a round trip, and we are done. If all three are 0, then each pair lies on one line. So two of the vectors are dependent already, and with them the three.
 
-(d) If the brackets have one sign, then (after a common change of sign) the round trip has only positive amounts. You can add it until no amount is negative, as in Example 2. Now the other way. If you can push in every direction, then also in the direction $$-\mathbf u$$, with amounts that are not negative. Bring $$\mathbf u$$ to the other side, and you have a round trip with a positive amount for $$\mathbf u$$ and none negative. Do this for all three, and add the round trips. The result has three positive amounts. And because the three vectors reach the whole plane, there is only one round trip up to a factor, and that is the one of (b). So the brackets have one sign, and none is 0.
+(d) If the brackets have one sign, then (after a common change of sign) the round trip has only positive amounts. You can add it until no amount is negative, as in Example 2. Now the other way. If you can push in every direction, then also in the direction $$-\mathbf u$$, with amounts that are not negative. Bring $$\mathbf u$$ to the other side, and you have a round trip with a positive amount for $$\mathbf u$$ and none negative. Do this for all three, and add the round trips. The result has three positive amounts. And because the three vectors reach the whole plane, two of them, say $$\mathbf u$$ and $$\mathbf v$$, do not lie on one line. Then the amount c of the third decides everything: $$a\mathbf u + b\mathbf v = -c\,\mathbf w$$ has only one address. So there is only one round trip up to a factor, and that is the one of (b). So the brackets have one sign, and none is 0.
 
 **Check.** The nozzles of Example 2: [(−2, 3), (−2, −3)] = 6 + 6 = 12, [(−2, −3), (4, 0)] = 0 + 12 = 12, [(4, 0), (−2, 3)] = 12. Three times 12 ✓, and the round trip 1, 1, 1.
 
@@ -683,7 +683,7 @@ $$\hat\tau_{\text{sketch lion}} = \tau_{\text{sketch dog}} + (\tau_{\text{real l
 
 {% include figure.html name="vs-task" caption="The analogy as a parallelogram. From dog to lion is the same step in both rows, if the idea is right. Then the fourth corner can be reached from the other three, without any data for it." %}
 
-**What is claimed here.** A formula like this can always be calculated. That is no discovery. The claim is about the world: the *true* fourth vector, the one that you would get with data, lies near the span of the other three, and even near this one combination. That could easily be false. In a space with so many dimensions three vectors span next to nothing. So it must be tested, and Table 4 tests it with product reviews. The numbers are accuracies in per cent, here for the target "Yelp":
+**What is claimed here.** A formula like this can always be calculated. That is no discovery. The claim is about the world: this one combination does the work of the *true* fourth vector, the one that you would get with data. That could easily be false. In a space with so many dimensions three vectors span next to nothing, and there is no reason why a good model should lie just there. So it must be tested, and Table 4 tests it with product reviews. (It compares how well the models work. Whether the two vectors themselves lie close together, it does not say.) The numbers are accuracies in per cent, here for the target "Yelp":
 
 | model | size small | size base | size large |
 | --- | --- | --- | --- |
@@ -787,7 +787,7 @@ pellets, grain     (48, 20, 36)    4.00    2.00   0.00   0.11
 flyers, radio      (30, 60, 95)    5.00   -4.00   0.00   1.50
 ```
 
-Did you expect a miss of 14 for the ration? The program has taken protein and carbohydrates for its two equations, and so the fat must judge. It is 0.42 grams short. These are the 20.42 grams of Step 4. The size of a miss depends on the place in which you look for it. Whether there *is* one does not. And each pair of sacks gives the same miss, with different amounts, because each pair spans the same plane.
+Did you expect a miss of 14 for the ration? The program has taken protein and carbohydrates for its two equations, and so the fat must judge. The mixture brings 0.42 grams too much. These are the 20.42 grams of Step 4. The size of a miss depends on the place in which you look for it. Whether there *is* one does not. And each pair of sacks gives the same miss, with different amounts, because each pair spans the same plane.
 
 The café has a miss of 0 and amounts that nobody should believe. So the program reports one more number: how far the first amount moves if a single place of the target changes by 1. For the scoops that is a tenth. For the flyers it is one and a half, and a guest more or less is nothing in a café.
 

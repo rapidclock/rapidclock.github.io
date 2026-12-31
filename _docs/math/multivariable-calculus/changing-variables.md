@@ -151,7 +151,7 @@ So the exact factor is the *middle* radius. When the cells shrink, dr/2 disappea
 
 **Why the size, and not the sign?** A negative determinant means that the map turns the cell over, like a mirror. Its area is still positive. In lesson 10.5 the sign was kept, because there the limits could run backwards. Here the region is only a set of points, without a direction.
 
-**Two conditions.** No point may be counted twice. So the map must hit each point of R exactly once. Single lines and points do not matter, since they have no area: for the disc, r = 0 gives the centre for every θ, and that does no harm. And the determinant must not change its sign inside the region. Where it does, the map folds.
+**Two conditions.** No point may be counted twice. So the map must hit each point of R exactly once. Single lines and points do not matter, since they have no area: for the disc, r = 0 gives the centre for every θ, and that does no harm. And the determinant must not change its sign inside the region. Where it does, the map folds. An example: x = u² and y = v, with u from −1 to 1 and v from 0 to 1. The determinant 2u changes its sign at u = 0. The image is the unit square with the area 1, but the rule gives ∬ $$\lvert 2u\rvert$$ du dv = 2, because each x between 0 and 1 is hit from u and from −u. The second condition alone is not enough: with θ from 0 to 4π the factor is r everywhere, and still the disc is counted twice.
 
 **The spherical factor by determinant.** The columns of the Jacobian are the three small steps, and they stand at right angles. By lesson 12.8 the determinant of such a matrix is, up to the sign, the product of the lengths of its columns: 1 · ρ · ρ sin φ.
 
@@ -185,7 +185,7 @@ $$\begin{aligned} &2\pi\int_{0.64}^{1}\frac{80}{s^{3/2}}\cdot\tfrac12\,ds \\[4pt
 
 That is 126 lumens. The lamp sends out 400π. So one tenth of the light reaches the table.
 
-**Close.** A test: 126 lumens on 1.13 square metres are 111 lux on average. It lies between 80 and 156, and below their mean of 118, since there is more table near the edge than near the middle. And the letters say more than the numbers. The share is ½(1 − cos α), where α is the angle at the lamp between the upright and the edge of the table. *Nine tenths of the light goes to the walls and the ceiling. That is why lamps over tables have a shade.*
+**Close.** A test: 126 lumens on 1.13 square metres are 111 lux on average. It lies between 80 and 156, and below their mean of 118, since there is more table near the edge than near the middle. And the letters say more than the numbers. The share is ½(1 − cos α), where α is the angle at the lamp between the upright and the edge of the table. *Nine tenths of the light goes to the walls, the ceiling and the floor. That is why lamps over tables have a shade.*
 
 ### Example 2: Your move. Five regions
 
@@ -195,7 +195,7 @@ Choose letters that turn the region into a box or make the function simple. Test
 - (b) The area of the ellipse x²/9 + y²/4 ≤ 1, and the average of x² over it.
 - (c) The area of the region with x > 0 between the curves xy = 1 and xy = 3 and the lines y = x and y = 4x.
 - (d) How far is a random point of a ball of radius R from the centre, on average?
-- (e) A scoop of ice cream fills a cone and rises above it, so that the whole is the part of a ball with radius 10 cm inside the angle of 20° around the axis, with the tip in the centre of the ball. Find its volume.
+- (e) A scoop of ice cream fills a cone and rises above it, so that the whole is a part of a ball with radius 10 cm: all points of the ball whose direction from the centre is at most 20° away from the axis. The tip of the cone is the centre of the ball. Find its volume.
 
 <details class="check" markdown="1">
 <summary>Part (a): a quarter disc</summary>
@@ -282,7 +282,7 @@ The direction may stay as it was. Test: r < 200 means √U < ½, so U < ¼. A qu
 
 **Taking the factor of the wrong direction.** If u and v are given by x and y, the determinant of *that* map belongs under the fraction line. *How to notice:* the area comes out wrong with f = 1. A factor of 4 instead of ¼ cannot be missed.
 
-**Keeping the old limits.** New letters need new limits. *How to notice:* x and y still stand somewhere in the integral.
+**Keeping the old limits.** New letters need new limits. *How to notice:* x and y still stand somewhere in the integral. If the old limits were numbers, you cannot see it. Then put f = 1, and compare with the area of the region.
 
 **Counting a region twice.** With r from −R to R *and* θ from 0 to 2π, the disc is covered twice. *How to notice:* ask how many pairs (r, θ) lead to the point (1, 0).
 
@@ -323,7 +323,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 **2.** Go over to polar coordinates and calculate.
 
-- (a) $$\displaystyle\iint x^2 + y^2\;dA$$ over the disc with radius 2
+- (a) $$\displaystyle\iint (x^2 + y^2)\;dA$$ over the disc with radius 2
 - (b) $$\displaystyle\int_0^1\int_0^{\sqrt{1-x^2}}\sqrt{x^2 + y^2}\;dy\,dx$$
 - (c) ∬ y dA over the half ring 1 ≤ r ≤ 2, y ≥ 0
 - (d) The area inside the curve r = 2 cos θ, for θ from −π/2 to π/2
@@ -377,7 +377,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 - (a) If R is a disc, dx dy = dr dθ.
 - (b) The map x = u + v², y = v does not change any area.
 - (c) If you exchange the names u and v, the determinant changes its sign. So the integral changes its sign.
-- (d) For the same steps in the letters, a spherical box is largest at the equator.
+- (d) For the same ρ and the same steps in the letters, a spherical box is largest at the equator.
 - (e) If the factor is 0 along a line in the region, the rule cannot be used.
 
 <details class="check" markdown="1">
@@ -447,9 +447,9 @@ The rings from 0 to 2, 2 to 4 and so on have the areas 4π, 12π, 20π, 28π and
 
 (b) 4.2 mm on π · 100 = 314 square metres are 1,319 litres.
 
-(c) The same water on ¾ of the area: each cup gets 4/3 as much, so 10.7, 9.3, 8, 5.3 and 2.7 mm.
+(c) The same water on ¾ of the area: if the line of cups lies in the part that is watered, each cup gets 4/3 as much, so 10.7, 9.3, 8, 5.3 and 2.7 mm. (In the dry quarter all of them would stay empty.)
 
-**Check.** With the wrong mean one would expect 1,696 litres. The water meter decides. ✓
+**Check.** Ring by ring in litres: (4 · 8 + 12 · 7 + 20 · 6 + 28 · 4 + 36 · 2) · π = 420π = 1,319. ✓ With the wrong mean one would expect 1,696 litres, and the water meter would not agree.
 
 **Answer:** (a) 4.2 mm and not 5.4. (b) 1,319 litres. (c) 4/3 of each value.
 
@@ -507,7 +507,7 @@ $$\frac23\int_0^1 s^2\cdot 3s^2\,ds = \frac23\cdot\frac35 = \frac25$$
 
 $$\begin{aligned} &\frac{2}{3}\cdot\frac{1}{5.5}\int_0^1(13 - 10s)\,3s^4\,ds \\[4pt] &\quad = \frac23\cdot\frac{2.8}{5.5} = 0.339 \end{aligned}$$
 
-The measured value 0.331 is smaller. So even more of the mass sits near the centre than the even fall says. This is one of the signs of a heavy core: the density does not fall evenly, it jumps.
+The measured value 0.331 is smaller. So even more of the mass sits near the centre than the even fall says. This is one of the signs of a heavy core. The number alone does not say *how* the density rises. That it jumps at the edge of the core is known from the waves of earthquakes.
 
 **Check.** ∫ (13 − 10s) · 3s⁴ ds = 39/5 − 30/6 = 7.8 − 5 = 2.8. ✓
 
@@ -595,7 +595,7 @@ This must be πR² · H, where H is the depth at rest. So c = H − kR²/2. The 
 
 (b) z evenly between −1 and 1, and θ evenly between 0 and 2π. Then the point is (√(1 − z²) cos θ, √(1 − z²) sin θ, z).
 
-(c) The colleague puts 30/180 = 16.7 per cent of the stars there. It should be (1 − sin 60°)/2 = 6.7 per cent. The sky gets two dark knots at the poles.
+(c) The colleague puts 30/180 = 16.7 per cent of the stars there. It should be (1 − sin 60°)/2 = 6.7 per cent. The stars crowd together in two bright knots at the poles.
 
 (d) z = 1 − 2U, so φ = arccos(1 − 2U).
 
@@ -625,7 +625,7 @@ $$\begin{aligned} \frac{\partial x}{\partial u} &= \frac{\cos u}{\cos v}, & \fra
 
 The product on the main diagonal is 1. The other one is sin² u sin² v/(cos² u cos² v) = x²y². So the determinant is 1 − x²y².
 
-(c) u < π/2 − v, and the sine grows there, so sin u < sin(π/2 − v) = cos v. So x < 1, and in the same way y < 1. Backwards, each x and y between 0 and 1 belong to exactly one pair: put sin² v = y² cos² u into sin² u = x² cos² v, and you get sin² u = x²(1 − y²)/(1 − x²y²).
+(c) u < π/2 − v, and the sine grows there, so sin u < sin(π/2 − v) = cos v. So x < 1, and in the same way y < 1. Backwards, each x and y between 0 and 1 belong to exactly one pair: put sin² v = y² cos² u into sin² u = x² cos² v, and you get sin² u = x²(1 − y²)/(1 − x²y²). This lies between 0 and 1, because x²(1 − y²) < 1 − x²y² only says x² < 1. So there is exactly one u, and in the same way one v. And sin u = x cos v < cos v puts the pair into the triangle.
 
 The function and the factor cancel. So W is the area of the triangle u, v > 0, u + v < π/2. That is ½(π/2)² = π²/8.
 

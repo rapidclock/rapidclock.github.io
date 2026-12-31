@@ -125,11 +125,11 @@ This needs no calculation. Both sides say "first A, then B, then C". There is no
 - (BA)$$\mathbf x$$ costs a thousand million for BA, and then a million more.
 - B(A$$\mathbf x$$) costs a million and another million.
 
-The second way is 500 times cheaper, with the same result. So if there is one input, carry it through the machines, from right to left. If there are millions of inputs, for example all points of a 3D model, it pays to multiply the machines first, once. *Before a long product, look for the narrow place.* The paper at the end of this lesson is about nothing else.
+The second way is 500 times cheaper, with the same result. So if there is one input, carry it through the machines, from right to left. If there are millions of inputs, for example all points of a 3D model, it pays to multiply the machines first, once. (That is so here because BA is no larger than A or B. If the two meet in a narrow place, as in Problem 5, BA is larger than both together, and then it does not pay for any number of inputs.) *Before a long product, look for the narrow place.* The paper at the end of this lesson is about nothing else.
 
 ### Step 6: What you may no longer do
 
-Letters that stand for matrices look like letters in school algebra, and most rules stay: A(B + C) = AB + AC, and numbers may move to the front. But three habits break.
+Letters that stand for matrices look like letters in school algebra, and most rules stay: A(B + C) = AB + AC, and numbers may move to the front. (Both only say that the machine A respects mixing.) But three habits break.
 
 *You may not swap.* So $$(A + B)^2 = A^2 + AB + BA + B^2$$, and the two in the middle are not 2AB.
 
@@ -165,7 +165,11 @@ Lesson 12.4 used the raised T for one column: $$\mathbf w^{\mathsf T}\mathbf x$$
 
 $$\frac{\partial x_t}{\partial x_k} = \prod_{t \ge i > k} W_{rec}^{\mathsf T}\,\mathrm{diag}\bigl(\sigma'(x_{i-1})\bigr)$$
 
-W is the table of weights, and with the raised T it is read backwards. **diag** takes a list and puts it on the diagonal of a square matrix, with 0 everywhere else. Such a matrix stretches each place by its own number. Here these are the slopes of the squashing function. So each step back means: stretch by the slopes, then go through the weights. (Whether the T is needed depends on whether you write the derivatives as a row or as a column. Different papers do it differently.)
+W is the table of weights, and with the raised T it is read backwards. **diag** takes a list and puts it on the diagonal of a square matrix, with 0 everywhere else. Such a matrix stretches each place by its own number. Here these are the slopes of the squashing function. One step *forwards* goes first through the squashing and then through the weights, so its matrix is W diag(σ′). The step *back* must pass the two in the opposite order, first the weights and then the slopes:
+
+$$\bigl(W\,\mathrm{diag}(\sigma')\bigr)^{\mathsf T} = \mathrm{diag}(\sigma')\,W^{\mathsf T}$$
+
+Now look at the printed formula once more. It has the T of the way back, but the order of the way forwards. With the rule of this step you have found a slip in a famous paper. No program would complain about it, because both tables are square. (Some papers write the derivatives as rows and need no T, others write them as columns and need it. But the T and the turned order always come together.)
 
 Try the order with your own hands. Choose an angle and a stretch. When do both letters look the same?
 
@@ -292,7 +296,7 @@ A, B, C, A and A, C, B, A. It is the same triangle, walked in the two directions
 
 The three walks are C, A, C, D and C, B, C, D and C, D, C, D. *All of them come through C twice, and the last one also through D.* The matrix counts walks, not tours. It has no memory of where you have been. That is not a fault. It is what "one machine after the other" means: the second day knows only where you are now.
 
-If you want tours that never repeat a hut, no power of a matrix will help you. That question is really harder.
+If you want tours that never repeat a hut, the powers of M alone do not tell you. For three days you can still take the walks with a repetition away by hand, and here nothing is left. For long tours that question is really harder.
 
 </details>
 
@@ -324,7 +328,7 @@ The brick has less red and only half the blue.
 
 $$(\text{printer} \leftarrow \text{true})(\text{true} \leftarrow \text{camera})$$
 
-Only in this order does the same word touch. In CP, "camera" would touch "printer". Write such words into the names of your variables, for example `printer_from_true`, and the mistake can be *seen*. And test with an input that is not special: not 0, not grey, not a unit vector.
+Only in this order does the same word touch. In CP, "camera" would touch "printer". Write such words into the names of your variables, for example `printer_from_true`, and the mistake can be *seen*. And test with an input that is not special: not 0 and not grey. (A single unit vector tests only a single column. All three together test everything.)
 
 **The right way.** PC, worked out once:
 
@@ -344,7 +348,7 @@ $$PC = \begin{pmatrix} 1.5 & -0.5 & 0 \\ 0.38 & 0.76 & -0.14 \\ -0.02 & -0.22 & 
 
 **They swap two matrices in the middle of a calculation, or cancel one.** *How to notice:* between two lines, check that every product has its factors in the same order as before. $$A^2B^2$$ is not $$(AB)^2$$, because (AB)² is ABAB.
 
-**They forget to turn the order around when they transpose.** *How to notice:* with tables that are not square, $$B^{\mathsf T}A^{\mathsf T}$$ does not even exist, or it has the wrong size.
+**They forget to turn the order around when they transpose.** *How to notice:* with tables that are not square, $$B^{\mathsf T}A^{\mathsf T}$$ does not even exist, or it has the wrong size. With square tables no size warns you. Then work out one number away from the diagonal in both ways: row 1, column 2 of $$(BA)^{\mathsf T}$$ must be row 2, column 1 of BA.
 
 **They multiply large matrices first, though only one column is asked.** *How to notice:* before a long product write the sizes under it, and look for the small numbers.
 
@@ -704,17 +708,17 @@ $$S_\theta S_\varphi = \begin{pmatrix} \cos\delta & -\sin\delta \\ \sin\delta & 
 
 with δ = 2(θ − φ). *Two mirrors make a turn, by twice the angle between them.*
 
-(b) θ − φ is 90° or −90°, so the turn is by 180°, and that is −I. The ray goes back in exactly the opposite direction. The matrix contains only the *difference* of the angles. So it does not matter how the pair is turned. A reflector works in space with three mirrors, each at right angles to the others, but the reason is the same. It shines back to the lamp from which the light came, however the bicycle stands.
+(b) θ − φ is 90° or −90°, so the turn is by 180°, and that is −I. The ray goes back in exactly the opposite direction. The matrix contains only the *difference* of the angles. So it does not matter how the pair is turned. A reflector works in space with three mirrors, each at right angles to the others, but the reason is the same. It shines back to the lamp from which the light came, even if the bicycle stands at a slant, as long as the light reaches all three mirrors.
 
 (c) θ = φ, so δ = 0 and the product is I. The direction stays the same. The ray is only shifted, upwards out of the submarine.
 
 (d) By 90°. If the pair as a whole is tilted a little, both angles change by the same amount and the difference stays. A single mirror would double each error (lesson 12.4).
 
-(e) No. Then δ changes its sign, and the ray is turned in the other direction. For 90° between the mirrors it makes no difference, because a turn by 180° and one by −180° are the same.
+(e) No. Then δ changes its sign, and the ray is turned in the other direction. There are two exceptions. For 90° between the mirrors it makes no difference, because a turn by 180° and one by −180° are the same. And for parallel mirrors both products are I.
 
 **Check.** Take θ = φ in (a): it gives I, and twice through one mirror must give I ✓.
 
-**Answer:** (a) A turn by 2(θ − φ). (b) Back where it came from; no. (c) The direction does not change. (d) By 90°; errors of the mounting cancel. (e) No, except at 90°.
+**Answer:** (a) A turn by 2(θ − φ). (b) Back where it came from; no. (c) The direction does not change. (d) By 90°; errors of the mounting cancel. (e) No, except at 90° and for parallel mirrors.
 
 {% include figure.html name="mp-corner" caption="Two mirrors at right angles. The ray comes back parallel to itself, from whatever direction it arrives." %}
 
@@ -805,7 +809,7 @@ $$\begin{aligned} & \bigl(\varphi(Q)\,\varphi(K)^{\mathsf T}\bigr)V \\ &= \varph
 
 {% include figure.html name="mp-attention" caption="The same three tables with the brackets at the front and at the back. On the left a square with N rows and N columns is built, on the right only a small table." %}
 
-**Why has nobody done that before?** In the usual attention the numbers $$QK^{\mathsf T}$$ are not used as they are. First each one goes into an exponential function. This function stands *between* the two products, and then there is no bracket that could be moved. The associative law is about machines in a row, and here something else is in the way. So the authors replace the exponential by a product of two φ. That is a different attention, not the old one in a faster way. In their speech test it was worse: 8.08 per cent errors against 5.12.
+**Why does not every network do this?** In the usual attention the numbers $$QK^{\mathsf T}$$ are not used as they are. First each one goes into an exponential function. This function stands *between* the two products, and then there is no bracket that could be moved. The associative law is about machines in a row, and here something else is in the way. So the authors replace the exponential by a product of two φ. That is a different attention, not the old one in a faster way. In their speech test it was worse: 8.08 per cent errors against 5.12.
 
 **Work it.** Three places, C = 2 and M = 2, with these numbers:
 

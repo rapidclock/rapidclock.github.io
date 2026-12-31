@@ -132,7 +132,7 @@ G contains the lengths and angles of the arrows. In Example 1 you will need this
 
 You can now turn the grain yourself. Watch the four numbers, and watch the two numbers that do not take part.
 
-{% include viz.html type="function-plot" family="grain" caption="Turn the grain of the board and let it shrink. The four entries change with every degree. The trace and the determinant depend only on the shrinking." %}
+{% include viz.html type="function-plot" family="board" caption="Turn the grain of the board and let it shrink. The four entries change with every degree. The trace and the determinant depend only on the shrinking." %}
 
 ## Where the formula comes from
 
@@ -293,9 +293,9 @@ One step, and the hand is there. *Give your matrices names that say the directio
 
 **Taking the table on its side for the inverse in every net.** $$P^{-1} = P^{\mathsf T}$$ holds only if the columns have length 1 and stand at right angles. *How to notice:* calculate $$P^{\mathsf T}P$$. If it is not I, you must really invert.
 
-**Using Pythagoras in a slanted net.** The address (3, 2) in the honeycomb is not √13 away. *How to notice:* go from (0, 0) to (1, −1) in your net. If all three sides of the triangle are equal, as in the honeycomb, the address gives √2 and the ruler 1.
+**Using Pythagoras in a slanted net.** The address (3, 2) in the honeycomb is not √13 away. *How to notice:* draw the two arrows of the net, and measure from the tip of the second to the tip of the first. This way has the address (1, −1), so Pythagoras says √2. In the honeycomb the ruler says 1. Only if the ruler says √2 and both arrows have the length 1 may you trust Pythagoras.
 
-**Comparing two tables entry by entry.** Two laboratories measure the same thing and get completely different matrices. That may be all right. *How to notice:* first compare trace and determinant. If they differ, somebody has made a mistake. If they agree, ask for the nets.
+**Comparing two tables entry by entry.** Two laboratories measure the same thing and get completely different matrices. That may be all right. *How to notice:* first compare trace and determinant. If they differ by more than the errors of measurement, somebody has made a mistake, or somebody has used one net for the inputs and another one for the outputs (Problem 2). If they agree, ask for the nets.
 
 **Turning the net where the net matters.** "It does not depend on the basis" is true for turning, stretching, projecting. It is *not* true for a step that treats each entry separately: rounding the entries, taking the largest entry, replacing negative entries by 0. *How to notice:* does the rule speak of the *entries*? Then it belongs to one net. In the paper below, a whole method lives on this.
 
@@ -323,7 +323,7 @@ $$\frac15\begin{pmatrix} 2 & -1 \\ -1 & 3 \end{pmatrix}\begin{pmatrix} 4 \\ -7 \
 
 (c) The first column of the inverse: (0.4, −0.2).
 
-(d) They multiplied by P, and so translated in the wrong direction. One line shows it: 15 of the first arrow and 5 of the second are 15 · (3, 1) + 5 · (1, 2) = (50, 25), and that is far away from (5, 0). The arrows are longer than 1, so the numbers should have become smaller.
+(d) They multiplied by P, and so translated in the wrong direction. One line shows it: 15 of the first arrow and 5 of the second are 15 · (3, 1) + 5 · (1, 2) = (50, 25), and that is far away from (5, 0). The arrows are longer than 1, so larger numbers are suspicious. (But no more than that. In a net with two long arrows that are nearly parallel, such as (3, 1) and (3, 2), the point (0, 1) has the address (−1, 1).)
 
 **Check.** For (b): 3 · (3, 1) − 5 · (1, 2) = (4, −7) ✓. For (d), the true answer is in part (a): (2, −1).
 
@@ -495,7 +495,7 @@ $$\begin{aligned} K &= \begin{pmatrix} 8 & 0.6 \\ -6 & 0.8 \end{pmatrix}\begin{p
 
 (b) The push (1, 0) gives the first column, the flow (6.76, −4.32). That is a direction of 32.6 degrees *downwards*. After 100 metres the water is 100 · 4.32/6.76 = 63.9 metres deeper than the tank.
 
-(c) The office has thought: "The push goes to the right, so the water goes to the right." In layered ground this is false. The flow follows the push only halfway, and the layers draw it down. The wells stand above the dirt. "Nothing found" was to be expected, and it proves nothing.
+(c) The office has thought: "The push goes to the right, so the water goes to the right." In layered ground this is false. The layers fall by 36.9 degrees, and the water runs down by 32.6. So it follows the layers almost completely, and the push hardly at all. The wells stand above the dirt. "Nothing found" was to be expected, and it proves nothing.
 
 (d) Along the layers and across them. There the matrix only multiplies, by 10 or by 1. In all other directions the flow bends towards the layers.
 
@@ -580,7 +580,7 @@ So it is $$-3 + 0.1t + 0.01t^2$$.
 
 $$\begin{pmatrix} x_1'' \\ x_2'' \end{pmatrix} = -\begin{pmatrix} 4.3 & -0.3 \\ -0.3 & 4.3 \end{pmatrix}\begin{pmatrix} x_1 \\ x_2 \end{pmatrix}$$
 
-(times in seconds). A child sits on each swing. One of them is pulled back 40 centimetres and let go. The other sits still.
+(times in seconds; here the two strokes are derivatives, and not new addresses). A child sits on each swing. One of them is pulled back 40 centimetres and let go. The other sits still.
 
 - (a) Each equation contains both unknowns. Use the net (1, 1), (1, −1). What becomes of the matrix, and what do the two arrows mean?
 - (b) $$x'' = -\omega^2 x$$ describes a swing that goes back and forth as $$\cos(\omega t)$$ (lesson 9.7). Find ω for both arrows.
@@ -590,7 +590,7 @@ $$\begin{pmatrix} x_1'' \\ x_2'' \end{pmatrix} = -\begin{pmatrix} 4.3 & -0.3 \\ 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) Send the arrows through. (1, 1) becomes (4, 4). (1, −1) becomes (4.6, −4.6). So the table is diag(4, 4.6). The first arrow is "both swing together": the rubber band is never stretched. The second is "both swing against each other": the band pulls as well, and so everything is faster. *In this net the two unknowns no longer disturb each other.*
+(a) Send the arrows through. (1, 1) becomes (4, 4). (1, −1) becomes (4.6, −4.6). So the table is diag(4, 4.6). (The net stands still, so P consists of fixed numbers. That is why the accelerations are translated with the same P as the places.) The first arrow is "both swing together": the rubber band is never stretched. The second is "both swing against each other": the band pulls as well, and so everything is faster. *In this net the two unknowns no longer disturb each other.*
 
 (b) ω = √4 = 2 and ω = √4.6 = 2.145 per second.
 
@@ -627,7 +627,7 @@ This is the beat of lesson 6.11. There two tones were added. Here nobody has add
 
 (b) $$\mathbf u$$ lands on a shift of the pattern, and those have whole addresses. So column 1 consists of whole numbers. The same holds for $$\mathbf v$$. *The table has four whole numbers, and so its trace is a whole number.*
 
-(c) In the usual net the table has cos θ twice on its diagonal. The trace is 2 cos θ. The trace does not depend on the net. So **2 cos θ must be a whole number**, and because of −1 ≤ cos θ ≤ 1 only five values are left:
+(c) In the usual net the table has cos θ twice on its diagonal. The trace is 2 cos θ. The trace does not depend on the net. So **2 cos θ must be a whole number**, and because of −1 ≤ cos θ ≤ 1 only five values are left (turns the other way round, such as −60° or 300°, belong to the same rows):
 
 | 2 cos θ | θ | the turn goes into 360° |
 | --- | --- | --- |
@@ -722,7 +722,7 @@ These are the machines that turn and stretch, the complex numbers of lesson 7.4.
 
 ## In a paper
 
-Saleh Ashkboos and nine co-authors, "QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs", presented at the conference NeurIPS in 2024.
+Saleh Ashkboos and eight co-authors, "QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs", presented at the conference NeurIPS in 2024.
 
 A large language model consists of billions of numbers, and each usually takes 16 bits. With 4 bits it would fit into a much smaller computer. But 4 bits can only tell 16 different values apart. So the numbers of a list are rounded very coarsely: the largest one gets the value 7 (or −7), and all the others must be content with whole steps in between.
 
@@ -773,7 +773,7 @@ And why does the model not notice anything? The next layer calculates dot produc
 | 4 bits, random turn | 7.45 | 5.84 | 4.07 |
 | 4 bits, Hadamard | 6.10 | 5.40 | 3.79 |
 
-Four methods without a turn stand beside it in the paper, and for the small model they reach between 6.03 and 83.12. The best of them keeps 128 entries of each list in higher precision. So even a turn by chance is not bad. But the Hadamard turn is better. A reason lies near: it spreads a single large entry *perfectly* evenly, while a turn by chance gives it larger and smaller shares. The authors do not say this. They only report the numbers.
+Four methods without a turn stand beside it in the paper, and for the small model they reach between 6.03 and 83.12. With 6.03 the best of them is even a little better here than the Hadamard turn with 6.10. But it keeps 128 entries of each list in higher precision, and so it does not get by with 4 bits alone. So even a turn by chance is not bad. But the Hadamard turn is better. A reason lies near: it spreads a single large entry *perfectly* evenly, while a turn by chance gives it larger and smaller shares. The authors do not say this. They only report the numbers.
 
 **Read closely.** First, the direction. In one section the first tables of a block are multiplied by Q and the last by $$Q^{\mathsf T}$$. In the next section it is the other way round. Both are right, because it only matters that the two belong together: what goes in must come out again. But if you want to rebuild it, choose *one* section and stay with it. This is the mistake of Example 3, and in a model with 80 layers you do not see the robot running away.
 

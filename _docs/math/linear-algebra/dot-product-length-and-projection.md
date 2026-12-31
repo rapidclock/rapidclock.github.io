@@ -116,7 +116,7 @@ Read the formula from right to left, and you have what a dot product means:
 
 $$\mathbf a\cdot\mathbf b = \lvert\mathbf a\rvert\,\lvert\mathbf b\rvert\cos\theta$$
 
-It is large if both are long *and* point the same way. A large dot product alone does not say which of the two is the reason. A very long arrow in a poor direction can beat a short one in the best direction. That is a real trap, and it is waiting in Example 2.
+It is large if both are long *and* point the same way. A large dot product alone does not say which of the two is the reason. A very long arrow in a poor direction can beat a short one in the best direction. That is a real trap. You meet it again under "What people get wrong", where a long text fits every question. Its sister is waiting in Example 2: there a *short* list wins, because somebody compares distances.
 
 ### Step 4: A right angle is a dot product of 0
 
@@ -168,13 +168,15 @@ In a net with right angles, the shadow on each arrow *is* the step along that ar
 >
 > $$\begin{aligned} \mathbf r &= a\,\mathbf A + b\,\mathbf B + \dots \\[4pt] \text{gives}\quad a &= \frac{\mathbf r\cdot\mathbf A}{\mathbf A\cdot\mathbf A} \end{aligned}$$
 
-If the vectors are *not* orthogonal, the formula still gives a number. It is still the shadow. But it is not the amount. In Example 3 this mistake makes a wind of 9 metres per second into a storm of nearly 13.
+If the vectors are *not* orthogonal, the formula still gives a number. It is still the shadow. But it is not the amount. In Example 3 this mistake turns a wind of 9 metres per second into one of nearly 13.
 
 That is why people go to such lengths to get right angles. They build machines in x, y and z. They write a sound as a sum of pure tones (Stage 17). And they turn slanted nets into right-angled ones (lesson 12.13).
 
 ### Step 7: Almost at right angles, and lots of room
 
-Eight steps give eight patterns that are orthogonal to each other. A ninth is not possible: in n dimensions there is no room for more than n directions with right angles between all of them (a consequence of lesson 12.9). So with 30 satellites, are 30 steps enough? They would be, if all of them sent in step. But they are at different distances, so their patterns arrive shifted against each other, and a shifted pattern is a new pattern. So every satellite brings not one arrow but as many as there are steps, one for each shift. For so many right angles there is no room.
+Where do such patterns come from? You double them. From a pattern $$\mathbf a$$ make two that are twice as long: $$\mathbf a$$ followed by $$\mathbf a$$, and $$\mathbf a$$ followed by $$-\mathbf a$$. Their dot product is $$\mathbf a\cdot\mathbf a - \mathbf a\cdot\mathbf a = 0$$. So + gives ++ and +−. These two give ++++, ++−−, +−+− and +−−+, and the next round gives eight patterns with eight steps. (If $$\mathbf a$$ and $$\mathbf b$$ are orthogonal, then everything made from $$\mathbf a$$ is orthogonal to everything made from $$\mathbf b$$, because each half gives 0.) A, B, C and D are four of them.
+
+Eight steps give eight patterns that are orthogonal to each other. A ninth is not possible: in n dimensions there is no room for more than n directions with right angles between all of them (a consequence of lesson 12.9). So with 32 satellites, are 32 steps enough? They would be, if all of them sent in step. But they are at different distances, so their patterns arrive shifted against each other, and a shifted pattern is a new pattern. So every satellite brings not one arrow but as many as there are steps, one for each shift. For so many right angles there is no room.
 
 The way out is to give up perfection. The real patterns have 1,023 steps. The dot product of a pattern with itself is 1,023. The dot product of two different ones, under any shift, is one of three numbers: 63, −1 or −65. That is at most about 6 per cent. *Almost* orthogonal is enough.
 
@@ -193,7 +195,7 @@ Why? In a sum of a thousand products with random signs, plus and minus cancel al
 
 The phone lives from the same fact. At its antenna the noise is much louder than the satellites. But over 1,023 steps the signal grows like 1,023, and the noise only like $$\sqrt{1023}$$, which is 32. *What fits adds up. What does not fit cancels.* The program at the end of this lesson finds four satellites under noise that is four times as loud as each of them.
 
-**A warning with it.** "Random" lists have plus and minus in them. Real data often do not. Blood values, prices and word counts are all positive, so all these arrows point into the same corner of the space. Then *every* pair has a high cosine, and it says little. Problem 10 shows two readers with exactly opposite taste and a similarity of 91 per cent. The remedy is to take off the average first.
+**A warning with it.** "Random" lists have plus and minus in them. Real data often do not. Blood values, prices and points in a test are all positive, so all these arrows point into the same corner of the space, and no angle is above 90°. If the numbers in each list are also of similar size, as with points from 1 to 10, then nearly *every* pair has a high cosine, and it says little. Problem 10 shows two readers with exactly opposite taste and a similarity of 91 per cent. The remedy is to take off the average first.
 
 ## Where the formula comes from
 
@@ -251,7 +253,7 @@ $$\mathbf d\cdot\mathbf d = 4 + 1 + 4 = 9$$
 
 **Close.** *Check the right angle:* (30, 20, 40) · (2, 1, −2) = 60 + 20 − 80 = 0 ✓. *Check with Pythagoras:* the end of the gallery is $$\sqrt{190^2 + 100^2 + 120^2} = 246.0$$ metres from the rig, and $$240^2 + 53.9^2$$ gives the same: $$\sqrt{57600 + 2900} = 246.0$$ ✓.
 
-53.9 is more than 50. *May they drill?* Not yet. A drill never runs exactly straight. If it is off by only 1 degree, then after 240 metres it is off by 240 · tan 1° = 4.2 metres, and only 3.9 are left. And the old map has an error as well. The calculation is right, and the answer to the owner is still: turn the hole a little to the other side.
+53.9 is more than 50. *May they drill?* Not yet. A drill never runs exactly straight. If it is off by only 1 degree, then after 240 metres it is off by 240 · tan 1° = 4.2 metres, and the margin above 50 is only 3.9. And the old map has an error as well. The calculation is right, and the answer to the owner is still: turn the hole a little to the other side.
 
 ### Example 2: Your move. A nose with four sensors
 
@@ -553,7 +555,7 @@ The friend has cancelled a factor that is not a factor. $$\mathbf a\cdot\mathbf 
 
 (d) cos 104.5° = −0.250. Put the one bond along (1, 0) and the other along (−0.250, 0.968). (Or put both at 52.25° to the left and to the right of an axis.)
 
-**Check.** (b) gives a proof of (a), without a cube. Let the four unit vectors add up to 0. Take the dot product with the first one: 1 + 3 cos θ = 0.
+**Check.** (b) gives a proof of (a), without a cube. Let the four unit vectors add up to 0, and let each two of them make the same angle θ. Take the dot product with the first one: 1 + 3 cos θ = 0.
 
 **Answer:** (a) 109.5°, for each pair. (b) 0, they balance. (c) 0.178 nm. (d) −0.250, along (1, 0) and (−0.250, 0.968).
 
@@ -635,7 +637,7 @@ Before, the readings were up to 1.9 kg away from 20. Now it is at most 0.13 kg.
 
 (a) Yes. Kim and Lou: 45 + 48 + 54 + 45 + 42 = 234, and 234/$$\sqrt{259 \cdot 255}$$ = 0.911. The distances are $$\sqrt{46} = 6.8$$ and $$\sqrt{84} = 9.2$$.
 
-(b) Kim's favourites are books 1 and 3, and Lou puts these last. Lou's favourite is book 4, and Kim puts it last. Their taste is nearly opposite. All points are positive, so all three arrows point into the same corner, and every cosine is high. And the distance sees that Max is a harsh judge, not that Max has the same order as Kim.
+(b) Kim's favourites are books 1 and 3, and Lou puts these last. Lou's favourite is book 4, and Kim puts it last. Their taste is nearly opposite. All points are positive, so all three arrows point into the same corner, and every cosine is high. And the distance sees that Max is a harsh judge, not that Max puts the books in nearly the same order as Kim. (The website has not looked at the plain cosine of Kim and Max. It is 0.994. So the order would have been right. But on a scale where 0.91 means "opposite" and 0.99 means "the same", nobody can read anything.)
 
 (c) The averages are 7, 7 and 3. What is left:
 
@@ -649,7 +651,7 @@ Kim and Lou: (−4 − 1 − 2 − 4 + 0)/$$\sqrt{140}$$ = −11/11.83 = −0.93
 
 **Check.** After taking off the average each list must add up to 0 ✓. (What you did is a projection: the part along (1, 1, 1, 1, 1) is removed. Stage 14 calls the cosine of the rests the *correlation*.)
 
-**Answer:** (a) Yes. (b) Their taste is opposite; positive lists always look alike. (c) −0.93 and 0.94. (d) If the level is what you want to know, or if there is nothing left.
+**Answer:** (a) Yes. (b) Their taste is opposite; lists of positive numbers of similar size look alike even then. (c) −0.93 and 0.94. (d) If the level is what you want to know, or if there is nothing left.
 
 </details>
 
@@ -718,7 +720,7 @@ Kim and Lou: (−4 − 1 − 2 − 4 + 0)/$$\sqrt{140}$$ = −11/11.83 = −0.93
 
 (a) Let $$c_1\mathbf e_1 + \dots + c_k\mathbf e_k = \mathbf 0$$. Take the dot product with $$\mathbf e_1$$. All terms but the first disappear, and $$c_1 = 0$$ is left. In the same way every other amount is 0. So the only way to reach 0 is not to walk.
 
-(b) Take the dot product of $$\mathbf a$$ with itself and multiply out. All mixed terms contain $$\mathbf e_i\cdot\mathbf e_j = 0$$. The squares are left. For a vector outside the span there is also a rest. It is orthogonal to all $$\mathbf e_i$$, and its square is added. So then $$c_1^2 + \dots + c_k^2$$ is *smaller* than $$\lvert\mathbf a\rvert^2$$: shadows on a few axes can lose length, but never invent it.
+(b) Take the dot product of $$\mathbf a$$ with itself and multiply out. All mixed terms contain $$\mathbf e_i\cdot\mathbf e_j = 0$$. The squares are left. For a vector outside the span take the shadows $$c_i = \mathbf a\cdot\mathbf e_i$$. Then there is also a rest, $$\mathbf a - c_1\mathbf e_1 - \dots - c_k\mathbf e_k$$. Its dot product with $$\mathbf e_1$$ is $$c_1 - c_1 = 0$$, because all other terms disappear, and so on. So it is orthogonal to all $$\mathbf e_i$$, and its square is added. So then $$c_1^2 + \dots + c_k^2$$ is *smaller* than $$\lvert\mathbf a\rvert^2$$: shadows on a few axes can lose length, but never invent it.
 
 (c) Let the wind be (x, y). The readings are $$r_1 = x$$, $$r_2 = -\tfrac12x + \tfrac{\sqrt3}2y$$ and $$r_3 = -\tfrac12x - \tfrac{\sqrt3}2y$$. The first component of $$r_1\mathbf u_1 + r_2\mathbf u_2 + r_3\mathbf u_3$$ is
 
@@ -786,9 +788,9 @@ $$\nabla_{\mathbf v}L = \frac{g}{\lvert\mathbf v\rvert}\,\bigl(\text{the rest of
 | 1 | 45° | 4.0° | 0.41° |
 | 10 | 84° | 3.3° | 0.40° |
 
-A rate that is a hundred times too large ruins the first steps, and then the length of $$\mathbf v$$ repairs it. But look at the first row. *A rate that is too small is hardly repaired.* The length can only grow. It can take steps back, and it can never make them larger. The paper says "too large" at this place, and it means it.
+A rate that is a hundred times too large ruins the first steps, and then the length of $$\mathbf v$$ repairs it. But look at the first row. *A rate that is too small is not repaired.* At step 100 it still turns the weights only a sixth as much as the others. At step 10,000 the difference is nearly gone, but only because the others have become slower. The length can only grow. So it can make the steps smaller, and never larger. The paper says "too large" at this place, and it means it.
 
-**Four things for a reader.** *First,* a formula that changes nothing in *what* can be calculated may change a lot in *how* you get there. Ask what the new way of writing does to a step. *Second,* find the right angle. As soon as somebody projects away, Pythagoras holds, and something grows. *Third,* check for which method a statement holds. The authors say themselves that it is strictly true only for plain steps against the gradient. Their own experiments use another method, and for that they find the same effect only roughly. *Fourth,* look at the table for what was *not* gained. On the pictures of CIFAR-10 the plain network ended with 8.43 per cent errors and the one with weight normalization with 8.46. It got there faster. It did not get further.
+**Four things for a reader.** *First,* a formula that changes nothing in *what* can be calculated may change a lot in *how* you get there. Ask what the new way of writing does to a step. *Second,* find the right angle. As soon as somebody projects away, Pythagoras holds, and something grows. *Third,* check for which method a statement holds. The authors say themselves that it is strictly true only for plain steps against the gradient. Their own experiments use another method, and for that they find the same effect only roughly. *Fourth,* look at the table for what was *not* gained. On the pictures of CIFAR-10 the plain network ended with 8.43 per cent errors and the one with weight normalization with 8.46. It got there faster. On its own it did not get further. (Together with a second trick, which takes off averages during the training, the authors reach 7.31.)
 
 ## In code
 

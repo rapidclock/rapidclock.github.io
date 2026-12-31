@@ -35,7 +35,7 @@ Do them in two sittings of twelve.
 - (a) At a point of a hillside, the ground rises by 5 per cent towards the east and falls by 12 per cent towards the north. How steep is it at most? In which direction can you walk level?
 - (b) At a level place $$f_{xx} = 4$$, $$f_{yy} = 1$$ and $$f_{xy} = -3$$. Both slices bend upwards. Is it a lowest place?
 - (c) A double integral runs over $$0 \le x \le 1$$ and, for each x, over $$x^2 \le y \le 1$$. Write the limits for the other order.
-- (d) A workshop has 80 hours a week, and at its best plan the multiplier is λ = 2.5 euros per hour. Somebody offers one more hour for 3 euros, and somebody else ten more hours for 2 euros each. What do you say?
+- (d) A workshop has 80 hours a week, and at its best plan the multiplier is λ = 2.5 euros per hour. Somebody offers one more hour for 3 euros, and somebody else up to ten more hours for 2 euros each. What do you say?
 - (e) f is convex and has a flat place. Can there be a lower place somewhere else? Can there be another place that is just as low?
 - (f) For a change of variables from (u, v) to (x, y) the Jacobian determinant is 3 at some place. What is it for the way back?
 - (g) What is $$\iint e^{-(x^2+y^2)/8}\,dx\,dy$$ over the whole plane?
@@ -90,7 +90,7 @@ $$\begin{aligned} T_x &= \frac{y^2}{(x+y)^2} = \frac{9}{81} = \frac19 \\[4pt] T_
 
 (c) The thin one then needs 6/1.2 = 5 hours, and T = 15/8 = 1.875. The thick one needs 2.5 hours, and T = 1.765 again. **Still the thick one**, but the lead is smaller. Twenty per cent of a small flow is little water.
 
-(d) If the two worked *one after the other*, or if each had its own half to do and all had to wait for the last. Then the time is a sum or the larger of two numbers. Here they work side by side on one thing, and nobody waits. *Before you look for the bottleneck, ask whether anybody is waiting.*
+(d) If each had its own half to do, and the end had to wait for the slower one. Then the time is the larger of two numbers, and help for the faster one is lost. (*One after the other* is a third case. There the times add, and half an hour less is worth the same at either hose.) Here they work side by side on one thing, and nobody waits. *Before you look for the bottleneck, ask whether anybody is waiting.*
 
 (e) Put in: $$\frac{xy^2 + yx^2}{(x+y)^2} = \frac{xy(x+y)}{(x+y)^2} = T$$. In words: if *both* hoses become 1 per cent slower, the filling takes 1 per cent longer. The two shares are $$\tfrac69$$ of an hour and $$\tfrac{12}9$$ of an hour.
 
@@ -125,7 +125,7 @@ That is 2/3 · 9 · 14 = **84 cubic centimetres**. The full glass holds π · 9 
 
 (d) Cut at a right angle to the middle line. At the distance y from the centre the piece is a *triangle* with the base $$x = \sqrt{r^2 - y^2}$$ and the height hx/r. Its area is $$\tfrac12\cdot\tfrac hr(r^2 - y^2)$$. The root has disappeared, and only a polynomial is left to integrate. No circle is ever measured, so no π can come in.
 
-(e) Until the surface touches the rim on one side and the *edge of the bottom* on the other. Water and air then have the same shape. The surface climbs h = 14 over the width 2r = 6.
+(e) Until the surface touches the rim on one side and the *edge of the bottom* on the other. Water and air then have the same shape. Seen from the glass, the surface climbs h = 14 over the width 2r = 6. So the glass leans by arctan(14/6) = 67 degrees from upright. (In (c) it was arctan(14/3) = 78 degrees.)
 
 **Check.** The way of (d): $$\frac{h}{2r}\int_{-r}^{r}(r^2 - y^2)\,dy = \frac{h}{2r}\cdot\frac{4r^3}{3} = \tfrac23r^2h$$ ✓.
 
@@ -195,7 +195,7 @@ It has no gradient in the three villages, since a distance has the shape of a co
 
 (e) The centre of gravity makes the sum of the *squares* of the ways smallest (lesson 12.13). It fears long ways more than many ways. The point (4, 3) lies 5 kilometres from each village, and it makes the *longest* way as short as possible. *Three fair people can want three different schools. Mathematics cannot decide between them, but it can say what each of them is counting.*
 
-**Check.** One hundred metres to the east of A: S = 60 · 0.1 + 30 · 7.9 + 40 · 6.0008 = 483.03. Now 3 kilometres more, in the direction (3, 4) it would be about 1 ✓.
+**Check.** One hundred metres to the east of A: S = 60 · 0.1 + 30 · 7.9 + 40 · 6.0008 = 483.03, so 3 kilometres more than in A. One hundred metres in the direction (3, 4), where B and C pull hardest, S = 481.02. That is still 1 kilometre more ✓.
 
 **Answer:** (b) 531 against 480 km. (c) 60 is more than the pull of 50. (d) From 49 on. (e) For the sum of the squares; for the longest way.
 
@@ -222,13 +222,13 @@ It has no gradient in the three villages, since a distance has the shape of a co
 
 (c) East roof: (0.8, 0) · (0.6, 0.8) = 0.48. North roof: (0, 0.6) · (0.6, 0.8) = 0.48 ✓. *Both must agree, since the valley belongs to both.*
 
-(d) Each roof alone is steep enough. **The valley is not.** It is the flattest line, and the water of both roofs runs in it. This is why roofers line a valley with sheet metal, and why old houses leak there first.
+(d) Each roof alone is steep enough. **The valley is not.** It is flatter than the way straight down either roof, and the water of both runs in it. This is why roofers line a valley with sheet metal, and why old houses leak there first.
 
 (e) Go up to the height 1. On the first roof that takes $$1/s_1$$ metres towards the east, on the second $$1/s_2$$ towards the north. The point of the valley with the height 1 therefore lies at $$(1/s_1, 1/s_2)$$, at the distance 1/s from the corner. Pythagoras gives the formula. *So a valley is always flatter than each of its two roofs.* For two equal roofs it is s₁/√2.
 
 **Check.** 1/0.64 + 1/0.36 = 1.5625 + 2.7778 = 4.3403, and 1/0.48² = 4.3403 ✓.
 
-**Answer:** (a) Along (3, 4). (b) 0.48. (d) No, not in the valley. (e) The valley is always the flattest.
+**Answer:** (a) Along (3, 4). (b) 0.48. (d) No, not in the valley. (e) The valley is always flatter than both roofs.
 
 </details>
 
@@ -243,7 +243,7 @@ It has no gradient in the three villages, since a distance has the shape of a co
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-**Recognise it.** A share within a circle, and a round hill above it. Cut it into rings.
+**Recognise it.** A share within a circle, and a round hill above it. Cut it into rings. (They are the bales of hay from Problem 7 of lesson 13.13. Did the phone remind you of them?)
 
 (a) The hill is $$\frac{1}{2\pi\sigma^2}e^{-r^2/(2\sigma^2)}$$, a ring has the area 2πr dr. So
 
@@ -255,7 +255,7 @@ $$\begin{aligned} \int_0^R \frac{r}{\sigma^2}\,e^{-r^2/(2\sigma^2)}\,dr &= \Bigl
 
 (d) The most probable *place* is the blue point itself. Each square metre there is the best one. The most probable *distance* is where $$r\,e^{-r^2/(2\sigma^2)}$$ is largest: at r = σ, about 10 metres. A ring further out is thinner in probability but longer. *Both are true, and they answer different questions.*
 
-(e) Only if the 60 errors have nothing to do with each other. But they do. The satellites have hardly moved in a minute, and the house wall that reflects the signal has not moved at all. The mean of 60 readings with the same error has the same error. Stage 14 takes this up.
+(e) Where does √60 come from? For independent errors the squares add (lesson 13.13). So the sum of 60 errors has the width σ√60, and the mean, a sixtieth of the sum, has σ/√60. That holds only if the 60 errors have nothing to do with each other. But they do. The satellites have hardly moved in a minute, and the house wall that reflects the signal has not moved at all. The mean of 60 readings with the same error has the same error. Stage 14 takes this up.
 
 **Check.** 1 − $$e^{-15^2/(2\cdot 9.94^2)}$$ = 1 − $$e^{-1.139}$$ = 0.680 ✓.
 
@@ -320,7 +320,7 @@ The first two give x = y, the second and third y = 2z. Then 4z + 4z + 4z = 300: 
 
 (d) Again 6 litres move in a minute. But the lung gets only 24 · 0.10 = **2.4** instead of 4.2. *As much air goes in and out as before, and it does not arrive.* This is why "slow and deep" is good advice.
 
-(e) Now d = 0.35, and A = 12 · 0.15 = **1.8 litres**, less than half. By depth: v = 0.35 + 0.35 = **0.7 litres**. By number: 4.2/0.15 = **28 breaths**. Whoever does not notice it breathes faster, which is the dearer way.
+(e) Now d = 0.35, and A = 12 · 0.15 = **1.8 litres**, less than half. By depth: v = 0.35 + 0.35 = **0.7 litres**. By number: 4.2/0.15 = **28 breaths**. Whoever does not notice it breathes faster, which is the dearer way. *And do not try it.* One metre down, the water presses with 100 grams on each square centimetre of the chest. Nobody can breathe in against that for long, however deep or fast. The formula knows nothing about it. Real snorkels are shorter than 40 centimetres.
 
 (f) The work of breathing. The lung and the ribs are springs, and stretching a spring twice as far costs four times the work. *Between many shallow breaths, which waste air, and few deep ones, which waste force, lies a best one, and the body finds it without calculus.* And a formula says nothing about whether such a breath fits at all.
 
@@ -378,9 +378,9 @@ $$f(s, t) = 70 + 10s + 11t - 2s^2 - 3st - 2t^2$$
 
 **Recognise it.** The best of two numbers without a limit: a flat place. "Careless in which direction" asks for the eigenvectors of the Hessian.
 
-(a) $$f_s = 10 - 4s - 3t = 0$$ and $$f_t = 11 - 3s - 4t = 0$$ give s = 1, t = 2. So **110 grams, 14 minutes**, and f = 70 + ½(10 · 1 + 11 · 2) = **86**. The Hessian has the rows (−4, −3), (−3, −4), with the determinant 7 and a negative corner: highest place. f has degree 2 and bends downwards everywhere, so it is the highest of all.
+(a) $$f_s = 10 - 4s - 3t = 0$$ and $$f_t = 11 - 3s - 4t = 0$$ give s = 1, t = 2. So **110 grams, 14 minutes**, and f = 70 + 10 + 22 − 2 − 6 − 8 = **86**. The Hessian has the rows (−4, −3), (−3, −4), with the determinant 7 and a negative corner: highest place. f has degree 2 and bends downwards everywhere, so it is the highest of all.
 
-(b) With s = 0: t = 11/4 = 2.75, mark 85.1. Then s = (10 − 8.25)/4 = 0.44, mark 85.5. *Each step is right for itself, and still he is not there.* The line of best times slopes: with more sugar, less time.
+(b) With s = 0: t = 11/4 = 2.75, mark 85.1. Then s = (10 − 8.25)/4 = 0.44, mark 85.5. *Each step is right by itself, and still the assistant is not at the top.* The line of best times slopes: with more sugar, less time.
 
 (c) Measured in these steps of 10 grams and one minute. Eigenvalues of H: −1 for (1, −1)/√2 and −7 for (1, 1)/√2. At the distance δ from the top the loss is ½ · 1 · δ² or ½ · 7 · δ². One point is lost at δ = √2 = **1.41** along (1, −1), but already at **0.53** along (1, 1).
 
@@ -489,9 +489,9 @@ $$\begin{aligned} \frac{\partial D}{\partial H} &= -\frac{G_H}{G_D} = \frac{1}{H
 
 $$\begin{aligned} &\int_{-\pi/2}^{\pi/2}\int_0^{2R\cos\theta} r^2\,dr\,d\theta \\[4pt] &\quad = \frac{8R^3}{3}\int_{-\pi/2}^{\pi/2}\cos^3\theta\,d\theta \\[4pt] &\quad = \frac{8R^3}{3}\cdot\frac43 = \frac{32}{9}R^3 \end{aligned}$$
 
-Divided by πR²: $$\frac{32}{9\pi}R = 1.132R$$ = **340 metres**. *At the gate everybody walks 70 per cent further than to the centre.*
+Divided by πR²: $$\frac{32}{9\pi}R = 1.132R$$ = **340 metres**. *On average the way to the gate is 70 per cent longer than to the centre.* (It is the fire station at the edge of the town, from Problem 10 of lesson 10.12. The story is new, the integral is not.)
 
-(c) Let the kiosk be at (c, 0). The square of the way is (x − c)² + y² = x² + y² − 2cx + c². On average over the disc, x is 0 by symmetry. The mean of x² + y² is R²/2. So R²/2 + c² is left. It is the same thought as with parallel axes in lesson 13.11.
+(c) Let the kiosk be at (c, 0). The square of the way is (x − c)² + y² = x² + y² − 2cx + c². On average over the disc, x is 0 by symmetry. And x² + y² = r² is spread *evenly* from 0 to R²: the places with r² below s fill a disc with the area πs, which grows in step with s. So its mean is R²/2, and R²/2 + c² is left. It is the same thought as with parallel axes in lesson 13.11.
 
 (d) Nobody sits equally dense: near the kiosk, in the shade and at the lake there are more. And who comes in at the gate passes it anyway. *The mean over the area is right only if the area is what counts.*
 
@@ -509,7 +509,7 @@ At the start x = 0 and y = 10: the left jack already stands as it should.
 
 - (a) Where do the 6 and the 2 come from? In which unit is a slope here?
 - (b) You turn only the left jack until f is as small as possible, then only the right one, and so on. What does the first turn do to the left jack, which needed nothing?
-- (c) By which factor does the error shrink with each turn? How far off are the jacks after ten turns?
+- (c) After a turn, how high does the turned jack stand compared with the other one? How far off are the jacks after ten turns?
 - (d) Find two movements that get it done at once.
 - (e) For which position of the jacks would the method of (b) work at once?
 
@@ -522,7 +522,7 @@ At the start x = 0 and y = 10: the left jack already stands as it should.
 
 (b) Multiply out: $$36f = 10x^2 - 16xy + 10y^2$$. With y held still, 20x − 16y = 0, so **x = 0.8y = 8**. *You turn a jack that was correct, and make it wrong by 8 centimetres.* It is not stupid: for that one jack it really is the best answer to the mistake of the other. Then y = 0.8x = 6.4, and so on.
 
-(c) Each turn leaves **0.8** of the error. After ten turns it is 10 · 0.8¹⁰ = 1.07 centimetres, and the other jack stands at 1.34. *From turn to turn it looks as if it were getting better, and it does, but so slowly that one gives up.*
+(c) Each turn sets one jack to **0.8** of the height of the other: 10, 8, 6.4, 5.12 and so on. After ten turns the last one stands at 10 · 0.8¹⁰ = 1.07 centimetres, and the other at 1.34. (The error f is made of squares. From the second turn on it goes down to 0.8² = 0.64 each time.) *From turn to turn it looks as if it were getting better, and it does, but so slowly that one gives up.*
 
 {% include figure.html name="mx-caravan" caption="The two errors, and lines of equal f. The steps go to and fro between the walls of a long valley." %}
 
@@ -532,7 +532,7 @@ At the start x = 0 and y = 10: the left jack already stands as it should.
 
 **Check.** (d) (0, 10) → (5, 5) → (0, 0) ✓. With eigenvalues: 36f has 20 − 16 = 4 and 20 + 16 = 36 in its Hessian, the condition number is 9 ✓.
 
-**Answer:** (b) It moves it from 0 to 8. (c) By 0.8; 1.07 and 1.34 cm. (d) Both opposite, then both together. (e) If the jacks stood twice as far apart as they are behind the axle.
+**Answer:** (b) It moves it from 0 to 8. (c) At 0.8 of it; 1.07 and 1.34 cm. (d) Both opposite, then both together. (e) If the jacks stood twice as far apart as they are behind the axle.
 
 </details>
 
@@ -667,9 +667,9 @@ So 0.04a³ = 0.32b³ = 1/λ, a³ = 8b³, and **a = 2b**. In the limit: 0.08b² +
 
 (c) λ = 1/(0.04 · 1,000) = 0.025 hours per litre = **1.5 minutes**.
 
-(d) Alone: 0.02 · 100 · 10 = 20 litres per hour. With the barge: 0.16 · 25 · 5 = 20. **The same.** *Hold the power, not the speed.* That is what a cyclist does who watches a power meter and not the speedometer: slower against the wind, but not harder.
+(d) Alone: 0.02 · 100 · 10 = 20 litres per hour. With the barge: 0.16 · 25 · 5 = 20. **The same.** *Hold the power, not the speed.* That is what a cyclist does who watches a power meter and not the speedometer: slower alone at the front than behind a friend, but not harder.
 
-(e) If the drag does not go with the square, or if there are other costs: climbing, a motor that works well only at one speed, a tide that turns. A cyclist at a hill meets a force that does not depend on the speed at all. Then only the part that belongs to the *air* must be equal, and it is worth while to push a little harder uphill.
+(e) If the drag does not go with the square, or if there are other costs: climbing, a motor that works well only at one speed, a tide that turns. A cyclist at a hill meets a force that does not depend on the speed at all. Then only the part that belongs to the *air* must be equal, and that would mean the same speed uphill as on the flat. No leg can do that, but the direction is right: push harder uphill. In a headwind the drag goes with the square of the speed *through the air* and not over the road. There too it pays to push somewhat harder than in a calm.
 
 **Check.** A little to the side: a = 9.5, then 0.16b² = 6 − 1.805, b = 5.120, T = 1.2632 + 2.3436 = 3.607, longer ✓.
 
@@ -688,7 +688,7 @@ So 0.04a³ = 0.32b³ = 1/λ, a³ = 8b³, and **a = 2b**. In the limit: 0.08b² +
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-**Recognise it.** "Two at random" and "on average": the mean of a function of two variables over a square. The function has a kink on the diagonal, so split the region there.
+**Recognise it.** "Two at random" and "on average": the mean of a function of two variables over a square. The function has a kink on the diagonal, so split the region there. (It is the lift between two random floors, from Problem 12 of lesson 10.12, lying on its side. Now the picture is a square.)
 
 (a) The mean of the distances is not the distance of the means. $$\lvert x-y\rvert$$ is convex and never negative, and it is 0 only for two people at the same place. A mean of such numbers is positive.
 
@@ -777,11 +777,11 @@ $$\mathbf e^{\mathsf T}K\mathbf x = \operatorname{tr}(\mathbf x\mathbf e^{\maths
 
 What stands beside K is the table: $$\mathbf e\mathbf x^{\mathsf T}$$. Entry by entry: how strongly input j was there, times how wrong output i was.
 
-(e) Uneven numbers from a random generator, no zeros, no ones, no repeats, and nothing symmetric. Different numbers of rows and columns. And test in several directions. *A passed test is no proof. A test at a special point is worse, because it makes you sure.*
+(e) Crooked numbers from a random generator, such as 0.37 and −1.42: no zeros, no ones, no repeats, and nothing symmetric. Different numbers of rows and columns. And test in several directions. *A passed test is no proof. A test at a special point is worse, because it makes you sure.*
 
 **Check.** The second student's table for (c) has the rows (1, 1), (2, 2), the first one's (1, 2), (1, 2). Now they differ ✓.
 
-**Answer:** (a) W is square. (b) Both (1, 2; 2, 4), since **e** = **x**. (c) The slope is 2: $$\mathbf e\mathbf x^{\mathsf T}$$. (e) Random, uneven, not square.
+**Answer:** (a) W is square. (b) Both (1, 2; 2, 4), since **e** = **x**. (c) The slope is 2: $$\mathbf e\mathbf x^{\mathsf T}$$. (e) Random and crooked numbers, tables that are not square.
 
 </details>
 
@@ -822,7 +822,9 @@ The error grows with the *square* of the distance.
 
 (e) One row is left, a table with one row and two columns. It has a whole direction that it does not see: along the line of sight. The way back does not exist any more. You can still move your head, which gives a second angle a moment later, or touch the needle with the thread.
 
-**Check.** The same table with the Earth's orbit in place of the eyes: 2a = 300 million kilometres. This is how Bessel measured the first distance of a star (the lab of Stage 6) ✓.
+With the Earth's orbit in place of the eyes, 2a is 300 million kilometres. This is how Bessel measured the first distance of a star (the lab of Stage 6).
+
+**Check.** (c) At 200 centimetres the two angles differ by 2 arctan(3.2/200) = 0.03200, and 6 millimetres further away by 2 arctan(3.2/200.6) = 0.03190. The change is 0.0001 ✓.
 
 **Answer:** (a) (1/s)(y, −a; y, a). (b) dy = s/(2a) · (dβ − dα). (c) 0.25 mm, 6 mm, 16 m. (d) 640 m. (e) The distance is lost, unless you move.
 

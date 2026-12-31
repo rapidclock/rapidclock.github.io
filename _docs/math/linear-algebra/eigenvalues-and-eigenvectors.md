@@ -141,7 +141,7 @@ There is a second kind. The slant
 
 $$\begin{pmatrix} 1 & 1 \\ 0 & 1 \end{pmatrix}$$
 
-gives $$(1 - \lambda)^2 = 0$$, so only λ = 1, twice. And $$A - I$$ has the row (0, 1), so y = 0. Only the arrows on the horizontal axis stay on their line. *One value, and only one direction.* There is no net in which this machine becomes diagonal. Such matrices are rare, because the smallest change makes the two equal numbers different. But in calculations they lie in wait, since the net is already very slanted when you come near to them. Example 3 is about this.
+gives $$(1 - \lambda)^2 = 0$$, so only λ = 1, twice. And $$A - I$$ has the row (0, 1), so y = 0. Only the arrows on the horizontal axis stay on their line. *One value, and only one direction.* There is no net in which this machine becomes diagonal. Such matrices are rare, because almost every small change makes the two equal numbers different. But in calculations they lie in wait, since the net is already very slanted when you come near to them. Example 3 is about this.
 
 ### Step 6: Larger tables
 
@@ -153,11 +153,11 @@ For a 3 by 3 matrix $$\det(A - \lambda I) = 0$$ is a cubic, for a 4 by 4 matrix 
 - *Trace and determinant:* if you know all but one, the trace gives you the last. The determinant is the test.
 - *Low rank:* if the rank is r, then 0 is an eigenvalue with n − r independent directions.
 
-For large tables nobody solves the equation. It is too sensitive (lesson 7.1 shows a case in which two of three eigenvalues came out wrong), and from degree 5 on there is no formula at all. Programs use methods that turn the net again and again until the table is nearly triangular. How the largest one can be found by simply repeating the machine stands in lesson 12.12.
+For large tables nobody solves the equation. It is too sensitive (lesson 7.1 shows a case in which two of three eigenvalues came out wrong), and from degree 5 on there is no formula with roots that works for every equation. Programs use methods that turn the net again and again until the table is nearly triangular. How the largest one can be found by simply repeating the machine stands in lesson 12.12.
 
 Now turn an arrow yourself. Look for the places where the two arrows lie on one line.
 
-{% include viz.html type="function-plot" family="compass" caption="Turn the arrow and watch where the machine sends it. When both lie on one line, you have found an eigenvector. Some machines have two such lines, some have one, some have none." %}
+{% include viz.html type="function-plot" family="stayers" caption="Turn the arrow and watch where the machine sends it. When both lie on one line, you have found an eigenvector. Some machines have two such lines, some have one, some have none." %}
 
 ## Where the formula comes from
 
@@ -310,7 +310,7 @@ In the hall this is 500/3 − 500/3 = 0, so 166.7 cases against 166.7. Now a wee
 
 {% include figure.html name="ev-branch" caption="Cases in the hall, week by week, as points. The two curves are the two parts. Both begin at 166.7, and one falls with the factor 0.8, the other with 0.5. Their difference first rises to 65." %}
 
-**How to notice.** Two questions must be asked, not one. *Where does it end?* The eigenvalues tell you that. *What happens on the way?* Look at the angle between the eigenvectors. If they stand at right angles, nothing can go wrong: then the square of the length is the sum of the squares of the parts, and if every part shrinks, so does the length. If they lie close together, be warned. A large number far away from the diagonal, like the 5 here, is the sign you see first.
+**How to notice.** Two questions must be asked, not one. *Where does it end?* The eigenvalues tell you that. *What happens on the way?* Look at the angle between the eigenvectors. If they stand at right angles, the *length* of the arrow can only fall: then its square is the sum of the squares of the parts, and if every part shrinks, so does the length. (The length, and not the number of cases. Let one person infect each of four others with the chance 0.4, and let each of the four infect that person with the same chance. Then (1, 0, 0, 0, 0) becomes (0, 0.4, 0.4, 0.4, 0.4). The table is symmetric, with the eigenvalues ±0.8 and 0. The length falls from 1 to 0.8, but the 1 case has become 1.6.) If they lie close together, be warned. A large number far away from the diagonal, like the 5 here, is the sign you see first.
 
 **The right way.** Calculate the first steps by hand before you give the all-clear:
 
@@ -318,7 +318,7 @@ $$\begin{aligned} (0, 10) &\to (50, 5) \to (65, 2.5) \\ &\to (64.5, 1.25) \\ &\t
 
 Only after 13 weeks are there fewer than 10 cases again. And you see what helps: not the hall and its 0.8, but the 5. If the team washes its hands and the 5 becomes 0.5, the hall never gets above 6.5 cases. *The eigenvalues do not even notice this. They are still 0.8 and 0.5.*
 
-The same trap lies in every chain in which one stage strengthens the next: amplifiers, pumps, layers of a neural network. "All eigenvalues are below 1" promises peace at the end, and not on the way.
+The same trap lies in every chain in which one stage strengthens the next: amplifiers, pumps, layers of a neural network. "All eigenvalues are below 1 in size" promises peace at the end, and not on the way.
 
 ## What people get wrong
 
@@ -533,11 +533,11 @@ $$M = \begin{pmatrix} 1 & 2 & 6 \\ \tfrac12 & 1 & 3 \\ \tfrac16 & \tfrac13 & 1 \
 
 $$\begin{aligned} \lambda &= \tfrac12\bigl(1.89 \pm \sqrt{3.5721 - 3.5604}\bigr) \\ &= \tfrac12(1.89 \pm 0.1082) \end{aligned}$$
 
-so 0.999 and 0.891. For 0.999 the first row is (−0.099, 0.03), so y = 3.3x, or 73.2 degrees. The angle has changed by 1.6 degrees and the shrinking from 10 to 10.9 per cent. The angle is good enough for sawing. *And that the first value is again nearly 1 is a sign that wood really behaves like this.* If it were 0.95, your measurement or your picture of the wood would be wrong.
+so 0.999 and 0.891. For 0.999 the first row is (−0.099, 0.03), so y = 3.3x, or 73.2 degrees. The angle has changed by 1.6 degrees and the shrinking from 10 to 10.9 per cent. So the direction is the more reliable of the two results. An error of 1.6 degrees does no harm when you saw, but the shrinking is off by almost a tenth of its value. *And that the first value is again nearly 1 is a sign that wood really behaves like this.* If it were 0.95, your measurement or your picture of the wood would be wrong.
 
 **Check.** (1, 3) → (0.91 + 0.09, 0.03 + 2.97) = (1, 3) ✓, and (3, −1) → (2.70, −0.90) = 0.9 · (3, −1) ✓.
 
-**Answer:** (a) Along (1, 3), 71.6°, with 10 per cent across. (b) It is not exactly across the grain. (c) 73.2° and 10.9 per cent.
+**Answer:** (a) Along (1, 3), 71.6°, with 10 per cent across. (b) It is not exactly across the grain. (c) 73.2° and 10.9 per cent. The direction is more reliable.
 
 </details>
 
@@ -717,7 +717,7 @@ This is equation (13) of the paper. The authors call the bracket S. Now you need
 
 $$\beta\lambda_1 < \delta \quad\text{or}\quad \frac{\beta}{\delta} < \frac{1}{\lambda_1}$$
 
-A whole network with thousands of connections, and all that counts is $$\lambda_1$$. (A is symmetric here, so the trap of Example 3 cannot snap shut.)
+A whole network with thousands of connections, and all that counts is $$\lambda_1$$. (A is symmetric here, so the *length* of $$\mathbf p$$ falls from the first step on. The *number* of infected computers, the sum of the entries, can still rise for a while. Take a star with 99 ends, β = 0.016 and δ = 0.17, and let only the centre be infected. The largest eigenvalue is 0.989, and still 1 case becomes 0.83 + 99 · 0.016 = 2.4 in one step, and more than 4 after six steps. Only then does it fall.)
 
 {% include figure.html name="ev-nets" caption="Two small networks with the same largest eigenvalue 2. In the star the average computer has only 1.6 connections, in the ring 2. The star is just as dangerous, because of its centre." %}
 
@@ -732,7 +732,7 @@ Is this right?
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) In the ring every row has the sum 2, so (1, 1, 1, 1, 1) has the eigenvalue 2. None can be larger: take the largest entry of an eigenvector. After the machine it is a sum of only two entries, so it is at most twice as large. In the star, (2, 1, 1, 1, 1) becomes (4, 2, 2, 2, 2).
+(a) In the ring every row has the sum 2, so (1, 1, 1, 1, 1) has the eigenvalue 2. None can be larger: take the largest entry of an eigenvector. After the machine it is a sum of only two entries, so it is at most twice as large. In the star, (2, 1, 1, 1, 1) becomes (4, 2, 2, 2, 2), so 2 is an eigenvalue. By Problem 13 (e) the others are −2 and 0, so none is larger.
 
 (b) The largest eigenvalue of S is 1 − 0.2 + 0.11 · 2 = 1.02 in both. The virus stays. The rule with the average says for the ring: 0.11 · 2 = 0.22 > 0.2, it stays, which is right. For the star: 0.11 · 1.6 = 0.176 < 0.2, it dies out. That is wrong. *When all have the same number of neighbours, the average is enough. As soon as they differ, it is too optimistic.*
 
@@ -750,7 +750,7 @@ Is this right?
 
 If all nodes have exactly k neighbours, it is true, and you have just shown it. In a *random* network the numbers of neighbours differ. Then the largest eigenvalue is always larger than the average. A random network like the one in their third figure, built for this lesson with 1,000 nodes and ⟨k⟩ = 3.98, has the largest eigenvalue 5.2, a third more. With 20.5 neighbours on average it is 21.4, and there the sentence is nearly right. *"Easily shown" is a place at which you should take up your pencil.*
 
-**Four things for a reader.** First, when a paper about a network speaks of "the largest eigenvalue", read it as "how well do the well connected ones hang together". Second, look for the step in which something is made linear, here (1 − a)(1 − b), and ask in which direction it errs. Third, an eigenvalue below 1 gives an all-clear for the end. For the way there you must also know that the table is symmetric. Fourth, test every "smaller than" with an extreme case. If nobody is ever cured, δ = 0, can the virus then die out?
+**Four things for a reader.** First, when a paper about a network speaks of "the largest eigenvalue", read it as "how well do the well connected ones hang together". Second, look for the step in which something is made linear, here (1 − a)(1 − b), and ask in which direction it errs. Third, an eigenvalue below 1 gives an all-clear for the end. For the way there, calculate the first steps. A symmetric table only promises that the length falls, and not that the number of cases does. Fourth, test every "smaller than" with an extreme case. If nobody is ever cured, δ = 0, can the virus then die out?
 
 ## In code
 

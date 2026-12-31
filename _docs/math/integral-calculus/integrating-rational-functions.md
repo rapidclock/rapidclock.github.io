@@ -158,7 +158,7 @@ Write the top with x − 2: 3x + 5 = 3(x − 2) + 11. The first part is 3 times 
 
 $$\begin{aligned} 3\ln\tfrac53 + \tfrac{11}{3} \cdot 0.9273 &= 1.5325 + 3.4001 \\[4pt] &= 4.933 \end{aligned}$$
 
-{% include viz.html type="function-plot" family="watcher" caption="Move the watcher and the two ends of the walk. The shaded area under the road is the integral. For the kind 'angle' it equals the angle between the two lines of sight, for the kind 'distance' the logarithm of the ratio of their lengths. Then bring her down to the road and see what is left of the angle." %}
+{% include viz.html type="function-plot" family="roadside" caption="Move the watcher and the two ends of the walk. The shaded area under the road is the integral. For the kind 'angle' it equals the angle between the two lines of sight, for the kind 'distance' the logarithm of the ratio of their lengths. Then bring her down to the road and see what is left of the angle." %}
 
 If she steps onto the road, b = 0, the angle is 0 as long as you stay on one side of her. Only the distance is left. That is Step 1. So a pole on the road is not a different thing. It is a watcher who never has to turn her head.
 

@@ -51,7 +51,7 @@ The sheet has 0.8/1.37 = 0.584 millimetres left. *The door is good.* The quick c
 
 {% include figure.html name="dt-slide" caption="The tile from the press. In the first step its left edge slides along the lower one until it stands upright. In the second the lower edge slides until it lies flat. The area is the same three times." %}
 
-With letters it goes in the same way. The columns are (a, c) and (b, d). Take b/a times the first away from the second: (0, d − bc/a). The area is a times that:
+With letters it goes in the same way. The columns are (a, c) and (b, d). Take b/a times the first away from the second: (0, d − bc/a). The area is a times that. (For a = 0 this way is closed. The derivation below does not divide, and it gives the same formula.)
 
 $$\det\begin{pmatrix} a & b \\ c & d \end{pmatrix} = ad - bc$$
 
@@ -93,7 +93,7 @@ $$\det A^{-1} = \frac{1}{\det A}$$
 
 ### Step 5: In space it is a volume
 
-A 3 × 3 machine turns the unit cube into a slanted box, whose edges are the three columns. The determinant is now the factor for *volumes*. You have already calculated the volume of a slanted box in lesson 12.3. It was the triple product $$\mathbf u\cdot(\mathbf v\times\mathbf w)$$. If you write out the cross product, you get a rule that you can do without thinking of space:
+A 3 × 3 machine turns the unit cube into a slanted box, whose edges are the three columns. The determinant is now the factor for *volumes*. You have already calculated the volume of a slanted box in lesson 12.3. It was the triple product $$\mathbf u\cdot(\mathbf v\times\mathbf w)$$. Put in the three columns (a, d, g), (b, e, h) and (c, f, i) and write out the cross product. You get six products: aei − ahf + dhc − dbi + gbf − gec. Sort them by a, b and c, the numbers of the first row, and you have a rule that you can do without thinking of space:
 
 $$\begin{aligned} \det\begin{pmatrix} a & b & c \\ d & e & f \\ g & h & i \end{pmatrix} &= a\,(ei - fh) \\ &\quad - b\,(di - fg) \\ &\quad + c\,(dh - eg) \end{aligned}$$
 
@@ -103,7 +103,7 @@ For the barrels of the greenhouse (lesson 12.7) this is
 
 $$\begin{aligned} &\det\begin{pmatrix} 2 & 1 & 0 \\ 0 & 1 & 1 \\ 1 & 0 & 1 \end{pmatrix} \\[4pt] &= 2\,(1 - 0) - 1\,(0 - 1) + 0 = 3 \end{aligned}$$
 
-Do you remember that all numbers on the gardener's card were thirds? Now you see why.
+Do you remember that all numbers on the gardener's card were thirds? For two by two you had to divide by the determinant. For three by three it is the same, and Cramer's rule at the end of the next section shows why.
 
 You may walk along any other row or column. The signs then follow a chessboard, with + at the upper left. *Choose the row or column with the most zeros.*
 
@@ -189,11 +189,11 @@ Every example is worked in the same four moves: **Asked**, **Plan**, **Work**, *
 
 ### Example 1: How heavy is copper?
 
-The atoms in a piece of copper stand in order like oranges on a market stall. X-rays show the pattern. There are cubes with the edge a = 0.3615 nanometres, with an atom in each corner and one in the middle of each face. The three nearest neighbours of a corner lie in the middle of the three faces next to it. A single atom has the mass 1.055 · 10⁻²² grams.
+The atoms in a piece of copper stand in order like oranges on a market stall. X-rays show the pattern. There are cubes with the edge a = 0.3615 nanometres, with an atom in each corner and one in the middle of each face. Take one corner of one cube. The nearest neighbours of this atom inside the cube are three, in the middle of the three faces that meet there. (With the cubes all around there are twelve.) A single atom has the mass 1.055 · 10⁻²² grams.
 
 **Asked.** The mass of a cubic centimetre of copper, from these numbers alone.
 
-**Plan.** Take the arrows to the three neighbours as edges of a slanted box. Copies of this box fill the whole space, and there is one atom for each box. So the density is the mass of one atom divided by the volume of one box, and the volume is a determinant.
+**Plan.** Take the arrows to these three neighbours as edges of a slanted box. Copies of this box fill the whole space, and there is one atom for each box. So the density is the mass of one atom divided by the volume of one box, and the volume is a determinant.
 
 **Work.** The middle of a face is half an edge away in two directions and not at all in the third:
 
@@ -300,7 +300,7 @@ The determinant depends on the units. Write the volts of the first instrument in
 
 $$\frac{\lvert\det A\rvert}{\lvert\mathbf a_1\rvert\,\lvert\mathbf a_2\rvert\cdots\lvert\mathbf a_n\rvert}$$
 
-This lies between 0 and 1, and the units cancel. For the first instrument it is 1, the best possible value. For the second it is 1/(1413.5 · 1412.1) = 0.0000005. The two columns point in almost the same direction. (For two columns this number is the sine of the angle between them.)
+This lies between 0 and 1, and the units cancel, as long as all outputs are in the same unit. (If one sensor shows volts and another one degrees, first divide each row by the error that its sensor can have.) For the first instrument it is 1, the best possible value. For the second it is 1/(1413.5 · 1412.1) = 0.0000005. The two columns point in almost the same direction. (For two columns this number is the sine of the angle between them.)
 
 This is a good first look, and a column of small numbers does not frighten it. The whole truth about the errors comes with lesson 12.15.
 
@@ -474,7 +474,7 @@ $$\begin{aligned} &(k - 1)\,(k(k + 1) - 2) \\ &= (k - 1)(k^2 + k - 2) \\ &= (k -
 
 (d) (5, 6) = $$\mathbf u + \mathbf v$$ and (9, 7) = $$2\mathbf u + \mathbf v$$. The tile has 35 − 54 = −19, so the same size. And the way back also needs only whole steps: $$\mathbf u$$ = (9, 7) − (5, 6), and $$\mathbf v$$ = 2 · (5, 6) − (9, 7). So the two nets have the same trees. For (5, 6) and (3, −4) it is −20 − 18 = −38. The tile is twice as large. This net reaches only every second tree.
 
-*The same orchard can be described by very different tiles. Only the area of the tile gives the net away.*
+*The same orchard can be described by very different tiles, and all of them have the same area.* The other way round you need more. The arrows (19, 0) and (0, 1) have the area 19 too, and they are another net. But if you know that both arrows lead from tree to tree, the area alone tells you whether the net misses some.
 
 **Check.** 2 · (5, 6) − (9, 7) = (1, 5) ✓.
 
@@ -502,11 +502,11 @@ $$\begin{aligned} &\det\begin{pmatrix} 1 & 1 & -1 \\ 1 & -1 & 1 \\ 1 & -1 & -1 \
 
 (c) diag(1, 1, −1) is a mirror, and the result is −4. The program takes spearmint for caraway. With a medicine this can be the difference between one that works and one that does not. All distances and all angles in the file are right, so no test that looks at these will notice it.
 
-(d) The three arrows lie almost in one plane. For a carbon atom with four neighbours this is not possible. Probably an atom has been given a wrong place.
+(d) First look at the lengths of the arrows, as in Example 3. In a file with units ten times as large, the same molecule has 0.004 in place of 4, and nothing is wrong with it. But if the arrows are about as long as usual, then they lie almost in one plane. For a carbon atom with four neighbours this is not possible. Probably an atom has been given a wrong place.
 
 **Check.** The fourth arrow is −a − b − c = (−1, −1, 1). Taking a, b and this one: slide a and b away, and det(a, b, −c) = −4. *If you leave out another neighbour, you need the other order.*
 
-**Answer:** (a) 4. (b) Stays; becomes −4. (c) −4, the wrong smell. (d) A wrong position in the file.
+**Answer:** (a) 4. (b) Stays; becomes −4. (c) −4, the wrong smell. (d) Other units, or, if the lengths are as usual, a wrong position in the file.
 
 </details>
 
@@ -571,7 +571,7 @@ $$p = \frac{-a - st}{-d - s} = \frac{a + st}{d + s}$$
 - (b) In offset printing the plate first prints on a rubber roller, and the roller prints on the paper. How must the letters on the plate stand?
 - (c) For a T-shirt the picture is printed on foil. The foil is laid on the cloth *with the ink down* and ironed. While this happens, the cloth is stretched by 5 per cent in width and shrinks by 2 per cent in height. Write down the matrix from the foil, as you see it before you turn it over, to the cloth. How does the ink per square centimetre change?
 - (d) In an old camera the film shows a picture with the matrix diag(−0.01, −0.01). A visitor says: "Upside down *and* left and right swapped, so it is mirrored twice as badly." What do you say?
-- (e) A machine carries (1, 0) to (0, 2) and (0, 1) to (2, 0). Can you get its result with an ordinary enlarger and turning the page?
+- (e) A machine carries (1, 0) to (0, 2) and (0, 1) to (2, 0). Can you get its result with an ordinary enlarger, if you may turn the page on the table but not turn it over?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -643,7 +643,7 @@ $$\begin{aligned} &\det\begin{pmatrix} 1 & x_1 & x_1^2 \\ 0 & 1 & x_2 + x_1 \\ 0
 
 (c) If the three places are different, no factor is 0. Then there is exactly one solution for all values y. *Through three points with different places x there is exactly one curve of this form.* (It may be a straight line, if $$c_2 = 0$$ comes out.) If two places are equal, the determinant is 0. Then there are two cases. Either the two points contradict each other, and no curve fits. Or they are one and the same point, and many parabolas pass through the two that are left.
 
-(d) For −1, 0, 1 the columns have the lengths √3, √2, √2, with the product 3.46. The ratio is 2/3.46 = 0.58. For the years the lengths are 1.73, 1,734 and 1,735,535, and the ratio is 0.0000000004. The three columns point in almost the same direction. *Do not count from the birth of Christ but from the middle of your data.* The parabola is the same, and the errors stay small.
+(d) For −1, 0, 1 the columns have the lengths √3, √2, √2, with the product 3.46. The ratio is 2/3.46 = 0.58. For the years the lengths are 1.73, 1,734 and 1,735,520, and the ratio is 0.0000000004. The three columns point in almost the same direction. *Do not count from the birth of Christ but from the middle of your data.* The parabola is the same, and the errors stay small.
 
 **Check.** (a): (2 − 1)(4 − 1)(4 − 2) = 6 ✓.
 
