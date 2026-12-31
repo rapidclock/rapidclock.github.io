@@ -1180,3 +1180,361 @@ def _():
     f.text(224, 186, "box", "muted", 15)
     f.text(330, 24, "chain and line", "ink", 15, "end")
     return f
+
+
+# -- 18.4 Cauchy's theorem ----------------------------------------------------
+
+
+_TREE = math.sqrt(math.pi / 8) * (1 + 1j)
+
+
+def _spin(T, n=60):
+    """The places on the way of the integral of exp(i t^2), n to a unit."""
+    spots, z = [0j], 0j
+    for k in range(round(T * n)):
+        z += cmath.exp(1j * ((k + 0.5) / n) ** 2) / n
+        spots.append(z)
+    return spots
+
+
+def _nail(f, x, y, words="", dx=0, dy=-14, anchor="middle"):
+    """A place without a slope."""
+    f.dot(x, y, "warn", 6)
+    f.line(x - 3, y - 3, x + 3, y + 3, "ink", 1.6)
+    f.line(x - 3, y + 3, x + 3, y - 3, "ink", 1.6)
+    if words:
+        f.text(x + dx, y + dy, words, "warn", 15, anchor)
+
+
+def _valley(f, put, x1, y1, turned=1, names=True):
+    """A valley of exp(i z^2): tinted where the size is below one half, with lines for 1/2, 1/10 and 1/100."""
+    for size, word in ((0.5, "½"), (0.1, "0.1"), (0.01, "0.01")):
+        c = -math.log(size) / 2
+        x0 = c / y1
+        way = [x0 * (x1 / x0) ** (k / 40) for k in range(41)]
+        edge = [turned * complex(x, c / x) for x in way]
+        if size == 0.5:
+            f.poly([put(z) for z in edge + [turned * complex(x1, y1)]], "path", "path", 0, closed=True)
+        f.poly([put(z) for z in edge], "muted", None, 1.6)
+        if names:
+            x, y = put(edge[0])
+            f.text(x + 2, y - 7, word, "ink", 14)
+
+
+@figure("ct-path")
+def _():
+    f = Fig(340, 334, "A path that begins at the lower left, runs straight to the right, bends upwards and then winds itself up in smaller and smaller rounds. In the middle stands a tree. The marks show 10, 20 and 30 metres.")
+    put = _at(26, 300, 32)
+    spots = [10 * z for z in _spin(7)]
+    f.poly([put(z) for z in spots], "path", None, 3.2)
+    for s, dx, dy, anchor in ((10, 3, 34, "middle"), (20, -8, -6, "end")):
+        x, y = put(spots[6 * s])
+        f.dot(x, y, "ink", 4.5)
+        f.text(x + dx, y + dy, f"{s} m", "ink", 15, anchor)
+    x, y = put(spots[180])
+    f.dot(x, y, "ink", 4.5)
+    f.line(x, y, 112, 118, "ink", 1.2)
+    f.text(106, 123, "30 m", "ink", 15, "end")
+    f.dot(*put(0), "done", 6)
+    f.text(26, 326, "start", "done", 15, "middle")
+    x, y = put(10 * _TREE)
+    f.circle(x, y, 9, "done", "solid-done", 1)
+    f.line(x + 6, y + 8, x + 28, y + 88, "done", 1.4)
+    f.text(x + 30, y + 106, "tree", "done", 16, "middle", True)
+    return f
+
+
+@figure("ct-chains")
+def _():
+    f = Fig(340, 214, "Left, a chain of arrows of equal length that goes up in a curve and winds round a ring. Right, a chain of arrows in one direction, each shorter than the one before. Both end at the same height and the same distance.")
+    s, h = 118, 0.3
+    for x0, way, reach, colour in ((22, 1, 5.1, "path"), (194, cmath.exp(0.25j * math.pi), 2.4, "active")):
+        put = _at(x0, 168, s)
+        z = 0j
+        for k in range(round(reach / h)):
+            step = cmath.exp(1j * ((k + 0.5) * h * way) ** 2) * way * h
+            if abs(step) > 0.012:
+                _tip(f, *put(z), *put(z + step), colour, 2.4, 7 if abs(step) > 0.1 else 4)
+            z += step
+        f.dot(*put(0), "ink", 4.5)
+        x, y = put(_TREE)
+        f.circle(x, y, 7, "done", None, 2.4)
+    f.text(90, 204, "along the axis", "path", 15)
+    f.text(250, 204, "along the diagonal", "active", 15)
+    return f
+
+
+@figure("ct-band")
+def _():
+    f = Fig(340, 220, "Two places a and b on a board with two nails. One road goes above both nails. Two others go below them, and there is no nail between those two.")
+    f.rect(8, 8, 324, 204, "muted", "muted", 1.4)
+    a, b = (34, 118), (306, 118)
+    above = _smooth([complex(*a), 100 + 52j, 176 + 34j, 250 + 54j, complex(*b)])
+    low = _smooth([complex(*a), 110 + 136j, 190 + 132j, 256 + 140j, complex(*b)])
+    deep = _smooth([complex(*a), 84 + 176j, 160 + 178j, 206 + 196j, 268 + 172j, complex(*b)])
+    for way, colour, width in ((above, "compare", 3), (low, "path", 3), (deep, "path", 3)):
+        f.poly([(z.real, z.imag) for z in way], colour, None, width)
+    for x in (70, 120, 170, 220, 262):
+        near = min(low, key=lambda z: abs(z.real - x))
+        far = min(deep, key=lambda z: abs(z.real - x))
+        if far.imag - near.imag > 24:
+            _tip(f, x, near.imag + 6, x, far.imag - 6, "muted", 1.6, 6)
+    _nail(f, 130, 88, "nail", 14, 5, "start")
+    _nail(f, 226, 96, "nail", 14, 5, "start")
+    for (x, y), word, dx in ((a, "a", -12), (b, "b", 12)):
+        f.dot(x, y, "ink", 5)
+        f.text(x + dx, y + 5, word, "ink", 17)
+    return f
+
+
+@figure("ct-strings")
+def _():
+    f = Fig(340, 330, "Above, a crooked loop round two nails. Below, the same loop pulled tight: two small rings round the nails, joined by a straight piece that is walked there and back.")
+    ring = [170 + 84j, 238 + 42j, 306 + 66j, 300 + 116j, 236 + 118j, 176 + 142j, 100 + 136j, 40 + 116j, 34 + 62j, 86 + 30j]
+    loop = _smooth(ring[-1:] + ring + ring[:2])[14:-15]
+    f.poly([(z.real, z.imag) for z in loop], "path", None, 3, closed=True)
+    for k in (30, 100):
+        p, q = loop[k + 3], loop[k]
+        _tip(f, p.real, p.imag, q.real, q.imag, "path", 3, 11)
+    for y in (82, 254):
+        _nail(f, 84, y)
+        _nail(f, 262, y)
+    _tip(f, 170, 164, 170, 196, "muted", 2.4, 10)
+    for x in (84, 262):
+        f.circle(x, 254, 30, "path", None, 3)
+        side = -1 if x == 84 else 1
+        _tip(f, x + side * 30, 254 + side * 4, x + side * 30, 254 - side * 6, "path", 3, 11)
+    f.line(114, 250, 232, 250, "active", 2.2)
+    f.line(114, 258, 232, 258, "active", 2.2)
+    _tip(f, 150, 250, 142, 250, "active", 2.2, 9)
+    _tip(f, 196, 258, 204, 258, "active", 2.2, 9)
+    f.text(173, 238, "there and back", "active", 15)
+    f.text(84, 312, "ring", "path", 15)
+    f.text(262, 312, "ring", "path", 15)
+    return f
+
+
+@figure("ct-triangle")
+def _():
+    f = Fig(340, 284, "A triangle with the corners 0, R and R plus iR. Lines that bend round the corner join places of the same size, one half, one tenth and one hundredth. Arrows lead along the axis to R, straight up, and back along the diagonal.")
+    put = _at(34, 238, 76)
+    _valley(f, put, 3.55, 2.72)
+    R = 2.6
+    _border(f, put, [0, R, R + 1j * R], "active", 3, None, 11)
+    _tip(f, 34, 238, 326, 238, "ink", 1.4, 8)
+    _tip(f, 34, 238, 34, 8, "ink", 1.4, 8)
+    f.dot(*put(0), "ink", 5)
+    x, y = put(0)
+    f.text(x - 14, y + 18, "0", "ink", 16)
+    x, y = put(R)
+    f.text(x, y + 22, "R", "ink", 16)
+    f.text(*put(R / 2 - 0.36j), "real axis", "active", 15)
+    x, y = put(R + 1.25j)
+    f.text(x + 10, y, "way", "active", 15, "start")
+    f.text(x + 10, y + 18, "up", "active", 15, "start")
+    f.text(*put(1.02 + 1.75j), "diagonal", "active", 15)
+    return f
+
+
+@figure("ct-valleys")
+def _():
+    f = Fig(340, 326, "The plane with a tinted valley in the upper right and one in the lower left quarter, each with three lines of equal size. The other two quarters are hills. A road runs along the real axis to the right and another along the diagonal, down the middle of the valley.")
+    put = _at(170, 163, 54)
+    _valley(f, put, 2.75, 2.75, 1, False)
+    _valley(f, put, 2.75, 2.75, -1, False)
+    f.line(170, 8, 170, 318, "muted", 1.2)
+    f.line(14, 163, 326, 163, "muted", 1.2)
+    _tip(f, *put(0), *put(2.7), "path", 3.4, 12)
+    _tip(f, *put(0), *put(2.55 * cmath.exp(0.25j * math.pi) * 1.3), "active", 3.4, 12)
+    for z, word in ((1.05 + 2.35j, "valley"), (-1.5 - 1.6j, "valley"), (-1.5 + 1.5j, "hill"), (1.5 - 1.5j, "hill")):
+        f.text(*put(z), word, "ink", 17, "middle", True)
+    f.text(*put(1.75 - 0.36j), "Devon's road", "path", 15)
+    f.text(*put(1.5 + 0.72j), "good road", "active", 15, "start")
+    f.dot(*put(0), "ink", 5)
+    return f
+
+
+@figure("ct-worst")
+def _():
+    f = Fig(300, 290, "A square cut into four quarters. One of them is tinted and cut again, one of its quarters again, and so on, down to one marked place.")
+    x, y, s = 14, 10, 270
+    f.rect(x, y, s, s, "path", None, 2.6)
+    for k, (i, j) in enumerate(((1, 0), (0, 1), (1, 1), (0, 0), (1, 0))):
+        f.line(x + s / 2, y, x + s / 2, y + s, "path", 1.6)
+        f.line(x, y + s / 2, x + s, y + s / 2, "path", 1.6)
+        s /= 2
+        x, y = x + i * s, y + j * s
+        f.rect(x, y, s, s, "active", "active", 2.4)
+    f.dot(x + s / 2, y + s / 2, "ink", 3.5)
+    f.line(x, y + s, 110, 200, "ink", 1.2)
+    f.text(104, 220, "z₀", "ink", 18)
+    return f
+
+
+@figure("ct-dish")
+def _():
+    f = Fig(340, 262, "Two dishes seen from the side. The left one is smooth, and below it a chain of arrows in a straight line. The right one is dented, and its chain of the same number of arrows is crooked and ends nearer to the start.")
+    dents = [0.5, -0.9, 0.3, 1.0, -0.4, -1.1, 0.8, 0.2, -0.7, 0.4]
+    for x0, on, colour in ((88, 0, "path"), (252, 1, "active")):
+        edge = []
+        for k in range(101):
+            u = -1 + k / 50
+            i = min(9, int(k / 10))
+            part = (k % 10) / 10
+            bump = on * dents[i] * 9 * math.sin(math.pi * part) if k < 100 else 0
+            edge.append((x0 + 62 * u, 108 - 38 * u * u + bump))
+        f.poly(edge, colour, None, 3.6)
+        f.circle(x0, 34, 5, "ink", "solid-ink", 1)
+        for u in (-0.75, -0.3, 0.3, 0.75):
+            y = 108 - 38 * u * u
+            _tip(f, x0 + 62 * u, y - 6, x0 + 7 * u, 40, "muted", 1.2, 6)
+        z = complex(x0 - 62, 188)
+        f.dot(z.real, z.imag, "ink", 4)
+        for k in range(10):
+            t = on * dents[k] * 0.95
+            q = z + 12.4 * complex(math.cos(t), -math.sin(t))
+            _tip(f, z.real, z.imag, q.real, q.imag, colour, 2.4, 6)
+            z = q
+        f.line(x0 - 62, 172, x0 - 62, 204, "muted", 1.2)
+        f.line(x0 + 62, 172, x0 + 62, 204, "muted", 1.2)
+    f.text(88, 240, "all together", "path", 15)
+    f.text(252, 240, "a little shorter", "active", 15)
+    return f
+
+
+@figure("ct-hill")
+def _():
+    f = Fig(560, 200, "Two houses with antennas, and between them a hill whose top touches the straight line. Four ways lead from antenna to antenna: the straight one, and three that pass higher up.")
+    a, b, top = (52, 128), (508, 128), 234
+    f.poly([(20, 184)] + [(20 + k * 5.2, 184 - 56 * math.exp(-(((20 + k * 5.2) - top) / 46) ** 2)) for k in range(101)] + [(540, 184)], "muted", "muted", 2, closed=True)
+    for y, colour, width in ((128, "ink", 2), (100, "path", 2.4), (68, "path", 2), (32, "path", 1.6)):
+        f.line(*a, top, y, colour, width)
+        f.line(top, y, *b, colour, width)
+    for x, y in (a, b):
+        f.rect(x - 16, 152, 32, 32, "ink", "ink", 2)
+        f.line(x, 152, x, 128, "ink", 2.4)
+        f.dot(x, y, "active", 6)
+    f.line(top, 128, top, 20, "compare", 1.8, True)
+    f.text(top - 10, 26, "y", "compare", 18, "end", True)
+    f.text(140, 176, "2 km", "ink", 15)
+    f.text(380, 176, "3 km", "ink", 15)
+    return f
+
+
+@figure("ct-lamp")
+def _():
+    f = Fig(340, 220, "Left, the real axis and a road above it, and between them a nail at i. Right, the upper road and a small ring round the nail.")
+    for x0 in (88, 254):
+        f.line(x0 - 74, 164, x0 + 74, 164, "muted", 1.2)
+        _nail(f, x0, 110)
+    _tip(f, 14, 164, 162, 164, "path", 3.2, 11)
+    _tip(f, 14, 56, 162, 56, "active", 3.2, 11)
+    f.text(102, 115, "i", "warn", 17, "start")
+    f.text(88, 186, "old road", "path", 15)
+    f.text(88, 42, "new road", "active", 15)
+    _tip(f, 180, 56, 328, 56, "active", 3.2, 11)
+    f.circle(254, 110, 26, "path", None, 3.2)
+    _tip(f, 280, 114, 280, 104, "path", 3.2, 11)
+    f.text(254, 42, "brings 0", "active", 15)
+    f.text(254, 186, "brings π", "path", 15)
+    f.text(88, 212, "wrong", "warn", 15)
+    f.text(254, 212, "right", "done", 15)
+    return f
+
+
+@figure("ct-eye")
+def _():
+    f = Fig(292, 262, "The last turns of the path. At its end a circle fits into the bend. The tree is the centre of this circle, and it lies exactly to the left of the direction of walking.")
+    s = 78
+    put = _at(146 - s * 6.267, 118 + s * 6.267, s)
+    spots = [10 * z for z in _spin(5, 200)]
+    box = [z for z in spots if abs(z - 10 * _TREE) < 1.44]
+    f.poly([put(z) for z in box], "path", None, 3.4)
+    end = spots[-1]
+    x, y = put(10 * _TREE)
+    f.circle(x, y, s, "muted", None, 1.6)
+    f.circle(x, y, 8, "done", "solid-done", 1)
+    f.text(x, y - 18, "tree", "done", 16, "middle", True)
+    f.line(*put(end), x, y, "compare", 2.2, True)
+    way = cmath.exp(25j)
+    _tip(f, *put(end), *put(end + 0.62 * way), "active", 3.4, 12)
+    f.dot(*put(end), "ink", 5.5)
+    p = put(end)
+    f.text(p[0] - 24, p[1] - 14, "end", "ink", 15)
+    f.text((p[0] + x) / 2 + 12, (p[1] + y) / 2 + 4, "1 m", "compare", 15, "start")
+    return f
+
+
+@figure("ct-board")
+def _():
+    f = Fig(340, 214, "A board hangs high above a stage. From a singer below, three ways lead up to it and back down, one straight up and two to places further out.")
+    f.line(20, 184, 320, 184, "ink", 2)
+    f.rect(90, 22, 160, 10, "active", "active", 2)
+    for x in (102, 238):
+        f.line(x, 22, x, 6, "muted", 1.4)
+    for x, width in ((110, 1.6), (140, 2), (170, 2.6), (200, 2), (230, 1.6)):
+        f.line(170, 170, x, 33, "path", width)
+    f.dot(170, 170, "ink", 7)
+    f.text(170, 206, "singer", "ink", 15)
+    _tip(f, 292, 108, 292, 34, "muted", 1.4, 7)
+    _tip(f, 292, 108, 292, 182, "muted", 1.4, 7)
+    f.text(300, 112, "6 m", "ink", 15, "start")
+    _tip(f, 170, 46, 230, 46, "compare", 1.6, 7)
+    f.text(240, 52, "x", "compare", 17, "start", True)
+    return f
+
+
+@figure("ct-wells")
+def _():
+    f = Fig(340, 250, "A field with three wells A, B and C at the corners of a triangle. Three closed lines are drawn, each round two of the wells.")
+    f.rect(8, 8, 324, 234, "muted", "muted", 1.4)
+    A, B, C = 88 + 176j, 252 + 176j, 170 + 74j
+    for p, q, colour in ((A, B, "path"), (B, C, "active"), (C, A, "compare")):
+        way = (q - p) / abs(q - p)
+        side = way * 1j
+        r = 30
+        ring = [p - side * r * cmath.exp(-1j * math.pi * k / 24) for k in range(25)] + [q + side * r * cmath.exp(-1j * math.pi * k / 24) for k in range(25)]
+        f.poly([(z.real, z.imag) for z in ring], colour, None, 2.6, closed=True)
+    for z, word in ((A, "A"), (B, "B"), (C, "C")):
+        _nail(f, z.real, z.imag)
+        f.text(z.real, z.imag - 13, word, "ink", 16, "middle", True)
+    f.text(170, 228, "70", "path", 17, "middle", True)
+    f.text(250, 100, "50", "active", 17, "middle", True)
+    f.text(90, 100, "60", "compare", 17, "middle", True)
+    return f
+
+
+@figure("ct-cup")
+def _():
+    f = Fig(300, 290, "A round cup from above. Rays come in from the right and are thrown back by the left wall. The rays that are thrown back touch a curve that has a point in the middle of its bright line.")
+    cx, cy, R = 150, 144, 132
+    f.circle(cx, cy, R, "ink", None, 3)
+    for k in range(-13, 14):
+        t = math.pi + k * 0.108
+        p = cmath.exp(1j * t)
+        back = p * p
+        half = p + back * (abs(p.real) / 2 + 0.26)
+        start = complex(math.sqrt(1 - p.imag**2), p.imag)
+        f.line(cx + R * start.real, cy - R * start.imag, cx + R * p.real, cy - R * p.imag, "muted", 0.7)
+        f.line(cx + R * p.real, cy - R * p.imag, cx + R * half.real, cy - R * half.imag, "path", 1.1)
+    f.poly([(cx - R * (3 * math.cos(u) - math.cos(3 * u)) / 4, cy - R * (3 * math.sin(u) - math.sin(3 * u)) / 4) for u in (k * 0.02 - 1.5 for k in range(151))], "active", None, 3.4)
+    return f
+
+
+@figure("ct-rule")
+def _():
+    f = Fig(340, 214, "A bell curve with equally spaced places marked on it. Around the height one runs a wave that has its highest point at each of these places.")
+    ax = _Open(f, (14, 16, 312, 172), (-3, 3), (-1.25, 1.3))
+    h = 0.75
+    f.line(14, ax.Y(0), 326, ax.Y(0), "ink", 1.4)
+    f.poly([(ax.X(-3 + k / 80), ax.Y(math.exp(-(-3 + k / 80) ** 2))) for k in range(481)], "path", "path", 3)
+    f.poly([(ax.X(-3 + k / 80), ax.Y(math.cos(2 * math.pi * (-3 + k / 80) / h))) for k in range(481)], "active", None, 2)
+    for k in range(-4, 5):
+        x = k * h
+        f.line(ax.X(x), ax.Y(0), ax.X(x), ax.Y(1), "muted", 1.2, True)
+        f.dot(ax.X(x), ax.Y(math.exp(-x * x)), "path", 4.5)
+        f.dot(ax.X(x), ax.Y(1), "active", 4.5)
+    _tip(f, ax.X(h) + 16, 198, ax.X(h), 198, "ink", 1.4, 6)
+    _tip(f, ax.X(2 * h) - 16, 198, ax.X(2 * h), 198, "ink", 1.4, 6)
+    f.text(ax.X(1.5 * h), 204, "h", "ink", 17)
+    return f

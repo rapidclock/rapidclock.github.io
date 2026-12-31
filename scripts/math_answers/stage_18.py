@@ -314,3 +314,88 @@ def _(a):
     part = lambda z: _turns(z, wall, closed=False)  # noqa: E731
     a("the paper, a wall with a gap", _near([part(0), part(0.5), part(2), part(-2), part(math.sqrt(0.5) - 1e-6), part(math.sqrt(0.5) + 1e-6)], [0.75, 0.591, 0.159, -0.081, 0.5, 0.5], 6e-4) and _all([(2 * math.degrees(math.atan2(0.70711, 0.20711)), "147.3"), (2 * math.degrees(math.atan2(0.70711, 1.29289)), "57.4"), (2 * math.degrees(math.atan2(0.70711, 2.70711)), "29.3")]), says="One half, on both sides.")
     a("the paper, speeds and the lost angle", _all([(1000**0.94 / 10, "66"), (1000**0.43 / 10, "1.9"), (math.degrees(math.atan(14 / -8)), "-60.3"), (18.88 + 1.67 + 9.22 + 0.12, "29.9")]), says="the arctangent of −1.75 is −60.3°")
+
+
+# ----- 18.4 Cauchy's theorem -----
+
+
+def _road(f, start, end, n=400):
+    """The integral of f on the straight road from start to end, by two Gauss points in each of n steps."""
+    h, g = (end - start) / n, 0.5 / math.sqrt(3)
+    return sum(f(start + (k + 0.5 - g) * h) + f(start + (k + 0.5 + g) * h) for k in range(n)) * h / 2
+
+
+def _swing(z):
+    return cmath.exp(1j * z * z)
+
+
+@page(S + "cauchys-theorem/")
+def _(a):
+    pi, e = math.pi, cmath.exp
+    ring = lambda m, r=0.5: (lambda t: m + r * e(2j * pi * t))  # noqa: E731
+    tree = math.sqrt(pi / 8) * (1 + 1j)
+    place = lambda s: 10 * _road(_swing, 0, s / 10, 60 * s // 10)  # noqa: E731
+    rest = lambda T: _road(_swing, T, T + 7 * e(0.25j * pi))  # noqa: E731
+    walk = {40: (5.94, 7.47), 50: (6.11, 5.28), 60: (5.44, 6.38), 80: (6.84, 6.02), 100: (6.01, 5.84)}
+    a("the walk", all(_same(place(s), complex(*v), 0.008) for s, v in walk.items()) and close(abs(place(100) - 10 * tree), 0.5, abs_=0.005) and close(50 / 5000, 0.01), says="*five kilometres* of path.")
+    a("step 4, two nails", _same(_walk(lambda z: 1 / (z - 1) + 3 / (z + 2), ring(0, 5)), 8j * pi, 1e-4), says="So the loop brings 8πi.")
+    a("step 5, the tree", _same(rest(0), tree) and _all([(tree.real, "0.6267"), (10 * tree.real, "6.27")]) and all(abs(_road(_swing, R, R * (1 + 1j))) < 1 / 2 / R for R in (1, 2, 4, 8)), says="The tree stands **6.27 metres to the east and 6.27 metres to the north**")
+    s = [4 * pi * d / 25 for d in (1, 2, 3)]
+    a("example 1, the dish", _near(s, [0.50, 1.01, 1.51], 0.005) and _near([100 * math.exp(-v * v) for v in s], [78, 36, 10], 0.5) and _same(_road(lambda x: math.exp(-x * x / 2 / s[0] ** 2) * e(1j * x), -5, 5) / s[0] / math.sqrt(2 * pi), math.exp(-s[0] ** 2 / 2), 1e-9) and close(4 * pi * 3 / 75, s[0]) and _all([(s[0], "0.503"), (math.exp(-s[0] ** 2 / 2), "0.88")]), says="**One fifth of the signal is gone**")
+    k = pi / 0.125 * (1 / 2000 + 1 / 3000)
+    full = 2 * tree
+    power = lambda y: abs(rest(y * math.sqrt(k)) / full if y >= 0 else 1 - rest(-y * math.sqrt(k)) / full) ** 2  # noqa: E731
+    a("example 2, the angle", _all([(1 / math.sqrt(k), "6.91"), (k, "0.02094"), (100 * k, "2.09"), (math.degrees(100 * k), "120"), (50 * (1 / 2000 + 1 / 3000), "0.0417"), (10 * math.sqrt(k), "1.447")]), says="**Answer:** 120°; t = y/6.91.")
+    a("example 2, no hill", _all([(full.real, "1.253"), (abs(full), "1.772")]), says="with the size 1.772.")
+    a("example 2, it touches", close(power(0), 0.25), says="Half of the sum, a quarter of the power.")
+    T = 10 * math.sqrt(k)
+    a("example 2, higher", _all([(1 / 2 / 1.447, "0.3455"), (1 / 2 / T / abs(full), "0.195"), (100 * (1 / 2 / T / abs(full)) ** 2, "3.8"), (100 * power(10), "3.3")]), says="At most 3.8 per cent of the power.")
+    a("example 2, lower", _same(rest(T), -0.302 - 0.108j, 0.0006) and _all([(abs(full - rest(T)), "2.067"), (100 * power(-10), "136")]), says="**Answer:** 136 per cent of the power.")
+    a("example 2, the advice", close(power(-6.7), 1, abs_=0.01) and _all([(100 * power(-7.35), "109"), (math.sqrt(pi / k), "12.2"), (0.6 * math.sqrt(pi / k), "7.35")]), says="about 7 metres above the hill")
+    lamp = lambda c: _road(lambda u: 1 / (1 + (u + 1j * c) ** 2), -400, 400, 40000) + 2 / 400  # noqa: E731
+    a("example 3, the lamp", _near([lamp(c).real for c in (0, 0.5, 1.1, 2)], [pi, pi, 0, 0], 2e-4), says="| 1.1 | 0.0000 |")
+
+    two = ring(0, 2)
+    a(1, _near([abs(_walk(f, two)) for f in (lambda z: e(z) * cmath.cos(z), lambda z: 1 / (z - 3), lambda z: 1 / (z * z + 1), lambda z: e(1 / (z - 4)))], [0] * 4, 1e-4) and _same(_walk(lambda z: z.conjugate(), two), 8j * pi, 1e-4) and _same(_walk(lambda z: 1 / (z * z + 1), ring(1j)), pi, 1e-4), says="(a) 0. (b) 0. (c) 8πi. (d) 0, but the theorem does not say so. (e) 0.")
+    f = lambda z: (5 * z - 2) / z / (z - 1)  # noqa: E731
+    A, B = _walk(f, ring(0)), _walk(f, ring(1))
+    a(2, _near([A.imag / pi, B.imag / pi, _walk(f, two).imag / pi, (A - B).imag / pi, (3 * A - B).imag / pi], [4, 6, 10, -2, 6], 1e-4), says="(b) 4πi, 6πi, 10πi. (c) −2πi. (d) 6πi.")
+    c = [0, 1, 1 + 1j * pi, 1j * pi]
+    sides = [_road(cmath.exp, p, q) for p, q in zip(c, c[1:] + c[:1])]
+    a(3, all(_same(u, v) for u, v in zip(sides, (math.e - 1, -2 * math.e, math.e - 1, 2))) and _same(sum(sides), 0) and _all([(2 * math.e, "5.44"), (math.e * pi, "8.54"), (2 / pi, "0.637")]), says="(a) e − 1, −2e, e − 1, 2. (b) 0. (c) 5.44 against 8.54, because the arrows turn.")
+    size = lambda f, deg: abs(f(4 * e(1j * math.radians(deg))))  # noqa: E731
+    falls = lambda f, good: all((size(f, d) < 1) == any(u < d < v or u < d - 360 < v for u, v in good) for d in (k_ + 0.5 for k_ in range(360)))  # noqa: E731
+    a(4, falls(lambda z: e(-z * z), [(-45, 45), (135, 225)]) and falls(lambda z: e(1j * z), [(0, 180)]) and falls(lambda z: e(1j * z**3), [(0, 60), (120, 180), (240, 300)]) and falls(lambda z: e(-z), [(-90, 90)]) and all(abs(e(1j * (3 * e(1j * math.radians(d))) ** 3).imag) < 1e-12 for d in (30, 150, 270)), says="(a) 45° to both sides of 0° and 180°. (b) The upper half, best at 90°. (c) Three valleys, best at 30°, 150°, 270°. (d) The right half, best at 0°.")
+    up, low = (lambda t: e(1j * pi * (1 - t))), (lambda t: e(1j * pi * (1 + t)))
+    a(5, _same(_walk(lambda z: 1 / z, up), -1j * pi) and _same(_walk(lambda z: 1 / z, low), 1j * pi) and _same(_walk(lambda z: 1 / z**2, up), -2, 1e-5) and _same(_walk(lambda z: 1 / z**2, low), -2, 1e-5), says="(a) −πi and πi. (b) They differ by a loop, 2πi. (c) −2 both times; it does not hold. (d) Only with an agreement about what is left out.")
+    miss = lambda T: abs(rest(T) - 1j * e(1j * T * T) / 2 / T)  # noqa: E731
+    a(6, all(abs(rest(T)) <= 1 / 2 / T and miss(T) <= 1 / 4 / T**3 for T in (1, 1.5, 2, 3, 5)) and close(50 / 50, 1) and close(10 / 4 / 125, 0.02) and close(abs(place(50) - 10 * tree), 1, abs_=0.003), says="(a) 50/s; after 50 m. (b) 1/(2T). (c) 1 m, the radius of the bend. (d) Exactly to the left. (e) 2 cm.")
+    whole = 2 * _road(_swing, 0, 0.9)
+    wide = lambda lam: 0.9 * math.sqrt(6 * lam / 2 / pi)  # noqa: E731
+    small = 0.5 * math.sqrt(2 * pi / 6 / 3.4)
+    a(7, _same(whole, 1.69 + 0.46j, 0.006) and _all([(100 * abs(whole) / abs(full), "99"), (2 * wide(0.34), "1.0"), (2 * wide(3.4), "3.2"), (small, "0.28"), (100 * abs(2 * _road(_swing, 0, small) / full) ** 2, "10")]) and abs(2 * math.sqrt(36.25) - 12 - 0.25 / 6) < 2e-4, says="(b) About 99 per cent. (c) 1.0 m and 3.2 m. (d) 10 per cent. (e) A thin voice without its low tones.")
+    wells = [40, 30, 20]
+    a(8, [wells[0] + wells[1], wells[1] + wells[2], wells[0] + wells[2], 104 - sum(wells), wells[0] - wells[1]] == [70, 50, 60, 14, 10], says="(a) 40, 30, 20. (c) 14 litres a minute are taken secretly. (d) About five. (e) 10. (f) With rain every place gives water; subtract the rain times the area.")
+    cube = _road(lambda z: e(1j * z**3), 0, 5 * e(1j * pi / 6))
+    line = lambda a_, lam: (2 * cube.real) ** 2 / pi * (2 * pi * a_ / lam) ** (1 / 3)  # noqa: E731
+    a(9, _all([(math.gamma(4 / 3), "0.893"), (cube.real, "0.773"), (cube.imag, "0.446"), (2 * cube.real, "1.547"), (4 * cube.real**2 / pi, "0.761"), (line(0.04, 5e-7), "61"), (line(40, 10), "2.2"), (100 * (650 / 450) ** (1 / 3), "113")]), says="(a) √(πa/k). (b) 0.773 + 0.446i. (c) 1.547 · (a²/k) to the power ⅓. (d) About 61 times. (e) About 2.2 times.")
+    h = lambda t, c: _road(lambda w: e(1j * w * t) / (1 + 1j * w), -300 + 1j * c, 300 + 1j * c, 30000) / 2 / pi  # noqa: E731
+    a(10, abs(h(-1, 0)) < 2e-3 and abs(h(-1, -4)) < 2e-3 and _same(h(1, 0), math.exp(-1), 2e-3), says="(a) The lower half. (b) At i/τ, above. (c) 0. (d) By the formula it answers before the question; in truth it runs away. (e) Not live; in a recording one may look ahead, or one waits.")
+    a(11, all(_same(_walk(f, ring(0)), v, 1e-4) for f, v in ((lambda z: cmath.sin(z) / z, 0), (lambda z: (e(z) - 1) / z, 0), (lambda z: (1 - cmath.cos(z)) / z**2, 0), (lambda z: e(z) / z, 2j * pi), (lambda z: e(z) / z**2, 2j * pi))), says="(a) 0. (b) 0. (c) 0, 0, 0. (d) 2πi and 2πi. (e) At 1/r; no.")
+    totals = {6 * m + 10 * n for m in range(-9, 10) for n in range(-9, 10)}
+    a(12, {22, 4, 2} <= totals and all(v % 2 == 0 for v in totals) and 6 * 6 - 35 == 1 and _all([(5 * math.sqrt(2) - 7, "0.071")]), says="(a) (2, 1) and (−1, 1). (b) Yes, (2, −1). (c) No, all totals are even. (d) All whole numbers. (e) (−7, 5) gives 0.071.")
+    hat = lambda g, f, c=0: _road(lambda t: g(t) * e(-2j * pi * f * t), -40 + 1j * c, 40 + 1j * c, 8000)  # noqa: E731
+    bell = lambda z: e(-pi * z * z)  # noqa: E731
+    a(13, all(close(math.exp(pi * b * b - 2 * pi * b * f), math.exp(-pi * f * f)) if b == f else math.exp(pi * b * b - 2 * pi * b * f) > math.exp(-pi * f * f) for f in (1, 2) for b in (0.5, 1, 1.5, 2, 3)) and _same(hat(bell, 1), math.exp(-pi), 1e-9) and _same(hat(bell, 1, -0.7), math.exp(-pi), 1e-9) and _same(hat(lambda t: 1 / (1 + t * t), 1), pi * math.exp(-2 * pi), 2e-4), says="(a) $$e^{-2\\pi bf}$$. (c) Height 1, the exact rate. (d) a = f, the transform itself. (e) Height 0, only 1/f².")
+
+    rule = lambda h_: h_ / math.sqrt(pi) * sum(math.exp(-((k_ * h_) ** 2)) for k_ in range(-80, 81))  # noqa: E731
+    a("paper, the table", _near([rule(2 * pi / n) for n in (3, 4)], [1.21, 1.037], 0.005) and close(rule(2 * pi / 5), 1.0039, abs_=6e-5) and close(rule(2 * pi / 8), 1.00000023, abs_=6e-9) and _all([(2 * math.exp(-6.25), "0.0039"), (2e8 * math.exp(-16), "23"), (2e17 * math.exp(-36), "46")]), says="| 2π/5 | 1.0039 |")
+    mean = lambda n: math.fsum(math.sqrt(1 - 0.36 * math.sin(2 * pi * k_ / n) ** 2) for k_ in range(n)) / n  # noqa: E731
+    true = mean(40)
+    miss = [true - mean(n) for n in (4, 8, 12, 16, 20)]
+    a("paper, the ellipse", _all([(mean(4), "0.9000"), (mean(8), "0.902769"), (true, "0.9027799278"), (math.sqrt(0.82), "0.905539"), (math.log(3), "1.099"), (1e5 * miss[0], "278"), (1e7 * miss[1], "107")]) and _near([u / v for u, v in zip(miss, miss[1:4])], [260, 154, 127], 1.0) and close(miss[3] / miss[4], 114, abs_=1.5) and close(math.cosh(math.log(3)), 5 / 3), says="From row to row the error falls by 260, then by 154, then by 127, then by 114.")
+    cosine = lambda n: 2 * pi / n * math.fsum(math.exp(math.cos(2 * pi * k_ / n)) for k_ in range(n))  # noqa: E731
+    bound = min(4 * pi * math.exp(math.cosh(b / 100)) / (math.exp(b / 10) - 1) for b in range(100, 600))
+    a("paper, bound and truth", _all([(1e9 * bound, "28"), (4e9 * pi * (math.e / 20) ** 10, "27")]) and close(4 * pi * (math.e / 20) ** 10 / abs(cosine(10) - cosine(30)), 8, abs_=0.3), says="and the true error is eight times smaller.")
+    airy = lambda x: (2 * _road(lambda z: e(1j * (z**3 / 3 + x * z)), 0, 8 * e(1j * pi / 6)).real) ** 2  # noqa: E731
+    a("code, the bright line", _near([airy(0), airy(-1), airy(2)], [4.976, 11.322, 0.048], 0.002) and max(range(-14, 5), key=lambda k_: airy(k_ / 2)) == -2, says="at x = −1.")

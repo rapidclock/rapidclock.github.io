@@ -9,7 +9,7 @@ prereqs:
   - /math/vector-calculus/line-integrals/
   - /math/complex-numbers/functions-of-a-complex-number/
 next:
-  - /math/complex-analysis/
+  - /math/complex-analysis/cauchys-theorem/
 ---
 
 ## The problem

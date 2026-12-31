@@ -297,6 +297,9 @@
 - term: "Cauchy's mean value theorem"
   home: /math/differential-calculus/lhopitals-rule/
   definition: "If f and g are continuous from a to b and have derivatives inside, with g′ not 0 there, then the quotient of their two changes is the quotient of their two rates at one common place c. It is the reason for L'Hôpital's rule."
+- term: "Cauchy's theorem"
+  home: /math/complex-analysis/cauchys-theorem/
+  definition: "If a function has a complex slope at every place on a loop and inside it, its integral round the loop is 0. So between two places the integral is the same on all roads that can be moved into each other without crossing a place where the slope is missing."
 - term: "Cauchy-Riemann equations"
   home: /math/complex-analysis/differentiating-a-complex-function/
   definition: "Two equations for the parts u and v of a function of x + iy: the derivative of u with respect to x equals that of v with respect to y, and the derivative of u with respect to y is minus that of v with respect to x. They say that the image of a step to the north is the image of a step to the east, turned to the left by a right angle."
@@ -973,6 +976,10 @@
   also: ["frequencies"]
   home: /math/trigonometry/angles-and-radians/
   definition: "How many full turns or full waves happen in one unit of time."
+- term: "Fresnel integral"
+  also: ["Fresnel integrals"]
+  home: /math/complex-analysis/cauchys-theorem/
+  definition: "The integral of cos t² or sin t², which has no elementary antiderivative. From 0 to infinity both are √(π/8). They describe how waves pass an edge and how a road goes over into a bend."
 - term: "Frobenius norm"
   home: /math/linear-algebra/the-singular-value-decomposition/
   definition: "The length of a matrix: the root of the sum of the squares of all its entries. It equals the root of the sum of the squared singular values."
@@ -2408,6 +2415,10 @@
   also: ["singular value"]
   home: /math/linear-algebra/the-singular-value-decomposition/
   definition: "The factors σ by which a matrix stretches along its special directions at right angles. They are the roots of the eigenvalues of AᵀA, never negative, and the largest one is the greatest stretch of all."
+- term: "singularity"
+  also: ["singularities"]
+  home: /math/complex-analysis/cauchys-theorem/
+  definition: "A place where a function of a complex variable has no slope, such as 0 for 1/z. Roads of integration can be moved freely as long as they do not cross one. This track also calls it a nail."
 - term: "sink"
   auto: false
   home: /math/vector-calculus/divergence-curl-and-the-laplacian/

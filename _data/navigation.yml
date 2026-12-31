@@ -1660,6 +1660,8 @@
       url: /math/complex-analysis/analytic-functions-as-maps/
     - title: Integrals Along a Path
       url: /math/complex-analysis/integrals-along-a-path/
+    - title: Cauchy's Theorem
+      url: /math/complex-analysis/cauchys-theorem/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

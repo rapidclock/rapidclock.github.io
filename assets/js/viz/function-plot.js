@@ -1868,6 +1868,81 @@ function watcher(p) {
 }
 /* end of watcher */
 
+/* A straight road is turned about 0. Left the landscape of |f|, right the chain of arrows along the road. */
+const ROADS = {
+  spiral: { label: "e to the power iz²", power: 2, best: 45, half: 0.8862269, valleys: [[0, 90], [180, 270]] },
+  cubic: { label: "e to the power iz³", power: 3, best: 30, half: 0.8929795, valleys: [[0, 60], [120, 180], [240, 300]] },
+  wave: { label: "e to the power iz", power: 1, best: 90, half: 1, valleys: [[0, 180]] },
+};
+function roads(p) {
+  const one = ROADS[p.which] || ROADS.spiral;
+  const n = one.power;
+  const angle = num(p.angle, 0, -30, 120);
+  const reach = num(p.reach, 6, 1, 8);
+  const rad = Math.PI / 180;
+  const prims = [];
+  const path = (id, points, tone, width, extra) => prims.push({ k: "path", id, points, state: tone, width, ...extra });
+  /* left: the valleys, and the road */
+  const [mx, my, big] = [150, 190, 128];
+  one.valleys.forEach(([a, b], i) => {
+    const arc = Array.from({ length: 31 }, (_, k) => {
+      const t = (a + ((b - a) * k) / 30) * rad;
+      return [mx + big * Math.cos(t), my - big * Math.sin(t)];
+    });
+    path(`valley${i}`, [[mx, my], ...arc], "path", 0.8, { closed: true, fill: true });
+    const mid = ((a + b) / 2) * rad;
+    const far = n === 1 ? 70 : 92;
+    prims.push({ k: "text", id: `name${i}`, x: mx + far * Math.cos(mid + 0.24), y: my - far * Math.sin(mid + 0.24), text: "valley", size: 14, anchor: "middle", state: "ink" });
+  });
+  path("east", [[mx - big - 8, my], [mx + big + 8, my]], "muted", 1);
+  path("north", [[mx, my + big + 8], [mx, my - big - 8]], "muted", 1);
+  const [cs, sn] = [Math.cos(angle * rad), Math.sin(angle * rad)];
+  path("road", [[mx, my], [mx + (big * reach * cs) / 8, my - (big * reach * sn) / 8]], "active", 4.5);
+  prims.push({ k: "dot", id: "zero", x: mx, y: my, r: 5, state: "ink" });
+  /* right: value times step, added up */
+  const step = 0.02;
+  const count = Math.round(reach / step);
+  const spots = [[0, 0]];
+  let [x, y] = [0, 0];
+  for (let k = 0; k < count; k += 1) {
+    const r = (k + 0.5) * step;
+    const size = Math.exp(-(r ** n) * Math.sin(n * angle * rad));
+    const turn = r ** n * Math.cos(n * angle * rad) + angle * rad;
+    x += size * Math.cos(turn) * step;
+    y += size * Math.sin(turn) * step;
+    if (Math.hypot(x, y) > 40) break;
+    spots.push([x, y]);
+  }
+  const scale = n === 1 ? 82 : 130;
+  const [ox, oy] = [n === 1 ? 420 : n === 2 ? 350 : 440, 300];
+  const put = ([u, v]) => [ox + scale * u, oy - scale * v];
+  const inside = ([u, v]) => u > 306 && u < 572 && v > 14 && v < 372;
+  let last = spots.findIndex((s) => !inside(put(s)));
+  if (last < 0) last = spots.length;
+  path("chain", spots.slice(0, last).map(put), "active", 2.6);
+  const goal = put([one.half * Math.cos(one.best * rad), one.half * Math.sin(one.best * rad)]);
+  path("goal", Array.from({ length: 25 }, (_, k) => [goal[0] + 9 * Math.cos((Math.PI * k) / 12), goal[1] + 9 * Math.sin((Math.PI * k) / 12)]), "done", 3, { closed: true });
+  prims.push({ k: "dot", id: "from", x: ox, y: oy, r: 5, state: "ink" });
+  const end = put(spots[last - 1]);
+  prims.push({ k: "dot", id: "end", x: end[0], y: end[1], r: 5, state: last < spots.length ? "warn" : "active" });
+  const grow = Math.sin(n * angle * rad);
+  const edge = Math.abs(grow) < 1e-9;
+  const home = one.valleys[0];
+  const own = angle >= home[0] && angle <= home[1];
+  const place = edge ? "on an edge" : grow < 0 ? "on a hill" : angle > home[0] && angle < home[1] ? "in the valley" : "in another valley";
+  const away = Math.hypot(end[0] - goal[0], end[1] - goal[1]) / scale;
+  return {
+    prims,
+    caption: grow < 0 && !edge ? "Here the function grows. The arrows become longer and longer, and there is no end." : !own ? "The chain comes to rest, but at another place. Between the two valleys lies a hill." : "Turn the road towards the middle of the valley, and the chain unwinds. Its end does not move.",
+    panels: [
+      { label: "the road runs", value: place },
+      { label: "size of the function at its end", value: Math.exp(-(reach ** n) * grow) > 1e4 ? "enormous" : show(Math.exp(-(reach ** n) * grow), 3) },
+      { label: "still missing", value: last < spots.length ? "no end" : show(away, 3) },
+    ],
+  };
+}
+/* end of roads */
+
 /* Three rules for an area over equal strips, and what twice as many strips are worth. */
 const ROOFS = {
   smooth: { fn: (u) => 1.2 + Math.sin(1.5 * u), a: 0, b: 3, top: 2.2, area: 3.6 + (1 - Math.cos(4.5)) / 1.5 },
@@ -8720,6 +8795,16 @@ const FAMILIES = {
       slider("r", "radius of the pipe", 0.5, 4, 0.25, 2),
     ],
     build: sleeve,
+  },
+  roads: {
+    own: true,
+    title: "Turn the road",
+    fields: [
+      { name: "which", label: "function", type: "select", value: "spiral", options: Object.entries(ROADS).map(([value, one]) => ({ value, label: one.label })) },
+      slider("angle", "direction of the road, in degrees", -30, 120, 3, 0),
+      slider("reach", "length of the road", 1, 8, 0.25, 6),
+    ],
+    build: roads,
   },
   columns: {
     title: "An area between two staircases",
