@@ -2623,3 +2623,252 @@ def _():
     f.text(ax.X(2.45), ax.Y(0.42), "1/(1 + (s/K)²)", "ink", 13, "start")
     f.text(ax.X(1.72), ax.Y(0.13), "exp(−(s/K)²)", "ink", 13, "start")
     return f
+
+
+# -- 15.11 from words to an equation -------------------------------------------
+
+
+@figure("wo-budget")
+def _():
+    f = Fig(560, 262, "A closed box full of air with a small gap in its right wall. A long thin plug of air comes out of the gap. Below, a long bar stands for the air before, and under it a slightly shorter bar for the air after. The missing piece is the plug.")
+    f.rect(40, 24, 250, 112, "compare", "compare", 3)
+    f.rect(284, 70, 12, 18, "ink", "solid-active", 0)
+    f.rect(296, 71, 120, 16, "active", "active", 2)
+    _tip(f, 424, 79, 470, 79, "active", 3.2, 11)
+    f.text(165, 76, "m(t) kilograms", "ink", 15, "middle", bold=True)
+    f.text(165, 98, "in 1,000 cubic metres", "ink", 13, "middle")
+    f.text(356, 58, "200 h metres long", "ink", 13, "middle")
+    f.text(356, 108, "out: (m/442) h", "ink", 14, "middle", bold=True)
+    for y, wide, name in ((166, 400, "before"), (208, 356, "after")):
+        f.rect(96, y, wide, 24, "compare", "compare", 2)
+        f.text(88, y + 17, name, "ink", 13.5, "end")
+    f.rect(452, 166, 44, 24, "active", "active", 2)
+    f.line(452, 192, 452, 238, "muted", 1.4, dash=True)
+    f.text(474, 224, "out", "ink", 13.5, "middle")
+    f.text(296, 253, "after = before + in − out", "ink", 13.5, "middle")
+    return f
+
+
+@figure("wo-fall")
+def _():
+    f = Fig(560, 286, "Pressure over twelve hours. The line for the whole station falls from 760 to about 740. The curve for the small room falls to 280 within less than three hours and is near zero at the end.")
+    ax = _Open(f, (64, 24, 440, 210), (0, 12), (0, 800))
+    _frame(f, ax, 12, 800, (0, 2, 4, 6, 8, 10, 12), (200, 526, 760))
+    f.line(ax.X(0), ax.Y(526), ax.X(12), ax.Y(526), "muted", 1.4, dash=True)
+    _curve(ax, lambda t: 760 * math.exp(-t / 442), 0, 12, "compare", 3)
+    _curve(ax, lambda t: 760 * math.exp(-t / 2.655), 0, 12, "active", 3.4)
+    f.text(ax.X(8), ax.Y(748) + 22, "whole station: clock 442 hours", "ink", 13.5, "middle")
+    f.text(ax.X(3.4), ax.Y(290), "small room: clock 2.65 hours", "ink", 13.5, "start")
+    f.text(ax.X(9.9), ax.Y(526) - 7, "3,000 m high", "ink", 12.5, "middle")
+    f.text(ax.X(6), 277, "hours", "ink", 13, "middle")
+    f.text(ax.X(0) + 8, ax.Y(800) - 2, "pressure", "ink", 13, "start")
+    return f
+
+
+@figure("wo-words")
+def _():
+    f = Fig(560, 300, "Six small graphs of a stream over the amount x: a flat line, a rising line, a falling line that reaches zero at a, a curve that rises and bends over, an arch that is zero at both ends, and a line that rises and then stays flat.")
+    stories = (
+        ("steady", "q", lambda x: 0.55),
+        ("each one", "kx", lambda x: 0.9 * x),
+        ("the difference", "k(a − x)", lambda x: 0.85 - 1.15 * x),
+        ("the surface", "k ∛(x²)", lambda x: 0.85 * x ** (2 / 3)),
+        ("until it is full", "kx(1 − x/K)", lambda x: 3.6 * x * (1 - x)),
+        ("not more than c", "min(kx, c)", lambda x: min(1.8 * x, 0.72)),
+    )
+    for k, (name, term, fn) in enumerate(stories):
+        x0, y0 = 26 + 182 * (k % 3), 18 + 146 * (k // 3)
+        ax = _Open(f, (x0, y0, 142, 84), (0, 1), (0, 1))
+        f.line(x0, ax.Y(0), x0 + 142, ax.Y(0), "ink", 1.5)
+        f.line(x0, ax.Y(0), x0, ax.Y(1), "ink", 1.5)
+        _path(f, ax, [(x, fn(x)) for x, _y in _along(fn, 0, 1, 100) if fn(x) >= 0], "active", 3.2)
+        f.text(x0 + 71, y0 + 102, name, "ink", 13, "middle", bold=True)
+        f.text(x0 + 71, y0 + 120, term, "ink", 13, "middle")
+    return f
+
+
+@figure("wo-rest")
+def _():
+    f = Fig(560, 280, "Two streams over the amount of air. The stream from the tank is a flat line at 2 kilograms an hour. The stream through the hole rises evenly from zero. They cross at 884 kilograms. Arrows on the axis point to the crossing from both sides.")
+    ax = _Open(f, (56, 24, 430, 196), (0, 1400), (0, 3.4))
+    _frame(f, ax, 1400, 3.4, (0, 400, 884, 1200), (1, 2, 3))
+    f.line(ax.X(0), ax.Y(2), ax.X(1400), ax.Y(2), "done", 3.2)
+    f.line(ax.X(0), ax.Y(0), ax.X(1400), ax.Y(1400 / 442), "warn", 3.2)
+    f.line(ax.X(884), ax.Y(0), ax.X(884), ax.Y(2), "muted", 1.4, dash=True)
+    f.dot(ax.X(884), ax.Y(2), "active", 6)
+    for a, b in ((150, 330), (560, 740), (1330, 1210), (1100, 980)):
+        _tip(f, ax.X(a), ax.Y(0) - 12, ax.X(b), ax.Y(0) - 12, "active", 3.2, 10)
+    f.text(ax.X(250), ax.Y(2) - 9, "in: from the tank", "ink", 13.5, "middle")
+    f.text(ax.X(1175), ax.Y(3.05), "out: through the hole", "ink", 13.5, "end")
+    f.text(ax.X(700), 268, "kilograms of air in the station", "ink", 13, "middle")
+    f.text(ax.X(0) + 8, ax.Y(3.4) - 2, "kilograms an hour", "ink", 13, "start")
+    return f
+
+
+@figure("wo-rink")
+def _():
+    f = Fig(560, 286, "People on the ice over five hours. In story one the number rises in a straight line to 360 after an hour and a half and stays there. In story two it rises in a curve that comes near 360 slowly. The level of 300 is crossed at 1.25 hours and at 2.7 hours.")
+    ax = _Open(f, (56, 24, 440, 210), (0, 5), (0, 400))
+    _frame(f, ax, 5, 400, (0, 1, 2, 3, 4, 5), (100, 200, 300))
+    f.line(ax.X(0), ax.Y(300), ax.X(5), ax.Y(300), "muted", 1.4, dash=True)
+    f.poly([(ax.X(0), ax.Y(0)), (ax.X(1.5), ax.Y(360)), (ax.X(5), ax.Y(360))], "compare", None, 3.2)
+    _curve(ax, lambda t: 360 * (1 - math.exp(-t / 1.5)), 0, 5, "active", 3.2)
+    f.dot(ax.X(1.25), ax.Y(300), "compare", 5.5)
+    f.dot(ax.X(1.5 * math.log(6)), ax.Y(300), "active", 5.5)
+    f.text(ax.X(1.75), ax.Y(360) - 9, "story one: a ticket for exactly 1.5 hours", "ink", 13.5, "start")
+    f.text(ax.X(1.95), ax.Y(196), "story two: each one with the same chance", "ink", 13.5, "start")
+    f.text(ax.X(4.95), ax.Y(300) + 18, "300 pairs of skates", "ink", 13, "end")
+    f.text(ax.X(2.5), 277, "hours after the opening", "ink", 13, "middle")
+    return f
+
+
+@figure("wo-post")
+def _():
+    f = Fig(560, 292, "The upper half of a round post with a rope on it. A short piece of the rope is marked. At its left end an arrow pulls along the rope with T plus a little, at its right end one with T. A third arrow presses from the piece towards the middle of the post. Two rays from the middle to the ends of the piece enclose the angle h.")
+    cx, cy, r = 280, 270, 158
+    half = math.radians(17)
+    f.arc(cx, cy, r, 0, 180, "muted", 2)
+    f.line(cx - r, cy, cx + r, cy, "muted", 2)
+    f.arc(cx, cy, r + 9, 107, 180, "compare", 9)
+    f.arc(cx, cy, r + 9, 0, 73, "compare", 9)
+    f.arc(cx, cy, r + 9, 73, 107, "active", 13)
+    for s in (-1, 1):
+        x, y = cx + s * (r + 9) * math.sin(half), cy - (r + 9) * math.cos(half)
+        f.line(cx, cy, cx + s * r * math.sin(half), cy - r * math.cos(half), "muted", 1.5, dash=True)
+        long = 118 if s < 0 else 92
+        _tip(f, x, y, x + s * long * math.cos(half), y + long * math.sin(half) - 0, "path", 3.4, 13)
+    _tip(f, cx, cy - r + 12, cx, cy - r + 66, "warn", 3.4, 13)
+    f.arc(cx, cy, 62, 73, 107, "ink", 1.8)
+    f.text(cx, cy - 70, "h", "ink", 15, "middle", bold=True)
+    f.text(cx + 12, cy - r + 60, "T h", "ink", 15, "start", bold=True)
+    f.text(cx + 158, cy - r + 6, "T", "ink", 16, "start", bold=True)
+    f.text(cx - 176, cy - r + 8, "T + μ T h", "ink", 16, "end", bold=True)
+    f.text(20, 40, "to the ship", "ink", 13.5, "start")
+    f.text(540, 40, "to the hand", "ink", 13.5, "end")
+    f.text(cx - 100, cy - 14, "post", "ink", 13.5, "middle")
+    return f
+
+
+@figure("wo-ball")
+def _():
+    f = Fig(560, 292, "The weight of the ball over 150 days in three stories. All start at 4 grams and pass 2 grams after 30 days. The straight line is at zero after 60 days, the surface curve after 145 days, and the half-life curve never.")
+    ax = _Open(f, (48, 22, 460, 218), (0, 160), (0, 4.2))
+    _frame(f, ax, 160, 4.2, (0, 30, 60, 90, 120, 145), (1, 2, 3, 4))
+    f.line(ax.X(0), ax.Y(4), ax.X(60), ax.Y(0), "muted", 2.8)
+    _curve(ax, lambda t: 4 * 0.5 ** (t / 30), 0, 160, "compare", 2.8)
+    _curve(ax, lambda t: 4 * max(0.0, 1 - 0.2063 * t / 30) ** 3, 0, 160, "active", 3.4)
+    f.dot(ax.X(0), ax.Y(4), "ink", 5)
+    f.dot(ax.X(30), ax.Y(2), "ink", 5)
+    f.hollow(ax.X(60), ax.Y(0.81), "active", 5)
+    f.hollow(ax.X(60), ax.Y(1), "compare", 5)
+    f.hollow(ax.X(60), ax.Y(0), "muted", 5)
+    f.text(ax.X(36), ax.Y(2.05), "both weighings", "ink", 13.5, "start")
+    for k, (name, colour) in enumerate((("the same loss every day", "muted"), ("each grain with the same chance", "compare"), ("through the surface", "active"))):
+        f.line(ax.X(68), ax.Y(3.9 - 0.42 * k), ax.X(77), ax.Y(3.9 - 0.42 * k), colour, 3.4)
+        f.text(ax.X(80), ax.Y(3.9 - 0.42 * k) + 5, name, "ink", 13.5, "start")
+    f.text(ax.X(80), 283, "days", "ink", 13, "middle")
+    f.text(ax.X(0) + 10, ax.Y(4.2) + 4, "grams", "ink", 13, "start")
+    return f
+
+
+@figure("wo-pile")
+def _():
+    f = Fig(290, 236, "Work in and work done per week over the pile. Done is a flat dashed line at 60. In is a line that rises from 40 and crosses it at 400. Arrows on the axis point away from the crossing.")
+    ax = _Open(f, (34, 18, 240, 168), (0, 800), (0, 90))
+    _frame(f, ax, 800, 90, (0, 400, 800), (40, 60, 80), 12.5)
+    f.line(ax.X(0), ax.Y(40), ax.X(800), ax.Y(80), "warn", 3)
+    f.line(ax.X(0), ax.Y(60), ax.X(800), ax.Y(60), "done", 3, dash=True)
+    f.hollow(ax.X(400), ax.Y(60), "active", 6)
+    f.line(ax.X(400), ax.Y(0), ax.X(400), ax.Y(56), "muted", 1.3, dash=True)
+    for a, b in ((330, 200), (150, 40), (470, 600), (640, 760)):
+        _tip(f, ax.X(a), ax.Y(0) - 13, ax.X(b), ax.Y(0) - 13, "active", 3, 9)
+    f.text(ax.X(110), ax.Y(60) - 8, "done", "ink", 13, "middle")
+    f.text(ax.X(640), ax.Y(80) - 4, "in", "ink", 13, "middle")
+    f.text(ax.X(400), 226, "applications on the shelves", "ink", 12.5, "middle")
+    return f
+
+
+@figure("wo-wagon")
+def _():
+    f = Fig(560, 268, "Speed of three wagons over twenty minutes. The one that loses sand stays at 3. The one that collects rain falls to 2. The one that lets the rain run out again falls to 1.8.")
+    ax = _Open(f, (48, 20, 330, 196), (0, 20), (0, 3.5))
+    _frame(f, ax, 20, 3.5, (0, 5, 10, 15, 20), (1, 2, 3))
+    _curve(ax, lambda t: 3.0, 0, 20, "done", 3.2)
+    _curve(ax, lambda t: 60 / (20 + 0.5 * t), 0, 20, "compare", 3.2)
+    _curve(ax, lambda t: 3 * math.exp(-t / 40), 0, 20, "active", 3.2)
+    f.text(ax.X(20) + 10, ax.Y(3) + 5, "loses sand", "ink", 13.5, "start")
+    f.text(ax.X(20) + 10, ax.Y(2) - 2, "collects rain", "ink", 13.5, "start")
+    f.text(ax.X(20) + 10, ax.Y(1.82) + 12, "rain with open tap", "ink", 13.5, "start")
+    f.text(ax.X(10), 259, "minutes", "ink", 13, "middle")
+    f.text(ax.X(0) + 8, ax.Y(3.5) + 4, "metres a second", "ink", 13, "start")
+    return f
+
+
+@figure("wo-lift")
+def _():
+    f = Fig(290, 318, "Two graphs above each other over the hours from 8 to 12. Above, the arrivals form an arch with its top of 1,200 at 10 o'clock and cross the line of 900 at 9 and at 11. Below, the queue begins at 9, is longest with 400 at 11 and is gone at 12.")
+    ax = _Open(f, (46, 18, 226, 112), (0, 4), (0, 1300))
+    bx = _Open(f, (46, 164, 226, 112), (0, 4), (0, 450))
+    _frame(f, ax, 4, 1300, (), (900, 1200), 12.5)
+    _frame(f, bx, 4, 450, (), (200, 400), 12.5)
+    for k in range(5):
+        f.text(bx.X(k), bx.Y(0) + 18, str(8 + k), "ink", 12.5)
+    points = [(t, 300 * t * (4 - t)) for t, _y in _along(lambda t: t, 1, 3)]
+    f.poly([(ax.X(t), ax.Y(a)) for t, a in points], "active", "active", 1)
+    _curve(ax, lambda t: 300 * t * (4 - t), 0, 4, "active", 3)
+    f.line(ax.X(0), ax.Y(900), ax.X(4), ax.Y(900), "done", 2.8, dash=True)
+    _curve(bx, lambda t: 100 * (t - 1) ** 2 * (4 - t) if t > 1 else 0, 0, 4, "path", 3)
+    for t in (1, 3):
+        f.line(ax.X(t), ax.Y(900), ax.X(t), bx.Y(0), "muted", 1.3, dash=True)
+    f.dot(bx.X(3), bx.Y(400), "path", 5)
+    f.text(ax.X(2), ax.Y(420), "arrive per hour", "ink", 13, "middle")
+    f.text(bx.X(1.9), bx.Y(320), "queue", "ink", 13, "middle")
+    f.text(bx.X(2), 309, "o'clock", "ink", 12.5, "middle")
+    return f
+
+
+@figure("wo-duck")
+def _():
+    f = Fig(290, 214, "A river from above, 60 metres wide. The bread is at the left bank, the duck starts at the right bank opposite. With the slower current its path bends downstream by about 12 metres and comes back to the bread. With the faster one it ends at the left bank 30 metres downstream.")
+    ax = _Open(f, (34, 30, 222, 136), (0, 60), (36.8, 0))
+    f.line(ax.X(0), 14, ax.X(0), 178, "ink", 2.4)
+    f.line(ax.X(60), 14, ax.X(60), 178, "ink", 2.4)
+    slow = []
+    for k in range(121):
+        q = 60 * (1 - k / 120) ** 3
+        p = 60 * (q / 60) ** (1 / 3)
+        slow.append((math.sqrt(p * q), (p - q) / 2))
+    _path(f, ax, slow, "active", 3)
+    _path(f, ax, [(math.sqrt(max(0.0, 3600 - 120 * y)), y) for _t, y in _along(lambda y: y, 0, 30, 160)], "compare", 3)
+    f.dot(ax.X(0), ax.Y(0), "done", 7)
+    f.dot(ax.X(60), ax.Y(0), "ink", 5.5)
+    f.hollow(ax.X(0), ax.Y(30), "compare", 5.5)
+    f.text(ax.X(0) + 14, ax.Y(0) - 8, "bread", "ink", 13, "start")
+    f.text(ax.X(60) - 10, ax.Y(0) - 8, "duck", "ink", 13, "end")
+    f.text(ax.X(19), ax.Y(10.4) - 8, "w = ½", "ink", 13, "middle")
+    f.text(ax.X(33), ax.Y(24) + 8, "w = 1", "ink", 13, "middle")
+    _tip(f, ax.X(50), ax.Y(25), ax.X(50), ax.Y(34), "path", 3, 9)
+    f.text(ax.X(46), ax.Y(34) + 2, "current", "ink", 12.5, "end")
+    f.text(ax.X(30), 200, "60 metres", "ink", 12.5, "middle")
+    return f
+
+
+@figure("wo-files")
+def _():
+    f = Fig(560, 336, "The map of downloaders and seeds. A dashed line rises from the origin with the slope 0.6. Three paths, one from the origin, one from the upper left and one from the lower right, end at the point with 1,500 downloaders and 500 seeds, below the dashed line.")
+
+    def rule(x, y):
+        done = min(0.002 * x, 0.00125 * (x + y))
+        return 4 - 0.001 * x - done, done - 0.005 * y
+
+    box = (66, 20, 440, 256)
+    ax = _plane(f, box, (0, 2800), (0, 1200), rule, ((2, 1), (0, 1100), (2700, 60)), 3000, "path", 3, n=3000, far=1e9)
+    _frame(f, ax, 2800, 1200, (0, 500, 1000, 1500, 2000, 2500), (500, 1000))
+    f.line(ax.X(0), ax.Y(0), ax.X(2000), ax.Y(1200), "warn", 2.2, dash=True)
+    f.dot(ax.X(1500), ax.Y(500), "active", 7)
+    f.text(ax.X(1560), ax.Y(500) + 22, "rest", "ink", 14, "start", bold=True)
+    f.text(ax.X(1290), ax.Y(1060), "the lines are the neck", "ink", 13.5, "end")
+    f.text(ax.X(2050), ax.Y(860), "the offer is the neck", "ink", 13.5, "middle")
+    f.text(ax.X(1400), 326, "downloaders", "ink", 13, "middle")
+    f.text(ax.X(0) + 8, ax.Y(1200) - 5, "seeds", "ink", 13, "start")
+    return f

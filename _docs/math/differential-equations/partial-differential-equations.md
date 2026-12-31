@@ -9,7 +9,7 @@ prereqs:
   - /math/multivariable-calculus/partial-derivatives/
   - /math/integral-calculus/trigonometric-integrals-and-substitutions/
 next:
-  - /math/differential-equations/
+  - /math/differential-equations/from-words-to-an-equation/
 ---
 
 ## The problem

@@ -1137,3 +1137,80 @@ def _(a):
     held = lambda i, j: land[min(max(i, 0), 2)][min(max(j, 0), 4)]  # noqa: E731
     new = [[(held(i - 1, j) + held(i + 1, j) + held(i, j - 1) + held(i, j + 1)) / 4 for j in range(5)] for i in range(3)]
     a("second hill", new[1][2] == 4.5 and new[1][3] == 7.25 and all(new[1][3] > v for v in (new[1][2], new[1][4], new[0][3], new[2][3])), says="= 7.25. *Now it is higher")
+
+
+# ----- 15.11 from words to an equation -----------------------------------------
+
+
+@page(S + "from-words-to-an-equation/")
+def _(a):
+    hole = math.pi * 0.001**2 * 200 * 3600
+    a("step 3, the plug", rounds_to(hole, "2.26") and rounds_to(hole / 3.6, "0.63") and rounds_to(1000 / hole, "442"), says="or 2.26 cubic metres an hour")
+    a("step 4, the clocks", rounds_to(442 * math.log(760 / 526), "163") and rounds_to(6 / 2.26, "2.65") and rounds_to(760 * math.exp(-1 / 6 / 2.655), "714"), says="fallen from 760 to 714")
+    a("step 5, the measured number", rounds_to(760 / 442, "1.7") and close(760 / 4, 190) and rounds_to(190 * math.log(760 / 526), "70"), says="after 70 hours and not after 163")
+    a("step 7, the tank", rounds_to(1200 / 442, "2.7") and close(2 * 442, 884) and rounds_to(884 * 760 / 1200, "560"), says="settles at 884 kilograms")
+    rink = _follow(lambda t, x: 240 - x / 1.5, 0, 0.0, 1.5 * math.log(6))
+    a("step 8, the skates", close(rink, 300, rel=1e-9) and rounds_to(1.5 * math.log(6), "2.7") and close(300 / 240, 1.25), says="last for 1.5 · ln 6 = 2.7 hours")
+    a("step 9, the post", rounds_to(math.exp(0.6 * math.pi), "6.586") and rounds_to(math.exp(1.8 * math.pi), "286") and rounds_to(40000 / math.exp(1.8 * math.pi), "140"), says="So a hand with 140 newtons holds the 40,000")
+    m, h = lambda t: 1200 * math.exp(-t / 442), 0.5  # noqa: E731
+    a("why it is exact", all(m(t + h) / 442 * h <= m(t) - m(t + h) <= m(t) / 442 * h for t in (0, 100, 900)), says="squeezed between them")
+    p, q, s = 2.0, 1.0, 0.1
+    salt = _follow(lambda t, u: [p * s - q * u[0] / u[1], p - q], 0, [100.0, 20.0], 15)
+    direct = _follow(lambda t, c: p / (20 + (p - q) * t) * (s - c), 0, 5.0, 15)
+    a("the outflow drops out", close(salt[0] / salt[1], direct, rel=1e-9) and close(direct, 0.1 + 1960 / 35**2, rel=1e-9), says="The outflow q has dropped out.")
+    lost = 1 - 0.5 ** (1 / 3)
+    left = _follow(lambda t, x: -3 * lost / 30 * 4 ** (1 / 3) * x ** (2 / 3), 0, 4.0, 60)
+    a("example 1", rounds_to(lost, "0.2063") and rounds_to(30 / lost, "145") and close(left, 4 * (1 - 2 * lost) ** 3, rel=1e-6) and rounds_to(left, "0.81") and rounds_to(4 * (1 - 3 * lost) ** 3, "0.22"), says="after 30/0.2063 = 145 days")
+    pile = lambda x, t, w=20: _follow(lambda s, y: 0.05 * y - w, 0, x, t)  # noqa: E731
+    year = pile(420, 52)
+    a("example 2, the two piles", rounds_to(year, "669") and rounds_to(20 * math.log(20), "60") and close(pile(380, 20 * math.log(20)), 0, abs_=1e-6), says="669 after a year")
+    a("example 2, the help", rounds_to(20 * math.log(400 / 380), "1.03") and rounds_to(20 * math.log(400 / 131), "22.3") and rounds_to(pile(420, 5, 40), "312") and rounds_to(20 * math.log(400 / (400 - 312)), "30"), says="in a year 22 weeks")
+    a("example 3", close(180 / 40, 4.5) and close(0.5 * 40 * 4.5**2, 405) and close(3 * 20 / 30, 2) and rounds_to(3 * math.exp(-0.5), "1.82"), says="After 20 minutes it is 1.82")
+
+    a(1, close(0.03 * 80000, 2400) and close(50 / 0.1, 500) and close(20 / 20, 1), says="(a) x′ = 50 − x/10. (b) y′ = 0.03y − 2,400 in years. (c) A′ = k√A. (d) d′ = k/(r₀ + r d). (e) x′ = 1 up to 80, then (100 − x)/20.")
+    a(2, close(180 * 5, 900) and rounds_to(5 * math.log(5), "8.05") and rounds_to(500 - 100 * math.exp(2), "-239") and rounds_to(2 * math.exp(3.6), "73") and rounds_to(2 * math.exp(6), "807"), says="(a) units, 180 − V/5. (b) sign, 0.1(20 − T). (c) extremes, −m/442. (d) fence, no deer after 8 years. (e) extremes, it needs a ceiling.")
+    a(3, rounds_to(math.log(200) / 0.3 / (2 * math.pi), "2.81") and rounds_to(math.exp(0.2 * 6 * math.pi), "43.4") and rounds_to(40000 / 43.4, "922") and 11e6 < 40000 * 286 < 12e6, says="(a) 3 turns. (b) 922 newtons. (c) 40,000 · 286, about 11 million newtons. (d) So that friction helps instead of hindering.")
+    grow = lambda x: 0.3 * x * (1 - x / 500) - 30  # noqa: E731
+    a(4, rounds_to(_where(grow, 100, 200), "138") and rounds_to(_where(grow, 300, 450), "362") and grow(120) < 0 < grow(200) and grow(400) < 0 and close(_follow(lambda t, x: -5 * math.sqrt(x), 0, 100.0, 2), 25, rel=1e-9), says="(a) to (c) as above. (d) After 4. (e) 138 (watershed) and 362 (steady); 120 dies out.")
+    sweet = _follow(lambda t, u: [-3 * u[0] / u[1], 2], 0, [12000.0, 100.0], 50)
+    a(5, close(sweet[1], 200) and rounds_to(sweet[0] / 200, "21.2") and rounds_to(120 / 2**1.5, "42.4") and close(12000 - 21.2 * 200, 7760), says="(a) c′ = −5c/(100 + 2t). (b) $$120\\,(100/V)^{5/2}$$, 21.2 grams a litre. (c) 7,760 grams. (d) For the sugar; it gives 42.4, twice too much.")
+    leak = lambda x, fall, life: 23 * (x / life - fall)  # noqa: E731
+    a(6, _all([(leak(247, 2.1, 57), "51"), (leak(230, 1.0, 57), "70"), (leak(247, 2.1, 52), "61"), (leak(230, 1.0, 52), "79"), (230 / 57, "4.0")]), says="(a) x′ = E − x/57. (b) By 4.0 ppt a year. (c) About 51 and 70 thousand tonnes a year. (d) The leak of old foams should shrink, and this one grew. (e) No, the increase stays nearly the same.")
+    slow = lambda t, x: -0.15 * x / (0.05 + x)  # noqa: E731
+    late = (0.05 * math.log(60) + 1.18) / 0.15
+    a(7, close(_follow(slow, 0, 1.2, late), 0.02, rel=1e-6) and rounds_to(late - 1.18 / 0.15, "1.4") and rounds_to(1.2 * 0.875**7, "0.47") and rounds_to(1.2 * 0.875**9, "0.36") and close(1.2 - 7 * 0.15, 0.15), says="(a) x′ = −0.15; 0.15 at 7. (b) 0.47 and 0.36. (c) x′ = −0.15x/(0.05 + x). (d) 1.4 hours later. (e) Yes under the first, no under the friend's.")
+    comes = lambda t: 300 * t * (4 - t)  # noqa: E731
+    a(8, close(_area(lambda t: comes(t) - 900, 1, 3), 400, rel=1e-6) and close(_area(lambda t: comes(t) - 900, 1, 4), 0, abs_=1e-4) and close(comes(2), 1200) and rounds_to(400 / 15, "27"), says='(a) At 10; at 9. (b) x′ = a(t) − 900 while x > 0 or a > 900. (c) At 11, 400 people. (d) At 12. (e) 27 minutes; "after the rush" is the worst time.')
+    steel, load = 7850 * 9.81, 98100
+    plain = load / (3e8 - steel * 3000)
+    a(9, rounds_to(3e8 / steel, "3896") and rounds_to(plain * 1e4, "14.2") and rounds_to(7850 * 3000 * plain / 1000, "33.5") and rounds_to(load / 3e8 * 1e4, "3.27") and rounds_to(load / 3e8 * 1e4 * math.exp(3000 / 3896), "7.06") and rounds_to(10 * (math.exp(3000 / 3896) - 1), "11.6"), says="(a) 3,896 metres. (b) 14.2 square centimetres, 33.5 tonnes. (c) A′ = A/3,896. (d) 3.27 and 7.06 square centimetres, 11.6 tonnes. (e) A longer rope only gets thicker, but exponentially.")
+    extra = lambda days: _follow(lambda t, w: (50 - 24 * w) / 7700, 0, 0.0, days)  # noqa: E731
+    a(10, _all([(50 * 3650 / 7700, "23.7"), (50 / 24, "2.1"), (7700 / 24, "321"), (extra(365), "1.4"), (extra(3650), "2.1"), (100 * (1 - math.exp(-61 / 321)), "17")]) and close(1 - 0.5**3, 0.875), says="(a) 23.7 kilograms. (b) 7,700 w′ = 50 − 24 w. (c) At 2.1 kilograms, clock 321 days, 1.4 and 2.1. (d) Not exactly, a follower would be at 87.5 per cent. (e) It goes back with the same clock.")
+    drop = _follow(lambda t, u: [u[1], 9.81 - 3 * u[1] ** 2 / u[0]], 0, [1e-6, 0.0], 3, 40000)
+    a(11, close(drop[1], 9.81 / 7 * 3, rel=1e-3), says="(a) r′ = kv. (b) (Mv)′ = Mg. (c) M grows like t⁶. (d) a = g/7; the rest goes into the mist that has to be set in motion.")
+
+    def duck(w, end):
+        def rule(t, u):
+            r = math.hypot(*u)
+            return [-u[0] / r, w - u[1] / r]
+
+        return _follow(rule, 0, [60.0, 0.0], end, 20000)
+
+    near = duck(0.5, 79.5)
+    a(12, close(math.hypot(*near) + 0.5 * near[1], 0.375, rel=1e-4) and close(60 / 0.75, 80) and close(duck(1, 400)[1], 30, abs_=0.1) and rounds_to(60 / math.sqrt(0.75), "69.3"), says="(a) as above. (b) It falls by v² − w² a second. (c) After 80 seconds. (d) It stops 30 metres downstream. (e) Straight across, aiming upstream, 69.3 seconds.")
+    stay = _area(lambda s: (1 + 4 * s / 3) * math.exp(-4 * s / 3), 0, 1)
+    rooms = _follow(lambda t, u: [240 - 4 / 3 * u[0], 4 / 3 * (u[0] - u[1])], 0, [0.0, 0.0], 1)
+    a(13, rounds_to(stay, "0.841") and close(240 * stay, sum(rooms), rel=1e-6) and rounds_to(sum(rooms), "202") and rounds_to(360 * (1 - math.exp(-2 / 3)), "175") and close(_area(lambda s: (1 + 4 * s / 3) * math.exp(-4 * s / 3), 0, 60, 200000), 1.5, rel=1e-6), says="(a) Count the groups by the time when they came. (b) ∫S is the mean stay. (c) Only for S = $$e^{-ks}$$. (d) S = (1 + 2s/L) $$e^{-2s/L}$$. (e) 202, between 175 and 240; many rooms lead to the fixed ticket.")
+
+    def net(new, quit_, go, up=0.00125, down=0.002):
+        def rule(t, u):
+            done = min(down * u[0], up * (u[0] + u[1]))
+            return [new - quit_ * u[0] - done, done - go * u[1]]
+
+        return _follow(rule, 0, [0.0, 1.0], 12000, 6000)
+
+    base, many, long, firm = net(4, 0.001, 0.005), net(40, 0.001, 0.005), net(4, 0.001, 0.001), net(4, 0, 0.005)
+    a("paper (a) and (c)", close(base[0], 1500, rel=1e-3) and close(base[1], 500, rel=1e-3) and close(many[0], 15000, rel=1e-3) and close(many[1], 5000, rel=1e-3), says="So there are 15,000 downloaders and 5,000 seeds")
+    a("paper (d) and (e)", rounds_to(long[0], "1333") and rounds_to(long[1], "2667") and rounds_to(long[0] / 4, "333") and close(firm[0] / 4, 600, rel=1e-3), says="the stay is 600 minutes")
+    middle = 1 / 0.0013 - 1 / 0.0044
+    a("paper, the real file", rounds_to(0.03 / (0.001 + 1 / middle), "10.5") and rounds_to(0.03 / (0.001 + 1 / middle) / middle / 0.0044, "4.4") and rounds_to(1 / (0.01 + 1 / 600), "86") and rounds_to(1 / 0.003, "333"), says="10.5 downloaders and 4.4 seeds")

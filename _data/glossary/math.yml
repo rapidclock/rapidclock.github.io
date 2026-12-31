@@ -237,6 +237,10 @@
 - term: "Breguet's formula"
   home: /math/integral-calculus/antiderivatives/
   definition: "The range of an aircraft whose fuel consumption is proportional to its mass: a constant times the logarithm of the mass at the start divided by the mass at the end."
+- term: "budget"
+  auto: false
+  home: /math/differential-equations/from-words-to-an-equation/
+  definition: "The amount after a short time is the amount before, plus what came in, minus what went out. Divided by the short time, which then shrinks, it becomes a differential equation."
 - term: "bullwhip effect"
   home: /math/differential-equations/systems-of-linear-differential-equations/
   definition: "A small change in what customers buy becomes larger from link to link of a supply chain, because each link answers only the orders of its neighbour, and with a little extra."
@@ -248,6 +252,9 @@
   auto: false
   home: /math/probability-and-statistics/paper-lab/
   definition: "The most information that a line with noise can carry, in bits per digit or per second, with the best possible source. Below it one can send with as few errors as one likes, above it not."
+- term: "capstan equation"
+  home: /math/differential-equations/from-words-to-an-equation/
+  definition: "The pull in a rope round a post multiplies by a fixed factor with every turn, because each short piece hands a fixed share of the pull to the post by friction."
 - term: "catenary"
   home: /math/complex-numbers/hyperbolic-functions/
   definition: "The curve of a chain or a string that hangs from two points under its own weight. It is a hyperbolic cosine."
@@ -350,6 +357,10 @@
 - term: "comparison test"
   home: /math/series-and-approximation/tests-for-convergence/
   definition: "A series of positive terms converges if its terms stay below those of a series that converges. It diverges if they stay above those of one that diverges. The two other cases say nothing."
+- term: "compartment model"
+  also: ["compartment models"]
+  home: /math/differential-equations/from-words-to-an-equation/
+  definition: "Several boxes joined by streams, with one budget for each box. What leaves one box comes into the next."
 - term: "complete"
   auto: false
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
@@ -836,6 +847,10 @@
   auto: false
   home: /math/functions/functions-in-pieces/
   definition: "The whole number at or below a number. The floor of 3.8 is 3."
+- term: "fluid model"
+  also: ["fluid models"]
+  home: /math/differential-equations/from-words-to-an-equation/
+  definition: "A model that counts many single people or packets like a liquid. It follows the mean and leaves out chance, so it is good for large numbers."
 - term: "focus"
   also: ["foci"]
   auto: false
@@ -1395,6 +1410,9 @@
 - term: "maximum principle"
   home: /math/differential-equations/partial-differential-equations/
   definition: "In the heat equation no place ever gets hotter than the hottest one at the beginning or at the edge, nor colder than the coldest."
+- term: "mean stay"
+  home: /math/differential-equations/from-words-to-an-equation/
+  definition: "The average time that something spends in a box. At rest the number inside is the inflow times the mean stay, whatever the single stays are like."
 - term: "mean value"
   also: ["mean value of a function"]
   home: /math/integral-calculus/the-definite-integral/
@@ -1812,6 +1830,10 @@
 - term: "pseudoinverse"
   home: /math/linear-algebra/the-singular-value-decomposition/
   definition: "The matrix that takes b to the shortest x for which Ax comes as near to b as possible. In the singular value decomposition every σ that is not 0 is replaced by its reciprocal."
+- term: "pursuit curve"
+  also: ["pursuit curves"]
+  home: /math/differential-equations/from-words-to-an-equation/
+  definition: "The path of something that aims at its goal at every moment, while the goal moves or a current carries it aside."
 - term: "Pythagorean identity"
   home: /math/trigonometry/identities-you-can-rebuild/
   definition: "sin² + cos² = 1. It is the theorem of Pythagoras in the unit circle."

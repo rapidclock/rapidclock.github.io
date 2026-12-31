@@ -4311,6 +4311,118 @@ function bender(p) {
 }
 /* end of bender */
 
+/* A story as one stream in and one stream out: their crossing, and the way there. */
+function bookkeeper(p) {
+  const enter = ["none", "steady", "each", "room"].includes(p.enter) ? p.enter : "steady";
+  const leave = ["none", "steady", "each", "surface", "ceiling"].includes(p.leave) ? p.leave : "each";
+  const size = num(p.size, 5, 0, 10);
+  const start = num(p.start, 20, 0, 100);
+  const comes = {
+    none: () => 0,
+    steady: () => size,
+    each: (x) => (size * x) / 50,
+    room: (x) => (size * x * (100 - x)) / 2500,
+  }[enter];
+  const goes = {
+    none: () => 0,
+    steady: (x) => (x > 0 ? 5 : 0),
+    each: (x) => x / 10,
+    surface: (x) => 5 * Math.cbrt((Math.max(x, 0) / 50) ** 2),
+    ceiling: (x) => Math.min(7, x / 5),
+  }[leave];
+  const drift = (x) => comes(x) - goes(x);
+  const X = (x) => 34 + 2.2 * x;
+  const Y = (v) => 340 - 24 * v;
+  const T = (t) => 316 + 5 * t;
+  const Z = (x) => 340 - 2.4 * x;
+  const prims = [];
+  const line = (id, points, tone, width, dashed) => prims.push({ k: "path", id, points, state: tone, width, dashed: Boolean(dashed) });
+  const text = (id, x, y, said, anchor) => prims.push({ k: "text", id, x, y, text: said, state: "muted", size: 12.5, anchor: anchor || "middle" });
+  line("a", [[X(0), Y(12.4)], [X(0), Y(0)], [X(100), Y(0)]], "muted", 1.4);
+  line("b", [[T(0), Z(124)], [T(0), Z(0)], [T(48), Z(0)]], "muted", 1.4);
+  const stream = (id, fn, tone, dashed) => {
+    const points = [];
+    for (let k = 0; k <= 200; k++) {
+      const v = fn(k / 2);
+      if (v > 12.2) break;
+      points.push([X(k / 2), Y(v)]);
+    }
+    if (points.length > 1) line(id, points, tone, 3, dashed);
+  };
+  stream("in", comes, "done", false);
+  stream("out", goes, "warn", true);
+  const rests = [];
+  for (let k = 0; k < 997; k++) {
+    let a = (k * 120) / 997;
+    let b = ((k + 1) * 120) / 997;
+    if (drift(a) * drift(b) > -1e-20) continue;
+    const steady = drift(a) > 0;
+    for (let i = 0; i < 40; i++) {
+      const m = (a + b) / 2;
+      if (drift(m) * drift(a) > 0) a = m;
+      else b = m;
+    }
+    if (a <= 0.2 || a > 100) continue;
+    rests.push(`${show(a, 1)} ${steady ? "(steady)" : "(watershed)"}`);
+    prims.push({ k: "dot", id: `r${k}`, x: X(a), y: Y(comes(a)), r: 6, state: steady ? "active" : "new" });
+    line(`l${k}`, [[T(0), Z(a)], [T(48), Z(a)]], "muted", 1.2, true);
+  }
+  let still = 0;
+  for (let k = 1; k <= 100; k++) {
+    if (Math.abs(drift(k)) > 1e-9) continue;
+    still++;
+    if (drift(k - 0.5) * drift(k + 0.5) > 1e-9) rests.push(`${k} (from one side only)`);
+  }
+  if (still > 5) rests.splice(0, rests.length, "a whole stretch");
+  for (let k = 1; k < 10; k++) {
+    const x = 10 * k;
+    const push = drift(x);
+    if (Math.abs(push) < 0.05) continue;
+    const way = Math.sign(push);
+    const long = Math.min(17, 5 + 4 * Math.abs(push));
+    line(`g${k}`, [[X(x) - (way * long) / 2, 356], [X(x) + (way * long) / 2, 356]], "path", 2);
+    line(`h${k}`, [[X(x) + (way * long) / 2 - 5 * way, 352], [X(x) + (way * long) / 2, 356], [X(x) + (way * long) / 2 - 5 * way, 360]], "path", 2);
+  }
+  const way = [[T(0), Z(start)]];
+  let x = start;
+  let end = null;
+  const h = 0.05;
+  for (let i = 1; i <= 960; i++) {
+    const k1 = drift(x);
+    const k2 = drift(Math.max(x + h * k1, 0));
+    x += (h * (k1 + k2)) / 2;
+    if (x <= 0.0005) {
+      if (end === null && leave !== "each" && leave !== "ceiling" && start > 0) end = i * h;
+      x = 0;
+    }
+    if (x > 122) break;
+    way.push([T(i * h), Z(x)]);
+  }
+  line("way", way, "active", 3.4);
+  prims.push({ k: "dot", id: "s", x: X(start), y: Y(0), r: 5.5, state: "active" });
+  prims.push({ k: "dot", id: "t", x: T(0), y: Z(start), r: 5.5, state: "active" });
+  text("u", X(50), 392, "amount x");
+  text("v", T(24), 392, "time");
+  text("w", X(0) + 6, 38, "streams", "start");
+  text("z", T(0) + 6, 38, "amount", "start");
+  for (const v of [0, 50, 100]) text(`x${v}`, X(v), 374, String(v));
+  for (const v of [50, 100]) text(`y${v}`, T(0) - 6, Z(v) + 4, String(v), "end");
+  for (const v of [0, 20, 40]) text(`t${v}`, T(v), 358, String(v));
+  const last = x > 122 ? "grows without end" : end !== null && x === 0 ? `0, reached at ${show(end, 1)}` : show(x, 1);
+  const near = drift(start);
+  return {
+    prims,
+    caption: Math.abs(near) < 1e-9 ? "At this start both streams are equal, so nothing moves." : near > 0 ? "At the start more comes in than goes out, so the amount grows." : "At the start more goes out than comes in, so the amount falls.",
+    panels: [
+      { label: "in, at the start", value: show(comes(start), 2) },
+      { label: "out, at the start", value: show(goes(start), 2) },
+      { label: "states of rest above 0", value: rests.join(", ") || "none" },
+      { label: "after 48 units of time", value: last },
+    ],
+  };
+}
+/* end of bookkeeper */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -7108,6 +7220,17 @@ const FAMILIES = {
       slider("shapes", "shapes", 1, 60, 1, 40),
     ],
     build: bender,
+  },
+  bookkeeper: {
+    own: true,
+    title: "What comes in and what goes out",
+    fields: [
+      { name: "enter", label: "in", type: "select", value: "steady", options: [{ value: "steady", label: "a steady stream" }, { value: "each", label: "each one brings more" }, { value: "room", label: "each one, until it is full" }, { value: "none", label: "nothing" }] },
+      { name: "leave", label: "out", type: "select", value: "each", options: [{ value: "each", label: "each one, same chance" }, { value: "steady", label: "a steady stream" }, { value: "surface", label: "through the surface" }, { value: "ceiling", label: "not more than 7" }, { value: "none", label: "nothing" }] },
+      slider("size", "strength of the inflow", 0, 10, 0.5, 5),
+      slider("start", "start", 0, 100, 1, 20),
+    ],
+    build: bookkeeper,
   },
   columns: {
     title: "An area between two staircases",
