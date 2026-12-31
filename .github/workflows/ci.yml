@@ -1,8 +1,21 @@
 name: CI
 
+# A pull request is checked as it would look after the merge. A branch without
+# one is not checked by itself: open a draft, or start this workflow by hand.
 on:
   push:
+    branches: [master]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer commit of a pull request stops the run of the older one. On master
+# every run has a group of its own, so each merge is checked to the end.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   content:
@@ -39,38 +52,84 @@ jobs:
       - name: Practice network script
         run: for f in netlab netguard netcases; do bash -n "assets/labs/$f.sh" && shellcheck -S warning "assets/labs/$f.sh" || exit 1; done
 
-  examples:
+  # Every program of every page, split over four machines. To add a machine,
+  # add a number to the list.
+  programs:
+    name: programs (${{ matrix.part }} of ${{ strategy.job-total }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version: "1.24"
+          cache: false # it looks for a go.sum, and there is none
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Install Python packages used by examples
-        run: pip install pyyaml pandas numpy scipy pydantic fastapi httpx requests sqlalchemy asyncssh pytest
-      - name: Install PyTorch (the CPU build is a tenth of the default download)
-        run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Install Python packages, and the CPU build of PyTorch
+        run: |
+          pip install --quiet uv
+          uv pip install --system -r scripts/requirements.txt
+          uv pip install --system torch --index-url https://download.pytorch.org/whl/cpu
+      # check_examples.py gives all pages that build Rust crates to the first
+      # machine. The week in the key lets new versions of the crates in.
+      - name: Week of the year
+        id: week
+        run: echo "week=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
       - name: Cache Cargo downloads and builds
+        if: matrix.part == 1
         uses: actions/cache@v4
         with:
           path: |
             ~/.cargo/registry
             /tmp/check-examples-target
-          key: examples-cargo-${{ hashFiles('_docs/**/*.md') }}
-          restore-keys: examples-cargo-
-      - name: Compile and run every code example
-        run: python3 scripts/check_examples.py
-      - name: Commands on the tool pages, and the recorded case files
-        run: python3 scripts/check_tools.py
-      - name: Check Cybersecurity lab queries and case files
-        run: python3 scripts/check_harbor.py
-      - name: The bad hours of the lamp shop play as they were recorded
-        run: python3 scripts/check_ds_cases.py
-      - name: Data exported for visuals matches the programs on the pages
-        run: for s in scripts/export_*.py; do python3 "$s" --check || exit 1; done
+          key: crates-${{ steps.week.outputs.week }}-${{ hashFiles('_docs/languages/**/*.md') }}
+          restore-keys: |
+            crates-${{ steps.week.outputs.week }}-
+            crates-
+      - name: Compile and run the programs
+        run: python3 scripts/check_examples.py --part ${{ matrix.part }}/${{ strategy.job-total }} --report reports/${{ matrix.part }}.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: programs-${{ matrix.part }}
+          path: reports/
+          retention-days: 7
+
+  # Fails unless these machines together ran every program exactly once.
+  examples:
+    runs-on: ubuntu-latest
+    needs: programs
+    if: ${{ !cancelled() }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: programs-*
+          path: reports
+          merge-multiple: true
+      - name: Every program ran once, and passed
+        run: python3 scripts/check_examples.py --join reports
+
+  # Recorded data, maths answers, tool pages and the files made for visuals.
+  data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install Python packages, and the CPU build of PyTorch
+        run: |
+          pip install --quiet uv
+          uv pip install --system -r scripts/requirements.txt
+          uv pip install --system torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Every other check_*.py, and every export_*.py with --check
+        run: python3 scripts/check_rest.py
 
   jekyll-build:
     runs-on: ubuntu-latest

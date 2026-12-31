@@ -29,7 +29,7 @@ build an interactive visual. Read it once end to end; after that, the
 | `assets/labs/netguard.sh` | The scenes of the security lessons (signed names, logins at the socket, a sensor, overload, zones, an incident …). `netlab.sh` reads it when somebody asks for one of them. Each scene has its own faults and its own `check`. |
 | `assets/labs/netcases.sh` | Eight more small networks, each with one fault, for the page of networks that the reader has never seen, and a ninth with five weak points for the final challenge. |
 | `_data/dscases.yml`, `assets/labs/lampshop.py` | The case files of the Distributed Systems track, and the simulated shop behind them. See [Case files](#case-files). |
-| `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`, `check_net.mjs`, `check_break_games.mjs`, `check_tools.py`, `check_ds_cases.py`. |
+| `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`, `check_net.mjs`, `check_break_games.mjs`, `check_tools.py`, `check_ds_cases.py`, and `check_rest.py`, which runs all the smaller Python checks side by side. |
 
 The site is plain Jekyll with no build step for JavaScript. A visual is an ES
 module loaded on demand when it scrolls into view.
@@ -422,7 +422,7 @@ A program on a page must end by itself on a slow disk too. One that copies "unti
 nothing is left" while other threads add rows ended at once here and never on GitHub's
 machines. Give such a loop an end that doesn't depend on speed, and keep demos from
 waiting for the disk after every row (`PRAGMA synchronous = NORMAL` in SQLite, or one
-transaction). `scripts/check_examples.py` stops a program after 120 seconds and names it.
+transaction). `scripts/check_examples.py` stops a program after 240 seconds and names it.
 
 #### Pages that name no topic
 
@@ -1137,7 +1137,26 @@ python3 scripts/check_ds_cases.py                 # if you changed lampshop.py o
 ```
 
 CI runs all of these (except the visual smoke test), plus a link check over the
-built site.
+built site. It does so for every commit of a pull request, so open a draft
+early.
+
+### How CI stays fast
+
+- The programs are split over four machines, and each one runs as many at once
+  as it has processors. The job `examples` then fails unless every program of
+  every page ran exactly once.
+- `scripts/example_seconds.json` lists how long the slow pages take, which makes
+  the split even. A page that is missing there is run all the same. After adding
+  several slow pages, download the `programs-*` reports of a run into one folder
+  and write the list again:
+  `python3 scripts/check_examples.py --join <folder> --save-seconds`
+- Other programs run at the same time as yours. So a program must not depend on
+  having the whole machine, a fixed port or a fixed file in `/tmp`.
+- A new `scripts/check_*.py` or `scripts/export_*.py` is run without a change of
+  the workflow (`scripts/check_rest.py`). It must not write anything when it only
+  checks. Packages that it needs go into `scripts/requirements.txt`.
+- `_plugins/draw_once.rb` keeps the site build from drawing the menu again for
+  every page.
 
 ## Checklist for a new page
 

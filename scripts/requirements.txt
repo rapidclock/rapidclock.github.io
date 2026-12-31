@@ -1,0 +1,14 @@
+# Python packages that the programs on the pages and the checks import.
+# CI installs these, and PyTorch's CPU build from its own index (ci.yml).
+asyncssh
+fastapi
+httpx
+numpy
+pandas
+pydantic
+pytest
+pyyaml
+requests
+scipy
+sqlalchemy
+sympy
