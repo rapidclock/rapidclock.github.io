@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/fourier-analysis/the-discrete-and-the-fast-fourier-transform/
 next:
-  - /math/fourier-analysis/
+  - /math/fourier-analysis/paper-lab/
 ---
 
 A lesson on sampling has sampling problems, and its title gives the method away. Outside, a voice sounds hollow, a tower swings a little more slowly than last year, or a year has one day too many. Nobody says "convolution". Choosing is a skill of its own, and one learns it only where nobody has chosen before.

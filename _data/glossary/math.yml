@@ -230,6 +230,9 @@
   auto: false
   home: /math/probability-and-statistics/information-entropy-cross-entropy-and-divergence/
   definition: "The unit of information: what the answer to a question with two equally likely answers brings. An event with the chance p brings the logarithm of 1/p to the base 2."
+- term: "bit reversal"
+  home: /math/fourier-analysis/paper-lab/
+  definition: "Writing the binary digits of a number from back to front, so 3 = 011 becomes 110 = 6. In this order the results of the fast Fourier transform stand in the store."
 - term: "Bolzano-Weierstrass theorem"
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
   definition: "Every bounded sequence has a subsequence that converges. The proof hunts for the limit by halving."
@@ -2037,6 +2040,10 @@
 - term: "pseudoinverse"
   home: /math/linear-algebra/the-singular-value-decomposition/
   definition: "The matrix that takes b to the shortest x for which Ax comes as near to b as possible. In the singular value decomposition every σ that is not 0 is replaced by its reciprocal."
+- term: "pulse code modulation"
+  also: ["PCM"]
+  home: /math/fourier-analysis/paper-lab/
+  definition: "A way to send a signal: measure it at even distances and send for each value one of a few fixed steps. A step is misread only when the noise is larger than half the distance between two of them."
 - term: "pursuit curve"
   also: ["pursuit curves"]
   home: /math/differential-equations/from-words-to-an-equation/
@@ -2615,6 +2622,10 @@
 - term: "Thompson sampling"
   home: /math/probability-and-statistics/bayesian-inference/
   definition: "A rule for choosing again and again between things with unknown shares: draw one number from the posterior of each and take the largest. It tries out as long as there is doubt."
+- term: "threshold effect"
+  also: ["threshold effects"]
+  home: /math/fourier-analysis/paper-lab/
+  definition: "When a small growth of the noise turns a nearly perfect message into a useless one. It comes with every system that uses a wide band to the full."
 - term: "time constant"
   also: ["time constants"]
   home: /math/exponentials-and-logarithms/the-number-e/

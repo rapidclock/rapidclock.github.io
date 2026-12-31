@@ -3329,3 +3329,189 @@ def _():
     f.text(162, 200, "true frequency in hertz", "ink", 13)
     f.text(ax.X(0) + 6, 18, "shown", "ink", 13, "start")
     return f
+
+
+# -- 17.10 paper lab --------------------------------------------------------
+
+
+@figure("lab17-digits")
+def _():
+    f = Fig(290, 206, "Six boxes in two rows and three columns. The upper row holds the numbers 0, 1, 2, the lower row 3, 4, 5. First the two boxes of each column are combined, then the three boxes of each row.")
+    for k in range(6):
+        x, y = 66 + 72 * (k % 3), 34 + 78 * (k // 3)
+        f.rect(x, y, 52, 40, "ink", "compare", 1.6)
+        f.text(x + 26, y + 21, str(k), "ink", 17, bold=True)
+    for c in range(3):
+        x = 66 + 72 * c + 26
+        f.line(x, 76, x, 110, "warn", 3.2)
+        f.text(x, 16, str(c), "ink", 14)
+    for r in range(2):
+        y = 34 + 78 * r + 21
+        for c in range(2):
+            f.line(66 + 72 * c + 54, y, 66 + 72 * c + 70, y, "path", 3.2)
+        f.text(50, y, str(r), "ink", 14)
+    f.text(26, 16, "k₁", "ink", 14)
+    f.text(274, 16, "k₀", "ink", 14)
+    f.text(92, 180, "first: columns", "warn", 13.5, bold=True)
+    f.text(216, 180, "then: rows", "path", 13.5, bold=True)
+    return f
+
+
+@figure("lab17-steps")
+def _():
+    f = Fig(290, 262, "Eight places, 0 to 7, and three steps. In step 1 the places 0 and 4, 1 and 5, 2 and 6, 3 and 7 are joined. In step 2 it is 0 and 2, 1 and 3, 4 and 6, 5 and 7. In step 3 it is the neighbours 0 and 1, 2 and 3, 4 and 5, 6 and 7.")
+    at = lambda k: 42 + 33 * k  # noqa: E731
+    for s, (apart, high) in enumerate(((4, 44), (2, 30), (1, 18))):
+        y = 62 + 80 * s
+        for k in range(8):
+            f.rect(at(k) - 13, y, 26, 22, "ink", "compare", 1.4)
+            f.text(at(k), y + 12, str(k), "ink", 13)
+        for k in range(8):
+            if not k & apart:
+                a, b = at(k), at(k + apart)
+                f.poly([(a + (b - a) * t / 20, y - 2 - high * 4 * (t / 20) * (1 - t / 20) * 0.9) for t in range(21)], "warn" if s == 0 else "path" if s == 1 else "active", None, 2.6)
+        f.text(8, y + 12, str(s + 1), "ink", 15, "start", bold=True)
+    return f
+
+
+@figure("lab17-clock")
+def _():
+    f = Fig(290, 244, "Both axes grow by factors. To the right the number of points, 2,048, 4,096 and 8,192. Upwards the time in seconds from 1 to 10,000. The seven times of the paper lie between 1 and 8 seconds. A line for N squared operations at the same speed runs from about 110 seconds to 2,500.")
+    ax = _Open(f, (58, 12, 214, 186), (10.6, 13.4), (0, 4))
+    f.line(ax.X(10.6), ax.Y(0), ax.X(13.4), ax.Y(0), "ink", 1.4)
+    f.line(ax.X(10.6), ax.Y(0), ax.X(10.6), ax.Y(4), "ink", 1.4)
+    for e, s in ((0, "1"), (1, "10"), (2, "100"), (3, "1,000"), (4, "10,000")):
+        f.line(ax.X(10.6), ax.Y(e), ax.X(13.4), ax.Y(e), "muted", 1, dash=True)
+        f.text(ax.X(10.6) - 6, ax.Y(e), s, "ink", 12.5, "end")
+    for m, s in ((11, "2,048"), (12, "4,096"), (13, "8,192")):
+        f.text(ax.X(m), ax.Y(0) + 15, s, "ink", 12.5)
+    unit = 0.13 * 60 / (2 * 13 * 2**13)
+    f.line(ax.X(11), ax.Y(math.log10(unit * 4**11)), ax.X(13), ax.Y(math.log10(unit * 4**13)), "warn", 2.6)
+    f.line(ax.X(11), ax.Y(math.log10(unit * 22 * 2**11)), ax.X(13), ax.Y(math.log10(unit * 26 * 2**13)), "path", 2.6)
+    for m, t in ((11, 0.02), (12, 0.04), (12, 0.07), (13, 0.10), (13, 0.12), (13, 0.13)):
+        f.dot(ax.X(m), ax.Y(math.log10(60 * t)), "ink", 4.2)
+    f.text(ax.X(11.9), ax.Y(3.1), "one by one", "warn", 13, "end", bold=True)
+    f.text(ax.X(12.1), ax.Y(1.35), "in steps", "path", 13, bold=True)
+    f.text(165, 232, "points", "ink", 13)
+    f.text(ax.X(10.6) + 6, 24, "seconds", "ink", 12.5, "start")
+    return f
+
+
+@figure("lab17-line")
+def _():
+    f = Fig(290, 246, "A line goes back and forth through a square, in nine strands. A small circle of noise round a point on it touches only its own strand. A larger circle touches the neighbour strands as well.")
+    x0, y0, side = 34, 14, 212
+    f.rect(x0, y0, side, side, "ink", None, 1.6)
+    pts, step = [], side / 9
+    for k in range(9):
+        y = y0 + step * (k + 0.5)
+        row = [(x0 + 12, y), (x0 + side - 12, y)]
+        pts += row if k % 2 == 0 else row[::-1]
+    f.poly(pts, "path", None, 2.4)
+    f.dot(x0 + 58, y0 + step * 2.5, "ink", 4)
+    f.circle(x0 + 58, y0 + step * 2.5, 9, "active", None, 2.6)
+    f.dot(x0 + 146, y0 + step * 5.5, "ink", 4)
+    f.circle(x0 + 146, y0 + step * 5.5, 32, "warn", None, 2.6)
+    f.text(256, y0 + step * 2.5, "small", "active", 13, "start")
+    f.text(256, y0 + step * 5.5, "large", "warn", 13, "start")
+    return f
+
+
+@figure("lab17-peel")
+def _():
+    f = Fig(290, 224, "The share of a ball that lies in its outermost hundredth, over the number of dimensions from 1 to 10,000, which grows by factors of ten. It is 1 to 3 per cent up to three dimensions, 63 per cent at 100 and nearly 100 per cent from 500 on.")
+    ax = _Open(f, (44, 12, 232, 160), (0, 4), (0, 1.06))
+    f.line(ax.X(0), ax.Y(0), ax.X(4), ax.Y(0), "ink", 1.4)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(1.06), "ink", 1.4)
+    _curve(ax, lambda e: 1 - 0.99 ** (10**e), 0, 4, "path", 2.8, 200)
+    for n in (3, 100, 1000):
+        f.dot(ax.X(math.log10(n)), ax.Y(1 - 0.99**n), "warn", 4.5)
+    for e, s in ((0, "1"), (1, "10"), (2, "100"), (3, "1,000"), (4, "10,000")):
+        f.text(ax.X(e) - (12 if e == 4 else 0), ax.Y(0) + 15, s, "ink", 12.5)
+    for y, s in ((0, "0"), (0.5, "50 %"), (1, "100 %")):
+        f.text(ax.X(0) - 6, ax.Y(y), s, "ink", 12.5, "end")
+    f.text(160, 210, "dimensions", "ink", 13)
+    return f
+
+
+@figure("lab17-balls")
+def _():
+    f = Fig(300, 262, "A large circle, the space of everything that can be received. In it lie small circles of equal size, one round each signal that may be sent. They touch but do not overlap. Some space between them is left.")
+    cx, cy, big, r = 150, 131, 118, 23
+    f.circle(cx, cy, big, "ink", None, 2)
+    for row in range(-4, 5):
+        for col in range(-5, 6):
+            x = cx + (2 * col + (row % 2)) * r * 1.03
+            y = cy + row * r * 1.03 * math.sqrt(3)
+            if math.hypot(x - cx, y - cy) + r <= big + 1:
+                f.circle(x, y, r, "active", "active", 1.6)
+                f.dot(x, y, "path", 3.4)
+    return f
+
+
+@figure("lab17-triangle")
+def _():
+    f = Fig(290, 300, "The inner circle has the radius root of P, the outer one root of P plus N. The signal B lies on the inner one, straight above the middle O. The noise leads at a right angle to A on the outer one. The height from B to the side OA is h. Round it lies the lens of all signals that could have caused A.")
+    cx, cy, u = 128, 158, 60
+    rp, rn = math.sqrt(3) * u, u
+    ro = 2 * u
+    f.circle(cx, cy, rp, "ink", None, 1.6)
+    f.circle(cx, cy, ro, "ink", None, 1.6)
+    b, a = (cx, cy - rp), (cx + rn, cy - rp)
+    alpha = math.atan2(rn, rp)
+    lens = [(a[0] + rn * math.cos(t), a[1] + rn * math.sin(t)) for t in (math.pi - k * (math.pi - 2 * alpha) / 30 for k in range(31))]
+    back = [(cx + rp * math.sin(t), cy - rp * math.cos(t)) for t in (2 * alpha - k * 2 * alpha / 30 for k in range(31))]
+    f.poly(lens + back, "active", "active", 1.6, closed=True)
+    foot = (cx + rp * math.cos(alpha) * math.sin(alpha), cy - rp * math.cos(alpha) ** 2)
+    f.line(cx, cy, *b, "path", 3)
+    f.line(*b, *a, "warn", 3)
+    f.line(cx, cy, *a, "ink", 2)
+    f.line(*b, *foot, "ink", 2.6, dash=True)
+    for p, s, dx, dy in (((cx, cy), "O", -13, 6), (b, "B", -13, 15), (a, "A", 12, -10)):
+        f.dot(*p, "ink", 4)
+        f.text(p[0] + dx, p[1] + dy, s, "ink", 15, bold=True)
+    f.text(cx - 9, cy - rp / 2, "√P", "path", 15, "end")
+    f.text(cx + rn / 2 - 2, 27, "√N", "warn", 15)
+    f.text(cx + 34, cy - 22, "√(P+N)", "ink", 14, "start")
+    f.text(foot[0] - 30, foot[1] + 2, "h", "ink", 15, bold=True)
+    return f
+
+
+@figure("lab17-gap")
+def _():
+    f = Fig(290, 246, "Bits per second and hertz, from 0 to 8, over the strength of the signal in decibels, from -10 to 30. A curve shows what is possible. Six circles for pulses with 2, 3, 4, 5, 7 and 10 steps lie to the right of it, all at the same distance of 8 decibels.")
+    ax = _Open(f, (34, 12, 242, 184), (-10, 30), (0, 8))
+    f.line(ax.X(-10), ax.Y(0), ax.X(30), ax.Y(0), "ink", 1.4)
+    f.line(ax.X(-10), ax.Y(0), ax.X(-10), ax.Y(8), "ink", 1.4)
+    _curve(ax, lambda d: math.log2(1 + 10 ** (d / 10)), -10, 24, "path", 2.8, 160)
+    for b in (2, 3, 4, 5, 7, 10):
+        d, y = 10 * math.log10(b * b - 1), 2 * math.log2(b)
+        gap = 10 * math.log10(4.265**2 / 3)
+        f.line(ax.X(d), ax.Y(y), ax.X(d + gap), ax.Y(y), "warn", 1.8)
+        f.hollow(ax.X(d + gap), ax.Y(y), "warn", 4.5)
+        f.text(ax.X(d + gap) + 8, ax.Y(y), str(b), "ink", 12.5, "start")
+    for d in (-10, 0, 10, 20, 30):
+        f.text(ax.X(d) - (6 if d == 30 else 0), ax.Y(0) + 15, str(d).replace("-", "−"), "ink", 12.5)
+    for y in (0, 2, 4, 6, 8):
+        f.text(ax.X(-10) - 7, ax.Y(y), str(y), "ink", 12.5, "end")
+    f.text(ax.X(1), ax.Y(4.1), "possible", "path", 13, bold=True)
+    f.text(155, 234, "decibels", "ink", 13)
+    return f
+
+
+@figure("lab17-bands")
+def _():
+    f = Fig(290, 214, "Four bands with the noise 1, 2, 4 and 9 as columns. Water stands above the first three up to the level 5. The fourth column rises out of the water.")
+    ax = _Open(f, (34, 12, 242, 160), (0, 4), (0, 9.8))
+    for k, n in enumerate((1, 2, 4, 9)):
+        x = ax.X(k)
+        w = ax.X(1) - ax.X(0)
+        if n < 5:
+            f.rect(x, ax.Y(5), w, ax.Y(n) - ax.Y(5), "active", "active", 1.4)
+            f.text(x + w / 2, (ax.Y(5) + ax.Y(n)) / 2 + 1, str(5 - n), "ink", 14, bold=True)
+        f.rect(x, ax.Y(n), w, ax.Y(0) - ax.Y(n), "ink", "muted", 1.4)
+        f.text(x + w / 2, ax.Y(0) + 15, str(k + 1), "ink", 13)
+    for y in (1, 2, 4, 5, 9):
+        f.text(ax.X(0) - 7, ax.Y(y), str(y), "ink", 12.5, "end")
+    f.text(155, 200, "band", "ink", 13)
+    return f

@@ -881,3 +881,138 @@ def _(a):
     total = lambda b, power=1: sum(1 / (k * k + b * b) ** power for k in range(1, 200001)) + (1 / 200000.5 if power == 1 else 0)  # noqa: E731
     rule = lambda b: (pi * b / math.tanh(pi * b) - 1) / (2 * b * b)  # noqa: E731
     a(24, close(total(0.5), rule(0.5), rel=1e-9) and close(1 + 2 * sum(exp(-0.7 * n) for n in range(1, 200)), 1 / math.tanh(0.35), rel=1e-9) and rounds_to(sum(1 / (k * k + 0.25) for k in range(1, 6)) + 1 / 5.5, "1.4264") and rounds_to(rule(0.5), "1.4254") and close(rule(0.01), pi**2 / 6 - 1e-4 * pi**4 / 90, rel=1e-7) and close(total(0, 2), pi**4 / 90, rel=1e-9) and rounds_to((1 / math.tanh(3 * pi) - 1) * 1e8, "1.3"), says="(a) coth(a/2). (b) See above. (c) 1.4264 against 1.4254. (d) π²/6 and π⁴/90. (e) 1.3 · 10⁻⁸ of the value; the transform at the whole numbers is the error.")
+
+
+# ----- 17 paper lab -----
+
+
+def _two_digits(a, r1, r2):
+    """Cooley and Tukey's two steps (6) and (7) for N = r1 r2: the list in between and the values."""
+    n = r1 * r2
+    w = lambda e: cmath.exp(2j * math.pi * (e % n) / n)  # noqa: E731
+    middle = [[sum(a[k1 * r2 + k0] * w(j0 * k1 * r2) for k1 in range(r1)) for k0 in range(r2)] for j0 in range(r1)]
+    return middle, [sum(middle[j % r1][k0] * w(j * k0) for k0 in range(r2)) for j in range(n)]
+
+
+def _in_place(a):
+    """Their method with r = 2, equation (20): all lists on the way, and the values in the right order."""
+    a, n = [complex(v) for v in a], len(a)
+    m = n.bit_length() - 1
+    back = lambda k, b: int(format(k, f"0{b}b")[::-1], 2) if b else 0  # noqa: E731
+    steps = []
+    for step in range(1, m + 1):
+        apart = n >> step
+        for k in range(n):
+            if not k & apart:
+                turn = cmath.exp(2j * math.pi * back(k // (2 * apart), step - 1) * apart / n)
+                a[k], a[k + apart] = a[k] + turn * a[k + apart], a[k] - turn * a[k + apart]
+        steps.append(list(a))
+    return steps, [a[back(j, m)] for j in range(n)]
+
+
+def _real_turns(m, points):
+    """Multiplications by a turn that is not 1, i, -1, -i, for sides with 2^m points in a box of `points`."""
+    return sum(points / 2 * (1 - 2.0 ** (2 - step)) for step in range(3, m + 1))
+
+
+def _tail(x):
+    """The share of the bell curve beyond x standard deviations, on one side."""
+    return math.erfc(x / math.sqrt(2)) / 2
+
+
+@page(S + "paper-lab/")
+def _(a):
+    root, ln, exp, pi, lb = math.sqrt, math.log, math.exp, math.pi, math.log2
+    turned = lambda x: [v.conjugate() for v in _dft([complex(u).conjugate() for u in x])]  # noqa: E731
+
+    # 1 N = 4, there and back
+    x = turned([3, 1, 0, 2])
+    y = [v / 4 for v in turned(x)]
+    a(1, _near(x, [6, 3 - 1j, 0, 3 + 1j]) and _near(y, [3, 2, 0, 1]) and _near([y[-k] for k in range(4)], [3, 1, 0, 2]) and close(sum(abs(v) ** 2 for v in x), 56), says='(a) W = i, and X = 6, 3 − i, 0, 3 + i; (b) none, so an "operation" is a tally stroke and no measure of time; (c) 3, 2, 0, 1, and one has to read it backwards from the second place on; (d) because a turn by −k steps is a turn by N − k steps')
+    # 2 the missing step, and the count
+    a(2, all(((j1 * 25 + j0) * k1 * 40 - j0 * k1 * 40) % 1000 == 0 for j1 in range(40) for j0 in range(25) for k1 in range(25)) and 1000 * (25 + 40) == 65000 and close(1e6 / 65000, 15.4, abs_=0.05), says="(a) the first part of the exponent is j₁k₁N, a number of whole turns; (b) the inner sum needs only the last digit of j, so it is done once and used r₂ times; (c) N numbers with r₁ operations each, then N numbers with r₂ operations each; (d) 65,000 against 1,000,000, about 15 times less")
+    # 3 six numbers
+    middle, x = _two_digits([1, 2, 3, 3, 2, 1], 2, 3)
+    a(3, _near(middle[0] + middle[1], [4, 4, 4, -2, 0, 2]) and _near(x, [12, -3 + root(3) * 1j, 0, 0, 0, -3 - root(3) * 1j]) and _near(x, turned([1, 2, 3, 3, 2, 1])) and close(sum(abs(v) ** 2 for v in x), 168) and 6 * 5 == 30, says="(a) W³ = −1; A₁ = 4, 4, 4 and −2, 0, 2; (b) X = 12, −3 + 1.732i, 0, 0, 0, −3 − 1.732i, the even j take the sums and the odd j the differences; (c) the three sums are equal, so the waves 2 and 4 are absent; (d) 30 against 36")
+    # 4 splitting
+    a(4, all((s + t < s * t) or (s, t) == (2, 2) for s in range(2, 60) for t in range(2, 60)) and [1024 * v for v in (1024, 64, 20, 20)] == [1048576, 65536, 20480, 20480], says="(a) (s − 1)(t − 1) ≥ 1 gives s + t ≤ st, and equality only for s = t = 2; (b) split down to the primes, and for a prime N there is no gain; (c) 1,048,576, then 65,536, 20,480 and 20,480; (d) it is right: half of the counted multiplications are by 1")
+    # 5 the table with one wrong digit
+    printed = {2: 2.00, 3: 1.88, 4: 2.00, 5: 2.15, 6: 2.31, 7: 2.49, 8: 2.67, 9: 2.82, 10: 3.01}
+    wrong = {r for r, v in printed.items() if abs(r / lb(r) - v) > 0.0051}
+    three = {3: 1.595, 6: 1 + 1.595, 9: 2 * 1.595}
+    limits = [(3 / 1.885, 3 / 1.875), (6 / 2.315 - 1, 6 / 2.305 - 1), (4.5 / 2.825, 4.5 / 2.815)]
+    a(5, wrong == {3, 6, 9} and all(rounds_to(r / v, f"{printed[r]:.2f}") for r, v in three.items()) and all(lo < 1.595 < hi and not lo < lb(3) < hi for lo, hi in limits) and rounds_to(100 * (1 - 3 / lb(3) / 2), "5.4") and rounds_to(100 * (10 / lb(10) / 2 - 1), "50.5") and rounds_to(math.e / lb(math.e), "1.884"), says="(a) 1.88, 2.31 and 2.82 should be 1.89, 2.32 and 2.84; (b) all three need log₂ 3, and with 1.595 in place of 1.585 the printed values come out; (c) 5.4 % fewer operations, and the 50 % are 50.5 %; (d) no, they chose r = 2 for other reasons; (e) r = e, with the ratio 1.884")
+    # 6 eight numbers in place
+    steps, x = _in_place([4, 2, 1, 0, 0, 0, 1, 2])
+    r8 = root(8)
+    shown = _near(steps[1], [6, 4, 2, 0, 4, 2 - 2j, 4, 2 + 2j]) and _near(x, [4 + 4 * math.cos(pi * j / 4) + 2 * math.cos(pi * j / 2) for j in range(8)])
+    steps, x = _in_place(range(8))
+    a(6, shown and _near(steps[0], [4, 6, 8, 10, -4, -4, -4, -4]) and _near(steps[1], [12, 16, -4, -4, -4 - 4j, -4 - 4j, -4 + 4j, -4 + 4j]) and _near(x, turned(range(8))) and close(x[1].imag, -4 - 2 * r8, abs_=1e-9) and rounds_to(x[1].imag, "-9.66") and rounds_to(x[3].imag, "-1.66") and int("0011"[::-1], 2) == 12, says="(a) see the table; (b) 28, −4 − 9.66i, −4 − 4i, −4 − 1.66i, −4, −4 + 1.66i, −4 + 4i, −4 + 9.66i; (c) they are mirror images, in the places 4 and 7; (d) X(0) is the sum of all A, and the mean of all X is A(0); (e) in place 12, and in place 6")
+    # 7 the store of 1965
+    a(7, 2 * 2**13 == 32768 / 2 and 2 * 2**14 == 32768 and 2 * 2 * 2**12 == 16384 and [int(format(k, "03b")[::-1], 2) for k in range(8)] == [0, 4, 2, 6, 1, 5, 3, 7], says="(a) half of the store, and all of it; (b) 4,096 numbers; (c) a list of 2¹⁴ would leave no room for the program; (d) yes, by swapping pairs")
+    # 8 the clock of 1965
+    t = 2 * 2**13 * 13
+    one = 0.13 * 60 / t
+    a(8, t == 212992 and rounds_to(1e6 * one, "37") and rounds_to(4**13 * one / 60, "41") and rounds_to(4**13 / t, "315") and close(3 * _real_turns(4, 4096) / 4096, 1.875) and close(_real_turns(12, 4096) / 4096, 4.5, abs_=0.001) and rounds_to(0.065 / 0.045, "1.4") and rounds_to(0.075 / 0.035, "2.1"), says="(a) 212,992, for a list and for a box; (b) 37 millionths of a second; (c) 41 minutes, 315 times as long; (d) most turns in short transforms are 1, i, −1, −i: 1.875 N real multiplications against 4.5 N; (e) between 1.4 and 2.1")
+    # 9 four rooms in a ring
+    b = [v / 4 for v in _dft([30, 0, 0, 0])]
+    low = [(3 - 2 * math.cos(pi * k / 2)) for k in range(4)]
+    waves = [p / q for p, q in zip(b, low)]
+    x = turned(waves)
+    a(9, _near(b, [7.5] * 4) and _near(low, [1, 3, 5, 3]) and _near(waves, [7.5, 2.5, 1.5, 2.5]) and _near(x, [14, 6, 4, 6]) and _near([3 * x[j] - x[(j + 1) % 4] - x[j - 1] for j in range(4)], [30, 0, 0, 0]) and close(2 - 2 * math.cos(0), 0), says="(a) one unit for each neighbour and one for the outside; a = c = −1, b = 3; (b) 7.5 each; (c) 1, 3, 5, 3; A = 7.5, 2.5, 1.5, 2.5; X = 14, 6, 4, 6; (d) 42 − 12 = 30, and all four together give 30 units to the outside; (e) that the list closes to a ring, which is wrong for a row; (f) division by 0 for k = 0: without a loss the hut warms up for ever")
+    # 10 a signal is a point
+    f, g = (3, 1, -1, 1), (2, 1, 0, -1)
+    axes = [(0.5,) * 4, (1 / root(2), 0, -1 / root(2), 0), (0, 1 / root(2), 0, -1 / root(2)), (0.5, -0.5, 0.5, -0.5)]
+    dot = lambda p, q: sum(u * v for u, v in zip(p, q))  # noqa: E731
+    fn, gn = [dot(f, u) for u in axes], [dot(g, u) for u in axes]
+    kept = [sum(gn[i] * axes[i][k] for i in range(3)) for k in range(4)]
+    a(10, all(close(dot(axes[i], axes[j]), float(i == j), abs_=1e-12) for i in range(4) for j in range(4)) and rounds_to(root(dot(f, f)), "3.46") and close(dot(f, f) / 4, 3) and rounds_to(math.dist(f, g), "2.45") and close(math.dist(fn, gn), math.dist(f, g)) and _near(fn, [2, r8, 0, 0]) and _near(gn, [1, root(2), root(2), 1]) and _near(kept, [1.5, 1.5, -0.5, -0.5]) and rounds_to(math.dist(fn[:3], gn[:3]), "2.24"), says="(a) 3.46; E = 3, P = 3; (b) 2.45; (c) the constant, one cosine, one sine, and the fastest wave; (d) f = (2, 2.83, 0, 0) and g = (1, 1.41, 1.41, 1), length and distance stay as they were; (e) g becomes 1.5, 1.5, −0.5, −0.5, the distance falls to 2.24, and a filter never moves signals apart")
+    # 11 the song
+    n = 2 * 180 * 20000
+    a(11, n == 7200000 and rounds_to(n**2 / 1e9 / 3600, "14") and rounds_to(2 * n * lb(n) / 1e9, "0.33") and rounds_to(n / (2 * lb(n)) / 1000, "158"), says="(a) 7.2 million; (b) 14 hours against a third of a second; (c) he only needs that lengths and distances do not change")
+    # 12 two numbers in one
+    mixed = lambda p, q: "".join(u + v for u, v in zip(p, q))  # noqa: E731
+    a(12, mixed("3141", "2718") == "32174118" and "33000000"[::2] == "3000" and "32999999"[::2] == "3999" and mixed("1999", "3000").startswith("139090") and mixed("2000", "3000").startswith("23000") and close(1 / 0.02, 50), says="(a) .32174118, take the digits in turn; (b) .3000 instead of .3999; (c) .2 is also .1999…, so the point has two z; (d) 50 strands, L ≈ 50, and the message is known 50 times more exactly; (e) now and then a wrong strand is taken, and the error jumps")
+    # 13 balls of skin
+    a(13, _all([(100 * (1 - 0.99**2), "2"), (100 * (1 - 0.99**3), "3"), (100 * (1 - 0.99**100), "63"), (100 * (1 - 0.99**1000), "99.996"), (100 * (1 - 0.5**0.001), "0.07")]), says="(a) 2 %, 3 %, 63 %, 99.996 %; (b) 0.07 % of the radius; (c) nearly exactly r; (d) in three dimensions the skin holds only 3 %, the effect comes with n")
+    # 14 the noise has a length
+    fourth = _area(lambda v: v**4 * exp(-v * v / 2), -12, 12, 4000) / root(2 * pi)
+    a(14, close(fourth - 1, 2, rel=1e-6) and _all([(100 / root(40), "16"), (100 / root(12000), "0.9"), (100 / root(2 * n), "0.026")]), says="(a) nN and N√(2n); (b) 1/√(2n); (c) 16 %, 0.9 %, 0.026 %; (d) a sharp skin with the radius √(nN)")
+    # 15 the printed formula, with TW = 3 and N = 2
+    tw, noise = 3, 2.0
+    given = lambda v: exp(-v * v / (2 * tw * noise)) / root(2 * pi * 2 * tw * noise)  # noqa: E731
+    total = _area(given, -60, 60, 6000)
+    a(15, close(total, 1 / root(2), rel=1e-6) and close(_area(lambda v: v * v * given(v), -60, 60, 6000) / total, tw * noise, rel=1e-6) and rounds_to(total, "0.71") and close(_area(lambda v: exp(-v * v / (2 * noise)) / root(2 * pi * noise), -60, 60, 6000), 1, rel=1e-6), says="(a) $$(2\\pi N)^{-TW}\\exp\\!\\left(-\\tfrac{1}{2N}\\sum x_n^2\\right)$$ for all values together; (b) the units pass, the total is 0.71 instead of 1, the mean square is TWN instead of N; (c) no, N is missing in the second exponent, and there the units notice it; (d) yes, only the sum of the squares matters")
+    # 16 the telephone
+    c = 3000 * lb(1001)
+    a(16, rounds_to(c / 100, "299") and rounds_to(3000 * lb(2001) / 100, "329") and rounds_to(6000 * lb(501) / 100, "538") and rounds_to(100 * (lb(2001) / lb(1001) - 1), "10") and rounds_to(100 * (2 * lb(501) / lb(1001) - 1), "80") and 1 - pi / root(12) > 0.09, says="(a) M is at most $$\\left(\\tfrac{P+N}{N}\\right)^{TW}$$ for the time T; (b) C = W log₂((P + N)/N), and T cancels; (c) 29,900 per second; (d) twice the power brings 10 %, twice the band 80 %; (e) yes, it remains to be shown that so many signals can be placed")
+    # 17 eight decibels
+    far = 4.265
+    db = lambda v: 10 * math.log10(v)  # noqa: E731
+    square = lambda b: sum((2 * k - b + 1) ** 2 for k in range(b)) / b  # noqa: E731
+    a(17, close(_tail(far), 1e-5, rel=0.01) and close(2 * _tail(4.42), 1e-5, rel=0.02) and rounds_to(far**2, "18.2") and all(close(square(b), (b * b - 1) / 3) for b in range(2, 12)) and all(rounds_to(db(far**2 * square(b)) - db(b * b - 1), "7.8") for b in (2, 3, 4, 5, 7, 10)) and rounds_to(far**2 / 3, "6.06") and rounds_to(db(4.42**2 / 3), "8.1") and rounds_to(root(far**2 / 3), "2.5"), says="(a) 8.53√N; (b) 18.2, two digits, 3, and 7.8 dB; (c) P/N = 6.06(b² − 1) against b² − 1, so the gap never changes; (d) it grows to about 8.1 dB; (e) a sixth of the energy, or 2.5 times the distance")
+    # 18 the lens
+    p, q = 3.0, 1.0
+    h = root(p * q / (p + q))
+    a(18, rounds_to(math.degrees(1 / root(6000)), "0.7") and close(root(p) * root(q) / 2, root(p + q) * h / 2) and close((h / root(p)) ** 2, q / (p + q)) and close(h, root(p) / 2), says="(a) the cosine is about 1/√n, which is 0.7° for n = 6,000; (b) h = √(PN/(P + N)), times √(2TW); (c) the ratio of the balls to the power 2TW; (d) below $$M\\left(\\tfrac{N}{P+N}\\right)^{TW}$$ in all, which allows $$M=\\varepsilon\\left(\\tfrac{P+N}{N}\\right)^{TW}$$ points, the bound (21) except for ε; (e) if the mean is below ε, one code must be, but he does not say which")
+    # 19 the price of a code by lot
+    c, need = 3000 * lb(4), lb(1e6)
+    a(19, close(c, 6000) and rounds_to(1000 * need / 600, "33") and rounds_to(5400 * need / 600, "179") and rounds_to(need / 60, "0.33") and rounds_to(5940 * need / 60, "1973") and close(100 * 0.01 / 2, 0.5), says="(a) 6,000; (b) 33 ms; (c) 2¹⁷⁹; (d) 0.33 s and 2¹⁹⁷³; (e) 0.5 %")
+    # 20 the price of one digit
+    power, hiss = 1e-16, 4e-21
+    wide = power / hiss
+    a(20, close(wide, 25000) and rounds_to(wide / ln(2) / 100, "361") and rounds_to(1e21 * power / wide, "4.0") and rounds_to(1e21 * hiss * ln(2), "2.8") and all(power / (w * lb(1 + wide / w)) > hiss * ln(2) for w in (1e3, 1e4, 1e5, 1e6, 1e7)) and rounds_to(20000 * ln(2) / wide, "0.55") and rounds_to(500 * lb(1.2) * ln(2), "91"), says="(a) 25,000 Hz; 25,000 and 36,100 per second; (b) 4.0 · 10⁻²¹ and 2.8 · 10⁻²¹ J; (c) ln(1 + x) < x, and W cancels; (d) 0.55 s, with a wide band")
+    # 21 water in four bands
+    floor = (1, 2, 4, 9)
+    best = sum(lb(5 / v) for v in floor[:3])
+    even = lambda noise: sum(lb(1 + 2 / v) for v in noise)  # noqa: E731
+    others = [(u, v, w, 16 - u - v - w) for u in range(1, 14) for v in range(1, 14) for w in range(1, 14) if 16 - u - v - w > 0]
+    a(21, close((8 + 7) / 3, 5) and rounds_to(best, "3.97") and rounds_to(even(floor), "3.46") and rounds_to(even((4,) * 4), "2.34") and all(even(o) >= even((4,) * 4) - 1e-12 for o in others), says="(a) level 5, the fourth band stays dry, shares 4, 3, 1, 0; (b) 3.97 against 3.46; (c) the same extra power brings most where the sum is smallest; (d) 2.34, and equal shares already give at least this against any noise with the total 16")
+    # 22 the telephone wire, Shannon's part
+    a(22, 256 * 4312.5 == 1104000 and rounds_to(lb(1001), "9.97") and int(lb(1 + 1000 / 6)) == 7 and rounds_to(6 * (2**15 - 1) / 1000, "197") and rounds_to(db(6 * (2**15 - 1)), "53") and rounds_to((100 * 10 + 80 * 6 + 50 * 2) * 4000 / 1e6, "6.3"), says="(a) 1,104,000 Hz; (b) 9.97; (c) 7; (d) about 197,000, or 53 dB; (e) 6.3 million digits a second")
+    # 23 the telephone wire, the arithmetic
+    a(23, 2 * 1104000 / 4000 == 552 and 68 * 552 == 69 * 544 and rounds_to(512**2 * 4000 / 1e6, "1049") and rounds_to(2 * 512 * 9 * 4000 / 1e6, "37") and 1104000 / 8 == 138000, says="(a) 2,208,000 a second, 552 a round; (b) as a guard against the echo; (c) 1,049 million against 37 million; (d) only the fast way fits into the device; (e) each band must be so narrow that noise and damping are even in it")
+    # 24 the radio station
+    a(24, round(900000 / 4312.5) == 209 and 10 * 4000 == 40000 and 40000 / 6.3e6 < 0.01 and rounds_to(209 * 4312.5 / 100, "9013") and 208 * 4312.5 == 897000, says="(a) 209; (b) no power for this band, 40,000 digits a second lost; (c) leakage, since the station has no whole number of turns in the block; (d) the band is full of errors, so one has to measure again and shift the digits")
+    # 25 two kinds of bounds: fewer operations are possible, more digits are not
+    a(25, all(_real_turns(m, 2**m) < 2 * m * 2**m for m in range(1, 20)) and best > even(floor), says="(a) for the first a better method, for the second an error in the proof or other assumptions; (b) the first; (c) Cooley and Tukey give the recipe, Shannon only the proof that there is one")
