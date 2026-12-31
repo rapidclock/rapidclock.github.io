@@ -193,13 +193,13 @@ Let φ be the angle that the rope has gone round the post, counted from the hand
 
 - "The rope presses on the post." The two ends pull in slightly different directions, and together they press the piece against the iron with the force T h. (For small angles, see below.)
 - "Friction holds at most a certain share of the pressing force." For rope on iron this share μ is about 0.3. So the post can take over at most μ T h.
-- "The piece is at rest." So T(φ + h) = T(φ) + μ T h.
+- "The hand holds as little as it can." So let the iron take over all that it can. The piece is then just still at rest, and T(φ + h) = T(φ) + μ T h.
 
 Divide by h, let it shrink, and there stands
 
 $$T' = \mu\,T \qquad\text{with}\qquad T = T_0\,e^{\mu\varphi}$$
 
-It is the law of growth once more, but its clock is an angle. Engineers call it the **capstan equation**, after the winch on old ships. One turn is φ = 2π and gives the factor $$e^{1.885}$$ = 6.586. Three turns give 6.586³ = 286. So a hand with 140 newtons holds the 40,000. *Each turn does not add, it multiplies.*
+It is the law of growth once more, but its clock is an angle. Engineers call it the **capstan equation**, after the winch on old ships. One turn is φ = 2π and gives the factor $$e^{1.885}$$ = 6.586. Three turns give 6.586³ = 286. So a hand with 140 newtons holds the 40,000. (That is the least that it needs. If it pulls harder, nothing moves either, and Problem 3 shows how far this goes.) *Each turn does not add, it multiplies.*
 
 The thickness of the post is not in the formula. You would hardly have guessed this, and the equation says it without being asked.
 
@@ -215,7 +215,7 @@ In the same way you can cut along a depth (light in water), along a height (air 
 6. **Five questions:** units, sign, extremes, rest, one measured number.
 7. **Say what you have left out**, and where the law ends.
 
-The last line is not a matter of manners. For the station we have left out that people breathe. Oxygen is only a fifth of the air, and six people use about 5 kilograms of it a day. If a law is to say how long the crew can *live* in a closed room, this is the main thing, and the hole is a detail. For the rope we have left out that a thick rope is stiff and that a wet one slips.
+The last line is not a matter of manners. For the station we have left out that people breathe. Six people use about 5 kilograms of oxygen a day. Is that much? The hole carries off 65 kilograms of air a day at the start, and about 15 of them are oxygen. So in our story breathing adds a third to the loss, and it does not save the crew from the hole. But once the hole is closed, breathing is all that is left. A law that is to say how long people can *live* in a closed room needs this term, and a second budget for the carbon dioxide that they breathe out. For the rope we have left out that a thick rope is stiff and that a wet one slips.
 
 And every law has a fence. The tank is empty at some moment. An amount cannot fall below zero, but the solution of an equation can. Nobody writes this on the page unless you do.
 
@@ -307,7 +307,7 @@ $$r' = -\text{a constant}$$
 
 All three agree with the two weighings that we have. So *two measurements do not choose between laws, they only fix one constant*. The surface story has a good reason on its side. Still, weigh a third time. After 60 days the three laws say 0, 0.81 and 1 gram. A kitchen scale that shows whole grams would call the last two the same. After 90 days they say 0.22 and 0.50, and it is easier.
 
-What have we left out? In a closed wardrobe the air fills up with the vapour, and then the ball loses less and less. So it lasts longer in a wardrobe that is seldom opened. The law holds for a ball in moving air.
+What have we left out? In a closed wardrobe the air fills up with the vapour, and then the ball loses less and less. So it lasts longer in a wardrobe that is seldom opened. And even in a large room, if the air is quite still, the vapour has to creep away by diffusion (lesson 15.10). That stream goes with the radius of the ball and not with its surface. Then r² falls evenly and not r, and the ball would be gone after 81 days: a fourth story through the same two weighings. The surface law comes closer to the truth when the air moves.
 
 ### Example 2: Your move. The office that drowns in its own delay
 
@@ -472,13 +472,13 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (c) *Extremes.* With an empty station it would still lose 2.7 kilograms an hour. Right: m′ = −m/442. Note that the fifth question does not help here. At the start both laws give the same loss. *A test that is passed proves nothing, only a test that is failed does.*
 
-(d) *The fence.* The rest is at 500, and below it the number falls: N = 500 − 100 $$e^{0.2t}$$. This is 0 after 5 ln 5 = 8 years. After 10 years the formula says −239. The law ends when there are no deer left. Right: N′ = 0.2 N − 100 as long as N > 0, and 0 afterwards.
+(d) *Rest.* It is at 500, and it is a watershed. The start lies below it, so the number falls, and it runs through the *fence* of Step 10: N = 500 − 100 $$e^{0.2t}$$. This is 0 after 5 ln 5 = 8 years. After 10 years the formula says −239. The law ends when there are no deer left. Right: N′ = 0.2 N − 100 as long as N > 0, and 0 afterwards.
 
 (e) *Extremes, or a measured number.* After 60 years it would be 2 · $$e^{3.6}$$ = 73 metres high, after 100 years 807. There is a sentence missing that says why trees end. For example h′ = 0.06 h (1 − h/30).
 
 **Check.** 5 ln 5 = 5 · 1.6094 = 8.05. And at (d): 500 − 100 · $$e^2$$ = 500 − 739 = −239.
 
-**Answer:** (a) units, 180 − V/5. (b) sign, 0.1(20 − T). (c) extremes, −m/442. (d) fence, no deer after 8 years. (e) extremes, it needs a ceiling.
+**Answer:** (a) units, 180 − V/5. (b) sign, 0.1(20 − T). (c) extremes, −m/442. (d) rest, a watershed at 500, and the fence: no deer after 8 years. (e) extremes, it needs a ceiling.
 
 </details>
 
@@ -587,7 +587,7 @@ The 5 is the inflow. The outflow has dropped out.
 
 (d) Foams that were made before 2010 can only get emptier. Left alone, their leak becomes *smaller* from year to year. A leak that grows by more than a third within a few years has a new source, or somebody must be breaking up old foams at a pace that nobody had seen. (The authors looked at other explanations too, such as a change of the winds that carry the gas up. These could explain a part, but not all.)
 
-(e) With 52 years: −2.1 + 4.75 = 2.65, or 61, and −1.0 + 4.42 = 3.42, or 79 thousand tonnes. Both are higher. The *increase* is 18 instead of 19. The life is uncertain, but it is the same for both periods, and so it nearly drops out of the difference.
+(e) With 52 years: −2.1 + 4.75 = 2.65, or 61, and −1.0 + 4.42 = 3.42, or 79 thousand tonnes. Both are higher. The *increase* is 17.8 instead of 18.4. The life is uncertain, but it is the same for both periods, and so it nearly drops out of the difference.
 
 **Check.** The paper, with a finer model of several boxes, finds 54 ± 3 and 67 ± 3 thousand tonnes, an increase of 13 ± 5. Our one box gives the right size and exaggerates the increase. A year later another group found where a large part came from, in the east of China. After that the share in the air began to fall faster again.
 
@@ -608,7 +608,7 @@ The 5 is the inflow. The outflow has dropped out.
 
 **Recognise it.** "Not more than c gets through" and "all are busy" is a ceiling, a stream that does not grow with the amount.
 
-(a) x′ = −0.15 for x > 0. At 7 it is 1.2 − 1.05 = 0.15. (People differ. From about 0.10 to 0.20 an hour is common, so at 7 it can be anything between 0 and 0.5.)
+(a) x′ = −0.15 for x > 0. At 7 it is 1.2 − 1.05 = 0.15. (People differ. From about 0.10 to 0.20 an hour is common, so at 7 it can be anything between 0 and 0.5. Nobody can say from a formula that they are fit to drive.)
 
 (b) The friend multiplies by 0.875 every hour. At 7: 1.2 · 0.875⁷ = 0.47. At 9: 0.36. In truth it is 0 at 8 o'clock. Here the wrong law errs to the careful side. But let somebody count *back*: whoever has 0.5 at 7 in the morning had 0.5 + 1.05 = 1.55 at midnight, and the friend would say 0.5/0.393 = 1.27.
 
@@ -653,7 +653,7 @@ $$\begin{aligned} x(3) &= \int_1^3 -300\,(t-1)(t-3)\,dt \\[4pt] &= 300\cdot\frac
 
 (e) 400 people at 900 an hour: 27 minutes. Coming at 10 one finds 200 people in front, 13 minutes. Coming at 11, when only 900 an hour arrive as at 9, one waits longest. "After the rush" is the worst time. Come before 9, or towards 12.
 
-**Check.** Derive 100 (t − 1)²(4 − t): 100 [2(t − 1)(4 − t) − (t − 1)²] = 100 (t − 1)(9 − 3t) = −300 (t − 1)(t − 3). Good. At t = 3: 100 · 4 · 1 = 400.
+**Check.** Differentiate 100 (t − 1)²(4 − t): 100 [2(t − 1)(4 − t) − (t − 1)²] = 100 (t − 1)(9 − 3t) = −300 (t − 1)(t − 3). Good. At t = 3: 100 · 4 · 1 = 400.
 
 {% include figure.html name="wo-lift" caption="Above: people who arrive per hour, and the 900 that the lift can take. Below: the queue. It grows as long as the curve is above the line, so it is longest where they cross for the second time." %}
 
@@ -713,7 +713,7 @@ $$7700\,w' = 50 - 24\,w$$
 
 (c) Rest at 50/24 = 2.1 kilograms. The clock is 7,700/24 = 321 days. After one year w = 2.08 (1 − $$e^{-365/321}$$) = 2.08 · 0.679 = 1.4 kilograms, after 10 years 2.1. *Less than a tenth of what the rule says.* In the first weeks the rule is right, for then there is no extra weight that uses anything.
 
-(d) For a follower, half in one year means three quarters in two years and seven eighths in three: 87.5 per cent, not 95. So the two halves of the sentence do not fit one follower exactly. A body is not one box. (Fat and muscle have different clocks, and people move more or less when they eat more or less.) Besides, half in one year means a clock of 365/0.693 = 527 days, longer than ours. As a rule of thumb it is good, as a law it is not.
+(d) For a follower, half in one year means three quarters in two years and seven eighths in three: 87.5 per cent, not 95. So the two halves of the sentence do not fit one follower exactly. Our clock of 321 days fits the second half: after three years 97 per cent are done. But it is half way after 321 · 0.693 = 222 days already, and half in *one year* would need a clock of 365/0.693 = 527 days. Would it help to say that fat and muscle have clocks of their own? No. Of two followers side by side one is slow, and that makes the last part longer and not shorter. The numbers are rounded, for people who have no calculator at hand. As a rule of thumb it is good, as a law it is not.
 
 (e) The weight is a follower of what is eaten, with a clock of about a year. After two months it has gone 17 per cent of the way, 1 − $$e^{-61/321}$$. Then the goal jumps back, and the weight follows it back with the same clock. Nothing is wrong with the person. This is how a follower behaves.
 
@@ -774,7 +774,7 @@ $$x' = -\frac{v\,x}{r} \qquad y' = w - \frac{v\,y}{r}$$
 
 $$\begin{aligned} (v\,r + w\,y)' &= -v^2 + \frac{v\,w\,y}{r} + w^2 - \frac{v\,w\,y}{r} \\[4pt] &= -(v^2 - w^2) \end{aligned}$$
 
-(c) At the start it is v D = 60, at the bread it is 0. It falls by 1 − ¼ = 0.75 a second. So the duck needs 60/0.75 = 80 seconds. No path had to be calculated.
+(c) At the start it is v D = 60, at the bread it is 0. And it is 0 *only* there: y is never below −r, so v r + w y is at least (v − w) r, and with w < v this is positive as long as r is. It falls by 1 − ¼ = 0.75 a second. So the duck needs 60/0.75 = 80 seconds. No path had to be calculated.
 
 (d) With v = w it does not change: r + y = 60 for ever. The duck comes nearer and nearer to the bank (x′ is negative as long as x > 0), and there r = y, so 2y = 60. It ends up 30 metres downstream, points at the bread, swims with all its strength and stays where it is. Its path r = 60 − y is a parabola with the bread in its focus. (A path that always aims at its goal is called a **pursuit curve**.)
 

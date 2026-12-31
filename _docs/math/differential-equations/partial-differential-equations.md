@@ -81,6 +81,8 @@ Together this is a factor of 4. A line of the table takes 24 minutes instead of 
 
 This is the most useful sentence of the lesson: **the time grows with the square of the thickness.** It holds in all directions at once. If a roast is twice as long, twice as wide and twice as high, it has eight times the weight and needs four times the time. And if it is only twice as *long*, with the same thickness, it has twice the weight and needs the same time. In both cases "minutes per kilogram" is wrong. *Measure the thickness, not the weight.*
 
+One condition is hidden in this. Our faces had 80 degrees from the first moment on, because steam gives off its heat at once. A biscuit that cools in the room is another case, and so is the tea of lesson 10.15. There the surface lets the heat through so slowly that the inside has time to even out. Twice as thick then means twice as much biscuit behind each square centimetre of surface, and so only *twice* the time. A roast in the dry air of an ordinary oven lies between the two. So ask first where the heat has to wait: inside the thing, or at its surface. The square belongs to the inside.
+
 Read the other way round: in four times the time, heat gets only twice as far.
 
 ### Step 4: From slices to a law
@@ -181,7 +183,7 @@ $$t = \frac{\sigma^2}{2D} = \frac{500^2}{0.2} = 1{,}250{,}000 \text{ s}$$
 
 That is two weeks. If you smell the coffee from the kitchen after a minute, the air has carried it, and not the diffusion.
 
-And when everything has come to rest? Then the bend is 0 everywhere, and between two held ends the curve is a straight line. In a plate there are two bends, and at rest $$T_{xx} + T_{yy} = 0$$. This is **Laplace's equation**. It says that every place is the mean of its neighbours, as in the table of lesson 12.6.
+And when everything has come to rest? Then the bend is 0 everywhere, and between two held ends the curve is a straight line. In a plate there are two bends, and at rest $$T_{xx} + T_{yy} = 0$$. This is **Laplace's equation**. It says that every place is the mean of its neighbours, as in the block of concrete in Problem 8 of lesson 12.6.
 
 Put the three side by side:
 
@@ -203,6 +205,12 @@ $$T_t = \frac{K}{C}\,T_{xx}$$
 
 So D = K/C. A material passes a change on quickly if it conducts well *or* if it can store little.
 
+**The pull on a string.** Let S be the tension, the force with which the string pulls along itself, and m the mass of one metre. The string stands only a little off its line. Then the part of S that points to the side is S times the slope, S $$u_x$$, because for small angles the sine and the slope are nearly the same (lesson 6.14). A piece from x to x + Δx is pulled to one side by its right neighbour with S $$u_x$$ at x + Δx, and to the other side by its left neighbour with S $$u_x$$ at x. The difference is S $$u_{xx}$$ Δx. A force is mass times acceleration, and the mass of the piece is m Δx. Divide, and Δx cancels:
+
+$$u_{tt} = \frac{S}{m}\,u_{xx}$$
+
+So c² = S/m. A tighter string is quicker and sounds higher, a heavier one is slower and sounds lower. That is why the low strings of a guitar are wound with wire.
+
 **Separating the variables.** How does one find the pure shapes without guessing? Try a product u = X(x) · G(t), a form times a height. Put it into $$u_t = D\,u_{xx}$$ and divide by D · X · G:
 
 $$\frac{G'}{D\,G} = \frac{X''}{X}$$
@@ -211,7 +219,7 @@ The left side knows only the time. The right side knows only the place. Move alo
 
 Could the constant be positive, or 0? Then X would be a mixture of $$e^{mx}$$ and $$e^{-mx}$$, or a straight line. Such a curve passes through 0 at most once, unless it is 0 everywhere. But we need 0 at both faces. So the constant is negative, −k², and X = a cos kx + b sin kx. At x = 0 only the sine is 0, so a = 0. At x = L we need sin kL = 0, so kL = nπ. *The ends choose the shapes.* And from G′ = −Dk²G comes the fading. For the wave equation the left side is G″/(c²G), and G″ = −(ck)²G gives the swing.
 
-And if the edge is not held, but goes up and down with the seasons? Then take $$G = e^{i\omega t}$$. The two sides are iω/D, so X″ = (iω/D)X, and $$X = e^{-px}$$ with p² = iω/D. That is the winter that goes down to the water pipe in Problem 9 of lesson 7.6.
+And if the edge is not held, but goes up and down with the seasons? Then take $$G = e^{i\omega t}$$. The two sides are iω/D, so X″ = (iω/D)X, and $$X = e^{-px}$$ with p² = iω/D. That is the winter that goes down to the water pipe in Problem 9 of lesson 7.9.
 
 **How much of each shape?** Let the start be f(x) = $$b_1$$ sin(πx/L) + $$b_2$$ sin(2πx/L) + … To find $$b_m$$, multiply both sides by the shape m and integrate from 0 to L. By lesson 10.7, the product of two different shapes has the mean 0, and only a shape with its own likeness gives the mean ½. So all terms vanish except one, and $$\int_0^L f \sin\frac{m\pi x}{L}\,dx = b_m \cdot \frac L2$$:
 
@@ -359,9 +367,9 @@ A careful cook has done the table of Step 2 on a computer and finds the slices t
 
 $$h \le \frac{\Delta x^2}{2D}$$
 
-For half a centimetre this is 0.25/10 hours, which is 1.5 minutes. *Twice as fine slices need four times as many steps*, and each step has twice as many slices. Eight times the work. With these steps the middle has 30.1 degrees after 24 minutes. The truth is 28.7, so the 27.5 in the table of Step 2 was not bad at all.
+For half a centimetre this is 0.25/10 hours, which is 1.5 minutes. *Twice as fine slices need four times as many steps*, and each step has twice as many slices. Eight times the work. With these steps the middle has 30.1 degrees after 24 minutes. The truth is 28.7. The 27.5 in the table of Step 2 looks even better, but that is luck. Every value there stands still for one round, and at 18 minutes, when the truth was 21.7, the table said 27.5 as well. Over the whole time the slices of one centimetre miss the middle by up to 6 degrees, those of half a centimetre by no more than 1.4.
 
-**Close.** For a roast, eight times the work is nothing. For the weather or for a picture with a million points it is a lot. Then one asks at the end of the step instead of at its start, as with the greenhouse pane in lesson 15.9. That costs a system of equations in each round, but the step can be as long as you like.
+**Close.** For a roast, eight times the work is nothing. For the weather or for a picture with a million points it is a lot. Then one asks at the end of the step instead of at its start, as with the greenhouse pane in lesson 15.9. That costs a system of equations in each round, but then no step is so long that the walk explodes. (Whether it is still *accurate* is another question. Calm is not the same as right.)
 
 ## What people get wrong
 
@@ -371,11 +379,11 @@ For half a centimetre this is 0.25/10 hours, which is 1.5 minutes. *Twice as fin
 
 **"It is steep, so it changes quickly."** The steepest place in the curve has the strongest flow. But the rate comes from the bend, and in the middle of a long straight slope it is 0. *How to notice:* say aloud what comes in and what goes out. If both are the same, nothing changes, however large they are.
 
-**One term, too early.** The one-term formula says that the roast begins with −9 degrees in the middle. *How to notice:* put in t = 0, or compare with the second term. If Dt/L² is smaller than about 0.05, the ends do not know of each other yet. Then use the bell and its area, as for the frost in the ground.
+**One term, too early.** The one-term formula says that the roast begins with −9 degrees in the middle. *How to notice:* put in t = 0, or compare with the second term. If Dt/L² is smaller than about 0.05, use the bell and its area instead, as for the frost in the ground, once for each face, and add up what the two do. (Below about 0.02 the nearer face alone is enough. The two do not know of each other yet.)
 
 **Giving the spread a speed.** "The dye came 2 centimetres in the first day, so it will be 20 in ten days." It will be 6.3. *How to notice:* if somebody quotes a speed for something that spreads by chance or by conduction, ask over which time it was measured. The speed is large at first and falls for ever.
 
-**Running it backwards.** "The picture was blurred by a law, so we follow the law back." Backwards each shape *grows* with its clock, and the finest ones grow fastest. A speck of dust becomes a pattern that covers everything. *How to notice:* if a result gets worse when you give it more digits of the past, something was asked that the present no longer contains.
+**Running it backwards.** "The picture was blurred by a law, so we follow the law back." Backwards each shape *grows* with its clock, and the finest ones grow fastest. A speck of dust becomes a pattern that covers everything. *How to notice:* change the last digit of one measured value and run it back once more. If the two pasts have nothing in common, you have asked for something that your measurement no longer contains (Problem 13).
 
 **Too few conditions, or too many.** Without the ends the heat equation has no single answer. And a wave needs two starting curves, the form *and* the speed of each place, because its law has two derivatives in time. *How to notice:* ask at one place of the string: could it be moving up or down at this moment? If you can not say, a starting curve is missing.
 
@@ -498,7 +506,7 @@ $$\begin{aligned} T &= 60\,e^{-0.2035} - 20\,e^{-1.832} \\[4pt] &= 48.95 - 3.20 
 - (b) One of the shapes does not fade. Which one, and what does this mean?
 - (c) How long is the longest of the other clocks?
 - (d) With c̄ for the mean concentration, the solution at the right end is c = c̄(1 − 2 $$e^{-t/\tau}$$ + 2 $$e^{-4t/\tau}$$ − …). When does the right end have 90 per cent of the mean?
-- (e) You stir once, and the ink is drawn out into threads that are a tenth of a millimetre apart. How long does it take now?
+- (e) You stir once, and the ink is drawn out into threads that are two tenths of a millimetre apart. How long does it take now?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -511,7 +519,7 @@ $$\begin{aligned} T &= 60\,e^{-0.2035} - 20\,e^{-1.832} \\[4pt] &= 48.95 - 3.20 
 
 (d) 2 $$e^{-t/\tau}$$ = 0.1, so t = τ ln 20 = 23.45 · 2.996 = 70 days. (The next term is then 0.00001.)
 
-(e) Now the ink has to go only from one thread to the next, a thousandth of the length of the tube. The time is a millionth: 2 seconds for the clock, and 6 seconds in all.
+(e) Now the ink has to go only to the middle between two threads, for there it meets the ink of the next one. (By symmetry nothing flows through this middle. It is like the closed end of a tube.) That is a tenth of a millimetre, a thousandth of the length of the tube. The time is a millionth: 2 seconds for the clock, and 6 seconds in all.
 
 *That is what stirring does. It does not mix. It makes the ways short, and then diffusion mixes.*
 
@@ -575,13 +583,13 @@ The company laid a thin cable in 1858. During the tests, words went through at t
 
 (c) L²/(π²D) = 6.33 L² days: 6, 25 and 57 days.
 
-(d) For the shape sin(πx/L), D $$u_{xx}$$ takes away the share Dπ²/L² per day, and the hay adds the share 0.06. So the shape has the factor $$e^{(0.06 - D\pi^2/L^2)\,t}$$. It grows if L² > π²D/0.06 = 2.632, so if
+(d) For the shape sin(πx/L), D $$u_{xx}$$ takes away the share Dπ²/L² per day, and the hay adds the share 0.06. So the shape has the factor $$e^{(0.06 - D\pi^2/L^2)\,t}$$. (And the steady q? It feeds this shape with 4q/π more each day, as the flat start did in Step 6. If the factor fades, feeding and fading come to a balance, and that is the state of rest. If the factor grows, both push the same way, and there is none.) It grows if L² > π²D/0.06 = 2.632, so if
 
 $$L > \pi\sqrt{\frac{D}{0.06}} = 1.62 \text{ metres}$$
 
 Then no state of rest is ever reached. The stack gets hotter and hotter until something else happens. *A thin stack gets rid of its heat faster than it makes it, and a thick one does not.*
 
-(e) The clock of a 3-metre stack is two months. After a week it has hardly begun. "Only warm" says nothing yet. Such fires come weeks after the harvest. Go and measure in the middle, and pull the stack apart if the temperature is still rising.
+(e) The clock of a 3-metre stack is two months. After a week it has hardly begun. "Only warm" says nothing yet. Such fires come weeks after the harvest. Go on measuring in the middle for weeks, and pull the stack apart while it is still only warm. (Not when it is hot. Above about 70 degrees it can burst into flames as soon as air gets in, and then it is a matter for the fire brigade.)
 
 **Check.** (b): the slope of the parabola at x = 0 is qL/(2D), so the flow out is D · qL/(2D) = qL/2 on each side. Both sides together: qL, all that the hay makes. ✓
 
@@ -674,9 +682,9 @@ $$T_x = \frac{2T_0}{\sqrt{4\pi Dt}} = \frac{T_0}{\sqrt{\pi Dt}}$$
 
 $$t = \frac{3{,}900^2}{\pi \cdot 1.2 \cdot 10^{-6} \cdot 0.0365^2} = 3.03 \cdot 10^{15} \text{ s}$$
 
-That is 96 million years. (Thomson knew how uncertain his numbers were, and gave 24 to 400 million.)
+That is 96 million years. (Thomson knew how uncertain his numbers were, and gave 20 to 400 million.)
 
-(c) √(2Dt) = √(7.27 · 10⁹) = 85,000 metres. *Only the outermost 85 kilometres of 6,371 have lost any heat.*
+(c) √(2Dt) = √(7.27 · 10⁹) = 85,000 metres. *Four fifths of all the heat that has gone came from the outermost 85 kilometres of 6,371.* Below 3σ, 256 kilometres, it is still as hot as on the first day, to within 10 degrees.
 
 (d) The slope goes with 1/√t: 36.5 · √(96/4,540) = 5.3 degrees per kilometre.
 
@@ -769,7 +777,7 @@ $$T_t = D\left(T_{rr} + \frac2r\,T_r\right)$$
 
 (d) The first shape has the factor $$e^{-1.494}$$ = 0.224 = 1/4.455. The third has the ninth power of this: 1.4 · 10⁻⁶. The fifth has the 25th: 6 · 10⁻¹⁷.
 
-(e) 0.1 divided by 1.4 · 10⁻⁶ is 70,000 degrees. The measurement says how high the broad hump was at the start, and nothing about the finer shapes. *It is not that we calculate badly. The present does not contain it any more.*
+(e) 0.1 divided by 1.4 · 10⁻⁶ is 70,000 degrees. The measurement says how high the broad hump was at the start, and nothing about the finer shapes. *It is not that we calculate badly. A present that is known only to 0.1 degrees does not contain it any more.*
 
 **Check.** (d): 4.455⁹ = 691,000, and 1/691,000 = 1.4 · 10⁻⁶. ✓
 
@@ -933,7 +941,7 @@ thick  minutes   6 slices   24 slices   1 shape   60 shapes
 12 slices, r = 2, round 4: [80, -7270, 8410, -4470, 1130, 10]
 ```
 
-The thick roast at 264 minutes has the same numbers as the thin one at 66. One single shape is enough from half an hour on, and at the start it is nonsense. (Sixty shapes give 10.4 at the start and not 10. The sum of a jump comes in slowly.) The slices of 1 centimetre are up to 5 degrees off on the way, and that comes from the pairs of equal values in the table. The fine ones use the lucky r = ⅙ of Problem 12.
+The thick roast at 264 minutes has the same numbers as the thin one at 66. One single shape is enough from half an hour on, and at the start it is nonsense. (Sixty shapes give 10.4 at the start and not 10. The sum of a jump comes in slowly.) The slices of 1 centimetre are up to 6 degrees off on the way, and that comes from the pairs of equal values in the table. The fine ones use the lucky r = ⅙ of Problem 12.
 
 **Your turn.** Try the paper on one line of a picture. Take a clean edge from 20 to 70 and an even ramp, add some noise, and give both of them 40 rounds, once with the plain flow and once with the careful one. The function `one_round` can already do it, you only have to hand it another flow.
 

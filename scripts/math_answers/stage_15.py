@@ -355,7 +355,7 @@ def _(a):
     c = 2 * 1.8 * ln(1 / 0.9)
     k = (2 * pi * 1.8) ** 2 + (c / 2) ** 2
     w = root(k)
-    a("bucket", _all([(c, "0.379"), (k, "128"), (w, "11.3"), (0.2 * 128, "25.6"), (25.6 / (0.379 * 11.3), "6.0"), (w / c, "30"), (pi / ln(1 / 0.9), "30"), (pi / ln(2), "4.5"), (0.2 * pi / ln(2), "0.9")]), says="In the pace ω₀ this gives nearly")
+    a("bucket", _all([(c, "0.379"), (k, "128"), (w, "11.3"), (0.2 * 128, "25.6"), (25.6 / (0.379 * 11.3), "6.0"), (w / c, "30"), (pi / ln(1 / 0.9), "30"), (pi / ln(2), "4.5"), (0.2 * pi / ln(2), "0.9")]), says="and together this is nearly")
     rows = [(0.9, "0.5", "1.3", "2.7"), (1.5, "0.83", "3.3", "6.5"), (1.7, "0.94", "8.9", "18"), (1.8, "1", "30", "60"), (1.9, "1.06", "8.4", "17"), (2.1, "1.17", "2.8", "5.5"), (3.6, "2", "0.33", "0.7")]
     a("paces", all(_all([(s / 1.8, r), (_gain(s / 1.8, 29.82), g), (2 * _gain(s / 1.8, 29.82), h)]) for s, r, g, h in rows), says="| 1.7 | 0.94 | 8.9 | 18 mm |")
     top = 0.2 * 29.82
@@ -501,7 +501,7 @@ def _(a):
 
     wrong = shared([2.2, 7, 9, 5, 1], [1, 2, 1], 6)
     slip = shared([0.2], [2, 1], 4)
-    a(6, times_([1, 2, 1], [2, 3, 1]) == [2, 7, 9, 5, 1] and shared([2, 7, 9, 5, 1], [1, 2, 1], 6) == [2, 3, 1, 0, 0, 0] and times_([3, 0, 2], [2, 3, 1]) == [6, 9, 7, 6, 2] and all(close(x, z, abs_=1e-9) for x, z in zip(wrong, [2.2, 2.6, 1.6, -0.8, 1.0, -1.2])) and all(close(x, z, abs_=1e-9) for x, z in zip(slip, [0.1, -0.05, 0.025, -0.0125])), says="(a) 2, 3, 1. (b) Yes, 4 · 6 = 24. (c) 6, 9, 7, 6, 2. (d) 2.2, 2.6, 1.6, −0.8, 1.0, −1.2: the errors grow. (e) It dies out. The heaviest hour should come first.")
+    a(6, times_([1, 2, 1], [2, 3, 1]) == [2, 7, 9, 5, 1] and shared([2, 7, 9, 5, 1], [1, 2, 1], 6) == [2, 3, 1, 0, 0, 0] and times_([3, 0, 2], [2, 3, 1]) == [6, 9, 7, 6, 2] and all(close(x, z, abs_=1e-9) for x, z in zip(wrong, [2.2, 2.6, 1.6, -0.8, 1.0, -1.2])) and all(close(x, z, abs_=1e-9) for x, z in zip(slip, [0.1, -0.05, 0.025, -0.0125])), says="(a) 2, 3, 1. (b) Yes, 4 · 6 = 24. (c) 6, 9, 7, 6, 2. (d) 2.2, 2.6, 1.6, −0.8, 1.0, −1.2: the errors grow. (e) It dies out. The heaviest hour should come first, and then the rain should only get weaker.")
 
     def beyond(means, t):
         """The chance that a chain of clocks without memory takes longer than t."""
@@ -639,7 +639,7 @@ def _(a):
     mirror = _times(_table(up, 0.5), _times(_table(down), _table(up, 0.5)))
     h = 1e-3
     short = [[(p - q) / h**2 for p, q in zip(r, s)] for r, s in zip(_times(_table(up, h), _table(down, h)), _table(both, h))]
-    a(11, _same(_times(_table(up), _table(down)), [[2, 1], [1, 1]]) and _same(_times(_table(down), _table(up)), [[1, 1], [1, 2]]) and _same(_table(both), [[math.cosh(1), math.sinh(1)], [math.sinh(1), math.cosh(1)]]) and _all([(math.cosh(1), "1.543"), (math.sinh(1), "1.175")]) and _same(_times(half, half), [[1.8125, 1.125], [1.125, 1.25]]) and _same(mirror, [[1.5, 1.25], [1, 1.5]]) and _same(short, [[0.5, 0], [0, -0.5]], abs_=2e-3), says="(a) rows (2, 1), (1, 1) and rows (1, 1), (1, 2). (b) rows (1.543, 1.175), (1.175, 1.543). (c) Rows (1.813, 1.125), (1.125, 1.25); the error is about halved. (d) Rows (1.5, 1.25), (1, 1.5); wrong by 0.04 in the corner. (e) as shown.")
+    a(11, _same(_times(_table(up), _table(down)), [[2, 1], [1, 1]]) and _same(_times(_table(down), _table(up)), [[1, 1], [1, 2]]) and _same(_table(both), [[math.cosh(1), math.sinh(1)], [math.sinh(1), math.cosh(1)]]) and _all([(math.cosh(1), "1.543"), (math.sinh(1), "1.175")]) and _same(_times(half, half), [[1.8125, 1.125], [1.125, 1.25]]) and _same(mirror, [[1.5, 1.25], [1, 1.5]]) and _same(short, [[0.5, 0], [0, -0.5]], abs_=2e-3), says="(a) rows (2, 1), (1, 1) and rows (1, 1), (1, 2). (b) rows (1.543, 1.175), (1.175, 1.543). (c) Rows (1.813, 1.125), (1.125, 1.25); the error is about halved. (d) Rows (1.5, 1.25), (1, 1.5); wrong by 0.04 in the first corner and by 0.18 at most. (e) as shown.")
     patch = _table(body, 10.0)
     a(12, _all([(100 * (patch[0][0] * patch[1][1] - patch[0][1] * patch[1][0]), "7.4")]) and 3.2e6 < exp(15) < 3.4e6 and round(5 * 0.4 / 24 * exp(15), -4) == 270000, says="(a) as shown. (b) 7.4. (c) If the trace is 0, as for a swing without friction. (d) It grows to about 270,000 and is useless.")
     push = lambda t: math.hypot(*_state([[-1, 10], [0, -2]], [0, 1], t, n=300))  # noqa: E731
@@ -658,11 +658,11 @@ def _(a):
     big = 17**16 / math.factorial(16)
     e1 = exp(-1)
     a("the matrix", _same(_table(hard), [[-2 * e1, 1.5 * e1], [-4 * e1, 3 * e1]], abs_=1e-5) and _all([(-2 * e1, "-0.735759"), (1.5 * e1, "0.551819"), (-4 * e1, "-1.471518"), (3 * e1, "1.103638"), (big / 1e6, "2.33"), (power[0][0] / 1e6, "7.0"), (power[0][1] / 1e6, "-3.5"), (power[1][0] / 1e6, "9.3"), (power[1][1] / 1e6, "-4.7")]) and all(close(p, -q, rel=1e-6) for r, s in zip(power, after) for p, q in zip(r, s)), says="So the entries are 7.0, −3.5, 9.3 and −4.7 million.")
-    small, chain = 0.5879, []
+    small, chain = 0.5877, []
     for _ in range(5):
         small = digits(small * small, 4)
         chain.append(small)
-    a("squaring", chain == [0.3456, 0.1194, 0.01426, 0.0002033, 4.133e-8] and rounds_to(exp(-17) * 1e8, "4.140") and rounds_to(sum((-17 / 32) ** k / math.factorial(k) for k in range(8)), "0.5879") and close(1 - 0.5313 + 0.1411 - 0.0250 + 0.0033 - 0.0004, 0.5877), says="Square 0.5879 five times: 0.3456, 0.1194, 0.01426, 0.0002033,")
+    a("squaring", chain == [0.3454, 0.1193, 0.01423, 0.0002025, 4.101e-8] and close(0.5877 / exp(-17 / 32), 0.9997, abs_=0.0001) and rounds_to(exp(-17) * 1e8, "4.140") and rounds_to(sum((-17 / 32) ** k / math.factorial(k) for k in range(8)), "0.5879") and close(1 - 0.5313 + 0.1411 - 0.0250 + 0.0033 - 0.0004, 0.5877), says="Square 0.5877 five times: 0.3454, 0.1193, 0.01423, 0.0002025,")
 
 
 # ----- 15.7 the phase plane and stability -----
@@ -713,7 +713,7 @@ def _(a):
     a("book", _all([(side, "0.36"), (root(side), "0.60"), (omega, "12.6"), (ln(2) / (0.6 * omega), "0.09")]) and 390 < exp(0.6 * omega * 0.8) < 440, says="At two turns a second Ω is 12.6, and the mistake doubles every 0.09 seconds. In a throw of 0.8 seconds it grows 400 times.")
     thrown = _follow(book, 0, [0.01 * omega, omega, 0.0], 0.785, 4000), _follow(book, 0, [0.01 * omega, omega, 0.0], 0.80, 4000)
     calm = _follow(book, 0, [omega, 0.01 * omega, 0.0], 3.0, 8000), _follow(book, 0, [0.01 * omega, 0.0, omega], 3.0, 8000)
-    a("tumbles", thrown[0][1] > 0 > thrown[1][1] and calm[0][0] > 0.999 * omega and calm[1][2] > 0.999 * omega, says="With ε = 1/100 the exact law gives 0.79 seconds until the book has turned over.")
+    a("tumbles", thrown[0][1] > 0 > thrown[1][1] and calm[0][0] > 0.999 * omega and calm[1][2] > 0.999 * omega, says="After 0.79 seconds q goes through 0, and the book is in the middle of turning over.")
     swing = lambda x, v: (v, -sin(x) - 0.3 * v)  # noqa: E731
     low, high = _roots_of(_lens(swing, 0, 0)), _roots_of(_lens(swing, pi, 0))
     a("swing", _all([(low[3].real, "-0.15"), (low[3].imag, "0.99"), (high[3].real, "0.86"), (high[2].real, "-1.16")]) and _kind(_lens(swing, 0, 0)) == "stable spiral" and _kind(_lens(swing, pi, 0)) == "saddle", says="Then λ² + 0.3λ − 1 = 0, so λ = 0.86 and −1.16. One grows, one fades.")
@@ -1168,7 +1168,7 @@ def _(a):
     a("example 3", close(180 / 40, 4.5) and close(0.5 * 40 * 4.5**2, 405) and close(3 * 20 / 30, 2) and rounds_to(3 * math.exp(-0.5), "1.82"), says="After 20 minutes it is 1.82")
 
     a(1, close(0.03 * 80000, 2400) and close(50 / 0.1, 500) and close(20 / 20, 1), says="(a) x′ = 50 − x/10. (b) y′ = 0.03y − 2,400 in years. (c) A′ = k√A. (d) d′ = k/(r₀ + r d). (e) x′ = 1 up to 80, then (100 − x)/20.")
-    a(2, close(180 * 5, 900) and rounds_to(5 * math.log(5), "8.05") and rounds_to(500 - 100 * math.exp(2), "-239") and rounds_to(2 * math.exp(3.6), "73") and rounds_to(2 * math.exp(6), "807"), says="(a) units, 180 − V/5. (b) sign, 0.1(20 − T). (c) extremes, −m/442. (d) fence, no deer after 8 years. (e) extremes, it needs a ceiling.")
+    a(2, close(180 * 5, 900) and rounds_to(5 * math.log(5), "8.05") and rounds_to(500 - 100 * math.exp(2), "-239") and rounds_to(2 * math.exp(3.6), "73") and rounds_to(2 * math.exp(6), "807"), says="(a) units, 180 − V/5. (b) sign, 0.1(20 − T). (c) extremes, −m/442. (d) rest, a watershed at 500, and the fence: no deer after 8 years. (e) extremes, it needs a ceiling.")
     a(3, rounds_to(math.log(200) / 0.3 / (2 * math.pi), "2.81") and rounds_to(math.exp(0.2 * 6 * math.pi), "43.4") and rounds_to(40000 / 43.4, "922") and 11e6 < 40000 * 286 < 12e6, says="(a) 3 turns. (b) 922 newtons. (c) 40,000 · 286, about 11 million newtons. (d) So that friction helps instead of hindering.")
     grow = lambda x: 0.3 * x * (1 - x / 500) - 30  # noqa: E731
     a(4, rounds_to(_where(grow, 100, 200), "138") and rounds_to(_where(grow, 300, 450), "362") and grow(120) < 0 < grow(200) and grow(400) < 0 and close(_follow(lambda t, x: -5 * math.sqrt(x), 0, 100.0, 2), 25, rel=1e-9), says="(a) to (c) as above. (d) After 4. (e) 138 (watershed) and 362 (steady); 120 dies out.")

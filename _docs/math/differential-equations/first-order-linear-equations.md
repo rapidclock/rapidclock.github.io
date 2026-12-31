@@ -124,7 +124,7 @@ $$\begin{aligned} y &= \text{one solution} \\ &\quad + C\cdot\text{the solution 
 
 You know this from lesson 12.6. The solutions of A**x** = **b** are one solution plus the null space. It is the same here, and for the same reason. If two paths obey the same linear equation, then their difference obeys the equation with q = 0. Books call the first part a **particular solution** and the second the **homogeneous solution**.
 
-This is useful in two ways. First, for the long run you need only the one solution, if the other part fades. Second, you may *guess* the one solution. It mostly looks like q itself. For y′ + ay = q with a fixed a, try
+This is useful in two ways. First, for the long run you need only the one solution, if the other part fades. Second, you may *guess* the one solution. It mostly looks like q itself. For y′ + ay = q with a fixed a that is not 0, try
 
 | if q is | try |
 | --- | --- |
@@ -150,7 +150,7 @@ The quickest way is with the turning arrows of Stage 7. Let the outside be the a
 
 $$G = \frac{1}{1 + i\omega\tau}$$
 
-This one complex number says everything. Its length is the factor by which the wave gets smaller. Its angle is the delay.
+This one complex number says everything. Its length is the factor by which the wave gets smaller. Its angle is −arctan ωτ. The minus says that the arrow inside turns *behind* the one outside, and an arrow with the speed ω needs the time angle/ω to make up for it. That is the delay.
 
 $$\text{size} = \frac{1}{\sqrt{1 + \omega^2\tau^2}} \qquad \text{delay} = \frac{\arctan \omega\tau}{\omega}$$
 
@@ -166,7 +166,7 @@ What counts is only the product ωτ. For the church with τ = 10 days:
 
 Between day and night it may differ by 12 degrees outside, 6 up and 6 down. Inside this is 6 · 0.016 = 0.1 degree up and down. Nobody feels it. But summer and winter come through almost whole. *The church is a sieve. It lets slow things pass and holds back fast ones.* In electronics this is called a **low-pass filter**, and it consists of one resistor and one capacitor. The equation is the same.
 
-Look at the delays. For fast waves the delay is a quarter of a period and never more, for the arrow 1 + iωτ then points almost straight up. For slow waves the delay is τ. This fits Step 5.
+Look at the delays. For fast waves the delay is almost a quarter of a period, and it is never more, for the arrow 1 + iωτ then points almost straight up. For slow waves the delay is τ. This fits Step 5.
 
 ### Step 7: With the other sign, the present looks ahead
 
@@ -174,11 +174,11 @@ What if the y pushes itself? Then the sign is the other one:
 
 $$y' = a\,y - q(t)$$
 
-This is an account that earns interest and from which one pays. Now differences do not fade. They grow like $$e^{at}$$, and all paths flee from each other. Multiply by $$e^{-at}$$ and integrate from today up to a far future:
+This is an account that earns interest and from which one pays. Now differences do not fade. They grow like $$e^{at}$$, and all paths flee from each other. Multiply by $$e^{-at}$$, and the law becomes ($$e^{-at}$$ y)′ = −$$e^{-at}$$ q. So the account, measured in the money of today, loses exactly what is paid. What is left of it in the far future should be 0: less would mean debts, more would mean money that nobody needs. So the account of today must be equal to all payments that are still to come, each measured in the money of today:
 
 $$y(\text{today}) = \int_0^\infty e^{-as}\,q(\text{today} + s)\,ds$$
 
-if the money is to last for ever and not to pile up. Compare this with Step 2. There, today was a weighted mean of the *past*. Here it is a weighted sum of the *future*: a payment in the far future counts little today, because the money for it has a long time to grow. It is the same formula, and only the sign of the time has turned round. Of all the paths this is the only one that does not run away.
+Here s is the time from today on. Compare this with Step 2. There, today was a weighted mean of the *past*. Here it is a weighted sum of the *future*: a payment in the far future counts little today, because the money for it has a long time to grow. It is the same formula, and only the sign of the time has turned round. Of all the paths this is the only one without a part that grows like $$e^{at}$$. (If the payments rise, it rises too, but with them and not with the interest.)
 
 Example 2 lives in this world. In it one must be much more careful, because no mistake fades.
 
@@ -202,7 +202,7 @@ From here to the memory of Step 2 it is one line. Take p = 1/τ and q = A/τ, le
 
 $$\begin{aligned} T(t) &= e^{-t/\tau}\int_{-\infty}^t e^{u/\tau}\,\frac{A(u)}{\tau}\,du \\[4pt] &= \int_0^\infty \frac{e^{-s/\tau}}{\tau}\,A(t - s)\,ds \end{aligned}$$
 
-And is there nothing else, no solution that we have missed? No. From the equation (μy)′ = μq it follows that μy is an integral of μq, and integrals differ only by a constant. *Every solution is in this formula.* This is a luxury that only linear equations offer.
+And is there nothing else, no solution that we have missed? No. From the equation (μy)′ = μq it follows that μy is an integral of μq, and integrals differ only by a constant. *Every solution is in this formula.* Do not rely on this with other equations. For every C, y = 1/(C − t) solves y′ = y². But y = 0 solves it too, and no C gives it.
 
 One warning about the places where p or q break down. For t y′ + 2y = 4t² the factor 2/t is infinite at t = 0. The solutions hold for t > 0 or for t < 0, and with C ≠ 0 none of them leads across.
 
@@ -250,7 +250,7 @@ $$c = 0.1 + 1.225\,e^{-(t-20)/20}$$
 
 It is 1 when the exponential is 0.9/1.225 = 0.735, which is 20 · 0.308 = 6.2 days later. *So the water is good after 26 days.*
 
-**Close.** Read the formula before you believe it. For large t only 0.1 would remain, and that is the rain. Fine. The old salt goes down with the *square* of the volume. Why the square? One factor comes from thinning, the other from the water that is taken out, for it carries salt away. If nobody used the water, the salt would stay, and the concentration after 20 days would be 0.1 + 4.9 · 20/40 = 2.55. *Using the bad water helps.*
+**Close.** Read the formula before you believe it. For large t only 0.1 would remain, and that is the rain. Fine. The old salt goes down with the *square* of the volume. Why the square? One factor comes from thinning, the other from the water that is taken out, for it carries salt away. If nobody used the water, all the salt would stay, and the full cistern would have 0.1 + 4.9 · 20/40 = 2.55. It would be full after 10 days already. From then on the rain would have to wash the salt out over the rim, and the water would be good only after 30 days and not after 26. *Using the bad water helps.*
 
 This shows a better way. Let half of the water run off at the start. Then 10 cubic metres with 50 kilograms are left, and the same calculation gives c = 0.1 + 490/(10 + t)². It is good after 13.3 days, in half the time, and after 20 days it is 0.64. The advice sounds wrong to everybody who sits on an island without water. (And you must be sure of the rain.)
 
@@ -325,7 +325,7 @@ Now K(0.03 − 0.02) = 10, so K = 1,000. One per cent less interest, and *twice*
 
 ### Example 3: Off the usual path. The formula says nothing
 
-**Asked.** On a field above a pond 40 kilograms of fertiliser lie in the soil. The rain washes a twentieth of the rest into the pond each day. In the pond plants use it up and the brook carries it away, also a twentieth a day. How much is in the pond at most, and when?
+**Asked.** On a field above a pond 40 kilograms of fertiliser lie in the soil. The rain washes a twentieth of the rest into the pond each day. In the pond plants use it up and the brook carries it away, also a twentieth a day. At the start the pond is clean. How much is in it at most, and when?
 
 **The wrong turn.** After t days the field still has 40$$e^{-0.05t}$$, so it gives 2$$e^{-0.05t}$$ kilograms a day. The law of the pond is P′ = 2$$e^{-0.05t}$$ − 0.05P. A student had solved the same task before with another rate k for the pond, and takes the finished formula:
 
@@ -701,7 +701,7 @@ $$u = 1 + \frac{\sqrt2}{4}\cos\left(t - \frac{\pi}{4}\right)$$
 
 </details>
 
-The trick works for every y′ = p(t)y + q(t)yⁿ, with u = 1/yⁿ⁻¹. Jakob Bernoulli asked for it in 1695, and the equation bears the name of the family.
+The trick works for every y′ = p(t)y + q(t)yⁿ, with u = 1/yⁿ⁻¹. (For n = 1 the equation is linear already.) Jakob Bernoulli asked for it in 1695, and the equation bears the name of the family.
 
 **13.** *Only one start is good.* Consider y′ = y − 1/(1 + t) for t ≥ 0.
 
@@ -775,7 +775,7 @@ $$71.5\,T' = 45P - T$$
 
 (c) After one time constant, 45 · 0.368 = 16.6 degrees above the room. After three, 45 · 0.0498 = 2.2.
 
-(d) By problem 11, the mean of T is 45 times the mean of P, up to a small term at the ends. T never goes above 45, so the mean power is at most 1 watt. In a day it is 86,400 joules and at most 45 · 1.59 = 72 more that are still stored in the evening. *With sprints one gets not one calculation more in the day.* Only the waiting changes.
+(d) By problem 11, the mean of T is 45 times the mean of P, up to a small term at the ends. T never goes above 45, so the mean power is at most 1 watt. In a day it is 86,400 joules and at most 45 · 1.59 = 72 more that are still stored in the evening. That is less than a tenth of a per cent. *With sprints one gets practically no more done in the day.* Only the waiting changes.
 
 {% include figure.html name="fl-sprint" caption="A sprint with the copper block. It takes 4.6 seconds to fill the store and minutes to empty it. The height is in degrees above the room." %}
 

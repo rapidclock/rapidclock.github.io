@@ -36,7 +36,7 @@ The order is two, so two numbers fix a story: the angle at the start and the spe
 
 ### Step 1: Try the only thing you know
 
-In lesson 15.2 everything that fades faded like $$e^{rt}$$. Try it here, with an r that you do not know yet. Each derivative brings a factor r:
+In lesson 15.2 everything that fades at a fixed rate faded like $$e^{rt}$$. Try it here, with an r that you do not know yet. Each derivative brings a factor r:
 
 $$r^2 e^{rt} + c\,r\,e^{rt} + k\,e^{rt} = 0$$
 
@@ -66,7 +66,7 @@ Now c = 1.2, less oil. The equation r² + 1.2r + 1 = 0 has the roots
 
 $$r = -0.6 \pm \sqrt{0.36 - 1} = -0.6 \pm 0.8\,i$$
 
-In lesson 7.6 you met such pairs as turning arrows. The real part says how fast the arrow shrinks, the imaginary part how fast it turns. Seen from the side, this is a swing that dies out. If one wants to avoid complex numbers in the result, one takes the two real motions that are in it:
+In lesson 7.9 you met such pairs as turning arrows. The real part says how fast the arrow shrinks, the imaginary part how fast it turns. Seen from the side, this is a swing that dies out. If one wants to avoid complex numbers in the result, one takes the two real motions that are in it:
 
 $$y = e^{at}\,(A\cos bt + B\sin bt)$$
 
@@ -108,7 +108,7 @@ This picture answers the question of the caretaker once and for all. How long it
 
 {% include viz.html type="function-plot" family="closer" caption="Left: the two roots. Right: the motion that starts at 1." %}
 
-*Try it:* leave k at 1 and move the friction from 1.2 to 3. Watch the value "below 2 per cent from". It is 5.9 at 1.2, it jumps down to 3.8 at 1.6, and at 2 it is 5.8 again. Why is that better than the critical friction? With 1.6 the motion goes a little past 0, by less than 2 per cent, and is there. The critical one wins only if you ask for a much finer goal, a millionth for example. This is why measuring instruments are mostly built with a damping ratio of 0.6 to 0.8.
+*Try it:* leave k at 1 and move the friction from 1.2 to 3. Watch the value "below 2 per cent from". It is 5.9 at 1.2, it jumps down to 3.8 at 1.6, and at 2 it is 5.8 again. Why is that better than the critical friction? With 1.6 the motion goes a little past 0, by less than 2 per cent, and is there. Against 1.6 the critical one wins only if you ask for a much finer goal, a millionth for example. And even then a friction just below 2 is quicker still (problem 12). This is why measuring instruments are mostly built with a damping ratio of 0.6 to 0.8.
 
 ### Step 5: All signs
 
@@ -162,7 +162,7 @@ $$y = (A + Bt)\,e^{rt}$$
 
 *Nothing else is possible.* We did not guess this time. And the calculation did not ask whether r and s are real. For complex roots it is the same, and Euler's formula turns the two exponentials into the cosine and the sine.
 
-The two free numbers always fit the two starting numbers. For different roots, A + B = y₀ and rA + sB = v₀ have the determinant s − r, and this is not 0. So the solutions form a space of dimension two, as in lesson 12.6. For order three there are three roots and three followers in a row, and so on.
+The two free numbers always fit the two starting numbers. For different roots, A + B = y₀ and rA + sB = v₀ have the determinant s − r, and this is not 0. So the solutions form a space of dimension two, like a null space in lesson 12.9. For order three there are three roots and three followers in a row, and so on.
 
 <div class="callout callout-tip" markdown="1">
 **Rebuild, do not memorise.** Put $$e^{rt}$$ in, and each derivative becomes a factor r. Solve the quadratic equation. Then read the roots: left means fading, right means growing, above and below the axis means swinging. If only one root comes out, the second motion has a factor t.
@@ -200,7 +200,7 @@ Two warnings belong to it. With two people in the basket the mass is larger, k =
 
 ### Example 2: Your move. The end of the track
 
-At the end of a track there is a buffer. A wagon rolls against it with 1.5 metres a second. The buffer has a spring, and for this wagon k = 4 per second squared. An engineer can choose the friction c. Call y how far the buffer is pressed in. So the start is y = 0 and y′ = 1.5.
+At the end of a track there is a buffer. A wagon rolls against it with 1.5 metres a second. The buffer has a spring, and for this wagon k = 4 per second squared. An engineer can choose the friction c. Call y how far the buffer is pressed in. A hook holds the wagon on the buffer until the buffer is back at y = 0. The start is y = 0 and y′ = 1.5.
 
 - (a) No friction, c = 0. How far is the buffer pressed in, and what happens after that?
 - (b) Find the critical friction and the motion with it. How far now?
@@ -263,6 +263,8 @@ In the first moment y″ = −1.6 · 1.5 = −2.4. The largest value comes a lit
 
 With passengers take the middle one. It is the mildest of all three. Sand feels nothing, and there the short way counts, and that the wagon stays.
 
+And without the hook? A buffer can push but not pull. On the way back the friction holds the buffer, and the wagon leaves it as soon as the push is 0, so when y″ = 0. With c = 4 that is at t = 1, still 20 centimetres in, with 0.2 metres a second. *A law holds only as long as the things that it describes touch each other.*
+
 {% include figure.html name="sl-buffer" caption="The three buffers. A dot marks where the wagon leaves the buffer again." %}
 
 </details>
@@ -297,7 +299,7 @@ With y₀ = 90 and v₀ = −200 this is (90 − 110t)$$e^{-t}$$. It is 0 at t =
 - **One root, one constant.** With r = −1 twice, people write A$$e^{-t}$$ + B$$e^{-t}$$ and wonder why the start does not fit. These are not two motions. *How to notice:* count again. Order two needs two *different* motions.
 - **"More friction, faster at rest."** Only up to the critical value. Beyond it the slow root comes back to 0. *How to notice:* calculate both roots, and look at the one nearer to 0.
 - **Friction and "per cent of critical" are mixed up.** The critical value is 2√k, and k contains the mass. A damper that is right for the empty trailer is too weak for the full one. *How to notice:* ask for which load a value was given.
-- **The recording was too short.** Two real roots look like a single exponential after a while. From the end of a recording one finds only the slow one. *How to notice:* draw ln y. If it is straight only at the end, something quicker was there before.
+- **The recording began too late.** Two real roots look like a single exponential after a while. From the end of a recording one finds only the slow one. *How to notice:* draw ln y. If it is straight only at the end, something quicker was there before.
 
 ## Your turn
 
@@ -514,7 +516,7 @@ The same law, with complex numbers, is behind the long line in the lab of Stage 
 
 - (a) Let L be the length under water at rest. Archimedes says that the trunk weighs as much as the water it pushes away. Find the law for a small shift y downwards.
 - (b) How far down does the trunk reach?
-- (c) The boat of the sailor needs 1.8 metres of water below the surface. Should it sail over the trunk?
+- (c) The wind drives the trunk towards the shore. Can it float upright into a harbour that is 1.8 metres deep?
 - (d) A second trunk swings in 2 seconds. Is it half as long?
 - (e) What has this law left out, and in which direction does that change L?
 
@@ -531,7 +533,7 @@ The thickness and the kind of wood drop out.
 
 (b) The swing time is 2π√(L/g). So L = gT²/(4π²) = 9.81 · 9/39.48 = 2.24 metres.
 
-(c) No. It reaches 2.24 metres down and would hit the hull.
+(c) No. It reaches 2.24 metres down, so it runs aground before.
 
 (d) No. L goes with the square of T: 9.81 · 4/39.48 = 0.99 metres. It is less than half.
 
@@ -566,7 +568,7 @@ $$y'' = -0.25\,(y + \tau y')$$
 
 (d) The driver sees y + τy′ from δ ago, so about y + (τ − δ)y′. The friction is 0.25 · (1 − 1.5) = −0.125. *It is negative.* The car weaves more and more. The driver works hard, and each correction makes it worse, for it comes when it is no longer right.
 
-(e) The real part is 0.0625. The size doubles in ln 2/0.0625 = 11 seconds, about once per swing.
+(e) The real part is 0.0625. The size doubles in ln 2/0.0625 = 11 seconds, about once per swing. (This is a rough number, for 1.5 seconds is not a small delay. With y(t − δ) left as it is, a computer finds 8 seconds. The sign was right, and the truth is a little worse.)
 
 {% include figure.html name="sl-weave" caption="Two drivers, half a metre off at the start. The rested one looks 2 seconds ahead and reacts after half a second." %}
 
@@ -731,7 +733,7 @@ But one must know λ to choose the friction. If a landscape has steep and flat v
 - (a) Take f = x for x > 0, a slope like a ramp. Show that X = x₀ − t²/8 solves the equation. How would the ball move without friction?
 - (b) Where is the friction critical for λ = 0.04 and for λ = 0.01? With s = 0.25, after how many steps is that?
 - (c) The exact solution for the valley is X = 2J₁(u)/u with u = √λ t. J₁ is a function of Bessel, and it is 0 for the first time at u = 3.83. When does the ball pass the lowest point in the two valleys?
-- (d) Why can the ball not simply start with a full step downhill?
+- (d) In the equation, why must the ball start with the speed 0? And with which X″ does it start?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -746,7 +748,7 @@ But one must know λ to choose the friction. If a landscape has steep and flat v
 
 </details>
 
-**What came out.** With the equation the authors explain what one sees in practice. The recipe often overshoots, and the errors go down in bumps. This is the swinging that begins when 3/t falls below the critical value. They call it "From Overdamping to Underdamping". They prove that f(X(t)) − f* is at most 2$$\lvert x₀-x*\rvert^2$$/t², and the proof is a few lines with an energy, as in problem 11. They show that 3 is the smallest number for which this holds in general. And they get an idea from the picture: *if the ball begins to slow down, stop it and start the clock again.* Then the friction is large again and the swinging is over. With such restarts they prove, for the equation and for good valleys, that the error fades exponentially.
+**What came out.** With the equation the authors explain what one sees in practice. The recipe often overshoots, and the errors go down in bumps. This is the swinging that begins when 3/t falls below the critical value. They call it "From Overdamping to Underdamping". They prove that f(X(t)) − f* is at most $$2\lvert x_0-x^*\rvert^2/t^2$$, and the proof is a few lines with an energy, as in problem 11. They show that 3 is the smallest number for which this holds in general. And they get an idea from the picture: *if the ball begins to slow down, stop it and start the clock again.* Then the friction is large again and the swinging is over. With such restarts they prove, for the equation and for good valleys, that the error fades exponentially.
 
 **Read closely.** Three things.
 
@@ -758,7 +760,7 @@ But t̃₂ is smaller than t̃₃, so t̃₂ − t̃₃ is negative, and it cann
 
 *Second*, a word. The paper calls it "One surprising fact" that "a first-order scheme is modeled by a second-order ODE". Here two meanings of *order* meet. The scheme is called first-order because it uses the first derivatives of f and no second ones. The equation is of the second order because of what it remembers: the place and the speed, or in the scheme the last *two* points. With this in mind nothing is surprising. Whoever keeps two numbers gets a second order.
 
-*Third*, what the limit forgets. Look at the paper's Figure 1(c). There the error is drawn against t for s = 1, 0.25 and 0.05 and for the equation. The curve for s = 1 lies lowest. It becomes *better* than the equation, and more so the longer it runs. The reason is in the recipe: it takes the slope at y, a little ahead of x. (That is looking ahead, as in problem 9.) In a valley this multiplies the move by 1 − sλ, and per unit of time that is an extra friction √s · λ. For s → 0 it vanishes, and so the equation does not know it. For λ = 0.01, s = 1 and t = 277 it makes the height about sixteen times smaller, and a calculation with the recipe itself gives twenty-one times. *A limit is a good servant. Ask what it has thrown away.*
+*Third*, what the limit forgets. Look at the paper's Figure 1(c). There the error is drawn against t for s = 1, 0.25 and 0.05 and for the equation. The curve for s = 1 lies lowest. It becomes *better* than the equation, and more so the longer it runs. The reason is in the recipe: it takes the slope at y, a little ahead of x. (That is looking ahead, as in problem 9.) In a valley this multiplies the move by 1 − sλ, and per unit of time that is an extra friction √s · λ. For s → 0 it vanishes, and so the equation does not know it. For λ = 0.01, s = 1 and t = 277 it makes the height about sixteen times smaller, and a calculation with the recipe itself gives the same sixteen. With both valleys of the figure together it gives twenty-one times, for in the steep one the extra friction is larger. *A limit is a good servant. Ask what it has thrown away.*
 
 **Four things for a reader.**
 

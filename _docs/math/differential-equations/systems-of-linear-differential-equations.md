@@ -126,7 +126,7 @@ The quick part is about as large as before. But the *slow* part is now 32.2, and
 
 Two stores that only pass things on never swing. But sometimes the second number *works against* the first. A driver who is too close to the car in front slows down, and slowing down makes the gap larger. (Example 1 calculates with it.) There the matrix can have complex eigenvalues.
 
-Nothing new is needed. Suppose λ = a + iω with the complex eigenvector **v**. Then $$\mathbf v\,e^{\lambda t}$$ is a solution, only a complex one. A has real entries. So its real part and its imaginary part are solutions too, each by itself. (Put **u** + i**w** into the law and compare the real parts.) The factor $$e^{at}$$ makes it shrink or grow, and $$e^{i\omega t}$$ makes it turn. On the map this is a **spiral**:
+Nothing new is needed. Suppose λ = a + iω with the complex eigenvector **v**. Then $$\mathbf v\,e^{\lambda t}$$ is a solution, only a complex one. A has real entries. So the real part of this solution and its imaginary part are solutions too, each by itself. (Put **u** + i**w** into the law and compare the real parts.) The factor $$e^{at}$$ makes it shrink or grow, and $$e^{i\omega t}$$ makes it turn. On the map this is a **spiral**:
 
 {% include figure.html name="sy-four" caption="Four matrices, four maps. Two negative eigenvalues; one negative and one positive; a complex pair that shrinks; an imaginary pair." %}
 
@@ -160,7 +160,7 @@ $$e^{At} = P\begin{pmatrix} e^{\lambda_1t} & 0 \\ 0 & e^{\lambda_2t} \end{pmatri
 
 Translate the start into mixtures, let each mixture do its own thing, translate back. This is Step 3 in one line.
 
-Two warnings. $$e^{At}$$ is *not* the matrix in which each entry of At has been put into e. And $$e^{A+B}$$ is in general *not* $$e^Ae^B$$. The proof for numbers changes the order of factors, and matrices do not like that. It is right if AB = BA. In particular A goes with itself, so $$e^{A(s+t)} = e^{As}e^{At}$$: to wait 3 minutes and then 4 is to wait 7.
+Two warnings. $$e^{At}$$ is *not* the matrix in which each entry of At has been put into e. And $$e^{A+B}$$ is in general *not* $$e^Ae^B$$. The proof for numbers changes the order of factors, and matrices do not like that. It is right if AB = BA. (One says that A and B *commute*.) In particular A commutes with itself, so $$e^{A(s+t)} = e^{As}e^{At}$$: to wait 3 minutes and then 4 is to wait 7.
 
 ### Step 7: Too few directions, and a push from outside
 
@@ -168,7 +168,7 @@ Two warnings. $$e^{At}$$ is *not* the matrix in which each entry of At has been 
 
 $$A = \begin{pmatrix} -1 & 0 \\ 1 & -1 \end{pmatrix}$$
 
-The only eigenvalue is −1, and only (0, 1) belongs to it. Split off the part that is easy: A = −I + N. Here N has a single 1 below the diagonal, and N² = 0. The matrix I goes with everything, so
+The only eigenvalue is −1, and only (0, 1) belongs to it. Split off the part that is easy: A = −I + N. Here N has a single 1 below the diagonal, and N² = 0. The matrix I commutes with every matrix, so
 
 $$e^{At} = e^{-t}\,e^{Nt} = e^{-t}\begin{pmatrix} 1 & 0 \\ t & 1 \end{pmatrix}$$
 
@@ -190,7 +190,7 @@ D is diagonal. So the equations no longer hold hands. Each z obeys its own law, 
 
 $$-A\,e^{-At}\,\mathbf x + e^{-At}A\,\mathbf x = 0$$
 
-because A goes with its own series. So it does not change, and at t = 0 it was **x**(0). Multiply by $$e^{At}$$, and **x**(t) = $$e^{At}\mathbf x(0)$$. *There is exactly one future for each start.* It is the trick of lesson 15.2, with a matrix as the factor.
+because A commutes with its own powers, and so with its own series. So it does not change, and at t = 0 it was **x**(0). Multiply by $$e^{At}$$, and **x**(t) = $$e^{At}\mathbf x(0)$$. *There is exactly one future for each start.* It is the trick of lesson 15.2, with a matrix as the factor.
 
 <div class="callout callout-tip" markdown="1">
 **Rebuild, do not memorise.** Look for a mixture that keeps its proportions. The law then only multiplies it, and it fades like a single store. Split the start into such mixtures, let each go its way, and add up. All of this together, for every start at once, is e to the matrix.
@@ -331,13 +331,13 @@ Three hundred, out of one hundred. The supplier hires people, builds a second li
 
 **How to notice.** Eigenvalues tell you how it *ends*. What happens on the way is in the eigenvectors. Here all five eigenvalues have only *one* direction together. That is the extreme case, but it is enough that eigenvectors are nearly parallel. Then a harmless start has to be written as a difference of two large pieces, and when one of them fades, the other one shows. As an alarm: *large entries on one side of the diagonal, small ones on the other*. With a symmetric matrix the eigenvectors stand at right angles, and there is no hump.
 
-**The right way.** Ask for the largest value of $$e^{At}$$ over all times, and not only for the eigenvalues. And change what makes the hump. If each only passed on what it gets (1 in place of 2), then $$x_k = 100\,t^ke^{-t}/k!$$ never exceeds 100. Or let everybody see the numbers of the shop itself: $$x_k' = 2x_0 - x_k$$. Then all four have $$200\,t\,e^{-t}$$, and that is 74 at most, though everyone still orders double. *What makes the wave is not the greed. It is that everyone listens only to the neighbour.*
+**The right way.** Ask for the largest value of $$e^{At}$$ over all times, and not only for the eigenvalues. And change what makes the hump. If each only passed on what it gets (1 in place of 2), then $$x_k = 100\,t^ke^{-t}/k!$$ never exceeds 100. Or let everybody see the numbers of the shop itself: $$x_k' = 2x_0 - x_k$$. Then all four have $$200\,t\,e^{-t}$$, and that is 74 at most, though everyone still orders double. *The wave needs two things: each orders more than it sees, and each sees only its neighbour. Take away one of them, and the wave is gone.*
 
 **Close.** Example 1 has the same thing in it. In a long row of cars each driver looks at the car in front. Each one may drive in a stable way, and still a light tap on a brake can become a full stop far behind.
 
 ## What people get wrong
 
-**Putting each entry into e.** $$e^{At}$$ has a 1 in each place where people write $$e^0$$. But at t = 0 it must be I, with zeros. *How to notice:* put t = 0. Only a diagonal matrix may be treated entry by entry, and only on its diagonal.
+**Putting each entry into e.** Whoever does this gets $$e^0 = 1$$ in every place at t = 0. But at t = 0 nothing has happened yet, so the matrix must be I, with zeros beside the diagonal. *How to notice:* put t = 0. Only a diagonal matrix may be treated entry by entry, and only on its diagonal.
 
 **Reading one entry as if it were alone.** "The blood loses 21 per cent a minute. So half is gone after 3.3 minutes, and three quarters after 6.6." The first is nearly right (it is 3.6). The second is wrong: a quarter is left after 8.6 minutes, and after 30 minutes 12 per cent and not 0.2. *How to notice:* a number on the diagonal tells how it begins, when the other stores are empty. What comes back is in the other column.
 
@@ -622,7 +622,7 @@ After a few days the prices are equal, and both fall by one cent a day. The 160 
 
 **Recognise it.** A state (place, speed), and a device that changes one row of the matrix. *To control a system is to choose its eigenvalues.*
 
-(a) The rows are (0, 1) and (12 − K, −C). Without the motor λ² = 12, so λ = ±3.46. A tilt doubles every ln 2/3.46 = 0.20 seconds. No human is quick enough for long.
+(a) The rows are (0, 1) and (12 − K, −C). Without the motor λ² = 12, so λ = ±3.46. Once you are falling, the growing part is all that counts, and it doubles every ln 2/3.46 = 0.20 seconds. No human is quick enough for long.
 
 (b) λ² = −25. The rider rocks to and fro for ever, with a period of 1.26 seconds. In truth the motor is a little late, and then the rocking even grows.
 
@@ -657,13 +657,13 @@ After a few days the prices are equal, and both fall by one cent a day. The 160 
 
 (c) One half step has the rows (1.25, 0.5) and (0.5, 1). Its square has (1.813, 1.125) and (1.125, 1.25). The error in the first corner falls from 0.46 to 0.27. Better, for twice the work.
 
-(d) The rows are (1.5, 1.25) and (1, 1.5). The first corner is wrong by only 0.04. What A does too early in the first half it does too late in the second. *The mistakes of the order cancel, for it reads the same from both sides.* And in a long row of steps two halves of A next to each other make a whole one. So it costs only one half step more in all.
+(d) The rows are (1.5, 1.25) and (1, 1.5). The first corner is wrong by only 0.04. (Look at all four entries before you praise it. The worst one is the lower left, 1 instead of 1.175. So the largest error falls from 0.54 in (a) to 0.29 in (c) and to 0.18 here.) What A does too early in the first half it does too late in the second. *The mistakes of the order cancel, for it reads the same from both sides.* And in a long row of steps two halves of A next to each other make a whole one. So it costs only one half step more in all.
 
 (e) $$e^{Ah}e^{Bh} = I + (A + B)h + (\tfrac{A^2}{2} + AB + \tfrac{B^2}{2})h^2 + \dots$$ But $$e^{(A+B)h}$$ has ½(A + B)² = ½(A² + AB + BA + B²) in this place. The difference is ½(AB − BA)h².
 
 **Check.** With h = 1, AB − BA has the rows (1, 0) and (0, −1), so the rule expects an error of about +0.5 and −0.5 on the diagonal. In (a) it is 2 − 1.543 = 0.46 and 1 − 1.543 = −0.54.
 
-**Answer:** (a) rows (2, 1), (1, 1) and rows (1, 1), (1, 2). (b) rows (1.543, 1.175), (1.175, 1.543). (c) Rows (1.813, 1.125), (1.125, 1.25); the error is about halved. (d) Rows (1.5, 1.25), (1, 1.5); wrong by 0.04 in the corner. (e) as shown.
+**Answer:** (a) rows (2, 1), (1, 1) and rows (1, 1), (1, 2). (b) rows (1.543, 1.175), (1.175, 1.543). (c) Rows (1.813, 1.125), (1.125, 1.25); the error is about halved. (d) Rows (1.5, 1.25), (1, 1.5); wrong by 0.04 in the first corner and by 0.18 at most. (e) as shown.
 
 </details>
 
@@ -750,7 +750,7 @@ and so on, down to nothing. The sum of all of them is 0.00999. The true value is
 
 (a) Up to 0.005. That is nearly as large as the whole result. The terms are thousands of times larger than what is left when they have cancelled. *Whoever wants to weigh the captain by weighing the ship with and without him needs a very good scale.*
 
-(b) Work out $$e^{5}$$, where all terms are positive. Nothing cancels, and the sum is 148.4. Then $$1/148.4 = 0.00674$$. All digits are right.
+(b) Work out $$e^{5}$$, where all terms are positive. Nothing cancels, and the sum is 148.4. Then $$1/148.4 = 0.00674$$, and these three digits are right. (With four digits it is 0.006739 in place of 0.006738, so only the last one is off by 1.)
 
 (c) No. The later terms are tiny. The damage was done by the large ones.
 
@@ -786,7 +786,9 @@ $$\begin{aligned} &0.367879\begin{pmatrix} -2 & 1.5 \\ -4 & 3 \end{pmatrix} \\[6
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-17/32 = 0.5313. The terms are 1 − 0.5313 + 0.1411 − 0.0250 + 0.0033 − 0.0004 = 0.5877 (with more digits 0.5879). Square 0.5879 five times: 0.3456, 0.1194, 0.01426, 0.0002033, $$4.133 \cdot 10^{-8}$$. *Three digits are nearly right*, with a pencil, where the plain series would have terms of 2 million.
+17/32 = 0.5313. The terms are 1 − 0.5313 + 0.1411 − 0.0250 + 0.0033 − 0.0004 = 0.5877 (with more digits 0.5879). Square 0.5877 five times: 0.3454, 0.1193, 0.01423, 0.0002025, $$4.101 \cdot 10^{-8}$$. *This is wrong by 1 per cent*, with a pencil, where the plain series would have terms of 2 million.
+
+Where does the 1 per cent come from? The 0.5877 was wrong by only 3 parts in 10,000. But each squaring doubles a relative error (lesson 9.9), and five squarings make it 32 times as large. That is the price of this way. So one halves as often as the series needs it, and not more often.
 
 </details>
 
@@ -899,7 +901,7 @@ the matrix of the paper, upper row of the answer
   all digits  series   -0.735759    0.551819   halving -0.735759  0.551819
 ```
 
-From the fourth dose on each sleep is equally long. In 44 minutes the body breaks down just as much as one dose brings in. And look at the lower part: with six digits the series gives nonsense, though not the same nonsense as in the paper, for another machine rounds in other places. The way by halving is right to three digits with six, and to all with twelve.
+From the fourth dose on each sleep is equally long. In 44 minutes the body breaks down just as much as one dose brings in. And look at the lower part: with six digits the series gives nonsense, though not the same nonsense as in the paper, for another machine rounds in other places. The way by halving is wrong by 2 parts in 1,000 with six digits, and right in every printed digit with twelve.
 
 **Your turn.** Go back to the chain of orders. Build the matrix for any number of links and any factor, and find the peak of the last link. For which factors does a longer chain make the wave larger, and for which smaller?
 
@@ -937,5 +939,11 @@ factor   2: peak of link 3, 5, 7:    108     313    1028
 ```
 
 With the factor 1 each link softens the wave. With 1.5 it grows from link to link, and with 2 it explodes. The eigenvalues are −1 in all nine cases. *They cannot tell a harmless chain from a dangerous one.*
+
+And in general? Put a factor f in place of the 2 in Example 3. After k steps up the chain the peak is
+
+$$100\,\frac{(fk)^k}{k!}\,e^{-k} \approx 100\,\frac{f^k}{\sqrt{2\pi k}}$$
+
+by Stirling's formula (lesson 11.8). So with *every* factor above 1 the wave grows in the end, if the chain is long enough. With 1.1 it first gets smaller, down to 28 at the sixth link. At the 21st link it is 60, and at the 41st it is 285. Three links are not enough to see this. Only with a factor of 1 or less is every longer chain calmer.
 
 </details>

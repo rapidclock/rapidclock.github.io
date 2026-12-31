@@ -83,7 +83,7 @@ This is the **Runge-Kutta method**. For the comet:
 | k₃ | 9 − 1.623 = 7.377 | −3.277 |
 | k₄ | 9 − 3.277 = 5.723 | −3.720 |
 
-The weighted mean is −(2.967 + 6.492 + 6.554 + 3.720)/6 = −3.289, and r = 5.7112. The truth is 5.7116. *Four square roots, and the comet is right to four parts in ten thousand after a whole year.*
+The weighted mean is −(2.967 + 6.492 + 6.554 + 3.720)/6 = −3.289, and r = 5.7112. The truth is 5.7116. *Four square roots, and after a whole year the comet is only 0.0004 off, less than one part in ten thousand of its distance.*
 
 You have seen the weights 1, 4, 1 before. If the rate depends on the time alone, then k₂ and k₃ are the same, and the step is Simpson's rule of lesson 10.9.
 
@@ -118,7 +118,9 @@ $$\text{miss of the finer walk} \approx \frac{\text{difference}}{2^p - 1}$$
 
 Here p is the order. For p = 1 divide by 1, for p = 2 by 3, for p = 4 by 15. (With tables you did the same thing in lesson 8.2.)
 
-A good program does this at every step. If the miss of a step is too large, it takes the step back and tries half of it. If it is much smaller than needed, it doubles the next one. *The steps fit themselves to the place.* That is how the comet got its 2 days near the Sun and its 256 days far out.
+One condition: the steps must already be so short that the order shows. A third walk tells you. With half the step once more, the difference should be about $$2^p$$ times smaller than before. Here the walk with 4 steps gives 5.715. So the difference of 0.030 is followed by one of 0.009, about 3 times smaller, and the next one would be 0.0025. That is on the way to 4. If the differences do not shrink like this, do not trust the formula.
+
+A good program does this at every step. If the miss of a step is too large, it takes the step back and tries half of it. If it is much smaller than needed, it doubles the next one. *The steps fit themselves to the place.* In 1909 there was no program, but the idea was the same: 2 days near the Sun, 256 days far out.
 
 How would one choose by hand? The comet has a clock at each place: r divided by its speed, the time in which it would arrive if it did not get faster. A step should be a certain share of this clock, say a quarter. At r = 9 that is a quarter of 9/2.967 = 3 years, so 277 days. At r = 0.05 it is less than 3 hours. With such steps Euler's walk cannot jump through the Sun, for each step takes away only a quarter of the distance.
 
@@ -130,7 +132,7 @@ $$y + h\,(-10y) = (1 - 10h)\,y$$
 
 *Every step multiplies by the same factor.* The truth is multiplied by $$e^{-10h}$$, a number between 0 and 1. The factor 1 − 10h also begins at 1, but it goes down in a straight line and does not stop at 0. For h = 0.1 it is 0. For h = 0.2 it is −1. Beyond that it is larger than 1 in size, and each step makes the miss larger.
 
-**The rule for Euler: a step must be shorter than twice the clock.** Here the clock is 0.1, so h < 0.2. For the midpoint method the limit is the same, and for Runge-Kutta it is 2.785 clocks. A higher order hardly helps.
+**The rule for Euler: a step must be shorter than twice the clock.** The clock is again y divided by the size of its rate, y/(10y) = 0.1. For such a law it is the time constant of lesson 15.2. So here h < 0.2. For the midpoint method the limit is the same, and for Runge-Kutta it is 2.785 clocks. A higher order hardly helps.
 
 The nasty part is that the clock may belong to something that has long been over. Remember the drug in lesson 15.6, with a quick root and a slow one. After an hour the quick motion is dead. The solution is smooth and slow, and long steps would be accurate enough. But if h is 2.5 times the *quick* clock, the smallest trace of the quick motion is multiplied by −1.5 in each step, and after fifty steps it is everything. Such laws are called **stiff**. *The quickest clock in the system dictates the step, even when it has nothing more to say.*
 
@@ -194,7 +196,7 @@ $$1 + z + \frac{z^2}{2} + \frac{z^3}{6} + \frac{z^4}{24}$$
 
 **Why twice the clock.** For λ = −1/clock and z = −h/clock the factor of Euler is 1 − h/clock. It is smaller than 1 in size as long as h < 2 clocks. If λ is complex, as for a swing, z is a point in the plane, and $$\lvert 1+z\rvert$$ ≤ 1 is a disc of the radius 1 around −1. A swing without friction has a purely imaginary z, and such points lie *outside* of this disc for every h. That is the planet that flies away.
 
-**What the new-speed-first rule keeps.** The triangle that the line from the Sun to the planet sweeps over in one step has twice the area xv − yu, where (u, v) is the velocity. (This is the determinant of lesson 12.8.) The kick changes the velocity in the direction of the Sun, along the line itself. That changes nothing in the determinant. The move changes the place in the direction of the velocity. That changes nothing either. So the area is *exactly* the same in every step, however long the steps are. This is Kepler's law of equal areas. With Euler both changes happen at once, and the area grows in each step.
+**What the new-speed-first rule keeps.** Take the triangle that the line from the Sun to the planet sweeps over in one step. Twice its area is h(xv − yu), where (u, v) is the velocity with which the planet moves in this step. (This is the determinant of lesson 12.8.) The kick changes the velocity in the direction of the Sun, along the line itself. That changes nothing in the determinant. The move changes the place in the direction of the velocity. That changes nothing either. So the area is *exactly* the same in every step, however long the steps are. This is Kepler's law of equal areas. With Euler both changes happen at once, and the area grows in each step.
 
 <div class="callout callout-tip" markdown="1">
 **Rebuild, do not memorise.** One step: the place where I am plus h times a rate. The whole art is which rate. At the start: Euler. At the middle, reached on trial: midpoint. A mean with the weights 1, 2, 2, 1: Runge-Kutta. For the miss, walk twice and compare: the difference divided by 1, 3 or 15. For the length of a step ask for the quickest clock and stay below twice of it, or ask at the end of the step. And if something is kept in the law, choose a walk that keeps it.
@@ -321,7 +323,7 @@ A student simulates a greenhouse for a whole year. The soil follows with a clock
 
 Half a degree too warm becomes 0.5 · 2¹⁰ = 512 degrees too warm in ten steps with Euler. With Runge-Kutta it becomes 0.5 · 1.375¹⁰ = 12 degrees. *A better method only takes longer to explode.*
 
-**How to notice.** There are three signs. The numbers swing from one side to the other in every step, and grow by a fixed factor. It happens where the solution is calm. And there is a sharp border: at 3 minutes all is well (the factor is −0.5), at 4 minutes it tips over. Lack of accuracy never looks like this. It comes gradually.
+**How to notice.** There are three signs. The miss grows by a fixed factor in every step. (With Euler the factor is negative, so the numbers also swing from one side to the other. With Runge-Kutta it is +1.375, and they run away to one side.) It happens where the solution is calm. And there is a sharp border: at 3 minutes all is well (the factor is −0.5), at 4 minutes it tips over. Lack of accuracy never looks like this. It comes gradually.
 
 **The right way.** There are three, and they have different prices.
 
@@ -343,7 +345,7 @@ Half a degree too warm becomes 0.5 · 2¹⁰ = 512 degrees too warm in ten steps
 
 **Believing that shorter is always better.** Each step also rounds. With a million steps there are a million roundings. *How to notice:* at some point the result gets worse again when you halve the step (Problem 7).
 
-**Mixing two moments.** In a system all unknowns must belong to the same moment, except where a rule says otherwise. Many programs change x first, then use the new x to change v, and believe that this is Euler. (It happens to be the good rule of Step 7, seen from the other side. With three or more unknowns it can be simply wrong.) *How to notice:* write down for each number at which time it holds.
+**Mixing two moments.** In a system all unknowns must belong to the same moment, except where a rule says otherwise. Many programs change x first, then use the new x to change v, and believe that this is Euler. (For place and speed it happens to be the good rule of Step 7, seen from the other side. Elsewhere it can spoil what the law keeps. In the epidemic of the last lesson s + i + r is always 1, and with Euler it stays 1. If the new s is already used for i, a few people vanish in every step.) *How to notice:* write down for each number at which time it holds.
 
 **Confusing the miss of the walk with the miss of the law.** Cowell and Crommelin could tell them apart, because they walked twice. If two walks agree and the comet does not, the law is incomplete. No shorter step will help.
 
@@ -583,7 +585,7 @@ $$c' = s\,(1 - c) - 500\,c$$
 
 Of the 500, 100 are for "lets it go changed". So s falls in the long run at the rate 100c.
 
-- (a) How long is the clock of c at the start? Which steps may Euler take? The reaction takes about 15 seconds. How many steps is this?
+- (a) How long is the clock of c at the start? Which steps may Euler take? We want to follow the reaction for 15 seconds, until about three quarters of the molecules are changed. How many steps is this?
 - (b) Put c at its level. Which law follows for s?
 - (c) Take one midpoint step of 5 seconds with this law.
 - (d) The law separates. Show that 500 ln(1000/s) + 1000 − s = 100t, and test (c).
@@ -626,7 +628,7 @@ Of the 500, 100 are for "lets it go changed". So s falls in the long run at the 
 
 (b) The rest is a third of the last difference: 350 km. So 35,950 − 350 = 35,600 km.
 
-(c) "Between 29,000 and 42,500 km. The Earth has a radius of 6,400 km, so it will not hit." Not "35,600 km".
+(c) "Between 29,000 and 42,500 km. The Earth has a radius of 6,400 km, so it will not hit." Not "35,600 km". (The two ends alone would not be enough. It could pass on one side of the Earth for the first start and on the other side for the second, and hit for one in between. But the start in the middle gives 35,600, close to the mean of the two ends, 35,750. So the distance changes evenly from end to end and does not go through 0.)
 
 (d) The steps now cost 350 km, and we even know in which direction. The uncertain start costs 7,000 km. *Pay for a telescope, not for a computer.*
 
@@ -638,7 +640,7 @@ Of the 500, 100 are for "lets it go changed". So s falls in the long run at the 
 
 ### Stretch
 
-**11.** *Fly away, fall in, or stay.* An arrow that turns: y′ = iy (lesson 7.7). The truth is $$e^{it}$$, with the length 1.
+**11.** *Fly away, fall in, or stay.* An arrow that turns: y′ = iy (lesson 7.9). The truth is $$e^{it}$$, with the length 1.
 
 - (a) By which factor does Euler multiply, and how long is it? And backward Euler?
 - (b) How long is the arrow after one round with 60 steps, in both cases?
@@ -781,14 +783,14 @@ With 12 questions the new methods are far ahead. With 48 the lead is small, and 
 
 First, look at the orders. With the clock t, order 3 is *worse* than order 2 in every column. And with 12 questions DPM-Solver-3 is worse than DPM-Solver-2. The text says that the higher order "converges faster" and that this "matches the order analysis". That is true from 18 questions on. For the few questions in the title of the paper it is not the order that helps, but the exact part.
 
-Second, *the miss of the walk and the miss of the law*. One does not go down to the time 0, but stops a little before, at 0.001 or at 0.0001. This is Table 3:
+Second, *the miss of the walk and the miss of the law*. One does not go down to the time 0, but stops a little before, at 0.001 or at 0.0001. This is Table 3. It belongs to a third version of the method: steps of order 3, and at the end one or two of a lower order, so that the questions come out even. (So the numbers for 12 are not those of the table above.)
 
 | questions | 10 | 12 | 15 | 20 |
 | --- | --- | --- | --- | --- |
 | stop at 0.001 | 4.70 | 3.75 | 3.24 | 3.99 |
 | stop at 0.0001 | 6.96 | 4.93 | 3.35 | 2.87 |
 
-In the first row 20 questions are worse than 15. A walk that keeps better to the law gives worse pictures. At 0.001 there is still a noise of σ = 0.01 in the picture, about one step of brightness in 256, and no walk can remove it, for the law ends there. (Why 15 questions are better than 20, the paper does not explain.) It is the comet's jet of gas once more.
+In the first row 20 questions are worse than 15. That alone proves little. With order 2 throughout, in Table 6 of the paper, 20 questions are better than 15 (3.94 and 4.30). But look where it ends. With 1,000 questions order 2 is at 3.74 if it stops at 0.001, and at 2.59 if it stops at 0.0001. The walk is as good as perfect both times, and what is left is not its fault. At 0.001 there is still a noise of σ = 0.01 in the picture, about one step of brightness in 256, and no walk can remove it, for the law ends there. (Why 15 questions are better than 20, the paper does not explain.) It is the comet's jet of gas once more.
 
 Third, the summary says "4.70 FID in 10 function evaluations and 2.87 FID in 20 function evaluations". The first number is from the first row, the second from the second. Both are honest. But no single setting gives both, and you learn it only on page 24.
 

@@ -16,7 +16,7 @@ next:
 
 Kim carries a full bucket of water from the pump to the garden. It is sixty steps. The first few go well. After ten steps the water climbs over the rim, and then again with every step. Kim stops, waits until the water is calm, and starts again. After ten steps the shoes are wet again.
 
-With a small jug nothing of this happens, and with the big washing tub neither. It is only the bucket.
+With a small jug none of this happens, and it does not happen with the big washing tub either. It is only the bucket.
 
 **Should Kim walk slower or faster?** And what else could help?
 
@@ -96,9 +96,9 @@ That is 30 times the slow height, and more than the rim allows. The number 30 be
 
 $$Q = \frac{\omega_0}{c} \qquad \text{or} \qquad Q = \frac{\pi}{\ln(1/q)}$$
 
-The second form holds for weak friction and needs only the kick: q is the factor from one swing to the next. For q = 0.9 it is 3.142/0.1054 = 30. *Listen how long a thing rings, and you know how much a push in step will do to it.* (In terms of lesson 15.3, Q is 1 divided by twice the damping ratio.)
+The second form holds for weak friction and needs only the kick: q is the factor from one swing to the next. (At the top of the page c was 2 · 1.8 · ln(1/q), and for weak friction ω₀ is 2π · 1.8. Divide, and the 1.8 cancels.) For q = 0.9 it is 3.142/0.1054 = 30. *Listen how long a thing rings, and you know how much a push in step will do to it.* (In terms of lesson 15.3, Q is 1 divided by twice the damping ratio.)
 
-How exactly must one be in step? Divide the triangle by k, and call r = ω/ω₀ the ratio of the paces. Then A is the slow height times the **gain**
+How exactly must one be in step? Divide the triangle by k, and call r = ω/ω₀ the ratio of the paces. The first leg becomes 1 − r². In the second one c is ω₀/Q and k is ω₀², so cω/k = r/Q. Then A is the slow height times the **gain**
 
 $$G = \frac{1}{\sqrt{(1-r^2)^2 + (r/Q)^2}}$$
 
@@ -114,9 +114,9 @@ $$G = \frac{1}{\sqrt{(1-r^2)^2 + (r/Q)^2}}$$
 
 So Kim may walk slower *or* faster. With one step less in ten seconds the water already stays below the rim, and with 15 steps instead of 18 it stays quiet. (We let each step push equally hard. A quicker step really pushes harder, so slower is the better advice. Problem 7 does this properly.)
 
-And the other way to help is friction. Kim lays a small board on the water. Now each swing has only half the size of the one before. Then Q = 3.142/0.693 = 4.5, and even in the worst pace the water rises by 0.9 centimetres. *Friction matters only near the resonance, but there it is everything.*
+And the other way to help is friction. Kim lays a small board on the water. Now each swing has only half the size of the one before. Then Q = 3.142/0.693 = 4.5, and even in the worst pace the water rises by 0.9 centimetres. *For a push on the thing itself, friction matters only near the resonance, but there it is everything.* (When the ground does the shaking it is different, see Step 6.)
 
-{% include figure.html name="fo-gain" caption="The gain against the ratio of the paces, for the qualities 1, 2, 5 and 30. Far from r = 1 the curves are the same. The peak of the last one lies far outside, at 30." %}
+{% include figure.html name="fo-gain" caption="The gain against the ratio of the paces, for the qualities 1, 2, 5 and 30. Far from r = 1 the curves come together. The peak of the last one lies far outside, at 30." %}
 
 ### Step 4: Why the first steps go well
 
@@ -124,7 +124,7 @@ The formula says 6 centimetres. But after three steps there is almost nothing to
 
 By lesson 15.2 the full solution is one solution plus all solutions without the push. Those are the motions of the kick, and they fade. *So the thing forgets its start, and in the end only the pace of the push is left.* That is why Step 2 could begin as it did.
 
-At the start the two parts cancel, for the water is calm. In the pace ω₀ this gives nearly
+At the start the two parts cancel, for the water is calm. In the pace ω₀ the steady part is A sin ω₀t, because it comes a quarter turn late. The kick has nearly the same pace and fades like $$e^{-ct/2}$$. So it must be −A $$e^{-ct/2}$$ sin ω₀t, and together this is nearly
 
 $$y = A\,\big(1 - e^{-ct/2}\big)\,\sin\omega_0 t$$
 
@@ -137,7 +137,7 @@ The bracket grows as the kick fades: after n steps it is 1 − 0.9ⁿ.
 | 15 | 0.79 | 4.7 cm |
 | 30 | 0.96 | 5.7 cm |
 
-There are Kim's ten steps. You can also see it as a household. Each step brings the same: π times the slow height, 6 millimetres. And each step costs a tenth of what is there. The water stops growing when a tenth of it is about 6 millimetres. *Big swings are not the work of a strong push. They are the work of many small ones that are not lost.*
+There are Kim's ten steps. You can also see it as a household. Each step brings the same: π times the slow height, 6 millimetres. (Take the growth without friction from the end of this step. In one swing t grows by 2π/ω₀, so the size F t/(2ω₀) grows by πF/ω₀² = πF/k.) And each step costs a tenth of what is there. The water stops growing when a tenth of it is about 6 millimetres. *Big swings are not the work of a strong push. They are the work of many small ones that are not lost.*
 
 And without any friction? Then nothing is lost, and it grows for ever along a straight line. In lesson 15.2 an input with the thing's own rate brought a factor t. Here it is again:
 
@@ -153,7 +153,7 @@ $$y = \frac{F}{2\omega_0}\;t\,\sin\omega_0 t$$
 
 ### Step 5: Nearly in step
 
-What you saw at 0.9 has a reason. Leave the friction away and start at rest. The answer is a steady motion minus an own motion:
+What you saw at 0.9 has a reason. Leave out the friction and start at rest. The answer is a steady motion minus an own motion:
 
 $$y = F\;\frac{\cos\omega t - \cos\omega_0 t}{\omega_0^2 - \omega^2}$$
 

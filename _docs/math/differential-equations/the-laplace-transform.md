@@ -138,7 +138,7 @@ The real part belongs to the cosine, the other part to the sine.
 
 The transform is an integral. So sums and constant factors pass through it, and seven lines go a long way.
 
-You will read the table more often from right to left than from left to right. Is that allowed? Could two different functions have the same transform? No, as long as they are continuous. The section on the formula says why.
+You will read the table more often from right to left than from left to right. Is that allowed? Could two different functions have the same transform? No, as long as they are continuous. The section on the formula says why. (Functions with jumps, like a rain that is switched on, can differ only in the single moments of the jumps. That does no harm.)
 
 Which s are allowed? For the stream of 1 the interest must be positive, or the value has no end. For $$e^{3t}$$ it must be more than 3. In general s must be large enough that the integral converges. That is no trouble: we take s as large as we need.
 
@@ -216,7 +216,7 @@ H is called the **transfer function**. It does not depend on the push. It is a p
 
 $$H(s) = \frac{1}{(s+1)^2}$$
 
-This tells us something about the valley that nobody has measured. It is a product of two equal factors 1/(s + 1). Two factors mean *two followers in a row*, each with a clock of one day: first the rain fills the ground, and then the ground fills the brook.
+This tells us something about the valley that nobody has measured. It is a product of two equal factors 1/(s + 1). Two factors mean *two followers in a row*, each with a clock of one day. So the valley behaves as if there were two stores, perhaps one near the surface and one deeper down. That is a hint and no proof, but one knows now what to look for.
 
 **2. By its poles.** Where the bottom is zero, H is infinite. Such a point is a **pole**. By Step 5 each pole gives one part of the answer. A pole at −2 gives $$e^{-2t}$$. A pair at −0.2 ± 3i gives a swing with 3 radians a second that fades like $$e^{-0.2t}$$. *The poles are the own motions of the thing.* Draw them on the map of complex numbers, and you see how it will behave:
 
@@ -226,7 +226,7 @@ This tells us something about the valley that nobody has measured. It is a produ
 
 **3. As a number for each rhythm.** Push with $$e^{i\omega t}$$. In lesson 15.4 the steady answer was 1/p(iω) times the push. That is H(iω). *So the gains for all rhythms stand on the imaginary axis.* A pole close to this axis makes a mountain there. That is a resonance.
 
-**4. As a block.** If the way out of one thing is the way into the next, their H multiply. A chain of ten parts needs no new equations, only a product.
+**4. As a block.** If the way out of one thing is the way into the next, their H multiply. (This needs one condition: the second thing must not act back on the first. A brook does not act back on the rain. Two rooms with an open door between them do, and for such pairs you need the next lesson.) A chain of ten parts needs no new equations, only a product.
 
 And the numbers on *top* of a fraction? Two blocks side by side add their answers, and then something like (s + 3)/((s + 1)(s + 2)) appears. The top does not change which motions there are. It says how much there is of each. If it is zero at a pole, or if the push F is, then this motion does not appear at all. That is how the chairlift of lesson 15.1 stops in two halves without swinging.
 
@@ -329,7 +329,7 @@ $$\begin{aligned} g(3.157) &= 0.8231 \\[4pt] g(0.157) &= 0.0111 \end{aligned}$$
 
 and y = 2.315 · 0.812 = 1.88.
 
-**Close.** The bed holds, with 6 per cent to spare. The rough sum with three cloudbursts said 1.96, and that was not bad at all. The highest water comes 3.8 hours *after the rain has stopped*. Whoever opens the umbrella stand and says "it is over" should wait until the next morning.
+**Close.** The bed holds, with 6 per cent to spare. The rough sum with three cloudbursts said 1.96, and that was not bad at all. The highest water comes 3.8 hours *after the rain has stopped*. Whoever puts the umbrella away and says "it is over" should wait until the next morning.
 
 *And in one hour?* Then the 60 millimetres are nearly a kick. It brings 600,000 cubic metres, and the top of $$t\,e^{-t}$$ is 1/e after one day. So 600,000 · 0.3679/86,400 = 2.55 cubic metres a second. The kitchen is under water. *Spread over three days, the same rain has a top that is a quarter lower. A follower forgives what comes slowly.*
 
@@ -414,7 +414,7 @@ $$Y = \frac{K}{s\,(s+1)^2+K}\cdot\frac ws$$
 
 Now the end: sY at s = 0 is w · K/K = w. "The temperature will be *exactly* right, whatever K is. That is what the adding up is good for." It is a beautiful argument.
 
-In the greenhouse it gets warm quickly. After two hours it is 20 degrees, and it goes on. It gets much too hot, then much too cold, then hotter than before. By the evening the valve bangs from one end to the other.
+In the greenhouse it gets warm quickly. After 1.7 hours the 20 degrees are reached, and it goes on. It gets much too hot, then much too cold, then hotter than before. By the evening the valve bangs from one end to the other.
 
 {% include figure.html name="lt-control" caption="The temperature in parts of the wish, for three values of K. The formula for the end gives 1 for each of them." %}
 
@@ -428,7 +428,7 @@ And why does it swing? The controller looks at the air, but the air is late. Whe
 
 $$\begin{aligned} \text{imaginary part:}\quad & -\omega^3 + \omega = 0 \\[4pt] \text{real part:}\quad & -2\omega^2 + K = 0 \end{aligned}$$
 
-So ω = 1 and K = 2. Below 2 it settles, above 2 it does not.
+So ω = 1 and K = 2. (The other solution, ω = 0, needs K = 0.) A pole can change sides only by crossing the line, and for a positive K this happens only here. So one test on each side is enough. For K = 3 two poles are on the right. For the small K below they are all on the left. So below 2 it settles, and above 2 it does not.
 
 But K = 1.9 is no good either. It swings for days. The gentlest quick answer comes when two poles meet on the real line, as with the door of lesson 15.3. Try K = 4/27:
 
@@ -545,7 +545,7 @@ and y = $$3e^{-t} - e^{-3t}$$.
 
 (d) Y = 1/((s + 1)² + 1), so y = $$e^{-t}\sin t$$.
 
-**Check.** (c): y″ = sin t, and sin t + t − sin t = t. (b): the slope at 0 is −3 + 3 = 0.
+**Check.** (c): y″ = sin t, and sin t + t − sin t = t. (b): the slope at 0 is −3 + 3 = 0. (d): the slope at 0 is 1, although the thing was at rest. That is what a kick of size 1 does here. It gives the speed 1 at once, and the place has had no time to change.
 
 **Answer:** (a) $$5 - 4e^{-2t}$$. (b) $$3e^{-t} - e^{-3t}$$. (c) t − sin t. (d) $$e^{-t}\sin t$$.
 
@@ -637,15 +637,15 @@ $$2.2,\;\; 2.6,\;\; 1.6,\;\; -0.8,\;\; 1.0,\;\; -1.2$$
 
 The right numbers are 2, 3, 1, 0, 0, 0. The errors are 0.2, −0.4, 0.6, −0.8, 1.0, −1.2. *They grow with every hour.* A gauge that is wrong by a tenth of its value makes the answer nonsense.
 
-(e) With the rain 2 + x each new number is (flow − last number)/2. An error of 0.2 in the first reading gives 0.1, then −0.05, 0.025, −0.0125. It dies out. So one should look for a rain *that begins with its heaviest hour*. In the record of part (a) the heaviest hour came second.
+(e) With the rain 2 + x each new number is (flow − last number)/2. An error of 0.2 in the first reading gives 0.1, then −0.05, 0.025, −0.0125. It dies out. So one should look for a rain *that begins with its heaviest hour and only gets weaker after that*. (A heavy first hour alone is not enough. With 10, 9, 0 and 9 millimetres the errors grow again.) In the record of part (a) the heaviest hour came second.
 
 **Check.** 1/(1 + x)² = 1 − 2x + 3x² − 4x³ + …. Times 0.2 these are the errors of (d). The zero of 1 + x is at −1, and the series does not converge there. The zero of 2 + x lies at −2, farther out.
 
-**Answer:** (a) 2, 3, 1. (b) Yes, 4 · 6 = 24. (c) 6, 9, 7, 6, 2. (d) 2.2, 2.6, 1.6, −0.8, 1.0, −1.2: the errors grow. (e) It dies out. The heaviest hour should come first.
+**Answer:** (a) 2, 3, 1. (b) Yes, 4 · 6 = 24. (c) 6, 9, 7, 6, 2. (d) 2.2, 2.6, 1.6, −0.8, 1.0, −1.2: the errors grow. (e) It dies out. The heaviest hour should come first, and then the rain should only get weaker.
 
 </details>
 
-**7.** An application goes through three offices, one after the other. It lies there for 2, 3 and 5 days on the average. The times are independent of each other and, as with a clock without memory (lesson 14.6), nobody can say how much longer it takes when it has already waited.
+**7.** An application goes through three offices, one after the other. It lies there for 2, 3 and 5 days on the average. The times are independent of each other. Each of them is a clock without memory (lesson 14.6): however long the application has already waited in an office, the rest of the wait there is on the average as long as for a new one.
 
 - (a) A clock without memory with the mean a has the transform 1/(1 + as). Show it. What is the transform of the whole time T?
 - (b) Read off the mean of T. (Multiply out only up to the first power of s.)
@@ -744,7 +744,7 @@ with y in centimetres and t in minutes. The first part is the water that comes i
 
 **Recognise it.** A quick part in the wrong direction and a slow part in the right one.
 
-(a) The slope at 0 is 5/10 − 3/2 = −1. *More water, and the level sinks,* by a centimetre in the first minute or so. It is lowest where the two slopes cancel:
+(a) The slope at 0 is 5/10 − 3/2 = −1. *More water, and the level sinks,* at first at the rate of a centimetre a minute. It is lowest where the two slopes cancel:
 
 $$0.5\,e^{-t/10} = 1.5\,e^{-t/2}$$
 
@@ -758,7 +758,7 @@ $$\begin{aligned} H &= \frac{5}{1+10s} - \frac{3}{1+2s} \\[4pt] &= \frac{2-20s}{
 
 The poles are −0.1 and −0.5, both on the left. The top is zero at s = +0.1, *on the right*. That is the mark of a thing that first goes the wrong way.
 
-(c) (1 + 10s)(1 + 2s) + K(2 − 20s) = 0 is
+(c) First, where the condition comes from. As in Example 3, Y = H · K(W − Y). Solve for Y, and 1 + K · H stands in the bottom. Multiply 1 + K · H = 0 by the bottom of H. Then (1 + 10s)(1 + 2s) + K(2 − 20s) = 0, and this is
 
 $$20s^2 + (12-20K)\,s + (1+2K) = 0$$
 
@@ -772,7 +772,7 @@ By lesson 15.3 both zeros are on the left when all three numbers have the same s
 
 </details>
 
-**10.** A hotel chain fits 1,000 doors with electronic locks. Each has a battery. A battery is first *fresh* and then *weak*, and each of the two states lasts 2 years on the average, like a clock without memory. An empty battery is replaced at once. How many batteries are needed in the first year, in the second, and so on?
+**10.** A hotel chain fits 1,000 doors with electronic locks. Each has a battery. A battery is first *fresh* and then *weak*, and each of the two states lasts 2 years on the average, like a clock without memory. An empty battery is replaced at once. The first 1,000 are not counted. How many new batteries are needed in the first year, in the second, and so on?
 
 - (a) What is the transform of the life of one battery?
 - (b) The time of the n-th replacement is the sum of n lives. Let m(t) be the mean number of replacements up to the time t. Show that its transform is
@@ -978,11 +978,11 @@ Then each stage amplifies $$e^{1/2}$$ = 1.65 times, *whatever the total is*.
 
 </details>
 
-**What came out.** For an amplifier with ten stages one now adds ten numbers, and ten squares. Even someone who cannot solve a single differential equation can compare designs. In a footnote the author says that others told him of a relative of his method in statistics. It is the one of lessons 14.5 and 14.9, with a sum of random times. *One tool, with two names, in two buildings.* Since the 1980s his mean has had a second life. A wire on a computer chip is a long chain of small resistances and capacities, and there are millions of them. Programs that check whether all signals arrive in time estimate the delay with this formula, and there it is called the *Elmore delay*.
+**What came out.** For an amplifier with ten stages one now adds ten numbers, and ten squares. Even someone who cannot solve a single differential equation can compare designs. In a footnote the author says that others told him of a relative of his method in statistics. It is the one of lessons 14.5 and 14.9, with a sum of random times. *One tool, with two names, in two buildings.* Since the 1980s his mean has had a second life. A wire on a computer chip is a long chain of small resistances and capacitances, and there are millions of them. Programs that check whether all signals arrive in time estimate the delay with this formula, and there it is called the *Elmore delay*.
 
 **Read closely.** Three things.
 
-*First*, a number that one can test. The paper says: "It is found in most instances that rise times computed from Eq. (5) differ by less than ten percent from the rise times defined earlier". Equation (5) is $$T_{R}$$. In (d) you have the simplest stage of all, and it differs by 14 per cent from the time between 10 and 90 per cent. With the other definition of the paper, the slope at half height, one gets 2, and $$T_{R}$$ is even 25 per cent more. For two equal stages it is 6 per cent, for four 2 per cent. So the sentence is right for *chains*, where the hump looks like a bell. It is wrong for the example with which the paper begins. *"In most instances" is a reason to try the first instance yourself.*
+*First*, a number that one can test. The paper says: "It is found in most instances that rise times computed from Eq. (5) differ by less than ten percent from the rise times defined earlier". Equation (5) is $$T_{R}$$. In (d) you have the simplest stage of all, and it differs by 14 per cent from the time between 10 and 90 per cent. With the other definition of the paper, the slope at half height, one gets 2, and $$T_{R}$$ is even 25 per cent more. For two equal stages it is 6 per cent, for four 2 per cent. So the sentence is right for *chains*, where the hump looks like a bell. The example with which the paper begins is one of the exceptions. *"In most instances" is a reason to try the first instance yourself.*
 
 *Second*, what is obvious. About the sum of the delays the paper says that it "is intuitively obvious, since it is to be expected that the total delay is the sum of the delays of the individual stages". Is it? Take the old definition, the time to half height. One follower needs 0.693, and two in a row need 1.678. That is not twice 0.693. *The delays add because the delay was defined as a mean.* A good definition is one for which the obvious thing is true.
 

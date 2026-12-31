@@ -60,7 +60,7 @@ This is the kind of law that you can read since the last lesson. The trace is 0 
 
 $$\lambda = \pm 0.6\,\Omega$$
 
-*One of them is positive.* A part of every small mistake grows like $$e^{0.6\Omega t}$$. At two turns a second Ω is 12.6, and the mistake doubles every 0.09 seconds. In a throw of 0.8 seconds it grows 400 times. No hand is that good.
+*One of them is positive.* A part of every small mistake grows like $$e^{0.6\Omega t}$$. (Only a mistake with exactly r = 0.6p has no such part, and no hand can throw that on purpose.) At two turns a second Ω is 12.6, and the mistake doubles every 0.09 seconds. In a throw of 0.8 seconds it grows 400 times. No hand is that good.
 
 Now the same with the other two axes. Around a spin p = Ω the small ones are q and r: q′ = Ωr and r′ = −CΩq. The determinant is +CΩ², so λ = ±0.6Ω**i**. Around r = Ω you have p′ = −Ωq and q′ = Ωp, so λ = ±Ωi. *Imaginary*: the mistake goes round in a small circle and never becomes large. You see it as a light wobble.
 
@@ -145,7 +145,7 @@ A linear approximation leaves something out. Usually this does no harm: if the e
 
 $$\begin{aligned} \text{first:}&\quad x' = y - x^3, \quad y' = -x - y^3 \\[4pt] \text{second:}&\quad x' = y + x^3, \quad y' = -x + y^3 \end{aligned}$$
 
-At (0, 0) both have the same matrix, with the rows (0, 1) and (−1, 0). It says "centre" for both. But in the first all paths come in, in the second all go out.
+At (0, 0) both have the same matrix, with the rows (0, 1) and (−1, 0). It says "centre" for both. But in the first all paths come in, in the second all go out. (At the other border, D = 0, it is the same. The laws x′ = −x³, y′ = −y and x′ = x³, y′ = −y have the same matrix at the origin, with the eigenvalues 0 and −1. The first comes home, the second runs away along x.)
 
 How can one know this? *Find a height that always falls.* Take V = x² + y², the square of the distance from the origin. By the chain rule, for the first law
 
@@ -155,6 +155,8 @@ This is negative everywhere except at the origin itself. So each path goes downh
 
 And what about the frictionless swing? There the energy v²/2 − cos θ stays exactly the same. So the paths near the bottom are closed, and it really is a centre. *You need such a reason each time.* "The eigenvalues are imaginary" is not enough.
 
+The book still owes you this reason, for in Step 2 two of its axes had imaginary eigenvalues. Here it is. p² + q² never changes, for 2p(−qr) + 2q(pr) = 0. And Cq² + r² never changes either, for 2Cq(pr) + 2r(−Cpq) = 0. So if p and q are small beside a large r, they stay small for ever. And if q and r are small beside a large p, they stay small too. *Only now* are the two quiet axes proven.
+
 ### Step 7: Growing, and yet limited
 
 One thing is missing from the list. The bridge of Tacoma (lesson 15.4) began to twist by itself. Its friction was negative, so the rest state was an unstable spiral. The linear law says: it grows for ever. But the twist grew only to a certain size, and stayed there for three quarters of an hour.
@@ -163,7 +165,7 @@ Take a swing that is pushed when the motion is small and braked when it is large
 
 $$x'' = 0.2\,(1 - x^2)\,x' - x$$
 
-Near the origin x² does not count. T = 0.2 and D = 1, an unstable spiral. Far outside the bracket is negative, and there is friction. *So everything from inside goes out, and everything from outside comes in.* In between there must be a closed path on which it goes round for ever. It is called a **limit cycle**.
+Near the origin x² does not count. T = 0.2 and D = 1, an unstable spiral. Far outside the bracket is negative, and there is friction. *So everything from inside goes out, and everything from outside comes in.* In between there must be a closed path on which it goes round for ever. It is called a **limit cycle**. (Why must there be one? A path that is shut into this ring finds no fixed point in it where it could rest. And in a plane it cannot cross its own track. So it can only wind itself closer and closer to a loop. This argument needs a state of *two* numbers. With three there is room to pass over the old track, and Paper Lab 15 shows what can happen then.)
 
 {% include figure.html name="ph-cycle" caption="A limit cycle. One path starts near the centre, the other far outside. Both come to the same loop." %}
 
@@ -275,7 +277,7 @@ So a single disturbance would be over after a few rounds. But each year brings n
 <details class="check" markdown="1">
 <summary>Part (d): twice as fast</summary>
 
-The rows are (−0.5, −0.5) and (12, 0). T is the same, D = 6. λ = −0.25 ± 2.44i. A round takes 2.58 years, and it shrinks only by 0.52. *It is worse.* The swings come more often, and more of them are left. Whoever reacts more strongly to old news does not make things calmer.
+The rows are (−0.5, −0.5) and (12, 0). T is the same, D = 6. λ = −0.25 ± 2.44i. A round takes 2.58 years, and after it 0.52 of the swing are left, not 0.40. *It is no calmer.* The real part is still −0.25, so a bad year is forgotten no sooner than before. But in the same time the farmers have to live through more rounds. Whoever reacts more strongly to old news does not make things calmer.
 
 </details>
 
@@ -324,7 +326,7 @@ $$t = \sqrt{\tfrac{2\cdot0.865}{15.7}} = 0.33\text{ seconds}$$
 
 **Dividing by x and losing a fixed point.** From x(1 − x − 2y) = 0 people write 1 − x − 2y = 0. The world without the first app is gone. *How to notice:* a product is zero if *one* of its factors is. Count the cases.
 
-**Reading "stable" as "safe".** The word speaks about small disturbances only. *How to notice:* look for the next saddle or the next unstable point. That is the size of the safe region.
+**Reading "stable" as "safe".** The word speaks about small disturbances only. *How to notice:* look for the next saddle. The border of the safe region runs through it. But the border can pass closer elsewhere, for it is made of all the paths that run into the saddle. The upper rest of the swing is 3.14 away from the lower one, and yet a push of 2.64 is already too much.
 
 **Trusting a centre.** Imaginary eigenvalues of J prove nothing about a law that is not linear. *How to notice:* if T = 0 comes out, stop, and look for something that is kept (an energy) or something that falls.
 
@@ -366,7 +368,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 - (c) rows (1, −4) and (4, −2)
 - (d) rows (2, 1) and (−1, 1)
 - (e) rows (100, −101) and (101, −101)
-- (f) Which of them would change its kind if every entry changed by 1 per cent?
+- (f) The entries are measured. Each of them may be wrong by 1 per cent, one upwards, another downwards. Which of the five could then in truth be of a different kind?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -436,7 +438,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 - (c) A path that runs into a stable node reaches it after a finite time.
 - (d) If J has the eigenvalues ±2i, the paths near the point are closed.
 - (e) A law x′ = f(x) with one variable can swing to and fro.
-- (f) Between two stable fixed points of x′ = f(x) there lies one that is not.
+- (f) Between two fixed points of x′ = f(x) that attract there lies one that does not.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -536,7 +538,7 @@ $$x' = a - b\,x + \frac{x^2}{1 + x^2} \qquad b = 0.4$$
 
 (a) T = −(12,000 − 300N)/100,000 and D = ω² = 30.25. T becomes positive for N > 40.
 
-(b) Nearly nothing. The friction that is left is 1,500 with 35 people and 300 with 39. A sway takes longer and longer to die out, but it dies out. *With 40 people the bridge is quiet, with 42 it moves.* A test with few people shows nothing alarming, unless one measures the friction.
+(b) Nearly nothing. The friction that is left is 1,500 with 35 people and 300 with 39. A sway takes longer and longer to die out, but it dies out. *With 39 people every sway dies out, with 41 every sway grows.* A test with few people shows nothing alarming, unless one measures the friction.
 
 (c) T = 6,000/100,000 = 0.06, and the real part of λ is half of it, 0.03. ln 2/0.03 = 23 seconds.
 
@@ -657,7 +659,7 @@ $$x' = \frac{a}{1 + y^2} - x \qquad y' = \frac{a}{1 + x^2} - y$$
 
 (e) A saddle. Near it the slopes are tiny, so nothing seems to happen, though there is a way down. (Lesson 12.14 had a paper about this.)
 
-**Check.** With ε = 1/100 the exact law gives 0.79 seconds until the book has turned over. The rest beyond 0.61 is the turning itself.
+**Check.** Start the exact law with p = Ω/100 and r = 0. After 0.79 seconds q goes through 0, and the book is in the middle of turning over. So 0.61 is the right size and a little short. One reason is that only half of this mistake lies in the direction that grows.
 
 **Answer:** (a) ln(1/ε)/λ. (b) 0.61 s, and 0.31 s more. (c) To 0.00024, or 0.014°. (d) It passes two saddles. (e) A saddle.
 
@@ -725,7 +727,7 @@ You know what that means: *the lens sees nothing.* The authors know it, too. The
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) The rows are (0, −½) and (½, −γ). T = −γ, D = ¼, so λ = −γ/2 ± √(γ²/4 − ¼). For every γ > 0 the real part is negative. A stable spiral.
+(a) The rows are (0, −½) and (½, −γ). T = −γ, D = ¼, so λ = −γ/2 ± √(γ²/4 − ¼). For every γ > 0 the real part is negative, so the point attracts. For a small γ it is a stable spiral.
 
 (b) If γ²/4 = ¼, so for γ = 1. In general it is γ = 2f′(0), and this is the number in the paper. *The two players then behave like one that goes downhill.*
 

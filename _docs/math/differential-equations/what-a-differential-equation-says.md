@@ -86,7 +86,7 @@ $$x(t) = \frac{60}{8 + 2\cos\frac{\pi t}{6}} = \frac{60}{H(t)}$$
 
 Is that true? You need no method to find out. *Put it into the equation.* On the left, the derivative of 60/H is −60 H′/H². On the right stands −(H′/H) · x = −(H′/H) · 60/H. Both are the same, **at every t**. And at noon x = 60/10 = 6. So it is the story of our boat, and at 18:00 it is at 60/6 = 10 kilometres.
 
-Now somebody else says: x(t) = 6 + ⅔t. That also gives 6 at noon and 10 at 18:00. But its speed is always 0.67, and at noon the water stands still. The equation is hurt at once. So matching the start is not enough, and matching a few points is not enough. *A solution makes the equation true at every moment.*
+Now somebody else says: x(t) = 6 + ⅔t. That also gives 6 at noon and 10 at 18:00. But its speed is always 0.67, and at noon the water stands still. The equation is broken at the very start. So matching the start is not enough, and matching a few points is not enough. *A solution makes the equation true at every moment.*
 
 Try a third one: 60/H + 1. It has the same derivative as 60/H. But the right side of the equation has grown by −H′/H, and the left side has not. So it is not a solution. This surprises many people, because after an integral one always adds a constant at the end. Here the constant sits somewhere else:
 
@@ -112,7 +112,7 @@ $$y' = v \qquad\qquad v' = -9.81$$
 
 Now it is again a map full of arrows, but with one more direction. The state is the pair (y, v), and each point of this map knows where it is going. That is how computers solve such equations, and it is how one thinks about them. Sentence for sentence, it says the same as before.
 
-The numbers need not all belong to the start. For a rope between two posts one knows the height at the left end and at the right end. Such conditions at two places are called **boundary conditions**. Be careful with them. At one starting point the count is always right. At two places it can happen that no story fits, or infinitely many. Example 3 shows it.
+The numbers need not all belong to the start. For a rope between two posts one knows the height at the left end and at the right end. Such conditions at two places are called **boundary conditions**. Be careful with them. At one starting point the count is right for every rule that is as tame as Step 5 will ask for. At two places it can happen that no story fits, or infinitely many. Example 3 shows it.
 
 ### Step 5: Paths never cross
 
@@ -126,7 +126,7 @@ This little fact is worth a lot, because it lets you know things about paths tha
 
 - *Order is kept.* A boat that is ahead of another at noon is ahead of it all day.
 - *Every known path is a fence.* At x = 0 the speed is 0, so "always at the closed end" is a path. Therefore no boat ever gets there, however long it drifts.
-- *One number alone cannot swing.* Take an autonomous equation y′ = f(y). Where a path has once climbed, the rule says "climb". It can never come down through the same height again. So it only rises, or only falls, or stands still. Turn that round, and you have a test for laws. If the number of hares goes up and down, then there is no law that only looks at the number of hares. Something is missing from the state: the foxes, the season, or the age of the hares.
+- *One number alone cannot swing.* Take an autonomous equation y′ = f(y). Where a path has once climbed, the rule says "climb". It can never come down through the same height again. So it only rises, or only falls, or stands still. Turn that round, and you have a test for laws. If the number of hares goes up and down, then no equation y′ = f(y) can be its law. Something is missing from the state: the foxes, the season, or the age of the hares. (This is so because time flows here and the path cannot jump over a height. A rule that jumps from summer to summer can swing with one number alone, like the midges on the lower lake in lesson 8.5.)
 
 **A warning.** The rule is about paths of *states*. Two balls can very well be at the same height at the same moment, one rising and one falling, and the curves of their heights cross. In the full map they are at different points, because their speeds differ. So before you say "they cannot cross", ask whether the picture shows the whole state.
 
@@ -158,7 +158,7 @@ And now run the film backwards. What came together now parts, and what parted no
 
 ### Step 7: Three questions before you solve
 
-Take y′ = t − y with y(0) = 1, for which lesson 10.15 had only small steps. Ask three questions.
+Take y′ = t − y with y(0) = 1. Lesson 10.15 went along it in small steps, and it got the true value with a lucky change of the unknown. Here no luck is needed. Ask three questions.
 
 *Where is the slope 0?* Where y = t. Below this line y is smaller than t, so the path climbs. Above it, it falls. Ours starts at 1, above the line. So it falls, until it meets the line, and there it runs flat. Then it is below the line and climbs. So it has one lowest point, and that lies on the line y = t.
 
@@ -168,7 +168,7 @@ Take y′ = t − y with y(0) = 1, for which lesson 10.15 had only small steps. 
 
 $$y = t - 1 + C e^{-t}$$
 
-With y(0) = 1 it is C = 2. At t = 1 that gives 2/e = 0.7358, the number that lesson 10.15 used to judge its small steps. *Now you know where it came from.*
+With y(0) = 1 it is C = 2. At t = 1 that gives 2/e = 0.7358, the number that lesson 10.15 used to judge its small steps. *This time it came without luck.*
 
 Read the result once more. After a while only t − 1 is left. The quantity y runs after t, and it is always one unit of time late. No start changes that. The next lesson begins with an old church that does the same with the weather.
 
@@ -187,9 +187,9 @@ Before you do anything with an equation in a paper, go through five questions. W
 | $$EI\,y'''' = q$$ | 4 | yes | a board |
 | $$u_t = D\,u_{xx}$$ | 1 in t | yes | heat |
 
-The third and the fourth describe nearly the same thing, and yet they are worlds apart. A *linear* equation lets you add solutions. If one swing solves it and another one too, so does their sum. This is why there are complete methods for linear equations, and the next five lessons are about them. For the swing with its sin θ there is no such rule. One either stays near the bottom, where sin θ ≈ θ, or one reads and draws, as in lessons 15.7 and 15.8.
+The third and the fourth describe nearly the same thing, and yet they are worlds apart. A *linear* equation lets you add solutions, as long as every term in it contains the unknown. If one swing solves it and another one too, so does their sum. (In the rows with the tea and the board one term has no unknown in it, the one with T₀ or q. There two solutions must not be added. But their *difference* solves the equation without that term. You have just used this in Step 7.) This is why there are complete methods for linear equations, and the next five lessons are about them. For the swing with its sin θ there is no such rule. One either stays near the bottom, where sin θ ≈ θ, or one reads and draws, as in lessons 15.7 and 15.8.
 
-The units give you a free test. In P′ = rP(1 − P/K) the bracket has no unit, so r must be "per year". A table that gives r in per cent per day and a time axis in weeks have to be brought together first. And if two sides of an equation have different units, it is wrong, whoever has printed it.
+The units give you a free test. In P′ = rP(1 − P/K) the bracket has no unit, so r must be "per year". A table that gives r in per cent per day and a time axis in weeks have to be brought together first. And if two sides of an equation have different units, it is wrong, whoever has printed it. There is one exception. Many papers set a constant to 1 and leave it out. Then the letters are bare numbers, as in y′ = t − y in Step 7, and the test must wait until you have put the constant back.
 
 ## Where the formula comes from
 
@@ -219,7 +219,7 @@ After the second round it is at most the integral of L · MLs, which is M(Lt)²/
 
 $$M\,\frac{(Lt)^n}{n!}$$
 
-and the factorial beats every power (lesson 8.6). So the gap goes to 0. In this way the rounds come to rest, and what they come to is a solution. And there cannot be a second one. Two solutions are both given back unchanged. So their gap stays as it is, and yet it must be smaller than all these numbers. Only 0 is.
+and the factorial beats every power (lesson 8.6). So the gap goes to 0: after many rounds the first guess no longer matters. Do the rounds also come to rest? Take as the two curves a guess and what the machine makes of it in one round. Then the gap after n rounds is the step from round n to round n + 1. Small steps alone would not be enough, as the harmonic series shows. But all these steps together are at most the sum of all $$M(Lt)^n/n!$$, and that is $$Me^{Lt}$$, a finite number. So the rounds come to rest, and what they come to is given back unchanged. It is a solution. And there cannot be a second one. Two solutions are both given back unchanged. So their gap stays as it is, and yet it must be smaller than all these numbers. Only 0 is.
 
 **Fourth, what if the starts differ a little?** With the gap d₀ at the start, the same rounds give d₀(1 + Lt + (Lt)²/2 + …), so
 
@@ -352,7 +352,7 @@ On chains of 4 metres.
 
 **How to notice.** Before you calculate a constant, look at the number that you will divide by. Here it is sin(2ω) = 0.0095. One centimetre more or less in the picture moves the answer by more than a metre. In general: *change an input by as much as it may be wrong, and see what the answer does.* Do this whenever the conditions do not all belong to one moment. For a start at one moment the question does not arise, because place and speed there are independent of each other.
 
-**The right way.** More pictures of this camera do not help. They all come after 2, 4, 6 seconds, and it is blind for this swing. One needs a moment in between. The camera of the bus stop took a picture 1 second after picture 1. There the sign was 1.1 metres to the left. Now
+**The right way.** More pictures of this camera do not help. They all come after 2, 4, 6 seconds, and it is blind for this swing. One needs a moment in between. By luck there is a second camera, at the bus stop across the street. It took a picture 1 second after picture 1. There the sign was 1.1 metres to the left. Now
 
 $$\begin{aligned} -1.1 &= 0.8\cos(1.566) + B\sin(1.566) \\[4pt] &= 0.004 + 1.000\,B \end{aligned}$$
 
@@ -367,7 +367,7 @@ and B = −1.10. The divisor is 1, the best that it can be. The swing is √(0.8
 - **"The rate is 0, so the quantity is 0."** At high water the current is 0, and the boat is 6 kilometres out. The equation speaks about the slope and about the height, and these are two things. *How to notice:* say the unit of every number that you write down. Kilometres are not kilometres per hour.
 - **One starting value for an equation of the second order.** With the place alone, the chairlift can do anything. *How to notice:* count the constants in your family, and count what you know. For computer programs: how long is the list that you pass as the starting state?
 - **"These two curves cross, so something is wrong."** Only paths of complete states cannot cross. Curves of one part of the state may do so as often as they like. *How to notice:* look at the axes. If the order is 2 and only the place is drawn, the picture is a shadow.
-- **"It is not linear, because there is a t² in it."** y′ = t²y is linear. y′ = y² is not. Only the unknown counts. *How to notice:* put 2y in the place of y. In the terms with y everything must double.
+- **"It is not linear, because there is a t² in it."** y′ = t²y is linear. y′ = y² is not. Only the unknown counts. *How to notice:* put 2y in the place of y. In the terms with y everything must double. If one of them does not, the equation is not linear.
 - **Trusting the path longer than the law.** The formula puts the third boat of the figure at 15 kilometres at 18:00. But the bay ends at 12, and outside there are other currents. *How to notice:* ask of every law where it was measured, and stop there.
 
 ## Your turn
@@ -440,7 +440,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) For $$e^{2t}$$ the left side is 4$$e^{2t}$$, and the right side is (2 + 2)$$e^{2t}$$. For $$e^{-t}$$ the left side is $$e^{-t}$$, and the right side is (−1 + 2)$$e^{-t}$$. Both fit, and since the equation is linear, sums and multiples fit too.
+(a) For $$e^{2t}$$ the left side is 4$$e^{2t}$$, and the right side is (2 + 2)$$e^{2t}$$. For $$e^{-t}$$ the left side is $$e^{-t}$$, and the right side is (−1 + 2)$$e^{-t}$$. Both fit, and since the equation is linear and each of its terms contains y, sums and multiples fit too.
 
 (b) A + B = 3 and 2A − B = 0. Adding them gives 3A = 3, so A = 1 and B = 2.
 
@@ -677,7 +677,7 @@ $$\begin{aligned} y_1 &= 1 - t + \tfrac{t^2}{2} \\[4pt] y_2 &= 1 - t + t^2 - \tf
 
 (c) The rule reacts to y with the factor −1, so L = 1. The first guess is 1, and the path falls from 1 to 0.713. So M = 0.287. For n = 6 the promise is 0.287 · 0.5⁶/720 = 6 · 10⁻⁶, and for n = 7 it is 4 · 10⁻⁷. Seven rounds are enough.
 
-(d) 8 · 10ⁿ/n! must fall below $$10^{-6}$$. At first these numbers grow, up to n = 10. Only with n = 39 is it small enough. It is better to cut the time into 20 pieces of 0.5 and to begin again in each of them, with the value that one has just reached. That is how all practical methods work.
+(d) 8 · 10ⁿ/n! must fall below $$10^{-6}$$. At first these numbers grow, up to n = 10. Only with n = 39 is it small enough. It is better to cut the time into 20 pieces of 0.5 and to begin again in each of them, with the value that one has just reached. That is how nearly all practical methods work.
 
 **Check.** The series of the truth is 1 − t + t² − t³/3 + t⁴/12 − … Each round fixes one more term for good: y₃ is right up to t³, and only its last term is still wrong.
 
@@ -701,7 +701,7 @@ $$\begin{aligned} y_1 &= 1 - t + \tfrac{t^2}{2} \\[4pt] y_2 &= 1 - t + t^2 - \tf
 
 (c) ∂f/∂y = 2 − 2y. In the band y is at least 1.7, so this is at most −1.4. The gap shrinks at least like $$e^{-1.4t}$$. At first it is at most 0.6. So it is below 0.01 after ln 60/1.4 = 2.9 units of time.
 
-(d) All paths become one and the same path, and it swings with the season. The old count no longer matters. If one wants to know how many fish there are, one needs to know the date and not the past.
+(d) All paths that start at 0.3 or higher become one and the same path, and it swings with the season. (From above 2.3 a path falls into the band in the same way. With fewer than 0.3 nothing is promised: just before the bad season very few fish die out in this law.) The old count no longer matters. If one wants to know how many fish there are, one needs to know the date and not the past.
 
 {% include figure.html name="de-band" caption="Three starts. After about four units of time only one curve can be seen." %}
 
@@ -762,7 +762,7 @@ ODE is short for ordinary differential equation. At each crossing the paths are,
 
 $$v(x, t) = \frac{E[g] - x}{1 - t}$$
 
-*Go towards the goal that you may expect, and so fast that you are there in time.* What may it expect? That is Bayes' rule with two bells. The odds for 2 against −2 are $$e^{4tx/(1-t)^2}$$, and the expected goal is
+*Go towards the goal that you may expect, and so fast that you are there in time.* What may it expect? That is Bayes' rule with two bells. A point with the goal g is at the place tg + (1 − t) · noise at the time t. So the points with this goal form a bell around tg with the width 1 − t. The odds are the height of the bell around 2t, divided by the height of the bell around −2t, both taken at x. In the exponent this gives (x + 2t)² − (x − 2t)² = 8tx, divided by 2(1 − t)². So the odds for 2 against −2 are $$e^{4tx/(1-t)^2}$$, and the expected goal is
 
 $$E[g] = 2\cdot\frac{\text{odds} - 1}{\text{odds} + 1}$$
 
@@ -935,6 +935,6 @@ start      -1.20   -0.30   -0.05    0.05    0.30    1.20
 2nd round  -2.00   -2.00   -2.00    2.00    2.00    2.00  in 1 step
 ```
 
-With one step all six points land in the middle. With two steps those near 0 are not there yet, for at half time they still did not know where they belong. With four it is right. After the reflow one step is enough. And look along each line: the order of the points is always kept.
+With one step all six points land in the middle. With two steps those near 0 are not there yet, for at half time they still did not know where they belong. With four it is right. After the reflow one step is enough. And look along each line: no point has overtaken another. But in the first line all six have met at 0, and true paths never meet. That is the fault of the one large step and not of the rule.
 
 </details>

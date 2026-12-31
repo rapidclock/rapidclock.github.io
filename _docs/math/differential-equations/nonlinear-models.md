@@ -95,7 +95,7 @@ $$V = 0.02\,x - 0.7\ln x + 0.12\,y - 0.6\ln y$$
 
 {% include figure.html name="nl-loops" caption="Three paths on the map of fish and sharks. Each of them is a line of equal height of V. The dashed lines go through the point of rest." %}
 
-Food fish first, sharks later: the number of sharks is always about a quarter of a round behind. For small loops the last lesson gives the time of one round, $$2\pi/\sqrt{0.42} = 9.7$$ years.
+Food fish first, sharks later. On a small loop the peak of the sharks comes a quarter of a round after the peak of the fish. On the large loop of the figure it comes sooner, after an eighth. For small loops the last lesson gives the time of one round, $$2\pi/\sqrt{0.42} = 9.7$$ years.
 
 {% include figure.html name="nl-time" caption="The same over time, for the middle path. The sharks are drawn five times as high. Their peak comes when the food fish are already on the way down." %}
 
@@ -111,7 +111,9 @@ $$0 = 0.6 - 0.12\cdot(\text{average of } y)$$
 
 **The average of y is 5, on every loop, large or small.** In the same way the average of x is 35. We cannot write down x(t) and y(t) with the usual functions, and still we know their averages to the last digit.
 
-This is what Volterra needed. The lists of a market show averages, and *fishing moves the averages*, as in Step 2, whatever loop the sea is on.
+This is what Volterra needed: *fishing moves the averages*, as in Step 2, whatever loop the sea is on.
+
+One caution. These two averages belong to the *amounts*. The lists of the market show the *share* of the sharks, and the average of a share is not the share of the averages. On the small loop of the figure the sharks are 12.7 per cent of all fish on average, on the middle one 14, and on the large one nearly 19, although there are 35 and 5 on average each time. So the lists alone cannot prove the law. They only fit it.
 
 ### Step 5: How much of this may one believe?
 
@@ -141,7 +143,7 @@ Later, when many have had it, a contact often meets someone who is safe. Then on
 
 $$s < \frac{1}{R_0}$$
 
-With R₀ = 2.5 it is at s = 0.4. If this many are safe from the beginning, it does not even start. For R₀ = 2.5 one must vaccinate 60 per cent, and not everybody. *The other 40 are protected by their neighbours.* This is called **herd immunity**.
+With R₀ = 2.5 it is at s = 0.4. If no more than these 40 per cent can catch it from the beginning, it does not even start. For R₀ = 2.5 one must vaccinate 60 per cent, and not everybody. *The other 40 are protected by their neighbours.* This is called **herd immunity**.
 
 {% include figure.html name="nl-wave" caption="A wave with R₀ = 2.5 in which people are infectious for ten days. The number of ill people turns exactly when the share of those who can still catch it falls through 0.4." %}
 
@@ -216,7 +218,7 @@ Regular spraying kills the share 0.3 per month of both.
 
 *Pest resistant:* x′ = x(0.9 − 0.3y) and y′ = y(0.06x − 0.9). So $$x^*$$ = 15 and $$y^*$$ = 3. More pests again, and the poison does nothing at all for the farmer.
 
-**Close.** None of the three helps. The reason is each time in the *second* law: how many pests there are is decided by what the ladybirds need. Does more poison help? Up to h = 0.9 it makes things worse, with $$x^*$$ up to 25. Above 0.9 the pest dies out, and so do the ladybirds. From then on one has to spray for ever, for after the first pause there is nobody left to eat the pest.
+**Close.** None of the three helps. The reason is each time in the *second* law: how many pests there are is decided by what the ladybirds need. Does more poison help? Up to h = 0.9 it makes things worse, with $$x^*$$ up to 25. Above 0.9 the pest dies out, and so do the ladybirds. From then on one has to spray for ever. For a few pests always survive or come over from the neighbour, and after the first pause there is nobody left to eat them.
 
 *What does the model leave out?* It speaks about averages over many months. In the week after the spraying the farmer sees dead insects, and is content. That is why the mistake was repeated so often. *A short look and a long look give opposite answers.*
 
@@ -248,6 +250,8 @@ At the beginning s = 1, so i′ = (β − γ)i, and i grows like $$e^{(\beta - \
 
 It turns at 763/3.7 = 206 boys who can still catch it. The peak is 1 − (1 + ln 3.7)/3.7 = 1 − 2.308/3.7 = 0.376 of the school, that is 287 boys. *The table has 298 on day 5.* We put in the first four days only, and out comes the height of the peak. That is a good sign for the law.
 
+But look back at (a). There we said s = 1, and on day 4 that is no longer true. If the law runs with β = 1.48, it has only 145 boys in bed on day 4, and not 225. A β of 1.6 comes closer to the table, with 195 on day 4. Then the peak is 309. So 1.48 is a little too small, but the height of the peak hardly depends on it.
+
 </details>
 
 <details class="check" markdown="1">
@@ -275,7 +279,7 @@ The model has 742, the school had 512. Some possible reasons: boys who caught it
 
 **Answer:** (a) 1.08 a day, β = 1.48, R₀ = 3.7. (b) At 206; 287 at the peak, and the table has 298. (c) About 21. (d) 742 against 512: hidden cases, immunity, separate groups. (e) 557.
 
-{% include figure.html name="nl-school" caption="The flu in the school. Dots: boys in bed. Line: the law with β = 1.48 and γ = 0.4 and three boys at the start. The rise and the peak fit. At the end the school was well again more quickly than the law says." %}
+{% include figure.html name="nl-school" caption="The flu in the school. Dots: boys in bed. Line: the law with β = 1.48 and γ = 0.4 and three boys at the start. The first three days and the height of the peak fit. On days 4 and 5 the law is late, for β is a little too small. At the end the school was well again more quickly than the law says." %}
 
 ### Example 3: Off the usual path. The wave that was beaten
 
@@ -351,7 +355,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 - (a) A person is infectious for 5 days and would infect 0.6 people a day. Find R₀, the growth rate at the beginning, the doubling time and the share that must be safe.
 - (b) The number of cases doubles every 3 days, and people are infectious for 6 days. Find R₀.
-- (c) R₀ is 1.25. How many per cent of the town are infected in the end? (Start walking from 0.6, or you need many steps.)
+- (c) R₀ is 1.25. How many per cent of the town are infected in the end? (Walking is slow here, for each step closes only a fifth of the gap. Try values instead: if you put in 0.6, the right side is larger than 0.6. If you put in 0.65, it is smaller.)
 - (d) A disease with R₀ = 0.9 is brought in by 200 travellers. How many people have it in the end, all together? (*Hint:* 200 infect 180, and these infect 162.)
 
 <details class="check" markdown="1">
@@ -383,7 +387,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (a) 0.0498, 0.0578, 0.0592, 0.0595, 0.0595. So 94 per cent are infected.
 
-(b) Nobody is infected. It is the state before the first case. For R₀ < 1 it is the only one. For R₀ > 1 it is unstable: one case is enough to leave it.
+(b) Nobody is infected. It is the state before the first case. For R₀ ≤ 1 it is the only one. For R₀ > 1 it is unstable: one case is enough to leave it.
 
 (c) $$1 - z = e^{-R_0z} \approx 1 - R_0z + R_0^2z^2/2$$. So (R₀ − 1)z = R₀²z²/2 and z = 2(R₀ − 1)/R₀² ≈ 2ε. For ε = 0.05 it says 10 per cent, or 2 · 0.05/1.1025 = 9.1 with the finer formula. The exact value lies between them.
 
@@ -400,7 +404,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 - (a) Everybody has half as many contacts.
 - (b) A medicine halves the time in which one is infectious.
 - (c) Half of the people are vaccinated.
-- (d) A test finds the ill after 2 days, and from then on they infect nobody.
+- (d) A test finds the ill early. With it they infect others for only 2 days on average, not for 10.
 
 For each one find R and the growth rate per day. Which of them stop the wave? Which slow it down most?
 
@@ -605,7 +609,7 @@ $$s' = \nu - \beta\,s\,i - \nu\,s \qquad i' = \beta\,s\,i - \gamma\,i$$
 
 (d) A push at regular times: school holidays. When school begins, the children meet again. A push once a year, and an own swing of between two and three years: the disease falls in step with every second push. (And in small towns chance gives new kicks.)
 
-(e) Of the ν newborn, only 0.3ν can catch it. The state behaves like R = 0.3 · 15 = 4.5: D = νγ(4.5 − 1) = 1.3, and the swing takes 2π/√1.3 = 5.5 years. During the pause those who are not vaccinated pile up. *A quiet time after a vaccination that is too weak is only a longer breath.*
+(e) Of the ν newborn, only 0.3ν can catch it. So 0.3ν stands in place of the first ν, and nothing else changes. $$s^*$$ is still 1/15. From s′ = 0 comes $$\beta i^*$$ = 0.3ν/$$s^*$$ − ν = ν(0.3 · 15 − 1). In (b) there was 15 at this place, now it is 4.5. So D = νγ(4.5 − 1) = 1.3, and the swing takes 2π/√1.3 = 5.5 years. During the pause those who are not vaccinated pile up. *A quiet time after a vaccination that is too weak is only a longer breath.*
 
 **Check.** For the friction: half of T is 0.107.
 
@@ -650,7 +654,7 @@ $$s' = \nu - \beta\,s\,i - \nu\,s \qquad i' = \beta\,s\,i - \gamma\,i$$
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) There are zN who were ill, and each misses this person with the chance 1 − R₀/N. All of them: $$(1 - R_0/N)^{zN}$$, and this goes to $$e^{-R_0z}$$. The share of those who escape is 1 − z. So $$1 - z = e^{-R_0z}$$, the equation of Step 7. (It is also the one of the town in lesson 11.3.)
+(a) There are zN who were ill, and each misses this person with the chance 1 − R₀/N. All of them: $$(1 - R_0/N)^{zN}$$, and this goes to $$e^{-R_0z}$$. The share of those who escape is 1 − z. So $$1 - z = e^{-R_0z}$$, the equation of Step 7. (In the paper of lesson 11.3 the size of the large group in a town came from an equation of the same kind: a share stands on both sides, and one walks to it.)
 
 (b) They infect the same number in the end. Only the speed is different.
 
@@ -727,7 +731,7 @@ The second term is new. One does not "get well" by itself, but by calling somebo
 
 </details>
 
-Part (d) is the most beautiful line of the paper. *Whoever pays for m calls per computer leaves out e to the minus m of them, no matter how clever the rule is.* A better rule can only be quicker. (The authors show it by chance, as in Problem 12. And they find a way around it: if the computers *ask* for news instead of telling it, far fewer are left out.)
+Part (d) is the most beautiful line of the paper. *Whoever pays for m calls per computer leaves out e to the minus m of them, no matter how clever the rule for giving up is.* A better rule can only be quicker. This holds as long as each call goes to somebody drawn by lot, for only then is the share of useful calls equal to s. (The authors show it by chance, as in Problem 12. And they find a way around it: if the computers *ask* for news instead of telling it, far fewer are left out.)
 
 **What came out.** They let 1,000 computers play it. Here are two of their tables. In the first a computer counts its useless calls and gives up at k. In the second it throws a coin after *each* call and gives up with the chance 1/k.
 
@@ -747,7 +751,7 @@ One method of the paper, the comparing of whole books with a cleverly chosen par
 
 **Read closely.** Three things.
 
-First, *a rule that is not written down.* If you program the counter as the text says ("… we lose interest only after k unnecessary contacts"), you get 0.048 for k = 2, and not 0.037. Try something: after each *useful* call the counter goes back to 0. Now the program gives 0.036, 0.010, 0.0037 and 0.0013, and the calls fit as well: 3.30, 4.54, 5.64, 6.68. So this is what they must have done. In the paper it stands only in the small print under Table 3, and there it is about another method. *When a table does not come out, look for a rule that the authors thought too obvious to write down.*
+First, *a rule that is not written down.* If you program the counter as the text says ("… we lose interest only after k unnecessary contacts"), you get 0.048 for k = 2, and not 0.037. Try something: after each *useful* call the counter goes back to 0. Now the program gives 0.036, 0.010, 0.0037 and 0.0013, and the calls fit as well: 3.30, 4.54, 5.64, 6.68. So this is very probably what they did. (It is no proof. Another unwritten rule could give the same numbers.) In the paper it stands only in the small print under Table 3, and there it is about another method. *When a table does not come out, look for a rule that the authors thought too obvious to write down.*
 
 Second, they say what they cannot prove. $$s = e^{-m}$$ needs m to be nearly the same in each run. This is "… a fact that we have observed empirically, but have not proven". Sentences like this one make a paper trustworthy.
 
