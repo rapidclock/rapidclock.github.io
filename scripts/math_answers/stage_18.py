@@ -485,3 +485,145 @@ def _(a):
     a("paper, the wrong sign", _near([v.real for v in wrong], [1, 0.125, 0.25, 0.5], 1e-9), says="1, 0.125, 0.25, 0.5")
     a("paper, no numerator", _all([(16 / 15, "1.067"), (8 / 15, "0.533"), (0.999**1000, "0.368"), (1 / (1 - 0.999**1000), "1.58")]), says="The tail bites the head")
     a("paper, the sizes", 64 * 64 * 16384 == 67108864 and 128 * 128 == 16384 and len(str(int(2 ** (256 / 3)))) == 26, says="a number with 26 digits")
+
+
+# ----- 18.6 Taylor and Laurent series -----
+
+
+def _planets(n):
+    """The list of y = e cos y up to e^n."""
+    y, c, s = [0.0] * (n + 1), [1.0] + [0.0] * n, [0.0] * (n + 1)
+    for m in range(1, n + 1):
+        y[m] = c[m - 1]
+        c[m] = -sum(s[m - 1 - k] * (k + 1) * y[k + 1] for k in range(m)) / m
+        s[m] = sum(c[m - 1 - k] * (k + 1) * y[k + 1] for k in range(m)) / m
+    return y
+
+
+def _ahead(e, start=0.5):
+    """The true lead: y = e cos y, by Newton's method."""
+    y = start
+    for _ in range(80):
+        y -= (y - e * cmath.cos(y)) / (1 + e * cmath.sin(y))
+    return y
+
+
+def _read(f, r, n, places=720, b=0.0):
+    """The number at the power n of the list of f, read off the ring with the radius r round b."""
+    return sum(f(b + z) / z**n for z in _spots(places, r)) / places
+
+
+def _times(a, b):
+    """The product of two lists, cut off at the shorter length."""
+    n = min(len(a), len(b))
+    return [sum(a[j] * b[k - j] for j in range(k + 1)) for k in range(n)]
+
+
+@page(S + "taylor-and-laurent-series/")
+def _(a):
+    pi, e = math.pi, cmath.exp
+    c = _planets(121)
+    part = lambda ecc, terms: sum(c[k] * ecc**k for k in range(2 * terms))  # noqa: E731
+    a("the list", _near(c[1:10:2], [1, -1 / 2, 13 / 24, -541 / 720, 9509 / 8064], 1e-12), says="\\frac{541\\,e^7}{720}")
+    rows = {1: (0.200, 0.500, 0.700), 2: (0.196, 0.438, 0.529), 3: (0.196, 0.454, 0.620), 6: (0.196, 0.450, 0.566), 14: (0.196, 0.450, 0.572), 30: (0.196, 0.450, 0.561), 60: (0.196, 0.450, 0.369)}
+    a("the table of the clock", all(_near([part(v, n) for v in (0.2, 0.5, 0.7)], row, 0.00055) for n, row in rows.items()) and _near([_ahead(v).real for v in (0.2, 0.5, 0.7, 1)], [0.196, 0.450, 0.584, 0.739], 0.0005), says="| 60 | 0.196 | 0.450 | 0.369 |")
+    a("Halley", close(part(0.967, 30) / 1e6, -5.6, rel=0.01), says="thirty terms give a lead of −5.6 million")
+    t = 1.2
+    for _ in range(60):
+        t = 1 / math.tanh(t)
+    rho = t / math.cosh(t)
+    y0 = 1j * t
+    a("step 2, the nail", _all([(t, "1.1997"), (rho, "0.6627")]) and _same(cmath.cos(y0) + y0 * cmath.sin(y0), 0) and _same(y0 / cmath.cos(y0), 1j * rho), says="**The nail sits at an eccentricity of 0.6627i.**")
+    ez2 = lambda z: e(z) / z**2  # noqa: E731
+    a("step 3, both directions", all(_same(_read(ez2, r, n), 1 / math.factorial(n + 2) if n > -3 else 0, 1e-9) for r in (0.5, 2) for n in range(-4, 4)), says="By hand you hardly ever need the integral.")
+    echo = lambda z: 1 / (1 + 2 * z)  # noqa: E731
+    a("step 3, the echo", _near([_read(echo, 0.3, n) for n in (0, 1, 2)], [1, -2, 4]) and _near([_read(echo, 1, n) for n in (0, -1, -2)], [0, 0.5, -0.25]), says="**A list has an address.**")
+    a("step 4, the storm", all(_same(_read(lambda z: e(1 / z), 0.7, -n), 1 / math.factorial(n), 1e-9) for n in range(6)) and _same(_read(lambda z: cmath.sin(z) / z, 0.7, 0), 1) and _same(_read(lambda z: cmath.sin(z) / z, 0.7, -1), 0), says="it is like a storm")
+    M, r, q = math.exp(2), 2, 1.2
+    left = [abs(e(q * 1j) - sum((q * 1j) ** n / math.factorial(n) for n in range(N))) for N in range(1, 12)]
+    a("the guarantee", all(v <= M * r / (r - q) * (q / r) ** (N + 1) for N, v in enumerate(left)) and all(1 / math.factorial(n) <= M / r**n for n in range(20)), says="*And it is a guarantee that you can calculate.*")
+
+    ways = [1]
+    for n in range(1, 19):
+        ways.append(sum(math.comb(n, k) * ways[n - k] for k in range(1, n + 1)))
+    ln2 = math.log(2)
+    guess = lambda n: math.factorial(n) / (2 * ln2 ** (n + 1))  # noqa: E731
+    a("example 1, races", ways[:6] == [1, 1, 3, 13, 75, 541] and ways[10] == 102247563 and _all([(guess(1), "1.04"), (guess(2), "3.003"), (guess(3), "12.996"), (guess(4), "74.999"), (guess(5), "541.002"), (guess(10), "102247563.005"), (math.hypot(ln2, 2 * pi), "6.32")]), says="| 10 | 102,247,563.005 | 102,247,563 |")
+    pair = lambda n: 2 * (math.factorial(n) * (0.5 / complex(ln2, 2 * pi) ** (n + 1)).real)  # noqa: E731
+    a("example 1, sixteen", all(abs(pair(n)) < 0.5 for n in range(1, 17)) and abs(pair(17)) > 0.5, says="Up to sixteen runners rounding gives the exact number.")
+    house = lambda z: 20 / (2.5 - z - 1 / z)  # noqa: E731
+    warm = [_read(house, 1, n).real for n in range(-4, 5)]
+    a("example 2, the houses", _near(warm[4:8], [13.3, 6.7, 3.3, 1.7], 0.05) and close(warm[3], warm[5]) and _near([_read(house, 0.3, n) for n in range(4)], [0, -20, -50, -105], 1e-6) and close(house(1).real, 40) and _same(house(0.4j), 20 / 3 / (0.4j - 0.5) - 80 / 3 / (0.4j - 2)), says="**Answer:** 13.3, 6.7, 3.3 and 1.7 degrees.")
+    a("example 2, Kerry's own loss", close(50 * 40 / 3, 666.7, rel=1e-4), says="only 667 leave through")
+    terms = [c[k] * 0.7**k for k in range(1, 61, 2)]
+    a("example 3, the terms", _near(terms[:7], [0.700, -0.1715, 0.091, -0.062, 0.048, -0.039, 0.034], 0.00055) and min(range(30), key=lambda k: abs(terms[k])) == 13 and _all([(abs(terms[13]), "0.0248"), ((0.7 / rho) ** 2, "1.116")]) and _near([part(0.7, 13), part(0.7, 14)], [0.596, 0.572], 0.0005), says="The terms never get below 0.0248.")
+    a("example 3, the factors", _near([abs(v / u) for u, v in zip(terms[:6], terms[1:7])], [0.25, 0.53, 0.68, 0.77, 0.83, 0.87], 0.0051), says="A healthy list has factors that settle somewhere *below* 1.")
+    step = [2 * rho if k % 2 else 0.0 for k in range(24)]
+    fresh = [0.0] * 24
+    for number in reversed(c[:24]):
+        fresh = _times(fresh, step)
+        fresh[0] += number
+    s = lambda ecc: (math.hypot(rho, ecc) - rho) / ecc  # noqa: E731
+    new = lambda ecc, n: sum(fresh[k] * s(ecc) ** k for k in range(2 * n))  # noqa: E731
+    a("example 3, the new list", _near(fresh[1:10:2], [1.3255, 0.1611, 0.0485, 0.0190, 0.0084], 6e-5) and _all([(s(0.7), "0.4303")]) and _near([new(0.7, n) for n in (1, 2, 3, 4)], [0.5704, 0.5832, 0.5839, 0.5840], 6e-5) and _near([new(0.967, n) for n in (1, 2, 3, 4)], [0.698, 0.722, 0.724, 0.724], 0.0006) and _near([_ahead(0.7), _ahead(0.967)], [0.5840, 0.7243], 6e-5), says="| true | 0.5840 | 0.724 |")
+    a("example 3, cut", all(abs(_ahead(ecc) - sum(fresh[k] * s(ecc) ** k for k in range(24))) < 0.02 for ecc in (1, 1.5, 2)), says="Every orbit is now inside the disc.")
+
+    q1 = lambda z: 1 / (z * z - 2 * z + 10)  # noqa: E731
+    bern = lambda z: z / (e(z) - 1)  # noqa: E731
+    a(1, all(abs(z * z - 2 * z + 10) < 1e-12 for z in (1 + 3j, 1 - 3j)) and _all([(abs(1 + 3j), "3.16"), (abs(2j + 1), "2.24"), (4 * pi * pi, "39.5")]) and _same(_read(q1, 1.5, 3), _read(q1, 3.0, 3), 1e-9) and _same(_read(bern, 3, 4), -1 / 720, 1e-12) and _same(_read(bern, 3, 6), 1 / 30240, 1e-12) and 30240 / 720 == 42, says="(a) 3.16. (b) 3. (c) π/2. (d) 2π. (e) 2.24.")
+    kinds = {
+        1: (lambda z: (e(z) - 1) / z, {0: 1, 1: 1 / 2, 2: 1 / 6, -1: 0, -2: 0}),
+        2: (lambda z: cmath.cos(z) / z**3, {-3: 1, -1: -1 / 2, 1: 1 / 24, -4: 0, -2: 0}),
+        3: (lambda z: z * z * e(1 / z), {2: 1, 1: 1, 0: 1 / 2, -1: 1 / 6, -2: 1 / 24}),
+        4: (lambda z: (z - cmath.sin(z)) / z**5, {-2: 1 / 6, 0: -1 / 120, -1: 0, -3: 0, -5: 0}),
+    }
+    a(2, all(_same(_read(f, 0.8, n), v, 1e-9) for f, row in kinds.values() for n, v in row.items()), says="(a) nothing, 0. (b) pole of order 3, −πi. (c) essential, πi/3. (d) pole of order 2, 0.")
+    f3 = lambda z: 5 / ((z - 1) * (z + 4))  # noqa: E731
+    a(3, _near([_read(f3, 0.5, n) for n in (0, 1, 2)], [-5 / 4, -15 / 16, -65 / 64]) and _near([_read(f3, 2, n) for n in (-3, -2, -1, 0, 1, 2)], [1, 1, 1, -1 / 4, 1 / 16, -1 / 64]) and _near([_read(f3, 6, n) for n in (-1, -2, -3, -4)], [0, 5, -15, 65], 1e-6) and _all([(f3(2), "0.8333")]), says="(a) 1/(z − 1) − 1/(z + 4). (b) −5/4 − 15z/16 − 65z²/64. (c), (d) see above. (e) 0.8333. (f) 0, 2πi, 0.")
+    cot = lambda z: 1 / cmath.tan(z)  # noqa: E731
+    a(4, _near([_read(cot, 1, n) for n in (-1, 1, 3)], [1, -1 / 3, -1 / 45]) and _near([_read(lambda z: 1 / cmath.sin(z), 1, n) for n in (-1, 1, 3)], [1, 1 / 6, 7 / 360]) and _all([(2 - 1 / 6 - 1 / 360, "1.8306"), (cot(0.5).real, "1.8305")]), says="(a) 1/z + z/6 + 7z³/360. (b) 1/z − z/3 − z³/45. (c) 0 < size of z < π. (d) 1.8306 against 1.8305.")
+    a(5, all(abs(math.sin(pi * n)) < 1e-12 and abs(math.sin(pi / (1 / n))) < 1e-12 for n in range(1, 9)) and 1j**2 == -1, says="True, false, false, true, false.")
+    size = lambda ecc, n: 0.8 / n**1.5 * (ecc / 0.6627) ** n  # noqa: E731
+    first = lambda ecc: next(n for n in range(1, 999, 2) if size(ecc, n) < 1e-4)  # noqa: E731
+    lead = lambda M, ecc: abs(ecc * cmath.cos(M + ecc * 0))  # noqa: E731
+    a(6, first(0.44) == 13 and first(0.65) == 105 and min(range(1, 99, 2), key=lambda n: size(0.7, n)) == 27 and _all([(math.hypot(0.317, 0.609), "0.687"), (math.hypot(0.803, 0.275), "0.849"), (size(0.44, 11) * 1e4, "2.4"), (size(0.44, 13) * 1e4, "0.8")]) and lead(0, 1) == 1, says="(a) The first four. (b) n = 13 and n = 105, 7 and 53 terms. (c) n = 27. (d) 0.687. (e) It fails later, before M = 1.")
+
+    def _brink(M, E):
+        """Where 1 = ecc cos E and M = E - ecc sin E hold together, near E."""
+        for _ in range(60):
+            E += (E - cmath.tan(E) - M) / cmath.tan(E) ** 2
+        return 1 / cmath.cos(E)
+
+    a("problem 6, the nails at other times", _same(_brink(1, 1.17 + 1.14j), 0.317 + 0.609j, 0.0006) and _same(_brink(0.2, 0.505 + 0.724j), 0.803 + 0.275j, 0.0006) and _same(_brink(pi / 2, 1.57 + 1.2j), 1j * rho, 1e-6), says="A quarter of the year is the worst time.")
+    lam = 0.021 * 0.979**2
+    a(7, [math.comb(3 * n - 2, n - 1) // n for n in range(1, 7)] == [1, 2, 7, 30, 143, 728] and close(max(x * (1 - x) ** 2 for x in [k / 3000 for k in range(3001)]), 4 / 27) and _all([(4 / 27, "0.148"), (0.75 / (728 / 143), "0.147"), (lam, "0.02013"), (5 * math.sqrt(4 / 27 / lam), "13.6"), (0.02086 * 0.97914**2, "0.0200")]), says="(a) 2 and 7. (b) 4/27 = 0.148. (c) It snaps. (d) 0.147. (e) 13.6 volts. (f) Only Rune's nail can be reached.")
+    chi = [1, 6, 30, 150, 726, 3510, 16710, 79494, 375174, 1769686]
+    r = [0] + [chi[n] / chi[n - 1] for n in range(1, 10)]
+    back = lambda n: (n * r[n] - (n - 2) * r[n - 2]) / 2  # noqa: E731
+    mean = (back(8) + back(9)) / 2
+    a(8, _all([(r[6], "4.7607"), (r[7], "4.7573"), (r[8], "4.7195"), (r[9], "4.7170"), (1 / r[9], "0.212"), (back(8), "4.596"), (back(9), "4.576"), (1 / mean, "0.2181"), (1 / math.atanh(1 / mean), "4.51"), (1 + 9 * (r[9] / mean - 1), "1.26")]) and abs(1 / mean / 0.218094 - 1) < 1 / 3000, says="(a) On the positive line, the temperature of the magnet's birth. (b) About 0.212. (c) 4.596 and 4.576. (d) A second nail at −R. (e) 0.2181, 4.51 J/k. (f) About 1.26.")
+    fold = [1]
+    for n in range(1, 101):
+        fold.append(fold[n - 1] + sum((fold[k] - (k == 0)) * fold[n - 2 - k] for k in range(n - 1)))
+    big = 1.104 * 2.618**100 / 1000
+    a(9, fold[:9] == [1, 1, 1, 2, 4, 8, 17, 37, 82] and close(fold[100] / big, 1, rel=0.03) and _all([(big / 1e38, "6.9"), ((3 - math.sqrt(5)) / 2, "0.382"), (big / 1e9 / 3.156e7 / 1e22, "2")]), says="(a) 2 and 4. (b) See above. (c) 0.382 is the nearest. (d) 2.618; 6.9 · 10³⁸ ways, 2 · 10²² years. (e) By building it from the best shorter pieces.")
+    a(10, _all([(math.exp(-75) * 1e33, "2.7"), (math.exp(75) * 1e-3 / 1e29, "3.7"), (math.exp(75) * 1e-3 / 3.156e7 / 1e22, "1"), (math.exp(-250 / 19) * 1e6, "2")]) and 6 * 2e-6 * (7.5 / 9) ** 510 < 1e-45 and close(9 / 1.5, 6), says="(a) 2.7 · 10⁻³³, some 10²² years. (b) Only zeros. (c) Essential; 0, infinity, turning. (d) R = 10, yes, no. (e) 1/F; the slope of ln I over 1/F.")
+    d = lambda z: pi / cmath.tan(pi * z) - 1 / z - sum(2 * z / (z * z - n * n) for n in range(1, 20001))  # noqa: E731
+    a(11, all(abs(d(z)) < 5e-4 for z in (0.3, 0.4 + 1j, 2.5 + 0.5j)) and close(sum(1 / n**2 for n in range(1, 11)), 1.550, abs_=5e-4) and close(sum(1 / n**4 for n in range(1, 2000)), pi**4 / 90, rel=1e-8) and close(1.550 + 0.095, pi**2 / 6, abs_=5e-4), says="(b) d is 0. (d) π²/6 and π⁴/90. (e) No.")
+    z5 = lambda k: 1 / complex(math.log(5), 2 * pi * k)  # noqa: E731
+    a(12, all(_same(e(1 / z5(k)), 5, 1e-9) and _same(e(1 / (-1j / (pi * (2 * k + 1)))), -1, 1e-9) for k in (-3, 0, 1, 50)) and _all([(abs(z5(1)), "0.154"), (abs(z5(100)), "0.0016"), (abs(z5(0)), "0.6213")]), says="(a) z = 1/(ln 5 + 2πik); 0.154 and 0.0016. (b) −i/(π(2k + 1)). (c) An exponential is never 0. (d) See above. (e) No.")
+    wall = lambda z: sum(z ** (2**k) for k in range(16))  # noqa: E731
+    a(13, _same(wall(0.6j), 0.6j + wall(-0.36), 1e-9) and abs(wall(0.999)) > 5.9 and 0.999**512 > 0.59 and _near([_read(lambda z: 1 / (1 - z), 1.2, n, b=-0.5) for n in (0, 1, 2)], [2 / 3, 4 / 9, 8 / 27]) and close(sum((2 / 3) ** (n + 1) * (-1) ** n for n in range(99)), 0.4), says="(a) 1. (b), (c) It grows without limit. (d) At all roots of 1 of the orders 2, 4, 8, …; no gap. (e) 1.5; 0.4.")
+
+    a("the paper, the table", _near([500, 1 / math.sqrt(pi * 500), -1 / (2 * math.sqrt(pi * 500**3))], [math.comb(500, 1), math.comb(1000, 500) / 4**500, -math.comb(1000, 500) / 4**500 / 999], 1e-4), says="| √(1 − z) | −1/(2√(πn³)) |")
+    rings = [1, 0, 0]
+    for n in range(3, 11):
+        rings.append((n - 1) * rings[n - 1] + math.comb(n - 1, 2) * rings[n - 3])
+    level = math.exp(-0.75) / math.sqrt(10 * pi)
+    a("the paper, the playground", rings[10] == 286884 and _all([(math.exp(-0.75), "0.472"), (level, "0.0843"), (rings[10] / 3628800, "0.0791"), (level * (1 - 5 / 80), "0.0790")]), says="it is 0.0791")
+    line = lambda n: math.sqrt(2 / pi) / n**1.5 / rho**n  # noqa: E731
+    a("the paper, the planets", _all([(line(7), "0.767"), (541 / 720, "0.751"), (line(13), "3.58"), (c[13], "3.54"), (math.sqrt(2 / pi), "0.80")]) and _same(_ahead(1j * rho * 0.999, 1.1j) - y0, -1j * math.sqrt(2 * 0.001), 0.001), says="For n = 7 it is 0.767 against 0.751.")
+    F = lambda u: sum(0.5 / math.cosh(2**j * u) for j in range(12) if 2**j * u < 700)  # noqa: E731
+    a("the paper, a test", all(close(F(u) - F(2 * u), 0.5 / math.cosh(u), abs_=1e-9) and abs(0.5 / math.cosh(u) - 0.5 + u * u / 4) < u**4 for u in (0.2, 0.4)), says="*It does not fit.*")
+    tail = lambda x: sum(math.exp(-v) / v * 0.004 for v in [x + 0.004 * (k + 0.5) for k in range(4000)])  # noqa: E731
+    a("the paper, the longest cycle", close(sum((1 - math.exp(-tail(0.05 * (k + 0.5)))) * 0.05 for k in range(160)), 0.624, abs_=0.002), says="With the dt in its place G is 0.624.")

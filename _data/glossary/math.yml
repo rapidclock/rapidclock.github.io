@@ -837,6 +837,10 @@
 - term: "escape speed"
   home: /math/limits-and-continuity/limits-at-infinity-and-infinite-limits/
   definition: "The smallest speed at which a body that is thrown upwards never falls back. At the surface of the Earth it is about 11.2 km/s."
+- term: "essential singularity"
+  also: ["essential singularities"]
+  home: /math/complex-analysis/taylor-and-laurent-series/
+  definition: "A singularity whose Laurent series has endlessly many negative powers, such as 0 for e to the power 1/z. In every small disc round it the function comes near to every value."
 - term: "estimator"
   also: ["estimators"]
   home: /math/probability-and-statistics/estimating-parameters/
@@ -1202,6 +1206,9 @@
 - term: "identity matrix"
   home: /math/linear-algebra/matrices-as-machines/
   definition: "The square matrix with 1 on the diagonal from the upper left to the lower right and 0 elsewhere. It leaves every vector as it is, and it is written I."
+- term: "identity theorem"
+  home: /math/complex-analysis/taylor-and-laurent-series/
+  definition: "Two functions of a complex variable that have a slope in a connected region and agree on a short piece of road there agree in the whole region. So there is only one way to continue such a function."
 - term: "if and only if"
   home: /math/reading-and-reasoning/statements/
   definition: "Each of the two statements follows from the other. They are true together or false together."
@@ -1394,6 +1401,10 @@
 - term: "Laplacian"
   home: /math/vector-calculus/divergence-curl-and-the-laplacian/
   definition: "The divergence of the gradient of a height, V_xx + V_yy (+ V_zz), written ∇²V. It says how much higher the neighbours of a place are on average than the place itself."
+- term: "Laurent series"
+  also: ["Laurent expansion"]
+  home: /math/complex-analysis/taylor-and-laurent-series/
+  definition: "A power series that also has negative powers: … + c₋₂/z² + c₋₁/z + c₀ + c₁z + … It gives a function in the whole ring between two singularities."
 - term: "law of large numbers"
   home: /math/probability-and-statistics/the-law-of-large-numbers-and-the-central-limit-theorem/
   definition: "The average of more and more independent values from the same source comes as near to the true average as you like, with a chance that goes to 1. Early luck is not paid back, only outnumbered."

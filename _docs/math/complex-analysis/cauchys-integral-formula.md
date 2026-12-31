@@ -8,7 +8,7 @@ prereqs:
   - /math/complex-analysis/cauchys-theorem/
   - /math/complex-analysis/analytic-functions-as-maps/
 next:
-  - /math/complex-analysis/
+  - /math/complex-analysis/taylor-and-laurent-series/
 ---
 
 ## The problem

@@ -2003,6 +2003,123 @@ function rim(p) {
 }
 /* end of rim */
 
+/* A list read off a ring: where in the plane does it give back the function? */
+function nails(p) {
+  const mul = ([a, b], [c, d]) => [a * c - b * d, a * d + b * c];
+  const inv = ([a, b]) => { const q = a * a + b * b || 1e-30; return [a / q, -b / q]; };
+  const add = ([a, b], [c, d]) => [a + c, b + d];
+  const scale = ([a, b], s) => [a * s, b * s];
+  const exp = ([a, b]) => { const s = Math.exp(Math.min(a, 300)); return [s * Math.cos(b), s * Math.sin(b)]; };
+  const cosine = ([a, b]) => [Math.cos(a) * Math.cosh(b), -Math.sin(a) * Math.sinh(b)];
+  const sine = ([a, b]) => [Math.sin(a) * Math.cosh(b), Math.cos(a) * Math.sinh(b)];
+  const cases = {
+    hill: { at: [[0, 1], [0, -1]], f: (z) => inv(add([1, 0], mul(z, z))) },
+    planet: { at: [[0, 0.66274], [0, -0.66274]], turn: true, f: (z) => {
+      /* walk from 0 to z and keep y = z cos y true on the way */
+      let y = [0, 0];
+      for (let k = 1; k <= 14; k += 1) {
+        const e = scale(z, k / 14);
+        for (let j = 0; j < 3; j += 1) {
+          const miss = add(y, scale(mul(e, cosine(y)), -1));
+          y = add(y, scale(mul(miss, inv(add([1, 0], mul(e, sine(y))))), -1));
+        }
+      }
+      return y;
+    } },
+    race: { at: [[Math.LN2, 0]], f: (z) => inv(add([2, 0], scale(exp(z), -1))) },
+    houses: { at: [[0.5, 0], [2, 0]], f: (z) => inv(add([2.5, 0], scale(add(z, inv(z)), -1))) },
+    pole: { at: [[0, 0]], f: (z) => mul(exp(z), inv(mul(z, z))) },
+    storm: { at: [[0, 0]], f: (z) => exp(inv(z)) },
+  };
+  const it = cases[p.which] || cases.hill;
+  const b = [num(p.middle, 0, -1.5, 1.5), 0];
+  const r = num(p.radius, 0.5, 0.1, 3);
+  const many = Math.round(num(p.terms, 4, 1, 30));
+  const [cx, cy, s] = [290, 192, 78];
+  const prims = [];
+  const path = (id, points, tone, width, extra) => prims.push({ k: "path", id, points, state: tone, width, ...extra });
+  const circle = (id, size, tone, width, extra) => path(id, Array.from({ length: 90 }, (_, k) => [cx + s * b[0] + s * size * Math.cos((Math.PI * k) / 45), cy + s * size * Math.sin((Math.PI * k) / 45)]), tone, width, { closed: true, ...extra });
+  const far = it.at.map(([x, y]) => Math.hypot(x - b[0], y));
+  const inside = far.filter((d) => d < r);
+  const outside = far.filter((d) => d >= r);
+  const over = far.some((d) => Math.abs(d - r) < 0.03);
+  const lost = it.turn && inside.length > 0;
+  /* the numbers of the list, each times r to its power */
+  const list = [];
+  if (!over && !lost) {
+    const places = 512;
+    const spots = Array.from({ length: places }, (_, k) => [Math.cos((2 * Math.PI * k) / places), Math.sin((2 * Math.PI * k) / places)]);
+    const values = spots.map((w) => it.f(add(b, scale(w, r))));
+    for (let n = -many; n <= many; n += 1) {
+      let [u, v] = [0, 0];
+      for (let k = 0; k < places; k += 1) {
+        const w = spots[(((-n * k) % places) + places) % places];
+        const q = mul(values[k], w);
+        u += q[0];
+        v += q[1];
+      }
+      list.push([u / places, v / places]);
+    }
+    const size = Math.max(...list.map(([u, v]) => Math.hypot(u, v)));
+    for (const c of list) if (Math.hypot(c[0], c[1]) < 1e-13 * size) { c[0] = 0; c[1] = 0; }
+    const sum = (z) => {
+      const w = scale(add(z, scale(b, -1)), 1 / r);
+      const back = inv(w);
+      let up = [0, 0];
+      let down = [0, 0];
+      for (let n = many; n >= 0; n -= 1) up = add(mul(up, w), list[many + n]);
+      for (let n = many; n >= 1; n -= 1) down = mul(add(down, list[many - n]), back);
+      return add(up, down);
+    };
+    const cell = 12;
+    for (let j = 0; j < 32; j += 1) {
+      let start = -1;
+      for (let i = 0; i <= 47; i += 1) {
+        const z = [(8 + cell * (i + 0.5) - cx) / s, (cy - (4 + cell * (j + 0.5))) / s];
+        const true_ = it.f(z);
+        const got = sum(z);
+        const good = i < 47 && Math.hypot(got[0] - true_[0], got[1] - true_[1]) < 0.01 * Math.hypot(true_[0], true_[1]) + 1e-9;
+        if (good && start < 0) start = i;
+        if (!good && start >= 0) {
+          const [x0, x1, y0, y1] = [8 + cell * start, 8 + cell * i, 4 + cell * j, 4 + cell * (j + 1)];
+          path(`good${j}x${start}`, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], "done", 0.01, { closed: true, fill: true });
+          start = -1;
+        }
+      }
+    }
+  }
+  path("line", [[8, cy], [572, cy]], "muted", 1.5);
+  path("up", [[cx, 4], [cx, 388]], "muted", 1.5);
+  if (it.turn) {
+    path("cut1", [[cx, cy - s * 0.66274], [cx, 4]], "warn", 4);
+    path("cut2", [[cx, cy + s * 0.66274], [cx, 388]], "warn", 4);
+  }
+  if (outside.length) circle("outer", Math.min(...outside), "ink", 1.5);
+  if (inside.length) circle("inner", Math.max(...inside), "ink", 1.5);
+  circle("ring", r, "path", 4);
+  prims.push({ k: "dot", id: "middle", x: cx + s * b[0], y: cy, r: 5, state: "path" });
+  it.at.forEach(([x, y], k) => prims.push({ k: "dot", id: `nail${k}`, x: cx + s * x, y: cy - s * y, r: 8, state: "warn" }));
+  prims.push({ k: "text", id: "one", x: cx + s, y: cy + 20, text: "1", size: 14, anchor: "middle", state: "ink" });
+  path("tick", [[cx + s, cy - 5], [cx + s, cy + 5]], "ink", 2);
+  const low = inside.length ? Math.max(...inside) : 0;
+  const high = outside.length ? show(Math.min(...outside), 2) : "";
+  let caption = `No nail inside the ring: only powers from 0 on. The list can work up to the distance ${high || "of your choice"} from the middle.`;
+  if (inside.length) caption = high ? `Nails inside and outside the ring: powers in both directions. The list can work between the distances ${show(low, 2)} and ${high}.` : `All nails are inside the ring. The list can work beyond the distance ${show(low, 2)} from the middle.`;
+  if (over) caption = "The ring runs over a nail. Choose another radius.";
+  else if (lost) caption = "This ring goes round a nail of another kind. After one round the function has another value, so there is no list.";
+  const value = (n) => {
+    if (!list.length || Math.abs(n) > many) return "–";
+    const c = list[many + n][0] / r ** n;
+    return show(Math.abs(c) < 5e-4 ? 0 : c, 3);
+  };
+  return {
+    prims,
+    caption,
+    panels: [-2, -1, 0, 1, 2].map((n) => ({ label: `number at power ${n < 0 ? "−" : ""}${Math.abs(n)}`, value: value(n) })),
+  };
+}
+/* end of nails */
+
 /* Three rules for an area over equal strips, and what twice as many strips are worth. */
 const ROOFS = {
   smooth: { fn: (u) => 1.2 + Math.sin(1.5 * u), a: 0, b: 3, top: 2.2, area: 3.6 + (1 - Math.cos(4.5)) / 1.5 },
@@ -8876,6 +8993,17 @@ const FAMILIES = {
       slider("turn", "direction, in degrees", 0, 360, 5, 0),
     ],
     build: rim,
+  },
+  nails: {
+    own: true,
+    title: "A list from a ring",
+    fields: [
+      { name: "which", label: "function", type: "select", value: "hill", options: [{ value: "hill", label: "1/(1 + z²)" }, { value: "planet", label: "the lead y of a planet" }, { value: "race", label: "races, 1/(2 − e to the z)" }, { value: "houses", label: "a row of houses" }, { value: "pole", label: "e to the z, divided by z²" }, { value: "storm", label: "e to the 1/z" }] },
+      slider("middle", "middle of the ring", -1.5, 1.5, 0.1, 0),
+      slider("radius", "radius of the ring", 0.1, 3, 0.05, 0.5),
+      slider("terms", "terms on each side", 1, 30, 1, 4),
+    ],
+    build: nails,
   },
   columns: {
     title: "An area between two staircases",

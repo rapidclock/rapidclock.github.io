@@ -1664,6 +1664,8 @@
       url: /math/complex-analysis/cauchys-theorem/
     - title: Cauchy's Integral Formula
       url: /math/complex-analysis/cauchys-integral-formula/
+    - title: Taylor and Laurent Series
+      url: /math/complex-analysis/taylor-and-laurent-series/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

@@ -1726,3 +1726,297 @@ def _():
     f.text(70, 184, "the ring", "ink", 15)
     _tip(f, 214, 200, 330, 200, "muted", 1.4, 7)
     return f
+
+
+# -- 18.6 Taylor and Laurent series --------------------------------------------
+
+
+_KEPLER = 0.6627434193
+
+
+def _lead(e, terms):
+    """The values of the list for y = e cos y after 1, 2, 3 ... terms."""
+    n = 2 * terms
+    y, c, s = [0.0] * n, [1.0] + [0.0] * (n - 1), [0.0] * n
+    for m in range(1, n):
+        y[m] = c[m - 1]
+        c[m] = -sum(s[m - 1 - k] * (k + 1) * y[k + 1] for k in range(m)) / m
+        s[m] = sum(c[m - 1 - k] * (k + 1) * y[k + 1] for k in range(m)) / m
+    out, total = [], 0.0
+    for m in range(1, n, 2):
+        total += y[m] * e**m
+        out.append(total)
+    return out
+
+
+def _settled(e):
+    y = 0.5
+    for _ in range(400):
+        y = e * math.cos(y)
+    return y
+
+
+@figure("ls-orbits")
+def _():
+    f = Fig(342, 158, "Three ellipses of the same length, each flatter than the one before. In each the Sun sits to the right of the middle, and a planet has passed the top.")
+    for k, e in enumerate((0.2, 0.5, 0.7)):
+        cx, cy, a = 58 + 113 * k, 66, 50
+        b = a * math.sqrt(1 - e * e)
+        f.poly([(cx + a * math.cos(t * math.pi / 40), cy + b * math.sin(t * math.pi / 40)) for t in range(80)], "path", None, 2.2, closed=True)
+        f.line(cx, cy - 4, cx, cy + 4, "muted", 1.4)
+        f.line(cx - 4, cy, cx + 4, cy, "muted", 1.4)
+        f.dot(cx + a * e, cy, "active", 7)
+        E = math.pi / 2 + _settled(e)
+        f.dot(cx + a * math.cos(E), cy - b * math.sin(E), "ink", 4.5)
+        f.text(cx, 146, f"e = {e}", "ink", 15)
+    return f
+
+
+@figure("ls-runaway")
+def _():
+    f = Fig(340, 254, "Two rows of dots over the number of terms, from 1 to 40. The lower row, for 0.5, settles at 0.45 after a few steps. The upper row, for 0.7, swings about 0.584, less at first and then more and more.")
+    def put(n, y):
+        return 40 + 7.2 * n, 214 - (y - 0.4) * 590
+    f.line(*put(0, 0.4), *put(41, 0.4), "muted", 1.4)
+    f.line(*put(0, 0.4), *put(0, 0.74), "muted", 1.4)
+    for v in (0.4, 0.5, 0.6, 0.7):
+        f.line(put(0, v)[0] - 4, put(0, v)[1], put(0, v)[0], put(0, v)[1], "muted", 1.4)
+        f.text(put(0, v)[0] - 8, put(0, v)[1] + 5, f"{v}", "muted", 13, "end")
+    for n in (10, 20, 30, 40):
+        f.text(put(n, 0)[0], 231, str(n), "muted", 13)
+    f.text(put(20, 0)[0], 249, "terms", "muted", 13)
+    f.line(*put(0, 0.584), *put(41, 0.584), "active", 1.6, dash=True)
+    for e, colour in ((0.5, "done"), (0.7, "path")):
+        row = [put(n + 1, v) for n, v in enumerate(_lead(e, 40))]
+        f.poly(row, colour, None, 1.2)
+        for x, y in row:
+            f.dot(x, y, colour, 2.8)
+    f.text(put(33, 0.7)[0], put(0, 0.665)[1], "e = 0.7", "path", 15)
+    f.text(put(33, 0.7)[0], put(0, 0.475)[1], "e = 0.5", "done", 15)
+    return f
+
+
+@figure("ls-nails")
+def _():
+    f = Fig(340, 270, "A plane with a disc round 0. Two nails sit on its rim, straight above and below. On the line to the right there are dots for Mars, Mercury, Eris and a comet inside the disc, and for two comets outside.")
+    x, y, s = 118, 134, 158
+    put = _at(x, y, s)
+    f.circle(x, y, _KEPLER * s, "done", "done", 2.2)
+    f.line(8, y, 332, y, "muted", 1.4)
+    f.line(x, 8, x, 262, "muted", 1.4)
+    f.text(x - 9, y + 18, "0", "muted", 14)
+    f.line(put(1)[0], y - 5, put(1)[0], y + 5, "muted", 1.4)
+    f.text(put(1)[0], y + 24, "1", "muted", 14)
+    for e in (0.093, 0.206, 0.44, 0.65):
+        f.dot(put(e)[0], y, "path", 4.6)
+    for e, word, dy in ((0.7, "0.7", -13), (0.967, "Halley", -13)):
+        f.dot(put(e)[0], y, "compare", 5.5)
+        f.text(put(e)[0] + 6, y + dy, word, "compare", 14)
+    _nail(f, *put(1j * _KEPLER), "0.6627i", 12, -6, "start")
+    _nail(f, *put(-1j * _KEPLER), "−0.6627i", 12, 18, "start")
+    return f
+
+
+@figure("ls-rings")
+def _():
+    f = Fig(340, 250, "A nail in the middle, a small ring round it, a large ring farther out, and a place a between them. Outside the large ring there is a second nail.")
+    x, y = 146, 125
+    f.circle(x, y, 108, "active", "active", 0)
+    f.circle(x, y, 38, "active", None, 0)
+    f.out[-1] = f.out[-1].replace("f-none", "f-surface")
+    f.circle(x, y, 108, "path", None, 2.6)
+    f.circle(x, y, 38, "path", None, 2.6)
+    _tip(f, x + 108, y + 5, x + 108, y - 5, "path", 2.6, 10)
+    _tip(f, x - 38, y - 5, x - 38, y + 5, "path", 2.6, 9)
+    _nail(f, x, y)
+    ax, ay = x + 44, y - 58
+    f.dot(ax, ay, "ink", 5)
+    f.text(ax + 13, ay + 5, "a", "ink", 17)
+    f.text(x, y + 60, "small", "path", 14)
+    f.text(x - 84, y - 92, "large", "path", 14, "end")
+    _nail(f, 306, 62, "next nail", 0, -14)
+    return f
+
+
+@figure("ls-kinds")
+def _():
+    f = Fig(342, 198, "Three small graphs of a size over the distance from the nail. In the first all three lines end at 1. In the second all three shoot up. In the third one shoots up, one falls to 0 and one stays at 1.")
+    cases = (
+        ("sin z / z", lambda t: math.sin(t) / t, lambda t: math.sin(t) / t, lambda t: math.sinh(t) / t),
+        ("eᶻ / z²", lambda t: math.exp(t) / t**2, lambda t: math.exp(-t) / t**2, lambda t: 1 / t**2),
+        ("e to 1/z", lambda t: math.exp(1 / t), lambda t: math.exp(-1 / t), lambda t: 1.0),
+    )
+    for k, (word, right, left, above) in enumerate(cases):
+        x, y, w, h = 14 + 114 * k, 138, 92, 114
+        f.line(x, y, x + w, y, "muted", 1.4)
+        f.line(x, y, x, y - h, "muted", 1.4)
+        for fn, colour, width in ((above, "active", 3.4), (left, "done", 2.2), (right, "path", 2.2)):
+            pts = [(x + w * t / 1.6, y - h * min(fn(t), 50) / 6) for t in [0.03 + 1.57 * j / 90 for j in range(91)]]
+            _framed(f, pts, (x, y - h, x + w, y + 1), colour, width)
+        f.text(x + w / 2, 156, word, "ink", 14)
+    for k, (word, colour) in enumerate((("right", "path"), ("left", "done"), ("above", "active"))):
+        x = 50 + 86 * k
+        f.line(x, 183, x + 22, 183, colour, 3)
+        f.text(x + 28, 188, word, colour, 14, "start")
+    return f
+
+
+@figure("ls-discs")
+def _():
+    f = Fig(340, 236, "A chain of overlapping discs that goes round a nail. The rim of each disc touches the nail. The first disc has its middle at 0, the last one lies on the other side of the nail.")
+    put = _at(118, 146, 86)
+    middles = [0, 0.42 + 0.5j, 0.98 + 0.7j, 1.52 + 0.46j, 1.72 - 0.12j]
+    for k, m in enumerate(middles):
+        r = abs(m - 1)
+        f.circle(*put(m), r * 86, "path" if k == 0 else "done", None, 2.6 if k == 0 else 1.8)
+    f.poly([put(m) for m in middles], "ink", None, 1.6, dash=True)
+    for k, m in enumerate(middles):
+        f.dot(*put(m), "path" if k == 0 else "done", 4.6)
+    f.text(put(0)[0] - 15, put(0)[1] + 6, "0", "path", 15)
+    _nail(f, *put(1), "", 0, 0)
+    f.text(put(1)[0] - 14, put(1)[1] + 6, "nail", "warn", 15, "end")
+    return f
+
+
+@figure("ls-podium")
+def _():
+    f = Fig(342, 252, "Thirteen columns with the letters A, B and C. Six columns have three single boxes, three have two letters in the top box, three have two letters in the lower box, and one has all three letters in one box.")
+    singles = [["A", "B", "C"], ["A", "C", "B"], ["B", "A", "C"], ["B", "C", "A"], ["C", "A", "B"], ["C", "B", "A"]]
+    rest = [["AB", "C"], ["AC", "B"], ["BC", "A"], ["A", "BC"], ["B", "AC"], ["C", "AB"], ["ABC"]]
+    for row, columns in enumerate((singles, rest)):
+        gap = 48
+        x0 = 171 - gap * (len(columns) - 1) / 2
+        for k, column in enumerate(columns):
+            for j, box in enumerate(column):
+                x, y = x0 + gap * k, 14 + 124 * row + 34 * j
+                tone = ("path", "active", "done")[len(box) - 1]
+                f.rect(x - 20, y, 40, 28, tone, tone, 1.8)
+                f.text(x, y + 20, box, "ink", 15, "middle", True)
+    return f
+
+
+@figure("ls-houses")
+def _():
+    f = Fig(290, 178, "Seven houses in a row. The one in the middle has 13.3, its neighbours 6.7, then 3.3 and 1.7.")
+    for k in range(-3, 4):
+        x, y, w, h = 145 + 40 * k, 148, 40, 62
+        value = 40 / 3 / 2 ** abs(k)
+        f.rect(x - w / 2, y - h * value / 13.4, w, h * value / 13.4, "active", "solid-active", 0)
+        f.rect(x - w / 2, y - h, w, h, "ink", None, 1.8)
+        f.poly([(x - w / 2, y - h), (x, y - h - 26), (x + w / 2, y - h)], "ink", None, 1.8)
+        f.text(x, 42 if k else 34, f"{value:.1f}", "warn" if k == 0 else "ink", 15 if k else 16, "middle", k == 0)
+        f.text(x, 168, str(k).replace("-", "−"), "muted", 14)
+    return f
+
+
+@figure("ls-cut")
+def _():
+    f = Fig(342, 232, "Left a disc with circles and rays, and a nail at the top and at the bottom of its rim. Right the plane of e with the pictures of these lines. From the two nails cuts run straight up and down. A dot for the comet lies inside in both.")
+    lx, ly, R = 78, 104, 66
+    rx, ry, s = 252, 104, 52
+    left, right = _at(lx, ly, R), _at(rx, ry, s)
+    box = (170, 8, 338, 200)
+    def go(z):
+        return 2 * _KEPLER * z / (1 - z * z)
+    for r in (0.25, 0.5, 0.75):
+        ring = [r * cmath.exp(2j * math.pi * k / 120) for k in range(121)]
+        f.poly([left(z) for z in ring], "done", None, 1.5)
+        _framed(f, [right(go(z)) for z in ring], box, "done", 1.5)
+    for k in range(12):
+        ray = [j / 60 * cmath.exp(1j * math.pi * k / 6) for j in range(1, 59)]
+        f.poly([left(z) for z in ray], "path", None, 1.1)
+        _framed(f, [right(go(z)) for z in ray], box, "path", 1.1)
+    f.circle(lx, ly, R, "ink", None, 2.6)
+    for sign in (1, -1):
+        _nail(f, *left(1j * sign))
+        x, y = right(1j * sign * _KEPLER)
+        f.line(x, y, x, 8 if sign > 0 else 200, "warn", 4)
+        _nail(f, x, y)
+    t = (math.hypot(_KEPLER, 0.7) - _KEPLER) / 0.7
+    f.dot(*left(t), "compare", 6)
+    f.dot(*right(0.7), "compare", 6)
+    f.text(lx, 224, "s", "ink", 17)
+    f.text(rx, 224, "e", "ink", 17)
+    return f
+
+
+@figure("ls-mirror")
+def _():
+    f = Fig(330, 214, "A plate hangs on a spring from a beam. A dashed line above it shows its place without voltage. Below there is a metal pad that pulls.")
+    f.rect(70, 10, 190, 12, "muted", "solid-muted", 0)
+    zig = [(165, 22)] + [(165 + (12 if k % 2 else -12), 30 + 9 * k) for k in range(7)] + [(165, 94), (165, 102)]
+    f.poly(zig, "ink", None, 2)
+    f.line(80, 76, 250, 76, "muted", 2, dash=True)
+    f.rect(80, 102, 170, 9, "path", "solid-path", 0)
+    f.rect(80, 176, 170, 14, "warn", "solid-warn", 0)
+    f.text(165, 207, "pad", "warn", 15)
+    for x in (110, 220):
+        _tip(f, x, 118, x, 146, "warn", 2, 8)
+    _tip(f, 272, 76, 272, 106, "path", 2, 8)
+    f.text(288, 97, "x", "path", 17)
+    _tip(f, 48, 126, 48, 78, "ink", 1.6, 7)
+    _tip(f, 48, 126, 48, 174, "ink", 1.6, 7)
+    f.text(38, 131, "1", "ink", 16, "end")
+    f.text(246, 95, "mirror", "path", 15, "end")
+    return f
+
+
+@figure("ls-ratio")
+def _():
+    f = Fig(290, 226, "Seven dots for the ratios over 1/n, in pairs. A straight line through them falls to the left and meets the edge at 4.59.")
+    chi = [1, 6, 30, 150, 726, 3510, 16710, 79494, 375174, 1769686]
+    def put(u, r):
+        return 46 + 660 * u, 188 - (r - 4.5) * 300
+    f.line(*put(0, 4.5), *put(0.35, 4.5), "muted", 1.4)
+    f.line(*put(0, 4.5), *put(0, 5.07), "muted", 1.4)
+    for v in (4.6, 4.8, 5.0):
+        f.line(put(0, v)[0] - 4, put(0, v)[1], put(0, v)[0], put(0, v)[1], "muted", 1.4)
+        f.text(put(0, v)[0] - 8, put(0, v)[1] + 5, f"{v}", "muted", 13, "end")
+    f.line(*put(0, 4.586), *put(0.345, 4.586 * (1 + 0.257 * 0.345)), "active", 2.2)
+    for n in range(3, 10):
+        f.dot(*put(1 / n, chi[n] / chi[n - 1]), "path", 5)
+        if n in (3, 4, 5, 6, 9):
+            f.text(put(1 / n, 0)[0], 206, f"1/{n}", "muted", 13)
+    f.hollow(*put(0, 4.586), "warn", 6)
+    f.text(put(0, 0)[0] + 14, put(0, 4.586)[1] + 17, "1/R", "warn", 15, "start")
+    return f
+
+
+@figure("ls-fold")
+def _():
+    f = Fig(342, 150, "Eleven letters in a row. Bows join the first with the last, the second with the sixth, the third with the fifth, and the seventh with the tenth. No two bows cross.")
+    letters = "GACAGUGUACC"
+    def place(k):
+        return 21 + 30 * (k - 1)
+    for a, b, colour in ((1, 11, "path"), (2, 6, "done"), (3, 5, "done"), (7, 10, "active")):
+        x0, x1 = place(a), place(b)
+        r, high = (x1 - x0) / 2, 0.66 * (x1 - x0) / 2 + 8
+        f.poly([((x0 + x1) / 2 + r * math.cos(math.pi * j / 40), 116 - high * math.sin(math.pi * j / 40)) for j in range(41)], colour, None, 2.4)
+    for k, letter in enumerate(letters, 1):
+        f.text(place(k), 136, letter, "ink", 17, "middle", True)
+    return f
+
+
+@figure("ls-notch")
+def _():
+    f = Fig(330, 262, "A large ring round 0 that is a little larger than the ring through 1. At the nail at 1 the road comes in along two slanted straight lines and passes the nail on its left side on a small bow.")
+    x, y, s = 134, 131, 84
+    put = _at(x, y, s)
+    f.circle(x, y, s, "muted", None, 1.4, True)
+    R, small, tilt = 1.44, 0.15, math.radians(42)
+    far = 0.0
+    while abs(1 + far * cmath.exp(1j * tilt)) < R:
+        far += 0.001
+    end = 1 + far * cmath.exp(1j * tilt)
+    a0 = math.degrees(cmath.phase(end))
+    ring = [R * cmath.exp(1j * math.radians(a0 + (360 - 2 * a0) * k / 120)) for k in range(121)]
+    bow = [1 + small * cmath.exp(1j * (-tilt - (2 * math.pi - 2 * tilt) * k / 40)) for k in range(41)]
+    road = ring + bow
+    f.poly([put(z) for z in road], "path", None, 2.8, closed=True)
+    _tip(f, put(R * 1j)[0] + 5, put(R * 1j)[1], put(R * 1j)[0] - 5, put(R * 1j)[1], "path", 2.8, 11)
+    f.dot(x, y, "ink", 4)
+    f.text(x - 11, y + 6, "0", "ink", 16)
+    _nail(f, *put(1))
+    f.text(put(1)[0] + 20, y + 6, "1", "warn", 16)
+    f.text(x, y + 56, "ring through 1", "muted", 14)
+    return f
