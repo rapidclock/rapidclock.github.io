@@ -681,43 +681,84 @@
   url: /ai/
   summary: "From the maths behind machine learning to how large language models work. Search and constraints, classical ML, neural networks, attention and transformers, a GPT you build yourself, safety engineering, and the state of the field in December 2026."
   children:
-  - title: The Maths Toolkit
-    url: /ai/math/
+  - title: Toolkit
+    url: /ai/toolkit/
     children:
-    - title: Functions and Notation
-      url: /ai/math/functions-and-notation/
-    - title: Exponentials and Logarithms
-      url: /ai/math/exponentials-and-logarithms/
-    - title: NumPy for This Track
-      url: /ai/math/numpy/
-    - title: Vectors
-      url: /ai/math/vectors/
-    - title: Matrices
-      url: /ai/math/vectors-and-matrices/
-    - title: Derivatives
-      url: /ai/math/derivatives/
-    - title: Gradients and the Chain Rule
-      url: /ai/math/derivatives-and-gradients/
-    - title: Gradient Descent
-      url: /ai/math/gradient-descent/
-    - title: Probability
-      url: /ai/math/probability/
-    - title: "Averages, Spread and Estimates"
-      url: /ai/math/spread-and-estimates/
-    - title: Entropy and Cross-Entropy
-      url: /ai/math/entropy-and-cross-entropy/
-    - title: Softmax and Likelihood
-      url: /ai/math/softmax-and-likelihood/
-    - title: The Gradient of a Layer
-      url: /ai/math/gradient-of-a-layer/
-    - title: Rank and the SVD
-      url: /ai/math/rank-and-svd/
-    - title: Distributions as Curves
-      url: /ai/math/continuous-distributions/
-    - title: Two Variables Together
-      url: /ai/math/joint-distributions/
-    - title: Markov Chains
-      url: /ai/math/markov-chains/
+    - title: Math for AI
+      url: /ai/math/
+      children:
+      - title: Functions and Notation
+        url: /ai/math/functions-and-notation/
+      - title: Exponentials and Logarithms
+        url: /ai/math/exponentials-and-logarithms/
+      - title: Vectors
+        url: /ai/math/vectors/
+      - title: Matrices
+        url: /ai/math/vectors-and-matrices/
+      - title: Derivatives
+        url: /ai/math/derivatives/
+      - title: Gradients and the Chain Rule
+        url: /ai/math/derivatives-and-gradients/
+      - title: Gradient Descent
+        url: /ai/math/gradient-descent/
+      - title: Probability
+        url: /ai/math/probability/
+      - title: "Averages, Spread and Estimates"
+        url: /ai/math/spread-and-estimates/
+      - title: Entropy and Cross-Entropy
+        url: /ai/math/entropy-and-cross-entropy/
+      - title: Softmax and Likelihood
+        url: /ai/math/softmax-and-likelihood/
+      - title: The Gradient of a Layer
+        url: /ai/math/gradient-of-a-layer/
+      - title: Rank and the SVD
+        url: /ai/math/rank-and-svd/
+      - title: Distributions as Curves
+        url: /ai/math/continuous-distributions/
+      - title: Two Variables Together
+        url: /ai/math/joint-distributions/
+      - title: Markov Chains
+        url: /ai/math/markov-chains/
+    - title: Libraries
+      url: /ai/toolkit/libraries/
+      children:
+      - title: NumPy for This Track
+        url: /ai/math/numpy/
+        read_before: /ai/math/vectors/
+      - title: PyTorch
+        url: /ai/pytorch/
+        aside: true
+        children:
+        - title: Tensors
+          url: /ai/pytorch/tensors/
+        - title: Gradients
+          url: /ai/pytorch/gradients/
+        - title: Building Models
+          url: /ai/pytorch/models/
+        - title: Feeding It Data
+          url: /ai/pytorch/data/
+        - title: Training
+          url: /ai/pytorch/training/
+        - title: CPU, NVIDIA GPU or Apple Silicon
+          url: /ai/pytorch/devices/
+        - title: Finding the Bug
+          url: /ai/pytorch/debugging/
+        - title: Networks for Tables and Images
+          url: /ai/pytorch/tables-and-images/
+        - title: Networks for Sequences
+          url: /ai/pytorch/sequences/
+        - title: Saving and Loading
+          url: /ai/pytorch/saving/
+        - title: Using Pretrained Models
+          url: /ai/pytorch/pretrained/
+        - title: Fine-Tuning
+          url: /ai/pytorch/fine-tuning/
+        - title: Making It Faster
+          url: /ai/pytorch/faster/
+        - title: Several GPUs
+          url: /ai/pytorch/several-gpus/
+        - title: Shipping a Model
+          url: /ai/pytorch/shipping/
   - title: "Classical AI: Search and Games"
     url: /ai/search/
     children:
@@ -832,39 +873,6 @@
       url: /ai/neural-networks/sequence-to-sequence/
     - title: GANs
       url: /ai/neural-networks/gans/
-  - title: PyTorch
-    url: /ai/pytorch/
-    children:
-    - title: Tensors
-      url: /ai/pytorch/tensors/
-    - title: Gradients
-      url: /ai/pytorch/gradients/
-    - title: Building Models
-      url: /ai/pytorch/models/
-    - title: Feeding It Data
-      url: /ai/pytorch/data/
-    - title: Training
-      url: /ai/pytorch/training/
-    - title: CPU, NVIDIA GPU or Apple Silicon
-      url: /ai/pytorch/devices/
-    - title: Finding the Bug
-      url: /ai/pytorch/debugging/
-    - title: Networks for Tables and Images
-      url: /ai/pytorch/tables-and-images/
-    - title: Networks for Sequences
-      url: /ai/pytorch/sequences/
-    - title: Saving and Loading
-      url: /ai/pytorch/saving/
-    - title: Using Pretrained Models
-      url: /ai/pytorch/pretrained/
-    - title: Fine-Tuning
-      url: /ai/pytorch/fine-tuning/
-    - title: Making It Faster
-      url: /ai/pytorch/faster/
-    - title: Several GPUs
-      url: /ai/pytorch/several-gpus/
-    - title: Shipping a Model
-      url: /ai/pytorch/shipping/
   - title: Transformers
     url: /ai/transformers/
     children:

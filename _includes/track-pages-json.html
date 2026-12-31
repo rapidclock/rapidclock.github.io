@@ -1,17 +1,22 @@
-{%- comment -%} JSON list of a track's pages from the navigation: url, title, short title, column, row, prereqs, time, level. {%- endcomment -%}
+{%- comment -%} JSON list of a track's pages from the navigation: url, title, short title, column, row, prereqs, time, level. A column is a group of pages, named after the last part of its address. A page with a `read_before` stands in the column of that page, just above it. {%- endcomment -%}
 {%- assign tr = site.data.tracks[include.track] -%}
 {%- assign root_nav = site.data.navigation | where: "url", tr.root | first -%}
+{%- include track-groups.html -%}
 [
 {%- assign sep = "" -%}
-{%- for stage in root_nav.children -%}
-{%- if stage.children -%}
+{%- for stage in track_groups -%}
 {%- assign col = stage.url | split: "/" | last -%}
-{%- for pg in stage.children -%}
+{%- assign row = 0 -%}
+{%- for entry in stage.children -%}
+{%- if entry.children or entry.read_before -%}{%- continue -%}{%- endif -%}
+{%- assign here = track_moves | where: "read_before", entry.url | push: entry -%}
+{%- for pg in here -%}
 {%- assign d = site.docs | where: "url", pg.url | first -%}
 {%- assign ov = tr.nodes[pg.url] -%}
-{{ sep }}{"url": {{ pg.url | relative_url | jsonify }}, "title": {{ d.title | default: pg.title | jsonify }}, "short": {{ pg.title | jsonify }}, "column": {{ ov.column | default: col | jsonify }}, "row": {{ ov.row | default: forloop.index0 | jsonify }}, "prereqs": [{% for u in d.prereqs %}{{ u | relative_url | jsonify }}{% unless forloop.last %}, {% endunless %}{% endfor %}], "time": {{ d.time | default: "" | jsonify }}, "level": {{ d.level | default: "" | jsonify }}}
+{{ sep }}{"url": {{ pg.url | relative_url | jsonify }}, "title": {{ d.title | default: pg.title | jsonify }}, "short": {{ pg.title | jsonify }}, "column": {{ ov.column | default: col | jsonify }}, "row": {{ ov.row | default: row | jsonify }}, "prereqs": [{% for u in d.prereqs %}{{ u | relative_url | jsonify }}{% unless forloop.last %}, {% endunless %}{% endfor %}], "time": {{ d.time | default: "" | jsonify }}, "level": {{ d.level | default: "" | jsonify }}}
 {%- assign sep = ", " -%}
+{%- assign row = row | plus: 1 -%}
 {%- endfor -%}
-{%- endif -%}
+{%- endfor -%}
 {%- endfor -%}
 ]
