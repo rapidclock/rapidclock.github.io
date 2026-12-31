@@ -456,7 +456,6 @@ def longest_unique(text: str) -> str:
 
 
 if __name__ == "__main__":
-    raise SystemExit("broken on purpose")
     print("three days:", largest_sum([4, 2, 1, 7, 8, 1, 2, 8, 1, 0], 3))
     print("at least 7:", shortest_run([2, 3, 1, 2, 4, 3], 7), "neighbours")
     print("no repeats:", longest_unique("abcabcdbb"))

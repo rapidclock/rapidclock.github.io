@@ -1123,5 +1123,3 @@ if __name__ == "__main__":
 In exercise 5, why is the water on the left known, although we have not seen all the walls on the right? If the highest wall on the left is not higher than the highest one on the right, then the left one is the lower of the two. Whatever still comes in between can only make the right side higher.
 
 </details>
-
-<a href="/broken/on-purpose/">A link that leads nowhere</a>
