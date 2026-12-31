@@ -492,6 +492,10 @@
   auto: false
   home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
   definition: "A function is continuous at a place when its limit there is its value there: a small enough change of the input changes the output as little as you like. Continuous on an interval means continuous at every place of it."
+- term: "contour integration"
+  also: ["contour integral"]
+  home: /math/complex-analysis/real-integrals-by-residues/
+  definition: "Calculating an integral over a real road by closing the road to a loop in the plane, showing that the closing piece brings nothing or a known multiple, and reading the residues inside. The loop is called a contour."
 - term: "contour line"
   also: ["contour lines", "level curve", "level curves"]
   home: /math/multivariable-calculus/functions-of-several-variables/
@@ -1356,6 +1360,9 @@
   also: ["joint densities", "joint distribution"]
   home: /math/probability-and-statistics/several-random-variables/
   definition: "The density of two random numbers at once, a landscape over the plane. The chance of a region is the volume above it."
+- term: "Jordan's lemma"
+  home: /math/complex-analysis/real-integrals-by-residues/
+  definition: "On a large half circle where the wave e^(ikz) is quiet, the integral of f(z) times the wave goes to 0 as soon as f goes to 0, however slowly. Above the real line for positive k, below it for negative k."
 - term: "jump discontinuity"
   also: ["jump discontinuities"]
   home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
@@ -1363,6 +1370,9 @@
 - term: "Kepler's barrel rule"
   home: /math/integral-calculus/numerical-integration/
   definition: "The volume of a barrel, or the area under one parabola, from three readings: a sixth of the length times (first + four times the middle + last). It is exact for every polynomial up to the third degree."
+- term: "keyhole contour"
+  home: /math/complex-analysis/real-integrals-by-residues/
+  definition: "A loop for a function with a seam: out along one side of the seam, once round on a large ring, back along the other side, and round the start on a tiny ring. The way back does not cancel the way out, because the function has changed."
 - term: "KKT conditions"
   home: /math/multivariable-calculus/constraints-and-lagrange-multipliers/
   definition: "What must hold at a best place under limits of the form at most: the gradients balance, each limit is kept, no price is negative, and a limit that does not pinch has the price 0. After Karush, Kuhn and Tucker."

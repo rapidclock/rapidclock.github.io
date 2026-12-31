@@ -799,3 +799,128 @@ def _(a):
     right = sum(-1j * e(1j * t) * pi / n * e(-1j * t) - (1j * e(-1j * t) * pi / n) * e(1j * t) for t in turn) / -2j / pi
     a("paper, the smallest matrix", _same(-sum(v / 2 for _u, v in eight), -1, 1e-9) and _same(printed, 0.5, 1e-6) and _same(right, 1, 1e-9), says="The printed sum gives −1, the printed integral ½.")
     a("paper, the times", _all([(523 / 7.8, "67"), (5492 / 12.2, "450")]) and close(3.0e-6 / 2.9e-12, 1e6, rel=0.05), says="that is times 67")
+
+
+# ----- 18.8 real integrals by residues -----
+
+
+def _round_trip(f, n=2000):
+    """The integral of f over a whole round."""
+    return 2 * math.pi * sum(f(2 * math.pi * k / n) for k in range(n)) / n
+
+
+def _whole(f, n=4000):
+    """The integral of a fraction from -infinity to infinity, with x = tan t."""
+    steps = (math.pi * ((k + 0.5) / n - 0.5) for k in range(n))
+    return math.pi / n * sum(f(math.tan(t)) / math.cos(t) ** 2 for t in steps)
+
+
+def _waves(f, far=300.0, h=0.02):
+    """The integral of a waving function over the whole line, faded out gently far away."""
+    n = int(2.2 * far / h)
+    return h * math.fsum(f((k + 0.5) * h) * math.exp(-(((k + 0.5) * h / far) ** 6)) for k in range(-n, n))
+
+
+def _lid(f, r, n=6000):
+    """The integral over the upper half circle from r to -r."""
+    turns = (cmath.exp(1j * math.pi * (k + 0.5) / n) for k in range(n))
+    return 1j * math.pi / n * sum(f(r * u) * r * u for u in turns)
+
+
+def _mean_power(e, power, n=4000):
+    return _round_trip(lambda t: (1 + e * math.cos(t)) ** -power, n) / 2 / math.pi
+
+
+def _light(x):
+    return (cmath.sin(x) / x) ** 2 if x else 1.0
+
+
+def _rail(x, b=math.sqrt(1.25)):
+    """The depth of the rail as a share of the depth below the wheel."""
+    return math.exp(-b * x) * (math.cos(b * x) + math.sin(b * x))
+
+
+@page(S + "real-integrals-by-residues/")
+def _(a):
+    pi, e = math.pi, cmath.exp
+    a("step 1, the gauge", _all([(_mean_power(0.6, 1), "1.25"), (0.25 / 1.1, "0.23"), (math.log(1.1) / math.acosh((100 + 121 - 0.36) / 220), "1.2498")]) and _same(_tag(lambda z: 1 / 0.3 / (z + 3) / (z + 1 / 3), -1 / 3), 1.25), says="**An empty tank is shown as 23 per cent full.**")
+    a("step 1, the table", _all([(_mean_power(v, 1), s) for v, s in ((0.1, "1.005"), (0.2, "1.021"), (0.4, "1.091"), (0.8, "1.667"), (0.9, "2.294"))]), says="| 0.9 | 2.294 |")
+    quart = lambda z: 1 / (1 + z**4)  # noqa: E731
+    a("step 2, the lid", close(_whole(quart), pi / math.sqrt(2), rel=1e-9) and _all([(pi / math.sqrt(2), "2.221"), (10 * pi / 9999, "0.003")]) and abs(_lid(quart, 10)) < 0.0032 and _same(sum(_tag(quart, e(1j * pi * k / 4)) for k in (1, 3)), -1j * math.sqrt(2) / 4), says="That is 2.221.")
+    loud = lambda z: cmath.cos(z) / (1 + z * z)  # noqa: E731
+    a("step 3, the loud lid", all(close(_road(loud, -r, r, 400).real, x, abs_=6e-4) and close(_lid(loud, r).real, y, abs_=6e-4) for r, x, y in ((2, 1.457, 3.391), (5, 1.086, 3.762), (10, 1.149, 3.699), (20, 1.160, 3.688))), says="| 20 | 1.160 | 3.688 |")
+    calm = lambda k: lambda x: math.cos(k * x) / (1 + x * x)  # noqa: E731
+    a("step 3, the quiet lid", _all([(pi / math.e, "1.156"), (_waves(calm(1)), "1.156")]) and all(close(_waves(calm(k)), pi * math.exp(-k), abs_=2e-3) for k in (2, 3)), says="**π/e = 1.156**")
+    si = lambda k: lambda x: math.sin(k * x) / x  # noqa: E731
+    a("step 4", close(_waves(si(1)), pi, abs_=1e-6) and close(_waves(si(-2)), -pi, abs_=1e-6), says="So I = π for the whole line")
+    root = lambda b: 2 * _whole(lambda u: abs(u) ** (2 * b - 1) / (1 + u * u), 40000) / 2  # noqa: E731
+    a("step 5, the seam", close(root(0.5), pi, rel=1e-9) and close(root(0.75), pi / math.sin(0.75 * pi), rel=1e-2), says="so}\\quad I = \\pi$$")
+    arch = lambda x: _road(lambda t: cmath.exp(-x * cmath.sin(t)), 0, pi, 200).real  # noqa: E731
+    a("Jordan's lemma", all(2 * t / pi <= math.sin(t) + 1e-12 for t in (k * pi / 200 for k in range(101))) and all(r * arch(r) <= pi * (1 - math.exp(-r)) for r in (0.5, 2, 9, 40)), says="Up to 90 degrees sin t is at least 2t/π.")
+
+    # example 1
+    m, k = 20, 20 * (4 * pi) ** 2
+    down = lambda c: lambda w: k - m * w * w + 1j * c * w  # noqa: E731
+    size = lambda c, w: abs((k + 1j * c * w) / down(c)(w)) ** 2  # noqa: E731
+    sums = {c: _whole(lambda t: size(c, 15 * t) * 15, 40000) for c in (50, 100, 251, 600, 1250)}  # noqa: B023
+    a("example 1, the sum", all(close(v, pi * (k / c + c / m), rel=1e-6) for c, v in sums.items()) and _all([(k, "3158"), (math.sqrt(k * m), "251"), (math.sqrt(10), "3.2")]) and close(math.sqrt(k * m) / 2 / math.sqrt(k * m), 0.5), says="c = \\sqrt{km} = 251")
+    typical = {c: math.sqrt(0.1 / 4 / pi * v) for c, v in sums.items()}
+    beyond = 2 * _road(lambda w: size(251, w.real), 200 * pi, 20000, 4000).real / sums[251]
+    a("example 1, the table", _all([(typical[50], "1.28"), (typical[100], "0.96"), (typical[251], "0.79"), (typical[600], "0.94"), (typical[1250], "1.28")]) and beyond < 0.01, says="| 251 | **0.79 m/s²** |")
+
+    # example 2
+    EI, K, P, b = 6.4e6, 4e7, 1e5, math.sqrt(1.25)
+    beam = lambda x: P / 2 / pi * _whole(lambda t: 3 * math.cos(3 * t * x) / (EI * (3 * t) ** 4 + K), 20000)  # noqa: E731
+    a("example 2, the shape", all(close(beam(x), P * b / 2 / K * _rail(x), abs_=2e-8) for x in (0, 1, 2.5)) and _all([((K / 4 / EI) ** 0.25, "1.118"), (beam(0) * 1000, "1.40"), (beam(1) * 1000, "0.61"), (_rail(1), "0.437")]), says="**Answer:** 1.40 mm, and 0.61 mm one metre away.")
+    a("example 2, lifted", _all([(3 * pi / 4 / b, "2.11"), (pi / b, "2.81"), (_rail(pi / b), "-0.043"), (-1.3975 * _rail(pi / b), "0.060"), (K * 6e-5, "2400"), (_rail(2.5), "-0.037"), (1.3975 * (1 + _rail(2.5)), "1.35")]), says="**Answer:** Beyond 2.11 m; most at 2.81 m, by 0.060 mm.")
+
+    # example 3
+    mid = _road(_light, -pi, pi, 40).real
+    a("example 3, the slit", _all([(mid, "2.836"), (mid / pi, "0.903")]) and close(_waves(lambda x: (1 - math.cos(2 * x)) / 2 / x / x, 2000, 0.05), pi, abs_=2e-3) and all(close(_road(_light, -r, r, 200).real, v, abs_=6e-4) and _same(_lid(_light, r), -v, 6e-4) for r, v in ((2, 2.690), (5, 2.949), (10, 3.037))) and _same(_tag(lambda z: (1 - e(2j * z)) / 2 / z / z, 0), -1j), says="**90.3 per cent**")
+    a("what people get wrong", 10900 < math.cosh(10) < 11100, says="If the size is 11,000, this is no quiet side.")
+
+    # the problems
+    five = lambda t: 5 + 4 * math.cos(t)  # noqa: E731
+    a(1, _near([_round_trip(lambda t: 1 / five(t)), _round_trip(lambda t: 1 / (2 + math.sin(t))), _round_trip(lambda t: math.cos(t) / five(t)), _round_trip(lambda t: five(t) ** -2)], [2 * pi / 3, 2 * pi / math.sqrt(3), -pi / 3, 10 * pi / 27], 1e-9) and _all([(2 * pi / math.sqrt(3), "3.628"), (10 * pi / 27, "1.164"), (5 / 27, "0.185")]), says="(a) 2π/3. (b) 2π/√3. (c) −π/3. (d) 10π/27.")
+    nine = lambda g: lambda z: g(z) / (z * z + 9)  # noqa: E731
+    under = lambda f: _lid(lambda z: -f(-z), 60)  # noqa: E731
+    slow = nine(lambda z: z * e(1j * z))
+    a(2, abs(_lid(nine(lambda z: 1), 60)) < 0.06 and _same(_lid(nine(lambda z: z), 60), 1j * pi, 0.02) and abs(_lid(slow, 60)) < 0.06 and abs(under(nine(lambda z: e(-2j * z)))) < 0.01 and abs(_lid(nine(cmath.sin), 20)) > 0.5, says="(a) both. (b) neither, it is worth πi or −πi. (c) only above. (d) only below.")
+    a(3, _near([_whole(lambda x: 1 / (x * x + 4 * x + 13)), _whole(lambda x: (x * x + 1) ** -2), _whole(lambda x: x * x / (x * x + 1) / (x * x + 4)), _whole(lambda x: 1 / (x * x + 9)) / 2], [pi / 3, pi / 2, pi / 3, pi / 6], 1e-9), says="(a) π/3. (b) π/2. (c) π/3. (d) π/6; only an even function may be halved.")
+    a(4, _near([_waves(lambda x: math.cos(2 * x) / (x * x + 9)), _waves(lambda x: x * math.sin(x) / (x * x + 1)), _waves(calm(3)), _waves(lambda x: math.cos(x) / (x * x + 2 * x + 5))], [pi / 3 * math.exp(-6), pi / math.e, pi * math.exp(-3), pi / 2 * math.exp(-2) * math.cos(1)], 1e-5) and _all([(pi / 3 * math.exp(-6), "0.0026"), (pi / math.e, "1.156"), (pi * math.exp(-3), "0.156"), (pi / 2 * math.exp(-2) * math.cos(1), "0.115")]), says="(c) πe⁻³, lid below. (d) (π/2)e⁻² cos 1.")
+    a(5, _near([_waves(si(3)), _waves(lambda x: math.sin(x) / x / (x * x + 1)), _waves(lambda x: math.cos(pi * x / 2) / (1 - x * x))], [pi, pi * (1 - 1 / math.e), pi], 1e-5) and _all([(pi * (1 - 1 / math.e), "1.986")]) and _same(_lid(lambda z: 1 / (z - 2), 4000), 1j * pi, 2e-3), says="(a) π, for every positive factor. (b) π(1 − 1/e). (c) π. (d) The lid is worth πi.")
+    J = {v: [_mean_power(v, n, 20000) for n in (1, 2, 3)] for v in (0.5, 0.8, 0.95)}
+    h0 = {v: j[1] / j[2] for v, j in J.items()}
+    load = {v: _round_trip(lambda t: math.cos(t) * ((1 + v * math.cos(t)) ** -2 - h0[v] * (1 + v * math.cos(t)) ** -3), 20000) / 2 / pi for v in J}  # noqa: B023
+    a(6, all(close(h0[v], 2 * (1 - v * v) / (2 + v * v), rel=1e-9) and close(load[v], v / (2 + v * v) / math.sqrt(1 - v * v), rel=1e-9) for v in J) and _all([(h0[0.8], "0.273"), (load[0.5], "0.257"), (load[0.8], "0.505"), (load[0.95], "1.048"), (4 * J[0.8][0] - 3 * h0[0.8] * J[0.8][1], "2.88")]), says="(c) 0.273. (d) 0.257, 0.505, 1.048. (e) 2.88 against 1.67.")
+    kT, C = 4.14e-21, 5e-15
+    heat = lambda R: _whole(lambda x: 4 * kT * R / (1 + x * x)) / 2 / (2 * pi * R * C)  # noqa: E731
+    a(7, close(heat(1e4), kT / C, rel=1e-9) and close(heat(5e3), kT / C, rel=1e-9) and _all([(math.sqrt(kT / C) * 1000, "0.91"), (math.sqrt(kT * C) / 1.6e-19, "28"), (math.sqrt(2 * kT * C) / 1.6e-19, "40")]), says="(b) kT/C. (c) Nothing changes. (d) 0.91 mV, 28 electrons.")
+    life = lambda n: _road(lambda x: 1 / (1 + x**n), 0, 1, 60).real + _road(lambda y: y ** (n - 2) / (1 + y**n), 0, 1, 60).real  # noqa: E731
+    a(8, all(close(life(n), pi / n / math.sin(pi / n), rel=1e-9) for n in (2, 3, 5)) and _all([(life(3), "1.209"), (4 * life(3), "4.84"), (4 * life(2), "6.28")]), says="(c) 4.84 years.")
+
+    def shed(n, at, parts=3600):
+        """Principal value: places of equal distance on both sides of the bad one."""
+        full = [math.cos(n * t) / (math.cos(t) - math.cos(at)) for t in (at + 2 * pi * (j + 0.5) / parts for j in range(parts))]
+        return math.fsum(full) * 2 * pi / parts / 2
+
+    gust = 4 * 4000 / (1.2 * 25 * 15 * pi)
+    drag = lambda s: _road(lambda t: (cmath.sin(t) + 3 * s * cmath.sin(3 * t)) * (cmath.sin(t) + s * cmath.sin(3 * t)), 0, pi, 40).real / (pi / 2)  # noqa: E731
+    a(9, all(close(shed(n, 2 * pi * 200 / 3600), pi * math.sin(n * pi / 9) / math.sin(pi / 9), abs_=1e-6) for n in (0, 1, 2, 5)) and _all([(gust, "11.3"), (gust / 30, "0.38"), (4000 * gust / 30 / 25, "60"), (4000 * gust / 30 / 25 * (15 / 18) ** 2, "42")]) and all(close(drag(s), 1 + 3 * s * s, rel=1e-9) for s in (0.2, -0.2)), says="(c) 11.3 m²/s and 0.38 m/s. (d) 60 N; 42 N. (e) 1 + 3s².")
+    row = lambda h, x: math.fsum(h / (h * h + (n + x) ** 2) for n in range(-40000, 40001)) + 2 * h / 40000.5  # noqa: E731
+    high = [math.atanh(math.sqrt(q)) / pi for q in (0.9, 0.99)]
+    a(10, all(close(row(h, 0), pi / math.tanh(pi * h), rel=1e-6) and close(row(h, 0.5), pi * math.tanh(pi * h), rel=1e-4) for h in (0.25, 1)) and _all([(high[0], "0.579"), (high[1], "0.953"), (40 * high[0], "23"), (40 * high[1], "38")]), says="(b) π coth πh. (c) π tanh πh. (d) 23 cm and 38 cm. (e) No.")
+    bell = lambda q: _waves(lambda x: math.cos(q * x) / math.cosh(min(abs(x), 300)), 60)  # noqa: E731
+    a(11, all(close(bell(q), pi / math.cosh(pi * q / 2), abs_=1e-6) for q in (0, 1, 2)) and _all([(bell(1), "1.252")]), says="(c) π/cosh(πk/2); the area is π.")
+    home = lambda n: _round_trip(lambda t: math.cos(t) ** n, 400) / 2 / pi  # noqa: E731
+    a(12, all(close(home(2 * q), math.comb(2 * q, q) / 4**q) for q in range(1, 6)) and close(sum(0.6**n * home(n) for n in range(80)), 1.25, rel=1e-9) and close(1 - math.sqrt(1 - 0.36), 0.2), says="(c) r = 1 − √(1 − s²), 0.2.")
+    odd = (3, 5, 7, 9, 11, 13, 15)
+    many = lambda ds: (1 + 2 * math.fsum(math.sin(x) / x * math.prod(math.sin(x / d) * d / x for d in ds) for x in range(1, 4000))) / pi  # noqa: E731
+    gap = sum(1 / d for d in odd) - 1
+    lost = 2 * gap**7 / math.factorial(7) * math.prod(d / 2 for d in odd)
+    a(13, _all([(sum(1 / d for d in odd[:-1]), "0.955"), (1 + gap, "1.0218"), (lost / 2 * 1e12, "7.35"), (lost * 1e11, "1.47")]) and close(many(odd[:-1]), 1, abs_=2e-14) and close(1 - many(odd), lost, rel=1e-2) and math.prod(odd) == 2027025, says="(d) 0.955 < 1 < 1.022. (e) 1.47·10⁻¹¹ of the whole.")
+
+    # the paper
+    turn = lambda x: _road(lambda t: e(1j * (t + x * e(1j * t))), 0, pi, 60) / 2j  # noqa: E731
+    five_ = (abs(_road(lambda t: e(5j * e(1j * t)), 0, pi, 60)), arch(5), 2 * _road(lambda t: cmath.exp(-5 * cmath.sin(t)), 0, pi / 2, 60).real, 2 * _road(lambda t: cmath.exp(-10 * t / pi), 0, pi / 2, 60).real, pi * (1 - math.exp(-5)) / 5)
+    a("the paper", all(_same(turn(x), math.sin(x) / x) for x in (0.5, 3, 8)) and _all([(v, s) for v, s in zip(five_, ("0.042", "0.421", "0.421", "0.624", "0.624"))]) and 10 + 8 + 8 + 16 == 42 and 10 + 8 + 8 + 8 == 34 and 9 + 15 + 4 == 28 and 20 + 15 - 3 == 32 and 58 + 20 + 30 == 108, says="For X = 5 the five numbers are 0.042, 0.421, 0.421, 0.624 and 0.624")

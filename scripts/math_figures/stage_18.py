@@ -2339,3 +2339,394 @@ def _():
     f.dot(*put(1, 0.5), "active", 5)
     f.text(put(0.5, 0)[0], put(0, 0.45)[1], "wanted", "ink", 15)
     return f
+
+
+# -- 18.8 Real integrals by residues ---------------------------------------------
+
+
+def _bow(cx, cy, r, a0, a1, n=48):
+    """Points on a circle from the angle a0 to a1, in degrees, against the clock."""
+    return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * k / n)), cy - r * math.sin(math.radians(a0 + (a1 - a0) * k / n))) for k in range(n + 1)]
+
+
+def _march(f, points, colour, width, at, head=10):
+    """An arrow head on a chain of points, at the share `at` of the chain."""
+    k = max(1, round(at * (len(points) - 1)))
+    _tip(f, *points[k - 1], *points[k], colour, width, head)
+
+
+def _peg(f, x, y, words="", dx=10, dy=-8, anchor="start", colour="warn"):
+    """A nail with a small label beside it."""
+    f.dot(x, y, colour, 5.5)
+    if words:
+        f.text(x + dx, y + dy, words, colour, 14, anchor)
+
+
+@figure("ri-gauge")
+def _():
+    f = Fig(342, 232, "Left, a tank from the side with a thin tube inside a wider one; petrol fills the gap between them up to the level in the tank. Right, the two tubes from above. The inner one has moved to the right, so the gap is narrow on the right and wide on the left.")
+    f.rect(8, 92, 128, 122, "muted", "path", 0.8)
+    f.poly([(8, 24), (8, 214), (136, 214), (136, 24)], "ink", None, 2)
+    f.line(8, 92, 136, 92, "path", 2.2)
+    for x0, x1, colour in ((52, 60, "ink"), (84, 92, "ink")):
+        f.rect(x0, 14, x1 - x0, 184, colour, "ink", 1.2)
+    f.rect(68, 14, 9, 184, "compare", "compare", 1.4)
+    f.text(144, 97, "level", "path", 14, "start")
+    cx, cy = 262, 116
+    f.circle(cx, cy, 70, "ink", "path", 3)
+    f.circle(cx + 15, cy, 45, "compare", "compare", 3)
+    f.line(cx, cy - 6, cx, cy + 6, "ink", 1.6)
+    f.line(cx - 6, cy, cx + 6, cy, "ink", 1.6)
+    f.dot(cx + 15, cy, "compare", 4)
+    f.text(cx - 50, cy + 5, "wide", "ink", 14)
+    f.line(cx + 62, cy + 4, cx + 56, cy + 84, "muted", 1.2)
+    f.text(cx + 50, cy + 102, "narrow", "ink", 14)
+    return f
+
+
+@figure("ri-mean")
+def _():
+    f = Fig(342, 218, "The curve 1/(1 + 0.6 cos θ) over one round. It starts at 0.625, rises to 2.5 at half a round and falls back. A broken line marks its mean, 1.25, a thin one the height 1.")
+    def put(t, y):
+        return 40 + t * 280, 184 - y * 64
+    _heights(f, put, (0, 1), (0, 1, 2), 0)
+    f.line(*put(0, 0), *put(0, 2.6), "muted", 1.4)
+    f.line(*put(0, 1), *put(1, 1), "muted", 1.2)
+    f.poly([put(k / 200, 1 / (1 + 0.6 * math.cos(math.pi * k / 100))) for k in range(201)], "path", None, 2.8)
+    f.line(*put(0, 1.25), *put(1, 1.25), "active", 2.2, dash=True)
+    f.text(put(0.13, 0)[0], put(0, 1.25)[1] - 8, "mean 1.25", "active", 14)
+    f.text(put(0.5, 0)[0], put(0, 2.5)[1] - 8, "2.5", "path", 14)
+    for t, word in ((0, "0°"), (0.5, "180°"), (1, "360°")):
+        f.text(put(t, 0)[0], 204, word, "muted", 13)
+    return f
+
+
+@figure("ri-ring")
+def _():
+    f = Fig(342, 214, "The ring with the radius 1 round 0. A nail at minus one third lies inside, a nail at minus 3 far outside on the left.")
+    put = _at(262, 104, 68)
+    f.line(8, 104, 338, 104, "muted", 1.4)
+    f.line(262, 14, 262, 194, "muted", 1.4)
+    ring = _bow(262, 104, 68, 0, 360, 96)
+    f.poly(ring, "path", None, 3, closed=True)
+    _march(f, ring, "path", 3, 0.125, 12)
+    _peg(f, *put(-3), "−3", 0, 24, "middle")
+    _peg(f, *put(-1 / 3), "−⅓", -2, 24, "middle")
+    f.text(put(1)[0] - 10, 124, "1", "ink", 14, "end")
+    f.text(put(0.72 + 0.72j)[0] + 12, put(0.72 + 0.72j)[1] - 4, "z", "path", 15, "start")
+    return f
+
+
+@figure("ri-lid")
+def _():
+    f = Fig(342, 230, "A road along the real line from minus R to R and a half circle above it that leads back. Two nails lie inside, at 45 and 135 degrees. Two more lie below the road.")
+    put = _at(171, 150, 58)
+    f.poly(_bow(171, 150, 132, 0, 180), "path", "active", 0, closed=True)
+    f.line(8, 150, 334, 150, "muted", 1.4)
+    lid = _bow(171, 150, 132, 0, 180)
+    f.poly(lid, "active", None, 3)
+    _march(f, lid, "active", 3, 0.36, 12)
+    f.line(39, 150, 303, 150, "path", 3.4)
+    _tip(f, 200, 150, 226, 150, "path", 3.4, 12)
+    for k in (1, 3, 5, 7):
+        _peg(f, *put(cmath.exp(1j * math.pi * k / 4)))
+    f.text(39, 170, "−R", "ink", 15)
+    f.text(303, 170, "R", "ink", 15)
+    f.text(171, 40, "lid", "active", 15)
+    f.text(171, 142, "road", "path", 15)
+    return f
+
+
+@figure("ri-sides")
+def _():
+    f = Fig(342, 236, "The plane with the real line across its middle. Above the line the sizes of e to the iz are 0.37 at height 1 and 0.14 at height 2, below it 2.7 and 7.4. The upper half is marked as the valley, the lower as the hill.")
+    f.rect(20, 14, 302, 104, "muted", "done", 0.8)
+    f.rect(20, 118, 302, 104, "muted", "warn", 0.8)
+    f.line(8, 118, 334, 118, "path", 3.2)
+    for h, word, colour in ((2, "0.14", "done"), (1, "0.37", "done"), (0, "1", "path"), (-1, "2.7", "warn"), (-2, "7.4", "warn")):
+        y = 118 - 44 * h
+        if h:
+            f.line(20, y, 322, y, "muted", 1, dash=True)
+        f.text(300, y - 6, word, colour, 15, "end")
+        f.text(30, y - 6, {1: "i", -1: "−i", 0: "0"}.get(h, f"{h}i".replace("-", "−")), "muted", 13, "start")
+    f.text(170, 60, "valley", "done", 17)
+    f.text(170, 192, "hill", "warn", 17)
+    return f
+
+
+@figure("ri-dent")
+def _():
+    f = Fig(342, 214, "The road along the real line steps round the nail at 0 on a small half circle above it. A large half circle closes the loop. No nail lies inside.")
+    f.poly(_bow(171, 176, 146, 0, 180) + _bow(171, 176, 30, 180, 0), "path", "active", 0, closed=True)
+    f.line(8, 176, 334, 176, "muted", 1.4)
+    lid = _bow(171, 176, 146, 0, 180)
+    f.poly(lid, "active", None, 3)
+    _march(f, lid, "active", 3, 0.36, 12)
+    dent = _bow(171, 176, 30, 180, 0)
+    f.poly([(25, 176)] + dent + [(317, 176)], "path", None, 3.4)
+    _tip(f, 80, 176, 100, 176, "path", 3.4, 12)
+    _tip(f, 245, 176, 265, 176, "path", 3.4, 12)
+    _march(f, dent, "path", 3.4, 0.5, 11)
+    _peg(f, 171, 176, "0", 0, 24, "middle")
+    f.text(171, 134, "half a ring", "path", 15)
+    f.text(171, 50, "lid", "active", 15)
+    f.text(25, 196, "−R", "ink", 15)
+    f.text(317, 196, "R", "ink", 15)
+    return f
+
+
+@figure("ri-seam")
+def _():
+    f = Fig(342, 292, "A seam runs from 0 to the right. The road goes out just above it, once round on a large ring, and back just below it, round 0 on a tiny ring. The nail at minus 1 lies inside.")
+    cx, cy, big, small, gap = 171, 144, 126, 20, 9
+    a, b = math.degrees(math.asin(gap / big)), math.degrees(math.asin(gap / small))
+    out = _bow(cx, cy, big, a, 360 - a, 120)
+    tiny = _bow(cx, cy, small, 360 - b, b, 40)
+    f.line(8, cy, cx, cy, "muted", 1.4)
+    f.line(cx, 10, cx, 280, "muted", 1.4)
+    f.poly(out, "active", None, 3)
+    _march(f, out, "active", 3, 0.2, 12)
+    _march(f, out, "active", 3, 0.7, 12)
+    f.poly([out[-1]] + tiny + [out[0]], "path", None, 3)
+    _tip(f, 215, cy - gap, 240, cy - gap, "path", 3, 11)
+    _tip(f, 240, cy + gap, 215, cy + gap, "path", 3, 11)
+    f.poly([(cx + 7 * k, cy + (3 if k % 2 else -3)) for k in range(24)], "warn", None, 1.8)
+    _peg(f, cx - 62, cy, "−1", 0, 24, "middle")
+    f.dot(cx, cy, "warn", 4.5)
+    f.text(232, cy - 24, "out", "path", 15)
+    f.text(232, cy + 34, "back", "path", 15)
+    return f
+
+
+@figure("ri-jordan")
+def _():
+    f = Fig(342, 200, "The sine from 0 to 180 degrees and a tent of two straight lines below it with the same top. The sine lies above the tent everywhere.")
+    def put(t, y):
+        return 34 + t * 280, 166 - y * 124
+    f.poly([put(0, 0), put(0.5, 1), put(1, 0)], "active", "active", 2.4, closed=True)
+    f.line(*put(0, 0), *put(1.04, 0), "muted", 1.4)
+    f.line(*put(0, 0), *put(0, 1.12), "muted", 1.4)
+    f.poly([put(k / 100, math.sin(math.pi * k / 100)) for k in range(101)], "path", None, 2.8)
+    f.text(put(0.12, 0)[0] - 4, put(0, 0.62)[1], "sin t", "path", 15)
+    f.text(put(0.5, 0)[0], put(0, 0.42)[1], "2t/π", "active", 15)
+    f.text(26, put(0, 1)[1] + 5, "1", "muted", 13, "end")
+    for t, word in ((0, "0"), (0.5, "π/2"), (1, "π")):
+        f.text(put(t, 0)[0], 186, word, "muted", 13)
+    return f
+
+
+@figure("ri-crate")
+def _():
+    f = Fig(342, 210, "A crate with a cello inside stands on a spring and a damper. Both stand on the floor of a van, which shakes.")
+    f.rect(98, 14, 146, 92, "ink", "muted", 2.2)
+    f.poly(_bow(152, 60, 15, 40, 320), "compare", None, 2.6)
+    f.poly(_bow(182, 60, 21, 140, -140), "compare", None, 2.6)
+    f.line(134, 60, 116, 60, "compare", 4)
+    f.line(140, 60, 204, 60, "compare", 1.4)
+    spring = [(132, 106), (132, 114)] + [(132 + (12 if k % 2 else -12), 119 + 7 * k) for k in range(6)] + [(132, 160), (132, 172)]
+    f.poly(spring, "path", None, 2.6)
+    f.line(208, 106, 208, 132, "active", 2.6)
+    f.line(195, 132, 221, 132, "active", 4)
+    f.poly([(192, 120), (192, 152), (224, 152), (224, 120)], "active", None, 2.6)
+    f.line(208, 152, 208, 172, "active", 2.6)
+    f.line(40, 172, 302, 172, "ink", 5)
+    f.poly([(40 + 262 * k / 120, 192 + 5 * math.sin(k * 0.9) * math.cos(0.23 * k)) for k in range(121)], "warn", None, 1.8)
+    f.text(112, 146, "k", "path", 16, "end")
+    f.text(236, 146, "c", "active", 16, "start")
+    f.text(256, 60, "m", "ink", 16, "start")
+    f.text(310, 178, "van", "ink", 14, "start")
+    return f
+
+
+@figure("ri-damper")
+def _():
+    f = Fig(342, 236, "The shaking of the crate against the damper. One falling curve and one rising curve add up to a valley with its bottom at c = 251.")
+    def put(c, y):
+        return 40 + c * 0.29, 190 - y * 2.35
+    k, m = 3158.27, 20
+    _heights(f, put, (0, 1000), (0, 20, 40, 60), 0)
+    f.line(*put(0, 0), *put(0, 72), "muted", 1.4)
+    cs = [44 + 956 * j / 200 for j in range(201)]
+    f.poly([put(c, k / c) for c in cs], "compare", None, 2, dash=True)
+    f.poly([put(c, c / m) for c in [0] + cs], "active", None, 2, dash=True)
+    f.poly([put(c, k / c + c / m) for c in cs if k / c + c / m < 72], "path", None, 3)
+    best = math.sqrt(k * m)
+    f.line(*put(best, 0), *put(best, 2 * k / best), "muted", 1.2, dash=True)
+    f.dot(*put(best, 2 * k / best), "path", 5)
+    f.text(put(best, 0)[0], 208, "251", "ink", 14)
+    f.text(put(1000, 0)[0], 208, "1,000", "muted", 13, "end")
+    f.text(put(920, 0)[0], put(0, 7)[1], "k/c", "compare", 15)
+    f.text(put(870, 0)[0], put(0, 34)[1], "c/m", "active", 15)
+    f.text(put(620, 0)[0], put(0, 48)[1], "sum", "path", 15)
+    f.text(180, 229, "damper c, in newtons for 1 m/s", "muted", 13)
+    return f
+
+
+@figure("ri-rail")
+def _():
+    f = Fig(292, 238, "The rail near a wheel, from 5 metres before it to 5 metres behind it. It is pressed down by 1.40 millimetres below the wheel. Beyond 2.1 metres it stands a little above its place.")
+    b = math.sqrt(1.25)
+    def put(x, y):
+        return 146 + x * 27, 78 + y * 84
+    f.line(6, 78, 286, 78, "muted", 1.2, dash=True)
+    f.poly([put(k / 20, 1.3975 * math.exp(-b * abs(k) / 20) * (math.cos(b * k / 20) + math.sin(b * abs(k) / 20))) for k in range(-104, 105)], "path", None, 4)
+    f.circle(146, 78 + 1.3975 * 84 - 19, 16, "ink", None, 2.4)
+    f.dot(146, 78 + 1.3975 * 84 - 19, "ink", 3.5)
+    f.line(146, 14, 146, 150, "warn", 2.4)
+    _tip(f, 146, 136, 146, 154, "warn", 2.4, 11)
+    f.text(157, 30, "100 kN", "warn", 14, "start")
+    f.text(192, 190, "1.40 mm", "path", 14, "start")
+    f.line(8, 212, 284, 212, "muted", 1.4)
+    for x in (-4, -2, 0, 2, 4):
+        f.line(put(x, 0)[0], 207, put(x, 0)[0], 212, "muted", 1.4)
+        f.text(put(x, 0)[0], 230, f"{x} m".replace("-", "−"), "muted", 13)
+    f.text(put(-3.1, 0)[0], 56, "lifted", "done", 14)
+    f.text(put(3.1, 0)[0], 56, "lifted", "done", 14)
+    return f
+
+
+@figure("ri-slit")
+def _():
+    f = Fig(342, 206, "The light on a wall behind a narrow slit: a high bright stripe in the middle, from minus π to π, and much weaker stripes on both sides.")
+    def put(x, y):
+        return 171 + x * 15.4, 164 - y * 134
+    light = lambda x: (math.sin(x) / x) ** 2 if x else 1.0  # noqa: E731
+    mid = [put(k / 40 * math.pi, light(k / 40 * math.pi)) for k in range(-40, 41)]
+    f.poly([put(-math.pi, 0)] + mid + [put(math.pi, 0)], "path", "active", 0, closed=True)
+    f.line(8, 164, 334, 164, "muted", 1.4)
+    f.poly([put(k / 20, light(k / 20)) for k in range(-206, 207)], "path", None, 2.8)
+    for k in (-3, -2, -1, 1, 2, 3):
+        f.line(put(k * math.pi, 0)[0], 160, put(k * math.pi, 0)[0], 168, "muted", 1.4)
+        word = {1: "π", -1: "−π"}.get(k, f"{k}π".replace("-", "−"))
+        f.text(put(k * math.pi, 0)[0], 184, word, "muted", 13)
+    f.text(171, 134, "?", "ink", 24)
+    return f
+
+
+@figure("ri-lines")
+def _():
+    f = Fig(342, 226, "The upper half plane. Left, half circles round 0, one inside the other. Right, the same half plane covered by straight rays from 0.")
+    for cx, kind in ((84, 0), (258, 1)):
+        f.line(cx - 76, 166, cx + 76, 166, "muted", 1.4)
+        if kind == 0:
+            for r in (16, 31, 46, 61, 76):
+                arc = _bow(cx, 166, r, 0, 180)
+                f.poly(arc, "path", None, 2.2)
+                _march(f, arc, "path", 2.2, 0.56, 8)
+        else:
+            for a in range(12, 180, 26):
+                x, y = cx + 76 * math.cos(math.radians(a)), 166 - 76 * math.sin(math.radians(a))
+                f.line(cx, 166, x, y, "active", 2.2)
+                _tip(f, cx, 166, x, y, "active", 2.2, 9)
+        f.dot(cx, 166, "ink", 4)
+    f.text(84, 56, "along t first", "path", 15)
+    f.text(258, 56, "along x first", "active", 15)
+    f.text(84, 192, "each one brings", "ink", 14)
+    f.text(84, 211, "a value of sin x/x", "ink", 14)
+    f.text(258, 192, "each one brings", "ink", 14)
+    f.text(258, 211, "the same: i", "ink", 14)
+    return f
+
+
+@figure("ri-slice")
+def _():
+    f = Fig(292, 214, "A slice of a round cake with an angle of 120 degrees. The road runs out along the real line, along the rim and back along the other edge. One nail lies inside, at 60 degrees.")
+    cx, cy, r = 118, 186, 156
+    rim = _bow(cx, cy, r, 0, 120)
+    f.poly([(cx, cy)] + rim, "path", "active", 0, closed=True)
+    f.line(8, cy, 286, cy, "muted", 1.4)
+    f.poly(rim, "active", None, 3)
+    _march(f, rim, "active", 3, 0.3, 12)
+    f.line(cx, cy, cx + r, cy, "path", 3.2)
+    _tip(f, cx + 80, cy, cx + 104, cy, "path", 3.2, 12)
+    end = rim[-1]
+    f.line(*end, cx, cy, "path", 3.2)
+    _tip(f, *end, (end[0] + cx) / 2, (end[1] + cy) / 2, "path", 3.2, 12)
+    for a in (60, 180):
+        _peg(f, cx + 70 * math.cos(math.radians(a)), cy - 70 * math.sin(math.radians(a)))
+    f.text(cx + 48, cy - 16, "120°", "ink", 14)
+    f.text(cx + 100, 206, "out", "path", 14)
+    f.text(46, 98, "back", "path", 14)
+    return f
+
+
+@figure("ri-wing")
+def _():
+    f = Fig(292, 214, "The lift along a wing in the shape of half an ellipse, and below the wing arrows of equal length that point down.")
+    cx, half = 146, 118
+    hump = [(cx - half * math.cos(math.pi * k / 60), 110 - 84 * math.sin(math.pi * k / 60)) for k in range(61)]
+    f.poly(hump, "path", "active", 0, closed=True)
+    f.poly(hump, "path", None, 2.8)
+    f.rect(cx - half, 110, 2 * half, 7, "ink", "ink", 1.2, r=3)
+    for k in range(-4, 5):
+        x = cx + k * 27
+        f.line(x, 126, x, 164, "compare", 2.4)
+        _tip(f, x, 126, x, 166, "compare", 2.4, 10)
+    f.text(cx, 74, "lift", "path", 15)
+    f.text(cx, 190, "air behind the wing", "compare", 14)
+    f.text(cx - half, 206, "−b/2", "muted", 13, "start")
+    f.text(cx + half, 206, "b/2", "muted", 13, "end")
+    return f
+
+
+@figure("ri-tubes")
+def _():
+    f = Fig(292, 226, "The brightness along the table for tubes at the heights a quarter, a half and a whole distance. The lowest gives strong peaks below each tube, the highest an almost level line.")
+    def put(x, y):
+        return 38 + x * 98, 188 - y * 98
+    f.line(*put(0, 0), *put(2.5, 0), "muted", 1.4)
+    f.line(*put(0, 0), *put(0, 1.7), "muted", 1.4)
+    for y in (0.5, 1, 1.5):
+        f.line(34, put(0, y)[1], 38, put(0, y)[1], "muted", 1.4)
+        f.text(30, put(0, y)[1] + 5, f"{y:g}", "muted", 13, "end")
+    for h, colour in ((0.25, "warn"), (0.5, "active"), (1, "path")):
+        a = 2 * math.pi * h
+        f.poly([put(k / 80, math.sinh(a) / (math.cosh(a) - math.cos(2 * math.pi * (k / 80 - 0.25)))) for k in range(201)], colour, None, 2.6)
+    for k in range(3):
+        x = put(0.25 + k, 0)[0]
+        f.dot(x, 14, "ink", 5)
+    f.text(put(0.25, 0)[0], 206, "below", "muted", 13)
+    f.text(put(0.75, 0)[0] + 6, 206, "between", "muted", 13)
+    f.text(put(0.72, 0)[0], put(0, 0.52)[1], "¼", "warn", 16)
+    f.text(put(0.75, 0)[0], put(0, 0.8)[1], "½", "active", 16)
+    f.text(put(0.75, 0)[0], put(0, 1.06)[1], "1", "path", 16)
+    return f
+
+
+@figure("ri-box")
+def _():
+    f = Fig(292, 178, "A long flat rectangle. Its lower side is the real line, its upper side lies at the height π. A nail lies in the middle, at half the height.")
+    x0, x1, y0, y1 = 24, 268, 142, 44
+    f.rect(x0, y1, x1 - x0, y0 - y1, "muted", "active", 0.8)
+    f.line(8, y0, 286, y0, "muted", 1.4)
+    f.line(x0, y0, x1, y0, "path", 3.2)
+    _tip(f, 190, y0, 216, y0, "path", 3.2, 12)
+    f.line(x1, y1, x0, y1, "active", 3.2)
+    _tip(f, 110, y1, 84, y1, "active", 3.2, 12)
+    for x, a, b in ((x1, y0, y1), (x0, y1, y0)):
+        f.line(x, a, x, b, "muted", 2.4)
+    _peg(f, 146, (y0 + y1) / 2, "iπ/2", 12, 5)
+    f.text(146, 164, "road", "path", 15)
+    f.text(146, 32, "road back, at the height π", "active", 15)
+    f.dot(146, y0, "ink", 3.5)
+    return f
+
+
+@figure("ri-steps")
+def _():
+    f = Fig(292, 226, "A staircase of the sums 1/3, 1/3 + 1/5 and so on. It stays below 1 up to 1/13 and passes 1 with 1/15.")
+    def put(k, y):
+        return 40 + k * 34, 180 - y * 148
+    f.line(*put(0, 0), *put(7.2, 0), "muted", 1.4)
+    f.line(*put(0, 0), *put(0, 1.1), "muted", 1.4)
+    total = 0
+    for k, d in enumerate((3, 5, 7, 9, 11, 13, 15)):
+        x, y = put(k, total + 1 / d)
+        f.rect(x + 3, y, 28, 148 / d, "ink", "warn" if d == 15 else "path", 1.2)
+        f.text(x + 17, 198, f"1/{d}", "muted", 12)
+        total += 1 / d
+    f.line(*put(0, 1), *put(7.2, 1), "active", 2.2, dash=True)
+    f.text(32, put(0, 1)[1] + 5, "1", "active", 14, "end")
+    f.text(32, put(0, 0)[1] + 5, "0", "muted", 13, "end")
+    f.text(160, 218, "one step for each factor", "muted", 13)
+    return f

@@ -2209,6 +2209,88 @@ function census(p) {
 }
 /* end of census */
 
+/* A road from -R to R and its lid: what each is worth, and what the tags inside say. */
+function lid(p) {
+  const mul = ([a, b], [c, d]) => [a * c - b * d, a * d + b * c];
+  const inv = ([a, b]) => { const q = a * a + b * b || 1e-300; return [a / q, -b / q]; };
+  const add = ([a, b], [c, d]) => [a + c, b + d];
+  const wave = ([a, b], k) => [Math.exp(-k * b) * Math.cos(k * a), Math.exp(-k * b) * Math.sin(k * a)];
+  const k = num(p.wave, 1, -2, 2);
+  const R = num(p.radius, 4, 0.5, 8);
+  const up = p.side === "below" ? -1 : 1;
+  const c = Math.SQRT1_2;
+  const even = (z) => inv(add(mul(z, z), [1, 0]));
+  const half = (z) => { const [a, b] = add(wave(z, k), wave(z, -k)); return [a / 2, b / 2]; };
+  const e = Math.exp(-k * up);
+  /* tag: the sum of the tags on the side of the lid */
+  const cases = {
+    quartic: { nails: [[c, c], [-c, c], [-c, -c], [c, -c]], tag: [0, -up * Math.SQRT2 / 4], f: (z) => inv(add(mul(mul(z, z), mul(z, z)), [1, 0])) },
+    cosine: { nails: [[0, 1], [0, -1]], tag: [0, -up * Math.cosh(k) / 2], f: (z) => mul(half(z), even(z)) },
+    arrow: { nails: [[0, 1], [0, -1]], tag: [0, (-up * e) / 2], f: (z) => mul(wave(z, k), even(z)) },
+    light: { nails: [], tag: [0, 0], f: (z) => { if (Math.hypot(...z) < 1e-9) return [1, 0]; const [a, b] = z; const s = mul([Math.sin(a) * Math.cosh(b), Math.cos(a) * Math.sinh(b)], inv(z)); return mul(s, s); } },
+    slow: { nails: [[0, 1], [0, -1]], tag: [0.5, 0], f: (z) => mul(z, even(z)) },
+  };
+  const it = cases[p.which] || cases.quartic;
+  const steps = 4000;
+  const along = (way) => {
+    let total = [0, 0];
+    let last = way(0);
+    for (let j = 1; j <= steps; j++) {
+      const next = way(j / steps);
+      total = add(total, mul(it.f([(last[0] + next[0]) / 2, (last[1] + next[1]) / 2]), [next[0] - last[0], next[1] - last[1]]));
+      last = next;
+    }
+    return total;
+  };
+  const arc = (t) => [R * Math.cos(Math.PI * t), up * R * Math.sin(Math.PI * t)];
+  const road = along((t) => [-R + 2 * R * t, 0]);
+  const over = along(arc);
+  const inside = R > 1 && it.nails.length > 0;
+  const told = inside ? [-2 * Math.PI * up * it.tag[1], 2 * Math.PI * up * it.tag[0]] : [0, 0];
+  const say = ([a, b]) => {
+    const [x, y] = [Math.abs(a) < 5e-4 ? 0 : a, Math.abs(b) < 5e-4 ? 0 : b];
+    const one = (v) => show(v, 3);
+    if (!y) return one(x);
+    if (!x) return `${one(y)}i`;
+    return `${one(x)} ${y < 0 ? "−" : "+"} ${one(Math.abs(y))}i`;
+  };
+  const [cx, cy, s] = [290, up > 0 ? 318 : 76, 31];
+  const put = ([x, y]) => [cx + s * x, cy - s * y];
+  const prims = [];
+  const path = (id, points, tone, width) => prims.push({ k: "path", id, points, state: tone, width });
+  path("line", [[14, cy], [566, cy]], "muted", 1.5);
+  path("up", [[cx, up > 0 ? 40 : 20], [cx, up > 0 ? 380 : 356]], "muted", 1.5);
+  const pieces = 36;
+  for (let j = 0; j < pieces; j++) {
+    const size = Math.hypot(...it.f(arc((j + 0.5) / pieces))) * R;
+    path(`lid${j}`, Array.from({ length: 5 }, (_, i) => put(arc((j + i / 4) / pieces))), size > 0.5 ? "warn" : "active", 2.5 + Math.min(11, 5 * size));
+  }
+  path("road", [put([-R, 0]), put([R, 0])], "path", 4);
+  it.nails.forEach((z, j) => {
+    const [x, y] = put(z);
+    prims.push({ k: "dot", id: `nail${j}`, x, y, r: 6, state: R > 1 && z[1] * up > 0 ? "warn" : "muted" });
+  });
+  const [tx, ty] = put(arc(0.5));
+  prims.push({ k: "text", id: "a", x: tx + 12, y: ty - 16 * up + (up > 0 ? 0 : 12), text: "lid", size: 15, anchor: "start", state: "ink" });
+  prims.push({ k: "text", id: "b", x: Math.max(put([R, 0])[0], cx + 72), y: cy + (up > 0 ? 24 : -12), text: `R = ${show(R, 1)}`, size: 15, anchor: "middle", state: "ink" });
+  const cost = Math.hypot(...over);
+  let caption = "The lid is not free. Road plus lid is what the tags say, but that alone tells you nothing about the road.";
+  if (R === 1 && it.nails.length) caption = "The lid runs over a nail. Choose another radius.";
+  else if (cost < 0.05) caption = "The lid is nearly free. So the road is worth what the tags say.";
+  else if (cost < 0.4) caption = "The lid costs a little. Make R larger and see whether it goes to 0.";
+  const bad = R === 1 && it.nails.length > 0;
+  return {
+    prims,
+    caption,
+    panels: [
+      { label: "road, from −R to R", value: say(road) },
+      { label: "lid, back to −R", value: bad ? "no value" : say(over) },
+      { label: up > 0 ? "2πi · tags inside" : "−2πi · tags inside", value: bad ? "no value" : say(told) },
+    ],
+  };
+}
+/* end of lid */
+
 /* Three rules for an area over equal strips, and what twice as many strips are worth. */
 const ROOFS = {
   smooth: { fn: (u) => 1.2 + Math.sin(1.5 * u), a: 0, b: 3, top: 2.2, area: 3.6 + (1 - Math.cos(4.5)) / 1.5 },
@@ -9104,6 +9186,17 @@ const FAMILIES = {
       slider("places", "places on the ring", 3, 60, 1, 12),
     ],
     build: census,
+  },
+  lid: {
+    own: true,
+    title: "What does the lid cost?",
+    fields: [
+      { name: "which", label: "function", type: "select", value: "quartic", options: [{ value: "quartic", label: "1/(1 + z⁴)" }, { value: "cosine", label: "cos kz/(1 + z²)" }, { value: "arrow", label: "e to the ikz, over 1 + z²" }, { value: "light", label: "(sin z/z)²" }, { value: "slow", label: "z/(1 + z²)" }] },
+      { name: "side", label: "lid", type: "select", value: "above", options: [{ value: "above", label: "above the road" }, { value: "below", label: "below the road" }] },
+      slider("radius", "R", 0.5, 8, 0.5, 4),
+      slider("wave", "k of the wave", -2, 2, 0.5, 1),
+    ],
+    build: lid,
   },
   columns: {
     title: "An area between two staircases",

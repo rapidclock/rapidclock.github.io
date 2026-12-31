@@ -8,7 +8,7 @@ prereqs:
   - /math/complex-analysis/taylor-and-laurent-series/
   - /math/complex-analysis/cauchys-theorem/
 next:
-  - /math/complex-analysis/
+  - /math/complex-analysis/real-integrals-by-residues/
 ---
 
 ## The problem

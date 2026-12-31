@@ -1668,6 +1668,8 @@
       url: /math/complex-analysis/taylor-and-laurent-series/
     - title: Residues
       url: /math/complex-analysis/residues/
+    - title: Real Integrals by Residues
+      url: /math/complex-analysis/real-integrals-by-residues/
   - title: Glossary
     url: /math/glossary/
 - title: Languages
