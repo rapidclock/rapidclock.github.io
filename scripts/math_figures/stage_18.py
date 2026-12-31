@@ -816,3 +816,367 @@ def _():
         f.circle(x, 128, 120, "ink", None, 2)
         f.circle(x, 128, 120 * ring(9 * s), "ink", None, 1.2)
     return f
+
+
+# -- 18.3 integrals along a path ----------------------------------------------
+
+
+_ZONE = [-3-2j, 4-2j, 4+3j, 2+3j, 2-1j, -1-1j, -1+3j, -3+3j]
+
+
+def _border(f, put, corners, colour, width=2.4, fill=None, head=9, shares=(0.5,)):
+    """A closed border with straight sides, with an arrow head on each side."""
+    f.poly([put(z) for z in corners], colour, fill, width, closed=True)
+    for a, b in zip(corners, corners[1:] + corners[:1]):
+        for share in shares:
+            (x0, y0), (x1, y1) = put(a), put(a + share * (b - a))
+            t = math.atan2(y1 - y0, x1 - x0)
+            x1, y1 = x1 + head / 2 * math.cos(t), y1 + head / 2 * math.sin(t)
+            f.poly([(x1 - head * math.cos(t - 0.45), y1 - head * math.sin(t - 0.45)), (x1, y1), (x1 - head * math.cos(t + 0.45), y1 - head * math.sin(t + 0.45))], colour, None, width)
+
+
+def _runs(f, points, test, put, colour, width):
+    """Draws only the parts of a line for which the test is true."""
+    run = []
+    for z in points + [None]:
+        if z is not None and test(z):
+            run.append(put(z))
+        else:
+            if len(run) > 1:
+                f.poly(run, colour, None, width)
+            run = []
+
+
+def _smooth(points, n=14):
+    """A soft line through all the points."""
+    P = [points[0]] + list(points) + [points[-1]]
+    out = []
+    for a, b, c, d in zip(P, P[1:], P[2:], P[3:]):
+        for k in range(n):
+            t = k / n
+            out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t**3))
+    return out + [points[-1]]
+
+
+@figure("ip-zone")
+def _():
+    f = Fig(340, 262, "A zone in the shape of a U with straight sides. The scooter stands at 0, in the gap between its two arms. A second place is marked at 3, in the right arm.")
+    put = _at(158, 142, 38)
+    _border(f, put, _ZONE, "path", 2.6, "path")
+    for z in _ZONE:
+        f.dot(*put(z), "path", 4.5)
+    x, y = put(0)
+    f.dot(x, y, "active", 7)
+    f.text(x, y - 20, "scooter", "active", 16, "middle", True)
+    f.text(x + 14, y + 5, "0", "ink", 16, "start")
+    x, y = put(3)
+    f.dot(x, y, "ink", 5)
+    f.text(x + 12, y + 5, "3", "ink", 16, "start")
+    f.text(put(-2)[0], put(1.2j)[1], "zone", "ink", 16)
+    x, y = put(-3-2j)
+    f.text(x, y + 22, "−3 − 2i", "ink", 15, "middle")
+    x, y = put(4+3j)
+    f.text(x - 2, y - 14, "4 + 3i", "ink", 15, "middle")
+    return f
+
+
+@figure("ip-step")
+def _():
+    f = Fig(340, 216, "From the place 0 a line of sight runs to z. At z a small step h begins. It is split into a part along the line of sight and a part across it.")
+    put = _at(26, 178, 1)
+    z = 214 * cmath.exp(0.36j)
+    along, across = 58 * cmath.exp(0.36j), 72j * cmath.exp(0.36j)
+    f.line(*put(0), *put(z), "ink", 1.8)
+    f.line(*put(0), *put(z + along + across), "muted", 1.4, dash=True)
+    _tip(f, *put(z), *put(z + along), "compare", 2.6, 10)
+    _tip(f, *put(z + along), *put(z + along + across), "active", 2.6, 10)
+    _tip(f, *put(z), *put(z + along + across), "path", 3.4, 12)
+    f.dot(*put(0), "ink", 5)
+    f.dot(*put(z), "ink", 5)
+    f.text(*put(-8 - 20j), "0", "ink", 17)
+    x, y = put(z)
+    f.text(x - 2, y + 24, "z", "ink", 17)
+    x, y = put(z + (along + across) * 0.55)
+    f.text(x - 16, y - 4, "h", "path", 18, "middle", True)
+    x, y = put(z + along * 0.6)
+    f.text(x + 6, y + 27, "along", "compare", 16)
+    x, y = put(z + along + across * 0.5)
+    f.text(x + 10, y + 4, "across", "active", 16, "start")
+    far = cmath.phase(z + along + across)
+    f.arc(*put(0), 96, math.degrees(0.36), math.degrees(far), "active", 2.4, None)
+    f.text(*put(100 * cmath.exp(1j * far) + 16j - 8), "turn", "active", 15, "end")
+    return f
+
+
+@figure("ip-chains")
+def _():
+    f = Fig(340, 330, "A circle in 16 steps, and three chains of the same steps after they have been multiplied. With one over z the chain is a straight line upwards. With z it is a small ring, run round twice. With one over z squared it is a larger ring, run round once.")
+    s, n = 42, 16
+    corner = [cmath.exp(2j * math.pi * k / n) for k in range(n + 1)]
+    steps = [(corner[k] * cmath.exp(1j * math.pi / n), corner[k + 1] - corner[k]) for k in range(n)]
+    put = _at(66, 84, s)
+    for k in range(n):
+        _tip(f, *put(corner[k]), *put(corner[k + 1]), "ink", 2, 7)
+    f.dot(*put(0), "ink", 3.5)
+    f.dot(*put(1), "done", 5)
+    f.text(66, 158, "the 16 steps", "ink", 15)
+    for fn, x, y, start, colour, words, wx, wy in (
+        (lambda z: 1 / z, 172, 298, 0, "path", "1/z", 172, 320),
+        (lambda z: z, 270, 84, 0.5, "active", "z", 270, 158),
+        (lambda z: 1 / z**2, 270, 232, -1, "compare", "1/z²", 270, 306),
+    ):
+        put = _at(x, y, s)
+        place = start
+        f.dot(*put(place), "done", 5)
+        for z, h in steps:
+            after = place + fn(z) * h
+            _tip(f, *put(place), *put(after), colour, 2.2, 7)
+            place = after
+        f.text(wx, wy, words, colour, 17, "middle", True)
+    return f
+
+
+@figure("ip-sweep")
+def _():
+    f = Fig(340, 226, "A closed border away from 0. The line of sight from 0 sweeps over the whole fan up to the far side, and on the way back over the piece in front of the near side.")
+    put = _at(24, 200, 62)
+    ring = [3.35 + 1.65j + (1.35 + 0.18 * math.cos(3 * t)) * cmath.exp(1j * t) * (1 if math.cos(t) > 2 else 1) for t in [2 * math.pi * k / 120 for k in range(121)]]
+    angles = [cmath.phase(z) for z in ring]
+    low, high = angles.index(min(angles)), angles.index(max(angles))
+    far = ring[low:high + 1] if low < high else ring[low:-1] + ring[:high + 1]
+    near = ring[high:low + 1] if high < low else ring[high:-1] + ring[:low + 1]
+    f.poly([put(0)] + [put(z) for z in far], "path", "path", 0.1, closed=True)
+    f.poly([put(0)] + [put(z) for z in near], "warn", "warn", 0.1, closed=True)
+    k = int(0.55 * len(far))
+    f.poly([put(0), put(far[k]), put(far[k + 5])], "path", "solid-path", 1, closed=True)
+    f.line(*put(0), *put(far[0]), "muted", 1.4)
+    f.line(*put(0), *put(far[-1]), "muted", 1.4)
+    _strand(f, [put(z) for z in far], "path", 3, 11, 0.3)
+    _strand(f, [put(z) for z in near], "warn", 3, 11, 0.5)
+    f.dot(*put(0), "ink", 5)
+    f.text(16, 218, "0", "ink", 16)
+    f.text(*put(3.55 + 1.35j), "inside", "ink", 16)
+    f.text(330, 206, "far side: plus", "path", 15, "end")
+    f.text(12, 24, "near side: minus", "warn", 15, "start")
+    return f
+
+
+@figure("ip-rod")
+def _():
+    f = Fig(340, 246, "A rail, a card of 6 by 12 centimetres above it, and the rod with foot, wheel and needle when the needle is on the upper right and on the upper left corner of the card.")
+    put = _at(128, 196, 12)
+    card = [10, 16, 16 + 12j, 10 + 12j]
+    _border(f, put, card, "path", 2.4, "path", 9)
+    f.line(8, 196, 332, 196, "ink", 2.4)
+    for z, foot, width in ((16 + 12j, 0, 4), (10 + 12j, -6, 4)):
+        u = (z - foot) / 20
+        f.line(*put(foot), *put(z), "active", width)
+        w = foot + 7 * u
+        f.line(*put(w - 0.95j * u), *put(w + 0.95j * u), "ink", 5)
+        f.dot(*put(foot), "active", 6.5)
+        f.dot(*put(z), "compare", 5.5)
+    f.text(*put(13 + 5j), "card", "ink", 16)
+    x, y = put(-6)
+    f.text(x, y + 24, "−6", "ink", 15)
+    x, y = put(0)
+    f.text(x, y + 24, "0", "ink", 15)
+    f.text(*put(10 - 2j), "10", "ink", 15)
+    f.text(*put(16 - 2j), "16", "ink", 15)
+    f.text(6, 180, "rail", "ink", 15, "start")
+    f.text(100, 90, "wheel", "ink", 15, "end")
+    f.line(103, 94, 117, 141, "muted", 1.2)
+    f.text(*put(5 + 13.4j), "needle", "compare", 15)
+    f.text(56, 236, "foot", "active", 15, "middle")
+    return f
+
+
+@figure("ip-corks")
+def _():
+    f = Fig(300, 288, "A ring with the radius of 2 metres round a hole. From each of four corks an arrow shows its velocity. All four arrows turn to the left round the hole and point a little inwards.")
+    put = _at(150, 140, 40)
+    f.circle(150, 140, 80, "muted", None, 1.6)
+    f.dot(150, 140, "ink", 9)
+    f.text(150, 166, "hole", "ink", 15)
+    for z, v, dx, dy, anchor in ((2, -1 + 4j, 8, -2, "start"), (2j, -2 - 3j, -10, 6, "end"), (-2, 5 - 4j, -26, 6, "end"), (-2j, 6 + 3j, 4, -12, "middle")):
+        _tip(f, *put(z), *put(z + v * 0.28), "path", 3, 11)
+        f.dot(*put(z), "active", 6)
+        x, y = put(z + v * 0.28)
+        word = f"{int(v.real)} {'+' if v.imag > 0 else '−'} {abs(int(v.imag))}i".replace("-", "−")
+        f.text(x + dx, y + dy, word, "path", 15, anchor)
+    for z, word, dx, dy, anchor in ((2, "2", 14, 6, "start"), (2j, "2i", 0, -14, "middle"), (-2, "−2", -12, 6, "end"), (-2j, "−2i", 0, 24, "middle")):
+        x, y = put(z)
+        f.text(x + dx, y + dy, word, "ink", 15, anchor)
+    return f
+
+
+@figure("ip-yard")
+def _():
+    f = Fig(340, 176, "Two parks with a playground. Left, both borders run to the left, and the sums are 1 in the park and 2 in the playground. Right, the border of the playground runs to the right, and the sums are 1 and 0.")
+    park, play = [0, 10, 10 + 8j, 8j], [3 + 2j, 7 + 2j, 7 + 5j, 3 + 5j]
+    for x, inner, words, number, tone in ((14, play, "both to the left", "2", "warn"), (188, play[::-1], "hole to the right", "0", "done")):
+        put = _at(x, 144, 14)
+        _border(f, put, park, "path", 2.4, "path", 9)
+        f.poly([put(z) for z in inner], "muted", None, 0.1, closed=True)
+        _border(f, put, inner, tone, 2.4, "warn" if number == "2" else None, 9)
+        if number == "0":
+            f.rect(*put(3 + 5j), 56, 42, "muted", None, 0)
+            f.out[-1] = f.out[-1].replace("f-none", "f-surface")
+            _border(f, put, inner, tone, 2.4, None, 9)
+        f.text(*put(5 + 3.1j), number, "ink", 20, "middle", True)
+        f.text(*put(1.5 + 3.6j), "1", "ink", 20, "middle", True)
+        f.text(*put(5 - 1.7j), words, "ink", 15)
+    return f
+
+
+@figure("ip-crank")
+def _():
+    f = Fig(286, 178, "Left, a circle round 0 with the readings of the crank. Right, the same circle, moved by 6. The place 0 now lies outside it.")
+    readings = [5, 3 + 4j, -3 + 4j, -5, -3 - 4j, 4 - 3j]
+    for x, shift, colour in ((62, 0, "path"), (162, 6, "warn")):
+        put = _at(x, 82, 10)
+        f.circle(*put(shift), 50, colour, None, 1.8)
+        f.line(*put(-5.6 if not shift else -1.4), *put(shift + 5.4), "muted", 1.2)
+        for z in readings:
+            f.line(*put(0), *put(z + shift), "muted", 1)
+            f.dot(*put(z + shift), colour, 4.5)
+        f.dot(*put(0), "ink", 5)
+        f.text(put(0)[0] - (0 if not shift else 12), 82 + (20 if not shift else 6), "0", "ink", 15)
+    f.text(62, 166, "one round", "path", 15)
+    f.text(222, 166, "no round", "warn", 15)
+    return f
+
+
+@figure("ip-finger")
+def _():
+    f = Fig(340, 190, "Two round pieces of a fingertip. Left, the ridges bend round a point like a hairpin. Right, three streams of ridges meet at a point. Eight short marks round each point show the direction of the ridges.")
+    s = 74
+    for x, words, sign in ((84, "loop", 1), (256, "delta", -1)):
+        put = _at(x, 88, s)
+        f.circle(x, 88, s, "muted", None, 1.4)
+        lines = []
+        for j in range(1, 13):
+            d = 0.105 * j
+            span = [3.2 * (k / 100 - 1) for k in range(201)]
+            if sign > 0:
+                lines.append([1j * (d + 1j * t) ** 2 for t in span])
+            else:
+                for turn in (90, 210, 330):
+                    lines.append([cmath.exp(1j * math.radians(turn)) * (d + 1j * t) ** (2 / 3) for t in span])
+        for line in lines:
+            _runs(f, line, lambda z: abs(z) < 0.985, put, "path", 1.5)
+        for k in range(8):
+            place = 0.66 * cmath.exp(1j * math.pi * (k / 4 - 0.5))
+            way = 0.12 * cmath.exp(1j * math.pi * (0.5 + sign * k / 8))
+            f.line(*put(place - way), *put(place + way), "active", 5)
+        f.text(x, 182, words, "ink", 16)
+    return f
+
+
+@figure("ip-heart")
+def _():
+    f = Fig(330, 274, "A loop with five corners. To the right the volume from 40 to 130 millilitres, upwards the pressure from 0 to 130. The loop is walked to the left: along the bottom to the right, up, and back along the top.")
+    def put(z):
+        return 52 + (z.real - 40) * 2.8, 226 - z.imag * 1.55
+    for v in (50, 90, 120):
+        f.line(*put(v), *put(v + 125j), "muted", 0.8, dash=True)
+        f.text(put(v)[0], 246, str(v), "ink", 15)
+    for p in (0, 40, 80, 120):
+        f.line(*put(40 + p * 1j), *put(134 + p * 1j), "muted", 0.8, dash=p > 0)
+        f.text(44, put(p * 1j)[1] + 5, str(p), "ink", 15, "end")
+    beat = [50 + 5j, 120 + 10j, 120 + 80j, 90 + 120j, 50 + 95j]
+    _border(f, put, beat, "active", 2.8, "active", 11)
+    for z in beat:
+        f.dot(*put(z), "active", 5)
+    f.text(put(85)[0], put(55j)[1], "work", "ink", 16)
+    f.text(320, 268, "volume (ml)", "ink", 15, "end")
+    f.text(8, 18, "pressure (mmHg)", "ink", 15, "start")
+    return f
+
+
+@figure("ip-maze")
+def _():
+    f = Fig(340, 196, "Left, a room with the shape of an L and a dashed way along the inner side of its wall, run round to the left. Right, a block with the shape of an L and a dashed way round it, run round to the right.")
+    room = [(12, 168), (100, 168), (100, 112), (158, 112), (158, 22), (12, 22)]
+    way = [(28, 152), (84, 152), (84, 96), (142, 96), (142, 38), (28, 38)]
+    block = [(210, 48), (308, 48), (308, 92), (258, 92), (258, 142), (210, 142)]
+    walk = [(194, 32), (324, 32), (324, 108), (274, 108), (274, 158), (194, 158)]
+    f.poly(room, "ink", None, 6, closed=True)
+    f.poly(block, "ink", "ink", 6, closed=True)
+    for path, colour in ((way, "path"), (walk, "warn")):
+        _border(f, lambda z: (z.real, z.imag), [complex(*p) for p in path], colour, 2.4, None, 10)
+        f.dot(*path[0], colour, 6)
+    f.text(84, 190, "the room", "path", 16)
+    f.text(258, 190, "a block", "warn", 16)
+    return f
+
+
+_KNOT = [
+    -0.85 - 2.3j, -0.5 - 1.1j, -0.45 + 0.05j, -1.0 + 0.5j, -1.5 - 0.05j, -1.05 - 0.62j,
+    0.0 - 0.72j, 1.05 - 0.62j, 1.5 - 0.05j, 1.0 + 0.5j, 0.42 - 0.1j,
+    -0.1 - 1.25j, -1.2 - 1.05j, -1.9 + 0.05j, -1.0 + 0.95j, -0.2 + 0.45j,
+    0.0 + 0.08j,
+    0.2 + 0.45j, 1.0 + 0.95j, 1.9 + 0.05j, 1.45 - 1.0j, 0.85 - 2.3j,
+]
+
+
+@figure("ip-nails")
+def _():
+    f = Fig(340, 214, "Left, a picture whose string runs over two nails. Right, a string that goes to the left round the left nail, to the left round the right nail, to the right round the left nail and to the right round the right nail.")
+    y = 74
+    f.poly([(12, 176), (38, y - 8), (46, y - 11), (54, y - 10), (84, y - 10), (92, y - 11), (100, y - 8), (126, 176)], "path", None, 2.6)
+    f.rect(8, 176, 122, 30, "ink", "ink", 2)
+    for x in (47, 91):
+        f.dot(x, y, "ink", 7)
+    put = _at(236, y + 4, 49)
+    soft = _smooth(_KNOT)
+    n = 14
+    for k0, k1, colour in ((0, 5, "path"), (5, 10, "active"), (10, 15, "path"), (15, 21, "active")):
+        part = [put(z) for z in soft[k0 * n:k1 * n + 1]]
+        _strand(f, part, colour, 2.8, 11, 0.55)
+    for z, word in ((-1, "A"), (1, "B")):
+        f.dot(*put(z), "ink", 7)
+    f.rect(176, 190, 122, 16, "ink", "ink", 2)
+    return f
+
+
+@figure("ip-open")
+def _():
+    f = Fig(340, 262, "A circle with a gap on the right. Lines of equal winding number are arcs through the two ends of the gap: 0.8 and 0.7 inside, 0.5 as a straight line, 0.3 and 0.2 outside.")
+    put = _at(130, 130, 108)
+    ends = cmath.exp(0.25j * math.pi)
+    half = math.sqrt(0.5)
+    for w in (0.8, 0.7, 0.3, 0.2):
+        sees = 2 * math.pi * (1 - w if w > 0.5 else w)
+        middle, size = half / math.tan(sees), half / math.sin(sees)
+        spread = math.pi - sees
+        side = -1 if w > 0.5 else 1
+        line = [half + side * (middle + size * cmath.exp(1j * spread * (2 * k / 60 - 1))) for k in range(61)]
+        f.poly([put(z) for z in line], "path" if w > 0.5 else "compare", None, 1.8)
+        x, y = put(half + side * (middle + size))
+        f.text(x + (6 if w > 0.5 else 5), y + 5, f"{w}", "path" if w > 0.5 else "compare", 15, "start")
+    f.line(*put(ends), *put(ends.conjugate()), "active", 3.2)
+    x, y = put(half)
+    f.text(x + 5, y + 5, "0.5", "active", 15, "start", True)
+    f.poly([put(cmath.exp(1j * math.radians(45 + 270 * k / 90))) for k in range(91)], "ink", None, 5)
+    for z in (ends, ends.conjugate()):
+        f.dot(*put(z), "ink", 6)
+    return f
+
+
+@figure("ip-chain-end")
+def _():
+    f = Fig(340, 200, "A wrinkled chain in a box, and a straight line between its two ends. From a place outside the box two lines of sight run to the two ends.")
+    chain = [(150, 150), (166, 104), (184, 138), (196, 86), (216, 132), (232, 76), (250, 120), (262, 58), (284, 104), (296, 44)]
+    f.rect(140, 34, 166, 126, "muted", None, 1.6)
+    f.poly(chain, "path", None, 2.8)
+    f.line(*chain[0], *chain[-1], "active", 2.8)
+    for end in (chain[0], chain[-1]):
+        f.line(26, 88, *end, "muted", 1.4, dash=True)
+        f.dot(*end, "ink", 5)
+    f.dot(26, 88, "ink", 6)
+    a0, a1 = -math.degrees(math.atan2(62, 124)), -math.degrees(math.atan2(-44, 270))
+    f.arc(26, 88, 52, a0, a1, "warn", 2.6, None)
+    f.text(24, 72, "p", "ink", 17)
+    f.text(224, 186, "box", "muted", 15)
+    f.text(330, 24, "chain and line", "ink", 15, "end")
+    return f

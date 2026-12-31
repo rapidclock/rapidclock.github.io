@@ -9,7 +9,7 @@ prereqs:
   - /math/complex-numbers/functions-of-a-complex-number/
   - /math/vector-calculus/divergence-curl-and-the-laplacian/
 next:
-  - /math/complex-analysis/
+  - /math/complex-analysis/integrals-along-a-path/
 ---
 
 ## The problem

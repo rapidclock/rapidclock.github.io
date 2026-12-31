@@ -1271,6 +1271,10 @@
   also: ["integrals"]
   home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
   definition: "The total of a changing quantity, found as the limit of sums of narrow columns. For a positive function it is the area under the graph."
+- term: "integral along a path"
+  also: ["contour integral"]
+  home: /math/complex-analysis/integrals-along-a-path/
+  definition: "The sum of value times step along a path in the plane of the complex numbers, in the limit of small steps. Each step is an arrow, turned and stretched by the value of the function, and the arrows are put head to tail."
 - term: "integral image"
   also: ["integral images", "summed-area table"]
   home: /math/multivariable-calculus/double-and-triple-integrals/
@@ -1928,6 +1932,9 @@
   also: ["plane waves"]
   home: /math/vector-calculus/paper-lab/
   definition: "A wave that is the same everywhere on each plane across its direction. It depends only on lx + my + nz − Vt."
+- term: "planimeter"
+  home: /math/complex-analysis/integrals-along-a-path/
+  definition: "An instrument that measures the area of a figure on paper while its needle is led once round the figure. A small wheel on its rod adds up only the movement across the rod."
 - term: "point of inflection"
   also: ["points of inflection", "inflection point"]
   home: /math/differential-calculus/the-second-derivative/
@@ -2769,6 +2776,9 @@
 - term: "Wiener filter"
   home: /math/fourier-analysis/convolution/
   definition: "A careful division for taking back a blur: it divides where the blur is stronger than the noise, and lets a wave go where it is weaker."
+- term: "winding number"
+  home: /math/complex-analysis/integrals-along-a-path/
+  definition: "How many times a closed way goes round a place, counted to the left as positive. It is the sum of the angles by which somebody at this place has to turn, divided by a full turn. It is a whole number, and 0 for every place outside a border."
 - term: "window"
   auto: false
   home: /math/fourier-analysis/the-discrete-and-the-fast-fourier-transform/

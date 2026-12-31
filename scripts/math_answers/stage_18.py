@@ -203,3 +203,114 @@ def _(a):
 
     lens = sum(4 * (x * x + y * y) for x in [k / 100 + 0.005 for k in range(-100, 100)] for y in [k / 100 + 0.005 for k in range(-100, 100)]) / 1e4 / 2
     a("the paper, ship and nurse", _all([(twist(227)[0], "22.4"), (twist(227)[1], "153.8"), (twist(6.5)[0], "5.58"), (twist(6.5)[1], "29.3")]) and close(lens, 16 / 3, rel=1e-3) and _near([(1 + 1j) ** 2, (1 - 1j) ** 2, (1 + 0.4j) ** 2], [2j, -2j, 0.84 + 0.8j], 1e-12), says="5.58 times smaller, turned by 29.3°.")
+
+
+# ----- 18.3 integrals along a path -----
+
+
+def _turns(p, corners, closed=True):
+    """How many full turns somebody at p makes while a friend walks along the corners."""
+    ends = corners[1:] + corners[:1] if closed else corners[1:]
+    return sum(cmath.phase((b - p) / (a - p)) for a, b in zip(corners, ends)) / 2 / math.pi
+
+
+def _walk(f, way, n=2000):
+    """The integral of f along way(t), t from 0 to 1, by midpoints."""
+    spots = [way(k / 2 / n) for k in range(2 * n + 1)]
+    return sum(f(spots[2 * k + 1]) * (spots[2 * k + 2] - spots[2 * k]) for k in range(n))
+
+
+def _inside(corners):
+    """The area inside straight sides, positive if it is on the left."""
+    return sum((a.conjugate() * b).imag for a, b in zip(corners, corners[1:] + corners[:1])) / 2
+
+
+def _short(d):
+    """An angle in degrees, brought to between -180 and 180."""
+    return (d + 180) % 360 - 180
+
+
+@page(S + "integrals-along-a-path/")
+def _(a):
+    pi, e = math.pi, cmath.exp
+    deg = lambda z: math.degrees(cmath.phase(z))  # noqa: E731
+    bar = lambda z: z.conjugate()  # noqa: E731
+    line = lambda p, q: (lambda t: p + t * (q - p))  # noqa: E731
+    circle = lambda r, m=0: (lambda t: m + r * e(2j * pi * t))  # noqa: E731
+    steps = lambda p, c: [deg((v - p) / (u - p)) for u, v in zip(c, c[1:] + c[:1])]  # noqa: E731
+    zone = [-3 - 2j, 4 - 2j, 4 + 3j, 2 + 3j, 2 - 1j, -1 - 1j, -1 + 3j, -3 + 3j]
+    a("step 1, the zone", _near(steps(0, zone), [119.7, 63.4, 19.4, -82.9, -108.4, -116.6, 26.6, 78.7], 0.06) and _near(steps(3, zone), [98.1, 135.0, 36.9, 116.6, -31.0, -50.9, 10.3, 45.0], 0.06) and _near([_turns(0, zone), _turns(3, zone)], [0, 1], 1e-9) and _same((4 - 2j) / (-3 - 2j), (-8 + 14j) / 13), says="Its angle is 119.7°.")
+    star = [1j * e(4j * pi * k / 5) for k in range(5)]
+    a("the visual, a star", close(_turns(0, star), 2) and close(_turns(0.7j, star), 1), says="In its middle the winding number is 2.")
+    corner = lambda f, p, q, r: _walk(f, line(p, q)) + _walk(f, line(q, r))  # noqa: E731
+    a("step 3, two ways", _same(_walk(lambda z: z * z, line(0, 1 + 1j)), (-2 + 2j) / 3) and _same(corner(lambda z: z * z, 0, 1, 1 + 1j), (-2 + 2j) / 3) and _same(_walk(bar, line(0, 1 + 1j)), 1) and _same(corner(bar, 0, 1, 1 + 1j), 1 + 1j), says="Two ways, two results. The difference is i.")
+    egg = lambda t: 0.5 + 2 * e(2j * pi * t) + 0.5j * math.sin(4 * pi * t)  # noqa: E731
+    a("step 4, the powers", all(_same(_walk(lambda z, n=n: z**n, egg), 2j * pi if n == -1 else 0, 1e-4) for n in (-3, -2, -1, 0, 1, 2)), says="| 1/z | 2πi |")
+    a("step 6, the bound", _all([(200 * pi / 9999, "0.063")]) and abs(_walk(lambda z: 1 / (z * z + 1), circle(100))) <= 200 * pi / 9999, says="For R = 100 that is 0.063")
+    f = lambda z: z**3 - 2j * bar(z) + 1  # noqa: E731
+    work = sum((bar(f(z)) * bar(h)).real for z, h in [(egg((k + 0.5) / 2000), egg((k + 1) / 2000) - egg(k / 2000)) for k in range(2000)])
+    flow = sum((bar(f(z)) * bar(-1j * h)).real for z, h in [(egg((k + 0.5) / 2000), egg((k + 1) / 2000) - egg(k / 2000)) for k in range(2000)])
+    a("two real integrals", _same(_walk(f, egg), complex(work, flow), 1e-3), says="Then the real part is its work along the path.")
+    foot = lambda z: z.real - math.sqrt(400 - z.imag**2)  # noqa: E731
+
+    def wheel(corners, s, n=1500):
+        total, spots = 0, [p + (q - p) * k / n for p, q in zip(corners, corners[1:] + corners[:1]) for k in range(n)] + corners[:1]
+        for p, q in zip(spots, spots[1:]):
+            u = ((p + q) / 2 - foot((p + q) / 2)) / 20
+            total += ((foot(q) + s * (q - foot(q)) / 20 - foot(p) - s * (p - foot(p)) / 20) / u).imag
+        return total
+
+    card = [10, 16, 16 + 12j, 10 + 12j]
+    phi = math.asin(0.6)
+    a("example 1, the small wheel", close(wheel(card, 0), 3.6, rel=1e-5) and close(wheel(card, 7), 3.6, rel=1e-5) and close(20 * wheel([11 + 2j, 17 + 5j, 9 + 11j], 5), _inside([11 + 2j, 17 + 5j, 9 + 11j]), rel=1e-4) and _all([(20 * (phi - math.sin(2 * phi) / 2) / 2, "1.64"), (phi, "0.64"), (1.85 * 20, "37")]), says="The meadow has **37 hectares**.")
+    corks = {2: -1 + 4j, 2j: -2 - 3j, -2: 5 - 4j, -2j: 6 + 3j}
+    parts = [bar(v) * 1j * z for z, v in corks.items()]
+    total = sum(parts) * pi / 2
+    field = lambda z: 2 + (total / (2j * pi)) / z  # noqa: E731
+    a("example 2, the corks", _near(parts, [8 - 2j, 4 - 6j, 8 - 10j, 12 - 6j], 1e-12) and _all([(total.real, "50.3"), (-total.imag, "37.7"), (total.real / 4 / pi, "4"), (-total.imag / 4 / pi, "3"), (-total.imag / 100 * 0.2 * 1000, "75")]) and all(_same(field(z), bar(v)) for z, v in corks.items()) and _same(_walk(field, circle(2, 5)), 0, 1e-4) and all(abs(sum(z / (z - d) for z in corks) / 4 - 1) < 0.004 for d in (0.5, 0.5j, 0.35 + 0.35j)), says="so **75 litres per second**. A torrent.")
+    park, play = [0, 10, 10 + 8j, 8j], [3 + 2j, 7 + 2j, 7 + 5j, 3 + 5j]
+    a("example 3, the playground", close(_turns(5 + 3j, park) + _turns(5 + 3j, play), 2) and abs(_turns(5 + 3j, park) + _turns(5 + 3j, play[::-1])) < 1e-9 and close(_inside(park) + _inside(play), 92) and close(_inside(park) + _inside(play[::-1]), 68), says="and the area is 80 − 12 = 68")
+    a(1, _same(_walk(lambda z: z, line(0, 2 + 1j)), 1.5 + 2j) and _same(corner(lambda z: z, 0, 2, 2 + 1j), 1.5 + 2j) and _same(_walk(bar, line(0, 2 + 1j)), 2.5) and _same(corner(bar, 0, 2, 2 + 1j), 2.5 + 2j), says="(a), (b) 1.5 + 2i. (c) 2.5 and 2.5 + 2i. (d) 2i, a triangle with the area 1.")
+    a(2, all(_same(_walk(g, circle(r)), v[i], 1e-4) for g, v in ((lambda z: z, (0, 0)), (lambda z: 1 / z, (2j * pi, 2j * pi)), (bar, (2j * pi, 18j * pi)), (lambda z: 1 / z**2, (0, 0)), (lambda z: abs(z) ** 2, (0, 0))) for i, r in enumerate((1, 3))), says="(a) 0, 0. (b) 2πi, 2πi. (c) 2πi, 18πi. (d) 0, 0. (e) 0, 0.")
+    four = [1, 1 + 2j, -2 + 1j, -1 - 2j]
+    a(3, _near(steps(0, four), [63.4, 90, 90, 116.6], 0.06) and _near(steps(4, four), [-33.7, 24.2, 31.3, -21.8], 0.06) and close(_turns(0, four), 1) and abs(_turns(4, four)) < 1e-9, says="(a) 63.4°, 90°, 90°, 116.6°. (b) Yes. (c) The sum is 0. (d) 116.6°.")
+    house, bow = [1, 5 + 1j, 6 + 4j, 2 + 5j], [0, 4, 3j, 4 + 3j]
+    a(4, close(_inside(house), 16) and _near([2 * _inside([0, p, q]) for p, q in zip(house, house[1:] + house[:1])], [1, 14, 22, -5], 1e-9) and _inside(bow) == 0 and _same(_walk(bar, line(1 + 2j, 4 - 1j)), (1 - 2j + 4 + 1j) * (3 - 3j) / 2), says="(b) 16. (c) 0. (d) A loop does not feel a shift, but rounding does; subtract the first corner first.")
+    arch = lambda r: (lambda t: r * e(1j * pi * t))  # noqa: E731
+    a(5, _all([(10 * pi / 96, "0.327"), (100 * pi / 9996, "0.0314")]) and abs(_walk(lambda z: 1 / (z * z + 4), arch(10))) < 0.327 and _same(_walk(lambda z: 1 / z, arch(7)), 1j * pi, 1e-5) and all(abs(e(1j * arch(5)(k / 20))) <= 1 for k in range(21)) and close(abs(e(1j * -5j)), math.exp(5)), says="(a) πR, and R² − 4. (b) 0.327 and 0.0314. (c) At most 1; up to $$e^R$$. (d) The bound is π and the value πi.")
+    crank = [5, 3 + 4j, -3 + 4j, -5, -3 - 4j, 4 - 3j]
+    a(6, _near(steps(0, crank), [53.1, 73.7, 53.1, 53.1, 90, 36.9], 0.06) and _near(steps(0, [z + 6 for z in crank]), [24.0, 29.2, -53.1, -53.1, 36.4, 16.7], 0.06) and close(_turns(0, crank), 1) and abs(_turns(0, [z + 6 for z in crank])) < 1e-9 and _near(steps(0, [5, 3 + 4j, 4 - 3j]), [53.1, -90, 36.9], 0.06) and 5 / 2 * 60 == 150, says="(a) One round. (b) 0. (c) Below 150 a minute. (d) 0; subtract the middle of the circle.")
+    loop, delta = [90, 112, 135, 158, 0, 22, 45, 68, 90], [90, 68, 45, 22, 0, 158, 135, 112, 90]
+    bends = lambda list_: sum(_short(2 * (q - p)) / 2 for p, q in zip(list_, list_[1:]))  # noqa: E731
+    a(7, bends(loop) == 180 and bends(delta) == -180, says="(a) +180°. (b) −180°. (c) A ridge has no arrow; take $$e^{2i\\varphi}$$. (d) 0. (e) They are equal.")
+    rounds = lambda list_: [_short(q - p) for p, q in zip(list_, list_[1:] + list_[:1])]  # noqa: E731
+    a(8, _short(-160 - 170) == 30 and _all([(30 / 3.6, "8.3")]) and rounds([20, 90, 60, -10]) == [70, -30, -70, 30] and rounds([10, 100, -160, -70]) == [90, 100, 90, 80], says="(a) +30°, 8.3 m, less than 50 m per pixel. (b) 0. (c) 360°. (d) They differ by 100 m. (e) A steep wall or noise; cut lines that must not be crossed.")
+    beat, high = [50 + 5j, 120 + 10j, 120 + 80j, 90 + 120j, 50 + 95j], [50 + 5j, 120 + 10j, 120 + 120j, 90 + 160j, 50 + 135j]
+    joule = 0.000133
+    a(9, _inside(beat) == 6775 and _inside(high) == 9575 and _all([(6775 * joule, "0.90"), (6775 * joule * 70 / 60, "1.05"), (2800 * joule, "0.37"), (100 * 2800 / 6775, "41")]), says="(b) 0.90 J. (c) 1.05 W. (d) 0.37 J, 41 % more. (e) It is an engine and not a pump.")
+    turn = lambda way: sum(deg(v / u) for u, v in zip([q - p for p, q in zip(way, way[1:] + way[:1])], [q - p for p, q in zip(way[1:] + way[:1], way[2:] + way[:2])]))  # noqa: E731
+    room = [0, 4, 4 + 2j, 6 + 2j, 6 + 5j, 5j]
+    a(10, close(turn(room), 360) and close(turn(room[::-1]), -360) and close(turn([0, 5, 6 + 3j, 2 + 1j, 5j]), 360) and abs(turn([0, 4, 3j, 4 + 3j])) < 1e-9, says="(a) +360° or −360°. (b) −360°: a block; +360°: the outer wall. (c) After −360°; leave the block. (d) 360°. (e) 0.")
+    poly = lambda z: 3 - 2 * z + z**3 + 5 * z**4  # noqa: E731
+    mean = lambda n, places: sum(poly(e(2j * pi * k / places)) * e(-2j * pi * k * n / places) for k in range(places)) / places  # noqa: E731
+    a(11, _near([mean(0, 4), mean(0, 5), mean(1, 5), mean(3, 5), mean(4, 5)], [8, 3, -2, 1, 5], 1e-9) and _same(_walk(lambda z: poly(z) / z**4, circle(1)), 2j * pi, 1e-4) and _near([poly(1), poly(1j), poly(-1)], [7, 8 - 3j, 9], 1e-12), says="(a) 2πi · cₙ. (b) The mean of p(z)/zⁿ. (d) 8 and 3. (e) The field had only a constant and a part with 1/z.")
+    small = [z * 0.01 + 0.4 + 0.3j for z in (0, 1, 1 + 1j, 1j)]
+    g = lambda z: (2 - 1j) * z + (0.5 + 3j) * bar(z) + 7  # noqa: E731
+    ring = sum(_walk(g, line(p, q), 20) for p, q in zip(small, small[1:] + small[:1]))
+    a(12, _same(ring, 2j * (0.5 + 3j) * 1e-4, 1e-12) and _same(_walk(lambda z: abs(z) ** 2, circle(1, 1)), 2j * pi, 1e-4), says="(a) 2iBS. (b) 0. (c) Inner sides cancel. (d) 2πi both ways.")
+    pull = lambda word, nail: [c for c in word if c.lower() != nail]  # noqa: E731
+
+    def free(word):
+        rest = []
+        for c in word:
+            if rest and rest[-1] == c.swapcase():
+                rest.pop()
+            else:
+                rest.append(c)
+        return not rest
+
+    a(13, not free("AB") and not free("ABab") and free(pull("ABab", "a")) and free(pull("ABab", "b")) and not free(pull("AB", "a")), says="(a) AB still hangs; A B A⁻¹ B⁻¹ falls in both cases. (b) Nothing in the word cancels. (c) 0 and 0. (d) 0 and 0: the integral does not feel the order.")
+    wall = [e(1j * math.radians(45 + 270 * k / 900)) for k in range(901)]
+    part = lambda z: _turns(z, wall, closed=False)  # noqa: E731
+    a("the paper, a wall with a gap", _near([part(0), part(0.5), part(2), part(-2), part(math.sqrt(0.5) - 1e-6), part(math.sqrt(0.5) + 1e-6)], [0.75, 0.591, 0.159, -0.081, 0.5, 0.5], 6e-4) and _all([(2 * math.degrees(math.atan2(0.70711, 0.20711)), "147.3"), (2 * math.degrees(math.atan2(0.70711, 1.29289)), "57.4"), (2 * math.degrees(math.atan2(0.70711, 2.70711)), "29.3")]), says="One half, on both sides.")
+    a("the paper, speeds and the lost angle", _all([(1000**0.94 / 10, "66"), (1000**0.43 / 10, "1.9"), (math.degrees(math.atan(14 / -8)), "-60.3"), (18.88 + 1.67 + 9.22 + 0.12, "29.9")]), says="the arctangent of −1.75 is −60.3°")

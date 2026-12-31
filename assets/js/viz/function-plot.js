@@ -1790,49 +1790,80 @@ function rootTriangle(p) {
 }
 /* end of triangle */
 
-/* A pole beside the road: what a watcher at (a, b) reports about a walk along the axis. */
+/* A friend walks along a closed border, and somebody who stands still turns to look. */
+const WATCHER = {
+  zone: { label: "a zone with a gap", corners: [[-3, -2], [4, -2], [4, 3], [2, 3], [2, -1], [-1, -1], [-1, 3], [-3, 3]] },
+  star: { label: "a star", corners: [0, 1, 2, 3, 4].map((k) => [-3.6 * Math.sin((4 * Math.PI * k) / 5), 3.6 * Math.cos((4 * Math.PI * k) / 5) - 0.3]) },
+  eight: { label: "a figure eight", corners: Array.from({ length: 48 }, (_, k) => [4 * Math.sin((Math.PI * k) / 24), 2.6 * Math.sin((Math.PI * k) / 12)]) },
+  hole: { label: "a zone with a hole", corners: [[4, 0], [4, 3], [-4, 3], [-4, -3], [4, -3], [4, 0], [1.5, 0], [1.5, -1.5], [-1.5, -1.5], [-1.5, 1.5], [1.5, 1.5], [1.5, 0]] },
+};
 function watcher(p) {
-  const kind = p.kind === "distance" ? "distance" : "angle";
-  const a = num(p.a, 2, -6, 6);
-  const b = num(p.b, 3, 0, 5);
-  let from = num(p.from, 2, -9, 9);
-  let to = num(p.to, 6, -9, 9);
-  if (to < from) [from, to] = [to, from];
-  const hit = b === 0 && a >= from && a <= to;
-  const near = Math.hypot(from - a, b);
-  const far = Math.hypot(to - a, b);
-  const turned = b === 0 ? 0 : Math.atan((to - a) / b) - Math.atan((from - a) / b);
-  const change = hit ? NaN : Math.log(far / near);
-  // The graph of the fraction hangs under the road, on a base line of its own.
-  const base = kind === "angle" ? -6.2 : -3.6;
-  const scale = kind === "angle" ? 5 : 8;
-  const height = (x) => {
-    const r2 = (x - a) ** 2 + b * b;
-    if (r2 === 0) return base;
-    return Math.max(-6.6, Math.min(-0.9, base + (scale * (kind === "angle" ? b : x - a)) / r2));
-  };
+  const { corners } = WATCHER[p.which] || WATCHER.zone;
+  const me = [num(p.x, 0, -4.5, 4.5), num(p.y, 0, -3.5, 3.5)];
+  const share = num(p.walk, 40, 0, 100) / 100;
+  const put = ([x, y]) => [290 + 46 * x, 190 - 46 * y];
   const prims = [];
-  if (!hit && to > from) {
-    const n = 80;
-    const top = Array.from({ length: n + 1 }, (_, k) => from + ((to - from) * k) / n).map((x) => [sx(x), sy(height(x))]);
-    prims.push({ k: "path", id: "area", closed: true, fill: true, state: "compare", width: 1, points: [[sx(from), sy(base)], ...top, [sx(to), sy(base)]] });
+  const path = (id, points, tone, width, extra) => prims.push({ k: "path", id, points, state: tone, width, ...extra });
+  const ring = [...corners, corners[0]];
+  const long = ring.slice(1).map((b, i) => Math.hypot(b[0] - ring[i][0], b[1] - ring[i][1]));
+  const total = long.reduce((s, v) => s + v, 0);
+  /* the way in 600 small steps */
+  const at = (part) => {
+    let rest = part * total;
+    let i = 0;
+    while (i < long.length - 1 && rest > long[i]) rest -= long[i++];
+    const t = Math.min(1, rest / long[i]);
+    return [0, 1].map((j) => ring[i][j] + t * (ring[i + 1][j] - ring[i][j]));
+  };
+  const turnOf = (a, b) => {
+    const [u, v, s, t] = [a[0] - me[0], a[1] - me[1], b[0] - me[0], b[1] - me[1]];
+    return Math.atan2(u * t - v * s, u * s + v * t);
+  };
+  const near = Math.min(...ring.slice(1).map((b, i) => {
+    const a = ring[i];
+    const t = Math.max(0, Math.min(1, ((me[0] - a[0]) * (b[0] - a[0]) + (me[1] - a[1]) * (b[1] - a[1])) / long[i] ** 2));
+    return Math.hypot(me[0] - a[0] - t * (b[0] - a[0]), me[1] - a[1] - t * (b[1] - a[1]));
+  }));
+  path("area", ring.map(put), "path", 2.2, { closed: true, fill: true });
+  const n = 600;
+  const last = Math.round(share * n);
+  const way = Array.from({ length: n + 1 }, (_, k) => at(k / n));
+  const friend = way[last];
+  path("walked", [...way.slice(0, last), friend].map(put), "active", 4.5);
+  prims.push({ k: "dot", id: "start", x: put(ring[0])[0], y: put(ring[0])[1], r: 5, state: "ink" });
+  if (near < 0.04) {
+    prims.push({ k: "text", id: "no", x: 290, y: 372, text: "You stand on the border. Take a step to the side.", size: 15, anchor: "middle", state: "warn" });
+    prims.push({ k: "dot", id: "me", x: put(me)[0], y: put(me)[1], r: 7, state: "warn" });
+    return { prims, caption: "On the border itself there is no answer: the friend would walk through you.", panels: [{ label: "turned so far", value: "no answer" }] };
   }
-  prims.push({ k: "path", id: "seen", closed: true, fill: true, state: "active", width: 1, points: [[sx(a), sy(b)], [sx(from), sy(0)], [sx(to), sy(0)]] });
-  prims.push(segment("base", -10, base, 10, base, "muted", { width: 1 }));
-  prims.push(...curve("f", height, "compare", { width: 2.5 }));
-  prims.push(segment("l0", a, b, from, 0, "path", { width: 3 }), segment("l1", a, b, to, 0, "path", { width: 3 }));
-  prims.push(segment("walk", from, 0, to, 0, "warn", { width: 5 }));
-  prims.push({ k: "text", id: "w", x: sx(a), y: sy(b) - 14, text: b === 0 ? "on the road" : "watcher", size: 13, variant: "mono", state: "warn", anchor: "middle" });
-  prims.push(segment("eye", a - 0.12, b, a + 0.12, b, "warn", { width: 9 }));
-  const degrees = (turned * 180) / Math.PI;
-  prims.push(note("n0", 0, kind === "angle" ? "under the road, enlarged: b / r²" : "under the road, enlarged: (x − a) / r²", "muted"));
-  const words = hit
-    ? `The watcher stands on the road at ${show(a)}, inside the walk. The fraction runs away there, and there is no area.`
-    : `The distance goes from ${show(near, 2)} to ${show(far, 2)}, a ratio of ${show(far / near, 3)}, and its logarithm is ${show(change, 3)}. The head turns by ${show(degrees, 1)}°, which is ${show(turned, 3)}. The shaded area is ${show(kind === "angle" ? turned : change, 3)}.`;
+  const [cx, cy] = put(me);
+  let angle = Math.atan2(ring[0][1] - me[1], ring[0][0] - me[0]);
+  let turned = 0;
+  let all = 0;
+  const own = [[cx + 14 * Math.cos(angle), cy - 14 * Math.sin(angle)]];
+  for (let k = 0; k < n; k += 1) {
+    const step = turnOf(way[k], way[k + 1]);
+    all += step;
+    if (k < last) {
+      turned += step;
+      const r = 14 + (26 * (k + 1)) / n;
+      own.push([cx + r * Math.cos(angle + turned), cy - r * Math.sin(angle + turned)]);
+    }
+  }
+  path("sight", [[cx, cy], put(friend)], "ink", 1.6, { dashed: true });
+  path("turning", own, "compare", 3);
+  prims.push({ k: "dot", id: "me", x: cx, y: cy, r: 7, state: "ink" });
+  prims.push({ k: "dot", id: "friend", x: put(friend)[0], y: put(friend)[1], r: 8, state: "active" });
+  const rounds = Math.round(all / (2 * Math.PI)) + 0;
+  const degrees = Math.round((turned * 180) / Math.PI) + 0;
   return {
     prims,
-    caption: words,
-    panels: [{ label: "ln of the distance ratio", value: hit ? "none" : show(change, 3), state: "path" }, { label: "angle", value: hit ? "none" : show(turned, 3), state: "active" }, { label: "area", value: hit ? "none" : show(kind === "angle" ? turned : change, 3), state: "compare" }],
+    caption: "The curve round your place moves outwards as time passes. Where it folds back, you turn back.",
+    panels: [
+      { label: "turned so far", value: `${degrees < 0 ? "−" : ""}${Math.abs(degrees)}°` },
+      { label: "winding number, whole walk", value: `${rounds < 0 ? "−" : ""}${Math.abs(rounds)}` },
+      { label: "this place lies", value: rounds === 0 ? "outside" : Math.abs(rounds) === 1 ? "inside" : `inside, ${Math.abs(rounds)} times` },
+    ],
   };
 }
 /* end of watcher */
@@ -7928,8 +7959,14 @@ const FAMILIES = {
     build: rootTriangle,
   },
   watcher: {
-    title: "Somebody beside the road",
-    fields: [{ name: "kind", label: "area", type: "select", value: "angle", options: [{ value: "angle", label: "angle: b / r²" }, { value: "distance", label: "distance: (x − a) / r²" }] }, slider("a", "level with a", -6, 6, 0.5, 2), slider("b", "to the side b", 0, 5, 0.25, 3), slider("from", "start", -9, 9, 0.5, 2), slider("to", "end", -9, 9, 0.5, 6)],
+    own: true,
+    title: "Stand still and look",
+    fields: [
+      { name: "which", label: "border", type: "select", value: "zone", options: Object.entries(WATCHER).map(([value, one]) => ({ value, label: one.label })) },
+      slider("walk", "how far the friend has walked, in per cent", 0, 100, 1, 40),
+      slider("x", "your place, real part", -4.5, 4.5, 0.25, 0),
+      slider("y", "your place, imaginary part", -3.5, 3.5, 0.25, 0),
+    ],
     build: watcher,
   },
   roofs: {
