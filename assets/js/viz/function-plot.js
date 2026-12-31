@@ -7674,6 +7674,80 @@ function wander(p) {
 }
 /* end of wander */
 
+/* Sutton 1988, Figure 4: the printed points, and the curve for a chosen number of games per evening. */
+const eveningPrint = [
+  "236 203 175 150 132 119 114 120 143 188 259 367 524",
+  "236 195 166 139 121 109 105 109 120 139 163 201 246",
+  "236 187 157 146 146 161 183 211 240 273 313 367 430",
+  "236 203 221 261 315 379 455 553 686",
+];
+// Mean error in thousandths for 3 to 12 games, for the dial 0, 0.3, 0.8, 1, and alpha 0, 0.05, ..., 0.6 (40,000 evenings).
+const eveningRuns = [
+  ["236 216 197 181 167 155 146 140 140 145 157 177 204", "236 212 191 173 157 144 135 129 126 129 136 147 163", "236 205 184 172 167 171 181 198 219 246 276 310 348", "236 219 236 271 316 369 431 502 587 689 813 963 999"],
+  ["236 209 186 166 149 136 129 128 137 158 193 246 319", "236 205 178 156 139 126 119 117 121 132 151 176 208", "236 196 171 158 157 165 181 203 231 263 300 344 397", "236 213 232 270 319 377 444 525 626 753 917 999 999"],
+  ["236 203 175 152 134 122 118 125 148 193 266 378 544", "236 198 166 142 124 113 110 114 128 149 179 221 277", "236 188 159 147 149 162 183 210 241 278 324 382 457", "236 208 227 269 321 381 452 538 649 797 999 999 999"],
+  ["236 197 165 140 121 111 112 129 171 251 391 627 999", "236 191 155 129 112 104 106 117 138 169 214 280 378", "236 180 149 139 145 162 186 214 248 289 341 411 509", "236 202 222 266 320 382 454 543 661 826 999 999 999"],
+  ["236 191 156 128 110 103 110 138 201 326 565 999 999", "236 184 145 118 103 99 106 123 149 189 250 349 509", "236 172 141 133 144 164 189 219 253 297 355 438 563", "236 196 218 264 319 381 452 541 660 831 999 999 999"],
+  ["236 186 147 118 102 98 111 152 247 456 910 999 999", "236 178 136 109 96 96 108 129 160 211 297 448 718", "236 165 133 129 142 164 191 221 257 302 367 465 624", "236 191 215 262 319 381 453 541 660 833 999 999 999"],
+  ["236 180 138 110 95 95 114 164 282 559 999 999 999", "236 172 128 101 91 96 111 134 170 232 347 570 999", "236 158 126 125 142 165 192 222 259 307 376 485 665", "236 186 211 260 318 381 454 545 670 858 999 999 999"],
+  ["236 175 131 102 90 94 120 183 339 748 999 999 999", "236 166 120 95 88 97 114 141 182 257 405 716 999", "236 152 121 124 143 168 195 226 264 315 394 527 770", "236 182 210 261 319 382 455 545 668 854 999 999 999"],
+  ["236 170 123 95 86 94 124 198 394 955 999 999 999", "236 160 113 89 86 97 117 145 192 280 470 893 999", "236 146 116 122 142 168 195 226 264 316 398 542 817", "236 177 206 259 317 379 452 544 671 865 999 999 999"],
+  ["236 165 117 90 84 96 129 211 443 999 999 999 999", "236 155 106 85 85 99 119 148 197 295 520 999 999", "236 140 112 121 143 169 196 226 263 314 394 537 826", "236 174 205 260 319 382 455 546 672 864 999 999 999"],
+];
+function evening(p) {
+  const games = Math.round(num(p.games, 10, 3, 12));
+  const which = Math.round(num(p.which, 1, 1, 4)) - 1;
+  const dial = [0, 0.3, 0.8, 1][which];
+  const read = (row) => row.split(" ").map((v) => Number(v) / 1000);
+  const [print, run] = [read(eveningPrint[which]), read(eveningRuns[games - 3][which])];
+  const [left, right, low, high, top] = [58, 560, 366, 22, 0.7];
+  const px = (i) => left + ((right - left) * i) / 12;
+  const py = (v) => low - ((low - high) * v) / top;
+  const prims = [];
+  const line = (id, points, state, width) => prims.push({ k: "path", id, points, state, width });
+  const text = (id, x, y, words, anchor = "middle") => prims.push({ k: "text", id, x, y, text: words, size: 13, anchor, state: "ink" });
+  line("ax", [[left, high], [left, low], [right, low]], "ink", 1.6);
+  for (let i = 0; i <= 12; i += 2) {
+    line(`x${i}`, [[px(i), low], [px(i), low + 5]], "ink", 1.4);
+    text(`tx${i}`, px(i), low + 17, (i / 20).toFixed(1));
+  }
+  for (let j = 1; j <= 7; j += 1) {
+    line(`y${j}`, [[left - 5, py(j / 10)], [left, py(j / 10)]], "ink", 1.4);
+    text(`ty${j}`, left - 10, py(j / 10) + 1, (j / 10).toFixed(1), "end");
+  }
+  text("na", 309, low + 32, "α");
+  text("ne", left + 8, high - 6, "mean error", "start");
+  const curve = [];
+  for (let i = 0; i < run.length; i += 1) {
+    if (run[i] <= top) curve.push([px(i), py(run[i])]);
+    else {
+      const part = (top - run[i - 1]) / (run[i] - run[i - 1]);
+      curve.push([px(i - 1 + part), py(top)]);
+      break;
+    }
+  }
+  line("curve", curve, "path", 2.6);
+  print.forEach((v, i) => prims.push({ k: "dot", id: `d${i}`, x: px(i), y: py(v), r: 5, state: "active" }));
+  const gap = print.slice(1).reduce((s, v, i) => s + Math.abs(run[i + 1] - v) / v, 0) / (print.length - 1);
+  const side = run[2] - print[2];
+  let caption = `${games} games per evening, λ = ${dial}. `;
+  if (dial === 1 && gap < 0.05) caption += "Here many numbers of games fit. Bosse's curve alone cannot decide the question.";
+  else if (gap < 0.07) caption += "The curve goes through the points, except where a few wild games decide. Is it so for every λ?";
+  else if (side < -0.01) caption += "At the left the curve is too low: these books have learned more than those in the print.";
+  else if (side > 0.004) caption += "At the left the curve is too high: these books have learned less than those in the print.";
+  else caption += "At the left it fits, at the right it does not.";
+  return {
+    prims,
+    caption,
+    panels: [
+      { label: "games per evening", value: String(games) },
+      { label: "λ", value: String(dial) },
+      { label: "mean distance from the points", value: `${show(100 * gap, 0)} %` },
+    ],
+  };
+}
+/* end of evening */
+
 /* A ring of short steps, what a map makes of them, and the change divided by the step for every direction. */
 const COMPASS = {
   square: { label: "z²", f: (x, y) => [x * x - y * y, 2 * x * y] },
@@ -10016,6 +10090,12 @@ const FAMILIES = {
     title: "How often do you look?",
     fields: [slider("halvings", "halve the time between two looks", 0, 10, 1, 0), slider("radius", "radius of the ball in µm", 0.2, 1, 0.1, 0.5)],
     build: wander,
+  },
+  evening: {
+    own: true,
+    title: "How many games were in an evening?",
+    fields: [slider("games", "games per evening", 3, 12, 1, 10), slider("which", "which λ: 0, 0.3, 0.8 or 1", 1, 4, 1, 1)],
+    build: evening,
   },
   columns: {
     title: "An area between two staircases",

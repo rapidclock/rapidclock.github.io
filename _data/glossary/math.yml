@@ -889,6 +889,9 @@
 - term: "electric field"
   home: /math/vector-calculus/maxwells-equations/
   definition: "The push on a charge at rest, for each unit of charge. Its arrows begin and end at charges, or go round where a magnetic field changes. Unit: volts per metre."
+- term: "eligibility trace"
+  home: /math/reading-papers/a-result-together/
+  definition: "A fading record of the places visited so far. It says how much each of them is changed when the forecast changes."
 - term: "elliptic integral"
   also: ["elliptic integrals"]
   home: /math/integral-calculus/trigonometric-integrals-and-substitutions/
@@ -2864,6 +2867,9 @@
   also: ["summed indices", "dummy index"]
   home: /math/linear-algebra/reading-matrix-formulas/
   definition: "A small letter in a formula that runs over all its values while the products are added. It does not appear in the result, and it may be renamed freely."
+- term: "supervised learning"
+  home: /math/reading-papers/a-result-together/
+  definition: "Learning from examples for which the right answer is given: each forecast is compared with what really happened."
 - term: "support vector"
   also: ["support vectors"]
   home: /math/multivariable-calculus/paper-lab/
@@ -2931,6 +2937,9 @@
   also: ["telescoping sums"]
   home: /math/advanced-algebra/sums-worth-knowing/
   definition: "A sum in which each term cancels a part of the next, so that only the two ends are left."
+- term: "temporal difference"
+  home: /math/reading-papers/a-result-together/
+  definition: "The difference between a forecast and the next forecast of the same ending. A method that learns from it corrects each number towards the next one and does not wait for the ending."
 - term: "term"
   also: ["terms"]
   auto: false
@@ -2970,6 +2979,9 @@
   auto: false
   home: /math/linear-algebra/change-of-basis/
   definition: "The sum of the numbers on the diagonal of a square matrix. It is the same in every net."
+- term: "training set"
+  home: /math/reading-papers/a-result-together/
+  definition: "The examples from which a method learns. How well it does on them says little about how well it will do on new ones."
 - term: "transfer function"
   also: ["transfer functions"]
   home: /math/differential-equations/the-laplace-transform/

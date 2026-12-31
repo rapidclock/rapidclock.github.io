@@ -477,3 +477,113 @@ def _(a):
     dice = random.Random(5)
     ends = [sum(dice.choice((-1, 0, 1)) for _ in range(60)) for _ in range(4000)]
     a(21, close(sum(x * x for x in ends) / 4000, 40, rel=0.07), says="(a) and (b) The sheet above. (c) Compare the joint between § 3 and § 4, the memory, and your own marks.")
+
+
+# ----- 20.6 a result together -----
+_EVENING = ("DEFEDCBA", "DCDEFG", "DCBCDCBA")
+_LINE = {c: Fraction(i, 6) for i, c in enumerate("ABCDEFG")}
+
+
+def _td(book, walk, alpha, dial):
+    """Sutton's rule (4) over one game: all corrections with the old book, added at the end."""
+    book, prints, new = {**book, "A": 0, "G": 1}, dict.fromkeys("BCDEF", 0), dict(book)
+    for here, there in zip(walk, walk[1:]):
+        prints = {c: dial * p for c, p in prints.items()}
+        prints[here] += 1
+        for c in "BCDEF":
+            new[c] += alpha * (book[there] - book[here]) * prints[c]
+    return new
+
+
+def _rms(book):
+    return math.sqrt(sum((float(book[c]) - float(_LINE[c])) ** 2 for c in "BCDEF") / 5)
+
+
+def _resting(walks, dial):
+    """Read the same games again and again, with a small step."""
+    book = dict.fromkeys("BCDEF", 0.5)
+    for _ in range(4000):
+        old = dict(book)
+        for walk in walks:
+            book = {c: book[c] + new - old[c] for c, new in _td(old, walk, 0.05, dial).items()}
+    return book
+
+
+def _mean_book(alpha, games):
+    b, c = 1 / 3, 1 / 6
+    for _ in range(games):
+        b, c = b - alpha * (b - c / 2), c - alpha * (2 * c - b)
+    return b, c, math.sqrt(2 * (b * b + c * c) / 5)
+
+
+@page("/math/reading-papers/a-result-together/")
+def _(a):
+    half, tenth = dict.fromkeys("BCDEF", Fraction(1, 2)), Fraction(1, 10)
+    # What rests on what: take the figures away, and no theorem speaks about learning speed.
+    rests = {"better": {"figures"}, "same corrections": {"theorem 1"}, "right on average": {"theorem 2"}, "best at rest": {"theorem 3"}}
+    a(1, [claim for claim, ground in rests.items() if ground <= {"figures"}] == ["better"], says='(a) P, P with S, M, S. (b) "More accurate" for most real problems. (c) The conclusion is more careful, and it counts. (d) Figures 3 to 5.')
+    once = _td(half, "DCDEFG", tenth, 1)
+    a(2, len("DCDEFG") - 1 == 5 and once["D"] - Fraction(1, 2) == 2 * tenth / 2 and _td(half, "DCDCDEFG", tenth, 1)["D"] == Fraction(1, 2) + 3 * tenth / 2, says="(a) The table; m = 5. (b) $$x_t$$. (c) Each visit adds α(z − number); three visits 3α(z − number). (d) $$P_t$$ is just the number in the notebook at the present square.")
+    visits = {"B": 1, "C": 2, "D": 3, "E": 2, "F": 1}
+    flow = {**visits, "A": 0, "G": 0}
+    near = lambda c: (chr(ord(c) - 1), chr(ord(c) + 1))  # noqa: E731
+    a(3, all(2 * _LINE[c] == sum(_LINE[n] for n in near(c)) and Fraction(sum(flow[n] for n in near(c)), 2) + (c == "D") == visits[c] for c in visits) and sum(visits.values()) == 9 and rounds_to(_rms(half), "0.236"), says="(a) A straight line. (b) p = h + Qp holds in every row. (c) 1, 2, 3, 2, 1; 9 throws. (d) 0.236; the error is the root of the mean over the five squares.")
+    twice = _td(once, "DEFEDCBA", tenth, 1)
+    a(4, [float(once[c]) for c in "BCDEF"] == [0.5, 0.55, 0.6, 0.55, 0.55] and _all([(float(twice[c]), v) for c, v in zip("BCDEF", ("0.45", "0.495", "0.48", "0.44", "0.495"))]) and close(0.5 * 0.9**2, 1 - 0.595), says="(a) 0.5, 0.55, 0.6, 0.55, 0.55. (b) 0.45, 0.495, 0.48, 0.44, 0.495. (c) 0.595 instead of 0.6, a difference of α²/2. (d) All at once.")
+    dice = random.Random(3)
+    f, g = [dice.random() for _ in range(6)], [dice.random() for _ in range(5)]
+    pairs = {(t, k) for t in range(1, 5) for k in range(t, 5)}
+    a(5, close(sum((f[5] - f[t]) * g[t] for t in range(1, 5)), sum((f[k + 1] - f[k]) * sum(g[t] for t in range(1, k + 1)) for k in range(1, 5))) and len(pairs) == 10 and pairs == {(t, k) for k in range(1, 5) for t in range(1, k + 1)}, says="(a) Telescoping. (b) All pairs t ≤ k. (c) First over k, then t from 1 to k. (d) Names of a running index are free; every change of forecast is passed on to all visits so far.")
+    book = {c: Fraction(v, 10) for c, v in zip("BCDEF", (2, 3, 5, 6, 8))}
+    moved = lambda dial: {c: float(v - book[c]) for c, v in _td(book, "DCDEFG", tenth, dial).items()}  # noqa: E731
+    waits = {c: float(tenth * "DCDEFG".count(c) * (1 - book[c])) for c in "BCDEF"}
+    a(6, all(close(moved(1)[c], waits[c], abs_=1e-12) for c in "BCDEF") and _all([(waits["C"], "0.07"), (waits["D"], "0.1"), (waits["E"], "0.04"), (waits["F"], "0.02")]), says="(a) 0, 0.07, 0.10, 0.04, 0.02. (b) The same. (c) Only the five visit counts. (d) Two running sums are enough; what remains is that (3) can correct during the game.")
+    middle, none = moved(Fraction(1, 2)), moved(0)
+    level = _td(half, "DEFG", tenth, Fraction(1, 4))
+    a(7, _all([(middle["D"], "0.021"), (middle["C"], "0.033"), (middle["E"], "0.030"), (middle["F"], "0.020"), (none["D"], "-0.01"), (none["C"], "0.02"), (none["E"], "0.02"), (none["F"], "0.02")]) and [level[c] - Fraction(1, 2) for c in "FED"] == [Fraction(1, 20), Fraction(1, 80), Fraction(1, 320)], says="(a) Fade, then add. (b) The table. (c) λ = 0.5: D 0.021, C 0.033, E 0.030, F 0.020; λ = 0: D −0.01, C, E, F 0.02; no mistake. (d) 1; Bosse λ = 1, Kaija λ = 0. (e) F, E, D change by 0.5α times 1, λ, λ².")
+    a(8, close(math.sqrt(0.1 * 0.9 / 100), 0.03) and close(0.1 * 1 + 0.9 * 0, 0.1) and close(1 - 0.1, 0.9), says='(a) 1 and 0.1; Kaija is right; after a loss Bosse is wrong by 0.1. (b) 0.3/√n; 100 games; on how well "bad" is known. (c) Kaija 0.1, Bosse 1. (d) The next step may depend only on the present square; split "bad" in two.')
+
+    waiting, ahead = _resting(_EVENING, 1), _resting(_EVENING, 0)
+    a(9, all(close(waiting[c], v, abs_=1e-9) for c, v in zip("BCDEF", (0, 1 / 5, 1 / 3, 1 / 3, 1 / 2))) and rounds_to(0.7**10 / 6, "0.0047") and rounds_to(2 / 30, "0.067"), says="(a) The share of visits followed by a win. (b) 0, ⅕, ⅓, ⅓, ½. (c) Factor 1 − Nα; 0.0047. (d) α > 2/N; for ten games below about 0.067.")
+    a(10, all(close(ahead[c], v, abs_=1e-6) for c, v in zip("BCDEF", (1 / 18, 1 / 6, 1 / 3, 2 / 3, 5 / 6))), says="(a) The mean of the numbers after it. (b) The table. (c) 1/18, ⅙, ⅓, ⅔, ⅚. (d) At E and F: Kaija uses what is known about the neighbours.")
+
+    def seen(numbers):
+        gaps = [(float(numbers[c]) - (w[-1] == "G")) ** 2 for w in _EVENING for c in w[:-1]]
+        return math.sqrt(sum(gaps) / len(gaps))
+
+    a(11, _all([(seen(waiting), "0.417"), (seen(ahead), "0.451"), (_rms(waiting), "0.243"), (_rms(ahead), "0.117"), (seen(_LINE), "0.470")]), says="(a) 0.417 and 0.451. (b) 0.243 and 0.117. (c) 0.470, the worst; the exam rewards learning by heart. (d) Best on the seen games is not best on the coming ones.")
+    moves = {c: [sum(w[i] == c and w[i + 1] == n for w in _EVENING for i in range(len(w) - 1)) for n in near(c)] for c in "BCDEF"}
+    best = max(range(1, 1000), key=lambda r: 2 * math.log(r) + 3 * math.log(1000 - r))
+    a(12, [Fraction(r, left + r) for left, r in moves.values()] == [Fraction(1, 3), Fraction(2, 5), Fraction(1, 3), Fraction(2, 3), Fraction(1, 2)] and best == 400 and rounds_to(100 * 2 * 0.4**10, "0.02") and rounds_to(100 * 2 * 0.4**5, "2.0"), says="(a) The shares: ⅓, ⅖, ⅓, ⅔, ½. (b) The same equations. (c) Exact if the counted chances were true; nothing is said about every evening. (d) F is missed with ⅖ in one game, 0.0001 in ten; about 0.02 of 100 evenings.")
+    third, fifth = (0.189, 0.190, 0.191, 0.194, 0.200, 0.218, 0.247), (0.114, 0.108, 0.105, 0.105, 0.108, 0.113, 0.120, 0.130, 0.146, 0.169, 0.203)
+    a(13, len(third) == 7 and len(fifth) == 11 and third.index(min(third)) == 0 and fifth.index(min(fifth)) == 2 and close((third[-1] - third[0]) / (0.01 * math.sqrt(2)), 4, abs_=0.2), says='(a) The label, the number of points, the place of the minimum. (b) Only the sentence. (c) The picture of the second experiment was printed twice. (d) Yes; clearly significant between λ = 1 and the small λ, not among the small ones. (e) "Inverse" should be "negative".')
+
+    root = math.sqrt(3)
+    b, c, far = _mean_book(0.1, 10)
+    a(14, _all([((3 - root) / 2, "0.634"), ((3 + root) / 2, "2.366"), (b, "0.163"), (c, "0.114"), (far, "0.126"), (_mean_book(0.1, 1)[0], "0.3083")]) and close(0.311 * (1 - 0.0634) ** 10 + 0.022 * (1 - 0.2366) ** 10, b, abs_=0.001), says="(a) From the mean number of moves. (b) ⅓, ⅙, 0, −⅙, −⅓; mirror symmetry. (c) 0.634 and 2.366; almost everything lies in the slow direction. (d) At least 0.126; the picture has 0.175.")
+    chances = [(2 / 3) ** (n - 1) / 3 for n in range(1, 400)]
+    square = sum(n * n * p for n, p in enumerate(chances, 1))
+    parts = {}
+    for name, there, back in (("B", 3 / 5, 2 / 5), ("C", 3 / 4, 5 / 8), ("D", 1, 2 / 3)):
+        many, truth = there * (1 + back) / (1 - back) ** 2, float(_LINE[name])
+        value, keep = (truth - 0.5) ** 2, 1 - 0.2 * visits[name] + 0.01 * many
+        for _ in range(10):
+            value = keep * value + 0.01 * many * truth * (1 - truth)
+        parts[name] = value
+    total = math.sqrt((2 * parts["B"] + 2 * parts["C"] + parts["D"]) / 5)
+    a(15, close(square, 15) and _all([(0.0375 / 0.45, "0.083"), ((2 / 3) ** 9, "0.026"), (parts["B"], "0.0316"), (parts["C"], "0.0607"), (parts["D"], "0.0831"), (total, "0.231")]) and close(1 - 6 * 0.4 + 15 * 0.16, 1), says="(a) Straight line; $$(\\tfrac23)^{j-1}$$; 3 and 15. (b) Independence removes the mixed term. (c) 0.083; no rest from α = 0.4 on. (d) Factor −3; about 26 of 1,000 games; there is the edge. (e) 0.231, and the mean of the roots is smaller.")
+    news = dict(half)
+    rows = []
+    for _ in range(3):
+        news = _td(news, "DEFG", Fraction(1, 2), 0)
+        rows.append([float(news[k]) for k in "DEF"])
+    a(16, rows == [[0.5, 0.5, 0.75], [0.5, 0.625, 0.875], [0.5625, 0.75, 0.9375]] and _td(half, "DEFG", Fraction(1, 2), 1)["D"] == Fraction(3, 4), says="(a) The table. (b) 0.75 for all. (c) 0.5625, 0.625, 0.75; the whole game must be stored. (d) With repeated reading only the resting place matters.")
+    a(17, 100 * 10 * 9 == 9000 and rounds_to(math.sqrt(0.25 / 10), "0.16") and rounds_to(math.sqrt(0.25 * 15 / 90), "0.20"), says="(a) 3, 4 and 6. (b) 5 can; 1, 2 and 7 cannot or hardly. (c) 9,000. (d) About 0.16 to 0.2.")
+    a(18, close((0.189 - 0.121) / 0.0076, 9, abs_=0.1) and close(0.176 - 0.121, 0.055) and close(0.247 - 0.189, 0.058), says="(a) 0.0076; nine errors. (b) Order, shape and the difference between the ends. (c) TD is better at rest, best at λ = 0. (d) No.")
+    a(19, _all([(10 * (0.176 / 0.247) ** 2, "5.1"), (10 * (0.121 / 0.189) ** 2, "4.1")] + [(_mean_book(0.1, n)[2], v) for n, v in ((4, "0.184"), (5, "0.173"), (6, "0.162"))]) and min((4, 5, 6), key=lambda n: abs(_mean_book(0.1, n)[2] - 0.175)) == 5, says="(a) 5.1 and 4.1. (b) 0.184, 0.173, 0.162; five. (c) Larger, because there is less time. (d) All four curves fit with five games.")
+    fight = _td({**half, "E": Fraction(7, 10), "F": Fraction(7, 10)}, "DEDEDEDEFG", Fraction(1, 2), 0)
+    a(20, fight["D"] == Fraction(9, 10) and fight["E"] == Fraction(4, 10) and 1 - Fraction(7, 2) == Fraction(-5, 2) and 1 - 4 * Fraction(1, 2) == -1, says='(a) "Absolute terms" stands; λ = 0.3. (b) Only for few games. (c) D 0.9, E 0.4; the difference goes from 0.2 to −0.5; Bosse\'s factor is −1. (d) Faster for a small α, but for a small λ the limit for α is lower.')
+    still = {k: [len(w) - 1 - i for w in _EVENING for i, s in enumerate(w) if s == k] for k in "BCDEF"}
+    times = dict(zip("ABCDEFG", (0, 49 / 18, 31 / 6, 19 / 3, 17 / 3, 23 / 6, 0)))
+    a(21, all(close(times[k], 1 + (moves[k][0] * times[near(k)[0]] + moves[k][1] * times[near(k)[1]]) / sum(moves[k])) for k in "BCDEF") and rounds_to(sum(still["D"]) / 6, "4.67") and _all([(times["B"], "2.72"), (times["C"], "5.17"), (times["D"], "6.33"), (times["E"], "5.67"), (times["F"], "3.83")]) and all(i * (6 - i) == 1 + ((i - 1) * (7 - i) + (i + 1) * (5 - i)) / 2 for i in range(1, 6)), says="(a) T = 1 + mean of the neighbours, 0 at the ends. (b) Towards 1 + next number; towards the counted throws. (c) 4.67. (d) 2.72, 5.17, 6.33, 5.67, 3.83. (e) It holds for every evening.")
+    a(22, close(1 - 0.1 * (3 - root) / 2, 0.93660, abs_=1e-5) and 15 * 0.4**2 - 6 * 0.4 < 1e-9, says="(a) and (b) The sheet and the report above. (c) Cross out every word about motives.")

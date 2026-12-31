@@ -11,7 +11,7 @@ prereqs:
   - /math/differential-equations/partial-differential-equations/
   - /math/vector-calculus/conservation-laws/
 next:
-  - /math/reading-papers/
+  - /math/reading-papers/a-result-together/
 ---
 
 Henni puts a drop of thinned milk under an old school microscope. Hundreds of tiny balls of fat float in the water, and not one of them is at rest. They tremble, they stagger a little to the left, a little back, a little up. Mirko looks through the tube and says: "They are alive."

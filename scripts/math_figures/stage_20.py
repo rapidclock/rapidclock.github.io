@@ -1128,3 +1128,172 @@ def _():
     f.line(x0 + 92, y0 - 24, x0 + 10, y0 - 7, "warn", 1.6, False, True)
     f.text(x0 + 97, y0 - 26, "0.16 at t = 0", "ink", 13, "start", bold=True)
     return f
+
+
+# -- 20.6 a result together --------------------------------------------------
+
+
+def _strip(f, x, y, s, button=None):
+    """The seven squares A to G; button is the place 0 to 6."""
+    for k, letter in enumerate("ABCDEFG"):
+        end = k in (0, 6)
+        f.rect(x + k * s, y, s, s, "ink", "muted" if end else None, 1.8)
+        f.text(x + (k + 0.5) * s, y + 13, letter, "ink", 13, bold=end)
+    if button is not None:
+        f.dot(x + (button + 0.5) * s, y + s - 16, "active", 9)
+
+
+@figure("sd-strip")
+def _():
+    f = Fig(342, 150, "A strip of seven squares with the letters A to G. The two end squares are shaded. A button lies on D, with an arrow to each side marked one half. Below the squares B to F stands the number 0.5.")
+    _strip(f, 17, 44, 44, 3)
+    f.line(158, 30, 128, 30, "active", 2.4, False, True)
+    f.line(184, 30, 214, 30, "active", 2.4, False, True)
+    f.text(112, 30, "½", "ink", 15)
+    f.text(230, 30, "½", "ink", 15)
+    f.text(39, 104, "left", "ink", 13)
+    f.text(303, 104, "right", "ink", 13)
+    for k in range(1, 6):
+        f.rect(17 + k * 44 + 5, 108, 34, 26, "path", "path", 1.4)
+        f.text(17 + (k + 0.5) * 44, 121, "0.5", "ink", 13)
+    return f
+
+
+def _chart(f, box, xs, ys, xname, left, bottom):
+    """Plain frame with ticks. xs and ys are (value, word) pairs. Returns the two maps."""
+    x, y, w, h = box
+    X = lambda v: x + w * (v - left[0]) / (left[1] - left[0])
+    Y = lambda v: y + h - h * (v - bottom[0]) / (bottom[1] - bottom[0])
+    f.rect(x, y, w, h, "ink", None, 1.6)
+    for v, word in xs:
+        f.line(X(v), y + h, X(v), y + h + 5, "ink", 1.4)
+        f.text(X(v), y + h + 16, word, "ink", 13)
+    for v, word in ys:
+        f.line(x - 5, Y(v), x, Y(v), "ink", 1.4)
+        f.text(x - 9, Y(v), word, "ink", 13, "end")
+    if xname:
+        f.text(x + w / 2, y + h + 34, xname, "ink", 14)
+    return X, Y
+
+
+@figure("sd-triangle")
+def _():
+    f = Fig(292, 186, "Two grids of four by four places with t to the right and k upwards. In both, dots stand where t is at most k. On the left lines join the dots of each column, on the right lines join the dots of each row.")
+    for x0, columns in ((30, True), (176, False)):
+        f.line(x0 - 6, 146, x0 + 104, 146, "ink", 1.6, False, True)
+        f.line(x0 - 6, 146, x0 - 6, 26, "ink", 1.6, False, True)
+        f.text(x0 + 100, 161, "t", "ink", 14)
+        f.text(x0 - 16, 34, "k", "ink", 14)
+        at = lambda t, k: (x0 + 14 + 23 * (t - 1), 126 - 26 * (k - 1))
+        for j in range(1, 5):
+            a, b = (at(j, j), at(j, 4)) if columns else (at(1, j), at(j, j))
+            if a != b:
+                f.line(*a, *b, "path" if columns else "done", 5)
+        for t in range(1, 5):
+            for k in range(1, 5):
+                if t <= k:
+                    f.dot(*at(t, k), "ink", 4.5)
+                else:
+                    f.dot(*at(t, k), "muted", 2)
+        f.text(x0 + 48, 176, "visit by visit" if columns else "change by change", "ink", 13)
+    return f
+
+
+@figure("sd-prints")
+def _():
+    f = Fig(292, 148, "The strip from B to F with a bar at each of the squares D, C, E and F for the depth of the footprints at the end of the game. F has the depth 1, E 0.5, D 0.31, C 0.13, and B has none.")
+    depth = (0, 0.125, 0.3125, 0.5, 1)
+    for k, (letter, d) in enumerate(zip("BCDEF", depth)):
+        x = 18 + 52 * k
+        f.rect(x, 14, 48, 26, "ink", None, 1.6)
+        f.text(x + 24, 27, letter, "ink", 14, bold=True)
+        if d:
+            f.rect(x + 9, 44, 30, 76 * d, "path", "path", 1.6)
+        f.text(x + 24, 44 + 76 * d + 14, ("0", "0.13", "0.31", "0.5", "1")[k], "ink", 13)
+    return f
+
+
+@figure("sd-books")
+def _():
+    f = Fig(292, 246, "A chart with the squares B to F along the bottom and the chance from 0 to 1 upwards. The truth is a straight line. Bosse's five dots lie below it, at 0, 0.2, 0.33, 0.33 and 0.5. Kaija's rings start below it and lie on it at E and F.")
+    X, Y = _chart(f, (36, 12, 244, 184), [(k, c) for k, c in enumerate("BCDEF", 1)], [(0, "0"), (0.5, "½"), (1, "1")], "", (0.6, 5.4), (-0.05, 1.05))
+    f.line(X(0.6), Y(0.1), X(5.4), Y(0.9), "muted", 2.4)
+    for i, (b, k) in enumerate(zip((0, 1 / 5, 1 / 3, 1 / 3, 1 / 2), (1 / 18, 1 / 6, 1 / 3, 2 / 3, 5 / 6)), 1):
+        f.dot(X(i), Y(b), "active", 5.5)
+        f.circle(X(i), Y(k), 8.5, "done", None, 2.6)
+    f.text(X(4) - 14, Y(2 / 3) - 8, "truth", "ink", 13, "end")
+    f.dot(70, 236, "active", 5.5)
+    f.text(82, 236, "Bosse", "ink", 13, "start")
+    f.circle(170, 236, 7, "done", None, 2.6)
+    f.text(184, 236, "Kaija", "ink", 13, "start")
+    return f
+
+
+@figure("sd-printed")
+def _():
+    f = Fig(342, 270, "A curve with eleven points over lambda from 0 to 1. It begins at 0.114, falls to 0.105 near 0.2 and 0.3 and then rises more and more steeply to 0.203 at 1. The word at the last point is Widrow-Hoff. The label of the upright axis reads: error using best alpha.")
+    X, Y = _chart(f, (62, 52, 262, 168), [(k / 5, f"{k / 5:.1f}") for k in range(6)], [(k / 50, f".{2 * k}") for k in range(5, 11)], "λ", (-0.05, 1.05), (0.09, 0.21))
+    values = (0.114, 0.108, 0.105, 0.105, 0.108, 0.113, 0.120, 0.130, 0.146, 0.169, 0.203)
+    points = [(X(k / 10), Y(v)) for k, v in enumerate(values)]
+    f.poly(points, "path", None, 2.4)
+    for a, b in points:
+        f.dot(a, b, "path", 4)
+    for k, word in enumerate(("ERROR", "USING", "BEST α")):
+        f.text(60, 10 + 15 * k, word, "ink", 12, "end")
+    f.text(X(1) - 12, Y(0.203), "Widrow-Hoff", "ink", 13, "end")
+    return f
+
+
+_PRINT = {
+    0: (236, 203, 175, 150, 132, 119, 114, 120, 143, 188, 259, 367, 524),
+    0.3: (236, 195, 166, 139, 121, 109, 105, 109, 120, 139, 163, 201, 246),
+    0.8: (236, 187, 157, 146, 146, 161, 183, 211, 240, 273, 313, 367, 430),
+    1: (236, 203, 221, 261, 315, 379, 455, 553, 686),
+}
+
+
+@figure("sd-four")
+def _():
+    f = Fig(342, 300, "Four curves of the mean error over alpha from 0 to 0.6. All begin at 0.236. The curve for lambda 1 falls a little and then rises steeply to 0.69 at alpha 0.4, where it ends. The other three fall to between 0.1 and 0.15 and rise later. The one for lambda 0.3 stays lowest.")
+    X, Y = _chart(f, (40, 12, 290, 236), [(k / 10, f"{k / 10:.1f}") for k in range(7)], [(k / 10, f".{k}") for k in range(1, 8)], "α", (-0.03, 0.78), (0.05, 0.75))
+    for (dial, row), colour in zip(_PRINT.items(), ("done", "path", "compare", "active")):
+        points = [(X(k / 20), Y(v / 1000)) for k, v in enumerate(row)]
+        f.poly(points, colour, None, 2.4)
+        for a, b in points:
+            f.dot(a, b, colour, 3.2)
+        a, b = points[-1]
+        f.text(a + 9, b, f"λ = {dial}", "ink", 13, "start")
+    return f
+
+
+@figure("sd-clock")
+def _():
+    f = Fig(292, 200, "Lines over the squares B to F: the truth is a straight slope from low to high, and the mean book begins as a level line at one half. After 5, 10 and 20 games it has turned towards the truth, but it is not there yet.")
+    X, Y = _chart(f, (36, 12, 244, 164), [(k, c) for k, c in enumerate("BCDEF", 1)], [(0, "0"), (0.5, "½"), (1, "1")], "", (0.6, 5.8), (0, 1))
+    b, c = 1 / 3, 1 / 6
+    for game in range(21):
+        if game in (0, 5, 10, 20):
+            shift = (b, c, 0, -c, -b)
+            points = [(X(k), Y(k / 6 + v)) for k, v in enumerate(shift, 1)]
+            f.poly(points, "path", None, 1.4 + game / 16)
+            f.text(X(5) + 7, points[-1][1] + 1, f"{game}", "ink", 12, "start")
+        b, c = b - 0.1 * (b - c / 2), c - 0.1 * (2 * c - b)
+    f.line(X(1), Y(1 / 6), X(5), Y(5 / 6), "muted", 3)
+    f.text(X(4) - 6, Y(4 / 6) - 13, "truth", "ink", 13, "end")
+    return f
+
+
+@figure("sd-argue")
+def _():
+    f = Fig(292, 160, "Two marks on an upright scale, before and after the game. Before, D is at 0.5 and E at 0.7. After, D is at 0.9 and E at 0.4. The two arrows cross.")
+    Y = lambda v: 132 - 200 * (v - 0.35)
+    for x, word in ((82, "before"), (212, "after")):
+        f.line(x, 14, x, 134, "muted", 2)
+        f.text(x, 149, word, "ink", 13)
+    for a, b, colour, letter in ((0.5, 0.9, "path", "D"), (0.7, 0.4, "active", "E")):
+        f.line(92, Y(a), 200, Y(b), colour, 2.6, False, True)
+        f.dot(82, Y(a), colour, 6)
+        f.dot(212, Y(b), colour, 6)
+        f.text(66, Y(a), f"{letter} {a}", "ink", 13, "end")
+        f.text(226, Y(b), f"{letter} {b}", "ink", 13, "start")
+    return f
