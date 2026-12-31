@@ -3097,3 +3097,256 @@ def _():
         f.text(ax.X(p), 234, "−1" if p < 0 else str(p), "ink", 13)
     f.text(145, 258, "place of the middle of the ruler", "ink", 13)
     return f
+
+
+
+
+# -- 15.13 paper lab ----------------------------------------------------------
+
+_TOPS = [
+    483, 287, 288, 289, 290, 292, 293, 295, 296, 298, 300, 302, 304, 307, 309, 312, 315, 319, 323, 328, 333, 339, 347, 357, 371, 396,
+    401, 391, 413, 370, 393, 408, 379, 415, 368, 389, 423, 357, 371, 395, 402, 388, 426, 352, 365, 383, 435, 342, 350, 361, 378, 413,
+    370, 394, 407, 380, 421, 359, 375, 404, 385, 450, 324, 329, 334, 341, 349, 360, 376, 406, 381, 422, 358, 372, 397, 399, 394, 405,
+    384, 443, 332, 339, 346,
+]
+
+
+def _calendar(gives, people=1000, first=10, days=40):
+    """New cases per day when somebody of the age k + 1 gives off gives[k]."""
+    left, new = people - first, [first]
+    for t in range(1, days + 1):
+        danger = sum(g * new[t - 1 - k] for k, g in enumerate(gives) if t - 1 - k >= 0)
+        new.append(left * (1 - math.exp(-danger)))
+        left -= new[-1]
+    return new
+
+
+def _air(p):
+    x, y, z = p
+    return 10 * (y - x), x * (28 - z) - y, x * y - 8 * z / 3
+
+
+def _double(p, n, h=0.01):
+    """Lorenz's own walk: the double approximation."""
+    path = [p]
+    for _ in range(n):
+        once = [a + h * v for a, v in zip(p, _air(p))]
+        twice = [a + h * v for a, v in zip(once, _air(once))]
+        p = [(a + b) / 2 for a, b in zip(p, twice)]
+        path.append(p)
+    return path
+
+
+@figure("lab15-waves")
+def _():
+    f = Fig(292, 236, "New cases per day over 30 days. The quick disease rises to 156 on day 6 and is over by day 14. The other one rises to 80 on day 11 and is over by day 24.")
+    ax = _Open(f, (38, 12, 240, 176), (0, 30), (0, 168))
+    _frame(f, ax, 30, 168, (0, 10, 20, 30), (0, 50, 100, 150), 12.5)
+    for gives, colour in (((0.0005, 0.001, 0.0005), "path"), ((0.002,), "warn")):
+        new = _calendar(gives)
+        f.poly([(ax.X(t), ax.Y(new[t])) for t in range(31)], colour, None, 2.6, closed=False)
+        for t in range(0, 31):
+            f.dot(ax.X(t), ax.Y(new[t]), colour, 2.8)
+    f.text(ax.X(8.6), ax.Y(146), "the quick one", "warn", 13.5, "start", bold=True)
+    f.text(ax.X(14.6), ax.Y(72), "the first one", "path", 13.5, "start", bold=True)
+    f.text(ax.X(15), 226, "days", "ink", 13)
+    return f
+
+
+@figure("lab15-hill")
+def _():
+    f = Fig(292, 250, "The hill x times e to the minus x over 500, from 0 to 1,700, with its top at 500. Level lines join 600 with 412, 1,000 with 203 and 1,500 with 89.")
+    ax = _Open(f, (16, 12, 262, 182), (0, 1700), (0, 200))
+    f.line(ax.X(0), ax.Y(0), ax.X(1700), ax.Y(0), "ink", 1.6)
+    f.line(ax.X(500), ax.Y(0), ax.X(500), ax.Y(184), "muted", 1.4, dash=True)
+    hill = lambda x: x * math.exp(-x / 500)  # noqa: E731
+    _curve(ax, hill, 0, 1700, "ink", 2.4, 200)
+    for start, end, colour in ((600, 411.78, "done"), (1000, 203.19, "path"), (1500, 89.28, "warn")):
+        y = ax.Y(hill(start))
+        _tip(f, ax.X(start) - 4, y, ax.X(end) + 6, y, colour, 2.2, 8)
+        f.dot(ax.X(start), y, colour, 5)
+        f.hollow(ax.X(end), y, colour, 4.5)
+        f.text(ax.X(start) + (9 if start < 1500 else -10), y - (5 if start < 1500 else 9), f"{start:,}", colour, 13.5, "start", bold=True)
+    f.text(ax.X(203) - 9, ax.Y(hill(203.19)) + 2, "203", "path", 13, "end", bold=True)
+    f.text(ax.X(89) + 7, ax.Y(hill(89.28)) + 18, "89", "warn", 13, "start", bold=True)
+    f.text(ax.X(412) - 12, ax.Y(hill(411.78)) - 2, "412", "done", 13, "end", bold=True)
+    f.text(ax.X(500), 212, "500", "ink", 13)
+    f.text(ax.X(850), 238, "people who have not had it", "ink", 13)
+    return f
+
+
+@figure("lab15-plague")
+def _():
+    f = Fig(292, 240, "Deaths per week over 32 weeks. The curve of the paper has its top of 890 in week 17. The full law has a top of 989 a little later and falls more slowly.")
+    ax = _Open(f, (46, 12, 234, 178), (0, 32), (0, 1050))
+    _frame(f, ax, 32, 1050, (0, 10, 20, 30), (0, 500, 1000), 12.5)
+    _curve(ax, lambda t: 890 / math.cosh(0.2 * t - 3.4) ** 2, 0, 32, "path", 3, 200)
+    start, ill, points = 21777.3, 3.956, []
+    x, y, h = start, ill, 0.01
+    rate = 1.39911 / start
+    for i in range(3201):
+        if i % 10 == 0:
+            points.append((i * h, y))
+        a = (-rate * x * y, rate * x * y - y)
+        u, v = x + h * a[0] / 2, y + h * a[1] / 2
+        x, y = x - h * rate * u * v, y + h * (rate * u * v - v)
+    _path(f, ax, points, "warn", 2.4)
+    f.text(ax.X(11.4), ax.Y(700), "paper", "path", 13.5, "end", bold=True)
+    f.text(ax.X(21.6), ax.Y(860), "full law", "warn", 13.5, "start", bold=True)
+    f.text(ax.X(16), 230, "weeks since 17 December 1905", "ink", 13)
+    return f
+
+
+@figure("lab15-rolls")
+def _():
+    f = Fig(560, 208, "A flat layer between a cold plate above and a warm plate below. Four rolls lie side by side. Neighbours turn in opposite directions, so warm air rises between the first and second and between the third and fourth, and cold air sinks between the second and third.")
+    f.rect(30, 26, 500, 14, "path", "path", 1.4)
+    f.rect(30, 160, 500, 14, "warn", "warn", 1.4)
+    for i in range(4):
+        x, y, turn = 92.5 + 125 * i, 100, 1 if i % 2 == 0 else -1
+        for r in (48, 27):
+            for k in (0, 1):
+                a0 = 20 + 180 * k
+                f.arc(x, y, r, a0, a0 + 140, "ink", 2.4 if r > 30 else 1.8)
+                end = math.radians(a0 + 140 if turn > 0 else a0)
+                px, py = x + r * math.cos(end), y - r * math.sin(end)
+                dx, dy = -math.sin(end) * turn, -math.cos(end) * turn
+                _tip(f, px - 3 * dx, py - 3 * dy, px + 7 * dx, py + 7 * dy, "ink", 2.4, 9)
+    for x, word, colour in ((155, "warm", "warn"), (280, "cold", "path"), (405, "warm", "warn")):
+        up = colour == "warn"
+        _tip(f, x, 146 if up else 54, x, 54 if up else 146, colour, 3.2, 11)
+        f.text(x, 196 if up else 18, word, colour, 14, bold=True)
+    return f
+
+
+@figure("lab15-wings")
+def _():
+    f = Fig(560, 330, "The path in the plane of Y and Z. It spirals outwards round C dash on the left, crosses to the right, makes a wide loop round C, and comes back to the left.")
+    ax = _Open(f, (40, 14, 490, 276), (-27, 27), (3, 46))
+    f.line(ax.X(-27), ax.Y(3), ax.X(27), ax.Y(3), "ink", 1.6)
+    f.line(ax.X(0), ax.Y(3), ax.X(0), ax.Y(46), "muted", 1.4, dash=True)
+    path = _double([0.0, 1.0, 0.0], 1900)[1400:]
+    points = [(ax.X(y), ax.Y(z)) for _, y, z in path]
+    f.poly(points, "path", None, 2.4, closed=False)
+    for i in (60, 285, 335, 455):
+        _tip(f, *points[i - 3], *points[i], "path", 2.6, 10)
+    for sign, name in ((-1, "C′"), (1, "C")):
+        x = ax.X(sign * math.sqrt(72))
+        f.dot(x, ax.Y(27), "ink", 5)
+        f.text(x + 10, ax.Y(27) + 5, name, "ink", 15, "start", bold=True)
+    f.dot(*points[0], "done", 5.5)
+    f.text(points[0][0] + 4, points[0][1] - 11, "1,400", "done", 14, bold=True)
+    f.dot(*points[-1], "warn", 5.5)
+    f.text(points[-1][0] - 8, points[-1][1] - 22, "1,900", "warn", 14, "end", bold=True)
+    for v in (-20, -10, 0, 10, 20):
+        f.text(ax.X(v), 309, str(v).replace("-", "−"), "ink", 13)
+    for v in (10, 20, 30, 40):
+        f.text(ax.X(-27) - 6, ax.Y(v) + 5, str(v), "ink", 13, "end")
+    f.text(548, 309, "Y", "ink", 14, bold=True)
+    f.text(26, 16, "Z", "ink", 14, bold=True)
+    return f
+
+
+@figure("lab15-part")
+def _():
+    f = Fig(560, 236, "X over the steps 1,500 to 3,000 for two starts. The two lines lie on each other until about step 2,250. After step 2,550 they swing without any relation.")
+    ax = _Open(f, (38, 14, 506, 170), (1500, 3000), (-20, 20))
+    f.line(ax.X(1500), ax.Y(0), ax.X(3000), ax.Y(0), "muted", 1.2)
+    f.line(ax.X(1500), ax.Y(-20), ax.X(1500), ax.Y(20), "ink", 1.6)
+    for first, colour, width in ((1.0, "path", 4), (1.001, "warn", 2)):
+        path = _double([0.0, first, 0.0], 3000)
+        f.poly([(ax.X(n), ax.Y(path[n][0])) for n in range(1500, 3001, 3)], colour, None, width, closed=False)
+    for n in (1500, 2000, 2500, 3000):
+        f.text(ax.X(n), 204, f"{n:,}", "ink", 13, "end" if n == 3000 else "middle")
+    for v in (-10, 0, 10):
+        f.text(ax.X(1500) - 6, ax.Y(v) + 5, str(v).replace("-", "−"), "ink", 13, "end")
+    f.text(ax.X(1560), 228, "thick: Y = 1", "path", 13.5, "start", bold=True)
+    f.text(ax.X(1980), 228, "thin: Y = 1.001", "warn", 13.5, "start", bold=True)
+    f.text(ax.X(2720), 228, "step", "ink", 13)
+    return f
+
+
+@figure("lab15-tops")
+def _():
+    f = Fig(560, 356, "Dots for pairs of tops. They rise along a curve from 287 to a sharp point above 385, at a height of 450, and fall again to 324 at the right. A dashed line at 45 degrees crosses the falling part near 398.")
+    ax = _Open(f, (52, 14, 480, 288), (280, 460), (280, 462))
+    f.line(ax.X(280), ax.Y(280), ax.X(460), ax.Y(280), "ink", 1.6)
+    f.line(ax.X(280), ax.Y(280), ax.X(280), ax.Y(462), "ink", 1.6)
+    f.line(ax.X(280), ax.Y(280), ax.X(460), ax.Y(460), "muted", 1.6, dash=True)
+    for a, b in zip(_TOPS[1:], _TOPS[2:]):
+        f.dot(ax.X(a), ax.Y(b), "path", 4)
+    f.hollow(ax.X(398), ax.Y(398), "warn", 9)
+    f.text(ax.X(398) + 32, ax.Y(398) + 9, "398: the same again", "warn", 14, "start", bold=True)
+    f.text(ax.X(385) - 10, ax.Y(450) + 5, "385", "ink", 14, "end", bold=True)
+    for v in (300, 350, 400, 450):
+        f.text(ax.X(v), 322, str(v), "ink", 13)
+        f.text(ax.X(280) - 8, ax.Y(v) + 5, str(v), "ink", 13, "end")
+    f.text(ax.X(370), 347, "height of a top", "ink", 14)
+    f.text(ax.X(286), ax.Y(455), "height of the next one", "ink", 14, "start")
+    return f
+
+
+@figure("lab15-layers")
+def _():
+    f = Fig(292, 250, "Four walks from 1. Four layers end at 5.06, eight at 5.96, sixteen at 6.58, below the smooth curve that ends at 7.39. A dashed walk of eight layers with the full change leaves the picture at the top.")
+    ax = _Open(f, (30, 12, 214, 194), (0, 4), (0, 8))
+    _frame(f, ax, 4, 8, (0, 1, 2, 3, 4), (0, 2, 4, 6, 8), 12.5)
+    _curve(ax, lambda t: math.exp(t / 2), 0, 4, "ink", 3, 100)
+    for layers, colour in ((4, "warn"), (8, "compare"), (16, "path")):
+        h = 4 / layers
+        points = [(k * h, (1 + h / 2) ** k) for k in range(layers + 1)]
+        f.poly([(ax.X(t), ax.Y(y)) for t, y in points], colour, None, 2, closed=False)
+        for t, y in points:
+            f.dot(ax.X(t), ax.Y(y), colour, 3)
+        f.text(ax.X(4) + 7, ax.Y(points[-1][1]) + 5, str(layers), colour, 13.5, "start", bold=True)
+    steep = [(k / 2, 1.5**k) for k in range(6)]
+    for (a, b), (c, d) in zip(steep, steep[1:]):
+        f.line(ax.X(a), ax.Y(b), ax.X(c), ax.Y(d), "muted", 2.2, dash=True)
+    f.text(ax.X(4) + 7, ax.Y(7.39) - 2, "7.39", "ink", 13.5, "start", bold=True)
+    f.text(137, 242, "depth t", "ink", 13)
+    return f
+
+
+@figure("lab15-cross")
+def _():
+    f = Fig(292, 196, "Left: a line from 1 down to minus 1 and a line from minus 1 up to 1 cross in the middle. Right: a circle on which one point runs from the right over the top to the left, and the other from the left under the bottom to the right.")
+    ax = _Open(f, (30, 20, 96, 130), (0, 1), (-1.25, 1.25))
+    f.line(ax.X(0), ax.Y(-1.25), ax.X(0), ax.Y(1.25), "ink", 1.5)
+    for v, colour in ((1, "path"), (-1, "warn")):
+        s = [(ax.X(i / 20), ax.Y(v * math.cos(math.pi * i / 20))) for i in range(21)]
+        f.poly(s, colour, None, 2.8, closed=False)
+        _tip(f, *s[-2], *s[-1], colour, 2.8, 9)
+        f.dot(ax.X(0), ax.Y(v), colour, 5)
+        f.text(ax.X(0) - 8, ax.Y(v) + 5, str(v).replace("-", "−"), "ink", 13, "end")
+    f.circle(ax.X(0.5), ax.Y(0), 11, "ink", None, 1.8)
+    f.text(78, 186, "on a line", "ink", 13.5)
+    x, y, r = 218, 85, 48
+    f.line(x - 62, y, x + 62, y, "muted", 1.3)
+    for a0, colour in ((0, "path"), (180, "warn")):
+        s = [(x + r * math.cos(math.radians(a0 + 9 * i)), y - r * math.sin(math.radians(a0 + 9 * i))) for i in range(20)]
+        f.poly(s, colour, None, 2.8, closed=False)
+        _tip(f, *s[-2], *s[-1], colour, 2.8, 9)
+        f.dot(*s[0], colour, 5)
+    f.text(x, 186, "in a plane", "ink", 13.5)
+    return f
+
+
+@figure("lab15-price")
+def _():
+    f = Fig(292, 262, "Two charts from depth 0 to 1. Above, the state z rises from 2 to 3.30, with an arrow to the right. Below, the price a falls from 0.49 to 0.30 from left to right, with an arrow to the left.")
+    for y, top, fn, colour, word, ends in (
+        (14, 3.6, lambda t: 2 * math.exp(t / 2), "path", "state z", ("2", "3.30")),
+        (134, 0.54, lambda t: 0.29744 * math.exp((1 - t) / 2), "warn", "price a", ("0.49", "0.30")),
+    ):
+        ax = _Open(f, (40, y, 206, 92), (0, 1), (0, top))
+        f.line(ax.X(0), ax.Y(0), ax.X(1), ax.Y(0), "ink", 1.5)
+        _curve(ax, fn, 0, 1, colour, 3, 60)
+        f.text(ax.X(0) - 7, ax.Y(fn(0)) + 5, ends[0], colour, 13, "end", bold=True)
+        f.text(ax.X(1) + 7, ax.Y(fn(1)) + 5, ends[1], colour, 13, "start", bold=True)
+        a, b = (0.3, 0.7) if colour == "path" else (0.7, 0.3)
+        _tip(f, ax.X(a), ax.Y(0) - 14, ax.X(b), ax.Y(0) - 14, colour, 2.6, 10)
+        f.text(ax.X(0.5), ax.Y(0) - 24, word, colour, 13.5, bold=True)
+    f.text(40, 244, "0", "ink", 13)
+    f.text(246, 244, "1", "ink", 13)
+    f.text(143, 254, "depth t", "ink", 13)
+    return f

@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/differential-equations/from-words-to-an-equation/
 next:
-  - /math/differential-equations/
+  - /math/differential-equations/paper-lab/
 ---
 
 A lesson on second-order equations has second-order problems, and its title gives the method away. Outside, a car rattles over a bad road, and nobody says "forced oscillation, compare the paces". Choosing is a skill of its own, and one learns it only where nobody has chosen before.

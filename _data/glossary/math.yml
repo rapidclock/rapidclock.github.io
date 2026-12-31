@@ -30,6 +30,10 @@
   auto: false
   home: /math/trigonometry/right-triangles/
   definition: "In a right triangle, the short side that touches the chosen angle."
+- term: "adjoint"
+  auto: false
+  home: /math/differential-equations/paper-lab/
+  definition: "The price of a small push: how much the result at the end changes if you push the state a little at an earlier moment. It obeys an equation of its own, which one follows from the end back to the start."
 - term: "affine"
   home: /math/linear-algebra/matrices-as-machines/
   definition: "Said of a machine that is a matrix plus a fixed shift. A straight line y = mx + b with b other than 0 is affine and not linear in the sense of linear algebra."
@@ -298,6 +302,10 @@
   also: ["changes of basis"]
   home: /math/linear-algebra/change-of-basis/
   definition: "Writing the same vector or the same machine in another net. The matrix P with the new arrows as columns turns new addresses into old ones, and a machine A becomes P⁻¹AP."
+- term: "chaotic"
+  auto: false
+  home: /math/differential-equations/paper-lab/
+  definition: "A law without any chance in it whose paths stay in a bounded room, never repeat themselves and move apart quickly. A tiny error at the start becomes as large as the whole room after a while, so nobody can predict it for long."
 - term: "characteristic equation"
   home: /math/differential-equations/second-order-linear-equations/
   definition: "The equation r² + cr + k = 0 that remains when e to the rt is put into y″ + cy′ + ky = 0. Its roots give the pure motions of the law. A double root brings a second motion with a factor t."
@@ -1984,6 +1992,10 @@
   also: ["residuals"]
   home: /math/functions/choosing-a-function/
   definition: "The measured value minus the value that the formula gives."
+- term: "residual network"
+  also: ["residual networks"]
+  home: /math/differential-equations/paper-lab/
+  definition: "A neural network in which each layer calculates only a change and adds it to what came in. Each layer is then like one Euler step of a differential equation."
 - term: "resonance"
   home: /math/differential-equations/forced-and-damped-oscillators/
   definition: "A push that comes in the pace in which a thing swings by itself. Spring and mass then cancel, only the friction holds the push, and small pushes add up to a large swing."

@@ -1332,3 +1332,159 @@ def _(a):
     side = lambda v: _goes(steel, (-1, v), 60, 6000)[0]  # noqa: E731
     loss = 0.2 * 2 / 3 * (1 - 0.5**1.5)
     a(24, _all([(root(0.5), "0.71"), (loss, "0.086"), (root(0.5 + 2 * loss), "0.82"), (root(1.99), "1.41"), (exp(-0.1 * 2 * pi / root(1.99)), "0.64"), (-0.1 + root(1.01), "0.90"), (_border(lambda v: side(v) < 0, 0.7, 1.1, 14), "0.834")]) and [round(side(v)) for v in (0.6, 1.0, 1.34, 1.38, 1.6, 1.97, 2.01, 2.68, 2.75)] == [-1, 1, 1, -1, -1, -1, 1, 1, -1], says="(a) −1 and 1 spirals inwards, 0 a saddle. (b) v²/2 − x²/2 + x⁴/4. (c) 0.71. (d) About 0.82. (e) It comes back over the hill; more force is not surer.")
+
+
+# ----- Stage 15 paper lab -----
+
+
+def _spread(gives, people, first, days, gentle=False):
+    """The scheme of 1927: new cases and unaffected people, day by day."""
+    left, new, seen = people - first, [first], [people - first]
+    for t in range(1, days + 1):
+        danger = sum(g * new[t - 1 - k] for k, g in enumerate(gives) if t - 1 - k >= 0)
+        new.append(left * (1 - math.exp(-danger)) if gentle else left * danger)
+        left -= new[-1]
+        seen.append(left)
+    return new, seen
+
+
+def _spared(people, first, a):
+    """The unaffected at the end: x = (N - y0) e^(-A(N - x)), the lowest root."""
+    x = 0.0
+    for _ in range(5000):
+        x = (people - first) * math.exp(-a * (people - x))
+    return x
+
+
+def _air(p):
+    x, y, z = p
+    return [10 * (y - x), x * (28 - z) - y, x * y - 8 * z / 3]
+
+
+def _doubled(p, n, h=0.01):
+    """Lorenz's double approximation."""
+    path = [p]
+    for _ in range(n):
+        once = [a + h * v for a, v in zip(p, _air(p))]
+        twice = [a + h * v for a, v in zip(once, _air(once))]
+        p = [(a + b) / 2 for a, b in zip(p, twice)]
+        path.append(p)
+    return path
+
+
+def _hosts(back, both):
+    """The share infected when -ln(1-p) = back p' and -ln(1-p') = (both/back) p."""
+    gap = lambda p: -math.log(1 - p) - back * (1 - math.exp(-both / back * p))  # noqa: E731
+    return _where(gap, 1e-4, 1 - 1e-9)
+
+
+@page(S + "paper-lab/")
+def _(a):
+    root, ln, exp, pi = math.sqrt, math.log, math.exp, math.pi
+
+    # 1 the calendar
+    leaves, infects = [0, 0.2, 0.5, 1], [0, 0.0005, 0.00125, 0.00125]
+    still = [1.0]
+    for v in leaves:
+        still.append(still[-1] * (1 - v))
+    gives = [f * b for f, b in zip(infects, still)]
+    new, left = _spread(gives[1:], 1000, 10, 20)
+    a(1, close(sum(still), 3.2) and [round(b, 3) for b in still] == [1, 1, 0.8, 0.4, 0] and close(0.2 * 2 + 0.4 * 3 + 0.4 * 4, 3.2) and [round(g, 5) for g in gives] == [0, 0.0005, 0.001, 0.0005] and _all([(new[1], "4.95"), (new[2], "12.29"), (new[3], "15.66"), (left[9], "665"), (left[10], "576"), (left[11], "486"), (new[11], "90.6")]) and new.index(max(new[1:])) == 11, says="(a) 1, 1, 0.8, 0.4, 0. Mean 3.2 days. (b) 0.0005, 0.001, 0.0005. A · N = 2 is the number whom one case infects at the beginning. (c) 4.95, 12.29, 15.66. (d) The wave turns when the number of the unaffected goes through 1/A = 500.")
+    # 2 the quick one
+    g = _where(lambda q: q**3 - 0.5 * q * q - q - 0.5, 1, 2)
+    ends = [_spread(c, 1000, 10, 400, True)[1][-1] for c in (gives[1:], [0.002], [0, 0, 0.002], [0.0002, 0, 0.0018])]
+    a(2, _all([(g, "1.44"), (ln(2) / ln(1.44), "1.9"), (700 * 0.002 * 600, "840"), (exp(-0.002 * 800.2), "0.2018"), (990 * 0.2018, "199.8")]) and all(close(e, 199.796, abs_=0.01) for e in ends) and close(ends[0], _spared(1000, 10, 0.002), rel=1e-6), says="(a) 2 and 1.44. Doubling in 1 day and in 1.9 days. (b) 840 of 700. Somebody would be infected twice. (c) Each case takes A off ln x, whenever it gives it off. (d) 990 · 0.2018 = 199.8. It sets the speed, not the end.")
+    quick, slow = _spread([0.002], 1000, 10, 40, True)[0], _spread(gives[1:], 1000, 10, 40, True)[0]
+    a("two waves", 1.9 < max(quick) / max(slow) < 2.1 and max(quick[15:]) < 1, says="its worst day is twice as bad")
+    # 3 the end
+    p = 1 - _spared(1000, 0, 0.002) / 1000
+    a(3, _all([(p, "0.797"), (1000 - 1000 * p, "203"), (_spared(1000, 1, 0.002), "202.8"), (_spared(1000, 10, 0.002), "199.8"), (_spared(1000, 100, 0.002), "171.7"), (-ln(1 - 0.7968), "1.594")]) and all(-ln(1 - q) > q for q in (0.001, 0.1, 0.5, 0.99)), says="(a) ln x falls by A · N · p. (b) p = 0.797. 203 are spared. (c) Hardly anything: 3 in 1,000 between one and ten. (d) −ln(1 − p) grows without limit, and it is always larger than p.")
+    # 4 the hill
+    hill = lambda x: x * exp(-0.002 * x)  # noqa: E731
+    a(4, _all([(_spared(600, 0, 0.002), "412"), (_spared(1000, 0, 0.002), "203"), (_spared(1500, 0, 0.002), "89"), (600 * 0.6866, "412"), (exp(-0.376), "0.6866"), (1500 * 0.0595, "89"), (hill(600), "180.7"), (hill(412), "180.7")]) and all(close(hill(n), hill(_spared(n, 0, 0.002)), rel=1e-6) for n in (600, 1000, 1500, 2500)) and hill(499) < hill(500) > hill(501), says="(a) 600 · 0.6866 = 412 and 1,500 · 0.0595 = 89. (b) ln x − A x is kept. (c) At 1/A = 500. Start and landing lie equally high on both sides. (d) In the spared one, 450 against 412. Neither for the moment, but the spared town lies closer to the edge.")
+    # 5 twice the excess
+    over = [_spared(500 * q, 0, 0.002) for q in (1.05, 1.2, 2)]
+    a(5, _all([((525 - over[0]) / 500, "0.098"), ((600 - over[1]) / 500, "0.376"), ((1000 - over[2]) / 500, "1.594"), (1 / 0.0022, "454.5"), (2 * 45.5, "91"), (500 - _spared(500, 0, 0.0022), "88"), (412 * exp(-0.0022 * 412), "166.4"), (500 * exp(-1.1), "166.4")]), says="(a) The hill is symmetric at the top, so n on one side becomes n on the other. (b) 0.10, 0.40, 2.00. Good to about 20 per cent of excess. (c) 91. (d) Nothing. Two towns almost alike, and one has an epidemic.")
+    # 6 two hosts
+    a(6, close(4 * 0.3, 1.2) and close(2 * 0.3, 0.6) and _all([(2 * q / (1 + q), s) for q, s in ((0.1, "0.18"), (1, "1.00"), (10, "1.82"))]) and close(1.1 * _hosts(1, 1.1), 0.098, abs_=5e-4) and close(1.1 * _hosts(100, 1.1), 0.194, abs_=3e-3), says="(a) If A N · A′N′ > 1. (b) 1.2, yes. Then 0.6, no. (c) 0.18n, n, 1.82n. With very many mosquitoes. (d) Exact only in the first approximation: 0.098 instead of 0.100.")
+    # 7 the curve of Bombay
+    bell = lambda t: 890 / math.cosh(0.2 * t - 3.4) ** 2  # noqa: E731
+    dead = lambda t: 4450 * (math.tanh(0.2 * t - 3.4) + math.tanh(3.4))  # noqa: E731
+    b, c = 0.4, 0.0000449
+    sizes = [(1 + b / q, q * (1 + b / q) ** 2 / (2 * c), 4 / q) for q in (7, 1, 0.25)]
+    a(7, close(_area(bell, -80, 120), 8900, rel=1e-6) and close(3.4 / 0.2, 17) and _all([(math.tanh(3.4), "0.9978"), (890 * (1 - 0.9956), "3.9"), (2 * 890 * 0.9978 / 4450, "0.399"), (890 / 4450**2, "0.0000449"), (sizes[0][0], "1.06"), (sizes[1][0], "1.40"), (sizes[2][0], "2.60"), (sizes[0][1] / 1e3, "87"), (sizes[1][1] / 1e3, "21.8"), (sizes[2][1] / 1e3, "18.8"), (sizes[0][2], "0.6"), (ln(2) / 0.4, "1.7")]) and all(close(bell(t), 3.956 + 0.39911 * dead(t) - 890 / 4450**2 * dead(t) ** 2, abs_=0.05) for t in (0, 9, 17, 25)), says="(a) 8,900, week 17. (b) Three terms of the series, times l. (c) 3.9, 0.399 and 0.0000449. (d) Four constants. R = 1.06, 1.40, 2.60 with x₀ = 87,000, 21,800, 18,800.")
+    # 8 three looks; the full law walked
+    q = 0.16 + 2 * 1.4 * 4 / 21800
+    full = _follow(lambda t, u: [-1.4 / 21800 * u[0] * u[1], 1.4 / 21800 * u[0] * u[1] - u[1]], 0, [21800, 4], 60, 6000)
+    lone = [r for r in ((224.5 + root(224.5**2 - 4 * 224.5)) / 2, (224.5 - root(224.5**2 - 4 * 224.5)) / 2)]
+    a(8, _all([(q, "0.1605"), (root(q), "0.4006"), (21800 / 3.92, "5561"), (5561 * 0.4006, "2228"), (5561 * 0.1605, "893"), (1.4 * 8900 / 21800, "0.57"), (exp(-0.57), "0.566"), (1 - 0.57 + 0.57**2 / 2, "0.592"), (2 * c * 1e6, "89.8"), (89.8 / 0.4, "224.5"), (lone[0], "223.5"), (lone[1], "1.0045"), (0.4 / 0.0045, "89"), (0.4 / 222.5, "0.0018"), (168 / 89, "1.9"), (1.0045**2 / 0.0045, "224.2")]) and close(21800 - full[0], 11100, rel=0.01) and 1 / (0.4 / 222.5) / 52 > 10, says="(a) 2,228 instead of 893. The root in front should be −q itself. (b) 0.57. The series gives 0.592 instead of 0.566, and the total is a fifth too low. (c) R = 1.0045 with two hours, or R = 223.5 with ten years. (d) It promises peace, and the plague came every spring. The season, and not a lack of the unaffected, ended it.")
+    # 9 reading the law
+    p0, twin = _doubled([1.0, 2.0, 5.0], 300)[-1], _doubled([-1.0, -2.0, 5.0], 300)[-1]
+    a(9, _air([0, 1, 0]) == [10, -1, 0] and _air([0, 0, 5])[:2] == [0, 0] and close(p0[0], -twin[0], abs_=1e-9) and close(p0[2], twin[2], abs_=1e-9), says="(a) X follows Y, with the clock 1/10. (b) The turning drives it, the evening out slows it. With Z = 28 there is no difference left to carry. (c) Both signs cancel. Every state has a twin that turns the other way. (d) It comes to rest. X′ = 10, Y′ = −1, Z′ = 0.")
+    # 10 the bounded room
+    fall = lambda x, y, z: x * _air([x, y, z])[0] + y * _air([x, y, z])[1] + (z - 38) * _air([x, y, z])[2]  # noqa: E731
+    a(10, all(close(fall(*s), -10 * s[0] ** 2 - s[1] ** 2 - 8 / 3 * (s[2] - 19) ** 2 + 8 / 3 * 361, abs_=1e-6) for s in ((1, 2, 3), (-4, 7, 30), (20, -5, 50))) and _all([(8 / 3 * 361, "962.7"), (exp(-41 / 3 * 0.7), "0.00007"), (41 / 3 * 0.7, "9.57"), (fall(0, 0, 19), "962.7")]), says="(a) 38 = 28 + 10 makes XY cancel. (b) Far out H always falls. All paths stay in a bounded room. (c) By the factor 0.00007. (d) A cloud can become flat and long. The volume shrinks, and the distances grow.")
+    # 11 the origin
+    lift = (-11 + root(1201)) / 2
+    grow = _doubled([0.0, 1.0, 0.0], 25)
+    a(11, _all([(lift, "11.83"), (-11 - lift, "-22.83"), (root(72), "8.49"), (exp(11.83 * 0.05), "1.81"), (36 / 20, "1.80"), (66 / 36, "1.83"), (115 / 66, "1.74")]) and all(abs(int(10 * grow[k][1]) - v) <= 1 for k, v in zip((0, 5, 10, 15, 20, 25), (10, 12, 20, 36, 66, 115))) and max(abs(v) for v in _air([root(72), root(72), 27])) < 1e-9, says="(a) The origin, and (±8.49, ±8.49, 27) if r > 1. (b) 11.83, −22.83 and −8/3. A saddle. (c) 1.81. Yes, as soon as the fading part has gone. (d) Everything dies away. No rolls.")
+    # 12 the turning states
+    poly = lambda v, r: v**3 + 41 / 3 * v * v + 8 / 3 * (r + 10) * v + 160 / 3 * (r - 1)  # noqa: E731
+    edge = 3760 / 152
+    swing = complex(0, root(8 / 3 * (edge + 10)))
+    real = _where(lambda v: poly(v, 28), -14, -13)
+    half = (-41 / 3 - real) / 2
+    turn = root(-1440 / real - half * half)
+    folds = lambda r: sum(1 for i in range(24000) if poly(-i / 2000, r) * poly(-(i + 1) / 2000, r) < 0)  # noqa: E731
+    a(12, close(edge, 470 / 19) and abs(poly(swing, edge)) < 1e-9 and _all([(edge, "24.74"), (real, "-13.855"), (half, "0.094"), (turn, "10.19"), (2 * pi / turn, "0.616"), (exp(0.094 * 0.617), "1.06"), (2.143 ** (1 / 12), "1.066"), (poly(0, 1.2), "10.67"), (poly(-1, 1.2), "-6.53"), (poly(-3, 1.2), "17.07"), (poly(-12, 1.2), "-107.7")]) and folds(1.2) == folds(1.345) == 3 and folds(1.347) == 1, says="(a) 24.74. (b) 0.094 ± 10.19i. 0.617 units, growth by 6 per cent. (c) 62 steps, and 6 to 7 per cent. (d) It is wrong. At r = 1.2 all three roots are real.")
+    # 13 the first two steps
+    two = _doubled([0.0, 1.0, 0.0], 2)
+    a(13, [round(v, 6) for v in two[1]] == [0.0945, 1.00405, 0.000495] and [round(v, 5) for v in two[2]] == [0.18173, 1.03312, 0.00189] and [int(10 * v) for v in two[2]] == [1, 10, 0] and close(1 + 0.005 * (-1 + 1.81), 1.00405), says="(a) (0.0945, 1.00405, 0.000495). (b) The mean of the slopes at both ends, instead of the slope in the middle. (c) 1, 10, 0. A cut-off number is a different start.")
+    # 14 the 6,000 steps again
+    path = _doubled([0.0, 1.0, 0.0], 3000)
+    tops = [(n, int(10 * path[n][2])) for n in range(1, 3000) if path[n - 1][2] < path[n][2] >= path[n + 1][2]]
+    old = [483, 287, 288, 289, 290, 292, 293, 295, 296, 298, 300, 302, 304, 307, 309, 312, 315, 319, 323, 328, 333, 339, 347, 357, 371]
+    a(14, [m for _, m in tops[:25]] == old and [m for _, m in tops[25:31]] == [396, 402, 389, 421, 359, 374] and int(10 * path[105][2]) == 287 and _all([(ln(10) / 0.9, "2.6"), (100 * ln(10) / 0.9, "256"), (19**0.25, "2.1"), (exp(0.9 * 0.72), "1.9")]), says="(a) A misprint, 287 is right. (b) It doubles about once per round. Neither. (c) 256 steps. (d) Only finitely many numbers fit into it.")
+    apart = _doubled([0.0, 1.001, 0.0], 3000)
+    a("two starts", max(abs(path[n][0] - apart[n][0]) for n in range(1500, 2201)) < 0.6 and max(abs(path[n][0] - apart[n][0]) for n in range(2500, 2600)) > 5, says="For more than 2,200 steps one covers the other")
+    # 15 the map of the tops
+    a(15, _all([((395 - 376) / 11, "1.7"), ((413 - 426) / 3, "-4.3"), ((342 - 370) / 22, "-1.3"), (395 + 7 / 9 * 26, "415")]) and [m - 398 for m in (397, 399, 394, 405, 384, 443)] == [-1, 1, -4, 7, -14, 45], says="(a) About 415, then about 368. (b) 1.7, −4.3, −1.3. Every error grows. (c) It ends in the origin. (d) It is unstable, with the slope −2.5.")
+    # 16 the roof, in fractions
+    from fractions import Fraction as Q
+
+    roof = lambda m: 2 * m if m < Q(1, 2) else 2 - 2 * m  # noqa: E731
+    rounds = []
+    for top in (Q(2, 3), Q(2, 5), Q(2, 7), Q(2, 9)):
+        m, k = roof(top), 1
+        while m != top:
+            m, k = roof(m), k + 1
+        rounds.append(k)
+    u, v = Q(4, 10), Q(401, 1000)
+    for _ in range(6):
+        u, v = roof(u), roof(v)
+    a(16, rounds == [1, 2, 3, 3] and abs(u - v) == Q(64, 1000) and _all([(math.log2(10), "3.3"), (5 / 3.3, "1.5")]), says="(a) One, two, three and three values in turn. (b) 0.064. (c) 3.3 rounds. (d) In about 1.5 days.")
+    # 17 layers
+    a(17, _all([(1.5**4, "5.06"), (exp(2), "7.39"), (1.5**8, "25.6"), (1.25**8, "5.96"), (1.125**16, "6.58"), (exp(2) - 1.5**4, "2.33"), (exp(2) - 1.25**8, "1.43"), (exp(2) - 1.125**16, "0.81")]), says="(a) 5.06. (b) h′ = 0.5h from 0 to 4, and 7.39. (c) 25.6, no. (d) f must become smaller by the same factor. 5.96 and 6.58. The size of the step is missing.")
+    # 18 turning round
+    spin = _follow(lambda t, u: [-pi * u[1], pi * u[0]], 0, [1, 0], 1)
+    a(18, close(1 - 2, -1) and close(spin[0], -1, abs_=1e-6) and close(spin[1], 0, abs_=1e-6) and close(exp(-2), 0.14, abs_=5e-3), says="(a) f(h) = −2h. (b) The paths would have to cross. (c) h′ = −2h. It only shrinks. The step is so coarse that it jumps over 0. (d) x′ = −πy, y′ = πx, half a turn.")
+    # 19 the price of a push
+    end = 2 * exp(0.5)
+    loss = lambda start, th: (start * exp(th) - 3) ** 2 / 2  # noqa: E731
+    a(19, _all([(end, "3.297"), (end - 3, "0.297"), ((end - 3) * exp(0.5), "0.490"), ((end - 3) * end, "0.981"), (0.5 - 0.0981, "0.4019"), (2 * exp(0.4019), "2.989"), (loss(2, 0.5), "0.0442"), (loss(2, 0.4019), "0.00006"), (2.001 * exp(0.5), "3.29909"), (loss(2.001, 0.5), "0.044728"), (loss(2, 0.5) * 1000, "44.236")]) and close((loss(2, 0.5 + 1e-6) - loss(2, 0.5 - 1e-6)) / 2e-6, 0.981, abs_=5e-4) and close(_area(lambda t: (end - 3) * exp((1 - t) / 2) * 2 * exp(t / 2), 0, 1), 0.981, abs_=5e-4), says="(a) 3.297 and 0.297. (b) 0.297$$e^{0.5(1-t)}$$. (c) 0.981 both ways. (d) Two changes of sign cancel. One collects on the way back. (e) 2.989.")
+    # 20 three layers
+    f = 1 + 0.5 / 3
+    last = 2 * f**3 - 3
+    many = lambda n: (2 * (1 + 0.5 / n) ** n - 3) * 2 * (1 + 0.5 / n) ** (n - 1)  # noqa: E731
+    a(20, _all([(2 * f, "2.333"), (2 * f * f, "2.722"), (2 * f**3, "3.176"), (last, "0.176"), (last * f, "0.205"), (last * f * f, "0.239"), (last * f**3, "0.279"), (many(3), "0.479"), (many(30), "0.917"), (many(300), "0.974"), (0.1759 * 2.7222 / 3, "0.1596")]), says="(a) 2.333, 2.722, 3.176 and 0.176. (b) 0.205, 0.239, 0.279. (c) 0.479. (d) No, each is right for its own law.")
+    # 21 walking back
+    a(21, close(1e6 * 4 * 128 * 100 / 1e9, 51.2) and _all([(exp(20) / 1e6, "485"), (1e-5 * 485e6 / 1e3, "4.85"), (exp(5), "148"), (1e-5 * 148, "0.0015"), (exp(41 / 3) / 1e4, "86"), (-41 / 3 - 0.9, "-14.6")]) and 1e-5 / exp(-20) > 4800, says="(a) 51 gigabytes and 0.5. (b) About 4,850 instead of 1. (c) When the law makes differences smaller. (d) 0.0015. (e) No, not for more than about one unit of time.")
+    # 22 Euler back
+    a(22, _all([(0.99**10, "0.904"), (0.9999**100, "0.990"), (1.000025**10, "1.00025")]) and close((1 + 0.1 + 0.005) * (1 - 0.1 + 0.005), 1 + 0.1**4 / 4), says="(a) (1 + h)(1 − h) = 1 − h². (b) 0.904 and 0.990. (c) 1 + h⁴/4 per step, 1.00025 in all.")
+    # 23 the trace
+    rows = _table([[1, 2], [0, -0.5]], 1)
+    a(23, close(rows[0][0] * rows[1][1] - rows[0][1] * rows[1][0], exp(0.5), rel=1e-6) and _all([(exp(0.5), "1.6487"), (1 / 1.6487, "0.607"), (exp(-0.5), "0.607"), (3072**3 / 3 / 1e9, "9.7")]) and close(1 - 0.1**2, 0.99), says="(a) 1 + h(a + d) + h²(ad − bc). (b) 0.607 both ways. (c) Lorenz's shrinking volume. (d) 9.7 thousand million against a sum of 3,072 numbers.")
+    # 24 the table
+    a(24, [round(100 * e) for e in (1.60, 0.41, 0.47, 0.42)] == [160, 41, 47, 42] and _all([(root(41), "6.4"), (root(83), "9.1"), (0.38 / 5, "0.076"), (0.22 - 0.076, "0.144")]) and close(6 * 0.076 + 0.144, 0.60), says="(a) 160, 41, 47, 42. Only the first stands out. (b) 0.076 million, and 0.144 million are left. (c) A ResNet with shared blocks.")
+    # 25 the footnote
+    a(25, close(100 / 80, 1.25) and close(100 / 50, 2), says="(a) 50, and in truth 80. An advantage of 1.25 instead of 2. (b) Errors are inherited with the quotation. (c) Without a reason, a surprise is first of all a question for the program that did the counting.")
