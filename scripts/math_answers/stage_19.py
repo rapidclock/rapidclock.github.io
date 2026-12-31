@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import random
 
 from . import close, page, rounds_to
 from .stage_12 import _all
@@ -331,3 +332,97 @@ def _(a):
     keys = 11170883
     a("paper, numbers", _all([(keys * (keys - 1) / 2 / 1e13, "6"), (100 * 105728 / 10216363, "1.03"), (100 * 1013 / 3821639, "0.027"), (100 * 64081 / 12828613, "0.50")]) and 28 < 15e-6 * keys**2 / 2 / 3.156e7 < 31, says="but the quotient is 0.027")
     a("starting states", rounds_to(400 * (1 - (1 - 1 / 1000) ** 399), "132") and 400 * 399 // 2 == 79800, says="But there are 79,800 pairs of machines.")
+
+
+# ----- 19.5 divide-and-conquer recurrences ---------------------------------
+def _work(n, jobs, cut, spot, single=0):
+    """T(n) from the rule itself, with a heap of size 1 costing single."""
+    if n <= 1:
+        return single
+    return jobs * _work(n // cut, jobs, cut, spot, single) + spot(n)
+
+
+def _tau_pairs(row):
+    return sum(row[i] > row[j] for i in range(len(row)) for j in range(i + 1, len(row)))
+
+
+def _root_of(f, lo, hi):
+    """The zero of a falling function."""
+    for _ in range(80):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if f(mid) > 0 else (lo, mid)
+    return lo
+
+
+_FORD = {3: 3, 4: 5, 5: 7, 7: 13, 9: 19, 11: 26, 13: 34, 15: 42, 21: 66}
+
+
+@page(S + "divide-and-conquer-recurrences/")
+def _(a):
+    n = 4096
+    sort, middle, both = _work(n, 2, 2, lambda s: s), _work(n, 1, 2, lambda s: s), _work(n, 4, 2, lambda s: s, 1)
+    a("the three jobs", sort == 49152 == n * 12 and middle == 8190 and n * n == 16777216 and both == 2 * n * n - n, says="| sorting | 49,152 |")
+    a("in hours and days", _all([(sort / 3600, "13.7"), (middle / 3600, "2.3"), (n * n / 86400, "194")]), says="| the middle | 8,190 | 2¼ hours |")
+    a("half of the comparing is carrying", close(n * n / both, 0.5, rel=1e-3) and both > 33e6, says="half of everything, and it grows like n²")
+    a("three jobs in place of four", rounds_to(0.75**12, "0.032") and rounds_to(math.log2(3), "1.585"), says="0.032")
+    seams = _work(n, 4, 4, lambda s: 2 * math.isqrt(s))
+    a("the ceiling", seams == 8064 == 2 * 64 * 63 and 2 * 128 * 127 == 32512 and rounds_to(seams / 60, "134") and 128 / seams < 0.02 and 4096 / seams > 0.5, says="2 · 64 · 63 = 8,064")
+    a("evening out the brightness", _work(n, 4, 4, lambda s: s / 4) == 6144, says="That makes 6,144 minutes more.")
+    a("many hands", rounds_to(sort / middle, "6.0") and 512 * 9 + 1024 + 2048 + 4096 == 11776 and 64 * 6 + sum(2**k for k in range(7, 13)) == 8448 and _work(n, 1, 2, lambda s: s / 2) == 4095, says="**Answer:** 11,776 and 8,448 seconds")
+    m = 100_000
+    mean = 2 * (m + 1) * sum(1 / k for k in range(1, m + 1)) - 4 * m
+    a("sorted already", m * (m - 1) // 2 == 4999950000 and close(m * (m - 1) / 2 / 2e7, 250, rel=1e-3) and 1.9e6 < mean < 2.1e6, says="4,999,950,000")
+    a("rows of a cut at 30 to 70", math.floor(math.log(m) / math.log(1 / 0.7)) == 32 and math.ceil(math.log2(m)) == 17, says="that makes 32 rows in place of 17")
+
+    a(1, all([_work(9, 9, 3, lambda s: s, 1) == 117, _work(3, 9, 3, lambda s: s, 1) == 12, _work(8, 2, 2, lambda s: s * s) == 120 - 8, _work(8, 2, 2, lambda s: s * s, 1) == 120, rounds_to(math.log2(5), "2.32"), 2 * math.sqrt(1 / 4) == 1]), says="(a) n log n. (b) √n log n. (c) n². (d) log n. (e) About $$n^{2.32}$$. (f) n².")
+    t3 = [_work(2**k, 3, 2, lambda s: s, 1) for k in range(1, 9)]
+    a(2, t3[:3] == [5, 19, 65] and all(t == 3 * 3**k - 2 * 2**k for k, t in enumerate(t3, 1)), says="(a) 5, 19, 65. (b) It gives the same three numbers. (c) It is the sum of the rows $$n(3/2)^j$$.")
+    a(3, _work(16, 4, 2, lambda s: s * s, 1) == 1280 and all(_work(2**k, 4, 2, lambda s: s * s, 1) == 4**k * (k + 1) for k in range(1, 9)), says="(b) 1,280. (c) n²($$\\log_2 n$$ + 1).")
+    L = math.log(64)
+    a(4, all([close(4 ** (L / math.log(2)), 64**2), close(3 ** (L / math.log(9)), 8), close(2 ** (L / math.log(8)), 4), close(7 ** (L / math.log(2)), 117649), rounds_to(math.log2(7), "2.807"), 64**3 / 7**6 > 2]), says="(a) n². (b) √n. (c) $$n^{1/3}$$. (d) $$n^{2.807}$$.")
+    a(5, all([rounds_to(2 / math.log2(3), "1.26"), close(1 / (1 - 0.9), 10), 1 / (1 - 0.5) == 2]), says="Only (a) is true.")
+    wins, seconds, field = 0, set(), list(range(32))
+    rng = random.Random(6)
+    for _ in range(4000):
+        rng.shuffle(field)
+        left, lost = field[:], []
+        while len(left) > 1:
+            pairs = list(zip(left[::2], left[1::2]))
+            lost.append([max(p) for p in pairs if min(p) == 0])
+            left = [min(p) for p in pairs]
+        wins += lost[-1] == [1]
+        seconds.add(len(lost))
+        assert any(1 in row for row in lost)
+    a(6, close(wins / 4000, 16 / 31, abs_=0.03) and seconds == {5} and _work(32, 2, 2, lambda s: 1) == 31 and _work(32, 1, 2, lambda s: 1) == 5 and 32 + 5 - 2 == 35, says="(a) 31 matches in 5 rounds. (b) 16/31, a little more than one half. (c) The five who lost to the winner. (d) 35.")
+    r = 2 ** (1 / 3)
+    vol, skin, cross = 2 * math.pi / 4 * 1.2**2 * 4.8, 2 * math.pi * 1.2 * 4.8, 2 * math.pi / 4 * 1.2**2
+    allskin = skin * (r**16 - 1) / (r - 1)
+    a(7, _all([(vol, "10.9"), (16 * vol, "174"), (skin, "36.2"), (32 * skin, "1158"), (allskin, "5475"), (cross, "2.26"), (32 * cross, "72.4"), (500 / cross, "221"), (500 / cross / 32, "6.9"), (1 / r, "0.794"), (skin * (r**5 - 1) / (r - 1) / allskin, "0.055"), (1 - (r**13 - 1) / (r**16 - 1), "0.51")]), says="(a) By 1; 10.9 cm³ and 174 cm³. (b) By 1.26; half of it in the last three. (c) 2.2 metres and 7 centimetres in a second. (d) It must reach the finest tubes.")
+    dov = [3, 1, 4, 8, 2, 5, 7, 6]
+    a(8, _tau_pairs(dov) == 8 and _tau_pairs(dov[:4]) == 1 == _tau_pairs(dov[4:]) and sum(x > y for x in dov[:4] for y in dov[4:]) == 6 and _all([(1 - 16 / 28, "0.43"), (17 * 2**17 / 1e6, "2.2"), (2**17 * (2**17 - 1) / 2 / 1e6, "8590")]), says="(a) 28 pairs, 8 turned round. (b) 1, 1 and 6. (c) Add the number of films in the left heap each time one is taken from the right. (d) 2.2 million against 8,590 million.")
+    big = 2**20
+    a(9, close(_work(big, 1, 2, lambda s: s * s) / big**2, 4 / 3, rel=1e-6) and close(20 / (4 / 3), 15) and close(sum(3.0**-j for j in range(20)), 1.5, rel=1e-6) and rounds_to((1.41 + 2 / 1.41) / 2, "1.4142199") and abs((1.41 + 2 / 1.41) / 2 - math.sqrt(2)) < abs((1.4 + 2 / 1.4) / 2 - math.sqrt(2)), says="(a) 20. (b) R(n) = R(n/2) + n², about $$\\tfrac43 n^2$$. (c) 15 times. (d) $$\\tfrac32$$ of the last round. (e) Yes, since each round repairs the errors of the one before.")
+    plan = {stop: 3 * 4096 * int(math.log2(4096 / stop)) + (0 if stop == 1 else 4096 * stop / 4) for stop in (32, 16, 8, 1)}
+    a(10, plan == {32: 118784, 16: 114688, 8: 118784, 1: 147456} and 8**2 / 4 == 16 and 3 * 8 + 2 * 4**2 / 4 == 32 and 40**2 / 4 == 400 and 3 * 40 + 2 * 20**2 / 4 == 320 and 24**2 / 8 == 3 * 24, says="(a) 16 against 32, and 400 against 320 seconds. (b) At 24. (c) 118,784, 114,688, 118,784 and 147,456 seconds. (d) Nothing: all are of the size n log n.")
+
+    def entropy(p):
+        return -p * math.log2(p) - (1 - p) * math.log2(1 - p)
+
+    a(11, _all([(math.log(6561) / math.log(3), "8"), (math.log(6561) / math.log(1.5), "21.7"), (entropy(1 / 3), "0.918"), (1 / entropy(1 / 3), "1.089"), (1 / entropy(0.01), "12.4"), (1 / math.log2(3), "0.63"), (1 / math.log2(1.5), "1.71")]), says="(a) n. (b) 8 and about 22. (c) It lies between two fixed multiples of n log n. (d) k = 1/0.918 = 1.089.")
+    ends = [0, 1]
+    while len(ends) < 12:
+        ends.append(ends[-1] + ends[-2])
+    p = _root_of(lambda q: 0.2**q + 0.7**q - 1, 0, 1)
+    gold = (1 + math.sqrt(5)) / 2
+    a(12, ends[11] == 89 and _all([(math.log2(gold), "0.694"), (gold**10, "123"), (89 / gold**10, "0.72"), (55 / gold**9, "0.72"), (p, "0.84")]), says="(a) 1, 2, 3, 5, …, 89, the Fibonacci numbers. (b) $$2^{-p} + 4^{-p} = 1$$, p = 0.694. (c) 123 against 89, a fixed factor of 0.72. (d) p = 0.84, below 1, so T(n) grows like n.")
+    a(13, _work(1024, 2, 2, lambda s: s * math.log2(s)) == 56320 and rounds_to(_work(1024, 2, 2, lambda s: s / math.log2(s)), "2999") and _work(8, 2, 2, lambda s: s * math.log2(s)) == 48 and _work(4, 2, 2, lambda s: s / math.log2(s)) == 6, says="(a) 56,320; like n (log n)². (b) 2,999; like n log log n. (c) Like log n · log log n.")
+
+    rows = [[89, 42, 55, 93, 77], [13, 69, 41, 16, 30], [24, 57, 70, 92, 58], [79, 23, 86, 11, 37], [62, 45, 33, 59, 90]]
+    marks = [sorted(c)[2] for c in rows]
+    every = sorted(sum(rows, []))
+    a("the paper's method on 25 numbers", marks == [77, 30, 58, 37, 59] and sorted(marks)[2] == 58 and every.index(58) + 1 == 14 and len(every) - 12 == 13, says="In fact 58 has the rank 14.")
+    a("h(c) from the formula of the paper", all(sum(math.ceil(math.log2(3 * j / 4)) for j in range(1, c + 1)) == h for c, h in _FORD.items()), says="h(7) = 13, h(9) = 19, h(11) = 26, h(13) = 34, h(15) = 42")
+    k = {c: 4 * (h + c) / (c - 3) for c, h in _FORD.items() if c > 4}
+    direct = {c: (_FORD[c] / c + 1) / (1 - 1 / c - (1 - (c + 1) / (4 * c))) for c in k}
+    a("the bound for each length", all(close(k[c], direct[c]) for c in k) and min(k, key=k.get) == 11 and _all([(k[5], "24"), (k[7], "20"), (k[9], "18.67"), (k[11], "18.5"), (k[13], "18.8"), (k[15], "19"), (k[21], "19.33")]) and close(k[21], 58 / 3), says="k = 58/3 = 19.33")
+    a("columns of four", close(1 / 4 + 7 / 10, 19 / 20) and close((5 / 4 + 1) * 20, 45) and close(2 * 3 / 20, 3 * 2 / 20), says="k = (9/4) · 20 = 45")

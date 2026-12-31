@@ -992,3 +992,245 @@ def _():
         f.text(x, y, word, "ink", 15, bold=True)
     f.text(171, 204, "the four keys", "path", 13)
     return f
+
+
+# -- 19.5 divide-and-conquer recurrences --------------------------------------
+
+
+def _heap(f, x, y, w, colour="path", name=None):
+    """A heap of slips, drawn as a flat box as wide as the heap is large."""
+    f.rect(x - w / 2, y - 9, w, 18, colour, colour, 1.5, r=2)
+    if name:
+        f.text(x, y, name, "ink", 12, bold=True)
+
+
+def _rows(f, x, y, widths, colour, step=17, thick=12):
+    """The work of the rows of a tree, one bar below the other, centred on x."""
+    for j, w in enumerate(widths):
+        f.rect(x - w / 2, y + step * j, max(w, 1.2), thick, colour, f"solid-{colour}", 0.6, r=1)
+
+
+@figure("dq-cut")
+def _():
+    f = Fig(342, 214, "A box with 4,096 slips is cut into two boxes with 2,048 slips, these into four with 1,024 and these into eight with 512. Three dots below. In each row there are 4,096 slips in all.")
+    names = ("4,096", "2,048", "1,024", "512")
+    for j in range(4):
+        k = 2**j
+        y = 22 + 46 * j
+        for i in range(k):
+            x = 171 + (i - (k - 1) / 2) * 320 / k
+            _heap(f, x, y, 300 / k if j else 300, "path", names[j])
+            if j < 3:
+                for side in (-1, 1):
+                    f.line(x + side * 36 / k, y + 11, x + side * 80 / k, y + 35, "muted", 1.3, arrow=True)
+    for i in range(3):
+        f.dot(171, 178 + 6 * i, "muted", 1.6)
+    f.text(171, 206, "and so on, twelve times", "ink", 13)
+    return f
+
+
+@figure("dq-three")
+def _():
+    f = Fig(342, 224, "The work of the rows of three trees, as bars. Sorting: all bars are equally long. The middle: each bar is half as long as the one above. Comparing: each bar is twice as long as the one above.")
+    _rows(f, 60, 48, [92] * 7, "path")
+    _rows(f, 171, 48, [92 / 2**j for j in range(7)], "active")
+    _rows(f, 282, 48, [92 / 2 ** (6 - j) for j in range(7)], "compare")
+    for x, first, second, colour in ((60, "sorting", "all rows alike", "path"), (171, "the middle", "the top counts", "active"), (282, "comparing", "the bottom counts", "compare")):
+        f.text(x, 20, first, "ink", 14, bold=True)
+        f.text(x, 188, second, colour, 12.5, bold=True)
+    f.text(171, 212, "from the top row to the lower ones", "muted", 13)
+    return f
+
+
+@figure("dq-tree")
+def _():
+    f = Fig(342, 236, "A tree of jobs. One job of size n at the top. Below it a jobs of size n over b, below them a squared jobs of size n over b squared. At the bottom many jobs of size 1.")
+    rows = [(26, 1, 92, "n"), (86, 3, 58, "n/b"), (146, 9, 26, "")]
+    for j, (y, k, w, name) in enumerate(rows):
+        for i in range(k):
+            x = 122 + (i - (k - 1) / 2) * 230 / k
+            _heap(f, x, y, w * 0.8, "path", name)
+            if j < 2:
+                for s in (-1, 0, 1):
+                    f.line(x + s * w * 0.2, y + 11, x + s * 230 / (3 * k), y + 48, "muted", 1.2, arrow=True)
+    for i in range(38):
+        f.rect(8 + 6 * i, 204, 4, 10, "path", "path", 1)
+    for i in range(3):
+        f.dot(122, 170 + 9 * i, "muted", 1.7)
+    for y, word in ((26, "1 job"), (86, "a jobs"), (146, "a² jobs"), (209, "a to the k")):
+        f.text(254, y, word, "active", 14, "start", True)
+    return f
+
+
+@figure("dq-uneven")
+def _():
+    f = Fig(342, 176, "A bar of full length stands for n. Below it two pieces, one of 0.2 n and one of 0.7 n, together 0.9 n. Below them four pieces, together 0.81 n, then eight, together 0.73 n, and so on. Each row is a tenth shorter than the one above.")
+    row = [1.0]
+    for j in range(6):
+        x = 14.0
+        for part in row:
+            w = 270 * part
+            f.rect(x, 12 + 25 * j, max(w - 1.5, 0.8), 17, "path", "path", 1)
+            x += w
+        f.text(x + 6, 21 + 25 * j, ("n", "0.9 n", "0.81 n", "0.73 n", "0.66 n", "0.59 n")[j], "ink", 13, "start")
+        row = [q for part in row for q in (part * 0.2, part * 0.7)]
+    f.text(150, 168, "each row is a tenth shorter", "muted", 13)
+    return f
+
+
+@figure("dq-tiles")
+def _():
+    f = Fig(342, 262, "A square of eight by eight photographs. One thick cross divides it into quarters, four thinner crosses divide the quarters, and sixteen thin crosses divide the small squares.")
+    x0, y0, s = 71, 10, 200
+    f.rect(x0, y0, s, s, "ink", None, 2)
+    for level, colour, w in ((2, "muted", 1.4), (1, "path", 2.6), (0, "active", 5)):
+        k = 2**level
+        size = s / k
+        for i in range(k):
+            for j in range(k):
+                cx, cy = x0 + size * (i + 0.5), y0 + size * (j + 0.5)
+                f.line(cx, cy - size / 2 + 1, cx, cy + size / 2 - 1, colour, w)
+                f.line(cx - size / 2 + 1, cy, cx + size / 2 - 1, cy, colour, w)
+    for x, colour, word, w in ((38, "muted", "first", 2), (148, "path", "then", 3), (244, "active", "last", 5)):
+        f.line(x, 236, x + 26, 236, colour, w)
+        f.text(x + 34, 236, word, "ink", 14, "start")
+    return f
+
+
+@figure("dq-hands")
+def _():
+    f = Fig(292, 190, "Time runs to the right. Three rows of the tree are shown. Four people work for one unit of time, then two for two units, then one for four units. The last one works for longer than all before together.")
+    x0, u = 16, 37
+    f.line(x0, 160, x0 + 7 * u + 8, 160, "ink", 1.5, arrow=True)
+    f.text(x0 + 3.5 * u, 178, "time", "ink", 13)
+    y = 14
+    for k, start, length, colour in ((4, 0, 1, "path"), (2, 1, 2, "active"), (1, 3, 4, "compare")):
+        for i in range(k):
+            f.rect(x0 + u * start + 1, y + 32 * i, u * length - 2, 26, colour, colour, 1.5, r=3)
+    f.text(x0 + 0.5 * u, 27, "4", "ink", 14, bold=True)
+    f.text(x0 + 2 * u, 27, "2 people", "ink", 13)
+    f.text(x0 + 5 * u, 27, "1 person", "ink", 13)
+    for t in (1, 3):
+        f.line(x0 + u * t, 8, x0 + u * t, 160, "muted", 1, True)
+    return f
+
+
+@figure("dq-lopsided")
+def _():
+    f = Fig(342, 206, "Two trees for sixteen slips. On the left each heap is cut into halves: five rows. On the right only one slip is split off each time: the rows get shorter by one, and there are sixteen of them.")
+    for j in range(5):
+        k = 2**j
+        for i in range(k):
+            w = 128 / k
+            f.rect(14 + w * i, 30 + 13 * j, w - 1.5, 9, "done", "solid-done", 0.5, r=1)
+    for j in range(16):
+        w = 8 * (16 - j)
+        f.rect(196, 30 + 9.4 * j, w - 1.5, 7, "compare", "solid-compare", 0.5, r=1)
+    f.text(78, 14, "cut in the middle", "ink", 13, bold=True)
+    f.text(260, 14, "cut at the edge", "ink", 13, bold=True)
+    f.text(78, 112, "few rows", "done", 13)
+    f.text(260, 196, "as many rows as slips", "compare", 13)
+    return f
+
+
+@figure("dq-knockout")
+def _():
+    f = Fig(292, 196, "A knockout tournament with eight players. The winner has beaten three players, one in each round. They are marked: only one of them can be the second best.")
+    x = [18 + 36.5 * i for i in range(8)]
+    rows = [x]
+    while len(rows[-1]) > 1:
+        r = rows[-1]
+        rows.append([(r[i] + r[i + 1]) / 2 for i in range(0, len(r), 2)])
+    ys = (162, 118, 74, 30)
+    path = [2, 1, 0, 0]
+    for j in range(3):
+        for i, xx in enumerate(rows[j]):
+            up = rows[j + 1][i // 2]
+            hot = i // 2 == path[j + 1]
+            f.line(xx, ys[j] - 9, up, ys[j + 1] + 10, "active" if hot and i == path[j] else "muted", 2.4 if hot and i == path[j] else 1.3)
+    for j in range(4):
+        for i, xx in enumerate(rows[j]):
+            if i == path[j]:
+                f.circle(xx, ys[j], 10, "active", "active", 2)
+            elif j < 3 and i // 2 == path[j + 1]:
+                f.circle(xx, ys[j], 10, "compare", "compare", 2)
+            else:
+                f.circle(xx, ys[j], 9, "muted", None, 1.3)
+    f.text(146, 188, "three candidates for the second place", "compare", 13)
+    return f
+
+
+@figure("dq-lung")
+def _():
+    f = Fig(292, 214, "Bars for the sixteen generations of tubes. On the left the volume: all bars are equally long. On the right the inner surface: the bars grow by a quarter from row to row.")
+    for j in range(16):
+        y = 34 + 9.6 * j
+        f.rect(16, y, 96, 7, "path", "solid-path", 0.4, r=1)
+        f.rect(148, y, 128 * 2 ** ((j - 15) / 3), 7, "compare", "solid-compare", 0.4, r=1)
+    f.text(64, 16, "volume", "ink", 14, bold=True)
+    f.text(212, 16, "inner surface", "ink", 14, bold=True)
+    f.text(146, 204, "sixteen generations, from wide to narrow", "muted", 13)
+    return f
+
+
+@figure("dq-small")
+def _():
+    f = Fig(292, 226, "Two curves over the size of the heap from 0 to 40. Sorting by insertion starts lower and bends upwards. Cutting once first starts higher. They cross at 24.")
+    X = lambda n: 40 + 6 * n  # noqa: E731
+    Y = lambda t: 184 - 0.4 * t  # noqa: E731
+    f.line(40, 184, 286, 184, "ink", 1.5, arrow=True)
+    f.line(40, 184, 40, 12, "ink", 1.5, arrow=True)
+    f.poly([(X(n / 2), Y((n / 2) ** 2 / 4)) for n in range(0, 81)], "compare", None, 2.4)
+    f.poly([(X(n / 2), Y((n / 2) ** 2 / 8 + 3 * n / 2)) for n in range(0, 81)], "path", None, 2.4)
+    f.line(X(24), 184, X(24), Y(144), "muted", 1.3, True)
+    f.dot(X(24), Y(144), "active", 5)
+    for n in (0, 10, 20, 24, 30, 40):
+        if n != 20:
+            f.text(X(n), 198, str(n), "active" if n == 24 else "muted", 13, bold=n == 24)
+    f.text(163, 216, "slips in the heap", "ink", 13)
+    f.text(X(19), Y(150), "cut once first", "path", 13, "end")
+    f.text(X(26), Y(70), "insert at once", "compare", 13, "start")
+    f.text(48, 16, "seconds", "muted", 13, "start")
+    return f
+
+
+@figure("dq-pick")
+def _():
+    f = Fig(342, 262, "Twenty-five numbers in five columns of five. Each column is sorted with the smallest at the bottom, and the columns are ordered by their middle: 30, 37, 58, 59, 77. A box at the lower left holds nine numbers that are at most 58, a box at the upper right nine that are at least 58.")
+    cols = [(13, 16, 30, 41, 69), (11, 23, 37, 79, 86), (24, 57, 58, 70, 92), (33, 45, 59, 62, 90), (42, 55, 77, 89, 93)]
+    x0, y0, w, h = 61, 14, 44, 40
+    f.rect(x0 + 2, y0 + 2 * h + 2, 3 * w - 4, 3 * h - 4, "path", "path", 1.8, r=6)
+    f.rect(x0 + 2 * w + 2, y0 + 2, 3 * w - 4, 3 * h - 4, "active", "active", 1.8, r=6)
+    for i, c in enumerate(cols):
+        for j, v in enumerate(c):
+            x, y = x0 + w * (i + 0.5), y0 + h * (4 - j + 0.5)
+            if i == 2 and j == 2:
+                f.hollow(x, y, "ink", 14)
+            f.text(x, y, str(v), "ink", 15, bold=j == 2)
+    f.text(x0 + 1.5 * w, 228, "surely at most 58", "path", 13, bold=True)
+    f.text(x0 + 3.5 * w, 246, "surely at least 58", "active", 13, bold=True)
+    return f
+
+
+@figure("dq-columns")
+def _():
+    f = Fig(292, 222, "The bound k over the length c of the columns, for odd c from 5 to 31. It falls from 24 at c = 5 to 18.5 at c = 11 and rises slowly again, to 19.3 at c = 21.")
+    h = [0, 0]
+    for j in range(2, 32):
+        h.append(h[-1] + math.ceil(math.log2(3 * j / 4)))
+    X = lambda c: 40 + 8 * (c - 3)  # noqa: E731
+    Y = lambda k: 180 - 24 * (k - 18)  # noqa: E731
+    f.line(40, 180, 284, 180, "ink", 1.5)
+    f.line(40, 180, 40, 14, "ink", 1.5)
+    pts = [(c, (h[c] / c + 1) / ((c + 1) / (4 * c) - 1 / c)) for c in range(5, 32, 2)]
+    f.poly([(X(c), Y(k)) for c, k in pts], "muted", None, 1.3)
+    for c, k in pts:
+        f.dot(X(c), Y(k), {11: "done", 21: "compare"}.get(c, "path"), 6 if c in (11, 21) else 4)
+    for k in (18, 20, 22, 24):
+        f.text(33, Y(k), str(k), "muted", 13, "end")
+    for c in (5, 11, 21, 31):
+        f.text(X(c), 194, str(c), "ink", 13)
+    f.text(162, 214, "length c of the columns", "ink", 13)
+    f.text(X(11), Y(18.5) - 40, "18.5", "done", 14, bold=True)
+    f.text(X(20), Y(19.333) + 19, "19.3, the paper", "compare", 13, "start", True)
+    return f

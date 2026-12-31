@@ -708,7 +708,7 @@
 - term: "Diffie-Hellman key exchange"
   also: ["Diffie-Hellman", "key exchange"]
   home: /math/discrete-mathematics/public-key-by-hand/
-  definition: "A way to agree on a secret number in public. Each side raises a public number to a secret power and says the result aloud, then raises what the other side said to the own secret power. Both arrive at the same place, because the order of two powers does not matter."
+  definition: "A way to agree on a secret number in public. Each side raises a public number to a secret power and says the result aloud, then raises what the other side said to its own secret power. Both arrive at the same place, because the order of two powers does not matter."
 - term: "diffusion equation"
   home: /math/differential-equations/partial-differential-equations/
   definition: "The heat equation with a concentration instead of a temperature. Many small parts that wander without a plan follow it, and from one point they spread like the root of the time."
@@ -777,6 +777,14 @@
   also: ["Gauss's theorem"]
   home: /math/vector-calculus/the-integral-theorems/
   definition: "The flux of a field out of a closed skin is the integral of the divergence over the inside. In words: what comes out must have been made inside. The field must be smooth everywhere inside."
+- term: "divide and conquer"
+  also: ["divide-and-conquer"]
+  home: /math/discrete-mathematics/divide-and-conquer-recurrences/
+  definition: "A way to solve a problem: cut it into smaller problems of the same kind, solve these in the same way, and put the answers together. Merge sort is the best known example. How much work it takes is described by a rule such as T(n) = 2T(n/2) + n."
+- term: "divide-and-conquer recurrence"
+  also: ["divide-and-conquer recurrences"]
+  home: /math/discrete-mathematics/divide-and-conquer-recurrences/
+  definition: "A rule that gives the work for a problem of size n by the work for smaller problems and the work on the spot, for example T(n) = aT(n/b) + f(n): a jobs, each b times smaller, and f(n) for cutting and putting together."
 - term: "divisor"
   also: ["divisors"]
   auto: false
@@ -1665,6 +1673,9 @@
 - term: "Markov's inequality"
   home: /math/probability-and-statistics/tail-bounds/
   definition: "A quantity that is never negative reaches a or more with a chance of at most its average divided by a. It needs nothing but the average."
+- term: "master theorem"
+  home: /math/discrete-mathematics/divide-and-conquer-recurrences/
+  definition: "The solution of T(n) = aT(n/b) + n^c in three cases. From row to row of the recursion tree the work is multiplied by a/b^c. Below 1 the top row counts and T(n) grows like n^c, at exactly 1 all rows count and it is n^c log n, above 1 the bottom row counts and it is n to the power log_b a."
 - term: "matrix"
   also: ["matrices"]
   home: /math/linear-algebra/matrices-as-machines/
@@ -1712,6 +1723,9 @@
   auto: false
   home: /math/differential-calculus/maxima-and-minima/
   definition: "The number in the middle of an ordered list. It is the place with the smallest sum of distances to the numbers of the list, and one number that is far off does not move it."
+- term: "merge sort"
+  home: /math/discrete-mathematics/divide-and-conquer-recurrences/
+  definition: "A way to sort a heap: cut it in the middle, sort both halves in the same way, and lay the two sorted halves together by always taking the smaller of the two top ones. For n items it takes about n log2 n comparisons at most, in whatever order the items arrive."
 - term: "Michaelis–Menten equation"
   also: ["Michaelis-Menten equation", "Michaelis–Menten kinetics"]
   home: /math/integral-calculus/integrating-rational-functions/
@@ -2287,6 +2301,10 @@
   also: ["recurrences"]
   home: /math/advanced-algebra/recurrences/
   definition: "A rule that makes each number of a sequence from the ones before it."
+- term: "recursion tree"
+  also: ["recursion trees"]
+  home: /math/discrete-mathematics/divide-and-conquer-recurrences/
+  definition: "A picture of a method that calls itself. The whole problem stands at the top, below it the jobs that it is cut into, below them their jobs, and so on. Adding up the work row by row shows whether the top, the bottom or all rows count."
 - term: "reduced staircase form"
   also: ["reduced row echelon form"]
   home: /math/linear-algebra/subspaces-basis-dimension-and-rank/

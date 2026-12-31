@@ -2957,6 +2957,53 @@ function whisper(p) {
 }
 /* end of whisper */
 
+/* The rows of a tree of jobs as bars: how many jobs, how much smaller, how much work on the spot. */
+function sharing(p) {
+  const jobs = Math.round(num(p.jobs, 2, 1, 9));
+  const cut = [2, 3, 4].includes(Number(p.cut)) ? Number(p.cut) : 2;
+  const c = [0, 0.5, 1, 2].includes(Number(p.spot)) ? Number(p.spot) : 1;
+  const deep = Math.round(num(p.deep, 6, 3, 9));
+  const factor = jobs / cut ** c;
+  const same = Math.abs(factor - 1) < 1e-9;
+  const sizes = Array.from({ length: deep + 1 }, (_, j) => factor ** j);
+  const most = Math.max(...sizes);
+  const whole = sizes.reduce((sum, v) => sum + v, 0);
+  const big = factor > 1 && !same ? deep : 0;
+  const prims = [];
+  const say = (id, x, y, text, fs, state, anchor = "middle") => prims.push({ k: "text", id, x, y, text, size: fs, anchor, state });
+  const [mid, wide, y0] = [270, 400, 44];
+  const step = Math.min(44, 340 / (deep + 1));
+  const thick = step * 0.66;
+  say("rows", 34, 24, "row", 14, "muted");
+  say("work", mid, 24, "work in the row", 14, "muted");
+  say("share", 530, 24, "share", 14, "muted");
+  sizes.forEach((v, j) => {
+    const w = Math.max(1.5, (wide * v) / most);
+    const y = y0 + j * step;
+    const state = same ? "done" : j === big ? "active" : "path";
+    prims.push({ k: "path", id: `row${j}`, points: [[mid - w / 2, y], [mid + w / 2, y], [mid + w / 2, y + thick], [mid - w / 2, y + thick]], state, width: 1.5, closed: true, fill: true });
+    say(`name${j}`, 34, y + thick / 2, String(j), 14, "ink");
+    const part = (100 * v) / whole;
+    say(`part${j}`, 530, y + thick / 2, part < 0.1 ? "< 0.1 %" : `${show(part, 1)} %`, 14, state);
+  });
+  const high = (e) => (Math.abs(e - Math.round(e)) < 1e-9 ? "⁰¹²³⁴⁵⁶⁷⁸⁹"[Math.round(e)] : `^${show(e, 3)}`);
+  const power = (e) => (Math.abs(e) < 1e-9 ? "1" : Math.abs(e - 1) < 1e-9 ? "n" : Math.abs(e - 0.5) < 1e-9 ? "√n" : `n${high(e)}`);
+  const own = power(c);
+  const grows = same ? (c === 0 ? "log n" : `${own} · log n`) : factor < 1 ? own : power(Math.log(jobs) / Math.log(cut));
+  const verdict = same ? "all rows alike" : factor < 1 ? "the top" : "the bottom";
+  return {
+    prims,
+    caption: `T(n) = ${jobs === 1 ? "" : jobs}T(n/${cut}) + ${own}, for n = ${cut}${high(deep)} = ${(cut ** deep).toLocaleString("en-US")}. It grows like ${grows}.`,
+    panels: [
+      { label: "from row to row", value: `× ${show(factor, 2)}` },
+      { label: "jobs in the last row", value: (jobs ** deep).toLocaleString("en-US") },
+      { label: "what counts", value: verdict },
+      { label: "all rows : top row", value: whole < 1000 ? show(whole, 2) : Math.round(whole).toLocaleString("en-US") },
+    ],
+  };
+}
+/* end of sharing */
+
 /* The series of q^n / n^p, added up in blocks of 1, 2, 4, 8, ... terms. */
 function doubling(p) {
   const power = Math.round(num(p.power, 1, 0, 2.5) * 10) / 10;
@@ -9398,6 +9445,17 @@ const FAMILIES = {
       slider("b", "secret of the second", 1, 100, 1, 44),
     ],
     build: whisper,
+  },
+  sharing: {
+    own: true,
+    title: "Where the work sits",
+    fields: [
+      slider("jobs", "jobs from one", 1, 9, 1, 2),
+      { name: "cut", label: "each one", type: "select", value: "2", options: [{ value: "2", label: "half the size" }, { value: "3", label: "a third of the size" }, { value: "4", label: "a quarter of the size" }] },
+      { name: "spot", label: "work on the spot", type: "select", value: "1", options: [{ value: "0", label: "1 (always the same)" }, { value: "0.5", label: "√n" }, { value: "1", label: "n" }, { value: "2", label: "n²" }] },
+      slider("deep", "rows below the top", 3, 9, 1, 6),
+    ],
+    build: sharing,
   },
   columns: {
     title: "An area between two staircases",

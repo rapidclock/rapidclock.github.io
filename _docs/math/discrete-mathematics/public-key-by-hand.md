@@ -7,7 +7,7 @@ math: true
 prereqs:
   - /math/discrete-mathematics/inverses-fermat-and-euler/
 next:
-  - /math/discrete-mathematics/
+  - /math/discrete-mathematics/divide-and-conquer-recurrences/
 ---
 
 ## The problem
