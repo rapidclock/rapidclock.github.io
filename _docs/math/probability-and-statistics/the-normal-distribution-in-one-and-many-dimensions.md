@@ -48,7 +48,7 @@ The share of all values below z is written Φ(z). A few of them:
 
 For a negative z use the mirror: Φ(−z) = 1 − Φ(z).
 
-Now test it on the pilots. Their height had μ = 175.5 cm and σ = 6.2 cm. As "about average" Daniels took everything from 173.95 to 177.95 cm. In σ these are −0.250 and 0.395. A machine gives 0.4013 below the first and 0.6536 below the second. So the share is 0.2523, and of 4,063 men that is 1,025. *Counted were 1,055.* Two numbers, μ and σ, and the curve tells you nearly to the man what comes out.
+Now test it on the pilots. Their height had μ = 175.5 cm and σ = 6.2 cm. As "about average" Daniels took everything from 173.95 to 177.95 cm. In σ these are −0.250 and 0.395. A machine gives 0.4013 below the first and 0.6536 below the second. So the share is 0.2523, and of 4,063 men that is 1,025. *Counted were 1,055.* Two numbers, μ and σ, and the curve tells you to within 3 per cent what comes out.
 
 It also works backwards. How high must a door be so that 95 per cent of these men pass without stooping? z = 1.645, so 175.5 + 1.645 · 6.2 = 185.7 cm.
 
@@ -62,7 +62,7 @@ $$X \sim \mathcal N(\mu,\sigma^2)$$
 
 Stretch or move a normal number, and it stays normal: aX + b has the mean aμ + b and the standard deviation $$\lvert a\rvert\sigma$$. Add two independent normal numbers, and the sum is normal, with the squares of σ added. So every weighted sum of independent normal numbers is again a bell. You only have to work out its mean and its variance. *The shape takes care of itself.*
 
-This is why so much is calculated with the bell. Other curves change their shape with every step.
+This is why so much is calculated with the bell. Most other curves change their shape with every step.
 
 ### Step 3: Hills over the plane
 
@@ -88,7 +88,7 @@ It looks frightening, but it is the old bell with every letter replaced. In plac
 
 $$d^2 = (\mathbf x-\boldsymbol\mu)^{\mathsf T}\,\Sigma^{-1}(\mathbf x-\boldsymbol\mu)$$
 
-*It is the distance from the middle, measured in σ, with the σ that belongs to the direction in which you go.* All points with the same d lie on an ellipse. The eigenvectors of Σ are its axes, and the roots of the eigenvalues are the standard deviations along them. That is all of [lesson 12.14](/math/linear-algebra/symmetric-matrices-and-quadratic-forms/), put to work.
+*It is the distance from the middle, measured in σ along the axes of the hill.* Split the way to the point into one piece along each axis, divide each piece by the σ of its axis, and add the squares, as Pythagoras does. All points with the same d lie on an ellipse. The eigenvectors of Σ are its axes, and the roots of the eigenvalues are the standard deviations along them. That is all of [lesson 12.14](/math/linear-algebra/symmetric-matrices-and-quadratic-forms/), put to work.
 
 {% include viz.html type="function-plot" family="leaning" %}
 
@@ -104,13 +104,13 @@ So the mean is ρx, and the variance is 1 − ρ². In the original units:
 
 $$\begin{aligned} E(Y\mid X=x) &= \mu_Y + \rho\,\frac{\sigma_Y}{\sigma_X}\,(x-\mu_X) \\[4pt] \mathrm{Var}(Y\mid X=x) &= (1-\rho^2)\,\sigma_Y^2 \end{aligned}$$
 
-Two things are worth noticing. The news *moves* the guess and *narrows* it. How much it narrows it does not depend on x. And the guess goes only a part ρ of the way: somebody who is 2σ above the average in height is on the average only 2ρ above it in arm length. *Whoever is extreme in one thing is, on the average, less extreme in the other.*
+Two things are worth noticing. The news *moves* the guess and *narrows* it. How much it narrows it does not depend on x. And the guess goes only a part ρ of the way: somebody who is 2σ above the average in height is on the average only 2ρ times σ above it in arm length. With ρ = 0.8 that is 1.6σ. *Whoever is extreme in one thing is, on the average, less extreme in the other.*
 
-If ρ = 0, the slice does not change at all. For numbers with a joint bell, "uncorrelated" really means "independent". Only for them.
+If ρ = 0, the slice does not change at all. For numbers with a joint bell, "uncorrelated" really means "independent". In general you may not conclude that, as X and X² in lesson 14.5 have shown.
 
 ### Step 5: In many dimensions nobody is in the middle
 
-At last the average man. If the ten measures were independent, we would multiply the ten shares. All of them lie near a quarter, and from 4,063 men there would remain 0.01. So nobody.
+At last the average man. If the ten measures were independent, we would multiply the ten shares that Daniels counted. Nine of them lie between 24 and 31 per cent, and one, with a rather wide range, at 42. From 4,063 men there would remain 0.01. So nobody.
 
 But they are not independent. After six measures there would be 1.6 men left. In truth there were 12. Tall men have long arms and long legs, so whoever has passed one test has better chances in the next. *The dependence helps a little. It does not help enough.*
 
@@ -128,7 +128,7 @@ $$\begin{aligned} f(\mathbf x) &= \frac{1}{(2\pi)^{n/2}\,\lvert\det A\rvert}\,e^
 
 Now $$\mathbf z^{\mathsf T}\mathbf z = (\mathbf x-\boldsymbol\mu)^{\mathsf T}(AA^{\mathsf T})^{-1}(\mathbf x-\boldsymbol\mu)$$. And $$AA^{\mathsf T}$$ is just the covariance matrix: the entry (i, j) of $$E\bigl(A\mathbf z\,\mathbf z^{\mathsf T}A^{\mathsf T}\bigr)$$ is the covariance of $$x_i$$ and $$x_j$$, and $$E(\mathbf z\mathbf z^{\mathsf T})$$ is the unit matrix. So Σ = $$AA^{\mathsf T}$$, det Σ = (det A)², and the formula stands there.
 
-**Every weighted sum is a bell.** With the weights in a vector **a**, the sum $$\mathbf a^{\mathsf T}\mathbf x$$ has the mean $$\mathbf a^{\mathsf T}\boldsymbol\mu$$ and the variance $$\mathbf a^{\mathsf T}\Sigma\,\mathbf a$$. This is the rule "squares and twice the products" for the variance of a sum, in one line. As no variance is negative, Σ can have no negative eigenvalue. *A table of numbers that breaks this rule is not a covariance matrix*, no matter who printed it.
+**Every weighted sum is a bell.** Each number in **x** = A**z** + **μ** is a mixture of the independent sources in **z**. So a weighted sum of them is one too, and by Step 2 it is a bell. With the weights in a vector **a**, the sum $$\mathbf a^{\mathsf T}\mathbf x$$ has the mean $$\mathbf a^{\mathsf T}\boldsymbol\mu$$ and the variance $$\mathbf a^{\mathsf T}\Sigma\,\mathbf a$$. This is the rule "squares and twice the products" for the variance of a sum, in one line. As no variance is negative, Σ can have no negative eigenvalue. *A table of numbers that breaks this rule is not a covariance matrix*, no matter who printed it.
 
 **How much lies inside an ellipse.** For two numbers the hill can be made round, and then the ring between r and r + dr has the weight $$e^{-r^2/2}\,r\,dr$$. So
 
@@ -137,7 +137,7 @@ $$P(d > r) = e^{-r^2/2}$$
 Inside d = 1 lie only 39 per cent, not 68, and inside d = 2 lie 86 per cent, not 95.
 
 <div class="callout callout-tip" markdown="1">
-**Rebuild, do not memorise.** Start with z, one standard number for each source of luck. Everything normal is a mixture of such sources plus a constant. Mean, variance and covariance follow from the rules that you know. A slice means: some of the sources are now fixed, and the others are still open. And whenever a formula with $$\Sigma^{-1}$$ scares you, read it as "how many σ away, in this direction?"
+**Rebuild, do not memorise.** Start with z, one standard number for each source of luck. Everything normal is a mixture of such sources plus a constant. Mean, variance and covariance follow from the rules that you know. A slice means: some of the sources are now fixed, and the others are still open. And whenever a formula with $$\Sigma^{-1}$$ scares you, read it as "how many σ away, counted along the axes of the hill?"
 </div>
 
 ## Worked by hand
@@ -176,7 +176,7 @@ The eggs of a farm weigh 62 g on the average with σ = 6 g, normally distributed
 - (b) From which weight on is an egg among the heaviest fifth?
 - (c) A box holds ten eggs. How likely is it that their average is below 60 g?
 - (d) You take two eggs. How likely is it that they differ by more than 10 g?
-- (e) With better feed the mean goes up. Where must it be so that only 2 per cent are S?
+- (e) With better feed the mean goes up, and σ stays the same. Where must the mean be so that only 2 per cent are S?
 
 <details class="check" markdown="1">
 <summary>Part (a): the classes</summary>
@@ -229,7 +229,7 @@ The difference is normal with the mean 0 and σ = 6√2 = 8.49 g. 10/8.49 = 1.18
 
 $$\frac{1.2-(-1.44)}{0.6} = 4.4$$
 
-standard deviations away from what belongs to this speed. Or both together as one distance:
+standard deviations away from what belongs to this speed. Or both together as one distance. For standardised numbers Σ has the rows (1, ρ) and (ρ, 1). Its inverse has the rows (1, −ρ) and (−ρ, 1), divided by 1 − ρ². So
 
 $$\begin{aligned} d^2 &= \frac{z_1^2 - 2\rho z_1z_2+z_2^2}{1-\rho^2} \\[4pt] &= \frac{3.24+3.456+1.44}{0.36} = 22.6 \end{aligned}$$
 
@@ -324,7 +324,7 @@ The sum has the mean 624 and σ = 15√8 = 42.4 kg.
 
 (c) No. ρ would be 2. Or: the difference X − Y would have the variance 1 + 1 − 4 = −2.
 
-(d) Yes, just so. σ = 2 and 3, ρ = 1. The determinant is 0, the ellipse is a mere line, Y = 1.5X + constant. There is no density over the plane, since $$\Sigma^{-1}$$ does not exist.
+(d) Yes, but only just. σ = 2 and 3, ρ = 1. The determinant is 0, the ellipse is a mere line, Y = 1.5X + constant. There is no density over the plane, since $$\Sigma^{-1}$$ does not exist.
 
 **Check.** (b): the variance of X + Y is 4 + 4 − 6 = 2 and of X − Y it is 14. Along the diagonals that is half of it, 1 and 7. ✓
 
@@ -408,7 +408,7 @@ The sum has the mean 624 and σ = 15√8 = 42.4 kg.
 
 </details>
 
-**7.** A bathing lake has 20 °C on the average on a day in July, with σ = 3. A cheap sensor adds an error with the mean 0 and σ = 2. Today it shows 26 °C.
+**7.** A bathing lake has 20 °C on the average on a day in July, with σ = 3. A cheap sensor adds an error with the mean 0 and σ = 2, independent of the temperature. Both are bells. Today it shows 26 °C.
 
 - (a) Write the true temperature X and the reading Y = X + error as a joint bell. Find Σ.
 - (b) What is the best guess for X, and how sure is it?
@@ -457,11 +457,11 @@ The sum has the mean 624 and σ = 15√8 = 42.4 kg.
 
 </details>
 
-**9.** From the table of Daniels, measured on 4,063 men: chest 98.6 ± 6.2 cm, "average" from 96.95 to 100.95, counted 1,023. Trunk (once around, lengthwise) 164.6 ± 7.3 cm, "average" from 162.95 to 166.95, counted 1,093. (Φ(−0.266) = 0.395, Φ(0.379) = 0.648, Φ(−0.226) = 0.411, Φ(0.322) = 0.626, Φ(−0.363) = 0.358.)
+**9.** From the table of Daniels, measured on 4,063 men: chest 98.6 ± 6.2 cm, "average" from 96.95 to 100.95, counted 1,023. Trunk (once around, lengthwise) 164.6 ± 7.3 cm, "average" from 162.95 to 166.95, counted 1,093. (Φ(−0.266) = 0.395, Φ(0.379) = 0.648, Φ(−0.226) = 0.411, Φ(0.322) = 0.626, Φ(−0.363) = 0.358, Φ(0.459) = 0.677.)
 
 - (a) How many men does the bell promise for the chest? And for the trunk?
 - (b) A count of n men with the share p scatters by √(np(1 − p)). Which of the two results is suspicious?
-- (c) The limits were set in whole centimetres. What misprint would explain it?
+- (c) The limits were set in whole centimetres. Which misprint of a single digit in one of the two limits would explain it? Is there only one candidate?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -472,11 +472,11 @@ The sum has the mean 624 and σ = 15√8 = 42.4 kg.
 
 (b) The scatter is about √(4063 · 0.25 · 0.75) = 28. The chest is off by 5, that is nothing. The trunk is off by 219, about 8 times the scatter. *That is no chance.*
 
-(c) If the lower limit was 161.95, the share is 0.626 − 0.358 = 0.268, so 1,089. Counted were 1,093. The table probably has one digit wrong.
+(c) If the lower limit was 161.95, the share is 0.626 − 0.358 = 0.268, so 1,089. Counted were 1,093. If instead the upper limit was 167.95, the share is 0.677 − 0.411 = 0.266, so 1,081. That fits too, since the scatter is 28. *The table probably has one digit wrong, but the count cannot tell you which one.*
 
 **Check.** The corrected range is 5 cm wide. 0.6 · 7.3 = 4.4, and Daniels says that he rounded the ranges and made them a little wider. ✓
 
-**Answer:** (a) 1,028 and 874. (b) The trunk. (c) 161.95 in place of 162.95.
+**Answer:** (a) 1,028 and 874. (b) The trunk. (c) 161.95 in place of 162.95, or 167.95 in place of 166.95.
 
 </details>
 
@@ -485,7 +485,7 @@ The sum has the mean 624 and σ = 15√8 = 42.4 kg.
 - (a) Which share of the members is taller than 185 cm?
 - (b) Find the mean and the variance of the height of all members.
 - (c) Somebody uses one bell with these two numbers. What does it say for (a)? (Φ(1.44) = 0.925.)
-- (d) At a circus evening a man from the club stands on the shoulders of his partner, also a member. Is the sum of the two heights a bell? What must you know?
+- (d) At a circus evening a man from the club stands on the shoulders of his wife, also a member. Is the sum of the two heights a bell? What must you know?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -524,7 +524,7 @@ The sum has the mean 624 and σ = 15√8 = 42.4 kg.
 
 (c) All in sun: 9. *Adding the wilder source makes the whole calmer*, since it has its bad days at other times. σ falls from 3 to 1.9.
 
-(d) Minimise $$\mathbf w^{\mathsf T}\Sigma\mathbf w$$ under the constraint $$\mathbf 1^{\mathsf T}\mathbf w = 1$$. With a price λ for the constraint: 2Σ**w** = λ**1**, so **w** = ½λ$$\Sigma^{-1}\mathbf 1$$.
+(d) Minimise $$\mathbf w^{\mathsf T}\Sigma\mathbf w$$ under the constraint $$\mathbf 1^{\mathsf T}\mathbf w = 1$$. With a price λ for the constraint: 2Σ**w** = λ**1**, so **w** = ½λ$$\Sigma^{-1}\mathbf 1$$. It is a lowest place, since no variance is negative and the bowl opens upwards. But look at the signs. With the variances 1 and 9 and the covariance 2.7 the weights are in proportion to 6.3 and −1.7. Nobody can buy a negative amount of wind. Then leave the second source out.
 
 **Check.** The inverse has the rows (9, 4.8) and (4.8, 16), up to a factor. Their sums are 13.8 and 20.8, and 13.8/34.6 = 0.40. ✓
 
@@ -630,7 +630,7 @@ Formula (7) of the paper gives the same for (d): the factors are $$\frac{\sqrt{\
 
 *A weight that was thrown away.* The theory says that the errors of the guess should count with the weight $$\frac{\beta_t}{2\alpha_t(1-\bar\alpha_t)}$$ (for the first choice above). That is 0.5 at t = 1 and 0.0055 at t = 500, ninety times less. The authors leave all weights out, and the pictures get much better. They say so openly: this puts less weight on the terms "corresponding to small t", where only a trace of noise has to be removed. *A formula that is right for one aim need not be right for another.*
 
-**Four things for a reader.** First, read $$\mathcal N(\mathbf x;\,\cdot\,,\,\cdot\,)$$ from the inside: which variable, which mean, which covariance. And remember that the last one is a variance. Second, $$\beta\mathbf I$$ says "independent and equally strong in every place". Ask whether that is true for your data. Third, when a paper puts several normal steps into one, check only the variances. The rest cannot go wrong. Fourth, look for the word "small". It often carries the whole argument.
+**Four things for a reader.** First, read $$\mathcal N(\mathbf x;\,\cdot\,,\,\cdot\,)$$ from the inside: which variable, which mean, which covariance. And remember that the last one is a variance. Second, $$\beta\mathbf I$$ says "independent and equally strong in every place". Ask whether that is true for your data. Third, when a paper puts several normal steps into one, check three things: the factor in front of the mean, the sum of the variances, and that the noises are independent. The shape takes care of itself. Fourth, look for the word "small". It often carries the whole argument.
 
 ## In code
 

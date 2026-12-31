@@ -31,7 +31,7 @@ How dark, that is the **joint density** f(x, y). It is a chance per day and per 
 
 $$P\bigl((X,Y)\text{ in }R\bigr) = \iint_R f(x,y)\,dx\,dy$$
 
-If X and Y are independent, chances are multiplied, and so are the densities. Here both radios have the density $$\lambda e^{-\lambda t}$$ with λ = 1/10:
+If X and Y are independent, chances are multiplied, and so are the densities. We assume that here: each radio breaks from causes of its own, and nothing ruins both at once. Both have the density $$\lambda e^{-\lambda t}$$ with λ = 1/10:
 
 $$f(x,y) = f_X(x)\,f_Y(y) = \lambda^2 e^{-\lambda(x+y)}$$
 
@@ -64,7 +64,7 @@ $$f_X(x) = \int f(x,y)\,dy$$
 
 This is the **marginal distribution**. The name comes from tables: there the sums stand in the margin. It is what you see if you press the map flat onto one axis.
 
-**The slice.** Suppose that you already know X = x. Then only one line of the map is left. Its values are too small, because they do not have the area 1. So enlarge them:
+**The slice.** Suppose that you already know X = x. Then only one line of the map is left. But the area under this line is not 1. It is the height of the shadow at this place, $$f_X(x)$$, and that can be smaller or larger than 1. So divide by it:
 
 $$f(y\mid x) = \frac{f(x,y)}{f_X(x)}$$
 
@@ -72,7 +72,7 @@ This is the **conditional density**. It is "divide by the chance of the news" fr
 
 {% include figure.html name="sv-map" caption="A map of two numbers that hang together. Above and on the right are its two shadows. The slice at one x is narrower than the shadow, and its middle lies elsewhere: the news about X says something about Y." %}
 
-X and Y are independent if *all slices look the same*. Then each of them looks like the shadow, and f(x, y) is the product of the shadows. A quick test: if the region where something can happen is not a rectangle, some slices are longer than others, and the two are dependent. The two shadows alone do not tell you this. Many different maps have the same shadows.
+X and Y are independent if *all slices look the same*. Then each of them looks like the shadow, and f(x, y) is the product of the shadows. A quick test: look at the region where something can happen. If its slices do not all begin and end at the same places, as in a triangle, a circle or a square that stands on its corner, the two are dependent. The two shadows alone do not tell you this. Many different maps have the same shadows.
 
 Slices also give a new way to find an average. *Average each slice, and then average the averages*, each with its weight:
 
@@ -86,7 +86,7 @@ Two dice, all 36 cases in a square. Where is the sum 6? On a *diagonal*. Each di
 
 {% include figure.html name="sv-dice" caption="The sum of two dice is constant along each diagonal. Slide the cells of a diagonal down onto one place and you have the distribution of the sum." %}
 
-For any weights: if X takes the value x, then Y must supply the rest, z − x. Go along the diagonal and add up.
+Now for any weights, as long as X and Y are independent. If X takes the value x, then Y must supply the rest, z − x. Go along the diagonal and add up.
 
 $$\begin{aligned} &P(X+Y=z) \\ &\qquad= \sum_x P(X=x)\,P(Y=z-x) \end{aligned}$$
 
@@ -94,19 +94,19 @@ And for independent numbers with densities:
 
 $$f_{X+Y}(z) = \int f_X(x)\,f_Y(z-x)\,dx$$
 
-This way of mixing two curves is called a **convolution**. For the radios both factors together are $$\lambda^2e^{-\lambda z}$$, the same everywhere along the diagonal. Its length is z, so the density is $$\lambda^2z\,e^{-\lambda z}$$. It starts at 0: two radios hardly ever break on the first day.
+This way of mixing two curves is called a **convolution**. For the radios both factors together are $$\lambda^2e^{-\lambda z}$$, the same everywhere along the diagonal. Along it x runs from 0 to z, and the integral is taken over x. So the density is $$\lambda^2z\,e^{-\lambda z}$$. It starts at 0: two radios hardly ever break on the first day.
 
-If you add up independent evenly spread numbers, you get first a rectangle, then a tent, then something round.
+Take independent numbers that are all evenly spread over the same range, and add them up. With one you have a rectangle, with two a tent, with three something round. (If the ranges differ, the tent gets a flat roof, as in Problem 6.)
 
 {% include figure.html name="sv-tent" caption="One, two and three evenly spread numbers added up. For an extreme sum all of them must be extreme at the same time. In the middle there are many ways." %}
 
-*A sum is smoother than its parts, and it prefers the middle.* The averages add, and for independent numbers the variances do too. Other things do not add: not the medians, not the most frequent values, and not the values that are exceeded once in ten times. Example 3 is about that.
+*A sum is smoother than its parts, and it prefers the middle.* The averages add, and for independent numbers the variances do too. For other things there is no such rule: not for the medians, not for the most frequent values, and not for the values that are exceeded once in ten times. Example 3 is about that.
 
 ### Step 4: The first and the last
 
 Often it is not the sum that counts but the largest or the smallest. Everybody must be there before the bus leaves. The chain breaks at the weakest link.
 
-The *largest* is at most t if all of them are:
+Take n independent numbers that all have the same cumulative curve F. The *largest* is at most t if all of them are:
 
 $$P(\max \le t) = F(t)^n$$
 
@@ -114,7 +114,7 @@ The *smallest* is larger than t if all of them are:
 
 $$P(\min > t) = \bigl(1-F(t)\bigr)^n$$
 
-Do not learn these two. Learn the question: *for which event must all of them agree?* There you may multiply. Both formulas need independence.
+Do not learn these two. Learn the question: *for which event must all of them agree?* There you may multiply. Both formulas need independence. If the numbers have different curves, multiply the different factors in place of the power.
 
 The largest of many lives in the tail. If one part is late in 1 of 100 cases and you need 100 parts, then you wait in 1 − $$0.99^{100}$$ = 63 per cent of the cases. *What is rare for one is usual for a hundred.*
 
@@ -249,7 +249,7 @@ The nine extra days in the first offer would have cost the firm the order.
 
 **Taking a sum for a multiple.** X + Y for two dice is not 2X. The first has a tent, the second only even numbers and a scatter that is larger. *How to notice:* are there two throws or one?
 
-**Forgetting to enlarge the slice.** A slice of the map has some area, but not 1. *How to notice:* add up your conditional density. If it does not give 1, divide.
+**Forgetting to rescale the slice.** A slice of the map has some area, but in general not 1. *How to notice:* add up your conditional density. If it does not give 1, divide.
 
 **Averaging averages without weights.** *How to notice:* the slices have different lengths or masses, and your formula does not mention it. In Example 1 it gave 6.5 in place of 6.8.
 
@@ -457,7 +457,7 @@ D is normal with the average 0.05 and σ = √(0.02² + 0.015²) = 0.025.
 - (a) How likely is at least one flood in the 30 years in which a family pays for its house?
 - (b) And in 100 years?
 - (c) The dyke is to hold for 100 years with 90 per cent certainty. How rare must a flood be in a single year?
-- (d) In one year the highest water rises more than y metres above the 5-metre mark with the chance $$e^{-2y}$$. How high must the dyke be for (c)? How much more does ten times the safety cost each time?
+- (d) In one year the highest water rises more than y metres above the 5-metre mark with the chance $$e^{-2y}$$. How high must the dyke be for (c)? How many more metres does it take each time to make a flood ten times as rare?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -558,7 +558,7 @@ Here ¼.
 
 (c) It is a product: the chance that it is private, times the chance that it takes longer than t. So *who* comes first and *when* are independent. After two quiet hours it is still ¼.
 
-(d) For each name draw an exponential number whose rate is the weight. Keep the name with the smallest number so far. By (a), for many names, name i wins with its weight divided by the sum of all weights. *You need not know the sum in advance.*
+(d) For each name draw an exponential number whose rate is the weight. Keep the name with the smallest number so far. Why does it work for many names? Let name i run against the smallest number of all the others. This one is larger than t if all of them are, and the product of the tails $$e^{-w_jt}$$ is again such a tail, with the sum of their weights as the rate. So it is a race of two, and by (a) name i wins with its weight divided by the sum of all weights. *You need not know the sum in advance.*
 
 **Check.** (b) for private and business together: $$e^{-(\lambda+\mu)t}$$, the chance that nobody has called. ✓
 
@@ -652,7 +652,7 @@ Their remedy is the radio in the bag. Every piece of data is stored on several c
 
 **Read closely.** Three things.
 
-*Where the independence is hidden.* In (d) the two copies help a little less than independent ones would. One reason may be the rule for cancelling: as soon as one copy is being worked on, the other one is called off, even if it would have been faster. The other reason would be that the copies are sometimes slow *together*. The authors name this condition, late in the text and in one sentence: the techniques are "effective only when the phenomena that causes variability does not tend to simultaneously affect multiple request replicas." If in one case out of ten the cause lies in the question itself, both copies are slow in at least 0.1 · 0.01 = 0.001 of the cases. Then (c) gives not one per cent but about ten. *A spare helps only against what does not hit the spare.* Think of a snowstorm that breaks both radios.
+*Where the independence is hidden.* In (d) the two copies help a little less than independent ones would. One reason may be the rule for cancelling: as soon as one copy is being worked on, the other one is called off, even if it would have been faster. The other reason would be that the copies are sometimes slow *together*. The authors name this condition, late in the text and in one sentence: the techniques are "effective only when the phenomena that causes variability does not tend to simultaneously affect multiple request replicas." If in one case out of ten the cause lies in the piece of data, which both copies have to read, both are slow in at least 0.1 · 0.01 = 0.001 of the cases. Then (c) gives not one per cent but about ten. *A spare helps only against what does not hit the spare.* Think of a snowstorm that breaks both radios.
 
 *The same dependence as a friend.* Every computer has to clean up now and then. The natural idea is to let them do it at different times, so that not all are slow at once. The authors advise the opposite: all at the same moment. The map shows why. If each is busy for 1 per cent of the time, independently, 63 per cent of the questions meet at least one that is busy. If all are busy at the same time, it is 1 per cent. *When everybody is needed, it is good if the bad moments coincide. When one is enough, it is bad.*
 

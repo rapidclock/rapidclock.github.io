@@ -29,7 +29,7 @@ The list of values with their weights has broken down. There are too many values
 
 Do not ask for a moment, ask for a stretch. How often does the next customer come between minute 0 and 10, between 10 and 20, and so on? That has an answer. Somebody who notes it for a year can draw it in columns. *Let the area of each column be the share*, not its height.
 
-Then make the columns narrower: five minutes, two minutes, one. Each column gets less area, but it also gets narrower, and the *height* hardly changes. In the end a curve is left.
+Then make the columns narrower: five minutes, two minutes, one. Each column gets less area, but it also gets narrower, and the *height*, share divided by width, hardly changes. In 28 of 100 cases the next customer comes within 10 minutes: the first column has the height 28/10 = 2.8 per cent per minute. Within 5 minutes it is 15.4 per cent, that is 3.1 per cent per minute. Within one minute it is 3.3 per cent, so 3.3 per cent per minute. In the end a curve is left.
 
 {% include figure.html name="cd-finer" caption="The time until the next customer, in columns of 20, 10 and 4 minutes. The area of a column is the share of the nights. The narrower the columns are, the closer their tops come to one curve." %}
 
@@ -55,7 +55,7 @@ This is the **cumulative distribution function**. It starts at 0, it never falls
 
 $$F' = f$$
 
-*Where many values lie, F is steep.* You can read F in both directions. From x to F(x): what share lies below 40? And from the height to x: which value has 90 per cent below it? At the height ½ stands the median.
+*Where many values lie, F is steep.* (Where f jumps, F has a corner and no derivative. That does no harm, since a single point has no weight.) You can read F in both directions. From x to F(x): what share lies below 40? And from the height to x: which value has 90 per cent below it? At the height ½ stands the median.
 
 {% include figure.html name="cd-pair" caption="Above the density, below the cumulative curve of the same random number. The shaded area above is the difference of the two heights below." %}
 
@@ -153,7 +153,7 @@ It is tempting to say now: so the ratio is ⅓ on the average. *That is the aver
 
 $$\begin{aligned} R \le r &\iff S \le r(1-S) \\[4pt] &\iff S \le \frac{r}{1+r} \end{aligned}$$
 
-So $$F(r) = \tfrac{2r}{1+r}$$, and the derivative is the density $$f(r) = \tfrac{2}{(1+r)^2}$$. It is largest at 0, with the height 2, and falls to ½ at r = 1. Very unfair breaks are four times as likely as fair ones.
+So $$F(r) = \tfrac{2r}{1+r}$$, and the derivative is the density $$f(r) = \tfrac{2}{(1+r)^2}$$. It is largest at 0, with the height 2, and falls to ½ at r = 1. So a ratio between 0 and 0.01 is about four times as likely as one between 0.99 and 1. But do not say "unfair breaks are more likely": the short piece S is spread evenly. The same breaks are only counted on another scale. Near the middle of the stick the ratio changes four times as fast, and so fewer breaks fall into each hundredth of it. *A high density always belongs to a scale.*
 
 *The average.* Write r as (1 + r) − 1:
 
@@ -235,7 +235,7 @@ $$0.892\cdot4 + 0.108\cdot0.5 = 3.6\text{ hours}$$
 
 {% include figure.html name="cd-rest" caption="How much longer the repair will take on the average, against the time it has already taken. At the beginning it is 1.2 hours. The longer it has lasted, the longer it will last, up to the 4 hours of a large job." %}
 
-**Close.** The honest answer on the phone is: "Not today." *The longer it has already taken, the longer it will still take.* That holds for repairs, for phone queues, for roadworks and for software projects, whenever short and long cases are mixed. The hazard rate falls, although nothing gets better. With things that wear out it is the other way round, and only in between, with a single constant rate, the past does not matter.
+**Close.** The honest answer on the phone is: "Not today." *The longer it has already taken, the longer it will still take.* That is often so with repairs, phone queues, roadworks and software projects, where short and long cases are mixed. The hazard rate falls, although nothing gets better. (It needs that a single kind has little memory of its own. If every large job took exactly four hours, then after three hours there would be one hour left, and not more.) With things that wear out it is the other way round, and only in between, with a single constant rate, the past does not matter.
 
 ## What people get wrong
 
@@ -312,7 +312,7 @@ Thirteen problems. Work each one on paper before you open its solution. Draw the
 
 </details>
 
-**3.** A small web shop gets an order every 5 hours on the average, day and night at the same rate.
+**3.** A small web shop gets an order every 5 hours on the average, day and night at the same rate, and the orders have nothing to do with each other.
 
 - (a) How likely is it that no order comes for more than 5 hours?
 - (b) How likely is one within the next hour?
@@ -421,13 +421,13 @@ Always the same step: how many σ away from the average is the value?
 
 (c) F = 1 − $$e^{-t^2/16}$$, so $$f(t) = \tfrac t8e^{-t^2/16}$$, and h(t) = t/8 per year. It rises in a straight line.
 
-(d) Yes. A new chain is better than an old one, and the difference grows. With an exponential lifetime the new one would be no better than the old one, and replacing it would be money thrown away.
+(d) It can be. A new chain is better than an old one, and the difference grows. So replacing it buys something, and it pays as soon as a breakdown on the road costs you clearly more than a chain. With an exponential lifetime the new one would be no better than the old one, and replacing it would be money thrown away.
 
 (e) $$E(T) = \int_0^\infty e^{-t^2/16}\,dt = \tfrac12\sqrt{16\pi} = 2\sqrt\pi = 3.54$$ years.
 
 **Check.** The median: (t/4)² = ln 2, so t = 4 · 0.833 = 3.33 years, near the average. The curve is only a little lopsided. ✓
 
-**Answer:** (a) 0.94, 0.57. (b) 0.65. (c) h = t/8. (d) Yes, here. (e) 3.54 years.
+**Answer:** (a) 0.94, 0.57. (b) 0.65. (c) h = t/8. (d) It can be. With an exponential lifetime never. (e) 3.54 years.
 
 </details>
 
@@ -436,7 +436,7 @@ Always the same step: how many σ away from the average is the value?
 - (a) How long does it take on the average until the string goes dark?
 - (b) How likely is it that it lasts for 100 hours?
 - (c) In a better string each lamp burns by itself. How long does it take on the average until the *last* one is out?
-- (d) A server room has 2,000 fans, each with an average life of 100,000 hours, more than eleven years. How often does one fail?
+- (d) A server room has 2,000 fans, each with an average life of 100,000 hours, more than eleven years. A broken one is replaced at once. How often does one fail?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -504,7 +504,7 @@ This is called Benford's law.
 
 (c) After 10.7, 48.9 and 50.4 minutes: at 22:10, 22:48 and 22:50. The last two come one right after the other. Such is chance.
 
-(d) No. 1 − U is spread just as evenly as U. The single numbers are different, the distribution is the same.
+(d) No. 1 − U is spread just as evenly as U. The single numbers are different, the distribution is the same. (In a program 1 − U is a little safer. Most generators can return exactly 0, but never 1, and ln 0 does not exist.)
 
 (e) 1 − (6 − t)²/36 = U, so t = 6 − 6√(1 − U).
 
@@ -666,11 +666,11 @@ The authors collected what had really been replaced in large computer systems, s
 
 (d) For t = 1: 1 − $$e^{-0.049}$$ = 0.048. For t = 10: $$10^{0.71}$$ = 5.13 and 0.049 · 5.13 = 0.251, so 1 − $$e^{-0.251}$$ = 0.222. That is 4.6 times and 2.2 times as much as in (c). The paper says "four times larger" and "two times larger".
 
-(e) h(t) = −(d/dt) ln P(T > t) = 0.049 · 0.71 · $$t^{-0.29}$$ = $$0.035\,t^{-0.29}$$. It falls.
+(e) The density is f = −(d/dt) P(T > t). So f/P(T > t) is minus the derivative of the *logarithm* of P(T > t), and here the logarithm is simply −0.049 · $$t^{0.71}$$. So h(t) = 0.049 · 0.71 · $$t^{-0.29}$$ = $$0.035\,t^{-0.29}$$. It falls.
 
 </details>
 
-**What came out.** The one hour is important. When a disk fails in such a system, its contents are rebuilt from the others, and that takes hours. If a second one fails during this time, data are lost. Whoever calculates with the exponential distribution believes in a safety that is not there.
+**What came out.** The one hour is important. When a disk fails in such a system, its contents are rebuilt from the others, and that takes hours. If a second one from the same small group fails during this time, data can be lost. (The numbers in (c) and (d) are for a second failure *anywhere* in the cluster, so the danger for the data is smaller. But the factor of 4 is a warning.) Whoever calculates with the exponential distribution believes in a safety that is not there.
 
 And the waiting has a memory. In the first moment after a replacement the next one was 4 days away on the average. After ten quiet days the average rest "had grown from initially 4 to 10 days", and after 20 quiet days to 15. *It is the repair of Example 3.* Good weeks and bad weeks are mixed. A long quiet stretch tells you that this is a good one.
 

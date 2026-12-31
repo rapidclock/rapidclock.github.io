@@ -109,7 +109,7 @@ At (1, 1): v = −1, w = −3, u = 1 + 9 = 10, X = −4 − 6 = −10, Y = −2 
 
 (d) The promise is 10 − 29.6 = −19.6. *A sum of squares can't be negative.* So the promise is broken before anybody has checked it. The truth at (2, 2.4) is v = 3.4 and w = 2.76, so u = 11.56 + 7.62 = 19.2. The step has gone right through the valley and up the other side.
 
-(e) Among all steps of the same length, this one makes αX + βY + γZ the most negative (lesson 13.3). Then the sum is −θ times a sum of squares, and *that has a sign*. For every other direction one would have to ask first.
+(e) Among all steps of the same length, this one makes αX + βY + γZ the most negative (lesson 13.3). Then the sum is −θ times a sum of squares, and *that has a sign*. For another direction you would first have to look at the sign.
 
 {% include figure.html name="lab13-landscape" caption="The landscape u = (x² + y − 3)² + (x + y² − 5)² from above, with its four lowest places, all at height 0. The walk starts at (1, 1) and follows Cauchy's third rule, which Part 2 explains." %}
 
@@ -131,7 +131,7 @@ There is a choice hidden in equation (8), and Cauchy does not mention it. Two pe
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) The solutions stay: 10w is zero exactly where w is. But now u = v² + 100w². The lowest places are the same, and all the slopes between them are others.
+(a) The solutions stay: 10w is zero exactly where w is. But now u = v² + 100w². The lowest places are the same, and all the slopes between them are different.
 
 (b) X = 4xv + 200w = −4 − 600 = −604 and Y = 2v + 400yw = −2 − 1,200 = −1,202. The step goes along (604, 1,202), that is 1 to 1.99. Before, it was (10, 14), 1 to 1.4.
 
@@ -178,7 +178,7 @@ The derivative 360θ − 72 is zero at θ = 0.2. New place (1.2, 1.2), and Θ = 
 
 (c) v = 0, w = −0.6, X = Y = −1.2. This is the first step again, five times as small. So it goes to (0.8 + 0.24, 1.6 + 0.24) = (1.04, 1.84), with u = 0.072. The values are 9, 1.8, 0.36, 0.072, …: *each is a fifth of the one before*. The directions alternate, (1, 1), (−1, 1), (1, 1), …
 
-(d) After two steps the errors are (0.2, 0.4) instead of (1, 2), so a fifth. After 2n steps the larger error is 2/5ⁿ. It must be below 0.0005, so 5ⁿ > 4,000. 5⁵ = 3,125 is not enough, 5⁶ is. Twelve steps.
+(d) After two steps the errors are (0.2, 0.4) instead of (1, 2), so a fifth. After 2n steps the larger error is 2/5ⁿ. It must be below 0.0005, so 5ⁿ > 4,000. 5⁵ = 3,125 is not enough, 5⁶ is. That would be twelve steps. But look at the odd steps too. After the first one the errors are 0.2 and 0.8, and two more steps again leave a fifth. After 2n + 1 steps the larger error is 0.8/5ⁿ, so 5ⁿ > 1,600, and n = 5 is enough. *Eleven steps.* (After ten the water is still wrong by 0.64 grams, after eleven by 0.26.)
 
 (e) Θ(θ) is u at the place x − θX, y − θY, …. By the chain rule its derivative is
 
@@ -192,7 +192,7 @@ In a picture: you walk straight on as long as it goes down. You stop where your 
 
 **Check.** (−6) · 3.6 + (−6) · (−3.6) = 0 ✓. And at (1, 2) both equations hold: 2 − 2 = 0, 1 + 2 − 3 = 0 ✓.
 
-**Answer:** (a) 9, −6, −6; Θ = 180θ² − 72θ + 9; θ = 0.2; (1.2, 1.2). (b) θ = 1/9, (0.8, 1.6), u = 0.36. (c) (1.04, 1.84), 0.072; u is divided by 5 each time, right angles. (d) 12. (e) The derivative of Θ is minus the dot product of the two gradients.
+**Answer:** (a) 9, −6, −6; Θ = 180θ² − 72θ + 9; θ = 0.2; (1.2, 1.2). (b) θ = 1/9, (0.8, 1.6), u = 0.36. (c) (1.04, 1.84), 0.072; u is divided by 5 each time, right angles. (d) 11. (e) The derivative of Θ is minus the dot product of the two gradients.
 
 </details>
 
@@ -231,7 +231,7 @@ $$\Theta = c\,\frac{u^2}{G^2} \ \ge\ \frac{G^2}{4u}\cdot\frac{u^2}{G^2} = \frac{
 
 (e) Double it, θ = 2u/G. For one equation that is Newton. For the dough, θ = 0.25 leads to (1.5, 1.5), with v = 1.5, w = 0 and u = 2.25, a quarter of 9. A little better than (a), not wonderful. You must believe that the way straight ahead leads down *to zero*. For one unknown it does, if there is a solution near. With several unknowns the line of the step mostly passes beside the solution, and then the doubled step can even end higher than it began.
 
-"Much smaller" is right in one sense: a quarter, then a sixteenth, then a sixty-fourth, for almost no work. But the method that doubles the number of correct digits in each step is another one, and he knows it. It comes in Part 4.
+"Much smaller" is right in one sense: a quarter, then a sixteenth, then a sixty-fourth, for almost no work. But that was one equation with one unknown. With several equations the rule can even lead upwards. In the loud landscape of Problem 2 it goes from (1, 1) down to u = 0.76 in five steps, and the sixth step brings 1.82. And the method that doubles the number of correct digits in each step is another one, and he knows it. It comes in Part 4.
 
 **Check.** (d) for the dough: c = 180, G = 72, so Θ = 180 · 81/5,184 = 2.8125 ✓, and 2.8125 ≥ 2.25 ✓.
 
@@ -277,7 +277,7 @@ v changes its sign only between −3 and −2. For x > 0 its lowest value is at 
 
 (d) At x = 2 we have v = 5 and v′ = 9. The step is −v/(2v′) = −0.278, so x = 1.722 and u = 8.65. Then 1.473 with u = 3.16, 1.220 with 1.33, 0.825 with 1.18, and then x = 1.391 with u = 2.31. *It goes up again.* Rule (6) asks: "where is zero?" There is none here. Near the flat place the slope is almost nothing, so the answer is "very far away", and the walk jumps to and fro over the hollow. If you let a computer go on, you see something funny. In step 10 the walk happens to land at 1.021, almost exactly on the flat place. The next jump is so long that it flies over the hill, down to −2.93, and from there the walk finds the solution. That is luck. Nothing in the rule was looking for it.
 
-(e) The gradient of u = v² + w² + … is 2Jᵀr, with r = (v, w, …) (lesson 13.10). It is zero although r is not. So Jᵀ sends an arrow that is not zero to zero, and det J = 0. *Such a trap lies only where the equations have no way back*, in the words of lesson 13.6. In the system of Problem 1, J = (2x, 1; 1, 2y), and so all possible traps lie on the curve 4xy = 1.
+(e) The gradient of u = v² + w² + … is 2Jᵀr, with r = (v, w, …) (lesson 13.10). It is zero although r is not. So Jᵀ sends an arrow that is not zero to zero, and det J = 0. *Such a trap lies only where det J is 0, so only where lesson 13.6 no longer promises a way back.* In the system of Problem 1, J = (2x, 1; 1, 2y), and so all possible traps lie on the curve 4xy = 1.
 
 {% include figure.html name="lab13-trap" caption="The landscape u = (x³ − 3x + 3)² for one unknown. To the right of −1 every walk downhill ends in the hollow at x = 1, at the height 1. The solution lies on the other side of the hill." %}
 
@@ -314,7 +314,7 @@ $$\begin{aligned} & 2(2x-y) + (x+y-3) \\[2pt] &\quad + (x+y-3.6) = 0 \\[6pt] & -
 
 Subtract the second from the first: 3(2x − y) = 0. So y = 2x, and then 2(x + y) = 6.6. That gives x = 1.1 and y = 2.2, and u = 0.09 + 0.09 = 0.18. These are Legendre's equations (lab 12), and the answer is the mean of the two weighings.
 
-How to tell? Ask what is left over. Here each of the two weighings is wrong by 0.3 kilograms. If the scales can be wrong by so much, this *is* the answer. If they are good to ten grams, something else is wrong. In Problem 5 there was no scale at all: an equation that is not fulfilled, is not fulfilled.
+How to tell? There are two questions. First: is it the lowest place at all? Here it is. The three equations are straight, so u is a sum of squares of something straight. That is convex, and a convex landscape has no trap (lesson 13.9). In Problem 5 the equation is curved, and a deeper place lay behind the hill. Second: is the lowest place an answer? Ask what is left over. Here each of the two weighings is wrong by 0.3 kilograms. If the scales can be wrong by so much, this *is* the answer. If they are good to ten grams, something else is wrong. In Problem 5 there was no scale at all: an equation that is not fulfilled, is not fulfilled.
 
 **Check.** (e) The errors are 0, 0.3 and −0.3. Dot product with the column of x, (2, 1, 1): 0 ✓. With the column of y, (−1, 1, 1): 0 ✓.
 
@@ -351,7 +351,7 @@ $$\begin{aligned} 2.6\,s + t &= -0.19 \\[4pt] s + 3\,t &= 1.45 \end{aligned}$$
 
 det J = 7.8 − 1 = 6.8, and so s = (−0.57 − 1.45)/6.8 = −0.2971 and t = (3.77 + 0.19)/6.8 = 0.5824. The new place is (1.0029, 2.0824). u falls from 2.14 to 0.12.
 
-(b) The three walks downhill are slow. They multiply u by about the same factor again and again. The powers of ten in Newton's column go from −1 to −5 and to −11: the number of correct digits about doubles in each step. (The doubled rule is no better here than the simple one. It mostly leaps across the valley instead of along it.)
+(b) The three walks downhill are slow. In the long run rule (6) takes a little less than half of u away in each step, and rule (5) about four fifths. So each new correct digit costs as many steps as the one before. (The first step of rule (6) leaves 23 per cent, less than a quarter. That is no contradiction to Problem 4 (d), because these equations are curved.) The powers of ten in Newton's column go from −1 to −5 and to −11: the number of correct digits about doubles in each step. (The doubled rule is no better here than the simple one. It mostly leaps across the valley instead of along it.)
 
 (c) The gradient of u is 2Jᵀr and s = −J⁻¹r. Their dot product is
 
@@ -361,7 +361,7 @@ That is negative as long as u is not zero. So Newton's step begins downhill. If 
 
 (d) At (½, ½) J = (1, 1; 1, 1), and det J = 0. There is no step. At (½, 0.6) det J = 1.2 − 1 = 0.2. With v = −2.15 and w = −4.14 the step is s = (−7.8, 9.95). It leads to (−7.3, 10.55), and u rises from 21.8 to 13,503.
 
-(e) Take Newton's direction, and test the step before you go: as long as u does not fall, halve it. By (c) this must succeed at some time. From (½, 0.6): the full step gives 13,503, half of it (−3.4, 5.575) and u = 714, a quarter of it (−1.45, 3.0875) and u = 14.3. That is less than 21.8, so go. After that full steps are enough: 0.21, then 0.00027, then 2.3 · 10⁻⁹. The walk ends at (−0.7729, 2.4027). It is a solution too, but another one.
+(e) Take Newton's direction, and test the step before you go: as long as u does not fall, halve it. By (c) this must succeed at some time. (After Problem 6 you will ask for more than a mere fall: at least a third of what the slope promises. Here that changes nothing. By (c) a quarter of the step promises a quarter of 2u, so 10.9, and it brings 7.5.) From (½, 0.6): the full step gives 13,503, half of it (−3.4, 5.575) and u = 714, a quarter of it (−1.45, 3.0875) and u = 14.3. That is less than 21.8, so go. After that full steps are enough: 0.21, then 0.00027, then 2.3 · 10⁻⁹. The walk ends at (−0.7729, 2.4027). It is a solution too, but another one.
 
 **Check.** (c) with numbers, at (1.3, 1.5): X = 4 · 1.3 · 0.19 + 2 · (−1.45) = −1.912 and Y = 0.38 − 8.7 = −8.32. The dot product with s is 0.568 − 4.845 = −4.277, and −2u = −2 · 2.1386 = −4.277 ✓.
 
@@ -371,13 +371,13 @@ That is negative as long as u is not zero. So Newton's step begins downhill. If 
 
 The table hides a warning. Look at rule (5): after one step u is 1.27, after two 0.0087. That is luck with the landscape. From the third step on it has the same slow rhythm as the others.
 
-You have now seen the whole paper, and it is only three pages long. What is missing? *Cauchy can't know whether he has arrived at the best place.* If u is 0, all is well. If it is not, he can't tell a trap from the true lowest place (Problem 6). For the landscapes of the next two papers there is an answer to this question. It comes from behind.
+You have now seen the whole paper, and it is only three pages long. What is missing? *Cauchy can't know whether he has arrived at the best place.* If u is 0, all is well. If it is not, and the equations are curved, he can't tell a trap from the true lowest place (Problem 5). For the landscapes of the next two papers there is an answer to this question. It comes from behind.
 
 ## Part 5: The widest street
 
 Two crowds of points, and a line between them. This is the picture on page 275 of the second paper, and its caption says all: "The support vectors, marked with grey squares, define the margin of largest separation between the two classes."
 
-Think of a street. Its middle line is **w** · **x** + b = 0. On its two edges the expression is 1 and −1. All points with the label 1 must stand at one edge or behind it, all points with the label −1 at the other or behind it. The paper puts both demands into one line:
+Think of a street. Its middle line is **w** · **x** + b = 0. On its two edges the expression is 1 and −1. (Why just 1? If you multiply **w** and b by the same number, the middle line stays where it is, and only the values at the edges change. So the scale may be chosen, and this is the simplest choice.) All points with the label 1 must stand at one edge or behind it, all points with the label −1 at the other or behind it. The paper puts both demands into one line:
 
 $$y_i(\mathbf w\cdot\mathbf x_i + b) \ge 1 \tag{10}$$
 
@@ -429,7 +429,7 @@ Street A: the length of **w** is √0.5 = 0.7071, and ρ = 2.828, which is 2√2
 
 ## Part 6: Each limit gets a price
 
-So this is the task: ½ **w** · **w** as small as possible, under six limits. Without limits **w** = 0 would be best, a street without end. It is the digits that hold it up. The authors do what you did in lesson 13.8. Each limit gets a multiplier $$\alpha_i \ge 0$$, and
+So this is the task: ½ **w** · **w** as small as possible, under six limits. Without limits **w** = 0 would be best, a street without end. It is the digits that hold it up. The authors do what you did in lesson 13.8. Each limit gets a multiplier $$\alpha_i \ge 0$$. (Not negative, because each limit is an "at least" here, and asking for more can only make the street more expensive.) Then
 
 $$\begin{aligned} L = {} & \tfrac12\,\mathbf w\cdot\mathbf w \\[2pt] & - \sum_i \alpha_i\big[y_i(\mathbf x_i\cdot\mathbf w + b) - 1\big] \end{aligned}\tag{42}$$
 
@@ -464,7 +464,7 @@ So p = q, r = 2p, and 4p = ½. The prices are p = q = ⅛ and r = ¼. All three 
 
 (d) Nothing changes. Their prices are 0, and the solution only contains P, Q and R. T may go to (60, 30) or to the moon, as long as it stays behind its edge. But (4, 2) gives 2 + 1 − 3 = 0, the middle of the street. Then everything has to be calculated anew.
 
-(e) Think of the street as a stiff board between the digits. R presses with the force ¼ on one side, P and Q with ⅛ each on the other side. The forces are in balance, that is the second equation.
+(e) Think of the street as a stiff board between the digits. R presses with the force ¼ on one side, P and Q with ⅛ each on the other side. The forces are in balance, that is the second equation. And the board does not turn. That is in the first equation, if you read it along the street. The place opposite R is (2, 2), just in the middle between P and Q. So P and Q press with equal forces at equal distances, like two equal children on a seesaw.
 
 **Check.** **w** = ¼(4, 4) − ⅛(1, 3) − ⅛(3, 1) = (1 − 0.5, 1 − 0.5) = (½, ½) ✓.
 
@@ -496,7 +496,7 @@ The price of P is ⅛ ✓.
 
 (c) Nothing. At T the expression is 1.5, and as long as 1 + ε stays below that, the limit does not pinch.
 
-(d) The street would be much wider without it. Either it is a rare but true case, a one that really looks nearly like a seven. Then it is the most valuable digit in the whole collection. Or it carries the wrong label, or it was measured wrongly. *The list of prices is a list of the digits that somebody should look at with their own eyes.* The method can't tell you which of the two reasons it is.
+(d) If its demand were a little weaker, the street would gain a lot. Mostly the street would also be much wider without it, unless another digit stands just behind. (Compare only digits of the same street. R has the highest price of the six simply because it stands alone against two.) A price far above the others has two usual reasons. Either it is a rare but true case, a one that really looks nearly like a seven. Then it is the most valuable digit in the whole collection. Or it carries the wrong label, or it was measured wrongly. *The list of prices is a list of the digits that somebody should look at with their own eyes.* The method can't tell you which of the two reasons it is.
 
 **Check.** (a) with ε = 0.1: w = 0.525, cost 0.275625. Forecast: 0.25 + 0.025 = 0.275 ✓.
 
@@ -533,11 +533,11 @@ The last two give $$2w_1 = w_2$$, and then $$w_1 + 3w_2 = 7w_1 = 2$$. So **w** =
 
 (d) None. At most *three* could have been wrong, one for each support vector, because the others can't change anything. Now think of a collection of ℓ patterns, drawn at random. The one that you take out is as good as a new one, because it has not taken part. So on average over all collections, the share of errors on a new pattern is the share of errors in this game, and that is at most the number of support vectors divided by ℓ.
 
-(e) 200/7,300 = 2.7%, 127/7,300 = 1.7%, 190/7,300 = 2.6%. The paper says the same: the bound "does not exceed 3%", and the errors on new digits do not exceed 1.5%. The bound does not contain the *number of measurements*, two here, 256 in the paper, and in Part 9 many millions.
+(e) 200/7,300 = 2.7%, 127/7,300 = 1.7%, 190/7,300 = 2.6%. The paper says the same: the bound "does not exceed 3%", and the errors of a single machine on new digits do not exceed 1.5%. (For the degree 1 the digits could not be separated. The paper counts 34 wrong ones for each machine on average, already in training. Part 8 shows what is done then. The game of (d) still works, because digits that stand wrongly are counted among the 200.) The bound does not contain the *number of measurements*, two here, 256 in the paper, and in Part 9 many millions.
 
 What it does not promise: it is a statement about the average over many collections, not about the one that you have. Exactly, it is about a street that has been built from ℓ − 1 patterns. And it needs new patterns that come from the same source as the old ones. A post office in another country, with another habit of writing a 1, is not covered.
 
-**Check.** (b) At R (8 + 16 − 17)/7 = 1 ✓, at T (12 + 12 − 17)/7 = 1 ✓, at Q (6 + 4 − 17)/7 = −1 ✓, at U (10 + 24 − 17)/7 = 17/7 ✓, at S (2 + 4 − 17)/7 = −11/7 ✓.
+**Check.** (b) At R (8 + 16 − 17)/7 = 1 ✓, at T (12 + 12 − 17)/7 = 1 ✓, at Q (6 + 4 − 17)/7 = −1 ✓, at U (10 + 24 − 17)/7 = 17/7 ✓, at S (2 + 4 − 17)/7 = −11/7 ✓. And the prices of Q, R and T are 10/49, 8/49 and 2/49, all positive, so all three limits pinch ✓.
 
 **Answer:** (a) They are read correctly. (b) −0.2 and −3/7, both right. (c) (6, 4)/13, −35/13; R gets 5/13, right. (d) None of at most three. (e) 2.7, 1.7 and 2.6 per cent; not the number of measurements; no promise for one single collection.
 
@@ -568,21 +568,21 @@ $$\begin{aligned} W(\Lambda) &= \sum_i \alpha_i - \tfrac12\,\mathbf w\cdot\mathb
 
 $$\tfrac12\,\mathbf w\cdot\mathbf w \ \ge\ L \ \ge\ W(\Lambda)$$
 
-(c) The sum is 0.4, **w** = 0.2(4, 4) − 0.1(1, 3) − 0.1(3, 1) = (0.4, 0.4), and ½ · 0.32 = 0.16. So W = 0.24. No street costs less than 0.24. The cost is 2/ρ², so ρ² ≤ 2/0.24 = 8.34, and no street is wider than 2.89. *A guess of three numbers has said something about all streets there are.* Street A has 2.83, so at most two per cent are missing.
+(c) The sum is 0.4, **w** = 0.2(4, 4) − 0.1(1, 3) − 0.1(3, 1) = (0.4, 0.4), and ½ · 0.32 = 0.16. So W = 0.24. No street costs less than 0.24. The cost is 2/ρ², so ρ² ≤ 2/0.24 = 8.33, and no street is wider than 2.89. *A guess of three numbers has said something about all streets there are.* Street A has 2.83, so at most 0.06 is missing, about two per cent.
 
 (d) No street costs less than ¼, and street A costs ¼. So it is the widest. You have not tried a single other one.
 
-(e) The first one: take the prices t, t, 2t. Then **w** = (4t, 4t) and W = 4t − 16t². For t = ⅛ this is ¼. But for large t it falls without end, and with the limit C = 1 the bottom is at t = ½, with W = −2. That says that the cost is at least −2, which nobody has doubted. The second one: ½ **w** · **w** gets larger and larger with a longer **w**. There is no largest value, and the street gets narrower and narrower.
+(e) The first one: take the prices t, t, 2t. Then **w** = (4t, 4t) and W = 4t − 16t². For t = ⅛ this is ¼. But for large t it falls without end. With the limit C = 1 the lowest value of this row is at t = ½, with W = −2. Other lists go deeper still. With all six prices at 1, **w** = (10, 8) and W = 6 − 82 = −76, and that is the bottom. It says that the cost is at least −76, which nobody has doubted. The second one: ½ **w** · **w** gets larger and larger with a longer **w**. There is no largest value, and the street gets narrower and narrower.
 
 Both words are turned round. It must be *maximize* on page 295 and *minimize* on page 293. The formulas are right, and page 292 has the right word for the first machine. How to notice: *ask what a silly candidate would get.* If the silliest wins, the word is wrong.
 
 **Check.** (e) The largest value of 4t − 16t² is at t = 4/32 = ⅛ ✓, the prices of Problem 9.
 
-**Answer:** (a) ¼, three times. (b) Limits kept and prices not negative make L smaller than the cost, and W is the lowest L. (c) At most 2.89. (d) Street A is the widest. (e) −2, and no end at all; the two words are exchanged.
+**Answer:** (a) ¼, three times. (b) Limits kept and prices not negative make L smaller than the cost, and W is the lowest L. (c) At most 2.89. (d) Street A is the widest. (e) −2 with the prices t, t, 2t, and −76 at the very bottom (for C = 1); no end at all; the two words are exchanged.
 
 </details>
 
-Look back at Problem 6. There you could not tell a trap from the best place. Here you can, because a list of prices is a *certificate*. If somebody sends you a street and the prices that belong to it, you check them in two minutes, without knowing how they were found.
+Look back at Problem 5. There the walk could not tell a trap from the best place. Here you can, because a list of prices is a *certificate*. If somebody sends you a street and the prices that belong to it, you check them in two minutes, without knowing how they were found.
 
 There is another gift in (47), and the whole of Part 9 lives on it. The patterns appear only in pairs, as $$\mathbf x_i\cdot\mathbf x_j$$. *The second problem never looks at a pattern alone.*
 
@@ -596,7 +596,7 @@ and the cost of the street is now
 
 $$\tfrac12\,\mathbf w\cdot\mathbf w + C\,(\xi_1 + \xi_2 + \dots)$$
 
-(The paper allows powers of the ξ too. This is the version that everybody uses today.) C is the price of one unit of trespassing, and you have to choose it.
+(The paper allows powers of the ξ too, and its own digits were read with the squares. The version here is the one that is mostly used today.) C is the price of one unit of trespassing, and you have to choose it.
 
 **13.** One measurement is enough to see everything. Only the ink in the top row, x. The ones have 0, 1 and 4, and the 4 is a sloppy one. The sevens have 5, 5 and 6. With one number, **w** is a number w too, and the street is a piece of the line.
 
@@ -622,9 +622,9 @@ Its derivative is w − C. So *the best w is C itself*, if C lies between ½ and
 
 (Is the right edge in the right place? If it moved beyond 5, both sevens at 5 would have to pay, and only one digit, the one at 4, would save something. Two against one.)
 
-(d) For C below ½, w stays at ½: street from 1 to 5, width 4. For C above 2, w stays at 2: width 1, and nobody trespasses. In between the width is 2/C. *C is a knob for the width of the street.*
+(d) For C below ½, w stays at ½: street from 1 to 5, width 4. (But not down to 0. Below C = 0.1 it pays to let the digits at 1 and 5 trespass too, and the street gets even wider. With C = 0.05 the street from 0 to 6, with w = ⅓ and b = −1, costs 0.172, and the street from 1 to 5 costs 0.2.) For C above 2, w stays at 2: width 1, and nobody trespasses. In between the width is 2/C. *C is a knob for the width of the street.*
 
-(e) The expression at 4 is 1 − w. It is negative for w > 1, so for C > 1. As long as the digit trespasses, its price is exactly C: one unit more room for it would save C. (Sum of $$\alpha_i y_i x_i$$: the two sevens at 5 share the price C, so w = 5C − 4C = C ✓.) That is the reason for the paper's limit 0 ≤ Λ ≤ C1. *Nobody pays more than C for a unit, because for C you can always buy it.*
+(e) The expression at 4 is 1 − w. It is negative for w > 1, so for C > 1. As long as the digit trespasses, its price is exactly C: one unit more room for it would save C. (Sum of $$\alpha_i y_i x_i$$: the two sevens at 5 share the price C, so w = 5C − 4C = C ✓.) That is the reason for the paper's limit 0 ≤ Λ ≤ C1. *Nobody pays more than C for a unit, because for C you can always buy it.* (Above C = 2 nobody trespasses. Then w = 2 = 5α − 4α, and the price stays at 2. Below C = ½ the digit at 1 also holds the street, with a price p, and w = 5(C + p) − 4C − p = ½ gives p = (½ − C)/4. For C below 0.1 that would be more than C. This is where the 0.1 comes from.)
 
 (f) Not from these six digits. They would always vote for a large C, because then they are all read correctly. You need digits that did not take part. Build the street with several values of C, let each of them read these other digits, and take the best. And before that, look at the digits with the price C. There may be a wrong label among them.
 
@@ -632,7 +632,7 @@ Its derivative is w − C. So *the best w is C itself*, if C lies between ½ and
 
 **Check.** At the two ends (c) agrees with (a) and (b): w = 2 gives cost 2 + 0 = 2 ✓, and w = ½ gives ⅛ + 1.5C ✓.
 
-**Answer:** (a) 2, −9, width 1, cost 2. (b) ½, −1.5, width 4, ξ = 1.5, cost ⅛ + 1.5C. (c) ξ = 2 − w; ½w² + C(2 − w); w = C. (d) Width 4 below ½, width 1 above 2, 2/C between. (e) For C > 1; α = C. (f) With digits that did not take part.
+**Answer:** (a) 2, −9, width 1, cost 2. (b) ½, −1.5, width 4, ξ = 1.5, cost ⅛ + 1.5C. (c) ξ = 2 − w; ½w² + C(2 − w); w = C. (d) Width 4 below ½ (down to 0.1), width 1 above 2, 2/C between. (e) For C > 1; α = C up to C = 2, then 2. (f) With digits that did not take part.
 
 </details>
 
@@ -655,7 +655,7 @@ Its derivative is w − C. So *the best w is C itself*, if C lies between ½ and
 - (b) "The combined performance of the ten classifiers on the test set is 1.1% error." How many digits is that? Add up the test errors of the ten machines. How can the ten together make fewer errors than they make one by one?
 - (c) Prove: if all ten machines are right about a digit, the winner is right. So how do the two numbers of (b) have to compare?
 - (d) A single machine is wrong in 0.14 to 0.63 per cent of the cases. Is that a good argument for it? Compare with a machine that always says "no".
-- (e) Test the bound (5) with the first and the last machine. (The digits here do trespass. So the bound is used outside of its proof, and the authors only say that it "holds".)
+- (e) Test the bound (5) with the first and the last machine. (The digits here do trespass, and the theorem of the paper speaks only of digits that are separated without errors. The authors only say that the bound "holds". The game of Problem 11 goes on all the same, as long as each trespasser is counted among the vectors.)
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -751,11 +751,11 @@ How long are the lists that are never written? The paper gives the number for 25
 
 $$\begin{aligned} \tbinom{259}{3} - 1 &= 2{,}862{,}208 \\[4pt] \tbinom{261}{5} - 1 &\approx 9.7\cdot 10^{9} \\[4pt] \tbinom{263}{7} - 1 &\approx 1.6\cdot 10^{13} \end{aligned}$$
 
-(c) d = 2 and d = 3 fit: 33,152, and 2.9 · 10⁶ has the right power of ten. For d = 5 the table is a hundred times too large, for d = 7 six hundred times. It fits something else: 256⁴ = 4 · 10⁹, 256⁵ = 1.1 · 10¹², 256⁶ = 3 · 10¹⁴, 256⁷ = 7 · 10¹⁶. *There $$x_1x_2$$ and $$x_2x_1$$ have been counted as two.* One may write the lists like this too, and the dot product stays right. But then many of the numbers in the list are the same, and a list in which the same number comes twice has no new direction.
+(c) d = 2 and d = 3 fit: 33,152, and 2.9 · 10⁶ has the right power of ten. For d = 4 the right number is 1.9 · 10⁸, and the table is five times too large. For d = 5 it is a hundred times too large, for d = 6 more than two hundred times (4.2 · 10¹¹ is right), for d = 7 six hundred times. It fits something else: 256⁴ = 4 · 10⁹, 256⁵ = 1.1 · 10¹², 256⁶ = 3 · 10¹⁴, 256⁷ = 7 · 10¹⁶. *There $$x_1x_2$$ and $$x_2x_1$$ have been counted as two.* One may write the lists like this too, and the dot product stays right. But then many of the numbers in the list are the same, and a list in which the same number comes twice has no new direction.
 
 (d) 1.59 · 10¹³ / 2.86 · 10⁶ = 5.6 million, so between 10⁶ and 10⁷.
 
-(e) No. The claim is that the length of the lists does *not* matter for the errors, and the errors stay at 4.3 per cent from the degree 4 to the degree 7. A list of 10¹³ numbers is as good for this argument as one of 10¹⁶. And nobody writes it: K needs 256 multiplications for the dot product and four more for the seventh power.
+(e) No. The claim is that the length of the lists does *not* matter for the errors, and the errors stay at 4.2 or 4.3 per cent from the degree 4 to the degree 7. A list of 10¹³ numbers is as good for this argument as one of 10¹⁶. And nobody writes it: K needs 256 multiplications for the dot product and four more for the seventh power.
 
 **Check.** The formula of (b) for d = 2: 258 · 257/2 − 1 = 33,152 ✓, the same as (a).
 
@@ -808,7 +808,7 @@ That gives r = 0.3465. The sum 1 + r + r² is 1.4666, and the shares are 68.2, 2
 
 $$\begin{aligned} & 2(0.8 + t) - 4(0.2 - 2t) + 2t \\[4pt] &\quad = 0.8 + 12t \end{aligned}$$
 
-It is zero at t = −0.067. *A share of minus seven per cent.* The paper warns of this: such a solution "does not in general satisfy the condition" $$p_i \ge 0$$. With the entropy this can't happen, because an e to a power is never negative.
+It is zero at t = −0.067. *A share of minus seven per cent.* The paper warns of this: such a solution "does not in general satisfy the condition" $$p_i \ge 0$$. With the entropy this can't happen, because an e to a power is never negative. (You could forbid negative shares and look at the edge, as in lesson 13.7. Then the squares choose t = 0, so 80, 20 and 0 per cent. That is allowed, but it claims that no car at all has three people in it, and nobody has told you that. With the entropy "no possibility is ignored", writes Jaynes.)
 
 {% include figure.html name="lab13-cars" caption="All answers that fit the mean 1.4, from no car with three people to 20 per cent of them. The curve is their entropy. Its top is at 8.2 per cent." %}
 
@@ -902,7 +902,7 @@ and λ = ln Z. (f is the thing whose average is known. For the cars f = n.) Phys
 - (a) Show that the average is $$\langle f\rangle = -\tfrac{d}{d\mu}\ln Z$$.
 - (b) Show that the second derivative of ln Z is the mean of f² minus the square of the mean of f. Calculate it for the bridge. Why does it follow that ln Z is convex?
 - (c) The largest entropy for the mean F is S = ln Z + μF. Show: dS/dF = μ. Test it: with the mean 1.5 one gets r = 0.4343, μ = 0.8341 and S = 0.9012.
-- (d) What is μ at the bridge if the mean is 2? And if it is 2.3?
+- (d) What is μ at the bridge if the mean is 2? And which sign does it have if the mean is 2.3?
 - (e) In a gas f is the energy, and one knows from other experiments that 1/T is the entropy that one more joule brings (with the factor k of Boltzmann in the entropy). What then is μ?
 
 <details class="check" markdown="1">
@@ -951,7 +951,7 @@ $$\frac{1}{8.4}\,e^{-h/8.4}\,dh$$
 
 (b) f = x², so the density is $$e^{-\mu x^2}/Z$$. A bell. From lesson 13.13, Z = √(π/μ), so ln Z = ½ ln π − ½ ln μ, and the mean of x² is 1/(2μ). So μ = 1/(2σ²). *Whoever knows only the size of the errors must believe in the bell.* That is one of the two great reasons for it. The other comes in Stage 14.
 
-(c) Then dh/h stands in the place of dh, and another curve comes out. The largest entropy needs a list of possibilities that count as equal *before* anything is known. For dice and cars one hardly notices it. For lengths it is a decision. Jaynes knows it. In physics, he says, the laws of physics supply this list, "the enumeration of the different possible, mutually exclusive states", and nothing else.
+(c) Then dh/h stands in the place of dh, and the curve would be $$e^{-\mu h}/h$$. Towards the ground it rises so steeply that its area has no end (lesson 10.10). So there is no answer at all, until somebody also says at which height to begin. With a beginning at 1 metre and the same mean, 64 per cent of the molecules would be in the lowest kilometre. With the curve of (a) it is 11 per cent. The largest entropy needs a list of possibilities that count as equal *before* anything is known. For dice and cars one hardly notices it. For lengths it is a decision. Jaynes knows it. The continuous case is "fundamentally more complicated", says a footnote on page 622, and "only the discrete case will be considered here". So (a) and (b) go one step further than his paper. In physics, he says, the laws of physics supply this list, "the enumeration of the different possible, mutually exclusive states", and nothing else.
 
 **Check.** The share of the molecules below 8.4 km is 1 − 1/e = 63 per cent. More than half lie below the mean, because a few very high ones pull it up ✓.
 
@@ -1060,7 +1060,7 @@ One question is left, and it is the deepest. How can a method that is about *not
 
 (c) The square root of 1/(n + 1): 100 per cent, 10 per cent, and 3 · 10⁻¹² of the mean, so 0.0000000003 per cent.
 
-(d) Because so many possibilities lie at each value, almost all of them lie extremely close to the mean. Whoever then chooses the most careful belief believes, with near certainty, in one value. *The certainty does not come from what you know about the molecules. It comes from their number.* Jaynes writes that the results "approach practical certainty because of the way the *possible* values of x are distributed".
+(d) Two things pull against each other. The number of possibilities, xⁿ, grows extremely fast with x. The share of each single one, $$e^{-\mu x}$$, falls extremely fast. A little below the mean there are far too few possibilities, a little above it each of them counts for far too little. Only in a narrow place is the product large. Already for n = 99 the curve is 19,000 times lower at one and a half times the mean than at the mean. In a gas n is about as large as the number of the molecules. Whoever then chooses the most careful belief believes, with near certainty, in one value. *The certainty does not come from what you know about the molecules. It comes from their number.* Jaynes writes that the results "approach practical certainty because of the way the *possible* values of x are distributed".
 
 (e) There are three possibilities, and all of them are far apart. For *one* car the entropy method stays what it is, an honest shrug. The paper says it like this: "the theory makes definite predictions as to experimental behavior only when, and to the extent that, it leads to sharp distributions." For the total number of people in ten thousand cars it would again be very sharp.
 
@@ -1097,13 +1097,13 @@ One question is left, and it is the deepest. How can a method that is about *not
 
 **The support vectors** were one of the most successful methods for telling things apart for about fifteen years, in post offices, in medicine and in the reading of texts. The machine of this paper made 1.1 per cent errors on the large collection of digits, and it knew nothing at all about pictures. The authors quote the remark that it would do just as well if the pixels were mixed up by a fixed rule. This is praise and warning in one. Networks that *use* where a pixel stands, with many layers and much more data, have taken over the pictures since then. For small collections, and for lists of measurements instead of pictures, the widest street is still a good first try.
 
-**The largest entropy** has gone its own way. The rule $$e^{-\lambda-\mu f}$$ with several f at once is what the last layer of a network does when it turns numbers into shares (lesson 13.10 calculated its gradient: wanted minus believed, as in Problem 22). Biologists use it to guess where an animal lives from the few places where somebody has seen it. The dispute whether a probability is a frequency or a state of knowledge, about which Jaynes argued for decades, is not over. You will get your own opinion in Stage 14.
+**The largest entropy** has gone its own way. The rule $$e^{-\lambda-\mu f}$$ with several f at once is what the last layer of a network does when it turns numbers into shares (lesson 13.10 calculated its gradient: "share minus truth"; in Problem 22 it was the wanted mean minus the believed one, turned round because μ has a minus in the exponent). Biologists use it to guess where an animal lives from the few places where somebody has seen it. The dispute whether a probability is a frequency or a state of knowledge, about which Jaynes argued for decades, is not over. You will get your own opinion in Stage 14.
 
 ## What to take from this lab
 
 - **Make a landscape from your equations, and choose the units first.** The loudest equation leads the walk.
-- **A promise below zero is no promise.** A sum of squares can't be negative. You see at once that the step is too long.
-- **Smaller and smaller is not yet small.** A sequence that falls has a limit. Whether it is the bottom, is another question.
+- **A promise below zero is no promise.** A sum of squares can't be negative. You see at once that the straight line of (3) is not true so far out. The step can still be good, as Newton's is, but only a calculation can tell.
+- **Smaller and smaller is not yet small.** A sequence that falls and has a floor has a limit. Whether this limit is the bottom is another question.
 - **Look at what is left over.** Compare it with the error of your measurements, and you can tell a trap from an answer.
 - **Look for the second side.** A list of prices proves that nobody can do better, without trying anything else.
 - **The price list is a reading list.** The cases with the highest prices are the rarest ones or the wrong ones. Look at them with your own eyes.

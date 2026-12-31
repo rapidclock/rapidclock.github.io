@@ -27,7 +27,7 @@ You can. And with each further thing that you learn about the guests, the tank b
 
 ### Step 1: What the average alone can promise
 
-How many of the 200 guests can use 120 litres or more? Suppose it were 67. Then these 67 alone would use at least 67 · 120 = 8,040 litres. That is more than all 200 together. So it can be at most 66, one third.
+Take a morning on which the 200 guests use just their 8,000 litres. How many of them can use 120 litres or more? Suppose it were 67. Then these 67 alone would use at least 67 · 120 = 8,040 litres. That is more than all 200 together. So it can be at most 66, one third.
 
 You needed only two things: the average, and that *nobody uses less than nothing*. In general, for a quantity X that is never negative:
 
@@ -63,7 +63,7 @@ Look at what we did. Draw the function that is 0 to the left of a and 1 from a o
 
 {% include figure.html name="tb-lids" caption="Three lids over the same stair. A straight line gives Markov, a parabola gives Chebyshev, and an exponential curve gives Chernoff. The chance is at most the average height of the lid." %}
 
-Markov's lid is the line x/a. Chebyshev's lid is a parabola around the average. A good lid lies low where most of the values are. So take one that falls much faster to the left:
+Markov's lid is the line x/a. To the left of 0 this line runs *below* the stair, so it is a lid only if X is never negative. There you see Markov's condition. Chebyshev's lid is a parabola around the average. A good lid lies low where most of the values are. So take one that falls much faster to the left:
 
 $$P(X\ge a)\le E\bigl(e^{s(X-a)}\bigr)\quad\text{for } s>0$$
 
@@ -93,7 +93,7 @@ A tank of 10,575 litres. We did not even need the 25 litres of scatter. The time
 
 *Try it:* you flip a coin n times and want to know how likely it is that the share of heads is too large by the gap. Every line down is a factor of 10. Make n larger and watch which of the promises go down with the truth, and which stay behind.
 
-If a sum counts *rare* things, Hoeffding is wasteful. It thinks that each switch could be on half of the time. Then take the lid with the average itself. If S counts independent events and has the average μ, then for d > 0
+If a sum counts *rare* things, Hoeffding is wasteful. It knows only the limits 0 and 1, so it must be ready for switches that are on half of the time. If you also know how rare the things are, put that into the exponential lid. If S counts independent events and has the average μ, then for d > 0
 
 $$P\bigl(S\ge(1+d)\mu\bigr)\le e^{-\mu\left((1+d)\ln(1+d)-d\right)}$$
 
@@ -117,7 +117,7 @@ Chebyshev collapses. For Hoeffding *365 times as much safety costs 12 per cent m
 
 This is the reason why exponential bounds are so loved. Something that fails with the chance $$e^{-\text{something}}$$ can be asked for a thousand things at once, or a million, and you pay only with the logarithm.
 
-In papers about algorithms you will read that something holds **with high probability**. It means: the chance of failure is at most 1/n, or 1/n², or in general a power of 1/n that you may choose, where n is the size of the problem. *The larger the problem, the safer.* And because of the union bound it may be said about n things at once. When you see an ln n in such a result, look for the sentence with the union bound. That is where it usually comes from.
+In papers about algorithms you will read that something holds **with high probability**. It means: the chance of failure is at most 1/n, or 1/n², or in general a power of 1/n that you may choose, where n is the size of the problem. *The larger the problem, the safer.* And you see why one wants to choose the power. If each of n things fails with a chance of at most 1/n², then by the union bound all together fail with at most n · 1/n² = 1/n. With only 1/n for each the sum is 1, and nothing is promised. When you see an ln n in such a result, look for the sentence with the union bound. That is where it usually comes from.
 
 ### Step 5: What kind of promise is this?
 
@@ -145,7 +145,7 @@ The first step needs x ≥ 0. With a density take integrals in place of the sums
 
 $$\begin{aligned} E(e^{sX}) &= \tfrac12\left(e^s+e^{-s}\right) \\[4pt] &= 1+\frac{s^2}{2!}+\frac{s^4}{4!}+\frac{s^6}{6!}+\cdots \end{aligned}$$
 
-Compare this with $$e^{s^2/2} = 1+\frac{s^2}{2}+\frac{s^4}{2^2\cdot2!}+\frac{s^6}{2^3\cdot3!}+\cdots$$. The numbers below the lines are larger in the first series, since (2k)! contains k! and then k more factors, each at least 2. So $$E(e^{sX})\le e^{s^2/2}$$, and for the sum
+Compare this with $$e^{s^2/2} = 1+\frac{s^2}{2}+\frac{s^4}{2^2\cdot2!}+\frac{s^6}{2^3\cdot3!}+\cdots$$. The numbers below the lines are never smaller in the first series, since (2k)! contains k! and then k more factors, each at least 2. So $$E(e^{sX})\le e^{s^2/2}$$, and for the sum
 
 $$P(S\ge t)\le e^{-st}\cdot e^{ns^2/2}$$
 
@@ -183,7 +183,7 @@ Every example is worked in the same four moves: **Asked**, **Plan**, **Work**, *
 
 **Asked.** A town with 60,000 households thinks about a night bus. Which share of the households would use it? The town will ask some of them, chosen at random. The share found shall lie within 4 percentage points of the true share, with a certainty of at least 95 per cent. How many must be asked?
 
-**Plan.** Each answer is a value 0 or 1. So the share found is an average of n independent values between 0 and 1. Set the bound for both sides equal to 0.05 and solve for n. Do it with Chebyshev and with Hoeffding.
+**Plan.** Each answer is a value 0 or 1. So the share found is an average of n independent values between 0 and 1. (Not quite independent, since no household is asked twice. But that only makes the scatter smaller, and both bounds stay true.) Set the bound for both sides equal to 0.05 and solve for n. Do it with Chebyshev and with Hoeffding.
 
 **Work.** *Chebyshev.* The variance of one answer is p(1 − p). We do not know p, that is why we ask. But p(1 − p) is never more than ¼. So
 
@@ -199,7 +199,7 @@ $$n = \frac{\ln(2/0.0025)}{0.0032} = \frac{\ln 800}{0.0032} = 2{,}089$$
 
 Not even twice as many people for twenty times as many questions. Chebyshev would ask for 62,500, more than there are households.
 
-**Close.** Put it back: $$2e^{-0.0032\cdot1153}=2e^{-3.69}=0.05$$ ✓. Now look at what is *missing* in the calculation: the 60,000. For a country with 60 million households the answer is the same 1,153. *How sure you are depends on how many you ask, not on how many there are.* And look at what the calculation cannot see. If you call by telephone in the evening, those who work at night do not answer, and just they want the bus. The bound protects against bad luck, not against a bad list.
+**Close.** Put it back: $$2e^{-0.0032\cdot1153}=2e^{-3.69}=0.05$$ ✓. Now look at what is *missing* in the calculation: the 60,000. For a country with 60 million households the answer is the same 1,153. *How sure you are depends on how many you ask, not on how many there are.* And look at what the calculation cannot see. If you call by telephone in the evening, those who work at night do not answer, and they are the very people who want the bus. The bound protects against bad luck, not against a bad list.
 
 ### Example 2: Your move. The box for returned books
 
@@ -272,7 +272,7 @@ Then the power fails for two hours. When it comes back, all 500 houses are cold,
 
 **How to notice.** Ask: *is there one event that would move all the values in the same direction?* Weather, a holiday, a strike, an error in a program that all of them use. If you find one, the strong bounds are gone. What stays is what needs no independence: Markov, Chebyshev with the true variance, and the union bound.
 
-**The right way.** *First,* see how much depends on the word. If each two houses only have the correlation 0.2, then by [lesson 14.5](/math/probability-and-statistics/variance-and-covariance/) the variance of the sum is
+**The right way.** *First,* see how much depends on the word. If every pair of houses has only the correlation 0.2, then by [lesson 14.5](/math/probability-and-statistics/variance-and-covariance/) the variance of the sum is
 
 $$\begin{aligned} 500\cdot1.5^2\,(1+499\cdot0.2) &= 113{,}400 \\[4pt] \sigma &= 337\text{ kW} \end{aligned}$$
 
@@ -280,7 +280,7 @@ In place of 1.5 · √500 = 34 kW. Now 1,000 kW lie only 1.19σ above the averag
 
 {% include figure.html name="tb-cable" caption="The same 500 houses with the same average. If they are independent, the total hardly leaves its place. If they hang together a little, with a correlation of 0.2, the hill becomes ten times as wide." %}
 
-*Second,* split it into cases, as with every tree. On an evening without a cut the houses are nearly independent, and the 1 in 1,000 stands. For an evening after a cut do not look for a bound. There the load is 2,000 kW, and you need a plan: switch on in groups.
+*Second,* split it into cases, as with every tree. On an evening without a cut the houses are nearly independent, *once the weather is fixed*. So calculate with the average of the coldest evening that you expect, and then the 1 in 1,000 stands. (There is little room. If that average is above 1.25 kW per house, 374 kW on top no longer fit under 1,000.) For an evening after a cut do not look for a bound. There the load is 2,000 kW, and you need a plan: switch on in groups.
 
 $$P(\text{too much}) \le \underbrace{0.001}_{\text{no cut}} + \underbrace{P(\text{cut})}_{\text{needs a plan}}$$
 
@@ -360,8 +360,8 @@ Thirteen problems. Work each one on paper before you open its solution. You need
 
 - (a) People at a festival are 31 years old on the average. At most which share is 62 or older?
 - (b) A book has 400 pages. On each page there are between 0 and 5 misprints, independently. How likely are 100 more than expected?
-- (c) A bridge has 900 bolts. Each of them fails with a chance of at most one in a million. The bolts are of the same age and from the same factory.
-- (d) A thermometer is read every second for a minute, and you take the average of the 60 readings.
+- (c) A bridge has 900 bolts. Each of them fails with a chance of at most one in a million. The bolts are of the same age and from the same factory. How likely is it that at least one fails?
+- (d) A thermometer is read every second for a minute, and you take the average of the 60 readings. How likely is it that this average is far from the truth?
 - (e) A garage gives 5,000 customers a voucher. Each of them uses it with the chance 0.01, independently. How likely is it that 80 come or more?
 
 <details class="check" markdown="1">
@@ -452,7 +452,7 @@ The average is 50, and σ = √(100 · ¼) = 5.
 
 (d) It is gone. People take the gate next to the station, and friends go together. *Chance was not the problem here. It was the solution.*
 
-**Check.** Without any luck each gate has 100. With 140 there is a reserve of 40 per cent, for 99 per cent certainty. ✓
+**Check.** With a bell: σ = √(1000 · 0.1 · 0.9) = 9.5, so 140 lies 4.2σ above 100. That is rarer than 1 in 1,000 for each gate, so the promise is kept with room to spare. ✓
 
 **Answer:** (a) 0.00075. (b) 0.00000025. (c) 140. (d) Gone.
 
@@ -487,7 +487,7 @@ The average is 50, and σ = √(100 · ¼) = 5.
 
 </details>
 
-**8.** A cheap range finder measures the width of a valley. With the chance ¾ it is right to within a metre. With the chance ¼ it gives nonsense, and sometimes that is 9,999 m.
+**8.** A cheap range finder measures the width of a valley. With the chance ¾ it is right to within a metre. With the chance ¼ it gives nonsense, each time anew and independently, and sometimes that is 9,999 m.
 
 - (a) You measure 15 times and take the average. What can go wrong?
 - (b) You take the *median* in its place, the value in the middle. Show that it is wrong only if at least 8 of the 15 values are nonsense.
@@ -507,7 +507,7 @@ The average is 50, and σ = √(100 · ¼) = 5.
 
 (d) In general at least half are nonsense if the share is ¼ above its average. So $$e^{-2n/16}\le10^{-6}$$, n ≥ 8 · 13.82 = 110.6. So 111 measurements.
 
-**Check.** 111/8 = 13.9, and $$e^{-13.9}$$ = 0.0000009. ✓ *With an instrument that lies every fourth time you can be nearly certain.*
+**Check.** 111/8 = 13.9, and $$e^{-13.9}$$ = 0.0000009. ✓ *With an instrument that lies every fourth time you can be nearly certain, as long as its lies have nothing to do with each other.* If fog causes them, all 111 values may be wrong together.
 
 **Answer:** (c) 0.09. (d) 111.
 
@@ -572,7 +572,7 @@ The average is 50, and σ = √(100 · ¼) = 5.
 
 **11.** Often only one side matters: too late, too heavy, too much.
 
-- (a) Let X have the average 0 and the standard deviation σ, and let c > 0. Show that X ≥ kσ implies (X + c)² ≥ (kσ + c)². Use Markov for (X + c)².
+- (a) Let X have the average 0 and the standard deviation σ, and let k > 0 and c > 0. Show that X ≥ kσ implies (X + c)² ≥ (kσ + c)². Use Markov for (X + c)².
 - (b) Choose the best c, and show that P(X ≥ kσ) ≤ 1/(1 + k²).
 - (c) What does this give for k = 1, where Chebyshev says nothing?
 - (d) Use it to prove: *the median is never more than one σ away from the average.*
@@ -702,6 +702,8 @@ For rice the cells hold 11 and 6, and the answer is 6. The truth is 2. *How bad 
 </details>
 
 **What came out.** Earlier methods of this kind used Chebyshev and needed about 1/ε² cells in a row, a million for ε = 0.001. This one needs 2.7/ε. That is surprising, since Chebyshev knows more than Markov and should do better. But the earlier methods let the errors go up *and* down, and then Markov is not allowed. Here all errors go up. *They have changed the method so that the simplest bound is enough:* "Perhaps surprisingly, in this way we get tighter, cleaner bounds."
+
+But compare the promises too, and not only the sizes. The earlier tables promise an error of at most ε times the *length* of the list of amounts, the root of the sum of the squares. This one promises ε times the sum N. The length is never larger than the sum. For the shop it is √(81 + 16 + 4 + 1) = 10.1 and not 16, and with very many small things it is far smaller. So a part of the gain is paid for with a weaker promise.
 
 For the case in which amounts can also be taken away, the authors take the median of the rows. They write that by Chernoff bounds the chance of a wrong median "is less than" $$\delta^{1/4}$$. Test it as in problem 8. By Markov one row is off by more than 3εN with a chance of at most 1/(3e), and that is below ⅛. The median is wrong only if at least half of the rows are. By Hoeffding that has at most the chance
 

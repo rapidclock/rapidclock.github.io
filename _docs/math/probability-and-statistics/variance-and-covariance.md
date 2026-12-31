@@ -87,7 +87,7 @@ Look at the product of the two distances. If both are above their averages, or b
 
 {% include figure.html name="vc-quad" caption="Each point is one outcome. Its distances from the two averages are the sides of a rectangle. In the upper right and lower left corner the area counts as plus, in the other two as minus. The average of these areas is the covariance." %}
 
-There is a shortcut here as well: $$\operatorname{Cov}(X,Y) = E(XY) - E(X)E(Y)$$. Read it from right to left. *The average of a product is the product of the averages plus the covariance.* A shop that sells its umbrellas at a higher price when it rains earns more than average price times average number.
+There is a shortcut here as well. Multiply out the two brackets as in Step 2. Three of the four terms are $$\mu_X\mu_Y$$, twice with a minus and once with a plus, and what remains is $$\operatorname{Cov}(X,Y) = E(XY) - E(X)E(Y)$$. Read it from right to left. *The average of a product is the product of the averages plus the covariance.* A shop that sells its umbrellas at a higher price when it rains earns more than average price times average number.
 
 ### Step 4: Independent errors
 
@@ -103,9 +103,9 @@ Now the scale is explained. 500 screws have together a standard deviation of
 
 $$\sqrt{500}\cdot0.02 = 22.4\cdot0.02 = 0.45\text{ grams}$$
 
-and not 10. A screw weighs 2 grams. So the bag would have to be off by more than twice its standard deviation before the scale takes 500 for 499 or 501. *Some screws are too heavy and some too light, and they do not agree with each other about it.*
+and not 10. A screw weighs 2 grams, and the machine closes the bag at the nearest whole screw, so as soon as less than half a screw is missing: from 999 grams on. So the bag would have to be off by 1 gram, more than twice its standard deviation, before the scale takes 500 for 499 or 501. *Some screws are too heavy and some too light, and they do not agree with each other about it.*
 
-The new worker's calculation was not wrong. It is the worst that can happen if all 500 are too heavy at the same time. The square root is what *typically* happens if nobody arranged it.
+The new worker's calculation was not wrong. It is right for the case that all 500 are too heavy at the same time. The square root is what *typically* happens if nobody arranged it.
 
 The same rule gives the binomial distribution. One try with the chance p is a switch. For a switch X² = X, so its variance is p − p² = p(1 − p). For n tries
 
@@ -149,7 +149,7 @@ $$1 + 1 + 2\rho \ge 0$$
 
 and ρ ≥ −1. With a minus between the two it gives 2 − 2ρ ≥ 0, so ρ ≤ 1. And at ρ = 1 the variance of the difference is 0: the two are the same up to a factor and a shift.
 
-**The picture behind it.** You have seen all this before. In [lesson 12.2](/math/linear-algebra/dot-product-length-and-projection/) you took the average off a list of numbers and looked at the length of what was left. Up to a division by the number of entries, the standard deviation is that length and the covariance is the dot product, and *the correlation is the cosine of the angle*. The variance of a sum is the law of cosines. Independent errors stand at a right angle to each other, and then it is Pythagoras.
+**The picture behind it.** You have seen all this before. In [lesson 12.2](/math/linear-algebra/dot-product-length-and-projection/) you took the average off a list of numbers and looked at the length of what was left. With n entries the standard deviation is that length divided by √n, and the covariance is the dot product divided by n. In the correlation the n cancels: *it is the cosine of the angle*. The variance of a sum is the law of cosines. Independent errors stand at a right angle to each other, and then it is Pythagoras.
 
 {% include figure.html name="vc-sides" caption="The standard deviation of a sum is the third side of a triangle with the sides 3 and 4. If the two errors run in the same direction it is 7. At a right angle it is 5. If they run against each other it is 1." %}
 
@@ -191,7 +191,7 @@ $$\frac{250\,000}{m} \le 2000 \quad\Longrightarrow\quad m \ge 125$$
 | --- | --- | --- | --- | --- |
 | off by | 1.6 | 0.74 | 0.5 | 0.32 |
 
-At first each additional screw helps a lot, and then hardly any. *The bag itself puts 0.22 into it, and no measure in the world can take that away.* This is how one plans a measurement: write down all sources, add their squares, and work on the largest. To improve a small one is for nothing. If the measure is off by 3 and the bag by 0.5, the two together are off by 3.04.
+At first each additional screw helps a lot, and then hardly any. *The bag itself puts 0.22 into it, and no measure in the world can take that away.* This is how one plans a measurement: write down all sources, add their squares, and work on the largest. Work on a small one is wasted. If the measure is off by 3 and the bag by 0.5, the two together are off by 3.04.
 
 ### Example 2: Your move. Kayaks and climbing
 
@@ -379,7 +379,7 @@ Thirteen problems. Work each one on paper before you open its solution. When a s
 
 </details>
 
-**4.** A till adds 1,000 prices, each of them rounded to the nearest cent. Before the rounding every value between −½ and ½ cent was equally likely as an error. (In [lesson 5.10](/math/advanced-algebra/inequalities-as-tools/) you found that the total is off by at most 5 dollars.)
+**4.** A till adds 1,000 prices, each of them rounded to the nearest cent. Before the rounding every value between −½ and ½ cent was equally likely as an error, and the errors of different prices have nothing to do with each other. (In [lesson 5.10](/math/advanced-algebra/inequalities-as-tools/) you found that the total is off by at most 5 dollars.)
 
 - (a) What is the variance of one rounding error? *Hint: an integral instead of a sum.*
 - (b) By how much is the total typically off?
@@ -707,7 +707,7 @@ The first equals sign is Step 4. The second one you will show yourself. And then
 - (b) The y of the layer before is spread symmetrically around 0, and x = max(0, y). Show that E(x²) = ½Var(y).
 - (c) By which factor does the variance change from one layer to the next? How large must the standard deviation of w be, so that nothing changes? Compute it for the paper's first layers with n = 9 · 64 = 576.
 - (d) The earlier rule was n · Var(w) = 1. What is left of the *standard deviation* of the signal after 22 layers, and after 30?
-- (e) Others simply took σ = 0.01 everywhere. In one well-known network nine layers follow one another in which 0.059, 0.042, 0.029 and 0.021 would have been right, once, twice, twice and four times. By what factor is the signal too small in the end?
+- (e) Others simply took σ = 0.01 everywhere. The paper looks at the correction signal, which runs *backwards* through the layers during training. The same rule holds for it, only that n counts the results of a layer and not its inputs. In one well-known network it passes nine layers in which 0.059, 0.042, 0.029 and 0.021 would have been right, once, twice, twice and four times. By what factor is this signal too small in the end?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -750,7 +750,7 @@ The weights are independent with the average 0. That is enough, however much the
 
 Optional. Nothing later depends on it.
 
-The first part fills 2,000 bags, each time with a new measure from m screws, and compares the scatter with Example 1. The second part sends a signal of size 1 through 30 layers with random weights.
+The first part fills 2,000 bags, each time with a new measure from m screws, and compares the scatter with Example 1. The second part sends a signal of size 1 through 30 layers with random weights. `random.gauss(a, s)` draws a number from a bell curve with the average a and the standard deviation s. You will not find the weights in the program. If they are drawn from a bell curve, then the results y of a layer are again independent draws from a bell curve, with the variance factor/n · Σx². So the program draws the y directly.
 
 ```python
 import random

@@ -112,7 +112,7 @@ A day with 7 breakdowns: $$\tfrac{3^7}{5040}e^{-3}$$ = 0.0216, about eight days 
 
 {% include figure.html name="rv-strip" caption="A day as a strip. Each small cell gets an event with a tiny chance. The number of events in the whole strip is a Poisson variable. Notice how uneven real chance looks: there are long gaps, and there are pairs." %}
 
-And if you ask about a week? Then λ is 21. About an hour? λ = 1/8. *The average grows with the time, and the shape follows from it.*
+And if you ask about a week? Then λ is 21. About an hour? λ = 1/8, if all the hours of the day are alike. *The average grows with the time, and the shape follows from it.*
 
 {% include viz.html type="function-plot" family="counts" %}
 
@@ -202,7 +202,7 @@ Every example is worked in the same four moves: **Asked**, **Plan**, **Work**, *
 
 Four parts are just not enough. Five parts last in 98 of 100 months.
 
-**Close.** With 2 parts, the average, the store would run dry in every third month. *A store that is made for the average fails often.* What does the model leave out? A storm hits all the turbines in the same night. Then the parts do not break independently, and 5 may be far too few. So ask the technicians what broke in the last storm, before you order. And one more thing: the last step, from 4 to 5 parts, adds 3.6 months in 100. The next one would add only 1.2. *Safety gets more expensive with each step.*
+**Close.** With 2 parts, the average, a part would be missing in every third month. *A store that is made for the average fails often.* What does the model leave out? A storm hits all the turbines in the same night. Then the parts do not break independently, and 5 may be far too few. So ask the technicians what broke in the last storm, before you order. And one more thing: the last step, from 4 to 5 parts, adds 3.6 months in 100. The next one would add only 1.2. *Safety gets more expensive with each step.*
 
 ### Example 2: Your move. Signatures
 
@@ -265,7 +265,7 @@ In the first year there are more than 700 bad hours. Why?
 
 **The wrong turn.** "Then the average must have been wrong." It is measured again. It is 3.0.
 
-**What went wrong.** The calls care about each other. Nobody calls because somebody else has called. But they have a *common cause*, the storm. In quiet hours 2 calls come on the average. In stormy hours, one in ten, 12 come. The average is 0.9 · 2 + 0.1 · 12 = 3. It is right, and there is *not one single hour* in which it holds.
+**What went wrong.** The calls are not independent. It is true that nobody calls because somebody else has called. But they have a *common cause*, the storm. In quiet hours 2 calls come on the average. In stormy hours, one in ten, 12 come. The average is 0.9 · 2 + 0.1 · 12 = 3. It is right, and there is *not one single hour* in which it holds.
 
 **How to notice.** Three signs. The bad hours are not scattered over the year but come in rows. There are too many hours with no call *and* too many with very many. (Under Poisson(3) 5.0 per cent of the hours are without a call. In fact 12 per cent are.) And before any data: ask whether there is something that would make *many* of these events more likely at the same time.
 
@@ -371,7 +371,7 @@ Binomial with n = 6 and p = ¼. All the weights are fractions with $$4^6$$ = 409
 
 (c) No memory: $$0.4^2$$ = 0.16. The three pulls are not counted.
 
-(d) That p is not the same on every day. If the fuel is empty, p is 0. Five failures happen with $$0.4^5$$ = 0.01 if all is well, but always if the tank is empty. So after five pulls the empty tank is the better explanation. *A geometric distribution has no memory, but you should have one.*
+(d) That p is not the same on every day. If the fuel is empty, p is 0. Five failures happen with $$0.4^5$$ = 0.01 if all is well, but always if the tank is empty. So five failures speak for the empty tank with a factor of about 100 (lesson 14.2). If the tank is empty on more than about one day in a hundred, that is now the better explanation. *A geometric distribution has no memory, but you should have one.*
 
 **Check.** At the first, second or third pull: 0.6 + 0.24 + 0.096 = 0.936 = 1 − 0.064. ✓
 
@@ -443,7 +443,7 @@ Poisson with λ = 1.5.
 
 ### In the wild
 
-**6.** Between 1875 and 1894 in the Prussian army soldiers were killed by the kick of a horse. For ten corps and twenty years, so for 200 "corps years", it was counted how many had 0, 1, 2 deaths and so on. Ladislaus von Bortkiewicz published the table in 1898:
+**6.** Between 1875 and 1894 some soldiers of the Prussian army were killed by the kick of a horse. For ten corps and twenty years, so for 200 "corps years", it was counted how many had 0, 1, 2 deaths and so on. Ladislaus von Bortkiewicz published the table in 1898:
 
 | deaths | 0 | 1 | 2 | 3 | 4 |
 | --- | --- | --- | --- | --- | --- |
@@ -470,7 +470,7 @@ Poisson with λ = 1.5.
 | seen | 109 | 65 | 22 | 3 | 1 |
 | Poisson | 108.7 | 66.3 | 20.2 | 4.1 | 0.6 |
 
-It fits so well that this table is in nearly every textbook.
+It fits so well that this table is in nearly every textbook. (What is rarely told: there were reports from 14 corps. Four of them are left out here, because they were organised in another way. That is a good reason, but a choice like this belongs next to the table.)
 
 {% include figure.html name="rv-kicks" caption="Bars: what was counted. Dots: a Poisson distribution with 0.61." %}
 
@@ -651,7 +651,7 @@ It is a product of a function of k and a function of m, and each of them is a Po
 - (a) Write G(k) for P(T > k). Show that G(k + m) = G(k) · G(m).
 - (b) Conclude that $$G(k) = G(1)^k$$, and that T is geometric.
 - (c) A component has "no memory". Is it a good idea to replace it every year as a precaution?
-- (d) Human beings: at 20 the chance to live at least one year more is 0.999, at 90 it is about 0.84. What does this say about the model? And for which k would a table of G show the difference best?
+- (d) Human beings: at 20 the chance to live at least one year more is 0.999, at 90 it is about 0.84. What does this say about the model? And what would you have to look at in a table of G to see the difference?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -731,7 +731,7 @@ as in the paper. ✓
 
 $$\begin{aligned} P &= 1 - 0.81\cdot\tfrac{80}{81} - 0.162\cdot\tfrac89 \\[4pt] &= 1 - 0.8 - 0.144 = 0.056 \end{aligned}$$
 
-A clean number. *That is often a sign that one has found the right way in.*
+No e is left in it, because no clock is left in the question. *The number is exact, but it is not right because it looks clean. It is right because nothing was assumed about the time.*
 
 </details>
 

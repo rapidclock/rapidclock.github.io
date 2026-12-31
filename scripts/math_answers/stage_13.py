@@ -1336,13 +1336,13 @@ def _(a):
     # 3 dough with rule (5)
     dough = lambda x, y: (2 * x - y) ** 2 + (x + y - 3) ** 2
     x, y, old, seen = 0.0, 0.0, None, []
-    for k in range(6):
+    for k in range(12):
         p, q = 2 * (2 * (2 * x - y) + x + y - 3), 2 * (x + y - 3 - 2 * x + y)
         best = min((k / 9000 for k in range(1, 9000)), key=lambda t: dough(x - t * p, y - t * q))
         t = (p * p + q * q) / (2 * ((2 * p - q) ** 2 + (p + q) ** 2))
         seen.append((x, y, dough(x, y), t, abs(best - t) < 2e-4 and (old is None or abs(old[0] * p + old[1] * q) < 1e-9)))
         old, (x, y) = (p, q), (x - t * p, y - t * q)
-    a(3, all(s[4] for s in seen) and _near([s[2] for s in seen[:4]], [9, 1.8, 0.36, 0.072], 1e-9) and _near([*seen[1][:2], *seen[2][:2], *seen[3][:2]], [1.2, 1.2, 0.8, 1.6, 1.04, 1.84], 1e-9) and close(seen[0][3], 0.2) and close(seen[1][3], 1 / 9) and 5**5 < 4000 < 5**6 and dough(1, 2) == 0, says="(a) 9, −6, −6; Θ = 180θ² − 72θ + 9; θ = 0.2; (1.2, 1.2). (b) θ = 1/9, (0.8, 1.6), u = 0.36. (c) (1.04, 1.84), 0.072; u is divided by 5 each time, right angles. (d) 12. (e) The derivative of Θ is minus the dot product of the two gradients.")
+    a(3, all(s[4] for s in seen[:6]) and [k for k, s in enumerate(seen) if max(abs(s[0] - 1), abs(s[1] - 2)) < 0.0005][:1] == [11] and _near([s[2] for s in seen[:4]], [9, 1.8, 0.36, 0.072], 1e-9) and _near([*seen[1][:2], *seen[2][:2], *seen[3][:2]], [1.2, 1.2, 0.8, 1.6, 1.04, 1.84], 1e-9) and close(seen[0][3], 0.2) and close(seen[1][3], 1 / 9) and 5**5 < 4000 < 5**6 and dough(1, 2) == 0, says="(a) 9, −6, −6; Θ = 180θ² − 72θ + 9; θ = 0.2; (1.2, 1.2). (b) θ = 1/9, (0.8, 1.6), u = 0.36. (c) (1.04, 1.84), 0.072; u is divided by 5 each time, right angles. (d) 11. (e) The derivative of Θ is minus the dot product of the two gradients.")
     # 4 rule (6)
     half = 9 / 72
     a(4, half == 0.125 and dough(0.75, 0.75) == 2.8125 and rounds_to(100 * 2.8125 / 9, "31") and dough(1.5, 1.5) == 2.25 and close(180 * 81 / 5184, 2.8125) and all(close(-z * z / (2 * z) ** 2 * 2 * z, -z / 2) for z in (0.3, 2)) and all(dough(px, py) == 0 or dough(px - dough(px, py) / sum(g * g for g in gr) * gr[0], py - dough(px, py) / sum(g * g for g in gr) * gr[1]) >= dough(px, py) / 4 - 1e-6 for px in range(-4, 5) for py in range(-4, 5) for gr in [_grad(dough, (px, py))]), says="(a) (0.75, 0.75), 31 per cent. (b) −v/(2v′), half of Newton's step. (c) It falls to a quarter. (d) See the solution. (e) Twice the step; it gives 25 per cent, and it needs a zero straight ahead.")
@@ -1414,12 +1414,12 @@ def _(a):
     # 12 the view from behind
     six, sign = ones + sevens, (-1, -1, -1, 1, 1, 1)
     three6 = lambda p, q: behind((p, p, 0, q, 0, 0), six, sign, _dot)
-    a(12, close(three6(1 / 8, 1 / 4), 0.25) and close(three6(0.1, 0.2), 0.24) and rounds_to(sqrt(2 / 0.24), "2.89") and all(three6(t / 100, t / 50) <= 0.25 + 1e-12 for t in range(0, 60)) and close(three6(0.5, 1), -2) and all(behind((p, q, r, p + q + r, 0, 0), six, sign, _dot) <= 0.25 + 1e-12 for p in (0, 0.05, 0.125, 0.3) for q in (0, 0.1, 0.125) for r in (0, 0.02, 0.2)), says="(a) ¼, three times. (b) Limits kept and prices not negative make L smaller than the cost, and W is the lowest L. (c) At most 2.89. (d) Street A is the widest. (e) −2, and no end at all; the two words are exchanged.")
+    a(12, close(three6(1 / 8, 1 / 4), 0.25) and close(three6(0.1, 0.2), 0.24) and rounds_to(sqrt(2 / 0.24), "2.89") and all(three6(t / 100, t / 50) <= 0.25 + 1e-12 for t in range(0, 60)) and close(three6(0.5, 1), -2) and min(behind((*z[:3], *z[3:]), six, sign, _dot) for z in itertools.product((0, 1), repeat=6) if sum(z[:3]) == sum(z[3:])) == behind((1,) * 6, six, sign, _dot) == -76 and all(behind((p, q, r, p + q + r, 0, 0), six, sign, _dot) <= 0.25 + 1e-12 for p in (0, 0.05, 0.125, 0.3) for q in (0, 0.1, 0.125) for r in (0, 0.02, 0.2)), says="(a) ¼, three times. (b) Limits kept and prices not negative make L smaller than the cost, and W is the lowest L. (c) At most 2.89. (d) Street A is the widest. (e) −2 with the prices t, t, 2t, and −76 at the very bottom (for C = 1); no end at all; the two words are exchanged.")
     # 13 trespassing
     pay = lambda q, b, C: q * q / 2 + C * (sum(max(0, 1 + q * z + b) for z in (0, 1, 4)) + sum(max(0, 1 - q * z - b) for z in (5, 5, 6)))
     grid = [(q / 40, b / 40) for q in range(0, 101) for b in range(-500, 41)]
     lowest = lambda C: min(grid, key=lambda z: pay(*z, C))
-    a(13, lowest(0.25) == (0.5, -1.5) and lowest(0.75) == (0.75, -2.75) and lowest(1.5) == (1.5, -6.5) and lowest(4) == (2, -9) and pay(2, -9, 9) == 2 and close(pay(0.5, -1.5, 0.3), 1 / 8 + 0.45) and 4 * 0.75 - 2.75 > 0 > 4 * 1.5 - 6.5, says="(a) 2, −9, width 1, cost 2. (b) ½, −1.5, width 4, ξ = 1.5, cost ⅛ + 1.5C. (c) ξ = 2 − w; ½w² + C(2 − w); w = C. (d) Width 4 below ½, width 1 above 2, 2/C between. (e) For C > 1; α = C. (f) With digits that did not take part.")
+    a(13, lowest(0.25) == (0.5, -1.5) and pay(1 / 3, -1, 0.05) < 0.1723 < pay(0.5, -1.5, 0.05) and lowest(0.12) == (0.5, -1.5) and lowest(0.75) == (0.75, -2.75) and lowest(1.5) == (1.5, -6.5) and lowest(4) == (2, -9) and pay(2, -9, 9) == 2 and close(pay(0.5, -1.5, 0.3), 1 / 8 + 0.45) and 4 * 0.75 - 2.75 > 0 > 4 * 1.5 - 6.5, says="(a) 2, −9, width 1, cost 2. (b) ½, −1.5, width 4, ξ = 1.5, cost ⅛ + 1.5C. (c) ξ = 2 − w; ½w² + C(2 − w); w = C. (d) Width 4 below ½ (down to 0.1), width 1 above 2, 2/C between. (e) For C > 1; α = C up to C = 2, then 2. (f) With digits that did not take part.")
     # 14 table 3
     vectors = (1379, 989, 1958, 1900, 1224, 2024, 1527, 2064, 2332, 2765)
     trained, tested = (7, 16, 8, 11, 2, 4, 8, 16, 4, 1), (19, 14, 35, 35, 36, 49, 32, 43, 48, 63)

@@ -108,7 +108,7 @@ $$E(X) = \underbrace{\frac1n + \frac1n + \dots + \frac1n}_{n\text{ times}} = 1$$
 
 *One guest, on the average. With 5 guests, and with 5,000.* The switches do hang together. If all the others have their own present, then so has the last one. For the sum of the expected values it does not matter.
 
-Learn this move by heart. *You want to know how many. So ask for each single one how likely it is, and add.* With the binomial distribution it takes one line: n tries, each with p, so E(X) = np. No binomial coefficient far and wide.
+Learn this move by heart. *You want to know how many. So ask for each single one how likely it is, and add.* With the binomial distribution it takes one line: n tries, each with p, so E(X) = np. There is no binomial coefficient in sight.
 
 ### Step 5: How long on the average?
 
@@ -148,7 +148,7 @@ Each outcome brings its X and its Y with it. Whether the two hang together is ne
 
 $$E(T) = P(T>0) + P(T>1) + \dots$$
 
-*Reason:* if T is 3, then the three events "T > 0", "T > 1" and "T > 2" happen, and no others. So T is the sum of their indicators. For the lamp: $$1 + (1-p) + (1-p)^2 + \dots = \tfrac1p$$, a geometric series. The two ways agree. ✓
+*Reason:* if T is 3, then the three events "T > 0", "T > 1" and "T > 2" happen, and no others. So T is the sum of their indicators. For the lamp: $$1 + (1-p) + (1-p)^2 + \dots = \tfrac1p$$, a geometric series. The two ways agree. ✓ And the series settles something that Step 5 took for granted, namely that E(T) is a finite number at all. The equation there would be true with ∞ on both sides too. So the method of the first step says: *if* the average is finite, it is 1/p.
 
 {% include figure.html name="ev-tail" caption="The expected value as an area. The bar for the value k lies across k columns. If you add up by rows, you get the value times its weight. If you add up by columns, you get the tails." %}
 
@@ -266,7 +266,7 @@ Yes. If the red pair is complete, the lost ones must come from the other pairs, 
 
 $$\begin{aligned} E &= 0.998725\cdot1 - 0.001275\cdot1023 \\[4pt] &= 0.9987 - 1.3043 = -0.31 \end{aligned}$$
 
-You lose 0.31 coins an evening on the average. There is a check that explains it as well. On each coin that is staked the casino wins 1/37 on the average, and this holds for every single stake, whenever and why ever it is made. By linearity the loss is the sum of all stakes, divided by 37. On the average 11.31 coins are staked in an evening, and 11.31/37 = 0.306. ✓ *No order of the stakes can make something good out of nothing but bad bets.*
+You lose 0.31 coins an evening on the average. There is a check that explains it as well. On each coin that is staked the casino wins 1/37 on the average, and this holds for every single stake, whenever and why ever it is made. By linearity the loss is the sum of all stakes, divided by 37. On the average 11.31 coins are staked in an evening, and 11.31/37 = 0.306. ✓ *No order of the stakes can make something good out of nothing but bad bets.* More money does not help either. If it is enough for n stakes, the same calculation gives $$1 - \left(\tfrac{38}{37}\right)^n$$, and that is −0.31 for 10 stakes and −0.70 for 20.
 
 {% include figure.html name="ev-double" caption="The doubling system on a beam. Nearly all the weight lies at plus 1. A tiny weight of 0.0013 hangs at minus 1,023, and it wins." %}
 
@@ -438,7 +438,7 @@ Thirteen problems. Work each one on paper before you open its solution. If you f
 - (b) Five slices are ready. Is it worth making a sixth? Compute what this *one* slice brings and costs.
 - (c) How many slices are best?
 - (d) Find the general rule: bake one more as long as …
-- (e) The bakery begins to sell the leftovers for 1 a slice the next morning. What changes?
+- (e) The bakery begins to sell the leftovers for 1 a slice the next morning, and all of them are bought. What changes?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -503,7 +503,7 @@ Thirteen problems. Work each one on paper before you open its solution. If you f
 
 (b) n(n − 1)/2 ≥ 365. With n = 27 it is 351, with 28 it is 378. So from 28 on.
 
-(c) With 23 people there are 253 pairs, 0.69 on the average. Often there is none, sometimes there are two or three. "At least one" counts a class with three pairs once, the average counts it three times. So the average can lie well above or below what one feels.
+(c) With 23 people there are 253 pairs, 0.69 on the average. Often there is none, sometimes there are two or three. "At least one" counts a class with three pairs once, the average counts it three times. So the average is never smaller than the chance, here 0.69 against 0.51. "The average is 1" and "the chance is ½" are two different marks, and they are reached at different places.
 
 (d) More. The chance for one pair is $$\sum q_i^2$$, if $$q_i$$ is the share of the day i. This sum is smallest if all are equal (lesson 5.10, the mean of squares is at least the square of the mean).
 
@@ -641,9 +641,9 @@ This is the paradox of Saint Petersburg. Daniel Bernoulli wrote about it in 1738
 
 (c) At the start $$Y_0 = 1$$. Each event adds 1 on the average, in every case, and so also on the average over all cases. After n events: n + 1.
 
-(d) $$2^{20}$$ is about a million. So C is about 20, and 5 bits would do. With 8 bits C goes up to 255, and $$2^{255}$$ is more than there are events in the world.
+(d) $$2^{20}$$ is about a million. So C is about 20, and 5 bits would do. With 8 bits C goes up to 255, and $$2^{255}$$, a number with 77 digits, is more than any machine will ever have to count.
 
-(e) How far it is off in a single case. After three events the estimate is 1, 3 or 7. *Right on the average* can mean: hardly ever right. For that you need the next lesson.
+(e) How far it is off in a single case. After two events the estimate is 1 or 3, each with ½. *Right on the average* can mean: never right. For that you need the next lesson.
 
 **Check.** After three events: ¼ · 2 + ⅝ · 4 + ⅛ · 8 = 0.5 + 2.5 + 1 = 4 = 3 + 1. ✓
 
@@ -698,13 +698,13 @@ For 65,536 entries and p = ½ we have L = 16, and at most 34 hops. For p = ¼ it
 
 Elsewhere the same paper warns in capital letters that successive searches in the same list are "NOT independent". Whoever looks for the same entry twice needs exactly the same time twice. *Both sentences are true, and you know why there is no contradiction.* For the scatter of the total time it is different, says the paper. That is the subject of the next lesson.
 
-**Read closely.** At the end the paper reports the result of others, who had calculated the cost exactly with much more effort. The upper bound is
+**Read closely.** At the end the paper reports the result of others, who had calculated the cost exactly with much more effort. For p = ½ and p = ¼ the upper bound is
 
 > not more than 2 comparisons more than the exact expected cost.
 
-You can test that. Ask for each entry how likely it is that it lies on the path: that happens if none of the entries between it and the goal is higher. That is one switch for each entry. Add up. The program below does it for 1,000 entries, for a search at the far end of the list. The bound is 1.3 hops too high for p = ½ and 1.7 for p = ¼. So the sentence is right. But if one searches at a *random* place in the list, the difference is 2.8 and 3.8. The paper does not say which of the two is meant. For you as a user the second is good news: *on the average it is even faster than promised.*
+You can test that. Ask for each entry how likely it is that it lies on the path: that happens if none of the entries between it and the goal is higher. That is one switch for each entry. Add up. The program below does it for 1,000 entries, for a search at the far end of the list. The bound is 1.3 hops too high for p = ½ and 1.7 for p = ¼. So here the sentence is right. And the two values of p belong to it: with p = ⅛ the bound would already be 2.8 too high. But if one searches at a *random* place in the list, the difference is 2.8 and 3.8. The paper does not say which of the two is meant. For you as a user the second is good news: *on the average it is even faster than promised.*
 
-There is also a place that shows the difference between proving and doing. If the coin makes an entry absurdly high, one could simply cut it off. "In practice and intuitively" this works well, says the paper. But then the heights are no longer independent of what is already in the list, and it "totally destroys our ability to analyze the resulting algorithms". Pugh's advice:
+There is also a place that shows the difference between proving and doing. If the coin makes an entry absurdly high, one could simply cut it off, one level above the highest entry that is there at the moment. "In practice and intuitively" this works well, says the paper. But then the heights are no longer independent of what is already in the list, and it "totally destroys our ability to analyze the resulting algorithms". Pugh's advice:
 
 > Programmers should probably feel free to implement this, purists should avoid it.
 

@@ -1,6 +1,6 @@
 ---
 title: "Conditional Probability and Bayes' Rule"
-description: "A runner tests positive for a banned substance. The test is right 99 times out of 100, so the runner is guilty with 99 per cent? No, more likely innocent. You learn to turn a question round, to multiply odds instead of fractions, and to ask of every second opinion whether it is one. A bunch of keys is found faster, a quiz master gives something away without wanting to, a treatment is better for every patient and worse for all, and a match of one in a million is not enough. In the paper the first mail filter that learns weighs every word of a letter, and four numbers of its table give away exactly which letters it lost."
+description: "A runner tests positive for a banned substance. The test is right 99 times out of 100, so the runner is guilty with 99 per cent? No, more likely innocent. You learn to turn a question round, to multiply odds instead of fractions, and to ask of every second opinion whether it is one. A bunch of keys is found faster, a quiz master gives something away without wanting to, a treatment is better in every group and worse for all together, and a match of one in a million is not enough. In the paper the first mail filter that learns weighs every word of a letter, and four numbers of its table give away exactly which letters it lost."
 level: Beginner
 time: 4 h
 math: true
@@ -46,7 +46,7 @@ One writes $$P(A\mid B)$$ and says "the probability of A, **given** B". It is ca
 
 $$P(A\mid B) = \frac{P(A\text{ and }B)}{P(B)}$$
 
-Below stands what is left of the list. Above stands the part of it in which A happens. In the last lesson this was called "A after B". But time plays no role here. The die lay still when the news came. Only *your knowledge* has changed.
+Below stands what is left of the list. Above stands the part of it in which A happens. (So P(B) must not be 0. If nothing is left, there is nothing of which A could have a share.) In the last lesson this was called "A after B". But time plays no role here. The die lay still when the news came. Only *your knowledge* has changed.
 
 ### Step 2: The two directions are two different questions
 
@@ -208,7 +208,7 @@ The products add up to 0.52. Each one divided by 0.52 gives the last column. So 
 
 The sum is 0.25. So the car has 0.48, the jacket 0.12, the office 0.40.
 
-**Close.** *Search the car a second time.* That sounds foolish, but the car was the best place at the start, and one search in five misses. Of course a second search should not repeat the first one. If the keys lie in a crack where you have already looked and cannot see them, then the second look has not the chance 0.8 but nearly 0. This way of searching is used for ships and aeroplanes at the bottom of the sea. There the map of the sea floor is filled with such numbers, and every day without a find moves the weight to other places. *Finding nothing is news as well.*
+**Close.** *Search the car a second time.* That sounds foolish, but the car was the best place at the start, and one search in five misses. (To be exact, two things count: how likely the keys are in a place, and how well you search there. The car offers 0.48 · 0.8 = 0.38. The office offers at most 0.40, and only if you overlook nothing. That is nearly a draw, so take the shorter way. In the first round it was clear: the jacket offered 0.58 · 0.9 = 0.52, and the car only 0.23 · 0.8 = 0.18.) Of course a second search should not repeat the first one. If the keys lie in a crack where you have already looked and cannot see them, then the second look has not the chance 0.8 but nearly 0. This way of searching is used for ships and aeroplanes at the bottom of the sea. There the map of the sea floor is filled with such numbers, and every day without a find moves the weight to other places. *Finding nothing is news as well.*
 
 ### Example 2: Your move. The coin with two heads
 
@@ -262,7 +262,7 @@ Odds of 0 : 1 stay 0 : 1, whatever they are multiplied with. No number of heads 
 
 ### Example 3: Off the usual path. The quiz master opens a box
 
-**Asked.** In a show there are three boxes. In one of them there is a prize, and the two others are empty. You choose box 1. The quiz master, who knows where the prize is, opens box 3. It is empty. You may now change to box 2. Should you?
+**Asked.** In a show there are three boxes. In one of them there is a prize, and the two others are empty. You choose box 1. Now comes a rule that is the same every evening: the quiz master, who knows where the prize is, opens one of the two other boxes, always an empty one, and lets you change. (If both are empty, a coin decides which one.) Tonight it is box 3. You may now change to box 2. Should you?
 
 **The wrong turn.** "The news is: the prize is not in box 3. Cross out box 3. Two boxes are left, and nothing favours either of them. So it is ½ for each, and changing brings nothing." This is exactly Step 1, and thousands of people wrote angry letters when a columnist said something else in 1990.
 
@@ -519,7 +519,7 @@ $$\begin{aligned} P(\text{free}\mid A) &= \tfrac{87}{350}\cdot0.931 + \tfrac{263
 
 The weights are different. The doctors gave the difficult cases to A. So A has mostly large stones, and large stones are hard for everybody. *B looks good because it got the easy patients.*
 
-(d) A. Whatever the size turns out to be, A was better in that group. The total answers another question: how did the patients do whom the doctors had *chosen* for A?
+(d) A. Whatever the size turns out to be, A was better in that group. The total answers another question: how did the patients do whom the doctors had *chosen* for A? (Stay careful even now. If the doctors also went by something that is not in the table, such as age, the same trap may be waiting a second time. And the table does not say how hard an open operation is on the patient.)
 
 This is called **Simpson's paradox**. It is no contradiction. It is a mean with hidden weights.
 
@@ -630,9 +630,9 @@ So forgotten: 0.095/0.18775 = 0.506.
 
 (c) Heads come with 0.55, tails with 0.45: 0.55 · 0.41393 − 0.45 · 0.45757 = 0.22766 − 0.20591 = 0.02175 decibans.
 
-(d) 20/0.02175 = 920 throws, on the average. *Small effects need long series.* Every single throw nearly says nothing, and with rounding you would say that it says nothing at all. Together they are proof.
+(d) 20/0.02175 = 920 throws, on the average. *Small effects need long series.* Every single throw says next to nothing, and if you round, it says nothing at all. Together they are proof.
 
-**Check.** With natural logarithms the mean of (c) is about 2 · 0.05² = 0.005, and 0.005 · 4.343 = 0.0217. ✓ (Lesson 14.16 explains this number. It is called a divergence.)
+**Check.** By lesson 11.5, ln 1.1 is about 0.1 − 0.005 and ln 0.9 about −0.1 − 0.005. So with natural logarithms the mean of (c) is about 0.55 · 0.095 − 0.45 · 0.105 = 0.005. One unit of ln is 10/ln 10 = 4.343 decibans, and 0.005 · 4.343 = 0.0217. ✓ (Lesson 14.16 explains this number. It is called a divergence.)
 
 **Answer:** (a) 3.0, 10, 19.5, −3.0. (b) 0.414 and −0.458. (c) 0.0218. (d) About 920.
 
@@ -656,11 +656,11 @@ with w(0) = 0 and w(a + b) = 1.
 
 (b) w(k) is the mean of its two neighbours. So the differences are all equal, and w is a straight line: w(a) = a/(a + b).
 
-(c) Write the left side as p·w(k) + q·w(k). Then p(w(k + 1) − w(k)) = q(w(k) − w(k − 1)). So each difference is r = q/p times the one before. The differences are a geometric sequence (lesson 5.2), and w(k) is its sum:
+(c) Write the left side as p·w(k) + q·w(k). Then p(w(k + 1) − w(k)) = q(w(k) − w(k − 1)). So each difference is r = q/p times the one before. The differences are a geometric sequence (lesson 5.2), and w(k) is its sum. With d for the first difference, w(1) − w(0), this sum is $$d\,(1 + r + \dots + r^{k-1})$$, and that is $$d\,\tfrac{1-r^k}{1-r}$$. You do not know d. But w(a + b) must be 1. So divide w(a) by w(a + b), and d and 1 − r cancel:
 
 $$w(a) = \frac{1 - r^a}{1 - r^{a+b}}$$
 
-(d) r = 19/18. For 10 and 20: $$w = 1/(1 + r^{10})$$ = 1/(1 + 1.717) = 0.368. For 100 and 200: $$1/(1 + r^{100})$$ = 1/(1 + 222.9) = 0.0045. *The same doubling, and the tiny disadvantage of 1.4 per cent per round has eaten nearly all of the hope, because the game lasted longer.*
+(d) r = 19/18. Since $$1 - r^{20} = (1 - r^{10})(1 + r^{10})$$, the fraction gets shorter. For 10 and 20: $$w = 1/(1 + r^{10})$$ = 1/(1 + 1.717) = 0.368. For 100 and 200: $$1/(1 + r^{100})$$ = 1/(1 + 222.9) = 0.0045. *The same doubling, and the tiny disadvantage, 48.6 per cent in each round in place of 50, has eaten nearly all of the hope, because the game lasted longer.*
 
 **Check.** For r near 1 the formula (c) must go over into (b): $$1 - r^a \approx a(1 - r)$$, and the quotient is a/(a + b). ✓
 
@@ -676,7 +676,7 @@ Mehran Sahami, Susan Dumais, David Heckerman and Eric Horvitz, "A Bayesian Appro
 
 $$P(C = c_k\mid\mathbf x) = \frac{P(\mathbf x\mid c_k)\,P(c_k)}{P(\mathbf x)}$$
 
-The difficult part is $$P(\mathbf x\mid c_k)$$. No letter comes twice, so nobody can count how often exactly this one occurs. Formula (2) helps with an assumption:
+The difficult part is $$P(\mathbf x\mid c_k)$$. Nearly every new letter differs from all the old ones, so nobody can count how often exactly this one occurs. Formula (2) helps with an assumption:
 
 $$P(\mathbf x\mid c_k) = \prod_i P(x_i\mid c_k)$$
 
@@ -692,7 +692,7 @@ You know it from Step 5: given the kind of letter, the words are independent of 
 
 - (a) A letter contains "free" and "money", but not "meeting". Find the odds and the probability that it is junk. (A missing word is news as well.)
 - (b) The authors throw a letter away only if the probability of junk is above 99.9 per cent. Does it go? Suppose that losing a good letter is C times as bad as having to read a junk one. Which C belongs to 99.9 per cent?
-- (c) In truth "free" and "money" mostly come together, as "free money". Suppose they always do. What are the right odds, and what has the naive filter done?
+- (c) In truth the two words hang together, as in "free money". Suppose that "money" never comes without "free". What are the right odds, and what has the naive filter done?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -701,7 +701,7 @@ You know it from Step 5: given the kind of letter, the words are independent of 
 
 (b) It stays, since 0.9978 is less than 0.999. If you throw it away, you lose C with the chance 1 − p. If you keep it, you lose 1 with the chance p. Throw it away if (1 − p)C < p, so if the odds p : (1 − p) are larger than C. For p = 0.999 that is 999. *The limit says: one lost letter is as bad as 999 junk letters that somebody has to read.*
 
-(c) If they always come together, the second word is no news, and its ratio is 1. Then the odds are 45 : 1. The naive filter has counted one piece of evidence twice. Its *direction* is right, but it is far too sure of itself.
+(c) A letter with both words is then simply a letter with "money", and the ratio for that is 0.20/0.02 = 10. Once you have seen "money", the word "free" is no news, and its ratio is 1. So the odds are 4 · 10 · 1.125 = 45, that is 45 : 1. The naive filter has counted one piece of evidence twice. Its *direction* is right, but it is far too sure of itself.
 
 </details>
 
@@ -722,7 +722,7 @@ and use it nevertheless, because the letters come out in a useful order.
 
 The first filter looks at single words only, the second at words and phrases, the third at everything.
 
-**Count along.** The paper does not say how many of the 251 letters were junk. But the four percentages of one column give it away, and everything else too. Let a be the junk that was caught, b the junk that got through, c the good letters that were thrown away, d the good letters that were kept.
+**Count along.** The paper does not say how many of the 251 letters were junk. But the four percentages of one column give it away, and everything else too. Let a be the junk that was caught, b the junk that got through, c the good letters that were thrown away, d the good letters that were kept. Find all four from the first column. *Hint: write b, c and d as multiples of a.*
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -739,7 +739,7 @@ In the same way the second column gives 165, 10, 4 and 72. The third fits with 1
 
 **Read closely.** Then they let the best filter work through one real week, 222 letters. It caught 36 of the 45 junk letters, and threw away 3 of the 177 good ones. So its ratio is 0.80/0.0169 = 47.
 
-Now ask for the base rate. In the test above 175 of 251 letters were junk, 70 per cent. In the real week it was 45 of 222, 20 per cent. *Precision depends on this, and recall does not.* Take the filter that used words only. Its ratio was 0.943/0.0658 = 14.3. With 175 : 76 this gives a precision of 97 per cent. In the mailbox of the real week, with 45 : 177, the same filter would have odds of 3.6 : 1, a precision of 78 per cent. More than one in five of the letters thrown away would have been a good one. So a precision without a base rate is half a sentence.
+Now ask for the base rate. In the test above 175 of 251 letters were junk, 70 per cent. In the real week it was 45 of 222, 20 per cent. *Precision depends on this, and recall does not.* (And yet the recall fell as well, from 98.3 per cent in the table to 80. The base rate cannot do that. The junk of this week probably looked different from the junk of the test.) Take the filter that used words only. Its ratio was 0.943/0.0658 = 14.3. With 175 : 76 this gives a precision of 97 per cent. In the mailbox of the real week, with 45 : 177, the same filter would have odds of 3.6 : 1, a precision of 78 per cent. More than one in five of the letters thrown away would have been a good one. So a precision without a base rate is half a sentence.
 
 Later the three lost letters are looked at one by one. One was a junk letter that somebody had forwarded with the words "Check out this spam...". The other two were news that did not matter much. That may be so. But the excuse was found after the result was known, and nobody looked for excuses on the other side. *Count first, and explain in a second column.*
 

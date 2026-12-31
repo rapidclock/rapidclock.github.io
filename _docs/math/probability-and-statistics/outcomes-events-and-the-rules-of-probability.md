@@ -158,7 +158,7 @@ and the same for 40 events or for 40 million. This is the **union bound**. *Nobo
 
 *Not.* A and "not A" have no outcome in common, and together they are the whole list. So the two probabilities make 1.
 
-*Or, in general.* Go through the outcomes one by one. One that lies only in A is counted once in P(A) + P(B). One that lies only in B as well. One that lies in both is counted twice. So subtract the weights of "A and B" once.
+*Or, in general.* Go through the outcomes one by one. One that lies only in A is counted once in P(A) + P(B). So is one that lies only in B. One that lies in both is counted twice. So subtract the weights of "A and B" once.
 
 *Three events.* The same game gives
 
@@ -503,7 +503,7 @@ Thirteen problems. Work each one on paper before you open its solution. Write th
 
 (c) No. Each of the 14 million results has the same chance. What is rare is the *group* "six numbers in a row" (there are 44 of them), and the second result belongs to a group that has no name.
 
-(d) Birthdays go up to 31. So many tickets use only the numbers up to 31, and they are filled in several times, while others are not filled in at all. Fewer *different* tickets are in the game. So a week without a winner gets more common. The 20 million choices are not independent of each other.
+(d) Birthdays go up to 31. So many tickets use only the numbers up to 31, and they are filled in several times, while others are not filled in at all. Fewer *different* tickets are in the game. So a week without a winner gets more common. The people may still choose independently of each other. But they do not choose all tickets equally often any more, and the calculation in (b) needed both.
 
 **Check.** The sum of the chances is 20/13.98 = 1.43. That is the average number of winners, and not a chance. ✓
 
@@ -580,7 +580,7 @@ So the product m(m − 1)(m − 2), with m = 40 − n, may be at most 5,928. For
 
 (b) All n! ways are equally likely. If k given people have their own names, the other n − k names can be spread in (n − k)! ways. So the probability is (n − k)!/n!. For k = 1 this is 1/n, for k = 2 it is 1/(n(n − 1)).
 
-(c) "At least one of them" by inclusion and exclusion: add all single ones, subtract all pairs, add all threes, and so on. There are $$\tbinom{n}{k}$$ groups of k people, and each contributes (n − k)!/n!. The product is
+(c) "At least one of them" by inclusion and exclusion: add all single ones, subtract all pairs, add all threes, and so on. (Why may one go on like this? An outcome that lies in m of the events is counted $$m - \tbinom m2 + \tbinom m3 - \dots$$ times. By lesson 5.8, $$1 - m + \tbinom m2 - \tbinom m3 + \dots = (1-1)^m = 0$$. So it is counted exactly once.) There are $$\tbinom{n}{k}$$ groups of k people, and each contributes (n − k)!/n!. The product is
 
 $$\binom{n}{k}\cdot\frac{(n-k)!}{n!} = \frac{1}{k!}$$
 
@@ -683,7 +683,7 @@ $$P(\text{same first shingle}) = r_w(A, B)$$
 **Work it.**
 
 - (a) Prove the claim. *Hint: look at the shingle that comes first among all those of A and B together.*
-- (b) One comparison says only yes or no. So he takes 100 of them and uses the share of yes. For texts with r = ½, how likely is a share of more than 90 per cent, so that two half different pages are taken for copies? Use ½ for each comparison, and assume that they are independent. You may use $$\tbinom{100}{91}$$ = 1.90 · 10¹², and that the sum of all from 91 to 100 is 2.11 · 10¹². And $$2^{100}$$ = 1.268 · 10³⁰.
+- (b) One comparison says only yes or no. So he keeps for each text not only the first shingle of the order, but the first 100. Then he looks at the first 100 of both texts together and takes the share of the common ones. For long texts that is nearly the same as 100 separate comparisons, and he calculates it in this way himself. For texts with r = ½, how likely is a share of more than 90 per cent, so that two half different pages are taken for copies? Do as he does: take 100 comparisons, each with ½, and assume that they are independent. You may use $$\tbinom{100}{91}$$ = 1.90 · 10¹², and that the sum of all from 91 to 100 is 2.11 · 10¹². And $$2^{100}$$ = 1.268 · 10³⁰.
 - (c) The collection has 30 million pages. How many pairs are there? How likely is it, at most, that *any* pair with r = ½ is taken for a pair of copies?
 - (d) What would happen with 50 comparisons in place of 100? The chance for one pair is then 2.23 · 10⁻¹⁰.
 
@@ -706,7 +706,7 @@ $$P(\text{same first shingle}) = r_w(A, B)$$
 
 > However even for the entire web it is unlikely (probability less than 0.1%) that any pair of documents that resembles less than 50% will be estimated as resembling more than 90%.
 
-He gives no calculation. It is the union bound over all pairs. With it, each page needs only a sketch of a few hundred bytes. They sorted 30 million pages into groups, and 12.3 million of them had at least one near copy. Today the method is called *MinHash*. It is still used to remove copies from the texts with which language models are trained.
+He gives no calculation. It is the union bound over all pairs. With it, each page needs only a sketch of a few hundred bytes. They sorted 30 million pages into groups, and 12.3 million of them had at least one copy or near relative (a resemblance of about 50 per cent was enough). Today the method is called *MinHash*. It is still used to remove copies from the texts with which language models are trained.
 
 **Read closely.** Three places are worth a second look.
 
