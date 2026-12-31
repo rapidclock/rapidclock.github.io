@@ -8,7 +8,7 @@ prereqs:
   - /math/complex-analysis/cauchys-integral-formula/
   - /math/series-and-approximation/power-series/
 next:
-  - /math/complex-analysis/
+  - /math/complex-analysis/residues/
 ---
 
 ## The problem

@@ -2120,6 +2120,95 @@ function nails(p) {
 }
 /* end of nails */
 
+/* A ring counts zeros minus poles by the turns of the arrow of a function. */
+function census(p) {
+  const mul = ([a, b], [c, d]) => [a * c - b * d, a * d + b * c];
+  const inv = ([a, b]) => { const q = a * a + b * b || 1e-300; return [a / q, -b / q]; };
+  const add = ([a, b], [c, d]) => [a + c, b + d];
+  const scale = ([a, b], s) => [a * s, b * s];
+  const sine = ([a, b]) => [Math.sin(a) * Math.cosh(b), Math.cos(a) * Math.sinh(b)];
+  const cosine = ([a, b]) => [Math.cos(a) * Math.cosh(b), -Math.sin(a) * Math.sinh(b)];
+  const cot = (z) => mul(cosine(z), inv(sine(z)));
+  const back = (z) => scale(inv(z), 192 / Math.PI);
+  const [s1, s2, s3] = [Math.PI / 2, (61 * Math.PI) / 120, (121 * Math.PI) / 120];
+  const [low, high] = [1.937869, 1.989237];
+  const list = (n) => Array.from({ length: 2 * n + 1 }, (_, k) => [k - n, 0, 1]);
+  /* zeros and poles as [real part, imaginary part, order] */
+  const cases = {
+    bridge: { at: 2, half: 0.5, zeros: [[low, 0, 1], [high, 0, 1]], poles: [], f: (z) => add(sine(scale(z, s3)), mul(back(z), mul(sine(scale(z, s1)), sine(scale(z, s2))))) },
+    tidy: { at: 1.97, half: 0.08, zeros: [[low, 0, 1], [high, 0, 1]], poles: [[120 / 61, 0, 1], [2, 0, 1]], f: (z) => add(add(cot(scale(z, s1)), cot(scale(z, s2))), back(z)) },
+    whole: { at: 0, half: 8, zeros: list(16), poles: [], f: (z) => sine(scale(z, Math.PI)) },
+    poly: { at: 0, half: 2.4, zeros: [[0.511400, 0, 1], [1.604439, 0, 1], [-1.057919, 1.592819, 1], [-1.057919, -1.592819, 1]], poles: [], f: (z) => add(add(mul(mul(z, z), mul(z, z)), scale(z, -6)), [3, 0]) },
+    boat: { at: 0, half: 9, zeros: [[-0.318132, 1.337236, 1], [-0.318132, -1.337236, 1], [-2.062278, 7.588631, 1], [-2.062278, -7.588631, 1], [-2.653192, 13.949208, 1], [-2.653192, -13.949208, 1]], poles: [], f: (z) => add(z, scale([Math.cos(z[1]), -Math.sin(z[1])], Math.exp(-z[0]))) },
+    mixed: { at: 0, half: 6.5, zeros: [[0, 0, 2], [3, 0, 1]], poles: [[1, 0, 3], [-5, 0, 1]], f: (z) => { const w = add(z, [-1, 0]); return mul(mul(mul(z, z), add(z, [-3, 0])), inv(mul(mul(w, mul(w, w)), add(z, [5, 0])))); } },
+  };
+  const it = cases[p.which] || cases.bridge;
+  const m = it.at + (it.half * num(p.middle, 0, -80, 80)) / 100;
+  const r = (it.half * num(p.radius, 80, 5, 95)) / 100;
+  const n = Math.round(num(p.places, 12, 3, 60));
+  const [cx, cy, qx, size] = [146, 192, 436, 134];
+  const s = size / it.half;
+  const spots = Array.from({ length: n }, (_, k) => scale([Math.cos((2 * Math.PI * k) / n), Math.sin((2 * Math.PI * k) / n)], r));
+  const values = spots.map((u) => it.f(add([m, 0], u)));
+  const steps = values.map((v, k) => { const q = mul(values[(k + 1) % n], inv(v)); return Math.atan2(q[1], q[0]); });
+  const turns = Math.round(steps.reduce((a, b) => a + b, 0) / (2 * Math.PI));
+  const largest = (Math.max(...steps.map(Math.abs)) * 180) / Math.PI;
+  const h = 1e-5 * it.half;
+  const mean = spots.reduce((sum, u) => {
+    const z = add([m, 0], u);
+    const slope = scale(add(it.f(add(z, [h, 0])), scale(it.f(add(z, [-h, 0])), -1)), 1 / (2 * h));
+    return sum + mul(u, mul(slope, inv(it.f(z))))[0];
+  }, 0) / n;
+  const inside = (list_) => list_.filter(([x, y]) => Math.hypot(x - m, y) < r).reduce((sum, c) => sum + c[2], 0);
+  const over = [...it.zeros, ...it.poles].some(([x, y]) => Math.abs(Math.hypot(x - m, y) - r) < 0.015 * it.half);
+  const [good, bad] = [inside(it.zeros), inside(it.poles)];
+  const prims = [];
+  const path = (id, points, tone, width, extra) => prims.push({ k: "path", id, points, state: tone, width, ...extra });
+  const put = ([x, y]) => [cx + s * (x - it.at), cy - s * y];
+  const round = (id, x, y, size_, tone, width) => path(id, Array.from({ length: 72 }, (_, k) => [x + size_ * Math.cos((Math.PI * k) / 36), y + size_ * Math.sin((Math.PI * k) / 36)]), tone, width, { closed: true });
+  path("line", [[6, cy], [286, cy]], "muted", 1.5);
+  path("right", [[qx - 138, cy], [qx + 138, cy]], "muted", 1.5);
+  path("up", [[qx, cy - 138], [qx, cy + 138]], "muted", 1.5);
+  const seen = ([x, y]) => Math.abs(x - it.at) <= 1.04 * it.half && Math.abs(y) <= 1.35 * it.half;
+  it.zeros.filter(seen).forEach((z, k) => round(`zero${k}`, ...put(z), 5 + 2 * (z[2] - 1), "done", 3));
+  it.poles.filter(seen).forEach((z, k) => {
+    const [x, y] = put(z);
+    const d = 4 + 1.5 * z[2];
+    path(`pole${k}a`, [[x - d, y - d], [x + d, y + d]], "warn", 3);
+    path(`pole${k}b`, [[x - d, y + d], [x + d, y - d]], "warn", 3);
+  });
+  round("ring", ...put([m, 0]), s * r, "path", 3);
+  const tips = values.map((v, k) => { const q = Math.hypot(v[0], v[1]) || 1; const d = size * (0.4 + (0.6 * k) / n); return [qx + (d * v[0]) / q, cy - (d * v[1]) / q]; });
+  const first = values[0];
+  const q0 = Math.hypot(first[0], first[1]) || 1;
+  path("walk", [...tips, [qx + (size * first[0]) / q0, cy - (size * first[1]) / q0]], "active", 2.5);
+  spots.forEach((u, k) => {
+    const [x, y] = put(add([m, 0], u));
+    prims.push({ k: "dot", id: `place${k}`, x, y, r: k ? 4 : 6.5, state: "path" });
+    prims.push({ k: "dot", id: `tip${k}`, x: tips[k][0], y: tips[k][1], r: k ? 4 : 6.5, state: "path" });
+  });
+  prims.push({ k: "dot", id: "nought", x: qx, y: cy, r: 5, state: "warn" });
+  prims.push({ k: "text", id: "a", x: cx, y: 26, text: `ring round ${show(m, 2)}, radius ${show(r, 2)}`, size: 15, anchor: "middle", state: "ink" });
+  prims.push({ k: "text", id: "b", x: qx, y: 26, text: "arrow of f, place by place", size: 15, anchor: "middle", state: "ink" });
+  const some = (k, word) => `${k} ${word}${k === 1 ? "" : "s"}`;
+  let caption = `Right: ${some(good, "zero")} minus ${some(bad, "pole")}, and no step is larger than a quarter turn.`;
+  if (over) caption = "The ring runs over a zero or a pole, or very close to one. Choose another radius.";
+  else if (turns !== good - bad) caption = "The count is wrong, and it is a whole number all the same. Look at the largest step, and take more places.";
+  else if (largest > 90) caption = "Right, but only by luck: a step is larger than a quarter turn. Take more places.";
+  return {
+    prims,
+    caption,
+    panels: [
+      { label: "turns of the arrow", value: String(turns).replace("-", "−") },
+      { label: "largest step", value: `${show(largest, 0)}°` },
+      { label: "zeros inside", value: String(good) },
+      { label: "poles inside", value: String(bad) },
+      { label: "mean, may be a fraction", value: show(Math.abs(mean) < 5e-4 ? 0 : mean, 3) },
+    ],
+  };
+}
+/* end of census */
+
 /* Three rules for an area over equal strips, and what twice as many strips are worth. */
 const ROOFS = {
   smooth: { fn: (u) => 1.2 + Math.sin(1.5 * u), a: 0, b: 3, top: 2.2, area: 3.6 + (1 - Math.cos(4.5)) / 1.5 },
@@ -9004,6 +9093,17 @@ const FAMILIES = {
       slider("terms", "terms on each side", 1, 30, 1, 4),
     ],
     build: nails,
+  },
+  census: {
+    own: true,
+    title: "How many are inside?",
+    fields: [
+      { name: "which", label: "function", type: "select", value: "bridge", options: [{ value: "bridge", label: "Ari's bridge" }, { value: "tidy", label: "Dani's tidy formula" }, { value: "whole", label: "whole numbers, sin πz" }, { value: "poly", label: "z⁴ − 6z + 3" }, { value: "boat", label: "Tam's boat, z + e to the −z" }, { value: "mixed", label: "a fraction with poles" }] },
+      slider("middle", "middle of the ring", -80, 80, 5, 0),
+      slider("radius", "size of the ring", 5, 95, 5, 80),
+      slider("places", "places on the ring", 3, 60, 1, 12),
+    ],
+    build: census,
   },
   columns: {
     title: "An area between two staircases",

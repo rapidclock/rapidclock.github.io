@@ -627,3 +627,175 @@ def _(a):
     a("the paper, a test", all(close(F(u) - F(2 * u), 0.5 / math.cosh(u), abs_=1e-9) and abs(0.5 / math.cosh(u) - 0.5 + u * u / 4) < u**4 for u in (0.2, 0.4)), says="*It does not fit.*")
     tail = lambda x: sum(math.exp(-v) / v * 0.004 for v in [x + 0.004 * (k + 0.5) for k in range(4000)])  # noqa: E731
     a("the paper, the longest cycle", close(sum((1 - math.exp(-tail(0.05 * (k + 0.5)))) * 0.05 for k in range(160)), 0.624, abs_=0.002), says="With the dt in its place G is 0.624.")
+
+
+# ----- 18.7 residues -----
+
+
+def _tag(f, at, r=0.05, places=240):
+    """The residue of f at a singularity, read off a small ring."""
+    return _read(f, r, -1, places, at)
+
+
+def _count(f, middle, radius, places):
+    """Full turns of the arrow of f along a ring, and the largest step in degrees."""
+    values = [f(middle + u) for u in _spots(places, radius)]
+    steps = [cmath.phase(q / p) for p, q in zip(values, values[1:] + values[:1])]
+    return round(sum(steps) / 2 / math.pi), math.degrees(max(abs(t) for t in steps))
+
+
+def _sums(f, middle, radius, places, powers, h=1e-5):
+    """How many zeros, their sum, the sum of their squares and so on, measured from the middle."""
+    shares = [(u, (f(middle + u + h) - f(middle + u - h)) / 2 / h / f(middle + u)) for u in _spots(places, radius)]
+    return [sum(q * u ** (n + 1) for u, q in shares) / places for n in range(powers)]
+
+
+def _root(f, z, h=1e-6):
+    """Newton's method in the plane."""
+    for _ in range(80):
+        z -= f(z) * 2 * h / (f(z + h) - f(z - h))
+    return z
+
+
+def _decks(z, damper=0.0, second=61 / 120):
+    """Zero where Ari's bridge can swing by itself (z in hertz)."""
+    pi = math.pi
+    pole = (1 + 1j * damper * z) * cmath.sin(pi * z / 2) * cmath.sin(second * pi * z)
+    return cmath.sin((0.5 + second) * pi * z) + 192 / (pi * z) * pole
+
+
+def _three_pieces(z):
+    """The same for three equal pieces on two poles, by carrying height and slope along the deck."""
+    k, length = 2 * math.pi * z / 96, 48.4 / 3
+    y, d = 0, 1
+    for piece in range(3):
+        y, d = y * cmath.cos(k * length) + d * cmath.sin(k * length) / k, d * cmath.cos(k * length) - y * k * cmath.sin(k * length)
+        d += 4 * y if piece < 2 else 0
+    return y
+
+
+def _angle(z):
+    return math.degrees(cmath.phase(z)) % 360
+
+
+@page(S + "residues/")
+def _(a):
+    pi, e = math.pi, cmath.exp
+    f = _decks
+    a("the scan", _all([(f(1.6 + k / 10).real, s) for k, s in enumerate(("11.49", "5.97", "2.22", "0.28", "0.05", "1.32", "3.75", "6.96", "10.51"))]), says="There is no change of sign.")
+    a("step 2, four ways", _same(_tag(lambda z: 1 / (z * z + 4), 2j), 1 / 4j) and _same(_tag(lambda z: e(z) / cmath.sin(z), pi), -math.exp(pi)) and _same(_tag(lambda z: z * z * e(1 / z), 0, 1), 1 / 6), says="The tag at 0 is $$\\tfrac16$$.")
+    row = {0: (10.5, 0), 1: (8.3 + 7.7j, 43), 2: (-1.1 + 13.1j, 95), 3: (-13.1 + 5.6j, 157), 4: (-9.6 - 9.6j, 225), 5: (4.8 - 11.2j, 293), 6: (11.5, 0)}
+    ring = [f(2 + u) for u in _spots(12, 0.4)]
+    a("step 4, the table", all(_same(ring[k], v, 0.075) and (abs(_angle(ring[k]) - d) < 0.5 or abs(_angle(ring[k]) - d) > 359.5) for k, (v, d) in row.items()), says="| 1.65 + 0.20i | 4.8 − 11.2i | 293° |")
+    a("step 4, the count", _count(f, 2, 0.4, 12)[0] == 2 and round(_count(f, 2, 0.4, 12)[1]) == 68 and _count(f, 2, 0.4, 4)[0] == 0 and _count(f, 2, 0.4, 3)[0] == -1, says="With four places on the ring the same count gives 0, and with three it gives −1.")
+    many, first, second = (v.real for v in _sums(f, 2, 0.4, 16, 3))
+    product = (first**2 - second) / 2
+    root = math.sqrt(first**2 / 4 - product)
+    low, high = 2 + first / 2 - root, 2 + first / 2 + root
+    a("step 5, the places", _all([(many, "2.000"), (first, "-0.07289"), (second, "0.003976"), (product, "0.000669"), (first / 2 + root, "-0.0108"), (first / 2 - root, "-0.0621"), (high, "1.989"), (low, "1.938"), (_sums(f, 2, 0.4, 4, 1)[0].real, "1.995")]) and abs(f(low)) < 1e-4 and abs(f(high)) < 1e-4 and min(low - 1.6, 2.4 - high) > 1 / 3, says="**The frequencies are 1.989 and 1.938 hertz.**")
+    a("step 5, two poles", _count(_three_pieces, 2, 0.4, 400)[0] == 0 and _count(_three_pieces, 2.5, 1, 400)[0] == 3, says="Ari's new formula turns 0 times on the same ring.")
+    dip = min(f(1.94 + k / 1e5).real for k in range(5000))
+    away = _root(lambda z: f(z) + 0.1, 1.96 + 0.03j)
+    a("step 6, the leash", close(dip, -0.053, abs_=5e-4) and min(abs(f(2 + u)) for u in _spots(3600, 0.4)) > 10.5 and _same(away, 1.963 + 0.024j, 7e-4) and _count(lambda z: f(z) + 0.1, 2, 0.4, 48)[0] == 2, says="With f + 0.1 they sit at 1.963 ± 0.024i.")
+
+    # example 1
+    w, q, d = 4 * pi, 280 / 12000, 0.08
+    step = lambda s, t: e(s * t) * q * s / (s * s + w * w) ** 2  # noqa: E731
+    a("example 1, the double nail", _same(_tag(lambda s: step(s, 3.1), 1j * w, 0.5), -1j * q * 3.1 / 4 / w * e(3.1j * w), 1e-9) and _all([(w, "12.57"), (q, "0.0233"), (q * 12 / 2 / w, "0.011"), (w * w * q * 12 / 2 / w, "1.8"), (w * w, "158")]), says="158 · 0.0111 = **1.8 m/s²**")
+    amp = q / 2 / d / w
+    x = v = 0.0
+    top, n = [0.0, 0.0], 48000
+    for case, rub in enumerate((0.0, d)):
+        x = v = 0.0
+        for k in range(n):
+            h, t = 12 / n, 12 * k / n
+            v += h * (q * math.cos(w * t) - 2 * rub * v - w * w * x)
+            x += h * v
+            top[case] = max(top[case], abs(x)) if t > 11.5 else top[case]
+    a("example 1, friction", _all([(amp, "0.0116"), (1 - math.exp(-12 * d), "0.617"), (amp * 0.617, "0.0072"), (amp * 0.617 * w * w, "1.1")]) and close(top[0], 0.0110, abs_=1e-4) and close(top[1], 0.0071, abs_=1e-4), says="gives 0.0110 and 0.0071 metres")
+
+    # example 2
+    boat = lambda c: lambda z: z + c * e(-z)  # noqa: E731
+    half = lambda c, r: [r * e(1j * pi * (k / 900 - 0.5)) for k in range(900)] + [1j * r * (1 - k / 450) for k in range(900)]  # noqa: E731
+    around = lambda c, r: round(_turns(0, [boat(c)(z) for z in half(c, r)]))  # noqa: E731
+    a("example 2, the counts", [around(1, 2), around(1.7, 2.7), around(8, 9), around(7.8, 9)] == [0, 2, 4, 2] and all(_same(_root(boat(1), -0.3 + 1.3j), -0.318 + 1.337j, 6e-4) for _ in (0,)), says="Two turns, so **two** solutions on the right.")
+    axis = lambda c, y, deg: abs(_angle(boat(c)(1j * y)) - deg) < 0.55  # noqa: E731
+    a("example 2, the tables", all(axis(1, y, g) for y, g in ((2, 111), (1.5, 82), (1, 16), (0, 0))) and all(axis(1.7, y, g) for y, g in ((2.7, 128), (1.9, 152), (1.7, 176), (1.6, 243), (1.5, 302), (0, 0))) and _all([(5 * pi / 2, "7.85"), (9 * pi / 2, "14.1")]), says="| 1.6 | −0.05 − 0.10i | 243° |")
+
+    # example 3
+    cot = lambda z: cmath.cos(z) / cmath.sin(z)  # noqa: E731
+    tidy = lambda b: lambda z: cot(pi * z / 2) + cot(b * pi * z) + 192 / pi / z  # noqa: E731
+    g = tidy(61 / 120)
+    a("example 3, the tidy formula", all(_count(g, 2, 0.4, n)[0] == 0 and _count(g, 2, 0.4, n)[1] < 15 for n in (12, 24, 1000)) and _count(g, 1.938, 0.02, 48)[0] == 1 and _all([(120 / 61, "1.967")]) and abs(g(2)) > 1e9, says="So the loop says 2 − 2 = 0.")
+    even = lambda z: _decks(z, 0.0, 0.5)  # noqa: E731
+    a("example 3, equal halves", _count(tidy(0.5), 2, 0.4, 24)[0] == 0 and _count(even, 2, 0.4, 24)[0] == 2 and _all([(_root(even, 1.95).real, "1.959")]) and abs(even(2)) < 1e-12, says="So g has 0 + 1 = 1 zero there, at 1.959.")
+
+    # the problems
+    a(1, _same(_tag(lambda z: 1 / (z * z + 9), 3j), -1j / 6) and _same(_tag(lambda z: (z + 1) / z / (z - 2), 0), -0.5) and _same(_tag(lambda z: (z + 1) / z / (z - 2), 2), 1.5) and _same(_tag(lambda z: e(2 * z) / z**4, 0, 0.5), 4 / 3) and _same(_tag(cmath.tan, pi / 2), -1) and _same(_tag(lambda z: z**3 * e(1 / z), 0, 0.5), 1 / 24), says="(a) −i/6. (b) −½ and 1.5. (c) 4/3. (d) −1. (e) 1/24.")
+    a(2, 2 * (4 - 1) == 6 and _same(-2j * pi * 2j, 4 * pi) and 2 * (4 + 1) == 10 and _same(2j * pi * (3 + 2j), -4 * pi + 6j * pi) and 2 * 4 - 1 == 7, says="(a) 6πi. (b) 4π. (c) 10πi. (d) −4π + 6πi. (e) Twice round P, once round Q.")
+    ratio = lambda z: z * z * (z - 3) / (z - 1) ** 3 / (z + 5)  # noqa: E731
+    five = lambda z: z**5 - 3 * z**2 + 2  # noqa: E731
+    a(3, [_count(ratio, 0, r, 400)[0] for r in (2, 4, 6)] == [-1, 0, -1] and _count(five, 0, 50, 100)[0] == 5 and _count(e, 0, 100, 4000)[0] == 0, says="(a) −1, 0, −1. (b) 5. (c) 0. (d) 6 and −3.")
+
+    def part(*ends):
+        def f_(z):
+            out = 1
+            for c in ends:
+                out /= z - c
+            return out
+        return f_
+
+    a(4, _near([_tag(part(0, 1, -2), c) for c in (0, 1, -2)], [-1 / 2, 1 / 3, 1 / 6], 1e-9) and _near([_tag(lambda z: (z + 4) * part(1, 2, 3)(z), c) for c in (1, 2, 3)], [2.5, -6, 3.5], 1e-9) and _same(_tag(part(1, 1, -1), 1), -0.25) and _near([_tag(lambda z: z * part(1, -2)(z), c) for c in (1, -2)], [1 / 3, 2 / 3], 1e-9), says="(a) −½, ⅓, ⅙, sum 0. (b) A huge ring brings nothing. (c) At 2 it is −6. (d) −¼. (e) 1.")
+    a(5, _same(_tag(lambda z: 1 / z**2, 0), 0) and _same(_tag(lambda z: 3 * z * z / z**3, 0), 3) and _count(lambda z: z + 5, 0, 1, 60)[0] == 0 and _count(lambda z: 10 * z + 5, 0, 1, 60)[0] == 1, says="Only (c) is true.")
+    table = {0.1: (1.939 + 0.0065j, 1.989 + 0.0009j), 0.3: (1.947 + 0.0148j, 1.990 + 0.0027j), 1: (1.964 + 0.0105j, 1.994 + 0.0060j), 5: (1.967 + 0.0021j, 2.000 + 0.0020j)}
+    swings = {k: (_root(lambda z: _decks(z, k), v[0]), _root(lambda z: _decks(z, k), v[1])) for k, v in table.items()}  # noqa: B023
+    a("problem 6, the table", all(abs(u.real - v.real) < 5.1e-4 and abs(u.imag - v.imag) < 6e-5 for k in table for u, v in zip(swings[k], table[k])) and all(_count(lambda z: _decks(z, k), 2, 0.4, 24)[0] == 2 for k in table), says="| 5 | 1.967 + 0.0021i | 2.000 + 0.0020i |")  # noqa: B023
+    worse = {k: min(z.imag for z in v) for k, v in swings.items()}
+    a(6, _all([(math.log(2) / 2 / pi / 0.0148, "7.5"), (math.log(2) / 2 / pi / 0.0027, "41"), (math.log(2) / 2 / pi / 0.0060, "18")]) and max(worse, key=worse.get) == 1, says="(a) It dies away; 7.5 and 41 seconds. (b) No sign off the line; the ring says 2. (c) The pole stands still. (d) It holds the pole fast. (e) The damper 1; better in the middle of each half.")
+    ways = lambda n: sum((n - 5 * k) // 2 + 1 for k in range(n // 5 + 1))  # noqa: E731
+    coins = lambda n: lambda z: 1 / (1 - z) / (1 - z * z) / (1 - z**5) / z ** (n + 1)  # noqa: E731
+    big = lambda n: (2 * n * n + 16 * n + 27) / 40  # noqa: E731
+    a(7, [ways(10), ways(100), ways(200)] == [10, 541, 2081] and _same(_tag(coins(10), 1, 0.3), -big(10), 1e-8) and _same(_tag(coins(10), -1, 0.3), -1 / 8, 1e-9) and _all([(abs(_tag(coins(10), e(0.4j * pi), 0.2)), "0.09"), (big(100) + 0.125, "540.8"), (big(200) + 0.125, "2080.8"), (big(10) + 0.125, "9.8")]), says="(a) The tag at 0 of F/zⁿ⁺¹. (b) 1 (order 3), −1 and four more (order 1), sum 0. (c) −⅛ for even n. (d) 541. (e) 2,081.")
+    U, G = 10.0, 2 * pi * 2 * 20
+    wind = lambda z: (U + G / 2j / pi / z + 7 / z**2 - 3j / z**3) ** 2  # noqa: E731
+    push = 0.6j * _walk(lambda z: wind(z), lambda t: 3 * e(2j * pi * t))
+    a(8, _same(_tag(wind, 0, 2), U * G / 1j / pi, 1e-8) and _same(push, 1.2j * U * G, 0.05) and _all([(G, "251"), (1.2 * U * 251, "3012"), (1.2 * U * G, "3016"), (3016 * 25 / 1000, "75"), (75400 / 9.81 / 1000, "7.7")]), says="(a) UΓ/(πi). (b) X = 0, Y = −ρUΓ, across the wind. (c) 251 m²/s and 75,000 newtons. (d) Nothing. (e) No push at all; air is not that simple.")
+    beta = [(n + 0.5) * pi for n in range(400)]
+    stone = lambda s: 1 / s / cmath.cosh(cmath.sqrt(s))  # noqa: E731
+    warm = lambda t, n: 1 - sum(2 / b / math.sin(b) * math.exp(-b * b * t) for b in beta[:n])  # noqa: E731
+    a(9, _same(_tag(stone, -beta[0] ** 2, 0.5), -4 / pi, 1e-8) and _same(_tag(stone, -beta[1] ** 2, 0.5), 4 / 3 / pi, 1e-8) and _all([(warm(0.5, 9), "0.63"), (warm(1, 9), "0.89"), (warm(0.1, 3 - 1), "0.051"), (4 / pi, "1.273"), (4 / 3 / pi, "0.424"), (beta[0] ** 2, "2.47"), (beta[1] ** 2, "22.2"), (math.log(40 / pi) / beta[0] ** 2 * 12.5, "12.9"), (math.log(40 / pi) / beta[0] ** 2 * 50, "52")]) and abs(warm(0, 400)) < 1e-3 and abs(warm(0.2, 9) - warm(0.2, 1)) < 0.006, says="(a) 0 and −(n + ½)²π²/T; no seam. (b) 1, then −4/π, 4/(3π), −4/(5π) and so on. (c) 63 and 89 per cent. (d) 12.9 and 52 minutes. (e) Yes.")
+    line = lambda z: z**4 - e(3 * (z - 1))  # noqa: E731
+    zeros = [_root(line, -0.3), _root(line, -0.1 + 0.4j), _root(line, -0.1 - 0.4j)]
+    C = 1 / ((1 - zeros[0]) * (1 - zeros[1]) * (1 - zeros[2])).real
+    s1, s2, s3 = sum(zeros).real, (zeros[0] * zeros[1] + zeros[0] * zeros[2] + zeros[1] * zeros[2]).real, (zeros[0] * zeros[1] * zeros[2]).real
+    cubic = [1, -s1, s2, -s3]
+    chance = [-C * v for v in (-cubic[3], cubic[3] - cubic[2], cubic[2] - cubic[1], cubic[1] - 1)]
+    state = [1.0] + [0.0] * 119
+    come = [math.exp(-3) * 3**k / math.factorial(k) for k in range(40)]
+    for _ in range(400):
+        stay = [sum(state[:5])] + state[5:] + [0.0] * 4
+        state = [sum(stay[n - k] * come[k] for k in range(min(n, 39) + 1)) for n in range(120)]
+    a(10, _count(line, 0, 1.05, 400)[0] == 4 and _near(zeros, [-0.360, -0.129 + 0.409j, -0.129 - 0.409j], 8e-4) and _near(chance, state[:4], 1e-4) and _all([(C, "0.510"), (chance[0], "0.034"), (chance[2], "0.174"), (chance[3], "0.194"), (1 - state[0] * math.exp(3), "0.32"), (1 - sum(state[:5]), "0.32"), (1.05**4, "1.216"), (math.exp(0.15), "1.162"), (cubic[1], "0.619"), (cubic[2], "0.277"), (cubic[3], "0.066")]) and close(chance[1], 0.1075, abs_=5.1e-4), says="(a) 1.216 > 1.162, so 4. (b) P is finite there. (c) 0.034, 0.108, 0.174, 0.194. (d) In 32 per cent of the minutes. (e) C = 0; the queue grows without end.")
+    quiet = [_root(lambda z: 3 * z * z - (16 + 8j) * z + 12 + 24j, z) for z in (3.9 + 1j, 1.4 + 1.7j)]
+    a(11, _near(quiet, [3.88 + 0.97j, 1.46 + 1.70j], 0.006) and all(abs(sum(1 / (z - c) for c in (0, 6, 2 + 4j))) < 1e-9 for z in quiet) and _same(sum(quiet), (16 + 8j) / 3, 1e-9) and _same(quiet[0] * quiet[1], 4 + 8j, 1e-9), says="(b) n − 1. (c) 3z² − (16 + 8i)z + 12 + 24i = 0. (e) Nowhere; close together they cancel.")
+    four = lambda z: z**4 - 6 * z + 3  # noqa: E731
+    a(12, _count(four, 0, 2, 100)[0] == 4 and _count(four, 0, 1, 100)[0] == 1 and _all([(_root(four, 0.5).real, "0.51"), (_root(four, 1.6).real, "1.60"), (abs(_root(four, -1 + 1.6j)), "1.91"), (math.sqrt(0.047 / 80), "0.024")]) and all(abs(f(1.963 + t).real - (-0.053 + 80 * t * t)) < 0.012 for t in (-0.03, 0, 0.03)), says="(a) 4. (b) 1 and 3. (c) −ε/f′(a). (d) ±i√ε, a thousand times as far. (e) 1.963 ± 0.024i.")
+    cosines = [1, 0, -1 / 2, 0, 1 / 24, 0, -1 / 720]
+    power = lambda n: cosines if n == 1 else _times(power(n - 1), cosines)  # noqa: E731
+    tree = [n ** (n - 1) / math.factorial(n) for n in range(1, 60)]
+    T = sum(v * 0.3 ** (k + 1) for k, v in enumerate(tree))
+    a(13, close(power(3)[2] / 3, -1 / 2) and close(power(5)[4] / 5, 13 / 24) and close(power(7)[6] / 7, -541 / 720) and _near(tree[:4], [1, 1, 1.5, 8 / 3]) and close(T, 0.3 * math.exp(T), abs_=1e-6) and _all([(1 / math.e, "0.368")]), says="(a) y/eⁿ⁺¹. (c) The number at yⁿ⁻¹ of (cos y)ⁿ. (d) −½ and 13/24. (e) nⁿ⁻¹/n!, up to 1/e.")
+
+    # the paper
+    gate = lambda n: _tag(lambda z: ((z - 2) / (z - 1) / (z - 3), 1 / (z - 1) / (z - 3))[n], 3)  # noqa: E731
+    a("paper, two rows", _near([gate(0), gate(1)], [0.5, 0.5], 1e-9), says="The tag is ½ in all four places.")
+    half_circle = ((0.183434642495649, 0.362683783378361), (0.525532409916328, 0.313706645877887), (0.796666477413626, 0.222381034453374), (0.960289856497536, 0.101228536290376))
+    eight = [(e(-0.5j * pi * (s * x - 1)), v) for x, v in half_circle for s in (1, -1)]
+    rough = lambda t: sum(v / 2 * (u / (u - t)).real for u, v in eight)  # noqa: E731
+    a("paper, the gate", _all([(rough(1.3), "0.00085"), (rough(2), "-0.00002"), (rough(0), "1.000"), (rough(1), "0.50")]), says="At t = 1.3 only 0.00085 is left")
+    n = 4000
+    turn = [pi * (1 - (k + 0.5) / n) for k in range(n)]
+    printed = sum(-1j * e(1j * t) * pi / n * (e(-1j * t) - e(1j * t)) for t in turn) / -2j / pi
+    right = sum(-1j * e(1j * t) * pi / n * e(-1j * t) - (1j * e(-1j * t) * pi / n) * e(1j * t) for t in turn) / -2j / pi
+    a("paper, the smallest matrix", _same(-sum(v / 2 for _u, v in eight), -1, 1e-9) and _same(printed, 0.5, 1e-6) and _same(right, 1, 1e-9), says="The printed sum gives −1, the printed integral ½.")
+    a("paper, the times", _all([(523 / 7.8, "67"), (5492 / 12.2, "450")]) and close(3.0e-6 / 2.9e-12, 1e6, rel=0.05), says="that is times 67")

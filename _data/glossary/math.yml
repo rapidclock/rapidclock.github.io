@@ -96,6 +96,9 @@
   auto: false
   home: /math/functions/what-a-function-is/
   definition: "What goes into a function, the x in f(x)."
+- term: "argument principle"
+  home: /math/complex-analysis/residues/
+  definition: "While z goes once round a loop, the value f(z) turns round 0 as many times as there are zeros of f inside, minus the number of poles. Each is counted with its order."
 - term: "argument reduction"
   also: ["shrinking the argument"]
   home: /math/series-and-approximation/the-series-everyone-uses/
@@ -2257,6 +2260,13 @@
   also: ["residual networks"]
   home: /math/differential-equations/paper-lab/
   definition: "A neural network in which each layer calculates only a change and adds it to what came in. Each layer is then like one Euler step of a differential equation."
+- term: "residue"
+  also: ["residues"]
+  home: /math/complex-analysis/residues/
+  definition: "The number c₋₁ in front of 1/(z − a) in the Laurent series of a function at a. A small ring round a brings 2πi times this number, and nothing else of the series."
+- term: "residue theorem"
+  home: /math/complex-analysis/residues/
+  definition: "The integral round a loop is 2πi times the sum of the residues at the singularities inside, each counted as often as the loop goes round it."
 - term: "resonance"
   home: /math/differential-equations/forced-and-damped-oscillators/
   definition: "A push that comes in the pace in which a thing swings by itself. Spring and mass then cancel, only the friction holds the push, and small pushes add up to a large swing."
@@ -2292,6 +2302,9 @@
   also: ["n-th roots of unity"]
   home: /math/complex-numbers/powers-and-roots/
   definition: "The n complex numbers whose n-th power is 1. They stand on the unit circle like the numbers on a clock."
+- term: "Rouché's theorem"
+  home: /math/complex-analysis/residues/
+  definition: "If on a loop the function e is smaller in size than f, then f and f + e have the same number of zeros inside, provided that both have a slope everywhere in it."
 - term: "rule of 70"
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
   definition: "Divide 70 by the growth in percent per step, and you have about the number of steps that a doubling takes."

@@ -1666,6 +1666,8 @@
       url: /math/complex-analysis/cauchys-integral-formula/
     - title: Taylor and Laurent Series
       url: /math/complex-analysis/taylor-and-laurent-series/
+    - title: Residues
+      url: /math/complex-analysis/residues/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

@@ -2020,3 +2020,322 @@ def _():
     f.text(put(1)[0] + 20, y + 6, "1", "warn", 16)
     f.text(x, y + 56, "ring through 1", "muted", 14)
     return f
+
+
+# -- 18.7 Residues --------------------------------------------------------------
+
+
+def _bridge(z):
+    """Zero where a tight deck on one soft pole can swing by itself (hertz)."""
+    pi = math.pi
+    return cmath.sin(121 * pi * z / 120) + 192 / (pi * z) * cmath.sin(pi * z / 2) * cmath.sin(61 * pi * z / 120)
+
+
+def _tag(f, x, y, words, dx=16, dy=-22, colour="ink"):
+    """A price tag that hangs on a nail."""
+    w = 12 + 9 * len(words)
+    f.line(x, y, x + dx, y + dy + 10, "muted", 1.2)
+    f.rect(x + dx, y + dy, w, 22, "muted", "active", 1.2)
+    f.text(x + dx + w / 2, y + dy + 16, words, colour, 14)
+
+
+def _nought(f, x, y, r=6):
+    """A zero: an open ring."""
+    f.hollow(x, y, "done", r)
+
+
+@figure("rs-bridge")
+def _():
+    f = Fig(342, 196, "A gorge between two cliffs. A tight deck runs from cliff to cliff, and a pole stands on the floor of the gorge near the middle and carries it. The left part is 24.0 metres long, the right part 24.4.")
+    f.poly([(0, 60), (40, 60), (62, 170), (280, 170), (302, 60), (342, 60), (342, 196), (0, 196)], "muted", "muted", 1.6, closed=True)
+    f.line(40, 58, 302, 58, "path", 4)
+    f.rect(165, 60, 9, 108, "ink", "ink", 1.4)
+    f.poly([(150 + 4 * k, 176 + (4 if k % 2 else -2)) for k in range(11)], "ink", None, 1.8)
+    for x0, x1, word in ((40, 169, "24.0 m"), (169, 302, "24.4 m")):
+        f.line(x0 + 3, 30, x1 - 3, 30, "muted", 1.3)
+        _tip(f, x0 + 20, 30, x0 + 3, 30, "muted", 1.3, 7)
+        _tip(f, x1 - 20, 30, x1 - 3, 30, "muted", 1.3, 7)
+        f.text((x0 + x1) / 2, 22, word, "ink", 15)
+    for x in (78, 122, 212, 258):
+        f.dot(x, 42, "compare", 3.6)
+        f.line(x, 45, x, 55, "compare", 2.4)
+    f.text(182, 122, "pole", "ink", 15, "start")
+    return f
+
+
+def _heights(f, put, xs, ys, digits=1):
+    f.line(*put(xs[0], 0), *put(xs[1], 0), "muted", 1.4)
+    for y in ys:
+        f.line(put(xs[0], y)[0] - 4, put(xs[0], y)[1], put(xs[0], y)[0], put(xs[0], y)[1], "muted", 1.4)
+        f.text(put(xs[0], y)[0] - 8, put(xs[0], y)[1] + 5, f"{y:.{digits}f}".replace("-", "−"), "muted", 13, "end")
+
+
+@figure("rs-scan")
+def _():
+    f = Fig(340, 214, "Nine dots over the frequencies 1.6 to 2.4. They fall from 11.5 to nearly 0 at 1.9 and 2.0 and rise again to 10.5. All lie above the line.")
+    def put(x, y):
+        return 40 + (x - 1.55) * 332, 172 - y * 12.4
+    _heights(f, put, (1.55, 2.45), (0, 5, 10), 0)
+    f.line(*put(1.55, 0), *put(1.55, 12.4), "muted", 1.4)
+    for k in range(9):
+        x = 1.6 + k / 10
+        y = _bridge(x).real
+        f.line(*put(x, 0), *put(x, y), "muted", 1.2, dash=True)
+        f.dot(*put(x, y), "path", 4.6)
+        if k % 2 == 0:
+            f.text(put(x, 0)[0], 190, f"{x:.1f}", "muted", 13)
+    f.text(put(1.9, 0)[0] - 2, put(0, 0.28)[1] - 13, "0.28", "path", 14)
+    f.text(put(2.0, 0)[0] + 4, put(0, 0.05)[1] - 13, "0.05", "path", 14)
+    f.text(put(2.0, 0)[0], 208, "frequency in hertz", "muted", 13)
+    return f
+
+
+@figure("rs-tags")
+def _():
+    f = Fig(340, 236, "Four nails on a board with the tags 2, −1, 3i and 5. A loop against the clock goes round the first three. The nail with the 5 lies outside.")
+    way = [complex(x, y) for x, y in ((68, 58), (150, 34), (232, 58), (250, 130), (214, 196), (130, 208), (56, 176), (36, 114))]
+    loop = [(z.real, z.imag) for z in _smooth(way[-2:] + way + way[:2])[28:28 + 14 * 8 + 1]]
+    f.poly(loop, "path", "active", 0, closed=True)
+    f.poly(loop, "path", None, 3, closed=True)
+    _tip(f, 154, 34, 140, 36, "path", 3, 11)
+    for x, y, words, dx, dy in ((92, 104, "2", 14, -26), (178, 86, "−1", 14, -26), (134, 164, "3i", 14, -26), (284, 120, "5", 12, -28)):
+        _tag(f, x, y, words, dx, dy)
+        _nail(f, x, y)
+    f.text(284, 146, "outside", "muted", 14)
+    return f
+
+
+@figure("rs-ring")
+def _():
+    f = Fig(340, 262, "A ring with twelve places. It crosses the real line at 1.6 and at 2.4. Near its middle two crosses sit close together on the real line.")
+    put = _at(170, 124, 260)
+    f.circle(170, 124, 104, "path", None, 2.6)
+    f.line(16, 124, 324, 124, "muted", 1.4)
+    for k in range(12):
+        z = 0.4 * cmath.exp(1j * math.pi * k / 6)
+        f.dot(*put(z), "path", 5)
+    _tip(f, *put(0.4 * cmath.exp(0.22j)), *put(0.4 * cmath.exp(0.28j)), "path", 2.6, 11)
+    for v in (1.937869, 1.989237):
+        x, y = put(v - 2)
+        f.line(x - 5, y - 5, x + 5, y + 5, "warn", 2.4)
+        f.line(x - 5, y + 5, x + 5, y - 5, "warn", 2.4)
+    for v, dx, anchor in ((1.6, -10, "end"), (2.4, 10, "start")):
+        f.text(put(v - 2)[0] + dx, 142, f"{v}", "ink", 15, anchor)
+    f.text(170, 142, "2", "muted", 14)
+    f.text(170, 250, "frequencies", "muted", 14)
+    f.text(put(0.4j)[0], put(0.4j)[1] + 22, "2 + 0.4i", "ink", 14)
+    return f
+
+
+@figure("rs-twice")
+def _():
+    f = Fig(340, 306, "The direction of the values along the ring, drawn as a line round 0 whose distance grows slowly. It goes round twice. Twelve places are marked, seven of them on the first round.")
+    put = _at(170, 152, 100)
+    f.line(14, 152, 326, 152, "muted", 1.4)
+    f.line(170, 6, 170, 298, "muted", 1.4)
+    n = 480
+    run = [_bridge(2 + 0.4 * cmath.exp(2j * math.pi * k / n)) for k in range(n + 1)]
+    run = [w / abs(w) * (0.72 + 0.68 * k / n) for k, w in enumerate(run)]
+    f.poly([put(w) for w in run[:n // 2 + 1]], "path", None, 2.8)
+    f.poly([put(w) for w in run[n // 2:]], "active", None, 2.8)
+    for k in range(12):
+        f.dot(*put(run[k * n // 12]), "path" if k < 7 else "active", 5.2)
+    for k, colour in ((n // 8, "path"), (5 * n // 8, "active")):
+        _tip(f, *put(run[k - 3]), *put(run[k]), colour, 2.8, 11)
+    f.dot(170, 152, "warn", 6)
+    f.text(160, 172, "0", "warn", 16, "end")
+    f.text(put(run[0])[0] - 8, 143, "start", "path", 14, "end")
+    f.text(8, 20, "upper half", "path", 14, "start")
+    f.text(8, 38, "lower half", "active", 14, "start")
+    return f
+
+
+@figure("rs-dip")
+def _():
+    f = Fig(340, 200, "The curve between 1.9 and 2.0. It comes down from 0.28, crosses the line at 1.938, dips to −0.05 and crosses again at 1.989.")
+    def put(x, y):
+        return 48 + (x - 1.895) * 2500, 140 - y * 400
+    _heights(f, put, (1.895, 2.008), (0, 0.1, 0.2, 0.3), 1)
+    f.line(*put(1.895, -0.06), *put(1.895, 0.32), "muted", 1.4)
+    f.poly([put(1.9 + k / 1000, _bridge(1.9 + k / 1000).real) for k in range(101)], "path", None, 2.8)
+    for x in (1.9, 2.0):
+        f.dot(*put(x, _bridge(x).real), "path", 5)
+        f.text(put(x, 0)[0], 186, f"{x:.1f}", "muted", 13)
+    for x in (1.937869, 1.989237):
+        _nought(f, *put(x, 0))
+    f.text(put(1.937869, 0)[0] - 6, 160, "1.938", "done", 14, "end")
+    f.text(put(1.989237, 0)[0] + 7, 160, "1.989", "done", 14, "start")
+    return f
+
+
+@figure("rs-step")
+def _():
+    f = Fig(340, 232, "The swing in centimetres over 12 seconds. One line rises straight to 1.1. The other bends and reaches 0.72. A broken line at 1.16 shows where the second one would end.")
+    def put(t, y):
+        return 44 + 23.4 * t, 184 - 136 * y
+    f.line(*put(0, 0), *put(12.3, 0), "muted", 1.4)
+    f.line(*put(0, 0), *put(0, 1.25), "muted", 1.4)
+    for v in (0, 0.5, 1):
+        f.line(put(0, v)[0] - 4, put(0, v)[1], put(0, v)[0], put(0, v)[1], "muted", 1.4)
+        f.text(put(0, v)[0] - 8, put(0, v)[1] + 5, f"{v:.1f}", "muted", 13, "end")
+    for t in (0, 4, 8, 12):
+        f.text(put(t, 0)[0], 202, str(t), "muted", 13)
+    f.text(put(6, 0)[0], 222, "seconds", "muted", 13)
+    q, w, d = 2.3333, 4 * math.pi, 0.08
+    f.line(*put(0, q / (2 * d * w)), *put(12.2, q / (2 * d * w)), "muted", 1.4, dash=True)
+    f.poly([put(t / 10, q * t / 10 / (2 * w)) for t in range(121)], "warn", None, 3)
+    f.poly([put(t / 10, q / (2 * d * w) * (1 - math.exp(-d * t / 10))) for t in range(121)], "done", None, 3)
+    f.text(put(6.6, 0)[0], put(0, 0.86)[1], "no friction", "warn", 15, "end")
+    f.text(put(8.2, 0)[0], put(0, 0.38)[1], "with friction", "done", 15, "start")
+    return f
+
+
+@figure("rs-half")
+def _():
+    f = Fig(292, 292, "A half disc to the right of the vertical line. A loop runs along its edge. One zero lies inside above and one below, each a little to the right of the line. Arrows show that they have come from the left.")
+    put = _at(92, 146, 48)
+    f.line(12, 146, 284, 146, "muted", 1.4)
+    f.line(92, 6, 92, 286, "muted", 1.4)
+    R = 2.7
+    arc = [put(R * cmath.exp(1j * math.pi * (k / 60 - 0.5))) for k in range(61)]
+    f.poly(arc, "path", None, 3, closed=True)
+    _tip(f, *arc[42], *arc[44], "path", 3, 11)
+    _tip(f, 92, 100, 92, 116, "path", 3, 11)
+    for side in (1, -1):
+        way = []
+        z = complex(-0.318, 1.337 * side)
+        for k in range(29):
+            c = 1 + 0.7 * k / 28
+            for _ in range(20):
+                z -= (z + c * cmath.exp(-z)) / (1 - c * cmath.exp(-z))
+            way.append(put(z))
+        f.poly(way, "done", None, 2)
+        f.dot(*way[0], "muted", 4.5)
+        _nought(f, *way[-1], 6)
+    f.text(put(-0.318 + 1.337j)[0] - 10, put(1.337j)[1] + 6, "c = 1", "muted", 14, "end")
+    f.text(put(0.2 + 1.75j)[0] + 6, put(1.75j)[1] - 2, "c = 1.7", "done", 14, "start")
+    f.text(put(2.7)[0] - 8, 164, "2.7", "muted", 14, "end")
+    return f
+
+
+@figure("rs-cot")
+def _():
+    f = Fig(340, 156, "The real line between 1.92 and 2.01. From left to right: a zero at 1.938, a pole at 1.967, a zero at 1.989, a pole at 2.")
+    def x(v):
+        return 24 + (v - 1.92) * 3300
+    f.line(8, 78, 334, 78, "muted", 1.4)
+    for v in (1.937869, 1.989237):
+        _nought(f, x(v), 78, 8)
+        f.text(x(v), 56, "+1", "done", 17)
+        f.text(x(v), 112, f"{v:.3f}", "done", 14)
+    for v, word in ((120 / 61, "1.967"), (2.0, "2")):
+        f.line(x(v) - 7, 71, x(v) + 7, 85, "warn", 3)
+        f.line(x(v) - 7, 85, x(v) + 7, 71, "warn", 3)
+        f.text(x(v), 56, "−1", "warn", 17)
+        f.text(x(v), 112, word, "warn", 14)
+    f.text(170, 24, "together 0", "ink", 15)
+    f.text(170, 144, "frequency in hertz", "muted", 13)
+    return f
+
+
+@figure("rs-loops")
+def _():
+    f = Fig(342, 330, "Four small boards with the same four nails P, Q, R and S. First a loop round P and Q against the clock, then one round R with the clock, then a figure of eight that has P on its left and Q on its right, then a loop round all four against the clock.")
+    spots = {"P": (44, 52), "Q": (112, 52), "R": (44, 112), "S": (112, 112)}
+    def ellipse(cx, cy, a, b, turn=1):
+        return [(cx + a * math.cos(t * math.pi / 30), cy - turn * b * math.sin(t * math.pi / 30)) for t in range(61)]
+    eight = [(78 + 62 * math.cos(t) / (1 + math.sin(t) ** 2), 52 - 78 * math.sin(t) * math.cos(t) / (1 + math.sin(t) ** 2)) for t in (math.pi * k / 60 for k in range(121))]
+    loops = (ellipse(78, 52, 62, 27), ellipse(44, 112, 27, 25, -1), eight[::-1], ellipse(78, 82, 74, 64))
+    for k, loop in enumerate(loops):
+        ox, oy = 7 + 170 * (k % 2), 6 + 164 * (k // 2)
+        f.rect(ox, oy, 158, 154, "muted", None, 1)
+        run = [(ox + x, oy + y) for x, y in loop]
+        f.poly(run, "path", None, 2.8)
+        for at in ((15,) if k != 2 else (12, 72)):
+            _tip(f, *run[at - 1], *run[at + 1], "path", 2.8, 10)
+        for name, (x, y) in spots.items():
+            _nail(f, ox + x, oy + y)
+            f.text(ox + x + 10, oy + y + 5, name, "ink", 14, "start")
+        f.text(ox + 9, oy + 146, f"({'abcd'[k]})", "muted", 14, "start")
+    return f
+
+
+@figure("rs-stone")
+def _():
+    f = Fig(288, 214, "The temperature of the upper side over the time in units of T. It stays at 0 for a moment, then rises to 0.63 at a half and 0.89 at 1. A broken curve starts at −0.27 and soon joins it.")
+    def put(t, y):
+        return 44 + 116 * t, 146 - 124 * y
+    f.line(*put(0, 0), *put(2.05, 0), "muted", 1.4)
+    f.line(*put(0, -0.3), *put(0, 1.08), "muted", 1.4)
+    f.line(*put(0, 1), *put(2.05, 1), "muted", 1.2, dash=True)
+    for v in (0, 0.5, 1):
+        f.text(put(0, v)[0] - 8, put(0, v)[1] + 5, f"{v:g}", "muted", 13, "end")
+    for t in (0.5, 1, 1.5, 2):
+        f.line(put(t, 0)[0], put(0, 0)[1] - 4, put(t, 0)[0], put(0, 0)[1] + 4, "muted", 1.4)
+        f.text(put(t, 0)[0], put(0, 0)[1] + 20, f"{t:g}", "muted", 13)
+    b = [(n + 0.5) * math.pi for n in range(60)]
+    def heat(t):
+        return 1 - sum(2 / (v * math.sin(v)) * math.exp(-v * v * t) for v in b)
+    f.poly([put(t / 100, 1 - 4 / math.pi * math.exp(-b[0] ** 2 * t / 100)) for t in range(0, 60)], "active", None, 2.4, dash=True)
+    f.poly([put(t / 100, heat(t / 100) if t else 0) for t in range(0, 206)], "path", None, 3)
+    f.text(put(1, 0)[0], 204, "time, in units of T", "muted", 13)
+    return f
+
+
+@figure("rs-queue")
+def _():
+    f = Fig(290, 262, "A ring round 0 with a radius a little above 1. Inside lie four zeros: one at 1, one at −0.36, and a mirror pair at −0.13 plus and minus 0.41i.")
+    put = _at(145, 131, 104)
+    f.line(8, 131, 282, 131, "muted", 1.4)
+    f.line(145, 6, 145, 256, "muted", 1.4)
+    f.circle(145, 131, 104, "muted", None, 1.4, True)
+    f.circle(145, 131, 1.05 * 104, "path", None, 2.8)
+    for z, word, dx, dy, anchor in ((1, "1", -12, 22, "end"), (-0.36, "−0.36", -4, 24, "middle"), (complex(-0.129, 0.409), "−0.13 + 0.41i", -8, -13, "middle"), (complex(-0.129, -0.409), "", 0, 0, "end")):
+        x, y = put(z)
+        _nought(f, x, y, 6)
+        if word:
+            f.text(x + dx, y + dy, word, "done", 14, anchor)
+    return f
+
+
+@figure("rs-cables")
+def _():
+    f = Fig(290, 208, "A triangle of three cables at 0, at 6 and at 2 + 4i. Two quiet places lie inside it, one near the upper cable and one near the right one.")
+    put = _at(34, 172, 38)
+    cables = (0j, 6 + 0j, 2 + 4j)
+    f.poly([put(z) for z in cables], "muted", "muted", 1.4, closed=True)
+    for z, word, dx, dy, anchor in ((0j, "0", -2, 26, "middle"), (6 + 0j, "6", 0, 26, "middle"), (2 + 4j, "2 + 4i", 14, 4, "start")):
+        f.dot(*put(z), "warn", 7)
+        f.text(put(z)[0] + dx, put(z)[1] + dy, word, "warn", 15, anchor)
+    for z in (complex(3.878, 0.966), complex(1.455, 1.700)):
+        _nought(f, *put(z), 6)
+    f.text(put(3.878)[0], put(0.966j)[1] - 13, "quiet", "done", 14)
+    f.text(put(1.455)[0] + 12, put(1.7j)[1] - 8, "quiet", "done", 14, "start")
+    return f
+
+
+@figure("rs-gate")
+def _():
+    f = Fig(340, 214, "The curve stays at 1 up to 0.9, falls steeply through one half at t = 1, dips just below 0 and stays at 0 from 1.2 on.")
+    half = ((0.183434642495649, 0.362683783378361), (0.525532409916328, 0.313706645877887), (0.796666477413626, 0.222381034453374), (0.960289856497536, 0.101228536290376))
+    def gate(t):
+        total = 0.0
+        for x, w in half + tuple((-x, w) for x, w in half):
+            u = cmath.exp(-0.5j * math.pi * (x - 1))
+            total += w / 2 * (u / (u - t)).real
+        return total
+    def put(t, y):
+        return 40 + 140 * t, 160 - 124 * y
+    f.rect(put(0, 0)[0], put(0, 1)[1], 140, 124, "muted", "muted", 0)
+    f.line(*put(0, 0), *put(2.08, 0), "muted", 1.4)
+    f.line(*put(0, -0.1), *put(0, 1.15), "muted", 1.4)
+    for v in (0, 0.5, 1):
+        f.line(put(0, v)[0] - 4, put(0, v)[1], put(0, v)[0], put(0, v)[1], "muted", 1.4)
+        f.text(put(0, v)[0] - 8, put(0, v)[1] + 5, f"{v:g}", "muted", 13, "end")
+    for t in (0, 0.5, 1, 1.5, 2):
+        f.text(put(t, 0)[0], 188, f"{t:g}", "muted", 13)
+    f.text(put(1, 0)[0], 207, "distance from the middle, in radii", "muted", 13)
+    f.poly([put(t / 200, gate(t / 200)) for t in range(0, 415)], "path", None, 3)
+    f.dot(*put(1, 0.5), "active", 5)
+    f.text(put(0.5, 0)[0], put(0, 0.45)[1], "wanted", "ink", 15)
+    return f
