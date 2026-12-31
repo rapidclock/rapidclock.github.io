@@ -14,15 +14,9 @@ class DrawOnce < Jekyll::Tags::IncludeTag
   class << self
     attr_reader :drawn, :inside
 
-    # The addresses in a branch, and those of its groups. A group is open when
-    # the page's address contains its own (see nav-node.html).
+    # The addresses in a branch: its own, and those of everything below it.
     def branch(item)
-      inside[item.object_id] ||= begin
-        below = item["children"] || []
-        parts = below.map { |child| branch(child) }
-        [[item["url"], *parts.flat_map(&:first)],
-         [*(item["url"] if below.any?), *parts.flat_map(&:last)]]
-      end
+      inside[item.object_id] ||= [item["url"], *(item["children"] || []).flat_map { |child| branch(child) }]
     end
   end
 
@@ -42,8 +36,7 @@ class DrawOnce < Jekyll::Tags::IncludeTag
       [@file, parse_params(context)["track"]]
     when "nav-node.html"
       item, page, depth = parse_params(context).values_at("item", "current_url", "depth")
-      addresses, groups = self.class.branch(item)
-      [@file, item.object_id, depth] unless addresses.include?(page) || groups.any? { |url| page.to_s.include?(url) }
+      [@file, item.object_id, depth] unless self.class.branch(item).include?(page)
     end
   end
 end
