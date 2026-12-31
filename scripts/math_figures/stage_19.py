@@ -1756,3 +1756,219 @@ def _():
     f.text(80, 122, "two rings of six", "muted", 13)
     f.text(263, 122, "two rings of five", "muted", 13)
     return f
+
+
+# -- 19.8 counting arguments ----------------------------------------------------
+_TAGS = [99, 98, 96, 93, 87, 79, 66, 53, 37, 12]
+
+
+@figure("ca-stall")
+def _():
+    f = Fig(342, 148, "Ten price tags on a table, five in each row: 99, 98, 96, 93, 87 and 79, 66, 53, 37, 12.")
+    for i, t in enumerate(_TAGS):
+        x, y = 12 + 66 * (i % 5), 14 + 60 * (i // 5)
+        f.poly([(x, y + 20), (x + 14, y + 4), (x + 56, y + 4), (x + 56, y + 36), (x + 14, y + 36)], "path", "path", 1.6, closed=True)
+        f.hollow(x + 11, y + 20, "path", 3)
+        f.text(x + 36, y + 20, str(t), "ink", 17, bold=True)
+    f.line(6, 132, 336, 132, "ink", 2.2)
+    return f
+
+
+@figure("ca-boxes")
+def _():
+    f = Fig(342, 176, "A row of boxes with the amounts 10, 11, 12, then a gap, then 98, 99, 100, a gap, and 945. Small baskets lie in them, one in most, none in some, and two in the box 99.")
+    names = ["10", "11", "12", "…", "98", "99", "100", "…", "945"]
+    held = [0, 0, 1, None, 1, 2, 0, None, 0]
+    f.text(171, 18, "1,023 baskets", "path", 15, bold=True)
+    for i in range(24):
+        f.poly([(20 + 13.2 * i, 34), (30 + 13.2 * i, 34), (28 + 13.2 * i, 42), (22 + 13.2 * i, 42)], "path", "path", 1.2, closed=True)
+    for i, (name, many) in enumerate(zip(names, held)):
+        x = 6 + 37 * i
+        if many is None:
+            f.text(x + 17, 118, "…", "muted", 18)
+            continue
+        hot = many == 2
+        f.poly([(x + 2, 76), (x + 2, 134), (x + 32, 134), (x + 32, 76)], "active" if hot else "muted", None, 2.4 if hot else 1.6)
+        for k in range(many):
+            y = 118 - 21 * k
+            f.poly([(x + 7, y), (x + 27, y), (x + 23, y + 13), (x + 11, y + 13)], "active" if hot else "path", "active" if hot else "path", 1.6, closed=True)
+        f.text(x + 17, 148, name, "active" if hot else "ink", 13, bold=hot)
+    f.line(171, 50, 171, 68, "muted", 1.6, arrow=True)
+    f.text(171, 167, "936 boxes, one for each amount", "ink", 14)
+    return f
+
+
+@figure("ca-trays")
+def _():
+    f = Fig(342, 286, "Above, seven trays with 5, 3, 8, 2, 6, 4 and 9 rolls and the running totals 5, 8, 16, 18, 24, 28, 37. Below, a dial with the places 0 to 6. The total 28 stands at 0, and 16 and 37 both stand at 2.")
+    trays, total = [5, 3, 8, 2, 6, 4, 9], 0
+    spots = {}
+    for i, t in enumerate(trays):
+        x = 8 + 47 * i
+        total += t
+        last = i > 2
+        f.rect(x, 8, 42, 30, "compare" if last else "muted", "compare" if last else None, 1.6, r=4)
+        f.text(x + 21, 23, str(t), "ink", 16, bold=True)
+        f.text(x + 21, 54, str(total), "active" if total % 7 == 2 else "done" if total % 7 == 0 else "path", 14, bold=total % 7 in (0, 2))
+        spots.setdefault(total % 7, []).append(total)
+    f.text(171, 75, "running totals", "muted", 13)
+    cx, cy, r = 171, 184, 62
+    f.circle(cx, cy, r, "muted", None, 1.6)
+    for k in range(7):
+        w = math.radians(-90 + 360 * k / 7)
+        x, y = cx + r * math.cos(w), cy + r * math.sin(w)
+        colour = "active" if k == 2 else "done" if k == 0 else "muted" if k not in spots else "path"
+        f.text(cx + (r - 24) * math.cos(w), cy + (r - 24) * math.sin(w), str(k), "ink", 14, bold=True)
+        if k in spots:
+            f.dot(x, y, colour, 7)
+        side = "middle" if k == 0 else "start" if math.cos(w) > 0 else "end"
+        reach = 27 if k == 0 else 19
+        f.text(cx + (r + reach) * math.cos(w), cy + (r + reach) * math.sin(w), " and ".join(map(str, spots.get(k, ["empty"]))), colour, 14, side, bold=k in (0, 2))
+    return f
+
+
+@figure("ca-quiet")
+def _():
+    f = Fig(342, 214, "The minutes 1 to 30 in three rows of ten. Each has a mark for tram, bus and lorry if one comes. The account below is 1 for the minutes 1, 7, 11, 13, 17, 19, 23 and 29, and 0 for all others.")
+    for n in range(1, 31):
+        x, y = 5 + 33.4 * ((n - 1) % 10), 6 + 60 * ((n - 1) // 10)
+        marks = [n % 2 == 0, n % 3 == 0, n % 5 == 0]
+        quiet = not any(marks)
+        f.rect(x, y, 31, 54, "done" if quiet else "muted", "done" if quiet else None, 1.8 if quiet else 1, r=4)
+        f.text(x + 15.5, y + 11, str(n), "ink", 13)
+        for k, (on, colour) in enumerate(zip(marks, ("path", "active", "compare"))):
+            if on:
+                f.dot(x + 6.5 + 9 * k, y + 26, colour, 3.6)
+        f.text(x + 15.5, y + 43, "1" if quiet else "0", "done" if quiet else "muted", 14, bold=quiet)
+    for k, (word, colour) in enumerate((("tram", "path"), ("bus", "active"), ("lorry", "compare"))):
+        f.dot(60 + 84 * k, 200, colour, 4.4)
+        f.text(72 + 84 * k, 200, word, "ink", 14, "start")
+    return f
+
+
+@figure("ca-cooks")
+def _():
+    f = Fig(342, 118, "Four copies of a square with the numbers 1 to 9. The three groups of an evening are shaded differently: first the rows, then the columns, then 1 6 8, 2 4 9 and 3 5 7, and last 1 5 9, 2 6 7 and 3 4 8.")
+    group = [lambda x, y: y, lambda x, y: x, lambda x, y: (x + y) % 3, lambda x, y: (x - y) % 3]
+    for k, g in enumerate(group):
+        x0 = 6 + 85 * k
+        for y in range(3):
+            for x in range(3):
+                kind = g(x, y)
+                f.rect(x0 + 25 * x, 26 + 25 * y, 24, 24, ["path", "active", "muted"][kind], ["path", "active", None][kind], 1.4, r=3)
+                f.text(x0 + 25 * x + 12, 26 + 25 * y + 12, str(3 * y + x + 1), "ink", 14, bold=kind == 1)
+        f.text(x0 + 37, 13, f"evening {k + 1}", "ink", 13)
+    return f
+
+
+@figure("ca-couples")
+def _():
+    f = Fig(290, 236, "A table with six rows and six columns for A1, A2, B1, B2, C1 and C2. The three blocks of two by two on the diagonal are filled. Six dots, one in each row and column, lie outside the blocks.")
+    names = ["A1", "A2", "B1", "B2", "C1", "C2"]
+    x0, y0, s = 66, 42, 31
+    f.text(x0 + 3 * s, 11, "name on the slip", "ink", 14)
+    f.text(30, 31, "draws", "ink", 14)
+    picks = [2, 4, 5, 0, 1, 3]
+    for i, name in enumerate(names):
+        f.text(x0 + s * (i + 0.5), 31, name, "ink", 13)
+        f.text(x0 - 6, y0 + s * (i + 0.5), name, "ink", 13, "end")
+        for j in range(6):
+            bad = i // 2 == j // 2
+            f.rect(x0 + s * j + 1, y0 + s * i + 1, s - 2, s - 2, "warn" if bad else "muted", "warn" if bad else None, 1.4, r=3)
+        assert picks[i] // 2 != i // 2
+        f.dot(x0 + s * (picks[i] + 0.5), y0 + s * (i + 0.5), "path", 6)
+    assert sorted(picks) == list(range(6))
+    return f
+
+
+@figure("ca-party")
+def _():
+    f = Fig(280, 204, "Five points in a circle. Solid lines join neighbours to a ring. Dashed lines join the others to a star.")
+    at = [(140 + 84 * math.cos(math.radians(-90 + 72 * k)), 108 + 84 * math.sin(math.radians(-90 + 72 * k))) for k in range(5)]
+    for i in range(5):
+        for j in range(i):
+            near = (i - j) % 5 in (1, 4)
+            f.line(*at[i], *at[j], "path" if near else "active", 3 if near else 1.8, dash=not near)
+    for x, y in at:
+        f.dot(x, y, "ink", 8)
+    return f
+
+
+@figure("ca-books")
+def _():
+    f = Fig(342, 170, "Ten books on a shelf. From left to right their heights are 24, 17, 30, 21, 19, 27, 15, 22, 32 and 20 centimetres.")
+    for i, h in enumerate([24, 17, 30, 21, 19, 27, 15, 22, 32, 20]):
+        x = 13 + 32 * i
+        f.rect(x, 146 - 4 * h, 27, 4 * h, "path", "path", 1.6, r=2)
+        f.line(x + 5, 146 - 4 * h + 8, x + 22, 146 - 4 * h + 8, "path", 1.4)
+        f.text(x + 13.5, 159, str(h), "ink", 14)
+    f.line(6, 147, 336, 147, "ink", 2.2)
+    return f
+
+
+def _signs(f, at, labels, r=7):
+    """Points with their answers: filled for yes, open for no."""
+    for (x, y), yes in zip(at, labels):
+        if yes:
+            f.dot(x, y, "path", r)
+        else:
+            f.hollow(x, y, "path", r)
+
+
+@figure("ca-cover")
+def _():
+    f = Fig(342, 152, "Three pictures of the same four points, the corners of a square. In the first a line has one filled point on one side, in the second two filled ones. In the third the filled points lie on a diagonal, and no line is drawn.")
+    for k in range(3):
+        x0 = 10 + 114 * k
+        at = [(x0 + 20, 34), (x0 + 74, 34), (x0 + 74, 88), (x0 + 20, 88)]
+        f.rect(x0 - 5, 6, 104, 110, "muted", None, 1, r=6)
+        _signs(f, at, [(True, False, False, False), (True, True, False, False), (True, False, True, False)][k])
+        if k == 0:
+            f.line(x0 + 2, 82, x0 + 74, 12, "active", 2.4)
+        if k == 1:
+            f.line(x0 + 2, 66, x0 + 92, 56, "active", 2.4)
+        f.text(x0 + 47, 134, ["works", "works", "never"][k], "warn" if k == 2 else "done", 14, bold=k == 2)
+    return f
+
+
+@figure("ca-swing")
+def _():
+    f = Fig(342, 196, "Three filled and three open points on two sides of a line. A new point lies on the line. Two thin dashed lines beside it pass the new point on one side and on the other.")
+    _signs(f, [(60, 52), (118, 34), (186, 66), (108, 158), (206, 164), (276, 118)], [True, True, True, False, False, False])
+    a, b = (14, 128), (328, 62)
+    f.line(*a, *b, "active", 2.6)
+    for d in (-15, 15):
+        f.line(a[0], a[1] + d, b[0], b[1] + d, "muted", 1.6, dash=True)
+    x = 160
+    y = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])
+    f.dot(x, y, "warn", 8)
+    f.text(x + 4, y + 30, "new point", "warn", 14, bold=True)
+    f.text(300, 40, "yes", "ink", 15, bold=True)
+    f.text(300, 158, "no", "ink", 15, bold=True)
+    return f
+
+
+@figure("ca-edge")
+def _():
+    f = Fig(342, 224, "Three falling curves over the number of points per weight, from 1 to 3. All pass through one half at 2. The curve for 4 weights falls gently, that for 20 faster, that for 100 almost like a step.")
+    X = lambda v: 44 + 140 * (v - 1)  # noqa: E731
+    Y = lambda v: 176 - 150 * v  # noqa: E731
+    f.line(X(1), Y(0), X(3) + 8, Y(0), "ink", 1.6)
+    f.line(X(1), Y(0), X(1), Y(1) - 6, "ink", 1.6)
+    for v in (0, 0.5, 1):
+        f.text(X(1) - 7, Y(v), {0: "0", 0.5: "½", 1: "1"}[v], "ink", 14, "end")
+    f.line(X(1), Y(0.5), X(3), Y(0.5), "muted", 1, dash=True)
+    for v in (1, 1.5, 2, 2.5, 3):
+        f.line(X(v), Y(0), X(v), Y(0) + 4, "ink", 1.4)
+        f.text(X(v), Y(0) + 15, f"{v:g}", "ink", 13)
+    f.text(X(2), 213, "points per weight", "ink", 14)
+    for d, colour, width in ((4, "compare", 2.2), (20, "path", 2.4), (100, "active", 2.8)):
+        pts = []
+        for n in range(d, 3 * d + 1):
+            chance = sum(math.comb(n - 1, k) for k in range(d)) / 2 ** (n - 1)
+            pts.append((X(n / d), Y(chance)))
+        f.poly(pts, colour, None, width)
+    f.text(X(1.35), Y(0.74), "4", "compare", 14, bold=True)
+    f.text(X(1.55), Y(0.865), "20", "path", 14, bold=True)
+    f.text(X(1.93), Y(0.93) - 4, "100 weights", "active", 14, "start", bold=True)
+    return f

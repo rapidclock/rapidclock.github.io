@@ -9,7 +9,7 @@ prereqs:
   - /math/advanced-algebra/counting/
   - /math/discrete-mathematics/analysing-an-algorithm/
 next:
-  - /math/discrete-mathematics/
+  - /math/discrete-mathematics/counting-arguments/
 ---
 
 ## The problem

@@ -687,6 +687,10 @@
 - term: "density"
   home: /math/integral-calculus/substitution/
   definition: "The share of all values per unit of the variable. Shares are areas under it. When the variable is measured on another ruler, the density is divided by the stretching factor, and the areas stay."
+- term: "derangement"
+  also: ["derangements"]
+  home: /math/discrete-mathematics/counting-arguments/
+  definition: "A new order in which nothing stays in its old place. For many things nearly every 2.718th order is one: the part tends to 1/e = 0.368."
 - term: "derivative"
   also: ["derivatives"]
   home: /math/differential-calculus/the-derivative-at-a-point/
@@ -826,6 +830,9 @@
   also: ["dot products"]
   home: /math/trigonometry/vectors-in-the-plane/
   definition: "Multiply two vectors part by part and add. The result is the product of their lengths and the cosine of the angle between them."
+- term: "double counting"
+  home: /math/discrete-mathematics/counting-arguments/
+  definition: "To count one heap in two different ways, for example a table of crosses by rows and by columns. The two results must agree, which gives an equation, a limit or a contradiction."
 - term: "double integral"
   also: ["double integrals"]
   home: /math/multivariable-calculus/double-and-triple-integrals/
@@ -1119,6 +1126,9 @@
   also: ["Gaussian integrals"]
   home: /math/multivariable-calculus/the-gaussian-integral/
   definition: "The area under e^(−x²) over the whole line. It is √π, although the function has no antiderivative that can be written down."
+- term: "general position"
+  home: /math/discrete-mathematics/counting-arguments/
+  definition: "Points are in general position if they have no special relation that would come about only by accident. In the plane this usually means that no three lie on a line."
 - term: "general solution"
   also: ["general solutions"]
   home: /math/differential-equations/what-a-differential-equation-says/
@@ -1618,6 +1628,9 @@
   also: ["linear independence"]
   home: /math/linear-algebra/vectors-in-any-number-of-dimensions/
   definition: "Said of vectors of which none is a linear combination of the others. Then every point of their span has exactly one address."
+- term: "linearly separable"
+  home: /math/discrete-mathematics/counting-arguments/
+  definition: "Two groups of points are linearly separable if a line (in space a plane) can be laid so that one group is on one side and the other group on the other side."
 - term: "Liouville's theorem"
   home: /math/complex-analysis/cauchys-integral-formula/
   definition: "A function that has a complex slope in the whole plane and stays bounded is constant. It gives a short proof that every polynomial has a root."
@@ -2074,6 +2087,9 @@
 - term: "piecewise"
   home: /math/functions/functions-in-pieces/
   definition: "Given by different formulas on different stretches of the input."
+- term: "pigeonhole principle"
+  home: /math/discrete-mathematics/counting-arguments/
+  definition: "If there are more things than boxes, some box holds at least two of them. More generally some box holds at least the average, rounded up. If there are fewer things than boxes, the principle says nothing."
 - term: "pivot"
   also: ["pivots"]
   home: /math/linear-algebra/solving-linear-systems/

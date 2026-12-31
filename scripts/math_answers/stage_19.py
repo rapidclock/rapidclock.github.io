@@ -705,3 +705,126 @@ def _(a):
 
     a("paper, bend", all(close(sum(bend(w * x) for x in (1, 1, 1, 1, 1)), sum(bend(w * x) for x in (2, 3))) for w in (-3, -0.5, 0, 0.7, 4)) and sum(bend(x - 1) for x in (1, 1, 1, 1, 1)) == 0 and sum(bend(x - 1) for x in (2, 3)) == 3, says="(e) 5w or 0 for both; with a shift 0 and 3.")
     a("paper, folds", 18 < 188 / 10 < 19 and 100 / 19 > 5 and round((90.0 - 89.4) / 100 * 188) == 1, says="There a single graph is worth more than five percentage points.")
+
+
+# ----- 19.8 counting arguments -----
+def _boxes(prices):
+    """How many baskets cost each amount, the empty one left out."""
+    out = {}
+    for size in range(1, len(prices) + 1):
+        for basket in itertools.combinations(prices, size):
+            out[sum(basket)] = out.get(sum(basket), 0) + 1
+    return out
+
+
+def _faultless(n, count):
+    """Inclusion and exclusion when all faults are alike; the sum after each step."""
+    out, total = [], 0
+    for k in range(n + 1):
+        total += (-1) ** k * math.comb(n, k) * count(k)
+        out.append(total)
+    return out
+
+
+def _moved(n):
+    """Derangements by the two-term rule."""
+    a, b = 1, 0
+    for k in range(2, n + 1):
+        a, b = b, (k - 1) * (a + b)
+    return b if n else a
+
+
+def _dichotomies(points, weights):
+    return 2 * sum(math.comb(points - 1, k) for k in range(weights))
+
+
+def _held(step, total):
+    """The most numbers from 0 to total of which no two are step apart."""
+    return sum((len(range(place, total + 1, step)) + 1) // 2 for place in range(step))
+
+
+def _longest(row, up=True):
+    """For each place the longest rising (or falling) selection that ends there."""
+    best = []
+    for i, x in enumerate(row):
+        best.append(1 + max((best[j] for j in range(i) if (row[j] < x) == up), default=0))
+    return best
+
+
+def _threes(friends):
+    """Groups of three among six in which all or none know each other."""
+    know = {frozenset(p) for p in friends}
+    return sum(sum(frozenset(p) in know for p in itertools.combinations(t, 2)) in (0, 3) for t in itertools.combinations(range(6), 3))
+
+
+@page(S + "counting-arguments/")
+def _(a):
+    tags = [99, 98, 96, 93, 87, 79, 66, 53, 37, 12]
+    boxes = _boxes(tags)
+    top = sum(range(90, 100))
+    a("example", 2**10 - 1 == 1023 and top == 945 and top - 10 + 1 == 936 and sum(boxes.values()) == 1023, says="1,023 baskets do not fit singly into 936 boxes")
+    pairs = sum(sum(x) == sum(y) for n in range(1, 10) for x in itertools.combinations(tags, n) for m in range(n, 11 - n) for y in itertools.combinations([t for t in tags if t not in x], m) if n < m or x < y)
+    a("example", pairs == 60 and (3**10 - 2 * 2**10 + 1) // 2 == 28501, says="There are 60 such pairs in all")
+    a("example", 2**100 > 10**30 and 100 * (10**28 - 1) < 10**30, says="no basket costs more than")
+    eight = [40, 60, 71, 77, 80, 82, 83, 84]
+    a("example", len(_boxes(eight)) == 255 and sum(range(92, 100)) - 9 == 755 and sum(range(91, 100)) - 9 == 846, says="all 255 sums are different")
+    nine = [77, 117, 137, 148, 154, 157, 159, 160, 161]
+    a("example", len(_boxes(nine)) == 511, says="the dearest one is at least 161 euros")
+    sums = list(itertools.accumulate([5, 3, 8, 2, 6, 4, 9]))
+    a("example", sums == [5, 8, 16, 18, 24, 28, 37] and [s % 7 for s in sums] == [5, 1, 2, 4, 3, 0, 2] and 2 + 6 + 4 + 9 == 21, says="the first six trays have 28 rolls, and the last four have 21")
+    a("example", rounds_to(1200000 / 150001, "7.99995") and math.ceil(1200000 / 150001) == 8, says="at least *eight* people")
+    a("example", 240 * 3 // 18 == 40 and 240 * 3 // 20 == 36, says="So there are 720/18 = 40 clubs")
+    steps = [1000, 1000 - 500 - 333 - 200, -33 + 166 + 100 + 66, 299 - 33]
+    a("example", steps[1:] == [-33, 299, 266] and sum(math.gcd(n, 30) == 1 for n in range(1, 1001)) == 266, says="299 − 33 = 266")
+
+    plan = [[(1, 2, 3), (4, 5, 6), (7, 8, 9)], [(1, 4, 7), (2, 5, 8), (3, 6, 9)], [(1, 6, 8), (2, 4, 9), (3, 5, 7)], [(1, 5, 9), (2, 6, 7), (3, 4, 8)]]
+    met = [p for evening in plan for table in evening for p in itertools.combinations(table, 2)]
+    a("example", len(met) == len(set(met)) == 36 and all(sorted(sum(e, ())) == list(range(1, 10)) for e in plan), says="at least 36/9 = 4 evenings are needed")
+    full = lambda n: _faultless(6, lambda k: ((6 - k) / 6) ** n)  # noqa: E731
+    a("example", _all([((5 / 6) ** 12, "0.1122"), (6 * (5 / 6) ** 12, "0.6729")]), says="at most 67 per cent")
+    a("example", _all([(full(12)[1], "0.3271"), (full(12)[2], "0.4427"), (full(12)[3], "0.4378"), (full(12)[-1], "0.4378")]), says="1, then 0.3271, then 0.4427, then 0.4378")
+    a("example", _all([(math.log(120) / math.log(1.2), "26.3"), (full(26)[-1], "0.9480"), (full(27)[-1], "0.9566")]), says="And 27 give 0.9566")
+    rare = [0.198] * 5 + [0.01]
+    lucky = lambda n: sum((-1) ** k * sum((1 - sum(c)) ** n for c in itertools.combinations(rare, k)) for k in range(7))  # noqa: E731
+    a("example", _all([(0.99**27, "0.762"), (5 * 0.802**27, "0.013"), (lucky(27), "0.2339")]) and lucky(298) < 0.95 < lucky(299), says="it would take 299 packets")
+    played = [sum(i + j >= 13 for j in range(1, 13) if j != i) for i in range(1, 13)]
+    a("example", played == [1, 2, 3, 4, 5, 6, 6, 7, 8, 9, 10, 11], says="Only persons 6 and 7 share")
+
+    a(1, 26 * 26 + 1 == 677 and len({frozenset((k, 101 - k)) for k in range(1, 101)}) + 1 == 51 and rounds_to(math.sqrt(2), "1.414") and math.ceil(500 / 8) == 63 and 500 // 8 == 62, says="(a) 677. (b) 51. (c) Four squares with a diagonal of 1.414 m. (d) At least 63, and at most 62.")
+    lifts = [sum((2 * i + j) % 20 == floor for i in range(10) for j in range(6)) for floor in range(20)]
+    a(2, 5 * 12 // 4 == 15 and set(lifts) == {3} and 360 * 5 // 24 == 75 and all(sum(k * math.comb(n, k) for k in range(n + 1)) == n * 2 ** (n - 1) for n in range(1, 12)), says="(a) 15. (b) At least 10. (c) At least 75. (d) Team first or captain first.")
+    parts = [sum(420 // math.prod(c) for c in itertools.combinations((2, 3, 5, 7), k)) for k in range(5)]
+    a(3, parts == [420, 494, 202, 34, 2] and _phi(420) == 96 == 420 - 494 + 202 - 34 + 2 and rounds_to(1000 * 8 / 30, "266.7"), says="(a) 96. (b) The terms of the product are the steps. (c) 420 · ½ · ⅔ · ⅘ · 6/7 = 96.")
+    jobs = sum(len(set(w)) == 3 for w in itertools.product(range(3), repeat=7))
+    a(4, jobs == 1806 == _faultless(3, lambda k: (3 - k) ** 7)[-1] and rounds_to(jobs / 3**7, "0.826") and jobs // 6 == 301 and 7 * 6 * 5 * 3**4 == 17010, says='(a) 1,806. (b) 0.826. (c) 301. (d) The "first job" of a person is not fixed, so most ways are counted several times.')
+    a(5, all(len({x % 7 for x in random.sample(range(1000), 8)}) < 8 for _ in range(200)) and 20 // 6 == 3 and 22 * 3 % 4 == 2 and 0.5 * 2.6 == 1.3, says="(a) True. (b) False. (c) True. (d) False. (e) True. (f) False.")
+    a(6, _all([(math.comb(200000, 2) / 2**32, "4.7"), (math.log2(math.comb(10**9, 2) * 10**6), "78.7")]) and close(math.comb(200000, 2) / 2**128, 5.9e-29, rel=0.01) and close(4.7 / 2**96, 5.9e-29, rel=0.01), says="(a) More photos than fingerprints; but existing is not meeting. (b) About 4.7. (c) $$5.9\\cdot10^{-29}$$. (d) 79 bits. (e) When somebody looks for collisions on purpose.")
+    good = sum(all(q // 2 != i // 2 for i, q in enumerate(p)) for p in itertools.permutations(range(6)))
+    rooks = [1, 12, 54, 112, 108, 48, 8]
+    so_far = list(itertools.accumulate((-1) ** k * r * math.factorial(6 - k) for k, r in enumerate(rooks)))
+    a(7, good == 80 and so_far == [720, -720, 576, -96, 120, 72, 80] and 720 / good == 9, says="(a) Three blocks of 2 by 2. (b) 80. (c) 9. (d) The As draw the Bs, the Bs draw the As, and the Cs are left with themselves.")
+    lacks = [set(range(1, 61)), set(range(61, 111)), set(range(111, 151)), set(range(151, 181))]
+    a(8, 200 - len(set().union(*lacks)) == 20 and [len(s) / 2 for s in lacks] == [30, 25, 20, 15] and rounds_to(0.7 * 0.75 * 0.8 * 0.85, "0.357") and 0.7 * 200 == 140, says="(a) 20. (b) Lay the lacks one after the other. (c) 140. (d) Independence; hardly. (e) Nothing.")
+    even = math.comb(50, 20) / math.comb(60, 30)
+    a(9, _all([(500 / 512, "0.977"), (even, "0.000399"), (1000 * even, "0.40"), (600 / 512, "1.17"), (1200 * even, "0.48")]) and math.ceil(512 / 12) == 43, says="(a) 1/512. (b) 0.977, so a plan without a bad list exists. (c) Toss and check, at most about 43 times on average. (d) Yes, 0.40. (e) Coins say nothing, equal shifts give 0.48.")
+    days = [1] * 13 + [2] + [1] * 15 + [15]
+    totals = [0, *itertools.accumulate(days)]
+    a(10, len(days) == 30 and totals[-1] == 45 and not any(y - x == 31 for x in totals for y in totals) and [k for k in range(1, 46) if _held(k, 45) < 31] == list(range(1, 31)) and _held(15, 45) == 30, says="(a) 60 numbers up to 59. (b) It is silent. (c) At most two, so at most 30 in all, but there are 31. (d) It can be avoided.")
+    lines = list(itertools.combinations(range(6), 2))
+    fewest = min(_threes([p for i, p in enumerate(lines) if code >> i & 1]) for code in range(1, 2**15, 2))
+    a(11, fewest == 2 == _threes([(0, 1), (0, 2), (1, 2), (3, 4), (3, 5), (4, 5)]) and max(r * (5 - r) for r in range(6)) == 6, says="(a) At least three of the five on one side. (b) The ring of five. (c) At most 36 corners, two for each mixed three, so at most 18 mixed. (d) Two groups of three.")
+    kept = [sum(sum(q == i for i, q in enumerate(p)) == j for p in itertools.permutations(range(5))) for j in range(6)]
+    a(12, [_moved(n) for n in range(1, 9)] == [0, 1, 2, 9, 44, 265, 1854, 14833] and kept == [math.comb(5, j) * _moved(5 - j) for j in range(6)] == [44, 45, 20, 10, 0, 1], says="(a) Exchange or not. (b) 0, 1, 2, 9, 44, 265, 1,854, 14,833. (c) $$\\tbinom nj D(n-j)$$, chance about $$e^{-1}/j!$$. (d) One.")
+    a(12, _all([(math.exp(-1), "0.368"), (math.exp(-1) / 2, "0.184"), (math.exp(-1) / 6, "0.061")]), says="0.368 for none, 0.368 for one, 0.184 for two, 0.061 for three")
+    books, stuck = [24, 17, 30, 21, 19, 27, 15, 22, 32, 20], [3, 2, 1, 6, 5, 4, 9, 8, 7]
+    labels = list(zip(_longest(stuck), _longest(stuck, False)))
+    a(13, max(_longest(books)) == max(_longest(books, False)) == 4 and set(labels) == set(itertools.product((1, 2, 3), repeat=2)), says="(a) 17, 21, 27, 32. (b) The right one of two has a larger first or a larger second number. (c) Ten books, nine pairs; 3, 2, 1, 6, 5, 4, 9, 8, 7. (d) Eleven rising or eleven falling are always there, so they are no sign of a trend.")
+
+    table = [[_dichotomies(n, d) for d in (1, 2, 3, 4)] for n in range(1, 7)]
+    a("example", table == [[2, 2, 2, 2], [2, 4, 4, 4], [2, 6, 8, 8], [2, 8, 14, 16], [2, 10, 22, 30], [2, 12, 32, 52]], says="| 6 | 2 | 12 | 32 | 52 |")
+    learn = lambda n, d: _dichotomies(n, d) / 2**n  # noqa: E731
+    a("example", all(learn(2 * d, d) == 0.5 for d in range(1, 30)) and rounds_to(learn(150, 100), "0.99998") and close(learn(300, 100), 2.6e-9, rel=0.02) and _all([(math.sqrt(149) / 2, "6.1"), (math.sqrt(299) / 2, "8.6")]), says="150: worth nothing, 300: remarkable")
+    a("example", Fraction(_dichotomies(10, 2), _dichotomies(10, 3)) == Fraction(5, 23) and rounds_to(5 / 23, "0.217"), says="That is 5/23 = 0.217")
+    held = lambda n, d: 2 * n * _dichotomies(n - 1, d - 1) / _dichotomies(n, d)  # noqa: E731
+    a("example", all(held(n, 2) == 2 for n in range(2, 60)) and all(close(held(10**5, d), 2 * (d - 1), rel=1e-3) for d in (3, 5, 9)) and close(held(4000, 1000) / 2000, 1, rel=0.01), says="in general to 2(d − 1)")
+    a("example", _dichotomies(5, 5) == _dichotomies(5, 6) == 32, says="It should be C(5, 6)")

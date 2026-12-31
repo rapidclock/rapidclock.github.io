@@ -3150,6 +3150,82 @@ function plough(p) {
 /* end of plough */
 /* end of plough */
 
+function baskets(p) {
+  const n = Math.round(num(p.things, 10, 3, 13));
+  const top = [30, 99, 500].includes(Number(p.top)) ? Number(p.top) : 99;
+  const draw = Math.round(num(p.draw, 1, 1, 40));
+  const least = 10;
+  let seed = draw * 7919 + n * 104729 + top;
+  const next = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  for (let i = 0; i < 5; i++) next();
+  let tags = [];
+  if (draw === 1 && n === 10 && top === 99) tags = [99, 98, 96, 93, 87, 79, 66, 53, 37, 12];
+  for (let tries = 0; tags.length < n && tries < 5000; tries++) {
+    const price = least + Math.floor(next() * (top - least + 1));
+    if (!tags.includes(price)) tags.push(price);
+  }
+  tags.sort((a, b) => b - a);
+  const total = tags.reduce((a, b) => a + b, 0);
+  const box = new Array(total + 1).fill(0);
+  const first = new Array(total + 1).fill(0);
+  let pair = null;
+  for (let mask = 1; mask < 1 << n; mask++) {
+    let cost = 0;
+    for (let i = 0; i < n; i++) if (mask & (1 << i)) cost += tags[i];
+    if (box[cost] && (!pair || cost < pair.cost)) pair = { cost, a: first[cost], b: mask };
+    if (!box[cost]) first[cost] = mask;
+    box[cost]++;
+  }
+  const many = 2 ** n - 1;
+  const amounts = n * top - (n * (n - 1)) / 2 - least + 1;
+  const sure = many > amounts;
+  const fullest = Math.max(...box);
+  const list = (mask) => tags.filter((_, i) => mask & (1 << i)).join(" + ");
+  let sum = "";
+  if (pair) {
+    const both = pair.a & pair.b;
+    const cost = tags.reduce((s, t, i) => s + (pair.a & ~both & (1 << i) ? t : 0), 0);
+    sum = [list(pair.a & ~both), list(pair.b & ~both)].sort((a, b) => a.length - b.length).join(" = ");
+    pair.cost = cost;
+  }
+  const [x0, x1, base] = [36, 552, 340];
+  const X = (c) => x0 + ((x1 - x0) * c) / total;
+  const unit = Math.min(70, 236 / fullest);
+  const prims = [];
+  const say = (id, x, y, text, size, state, anchor = "middle") => prims.push({ k: "text", id, x, y, text, size, anchor, state });
+  const columns = new Map();
+  for (let c = 1; c <= total; c++) {
+    if (!box[c]) continue;
+    const x = Math.round(X(c));
+    if (!columns.has(x) || columns.get(x) < box[c]) columns.set(x, box[c]);
+  }
+  const wide = Math.max(1.2, Math.min(5, ((x1 - x0) / total) * 0.7));
+  for (const [x, h] of columns) prims.push({ k: "path", id: `bar${x}`, points: [[x, base], [x, base - unit * h]], state: h > 1 ? "path" : "ink", width: h > 1 ? wide : 1.2 });
+  if (pair) prims.push({ k: "path", id: "pair", points: [[X(pair.cost), base], [X(pair.cost), base - unit * box[pair.cost]]], state: "active", width: wide + 2.5 });
+  prims.push({ k: "path", id: "floor", points: [[x0 - 8, base], [x1 + 8, base]], state: "ink", width: 1.6 });
+  for (const h of fullest > 3 ? [1, Math.ceil(fullest / 2), fullest] : [1, 2, 3].filter((v) => v <= fullest)) {
+    prims.push({ k: "path", id: `level${h}`, points: [[x0 - 8, base - unit * h], [x0 - 2, base - unit * h]], state: "ink", width: 1.4 });
+    say(`count${h}`, x0 - 18, base - unit * h, String(h), 13, "ink");
+  }
+  say("low", x0, base + 20, "0", 13, "ink");
+  say("high", x1, base + 20, `${total} euros`, 13, "ink", "end");
+  say("axis", (x0 + x1) / 2, base + 42, "what the basket costs", 14, "ink");
+  say("tags", 290, 28, tags.join("  "), n > 11 ? 14 : 16, "ink");
+  say("found", 290, 56, pair ? sum : "all baskets cost different amounts", sum.length > 52 ? 13 : 15, pair ? "active" : "done");
+  return {
+    prims,
+    caption: sure ? `${many} baskets, but only ${amounts} possible amounts. Two baskets must cost the same, whatever the prices are.` : `${many} baskets and ${amounts} possible amounts. The count decides nothing here. ${pair ? "With these prices two are equal all the same." : "With these prices all are different."}`,
+    panels: [
+      { label: "baskets", value: String(many) },
+      { label: "possible amounts", value: String(amounts) },
+      { label: "fullest box", value: String(fullest) },
+      { label: "decided by counting?", value: sure ? "yes, always a pair" : "no" },
+    ],
+  };
+}
+/* end of baskets */
+/* end of baskets */
+
 /* The series of q^n / n^p, added up in blocks of 1, 2, 4, 8, ... terms. */
 function doubling(p) {
   const power = Math.round(num(p.power, 1, 0, 2.5) * 10) / 10;
@@ -9623,6 +9699,16 @@ const FAMILIES = {
       slider("step", "lines driven", 0, 14, 1, 0),
     ],
     build: plough,
+  },
+  baskets: {
+    own: true,
+    title: "Baskets in boxes",
+    fields: [
+      { name: "top", label: "dearest price allowed", type: "select", value: "99", options: [{ value: "30", label: "30 euros" }, { value: "99", label: "99 euros" }, { value: "500", label: "500 euros" }] },
+      slider("things", "things on the stall", 3, 13, 1, 10),
+      slider("draw", "draw of prices", 1, 40, 1, 1),
+    ],
+    build: baskets,
   },
   columns: {
     title: "An area between two staircases",
