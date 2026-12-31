@@ -587,3 +587,115 @@ def _(a):
     times = dict(zip("ABCDEFG", (0, 49 / 18, 31 / 6, 19 / 3, 17 / 3, 23 / 6, 0)))
     a(21, all(close(times[k], 1 + (moves[k][0] * times[near(k)[0]] + moves[k][1] * times[near(k)[1]]) / sum(moves[k])) for k in "BCDEF") and rounds_to(sum(still["D"]) / 6, "4.67") and _all([(times["B"], "2.72"), (times["C"], "5.17"), (times["D"], "6.33"), (times["E"], "5.67"), (times["F"], "3.83")]) and all(i * (6 - i) == 1 + ((i - 1) * (7 - i) + (i + 1) * (5 - i)) / 2 for i in range(1, 6)), says="(a) T = 1 + mean of the neighbours, 0 at the ends. (b) Towards 1 + next number; towards the counted throws. (c) 4.67. (d) 2.72, 5.17, 6.33, 5.67, 3.83. (e) It holds for every evening.")
     a(22, close(1 - 0.1 * (3 - root) / 2, 0.93660, abs_=1e-5) and 15 * 0.4**2 - 6 * 0.4 < 1e-9, says="(a) and (b) The sheet and the report above. (c) Cross out every word about motives.")
+
+
+# ----- 20.7 a first reproduction alone -----
+_PLACES = "abcdefghi"
+_L_ON, _T_ON = frozenset("adghi"), frozenset("abceh")
+
+
+def _mark(picture, who):
+    return 1 if who in picture else -1
+
+
+def _card(i, j, pictures=(_L_ON, _T_ON)):
+    """Hopfield's recipe (2) for sets of lit lanterns."""
+    return 0 if i == j else sum(_mark(s, i) * _mark(s, j) for s in pictures)
+
+
+def _sees(lit, i):
+    return sum(_card(i, j) for j in lit)
+
+
+def _quarrel(lit):
+    """The energy (7): minus the sum of the entries over all lit pairs."""
+    return -sum(_card(i, j) for i, j in itertools.combinations(sorted(lit), 2))
+
+
+def _calm(lit):
+    return all(_sees(lit, i) >= 0 if i in lit else _sees(lit, i) <= 0 for i in _PLACES)
+
+
+def _endings(lit):
+    """All states of rest that the hill can reach, one person at a time."""
+    seen, todo, out = {lit}, [lit], set()
+    while todo:
+        now = todo.pop()
+        moves = {now | {i} for i in _PLACES if _sees(now, i) > 0} | {now - {i} for i in _PLACES if _sees(now, i) < 0}
+        moves -= {now}
+        if not moves:
+            out.add(now)
+        todo += [m for m in moves if m not in seen]
+        seen |= moves
+    return out
+
+
+def _beyond(z):
+    """Area under the bell curve to the right of z."""
+    return math.erfc(z / math.sqrt(2)) / 2
+
+
+def _bits(p):
+    return -p * math.log2(p) - (1 - p) * math.log2(1 - p)
+
+
+@page("/math/reading-papers/first-reproduction-alone/")
+def _(a):
+    kinds = {"0.0091": "calculated", "0.40": "calculated", "0.6": "counted", "2": "calculated", "root 2/pi": "calculated", "85": "counted"}
+    a(1, [k for k, v in kinds.items() if v == "counted"] == ["0.6", "85"], says='(a) M, M, M, P, S; "sufficient", "severe". (b) Pencil: 0.0091, 0.40, 2, √(2/π), N(N/8), 50 ± 5. Experiment: 0.6, 85 per cent. (c) 0.40 and 0.6. (d) The two calculated numbers, and the reason for the difference.')
+    negative = tuple(frozenset(_PLACES) - s for s in (_L_ON, _T_ON))
+    a(2, all(_card(i, j) == _card(i, j, negative) for i in _PLACES for j in _PLACES), says="(a) The table. (b) +1 and −1; friend: mostly equal. (c) Nothing is said; we leave the lantern as it is. (d) $$H_i^{s'}$$. (e) No difference.")
+    entries = {_card(i, j) for i in _PLACES for j in _PLACES if i != j}
+    standing = {i: _sees(_L_ON, i) for i in _PLACES}
+    a(3, entries == {-2, 0, 2} and [standing[i] for i in "ahfdgibce"] == [2, 2, -4, 4, 4, 4, -6, -6, -6] and _calm(_L_ON) and _calm(_T_ON) and rounds_to(sum(map(abs, standing.values())) / 9, "4.2"), says="(a) Groups a h, f, d g i, b c e; T is 2, −2 or 0. (b) Two groups, each with two hostile sides. (c) All signs are right; both pictures are at rest. (d) ±4.5; right on average, with deviations up to 2.5.")
+    rest = [s for k in range(10) for s in map(frozenset, itertools.combinations(_PLACES, k)) if _calm(s)]
+    middle = frozenset("adeh")
+    a(4, _endings(frozenset("dhi")) == {_L_ON} and len(middle ^ _L_ON) == len(middle ^ _T_ON) == 3 and _endings(middle) == {_L_ON, _T_ON} and len(rest) == 9, says="(a) At the first look all errors vanish, in any order. (b) 3 and 3; L or T, depending on whether e or d looks first. (c) Nine; two wanted, two negatives, five others. (d) In (b).")
+    way = [_quarrel(frozenset(s)) for s in ("adeh", "aeh", "abeh", "abceh")]
+    a(5, [_quarrel(s) for s in (_L_ON, _T_ON, *negative, frozenset(), middle)] == [-8, -8, -6, -6, 0, 0] and way == [0, -2, -4, -8], says="(a) The sum of T over lit pairs, with a minus: −8, −8, −6, −6, 0, 0. (b) Two equal halves, thanks to the symmetry. (c) By the size of the sum, at least 1. (d) Finitely many states, none twice; at most 4. (e) 0, −2, −4, −8.")
+    # Follower and contrarian: in every state exactly one of the two is unhappy.
+    want = lambda v: (v[1], 1 - v[0])  # noqa: E731
+    pairs = list(itertools.product((0, 1), repeat=2))
+    swap = lambda v: (v[1], v[0])  # noqa: E731
+    a(6, all(sum(x != y for x, y in zip(v, want(v))) == 1 for v in pairs) and swap(swap((1, 0))) == (1, 0) != swap((1, 0)) and -1 + 0.5 + 0.5 == 0, says="(a) 1 imitates, 2 contradicts; a circle of four states. (b) One after the other: rest; at once: endless swapping. (c) The symmetry; one change at a time. (d) + Σ U V. (e) The term with $$T_{ij}$$ is negative, that with $$T_{ji}$$ has mean 0; E falls on average.")
+    m = sum(_mark(_T_ON, j) for j in _L_ON)
+    lit = {i: 5 - 2 + _mark(_T_ON, i) * m for i in "ad"}
+    dark = {i: -5 + _mark(_T_ON, i) * m for i in "fb"}
+    a(7, m == -1 and all(standing[i] == v for i, v in {**lit, **dark}.items()) and math.sqrt(100 / 4) == 5, says="(a) Agreement minus disagreement among the lit lanterns; K = 50 ± 5. (b) 0; from −K to K. (c) As shown. (d) 2, 4, −4, −6. (e) Coin throws: 50, with standard deviation 5.")
+    a(8, _all([(math.sqrt((n - 1) * 50), v) for n, v in ((5, "14.1"), (10, "21.2"), (15, "26.5"))]) and 9 * 50 == 450, says="(a) (n − 1)K signs, each with variance 1. (b) 14.1, 21.2, 26.5. (c) Eq. 3. (d) √(N/(2(n − 1))); it depends on n/N. (e) Central limit theorem; 450.")
+    first = lambda n, N=100: _beyond(math.sqrt(N / (2 * (n - 1))))  # noqa: E731
+    a(9, _all([(first(5), "0.0002"), (first(10), "0.0092"), (first(15), "0.029"), (_beyond(2.36), "0.0091"), (100 * first(5), "0.02"), (100 * first(15), "2.9"), ((1 - first(5)) ** 100, "0.98"), ((1 - first(10)) ** 100, "0.40"), ((1 - first(15)) ** 100, "0.05")]), says="(a) The area beyond z = √(N/(2(n − 1))). (b) 0.0002, 0.0092, 0.029; the author took z = 2.36. (c) Independence, then the exponential. (d) 0.02 and 0.98; 2.9 and 0.05. (e) One wrong command in 110, so almost one per picture.")
+    ten = (26.0, 3.5, 1.6, 0.8, 0.4, 0.5, 1.4, 2.1, 2.5, 2.1)
+    fifteen = (19.1, 3.2, 5.7, 3.2, 1.7, 1.5, 7.3, 19.2, 14.4, 3.3)
+    whole = lambda bars, many: [round(many * b / sum(bars)) for b in bars]  # noqa: E731
+    few = sum(math.exp(-2.94) * 2.94**k / math.factorial(k) for k in range(5))
+    a(10, _all([(ten[0] / sum(ten), "0.64"), (fifteen[0] / sum(fifteen), "0.24"), (11.2 / sum(ten), "0.27"), (few, "0.83"), (18 / 45, "0.40")]) and sum(whole(ten, 100)) == 100 and sum(whole(fifteen, 45)) == 45 and sum(whole(fifteen, 45)[:4]) == 18, says='(a) 0.64, which fits "0.6"; 0.24 for n = 15. (b) The label 0.2 stands at 0.27. (c) 100 and 45. (d) Because E falls, a left picture never returns; not bad luck. (e) 0.40; the formula would have promised 83 per cent, because it does not know that errors pull others along.')
+    heaps = [math.exp(-100 * _beyond(50 / s)) for s in (15.4, 20.4, 26.3)]
+    a(11, _all(list(zip(heaps, ("0.94", "0.49", "0.06"))) + [(sum(heaps) / 3, "0.50"), ((0.08 + 0.55 + 1.95) / 3, "0.86"), (math.exp(-0.86), "0.42")]), says="(a) Different signs, the same nine overlaps. (b) √Σm². (c) 0.94, 0.49, 0.06; mean 0.50. (d) Jensen: $$e^{-x}$$ is bent upwards. (e) Lumps: same number, more rolls without any.")
+    calm, storm = (4, -6, 2, 8, -4, 0, 6, -2, 6), (-12, 10, 4, -8, 14, 6, -10, 2, 8)
+    sums = [sum(s * o for s, o in zip(signs, storm)) for signs in itertools.product((-1, 1), repeat=9)]
+    size = lambda row: math.sqrt(sum(o * o for o in row))  # noqa: E731
+    a(12, sum(map(abs, calm)) == 38 < 50 - 10 and sum(s > 50 for s in sums) == 13 and _all([(13 / 512, "0.025"), (_beyond(50 / size(storm)), "0.032"), (_beyond(50 / size(calm)), "0.0003")]), says="(a) 38; no wrong command is possible; the bell says 0.0003. (b) If the sizes of all overlaps add up to less than K − n. (c) 13 of 512, so 0.025, against 0.032. (d) For one picture only nine coins count, and in the tail nine are not enough. (e) Upwards.")
+    room = lambda N, z: 1 + N / (2 * z * z)  # noqa: E731
+    a(13, _all([(1000 * first(100, 1000), "12"), (10000 * first(1000, 10000), "126"), (room(1000, 3.115), "53"), (room(10000, 3.74), "358"), (1000 / (4 * math.log(1000)), "36"), (10000 / (4 * math.log(10000)), "271"), (1000 * _beyond(3.115), "0.92"), (10000 * _beyond(3.74), "0.92")]), says="(a) The table: 0.92, 12, 126 errors. (b) Nearly, up to a small share. (c) 53 and 358, so 5.3 and 3.6 per cent. (d) Yes: 36 and 271, the same size and the same fall.")
+    signs = lambda n: _beyond(math.sqrt(100 / (n - 1)))  # noqa: E731
+    a(14, close(signs(19), first(10)) and _all([((1 - signs(n)) ** 100, v) for n, v in ((10, "0.96"), (15, "0.69"), (19, "0.40"))]), says="(a) N, √((n − 1)N), z = √(N/(n − 1)). (b) n − 1 doubles; n = 19. (c) Half the sum of the card. (d) 0.96, 0.69, 0.40. (e) 18 shared numbers instead of nine, so fewer lumps.")
+    delta = 1 / math.sqrt(2 * math.pi * 9)
+    a(15, close(delta * math.sqrt(200), math.sqrt(100 / 18) * math.sqrt(2 / math.pi)) and _all([(0.5 + delta, "0.63"), (1 + 11 * 2 / math.pi, "8"), (1 + 8 * math.pi / 2, "13.6")]), says="(a) ½ + 1/√(2π(n − 1)). (b) Yes: √(N/(π(n − 1))) against √(N/(2(n − 1))). (c) n = 8 instead of 9, or 13.6 instead of 12. (d) The entries are mostly noise.")
+    a(16, close(0.5 / math.sqrt(0.5), math.sqrt(0.5)) and rounds_to(_beyond(2.5), "0.0062") and Fraction(4, 9) / 4 == Fraction(1, 9) and rounds_to(500 / 9, "56"), says="(a) ½ against 1/√2. (b) √(1 − f). (c) 0.0062. (d) 56 per cent. (e) The signal-to-noise ratio decreases. (f) The falling energy; it is only observed.")
+    both = lambda n: _beyond(math.sqrt(100 / (n - 1) * 2 / math.pi))  # noqa: E731
+    held = lambda n: 100 * n * (1 - _bits(both(n)))  # noqa: E731
+    a(17, 100 * 99 // 2 == 4950 and _all([(both(13), "0.0106"), (held(13) / 10, "119"), (held(15), "1318"), (held(20), "1576")]), says="(a) One sign for each pair. (b) 0.0106. (c) 1,190 bits, against 1,250. (d) Not at the first look: 1,318 and 1,576; only after the hill has come to rest.")
+    ball = sum(math.comb(30, k) for k in range(6))
+    near = lambda k: 1 - (1 - 2 * sum(math.comb(30, j) for j in range(k + 1)) / 2**30) ** 5  # noqa: E731
+    a(18, ball == 174437 and _all([(100 * 10 * ball / 2**30, "0.16"), (near(10), "0.41"), (near(11), "0.67")]), says="(a) The negatives count too; 1/10. (b) 174,437; 0.16 per cent. (c) Different events, no contradiction. (d) Possible for some hills, not on average.")
+    rows = [[2 * int(c) - 1 for c in p] for p in ("010101", "101001", "111101")]
+    looks = lambda v: [sum(v[j] * sum(r[i] * r[j] for r in rows) for j in range(6) if j != i) for i in range(6)]  # noqa: E731
+    a(19, looks([0, 1, 0, 1, 0, 1]) == [-1, 4, -1, 4, -5, 2] and looks([1, 0, 1, 0, 1, 0])[4] == -2, says="(a) Both sides turn their sign. (b) At the sum of the card. (c) −5 is right, −2 is wrong for a lit lantern. (d) 0 and 1. (e) Name both rules, try both, report both.")
+    # Ivo follows Runa, Runa follows Carsten, Carsten contradicts Ivo: no state suits all three.
+    a(20, not any(i == r and r == c and c != i for i, r, c in itertools.product((0, 1), repeat=3)), says="(a) Yes. (b) At most 60. (c) Not necessarily. (d) It can go on for ever. (e) It never comes to rest.")
+    trains = 0.8 * (0.3 / 40) ** 2 + 0.2 * (3.8 / 40) ** 2
+    a(21, close(0.8 * 0.3 + 0.2 * 3.8, 1) and _all([(math.exp(-1), "0.37"), (0.8 * math.exp(-0.3) + 0.2 * math.exp(-3.8), "0.60"), (0.025**2, "0.0006"), (trains, "0.0019"), (1 / trains / 10, "54")]), says="(a) $$e^{-1}$$, with independent trains. (b) For instance 80 per cent of the days with 0.3 and 20 per cent with 3.8. (c) 0.0006 against 0.0019. (d) The numbers of the single days.")
+    wrong = sum(math.comb(100, k) for k in range(26)) / 2**100
+    a(22, 10 * 100 == 1000 and rounds_to(4950 * math.log2(11) / 1000, "17") and rounds_to(1e7 * wrong, "2.8") and 30000 < 0.01 / wrong < 40000, says="(a) 1,000 against about 17,000 bits. (b) 3 in 10 million. (c) About 30,000. (d) No reader, no centre, soft failure. (e) None.")
+    a(23, rounds_to(first(10), "0.0092") and rounds_to(11.2 / sum(ten), "0.27"), says="Reproduced: 0.0091, the falling energy, three factors, 0.6. Not derivable as printed: 0.40. Not confirmed: 85 per cent. Open: Figure 2 for n = 15.")

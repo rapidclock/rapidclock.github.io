@@ -529,6 +529,9 @@
   also: ["constraints"]
   home: /math/differential-calculus/optimisation-from-words/
   definition: "An equation or a limit that ties the free quantities of a problem together, such as a volume that a can must hold. Each equation of this kind lets you remove one letter before you differentiate."
+- term: "content-addressable memory"
+  home: /math/reading-papers/first-reproduction-alone/
+  definition: "A memory from which one gets an entry back by showing a part of it, and not by giving its number or place."
 - term: "continued fraction"
   also: ["continued fractions"]
   home: /math/discrete-mathematics/divisibility-and-euclid/
@@ -1267,6 +1270,9 @@
   also: ["half-lives"]
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
   definition: "The time in which something with exponential decay becomes half as large. It is the same at every stage."
+- term: "Hamming distance"
+  home: /math/reading-papers/first-reproduction-alone/
+  definition: "The number of places in which two rows of the same length differ."
 - term: "harmonic"
   also: ["harmonics"]
   auto: false
@@ -1325,6 +1331,9 @@
   also: ["homogeneous systems"]
   home: /math/linear-algebra/solving-linear-systems/
   definition: "A system Ax = 0 with zeros on the right. It always has the solution 0; its other solutions are the changes that the machine A does not notice."
+- term: "Hopfield network"
+  home: /math/reading-papers/first-reproduction-alone/
+  definition: "Many units with two states, each of which follows the weighted majority of the others. With symmetric weights an energy falls at every change, and the network comes to rest in stored patterns."
 - term: "hyperbola"
   also: ["hyperbolas"]
   home: /math/advanced-algebra/conic-sections/
@@ -2063,6 +2072,10 @@
 - term: "overfitting"
   home: /math/linear-algebra/orthogonality-and-least-squares/
   definition: "When a model follows the accidents of its data as if they were the rule. The errors on the data it has seen are small, those on new data are large."
+- term: "overlap"
+  auto: false
+  home: /math/reading-papers/first-reproduction-alone/
+  definition: "How well two pictures agree: the number of places where they are the same, minus the number where they differ, counted over the places that matter."
 - term: "overrelaxation"
   home: /math/vector-calculus/paper-lab/
   definition: "In solving by rounds: do not only go to the value that the equation demands, but a certain factor beyond it. With a well chosen factor far fewer rounds are needed."
@@ -2651,6 +2664,9 @@
   also: ["sigmoids"]
   home: /math/differential-calculus/exponentials-and-logarithms/
   definition: "The function 1 ÷ (1 + e⁻ˣ), which turns any number into a number between 0 and 1. Its slope is the value times one minus the value, and never more than a quarter."
+- term: "signal-to-noise ratio"
+  home: /math/reading-papers/first-reproduction-alone/
+  definition: "The size of what one wants to notice, divided by the scatter of everything else. It says by how many standard deviations a disturbance must be too large to spoil the result."
 - term: "similar"
   auto: false
   home: /math/linear-algebra/change-of-basis/

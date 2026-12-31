@@ -1297,3 +1297,204 @@ def _():
         f.text(66, Y(a), f"{letter} {a}", "ink", 13, "end")
         f.text(226, Y(b), f"{letter} {b}", "ink", 13, "start")
     return f
+
+
+# -- 20.7 a first reproduction alone -----------------------------------------
+_L_LIT, _T_LIT = set("adghi"), set("abceh")
+
+
+def _hill(f, x, y, s, lit, names=True, wrong=()):
+    """Nine lanterns in three rows, a to i; lit ones are filled, wrong ones get a ring."""
+    for k, who in enumerate("abcdefghi"):
+        cx, cy = x + (k % 3) * s, y + (k // 3) * s
+        if who in lit:
+            f.dot(cx, cy, "path", 10)
+        else:
+            f.circle(cx, cy, 10, "muted", None, 1.6)
+        if who in wrong:
+            f.circle(cx, cy, 15, "warn", None, 2.4)
+        if names:
+            f.text(cx + 14, cy + 12, who, "ink", 13)
+
+
+@figure("hf-hill")
+def _():
+    f = Fig(342, 178, "Three panels. The first shows nine lanterns in three rows; a, d, g, h and i are lit and form an L. The second shows the same nine places with a, b, c, e and h lit, a T. The third is a card for person d with the friends g and i, the foes b, c and e, and the rule: light if friends exceed foes, cover if foes exceed friends.")
+    _hill(f, 16, 46, 29, _L_LIT)
+    _hill(f, 120, 46, 29, _T_LIT)
+    f.text(48, 142, "picture L", "ink", 14)
+    f.text(152, 142, "picture T", "ink", 14)
+    f.rect(212, 22, 124, 122, "ink", None, 1.8)
+    f.text(274, 38, "d", "ink", 15, bold=True)
+    f.text(220, 60, "friends", "ink", 13, "start")
+    f.text(328, 60, "g i", "done", 14, "end", True)
+    f.text(220, 80, "foes", "ink", 13, "start")
+    f.text(328, 80, "b c e", "warn", 14, "end", True)
+    f.line(220, 94, 328, 94, "muted", 1.4)
+    f.text(220, 110, "more friends:", "ink", 12, "start")
+    f.text(328, 110, "light", "ink", 12, "end")
+    f.text(220, 128, "more foes:", "ink", 12, "start")
+    f.text(328, 128, "dark", "ink", 12, "end")
+    f.text(274, 162, "card of d", "ink", 14)
+    return f
+
+
+@figure("hf-groups")
+def _():
+    f = Fig(292, 190, "Two groups. On the left a and h joined by a full line, with a dashed line from each to f. On the right d, g and i joined by full lines, b, c and e joined by full lines, and dashed lines from each of the first three to each of the other three.")
+    left = {"a": (34, 58), "h": (34, 128), "f": (102, 93)}
+    right = {"d": (166, 40), "g": (150, 93), "i": (166, 146), "b": (256, 40), "c": (272, 93), "e": (256, 146)}
+    f.line(*left["a"], *left["h"], "done", 4)
+    for who in "ah":
+        f.line(*left[who], *left["f"], "warn", 2.2, True)
+    for side in ("dgi", "bce"):
+        for k in range(3):
+            f.line(*right[side[k]], *right[side[(k + 1) % 3]], "done", 4)
+    for one in "dgi":
+        for two in "bce":
+            f.line(*right[one], *right[two], "warn", 1.8, True)
+    for spot in (left, right):
+        for who, (x, y) in spot.items():
+            f.circle(x, y, 14, "ink", "path", 1.8)
+            f.text(x, y, who, "ink", 15, bold=True)
+    f.text(68, 178, "first group", "ink", 14)
+    f.text(211, 178, "second group", "ink", 14)
+    return f
+
+
+@figure("hf-choice")
+def _():
+    f = Fig(292, 262, "At the top nine lanterns with a, d, e and h lit. Two arrows lead down. The left one, for e looking first, ends at the L. The right one, for d looking first, ends at the T.")
+    _hill(f, 112, 28, 30, set("adeh"), False)
+    f.text(146, 118, "a, d, e, h", "ink", 13)
+    f.line(112, 122, 70, 160, "active", 2.6, False, True)
+    f.line(180, 122, 222, 160, "active", 2.6, False, True)
+    f.text(40, 134, "e first", "ink", 14)
+    f.text(252, 134, "d first", "ink", 14)
+    _hill(f, 32, 178, 30, _L_LIT, False)
+    _hill(f, 200, 178, 30, _T_LIT, False)
+    return f
+
+
+@figure("hf-energy")
+def _():
+    f = Fig(292, 212, "Two staircases that begin at the middle at height 0. To the right they go down to minus 2 when d covers, minus 4 when b lights and minus 8 when c lights, the T. To the left to minus 2 when e covers, minus 4 when g lights and minus 8 when i lights, the L.")
+    Y = lambda e: 26 - 17.5 * e
+    for e in (0, -2, -4, -8):
+        f.line(28, Y(e), 284, Y(e), "muted", 1)
+        f.text(22, Y(e), str(e).replace("-", "−"), "ink", 13, "end")
+    f.text(14, 10, "E", "ink", 14, bold=True)
+    for sign, who in ((1, "dbc"), (-1, "egi")):
+        x, e = 156, 0
+        for k, (person, low) in enumerate(zip(who, (-2, -4, -8))):
+            x2 = x + sign * (22 if k == 0 else 34)
+            f.line(x, Y(e), x2, Y(e), "path", 3.4)
+            f.line(x2, Y(e), x2, Y(low) - 1, "active", 2.6, False, True)
+            f.text(x2 + sign * 10, (Y(e) + Y(low)) / 2, person, "ink", 14, bold=True)
+            x, e = x2, low
+        f.line(x, Y(-8), x + sign * 26, Y(-8), "path", 3.4)
+        f.text(x + sign * 13, Y(-8) + 17, "T" if sign > 0 else "L", "ink", 16, bold=True)
+    f.dot(156, Y(0), "ink", 5)
+    return f
+
+
+def _bell(x, s):
+    return math.exp(-x * x / (2 * s * s)) / (s * math.sqrt(2 * math.pi))
+
+
+@figure("hf-bell")
+def _():
+    f = Fig(292, 214, "Three bell curves around 0 with standard deviations 14, 21 and 27. A vertical line stands at 50. To the right of it the narrow curve has no visible area, the middle one a little, the wide one clearly more.")
+    X = lambda v: 146 + 1.36 * v
+    Y = lambda p: 168 - 5000 * p
+    f.line(6, 168, 286, 168, "ink", 1.6)
+    for n, s, colour in ((5, 14.14, "done"), (10, 21.21, "path"), (15, 26.46, "warn")):
+        tail = [(X(v), Y(_bell(v, s))) for v in range(50, 101, 2)]
+        f.poly([(X(50), 168), *tail, (X(100), 168)], colour, colour, 1, True)
+        f.poly([(X(v), Y(_bell(v, s))) for v in range(-100, 101, 2)], colour, None, 2.8)
+    f.text(X(17), 34, "n = 5", "done", 14, "start", True)
+    f.text(X(24), 82, "10", "path", 14, "start", True)
+    f.text(X(-39), 124, "15", "warn", 14, "end", True)
+    f.line(X(50), 168, X(50), 52, "ink", 2, True)
+    f.text(X(50) + 6, 60, "wrong", "ink", 13, "start")
+    f.text(X(50) + 6, 77, "from here", "ink", 13, "start")
+    for v in (-50, 0, 50):
+        f.line(X(v), 168, X(v), 174, "ink", 1.4)
+        f.text(X(v), 186, str(v).replace("-", "−"), "ink", 13)
+    f.text(X(100) - 4, 186, "noise", "ink", 13, "end")
+    return f
+
+
+@figure("hf-print")
+def _():
+    f = Fig(342, 300, "Two bar charts, one above the other. For ten pictures the bar at 0 is by far the highest, with small bars at 1 to 6 and from 10 upwards. For fifteen pictures the bar at 0 is about as high as that at 20 to 29, and the bar at 30 to 39 is not much lower.")
+    places = {0: 0, 1: 1, 2: 2, 3: 3, 5: 5, 6: 6, "10": 9, "20": 11.4, "30": 13.8, "40": 16.2, "50": 18.6}
+    X = lambda k: 40 + 15.2 * k
+    panels = ((140, "n = 10", 4.3, (26.0, 3.5, 1.6, 0.8, 0.4, 0, 0.5, 1.4, 2.1, 2.5, 2.1)), (262, "n = 15", 4.3, (19.1, 3.2, 5.7, 3.2, 1.7, 1.5, 7.3, 19.2, 14.4, 3.3, 0)))
+    for base, name, scale, heights in panels:
+        f.line(30, base, 336, base, "ink", 1.6)
+        f.line(30, base, 30, base - 116, "ink", 1.6)
+        for spot, h in zip(places.values(), heights):
+            if h:
+                f.rect(X(spot) - 6, base - scale * h, 12, scale * h, "path", "path", 1.4)
+        f.text(200, base - 98, name, "ink", 15, bold=True)
+    for k in (0, 3, 6):
+        f.text(X(k), 277, str(k), "ink", 13)
+    for word, k in (("10–", 9), ("20–", 11.4), ("30–", 13.8), ("40–", 16.2), (">49", 18.6)):
+        f.text(X(k), 277, word, "ink", 12)
+    f.text(183, 293, "wrong lanterns", "ink", 13)
+    f.text(24, 18, "share", "ink", 13, "start")
+    return f
+
+
+@figure("hf-lumps")
+def _():
+    f = Fig(292, 206, "Bars at 0, 1, 2, 3, 4 and 5 or more wrong commands with heights 60, 18, 10, 5, 3 and 3 per cent. Dots for independent lanterns at 40, 37, 17, 5, 1 and 0 per cent. The bar at 0 is much higher than its dot, those at 1 and 2 are lower.")
+    X = lambda k: 58 + 42 * k
+    Y = lambda p: 160 - 2.2 * p
+    f.line(32, 160, 286, 160, "ink", 1.6)
+    for p in (0, 20, 40, 60):
+        f.line(27, Y(p), 32, Y(p), "ink", 1.4)
+        f.text(24, Y(p), str(p), "ink", 13, "end")
+    f.line(32, 160, 32, 16, "ink", 1.6)
+    for k, (counted, free) in enumerate(zip((60.5, 18.0, 9.7, 5.5, 3.0, 3.4), (39.8, 36.7, 16.9, 5.2, 1.2, 0.2))):
+        f.rect(X(k) - 13, Y(counted), 26, 160 - Y(counted), "path", "path", 1.5)
+        f.dot(X(k), Y(free), "warn", 5)
+        f.text(X(k), 176, "5+" if k == 5 else str(k), "ink", 13)
+    f.text(160, 194, "wrong commands per picture", "ink", 13)
+    f.text(40, 14, "per cent", "ink", 13, "start")
+    f.rect(168, 34, 14, 12, "path", "path", 1.4)
+    f.text(188, 40, "counted", "ink", 13, "start")
+    f.dot(175, 62, "warn", 5)
+    f.text(188, 62, "independent", "ink", 13, "start")
+    return f
+
+
+_NINE = (12, 10, 4, 8, 14, 6, 10, 2, 8)
+
+
+@figure("hf-nine")
+def _():
+    f = Fig(292, 204, "A histogram of the 512 possible sums from minus 74 to 74, with a bell curve over it. A vertical line stands at 50. To its right only a few low bars remain, while the bell reaches a little further.")
+    sums = {0: 1}
+    for size in _NINE:
+        new = {}
+        for total, many in sums.items():
+            for sign in (-1, 1):
+                new[total + sign * size] = new.get(total + sign * size, 0) + many
+        sums = new
+    X = lambda v: 146 + 1.6 * v
+    top = max(sums.values())
+    Y = lambda c: 156 - 126 * c / top
+    f.line(8, 156, 284, 156, "ink", 1.6)
+    for total, many in sorted(sums.items()):
+        colour = "warn" if total > 50 else "path"
+        f.rect(X(total) - 2.6, Y(many), 5.2, 156 - Y(many), colour, colour, 1)
+    f.poly([(X(v), Y(512 * 4 * _bell(v, math.sqrt(724)))) for v in range(-84, 85, 2)], "ink", None, 2.2)
+    f.line(X(50), 156, X(50), 44, "ink", 2, True)
+    f.text(X(50), 32, "50", "ink", 14)
+    for v in (-74, 0, 74):
+        f.line(X(v), 156, X(v), 162, "ink", 1.4)
+        f.text(X(v), 174, str(v).replace("-", "−"), "ink", 13)
+    f.text(146, 192, "sum of the nine overlaps with signs", "ink", 13)
+    return f

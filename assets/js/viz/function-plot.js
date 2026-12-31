@@ -7748,6 +7748,105 @@ function evening(p) {
 }
 /* end of evening */
 
+/* Hopfield 1982: a hundred lanterns, a few stored pictures, and the wind. */
+function lanternCoin(seed) {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function lanternOrder(coin, many) {
+  const order = Array.from({ length: many }, (_, i) => i);
+  for (let i = many - 1; i > 0; i -= 1) {
+    const j = Math.floor(coin() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}
+function lanterns(p) {
+  const many = Math.round(num(p.many, 5, 1, 20));
+  const wind = Math.round(num(p.wind, 25, 0, 50));
+  const rounds = Math.round(num(p.rounds, 0, 0, 12));
+  const people = 100;
+  const coin = lanternCoin(2);
+  // The first picture is an H, all others are thrown with a coin.
+  const letter = (i) => [1, 2, 7, 8].includes(i % 10) || (i % 10 > 2 && i % 10 < 7 && [4, 5].includes(Math.floor(i / 10)));
+  const rows = [Array.from({ length: people }, (_, i) => (letter(i) ? 1 : -1))];
+  for (let s = 1; s < 20; s += 1) rows.push(Array.from({ length: people }, () => (coin() < 0.5 ? 1 : -1)));
+  const stored = rows.slice(0, many);
+  const want = rows[0].map((v) => (v + 1) / 2);
+  const lights = [...want];
+  lanternOrder(coin, people).slice(0, wind).forEach((i) => { lights[i] = 1 - lights[i]; });
+  const overlap = stored.map((row) => row.reduce((sum, v, j) => sum + v * lights[j], 0));
+  const wrong = () => lights.reduce((sum, v, i) => sum + (v === want[i] ? 0 : 1), 0);
+  const history = [wrong()];
+  let quiet = false;
+  for (let r = 0; r < rounds; r += 1) {
+    let changes = 0;
+    lanternOrder(coin, people).forEach((i) => {
+      const h = stored.reduce((sum, row, s) => sum + row[i] * overlap[s], 0) - many * lights[i];
+      const next = h > 0 ? 1 : h < 0 ? 0 : lights[i];
+      if (next !== lights[i]) {
+        stored.forEach((row, s) => { overlap[s] += (next - lights[i]) * row[i]; });
+        lights[i] = next;
+        changes += 1;
+      }
+    });
+    history.push(wrong());
+    quiet = changes === 0;
+  }
+  const prims = [];
+  const text = (id, x, y, words, anchor = "middle") => prims.push({ k: "text", id, x, y, text: words, size: 13, anchor, state: "ink" });
+  const ring = (id, x, y, r, state, width) => {
+    const points = Array.from({ length: 25 }, (_, k) => [x + r * Math.cos((k * Math.PI) / 12), y + r * Math.sin((k * Math.PI) / 12)]);
+    prims.push({ k: "path", id, points, state, width });
+  };
+  for (let i = 0; i < people; i += 1) {
+    const [x, y] = [34 + 32 * (i % 10), 40 + 32 * Math.floor(i / 10)];
+    if (lights[i]) prims.push({ k: "dot", id: `l${i}`, x, y, r: 8, state: "path" });
+    else ring(`o${i}`, x, y, 8, "muted", 1.2);
+    if (lights[i] !== want[i]) ring(`w${i}`, x, y, 13, "warn", 2.4);
+  }
+  const [left, right, low, high] = [404, 562, 328, 60];
+  const px = (r) => left + ((right - left) * r) / 12;
+  const py = (v) => low - ((low - high) * v) / 60;
+  prims.push({ k: "path", id: "ax", points: [[left, high - 8], [left, low], [right, low]], state: "ink", width: 1.6 });
+  [0, 20, 40, 60].forEach((v) => {
+    prims.push({ k: "path", id: `y${v}`, points: [[left - 5, py(v)], [left, py(v)]], state: "ink", width: 1.4 });
+    text(`ty${v}`, left - 10, py(v) + 1, String(v), "end");
+  });
+  [0, 4, 8, 12].forEach((v) => {
+    prims.push({ k: "path", id: `x${v}`, points: [[px(v), low], [px(v), low + 5]], state: "ink", width: 1.4 });
+    text(`tx${v}`, px(v), low + 17, String(v));
+  });
+  text("nx", (left + right) / 2, low + 38, "rounds");
+  text("ny", (left + right) / 2, high - 24, "wrong lanterns");
+  if (history.length > 1) prims.push({ k: "path", id: "way", points: history.map((v, r) => [px(r), py(v)]), state: "active", width: 2.6 });
+  history.forEach((v, r) => prims.push({ k: "dot", id: `h${r}`, x: px(r), y: py(v), r: 4, state: "active" }));
+  const now = history[history.length - 1];
+  let caption = `${many} ${many === 1 ? "picture" : "pictures"} on the cards. `;
+  if (rounds === 0) caption += wind === 0 ? "The H stands on the hill without an error. Now let everybody look around." : `The wind has changed ${wind} lanterns. Now let everybody look around.`;
+  else if (quiet && now === 0) caption += "All is quiet, and the H stands there without an error.";
+  else if (quiet && now <= 10) caption += "All is quiet. The H can be read, but it is not quite right.";
+  else if (quiet && now >= 90) caption += "All is quiet, and light and dark are exchanged: the negative of the H.";
+  else if (quiet) caption += "All is quiet, but this is not the H. The hill rests in another state.";
+  else if (now === 0) caption += "The H is back. In this round somebody has still changed something.";
+  else caption += "Somebody has still changed something in this round, so it is not over yet.";
+  return {
+    prims,
+    caption,
+    panels: [
+      { label: "people per picture", value: show(people / many, 1) },
+      { label: "wrong at the start", value: String(history[0]) },
+      { label: "wrong now", value: String(now) },
+    ],
+  };
+}
+/* end of lanterns */
+
 /* A ring of short steps, what a map makes of them, and the change divided by the step for every direction. */
 const COMPASS = {
   square: { label: "z²", f: (x, y) => [x * x - y * y, 2 * x * y] },
@@ -10096,6 +10195,12 @@ const FAMILIES = {
     title: "How many games were in an evening?",
     fields: [slider("games", "games per evening", 3, 12, 1, 10), slider("which", "which λ: 0, 0.3, 0.8 or 1", 1, 4, 1, 1)],
     build: evening,
+  },
+  lanterns: {
+    own: true,
+    title: "A hundred lanterns and the wind",
+    fields: [slider("many", "pictures on the cards", 1, 20, 1, 5), slider("wind", "lanterns changed by the wind", 0, 50, 1, 25), slider("rounds", "rounds", 0, 12, 1, 0)],
+    build: lanterns,
   },
   columns: {
     title: "An area between two staircases",

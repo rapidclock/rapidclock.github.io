@@ -12,7 +12,7 @@ prereqs:
   - /math/probability-and-statistics/expectation/
   - /math/probability-and-statistics/confidence-intervals-and-error-bars/
 next:
-  - /math/reading-papers/
+  - /math/reading-papers/first-reproduction-alone/
 ---
 
 It has been raining on the tent for three days. Kaija draws seven squares on the back of a cereal box and writes the letters A to G into them. Bosse cuts a button from an old raincoat and puts it on D, in the middle. Heads, one square to the right. Tails, one square to the left. If the button reaches G, Bosse does the dishes. If it reaches A, Kaija does.
