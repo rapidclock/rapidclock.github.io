@@ -9,7 +9,7 @@ prereqs:
   - /math/multivariable-calculus/gradient-and-directional-derivatives/
   - /math/integral-calculus/substitution/
 next:
-  - /math/vector-calculus/
+  - /math/vector-calculus/divergence-curl-and-the-laplacian/
 ---
 
 ## The problem
@@ -806,7 +806,7 @@ Xiaoye Jiang, Lek-Heng Lim, Yuan Yao and Yinyu Ye, "Statistical ranking and comb
 
 > … following a loop i → j → ··· → i where each edge is in E, the amount of scores raised should be equal to the amount of scores lowered; so after a loop of comparisons we should return to the same score on the same alternative.
 
-Real opinions will not do that exactly. So the authors split the numbers into two parts: one that comes from scores, and one that only runs in circles. The first is the ranking. The second tells how far you can trust it. They call it a "'certificate of reliability'".
+Real opinions will not do that exactly. So the authors split the numbers into two parts: one that comes from scores, and one that only runs in circles. The first is the ranking. The second tells how far you can trust it. They call it a "certificate of reliability".
 
 **Count along.** $$Y_{ij}$$ is the number on the arrow from i to j. It says by how much j is better, so $$Y_{ji} = -Y_{ij}$$. The scores are $$s_i$$. The "gradient" of the scores is formula (6):
 
@@ -832,7 +832,7 @@ If every pair of n films has been compared and each pair counts the same, the be
 
 (a) 0.6869 · 0.6974 · 2.0875 = 1.0000. You end with the dollar you had. Exchange rates are *multiplied* along a chain, and the logarithm makes a sum of it: −0.3756 − 0.3604 + 0.7360 = 0.0000. A loop that did not give 0 would be a machine for money. Such loops exist for seconds, and computers look for them.
 
-(b) One euro is worth more than one dollar. The table gives 1.4558 dollars for a euro. So with i = euro and j = dollar the rate is the value of the euro divided by the value of the dollar, π_i/π_j. *The formula stands upside down.* What it calls π is one over the value: how much of the money you get. The table at the end of the paper knows this. Its last line is exp(−x), with a minus sign, and there the euro has 2.4890 and the dollar 1.7097. And 2.4890/1.7097 = 1.4558 ✓.
+(b) One euro is worth more than one dollar. The table gives 1.4558 dollars for a euro. So with i = euro and j = dollar the rate is the value of the euro divided by the value of the dollar, $$\pi_i/\pi_j$$. *The formula stands upside down.* What it calls π is one over the value: how much of the money you get. The table at the end of the paper knows this. Its last line is exp(−x), with a minus sign, and there the euro has 2.4890 and the dollar 1.7097. And 2.4890/1.7097 = 1.4558 ✓.
 
 (c) The loop a, b, c, a gives 3 + 2 − 2 = 3. A part that only runs round must be the same on all three arrows, so it is 1 on each. Take it away: a to b has 2, b to c has 1, and c to a has −3, so a to c has 3. That fits: 2 + 1 = 3. The scores are 0, 2, 3, or with the mean 0: −5/3, 1/3, 4/3. The formula gives the same: for a it is −(3 + 2)/3 ✓. Squares: 3 for the round part, 9 + 4 + 4 = 17 for the whole. That is 17.6 per cent. And the part with scores has 4 + 1 + 9 = 14, and 14 + 3 = 17. It is Pythagoras: the two parts stand at right angles to each other, because a round trip through scores gives 0.
 

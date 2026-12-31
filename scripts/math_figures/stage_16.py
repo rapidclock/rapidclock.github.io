@@ -715,3 +715,394 @@ def _():
             f.text(ox + x + {"A": -4, "B": -10, "C": 11, "D": 13, "E": 12, "F": -12}[s], y + {"A": 20, "B": -6, "C": -4, "D": 5, "E": 14, "F": 14}[s], s, "ink", 14, "middle", bold=True)
         f.text(ox + 96, 202, name, "ink", 14, "middle", bold=True)
     return f
+
+
+# -- 16.3 divergence, curl and the laplacian -----------------------------------
+
+
+def _patch(f, cx, cy, half, m=((1, 0), (0, 1)), colour="active", fill="active", width=2.6, dash=False, dots=True):
+    """A square of floats round a pixel, moved by the matrix m (up is up)."""
+    pts = []
+    for a, b in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
+        x, y = half * a, half * b
+        pts.append((cx + m[0][0] * x + m[0][1] * y, cy - m[1][0] * x - m[1][1] * y))
+    f.poly(pts, colour, fill, width, closed=True, dash=dash)
+    if dots:
+        for x, y in pts:
+            f.dot(x, y, colour, 4)
+    return pts
+
+
+def _rods(f, x, y, turn, r=17, colour="ink"):
+    """A cork with a cross of rods; the marked rod carries a dot."""
+    a = math.radians(turn)
+    c, s = r * math.cos(a), r * math.sin(a)
+    f.line(x + s, y + c, x - s, y - c, "muted", 2.4)
+    f.line(x - c, y + s, x + c, y - s, colour, 3)
+    f.circle(x, y, 6, colour, "solid-" + colour if colour != "ink" else "ink", 1.6)
+    f.dot(x + c, y - s, "active", 5)
+
+
+@figure("wr-floats")
+def _():
+    f = Fig(560, 304, "Two equal square maps, 20 kilometres wide. On the left about two hundred dots stand in even rows. On the right most of the map is empty. More than half of the dots are in one tiny spot, marked by a ring, and the others lie scattered along bent lines.")
+    s = 234
+    for x0, name in ((22, "at the start"), (304, "a week later")):
+        f.rect(x0, 14, s, s, "muted", None, 1.4)
+        f.text(x0 + s / 2, 270, name, "ink", 14.5, "middle", bold=True)
+    for i in range(14):
+        for k in range(14):
+            f.dot(22 + 9 + 16.6 * i, 14 + 9 + 16.6 * k, "active", 2.6)
+    cx, cy = 304 + 104, 14 + 100
+    f.circle(cx, cy, 13, "done", None, 2.2)
+    f.dot(cx, cy, "active", 3.4)
+    f.text(cx + 21, cy - 12, "more than half", "ink", 14, "start", bold=True)
+    for k in range(80):
+        t = (k * 0.618034) % 1
+        a = 0.7 + 4.6 * t
+        r = 24 + 82 * t + 7 * math.sin(7.3 * k)
+        x, y = cx + r * math.cos(a) * 1.02, cy + 14 + r * math.sin(a)
+        if k % 5 == 0:
+            x, y = 304 + 14 + (k * 47) % 205, 14 + 150 + (k * 31) % 76
+        if abs(y - (cy - 16)) < 12 and x > cx + 14:
+            continue
+        f.dot(min(max(x, 312), 530), min(max(y, 22), 240), "active", 2.6)
+    f.text(280, 294, "each map: 20 km by 20 km", "ink", 13, "middle")
+    return f
+
+
+@figure("wr-patch")
+def _():
+    f = Fig(560, 290, "Left: a square of four dots with a fifth in the middle. Arrows on the east and the west side point inwards and along the side, and so do arrows on the north and the south side. Right: the same square dashed, and over it a smaller one that leans to the left at the top and rises to the right.")
+    cx, cy, h = 142, 142, 74
+    _patch(f, cx, cy, h)
+    f.dot(cx, cy, "active", 5)
+    for dx, dy, vx, vy in ((h, 0, -0.2, 0.6), (-h, 0, 0.2, -0.6), (0, h, -0.4, -0.1), (0, -h, 0.4, 0.1)):
+        for q in (-0.45, 0.45):
+            x = cx + dx + (0 if dx else q * h * 1.0)
+            y = cy - dy + (0 if dy else q * h * 1.0)
+            _tip(f, x, y, x + 78 * vx, y - 78 * vy, "path", 2.8, 9)
+    f.text(cx, 272, "now", "ink", 14.5, "middle", bold=True)
+    cx = 412
+    _patch(f, cx, cy, h, colour="muted", fill=None, width=1.8, dash=True, dots=False)
+    _patch(f, cx, cy, h, ((0.88, -0.24), (0.36, 0.94)))
+    f.dot(cx, cy, "active", 5)
+    f.text(cx, 272, "a while later", "ink", 14.5, "middle", bold=True)
+    return f
+
+
+@figure("wr-five")
+def _():
+    f = Fig(560, 408, "Five small maps of arrows. In each a dashed square of floats and a solid shape a moment later. Straight out: the shape is larger. Saddle: longer and lower. Side wind: it leans to the right. Wheel: turned. Spring: wider across the way and shorter along it.")
+    fields = [
+        ("straight out", lambda x, y: (x, y), 0.55, "2", 0.62, 0.55),
+        ("saddle", lambda x, y: (x, -y), 0.55, "0", 0.72, 0.95),
+        ("side wind", lambda x, y: (y, 0.0), 0.9, "0", 0.2, 1.05),
+        ("wheel", lambda x, y: (-y, x), 0.75, "0", 1.05, 0.5),
+        ("spring, 1/r", lambda x, y: (x / (x * x + y * y), y / (x * x + y * y)), 1.15, "0", 0.95, 0.5),
+    ]
+    boxes = [(16, 12), (196, 12), (376, 12), (106, 212), (286, 212)]
+    for (name, field, time, d, mx, my), (bx, by) in zip(fields, boxes):
+        ax = _Open(f, (bx, by, 168, 150), (-2.24, 2.24), (-2, 2))
+        f.rect(bx, by, 168, 150, "muted", None, 1.1)
+        places = [(x, y) for x in (-1.8, -0.9, 0, 0.9, 1.8) for y in (-1.5, -0.75, 0, 0.75, 1.5) if x * x + y * y > 0.3]
+        big = 0.22 if name != "spring, 1/r" else 0.36
+        _arrows(f, ax, field, places, big, "muted", 1.7, 5, False)
+        s = 0.3
+        old = [(mx + s * a, my + s * b) for a, b in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+        ring = []
+        for k in range(4):
+            (a, b), (c, e) = old[k], old[(k + 1) % 4]
+            for j in range(8):
+                ring.append(_drift(field, (a + (c - a) * j / 8, b + (e - b) * j / 8), time)[-1])
+        f.poly([(ax.X(x), ax.Y(y)) for x, y in old], "ink", None, 1.8, closed=True, dash=True)
+        f.poly([(ax.X(x), ax.Y(y)) for x, y in ring], "active", "active", 2.6, closed=True)
+        f.text(bx + 84, by + 170, name, "ink", 14, "middle", bold=True)
+        f.text(bx + 84, by + 187, "divergence " + d, "ink", 13, "middle")
+    return f
+
+
+@figure("wr-box")
+def _():
+    f = Fig(440, 266, "A square box with an arrow through each side. The arrow that enters on the left is shorter than the one that leaves on the right, and the arrow that enters below is a little shorter than the one that leaves above.")
+    x0, y0, w, h = 150, 74, 140, 116
+    f.rect(x0, y0, w, h, "ink", None, 2.4)
+    for q in (0.3, 0.7):
+        y = y0 + h * q
+        _tip(f, x0 - 28, y, x0 + 28, y, "path", 3.2, 10)
+        _tip(f, x0 + w - 28, y, x0 + w + 56, y, "active", 3.2, 10)
+        x = x0 + w * q
+        _tip(f, x, y0 + h + 22, x, y0 + h - 22, "path", 3.2, 10)
+        _tip(f, x, y0 + 22, x, y0 - 34, "active", 3.2, 10)
+    f.text(x0 - 40, y0 + h / 2 + 5, "in: P", "ink", 14.5, "end", bold=True)
+    f.text(x0 + w + 64, y0 + h / 2 + 5, "out: P + Pₓh", "ink", 14.5, "start", bold=True)
+    f.text(x0 + w / 2, y0 + h + 44, "in: Q", "ink", 14.5, "middle", bold=True)
+    f.text(x0 + w / 2, 26, "out: a little more than Q", "ink", 14.5, "middle", bold=True)
+    f.text(x0 + w / 2, y0 + h / 2 + 5, "h · k", "ink", 15, "middle")
+    return f
+
+
+@figure("wr-sink")
+def _():
+    f = Fig(560, 224, "The sea from the side. At the surface arrows run together from the left and from the right. In the middle they bend and go down. Above them several floats lie close together.")
+    f.rect(20, 48, 520, 156, "path", "path", 0)
+    f.line(20, 48, 540, 48, "ink", 2.4)
+    f.line(20, 134, 540, 134, "muted", 1.4, dash=True)
+    f.text(30, 152, "20 m deep", "ink", 13, "start")
+    for side in (-1, 1):
+        for y, e in ((66, 14), (90, 34), (114, 54)):
+            pts = _smooth([(280 + side * 226, y), (280 + side * 150, y), (280 + side * (e + 20), y + 3), (280 + side * e, y + 30), (280 + side * e, 180)])
+            f.poly(pts, "path", None, 2.8, closed=False)
+            _tip(f, 280 + side * e, 178, 280 + side * e, 192, "path", 2.8, 10)
+            _tip(f, 280 + side * 180, y, 280 + side * 164, y, "path", 2.8, 10)
+    for x in (-60, -36, -15, 6, 26, 47, 68):
+        f.circle(280 + x, 44, 7, "active", "solid-active", 1.5)
+    for x in (-226, -140, 150, 238):
+        f.circle(280 + x, 44, 7, "active", "solid-active", 1.5)
+    f.text(280, 24, "floats", "ink", 14.5, "middle", bold=True)
+    return f
+
+
+@figure("wr-cork")
+def _():
+    f = Fig(520, 244, "Left: a flat rod through a cork, with an arrow upwards at its right end and one downwards at its left end, and a bent arrow against the clock. Right: an upright rod with an arrow to the right at the top and one to the left at the bottom, and a bent arrow with the clock.")
+    for k, cx in enumerate((136, 384)):
+        cy = 106
+        if k == 0:
+            f.line(cx - 78, cy, cx + 78, cy, "ink", 4)
+            for d in (78, 42):
+                _tip(f, cx + d, cy, cx + d, cy - 0.66 * d, "path", 3, 10)
+                _tip(f, cx - d, cy, cx - d, cy + 0.66 * d, "path", 3, 10)
+        else:
+            f.line(cx, cy - 78, cx, cy + 78, "ink", 4)
+            for d in (78, 42):
+                _tip(f, cx, cy - d, cx + 0.66 * d, cy - d, "path", 3, 10)
+                _tip(f, cx, cy + d, cx - 0.66 * d, cy + d, "path", 3, 10)
+        f.circle(cx, cy, 13, "active", "solid-active", 2)
+        f.text(cx, 212, ("turns with ∂Q/∂x", "turns with −∂P/∂y")[k], "ink", 14.5, "middle", bold=True)
+        r = 28
+        a0, a1 = ((-60, 60), (150, 30))[k]
+        pts = [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * j / 20)), cy - r * math.sin(math.radians(a0 + (a1 - a0) * j / 20))) for j in range(21)]
+        f.poly(pts, "done", None, 2.6, closed=False)
+        (x0, y0), (x1, y1) = pts[-3], pts[-1]
+        _tip(f, x0, y0, x1, y1, "done", 2.6, 9)
+    f.text(136, 230, "against the clock", "ink", 13, "middle")
+    f.text(384, 230, "with the clock", "ink", 13, "middle")
+    return f
+
+
+@figure("wr-turns")
+def _():
+    f = Fig(560, 252, "Three corks with a cross, one end marked by a dot. On the wheel the marked end points away from the middle all the way round. In the whirl it points to the right at every place. In the side wind the cork moves to the right on a straight line, and the marked end turns downwards.")
+    for cx, own in ((98, True), (292, False)):
+        cy, r = 106, 66
+        f.circle(cx, cy, r, "path", None, 1.8, dash=True)
+        for a in (0, 60, 120, 180, 240, 300):
+            _rods(f, cx + r * math.cos(math.radians(a)), cy - r * math.sin(math.radians(a)), a if own else 0, 16)
+        a = 30
+        x, y = cx + r * math.cos(math.radians(a)), cy - r * math.sin(math.radians(a))
+        _tip(f, x + 3, y + 5, x - 3, y - 5, "path", 2.6, 9)
+    for y, long in ((48, 146), (126, 100), (158, 74)):
+        _tip(f, 398, y, 398 + long, y, "path", 2.4, 8)
+    for k in range(3):
+        _rods(f, 420 + 48 * k, 88, -40 * k, 16)
+    for cx, name, curl in ((98, "wheel", "curl 2"), (292, "whirl, 1/r", "curl 0"), (464, "side wind", "curl −1")):
+        f.text(cx, 220, name, "ink", 14.5, "middle", bold=True)
+        f.text(cx, 239, curl, "ink", 13.5, "middle")
+    return f
+
+
+@figure("wr-split")
+def _():
+    f = Fig(560, 178, "Five shapes in a row. A round patch becomes a leaning ellipse. This is the same as three changes together: the circle gets smaller, a mark on the circle turns against the clock, and the circle becomes long in one direction and thin in the other.")
+
+    def blob(cx, m, colour, mark=True):
+        pts = []
+        for j in range(49):
+            a = 2 * math.pi * j / 48
+            x, y = 40 * math.cos(a), 40 * math.sin(a)
+            pts.append((cx + m[0][0] * x + m[0][1] * y, 74 - m[1][0] * x - m[1][1] * y))
+        f.circle(cx, 74, 40, "muted", None, 1.5, dash=True)
+        f.poly(pts, colour, colour, 2.6, closed=True)
+        if mark:
+            f.line(cx, 74, pts[0][0], pts[0][1], colour, 2.6)
+            f.dot(pts[0][0], pts[0][1], colour, 4.5)
+
+    g, t = 0.8, math.radians(28)
+    s, c = 0.10, 0.28
+    R = ((math.cos(t), -math.sin(t)), (math.sin(t), math.cos(t)))
+    S = ((1 - s, c), (c, 1 + s))
+    mul = lambda A, B: tuple(tuple(sum(A[i][k] * B[k][j] for k in range(2)) for j in range(2)) for i in range(2))  # noqa: E731
+    whole = mul(S, R)
+    whole = tuple(tuple(g * v for v in row) for row in whole)
+    for cx, m, name, colour in ((60, whole, "all together", "active"), (210, ((g, 0), (0, g)), "growing", "path"), (352, R, "turning", "done"), (494, S, "stretching", "compare")):
+        blob(cx, m, colour)
+        f.text(cx, 148, name, "ink", 14.5, "middle", bold=True)
+    for x, sgn in ((136, "="), (281, "+"), (423, "+")):
+        f.text(x, 76, sgn, "ink", 24, "middle", bold=True)
+    return f
+
+
+@figure("wr-star")
+def _():
+    f = Fig(560, 222, "Three small crosses of five numbers. Left: 10 in the middle, 12, 8, 11 and 13 round it, mean 11. Middle: 10 in the middle, 14, 6, 9 and 11 round it, mean 10. Right: 10 in the middle, 9, 7, 8 and 8 round it, mean 8.")
+    for cx, (l, r, u, d), mean, said in ((96, (12, 8, 11, 13), "11", "positive"), (280, (14, 6, 9, 11), "10", "zero"), (464, (9, 7, 8, 8), "8", "negative")):
+        cy = 88
+        for dx, dy, v in ((-60, 0, l), (60, 0, r), (0, -60, u), (0, 60, d)):
+            f.line(cx, cy, cx + dx, cy + dy, "muted", 2)
+            f.circle(cx + dx, cy + dy, 19, "path", "path", 2)
+            f.text(cx + dx, cy + dy + 1, str(v), "ink", 16, "middle", bold=True)
+        f.circle(cx, cy, 21, "active", "active", 2.4)
+        f.text(cx, cy + 1, "10", "ink", 16.5, "middle", bold=True)
+        f.text(cx, 190, "neighbours: " + mean, "ink", 14, "middle")
+        f.text(cx, 211, said, "ink", 14.5, "middle", bold=True)
+    return f
+
+
+@figure("wr-storm")
+def _():
+    f = Fig(420, 366, "A town in the middle and four weather stations round it, 20 kilometres away. The wind at the west station blows to the east, at the east station to the north and a little west, at the south station to the north, and at the north station to the south-west.")
+    cx, cy, s = 206, 184, 120
+    f.circle(cx, cy, s, "muted", None, 1.4, dash=True)
+    f.rect(cx - 10, cy - 10, 20, 20, "ink", "ink", 1.6)
+    f.text(cx, cy + 30, "town", "ink", 14, "middle", bold=True)
+    for dx, dy, (p, q), name, tx, ty, anchor in (
+        (-s, 0, (6, 1), "(6, 1)", -14, 6, "end"),
+        (s, 0, (-2, 5), "(−2, 5)", 14, 14, "start"),
+        (0, s, (1, 4), "(1, 4)", 14, 20, "start"),
+        (0, -s, (-3, -2), "(−3, −2)", 14, -8, "start"),
+    ):
+        x, y = cx + dx, cy + dy
+        _tip(f, x, y, x + 11 * p, y - 11 * q, "path", 3.4, 11)
+        f.dot(x, y, "active", 6)
+        f.text(x + tx, y + ty, name, "ink", 14.5, anchor, bold=True)
+    f.line(cx - s, 346, cx, 346, "ink", 1.6)
+    f.line(cx - s, 341, cx - s, 351, "ink", 1.6)
+    f.line(cx, 341, cx, 351, "ink", 1.6)
+    f.text(cx + 12, 351, "20 km", "ink", 13.5, "start")
+    return f
+
+
+@figure("wr-chip")
+def _():
+    f = Fig(360, 262, "Five sensors in a cross. The middle one says 74, the left one 68, the right one 72, the upper one 71 and the lower one 69.")
+    cx, cy, s = 170, 124, 84
+    for k in range(-1, 2):
+        f.line(cx - 1.35 * s, cy + k * s, cx + 1.35 * s, cy + k * s, "muted", 1.2)
+        f.line(cx + k * s, cy - 1.3 * s, cx + k * s, cy + 1.3 * s, "muted", 1.2)
+    for dx, dy, v, c in ((-1, 0, 68, "path"), (1, 0, 72, "path"), (0, -1, 71, "path"), (0, 1, 69, "path"), (0, 0, 74, "active")):
+        f.rect(cx + dx * s - 21, cy + dy * s - 17, 42, 34, c, c, 2.2)
+        f.text(cx + dx * s, cy + dy * s + 1, str(v), "ink", 17, "middle", bold=True)
+    f.line(cx, 248, cx + s, 248, "ink", 1.6)
+    f.line(cx, 243, cx, 253, "ink", 1.6)
+    f.line(cx + s, 243, cx + s, 253, "ink", 1.6)
+    f.text(cx + s + 10, 253, "5 mm", "ink", 13.5, "start")
+    return f
+
+
+@figure("wr-two")
+def _():
+    f = Fig(560, 262, "Two wind maps. On map A seven lines run together from left to right, and the arrows on them get longer. On map B the lines are parallel, and the arrows get shorter from left to right.")
+    for k, bx in enumerate((14, 294)):
+        ax = _Open(f, (bx, 14, 252, 206), (0, 10), (-5, 5))
+        f.rect(bx, 14, 252, 206, "muted", None, 1.2)
+        for c in (-4.2, -2.8, -1.4, 0, 1.4, 2.8, 4.2):
+            at = (lambda x, c=c: c / (1 + 0.16 * x)) if k == 0 else (lambda x, c=c: c)
+            f.poly([(ax.X(j / 4), ax.Y(at(j / 4))) for j in range(41)], "muted", None, 1.6, closed=False)
+        for x in (0.7, 3.3, 6.2):
+            for c in (-4.2, -1.4, 1.4, 4.2):
+                if k == 0:
+                    y, long = c / (1 + 0.16 * x), 1.35 * (1 + 0.16 * x)
+                    slope = -0.16 * c / (1 + 0.16 * x) ** 2
+                else:
+                    y, long, slope = c, 2.4 * (1 - 0.075 * x), 0
+                _tip(f, ax.X(x), ax.Y(y), ax.X(x + long), ax.Y(y + slope * long), "path", 3.2, 10)
+        f.text(bx + 126, 246, "map " + "AB"[k], "ink", 15, "middle", bold=True)
+    return f
+
+
+@figure("wr-patches")
+def _():
+    f = Fig(560, 178, "Four dashed squares, each with a solid shape over it. A: the same square turned against the clock. B: a smaller rectangle, a little higher than wide. C: the upper side has slipped to the right. D: a wide and low rectangle.")
+    t = math.radians(17)
+    shapes = (
+        ("A", ((math.cos(t), -math.sin(t)), (math.sin(t), math.cos(t)))),
+        ("B", ((0.8, 0), (0, 0.9))),
+        ("C", ((1, 0.3), (0, 1))),
+        ("D", ((1.25, 0), (0, 0.8))),
+    )
+    for k, (name, m) in enumerate(shapes):
+        cx = 76 + 136 * k
+        _patch(f, cx, 72, 40, colour="muted", fill=None, width=1.8, dash=True, dots=False)
+        _patch(f, cx, 72, 40, m)
+        f.text(cx, 160, name, "ink", 16, "middle", bold=True)
+    return f
+
+
+@figure("wr-log")
+def _():
+    f = Fig(292, 206, "A curve of the angle over the time. It starts at 90 degrees, falls steeply, passes 45 degrees at 8 seconds and 10 degrees at 47 seconds, and then comes slowly nearer to 0.")
+    ax = _Open(f, (40, 12, 238, 156), (0, 100), (0, 95))
+    f.line(ax.X(0), ax.Y(0), ax.X(100), ax.Y(0), "ink", 1.6)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(95), "ink", 1.6)
+    f.poly([(ax.X(t), ax.Y(math.degrees(math.atan2(1, 0.12 * t)))) for t in range(101)], "active", None, 3, closed=False)
+    f.dot(ax.X(47.3), ax.Y(10), "active", 5)
+    for t in (0, 50, 100):
+        f.text(ax.X(t), ax.Y(0) + 17, str(t), "ink", 12.5, "middle")
+    f.text(ax.X(50), ax.Y(0) + 34, "seconds", "ink", 13, "middle")
+    for a in (0, 45, 90):
+        f.text(ax.X(0) - 7, ax.Y(a) + 4.5, f"{a}°", "ink", 12.5, "end")
+    f.text(ax.X(50), ax.Y(24), "10° at 47 s", "ink", 13, "middle")
+    return f
+
+
+@figure("wr-grid")
+def _():
+    f = Fig(400, 236, "Two empty boxes A and B side by side. A has the neighbours 20 on the left, 24 above and 22 below. B has 30 on the right, 28 above and 26 below.")
+    s, x0, y0 = 84, 116, 116
+    for i, j, v in ((-1, 0, "20"), (0, -1, "24"), (0, 1, "22"), (2, 0, "30"), (1, -1, "28"), (1, 1, "26"), (0, 0, "A"), (1, 0, "B")):
+        x, y = x0 + s * i, y0 + s * j
+        for a, b in (((0, 0), (1, 0)), ((0, 0), (0, 1)), ((0, 0), (0, -1)), ((1, 0), (1, 1)), ((1, 0), (1, -1)), ((0, 0), (-1, 0)), ((1, 0), (2, 0))):
+            if a == (i, j):
+                f.line(x, y, x0 + s * b[0], y0 + s * b[1], "muted", 1.8)
+    for i, j, v in ((-1, 0, "20"), (0, -1, "24"), (0, 1, "22"), (2, 0, "30"), (1, -1, "28"), (1, 1, "26"), (0, 0, "A"), (1, 0, "B")):
+        x, y = x0 + s * i, y0 + s * j
+        c = "active" if v in "AB" else "path"
+        f.rect(x - 22, y - 18, 44, 36, c, c, 2.2)
+        f.text(x, y + 1, v, "ink", 17, "middle", bold=True)
+    return f
+
+
+@figure("wr-tea")
+def _():
+    f = Fig(292, 214, "A cup from the side. Along the bottom arrows run inwards from both walls, in the middle they rise, at the surface they run outwards, and at the walls they go down. A small heap of leaves lies on the bottom in the middle.")
+    f.rect(26, 34, 240, 140, "warn", "warn", 0)
+    f.poly([(26, 18), (26, 176), (266, 176), (266, 18)], "ink", None, 3, closed=False)
+    f.line(26, 34, 266, 34, "ink", 1.6)
+    for side in (-1, 1):
+        ring = _smooth([(146 + side * 14, 150), (146 + side * 14, 100), (146 + side * 22, 58), (146 + side * 60, 50), (146 + side * 96, 62), (146 + side * 104, 104), (146 + side * 96, 148), (146 + side * 60, 160), (146 + side * 30, 160)])
+        f.poly(ring, "path", None, 2.6, closed=False)
+        _tip(f, 146 + side * 14, 108, 146 + side * 14, 94, "path", 2.6, 9)
+        _tip(f, 146 + side * 52, 51, 146 + side * 68, 51, "path", 2.6, 9)
+        _tip(f, 146 + side * 104, 96, 146 + side * 104, 112, "path", 2.6, 9)
+        _tip(f, 146 + side * 70, 158, 146 + side * 52, 161, "path", 2.6, 9)
+    for x, y in ((-14, 171), (-5, 171), (4, 171), (13, 171), (-9, 165), (0, 165), (9, 165)):
+        f.dot(146 + x, y, "active", 4.5)
+    f.text(146, 202, "leaves", "ink", 14, "middle", bold=True)
+    return f
+
+
+@figure("wr-ring")
+def _():
+    f = Fig(292, 356, "Four rings of four cells. The numbers in the cells are 4, 0, 0, 0 at first, then 3, 0, 1, 0, then 2.5, 0, 1.5, 0, and in the end 2, 0, 2, 0.")
+    for k, (row, name) in enumerate((((4, 0, 0, 0), "before"), ((3, 0, 1, 0), "one repair"), ((2.5, 0, 1.5, 0), "two repairs"), ((2, 0, 2, 0), "in the end"))):
+        cx, cy, r = 76 + 142 * (k % 2), 68 + 172 * (k // 2), 42
+        f.circle(cx, cy, r, "muted", None, 1.8)
+        for j, v in enumerate(row):
+            a = math.radians(90 - 90 * j)
+            x, y = cx + r * math.cos(a), cy - r * math.sin(a)
+            c = "active" if v else "path"
+            f.circle(x, y, 20, c, c, 2.2)
+            f.text(x, y + 1, f"{v:g}", "ink", 15.5, "middle", bold=True)
+        f.text(cx, cy + 82, name, "ink", 14, "middle", bold=True)
+    return f

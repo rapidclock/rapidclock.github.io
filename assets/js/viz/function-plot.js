@@ -4605,6 +4605,90 @@ function towpath(p) {
 }
 /* end of towpath */
 
+/* A patch of floats, a cork with a cross and a thin stick, carried by a field with a given growth, turning and stretching. */
+function flotilla(p) {
+  const grow = num(p.grow, -0.3, -1, 1);
+  const turn = num(p.turn, 1, -2, 2);
+  const stretch = num(p.stretch, 0, 0, 1);
+  const t = num(p.t, 0.6, 0, 1);
+  const J = [[grow / 2, stretch - turn / 2], [stretch + turn / 2, grow / 2]];
+  const after = (s) => {
+    // the exponential of J times s: J is grow/2 plus a matrix whose square is a number
+    const q = stretch * stretch - (turn * turn) / 4;
+    const w = Math.sqrt(Math.abs(q));
+    const c = q >= 0 ? Math.cosh(w * s) : Math.cos(w * s);
+    const d = w < 1e-6 ? s : (q >= 0 ? Math.sinh(w * s) : Math.sin(w * s)) / w;
+    const e = Math.exp((grow * s) / 2);
+    return [[e * c, e * d * J[0][1]], [e * d * J[1][0], e * c]];
+  };
+  const M = after(t);
+  const go = (m, x, y) => [m[0][0] * x + m[0][1] * y, m[1][0] * x + m[1][1] * y];
+  const X = (x) => 204 + 62 * x;
+  const Y = (y) => 200 - 62 * y;
+  const prims = [];
+  const line = (id, points, tone, width, dashed) => prims.push({ k: "path", id, points, state: tone, width, dashed: Boolean(dashed) });
+  const text = (id, x, y, said, anchor, tone) => prims.push({ k: "text", id, x, y, text: said, state: tone || "muted", size: 13, anchor: anchor || "middle" });
+  const arrow = (id, x, y, dx, dy, tone, width) => {
+    const long = Math.hypot(dx, dy);
+    if (long < 2) return;
+    const head = Math.min(6, 0.6 * long);
+    const a = Math.atan2(dy, dx);
+    line(id, [[x, y], [x + dx, y + dy]], tone, width);
+    line(`${id}h`, [-1, 0, 1].map((s) => (s ? [x + dx - head * Math.cos(a + s * 0.45), y + dy - head * Math.sin(a + s * 0.45)] : [x + dx, y + dy])), tone, width);
+  };
+  for (let i = -3; i <= 3; i += 1) {
+    for (let j = -3; j <= 3; j += 1) {
+      const [u, v] = go(J, 0.95 * i, 0.95 * j);
+      arrow(`f${i}_${j}`, X(0.95 * i), Y(0.95 * j), 8.5 * u, -8.5 * v, "path", 1.8);
+    }
+  }
+  const half = 0.6;
+  const corners = [[1, 1], [-1, 1], [-1, -1], [1, -1], [1, 1]].map(([a, b]) => [half * a, half * b]);
+  line("old", corners.map(([a, b]) => [X(a), Y(b)]), "muted", 1.8, true);
+  line("new", corners.map(([a, b]) => go(M, a, b)).map(([a, b]) => [X(a), Y(b)]), "active", 3.4);
+  for (let i = -2; i <= 2; i += 1) {
+    for (let j = -2; j <= 2; j += 1) {
+      const [a, b] = go(M, (half * i) / 2, (half * j) / 2);
+      prims.push({ k: "dot", id: `d${i}_${j}`, x: X(a), y: Y(b), r: 3.6, state: "active" });
+    }
+  }
+  // on the right: the cork with its cross, and the stick
+  const cork = (turn / 2) * t;
+  const [sx, sy] = go(M, 1, 0);
+  const stick = Math.atan2(sy, sx);
+  const rod = (id, cy, a, r, tone, width, dashed) => line(id, [[490 - r * Math.cos(a), cy + r * Math.sin(a)], [490 + r * Math.cos(a), cy - r * Math.sin(a)]], tone, width, dashed);
+  rod("c0", 104, 0, 52, "muted", 1.6, true);
+  rod("c1", 104, cork + Math.PI / 2, 46, "done", 3);
+  rod("c2", 104, cork, 46, "done", 3.6);
+  prims.push({ k: "dot", id: "c3", x: 490, y: 104, r: 9, state: "done" });
+  prims.push({ k: "dot", id: "c4", x: 490 + 46 * Math.cos(cork), y: 104 - 46 * Math.sin(cork), r: 5, state: "active" });
+  text("tc", 490, 176, "cork with a cross");
+  rod("s0", 274, 0, 60, "muted", 1.6, true);
+  rod("s1", 274, stick, 56, "compare", 4.4);
+  prims.push({ k: "dot", id: "s2", x: 490 + 56 * Math.cos(stick), y: 274 - 56 * Math.sin(stick), r: 5, state: "compare" });
+  text("ts", 490, 346, "thin stick");
+  text("tp", 204, 404, "the patch, now and at the start");
+  const area = M[0][0] * M[1][1] - M[0][1] * M[1][0];
+  const degrees = (a) => `${show((a * 180) / Math.PI, 0)}°`;
+  const parts = [];
+  if (grow > 0) parts.push("the patch grows");
+  if (grow < 0) parts.push("the patch shrinks");
+  if (turn > 0) parts.push("the cork turns against the clock");
+  if (turn < 0) parts.push("the cork turns with the clock");
+  if (stretch > 0) parts.push("everything gets longer along one diagonal");
+  const said = parts.length ? parts.join(", ") : "nothing moves";
+  return {
+    prims,
+    caption: `${said[0].toUpperCase()}${said.slice(1)}.`,
+    panels: [
+      { label: "area of the patch", value: show(area, 2) },
+      { label: "turn of the cork", value: degrees(cork) },
+      { label: "turn of the stick", value: degrees(stick) },
+    ],
+  };
+}
+/* end of flotilla */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -7433,6 +7517,17 @@ const FAMILIES = {
       slider("t", "how far you have walked (parts of 1)", 0, 1, 0.02, 1),
     ],
     build: towpath,
+  },
+  flotilla: {
+    own: true,
+    title: "Four floats, a cork and a stick",
+    fields: [
+      slider("grow", "grow: the divergence", -1, 1, 0.1, -0.3),
+      slider("turn", "turn: the curl", -2, 2, 0.1, 1),
+      slider("stretch", "stretch", 0, 1, 0.1, 0),
+      slider("t", "time", 0, 1, 0.05, 0.6),
+    ],
+    build: flotilla,
   },
   columns: {
     title: "An area between two staircases",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import cmath
 import math
 
 from . import close, page, rounds_to
@@ -215,3 +216,167 @@ def _(a):
     left = lambda flow, dot: sum(v for e, v in flow.items() if e[1] == dot) - sum(v for e, v in flow.items() if e[0] == dot)  # noqa: E731
     a("paper, figure 1", all(close(edges[e], round_[e] + score[e[1]] - score[e[0]]) for e in edges) and all(close(left(round_, s), 0, abs_=1e-9) for s in "ABCDEF") and left(edges, "C") == 2 and close(round_["AB"] + round_["BC"] - round_["AC"], 0, abs_=1e-9), says="So y = 0.6 and q = 1.8.")
     a("paper, the yen", rounds_to(239.3791 * 0.0042, "1.0054"), says="The product is 1.0054.")
+
+
+# ----- 16.3 divergence, curl and the laplacian -----
+
+
+def _spread(field, *at, h=1e-5):
+    """The divergence of a field in the plane or in space, by differences."""
+    s = 0.0
+    for k in range(len(at)):
+        up, down = list(at), list(at)
+        up[k] += h
+        down[k] -= h
+        s += (field(*up)[k] - field(*down)[k]) / (2 * h)
+    return s
+
+
+def _whirls(field, *at, h=1e-5):
+    """The curl of a field in space, by differences."""
+
+    def slope(i, k):
+        up, down = list(at), list(at)
+        up[k] += h
+        down[k] -= h
+        return (field(*up)[i] - field(*down)[i]) / (2 * h)
+
+    return slope(2, 1) - slope(1, 2), slope(0, 2) - slope(2, 0), slope(1, 0) - slope(0, 1)
+
+
+def _lap(v, *at, h=1e-3):
+    """The Laplacian of a height: the neighbours minus the middle, over h squared."""
+    s = 0.0
+    for k in range(len(at)):
+        up, down = list(at), list(at)
+        up[k] += h
+        down[k] -= h
+        s += v(*up) + v(*down) - 2 * v(*at)
+    return s / h**2
+
+
+def _repaired(w):
+    """One projection step of Stam 1999, Appendix B, on a ring of cells of width 1 (solved wave by wave)."""
+    n = len(w)
+    out = [(w[(i + 1) % n] - w[i - 1]) / 2 for i in range(n)]
+    q = [0.0] * n
+    for k in range(1, n):
+        c = sum(v * cmath.exp(-2j * math.pi * k * i / n) for i, v in enumerate(out)) / n / (2 * math.cos(2 * math.pi * k / n) - 2)
+        q = [v + (c * cmath.exp(2j * math.pi * k * i / n)).real for i, v in enumerate(q)]
+    assert all(close(q[(i + 1) % n] + q[i - 1] - 2 * q[i], out[i], abs_=1e-9) for i in range(n))
+    return [w[i] - (q[(i + 1) % n] - q[i - 1]) / 2 for i in range(n)], out, q
+
+
+@page(S + "divergence-curl-and-the-laplacian/")
+def _(a):
+    gulf = lambda x, y: (0.10 - 0.0002 * x - 0.0004 * y, 0.05 + 0.0006 * x - 0.0001 * y)  # noqa: E731
+    area = (100 - 0.02 * 10) * (100 - 0.01 * 10) + 0.4 * 0.6
+    a("step 1, the area", close(area, 9970.26) and close(10000 - area, 29.74) and close((0.0002 + 0.0001) * 10, 0.003), says="&= 9970.26 \\end{aligned}$$")
+    a("step 2, the sea", close(_spread(gulf, 30, -20, h=1), -0.0003) and rounds_to(math.exp(-1.08), "0.34") and rounds_to(math.exp(-3.24) * 25, "1.0"), says="$$e^{-1.08} = 0.34$$")
+    out, saddle, side, wheel = (lambda x, y: (x, y)), (lambda x, y: (x, -y)), (lambda x, y: (y, 0.0)), (lambda x, y: (-y, x))
+    spring = lambda x, y: (x / (x * x + y * y), y / (x * x + y * y))  # noqa: E731
+    whirl = lambda x, y: (-y / (x * x + y * y), x / (x * x + y * y))  # noqa: E731
+    a("step 2, five fields", all(close(_spread(f, 1.2, -0.7), v, abs_=1e-6) for f, v in ((out, 2), (saddle, 0), (side, 0), (wheel, 0), (spring, 0))), says="Only in the first one does the area change.")
+    a("step 3, the water sinks", close(0.0003 * 20, 0.006), says="At a depth of 20 metres the water sinks at 6 millimetres a second.")
+    a("step 4, the turning", close(_gain(gulf, 5, 5), 0.001, rel=1e-6) and rounds_to(2 * math.pi / 0.0005, "12566") and rounds_to(2 * math.pi / 0.0005 / 3600, "3.5") and all(close(_gain(f, 1.2, -0.7), v, abs_=1e-6) for f, v in ((side, -1), (wheel, 2), (whirl, 0))), says="One full turn needs 2π/0.0005 = 12,566 seconds, three and a half hours.")
+    parts = (((-0.15, 0), (0, -0.15)), ((0, -0.5), (0.5, 0)), ((-0.05, 0.1), (0.1, 0.05)))
+    a("step 5, three parts", all(close(sum(m[i][k] for m in parts), ((-0.2, -0.4), (0.6, -0.1))[i][k]) for i in (0, 1) for k in (0, 1)), says="It has no divergence and no curl.")
+    a("step 7, the neighbours", 12 + 8 + 11 + 13 - 40 == 4 and (12 + 8 + 11 + 13) / 4 - 10 == 1 and (14 + 6 + 9 + 11) / 4 == 10 and (9 + 7 + 8 + 8) / 4 == 8, says="is four times the difference between their *mean* and the middle")
+    psi = lambda x, y: math.sin(1.3 * x) * y + x * y * y  # noqa: E731
+    made = lambda x, y: (_grad(psi, x, y)[1], -_grad(psi, x, y)[0])  # noqa: E731
+    a("step 8, no sources", close(_spread(made, 0.4, 0.9, h=1e-3), 0, abs_=1e-5), says="whatever you took")
+    ring = lambda v, x, y, h, n=720: sum(v(x + h * math.cos(2 * math.pi * k / n), y + h * math.sin(2 * math.pi * k / n)) for k in range(n)) / n  # noqa: E731
+    a("the circle", close((ring(psi, 0.4, 0.9, 0.01) - psi(0.4, 0.9)) * 4 / 0.01**2, _lap(psi, 0.4, 0.9), rel=1e-3), says="It is the same as with four neighbours.")
+
+    west, east, south, north = (6, 1), (-2, 5), (1, 4), (-3, -2)
+    px, qx, qy, py = (east[0] - west[0]) / 4e4, (east[1] - west[1]) / 4e4, (north[1] - south[1]) / 4e4, (north[0] - south[0]) / 4e4
+    a("example 1, the storm", close(px, -2e-4) and close(qy, -1.5e-4) and close(px + qy, -3.5e-4) and close(qx - py, 2e-4) and close(3.5e-4 * 1000, 0.35) and rounds_to(1000 / 0.35, "2857") and rounds_to(1000 / 0.35 / 60, "48") and (6 - 2 + 1 - 3) / 4 == 0.5 and (1 + 5 + 4 - 2) / 4 == 2 and close(2 / 1e4, 2 * 1 / 1e4), says="it rises with 3.5 · 10⁻⁴ · 1000 = **0.35 metres per second**")
+    lap = (68 + 72 + 71 + 69 - 4 * 74) / 0.005**2
+    a("example 2, the chip", close((72 - 68) / 0.01, 400) and close((71 - 69) / 0.01, 200) and rounds_to(math.hypot(400, 200), "447.2") and close(150 * 447.2, 67080) and close(lap, -640000) and close(-150 * lap, 9.6e7) and close(9.6e7 * 0.005 * 0.005 * 0.0005, 1.2) and (63 + 60 + 65 + 64) / 4 == 63 and close(0.4 / 0.005**2, 16000), says="**Answer:** 9.6 · 10⁷ watts per cubic metre, and 1.2 watts in the piece.")
+    one, two = (lambda x, y: (5 + 1e-4 * x, -1e-4 * y)), (lambda x, y: (5 - 1e-4 * x, 0.0))
+    a("example 3, two maps", close(_spread(one, 300, 200, h=1), 0, abs_=1e-12) and close(_spread(two, 300, 200, h=1), -1e-4, rel=1e-6) and close(1e-4 * 1000, 0.1), says="The clouds are on day B.")
+
+    far = lambda x, y: math.hypot(x, y)  # noqa: E731
+    six = (
+        (lambda x, y: (3 * x, -2 * y), lambda x, y: (1, 0)),
+        (lambda x, y: (x * x, x * y), lambda x, y: (3 * x, y)),
+        (lambda x, y: (-(y**3), x**3), lambda x, y: (0, 3 * x * x + 3 * y * y)),
+        (lambda x, y: (math.sin(y), math.sin(x)), lambda x, y: (0, math.cos(x) - math.cos(y))),
+        (lambda x, y: (math.exp(x) * math.cos(y), math.exp(x) * math.sin(y)), lambda x, y: (2 * math.exp(x) * math.cos(y), 2 * math.exp(x) * math.sin(y))),
+        (lambda x, y: (x / far(x, y), y / far(x, y)), lambda x, y: (1 / far(x, y), 0)),
+    )
+    a(1, all(_alike((_spread(f, x, y), _gain(f, x, y)), g(x, y), abs_=1e-6) for f, g in six for x, y in ((0.7, -1.1), (-0.8, 0.3))), says="(a) 1 and 0. (b) 3x and y. (c) 0 and 3r². (d) 0 and cos x − cos y. (e) $$2e^x\\cos y$$ and $$2e^x\\sin y$$. (f) 1/r and 0. (g) for x < 0.")
+    a(2, close(0.8 * 0.9, 0.72) and rounds_to(10 * math.log(0.72), "-3.29") and rounds_to(10 * math.log(0.8), "-2.23") and rounds_to(10 * math.log(0.9), "-1.05") and close(1.25 * 0.8, 1) and close(0.3 / 0.1, 3), says="(a) A: 0 and positive. B: negative and 0. C: 0 and negative. D: 0 and 0. (b) D. (c) −3.29 per second. (d) −3 per second, so 1.5 radians per second with the clock.")
+    ball = lambda x, y, z: (2 * z - 2 * y, 2 * x - z, y - 2 * x)  # noqa: E731
+    five = ((lambda x, y, z: (x, y, z), 3, (0, 0, 0)), (lambda x, y, z: (-y, x, 5), 0, (0, 0, 2)), (lambda x, y, z: (y * z, x * z, x * y), 0, (0, 0, 0)), (lambda x, y, z: (z, x, y), 0, (1, 1, 1)), (ball, 0, (2, 4, 4)))
+    a(3, all(close(_spread(f, 0.3, -0.8, 1.7), d, abs_=1e-6) and all(close(u, v, abs_=1e-6) for u, v in zip(_whirls(f, 0.3, -0.8, 1.7), c, strict=True)) for f, d, c in five) and _alike(ball(1, 0, 0), (0, 2, -2)) and math.hypot(1, 2, 2) == 3, says="(a) 3 and (0, 0, 0). (b) 0 and (0, 0, 2). (c) 0 and (0, 0, 0). (d) 0 and (1, 1, 1). (e) **ω** = (1, 2, 2), the field is (2z − 2y, 2x − z, y − 2x), the curl is (2, 4, 4) = 2**ω**.")
+    heights = ((lambda x, y: x * x + y * y, 4), (lambda x, y: x * x - y * y, 0), (lambda x, y: math.exp(x) * math.sin(y), 0), (lambda x, y: math.log(far(x, y)), 0), (lambda x, y: math.sin(3 * x), -9 * math.sin(3 * 0.7)))
+    a(4, all(close(_lap(v, 0.7, -1.1), w, rel=1e-4, abs_=1e-4) for v, w in heights) and (44 + 52 + 47 + 61) / 4 == 51 and (44 + 52 + 47 + 61 - 200) / 4 == 1, says="(a) 4. (b) 0. (c) 0. (d) 0. (e) −k² sin(kx). (f) 1.")
+    lift = lambda x, y, z: x * x * y + z * z * x - y  # noqa: E731
+    slopes = lambda x, y, z: (2 * x * y + z * z, x * x - 1, 2 * z * x)  # noqa: E731
+    curled = lambda x, y, z: _whirls(lambda u, v, w: (v * w * w, u * v, math.sin(u * v)), x, y, z, h=1e-3)  # noqa: E731
+    walk = lambda t: (0.3 + 0.5 * t, -0.8 + 0.2 * t, 1.7 - t)  # noqa: E731
+    a(5, all(close(v, 0, abs_=1e-5) for v in _whirls(slopes, 0.3, -0.8, 1.7)) and close(_spread(curled, 0.3, -0.8, 1.7, h=1e-3), 0, abs_=1e-5) and close((lift(*walk(1e-5)) - lift(*walk(-1e-5))) / 2e-5, sum(p * q for p, q in zip((0.5, 0.2, -1), slopes(0.3, -0.8, 1.7), strict=True)), rel=1e-6), says="Nonsense are (c) and (g). Numbers are (b), (d), (h). Arrows are (a), (e), (f). Always 0 are (d) and (e). (h) is how fast the drifting fish feels the water get warmer.")
+
+    factor, week = (20000 / 60) ** 2, 7 * 86400
+    rate = math.log(factor) / week
+    a(6, week == 604800 and _all([(factor, "111111"), (math.log(factor), "11.62"), (rate * 1e5, "1.92"), (math.exp(-math.log(factor) / 7) * 100, "19"), (rate * 20 * 86400, "33"), (math.log(2) / 5e-4, "1386"), (math.log(2) / 5e-4 / 60, "23"), (5e-4 / rate, "26"), (math.exp(6.048), "423"), (math.exp(6.05), "424"), (1000 / 424, "2.4"), (424 * 2.36, "1001")]) and close(0.01 / 20, 5e-4), says="(a) 111,111. (b) −1.92 · 10⁻⁵ per second, 19 per cent. (c) 33 metres a day. (d) −5 · 10⁻⁴ per second, 23 minutes. (e) The area stays, but the patch is 424 kilometres long and 2.4 metres wide.")
+    shear = lambda x, y: (0.12 * y, 0.0)  # noqa: E731
+    lie, dt = math.pi / 2, 1e-3
+    when = {}
+    for k in range(500000):
+        lie += dt * -0.12 * math.sin(lie) ** 2
+        for goal in (10, 1):
+            if goal not in when and math.degrees(lie) < goal:
+                when[goal] = (k + 1) * dt
+    a(7, close(_gain(shear, 1, 2), -0.12, rel=1e-6) and rounds_to(2 * math.pi / 0.06, "105") and rounds_to(1 / math.tan(math.radians(10)), "5.671") and rounds_to(1 / math.tan(math.radians(1)), "57.29") and close(when[10], 5.671 / 0.12, rel=2e-3) and close(when[1], 57.29 / 0.12, rel=2e-3) and rounds_to(when[10], "47") and rounds_to(when[1], "477"), says="(a) (0.12y, 0), divergence 0, curl −0.12 per second. (b) 105 seconds, with the clock. (c) −0.12 sin²α, fastest across, not at all along. (d) 47 seconds, 477 seconds. (e) It turns fast across and slowly along, so it is mostly along.")
+    stay = 25 * math.log(1.3 / 0.5)
+    a(8, close((0.5 - 1.3) / 20, -0.04) and rounds_to(stay, "23.9") and rounds_to(math.log(2.6), "0.9555") and rounds_to(math.exp(-0.9555), "0.3846") and close(1.5 * 2.6, 3.9) and close(1.3 * 1.5 / 0.5, 3.9) and close(1.95 / 5, 0.39) and close(4 * 2.6, 10.4) and close(1.3 / 0.04 * (1 - math.exp(-0.04 * stay)), 20), says="(a) −0.04 per second. (b) 23.9 s. (c) 3.9 per square metre. (d) The same. (e) 0.39 m/s. (f) It has to widen to 10.4 metres.")
+    dead, fixed = (((4 * p + q) / 15, (p + 4 * q) / 15) for p, q in ((66, 84), (66, 86)))
+    up, down = 25.0, 25.0
+    rounds = []
+    for _ in range(2):
+        up = (66 + down) / 4
+        down = (84 + up) / 4
+        rounds.append((up, down))
+    a(9, _alike(dead, (23.2, 26.8)) and rounds_to(rounds[0][0], "22.75") and rounds_to(rounds[0][1], "26.69") and rounds_to(rounds[1][0], "23.17") and rounds_to(rounds[1][1], "26.79") and round(rounds[1][0], 1) == 23.2 and round(rounds[1][1], 1) == 26.8 and (20 + 24 + 22 + 30 + 28 + 26) / 6 == 25 and rounds_to(fixed[0] - dead[0], "0.13") and rounds_to(fixed[1] - dead[1], "0.53"), says="(a) A = 23.2, B = 26.8. (b) Two rounds. (c) A mean cannot be the highest or the lowest. (d) It ignores the slope from left to right. (e) A by 0.13, B by 0.53.")
+    tea = lambda x, y: (-0.2 * x - 3 * y, 3 * x - 0.2 * y)  # noqa: E731
+    leaf = _follow(lambda t, u: list(tea(*u)), 0, [3, 0], math.log(6) / 0.2)
+    a(10, close(math.hypot(*leaf), 0.5, rel=1e-6) and close(_spread(tea, 1, 1), -0.4, rel=1e-6) and close(_gain(tea, 1, 1), 6, rel=1e-6) and rounds_to(2 * math.pi / 3, "2.1") and rounds_to(math.log(6), "1.792") and rounds_to(math.log(6) / 0.2, "9.0") and rounds_to(3 * 8.96, "26.9") and rounds_to(26.9 / 2 / math.pi, "4.3") and close(0.4 * 0.2 * 10, 0.8), says="(a) Straight in, and a wheel. (b) −0.4 and 6 per second, 2.1 s. (c) 9.0 s, 4.3 rounds. (d) Up, at 0.8 mm/s. (e) They sink faster than the water rises. At the surface it flows outwards.")
+
+    olds = ((lambda x, y: x * y, lambda x, y: (x, -y)), (lambda x, y: -(x * x + y * y) / 2, lambda x, y: (-y, x)), (lambda x, y: math.log(far(x, y)), lambda x, y: (y / (x * x + y * y), -x / (x * x + y * y))))
+    swirl = lambda v: lambda x, y: (_grad(v, x, y)[1], -_grad(v, x, y)[0])  # noqa: E731
+    thick = lambda x, y: x * x + 3 * y  # noqa: E731
+    any_ = lambda x, y: (x * y, y + math.sin(x))  # noqa: E731
+    both = lambda x, y: tuple(thick(x, y) * v for v in any_(x, y))  # noqa: E731
+    x, y = 0.7, 1.3
+    a(11, all(_alike(swirl(v)(x, y), g(x, y), abs_=1e-6) for v, g in olds) and close(_gain(swirl(psi), x, y, h=1e-3), -_lap(psi, x, y), rel=1e-3) and close(_spread(both, x, y), sum(p * q for p, q in zip(any_(x, y), _grad(thick, x, y), strict=True)) + thick(x, y) * _spread(any_, x, y), rel=1e-6), says="(a) The two mixed derivatives cancel. (b) −∇²ψ. (c) The saddle, the wheel, and the whirl 1/r with the clock. (d) ∇ψ stands across the wind; give ψ one value along the wall. (e) 3 m³ per second for each metre of height. (f) **u** · ∇c.")
+    free = []
+    for dim in (2, 3):
+        for n in (-3, -2, -1, 0, 1, 2):
+            straight = lambda *at, n=n: tuple(c * math.hypot(*at) ** (n - 1) for c in at)  # noqa: E731
+            free.append((dim, n, close(_spread(straight, *(0.7, -1.1, 0.6)[:dim]), 0, abs_=1e-6)))
+    powers = [n for n in (-3, -2, -1, 0, 1, 2) if close(_lap(lambda *at, n=n: math.hypot(*at) ** n, 0.7, -1.1, 0.6), 0, abs_=1e-4)]
+    a(12, [(d, n) for d, n, zero in free if zero] == [(2, -1), (3, -2)] and powers == [-1, 0], says="(a) By the product rule. (b) 1/r in the plane, 1/r² in space. (c) Flow through a ring or shell, compared with the next one. (d) n = 0 and n = −1. (e) The energy of each charge is k/r, its Laplacian is 0, and sums of such energies have the Laplacian 0 as well.")
+    J = ((3, -1), (5, 1))
+    seen, grown = [], []
+    for k in range(3600):
+        c, s = math.cos(math.pi * k / 3600), math.sin(math.pi * k / 3600)
+        R = ((c, -s), (s, c))
+        K = [[sum(R[m][i] * J[m][n] * R[n][k2] for m in (0, 1) for n in (0, 1)) for k2 in (0, 1)] for i in (0, 1)]
+        seen.append((K[0][0] + K[1][1], K[1][0] - K[0][1], ((K[0][0] - K[1][1]) / 2) ** 2 + ((K[0][1] + K[1][0]) / 2) ** 2))
+        grown.append(K[0][0])
+    small, large = 2 - math.sqrt(5), 2 + math.sqrt(5)
+    a(13, all(close(d, 4) and close(c, 6) and close(s, 5) for d, c, s in seen) and rounds_to(large, "4.24") and rounds_to(small, "-0.24") and close(max(grown), large, rel=1e-5) and close(min(grown), small, rel=1e-5) and close(large + small, 4) and close(large * small, -1), says="(a) 4 and 6; the three matrices above. (b) Growing and turning are not changed by a rotation of the axes, and the third part has no divergence and no curl. (c) Other entries, but the same a² + b² = 5. (d) 4.24 and −0.24 per second. (e) Together 4, the divergence.")
+
+    w = lambda x, y: (x - y, x + y)  # noqa: E731
+    a("paper, two splits", close(_spread(w, 1, 2), 2, rel=1e-6) and close(_spread(lambda x, y: (-x - y, x + y), 1, 2), 0, abs_=1e-6) and close(_lap(lambda x, y: x * x, 1, 2), 2, rel=1e-4) and close(_lap(lambda x, y: (x * x + y * y) / 2, 1, 2), 2, rel=1e-4), says="So this is a correct split as well.")
+    first, out4, q4 = _repaired([4, 0, 0, 0])
+    second = _repaired(first)[0]
+    third = _repaired(second)[0]
+    a("paper, the ring", all(close(p, q, abs_=1e-9) for row, want in ((out4, (0, -2, 0, 2)), (q4, (0, 1, 0, -1)), (first, (3, 0, 1, 0)), (_repaired(first)[1], (0, -1, 0, 1)), (second, (2.5, 0, 1.5, 0)), (third, (2.25, 0, 1.75, 0))) for p, q in zip(row, want, strict=True)), says="The divergence of (3, 0, 1, 0) is (0, −1, 0, 1). *Half of it is still there.*")
+    left = {}
+    for n in (4, 8, 16):
+        wave = [math.cos(2 * math.pi * i / n) for i in range(n)]
+        left[n] = sum(p * q for p, q in zip(wave, _repaired(wave)[0], strict=True)) / sum(p * p for p in wave)
+    a("paper, what is left", all(close(v, math.sin(math.pi / n) ** 2, rel=1e-6) for n, v in left.items()) and rounds_to(left[4] * 100, "50") and rounds_to(left[8] * 100, "15") and rounds_to(left[16] * 100, "4"), says="50 per cent for four cells, 15 for eight, 4 for sixteen")

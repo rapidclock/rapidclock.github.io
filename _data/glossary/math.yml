@@ -540,6 +540,10 @@
   also: ["cumulative curve"]
   home: /math/probability-and-statistics/continuous-distributions/
   definition: "F(x) is the chance that the value is at most x. It never falls, runs from 0 to 1, and its derivative is the density."
+- term: "curl"
+  auto: false
+  home: /math/vector-calculus/divergence-curl-and-the-laplacian/
+  definition: "The difference Q_x − P_y of a field in the plane, twice the speed at which a small cork turns. In space it is an arrow along the axis of the turning. It is also the profit of a small round trip per area."
 - term: "curvature"
   home: /math/differential-calculus/the-second-derivative/
   definition: "How fast the direction of a curve turns for each unit of length along it. It is the size of y″ divided by (1 + y′²) to the power 3/2, and one over it is the radius of the circle that fits the curve best. Where the slope is small it is nearly the size of the second derivative."
@@ -677,6 +681,10 @@
   auto: false
   home: /math/probability-and-statistics/information-entropy-cross-entropy-and-divergence/
   definition: "Cross-entropy minus entropy: the mean of the logarithm of p/q in a world with the list p. It is the extra price for the wrong book and the evidence that each observation brings against it. It is not symmetric."
+- term: "divergence of a field"
+  auto: false
+  home: /math/vector-calculus/divergence-curl-and-the-laplacian/
+  definition: "The sum P_x + Q_y (+ R_z), where each part of the arrow is differentiated in its own direction. It is the share by which a small patch grows per second, and also what flows out of a small box minus what flows in, per area."
 - term: "domain"
   also: ["domains"]
   home: /math/functions/what-a-function-is/
@@ -1241,6 +1249,9 @@
   also: ["Laplace’s method"]
   home: /math/series-and-approximation/stirling-and-asymptotic-formulas/
   definition: "A way to estimate an integral over a high, narrow hill: the height at the top, times the width, times √(2π). The width is 1 divided by the root of how strongly the logarithm bends at the top."
+- term: "Laplacian"
+  home: /math/vector-calculus/divergence-curl-and-the-laplacian/
+  definition: "The divergence of the gradient of a height, V_xx + V_yy (+ V_zz), written ∇²V. It says how much higher the neighbours of a place are on average than the place itself."
 - term: "law of large numbers"
   home: /math/probability-and-statistics/the-law-of-large-numbers-and-the-central-limit-theorem/
   definition: "The average of more and more independent values from the same source comes as near to the true average as you like, with a chance that goes to 1. Early luck is not paid back, only outnumbered."
@@ -2187,6 +2198,10 @@
   also: ["singular value"]
   home: /math/linear-algebra/the-singular-value-decomposition/
   definition: "The factors σ by which a matrix stretches along its special directions at right angles. They are the roots of the eigenvalues of AᵀA, never negative, and the largest one is the greatest stretch of all."
+- term: "sink"
+  auto: false
+  home: /math/vector-calculus/divergence-curl-and-the-laplacian/
+  definition: "A place where a field has a negative divergence: more flows into a small box than out of it."
 - term: "skew"
   auto: false
   home: /math/linear-algebra/lines-planes-and-the-cross-product/
@@ -2211,6 +2226,10 @@
 - term: "softplus"
   home: /math/differential-calculus/exponentials-and-logarithms/
   definition: "The function ln(1 + eˣ), a smooth copy of the larger of 0 and x. Its slope is the sigmoid."
+- term: "source"
+  auto: false
+  home: /math/vector-calculus/divergence-curl-and-the-laplacian/
+  definition: "A place where a field has a positive divergence: more flows out of a small box than into it."
 - term: "span"
   auto: false
   home: /math/linear-algebra/vectors-in-any-number-of-dimensions/
@@ -2281,6 +2300,10 @@
   also: ["Stirling’s formula"]
   home: /math/series-and-approximation/stirling-and-asymptotic-formulas/
   definition: "The approximation n! ~ √(2πn) · (n/e)ⁿ. Its relative miss is about 1/(12n). If you only need the logarithm, n ln n − n is often enough."
+- term: "strain"
+  auto: false
+  home: /math/vector-calculus/divergence-curl-and-the-laplacian/
+  definition: "The part of the slopes of a field that neither grows nor turns: it draws a small patch out in one direction and presses it together at right angles to it."
 - term: "streamline"
   also: ["streamlines"]
   home: /math/vector-calculus/vector-fields/
