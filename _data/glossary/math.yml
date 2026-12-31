@@ -259,6 +259,10 @@
 - term: "bullwhip effect"
   home: /math/differential-equations/systems-of-linear-differential-equations/
   definition: "A small change in what customers buy becomes larger from link to link of a supply chain, because each link answers only the orders of its neighbour, and with a little extra."
+- term: "butterfly"
+  auto: false
+  home: /math/fourier-analysis/the-discrete-and-the-fast-fourier-transform/
+  definition: "The smallest step of the fast Fourier transform: two numbers a and b give a + wb and a − wb, two results for one multiplication."
 - term: "calculus"
   home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
   definition: "The part of mathematics that works with limits: rates of change at a point, totals of changing quantities, and the link between the two."
@@ -692,6 +696,10 @@
   also: ["discontinuities"]
   home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
   definition: "A place where a function is not continuous: a break. The limit there is missing, or it is not the value."
+- term: "discrete Fourier transform"
+  also: ["DFT"]
+  home: /math/fourier-analysis/the-discrete-and-the-fast-fourier-transform/
+  definition: "The Fourier transform of a list of N values. The drawer k is the sum of all values, each turned back by kn/N of a turn. N values give N drawers, and the way back gives the list again exactly."
 - term: "discriminant"
   home: /math/algebra-refresher/quadratics/
   definition: "The number b² − 4ac under the root of the quadratic formula. Its sign says how many real solutions there are."
@@ -888,6 +896,10 @@
   auto: false
   home: /math/algebra-refresher/expressions/
   definition: "Writing a sum as a product. It is expanding, run backwards."
+- term: "fast Fourier transform"
+  also: ["FFT"]
+  home: /math/fourier-analysis/the-discrete-and-the-fast-fourier-transform/
+  definition: "An order of calculation that finds the discrete Fourier transform of N values with about ½ N log₂ N products in place of N². It splits the list into even and odd places, transforms both halves, and puts them together by sums and differences."
 - term: "Fermat's theorem"
   auto: false
   home: /math/differential-calculus/maxima-and-minima/
@@ -1362,6 +1374,10 @@
   also: ["leading terms"]
   home: /math/advanced-algebra/sums-worth-knowing/
   definition: "The term that is far larger than all others when the variable is large."
+- term: "leakage"
+  auto: false
+  home: /math/fourier-analysis/the-discrete-and-the-fast-fourier-transform/
+  definition: "What happens when a tone does not make a whole number of turns in the list: it fills not one drawer, but leaks into all of them. The sizes fall off like the sinc function."
 - term: "least squares"
   also: ["method of least squares"]
   home: /math/linear-algebra/orthogonality-and-least-squares/
@@ -2722,6 +2738,10 @@
 - term: "Wiener filter"
   home: /math/fourier-analysis/convolution/
   definition: "A careful division for taking back a blur: it divides where the blur is stronger than the noise, and lets a wave go where it is weaker."
+- term: "window"
+  auto: false
+  home: /math/fourier-analysis/the-discrete-and-the-fast-fourier-transform/
+  definition: "A hump by which a list is multiplied before its Fourier transform, so that it begins and ends gently. It keeps the leaks small and makes the main line a little broader."
 - term: "with high probability"
   home: /math/probability-and-statistics/tail-bounds/
   definition: "In papers about algorithms: the chance of failure is at most a power of 1/n, where n is the size of the problem. Such a statement may be made about n things at once."

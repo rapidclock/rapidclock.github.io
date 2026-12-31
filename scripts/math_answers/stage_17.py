@@ -651,3 +651,108 @@ def _(a):
     a("paper, the row", row == [0, 1, 1, 1] * 2 and row[::2] == [0, 1, 0, 1] and row[1::2] == [1, 1, 1, 1] and soft == [0.5, 0.75, 1, 0.75] * 2, says="The even places give ½, 1, ½, 1 and the odd ones ¾, ¾, ¾, ¾.")
     a("paper, its waves", all(abs(z - w) < 1e-12 for z, w in zip(waves, (0.75, -0.25, -0.25, -0.25))) and all(close(0.75 - 0.25 * math.cos(pi * n / 2), soft[n], abs_=1e-12) for n in range(8)) and abs(_circle([0, 0, 1, 1])[2]) < 1e-12, says="It is the only thing that this filter can leave at this place.")
     a("paper, the edge of the filters", all(rounds_to(math.cos(pi / 4) ** m, w) for m, w in ((1, "0.71"), (2, "0.50"), (4, "0.25"))) and rounds_to((91.31 - 89.20) / (100 - 89.20), "0.2") and rounds_to(100 - 91.31, "8.7") and rounds_to(100 - 89.20, "10.8"), says="So a fifth of the disagreement is gone")
+
+
+# ----- 17.8 the discrete and the fast Fourier transform -----
+
+
+def _dft(x):
+    """The drawers of a list, wave by wave."""
+    n = len(x)
+    return [sum(v * cmath.exp(-2j * math.pi * (k * m % n) / n) for m, v in enumerate(x)) for k in range(n)]
+
+
+def _halved(x):
+    """The drawers of a list, by sharing it into even and odd places."""
+    n = len(x)
+    if n == 1:
+        return list(x)
+    even, odd = _halved(x[0::2]), _halved(x[1::2])
+    turned = [cmath.exp(-2j * math.pi * k / n) * odd[k] for k in range(n // 2)]
+    return [e + t for e, t in zip(even, turned)] + [e - t for e, t in zip(even, turned)]
+
+
+def _near(x, y, tol=1e-9):
+    """Two lists of complex numbers agree place by place."""
+    return len(x) == len(y) and all(abs(a - b) <= tol for a, b in zip(x, y))
+
+
+def _order(n):
+    """The places in the order in which the fast way needs them."""
+    return [0] if n == 1 else [2 * k for k in _order(n // 2)] + [2 * k + 1 for k in _order(n // 2)]
+
+
+def _cost(n):
+    """Products of the fast way."""
+    return 0 if n == 1 else 2 * _cost(n // 2) + n // 2
+
+
+@page(S + "the-discrete-and-the-fast-fourier-transform/")
+def _(a):
+    pi = math.pi
+    noise = [math.sin(3.7 * n * n + n) for n in range(64)]
+    a("the problem, the work", 64 * 64 * 250000 == 1_024_000_000 and _cost(64) * 250000 == 48_000_000, says="the chip gets by with 48 million")
+    isle = _dft([20, 50, 90, 40])
+    a("step 2, the island", _near(isle, [200, -70 - 10j, 20, -70 + 10j]) and _all([(2 * abs(isle[1]) / 4, "35.4"), (math.degrees(cmath.phase(isle[1])), "−171.9"), (171.87 / 90, "1.91"), (50 + 35.355 * math.cos(math.radians(90 - 171.87)) - 5, "50")]), says="at 1.91 seasons after winter")
+    a("step 3, the energy", close(sum(abs(z) ** 2 for z in isle), 50400) and 4 * (400 + 2500 + 8100 + 1600) == 50400 and close(sum(abs(z) ** 2 for z in _dft(noise)), 64 * sum(v * v for v in noise)), says="40,000 + 5,000 + 400 + 5,000 = 50,400")
+    tone = [math.cos(2 * pi * 3.5 * n / 32) for n in range(32)]
+    gate = [(1 - math.cos(2 * pi * n / 32)) / 2 for n in range(32)]
+    hard = [2 * abs(z) / 32 for z in _dft(tone)]
+    soft = [4 * abs(z) / 32 for z in _dft([v * g for v, g in zip(tone, gate)])]
+    whole = [4 * abs(z) / 32 for z in _dft([math.cos(2 * pi * 3 * n / 32) * g for n, g in enumerate(gate)])]
+    a("step 5, the leak", _all([(hard[k], w) for k, w in ((2, "0.17"), (3, "0.60"), (4, "0.67"), (5, "0.25"), (6, "0.16"), (8, "0.10"))]) and _all([(soft[k], w) for k, w in ((2, "0.17"), (3, "0.85"), (4, "0.85"), (5, "0.17"), (6, "0.02"), (8, "0.00"))]) and _all([(_sinc(0.5), "0.64"), (-_sinc(1.5), "0.21"), (_sinc(2.5), "0.13"), (-_sinc(3.5), "0.09")]) and all(close(whole[k], w) for k, w in ((2, 0.5), (3, 1), (4, 0.5))) and max(whole[5:17]) < 1e-12, says="with it three: ½, 1, ½")
+    a("step 6 and 7, sharing", _near(_dft(noise), _halved(noise), 1e-10) and _cost(64) == 192 and _cost(1024) == 5120 and _all([(64 * 64 / 192, "21"), (1024 ** 2 / 5120, "205"), (2 ** 40 / _cost(2 ** 20) / 1000, "105"), (2 ** 40 / _cost(2 ** 20) / 3600, "29")]) and _order(8) == [0, 4, 2, 6, 1, 5, 3, 7], says="*What takes a second would have taken 29 hours.*")
+    detour = 3 * 2 ** 23 * 24 + 2 ** 24
+    a("step 8, the cathedral", 2 ** 23 < 8_640_000 + 528_000 - 1 < 2 ** 24 and _all([(8_640_000 * 528_000 / 1e12, "4.6"), (detour / 1e6, "621"), (2 ** 23 * 24 / 1e6, "201"), (8_640_000 * 528_000 / detour / 100, "73"), (8_640_000 * 528_000 / 1e9 / 3600, "1.27"), (detour / 1e9, "0.6")]), says="*That is 7,300 times less.*")
+    near = lambda d, n: abs(sum(cmath.exp(2j * pi * d * m / n) for m in range(n))) / n  # noqa: E731
+    bend = lambda d: 1 / (2 * d) - (1 / (d + 1) + 1 / (d - 1)) / 4  # noqa: E731
+    a("the leak and the window as formulas", all(close(near(d, 32), abs(math.sin(pi * d) / (32 * math.sin(pi * d / 32)))) and close(near(d, 32), abs(_sinc(d)), rel=0.02) for d in (0.5, 1.5, 2.7)) and all(close(bend(d), -1 / (2 * d * (d * d - 1))) for d in (2.5, 6.5, 12.5)), says="The bend of 1/d falls like 1/d³.")
+
+    legs = [10, 38, 60, 38, 10, 30, 44, 30]
+    z = _dft(legs)
+    push = lambda n: 32.5 + 6.83 * math.sin(pi * n / 4) - 21 * math.cos(pi * n / 2) - 1.17 * math.sin(3 * pi * n / 4) - 1.5 * (-1) ** n  # noqa: E731
+    a("example 1, the legs", _near(z, [260, -27.314j, -84, 4.686j, -12, -4.686j, -84, 27.314j], 1e-3) and all(close(push(n), legs[n], abs_=0.02) for n in range(8)) and _all([(2 * abs(z[1]) / 8, "6.83"), (2 * abs(z[3]) / 8, "1.17"), (32.5 * 3 * pi, "306"), (100 * 136 / 240, "57"), (16 / math.sqrt(2), "11.31")]), says="that is 57 to 43 per cent")
+    x, h = _dft([2, 1, 0, 0]), _dft([4, 3, 0, 0])
+    y = [p * q for p, q in zip(x, h)]
+    a("example 2, twelve times thirty-four", _near(x, [3, 2 - 1j, 1, 2 + 1j]) and _near(h, [7, 4 - 3j, 1, 4 + 3j]) and _near(y, [21, 5 - 10j, 1, 5 + 10j]) and _circle([2, 1, 0, 0]) is not None and [round((sum(y[k] * cmath.exp(2j * pi * k * n / 4) for k in range(4)) / 4).real) for n in range(4)] == [8, 10, 3, 0] and 8 + 100 + 300 == 12 * 34 and 11 + 100 == 111, says="8 + 100 + 300 = 408")
+    heard = lambda v, start, long: abs(sum(cmath.exp(1j * pi * (g - v) * long + 2j * pi * g * start) * _sinc((g - v) * long) for g in (219, 220.5)))  # noqa: E731
+    tops = lambda start, long: [v / 100 for v in range(21700, 22300) if heard(v / 100, start, long) > max(0.5, heard((v - 1) / 100, start, long), heard((v + 1) / 100, start, long))]  # noqa: E731
+    a("example 3, the bell", _all([(v, w) for v, w in zip(tops(0, 0.5), ("218.5", "221.0"))]) and len(tops(0, 0.5)) == 2 and len(tops(0.3, 0.5)) == 1 and abs(tops(0.3, 0.5)[0] - 219.7) < 0.06 and all(heard(k / 2, 0, 2) < 1e-9 for k in range(430, 450) if k not in (438, 441)) and rounds_to(2000 / 262144, "0.008"), says="with two clear summits at 218.5 and 221.0")
+
+    a(1, _near(_dft([5, 2, 1, 2]), [10, 4, 2, 4]) and _near(_dft([1, -1, 1, -1]), [0, 0, 4, 0]) and _near(_dft([0, 0, 1, 0]), [1, -1, 1, -1]) and _near(_dft([0, 1, 0, -1]), [0, -2j, 0, 2j]), says="(a) (10, 4, 2, 4). (b) (0, 0, 4, 0). (c) (1, −1, 1, −1). (d) (0, −2i, 0, 2i). (e) The single 1 in (c); (a) is symmetric.")
+    a(2, _all([(4096 / 44100, "0.0929"), (44100 / 4096, "10.77"), (440 * 4096 / 44100, "40.87"), (65536 / 44100, "1.49")]) and 4055 - 4096 == -41 and _cost(65536) == 524288, says="(a) 0.093 s and 10.77 Hz. (b) 41. (c) The mirror image of the same tone. (d) 44,100; 65,536. (e) 524,288.")
+    a(3, 256 ** 2 == 65536 and _cost(256) == 1024 and 65536 / 1024 == 64 and _all([(8 * _cost(2 ** 23) / _cost(2 ** 20), "74"), (2 ** 46 / _cost(2 ** 23) / 1000, "729"), (729.4 * 73.6 / 3600, "14.9")]) and 5 * 1024 == _cost(1024) and close(_cost(2048) / _cost(1024), 2.2), says="(a) 65,536 and 1,024. (b) 74 ms. (c) About 15 hours. (d) Five. (e) 2.2.")
+    four = [10, -2 + 2j, -2, -2 - 2j]
+    a(4, _near(_dft([1, 2, 3, 4]), four) and _near(_dft([4, 1, 2, 3]), [10, 2 + 2j, 2, 2 - 2j]) and _near(_dft([1, 4, 3, 2]), [10, -2 - 2j, -2, -2 + 2j]) and _near(_dft([1, 2, 3, 4] * 2), [20, 0, -4 + 4j, 0, -4, 0, -4 - 4j, 0]) and _near(_dft([1, 0, 2, 0, 3, 0, 4, 0]), four * 2) and _near(_dft([0, 1, 3, 2]), [6, -3 + 1j, 0, -3 - 1j]) and _near([four[k] / 2 - (four[k - 1] + four[(k + 1) % 4]) / 4 for k in range(4)], [6, -3 + 1j, 0, -3 - 1j]), says="(a) (10, 2 + 2i, 2, 2 − 2i). (b) (10, −2 − 2i, −2, −2 + 2i). (c) (20, 0, −4 + 4i, 0, −4, 0, −4 − 4i, 0). (d) The four drawers, twice. (e) (6, −3 + i, 0, −3 − i).")
+    a(5, _order(16) == [0, 8, 4, 12, 2, 10, 6, 14, 1, 9, 5, 13, 3, 11, 7, 15] and _order(16)[13] == 11 and [n for n in range(16) if _order(16)[n] == n] == [0, 6, 9, 15] and all(_order(16)[_order(16)[n]] == n for n in range(16)) and sum(1 for n, v in enumerate(_order(1024)) if n == v) == 32, says="(a) 0, 8, 4, 12, 2, 10, 6, 14, 1, 9, 5, 13, 3, 11, 7, 15. (b) 13. (c) 0, 6, 9, 15; six pairs. (d) Reading backwards twice changes nothing. (e) 32.")
+    keys = (697, 770, 852, 941, 1209, 1336, 1477)
+    off = lambda n: max(abs(n * f / 8000 - round(n * f / 8000)) for f in keys)  # noqa: E731
+    ring = [math.cos(2 * pi * 770 * n / 8000 + 0.4) + math.cos(2 * pi * 1336 * n / 8000 + 1.9) for n in range(205)]
+    ear = lambda k: 2 * abs(sum(v * cmath.exp(-2j * pi * k * n / 205) for n, v in enumerate(ring))) / 205  # noqa: E731
+    a(6, _all([(205 * f / 8000, w) for f, w in zip(keys, ("17.86", "19.73", "21.83", "24.11", "30.98", "34.24", "37.85"))]) and _all([(8000 / 205, "39.0"), (205 / 8, "25.6"), (off(205), "0.27"), (_sinc(0.26875), "0.885"), (_sinc(0.475), "0.67"), (200 * 941 / 8000, "23.53"), (200 * 697 / 8000, "17.43")]) and min(range(200, 212), key=off) == 205 and _all([(ear(k), w) for k, w in ((18, "0.15"), (20, "0.87"), (22, "0.09"), (24, "0.04"), (31, "0.04"), (34, "0.89"), (38, "0.07"))]) and 7 * 205 == 1435, says="(a) 25.6 ms and 39 Hz. (b) See the table; 770 Hz, 0.885 are left. (c) 697 and 941 fall between the drawers, and only two thirds are left. (d) The key 5. (e) No waiting, no storing, and a length that suits the tones.")
+    part = 0.957 / (0.167 + 0.957)
+    walk = [math.cos(2 * pi * 1.9 * n / 50 + 0.7) for n in range(128)]
+    shaken = [2 * abs(v) / 128 for v in _dft(walk)[:7]]
+    a(7, _all([(60 * 50 / 128, "23.4"), (60 * 50 / 512, "5.9"), (part, "0.851"), ((4 + part) / 2.56, "1.895"), (60 * (4 + part) / 2.56, "113.7"), (shaken[4], "0.167"), (shaken[5], "0.957")]) and all(close(_sinc(d) / _sinc(1 - d), (1 - d) / d) for d in (0.2, 0.5, 0.9)), says="(a) 23.4 steps, no. (b) 5.9 steps, but ten seconds late. (c) The sines are equal. (d) About 114 steps a minute. (e) The swing of the arm, half as fast as the steps.")
+    length = 2 ** 20 - 527_999
+    piece = 2 * _cost(2 ** 20) + 2 ** 20
+    small = 2 * _cost(1024) + 1100 * 1024
+    a(8, length == 520_577 and math.ceil(8_640_000 / length) == 17 and _all([(piece / 1e6, "22.0"), ((17 * piece + _cost(2 ** 20)) / 1e6, "385"), (length / 48000, "10.8"), (100 * small / 1e6, "114"), (48000 * 528000 / 1e8, "253"), (48000 * 528000 / (100 * small) / 10, "22")]) and small == 1_136_640 and 528_000 // 480 == 1100 and 480 + 480 - 1 == 959, says="(a) It adds; L + 527,999. (b) 520,577 values, 17 pieces, 385 million. (c) 10.8 s. (d) 114 million a second. (e) 220 times fewer; the sum is made in the drawers.")
+    kept = [v if k % 2 == 0 else 0 for k, v in enumerate(_dft(noise))]
+    again = [sum(v * cmath.exp(2j * pi * k * n / 64) for k, v in enumerate(kept)) / 64 for n in range(64)]
+    a(9, 512 * _cost(256) == 524288 and 65536 ** 2 == 8192 * 524288 and _near(again, [(noise[n] + noise[(n + 32) % 64]) / 2 for n in range(64)]) and close(0.9 * 5 + 0.2 * 3, 5.1) and close(0.3 * 5 + 0.8 * 3, 3.9) and close(0.9 * 0.8 - 0.2 * 0.3, 0.66) and rounds_to(1000 / 65536, "0.015"), says="(a) 524,288 against 4.3 · 10⁹. (b) The mean of the list and the list moved by half. (c) Two knees, one over the other. (d) p = 5, q = 3. (e) Stripes over the whole picture.")
+    hall = _dft([1] + [0] * 7 + [0.5] + [0] * 55)
+    a(10, _near([hall[0], hall[4], hall[8]], [1.5, 0.5, 1.5]) and close(sum(hall).real / 64, 1) and close(3e8 * 0.4e-6, 120) and close(20 * 0.4, 8) and close(1e6 / 3.2, 312500) and close(3e8 * 0.8e-6, 240) and 16 / 80 == 0.2 and _near(_dft([noise[n] + noise[n - 8] / 2 for n in range(64)]), [p * q for p, q in zip(_dft(noise), hall)], 1e-10), says="(a) 120 m, 8 looks, 312.5 kHz. (b) So that the echo becomes a convolution on the circle. (c) 1.5, 0.5 and 1.5. (d) Divide; for a full echo some voices are lost. (e) 240 m, for a fifth of the time.")
+    plus, minus = [legs[n] + legs[n + 4] for n in range(4)], [legs[n] - legs[n + 4] for n in range(4)]
+    a(11, plus == [20, 68, 104, 68] and minus == [0, 8, 16, 8] and _near(_dft(plus), z[0::2]) and _near(_dft([d * cmath.exp(-2j * pi * n / 8) for n, d in enumerate(minus)]), z[1::2]) and rounds_to(-z[1].imag, "27.3"), says="(a), (b) Take the terms n and n + N/2 together. (c) −84 and −27.3i. (d) Only even drawers; only odd drawers. (e) The same number; the drawers come out in backward order.")
+    a(12, 10 ** 12 / 1e9 == 1000 and 2 ** 18 < 499_999 < 2 ** 19 and _all([((3 * _cost(2 ** 19) + 2 ** 19) / 1e6, "15.5"), (3 * _cost(2 ** 19) / 1e6, "14.9"), (250_000 * 9999 ** 2 / 1e13, "2.5"), (166_667 * 10 ** 12 / 1e17, "1.7")]) and len(str(250_000 * 9999 ** 2)) == 14 and len(str(166_667 * 10 ** 12)) == 18, says="(a) 17 minutes. (b) 524,288 places, 15.5 million products. (c) $$2.5\\cdot10^{13}$$; yes, with two digits in reserve. (d) The columns would need 18 digits. (e) Compare remainders.")
+    twice = _dft(_dft(noise))
+    comb = [1 if n % 4 == 0 else 0 for n in range(16)]
+    a(13, _near(twice, [64 * noise[-n % 64] for n in range(64)], 1e-8) and _near(_dft([1, 0, 1, 0]), [2, 0, 2, 0]) and _near(_dft([1, -1, -1, -1]), [-2, 2, 2, 2]) and _near(_dft([0, 1, 0, -1]), [0, -2j, 0, 2j]) and _near(_dft(comb), [4 * v for v in comb]), says="(a) The factor N comes from (2), the mirror from the sign. (b) N² times the list; ±√N and ±i√N. (c) 2 and −2. (d) (0, 1, 0, −1). (e) Four times the same comb.")
+
+    n, d = 512, 768
+    look, table, waves, rest = 2 * n * n * d + 4 * n * d * d, n * n * d + n * d * d, n * d * math.log2(n * d), 8 * n * d * d
+    a("paper, the counts", _all([(look / 1e6, "1,611"), (table / 1e6, "503"), (waves / 1e6, "7.3"), (look / waves / 10, "22"), (rest / 1e6, "2,416"), (24 * rest / 1e9, "58.0"), (24 * (rest + look) / 1e9, "96.6"), (24 * (rest + table) / 1e9, "70.1"), (24 * (rest + waves) / 1e9, "58.2"), (24 * look / 1e9, "38.7"), (24 * table / 1e9, "12.1"), (table / waves, "69")]), says="It is 220 times less than the first.")
+    a("paper, the times", _all([(305 / 169, "1.8"), (305 / 162, "1.9"), ((305 - 169) / (305 - 162), "0.95"), (100 * (1 - 169 / 305), "45"), (36 / 11, "3.3"), (100 * 76.7 / 83.3, "92"), (100 * 80.6 / 83.3, "97")]), says="(305 − 169)/(305 − 162) = 0.95")
+    mirrored = lambda s, t: len({min((p, q), (-p % s, -q % t)) for p in range(s) for q in range(t)})  # noqa: E731
+    a("paper, what is left", mirrored(8, 6) == 26 and mirrored(512, 768) == 196610 and n * d == 393216 and 257 * 385 == 98945 and rounds_to(math.sqrt(393216 / 2) / 10, "44"), says="only 196,610 independent ones remain")

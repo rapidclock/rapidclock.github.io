@@ -5565,6 +5565,73 @@ function peek(p) {
 }
 /* end of peek */
 
+/* A list of 32 looks with the beginning of the next round, and its drawers, with a window and with zeros. */
+function drawers(p) {
+  const turns = num(p.turns, 3.5, 0, 12);
+  const soft = num(p.soft, 0, 0, 1) >= 0.5;
+  const longer = 2 ** Math.round(num(p.zeros, 0, 0, 3));
+  const N = 32;
+  const prims = [];
+  const line = (id, points, tone, width, dash) => prims.push({ k: "path", id, points, state: tone, width, dashed: Boolean(dash) });
+  const word = (id, x, y, text, anchor, tone) => prims.push({ k: "text", id, x, y, text, size: 14, anchor: anchor || "middle", state: tone });
+  const gate = (t) => (soft ? (1 - Math.cos((2 * Math.PI * t) / N)) / 2 : 1);
+  const list = (t) => gate(t) * Math.cos((2 * Math.PI * turns * t) / N);
+  /* the list */
+  const X = (t) => 30 + 12.4 * t;
+  const Y = (v) => 100 - 58 * v;
+  word("w1", 30, 22, "the list, 32 looks", "start", "path");
+  word("w2", X(32) + 6, 22, "next round", "start", "muted");
+  line("base", [[X(0), Y(0)], [X(43), Y(0)]], "muted", 1.2);
+  line("end", [[X(32), 34], [X(32), 166]], "ink", 1.3, true);
+  if (soft) line("gate", Array.from({ length: 65 }, (_, k) => [X(k / 2), Y(gate(k / 2))]), "compare", 1.8);
+  line("wave", Array.from({ length: 321 }, (_, k) => [X(k / 10), Y(list(k / 10))]), "path", 1.6);
+  line("again", Array.from({ length: 111 }, (_, k) => [X(32 + k / 10), Y(list(k / 10))]), "muted", 1.6);
+  for (let n = 0; n < 43; n += 1) prims.push({ k: "dot", id: `d${n}`, x: X(n), y: Y(list(n % N)), r: 3.6, state: n < N ? "path" : "muted" });
+  /* the drawers */
+  const size = (k) => {
+    let re = 0;
+    let im = 0;
+    for (let n = 0; n < N; n += 1) {
+      re += list(n) * Math.cos((2 * Math.PI * k * n) / N);
+      im -= list(n) * Math.sin((2 * Math.PI * k * n) / N);
+    }
+    return (Math.hypot(re, im) * (soft ? 4 : 2) * (k === 0 || k === 16 ? 0.5 : 1)) / N;
+  };
+  const U = (k) => 46 + 31.6 * k;
+  const V = (v) => 352 - 128 * v;
+  word("w3", 30, 206, longer > 1 ? `the drawers, with ${N * (longer - 1)} zeros appended` : "the drawers", "start", "active");
+  line("one", [[U(0) - 12, V(1)], [U(16) + 6, V(1)]], "muted", 1.1, true);
+  line("floor", [[U(0) - 12, V(0)], [U(16) + 6, V(0)]], "ink", 1.4);
+  line("smooth", Array.from({ length: 319 }, (_, k) => [U(0.02 + k / 20), V(size(0.02 + k / 20))]), "muted", 1.8);
+  let most = 0;
+  for (let j = 0; j <= 16 * longer; j += 1) {
+    const k = j / longer;
+    const v = size(k);
+    if (v > size(most) + 1e-9) most = k;
+    line(`b${j}`, [[U(k), V(0)], [U(k), V(v)]], j % longer ? "active" : "done", longer > 2 ? 2.4 : 4);
+    prims.push({ k: "dot", id: `s${j}`, x: U(k), y: V(v), r: longer > 2 ? 3 : 4.5, state: j % longer ? "active" : "done" });
+  }
+  for (const k of [0, 4, 8, 12, 16]) word(`x${k}`, U(k), 372, String(k));
+  word("w4", U(16) + 6, 394, "turns in the whole list", "end");
+  const fits = Math.abs(turns - Math.round(turns)) < 1e-6;
+  const far = Math.max(...[4, 5, 6].map((d) => (Math.round(turns) + d <= 16 ? size(Math.round(turns) + d) : 0)));
+  const said = soft
+    ? "The ends are gentle and meet at zero. The far drawers are nearly empty, and the main line is broader."
+    : fits
+      ? "The wave closes up at the end of the list. Without zeros only one drawer is full."
+      : "At the end of the list there is a jump. The tone leaks into all drawers.";
+  return {
+    prims,
+    caption: said,
+    panels: [
+      { label: "true turns", value: show(turns, 1) },
+      { label: "fullest drawer", value: show(most, longer > 1 ? 3 : 0) },
+      { label: "largest leak 4 to 6 turns further up", value: show(far, 3) },
+    ],
+  };
+}
+/* end of drawers */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -8513,6 +8580,16 @@ const FAMILIES = {
       slider("start", "start of the wave, in half swings", 0, 1, 0.05, 0),
     ],
     build: peek,
+  },
+  drawers: {
+    own: true,
+    title: "A tone that fits into the list, and one that does not",
+    fields: [
+      slider("turns", "turns in the list", 0, 12, 0.1, 3.5),
+      slider("soft", "window (0 = no, 1 = yes)", 0, 1, 1, 0),
+      slider("zeros", "zeros appended (each step doubles the length)", 0, 3, 1, 0),
+    ],
+    build: drawers,
   },
   columns: {
     title: "An area between two staircases",

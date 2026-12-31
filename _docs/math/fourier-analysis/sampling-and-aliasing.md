@@ -8,7 +8,7 @@ prereqs:
   - /math/fourier-analysis/convolution/
   - /math/fourier-analysis/the-fourier-transform/
 next:
-  - /math/fourier-analysis/
+  - /math/fourier-analysis/the-discrete-and-the-fast-fourier-transform/
 ---
 
 ## The problem

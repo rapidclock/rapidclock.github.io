@@ -1645,6 +1645,8 @@
       url: /math/fourier-analysis/convolution/
     - title: Sampling and Aliasing
       url: /math/fourier-analysis/sampling-and-aliasing/
+    - title: The Discrete and the Fast Fourier Transform
+      url: /math/fourier-analysis/the-discrete-and-the-fast-fourier-transform/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

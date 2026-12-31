@@ -2601,3 +2601,395 @@ def _():
     for n in range(8):
         f.text(ax.X(n), 222, str(n), "ink", 13)
     return f
+
+
+# -- 17.8 the discrete and the fast Fourier transform ------------------------------
+
+def _dft(x):
+    """The drawers of a list."""
+    n = len(x)
+    return [sum(v * cmath.exp(-2j * math.pi * (k * m % n) / n) for m, v in enumerate(x)) for k in range(n)]
+
+
+def _stems(ax, values, colour="active", width=5, start=0):
+    """Upright bars from the axis, one for each drawer."""
+    for k, v in enumerate(values):
+        ax.f.line(ax.X(start + k), ax.Y(0), ax.X(start + k), ax.Y(v), colour, width)
+
+
+def _hand(f, x, y, r, hour, hours, colour, width=2.6, head=8):
+    """A hand of the clock that has gone on clockwise by some hours, from the right."""
+    a = 2 * math.pi * hour / hours
+    _tip(f, x, y, x + r * math.cos(a), y + r * math.sin(a), colour, width, head)
+
+
+@figure("df-air")
+def _():
+    f = Fig(560, 330, "Above, four waves one under the other, with 2, 3, 5 and 9 swings, of different heights and with different beginnings. Below, their sum, a jagged curve, with 64 dots at equal distances.")
+    voices = ((2, 0.9, 0.4, "path"), (3, 0.55, 2.2, "active"), (5, 1.0, 4.0, "compare"), (9, 0.7, 1.1, "done"))
+    for i, (k, size, start, colour) in enumerate(voices):
+        ax = _Open(f, (24, 6 + 40 * i, 512, 36), (0, 1), (-1.05, 1.05))
+        _curve(ax, lambda t, k=k, s=size, a=start: s * math.cos(2 * math.pi * k * t + a), 0, 1, colour, 2.4, 300)
+    ax = _Open(f, (24, 180, 512, 112), (0, 1), (-3.0, 3.0))
+    f.line(ax.X(0), ax.Y(0), ax.X(1), ax.Y(0), "muted", 1.1)
+    total = lambda t: sum(s * math.cos(2 * math.pi * k * t + a) for k, s, a, _c in voices)  # noqa: E731
+    _curve(ax, total, 0, 1, "muted", 1.8, 500)
+    for n in range(64):
+        f.dot(ax.X(n / 64), ax.Y(total(n / 64)), "ink", 3.4)
+    f.line(ax.X(0), 304, ax.X(1), 304, "ink", 1.3)
+    f.line(ax.X(0), 299, ax.X(0), 309, "ink", 1.3)
+    f.line(ax.X(1), 299, ax.X(1), 309, "ink", 1.3)
+    f.text(280, 320, "3.2 millionths of a second, 64 looks", "ink", 14)
+    return f
+
+
+@figure("df-clock")
+def _():
+    f = Fig(340, 268, "A round clock with eight places. The hour 0 lies to the right, and the hours go on clockwise. Outside stand the looks for the wave 3: look 0 at the hour 0, look 1 at the hour 3, look 2 at the hour 6, look 3 at the hour 1, and so on.")
+    x, y, r = 170, 134, 82
+    f.circle(x, y, r, "ink", None, 2)
+    for h in range(8):
+        a = 2 * math.pi * h / 8
+        c, s = math.cos(a), math.sin(a)
+        f.line(x + (r - 7) * c, y + (r - 7) * s, x + r * c, y + r * s, "ink", 2)
+        f.text(x + (r - 20) * c, y + (r - 20) * s, str(h), "ink", 15, bold=True)
+        look = next(n for n in range(8) if 3 * n % 8 == h)
+        f.text(x + (r + (34 if abs(c) > 0.5 else 18)) * c, y + (r + 18) * s, f"look {look}", "active", 14)
+    for n in range(3):
+        _hand(f, x, y, 44, 3 * n, 8, "active", 3, 10)
+    f.dot(x, y, "active", 4)
+    return f
+
+
+@figure("df-grid")
+def _():
+    f = Fig(344, 344, "A table with eight rows for the waves 0 to 7 and eight columns for the looks 0 to 7. In each field stands a small arrow. In the row 0 all arrows point to the right. In the row k the arrow turns on by k eighths of a turn from field to field.")
+    d, x0, y0 = 36, 74, 54
+    for k in range(8):
+        f.text(x0 - 34, y0 + d * k, str(k), "path", 15, bold=True)
+        f.text(x0 + d * k, y0 - 26, str(k), "active", 15, bold=True)
+        for n in range(8):
+            x, y = x0 + d * n, y0 + d * k
+            f.circle(x, y, 15, "muted", None, 0.9)
+            _hand(f, x - 13 * math.cos(math.pi * k * n / 4) * 0.5, y - 13 * math.sin(math.pi * k * n / 4) * 0.5, 14, k * n % 8, 8, "ink", 2.2, 7)
+    f.text(x0 + 3.5 * d, 10, "look n", "active", 14, bold=True)
+    f.text(0, y0 - 26, "wave k", "path", 14, "start", bold=True)
+    return f
+
+
+@figure("df-island")
+def _():
+    f = Fig(560, 262, "On the left the four values 20, 50, 90 and 40 as dots, with a smooth curve through them. On the right three rows: a straight line at 50, one large swing that is lowest in winter and highest just before summer, and a small wave that goes up and down twice.")
+    ax = _Open(f, (46, 16, 228, 196), (-0.3, 3.4), (0, 100))
+    for v in (0, 50, 100):
+        f.line(ax.X(-0.3), ax.Y(v), ax.X(3.4), ax.Y(v), "muted", 1)
+        f.text(38, ax.Y(v), str(v), "ink", 13, "end")
+    year = lambda t: 2 * abs(-17.5 - 2.5j) * math.cos(math.pi * t / 2 + cmath.phase(-17.5 - 2.5j))  # noqa: E731
+    half = lambda t: 5 * math.cos(math.pi * t)  # noqa: E731
+    _curve(ax, lambda t: 50 + year(t) + half(t), -0.3, 3.4, "active", 2.4, 200)
+    for n, (v, name) in enumerate(((20, "winter"), (50, "spring"), (90, "summer"), (40, "autumn"))):
+        f.dot(ax.X(n), ax.Y(v), "ink", 5.5)
+        f.text(ax.X(n), 230, name, "ink", 13)
+    f.text(160, 252, "thousand visitors", "ink", 13)
+    rows = ((lambda t: 50.0, "mean 50", "done", (0, 60)), (year, "once a year, 35.4", "path", (-42, 42)), (half, "twice a year, 5", "compare", (-42, 42)))
+    for i, (fn, name, colour, span) in enumerate(rows):
+        bx = _Open(f, (320, 26 + 78 * i, 224, 52), (-0.3, 3.4), span)
+        f.line(bx.X(-0.3), bx.Y(0), bx.X(3.4), bx.Y(0), "muted", 1)
+        _curve(bx, fn, -0.3, 3.4, colour, 2.6, 200)
+        for n in range(4):
+            f.dot(bx.X(n), bx.Y(fn(n)), "ink", 3.6)
+        f.text(320, 14 + 78 * i, name, colour, 14, "start", bold=True)
+    return f
+
+
+def _listed(f, x, y, w, turns, soft=False):
+    """A list of 32 looks and the beginning of the next round."""
+    ax = _Open(f, (x, y, w, 92), (-0.5, 42), (-1.15, 1.15))
+    gate = lambda t: (1 - math.cos(2 * math.pi * t / 32)) / 2 if soft else 1.0  # noqa: E731
+    g = lambda t: gate(t) * math.cos(2 * math.pi * turns * t / 32)  # noqa: E731
+    f.line(ax.X(-0.5), ax.Y(0), ax.X(42), ax.Y(0), "muted", 1)
+    f.line(ax.X(32), y, ax.X(32), y + 92, "ink", 1.2, dash=True)
+    _curve(ax, g, 0, 32, "path", 1.6, 300)
+    _curve(ax, lambda t: g(t - 32), 32, 42, "muted", 1.6, 100)
+    for n in range(42):
+        f.dot(ax.X(n), ax.Y(g(n % 32)), "path" if n < 32 else "muted", 2.8)
+    return [g(n) for n in range(32)]
+
+
+def _drawers(f, x, y, w, values, colour="active", scale=1.0):
+    ax = _Open(f, (x, y, w, 92), (-0.7, 16.7), (0, 1.08))
+    sizes = [2 * abs(z) / 32 * scale for z in _dft(values)][:17]
+    f.line(ax.X(-0.7), ax.Y(0), ax.X(16.7), ax.Y(0), "ink", 1.4)
+    f.line(ax.X(-0.7), ax.Y(1), ax.X(16.7), ax.Y(1), "muted", 1, dash=True)
+    _stems(ax, sizes, colour, 6)
+    for k in range(0, 17, 4):
+        f.text(ax.X(k), y + 106, str(k), "ink", 12)
+    return sizes
+
+
+@figure("df-leak")
+def _():
+    f = Fig(560, 292, "Two rows. Above, a wave with 3 turns: where the list ends it goes on smoothly, and on the right only the drawer 3 is full. Below, a wave with 3.5 turns: at the end of the list there is a jump, and on the right the drawers 3 and 4 are the largest, but all 17 drawers have something in them.")
+    for r, turns in enumerate((3, 3.5)):
+        y = 24 + 146 * r
+        values = _listed(f, 14, y, 296, turns)
+        _drawers(f, 344, y, 204, values, ("done", "warn")[r])
+        f.text(14, y - 12, ("3 turns", "3.5 turns")[r], "path", 14, "start", bold=True)
+        f.text(344, y - 12, "drawers", "ink", 14, "start", bold=True)
+    f.text(254, 278, "next round", "muted", 13, "middle")
+    return f
+
+
+@figure("df-window")
+def _():
+    f = Fig(560, 142, "The wave with 3.5 turns under a hump that begins and ends at zero. The next round goes on without a jump. On the right the drawers 3 and 4 are full, 2 and 5 have a little, and all others are nearly empty.")
+    values = _listed(f, 14, 24, 296, 3.5, True)
+    ax = _Open(f, (14, 24, 296, 92), (-0.5, 42), (-1.15, 1.15))
+    _curve(ax, lambda t: (1 - math.cos(2 * math.pi * t / 32)) / 2, 0, 32, "compare", 1.8, 100)
+    _drawers(f, 344, 24, 204, values, "done", 2)
+    f.text(14, 12, "3.5 turns with a window", "path", 14, "start", bold=True)
+    f.text(344, 12, "drawers", "ink", 14, "start", bold=True)
+    return f
+
+
+@figure("df-turns")
+def _():
+    f = Fig(560, 236, "Two rows of eight dials for the looks 0 to 7. In the upper row the arrow of the wave 1 turns on by an eighth each time. In the lower row the arrow of the wave 5 turns on by five eighths. At the looks 0, 2, 4 and 6 both arrows point the same way, at 1, 3, 5 and 7 they are opposite.")
+    for n in range(8):
+        x = 92 + 62 * n
+        odd = n % 2
+        f.rect(x - 28, 26, 56, 160, "none", "warn" if odd else "done", 0)
+        f.text(x, 12, str(n), "ink", 14, bold=True)
+        for y, k in ((62, 1), (146, 5)):
+            f.circle(x, y, 23, "muted", None, 1.3)
+            _hand(f, x, y, 20, k * n % 8, 8, "path" if k == 1 else "active", 3, 9)
+            f.dot(x, y, "path" if k == 1 else "active", 3)
+        f.text(x, 204, "opposite" if odd else "equal", "warn" if odd else "done", 12)
+    f.text(6, 62, "wave 1", "path", 14, "start", bold=True)
+    f.text(6, 146, "wave 5", "active", 14, "start", bold=True)
+    f.text(6, 12, "look", "ink", 14, "start", bold=True)
+    f.text(310, 226, "Even has the looks 0, 2, 4, 6 and Odd has 1, 3, 5, 7", "ink", 13)
+    return f
+
+
+@figure("df-butterfly")
+def _():
+    f = Fig(342, 168, "Two numbers on the left, E above and O below. O is multiplied by w to the k. Four lines cross in the middle. On the right stand the sum, X k, above, and the difference, X k plus N over 2, below.")
+    xa, xb, xc, y1, y2 = 16, 112, 226, 44, 124
+    f.line(xa + 22, y1, xb, y1, "path", 2.4)
+    f.line(xa + 22, y2, xb - 34, y2, "active", 2.4)
+    f.circle(xb - 14, y2, 20, "active", None, 1.8)
+    f.text(xb - 17, y2 + 1, "· w", "active", 14, bold=True)
+    f.text(xb - 1, y2 - 6, "k", "active", 11, bold=True)
+    f.line(xb, y1, xc, y1, "path", 2.4, arrow=True)
+    f.line(xb, y1, xc, y2, "path", 2.4, arrow=True)
+    f.line(xb + 6, y2, xc, y1, "active", 2.4, arrow=True)
+    f.line(xb + 6, y2, xc, y2, "active", 2.4, arrow=True)
+    f.text(xa, y1, "E", "path", 18, bold=True)
+    f.text(xa + 9, y1 + 7, "k", "path", 12, bold=True)
+    f.text(xa, y2, "O", "active", 18, bold=True)
+    f.text(xa + 11, y2 + 7, "k", "active", 12, bold=True)
+    f.text(xc + 8, y1, "drawer k", "ink", 14, "start")
+    f.text(xc + 8, y2, "drawer k + N/2", "ink", 14, "start")
+    f.text(xc - 22, y1 - 14, "+", "ink", 17, bold=True)
+    f.text(xc - 22, y2 + 15, "−", "ink", 19, bold=True)
+    return f
+
+
+@figure("df-flow")
+def _():
+    f = Fig(560, 330, "Eight lines from left to right. On the left the values 0, 4, 2, 6, 1, 5, 3, 7. In the first round neighbours are joined by crossing lines, in the second round lines at the distance two, in the third round lines at the distance four. On the right the drawers 0 to 7.")
+    order = (0, 4, 2, 6, 1, 5, 3, 7)
+    xs, y0, d = (86, 218, 350, 482), 44, 36
+    for i in range(8):
+        y = y0 + d * i
+        f.text(xs[0] - 16, y, f"value {order[i]}", "path" if order[i] % 2 == 0 else "active", 14, "end")
+        f.text(xs[3] + 14, y, f"drawer {i}", "ink", 14, "start")
+    for r in range(3):
+        h = 2 ** r
+        for i in range(8):
+            y = y0 + d * i
+            a, b = xs[r] + 5, xs[r + 1] - 5
+            colour = "path" if not i & h else "active"
+            f.line(a, y, b, y, colour, 1.9)
+            f.line(a, y, b, y + (d * h if not i & h else -d * h), colour, 1.9)
+        f.text((xs[r] + xs[r + 1]) / 2, 16, f"round {r + 1}", "ink", 14, bold=True)
+    for x in xs:
+        for i in range(8):
+            f.dot(x, y0 + d * i, "ink", 4)
+    f.text((xs[0] + xs[1]) / 2, 318, "pairs", "ink", 13)
+    f.text((xs[1] + xs[2]) / 2, 318, "fours", "ink", 13)
+    f.text((xs[2] + xs[3]) / 2, 318, "all eight", "ink", 13)
+    return f
+
+
+@figure("df-work")
+def _():
+    f = Fig(520, 296, "Two rising lines over the length of the list, from 8 to about a million. The line for the plain way climbs to a million million. The line for the fast way climbs to ten million. The gap grows from a factor 5 at 8 values to a factor 105,000 on the right.")
+    ax = _Open(f, (74, 16, 366, 232), (3, 20.4), (0, 12.6))
+    for v in range(0, 13, 3):
+        f.line(ax.X(3), ax.Y(v), ax.X(20.4), ax.Y(v), "muted", 1)
+        f.text(66, ax.Y(v), {0: "1", 3: "thousand", 6: "million", 9: "10⁹", 12: "10¹²"}[v], "ink", 13, "end")
+    for e, name in ((6, "64"), (10, "1,024"), (15, "32,768"), (20, "1,048,576")):
+        f.line(ax.X(e), ax.Y(0), ax.X(e), ax.Y(0) + 6, "ink", 1.3)
+        f.text(ax.X(e), ax.Y(0) + 20, name, "ink", 13)
+    f.text(ax.X(11.7), 288, "values in the list", "ink", 14)
+    fast = lambda e: math.log10(2 ** (e - 1) * e)  # noqa: E731
+    _curve(ax, lambda e: 2 * e * math.log10(2), 3, 20, "warn", 3, 60)
+    _curve(ax, fast, 3, 20, "done", 3, 60)
+    for e in (6, 10, 20):
+        f.dot(ax.X(e), ax.Y(2 * e * math.log10(2)), "warn", 4.5)
+        f.dot(ax.X(e), ax.Y(fast(e)), "done", 4.5)
+    f.text(ax.X(20) + 12, ax.Y(12.04), "plain", "warn", 14, "start", bold=True)
+    f.text(ax.X(20) + 12, ax.Y(7.02), "fast", "done", 14, "start", bold=True)
+    f.line(ax.X(20), ax.Y(11.6), ax.X(20), ax.Y(7.5), "ink", 1.4, dash=True)
+    f.text(ax.X(20) - 8, ax.Y(8.3), "105,000 times", "ink", 14, "end")
+    return f
+
+
+@figure("df-detour")
+def _():
+    f = Fig(520, 210, "A square of four boxes. From the box song and hall above on the left an arrow, marked slow, goes to the box song in the hall on the right. The other way goes down to the drawers of both, to the right to the product of the drawers, and up again. Its three arrows are marked fast, easy and fast.")
+    for x, y, a, b, colour in ((20, 20, "song x", "and hall h", "path"), (350, 20, "the song", "in the hall", "done"), (20, 140, "drawers", "X and H", "path"), (350, 140, "products", "of the drawers", "done")):
+        f.rect(x, y, 150, 54, colour, None, 2)
+        f.text(x + 75, y + 18, a, "ink", 15, bold=True)
+        f.text(x + 75, y + 38, b, "ink", 14)
+    f.line(176, 47, 342, 47, "warn", 3, arrow=True)
+    f.text(259, 32, "convolution: slow", "warn", 14, bold=True)
+    f.line(95, 80, 95, 132, "active", 3, arrow=True)
+    f.text(107, 107, "FFT", "active", 14, "start", bold=True)
+    f.line(176, 167, 342, 167, "active", 3, arrow=True)
+    f.text(259, 152, "drawer by drawer", "active", 14, bold=True)
+    f.line(425, 134, 425, 82, "active", 3, arrow=True)
+    f.text(413, 107, "FFT back", "active", 14, "end", bold=True)
+    return f
+
+
+@figure("df-pedal")
+def _():
+    f = Fig(560, 300, "Above, the eight looks at the crank with a smooth curve: a hump of 60 for the right leg and a hump of 44 for the left leg. Below on the left the two equal humps, on the right one gentle swing, up during the push of the right leg and down during that of the left.")
+    legs = (10, 38, 60, 38, 10, 30, 44, 30)
+    z = [v / 8 for v in _dft(legs)]
+    wave = lambda k, t: 2 * (z[k] * cmath.exp(2j * math.pi * k * t / 8)).real if k % 4 else (z[k] * cmath.exp(2j * math.pi * k * t / 8)).real  # noqa: E731
+    ax = _Open(f, (48, 24, 494, 122), (0, 8), (0, 66))
+    f.rect(ax.X(0), 24, ax.X(4) - ax.X(0), 122, "none", "path", 0)
+    f.rect(ax.X(4), 24, ax.X(8) - ax.X(4), 122, "none", "active", 0)
+    for v in (0, 20, 40, 60):
+        f.line(ax.X(0), ax.Y(v), ax.X(8), ax.Y(v), "muted", 1)
+        f.text(40, ax.Y(v), str(v), "ink", 13, "end")
+    _curve(ax, lambda t: sum(wave(k, t) for k in range(5)), 0, 8, "ink", 2, 300)
+    for n in range(9):
+        f.dot(ax.X(n), ax.Y(legs[n % 8]), "ink", 5)
+    f.text(ax.X(2), 12, "right leg pushes", "path", 14, bold=True)
+    f.text(ax.X(6), 12, "left leg pushes", "active", 14, bold=True)
+    f.text(ax.X(4), 162, "one turn of the crank, newton metres", "ink", 13)
+    for x, k, name, colour in ((48, 2, "two humps: 21, both legs", "done"), (308, 1, "one swing: 6.8, the difference", "warn")):
+        bx = _Open(f, (x, 206, 234, 74), (0, 8), (-23, 23))
+        f.line(bx.X(0), bx.Y(0), bx.X(8), bx.Y(0), "muted", 1.2)
+        _curve(bx, lambda t, k=k: wave(k, t), 0, 8, colour, 2.8, 200)
+        f.text(x, 192, name, colour, 14, "start", bold=True)
+    return f
+
+
+@figure("df-bell")
+def _():
+    f = Fig(560, 340, "Two pictures of the bell between 212 and 228 hertz. Above, after half a second, a smooth curve with two summits at 218.5 and 221, outside of the two marks for the true tones. Below, after two seconds, two bars exactly at the marks, 219 and 220.5.")
+    both = lambda v, long: abs(sum(cmath.exp(1j * math.pi * (g - v) * long) * _sinc((g - v) * long) for g in (219, 220.5)))  # noqa: E731
+    for r, long in enumerate((0.5, 2.0)):
+        ax = _Open(f, (24, 30 + 162 * r, 512, 104), (212, 228), (0, 1.15))
+        for g in (219, 220.5):
+            f.line(ax.X(g), 30 + 162 * r, ax.X(g), ax.Y(0), "done", 1.8, dash=True)
+        f.line(ax.X(212), ax.Y(0), ax.X(228), ax.Y(0), "ink", 1.4)
+        if r == 0:
+            _curve(ax, lambda v: both(v, 0.5), 212, 228, "warn", 3, 400)
+            for v in range(212, 229, 2):
+                f.dot(ax.X(v), ax.Y(both(v, 0.5)), "ink", 5)
+            f.text(ax.X(218.5) - 12, ax.Y(1.0), "218.5", "warn", 14, "end", bold=True)
+            f.text(ax.X(221.0) + 12, ax.Y(1.0), "221.0", "warn", 14, "start", bold=True)
+        else:
+            for k in range(424, 457):
+                v = both(k / 2, 2.0)
+                if v > 0.01:
+                    f.line(ax.X(k / 2), ax.Y(0), ax.X(k / 2), ax.Y(v), "path", 6)
+                else:
+                    f.dot(ax.X(k / 2), ax.Y(0), "path", 3)
+            f.text(ax.X(219) - 12, ax.Y(0.9), "219.0", "path", 14, "end", bold=True)
+            f.text(ax.X(220.5) + 12, ax.Y(0.9), "220.5", "path", 14, "start", bold=True)
+        for v in range(212, 229, 4):
+            f.text(ax.X(v), ax.Y(0) + 17, str(v), "ink", 13)
+        f.text(24, 16 + 162 * r, ("half a second, zeros appended (dots: without zeros)", "two seconds, nothing appended")[r], "ink", 14, "start", bold=True)
+    f.text(280, 332, "hertz", "ink", 13)
+    return f
+
+
+@figure("df-keys")
+def _():
+    f = Fig(342, 262, "Twelve keys in four rows and three columns, 1 to 9, star, 0 and hash. Beside the rows stand 697, 770, 852 and 941 hertz, above the columns 1,209, 1,336 and 1,477 hertz.")
+    names = ("1", "2", "3", "4", "5", "6", "7", "8", "9", "∗", "0", "#")
+    for i, name in enumerate(names):
+        r, c = divmod(i, 3)
+        x, y = 84 + 86 * c, 46 + 52 * r
+        f.rect(x, y, 72, 40, "ink", None, 1.8)
+        f.text(x + 36, y + 20, name, "ink", 18, bold=True)
+    for r, v in enumerate((697, 770, 852, 941)):
+        f.line(48, 66 + 52 * r, 78, 66 + 52 * r, "path", 2)
+        f.text(42, 66 + 52 * r, str(v), "path", 15, "end", bold=True)
+    for c, v in enumerate(("1,209", "1,336", "1,477")):
+        f.line(120 + 86 * c, 26, 120 + 86 * c, 42, "active", 2)
+        f.text(120 + 86 * c, 14, v, "active", 15, bold=True)
+    return f
+
+
+def _knee(f, x, y, low, high, colour, width):
+    """An outline of a leg with the knee cap, only the part between two heights."""
+    def draw(points, closed=False):
+        run = []
+        for px, py in points:
+            if low <= py <= high:
+                run.append((x + px, y + py - low))
+            elif len(run) > 1:
+                f.poly(run, colour, None, width)
+                run = []
+            else:
+                run = []
+        if len(run) > 1:
+            f.poly(run, colour, None, width)
+    ts = [i / 60 * 120 for i in range(61)]
+    draw([(38 - 9 * math.exp(-((t - 62) / 20) ** 2) + 0.05 * t, t) for t in ts])
+    draw([(88 + 5 * math.exp(-((t - 40) / 26) ** 2) - 0.10 * t, t) for t in ts])
+    draw([(47 + 0.04 * t, t) for t in ts if t < 50] + [(49 + 26 * u, 50 + 7 * math.sin(math.pi * u)) for u in [i / 12 for i in range(13)]] + [(76 - 0.08 * (50 - t), t) for t in reversed(ts) if t < 50])
+    draw([(49, t) for t in ts if t > 66] + [(76, t) for t in ()])
+    draw([(49 + 26 * u, 66 - 3 * math.sin(math.pi * u)) for u in [i / 12 for i in range(13)]])
+    draw([(75, t) for t in ts if t > 66])
+    draw([(33 + 5 * math.cos(a), 56 + 11 * math.sin(a)) for a in [2 * math.pi * i / 24 for i in range(25)]])
+
+
+@figure("df-knee")
+def _():
+    f = Fig(288, 154, "Two square pictures. On the left the outline of a knee with its bones. On the right the same square with the upper half of the knee and the lower half lying over each other, and the same again below.")
+    for x in (6, 162):
+        f.rect(x, 26, 120, 120, "ink", None, 1.8)
+    _knee(f, 6, 26, 0, 120, "path", 2.2)
+    for y in (26, 86):
+        _knee(f, 162, y, 0, 60, "path", 1.7)
+        _knee(f, 162, y, 60, 120, "active", 1.7)
+    f.text(66, 12, "all lines", "ink", 13, bold=True)
+    f.text(222, 12, "every second line", "ink", 13, bold=True)
+    return f
+
+
+@figure("df-share")
+def _():
+    f = Fig(560, 208, "Four horizontal bars in milliseconds. BERT 305, of which 162 are the rest of the model. Linear 199. FNet 169, only a little longer than the rest. No mixing 162.")
+    ax = _Open(f, (112, 12, 420, 160), (0, 352), (0, 4))
+    for i, (name, v) in enumerate((("BERT", 305), ("Linear", 199), ("FNet", 169), ("no mixing", 162))):
+        y = 14 + 40 * i
+        f.rect(ax.X(0), y, ax.X(162) - ax.X(0), 26, "none", "solid-path", 0)
+        if v > 162:
+            f.rect(ax.X(162), y, ax.X(v) - ax.X(162), 26, "none", "solid-active", 0)
+        f.text(104, y + 13, name, "ink", 14, "end", bold=True)
+        f.text(ax.X(v) + 8, y + 13, f"{v} ms", "ink", 14, "start")
+    f.line(ax.X(162), 8, ax.X(162), 170, "ink", 1.6, dash=True)
+    f.text(ax.X(81), 190, "rest of the model", "path", 14, bold=True)
+    f.text(ax.X(240), 190, "mixing", "active", 14, bold=True)
+    return f
