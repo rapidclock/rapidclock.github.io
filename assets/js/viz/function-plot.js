@@ -4868,6 +4868,86 @@ function quilt(p) {
 }
 /* end of quilt */
 
+/* A road of cells and its ledger: each cell gets what crosses its left border and loses what crosses its right one. */
+function ledger(p) {
+  const rule = Math.round(num(p.rule, 3, 1, 3));
+  const minutes = num(p.time, 0, 0, 30);
+  const n = 20 * Math.round(num(p.cells, 40, 20, 80) / 20);
+  const fine = rule === 3 ? 4 : 1; // the road is worked out on finer cells and shown on the chosen ones
+  const dx = 10 / n / fine;
+  const calm = rule === 3 ? 15 : 0;
+  const [from, to] = [[1, 3], [4, 6], [7, 9]][rule - 1];
+  let u = Array.from({ length: n * fine }, (_, k) => ((k + 0.5) * dx > from && (k + 0.5) * dx < to ? 100 : calm));
+  if (rule === 3) u = u.map((v) => (v === 100 ? 140 : v));
+  // cars per minute, or units per minute, across a border between two cells
+  const flow = [
+    (a) => 0.2 * a,
+    (a, b) => (0.05 * (a - b)) / dx,
+    (a, b) => Math.min(1.5 * a, 30, 0.25 * (140 - b)),
+  ][rule - 1];
+  const first = u.reduce((s, v) => s + v, 0) * dx;
+  const step = [dx * 5, (0.45 * dx * dx) / 0.05, (0.9 * dx) / 1.5][rule - 1];
+  let [came, went] = [0, 0];
+  const across = () => {
+    const a = [rule === 2 ? u[0] : calm, ...u];
+    const b = [...u, rule === 3 ? 0 : u[u.length - 1]];
+    return a.map((v, k) => flow(v, b[k]));
+  };
+  for (let t = 0; t < minutes - 1e-9; ) {
+    const dt = Math.min(step, minutes - t);
+    const q = across();
+    came += q[0] * dt;
+    went += q[q.length - 1] * dt;
+    u = u.map((v, k) => v + ((q[k] - q[k + 1]) * dt) / dx);
+    t += dt;
+  }
+  const q = across();
+  const X = (x) => 40 + 50 * x;
+  const top = rule === 3 ? 145 : 108;
+  const Y = (v) => 330 - (205 * v) / top;
+  const wide = 10 / n;
+  const shown = Array.from({ length: n }, (_, k) => u.slice(k * fine, (k + 1) * fine).reduce((s, v) => s + v, 0) / fine);
+  const prims = [];
+  const line = (id, points, tone, width, dashed) => prims.push({ k: "path", id, points, state: tone, width, dashed: Boolean(dashed) });
+  const text = (id, x, y, said, size, tone, anchor) => prims.push({ k: "text", id, x, y, text: said, state: tone || "muted", size: size || 13, anchor: anchor || "middle" });
+  line("base", [[X(0), Y(0)], [X(10), Y(0)]], "muted", 1.6);
+  shown.forEach((v, k) => line(`u${k}`, [[X((k + 0.12) * wide), Y(0)], [X((k + 0.12) * wide), Y(v)], [X((k + 0.88) * wide), Y(v)], [X((k + 0.88) * wide), Y(0)]], "path", 2));
+  line("start", [[X(0), Y(calm)], [X(from), Y(calm)], [X(from), Y(rule === 3 ? 140 : 100)], [X(to), Y(rule === 3 ? 140 : 100)], [X(to), Y(calm)], [X(10), Y(calm)]], "muted", 1.4, true);
+  const most = [20, 4, 30][rule - 1];
+  for (let j = 0; j <= 10; j += 1) {
+    const f = q[Math.round((j / 10) * n) * fine];
+    const size = 42 * Math.max(-1, Math.min(1, f / most));
+    if (Math.abs(size) < 1.5) continue;
+    const s = Math.sign(size);
+    const head = Math.min(8, 0.6 * Math.abs(size));
+    const x = X(j) - size / 2;
+    line(`q${j}`, [[x, 88], [x + size, 88]], "active", 3);
+    line(`h${j}`, [[x + size - s * head, 88 - head * 0.55], [x + size, 88], [x + size - s * head, 88 + head * 0.55]], "active", 3);
+  }
+  text("flow", 40, 58, "flow across the borders", 13.5, "active", "start");
+  text("stock", 40, 116, "stock in the cells", 13.5, "path", "start");
+  for (const k of [0, 2, 4, 6, 8, 10]) text(`k${k}`, X(k), 348, String(k), 13);
+  text("km", 290, 374, "kilometre; dashed: the start", 13);
+  const total = u.reduce((s, v) => s + v, 0) * dx;
+  const what = rule === 3 ? "cars" : "units";
+  const said = [
+    "Carried along: q = vu with 12 kilometres an hour. The block runs to the right. At most minutes its edges fall between two cells, and then they look a little soft.",
+    "Downhill: the flow is strongest where the stock falls most steeply. The block sinks and spreads to both sides, and both ends are closed.",
+    "The road: where it is loose all drive 90, and in the jam nobody moves. The jam walks to the left, although no arrow points to the left.",
+  ][rule - 1];
+  return {
+    prims,
+    caption: said,
+    panels: [
+      { label: `${what} on the road`, value: show(total, 1) },
+      { label: "at the start", value: show(first, 1) },
+      { label: "came in at the left", value: show(came, 1) },
+      { label: "went out at the right", value: show(went, 1) },
+    ],
+  };
+}
+/* end of ledger */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -7727,6 +7807,16 @@ const FAMILIES = {
       slider("centre", "where the whirl has its centre (field 3)", -0.85, 4.75, 0.4, 1.55),
     ],
     build: quilt,
+  },
+  ledger: {
+    own: true,
+    title: "One ledger, three rules",
+    fields: [
+      slider("rule", "rule: 1 carried, 2 downhill, 3 road", 1, 3, 1, 3),
+      slider("time", "minutes", 0, 30, 1, 0),
+      slider("cells", "cells", 20, 80, 20, 40),
+    ],
+    build: ledger,
   },
   columns: {
     title: "An area between two staircases",

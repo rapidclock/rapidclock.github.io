@@ -1620,6 +1620,8 @@
       url: /math/vector-calculus/surface-integrals-and-flux/
     - title: "The Integral Theorems of Green, Gauss and Stokes"
       url: /math/vector-calculus/the-integral-theorems/
+    - title: Conservation Laws
+      url: /math/vector-calculus/conservation-laws/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

@@ -2114,3 +2114,423 @@ def _():
         f.text(x, 184, a, "ink", 14.5, "middle", bold=True)
         f.text(x, 206, b, "muted", 13.5, "middle")
     return f
+
+
+# -- 16.6 conservation laws ---------------------------------------------------
+
+
+def _drive(x0, end):
+    """The way of one car past the jam: (kilometre, minute), with 90 km/h outside of the jam."""
+    if x0 >= 62:
+        return [(x0, 0), (x0 + 1.5 * end, end)]
+    if x0 > 59.9:
+        t1, x1 = 0.0, x0
+    else:
+        t1 = (59.9 - x0) / 100.8 * 60
+        x1 = x0 + 1.5 * t1
+    t2 = (62 - x1) / 15 * 60
+    if t2 <= t1:
+        return [(x0, 0), (x0 + 1.5 * end, end)]
+    return [(x0, 0), (x1, t1), (x1, t2), (x1 + 1.5 * (end - t2), end)]
+
+
+def _inside(points, lo, hi, top):
+    """Cut a way (x, t) that never goes back to lo <= x <= hi and t <= top."""
+    out = []
+    for (xa, ta), (xb, tb) in zip(points, points[1:]):
+        if ta >= top:
+            break
+        if tb > top:
+            xb, tb = xa + (xb - xa) * (top - ta) / (tb - ta), top
+        if xb < lo or xa > hi:
+            continue
+        if xa < lo:
+            ta, xa = ta + (tb - ta) * (lo - xa) / (xb - xa), lo
+        if xb > hi:
+            tb, xb = ta + (tb - ta) * (hi - xa) / (xb - xa), hi
+        out += [(xa, ta), (xb, tb)]
+    return out
+
+
+@figure("bb-jam")
+def _():
+    f = Fig(560, 372, "Kilometres to the right, time upwards from 18:00 to 18:36. Many thin slanted lines, the cars. Each one becomes upright inside a shaded strip and goes on slanted afterwards. The strip begins between kilometre 59.9 and 62 and leans to the left, getting narrower, up to kilometre 54.5 at 18:30.")
+    ax = _Open(f, (66, 16, 470, 306), (53, 65), (0, 36))
+    f.poly([(ax.X(59.9), ax.Y(0)), (ax.X(62), ax.Y(0)), (ax.X(54.5), ax.Y(30))], "warn", "warn", 1, closed=True)
+    starts = [59.9 - 2 * k for k in range(0, 32)] + [59.9 + 0.214 * k for k in range(1, 10)] + [62 + 1.5 * k for k in range(1, 3)]
+    for x0 in starts:
+        way = _inside(_drive(x0, 36), 53, 65, 36)
+        if len(way) > 1:
+            f.poly([(ax.X(x), ax.Y(t)) for x, t in way], "path", None, 1.1)
+    f.line(ax.X(53), ax.Y(0), ax.X(65), ax.Y(0), "ink", 1.8)
+    f.line(ax.X(53), ax.Y(0), ax.X(53), ax.Y(36), "ink", 1.8)
+    for k in (54, 56, 58, 60, 62, 64):
+        f.line(ax.X(k), ax.Y(0), ax.X(k), ax.Y(0) + 5, "ink", 1.5)
+        f.text(ax.X(k), ax.Y(0) + 17, str(k), "ink", 13)
+    f.text(ax.X(59), ax.Y(0) + 38, "kilometre", "ink", 14)
+    for k in (0, 10, 20, 30):
+        f.line(ax.X(53) - 5, ax.Y(k), ax.X(53), ax.Y(k), "ink", 1.5)
+        f.text(ax.X(53) - 9, ax.Y(k) + 1, f"18:{k:02d}", "ink", 13, "end")
+    return f
+
+
+@figure("bb-border")
+def _():
+    f = Fig(560, 236, "Two rows, each a road that is crowded on the left and nearly empty on the right. In the lower row the border between the two has moved to the right by a strip of the width c. On the strip the few cars of before have been replaced by many.")
+    for y, edge, name in ((40, 230, "now"), (150, 330, "an hour later")):
+        f.line(20, y + 34, 540, y + 34, "ink", 1.8)
+        for x in range(28, edge, 14):
+            f.rect(x - 4.5, y + 18, 9, 9, "path", "path", 1.4, r=2)
+        for x in range(edge + 26, 540, 56):
+            f.rect(x - 4.5, y + 18, 9, 9, "path", "path", 1.4, r=2)
+        f.line(edge, y - 6, edge, y + 40, "active", 2.8)
+        f.text(24, y - 16, name, "ink", 13.5, "start", bold=True)
+    f.line(330, 34, 330, 80, "muted", 1.4, dash=True)
+    f.line(230, 144, 230, 190, "muted", 1.4, dash=True)
+    _tip(f, 232, 108, 326, 108, "active", 3, 10)
+    f.text(279, 96, "c", "active", 15, "middle", bold=True)
+    f.text(120, 97, "stock u₁, flow q₁", "ink", 13.5)
+    f.text(446, 97, "stock u₂, flow q₂", "ink", 13.5)
+    f.text(280, 208, "gained here: c (u₁ − u₂)", "active", 13.5)
+    return f
+
+
+@figure("bb-cells")
+def _():
+    f = Fig(560, 196, "Five boxes in a row with 40, 30, 20, 35 and 25. Above the six borders arrows to the right with 12, 9, 14, 10, 8 and 5. Below the boxes the new contents 43, 25, 24, 37 and 28.")
+    stock, flow = (40, 30, 20, 35, 25), (12, 9, 14, 10, 8, 5)
+    for k, n in enumerate(stock):
+        x = 55 + 90 * k
+        f.rect(x, 72, 90, 50, "ink", "path", 1.8)
+        f.text(x + 45, 98, str(n), "ink", 18, bold=True)
+        f.text(x + 45, 150, str(n + flow[k] - flow[k + 1]), "done", 18, bold=True)
+    for k, q in enumerate(flow):
+        x = 55 + 90 * k
+        _tip(f, x - 20, 52, x + 20, 52, "active", 3, 9)
+        f.text(x, 32, str(q), "active", 15.5, bold=True)
+    f.text(280, 180, "a minute later", "done", 13.5)
+    return f
+
+
+@figure("bb-hop")
+def _():
+    f = Fig(560, 262, "Two rows with a bridge in the middle. Above, a dashed heap on the left and a full heap on the right, and nothing under the bridge. Below, the same heap in four places one after the other, one of them under the bridge.")
+    heap = lambda x0, h: [(x0 + 40 * math.sin(math.pi * k / 40 - math.pi / 2), 0.5 * h * (1 + math.cos(2 * math.pi * k / 40 - math.pi))) for k in range(41)]  # noqa: E731
+    for base, places in ((108, (90, 470)), (232, (90, 216, 343, 470))):
+        f.line(20, base, 540, base, "ink", 1.8)
+        for k, x0 in enumerate(places):
+            last = k == len(places) - 1
+            f.poly([(x, base - y) for x, y in heap(x0, 52)], "path" if last else "muted", "path" if last else None, 2.4 if last else 1.8, closed=True, dash=not last)
+        f.line(280, base - 76, 280, base + 4, "active", 2.6)
+        f.line(258, base - 76, 302, base - 76, "active", 2.6)
+    f.text(280, 18, "the bridge counts 0", "warn", 14, bold=True)
+    f.text(280, 142, "the bridge counts all", "done", 14, bold=True)
+    _tip(f, 134, 212, 170, 212, "ink", 2.2, 8)
+    _tip(f, 388, 212, 424, 212, "ink", 2.2, 8)
+    return f
+
+
+@figure("bb-downhill")
+def _():
+    f = Fig(560, 344, "Above a round hill. On both sides, where it is steepest, arrows point outwards. Below the flow: negative on the left, zero in the middle, positive on the right. Between the two extremes it rises, and this part is marked.")
+    hill = lambda x: math.exp(-x * x / 2)  # noqa: E731
+    top = _Open(f, (40, 26, 480, 120), (-4, 4), (0, 1.05))
+    low = _Open(f, (40, 196, 480, 110), (-4, 4), (-0.68, 0.68))
+    f.rect(top.X(-1), 20, top.X(1) - top.X(-1), 290, "warn", "warn", 0.8)
+    f.line(top.X(-4), top.Y(0), top.X(4), top.Y(0), "muted", 1.5)
+    f.line(low.X(-4), low.Y(0), low.X(4), low.Y(0), "muted", 1.5)
+    _curve(top, hill, -4, 4, "path", 3.2)
+    _curve(low, lambda x: x * hill(x), -4, 4, "active", 3.2)
+    for x in (-1.6, 1.6):
+        s = 1 if x > 0 else -1
+        _tip(f, top.X(x), top.Y(hill(x)) - 16, top.X(x) + 58 * s, top.Y(hill(x)) - 16, "active", 3, 9)
+    f.text(top.X(-3.95), top.Y(0.86), "stock u", "path", 14.5, "start", bold=True)
+    f.text(low.X(-3.95), low.Y(0.5), "flow q", "active", 14.5, "start", bold=True)
+    f.text(low.X(3.0), low.Y(0.52), "to the right", "ink", 13)
+    f.text(low.X(-3.0), low.Y(-0.52), "to the left", "ink", 13)
+    f.text(280, 328, "here the flow grows: the hill sinks", "ink", 13.5)
+    return f
+
+
+@figure("bb-rule")
+def _():
+    f = Fig(560, 330, "Flow against stock. A line rises from the origin to a top at 20 cars per kilometre and 1,800 cars an hour, then falls in a straight line to 0 at 140. A point on the rising side at 15 and 1,350 is joined with the jam at 140 by a dashed line.")
+    ax = _Open(f, (74, 20, 450, 250), (0, 146), (0, 2250))
+    f.line(ax.X(0), ax.Y(0), ax.X(146), ax.Y(0), "ink", 1.8)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(2250), "ink", 1.8)
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in ((0, 0), (20, 1800), (140, 0))], "path", None, 3.4)
+    f.line(ax.X(15), ax.Y(1350), ax.X(140), ax.Y(0), "warn", 2.6, dash=True)
+    for x, y in ((15, 1350), (20, 1800), (140, 0)):
+        f.dot(ax.X(x), ax.Y(y), "ink", 5.5)
+    f.text(ax.X(23), ax.Y(1870), "ahead of the jam", "ink", 13.5, "start", bold=True)
+    f.text(ax.X(22), ax.Y(1430), "behind it", "ink", 13.5, "start", bold=True)
+    f.text(ax.X(140) + 4, ax.Y(0) - 18, "jam", "ink", 13.5, "start", bold=True)
+    f.text(ax.X(84), ax.Y(1010), "head: −15 km/h", "path", 14, "start", bold=True)
+    f.text(ax.X(30), ax.Y(520), "tail: −10.8 km/h", "warn", 14, "start", bold=True)
+    for x in (20, 60, 100, 140):
+        f.line(ax.X(x), ax.Y(0), ax.X(x), ax.Y(0) + 5, "ink", 1.5)
+        f.text(ax.X(x), ax.Y(0) + 17, str(x), "ink", 13)
+    f.text(ax.X(73), ax.Y(0) + 40, "stock, cars per kilometre", "ink", 13.5)
+    for y in (600, 1200, 1800):
+        f.line(ax.X(0) - 5, ax.Y(y), ax.X(0), ax.Y(y), "ink", 1.5)
+        f.text(ax.X(0) - 9, ax.Y(y) + 1, f"{y:,}", "ink", 13, "end")
+    f.text(ax.X(0) + 8, ax.Y(2190), "flow, cars per hour", "ink", 13.5, "start")
+    return f
+
+
+def _humps(times, n=520):
+    """A soft hump of traffic with v = 1 - s, cell by cell; the shares at the given times."""
+    s = [0.12 + 0.5 * math.exp(-(((k + 0.5) / n * 10 - 6.2) ** 2) / 0.9) for k in range(n)]
+    dx, t, out = 10 / n, 0.0, []
+    flow = lambda u: u * (1 - u)  # noqa: E731
+    for stop in times:
+        while t < stop - 1e-9:
+            dt = min(0.45 * dx, stop - t)
+            a, b = [s[0]] + s, s + [s[-1]]
+            q = [min(flow(min(x, 0.5)), flow(max(y, 0.5))) for x, y in zip(a, b)]
+            s = [u + dt / dx * (q[k] - q[k + 1]) for k, u in enumerate(s)]
+            t += dt
+        out.append(s)
+    return out
+
+
+@figure("bb-steep")
+def _():
+    f = Fig(560, 330, "Three panels, one below the other. First a soft hump. Then the hump leans to the left. Then its left side is an upright wall and its right side a long flat slope.")
+    for row, s in enumerate(_humps((0.0, 1.2, 3.6))):
+        ax = _Open(f, (24, 16 + 104 * row, 512, 84), (2.2, 10), (0, 0.66))
+        f.line(ax.X(2.2), ax.Y(0), ax.X(10), ax.Y(0), "muted", 1.5)
+        pts = [((k + 0.5) / len(s) * 10, u) for k, u in enumerate(s)]
+        f.poly([(ax.X(x), ax.Y(u)) for x, u in pts if 2.2 <= x <= 10], "path", None, 3.2)
+        f.text(ax.X(2.25), ax.Y(0.56), ("at first", "a little later", "later still")[row], "ink", 13.5, "start", bold=True)
+    _tip(f, 400, 56, 456, 56, "active", 2.8, 9)
+    f.text(400, 36, "the cars drive this way", "active", 13, "start")
+    return f
+
+
+@figure("bb-worm")
+def _():
+    f = Fig(560, 290, "On the left a flat body in a cut, full of cells. Arrows go in from above and from below. They are long at the skin and get shorter towards the middle. On the right a curve of the oxygen: 0.21 at both skins and 0 in the middle.")
+    x0, x1, y0, y1 = 30, 322, 46, 244
+    f.rect(x0, y0, x1 - x0, y1 - y0, "ink", "done", 2.2)
+    mid = (y0 + y1) / 2
+    f.line(x0, mid, x1, mid, "muted", 1.6, dash=True)
+    for col in range(5):
+        x = x0 + 34 + 56 * col
+        for s in (-1, 1):
+            for k in range(3):
+                far = 88 - 32 * k
+                size = 23 * far / 88
+                _tip(f, x, mid + s * far, x, mid + s * (far - size), "active", 1.2 + 2.2 * far / 88, 3 + 5 * far / 88)
+    f.text(x0, 28, "skin, x = 0", "ink", 13.5, "start", bold=True)
+    f.text(x1, 28, "water", "ink", 13.5, "end")
+    f.text(x1 + 8, mid + 1, "x = a", "ink", 13.5, "start", bold=True)
+    ax = _Open(f, (390, y0, 140, y1 - y0), (0, 0.23), (-1, 1))
+    f.line(ax.X(0), ax.Y(-1), ax.X(0), ax.Y(1), "ink", 1.8)
+    f.line(ax.X(0), ax.Y(-1), ax.X(0.23), ax.Y(-1), "muted", 1.4)
+    f.line(ax.X(0), ax.Y(1), ax.X(0.23), ax.Y(1), "muted", 1.4)
+    f.poly([(ax.X(0.21 * (y / 40) ** 2), ax.Y(y / 40)) for y in range(-40, 41)], "path", None, 3.2)
+    f.text(ax.X(0.21), 28, "0.21", "path", 14, bold=True)
+    f.text(ax.X(0), 28, "0", "path", 14, bold=True)
+    f.text(ax.X(0.115), 270, "oxygen p", "path", 14, bold=True)
+    return f
+
+
+@figure("bb-wall")
+def _():
+    f = Fig(288, 404, "Two walls from the side. Above: brick on the room side, insulation outside. The temperature falls slowly from 20 to 17.3 in the brick and then steeply to minus 10. Below: insulation on the room side. The temperature falls steeply from 20 to minus 7.3 and then slowly to minus 10 in the brick.")
+    for top, layers, cut, name in ((30, (("brick", 24, "compare"), ("insulation", 12, "new")), 17.3, "insulation outside"), (228, (("insulation", 12, "new"), ("brick", 24, "compare")), -7.3, "insulation inside")):
+        f.text(144, top - 14, name, "ink", 14, bold=True)
+        ax = _Open(f, (60, top, 180, 132), (0, 36), (-13, 23))
+        x = 0
+        for part, d, colour in layers:
+            f.rect(ax.X(x), top, ax.X(x + d) - ax.X(x), 132, "muted", colour, 1.2)
+            f.text((ax.X(x) + ax.X(x + d)) / 2, top + 148, part, "ink", 13)
+            x += d
+        f.line(ax.X(0) - 12, ax.Y(9.3), ax.X(36) + 12, ax.Y(9.3), "ink", 1.6, dash=True)
+        border = layers[0][1]
+        f.poly([(ax.X(0), ax.Y(20)), (ax.X(border), ax.Y(cut)), (ax.X(36), ax.Y(-10))], "warn", None, 3.4)
+        f.dot(ax.X(border), ax.Y(cut), "ink", 5)
+        f.text(ax.X(0) - 8, ax.Y(20) + 1, "20°", "warn", 14, "end", bold=True)
+        f.text(ax.X(36) + 7, ax.Y(-10) + 1, "−10°", "warn", 14, "start", bold=True)
+        if cut > 0:
+            f.text(ax.X(border) + 7, ax.Y(cut) - 6, "17.3°", "ink", 13.5, "start", bold=True)
+        else:
+            f.text(ax.X(border) + 8, ax.Y(cut) - 14, "−7.3°", "ink", 13.5, "start", bold=True)
+    return f
+
+
+@figure("bb-flood")
+def _():
+    f = Fig(560, 330, "Flow against area. A curve that bends upwards through the four points of the table, up to 500 square metres and 1,105 cubic metres a second. From there it goes on much flatter to 1,100 and 1,400. A dashed line joins the origin with the point at 500.")
+    ax = _Open(f, (74, 20, 450, 250), (0, 1180), (0, 1550))
+    f.line(ax.X(0), ax.Y(0), ax.X(1180), ax.Y(0), "ink", 1.8)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(1550), "ink", 1.8)
+    curve = [(a, 240 * (a / 200) ** (5 / 3)) for a in range(0, 501, 10)] + [(1100, 1400)]
+    f.poly([(ax.X(a), ax.Y(q)) for a, q in curve], "path", None, 3.4)
+    f.line(ax.X(0), ax.Y(0), ax.X(500), ax.Y(1105), "active", 2.4, dash=True)
+    for a, q in ((200, 240), (300, 470), (400, 760), (500, 1105), (1100, 1400)):
+        f.dot(ax.X(a), ax.Y(q), "ink", 5.5)
+    f.text(ax.X(500) - 10, ax.Y(1105) - 12, "5 m", "ink", 14, "end", bold=True)
+    f.text(ax.X(1100), ax.Y(1400) - 16, "6 m", "ink", 14, bold=True)
+    f.text(ax.X(400) + 12, ax.Y(700), "flood: 3.45 m/s", "path", 14, "start", bold=True)
+    f.text(ax.X(24), ax.Y(860), "water: 2.21 m/s", "active", 14, "start", bold=True)
+    f.text(ax.X(830), ax.Y(1010), "over the meadows: 0.49 m/s", "path", 14, bold=True)
+    for a in (200, 400, 600, 800, 1000):
+        f.line(ax.X(a), ax.Y(0), ax.X(a), ax.Y(0) + 5, "ink", 1.5)
+        f.text(ax.X(a), ax.Y(0) + 17, f"{a:,}", "ink", 13)
+    f.text(ax.X(590), ax.Y(0) + 40, "area A in m²", "ink", 13.5)
+    for q in (500, 1000, 1500):
+        f.line(ax.X(0) - 5, ax.Y(q), ax.X(0), ax.Y(q), "ink", 1.5)
+        f.text(ax.X(0) - 9, ax.Y(q) + 1, f"{q:,}", "ink", 13, "end")
+    f.text(ax.X(0) + 10, ax.Y(1500), "flow Q in m³/s", "ink", 13.5, "start")
+    return f
+
+
+@figure("bb-beach")
+def _():
+    f = Fig(560, 236, "A coast from above with the sea at the top. A wall stands out into the sea in the middle. On the left of it the land reaches far out along the wall, on the right it has gone back behind the dashed old line. Arrows along the coast on the left, and one arrow on the far right.")
+    left = [(20 + k * 13, 142 - 62 * math.exp(-(20 - k) / 5)) for k in range(21)]
+    right = [(280 + k * 13, 142 + 50 * math.exp(-k / 5)) for k in range(21)]
+    f.poly(left + [(280, 142)] + [(280, 226), (20, 226)], "new", "new", 1, closed=True)
+    f.poly(right + [(540, 226), (280, 226)], "new", "new", 1, closed=True)
+    f.poly(left, "ink", None, 2.8)
+    f.poly(right, "ink", None, 2.8)
+    f.line(20, 142, 540, 142, "ink", 1.6, dash=True)
+    f.line(280, 40, 280, 206, "active", 6)
+    for x in (50, 130):
+        _tip(f, x, 104, x + 54, 104, "path", 3.2, 10)
+    _tip(f, 440, 104, 494, 104, "path", 3.2, 10)
+    f.text(296, 50, "harbour wall", "active", 14, "start", bold=True)
+    f.text(130, 32, "sea", "ink", 14.5, bold=True)
+    f.text(60, 206, "west", "ink", 14, bold=True)
+    f.text(500, 206, "east", "ink", 14, bold=True)
+    f.text(117, 84, "sand", "path", 13.5, bold=True)
+    f.text(467, 84, "sand", "path", 13.5, bold=True)
+    return f
+
+
+@figure("bb-dune")
+def _():
+    f = Fig(560, 200, "A dune in profile: a long gentle slope on the left, a top, and a short steep slope on the right. Arrows along the gentle slope get longer towards the top. There is none behind the top.")
+    height = lambda x: 0 if x < 0.4 or x > 9.4 else (0.5 - 0.5 * math.cos(math.pi * (x - 0.4) / 7)) if x < 7.4 else (9.4 - x) / 2  # noqa: E731
+    ax = _Open(f, (24, 44, 512, 116), (-0.5, 11), (0, 1))
+    f.line(ax.X(-0.5), ax.Y(0), ax.X(11), ax.Y(0), "ink", 1.8)
+    f.poly([(ax.X(0.4 + 9 * k / 120), ax.Y(height(0.4 + 9 * k / 120))) for k in range(121)], "ink", "new", 2.6, closed=True)
+    for x, on in ((2.2, 0.5), (3.6, 0.8), (5.0, 1.1)):
+        _tip(f, ax.X(x), ax.Y(height(x)) - 12, ax.X(x + on), ax.Y(height(x + on)) - 12, "active", 3, 9)
+    _tip(f, ax.X(6.6), ax.Y(1) - 11, ax.X(8.1), ax.Y(1) - 11, "active", 3, 9)
+    _tip(f, 34, 34, 110, 34, "path", 3.2, 10)
+    f.text(120, 34, "wind", "path", 14.5, "start", bold=True)
+    f.text(ax.X(8.3), ax.Y(1) - 11, "90 m³ a year", "active", 14, "start", bold=True)
+    f.line(ax.X(7.4), ax.Y(0) - 2, ax.X(7.4), ax.Y(1) + 6, "ink", 1.4, dash=True)
+    f.text(ax.X(7.4) - 9, ax.Y(0.42), "h", "ink", 15, "end", bold=True)
+    f.text(280, 184, "the dune walks to the right", "ink", 13.5)
+    return f
+
+
+@figure("bb-queue")
+def _():
+    f = Fig(288, 222, "Length of the queue against the time. It rises in a straight line from 0 at 6:30 to 9.9 kilometres at 8:00 and falls in a straight line to 0 at 10:30.")
+    ax = _Open(f, (40, 18, 230, 156), (6.3, 10.8), (0, 11))
+    f.line(ax.X(6.3), ax.Y(0), ax.X(10.8), ax.Y(0), "ink", 1.8)
+    f.line(ax.X(6.3), ax.Y(0), ax.X(6.3), ax.Y(11), "ink", 1.8)
+    f.poly([(ax.X(6.5), ax.Y(0)), (ax.X(8), ax.Y(9.93)), (ax.X(10.5), ax.Y(0))], "warn", "warn", 3.2, closed=True)
+    for h, s in ((6.5, "6:30"), (8, "8:00"), (10.5, "10:30")):
+        f.line(ax.X(h), ax.Y(0), ax.X(h), ax.Y(0) + 5, "ink", 1.5)
+        f.text(ax.X(h), ax.Y(0) + 17, s, "ink", 13)
+    for k in (5, 10):
+        f.line(ax.X(6.3) - 5, ax.Y(k), ax.X(6.3), ax.Y(k), "ink", 1.5)
+        f.text(ax.X(6.3) - 8, ax.Y(k) + 1, str(k), "ink", 13, "end")
+    f.text(ax.X(8) + 12, ax.Y(9.93), "9.9 km", "ink", 14, "start", bold=True)
+    f.text(155, 212, "length in km, against the time", "ink", 12.5)
+    return f
+
+
+@figure("bb-plates")
+def _():
+    f = Fig(560, 190, "Two upright plates close together, each with a wire. An arrow on the left wire points to the left plate, which carries plus signs on its inner side. An arrow on the right wire points away from the right plate, which carries minus signs on its inner side.")
+    f.line(30, 96, 246, 96, "ink", 3)
+    f.line(314, 96, 530, 96, "ink", 3)
+    f.rect(240, 30, 12, 132, "ink", "path", 2)
+    f.rect(308, 30, 12, 132, "ink", "compare", 2)
+    for y in (44, 70, 122, 148):
+        f.text(263, y, "+", "path", 17, bold=True)
+        f.text(297, y, "−", "compare", 17, bold=True)
+    _tip(f, 90, 74, 160, 74, "active", 3.4, 11)
+    _tip(f, 400, 74, 470, 74, "active", 3.4, 11)
+    f.text(125, 54, "3 mA", "active", 15, bold=True)
+    f.text(435, 54, "3 mA", "active", 15, bold=True)
+    f.text(280, 14, "gap", "ink", 13.5)
+    return f
+
+
+@figure("bb-grains")
+def _():
+    f = Fig(288, 250, "Number against height. Four points, 100 at 5, 47 at 35, 22.6 at 65 and 12 at 95 micrometres, and a falling curve that passes through the first and the last and very near the other two.")
+    ax = _Open(f, (46, 18, 224, 176), (0, 105), (0, 118))
+    f.line(ax.X(0), ax.Y(0), ax.X(105), ax.Y(0), "ink", 1.8)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(118), "ink", 1.8)
+    _curve(ax, lambda z: 100 * math.exp(-(z - 5) / 42.45), 0, 105, "path", 3)
+    for z, n in ((5, 100), (35, 47), (65, 22.6), (95, 12)):
+        f.dot(ax.X(z), ax.Y(n), "active", 6)
+    for z in (5, 35, 65, 95):
+        f.line(ax.X(z), ax.Y(0), ax.X(z), ax.Y(0) + 5, "ink", 1.5)
+        f.text(ax.X(z), ax.Y(0) + 17, str(z), "ink", 13)
+    for n in (50, 100):
+        f.line(ax.X(0) - 5, ax.Y(n), ax.X(0), ax.Y(n), "ink", 1.5)
+        f.text(ax.X(0) - 8, ax.Y(n) + 1, str(n), "ink", 13, "end")
+    f.text(158, 236, "height in µm", "ink", 13)
+    return f
+
+
+@figure("bb-fan")
+def _():
+    f = Fig(288, 380, "Two panels with the time upwards. Above: lines that start at different places along a stretch of three kilometres and all meet in one point after one and a half minutes. Below: lines that start at one point and spread out to both sides like a fan.")
+    ax = _Open(f, (24, 34, 240, 120), (-0.3, 3.3), (0, 1.8))
+    f.text(144, 16, "(b): they meet", "ink", 14, bold=True)
+    f.line(ax.X(-0.3), ax.Y(0), ax.X(3.3), ax.Y(0), "ink", 1.8)
+    for k in range(9):
+        f.line(ax.X(k * 3 / 8), ax.Y(0), ax.X(1.5), ax.Y(1.5), "path", 1.8)
+    f.dot(ax.X(1.5), ax.Y(1.5), "warn", 6)
+    f.text(ax.X(1.5) + 12, ax.Y(1.55), "1.5 minutes", "warn", 13.5, "start", bold=True)
+    for k in (0, 1, 2, 3):
+        f.text(ax.X(k), ax.Y(0) + 15, str(k), "ink", 13)
+    f.text(144, 188, "kilometre", "ink", 13)
+    ax = _Open(f, (24, 238, 240, 110), (-1.7, 1.7), (0, 1))
+    f.text(144, 218, "(d): they spread", "ink", 14, bold=True)
+    f.line(ax.X(-1.7), ax.Y(0), ax.X(1.7), ax.Y(0), "ink", 1.8)
+    for k in range(-4, 5):
+        f.line(ax.X(0), ax.Y(0), ax.X(k * 5 / 12), ax.Y(1), "path", 1.8)
+    f.dot(ax.X(0), ax.Y(0), "warn", 6)
+    f.text(ax.X(-1.05), ax.Y(0) + 16, "full", "ink", 13)
+    f.text(ax.X(1.05), ax.Y(0) + 16, "empty", "ink", 13)
+    f.text(ax.X(0), ax.Y(0) + 18, "light", "warn", 13.5, bold=True)
+    return f
+
+
+@figure("bb-streams")
+def _():
+    f = Fig(560, 300, "Two bells over a line of numbers. A tall one round minus a half and a low one round 1.5. At the place one half a dashed upright line crosses both. From it a long arrow goes to the right with 5, a shorter one to the left with minus 3, and a short one to the left with minus 1.")
+    ax = _Open(f, (30, 22, 500, 176), (-2.4, 3.4), (0, 0.63))
+    f.line(ax.X(-2.4), ax.Y(0), ax.X(3.4), ax.Y(0), "ink", 1.8)
+    bell = lambda x, m, share: share * math.exp(-2 * (x - m) ** 2) * 0.7979  # noqa: E731
+    for m, share, colour in ((-0.5, 0.75, "path"), (1.5, 0.25, "active")):
+        _curve(ax, lambda x, m=m, share=share: bell(x, m, share), -2.4, 3.4, colour, 3.2, 200)
+    f.line(ax.X(0.5), ax.Y(0) + 6, ax.X(0.5), ax.Y(0.5), "ink", 1.6, dash=True)
+    f.text(ax.X(-1.2), ax.Y(0.5), "to −1", "path", 14.5, "end", bold=True)
+    f.text(ax.X(1.75), ax.Y(0.225), "to 3", "active", 14.5, "start", bold=True)
+    for k in (-2, -1, 0, 1, 2, 3):
+        f.line(ax.X(k), ax.Y(0), ax.X(k), ax.Y(0) + 5, "ink", 1.5)
+        f.text(ax.X(k), ax.Y(0) + 17, str(k).replace("-", "−"), "ink", 13)
+    f.dot(ax.X(0.5), ax.Y(0), "ink", 5)
+    f.text(ax.X(0.5), ax.Y(0) + 17, "½", "ink", 15, bold=True)
+    x = ax.X(0.5)
+    _tip(f, x, 240, x + 170, 240, "active", 3.4, 11)
+    f.text(x + 180, 241, "5", "active", 15.5, "start", bold=True)
+    _tip(f, x, 240, x - 102, 240, "path", 3.4, 11)
+    f.text(x - 112, 241, "−3", "path", 15.5, "end", bold=True)
+    _tip(f, x, 268, x - 34, 268, "done", 3.8, 11)
+    f.text(x - 44, 269, "together −1", "done", 15.5, "end", bold=True)
+    f.line(x, 230, x, 280, "ink", 1.6)
+    return f

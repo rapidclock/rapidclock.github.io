@@ -9,7 +9,7 @@ prereqs:
   - /math/vector-calculus/line-integrals/
   - /math/multivariable-calculus/double-and-triple-integrals/
 next:
-  - /math/vector-calculus/
+  - /math/vector-calculus/conservation-laws/
 ---
 
 ## The problem

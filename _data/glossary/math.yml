@@ -435,6 +435,10 @@
   also: ["conjugates"]
   home: /math/complex-numbers/arithmetic-with-complex-numbers/
   definition: "The mirror image of a complex number in the real axis. The conjugate of a + bi is a − bi."
+- term: "conservation law"
+  also: ["conservation laws"]
+  home: /math/vector-calculus/conservation-laws/
+  definition: "An equation of the form stock's rate plus divergence of the flow equals source. It becomes a law about the future only together with a rule that says how the flow depends on the stock."
 - term: "conservative field"
   also: ["conservative fields"]
   home: /math/vector-calculus/line-integrals/
@@ -450,6 +454,10 @@
   also: ["constraints"]
   home: /math/differential-calculus/optimisation-from-words/
   definition: "An equation or a limit that ties the free quantities of a problem together, such as a volume that a can must hold. Each equation of this kind lets you remove one letter before you differentiate."
+- term: "continuity equation"
+  also: ["law of continuity"]
+  home: /math/vector-calculus/conservation-laws/
+  definition: "The balance of a stock at one place: the rate of the stock plus the divergence of its flow is what is made there, u_t + div q = s. It says that nothing gets from here to there without passing every place on the way."
 - term: "continuous"
   auto: false
   home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
@@ -860,6 +868,9 @@
 - term: "Fibonacci numbers"
   home: /math/advanced-algebra/recurrences/
   definition: "1, 1, 2, 3, 5, 8 and so on. Each number is the sum of the two before it."
+- term: "Fick's law"
+  home: /math/vector-calculus/conservation-laws/
+  definition: "Small wandering parts flow from where there are many to where there are few, in proportion to the slope: q = −D u_x. Put into the continuity equation it gives the diffusion equation."
 - term: "field line"
   also: ["field lines"]
   home: /math/vector-calculus/vector-fields/
@@ -1779,6 +1790,9 @@
 - term: "Poisson distribution"
   home: /math/probability-and-statistics/random-variables-and-their-distributions/
   definition: "How many events happen in a time or a space, if there are very many chances, each is tiny, and none cares about another. It is fixed by the average number alone."
+- term: "Poisson's equation"
+  home: /math/vector-calculus/conservation-laws/
+  definition: "The state of rest of a stock that flows downhill while something is made: D ∇²u = −s. Without anything being made it is Laplace's equation."
 - term: "polar coordinates"
   home: /math/trigonometry/polar-coordinates-and-parametric-curves/
   definition: "A place given by its distance from a centre and its direction."

@@ -605,3 +605,114 @@ def _(a):
 def _corner(f, n=400):
     """The integral of f(1 − u − v) over the triangle with the corners (0, 0), (1, 0), (0, 1)."""
     return sum(f((k + 0.5) / n) * (1 - (k + 0.5) / n) for k in range(n)) / n
+
+
+# ----- 16.6 conservation laws -----
+
+
+def _border(left, right):
+    """The speed of a border between two states, each given as (stock, flow)."""
+    return (left[1] - right[1]) / (left[0] - right[0])
+
+
+def _slopes(u, x, t, h=1e-4):
+    """u_t, u_x and u_xx at one place and time."""
+    return (u(x, t + h) - u(x, t - h)) / (2 * h), (u(x + h, t) - u(x - h, t)) / (2 * h), (u(x + h, t) - 2 * u(x, t) + u(x - h, t)) / h**2
+
+
+def _booked(u, flow, dx, dt, steps):
+    """A ledger of cells: every border takes from one cell what it gives to the next. Stock and what went in and out."""
+    came = went = 0.0
+    for _ in range(steps):
+        q = flow(u)
+        came, went = came + q[0] * dt, went + q[-1] * dt
+        u = [v + (q[k] - q[k + 1]) * dt / dx for k, v in enumerate(u)]
+    return u, came, went
+
+
+@page(S + "conservation-laws/")
+def _(a):
+    pi, exp, root, ln = math.pi, math.exp, math.sqrt, math.log
+    behind, jam, ahead = (15, 15 * 90), (140, 0), (20, 20 * 90)
+    head, tail = _border(jam, ahead), _border(behind, jam)
+    a("step 2, three states", behind[1] == 1350 and ahead[1] == 1800, says="1,800 come out at B")
+    a("step 3, the two borders", close(head, -15) and close(tail, -10.8) and close(2.1 / (tail - head), 0.5) and close(62 + head * 0.5, 54.5) and close(62 - 2.1 + tail * 0.5, 54.5), says="The head runs back at 15 and the tail at 10.8 kilometres an hour.")
+    a("step 3, the wait", close(2.1 / 15 * 60, 8.4) and close(0.007 / 15 * 3600, 1.68) and close(15 * 140 - 1800, 15 * 20), says="That is **8.4 minutes**.")
+
+    def road(u):
+        rule = lambda x, y: min(90 * x, 1800, 15 * (140 - y))  # noqa: E731
+        return [rule(x, y) for x, y in zip([15.0, *u], [*u, u[-1]])]
+
+    start = [140.0 if 9.9 <= (k + 0.5) * 0.05 <= 12 else 15.0 for k in range(280)]
+    later, came, went = _booked(start, road, 0.05, 1 / 3600, 900)
+    middle = lambda u, up: next(((k + 0.5 + (80 - u[k]) / (u[k + 1] - u[k])) * 0.05 for k in range(279) if (u[k + 1] > 80 >= u[k] if up else u[k] > 80 >= u[k + 1])))  # noqa: E731
+    a("step 3, a road of cells agrees", close(middle(later, True), 9.9 - 2.7, abs_=0.03) and close(middle(later, False), 12 - 3.75, abs_=0.05) and close(sum(later) - sum(start), (came - went) / 0.05, abs_=1e-6), says="The tail goes back by 1.8 kilometres in every ten minutes")
+    cells, flows = [40, 30, 20, 35, 25], [12, 9, 14, 10, 8, 5]
+    a("step 4, the ledger", _booked(cells, lambda u: flows, 1, 1, 1)[0] == [43, 25, 24, 37, 28] and sum(cells) == 150 and 150 + 12 - 5 == 157, says="150 before and 157 after")
+    bell = lambda x, t: exp(-x * x / (4 * 0.3 * t)) / root(4 * pi * 0.3 * t)  # noqa: E731
+    at = _slopes(bell, 0.7, 1.1)
+    a("step 6, downhill", close(at[0], 0.3 * at[2], rel=1e-4), says="*There is the diffusion equation.*")
+    c = root(9.81 * 25)
+    high, fast = (lambda x, t: 0.1 * exp(-((x - c * t) ** 2) / 50)), (lambda x, t: c / 25 * 0.1 * exp(-((x - c * t) ** 2) / 50))
+    h, w = _slopes(high, 3, 0.2), _slopes(fast, 3, 0.2)
+    a("step 7, two ledgers", close(h[0], -25 * w[1], rel=1e-4) and close(w[0], -9.81 * h[1], rel=1e-4), says="Now you know that the number is 1.")
+    m, big = 0.1 / 3600, 0.00002
+    deep = root(2 * big * 0.21 / m)
+    a("example 1", rounds_to(m * 1e5, "2.78") and rounds_to(2 * big * 0.21 * 1e6, "8.4") and rounds_to(0.302**0.5, "0.55") and rounds_to(2 * deep, "1.1") and close(0.21 - m / big * (deep * deep - deep * deep / 2), 0, abs_=1e-12) and rounds_to(root(1 / 0.21), "2.18"), says="at most **1.1 millimetres** thick")
+    q = 30 / 3.3
+    a("example 2", close(0.24 / 0.8, 0.3) and close(0.12 / 0.04, 3) and rounds_to(q, "9.1") and close(30 / 0.3, 100) and rounds_to(20 - 0.3 * q, "17.3") and rounds_to(20 - 3 * q, "-7.3") and close(0.24 * 1.5e6 * 15 / 3.6e6, 1.5), says="**Answer:** 17.3 degrees and −7.3 degrees.")
+    wet, runs = (200, 300, 400, 500), (240, 470, 760, 1105)
+    a("example 3", all(close(240 * (x / 200) ** (5 / 3), y, rel=5e-3) for x, y in zip(wet, runs)) and close(runs[3] / 500, 2.21) and rounds_to(60000 / 2.21 / 3600, "7.5") and close(_border((500, 1105), (400, 760)), 3.45) and rounds_to(60000 / 3.45 / 3600, "4.8") and close(_border((300, 470), (200, 240)), 2.3) and rounds_to(_border((1100, 1400), (500, 1105)), "0.49") and rounds_to(3.45 / 2.21, "1.56"), says="That is 4.8 hours, and it arrives at about 10:50.")
+    a("pitfalls, the mean speed", close((10 * 80 + 20 * 110) / 30, 100) and close((800 * 80 + 2200 * 110) / 3000, 102), says="/3,000 = 102.")
+
+    into, out = [240, 310, 180, 160, 330, 260, 70, 10], [20, 130, 250, 210, 190, 240, 300, 212]
+    there = [0]
+    for x, y in zip(into, out):
+        there.append(there[-1] + x - y)
+    people = sum((x + y) / 2 for x, y in zip(there, there[1:]))
+    a(1, there[1:] == [220, 400, 330, 280, 420, 440, 210, 8] and max(there) == there[6] and sum(into) == 1560 and sum(out) == 1552 and close(people, 2304) and rounds_to(people / 1560, "1.48"), says="(a) 220, 400, 330, 280, 420, 440, 210, 8. (b) At 16 o'clock, with 440 inside, and not in the hour with most arrivals. (c) The exit counter has missed about 8. (d) 1.48 hours, the mean stay.")
+    fades = lambda x, t: 3 * exp(-0.4 * x / 1.7)  # noqa: E731
+    a(2, close(-1.7 * _slopes(fades, 2, 0)[1] - 0.4 * fades(2, 0), 0, abs_=1e-6), says="as above. In (f) the poison falls like $$e^{-\\lambda x/v}$$.")
+    carried = lambda x, t: exp(-((x - 0.8 * t) ** 2))  # noqa: E731
+    one = _slopes(carried, 0.3, 0.5)
+    a(3, abs(one[0]) > 0.1 and close(one[0] + 0.8 * one[1], 0, abs_=1e-6) and _slopes(bell, 0, 1)[0] < 0, says="(a) false, (b) true, (c) false, (d) true, (e) false, (f) true.")
+    pumped = 5000 / 60
+    drop = root(0.25 + 2 * 9.81 * 0.2)
+    a(4, rounds_to(pumped / 2.5, "33") and rounds_to(pumped / 2500, "0.033") and close(0.1 / (pumped / 2500), 3) and rounds_to(root(2 * 0.00002 * 3), "0.011") and rounds_to(drop, "2.04") and rounds_to(0.5 / drop, "0.245") and rounds_to(root(0.5 / drop), "0.49"), says="(a) 33 cm/s and 0.033 cm/s. (b) 3 seconds. (c) 0.11 mm, enough. (d) It runs four times as fast. (e) The flow is the same at every height; the jet is 0.49 times as thick.")
+    fading = lambda x, t: exp(-0.4 * t) * math.sin(x - 1.3 * t)  # noqa: E731
+    boat = lambda x, t: bell(x - 1.3 * t, t)  # noqa: E731
+    fan = lambda x, t: x / (t + 1)  # noqa: E731
+    f1, f2, f3 = _slopes(fading, 0.4, 0.9), _slopes(boat, 1.2, 0.8), _slopes(fan, 0.7, 0.5)
+    a(5, close(f1[0] + 1.3 * f1[1], -0.4 * fading(0.4, 0.9), rel=1e-5) and close(f2[0], -1.3 * f2[1] + 0.3 * f2[2], rel=1e-4) and close(f3[0] + fan(0.7, 0.5) * f3[1], 0, abs_=1e-7), says="(a) carried and fading; (b) carried and spreading; (c) moving apart; (d) S through every ball.")
+    a(6, close(230000 / 4000, 57.5) and close(57.5 / 10, 5.75) and close(600000 / 10, 60000), says="(a) $$10\\,y_t = -q_x$$. (b) 230,000 cubic metres; 5.75 metres a year. (c) Connected: the same sand. (d) The heat equation with D = 60,000 m² a year. (e) Four times as long; or carry the sand past the wall.")
+    a(7, close(90 / 3, 30) and close(90 / 9, 10) and close(400 / 20, 20) and close(600 / 10, 60) and close(600 / (90 / 4.5), 30), says="(a) $$h_t = -q_x$$; it falls on the side of the wind and grows behind the top. (b) q = ch. (c) 30 and 10 metres a year. (d) After 20 years. (e) After 60 years; cut in half it would come after 30. (f) Make q smaller.")
+    grows, shrinks = _border((24, 2400), (160, 1500)), _border((9, 900), (160, 1500))
+    queue = -1.5 * grows
+    a(8, rounds_to(1500 / 160, "9.4") and rounds_to(grows, "-6.6") and rounds_to(queue, "9.93") and rounds_to(shrinks, "3.97") and rounds_to(queue / shrinks, "2.5") and rounds_to(9.93 / 9.375 * 60, "64") and close(1.5 * _border((24, 2400), (80, 1500)), -24.1, abs_=0.02) and close(queue * 160 + (900 - 1500) * queue / shrinks - 9 * queue, 0, abs_=1e-6), says="(a) 9.4 km/h; −6.6 km/h. (b) 9.9 km; about 64 minutes. (c) At 10:30. (d) No; the queue is less than half as long. (e) More flow at the narrow place, or fewer arrivals.")
+    a(9, close(5 - 3.2, 1.8) and close(0.003 * 10, 0.03) and close(0.03 / 0.001, 30), says="(a) 1.8 amperes; a joint stores nothing. (b) dQ/dt = 3 mA, 0.03 coulombs. (c) Two plates, two budgets. (d) 30 amperes. (e) 3 mA and 0: the law is incomplete where charge piles up.")
+    heights, counted = (5, 35, 65, 95), (100, 47, 22.6, 12)
+    fall = 90 / ln(100 / 12)
+    force = 4 / 3 * pi * (0.212e-6) ** 3 * 206.7 * 9.81
+    warmth = force * fall * 1e-6
+    a(10, rounds_to(fall, "42.4") and all(close(100 * exp(-(z - 5) / fall), n, abs_=2.5) for z, n in zip(heights, counted)) and rounds_to(force * 1e17, "8.09") and rounds_to(8.09 * 4.24 / 10, "3.43") and close(warmth * 1e21, 3.43, abs_=0.01) and rounds_to(8.314 * 293 / warmth / 1e23, "7.1") and rounds_to(8.314 * 288 / (0.029 * 9.81) / 1000, "8.4") and rounds_to(7.05 / 6.02, "1.17"), says="(a) $$c = c_0\\,e^{-wz/D}$$. (b) 42.4 µm. (c) L = kT/F, without the friction. (d) $$8.09 \\cdot 10^{-17}$$ N and $$3.43 \\cdot 10^{-21}$$ J. (e) $$7.1 \\cdot 10^{23}$$. (f) 8.4 kilometres.")
+    q = lambda s: 100 * s * (1 - s)  # noqa: E731
+    news = lambda s: 100 * (1 - 2 * s)  # noqa: E731
+    green = lambda x, t: 0.5 - x / (200 * t)  # noqa: E731
+    g = _slopes(green, 0.4, 0.02, 1e-5)
+    a(11, _alike([news(0.2), news(0.5), news(0.8)], [60, 0, -60], abs_=1e-9) and all(close(x + news(0.2 + 0.2 * x) / 40, 1.5) for x in (0, 0.7, 1.9, 3)) and close(_border((0.2, q(0.2)), (0.8, q(0.8))), 0, abs_=1e-9) and close(g[0] + news(green(0.4, 0.02)) * g[1], 0, abs_=1e-4) and close(140 * q(0.5), 3500) and close(3 + 120 / 60, 5), says="(a) 60, 0, −60 km/h. (b) After 1.5 minutes at kilometre 1.5; it stands still. (c) It spreads, without a wall. (d) s = ½ at the light. (e) 3,500 cars and 100 km/h, both far too much: the rule must be measured.")
+    energy = lambda x, t: 0.5 * 9.81 * high(x, t) ** 2 + 0.5 * 25 * fast(x, t) ** 2  # noqa: E731
+    stream = lambda x, t: 9.81 * 25 * high(x, t) * fast(x, t)  # noqa: E731
+    a(12, close(_slopes(energy, 3, 0.2)[0], -_slopes(stream, 3, 0.2)[1], rel=1e-4) and close(stream(3, 0.2), c * energy(3, 0.2)) and rounds_to(400**0.25, "4.47") and rounds_to(0.5 * 4.47, "2.2") and rounds_to(root(9.81 * 4000) * 3.6, "713") and rounds_to(root(98.1) * 3.6, "36") and rounds_to(root(20), "4.47"), says="(a) $$e_t + (gH\\,hw)_x = 0$$. (b) e = g h², flow c · e. (c) c · e; h grows like $$H^{-1/4}$$. (d) 2.2 metres; 713 and 36 km/h. (e) Steepening, friction, reflection and the form of the coast.")
+    young = lambda age, t: exp(0.05 * t) * exp(-0.125 * age)  # noqa: E731
+    y = _slopes(young, 4, 2)
+    a(13, close(y[0] + y[1], -0.075 * young(4, 2), rel=1e-5) and close(1 / 0.125, 8) and rounds_to(1 / 0.075, "13.3") and rounds_to(1 / 0.045, "22"), says="(a) $$u_t + u_a = -\\mu u$$, speed 1. (b) $$B e^{-\\mu a}$$, B/µ machines, mean age 1/µ = mean life. (c) Mean age 1/(g + µ). (d) 13.3 months. (e) 22 months; count breakdowns per running machine.")
+
+    tall = lambda x, m: exp(-2 * (x - m) ** 2) * 2 / root(2 * pi)  # noqa: E731
+    here = tall(0.5, 1.5)
+    a("paper, two streams", rounds_to(here, "0.108") and close(here, tall(0.5, -0.5)) and rounds_to(0.027 * 5, "0.135") and rounds_to(-0.081 * 3, "-0.243") and close((0.25 * 5 - 0.75 * 3), -1), says="The speed of both together is flow over stock, −0.108/0.108 = −1.")
+    s3, s1 = 0.25 * tall(1, 1.5), 0.75 * tall(1, -0.5)
+    a("paper (a)", rounds_to(tall(1, 1.5), "0.484") and rounds_to(tall(1, -0.5), "0.0089") and rounds_to(4 * (s3 - s1), "0.457") and rounds_to(s3 + s1, "0.128") and rounds_to(4 * (s3 - s1) / (s3 + s1), "3.6"), says="and the speed 3.6.")
+    a("paper (d)", all(close(0.25 * (v - 5) ** 2 + 0.75 * (v + 3) ** 2, (v + 1) ** 2 + 12) for v in (-4, -1, 0, 2.5)), says="v² + 2v + 13 = (v + 1)² + 12.")
+    cloud = lambda x, y: exp(-((x - 2) ** 2 + y * y) / 2)  # noqa: E731
+    lost = _spread(lambda x, y: (-y * cloud(x, y), x * cloud(x, y)), 1.3, 0.8)
+    a("paper (e)", close(lost, -2 * 0.8 * cloud(1.3, 0.8), rel=1e-5) and close(_spread(lambda x, y: (-y * cloud(x, y), (x - 2) * cloud(x, y)), 1.3, 0.8), 0, abs_=1e-8), says="The cloud does not stay.")
