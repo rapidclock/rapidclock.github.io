@@ -1109,9 +1109,16 @@
   auto: false
   home: /math/fourier-analysis/building-a-function-from-waves/
   definition: "A wave whose frequency is a whole multiple of the fundamental frequency. Musicians call the ones above the first overtones."
+- term: "harmonic conjugate"
+  home: /math/complex-analysis/analytic-functions-as-maps/
+  definition: "The partner v of a harmonic function u: together u + iv is holomorphic. If u is a temperature, the heat runs along the lines on which v is fixed, and the change of v counts the heat. Around a hole it may have a seam."
 - term: "harmonic distortion"
   home: /math/fourier-analysis/building-a-function-from-waves/
   definition: "The root of the energy in all harmonics above the first, divided by the energy in the first. It says how far a voltage or a tone is from a pure wave."
+- term: "harmonic function"
+  also: ["harmonic functions"]
+  home: /math/complex-analysis/analytic-functions-as-maps/
+  definition: "A function of two or more variables that satisfies Laplace's equation, so that each value is the mean of the values around it. A temperature at rest and a voltage without charges are harmonic, and so are the real and the imaginary part of every holomorphic function."
 - term: "harmonic mean"
   home: /math/algebra-refresher/algebraic-fractions-and-roots/
   definition: "The right average for speeds over equal distances: the number of values, divided by the sum of their reciprocals."
@@ -1672,6 +1679,10 @@
 - term: "mutually exclusive"
   home: /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
   definition: "Said of events that have no outcome in common, so that they cannot happen together. Only then may their probabilities simply be added."
+- term: "Möbius transformation"
+  also: ["Möbius transformations"]
+  home: /math/complex-analysis/analytic-functions-as-maps/
+  definition: "A map of the form w = (az + b)/(cz + d) with ad different from bc. It is made of shifts, turns, stretches and one over z, so it turns circles and lines into circles and lines, and three points fix it."
 - term: "n-th root"
   also: ["n-th roots"]
   home: /math/complex-numbers/powers-and-roots/

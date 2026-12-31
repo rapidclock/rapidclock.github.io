@@ -1656,6 +1656,8 @@
     children:
     - title: Differentiating a Complex Function
       url: /math/complex-analysis/differentiating-a-complex-function/
+    - title: Analytic Functions as Maps
+      url: /math/complex-analysis/analytic-functions-as-maps/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

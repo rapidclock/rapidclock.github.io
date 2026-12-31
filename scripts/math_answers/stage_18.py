@@ -120,3 +120,86 @@ def _(a):
 
     bends = {"c": lambda w: complex(max(w.real, 0), max(w.imag, 0)), "z": lambda w: w if w.real >= 0 and w.imag >= 0 else 0j, "mod": lambda w: w * max(0, 1 - 1 / abs(w))}
     a("the paper, three bends", _near(_split(bends["c"], -1 + 1j), (0.5, -0.5), 1e-6) and _near(_split(bends["c"], 1 - 1j), (0.5, 0.5), 1e-6) and _near(_split(bends["c"], 1 + 1j) + _split(bends["c"], -1 - 1j), (1, 0, 0, 0), 1e-6) and _near([ask(bends["mod"], 2 + 0j, 1e-6), ask(bends["mod"], 2 + 0j, 1e-6j)], [1, 0.5], 1e-5) and ask(bends["z"], 0j, 0.01 + 0.01j) == 1 and ask(bends["z"], 0j, -0.01) == 0, says="With b = −1 and r = 2 it keeps a step outwards as it is, and halves a step across.")
+
+
+# ----- 18.2 analytic functions as maps -----
+
+
+def _middle(R, r, d):
+    """The points p and q and the ratio k for a circle of radius r, shifted by d, in one of radius R."""
+    t = (R * R + d * d - r * r) / d
+    p = (t - math.sqrt(t * t - 4 * R * R)) / 2
+    return p, R * R / p, p * r / (R * (p - d))
+
+
+def _disc(z, a):
+    """The map of the disc to itself that brings a into the middle."""
+    return (z - a) / (1 - complex(a).conjugate() * z)
+
+
+def _bend(u, x, y, h=1e-3):
+    """u_xx + u_yy at a place."""
+    return (u(x + h, y) + u(x - h, y) + u(x, y + h) + u(x, y - h) - 4 * u(x, y)) / h / h
+
+
+@page(S + "analytic-functions-as-maps/")
+def _(a):
+    pi, e, deg = math.pi, cmath.exp, lambda z: math.degrees(cmath.phase(z))
+    around = [e(2j * pi * k / 40) for k in range(40)]
+    w = lambda z: (z - 2.5) / (z - 10)  # noqa: E731
+    heat = lambda z: 20 + 40 * math.log(0.5 / abs(w(z))) / math.log(2)  # noqa: E731
+    a("step 1 and 6, the two losses", _all([(2 * pi * 0.04 * 40 / math.log(2.5), "11.0"), (2 * pi * 0.04 * 40 / math.log(2), "14.5"), (math.log(2.5) / math.log(2), "1.32"), (60 * pi * 1.6 / math.log(2), "435"), (60 * pi * 1.6 / math.log(2.5), "329")]) and 495 < 4.8 * 60 * pi * 1.6 * (1 / math.log(2) - 1 / math.log(2.5)) < 515, says="With thirty metres that is 435 watts instead of 329.")
+    pairs = {"z^2": (lambda x, y: x * x - y * y, lambda x, y: 2 * x * y), "e^z": (lambda x, y: math.exp(x) * math.cos(y), lambda x, y: math.exp(x) * math.sin(y)), "ln z": (lambda x, y: math.log(math.hypot(x, y)), lambda x, y: math.atan2(y, x))}
+    a("step 2, two solutions each", all(abs(_bend(u, 0.7, 0.4)) < 1e-4 and abs(_bend(v, 0.7, 0.4)) < 1e-4 for u, v in pairs.values()), says="The real part of f obeys Laplace's equation.")
+    a("step 5, both circles", all(close(abs(w(5 * t)), 0.5) and close(abs(w(2 + 2 * t)), 0.25) for t in around) and _all([(abs(5j - 2.5), "5.59"), (abs(5j - 10), "11.18"), (abs(0.5 + 4j), "4.03"), (abs(-7 + 4j), "8.06"), (abs(-0.5 + 2j), "2.06"), (abs(-8 + 2j), "8.25")]) and _middle(5, 2, 2)[:2] == (2.5, 10), says="p = 2.5 and q = 10")
+    a("step 6, places in the wool", _all([(heat(4.5), "38.4"), (heat(-2.5), "32.9")]), says="it is 38.4 degrees. In the middle of the thick side, at −2.5, it is 32.9 degrees.")
+    flow = lambda z: abs(-7.5 / (z - 10) ** 2 / w(z))  # noqa: E731
+    a("step 7, nine to one", close(flow(5) / flow(-5), 9) and close(abs(w(2)), 0.0625) and _all([(7.5 / 225, "0.033"), (7.5 / 25, "0.30")]), says="the flow is 9 times as strong as at the thick side")
+    a("the formula for k", all(close(_middle(R, r, d)[2] + 1 / _middle(R, r, d)[2], (R * R + r * r - d * d) / (R * r)) for R, r, d in ((5, 2, 2), (9, 2, 5), (7, 1, 3), (10, 6, 3.5))), says="For Dara's pipe the right side is")
+    f, jac = (lambda z: z**3 + e(z)), abs(3 * (0.6 + 0.3j) ** 2 + e(0.6 + 0.3j)) ** 2
+    hill = lambda p, q: math.sin(p) * q * q  # noqa: E731
+    img = f(0.6 + 0.3j)
+    a("the map in second derivatives", close(_bend(lambda x, y: hill(f(complex(x, y)).real, f(complex(x, y)).imag), 0.6, 0.3), jac * _bend(hill, img.real, img.imag), rel=1e-3), says="its strength on each square centimetre gets the factor")
+    wind = lambda z: abs(1 - 9 / z**2)  # noqa: E731
+    a("example 1, the wind gauge", _all([(wind(-4.5), "0.56"), (wind(4.5 * e(1.25j * pi)), "1.09"), (wind(-4.5j), "1.44"), (9 / 4.5**2, "0.444"), (math.sqrt(90), "9.5"), (1.4444**3, "3.0"), (math.degrees(math.acos(0.2222)) / 2, "38.6")]) and all(abs((3 * t + 9 / (3 * t)).imag) < 1e-12 for t in around), says="The arm would have to be 6.5 metres long")
+    v = lambda z, c=24: (z + 1j * c) / (z - 1j * c)  # noqa: E731
+    part = sum(48 / (x * x + 576) * 0.01 for x in [-24 + 0.01 * (k + 0.5) for k in range(4800)]) / 2 / pi
+    a("example 2, the pipe under the snow", all(close(abs(v(-26j + 10 * t)), 0.2) for t in around) and all(close(abs(v(x)), 1) for x in (-50, 3, 80)) and _all([(2 * pi * 1.5 * 40 / math.log(5), "234"), (math.hypot(75, 10), "75.7"), (math.hypot(75, 20), "77.6"), (part, "0.500"), (abs(10 - 2j), "10.20"), (abs(10 - 50j), "50.99")]), says="c = 24, and")
+    see = lambda y: (y * 1j - 60) / (y * 1j + 60)  # noqa: E731
+    share = lambda lo, hi: (math.degrees(math.atan(hi / 60)) - math.degrees(math.atan(lo / 60))) / 180  # noqa: E731
+    raw = lambda lo, hi: (deg(see(hi)) - deg(see(lo))) / 360  # noqa: E731
+    a("example 3, the well and the seam", _all([(deg(see(60)), "90.0"), (deg(see(-20)), "-143.1"), (100 * raw(-20, 60), "65"), (100 * share(-20, 60), "35"), (100 * raw(-1, 1), "98.9"), (100 * share(-1, 1), "1.1"), (100 * raw(-20, 20), "79.5"), (100 * share(-20, 20), "20.5"), (100 * raw(-60, 60), "50"), (100 * share(-60, 60), "50")]) and _same(see(-20), -0.8 - 0.6j), says="Here this is (45° + 18.4°)/180° = **35 per cent**.")
+    cube = lambda z: z**3 - 3 * z  # noqa: E731
+    a(1, _all([(abs(2 + 2j), "2.83"), (deg(2 + 2j), "45.0"), (cube(1.1), "-1.969")]) and _same(cube(1 + 0.1j), -2.03 - 0.001j), says="(a) 30°, 2.83 times, turned by 45°. (b) 60° and 90°. (c) At 1 and −1, angles are doubled. (d) Nowhere.")
+    half = lambda z: (z - 1j) / (z + 1j)  # noqa: E731
+    a(2, _near([half(z) for z in (0, 1, -1, 1j)], [-1, -1j, 1j, 0], 1e-12) and all(_same(half(1j * (1 + t) / (1 - t)), t) for t in (0.3j, -0.5, 0.2 - 0.7j)) and abs(half(2 + 3j)) < 1 < abs(half(2 - 3j)), says="(a) −1, −i, i, 0, and nearly 1. (b) The circle with the radius 1. (c) The inside, the outside. (d) $$z = i\\,\\tfrac{1+w}{1-w}$$.")
+    spots = (1 + 1j, 0.4 - 0.7j, -1.2 + 0.3j)
+    a(3, all(_same(z * z + 4j * z, complex(z.real**2 - z.imag**2 - 4 * z.imag, 2 * z.real * z.imag + 4 * z.real)) and _same(e(-z), complex(math.exp(-z.real) * math.cos(z.imag), -math.exp(-z.real) * math.sin(z.imag))) and _same(z**3, complex(z.real**3 - 3 * z.real * z.imag**2, 3 * z.real**2 * z.imag - z.imag**3)) for z in spots) and close(_bend(lambda x, y: x * x + y * y, 1, 2), 4, rel=1e-5), says="(a) z² + 4iz. (b) No. (c) $$e^{-z}$$. (d) z³. (e) 2 ln z, but the partner 2θ has a seam.")
+    a(4, all(close(abs(1 / (3 + 2 * t) - 0.6), 0.4) for t in around) and _same(1 / (3 + 2j), 0.2308 - 0.1538j, 1e-4) and close(1 / 0.6, 5 / 3), says="(a) 1 and 0.2. (b) Centre 0.6, radius 0.4. (c) To 1/3; 5/3 goes to the new centre. (d) On the right part, near 1, because one over z enlarges what is near 0.")
+    p, q, k = _middle(9, 2, 5)
+    a(5, _near([p, q, k], [5.4, 15, 3], 1e-9) and _all([(math.log(4.5) / math.log(3), "1.369")]), says="(a) 2 and 12. (b) 5.4 and 15. (c) 3. (d) 37 %.")
+    k = _middle(5, 1.5, 1.5)[2]
+    ohms, least = 75 * math.log(k) / math.log(5 / 1.5), math.exp(0.98 * math.log(5 / 1.5))
+    a(6, close(k, 3) and _all([(ohms, "68.4"), (100 * (75 - ohms) / (75 + ohms), "4.6"), (least, "3.254"), (math.sqrt(27.25 - 7.5 * (least + 1 / least)), "0.73")]), says="(b) 68.4 ohms. (c) 4.6 %. (d) 0.73 mm.")
+    a(7, close(2 * 1 / 4, 0.5) and close(2 * 0.25 / 4, 0.125) and close(2 * (0.5 / 4) ** (-1 / 3), 4) and close(2 * (0.0625 / 4) ** (-1 / 3), 8) and close(180 / 270, 2 / 3) and close(180 / 360 - 1, -0.5), says="(a) In proportion to r. (b) 0.5 and 0.125 m/s. (c) $$z^{2/3}$$, as $$r^{-1/3}$$. (d) 4 and 8 m/s. (e) $$r^{\\pi/\\alpha-1}$$; as $$1/\\sqrt r$$, without limit.")
+    under = lambda x: 3 * math.acos(x / 10) / pi  # noqa: E731
+    lift = lambda x, b=10: 3 / pi / math.sqrt(x * x - b * b)  # noqa: E731
+    a(8, _near([under(0), under(5), under(-5)], [1.5, 1, 2], 1e-9) and _all([(math.sqrt(100 + 9 / pi**2), "10.045"), (math.sqrt(400 + 9 / pi**2) - 20, "0.023"), (3 / pi, "0.955")]) and close(lift(math.sqrt(100 + 9 / pi**2)), 1) and close((10 * cmath.cos(1e-6 + 0.7j) - 10 * cmath.cos(0.7j)).imag / 1e-6 / -10, math.sinh(0.7), rel=1e-4), says="(a) The foot; the meadow; the ground below the river. (b) 1.5, 2 and 1 metres. (d) On a strip of 5 centimetres at the foot, there. (e) The craters move to its edge.")
+    a(9, all(close(abs(_disc(t, 0.3 - 0.5j)), 1) for t in around) and _all([(_disc(0.9, 0.6).real, "0.652"), (_disc(-0.6, 0.6).real, "-0.882"), (1 / 0.64, "1.56"), (_disc(0.5, -0.6).real, "0.846")]) and _same(_disc(_disc(0.3 + 0.4j, 0.6), -0.6), 0.3 + 0.4j), says="(b) To −0.6, 0, 0.652 and −0.882. (c) 1.56 and 0.64. (d) At 0.846. (e) A tap on the person who was in the middle at first, now at −0.6.")
+    a(10, close(abs(1 - 9 / (3j) ** 2), 2) and abs(_bend(lambda x, y: 1 / math.hypot(x, y), 1, 1)) > 0.1 and abs(_bend(lambda x, y: math.log(abs(w(complex(x, y)))), 1, 3)) < 1e-4, says="Yes: (a), (c), (e) with the same total source, (f) if it is nearly flat. No: (b), (d).")
+    A, B, C, D, E = 7 + 1j, 5 + 5j, 2 + 6j, -1 - 3j, -3 + 2j
+    stone = lambda z: (z - A) * (B - C) / ((z - C) * (B - A))  # noqa: E731
+    tilt = abs((stone(E + 1e-6) - stone(E)) / 1e-6)
+    a(11, _near([stone(A), stone(B), stone(D)], [0, 1, -2 / 3], 1e-12) and _same(stone(E), -1.110 - 0.012j, 6e-4) and _all([(tilt, "0.122"), (abs(stone(E).imag) / tilt, "0.10"), (abs(E - 2 - 1j), "5.099")]) and all(close(abs(z - 2 - 1j), 5) for z in (A, B, C, D)), says="(c) w = −2/3, yes. (d) w = −1.110 − 0.012i, about 10 centimetres.")
+    fall = lambda t: deg(_disc(1j, t)) / 180  # noqa: E731
+    a(12, _same(_disc(1j, 0.6), (-15 + 8j) / 17) and _all([(100 * fall(0.6), "84.4"), (100 * fall(0.9), "96.7"), (deg(_disc(1j, 0.6)), "151.9"), (deg(_disc(1j, 0.9)), "174.0")]) and close(fall(0), 0.5), says="(b) ½ and s. (c) To (−15 ± 8i)/17. (d) 84.4 % and 96.7 %. (e) The temperature at each place.")
+    best = math.exp(math.log(2.5) / 1.05)
+    a(13, _near([_middle(5, 2, 2)[2], _middle(18, 5, 7)[2], _middle(14, 3, 10)[2]], [2, 3, 2], 1e-9) and _all([(math.sqrt(21 * math.log(2.5) * (1 - 1 / 1.05)), "0.96"), (math.sqrt(29 - 10 * (best + 1 / best)), "0.94"), (best, "2.393"), (math.log(2.5) - 4 / 21, "0.726")]), says="(b) The first and the third. (d) 0.96 cm by the rule, 0.94 cm exactly.")
+
+    def twist(factor):
+        L = math.log(factor)
+        move = L / (1 - 1j * L / 2 / pi)
+        return math.exp(move.real), math.degrees(move.imag)
+
+    lens = sum(4 * (x * x + y * y) for x in [k / 100 + 0.005 for k in range(-100, 100)] for y in [k / 100 + 0.005 for k in range(-100, 100)]) / 1e4 / 2
+    a("the paper, ship and nurse", _all([(twist(227)[0], "22.4"), (twist(227)[1], "153.8"), (twist(6.5)[0], "5.58"), (twist(6.5)[1], "29.3")]) and close(lens, 16 / 3, rel=1e-3) and _near([(1 + 1j) ** 2, (1 - 1j) ** 2, (1 + 0.4j) ** 2], [2j, -2j, 0.84 + 0.8j], 1e-12), says="5.58 times smaller, turned by 29.3°.")

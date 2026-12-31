@@ -6590,6 +6590,68 @@ function compass(p) {
 }
 /* end of compass */
 
+/* A pipe that has sunk in its tube, and the same picture after the map that moves the pipe into the middle. */
+function sleeve(p) {
+  const r = num(p.r, 2, 0.5, 4);
+  const d = Math.min(num(p.d, 2, 0, 4.4), 5 - r - 0.1);
+  const s = 26;
+  const prims = [];
+  const word = (id, x, y, text, tone) => prims.push({ k: "text", id, x, y, text, size: 15, anchor: "middle", state: tone || "ink" });
+  const path = (id, points, tone, width, closed) => prims.push({ k: "path", id, points, state: tone, width, closed: Boolean(closed), fill: closed === "fill" });
+  const small = d < 0.01;
+  const sum = small ? 0 : (25 + d * d - r * r) / d;
+  const a = small ? 0 : (sum - Math.sqrt(sum * sum - 100)) / 2;
+  const b = small ? Infinity : 25 / a;
+  const k = small ? 5 / r : (a * r) / (5 * (a - d));
+  /* w runs from 1/k on the pipe to 1 on the tube; this is the way back */
+  const back = (size, turn) => {
+    const u = size * Math.cos(turn);
+    const v = size * Math.sin(turn);
+    if (small) return [5 * u, 5 * v];
+    /* the map (z - a)/(z - b) has the size a/5 on the tube, and points to the left on the right side */
+    const [x, y] = [(-u * a) / 5, (-v * a) / 5];
+    const n = (1 - x) ** 2 + y * y;
+    const [e, f] = [a - b * x, -b * y];
+    return [(e * (1 - x) - f * y) / n, (f * (1 - x) + e * y) / n];
+  };
+  const left = ([x, y]) => [140 + s * x, 176 - s * y];
+  const right = ([x, y]) => [436 + s * x, 176 - s * y];
+  const round = (put, x, size) => Array.from({ length: 73 }, (_, j) => put([x + size * Math.cos((Math.PI * j) / 36), size * Math.sin((Math.PI * j) / 36)]));
+  word("t1", 140, 20, "the pipe in its tube");
+  word("t2", 436, 20, "after the map");
+  path("tube", round(left, 0, 5), "path", 2.6, "fill");
+  path("rim", round(right, 0, 5), "path", 2.6, "fill");
+  for (let j = 0; j < 24; j += 1) {
+    const turn = (Math.PI * (2 * j + 1)) / 24;
+    const steps = Array.from({ length: 49 }, (_, i) => k ** (i / 48 - 1));
+    const tone = j === 8 ? "active" : "warn";
+    path(`h${j}`, steps.map((v) => left(back(v, turn))), tone, j === 8 ? 4 : 1.4);
+    path(`r${j}`, steps.map((v) => right([5 * v * Math.cos(turn), 5 * v * Math.sin(turn)])), tone, j === 8 ? 4 : 1.4);
+  }
+  for (const part of [0.25, 0.5, 0.75]) {
+    const size = k ** -part;
+    const [one, two] = [back(size, 0)[0], back(size, Math.PI)[0]];
+    path(`l${part}`, round(left, (one + two) / 2, Math.abs(one - two) / 2), part === 0.5 ? "done" : "ink", part === 0.5 ? 3.4 : 1.5);
+    path(`m${part}`, round(right, 0, 5 * size), part === 0.5 ? "done" : "ink", part === 0.5 ? 3.4 : 1.5);
+  }
+  path("pipe", round(left, d, r), "compare", 2.4, "fill");
+  path("core", round(right, 0, 5 / k), "compare", 2.4, "fill");
+  const flow = small ? 1 : ((5 + a) * (b + 5)) / ((5 - a) * (b - 5));
+  word("n1", 140, 340, `wool: ${show(5 - r - d, 1)} and ${show(5 - r + d, 1)}`);
+  word("n2", 436, 340, `ratio ${show(k, 2)}`);
+  return {
+    prims,
+    caption: "The thick closed line has the temperature half-way between pipe and tube. The thick short line is one way of the heat. Both belong together on the two sheets.",
+    panels: [
+      { label: "ratio 5 : r in the middle", value: show(5 / r, 2) },
+      { label: "ratio k after the map", value: show(k, 2) },
+      { label: "loss, compared with the middle", value: `${show(Math.log(5 / r) / Math.log(k), 2)} times` },
+      { label: "flow at the thin side : thick side", value: `${show(flow, 1)} : 1` },
+    ],
+  };
+}
+/* end of sleeve */
+
 /* Two towns: the share in the upper town, day by day, from two opposite starts. */
 function settle(p) {
   const a = num(p.a, 0.3, 0, 1);
@@ -8612,6 +8674,15 @@ const FAMILIES = {
       slider("zeros", "zeros appended (each step doubles the length)", 0, 3, 1, 0),
     ],
     build: drawers,
+  },
+  sleeve: {
+    own: true,
+    title: "The sunk pipe",
+    fields: [
+      slider("d", "how far the pipe has sunk", 0, 4.4, 0.1, 2),
+      slider("r", "radius of the pipe", 0.5, 4, 0.25, 2),
+    ],
+    build: sleeve,
   },
   columns: {
     title: "An area between two staircases",

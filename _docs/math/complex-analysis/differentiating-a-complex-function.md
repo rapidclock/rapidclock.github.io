@@ -9,7 +9,7 @@ prereqs:
   - /math/differential-calculus/newtons-method/
   - /math/multivariable-calculus/partial-derivatives/
 next:
-  - /math/complex-analysis/
+  - /math/complex-analysis/analytic-functions-as-maps/
 ---
 
 ## The problem
