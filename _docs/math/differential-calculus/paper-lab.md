@@ -2,7 +2,7 @@
 title: "Paper Lab 9: The Calculus of Differences. Leibniz 1684 and Back-Propagation 1986"
 description: "In October 1684 Leibniz published the rules of differentiation in six and a half pages, without a proof and with a row of printer's and author's slips that you can find with a pocket calculator. In October 1986 Rumelhart, Hinton and Williams published four numbered formulas that are the same rules run backwards, and with them networks learned. You rebuild both: the definition of dx, the rules, the equation that nobody would multiply out, the law of refraction in three lines, then a network by hand, forwards and backwards. At the end you run the 1684 equation through the 1986 procedure, audit the paper's first figure and see what happens when its network is trained again."
 kind: practice
-level: Beginner
+level: Intermediate
 time: 9 h
 math: true
 prereqs:
@@ -958,7 +958,7 @@ From one line of the table to the next the unit is more wrong, and its derivativ
 
 {% include figure.html name="lab9-confident" caption="How strongly a unit that should be off is pushed, for every state y. The push is greatest at two thirds and dies out towards 1, where the unit is most wrong." %}
 
-(c) From y = 1/(1 + e^(−x)) follows $$x = \ln\tfrac{y}{1 - y}$$. For 0.8 that is ln 4 = 1.39, for 0.99 it is ln 99 = 4.60. No total gives 1. A network that is asked for exactly 1 will make its weights grow without end. With the margin it is allowed to stop.
+(c) From y = 1/(1 + $$e^{-x}$$) follows $$x = \ln\tfrac{y}{1 - y}$$. For 0.8 that is ln 4 = 1.39, for 0.99 it is ln 99 = 4.60. No total gives 1. A network that is asked for exactly 1 will make its weights grow without end. With the margin it is allowed to stop.
 
 (d) The derivative of −ln(1 − y) with respect to y is $$\tfrac{1}{1 - y}$$. Times y(1 − y) that is y. So the push is now greatest where the unit is most wrong. The factor that died out has cancelled. For a unit that should be on, −ln y does the same and gives y − 1. This is the measure that is used for such outputs today. It goes by the name cross-entropy.
 

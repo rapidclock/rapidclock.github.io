@@ -1,7 +1,7 @@
 ---
 title: "First-Order Linear Equations"
 description: "An old church opens its doors on the first warm day of spring, and the water runs down its walls. The church is late: inside it is still winter. You learn to calculate how late a thing follows the world around it. The answer is a mean over the past in which yesterday counts more than last week. The trick behind it is to multiply by the right factor, and it solves every linear equation of the first order. With it you make a cistern drinkable again, pay a choir's rent for ever, heat a cottage by the clock and date a wooden track in a bog. The paper lets a phone run sixteen times as fast as it is allowed to, for one second."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

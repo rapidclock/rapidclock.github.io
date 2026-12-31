@@ -1,7 +1,7 @@
 ---
 title: "Modular Arithmetic"
 description: "You mistype one digit of an account number, and the phone says at once that it is wrong. It is in a tunnel, it has asked nobody, and it does not know which accounts exist. It only knows what is left over when a number of 24 digits is divided by 97. You learn to work that out on paper in a minute, by calculating on a dial instead of a line. On the way you find out why one wrong digit can never slip through, how to raise a number to a power with hundreds of digits, and why every list of powers runs in a ring. Then you date an old concert ticket, read a digit under a coffee stain, plan a table tennis evening, and find a hidden twin in a famous paper on random numbers."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

@@ -227,7 +227,7 @@ def _(a):
 
     a(1, close(_area(lambda x: 3 * x * x - 4 * x + 1, 0, 2), 2, 1e-5) and close(_area(lambda x: 6 / sqrt(x), 1, 4), 12, 1e-5) and close(_area(lambda x: exp(2 * x), 0, ln(3)), 4, 1e-5) and close(_area(lambda x: sin(3 * x), 0, pi / 6), 1 / 3, 1e-5) and close(_area(lambda x: 1 / x, 2, 2 * math.e), 1, 1e-5) and close(_area(lambda x: 1 / (1 + x * x), 0, sqrt(3)), pi / 3, 1e-5), says="(a) 2. (b) 12. (c) 4. (d) ⅓. (e) 1. (f) π/3.")
     slope = lambda F_, x, h=1e-4: (F_(x + h) - F_(x - h)) / (2 * h)
-    a(2, close(slope(lambda x: _area(lambda t: sqrt(1 + t**3), x, 5), 2), -3, 1e-4) and close(slope(lambda x: _area(lambda t: exp(-t * t), 0, x * x), 0.9), 1.8 * exp(-(0.9**4)), 1e-4) and close(_area(lambda t: 1 / t, 1.7, 3.4), ln(2), 1e-5), says="2x·e^(−x⁴)")
+    a(2, close(slope(lambda x: _area(lambda t: sqrt(1 + t**3), x, 5), 2), -3, 1e-4) and close(slope(lambda x: _area(lambda t: exp(-t * t), 0, x * x), 0.9), 1.8 * exp(-(0.9**4)), 1e-4) and close(_area(lambda t: 1 / t, 1.7, 3.4), ln(2), 1e-5), says="2x·$$e^{-x^4}$$")
     pond = ((0, 0), (2, 4), (4, 0), (6, -2), (8, -2), (9, 0), (10, 2))
     run, total = [0], 0
     for (s, u), (t, v) in zip(pond, pond[1:]):
@@ -246,7 +246,7 @@ def _(a):
     sales = lambda t: 2000 if t < 0 else 1400
     M = lambda x: (2000 * max(0, 7 - x) + 1400 * min(7, x)) / 7
     a(10, close(M(3.5), 1700) and close(M(7), 1400) and close(M(9), 1400) and rounds_to(600 / 7, "86") and close((1900 - 2600) / 7, -100) and sales(-1) == 2000, says="M shows 1,700")
-    a(11, close(1 + 2 * _area(lambda t: exp(2 * t), 0, 1.3), exp(2.6), 1e-4) and close(_area(lambda t: t / 2, 0, 6), 9), says="(a) 2x. (b) None. (c) e^(2x). (d) x/2.")
+    a(11, close(1 + 2 * _area(lambda t: exp(2 * t), 0, 1.3), exp(2.6), 1e-4) and close(_area(lambda t: t / 2, 0, 6), 9), says="(a) 2x. (b) None. (c) $$e^{2x}$$. (d) x/2.")
     rough = lambda x: 2 * x * sin(1 / x) - cos(1 / x)
     a(12, rounds_to(2 * sin(1), "1.683") and abs(2 * _area(rough, 0.001, 1, 200000) - 2 * sin(1)) < 1e-4, says="2 sin 1 = 1.683")
     sq = lambda n: F(n * (n - 1) * (n - 2), 3) + F(n * (n - 1), 2)
@@ -330,7 +330,7 @@ def _(a):
     fits = lambda pairs, places=(0.3, 0.7, 1.1): all(abs(slope(G, x) - f(x)) < 1e-5 * (1 + abs(f(x))) for f, G in pairs for x in places)
     dust = lambda z: 100 / (1 - z / 2000)
     a("opening and step 1", all(rounds_to(dust(z), s) for z, s in ((0, "100"), (400, "125"), (800, "167"), (1200, "250"), (1600, "500"))) and close(dust(800) * 0.12, 20) and close(dust(1600) * 0.04, 20) and _all([(10000 * ln(5), "16094"), (_area(dust, 0, 1600) / 1000, "322")]), says="10{,}000\\,\\ln 5 = 16{,}094")
-    a("step 2 and 3", fits([(lambda x: 2 * x * cos(x * x), lambda x: sin(x * x)), (lambda x: x * exp(-x * x / 2), lambda x: -exp(-x * x / 2)), (lambda x: x / (1 + x * x), lambda x: 0.5 * ln(1 + x * x)), (lambda x: ln(x) / x, lambda x: ln(x) ** 2 / 2), (lambda x: cos(x) ** 3 * sin(x), lambda x: -cos(x) ** 4 / 4), (lambda x: exp(x) / (1 + exp(x)), lambda x: ln(1 + exp(x))), (lambda x: exp(1 / x) / x**2, lambda x: -exp(1 / x)), (tan, lambda x: -ln(abs(cos(x))))]), says="| e^(1/x)/x² | 1/x | −dx/x² | −eᵘ |")
+    a("step 2 and 3", fits([(lambda x: 2 * x * cos(x * x), lambda x: sin(x * x)), (lambda x: x * exp(-x * x / 2), lambda x: -exp(-x * x / 2)), (lambda x: x / (1 + x * x), lambda x: 0.5 * ln(1 + x * x)), (lambda x: ln(x) / x, lambda x: ln(x) ** 2 / 2), (lambda x: cos(x) ** 3 * sin(x), lambda x: -cos(x) ** 4 / 4), (lambda x: exp(x) / (1 + exp(x)), lambda x: ln(1 + exp(x))), (lambda x: exp(1 / x) / x**2, lambda x: -exp(1 / x)), (tan, lambda x: -ln(abs(cos(x))))]), says="| $$e^{1/x}$$/x² | 1/x | −dx/x² | −eᵘ |")
     a("step 4", rounds_to(0.5 * ln(5), "0.805") and close(_area(lambda x: x / (1 + x * x), 0, 2), 0.5 * ln(5), 1e-6) and close(_area(lambda x: sin(x) / (1 + cos(x) ** 2), 0, pi / 2), pi / 4, 1e-6), says="\\frac12\\ln 5 = 0.805")
     a("step 5", fits([(lambda x: x * sqrt(x + 1), lambda x: 0.4 * (x + 1) ** 2.5 - 2 / 3 * (x + 1) ** 1.5), (lambda x: 1 / (1 + sqrt(x)), lambda x: 2 * sqrt(x) - 2 * ln(1 + sqrt(x)))]), says="2\\sqrt x - 2\\ln(1 + \\sqrt x) + C")
     a("step 6 and 7", close(_area(lambda x: x * exp(x * x), -1, 1), 0, 1e-9) and close(_area(lambda x: 1 / x, 1, 3), _area(lambda x: 1 / x, 10, 30), 1e-6) and close(_area(lambda x: sin(x) ** 2, 0, pi / 2), pi / 4, 1e-9), says="From 1 to 3 there is as much area as from 10 to 30 or from 0.1 to 0.3.")
@@ -399,7 +399,7 @@ def _(a):
     a("example 3", 0.5 * (900 * 4 - 25 * 8 + 300 * 6) == 2600 and 300 * 5 + 25 * 0.5 * 8 == 1600 and (800 - 300) * 2 == 1000, says="500 · 2 = 1,000")
 
     a(1, fits([(lambda x: x * cos(3 * x), lambda x: x * sin(3 * x) / 3 + cos(3 * x) / 9), (lambda x: x * exp(-2 * x), lambda x: -x * exp(-2 * x) / 2 - exp(-2 * x) / 4), (lambda x: x * ln(x), lambda x: x * x * ln(x) / 2 - x * x / 4), (lambda x: (2 * x + 1) * sin(x), lambda x: -(2 * x + 1) * cos(x) + 2 * sin(x)), (lambda x: x / cos(x) ** 2, lambda x: x * tan(x) + ln(abs(cos(x)))), (lambda x: x * sinh(x), lambda x: x * cosh(x) - sinh(x))]), says="(f) x cosh x − sinh x.")
-    a(2, fits([(lambda x: sqrt(x) * ln(x), lambda x: 2 / 3 * x**1.5 * ln(x) - 4 / 9 * x**1.5), (lambda x: ln(x) ** 2, lambda x: x * ln(x) ** 2 - 2 * x * ln(x) + 2 * x), (lambda x: x * x * sin(x), lambda x: -x * x * cos(x) + 2 * x * sin(x) + 2 * cos(x)), (lambda x: exp(2 * x) * cos(x), lambda x: exp(2 * x) * (2 * cos(x) + sin(x)) / 5)]) and fits([(asin, lambda x: x * asin(x) + sqrt(1 - x * x))], (-0.4, 0.3, 0.8)), says="(e) ⅕ e^(2x) (2 cos x + sin x).")
+    a(2, fits([(lambda x: sqrt(x) * ln(x), lambda x: 2 / 3 * x**1.5 * ln(x) - 4 / 9 * x**1.5), (lambda x: ln(x) ** 2, lambda x: x * ln(x) ** 2 - 2 * x * ln(x) + 2 * x), (lambda x: x * x * sin(x), lambda x: -x * x * cos(x) + 2 * x * sin(x) + 2 * cos(x)), (lambda x: exp(2 * x) * cos(x), lambda x: exp(2 * x) * (2 * cos(x) + sin(x)) / 5)]) and fits([(asin, lambda x: x * asin(x) + sqrt(1 - x * x))], (-0.4, 0.3, 0.8)), says="(e) ⅕ $$e^{2x}$$ (2 cos x + sin x).")
     a(3, _all([(1 - 2 / math.e, "0.264"), (pi / 2 - 1, "0.571"), (pi / 4 - ln(2) / 2, "0.439")]) and close(_area(lambda x: x * exp(-x), 0, 1), 1 - 2 / math.e, 1e-6) and close(_area(lambda x: x * cos(x), 0, pi / 2), pi / 2 - 1, 1e-5) and close(_area(atan, 0, 1), pi / 4 - ln(2) / 2, 1e-6), says="(c) 0.439. (d) π/2 − 1 = 0.571.")
     a(4, fits([(lambda x: ln(x) / x**2, lambda x: -(ln(x) + 1) / x), (lambda x: ln(x) / x, lambda x: ln(x) ** 2 / 2), (lambda x: x**3 * cos(x * x), lambda x: (x * x * sin(x * x) + cos(x * x)) / 2), (lambda x: exp(sqrt(x)), lambda x: 2 * (sqrt(x) - 1) * exp(sqrt(x))), (lambda x: x / sqrt(x + 1), lambda x: 2 / 3 * (x - 2) * sqrt(x + 1))]), says="(e) ⅔ (x − 2) √(x + 1).")
     a(5, close(_area(lambda x: x * sin(x), 0, pi), pi, 1e-5) and close(_area(lambda x: ln(1 + x), 0, 1), 2 * ln(2) - 1, 1e-6) and 2 * 4 - 4 + 0 == 4 and 8 - 5 + 1 == 4, says="(e) + f(0) is missing.")
@@ -578,7 +578,7 @@ def _(a):
     grid = [k / 1000 for k in range(1001)]
     second = lambda x: (4 * x * x - 2) * bell(x)
     a("step 5", _all([(_rule(bell, 0, 1, 4), "0.74686"), (0.25**4 / 180 * 12, "0.00026"), (_rule(bell, 0, 1, 4) - _area(bell, 0, 1, 20000), "0.00003"), (_area(bell, 0, 1, 20000), "0.746824")]) and max(abs(fourth(x)) for x in grid) == 12 and max(abs(second(x)) for x in grid) == 2 and 570 < sqrt(2 / 12 / 5e-7) < 580 and 18 < (12 / 180 / 5e-7) ** 0.25 < 20 and 0.7466 < 0.74686 - 0.00026 + 1e-9 and 0.74686 + 0.00026 < 0.7472, says="The area lies between 0.7466 and 0.7472.")
-    a("step 5, fourth derivative", all(abs((bell(x + 0.02) * -4 + bell(x - 0.02) * -4 + bell(x + 0.04) + bell(x - 0.04) + 6 * bell(x)) / 0.02**4 - fourth(x)) < 0.05 for x in (0, 0.4, 0.9)), says="(16x⁴ − 48x² + 12) e^(−x²)")
+    a("step 5, fourth derivative", all(abs((bell(x + 0.02) * -4 + bell(x - 0.02) * -4 + bell(x + 0.04) + bell(x - 0.04) + 6 * bell(x)) / 0.02**4 - fourth(x)) < 0.05 for x in (0, 0.4, 0.9)), says="(16x⁴ − 48x² + 12) $$e^{-x^2}$$")
     a("step 6", _all([(0.69325 - 0.69444, "-0.00119"), (-0.00119 / 15, "-0.00008"), (miss(4, "S"), "0.00011")]) and all(2.75 < (_rule(sqrt, 0, 1, n) - 2 / 3) / (_rule(sqrt, 0, 1, 2 * n) - 2 / 3) < 2.9 for n in (8, 64)), says="It is too large by 0.00011.")
     turn = lambda t: 1 / (5 + 3 * math.cos(t))
     a("step 8", _all([(_rule(turn, 0, 2 * pi, n, k), t) for n, k, t in ((4, "T", "1.610066"), (8, "T", "1.571275"), (16, "T", "1.5707964"), (4, "S", "1.492257"), (8, "S", "1.558345"), (16, "S", "1.570637"))] + [(pi / 2, "1.570796"), (0.0625 / 12 * 0.75, "0.0039"), (0.69702 - 0.00391, "0.69311")]), says="0.69702 − 0.00391 = 0.69311")
@@ -832,7 +832,7 @@ def _(a):
     a("step 2", _all([(ln(137), "4.92"), (1 + ln(136), "5.91"), (H(9), "2.829"), (ln(13.7), "2.617"), (0.1 + ln(13.6), "2.710"), (H(9) + ln(13.7), "5.446"), (H(9) + 0.1 + ln(13.6), "5.539")]) and ln(137) < H(136) < 1 + ln(136), says="Together: between 5.446 and 5.539.")
     a("step 3", _all([(H(10) - ln(10), "0.6264"), (H(100) - ln(100), "0.5822"), (H(1000) - ln(1000), "0.5777")]) and gamma > 0.5, says="0.577216")
     a("step 4", _all([(ln(136), "4.9127"), (1 / 272, "0.0037"), (H(136), "5.4935"), (H(10) - ln(10) - gamma, "0.0492"), (H(100) - ln(100) - gamma, "0.0050")]) and close(4.9127 + 0.5772 + 0.0037, 5.4936), says="4.9127 + 0.5772 + 0.0037 = 5.4936")
-    a("step 5", _all([(ln(136.5 / 100.5), "0.306"), (H(136) - H(100), "0.306"), (2 / 3 * (100.5**1.5 - 0.5**1.5), "671.44"), (add(sqrt, 1, 100), "671.46")]), says="The rule gives ⅔(100.5^1.5 − 0.5^1.5) = 671.44.")
+    a("step 5", _all([(ln(136.5 / 100.5), "0.306"), (H(136) - H(100), "0.306"), (2 / 3 * (100.5**1.5 - 0.5**1.5), "671.44"), (add(sqrt, 1, 100), "671.46")]), says="The rule gives ⅔($$100.5^{1.5}$$ − $$0.5^{1.5}$$) = 671.44.")
     fact = lambda n: math.lgamma(n + 1)
     st = lambda n: n * ln(n) - n + ln(n) / 2
     a("step 6", math.factorial(10) == 3628800 and _all([(fact(10), "15.1044"), (st(10), "14.1771"), (fact(10) - st(10), "0.927"), (fact(10**6) - st(10**6), "0.919"), (100 * ln(100), "460.517"), (fact(100), "363.739"), (363.739 / 2.3026, "157.97"), (exp(0.919), "2.507"), (sqrt(2 * pi), "2.507")]) and len(str(math.factorial(100))) == 158, says="So 100! has 158 digits.")

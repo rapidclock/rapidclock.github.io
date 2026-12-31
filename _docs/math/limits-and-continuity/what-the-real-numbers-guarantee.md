@@ -1,7 +1,7 @@
 ---
 title: "What the Real Numbers Guarantee"
 description: "Values can close in on a number that is not among them, and among the fractions they can close in on nothing at all. You learn to tell a largest value from a least upper bound, to state the one property that makes the real numbers a line without gaps, and to use what follows from it: a rising sequence under a ceiling has a limit, a bounded sequence has a part that settles, a test for convergence that does not need the limit, and a continuous function on a closed interval reaches its largest and smallest value. You also learn to check, before you search for a best value, that there is one."
-level: Beginner
+level: Intermediate
 time: 3 h
 math: true
 prereqs:
@@ -397,7 +397,7 @@ Work each part before you open it.
 
 The n-th reading is taken after 60 n seconds: $$T_n = 80 - 60\,q^n$$ with $$q = e^{-60/300} = e^{-0.2} = 0.8187$$. The step from one reading to the next is
 
-$$T_n - T_{n-1} = 60\,q^{n-1} - 60\,q^n = 60\,(1 - q)\,q^{n-1} = 10.876 \cdot 0.8187^{\,n-1}$$
+$$\begin{aligned} T_n - T_{n-1} &= 60\,q^{n-1} - 60\,q^n \\[4pt] &= 60\,(1 - q)\,q^{n-1} \\[4pt] &= 10.876 \cdot 0.8187^{\,n-1} \end{aligned}$$
 
 It is below 0.05 when $$0.8187^{\,n-1} < \tfrac{0.05}{10.876} = 0.004597$$. Take logarithms and mind the sign, as in lesson 4.5: $$n - 1 > \tfrac{\ln 0.004597}{\ln 0.8187} = \tfrac{-5.3824}{-0.2} = 26.9$$. So the 28th reading is the first that passes, after 28 minutes. The temperature is then
 
@@ -672,11 +672,11 @@ with equality exactly when $$\tfrac5v = 0.08\,v$$, that is $$v^2 = 62.5$$ and v 
 
 (c) 20 km/h is $$\tfrac{50}{9} = 5.556$$ m/s, below the best speed. For two speeds u < v that are both below 7.906,
 
-$$\left(\frac5u + 0.08\,u\right) - \left(\frac5v + 0.08\,v\right) = (v - u)\left(\frac{5}{u\,v} - 0.08\right) > 0$$
+$$\begin{aligned} &\left(\frac5u + 0.08\,u\right) - \left(\frac5v + 0.08\,v\right) \\[4pt] &\quad = (v - u)\left(\frac{5}{u\,v} - 0.08\right) > 0 \end{aligned}$$
 
 because u v is below 62.5. So the bottom falls and the flow rises as the speed rises towards 7.906. Under the limit the best speed is the limit itself:
 
-$$q\!\left(\tfrac{50}{9}\right) = \frac{\tfrac{50}{9}}{5 + \tfrac{50}{9} + \tfrac{200}{81}} = \frac{450}{405 + 450 + 200} = \frac{450}{1055} = 0.42654$$
+$$\begin{aligned} q\!\left(\tfrac{50}{9}\right) &= \frac{\tfrac{50}{9}}{5 + \tfrac{50}{9} + \tfrac{200}{81}} = \frac{450}{405 + 450 + 200} \\[4pt] &= \frac{450}{1055} = 0.42654 \end{aligned}$$
 
 cars a second, which is 1,536 cars an hour.
 
@@ -780,7 +780,7 @@ The number c is called Champernowne's number, after David Champernowne, who stud
 
 For n = 2 the points are (0, 0), (0.5, 0.25) and (1, 1):
 
-$$\sqrt{0.5^2 + 0.25^2} + \sqrt{0.5^2 + 0.75^2} = 0.5590170 + 0.9013878 = 1.4604048$$
+$$\begin{aligned} &\sqrt{0.5^2 + 0.25^2} + \sqrt{0.5^2 + 0.75^2} \\[4pt] &\quad = 0.5590170 + 0.9013878 = 1.4604048 \end{aligned}$$
 
 To five decimals that is 1.46040.
 
@@ -873,11 +873,11 @@ Write s = sup A and t = sup B.
 
 (a) Put both over the same bottom.
 
-$$y - x = \frac{x\,(x^2 + 6) - x\,(3x^2 + 2)}{3x^2 + 2} = \frac{x\,(4 - 2x^2)}{3x^2 + 2} = \frac{2x\,(2 - x^2)}{3x^2 + 2}$$
+$$\begin{aligned} y - x &= \frac{x\,(x^2 + 6) - x\,(3x^2 + 2)}{3x^2 + 2} \\[4pt] &= \frac{x\,(4 - 2x^2)}{3x^2 + 2} \\[4pt] &= \frac{2x\,(2 - x^2)}{3x^2 + 2} \end{aligned}$$
 
 For the second, the top of $$y^2 - 2$$ over the bottom $$(3x^2 + 2)^2$$ is
 
-$$\begin{aligned} x^2\,(x^2 + 6)^2 - 2\,(3x^2 + 2)^2 &= x^6 + 12x^4 + 36x^2 - 18x^4 - 24x^2 - 8 \\[4pt] &= x^6 - 6x^4 + 12x^2 - 8 \end{aligned}$$
+$$\begin{aligned} &x^2\,(x^2 + 6)^2 - 2\,(3x^2 + 2)^2 \\[4pt] &\quad = x^6 + 12x^4 + 36x^2 - 18x^4 - 24x^2 - 8 \\[4pt] &\quad = x^6 - 6x^4 + 12x^2 - 8 \end{aligned}$$
 
 By the binomial theorem of lesson 5.8, $$(u - 2)^3 = u^3 - 6u^2 + 12u - 8$$. With $$u = x^2$$ that is exactly the top. So $$y^2 - 2 = \tfrac{(x^2 - 2)^3}{(3x^2 + 2)^2}$$.
 
@@ -889,7 +889,7 @@ Here $$x^2 - 2 = -0.04$$ and $$3x^2 + 2 = 7.88$$, so $$y^2 - 2 = \tfrac{(-0.04)^
 
 (c) Square z and subtract 2.
 
-$$\begin{aligned} z^2 - 2 &= \frac14\left(x^2 + 4 + \frac{4}{x^2}\right) - 2 = \frac14\left(x^2 - 4 + \frac{4}{x^2}\right) \\[4pt] &= \frac14\left(x - \frac2x\right)^2 = \frac{(x^2 - 2)^2}{4x^2} \end{aligned}$$
+$$\begin{aligned} z^2 - 2 &= \frac14\left(x^2 + 4 + \frac{4}{x^2}\right) - 2 \\[4pt] &= \frac14\left(x^2 - 4 + \frac{4}{x^2}\right) \\[4pt] &= \frac14\left(x - \frac2x\right)^2 = \frac{(x^2 - 2)^2}{4x^2} \end{aligned}$$
 
 From $$\tfrac75$$: $$z = \tfrac12\left(\tfrac75 + \tfrac{10}{7}\right) = \tfrac{99}{70} = 1.4142857$$, and $$z^2 - 2 = \tfrac{0.04^2}{4 \cdot 1.96} = \tfrac{0.0016}{7.84} = 0.000204$$.
 
@@ -958,7 +958,7 @@ The road runs back as well. Given a division of all numbers into two classes of 
 
 *His formula.* The essay gives the formula for the square root of any whole number D that is not a square:
 
-$$y = \frac{x\,(x^2 + 3D)}{3x^2 + D} \qquad\text{with}\qquad y^2 - D = \frac{(x^2 - D)^3}{(3x^2 + D)^2}$$
+$$\begin{aligned} &y = \frac{x\,(x^2 + 3D)}{3x^2 + D} \\[4pt] &\text{with}\quad y^2 - D = \frac{(x^2 - D)^3}{(3x^2 + D)^2} \end{aligned}$$
 
 For D = 2 it is the formula of Step 2. The exercise below uses it for D = 3.
 

@@ -1,7 +1,7 @@
 ---
 title: "The Gaussian Integral"
 description: "The area under the curve e^(−x²) has resisted you for three stages. No antiderivative, only strips and a decimal, 1.7725. Now it falls out of a hill of clay that is cut in two ways, and it is √π. This one number fixes the constant in front of every bell curve, and with it you can say how often you miss a connecting train, which of two sources of error is worth fixing, when the salt from an accident reaches the water intake, and why most people earn less than the average. The paper is by James Clerk Maxwell. On one page and a half he finds how fast the particles of a gas fly, from one idea about directions, and seven years later he doubts one of his own sentences."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

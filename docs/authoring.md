@@ -22,7 +22,7 @@ build an interactive visual. Read it once end to end; after that, the
 | `assets/css/site.css` | All styles, including the visual colour language. |
 | `assets/js/viz/` | `engine.js` (player and renderer) plus one module per visual type. |
 | `assets/js/zoom.js` | Zoom, pan and expand for every visual's stage and the learning map. Nothing to do per visual. |
-| `_plugins/` | `front_matter_next.rb`: copies a page's `next:` list to `next_pages`, because Jekyll's own `page.next` hides it. |
+| `_plugins/` | `front_matter_next.rb`: copies a page's `next:` list to `next_pages`, because Jekyll's own `page.next` hides it. `draw_once.rb`: draws the menu once per build. `lesson_numbers.rb`: numbers the lessons of a track and links "lesson 14.11" in its text. |
 | `templates/` | Starting points for each page type and for a visual module. |
 | `_data/nettools/`, `_data/netcmds.yml`, `_data/netcases.yml` | The networking tools' reference data, single commands, and the case files. See [Networking pages](#networking-pages). |
 | `assets/labs/netlab.sh` | The practice network behind every recorded output of the Networking track. |
@@ -677,6 +677,15 @@ number cannot be changed on the page alone.
 
 **Papers.** Quote a paper's own sentence only when its wording has been
 checked against the paper. Otherwise restate it and say "in today's notation".
+
+**Lesson numbers.** The lessons are counted by stage in the order of
+`_data/navigation.yml`: the eleventh lesson of Stage 14 is lesson 14.11. The
+self-test, the mixed practice and the paper labs have no number (`numbering:`
+in `_data/tracks/math.yml`). The number stands in the menu, in the lists of
+the section pages and above the title, and "lesson 14.11" in the text becomes
+a link when the site is built (`_plugins/lesson_numbers.rb`), so write it
+without one. The validator refuses a number that does not exist. A lesson that
+is put between two others changes all numbers after it: search for them.
 
 ### Practice pages (`kind: practice`)
 

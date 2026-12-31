@@ -1,7 +1,7 @@
 ---
 title: "Improper Integrals"
 description: "A gas well gives less every year. Four formulas fit its first year equally well, and they disagree about the gas it will give in all: two name an amount, and two say that there is no end to it. You learn what an area without an end means, why it is not enough that a curve goes to zero, how a spike of infinite height can hold a finite area, and how to decide such questions without calculating. Then you find out whether a robot ever arrives, why your phone works in a city, how many mistakes are left in a program, and why the average of some things does not exist."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:
@@ -326,9 +326,9 @@ $$N = \int_1^\infty 2\pi r \cdot \frac{1}{r^\alpha}\,dr = 2\pi\int_1^\infty \fra
 <details class="check" markdown="1">
 <summary>Part (b): four and three</summary>
 
-For α = 4 the power is p = 3. N = 2π · ½ = 3.14. The own mast gives $$1/0.5^4 = 16$$. That is 5.1 times the noise.
+For α = 4 the power is p = 3. N = 2π · ½ = 3.14. The phone's own mast gives $$1/0.5^4 = 16$$. That is 5.1 times the noise.
 
-For α = 3 the power is p = 2. N = 2π = 6.28. The own mast gives $$1/0.5^3 = 8$$, only 1.3 times the noise.
+For α = 3 the power is p = 2. N = 2π = 6.28. The phone's own mast gives $$1/0.5^3 = 8$$, only 1.3 times the noise.
 
 The noise is weaker where the houses swallow more. The walls that weaken your own signal protect you from all the others.
 
@@ -337,7 +337,7 @@ The noise is weaker where the houses swallow more. The walls that weaken your ow
 <details class="check" markdown="1">
 <summary>Part (c): two</summary>
 
-p = 1. The integral has no value. Up to R kilometres it is 2π ln R: 14.5 at 10 kilometres, 28.9 at 100. The own mast gives 4. In an endless flat city with a free view in all directions nobody could make a call: each ring adds the same noise as the one before, if it is twice as wide.
+p = 1. The integral has no value. Up to R kilometres it is 2π ln R: 14.5 at 10 kilometres, 28.9 at 100. The phone's own mast gives 4. In an endless flat city with a free view in all directions nobody could make a call: each ring adds the same noise as the one before, if it is twice as wide.
 
 No real city is endless, and there is always something in the way: houses, hills, in the end the curve of the Earth. The integral says that these obstacles are not a detail. The system works *because of* them.
 
@@ -464,7 +464,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 - (a) $$\displaystyle\int_0^\infty x\,e^{-x/4}\,dx$$
 - (b) $$\displaystyle\int_0^1 \ln x\,dx$$
-- (c) Find (b) without any calculation, from a picture of e^x for negative x.
+- (c) Find (b) without any calculation, from a picture of $$e^x$$ for negative x.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -481,7 +481,7 @@ The bracket is 0 at both ends, far out because the decay beats x.
 
 **Check.** (a) The mean of a decay with the time constant 4 is 4, and 16/4 = 4 ✓.
 
-**Answer:** (a) 16. (b) −1. (c) It is the mirror image of the tail of e^x.
+**Answer:** (a) 16. (b) −1. (c) It is the mirror image of the tail of $$e^x$$.
 
 </details>
 

@@ -225,7 +225,7 @@ Both are true, and each has its own proof. A builder checks two corners of a fou
 <details class="check" markdown="1">
 <summary>Your move: the first corner. Compute, conclude, and name the theorem. Then open.</summary>
 
-$$a^2 + b^2 = 2.4^2 + 3.2^2 = 5.76 + 10.24 = 16.00, \qquad c^2 = 4.0^2 = 16.00$$
+$$\begin{aligned} &a^2 + b^2 = 2.4^2 + 3.2^2 = 5.76 + 10.24 \\[4pt] &\quad = 16.00, \\[4pt] &c^2 = 4.0^2 = 16.00 \end{aligned}$$
 
 They are equal. "$$a^2 + b^2 = c^2$$" is the if-part of **Theorem B**, so its then-part follows: the angle is a right angle.
 

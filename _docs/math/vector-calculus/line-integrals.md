@@ -1,7 +1,7 @@
 ---
 title: "Line Integrals"
 description: "Two people pull equal sledges to the same hut, one by a short steep path, the other by a long gentle road. Who has worked more? The hill does not care which way was taken, and the snow cares about nothing else. This lesson teaches you to add up a push along any path, bent or straight, and to tell from a formula alone whether the way matters. You use it on an engine that runs on a cup of tea, on a hill that has to be rebuilt from its slopes, and on the clamp with which an electrician reads a current without touching the wire. The paper ranks films with the same question: can opinions be the slopes of one hill, or do they go round in circles?"
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

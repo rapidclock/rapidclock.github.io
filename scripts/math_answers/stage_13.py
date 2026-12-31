@@ -125,7 +125,7 @@ def _(a):
 
     p = (1.3, 0.7)
     r = math.hypot(*p)
-    a(1, _near([d(f, i, *p) for f in (lambda x, y: 4 * x * x * y - 3 * y * y + 7, lambda x, y: math.exp(x * y), lambda x, y: x / (x + y), math.hypot, lambda x, y: x**y) for i in (0, 1)], [8 * 1.3 * 0.7, 4 * 1.69 - 4.2, 0.7 * math.exp(0.91), 1.3 * math.exp(0.91), 0.7 / 4, -1.3 / 4, 1.3 / r, 0.7 / r, 0.7 * 1.3**-0.3, 1.3**0.7 * math.log(1.3)], 1e-6) and rounds_to(3.01 / 4.01 - 0.75, "0.000623"), says="(a) 8xy and 4x² − 6y. (b) y e^(xy) and x e^(xy). (c) y/(x + y)² and −x/(x + y)². (d) x/√(x² + y²) and y/√(x² + y²). (e) y x^(y−1) and xʸ ln x.")
+    a(1, _near([d(f, i, *p) for f in (lambda x, y: 4 * x * x * y - 3 * y * y + 7, lambda x, y: math.exp(x * y), lambda x, y: x / (x + y), math.hypot, lambda x, y: x**y) for i in (0, 1)], [8 * 1.3 * 0.7, 4 * 1.69 - 4.2, 0.7 * math.exp(0.91), 1.3 * math.exp(0.91), 0.7 / 4, -1.3 / 4, 1.3 / r, 0.7 / r, 0.7 * 1.3**-0.3, 1.3**0.7 * math.log(1.3)], 1e-6) and rounds_to(3.01 / 4.01 - 0.75, "0.000623"), says="(a) 8xy and 4x² − 6y. (b) y $$e^{xy}$$ and x $$e^{xy}$$. (c) y/(x + y)² and −x/(x + y)². (d) x/√(x² + y²) and y/√(x² + y²). (e) y $$x^{y-1}$$ and xʸ ln x.")
     rows = ((12.6, 14.2, 15.8), (12.0, 13.4, 14.6), (11.0, 12.2, 13.0))
     a(2, _all([((rows[1][2] - rows[1][0]) / 4, "0.65"), ((rows[2][1] - rows[0][1]) / 2, "-1.0"), (13.4 + 0.325 - 0.2, "13.5"), ((rows[2][2] - rows[2][0] - rows[0][2] + rows[0][0]) / 8, "-0.15")]) and _near([(q[2] - q[0]) / 4 for q in rows], [0.8, 0.65, 0.5]), says="(a) 0.65 and −1.0 degrees per kilometre. (b) 13.5 degrees. (c) −0.15. (d) The further north, the weaker the warming to the east.")
     hill = lambda x, y: 50 - 100 / 9 * math.hypot(x, y / 0.78)

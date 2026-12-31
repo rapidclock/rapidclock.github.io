@@ -1,7 +1,7 @@
 ---
 title: "Counting"
 description: "How to count things without listing them. You learn to multiply the choices of a thing that is made in stages, to add cases and to subtract what is not wanted, to count orders with factorials, to divide when every thing was counted several times, to decide whether order matters and whether repeats are allowed, and to catch a count that took something twice."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -154,7 +154,7 @@ This settles the question that Step 1 left open. A code of two presses with the 
 
 And it shows what a lottery is. A ticket of "6 out of 49" is a choice of 6 numbers in which order does not matter.
 
-$$\binom{49}{6} = \frac{49 \cdot 48 \cdot 47 \cdot 46 \cdot 45 \cdot 44}{6!} = \frac{10{,}068{,}347{,}520}{720} = 13{,}983{,}816$$
+$$\begin{aligned} \binom{49}{6} &= \frac{49 \cdot 48 \cdot 47 \cdot 46 \cdot 45 \cdot 44}{6!} \\[4pt] &= \frac{10{,}068{,}347{,}520}{720} \\[4pt] &= 13{,}983{,}816 \end{aligned}$$
 
 ### Step 6: When a thing may be taken again
 
@@ -286,7 +286,7 @@ The share is $$\tfrac{2380}{4845} \approx 0.491$$. Almost half of all possible s
 
 (d) For a sample of k housings the share that misses every crack is $$\binom{17}{k}$$ divided by $$\binom{20}{k}$$. Write both with factorials. The $$k!$$ cancels. For the rest, peel three factors off the larger factorials: $$20! = 20 \cdot 19 \cdot 18 \cdot 17!$$, and in the same way $$(20-k)! = (20-k)(19-k)(18-k) \cdot (17-k)!$$. Then $$17!$$ and $$(17-k)!$$ cancel too:
 
-$$\frac{\binom{17}{k}}{\binom{20}{k}} = \frac{17!}{(17-k)!} \cdot \frac{(20-k)!}{20!} = \frac{(20-k)(19-k)(18-k)}{20 \cdot 19 \cdot 18}$$
+$$\begin{aligned} \frac{\binom{17}{k}}{\binom{20}{k}} &= \frac{17!}{(17-k)!} \cdot \frac{(20-k)!}{20!} \\[4pt] &= \frac{(20-k)(19-k)(18-k)}{20 \cdot 19 \cdot 18} \end{aligned}$$
 
 The bottom is 6840. For k = 4 the top is $$16 \cdot 15 \cdot 14 = 3360$$, and $$\tfrac{3360}{6840} \approx 0.491$$, as in (b). Now try larger samples.
 
@@ -299,7 +299,7 @@ The share drops below 10% at k = 11.
 
 **Close.** Check (a) to (c) by a second route. Sort all samples by their number of cracked housings: none, one, two or three.
 
-$$\begin{aligned} 2380 + 2040 + \binom{3}{2}\binom{17}{2} + \binom{3}{3}\binom{17}{1} &= 2380 + 2040 + 408 + 17 \\[4pt] &= 4845 \end{aligned}$$
+$$\begin{aligned} &2380 + 2040 + \binom{3}{2}\binom{17}{2} + \binom{3}{3}\binom{17}{1} \\[4pt] &\quad = 2380 + 2040 + 408 + 17 \\[4pt] &\quad = 4845 \end{aligned}$$
 
 The four cases add up to all samples, so no sample was missed and none was taken twice.
 
@@ -391,11 +391,11 @@ $$495 - 35 = 460$$
 
 **Check.** Count by the number j of designers on the panel, from 1 to 4.
 
-$$\begin{aligned} \binom51\binom73 + \binom52\binom72 + \binom53\binom71 + \binom54\binom70 &= 175 + 210 + 70 + 5 \\[4pt] &= 460 \end{aligned}$$
+$$\begin{aligned} &\binom51\binom73 + \binom52\binom72 + \binom53\binom71 \\[4pt] &\quad {} + \binom54\binom70 \\[4pt] &\quad = 175 + 210 + 70 + 5 \\[4pt] &\quad = 460 \end{aligned}$$
 
 The same four cases explain the analyst's number. If a panel with j designers is counted j times, the total is
 
-$$1 \cdot 175 + 2 \cdot 210 + 3 \cdot 70 + 4 \cdot 5 = 175 + 420 + 210 + 20 = 825$$
+$$\begin{aligned} &1 \cdot 175 + 2 \cdot 210 + 3 \cdot 70 + 4 \cdot 5 \\[4pt] &\quad = 175 + 420 + 210 + 20 = 825 \end{aligned}$$
 
 That is the analyst's 825, to the last panel. The mistake is fully accounted for.
 
@@ -597,7 +597,7 @@ $$\begin{aligned} &\binom{10}{1} \cdot 1 + \binom{10}{2} \cdot 14 + \binom{10}{3
 
 (c) None, one, two or three switches on:
 
-$$\binom{12}{0} + \binom{12}{1} + \binom{12}{2} + \binom{12}{3} = 1 + 12 + 66 + 220 = 299$$
+$$\begin{aligned} &\binom{12}{0} + \binom{12}{1} + \binom{12}{2} + \binom{12}{3} \\[4pt] &\quad = 1 + 12 + 66 + 220 = 299 \end{aligned}$$
 
 That is 598 minutes, about 10 hours.
 
@@ -732,7 +732,7 @@ Now sort them. A committee with the founder needs $$k - 1$$ more members from th
 
 With factorials, bring both fractions to the bottom $$k!\,(n-k)!$$. The first needs a factor k on top and bottom, and the second a factor $$n - k$$.
 
-$$\begin{aligned} \frac{(n-1)!}{(k-1)!\,(n-k)!} + \frac{(n-1)!}{k!\,(n-k-1)!} &= \frac{(n-1)!\,\bigl(k + (n-k)\bigr)}{k!\,(n-k)!} \\[4pt] &= \frac{n!}{k!\,(n-k)!} \end{aligned}$$
+$$\begin{aligned} &\frac{(n-1)!}{(k-1)!\,(n-k)!} + \frac{(n-1)!}{k!\,(n-k-1)!} \\[4pt] &\quad = \frac{(n-1)!\,\bigl(k + (n-k)\bigr)}{k!\,(n-k)!} \\[4pt] &\quad = \frac{n!}{k!\,(n-k)!} \end{aligned}$$
 
 (c) First the committee, then its chair: $$\binom{n}{k}$$ committees, and k choices of chair in each. First the chair, then the rest of the committee: n choices of chair, and $$\binom{n-1}{k-1}$$ ways to add $$k - 1$$ members from the others. Both count the same collection.
 

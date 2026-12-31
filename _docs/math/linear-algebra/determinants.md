@@ -1,7 +1,7 @@
 ---
 title: "Determinants"
 description: "One number for a whole matrix: the factor by which it changes every area, or every volume. You find it by sliding, without a formula, and then you understand the formula. You learn what a minus sign says and what a zero says, how to get the number for a large matrix without waiting for a lifetime, and which popular use of it is simply wrong. In the paper a search engine uses volumes to show you five different things instead of five times the same."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:
@@ -716,7 +716,7 @@ $$\sum_Y \det(L_Y) = \det(L + I)$$
 
 For this the authors use the fact that the determinant is linear in each column. It is the same splitting that you did with the villages in Problem 13.
 
-**Work it.** (a) Three results have the vectors $$\mathbf b_1 = (3, 0)$$, $$\mathbf b_2 = (3, 1)$$ and $$\mathbf b_3 = (0, 2)$$. The first direction stands for "animal", the second for "car". Find L. (b) Find det L_Y for all eight groups. (The empty group gets 1.) Which pairs win? Which pair would win if you only looked at how good the results are? (c) Compare the sum with det(L + I), and give the chances. (d) Why does the group of all three have the chance 0? How many different topics can a system show that knows only two directions? (e) Let all vectors have the length 1 and the similarities $$S_{ij} = \mathbf b_i\cdot\mathbf b_j$$. Find the determinant for three results, with all letters. Then put in $$S_{13} = S_{23} = 0.8$$ and $$S_{12} = 0.5$$, and after that $$S_{12} = 0.6$$.
+**Work it.** (a) Three results have the vectors $$\mathbf b_1 = (3, 0)$$, $$\mathbf b_2 = (3, 1)$$ and $$\mathbf b_3 = (0, 2)$$. The first direction stands for "animal", the second for "car". Find L. (b) Find det $$L_Y$$ for all eight groups. (The empty group gets 1.) Which pairs win? Which pair would win if you only looked at how good the results are? (c) Compare the sum with det(L + I), and give the chances. (d) Why does the group of all three have the chance 0? How many different topics can a system show that knows only two directions? (e) Let all vectors have the length 1 and the similarities $$S_{ij} = \mathbf b_i\cdot\mathbf b_j$$. Find the determinant for three results, with all letters. Then put in $$S_{13} = S_{23} = 0.8$$ and $$S_{12} = 0.5$$, and after that $$S_{12} = 0.6$$.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>

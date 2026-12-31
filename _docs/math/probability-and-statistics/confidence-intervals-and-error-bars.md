@@ -1,7 +1,7 @@
 ---
 title: "Confidence Intervals and Error Bars"
 description: "Five samples of tap water, a mean just below the limit, and a family that wants to know if it may drink. One number is not an answer. You learn to say how far off it may be, what the 95 per cent in such a sentence really promise, and why with five values the usual 1.96 is too small. You learn to ask which of four different things a ± means, to compare two groups, and to see when a hundred plants are only three. In the paper two language models are compared, and the one that seemed to win has won nothing."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

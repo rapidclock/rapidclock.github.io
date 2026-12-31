@@ -1,7 +1,7 @@
 ---
 title: "Divide-and-Conquer Recurrences"
 description: "A box with 4,096 slips stands on the table, and three people want something from it before midnight. One wants the slips sorted, one wants only the middle one, one wants each slip compared with each form. All three jobs can be shared out in the same way, by cutting the box in halves. One then takes 14 hours, one two hours and one half a year. You learn to see this from the rule alone, before anybody touches a slip: count the jobs, see how much smaller they get, and ask whether the work sits at the top, at the bottom or everywhere. With it you plan the photographs of a painted ceiling, find out why sixty helpers are hardly faster than ten, look into a lung, and catch three slips in a famous paper of five authors."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

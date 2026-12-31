@@ -1,7 +1,7 @@
 ---
 title: "Continuity and the Intermediate Value Theorem"
 description: "A function is continuous where its limit is its value, and that plain sentence decides whether a small error stays small, whether an equation has a solution, and whether a search by halving can be trusted. You learn to test a place for a break, to name the kind of break and repair the one kind that can be repaired, to find every break of a formula from a short list of suspects, to state the intermediate value theorem with its fine print, and to trap a solution by halving with a guaranteed error. On the way a program finds a solution that is none, the square root of 2 is at last shown to exist, and two opposite places on the equator turn out to be equally warm."
-level: Beginner
+level: Intermediate
 time: 3 h
 math: true
 prereqs:
@@ -144,7 +144,7 @@ Nobody tests every place of a function. There are rules that say where a break i
 
 The rules come straight from the limit laws of lesson 8.3. If f and g are continuous at a, then so are
 
-$$f + g, \qquad f - g, \qquad c \cdot f, \qquad f \cdot g, \qquad \text{and } \frac{f}{g} \text{ if } g(a) \ne 0$$
+$$\begin{aligned} &f + g, \qquad f - g, \qquad c \cdot f, \qquad f \cdot g, \\[4pt] &\text{and } \frac{f}{g} \text{ if } g(a) \ne 0 \end{aligned}$$
 
 For example, the sum law says that the limit of f + g at a is the sum of the two limits. For continuous f and g these limits are f(a) and g(a), so the limit of the sum is its value. The other laws go the same way.
 
@@ -288,7 +288,7 @@ $$g(x) = T(x) - T(x + 180)$$
 
 the temperature here minus the temperature on the opposite side. It is continuous, as a difference of continuous functions. Compare g at 0 and at 180.
 
-$$g(180) = T(180) - T(360) = T(180) - T(0) = -g(0)$$
+$$\begin{aligned} g(180) &= T(180) - T(360) \\[4pt] &= T(180) - T(0) \\[4pt] &= -g(0) \end{aligned}$$
 
 If g(0) is 0, the places at 0 and 180 are equally warm. If not, g(0) and g(180) have opposite signs, and the theorem gives a c between 0 and 180 with g(c) = 0. That is $$T(c) = T(c + 180)$$.
 
@@ -352,7 +352,7 @@ $$\begin{aligned} f(M - e) &= M - e - e \sin(M - e) \le M \\[4pt] f(M + e) &= M 
 
 So M lies between the values of f at M − e and at M + e, and the theorem gives an E between those two places with f(E) = M. That is "at least one". For "at most one", take two places u < v and use the fact from lesson 8.3 that $$\sin v - \sin u \le v - u$$.
 
-$$\begin{aligned} f(v) - f(u) &= (v - u) - e\,(\sin v - \sin u) \\[4pt] &\ge (v - u) - e\,(v - u) = (1 - e)(v - u) > 0 \end{aligned}$$
+$$\begin{aligned} f(v) - f(u) &= (v - u) - e\,(\sin v - \sin u) \\[4pt] &\ge (v - u) - e\,(v - u) \\[4pt] &= (1 - e)(v - u) > 0 \end{aligned}$$
 
 because e is below 1. So f is increasing, and it takes the value M only once. For every M and every e from 0 up to, but not including, 1 there is exactly one solution, and it lies within e of M. Problem 5 of lesson 8.5 took for granted that there is a solution. Its inequality gives "at most one" by another route: two solutions would be apart by at most e times their own distance, and with e below 1 that is possible only for the distance 0.
 
@@ -486,7 +486,7 @@ The bracket is positive as soon as $$e^{u}$$ is above 5, that is for u above ln 
 
 Between 0 and 1.609 there is none. Multiply $$e^t \ge 1 + t$$ by $$e^{-t}$$ to get $$1 - e^{-t} \ge t\,e^{-t}$$. Then
 
-$$g(v) - g(u) \le (v - u) - 5e^{-u} (v - u)\,e^{-(v - u)} = (v - u)\left(1 - 5e^{-v}\right)$$
+$$\begin{aligned} g(v) - g(u) &\le (v - u) \\[4pt] &\quad {} - 5e^{-u} (v - u)\,e^{-(v - u)} \\[4pt] &= (v - u)\left(1 - 5e^{-v}\right) \end{aligned}$$
 
 which is negative as long as v is below 1.609. So g is decreasing from 0 to 1.609. It starts at g(0) = 0 and goes down, and it is negative on that whole stretch. The table agrees: g(1) = −2.161.
 
@@ -514,7 +514,7 @@ Her spreadsheet has a tool that looks for an input at which a cell becomes 0. Sh
 
 **Work.** With q for the litres in a month, the profit is
 
-$$p(q) = 1.5\,q - 9000 \text{ for } q < 5000, \qquad p(q) = 1.5\,q - 7000 \text{ for } q \ge 5000$$
+$$\begin{aligned} &p(q) = 1.5\,q - 9000 \text{ for } q < 5000, \\[4pt] &p(q) = 1.5\,q - 7000 \text{ for } q \ge 5000 \end{aligned}$$
 
 Each piece is a straight line. The only suspect is the joint at 5,000. From the left the limit is 1.5 · 5000 − 9000 = −1,500. From the right the limit is 1.5 · 5000 − 7000 = 500, and that is also the value. The profit jumps by 2,000, from a loss to a gain.
 
@@ -951,7 +951,7 @@ At a place a that is not 0: every window around a contains fractions, where t is
 
 Add its values at 0, 1 and 2. The distances of the three hours add up to the whole race:
 
-$$g(0) + g(1) + g(2) = d(3) - d(0) - 3 \cdot 14.065 = 42.195 - 42.195 = 0$$
+$$\begin{aligned} g(0) + g(1) + g(2) &= d(3) - d(0) \\[4pt] &\quad {} - 3 \cdot 14.065 \\[4pt] &= 42.195 - 42.195 \\[4pt] &= 0 \end{aligned}$$
 
 Three numbers with the sum 0 are either all 0, or one of them is positive and another is negative. In the first case every one of the three hours will do. In the second, g changes sign between two of the places 0, 1 and 2, and it has a zero between them.
 
@@ -959,7 +959,7 @@ Three numbers with the sum 0 are either all 0, or one of them is positive and an
 
 Now a stretch of two hours. Raising t by 2 raises $$\tfrac{\pi t}{2}$$ by π, and $$\sin^2$$ has the period π. So the $$\sin^2$$ parts cancel:
 
-$$d(t + 2) - d(t) = 14.065 \cdot 2 + 1.5 \cdot \left(-\tfrac23\right) = 28.13 - 1 = 27.13$$
+$$\begin{aligned} d(t + 2) - d(t) &= 14.065 \cdot 2 + 1.5 \cdot \left(-\tfrac23\right) \\[4pt] &= 28.13 - 1 \\[4pt] &= 27.13 \end{aligned}$$
 
 for every t. Every stretch of two hours in this race covers 27.13 kilometres, and none covers 28.13.
 
@@ -991,7 +991,7 @@ The second sentence is the definition of this lesson, said with sequences: when 
 
 Then comes an example that is small enough to do by hand. The real distribution $$\mathbb{P}_0$$ puts its points on the vertical line through 0, at heights spread evenly between 0 and 1. The machine has a single setting θ and puts its points on the vertical line through θ, spread in the same way. It has learned perfectly when θ = 0. The paper compares four measures of distance: the Earth-Mover distance W, which is the one it proposes, the Jensen-Shannon divergence JS, the Kullback-Leibler divergence KL, and the total variation distance δ. It states their values without a calculation:
 
-$$W(\mathbb{P}_0, \mathbb{P}_\theta) = \lvert \theta \rvert \qquad\qquad JS(\mathbb{P}_0, \mathbb{P}_\theta) = \log 2 \text{ if } \theta \ne 0, \text{ and } 0 \text{ if } \theta = 0$$
+$$\begin{aligned} &W(\mathbb{P}_0, \mathbb{P}_\theta) = \lvert \theta \rvert \\[4pt] &JS(\mathbb{P}_0, \mathbb{P}_\theta) = \log 2 \text{ if } \theta \ne 0, \text{ and } 0 \text{ if } \theta = 0 \end{aligned}$$
 
 and in the same way KL is +∞ if θ is not 0 and 0 if it is, and δ is 1 if θ is not 0 and 0 if it is. Its conclusion:
 
@@ -1060,7 +1060,7 @@ $$KL(\mathbb{P}_0 \,\Vert\, M) = \ln\frac{1}{1 - t/2}$$
 
 $$R_t$$ has sand at both places:
 
-$$KL(R_t \,\Vert\, M) = (1 - t) \ln\frac{1 - t}{1 - t/2} + t \ln\frac{t}{t/2} = (1 - t) \ln\frac{1 - t}{1 - t/2} + t \ln 2$$
+$$\begin{aligned} KL(R_t \,\Vert\, M) &= (1 - t) \ln\frac{1 - t}{1 - t/2} \\[4pt] &\quad {} + t \ln\frac{t}{t/2} \\[4pt] &= (1 - t) \ln\frac{1 - t}{1 - t/2} + t \ln 2 \end{aligned}$$
 
 For t = 0.1: the first is $$\ln\tfrac{1}{0.95} = 0.05129$$, and the second is $$0.9 \ln\tfrac{0.9}{0.95} + 0.1 \ln 2 = -0.04866 + 0.06931 = 0.02065$$. Half of each: JS = 0.036.
 

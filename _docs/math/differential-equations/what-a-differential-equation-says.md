@@ -1,7 +1,7 @@
 ---
 title: "What a Differential Equation Says"
 description: "A boat has come loose in a bay with strong tides. Nobody saw where it went, but it is known how fast the water flows, at every place and at every hour. That is a differential equation, and it is enough to find the boat. You learn to read such equations before you solve them: what the unknown is, how many starting values it needs, how to check a proposed answer in a minute, why two paths can never cross, and when a small error at the start dies out or takes over. In the paper, the rule that paths never cross turns noise into pictures."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

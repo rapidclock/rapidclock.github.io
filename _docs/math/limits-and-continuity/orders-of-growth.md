@@ -1,7 +1,7 @@
 ---
 title: "Orders of Growth"
 description: "Two quantities both grow without bound, and the question is which of them wins and by how much. You learn to compare by dividing, to rank logarithms, powers, exponentials and factorials on one ladder and to prove each rung, to tell three kinds of 'about' apart, to read and prove claims written with O, Ω, Θ, o and ~, and to use the same language for small quantities, where it says how fast an error shrinks. On the way a faster computer buys a delivery firm two more stops, one vote in a million turns out to decide far more often than one in a million, and the Sun pulls on the sea 179 times as hard as the Moon and still raises less than half the tide."
-level: Beginner
+level: Intermediate
 time: 3 h
 math: true
 prereqs:
@@ -57,7 +57,7 @@ Compare $$n^2 + n$$ with $$n^2$$. The difference is n, and it passes every bound
 
 Division sees what subtraction misses.
 
-$$\frac{n^2 + n}{n^2} = 1 + \frac1n \longrightarrow 1 \qquad\qquad \frac{2n}{n} = 2 \qquad\qquad \frac{n^2}{n} = n \longrightarrow \infty$$
+$$\begin{aligned} &\frac{n^2 + n}{n^2} = 1 + \frac1n \longrightarrow 1 \\[4pt] &\frac{2n}{n} = 2 \\[4pt] &\frac{n^2}{n} = n \longrightarrow \infty \end{aligned}$$
 
 So the rule of this lesson is: **to compare two growing quantities, form their quotient and ask for its limit**, with the tools of lessons 8.4 and 8.5. Three outcomes are clean, and each has a name and a sign.
 
@@ -255,7 +255,7 @@ Now the unhappy paths. Each of them is a place where a rule that sounds right is
 
 **Exponentials magnify.** From $$f \sim g$$ it does not follow that $$e^f \sim e^g$$. For $$n^2 + n$$ and $$n^2$$ the quotient of the exponentials is $$e^n$$. What is needed is that the difference f − g goes to 0, the first kind of "about". For bounds it is the same. In an exponent, a constant that is added is harmless, and a constant factor is not:
 
-$$2^{\,n + 1} = 2 \cdot 2^n = \Theta(2^n) \qquad\text{but}\qquad 2^{\,2n} = 4^n \;\text{ is not } O(2^n)$$
+$$\begin{aligned} &2^{\,n + 1} = 2 \cdot 2^n = \Theta(2^n) \\[4pt] &\text{but}\quad 2^{\,2n} = 4^n \;\text{ is not } O(2^n) \end{aligned}$$
 
 **Logarithms flatten.** If $$f = \Theta(g)$$ and both pass every bound, then $$\ln f$$ and $$\ln g$$ differ by at most a constant, so they are even asymptotically equal. That sounds like a gain, and it is a loss of information. $$\ln(n^{100}) = 100 \ln n$$ and $$\ln n$$ are of the same order, although $$n^{100}$$ and n are a hundred rungs apart. A statement about the logarithm of a quantity leaves a great deal open about the quantity. That is the third kind of "about" once more.
 
@@ -298,7 +298,7 @@ What does the error term buy? It says how the error scales. If the error is $$O(
 
 Take the two ways of estimating a rate that lesson 8.1 met. The quantity is $$t^3$$ and the moment is t = 2, where the true rate is 12. The one-sided quotient uses the moments 2 and 2 + h. The symmetric quotient puts the moment in the middle and uses 2 − h and 2 + h.
 
-$$\frac{(2 + h)^3 - 8}{h} = 12 + 6h + h^2 \qquad\qquad \frac{(2 + h)^3 - (2 - h)^3}{2h} = 12 + h^2$$
+$$\begin{aligned} &\frac{(2 + h)^3 - 8}{h} = 12 + 6h + h^2 \\[4pt] &\frac{(2 + h)^3 - (2 - h)^3}{2h} = 12 + h^2 \end{aligned}$$
 
 The error of the first is $$6h + h^2$$, which is $$\Theta(h)$$. The error of the second is $$h^2$$. At h = 0.01 that is 0.0601 against 0.0001. Lesson 8.1 proved that the moment in the middle gives the exact speed when the speed changes evenly. For any other motion it is no longer exact, and it still helps, because its error is of a higher order.
 
@@ -330,7 +330,7 @@ Lesson 8.5 showed that $$e^x$$ is the limit of $$\left(1 + \tfrac{x}{n}\right)^n
 
 **The exponential beats every power.** Let k be a whole number and x positive. Split the exponent into k + 1 equal parts and use the inequality on each part.
 
-$$e^x = \left(e^{x/(k+1)}\right)^{k+1} \ge \left(1 + \frac{x}{k+1}\right)^{k+1} > \left(\frac{x}{k+1}\right)^{k+1}$$
+$$\begin{aligned} e^x &= \left(e^{x/(k+1)}\right)^{k+1} \\[4pt] &\ge \left(1 + \frac{x}{k+1}\right)^{k+1} \\[4pt] &> \left(\frac{x}{k+1}\right)^{k+1} \end{aligned}$$
 
 Divide by $$x^k$$:
 
@@ -406,7 +406,7 @@ For n = 3 this is $$\tfrac89$$, and it falls as n grows. So the quotient falls f
 
 Method B. Compare the cost at n with the cost at 25: it is larger by the factor $$\left(\tfrac{n}{25}\right)^2 \cdot 2^{\,n - 25}$$.
 
-$$n = 34: \quad 1.8496 \cdot 512 = 947 \qquad\qquad n = 35: \quad 1.96 \cdot 1024 = 2007$$
+$$\begin{aligned} &n = 34: \quad 1.8496 \cdot 512 = 947 \\[4pt] &n = 35: \quad 1.96 \cdot 1024 = 2007 \end{aligned}$$
 
 So 34 stops, nine more than today.
 
@@ -437,7 +437,7 @@ Try each part before you open it.
 
 Stirling's formula for n!, and the same formula with 2n in place of n:
 
-$$n! \sim \sqrt{2\pi n}\,\left(\frac{n}{e}\right)^n \qquad\qquad (2n)! \sim \sqrt{4\pi n}\,\left(\frac{2n}{e}\right)^{2n}$$
+$$\begin{aligned} &n! \sim \sqrt{2\pi n}\,\left(\frac{n}{e}\right)^n \\[4pt] &(2n)! \sim \sqrt{4\pi n}\,\left(\frac{2n}{e}\right)^{2n} \end{aligned}$$
 
 The second is allowed because the terms with even index are a subsequence, and a subsequence of a sequence that goes to 1 goes to 1 (lesson 8.5). Square the first and divide.
 
@@ -489,7 +489,7 @@ The result is of the second kind: the quotient of $$P_n$$ by $$\tfrac{1}{\sqrt{\
 <details class="check" markdown="1">
 <summary>Part (e): the coin is not quite fair</summary>
 
-$$P_n = \binom{2n}{n} \cdot (0.51 \cdot 0.49)^n \sim \frac{4^n \cdot 0.2499^n}{\sqrt{\pi n}} = \frac{0.9996^n}{\sqrt{\pi n}}$$
+$$\begin{aligned} P_n &= \binom{2n}{n} \cdot (0.51 \cdot 0.49)^n \\[4pt] &\sim \frac{4^n \cdot 0.2499^n}{\sqrt{\pi n}} \\[4pt] &= \frac{0.9996^n}{\sqrt{\pi n}} \end{aligned}$$
 
 There is an exponential on top now, with a base below 1. For its size use $$\ln(1 + h) = h + O(h^2)$$ from Step 6: $$\ln 0.9996 \approx -0.0004$$, so
 
@@ -538,7 +538,7 @@ $$\frac{G M}{(d - r)^2} - \frac{G M}{d^2} = \frac{G M}{d^2}\left[\frac{1}{(1 - x
 
 The bracket can be worked out exactly:
 
-$$\frac{1}{(1 - x)^2} - 1 = \frac{1 - (1 - x)^2}{(1 - x)^2} = \frac{2x - x^2}{(1 - x)^2} = 2x + O(x^2) \qquad \text{as } x \to 0$$
+$$\begin{aligned} &\frac{1}{(1 - x)^2} - 1 = \frac{1 - (1 - x)^2}{(1 - x)^2} = \frac{2x - x^2}{(1 - x)^2} \\[4pt] &\quad = 2x + O(x^2) \\[4pt] &\text{as } x \to 0 \end{aligned}$$
 
 (The error is $$\tfrac{3x^2 - 2x^3}{(1 - x)^2}$$, which is at most $$4x^2$$ for small x.) The 1 has cancelled, and the leading term of what is left is 2x. So the pull that raises the tide is
 
@@ -671,7 +671,7 @@ Form the quotient each time.
 
 (h) Both parts of the left side are asymptotically equal to n, so the rules of Step 5 are silent. The partner of the root helps (lesson 8.4):
 
-$$\sqrt{n^2 + n} - n = \frac{n}{\sqrt{n^2 + n} + n} = \frac{1}{\sqrt{1 + \frac1n} + 1} \longrightarrow \frac12$$
+$$\begin{aligned} &\sqrt{n^2 + n} - n = \frac{n}{\sqrt{n^2 + n} + n} \\[4pt] &\quad = \frac{1}{\sqrt{1 + \frac1n} + 1} \\[4pt] &\quad \longrightarrow \frac12 \end{aligned}$$
 
 A quantity with the limit $$\tfrac12$$ has the quotient 1 with $$\tfrac12$$. Yes.
 
@@ -698,7 +698,7 @@ $$e^{-1/h} \prec h^3 \prec h^2 \prec h \prec h \ln \tfrac1h \prec \sqrt h$$
 
 (b) Write r for the root. The partner gives $$r - 1 = \tfrac{h}{r + 1}$$. Then
 
-$$r - 1 - \frac{h}{2} = \frac{h}{r + 1} - \frac{h}{2} = \frac{h\,(1 - r)}{2\,(r + 1)} = -\frac{h^2}{2\,(r + 1)^2}$$
+$$\begin{aligned} r - 1 - \frac{h}{2} &= \frac{h}{r + 1} - \frac{h}{2} \\[4pt] &= \frac{h\,(1 - r)}{2\,(r + 1)} \\[4pt] &= -\frac{h^2}{2\,(r + 1)^2} \end{aligned}$$
 
 where the last step used $$1 - r = -\tfrac{h}{r + 1}$$ once more. Since r is not negative, $$(r + 1)^2 \ge 1$$, and the size of the error is at most $$\tfrac12 h^2$$. The constant is $$C = \tfrac12$$, for every h from −1 upward.
 
@@ -741,7 +741,7 @@ where the last step used $$1 - r = -\tfrac{h}{r + 1}$$ once more. Since r is not
 
 (e) Take the logarithm of the product and use the expansion on each factor.
 
-$$\ln P = \sum_{k=1}^{n-1} \ln\!\left(1 - \frac{k}{m}\right) = -\sum_{k=1}^{n-1} \frac{k}{m} + \text{error} = -\frac{n\,(n - 1)}{2m} + \text{error}$$
+$$\begin{aligned} \ln P &= \sum_{k=1}^{n-1} \ln\!\left(1 - \frac{k}{m}\right) \\[4pt] &= -\sum_{k=1}^{n-1} \frac{k}{m} + \text{error} \\[4pt] &= -\frac{n\,(n - 1)}{2m} + \text{error} \end{aligned}$$
 
 The error is at most a multiple of $$\sum \tfrac{k^2}{m^2}$$, which is at most $$\tfrac{n^3}{3m^2}$$. (For u between 0 and $$\tfrac12$$ the multiple can be 1.)
 
@@ -1158,7 +1158,7 @@ A later article says: "Our version of the matching algorithm runs in $$O(n^3)$$ 
 
 (c) An hour is $$3.6 \cdot 10^9$$ steps.
 
-$$50\,n^3 \le 3.6 \cdot 10^9 \;\Rightarrow\; n \le 416 \qquad\qquad 2\,n^4 \le 3.6 \cdot 10^9 \;\Rightarrow\; n \le 205$$
+$$\begin{aligned} &50\,n^3 \le 3.6 \cdot 10^9 \;\Rightarrow\; n \le 416 \\[4pt] &2\,n^4 \le 3.6 \cdot 10^9 \;\Rightarrow\; n \le 205 \end{aligned}$$
 
 On the faster machine the budget is $$3.6 \cdot 10^{12}$$, and the reaches are 4,160 and 1,158. The machine multiplies the reach by $$1000^{1/3} = 10$$ for the cube and by $$1000^{1/4} = 5.6$$ for the fourth power, as Example 1 said: under a power, speed multiplies the reach.
 

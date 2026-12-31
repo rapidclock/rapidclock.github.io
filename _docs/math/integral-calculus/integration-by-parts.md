@@ -1,7 +1,7 @@
 ---
 title: "Integration by Parts"
 description: "One hundred patients, two ways of counting their nights, and 246 bed-days that seem to be missing. The product rule, read backwards, is a change from columns to rows. You learn to hand a derivative from one factor to the other, to choose the factor, to go round twice, to let an integral return to itself, and above all to ask what stands in the bracket at the ends. Then you hear the difference between a jump and a corner, value a rent, find lost joules, and see how a modern way of learning from data rests on one bracket that is 0."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:
@@ -240,14 +240,14 @@ $$V = \int_0^{15} (40 + 3t)\,e^{-0.04t}\,dt$$
 <details class="check" markdown="1">
 <summary>Part (a): money that comes later</summary>
 
-1,000 today grows to 1,000 · e^(0.04t) in t years. So 1,000 that come in t years are worth 1,000 · e^(−0.04t) today. Each small payment (40 + 3t) dt is brought back to today and then added.
+1,000 today grows to 1,000 · $$e^{0.04t}$$ in t years. So 1,000 that come in t years are worth 1,000 · $$e^{-0.04t}$$ today. Each small payment (40 + 3t) dt is brought back to today and then added.
 
 </details>
 
 <details class="check" markdown="1">
 <summary>Part (b): the value</summary>
 
-u = 40 + 3t, because its derivative is only 3. v = −e^(−0.04t)/0.04.
+u = 40 + 3t, because its derivative is only 3. v = −$$e^{-0.04t}$$/0.04.
 
 $$\begin{aligned} V &= \left[-\frac{40 + 3t}{0.04}\,e^{-0.04t}\right]_0^{15} \\[4pt] &\quad + \frac{3}{0.04}\int_0^{15} e^{-0.04t}\,dt \\[4pt] &= \frac{40}{0.04} - \frac{85}{0.04}\,e^{-0.6} + \frac{3}{0.04^2}\,\bigl(1 - e^{-0.6}\bigr) \\[4pt] &= 1{,}000 - 1{,}166.2 + 846.0 = 679.8 \end{aligned}$$
 
@@ -263,7 +263,7 @@ The rent is worth 679,800 today and the payment 650,000. The rent is better by s
 <details class="check" markdown="1">
 <summary>Part (d): the three terms</summary>
 
-A rent of 40 a year *without end* is worth 40/0.04 = 1,000 today, for 4 per cent of 1,000 is 40. That is the first term. After 15 years the rent has risen to 85, and then it stops. An endless rent of 85 would be worth 2,125 at that time, or 2,125 · e^(−0.6) = 1,166 today. This is taken away again: the bracket at the far end. And each year brings a raise of 3, which is itself an endless rent worth 3/0.04 = 75. Fifteen years of such raises, brought back to today, are the third term. The columns are payments, the rows are raises.
+A rent of 40 a year *without end* is worth 40/0.04 = 1,000 today, for 4 per cent of 1,000 is 40. That is the first term. After 15 years the rent has risen to 85, and then it stops. An endless rent of 85 would be worth 2,125 at that time, or 2,125 · $$e^{-0.6}$$ = 1,166 today. This is taken away again: the bracket at the far end. And each year brings a raise of 3, which is itself an endless rent worth 3/0.04 = 75. Fifteen years of such raises, brought back to today, are the third term. The columns are payments, the rows are raises.
 
 </details>
 
@@ -297,7 +297,7 @@ Together 2,600 joules. ✓ The gear is innocent. Compare with the wrong turn: th
 
 **Forgetting the limits in the bracket.** With limits, uv is a number and not a function. **How to notice:** an x is left in the value of a definite integral.
 
-**Choosing a v′ that nobody can integrate.** For x e^(x²) somebody takes u = x and v′ = e^(x²). **How to notice:** you are looking for v and do not find it. An inside with its derivative beside it wants substitution and not parts.
+**Choosing a v′ that nobody can integrate.** For x $$e^{x^2}$$ somebody takes u = x and v′ = $$e^{x^2}$$. **How to notice:** you are looking for v and do not find it. An inside with its derivative beside it wants substitution and not parts.
 
 **Exchanging the roles in the second round.** **How to notice:** everything cancels and I = I remains.
 
@@ -327,7 +327,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (a) v = ⅓ sin 3x. ⅓ x sin 3x − ⅓ ∫ sin 3x dx = ⅓ x sin 3x + (1/9) cos 3x + C.
 
-(b) v = −½ e^(−2x). −½ x e^(−2x) + ½ ∫ e^(−2x) dx = −½ x e^(−2x) − ¼ e^(−2x) + C.
+(b) v = −½ $$e^{-2x}$$. −½ x $$e^{-2x}$$ + ½ ∫ $$e^{-2x}$$ dx = −½ x $$e^{-2x}$$ − ¼ $$e^{-2x}$$ + C.
 
 (c) v = ½x². ½ x² ln x − ½ ∫ x dx = ½ x² ln x − ¼ x² + C.
 
@@ -339,7 +339,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 **Check.** Differentiate (d): −2 cos x + (2x + 1) sin x + 2 cos x = (2x + 1) sin x ✓. In every one of these results the surplus of the product rule is cancelled by the second term. If it is not, a sign is wrong.
 
-**Answer:** (a) ⅓ x sin 3x + (1/9) cos 3x. (b) −½ x e^(−2x) − ¼ e^(−2x). (c) ½ x² ln x − ¼ x². (d) −(2x + 1) cos x + 2 sin x. (e) $$x\tan x + \ln\lvert\cos x\rvert$$. (f) x cosh x − sinh x. Each with + C.
+**Answer:** (a) ⅓ x sin 3x + (1/9) cos 3x. (b) −½ x $$e^{-2x}$$ − ¼ $$e^{-2x}$$. (c) ½ x² ln x − ¼ x². (d) −(2x + 1) cos x + 2 sin x. (e) $$x\tan x + \ln\lvert\cos x\rvert$$. (f) x cosh x − sinh x. Each with + C.
 
 </details>
 
@@ -356,17 +356,17 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (a) u = arcsin x, v′ = 1. There remains ∫ x/√(1 − x²) dx, and that is −√(1 − x²) by substitution. So x arcsin x + √(1 − x²) + C.
 
-(b) u = ln x, v = ⅔ x^(3/2). There remains ⅔ ∫ x^(1/2) dx. So ⅔ x^(3/2) ln x − (4/9) x^(3/2) + C.
+(b) u = ln x, v = ⅔ $$x^{3/2}$$. There remains ⅔ ∫ $$x^{1/2}$$ dx. So ⅔ $$x^{3/2}$$ ln x − (4/9) $$x^{3/2}$$ + C.
 
 (c) u = (ln x)², v = x, u′ = 2 (ln x)/x. The x cancels: x (ln x)² − 2 ∫ ln x dx = x (ln x)² − 2x ln x + 2x + C.
 
 (d) Derivatives x², 2x, 2, 0. Antiderivatives −cos x, −sin x, cos x. With the signs +, −, +: −x² cos x + 2x sin x + 2 cos x + C.
 
-(e) With the wave as u both times: I = ½ e^(2x) cos x + ½ ∫ e^(2x) sin x dx, and the second integral is ½ e^(2x) sin x − ½ I. So I = ½ e^(2x) cos x + ¼ e^(2x) sin x − ¼ I, and I = ⅕ e^(2x) (2 cos x + sin x) + C.
+(e) With the wave as u both times: I = ½ $$e^{2x}$$ cos x + ½ ∫ $$e^{2x}$$ sin x dx, and the second integral is ½ $$e^{2x}$$ sin x − ½ I. So I = ½ $$e^{2x}$$ cos x + ¼ $$e^{2x}$$ sin x − ¼ I, and I = ⅕ $$e^{2x}$$ (2 cos x + sin x) + C.
 
-**Check.** Differentiate (e): ⅕ e^(2x) (4 cos x + 2 sin x − 2 sin x + cos x) = e^(2x) cos x ✓.
+**Check.** Differentiate (e): ⅕ $$e^{2x}$$ (4 cos x + 2 sin x − 2 sin x + cos x) = $$e^{2x}$$ cos x ✓.
 
-**Answer:** (a) x arcsin x + √(1 − x²). (b) ⅔ x^(3/2) ln x − (4/9) x^(3/2). (c) x (ln x)² − 2x ln x + 2x. (d) −x² cos x + 2x sin x + 2 cos x. (e) ⅕ e^(2x) (2 cos x + sin x). Each with + C.
+**Answer:** (a) x arcsin x + √(1 − x²). (b) ⅔ $$x^{3/2}$$ ln x − (4/9) $$x^{3/2}$$. (c) x (ln x)² − 2x ln x + 2x. (d) −x² cos x + 2x sin x + 2 cos x. (e) ⅕ $$e^{2x}$$ (2 cos x + sin x). Each with + C.
 
 </details>
 
@@ -411,20 +411,20 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (c) Both. First the ruler w = x², dw = 2x dx, which takes one x away: ½ ∫ w cos w dw. Then Step 2: ½ (w sin w + cos w) = ½ (x² sin(x²) + cos(x²)) + C.
 
-(d) Both. The ruler w = √x with dx = 2w dw: 2 ∫ w e^w dw = 2 (w − 1) e^w = 2 (√x − 1) e^(√x) + C.
+(d) Both. The ruler w = √x with dx = 2w dw: 2 ∫ w $$e^w$$ dw = 2 (w − 1) $$e^w$$ = 2 (√x − 1) $$e^{\sqrt{x}}$$ + C.
 
-(e) Either. With the ruler w = x + 1: ⅔ (x + 1)^(3/2) − 2 (x + 1)^(1/2) + C. By parts with v = 2√(x + 1): 2x √(x + 1) − (4/3)(x + 1)^(3/2) + C.
+(e) Either. With the ruler w = x + 1: ⅔ $$(x+1)^{3/2}$$ − 2 $$(x+1)^{1/2}$$ + C. By parts with v = 2√(x + 1): 2x √(x + 1) − (4/3)$$(x+1)^{3/2}$$ + C.
 
 **Check.** Are the two results in (e) the same? Take out √(x + 1): the first is ⅔(x + 1) − 2 = ⅔x − 4/3, the second 2x − (4/3)(x + 1) = ⅔x − 4/3 ✓.
 
-**Answer:** (a) −(ln x + 1)/x. (b) ½ (ln x)². (c) ½ (x² sin(x²) + cos(x²)). (d) 2 (√x − 1) e^(√x). (e) ⅔ (x − 2) √(x + 1). Each with + C.
+**Answer:** (a) −(ln x + 1)/x. (b) ½ (ln x)². (c) ½ (x² sin(x²) + cos(x²)). (d) 2 (√x − 1) $$e^{\sqrt{x}}$$. (e) ⅔ (x − 2) √(x + 1). Each with + C.
 
 </details>
 
 **5.** Five workings from a notebook. Which are right? Name the mistake in the others.
 
 - (a) $$\displaystyle\int_0^\pi x\sin x\,dx = \Bigl[-x\cos x\Bigr]_0^\pi + \int_0^\pi\cos x\,dx = \pi$$
-- (b) $$\displaystyle\int x\,e^{x^2}\,dx$$ with u = x and v′ = e^(x²): "This cannot be solved, because v has no formula."
+- (b) $$\displaystyle\int x\,e^{x^2}\,dx$$ with u = x and v′ = $$e^{x^2}$$: "This cannot be solved, because v has no formula."
 - (c) $$\displaystyle\int \frac{dx}{x}$$ with u = 1/x and v = x is $$1 + \displaystyle\int \frac{dx}{x}$$. "So 0 = 1."
 - (d) $$\displaystyle\int_0^1 \ln(1 + x)\,dx = \Bigl[(1 + x)\ln(1 + x)\Bigr]_0^1 - \int_0^1 1\,dx = 2\ln 2 - 1$$
 - (e) $$\displaystyle\int_0^2 x\,f''(x)\,dx = \Bigl[x\,f'(x)\Bigr]_0^2 - \int_0^2 f'(x)\,dx = 2f'(2) - f(2)$$
@@ -434,7 +434,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (a) Right. The last integral is 0, and the bracket is −π · (−1) = π.
 
-(b) The choice was bad, and the conclusion is wrong. An inside with its derivative beside it wants substitution: ½ e^(x²) + C.
+(b) The choice was bad, and the conclusion is wrong. An inside with its derivative beside it wants substitution: ½ $$e^{x^2}$$ + C.
 
 (c) The working is right, the conclusion is not. An integral without limits is a family of functions, and two members differ by a constant. So "1 + the family" is the same family. With limits the 1 becomes $$\Bigl[1\Bigr]_a^b = 1 - 1 = 0$$, and nothing strange is left.
 
@@ -532,11 +532,11 @@ It is the mean stay in the clinic and the mean age of the failed heat pumps.
 
 (c) kT = 1.727 and $$e^{1.727} - 1 = 4.62$$, so 0.1448 − 0.25/4.62 = 0.0907. The number is right for what was recorded. But the late sound, which makes the hall unclear, was cut off. The app has described its own recording time as much as the hall.
 
-(d) T/(e^(kT) − 1) must be at most 0.00145. For T = 0.9 it is 0.9/500 = 0.0018, for T = 1.0 it is 1/999 = 0.0010. So about one second, half of the reverberation time.
+(d) T/($$e^{kT}$$ − 1) must be at most 0.00145. For T = 0.9 it is 0.9/500 = 0.0018, for T = 1.0 it is 1/999 = 0.0010. So about one second, half of the reverberation time.
 
 **Check.** For an extremely short recording the formula goes to T/2, as lesson 9.15 found: 0.125 for T = 0.25. The 0.091 lie below that, as they must.
 
-**Answer:** (a) 1/k − T/(e^(kT) − 1). (b) k = 6.91, 145 ms. (c) The cut-off, 91 ms. (d) About 1 s.
+**Answer:** (a) 1/k − T/($$e^{kT}$$ − 1). (b) k = 6.91, 145 ms. (c) The cut-off, 91 ms. (d) About 1 s.
 
 </details>
 
@@ -615,7 +615,7 @@ What is taken away is positive.
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) E₀ = [e^(x−1)] from 0 to 1 = 1 − 1/e = 0.6321. With u = xⁿ and v = e^(x−1) the bracket is 1 for n ≥ 1, and n Eₙ₋₁ remains.
+(a) E₀ = [$$e^{x-1}$$] from 0 to 1 = 1 − 1/e = 0.6321. With u = xⁿ and v = $$e^{x-1}$$ the bracket is 1 for n ≥ 1, and n Eₙ₋₁ remains.
 
 (b) 0.3679, 0.2642, 0.2074, 0.1704, 0.1480, 0.1120, 0.2160, −0.7280. The integral of a positive function cannot be negative.
 
@@ -734,7 +734,7 @@ The squares are 1.44, 0.16, 0.25, 2.56, 0.09, their mean is 0.9. The sixth power
 
 (d) ψ = −λ, ψ′ = 0. J would be ½λ², and that is smallest for λ = 0: a density that never falls, whatever the data are. The data do not even occur in the formula. The mistake is the bracket. At infinity p ψ is 0, but at x = 0 the density of waiting times has its *greatest* height.
 
-(e) −[p ψ] = −(0 − p(0) · (−λ)) = −λ p(0). So J = ½λ² − λ p(0), and the best value is λ = p(0). That is right: the density λ e^(−λx) has the height λ at 0. But now you must know the height of the density of the data at the edge, and that is much harder to get from readings than a mean.
+(e) −[p ψ] = −(0 − p(0) · (−λ)) = −λ p(0). So J = ½λ² − λ p(0), and the best value is λ = p(0). That is right: the density λ $$e^{-\lambda x}$$ has the height λ at 0. But now you must know the height of the density of the data at the edge, and that is much harder to get from readings than a mean.
 
 **Check.** In (c) one reading, −1.6, decides nearly everything: 16.777 of the sum of 19.784. With five readings the result is worth little. The program below shows how it settles when there are more.
 

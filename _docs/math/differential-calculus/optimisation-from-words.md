@@ -1,7 +1,7 @@
 ---
 title: "Optimisation from Words"
 description: "Most problems of the best kind do not come as a formula. They come as a story, and the hard part is to turn the story into one function of one letter. You learn five questions that do it, how to name the one number that is to be large or small and to test it with an absurd choice, why two costs that pull in opposite directions so often settle at a fixed ratio, how to pick a letter that makes the work easy, what to do with an equation that you cannot solve, how to take the answer back into the story, and how a correct calculation can still answer a question that nobody asked."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:

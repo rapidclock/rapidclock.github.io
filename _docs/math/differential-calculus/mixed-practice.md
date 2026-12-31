@@ -2,7 +2,7 @@
 title: "Stage 9 Mixed Practice"
 description: "Twenty-four problems from the whole stage on differential calculus, in no order and without labels, each with a complete solution. You practise seeing which rule an expression asks for, and which question a situation holds: a rate at one moment, a rate against another rate, a best value, a doubt that is handed on, a promise about a whole stretch, or an equation that only Newton's method can solve."
 kind: practice
-level: Beginner
+level: Intermediate
 time: 3 h
 math: true
 prereqs:
@@ -364,11 +364,11 @@ With d′ = −0.5: at 40 metres $$\tfrac{0.5}{50} = 1$$ per cent a second, at 5
 
 $$10 + d = 50\,e^{-0.01t}$$
 
-At the surface 10 = 50 e^(−0.01t), so t = 100 ln 5 = 161 seconds. The angler starts at half a metre a second and ends at a tenth of a metre a second. At a constant half metre a second it would have been 80 seconds. Does it save the fish? Look at what the speed does not change: at the surface the bubble is five times as large, on every way up. A cod needs many hours to take gas out of its bladder. The plan spares it the rush at the end and not the damage. The question "how fast?" was the angler's, and the answer that counts is "how far".
+At the surface 10 = 50 $$e^{-0.01t}$$, so t = 100 ln 5 = 161 seconds. The angler starts at half a metre a second and ends at a tenth of a metre a second. At a constant half metre a second it would have been 80 seconds. Does it save the fish? Look at what the speed does not change: at the surface the bubble is five times as large, on every way up. A cod needs many hours to take gas out of its bladder. The plan spares it the rush at the end and not the damage. The question "how fast?" was the angler's, and the answer that counts is "how far".
 
-**Check.** At the surface d′ = −0.01 · 10 = −0.1, and (10 + d) has gone from 50 to 10, while the bubble has become 5 times as large: e^(0.01 · 161) = 5.00. ✓
+**Check.** At the surface d′ = −0.01 · 10 = −0.1, and (10 + d) has gone from 50 to 10, while the bubble has become 5 times as large: $$e^{0.01 \cdot 161}$$ = 5.00. ✓
 
-**Answer:** (a) 1 and 3.3 per cent a second. (b) 1.25 and 2. (c) 1.1 per cent a second. (d) 10 + d = 50 e^(−0.01t), 161 seconds.
+**Answer:** (a) 1 and 3.3 per cent a second. (b) 1.25 and 2. (c) 1.1 per cent a second. (d) 10 + d = 50 $$e^{-0.01t}$$, 161 seconds.
 
 </details>
 
@@ -430,7 +430,7 @@ Then correct the wrong ones. Which test would you use if you had only one?
 
 **Recognise it.** You are not asked for derivatives. You are asked how to catch a wrong one. A derivative is a limit of quotients, and one quotient with a small step costs ten seconds.
 
-(1) Wrong, and it is a sly one. At 0 both sides are 0, so a test at 0 passes. At 1 the claim is 6 · 1.0986 = 6.59. A small step: 1.01² · 3^1.01 − 3 = 0.0941, divided by 0.01 that is 9.41. The product rule has been skipped. Right: $$2x \cdot 3^x + x^2 \cdot 3^x\ln 3$$, which is 9.30 at 1.
+(1) Wrong, and it is a sly one. At 0 both sides are 0, so a test at 0 passes. At 1 the claim is 6 · 1.0986 = 6.59. A small step: 1.01² · $$3^{1.01}$$ − 3 = 0.0941, divided by 0.01 that is 9.41. The product rule has been skipped. Right: $$2x \cdot 3^x + x^2 \cdot 3^x\ln 3$$, which is 9.30 at 1.
 
 (2) Wrong. The function is the same for x and −x, so it is level at 0. The claim says $$\tfrac16$$ there. The inner derivative is missing. Right: $$\tfrac{x}{\sqrt{x^2 + 9}}$$.
 
@@ -478,7 +478,7 @@ Divide by $$e^{-bt}$$: $$(a + b)e^{-at} = b$$, so $$e^{at} = 1 + \tfrac ab$$. Th
 
 (d) b = $$\tfrac{\ln 2}{20.4} = 0.03398$$, a ⁄ b = 0.981, and t = 30 ln 1.981 = 20.5 minutes. The brightness is 0.495 · 0.498 = 0.247, less than half of the other. The carbon is gone before the sugar has arrived. A tracer has to live about as long as the thing that it is to show.
 
-**Check.** The rate at 55.2 minutes from both parts: −0.006301 · 0.706 = −0.00445, and 0.03963 · e^(−0.03963 · 55.2) = 0.00445. ✓
+**Check.** The rate at 55.2 minutes from both parts: −0.006301 · 0.706 = −0.00445, and 0.03963 · $$e^{-0.03963 \cdot 55.2}$$ = 0.00445. ✓
 
 **Answer:** (b) 55 minutes. (c) 1.5 and 3.7 per cent. (d) After 20.5 minutes, with 0.247 in place of 0.594.
 
@@ -726,7 +726,7 @@ $$\begin{aligned} g' &= f'e^{-kx} - k f e^{-kx} \\[4pt] &= (f' - kf)\,e^{-kx} = 
 
 for every x. So g is a constant C, and $$f = C e^{kx}$$. There is nothing else. That is why nobody who knows "the rate is proportional to the amount" has to search for the function.
 
-(b) Let u = T − 20. The 20 is constant, so u′ = T′ = −0.05u. By (a) u = C e^(−0.05t), and
+(b) Let u = T − 20. The 20 is constant, so u′ = T′ = −0.05u. By (a) u = C $$e^{-0.05t}$$, and
 
 $$T = 20 + C e^{-0.05t}$$
 
@@ -736,9 +736,9 @@ At the start T = 80, so C = 60. After 20 minutes: 20 + 60 · e⁻¹ = 20 + 22.1 
 
 (d) $$\left(\tfrac{1}{1 - x}\right)' = \tfrac{1}{(1 - x)^2}$$, which is the square of the function, and at 0 it is 1. As x goes to 1, the function passes every bound. The rule looks as harmless as that of (a), and it runs into infinity after a *finite* time. An exponential never does that. So a forecast with such a rule cannot be right for long: something in the model has to give way before x = 1.
 
-**Check.** (b): the rate at the start is −0.05 · 60 = −3 degrees a minute, and the derivative of 60 e^(−0.05t) at 0 is −3. ✓
+**Check.** (b): the rate at the start is −0.05 · 60 = −3 degrees a minute, and the derivative of 60 $$e^{-0.05t}$$ at 0 is −3. ✓
 
-**Answer:** (a) Only $$C e^{kx}$$. (b) 20 + 60 e^(−0.05t), 42 degrees. (c) No. (d) It breaks down at x = 1.
+**Answer:** (a) Only $$C e^{kx}$$. (b) 20 + 60 $$e^{-0.05t}$$, 42 degrees. (c) No. (d) It breaks down at x = 1.
 
 </details>
 

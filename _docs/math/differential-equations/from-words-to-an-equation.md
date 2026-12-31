@@ -1,7 +1,7 @@
 ---
 title: "From Words to an Equation"
 description: "Somewhere above the Earth air runs out of a hole of two millimetres, and six people are asleep. How long have they got? Nobody hands you an equation, you only have a few sentences. This lesson shows how sentences become a law: what to count, how to write the budget of one second, which term belongs to which word, and five questions that catch most mistakes before you have solved anything. You use it on a rope that lets one hand hold a ship, on an office that drowns in its own delay, on a railway wagon that loses sand, on a gas that somebody made in secret, and on a morning after. The paper turns the exchange of files between thousands of strangers into two lines."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

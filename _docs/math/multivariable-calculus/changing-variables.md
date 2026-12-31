@@ -1,7 +1,7 @@
 ---
 title: "Changing Variables"
 description: "A volcano has thrown ash over the land, and the wind has blown it to one side. How much ash is it? In x and y the sum is hopeless. In distance and direction it takes one line, if you remember that cells far away are larger. You learn where this factor comes from, how to find it for any new pair of letters with one determinant, and how to add up over discs, cylinders and balls. Then you find out how much light of a lamp lands on a table, why the core of the Earth must be heavy, why the mean temperature of the globe cannot be read off a table of latitudes, and why nearly all of a ball in many dimensions is peel. The paper builds a machine for pictures around a determinant that costs nothing."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

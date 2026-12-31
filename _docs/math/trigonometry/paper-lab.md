@@ -2,7 +2,7 @@
 title: "Paper Lab 6: A Star and a Sentence. Bessel 1838 and Vaswani 2017"
 description: "Friedrich Bessel found the first distance to a star in a wave a third of an arc second high, spread over a year of measurements. Vaswani and his co-authors wrote the place of a word in a sentence as points on turning circles. You rebuild a column of Bessel's table from the date with one sine wave, pull his parallax out of sixteen nights by hand, check his arithmetic and his caution, and prove what the second paper only says: that a shift along the sentence is a turn."
 kind: practice
-level: Beginner
+level: Intermediate
 time: 6 h
 math: true
 prereqs:
@@ -267,13 +267,13 @@ So t and f agree with each other and disagree with the date. Either the date is 
 
 (d) The two days change f by 0.009 and t by 0.0055. In the model that moves the expected distance by
 
-$$p \cdot 0.009 = 0.369 \cdot 0.009 = 0.0033'' \qquad\text{and}\qquad c \cdot 0.0055 = 0.0003''$$
+$$\begin{aligned} &p \cdot 0.009 = 0.369 \cdot 0.009 = 0.0033'' \\[4pt] &\text{and}\quad c \cdot 0.0055 = 0.0003'' \end{aligned}$$
 
 One night's measure is uncertain by 0.13″, as Part 6 will show. The slip is forty times smaller. It cannot have changed the result in any digit that Bessel prints. That is worth knowing before you worry about a misprint: put it through the model and see what it does.
 
 (e) Bessel subtracted 4.3915 · t from each night's distance. Add it back.
 
-$$\begin{aligned} \text{row 1:}\quad & 462.050 + 4.3915 \cdot (-0.369) = 462.050 - 1.620 = 460.430 \\[4pt] \text{row 85:}\quad & 461.436 + 4.3915 \cdot 0.750 = 461.436 + 3.294 = 464.730 \end{aligned}$$
+$$\begin{aligned} \text{row 1:}\quad &462.050 + 4.3915 \cdot (-0.369) \\[4pt] &= 462.050 - 1.620 = 460.430 \\[4pt] \text{row 85:}\quad &461.436 + 4.3915 \cdot 0.750 \\[4pt] &= 461.436 + 3.294 = 464.730 \end{aligned}$$
 
 In those 409 days the distance to star a grew by 4.300″. The swing that Bessel is after is about 0.7″ from winter to summer, and it rides on this drift. In the raw distances nobody could see it. In the table, with the drift taken out, the winter rows lie near 461.2 and the summer rows near 462.0.
 
@@ -344,7 +344,7 @@ In this map star a lies in the direction 228.556°, counted from the axis n towa
 
 The unit vector towards star a, with e first, is
 
-$$g = (\sin 228.556°,\; \cos 228.556°) = (-0.7496,\; -0.6619)$$
+$$\begin{aligned} g &= (\sin 228.556°,\; \cos 228.556°) \\[4pt] &= (-0.7496,\; -0.6619) \end{aligned}$$
 
 **6.** Build the coefficient.
 
@@ -358,7 +358,7 @@ $$g = (\sin 228.556°,\; \cos 228.556°) = (-0.7496,\; -0.6619)$$
 
 (a) The step of the star is $$p R\,(\sin u,\; -0.7865 \cos u)$$. Its component towards star a is the dot product with g. The distance grows by the component away from star a, which is the negative of that:
 
-$$p\,f = -p R\,\bigl[(\sin u)(-0.7496) + (-0.7865 \cos u)(-0.6619)\bigr]$$
+$$\begin{aligned} &p\,f = -p R\,\bigl[(\sin u)(-0.7496) \\[4pt] &\qquad {} + (-0.7865 \cos u)(-0.6619)\bigr] \end{aligned}$$
 
 With $$0.7865 \cdot 0.6619 = 0.5206$$ this is
 
@@ -368,7 +368,7 @@ So A = 0.7496 and B = −0.5206.
 
 (b) The amplitude is the length of the arrow (A, B):
 
-$$C = \sqrt{0.7496^2 + 0.5206^2} = \sqrt{0.5619 + 0.2710} = \sqrt{0.8329} = 0.9126$$
+$$\begin{aligned} C &= \sqrt{0.7496^2 + 0.5206^2} \\[4pt] &= \sqrt{0.5619 + 0.2710} = \sqrt{0.8329} \\[4pt] &= 0.9126 \end{aligned}$$
 
 Expand $$C \sin(u - \varphi) = C \cos\varphi \sin u - C \sin\varphi \cos u$$ and compare: $$C\cos\varphi = 0.7496$$ and $$C \sin\varphi = 0.5206$$. Both are positive, so φ lies in the first quadrant, and
 
@@ -505,7 +505,7 @@ $$\begin{aligned} & 0.9329 - 0.2533 = p\,\bigl(0.9259 - (-0.8605)\bigr) \\[4pt] 
 
 (d) Now the term c t stays. The two groups lie 0.493 − 0.014 = 0.479 years apart, and in that time the drift that was left in the table changes D by −0.0543 · 0.479 = −0.0260.
 
-$$0.6796 = -0.0260 + 1.7864\,p \qquad\text{so}\qquad p = \frac{0.7056}{1.7864} = 0.395$$
+$$\begin{aligned} &0.6796 = -0.0260 + 1.7864\,p \\[4pt] &\text{so}\quad p = \frac{0.7056}{1.7864} = 0.395 \end{aligned}$$
 
 (e) Bessel has 0.3690 ± 0.0283. Sixteen nights give 0.380 or 0.395, and both lie within one mean error of his value.
 
@@ -586,7 +586,7 @@ That second calculation gives 0.3136″ with the mean error 0.0202″.
 
 (a) The difference is 0.3690 − 0.2605 = 0.1085. Its mean error is
 
-$$\sqrt{0.0283^2 + 0.0278^2} = \sqrt{0.000801 + 0.000773} = \sqrt{0.001574} = 0.0397$$
+$$\begin{aligned} &\sqrt{0.0283^2 + 0.0278^2} \\[4pt] &\quad = \sqrt{0.000801 + 0.000773} = \sqrt{0.001574} \\[4pt] &\quad = 0.0397 \end{aligned}$$
 
 So the two values lie $$\tfrac{0.1085}{0.0397} = 2.7$$ mean errors apart.
 
@@ -596,7 +596,7 @@ That is a careful sentence. A difference of 2.7 mean errors is rare by chance, a
 
 (c) The weights are $$\tfrac{1}{0.0283^2} = 1248.6$$ and $$\tfrac{1}{0.0278^2} = 1293.9$$, and their sum is 2542.5.
 
-$$p = \frac{1248.6 \cdot 0.3690 + 1293.9 \cdot 0.2605}{2542.5} = \frac{460.73 + 337.06}{2542.5} = 0.3138$$
+$$\begin{aligned} p &= \frac{1248.6 \cdot 0.3690 + 1293.9 \cdot 0.2605}{2542.5} \\[4pt] &= \frac{460.73 + 337.06}{2542.5} \\[4pt] &= 0.3138 \end{aligned}$$
 
 Its mean error is $$\tfrac{1}{\sqrt{2542.5}} = 0.0198$$.
 
@@ -880,7 +880,7 @@ Each new number is a multiple of s plus a multiple of c. The multipliers are cos
 
 (b) Here ω = 1, pos = 1 and k = 2, so s = 0.84147, c = 0.54030, cos ωk = −0.41615 and sin ωk = 0.90930.
 
-$$\begin{aligned} \text{new sine:}\quad & 0.84147 \cdot (-0.41615) + 0.54030 \cdot 0.90930 \\ & = -0.35018 + 0.49129 = 0.1411 \\[6pt] \text{new cosine:}\quad & 0.54030 \cdot (-0.41615) - 0.84147 \cdot 0.90930 \\ & = -0.22485 - 0.76515 = -0.9900 \end{aligned}$$
+$$\begin{aligned} \text{new sine:}\quad &0.84147 \cdot (-0.41615) \\[4pt] &\quad {} + 0.54030 \cdot 0.90930 \\[4pt] &= -0.35018 + 0.49129 \\[4pt] &= 0.1411 \\[4pt] \text{new cosine:}\quad &0.54030 \cdot (-0.41615) \\[4pt] &\quad {} - 0.84147 \cdot 0.90930 \\[4pt] &= -0.22485 - 0.76515 \\[4pt] &= -0.9900 \end{aligned}$$
 
 The table of problem 15 can be extended by a calculator: sin 3 = 0.1411 and cos 3 = −0.9900.
 
@@ -916,7 +916,7 @@ The model compares vectors by their dot products. What does a dot product see of
 
 (a) For one clock the dot product of the two pairs is
 
-$$\sin \omega m \,\sin \omega n + \cos \omega m \,\cos \omega n = \cos(\omega m - \omega n) = \cos \omega k$$
+$$\begin{aligned} &\sin \omega m \,\sin \omega n + \cos \omega m \,\cos \omega n \\[4pt] &\quad = \cos(\omega m - \omega n) = \cos \omega k \end{aligned}$$
 
 by the difference formula for the cosine in lesson 6.8. The dot product of the whole encodings is the sum over the clocks:
 
@@ -991,7 +991,7 @@ The fastest clock alone gives $$\sqrt{0.9194} = 0.959$$. Nearly all of the dista
 
 (d) The law of cosines in the form of lesson 6.12, with two sides of length 16 and the dot product between them:
 
-$$\text{distance}^2 = 256 + 256 - 2 \cdot 256 \cdot 0.97306 = 512 \cdot 0.02694 = 13.79$$
+$$\begin{aligned} \text{distance}^2 &= 256 + 256 - 2 \cdot 256 \cdot 0.97306 \\[4pt] &= 512 \cdot 0.02694 \\[4pt] &= 13.79 \end{aligned}$$
 
 The distance is $$\sqrt{13.79} = 3.71$$, against a length of 16. Neighbours are close together, and still clearly apart: the angle between them is $$\arccos 0.97306 = 13.3°$$.
 

@@ -1,7 +1,7 @@
 ---
 title: "Euler's Formula"
 description: "A bank balance whose interest rate is a real number grows. What happens to a number whose rate is imaginary? It goes round in a circle, at a steady speed, and the formula that says so is the one behind every sentence about waves, signals and rotations you will read. This lesson reaches it from many small turns, one after another, until you could have found it yourself. Then it uses it: a falcon spirals towards its prey, a scanner tells fat from water, a thin coat of glass lets more sunlight into a panel, and a satellite measures how far a slope has moved."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -50,7 +50,7 @@ $$\left(1 + \frac{2i}{n}\right)^n$$
 
 Take the first three by hand. One step gives $$1 + 2i$$. Two steps give $$(1 + i)^2 = 2i$$. For four steps, square twice:
 
-$$(1 + 0.5i)^2 = 0.75 + i, \qquad (0.75 + i)^2 = -0.4375 + 1.5i$$
+$$\begin{aligned} &(1 + 0.5i)^2 = 0.75 + i, \\[4pt] &(0.75 + i)^2 = -0.4375 + 1.5i \end{aligned}$$
 
 A calculator does the rest. The last two columns are the size and the angle of the product.
 
@@ -120,7 +120,7 @@ The third one is famous. $$e^{i\pi} = -1$$ is often shown as a mystery, because 
 
 The angles of the two set squares are worth knowing too:
 
-$$e^{i\pi/6} = \frac{\sqrt3}{2} + \frac{i}{2}, \qquad e^{i\pi/4} = \frac{1 + i}{\sqrt2}, \qquad e^{i\pi/3} = \frac12 + \frac{\sqrt3}{2}\,i$$
+$$\begin{aligned} &e^{i\pi/6} = \frac{\sqrt3}{2} + \frac{i}{2}, \\[4pt] &e^{i\pi/4} = \frac{1 + i}{\sqrt2}, \\[4pt] &e^{i\pi/3} = \frac12 + \frac{\sqrt3}{2}\,i \end{aligned}$$
 
 Two consequences will matter often.
 
@@ -178,7 +178,7 @@ $$e^{i\theta} = 1 + i\theta - \frac{\theta^2}{2} - \frac{i\theta^3}{6} + \frac{\
 
 Every second stroke is horizontal, and the others are vertical. Collect the horizontal ones, and collect the vertical ones:
 
-$$e^{i\theta} = \left(1 - \frac{\theta^2}{2} + \frac{\theta^4}{24} - \dots\right) + i\left(\theta - \frac{\theta^3}{6} + \frac{\theta^5}{120} - \dots\right)$$
+$$\begin{aligned} e^{i\theta} &= \left(1 - \frac{\theta^2}{2} + \frac{\theta^4}{24} - \dots\right) \\[4pt] &\quad {} + i\left(\theta - \frac{\theta^3}{6} + \frac{\theta^5}{120} - \dots\right) \end{aligned}$$
 
 You have met the beginnings of both brackets. In [lesson 6.14](/math/trigonometry/small-angles/) they were the rules for small angles: $$\cos\theta \approx 1 - \tfrac{\theta^2}{2}$$ with an error of about $$\tfrac{\theta^4}{24}$$, and $$\sin\theta \approx \theta - \tfrac{\theta^3}{6}$$. The rules come out of the exponential, without any triangle.
 
@@ -275,7 +275,7 @@ $$A = 4 + 3i, \qquad B = -4.23 + 1.60i$$
 
 **Work.** With the conjugate of A, and $$\lvert A \rvert^2 = 25$$:
 
-$$\frac{B}{A} = \frac{(-4.23 + 1.60i)(4 - 3i)}{25} = \frac{-12.12 + 19.09i}{25} = -0.4848 + 0.7636i$$
+$$\begin{aligned} \frac{B}{A} &= \frac{(-4.23 + 1.60i)(4 - 3i)}{25} \\[4pt] &= \frac{-12.12 + 19.09i}{25} \\[4pt] &= -0.4848 + 0.7636i \end{aligned}$$
 
 (a) The size is $$\sqrt{0.4848^2 + 0.7636^2} = 0.9045$$. So $$e^{-3/T} = 0.9045$$, and $$T = \tfrac{3}{-\ln 0.9045} = 29.9$$ ms.
 
@@ -444,7 +444,7 @@ Size by Pythagoras, angle from a sketch, as in lesson 7.3.
 
 (a) With $$\tfrac{\pi}{4} = 0.7854$$:
 
-$$(1 + 0.7854i)^2 = 1 - 0.61685 + 1.5708i = 0.38315 + 1.5708i$$
+$$\begin{aligned} (1 + 0.7854i)^2 &= 1 - 0.61685 + 1.5708i \\[4pt] &= 0.38315 + 1.5708i \end{aligned}$$
 
 $$\begin{aligned} (0.38315 + 1.5708i)^2 &= 0.1468 - 2.4674 + 1.2037i \\[4pt] &= -2.3206 + 1.2037i \end{aligned}$$
 
@@ -497,9 +497,9 @@ The start value 2 plays no part in any of these times.
 
 (a) To get from the first number to the second, multiply the second by the conjugate of the first. The angles subtract, and the size does not matter here.
 
-$$(-24 + 33i)(40 - 9i) = -663 + 1536i, \quad \text{angle } 113.35°$$
+$$\begin{aligned} &(-24 + 33i)(40 - 9i) = -663 + 1536i, \\[4pt] &\text{angle } 113.35° \end{aligned}$$
 
-$$(33 + 56i)(52 - 39i) = 3900 + 1625i, \quad \text{angle } 22.62°$$
+$$\begin{aligned} &(33 + 56i)(52 - 39i) = 3900 + 1625i, \\[4pt] &\text{angle } 22.62° \end{aligned}$$
 
 (b) The rock has not moved, so its 22.62° come from the air. The slope has the same air above it. What is left is $$113.35° - 22.62° = 90.73°$$.
 
@@ -524,7 +524,7 @@ $$(33 + 56i)(52 - 39i) = 3900 + 1625i, \quad \text{angle } 22.62°$$
 
 (b) Seen from the centre, the boat starts at +114.6, and its arrow turns at 0.04363 radians per second. As in lesson 7.4: subtract the centre, turn, add the centre.
 
-$$z(t) = -114.6 + 114.6\,e^{0.04363it} = 114.6\left(e^{0.04363it} - 1\right)$$
+$$\begin{aligned} z(t) &= -114.6 + 114.6\,e^{0.04363it} \\[4pt] &= 114.6\left(e^{0.04363it} - 1\right) \end{aligned}$$
 
 (c) After 40 s the angle is 100°. $$e^{i\theta} = \cos 100° + i\sin 100° = -0.1736 + 0.9848i$$, so $$z = 114.6\,(-1.1736 + 0.9848i) = -134.5 + 112.9i$$. The boat is 134.5 m to the west and 112.9 m to the north.
 
@@ -534,7 +534,7 @@ $$z(t) = -114.6 + 114.6\,e^{0.04363it} = 114.6\left(e^{0.04363it} - 1\right)$$
 
 **Check.** For small t the formula must give the drive to the north. $$e^{i\varepsilon} - 1 \approx i\varepsilon$$, so after one second $$z \approx 114.6 \cdot 0.04363i = 5i$$. That is 5 m to the north.
 
-**Answer:** (a) 114.6 m, centre 114.6 m to the west; (b) z = 114.6 (e^(0.04363 i t) − 1); (c) −134.5 + 112.9i; (d) yes, after 62.8 s
+**Answer:** (a) 114.6 m, centre 114.6 m to the west; (b) z = 114.6 ($$e^{0.04363 i t}$$ − 1); (c) −134.5 + 112.9i; (d) yes, after 62.8 s
 
 </details>
 
@@ -587,7 +587,7 @@ This gives −445, −132, 180 or 493 kHz for k = −1, 0, 1, 2. The steps are 3
 
 **Check.** 180 kHz over 0.8 µs would give $$2\pi \cdot 0.144 = 0.905$$ radians. The measured value was 0.95 ± 0.05. That fits.
 
-**Answer:** (a) 189 kHz ± 10 kHz; (b) −445, −132, 180, 493 kHz, each ± 2.5 kHz; (c) 180 kHz; (d) e^(−4.524i)
+**Answer:** (a) 189 kHz ± 10 kHz; (b) −445, −132, 180, 493 kHz, each ± 2.5 kHz; (c) 180 kHz; (d) $$e^{-4.524i}$$
 
 </details>
 
@@ -644,7 +644,7 @@ So the drone of the plain program ends 68 m from the tower in place of 50. The f
 
 This step has a name in books on simulation (the trapezoid rule, or Crank and Nicolson's method). Its inventors wanted it for the flow of heat, because it does not blow up even with large steps. Where something turns or swings, as in a wave, it is chosen for exactly the property in (b).
 
-**Answer:** (a) z_new = z (1 + iε/2)/(1 − iε/2); (b) numerator and denominator are conjugates; (c) 2 arctan(ε/2); (d) plain: factor 1.368 and 1.2° behind; fair: factor 1 and 0.3° behind
+**Answer:** (a) $$z_{\text{new}} = z\,(1 + i\varepsilon/2)/(1 - i\varepsilon/2)$$; (b) numerator and denominator are conjugates; (c) 2 arctan(ε/2); (d) plain: factor 1.368 and 1.2° behind; fair: factor 1 and 0.3° behind
 
 </details>
 

@@ -6,6 +6,8 @@ Checks that run on every page:
   * `prereqs:` and `next:` front matter point at real pages
   * every `{% include viz.html type="x" %}` has assets/js/viz/x.js
   * every family of the function plot exists, and no two mathematics pages use the same one
+  * in a track that counts its lessons, every "lesson 14.11" in the text exists
+    and leads to the page with that number
   * every `{% include drill.html id="x" %}` is a complete click exercise in
     _data/drills.yml, and every exercise there is on a page
 
@@ -500,6 +502,48 @@ def check_tracks(pages, errors: list[str], warnings: list[str]) -> None:
                         errors.append(f"{rel}: route '{route['id']}' puts {u} before {a}, which it builds on")
 
 
+def lesson_numbers(track_text: str) -> dict[str, str]:
+    """Address => number ("14.11") for a track that counts its lessons, in the order of
+    _data/navigation.yml. The site build does the same in _plugins/lesson_numbers.rb."""
+    skip = re.search(r"^numbering:\n  skip: \[(.*)\]", track_text, re.M)
+    root = re.search(r"^root:\s*(\S+)", track_text, re.M)
+    if not skip or not root:
+        return {}
+    unnumbered = {name.strip() for name in skip.group(1).split(",")}
+    numbers: dict[str, str] = {}
+    stage = lesson = 0
+    for url in re.findall(r"^\s*url:\s*(\S+)", (ROOT / "_data" / "navigation.yml").read_text(encoding="utf-8"), re.M):
+        parts = url.removeprefix(root.group(1)).strip("/").split("/") if url.startswith(root.group(1)) else []
+        if len(parts) == 1 and parts[0]:
+            stage, lesson = stage + 1, 0
+        elif len(parts) == 2 and parts[1] not in unnumbered:
+            lesson += 1
+            numbers[url] = f"{stage}.{lesson}"
+    return numbers
+
+
+def check_lesson_numbers(pages, errors: list[str]) -> None:
+    """Every "lesson 14.11" in the text of such a track exists, and where it is a link, the
+    number is the one of the page it leads to."""
+    for path in sorted((ROOT / "_data" / "tracks").glob("*.yml")):
+        text = path.read_text(encoding="utf-8")
+        numbers = lesson_numbers(text)
+        if not numbers:
+            continue
+        root = re.search(r"^root:\s*(\S+)", text, re.M).group(1)
+        known = set(numbers.values())
+        for url, (page, body, _) in pages.items():
+            if not url.startswith(root):
+                continue
+            rel = page.relative_to(ROOT)
+            for number in re.findall(r"\b[Ll]essons?\s+(\d{1,2}\.\d{1,2})\b", body):
+                if number not in known:
+                    errors.append(f"{rel}: there is no lesson {number}")
+            for number, target in re.findall(r"\[[Ll]esson\s+(\d{1,2}\.\d{1,2})\]\((/[^)#]+)", body):
+                if numbers.get(target) != number:
+                    errors.append(f"{rel}: 'lesson {number}' links to {target}, which is lesson {numbers.get(target)}")
+
+
 PAPER_NOTES = ("problem", "idea", "impact", "read")
 
 
@@ -819,6 +863,7 @@ def main() -> int:
     check_drills(pages, errors)
     check_glossaries(pages, errors, warnings)
     check_tracks(pages, errors, warnings)
+    check_lesson_numbers(pages, errors)
 
     for p in pending:
         print(f"not yet migrated: {p}")

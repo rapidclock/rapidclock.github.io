@@ -1,7 +1,7 @@
 ---
 title: "Stirling and Asymptotic Formulas"
 description: "An old handbook gives a sum for the average speed of an airport train, with a warning: never take more than ten terms. An intern takes thirty, and the train drives backwards. You find out how a sum without an end can be useful, where to stop, and how good it can get. That question leads to the size of n!, and there you meet a hill, a circle and one of the most beautiful formulas of mathematics."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:
@@ -696,7 +696,7 @@ In bits: 2n − 1.5 log₂ n − 0.83.
 
 (c) 2,000 − 14.95 − 0.83 = 1,984.2 bits. So it saves 16 bits of 2,000. That is not worth a single line of code.
 
-(d) The share is 1/(√π · 1000^1.5) = 0.000018, one row in 56,000. That is few. But a factor of 56,000 is only 16 bits. *What is a large factor for a number is a small step for its logarithm.* This is the table of Step 6 again.
+(d) The share is 1/(√π · $$1000^{1.5}$$) = 0.000018, one row in 56,000. That is few. But a factor of 56,000 is only 16 bits. *What is a large factor for a number is a small step for its logarithm.* This is the table of Step 6 again.
 
 **Check.** For n = 10 there are 16,796 rows, and that is 14.04 bits. The formula says 20 − 4.98 − 0.83 = 14.19 ✓.
 

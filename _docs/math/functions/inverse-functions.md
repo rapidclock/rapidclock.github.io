@@ -144,7 +144,7 @@ You need **both**. Take $$f(x) = x^2$$ on all real numbers and the candidate $$g
 
 The inverse runs the other way, so its sets are swapped:
 
-$$\text{domain of } f^{-1} = \text{range of } f \qquad\qquad \text{range of } f^{-1} = \text{domain of } f$$
+$$\begin{aligned} &\text{domain of } f^{-1} = \text{range of } f \\[4pt] &\text{range of } f^{-1} = \text{domain of } f \end{aligned}$$
 
 This has a practical side. The sensor is built for temperatures from −40 °C to 125 °C, so its voltages run from $$V(-40) = 0.1$$ to $$V(125) = 1.75$$. The domain of the inverse is $$[0.1,\ 1.75]$$: the list of all readings that can occur. If the controller ever sees 2.3 volts, the formula would say 180 °C. The domain says something more useful: this is not a temperature at all. A wire is broken.
 
@@ -176,7 +176,7 @@ The other half, $$(-\infty, 0]$$, can be inverted just as well, and its inverse 
 
 Take $$f(x) = x^2 - 4x$$. Completing the square, as in [lesson 1.8](/math/algebra-refresher/quadratics/), shows where it turns: $$f(x) = (x - 2)^2 - 4$$, with the turning point at $$x = 2$$. On the right piece, $$[2, \infty)$$:
 
-$$y = (x - 2)^2 - 4 \iff (x - 2)^2 = y + 4 \iff x - 2 = +\sqrt{y + 4}$$
+$$\begin{aligned} &y = (x - 2)^2 - 4 \ \iff (x - 2)^2 = y + 4 \\[4pt] &\quad \iff x - 2 = +\sqrt{y + 4} \end{aligned}$$
 
 The plus sign is the choice of the piece: there $$x - 2 \ge 0$$. So $$f^{-1}(y) = 2 + \sqrt{y + 4}$$ for $$y \ge -4$$. On the left piece the same lines end with the minus sign, and the inverse is $$2 - \sqrt{y + 4}$$.
 
@@ -274,7 +274,7 @@ $$\begin{aligned} & y = 0.01\,(x - 100)^2 + 5 \\[4pt] \iff \ & (x - 100)^2 = 100
 
 On the left half, $$0 \le x \le 100$$, the number $$x - 100$$ is negative or 0, so the minus sign is the right one. On the right half it is the plus sign.
 
-$$\text{left: } x = 100 - 10\sqrt{y - 5} \qquad\qquad \text{right: } x = 100 + 10\sqrt{y - 5}$$
+$$\begin{aligned} &\text{left: } x = 100 - 10\sqrt{y - 5} \\[4pt] &\text{right: } x = 100 + 10\sqrt{y - 5} \end{aligned}$$
 
 On the left half h is decreasing and on the right half it is increasing, so each half alone is one-to-one.
 
@@ -498,7 +498,7 @@ $$f^{-1}(y) = \frac{2y + 1}{3 - y} \qquad \text{for } y \neq 3$$
 
 (b) Complete the square: $$f(x) = (x + 3)^2 - 9$$. The turning point is at $$x = -3$$, and the smallest output is −9.
 
-$$y = (x + 3)^2 - 9 \iff (x + 3)^2 = y + 9 \iff x + 3 = \pm\sqrt{y + 9}$$
+$$\begin{aligned} &y = (x + 3)^2 - 9 \ \iff (x + 3)^2 = y + 9 \\[4pt] &\quad \iff x + 3 = \pm\sqrt{y + 9} \end{aligned}$$
 
 On $$[-3, \infty)$$ the number $$x + 3$$ is not negative: plus sign. $$f^{-1}(y) = -3 + \sqrt{y + 9}$$, for $$y \ge -9$$.
 
@@ -623,7 +623,7 @@ $$r(V) = \sqrt[3]{\frac{3V}{4\pi}} \qquad \text{for } V \ge 0$$
 
 (a) Compose f with itself, for $$x \neq 2$$, and multiply the top and the bottom by $$x - 2$$.
 
-$$f(f(x)) = \frac{2 \cdot \frac{2x + 3}{x - 2} + 3}{\frac{2x + 3}{x - 2} - 2} = \frac{2\,(2x + 3) + 3\,(x - 2)}{(2x + 3) - 2\,(x - 2)} = \frac{7x}{7} = x$$
+$$\begin{aligned} f(f(x)) &= \frac{2 \cdot \frac{2x + 3}{x - 2} + 3}{\frac{2x + 3}{x - 2} - 2} \\[4pt] &= \frac{2\,(2x + 3) + 3\,(x - 2)}{(2x + 3) - 2\,(x - 2)} = \frac{7x}{7} \\[4pt] &= x \end{aligned}$$
 
 The chain is allowed for every $$x \neq 2$$, because $$f(x)$$ is never 2: $$2x + 3 = 2\,(x - 2)$$ would mean $$3 = -4$$. So $$f \circ f$$ is the identity, and f undoes itself.
 

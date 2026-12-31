@@ -1,7 +1,7 @@
 ---
 title: "Why i Had to Be Invented"
 description: "A wooden ball floats, so it sits at some depth. The formula for that depth asks for the square root of a negative number, for every ball that floats. This lesson follows the people who met that wall in the sixteenth century and went through it. You see why a quadratic never forced the question and a cubic does, follow the equation whose plain solution 4 can only be reached through the square root of −1, and learn the one new rule that makes it work. Then you compute with i, solve every quadratic, read what a complex solution still says about a real question, and see why the new numbers cannot be avoided."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -20,7 +20,7 @@ The rule of Archimedes answers the first half. A floating body pushes aside as m
 
 The second half is geometry. Measure every length in radii, so that the ball has the radius 1, and let h be the depth of its lowest point below the water line. Problem 7 of [lesson 3.6](/math/functions/polynomial-functions/) had a tank in the shape of a ball. Filled to the depth h, it held the fraction $$\tfrac{h^2\,(3 - h)}{4}$$ of a full tank. The part of a ball below a level has the same shape whether the water is inside or outside. So the depth of the floating ball has to satisfy
 
-$$\frac{h^2\,(3 - h)}{4} = 0.6 \qquad\text{which is}\qquad h^3 - 3h^2 + 2.4 = 0$$
+$$\begin{aligned} &\frac{h^2\,(3 - h)}{4} = 0.6 \\[4pt] &\text{which is}\quad h^3 - 3h^2 + 2.4 = 0 \end{aligned}$$
 
 {% include figure.html name="whyi-ball" caption="The floating ball, seen from the side. The depth h is measured from the water line down to the lowest point. The length y is measured from the centre of the ball up to the water line." %}
 
@@ -34,11 +34,11 @@ The sign changes between 1.13 and 1.14. The ball sits about 11.3 cm deep, and th
 
 A table answers the question for one ball. A formula would answer it for every density at once, as the formula of [lesson 1.8](/math/algebra-refresher/quadratics/) does for every quadratic. There is such a formula for cubic equations. Scipione del Ferro found it, Niccolò Tartaglia found it again, and Girolamo Cardano printed it in 1545, in a book called *Ars Magna*, "The Great Art". It wants the equation without a square term, in the form $$x^3 = px + q$$. In today's notation,
 
-$$x = \sqrt[3]{\frac{q}{2} + \sqrt{D}} + \sqrt[3]{\frac{q}{2} - \sqrt{D}} \qquad\text{with}\qquad D = \left(\frac{q}{2}\right)^2 - \left(\frac{p}{3}\right)^3$$
+$$\begin{aligned} &x = \sqrt[3]{\frac{q}{2} + \sqrt{D}} + \sqrt[3]{\frac{q}{2} - \sqrt{D}} \\[4pt] &\text{with}\quad D = \left(\frac{q}{2}\right)^2 - \left(\frac{p}{3}\right)^3 \end{aligned}$$
 
 The square term of the ball's equation goes away when the depth is measured from the centre of the ball. Put $$h = y + 1$$, so that y is the height of the water line above the centre.
 
-$$\begin{aligned} (y + 1)^3 - 3\,(y + 1)^2 + 2.4 &= y^3 + 3y^2 + 3y + 1 - 3y^2 - 6y - 3 + 2.4 \\[4pt] &= y^3 - 3y + 0.4 \end{aligned}$$
+$$\begin{aligned} &(y + 1)^3 - 3\,(y + 1)^2 + 2.4 \\[4pt] &\quad = y^3 + 3y^2 + 3y + 1 - 3y^2 - 6y - 3 \\[4pt] &\quad {} + 2.4 \\[4pt] &\quad = y^3 - 3y + 0.4 \end{aligned}$$
 
 So the equation is $$y^3 = 3y - 0.4$$, with $$p = 3$$ and $$q = -0.4$$. The number under the square root is
 
@@ -106,7 +106,7 @@ With $$\sqrt{108} = 10.3923$$ this is $$\sqrt[3]{20.3923} + \sqrt[3]{-0.3923} = 
 
 Is it exactly 2? The two cube roots can be found exactly. Cube the number $$1 + \sqrt{3}$$ with the binomial formula of [lesson 5.8](/math/advanced-algebra/binomial-theorem/):
 
-$$(1 + \sqrt{3})^3 = 1 + 3\sqrt{3} + 3 \cdot 3 + 3\sqrt{3} = 10 + 6\sqrt{3} = 10 + \sqrt{108}$$
+$$\begin{aligned} (1 + \sqrt{3})^3 &= 1 + 3\sqrt{3} + 3 \cdot 3 + 3\sqrt{3} \\[4pt] &= 10 + 6\sqrt{3} \\[4pt] &= 10 + \sqrt{108} \end{aligned}$$
 
 The last step uses $$6\sqrt{3} = \sqrt{36 \cdot 3}$$. So the first cube root is $$1 + \sqrt{3}$$. In the same way the second is $$1 - \sqrt{3}$$, and
 
@@ -142,7 +142,7 @@ This is not an accident of two examples. The section [Where the formula comes fr
 
 Bombelli had an idea that he himself called a wild thought. In Step 3 the two cube roots were $$1 + \sqrt{3}$$ and $$1 - \sqrt{3}$$: the same two numbers, joined once by a plus and once by a minus. Perhaps the same happens here, and
 
-$$\sqrt[3]{2 + \sqrt{-121}} = a + b\sqrt{-1} \qquad\text{and}\qquad \sqrt[3]{2 - \sqrt{-121}} = a - b\sqrt{-1}$$
+$$\begin{aligned} &\sqrt[3]{2 + \sqrt{-121}} = a + b\sqrt{-1} \\[4pt] &\text{and}\quad \sqrt[3]{2 - \sqrt{-121}} = a - b\sqrt{-1} \end{aligned}$$
 
 for two ordinary numbers a and b. Then the sum would be 2a, and the roots of negative numbers would cancel as $$\sqrt{3}$$ did.
 
@@ -176,7 +176,7 @@ A real number is a complex number with $$b = 0$$, so nothing changes for the num
 
 **How to calculate.** Treat i as a letter, and replace $$i^2$$ by −1 wherever it turns up.
 
-$$\begin{aligned} (3 + 2i) + (1 - 5i) &= 4 - 3i \\[4pt] (3 + 2i)(1 - 5i) &= 3 - 15i + 2i - 10i^2 = 3 - 13i + 10 = 13 - 13i \end{aligned}$$
+$$\begin{aligned} (3 + 2i) + (1 - 5i) &= 4 - 3i \\[4pt] (3 + 2i)(1 - 5i) &= 3 - 15i + 2i - 10i^2 \\[4pt] &= 3 - 13i + 10 \\[4pt] &= 13 - 13i \end{aligned}$$
 
 **Powers of i.** $$i^3 = i^2 \cdot i = -i$$ and $$i^4 = (i^2)^2 = (-1)^2 = 1$$. After that the values repeat: $$i^5 = i^4 \cdot i = i$$, and so on.
 
@@ -190,7 +190,7 @@ For example, $$i^{23} = i^{20} \cdot i^3 = 1 \cdot (-i) = -i$$, because 23 leave
 
 **One old rule breaks.** For positive numbers, $$\sqrt{a} \cdot \sqrt{b} = \sqrt{ab}$$. For two negative numbers this is false:
 
-$$\sqrt{-4} \cdot \sqrt{-9} = 2i \cdot 3i = 6i^2 = -6 \qquad\text{but}\qquad \sqrt{(-4)(-9)} = \sqrt{36} = 6$$
+$$\begin{aligned} &\sqrt{-4} \cdot \sqrt{-9} = 2i \cdot 3i = 6i^2 = -6 \\[4pt] &\text{but}\quad \sqrt{(-4)(-9)} = \sqrt{36} = 6 \end{aligned}$$
 
 So write every root of a negative number with i first, and calculate after that.
 
@@ -200,11 +200,11 @@ The new numbers were invented for the cubic. They also settle the quadratic.
 
 The equation $$x^2 = -9$$ has the solutions $$3i$$ and $$-3i$$, because $$(-3i)^2 = 9i^2 = -9$$ as well. And the formula of lesson 1.8 needs no change. For Cardano's problem of Step 1:
 
-$$x^2 - 10x + 40 = 0 \qquad\text{gives}\qquad x = 5 \pm \sqrt{-15} = 5 \pm \sqrt{15}\,i$$
+$$\begin{aligned} &x^2 - 10x + 40 = 0 \\[4pt] &\text{gives}\quad x = 5 \pm \sqrt{-15} = 5 \pm \sqrt{15}\,i \end{aligned}$$
 
 Check it as Cardano did in 1545, by adding and multiplying the two parts. The sum is $$(5 + \sqrt{15}\,i) + (5 - \sqrt{15}\,i) = 10$$. For the product, use $$(u + v)(u - v) = u^2 - v^2$$:
 
-$$\left(5 + \sqrt{15}\,i\right)\left(5 - \sqrt{15}\,i\right) = 25 - \left(\sqrt{15}\,i\right)^2 = 25 - (-15) = 40$$
+$$\begin{aligned} &\left(5 + \sqrt{15}\,i\right)\left(5 - \sqrt{15}\,i\right) \\[4pt] &\quad = 25 - \left(\sqrt{15}\,i\right)^2 = 25 - (-15) = 40 \end{aligned}$$
 
 Both conditions hold. So with complex numbers every quadratic equation has two solutions, or one that counts twice.
 
@@ -252,7 +252,7 @@ One thing was gained that no earlier extension had. The square roots of i, the c
 
 **A sum of two parts.** By the binomial formula of lesson 5.8,
 
-$$(u + v)^3 = u^3 + 3u^2v + 3uv^2 + v^3 = u^3 + v^3 + 3uv\,(u + v)$$
+$$\begin{aligned} (u + v)^3 &= u^3 + 3u^2v + 3uv^2 + v^3 \\[4pt] &= u^3 + v^3 + 3uv\,(u + v) \end{aligned}$$
 
 Lesson 5.8 showed this as a cube with the side $$u + v$$ that is cut into eight blocks: two cubes, and six blocks that have the volume $$3uv\,(u + v)$$ together.
 
@@ -266,7 +266,7 @@ $$3uv = p \qquad\text{and}\qquad u^3 + v^3 = q$$
 
 The first condition gives the product of the two cubes: $$u^3 v^3 = \left(\tfrac{p}{3}\right)^3$$. The second gives their sum. Two numbers with a known sum and a known product are the two solutions of a quadratic equation, by lesson 1.8:
 
-$$t^2 - q\,t + \left(\frac{p}{3}\right)^3 = 0 \qquad\text{so}\qquad t = \frac{q}{2} \pm \sqrt{\left(\frac{q}{2}\right)^2 - \left(\frac{p}{3}\right)^3}$$
+$$\begin{aligned} &t^2 - q\,t + \left(\frac{p}{3}\right)^3 = 0 \\[4pt] &\text{so}\quad t = \frac{q}{2} \pm \sqrt{\left(\frac{q}{2}\right)^2 - \left(\frac{p}{3}\right)^3} \end{aligned}$$
 
 One of these numbers is $$u^3$$ and the other is $$v^3$$. Taking cube roots and adding gives the formula. Every step used only the laws of arithmetic, so the derivation holds for complex numbers too.
 
@@ -318,27 +318,27 @@ A ball of dense oak with a radius of 10 cm floats in water. The wood has 0.87609
 
 **Work.** The fraction under water must be 0.876096:
 
-$$\frac{h^2\,(3 - h)}{4} = 0.876096 \qquad\text{so}\qquad h^3 - 3h^2 + 3.504384 = 0$$
+$$\begin{aligned} &\frac{h^2\,(3 - h)}{4} = 0.876096 \\[4pt] &\text{so}\quad h^3 - 3h^2 + 3.504384 = 0 \end{aligned}$$
 
 With $$h = y + 1$$ the opening found $$y^3 = 3y + (2 - 4s)$$ for the density s. Here $$2 - 4s = -1.504384$$, so
 
-$$y^3 = 3y - 1.504384 \qquad\text{with}\qquad p = 3, \quad q = -1.504384$$
+$$\begin{aligned} &y^3 = 3y - 1.504384 \\[4pt] &\text{with}\quad p = 3, \quad q = -1.504384 \end{aligned}$$
 
 Then $$\tfrac{q}{2} = -0.752192$$ and
 
-$$D = (-0.752192)^2 - 1^3 = 0.565793 - 1 = -0.434207$$
+$$\begin{aligned} D &= (-0.752192)^2 - 1^3 \\[4pt] &= 0.565793 - 1 \\[4pt] &= -0.434207 \end{aligned}$$
 
 D is negative, so three real solutions are to be expected. Its square root is $$\sqrt{0.434207}\,i = 0.658944\,i$$, and the formula reads
 
-$$y = \sqrt[3]{-0.752192 + 0.658944\,i} + \sqrt[3]{-0.752192 - 0.658944\,i}$$
+$$\begin{aligned} y &= \sqrt[3]{-0.752192 + 0.658944\,i} \\[4pt] &\quad {} + \sqrt[3]{-0.752192 - 0.658944\,i} \end{aligned}$$
 
 The number offered as a cube root is $$0.28 + 0.96\,i$$. Cube it in two steps.
 
-$$\begin{aligned} &(0.28 + 0.96\,i)^2 = 0.0784 + 0.5376\,i + 0.9216\,i^2 = -0.8432 + 0.5376\,i \\[4pt] &(-0.8432 + 0.5376\,i)(0.28 + 0.96\,i) \\[4pt] &\quad = -0.236096 - 0.809472\,i + 0.150528\,i + 0.516096\,i^2 \\[4pt] &\quad = -0.752192 - 0.658944\,i \end{aligned}$$
+$$\begin{aligned} &(0.28 + 0.96\,i)^2 \\[4pt] &\quad = 0.0784 + 0.5376\,i + 0.9216\,i^2 \\[4pt] &\quad = -0.8432 + 0.5376\,i \\[4pt] &(-0.8432 + 0.5376\,i)(0.28 + 0.96\,i) \\[4pt] &\quad = -0.236096 - 0.809472\,i + 0.150528\,i \\[4pt] &\quad {} + 0.516096\,i^2 \\[4pt] &\quad = -0.752192 - 0.658944\,i \end{aligned}$$
 
 That is the second number under the cube roots. The same lines with $$-0.96$$ give the first. So the pair of cube roots is $$0.28 - 0.96\,i$$ and $$0.28 + 0.96\,i$$. Their product has to be $$\tfrac{p}{3} = 1$$:
 
-$$(0.28 - 0.96\,i)(0.28 + 0.96\,i) = 0.0784 + 0.9216 = 1$$
+$$\begin{aligned} &(0.28 - 0.96\,i)(0.28 + 0.96\,i) \\[4pt] &\quad = 0.0784 + 0.9216 = 1 \end{aligned}$$
 
 It is. Now add:
 
@@ -346,11 +346,11 @@ $$\begin{aligned} y &= (0.28 - 0.96\,i) + (0.28 + 0.96\,i) = 0.56 \\[4pt] h &= y
 
 **Close.** The ball sits 15.6 cm deep, and the water line is 5.6 cm above its centre. Test it in the first equation, where no complex number appears:
 
-$$\frac{1.56^2 \cdot (3 - 1.56)}{4} = \frac{2.4336 \cdot 1.44}{4} = \frac{3.504384}{4} = 0.876096$$
+$$\begin{aligned} \frac{1.56^2 \cdot (3 - 1.56)}{4} &= \frac{2.4336 \cdot 1.44}{4} \\[4pt] &= \frac{3.504384}{4} \\[4pt] &= 0.876096 \end{aligned}$$
 
 The other two solutions come from dividing by $$y - 0.56$$:
 
-$$y^3 - 3y + 1.504384 = (y - 0.56)(y^2 + 0.56\,y - 2.6864)$$
+$$\begin{aligned} &y^3 - 3y + 1.504384 \\[4pt] &\quad = (y - 0.56)(y^2 + 0.56\,y - 2.6864) \end{aligned}$$
 
 The quadratic has the zeros 1.3828 and −1.9428. They give $$h = 2.3828$$ and $$h = -0.9428$$, which are not depths of a ball that is two radii tall. The cubic has three real solutions, the situation picks one, and the formula reached it through two complex numbers whose imaginary parts cancelled.
 
@@ -369,7 +369,7 @@ A bus stands at a stop, and its door is 20 m ahead of a woman who runs towards i
 
 $$6t = 20 + 0.5\,t^2 \qquad\text{so}\qquad t^2 - 12t + 40 = 0$$
 
-$$t = \frac{12 \pm \sqrt{144 - 160}}{2} = \frac{12 \pm \sqrt{-16}}{2} = \frac{12 \pm 4i}{2} = 6 \pm 2i$$
+$$\begin{aligned} t &= \frac{12 \pm \sqrt{144 - 160}}{2} = \frac{12 \pm \sqrt{-16}}{2} \\[4pt] &= \frac{12 \pm 4i}{2} = 6 \pm 2i \end{aligned}$$
 
 </details>
 
@@ -380,7 +380,7 @@ The solutions say more than that. Your move: the gap between her and the door af
 <details class="check" markdown="1">
 <summary>The gap</summary>
 
-$$g(t) = 0.5\,(t^2 - 12t + 40) = 0.5\,\big((t - 6)^2 + 4\big) = 0.5\,(t - 6)^2 + 2$$
+$$\begin{aligned} g(t) &= 0.5\,(t^2 - 12t + 40) \\[4pt] &= 0.5\,\big((t - 6)^2 + 4\big) \\[4pt] &= 0.5\,(t - 6)^2 + 2 \end{aligned}$$
 
 The gap is smallest after 6 seconds, and then it is 2 m. Both numbers are in the solutions. The real part, 6, is the moment of the nearest approach. The imaginary part, 2, gives the smallest gap after squaring and multiplying by the leading coefficient: $$0.5 \cdot 2^2 = 2$$.
 
@@ -390,7 +390,7 @@ The gap is smallest after 6 seconds, and then it is 2 m. Both numbers are in the
 
 **Close.** She gets within 2 m after 6 s, and after that the bus pulls away. Check the solution $$6 + 2i$$ in the equation:
 
-$$(6 + 2i)^2 - 12\,(6 + 2i) + 40 = (32 + 24i) - (72 + 24i) + 40 = 0$$
+$$\begin{aligned} &(6 + 2i)^2 - 12\,(6 + 2i) + 40 \\[4pt] &\quad = (32 + 24i) - (72 + 24i) + 40 = 0 \end{aligned}$$
 
 This reading works for every quadratic. If $$a\,x^2 + bx + c$$ has the solutions $$m \pm n\,i$$, then it is $$a\,\big((x - m)^2 + n^2\big)$$. Its graph comes closest to the axis at $$x = m$$, and its value there is $$a\,n^2$$. A pair of complex solutions is the exact description of a near miss.
 
@@ -589,11 +589,11 @@ $$y^3 = 3y + 1.504384$$
 
 (b) $$\tfrac{q}{2} = 0.752192$$ and $$D = 0.565793 - 1 = -0.434207$$, so $$\sqrt{D} = 0.658944\,i$$. Cube the offered number:
 
-$$\begin{aligned} &(-0.28 + 0.96\,i)^2 = 0.0784 - 0.5376\,i - 0.9216 = -0.8432 - 0.5376\,i \\[4pt] &(-0.8432 - 0.5376\,i)(-0.28 + 0.96\,i) \\[4pt] &\quad = 0.236096 - 0.809472\,i + 0.150528\,i + 0.516096 \\[4pt] &\quad = 0.752192 - 0.658944\,i \end{aligned}$$
+$$\begin{aligned} &(-0.28 + 0.96\,i)^2 \\[4pt] &\quad = 0.0784 - 0.5376\,i - 0.9216 \\[4pt] &\quad = -0.8432 - 0.5376\,i \\[4pt] &(-0.8432 - 0.5376\,i)(-0.28 + 0.96\,i) \\[4pt] &\quad = 0.236096 - 0.809472\,i + 0.150528\,i \\[4pt] &\quad {} + 0.516096 \\[4pt] &\quad = 0.752192 - 0.658944\,i \end{aligned}$$
 
 That is $$\tfrac{q}{2} - \sqrt{D}$$. Its mirror number $$-0.28 - 0.96\,i$$ is a cube root of $$\tfrac{q}{2} + \sqrt{D}$$, and the product of the pair is $$0.0784 + 0.9216 = 1 = \tfrac{p}{3}$$. So
 
-$$y = (-0.28 + 0.96\,i) + (-0.28 - 0.96\,i) = -0.56 \qquad\text{and}\qquad h = 0.44$$
+$$\begin{aligned} &y = (-0.28 + 0.96\,i) + (-0.28 - 0.96\,i) \\[4pt] &\quad = -0.56 \\[4pt] &\text{and}\quad h = 0.44 \end{aligned}$$
 
 The liquid stands 0.44 m deep.
 
@@ -675,7 +675,7 @@ $$y = \sqrt[3]{5 + \sqrt{2}\,i} + \sqrt[3]{5 - \sqrt{2}\,i}$$
 
 (c) $$\left(-1 + \sqrt{2}\,i\right)^2 = 1 - 2\sqrt{2}\,i - 2 = -1 - 2\sqrt{2}\,i$$, and
 
-$$\left(-1 - 2\sqrt{2}\,i\right)\left(-1 + \sqrt{2}\,i\right) = 1 - \sqrt{2}\,i + 2\sqrt{2}\,i - 4i^2 = 5 + \sqrt{2}\,i$$
+$$\begin{aligned} &\left(-1 - 2\sqrt{2}\,i\right)\left(-1 + \sqrt{2}\,i\right) \\[4pt] &\quad = 1 - \sqrt{2}\,i + 2\sqrt{2}\,i - 4i^2 = 5 + \sqrt{2}\,i \end{aligned}$$
 
 The mirror number is a cube root of $$5 - \sqrt{2}\,i$$, and the product of the pair is $$1 + 2 = 3 = \tfrac{p}{3}$$. So $$y = -2$$ and $$x = -5$$. A side of −5 dm is not the side of a crate.
 
@@ -704,7 +704,7 @@ Python writes j for i. The decimals are $$\sqrt{3}$$, up to the rounding of the 
 
 (a) $$\left(1 + \sqrt{3}\,i\right)^2 = 1 + 2\sqrt{3}\,i - 3 = -2 + 2\sqrt{3}\,i$$, and
 
-$$\left(-2 + 2\sqrt{3}\,i\right)\left(1 + \sqrt{3}\,i\right) = -2 - 2\sqrt{3}\,i + 2\sqrt{3}\,i + 6i^2 = -8$$
+$$\begin{aligned} &\left(-2 + 2\sqrt{3}\,i\right)\left(1 + \sqrt{3}\,i\right) \\[4pt] &\quad = -2 - 2\sqrt{3}\,i + 2\sqrt{3}\,i + 6i^2 = -8 \end{aligned}$$
 
 So it is a cube root of −8, and so is −2.
 
@@ -804,7 +804,7 @@ When D is negative, the two numbers under the cube roots are a mirror pair, $$\t
 
 (c) The equation is $$y^3 = 3y + (2 - 4s)$$, so $$\tfrac{q}{2} = 1 - 2s$$ and $$\tfrac{p}{3} = 1$$:
 
-$$D = (1 - 2s)^2 - 1 = 1 - 4s + 4s^2 - 1 = -4s\,(1 - s)$$
+$$\begin{aligned} D &= (1 - 2s)^2 - 1 \\[4pt] &= 1 - 4s + 4s^2 - 1 \\[4pt] &= -4s\,(1 - s) \end{aligned}$$
 
 D is zero for $$s = 0$$ and for $$s = 1$$. For $$s = 0$$ the equation $$y^3 = 3y + 2$$ is $$(y + 1)^2 (y - 2) = 0$$, with the double solution $$y = -1$$: the ball weighs nothing and touches the water at its lowest point. For $$s = 1$$ the equation $$y^3 = 3y - 2$$ is $$(y - 1)^2 (y + 2) = 0$$, with the double solution $$y = 1$$: the ball is as heavy as water and floats just under the surface. Between the two, D is negative.
 
@@ -856,7 +856,7 @@ $$x = \frac{1}{u} + u \qquad\text{with}\qquad u = \sqrt[3]{\frac{t}{2} \pm \sqrt
 
 Check it, as the sentence invites. This is the sum of two parts, $$u + v$$, with $$v = \tfrac{1}{u}$$, so that $$uv = 1$$. The line of "Where the formula comes from" gives
 
-$$\left(u + \tfrac{1}{u}\right)^3 = u^3 + \tfrac{1}{u^3} + 3\left(u + \tfrac{1}{u}\right) \qquad\text{so}\qquad x^3 - 3x = u^3 + \frac{1}{u^3}$$
+$$\begin{aligned} &\left(u + \tfrac{1}{u}\right)^3 = u^3 + \tfrac{1}{u^3} + 3\left(u + \tfrac{1}{u}\right) \\[4pt] &\text{so}\quad x^3 - 3x = u^3 + \frac{1}{u^3} \end{aligned}$$
 
 This has to be t. Multiply $$u^3 + \tfrac{1}{u^3} = t$$ by $$u^3$$, and a quadratic for $$u^3$$ appears: $$(u^3)^2 - t\,u^3 + 1 = 0$$. Its solutions are $$\tfrac{t}{2} \pm \sqrt{\tfrac{t^2}{4} - 1}$$. The paper's two lines are the formula of 1545 for $$p = 3$$.
 

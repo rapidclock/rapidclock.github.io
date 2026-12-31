@@ -1,7 +1,7 @@
 ---
 title: "Reading Matrix Formulas"
 description: "Three gardeners swap plants, and somebody writes the results on a board as sums with small letters below. You learn to see from the letters alone what is multiplied with what, how large the result is, and whether two formulas say the same. With that you translate between sums and matrices in both directions, read traces and norms, use the short notation of the physicists, and take apart the formula behind today's language models. The paper is GloVe, and one of its extra steps turns out not to be extra at all."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:
@@ -412,7 +412,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (d) i is summed, j and k are free on both sides: **a table**. (It is $$A^{\mathsf T}B$$.)
 
-(e) i is summed, j is free on both sides: **a list**. *This one looks like A**x** and is something else.* x_j does not depend on i, so it may be pulled out: the sum of column j times its own $$x_j$$.
+(e) i is summed, j is free on both sides: **a list**. *This one looks like A**x** and is something else.* $$x_j$$ does not depend on i, so it may be pulled out: the sum of column j times its own $$x_j$$.
 
 (f) **Nonsense.** The left side promises a number, but on the right i is free. The result would be a list.
 

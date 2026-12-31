@@ -2,7 +2,7 @@
 title: "Paper Lab 16: Vector Calculus. Pérez, Gangnet and Blake 2003, and Maxwell 1865"
 description: "Two papers that stand on the same small sign, ∇². In 2003 three researchers ask it to repair photographs: each lost point gets its shade from its four neighbours, and nothing else is said. In 1865 James Clerk Maxwell lets the same sign drive a field, and out of twenty equations about wires and magnets comes the speed of light. You repeat both with pencil and paper. On the way you measure a tint in the first paper's own picture that its text does not mention, and in the second one you find two signs and some numbers that cannot be right."
 kind: practice
-level: Beginner
+level: Advanced
 time: 12 h
 math: true
 prereqs:

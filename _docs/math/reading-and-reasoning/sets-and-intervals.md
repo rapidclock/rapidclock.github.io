@@ -93,7 +93,7 @@ Now the clinic. Let C be the set of patients with a cough and F the set with a f
 
 The picture has three regions inside the circles, and they are disjoint. Their numbers add up to $$50 + 40 + 30 = 120$$. The same number comes out in one line if you add the two sets and take the overlap away once, because adding counted it twice:
 
-$$\lvert C \cup F \rvert = \lvert C \rvert + \lvert F \rvert - \lvert C \cap F \rvert = 90 + 70 - 40 = 120$$
+$$\begin{aligned} \lvert C \cup F \rvert &= \lvert C \rvert + \lvert F \rvert - \lvert C \cap F \rvert \\[4pt] &= 90 + 70 - 40 \\[4pt] &= 120 \end{aligned}$$
 
 So $$200 - 120 = 80$$ patients had neither.
 
@@ -164,7 +164,7 @@ The notation $$(3, 5)$$ can mean a pair or an open interval. Mathematics has onl
 
 **Why the overlap is subtracted exactly once.** Cut $$A \cup B$$ into its three disjoint regions, and call their sizes p (only A), q (both) and r (only B). Then
 
-$$\lvert A \rvert + \lvert B \rvert = (p + q) + (q + r) = (p + q + r) + q = \lvert A \cup B \rvert + \lvert A \cap B \rvert$$
+$$\begin{aligned} \lvert A \rvert + \lvert B \rvert &= (p + q) + (q + r) \\[4pt] &= (p + q + r) + q \\[4pt] &= \lvert A \cup B \rvert + \lvert A \cap B \rvert \end{aligned}$$
 
 Adding the two sets counts the overlap q twice. Taking it away once repairs that:
 
@@ -254,7 +254,7 @@ Here is the plan. Work it before you open the solution.
 
 **Work.** The formula of Step 4, solved for the overlap:
 
-$$\lvert P \cap D \rvert = \lvert P \rvert + \lvert D \rvert - \lvert P \cup D \rvert = 70 + 60 - \lvert P \cup D \rvert$$
+$$\begin{aligned} \lvert P \cap D \rvert &= \lvert P \rvert + \lvert D \rvert - \lvert P \cup D \rvert \\[4pt] &= 70 + 60 - \lvert P \cup D \rvert \end{aligned}$$
 
 The page does not say how large the union is. So there is **too little information** for one answer. But the union cannot be just anything:
 
@@ -496,7 +496,7 @@ $$\text{Let } D = \{(x_i, y_i)\}_{i=1}^{n} \text{ with } x_i \in \mathbb{R}^d \t
 
 (a) D is a set of n pairs. The i below x and y is a counter that runs from 1 to n, as the marks after the closing bracket say. In each pair, the first entry $$x_i$$ is a list of d real numbers, and the second entry $$y_i$$ is either 0 or 1. In plain words: n examples, each a list of d measurements together with a yes-or-no label. Strictly, a set cannot hold the same pair twice, and a data set sometimes does. Then the authors mean a list of n pairs, and the counter i keeps the copies apart.
 
-(b) For example $$D = \{\,((0.2,\ 1.5,\ -3),\ 1),\ ((4,\ 0,\ 0.7),\ 0)\,\}$$. Two pairs. In each, the first entry is a list of three numbers.
+(b) For example $$D = \{\,((0.2,\ 1.5,\ -3),\ 1),$$ $$((4,\ 0,\ 0.7),\ 0)\,\}$$. Two pairs. In each, the first entry is a list of three numbers.
 
 (c) No. $$\{0, 1\}$$ is the set with exactly two elements, 0 and 1.
 

@@ -1,7 +1,7 @@
 ---
 title: "Continuous Distributions"
 description: "On night duty in a pharmacy a customer comes every half hour on the average. How likely is it that the next one comes at exactly 23:17? The answer is 0, for that moment and for every other, and yet somebody comes. You learn to calculate with chances that are spread over a line like butter on bread: per minute, per gram, per metre. An area takes the place of a sum. You meet the three curves that everybody uses, find out which of them has no memory, and why a repair that has already taken long will take longer still. In the paper 100,000 hard disks show what a lifetime of a million hours means."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:
@@ -555,7 +555,7 @@ This is called Benford's law.
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) G(2) = G(1)G(1), and so on. G(½)² = G(1), so G(½) = √G(1) (G is a chance, so not negative). In the same way G(1/n) = G(1)^(1/n) and G(m/n) = G(1)^(m/n).
+(a) G(2) = G(1)G(1), and so on. G(½)² = G(1), so G(½) = √G(1) (G is a chance, so not negative). In the same way G(1/n) = $$G(1)^{1/n}$$ and G(m/n) = $$G(1)^{m/n}$$.
 
 (b) Put G(1) = $$e^{-\lambda}$$, with a λ > 0. For all fractions G(t) = $$e^{-\lambda t}$$. Take any t and a fraction just below it and one just above. As G never rises, G(t) lies between two values of $$e^{-\lambda x}$$ that are as close together as you like, since that curve has no jump. So nothing else is possible.
 
@@ -565,7 +565,7 @@ This is called Benford's law.
 
 **Check.** The hazard rate is −G'(t)/G(t) = λ, constant. ✓
 
-**Answer:** (a) G(1)^(m/n). (c) It is the only one.
+**Answer:** (a) $$G(1)^{m/n}$$. (c) It is the only one.
 
 </details>
 

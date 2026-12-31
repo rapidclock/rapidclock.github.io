@@ -1,7 +1,7 @@
 ---
 title: "Filling the Gaps"
 description: "On the wall of a bicycle shop hangs a card with a formula for the length of a spoke. Above the formula stands 'it follows at once', and exactly on its most important sign there is an oil stain. Papers are full of such places: clearly, by symmetry, a short calculation shows. This lesson is about what to do there. You test the claim with numbers before you prove it, let every new sign tell you its tool, put a stone in the middle of the stream, and find out what the step has assumed without a word. You learn why no wind wheel takes more than 59 per cent of the wind, why nine people stand in a pharmacy that is fast enough, and you meet a gap that nobody could fill for more than a hundred years, because the sentence was false. In the paper two researchers show what a famous program for word meanings really calculates, and you fill in what stands behind 'after some simplification'."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

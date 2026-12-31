@@ -1,7 +1,7 @@
 ---
 title: "Substitution"
 description: "An ice core holds five times as much dust per metre at the bottom as at the top, and exactly the same dust per year. One total, two rulers. You learn to change the ruler of an integral so that the function becomes simple: run the chain rule backwards, find the inside whose derivative stands beside it, carry the limits along, and notice when a ruler turns back. Then you use it on the air in a duct, a grass runway, sunlight, seeds, planets, pipelines and first digits."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:
@@ -100,7 +100,7 @@ How do you find u? Look for something that stands *inside*: under a root, in an 
 | (ln x)/x | ln x | dx/x | u |
 | cos³x sin x | cos x | −sin x dx | −u³ |
 | eˣ/(1 + eˣ) | 1 + eˣ | eˣ dx | 1/u |
-| e^(1/x)/x² | 1/x | −dx/x² | −eᵘ |
+| $$e^{1/x}$$/x² | 1/x | −dx/x² | −eᵘ |
 | tan x | cos x | −sin x dx | −1/u |
 
 In the last line the derivative hides. You see it when you write tan x as sin x/cos x. The first, the fourth and the last line have the same pattern: *the top is the derivative of the bottom.* Whenever that is so, up to a number, a logarithm comes out:
@@ -373,19 +373,19 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (a) du = 2x dx. ∫u⁷ du = u⁸/8, so (x² + 5)⁸/8 + C.
 
-(b) du = 3x² dx, so x² dx = du/3. The result is ⅓ e^(x³) + C.
+(b) du = 3x² dx, so x² dx = du/3. The result is ⅓ $$e^{x^3}$$ + C.
 
 (c) du = −sin x dx. −∫u³ du = −u⁴/4, so −¼ cos⁴x + C.
 
 (d) du = dx/x. ∫u² du = u³/3, so ⅓ (ln x)³ + C.
 
-(e) du = dx/(2√x), so dx/√x = 2 du. The result is 2e^(√x) + C.
+(e) du = dx/(2√x), so dx/√x = 2 du. The result is 2$$e^{\sqrt{x}}$$ + C.
 
 (f) du = eˣ dx, and $$e^{2x}$$ is u². So ∫ du/(1 + u²) = arctan u, and the result is arctan(eˣ) + C.
 
-**Check.** Differentiate (e): 2e^(√x) · 1/(2√x) = e^(√x)/√x ✓. In (f) somebody might take the whole bottom as u. Its derivative is $$2e^{2x}$$, and that does not stand on the top. The top decides.
+**Check.** Differentiate (e): 2$$e^{\sqrt{x}}$$ · 1/(2√x) = $$e^{\sqrt{x}}$$/√x ✓. In (f) somebody might take the whole bottom as u. Its derivative is $$2e^{2x}$$, and that does not stand on the top. The top decides.
 
-**Answer:** (a) (x² + 5)⁸/8. (b) ⅓ e^(x³). (c) −¼ cos⁴x. (d) ⅓ (ln x)³. (e) 2e^(√x). (f) arctan(eˣ). Each with + C.
+**Answer:** (a) (x² + 5)⁸/8. (b) ⅓ $$e^{x^3}$$. (c) −¼ cos⁴x. (d) ⅓ (ln x)³. (e) 2$$e^{\sqrt{x}}$$. (f) arctan(eˣ). Each with + C.
 
 </details>
 
@@ -405,7 +405,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (b) u = cos x, du = −sin x dx. −∫u⁻² du = 1/u, so 1/cos x + C.
 
-(c) u = x² + 2x + 6, du = (2x + 2) dx = 2(x + 1) dx. ½ · ⅔ u^(3/2), so ⅓ (x² + 2x + 6)^(3/2) + C.
+(c) u = x² + 2x + 6, du = (2x + 2) dx = 2(x + 1) dx. ½ · ⅔ $$u^{3/2}$$, so ⅓ $$(x^2+2x+6)^{3/2}$$ + C.
 
 (d) tanh x = sinh x/cosh x, and the top is the derivative of the bottom: ln(cosh x) + C.
 
@@ -415,7 +415,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 **Check.** (f) is the tricky one. The whole root as inside would need x³ beside it. There is only an x, and x belongs to x². Differentiate: ½ · 2x/√(1 − x⁴) ✓. In (b) the derivative of 1/cos x is sin x/cos²x ✓.
 
-**Answer:** (a) ½ ln(x² + 4). (b) 1/cos x. (c) ⅓ (x² + 2x + 6)^(3/2). (d) ln(cosh x). (e) $$\ln\lvert\ln x\rvert$$. (f) ½ arcsin(x²). Each with + C.
+**Answer:** (a) ½ ln(x² + 4). (b) 1/cos x. (c) ⅓ $$(x^2+2x+6)^{3/2}$$. (d) ln(cosh x). (e) $$\ln\lvert\ln x\rvert$$. (f) ½ arcsin(x²). Each with + C.
 
 </details>
 
@@ -457,7 +457,7 @@ $$\begin{aligned} \frac12\int_1^4 \frac{u - 1}{\sqrt u}\,du &= \frac12\left[\tfr
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) u = x + 4, x = u − 4: ∫(u^(3/2) − 4u^(1/2)) du = ⅖ (x + 4)^(5/2) − (8/3)(x + 4)^(3/2) + C.
+(a) u = x + 4, x = u − 4: ∫($$u^{3/2}$$ − 4$$u^{1/2}$$) du = ⅖ $$(x+4)^{5/2}$$ − (8/3)$$(x+4)^{3/2}$$ + C.
 
 (b) u = x − 3, x = u + 3: ∫(u¹⁰ + 3u⁹) du = (x − 3)¹¹/11 + 3(x − 3)¹⁰/10 + C. Without the new ruler you would have to multiply out a tenth power.
 
@@ -467,9 +467,9 @@ $$\begin{aligned} \frac12\int_1^4 \frac{u - 1}{\sqrt u}\,du &= \frac12\left[\tfr
 
 $$\int \frac{2\,du}{1 + u^2} = 2\arctan\sqrt{e^x - 1} + C$$
 
-**Check.** (c): the function falls from 1 to ¼ on a width of 9. An area of 3.2 is a mean height of 0.36 ✓. (a): differentiate, and you get (x + 4)^(3/2) − 4(x + 4)^(1/2) = √(x + 4) · x ✓.
+**Check.** (c): the function falls from 1 to ¼ on a width of 9. An area of 3.2 is a mean height of 0.36 ✓. (a): differentiate, and you get $$(x+4)^{3/2}$$ − 4$$(x+4)^{1/2}$$ = √(x + 4) · x ✓.
 
-**Answer:** (a) ⅖ (x + 4)^(5/2) − (8/3)(x + 4)^(3/2). (b) (x − 3)¹¹/11 + 3(x − 3)¹⁰/10. (c) 3.227. (d) 2 arctan √(eˣ − 1).
+**Answer:** (a) ⅖ $$(x+4)^{5/2}$$ − (8/3)$$(x+4)^{3/2}$$. (b) (x − 3)¹¹/11 + 3(x − 3)¹⁰/10. (c) 3.227. (d) 2 arctan √(eˣ − 1).
 
 </details>
 
@@ -588,7 +588,7 @@ In all 25,133.
 
 (b) $$e^{-R^2/200} = \tfrac12$$, so R² = 200 ln 2 = 138.6 and R = 11.8 metres.
 
-(c) Per metre of distance there are $$n(r) = 80\pi\,r\,e^{-r^2/200}$$. The derivative of r e^(−r²/200) is (1 − r²/100) times the exponential, so the peak is at r = 10. There n = 80π · 10 · 0.6065 = 1,524 seeds per metre. Both have counted correctly, on different rulers. *Per square metre* the peak is at the trunk. *Per metre of distance* it is 10 metres away, because the rings get longer. But the word "most" is wrong in both mouths. A peak is not a majority: the fullest ring holds 1,524 of 25,133 seeds, and that is 6 per cent.
+(c) Per metre of distance there are $$n(r) = 80\pi\,r\,e^{-r^2/200}$$. The derivative of r $$e^{-r^2/200}$$ is (1 − r²/100) times the exponential, so the peak is at r = 10. There n = 80π · 10 · 0.6065 = 1,524 seeds per metre. Both have counted correctly, on different rulers. *Per square metre* the peak is at the trunk. *Per metre of distance* it is 10 metres away, because the rings get longer. But the word "most" is wrong in both mouths. A peak is not a majority: the fullest ring holds 1,524 of 25,133 seeds, and that is 6 per cent.
 
 {% include figure.html name="sb-seeds" caption="The same seeds per square metre and per metre of distance. Half of them lie within 11.8 metres, whichever curve one draws." %}
 
@@ -596,7 +596,7 @@ In all 25,133.
 
 **Check.** (b) and (d) fit: half lie within 11.8 metres, a little less than half beyond 12. ✓ These are statements about areas, and no ranger can quarrel with them.
 
-**Answer:** (a) 25,133 · (1 − e^(−R²/200)), in all 25,133. (b) 11.8 m. (c) Both, each on his own ruler. (d) 49 per cent.
+**Answer:** (a) 25,133 · (1 − $$e^{-R^2/200}$$), in all 25,133. (b) 11.8 m. (c) Both, each on his own ruler. (d) 49 per cent.
 
 </details>
 

@@ -1,7 +1,7 @@
 ---
 title: "Double and Triple Integrals"
 description: "Snow lies on a flat roof, thin at one edge and deep in one corner, and somebody has to say whether the roof will hold. You learn to add up over a whole surface or a whole body, strip by strip, to write the limits for any shape from a sketch, and to change the order of the strips when the first order leads nowhere. On the way you clean a field by a river, swap a sum over months for a sum over customers, weigh the dust in a valley, find the hook point of a crooked slab, and meet one harmless formula that gives two different answers. The paper is the one that made cameras find faces, and it runs on a table of double sums."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

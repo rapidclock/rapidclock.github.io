@@ -2,7 +2,7 @@
 title: "A Result Reproduced Together: Sutton 1988"
 description: "A button wanders over seven squares, moved by a coin. Two friends keep books about its chances. One waits for the end of each game, the other corrects a guess with the next guess, and that sounds foolish. In 1988 Richard Sutton claims that the second book learns faster, and he shows it with an experiment that fits on a kitchen table. You repeat the whole experiment: the rule, the proof that both books are two ends of one dial, the three pictures. You find that one picture in the print is the wrong one, you work out by hand how fast each book must learn, and then your numbers do not agree with the printed ones. So you find out what must have happened."
 kind: practice
-level: Beginner
+level: Advanced
 time: 12 h
 math: true
 prereqs:

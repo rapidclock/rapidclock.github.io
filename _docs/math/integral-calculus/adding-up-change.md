@@ -1,7 +1,7 @@
 ---
 title: "Adding Up Change"
 description: "If you know how fast something changes, how much has it changed? A ferry in fog has nothing but a list of its own speeds, and three people on the bridge get three positions out of it. You learn to cut the time into pieces, to hold the rate still in each piece and to add up rate times length: with the reading at the start of each piece, at its end, in its middle, or with the mean of two. You learn how far off each of these can be before you know the true value, what the shape of the curve tells you for nothing, what a rate below zero does, which errors die out when the pieces get shorter, and which ones pile up all the same."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:
@@ -211,7 +211,7 @@ So the change *is* a Riemann sum. There is only one catch: you do not know the p
 
 **From the highest and lowest rate.** In each piece both f(c) and the rate that you took lie between the lowest and the highest rate in that piece. So the piece is off by at most (highest − lowest) × width. That was Step 3.
 
-**From a bound on the slope of the rate.** Suppose that the rate itself changes at most at the speed K, that is, $$\lvert f'(x)\rvert \le K$$ everywhere. With the left end, f(x_{k−1})·h is what the tangent of F at x_{k−1} predicts for the change of F over the step h. By lesson 9.9 the tangent misses by at most half of the largest second derivative times the square of the step. The second derivative of F is f′. So each piece is off by at most ½Kh², and n = (b − a)/h pieces together by at most
+**From a bound on the slope of the rate.** Suppose that the rate itself changes at most at the speed K, that is, $$\lvert f'(x)\rvert \le K$$ everywhere. With the left end, $$f(x_{k-1})\cdot h$$ is what the tangent of F at $$x_{k-1}$$ predicts for the change of F over the step h. By lesson 9.9 the tangent misses by at most half of the largest second derivative times the square of the step. The second derivative of F is f′. So each piece is off by at most ½Kh², and n = (b − a)/h pieces together by at most
 
 $$\lvert\text{miss of } L_n\rvert \;\le\; \frac{K\,(b - a)\,h}{2}$$
 

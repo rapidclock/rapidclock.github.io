@@ -1,7 +1,7 @@
 ---
 title: "Solving by Steps"
 description: "In 1909 two astronomers in Greenwich sent Halley's comet once round the Sun, on paper. No formula exists for its path, so they went in steps, long ones far out and short ones near the Sun. They missed the return by three days in 76 years. And they knew, without waiting for the comet, how much of this was the fault of their steps. You learn to walk along any law by hand, first badly and then well. You learn to say how large the miss is although nobody knows the truth, why a walk can explode where nothing happens, and why a planet flies away from a careless calculator. The paper makes pictures out of noise in ten steps instead of a thousand, by an idea that you will have used on a light bulb."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:
@@ -283,7 +283,7 @@ The wild 1/u has gone. At the start w = 0.01 and w′ = 20.0, and this rate chan
 <details class="check" markdown="1">
 <summary>Part (d): up to 90 per cent</summary>
 
-| t | w | 20(1 − w^2.5) | u |
+| t | w | 20(1 − $$w^{2.5}$$) | u |
 | --- | --- | --- | --- |
 | 0.01 | 0.210 | 19.6 | 0.458 |
 | 0.02 | 0.406 | 17.9 | 0.637 |
@@ -302,7 +302,7 @@ The current goes with 1/u. At the start it is ten times the normal one. After a 
 
 </details>
 
-**Answer:** (a) 100, 19.4 and 0. (b) 1.1 and 1.044; no, it cannot pass 1. (c) w′ = 20(1 − w^2.5); u = 0.458. (d) At about 0.05 s. (e) Ten times the current.
+**Answer:** (a) 100, 19.4 and 0. (b) 1.1 and 1.044; no, it cannot pass 1. (c) w′ = 20(1 − $$w^{2.5}$$); u = 0.458. (d) At about 0.05 s. (e) Ten times the current.
 
 {% include figure.html name="ss-bulb" caption="The wire in the first tenth of a second. Curve: the truth. Squares: Euler in u, too hot at once. Dots: Euler in w = u², with the same steps." %}
 

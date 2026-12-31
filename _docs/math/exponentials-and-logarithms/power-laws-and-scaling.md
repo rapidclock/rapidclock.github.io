@@ -141,7 +141,7 @@ The base may be close to 1 and the exponent large, and it still happens. $$x^{10
 
 Enlarge a shape so that every length is multiplied by k. Then, for any shape whatever:
 
-$$\text{every length} \times k, \qquad \text{every area} \times k^2, \qquad \text{every volume} \times k^3$$
+$$\begin{aligned} &\text{every length} \times k, \\[4pt] &\text{every area} \times k^2, \\[4pt] &\text{every volume} \times k^3 \end{aligned}$$
 
 {% include figure.html name="pow-cube" caption="Twice the side: the square holds 4 of the small squares. Twice the edge: the cube holds 8 of the small cubes, and each of its faces has 4 times the area." %}
 

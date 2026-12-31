@@ -2,7 +2,7 @@
 title: "A First Reproduction Alone: Hopfield 1982"
 description: "Nine people stand on a dark hill with lanterns. Nobody sees the picture that they form, each has only a small card, and still the picture repairs itself when the wind blows lanterns out. In 1982 John Hopfield asks how many pictures the same cards can hold, and answers with two numbers. This time you rebuild the paper yourself, and the page gives only hints. You find the quantity that can only fall, calculate the error of one lantern to the last printed digit, measure a figure with a ruler, and find out why the paper's own experiment gave 0.6 where its formula said 0.40."
 kind: practice
-level: Beginner
+level: Advanced
 time: 12 h
 math: true
 prereqs:

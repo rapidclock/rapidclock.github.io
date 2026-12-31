@@ -2,7 +2,7 @@
 title: "A Derivation Reproduced Together: Einstein 1905"
 description: "The fat in a drop of milk trembles, and it never stops. In May 1905 Albert Einstein, an expert at the patent office in Bern, sends off twelve pages from which it follows how far a ball must stagger in a minute, and that whoever measures it has counted the atoms. You rebuild the paper from the first line to the last: a pressure that nobody can measure, two streams that cancel, a crowd that moves with coins, and a root. You close three gaps that the paper calls easy, find a sign that is wrong and does no harm, and discover where a wrong number in the example comes from. Then you take the tables of Jean Perrin, find one entry that was worked out for the wrong liquid, and count the atoms yourself."
 kind: practice
-level: Beginner
+level: Advanced
 time: 12 h
 math: true
 prereqs:

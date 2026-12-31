@@ -89,11 +89,11 @@ $$\sqrt{ab} = \sqrt{a}\,\sqrt{b} \qquad \sqrt{\frac{a}{b}} = \frac{\sqrt{a}}{\sq
 
 That lets you pull square factors out of a root:
 
-$$\sqrt{50} = \sqrt{25 \times 2} = 5\sqrt{2} \qquad \sqrt{12} + \sqrt{27} = 2\sqrt{3} + 3\sqrt{3} = 5\sqrt{3}$$
+$$\begin{aligned} &\sqrt{50} = \sqrt{25 \times 2} = 5\sqrt{2} \\[4pt] &\sqrt{12} + \sqrt{27} = 2\sqrt{3} + 3\sqrt{3} = 5\sqrt{3} \end{aligned}$$
 
 Roots do **not** get on with addition:
 
-$$\sqrt{9 + 16} = \sqrt{25} = 5 \qquad\text{but}\qquad \sqrt{9} + \sqrt{16} = 3 + 4 = 7$$
+$$\begin{aligned} &\sqrt{9 + 16} = \sqrt{25} = 5 \\[4pt] &\text{but}\quad \sqrt{9} + \sqrt{16} = 3 + 4 = 7 \end{aligned}$$
 
 And one that catches experienced people: $$\sqrt{x^2}$$ is not x. For $$x = -3$$ it is $$\sqrt{9} = 3$$. The root of a square is the [absolute value](/math/algebra-refresher/inequalities-and-absolute-value/): $$\sqrt{x^2} = \lvert x \rvert$$.
 
@@ -133,7 +133,7 @@ It is not negative, and its square is ab. That is the definition of $$\sqrt{ab}$
 
 **Why squaring can invent a solution.** The equation $$A = B$$ becomes $$A^2 = B^2$$. Bring everything to one side and factor:
 
-$$A^2 - B^2 = 0 \quad\text{so}\quad (A - B)(A + B) = 0 \quad\text{so}\quad A = B \ \text{or}\ A = -B$$
+$$\begin{aligned} &A^2 - B^2 = 0 \\[4pt] &\text{so}\quad (A - B)(A + B) = 0 \\[4pt] &\text{so}\quad A = B \ \text{or}\ A = -B \end{aligned}$$
 
 The squared equation is the original **and** its mirror image $$A = -B$$, joined together. Its solutions are those of both, and only a check can tell them apart.
 
@@ -346,7 +346,7 @@ Excluded: (a) 0 and −1, (b) 1 and −1.
 
 **Work.** With the formula for two equal distances:
 
-$$\frac{2 \times 6 \times v}{6 + v} = 12 \quad\text{so}\quad 12v = 72 + 12v \quad\text{so}\quad 0 = 72$$
+$$\begin{aligned} &\frac{2 \times 6 \times v}{6 + v} = 12 \\[4pt] &\text{so}\quad 12v = 72 + 12v \\[4pt] &\text{so}\quad 0 = 72 \end{aligned}$$
 
 A false line without the unknown: there is no solution. No speed is fast enough.
 
@@ -469,7 +469,7 @@ A second way to see it: move the fraction over. $$\dfrac{x}{x - 3} - \dfrac{3}{x
 
 **(a)** Multiply and divide by the sum, so that the third pattern removes the roots:
 
-$$\left(\sqrt{n + 1} - \sqrt{n}\right) \times \frac{\sqrt{n + 1} + \sqrt{n}}{\sqrt{n + 1} + \sqrt{n}} = \frac{(n + 1) - n}{\sqrt{n + 1} + \sqrt{n}} = \frac{1}{\sqrt{n + 1} + \sqrt{n}}$$
+$$\begin{aligned} &\left(\sqrt{n + 1} - \sqrt{n}\right) \times \frac{\sqrt{n + 1} + \sqrt{n}}{\sqrt{n + 1} + \sqrt{n}} \\[4pt] &\quad = \frac{(n + 1) - n}{\sqrt{n + 1} + \sqrt{n}} = \frac{1}{\sqrt{n + 1} + \sqrt{n}} \end{aligned}$$
 
 **(b)** With $$n = 10000$$: $$\sqrt{10001} - 100 = \dfrac{1}{\sqrt{10001} + 100}$$. The root is just above 100, so the denominator is just above 200, and the difference is just below $$\dfrac{1}{200} = 0.005$$.
 
@@ -492,7 +492,7 @@ This is rationalising run backwards, and it has a practical use. A computer that
 
 **Work.** Common denominator $$2(a + b)$$:
 
-$$\frac{a + b}{2} - \frac{2ab}{a + b} = \frac{(a + b)^2 - 4ab}{2(a + b)} = \frac{a^2 - 2ab + b^2}{2(a + b)} = \frac{(a - b)^2}{2(a + b)}$$
+$$\begin{aligned} \frac{a + b}{2} - \frac{2ab}{a + b} &= \frac{(a + b)^2 - 4ab}{2(a + b)} \\[4pt] &= \frac{a^2 - 2ab + b^2}{2(a + b)} \\[4pt] &= \frac{(a - b)^2}{2(a + b)} \end{aligned}$$
 
 The top is a square, so it is never negative. The bottom is positive because both speeds are. So the difference is never negative: the halfway speed is at least as large as the true average.
 

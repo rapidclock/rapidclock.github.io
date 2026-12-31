@@ -1,7 +1,7 @@
 ---
 title: "Outcomes, Events and the Rules of Probability"
 description: "Forty smoke detectors, each with one false alarm in a thousand nights. Adding the chances gives 4 per cent for a night, which is nearly right, and 120 per cent for a month, which is nonsense. You learn to list what can happen, to give each possibility its weight, and to know when chances are added, when they are multiplied, and when it is best to count what you do not want. Galileo explains to dice players why 10 comes more often than 9, a water supply shows where a spare part helps most, and four dice beat each other in a circle. In the paper a search engine finds copies among thirty million web pages by comparing a hundred numbers for each."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

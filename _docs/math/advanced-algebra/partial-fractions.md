@@ -1,7 +1,7 @@
 ---
 title: "Partial Fractions"
 description: "How to take a fraction of two polynomials apart into simple pieces, and why that is worth doing. You learn to find the pieces by putting in the zeros of the bottom, to read each number as the strength of a pole, to divide first when the top is too heavy, to handle a repeated factor and a quadratic factor, and to use the pieces: sums collapse, series can be written down term by term, and each form of a formula has its own job."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -50,7 +50,7 @@ $$\frac{b - a}{ab} = \frac{b}{ab} - \frac{a}{ab} = \frac{1}{a} - \frac{1}{b}$$
 
 Now add up the steps. Each step gives $$gR^2$$ times "one over its start, minus one over its end". The end of one step is the start of the next, so the sum collapses in the way of lesson 5.3. Only the very first and the very last term are left:
 
-$$gR^2 \left(\frac{1}{R} - \frac{1}{R + h}\right) = \frac{g\,R\,h}{R + h} = \frac{9.81 \cdot 6371 \cdot 400}{6771} = 3692.2 \ \text{kJ}$$
+$$\begin{aligned} gR^2 \left(\frac{1}{R} - \frac{1}{R + h}\right) &= \frac{g\,R\,h}{R + h} \\[4pt] &= \frac{9.81 \cdot 6371 \cdot 400}{6771} \\[4pt] &= 3692.2 \ \text{kJ} \end{aligned}$$
 
 Here h is the height of the climb. The result does not depend on the steps at all, and it lies inside the bounds of every cut: between 3,636 and 3,749, and between 3,691.6 and 3,692.8. The section "Why it works" shows that it is the exact answer. The lift takes 3.69 megajoules.
 
@@ -68,7 +68,7 @@ The method is called **partial fractions**. It is the working step behind sums l
 
 Adding two fractions takes no thought. Bring them to a common bottom and add the tops:
 
-$$\frac{2}{x - 2} + \frac{3}{x + 1} = \frac{2\,(x + 1) + 3\,(x - 2)}{(x - 2)(x + 1)} = \frac{5x - 4}{x^2 - x - 2}$$
+$$\begin{aligned} \frac{2}{x - 2} + \frac{3}{x + 1} &= \frac{2\,(x + 1) + 3\,(x - 2)}{(x - 2)(x + 1)} \\[4pt] &= \frac{5x - 4}{x^2 - x - 2} \end{aligned}$$
 
 Now go the other way. Start from the fraction on the right and suppose that nobody has told you where it came from.
 
@@ -143,7 +143,7 @@ Now check with a value that was not used, $$x = 2$$. The fraction gives $$\frac{
 
 The reason shows far out. Every simple piece dies away for large x, so a sum of them dies away too. But this fraction has the degree 3 on top and the degree 2 below, and by lesson 3.7 it grows like x. No sum of simple pieces can do that. Something is missing, and lesson 5.9 says what. Divide with remainder:
 
-$$x^3 + 2 = x \cdot (x^2 - 1) + (x + 2) \qquad\text{so}\qquad \frac{x^3 + 2}{x^2 - 1} = x + \frac{x + 2}{x^2 - 1}$$
+$$\begin{aligned} &x^3 + 2 = x \cdot (x^2 - 1) + (x + 2) \\[4pt] &\text{so}\quad \frac{x^3 + 2}{x^2 - 1} = x + \frac{x + 2}{x^2 - 1} \end{aligned}$$
 
 The fraction that is left has a top of lower degree than its bottom. Such a fraction is called **proper**. Its pieces are found as before, and the numbers are the ones from above:
 
@@ -226,7 +226,7 @@ $$\frac{1}{(3k - 2)(3k + 1)} = \frac{1}{3}\left(\frac{1}{3k - 2} - \frac{1}{3k +
 
 The piece that is subtracted in one term is the piece that is added in the next: $$\frac{1}{4}$$, then $$\frac{1}{7}$$, then $$\frac{1}{10}$$. Only the first and the last piece are left:
 
-$$\sum_{k=1}^{n} \frac{1}{(3k - 2)(3k + 1)} = \frac{1}{3}\left(1 - \frac{1}{3n + 1}\right) = \frac{n}{3n + 1}$$
+$$\begin{aligned} \sum_{k=1}^{n} \frac{1}{(3k - 2)(3k + 1)} &= \frac{1}{3}\left(1 - \frac{1}{3n + 1}\right) \\[4pt] &= \frac{n}{3n + 1} \end{aligned}$$
 
 For $$n = 3$$ that is $$\frac{3}{10}$$, and indeed $$\frac{1}{4} + \frac{1}{28} + \frac{1}{70} = 0.3$$. As n grows, the sum comes as close to $$\frac{1}{3}$$ as you like.
 
@@ -242,7 +242,7 @@ $$\frac{1}{(1 - x)(1 - 2x)} = \frac{A}{1 - 2x} + \frac{B}{1 - x}$$
 
 The factors are written as $$1 - px$$ here, which suits the series. The cover-up rule does not mind. The zero of $$1 - 2x$$ is $$\frac{1}{2}$$, so $$A = \frac{1}{1 - 1/2} = 2$$. The zero of $$1 - x$$ is 1, so $$B = \frac{1}{1 - 2} = -1$$. The number in front of $$x^n$$ is therefore
 
-$$2 \cdot 2^n - 1 = 2^{n+1} - 1 \qquad\text{that is}\qquad 1,\ 3,\ 7,\ 15,\ 31,\ \dots$$
+$$\begin{aligned} &2 \cdot 2^n - 1 = 2^{n+1} - 1 \\[4pt] &\text{that is}\quad 1,\ 3,\ 7,\ 15,\ 31,\ \dots \end{aligned}$$
 
 Check the third one by multiplying the two series $$(1 + x + x^2 + \dots)(1 + 2x + 4x^2 + \dots)$$: the terms with $$x^2$$ are $$4x^2 + 2x^2 + x^2 = 7x^2$$. The paper at the end of this lesson is built on this idea.
 
@@ -294,7 +294,7 @@ Now add. The term for k puts 3 into the column of $$\frac{1}{k}$$, then −6 int
 
 An inner column gets all three numbers, and they add up to 0. At the left end, the column of 1 holds only 3, and the column of $$\frac{1}{2}$$ holds $$-6 + 3 = -3$$. At the right end, the column of $$\frac{1}{n+1}$$ holds $$3 - 6 = -3$$, and the column of $$\frac{1}{n+2}$$ holds 3.
 
-$$\sum_{k=1}^{n} \frac{6}{k\,(k + 1)(k + 2)} = 3 - \frac{3}{2} - \frac{3}{n + 1} + \frac{3}{n + 2} = \frac{3}{2} - \frac{3}{(n + 1)(n + 2)}$$
+$$\begin{aligned} \sum_{k=1}^{n} \frac{6}{k\,(k + 1)(k + 2)} &= 3 - \frac{3}{2} - \frac{3}{n + 1} \\[4pt] &\quad {} + \frac{3}{n + 2} \\[4pt] &= \frac{3}{2} \\[4pt] &\quad {} - \frac{3}{(n + 1)(n + 2)} \end{aligned}$$
 
 **Close.** For $$n = 1$$ the formula gives $$\frac{3}{2} - \frac{3}{6} = 1$$. For $$n = 2$$ it gives $$\frac{3}{2} - \frac{3}{12} = \frac{5}{4}$$, which is $$1 + \frac{1}{4}$$. For $$n = 5$$ it gives $$\frac{3}{2} - \frac{3}{42} = \frac{10}{7}$$, the value under the figure. ✓ The part that is subtracted shrinks towards 0 as n grows.
 
@@ -317,7 +317,7 @@ $$f(x) = \frac{2x^3 - 3x^2 - 2x + 4}{x^3 - 2x^2 + x}$$
 
 Top and bottom both have the degree 3, so the fraction is top-heavy. The leading terms give the quotient 2. Subtract twice the bottom from the top:
 
-$$2x^3 - 3x^2 - 2x + 4 - 2\,(x^3 - 2x^2 + x) = x^2 - 4x + 4$$
+$$\begin{aligned} &2x^3 - 3x^2 - 2x + 4 - 2\,(x^3 - 2x^2 + x) \\[4pt] &\quad = x^2 - 4x + 4 \end{aligned}$$
 
 So $$f(x) = 2 + \dfrac{x^2 - 4x + 4}{x^3 - 2x^2 + x}$$.
 
@@ -375,7 +375,7 @@ Here is the plan. Work it before you open the solution.
 
 **Work.** To 8 digits,
 
-$$\frac{1}{6{,}371{,}000} = 1.5696123 \cdot 10^{-7} \qquad\qquad \frac{1}{6{,}371{,}010} = 1.5696098 \cdot 10^{-7}$$
+$$\begin{aligned} &\frac{1}{6{,}371{,}000} = 1.5696123 \cdot 10^{-7} \\[4pt] &\frac{1}{6{,}371{,}010} = 1.5696098 \cdot 10^{-7} \end{aligned}$$
 
 The difference is $$0.0000025 \cdot 10^{-7} = 2.5 \cdot 10^{-13}$$. Times $$3.98184 \cdot 10^{14}$$, that is 99.5 J.
 
@@ -385,7 +385,7 @@ The difference is $$0.0000025 \cdot 10^{-7} = 2.5 \cdot 10^{-13}$$. Times $$3.98
 
 Now the form with one fraction:
 
-$$W = \frac{g\,R\,h}{R + h} = 98.1 \cdot \frac{6{,}371{,}000}{6{,}371{,}010} = 98.1 \cdot 0.9999984 = 98.0998 \ \text{J}$$
+$$\begin{aligned} W &= \frac{g\,R\,h}{R + h} = 98.1 \cdot \frac{6{,}371{,}000}{6{,}371{,}010} \\[4pt] &= 98.1 \cdot 0.9999984 = 98.0998 \ \text{J} \end{aligned}$$
 
 Nothing is subtracted here, and no digit is lost.
 
@@ -602,7 +602,7 @@ $$\frac{2\,(k - 1)}{k\,(k + 1)} = \frac{4}{k + 1} - \frac{2}{k}$$
 
 (b) Nothing cancels here, because the two numbers are not opposite. Add each kind by itself. The pieces $$\frac{2}{k}$$ add up to $$2H_n$$. The pieces $$\frac{4}{k + 1}$$ run from $$\frac{4}{2}$$ to $$\frac{4}{n + 1}$$. That is 4 times the harmonic number, without its first term and with one term more: $$4\left(H_n - 1 + \frac{1}{n + 1}\right)$$. Together:
 
-$$\frac{C_n}{n + 1} = 4H_n - 4 + \frac{4}{n + 1} - 2H_n = 2H_n - 4 + \frac{4}{n + 1}$$
+$$\begin{aligned} \frac{C_n}{n + 1} &= 4H_n - 4 + \frac{4}{n + 1} - 2H_n \\[4pt] &= 2H_n - 4 + \frac{4}{n + 1} \end{aligned}$$
 
 Multiply by $$n + 1$$: $$C_n = 2\,(n + 1)\,H_n - 4\,(n + 1) + 4 = 2\,(n + 1)\,H_n - 4n$$.
 
@@ -644,7 +644,7 @@ So $$f(x) = \frac{x^2 - 4x}{x^2 + x - 2}$$. The zeros are the zeros of the top, 
 
 **10.** One function, three forms:
 
-$$g(x) = \frac{x^2 + 4x}{x^2 - 4} = 1 + \frac{4x + 4}{x^2 - 4} = 1 + \frac{3}{x - 2} + \frac{1}{x + 2}$$
+$$\begin{aligned} g(x) &= \frac{x^2 + 4x}{x^2 - 4} \\[4pt] &= 1 + \frac{4x + 4}{x^2 - 4} \\[4pt] &= 1 + \frac{3}{x - 2} + \frac{1}{x + 2} \end{aligned}$$
 
 For each question, say which form answers it fastest, and answer it.
 
@@ -808,7 +808,7 @@ His second example asks:
 
 (a) $$(1 - 5z + 6z^2)(c_0 + c_1 z + c_2 z^2 + \dots) = 1 - z$$. The constant terms: $$c_0 = 1$$. The terms with z: $$c_1 - 5c_0 = -1$$, so $$c_1 = 4$$. From $$z^2$$ on the right side has nothing, so $$c_n - 5c_{n-1} + 6c_{n-2} = 0$$. That is the rule: $$c_n = 5c_{n-1} - 6c_{n-2}$$. It is read off the bottom, as Euler says. The numbers:
 
-$$1, \quad 4, \quad 5 \cdot 4 - 6 \cdot 1 = 14, \quad 5 \cdot 14 - 6 \cdot 4 = 46, \quad 146, \quad 454$$
+$$\begin{aligned} &1, \quad 4, \quad 5 \cdot 4 - 6 \cdot 1 = 14, \\[4pt] &5 \cdot 14 - 6 \cdot 4 = 46, \quad 146, \quad 454 \end{aligned}$$
 
 (b) $$1 - 5z + 6z^2 = (1 - 2z)(1 - 3z)$$. The form is $$\frac{A}{1 - 2z} + \frac{B}{1 - 3z}$$. Cover $$1 - 2z$$ and put in its zero $$\frac{1}{2}$$: $$A = \frac{1 - 1/2}{1 - 3/2} = -1$$. Cover $$1 - 3z$$ and put in $$\frac{1}{3}$$: $$B = \frac{1 - 1/3}{1 - 2/3} = 2$$.
 

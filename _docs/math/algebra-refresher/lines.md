@@ -120,7 +120,7 @@ How far apart are $$(1, 2)$$ and $$(5, 5)$$? Draw the run and the rise between t
 
 {% include figure.html name="lines-distance" caption="Run 4, rise 3. The direct distance is the long side of a right-angled triangle." %}
 
-$$d = \sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2} = \sqrt{4^2 + 3^2} = \sqrt{25} = 5$$
+$$\begin{aligned} d &= \sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2} = \sqrt{4^2 + 3^2} \\[4pt] &= \sqrt{25} = 5 \end{aligned}$$
 
 The **midpoint** is simpler still. Halfway between two points is halfway in x and halfway in y, so average the coordinates:
 
@@ -140,7 +140,7 @@ $$\frac{y - y_1}{x - x_1} = m \quad\text{so}\quad y - y_1 = m(x - x_1)$$
 
 **Perpendicular slopes.** Take a line through the origin with a slope triangle of run a and rise b, so its slope is $$\frac{b}{a}$$ (neither a nor b is 0). Its tip is at $$(a, b)$$. Turn the whole picture a quarter turn to the left. The tip moves to $$(-b, a)$$: what was the run now points up, and what was the rise now points left. The turned line has rise a over run −b:
 
-$$m_2 = \frac{a}{-b} = -\frac{a}{b} \quad\text{and}\quad m_1 \times m_2 = \frac{b}{a} \times \left(-\frac{a}{b}\right) = -1$$
+$$\begin{aligned} &m_2 = \frac{a}{-b} = -\frac{a}{b} \\[4pt] &\text{and}\quad m_1 \times m_2 = \frac{b}{a} \times \left(-\frac{a}{b}\right) = -1 \end{aligned}$$
 
 It works in reverse as well. For a slope m that is not 0, only one number multiplies it to −1, and the perpendicular line has exactly that slope. So two lines whose slopes multiply to −1 are perpendicular.
 
@@ -317,7 +317,7 @@ Slope: $$\dfrac{-2 - 4}{3 - (-1)} = \dfrac{-6}{4} = -\dfrac{3}{2}$$.
 
 With the point $$(-1, 4)$$:
 
-$$y - 4 = -\tfrac{3}{2}(x + 1) \quad\text{so}\quad y = -\tfrac{3}{2}x - \tfrac{3}{2} + 4 = -\tfrac{3}{2}x + \tfrac{5}{2}$$
+$$\begin{aligned} &y - 4 = -\tfrac{3}{2}(x + 1) \\[4pt] &\text{so}\quad y = -\tfrac{3}{2}x - \tfrac{3}{2} + 4 = -\tfrac{3}{2}x + \tfrac{5}{2} \end{aligned}$$
 
 y-intercept: $$\frac{5}{2}$$. x-intercept: $$0 = -\frac{3}{2}x + \frac{5}{2}$$ gives $$x = \frac{5}{2} \div \frac{3}{2} = \frac{5}{3}$$.
 
@@ -401,7 +401,7 @@ With the point $$(600, 14)$$: $$T = 14 - 0.0065\,(h - 600)$$.
 
 **Work.** Time t in years, value V. The points are $$(0, 48000)$$ and $$(4, 30000)$$.
 
-$$m = \frac{30000 - 48000}{4 - 0} = -4500 \qquad V = 48000 - 4500\,t$$
+$$\begin{aligned} &m = \frac{30000 - 48000}{4 - 0} = -4500 \\[4pt] &V = 48000 - 4500\,t \end{aligned}$$
 
 This time the intercept is given directly: the value at t = 0.
 
@@ -481,7 +481,7 @@ Phone B: 10, 9, 8.1. The drops shrink. Not a line.
 
 **(b)** Phone A loses 12 points in 30 minutes, which is 0.4 per minute: $$L = 100 - 0.4t$$.
 
-$$50 = 100 - 0.4t \quad\text{gives}\quad t = 125 \qquad 0 = 100 - 0.4t \quad\text{gives}\quad t = 250$$
+$$\begin{aligned} &50 = 100 - 0.4t \quad\text{gives}\quad t = 125 \\[4pt] &0 = 100 - 0.4t \quad\text{gives}\quad t = 250 \end{aligned}$$
 
 **(c)** Phone B's level is *multiplied* by the same number in every step: $$90 \div 100 = 0.9$$, $$81 \div 90 = 0.9$$, $$72.9 \div 81 = 0.9$$. It loses a fixed *fraction* of what is left, where phone A loses a fixed *amount*. That is the other great pattern of change, and it has its own stage in this track: Stage 4, on exponentials. A line through B's first two points would say "empty after 300 minutes", and it would be wrong.
 
@@ -502,7 +502,7 @@ $$50 = 100 - 0.4t \quad\text{gives}\quad t = 125 \qquad 0 = 100 - 0.4t \quad\tex
 
 On top, the subtraction runs from the second point to the first, $$5 - (-3)$$. At the bottom it runs from the first to the second, $$6 - 2$$. The order must be the same in both:
 
-$$m = \frac{-3 - 5}{6 - 2} = \frac{-8}{4} = -2 \qquad y - 5 = -2(x - 2) \quad\text{so}\quad y = -2x + 9$$
+$$\begin{aligned} &m = \frac{-3 - 5}{6 - 2} = \frac{-8}{4} = -2 \\[4pt] &y - 5 = -2(x - 2) \quad\text{so}\quad y = -2x + 9 \end{aligned}$$
 
 **The glance.** From x = 2 to x = 6 the y-value goes *down*, from 5 to −3. A rising line with slope 2 cannot do that.
 
@@ -519,13 +519,13 @@ $$m = \frac{-3 - 5}{6 - 2} = \frac{-8}{4} = -2 \qquad y - 5 = -2(x - 2) \quad\te
 
 **(a)** The slopes of the three sides:
 
-$$AB:\ \frac{4 - 1}{7 - 1} = \frac{1}{2} \qquad BC:\ \frac{8 - 4}{5 - 7} = -2 \qquad AC:\ \frac{8 - 1}{5 - 1} = \frac{7}{4}$$
+$$\begin{aligned} &AB:\ \frac{4 - 1}{7 - 1} = \frac{1}{2} \\[4pt] &BC:\ \frac{8 - 4}{5 - 7} = -2 \\[4pt] &AC:\ \frac{8 - 1}{5 - 1} = \frac{7}{4} \end{aligned}$$
 
 $$\tfrac{1}{2} \times (-2) = -1$$, so AB and BC are perpendicular. They meet at B: the right angle is at B.
 
 **(b)** The squares of the lengths:
 
-$$AB^2 = 6^2 + 3^2 = 45 \qquad BC^2 = 2^2 + 4^2 = 20 \qquad AC^2 = 4^2 + 7^2 = 65$$
+$$\begin{aligned} &AB^2 = 6^2 + 3^2 = 45 \\[4pt] &BC^2 = 2^2 + 4^2 = 20 \\[4pt] &AC^2 = 4^2 + 7^2 = 65 \end{aligned}$$
 
 $$45 + 20 = 65$$. The theorem of Pythagoras also works in reverse: if the squares of two sides add up to the square of the third, the angle between those two is a right angle. That is a second theorem, and [Stage 2](/math/reading-and-reasoning/) explains why the two must be kept apart. So the right angle is opposite AC, which is at B. Both methods agree.
 

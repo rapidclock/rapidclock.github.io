@@ -1,7 +1,7 @@
 ---
 title: "Regression"
 description: "A house gets a warm coat, and the gas bill falls by only five per cent. Was the money wasted? The winter was colder, so you must compare lines and not means. You learn what the slope of a line through scattered points really says, how wrong it may be, and which part of the scatter a line explains. You learn where a line may be used and where not, and why the worst places nearly always get better by themselves. In the paper you read the table of 928 heights that gave the whole subject its strange name."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

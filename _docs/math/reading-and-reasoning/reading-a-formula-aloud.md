@@ -290,7 +290,7 @@ $$x_1 = \frac{1}{2}\left(3 + \frac{10}{3}\right) = \frac{1}{2} \times \frac{19}{
 
 With $$k = 1$$ the line reads $$x_2 = \frac{1}{2}\left(x_1 + \frac{a}{x_1}\right)$$, and $$\frac{10}{x_1} = 10 \times \frac{6}{19} = \frac{60}{19}$$.
 
-$$x_2 = \frac{1}{2}\left(\frac{19}{6} + \frac{60}{19}\right) = \frac{1}{2} \times \frac{361 + 360}{114} = \frac{721}{228} \approx 3.16228$$
+$$\begin{aligned} x_2 &= \frac{1}{2}\left(\frac{19}{6} + \frac{60}{19}\right) = \frac{1}{2} \times \frac{361 + 360}{114} \\[4pt] &= \frac{721}{228} \approx 3.16228 \end{aligned}$$
 
 </details>
 
@@ -320,7 +320,7 @@ Neither book's "where" clause is in front of you. Here is the plan. Work it befo
 
 **Work.** Solve $$PV = NkT$$ for N by dividing both sides by kT.
 
-$$N = \frac{PV}{kT} = \frac{101{,}325 \times 0.001}{1.381 \times 10^{-23} \times 293} = \frac{101.325}{4.046 \times 10^{-21}} \approx 2.50 \times 10^{22}$$
+$$\begin{aligned} N &= \frac{PV}{kT} = \frac{101{,}325 \times 0.001}{1.381 \times 10^{-23} \times 293} \\[4pt] &= \frac{101.325}{4.046 \times 10^{-21}} \approx 2.50 \times 10^{22} \end{aligned}$$
 
 **Close.** *Second route:* book A. $$n = \frac{PV}{RT} = \frac{101.325}{8.314 \times 293} = \frac{101.325}{2436} \approx 0.0416$$ mol, and $$0.0416 \times 6.022 \times 10^{23} \approx 2.50 \times 10^{22}$$. The same. *Units:* joules divided by joules is a pure number, as a count must be.
 
@@ -487,7 +487,7 @@ $$\bar{x}_w = \frac{1208}{16} = 75.5$$
 
 **7.** A much cited paper on language models sets the step size of its training by this line:
 
-$$lrate = d_{\text{model}}^{-0.5} \cdot \min\left(step\_num^{-0.5},\ step\_num \cdot warmup\_steps^{-1.5}\right)$$
+$$\begin{aligned} &lrate = d_{\text{model}}^{-0.5} \cdot \min\big(step\_num^{-0.5}, \\[4pt] &\qquad step\_num \cdot warmup\_steps^{-1.5}\big) \end{aligned}$$
 
 with $$d_{\text{model}} = 512$$ and $$warmup\_steps = 4000$$. (Vaswani and others, *Attention Is All You Need*, 2017.) (a) Which marks are names and which calculate? (b) Compute $$lrate$$ at step 1,000, at step 4,000 and at step 16,000. (c) Describe in one sentence what the line does.
 
@@ -523,9 +523,9 @@ The first entry is $$step\_num^{-0.5}$$ and the second is $$step\_num \cdot 4000
 
 (b) $$B_1 = 1.004 \times 12{,}000 - 250 = 12{,}048 - 250 = 11{,}798$$
 
-$$B_2 = 1.004 \times 11{,}798 - 250 = 11{,}845.19 - 250 = 11{,}595.19$$
+$$\begin{aligned} B_2 &= 1.004 \times 11{,}798 - 250 \\[4pt] &= 11{,}845.19 - 250 \\[4pt] &= 11{,}595.19 \end{aligned}$$
 
-$$B_3 = 1.004 \times 11{,}595.19 - 250 = 11{,}641.57 - 250 = 11{,}391.57$$
+$$\begin{aligned} B_3 &= 1.004 \times 11{,}595.19 - 250 \\[4pt] &= 11{,}641.57 - 250 \\[4pt] &= 11{,}391.57 \end{aligned}$$
 
 (c) The balance stays the same if the payment equals the interest: $$0.004 \times 12{,}000 = 48$$ a month.
 
@@ -588,7 +588,7 @@ A student computes it for 3, 4 and 5: "The sum is 12. Squared, that is 144. Divi
 
 The student squared the sum. The line squares each number and then adds: the power sits on $$x_i$$, inside the reach of the sum sign.
 
-$$\sum_{i=1}^{3} x_i^2 = 9 + 16 + 25 = 50, \qquad x_{\text{rms}} = \sqrt{\frac{50}{3}} = \sqrt{16.67} \approx 4.08$$
+$$\begin{aligned} &\sum_{i=1}^{3} x_i^2 = 9 + 16 + 25 = 50, \\[4pt] &x_{\text{rms}} = \sqrt{\frac{50}{3}} = \sqrt{16.67} \approx 4.08 \end{aligned}$$
 
 **Check.** *Size:* the name says "mean". A mean of numbers between 3 and 5 lies between 3 and 5. The student's 6.93 is larger than every one of the numbers, and that alone shows it is wrong. 4.08 fits.
 
@@ -636,7 +636,7 @@ So only reading A can be right.
 
 ## In a paper
 
-> $$m_t \leftarrow \beta_1 \cdot m_{t-1} + (1 - \beta_1) \cdot g_t \qquad\qquad \hat{m}_t \leftarrow m_t / (1 - \beta_1^t)$$
+> $$\begin{aligned} &m_t \leftarrow \beta_1 \cdot m_{t-1} + (1 - \beta_1) \cdot g_t \\[4pt] &\hat{m}_t \leftarrow m_t / (1 - \beta_1^t) \end{aligned}$$
 
 Source: D. P. Kingma and J. Ba, *Adam: A Method for Stochastic Optimization*, 2015, two lines of Algorithm 1. Adam is the method by which most of today's neural networks are trained. The paper adds: "Good default settings for the tested machine learning problems are α = 0.001, β1 = 0.9, β2 = 0.999 and ϵ = 10⁻⁸."
 

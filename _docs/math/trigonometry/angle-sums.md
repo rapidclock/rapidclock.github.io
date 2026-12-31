@@ -1,7 +1,7 @@
 ---
 title: "Angle Sums and What Follows from Them"
 description: "The sine of a sum is not the sum of the sines. A photo editor turns twelve million pixels by 30° without finding the angle of a single one, and the rule it uses is the pair of formulas for sin(α + β) and cos(α + β). You get them from a sheet of graph paper that is turned, prove them from the length of a chord, and then draw out of them, one line each, the tangent of a sum, the double-angle and half-angle formulas, the square of a wave and the product of two waves."
-level: Beginner
+level: Intermediate
 time: 130 min
 math: true
 prereqs:
@@ -92,9 +92,9 @@ Two things make them easy to hold.
 
 Try them on angles whose values you know from lesson 6.3. 75° is 45° + 30°:
 
-$$\sin 75° = \frac{\sqrt2}{2}\cdot\frac{\sqrt3}{2} + \frac{\sqrt2}{2}\cdot\frac12 = \frac{\sqrt6 + \sqrt2}{4} = 0.9659$$
+$$\begin{aligned} \sin 75° &= \frac{\sqrt2}{2}\cdot\frac{\sqrt3}{2} + \frac{\sqrt2}{2}\cdot\frac12 \\[4pt] &= \frac{\sqrt6 + \sqrt2}{4} \\[4pt] &= 0.9659 \end{aligned}$$
 
-$$\cos 75° = \frac{\sqrt2}{2}\cdot\frac{\sqrt3}{2} - \frac{\sqrt2}{2}\cdot\frac12 = \frac{\sqrt6 - \sqrt2}{4} = 0.2588$$
+$$\begin{aligned} \cos 75° &= \frac{\sqrt2}{2}\cdot\frac{\sqrt3}{2} - \frac{\sqrt2}{2}\cdot\frac12 \\[4pt] &= \frac{\sqrt6 - \sqrt2}{4} \\[4pt] &= 0.2588 \end{aligned}$$
 
 A calculator agrees, and the squares of the two add up as they must: $$0.9330 + 0.0670 = 1$$.
 
@@ -125,7 +125,7 @@ The first line is the one that problem 13 of lesson 6.3 found from the length of
 
 The signs of the four formulas are easy to mix up, and there is a test that takes five seconds. **Set β equal to α.** The left sides become $$\cos 0° = 1$$ and $$\sin 0° = 0$$. The right sides become
 
-$$\cos^2\alpha + \sin^2\alpha = 1 \qquad \sin\alpha\cos\alpha - \cos\alpha\sin\alpha = 0$$
+$$\begin{aligned} &\cos^2\alpha + \sin^2\alpha = 1 \\[4pt] &\sin\alpha\cos\alpha - \cos\alpha\sin\alpha = 0 \end{aligned}$$
 
 Both are right. With the wrong sign the cosine line would read $$\cos^2\alpha - \sin^2\alpha$$, and that is not 1 for most angles.
 
@@ -139,7 +139,7 @@ That is the quarter-turn identity. With 180° you get the half turn, and with α
 
 Divide the sine of a sum by the cosine of a sum. Then divide the top and the bottom by $$\cos\alpha\cos\beta$$:
 
-$$\tan(\alpha + \beta) = \frac{\sin\alpha\cos\beta + \cos\alpha\sin\beta}{\cos\alpha\cos\beta - \sin\alpha\sin\beta} = \frac{\tan\alpha + \tan\beta}{1 - \tan\alpha\tan\beta}$$
+$$\begin{aligned} \tan(\alpha + \beta) &= \frac{\sin\alpha\cos\beta + \cos\alpha\sin\beta}{\cos\alpha\cos\beta - \sin\alpha\sin\beta} \\[4pt] &= \frac{\tan\alpha + \tan\beta}{1 - \tan\alpha\tan\beta} \end{aligned}$$
 
 With −β for β, and because the tangent is odd:
 
@@ -153,7 +153,7 @@ By lesson 6.5 a tangent is a slope: a line that rises at the angle α has the sl
 
 A roof has the slope $$\tfrac34$$. A dormer, a small roof built out of it, has the slope $$\tfrac{5}{12}$$. The carpenter needs the angle φ between the two, to cut the boards where they meet:
 
-$$\tan\varphi = \frac{\frac34 - \frac{5}{12}}{1 + \frac34 \cdot \frac{5}{12}} = \frac{\frac13}{\frac{21}{16}} = \frac{16}{63} = 0.2540 \qquad \varphi = 14.25°$$
+$$\begin{aligned} &\tan\varphi = \frac{\frac34 - \frac{5}{12}}{1 + \frac34 \cdot \frac{5}{12}} = \frac{\frac13}{\frac{21}{16}} = \frac{16}{63} = 0.2540 \\[4pt] &\varphi = 14.25° \end{aligned}$$
 
 The long way agrees: the two roofs rise at $$\arctan\tfrac34 = 36.87°$$ and $$\arctan\tfrac{5}{12} = 22.62°$$, and the difference is 14.25°.
 
@@ -183,13 +183,13 @@ Step 1 of lesson 6.7 showed that $$\sin 2\theta$$ is not $$2\sin\theta$$. Now yo
 
 With $$\sin^2\alpha + \cos^2\alpha = 1$$ the cosine line can be written with the cosine alone or with the sine alone. All three forms are in use:
 
-$$\cos 2\alpha = \cos^2\alpha - \sin^2\alpha = 2\cos^2\alpha - 1 = 1 - 2\sin^2\alpha$$
+$$\begin{aligned} \cos 2\alpha &= \cos^2\alpha - \sin^2\alpha \\[4pt] &= 2\cos^2\alpha - 1 \\[4pt] &= 1 - 2\sin^2\alpha \end{aligned}$$
 
 The tangent of a sum gives $$\tan 2\alpha = \dfrac{2\tan\alpha}{1 - \tan^2\alpha}$$ in the same way.
 
 **Where the 2θ of the fountain came from.** Lesson 6.6 took a formula on trust: water that leaves a nozzle at the speed v and the angle θ comes down at the distance $$R = v^2\sin 2\theta / g$$. Here is where its double angle comes from. The water moves forward at the speed $$v\cos\theta$$, and it stays in the air for the time $$2v\sin\theta / g$$. That time comes from the laws of falling, which the calculus stages derive. The distance is speed times time:
 
-$$R = v\cos\theta \cdot \frac{2v\sin\theta}{g} = \frac{v^2}{g} \cdot 2\sin\theta\cos\theta = \frac{v^2}{g}\sin 2\theta$$
+$$\begin{aligned} R &= v\cos\theta \cdot \frac{2v\sin\theta}{g} \\[4pt] &= \frac{v^2}{g} \cdot 2\sin\theta\cos\theta \\[4pt] &= \frac{v^2}{g}\sin 2\theta \end{aligned}$$
 
 In the product form two wishes pull against each other. A flat jet is fast forward and short in the air. A steep jet is long in the air and slow forward. The table shows the tug of war for v = 12 m/s.
 
@@ -251,7 +251,7 @@ A test with numbers: $$\cos 50° \cos 10° = 0.6428 \cdot 0.9848 = 0.6330$$, and
 
 The meaning shows when the two angles are waves. Take a wave of 5 Hz and a wave of 3 Hz, with t in seconds, and multiply them:
 
-$$\cos(2\pi \cdot 5t)\,\cos(2\pi \cdot 3t) = \tfrac12\cos(2\pi \cdot 2t) + \tfrac12\cos(2\pi \cdot 8t)$$
+$$\begin{aligned} &\cos(2\pi \cdot 5t)\,\cos(2\pi \cdot 3t) \\[4pt] &\quad = \tfrac12\cos(2\pi \cdot 2t) + \tfrac12\cos(2\pi \cdot 8t) \end{aligned}$$
 
 The product is a wave of 2 Hz plus a wave of 8 Hz. Those are the difference and the sum of the two frequencies. Nothing is left at 5 Hz or at 3 Hz. **Multiplying two waves moves their frequencies.** Every radio and every phone uses this to carry a signal from one frequency to another, and Example 2 shows how.
 
@@ -287,7 +287,7 @@ $$\begin{aligned} d^2 &= (\cos\alpha - \cos\beta)^2 + (\sin\alpha - \sin\beta)^2
 
 Now turn the picture by −β. B goes to the angle 0°, which is the point $$(1, 0)$$, and A goes to the angle α − β. The chord is as long as before:
 
-$$d^2 = (\cos(\alpha - \beta) - 1)^2 + \sin^2(\alpha - \beta) = 2 - 2\cos(\alpha - \beta)$$
+$$\begin{aligned} d^2 &= (\cos(\alpha - \beta) - 1)^2 + \sin^2(\alpha - \beta) \\[4pt] &= 2 - 2\cos(\alpha - \beta) \end{aligned}$$
 
 The two right sides are the same $$d^2$$, so
 
@@ -297,7 +297,7 @@ No step asked where the two angles lie. The formula holds for all angles.
 
 **The other three.** Put −β for β, and the even cosine and the odd sine give $$\cos(\alpha + \beta)$$. For the sine, use the complement rule of lesson 6.7, $$\sin x = \cos(90° - x)$$:
 
-$$\begin{aligned} \sin(\alpha + \beta) &= \cos((90° - \alpha) - \beta) \\[4pt] &= \cos(90° - \alpha)\cos\beta + \sin(90° - \alpha)\sin\beta \\[4pt] &= \sin\alpha\cos\beta + \cos\alpha\sin\beta \end{aligned}$$
+$$\begin{aligned} \sin(\alpha + \beta) &= \cos((90° - \alpha) - \beta) \\[4pt] &= \cos(90° - \alpha)\cos\beta \\[4pt] &\quad {} + \sin(90° - \alpha)\sin\beta \\[4pt] &= \sin\alpha\cos\beta + \cos\alpha\sin\beta \end{aligned}$$
 
 Put −β for β once more, and you have $$\sin(\alpha - \beta)$$.
 
@@ -369,7 +369,7 @@ An FM station sends on 98.5 MHz. At such a high frequency a radio cannot cut one
 
 **Work.** (a)
 
-$$\cos(2\pi \cdot 98.5\,t)\cos(2\pi \cdot 109.2\,t) = \tfrac12\cos(2\pi \cdot 10.7\,t) + \tfrac12\cos(2\pi \cdot 207.7\,t)$$
+$$\begin{aligned} &\cos(2\pi \cdot 98.5\,t)\cos(2\pi \cdot 109.2\,t) \\[4pt] &\quad = \tfrac12\cos(2\pi \cdot 10.7\,t) + \tfrac12\cos(2\pi \cdot 207.7\,t) \end{aligned}$$
 
 The difference is $$109.2 - 98.5 = 10.7$$ MHz, and the sum is 207.7 MHz. The filter lets the wave of 10.7 MHz through and stops the other. The station has moved from 98.5 MHz to 10.7 MHz, with everything that it carries.
 
@@ -466,15 +466,15 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (a) 15° is 45° − 30°:
 
-$$\sin(45° - 30°) = \frac{\sqrt2}{2}\cdot\frac{\sqrt3}{2} - \frac{\sqrt2}{2}\cdot\frac12 = \frac{\sqrt6 - \sqrt2}{4} = 0.2588$$
+$$\begin{aligned} \sin(45° - 30°) &= \frac{\sqrt2}{2}\cdot\frac{\sqrt3}{2} - \frac{\sqrt2}{2}\cdot\frac12 \\[4pt] &= \frac{\sqrt6 - \sqrt2}{4} \\[4pt] &= 0.2588 \end{aligned}$$
 
 (b) 105° is 60° + 45°:
 
-$$\cos(60° + 45°) = \frac12\cdot\frac{\sqrt2}{2} - \frac{\sqrt3}{2}\cdot\frac{\sqrt2}{2} = \frac{\sqrt2 - \sqrt6}{4} = -0.2588$$
+$$\begin{aligned} \cos(60° + 45°) &= \frac12\cdot\frac{\sqrt2}{2} - \frac{\sqrt3}{2}\cdot\frac{\sqrt2}{2} \\[4pt] &= \frac{\sqrt2 - \sqrt6}{4} \\[4pt] &= -0.2588 \end{aligned}$$
 
 (c) With $$\tan 30° = \tfrac{1}{\sqrt3}$$, and then with $$\sqrt3 + 1$$ times top and bottom:
 
-$$\tan(45° + 30°) = \frac{1 + \frac{1}{\sqrt3}}{1 - \frac{1}{\sqrt3}} = \frac{\sqrt3 + 1}{\sqrt3 - 1} = \frac{(\sqrt3 + 1)^2}{2} = 2 + \sqrt3 = 3.732$$
+$$\begin{aligned} \tan(45° + 30°) &= \frac{1 + \frac{1}{\sqrt3}}{1 - \frac{1}{\sqrt3}} = \frac{\sqrt3 + 1}{\sqrt3 - 1} \\[4pt] &= \frac{(\sqrt3 + 1)^2}{2} = 2 + \sqrt3 \\[4pt] &= 3.732 \end{aligned}$$
 
 (d) 195° is 180° + 15°, and a half turn changes the sign: $$-\sin 15° = \tfrac{\sqrt2 - \sqrt6}{4} = -0.2588$$.
 
@@ -482,7 +482,7 @@ $$\tan(45° + 30°) = \frac{1 + \frac{1}{\sqrt3}}{1 - \frac{1}{\sqrt3}} = \frac{
 
 (f) As in (c), with the signs changed:
 
-$$\tan(45° - 30°) = \frac{\sqrt3 - 1}{\sqrt3 + 1} = \frac{(\sqrt3 - 1)^2}{2} = 2 - \sqrt3 = 0.2679$$
+$$\begin{aligned} \tan(45° - 30°) &= \frac{\sqrt3 - 1}{\sqrt3 + 1} = \frac{(\sqrt3 - 1)^2}{2} \\[4pt] &= 2 - \sqrt3 = 0.2679 \end{aligned}$$
 
 **Check.** 75° and 15° are complements, so their tangents must be reciprocals: $$(2 + \sqrt3)(2 - \sqrt3) = 4 - 3 = 1$$. The answers to (b), (d) and (e) are equal, and they should be: the three angles have the same reference angle as 75° or its complement, and each lies where its function is negative.
 
@@ -512,7 +512,7 @@ The sine is positive and the cosine negative: the second quadrant.
 
 (c) Only the signs in the middle change.
 
-$$\sin(\alpha - \beta) = \tfrac{-40 - 180}{221} = -\tfrac{220}{221} \qquad \cos(\alpha - \beta) = \tfrac{-96 + 75}{221} = -\tfrac{21}{221}$$
+$$\begin{aligned} &\sin(\alpha - \beta) = \tfrac{-40 - 180}{221} = -\tfrac{220}{221} \\[4pt] &\cos(\alpha - \beta) = \tfrac{-96 + 75}{221} = -\tfrac{21}{221} \end{aligned}$$
 
 Both are negative: the third quadrant.
 
@@ -549,7 +549,7 @@ That is $$\tfrac{140}{221}$$ divided by $$-\tfrac{171}{221}$$, as it must be.
 
 (e) Write c for $$\cos\theta$$ and s for $$\sin\theta$$.
 
-$$\begin{aligned} \cos 3\theta &= \cos 2\theta\cos\theta - \sin 2\theta\sin\theta = (2c^2 - 1)\,c - 2sc \cdot s \\[4pt] &= 2c^3 - c - 2c\,(1 - c^2) = 4c^3 - 3c \end{aligned}$$
+$$\begin{aligned} \cos 3\theta &= \cos 2\theta\cos\theta - \sin 2\theta\sin\theta \\[4pt] &= (2c^2 - 1)\,c - 2sc \cdot s \\[4pt] &= 2c^3 - c - 2c\,(1 - c^2) = 4c^3 - 3c \end{aligned}$$
 
 With c = −0.96: $$4 \cdot (-0.884736) + 2.88 = -0.6589$$.
 
@@ -576,7 +576,7 @@ $$\begin{aligned} \sin 22.5° &= \sqrt{\frac{1 - \frac{\sqrt2}{2}}{2}} = \frac{\
 
 The tangent needs no root in a root:
 
-$$\tan 22.5° = \frac{\sin 45°}{1 + \cos 45°} = \frac{\frac{\sqrt2}{2}}{1 + \frac{\sqrt2}{2}} = \frac{\sqrt2}{2 + \sqrt2} = \sqrt2 - 1 = 0.4142$$
+$$\begin{aligned} \tan 22.5° &= \frac{\sin 45°}{1 + \cos 45°} = \frac{\frac{\sqrt2}{2}}{1 + \frac{\sqrt2}{2}} \\[4pt] &= \frac{\sqrt2}{2 + \sqrt2} = \sqrt2 - 1 = 0.4142 \end{aligned}$$
 
 The last step multiplies the top and the bottom by $$2 - \sqrt2$$.
 
@@ -588,7 +588,7 @@ The last step multiplies the top and the bottom by $$2 - \sqrt2$$.
 
 (e) Square the lowered power, and lower the new square as well:
 
-$$\begin{aligned} \sin^4 x &= \tfrac14(1 - \cos 2x)^2 = \tfrac14\left(1 - 2\cos 2x + \tfrac12(1 + \cos 4x)\right) \\[4pt] &= \tfrac38 - \tfrac12\cos 2x + \tfrac18\cos 4x \end{aligned}$$
+$$\begin{aligned} &\sin^4 x = \tfrac14(1 - \cos 2x)^2 \\[4pt] &\quad = \tfrac14\left(1 - 2\cos 2x + \tfrac12(1 + \cos 4x)\right) \\[4pt] &\quad = \tfrac38 - \tfrac12\cos 2x + \tfrac18\cos 4x \end{aligned}$$
 
 The two waves average to 0, so the average is $$\tfrac38$$.
 
@@ -643,11 +643,11 @@ The two waves average to 0, so the average is $$\tfrac38$$.
 
 (a) With $$\cos 30° = 0.8660$$ and $$\sin 30° = 0.5$$. The café:
 
-$$\begin{aligned} x' &= 250 \cdot 0.8660 - 600 \cdot 0.5 = 216.5 - 300 = -83.5 \\[4pt] y' &= 250 \cdot 0.5 + 600 \cdot 0.8660 = 125 + 519.6 = 644.6 \end{aligned}$$
+$$\begin{aligned} x' &= 250 \cdot 0.8660 - 600 \cdot 0.5 \\[4pt] &= 216.5 - 300 = -83.5 \\[4pt] y' &= 250 \cdot 0.5 + 600 \cdot 0.8660 \\[4pt] &= 125 + 519.6 = 644.6 \end{aligned}$$
 
 The station:
 
-$$\begin{aligned} x' &= -400 \cdot 0.8660 - 300 \cdot 0.5 = -346.4 - 150 = -496.4 \\[4pt] y' &= -400 \cdot 0.5 + 300 \cdot 0.8660 = -200 + 259.8 = 59.8 \end{aligned}$$
+$$\begin{aligned} x' &= -400 \cdot 0.8660 - 300 \cdot 0.5 \\[4pt] &= -346.4 - 150 = -496.4 \\[4pt] y' &= -400 \cdot 0.5 + 300 \cdot 0.8660 \\[4pt] &= -200 + 259.8 = 59.8 \end{aligned}$$
 
 (b) The café was at $$\sqrt{250^2 + 600^2} = 650$$ m, and it is at $$\sqrt{83.5^2 + 644.6^2} = \sqrt{422481} = 650.0$$ m. The station was at 500 m, and it is at $$\sqrt{496.4^2 + 59.8^2} = \sqrt{249989} = 500.0$$ m.
 
@@ -655,11 +655,11 @@ $$\begin{aligned} x' &= -400 \cdot 0.8660 - 300 \cdot 0.5 = -346.4 - 150 = -496.
 
 (d) With $$\cos 20° = 0.9397$$ and $$\sin 20° = 0.3420$$:
 
-$$\begin{aligned} x'' &= -83.5 \cdot 0.9397 - 644.6 \cdot 0.3420 = -78.46 - 220.45 = -298.9 \\[4pt] y'' &= -83.5 \cdot 0.3420 + 644.6 \cdot 0.9397 = -28.56 + 605.73 = 577.2 \end{aligned}$$
+$$\begin{aligned} x'' &= -83.5 \cdot 0.9397 - 644.6 \cdot 0.3420 \\[4pt] &= -78.46 - 220.45 = -298.9 \\[4pt] y'' &= -83.5 \cdot 0.3420 + 644.6 \cdot 0.9397 \\[4pt] &= -28.56 + 605.73 = 577.2 \end{aligned}$$
 
 One turn by 50°, with $$\cos 50° = 0.6428$$ and $$\sin 50° = 0.7660$$:
 
-$$\begin{aligned} x'' &= 250 \cdot 0.6428 - 600 \cdot 0.7660 = 160.7 - 459.6 = -298.9 \\[4pt] y'' &= 250 \cdot 0.7660 + 600 \cdot 0.6428 = 191.5 + 385.7 = 577.2 \end{aligned}$$
+$$\begin{aligned} x'' &= 250 \cdot 0.6428 - 600 \cdot 0.7660 \\[4pt] &= 160.7 - 459.6 = -298.9 \\[4pt] y'' &= 250 \cdot 0.7660 + 600 \cdot 0.6428 \\[4pt] &= 191.5 + 385.7 = 577.2 \end{aligned}$$
 
 The same point. Two turns, one after the other, are one turn by the sum of the angles. That is the sum formula seen from the other side.
 
@@ -685,11 +685,11 @@ The same point. Two turns, one after the other, are one turn by the sum of the a
 
 (a) The elbow is at $$(0.50\cos 40°, 0.50\sin 40°) = (0.3830, 0.3214)$$. From there the forearm goes on in the direction 70°:
 
-$$\begin{aligned} x &= 0.3830 + 0.40\cos 70° = 0.3830 + 0.1368 = 0.5198 \\[4pt] y &= 0.3214 + 0.40\sin 70° = 0.3214 + 0.3759 = 0.6973 \end{aligned}$$
+$$\begin{aligned} x &= 0.3830 + 0.40\cos 70° \\[4pt] &= 0.3830 + 0.1368 = 0.5198 \\[4pt] y &= 0.3214 + 0.40\sin 70° \\[4pt] &= 0.3214 + 0.3759 = 0.6973 \end{aligned}$$
 
 (b) By the sum formulas:
 
-$$\begin{aligned} \cos(\alpha + \beta) &= c_1 c_2 - s_1 s_2 = 0.6634 - 0.3214 = 0.3420 \\[4pt] \sin(\alpha + \beta) &= s_1 c_2 + c_1 s_2 = 0.5567 + 0.3830 = 0.9397 \end{aligned}$$
+$$\begin{aligned} \cos(\alpha + \beta) &= c_1 c_2 - s_1 s_2 \\[4pt] &= 0.6634 - 0.3214 = 0.3420 \\[4pt] \sin(\alpha + \beta) &= s_1 c_2 + c_1 s_2 \\[4pt] &= 0.5567 + 0.3830 = 0.9397 \end{aligned}$$
 
 Those are cos 70° and sin 70°.
 
@@ -699,7 +699,7 @@ $$2 \cdot 0.50 \cdot 0.40\,[\cos\alpha\cos(\alpha + \beta) + \sin\alpha\sin(\alp
 
 The bracket is the cosine of a difference, read from right to left: $$\cos((\alpha + \beta) - \alpha) = \cos\beta$$. So
 
-$$r^2 = 0.25 + 0.16 + 0.40 \cdot 0.8660 = 0.7564 \qquad r = 0.8697 \text{ m}$$
+$$\begin{aligned} &r^2 = 0.25 + 0.16 + 0.40 \cdot 0.8660 = 0.7564 \\[4pt] &r = 0.8697 \text{ m} \end{aligned}$$
 
 There is no α in it because a turn of the whole arm about the shoulder does not change the distance of the hand. Only the elbow does.
 
@@ -726,7 +726,7 @@ Write $$[f]$$ for the angle $$2\pi f t$$, to keep the lines short.
 
 (a) The first term is a square, and the second is a product of two sines:
 
-$$3\sin^2[5] + 2\sin[8]\sin[5] = 1.5 - 1.5\cos[10] + \cos[3] - \cos[13]$$
+$$\begin{aligned} &3\sin^2[5] + 2\sin[8]\sin[5] \\[4pt] &\quad = 1.5 - 1.5\cos[10] + \cos[3] - \cos[13] \end{aligned}$$
 
 (b) The average is 1.5. The amplitude is twice the average: 3. The tone of 8 Hz has left nothing behind. Its product with the reference is made of waves of 3 Hz and 13 Hz, and they average to 0.
 
@@ -768,7 +768,7 @@ $$d + \frac{ab}{d} \ge 2\sqrt{ab}$$
 
 with equality when $$d = \tfrac{ab}{d}$$, which means $$d = \sqrt{ab}$$. For the painting that is $$\sqrt{1.6} = 1.265$$ m, and then
 
-$$\tan\theta = \frac{b - a}{2\sqrt{ab}} = \frac{1.2}{2.52982} = 0.47434 \qquad \theta = 25.38°$$
+$$\begin{aligned} &\tan\theta = \frac{b - a}{2\sqrt{ab}} = \frac{1.2}{2.52982} = 0.47434 \\[4pt] &\theta = 25.38° \end{aligned}$$
 
 Lesson 6.6 needed a table to see that there is one best distance. Here the rule of Regiomontanus is derived without a table.
 
@@ -810,7 +810,7 @@ $$\cos d = \cos(\varphi_1 - \varphi_2) - 2\cos\varphi_1\cos\varphi_2\,\sin^2\fra
 
 (c) With $$\cos d = 1 - 2\sin^2\tfrac{d}{2}$$ on the left and the same for $$\cos(\varphi_1 - \varphi_2)$$ on the right:
 
-$$1 - 2\sin^2\frac{d}{2} = 1 - 2\sin^2\frac{\varphi_1 - \varphi_2}{2} - 2\cos\varphi_1\cos\varphi_2\,\sin^2\frac{\Delta\lambda}{2}$$
+$$\begin{aligned} 1 - 2\sin^2\frac{d}{2} &= 1 - 2\sin^2\frac{\varphi_1 - \varphi_2}{2} \\[4pt] &\quad {} - 2\cos\varphi_1\cos\varphi_2\,\sin^2\frac{\Delta\lambda}{2} \end{aligned}$$
 
 Take 1 from both sides and divide by −2.
 
@@ -836,7 +836,7 @@ The second formula is called the haversine formula. It is in almost every progra
 
 **11.** Find the mistake. A student writes
 
-$$\begin{aligned} \cos 15° &= \cos(45° - 30°) = \cos 45°\cos 30° - \sin 45°\sin 30° \\[4pt] &= \frac{\sqrt6 - \sqrt2}{4} = 0.2588 \end{aligned}$$
+$$\begin{aligned} \cos 15° &= \cos(45° - 30°) \\[4pt] &= \cos 45°\cos 30° \\[4pt] &\quad {} - \sin 45°\sin 30° \\[4pt] &= \frac{\sqrt6 - \sqrt2}{4} = 0.2588 \end{aligned}$$
 
 - (a) Without any formula: why can 0.2588 not be the cosine of 15°?
 - (b) Where is the mistake, and what is the right value?
@@ -850,7 +850,7 @@ $$\begin{aligned} \cos 15° &= \cos(45° - 30°) = \cos 45°\cos 30° - \sin 45�
 
 (b) The sign in the middle. The cosine of a difference has a plus:
 
-$$\cos 15° = \cos 45°\cos 30° + \sin 45°\sin 30° = \frac{\sqrt6 + \sqrt2}{4} = 0.9659$$
+$$\begin{aligned} \cos 15° &= \cos 45°\cos 30° + \sin 45°\sin 30° \\[4pt] &= \frac{\sqrt6 + \sqrt2}{4} \\[4pt] &= 0.9659 \end{aligned}$$
 
 (c) 75°. The line with the minus is the cosine of the sum, and 45° + 30° is 75°. The student worked out the right value of the wrong angle.
 
@@ -915,11 +915,11 @@ $$2\sin(kx)\sin\frac{x}{2} = \cos\left(\left(k - \tfrac12\right)x\right) - \cos\
 
 (b) Add the right sides. The term $$-\cos\left(\left(k + \tfrac12\right)x\right)$$ of one line is cancelled by the first term of the next line. Only the first term of the first line and the last term of the last line are left:
 
-$$2\sin\frac{x}{2}\,(\sin x + \sin 2x + \dots + \sin nx) = \cos\frac{x}{2} - \cos\left(\left(n + \tfrac12\right)x\right)$$
+$$\begin{aligned} &2\sin\frac{x}{2}\,(\sin x + \sin 2x + \dots + \sin nx) \\[4pt] &\quad = \cos\frac{x}{2} - \cos\left(\left(n + \tfrac12\right)x\right) \end{aligned}$$
 
 So, where $$\sin\tfrac{x}{2}$$ is not 0,
 
-$$\sin x + \sin 2x + \dots + \sin nx = \frac{\cos\frac{x}{2} - \cos\left(\left(n + \frac12\right)x\right)}{2\sin\frac{x}{2}}$$
+$$\begin{aligned} &\sin x + \sin 2x + \dots + \sin nx \\[4pt] &\quad = \frac{\cos\frac{x}{2} - \cos\left(\left(n + \frac12\right)x\right)}{2\sin\frac{x}{2}} \end{aligned}$$
 
 (c) The top is $$\cos 15° - \cos 375°$$. The two angles differ by a full turn, so the top is 0, and the sum is 0. It was clear beforehand because the twelve points come in six opposite pairs, and two opposite points have opposite heights.
 
@@ -947,7 +947,7 @@ In the 1950s the navigation computer of an aircraft had to turn coordinates all 
 
 The idea starts from the turning rule of Step 2. Take cos β out of both lines:
 
-$$x' = \cos\beta\,(x - y\tan\beta) \qquad y' = \cos\beta\,(y + x\tan\beta)$$
+$$\begin{aligned} &x' = \cos\beta\,(x - y\tan\beta) \\[4pt] &y' = \cos\beta\,(y + x\tan\beta) \end{aligned}$$
 
 Now allow only turns whose tangent is 1, ½, ¼, ⅛ and so on. In a machine that counts in twos, a multiplication by such a number is a shift of the digits, and a shift costs nothing. After a first step of 90° the paper's angles are, in today's notation, $$\arctan 2^{-k}$$ for k = 0, 1, 2 and so on: 45°, 26.565°, 14.036°, 7.125°, 3.576° and ever smaller ones. The machine leaves the factor cos β out. One step is then
 
@@ -975,7 +975,7 @@ Each row comes from the one above by a halving, a quartering and so on, and by a
 
 After these five steps the stretch is the product of five roots:
 
-$$K_5 = \sqrt{2}\cdot\sqrt{1.25}\cdot\sqrt{1.0625}\cdot\sqrt{1.015625}\cdot\sqrt{1.00390625} = 1.645689$$
+$$\begin{aligned} K_5 &= \sqrt{2} \cdot\sqrt{1.25} \cdot\sqrt{1.0625} \cdot\sqrt{1.015625} \\[4pt] &\quad \cdot\sqrt{1.00390625} \\[4pt] &= 1.645689 \end{aligned}$$
 
 Divide it out: $$\tfrac{1.440430}{1.645689} = 0.8753$$ and $$\tfrac{0.795898}{1.645689} = 0.4836$$. Those are the cosine and the sine of 28.922°. How close is that? A single step can lead away from the target, as step 3 does, from 2.471° to 4.654°. But the point is never further from the target than the last angle that was used, here 3.576°. That limit is roughly halved with every further step, which is one more binary digit of the angle. The paper's example has 24 steps, the first of them the turn by 90°.
 
@@ -983,7 +983,7 @@ For the stretch after all of its steps the paper prints K = 1.646760255. If you 
 
 Why does one step turn the point by exactly $$\arctan 2^{-k}$$? That is the sum formula, and you can check the paper's equation (6) with it. In the paper's letters the point has the coordinates $$Y = R\sin\theta$$ and $$X = R\cos\theta$$, and a step with the angle α makes
 
-$$Y \pm X\tan\alpha = \frac{R\sin\theta\cos\alpha \pm R\cos\theta\sin\alpha}{\cos\alpha} = \frac{R\sin(\theta \pm \alpha)}{\cos\alpha}$$
+$$\begin{aligned} &Y \pm X\tan\alpha \\[4pt] &\quad = \frac{R\sin\theta\cos\alpha \pm R\cos\theta\sin\alpha}{\cos\alpha} \\[4pt] &\quad = \frac{R\sin(\theta \pm \alpha)}{\cos\alpha} \end{aligned}$$
 
 The top is R times the sine of a sum. The bottom is the stretch, because $$\tfrac{1}{\cos\alpha} = \sqrt{1 + \tan^2\alpha}$$ by lesson 6.5.
 

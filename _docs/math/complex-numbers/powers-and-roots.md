@@ -1,7 +1,7 @@
 ---
 title: "Powers and Roots"
 description: "An animator wants a logo to grow to eight times its size and to turn by a quarter turn, in three equal steps. There are three ways to do it, and a calculator shows only one. This lesson finds all of them: a power repeats a movement, a root cuts it into equal parts, and the full turns that nobody sees give every number exactly n roots, spread evenly round a circle. With that you rebuild a bandstand from two of its posts, find the two boxes that can be folded from one sheet, average scratches in a rock that have no arrowhead, and load a centrifuge so that it does not shake."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -174,7 +174,7 @@ because sizes multiply and angles add. So it holds for the next n too, and by in
 
 **Exactly n roots, no more and no fewer.** Every root has the size $$\sqrt[n]{R}$$ and an angle of the form $$\tfrac{\varphi + 2\pi k}{n}$$. Two whole numbers k and m give the same direction exactly when their angles differ by full turns:
 
-$$\frac{2\pi k}{n} - \frac{2\pi m}{n} = 2\pi \cdot (\text{whole number}) \quad\Longleftrightarrow\quad k - m \text{ is a multiple of } n$$
+$$\begin{aligned} &\frac{2\pi k}{n} - \frac{2\pi m}{n} = 2\pi \cdot (\text{whole number}) \\[4pt] &\Longleftrightarrow\quad k - m \text{ is a multiple of } n \end{aligned}$$
 
 The numbers 0, 1, …, n − 1 are less than n apart, so they give n different directions. Every other k leaves one of these as its remainder after division by n, so it gives nothing new.
 
@@ -472,7 +472,7 @@ $$1 + u + \dots + u^{n-1} = \frac{u^n - 1}{u - 1}$$
 
 **Check.** Take the fourth power of the first number by squaring twice: $$(0.49 + 1.30i)^2 = -1.450 + 1.274i$$, and its square is $$0.48 - 3.69i$$. That is near the mean of all hundred.
 
-**Answer:** (a) −4 for all; (b) −4 e^(4iφ); (c) 26.0°, 116.0°, 206.0° or 296.0°; (d) 26.0°
+**Answer:** (a) −4 for all; (b) −4 $$e^{4i\varphi}$$; (c) 26.0°, 116.0°, 206.0° or 296.0°; (d) 26.0°
 
 </details>
 
@@ -497,7 +497,7 @@ $$1 + u + \dots + u^{n-1} = \frac{u^n - 1}{u - 1}$$
 
 **Check.** For (d), look for pieces: 3, 9 and 5, 11 are pairs, and 2, 6, 10 is a triangle. Seven tubes, all balanced.
 
-**Answer:** (a) the sum of the ω^k is 0; (b) for example 0, 6; 0, 4, 8; 0, 3, 6, 9; (c) 0, 4, 8, 1, 7; (d) 2, 3, 5, 6, 9, 10, 11; (e) 1 and 11
+**Answer:** (a) the sum of the $$\omega^k$$ is 0; (b) for example 0, 6; 0, 4, 8; 0, 3, 6, 9; (c) 0, 4, 8, 1, 7; (d) 2, 3, 5, 6, 9, 10, 11; (e) 1 and 11
 
 </details>
 

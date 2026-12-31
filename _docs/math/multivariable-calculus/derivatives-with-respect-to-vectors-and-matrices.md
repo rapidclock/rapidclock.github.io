@@ -1,7 +1,7 @@
 ---
 title: "Derivatives with Respect to Vectors and Matrices"
 description: "Two suitcases on a scale, three readings that contradict each other, and the question what they weigh. With two unknowns you can find the slope letter by letter. With a million you cannot, and you do not have to. You learn to move a whole arrow or a whole table at once and to read the gradient off one line. So you get the normal equations in three lines, train a network with two layers by hand, find the right colours for a camera, and check any gradient with two evaluations. The paper is a famous method that takes pictures and sounds apart, and its proof has a gap that you can find with a single zero."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

@@ -2,7 +2,7 @@
 title: "Paper Lab 12: Linear Algebra. Legendre 1805, Eigenfaces 1991 and PageRank 1998"
 description: "Three tables of numbers that changed something. In 1805 Adrien-Marie Legendre asked five towns between Dunkirk and Barcelona for the shape of the Earth and gave least squares its name. In 1991 Matthew Turk and Alex Pentland recognised faces with the eigenvectors of a matrix that was too large to write down. In 1998 four people at Stanford ranked the whole Web with one eigenvector. You repeat all three by hand, on numbers small enough for paper, and find what the authors did not say, a sign that turns the Earth into a lemon, eigenfaces with the wrong length, and a printed program that falls into its own trap."
 kind: practice
-level: Beginner
+level: Advanced
 time: 10 h
 math: true
 prereqs:

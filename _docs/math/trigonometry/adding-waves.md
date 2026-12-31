@@ -1,7 +1,7 @@
 ---
 title: "Adding Waves"
 description: "A noise-cancelling headphone plays the noise upside down, and the two waves add up to silence. If the copy comes a tenth of a millisecond late, a low hum still vanishes and a high tone gets louder. This lesson finds the rule behind that. Two waves of one frequency always add up to one wave, and you learn to find its amplitude and its timing, to cancel a wave, to say what is left when the cancelling is not exact, and to hear what two different frequencies do together."
-level: Beginner
+level: Intermediate
 time: 130 min
 math: true
 prereqs:
@@ -183,7 +183,7 @@ The same line also says when there is no solution at all. The equation $$3\,\sin
 
 **A best angle.** Lesson 6.9 asked at which angle θ a rope should rise so that it drags a crate with the least pull. The pull was smallest where $$\cos\theta + 0.75\,\sin\theta$$ is largest. The lesson handed you the form $$1.25\,\cos(\theta - 36.87°)$$ for it and asked you only to check it. Now you can find it yourself. The sine part is 0.75 and the cosine part is 1, so
 
-$$R = \sqrt{0.75^2 + 1^2} = 1.25 \quad\text{and}\quad \varphi = \arctan\tfrac{1}{0.75} = 53.13°$$
+$$\begin{aligned} &R = \sqrt{0.75^2 + 1^2} = 1.25 \\[4pt] &\text{and}\quad \varphi = \arctan\tfrac{1}{0.75} = 53.13° \end{aligned}$$
 
 The wave $$1.25\,\sin(\theta + 53.13°)$$ peaks where $$\theta + 53.13° = 90°$$, at θ = 36.87°. No search was needed.
 
@@ -223,7 +223,7 @@ So the amplitude of a sum is not fixed by the two amplitudes. It can be anything
 
 **Equal amplitudes.** When both waves have the amplitude A, the formula becomes shorter. With the formula of lesson 6.8 for lowering a power, $$1 + \cos\delta = 2\cos^2\tfrac{\delta}{2}$$:
 
-$$R^2 = 2A^2\,(1 + \cos\delta) = 4A^2\cos^2\tfrac{\delta}{2} \quad\text{so}\quad R = 2A\,\cos\tfrac{\delta}{2}$$
+$$\begin{aligned} &R^2 = 2A^2\,(1 + \cos\delta) = 4A^2\cos^2\tfrac{\delta}{2} \\[4pt] &\text{so}\quad R = 2A\,\cos\tfrac{\delta}{2} \end{aligned}$$
 
 for δ between 0° and 180°. In units of A:
 
@@ -285,7 +285,7 @@ How exact must the timing be? For a leftover of a tenth, $$2\sin\tfrac{\varepsil
 
 **The wrong size.** Timing is one way to miss. The other is amplitude. If the copy has 0.9 of the size of the noise and perfect timing, the arrows are opposite and 0.1 is left. With both errors at once, the general formula of Step 6 applies, with the phase difference $$180° - \varepsilon$$. Its cosine is $$-\cos\varepsilon$$, so for the hum of 100 Hz
 
-$$R = \sqrt{1 + 0.81 - 1.8\cos 3.6°} = \sqrt{1.81 - 1.79645} = 0.116$$
+$$\begin{aligned} R &= \sqrt{1 + 0.81 - 1.8\cos 3.6°} \\[4pt] &= \sqrt{1.81 - 1.79645} \\[4pt] &= 0.116 \end{aligned}$$
 
 The timing alone left 0.063 and the size alone 0.1. Together they leave 0.116. For this hum the headphone would gain more from a better match of the size than from faster electronics.
 
@@ -306,7 +306,7 @@ $$f_{\text{beat}} = f_2 - f_1$$
 
 A formula says the same. Step 9 will show that a sum of two sines is twice the sine of the half sum times the cosine of the half difference. For the two forks, with t in seconds:
 
-$$\sin(2\pi \cdot 444\,t) + \sin(2\pi \cdot 440\,t) = 2\,\cos(2\pi \cdot 2\,t)\,\sin(2\pi \cdot 442\,t)$$
+$$\begin{aligned} &\sin(2\pi \cdot 444\,t) + \sin(2\pi \cdot 440\,t) \\[4pt] &\quad = 2\,\cos(2\pi \cdot 2\,t)\,\sin(2\pi \cdot 442\,t) \end{aligned}$$
 
 Read the right side as a tone of 442 Hz, the mean of the two, with an amplitude that changes slowly: $$2\cos(2\pi \cdot 2\,t)$$. That slow factor has the frequency 2 Hz, which is half of the difference. But the ear does not hear the sign of the factor. The sound is loud when the factor is near 2 and loud again when it is near −2. So there are two swells in each cycle of the slow factor, and 4 swells in a second.
 
@@ -357,13 +357,13 @@ $$a = R\,\cos\varphi \quad\text{and}\quad b = R\,\sin\varphi$$
 
 This holds in every quarter of the plane, with the right signs. Put it into the left side and use the sum formula for the sine:
 
-$$a\,\sin x + b\,\cos x = R\,(\cos\varphi\,\sin x + \sin\varphi\,\cos x) = R\,\sin(x + \varphi)$$
+$$\begin{aligned} &a\,\sin x + b\,\cos x \\[4pt] &\quad = R\,(\cos\varphi\,\sin x + \sin\varphi\,\cos x) \\[4pt] &\quad = R\,\sin(x + \varphi) \end{aligned}$$
 
 That is the claim. No other pair will do. If $$R\,\sin(x + \varphi)$$ equals the left side for every x, then x = 0° gives $$R\sin\varphi = b$$ and x = 90° gives $$R\cos\varphi = a$$, and those two say that R and φ are the distance and the direction of the point (a, b).
 
 **Two waves.** Split $$A\,\sin(x + \alpha) + B\,\sin(x + \beta)$$ into parts. The sine part and the cosine part of the sum are
 
-$$a = A\cos\alpha + B\cos\beta \quad\text{and}\quad b = A\sin\alpha + B\sin\beta$$
+$$\begin{aligned} &a = A\cos\alpha + B\cos\beta \\[4pt] &\text{and}\quad b = A\sin\alpha + B\sin\beta \end{aligned}$$
 
 By the recipe the sum is one wave with $$R^2 = a^2 + b^2$$. Square both and add:
 
@@ -403,7 +403,7 @@ A coil always runs a quarter period ahead in this way, if its wire has no resist
 
 **Work.** (a) The point (120, 50) lies in the first quarter.
 
-$$R = \sqrt{120^2 + 50^2} = \sqrt{16900} = 130 \quad\text{and}\quad \varphi = \arctan\tfrac{50}{120} = 22.62°$$
+$$\begin{aligned} &R = \sqrt{120^2 + 50^2} = \sqrt{16900} = 130 \\[4pt] &\text{and}\quad \varphi = \arctan\tfrac{50}{120} = 22.62° \end{aligned}$$
 
 The total voltage is $$130\,\sin(x + 22.62°)$$ volts.
 
@@ -419,7 +419,7 @@ $$\tfrac{7.38}{360} \cdot 20 = 0.41 \text{ ms} \quad\text{and}\quad \tfrac{127.3
 
 **Close.** Check the peak with the two original waves at x = 67.38°:
 
-$$\begin{aligned} 120 \cdot \sin 67.38° + 50 \cdot \cos 67.38° &= 120 \cdot 0.9231 + 50 \cdot 0.3846 \\[4pt] &= 110.77 + 19.23 = 130.00 \end{aligned}$$
+$$\begin{aligned} &120 \cdot \sin 67.38° + 50 \cdot \cos 67.38° \\[4pt] &\quad = 120 \cdot 0.9231 + 50 \cdot 0.3846 \\[4pt] &\quad = 110.77 + 19.23 = 130.00 \end{aligned}$$
 
 At the peak of the total, neither part is at its own peak. The resistor gives 110.77 of its 120 V and the coil 19.23 of its 50 V. Electricians draw the triangle with the sides 120, 50 and 130 and call it a voltage triangle. It is the triangle of arrows of Step 3.
 
@@ -453,7 +453,7 @@ Your move: find the angle between the two arrows 3 days after they were in phase
 
 (c) In 14.79 days the angle grows by 360°. After 3 days it is $$\delta = 360° \cdot \tfrac{3}{14.79} = 73.02°$$. With the formula of Step 6:
 
-$$R^2 = 1.5^2 + 0.5^2 + 2 \cdot 1.5 \cdot 0.5 \cdot \cos 73.02° = 2.5 + 1.5 \cdot 0.2920 = 2.938$$
+$$\begin{aligned} R^2 &= 1.5^2 + 0.5^2 + 2 \cdot 1.5 \cdot 0.5 \cdot \cos 73.02° \\[4pt] &= 2.5 + 1.5 \cdot 0.2920 \\[4pt] &= 2.938 \end{aligned}$$
 
 So $$R = \sqrt{2.938} = 1.71$$ m.
 
@@ -644,7 +644,7 @@ The formula is $$R^2 = A^2 + B^2 + 2AB\cos\delta$$.
 
 (f) By parts. The sine part is $$4 + 3 \cdot \cos 120° = 4 - 1.5 = 2.5$$. The cosine part is $$3 \cdot \sin 120° = 2.598$$. Then
 
-$$R = \sqrt{6.25 + 6.75} = \sqrt{13} = 3.61 \quad\text{and}\quad \varphi = \arctan\tfrac{2.598}{2.5} = 46.10°$$
+$$\begin{aligned} &R = \sqrt{6.25 + 6.75} = \sqrt{13} = 3.61 \\[4pt] &\text{and}\quad \varphi = \arctan\tfrac{2.598}{2.5} = 46.10° \end{aligned}$$
 
 **Check.** For (f) the amplitude formula gives $$16 + 9 + 24 \cdot (-0.5) = 13$$, the same. For (e), 2 lies between 4 − 3 = 1 and 4 + 3 = 7, so an answer had to exist, and it had to be nearer to 180° than to 0°.
 
@@ -861,7 +861,7 @@ The point lands at (2.477, 1.966). The first value is above 2 and is read as 3. 
 
 (d) The second value reaches the border when $$3\,\sin\varepsilon + \cos\varepsilon = 2$$. This is an equation of the kind of Step 5. The point (3, 1) gives R = 3.1623 and φ = 18.43°:
 
-$$\sin(\varepsilon + 18.43°) = \frac{2}{3.1623} = 0.63245 \quad\text{so}\quad \varepsilon + 18.43° = 39.23°$$
+$$\begin{aligned} &\sin(\varepsilon + 18.43°) = \frac{2}{3.1623} = 0.63245 \\[4pt] &\text{so}\quad \varepsilon + 18.43° = 39.23° \end{aligned}$$
 
 So ε = 20.80°. The first value is then $$3 \cdot 0.9348 - 0.3551 = 2.449$$, still above 2. A phase that is too small does harm even sooner: after a turn of 18.43° backwards the point lies on the horizontal axis, and beyond that its second value is read as −1.
 
@@ -907,7 +907,7 @@ Faster schemes pack 64 or 256 points into the same square. The points lie closer
 
 **12.** A row of N equal antennas sends N equal waves, and so do the N slits of the grating in lesson 6.9. In a given direction each wave is ahead of the one before it by the same angle δ. The signal in that direction is
 
-$$\sin x + \sin(x + \delta) + \sin(x + 2\delta) + \dots + \sin(x + (N - 1)\,\delta)$$
+$$\begin{aligned} &\sin x + \sin(x + \delta) + \sin(x + 2\delta) + \dots \\[4pt] &\quad {} + \sin(x + (N - 1)\,\delta) \end{aligned}$$
 
 - (a) Draw the chain of arrows for N = 4 with δ = 90°, and for N = 6 with δ = 60°. What is the sum in each case? For which δ does a chain of N arrows close?
 - (b) All arrows of the chain have the length 1, and each is turned by δ against the one before. So the chain is a piece of a regular polygon, and its corners lie on a circle. Seen from the centre of that circle, each arrow covers the angle δ. Problem 13 of lesson 6.10 showed that a chord which covers the angle 2A at the centre of a circle of radius r has the length $$2r\,\sin A$$. Use this for one arrow and for the closing arrow, and show that the amplitude of the sum is
@@ -1005,7 +1005,7 @@ A strain is a change of length divided by the length. A strain of $$10^{-21}$$ s
 
 **The change of phase.** The light travels to the far mirror and back, so a difference of ΔL between the arms makes the two paths differ by 2ΔL. One wavelength of path is one full turn:
 
-$$\varepsilon = 360° \cdot \frac{2\,\Delta L}{\lambda} = 360° \cdot \frac{8.0 \cdot 10^{-18}}{1.064 \cdot 10^{-6}} = 2.7 \cdot 10^{-9} \text{ degrees}$$
+$$\begin{aligned} \varepsilon &= 360° \cdot \frac{2\,\Delta L}{\lambda} \\[4pt] &= 360° \cdot \frac{8.0 \cdot 10^{-18}}{1.064 \cdot 10^{-6}} \\[4pt] &= 2.7 \cdot 10^{-9} \text{ degrees} \end{aligned}$$
 
 The paper then lists what the real instrument adds to this simple picture. The first item:
 
@@ -1027,7 +1027,7 @@ This is a reading of two sentences with the tools of this lesson, and not a full
 
 Both descriptions of a wave from Step 4 appear in one sentence. The sign 1σ comes from statistics. It marks a typical size of the error and not a limit: larger errors do occur. How different is the reported wave from the true one, if both errors have just this size? The difference of two waves is the sum of one and the other turned upside down, so the arrows are $$180° - 10°$$ apart, with the lengths 1 and 1.1:
 
-$$R = \sqrt{1 + 1.21 - 2.2\cos 10°} = \sqrt{2.21 - 2.1666} = 0.208$$
+$$\begin{aligned} R &= \sqrt{1 + 1.21 - 2.2\cos 10°} \\[4pt] &= \sqrt{2.21 - 2.1666} \\[4pt] &= 0.208 \end{aligned}$$
 
 That is a fifth of the wave. The 10° of phase alone give $$2\sin 5° = 0.174$$, and the 10% of amplitude alone give 0.1. So the error of the phase does more harm than the error of the amplitude, although "10 degrees" sounds small.
 

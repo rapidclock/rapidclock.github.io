@@ -2,7 +2,7 @@
 title: "Paper Lab 11: Series and Approximation. Einstein 1905 and Euler 1735"
 description: "On three pages of 1905 Albert Einstein lets a body send out two flashes of light, keeps two account books, expands one root and throws away everything after the first term. What is left says that energy has mass. In 1735 Leonhard Euler treated a series as if it were a polynomial and found that the sum of the reciprocal squares knows about circles. You rebuild both by hand, ask what was neglected and what was never proved, find the slips of a printer of 1740 with a calculator, and close the gap in Euler's argument with the tools of this track."
 kind: practice
-level: Beginner
+level: Intermediate
 time: 9 h
 math: true
 prereqs:

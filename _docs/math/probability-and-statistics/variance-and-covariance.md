@@ -1,7 +1,7 @@
 ---
 title: "Variance and Covariance"
 description: "A factory packs 500 screws in a bag, and nobody counts them. A scale does it. How can that work, when no two screws weigh the same? You learn to measure how far a random number strays from its average, and why it is the squares that add up and not the distances. Then you find the one thing that averaging cannot remove: an error that everybody shares. With it you judge a survey of families, a storm insurance and an exam, and you see why you wait so long at the bus stop. In the paper this one rule decides whether a neural network with thirty layers learns anything at all."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

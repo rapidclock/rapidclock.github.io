@@ -218,7 +218,7 @@ $$e^{0.693} \approx 2$$
 
 So $$e^{-\lambda t} = \tfrac{1}{2}$$ when $$\lambda t = 0.693$$. The same number serves for doubling.
 
-$$\text{half-life} = \frac{0.693}{\lambda} = 0.693 \cdot \tau \qquad\qquad \text{doubling time} = \frac{0.693}{k}$$
+$$\begin{aligned} &\text{half-life} = \frac{0.693}{\lambda} = 0.693 \cdot \tau \\[4pt] &\text{doubling time} = \frac{0.693}{k} \end{aligned}$$
 
 The number 0.693 is the constant that base 2 carried in the table of Step 5, and that is no accident: it is the k of base 2, since $$2^x = e^{0.693\,x}$$. The next lesson gives it a name, ln 2.
 
@@ -242,7 +242,7 @@ The number e turns up in many more places where nothing seems to be compounding:
 
 **Why there is a ceiling.** Compare the layers of Step 2 with a sum that is easier.
 
-$$1 + 1 + \frac{1}{2} + \frac{1}{6} + \frac{1}{24} + \frac{1}{120} + \dots \;<\; 1 + 1 + \frac{1}{2} + \frac{1}{4} + \frac{1}{8} + \frac{1}{16} + \dots$$
+$$\begin{aligned} &1 + 1 + \frac{1}{2} + \frac{1}{6} + \frac{1}{24} + \frac{1}{120} + \dots \; \\[4pt] &\quad <\; 1 + 1 + \frac{1}{2} + \frac{1}{4} + \frac{1}{8} + \frac{1}{16} + \dots \end{aligned}$$
 
 From the fourth term on, each term on the left is smaller than the term in the same place on the right: $$\tfrac{1}{6} < \tfrac{1}{4}$$, $$\tfrac{1}{24} < \tfrac{1}{8}$$, and so on. The sum on the right is 1 plus a sum that halves at every step, $$1 + \tfrac{1}{2} + \tfrac{1}{4} + \dots$$, and such a sum never passes 2: each term covers half of what is still missing. So the right side never passes 3, and e lies between 2.5 and 3. The proof that $$\left(1 + \tfrac{1}{n}\right)^n$$ closes in on this very sum multiplies out the power, and the tool for that is the binomial theorem of lesson 5.8.
 
@@ -309,7 +309,7 @@ A data sheet gives the decay law of iodine-131 as $$N(t) = N_0\,e^{-0.0866\,t}$$
 
 The exponent is −0.0866. With three terms:
 
-$$e^{-0.0866} \approx 1 - 0.0866 + \frac{0.0866^2}{2} = 1 - 0.0866 + 0.00375 = 0.91715$$
+$$\begin{aligned} e^{-0.0866} &\approx 1 - 0.0866 + \frac{0.0866^2}{2} \\[4pt] &= 1 - 0.0866 + 0.00375 \\[4pt] &= 0.91715 \end{aligned}$$
 
 The calculator gives 0.91704. The share that decays in a day is $$1 - 0.917 = 8.3\%$$. It is a little less than 8.66%, since during the day there are fewer and fewer atoms left to decay.
 
@@ -318,7 +318,7 @@ The calculator gives 0.91704. The share that decays in a day is $$1 - 0.917 = 8.
 <details class="check" markdown="1">
 <summary>Your move: find the time constant and the half-life. Then open.</summary>
 
-$$\tau = \frac{1}{0.0866} \approx 11.5 \text{ days} \qquad\qquad \text{half-life} = \frac{0.693}{0.0866} \approx 8.0 \text{ days}$$
+$$\begin{aligned} &\tau = \frac{1}{0.0866} \approx 11.5 \text{ days} \\[4pt] &\text{half-life} = \frac{0.693}{0.0866} \approx 8.0 \text{ days} \end{aligned}$$
 
 After 11.5 days 36.8% is left, and after 8 days 50%.
 
@@ -642,7 +642,7 @@ Read it with this lesson.
 
 For $$T = 1$$ the powers are $$e^2 \approx 7.389$$, $$e^1 \approx 2.718$$ and $$e^0 = 1$$, with the sum 11.107.
 
-$$q \approx \frac{7.389}{11.107},\ \frac{2.718}{11.107},\ \frac{1}{11.107} \approx 0.665,\ 0.245,\ 0.090$$
+$$\begin{aligned} q &\approx \frac{7.389}{11.107},\ \frac{2.718}{11.107},\ \frac{1}{11.107} \\[4pt] &\approx 0.665,\ 0.245,\ 0.090 \end{aligned}$$
 
 For $$T = 2$$ the exponents are halved: $$e^1 \approx 2.718$$, $$e^{0.5} \approx 1.649$$ and $$e^0 = 1$$, with the sum 5.367.
 

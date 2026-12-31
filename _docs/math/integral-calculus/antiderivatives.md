@@ -1,7 +1,7 @@
 ---
 title: "Antiderivatives"
 description: "A sensor on a bridge says that the pier has moved by 80 centimetres in an earthquake. The pier stands where it always stood. The program has integrated twice without a mistake, and the answer is still wrong, because a rate does not know everything. You learn to read the table of derivatives backwards, to rewrite a function until the table fits, to guess, differentiate and repair, to find the constants from what is known about the start, the end or both ends, and to say which errors shrink and which grow when you integrate."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:
@@ -91,7 +91,7 @@ The rules of lesson 9.3 for sums and for constant factors can be read backwards.
 | given | rewritten |
 | --- | --- |
 | (x² + 1)²/x | x³ + 2x + 1/x |
-| (x + 2)/√x | x^(1/2) + 2x^(−1/2) |
+| (x + 2)/√x | $$x^{1/2}$$ + 2$$x^{-1/2}$$ |
 | sin² x | ½ − ½ cos 2x |
 | tan² x | 1/cos² x − 1 |
 | x²/(1 + x²) | 1 − 1/(1 + x²) |
@@ -121,7 +121,7 @@ The last one is worth a second look. Divide top and bottom by r², and you have 
 
 Often you can see *roughly* what F must be. Then write it down, differentiate it, and look at what is wrong.
 
-**A wrong number.** For $$x\sqrt{x^2 + 1}$$ guess $$(x^2 + 1)^{3/2}$$. The derivative is $$\tfrac32 (x^2 + 1)^{1/2} \cdot 2x = 3x\sqrt{x^2 + 1}$$. Three times too much. So F = ⅓ (x² + 1)^(3/2).
+**A wrong number.** For $$x\sqrt{x^2 + 1}$$ guess $$(x^2 + 1)^{3/2}$$. The derivative is $$\tfrac32 (x^2 + 1)^{1/2} \cdot 2x = 3x\sqrt{x^2 + 1}$$. Three times too much. So F = ⅓ $$(x^2+1)^{3/2}$$.
 
 **A term too many.** For ln x guess x ln x. The product rule gives ln x + 1. The 1 is too much, and its antiderivative is x. Take it off:
 
@@ -363,7 +363,7 @@ Thirteen problems. Work each one on paper before you open its solution. Test eve
 
 **Check.** (f) Differentiate: ½ sin 8x − ½ sin 4x ✓. At x = π/8 that is 0 − ½, and sin 45° · cos 135° = −½ ✓.
 
-**Answer:** (a) x²/2 − 4x + 4 $$\ln\lvert x\rvert$$. (b) (2/7)x^(7/2) + 2√x. (c) 4ˣ/ln 4 + 2·2ˣ/ln 2 + x. (d) x/2 + ¼ sin 2x. (e) x − 2 arctan x. (f) ⅛ cos 4x − (1/16) cos 8x. Each with + C.
+**Answer:** (a) x²/2 − 4x + 4 $$\ln\lvert x\rvert$$. (b) (2/7)$$x^{7/2}$$ + 2√x. (c) 4ˣ/ln 4 + 2·2ˣ/ln 2 + x. (d) x/2 + ¼ sin 2x. (e) x − 2 arctan x. (f) ⅛ cos 4x − (1/16) cos 8x. Each with + C.
 
 </details>
 
@@ -408,7 +408,7 @@ Thirteen problems. Work each one on paper before you open its solution. Test eve
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) ½ · e^(x²) · 2x = x e^(x²). Right.
+(a) ½ · $$e^{x^2}$$ · 2x = x $$e^{x^2}$$. Right.
 
 (b) The derivative is sin²x · cos x, a cosine too many. Wrong. Repair: sin²x = ½ − ½ cos 2x, so $$\tfrac x2 - \tfrac14\sin 2x + C$$.
 
@@ -450,7 +450,7 @@ Thirteen problems. Work each one on paper before you open its solution. Test eve
 
 ### In the wild
 
-**6.** A landfill site has room for one million tonnes. The town brings 40,000 tonnes a year at present, and the amount grows by 3 per cent a year, as 40,000 · e^(0.03t).
+**6.** A landfill site has room for one million tonnes. The town brings 40,000 tonnes a year at present, and the amount grows by 3 per cent a year, as 40,000 · $$e^{0.03t}$$.
 
 - (a) How long would the site last without growth?
 - (b) How long does it last with growth?
@@ -641,7 +641,7 @@ $$\begin{aligned} \ln(1 + x) &= x - \frac{x^2}{2} + \frac{x^3}{3} - \frac{x^4}{4
 
 (d) With n terms in place of four, the rest at x = 1 is at most 1/(n + 1). That guarantee asks for 999 terms. The true rest is about half as large, because $$t^n$$ is of any size only near t = 1, and there 1/(1 + t) is about ½. So in fact some 500 terms are enough. Both are too many. Better: ln 2 = ln(4/3) + ln(3/2). For x = ⅓ and x = ½ the powers die out quickly. Short stretches near the known place are cheap. Long ones are not.
 
-**Check.** (c) e^0.1823 = 1 + 0.1823 + 0.0166 + 0.0010 = 1.1999 ✓.
+**Check.** (c) $$e^{0.1823}$$ = 1 + 0.1823 + 0.0166 + 0.0010 = 1.1999 ✓.
 
 **Answer:** (a), (b) As shown. (c) 0.18226 < ln 1.2 < 0.18234. (d) 999 by the guarantee, about 500 in truth. Split the stretch instead.
 
@@ -671,7 +671,7 @@ So $$\displaystyle\int x^2 e^{-x^2}dx = -\tfrac12 x\,e^{-x^2} + \tfrac12\display
 
 **Check.** (b) With a = b = −½ the bracket 2ax − 2ax³ − 2bx is −x + x³ + x = x³ ✓.
 
-**Answer:** (a) −½e^(−x²). (b) −½(x² + 1)e^(−x²). (c) A piece ½∫e^(−x²) is left. (d) For odd n only.
+**Answer:** (a) −½$$e^{-x^2}$$. (b) −½(x² + 1)$$e^{-x^2}$$. (c) A piece ½∫$$e^{-x^2}$$ is left. (d) For odd n only.
 
 </details>
 

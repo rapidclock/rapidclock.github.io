@@ -1,7 +1,7 @@
 ---
 title: "Vectors in Any Number of Dimensions"
 description: "A zoo keeper has three sacks of feed and three numbers to hit, and it never comes out. The carbohydrates stop at 36 grams whatever is tried. You find out why, and how to see it before the first scoop. On the way you learn to treat a whole list of numbers as one thing, to mix such lists, and to say exactly what can be mixed from what."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

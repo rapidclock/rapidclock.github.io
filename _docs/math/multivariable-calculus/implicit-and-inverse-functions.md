@@ -1,7 +1,7 @@
 ---
 title: "Implicit and Inverse Functions"
 description: "In an old holiday flat, no position of the two taps gives a cooler shower with the same jet: whoever turns down the hot tap and adds as much cold changes nothing at all. You learn to tell from one determinant whether two wishes can be fulfilled with two knobs, and how to answer when the world changes and the knobs must follow, without solving a single equation. With it you find out what a headwind costs on a bicycle, why an old sewing machine sometimes starts backwards, how a frost moves the price of cherries, and why nobody can say exactly how warm the Earth will get. In the paper millions of settings are tuned at once, and a printed recipe goes wrong in the first version."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:
@@ -640,7 +640,7 @@ $$A^{-1} \approx \alpha\,(I + D + D^2 + D^3 + \dots)$$
 
 Each further term needs one more product of A with an arrow, and that was the paper of the last lesson. For A = 2 and α = ¼ the terms are ¼ · (1 + ½ + ¼ + …), which goes to ½. ✓
 
-**Work it.** (a) Start again at λ = 0. Find w\*, dL_V/dλ and $$L_{V}$$. Then take one step against the slope, λ = 0 + 0.1 · 4. What is $$L_{V}$$ now? (b) Which λ is best? (c) The authors write: "Scaling the Hessian by the learning rate α is key for convergence." Try the sum for A = 2 with α = 1. For which α does it converge? (d) A network has a million weights. How many numbers must be kept for A, and how many for the sum?
+**Work it.** (a) Start again at λ = 0. Find $$w^*$$, $$\tfrac{dL_V}{d\lambda}$$ and $$L_V$$. Then take one step against the slope, λ = 0 + 0.1 · 4. What is $$L_{V}$$ now? (b) Which λ is best? (c) The authors write: "Scaling the Hessian by the learning rate α is key for convergence." Try the sum for A = 2 with α = 1. For which α does it converge? (d) A network has a million weights. How many numbers must be kept for A, and how many for the sum?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>

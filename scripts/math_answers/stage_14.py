@@ -511,7 +511,7 @@ def _(a):
     rings = [-30 * ln(1 - u) for u in (0.30, 0.72, 0.05)]
     a(9, _all(list(zip(rings, ("10.7", "38.2", "1.5"))) + [(sum(rings[:2]), "48.9"), (sum(rings), "50.4"), (6 - 6 * root(0.5), "1.76")]), says="(a) −30 ln(1 − U) minutes. (b) 10.7, 38.2, 1.5. (c) About 22:10, 22:48, 22:50. (d) No. (e) 6 − 6√(1 − U).")
     a(10, _all([(1 - _fade(0.25), "0.22"), (_fade(0.25), "0.7788"), (2000 * _fade(0.25), "1558"), (2000 * (1 - _fade(2.5)), "1836"), (2000 * (1 - _fade(0.25)), "442")]) and close(_area(lambda x: max(0, x - 500) * _fade(x / 2000) / 2000, 0, 60000, 60000), 2000 * _fade(0.25), rel=1e-4), says="(a) 0.22. (b) 2,000. (c) 1,558. (d) 1,836. (e) No, 442.")
-    a(11, close(0.3 ** (1 / 2) * 0.3 ** (1 / 2), 0.3) and close(_fade(1.7 * 0.6) * _fade(1.7 * 0.9), _fade(1.7 * 1.5)), says="(a) G(1)^(m/n). (c) It is the only one.")
+    a(11, close(0.3 ** (1 / 2) * 0.3 ** (1 / 2), 0.3) and close(_fade(1.7 * 0.6) * _fade(1.7 * 0.9), _fade(1.7 * 1.5)), says="(a) $$G(1)^{m/n}$$. (c) It is the only one.")
     coast = lambda x: 0.5 + math.atan(x) / math.pi
     a(12, close(coast(1) - coast(-1), 0.5) and rounds_to(coast(10) - coast(-10), "0.937") and rounds_to(math.atan(10), "1.4711") and close((coast(2.001) - coast(2)) / 0.001, 1 / (math.pi * 5), rel=1e-3), says="(a) 1/(π(1 + x²)). (b) 0.5 and 0.94. (c) It is infinite. (e) The median.")
     third = lambda t: t * t * _fade(t) / 2

@@ -365,7 +365,7 @@ Say each one as a sentence about distance.
 
 **Work.**
 
-$$3.50 + 1.80k \le 40 \qquad 1.80k \le 36.50 \qquad k \le 20.27\ldots$$
+$$\begin{aligned} &3.50 + 1.80k \le 40 \\[4pt] &1.80k \le 36.50 \\[4pt] &k \le 20.27\ldots \end{aligned}$$
 
 **Close.** At k = 20.27 the fare is $$3.50 + 36.49 = 39.99$$. At 21 km it would be 41.30, which is too much. In practice you round **down**, whatever the rounding rule from school says: 20.3 km would cost more than you have.
 

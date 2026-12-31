@@ -1,7 +1,7 @@
 ---
 title: "Linear Approximation and Error Propagation"
 description: "Close to a place where you know it, a function can be replaced by its tangent line, and the slope of that line is the factor by which a small error of the input is enlarged or shrunk on its way to the output. You learn to use the line for nearby values and to decode rules of thumb, how wrong the line can be and how to bound that with the second derivative, what dx and dy mean and why dy over dx then is a true fraction, how to carry one doubt and several doubts through a formula, when doubts add and when they add in squares, how to turn the question round into a tolerance and an error budget, and the cases in which the line must not be trusted."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:

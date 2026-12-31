@@ -53,7 +53,7 @@ You met the two tests for a table in [lesson 3.9](/math/functions/choosing-a-fun
 
 Follow account B and do not multiply anything out.
 
-$$1{,}000 \;\to\; 1{,}000 \cdot 1.05 \;\to\; 1{,}000 \cdot 1.05^2 \;\to\; 1{,}000 \cdot 1.05^3 \;\to\; \dots$$
+$$\begin{aligned} &1{,}000 \;\to\; 1{,}000 \cdot 1.05 \;\to\; 1{,}000 \\[4pt] &\quad \cdot 1.05^2 \;\to\; 1{,}000 \cdot 1.05^3 \;\to\; \dots \end{aligned}$$
 
 After t years there are t factors of 1.05. So the amount after t years is $$1{,}000 \cdot 1.05^t$$. Nothing in this depended on the numbers, and the general form has two letters.
 
@@ -618,7 +618,7 @@ $$2^n$$ is larger at $$n = 1$$, then smaller from 2 to 9, and larger again from 
 
 (a) Work out the right side with the rule for a product of powers.
 
-$$f(t - h) \cdot f(t + h) = a\,b^{t - h} \cdot a\,b^{t + h} = a^2\,b^{(t - h) + (t + h)} = a^2\,b^{2t}$$
+$$\begin{aligned} f(t - h) \cdot f(t + h) &= a\,b^{t - h} \cdot a\,b^{t + h} \\[4pt] &= a^2\,b^{(t - h) + (t + h)} \\[4pt] &= a^2\,b^{2t} \end{aligned}$$
 
 The exponents were added, and the h has gone. What is left is a square: $$a^2\,b^{2t} = \left(a\,b^t\right)^2 = f(t)^2$$.
 

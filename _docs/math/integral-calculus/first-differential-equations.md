@@ -1,7 +1,7 @@
 ---
 title: "First Differential Equations"
 description: "How can one person hold a ferry with one hand? You know how much a tiny piece of rope helps, and you want the whole rope. A rule that says how fast something changes, given how large it is right now, is a differential equation, and its answer is a function. You learn to solve the ones that separate, with one simple question: how long does each small piece take? You empty a pool of its chlorine, find the ceiling of a yeast culture, see when a pill is really gone, watch a fishery look healthy for decades and then collapse, and test a famous model of how a computer worm spread."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:

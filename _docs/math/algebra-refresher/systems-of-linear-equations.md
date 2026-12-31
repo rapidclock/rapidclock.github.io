@@ -72,7 +72,7 @@ $$\begin{aligned} 3x + 2y &= 16 \\ 5x - 2y &= 8 \end{aligned}$$
 
 Isolating either unknown would bring fractions. But the first equation has $$+2y$$ and the second has $$-2y$$. Add the two equations, left side to left side and right side to right side:
 
-$$(3x + 2y) + (5x - 2y) = 16 + 8 \quad\text{so}\quad 8x = 24 \quad\text{so}\quad x = 3$$
+$$\begin{aligned} &(3x + 2y) + (5x - 2y) = 16 + 8 \\[4pt] &\text{so}\quad 8x = 24 \\[4pt] &\text{so}\quad x = 3 \end{aligned}$$
 
 The y has gone: it has been **eliminated**. Put $$x = 3$$ into either equation: $$9 + 2y = 16$$, so $$y = 3.5$$.
 
@@ -252,7 +252,7 @@ Check every answer in both equations.
 
 y is already isolated. Put $$2x - 1$$ in its place in the second equation:
 
-$$3x + 2(2x - 1) = 19 \quad\text{so}\quad 7x - 2 = 19 \quad\text{so}\quad x = 3$$
+$$\begin{aligned} &3x + 2(2x - 1) = 19 \\[4pt] &\text{so}\quad 7x - 2 = 19 \\[4pt] &\text{so}\quad x = 3 \end{aligned}$$
 
 Then $$y = 2 \times 3 - 1 = 5$$.
 
@@ -349,7 +349,7 @@ $$\begin{aligned} x + y &= 600 \\ 0.10x + 0.40y &= 180 \end{aligned}$$
 
 From the first, $$x = 600 - y$$:
 
-$$0.10(600 - y) + 0.40y = 180 \quad\text{so}\quad 60 + 0.30y = 180 \quad\text{so}\quad y = 400$$
+$$\begin{aligned} &0.10(600 - y) + 0.40y = 180 \\[4pt] &\text{so}\quad 60 + 0.30y = 180 \\[4pt] &\text{so}\quad y = 400 \end{aligned}$$
 
 and $$x = 200$$.
 
@@ -370,7 +370,7 @@ $$C = 45 + 0.20k \qquad C = 30 + 0.35k$$
 
 They cross where the costs are equal:
 
-$$45 + 0.20k = 30 + 0.35k \quad\text{so}\quad 15 = 0.15k \quad\text{so}\quad k = 100$$
+$$\begin{aligned} &45 + 0.20k = 30 + 0.35k \\[4pt] &\text{so}\quad 15 = 0.15k \\[4pt] &\text{so}\quad k = 100 \end{aligned}$$
 
 At 100 km both cost 65. Which is cheaper beyond that? A has the smaller slope, so its cost grows more slowly: A is cheaper for more than 100 km.
 
@@ -406,7 +406,7 @@ The elimination can be told as a story. If all 35 animals were chickens there wo
 
 **(a)** Set the two expressions for q equal:
 
-$$1200 - 40p = 60p - 300 \quad\text{so}\quad 1500 = 100p \quad\text{so}\quad p = 15$$
+$$\begin{aligned} &1200 - 40p = 60p - 300 \\[4pt] &\text{so}\quad 1500 = 100p \\[4pt] &\text{so}\quad p = 15 \end{aligned}$$
 
 Then $$q = 1200 - 600 = 600$$.
 
@@ -496,7 +496,7 @@ $$\begin{aligned} x + y + z &= 20 \\ y &= 2x \\ z &= x + y - 4 \end{aligned}$$
 
 Two of the equations are already solved for an unknown, so substitute. With $$y = 2x$$ the third becomes $$z = 3x - 4$$. Put both into the first:
 
-$$x + 2x + (3x - 4) = 20 \quad\text{so}\quad 6x = 24 \quad\text{so}\quad x = 4$$
+$$\begin{aligned} &x + 2x + (3x - 4) = 20 \\[4pt] &\text{so}\quad 6x = 24 \\[4pt] &\text{so}\quad x = 4 \end{aligned}$$
 
 Then $$y = 8$$ and $$z = 12 - 4 = 8$$.
 

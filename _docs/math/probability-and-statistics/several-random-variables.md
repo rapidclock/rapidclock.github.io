@@ -1,7 +1,7 @@
 ---
 title: "Several Random Variables"
 description: "Two radios go on a trip through the ice. Should both be switched on, or should the second one wait in the bag? Two random numbers together make a point on a map, and every question about them becomes a question about a region: a square, a triangle, a strip. You learn to read the shadows and the slices of such a map, to find the distribution of a sum, of the first and of the last of many. And you learn what must never be added up, such as nine-times-out-of-ten promises. In the paper a search machine asks a hundred computers at once and has to wait for the slowest."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

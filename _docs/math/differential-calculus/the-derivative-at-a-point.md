@@ -1,7 +1,7 @@
 ---
 title: "The Derivative at a Point"
 description: "How fast a quantity changes at one place is a single number, the derivative, and it is the number by which power grids are run, speeding is judged and a falling blood sugar is caught in time. You learn to define it as a limit of slopes, to read it as a slope, as a rate with units and as the factor by which small changes are passed on, to compute it from the definition with four moves, to recognise the places where it does not exist, and to estimate it from a table when there is no formula."
-level: Beginner
+level: Intermediate
 time: 3 h
 math: true
 prereqs:
@@ -18,7 +18,7 @@ next:
 
 Two power stations feed a region. Each burns fuel, and the fuel bill for an hour depends on how much power the station is asked to deliver. The engineers have measured those bills, and the control room works with them as formulas. For station A, which is small and old, and for station B, which is large:
 
-$$C_A(P) = 900 + 16P + 0.06P^2 \qquad C_B(P) = 3600 + 22P + 0.02P^2$$
+$$\begin{aligned} &C_A(P) = 900 + 16P + 0.06P^2 \\[4pt] &C_B(P) = 3600 + 22P + 0.02P^2 \end{aligned}$$
 
 P is the output in megawatts, and C is the fuel bill in dollars for one hour. The first number is what it costs to keep the boilers hot and the machines turning with no output at all. The second term is fuel in proportion to the output. The third is there because a station that is driven hard turns its fuel into power less well.
 
@@ -75,7 +75,7 @@ For the bill of station A at a = 200 the difference quotient is the price per me
 
 From both sides the values close in on 40. At h = 0 itself the quotient is $$\tfrac00$$ and says nothing. That is the situation of lesson 8.3, and the cure is the same: simplify until the step is no longer in the bottom, and then take the limit.
 
-$$\begin{aligned} C_A(200 + h) - C_A(200) &= 16h + 0.06\left((200 + h)^2 - 200^2\right) \\[4pt] &= 16h + 0.06\,(400h + h^2) = 40h + 0.06h^2 \end{aligned}$$
+$$\begin{aligned} &C_A(200 + h) - C_A(200) \\[4pt] &\quad = 16h + 0.06\left((200 + h)^2 - 200^2\right) \\[4pt] &\quad = 16h + 0.06\,(400h + h^2) \\[4pt] &\quad = 40h + 0.06h^2 \end{aligned}$$
 
 Every term has the factor h. Divide by h, which is not 0:
 
@@ -174,21 +174,21 @@ There is a picture for this, and lesson 1.3 asked you to hold on to it. A square
 
 The cube works the same way with one more line of algebra:
 
-$$\frac{(a + h)^3 - a^3}{h} = \frac{3a^2h + 3ah^2 + h^3}{h} = 3a^2 + 3ah + h^2 \longrightarrow 3a^2$$
+$$\begin{aligned} &\frac{(a + h)^3 - a^3}{h} = \frac{3a^2h + 3ah^2 + h^3}{h} \\[4pt] &\quad = 3a^2 + 3ah + h^2 \\[4pt] &\quad \longrightarrow 3a^2 \end{aligned}$$
 
 **Common denominator: one over x.** For $$f(x) = \tfrac1x$$ at a place a that is not 0:
 
-$$\frac{1}{h}\left(\frac{1}{a + h} - \frac{1}{a}\right) = \frac{1}{h} \cdot \frac{a - (a + h)}{a\,(a + h)} = \frac{-1}{a\,(a + h)} \longrightarrow -\frac{1}{a^2}$$
+$$\begin{aligned} &\frac{1}{h}\left(\frac{1}{a + h} - \frac{1}{a}\right) = \frac{1}{h} \cdot \frac{a - (a + h)}{a\,(a + h)} \\[4pt] &\quad = \frac{-1}{a\,(a + h)} \\[4pt] &\quad \longrightarrow -\frac{1}{a^2} \end{aligned}$$
 
 The derivative is negative at every place, on both sides of 0: the graph of $$\tfrac1x$$ falls wherever you stand on it. Near 0 it is steep, far out it is nearly level.
 
 **The partner: the square root.** For $$f(x) = \sqrt{x}$$ at a place a above 0, multiply top and bottom by the sum of the two roots:
 
-$$\begin{aligned} \frac{\sqrt{a + h} - \sqrt{a}}{h} \cdot \frac{\sqrt{a + h} + \sqrt{a}}{\sqrt{a + h} + \sqrt{a}} &= \frac{(a + h) - a}{h\left(\sqrt{a + h} + \sqrt{a}\right)} \\[4pt] &= \frac{1}{\sqrt{a + h} + \sqrt{a}} \longrightarrow \frac{1}{2\sqrt{a}} \end{aligned}$$
+$$\begin{aligned} &\frac{\sqrt{a + h} - \sqrt{a}}{h} \cdot \frac{\sqrt{a + h} + \sqrt{a}}{\sqrt{a + h} + \sqrt{a}} \\[4pt] &\quad = \frac{(a + h) - a}{h\left(\sqrt{a + h} + \sqrt{a}\right)} \\[4pt] &\quad = \frac{1}{\sqrt{a + h} + \sqrt{a}} \longrightarrow \frac{1}{2\sqrt{a}} \end{aligned}$$
 
 **Factor: the second form.** With x in place of a + h, the cube can also be done by the factoring of lesson 5.9:
 
-$$\frac{x^3 - a^3}{x - a} = \frac{(x - a)(x^2 + ax + a^2)}{x - a} = x^2 + ax + a^2 \longrightarrow 3a^2$$
+$$\begin{aligned} &\frac{x^3 - a^3}{x - a} = \frac{(x - a)(x^2 + ax + a^2)}{x - a} \\[4pt] &\quad = x^2 + ax + a^2 \\[4pt] &\quad \longrightarrow 3a^2 \end{aligned}$$
 
 **Lines and constants.** For f(x) = mx + b the difference quotient is $$\tfrac{m h}{h} = m$$ for every h. A line has its own slope as derivative at every place, and a constant has the derivative 0.
 
@@ -328,17 +328,17 @@ and if one of the two limits exists, so does the other.
 
 **The power with a whole exponent, twice.** Let n be a whole number, 1 or more. The binomial theorem of lesson 5.8 gives
 
-$$(a + h)^n = a^n + n\,a^{n-1}h + h^2 \cdot (\text{a polynomial in } a \text{ and } h)$$
+$$\begin{aligned} &(a + h)^n = a^n + n\,a^{n-1}h \\[4pt] &\quad {} + h^2 \cdot (\text{a polynomial in } a \text{ and } h) \end{aligned}$$
 
 Subtract $$a^n$$ and divide by h:
 
-$$\frac{(a + h)^n - a^n}{h} = n\,a^{n-1} + h \cdot (\text{a polynomial in } a \text{ and } h) \longrightarrow n\,a^{n-1}$$
+$$\begin{aligned} &\frac{(a + h)^n - a^n}{h} \\[4pt] &\quad = n\,a^{n-1} \\[4pt] &\quad {} + h \cdot (\text{a polynomial in } a \text{ and } h) \\[4pt] &\quad \longrightarrow n\,a^{n-1} \end{aligned}$$
 
 Only the first two terms of the binomial theorem matter. All the others carry at least h², and one h survives the division.
 
 The second form leads to the same place by a different road. Lesson 5.9 factored
 
-$$x^n - a^n = (x - a)\left(x^{n-1} + x^{n-2}a + x^{n-3}a^2 + \dots + a^{n-1}\right)$$
+$$\begin{aligned} &x^n - a^n = (x - a) \\[4pt] &\quad \cdot \left(x^{n-1} + x^{n-2}a + x^{n-3}a^2 + \dots + a^{n-1}\right) \end{aligned}$$
 
 The bracket has n terms. Divide by x − a and let x go to a. Each of the n terms goes to $$a^{n-1}$$, and the sum goes to $$n\,a^{n-1}$$.
 
@@ -366,7 +366,7 @@ This is what the microscope of Step 2 shows. Magnify by the factor $$\tfrac1h$$,
 
 **The symmetric quotient.** Split it into the two one-sided quotients:
 
-$$\begin{aligned} \frac{f(a + h) - f(a - h)}{2h} &= \frac12\left(\frac{f(a + h) - f(a)}{h} + \frac{f(a - h) - f(a)}{-h}\right) \\[4pt] &= \frac{Q(h) + Q(-h)}{2} \end{aligned}$$
+$$\begin{aligned} &\frac{f(a + h) - f(a - h)}{2h} \\[4pt] &\quad = \tfrac12\left(\tfrac{f(a + h) - f(a)}{h} + \tfrac{f(a - h) - f(a)}{-h}\right) \\[4pt] &\quad = \frac{Q(h) + Q(-h)}{2} \end{aligned}$$
 
 It is the average of the forward and the backward quotient. If f is differentiable at a, both go to $$f'(a)$$, and so does their average. The symmetric quotient finds every derivative that exists.
 
@@ -389,7 +389,7 @@ It also finds numbers where no derivative exists. For $$\lvert x \rvert$$ at 0 i
 
 **Work.** (a) At v = 90 the value is T(90) = 1. So
 
-$$T(90 + h) - T(90) = \frac{90}{90 + h} - 1 = \frac{90 - (90 + h)}{90 + h} = \frac{-h}{90 + h}$$
+$$\begin{aligned} T(90 + h) - T(90) &= \frac{90}{90 + h} - 1 \\[4pt] &= \frac{90 - (90 + h)}{90 + h} \\[4pt] &= \frac{-h}{90 + h} \end{aligned}$$
 
 The top has the factor h. Divide by h and let h go to 0:
 
@@ -397,7 +397,7 @@ $$\frac{T(90 + h) - T(90)}{h} = \frac{-1}{90 + h} \longrightarrow -\frac{1}{90}$
 
 For a general speed the same steps give
 
-$$\frac{1}{h}\left(\frac{90}{v + h} - \frac{90}{v}\right) = \frac{1}{h} \cdot \frac{90v - 90\,(v + h)}{v\,(v + h)} = \frac{-90}{v\,(v + h)} \longrightarrow -\frac{90}{v^2}$$
+$$\begin{aligned} &\frac{1}{h}\left(\frac{90}{v + h} - \frac{90}{v}\right) = \frac{1}{h} \cdot \frac{90v - 90\,(v + h)}{v\,(v + h)} \\[4pt] &\quad = \frac{-90}{v\,(v + h)} \\[4pt] &\quad \longrightarrow -\frac{90}{v^2} \end{aligned}$$
 
 and with v = 90 this is $$-\tfrac{90}{8100} = -\tfrac{1}{90}$$ again.
 
@@ -450,7 +450,7 @@ $$\frac{\sqrt{412.02 + 13.734h} - \sqrt{412.02}}{h}$$
 
 Multiply top and bottom by the sum of the two roots. The top becomes the difference of the two squares, which is 13.734h:
 
-$$\frac{13.734\,h}{h\left(\sqrt{412.02 + 13.734h} + \sqrt{412.02}\right)} = \frac{13.734}{\sqrt{412.02 + 13.734h} + 20.298}$$
+$$\begin{aligned} &\frac{13.734\,h}{h\left(\sqrt{412.02 + 13.734h} + \sqrt{412.02}\right)} \\[4pt] &\quad = \frac{13.734}{\sqrt{412.02 + 13.734h} + 20.298} \end{aligned}$$
 
 Now h has left the bottom as a lone factor, and the limit can be taken:
 
@@ -585,7 +585,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (a) Write f(2 + h) with care:
 
-$$f(2 + h) = 3\,(4 + 4h + h^2) - 5\,(2 + h) = 2 + 7h + 3h^2$$
+$$\begin{aligned} f(2 + h) &= 3\,(4 + 4h + h^2) - 5\,(2 + h) \\[4pt] &= 2 + 7h + 3h^2 \end{aligned}$$
 
 and f(2) = 12 − 10 = 2. The difference is 7h + 3h², which has the factor h. So the difference quotient is 7 + 3h for h not 0, and its limit is 7.
 
@@ -593,7 +593,7 @@ and f(2) = 12 − 10 = 2. The difference is 7h + 3h², which has the factor h. S
 
 (c) Do (a) with a in place of 2:
 
-$$f(a + h) - f(a) = 3\,(2ah + h^2) - 5h = h\,(6a - 5 + 3h)$$
+$$\begin{aligned} f(a + h) - f(a) &= 3\,(2ah + h^2) - 5h \\[4pt] &= h\,(6a - 5 + 3h) \end{aligned}$$
 
 The difference quotient is 6a − 5 + 3h, and the derivative at a is 6a − 5. It is 0 at $$a = \tfrac56$$. That is the lowest point of the parabola, where lesson 1.8 found it with $$-\tfrac{b}{2a}$$: here $$\tfrac{5}{6}$$.
 
@@ -615,11 +615,11 @@ The difference quotient is 6a − 5 + 3h, and the derivative at a is 6a − 5. I
 
 (a) Common denominator. g(3) = 2, and
 
-$$\frac{1}{h}\left(\frac{6}{3 + h} - 2\right) = \frac{1}{h} \cdot \frac{6 - 2\,(3 + h)}{3 + h} = \frac{-2}{3 + h} \longrightarrow -\frac23$$
+$$\begin{aligned} &\frac{1}{h}\left(\frac{6}{3 + h} - 2\right) = \frac{1}{h} \cdot \frac{6 - 2\,(3 + h)}{3 + h} \\[4pt] &\quad = \frac{-2}{3 + h} \\[4pt] &\quad \longrightarrow -\frac23 \end{aligned}$$
 
 (b) The partner. k(4) = 3, and
 
-$$\frac{\sqrt{9 + 2h} - 3}{h} = \frac{(9 + 2h) - 9}{h\left(\sqrt{9 + 2h} + 3\right)} = \frac{2}{\sqrt{9 + 2h} + 3} \longrightarrow \frac26 = \frac13$$
+$$\begin{aligned} &\frac{\sqrt{9 + 2h} - 3}{h} = \frac{(9 + 2h) - 9}{h\left(\sqrt{9 + 2h} + 3\right)} \\[4pt] &\quad = \frac{2}{\sqrt{9 + 2h} + 3} \\[4pt] &\quad \longrightarrow \frac26 = \frac13 \end{aligned}$$
 
 (c) Factoring, in the second form. p(1) = 0, and x³ − x = x(x − 1)(x + 1). So
 
@@ -776,7 +776,7 @@ At R = 52.9 that is $$-\tfrac{52900}{2798.41} = -18.90$$. *At 52.9 ohms, the pow
 
 **8.** The rear wheel of a small car hangs on a spring that pushes back with 20 newtons for each millimetre by which it is pressed together. After 60 millimetres of travel the axle meets a rubber stop, and from there on the stop adds 50 newtons for each further millimetre. So the force at the travel x is
 
-$$F(x) = 20x \text{ for } x \le 60, \qquad F(x) = 1200 + 70\,(x - 60) \text{ for } x > 60$$
+$$\begin{aligned} &F(x) = 20x \text{ for } x \le 60, \\[4pt] &F(x) = 1200 + 70\,(x - 60) \text{ for } x > 60 \end{aligned}$$
 
 Engineers call the derivative of this force the stiffness of the suspension.
 
@@ -807,7 +807,7 @@ Engineers call the derivative of this force the stiffness of the suspension.
 
 **9.** Find the mistake. A student differentiates $$f(x) = \tfrac{1}{x^2}$$ at a = 1:
 
-> $$\begin{aligned} \frac{f(1 + h) - f(1)}{h} &= \frac{1}{h}\left(\frac{1}{(1 + h)^2} - 1\right) \\[4pt] &= \frac{1 - (1 + h)^2}{h} \\[4pt] &= \frac{-2h - h^2}{h} = -2 - h \longrightarrow -2 \end{aligned}$$
+> $$\begin{aligned} &\frac{f(1 + h) - f(1)}{h} = \frac{1}{h}\left(\frac{1}{(1 + h)^2} - 1\right) \\[4pt] &\quad = \frac{1 - (1 + h)^2}{h} \\[4pt] &\quad = \frac{-2h - h^2}{h} = -2 - h \longrightarrow -2 \end{aligned}$$
 
 A calculator confirms the result: with h = 0.01 the quotient is −1.970. The student uses the same method at a = 2 and gets −4. This time the calculator says −0.248.
 
@@ -832,7 +832,7 @@ and as h goes to 0 the forgotten factor (1 + h)² goes to 1. Dividing by somethi
 
 (c) At a = 2, with the denominator 4(2 + h)²:
 
-$$\frac{1}{h}\left(\frac{1}{(2 + h)^2} - \frac14\right) = \frac{1}{h} \cdot \frac{4 - (2 + h)^2}{4\,(2 + h)^2} = \frac{-4 - h}{4\,(2 + h)^2} \longrightarrow \frac{-4}{16} = -\frac14$$
+$$\begin{aligned} &\frac{1}{h}\left(\frac{1}{(2 + h)^2} - \frac14\right) = \frac{1}{h} \cdot \frac{4 - (2 + h)^2}{4\,(2 + h)^2} \\[4pt] &\quad = \frac{-4 - h}{4\,(2 + h)^2} \\[4pt] &\quad \longrightarrow \frac{-4}{16} = -\frac14 \end{aligned}$$
 
 The student's method drops a bottom that goes to 16 this time, and the answer is 16 times too large.
 

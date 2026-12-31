@@ -1,7 +1,7 @@
 ---
 title: "Limits of Sequences"
 description: "A list of numbers that goes on for ever either settles on one number or it does not, and a great deal of computing rests on telling which. You learn what the limit of a sequence is, three ways in which a sequence can fail to have one, how the tools for limits of functions carry over, why a rising sequence under a ceiling must converge, how the number e is defined as a limit and how every '1 to the power infinity' is decided, and when a sequence that is built by repeating a rule may be handed to the equation L = g(L). On the way a swarm of insects refuses to settle, a square-root key produces logarithms, a child's swing gets its true period, and a gambler with the odds on his side goes broke."
-level: Beginner
+level: Intermediate
 time: 3 h
 math: true
 prereqs:
@@ -124,7 +124,7 @@ The terms are 0.714, 0.565 and 0.395 for n = 1, 2 and 5, then 0.341 for n = 10 a
 
 **The bridge from functions.** If a function f has the limit L as the real number x goes to ∞, then the sequence f(n) has the limit L, because the whole numbers are among the real numbers that are "far enough out". This opens the whole toolbox of lesson 8.3. For example
 
-$$n \sin\frac1n = \frac{\sin u}{u} \quad\text{with } u = \frac1n \to 0^+ \qquad\text{so}\qquad n \sin\frac1n \to 1$$
+$$\begin{aligned} &n \sin\frac1n = \frac{\sin u}{u} \quad\text{with } u = \frac1n \to 0^+ \\[4pt] &\text{so}\quad n \sin\frac1n \to 1 \end{aligned}$$
 
 The bridge carries traffic in one direction only.
 
@@ -157,13 +157,13 @@ That a lowest ceiling always exists is a property of the real numbers. It is not
 
 Here it is at work on a famous sum. Let $$s_n$$ be the sum of the first n terms of
 
-$$1 + \frac14 + \frac19 + \frac1{16} + \frac1{25} + \dots \qquad\text{that is}\qquad s_n = \frac1{1^2} + \frac1{2^2} + \dots + \frac1{n^2}$$
+$$\begin{aligned} &1 + \frac14 + \frac19 + \frac1{16} + \frac1{25} + \dots \\[4pt] &\text{that is}\quad s_n = \frac1{1^2} + \frac1{2^2} + \dots + \frac1{n^2} \end{aligned}$$
 
 The sequence rises, because each step adds a positive number. For a ceiling, compare with a sum that telescopes (lesson 5.3). For k from 2 on,
 
 $$\frac{1}{k^2} < \frac{1}{k\,(k - 1)} = \frac{1}{k - 1} - \frac{1}{k}$$
 
-$$s_n < 1 + \left(1 - \frac12\right) + \left(\frac12 - \frac13\right) + \dots + \left(\frac{1}{n - 1} - \frac1n\right) = 2 - \frac1n < 2$$
+$$\begin{aligned} s_n &< 1 + \left(1 - \frac12\right) + \left(\frac12 - \frac13\right) + \dots \\[4pt] &\quad {} + \left(\frac{1}{n - 1} - \frac1n\right) \\[4pt] &= 2 - \frac1n \\[4pt] &< 2 \end{aligned}$$
 
 Rising, and never above 2: the theorem says that $$s_n$$ converges. No amount of adding could have shown that.
 
@@ -221,7 +221,7 @@ $$\lim_{n \to \infty} \left(1 + \frac{x}{n}\right)^n = e^x$$
 
 The clean way to see it is to take the logarithm, which turns the power into a product:
 
-$$\ln\left(1 + \frac{x}{n}\right)^n = n \ln\left(1 + \frac{x}{n}\right) = x \cdot \frac{\ln(1 + u)}{u} \qquad\text{with } u = \frac{x}{n}$$
+$$\begin{aligned} &\ln\left(1 + \frac{x}{n}\right)^n = n \ln\left(1 + \frac{x}{n}\right) \\[4pt] &\quad = x \cdot \frac{\ln(1 + u)}{u} \\[4pt] &\text{with } u = \frac{x}{n} \end{aligned}$$
 
 As n grows, u goes to 0, and $$\tfrac{\ln(1 + u)}{u}$$ goes to 1. (Lesson 8.3 derived that limit in its paper section from one that lesson 4.2 had only made plausible. "Where the formula comes from" proves it from the cage.) So the logarithm of the power goes to x, and since the exponential may be applied, the power itself goes to $$e^x$$.
 
@@ -308,7 +308,7 @@ Name a tolerance t. From the index $$\tfrac{1}{ht}$$ on, the right side is below
 
 **The n-th root of n goes to 1.** For n from 2 on the root is greater than 1. Write it as $$1 + h_n$$ with a positive $$h_n$$. Then $$n = (1 + h_n)^n$$. Expand with the binomial theorem (lesson 5.8). All terms are positive, so the power is at least as large as any one of them. Keep the term with $$h_n^2$$:
 
-$$n = (1 + h_n)^n \ge \frac{n\,(n - 1)}{2}\,h_n^2 \qquad\text{so}\qquad 0 < h_n \le \sqrt{\frac{2}{n - 1}}$$
+$$\begin{aligned} &n = (1 + h_n)^n \ge \frac{n\,(n - 1)}{2}\,h_n^2 \\[4pt] &\text{so}\quad 0 < h_n \le \sqrt{\frac{2}{n - 1}} \end{aligned}$$
 
 The right side goes to 0, and the squeeze gives $$h_n \to 0$$. For n = 100 the root is 1.0471 and the bound says "at most 1.1421". The bound is rough, and it is enough.
 
@@ -320,7 +320,7 @@ where $$c_m = \left(1 - \tfrac1m\right)^m$$.
 
 So $$b_n$$ falls if $$c_m$$ rises. That follows from the inequality of the means, exactly as in lesson 5.10. Take m copies of $$1 - \tfrac1m$$ and one number 1. Their sum is m, so their arithmetic mean is $$\tfrac{m}{m + 1} = 1 - \tfrac{1}{m + 1}$$. Their product is $$c_m$$. The geometric mean is below the arithmetic mean, because the numbers are not all equal:
 
-$$\sqrt[m+1]{c_m} < 1 - \frac{1}{m + 1} \qquad\text{so}\qquad c_m < \left(1 - \frac{1}{m + 1}\right)^{m+1} = c_{m+1}$$
+$$\begin{aligned} &\sqrt[m+1]{c_m} < 1 - \frac{1}{m + 1} \\[4pt] &\text{so}\quad c_m < \left(1 - \frac{1}{m + 1}\right)^{m+1} = c_{m+1} \end{aligned}$$
 
 There is a second result in this for free. Since $$b_n \to e$$, the sequence $$c_{n+1} = \tfrac{1}{b_n}$$ goes to $$\tfrac1e$$. That is the second row of the table in Step 5, proved without logarithms.
 
@@ -336,7 +336,7 @@ For n = 10 this reads $$0.0909 < 0.0953 < 0.1$$. Problem 9 runs on this cage, an
 
 **$$\ln(1 + u)$$ over u goes to 1.** Let u be a real number between 0 and 1, and let n be the whole number with $$\tfrac{1}{n + 1} < u \le \tfrac1n$$. The logarithm rises, so by the cage
 
-$$\frac{1}{n + 2} < \ln\left(1 + \frac{1}{n + 1}\right) < \ln(1 + u) \le \ln\left(1 + \frac1n\right) < \frac1n$$
+$$\begin{aligned} \frac{1}{n + 2} &< \ln\left(1 + \frac{1}{n + 1}\right) < \ln(1 + u) \\[4pt] &\le \ln\left(1 + \frac1n\right) < \frac1n \end{aligned}$$
 
 Divide by u, which lies between $$\tfrac{1}{n+1}$$ and $$\tfrac1n$$. The quotient is largest when the top is large and the bottom small, and the other way round:
 
@@ -344,7 +344,7 @@ $$\frac{n}{n + 2} < \frac{\ln(1 + u)}{u} < \frac{n + 1}{n}$$
 
 As u goes to 0 from the right, n passes every bound, and both walls go to 1. For a negative u, write $$u = -v$$ and $$w = \tfrac{v}{1 - v}$$. Then $$1 - v = \tfrac{1}{1 + w}$$, so $$\ln(1 - v) = -\ln(1 + w)$$, and
 
-$$\frac{\ln(1 - v)}{-v} = \frac{\ln(1 + w)}{w} \cdot \frac{w}{v} = \frac{\ln(1 + w)}{w} \cdot \frac{1}{1 - v} \longrightarrow 1 \cdot 1$$
+$$\begin{aligned} &\frac{\ln(1 - v)}{-v} = \frac{\ln(1 + w)}{w} \cdot \frac{w}{v} \\[4pt] &\quad = \frac{\ln(1 + w)}{w} \cdot \frac{1}{1 - v} \\[4pt] &\quad \longrightarrow 1 \cdot 1 \end{aligned}$$
 
 So $$\lim_{u \to 0} \tfrac{\ln(1 + u)}{u} = 1$$ from both sides. Renaming $$u = e^h - 1$$, as lesson 8.3 did in the other direction, turns this into
 
@@ -402,7 +402,7 @@ So $$a_k \to \ln 2 = 0.693147\ldots$$ The limit as h goes to 0 through all real 
 
 (d) By the change of base, $$\log_{10} 2 = \tfrac{\ln 2}{\ln 10}$$. Both logarithms are limits of sequences of this kind, and the bottom one is not 0, so the quotient law applies. The factors $$2^k$$ cancel:
 
-$$\log_{10} 2 = \lim_{k \to \infty} \frac{\sqrt[2^k]{2} - 1}{\sqrt[2^k]{10} - 1} \qquad\qquad k = 10: \quad \frac{0.000677131}{0.002251148} = 0.30079$$
+$$\begin{aligned} &\log_{10} 2 = \lim_{k \to \infty} \frac{\sqrt[2^k]{2} - 1}{\sqrt[2^k]{10} - 1} \\[4pt] &k = 10: \quad \frac{0.000677131}{0.002251148} = 0.30079 \end{aligned}$$
 
 The true value is 0.30103. Ten presses on 2, ten on 10 and one division give three digits of a logarithm.
 
@@ -472,7 +472,7 @@ By part (b) the sequence $$a_n$$ falls, and all its terms are at least $$b_0$$. 
 
 Now the gap. Since $$b_{n+1} \ge b_n$$,
 
-$$a_{n+1} - b_{n+1} \le a_{n+1} - b_n = \frac{a_n + b_n}{2} - b_n = \frac{a_n - b_n}{2}$$
+$$\begin{aligned} a_{n+1} - b_{n+1} &\le a_{n+1} - b_n \\[4pt] &= \frac{a_n + b_n}{2} - b_n \\[4pt] &= \frac{a_n - b_n}{2} \end{aligned}$$
 
 The gap at least halves at every step. So it is at most $$\tfrac{a_0 - b_0}{2^n}$$, which goes to 0. Both sequences converge, so the difference law may be used: $$A - B = \lim\,(a_n - b_n) = 0$$. The two limits are equal.
 
@@ -483,11 +483,11 @@ The table shows much more than halving. The gap goes 0.134, 0.0024, 0.0000008: e
 <details class="check" markdown="1">
 <summary>Part (d): the period of the swing</summary>
 
-$$T_0 = 2\pi\sqrt{\frac{2.5}{9.81}} = 3.172 \text{ s} \qquad\qquad T = \frac{3.172}{0.9318084} = 3.404 \text{ s}$$
+$$\begin{aligned} &T_0 = 2\pi\sqrt{\frac{2.5}{9.81}} = 3.172 \text{ s} \\[4pt] &T = \frac{3.172}{0.9318084} = 3.404 \text{ s} \end{aligned}$$
 
 The wide swing takes 7.3% longer, almost a quarter of a second on every swing. The rule of lesson 6.14, with $$\theta_0 = \tfrac{\pi}{3} = 1.0472$$:
 
-$$1 + \frac{1.0472^2}{16} = 1.0685 \qquad\text{so}\qquad T \approx 3.172 \cdot 1.0685 = 3.389 \text{ s}$$
+$$\begin{aligned} &1 + \frac{1.0472^2}{16} = 1.0685 \\[4pt] &\text{so}\quad T \approx 3.172 \cdot 1.0685 = 3.389 \text{ s} \end{aligned}$$
 
 The rule catches 6.9 of the 7.3 percent. At 60° it is still good to half a percent of the period. At 90° it gives 1.154 against the true 1.180, and from there on it falls behind quickly.
 
@@ -526,7 +526,7 @@ Every step of the algebra is right, and the conclusion is false. The first claus
 
 **Work.** The level satisfies $$L = r\,L\,(1 - L)$$. Subtract this from the rule and factor:
 
-$$x_{n+1} - L = r\left[(x_n - L) - (x_n^2 - L^2)\right] = r\,(x_n - L)(1 - x_n - L)$$
+$$\begin{aligned} x_{n+1} - L &= r\left[(x_n - L) - (x_n^2 - L^2)\right] \\[4pt] &= r\,(x_n - L)(1 - x_n - L) \end{aligned}$$
 
 Since $$r\,(1 - L) = 1$$, the last factor times r is $$1 - r\,x_n$$. So
 
@@ -544,7 +544,7 @@ The sign explains the jumping in both columns of the opening table. The size dec
 
 *The upper lake.* Take any share between 0.5 and 0.7. The factor $$1 - 2.8x$$ then lies between $$1 - 1.4 = -0.4$$ and $$1 - 1.96 = -0.96$$, so its size is at most 0.96. And the next share is again between 0.5 and 0.7: the product $$x\,(1 - x) = \tfrac14 - \left(x - \tfrac12\right)^2$$ is largest at one half and falls from there, so for these shares the rule gives values between $$2.8 \cdot 0.7 \cdot 0.3 = 0.588$$ and $$2.8 \cdot 0.5 \cdot 0.5 = 0.7$$. The share of summer 2 is 0.6924, inside the range. So from summer 2 on the share never leaves the range, and
 
-$$\lvert x_{n+1} - L \rvert \le 0.96\,\lvert x_n - L \rvert \qquad\text{so}\qquad \lvert x_n - L \rvert \le 0.96^{\,n-2} \cdot 0.05$$
+$$\begin{aligned} &\lvert x_{n+1} - L \rvert \le 0.96\,\lvert x_n - L \rvert \\[4pt] &\text{so}\quad \lvert x_n - L \rvert \le 0.96^{\,n-2} \cdot 0.05 \end{aligned}$$
 
 The right side goes to 0. The upper lake converges to $$L = \tfrac{9}{14} = 0.6429$$. The planner was right about this lake, and now it is proved.
 
@@ -758,7 +758,7 @@ where M is an angle that grows evenly with time. All angles are in radians. No f
 
 (b) $$E^*$$ satisfies $$E^* = M + e \sin E^*$$. Subtract this from the rule:
 
-$$E_{n+1} - E^* = e\,(\sin E_n - \sin E^*) \qquad\text{so}\qquad \lvert E_{n+1} - E^* \rvert \le e\,\lvert E_n - E^* \rvert$$
+$$\begin{aligned} &E_{n+1} - E^* = e\,(\sin E_n - \sin E^*) \\[4pt] &\text{so}\quad \lvert E_{n+1} - E^* \rvert \le e\,\lvert E_n - E^* \rvert \end{aligned}$$
 
 by the inequality for the sine. This is way (B) of Step 6 with the fixed factor e. After n steps the gap is at most $$e^n$$ times the first gap, and $$e^n \to 0$$ because e lies between 0 and 1. Nothing in the argument used the value of M.
 
@@ -770,7 +770,7 @@ There is no contradiction. The guarantee is a ceiling for the gap. It holds for 
 
 (e) With a = $$E_n$$ and b = $$E^*$$, and since the size of $$\sin u$$ is at most the size of u,
 
-$$\lvert \sin E_n - \sin E^* \rvert = 2\,\lvert \cos m \rvert \left\lvert \sin\frac{E_n - E^*}{2} \right\rvert \le \lvert \cos m \rvert\,\lvert E_n - E^* \rvert$$
+$$\begin{aligned} \lvert \sin E_n - \sin E^* \rvert &= 2\,\lvert \cos m \rvert \left\lvert \sin\frac{E_n - E^*}{2} \right\rvert \\[4pt] &\le \lvert \cos m \rvert\,\lvert E_n - E^* \rvert \end{aligned}$$
 
 where $$m = \tfrac{E_n + E^*}{2}$$ is the midpoint. So one step multiplies the gap by at most $$e\,\lvert \cos m \rvert$$. Once the terms are near $$E^*$$, the midpoint m is near $$E^*$$ too, and the factor is close to $$e\,\lvert \cos E^* \rvert$$.
 
@@ -841,7 +841,7 @@ With little memory, fewer hash functions are better. Seven functions set so many
 
 (c) The sum law is for a fixed number of sequences. Here the number of terms is n, and it grows. Squeeze the sum: each of the n terms lies between the last one and the first one, so
 
-$$n \cdot \frac{n}{n^2 + n} \le s_n \le n \cdot \frac{n}{n^2 + 1} \qquad\text{that is}\qquad \frac{n}{n + 1} \le s_n \le \frac{n^2}{n^2 + 1}$$
+$$\begin{aligned} &n \cdot \frac{n}{n^2 + n} \le s_n \le n \cdot \frac{n}{n^2 + 1} \\[4pt] &\text{that is}\quad \frac{n}{n + 1} \le s_n \le \frac{n^2}{n^2 + 1} \end{aligned}$$
 
 Both walls go to 1, so $$s_n \to 1$$.
 
@@ -947,7 +947,7 @@ This is the formula that lesson 5.3 stated without a reason. Stage 10 adds the p
 
 (b) $$2a_{2n} - a_n = 2\left(e - \tfrac{c}{2n}\right) - \left(e - \tfrac{c}{n}\right) = 2e - \tfrac{c}{n} - e + \tfrac{c}{n} = e$$, up to the rests. The two terms with c cancel. For n = 100:
 
-$$2 \cdot 2.711517 - 2.704814 = 2.718220 \qquad\text{error } 0.000062$$
+$$\begin{aligned} &2 \cdot 2.711517 - 2.704814 = 2.718220 \\[4pt] &\text{error } 0.000062 \end{aligned}$$
 
 That is 109 times better than $$a_{200}$$, from the same two numbers. Lesson 8.2 used this move on a limit of a function in its problem 12. It works for any sequence whose error behaves like $$\tfrac{c}{n}$$, and it needs no knowledge of c.
 
@@ -1006,7 +1006,7 @@ The care in (c) was needed. In (b) the number of terms grew with n, and no limit
 
 (d) For N greater than n, the terms after number n are
 
-$$\begin{aligned} s_N - s_n &= \frac{1}{(n+1)!}\left[1 + \frac{1}{n+2} + \frac{1}{(n+2)(n+3)} + \dots\right] \\[4pt] &\le \frac{1}{(n+1)!}\left[1 + \frac{1}{n+2} + \frac{1}{(n+2)^2} + \dots\right] \end{aligned}$$
+$$\begin{aligned} &s_N - s_n \\[4pt] &\ = \tfrac{1}{(n+1)!}\left[1 + \tfrac{1}{n+2} + \tfrac{1}{(n+2)(n+3)} + \dots\right] \\[4pt] &\ \le \tfrac{1}{(n+1)!}\left[1 + \tfrac{1}{n+2} + \tfrac{1}{(n+2)^2} + \dots\right] \end{aligned}$$
 
 The bracket on the right is part of a geometric series with the sum $$\tfrac{1}{1 - \frac{1}{n+2}} = \tfrac{n+2}{n+1}$$. Let N go to ∞: $$e - s_n \le \tfrac{n + 2}{(n+1)\,(n+1)!}$$. This is below $$\tfrac{1}{n \cdot n!}$$, because $$(n+1)! = (n+1) \cdot n!$$ and $$n\,(n + 2) < (n + 1)^2$$. And $$e - s_n$$ is positive, because the sequence rises strictly to e.
 
@@ -1046,7 +1046,7 @@ The early terms are few and get divided by a growing n. The late terms are many,
 
 (c) The first four readings are 10, 5, 2 and 1 above 20, together 18. All later ones are exactly 20. So the sum of the first n readings is 20n + 18, and
 
-$$m_n = 20 + \frac{18}{n} \qquad\qquad m_{10} = 21.8 \qquad m_{100} = 20.18$$
+$$\begin{aligned} &m_n = 20 + \frac{18}{n} \\[4pt] &m_{10} = 21.8 \\[4pt] &m_{100} = 20.18 \end{aligned}$$
 
 The average is within 0.01 of 20 when $$\tfrac{18}{n} < 0.01$$, from n = 1,801 on. The sensor itself was exact from the fifth reading on.
 
@@ -1125,7 +1125,7 @@ $$V_N = (1 + \ell)^W (1 - \ell)^L\, V_0$$
 
 and from this
 
-$$G = \lim_{N \to \infty} \left[\frac{W}{N} \log(1 + \ell) + \frac{L}{N} \log(1 - \ell)\right] = q \log(1 + \ell) + p \log(1 - \ell)$$
+$$\begin{aligned} G &= \lim_{N \to \infty} \left[\frac{W}{N} \log(1 + \ell) + \frac{L}{N} \log(1 - \ell)\right] \\[4pt] &= q \log(1 + \ell) + p \log(1 - \ell) \end{aligned}$$
 
 to which it adds the words "with probability one".
 

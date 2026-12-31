@@ -2,7 +2,7 @@
 title: "Paper Lab 14: Probability and Statistics. Shannon 1948, Vitter 1985 and Student 1908"
 description: "Three papers in which somebody uses chance on purpose. In 1948 Claude Shannon measured messages without reading them, and proved with codes drawn by lot that a noisy line can be made as reliable as you like. In 1985 Jeffrey Vitter drew fair samples from a stream that nobody can count. In 1908 a brewer who signed as Student asked how far ten measurements can be trusted. You repeat all three by hand, and find a trick with a book that is not quite fair, a theorem without a proof, a table that has slipped by one line, and a subtraction that turned odds of 6 to 1 into 33 to 1."
 kind: practice
-level: Beginner
+level: Advanced
 time: 12 h
 math: true
 prereqs:

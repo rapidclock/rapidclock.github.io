@@ -2,7 +2,7 @@
 title: "Stage 12 Mixed Practice"
 description: "Twenty-four problems from the whole stage on linear algebra, in no order and without labels, each with a complete solution. A piano on three legs, a phone that has to find north, a bank note with two harmless deviations that together are suspicious: in each of them a table of numbers is hiding, and nobody tells you what to do with it. You practise asking the right question first. Is this a system, a machine, a form, or a set of directions?"
 kind: practice
-level: Beginner
+level: Advanced
 time: 3 h
 math: true
 prereqs:

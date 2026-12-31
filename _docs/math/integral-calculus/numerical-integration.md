@@ -1,7 +1,7 @@
 ---
 title: "Numerical Integration"
 description: "A wine merchant puts a stick into a barrel, and Johannes Kepler does not trust him. Three cuts through the barrel are enough to do better. You learn to replace a curve by slanted lines and by parabolas, to say in advance how far off the result can be, and to let two runs judge each other when nobody knows the true value. Then you load a ferry, measure a heart, find out why a new spreadsheet cannot do a circle, and see how a neural network adds up the light along a ray."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:
@@ -33,7 +33,7 @@ But what is A(x)? Nobody has a formula for the bend of the staves. You have thre
 
 {% include figure.html name="nu-barrel" caption="Kepler's question. Three cuts through the barrel are known, and the wine is everywhere in between." %}
 
-This is the normal case. In the last six lessons every function had a formula, and most had an antiderivative. In practice you have readings from an instrument, or a formula like e^(−x²) that has no antiderivative, or a program that gives you a value for every x and does not tell how. [Lesson 10.1](/math/integral-calculus/adding-up-change/) added strips in such cases. It also showed that more strips help. But you cannot saw a barrel into a hundred slices.
+This is the normal case. In the last six lessons every function had a formula, and most had an antiderivative. In practice you have readings from an instrument, or a formula like $$e^{-x^2}$$ that has no antiderivative, or a program that gives you a value for every x and does not tell how. [Lesson 10.1](/math/integral-calculus/adding-up-change/) added strips in such cases. It also showed that more strips help. But you cannot saw a barrel into a hundred slices.
 
 So the question of this lesson is: what is the *best* you can do with the readings you have? And how do you know how good it is, when nobody can tell you the true value?
 
@@ -138,7 +138,7 @@ Use it on a function without an antiderivative, $$f(x) = e^{-x^2}$$ from 0 to 1.
 
 $$\begin{aligned} S_4 &= \tfrac{1}{12}\,\bigl(1 + 4 \cdot 0.93941 + 2 \cdot 0.77880 \\ &\qquad + 4 \cdot 0.56978 + 0.36788\bigr) \\ &= 0.74686 \end{aligned}$$
 
-How good is that? The fourth derivative is (16x⁴ − 48x² + 12) e^(−x²). It is largest at 0, with 12. So the miss is at most
+How good is that? The fourth derivative is (16x⁴ − 48x² + 12) $$e^{-x^2}$$. It is largest at 0, with 12. So the miss is at most
 
 $$\frac{1 \cdot 0.25^4}{180} \cdot 12 = 0.00026$$
 
@@ -447,12 +447,12 @@ D: −0.000007 and −0.000001. As far as the digits show, the quotient is large
 
 </details>
 
-**4.** You need the area under e^(−x) from 0 to 2 and must *guarantee* a miss below 0.000001. How many strips does the trapezoid rule need, how many Simpson?
+**4.** You need the area under $$e^{-x}$$ from 0 to 2 and must *guarantee* a miss below 0.000001. How many strips does the trapezoid rule need, how many Simpson?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-All derivatives of e^(−x) have the size e^(−x), and that is at most 1 here. So K₂ = K₄ = 1.
+All derivatives of $$e^{-x}$$ have the size $$e^{-x}$$, and that is at most 1 here. So K₂ = K₄ = 1.
 
 Trapezoid: 2h²/12 ≤ 10⁻⁶ gives h ≤ 0.00245, and 2/h is 816.5. So 817 strips.
 
@@ -528,7 +528,7 @@ The area under this curve decides about the dose. Note that the readings are not
 
 (a) 2 · 32.15 + 2 · 19.5 + 4 · 10.05 + 4 · 3.7 = 64.3 + 39.0 + 40.2 + 14.8 = 158.3 mg · h per litre.
 
-(b) A decay bends upwards. The straight roof lies above it. In a piece of length h the level is y₀e^(−kx) with y₁ = y₀e^(−kh), so k = ln(y₀/y₁)/h. The area is (y₀ − y₁)/k = h(y₀ − y₁)/ln(y₀/y₁).
+(b) A decay bends upwards. The straight roof lies above it. In a piece of length h the level is y₀$$e^{-kx}$$ with y₁ = y₀$$e^{-kh}$$, so k = ln(y₀/y₁)/h. The area is (y₀ − y₁)/k = h(y₀ − y₁)/ln(y₀/y₁).
 
 | piece | area |
 | --- | --- |
@@ -541,7 +541,7 @@ Together 152.0. The trapezoids are 4 per cent too large, and most of that comes 
 
 (c) During a rise the drug is flowing in and being broken down at the same time, and that is not an exponential. The curve bends down there, so the line is the better guess. And for y₁ = 0 the logarithm is infinite and the area 0: a decay never reaches 0. In drug trials the two rules are therefore mixed: lines while the level rises, logarithms while it falls.
 
-**Check.** The data were made with 40e^(−0.25t). The true area is 160(1 − e⁻³) = 152.0 ✓.
+**Check.** The data were made with 40$$e^{-0.25t}$$. The true area is 160(1 − e⁻³) = 152.0 ✓.
 
 **Answer:** (a) 158.3. (b) 152.0. (c) A rise is no decay, and ln(y₀/0) does not exist.
 
@@ -729,15 +729,15 @@ $$\begin{aligned} \hat C &= \sum_{i=1}^{N} T_i\,\bigl(1 - e^{-\sigma_i\delta_i}\
 
 > where $$\delta_i = t_{i+1} - t_i$$ is the distance between adjacent samples.
 
-That is no trapezoid and no Simpson. Where does the 1 − e^(−σδ) come from?
+That is no trapezoid and no Simpson. Where does the 1 − $$e^{-\sigma \delta}$$ come from?
 
 {% include figure.html name="nu-ray" caption="A ray through haze and into a wall. Above: the density at the four samples, each held until the next. Below: what is left of the light, and how much each piece adds to the pixel." %}
 
 **Work it.** Take a ray from t = 2 to 6. Up to t = 4 there is a thin haze with σ = 0.1 and the brightness c = 0.5. At 4 a wall begins, with σ = 10 and c = 0.9. The four samples fall at 2.5, 3.5, 4.2 and 5.5.
 
 - (a) Suppose σ and c are constant on a piece of length δ, and T has the value Tᵢ at its start. Integrate Tσc over the piece. Compare with (3).
-- (b) Show that all the weights Tᵢ(1 − e^(−σᵢδᵢ)) together are never more than 1. Why must that be so?
-- (c) Calculate Ĉ for the four samples. Then calculate the plain sum, with σᵢδᵢ in place of 1 − e^(−σᵢδᵢ).
+- (b) Show that all the weights Tᵢ(1 − $$e^{-\sigma_i\delta_i}$$) together are never more than 1. Why must that be so?
+- (c) Calculate Ĉ for the four samples. Then calculate the plain sum, with σᵢδᵢ in place of 1 − $$e^{-\sigma_i\delta_i}$$.
 - (d) Calculate C exactly with (1). Where does the difference come from?
 - (e) What does the text not say about the last sample, and why is that harmless here?
 - (f) The samples are not equally spaced. Each is drawn at random from its own bin. What would go wrong with fixed places? Which problem of this lesson is that?
@@ -745,28 +745,28 @@ That is no trapezoid and no Simpson. Where does the 1 − e^(−σδ) come from?
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) In the piece T falls as Tᵢe^(−σs), with s from 0 to δ.
+(a) In the piece T falls as Tᵢ$$e^{-\sigma s}$$, with s from 0 to δ.
 
 $$\begin{aligned} & \int_0^\delta T_i\,e^{-\sigma s}\,\sigma\,c\,ds \\[4pt] &\quad = T_i\,c\,\Bigl[-e^{-\sigma s}\Bigr]_0^\delta = T_i\,\bigl(1 - e^{-\sigma\delta}\bigr)\,c \end{aligned}$$
 
 That is one term of (3). So the rule is *exact* whenever the scene consists of blocks. It is Step 9: the rule looks like the curve.
 
-(b) Tᵢe^(−σᵢδᵢ) is the light at the start of the next piece, Tᵢ₊₁. So each weight is Tᵢ − Tᵢ₊₁, and the sum collapses to 1 − (what is left at the end). A pixel cannot receive more than all of the light.
+(b) Tᵢ$$e^{-\sigma_i\delta_i}$$ is the light at the start of the next piece, Tᵢ₊₁. So each weight is Tᵢ − Tᵢ₊₁, and the sum collapses to 1 − (what is left at the end). A pixel cannot receive more than all of the light.
 
 (c) The δ are 1.0, 0.7 and 1.3.
 
 | i | light left | share stopped | weight |
 | --- | --- | --- | --- |
-| 1 | 1 | 1 − e^(−0.1) = 0.0952 | 0.0952 |
-| 2 | 0.9048 | 1 − e^(−0.07) = 0.0676 | 0.0612 |
-| 3 | 0.8437 | 1 − e^(−13) = 1.0000 | 0.8437 |
+| 1 | 1 | 1 − $$e^{-0.1}$$ = 0.0952 | 0.0952 |
+| 2 | 0.9048 | 1 − $$e^{-0.07}$$ = 0.0676 | 0.0612 |
+| 3 | 0.8437 | 1 − $$e^{-13}$$ = 1.0000 | 0.8437 |
 | 4 | 0.0000 | | 0 |
 
 Ĉ = 0.5(0.0952 + 0.0612) + 0.9 · 0.8437 = 0.8375.
 
 The plain sum has 13 in place of 1 for the wall: 0.9 · 0.8437 · 13 = 9.87. With the haze it is 9.95. The pixel would be ten times brighter than anything in the scene.
 
-(d) The haze is 2 long. The light at the wall is e^(−0.2) = 0.81873. The haze contributes 0.5(1 − 0.81873) = 0.0906 and the wall 0.9 · 0.81873 = 0.7369. Together 0.8275.
+(d) The haze is 2 long. The light at the wall is $$e^{-0.2}$$ = 0.81873. The haze contributes 0.5(1 − 0.81873) = 0.0906 and the wall 0.9 · 0.81873 = 0.7369. Together 0.8275.
 
 The rule holds each reading *until the next one*. So the haze between 2 and 2.5 is missing altogether, and the wall begins at 4.2 instead of 4.
 

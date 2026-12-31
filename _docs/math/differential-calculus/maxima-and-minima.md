@@ -1,7 +1,7 @@
 ---
 title: "Maxima and Minima"
 description: "The best place of a function is a level place, a corner or an edge of the range, and a derivative of zero is a suspect and not a verdict. You learn to list the candidates and to compare them, to tell a hilltop from a valley and from a pause by two tests, to say when a range without an end has a best place at all, to read the slope at an edge as the price of the limit, to swap a function for an easier one with the same best place, to work out what it costs to miss the best place by a little, and the cases in which a correct calculation names the worst choice, the wrong hill or a place that nobody can use."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:

@@ -373,6 +373,21 @@ kbd {
   color: var(--ink);
 }
 
+.nav-number,
+.lesson-number {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+.nav-number {
+  font-size: 0.86em;
+}
+
+.nav-link[aria-current="page"] .nav-number {
+  color: inherit;
+}
+
 .nav-link:hover {
   background: var(--sunken);
   color: var(--ink);
@@ -467,6 +482,28 @@ kbd {
 
 .breadcrumbs a:hover {
   color: var(--accent);
+}
+
+.doc-number {
+  margin: 0 0 6px;
+  font-size: 0.94rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+
+/* "lesson 14.11" in the text of a track, linked by _plugins/lesson_numbers.rb.
+   There are many of them, so they stay as quiet as the words around them. */
+.lesson-ref {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.lesson-ref:hover {
+  color: var(--accent);
+  text-decoration-color: currentColor;
 }
 
 .doc-header h1 {

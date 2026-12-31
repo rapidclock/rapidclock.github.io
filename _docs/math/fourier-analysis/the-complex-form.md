@@ -1,7 +1,7 @@
 ---
 title: "The Complex Form"
 description: "An old fan hums and does not turn. Push it, and it runs, in whichever direction you push. The answer is hidden in a swing: it is two arrows that turn against each other, and the fan runs after one of them. In this lesson every wave becomes a turning arrow. Then one number says how large a wave is and where it starts, one formula finds them all, and whatever a wall, a pan or an artery does to a curve is one multiplication for each arrow. With that you find out why blood flows although the heart rests two thirds of the time, when a swimmer can cross a strait where the water never stands still, how a shaft scrapes its ring although both instruments call it safe, how things that turn cut a flat side, and why one eye sees black in a cinema glass before a mirror. The paper describes the outline of anything with arrows, and you find the angle that it gets wrong."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

@@ -1,7 +1,7 @@
 ---
 title: "Sums Worth Knowing"
 description: "How a formula for a sum is found, and the handful of sums that come back again and again. You learn the one idea behind all of them, a sum of steps collapses to last minus first, and use it to derive the sums of k and of k squared, to collapse fractions, to see the geometric sum in a new light, to judge the size of a sum at a glance, and to check any formula that somebody claims."
-level: Beginner
+level: Intermediate
 time: 120 min
 math: true
 prereqs:
@@ -47,7 +47,7 @@ How far did you drive altogether? You can add the third column: 118 + 0 + 265 + 
 
 It is worth seeing why the two agree. Call the readings $$b_0, b_1, \dots, b_5$$. Each day's distance is a difference of two neighbours, and the total is
 
-$$(b_1 - b_0) + (b_2 - b_1) + (b_3 - b_2) + (b_4 - b_3) + (b_5 - b_4)$$
+$$\begin{aligned} &(b_1 - b_0) + (b_2 - b_1) + (b_3 - b_2) \\[4pt] &\quad {} + (b_4 - b_3) + (b_5 - b_4) \end{aligned}$$
 
 Every reading between the ends appears twice, once with a plus and once with a minus. Monday's reading is added in the first bracket and taken away in the second. Only the two ends have no partner.
 
@@ -93,7 +93,7 @@ $$(n+1)^2 - 1 = 2\sum_{k=1}^{n} k + n$$
 
 The sum that you want appears once in this equation, and everything else is known. Solve for it.
 
-$$2\sum_{k=1}^{n} k = n^2 + 2n + 1 - 1 - n = n^2 + n \qquad\text{so}\qquad \sum_{k=1}^{n} k = \frac{n(n+1)}{2}$$
+$$\begin{aligned} &2\sum_{k=1}^{n} k = n^2 + 2n + 1 - 1 - n = n^2 + n \\[4pt] &\text{so}\quad \sum_{k=1}^{n} k = \frac{n(n+1)}{2} \end{aligned}$$
 
 It is the formula of lesson 5.2, found by a second road. Test the equation with n = 10: the left side is $$11^2 - 1 = 120$$, and the right side is $$2 \cdot 55 + 10 = 120$$.
 
@@ -111,7 +111,7 @@ $$(n+1)^3 - 1 = 3Q + \frac{3n(n+1)}{2} + n$$
 
 Solve for Q. Move the known parts to the left. It helps to see that $$(n+1)^3 - 1 - n$$ is $$(n+1)^3 - (n+1)$$, so that every part has the factor $$n+1$$.
 
-$$\begin{aligned} 3Q &= (n+1)\left[(n+1)^2 - 1 - \frac{3n}{2}\right] = (n+1)\left[n^2 + \frac{n}{2}\right] \\[4pt] &= \frac{n(n+1)(2n+1)}{2} \end{aligned}$$
+$$\begin{aligned} 3Q &= (n+1)\left[(n+1)^2 - 1 - \frac{3n}{2}\right] \\[4pt] &= (n+1)\left[n^2 + \frac{n}{2}\right] \\[4pt] &= \frac{n(n+1)(2n+1)}{2} \end{aligned}$$
 
 $$\sum_{k=1}^{n} k^2 = \frac{n(n+1)(2n+1)}{6}$$
 
@@ -139,7 +139,7 @@ $$\sum_{k=1}^{n} k = \frac{n^2}{2} + \frac{n}{2} \qquad\qquad \sum_{k=1}^{n} k^2
 
 For a large n the first part outweighs the others. Take n = 1,000 in the sum of the squares. The three parts are 333,333,333 and 500,000 and 167. The first part alone is off by 0.15%. It is called the **leading term**.
 
-$$\sum_{k=1}^{n} k \approx \frac{n^2}{2} \qquad\qquad \sum_{k=1}^{n} k^2 \approx \frac{n^3}{3} \qquad\qquad \sum_{k=1}^{n} k^3 \approx \frac{n^4}{4}$$
+$$\begin{aligned} &\sum_{k=1}^{n} k \approx \frac{n^2}{2} \\[4pt] &\sum_{k=1}^{n} k^2 \approx \frac{n^3}{3} \\[4pt] &\sum_{k=1}^{n} k^3 \approx \frac{n^4}{4} \end{aligned}$$
 
 Adding up raises the power by one and divides by the new power. For any whole power p:
 
@@ -171,7 +171,7 @@ $$\frac{1}{k} - \frac{1}{k+1} = \frac{(k+1) - k}{k(k+1)} = \frac{1}{k(k+1)}$$
 
 So the terms of the sum are the gaps between the marks. Adding the gaps from the mark 1 to the mark $$\tfrac{1}{n+1}$$ gives the distance between those two marks.
 
-$$\left(1 - \frac12\right) + \left(\frac12 - \frac13\right) + \dots + \left(\frac1n - \frac{1}{n+1}\right) = 1 - \frac{1}{n+1} = \frac{n}{n+1}$$
+$$\begin{aligned} &\left(1 - \frac12\right) + \left(\frac12 - \frac13\right) + \dots \\[4pt] &\quad {} + \left(\frac1n - \frac{1}{n+1}\right) \\[4pt] &\quad = 1 - \frac{1}{n+1} = \frac{n}{n+1} \end{aligned}$$
 
 With 99 terms the sum is $$\tfrac{99}{100}$$. With a million terms it is still short of 1, and it stays short for ever, because the marks never reach 0.
 
@@ -185,7 +185,7 @@ $$1 + 2 + 4 + \dots + 2^{n-1} = 2^n - 2^0 = 2^n - 1$$
 
 For any ratio r the step is $$r^{k+1} - r^k = (r-1)\,r^k$$: the term itself, times the fixed number $$r - 1$$. Add the steps for k from 0 to n − 1.
 
-$$(r-1)\sum_{k=0}^{n-1} r^k = r^n - 1 \qquad\text{so}\qquad \sum_{k=0}^{n-1} r^k = \frac{r^n - 1}{r - 1} \quad (r \ne 1)$$
+$$\begin{aligned} &(r-1)\sum_{k=0}^{n-1} r^k = r^n - 1 \\[4pt] &\text{so}\quad \sum_{k=0}^{n-1} r^k = \frac{r^n - 1}{r - 1} \quad (r \ne 1) \end{aligned}$$
 
 That is the formula of lesson 5.2. "Multiply by r and subtract" was a telescope all along, seen from the side of the whole sum where this is seen term by term.
 
@@ -279,13 +279,13 @@ Beside an old fortress gun lies a pile of cannonballs in the shape of a pyramid 
 
 (a) Layer k holds $$\tfrac{k(k+1)}{2} = \tfrac12\,(k^2 + k)$$ balls.
 
-$$\sum_{k=1}^{12} \frac{k^2 + k}{2} = \frac12\left(\sum_{k=1}^{12} k^2 + \sum_{k=1}^{12} k\right) = \frac12\left(\frac{12 \cdot 13 \cdot 25}{6} + \frac{12 \cdot 13}{2}\right)$$
+$$\begin{aligned} \sum_{k=1}^{12} \frac{k^2 + k}{2} &= \frac12\left(\sum_{k=1}^{12} k^2 + \sum_{k=1}^{12} k\right) \\[4pt] &= \frac12\left(\frac{12 \cdot 13 \cdot 25}{6} + \frac{12 \cdot 13}{2}\right) \end{aligned}$$
 
 $$= \frac12\,(650 + 78) = 364$$
 
 (b) The same with n. Both formulas have the factor $$n(n+1)$$, so take it out before you multiply anything.
 
-$$\begin{aligned} \frac12\left(\frac{n(n+1)(2n+1)}{6} + \frac{n(n+1)}{2}\right) &= \frac{n(n+1)}{12}\,\big((2n+1) + 3\big) \\[4pt] &= \frac{n(n+1)(n+2)}{6} \end{aligned}$$
+$$\begin{aligned} &\frac12\left(\frac{n(n+1)(2n+1)}{6} + \frac{n(n+1)}{2}\right) \\[4pt] &\quad = \frac{n(n+1)}{12}\,\big((2n+1) + 3\big) \\[4pt] &\quad = \frac{n(n+1)(n+2)}{6} \end{aligned}$$
 
 **Close.** Three checks, each of a different kind.
 
@@ -295,7 +295,7 @@ Small cases: one layer is 1 ball, two layers are 1 + 3 = 4, three layers are 1 +
 
 The step test: the difference between n layers and n − 1 layers must be layer n.
 
-$$\begin{aligned} \frac{n(n+1)(n+2)}{6} - \frac{(n-1)\,n\,(n+1)}{6} &= \frac{n(n+1)}{6}\,\big((n+2) - (n-1)\big) \\[4pt] &= \frac{n(n+1)}{2} \end{aligned}$$
+$$\begin{aligned} &\frac{n(n+1)(n+2)}{6} - \frac{(n-1)\,n\,(n+1)}{6} \\[4pt] &\quad = \frac{n(n+1)}{6}\,\big((n+2) - (n-1)\big) \\[4pt] &\quad = \frac{n(n+1)}{2} \end{aligned}$$
 
 That is layer n, for every n. With the start it proves the formula.
 
@@ -502,19 +502,19 @@ Call the claimed formula $$F(n)$$.
 
 (a) Start: $$F(1) = 1$$, and the first term is 1. Step:
 
-$$\begin{aligned} F(n) - F(n-1) &= \frac{n^2(n+1)^2}{4} - \frac{(n-1)^2 n^2}{4} \\[4pt] &= \frac{n^2}{4}\left((n+1)^2 - (n-1)^2\right) = \frac{n^2}{4} \cdot 4n = n^3 \end{aligned}$$
+$$\begin{aligned} &F(n) - F(n-1) \\[4pt] &\quad = \frac{n^2(n+1)^2}{4} - \frac{(n-1)^2 n^2}{4} \\[4pt] &\quad = \frac{n^2}{4}\left((n+1)^2 - (n-1)^2\right) = \frac{n^2}{4} \cdot 4n \\[4pt] &\quad = n^3 \end{aligned}$$
 
 Both checks pass. The claim is true for every n.
 
 (b) Start: $$F(1) = \tfrac13 + \tfrac12 = \tfrac56$$, and the first term is 1. The claim is false. (The other start, $$F(0) = 0$$, holds here. Whoever begins there finds the fault in the step.) The step shows what is missing:
 
-$$\begin{aligned} F(n) - F(n-1) &= \frac{n^3 - (n-1)^3}{3} + \frac{n^2 - (n-1)^2}{2} \\[4pt] &= \frac{3n^2 - 3n + 1}{3} + \frac{2n - 1}{2} = n^2 - \frac16 \end{aligned}$$
+$$\begin{aligned} F(n) - F(n-1) &= \frac{n^3 - (n-1)^3}{3} \\[4pt] &\quad {} + \frac{n^2 - (n-1)^2}{2} \\[4pt] &= \frac{3n^2 - 3n + 1}{3} \\[4pt] &\quad {} + \frac{2n - 1}{2} \\[4pt] &= n^2 - \frac16 \end{aligned}$$
 
 Every step is too small by $$\tfrac16$$. After n steps the formula is short by $$\tfrac{n}{6}$$, and that is the third term of the true formula.
 
 (c) Start: $$F(1) = \tfrac{1 \cdot 2 \cdot 3}{3} = 2$$, and the first term is $$1 \cdot 2 = 2$$. Step:
 
-$$F(n) - F(n-1) = \frac{n(n+1)}{3}\,\big((n+2) - (n-1)\big) = n(n+1)$$
+$$\begin{aligned} &F(n) - F(n-1) \\[4pt] &\quad = \frac{n(n+1)}{3}\,\big((n+2) - (n-1)\big) \\[4pt] &\quad = n(n+1) \end{aligned}$$
 
 Both checks pass. The claim is true.
 
@@ -614,7 +614,7 @@ $$n = e^{10 - 0.5772} = e^{9.4228} \approx 12{,}367 \text{ blocks}$$
 
 (d) The mean is $$\tfrac{1}{n} \cdot \tfrac{n(n+1)}{2} = \tfrac{n+1}{2}$$. The mean of the squares is $$\tfrac{1}{n} \cdot \tfrac{n(n+1)(2n+1)}{6} = \tfrac{(n+1)(2n+1)}{6}$$. Take out the factor $$n + 1$$:
 
-$$\begin{aligned} \frac{(n+1)(2n+1)}{6} - \frac{(n+1)^2}{4} &= \frac{n+1}{12}\,\big(2(2n+1) - 3(n+1)\big) \\[4pt] &= \frac{(n+1)(n-1)}{12} = \frac{n^2 - 1}{12} \end{aligned}$$
+$$\begin{aligned} &\frac{(n+1)(2n+1)}{6} - \frac{(n+1)^2}{4} \\[4pt] &\quad = \frac{n+1}{12}\,\big(2(2n+1) - 3(n+1)\big) \\[4pt] &\quad = \frac{(n+1)(n-1)}{12} = \frac{n^2 - 1}{12} \end{aligned}$$
 
 For 20 faces: $$\tfrac{399}{12} = 33.25$$, and the standard deviation is about 5.77.
 
@@ -670,11 +670,11 @@ $$\sum_{k=1}^{50} \frac{1}{k(k+2)} = \frac12\left(1 - \frac{1}{52}\right) \appro
 
 (c) Write out the brackets, without the factor $$\tfrac12$$:
 
-$$\begin{aligned} &\left(1 - \frac13\right) + \left(\frac12 - \frac14\right) + \left(\frac13 - \frac15\right) + \left(\frac14 - \frac16\right) + \dots \\[4pt] &\dots + \left(\frac1{49} - \frac1{51}\right) + \left(\frac1{50} - \frac1{52}\right) \end{aligned}$$
+$$\begin{aligned} &\left(1 - \frac13\right) + \left(\frac12 - \frac14\right) + \left(\frac13 - \frac15\right) \\[4pt] &\quad {} + \left(\frac14 - \frac16\right) + \dots \\[4pt] &\dots + \left(\frac1{49} - \frac1{51}\right) + \left(\frac1{50} - \frac1{52}\right) \end{aligned}$$
 
 The $$\tfrac13$$ that is taken away in the first bracket comes back in the third, and not in the second. The partner of each term is two brackets away. So two terms are left at the start, 1 and $$\tfrac12$$, and two at the end, $$\tfrac{1}{51}$$ and $$\tfrac{1}{52}$$.
 
-$$\sum_{k=1}^{50} \frac{1}{k(k+2)} = \frac12\left(1 + \frac12 - \frac{1}{51} - \frac{1}{52}\right) = \frac{3875}{5304} \approx 0.731$$
+$$\begin{aligned} \sum_{k=1}^{50} \frac{1}{k(k+2)} &= \frac12\left(1 + \frac12 - \frac{1}{51} - \frac{1}{52}\right) \\[4pt] &= \frac{3875}{5304} \\[4pt] &\approx 0.731 \end{aligned}$$
 
 The mistake was to use "first minus last" as a rule and not to look at which terms have a partner.
 
@@ -720,13 +720,13 @@ It does settle, on 1.6449…, and the value is $$\tfrac{\pi^2}{6}$$. Leonhard Eu
 
 (b) Work out the step of the trial counter.
 
-$$\begin{aligned} b_{k+1} - b_k &= (k + 1 + c) \cdot 2^{k+1} - (k + c) \cdot 2^k \\[4pt] &= 2^k\,\big(2k + 2 + 2c - k - c\big) = 2^k\,(k + 2 + c) \end{aligned}$$
+$$\begin{aligned} b_{k+1} - b_k &= (k + 1 + c) \cdot 2^{k+1} \\[4pt] &\quad {} - (k + c) \cdot 2^k \\[4pt] &= 2^k\,\big(2k + 2 + 2c - k - c\big) \\[4pt] &= 2^k\,(k + 2 + c) \end{aligned}$$
 
 This is $$k \cdot 2^k$$ when $$2 + c = 0$$. So $$c = -2$$ and $$b_k = (k - 2) \cdot 2^k$$.
 
 (c) The steps for k from 1 to n add up to the last value minus the first, $$b_{n+1} - b_1$$.
 
-$$\sum_{k=1}^{n} k \cdot 2^k = (n - 1) \cdot 2^{n+1} - (1 - 2) \cdot 2 = (n-1) \cdot 2^{n+1} + 2$$
+$$\begin{aligned} \sum_{k=1}^{n} k \cdot 2^k &= (n - 1) \cdot 2^{n+1} - (1 - 2) \cdot 2 \\[4pt] &= (n-1) \cdot 2^{n+1} + 2 \end{aligned}$$
 
 For n = 10: $$9 \cdot 2{,}048 + 2 = 18{,}434$$.
 
@@ -754,7 +754,7 @@ To prove it he first needs a sum. It is his Proposition 10:
 
 > If $$A_1, A_2, A_3, \dots A_n$$ be n lines forming an ascending arithmetical progression in which the common difference is equal to $$A_1$$, the least term, then
 >
-> $$(n+1)\,A_n^{\,2} + A_1\,(A_1 + A_2 + \dots + A_n) = 3\,(A_1^{\,2} + A_2^{\,2} + \dots + A_n^{\,2})$$
+> $$\begin{aligned} &(n+1)\,A_n^{\,2} + A_1\,(A_1 + A_2 + \dots + A_n) \\[4pt] &\quad = 3\,(A_1^{\,2} + A_2^{\,2} + \dots + A_n^{\,2}) \end{aligned}$$
 
 A corollary follows it. In today's words: n times the square on the longest line is less than three times the sum of all the squares, and more than three times the sum of the squares without the last.
 

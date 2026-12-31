@@ -1,7 +1,7 @@
 ---
 title: "Areas, Volumes and Lengths"
 description: "A 3D printer builds a bowl out of thin layers. The thinner the layers, the better their volume fits, and yet almost a third of the surface is missing, however thin they are. You learn to cut a thing into pieces, to write one line for one piece and to add up, and you learn which mistakes in a piece may be forgotten and which may not. Then you weigh a lens, measure the flow in a pipe with one probe, find out why a sports watch adds hundreds of metres to a walk, and catch a missing factor in a paper on neural networks."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:
@@ -344,7 +344,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 - (a) y = 6x − x² and y = 2x
 - (b) y = sin x and y = cos x, between two neighbouring crossings
 - (c) x = y² and x = 8 − y²
-- (d) y = e^x and y = e^(−x), from x = 0 to x = ln 3
+- (d) y = $$e^x$$ and y = $$e^{-x}$$, from x = 0 to x = ln 3
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -355,7 +355,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (c) Lying strips. They meet where 2y² = 8, at y = −2 and y = 2. The strip goes from y² to 8 − y², so it is 8 − 2y² long: 32 − 32/3 = 64/3 = 21.33. With upright strips you would need two integrals with roots.
 
-(d) The antiderivative is e^x + e^(−x). At ln 3 it is 3 + ⅓, at 0 it is 2. The area is 4/3.
+(d) The antiderivative is $$e^x$$ + $$e^{-x}$$. At ln 3 it is 3 + ⅓, at 0 it is 2. The area is 4/3.
 
 **Check.** (a) The strip is highest at x = 2, and there it is 4. A parabola fills two thirds of its box: ⅔ · 4 · 4 = 32/3 ✓. In (c) the box is 8 long and 4 high: ⅔ · 32 = 64/3 ✓.
 
@@ -420,7 +420,7 @@ and the volume is π(64/3 − 8) = 40π/3 = 41.9.
 
 **4.** Find the length of the curve.
 
-- (a) y = ⅔x^(3/2), from x = 0 to 3
+- (a) y = ⅔$$x^{3/2}$$, from x = 0 to 3
 - (b) y = ¼x² − ½ln x, from x = 1 to e
 - (c) y = cosh x, from x = 0 to 1
 - (d) the path x = 3t², y = 2t³, from t = 0 to 1

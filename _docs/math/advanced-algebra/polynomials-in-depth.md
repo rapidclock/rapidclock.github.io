@@ -1,7 +1,7 @@
 ---
 title: "Polynomials in Depth"
 description: "How to find the zeros of a polynomial of degree 3 or more. You learn to divide one polynomial by another, to read a value and a factor off a division, to list the only fractions that can be zeros, to carry the search through to the last factor, to check a set of zeros against the coefficients, and to close in on a zero that is no fraction."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -24,7 +24,7 @@ Now a customer has goods that fill exactly 216 litres, but they are long: rolls 
 
 Set the volume equal to 216,000, bring everything to one side and divide by $$-4$$:
 
-$$s^2\,(300 - 4s) = 216{,}000 \quad\Longrightarrow\quad s^3 - 75s^2 + 54{,}000 = 0$$
+$$\begin{aligned} &s^2\,(300 - 4s) = 216{,}000 \\[4pt] &\Longrightarrow\quad s^3 - 75s^2 + 54{,}000 = 0 \end{aligned}$$
 
 Call the left side $$f(s)$$. Every tool you have so far falls short of this equation.
 
@@ -86,7 +86,7 @@ Check it with one value, as you check every piece of algebra. At $$s = 0$$ the l
 
 Now the quadratic formula finishes the job.
 
-$$s = \frac{15 \pm \sqrt{225 + 3600}}{2} = \frac{15 \pm \sqrt{3825}}{2} \qquad s \approx 38.42 \quad\text{or}\quad s \approx -23.42$$
+$$\begin{aligned} &s = \frac{15 \pm \sqrt{225 + 3600}}{2} = \frac{15 \pm \sqrt{3825}}{2} \\[4pt] &s \approx 38.42 \quad\text{or}\quad s \approx -23.42 \end{aligned}$$
 
 A side cannot be negative. So there is exactly one more box: a side of 38.4 cm and a length of $$300 - 4 \cdot 38.42 = 146.3$$ cm. Check: $$38.42^2 \cdot 146.32 = 215{,}982$$ cubic centimetres, which is 216 litres to within the rounding of s. ✓
 
@@ -104,7 +104,7 @@ Most divisions leave something over. Divide $$f(x) = 2x^4 - 3x^3 + x - 5$$ by $$
 
 What is left has degree 1, and d has degree 2. Stop.
 
-$$2x^4 - 3x^3 + x - 5 = (x^2 - 2x + 3)(2x^2 + x - 4) + (-10x + 7)$$
+$$\begin{aligned} &2x^4 - 3x^3 + x - 5 \\[4pt] &\quad = (x^2 - 2x + 3)(2x^2 + x - 4) \\[4pt] &\quad {} + (-10x + 7) \end{aligned}$$
 
 Nearly every slip in a long division happens in the subtraction, where a minus meets a minus. A safe habit: change every sign in the row that you subtract, then add.
 
@@ -135,11 +135,11 @@ Look at the parcel division again. The powers of s only marked the columns. In n
 
 Why is this right? Write the quotient with unknown coefficients and multiply out. For degree 3:
 
-$$\begin{aligned} &(x - c)(b_2x^2 + b_1x + b_0) + R \\[4pt] &\qquad = b_2x^3 + (b_1 - cb_2)\,x^2 + (b_0 - cb_1)\,x + (R - cb_0) \end{aligned}$$
+$$\begin{aligned} &(x - c)(b_2x^2 + b_1x + b_0) + R \\[4pt] &\quad = b_2x^3 + (b_1 - cb_2)\,x^2 + (b_0 - cb_1)\,x \\[4pt] &\quad {} + (R - cb_0) \end{aligned}$$
 
 This has to equal $$a_3x^3 + a_2x^2 + a_1x + a_0$$ for every x, so the coefficients agree one by one. Why must they? Subtract one side from the other. If two coefficients differed, a polynomial of degree 3 or less would be left over that is 0 for every x. But lesson 3.6 showed that a polynomial of degree n has at most n zeros. So nothing is left over:
 
-$$b_2 = a_3 \qquad b_1 = a_2 + cb_2 \qquad b_0 = a_1 + cb_1 \qquad R = a_0 + cb_0$$
+$$\begin{aligned} &b_2 = a_3 \\[4pt] &b_1 = a_2 + cb_2 \\[4pt] &b_0 = a_1 + cb_1 \\[4pt] &R = a_0 + cb_0 \end{aligned}$$
 
 Those four equations are the scheme, read from left to right.
 
@@ -221,7 +221,7 @@ Start with the cheapest tests. The value at 1 is the sum of the coefficients: $$
 | c times the sum to the left | | −4 | 14 | −6 |
 | sum | 2 | −7 | 3 | 0 |
 
-$$2x^3 - 3x^2 - 11x + 6 = (x + 2)(2x^2 - 7x + 3) = (x + 2)(2x - 1)(x - 3)$$
+$$\begin{aligned} &2x^3 - 3x^2 - 11x + 6 \\[4pt] &\quad = (x + 2)(2x^2 - 7x + 3) \\[4pt] &\quad = (x + 2)(2x - 1)(x - 3) \end{aligned}$$
 
 The zeros are −2, $$\frac{1}{2}$$ and 3, and all three are on the list.
 
@@ -265,7 +265,7 @@ When no candidate works, the polynomial has no rational zero. It can still have 
 
 Multiply three brackets out.
 
-$$\begin{aligned} &(x - r_1)(x - r_2)(x - r_3) \\[4pt] &\qquad = x^3 - (r_1 + r_2 + r_3)\,x^2 + (r_1r_2 + r_1r_3 + r_2r_3)\,x - r_1r_2r_3 \end{aligned}$$
+$$\begin{aligned} &(x - r_1)(x - r_2)(x - r_3) \\[4pt] &\quad = x^3 - (r_1 + r_2 + r_3)\,x^2 \\[4pt] &\quad {} + (r_1r_2 + r_1r_3 + r_2r_3)\,x - r_1r_2r_3 \end{aligned}$$
 
 As in lesson 5.8, take one item from each bracket: the x or the number. Take the number from one bracket and x from the other two, and you get the three terms $$-r_1x^2$$, $$-r_2x^2$$ and $$-r_3x^2$$. Take numbers from two brackets and you get the three products of pairs. Take all three numbers and you get $$-r_1r_2r_3$$.
 
@@ -273,7 +273,7 @@ A polynomial $$ax^3 + bx^2 + cx + d$$ with the zeros $$r_1$$, $$r_2$$, $$r_3$$ i
 
 > **Zeros and coefficients.** If $$ax^3 + bx^2 + cx + d$$ has the zeros $$r_1$$, $$r_2$$ and $$r_3$$, each listed as often as its multiplicity says, then
 >
-> $$r_1 + r_2 + r_3 = -\frac{b}{a} \qquad r_1r_2 + r_1r_3 + r_2r_3 = \frac{c}{a} \qquad r_1r_2r_3 = -\frac{d}{a}$$
+> $$\begin{aligned} &r_1 + r_2 + r_3 = -\frac{b}{a} \\[4pt] &r_1r_2 + r_1r_3 + r_2r_3 = \frac{c}{a} \\[4pt] &r_1r_2r_3 = -\frac{d}{a} \end{aligned}$$
 >
 > For a quadratic $$ax^2 + bx + c$$, the sum of the two zeros is $$-\frac{b}{a}$$ and their product is $$\frac{c}{a}$$. For any degree n, the sum of the zeros is $$-\frac{a_{n-1}}{a_n}$$ and their product is $$(-1)^n\,\frac{a_0}{a_n}$$.
 
@@ -410,7 +410,7 @@ The scheme with $$c = 1$$ turns the row 1, −3, −3, 11, −6 into 1, −2, �
 
 $$x^2 - x - 6 = (x - 3)(x + 2)$$. So
 
-$$x^4 - 3x^3 - 3x^2 + 11x - 6 = (x - 1)^2\,(x + 2)(x - 3)$$
+$$\begin{aligned} &x^4 - 3x^3 - 3x^2 + 11x - 6 \\[4pt] &\quad = (x - 1)^2\,(x + 2)(x - 3) \end{aligned}$$
 
 The zeros are 1, 1, −2 and 3. Their sum is 3, and $$-\frac{a_3}{a_4} = 3$$. ✓ Their product is −6, and for the even degree 4 that should be $$+\frac{a_0}{a_4} = -6$$. ✓ The degrees add up: $$2 + 1 + 1 = 4$$. ✓
 
@@ -644,7 +644,7 @@ The carriage is at the gate at $$t = 1$$ and at $$t = 4$$.
 
 (a) Follow the debt. After one year it is $$1000x - 400$$. After two years it is $$(1000x - 400)\,x - 400$$. After three years it must be 0:
 
-$$\big((1000x - 400)\,x - 400\big)\,x - 400 = 0 \quad\Longrightarrow\quad 5x^3 - 2x^2 - 2x - 2 = 0$$
+$$\begin{aligned} &\big((1000x - 400)\,x - 400\big)\,x - 400 = 0 \\[4pt] &\Longrightarrow\quad 5x^3 - 2x^2 - 2x - 2 = 0 \end{aligned}$$
 
 The second form is the first one multiplied out and divided by 200.
 
@@ -766,7 +766,7 @@ Nobody knows q, but at the zeros of the divisor it does not matter. Put $$x = 1$
 
 **13.** (a) Divide $$x^4 - 16$$ by $$x - 2$$ with the scheme. (b) Use the scheme to show that for every whole number $$n \ge 1$$
 
-$$x^n - a^n = (x - a)\,(x^{n-1} + a\,x^{n-2} + a^2x^{n-3} + \dots + a^{n-1})$$
+$$\begin{aligned} &x^n - a^n = (x - a) \\[4pt] &\quad \cdot (x^{n-1} + a\,x^{n-2} + a^2x^{n-3} + \dots + a^{n-1}) \end{aligned}$$
 
 (c) Put $$a = 1$$. Which formula of lesson 5.2 appears? (d) The average rate of change of $$x^n$$ between a and x is $$\frac{x^n - a^n}{x - a}$$. Which value does it approach when x comes close to a? Compare with problem 12 of lesson 5.8. (e) For which n is $$x^n + a^n$$ divisible by $$x + a$$? Give the factoring of $$x^3 + 8$$.
 
@@ -844,7 +844,7 @@ The remainder is 00011, which is $$R(X) = 1 + X$$.
 
 (c) The code polynomial is
 
-$$F(X) = X^5G(X) + R(X) = 1 + X + X^5 + X^7 + X^{10} + X^{14}$$
+$$\begin{aligned} F(X) &= X^5G(X) + R(X) \\[4pt] &= 1 + X + X^5 + X^7 + X^{10} + X^{14} \end{aligned}$$
 
 Lowest power first, the 15 bits are 110001010010001. The first five are the check bits and the last ten are the message, untouched. F has six terms.
 

@@ -1,7 +1,7 @@
 ---
 title: "Tangent and the Reciprocal Functions"
 description: "The tangent as the place where a turning line meets a wall, and the three functions that are one divided by the sine, the cosine and the tangent. You learn to graph all four, to say where each one has no value and what it does on both sides of such a place, to get all six functions from one of them, and to tell when a model with a tangent or a secant in it has stopped describing the world."
-level: Beginner
+level: Intermediate
 time: 130 min
 math: true
 prereqs:
@@ -67,7 +67,7 @@ Coming up to 90° from below, the tangent grows beyond every bound. Just past 90
 
 There is a rule in the table. One degree before 90° the tangent is 57.3. A tenth of a degree before, it is 573. A hundredth of a degree before, it is 5,730. Each time the distance to 90° shrinks to a tenth, the tangent grows tenfold:
 
-$$\tan(90° - \varepsilon) \approx \frac{57.3}{\varepsilon} \qquad \text{for a small angle } \varepsilon \text{ in degrees}$$
+$$\begin{aligned} &\tan(90° - \varepsilon) \approx \frac{57.3}{\varepsilon} \\[4pt] &\text{for a small angle } \varepsilon \text{ in degrees} \end{aligned}$$
 
 The number 57.3 is the number of degrees in a radian, from lesson 6.1. With ε in radians the rule is simply $$\tfrac{1}{\varepsilon}$$. The reason comes in the section after these steps. Already 5° before 90° the rule gives 11.46 where the tangent is 11.43.
 
@@ -175,7 +175,7 @@ $$\cot\theta = \frac{\cos\theta}{\sin\theta} \qquad\qquad \csc\theta = \frac{1}{
 
 A stick in the sunshine shows both. Stand a stick of 1 m upright on level ground while the Sun is at the height α above the horizon. The stick, its shadow and the ray of light over the top of the stick make a right triangle with the angle α at the tip of the shadow. So
 
-$$\begin{aligned} \text{shadow} &= \cot\alpha \\[4pt] \text{ray from the top of the stick to the tip of the shadow} &= \csc\alpha \end{aligned}$$
+$$\begin{aligned} &\text{shadow} = \cot\alpha \\[4pt] &\text{ray from the top of the stick} \\[4pt] &\quad \text{to the tip of the shadow} = \csc\alpha \end{aligned}$$
 
 With the Sun 45° high the shadow is as long as the stick. At 30° it is 1.73 m long, at 10° it is 5.67 m, and at 1° it is 57.3 m. At sunrise the formula has no value, and the shadow has no end. Astronomers who wrote in Arabic more than a thousand years ago made tables of these lengths, and their name for the function was "the shadow".
 
@@ -203,7 +203,7 @@ The pictures of Steps 1 and 6 hold three right triangles with the same angles.
 
 Each row is the first row multiplied by one number: by $$\tfrac{1}{\cos\theta}$$ for the second row, and by $$\tfrac{1}{\sin\theta}$$ for the third. Pythagoras holds in each triangle, and that gives three relations for the price of one:
 
-$$\sin^2\theta + \cos^2\theta = 1 \qquad 1 + \tan^2\theta = \sec^2\theta \qquad \cot^2\theta + 1 = \csc^2\theta$$
+$$\begin{aligned} &\sin^2\theta + \cos^2\theta = 1 \\[4pt] &1 + \tan^2\theta = \sec^2\theta \\[4pt] &\cot^2\theta + 1 = \csc^2\theta \end{aligned}$$
 
 The first is from lesson 6.2. The other two are the first one divided by $$\cos^2\theta$$ and by $$\sin^2\theta$$. So they hold for every angle at which their functions have values, and not only in quadrant one. Lesson 6.7 collects relations of this kind. These two are useful now, because they turn one function into the others.
 
@@ -230,7 +230,7 @@ A calculator has keys for the sine, the cosine and the tangent only. For the oth
 
 The key marked $$\sin^{-1}$$ does **not** do this. It gives back the angle that belongs to a sine, as in lesson 6.2, and lesson 6.6 is about it. So
 
-$$\csc 30° = \frac{1}{\sin 30°} = 2 \qquad \text{but} \qquad \sin^{-1}(0.5) = 30°$$
+$$\begin{aligned} &\csc 30° = \frac{1}{\sin 30°} = 2 \\[4pt] &\text{but}\quad \sin^{-1}(0.5) = 30° \end{aligned}$$
 
 The way of writing is a trap, because $$\sin^2\theta$$ does mean $$(\sin\theta)^2$$. Only the power −1 is read differently.
 
@@ -238,7 +238,7 @@ The way of writing is a trap, because $$\sin^2\theta$$ does mean $$(\sin\theta)^
 
 **The three triangles.** The triangle that ends on the circle has the sides $$\cos\theta$$ and $$\sin\theta$$ and the hypotenuse 1. Multiply all three sides by the same number, and the angles stay, by lesson 6.2. Multiplying by $$\tfrac{1}{\cos\theta}$$ makes the side next to θ equal to 1, so the far corner lies on the wall at the right:
 
-$$\left(\cos\theta,\; \sin\theta,\; 1\right) \cdot \frac{1}{\cos\theta} = \left(1,\; \frac{\sin\theta}{\cos\theta},\; \frac{1}{\cos\theta}\right) = \left(1,\; \tan\theta,\; \sec\theta\right)$$
+$$\begin{aligned} &\left(\cos\theta,\; \sin\theta,\; 1\right) \cdot \frac{1}{\cos\theta} \\[4pt] &\quad = \left(1,\; \frac{\sin\theta}{\cos\theta},\; \frac{1}{\cos\theta}\right) = \left(1,\; \tan\theta,\; \sec\theta\right) \end{aligned}$$
 
 Multiplying by $$\tfrac{1}{\sin\theta}$$ makes the side across from θ equal to 1, and gives $$(\cot\theta,\; 1,\; \csc\theta)$$.
 
@@ -634,7 +634,7 @@ $$\tan\theta = \frac{v^2}{g\,r} \qquad \text{with } g = 9.81 \text{ m/s}^2$$
 
 (a) $$v = \tfrac{80}{3.6} = 22.22$$ m/s.
 
-$$\tan\theta = \frac{22.22^2}{9.81 \cdot 120} = \frac{493.8}{1177.2} = 0.4195 \qquad \theta = 22.76°$$
+$$\begin{aligned} &\tan\theta = \frac{22.22^2}{9.81 \cdot 120} = \frac{493.8}{1177.2} = 0.4195 \\[4pt] &\theta = 22.76° \end{aligned}$$
 
 (b) Twice the speed makes $$v^2$$ four times as large: $$\tan\theta = 1.678$$ and $$\theta = 59.21°$$. That is 2.6 times the angle, not double. The tangent of an angle does not grow in step with the angle.
 
@@ -718,7 +718,7 @@ $$1.6236\,T^2 - 4.2\,T + 2.5736 = 0$$
 
 (b) By the formula for quadratic equations of Stage 1,
 
-$$T = \frac{4.2 \pm \sqrt{4.2^2 - 4 \cdot 1.6236 \cdot 2.5736}}{2 \cdot 1.6236} = \frac{4.2 \pm \sqrt{0.926}}{3.2472} = \frac{4.2 \pm 0.962}{3.2472}$$
+$$\begin{aligned} T &= \frac{4.2 \pm \sqrt{4.2^2 - 4 \cdot 1.6236 \cdot 2.5736}}{2 \cdot 1.6236} \\[4pt] &= \frac{4.2 \pm \sqrt{0.926}}{3.2472} \\[4pt] &= \frac{4.2 \pm 0.962}{3.2472} \end{aligned}$$
 
 That gives $$T = 1.5897$$ or $$T = 0.9972$$, and the calculator turns these tangents into 57.83° and 44.92°. There are two throws: a steep one and a flat one.
 

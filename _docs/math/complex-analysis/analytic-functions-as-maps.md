@@ -1,7 +1,7 @@
 ---
 title: "Analytic Functions as Maps"
 description: "A hot water pipe has sunk in its wrapping: one centimetre of wool below, five above. More heat gets out below, less above. Does it cancel out? With circles that share no centre no formula fits, until a map moves the pipe back into the middle. This lesson shows that every function with a slope hands you two solutions of the law of resting heat for nothing, and that a map with a slope carries solutions from a hard shape to an easy one and back. You learn how to find such a map, what it keeps and what it changes. With it you decide how far a wind gauge must stand off a silo, how deep a pipe lies under the snow, and how much of a village's water has come through a polluted stretch of river. A trodden cable, leaves in a yard, a dyke at high water and a family tree in a disc follow. The paper twists a picture that contains itself, in the way of Escher, and you check its two numbers."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:
@@ -847,7 +847,7 @@ $$e^{1.719} = 5.58$$, and 0.512 radians are **29.3°**. So the twisted nurse con
 
 But one angle does not stay: the one in the middle, where the slope is 0. Did the paper overlook that? No. Two pages earlier it says that squaring is a conformal map "on the entire plane without the center of the circle". *Read what is taken out.*
 
-*The rolled carpet.* To explain the push-forward the author lets you roll up a carpet and look into the tube. The lines round the tube become circles. Then he adds: "This process does not really produce a conformal transformation". Why not? Hold the tube, with the radius 1, before your eye. A line at the depth t is seen as a circle with the radius 1/t. A small square of the carpet with the side s, at the depth t, is seen with the width s/t. Its height is what 1/t loses on the way from t to t + s, about s/t². So it is t times as wide as high. At the depth 1 it is a square, at the depth 4 a strip. The exponential takes $$e^{-t}$$ in place of 1/t. There width and height are both $$s\,e^{-t}$$, at every depth.
+*The rolled carpet.* To explain the push-forward the author lets you roll up a carpet and look into the tube. The lines round the tube become circles. Then comes the sentence: "This process does not really produce a conformal transformation". Why not? Hold the tube, with the radius 1, before your eye. A line at the depth t is seen as a circle with the radius 1/t. A small square of the carpet with the side s, at the depth t, is seen with the width s/t. Its height is what 1/t loses on the way from t to t + s, about s/t². So it is t times as wide as high. At the depth 1 it is a square, at the depth 4 a strip. The exponential takes $$e^{-t}$$ in place of 1/t. There width and height are both $$s\,e^{-t}$$, at every depth.
 
 {% include figure.html name="mp-tube" caption="A chessboard carpet, rolled up. Left, as you see it in the tube: further in, the squares become flat. Right, with the exponential: they stay squares." %}
 

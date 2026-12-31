@@ -1,7 +1,7 @@
 ---
 title: "Trigonometry from Exponentials"
 description: "A loudspeaker amplifier gets one pure tone and gives back two. The second one was hidden in the cube of a cosine, and this lesson shows how to see it. A cosine is two arrows that turn against each other. Written that way, every product, power and sum of waves becomes a short piece of algebra, and each trigonometric identity can be rebuilt in a few lines. With that you explain radio stations where nobody transmits, clean the signal of a heart monitor, find the power of a wave buoy, make green light from invisible light, and see why a four-cylinder engine shakes."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -68,7 +68,7 @@ The i in the denominator is easy to forget. Here is why it has to be there. The 
 
 Test both formulas once with an angle that you know. For $$\theta = \tfrac{\pi}{2}$$ the arrows are i and −i:
 
-$$\cos\tfrac{\pi}{2} = \frac{i + (-i)}{2} = 0, \qquad \sin\tfrac{\pi}{2} = \frac{i - (-i)}{2i} = \frac{2i}{2i} = 1$$
+$$\begin{aligned} &\cos\tfrac{\pi}{2} = \frac{i + (-i)}{2} = 0, \\[4pt] &\sin\tfrac{\pi}{2} = \frac{i - (-i)}{2i} = \frac{2i}{2i} = 1 \end{aligned}$$
 
 You will read these two formulas from right to left just as often:
 
@@ -107,7 +107,7 @@ So the speeds 2 and −2 come up once, and the speed 0 twice. An arrow of speed 
 
 Now the cube. The binomial theorem (lesson 5.8) has the coefficients 1, 3, 3, 1:
 
-$$\cos^3\theta = \frac{\left(e^{i\theta} + e^{-i\theta}\right)^3}{8} = \frac{e^{3i\theta} + 3e^{i\theta} + 3e^{-i\theta} + e^{-3i\theta}}{8}$$
+$$\begin{aligned} \cos^3\theta &= \frac{\left(e^{i\theta} + e^{-i\theta}\right)^3}{8} \\[4pt] &= \frac{e^{3i\theta} + 3e^{i\theta} + 3e^{-i\theta} + e^{-3i\theta}}{8} \end{aligned}$$
 
 There it is, an arrow of speed 3. Read the pairs back:
 
@@ -117,7 +117,7 @@ $$\cos^3\theta = \frac{2\cos 3\theta + 3 \cdot 2\cos\theta}{8} = \frac14\cos 3\t
 
 The output of the amplifier is
 
-$$y = \cos\theta - 0.3\left(\frac34\cos\theta + \frac14\cos 3\theta\right) = 0.775\cos\theta - 0.075\cos 3\theta$$
+$$\begin{aligned} y &= \cos\theta - 0.3\left(\frac34\cos\theta + \frac14\cos 3\theta\right) \\[4pt] &= 0.775\cos\theta - 0.075\cos 3\theta \end{aligned}$$
 
 So the technician hears 440 with the strength 0.775 and 1320 with the strength 0.075. The second tone is about 10% as strong as the first.
 
@@ -159,7 +159,7 @@ $$\begin{aligned} \sin\alpha\sin\beta &= \frac{e^{i(\alpha+\beta)} - e^{i(\alpha
 
 What about the angle sums themselves? They are hidden in one line. $$e^{i(\alpha+\beta)}$$ is $$e^{i\alpha} \cdot e^{i\beta}$$, so
 
-$$\cos(\alpha+\beta) + i\sin(\alpha+\beta) = (\cos\alpha + i\sin\alpha)(\cos\beta + i\sin\beta)$$
+$$\begin{aligned} &\cos(\alpha+\beta) + i\sin(\alpha+\beta) \\[4pt] &\quad = (\cos\alpha + i\sin\alpha)(\cos\beta + i\sin\beta) \end{aligned}$$
 
 Multiply the brackets. The real part is $$\cos\alpha\cos\beta - \sin\alpha\sin\beta$$, and the part with i is $$\sin\alpha\cos\beta + \cos\alpha\sin\beta$$. Two formulas from one multiplication, with the right signs.
 
@@ -169,7 +169,7 @@ So far a power became a sum of waves with multiples of θ. Sometimes you need th
 
 Here De Moivre's formula of lesson 7.6 is the right tool. Write c for $$\cos\theta$$ and s for $$\sin\theta$$:
 
-$$\cos 3\theta + i\sin 3\theta = (c + is)^3 = c^3 + 3ic^2s - 3cs^2 - is^3$$
+$$\begin{aligned} \cos 3\theta + i\sin 3\theta &= (c + is)^3 \\[4pt] &= c^3 + 3ic^2s - 3cs^2 - is^3 \end{aligned}$$
 
 The real parts must agree, and so must the parts with i:
 
@@ -189,7 +189,7 @@ $$e^{i\alpha} + e^{i\beta} = e^{im}\left(e^{id} + e^{-id}\right) = 2\cos d \; e^
 
 A turning part $$e^{im}$$ and a real number $$2\cos d$$ in front. Take the real part on both sides, then the part with i:
 
-$$\cos\alpha + \cos\beta = 2\cos\tfrac{\alpha-\beta}{2}\cos\tfrac{\alpha+\beta}{2}, \qquad \sin\alpha + \sin\beta = 2\cos\tfrac{\alpha-\beta}{2}\sin\tfrac{\alpha+\beta}{2}$$
+$$\begin{aligned} &\cos\alpha + \cos\beta = 2\cos\tfrac{\alpha-\beta}{2}\cos\tfrac{\alpha+\beta}{2}, \\[4pt] &\sin\alpha + \sin\beta = 2\cos\tfrac{\alpha-\beta}{2}\sin\tfrac{\alpha+\beta}{2} \end{aligned}$$
 
 With a minus between the arrows the bracket is a difference, and it gives $$2i\sin d$$:
 
@@ -217,7 +217,7 @@ Now you see everything. The fraction with the two sines says how long the sum is
 
 Real parts and imaginary parts give two formulas for nothing, for example
 
-$$1 + \cos x + \cos 2x + \dots + \cos (n-1)x = \frac{\sin\frac{nx}{2}}{\sin\frac{x}{2}}\cos\frac{(n-1)x}{2}$$
+$$\begin{aligned} &1 + \cos x + \cos 2x + \dots + \cos (n-1)x \\[4pt] &\quad = \frac{\sin\frac{nx}{2}}{\sin\frac{x}{2}}\cos\frac{(n-1)x}{2} \end{aligned}$$
 
 If x is a multiple of a full turn, the fraction is $$\tfrac00$$. Then do not use it. All arrows point in the same direction, and the sum is n.
 
@@ -241,7 +241,7 @@ The sum of the lines is $$2\cos\theta$$. The difference is $$2i\sin\theta$$.
 
 **Why the method never fails.** Take any expression that is built from $$\cos\theta$$ and $$\sin\theta$$ by adding and multiplying. Translate it. Products of exponentials $$e^{ij\theta} \cdot e^{ik\theta}$$ are again exponentials, so after multiplying out you always have a sum of the form
 
-$$c_{-n}\,e^{-in\theta} + \dots + c_{-1}\,e^{-i\theta} + c_0 + c_1\,e^{i\theta} + \dots + c_n\,e^{in\theta}$$
+$$\begin{aligned} &c_{-n}\,e^{-in\theta} + \dots + c_{-1}\,e^{-i\theta} + c_0 + c_1\,e^{i\theta} \\[4pt] &\quad {} + \dots + c_n\,e^{in\theta} \end{aligned}$$
 
 with ordinary complex numbers $$c_k$$. If the expression is real for every θ, the arrows come in mirror pairs: $$c_{-k}$$ is the conjugate of $$c_k$$. The reason is that a real number is its own conjugate. Taking the conjugate of the whole sum turns $$c_k\,e^{ik\theta}$$ into $$\overline{c_k}\,e^{-ik\theta}$$, and since the sum stays the same, this must be the arrow with the speed −k that was there already. (The next paragraph shows that the numbers in front are fixed.) A pair with $$c_k = a + bi$$ then gives
 
@@ -277,7 +277,7 @@ and near the masts the input is $$x = \cos\alpha + \cos\beta$$. The angle α mak
 
 **Work.** Write a for $$e^{i\alpha}$$ and b for $$e^{i\beta}$$. Then
 
-$$x = \frac{a + a^{-1} + b + b^{-1}}{2}, \qquad x^3 = \frac{\left(a + a^{-1} + b + b^{-1}\right)^3}{8}$$
+$$\begin{aligned} &x = \frac{a + a^{-1} + b + b^{-1}}{2}, \\[4pt] &x^3 = \frac{\left(a + a^{-1} + b + b^{-1}\right)^3}{8} \end{aligned}$$
 
 There are 64 products. You do not have to write them all. Multiplying three brackets means: choose one arrow from each bracket, and add their speeds. So ask what the choices can give.
 
@@ -369,7 +369,7 @@ Try it for ten minutes before you open the rest.
 
 **The wrong turn.** The engineer has just learned to write waves as arrows. "F is the real part of $$12e^{i\omega t}$$, and v is the real part of $$0.8e^{i(\omega t - 60°)}$$. So I multiply the arrows and take the real part at the end."
 
-$$12e^{i\omega t} \cdot 0.8e^{i(\omega t - 60°)} = 9.6\,e^{i(2\omega t - 60°)}, \qquad\text{real part } 9.6\cos(2\omega t - 60°)$$
+$$\begin{aligned} &12e^{i\omega t} \cdot 0.8e^{i(\omega t - 60°)} = 9.6\,e^{i(2\omega t - 60°)}, \\[4pt] &\text{real part } 9.6\cos(2\omega t - 60°) \end{aligned}$$
 
 This is a pure wave. It is above zero as often as below, and its mean is 0. "The buoy gives no power. We can stop the project."
 
@@ -381,7 +381,7 @@ A test at the start would have missed it: at t = 0 both the true power and the f
 
 **The way out.** This is a product, so use the pairs (Step 6). The two arrows of F meet the two arrows of v. The speeds ω and ω give 2ω, and the speeds ω and −ω give 0. The arrows that turn against each other make something that stands still:
 
-$$F \cdot v = 12 \cdot 0.8 \cdot \frac{\cos(2\omega t - 60°) + \cos 60°}{2} = 4.8\cos(2\omega t - 60°) + 2.4$$
+$$\begin{aligned} F \cdot v &= 12 \cdot 0.8 \cdot \frac{\cos(2\omega t - 60°) + \cos 60°}{2} \\[4pt] &= 4.8\cos(2\omega t - 60°) + 2.4 \end{aligned}$$
 
 The wave has the mean 0. The constant stays: the mean power is 2.4 kW.
 
@@ -391,7 +391,7 @@ The wave has the mean 0. The constant stays: the mean power is 2.4 kW.
 
 There is a correct shortcut for the mean. Turn one of the arrows around before you multiply, that is, take its conjugate. Then the speeds cancel, and only the constant is left:
 
-$$\text{mean of } F \cdot v = \tfrac12\,\text{Re}\left(12 \cdot 0.8\,e^{+i\,60°}\right) = \tfrac12 \cdot 9.6 \cdot 0.5 = 2.4 \ \text{kW}$$
+$$\begin{aligned} \text{mean of } F \cdot v &= \tfrac12\,\text{Re}\left(12 \cdot 0.8\,e^{+i\,60°}\right) \\[4pt] &= \tfrac12 \cdot 9.6 \cdot 0.5 \\[4pt] &= 2.4 \ \text{kW} \end{aligned}$$
 
 Lesson 7.9 on rotating arrows will use it all the time. Notice also what the 60° does. If the buoy moved in step with the force, the mean would be 4.8 kW. A quarter turn behind, it would really be zero. The builders of such buoys spend much of their effort on this one angle.
 
@@ -437,7 +437,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (e) Sort by the numbers in front. The 2 stands before a pair with a plus, and −i before a pair with a minus:
 
-$$2\left(e^{ix} + e^{-ix}\right) - i\left(e^{ix} - e^{-ix}\right) = 4\cos x - i \cdot 2i\sin x = 4\cos x + 2\sin x$$
+$$\begin{aligned} &2\left(e^{ix} + e^{-ix}\right) - i\left(e^{ix} - e^{-ix}\right) \\[4pt] &\quad = 4\cos x - i \cdot 2i\sin x \\[4pt] &\quad = 4\cos x + 2\sin x \end{aligned}$$
 
 (f) The two arrows are not mirror images, because the second one is twice as long. The parts with i do not cancel: $$e^{ix} + 2e^{-ix} = 3\cos x - i\sin x$$. It is real only where sin x = 0.
 
@@ -459,7 +459,7 @@ $$2\left(e^{ix} + e^{-ix}\right) - i\left(e^{ix} - e^{-ix}\right) = 4\cos x - i 
 
 (a) The coefficients of the fourth power are 1, 4, 6, 4, 1, and the denominator is $$2^4 = 16$$:
 
-$$\begin{aligned} \cos^4 x &= \frac{e^{4ix} + 4e^{2ix} + 6 + 4e^{-2ix} + e^{-4ix}}{16} \\[4pt] &= \frac{2\cos 4x + 8\cos 2x + 6}{16} = \frac38 + \frac12\cos 2x + \frac18\cos 4x \end{aligned}$$
+$$\begin{aligned} \cos^4 x &= \frac{e^{4ix} + 4e^{2ix} + 6 + 4e^{-2ix} + e^{-4ix}}{16} \\[4pt] &= \frac{2\cos 4x + 8\cos 2x + 6}{16} \\[4pt] &= \frac38 + \frac12\cos 2x + \frac18\cos 4x \end{aligned}$$
 
 (b) The signs alternate, and $$(2i)^4 = 16$$, because $$i^4 = 1$$:
 
@@ -467,7 +467,7 @@ $$\begin{aligned} \sin^4 x &= \frac{e^{4ix} - 4e^{2ix} + 6 - 4e^{-2ix} + e^{-4ix
 
 (c) First $$\sin x\cos x = \tfrac12\sin 2x$$. Then square:
 
-$$\sin^2 x\cos^2 x = \frac14\sin^2 2x = \frac14\left(\frac12 - \frac12\cos 4x\right) = \frac18 - \frac18\cos 4x$$
+$$\begin{aligned} \sin^2 x\cos^2 x &= \frac14\sin^2 2x \\[4pt] &= \frac14\left(\frac12 - \frac12\cos 4x\right) \\[4pt] &= \frac18 - \frac18\cos 4x \end{aligned}$$
 
 (d) The constants and the waves with 4x cancel. $$\cos^4 x - \sin^4 x = \cos 2x$$. Without exponentials: this is a difference of two squares, $$(\cos^2 x - \sin^2 x)(\cos^2 x + \sin^2 x)$$. The second bracket is 1, and the first is $$\cos 2x$$.
 
@@ -489,15 +489,15 @@ $$\sin^2 x\cos^2 x = \frac14\sin^2 2x = \frac14\left(\frac12 - \frac12\cos 4x\ri
 
 (a) One factor has the divisor 2i, the other 2, so the denominator is 4i. The speeds are ±5 ± 2, and the sign comes from the sine:
 
-$$\sin 5x\cos 2x = \frac{e^{7ix} + e^{3ix} - e^{-3ix} - e^{-7ix}}{4i} = \frac12\sin 7x + \frac12\sin 3x$$
+$$\begin{aligned} \sin 5x\cos 2x &= \frac{e^{7ix} + e^{3ix} - e^{-3ix} - e^{-7ix}}{4i} \\[4pt] &= \frac12\sin 7x + \frac12\sin 3x \end{aligned}$$
 
 (b) The denominator is $$(2i)^2 = -4$$:
 
-$$\sin 3x\sin x = \frac{e^{4ix} - e^{2ix} - e^{-2ix} + e^{-4ix}}{-4} = \frac12\cos 2x - \frac12\cos 4x$$
+$$\begin{aligned} \sin 3x\sin x &= \frac{e^{4ix} - e^{2ix} - e^{-2ix} + e^{-4ix}}{-4} \\[4pt] &= \frac12\cos 2x - \frac12\cos 4x \end{aligned}$$
 
 (c) Each factor has two arrows, so there are 8 arrows, each with the strength $$\tfrac18$$. Their speeds are ±1 ± 2 ± 4. With +4 these are 7, 5, 3 and 1, and with −4 they are the negatives. So there are four pairs:
 
-$$\cos x\cos 2x\cos 4x = \frac14\left(\cos x + \cos 3x + \cos 5x + \cos 7x\right)$$
+$$\begin{aligned} &\cos x\cos 2x\cos 4x \\[4pt] &\quad = \frac14\left(\cos x + \cos 3x + \cos 5x + \cos 7x\right) \end{aligned}$$
 
 (d) Put in x = 20°. The bracket is $$\cos 20° + \cos 60° + \cos 100° + \cos 140°$$. By Step 8, the first and the last one together are $$2\cos 60°\cos 80° = \cos 80°$$, and $$\cos 100° = -\cos 80°$$. So these three cancel and only $$\cos 60° = \tfrac12$$ is left. The product is $$\tfrac14 \cdot \tfrac12 = \tfrac18$$.
 
@@ -625,7 +625,7 @@ The number $$2\cos\theta$$ is real, so the parts with i give $$2\cos\theta\sin k
 
 (c) In one second the angle grows by 440 full turns, in 48,000 steps:
 
-$$\theta = 2\pi \cdot \frac{440}{48000} = 0.0575959, \qquad 2\cos\theta = 1.996684$$
+$$\begin{aligned} &\theta = 2\pi \cdot \frac{440}{48000} = 0.0575959, \\[4pt] &2\cos\theta = 1.996684 \end{aligned}$$
 
 (d) The chip now plays the angle with $$2\cos\theta = 1.997$$. That is $$\theta = \arccos 0.9985 = 0.054779$$, and
 
@@ -658,7 +658,7 @@ To see what the button does, look at a pattern of stripes. Along a row of pixels
 
 (a) Put the neighbours in and take $$e^{ik\theta}$$ out:
 
-$$\begin{aligned} \tfrac14e^{i(k-1)\theta} + \tfrac12e^{ik\theta} + \tfrac14e^{i(k+1)\theta} &= e^{ik\theta}\left(\tfrac12 + \tfrac14\left(e^{i\theta} + e^{-i\theta}\right)\right) \\[4pt] &= e^{ik\theta}\left(\tfrac12 + \tfrac12\cos\theta\right) \end{aligned}$$
+$$\begin{aligned} &\tfrac14e^{i(k-1)\theta} + \tfrac12e^{ik\theta} + \tfrac14e^{i(k+1)\theta} \\[4pt] &\quad = e^{ik\theta}\left(\tfrac12 + \tfrac14\left(e^{i\theta} + e^{-i\theta}\right)\right) \\[4pt] &\quad = e^{ik\theta}\left(\tfrac12 + \tfrac12\cos\theta\right) \end{aligned}$$
 
 By Step 3, read backwards with half the angle, $$\tfrac12 + \tfrac12\cos\theta = \cos^2\tfrac\theta2$$. The factor is the same for every pixel. It is a real number, so the stripes stay where they are and only become weaker.
 
@@ -684,7 +684,7 @@ By Step 3, read backwards with half the angle, $$\tfrac12 + \tfrac12\cos\theta =
 
 **9.** In a car engine each piston is joined to the crankshaft by a rod. The crank has the length r = 43 mm and the rod l = 140 mm. When the crank is at the angle θ from the top, the piston is at the height
 
-$$h = r\cos\theta + \sqrt{l^2 - r^2\sin^2\theta} \approx r\cos\theta + l - \frac{r^2}{2l}\sin^2\theta$$
+$$\begin{aligned} h &= r\cos\theta + \sqrt{l^2 - r^2\sin^2\theta} \\[4pt] &\approx r\cos\theta + l - \frac{r^2}{2l}\sin^2\theta \end{aligned}$$
 
 above the axle. The last form is good to a fifth of a millimetre.
 
@@ -762,7 +762,7 @@ $$\cos 5\theta = c^5 - 10c^3s^2 + 5cs^4$$
 
 With $$s^2 = 1 - c^2$$ and $$s^4 = 1 - 2c^2 + c^4$$:
 
-$$c^5 - 10c^3 + 10c^5 + 5c - 10c^3 + 5c^5 = 16c^5 - 20c^3 + 5c$$
+$$\begin{aligned} &c^5 - 10c^3 + 10c^5 + 5c - 10c^3 + 5c^5 \\[4pt] &\quad = 16c^5 - 20c^3 + 5c \end{aligned}$$
 
 (b) 5 · 18° = 90°, and cos 90° = 0. So c = cos 18° satisfies $$16c^5 - 20c^3 + 5c = 0$$. Since cos 18° is not 0, divide by c:
 

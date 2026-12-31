@@ -1,7 +1,7 @@
 ---
 title: "Taylor and Laurent Series"
 description: "A planet clock uses a list of numbers that works for Mars and for Mercury. For a comet the same list gives nonsense, and every further number makes it worse. Yet nothing special happens to an orbit between the two. The answer sits at an eccentricity that no planet can have, an imaginary one. You learn to get the list of a function from a ring, to see how far a list reaches without calculating one number of it, to write lists that run in both directions round a nail, and to tell three kinds of nails apart. Then the nail helps you: it counts the ways a race can end, heats a row of houses, says when a tiny mirror snaps, finds the temperature at which a magnet dies, and rescues the comet."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:
@@ -391,7 +391,7 @@ At z = 1 every power is 1, so T(1) is the sum of all temperatures: 20/(2.5 − 2
 
 </details>
 
-**Close.** The function T(z) knows three answers. Which one is yours is decided by the region, and the region is decided by what happens *far away*. The same choice stands behind every filter for sound and pictures: "fade in both directions" or "wait for the past only". (In the visual above choose "a row of houses" and try the radii 0.3, 1 and 3. You get three different lists from one function.) And a warm house in a cold row pays for its neighbours. Of Kerry's 2,000 watts only 667 leave through the front, the back and the roof of the own house.
+**Close.** The function T(z) knows three answers. Which one is yours is decided by the region, and the region is decided by what happens *far away*. The same choice stands behind every filter for sound and pictures: "fade in both directions" or "wait for the past only". (In the visual above choose "a row of houses" and try the radii 0.3, 1 and 3. You get three different lists from one function.) And a warm house in a cold row pays for its neighbours. Of Kerry's 2,000 watts only 667 leave through the front, the back and the roof of Kerry's house itself.
 
 ### Example 3: Off the usual path. The comet that would not settle
 

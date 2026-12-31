@@ -130,11 +130,11 @@ The engineer's question is about speed: how fast did the air warm up in the morn
 
 At 6 it was −5 °C, and at 12 it was 4 °C. The temperature rose by 9 degrees, and that took 6 hours:
 
-$$\frac{\text{change in temperature}}{\text{change in time}} = \frac{4 - (-5)}{12 - 6} = \frac{9}{6} = 1.5 \text{ °C per hour}$$
+$$\begin{aligned} &\frac{\text{change in temperature}}{\text{change in time}} = \frac{4 - (-5)}{12 - 6} = \frac{9}{6} \\[4pt] &\quad = 1.5 \text{ °C per hour} \end{aligned}$$
 
 This is the **average rate of change** of T from 6 to 12. In general, for a function f and two inputs $$a < b$$:
 
-$$\text{average rate of change of } f \text{ from } a \text{ to } b \;=\; \frac{f(b) - f(a)}{b - a} \;=\; \frac{\Delta f}{\Delta x}$$
+$$\begin{aligned} &\text{average rate of change of } f \\[4pt] &\quad \text{ from } a \text{ to } b \;=\; \frac{f(b) - f(a)}{b - a} \;=\; \frac{\Delta f}{\Delta x} \end{aligned}$$
 
 The last form uses the $$\Delta$$ of [lesson 2.1](/math/reading-and-reasoning/reading-a-formula-aloud/): the change in the output over the change in the input. Three things to hold on to.
 
@@ -150,7 +150,7 @@ The last form uses the $$\Delta$$ of [lesson 2.1](/math/reading-and-reasoning/re
 
 Now the summary line of the weather station can be put in its place. Over the whole day,
 
-$$\frac{T(24) - T(0)}{24 - 0} = \frac{-2 - (-3)}{24} = \frac{1}{24} \approx 0.04 \text{ °C per hour}$$
+$$\begin{aligned} \frac{T(24) - T(0)}{24 - 0} &= \frac{-2 - (-3)}{24} \\[4pt] &= \frac{1}{24} \\[4pt] &\approx 0.04 \text{ °C per hour} \end{aligned}$$
 
 The secant line from midnight to midnight is almost flat. An average rate of change is computed from two points of the graph and from nothing else. Whatever the function did between them has no effect on it.
 
@@ -258,7 +258,7 @@ $$\begin{aligned} \text{from } -2 \text{ to } 2: \ & \frac{f(2) - f(-2)}{2 - (-2
 
 **Close.** *The zeros, by formula.* Factor:
 
-$$\frac{x^3}{4} - 3x = \frac{x}{4}\,\left(x^2 - 12\right) = 0 \quad\text{exactly when}\quad x = 0 \ \text{ or } \ x^2 = 12$$
+$$\begin{aligned} &\frac{x^3}{4} - 3x = \frac{x}{4}\,\left(x^2 - 12\right) = 0 \\[4pt] &\text{exactly when}\quad x = 0 \ \text{ or } \ x^2 = 12 \end{aligned}$$
 
 So the zeros are 0 and $$\pm\sqrt{12} \approx \pm 3.46$$. The reading "about 3.5" was right to the precision of the graph. The formula gives the exact value.
 
@@ -356,7 +356,7 @@ Here is the plan. Work it before you open the solution.
 
 **Work**, with the numbers: 1,240 in 2019 and 1,150 in 2023.
 
-$$\begin{aligned} \text{change} &= 1150 - 1240 = -90 \\[4pt] \text{rate} &= \frac{-90}{2023 - 2019} = -22.5 \text{ burglaries per year} \\[4pt] \text{share} &= \frac{90}{1240} \approx 7.3\% \end{aligned}$$
+$$\begin{aligned} \text{change} &= 1150 - 1240 = -90 \\[4pt] \text{rate} &= \frac{-90}{2023 - 2019} \\[4pt] &= -22.5 \text{ burglaries per year} \\[4pt] \text{share} &= \frac{90}{1240} \approx 7.3\% \end{aligned}$$
 
 A fall of 7.3% in four years is no collapse. Drawn with a vertical axis that starts at 0, the same five numbers make an almost flat line.
 
@@ -464,11 +464,11 @@ Each time: later output minus earlier output, over later input minus earlier inp
 
 (a)
 
-$$\frac{9 - 1}{3 - 1} = 4 \qquad \frac{4 - 1}{2 - 1} = 3 \qquad \frac{2.25 - 1}{1.5 - 1} = 2.5 \qquad \frac{1.21 - 1}{1.1 - 1} = 2.1$$
+$$\begin{aligned} &\frac{9 - 1}{3 - 1} = 4 \\[4pt] &\frac{4 - 1}{2 - 1} = 3 \\[4pt] &\frac{2.25 - 1}{1.5 - 1} = 2.5 \\[4pt] &\frac{1.21 - 1}{1.1 - 1} = 2.1 \end{aligned}$$
 
 (b) Put in, with brackets, as in [lesson 3.1](/math/functions/what-a-function-is/):
 
-$$\frac{f(1 + h) - f(1)}{(1 + h) - 1} = \frac{(1 + h)^2 - 1}{h} = \frac{2h + h^2}{h} = 2 + h$$
+$$\begin{aligned} \frac{f(1 + h) - f(1)}{(1 + h) - 1} &= \frac{(1 + h)^2 - 1}{h} \\[4pt] &= \frac{2h + h^2}{h} \\[4pt] &= 2 + h \end{aligned}$$
 
 (c) The shorter the interval, the closer the rate comes to 2. It never equals 2 for any interval, since $$h > 0$$. But it comes as close as you like.
 
@@ -566,7 +566,7 @@ The tank loses 0.06 litres for each kilometre: the car uses 6 litres per 100 km.
 
 (b) Start value plus rate times time:
 
-$$\text{age 6: } 86 + 6.5 \times 4 = 112 \text{ cm} \qquad \text{age 30: } 86 + 6.5 \times 28 = 268 \text{ cm}$$
+$$\begin{aligned} &\text{age 6: } 86 + 6.5 \times 4 = 112 \text{ cm} \\[4pt] &\text{age 30: } 86 + 6.5 \times 28 = 268 \text{ cm} \end{aligned}$$
 
 (c) The age 6 lies inside the interval from 2 to 10. The estimate assumes that the child grew evenly between the two measurements. That is roughly what children of these ages do, so 112 cm is a fair estimate, though still an estimate. The age 30 lies twenty years outside the data. The estimate assumes that the child goes on growing at 6.5 cm a year for ever. Nobody is 268 cm tall. The first is interpolation, and the second is extrapolation.
 
@@ -678,7 +678,7 @@ The rate fixes the end value: $$f(4) = f(0) + 3 \times 4 = 13$$. About everythin
 
 (a) Let $$a < b$$ be any two inputs.
 
-$$\frac{f(b) - f(a)}{b - a} = \frac{(mb + c) - (ma + c)}{b - a} = \frac{m\,(b - a)}{b - a} = m$$
+$$\begin{aligned} \frac{f(b) - f(a)}{b - a} &= \frac{(mb + c) - (ma + c)}{b - a} \\[4pt] &= \frac{m\,(b - a)}{b - a} \\[4pt] &= m \end{aligned}$$
 
 The c cancels, and so does $$b - a$$. Nothing of a or b is left over.
 

@@ -1,7 +1,7 @@
 ---
 title: "Two Questions Algebra Cannot Answer"
 description: "How fast was the car at the moment when it passed the sign? How much water went through the gate while the flow kept changing? Both questions defeat ordinary algebra: the first ends in 0 divided by 0, the second needs a sum with no last term. This lesson answers both with one new idea, the limit, and finds that the two questions undo each other. You work out speeds at an instant and areas under curves by hand, say how large the error of an approximation is, and meet a case in which an approximation gets closer and closer to a picture and stays wrong. The paper is George Berkeley's attack of 1734 on the first users of this idea."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -77,7 +77,7 @@ After the sign the averages are a little below 18, and before the sign they are 
 
 A table suggests 18. Algebra shows it. Work out the average speed with the letter h:
 
-$$\begin{aligned} s(2 + h) &= 30(2 + h) - 3(4 + 4h + h^2) = 48 + 18h - 3h^2 \\[4pt] \frac{s(2 + h) - s(2)}{h} &= \frac{18h - 3h^2}{h} = 18 - 3h \end{aligned}$$
+$$\begin{aligned} s(2 + h) &= 30(2 + h) \\[4pt] &\quad {} - 3(4 + 4h + h^2) \\[4pt] &= 48 + 18h - 3h^2 \\[4pt] \frac{s(2 + h) - s(2)}{h} &= \frac{18h - 3h^2}{h} = 18 - 3h \end{aligned}$$
 
 The last step divides by h, so it holds for every h except 0. That is no loss. The question was about short stretches of time, and every stretch, however short, has an h that is not 0.
 
@@ -117,11 +117,11 @@ Now the sluice gate. The trouble was that the flow never stands still. So cut th
 
 Do that for all ten minutes and add. With the lower value each time:
 
-$$0 + 3 + 12 + 27 + 48 + 75 + 108 + 147 + 192 + 243 = 855$$
+$$\begin{aligned} &0 + 3 + 12 + 27 + 48 + 75 + 108 + 147 \\[4pt] &\quad {} + 192 + 243 \\[4pt] &\quad = 855 \end{aligned}$$
 
 With the higher value each time:
 
-$$3 + 12 + 27 + 48 + 75 + 108 + 147 + 192 + 243 + 300 = 1155$$
+$$\begin{aligned} &3 + 12 + 27 + 48 + 75 + 108 + 147 + 192 \\[4pt] &\quad {} + 243 + 300 \\[4pt] &\quad = 1155 \end{aligned}$$
 
 So more than 855 and less than 1155 cubic metres went through. This is not an estimate. It is certain.
 
@@ -129,7 +129,7 @@ So more than 855 and less than 1155 cubic metres went through. This is not an es
 
 The two sums share nearly all their terms. They differ only by the first of one list and the last of the other: $$1155 - 855 = 300 - 0$$. In general, for a rising flow,
 
-$$\text{gap} = (\text{last flow} - \text{first flow}) \cdot \text{width of one column}$$
+$$\begin{aligned} \text{gap} &= (\text{last flow} - \text{first flow}) \\[4pt] &\quad \cdot \text{width of one column} \end{aligned}$$
 
 That is a very useful fact, because you control the width. Take 20 columns of half a minute, and the gap is 150. Take 1000 columns, and it is 3.
 
@@ -151,7 +151,7 @@ $$\frac{10}{n} \sum_{k=1}^{n} 3\left(\frac{10k}{n}\right)^2 = \frac{3000}{n^3} \
 
 Lesson 5.3 found the sum of the first n squares, $$\tfrac{n(n+1)(2n+1)}{6}$$. Put it in and give each factor one of the three n below the line:
 
-$$\text{too much} = \frac{3000}{6} \cdot \frac{n}{n} \cdot \frac{n+1}{n} \cdot \frac{2n+1}{n} = 1000 \left(1 + \frac{1}{n}\right)\left(1 + \frac{1}{2n}\right)$$
+$$\begin{aligned} \text{too much} &= \frac{3000}{6} \cdot \frac{n}{n} \cdot \frac{n+1}{n} \cdot \frac{2n+1}{n} \\[4pt] &= 1000 \left(1 + \frac{1}{n}\right)\left(1 + \frac{1}{2n}\right) \end{aligned}$$
 
 The sum with the lower values has the same terms without the last square. It is the sum of the first n − 1 squares, and the same steps give
 
@@ -223,7 +223,7 @@ With a = −3 and b = 30 this is the speed of the car, $$30 - 6t$$. The error of
 
 **The area under a square.** Take $$f(t) = kt^2$$ with a positive k, from 0 to T, and n columns of width $$\tfrac{T}{n}$$. The sum with the higher values is
 
-$$\frac{T}{n}\sum_{j=1}^{n} k\left(\frac{jT}{n}\right)^2 = \frac{kT^3}{n^3} \cdot \frac{n(n+1)(2n+1)}{6} = \frac{kT^3}{3}\left(1 + \frac1n\right)\left(1 + \frac{1}{2n}\right)$$
+$$\begin{aligned} &\frac{T}{n}\sum_{j=1}^{n} k\left(\frac{jT}{n}\right)^2 \\[4pt] &\quad = \frac{kT^3}{n^3} \cdot \frac{n(n+1)(2n+1)}{6} \\[4pt] &\quad = \frac{kT^3}{3}\left(1 + \frac1n\right)\left(1 + \frac{1}{2n}\right) \end{aligned}$$
 
 and the lower sum has minus signs in the brackets. Both go to the same number, and the area is trapped between them. So it is
 
@@ -255,7 +255,7 @@ Each is meant only when the limit exists. For the area, a rising or a falling fu
 
 **Work.** Go h further and subtract:
 
-$$\begin{aligned} s(t + h) - s(t) &= 0.35\,(t^2 + 2th + h^2) - 0.35\,t^2 = 0.7\,th + 0.35\,h^2 \\[4pt] \frac{s(t + h) - s(t)}{h} &= 0.7\,t + 0.35\,h \end{aligned}$$
+$$\begin{aligned} s(t + h) - s(t) &= 0.35\,(t^2 + 2th + h^2) \\[4pt] &\quad {} - 0.35\,t^2 \\[4pt] &= 0.7\,th + 0.35\,h^2 \\[4pt] \frac{s(t + h) - s(t)}{h} &= 0.7\,t + 0.35\,h \end{aligned}$$
 
 Near h = 0 the second term is as small as you like. So $$v(t) = 0.7\,t$$.
 
@@ -581,7 +581,7 @@ The area of the circle lies between the two numbers of each row. After 96 sides 
 
 **8.** The moment of the bounce. A ball is dropped and hits the floor after 0.6 s. Its height in metres is
 
-$$\begin{aligned} h(t) &= 1.764 - 4.9\,t^2 &&\text{up to } t = 0.6 \\[4pt] h(t) &= 4.41\,(t - 0.6) - 4.9\,(t - 0.6)^2 &&\text{from } t = 0.6 \text{ to } t = 1.5 \end{aligned}$$
+$$\begin{aligned} &\text{up to } t = 0.6\text{:} \\[4pt] &\quad h(t) = 1.764 - 4.9\,t^2 \\[4pt] &\text{from } t = 0.6 \text{ to } t = 1.5\text{:} \\[4pt] &\quad h(t) = 4.41\,(t - 0.6) - 4.9\,(t - 0.6)^2 \end{aligned}$$
 
 {% include figure.html name="two-bounce" caption="The height of the ball. At the floor the curve has a corner. However far you zoom in, the corner stays." %}
 
@@ -673,7 +673,7 @@ Dora: true is the average over that half second. It is too low by $$3h = 1.5$$ m
 
 (a) With n columns of width $$\tfrac Tn$$ the upper sum is
 
-$$\frac Tn \sum_{k=1}^{n}\left(\frac{kT}{n}\right)^3 = \frac{T^4}{n^4} \cdot \frac{n^2(n + 1)^2}{4} = \frac{T^4}{4}\left(1 + \frac1n\right)^2$$
+$$\begin{aligned} \frac Tn \sum_{k=1}^{n}\left(\frac{kT}{n}\right)^3 &= \frac{T^4}{n^4} \cdot \frac{n^2(n + 1)^2}{4} \\[4pt] &= \frac{T^4}{4}\left(1 + \frac1n\right)^2 \end{aligned}$$
 
 and the lower sum has $$\left(1 - \tfrac1n\right)^2$$. Both go to $$\tfrac{T^4}{4}$$.
 

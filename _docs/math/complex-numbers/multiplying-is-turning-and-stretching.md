@@ -1,7 +1,7 @@
 ---
 title: "Multiplying Is Turning and Stretching"
 description: "Two fingers on a phone enlarge a photo and turn it at the same time, and the phone stores the whole movement in one number, 1.2 + 0.5i. This lesson shows how one number can do both. You see that i is a quarter turn, build every other multiplication from it, and get the rule that sizes multiply and angles add. Then you divide, turn around any point you like, and find the one spot of the photo that does not move. The examples find a car from a drone, a buried stone from a deed whose well is gone, and the place where a heavy wardrobe ends when it is walked across a room."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -34,7 +34,7 @@ $$m = \frac{(44 + 54i) - (13 + 27i)}{(50 + 40i) - (20 + 30i)} = \frac{31 + 27i}{
 
 With the conjugate of the denominator, and $$30^2 + 10^2 = 1000$$:
 
-$$m = \frac{(31 + 27i)(30 - 10i)}{1000} = \frac{1200 + 500i}{1000} = 1.2 + 0.5i$$
+$$\begin{aligned} m &= \frac{(31 + 27i)(30 - 10i)}{1000} \\[4pt] &= \frac{1200 + 500i}{1000} \\[4pt] &= 1.2 + 0.5i \end{aligned}$$
 
 That is all the phone needs. Every point of the photo is multiplied by $$1.2 + 0.5i$$ and shifted, and the photo is in its new place. But nobody would read "larger by this factor, turned by that angle" from the number $$1.2 + 0.5i$$.
 
@@ -87,7 +87,7 @@ $$\begin{aligned} \lvert 1.2 + 0.5i \rvert &= \sqrt{1.44 + 0.25} = 1.3 \\[4pt] \
 
 Turn the last step into a rule. If z has the argument α, and m turns it by β, then the product has the argument α + β.
 
-$$\lvert z\,w \rvert = \lvert z \rvert \cdot \lvert w \rvert \qquad\text{and}\qquad \arg(z\,w) = \arg z + \arg w$$
+$$\begin{aligned} &\lvert z\,w \rvert = \lvert z \rvert \cdot \lvert w \rvert \\[4pt] &\text{and}\quad \arg(z\,w) = \arg z + \arg w \end{aligned}$$
 
 {% include figure.html name="mul-product" caption="Two numbers and their product. The angle of the product is the sum of the two angles, and its length is the product of the two lengths." %}
 
@@ -97,7 +97,7 @@ $$z = r\,(\cos\theta + i\sin\theta)$$
 
 Here r is the modulus and θ is the argument. The formula is the way back from lesson 7.3, $$a = r\cos\theta$$ and $$b = r\sin\theta$$, written in one line. Engineers shorten it to $$r\,\angle\,\theta$$, read "r at the angle θ". We use this short form as well:
 
-$$1.2 + 0.5i = 1.3\,(\cos 22.62° + i\sin 22.62°) = 1.3\,\angle\,22.62°$$
+$$\begin{aligned} 1.2 + 0.5i &= 1.3\,(\cos 22.62° + i\sin 22.62°) \\[4pt] &= 1.3\,\angle\,22.62° \end{aligned}$$
 
 In this form a product takes no work at all:
 
@@ -286,7 +286,7 @@ The well has disappeared from the answer.
 
 With $$a = 8 + 3i$$ and $$b = 20 + 9i$$:
 
-$$\frac{28 + 12i}{2} + i\,\frac{12 + 6i}{2} = (14 + 6i) + (-3 + 6i) = 11 + 12i$$
+$$\begin{aligned} \frac{28 + 12i}{2} + i\,\frac{12 + 6i}{2} &= (14 + 6i) \\[4pt] &\quad {} + (-3 + 6i) \\[4pt] &= 11 + 12i \end{aligned}$$
 
 **Close.** The stone lies at $$11 + 12i$$, 11 m east and 12 m north of the origin of the map. Wherever the well was, the deed leads to this point.
 
@@ -319,7 +319,7 @@ $$\begin{aligned} z \;\to\; b + \bar{u}\,(u\,z - b) &= z + b\,(1 - \bar{u}) \\[4
 
 In the last step $$u\,\bar{u} = 1$$ was used. So every point is shifted by the same number:
 
-$$1.2\,(u - 1) = 1.2\,(-0.1340 + 0.5i) = -0.161 + 0.600i$$
+$$\begin{aligned} 1.2\,(u - 1) &= 1.2\,(-0.1340 + 0.5i) \\[4pt] &= -0.161 + 0.600i \end{aligned}$$
 
 {% include figure.html name="mul-wardrobe" caption="The wardrobe seen from above. After two turns in opposite directions around different feet it faces the same way and stands 60 cm further into the room, and 16 cm to the left." %}
 
@@ -434,7 +434,7 @@ Thirteen problems. Work each one on paper before you open its solution. A sketch
 
 (e) A quotient says how to get from one arrow to another:
 
-$$m = \frac{-2 + 11i}{4 + 3i} = \frac{(-2 + 11i)(4 - 3i)}{25} = \frac{25 + 50i}{25} = 1 + 2i$$
+$$\begin{aligned} m &= \frac{-2 + 11i}{4 + 3i} = \frac{(-2 + 11i)(4 - 3i)}{25} \\[4pt] &= \frac{25 + 50i}{25} = 1 + 2i \end{aligned}$$
 
 Its modulus is $$\sqrt{5} = 2.236$$, and its argument is $$\arctan 2 = 63.43°$$.
 
@@ -507,7 +507,7 @@ $$\cos 75° = \frac{\sqrt{3} - 1}{2\sqrt{2}} = 0.2588$$
 
 (a) Received is h times sent, so $$h = \tfrac{0.20 + 2.22i}{2.02 + 2.02i}$$. Multiply top and bottom by $$1 - i$$:
 
-$$h = \frac{(0.20 + 2.22i)(1 - i)}{2.02 \cdot 2} = \frac{2.42 + 2.02i}{4.04} = 0.599 + 0.500i$$
+$$\begin{aligned} h &= \frac{(0.20 + 2.22i)(1 - i)}{2.02 \cdot 2} \\[4pt] &= \frac{2.42 + 2.02i}{4.04} \\[4pt] &= 0.599 + 0.500i \end{aligned}$$
 
 The modulus is $$\sqrt{0.599^2 + 0.500^2} = 0.780$$ and the argument is $$\arctan\tfrac{0.500}{0.599} = 39.85°$$. The signal has 78% of its strength and is turned by about 40°.
 
@@ -515,7 +515,7 @@ The modulus is $$\sqrt{0.599^2 + 0.500^2} = 0.780$$ and the argument is $$\arcta
 
 (c) Undo the factor by dividing:
 
-$$\begin{aligned} \frac{-1.70 + 1.35i}{0.6 + 0.5i} &= \frac{(-1.70 + 1.35i)(0.6 - 0.5i)}{0.61} \\[4pt] &= \frac{-0.345 + 1.66i}{0.61} = -0.566 + 2.721i \end{aligned}$$
+$$\begin{aligned} &\frac{-1.70 + 1.35i}{0.6 + 0.5i} \\[4pt] &\quad = \frac{(-1.70 + 1.35i)(0.6 - 0.5i)}{0.61} \\[4pt] &\quad = \frac{-0.345 + 1.66i}{0.61} = -0.566 + 2.721i \end{aligned}$$
 
 The closest agreed number is $$-0.74 + 2.75i$$, at the distance 0.18. The decision of (b) was wrong.
 
@@ -567,7 +567,7 @@ $$w = 0.002i\,z + (12 + 7i)$$
 
 (b) The printed point lies on its own spot when $$w = z$$. So $$z\,(1 - 0.002i) = 12 + 7i$$. The bracket is not zero, so there is exactly one solution:
 
-$$z = \frac{12 + 7i}{1 - 0.002i} = \frac{(12 + 7i)(1 + 0.002i)}{1.000004} = 11.986 + 7.024i$$
+$$\begin{aligned} z &= \frac{12 + 7i}{1 - 0.002i} \\[4pt] &= \frac{(12 + 7i)(1 + 0.002i)}{1.000004} \\[4pt] &= 11.986 + 7.024i \end{aligned}$$
 
 (c) The distance is the printed distance between the gate and this point, $$0.002 \cdot \lvert z \rvert = 0.002 \cdot 13.89 = 0.0278$$ m. That is 2.8 cm.
 
@@ -609,7 +609,7 @@ Find both mistakes, say how each could have been noticed, and give the correct p
 
 **The turn.** Multiplying by i turns around 0, and the part has to turn around the wrist. *How to notice:* a turn does not change the distance from the wrist. Before, it was $$\lvert 10 + 5i \rvert = 11.2$$ cm. The technician's place is $$\lvert (-10 + 30i) - (20 + 5i) \rvert = \lvert -30 + 25i \rvert = 39.1$$ cm away. Corrected:
 
-$$(20 + 5i) + i\,(10 + 5i) = (20 + 5i) + (-5 + 10i) = 15 + 15i$$
+$$\begin{aligned} &(20 + 5i) + i\,(10 + 5i) \\[4pt] &\quad = (20 + 5i) + (-5 + 10i) = 15 + 15i \end{aligned}$$
 
 **The sum.** Polar forms cannot be added like this. *How to notice:* the sum of two arrows lies between them, so its direction must be between 30° and 90°, and 120° is not. Corrected, with the parts:
 
@@ -646,11 +646,11 @@ The second is i times the first. So the two arrows have the same length, $$\sqrt
 
 (c) Write twice each arrow with the formula of (a):
 
-$$\begin{aligned} 2\,(R - P) &= (C + D - A - B) - i\,(D - C - B + A) \\[4pt] 2\,(S - Q) &= (D + A - B - C) - i\,(A - D - C + B) \end{aligned}$$
+$$\begin{aligned} 2\,(R - P) &= (C + D - A - B) \\[4pt] &\quad {} - i\,(D - C - B + A) \\[4pt] 2\,(S - Q) &= (D + A - B - C) \\[4pt] &\quad {} - i\,(A - D - C + B) \end{aligned}$$
 
 Multiply the first line by i. Since $$-i \cdot i = 1$$, this gives
 
-$$2i\,(R - P) = i\,(C + D - A - B) + (D - C - B + A)$$
+$$\begin{aligned} 2i\,(R - P) &= i\,(C + D - A - B) \\[4pt] &\quad {} + (D - C - B + A) \end{aligned}$$
 
 The bracket without i is $$D + A - B - C$$, the same as in the second line. The bracket with i is $$C + D - A - B$$, and in the second line it is $$-(A - D - C + B) = C + D - A - B$$, the same again. So $$S - Q = i\,(R - P)$$ for every choice of the four corners.
 
@@ -674,7 +674,7 @@ The bracket without i is $$D + A - B - C$$, the same as in the second line. The 
 
 (b) The two parts of the last number are almost equal, so its angle is a little more than 45°. Multiply:
 
-$$\begin{aligned} (476 + 480i)(239 - i) &= (113{,}764 + 480) + (114{,}720 - 476)\,i \\[4pt] &= 114{,}244 + 114{,}244\,i \end{aligned}$$
+$$\begin{aligned} &(476 + 480i)(239 - i) \\[4pt] &\quad = (113{,}764 + 480) + (114{,}720 - 476)\,i \\[4pt] &\quad = 114{,}244 + 114{,}244\,i \end{aligned}$$
 
 Both parts are the same, so the argument is exactly 45°.
 

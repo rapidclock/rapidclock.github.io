@@ -1,7 +1,7 @@
 ---
 title: "The Gradient and Directional Derivatives"
 description: "Two friends on skis measure a slope towards the east and towards the north. Both numbers look harmless, and the slope they stand on is not. You learn to get the slope in every direction from two numbers, to find the steepest one and its strength, and to see why it always crosses the contour lines at a right angle. With that you follow a bacterium to the sugar, find out by how much a plumb line misses the centre of the Earth, and learn when the steepest way depends on nothing but the choice of units. In the paper somebody asks a neural network whether it cares about stripes."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

@@ -1,7 +1,7 @@
 ---
 title: "Nonlinear Models"
 description: "In the first world war hardly anyone fished in the northern Adriatic. One would think that all the fish were glad. But on the markets it was the share of the sharks that rose, to the double and more. A mathematician looked for the reason and found it in two lines: the law of eaters and eaten. The same product of two quantities also runs an epidemic. You learn to find something that is kept when nothing else is, to read averages without knowing the motion, and to see where the border lies between a spark that goes out and a fire. You find out why a poison against pests can make more of them, why the end of a wave of flu is no proof that it is over, and why malaria can be beaten without killing the last mosquito. The paper lets computers spread news like a disease, and wants everybody to catch it."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

@@ -1,7 +1,7 @@
 ---
 title: "Polar Coordinates and Parametric Curves"
 description: "The turning laser of a robot vacuum cleaner reports a direction and a distance, and from four such readings nobody can tell whether it faces a flat wall. Written as x and y, the answer is plain. This lesson is about describing the same point and the same curve in more than one way. You learn to move between polar and rectangular form for points and for equations, to write a line by its distance and the direction of its nearest point, and to describe a line, a circle, an ellipse and a thrown ball by a parameter that says when as well as where. The examples are the pickup pattern of a stage microphone, a free kick over a wall, and what the laser reads from a round pillar. The paper is the 1972 work that finds straight lines in a picture by letting every dot vote."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -143,7 +143,7 @@ Take two readings of the laser, (5, 20°) and (5, 80°). How far apart are the t
 - Go through x and y, and use the distance of lesson 6.12.
 - Or look at the triangle that the pole makes with the two spots. Two sides are the distances, 5 and 5. The angle between them is the difference of the directions, 60°. The third side follows from the law of cosines of lesson 6.10:
 
-$$d^2 = r_1^2 + r_2^2 - 2\,r_1 r_2\,\cos(\theta_2 - \theta_1) = 25 + 25 - 50 \cdot 0.5 = 25$$
+$$\begin{aligned} d^2 &= r_1^2 + r_2^2 - 2\,r_1 r_2\,\cos(\theta_2 - \theta_1) \\[4pt] &= 25 + 25 - 50 \cdot 0.5 \\[4pt] &= 25 \end{aligned}$$
 
 So the spots are 5 m apart. With two sides of 5 and an angle of 60° between them, the triangle has three equal sides.
 
@@ -240,7 +240,7 @@ The readings are smallest at 30° and grow equally to both sides of it. A row of
 
 Now translate to x and y. The formula for the cosine of a difference, from lesson 6.8, opens the bracket:
 
-$$r\,\cos\theta\,\cos\alpha + r\,\sin\theta\,\sin\alpha = d \quad\text{so}\quad x\,\cos\alpha + y\,\sin\alpha = d$$
+$$\begin{aligned} &r\,\cos\theta\,\cos\alpha + r\,\sin\theta\,\sin\alpha = d \\[4pt] &\text{so}\quad x\,\cos\alpha + y\,\sin\alpha = d \end{aligned}$$
 
 This is the **normal form** of the line. A direction square to a line is called a **normal** of the line, and α is the direction of the normal. For the wall of the table:
 
@@ -287,7 +287,7 @@ Three kinds of questions can now be answered.
 
 **Removing the parameter.** Solve the first formula for t and put the result into the second:
 
-$$t = \frac{x - 0.5}{0.24} \quad\text{so}\quad y = 0.2 + 0.18 \cdot \frac{x - 0.5}{0.24} = 0.75\,x - 0.175$$
+$$\begin{aligned} &t = \frac{x - 0.5}{0.24} \\[4pt] &\text{so}\quad y = 0.2 + 0.18 \cdot \frac{x - 0.5}{0.24} \\[4pt] &\quad = 0.75\,x - 0.175 \end{aligned}$$
 
 This is the equation of the path, a line of lesson 1.6 with the slope 0.75. It says where the robot passes. The timetable is gone. A robot that crawls along this line, one that races along it, and one that drives the other way all have the same path equation.
 
@@ -379,7 +379,7 @@ $$x = 12\,t \qquad y = 1.5 + 9\,t - 4.905\,t^2$$
 
 **When does it land?** On the ground y = 0. That is a quadratic equation for t, and lesson 1.8 solves it:
 
-$$4.905\,t^2 - 9\,t - 1.5 = 0 \quad\text{so}\quad t = \frac{9 \pm \sqrt{81 + 29.43}}{9.81} = \frac{9 \pm 10.5086}{9.81}$$
+$$\begin{aligned} &4.905\,t^2 - 9\,t - 1.5 = 0 \\[4pt] &\text{so}\quad t = \frac{9 \pm \sqrt{81 + 29.43}}{9.81} = \frac{9 \pm 10.5086}{9.81} \end{aligned}$$
 
 The two solutions are 1.9886 s and −0.1538 s. The negative one lies before the throw and is dropped. The ball lands after 1.99 s.
 
@@ -387,13 +387,13 @@ The two solutions are 1.9886 s and −0.1538 s. The negative one lies before the
 
 **How high does it get?** The height is a quadratic in t that opens downwards. Lesson 1.8 puts its top at $$t = \tfrac{9}{9.81} = 0.9174$$ s. Then
 
-$$y = 1.5 + 9 \cdot 0.9174 - 4.905 \cdot 0.9174^2 = 1.5 + 8.257 - 4.128 = 5.63$$
+$$\begin{aligned} y &= 1.5 + 9 \cdot 0.9174 - 4.905 \cdot 0.9174^2 \\[4pt] &= 1.5 + 8.257 - 4.128 \\[4pt] &= 5.63 \end{aligned}$$
 
 metres, at $$x = 12 \cdot 0.9174 = 11.01$$ m. The table agrees: at 1.0 s the ball is at 5.60 m and already on its way down.
 
 **What is the shape of the path?** Remove the parameter. From the first formula, $$t = \tfrac{x}{12}$$:
 
-$$y = 1.5 + 9 \cdot \frac{x}{12} - 4.905 \cdot \frac{x^2}{144} = 1.5 + 0.75\,x - 0.034063\,x^2$$
+$$\begin{aligned} y &= 1.5 + 9 \cdot \frac{x}{12} - 4.905 \cdot \frac{x^2}{144} \\[4pt] &= 1.5 + 0.75\,x - 0.034063\,x^2 \end{aligned}$$
 
 A quadratic in x, so the path is a parabola of lesson 5.12. For a ball thrown at the speed v and the angle α, the same steps give
 
@@ -420,11 +420,11 @@ The robot's line of Step 6 can be described by the seconds driven, or by the met
 
 **Crossing is not meeting.** A second robot, B, starts at (2.9, 0.5) with the velocity (−0.2, 0.1). The first robot, A, drives as in Step 6.
 
-$$A:\ (0.5 + 0.24\,t,\ \ 0.2 + 0.18\,t) \qquad B:\ (2.9 - 0.2\,t,\ \ 0.5 + 0.1\,t)$$
+$$\begin{aligned} &A:\ (0.5 + 0.24\,t,\ \ 0.2 + 0.18\,t) \\[4pt] &B:\ (2.9 - 0.2\,t,\ \ 0.5 + 0.1\,t) \end{aligned}$$
 
 Do the two paths cross? A path does not care about the clock. A may be at the crossing at one time and B at another. So each path gets a parameter of its own, t for A and s for B, and the question is whether some pair of values gives the same point:
 
-$$0.5 + 0.24\,t = 2.9 - 0.2\,s \qquad 0.2 + 0.18\,t = 0.5 + 0.1\,s$$
+$$\begin{aligned} &0.5 + 0.24\,t = 2.9 - 0.2\,s \\[4pt] &0.2 + 0.18\,t = 0.5 + 0.1\,s \end{aligned}$$
 
 Two equations for two unknowns, as in lesson 1.7. The second gives $$s = 1.8\,t - 3$$. Put into the first:
 
@@ -438,7 +438,7 @@ Do the two robots meet? Now one clock rules both, and the same t must work in bo
 
 That does not make the crossing safe. Robots are not points. The arrow from A to B at the time t is $$(2.4 - 0.44\,t,\ 0.3 - 0.08\,t)$$, and the square of its length is
 
-$$(2.4 - 0.44\,t)^2 + (0.3 - 0.08\,t)^2 = 0.2\,t^2 - 2.16\,t + 5.85$$
+$$\begin{aligned} &(2.4 - 0.44\,t)^2 + (0.3 - 0.08\,t)^2 \\[4pt] &\quad = 0.2\,t^2 - 2.16\,t + 5.85 \end{aligned}$$
 
 This quadratic is smallest at $$t = \tfrac{2.16}{0.4} = 5.4$$ s, and its value there is 0.018. So the centres come as close as $$\sqrt{0.018} = 0.134$$ m. Two robots that are each 0.35 m across will bump into each other. Problem 10 of lesson 6.12 found the nearest approach of a ship to a rock in the same way.
 
@@ -513,7 +513,7 @@ The cardioid is deaf where $$0.5 + 0.5\cos\theta = 0$$, so $$\cos\theta = -1$$ a
 
 For the supercardioid:
 
-$$0.37 + 0.63\,\cos\theta = 0 \quad\text{so}\quad \cos\theta = -\frac{0.37}{0.63} = -0.5873$$
+$$\begin{aligned} &0.37 + 0.63\,\cos\theta = 0 \\[4pt] &\text{so}\quad \cos\theta = -\frac{0.37}{0.63} = -0.5873 \end{aligned}$$
 
 The arccosine gives θ = 125.97°, and by lesson 6.9 the direction −125.97° solves the equation as well. A microphone is round about its own axis, so in space the deaf directions form a cone, about 126° away from the front.
 
@@ -541,7 +541,7 @@ $$x = 15.147\,t \qquad y = 7.7178\,t - 4.905\,t^2$$
 
 At the wall, $$15.147\,t = 9.15$$ gives t = 0.60408 s. Then
 
-$$y = 7.7178 \cdot 0.60408 - 4.905 \cdot 0.60408^2 = 4.6622 - 1.7899 = 2.872$$
+$$\begin{aligned} y &= 7.7178 \cdot 0.60408 - 4.905 \cdot 0.60408^2 \\[4pt] &= 4.6622 - 1.7899 \\[4pt] &= 2.872 \end{aligned}$$
 
 metres. The ball clears the wall by 0.57 m.
 
@@ -552,13 +552,13 @@ Your move: find the time at which the ball reaches the goal line, and its height
 
 At the goal line, $$15.147\,t = 20$$ gives t = 1.3204 s. Then
 
-$$y = 7.7178 \cdot 1.3204 - 4.905 \cdot 1.3204^2 = 10.1906 - 8.5517 = 1.639$$
+$$\begin{aligned} y &= 7.7178 \cdot 1.3204 - 4.905 \cdot 1.3204^2 \\[4pt] &= 10.1906 - 8.5517 \\[4pt] &= 1.639 \end{aligned}$$
 
 metres. The ball crosses the line 1.64 m above the ground, 0.80 m under the bar.
 
 The top of the path lies between the two places. The height is a quadratic in t with its top at $$t = \tfrac{7.7178}{9.81} = 0.78673$$ s. At that time
 
-$$\begin{aligned} x &= 15.147 \cdot 0.78673 = 11.92 \\[4pt] y &= 7.7178 \cdot 0.78673 - 4.905 \cdot 0.78673^2 = 6.0718 - 3.0359 = 3.036 \end{aligned}$$
+$$\begin{aligned} x &= 15.147 \cdot 0.78673 = 11.92 \\[4pt] y &= 7.7178 \cdot 0.78673 - 4.905 \cdot 0.78673^2 \\[4pt] &= 6.0718 - 3.0359 = 3.036 \end{aligned}$$
 
 So the ball is highest 2.8 m behind the wall, at 3.04 m, and it is falling when it reaches the goal.
 
@@ -607,7 +607,7 @@ $$C\cdot\hat{u} = 3 \cdot 0.93969 + 1 \cdot 0.34202 = 3.1611$$
 
 The equation is $$t^2 - 6.3222\,t + 9.75 = 0$$. By lesson 1.8,
 
-$$t = \frac{6.3222 \pm \sqrt{6.3222^2 - 39}}{2} = \frac{6.3222 \pm \sqrt{0.9702}}{2} = \frac{6.3222 \pm 0.9850}{2}$$
+$$\begin{aligned} t &= \frac{6.3222 \pm \sqrt{6.3222^2 - 39}}{2} \\[4pt] &= \frac{6.3222 \pm \sqrt{0.9702}}{2} \\[4pt] &= \frac{6.3222 \pm 0.9850}{2} \end{aligned}$$
 
 The two solutions are 2.669 and 3.654. The ray enters the pillar after 2.669 m and would leave it after 3.654 m. The laser sees the first of the two: it reads 2.669 m.
 
@@ -720,7 +720,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (d) The two legs and the pole make a triangle with the sides 4 and 7 and the angle 85° − 25° = 60° between them. By the law of cosines,
 
-$$d^2 = 16 + 49 - 2 \cdot 4 \cdot 7 \cdot \cos 60° = 65 - 28 = 37 \quad\text{so}\quad d = 6.083$$
+$$\begin{aligned} &d^2 = 16 + 49 - 2 \cdot 4 \cdot 7 \cdot \cos 60° = 65 - 28 \\[4pt] &\quad = 37 \\[4pt] &\text{so}\quad d = 6.083 \end{aligned}$$
 
 **Check.** Do (d) through x and y. The legs are at $$(4\cos 25°,\ 4\sin 25°) = (3.625,\ 1.690)$$ and $$(7\cos 85°,\ 7\sin 85°) = (0.610,\ 6.973)$$. The differences are 3.015 and −5.283, and $$\sqrt{3.015^2 + 5.283^2} = \sqrt{37.00} = 6.083$$.
 
@@ -817,19 +817,19 @@ On the x-axis y = 0, so $$1 + 3t = 0$$ and $$t = -\tfrac{1}{3}$$. Then $$x = 4 +
 
 (b) On the ground y = 0:
 
-$$\begin{aligned} 4.905\,t^2 - 12\,t - 1.2 &= 0 \\[4pt] t &= \frac{12 + \sqrt{144 + 23.544}}{9.81} = \frac{12 + 12.9439}{9.81} = 2.5427 \end{aligned}$$
+$$\begin{aligned} &4.905\,t^2 - 12\,t - 1.2 = 0 \\[4pt] &t = \frac{12 + \sqrt{144 + 23.544}}{9.81} = \frac{12 + 12.9439}{9.81} \\[4pt] &\quad = 2.5427 \end{aligned}$$
 
 The solution with the minus sign is negative and lies before the throw. The ball lands after 2.54 s, at $$x = 5 \cdot 2.5427 = 12.71$$ m.
 
 (c) The top of the quadratic is at $$t = \tfrac{12}{9.81} = 1.2232$$ s. There
 
-$$y = 1.2 + 12 \cdot 1.2232 - 4.905 \cdot 1.2232^2 = 1.2 + 14.678 - 7.339 = 8.539$$
+$$\begin{aligned} y &= 1.2 + 12 \cdot 1.2232 - 4.905 \cdot 1.2232^2 \\[4pt] &= 1.2 + 14.678 - 7.339 \\[4pt] &= 8.539 \end{aligned}$$
 
 metres.
 
 (d) From the first formula $$t = \tfrac{x}{5}$$:
 
-$$y = 1.2 + 12 \cdot \frac{x}{5} - 4.905 \cdot \frac{x^2}{25} = 1.2 + 2.4\,x - 0.1962\,x^2$$
+$$\begin{aligned} y &= 1.2 + 12 \cdot \frac{x}{5} - 4.905 \cdot \frac{x^2}{25} \\[4pt] &= 1.2 + 2.4\,x - 0.1962\,x^2 \end{aligned}$$
 
 At x = 4 the height is $$1.2 + 9.6 - 0.1962 \cdot 16 = 1.2 + 9.6 - 3.139 = 7.661$$ m. The ball passes over the branch, with 0.16 m to spare.
 
@@ -898,7 +898,7 @@ A quarter of the sum is the mean vector, (1.889, 5.536). Its length is $$\sqrt{1
 
 (a) The radar, A and B make a triangle with the sides 40 and 43 and the angle 36° − 30° = 6° between them.
 
-$$\begin{aligned} d^2 &= 40^2 + 43^2 - 2 \cdot 40 \cdot 43 \cdot \cos 6° \\[4pt] &= 3449 - 3440 \cdot 0.99452 = 3449 - 3421.15 = 27.85 \end{aligned}$$
+$$\begin{aligned} d^2 &= 40^2 + 43^2 - 2 \cdot 40 \cdot 43 \cdot \cos 6° \\[4pt] &= 3449 - 3440 \cdot 0.99452 \\[4pt] &= 3449 - 3421.15 = 27.85 \end{aligned}$$
 
 So d = 5.28 NM. The two aircraft are just far enough apart.
 
@@ -941,7 +941,7 @@ From 25 mm to 58 mm the radius grows by 33 mm. That takes $$\tfrac{33}{0.0016} =
 
 (b) Turn number k is a circle with the radius $$25 + 0.0016\,k$$ and the length $$2\pi\,(25 + 0.0016\,k)$$. The lengths grow by the same amount from turn to turn, so they are an arithmetic sequence, and their sum is the number of turns times the mean of the first and the last. The mean radius is $$\tfrac{25 + 58}{2} = 41.5$$ mm.
 
-$$20\,625 \cdot 2\pi \cdot 41.5 = 20\,625 \cdot 260.752 = 5\,378\,010 \text{ mm}$$
+$$\begin{aligned} 20\,625 \cdot 2\pi \cdot 41.5 &= 20\,625 \cdot 260.752 \\[4pt] &= 5\,378\,010 \text{ mm} \end{aligned}$$
 
 The track is about 5.38 km long.
 
@@ -949,7 +949,7 @@ The track is about 5.38 km long.
 
 (d) In 30 minutes the laser reads $$1.3 \cdot 1800 = 2340$$ m, which is 2 340 000 mm. The first n turns have the mean radius $$25 + 0.0008\,n$$, so their length is $$2\pi\,n\,(25 + 0.0008\,n)$$. Divide the length by 2π: $$\tfrac{2\,340\,000}{2\pi} = 372\,423$$. That gives a quadratic equation for n:
 
-$$\begin{aligned} &0.0008\,n^2 + 25\,n - 372\,423 = 0 \\[4pt] &n = \frac{-25 + \sqrt{625 + 1191.754}}{0.0016} = \frac{-25 + 42.6234}{0.0016} = 11\,015 \end{aligned}$$
+$$\begin{aligned} &0.0008\,n^2 + 25\,n - 372\,423 = 0 \\[4pt] &n = \frac{-25 + \sqrt{625 + 1191.754}}{0.0016} \\[4pt] &\quad = \frac{-25 + 42.6234}{0.0016} = 11\,015 \end{aligned}$$
 
 After 11 015 turns the radius is $$25 + 0.0016 \cdot 11\,015 = 42.62$$ mm. The laser has crossed $$\tfrac{17.62}{33} = 53\%$$ of the width of the track in $$\tfrac{30}{69} = 43\%$$ of the playing time. The inner turns are shorter, so they go by faster.
 
@@ -997,7 +997,7 @@ million km.
 
 (d) Multiply by the bottom of the fraction: $$r + e\,r\cos\theta = p$$, so $$r = p - e\,x$$. Square both sides and use $$r^2 = x^2 + y^2$$:
 
-$$x^2 + y^2 = p^2 - 2\,p\,e\,x + e^2 x^2 \quad\text{so}\quad (1 - e^2)\,x^2 + 2\,p\,e\,x + y^2 = p^2$$
+$$\begin{aligned} &x^2 + y^2 = p^2 - 2\,p\,e\,x + e^2 x^2 \\[4pt] &\text{so}\quad (1 - e^2)\,x^2 + 2\,p\,e\,x + y^2 = p^2 \end{aligned}$$
 
 Divide by $$1 - e^2$$ and write $$a = \tfrac{p}{1 - e^2}$$ and $$c = e\,a$$:
 
@@ -1021,7 +1021,7 @@ all in million km. The orbit is only 0.44% narrower than it is long. The Sun is 
 
 **10.** The outline of a printed letter is stored as a chain of short curves, and each curve is given by three points. For the points $$P_0 = (0, 0)$$, $$P_1 = (4, 8)$$ and $$P_2 = (12, 0)$$ the curve is
 
-$$P(t) = (1 - t)^2\,P_0 + 2\,(1 - t)\,t\,P_1 + t^2\,P_2 \qquad\text{for } t \text{ from 0 to 1}$$
+$$\begin{aligned} &P(t) = (1 - t)^2\,P_0 + 2\,(1 - t)\,t\,P_1 + t^2\,P_2 \\[4pt] &\text{for } t \text{ from 0 to 1} \end{aligned}$$
 
 It is called a Bézier curve.
 
@@ -1051,7 +1051,7 @@ $$\begin{aligned} x &= 2\,(1 - t)\,t \cdot 4 + t^2 \cdot 12 = 8t + 4t^2 \\[4pt] 
 
 For every t: $$A = (1 - t)\,P_0 + t\,P_1$$ and $$B = (1 - t)\,P_1 + t\,P_2$$. The last mixture is
 
-$$(1 - t)\,A + t\,B = (1 - t)^2 P_0 + (1 - t)\,t\,P_1 + t\,(1 - t)\,P_1 + t^2 P_2$$
+$$\begin{aligned} (1 - t)\,A + t\,B &= (1 - t)^2 P_0 + (1 - t)\,t\,P_1 \\[4pt] &\quad {} + t\,(1 - t)\,P_1 + t^2 P_2 \end{aligned}$$
 
 and the two middle terms together are $$2\,(1 - t)\,t\,P_1$$.
 
@@ -1081,7 +1081,7 @@ and the two middle terms together are $$2\,(1 - t)\,t\,P_1$$.
 
 (a) Polar addresses were added number by number. Go through x and y:
 
-$$\begin{aligned} &3\,(\cos 40°,\ \sin 40°) + 4\,(\cos 130°,\ \sin 130°) \\[4pt] &\quad = (2.298 - 2.571,\ \ 1.928 + 3.064) = (-0.273,\ 4.992) \end{aligned}$$
+$$\begin{aligned} &3\,(\cos 40°,\ \sin 40°) \\[4pt] &\quad {} + 4\,(\cos 130°,\ \sin 130°) \\[4pt] &\quad = (2.298 - 2.571,\ \ 1.928 + 3.064) \\[4pt] &\quad = (-0.273,\ 4.992) \end{aligned}$$
 
 The length is $$\sqrt{0.0745 + 24.920} = 5.00$$. The point lies in the second quarter, and the plain arctangent of $$\tfrac{4.992}{0.273} = 18.29$$ is 86.87°, so θ = 180° − 86.87° = 93.13°. The sum is (5, 93.13°). The two arrows are 90° apart, so they make a right triangle with the sides 3, 4 and 5.
 
@@ -1141,13 +1141,13 @@ The pebble touches the road again 2.199 m further on. That is $$2\pi \cdot 0.35$
 
 (d) At t = 0.01 s the angle is 0.2 rad, with $$\sin 0.2 = 0.19867$$ and $$\cos 0.2 = 0.98007$$.
 
-$$\begin{aligned} x &= 0.07 - 0.35 \cdot 0.19867 = 0.07 - 0.06953 = 0.00047 \\[4pt] y &= 0.35 \cdot (1 - 0.98007) = 0.00698 \end{aligned}$$
+$$\begin{aligned} x &= 0.07 - 0.35 \cdot 0.19867 \\[4pt] &= 0.07 - 0.06953 = 0.00047 \\[4pt] y &= 0.35 \cdot (1 - 0.98007) = 0.00698 \end{aligned}$$
 
 The pebble has moved 7.0 mm, almost straight up, and less than half a millimetre forward. In the same time the bicycle has moved 70 mm.
 
 Around the top, take the 0.01 s from the angle π − 0.1 to the angle π + 0.1. The heights at both ends are equal. The sine goes from $$\sin(\pi - 0.1) = 0.09983$$ to $$\sin(\pi + 0.1) = -0.09983$$, so
 
-$$\Delta x = 7 \cdot 0.01 + 0.35 \cdot 2 \cdot 0.09983 = 0.07 + 0.06988 = 0.1399$$
+$$\begin{aligned} \Delta x &= 7 \cdot 0.01 + 0.35 \cdot 2 \cdot 0.09983 \\[4pt] &= 0.07 + 0.06988 \\[4pt] &= 0.1399 \end{aligned}$$
 
 The pebble moves 140 mm forward, twice as far as the bicycle. So the lowest point of a rolling wheel stands still on the road for an instant, and the highest point moves at twice the speed of the vehicle. The first fact is what grip means: the tyre does not slide over the road. The second can be seen in a photo of a passing bicycle, where the spokes are sharp at the bottom of the wheel and blurred at the top.
 
@@ -1184,7 +1184,7 @@ The same steps work for any numbers: $$r = 2a\cos\theta + 2b\sin\theta$$ is the 
 
 (b) Add the squares:
 
-$$x^2 + y^2 = \frac{(1 - t^2)^2 + 4t^2}{(1 + t^2)^2} = \frac{1 - 2t^2 + t^4 + 4t^2}{(1 + t^2)^2} = \frac{(1 + t^2)^2}{(1 + t^2)^2} = 1$$
+$$\begin{aligned} x^2 + y^2 &= \frac{(1 - t^2)^2 + 4t^2}{(1 + t^2)^2} \\[4pt] &= \frac{1 - 2t^2 + t^4 + 4t^2}{(1 + t^2)^2} = \frac{(1 + t^2)^2}{(1 + t^2)^2} \\[4pt] &= 1 \end{aligned}$$
 
 For $$t = \tfrac{1}{2}$$: $$x = \tfrac{3/4}{5/4} = \tfrac{3}{5}$$ and $$y = \tfrac{1}{5/4} = \tfrac{4}{5}$$. For $$t = \tfrac{2}{3}$$: $$x = \tfrac{5/9}{13/9} = \tfrac{5}{13}$$ and $$y = \tfrac{4/3}{13/9} = \tfrac{12}{13}$$. For $$t = \tfrac{1}{4}$$: $$x = \tfrac{15/16}{17/16} = \tfrac{15}{17}$$ and $$y = \tfrac{1/2}{17/16} = \tfrac{8}{17}$$.
 

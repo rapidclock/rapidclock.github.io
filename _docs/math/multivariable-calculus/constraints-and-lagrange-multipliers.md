@@ -1,7 +1,7 @@
 ---
 title: "Constraints and Lagrange Multipliers"
 description: "Two exams, 25 hours left, and every hour can be used only once. You learn to find the best place when something is limited: money, time, material, power. The answer comes with a number that most people throw away, and it is the most useful of all, because it says what one more hour is worth. With it you see why the most expensive power plant sets the price for all, why the mean of three thermometers can be worse than one of them, how two factories find the cheapest way without a boss, and why a limit that does not pinch costs nothing. In the paper downhill steps run away from the answer, and one changed sign brings them home."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

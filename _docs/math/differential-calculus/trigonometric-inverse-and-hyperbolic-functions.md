@@ -1,7 +1,7 @@
 ---
 title: "Trigonometric, Inverse and Hyperbolic Functions"
 description: "The slope of the sine is the cosine, because a point on a circle moves at a right angle to its radius. Each derivative of a wave keeps its frequency, multiplies its amplitude by the angular frequency and moves it a quarter period ahead. From that one picture come the rules for the tangent, the inverse functions and the hyperbolic functions, the reason why small fast motions shake hardest, and a warning about differentiating anything that was measured."
-level: Beginner
+level: Intermediate
 time: 3 h
 math: true
 prereqs:

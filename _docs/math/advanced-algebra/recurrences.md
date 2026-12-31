@@ -1,7 +1,7 @@
 ---
 title: "Recurrences"
 description: "How to get from a rule for the next term to a formula for any term. You learn to unroll a rule of the kind 'multiply and add', to find its fixed point and measure from there, to say whether a sequence settles or runs away and how long it takes, to handle an added amount that changes and rules that halve a problem, and to solve a rule that looks two steps back."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -83,7 +83,7 @@ The words "so after n steps" covered a pattern that was read off three lines. Le
 >
 > *Step.* Assume the formula for k. The rule makes the next term, and the hypothesis goes in for $$a_k$$:
 >
-> $$\begin{aligned} a_{k+1} = r\,a_k + d &= r^{k+1} a_0 + d\,\frac{r^{k+1} - r}{r - 1} + d\,\frac{r - 1}{r - 1} \\[4pt] &= r^{k+1} a_0 + d\,\frac{r^{k+1} - 1}{r - 1} \end{aligned}$$
+> $$\begin{aligned} a_{k+1} = r\,a_k + d &= r^{k+1} a_0 + d\,\frac{r^{k+1} - r}{r - 1} \\[4pt] &\quad {} + d\,\frac{r - 1}{r - 1} \\[4pt] &= r^{k+1} a_0 + d\,\frac{r^{k+1} - 1}{r - 1} \end{aligned}$$
 >
 > That is the formula for $$k + 1$$. ∎
 
@@ -95,7 +95,7 @@ The formula for the loan contains the number 240,000. What is it?
 
 Ask a different question. Is there a balance that the rule leaves unchanged?
 
-$$B = 1.005\,B - 1200 \qquad\text{so}\qquad 0.005\,B = 1200 \qquad\text{so}\qquad B = 240{,}000$$
+$$\begin{aligned} &B = 1.005\,B - 1200 \\[4pt] &\text{so}\quad 0.005\,B = 1200 \\[4pt] &\text{so}\quad B = 240{,}000 \end{aligned}$$
 
 With 240,000 dollars owed, a month's interest is exactly 1,200 dollars. The payment covers the interest and nothing else, and the balance never moves.
 
@@ -125,7 +125,7 @@ For the loan the fixed point is 240,000, and the balance starts 40,000 below it.
 
 The loan is paid off when the gap has grown from 40,000 to 240,000.
 
-$$\begin{aligned} 40{,}000 \cdot 1.005^n = 240{,}000 \qquad&\text{so}\qquad 1.005^n = 6 \\[4pt] &\text{so}\qquad n = \frac{\ln 6}{\ln 1.005} \approx 359.2 \end{aligned}$$
+$$\begin{aligned} &40{,}000 \cdot 1.005^n = 240{,}000 \\[4pt] &\text{so}\quad 1.005^n = 6 \\[4pt] &\quad \text{so}\qquad n = \frac{\ln 6}{\ln 1.005} \approx 359.2 \end{aligned}$$
 
 The last step is lesson 4.5. So after 359 payments a small rest is left, and payment 360 is the last one. The formula gives the rest: $$B_{359} \approx 295.51$$ dollars. With a month's interest the last payment is 296.99 dollars. In all the borrower pays $$359 \cdot 1200 + 296.99 = 431{,}096.99$$ dollars for a loan of 200,000.
 
@@ -215,7 +215,7 @@ $$b_{n+1} = b_n + \frac{2000}{1.05}\,q^n$$
 
 Now $$b_n$$ is a geometric sum (lesson 5.2), and $$1 - q = \tfrac{0.02}{1.05}$$:
 
-$$b_n = \frac{2000}{1.05}\,(1 + q + \dots + q^{n-1}) = \frac{2000}{1.05} \cdot \frac{1 - q^n}{1 - q} = 100{,}000\,(1 - q^n)$$
+$$\begin{aligned} b_n &= \frac{2000}{1.05}\,(1 + q + \dots + q^{n-1}) \\[4pt] &= \frac{2000}{1.05} \cdot \frac{1 - q^n}{1 - q} \\[4pt] &= 100{,}000\,(1 - q^n) \end{aligned}$$
 
 Multiply by $$1.05^n$$ to come back to dollars. Since $$1.05^n q^n = 1.03^n$$:
 
@@ -225,7 +225,7 @@ Test it. For $$n = 1$$ it gives $$100{,}000 \cdot 0.02 = 2{,}000$$. For $$n = 2$
 
 The same steps with letters give a formula that covers every added amount of the kind $$c\,s^n$$:
 
-$$\text{if}\quad a_{n+1} = r\,a_n + c\,s^n \quad\text{with}\quad r \ne s, \quad\text{then}\quad a_n = r^n a_0 + c\,\frac{r^n - s^n}{r - s}$$
+$$\begin{aligned} &\text{if}\quad a_{n+1} = r\,a_n + c\,s^n \\[4pt] &\text{with}\quad r \ne s, \\[4pt] &\text{then}\quad a_n = r^n a_0 + c\,\frac{r^n - s^n}{r - s} \end{aligned}$$
 
 With $$s = 1$$ it is the formula of Step 2. For $$r = s$$ it would divide by zero. That case is easier: divide the rule by $$r^{n+1}$$ as before, and the added amount becomes the same number $$\tfrac cr$$ in every step, so $$\tfrac{a_n}{r^n}$$ climbs evenly. The sorting method of Step 7 is of this kind.
 
@@ -283,11 +283,11 @@ $$x^{n+2} = x^{n+1} + x^n \qquad\text{divide by } x^n\text{:}\qquad x^2 = x + 1$
 
 This is a quadratic equation, and lesson 1.8 solves it:
 
-$$x = \frac{1 \pm \sqrt5}{2} \qquad\text{that is}\qquad \varphi \approx 1.618 \quad\text{and}\quad \psi \approx -0.618$$
+$$\begin{aligned} &x = \frac{1 \pm \sqrt5}{2} \\[4pt] &\text{that is}\quad \varphi \approx 1.618 \quad\text{and}\quad \psi \approx -0.618 \end{aligned}$$
 
 So $$\varphi^n$$ obeys the rule, and so does $$\psi^n$$. Neither has the right start. But this rule only adds earlier terms, and nothing of its own. So if two sequences obey it, you can add their two lines, $$a_{n+2} = a_{n+1} + a_n$$ and $$b_{n+2} = b_{n+1} + b_n$$, and the sum of the sequences obeys it too. In the same way you can multiply a line by any number. (With an added amount d this fails: the sum of two sequences would need 2d.) So every sequence $$A\,\varphi^n + B\,\psi^n$$ obeys it, and the two numbers A and B are free to fit the two starting values.
 
-$$F_0 = 0: \quad A + B = 0 \qquad\qquad F_1 = 1: \quad A\,\varphi + B\,\psi = 1$$
+$$\begin{aligned} &F_0 = 0: \quad A + B = 0 \\[4pt] &F_1 = 1: \quad A\,\varphi + B\,\psi = 1 \end{aligned}$$
 
 The first gives $$B = -A$$. Then the second reads $$A\,(\varphi - \psi) = 1$$, and $$\varphi - \psi = \sqrt5$$. So $$A = \tfrac{1}{\sqrt5}$$.
 
@@ -402,11 +402,11 @@ The factor 0.8 lies between 0 and 1, so the fixed point is stable. The amount wa
 
 Nothing comes in any more. Count the years afresh from the closing, with $$Q_m$$ for the amount m years after it.
 
-$$Q_0 = 26.78 \qquad Q_{m+1} = 0.8\,Q_m \qquad\text{so}\qquad Q_m = 26.78 \cdot 0.8^m$$
+$$\begin{aligned} &Q_0 = 26.78 \\[4pt] &Q_{m+1} = 0.8\,Q_m \\[4pt] &\text{so}\quad Q_m = 26.78 \cdot 0.8^m \end{aligned}$$
 
 The new fixed point is 0. The amount is below 3 tonnes when
 
-$$0.8^m < \frac{3}{26.78} \approx 0.1120 \qquad\text{so}\qquad m > \frac{\ln 0.1120}{\ln 0.8} \approx 9.81$$
+$$\begin{aligned} &0.8^m < \frac{3}{26.78} \approx 0.1120 \\[4pt] &\text{so}\quad m > \frac{\ln 0.1120}{\ln 0.8} \approx 9.81 \end{aligned}$$
 
 Dividing by $$\ln 0.8$$ turns the inequality round, because that logarithm is negative. So it takes 10 years.
 
@@ -453,7 +453,7 @@ From 520 tonnes the gap of 20 grows: 524, then 528.8, then 534.6. After 10 years
 
 From 480 tonnes the gap of −20 grows as well: 476, then 471.2, then 465.4. After 10 years the stock is 376 tonnes. It is gone when the gap has reached 500:
 
-$$20 \cdot 1.2^n = 500 \qquad\text{so}\qquad 1.2^n = 25 \qquad\text{so}\qquad n = \frac{\ln 25}{\ln 1.2} \approx 17.7$$
+$$\begin{aligned} &20 \cdot 1.2^n = 500 \\[4pt] &\text{so}\quad 1.2^n = 25 \\[4pt] &\text{so}\quad n = \frac{\ln 25}{\ln 1.2} \approx 17.7 \end{aligned}$$
 
 In year 18 there is not enough left for the catch.
 
@@ -592,7 +592,7 @@ Then $$a_{10} = 50 + 50 \cdot 0.8^9 \approx 56.71$$.
 
 (b) The start is 800 above the fixed point: $$F_n = 1200 + 800 \cdot 0.75^n$$. The gap is at most 100 when
 
-$$0.75^n \le \frac{100}{800} = 0.125 \qquad\text{so}\qquad n \ge \frac{\ln 0.125}{\ln 0.75} \approx 7.23$$
+$$\begin{aligned} &0.75^n \le \frac{100}{800} = 0.125 \\[4pt] &\text{so}\quad n \ge \frac{\ln 0.125}{\ln 0.75} \approx 7.23 \end{aligned}$$
 
 So after 8 years.
 
@@ -615,7 +615,7 @@ So after 8 years.
 
 (b) The fixed point is $$\tfrac{2000}{0.003} \approx 666{,}667$$. The start is 366,667 below it, and the gap grows by 0.3% a month. The money is gone when the gap equals the fixed point:
 
-$$1.003^n = \frac{666{,}667}{366{,}667} \approx 1.8182 \qquad\text{so}\qquad n = \frac{\ln 1.8182}{\ln 1.003} \approx 199.6$$
+$$\begin{aligned} &1.003^n = \frac{666{,}667}{366{,}667} \approx 1.8182 \\[4pt] &\text{so}\quad n = \frac{\ln 1.8182}{\ln 1.003} \approx 199.6 \end{aligned}$$
 
 That is 199 full withdrawals and a smaller last one: 200 months, or 16 years and 8 months.
 
@@ -739,7 +739,7 @@ $$B_n = 100 \cdot \frac{0.8^n - 1.05^n}{0.8 - 1.05} = 400\,(1.05^n - 0.8^n)$$
 
 (d) With a share c closed every week the factor is $$r = 1 - c$$, and the same steps give $$B_n \approx \tfrac{100 \cdot 1.05^n}{1.05 - r}$$. That is below two weeks' worth when
 
-$$\frac{1}{1.05 - (1 - c)} \le 2 \qquad\text{so}\qquad 0.05 + c \ge 0.5 \qquad\text{so}\qquad c \ge 0.45$$
+$$\begin{aligned} &\frac{1}{1.05 - (1 - c)} \le 2 \\[4pt] &\text{so}\quad 0.05 + c \ge 0.5 \\[4pt] &\text{so}\quad c \ge 0.45 \end{aligned}$$
 
 **Check.** The formula for $$n = 3$$: $$400\,(1.157625 - 0.512) = 258.25$$, as in (a). For (c): after 20 weeks the formula gives 1,057 open tickets, and $$100 \cdot 1.05^{20} \approx 265$$ come in, a ratio of 3.98.
 
@@ -879,7 +879,7 @@ and $$24 \cdot 4^k = 6 \cdot 4^{k+1}$$. That is the formula for $$k + 1$$.
 
 (e) The recurrence has the form $$a_{n+1} = r\,a_n + c\,s^n$$ with $$r = 7$$, $$s = 4$$ and $$c = 18m^2$$.
 
-$$A_k = 7^k m^2 (m - 1) + 18m^2 \cdot \frac{7^k - 4^k}{7 - 4} = m^2 7^k\,(m - 1 + 6) - 6m^2 4^k$$
+$$\begin{aligned} A_k &= 7^k m^2 (m - 1) + 18m^2 \cdot \frac{7^k - 4^k}{7 - 4} \\[4pt] &= m^2 7^k\,(m - 1 + 6) - 6m^2 4^k \end{aligned}$$
 
 That is $$(5 + m)\,m^2 7^k - 6\,(m2^k)^2$$, the formula of the paper.
 

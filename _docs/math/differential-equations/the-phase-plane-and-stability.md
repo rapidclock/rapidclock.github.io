@@ -1,7 +1,7 @@
 ---
 title: "The Phase Plane and Stability"
 description: "Tape a book shut and throw it into the air. About two of its axes it spins quietly, about the third it always tumbles, however carefully you throw. The law of a thrown book cannot be solved with the tools so far, but near a state of rest every smooth law is a linear one, and those you can read. You learn to find the states of rest, to say which of them attract and which throw off, and to draw the whole map from the small pieces. You find out why of two apps in a town only one survives, for how many hundredths of a second a power station may be cut off, and why a lake stays green when nobody pollutes it any more. The paper asks why two learning machines that train against each other go round in circles."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

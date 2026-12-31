@@ -1,7 +1,7 @@
 ---
 title: "Change of Basis"
 description: "A square board dries and is no longer square, a printer draws leaning circles, and a robot runs away from the screw that it is looking at. Each time the numbers look mysterious only because somebody has laid the net in the wrong direction. You learn to translate vectors and machines from one net into another, in the right direction, to see what no net can change, and why no crystal has a fivefold pattern. In the paper a language model is turned so that it can be stored with tiny numbers."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

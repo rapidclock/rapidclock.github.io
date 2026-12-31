@@ -2,7 +2,7 @@
 title: "A Third Reproduction Alone: Bell 1964"
 description: "Two people in two tents are asked for pictures they cannot see each other choose, and their answers agree in a way that no agreement made beforehand can produce. You prove that with a pencil. In 1964 John Bell proves with the same thought that, if quantum theory is right, nature does it too. This time you have nothing but the paper: no hints, no results to compare with, and slips in the print that nobody announces. At the end you write the report, and then you get a shelf of further papers, each with a number to hit."
 kind: practice
-level: Beginner
+level: Advanced
 time: 12 h
 math: true
 prereqs:
@@ -46,7 +46,7 @@ Two lessons ago you had hints. In the last one you had the results. Now you have
 1. **First the paper, then the page.** Each part begins with the lines it is about. Close their gaps alone, in your notebook, *before you read the problems*. The page prints all the lines that count, so it also works without a copy of the paper.
 2. **The problems are the questions of a colleague who has listened to you.** They do not lead you through the proof. They test whether you own it.
 3. **Each problem has only one folded box, and it is for afterwards.** Open the boxes of a part when the whole part is done, not after each problem. If your answer differs from ours, find out which of the two is wrong. *It may be ours. You are now somebody who can decide that.*
-4. **The print has slips.** We have found five in the formulas and the words around them, and one sentence that has been torn apart. They are not announced. Keep a list.
+4. **The print has slips.** We have found six in the formulas and the words around them, and one sentence that has been torn apart. They are not announced. Keep a list.
 
 The notebook has its four columns: *claimed, assumed, checked, open.* On the first page stand the seven questions from the lesson on Hopfield, for you to ask.
 
@@ -613,7 +613,7 @@ No magnet stands at exactly 60°, and no device gives exactly −1. If the proof
 >
 > where the bar denotes independent averaging of P(a′, b′) and −a′ · b′ over vectors a′ and b′ within specified small angles of a and b. Suppose that for all a and b the difference is bounded by ε:
 >
-> $$\lvert \overline P(\vec a, \vec b) + \overline{\vec a\cdot\vec b}\rvert \le \epsilon \qquad (16)$$
+> $$\lvert \overline P(\vec a, \vec b) + \vec a\cdot\vec b\rvert \le \epsilon \qquad (16)$$
 >
 > Then it will be shown that ε cannot be made arbitrarily small.
 >
@@ -629,7 +629,7 @@ No magnet stands at exactly 60°, and no device gives exactly −1. If the proof
 
 - (a) What does the bar do for somebody who builds a device? And what does it do for the proof?
 - (b) Suppose a′ is spread evenly over all directions within 5° of a, and b′ likewise. How large is δ?
-- (c) Prove (18).
+- (c) Compare (16) with the two sentences before it. Is it printed as it was meant? Then prove (18).
 - (d) Which of the two, ε and δ, can the experimenter make small, and which one is the claim about?
 
 <details class="check" markdown="1">
@@ -643,13 +643,13 @@ $$m = \frac{1 + \cos 5^\circ}2 = 0.9981$$
 
 Averaging a′ and b′ independently gives m² · a · b. The difference is largest for a = b: δ = 1 − m² = **0.0038**.
 
-(c) The triangle inequality: $$\overline P + \vec a\cdot\vec b = (\overline P + \overline{\vec a\cdot\vec b}) + (\vec a\cdot\vec b - \overline{\vec a\cdot\vec b})$$. The first bracket is at most ε in size, the second at most δ.
+(c) **A bar is missing in (16), over a · b.** The difference that is to be bounded by ε is the one between the two functions with the bar. And as it is printed, (16) would say more than (18), so that (17) and δ would not be needed at all. *A line that nobody needs is a hint too.* With the bar, (18) is the triangle inequality: $$\overline P + \vec a\cdot\vec b = (\overline P + \overline{\vec a\cdot\vec b}) + (\vec a\cdot\vec b - \overline{\vec a\cdot\vec b})$$. The first bracket is at most ε in size, the second at most δ.
 
 (d) δ is pure geometry, and with narrow cones it becomes as small as one likes. **ε says how well the theory (2) can follow quantum theory.** It is what the claim is about.
 
 **Check.** For a cone of 10° δ is 0.0151, four times as much for twice the angle ✓.
 
-**Answer:** (a) It describes real devices, and it removes isolated exceptions. (b) 0.0038. (c) Triangle inequality. (d) δ; the claim is about ε.
+**Answer:** (a) It describes real devices, and it removes isolated exceptions. (b) 0.0038. (c) A bar is missing over a · b; then the triangle inequality. (d) δ; the claim is about ε.
 
 </details>
 
@@ -1017,7 +1017,7 @@ Ours:
 
 **Checked.** The three examples. The first one even works without rotation, if λ is spread differently.
 
-**Slips.** Before (6) and in the third example "towards" is wrong for obtuse angles. In (9) B(a, b) must be B(b, λ). In (21) the integral sign is missing. On page 199 stands ∝ in place of ρ, and before 21) a bracket is missing. The sentence before (15) consists of two halves.
+**Slips.** Before (6) and in the third example "towards" is wrong for obtuse angles. In (9) B(a, b) must be B(b, λ). In (16) the bar over a · b is missing, and in (21) the integral sign. On page 199 stands ∝ in place of ρ, and before 21) a bracket is missing. The sentence before (15) consists of two halves.
 
 **Strength.** Bell's directions give 0.104 for ε + δ, the best three directions 1/8. With a fourth direction ε is at least 0.207, and the simple theory (10) is wrong by only 0.211.
 
@@ -1025,7 +1025,7 @@ Ours:
 
 **Check.** Each sentence has a mark: claimed, assumed, from outside, proved, checked, open. No sentence is left over that only *sounds* right ✓.
 
-**Answer:** Two assumptions in (2), one more in the experiment. (15) and (22) proved. Five slips and a torn sentence. ε at least 0.104, truly at least 0.207.
+**Answer:** Two assumptions in (2), one more in the experiment. (15) and (22) proved. Six slips and a torn sentence. ε at least 0.104, truly at least 0.207.
 
 </details>
 

@@ -147,7 +147,7 @@ Subtracting is adding the opposite, and dividing is multiplying by the reciproca
 
 **Two brackets.** Treat the first bracket as one number, distribute it, then distribute again:
 
-$$(a + b)(c + d) = (a + b)c + (a + b)d = ac + bc + ad + bd$$
+$$\begin{aligned} (a + b)(c + d) &= (a + b)c + (a + b)d \\[4pt] &= ac + bc + ad + bd \end{aligned}$$
 
 **The three patterns** are this with $$c = a$$. Taking $$d = b$$ gives the first, and $$d = -b$$ gives the third. The second is the first with −b in place of b. For the third: $$(a + b)(a - b) = a^2 - ab + ba - b^2 = a^2 - b^2$$.
 
@@ -173,7 +173,7 @@ Simplify $$(2x - 3)(x + 4) - (x - 1)^2$$.
 
 **Work.** The first product has 2 × 2 = 4 terms:
 
-$$(2x - 3)(x + 4) = 2x^2 + 8x - 3x - 12 = 2x^2 + 5x - 12$$
+$$\begin{aligned} (2x - 3)(x + 4) &= 2x^2 + 8x - 3x - 12 \\[4pt] &= 2x^2 + 5x - 12 \end{aligned}$$
 
 The second is the pattern $$(a - b)^2$$:
 
@@ -181,7 +181,7 @@ $$(x - 1)^2 = x^2 - 2x + 1$$
 
 Now subtract. The minus sign flips **all three** terms of the second result:
 
-$$\begin{aligned} 2x^2 + 5x - 12 - (x^2 - 2x + 1) &= 2x^2 + 5x - 12 - x^2 + 2x - 1 \\ &= x^2 + 7x - 13 \end{aligned}$$
+$$\begin{aligned} &2x^2 + 5x - 12 - (x^2 - 2x + 1) \\[4pt] &\quad = 2x^2 + 5x - 12 - x^2 + 2x - 1 \\[4pt] &\quad = x^2 + 7x - 13 \end{aligned}$$
 
 **Close.** Check with x = 2. The original: $$(4 - 3)(2 + 4) - (2 - 1)^2 = 6 - 1 = 5$$. The result: $$4 + 14 - 13 = 5$$. They agree, so the expression is $$x^2 + 7x - 13$$.
 
@@ -238,7 +238,7 @@ $$\text{frame} = (20 + 2w)(30 + 2w) - 20 \times 30$$
 
 Expand: four products.
 
-$$(20 + 2w)(30 + 2w) = 600 + 40w + 60w + 4w^2 = 600 + 100w + 4w^2$$
+$$\begin{aligned} (20 + 2w)(30 + 2w) &= 600 + 40w + 60w \\[4pt] &\quad {} + 4w^2 \\[4pt] &= 600 + 100w + 4w^2 \end{aligned}$$
 
 Subtract the photo's 600:
 
@@ -364,7 +364,7 @@ Sort the terms by kind, each with the sign in front of it:
 
 **Work.** A costs $$3.50 + 1.80k$$ and B costs $$2.00 + 2.10k$$. Subtract, with A's price in a bracket so that the minus sign reaches both of its terms:
 
-$$\begin{aligned} (2.00 + 2.10k) - (3.50 + 1.80k) &= 2.00 + 2.10k - 3.50 - 1.80k \\ &= 0.30k - 1.50 \end{aligned}$$
+$$\begin{aligned} &(2.00 + 2.10k) - (3.50 + 1.80k) \\[4pt] &\quad = 2.00 + 2.10k - 3.50 - 1.80k \\[4pt] &\quad = 0.30k - 1.50 \end{aligned}$$
 
 B is cheaper when this is negative, which is when $$0.30k$$ is less than 1.50, so when k is less than 5.
 
@@ -427,7 +427,7 @@ A product with the factor 3 is divisible by 3. More than that: the sum is three 
 
 **(b)** Any odd number is one less or one more than an even number. Write the two as $$2n - 1$$ and $$2n + 1$$.
 
-$$(2n - 1)(2n + 1) + 1 = 4n^2 - 1 + 1 = 4n^2 = (2n)^2$$
+$$\begin{aligned} (2n - 1)(2n + 1) + 1 &= 4n^2 - 1 + 1 \\[4pt] &= 4n^2 \\[4pt] &= (2n)^2 \end{aligned}$$
 
 It is the square of the even number between them.
 
@@ -474,7 +474,7 @@ Both squares were expanded without their middle terms, and the second also has a
 
 **First way: expand correctly.**
 
-$$(x^2 + 8x + 16) - (x^2 - 8x + 16) = x^2 + 8x + 16 - x^2 + 8x - 16 = 16x$$
+$$\begin{aligned} &(x^2 + 8x + 16) - (x^2 - 8x + 16) \\[4pt] &\quad = x^2 + 8x + 16 - x^2 + 8x - 16 = 16x \end{aligned}$$
 
 **Second way: see the pattern.** The expression is a square minus a square, $$A^2 - B^2$$ with $$A = x + 4$$ and $$B = x - 4$$. So it is $$(A - B)(A + B)$$, and $$A - B = 8$$ while $$A + B = 2x$$:
 
@@ -531,7 +531,7 @@ $$\beta_1 m_{t-1} = m_{t-1} - (1 - \beta_1)\,m_{t-1}$$
 
 (Expand the right side to check it.) Put that into the line. Now two terms share the factor $$1 - \beta_1$$, so take it out:
 
-$$m_{t-1} - (1 - \beta_1)\,m_{t-1} + (1 - \beta_1)\,g_t = m_{t-1} + (1 - \beta_1)(g_t - m_{t-1})$$
+$$\begin{aligned} &m_{t-1} - (1 - \beta_1)\,m_{t-1} + (1 - \beta_1)\,g_t \\[4pt] &\quad = m_{t-1} + (1 - \beta_1)(g_t - m_{t-1}) \end{aligned}$$
 
 Nothing has changed except the grouping, and now the line says something that the first form hid: **start from the old value, and move a fraction $$1 - \beta_1$$ of the way towards the new measurement.** With $$\beta_1 = 0.9$$ that is a tenth of the way. If the running value is 2.0 and the measurement is 5.0, the gap is 3.0, and the new value is 2.3. The first form gives the same: $$0.9 \times 2.0 + 0.1 \times 5.0 = 2.3$$.
 

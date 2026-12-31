@@ -2,7 +2,7 @@
 title: "Paper Lab 15: Differential Equations. Kermack and McKendrick 1927, Lorenz 1963 and Chen 2018"
 description: "Three papers and one question: what does a small change at the beginning do at the end? In 1927 two Scots showed that an epidemic stops although there are still people it could infect, and that its size hardly depends on how it began. In 1963 Edward Lorenz found three short equations in which everything depends on it. In 2018 a group in Toronto turned a neural network into an equation, and calculated this worth by walking back. You repeat all three by hand, and find a root too many, a misprint in a famous table, and a surprising result that was taken back eight years later."
 kind: practice
-level: Beginner
+level: Advanced
 time: 12 h
 math: true
 prereqs:

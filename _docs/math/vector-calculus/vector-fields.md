@@ -1,7 +1,7 @@
 ---
 title: "Vector Fields"
 description: "You are being carried out to sea, and you swim as hard as you can towards the beach. That is the one direction that does not help. To see it you need a picture with an arrow at every place. This lesson teaches you to draw such a picture from a formula, to find the formula behind a picture, to add two of them, and to follow the arrows. You use it on a toy boat that circles towards the plug hole, on a well that has to catch a stream of dirty water under a village, and on a plume of smoke that shows everybody the wrong way. The paper lets a robot be pushed round its obstacles by arrows that do not exist, and you find out in front of which obstacle it gets stuck for ever."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

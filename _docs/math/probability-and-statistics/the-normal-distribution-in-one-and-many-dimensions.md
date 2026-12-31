@@ -1,7 +1,7 @@
 ---
 title: "The Normal Distribution in One and Many Dimensions"
 description: "In 1950 the American Air Force measured 4,063 men to build things that fit the average man. Then somebody counted how many of them were about average in ten measures at once. Nobody was. You learn to see that coming: one ruler that fits every bell curve, hills over a plane that are round, stretched or tilted, the matrix that describes them, and the slice that tells you what one number says about another. And you learn why, with many numbers at once, nobody lives near the middle. In the paper a machine that paints pictures begins with pure noise and walks back, one bell curve at a time."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

@@ -1,7 +1,7 @@
 ---
 title: "Orthogonality and Least Squares"
 description: "Two hedgehogs on one kitchen scale, three weighings, and the numbers contradict each other. What do the animals weigh? You learn to find the best answer when no answer fits: drop a right angle. The same idea puts a line through measurements, makes slanted nets right-angled, takes a mother's heartbeat out of the recording of an unborn child, and steers a robot under the ice. And you learn when a fit with tiny errors is still wrong. In the paper two authors make the best answer worse on purpose."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

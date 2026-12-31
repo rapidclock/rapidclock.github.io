@@ -2,7 +2,7 @@
 title: "Paper Lab 17: Fourier Analysis. Cooley and Tukey 1965, and Shannon 1949"
 description: "Two short papers without which no phone would work. In 1965 James Cooley and John Tukey show in five pages how to turn a list into its waves with a hundredth of the work. In 1949 Claude Shannon asks how much can be said through a wire that hisses. His answer is a drawing of balls in a space with thousands of dimensions. You repeat both by hand, find a wrong digit that has stood in a famous table since 1965, repair a formula of Shannon's, and then put the two together in an old telephone line."
 kind: practice
-level: Beginner
+level: Advanced
 time: 12 h
 math: true
 prereqs:

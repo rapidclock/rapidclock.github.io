@@ -1,7 +1,7 @@
 ---
 title: "The Fourier Transform"
 description: "Somebody switches off the light in the hall, and an old radio in the kitchen says tock, on every station of the dial. How can one click be everywhere at once? Until now a function had to repeat before it could be taken apart into waves. Here you let the pause between two clicks grow until there is no second click, and the list of waves turns into a curve. You learn to read this curve: as a density, and as the swing that a push leaves behind. Then you find out how a good railway wheel is told from a cracked one, why a machine that works more slowly spills more yoghurt, how thick a hair is, with nothing but a laser pointer and a wall, why a cut in a song clicks, and what went wrong with a road that was meant to play a tune. The paper shows why neural networks learn slow waves first, and you check its formulas on a network of three neurons."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

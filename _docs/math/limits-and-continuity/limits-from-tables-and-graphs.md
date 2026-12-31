@@ -1,7 +1,7 @@
 ---
 title: "Limits from Tables and Graphs"
 description: "A formula can be silent at a place and still say exactly what belongs there. This lesson shows how to find a limit with a table and with a graph, how to take it from one side, and how to recognise the three ways in which a limit fails: two numbers, no bound, no rest. You fill the gap in a loan formula, hear the horn of a train jump in pitch, find out why so many houses once changed hands for exactly 250,000 pounds, and see why three convincing rows of a table can point to the wrong number. The paper is a loss function of 2019 whose two most famous members are places where its formula has no value."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -74,7 +74,7 @@ On a graph there is a simple way to keep the two apart. Cover the place with you
 
 A train passes at 25 m/s and sounds its horn, a steady tone of 700 Hz. You know the effect from the street: a horn that comes towards you sounds higher, and it drops when it has passed. Physics gives the pitch that a microphone hears. If the microphone stands d metres beside the track, and t counts the seconds from the moment of passing, then
 
-$$f(t) = \frac{700 \cdot 343}{343 + 25\,s(t)} \qquad\text{with}\qquad s(t) = \frac{25t}{\sqrt{d^2 + (25t)^2}}$$
+$$\begin{aligned} &f(t) = \frac{700 \cdot 343}{343 + 25\,s(t)} \\[4pt] &\text{with}\quad s(t) = \frac{25t}{\sqrt{d^2 + (25t)^2}} \end{aligned}$$
 
 Here 343 m/s is the speed of sound, and 25t is the place of the horn along the track. The number s(t) says which share of the train's speed points away from the microphone. It is −1 while the train comes straight at the microphone, 1 when it runs straight away from it, and something in between when it passes at the side. (To keep things simple, t is the time at which the sound leaves the horn.)
 
@@ -169,7 +169,7 @@ It also shows why the horn between the rails has no limit. A limit L would have 
 
 Follow the debt month by month, with $$q = 1 + r$$ for the monthly factor. Each month the debt is multiplied by q, and then the payment P is taken off.
 
-$$\begin{aligned} \text{after 1 month:} \quad & Lq - P \\[4pt] \text{after 2 months:} \quad & (Lq - P)\,q - P = Lq^2 - P\,(1 + q) \\[4pt] \text{after n months:} \quad & Lq^n - P\,(1 + q + q^2 + \dots + q^{\,n-1}) \end{aligned}$$
+$$\begin{aligned} &\text{after 1 month:} \quad Lq - P \\[4pt] &\text{after 2 months:} \quad (Lq - P)\,q - P \\[4pt] &\quad = Lq^2 - P\,(1 + q) \\[4pt] &\text{after n months:} \quad Lq^n \\[4pt] &\quad {} - P\,(1 + q + q^2 + \dots + q^{\,n-1}) \end{aligned}$$
 
 The loan is paid when the last line is 0. So
 
@@ -242,7 +242,7 @@ At 125,000 the piece on the left is 0, so the limit from the left is 0, and the 
 
 At 250,000 the piece on the left is $$0.01\,p$$, which gives the limit 2,500 and also the value 2,500. On the right the piece is $$0.03\,p$$. A price of 250,001 pounds costs 7,500.03 pounds of duty, and the limit from the right is 7,500.
 
-$$\lim_{p \to 250{,}000^-} D(p) = 2{,}500 \qquad \lim_{p \to 250{,}000^+} D(p) = 7{,}500$$
+$$\begin{aligned} &\lim_{p \to 250{,}000^-} D(p) = 2{,}500 \\[4pt] &\lim_{p \to 250{,}000^+} D(p) = 7{,}500 \end{aligned}$$
 
 At both places the one-sided limits differ, so D has no limit there. The duty jumps by 1,250 pounds at the first joint and by 5,000 pounds at the second.
 
@@ -617,7 +617,7 @@ So the logarithm fills the hole at λ = 0. Statisticians define the reshaping at
 
 **10.** Three notebooks give three formulas for the speed of a small body that has been falling for t seconds through air. The air resists in proportion to the speed, with a strength k per second, and g = 9.81 m/s².
 
-$$\text{A:}\;\; \frac{g}{k}\left(1 - e^{-kt}\right) \qquad \text{B:}\;\; \frac{g}{k}\left(1 - e^{-t/k}\right) \qquad \text{C:}\;\; g\left(1 - e^{-kt}\right)$$
+$$\begin{aligned} &\text{A:}\;\; \frac{g}{k}\left(1 - e^{-kt}\right) \\[4pt] &\text{B:}\;\; \frac{g}{k}\left(1 - e^{-t/k}\right) \\[4pt] &\text{C:}\;\; g\left(1 - e^{-kt}\right) \end{aligned}$$
 
 Without air the speed after t seconds is gt. So a correct formula must come close to gt when k goes to 0.
 

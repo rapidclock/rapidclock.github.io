@@ -1,7 +1,7 @@
 ---
 title: "Lines, Planes and the Cross Product"
 description: "A triangular sun sail hangs from three hooks. How much cloth is it? Does a lamp fit under it? Will the rain run off? One vector answers all three questions. You learn to write lines and planes in space, to find the direction that stands at right angles to a surface, and to get areas, volumes and distances from it. And you see why light leaks through the seams of a computer picture."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

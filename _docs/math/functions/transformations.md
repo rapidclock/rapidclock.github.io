@@ -161,7 +161,7 @@ $$y = a \cdot f\big(b\,(x - h)\big) + k$$
 
 and a point $$(p, q)$$ of the graph of f goes to the point with
 
-$$\text{new } x: \ \text{solve } b\,(x - h) = p, \ \text{ so } \ x = \frac{p}{b} + h \qquad\qquad \text{new } y: \ a\,q + k$$
+$$\begin{aligned} &\text{new } x: \ \text{solve } b\,(x - h) = p, \\[4pt] &\quad \text{ so } \ x = \frac{p}{b} + h \\[4pt] &\text{new } y: \ a\,q + k \end{aligned}$$
 
 Inside: first divide by b, then add h. Outside: first multiply by a, then add k. You do not have to remember these orders if you compute the points like this.
 
@@ -350,7 +350,7 @@ $$g(t) = s\big(2\,(t - 6)\big) = s(2t - 12)$$
 
 The clip is heard while the inside lies in the domain of s:
 
-$$0 \le 2\,(t - 6) \le 60 \iff 0 \le t - 6 \le 30 \iff 6 \le t \le 36$$
+$$\begin{aligned} &0 \le 2\,(t - 6) \le 60 \ \iff 0 \le t - 6 \le 30 \\[4pt] &\quad \iff 6 \le t \le 36 \end{aligned}$$
 
 {% include figure.html name="moves-clip" caption="The clip, the broadcast as planned, and the broadcast that the first formula would have produced." %}
 
@@ -517,7 +517,7 @@ Replace x by $$-x$$ and compare with the original.
 
 (a) The function v wants a Celsius temperature. From the new input F, the inside has to produce the old input:
 
-$$w(F) = v\!\left(\frac{F - 32}{1.8}\right) = 331 + 0.6 \cdot \frac{F - 32}{1.8} = 331 + \frac{F - 32}{3}$$
+$$\begin{aligned} w(F) &= v\!\left(\frac{F - 32}{1.8}\right) \\[4pt] &= 331 + 0.6 \cdot \frac{F - 32}{1.8} \\[4pt] &= 331 + \frac{F - 32}{3} \end{aligned}$$
 
 (b) $$w(32) = 331 + 0 = 331$$, and that is $$v(0)$$. $$w(68) = 331 + \frac{36}{3} = 343$$, and $$v(20) = 331 + 12 = 343$$.
 
@@ -652,7 +652,7 @@ $$\begin{aligned} \frac{(f(q) + k) - (f(p) + k)}{q - p} &= \frac{f(q) - f(p)}{q 
 
 (b) At the new ends, g asks f about the old ends: $$g\!\left(\frac{q}{b}\right) = f(q)$$ and $$g\!\left(\frac{p}{b}\right) = f(p)$$. The interval has become shorter by the factor b:
 
-$$\frac{g\!\left(\frac{q}{b}\right) - g\!\left(\frac{p}{b}\right)}{\frac{q}{b} - \frac{p}{b}} = \frac{f(q) - f(p)}{\frac{q - p}{b}} = b \cdot \frac{f(q) - f(p)}{q - p} = b\,r$$
+$$\begin{aligned} \frac{g\!\left(\frac{q}{b}\right) - g\!\left(\frac{p}{b}\right)}{\frac{q}{b} - \frac{p}{b}} &= \frac{f(q) - f(p)}{\frac{q - p}{b}} \\[4pt] &= b \cdot \frac{f(q) - f(p)}{q - p} \\[4pt] &= b\,r \end{aligned}$$
 
 (c) Let $$d(t)$$ be the sprinter's distance in metres after t seconds. On the screen, the position in centimetres at the replay time t is
 
@@ -709,7 +709,7 @@ Now the moves. The first line subtracts the centre and divides by the spread. It
 
 Rebuild it with a batch of four numbers: 2, 4, 6, 8.
 
-$$\mu_{\mathcal{B}} = 5 \qquad \sigma_{\mathcal{B}}^2 = \frac{9 + 1 + 1 + 9}{4} = 5 \qquad \sigma_{\mathcal{B}} = \sqrt{5} \approx 2.236$$
+$$\begin{aligned} &\mu_{\mathcal{B}} = 5 \\[4pt] &\sigma_{\mathcal{B}}^2 = \frac{9 + 1 + 1 + 9}{4} = 5 \\[4pt] &\sigma_{\mathcal{B}} = \sqrt{5} \approx 2.236 \end{aligned}$$
 
 | $$x_i$$ | 2 | 4 | 6 | 8 |
 | --- | --- | --- | --- | --- |

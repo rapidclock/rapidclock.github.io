@@ -1,7 +1,7 @@
 ---
 title: "Analysing an Algorithm"
 description: "Kaja works in the cloakroom of an opera house. On an evening with 400 guests the four people there walk 16 kilometres together. Next year the new hall opens, with four times as many guests, and the manager wants to hire four times as many people. All of them would give notice within a week. In this lesson you learn to see such a thing beforehand: choose what is counted, turn every repetition into a sum, catch the sum between two bounds, and ask on which day it gets worst. You find a gate in the fog, line up children for a photograph, rescue a calculation that somebody had given up for no reason, and drop two telephones from a tower. In the paper you read how two authors marry off a whole town, prove that the wedding day comes, and say on which day at the latest."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

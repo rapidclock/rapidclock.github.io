@@ -115,7 +115,7 @@ $$\lvert 2x - 6 \rvert = \begin{cases} 2x - 6 & \text{for } x \ge 3 \\[4pt] 6 - 
 
 It works in the other direction too. The tax of Step 1 can be written in one line:
 
-$$T(x) = 0.2\,\max(0,\ x - 12{,}000) + 0.2\,\max(0,\ x - 50{,}000)$$
+$$\begin{aligned} T(x) &= 0.2\,\max(0,\ x - 12{,}000) \\[4pt] &\quad {} + 0.2\,\max(0,\ x - 50{,}000) \end{aligned}$$
 
 Each max is switched off below its breakpoint and adds a slope of 0.2 above it. Below 12,000 both are off. Between the limits one is on, and the slope is 0.2. Above 50,000 both are on, and the slope is 0.4. Test it at 52,000: $$0.2 \times 40{,}000 + 0.2 \times 2{,}000 = 8{,}400$$. Any graph made of straight pieces that join up can be built like this: take the line of the first piece, and add one switch for each kink, multiplied by the change of the slope there. For example $$\lvert x \rvert = -x + 2\,\max(0, x)$$: the slope starts at −1 and goes up by 2 at the kink.
 
@@ -137,7 +137,7 @@ Look at the negative columns. "Down" means towards the left on the number line, 
 
 The definitions in words become inequalities, and the inequalities are what you calculate with. For a whole number n:
 
-$$\lfloor x \rfloor = n \iff n \le x < n + 1 \qquad\qquad \lceil x \rceil = n \iff n - 1 < x \le n$$
+$$\begin{aligned} &\lfloor x \rfloor = n \iff n \le x < n + 1 \\[4pt] &\lceil x \rceil = n \iff n - 1 < x \le n \end{aligned}$$
 
 So an equation with a floor or a ceiling in it has a whole interval of solutions. $$\lfloor x \rfloor = 4$$ holds for every x with $$4 \le x < 5$$.
 
@@ -153,7 +153,7 @@ Rounding to the nearest whole number can be written with a floor as well: $$\lfl
 
 Divide 17 sweets among 5 children. Each child gets 3, and 2 are left: $$17 = 3 \times 5 + 2$$. The 3 is the quotient and the 2 is the remainder. For a whole number a and a positive whole number n the same can always be done in exactly one way:
 
-$$a = q \cdot n + r \qquad \text{with whole numbers } q \text{ and } r, \text{ and } 0 \le r < n$$
+$$\begin{aligned} &a = q \cdot n + r \\[4pt] &\text{with whole numbers } q \ \text{ and } r, \\[4pt] &\quad \text{ and } 0 \le r < n \end{aligned}$$
 
 The quotient is a floor, $$q = \left\lfloor \frac{a}{n} \right\rfloor$$, and the remainder is what the floor left behind. It is written $$a \bmod n$$, read "a mod n":
 
@@ -163,7 +163,7 @@ The remainder is what you need for everything that goes round in a circle. A clo
 
 The definition also covers negative a, and here it parts company with many calculators and programs. Take $$-7 \bmod 3$$:
 
-$$\left\lfloor \frac{-7}{3} \right\rfloor = \lfloor -2.33 \rfloor = -3 \qquad \text{so} \qquad -7 \bmod 3 = -7 - 3 \times (-3) = 2$$
+$$\begin{aligned} &\left\lfloor \frac{-7}{3} \right\rfloor = \lfloor -2.33 \rfloor = -3 \\[4pt] &\text{so}\quad -7 \bmod 3 = -7 - 3 \times (-3) = 2 \end{aligned}$$
 
 Check it: $$-7 = (-3) \times 3 + 2$$, and 2 lies between 0 and 3. A program that cuts off the decimals instead takes the quotient −2 and is left with −1. Its line is true as well, $$-7 = (-2) \times 3 + (-1)$$, but its remainder is negative.
 
@@ -335,7 +335,7 @@ Here is the plan. Work it before you open the solution.
 
 (b) JavaScript cuts off the decimals of $$-0.083$$ and takes the quotient 0. The remainder is then $$-2 - 24 \times 0 = -2$$.
 
-$$-2 = (-1) \times 24 + 22 \qquad\qquad -2 = 0 \times 24 + (-2)$$
+$$\begin{aligned} &-2 = (-1) \times 24 + 22 \\[4pt] &-2 = 0 \times 24 + (-2) \end{aligned}$$
 
 Both lines are true. They are two different divisions with a remainder, and only the first has a remainder between 0 and 24. The sign `%` stands for the first in Python and for the second in JavaScript, in C and in Java. For hours and shifts that are not negative the two agree, which is why the test with Tokyo showed nothing.
 
@@ -721,7 +721,7 @@ With $$n = 4$$ and $$f = 1$$: two honest answers against one. With $$n = 3$$ and
 
 The last step, from $$n > 3f$$ to the floor, is a pattern worth keeping. For whole numbers, "greater than" can be turned into "at least one more":
 
-$$3f < n \iff 3f \le n - 1 \iff f \le \frac{n - 1}{3} \iff f \le \left\lfloor \frac{n - 1}{3} \right\rfloor$$
+$$\begin{aligned} &3f < n \ \iff 3f \le n - 1 \\[4pt] &\quad \iff f \le \frac{n - 1}{3} \ \iff f \le \left\lfloor \frac{n - 1}{3} \right\rfloor \end{aligned}$$
 
 The last step holds because f is whole: a whole number is at most $$\frac{n - 1}{3}$$ exactly when it is at most the floor of it. The $$-1$$ is what the strict inequality leaves behind. Without it, $$\lfloor \frac{n}{3} \rfloor$$ would promise that three machines survive one fault, and the table says that they do not.
 

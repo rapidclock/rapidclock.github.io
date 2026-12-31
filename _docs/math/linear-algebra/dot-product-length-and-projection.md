@@ -1,7 +1,7 @@
 ---
 title: "Dot Product, Length and Projection"
 description: "Four satellites shout at the same time and on the same frequency, and your phone hears only the sum. With one line of multiplying and adding it knows who is there, how strong, and what each of them says. You learn why that works: what length and angle mean for a list of numbers, how to find the nearest point on a line, and why right angles make everything easy."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

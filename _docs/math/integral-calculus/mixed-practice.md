@@ -2,7 +2,7 @@
 title: "Stage 10 Mixed Practice"
 description: "Twenty-four problems from the whole stage on integral calculus, in no order and without labels, each with a complete solution. You practise the two choices that nobody makes for you outside a textbook: is there something to add up here, and which method finds it? A formula, a trick, a comparison, a rule with strips, or the question how long each small piece takes."
 kind: practice
-level: Beginner
+level: Intermediate
 time: 3 h
 math: true
 prereqs:

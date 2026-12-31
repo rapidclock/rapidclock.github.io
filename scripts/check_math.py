@@ -29,8 +29,12 @@ import math_answers  # noqa: E402
 from validate_content import DOCS, ROOT, front_matter, h2_section, page_kind, page_url, problems  # noqa: E402
 
 
+# How a formula is broken into lines, and the gaps in it, say nothing about the answer.
+LAYOUT = re.compile(r"\\begin\{aligned\}|\\end\{aligned\}|\\\\(?:\[\d+pt\])?|(?<!\\)&|\\q?quad\b|\{\}|\s+")
+
+
 def squeeze(text: str) -> str:
-    return re.sub(r"\s+", " ", text)
+    return LAYOUT.sub("", text)
 
 
 def main() -> int:

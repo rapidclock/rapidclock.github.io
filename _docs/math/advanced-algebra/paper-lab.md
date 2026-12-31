@@ -2,7 +2,7 @@
 title: "Paper Lab 5: A Code and a Rule. Hamming 1950 and May 1976"
 description: "Richard Hamming counted how many check digits it takes to point at one wrong digit, and built the code that needs no more. Robert May took the simplest rule with a square in it and listed what it can do. You rebuild Hamming's tables and bounds, watch his code turn a double error into a wrong symbol, derive May's thresholds 3 and 1 + √6 by dividing a polynomial, and rebuild his table of cycles by counting."
 kind: practice
-level: Beginner
+level: Intermediate
 time: 6 h
 math: true
 prereqs:
@@ -108,7 +108,7 @@ $$4950 \cdot 0.0001 \cdot 0.99^{98} = 0.495 \cdot 0.3735 = 0.1849$$
 
 (c) The values 0.3660 and 0.1849 are close to Hamming's 0.3679 and 0.1839. His numbers are the limits. With $$p = \frac{1}{n}$$ the chance of no error is $$\left(1 - \frac{1}{n}\right)^n$$, and lesson 4.2 showed that it tends to $$\frac{1}{e} = 0.3679$$. The chance of exactly two errors is
 
-$$\binom{n}{2} \cdot \frac{1}{n^2} \cdot \left(1 - \frac{1}{n}\right)^{n-2} = \frac{1}{2} \cdot \frac{n - 1}{n} \cdot \left(1 - \frac{1}{n}\right)^{n-2} = \frac{1}{2}\left(1 - \frac{1}{n}\right)^{n-1}$$
+$$\begin{aligned} &\binom{n}{2} \cdot \frac{1}{n^2} \cdot \left(1 - \frac{1}{n}\right)^{n-2} \\[4pt] &\quad = \frac{1}{2} \cdot \frac{n - 1}{n} \cdot \left(1 - \frac{1}{n}\right)^{n-2} \\[4pt] &\quad = \frac{1}{2}\left(1 - \frac{1}{n}\right)^{n-1} \end{aligned}$$
 
 and that tends to $$\frac{1}{2e} = 0.1839$$. The same calculation for one error gives $$\left(1 - \frac{1}{n}\right)^{n-1}$$, which also tends to $$\frac{1}{e}$$.
 
@@ -469,7 +469,7 @@ Three rows that are all 5 apart would need a sum of at least 15. So there are at
 
 (e) The sphere holds
 
-$$1 + 23 + \binom{23}{2} + \binom{23}{3} = 1 + 23 + 253 + 1771 = 2048 = 2^{11}$$
+$$\begin{aligned} &1 + 23 + \binom{23}{2} + \binom{23}{3} \\[4pt] &\quad = 1 + 23 + 253 + 1771 = 2048 = 2^{11} \end{aligned}$$
 
 points. That is a power of 2, so $$\frac{2^{23}}{2^{11}} = 2^{12}$$ comes out whole, and a code that fills the space with nothing left over is at least not ruled out by counting.
 
@@ -608,7 +608,7 @@ For a = 2.707 that is 0.6306, and for a = 3.414 it is 0.7071.
 
 (b) Put $$X^* + g$$ into the rule and multiply out:
 
-$$a\,(X^* + g)(1 - X^* - g) = a\,X^*(1 - X^*) + a\,(1 - 2X^*)\,g - a\,g^2$$
+$$\begin{aligned} &a\,(X^* + g)(1 - X^* - g) \\[4pt] &\quad = a\,X^*(1 - X^*) + a\,(1 - 2X^*)\,g - a\,g^2 \end{aligned}$$
 
 The first term is X\* itself, because X\* is a fixed point. And $$a\,(1 - 2X^*) = a - 2a\left(1 - \frac{1}{a}\right) = 2 - a$$. So the gap after one step is
 
@@ -627,7 +627,7 @@ For a small gap, the square is much smaller still, and the gap is multiplied by 
 
 The ratios swing around $$2 - a = -0.707$$ and close in on it. They are not equal to it because of the term $$-a\,g^2$$, which always pushes down. Take the gap 0.0462. The formula of (b) gives
 
-$$-0.707 \cdot 0.0462 - 2.707 \cdot 0.0462^2 = -0.03266 - 0.00578 = -0.0384$$
+$$\begin{aligned} &-0.707 \cdot 0.0462 - 2.707 \cdot 0.0462^2 \\[4pt] &\quad = -0.03266 - 0.00578 = -0.0384 \end{aligned}$$
 
 which is the next gap in the table.
 
@@ -635,7 +635,7 @@ which is the next gap in the table.
 
 **Check.** A start at the other fixed point, X = 0, stays at 0, so its gap must stay the same from step to step. That start has the gap $$g = -X^*$$, and the formula of (b) must return −X\* again. With $$a\,X^* = a - 1$$:
 
-$$\begin{aligned} (2 - a)(-X^*) - a\,X^{*2} &= -X^*\,(2 - a + a\,X^*) \\[4pt] &= -X^*\,(2 - a + a - 1) = -X^* \end{aligned}$$
+$$\begin{aligned} &(2 - a)(-X^*) - a\,X^{*2} \\[4pt] &\quad = -X^*\,(2 - a + a\,X^*) \\[4pt] &\quad = -X^*\,(2 - a + a - 1) = -X^* \end{aligned}$$
 
 It does.
 
@@ -670,7 +670,7 @@ For lesson 5.9 this remark is a gift. The equation has the degree 4. Two of its 
 
 (a) Write $$u = a\,X\,(1 - X)$$. Then $$F(F(X)) = a\,u\,(1 - u)$$, and $$1 - u = 1 - a\,X + a\,X^2$$. So
 
-$$F(F(X)) - X = X\left[a^2\,(1 - X)(1 - a\,X + a\,X^2) - 1\right]$$
+$$\begin{aligned} &F(F(X)) - X \\[4pt] &\quad = X\left[a^2\,(1 - X)(1 - a\,X + a\,X^2) - 1\right] \end{aligned}$$
 
 Multiply the bracket out and collect the powers of X:
 
@@ -678,7 +678,7 @@ $$-a^3\,X^3 + 2a^3\,X^2 - a^2\,(a + 1)\,X + a^2 - 1$$
 
 (b) The quotient must start with $$-a^2 X^2$$, so that the leading terms agree, and it must end with $$-(a + 1)$$, so that the constants agree: $$(1 - a) \cdot (-(a + 1)) = a^2 - 1$$. The middle coefficient follows from the term with $$X^2$$. The result is
 
-$$\begin{aligned} & -a^3\,X^3 + 2a^3\,X^2 - a^2\,(a + 1)\,X + a^2 - 1 \\[4pt] & \qquad = (a\,X - a + 1)\left(-a^2\,X^2 + a\,(a + 1)\,X - (a + 1)\right) \end{aligned}$$
+$$\begin{aligned} &-a^3\,X^3 + 2a^3\,X^2 - a^2\,(a + 1)\,X + a^2 - 1 \\[4pt] &\quad = (a\,X - a + 1) \\[4pt] &\qquad \cdot \left(-a^2\,X^2 + a\,(a + 1)\,X - (a + 1)\right) \end{aligned}$$
 
 Multiply the right side out to confirm it. So besides 0 and X\*, the values that return after two steps are the solutions of
 
@@ -694,7 +694,7 @@ Under the root stands $$(a + 1)(a - 3)$$, which is negative for a below 3. So th
 
 Check with the rule:
 
-$$3.5 \cdot \frac{3}{7} \cdot \frac{4}{7} = \frac{42}{49} = \frac{6}{7} \qquad\text{and}\qquad 3.5 \cdot \frac{6}{7} \cdot \frac{1}{7} = \frac{21}{49} = \frac{3}{7}$$
+$$\begin{aligned} &3.5 \cdot \frac{3}{7} \cdot \frac{4}{7} = \frac{42}{49} = \frac{6}{7} \\[4pt] &\text{and}\quad 3.5 \cdot \frac{6}{7} \cdot \frac{1}{7} = \frac{21}{49} = \frac{3}{7} \end{aligned}$$
 
 (e) No. The pair $$\frac{3}{7}$$, $$\frac{6}{7}$$ exists for a = 3.5: a population that starts exactly on it stays on it. But a population that starts beside it moves away. Existing and attracting are two questions, as the callout in lesson 5.6 said of fixed points. The second question is the next problem.
 
@@ -717,7 +717,7 @@ For the second question, May uses what he calls "a simple, but crucial, observat
 
 (a) Multiply out, as in problem 13:
 
-$$a\,(p + g)(1 - p - g) = a\,p\,(1 - p) + a\,(1 - 2p)\,g - a\,g^2$$
+$$\begin{aligned} a\,(p + g)(1 - p - g) &= a\,p\,(1 - p) \\[4pt] &\quad {} + a\,(1 - 2p)\,g \\[4pt] &\quad {} - a\,g^2 \end{aligned}$$
 
 The first term is $$F(p)$$. Nothing in this used that p is a fixed point.
 
@@ -876,7 +876,7 @@ A hump of the curve of k steps that rises until it touches the diagonal, and the
 
 (a) Write $$C(k)$$ for row 4, $$S(k)$$ for row 5 and $$B(k)$$ for row 6. A harmonic of period k is born from a cycle of period $$\frac{k}{2}$$ that attracted, and every such cycle gives exactly one. So the number of harmonics of period k is $$S\!\left(\frac{k}{2}\right)$$ when k is even, and 0 when k is odd. The other cycles of row 4 come in pairs, of which one attracts at first:
 
-$$B(k) = \frac{C(k) - S(k/2)}{2} \qquad\text{and}\qquad S(k) = B(k) + S\!\left(\frac{k}{2}\right)$$
+$$\begin{aligned} &B(k) = \frac{C(k) - S(k/2)}{2} \\[4pt] &\text{and}\quad S(k) = B(k) + S\!\left(\frac{k}{2}\right) \end{aligned}$$
 
 with the term $$S\!\left(\frac{k}{2}\right)$$ left out for odd k. The rule needs a start: for k = 1 and a above 1 there is one fixed point that can attract, X\*, so $$S(1) = B(1) = 1$$.
 
@@ -945,7 +945,7 @@ The column headings are shortened here. The numbers are the paper's.
 
 (e) The nine widths add up to
 
-$$\begin{aligned} & 0.0211 + 0.0011 + 0.0048 + 0.0009 + 0.00006 \\[4pt] & \quad {} + 0.0062 + 0.000133 + 0.000040 + 0.000003 = 0.0343 \end{aligned}$$
+$$\begin{aligned} &0.0211 + 0.0011 + 0.0048 + 0.0009 \\[4pt] &\quad {} + 0.00006 \\[4pt] &\quad {} + 0.0062 + 0.000133 + 0.000040 \\[4pt] &\quad {} + 0.000003 \\[4pt] &\quad = 0.0343 \end{aligned}$$
 
 The stretch from 3.57 to 4 is 0.43 wide, so the share is $$\frac{0.0343}{0.43} = 0.080$$, about 8%. The window of period 3 alone is more than half of that.
 
@@ -989,7 +989,7 @@ $$a^2\left(1 - \frac{a}{2}\right) = \frac{a}{1 + a}$$
 
 Divide by a, multiply by $$2\,(1 + a)$$ and bring everything to one side:
 
-$$a\,(2 - a)(1 + a) = 2 \qquad\text{so}\qquad a^3 - a^2 - 2a + 2 = 0$$
+$$\begin{aligned} &a\,(2 - a)(1 + a) = 2 \\[4pt] &\text{so}\quad a^3 - a^2 - 2a + 2 = 0 \end{aligned}$$
 
 By lesson 5.9, try the whole numbers that divide 2. a = 1 is a zero. Dividing out gives $$(a - 1)(a^2 - 2) = 0$$, so
 
@@ -999,7 +999,7 @@ That is the entry of Table 1. The assumption holds: $$\sqrt 2\left(1 - \frac{\sq
 
 (d) Start at x, left of one half. The steps give $$a\,x$$, then $$a\,(1 - a\,x)$$, then $$a\,(1 - a\,(1 - a\,x))$$, if the second and third value lie right of one half. Set the last one equal to x:
 
-$$a - a^2 + a^3 x = x \qquad\text{so}\qquad x = \frac{a\,(a - 1)}{a^3 - 1} = \frac{a}{a^2 + a + 1}$$
+$$\begin{aligned} &a - a^2 + a^3 x = x \\[4pt] &\text{so}\quad x = \frac{a\,(a - 1)}{a^3 - 1} = \frac{a}{a^2 + a + 1} \end{aligned}$$
 
 because $$a^3 - 1 = (a - 1)(a^2 + a + 1)$$. Now the conditions. The second value is $$\frac{a^2}{a^2 + a + 1}$$, and it is at least one half exactly when $$2a^2 \ge a^2 + a + 1$$:
 

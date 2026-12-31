@@ -1,7 +1,7 @@
 ---
 title: "The Complex Plane"
 description: "A satellite dish receives −1.35 + 1.60i, and the sender used only sixteen agreed numbers. Which one was it? A table hides the answer, and a picture shows it at once. This lesson draws every complex number as a point and as an arrow. You add arrows, measure the size of a number (its modulus), its direction (its argument) and the distance between two numbers, and read equations as circles, half-planes and sectors. The examples judge an antenna, find the places that the slower boat reaches first, and read a temperature from two pixels of a scanner."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -376,7 +376,7 @@ Before the treatment, a spot at 37 °C gave $$z_0 = -88 + 43i$$. After 20 second
 
 **Work.** The first number lies in the second quarter, the second in the third quarter.
 
-$$\begin{aligned} \arg z_0 &= 180° - \arctan\tfrac{43}{88} = 180° - 26.04° = 153.96° \\[4pt] \arg z_1 &= -\left(180° - \arctan\tfrac{62}{71}\right) = -(180° - 41.13°) = -138.87° \end{aligned}$$
+$$\begin{aligned} \arg z_0 &= 180° - \arctan\tfrac{43}{88} \\[4pt] &= 180° - 26.04° = 153.96° \\[4pt] \arg z_1 &= -\left(180° - \arctan\tfrac{62}{71}\right) \\[4pt] &= -(180° - 41.13°) = -138.87° \end{aligned}$$
 
 The difference is $$-138.87° - 153.96° = -292.83°$$, and divided by 4.6° that is −63.7 °C.
 
@@ -593,7 +593,7 @@ $$\begin{aligned} x^2 - 4x + 4 + y^2 &< x^2 + y^2 - 12y + 36 \\[4pt] 12y &< 4x +
 
 (c) By circle: the modulus is 1.801, below 1.925, so the small circle. The direction is 1.59°, and the closest one is 45°. That gives $$0.71 + 0.71i$$. By distance:
 
-$$\begin{aligned} \lvert (1.80 + 0.05i) - (0.71 + 0.71i) \rvert &= \lvert 1.09 - 0.66i \rvert = 1.274 \\[4pt] \lvert (1.80 + 0.05i) - (2.75 + 0.74i) \rvert &= \lvert -0.95 - 0.69i \rvert = 1.174 \end{aligned}$$
+$$\begin{aligned} &\lvert (1.80 + 0.05i) - (0.71 + 0.71i) \rvert \\[4pt] &\quad = \lvert 1.09 - 0.66i \rvert = 1.274 \\[4pt] &\lvert (1.80 + 0.05i) - (2.75 + 0.74i) \rvert \\[4pt] &\quad = \lvert -0.95 - 0.69i \rvert = 1.174 \end{aligned}$$
 
 So $$2.75 + 0.74i$$ is closer, and the two rules disagree. Trust the distance. Short noise arrows are more likely than long ones, whatever their direction is. The rule with the circle asks first how far the number is from 0, and the noise did not start at 0.
 
@@ -688,7 +688,7 @@ Subtract the second from the first, and the squares disappear: $$40x - 400 = -80
 
 (b) The distances to the third receiver are
 
-$$\begin{aligned} \lvert (7.984 + 4.961i) - (10 + 15i) \rvert &= \lvert -2.016 - 10.039i \rvert = 10.239 \\[4pt] \lvert (7.984 - 4.961i) - (10 + 15i) \rvert &= \lvert -2.016 - 19.961i \rvert = 20.063 \end{aligned}$$
+$$\begin{aligned} &\lvert (7.984 + 4.961i) - (10 + 15i) \rvert \\[4pt] &\quad = \lvert -2.016 - 10.039i \rvert = 10.239 \\[4pt] &\lvert (7.984 - 4.961i) - (10 + 15i) \rvert \\[4pt] &\quad = \lvert -2.016 - 19.961i \rvert = 20.063 \end{aligned}$$
 
 The reading was 10.3 m, so it is the first place. The fit is within 0.06 m, about what readings with one decimal allow.
 
@@ -772,7 +772,7 @@ At $$r = 3.3$$ the right side is $$0.6061 + 0.2755 + 0.1113 = 0.993$$, which is 
 
 (c) Insert:
 
-$$\begin{aligned} p(-3.28) &= -35.288 + 21.517 + 9.84 + 4 = 0.069 \\[4pt] p(-3.29) &= -35.611 + 21.648 + 9.87 + 4 = -0.093 \end{aligned}$$
+$$\begin{aligned} p(-3.28) &= -35.288 + 21.517 + 9.84 + 4 \\[4pt] &= 0.069 \\[4pt] p(-3.29) &= -35.611 + 21.648 + 9.87 + 4 \\[4pt] &= -0.093 \end{aligned}$$
 
 The sign changes, so there is a zero between −3.29 and −3.28. Its size is only about 0.02 below the bound. The reason is the direction of the arrows. For a negative z the three numbers $$-2z^2$$, $$3z$$ and $$-4$$ are all negative. They point in the same direction, and then the triangle inequality is an equality. For other polynomials the arrows disagree, and the bound is less sharp.
 

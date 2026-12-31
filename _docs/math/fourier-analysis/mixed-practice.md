@@ -2,7 +2,7 @@
 title: "Stage 17 Mixed Practice"
 description: "Twenty-four problems from the whole stage on Fourier analysis, in no order and without labels, each with a complete solution. A planet that was only looked at by night, a microphone that should lie down on the table, an engine with a dead cylinder, a watch whose fork gets air, a ferry for a delicate stomach, a voice full of helium, a loudspeaker that is wired the wrong way round, a hydrophone in the fog and the flag on the Moon. Nobody says which rule to take. You practise the question that comes first: what would happen to one single wave?"
 kind: practice
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

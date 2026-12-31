@@ -66,7 +66,7 @@ $$1 = \frac{1000\ \text{m}}{1\ \text{km}} = \frac{1\ \text{h}}{3600\ \text{s}}$$
 
 Choose each fraction so that the unit you want to remove cancels. 90 km/h in metres per second:
 
-$$90\ \frac{\cancel{\text{km}}}{\cancel{\text{h}}} \times \frac{1000\ \text{m}}{1\ \cancel{\text{km}}} \times \frac{1\ \cancel{\text{h}}}{3600\ \text{s}} = \frac{90 \times 1000}{3600}\ \frac{\text{m}}{\text{s}} = 25\ \frac{\text{m}}{\text{s}}$$
+$$\begin{aligned} &90\ \frac{\cancel{\text{km}}}{\cancel{\text{h}}} \times \frac{1000\ \text{m}}{1\ \cancel{\text{km}}} \times \frac{1\ \cancel{\text{h}}}{3600\ \text{s}} \\[4pt] &\quad = \frac{90 \times 1000}{3600}\ \frac{\text{m}}{\text{s}} = 25\ \frac{\text{m}}{\text{s}} \end{aligned}$$
 
 You never have to remember whether to multiply or divide. If you put a fraction in upside down, the units refuse to cancel, and you see km²/m on the paper.
 
@@ -169,9 +169,9 @@ A garden hose delivers 15 litres a minute. How long does it take to fill a pool 
 
 **Work.**
 
-$$V = 8\ \text{m} \times 4\ \text{m} \times 1.5\ \text{m} = 48\ \text{m}^3 = 48\ \cancel{\text{m}^3} \times \frac{1000\ \text{L}}{1\ \cancel{\text{m}^3}} = 48{,}000\ \text{L}$$
+$$\begin{aligned} V &= 8\ \text{m} \times 4\ \text{m} \times 1.5\ \text{m} = 48\ \text{m}^3 \\[4pt] &= 48\ \cancel{\text{m}^3} \times \frac{1000\ \text{L}}{1\ \cancel{\text{m}^3}} = 48{,}000\ \text{L} \end{aligned}$$
 
-$$t = \frac{48{,}000\ \cancel{\text{L}}}{15\ \cancel{\text{L}}/\text{min}} = 3200\ \text{min} = 3200\ \cancel{\text{min}} \times \frac{1\ \text{h}}{60\ \cancel{\text{min}}} \approx 53.3\ \text{h}$$
+$$\begin{aligned} t &= \frac{48{,}000\ \cancel{\text{L}}}{15\ \cancel{\text{L}}/\text{min}} = 3200\ \text{min} \\[4pt] &= 3200\ \cancel{\text{min}} \times \frac{1\ \text{h}}{60\ \cancel{\text{min}}} \approx 53.3\ \text{h} \end{aligned}$$
 
 **Close.** *Units:* litres divided by litres per minute leaves minutes. *Size:* about 1,000 litres an hour (15 × 60 is 900), and about 50,000 litres to fill, so about 50 hours. It fits. *Special case:* a hose twice as strong would halve the time, and in the formula the rate is in the denominator, so it does. *Back into the question:* 53.3 h × 60 × 15 L is about 48,000 L. The pool takes about 53 hours to fill, a little over two days.
 
@@ -197,7 +197,7 @@ and the rate is $$100\ \text{Mbit/s} = 10^8$$ bits per second.
 <details class="check" markdown="1">
 <summary>Your move: divide, and convert to hours. Then open.</summary>
 
-$$t = \frac{1.6 \times 10^{13}\ \text{bits}}{10^{8}\ \text{bits/s}} = 1.6 \times 10^5\ \text{s} = \frac{160{,}000\ \text{s}}{3600\ \text{s/h}} \approx 44\ \text{h}$$
+$$\begin{aligned} t &= \frac{1.6 \times 10^{13}\ \text{bits}}{10^{8}\ \text{bits/s}} = 1.6 \times 10^5\ \text{s} \\[4pt] &= \frac{160{,}000\ \text{s}}{3600\ \text{s/h}} \approx 44\ \text{h} \end{aligned}$$
 
 </details>
 
@@ -356,7 +356,7 @@ $$4.15 \times 3.05 \approx 12.66 \qquad 4.25 \times 3.15 \approx 13.39$$
 
 $$44\ \cancel{\text{lb}} \times \frac{1\ \text{kg}}{2.2\ \cancel{\text{lb}}} = 20\ \text{kg}$$
 
-$$20\ \cancel{\text{kg}} \times 15\ \frac{\text{mg}}{\cancel{\text{kg}}\ \text{day}} = 300\ \frac{\text{mg}}{\text{day}} \qquad \frac{300\ \text{mg/day}}{3\ \text{doses/day}} = 100\ \frac{\text{mg}}{\text{dose}}$$
+$$\begin{aligned} &20\ \cancel{\text{kg}} \times 15\ \frac{\text{mg}}{\cancel{\text{kg}}\ \text{day}} = 300\ \frac{\text{mg}}{\text{day}} \\[4pt] &\frac{300\ \text{mg/day}}{3\ \text{doses/day}} = 100\ \frac{\text{mg}}{\text{dose}} \end{aligned}$$
 
 $$100\ \cancel{\text{mg}} \times \frac{5\ \text{mL}}{100\ \cancel{\text{mg}}} = 5\ \text{mL per dose}$$
 
@@ -434,7 +434,7 @@ A kilowatt (kW) is a rate of using energy. A kilowatt-hour (kWh) is an amount of
 
 **(b)** A year has $$24 \times 365 = 8760$$ hours.
 
-$$5\ \text{W} \times 8760\ \text{h} = 43{,}800\ \text{Wh} = 43.8\ \text{kWh} \qquad 43.8 \times 0.30 = 13.14$$
+$$\begin{aligned} &5\ \text{W} \times 8760\ \text{h} = 43{,}800\ \text{Wh} = 43.8\ \text{kWh} \\[4pt] &43.8 \times 0.30 = 13.14 \end{aligned}$$
 
 **Check.** *Size:* the router uses 400 times less power than the kettle and runs about 175,000 times longer than 3 minutes, so it should cost about 440 times as much: $$0.03 \times 440 \approx 13$$. It fits.
 
@@ -512,7 +512,7 @@ $$R^5 = \frac{E\,t^2}{\rho} \quad\text{so}\quad E = \frac{\rho\,R^5}{t^2}$$
 
 One of the measurements: at $$t = 0.062$$ s the radius was 185 m. The density of air is about 1.25 kg/m³.
 
-$$E \approx \frac{1.25 \times 185^5}{0.062^2} = \frac{1.25 \times 2.17 \times 10^{11}}{3.84 \times 10^{-3}} \approx 7.0 \times 10^{13}\ \text{joules}$$
+$$\begin{aligned} E &\approx \frac{1.25 \times 185^5}{0.062^2} \\[4pt] &= \frac{1.25 \times 2.17 \times 10^{11}}{3.84 \times 10^{-3}} \\[4pt] &\approx 7.0 \times 10^{13}\ \text{joules} \end{aligned}$$
 
 A thousand tons of the explosive TNT release about $$4.2 \times 10^{12}$$ joules, so this is about 17 thousand tons of TNT. Taylor's published figure was 16,800 tons. The figure that was measured in 1945, from the debris, was 18,600 tons. It was later revised to 21,000, and in 2021 a new analysis of the debris gave about 24,800. Three careful determinations of one explosion differ by a third, and Taylor's estimate from a few photographs is close to all of them.
 

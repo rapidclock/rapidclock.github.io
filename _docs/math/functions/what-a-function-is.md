@@ -193,11 +193,11 @@ Let $$f(x) = x^2 - 3x$$. Find $$f(2x)$$, $$f(x + h)$$, and simplify $$\dfrac{f(x
 
 $$f(2x) = (2x)^2 - 3\,(2x) = 4x^2 - 6x$$
 
-$$f(x + h) = (x + h)^2 - 3\,(x + h) = x^2 + 2xh + h^2 - 3x - 3h$$
+$$\begin{aligned} f(x + h) &= (x + h)^2 - 3\,(x + h) \\[4pt] &= x^2 + 2xh + h^2 - 3x - 3h \end{aligned}$$
 
 For the quotient, subtract $$f(x) = x^2 - 3x$$ first. The terms without h cancel:
 
-$$f(x + h) - f(x) = 2xh + h^2 - 3h = h\,(2x + h - 3)$$
+$$\begin{aligned} f(x + h) - f(x) &= 2xh + h^2 - 3h \\[4pt] &= h\,(2x + h - 3) \end{aligned}$$
 
 Divide by h, which is allowed because $$h \neq 0$$:
 
@@ -526,7 +526,7 @@ Compare the domains first, and then the values.
 
 (a) Put the difference on a common bottom first:
 
-$$f(x + h) - f(x) = \frac{1}{x + h} - \frac{1}{x} = \frac{x - (x + h)}{x\,(x + h)} = \frac{-h}{x\,(x + h)}$$
+$$\begin{aligned} f(x + h) - f(x) &= \frac{1}{x + h} - \frac{1}{x} \\[4pt] &= \frac{x - (x + h)}{x\,(x + h)} \\[4pt] &= \frac{-h}{x\,(x + h)} \end{aligned}$$
 
 Divide by h:
 
@@ -551,7 +551,7 @@ $$\frac{f(x + h) - f(x)}{h} = \frac{-1}{x\,(x + h)}$$
 
 (b) Replace every x by $$(x + 2)$$:
 
-$$f(x + 2) = (x + 2)^2 - 4\,(x + 2) = x^2 + 4x + 4 - 4x - 8 = x^2 - 4$$
+$$\begin{aligned} f(x + 2) &= (x + 2)^2 - 4\,(x + 2) \\[4pt] &= x^2 + 4x + 4 - 4x - 8 \\[4pt] &= x^2 - 4 \end{aligned}$$
 
 (c) $$x = 0$$: the true value is $$f(2) = 4 - 8 = -4$$. The student's formula gives $$0 - 0 + 2 = 2$$.
 

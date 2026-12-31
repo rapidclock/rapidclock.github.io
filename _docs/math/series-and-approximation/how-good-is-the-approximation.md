@@ -1,7 +1,7 @@
 ---
 title: "How Good Is the Approximation?"
 description: "A crane inspector does not ask how large the error of a display is. The question is how large it can be at most, and in which direction. You learn to answer with a number: take the first term that you left out, and put in the worst value of the derivative instead of the one at the start. You see what alternating signs give for nothing, how fast the layers of the exponential close, and why road builders may use their short rule. And you learn to read the small words of papers, to first order, to leading order, O(x²), negligible, as promises with a price: small compared with what, which constant, over which range?"
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:

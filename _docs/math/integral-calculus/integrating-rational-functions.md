@@ -1,7 +1,7 @@
 ---
 title: "Integrating Rational Functions"
 description: "A freight train climbs with full power towards a speed that it never reaches. How long each metre per second takes is a fraction of two polynomials, and the total is the area under it. You learn to ask the places where the bottom is zero, one after the other, and each answers with a logarithm of distances or with an angle. With that you can integrate every fraction of polynomials there is. Then you time a reaction, brake a parachute, catch a computer that adds strips across a wall, and check the table behind the best-known equation of biochemistry."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:
@@ -191,7 +191,7 @@ Lesson 5.11 proved that every fraction of polynomials splits into such pieces. E
 | $$\dfrac{1}{(x - a)^2 + b^2}$$ | the angle, divided by b |
 | the last two with a power of the bottom | a rational function; for the second also the angle (Step 8) |
 
-That is rare in this stage. For roots, for waves and for e^(−x²) there are integrals without a formula. For rational functions there are none. *Every* one of them can be integrated, and nothing but powers, logarithms and angles ever comes out.
+That is rare in this stage. For roots, for waves and for $$e^{-x^2}$$ there are integrals without a formula. For rational functions there are none. *Every* one of them can be integrated, and nothing but powers, logarithms and angles ever comes out.
 
 The price is that you must know the poles. For a bottom of degree 2 there is a formula. For a higher degree you search for them, with [Newton's method](/math/differential-calculus/newtons-method/) if need be. Example 3 does that.
 

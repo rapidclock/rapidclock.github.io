@@ -1986,7 +1986,7 @@ def _(a):
     ring = lambda t: (1 + t * t) ** -1.5
     volt = lambda t: 3 * t * (1 + t * t) ** -2.5
     a("problem 6, the voltage", all(close(-_slope(ring, t), volt(t), rel=1e-6) for t in (0.2, 0.5, 1.5)) and near(_turns913(volt, -3, 3)[0], [-0.5, 0.5]) and near(_turns913(ring, -3, 3.01)[1], [-0.5, 0.5]) and rounds_to(volt(0.5), "0.859") and rounds_to(ring(0.5), "0.716"), says="= 0.859")
-    a(6, all(close(-_slope(ring, t), volt(t), rel=1e-6) for t in (0.2, 0.5, 1.5)) and near(_turns913(volt, -3, 3)[0], [-0.5, 0.5]) and near(_turns913(ring, -3, 3.01)[1], [-0.5, 0.5]) and rounds_to(volt(0.5), "0.859") and rounds_to(ring(0.5), "0.716"), says="(a) A hill (0, 1) with changes of bend at ±½. (b) U = 3t/(1 + t²)^(5/2): zero at 0, hill of 0.859 at ½, valley at −½. The marks of g are the zeros and hills of U. (c) The second swing is shorter and higher.")
+    a(6, all(close(-_slope(ring, t), volt(t), rel=1e-6) for t in (0.2, 0.5, 1.5)) and near(_turns913(volt, -3, 3)[0], [-0.5, 0.5]) and near(_turns913(ring, -3, 3.01)[1], [-0.5, 0.5]) and rounds_to(volt(0.5), "0.859") and rounds_to(ring(0.5), "0.716"), says="(a) A hill (0, 1) with changes of bend at ±½. (b) U = 3t/$$(1+t^2)^{5/2}$$: zero at 0, hill of 0.859 at ½, valley at −½. The marks of g are the zeros and hills of U. (c) The second swing is shorter and higher.")
     a("problem 6, the check", rounds_to(ring(0.49), "0.7241") and rounds_to(ring(0.51), "0.7070") and rounds_to((0.7241 - 0.7070) / 0.02, "0.86", ) or abs((0.7241 - 0.7070) / 0.02 - 0.86) < 0.006, says="from 0.7241 to 0.7070, by 0.0171")
 
     V = lambda r: 1 / r**2 - 2 / r
@@ -2505,7 +2505,7 @@ def _(a):
     wide = lambda al, b=40: b * tan(rad(al))
     a(8, rounds_to(wide(80), "226.9") and _all([(2 * rad(0.5) / sin(rad(160)), "0.051"), (2 * rad(0.5), "0.017"), (1 / sin(rad(160)), "2.9"), (tan(rad(80.5)), "5.976"), (tan(rad(79.5)), "5.396"), (wide(80.5) / wide(80) - 1, "0.054"), (wide(79.5) / wide(80) - 1, "-0.049")]), says="(a) 227 metres. (b) 0.5 and 5.1 per cent. (c) 45 degrees: walk until the angle is that. (d) Degrees in place of radians.")
     # 9 cod
-    a(9, close(0.5 / 50, 0.01) and rounds_to(0.5 / 15, "0.033") and rounds_to(0.5 / 15 / 3, "0.011") and close(5 / 4, 1.25) and rounds_to(100 * ln(5), "161") and close(_slope(lambda t: 50 * exp(-0.01 * t), 0), -0.5, rel=1e-6) and rounds_to(exp(1.61), "5.00"), says="(a) 1 and 3.3 per cent a second. (b) 1.25 and 2. (c) 1.1 per cent a second. (d) 10 + d = 50 e^(−0.01t), 161 seconds.")
+    a(9, close(0.5 / 50, 0.01) and rounds_to(0.5 / 15, "0.033") and rounds_to(0.5 / 15 / 3, "0.011") and close(5 / 4, 1.25) and rounds_to(100 * ln(5), "161") and close(_slope(lambda t: 50 * exp(-0.01 * t), 0), -0.5, rel=1e-6) and rounds_to(exp(1.61), "5.00"), says="(a) 1 and 3.3 per cent a second. (b) 1.25 and 2. (c) 1.1 per cent a second. (d) 10 + d = 50 $$e^{-0.01t}$$, 161 seconds.")
     # 10 ring
     ring = lambda x, y: x * x - 2 * x * y + 4 * y * y
     up = lambda x: (x + sqrt(48 - 3 * x * x)) / 4
@@ -2559,7 +2559,7 @@ def _(a):
     a(18, eta(0) == 1 and close(eta(0.5), 0.5) and close(eta(1), 0) and close(_slope(eta, 0.5), -pi / 2, rel=1e-6) and close(_slope(eta, 0.3), -pi / 2 * sin(0.3 * pi), rel=1e-6) and rounds_to(pi / 2, "1.57") and rounds_to(math.acos(0.8) / pi, "0.205") and close(eta(math.acos(0.8) / pi), 0.9), says="(b) In the middle, 1.57 times as fast as the line. (c) 20.5 per cent each, against 10. (d) Continuous everywhere, a corner at S.")
     # 19 only exponentials
     tea = lambda t: 20 + 60 * exp(-0.05 * t)
-    a(19, close(_slope(tea, 7), -0.05 * (tea(7) - 20), rel=1e-6) and rounds_to(tea(20), "42.1") and close(_slope(lambda x: 1 / (1 - x), 0.4), (1 / 0.6) ** 2, rel=1e-6), says="(a) Only $$C e^{kx}$$. (b) 20 + 60 e^(−0.05t), 42 degrees. (c) No. (d) It breaks down at x = 1.")
+    a(19, close(_slope(tea, 7), -0.05 * (tea(7) - 20), rel=1e-6) and rounds_to(tea(20), "42.1") and close(_slope(lambda x: 1 / (1 - x), 0.4), (1 / 0.6) ** 2, rel=1e-6), says="(a) Only $$C e^{kx}$$. (b) 20 + 60 $$e^{-0.05t}$$, 42 degrees. (c) No. (d) It breaks down at x = 1.")
     # 20 jack
     w = lambda h: sqrt(1024 - h * h)
     a(20, _all([(w(8), "30.98"), (w(16), "27.71"), (w(24), "21.17"), (0.2 * w(8) / 8, "0.77"), (0.2 * w(16) / 16, "0.35"), (0.2 * w(24) / 24, "0.18"), ((w(8) - w(24)) / 0.2, "49"), (16 / (0.2 * w(8) / 8), "21"), (sqrt(1024 - 30.784**2), "8.74")]) and [round(4000 * w(h) / h, -2) for h in (8, 16, 24)] == [15500, 6900, 3500], says="(a) −w ⁄ h. (b) 7.7, 3.5 and 1.8 millimetres. (c) 49 turns, not 21. (d) 15,500, 6,900 and 3,500 newtons.")

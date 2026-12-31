@@ -1,7 +1,7 @@
 ---
 title: "Sum and Product Notation"
 description: "How to calculate with a sum that you cannot write out. You learn to write a sum with the sign Σ, to take a factor out of it, to split it, to peel a term off, to shift its index, and to add a table by rows or by columns, also when its rows have different lengths. The sign Π does the same for products."
-level: Beginner
+level: Intermediate
 time: 120 min
 math: true
 prereqs:
@@ -173,7 +173,7 @@ The logger does exactly this. Suppose a 25th reading arrives, and it is 6.1 degr
 
 The new mean is $$\tfrac{114.1}{25} = 4.564$$. The new spread:
 
-$$535.93 - 25 \cdot 4.564^2 = 535.93 - 520.7524 = 15.1776$$
+$$\begin{aligned} 535.93 - 25 \cdot 4.564^2 &= 535.93 - 520.7524 \\[4pt] &= 15.1776 \end{aligned}$$
 
 $$s = \sqrt{\frac{15.1776}{24}} \approx 0.795$$
 
@@ -207,7 +207,7 @@ $$\sum_{k=1}^{4}(k+1)^2 - \sum_{k=1}^{4} k^2$$
 
 Shift the first sum with $$j = k + 1$$. It becomes $$\sum_{j=2}^{5} j^2$$. Now both are sums of squares, and they overlap from 2 to 4.
 
-$$\left(2^2 + 3^2 + 4^2 + 5^2\right) - \left(1^2 + 2^2 + 3^2 + 4^2\right) = 5^2 - 1^2 = 24$$
+$$\begin{aligned} &\left(2^2 + 3^2 + 4^2 + 5^2\right) - \left(1^2 + 2^2 + 3^2 + 4^2\right) \\[4pt] &\quad = 5^2 - 1^2 = 24 \end{aligned}$$
 
 Everything in the middle cancels. Lesson 5.3 turns this into a method.
 
@@ -241,7 +241,7 @@ Bookkeepers use this as a check and call it cross-footing: add the table both wa
 
 Inside the inner sum, the outer index is a constant, by the second fact of Step 1. That settles the question that Step 3 left open. What is the product of two sums?
 
-$$\left(\sum_{i=1}^{m} a_i\right)\left(\sum_{j=1}^{n} b_j\right) = \sum_{i=1}^{m} a_i\left(\sum_{j=1}^{n} b_j\right) = \sum_{i=1}^{m}\sum_{j=1}^{n} a_i\,b_j$$
+$$\begin{aligned} \left(\sum_{i=1}^{m} a_i\right)\left(\sum_{j=1}^{n} b_j\right) &= \sum_{i=1}^{m} a_i\left(\sum_{j=1}^{n} b_j\right) \\[4pt] &= \sum_{i=1}^{m}\sum_{j=1}^{n} a_i\,b_j \end{aligned}$$
 
 The first step is rule 1 read backwards for the outer sum: the second bracket is a constant and goes inside. The second step is rule 1 for the inner sum: $$a_i$$ is a constant there and goes inside. So the product of two sums is a double sum over every pair: every a times every b, a whole table of $$m \cdot n$$ products. The single sum $$\sum a_k b_k$$ holds only the products with equal indices, which is the diagonal of that table. And the two sums must have different index letters before they are multiplied, because each index needs to run on its own.
 
@@ -337,11 +337,11 @@ $$\sum_{k=1}^{12} k^2 = 1 + 4 + 9 + \dots + 144 = 650$$
 
 The seats:
 
-$$S = \sum_{k=1}^{12} 18 + 4\sum_{k=1}^{12} k = 12 \cdot 18 + 4 \cdot 78 = 216 + 312 = 528$$
+$$\begin{aligned} S &= \sum_{k=1}^{12} 18 + 4\sum_{k=1}^{12} k = 12 \cdot 18 + 4 \cdot 78 \\[4pt] &= 216 + 312 = 528 \end{aligned}$$
 
 For the takings, multiply out the term first: $$(18 + 4k)(30 - k) = 540 - 18k + 120k - 4k^2 = 540 + 102k - 4k^2$$.
 
-$$T = \sum_{k=1}^{12} 540 + 102\sum_{k=1}^{12} k - 4\sum_{k=1}^{12} k^2 = 6{,}480 + 7{,}956 - 2{,}600 = 11{,}836$$
+$$\begin{aligned} T &= \sum_{k=1}^{12} 540 + 102\sum_{k=1}^{12} k - 4\sum_{k=1}^{12} k^2 \\[4pt] &= 6{,}480 + 7{,}956 - 2{,}600 \\[4pt] &= 11{,}836 \end{aligned}$$
 
 (c) $$\tfrac{11{,}836}{528} \approx 22.42$$ dollars.
 
@@ -370,7 +370,7 @@ A survey asked 200 households how many cars they have.
 
 $$n = \sum_{x=0}^{4} f_x = 38 + 92 + 54 + 13 + 3 = 200$$
 
-$$\sum_{x=0}^{4} x\,f_x = 0 \cdot 38 + 1 \cdot 92 + 2 \cdot 54 + 3 \cdot 13 + 4 \cdot 3 = 251$$
+$$\begin{aligned} \sum_{x=0}^{4} x\,f_x &= 0 \cdot 38 + 1 \cdot 92 + 2 \cdot 54 + 3 \cdot 13 \\[4pt] &\quad {} + 4 \cdot 3 \\[4pt] &= 251 \end{aligned}$$
 
 $$\bar{x} = \frac{\sum x\,f_x}{\sum f_x} = \frac{251}{200} = 1.255$$
 
@@ -383,7 +383,7 @@ The index starts at 0. The term for $$x = 0$$ adds nothing to the cars, and its 
 
 The index is x. The mean $$\bar{x}$$ does not change with it and is a constant. The $$f_x$$ does change with it and has to stay inside.
 
-$$\begin{aligned} \sum f_x\,(x - \bar{x})^2 &= \sum f_x\left(x^2 - 2\bar{x}\,x + \bar{x}^2\right) \\[4pt] &= \sum f_x\,x^2 \;-\; 2\bar{x}\sum f_x\,x \;+\; \bar{x}^2\sum f_x \end{aligned}$$
+$$\begin{aligned} &\sum f_x\,(x - \bar{x})^2 = \sum f_x\left(x^2 - 2\bar{x}\,x + \bar{x}^2\right) \\[4pt] &\quad = \sum f_x\,x^2 \;-\; 2\bar{x}\sum f_x\,x \;+\; \bar{x}^2\sum f_x \end{aligned}$$
 
 From the first move, $$\sum f_x\,x = n\,\bar{x}$$ and $$\sum f_x = n$$.
 
@@ -450,7 +450,7 @@ $$\sum_{i=1}^{6}\sum_{j=i}^{6} e_j = \sum_{j=1}^{6}\sum_{i=1}^{j} e_j = \sum_{j=
 
 The last step is rule 3. The term $$e_j$$ does not contain the inner index i, so the inner sum is the number of its terms, j, times $$e_j$$. In words: in month j there are j deposits in the account, and each of them earns $$e_j$$.
 
-$$\begin{aligned} \sum_{j=1}^{6} j\,e_j &= 1 \cdot 2 + 2 \cdot 2 + 3 \cdot 2.5 + 4 \cdot 2.5 + 5 \cdot 3 + 6 \cdot 3 \\[4pt] &= 2 + 4 + 7.5 + 10 + 15 + 18 = 56.5 \end{aligned}$$
+$$\begin{aligned} \sum_{j=1}^{6} j\,e_j &= 1 \cdot 2 + 2 \cdot 2 + 3 \cdot 2.5 + 4 \cdot 2.5 \\[4pt] &\quad {} + 5 \cdot 3 + 6 \cdot 3 \\[4pt] &= 2 + 4 + 7.5 + 10 + 15 + 18 \\[4pt] &= 56.5 \end{aligned}$$
 
 {% include figure.html name="sum-deposits" caption="Each filled box is one deposit earning in one month. The estimate of 90 dollars filled all 36 boxes. Only 21 are filled." %}
 
@@ -544,7 +544,7 @@ Here x is not the index. It keeps one value through the whole sum.
 
 (a) Rules 2, 1 and 3:
 
-$$\begin{aligned} 3\sum a_k - 2\sum b_k + \sum 4 &= 3 \cdot 50 - 2 \cdot (-12) + 20 \cdot 4 \\[4pt] &= 150 + 24 + 80 = 254 \end{aligned}$$
+$$\begin{aligned} &3\sum a_k - 2\sum b_k + \sum 4 \\[4pt] &\quad = 3 \cdot 50 - 2 \cdot (-12) + 20 \cdot 4 \\[4pt] &\quad = 150 + 24 + 80 = 254 \end{aligned}$$
 
 (b) Peel off the last term backwards: $$50 + 3 = 53$$.
 
@@ -575,7 +575,7 @@ $$\begin{aligned} 3\sum a_k - 2\sum b_k + \sum 4 &= 3 \cdot 50 - 2 \cdot (-12) +
 
 (a) Put $$j = k - 2$$. The term becomes $$j^2$$, the lower limit $$3 - 2 = 1$$, the upper limit $$12 - 2 = 10$$.
 
-$$\sum_{j=1}^{10} j^2 = 1 + 4 + 9 + 16 + 25 + 36 + 49 + 64 + 81 + 100 = 385$$
+$$\begin{aligned} \sum_{j=1}^{10} j^2 &= 1 + 4 + 9 + 16 + 25 + 36 + 49 \\[4pt] &\quad {} + 64 + 81 + 100 \\[4pt] &= 385 \end{aligned}$$
 
 (b) With $$k = j - 1$$ the term becomes $$j \cdot 3^{\,j-1}$$. The limits: k = 0 gives j = 1, and k = 9 gives j = 10.
 
@@ -645,7 +645,7 @@ $$\bar{x} = \frac{14.2}{20} = 0.71 \text{ m}$$
 
 (b) A fourth load m at 2.0 m adds one term to each sum. Peel it off:
 
-$$\frac{14.2 + 2.0\,m}{20 + m} = 1.0 \qquad\text{so}\qquad 14.2 + 2m = 20 + m$$
+$$\begin{aligned} &\frac{14.2 + 2.0\,m}{20 + m} = 1.0 \\[4pt] &\text{so}\quad 14.2 + 2m = 20 + m \end{aligned}$$
 
 $$m = 5.8 \text{ kg}$$
 
@@ -742,13 +742,13 @@ $$\sum_{i=1}^{3}\sum_{j=1}^{4} a_{ij} = \sum_{j=1}^{4}\sum_{i=1}^{3} a_{ij} = 17
 
 (a) $$\bar{x} = \tfrac{10{,}132.0}{10} = 1{,}013.2$$ and $$\bar{x}^2 = 1{,}026{,}574.24$$.
 
-$$\begin{aligned} 10{,}265{,}745.94 - 10 \cdot 1{,}026{,}574.24 &= 10{,}265{,}745.94 - 10{,}265{,}742.40 \\[4pt] &= 3.54 \end{aligned}$$
+$$\begin{aligned} &10{,}265{,}745.94 - 10 \cdot 1{,}026{,}574.24 \\[4pt] &\quad = 10{,}265{,}745.94 - 10{,}265{,}742.40 \\[4pt] &\quad = 3.54 \end{aligned}$$
 
 $$s = \sqrt{\frac{3.54}{9}} \approx \sqrt{0.3933} \approx 0.627 \text{ hPa}$$
 
 (b) With 1,013 as the mean: $$10 \cdot 1{,}013^2 = 10{,}261{,}690$$.
 
-$$10{,}265{,}745.94 - 10{,}261{,}690 = 4{,}055.94 \qquad s = \sqrt{\frac{4{,}055.94}{9}} \approx 21.2$$
+$$\begin{aligned} &10{,}265{,}745.94 - 10{,}261{,}690 = 4{,}055.94 \\[4pt] &s = \sqrt{\frac{4{,}055.94}{9}} \approx 21.2 \end{aligned}$$
 
 The mistake is rounding before a subtraction of two numbers that are nearly equal. The two numbers in (a) agree in their first seven digits, and the answer lives in what comes after. Changing the mean by 0.2, which is 0.02% of it, changes the second number by 4,052, more than a thousand times the answer.
 
@@ -762,7 +762,7 @@ $$y_i - \bar{y} = (x_i - 1{,}000) - (\bar{x} - 1{,}000) = x_i - \bar{x}$$
 
 The two sums have the same terms, one by one, so they are equal. Moving all readings by the same amount moves the mean with them and leaves every distance from the mean as it was. Now the numbers:
 
-$$\bar{y} = 13.2 \qquad 1{,}745.94 - 10 \cdot 13.2^2 = 1{,}745.94 - 1{,}742.4 = 3.54$$
+$$\begin{aligned} &\bar{y} = 13.2 \\[4pt] &1{,}745.94 - 10 \cdot 13.2^2 = 1{,}745.94 - 1{,}742.4 \\[4pt] &\quad = 3.54 \end{aligned}$$
 
 $$s = \sqrt{\frac{3.54}{9}} \approx 0.627$$
 
@@ -791,7 +791,7 @@ $$\prod_{k=1}^{5} p_k = 0.9 \cdot 0.8 \cdot 0.95 \cdot 0.5 \cdot 0.7 = 0.2394$$
 
 (b) The logarithm of a product is the sum of the logarithms.
 
-$$\sum_{k=1}^{5}\log p_k = -0.0458 - 0.0969 - 0.0223 - 0.3010 - 0.1549 = -0.6209$$
+$$\begin{aligned} \sum_{k=1}^{5}\log p_k &= -0.0458 - 0.0969 - 0.0223 \\[4pt] &\quad {} - 0.3010 - 0.1549 \\[4pt] &= -0.6209 \end{aligned}$$
 
 $$10^{-0.6209} \approx 0.2394$$
 
@@ -826,7 +826,7 @@ So the product is $$10^{-457.57} = 10^{0.43} \cdot 10^{-458} \approx 2.7 \cdot 1
 
 (a) For team i, the partners with a larger number are $$j = i + 1$$ to 8.
 
-$$\sum_{i=1}^{8}\sum_{j=i+1}^{8} 1 = \sum_{i=1}^{8}(8 - i) = 7 + 6 + 5 + 4 + 3 + 2 + 1 + 0 = 28$$
+$$\begin{aligned} \sum_{i=1}^{8}\sum_{j=i+1}^{8} 1 &= \sum_{i=1}^{8}(8 - i) \\[4pt] &= 7 + 6 + 5 + 4 + 3 + 2 + 1 \\[4pt] &\quad {} + 0 \\[4pt] &= 28 \end{aligned}$$
 
 The inner sum is rule 3: from $$i + 1$$ to 8 there are $$8 - (i + 1) + 1 = 8 - i$$ terms.
 
@@ -865,7 +865,7 @@ $$S = \sum_{k=1}^{100}(101 - k)$$
 
 (b) Both sums run from 1 to 100, so rule 2, read backwards, joins them into one.
 
-$$2S = \sum_{k=1}^{100} k + \sum_{k=1}^{100}(101 - k) = \sum_{k=1}^{100}\left(k + 101 - k\right) = \sum_{k=1}^{100} 101 = 100 \cdot 101$$
+$$\begin{aligned} 2S &= \sum_{k=1}^{100} k + \sum_{k=1}^{100}(101 - k) \\[4pt] &= \sum_{k=1}^{100}\left(k + 101 - k\right) = \sum_{k=1}^{100} 101 \\[4pt] &= 100 \cdot 101 \end{aligned}$$
 
 So $$S = \tfrac{10{,}100}{2} = 5{,}050$$. In words: write the numbers forwards and, below them, backwards. Each column adds up to 101, and there are 100 columns.
 
@@ -875,7 +875,7 @@ $$2S = n\,(n+1) \qquad\text{so}\qquad \sum_{k=1}^{n} k = \frac{n\,(n+1)}{2}$$
 
 (d) Cut the sum at 50.
 
-$$\sum_{k=51}^{100} k = \sum_{k=1}^{100} k - \sum_{k=1}^{50} k = 5{,}050 - \frac{50 \cdot 51}{2} = 5{,}050 - 1{,}275 = 3{,}775$$
+$$\begin{aligned} \sum_{k=51}^{100} k &= \sum_{k=1}^{100} k - \sum_{k=1}^{50} k = 5{,}050 - \frac{50 \cdot 51}{2} \\[4pt] &= 5{,}050 - 1{,}275 = 3{,}775 \end{aligned}$$
 
 **Check.** The formula gives 78 for n = 12, the sum that Example 1 added by hand, and 210 for n = 20, the sum given in problem 4. With $$n - 1$$ in place of n it gives $$\tfrac{(n-1)\,n}{2}$$, the triangle of problem 11. For (d): 50 numbers with a mean of 75.5, the middle of 51 and 100, and $$50 \cdot 75.5 = 3{,}775$$.
 
@@ -946,13 +946,13 @@ $$c = 0.15 + 0.85\left(\frac{a}{2} + b\right)$$
 
 Substitute, as in lesson 1.7. The second equation is $$b = 0.15 + 0.425\,a$$. Put it into the third:
 
-$$c = 0.15 + 0.425\,a + 0.85\,(0.15 + 0.425\,a) = 0.2775 + 0.78625\,a$$
+$$\begin{aligned} c &= 0.15 + 0.425\,a + 0.85\,(0.15 + 0.425\,a) \\[4pt] &= 0.2775 + 0.78625\,a \end{aligned}$$
 
 Put that into the first:
 
-$$a = 0.15 + 0.85\,(0.2775 + 0.78625\,a) = 0.385875 + 0.6683125\,a$$
+$$\begin{aligned} a &= 0.15 + 0.85\,(0.2775 + 0.78625\,a) \\[4pt] &= 0.385875 + 0.6683125\,a \end{aligned}$$
 
-$$a = \frac{0.385875}{0.3316875} \approx 1.1634 \qquad b \approx 0.6444 \qquad c \approx 1.1922$$
+$$\begin{aligned} &a = \frac{0.385875}{0.3316875} \approx 1.1634 \\[4pt] &b \approx 0.6444 \\[4pt] &c \approx 1.1922 \end{aligned}$$
 
 A check on the first equation: $$0.15 + 0.85 \cdot 1.1922 = 1.1634$$. Page C comes first, because two pages point to it. Page A is close behind, because C has only one link and does not divide what it hands on. Page B gets only half of what A hands on.
 
@@ -964,11 +964,11 @@ $$S = \sum_{A}(1 - d) + d\sum_{A}\;\sum_{T \to A}\frac{\text{PR}(T)}{C(T)}$$
 
 The first sum is rule 3: N pages, so $$N(1 - d)$$. The double sum has one term for every link of the Web, and the links are grouped by the page at which they arrive. Group them by the page that they leave:
 
-$$\begin{aligned} \sum_{A}\;\sum_{T \to A}\frac{\text{PR}(T)}{C(T)} &= \sum_{T}\;\sum_{A \text{ with } T \to A}\frac{\text{PR}(T)}{C(T)} \\[4pt] &= \sum_{T} C(T) \cdot \frac{\text{PR}(T)}{C(T)} = \sum_{T}\text{PR}(T) = S \end{aligned}$$
+$$\begin{aligned} \sum_{A}\;\sum_{T \to A}\frac{\text{PR}(T)}{C(T)} &= \sum_{T}\;\sum_{A \text{ with } T \to A}\frac{\text{PR}(T)}{C(T)} \\[4pt] &= \sum_{T} C(T) \cdot \frac{\text{PR}(T)}{C(T)} \\[4pt] &= \sum_{T}\text{PR}(T) = S \end{aligned}$$
 
 After the swap the term does not contain the inner index A. The inner sum is therefore the number of its terms times the term, and the number of its terms is the number of links that leave T, which is C(T). It cancels. So
 
-$$S = N(1 - d) + d\,S \qquad\text{so}\qquad S\,(1 - d) = N\,(1 - d)$$
+$$\begin{aligned} &S = N(1 - d) + d\,S \\[4pt] &\text{so}\quad S\,(1 - d) = N\,(1 - d) \end{aligned}$$
 
 $$S = N$$
 

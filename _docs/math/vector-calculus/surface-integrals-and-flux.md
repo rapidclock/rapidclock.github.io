@@ -1,7 +1,7 @@
 ---
 title: "Surface Integrals and Flux"
 description: "A research boat tows a net through the sea and finds 18,400 tiny animals in the jar at its end. How many live in a cubic metre? For that you must know how much water went through the net, although its ring leaned over and its cloth is bent in every direction. In this lesson you learn to count what passes through any surface: water through a net, sunlight through a plastic roof, warm air through an open door, blood through a leaking heart valve. You find out when the shape of the surface does not matter at all, and how much of the sky a thing covers. The paper is the one that explained to computers how light fills a room."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

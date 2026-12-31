@@ -1,7 +1,7 @@
 ---
 title: "The Binomial Theorem"
 description: "What you get when you multiply out a power of a sum. You learn why the numbers in front of the terms are the counts of the last lesson, to write an expansion without multiplying anything, to build and read Pascal's triangle, to pick one term out of an expansion, and to judge how many terms matter when one part of the sum is small."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -43,7 +43,7 @@ Each of these numbers is a power of a sum, since $$1.1^3 = (1 + 0.1)^3$$. So one
 
 Lesson 1.3 multiplied out the square of a sum:
 
-$$(a + b)^2 = (a + b)(a + b) = a^2 + ab + ba + b^2 = a^2 + 2ab + b^2$$
+$$\begin{aligned} (a + b)^2 &= (a + b)(a + b) \\[4pt] &= a^2 + ab + ba + b^2 \\[4pt] &= a^2 + 2ab + b^2 \end{aligned}$$
 
 A picture shows every term. Take a square with side $$a + b$$. One cut across and one cut down split it into four parts.
 
@@ -64,7 +64,7 @@ $$(a + b)^3 = a^3 + 3a^2b + 3ab^2 + b^3$$
 
 Algebra agrees. Multiply the square by one more bracket:
 
-$$\begin{aligned} (a + b)(a^2 + 2ab + b^2) &= a^3 + 2a^2b + ab^2 + a^2b + 2ab^2 + b^3 \\[4pt] &= a^3 + 3a^2b + 3ab^2 + b^3 \end{aligned}$$
+$$\begin{aligned} &(a + b)(a^2 + 2ab + b^2) \\[4pt] &\quad = a^3 + 2a^2b + ab^2 + a^2b + 2ab^2 + b^3 \\[4pt] &\quad = a^3 + 3a^2b + 3ab^2 + b^3 \end{aligned}$$
 
 For the tank, $$a = 2$$ and $$b = 0.2$$:
 
@@ -78,7 +78,7 @@ For the fourth power there is no picture, since space has only three directions.
 
 Multiply out three brackets, but do not tidy up. Keep the letters in the order of the brackets they came from:
 
-$$(a + b)(a + b)(a + b) = aaa + aab + aba + abb + baa + bab + bba + bbb$$
+$$\begin{aligned} (a + b)(a + b)(a + b) &= aaa + aab + aba \\[4pt] &\quad {} + abb + baa + bab \\[4pt] &\quad {} + bba + bbb \end{aligned}$$
 
 Every product on the right is made in the same way: take one letter from the first bracket, one from the second and one from the third, and multiply them. There are two choices in each of three stages, so by the product rule of lesson 5.7 there are $$2 \cdot 2 \cdot 2 = 8$$ products. Multiplying out is nothing but making every such choice once.
 
@@ -110,7 +110,7 @@ With $$a = 1$$ and $$b = 0.1$$ this reads $$1 + 0.4 + 0.06 + 0.004 + 0.0001 = 1.
 >
 > Written out:
 >
-> $$(a + b)^n = a^n + n\,a^{n-1}b + \binom{n}{2}a^{n-2}b^2 + \cdots + n\,a\,b^{n-1} + b^n$$
+> $$\begin{aligned} (a + b)^n &= a^n + n\,a^{n-1}b + \binom{n}{2}a^{n-2}b^2 \\[4pt] &\quad {} + \cdots + n\,a\,b^{n-1} + b^n \end{aligned}$$
 
 The right side is called the **expansion** of $$(a + b)^n$$. In it a power with the exponent 0 stands for "no factor of this kind", so it counts as 1, also when a or b is 0. Read the formula for what it says about the terms.
 
@@ -124,7 +124,7 @@ That is enough to write an expansion without multiplying anything. Take $$(a + b
 2. Write the first half of the coefficients: 1, then 5, then $$\binom{5}{2} = \tfrac{5 \cdot 4}{2} = 10$$.
 3. Mirror them: 10, 5, 1.
 
-$$(a + b)^5 = a^5 + 5a^4b + 10a^3b^2 + 10a^2b^3 + 5ab^4 + b^5$$
+$$\begin{aligned} (a + b)^5 &= a^5 + 5a^4b + 10a^3b^2 + 10a^2b^3 \\[4pt] &\quad {} + 5ab^4 + b^5 \end{aligned}$$
 
 Three checks cost a few seconds, and each one catches a different slip.
 
@@ -136,7 +136,7 @@ The third check is a habit for the whole track. An equation such as $$3x + 2 = 1
 
 One more look at the powers of 1.1. The fifth power is
 
-$$1.1^5 = 1 + 0.5 + 0.1 + 0.01 + 0.0005 + 0.00001 = 1.61051$$
+$$\begin{aligned} 1.1^5 &= 1 + 0.5 + 0.1 + 0.01 + 0.0005 \\[4pt] &\quad {} + 0.00001 \\[4pt] &= 1.61051 \end{aligned}$$
 
 Its digits do not show 1, 5, 10, 10, 5, 1, because a 10 does not fit into one decimal place and carries over into the next. The pattern in the digits of $$1.1^n$$ ends at $$n = 4$$. The pattern in the coefficients never ends.
 
@@ -170,7 +170,7 @@ The letters a and b are places to fill. A number can go there, a multiple of x, 
 
 Take $$(2x - 3)^4$$. Here $$a = 2x$$ and $$b = -3$$, and row 4 of the triangle is 1, 4, 6, 4, 1.
 
-$$\begin{aligned} (2x - 3)^4 &= (2x)^4 + 4\,(2x)^3(-3) + 6\,(2x)^2(-3)^2 + 4\,(2x)(-3)^3 + (-3)^4 \\[4pt] &= 16x^4 - 96x^3 + 216x^2 - 216x + 81 \end{aligned}$$
+$$\begin{aligned} (2x - 3)^4 &= (2x)^4 + 4\,(2x)^3(-3) \\[4pt] &\quad {} + 6\,(2x)^2(-3)^2 + 4\,(2x)(-3)^3 \\[4pt] &\quad {} + (-3)^4 \\[4pt] &= 16x^4 - 96x^3 + 216x^2 - 216x \\[4pt] &\quad {} + 81 \end{aligned}$$
 
 The second term, for instance, is $$4 \cdot 8x^3 \cdot (-3) = -96x^3$$. Two things go wrong here more often than anything else.
 
@@ -205,7 +205,7 @@ When x is small, $$x^2$$ is much smaller and $$x^3$$ is smaller still. For $$x =
 
 A fund pays 5% a year. What does one dollar grow to in 12 years? The factor is $$1.05^{12}$$. Row 12 of the triangle begins 1, 12, 66, 220, 495, so
 
-$$\begin{aligned} 1.05^{12} &= 1 + 12\,(0.05) + 66\,(0.05)^2 + 220\,(0.05)^3 + 495\,(0.05)^4 + \cdots \\[4pt] &= 1 + 0.6 + 0.165 + 0.0275 + 0.0031 + \cdots \end{aligned}$$
+$$\begin{aligned} 1.05^{12} &= 1 + 12\,(0.05) + 66\,(0.05)^2 \\[4pt] &\quad {} + 220\,(0.05)^3 + 495\,(0.05)^4 + \cdots \\[4pt] &= 1 + 0.6 + 0.165 + 0.0275 \\[4pt] &\quad {} + 0.0031 + \cdots \end{aligned}$$
 
 These five terms add up to 1.7956. The eight terms that were left out add less than 0.0003, and the full value is 1.79586.
 
@@ -244,7 +244,7 @@ Read the table from the top. With $$nx = 0.05$$ the shortcut is off by 0.001, an
 
 Where the shortcut holds, it turns powers into mental arithmetic. It works for a fall as well as for a rise, since x may be negative:
 
-$$0.99^{10} = (1 - 0.01)^{10} \approx 1 - 0.1 + 45\,(0.0001) = 0.9045$$
+$$\begin{aligned} 0.99^{10} &= (1 - 0.01)^{10} \\[4pt] &\approx 1 - 0.1 + 45\,(0.0001) \\[4pt] &= 0.9045 \end{aligned}$$
 
 The true value is 0.90438. Papers have their own words for this. They keep $$1 + nx$$ and say "to first order in x". They keep the term with $$x^2$$ as well and say "to second order".
 
@@ -286,11 +286,11 @@ The method matters more than any of the four results. **When a formula holds for
 
 Divide a coefficient by its left neighbour. Nearly everything cancels:
 
-$$\frac{\binom{n}{k+1}}{\binom{n}{k}} = \frac{n!}{(k+1)!\,(n-k-1)!} \cdot \frac{k!\,(n-k)!}{n!} = \frac{n-k}{k+1}$$
+$$\begin{aligned} \frac{\binom{n}{k+1}}{\binom{n}{k}} &= \frac{n!}{(k+1)!\,(n-k-1)!} \cdot \frac{k!\,(n-k)!}{n!} \\[4pt] &= \frac{n-k}{k+1} \end{aligned}$$
 
 So a row can be built from left to right, with no row above it and no factorial. Start with 1. Multiply by $$\tfrac{n}{1}$$, then by $$\tfrac{n-1}{2}$$, then by $$\tfrac{n-2}{3}$$, and so on: the top counts down from n while the bottom counts up from 1. For row 10:
 
-$$1 \;\xrightarrow{\times \frac{10}{1}}\; 10 \;\xrightarrow{\times \frac{9}{2}}\; 45 \;\xrightarrow{\times \frac{8}{3}}\; 120 \;\xrightarrow{\times \frac{7}{4}}\; 210 \;\xrightarrow{\times \frac{6}{5}}\; 252 \;\xrightarrow{\times \frac{5}{6}}\; 210$$
+$$\begin{aligned} &1 \;\xrightarrow{\times \frac{10}{1}}\; 10 \;\xrightarrow{\times \frac{9}{2}}\; 45 \;\xrightarrow{\times \frac{8}{3}}\; 120 \\[4pt] &\quad \xrightarrow{\times \frac{7}{4}}\; 210 \;\xrightarrow{\times \frac{6}{5}}\; 252 \;\xrightarrow{\times \frac{5}{6}}\; 210 \end{aligned}$$
 
 This is a recurrence in the sense of lesson 5.6, with the rule $$c_{k+1} = c_k \cdot \tfrac{n-k}{k+1}$$ and the start $$c_0 = 1$$. It explains the shape of every row.
 
@@ -345,7 +345,7 @@ A machine feeds syrup into bottles through a thin steel tube. For a thick liquid
 
 **Work.** (a) Row 4 is 1, 4, 6, 4, 1, and the signs take turns:
 
-$$\begin{aligned} (1 - 0.03)^4 &= 1 - 4\,(0.03) + 6\,(0.03)^2 - 4\,(0.03)^3 + (0.03)^4 \\[4pt] &= 1 - 0.12 + 0.0054 - 0.000108 + 0.00000081 \\[4pt] &= 0.88529281 \end{aligned}$$
+$$\begin{aligned} (1 - 0.03)^4 &= 1 - 4\,(0.03) + 6\,(0.03)^2 \\[4pt] &\quad {} - 4\,(0.03)^3 + (0.03)^4 \\[4pt] &= 1 - 0.12 + 0.0054 \\[4pt] &\quad {} - 0.000108 + 0.00000081 \\[4pt] &= 0.88529281 \end{aligned}$$
 
 The flow is 88.53% of what it was. It has fallen by 11.47%.
 
@@ -355,7 +355,7 @@ The signs take turns and every term is smaller than the one before, so each step
 
 (c) Solve $$(1 - x)^4 = 0.5$$. A fourth root is a square root taken twice (lesson 1.2):
 
-$$1 - x = \sqrt{\sqrt{0.5}} = \sqrt{0.70711} = 0.8409 \qquad x = 0.1591$$
+$$\begin{aligned} &1 - x = \sqrt{\sqrt{0.5}} = \sqrt{0.70711} = 0.8409 \\[4pt] &x = 0.1591 \end{aligned}$$
 
 A loss of 15.9% of the radius halves the flow. The shortcut would have said $$1 - 4x = 0.5$$, so $$x = 12.5\%$$. That is well off, because nx is now $$-0.5$$, which is not small. At a loss of 12.5% the flow is still $$0.875^4 = 0.586$$ of the old flow.
 
@@ -425,7 +425,7 @@ Here is the plan. Work it before you open the solution.
 
 The first terms, with $$\binom{60}{2} = 1770$$ and $$\binom{60}{3} = 34{,}220$$:
 
-$$1.03^{60} = 1 + 1.8 + 1.593 + 0.924 + 0.395 + 0.133 + 0.036 + \cdots$$
+$$\begin{aligned} 1.03^{60} &= 1 + 1.8 + 1.593 + 0.924 + 0.395 \\[4pt] &\quad {} + 0.133 + 0.036 + \cdots \end{aligned}$$
 
 The third term alone is 1.593, almost as large as the second. These seven terms add up to 5.88, and the terms that follow bring the sum to 5.89.
 
@@ -433,7 +433,7 @@ The third term alone is 1.593, almost as large as the second. These seven terms 
 
 A power like this is a job for logarithms:
 
-$$60 \ln 1.03 = 60 \cdot 0.029559 = 1.7735 \qquad 1.03^{60} = e^{1.7735} = 5.89$$
+$$\begin{aligned} &60 \ln 1.03 = 60 \cdot 0.029559 = 1.7735 \\[4pt] &1.03^{60} = e^{1.7735} = 5.89 \end{aligned}$$
 
 The traffic will be about 5.9 times today's, twice what the note says. Capacity for 3 times today's traffic is used up when $$1.03^n = 3$$:
 
@@ -472,7 +472,7 @@ Thirteen problems. Each solution is folded. Work the problem first, then open it
 
 (a) Row 4 is 1, 4, 6, 4, 1, with $$a = x$$ and $$b = 2$$:
 
-$$x^4 + 4x^3 \cdot 2 + 6x^2 \cdot 4 + 4x \cdot 8 + 16 = x^4 + 8x^3 + 24x^2 + 32x + 16$$
+$$\begin{aligned} &x^4 + 4x^3 \cdot 2 + 6x^2 \cdot 4 + 4x \cdot 8 + 16 \\[4pt] &\quad = x^4 + 8x^3 + 24x^2 + 32x + 16 \end{aligned}$$
 
 (b) Row 5 is 1, 5, 10, 10, 5, 1, and the signs take turns because $$b = -x$$:
 
@@ -480,11 +480,11 @@ $$1 - 5x + 10x^2 - 10x^3 + 5x^4 - x^5$$
 
 (c) Row 3 with $$a = 2a$$ in brackets:
 
-$$(2a)^3 + 3\,(2a)^2\,b + 3\,(2a)\,b^2 + b^3 = 8a^3 + 12a^2b + 6ab^2 + b^3$$
+$$\begin{aligned} &(2a)^3 + 3\,(2a)^2\,b + 3\,(2a)\,b^2 + b^3 \\[4pt] &\quad = 8a^3 + 12a^2b + 6ab^2 + b^3 \end{aligned}$$
 
 (d) Row 4 with $$b = \tfrac{1}{x}$$. Each step to the right loses one x from a and one more through b, so the power of x falls by 2:
 
-$$x^4 + 4x^3 \cdot \frac{1}{x} + 6x^2 \cdot \frac{1}{x^2} + 4x \cdot \frac{1}{x^3} + \frac{1}{x^4} = x^4 + 4x^2 + 6 + \frac{4}{x^2} + \frac{1}{x^4}$$
+$$\begin{aligned} &x^4 + 4x^3 \cdot \frac{1}{x} + 6x^2 \cdot \frac{1}{x^2} + 4x \cdot \frac{1}{x^3} + \frac{1}{x^4} \\[4pt] &\quad = x^4 + 4x^2 + 6 + \frac{4}{x^2} + \frac{1}{x^4} \end{aligned}$$
 
 **Check.** (a) With $$x = 1$$: $$3^4 = 81$$ and $$1 + 8 + 24 + 32 + 16 = 81$$. (b) With $$x = 1$$: $$0^5 = 0$$ and $$1 - 5 + 10 - 10 + 5 - 1 = 0$$. (c) With $$a = b = 1$$: $$3^3 = 27$$ and $$8 + 12 + 6 + 1 = 27$$. (d) With $$x = 1$$: $$2^4 = 16$$ and $$1 + 4 + 6 + 4 + 1 = 16$$.
 
@@ -536,7 +536,7 @@ $$x^4 + 4x^3 \cdot \frac{1}{x} + 6x^2 \cdot \frac{1}{x^2} + 4x \cdot \frac{1}{x^
 
 **4.** Find the mistakes. A student expands $$(3x - 2)^3$$ like this:
 
-$$(3x)^3 + 3\,(3x)^2(-2) + 3\,(3x)(-2)^2 + (-2)^3 = 27x^3 - 18x^2 + 12x - 8$$
+$$\begin{aligned} &(3x)^3 + 3\,(3x)^2(-2) + 3\,(3x)(-2)^2 \\[4pt] &\quad {} + (-2)^3 \\[4pt] &\quad = 27x^3 - 18x^2 + 12x - 8 \end{aligned}$$
 
 The left side of this line is right. (a) Show with one value of x that the result is wrong. (b) There are two slips. Find them. (c) Give the right expansion and check it.
 
@@ -574,7 +574,7 @@ The two coefficients 10 do not fit into one place each. They carry over into the
 
 $$101^3 = 1{,}000{,}000 + 30{,}000 + 300 + 1 = 1{,}030{,}301$$
 
-$$101^4 = 100{,}000{,}000 + 4{,}000{,}000 + 60{,}000 + 400 + 1 = 104{,}060{,}401$$
+$$\begin{aligned} 101^4 &= 100{,}000{,}000 + 4{,}000{,}000 + 60{,}000 \\[4pt] &\quad {} + 400 + 1 \\[4pt] &= 104{,}060{,}401 \end{aligned}$$
 
 Read in pairs of digits, these are 1, 03, 03, 01 and 1, 04, 06, 04, 01.
 
@@ -597,7 +597,7 @@ Read in pairs of digits, these are 1, 03, 03, 01 and 1, 04, 06, 04, 01.
 
 $$\begin{aligned} 1.0012^2 &= 1 + 2\,(0.0012) + 0.0012^2 \\[4pt] &= 1 + 0.0024 + 0.00000144 = 1.00240144 \end{aligned}$$
 
-$$\begin{aligned} 1.0012^3 &= 1 + 3\,(0.0012) + 3\,(0.0012)^2 + 0.0012^3 \\[4pt] &= 1 + 0.0036 + 0.00000432 + 0.000000001728 \end{aligned}$$
+$$\begin{aligned} 1.0012^3 &= 1 + 3\,(0.0012) + 3\,(0.0012)^2 \\[4pt] &\quad {} + 0.0012^3 \\[4pt] &= 1 + 0.0036 + 0.00000432 \\[4pt] &\quad {} + 0.000000001728 \end{aligned}$$
 
 The second sum is 1.003604321728. The area grows by 0.240144% and the volume by 0.360432%.
 
@@ -618,13 +618,13 @@ The second sum is 1.003604321728. The area grows by 0.240144% and the volume by 
 
 (a) Twelve months multiply what is owed by $$1.015^{12}$$. Row 12 begins 1, 12, 66, 220:
 
-$$\begin{aligned} 1.015^{12} &\approx 1 + 12\,(0.015) + 66\,(0.015)^2 + 220\,(0.015)^3 \\[4pt] &= 1 + 0.18 + 0.01485 + 0.00074 = 1.19559 \end{aligned}$$
+$$\begin{aligned} 1.015^{12} &\approx 1 + 12\,(0.015) + 66\,(0.015)^2 \\[4pt] &\quad {} + 220\,(0.015)^3 \\[4pt] &= 1 + 0.18 + 0.01485 + 0.00074 \\[4pt] &= 1.19559 \end{aligned}$$
 
 The next term is $$495 \cdot 0.015^4 = 0.000025$$, and it brings the sum to 1.19562. The true yearly rate is 19.56%.
 
 (b) In the same way:
 
-$$\begin{aligned} 1.0025^{12} &\approx 1 + 12\,(0.0025) + 66\,(0.0025)^2 + 220\,(0.0025)^3 \\[4pt] &= 1 + 0.03 + 0.0004125 + 0.0000034 = 1.030416 \end{aligned}$$
+$$\begin{aligned} 1.0025^{12} &\approx 1 + 12\,(0.0025) + 66\,(0.0025)^2 \\[4pt] &\quad {} + 220\,(0.0025)^3 \\[4pt] &= 1 + 0.03 + 0.0004125 \\[4pt] &\quad {} + 0.0000034 \\[4pt] &= 1.030416 \end{aligned}$$
 
 The true yearly rate is 3.04%.
 
@@ -668,7 +668,7 @@ When every sheet is equally likely, as it is for someone who ticks at random, th
 
 (a) There is a layer on both ends of every edge, so the plated cube has an edge of $$50 + 2 \cdot 0.02 = 50.04$$ mm. The nickel is the plated cube minus the steel cube:
 
-$$\begin{aligned} 50.04^3 - 50^3 &= 3 \cdot 50^2 \cdot 0.04 + 3 \cdot 50 \cdot 0.04^2 + 0.04^3 \\[4pt] &= 300 + 0.24 + 0.000064 = 300.240064 \end{aligned}$$
+$$\begin{aligned} 50.04^3 - 50^3 &= 3 \cdot 50^2 \cdot 0.04 \\[4pt] &\quad {} + 3 \cdot 50 \cdot 0.04^2 + 0.04^3 \\[4pt] &= 300 + 0.24 + 0.000064 \\[4pt] &= 300.240064 \end{aligned}$$
 
 (b) The surface is $$6 \cdot 50^2 = 15{,}000$$ square millimetres, and times 0.02 mm that is 300 cubic millimetres. This is the first term. The estimate leaves out $$0.24 + 0.000064 = 0.240064$$ cubic millimetres, which is 0.08% of the nickel.
 
@@ -745,7 +745,7 @@ The last sum runs through the whole of row $$n - 1$$, which adds up to $$2^{n-1}
 
 (a) $$(x + h)^3 = x^3 + 3x^2h + 3xh^2 + h^3$$. The $$x^3$$ cancels, and every term that is left has a factor h:
 
-$$\frac{(x + h)^3 - x^3}{h} = \frac{3x^2h + 3xh^2 + h^3}{h} = 3x^2 + 3xh + h^2$$
+$$\begin{aligned} \frac{(x + h)^3 - x^3}{h} &= \frac{3x^2h + 3xh^2 + h^3}{h} \\[4pt] &= 3x^2 + 3xh + h^2 \end{aligned}$$
 
 (b) At $$x = 2$$ this is $$12 + 6h + h^2$$: 12.61, then 12.0601, then 12.006001. The values approach 12, which is $$3x^2$$ at $$x = 2$$.
 
@@ -761,7 +761,7 @@ Only the first term, $$n\,x^{n-1}$$, has no h. All the others carry at least one
 
 (d) With $$n = 5$$, $$x = 1$$ and $$h = 0.01$$ the result of (c) is
 
-$$\begin{aligned} &5 + 10h + 10h^2 + 5h^3 + h^4 \\[4pt] &\qquad = 5 + 0.1 + 0.001 + 0.000005 + 0.00000001 = 5.10100501 \end{aligned}$$
+$$\begin{aligned} &5 + 10h + 10h^2 + 5h^3 + h^4 \\[4pt] &\quad = 5 + 0.1 + 0.001 + 0.000005 \\[4pt] &\quad {} + 0.00000001 \\[4pt] &\quad = 5.10100501 \end{aligned}$$
 
 Stage 9 gives the number $$n\,x^{n-1}$$ a name, the derivative of $$x^n$$, and builds on this very calculation. You have just found its most used rule.
 
@@ -788,7 +788,7 @@ Every fraction behind $$\tfrac{1}{k!}$$ is at most 1.
 
 (d) All terms are positive, so the sum is at least its first two terms: $$1 + 1 = 2$$. For the upper bound use (b) and (c) on the terms from $$k = 1$$ on:
 
-$$\left(1 + \frac{1}{n}\right)^n \le 1 + \left(1 + \frac12 + \frac14 + \cdots + \frac{1}{2^{n-1}}\right) < 1 + 2 = 3$$
+$$\begin{aligned} &\left(1 + \frac{1}{n}\right)^n \\[4pt] &\quad \le 1 + \left(1 + \frac12 + \frac14 + \cdots + \frac{1}{2^{n-1}}\right) \\[4pt] &\quad < 1 + 2 = 3 \end{aligned}$$
 
 The bracket is the start of a geometric series with the sum 2, and a start of it stays below 2.
 
@@ -844,17 +844,17 @@ The top of a fraction is $$\tfrac12 - k$$ with a whole number k. That is never 0
 
 (e) With $$x = 0.21$$ the rule says
 
-$$\begin{aligned} \sqrt{1.21} &\approx 1 + \frac{0.21}{2} - \frac{0.21^2}{8} + \frac{0.21^3}{16} - \frac{5 \cdot 0.21^4}{128} \\[4pt] &= 1 + 0.105 - 0.0055125 + 0.0005788 - 0.0000760 \end{aligned}$$
+$$\begin{aligned} \sqrt{1.21} &\approx 1 + \frac{0.21}{2} - \frac{0.21^2}{8} + \frac{0.21^3}{16} \\[4pt] &\qquad {} - \frac{5 \cdot 0.21^4}{128} \\[4pt] &= 1 + 0.105 - 0.0055125 \\[4pt] &\qquad {} + 0.0005788 - 0.0000760 \end{aligned}$$
 
 The sums of the first two, three, four and five terms are 1.105, 1.0994875, 1.1000663 and 1.0999903. They close in on 1.1 from both sides.
 
 (f) Multiply every term by every term and collect the powers of x:
 
-$$\begin{aligned} \left(1 + \frac{x}{2} - \frac{x^2}{8}\right)^2 &= 1 + x + \left(\frac14 - \frac14\right)x^2 - \frac{x^3}{8} + \frac{x^4}{64} \\[4pt] &= 1 + x - \frac{x^3}{8} + \frac{x^4}{64} \end{aligned}$$
+$$\begin{aligned} \left(1 + \frac{x}{2} - \frac{x^2}{8}\right)^2 &= 1 + x + \left(\frac14 - \frac14\right)x^2 \\[4pt] &\quad {} - \frac{x^3}{8} + \frac{x^4}{64} \\[4pt] &= 1 + x - \frac{x^3}{8} + \frac{x^4}{64} \end{aligned}$$
 
 The square is $$1 + x$$ up to terms with $$x^3$$ and beyond. Take one more term of the series, $$+\tfrac{x^3}{16}$$, and it adds $$2 \cdot \tfrac{x^3}{16} = \tfrac{x^3}{8}$$ to the square, which removes the term with $$x^3$$. This is what Newton reports of his own test: he multiplied his series for $$(1 - x^2)^{1/2}$$ by itself, "and $$1 - xx$$ resulted, the remaining terms vanishing into infinity by the continuance of the series".
 
-(g) With $$x = 3$$ the terms are $$1,\ 1.5,\ -1.125,\ 1.6875,\ -3.164,\ 6.645$$. They grow, and the sums jump further and further away from 2. The rule gives a true square root only when the terms shrink, and that needs x to be smaller than 1 in size. For a whole m the sum ends, so the question never comes up. For a fraction m it decides everything.
+(g) With $$x = 3$$ the terms are $$1$$, $$1.5$$, $$-1.125$$, $$1.6875$$, $$-3.164$$ and $$6.645$$. They grow, and the sums jump further and further away from 2. The rule gives a true square root only when the terms shrink, and that needs x to be smaller than 1 in size. For a whole m the sum ends, so the question never comes up. For a fraction m it decides everything.
 
 **Check.** (e) $$1.1^2 = 1.21$$, and the five-term sum squared is $$1.0999903^2 = 1.20998$$. (f) With $$x = 0.21$$ the left side is $$1.0994875^2 = 1.208873$$. The right side is $$1.21 - 0.0011576 + 0.0000304 = 1.208873$$ as well.
 

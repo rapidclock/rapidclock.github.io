@@ -1,7 +1,7 @@
 ---
 title: "Implicit Differentiation and Related Rates"
 description: "An equation that stays true while things change can be differentiated as it stands, without being solved first. That one move gives the speed of a boat from the speed of a rope, the slope of a curve that is not the graph of any function, and the rate at which the solution of an equation moves when a number in the equation moves. You learn the five moves for rates that hang together, how to read an equation in x and y as a shoreline, where a shoreline has no slope, and why a solution reacts without bound when feedback reaches 1."
-level: Beginner
+level: Intermediate
 time: 3 h
 math: true
 prereqs:

@@ -158,7 +158,7 @@ The diagonal reads w, m, w, w, m, w. Changed: m, w, m, m, w, m. That is the star
 
 **6.** The second objection is better: "The recipe is so simple. Would it not 'prove' in the same way that a set which *can* be listed cannot be listed?" Test it. Let F be the set of those sequences in M that are all m from some point on. Each is given by a finite start, followed by m forever. So F can be listed by its starts, shortest first:
 
-$$m,\quad w,\quad mm,\quad mw,\quad wm,\quad ww,\quad mmm,\quad mmw,\quad \dots$$
+$$\begin{aligned} &m, \quad w, \quad mm, \quad mw, \quad wm, \quad ww, \\[4pt] &mmm, \quad mmw, \quad \dots \end{aligned}$$
 
 (a) At which position is the start $$wmw$$? (b) Apply the diagonal recipe to this list. Which sequence comes out? (Row n is its start, and then m forever.) (c) Is there a contradiction with the fact that F is listed completely?
 

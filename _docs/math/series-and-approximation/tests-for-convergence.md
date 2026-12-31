@@ -1,7 +1,7 @@
 ---
 title: "Tests for Convergence"
 description: "A cleaning robot has lost its map and turns at random at every crossing. Will it ever come back to its charger? A computer cannot answer that, and a series can. You learn to decide whether an endless sum has a value by looking at its terms alone: by comparing it with a series you know, by asking what factor leads to the next term, by grouping terms into blocks that double, and by using the signs. You pay for a bridge for ever, build a lens without glass, find out why water in a tunnel fooled an engineer, and learn how a processor's mistake was found with a series about primes."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:

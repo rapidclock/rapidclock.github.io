@@ -1,7 +1,7 @@
 ---
 title: "The Chain Rule"
 description: "When one quantity depends on a second and the second on a third, the rates multiply along the chain, and each rate has to be taken at the place where its link is working. Two oaks and their rings show the idea, a routine turns it into a method for any formula inside a formula, and a copy of a copy shows what long chains do."
-level: Beginner
+level: Intermediate
 time: 3 h
 math: true
 prereqs:
@@ -174,7 +174,7 @@ $$y = \sqrt{1 + (2x + 1)^3}$$
 
 Computing it for a number takes four operations: double and add 1, cube, add 1, take the root. So the chain has four links, and its derivative has four factors. Peel from the outside.
 
-$$y' = \frac{1}{2\sqrt{1 + (2x + 1)^3}} \cdot 1 \cdot 3\,(2x + 1)^2 \cdot 2 = \frac{3\,(2x + 1)^2}{\sqrt{1 + (2x + 1)^3}}$$
+$$\begin{aligned} y' &= \frac{1}{2\sqrt{1 + (2x + 1)^3}} \cdot 1 \cdot 3\,(2x + 1)^2 \cdot 2 \\[4pt] &= \frac{3\,(2x + 1)^2}{\sqrt{1 + (2x + 1)^3}} \end{aligned}$$
 
 For a number, go the other way: run the value forwards through the chain, note what arrives at each link, and take each rate there. At x = 0.5:
 
@@ -193,11 +193,11 @@ Count the links before you start, and count the factors when you finish. A chain
 
 **A product or a quotient with a chain inside.** The question "what would I do last?" also says which rule comes first. In $$x\,(2x + 1)^4$$ the last operation is the multiplication, so the product rule leads, and the chain rule is needed inside it for the second factor:
 
-$$\bigl(x\,(2x + 1)^4\bigr)' = 1 \cdot (2x + 1)^4 + x \cdot 4\,(2x + 1)^3 \cdot 2 = (2x + 1)^3\,(10x + 1)$$
+$$\begin{aligned} \bigl(x\,(2x + 1)^4\bigr)' &= 1 \cdot (2x + 1)^4 \\[4pt] &\quad {} + x \cdot 4\,(2x + 1)^3 \cdot 2 \\[4pt] &= (2x + 1)^3\,(10x + 1) \end{aligned}$$
 
 In $$\tfrac{x}{\sqrt{x^2 + 1}}$$ the last operation is the division. Write it as a product with a negative power, and let the product rule lead:
 
-$$\Bigl(x\,(x^2 + 1)^{-1/2}\Bigr)' = (x^2 + 1)^{-1/2} + x \cdot \bigl(-\tfrac12\bigr)(x^2 + 1)^{-3/2} \cdot 2x$$
+$$\begin{aligned} &\Bigl(x\,(x^2 + 1)^{-1/2}\Bigr)' \\[4pt] &\quad = (x^2 + 1)^{-1/2} \\[4pt] &\quad {} + x \cdot \bigl(-\tfrac12\bigr)(x^2 + 1)^{-3/2} \cdot 2x \end{aligned}$$
 
 Take out the factor $$(x^2 + 1)^{-3/2}$$. What is left is (x² + 1) − x² = 1:
 
@@ -324,7 +324,7 @@ So the quick argument proves the rule wherever the inner rate is not 0, and leav
 
 **The repair.** Avoid the division. For a step k of u that is not 0, let E(k) be the gap between the difference quotient of f and its limit:
 
-$$E(k) = \frac{f(u + k) - f(u)}{k} - f'(u) \qquad\text{and}\qquad E(0) = 0$$
+$$\begin{aligned} &E(k) = \frac{f(u + k) - f(u)}{k} - f'(u) \\[4pt] &\text{and}\quad E(0) = 0 \end{aligned}$$
 
 That f is differentiable at u says precisely that E(k) goes to 0 as k goes to 0. With the value 0 at 0, the function E is continuous there. Now solve for the change of f:
 
@@ -588,7 +588,7 @@ $$3\left(\frac{x - 1}{x + 1}\right)^2 \cdot \frac{2}{(x + 1)^2} = \frac{6\,(x - 
 
 (a) Last comes a multiplication, so the product rule leads:
 
-$$\begin{aligned} 2x\,(3x - 1)^5 + x^2 \cdot 5\,(3x - 1)^4 \cdot 3 &= x\,(3x - 1)^4\,\bigl(2\,(3x - 1) + 15x\bigr) \\[4pt] &= x\,(3x - 1)^4\,(21x - 2) \end{aligned}$$
+$$\begin{aligned} &2x\,(3x - 1)^5 + x^2 \cdot 5\,(3x - 1)^4 \cdot 3 \\[4pt] &\quad = x\,(3x - 1)^4\,\bigl(2\,(3x - 1) + 15x\bigr) \\[4pt] &\quad = x\,(3x - 1)^4\,(21x - 2) \end{aligned}$$
 
 (b) Last comes the outer root. The inside is $$1 + \sqrt{x}$$ with the rate $$\tfrac{1}{2\sqrt{x}}$$:
 
@@ -596,11 +596,11 @@ $$\frac{1}{2\sqrt{1 + \sqrt{x}}} \cdot \frac{1}{2\sqrt{x}} = \frac{1}{4\,\sqrt{x
 
 (c) Last comes the square. Its inside is (x² + 1)³ + 1, which holds a chain of its own. Four links, four factors:
 
-$$2\,\bigl((x^2 + 1)^3 + 1\bigr) \cdot 1 \cdot 3\,(x^2 + 1)^2 \cdot 2x = 12x\,(x^2 + 1)^2\,\bigl((x^2 + 1)^3 + 1\bigr)$$
+$$\begin{aligned} &2\,\bigl((x^2 + 1)^3 + 1\bigr) \cdot 1 \cdot 3\,(x^2 + 1)^2 \cdot 2x \\[4pt] &\quad = 12x\,(x^2 + 1)^2\,\bigl((x^2 + 1)^3 + 1\bigr) \end{aligned}$$
 
 (d) Last comes a multiplication. The root has the inside 4 − x² with the rate −2x:
 
-$$\sqrt{4 - x^2} + x \cdot \frac{-2x}{2\sqrt{4 - x^2}} = \frac{(4 - x^2) - x^2}{\sqrt{4 - x^2}} = \frac{4 - 2x^2}{\sqrt{4 - x^2}}$$
+$$\begin{aligned} &\sqrt{4 - x^2} + x \cdot \frac{-2x}{2\sqrt{4 - x^2}} = \frac{(4 - x^2) - x^2}{\sqrt{4 - x^2}} \\[4pt] &\quad = \frac{4 - 2x^2}{\sqrt{4 - x^2}} \end{aligned}$$
 
 (e) Last comes a multiplication, and both factors are chains:
 
@@ -905,7 +905,7 @@ kilograms per cubic metre for each metre of height.
 
 (d) The chain is height, density, power:
 
-$$\frac{dP}{dh} = (-306.8) \cdot (-0.0001015) = 0.0311 \text{ watts for each metre}$$
+$$\begin{aligned} \frac{dP}{dh} &= (-306.8) \cdot (-0.0001015) \\[4pt] &= 0.0311 \text{ watts for each metre} \end{aligned}$$
 
 That is 3.1 watts for each 100 metres. The table agrees: the powers at 1,000 and 3,000 metres are 587.9 and 650.3 watts, and their difference divided by 2,000 is 0.0312.
 
@@ -1102,7 +1102,7 @@ At 9 kilometres an hour the wheel is pushed up at the foot with half of gravity,
 
 (f) Now the inside is some function x(t). The first derivative is $$y' = H'(x) \cdot x'$$, a product of two factors that both depend on the time. The product rule leads, and the first factor is a chain:
 
-$$y'' = \bigl(H''(x) \cdot x'\bigr) \cdot x' + H'(x) \cdot x'' = H''(x) \cdot x'^{\,2} + H'(x) \cdot x''$$
+$$\begin{aligned} y'' &= \bigl(H''(x) \cdot x'\bigr) \cdot x' + H'(x) \cdot x'' \\[4pt] &= H''(x) \cdot x'^{\,2} + H'(x) \cdot x'' \end{aligned}$$
 
 The first term is the bend of the road times the speed squared. The second is the slope of the road times the acceleration along it: braking on an upward slope pulls the wheel down a little. With x = vt the second term is 0, and (b) is left.
 
@@ -1138,7 +1138,7 @@ A long term component is the part of the derivative that runs through many steps
 
 $$\frac{\partial x_t}{\partial x_k} = \prod_{t \ge i > k} \frac{\partial x_i}{\partial x_{i-1}} = \prod_{t \ge i > k} W_{rec}^{T}\,\mathrm{diag}\bigl(\sigma'(x_{i-1})\bigr)$$
 
-The sign Π is the product sign of Stage 5. The first equals sign is the chain rule for a chain of t − k links: one factor for each link. The second one writes the factor out for tables. The raised T and the word diag say how the tables are to be arranged, and Stage 12 explains them. With one unit there is nothing to arrange, and the factor is a number that this lesson can find. The link is $$x_i = w\,\sigma(x_{i-1}) + b$$, so its rate is
+The sign Π is the product sign of Stage 5. The first equals sign is the chain rule for a chain of t − k links: one factor for each link. The second one writes the factor out for tables. The raised T and the word diag say how the tables are to be arranged. Lesson 12.5 explains them, and finds a slip in their order. With one unit there is nothing to arrange, and the factor is a number that this lesson can find. The link is $$x_i = w\,\sigma(x_{i-1}) + b$$, so its rate is
 
 $$\frac{\partial x_i}{\partial x_{i-1}} = w\,\sigma'(x_{i-1})$$
 

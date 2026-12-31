@@ -2,7 +2,7 @@
 title: "Paper Lab 10: Sums and Integrals. Planck 1901 and Quicksort 1977"
 description: "On one and a half pages Max Planck turned an endless integral into a sum, and out of two measurements came the constant h. In 1977 Robert Sedgewick worked out to the last digit how long a sorting program runs, and the heart of it is a sum that behaves like an integral. You rebuild both by hand: the counting, the area under Planck's curve, the missing factor 4, the two constants and their errors, then the recurrence, its collapse and the value of a good cut. On the way you find six slips in an English copy of Planck's paper, a wrong digit in Sedgewick's first figure, and a formula that promises a negative number of exchanges."
 kind: practice
-level: Beginner
+level: Intermediate
 time: 9 h
 math: true
 prereqs:

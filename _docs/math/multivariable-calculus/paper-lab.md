@@ -2,7 +2,7 @@
 title: "Paper Lab 13: Multivariable Calculus. Cauchy 1847, Support Vectors 1995 and Jaynes 1957"
 description: "Three papers about going down a landscape, about limits, and about the price of a limit. In 1847 Augustin Cauchy turned a system of equations into a landscape and walked downhill, in three pages. In 1995 Corinna Cortes and Vladimir Vapnik looked for the widest street between two crowds and let a few points carry it. In 1957 Edwin Jaynes asked what to believe when you know nothing but an average. You repeat all three by hand, on numbers small enough for paper, and find a rule that stops halfway, a word that turns a problem upside down, a count that is hundreds of times too large, and a sign that does not fit its own next line."
 kind: practice
-level: Beginner
+level: Advanced
 time: 12 h
 math: true
 prereqs:

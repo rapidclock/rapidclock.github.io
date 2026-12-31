@@ -1,7 +1,7 @@
 ---
 title: "Tail Bounds"
 description: "How large must a boiler be if you only know what 200 guests use on the average? You learn to give promises about rare events that hold whatever the curve looks like: Markov from the average alone, Chebyshev from the scatter, Hoeffding and Chernoff from independence and limits. All of them are one idea, a lid over a stair. You learn why a whole year of mornings costs hardly more than a single one, what papers mean by 'with high probability', and when such a promise is worth nothing. In the paper a table of a few thousand counters keeps count of millions of things."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

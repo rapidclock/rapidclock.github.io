@@ -1,7 +1,7 @@
 ---
 title: "The Derivative as a Function"
 description: "A function has a slope at every place, and those slopes form a second function, the derivative. Read off a record of levels it is a record of flows, read off a speed it is what the passengers feel, and read off a bank balance it is the difference between a firm that is recovering and one that is dying more slowly. You learn to compute it, to read it off a graph, to write it in three notations with the right unit, to see what shifting and stretching do to it, where it has gaps, and what it forgets."
-level: Beginner
+level: Intermediate
 time: 3 h
 math: true
 prereqs:
@@ -77,7 +77,7 @@ $$\begin{aligned} f(x + h) - f(x) &= (x + h)^3 - x^3 - 3\,(x + h) + 3x \\[4pt] &
 
 Every term has the factor h. Divide by it and let h go to 0:
 
-$$\frac{f(x + h) - f(x)}{h} = 3x^2 + 3xh + h^2 - 3 \longrightarrow 3x^2 - 3$$
+$$\begin{aligned} &\frac{f(x + h) - f(x)}{h} = 3x^2 + 3xh + h^2 - 3 \\[4pt] &\quad \longrightarrow 3x^2 - 3 \end{aligned}$$
 
 So $$f'(x) = 3x^2 - 3$$. During the computation, x stood still and h moved. Afterwards x is free again, and the result is a function of x.
 
@@ -238,7 +238,7 @@ The derivative keeps every change and forgets the height at which the changes be
 
 So what brings the function back is the derivative and one value. The operator's successor could rebuild the whole record of levels from the table of Step 1 and the one fact that the level at midnight was 4.00:
 
-$$4.00 \;\xrightarrow{\;5 \text{ h at } -0.04\;}\; 3.80 \;\xrightarrow{\;2 \text{ h at } -0.40\;}\; 3.00 \;\xrightarrow{\;1 \text{ h at } +0.20\;}\; 3.20 \;\longrightarrow\; \dots$$
+$$\begin{aligned} &4.00 \;\xrightarrow{\;5 \text{ h at } -0.04\;}\; 3.80 \;\xrightarrow{\;2 \text{ h at } -0.40\;}\; 3.00 \; \\[4pt] &\quad \xrightarrow{\;1 \text{ h at } +0.20\;}\; 3.20 \;\longrightarrow\; \dots \end{aligned}$$
 
 Each stretch adds its slope times its length. With a starting level of 3.50 the same sums give a curve of the same shape, half a metre lower throughout.
 
@@ -282,7 +282,7 @@ The definition of $$f'$$ is the definition of lesson 9.1 with the place left ope
 
 For g(x) = f(x) + c the constant drops out of the top, and the quotient of g is the quotient of f:
 
-$$\frac{g(x + h) - g(x)}{h} = \frac{f(x + h) + c - f(x) - c}{h} = \frac{f(x + h) - f(x)}{h}$$
+$$\begin{aligned} &\frac{g(x + h) - g(x)}{h} \\[4pt] &\quad = \frac{f(x + h) + c - f(x) - c}{h} \\[4pt] &\quad = \frac{f(x + h) - f(x)}{h} \end{aligned}$$
 
 For g(x) = c · f(x) the constant comes out in front, and a limit law of lesson 8.3 lets it stay there.
 
@@ -356,7 +356,7 @@ $$\begin{aligned} &20\,(t + h)(t^2 + 4) - 20t\left((t + h)^2 + 4\right) \\[4pt] 
 
 The factor h cancels against the h of the quotient:
 
-$$\frac{C(t + h) - C(t)}{h} = \frac{20\,(4 - t^2 - th)}{\left((t + h)^2 + 4\right)\left(t^2 + 4\right)} \longrightarrow \frac{20\,(4 - t^2)}{(t^2 + 4)^2}$$
+$$\begin{aligned} &\frac{C(t + h) - C(t)}{h} = \frac{20\,(4 - t^2 - th)}{\left((t + h)^2 + 4\right)\left(t^2 + 4\right)} \\[4pt] &\quad \longrightarrow \frac{20\,(4 - t^2)}{(t^2 + 4)^2} \end{aligned}$$
 
 So
 
@@ -429,7 +429,7 @@ On the page the tangent line climbs at about 34 degrees, because the two axes ha
 
 (c) Expand, as for the cube:
 
-$$\begin{aligned} H(x + h) - H(x) &= 9\,(2xh + h^2) - 0.3\,(3x^2h + 3xh^2 + h^3) \\[4pt] &= h\left(18x + 9h - 0.9x^2 - 0.9xh - 0.3h^2\right) \end{aligned}$$
+$$\begin{aligned} &H(x + h) - H(x) \\[4pt] &\quad = 9\,(2xh + h^2) - 0.3\,(3x^2h + 3xh^2 + h^3) \\[4pt] &\quad = h\,(18x + 9h - 0.9x^2 - 0.9xh - 0.3h^2) \end{aligned}$$
 
 Divide by h and let h go to 0:
 
@@ -549,13 +549,13 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (b) Common denominator:
 
-$$\frac{1}{h}\left(\frac{1}{x + h + 2} - \frac{1}{x + 2}\right) = \frac{-1}{(x + h + 2)(x + 2)} \longrightarrow -\frac{1}{(x + 2)^2}$$
+$$\begin{aligned} &\frac{1}{h}\left(\frac{1}{x + h + 2} - \frac{1}{x + 2}\right) \\[4pt] &\quad = \frac{-1}{(x + h + 2)(x + 2)} \\[4pt] &\quad \longrightarrow -\frac{1}{(x + 2)^2} \end{aligned}$$
 
 The derivative exists for every x except −2, where g itself is not defined. It is negative everywhere, and never zero. On each side of −2 the function falls. It does not fall as a whole: g(−3) = −1 and g(0) = 0.5. Between those two places lies the gap at −2, and a sign of a derivative says something about an interval only.
 
 (c) The partner of the root:
 
-$$\frac{\sqrt{x + h - 1} - \sqrt{x - 1}}{h} = \frac{1}{\sqrt{x + h - 1} + \sqrt{x - 1}} \longrightarrow \frac{1}{2\sqrt{x - 1}}$$
+$$\begin{aligned} &\frac{\sqrt{x + h - 1} - \sqrt{x - 1}}{h} \\[4pt] &\quad = \frac{1}{\sqrt{x + h - 1} + \sqrt{x - 1}} \\[4pt] &\quad \longrightarrow \frac{1}{2\sqrt{x - 1}} \end{aligned}$$
 
 The function k is defined for x ≥ 1, and its derivative only for x > 1: at 1 the formula divides by zero, and the graph starts off vertically. Where it exists, the derivative is positive.
 
@@ -748,11 +748,11 @@ A car at 25 metres a second gains height at 25 times the gradient: 1.0 metres a 
 
 (e) Let f(x) = ax² + bx + c. Its tangent line at a place p has the slope 2ap + b and passes through (p, f(p)):
 
-$$y = ap^2 + bp + c + (2ap + b)(x - p) = (2ap + b)\,x - ap^2 + c$$
+$$\begin{aligned} y &= ap^2 + bp + c + (2ap + b)(x - p) \\[4pt] &= (2ap + b)\,x - ap^2 + c \end{aligned}$$
 
 Write this for p = x₁ and for p = x₂ and set the two equal. The terms bx and c drop out:
 
-$$2a x_1 x - a x_1^2 = 2a x_2 x - a x_2^2 \quad\Longrightarrow\quad 2a\,(x_1 - x_2)\,x = a\,(x_1^2 - x_2^2)$$
+$$\begin{aligned} &2a x_1 x - a x_1^2 = 2a x_2 x - a x_2^2 \\[4pt] &\Longrightarrow\quad 2a\,(x_1 - x_2)\,x = a\,(x_1^2 - x_2^2) \end{aligned}$$
 
 Divide by $$2a\,(x_1 - x_2)$$, which is not 0, and use $$x_1^2 - x_2^2 = (x_1 - x_2)(x_1 + x_2)$$: $$x = \tfrac{x_1 + x_2}{2}$$. Road builders use this every day in the other direction. They fix the point where the straight stretches meet, choose a length, and know that the curve begins half that length before the point and ends half that length after it.
 

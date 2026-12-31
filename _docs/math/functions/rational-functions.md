@@ -544,7 +544,7 @@ $$g(x) = \frac{x^2 + x - 6}{x - 2} \qquad h(x) = \frac{x^2 + x - 5}{x - 2}$$
 
 (c) The top of h is the top of g plus 1.
 
-$$h(x) = \frac{(x^2 + x - 6) + 1}{x - 2} = x + 3 + \frac{1}{x - 2} \qquad \text{for } x \neq 2$$
+$$\begin{aligned} &h(x) = \frac{(x^2 + x - 6) + 1}{x - 2} = x + 3 + \frac{1}{x - 2} \\[4pt] &\text{for } x \neq 2 \end{aligned}$$
 
 So h is the line of g with a copy of $$\frac{1}{x}$$ added at 2.
 
@@ -704,7 +704,7 @@ The top is a square, so it is never negative, and the bottom is positive. The di
 
 (a) Make the bottom appear in the top: $$ax + b = \frac{a}{c}\,(cx + d) + b - \frac{ad}{c}$$. Split the fraction.
 
-$$f(x) = \frac{a}{c} + \frac{b - \frac{ad}{c}}{cx + d} = \frac{a}{c} + \frac{bc - ad}{c\,(cx + d)} = \frac{a}{c} + \frac{bc - ad}{c^2} \cdot \frac{1}{x + \frac{d}{c}}$$
+$$\begin{aligned} f(x) &= \frac{a}{c} + \frac{b - \frac{ad}{c}}{cx + d} \\[4pt] &= \frac{a}{c} + \frac{bc - ad}{c\,(cx + d)} \\[4pt] &= \frac{a}{c} + \frac{bc - ad}{c^2} \cdot \frac{1}{x + \frac{d}{c}} \end{aligned}$$
 
 (b) The vertical asymptote is $$x = -\frac{d}{c}$$, the zero of the bottom. The horizontal asymptote is $$y = \frac{a}{c}$$, the ratio of the leading coefficients.
 

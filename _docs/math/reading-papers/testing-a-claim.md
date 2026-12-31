@@ -1,7 +1,7 @@
 ---
 title: "Testing a Claim"
 description: "A flyer says that the new street lamps of a town save 14 million kilowatt hours a year. It is printed in large figures, and it sounds good. It is also impossible, and you can show that in three minutes with the numbers on the same flyer. This lesson is about such tests. You make a big number small by asking for one lamp, one person, one day. You look for a ceiling that nothing can break. You check whether the numbers of one page fit together, and you learn which of them say nothing because they were calculated from each other. Then you learn how much a passed test is worth, and what to do before you accuse anybody. In the paper a famous estimate for the energy of a computer program turns out to be about nineteen times too high, and you find the reason in the paper itself, with numbers that everybody could have compared."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:
@@ -32,7 +32,7 @@ Fourteen million is a big number. Is it a big number *for this*? Levke has no id
 - If it is wrong, are the euros wrong as well? And the households?
 - And what does one do then? Write a furious letter?
 
-You are in this position every day, and in front of every paper. There is a claim with a number in it, and the person who made it knows more than you do. You cannot repeat the measurement. **But a number is not alone. It has to live with all the other numbers, and that can be tested at a kitchen table.** In [lesson 1.11](/math/algebra-refresher/units-estimates-and-checks/) you learned to check your own results. Now we turn the same eye on the results of others, and we add some tests that are sharper than a rough look.
+You are in this position every day, and in front of every paper. There is a claim with a number in it, and the person who made it knows more than you do. You cannot repeat the measurement. **But a number is not alone. It has to live with all the other numbers, and that can be tested at a kitchen table.** In [lesson 1.10](/math/algebra-refresher/units-estimates-and-checks/) you learned to check your own results. Now we turn the same eye on the results of others, and we add some tests that are sharper than a rough look.
 
 ## Building the idea
 
@@ -394,7 +394,7 @@ Now the second one. Perhaps one person did not want to tell their age. Then the 
 
 **1. Precise numbers seem to be true.** "13.7 per cent" sounds measured, "about an eighth" sounds guessed. But decimals show only that somebody has divided. The flyer's 4,000 households were exact to the last digit, and they were wrong by a factor of six. *How to notice:* ask how one could possibly know the last digit.
 
-**2. Checking the calculation in place of the claim.** 14 million ÷ 3,500 = 4,000 is calculated correctly. So was the fuel in lesson 1.11. If you repeat the author's steps, you repeat the author's mistake. *How to notice:* your test uses the number that it is supposed to test.
+**2. Checking the calculation in place of the claim.** 14 million ÷ 3,500 = 4,000 is calculated correctly. So was the fuel in lesson 1.10. If you repeat the author's steps, you repeat the author's mistake. *How to notice:* your test uses the number that it is supposed to test.
 
 **3. Taking an estimate for a ceiling.** "Nobody can carry 80 kilograms up a mountain" is not a ceiling. It is a lack of imagination, for some people do that every day. A ceiling needs a reason that does not depend on what is usual. *How to notice:* try to finish the sentence "It cannot be more, because …". If "because I have never heard of it" comes next, it is an estimate.
 

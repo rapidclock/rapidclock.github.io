@@ -1254,7 +1254,7 @@ _PRINT = {
 
 @figure("sd-four")
 def _():
-    f = Fig(342, 300, "Four curves of the mean error over alpha from 0 to 0.6. All begin at 0.236. The curve for lambda 1 falls a little and then rises steeply to 0.69 at alpha 0.4, where it ends. The other three fall to between 0.1 and 0.15 and rise later. The one for lambda 0.3 stays lowest.")
+    f = Fig(342, 300, "Four curves of the mean error over alpha from 0 to 0.6. All begin at 0.236. The curve for lambda 1 falls a little and then rises steeply to 0.69 at alpha 0.4, where it ends. The other three fall to between 0.1 and 0.15 and rise later. From alpha 0.15 on the one for lambda 0.3 is the lowest.")
     X, Y = _chart(f, (40, 12, 290, 236), [(k / 10, f"{k / 10:.1f}") for k in range(7)], [(k / 10, f".{k}") for k in range(1, 8)], "α", (-0.03, 0.78), (0.05, 0.75))
     for (dial, row), colour in zip(_PRINT.items(), ("done", "path", "compare", "active")):
         points = [(X(k / 20), Y(v / 1000)) for k, v in enumerate(row)]

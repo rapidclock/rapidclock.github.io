@@ -2,7 +2,7 @@
 title: "Paper Lab 8: Saying It Exactly. Bolzano 1817 and Knuth 1976"
 description: "In 1817 Bernard Bolzano, a priest in Prague, refused to accept a theorem because a drawing showed it. He wrote down what continuous shall mean and built a proof on nothing but numbers. In 1976 Donald Knuth wrote a letter because programmers used the sign O for the opposite of what it says, and fixed what order of growth shall mean. You test both definitions on functions that were built to break them, run Bolzano's proof on numbers until it prints the binary digits of the square root of 2, find the step that he could not justify and the remark of his that is false, and audit a derivation of five lines in Knuth's letter down to the constant that its O hides."
 kind: practice
-level: Beginner
+level: Intermediate
 time: 8 h
 math: true
 prereqs:
@@ -244,7 +244,7 @@ $$ae^{\,r+1} \cdot \frac{2}{1 - e}$$
 
 (a) Subtract the value after the term $$ae^r$$ from the value after s more terms:
 
-$$\frac{a\,(1 - e^{\,r+s+1})}{1 - e} - \frac{a\,(1 - e^{\,r+1})}{1 - e} = \frac{a\,(e^{\,r+1} - e^{\,r+s+1})}{1 - e} = ae^{\,r+1} \cdot \frac{1 - e^{\,s}}{1 - e}$$
+$$\begin{aligned} &\frac{a\,(1 - e^{\,r+s+1})}{1 - e} - \frac{a\,(1 - e^{\,r+1})}{1 - e} \\[4pt] &\quad = \frac{a\,(e^{\,r+1} - e^{\,r+s+1})}{1 - e} = ae^{\,r+1} \cdot \frac{1 - e^{\,s}}{1 - e} \end{aligned}$$
 
 (b) From the factor $$1 - e^{\,s}$$. The ratio lies between −1 and 1, so $$e^{\,s}$$ does too, and $$1 - e^{\,s}$$ lies between 0 and 2. The 2 is needed only when e is negative and s is odd. For a positive ratio the factor is below 1, and the bound is twice as large as it has to be.
 
@@ -262,7 +262,7 @@ So r + 1 = 194. After 194 terms, the terms from $$0.95^{0}$$ to $$0.95^{193}$$, 
 
 (d) The first term below 0.001 is $$0.95^{135} = 0.0009833$$, because $$0.95^{134} = 0.0010351$$. The program has added the terms up to $$0.95^{134}$$. What it is missing is
 
-$$0.95^{135} + 0.95^{136} + \dots = \frac{0.95^{135}}{1 - 0.95} = \frac{0.0009833}{0.05} = 0.01967$$
+$$\begin{aligned} &0.95^{135} + 0.95^{136} + \dots = \frac{0.95^{135}}{1 - 0.95} \\[4pt] &\quad = \frac{0.0009833}{0.05} = 0.01967 \end{aligned}$$
 
 That is almost twenty times the tolerance. The size of the next term says little about what is still to come. Lesson 8.9 had it as a rule for steps that shrink by a factor q: the rest of the way is at most $$\tfrac{q}{1 - q}$$ times the last step. With q = 0.95 that is 19 times $$0.95^{134}$$, and $$19 \cdot 0.0010351 = 0.01967$$, the same number. Bolzano's §5 is this rule, 200 years old.
 
@@ -302,7 +302,7 @@ For 2, go on: 1.0833 + 0.2 = 1.2833, then + 0.1667 = 1.4500, + 0.1429 = 1.5929, 
 
 For 10, use the harmonic sum. The value after the term $$\tfrac1N$$ is $$H_N - 1$$, and lesson 8.5 showed that $$H_N$$ is close to ln N + 0.5772. So
 
-$$\ln N + 0.5772 - 1 > 10 \quad\text{when}\quad N > e^{\,10.4228} = 33{,}600$$
+$$\begin{aligned} &\ln N + 0.5772 - 1 > 10 \\[4pt] &\text{when}\quad N > e^{\,10.4228} = 33{,}600 \end{aligned}$$
 
 About 33,600 terms. A program that adds them finds that the value passes 10 with the term $$\tfrac{1}{33{,}617}$$. The same estimate puts the passing of 3 near the term $$\tfrac1{31}$$, and the passing of 20 near 740 million terms. The series grows beyond every bound, and it does so at a pace that no table of values would ever let you guess.
 
@@ -310,7 +310,7 @@ About 33,600 terms. A program that adds them finds that the value passes 10 with
 
 (d) $$\ln\left(1 + \tfrac1k\right) = \ln\tfrac{k+1}{k}$$, and a sum of logarithms is the logarithm of the product:
 
-$$\frac12 + \frac13 + \dots + \frac1N > \ln\frac32 + \ln\frac43 + \dots + \ln\frac{N+1}{N} = \ln\frac{N+1}{2}$$
+$$\begin{aligned} \frac12 + \frac13 + \dots + \frac1N &> \ln\frac32 + \ln\frac43 + \dots \\[4pt] &\quad {} + \ln\frac{N+1}{N} \\[4pt] &= \ln\frac{N+1}{2} \end{aligned}$$
 
 In the product each numerator cancels the next denominator. The right side passes every bound as N grows. It passes 10 when N + 1 is above $$2e^{10}$$, which is 44,053. So by then the series has certainly passed 10. In fact it has done so earlier, at 33,617.
 
@@ -340,7 +340,7 @@ It contains nothing impossible, he argues, because under this assumption the qua
 
 (b) The fractions are
 
-$$s_1 = 2,\quad s_2 = \frac52,\quad s_3 = \frac83,\quad s_4 = \frac{65}{24},\quad s_5 = \frac{163}{60},\quad s_6 = \frac{1957}{720}$$
+$$\begin{aligned} &s_1 = 2, \quad s_2 = \frac52, \quad s_3 = \frac83, \quad s_4 = \frac{65}{24}, \\[4pt] &s_5 = \frac{163}{60}, \quad s_6 = \frac{1957}{720} \end{aligned}$$
 
 The condition holds. Every later sum lies between $$s_n$$ and e, so it differs from $$s_n$$ by less than $$\tfrac{1}{n \cdot n!}$$, and that goes to 0.
 
@@ -478,7 +478,7 @@ $$u + \frac{1}{2^m} + \frac{D}{2^{n+n}} + \dots$$
 
 The first question of every round after the first repeats the last no of the round before. Bolzano says so himself: he is "again certain" that at least the first of the new questions will be denied. The exponents are 2, 1, 2, 2, and the sum is
 
-$$1 + \frac{1}{2^2} + \frac{1}{2^{2+1}} + \frac{1}{2^{2+1+2}} + \frac{1}{2^{2+1+2+2}} = 1 + \frac14 + \frac18 + \frac1{32} + \frac1{128}$$
+$$\begin{aligned} &1 + \frac{1}{2^2} + \frac{1}{2^{2+1}} + \frac{1}{2^{2+1+2}} + \frac{1}{2^{2+1+2+2}} \\[4pt] &\quad = 1 + \frac14 + \frac18 + \frac1{32} + \frac1{128} \end{aligned}$$
 
 (c) As a decimal it is 1.4140625. In the binary system the terms are ones in the places 2, 3, 5 and 7 after the point: 1.0110101.
 
@@ -605,7 +605,7 @@ The proof takes two pages. Bolzano looks at the numbers ω for which f(α + ω) 
 
 (c) For 0 ≤ a < b ≤ 1,
 
-$$g(b) - g(a) = (b^3 - a^3) - 4(b - a) = (b - a)\,(b^2 + ab + a^2 - 4)$$
+$$\begin{aligned} g(b) - g(a) &= (b^3 - a^3) - 4(b - a) \\[4pt] &= (b - a)\,(b^2 + ab + a^2 - 4) \end{aligned}$$
 
 The first bracket is positive. In the second, each of the three products is at most 1, so their sum is at most 3 and the bracket is negative. So g(b) < g(a): the function falls.
 
@@ -900,7 +900,7 @@ He changes the definition of two famous mathematicians, and he says why he feels
 
 (c) The first half is true under the definition of Hardy and Littlewood only. For the total, every append costs 1 for writing its own item. In addition the appends number 2, 3, 5, 9 and so on move 1, 2, 4, 8 and so on items. Let $$2^K$$ be the largest power of two that is at most n − 1. Then
 
-$$T(n) = n + (1 + 2 + 4 + \dots + 2^K) = n + 2^{K+1} - 1$$
+$$\begin{aligned} T(n) &= n + (1 + 2 + 4 + \dots + 2^K) \\[4pt] &= n + 2^{K+1} - 1 \end{aligned}$$
 
 For n = 100, K = 6 and T = 100 + 127 = 227. For n = 1,000, K = 9 and T = 1,000 + 1,023 = 2,023. For n = 1,000,000, K = 19 and T = 1,000,000 + 1,048,575 = 2,048,575.
 
@@ -918,7 +918,7 @@ The sound program needs the worst single append. With a million items in the lis
 
 **Check.** T(9) by the formula: K = 3, so 9 + 15 = 24, the sum of (a).
 
-**Answer:** (a) 1, 2, 3, 1, 5, 1, 1, 1, 9, with the sum 24. (b) O(n) and Ω(1) hold. O(1) and Knuth's Ω(n) fail. The Ω(n) of Hardy and Littlewood holds. (c) T(n) = n + 2^(K+1) − 1, which gives 227, 2,023 and 2,048,575. T(n) is below 3n, so the conclusion is false. (d) Bounds for all large n add up. The older Ω says that O(n) cannot be improved to o(n). (e) The night job needs T(n) = Θ(n). The sound program needs the worst single append, which is n again and again.
+**Answer:** (a) 1, 2, 3, 1, 5, 1, 1, 1, 9, with the sum 24. (b) O(n) and Ω(1) hold. O(1) and Knuth's Ω(n) fail. The Ω(n) of Hardy and Littlewood holds. (c) T(n) = n + $$2^{K+1}$$ − 1, which gives 227, 2,023 and 2,048,575. T(n) is below 3n, so the conclusion is false. (d) Bounds for all large n add up. The older Ω says that O(n) cannot be improved to o(n). (e) The night job needs T(n) = Θ(n). The sound program needs the worst single append, which is n again and again.
 
 </details>
 
@@ -938,7 +938,7 @@ He wants to keep the sign all the same, because thousands of mathematicians have
 
 The seven statements for (b):
 
-$$\begin{aligned} &\text{(i)}\ \ O(n) = O(n^2) \qquad \text{(ii)}\ \ O(n^2) = O(n) \qquad \text{(iii)}\ \ n + O(1) = O(n) \\[4pt] &\text{(iv)}\ \ O(n) + O(n) = O(n) \qquad \text{(v)}\ \ O(n) - O(n) = 0 \\[4pt] &\text{(vi)}\ \ e^{O(1)} = O(1) \qquad \text{(vii)}\ \ e^{O(\ln n)} = O(n) \end{aligned}$$
+$$\begin{aligned} &\text{(i)}\ \ O(n) = O(n^2) \\[4pt] &\text{(ii)}\ \ O(n^2) = O(n) \\[4pt] &\text{(iii)}\ \ n + O(1) = O(n) \\[4pt] &\text{(iv)}\ \ O(n) + O(n) = O(n) \\[4pt] &\text{(v)}\ \ O(n) - O(n) = 0 \\[4pt] &\text{(vi)}\ \ e^{O(1)} = O(1) \qquad \text{(vii)}\ \ e^{O(\ln n)} = O(n) \end{aligned}$$
 
 <details class="check" markdown="1">
 <summary>Solution</summary>

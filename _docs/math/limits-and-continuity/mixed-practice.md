@@ -2,7 +2,7 @@
 title: "Stage 8 Mixed Practice"
 description: "Twenty-four problems from the whole stage on limits and continuity, in no order and without labels, each with a complete solution. You practise seeing what a question holds: a rate at one moment, a total between two bounds, a formula that breaks at one place, a small chance tried many times, a stopping rule that proves nothing, or a best value that may not exist."
 kind: practice
-level: Beginner
+level: Intermediate
 time: 3 h
 math: true
 prereqs:
@@ -82,7 +82,7 @@ For one gauge that is rare, 1 in 234. Among 5,000 gauges it is expected about $$
 
 (b) The average rate between the levels 0.64 and 0.64 + s, with the partner of the root:
 
-$$\frac{4.429\left(\sqrt{0.64 + s} - 0.8\right)}{s} = \frac{4.429\,s}{s\left(\sqrt{0.64 + s} + 0.8\right)} = \frac{4.429}{\sqrt{0.64 + s} + 0.8}$$
+$$\begin{aligned} &\frac{4.429\left(\sqrt{0.64 + s} - 0.8\right)}{s} \\[4pt] &\quad = \frac{4.429\,s}{s\left(\sqrt{0.64 + s} + 0.8\right)} \\[4pt] &\quad = \frac{4.429}{\sqrt{0.64 + s} + 0.8} \end{aligned}$$
 
 For every s other than 0 the s cancels. As s goes to 0 the bottom goes to 1.6, because the root is continuous. The rate is $$\tfrac{4.429}{1.6} = 2.768$$ m/s per metre.
 
@@ -132,7 +132,7 @@ In the last centimetre the speed falls from $$4.429 \cdot 0.1 = 0.443$$ to 0. Fr
 
 **4.** A game engine slides a puck of 0.2 kg over a table. Friction pushes against the motion with 0.6 newtons. So for the velocity v, in m/s, the engine uses the force
 
-$$F(v) = -0.6 \ \text{ for } v > 0, \qquad F(v) = 0.6 \ \text{ for } v < 0, \qquad F(0) = 0$$
+$$\begin{aligned} &F(v) = -0.6 \ \text{ for } v > 0, \\[4pt] &F(v) = 0.6 \ \text{ for } v < 0, \\[4pt] &F(0) = 0 \end{aligned}$$
 
 Every 0.01 seconds it replaces v by $$v + \tfrac{F(v)}{0.2} \cdot 0.01$$.
 
@@ -150,7 +150,7 @@ Every 0.01 seconds it replaces v by $$v + \tfrac{F(v)}{0.2} \cdot 0.01$$.
 
 (b) Each update changes v by $$\tfrac{0.6}{0.2} \cdot 0.01 = 0.03$$, against the sign of v:
 
-$$0.02 \to -0.01 \to 0.02 \to -0.01 \to 0.02 \to -0.01 \to 0.02$$
+$$\begin{aligned} &0.02 \to -0.01 \to 0.02 \to -0.01 \to 0.02 \to \\[4pt] &\quad -0.01 \to 0.02 \end{aligned}$$
 
 The puck never rests. It trembles between two velocities for ever. In two updates it goes 0.2 mm forwards and 0.1 mm back, so the player sees a puck that should lie still and creeps on by 5 mm in every second. The value 0 would be hit only by a velocity that is an exact multiple of 0.03.
 
@@ -225,7 +225,7 @@ The gap is 5.0 m. Lesson 8.1 found the gap (last − first) · width for a rate 
 
 (1) Result wrong, reason wrong. With the partner of the root:
 
-$$\sqrt{n^2 + 6n} - n = \frac{6n}{\sqrt{n^2 + 6n} + n} = \frac{6}{\sqrt{1 + \tfrac6n} + 1} \longrightarrow \frac62 = 3$$
+$$\begin{aligned} &\sqrt{n^2 + 6n} - n = \frac{6n}{\sqrt{n^2 + 6n} + n} \\[4pt] &\quad = \frac{6}{\sqrt{1 + \tfrac6n} + 1} \\[4pt] &\quad \longrightarrow \frac62 = 3 \end{aligned}$$
 
 (2) Result right, reason wrong. A sine cannot be cancelled. What is true is that $$\tfrac{\sin u}{u}$$ goes to 1 as u goes to 0:
 
@@ -482,7 +482,7 @@ P is never exactly 100, so (B) fails for it. R is always 5 away, so even (C) fai
 
 (a) 0 ⁄ 0 with polynomials. Both have the factor x − 3:
 
-$$\frac{(x - 3)(x^2 + 3x + 9)}{(x - 3)(x + 3)} = \frac{x^2 + 3x + 9}{x + 3} \longrightarrow \frac{27}{6} = 4.5$$
+$$\begin{aligned} &\frac{(x - 3)(x^2 + 3x + 9)}{(x - 3)(x + 3)} = \frac{x^2 + 3x + 9}{x + 3} \\[4pt] &\quad \longrightarrow \frac{27}{6} = 4.5 \end{aligned}$$
 
 (b) 0 ⁄ 0 with roots. Multiply top and bottom by the sum of the roots. The top becomes (1 + x) − (1 − x) = 2x:
 
@@ -492,7 +492,7 @@ $$\frac{2x}{x\left(\sqrt{1 + x} + \sqrt{1 - x}\right)} \longrightarrow \frac{2}{
 
 (d) ∞ − ∞ with a root:
 
-$$\frac{(4x^2 + x) - 4x^2}{\sqrt{4x^2 + x} + 2x} = \frac{x}{\sqrt{4x^2 + x} + 2x} = \frac{1}{\sqrt{4 + \tfrac1x} + 2} \longrightarrow \frac14$$
+$$\begin{aligned} &\frac{(4x^2 + x) - 4x^2}{\sqrt{4x^2 + x} + 2x} = \frac{x}{\sqrt{4x^2 + x} + 2x} \\[4pt] &\quad = \frac{1}{\sqrt{4 + \tfrac1x} + 2} \\[4pt] &\quad \longrightarrow \frac14 \end{aligned}$$
 
 (e) 1 to the power ∞. Base minus 1, times the exponent: $$-\tfrac3n \cdot 2n = -6$$. The limit is $$e^{-6} = 0.0025$$.
 
@@ -750,7 +750,7 @@ The last ten are the terms from k = 10 down to k = 1: $$600 \cdot H_{10} = 600 \
 
 (c) With $$u = \tfrac{a + b}{2}$$ and $$w = \tfrac{b - a}{2}$$, a = u − w and b = u + w. The angle-sum formulas of lesson 6.8 give
 
-$$\cos a - \cos b = \cos(u - w) - \cos(u + w) = 2 \sin u \sin w$$
+$$\begin{aligned} \cos a - \cos b &= \cos(u - w) - \cos(u + w) \\[4pt] &= 2 \sin u \sin w \end{aligned}$$
 
 For a and b between 0 and 1, u is between 0 and 1, so sin u is at most sin 1 = 0.8415. And $$\lvert \sin w \rvert \le \lvert w \rvert = \tfrac12 \lvert a - b \rvert$$. Together: $$\lvert \cos a - \cos b \rvert \le 0.8415\,\lvert a - b \rvert$$.
 
@@ -906,7 +906,7 @@ The table shows a rate that climbs to about 2,123 readers an hour and turns down
 
 "For good" needs the rate to fall from there on. Compare the rates at t and at a later time t + s:
 
-$$\frac{v(t + s)}{v(t)} = \left(1 + \frac{s}{t}\right) 2^{-s} \le e^{\,s/t} \cdot e^{-s \ln 2} = e^{\,s\left(\frac1t - \ln 2\right)}$$
+$$\begin{aligned} \frac{v(t + s)}{v(t)} &= \left(1 + \frac{s}{t}\right) 2^{-s} \\[4pt] &\le e^{\,s/t} \cdot e^{-s \ln 2} \\[4pt] &= e^{\,s\left(\frac1t - \ln 2\right)} \end{aligned}$$
 
 by the same inequality $$1 + u \le e^u$$. The exponent is negative as soon as $$\tfrac1t < \ln 2$$, that is for t above 1.443. So from 1.443 hours on, every later rate is smaller. Once the rate is below 1, it stays below 1.
 

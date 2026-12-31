@@ -1,7 +1,7 @@
 ---
 title: "Diagonalisation and Matrix Powers"
 description: "Hired scooters roll down into the lower town, and nobody wants to ride them up again. Where do they stand in a month? You learn to do a machine a thousand times in one line, to say where a chain of steps settles and how fast, and to notice when it never settles or only seems to. With the same tool you solve rules that look two steps back, find the largest eigenvalue by mere repetition, and see through a medicine that leaves the blood quickly but not the body. In the paper a random walk is made as forgetful as possible."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

@@ -2,7 +2,7 @@
 title: "Stage 7 Mixed Practice"
 description: "Twenty-four problems from the whole stage on complex numbers, in no order and without labels, each with a complete solution. You practise seeing what a question holds: an arrow that turns, a place on a plan, a swing that dies out, a polynomial with hidden zeros, a full turn that nobody mentions, or a rule for real numbers that no longer holds."
 kind: practice
-level: Beginner
+level: Intermediate
 time: 3 h
 math: true
 prereqs:
@@ -44,7 +44,7 @@ Do them in two sittings of twelve.
 
 (a) The two currents as arrows:
 
-$$\frac{230}{40} = 5.75, \qquad \frac{230}{24 + 32i} = \frac{230\,(24 - 32i)}{1600} = 3.45 - 4.6i$$
+$$\begin{aligned} &\frac{230}{40} = 5.75, \\[4pt] &\frac{230}{24 + 32i} = \frac{230\,(24 - 32i)}{1600} = 3.45 - 4.6i \end{aligned}$$
 
 The second has the length $$\sqrt{3.45^2 + 4.6^2} = 5.75$$, as measured. The sum is $$9.2 - 4.6i$$, with the length 10.29. The meter is right. The two currents do not reach their peaks at the same moment.
 
@@ -90,7 +90,7 @@ $$\sinh^2u = \tfrac{169}{25} - 1 = \tfrac{144}{25}$$, so $$\sinh u = -\tfrac{12}
 
 $$\tanh u = \tfrac{-12/5}{13/5} = -\tfrac{12}{13}$$.
 
-$$\sinh 2u = 2\sinh u\cosh u = 2 \cdot \left(-\tfrac{12}{5}\right) \cdot \tfrac{13}{5} = -\tfrac{312}{25} = -12.48$$.
+$$\begin{aligned} \sinh 2u &= 2\sinh u\cosh u = 2 \cdot \left(-\tfrac{12}{5}\right) \cdot \tfrac{13}{5} \\[4pt] &= -\tfrac{312}{25} = -12.48 \end{aligned}$$
 
 For u use $$e^u = \cosh u + \sinh u = \tfrac{13}{5} - \tfrac{12}{5} = \tfrac15$$. So $$u = \ln\tfrac15 = -\ln 5 = -1.609$$.
 
@@ -114,7 +114,7 @@ For u use $$e^u = \cosh u + \sinh u = \tfrac{13}{5} - \tfrac{12}{5} = \tfrac15$$
 
 (a) The centre is the middle of the diagonal, $$\tfrac{10 + 6i}{2} = 5 + 3i$$. The arrow from the centre to the second peg is $$3 + 2i$$. A quarter turn makes $$i\,(3 + 2i) = -2 + 3i$$ of it. The other two corners are
 
-$$5 + 3i + (-2 + 3i) = 3 + 6i, \qquad 5 + 3i - (-2 + 3i) = 7$$
+$$\begin{aligned} &5 + 3i + (-2 + 3i) = 3 + 6i, \\[4pt] &5 + 3i - (-2 + 3i) = 7 \end{aligned}$$
 
 The side from $$2 + i$$ to $$3 + 6i$$ is $$1 + 5i$$, with the length $$\sqrt{26} = 5.10$$ metres.
 
@@ -243,7 +243,7 @@ $$x(t) = \text{Re}\left(1.2\,e^{(-0.0719 + 1.571i)\,t}\right)$$
 
 (a) $$\lvert z \rvert \leq \lvert z - (6 + 8i) \rvert$$. Square, with $$z = x + iy$$:
 
-$$\lvert z \rvert^2 \leq \lvert z \rvert^2 - 2\,(6x + 8y) + 100, \qquad\text{so}\qquad 6x + 8y \leq 50$$
+$$\begin{aligned} &\lvert z \rvert^2 \leq \lvert z \rvert^2 - 2\,(6x + 8y) + 100, \\[4pt] &\text{so}\quad 6x + 8y \leq 50 \end{aligned}$$
 
 That is a half-plane. Its border is the line through the middle $$3 + 4i$$, at a right angle to the line between the masts. For $$4 + 3i$$: $$24 + 24 = 48 \leq 50$$. It belongs to the mast at 0, but only just.
 
@@ -318,7 +318,7 @@ The first sentence is right, the second does not follow. No real zero means only
 
 Find the factors by completing a square with a term that can be taken back:
 
-$$x^4 + 4x^2 + 16 = (x^2 + 4)^2 - 4x^2 = (x^2 + 2x + 4)(x^2 - 2x + 4)$$
+$$\begin{aligned} &x^4 + 4x^2 + 16 = (x^2 + 4)^2 - 4x^2 \\[4pt] &\quad = (x^2 + 2x + 4)(x^2 - 2x + 4) \end{aligned}$$
 
 The zeros are $$-1 \pm \sqrt3\,i$$ and $$1 \pm \sqrt3\,i$$.
 
@@ -451,7 +451,7 @@ $$= s^4 + 0.8s^3 + 29.22s^2 + 7.424s + 100.61$$
 
 (a) $$\lvert z + w \rvert^2 + \lvert z - w \rvert^2 = 2\lvert z \rvert^2 + 2\lvert w \rvert^2$$, because the mixed terms cancel. So
 
-$$\lvert z - w \rvert^2 = 2 \cdot 9 + 2 \cdot 25 - 49 = 19, \qquad \lvert z - w \rvert = 4.36$$
+$$\begin{aligned} &\lvert z - w \rvert^2 = 2 \cdot 9 + 2 \cdot 25 - 49 = 19, \\[4pt] &\lvert z - w \rvert = 4.36 \end{aligned}$$
 
 (b) $$49 = 9 + 25 + 2 \cdot 3 \cdot 5\cos\varphi$$ gives $$\cos\varphi = \tfrac12$$, so 60°.
 
@@ -477,7 +477,7 @@ $$\lvert z - w \rvert^2 = 2 \cdot 9 + 2 \cdot 25 - 49 = 19, \qquad \lvert z - w 
 
 (a) $$\cos^4\theta = \tfrac{1}{16}\left(e^{i\theta} + e^{-i\theta}\right)^4$$. The binomial numbers are 1, 4, 6, 4, 1, and the speeds are 4, 2, 0, −2, −4:
 
-$$\cos^4\theta = \tfrac{1}{16}\left(2\cos 4\theta + 8\cos 2\theta + 6\right) = \tfrac38 + \tfrac12\cos 2\theta + \tfrac18\cos 4\theta$$
+$$\begin{aligned} \cos^4\theta &= \tfrac{1}{16}\left(2\cos 4\theta + 8\cos 2\theta + 6\right) \\[4pt] &= \tfrac38 + \tfrac12\cos 2\theta + \tfrac18\cos 4\theta \end{aligned}$$
 
 (b) Both cosines have the average 0. The average brightness is $$\tfrac38 = 0.375$$.
 

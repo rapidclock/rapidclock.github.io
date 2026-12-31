@@ -1,7 +1,7 @@
 ---
 title: "Graphs"
 description: "At three in the morning Ilse starts the only snow plough of a mountain village. There are eleven narrow streets, and for eleven winters Ilse has looked for a route that takes no street twice. There is none, and you can see it by standing at one crossing and counting on your fingers. In this lesson you throw a map away until only points and lines are left, and then find out what they know: when a round trip exists, what it costs when it does not, how few lines hold everything together, and when two drawings show the same thing. You embroider a window with as few threads as possible, dig out water pipes, rescue a radio plan that looks perfect, and read off from a formula how many rings a molecule has. In the paper you read what a neural network can see in a graph, and which two graphs look alike to it for ever."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

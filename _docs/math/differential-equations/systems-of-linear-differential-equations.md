@@ -1,7 +1,7 @@
 ---
 title: "Systems of Linear Differential Equations"
 description: "One injection puts a patient to sleep, and seven minutes later they wake up, with four fifths of the drug still in the body. Two stores that feed each other make one law with a matrix. You look for mixtures that keep their proportions, because each of them fades by itself, and you build every other start out of them. Then you find out why the third injection lasts more than five times as long as the first, when a hospital should milk its technetium cow, and how a hundred extra orders in a shop become three hundred in the factory although every eigenvalue says that things calm down. The paper asks how a computer should work out e to the power of a matrix, and finds that nineteen ways are all a little dubious."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

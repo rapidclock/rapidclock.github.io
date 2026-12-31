@@ -1,7 +1,7 @@
 ---
 title: "Cauchy's Integral Formula"
 description: "A wheel of cheese as heavy as a grown-up lies in a warm room, and nobody may drill a hole into it. How warm is it in the middle? Twelve thermometers on the rim are enough, and the answer is their plain mean. This lesson shows why: a function that has a slope everywhere is fixed inside a loop as soon as it is known on the loop. You find out which thermometer counts how much, how one can read off a slope from places far away, why a function with one slope has all of them, why the hottest place is always on the rim, and why every polynomial must have a root. With it you see through the ground from a drone, test the inside of a magnet from outside, and learn how to notice when a formula makes cheese hotter than the oven. Headphones that must hum somewhere else, a satellite with blurred eyes and a coal tip that smoulders follow. In the paper, a neural network with a memory of sixteen thousand steps looks at itself from a circle."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

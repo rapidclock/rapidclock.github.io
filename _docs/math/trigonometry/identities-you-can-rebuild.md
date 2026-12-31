@@ -1,7 +1,7 @@
 ---
 title: "Identities You Can Rebuild"
 description: "Two formulas that look different can say the same thing. A formula sheet lists dozens of trigonometric identities with signs that nobody remembers for long. Here they all come from one equation and a few pictures on the unit circle: the circle's own equation, three mirrors and three turns. You learn to rebuild any of them in seconds, to use them to change the form of an expression, to decide whether two formulas are the same, and to see what an identity does not give you."
-level: Beginner
+level: Intermediate
 time: 130 min
 math: true
 prereqs:
@@ -19,7 +19,7 @@ Lesson 6.6 used the declination of the Sun, δ. It is the angle of the Sun above
 
 and then, with n for the number of the day in the year, 1 for 1 January:
 
-$$\delta = 23.45° \sin\!\left(\frac{360°}{365}\,(n + 284)\right) = -23.45° \cos\!\left(\frac{360°}{365}\,(n + 10)\right)$$
+$$\begin{aligned} \delta &= 23.45° \sin\!\left(\frac{360°}{365}\,(n + 284)\right) \\[4pt] &= -23.45° \cos\!\left(\frac{360°}{365}\,(n + 10)\right) \end{aligned}$$
 
 The page writes the full turn as 2π. Here it is 360°, and nothing else is changed. The page credits the formula to a paper by P. I. Cooper from 1969, by way of a standard textbook of solar engineering.
 
@@ -104,7 +104,7 @@ The cosine is an even function, and the sine is an odd one. The tangent, a sine 
 
 **The mirror in the y-axis: θ becomes 180° − θ.** The image is $$(-x, y)$$. It is the point that you reach by turning θ backwards from the direction of 180°.
 
-$$\sin(180° - \theta) = \sin\theta \qquad\qquad \cos(180° - \theta) = -\cos\theta$$
+$$\begin{aligned} &\sin(180° - \theta) = \sin\theta \\[4pt] &\cos(180° - \theta) = -\cos\theta \end{aligned}$$
 
 **The mirror in the diagonal y = x: θ becomes 90° − θ.** The image is $$(y, x)$$. This mirror swaps the two axes. So an angle that was counted from the x-axis towards the y-axis is afterwards counted from the y-axis towards the x-axis.
 
@@ -130,17 +130,17 @@ Now turn the point round the centre.
 
 **Half a turn: θ becomes θ + 180°.** The point goes to the opposite side of the circle, to $$(-x, -y)$$.
 
-$$\sin(\theta + 180°) = -\sin\theta \qquad\qquad \cos(\theta + 180°) = -\cos\theta$$
+$$\begin{aligned} &\sin(\theta + 180°) = -\sin\theta \\[4pt] &\cos(\theta + 180°) = -\cos\theta \end{aligned}$$
 
 The two minus signs cancel in the quotient, so $$\tan(\theta + 180°) = \tan\theta$$. That is the period of the tangent from lesson 6.5. Half a turn backwards, θ − 180°, ends at the same point, because the two differ by a full turn.
 
 **A quarter turn: θ becomes θ + 90°.** Think of the right triangle under the point, with the side x along the x-axis and the side y standing up. Turn it by 90° round the centre. The side that lay along the x-axis now stands up along the y-axis, so the new height is the old x. The side that stood up now lies along the negative x-axis, so the new x is the old y with a minus sign. The point goes to $$(-y, x)$$.
 
-$$\cos(\theta + 90°) = -\sin\theta \qquad\qquad \sin(\theta + 90°) = \cos\theta$$
+$$\begin{aligned} &\cos(\theta + 90°) = -\sin\theta \\[4pt] &\sin(\theta + 90°) = \cos\theta \end{aligned}$$
 
 **A quarter turn back: θ becomes θ − 90°.** The same triangle turned the other way gives $$(y, -x)$$.
 
-$$\cos(\theta - 90°) = \sin\theta \qquad\qquad \sin(\theta - 90°) = -\cos\theta$$
+$$\begin{aligned} &\cos(\theta - 90°) = \sin\theta \\[4pt] &\sin(\theta - 90°) = -\cos\theta \end{aligned}$$
 
 {% include figure.html name="idn-turns" caption="The point of 35° turned by a quarter turn and by half a turn. The triangle under the point is carried along. After a quarter turn its two short sides have changed places." %}
 
@@ -191,7 +191,7 @@ A full turn changes nothing in a sine. The left side is $$23.45° \sin\!\left(\t
 
 **The right side.** By Step 4, $$\sin(x - 90°) = -\cos x$$. So a minus cosine is a sine a quarter of a turn late. A quarter of a turn is a quarter of the year, $$\tfrac{365}{4} = 91.25$$ days:
 
-$$\begin{aligned} -\cos\!\left(\frac{360°}{365}\,(n + 10)\right) &= \sin\!\left(\frac{360°}{365}\,(n + 10) - 90°\right) \\[6pt] &= \sin\!\left(\frac{360°}{365}\,(n - 81.25)\right) \end{aligned}$$
+$$\begin{aligned} &-\cos\!\left(\frac{360°}{365}\,(n + 10)\right) \\[4pt] &\quad = \sin\!\left(\frac{360°}{365}\,(n + 10) - 90°\right) \\[4pt] &\quad = \sin\!\left(\frac{360°}{365}\,(n - 81.25)\right) \end{aligned}$$
 
 The right side is $$23.45° \sin\!\left(\tfrac{360°}{365}(n - 81.25)\right)$$.
 
@@ -210,9 +210,9 @@ Most of the work with identities is of one kind: an expression is given, and ano
 
 Two short ones.
 
-$$(\sin\theta + \cos\theta)^2 = \sin^2\theta + 2\sin\theta\cos\theta + \cos^2\theta = 1 + 2\sin\theta\cos\theta$$
+$$\begin{aligned} (\sin\theta + \cos\theta)^2 &= \sin^2\theta + 2\sin\theta\cos\theta \\[4pt] &\quad {} + \cos^2\theta \\[4pt] &= 1 + 2\sin\theta\cos\theta \end{aligned}$$
 
-$$\sec\theta - \cos\theta = \frac{1}{\cos\theta} - \frac{\cos^2\theta}{\cos\theta} = \frac{1 - \cos^2\theta}{\cos\theta} = \frac{\sin^2\theta}{\cos\theta} = \sin\theta\tan\theta$$
+$$\begin{aligned} \sec\theta - \cos\theta &= \frac{1}{\cos\theta} - \frac{\cos^2\theta}{\cos\theta} \\[4pt] &\quad = \frac{1 - \cos^2\theta}{\cos\theta} \\[4pt] &= \frac{\sin^2\theta}{\cos\theta} = \sin\theta\tan\theta \end{aligned}$$
 
 When the task is to show that two given expressions are equal, there is a rule of the game. **Work on one side until it turns into the other, or work on each side by itself until the two meet.** Do not write the claim down and then do the same thing to both of its sides. The reason is a matter of logic. From a false statement you can reach a true one: square both sides of $$-1 = 1$$, and you get $$1 = 1$$. So arriving at something true proves nothing about the place where you started.
 
@@ -296,7 +296,7 @@ for every angle at which both sides have a value. Then work out both sides for �
 
 **Work.**
 
-$$\begin{aligned} \frac{1 - \cos\theta}{\sin\theta} &= \frac{(1 - \cos\theta)(1 + \cos\theta)}{\sin\theta\,(1 + \cos\theta)} = \frac{1 - \cos^2\theta}{\sin\theta\,(1 + \cos\theta)} \\[6pt] &= \frac{\sin^2\theta}{\sin\theta\,(1 + \cos\theta)} = \frac{\sin\theta}{1 + \cos\theta} \end{aligned}$$
+$$\begin{aligned} \frac{1 - \cos\theta}{\sin\theta} &= \frac{(1 - \cos\theta)(1 + \cos\theta)}{\sin\theta\,(1 + \cos\theta)} \\[4pt] &= \frac{1 - \cos^2\theta}{\sin\theta\,(1 + \cos\theta)} \\[4pt] &= \frac{\sin^2\theta}{\sin\theta\,(1 + \cos\theta)} = \frac{\sin\theta}{1 + \cos\theta} \end{aligned}$$
 
 Two steps need a condition. Multiplying the top and the bottom by $$1 + \cos\theta$$ is allowed where that is not 0. Cancelling $$\sin\theta$$ is allowed where that is not 0.
 
@@ -311,7 +311,7 @@ Your move: at which angles does each side have no value? Then work out both side
 
 **The numbers.**
 
-$$\text{left: } \frac{1 - 0.9999999998}{0.00001745329252} = \frac{0.0000000002}{0.00001745329252} = 1.146 \cdot 10^{-5}$$
+$$\begin{aligned} &\text{left: } \frac{1 - 0.9999999998}{0.00001745329252} \\[4pt] &\quad = \frac{0.0000000002}{0.00001745329252} = 1.146 \cdot 10^{-5} \end{aligned}$$
 
 $$\text{right: } \frac{0.00001745329252}{1.9999999998} = 8.727 \cdot 10^{-6}$$
 
@@ -480,7 +480,7 @@ $$(\sin^2\theta - \cos^2\theta)(\sin^2\theta + \cos^2\theta) = \sin^2\theta - \c
 
 (e) Multiply the top and the bottom of the fraction by $$1 + \sin\theta$$:
 
-$$\frac{\cos\theta\,(1 + \sin\theta)}{1 - \sin^2\theta} = \frac{\cos\theta\,(1 + \sin\theta)}{\cos^2\theta} = \frac{1 + \sin\theta}{\cos\theta} = \sec\theta + \tan\theta$$
+$$\begin{aligned} \frac{\cos\theta\,(1 + \sin\theta)}{1 - \sin^2\theta} &= \frac{\cos\theta\,(1 + \sin\theta)}{\cos^2\theta} \\[4pt] &= \frac{1 + \sin\theta}{\cos\theta} \\[4pt] &= \sec\theta + \tan\theta \end{aligned}$$
 
 Take $$\tan\theta$$ away, and $$\sec\theta$$ is left.
 
@@ -537,11 +537,11 @@ $$\begin{aligned} \tan\theta + \cot\theta &= \frac{\sin\theta}{\cos\theta} + \fr
 
 (b) A common denominator, which is a difference of squares:
 
-$$\frac{(1 + \sin\theta) + (1 - \sin\theta)}{(1 - \sin\theta)(1 + \sin\theta)} = \frac{2}{1 - \sin^2\theta} = \frac{2}{\cos^2\theta} = 2\sec^2\theta$$
+$$\begin{aligned} &\frac{(1 + \sin\theta) + (1 - \sin\theta)}{(1 - \sin\theta)(1 + \sin\theta)} = \frac{2}{1 - \sin^2\theta} \\[4pt] &\quad = \frac{2}{\cos^2\theta} = 2\sec^2\theta \end{aligned}$$
 
 (c) The bottom is $$\sec^2\theta$$, and dividing by it is multiplying by $$\cos^2\theta$$:
 
-$$\begin{aligned} \frac{1 - \tan^2\theta}{1 + \tan^2\theta} &= (1 - \tan^2\theta)\cos^2\theta \\[4pt] &= \cos^2\theta - \frac{\sin^2\theta}{\cos^2\theta}\cos^2\theta = \cos^2\theta - \sin^2\theta \end{aligned}$$
+$$\begin{aligned} \frac{1 - \tan^2\theta}{1 + \tan^2\theta} &= (1 - \tan^2\theta)\cos^2\theta \\[4pt] &= \cos^2\theta - \frac{\sin^2\theta}{\cos^2\theta}\cos^2\theta \\[4pt] &= \cos^2\theta - \sin^2\theta \end{aligned}$$
 
 **Check.** At 40°: (a) $$0.8391 + 1.1918 = 2.031$$ and $$1.3054 \cdot 1.5557 = 2.031$$. (b) Both sides are 3.408. (c) Both sides are 0.1736.
 
@@ -615,7 +615,7 @@ $$x(\theta) = r\cos\theta + \sqrt{l^2 - r^2\sin^2\theta}$$
 
 (d) Set $$x = 140$$ and bring the first term over: $$140 - 40\cos\theta = \sqrt{19{,}600 - 1{,}600\sin^2\theta}$$. Both sides are positive, so squaring loses nothing here. Replace $$\sin^2\theta$$ by $$1 - \cos^2\theta$$ on the right:
 
-$$19{,}600 - 11{,}200\cos\theta + 1{,}600\cos^2\theta = 18{,}000 + 1{,}600\cos^2\theta$$
+$$\begin{aligned} &19{,}600 - 11{,}200\cos\theta + 1{,}600\cos^2\theta \\[4pt] &\quad = 18{,}000 + 1{,}600\cos^2\theta \end{aligned}$$
 
 The squares cancel, and $$11{,}200\cos\theta = 1{,}600$$. So $$\cos\theta = \tfrac{1}{7}$$, and $$\theta = \arccos\tfrac{1}{7} = 81.79°$$. On the way back it is −81.79°, by (c).
 
@@ -640,7 +640,7 @@ The squares cancel, and $$11{,}200\cos\theta = 1{,}600$$. So $$\cos\theta = \tfr
 
 (b) Put the two definitions in:
 
-$$P^2 + Q^2 = S^2\cos^2\varphi + S^2\sin^2\varphi = S^2(\cos^2\varphi + \sin^2\varphi) = S^2$$
+$$\begin{aligned} P^2 + Q^2 &= S^2\cos^2\varphi + S^2\sin^2\varphi \\[4pt] &= S^2(\cos^2\varphi + \sin^2\varphi) \\[4pt] &= S^2 \end{aligned}$$
 
 It is the Pythagorean identity, multiplied by S².
 

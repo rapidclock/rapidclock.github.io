@@ -2,7 +2,7 @@
 title: "Stage 6 Mixed Practice"
 description: "Twenty-four problems from the whole stage on trigonometry, in no order and without labels, each with a complete solution. You practise seeing what a question holds: a right triangle or some other triangle, one angle or a whole family of them, a wave, an arrow, a curve with a clock, or an angle so small that the sine is the angle."
 kind: practice
-level: Beginner
+level: Intermediate
 time: 3 h
 math: true
 prereqs:
@@ -215,7 +215,7 @@ At noon the Sun stands in the south, 35° above the horizon. Work in the upright
 
 (b) The arrow **n** leans 20° from straight up towards the south: $$\mathbf{n} = (\sin 20°,\; \cos 20°) = (0.3420,\; 0.9397)$$.
 
-$$\mathbf{n} \cdot \mathbf{s} = 0.3420 \cdot 0.8192 + 0.9397 \cdot 0.5736 = 0.2802 + 0.5390 = 0.8192$$
+$$\begin{aligned} \mathbf{n} \cdot \mathbf{s} &= 0.3420 \cdot 0.8192 + 0.9397 \cdot 0.5736 \\[4pt] &= 0.2802 + 0.5390 \\[4pt] &= 0.8192 \end{aligned}$$
 
 (c) The full power needs **n** = **s**. Then **n** leans $$90° - 35° = 55°$$ from straight up, so the tilt is 55°. A flat panel has **n** = (0, 1) and gets $$\sin 35° = 0.574$$.
 
@@ -241,11 +241,11 @@ $$\mathbf{n} \cdot \mathbf{s} = 0.3420 \cdot 0.8192 + 0.9397 \cdot 0.5736 = 0.28
 
 (a) A product of a sine and a cosine is half the sum of two sines, of the sum and of the difference of the angles:
 
-$$\sin 37.5° \cdot \cos 7.5° = \tfrac{1}{2}\left(\sin 45° + \sin 30°\right) = \frac{\sqrt{2} + 1}{4}$$
+$$\begin{aligned} \sin 37.5° \cdot \cos 7.5° &= \tfrac{1}{2}\left(\sin 45° + \sin 30°\right) \\[4pt] &= \frac{\sqrt{2} + 1}{4} \end{aligned}$$
 
 (b) A sum of two cosines is twice the product of two cosines, of half the sum and of half the difference:
 
-$$\cos 105° + \cos 15° = 2\,\cos 60°\,\cos 45° = 2 \cdot \tfrac{1}{2} \cdot \tfrac{\sqrt{2}}{2} = \frac{\sqrt{2}}{2}$$
+$$\begin{aligned} \cos 105° + \cos 15° &= 2\,\cos 60°\,\cos 45° \\[4pt] &= 2 \cdot \tfrac{1}{2} \cdot \tfrac{\sqrt{2}}{2} \\[4pt] &= \frac{\sqrt{2}}{2} \end{aligned}$$
 
 (c) This is $$\cos 2x$$ for x = 15°: $$\cos 30° = \tfrac{\sqrt{3}}{2}$$.
 
@@ -403,7 +403,7 @@ So $$R = \sqrt{33.21} = 5.76$$ mPa.
 
 (b) Write the sum with a sine part and a cosine part. The second wave is $$3\,\sin(x - 70°) = 3\cos 70° \cdot \sin x - 3\sin 70° \cdot \cos x$$, so the sum is
 
-$$(4 + 1.0261)\,\sin x - 2.8191\,\cos x = 5.0261\,\sin x - 2.8191\,\cos x$$
+$$\begin{aligned} &(4 + 1.0261)\,\sin x - 2.8191\,\cos x \\[4pt] &\quad = 5.0261\,\sin x - 2.8191\,\cos x \end{aligned}$$
 
 The lag φ of the sum has $$\tan\varphi = \tfrac{2.8191}{5.0261} = 0.5609$$, so φ = 29.3°.
 
@@ -496,13 +496,13 @@ Test with x = 30° and x = 120°:
 
 (a) True. A difference of two squares:
 
-$$\sin^4 x - \cos^4 x = (\sin^2 x - \cos^2 x)(\sin^2 x + \cos^2 x) = \sin^2 x - \cos^2 x$$
+$$\begin{aligned} &\sin^4 x - \cos^4 x \\[4pt] &\quad = (\sin^2 x - \cos^2 x)(\sin^2 x + \cos^2 x) \\[4pt] &\quad = \sin^2 x - \cos^2 x \end{aligned}$$
 
 The second bracket is 1. And $$\sin^2 x = 1 - \cos^2 x$$ turns what is left into $$1 - 2\cos^2 x$$.
 
 (b) True, wherever both sides have a value. Put the two fractions on one denominator:
 
-$$\frac{\sin x}{\cos x} + \frac{\cos x}{\sin x} = \frac{\sin^2 x + \cos^2 x}{\sin x\,\cos x} = \frac{1}{\sin x\,\cos x} = \frac{2}{2\,\sin x\,\cos x} = \frac{2}{\sin 2x}$$
+$$\begin{aligned} \frac{\sin x}{\cos x} + \frac{\cos x}{\sin x} &= \frac{\sin^2 x + \cos^2 x}{\sin x\,\cos x} \\[4pt] &= \frac{1}{\sin x\,\cos x} \\[4pt] &= \frac{2}{2\,\sin x\,\cos x} = \frac{2}{\sin 2x} \end{aligned}$$
 
 (c) False. It fails at 30°. What is true is $$\sin 2x = 2\,\sin x\,\cos x$$. A function is not a factor that can be pulled through a bracket.
 
@@ -627,7 +627,7 @@ That is a parabola on its side. Its vertex is at (1, 0), and it opens to the lef
 
 (b) The cosine of an obtuse angle is negative: $$\cos 130° = -0.6428$$. The value 0.6428 is the cosine of 50°. With the right sign the last term is added:
 
-$$c^2 = 6400 + 3600 + 9600 \cdot 0.6428 = 10\,000 + 6171 = 16\,171$$
+$$\begin{aligned} c^2 &= 6400 + 3600 + 9600 \cdot 0.6428 \\[4pt] &= 10\,000 + 6171 \\[4pt] &= 16\,171 \end{aligned}$$
 
 So $$c = \sqrt{16\,171} = 127.2$$ m.
 
@@ -653,7 +653,7 @@ So $$c = \sqrt{16\,171} = 127.2$$ m.
 
 (a) The angle grows by $$\tfrac{360°}{20} = 18°$$ each second. After 7 s it is 126°. The child is at
 
-$$\begin{aligned} (6 \cdot \cos 126°,\; 6 \cdot \sin 126°) &= (6 \cdot (-0.5878),\; 6 \cdot 0.8090) \\[4pt] &= (-3.53,\; 4.85) \end{aligned}$$
+$$\begin{aligned} &(6 \cdot \cos 126°,\; 6 \cdot \sin 126°) \\[4pt] &\quad = (6 \cdot (-0.5878),\; 6 \cdot 0.8090) \\[4pt] &\quad = (-3.53,\; 4.85) \end{aligned}$$
 
 (b) With coordinates: $$\sqrt{(10 + 3.527)^2 + 4.854^2} = \sqrt{182.98 + 23.56} = \sqrt{206.54} = 14.37$$ m.
 
@@ -717,7 +717,7 @@ $$\tan A + \tan B + \tan C = \tan A \cdot \tan B \cdot \tan C$$
 
 (a) $$\tan 45° = 1$$ and $$\tan 60° = \sqrt{3}$$. For 75°:
 
-$$\tan 75° = \tan(45° + 30°) = \frac{1 + \tfrac{1}{\sqrt{3}}}{1 - \tfrac{1}{\sqrt{3}}} = \frac{\sqrt{3} + 1}{\sqrt{3} - 1} = \frac{(\sqrt{3} + 1)^2}{2} = 2 + \sqrt{3}$$
+$$\begin{aligned} \tan 75° &= \tan(45° + 30°) = \frac{1 + \tfrac{1}{\sqrt{3}}}{1 - \tfrac{1}{\sqrt{3}}} \\[4pt] &= \frac{\sqrt{3} + 1}{\sqrt{3} - 1} = \frac{(\sqrt{3} + 1)^2}{2} = 2 + \sqrt{3} \end{aligned}$$
 
 The sum is $$1 + \sqrt{3} + 2 + \sqrt{3} = 3 + 2\sqrt{3}$$. The product is $$\sqrt{3}\,(2 + \sqrt{3}) = 2\sqrt{3} + 3$$. They are equal.
 
@@ -725,7 +725,7 @@ The sum is $$1 + \sqrt{3} + 2 + \sqrt{3} = 3 + 2\sqrt{3}$$. The product is $$\sq
 
 (c) Since $$C = 180° - (A + B)$$ and the tangent has the period 180°,
 
-$$\tan C = \tan(-(A + B)) = -\tan(A + B) = -\frac{\tan A + \tan B}{1 - \tan A\,\tan B}$$
+$$\begin{aligned} \tan C &= \tan(-(A + B)) \\[4pt] &= -\tan(A + B) \\[4pt] &= -\frac{\tan A + \tan B}{1 - \tan A\,\tan B} \end{aligned}$$
 
 Multiply by the bottom:
 

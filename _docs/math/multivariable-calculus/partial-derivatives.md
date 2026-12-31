@@ -1,7 +1,7 @@
 ---
 title: "Partial Derivatives"
 description: "A grower has one euro left. More light for the tomatoes, or more carbon dioxide? You learn to change one letter while the others wait, to say what the rate means and what it does not, and to measure whether two causes help or hinder each other. With that you compare a warmer jumper with a thicker wall, find out how two people get different answers to the same question about a tank, and follow the summer down into a cellar where it arrives at Christmas. In the paper two economists make a bet that cannot lose for a moment."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:
@@ -353,7 +353,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 **Check.** (c) at (3, 1): $$f_{x}$$ = 1/16 = 0.0625. The slice gives 3.01/4.01 − 3/4 = 0.000623, for a step of 0.01.
 
-**Answer:** (a) 8xy and 4x² − 6y. (b) y e^(xy) and x e^(xy). (c) y/(x + y)² and −x/(x + y)². (d) x/√(x² + y²) and y/√(x² + y²). (e) y x^(y−1) and xʸ ln x.
+**Answer:** (a) 8xy and 4x² − 6y. (b) y $$e^{xy}$$ and x $$e^{xy}$$. (c) y/(x + y)² and −x/(x + y)². (d) x/√(x² + y²) and y/√(x² + y²). (e) y $$x^{y-1}$$ and xʸ ln x.
 
 </details>
 

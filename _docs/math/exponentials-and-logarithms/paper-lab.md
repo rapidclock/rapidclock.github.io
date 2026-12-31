@@ -69,7 +69,7 @@ For example $$2^{4.2} = 16 \times 2^{0.2} \approx 16 \times 1.149 \approx 18.4$$
 
 (c) The height is the logarithm to base 2, and a calculator reaches it through $$\log_2 x = \frac{\ln x}{\ln 2}$$.
 
-$$\log_2 50 = \frac{3.912}{0.6931} \approx 5.64 \qquad \log_2 1000 \approx 9.97 \qquad \log_2 65{,}000 \approx 15.99$$
+$$\begin{aligned} &\log_2 50 = \frac{3.912}{0.6931} \approx 5.64 \\[4pt] &\log_2 1000 \approx 9.97 \\[4pt] &\log_2 65{,}000 \approx 15.99 \end{aligned}$$
 
 (d) The height on a plain axis is in proportion to the number: $$\frac{64}{65{,}536} \times 16 \text{ cm} \approx 0.016$$ cm, which is 0.16 mm. That is thinner than the printed line. All five measured points would lie on the bottom of the frame, and the figure would show nothing but the forecast.
 
@@ -180,7 +180,7 @@ The yield is the share of the circuits made that work. A larger circuit has more
 
 (a) Inversely proportional means cost $$\propto n^{-1}$$, a power law with the exponent −1. On log-log paper with equal decades that is a straight line with the slope −1: it falls one decade for every decade to the right. Between the two points,
 
-$$\text{slope} = \frac{\log 350 - \log 1100}{\log 10 - \log 3} = \frac{2.544 - 3.041}{1 - 0.477} = \frac{-0.497}{0.523} \approx -0.95$$
+$$\begin{aligned} &\text{slope} = \frac{\log 350 - \log 1100}{\log 10 - \log 3} \\[4pt] &\quad = \frac{2.544 - 3.041}{1 - 0.477} = \frac{-0.497}{0.523} \approx -0.95 \end{aligned}$$
 
 That is "nearly" −1. Further right the curve bends away from the line, flattens and turns up.
 
@@ -198,7 +198,7 @@ The costs are read between the marks of a log axis, as in Step 2 of lesson 4.7. 
 
 (d) A whole circuit costs the number of components times the cost of one.
 
-$$1965: \quad 50 \times 600 = 30{,}000 \qquad\qquad 1970: \quad 1000 \times 32 = 32{,}000$$
+$$\begin{aligned} &1965: \quad 50 \times 600 = 30{,}000 \\[4pt] &1970: \quad 1000 \times 32 = 32{,}000 \end{aligned}$$
 
 The two are nearly equal. By the figure, the circuit that is cheapest per component costs about the same in 1970 as in 1965 and holds twenty times as much. That is the argument of the article in one line.
 
@@ -272,7 +272,7 @@ A doubling time that is 16% longer gives less than half as many. A doubling time
 
 (d) From 2,300 to 16 thousand million is a factor of $$\frac{1.6 \times 10^{10}}{2300} \approx 6.96 \times 10^6$$.
 
-$$\log_2 \left(6.96 \times 10^6\right) = \frac{\ln \left(6.96 \times 10^6\right)}{\ln 2} = \frac{15.76}{0.6931} \approx 22.7$$
+$$\begin{aligned} \log_2 \left(6.96 \times 10^6\right) &= \frac{\ln \left(6.96 \times 10^6\right)}{\ln 2} \\[4pt] &= \frac{15.76}{0.6931} \\[4pt] &\approx 22.7 \end{aligned}$$
 
 That many doublings took the 49 years from 1971 to 2020.
 
@@ -321,7 +321,7 @@ So the Internet of December 1998 was, on this map, 4,389 networks with 8,256 con
 
 (a) Every edge has two ends, and each end is counted in the outdegree of one node. The outdegrees of all nodes add up to 2E, and the average is that sum divided by N.
 
-$$\frac{2 \times 5156}{3015} \approx 3.420 \qquad \frac{2 \times 6432}{3530} \approx 3.644 \qquad \frac{2 \times 8256}{4389} \approx 3.762$$
+$$\begin{aligned} &\frac{2 \times 5156}{3015} \approx 3.420 \\[4pt] &\frac{2 \times 6432}{3530} \approx 3.644 \\[4pt] &\frac{2 \times 8256}{4389} \approx 3.762 \end{aligned}$$
 
 The first and the third agree with the table. The second rounds to 3.64, and the paper prints 3.65. The difference is in the last digit and changes nothing, but it is the first sign that the tables of this paper want checking.
 
@@ -329,7 +329,7 @@ The first and the third agree with the table. The second rounds to 3.64, and the
 
 (c) Exponential: the monthly factor b satisfies $$b^{13} = 1.456$$.
 
-$$b = 1.456^{1/13} = e^{\ln 1.456 / 13} = e^{0.3755 / 13} = e^{0.02888} \approx 1.0293$$
+$$\begin{aligned} b &= 1.456^{1/13} = e^{\ln 1.456 / 13} = e^{0.3755 / 13} \\[4pt] &= e^{0.02888} \approx 1.0293 \end{aligned}$$
 
 That is 2.9% a month. The doubling time is $$\frac{\ln 2}{0.02888} \approx 24$$ months. Linear: $$4389 - 3015 = 1374$$ nodes in 13 months are about 105.7 nodes a month.
 
@@ -458,7 +458,7 @@ and the paper gives the correlation coefficient of this fit as 0.968. The counts
 
 (b) Doubling d multiplies the count by $$2^{-2.203} \approx \frac{1}{4.60}$$: the count falls to less than a quarter.
 
-$$f_2 = \frac{3341}{4.60} \approx 726 \qquad f_3 = 3341 \times 3^{-2.203} = \frac{3341}{11.25} \approx 297$$
+$$\begin{aligned} &f_2 = \frac{3341}{4.60} \approx 726 \\[4pt] &f_3 = 3341 \times 3^{-2.203} = \frac{3341}{11.25} \approx 297 \end{aligned}$$
 
 (c) Outdegrees are whole numbers, so "less than 3.76" means 1, 2 or 3. And 85% of 4,389 nodes are about 3,731 nodes. The line puts
 
@@ -535,7 +535,7 @@ This is the paper's Definition 4.
 
 (c) $$N^2 = 4389^2 = 19{,}263{,}321$$ and $$N + 2E = 4389 + 16{,}512 = 20{,}901$$. The quotient is about 921.6.
 
-$$h = 921.6^{1/4.71} = e^{\ln 921.6 / 4.71} = e^{6.826 / 4.71} = e^{1.449} \approx 4.26$$
+$$\begin{aligned} h &= 921.6^{1/4.71} = e^{\ln 921.6 / 4.71} = e^{6.826 / 4.71} \\[4pt] &= e^{1.449} \approx 4.26 \end{aligned}$$
 
 The paper's Table 4 prints 4.26 for this graph.
 
@@ -618,7 +618,7 @@ The diameter moves from 4.42 to 4.40, by about 0.6%. The 400 edges raise $$N + 2
 
 In Table 5 the nodes grow by the factor 1.45 every year. The edges grow by
 
-$$\frac{13{,}576}{8256} \approx 1.64 \qquad \frac{19{,}996}{13{,}576} \approx 1.47 \qquad \frac{29{,}421}{19{,}996} \approx 1.47$$
+$$\begin{aligned} &\frac{13{,}576}{8256} \approx 1.64 \\[4pt] &\frac{19{,}996}{13{,}576} \approx 1.47 \\[4pt] &\frac{29{,}421}{19{,}996} \approx 1.47 \end{aligned}$$
 
 The first step is much larger than the others. It is not growth. The 8,256 is measured and the 13,576 is the lemma's, so the first step contains the lemma's error of 11.5% on top of one year of growth: $$1.47 \times 1.115 \approx 1.64$$. A series that begins with a measured value and continues with values from a formula has a seam after its first entry.
 
@@ -663,7 +663,7 @@ The real values are not printed.
 
 (c) From $$\frac{p - r}{r} = \text{error}$$ follows $$r = \frac{p}{1 + \text{error}}$$.
 
-$$\frac{3.76}{1.02} \approx 3.69 \qquad \frac{137.3}{0.34} \approx 404 \qquad \frac{991.2}{0.53} \approx 1870 \qquad \frac{4015}{1.17} \approx 3432$$
+$$\begin{aligned} &\frac{3.76}{1.02} \approx 3.69 \\[4pt] &\frac{137.3}{0.34} \approx 404 \\[4pt] &\frac{991.2}{0.53} \approx 1870 \\[4pt] &\frac{4015}{1.17} \approx 3432 \end{aligned}$$
 
 Within 4 hops a node reaches about 3,432 of the 4,389 nodes on average, which is 78%. That agrees with the paper's "approximately 80%", so the reconstruction is sound at 4 hops. The first value is a warning. Within one hop a node reaches its neighbours and nothing else, so by problem 13(a) the real value at 1 hop is $$\frac{2E}{N} \approx 3.76$$ and not 3.69, and the error should be 0 and not 0.02. The real values behind the table do not fit N and E exactly, and nobody can say from the print why.
 
@@ -714,7 +714,7 @@ $$h = \left(\frac{4390}{4.762}\right)^{1/4.86} = e^{\ln 921.9 / 4.86} = e^{1.404
 
 That is the effective diameter of problem 13 again. The exponential estimate reaches it where $$3.762 \times 2.762^{\,h-1} = 4389$$:
 
-$$h - 1 = \frac{\ln (4389 / 3.762)}{\ln 2.762} = \frac{7.062}{1.016} \approx 6.95 \qquad\text{so}\qquad h \approx 7.95$$
+$$\begin{aligned} &h - 1 = \frac{\ln (4389 / 3.762)}{\ln 2.762} = \frac{7.062}{1.016} \approx 6.95 \\[4pt] &\text{so}\quad h \approx 7.95 \end{aligned}$$
 
 (d) The crossing lies at 13 to 14 hops. The graph ends at 10 hops, and almost all of it is reached within 4 or 5. Both formulas stop meaning anything once they pass 4,389 nodes, the power law after 4 hops and the exponential after 8. The exponential does win in the end, but the end is outside the graph. For the range that exists, from 1 to about 4 hops, the power law is the larger and the nearer to the truth. Which function grows faster in the long run is a fact about the functions. Which one is larger where the data are is a fact about the constants and the range, and it has to be computed.
 

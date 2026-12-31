@@ -1,7 +1,7 @@
 ---
 title: "Divergence, Curl and the Laplacian"
 description: "Two hundred floats are spread over a piece of sea as large as a city. A week later more than half of them lie together on the area of a small field. How can water gather things, if water itself cannot be squeezed? The answer is in three numbers that every field has at every place. One says how fast a small patch grows, one says how fast a cork turns, and one says how much higher the neighbours are. In this lesson you build all three with four floats and a cork. You find a thunderstorm with four weather stations, repair a dead sensor, and learn why tea leaves gather in the middle of the cup. The paper is the one that brought smoke to computer games."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

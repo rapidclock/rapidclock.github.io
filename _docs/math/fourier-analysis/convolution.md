@@ -1,7 +1,7 @@
 ---
 title: "Convolution"
 description: "In 2010 somebody bursts a balloon under the great dome of Hagia Sophia. A year later a choir sings in a studio in California, and it sounds as if they stood under that dome. How can one bang know what a building does to a song? Here you learn the calculation behind it, first with three numbers on two strips of paper, then with functions. It is the long multiplication of primary school without the carrying, and for waves it becomes an ordinary product. You find out why chant had to be slow, why a mean over eleven days turns a weekly rhythm upside down, why the spots of light under a tree are round, how many beds a ward needs on a Friday, and why a blurred number plate cannot simply be made sharp by a division. In the paper a neural network learns this calculation wave by wave, and you find its true size by counting."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

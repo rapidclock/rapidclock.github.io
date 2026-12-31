@@ -1,7 +1,7 @@
 ---
 title: "Rules of the Transform"
 description: "Quinn finds a tape in the attic. A grandparent tells stories and plays the piano on it, too fast and too high, and nobody knows by how much. But under the voice there is a hum that should be at 50 hertz and is at 61. Here you learn what happens to the waves when something is played later, faster, backwards or louder, when it is multiplied by a swing, or when you take its slope. Six short rules replace nearly every integral. Then comes the question that the last lesson left open: how short and how pure can a tone be at the same time? You choose the slice that a hospital scanner shows, hear what a bat can hear, bring back a voice that somebody has turned upside down, wake a buoy that dreams of waves, and prove why an atom does not fall together. In the paper Dennis Gabor counts how much can be said in a second, and one of his own pictures refutes one of his sentences."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

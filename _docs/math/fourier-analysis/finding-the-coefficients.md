@@ -1,7 +1,7 @@
 ---
 title: "Finding the Coefficients"
 description: "A shaft measures 40.00 millimetres in every direction, and it does not go into a hole of 40.05. Twelve readings of a gauge look like nonsense, until you multiply them by a wave and take the mean. Then one number after the other falls out: how far the shaft stood beside the middle, how oval it is, and that it has three lobes that no caliper can see. In this lesson you learn to take any curve apart into its waves. You learn why the others do not disturb, why each number is the best one possible, how to go on when only half of a curve is given, and why no heat gets lost, which settles the sum 1 + ¼ + 1/9 + … for good. Then you calculate how a tilted lake swings back, which errors a V-shaped block cannot feel, why a city's bicycles seem to change their habits, and how a garage door sees its own lamp in bright sunlight. The paper explains why neural networks learn slow waves first, and what helps."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

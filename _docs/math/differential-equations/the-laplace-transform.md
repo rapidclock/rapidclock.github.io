@@ -1,7 +1,7 @@
 ---
 title: "The Laplace Transform"
 description: "One cloudburst over a valley has been measured. What will a storm of three days do? Adding up thousands of late answers is hard work, until every drop of water gets a weight that fades with time. Then the hard sum becomes one multiplication, and a differential equation becomes algebra. You learn to turn an equation into a fraction and back, to read from the zeros of its bottom how a thing will move, and to see at once when a clever controller will tear itself to pieces. The paper finds a way to know how fast a signal gets through a chain of parts without solving anything."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

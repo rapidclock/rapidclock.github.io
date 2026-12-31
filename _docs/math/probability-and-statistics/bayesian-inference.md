@@ -1,7 +1,7 @@
 ---
 title: "Bayesian Inference"
 description: "One guest house has five happy guests out of five, another 180 out of 200. Where do you sleep tonight? You turn data into something that no net and no p-value can give: a chance for each possible truth. You start with six worlds in a table and end with whole curves, you learn that an earlier belief is worth a certain number of guests, and you see when it matters and when not. And you learn to be careful with the sentence 'I know nothing, so I take all as equally likely'. In the paper a program uses its own doubt to decide what to try next."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:
@@ -444,8 +444,8 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 **8.** The number of accidents at a crossing in one year is Poisson with a mean λ that belongs to the crossing. Over all crossings of the city λ has the density λ³$$e^{-\lambda }$$/6. (Its mean is 4 and its variance 4.)
 
-- (a) A crossing had k accidents. Show that the posterior is λ^(3+k) · $$e^{-2\lambda }$$, up to a constant.
-- (b) The mean of a density λ^(m−1) · $$e^{-c\lambda }$$ is m/c. What do you expect for next year after k accidents?
+- (a) A crossing had k accidents. Show that the posterior is $$\lambda^{3+k}$$ · $$e^{-2\lambda }$$, up to a constant.
+- (b) The mean of a density $$\lambda^{m-1}$$ · $$e^{-c\lambda }$$ is m/c. What do you expect for next year after k accidents?
 - (c) What does this give for k = 11, and what for k = 0?
 
 <details class="check" markdown="1">
@@ -505,9 +505,9 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (a) Each number has the chance 1/N, and there are eight. (Strictly the eight taxis were different ones, and 14.11 had 1 divided by "N choose 8". That is N(N − 1) … (N − 7) in place of N⁸. For N above 388 it makes hardly any difference: it moves the two places below by 1 and by 2.) If N were smaller than 388, that number could not have been seen.
 
-(b) The area from x on is x⁻⁷/7, and the whole area is 388⁻⁷/7. The quotient is (388/x)⁷. It is 0.05 for x = 388 · 20^(1/7) = 595.
+(b) The area from x on is x⁻⁷/7, and the whole area is 388⁻⁷/7. The quotient is (388/x)⁷. It is 0.05 for x = 388 · $$20^{1/7}$$ = 595.
 
-(c) The top is at 388, and that is the maximum likelihood: the city has no taxi with a number above the largest one that you have seen. The middle: x = 388 · 2^(1/7) = 428.
+(c) The top is at 388, and that is the maximum likelihood: the city has no taxi with a number above the largest one that you have seen. The middle: x = 388 · $$2^{1/7}$$ = 428.
 
 (d) Then the density is 1/N, and its area does not end (lesson 10.10). There is no posterior. *A flat prior over all numbers without an end is no distribution, and sometimes that takes its revenge.* One needs a prior that says something about cities, for example that a million taxis are less likely than a thousand.
 

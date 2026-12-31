@@ -1,7 +1,7 @@
 ---
 title: "The Fundamental Theorem of Algebra"
 description: "A drone crashes although both numbers on its safety sheet look good. The graph of its polynomial shows two zeros, and the crash comes from two others that no graph can show. A polynomial of degree n has exactly n zeros in the complex plane, and this lesson shows why: walk once round a circle and count how often the answer walks round zero. With it you find every zero, pair the mirror images, factor any real polynomial completely, count dangerous zeros without solving anything, decide which of three interest rates means something, and build a row of microphones that is deaf in chosen directions."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -36,7 +36,7 @@ The calculation was correct. −6 and −1 are zeros. Nothing was wrong with the
 
 Two zeros are known. So divide them out (lesson 5.9). Together they are the factor $$(s + 1)(s + 6) = s^2 + 7s + 6$$, and the division gives
 
-$$s^4 + 5s^3 + 2s^2 + 58s + 60 = (s^2 + 7s + 6)(s^2 - 2s + 10)$$
+$$\begin{aligned} &s^4 + 5s^3 + 2s^2 + 58s + 60 \\[4pt] &\quad = (s^2 + 7s + 6)(s^2 - 2s + 10) \end{aligned}$$
 
 A product is zero only when one factor is zero. The second factor has a negative discriminant, $$4 - 40 = -36$$, and in Stage 1 you would have stopped here with "no solution". Now you go on:
 
@@ -107,7 +107,7 @@ For a polynomial with **real** coefficients there is a second rule. Lesson 7.2 p
 
 Multiply the two factors of a pair:
 
-$$(z - a - bi)(z - a + bi) = (z - a)^2 + b^2 = z^2 - 2a\,z + (a^2 + b^2)$$
+$$\begin{aligned} &(z - a - bi)(z - a + bi) = (z - a)^2 + b^2 \\[4pt] &\quad = z^2 - 2a\,z + (a^2 + b^2) \end{aligned}$$
 
 The i is gone. A pair of complex zeros is a **real** quadratic without real zeros. In the middle stands minus the sum of the pair, and at the end the square of its size.
 
@@ -253,11 +253,11 @@ From the front, z = 1, and $$\lvert 1 - i \rvert = 1.41$$. The speakers are hear
 
 The projector has $$\delta = 180° \cdot \left(-\tfrac23\right) = -120°$$, so it is $$z = e^{-i\,120°} = -0.5 - 0.866i$$. Two zeros need degree 2, and that is three microphones:
 
-$$P(z) = (z - i)(z - e^{-i\,120°}) = z^2 - \left(i + e^{-i\,120°}\right)z + i\,e^{-i\,120°}$$
+$$\begin{aligned} P(z) &= (z - i)(z - e^{-i\,120°}) \\[4pt] &= z^2 - \left(i + e^{-i\,120°}\right)z + i\,e^{-i\,120°} \end{aligned}$$
 
 The sum in the bracket is $$-0.5 + 0.134i$$, and the product at the end is $$0.866 - 0.5i$$. So
 
-$$w_0 = 0.866 - 0.5i, \qquad w_1 = 0.5 - 0.134i, \qquad w_2 = 1$$
+$$\begin{aligned} &w_0 = 0.866 - 0.5i, \\[4pt] &w_1 = 0.5 - 0.134i, \\[4pt] &w_2 = 1 \end{aligned}$$
 
 From the front: $$\lvert P(1) \rvert = \lvert 1 - i \rvert \cdot \lvert 1 - e^{-i\,120°} \rvert = 1.414 \cdot 1.732 = 2.45$$.
 
@@ -290,13 +290,13 @@ $$-100q^3 + 220q^2 - 61q - 66 = 0$$
 
 **How to notice.** Two things. The equation has degree 3, so it has **three** solutions, and the button showed one. And the rule can be tested. What is the pit worth at 5%?
 
-$$\begin{aligned} -100 + \frac{220}{1.05} - \frac{61}{1.05^2} - \frac{66}{1.05^3} &= -100 + 209.52 - 55.33 - 57.01 \\[4pt] &= -2.82 \end{aligned}$$
+$$\begin{aligned} &-100 + \frac{220}{1.05} - \frac{61}{1.05^2} - \frac{66}{1.05^3} \\[4pt] &\quad = -100 + 209.52 - 55.33 - 57.01 \\[4pt] &\quad = -2.82 \end{aligned}$$
 
 A loss of 2,820 euros. The rule has failed.
 
 **The way out.** Get the whole list. q = 1.1 is a zero, as the spreadsheet says. Divide by $$-100$$ first and then by $$q - 1.1$$:
 
-$$q^3 - 2.2q^2 + 0.61q + 0.66 = (q - 1.1)(q^2 - 1.1q - 0.6)$$
+$$\begin{aligned} &q^3 - 2.2q^2 + 0.61q + 0.66 \\[4pt] &\quad = (q - 1.1)(q^2 - 1.1q - 0.6) \end{aligned}$$
 
 The quadratic gives
 
@@ -392,7 +392,7 @@ The coefficients are real, so $$2 - 2i$$ is a zero. The pair has the sum 4 and t
 
 Divide. The first term is $$z^2$$:
 
-$$z^4 - 4z^3 + 9z^2 - 4z + 8 - z^2\,(z^2 - 4z + 8) = z^2 - 4z + 8$$
+$$\begin{aligned} &z^4 - 4z^3 + 9z^2 - 4z + 8 \\[4pt] &\quad {} - z^2\,(z^2 - 4z + 8) \\[4pt] &\quad = z^2 - 4z + 8 \end{aligned}$$
 
 What is left is the quadratic itself, so the second term is 1:
 
@@ -481,7 +481,7 @@ So $$\omega = \sqrt5 = 2.236$$ and K = 30.
 
 (d) The pair is $$-0.25 \pm bi$$, with the sum −0.5. All three zeros together have the sum −6. So the third zero is −5.5. It must satisfy the equation:
 
-$$K = -(-5.5)^3 - 6 \cdot 5.5^2 + 5 \cdot 5.5 = 166.375 - 181.5 + 27.5 = 12.375$$
+$$\begin{aligned} K &= -(-5.5)^3 - 6 \cdot 5.5^2 + 5 \cdot 5.5 \\[4pt] &= 166.375 - 181.5 + 27.5 \\[4pt] &= 12.375 \end{aligned}$$
 
 **Check.** The product of the zeros is −K. For the pair it is $$\tfrac{12.375}{5.5} = 2.25$$. And the sum of the products of pairs must be 5: $$2.25 + (-5.5)(-0.5) = 2.25 + 2.75 = 5$$.
 
@@ -618,7 +618,7 @@ $$x^6 + 1 = (x^2 - \sqrt3\,x + 1)(x^2 + 1)(x^2 + \sqrt3\,x + 1)$$
 
 (a) In the product, $$z^k$$ comes once from $$a_k$$ and once, with a minus, from $$a_{k-1}$$:
 
-$$\begin{aligned} (1 - z)\,P(z) = a_0 - \big((a_0 - a_1)z &+ (a_1 - a_2)z^2 + \dots \\[4pt] &+ (a_{n-1} - a_n)z^n + a_nz^{n+1}\big) \end{aligned}$$
+$$\begin{aligned} &(1 - z)\,P(z) \\[4pt] &\quad = a_0 - \big((a_0 - a_1)z + (a_1 - a_2)z^2 + \dots \\[4pt] &\quad {} + (a_{n-1} - a_n)z^n + a_nz^{n+1}\big) \end{aligned}$$
 
 (b) All numbers in the big bracket are positive, and their sum is $$a_0$$: every other term cancels. If $$\lvert z \rvert \leq 1$$, no power of z is larger than 1. By the triangle inequality the bracket has at most the size $$a_0$$.
 
@@ -685,7 +685,7 @@ $$\begin{aligned} (x - i)(x - 1 - 2i) &= x^2 - (1 + 3i)x + (i - 2) \\[4pt] &= (x
 
 So
 
-$$x^4 - 2x^3 + 6x^2 - 2x + 5 = (x^2 - x - 2)^2 + (1 - 3x)^2$$
+$$\begin{aligned} &x^4 - 2x^3 + 6x^2 - 2x + 5 \\[4pt] &\quad = (x^2 - x - 2)^2 + (1 - 3x)^2 \end{aligned}$$
 
 **Check.** At x = 0: $$4 + 1 = 5$$. At x = 1: $$4 + 4 = 8$$, and $$1 - 2 + 6 - 2 + 5 = 8$$.
 
@@ -719,7 +719,7 @@ Array A is the ordinary one, with three equal rods: $$1 + z + z^2$$. Its zeros a
 
 Schelkunoff moves the wasted zero to z = −1. That is array B:
 
-$$(z - e^{-i\,120°})(z + 1) = z^2 + (1 - e^{-i\,120°})z - e^{-i\,120°}$$
+$$\begin{aligned} (z - e^{-i\,120°})(z + 1) &= z^2 + (1 - e^{-i\,120°})z \\[4pt] &\quad {} - e^{-i\,120°} \end{aligned}$$
 
 The sizes of the coefficients are 1, $$\lvert 1.5 + 0.866i \rvert = \sqrt3$$ and 1. The middle rod must be fed more strongly than the others.
 

@@ -1,7 +1,7 @@
 ---
 title: "Rotating Arrows"
 description: "A fan on a roof shakes because one spot of its wheel is too heavy, and nobody can see where. Two short runs and one division of complex numbers find the place and the weight. This lesson shows why a swing fits into a single complex number, how swings are added, delayed and differentiated by arithmetic, why every spring, coil and thermometer answers a swing by one multiplication, what the real part has to do with energy, and how a swing dies out. With it you balance the fan, drive smoothly over a rough road, calm a weighing scale, bury a water pipe at the right depth, and read how a neural network remembers."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -146,13 +146,13 @@ $$\begin{aligned} \text{first run:} \quad V_0 &= H\,U \\[4pt] \text{second run:}
 
 Two equations and two unknowns. Subtract the first from the second, and U is gone:
 
-$$20\,H = V_1 - V_0 = 3.20 - 2.40i, \qquad\text{so}\qquad H = 0.16 - 0.12i$$
+$$\begin{aligned} &20\,H = V_1 - V_0 = 3.20 - 2.40i, \\[4pt] &\text{so}\quad H = 0.16 - 0.12i \end{aligned}$$
 
 So the steel and the roof turn 1 gram into 0.2 millimetres per second, 36.87° late. This is what the trial weight was for. It was a **known** pull, and it measured the machine. That the shaking became worse does not matter at all.
 
 The heavy spot follows by a division:
 
-$$U = \frac{V_0}{H} = \frac{(5.76 + 1.68i)(0.16 + 0.12i)}{0.16^2 + 0.12^2} = \frac{0.72 + 0.96i}{0.04} = 18 + 24i$$
+$$\begin{aligned} U &= \frac{V_0}{H} = \frac{(5.76 + 1.68i)(0.16 + 0.12i)}{0.16^2 + 0.12^2} \\[4pt] &= \frac{0.72 + 0.96i}{0.04} = 18 + 24i \end{aligned}$$
 
 That is $$30\,e^{i\,53.13°}$$. Thirty grams too much, 53.13° ahead of the mark. The cure is the opposite number, $$-18 - 24i$$. **Take the trial weight off, and clip 30 grams to the rim at 233.13°.**
 
@@ -268,7 +268,7 @@ This small fact lets you go back. When a calculation with arrows gives a number,
 
 **Where the ½ and the bar come from.** The real part of an arrow is half the sum of the arrow and its conjugate (lesson 7.7). So
 
-$$\begin{aligned} \text{Re}\left(Ve^{i\omega t}\right) \cdot \text{Re}\left(Ie^{i\omega t}\right) &= \frac{Ve^{i\omega t} + \overline{V}e^{-i\omega t}}{2} \cdot \frac{Ie^{i\omega t} + \overline{I}e^{-i\omega t}}{2} \\[4pt] &= \frac{V\overline{I} + \overline{V}I}{4} + \frac{VI\,e^{2i\omega t} + \overline{V}\,\overline{I}\,e^{-2i\omega t}}{4} \end{aligned}$$
+$$\begin{aligned} &\text{Re}\left(Ve^{i\omega t}\right) \cdot \text{Re}\left(Ie^{i\omega t}\right) \\[4pt] &\quad = \frac{Ve^{i\omega t} + \overline{V}e^{-i\omega t}}{2} \cdot \frac{Ie^{i\omega t} + \overline{I}e^{-i\omega t}}{2} \\[4pt] &\quad = \frac{V\overline{I} + \overline{V}I}{4} + \frac{VI\,e^{2i\omega t} + \overline{V}\,\overline{I}\,e^{-2i\omega t}}{4} \end{aligned}$$
 
 The second fraction is a swing with twice the rate. Over whole turns its mean is 0. The first fraction does not move at all. Its two parts are conjugates of each other, so their sum is $$2\,\text{Re}(V\overline{I})$$, and a quarter of that is $$\tfrac12\,\text{Re}(V\overline{I})$$.
 
@@ -328,7 +328,7 @@ A warehouse weighs parcels on a platform scale. Platform and parcel together hav
 
 **Work.** Divide $$m\,s^2 + c\,s + k = 0$$ by 50:
 
-$$s^2 + 2s + 101 = 0, \qquad s = -1 \pm \sqrt{1 - 101} = -1 \pm 10i$$
+$$\begin{aligned} &s^2 + 2s + 101 = 0, \\[4pt] &s = -1 \pm \sqrt{1 - 101} = -1 \pm 10i \end{aligned}$$
 
 The display swings with $$b = 10$$ radians per second, so one swing takes $$\tfrac{2\pi}{10} = 0.63$$ seconds. It shrinks like $$e^{-t}$$. One percent is reached when $$e^{-t} = 0.01$$, so after $$t = \ln 100 = 4.61$$ seconds. In that time it swings seven times. No wonder they are annoyed.
 
@@ -347,7 +347,7 @@ It still swings, a little more slowly than before, but in one swing it shrinks t
 
 Now the boss's damper, c = 2,000:
 
-$$s^2 + 40s + 101 = 0, \qquad s = -20 \pm \sqrt{400 - 101} = -20 \pm 17.29$$
+$$\begin{aligned} &s^2 + 40s + 101 = 0, \\[4pt] &s = -20 \pm \sqrt{400 - 101} = -20 \pm 17.29 \end{aligned}$$
 
 The solutions are −2.71 and −37.29. No swinging. But the motion is a sum of two shrinking parts, and the **slower** one decides how long it takes. $$e^{-2.71t}$$ needs $$\tfrac{4.605}{2.71} = 1.70$$ seconds to reach 1%. The strong damper is slower than the medium one. The platform creeps through its own oil.
 
@@ -464,7 +464,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (b) Two equal arrows, 60° apart. Take out the middle (lesson 7.5), $$e^{i\,60°}$$:
 
-$$10e^{i\,30°} + 10e^{i\,90°} = 10e^{i\,60°}\left(e^{-i\,30°} + e^{i\,30°}\right) = 20\cos 30°\; e^{i\,60°}$$
+$$\begin{aligned} &10e^{i\,30°} + 10e^{i\,90°} \\[4pt] &\quad = 10e^{i\,60°}\left(e^{-i\,30°} + e^{i\,30°}\right) \\[4pt] &\quad = 20\cos 30°\; e^{i\,60°} \end{aligned}$$
 
 So the sum is $$17.32\cos(\omega t + 60°)$$.
 
@@ -472,7 +472,7 @@ So the sum is $$17.32\cos(\omega t + 60°)$$.
 
 (d) The missing number is the end minus the start, again with the middle taken out:
 
-$$5e^{i\,100°} - 5e^{i\,40°} = 5e^{i\,70°}\left(e^{i\,30°} - e^{-i\,30°}\right) = 5e^{i\,70°} \cdot 2i\sin 30° = 5\,e^{i\,160°}$$
+$$\begin{aligned} 5e^{i\,100°} - 5e^{i\,40°} &= 5e^{i\,70°}\left(e^{i\,30°} - e^{-i\,30°}\right) \\[4pt] &= 5e^{i\,70°} \cdot 2i\sin 30° \\[4pt] &= 5\,e^{i\,160°} \end{aligned}$$
 
 It is $$5\cos(\omega t + 160°)$$.
 
@@ -580,13 +580,13 @@ $$\begin{aligned} -0.8090\,p + 0.3090\,q &= -18 \\[4pt] -0.5878\,p - 0.9511\,q &
 
 Multiply the first line by 0.9511 and the second by 0.3090, and add. Then q disappears:
 
-$$-(0.7695 + 0.1816)\,p = -17.119 - 7.416, \qquad p = \frac{24.535}{0.9511} = 25.80$$
+$$\begin{aligned} &-(0.7695 + 0.1816)\,p = -17.119 - 7.416, \\[4pt] &p = \frac{24.535}{0.9511} = 25.80 \end{aligned}$$
 
 The first line gives $$q = \tfrac{-18 + 0.8090 \cdot 25.798}{0.3090} = 9.29$$. So 25.8 grams on one blade and 9.3 on the other.
 
 (c) Take 25 and 10 grams. Together they are
 
-$$\begin{aligned} 25\,e^{i\,216°} + 10\,e^{i\,288°} &= (-20.23 - 14.69i) + (3.09 - 9.51i) \\[4pt] &= -17.14 - 24.20i \end{aligned}$$
+$$\begin{aligned} 25\,e^{i\,216°} + 10\,e^{i\,288°} &= (-20.23 - 14.69i) \\[4pt] &\quad {} + (3.09 - 9.51i) \\[4pt] &= -17.14 - 24.20i \end{aligned}$$
 
 Added to the heavy spot $$18 + 24i$$ this leaves $$0.86 - 0.20i$$, with the size 0.89 grams. The bearing swings with $$0.2 \cdot 0.89 = 0.18$$ millimetres per second. At the start it was 6.
 
@@ -642,7 +642,7 @@ So $$s = -0.0230 + 5.027i$$.
 
 (c) The product of the pair, $$a^2 + b^2 = \tfrac km$$, does not contain c. It stays:
 
-$$0.0230^2 + 5.027^2 = 25.271, \qquad b_{\text{new}} = \sqrt{25.271 - 0.230^2} = 5.022$$
+$$\begin{aligned} &0.0230^2 + 5.027^2 = 25.271, \\[4pt] &b_{\text{new}} = \sqrt{25.271 - 0.230^2} = 5.022 \end{aligned}$$
 
 That is 0.799 swings per second in place of 0.800. Nobody can feel the difference.
 
@@ -766,7 +766,7 @@ This is not a trick for a textbook. Technicians use it when no lamp is at hand. 
 
 (a) $$e^{st} = g\,e^{s(t - 0.01)}$$. Divide by $$e^{st}$$ and rearrange: $$e^{0.01s} = g$$. Real solutions are not all. A full turn more does not change $$e^{0.01s}$$ (lesson 7.6), so
 
-$$0.01s = \ln g + 2\pi i\,k, \qquad s = 100\ln g + 200\pi k\,i, \qquad k = 0, \pm 1, \pm 2, \dots$$
+$$\begin{aligned} &0.01s = \ln g + 2\pi i\,k, \\[4pt] &s = 100\ln g + 200\pi k\,i, \\[4pt] &k = 0, \pm 1, \pm 2, \dots \end{aligned}$$
 
 There are infinitely many. All have the same real part.
 
@@ -793,7 +793,7 @@ There are infinitely many. All have the same real part.
 
 (a) As in the derivation of the ½ and the bar, write both swings as half an arrow plus half its conjugate, and multiply. The result is
 
-$$v_1 v_2 = \tfrac12\,\text{Re}\left(C\overline{D}\,e^{i(\omega_1 - \omega_2)t}\right) + \tfrac12\,\text{Re}\left(CD\,e^{i(\omega_1 + \omega_2)t}\right)$$
+$$\begin{aligned} v_1 v_2 &= \tfrac12\,\text{Re}\left(C\overline{D}\,e^{i(\omega_1 - \omega_2)t}\right) \\[4pt] &\quad {} + \tfrac12\,\text{Re}\left(CD\,e^{i(\omega_1 + \omega_2)t}\right) \end{aligned}$$
 
 Both terms are swings, because $$\omega_1 - \omega_2$$ is not 0. Over each whole turn a swing adds up to nothing. In the time T only an unfinished turn can remain. It lasts at most $$\tfrac{2\pi}{\lvert \omega \rvert}$$, where ω is the rate of the term, and the swing is never larger than its size. So the mean of a swing of the size M over the time T is at most
 
@@ -837,7 +837,7 @@ $$h_k = \tfrac{1}{10}\,e^{-0.015k}\cos^2(0.04k)$$
 
 A squared cosine does not look like a turning arrow. But by lesson 7.7, $$\cos^2 x = \tfrac12 + \tfrac12\cos 2x$$. So
 
-$$h_k = \tfrac{1}{20}\,e^{-0.015k} + \tfrac{1}{20}\,e^{-0.015k}\cos(0.08k) = \text{Re}\left(\tfrac{1}{20}\lambda_1^k + \tfrac{1}{20}\lambda_2^k\right)$$
+$$\begin{aligned} h_k &= \tfrac{1}{20}\,e^{-0.015k} + \tfrac{1}{20}\,e^{-0.015k}\cos(0.08k) \\[4pt] &= \text{Re}\left(\tfrac{1}{20}\lambda_1^k + \tfrac{1}{20}\lambda_2^k\right) \end{aligned}$$
 
 with $$\lambda_1 = e^{-0.015}$$ and $$\lambda_2 = e^{-0.015 + 0.08i}$$. One arrow that only shrinks, and one that turns as well. The network in the test had 100 memory cells for this. Two complex ones would do.
 
@@ -857,7 +857,7 @@ At k = 39 the second arrow has made half a turn and cancels the first. After tha
 
 Test it at k = 39 with their own curve. $$\lambda_2^{39}$$ has the real part −0.557. But $$e^{-0.015 \cdot 39} = 0.557$$. So the sentence cannot be about the real part. It is true for the **size**: $$\lvert \lambda^k \rvert = e^{-k\nu}$$. The real part is $$e^{-k\nu}\cos k\theta$$. The argument of the paper needs only the size, and it survives.
 
-A second slip stands on page 10. There the matrix of all λ is written as diag(exp(−exp(ν^log) + θ)), where ν^log is our n. Look at the units of the thought: something is missing in front of θ. Without the i, θ would not turn the arrow but stretch it. With θ = 0.314, the largest angle that the authors use for the hardest test, every step would multiply the memory by $$e^{0.314} = 1.37$$, and after 100 steps by more than ten million million. Everywhere else the paper has the i, and the program at the end has it too.
+A second slip stands on page 10. There the matrix of all λ is written as diag(exp(−exp($$\nu^{\log}$$) + θ)), where $$\nu^{\log}$$ is our n. Look at the units of the thought: something is missing in front of θ. Without the i, θ would not turn the arrow but stretch it. With θ = 0.314, the largest angle that the authors use for the hardest test, every step would multiply the memory by $$e^{0.314} = 1.37$$, and after 100 steps by more than ten million million. Everywhere else the paper has the i, and the program at the end has it too.
 
 Nobody writes a long paper without such slips. You find them with two questions that cost ten seconds: what is the size, and what is the angle?
 

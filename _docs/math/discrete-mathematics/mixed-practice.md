@@ -2,7 +2,7 @@
 title: "Stage 19 Mixed Practice"
 description: "Twenty-four problems from the whole stage on discrete mathematics, in no order and without labels, each with a complete solution. A cleaning robot that forgets two thirds of the floor, a flood warning for a thousand households, three buoys that never flash together, twelve drums of paint and one bad one, a puzzle that half of America could not solve, a doorman with a small memory, a party with five couples, the fifth card and two libraries that compare a thousand million bits with one postcard. Nobody says which lesson to take. You practise the question that comes first: what is being counted here, and what stays the same?"
 kind: practice
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

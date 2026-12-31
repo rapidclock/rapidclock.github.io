@@ -1,7 +1,7 @@
 ---
 title: "The Second Derivative"
 description: "The derivative of the derivative says how a rate is itself changing. You learn to compute it and to read its units, to tell the four ways in which a quantity can move, to see it in a graph as the direction of the bend, to find the points of inflection where the bend turns over, to read it as acceleration and to feel it, to take it from a table of readings and to know when noise makes that worthless, to replace a curve by the parabola that fits it best, and the cases in which a second derivative of zero, a second derivative of the wrong scale or a bent-looking picture leads you astray."
-level: Beginner
+level: Intermediate
 time: 3 h
 math: true
 prereqs:

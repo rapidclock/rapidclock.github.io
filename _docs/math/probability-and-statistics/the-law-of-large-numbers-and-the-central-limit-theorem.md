@@ -1,7 +1,7 @@
 ---
 title: "The Law of Large Numbers and the Central Limit Theorem"
 description: "The best schools of a country are small. So are the worst. You learn why, and with it the most useful fact of statistics: an average of n values is wrong by about σ/√n. You see why averages settle although luck is never paid back, why sums of almost anything turn into the same bell curve, and how fast. And you learn to recognise the cases where all of this fails: one giant among the values, a common cause, a product in place of a sum. In the paper a very wide neural network turns out to be nothing but a bell curve, before it has learned anything."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

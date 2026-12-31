@@ -2,7 +2,7 @@
 title: "Paper Lab 19: Discrete Mathematics. Diffie and Hellman 1976, Rivest, Shamir and Adleman 1978, and Karatsuba and Ofman 1962"
 description: "Three short papers that work together in your pocket every day. In 1976 Whitfield Diffie and Martin Hellman ask for a lock that anybody can close, and cannot build it. A year later Ronald Rivest, Adi Shamir and Leonard Adleman have one. And in 1960 Anatoly Karatsuba finds in one week that everybody has multiplied in too complicated a way for four thousand years. You repeat all of it by hand, find a percentage that is ten times too large, break the example of the second paper with nothing but its public key, and repair the formula at the heart of the third, which was printed wrong."
 kind: practice
-level: Beginner
+level: Advanced
 time: 12 h
 math: true
 prereqs:
@@ -794,7 +794,7 @@ Today one does it without the detour over squares. Karatsuba gives this form in 
 
 $$(a_1+a_2)(b_1+b_2)-a_1b_1-a_2b_2$$
 
-You saw this line in lesson 1.4, for numbers with two digits. Now it goes to work.
+You saw this line in lesson 1.3, for numbers with two digits. Now it goes to work.
 
 **21.** 5,263 · 2,914.
 

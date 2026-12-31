@@ -1,7 +1,7 @@
 ---
 title: "Vectors in the Plane"
 description: "A cyclist rides north at 8 m/s, and a wind of 6 m/s blows squarely across the road. The rider feels a wind of 10 m/s, mostly from ahead. Speeds, moves and forces have a direction, and one number cannot hold that. This lesson treats such quantities as vectors. You learn to write an arrow as two numbers and back, to add and subtract moves, velocities and forces, to find how much of one vector lies along another, and to get an angle from the dot product without drawing anything."
-level: Beginner
+level: Intermediate
 time: 130 min
 math: true
 prereqs:
@@ -103,7 +103,7 @@ The last row is the one to watch. The plain arctangent of $$\tfrac{-3}{-3} = 1$$
 
 **Compass directions.** Sailors, pilots and surveyors give a direction as an azimuth, counted from north and clockwise, as in lesson 6.10. The angle is then measured from the north axis, and sine and cosine change places:
 
-$$\text{east} = v\,\sin(\text{azimuth}) \qquad \text{north} = v\,\cos(\text{azimuth})$$
+$$\begin{aligned} &\text{east} = v\,\sin(\text{azimuth}) \\[4pt] &\text{north} = v\,\cos(\text{azimuth}) \end{aligned}$$
 
 A leg of 20 km towards the azimuth 240° has the components $$20\,\sin 240° = -17.321$$ km towards east and $$20\,\cos 240° = -10.000$$ km towards north. The way back to an azimuth is atan2(east, north), as in lesson 6.6.
 
@@ -316,7 +316,7 @@ $$\vec{W} = (0,\ -11772) \text{ N}$$
 
 The road runs along the vector (100, 12), whose length is $$\sqrt{10144} = 100.717$$. That gives the unit vector along the road, and the quarter turn of Step 7 gives the unit vector across it, pointing up out of the road surface:
 
-$$\hat{u} = (0.99288,\ 0.11915) \qquad \hat{n} = (-0.11915,\ 0.99288)$$
+$$\begin{aligned} &\hat{u} = (0.99288,\ 0.11915) \\[4pt] &\hat{n} = (-0.11915,\ 0.99288) \end{aligned}$$
 
 Two dot products split the weight:
 
@@ -378,13 +378,13 @@ $$\lvert\vec{a} - \vec{b}\rvert^2 = \lvert\vec{a}\rvert^2 + \lvert\vec{b}\rvert^
 
 Work out the left side from the components:
 
-$$(a_x - b_x)^2 + (a_y - b_y)^2 = \lvert\vec{a}\rvert^2 + \lvert\vec{b}\rvert^2 - 2\,(a_x b_x + a_y b_y)$$
+$$\begin{aligned} &(a_x - b_x)^2 + (a_y - b_y)^2 \\[4pt] &\quad = \lvert\vec{a}\rvert^2 + \lvert\vec{b}\rvert^2 - 2\,(a_x b_x + a_y b_y) \end{aligned}$$
 
 The two right sides must be equal, so $$a_x b_x + a_y b_y = \lvert\vec{a}\rvert\lvert\vec{b}\rvert\cos\theta$$.
 
 **The three rules of the algebra.** Each can be checked with components. For the middle one:
 
-$$a_x(b_x + c_x) + a_y(b_y + c_y) = (a_x b_x + a_y b_y) + (a_x c_x + a_y c_y)$$
+$$\begin{aligned} &a_x(b_x + c_x) + a_y(b_y + c_y) \\[4pt] &\quad = (a_x b_x + a_y b_y) + (a_x c_x + a_y c_y) \end{aligned}$$
 
 This is the distributive law of numbers, used twice.
 
@@ -445,7 +445,7 @@ The east part is negative and the north part is positive, so home lies between n
 
 (c) The drift is a fourth move, and it gets a fourth row: $$4\,\sin 170° = 0.695$$ km towards east and $$4\,\cos 170° = -3.939$$ km towards north. The new sums are
 
-$$(7.722 + 0.695,\ \ -5.133 - 3.939) = (8.417,\ -9.072)$$
+$$\begin{aligned} &(7.722 + 0.695,\ \ -5.133 - 3.939) \\[4pt] &\quad = (8.417,\ -9.072) \end{aligned}$$
 
 The way home is (−8.417, 9.072). Its length is $$\sqrt{70.846 + 82.301} = 12.38$$ km. It points between north and west again, and $$\arctan\tfrac{8.417}{9.072} = \arctan 0.92780 = 42.86°$$ gives the azimuth 360° − 42.86° = 317.1°.
 
@@ -484,7 +484,7 @@ $$T_2 = \frac{0.98481}{0.90631}\,T_1 = 1.0866\,T_1$$
 
 Put this into the second equation:
 
-$$\begin{aligned} 0.17365\,T_1 + 0.42262 \cdot 1.0866\,T_1 &= (0.17365 + 0.45922)\,T_1 \\[4pt] &= 0.63287\,T_1 = 150 \end{aligned}$$
+$$\begin{aligned} &0.17365\,T_1 + 0.42262 \cdot 1.0866\,T_1 \\[4pt] &\quad = (0.17365 + 0.45922)\,T_1 \\[4pt] &\quad = 0.63287\,T_1 = 150 \end{aligned}$$
 
 So $$T_1 = \tfrac{150}{0.63287} = 237.0$$ N, and $$T_2 = 1.0866 \cdot 237.0 = 257.5$$ N.
 
@@ -531,7 +531,7 @@ So $$\vec{v} = -2.0\,\hat{t} - 6.0\,\hat{n}$$. Test it: $$-2.0\,(0.8, 0.6) - 6.0
 
 After the bounce the second part has the other sign:
 
-$$\vec{v}' = -2.0\,\hat{t} + 6.0\,\hat{n} = (-1.6 - 3.6,\ \ -1.2 + 4.8) = (-5.2,\ 3.6) \text{ m/s}$$
+$$\begin{aligned} \vec{v}' &= -2.0\,\hat{t} + 6.0\,\hat{n} \\[4pt] &= (-1.6 - 3.6,\ \ -1.2 + 4.8) \\[4pt] &= (-5.2,\ 3.6) \text{ m/s} \end{aligned}$$
 
 In one formula, the bounce takes the part across away twice: $$\vec{v}' = \vec{v} - 2\,(\vec{v}\cdot\hat{n})\,\hat{n}$$. It does not matter which of the two perpendiculars is used as $$\hat{n}$$, because it appears twice and the two signs cancel.
 
@@ -539,7 +539,7 @@ In one formula, the bounce takes the part across away twice: $$\vec{v}' = \vec{v
 
 (c) The part across now comes back with $$0.8 \cdot 6.0 = 4.8$$:
 
-$$\vec{v}' = -2.0\,\hat{t} + 4.8\,\hat{n} = (-1.6 - 2.88,\ \ -1.2 + 3.84) = (-4.48,\ 2.64) \text{ m/s}$$
+$$\begin{aligned} \vec{v}' &= -2.0\,\hat{t} + 4.8\,\hat{n} \\[4pt] &= (-1.6 - 2.88,\ \ -1.2 + 3.84) \\[4pt] &= (-4.48,\ 2.64) \text{ m/s} \end{aligned}$$
 
 The speed is $$\sqrt{2.0^2 + 4.8^2} = \sqrt{27.04} = 5.2$$ m/s.
 
@@ -776,11 +776,11 @@ A headwind of 25.98 knots and a crosswind of 15.00 knots from the right. That is
 
 (a) Let x run along the old line of the rope, towards the tree, and let y point the way the driver pushes. From the middle, the halves run along (10, −0.5) and (−10, −0.5). Both have the length $$\sqrt{100 + 0.25} = 10.0125$$, so the unit vectors are
 
-$$(0.99875,\ -0.049938) \quad\text{and}\quad (-0.99875,\ -0.049938)$$
+$$\begin{aligned} &(0.99875,\ -0.049938) \\[4pt] &\text{and}\quad (-0.99875,\ -0.049938) \end{aligned}$$
 
 Three forces act on the middle: the push (0, 400) and a pull of size T along each half. The x-parts of the two pulls cancel. The y-parts must cancel the push:
 
-$$400 - 2 \cdot 0.049938\,T = 0 \qquad T = \frac{400}{0.099876} = 4005 \text{ N}$$
+$$\begin{aligned} &400 - 2 \cdot 0.049938\,T = 0 \\[4pt] &T = \frac{400}{0.099876} = 4005 \text{ N} \end{aligned}$$
 
 (b) The rope pulls on the car with 4,005 N, ten times the push. That is the weight of about 408 kg. No force comes from nowhere. Each half of the rope can only pull along itself, and only 5% of such a pull points sideways. To hold a push of 400 N with two such small sideways parts, the pull along the rope must be large. The tree pulls with the same 4,005 N on the other end. The price is paid in distance. While the middle moves 0.5 m to the side, the two ends come only $$2 \cdot 10.0125 - 20 = 0.025$$ m closer together. So the car comes out in steps of a few centimetres, and the rope has to be pulled tight again after each one.
 
@@ -905,7 +905,7 @@ A and E are on the left. B, C and D are on the right. F is on neither side, stra
 
 (b) The ship moves along $$\hat{u}$$ only, so the part of $$\vec{P}$$ across the course keeps its size:
 
-$$\vec{P}\cdot\hat{n} = \frac{(-6) \cdot (-5) + (-2) \cdot 12}{13} = \frac{6}{13} = 0.4615 \text{ km}$$
+$$\begin{aligned} \vec{P}\cdot\hat{n} &= \frac{(-6) \cdot (-5) + (-2) \cdot 12}{13} \\[4pt] &= \frac{6}{13} \\[4pt] &= 0.4615 \text{ km} \end{aligned}$$
 
 The section on where the formula comes from showed that this is the shortest distance between the rock and the line of the course. The ship will pass the rock at 462 m. That is less than 0.5 km, so the course must be changed.
 
@@ -915,7 +915,7 @@ $$\vec{P}\cdot\hat{u} = \frac{(-6) \cdot 12 + (-2) \cdot 5}{13} = \frac{-82}{13}
 
 The ship is 6.308 km short of the nearest point. At 13 km/h that takes $$\tfrac{6.308}{13} = 0.4852$$ h, which is 29.1 minutes. The ship is nearest at 12:29, at the point
 
-$$(-6 + 12 \cdot 0.4852,\ \ -2 + 5 \cdot 0.4852) = (-0.178,\ 0.426)$$
+$$\begin{aligned} &(-6 + 12 \cdot 0.4852,\ \ -2 + 5 \cdot 0.4852) \\[4pt] &\quad = (-0.178,\ 0.426) \end{aligned}$$
 
 (d) At the time t the ship is at $$(-6 + 12t,\ -2 + 5t)$$. The squared distance from the rock is
 
@@ -1030,13 +1030,13 @@ Stage 12 meets the number $$a_x b_y - a_y b_x$$ again, as the determinant of two
 
 (a) Let the sides be $$\vec{a}$$ and $$\vec{b}$$, with $$\lvert\vec{a}\rvert = \lvert\vec{b}\rvert$$. The diagonals are $$\vec{a} + \vec{b}$$ and $$\vec{a} - \vec{b}$$. Multiply out:
 
-$$(\vec{a} + \vec{b})\cdot(\vec{a} - \vec{b}) = \lvert\vec{a}\rvert^2 - \vec{a}\cdot\vec{b} + \vec{b}\cdot\vec{a} - \lvert\vec{b}\rvert^2 = \lvert\vec{a}\rvert^2 - \lvert\vec{b}\rvert^2 = 0$$
+$$\begin{aligned} (\vec{a} + \vec{b})\cdot(\vec{a} - \vec{b}) &= \lvert\vec{a}\rvert^2 - \vec{a}\cdot\vec{b} + \vec{b}\cdot\vec{a} - \lvert\vec{b}\rvert^2 \\[4pt] &= \lvert\vec{a}\rvert^2 - \lvert\vec{b}\rvert^2 \\[4pt] &= 0 \end{aligned}$$
 
 Test: both sides have the length 5. The diagonals are (8, 4) and (2, −4), and $$16 - 16 = 0$$.
 
 (b) Put the centre of the circle at the origin. Let the ends of the diameter be $$\vec{a}$$ and $$-\vec{a}$$, and let the third corner be $$\vec{p}$$. All three are as far from the centre as the radius, so $$\lvert\vec{p}\rvert = \lvert\vec{a}\rvert$$. The arrows from the third corner to the two ends are $$\vec{a} - \vec{p}$$ and $$-\vec{a} - \vec{p}$$. Their dot product is
 
-$$(\vec{a} - \vec{p})\cdot(-\vec{a} - \vec{p}) = -\lvert\vec{a}\rvert^2 - \vec{a}\cdot\vec{p} + \vec{p}\cdot\vec{a} + \lvert\vec{p}\rvert^2 = \lvert\vec{p}\rvert^2 - \lvert\vec{a}\rvert^2 = 0$$
+$$\begin{aligned} (\vec{a} - \vec{p})\cdot(-\vec{a} - \vec{p}) &= -\lvert\vec{a}\rvert^2 - \vec{a}\cdot\vec{p} + \vec{p}\cdot\vec{a} \\[4pt] &\quad {} + \lvert\vec{p}\rvert^2 \\[4pt] &= \lvert\vec{p}\rvert^2 - \lvert\vec{a}\rvert^2 \\[4pt] &= 0 \end{aligned}$$
 
 It is the same line of algebra as in (a). Test with (3, 4): the arrows are (2, −4) and (−8, −4), and $$-16 + 16 = 0$$. With (−4, 3): the arrows are (9, −3) and (−1, −3), and $$-9 + 9 = 0$$.
 
@@ -1086,7 +1086,7 @@ The paper does not write a formula for the cosine distance. In common use it is 
 
 First the vector X:
 
-$$\vec{X} = (4.2 - 3.0 + 1.2,\ \ 3.6 - 1.0 + 3.0) = (2.4,\ 5.6)$$
+$$\begin{aligned} \vec{X} &= (4.2 - 3.0 + 1.2,\ \ 3.6 - 1.0 + 3.0) \\[4pt] &= (2.4,\ 5.6) \end{aligned}$$
 
 Its length is $$\sqrt{5.76 + 31.36} = 6.0926$$. Now the cosine between X and every word, from the dot product and the two lengths:
 
@@ -1124,7 +1124,7 @@ One more step of the paper can be reproduced. Near the end it says:
 
 Take the question "man is to king as girl is to what?", with the expected answer princess. With one example of the relation, the vector to search for is
 
-$$\text{girl} + (\text{king} - \text{man}) = (0.4 + 1.2,\ \ 2.2 + 2.6) = (1.6,\ 4.8)$$
+$$\begin{aligned} &\text{girl} + (\text{king} - \text{man}) \\[4pt] &\quad = (0.4 + 1.2,\ \ 2.2 + 2.6) = (1.6,\ 4.8) \end{aligned}$$
 
 Its length is 5.0596. The cosine with queen is $$\tfrac{3.52 + 27.84}{5.0596 \cdot 6.2032} = 0.9992$$, and with princess it is $$\tfrac{2.24 + 24.00}{5.0596 \cdot 5.1923} = 0.9988$$. Queen wins, and by the strict count the answer is wrong.
 

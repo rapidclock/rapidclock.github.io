@@ -1,7 +1,7 @@
 ---
 title: "Conic Sections"
 description: "How to read a curve from an equation of the second degree in x and y. You learn the circle, the ellipse, the parabola and the hyperbola from what their points have in common, to recognise each one from the signs in its equation, to find its centre and its axes by completing the square, and to notice when such an equation describes only a point, a pair of lines or nothing at all."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -34,7 +34,7 @@ $$\sqrt{x^2 + y^2} = 2\,\sqrt{(x - 30)^2 + y^2}$$
 
 Square both sides, multiply out and collect:
 
-$$x^2 + y^2 = 4\,(x^2 - 60x + 900 + y^2) \qquad\text{so}\qquad x^2 + y^2 - 80x + 1200 = 0$$
+$$\begin{aligned} &x^2 + y^2 = 4\,(x^2 - 60x + 900 + y^2) \\[4pt] &\text{so}\quad x^2 + y^2 - 80x + 1200 = 0 \end{aligned}$$
 
 That is the border, exactly. And it says nothing at first sight. Is the border a closed curve or does it run out to sea for ever? Where does it lie, and how far does it reach? You could plot points one by one, and you would have to start again for every other pair of speeds.
 
@@ -74,7 +74,7 @@ $$\begin{aligned} & (x - 3)^2 - 9 + (y + 2)^2 - 4 - 12 = 0 \\[4pt] & \text{so}\q
 
 Now the lifeboats. The border was $$x^2 + y^2 - 80x + 1200 = 0$$. There is no term in y alone, so only x needs the tool: $$x^2 - 80x = (x - 40)^2 - 1600$$.
 
-$$(x - 40)^2 - 1600 + y^2 + 1200 = 0 \qquad\text{so}\qquad (x - 40)^2 + y^2 = 400$$
+$$\begin{aligned} &(x - 40)^2 - 1600 + y^2 + 1200 = 0 \\[4pt] &\text{so}\quad (x - 40)^2 + y^2 = 400 \end{aligned}$$
 
 The border is a circle with the centre (40, 0) and the radius 20.
 
@@ -167,7 +167,7 @@ $$\sqrt{x^2 + (y - p)^2} = y + p$$
 
 Square both sides and multiply out:
 
-$$x^2 + y^2 - 2py + p^2 = y^2 + 2py + p^2 \qquad\text{so}\qquad x^2 = 4py$$
+$$\begin{aligned} &x^2 + y^2 - 2py + p^2 = y^2 + 2py + p^2 \\[4pt] &\text{so}\quad x^2 = 4py \end{aligned}$$
 
 > **The parabola with its lowest point at the origin.** $$x^2 = 4py$$, or $$y = \dfrac{x^2}{4p}$$
 >
@@ -219,7 +219,7 @@ $$y = \pm\,\frac{b}{a}\,x\,\sqrt{1 - \frac{a^2}{x^2}}$$
 
 For large x the root is nearly 1, so the curve runs close to the two lines $$y = \pm\frac{b}{a}\,x$$. Does the gap really close? A factor near 1 does not settle it, because it is multiplied by a large x. So measure the gap between the upper line and the right branch. Multiply and divide it by the sum $$x + \sqrt{x^2 - a^2}$$, as in lesson 1.9:
 
-$$\frac{b}{a}\left(x - \sqrt{x^2 - a^2}\right) = \frac{b}{a} \cdot \frac{a^2}{x + \sqrt{x^2 - a^2}} = \frac{a\,b}{x + \sqrt{x^2 - a^2}}$$
+$$\begin{aligned} \frac{b}{a}\left(x - \sqrt{x^2 - a^2}\right) &= \frac{b}{a} \cdot \frac{a^2}{x + \sqrt{x^2 - a^2}} \\[4pt] &= \frac{a\,b}{x + \sqrt{x^2 - a^2}} \end{aligned}$$
 
 The bottom grows without bound, so the gap shrinks to 0. For the quarry it is 28 m at $$x = 2000$$. The two lines are the **asymptotes** of the hyperbola, a word you know from lesson 3.7. For the quarry their slopes are $$\pm\frac{430.1}{255} = \pm 1.69$$. The picture shows a simple way to draw them: a box that reaches a to each side of the centre and b up and down. The asymptotes are its diagonals, and a corner of the box is as far from the centre as a focus, because $$a^2 + b^2 = c^2$$.
 
@@ -284,7 +284,7 @@ $$\frac{(x - 2)^2}{9} + \frac{(y + 3)^2}{4} = 1$$
 
 **6. Check** with a point that is easy to find. The right end is (5, −3). In the equation as it was given:
 
-$$4 \cdot 25 + 9 \cdot 9 - 16 \cdot 5 + 54 \cdot (-3) + 61 = 100 + 81 - 80 - 162 + 61 = 0$$
+$$\begin{aligned} &4 \cdot 25 + 9 \cdot 9 - 16 \cdot 5 + 54 \cdot (-3) + 61 \\[4pt] &\quad = 100 + 81 - 80 - 162 + 61 = 0 \end{aligned}$$
 
 The check takes a minute and catches nearly every slip of moves 1 to 4.
 
@@ -305,7 +305,7 @@ What it describes depends on R.
 
 Two of these in numbers. With the constant 97 in place of 61, the ellipse above becomes $$4\,(x - 2)^2 + 9\,(y + 3)^2 = 0$$: only the point (2, −3). And the hyperbola of the table with the constant 17 in place of −127 becomes
 
-$$9\,(x + 3)^2 - 16\,(y - 2)^2 = 0 \qquad\text{so}\qquad 3\,(x + 3) = \pm 4\,(y - 2)$$
+$$\begin{aligned} &9\,(x + 3)^2 - 16\,(y - 2)^2 = 0 \\[4pt] &\text{so}\quad 3\,(x + 3) = \pm 4\,(y - 2) \end{aligned}$$
 
 which is a pair of lines through (−3, 2). A hyperbola whose right side shrinks to 0 collapses onto its own asymptotes.
 
@@ -352,7 +352,7 @@ $$\sqrt{(x + c)^2 + y^2} + \sqrt{(x - c)^2 + y^2} = 2a$$
 
 Two roots cannot be squared away at once. Move one to the right side and square:
 
-$$(x + c)^2 + y^2 = 4a^2 - 4a\,\sqrt{(x - c)^2 + y^2} + (x - c)^2 + y^2$$
+$$\begin{aligned} (x + c)^2 + y^2 &= 4a^2 - 4a\,\sqrt{(x - c)^2 + y^2} \\[4pt] &\quad {} + (x - c)^2 + y^2 \end{aligned}$$
 
 Multiply the brackets out. The terms $$x^2$$, $$y^2$$ and $$c^2$$ appear on both sides and drop out. What is left is $$4cx = 4a^2 - 4a\sqrt{\dots}$$, or
 
@@ -370,7 +370,7 @@ The line before the second squaring is worth a look of its own. Divided by a, it
 
 **And the way back.** So far every point of the string curve obeys the equation. Does every point of the ellipse lie on the string curve? Squaring is a one-way step, so this needs a look of its own. Take any point of the ellipse and put $$y^2 = b^2\left(1 - \frac{x^2}{a^2}\right)$$ into the two distances, with $$c = e\,a$$ and $$b^2 = a^2\,(1 - e^2)$$. Both turn into perfect squares:
 
-$$(x - c)^2 + y^2 = (a - e\,x)^2 \qquad\text{and}\qquad (x + c)^2 + y^2 = (a + e\,x)^2$$
+$$\begin{aligned} &(x - c)^2 + y^2 = (a - e\,x)^2 \\[4pt] &\text{and}\quad (x + c)^2 + y^2 = (a + e\,x)^2 \end{aligned}$$
 
 On the ellipse x lies between −a and a, and e is less than 1, so both brackets are positive. The two distances are $$a - e\,x$$ and $$a + e\,x$$, and their sum is 2a. The two curves are the same.
 
@@ -434,7 +434,7 @@ $$b = \sqrt{90^2 - 68.08^2} = \sqrt{3465.1} = 58.9 \text{ cm}$$
 
 The top would be 117.7 cm wide, 2.3 cm too narrow. With each pin 1 cm too far in, $$c = 66.08$$ gives $$b = \sqrt{3733.4} = 61.1$$ and a width of 122.2 cm. An error of 1 cm at the pins becomes more than 2 cm in the width. For a width between 119 and 121 cm, b must lie between 59.5 and 60.5:
 
-$$c = \sqrt{8100 - 59.5^2} = 67.53 \qquad\text{and}\qquad c = \sqrt{8100 - 60.5^2} = 66.63$$
+$$\begin{aligned} &c = \sqrt{8100 - 59.5^2} = 67.53 \\[4pt] &\text{and}\quad c = \sqrt{8100 - 60.5^2} = 66.63 \end{aligned}$$
 
 So each pin must be right to about 4 mm.
 
@@ -501,7 +501,7 @@ The centre is (−3, 2). The term with x has the plus sign, so the curve opens t
 
 The vertex (1, 2):
 
-$$9 \cdot 1 - 16 \cdot 4 + 54 \cdot 1 + 64 \cdot 2 - 127 = 9 - 64 + 54 + 128 - 127 = 0$$
+$$\begin{aligned} &9 \cdot 1 - 16 \cdot 4 + 54 \cdot 1 + 64 \cdot 2 - 127 \\[4pt] &\quad = 9 - 64 + 54 + 128 - 127 = 0 \end{aligned}$$
 
 It fits. A point of the curve that is not on its axis makes a second check. For $$x = 5$$ the standard form gives $$\frac{64}{16} - \frac{(y - 2)^2}{9} = 1$$, so $$(y - 2)^2 = 27$$ and $$y = 7.196$$. The asymptote is at $$2 + \frac{3}{4} \cdot 8 = 8$$ there. The curve runs a little below it, as it should.
 
@@ -532,7 +532,7 @@ A square that is negative.
 
 **The wrong turn.** The assistant puts the number in as it is:
 
-$$\frac{x^2}{561^2} - \frac{y^2}{-64{,}721} = 1 \qquad\text{that is}\qquad \frac{x^2}{561^2} + \frac{y^2}{254.4^2} = 1$$
+$$\begin{aligned} &\frac{x^2}{561^2} - \frac{y^2}{-64{,}721} = 1 \\[4pt] &\text{that is}\quad \frac{x^2}{561^2} + \frac{y^2}{254.4^2} = 1 \end{aligned}$$
 
 That is the equation of an ellipse, 1,122 m long and 509 m wide, around both microphones. It looks like a result, and the report says: "the source lies on this ellipse".
 
@@ -632,7 +632,7 @@ Group and take the coefficients out: $$25\,(x^2 + 2x) + 9\,(y^2 - 4y) = 164$$.
 
 Complete and clear: $$25\,(x + 1)^2 - 25 + 9\,(y - 2)^2 - 36 = 164$$, so
 
-$$25\,(x + 1)^2 + 9\,(y - 2)^2 = 225 \qquad\text{and}\qquad \frac{(x + 1)^2}{9} + \frac{(y - 2)^2}{25} = 1$$
+$$\begin{aligned} &25\,(x + 1)^2 + 9\,(y - 2)^2 = 225 \\[4pt] &\text{and}\quad \frac{(x + 1)^2}{9} + \frac{(y - 2)^2}{25} = 1 \end{aligned}$$
 
 The centre is (−1, 2). The larger number, 25, stands under the y-bracket, so the ellipse stands upright: the half axes are 5 along y and 3 along x.
 
@@ -688,7 +688,7 @@ The first line is right. The mistakes are in what the completed squares add.
 
 Done properly:
 
-$$4\,(x - 1)^2 - 4 - (y + 3)^2 + 9 = 9 \qquad\text{so}\qquad 4\,(x - 1)^2 - (y + 3)^2 = 4$$
+$$\begin{aligned} &4\,(x - 1)^2 - 4 - (y + 3)^2 + 9 = 9 \\[4pt] &\text{so}\quad 4\,(x - 1)^2 - (y + 3)^2 = 4 \end{aligned}$$
 
 $$(x - 1)^2 - \frac{(y + 3)^2}{4} = 1$$
 
@@ -717,7 +717,7 @@ Not 0. The vertex (2, −3): $$16 - 9 - 16 + 18 - 9 = 0$$.
 
 Put the lowest point at the origin. The mirror is $$x^2 = 4py$$, and the pot or the pipe belongs at the focus, p above the lowest point. A mirror of the width w and the depth d has the rim point $$\left(\frac{w}{2}, d\right)$$:
 
-$$\frac{w^2}{4} = 4pd \qquad\text{so}\qquad p = \frac{w^2}{16\,d} \qquad\text{and}\qquad d = \frac{w^2}{16\,p}$$
+$$\begin{aligned} &\frac{w^2}{4} = 4pd \\[4pt] &\text{so}\quad p = \frac{w^2}{16\,d} \\[4pt] &\text{and}\quad d = \frac{w^2}{16\,p} \end{aligned}$$
 
 **(a)** $$p = \frac{1.2^2}{16 \cdot 0.3} = \frac{1.44}{4.8} = 0.3$$ m. The pot hangs exactly level with the rim.
 
@@ -746,7 +746,7 @@ From $$e = \frac{c}{a}$$ the Sun is $$c = e\,a$$ from the centre. The nearest po
 
 **(b)** The short half axis, in million km:
 
-$$b = 149.598 \cdot \sqrt{1 - 0.0167^2} = 149.598 \cdot 0.99986 = 149.577$$
+$$\begin{aligned} b &= 149.598 \cdot \sqrt{1 - 0.0167^2} \\[4pt] &= 149.598 \cdot 0.99986 \\[4pt] &= 149.577 \end{aligned}$$
 
 That is only 0.021 million km less than a. On a drawing 30 cm long, with $$a = 15$$ cm, the short half axis is shorter by $$15 \cdot 0.00014 = 0.002$$ cm, far less than the width of a pencil line. The Sun sits $$15 \cdot 0.0167 = 0.25$$ cm from the centre. So the orbit of the Earth is a circle to the eye, but a circle with the Sun 2.5 mm off its centre.
 
@@ -770,7 +770,7 @@ That is only 0.021 million km less than a. On a drawing 30 cm long, with $$a = 1
 
 **(a)** The distance from the centre to a focus, in mm:
 
-$$c = \sqrt{138^2 - 77.5^2} = \sqrt{19{,}044 - 6006.25} = \sqrt{13{,}037.75} = 114.2$$
+$$\begin{aligned} c &= \sqrt{138^2 - 77.5^2} = \sqrt{19{,}044 - 6006.25} \\[4pt] &= \sqrt{13{,}037.75} = 114.2 \end{aligned}$$
 
 The foci are $$2c = 228.4$$ mm apart. That is where the stone must be.
 
@@ -797,7 +797,7 @@ The foci are $$2c = 228.4$$ mm apart. That is where the stone must be.
 
 Put the origin on the road in the middle of the arch. The arch is the upper half of
 
-$$\frac{x^2}{25} + \frac{y^2}{16} = 1 \qquad\text{so its height at x is}\qquad y = 4\,\sqrt{1 - \frac{x^2}{25}}$$
+$$\begin{aligned} &\frac{x^2}{25} + \frac{y^2}{16} = 1 \\[4pt] &\text{so its height at x is}\quad y = 4\,\sqrt{1 - \frac{x^2}{25}} \end{aligned}$$
 
 The truck has a flat top, so its upper corners decide. The corner farther from the middle is the critical one, because the arch is lower there.
 
@@ -838,7 +838,7 @@ The outer side may be at most 2.63 m from the middle. The truck is 2.6 m wide, s
 
 **(a)** With the distances $$d_A$$ and $$d_B$$ to the quarries, the costs are equal when
 
-$$10 + 0.5\,d_A = 16 + 0.5\,d_B \qquad\text{so}\qquad d_A - d_B = 12$$
+$$\begin{aligned} &10 + 0.5\,d_A = 16 + 0.5\,d_B \\[4pt] &\text{so}\quad d_A - d_B = 12 \end{aligned}$$
 
 A constant difference of distances: a hyperbola with the quarries as foci. $$2a = 12$$ gives $$a = 6$$. With $$c = 20$$, $$b^2 = 400 - 36 = 364$$ and $$b = 19.08$$.
 
@@ -905,7 +905,7 @@ $$(k^2 - 1)\,x^2 + (k^2 - 1)\,y^2 - 2k^2 d\,x + k^2 d^2 = 0$$
 
 The two squares have the same coefficient: the circle family. Divide by $$k^2 - 1$$, which is allowed because $$k > 1$$, and complete the square in x:
 
-$$\left(x - \frac{k^2 d}{k^2 - 1}\right)^2 + y^2 = \frac{k^4 d^2}{(k^2 - 1)^2} - \frac{k^2 d^2}{k^2 - 1} = \frac{k^2 d^2}{(k^2 - 1)^2}$$
+$$\begin{aligned} \left(x - \frac{k^2 d}{k^2 - 1}\right)^2 + y^2 &= \frac{k^4 d^2}{(k^2 - 1)^2} \\[4pt] &\quad {} - \frac{k^2 d^2}{k^2 - 1} \\[4pt] &= \frac{k^2 d^2}{(k^2 - 1)^2} \end{aligned}$$
 
 The right side is positive. So the border is a circle with
 
@@ -966,7 +966,7 @@ A camera sees a round thing, a wheel or a pupil or the rim of a cup, as an ellip
 
 > Let us represent a general conic by an implicit second order polynomial:
 >
-> $$F(\mathbf{a}; \mathbf{x}) = \mathbf{a} \cdot \mathbf{x} = ax^2 + bxy + cy^2 + dx + ey + f = 0$$
+> $$\begin{aligned} F(\mathbf{a}; \mathbf{x}) &= \mathbf{a} \cdot \mathbf{x} \\[4pt] &= ax^2 + bxy + cy^2 + dx + ey \\[4pt] &\quad {} + f \\[4pt] &= 0 \end{aligned}$$
 
 The six coefficients are collected in a list $$\mathbf{a} = [a\ b\ c\ d\ e\ f]$$. A fit must choose them, and there is one freedom too many:
 

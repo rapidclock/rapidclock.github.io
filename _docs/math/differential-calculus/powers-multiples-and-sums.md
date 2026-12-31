@@ -1,7 +1,7 @@
 ---
 title: "Powers, Multiples and Sums"
 description: "Three rules differentiate every polynomial at sight, and with negative exponents and roots a good deal more. A sum is differentiated term by term, which is why the best value of a sum sits where the rates of its terms cancel. A bird that must cross an ocean on one load of fat shows what that is worth."
-level: Beginner
+level: Intermediate
 time: 3 h
 math: true
 prereqs:
@@ -63,7 +63,7 @@ The second question is where the lowest points are, and here both tables are clu
 
 All of these are questions about the place where a derivative is zero. Lesson 9.2 showed that a valley of a function is a zero of its derivative. For functions like P and E, sums of multiples of powers, the derivative can be written down at sight, with three rules that this lesson is about:
 
-$$P'(v) = -\frac{81}{v^2} + 0.0048\,v^2 \qquad\qquad E'(v) = -\frac{162}{v^3} + 0.0032\,v$$
+$$\begin{aligned} &P'(v) = -\frac{81}{v^2} + 0.0048\,v^2 \\[4pt] &E'(v) = -\frac{162}{v^3} + 0.0032\,v \end{aligned}$$
 
 Each of them is zero at one speed, and both speeds come out without a table.
 
@@ -133,7 +133,7 @@ $$(x + h)^n = (x + h)(x + h) \cdots (x + h)$$
 
 Multiplying out means picking x or h from each bracket, in every possible way. Pick x from all of them: xⁿ. Pick h from exactly one bracket and x from the others: that can be done in n ways, and each gives $$x^{n-1}h$$. Every other choice picks h at least twice and carries h².
 
-$$(x + h)^n = x^n + n\,x^{n-1}\,h + (\text{terms with } h^2 \text{ or more})$$
+$$\begin{aligned} (x + h)^n &= x^n + n\,x^{n-1}\,h \\[4pt] &\quad {} + (\text{terms with } h^2 \text{ or more}) \end{aligned}$$
 
 Subtract xⁿ, divide by h, and let h go to 0. What remains is $$n\,x^{n-1}$$. The factor n counts the brackets that could have supplied the one h.
 
@@ -193,7 +193,7 @@ $$E'(v) = -162\,v^{-3} + 0.0032\,v = -\frac{162}{v^3} + 0.0032\,v$$
 
 It is zero when the two terms cancel:
 
-$$0.0032\,v = \frac{162}{v^3} \quad\Longrightarrow\quad v^4 = \frac{162}{0.0032} = 50625 \quad\Longrightarrow\quad v = 15$$
+$$\begin{aligned} &0.0032\,v = \frac{162}{v^3} \\[4pt] &\Longrightarrow\quad v^4 = \frac{162}{0.0032} = 50625 \\[4pt] &\Longrightarrow\quad v = 15 \end{aligned}$$
 
 because the square root of 50,625 is 225, and the square root of 225 is 15. Is it a valley? Use the sign, as in lesson 9.2. At 14 the derivative is −0.0590 + 0.0448 = −0.0142, so E is still falling. At 16 it is −0.0396 + 0.0512 = +0.0116, so E is rising. It falls, is level at 15 and rises: the lowest point. Its value is $$E(15) = \tfrac{81}{225} + 0.0016 \cdot 225 = 0.36 + 0.36 = 0.72$$ joules a metre.
 
@@ -207,7 +207,7 @@ Differentiate a polynomial and look at what has happened to it as a whole.
 
 **The degree drops by one.** Every term loses one from its exponent, so a polynomial of degree n has a derivative of degree n − 1. Go on differentiating and the polynomial is used up:
 
-$$4x^3 - 5x^2 + 7x - 2 \;\to\; 12x^2 - 10x + 7 \;\to\; 24x - 10 \;\to\; 24 \;\to\; 0$$
+$$\begin{aligned} &4x^3 - 5x^2 + 7x - 2 \;\to\; 12x^2 - 10x \\[4pt] &\quad {} + 7 \;\to\; 24x - 10 \;\to\; 24 \;\to\; 0 \end{aligned}$$
 
 After n + 1 steps nothing is left. No other kind of function does this, and lesson 9.10 and Stage 11 will use it.
 
@@ -265,7 +265,7 @@ The rules are so quick that the hand applies them to things they do not cover. F
 
 **A power of a bracket.** (x² + 1)³ is not a power of x. Treating the bracket as if it were x gives 3(x² + 1)², and that is wrong. Multiplied out,
 
-$$(x^2 + 1)^3 = x^6 + 3x^4 + 3x^2 + 1 \;\longrightarrow\; 6x^5 + 12x^3 + 6x = 6x\,(x^2 + 1)^2$$
+$$\begin{aligned} &(x^2 + 1)^3 = x^6 + 3x^4 + 3x^2 + 1 \; \\[4pt] &\quad \longrightarrow\; 6x^5 + 12x^3 + 6x = 6x\,(x^2 + 1)^2 \end{aligned}$$
 
 The guess misses a factor 2x, which is the derivative of the inside. Lesson 9.2 met the simplest case of that factor, the k in $$k \cdot f'(kx + c)$$: for (2x + 1)³ it gives 2 · 3(2x + 1)² = 6(2x + 1)². Lesson 9.5 gives the rule for every inside.
 
@@ -305,7 +305,7 @@ On the right stand n terms. Every one after the first still carries a factor h a
 
 **Negative whole powers.** Take $$f(x) = \tfrac{1}{x^n}$$ for a whole number n and an x that is not 0. Put the two fractions of the difference quotient over a common bottom, the second of the four moves of lesson 9.1:
 
-$$\begin{aligned} \frac{1}{h}\left(\frac{1}{(x+h)^n} - \frac{1}{x^n}\right) &= \frac{x^n - (x+h)^n}{h \cdot (x+h)^n\,x^n} \\[4pt] &= -\,\frac{(x+h)^n - x^n}{h} \cdot \frac{1}{(x+h)^n\,x^n} \end{aligned}$$
+$$\begin{aligned} \frac{1}{h}\left(\frac{1}{(x+h)^n} - \frac{1}{x^n}\right) &= \frac{x^n - (x+h)^n}{h \cdot (x+h)^n\,x^n} \\[4pt] &= -\,\frac{(x+h)^n - x^n}{h} \\[4pt] &\quad \cdot \frac{1}{(x+h)^n\,x^n} \end{aligned}$$
 
 The first factor is the difference quotient of xⁿ, and it goes to $$n\,x^{n-1}$$. In the second, (x + h)ⁿ goes to xⁿ, so the factor goes to $$\tfrac{1}{x^{2n}}$$. By the product law
 
@@ -319,7 +319,7 @@ $$\frac{u - w}{u^n - w^n}$$
 
 The bottom has the factor u − w. A problem of lesson 5.9 took it out, and lesson 9.1 used the result for its second proof of the power rule:
 
-$$u^n - w^n = (u - w)\bigl(u^{n-1} + u^{n-2}w + \dots + u\,w^{n-2} + w^{n-1}\bigr)$$
+$$\begin{aligned} &u^n - w^n = (u - w) \\[4pt] &\quad \cdot \bigl(u^{n-1} + u^{n-2}w + \dots + u\,w^{n-2} + w^{n-1}\bigr) \end{aligned}$$
 
 Cancel u − w, which is not 0 while h is not 0:
 
@@ -379,7 +379,7 @@ Check one entry before trusting the rest. The symmetric quotient of lesson 9.1 a
 
 (b) The table suggests the middle. To be sure, and to know that there is no second place, solve $$y'(x) = 0$$. The bracket is a cubic, and the table has handed over one zero, x = 0.4. Lesson 5.9 says that the factor x − 0.4 then divides it:
 
-$$4x^3 - 4.8\,x^2 + 0.512 = (x - 0.4)\,\bigl(4x^2 - 3.2\,x - 1.28\bigr)$$
+$$\begin{aligned} &4x^3 - 4.8\,x^2 + 0.512 \\[4pt] &\quad = (x - 0.4)\,\bigl(4x^2 - 3.2\,x - 1.28\bigr) \end{aligned}$$
 
 Multiply out to check: 4x³ − 3.2x² − 1.28x − 1.6x² + 1.28x + 0.512, and the terms with x cancel. ✓ The quadratic factor is zero at
 
@@ -389,7 +389,7 @@ which is 1.093 or −0.293. Neither lies between 0 and 0.8. The formula has no i
 
 On the board the slope is positive from 0 to 0.4 and negative from 0.4 to 0.8. The sag grows up to the middle and shrinks after it, so the middle has the largest sag:
 
-$$y(0.4) = 13.14\,(0.0256 - 0.1024 + 0.2048) = 13.14 \cdot 0.128 = 1.68 \text{ mm}$$
+$$\begin{aligned} y(0.4) &= 13.14\,(0.0256 - 0.1024 + 0.2048) \\[4pt] &= 13.14 \cdot 0.128 \\[4pt] &= 1.68 \text{ mm} \end{aligned}$$
 
 (c) One part in 400 of 800 millimetres is 2 millimetres. The shelf sags 1.68 and passes.
 
@@ -411,7 +411,7 @@ What would save the long shelf? The constant k goes with the inverse cube of the
 
 The standard industrial thermometer is a coil of platinum wire whose resistance is read by a meter. At 0 °C the coil has exactly 100 ohms. Between 0 and 850 °C its resistance at the temperature T is
 
-$$R(T) = 100\,\bigl(1 + 0.0039083\,T - 0.0000005775\,T^2\bigr) \text{ ohms}$$
+$$\begin{aligned} &R(T) = 100\,\bigl(1 + 0.0039083\,T \\[4pt] &\qquad {} - 0.0000005775\,T^2\bigr) \text{ ohms} \end{aligned}$$
 
 (a) Find $$\tfrac{dR}{dT}$$. Give its unit and its values at 0, 100 and 400 °C.
 
@@ -427,7 +427,7 @@ Work each part before you open it.
 
 (a) Multiply the 100 into the bracket, or leave it in front. Either way, term by term:
 
-$$\frac{dR}{dT} = 100\,\bigl(0.0039083 - 2 \cdot 0.0000005775\,T\bigr) = 0.39083 - 0.0001155\,T$$
+$$\begin{aligned} &\frac{dR}{dT} \\[4pt] &\quad = 100\,\bigl(0.0039083 - 2 \cdot 0.0000005775\,T\bigr) \\[4pt] &\quad = 0.39083 - 0.0001155\,T \end{aligned}$$
 
 The unit is ohms for each degree. The values:
 
@@ -503,7 +503,7 @@ The table. Three lines of arithmetic show the takings rising.
 
 **Work.**
 
-$$\begin{aligned} R(t) &= (2 + 0.2t)(16 - 0.8t) = 32 - 1.6t + 3.2t - 0.16t^2 \\[4pt] &= 32 + 1.6t - 0.16t^2 \end{aligned}$$
+$$\begin{aligned} R(t) &= (2 + 0.2t)(16 - 0.8t) \\[4pt] &= 32 - 1.6t + 3.2t - 0.16t^2 \\[4pt] &= 32 + 1.6t - 0.16t^2 \end{aligned}$$
 
 $$R'(t) = 1.6 - 0.32t$$
 
@@ -768,7 +768,7 @@ $$F(r) = \frac{24\,\varepsilon}{r}\left[\,2\left(\frac{\sigma}{r}\right)^{12} - 
 
 (b) No. At r = σ both powers are 1, the bracket is 2 − 1 = 1, and
 
-$$F(\sigma) = \frac{24 \cdot 0.0104}{0.340} = 0.734 \text{ electronvolts a nanometre}$$
+$$\begin{aligned} F(\sigma) &= \frac{24 \cdot 0.0104}{0.340} \\[4pt] &= 0.734 \text{ electronvolts a nanometre} \end{aligned}$$
 
 The atoms are pushed apart, hard. A zero of the energy is a place where its graph crosses the axis. The force asks for the slope of the graph, and the graph crosses the axis steeply. Value and slope are different questions, here as in lesson 9.2.
 
@@ -788,7 +788,7 @@ $$\begin{aligned} F'(r) = 0 \;&\Longrightarrow\; r^6 = \frac{624}{168}\,\sigma^6
 
 There $$\left(\tfrac{\sigma}{r}\right)^6 = \tfrac{7}{26} = 0.2692$$ and the twelfth power is 0.0725, so
 
-$$\begin{aligned} F &= \frac{24 \cdot 0.0104}{0.423}\,\bigl(2 \cdot 0.0725 - 0.2692\bigr) = 0.590 \cdot (-0.1242) \\[4pt] &= -0.0733 \text{ electronvolts a nanometre} \end{aligned}$$
+$$\begin{aligned} F &= \frac{24 \cdot 0.0104}{0.423}\,\bigl(2 \cdot 0.0725 - 0.2692\bigr) \\[4pt] &= 0.590 \cdot (-0.1242) \\[4pt] &= -0.0733 \text{ electronvolts a nanometre} \end{aligned}$$
 
 That is the strongest pull that the pair can answer with, about 12 piconewtons. Pulled apart with less, the atoms settle at a distance between 0.382 and 0.423 nanometres, where their pull balances the outside force. Pulled with more, no distance balances it, and the pair comes apart.
 
@@ -850,7 +850,7 @@ $$S(w) = (3.0 - w)^2 + (3.6 - 2w)^2 + (8.4 - 4w)^2$$
 
 $$\begin{aligned} S(w) &= (9 - 6w + w^2) + (12.96 - 14.4w + 4w^2) \\[4pt] & \qquad + (70.56 - 67.2w + 16w^2) \\[4pt] &= 92.52 - 87.6\,w + 21\,w^2 \end{aligned}$$
 
-$$S'(w) = -87.6 + 42\,w = 0 \quad\Longrightarrow\quad w = \frac{87.6}{42} = 2.086$$
+$$\begin{aligned} &S'(w) = -87.6 + 42\,w = 0 \\[4pt] &\Longrightarrow\quad w = \frac{87.6}{42} = 2.086 \end{aligned}$$
 
 The derivative is negative below that and positive above, so it is the lowest point. The smallest value is $$S = 92.52 - \tfrac{87.6^2}{84} = 92.52 - 91.354 = 1.166$$. (The lowest point of c + bw + aw² is $$c - \tfrac{b^2}{4a}$$, from completing the square in lesson 1.8.)
 
@@ -858,11 +858,11 @@ The derivative is negative below that and positive above, so it is the lowest po
 
 (c) The data are constants: every x and every y is a number that was measured and no longer moves. The only variable is w.
 
-$$S(w) = \sum (y_i - w\,x_i)^2 = \sum y_i^2 - 2w \sum x_i y_i + w^2 \sum x_i^2$$
+$$\begin{aligned} S(w) &= \sum (y_i - w\,x_i)^2 \\[4pt] &= \sum y_i^2 - 2w \sum x_i y_i + w^2 \sum x_i^2 \end{aligned}$$
 
 The three sums are numbers. By the three rules,
 
-$$S'(w) = -2\sum x_i y_i + 2w \sum x_i^2 = 0 \quad\Longrightarrow\quad w = \frac{\sum x_i y_i}{\sum x_i^2}$$
+$$\begin{aligned} &S'(w) = -2\sum x_i y_i + 2w \sum x_i^2 = 0 \\[4pt] &\Longrightarrow\quad w = \frac{\sum x_i y_i}{\sum x_i^2} \end{aligned}$$
 
 For the three loads: $$\sum x_i y_i = 3.0 + 7.2 + 33.6 = 43.8$$ and $$\sum x_i^2 = 1 + 4 + 16 = 21$$, and $$\tfrac{43.8}{21} = 2.086$$ again.
 
@@ -972,13 +972,13 @@ A line is tangent to the curve where the difference has a zero of multiplicity 2
 
 (a) $$p'(x) = -5 + 8x + 3x^2$$, then $$p''(x) = 8 + 6x$$, then $$p'''(x) = 6$$. At 0 the values are 2, −5, 8 and 6. The coefficients are 2, −5, 4 and 1.
 
-$$a_0 = p(0) \qquad a_1 = p'(0) \qquad a_2 = \frac{p''(0)}{2} \qquad a_3 = \frac{p'''(0)}{6}$$
+$$\begin{aligned} &a_0 = p(0) \\[4pt] &a_1 = p'(0) \\[4pt] &a_2 = \frac{p''(0)}{2} \\[4pt] &a_3 = \frac{p'''(0)}{6} \end{aligned}$$
 
 The rule: the coefficient of xᵏ is the k-th derivative at 0, divided by k · (k − 1) · … · 1, which lesson 5.7 wrote as k!. The reason: differentiate xᵏ once and it is $$k\,x^{k-1}$$, twice and it is $$k(k-1)\,x^{k-2}$$, and after k times it is the number k!. By then every lower power has been differentiated away. Every higher power still carries a factor x, which is 0 at the place 0. So the k-th derivative at 0 sees one term only.
 
 (b) Lesson 9.2 showed that a shift along the x-axis shifts the derivative with it. So (x − 1)ᵏ has the derivative $$k\,(x - 1)^{k-1}$$, and the argument of (a) works at 1 as it did at 0: $$c_k$$ is the k-th derivative of p at 1, divided by k!.
 
-$$p(1) = 2 \qquad p'(1) = -5 + 8 + 3 = 6 \qquad p''(1) = 14 \qquad p'''(1) = 6$$
+$$\begin{aligned} &p(1) = 2 \\[4pt] &p'(1) = -5 + 8 + 3 = 6 \\[4pt] &p''(1) = 14 \\[4pt] &p'''(1) = 6 \end{aligned}$$
 
 $$p(x) = 2 + 6\,(x - 1) + 7\,(x - 1)^2 + (x - 1)^3$$
 
@@ -1010,7 +1010,7 @@ $$P(v) = \frac{81}{v} + 0.0016\,v^3 + 3$$
 
 (b) Divide by v. The constant does not stay a constant:
 
-$$E(v) = \frac{81}{v^2} + 0.0016\,v^2 + \frac{3}{v} \qquad\qquad E'(v) = -\frac{162}{v^3} + 0.0032\,v - \frac{3}{v^2}$$
+$$\begin{aligned} &E(v) = \frac{81}{v^2} + 0.0016\,v^2 + \frac{3}{v} \\[4pt] &E'(v) = -\frac{162}{v^3} + 0.0032\,v - \frac{3}{v^2} \end{aligned}$$
 
 Set this to zero and multiply by v³, which is positive: −162 + 0.0032v⁴ − 3v = 0.
 
@@ -1094,7 +1094,7 @@ The gradient is the name for the partial derivatives of a function, taken togeth
 
 Their example has one variable. It is the paper's equations (2), (3) and (4):
 
-$$y = a\,(x - b)^2 + c \qquad\qquad \frac{dy}{dx} = 2a\,(x - b) \qquad\qquad \frac{d^2y}{dx^2} = 2a$$
+$$\begin{aligned} &y = a\,(x - b)^2 + c \\[4pt] &\frac{dy}{dx} = 2a\,(x - b) \\[4pt] &\frac{d^2y}{dx^2} = 2a \end{aligned}$$
 
 Check (3) with the three rules. Multiplied out, y = ax² − 2abx + ab² + c. With respect to x the letters a, b and c are constants, so the derivative is 2ax − 2ab = 2a(x − b). ✓ Equation (4) differentiates once more, and 2ax − 2ab gives 2a. The symbol on its left is the notation of Leibniz for the derivative of the derivative.
 
@@ -1262,11 +1262,11 @@ With k = −0.02 the search is safe and slow: after 160 steps it is still off in
 
 Paper and pencil can say why. Add the two partial derivatives, and subtract them:
 
-$$\begin{aligned} (8h_1 + 6h_2 - 6) + (8h_2 + 6h_1 - 3) &= 14\,(h_1 + h_2) - 9 \\[4pt] (8h_1 + 6h_2 - 6) - (8h_2 + 6h_1 - 3) &= 2\,(h_1 - h_2) - 3 \end{aligned}$$
+$$\begin{aligned} &(8h_1 + 6h_2 - 6) + (8h_2 + 6h_1 - 3) \\[4pt] &\quad = 14\,(h_1 + h_2) - 9 \\[4pt] &(8h_1 + 6h_2 - 6) - (8h_2 + 6h_1 - 3) \\[4pt] &\quad = 2\,(h_1 - h_2) - 3 \end{aligned}$$
 
 So the sum u = h₁ + h₂ and the difference w = h₁ − h₂ each follow a search of their own, and the two do not interact:
 
-$$u_{\text{new}} = u + k\,(14u - 9) \qquad\qquad w_{\text{new}} = w + k\,(2w - 3)$$
+$$\begin{aligned} &u_{\text{new}} = u + k\,(14u - 9) \\[4pt] &w_{\text{new}} = w + k\,(2w - 3) \end{aligned}$$
 
 The sum heads for $$\tfrac{9}{14}$$ with the factor 1 + 14k, and the difference heads for 1.5 with the factor 1 + 2k. (Half the sum of the two targets is 1.0714 and half their difference is −0.4286, as found by hand.) The error surface is a valley that is steep in one direction, with the 14, and shallow in the other, with the 2. One k has to serve both. The factors:
 

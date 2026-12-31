@@ -2,7 +2,7 @@
 title: "Stage 13 Mixed Practice"
 description: "Twenty-four problems from the whole stage on multivariable calculus, in no order and without labels, each with a complete solution. Two hoses and one adapter, a school for three villages, a window that streams with water, a caravan that refuses to stand level: several things change at once in each of them, and nobody tells you which tool to take. You practise asking the right question first. What depends on what, what is held still, and what is being asked: a rate, a best place, or a total?"
 kind: practice
-level: Beginner
+level: Advanced
 time: 3 h
 math: true
 prereqs:

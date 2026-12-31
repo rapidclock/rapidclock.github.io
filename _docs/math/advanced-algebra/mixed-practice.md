@@ -2,7 +2,7 @@
 title: "Stage 5 Mixed Practice"
 description: "Twenty-four problems from the whole stage on advanced algebra, in no order and without labels, each with a complete solution. You practise seeing what kind of problem is in front of you: a sum that collapses or one that needs a formula, a term or a total, a rule that settles or one that runs away, a way of counting, a bound, a split fraction or a curve."
 kind: practice
-level: Beginner
+level: Intermediate
 time: 3 h
 math: true
 prereqs:
@@ -354,7 +354,7 @@ $$1^2 + 2^2 + \dots + 18^2 = \frac{18 \cdot 19 \cdot 37}{6} = 2109$$
 
 (b) The sum of the first ten terms:
 
-$$960 \cdot \frac{1.03^{10} - 1}{0.03} = 960 \cdot \frac{0.343916}{0.03} = 960 \cdot 11.4639 = 11{,}005.32$$
+$$\begin{aligned} 960 \cdot \frac{1.03^{10} - 1}{0.03} &= 960 \cdot \frac{0.343916}{0.03} \\[4pt] &= 960 \cdot 11.4639 \\[4pt] &= 11{,}005.32 \end{aligned}$$
 
 (c) The exponent counts the rises, not the years. With the exponent 10 you get the price in the eleventh year.
 
@@ -488,7 +488,7 @@ For $$n = 10$$: $$\frac{1}{2}\left(\frac{3}{2} - \frac{1}{10} - \frac{1}{11}\rig
 
 **19.** Prove that for every whole number $$n \ge 1$$
 
-$$1 \cdot 2 + 2 \cdot 3 + 3 \cdot 4 + \dots + n\,(n + 1) = \frac{n\,(n + 1)(n + 2)}{3}$$
+$$\begin{aligned} &1 \cdot 2 + 2 \cdot 3 + 3 \cdot 4 + \dots + n\,(n + 1) \\[4pt] &\quad = \frac{n\,(n + 1)(n + 2)}{3} \end{aligned}$$
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -499,7 +499,7 @@ $$1 \cdot 2 + 2 \cdot 3 + 3 \cdot 4 + \dots + n\,(n + 1) = \frac{n\,(n + 1)(n + 
 
 *Step.* Suppose the formula holds for some n. For $$n + 1$$ the left side has one more term, $$(n + 1)(n + 2)$$:
 
-$$\begin{aligned} \frac{n\,(n + 1)(n + 2)}{3} + (n + 1)(n + 2) &= (n + 1)(n + 2)\left(\frac{n}{3} + 1\right) \\[4pt] &= \frac{(n + 1)(n + 2)(n + 3)}{3} \end{aligned}$$
+$$\begin{aligned} &\frac{n\,(n + 1)(n + 2)}{3} + (n + 1)(n + 2) \\[4pt] &\quad = (n + 1)(n + 2)\left(\frac{n}{3} + 1\right) \\[4pt] &\quad = \frac{(n + 1)(n + 2)(n + 3)}{3} \end{aligned}$$
 
 That is the right side with $$n + 1$$ in place of n. So the formula holds for every $$n \ge 1$$. ∎
 
@@ -522,7 +522,7 @@ That is the right side with $$n + 1$$ in place of n. So the formula holds for ev
 
 (a) For a given i the inner loop runs $$n - i + 1$$ times. For i from 1 to n these counts are $$n, n - 1, \dots, 1$$:
 
-$$\sum_{i=1}^{n} (n - i + 1) = \frac{n\,(n + 1)}{2} = \frac{1000 \cdot 1001}{2} = 500{,}500$$
+$$\begin{aligned} \sum_{i=1}^{n} (n - i + 1) &= \frac{n\,(n + 1)}{2} \\[4pt] &= \frac{1000 \cdot 1001}{2} \\[4pt] &= 500{,}500 \end{aligned}$$
 
 (b) The leading term is $$\frac{n^2}{2}$$. Doubling n makes it about four times as large. For $$n = 2000$$ the count is 2,001,000, which is 3.998 times 500,500.
 
@@ -568,13 +568,13 @@ $$\begin{aligned} p(x) &= x^3 - x^2 - 4x + 4 = x^2\,(x - 1) - 4\,(x - 1) \\[4pt]
 
 **Larger than 2.** All terms of the expansion are positive, so the first three are a bound from below:
 
-$$1.01^{100} > 1 + 100 \cdot 0.01 + \binom{100}{2} \cdot 0.01^2 = 1 + 1 + 0.495 = 2.495$$
+$$\begin{aligned} 1.01^{100} &> 1 + 100 \cdot 0.01 + \binom{100}{2} \cdot 0.01^2 \\[4pt] &= 1 + 1 + 0.495 \\[4pt] &= 2.495 \end{aligned}$$
 
 Yes.
 
 **Larger than 3.** The term number k is $$\binom{100}{k} \cdot \frac{1}{100^k}$$. The top of the binomial coefficient is a product of k numbers that are each at most 100, so the term is at most $$\frac{1}{k!}$$. And $$k!$$ is a product of $$k - 1$$ factors that are each at least 2, so $$\frac{1}{k!} \le \frac{1}{2^{k-1}}$$. Then
 
-$$1.01^{100} \le 1 + \left(1 + \frac{1}{2} + \frac{1}{4} + \dots + \frac{1}{2^{99}}\right) < 1 + 2 = 3$$
+$$\begin{aligned} 1.01^{100} &\le 1 + \left(1 + \frac{1}{2} + \frac{1}{4} + \dots + \frac{1}{2^{99}}\right) \\[4pt] &< 1 + 2 \\[4pt] &= 3 \end{aligned}$$
 
 because the endless geometric series $$1 + \frac{1}{2} + \frac{1}{4} + \dots$$ has the sum 2, and the bracket is only a part of it. No.
 

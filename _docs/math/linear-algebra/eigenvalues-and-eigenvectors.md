@@ -1,7 +1,7 @@
 ---
 title: "Eigenvalues and Eigenvectors"
 description: "A T-shirt comes crooked out of the wash, and still there are two directions in which nothing got crooked. You learn to find such directions for any small matrix by hand, and to read from them what a machine really does: which chalk breaks in a spiral, why a wheel shakes its bearing, at which moment a loudspeaker begins to howl. You also learn what these numbers do not tell you, before you call off an alarm. In the paper one single number of a network decides whether a virus dies out."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

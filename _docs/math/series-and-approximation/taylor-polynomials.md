@@ -1,7 +1,7 @@
 ---
 title: "Taylor Polynomials"
 description: "Your screen shows a rival's car, but the last news about it is a fifth of a second old. Where is it now? Know its place, and you are 6 metres off. Know its speed too, and it is 36 centimetres, with the acceleration one and a half. Every derivative at one point carries you farther into the neighbourhood. You learn to build the polynomial that touches a curve as closely as possible, to see how large its miss is before you calculate it, and to notice when the part you threw away was the only one that mattered. A telescope mirror, a siren, a courier in the wind and a neural network that loses half its weights show what it is good for."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:

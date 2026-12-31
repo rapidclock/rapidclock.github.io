@@ -1,7 +1,7 @@
 ---
 title: "Power Series"
 description: "Divide 100 by 9,899, and the Fibonacci numbers come out of the calculator, one after the other. A function can carry an endless list of numbers inside it. You learn to read such a list and to write one, to see where a polynomial that never ends has a value and where it runs wild, and to add, multiply, differentiate and integrate it like an ordinary polynomial. Then you find out how tall a wire can stand before it bends under its own weight, why a mountain altimeter showed nonsense above 5,500 metres, and how one function decides whether a rumour reaches a whole town."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:

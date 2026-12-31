@@ -1,7 +1,7 @@
 ---
 title: "Subspaces, Basis, Dimension and Rank"
 description: "A stool with three legs never rocks, and a cooker with four nearly always does. The reason is a number, and you can count it. You learn to find everything a matrix can produce, everything it silently loses, and the one number that ties both together. It tells you how many measurements are really different, how many springs feed five wells, and which two colours look alike to somebody else. In the paper a model with 175 billion numbers is changed with two thin tables."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

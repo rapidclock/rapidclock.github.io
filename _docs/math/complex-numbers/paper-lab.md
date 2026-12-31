@@ -2,7 +2,7 @@
 title: "Paper Lab 7: A Wave Becomes a Number. Steinmetz 1893 and Su 2021"
 description: "In 1893 Charles Steinmetz told the engineers in Chicago that an alternating current is one complex number, and time was gone from their calculations. In 2021 Jianlin Su and co-authors gave every word of a sentence its place by a turn, and the place itself was gone from their dot products. You rebuild Steinmetz's examples line by line, find the two places where his numbers slipped and what they do to his conclusions, find the regularity that he saw and did not write down, and audit the derivation, the figure and the tables of the second paper."
 kind: practice
-level: Beginner
+level: Intermediate
 time: 6 h
 math: true
 prereqs:
@@ -68,7 +68,7 @@ on the ray φ. Then he states: "The *sine-wave* is represented by *one circle*".
 
 (a) Write the cosine as two arrows that turn against each other:
 
-$$z = \frac{C}{2}\left(e^{i(\varphi - \tilde\omega)} + e^{-i(\varphi - \tilde\omega)}\right)e^{i\varphi} = \frac{C}{2}\,e^{i\tilde\omega} + \frac{C}{2}\,e^{i(2\varphi - \tilde\omega)}$$
+$$\begin{aligned} z &= \frac{C}{2}\left(e^{i(\varphi - \tilde\omega)} + e^{-i(\varphi - \tilde\omega)}\right)e^{i\varphi} \\[4pt] &= \frac{C}{2}\,e^{i\tilde\omega} + \frac{C}{2}\,e^{i(2\varphi - \tilde\omega)} \end{aligned}$$
 
 The first part does not contain φ. It stands still, and it is the centre. The second part is an arrow of the fixed length $$\tfrac{C}{2}$$ that turns. So z runs on a circle with the centre $$\tfrac{C}{2}\,e^{i\tilde\omega}$$ and the radius $$\tfrac{C}{2}$$. It passes through O, because centre and radius have the same size. The diameter from O ends at $$C\,e^{i\tilde\omega}$$. That one arrow holds the size and the phase of the wave.
 
@@ -527,7 +527,7 @@ An inner product is a dot product. They begin with lists of two numbers and read
 
 (b) $$q\,\overline{k} = (3 + i)(1 - 2i) = 5 - 5i$$. For a distance of +2 multiply by $$e^{i \cdot 1}$$:
 
-$$\text{Re}\left((5 - 5i)(\cos 1 + i\sin 1)\right) = 5\cos 1 + 5\sin 1 = 6.91$$
+$$\begin{aligned} &\text{Re}\left((5 - 5i)(\cos 1 + i\sin 1)\right) \\[4pt] &\quad = 5\cos 1 + 5\sin 1 = 6.91 \end{aligned}$$
 
 This is the value for (3, 1) and for (10, 8). For (1, 3) the distance is −2, and $$5\cos 1 - 5\sin 1 = -1.51$$. The order of the two words matters, as it should.
 
@@ -645,7 +645,7 @@ At the end of the paper it says: "we have proved that our model has favourable p
 
 (b) Left: $$2 + (1 + i)\,i + 1 = 2 + i$$. Right: $$S_1 = 1$$, $$S_2 = 1 + i$$, $$S_3 = i$$, and
 
-$$1 \cdot (1 - i) + (1 + i)(2 + i) + i \cdot (-1) = (1 - i) + (1 + 3i) - i = 2 + i$$
+$$\begin{aligned} &1 \cdot (1 - i) + (1 + i)(2 + i) + i \cdot (-1) \\[4pt] &\quad = (1 - i) + (1 + 3i) - i = 2 + i \end{aligned}$$
 
 (c) The triangle inequality: the size of a sum is at most the sum of the sizes. And each factor $$\lvert h_{p+1} - h_p \rvert$$ is replaced by the largest one, which makes the sum larger or leaves it. The differences have the sizes 1.414, 2.236 and 1, and the $$\lvert S_p \rvert$$ are 1, 1.414 and 1. The estimate is $$2.236 \cdot 3.414 = 7.63$$. The true size is $$\lvert 2 + i \rvert = 2.24$$.
 

@@ -1,7 +1,7 @@
 ---
 title: "Conditional Probability and Bayes' Rule"
 description: "A runner tests positive for a banned substance. The test is right 99 times out of 100, so the runner is guilty with 99 per cent? No, more likely innocent. You learn to turn a question round, to multiply odds instead of fractions, and to ask of every second opinion whether it is one. A bunch of keys is found faster, a quiz master gives something away without wanting to, a treatment is better in every group and worse for all together, and a match of one in a million is not enough. In the paper the first mail filter that learns weighs every word of a letter, and four numbers of its table give away exactly which letters it lost."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

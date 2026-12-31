@@ -1,7 +1,7 @@
 ---
 title: "Cauchy's Theorem"
 description: "A path in a park bends a little more with every metre and winds itself up into a spiral. The lime tree in the middle has to be planted before the path is laid. Where? Adding up the steps is hopeless: after a hundred metres one is still half a metre away, and to be right to a centimetre one would have to walk five kilometres. This lesson shows the way out: go somewhere else. If a function has a slope at every place, a loop brings nothing, and so every road between two places brings the same. You learn to move roads like rubber bands on a board with nails, to see where the nails are, to choose the road on which a sum becomes easy, and why the theorem is true. With it you find out what dents cost a satellite dish and what a hill costs a radio link, and why an integral of a positive function once came out as 0. Three wells and a secret one, a board over a stage, the bright line in a coffee cup and an answer before the question follow. In the paper, the simplest rule of all is good to sixteen digits."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:
@@ -198,7 +198,7 @@ So we need the mean of $$e^{ix}$$ over a bell:
 
 $$m = \frac{1}{\sigma\sqrt{2\pi}}\int_{-\infty}^\infty e^{-x^2/(2\sigma^2)}\,e^{ix}\,dx$$
 
-**Work.** Bring both exponents together and complete the square (lesson 1.9):
+**Work.** Bring both exponents together and complete the square (lesson 1.8):
 
 $$-\frac{x^2}{2\sigma^2}+ix = -\frac{(x-i\sigma^2)^2}{2\sigma^2}-\frac{\sigma^2}{2}$$
 

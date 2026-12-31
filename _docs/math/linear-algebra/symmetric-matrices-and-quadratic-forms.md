@@ -1,7 +1,7 @@
 ---
 title: "Symmetric Matrices and Quadratic Forms"
 description: "A floor lamp with two joints passes the test of each joint and falls over in the first night. You learn to see the whole surface behind a formula with squares: bowl, hill, saddle or gutter, and in which directions it bends most and least. With that you find the longest way across a search area, see why a steel angle gives way diagonally, and know when a cautious step-by-step search for the best setting stops at the wrong place. In the paper a learning machine gets stuck on saddles, and a well-known method runs straight into them."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

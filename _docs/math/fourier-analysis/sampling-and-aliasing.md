@@ -1,7 +1,7 @@
 ---
 title: "Sampling and Aliasing"
 description: "The thermometer in a cold store for flowers writes down one value every hour. The chart shows a gentle wave that comes back every five hours, and nothing in the building happens every five hours. Each value is right, and the wave does not exist. Here you find out which waves a list of single values can tell apart and which it cannot, why wheels run backwards in films, and how a smooth curve can be brought back completely from separate points. You prove the sampling theorem that lesson 6.4 could only watch at work. Then you use it: for a rotor that stands still in the air, for a watch that finds a pulse in a banana, for the stripes on a newsreader's shirt, for a dangerous lamp above a lathe, and for a value that got lost. In the paper, a network that recognises pictures changes its mind when the picture moves by one pixel, and four numbers are enough to see why."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

@@ -1,7 +1,7 @@
 ---
 title: "Exponentials and Logarithms"
 description: "The exponential function has a slope equal to its own height, and the logarithm has the slope one over x. A pot that a vacuum pump empties shows both facts, one from each axis of the same graph. From them come the derivative of every exponential and every logarithm, the power rule for every exponent, the logarithm as the scale of relative change, and the habit of taking the logarithm before you differentiate."
-level: Beginner
+level: Intermediate
 time: 3 h
 math: true
 prereqs:
@@ -234,7 +234,7 @@ In the same way $$\ln\tfrac{u}{v} = \ln u - \ln v$$ gives the difference, and $$
 
 For changes that are not small, measure a change by the change of the logarithm, $$\ln\tfrac{\text{new}}{\text{old}}$$. These numbers add and subtract exactly, because logarithms turn factors into sums. Example 3 of lesson 9.4 had wages that rose by 80 per cent while prices rose by 60, and subtracting the per cents gave 20 where the truth was 12.5. On the log scale:
 
-$$\ln 1.8 - \ln 1.6 = 0.5878 - 0.4700 = 0.1178 = \ln 1.125$$
+$$\begin{aligned} \ln 1.8 - \ln 1.6 &= 0.5878 - 0.4700 \\[4pt] &= 0.1178 \\[4pt] &= \ln 1.125 \end{aligned}$$
 
 The answer is exact. And a rise of 25 per cent followed by a fall of 20 per cent is 0.2231 − 0.2231 = 0, as it should be, since 1.25 · 0.8 = 1. Economists call a hundred times such a number "log points". For small changes a log point and a per cent are the same thing: ln 1.03 = 0.0296. For large ones they part: a rise of 80 per cent is 58.8 log points.
 
@@ -372,7 +372,7 @@ The slope is the value times the room that is left. It needs no exponential once
 
 The same curve, stretched, is the usual model of growth that runs out of room. The pumpkin of Step 4 was made with it:
 
-$$W(t) = 600\,\sigma\!\left(\frac{t - 45}{8}\right) \qquad\text{and so}\qquad W' = \frac18\,W\left(1 - \frac{W}{600}\right)$$
+$$\begin{aligned} &W(t) = 600\,\sigma\!\left(\frac{t - 45}{8}\right) \\[4pt] &\text{and so}\quad W' = \frac18\,W\left(1 - \frac{W}{600}\right) \end{aligned}$$
 
 Divide by W, and the relative rate is $$\tfrac18\left(1 - \tfrac{W}{600}\right)$$. A small fruit grows at 12.5 per cent a day. The rate falls in step with the room that is left, and at 600 kilograms it is 0. The gain in kilograms is largest where W is half of 600, on day 45, and it is $$\tfrac{600}{4 \cdot 8} = 18.75$$ kilograms a day there. The table of Step 4 had all of this in it.
 
@@ -418,7 +418,7 @@ For another base the same split gives $$b^x$$ times the limit of $$\tfrac{b^h - 
 
 **The logarithm, straight from a limit.** Step 3 assumed that ln x has a derivative. Here is the proof. For a positive x and a small step h,
 
-$$\frac{\ln(x + h) - \ln x}{h} = \frac1h \ln\!\left(1 + \frac{h}{x}\right) = \frac1x \cdot \frac{\ln(1 + u)}{u} \qquad\text{with } u = \frac{h}{x}$$
+$$\begin{aligned} &\frac{\ln(x + h) - \ln x}{h} = \frac1h \ln\!\left(1 + \frac{h}{x}\right) \\[4pt] &\quad = \frac1x \cdot \frac{\ln(1 + u)}{u} \\[4pt] &\text{with } u = \frac{h}{x} \end{aligned}$$
 
 The first step uses the law for the logarithm of a quotient. The second multiplies and divides by x. As h goes to 0, so does u, and the last fraction goes to 1 by lesson 8.5. The limit is $$\tfrac1x$$.
 
@@ -484,7 +484,7 @@ Before the top the derivative is positive, and after it negative: at t = 1.9 it 
 
 *(b) Twelve hours on.* Now $$e^{-0.15 \cdot 12} = e^{-1.8} = 0.1653$$, and $$e^{-1.2 \cdot 12} = e^{-14.4}$$ is below a millionth. The gut is empty, and only the first term counts.
 
-$$C(12) = 8 \cdot 0.1653 = 1.322 \qquad\qquad C'(12) = -0.15 \cdot 1.322 = -0.198$$
+$$\begin{aligned} &C(12) = 8 \cdot 0.1653 = 1.322 \\[4pt] &C'(12) = -0.15 \cdot 1.322 = -0.198 \end{aligned}$$
 
 The level falls by 0.198 milligrams per litre per hour, which is 15 per cent of itself per hour. The relative rate is the removal constant and nothing else.
 
@@ -514,7 +514,7 @@ is the rate at which lamps fail at the age t. For a short stretch of time around
 
 Nobody knows λ. The method of maximum likelihood chooses it like this: for every candidate λ, work out how probable the record of the test would be, and take the λ for which it is most probable. The five lamps failed independently, so their chances multiply. The **likelihood** of the record is
 
-$$L(\lambda) = \lambda e^{-310\lambda} \cdot \lambda e^{-520\lambda} \cdot \lambda e^{-880\lambda} \cdot \lambda e^{-1240\lambda} \cdot \lambda e^{-2050\lambda} = \lambda^5\,e^{-5000\lambda}$$
+$$\begin{aligned} L(\lambda) &= \lambda e^{-310\lambda} \cdot \lambda e^{-520\lambda} \cdot \lambda e^{-880\lambda} \\[4pt] &\quad \cdot \lambda e^{-1240\lambda} \cdot \lambda e^{-2050\lambda} \\[4pt] &= \lambda^5\,e^{-5000\lambda} \end{aligned}$$
 
 **Asked.** (a) Write ln L and find the λ at which it is largest. Say the result in words. (b) Check with a value of λ on either side. (c) Do it again without the logarithm: differentiate L itself. Why does it give the same place? (d) A second test is stopped after 1,500 hours. Four lamps have failed by then, after 310, 520, 880 and 1,240 hours, and the fifth is still burning. What is the best λ now?
 
@@ -557,7 +557,7 @@ Look at the size of these numbers. L itself is $$e^{-39.539}$$, about $$7 \cdot 
 
 By the product rule and the chain rule,
 
-$$L' = 5\lambda^4 e^{-5000\lambda} - 5000\,\lambda^5 e^{-5000\lambda} = \lambda^4 e^{-5000\lambda}\left(5 - 5000\lambda\right)$$
+$$\begin{aligned} L' &= 5\lambda^4 e^{-5000\lambda} - 5000\,\lambda^5 e^{-5000\lambda} \\[4pt] &= \lambda^4 e^{-5000\lambda}\left(5 - 5000\lambda\right) \end{aligned}$$
 
 The bracket is 0 at λ = 0.001. The other factor is 0 only at λ = 0, where L is 0 as well: that is the lowest value and not the highest.
 
@@ -805,7 +805,7 @@ At x = 2 this is 1.5 − 1 + 0.2 = 0.7. And $$y(2) = 8 \cdot 0.13534 \cdot 2.236
 
 (b) y is positive for every positive x, so it is largest where its relative rate is 0. Multiply $$\tfrac3x - 1 + \tfrac{1}{2x + 1} = 0$$ by x(2x + 1):
 
-$$3(2x + 1) - x(2x + 1) + x = 0 \qquad\text{which is}\qquad 2x^2 - 6x - 3 = 0$$
+$$\begin{aligned} &3(2x + 1) - x(2x + 1) + x = 0 \\[4pt] &\text{which is}\quad 2x^2 - 6x - 3 = 0 \end{aligned}$$
 
 The positive solution is $$x = \tfrac{6 + \sqrt{60}}{4} = 3.436$$. For smaller x the relative rate is positive, for larger x negative, so this is the top.
 
@@ -870,7 +870,7 @@ That page proved that there is a highest rate and put it between 1.4 and 1.5 hou
 
 (a) Product rule, with $$\left(2^{-t}\right)' = -\ln 2 \cdot 2^{-t}$$:
 
-$$v' = 4{,}000\left(2^{-t} - t \ln 2 \cdot 2^{-t}\right) = 4{,}000 \cdot 2^{-t}\left(1 - t \ln 2\right)$$
+$$\begin{aligned} v' &= 4{,}000\left(2^{-t} - t \ln 2 \cdot 2^{-t}\right) \\[4pt] &= 4{,}000 \cdot 2^{-t}\left(1 - t \ln 2\right) \end{aligned}$$
 
 (b) The bracket is 0 at $$t = \tfrac{1}{\ln 2} = 1.4427$$ hours, which is 1 hour and 27 minutes. Before that the bracket is positive and after it negative, so this is the top. There $$2^{-t} = e^{-t \ln 2} = e^{-1}$$, and
 
@@ -1006,7 +1006,7 @@ The model then says "yes with probability two thirds" at x = 1. Of the three exa
 
 **11.** A function inside a function inside a function. In 1825 the actuary Benjamin Gompertz noticed that from early adult life on, the yearly death rate of people grows like an exponential. A modern rule of thumb says that it doubles about every 8 years. Take a rate of 0.001 a year at the age of 30, and count t in years from that age:
 
-$$h(t) = 0.001 \cdot 2^{t/8} = 0.001\,e^{Bt} \qquad\text{with } B = \frac{\ln 2}{8} = 0.0866$$
+$$\begin{aligned} &h(t) = 0.001 \cdot 2^{t/8} = 0.001\,e^{Bt} \\[4pt] &\text{with } B = \frac{\ln 2}{8} = 0.0866 \end{aligned}$$
 
 Let S(t) be the share of the 30-year-olds who are still alive t years later. The death rate is the relative rate at which S falls: $$h = -\tfrac{S'}{S}$$.
 
@@ -1026,7 +1026,7 @@ By Step 2, $$S' = g' \cdot S = -h\,S$$, so $$-\tfrac{S'}{S} = h$$. At t = 0 the 
 
 (b) At 50, t = 20: $$0.001 \cdot 2^{2.5} = 0.0057$$ a year. At 80, t = 50: $$0.001 \cdot 2^{6.25} = 0.0761$$. At 90, t = 60: $$0.001 \cdot 2^{7.5} = 0.181$$. For the share alive at 80, the bracket in the exponent is $$2^{6.25} - 1 = 75.11$$, and
 
-$$\begin{aligned} \frac{0.001}{B} &= 0.011542 \\[4pt] S(50) &= \exp\left(-0.011542 \cdot 75.11\right) = e^{-0.8669} = 0.420 \end{aligned}$$
+$$\begin{aligned} \frac{0.001}{B} &= 0.011542 \\[4pt] S(50) &= \exp\left(-0.011542 \cdot 75.11\right) \\[4pt] &= e^{-0.8669} = 0.420 \end{aligned}$$
 
 (c) Take the logarithm of the product: ln d = ln h + ln S. The first term is ln 0.001 + Bt, with the slope B. The second has the slope $$\tfrac{S'}{S} = -h$$. So
 

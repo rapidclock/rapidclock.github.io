@@ -67,11 +67,11 @@ A website demands: "The password must contain a digit **and** a capital letter."
 
 Not **only** when it lacks a digit and also lacks a capital. That is just the worst case. It is rejected as soon as one of the two demands fails:
 
-$$\text{not } (D \text{ and } C) \quad \text{is the same as} \quad (\text{not } D) \text{ or } (\text{not } C)$$
+$$\begin{aligned} &\text{not } (D \text{ and } C) \\[4pt] &\text{is the same as}\quad (\text{not } D) \text{ or } (\text{not } C) \end{aligned}$$
 
 And the other way round. "This car park is for residents **or** for visitors with a permit, and for nobody else." You may *not* park when you are not a resident **and** not a visitor with a permit:
 
-$$\text{not } (R \text{ or } V) \quad \text{is the same as} \quad (\text{not } R) \text{ and } (\text{not } V)$$
+$$\begin{aligned} &\text{not } (R \text{ or } V) \\[4pt] &\text{is the same as}\quad (\text{not } R) \text{ and } (\text{not } V) \end{aligned}$$
 
 So **negating swaps "and" with "or"**, and each part gets its own "not". These two rules are called De Morgan's laws. You have met the second one already: in the clinic of the last lesson, the 80 patients with "neither a cough nor a fever" were those with no cough *and* no fever, the complement of $$C \cup F$$.
 
@@ -165,7 +165,7 @@ When both directions hold, $$P \Rightarrow Q$$ and $$Q \Rightarrow P$$, the text
 
 When you solve an equation, each line follows from the line above. "Follows from" is an arrow. Some arrows point both ways, and some do not.
 
-$$x = 3 \ \Rightarrow\ x^2 = 9 \qquad \text{but not} \qquad x^2 = 9 \ \Rightarrow\ x = 3$$
+$$\begin{aligned} &x = 3 \ \Rightarrow\ x^2 = 9 \\[4pt] &\text{but not}\quad x^2 = 9 \ \Rightarrow\ x = 3 \end{aligned}$$
 
 The second fails because of $$x = -3$$. Squaring both sides is a one-way step. Adding 5 to both sides is a two-way step, because subtracting 5 brings you back.
 

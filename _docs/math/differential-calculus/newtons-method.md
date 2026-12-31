@@ -1,7 +1,7 @@
 ---
 title: "Newton's Method"
 description: "Most equations that come out of real work have no formula for their solution. You learn to solve them all the same: replace the curve by its tangent, walk to where the tangent crosses zero, and repeat. You see why the number of correct digits doubles in every round, how good the first guess has to be, six ways in which it goes wrong and how each of them looks from outside, how to choose a start that cannot fail, and how to pick the form of the equation that makes the work short."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:
@@ -255,7 +255,7 @@ $$K e_n \le (K e_0)^{2^n}$$
 
 The exponent doubles in every round. That is the doubling of the digits.
 
-**The safe side is safe.** Let f′ and f″ be positive between the solution r and the start, and stand to the right of r. By the equation for the new error $$x_{\text{new}} - r$$ is positive: you have not passed r. And $$\tfrac{f(x)}{f'(x)}$$ is positive, so x_new is less than x. The guesses fall and never go below r. By lesson 8.9 such a sequence has a limit L. In the limit the rule reads
+**The safe side is safe.** Let f′ and f″ be positive between the solution r and the start, and stand to the right of r. By the equation for the new error $$x_{\text{new}} - r$$ is positive: you have not passed r. And $$\tfrac{f(x)}{f'(x)}$$ is positive, so $$x_{\text{new}}$$ is less than x. The guesses fall and never go below r. By lesson 8.9 such a sequence has a limit L. In the limit the rule reads
 
 $$L = L - \frac{f(L)}{f'(L)}$$
 

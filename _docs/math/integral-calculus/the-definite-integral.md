@@ -1,7 +1,7 @@
 ---
 title: "The Definite Integral"
 description: "The sums of the last lesson come closer and closer to something. To what? Two crews fill the same hollow with gravel, one measures it in columns and the other in layers, and both sums run towards one number. You learn to define that number, to write it with the sign that every paper uses and to read the sign aloud, to know which functions have such a number and which do not, to get it from a triangle, a circle or a mirror without any limit, and to use the few rules that it obeys. You also learn the rule that it does not obey, which costs one family two euros a day."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:

@@ -1,7 +1,7 @@
 ---
 title: "The Chain Rule in Several Variables"
 description: "The thermometer in the hull of a ferry shows colder and colder water, and a passenger says that the sea is cooling down. In truth it is warming up. You learn to follow a change along every road by which it arrives, to multiply along a road and to add over the roads, and to draw the little map that makes it impossible to forget one. With it you raise the price of an ice cream, find out how fast a tree becomes more valuable, and explain why leaves on the ground can disappear although nothing in the formula seems to take them away. In the paper a camera sees that something moves and cannot see where to."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:
@@ -518,7 +518,7 @@ $$P = \frac{B + G \cdot H}{N} + L$$
 
 (b) The same rule for $$u_{\xi}$$ and $$u_{\eta}$$: $$u_{xx}$$ = $$u_{\xi \xi}$$ + 2$$u_{\xi \eta}$$ + $$u_{\eta \eta}$$, and $$u_{tt}$$ = c²($$u_{\eta \eta}$$ − 2$$u_{\xi \eta}$$ + $$u_{\xi \xi}$$).
 
-(c) $$u_{tt}$$ − c²u_xx = −4c²u_ξη. So the equation says $$u_{\xi \eta}$$ = 0.
+(c) $$u_{tt} - c^2u_{xx} = -4c^2u_{\xi\eta}$$. So the equation says $$u_{\xi \eta}$$ = 0.
 
 (d) The mixed derivative is 0 everywhere, so by lesson 13.2 (Problem 5) u = F(ξ) + G(η). *Every* solution is a wave to the right plus a wave to the left. In the right letters the hard equation is a trivial one.
 

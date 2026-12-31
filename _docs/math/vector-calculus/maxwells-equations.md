@@ -1,7 +1,7 @@
 ---
 title: "Maxwell's Equations"
 description: "An electric toothbrush stands on a lump of plastic, and in the morning it is full. Nothing metal has touched it. What came through the plastic? The answer is in four sentences, which together say nearly all that is known about electricity, magnetism, radio and light. You have all the tools to read them: two ways of counting, across a skin and along a rim. In this lesson you learn to read the four in both of their forms, for a whole region and for a single place, and to go from one to the other. You find the missing piece that turns them into light. Then you work out how many volts a ball can hold, why two good meters at the same two points disagree, how a bank card lives without a battery, and why the energy for a heater does not come out of its wire. In the paper the four sentences are cut into little squares, so that a computer can follow a wave."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

@@ -1,7 +1,7 @@
 ---
 title: "Sketching a Curve from Its Formula"
 description: "A plot shows some values of a function. A sketch says what all of them do. You learn six questions to put to a formula, how to see which part of it rules at each edge, how the signs of the first two derivatives give the four kinds of arc, which hills, valleys and changes of bend must exist before you have computed one, how a curve starts and stops, how a letter in the formula changes the shape or only the scale, and how to stay in charge when a computer draws."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:
@@ -616,7 +616,7 @@ U is largest where g falls most steeply. That is the point of inflection of g. S
 
 **Check.** Between t = 0.49 and 0.51 the field falls from 0.7241 to 0.7070, by 0.0171 in 0.02 units of time, which is about 0.86. ✓
 
-**Answer:** (a) A hill (0, 1) with changes of bend at ±½. (b) U = 3t/(1 + t²)^(5/2): zero at 0, hill of 0.859 at ½, valley at −½. The marks of g are the zeros and hills of U. (c) The second swing is shorter and higher.
+**Answer:** (a) A hill (0, 1) with changes of bend at ±½. (b) U = 3t/$$(1+t^2)^{5/2}$$: zero at 0, hill of 0.859 at ½, valley at −½. The marks of g are the zeros and hills of U. (c) The second swing is shorter and higher.
 
 </details>
 
@@ -668,7 +668,7 @@ The valley is at (1, −1), the point of inflection at $$(1.5, -\tfrac89)$$.
 
 (b) The usual window shows a line that falls and flattens at both ends, and the reader does not learn that it turns. The marks: $$0.03x^2 = 3$$ gives x = ±10, right at the border of the window, with the heights 20 and −20. The zeros are at $$\pm\sqrt{300} = \pm 17.3$$. Window: x from −22 to 22, heights from −50 to 50.
 
-(c) At −10 the value is $$-10\,e^{500}$$, a number with more than 200 digits. The program gives up or shows a flat line. The marks: f′ = (1 − 50x) e^(−50x) is 0 at x = 0.02, with a hill of $$\tfrac{0.02}{e} = 0.00736$$. The bend changes at 0.04. Window: x from −0.01 to 0.15, heights from −0.02 to 0.01.
+(c) At −10 the value is $$-10\,e^{500}$$, a number with more than 200 digits. The program gives up or shows a flat line. The marks: f′ = (1 − 50x) $$e^{-50x}$$ is 0 at x = 0.02, with a hill of $$\tfrac{0.02}{e} = 0.00736$$. The bend changes at 0.04. Window: x from −0.01 to 0.15, heights from −0.02 to 0.01.
 
 (d) The usual window shows the line y = x. The gap at 0 is invisible, or a single spike appears if a sample lies very near to 0. The marks: $$1 - \tfrac{0.0001}{x^2} = 0$$ gives x = ±0.01, with a valley of 0.02 on the right and a hill of −0.02 on the left. Window: x from −0.05 to 0.05, heights from −0.08 to 0.08. There you see the two branches of a skeleton like the one of Step 3.
 

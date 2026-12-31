@@ -1,7 +1,7 @@
 ---
 title: "Any Triangle"
 description: "Two fire towers see the same smoke, and nobody has been to the fire. The triangle they form has no right angle, so the ratios of lesson 6.2 do not fit it directly. Two formulas do: the law of sines and the law of cosines. You learn where both come from, which one opens which problem, why two sides and an angle can fit two different triangles or none, how to find an area from two sides and an angle, and why a thin triangle turns half a degree of error into kilometres."
-level: Beginner
+level: Intermediate
 time: 130 min
 math: true
 prereqs:
@@ -25,7 +25,7 @@ So one side and all three angles are known. But none of the angles is a right an
 
 There is a way round, and lesson 6.2 used it for a mast across a river. Drop a perpendicular from the fire onto the line of the towers and call its length h. It cuts the triangle into two right triangles, and it cuts the 12 km between the towers into two pieces, $$\tfrac{h}{\tan 52°}$$ and $$\tfrac{h}{\tan 67°}$$:
 
-$$\frac{h}{\tan 52°} + \frac{h}{\tan 67°} = 12 \quad\text{so}\quad h = \frac{12}{0.7813 + 0.4245} = 9.952 \text{ km}$$
+$$\begin{aligned} &\frac{h}{\tan 52°} + \frac{h}{\tan 67°} = 12 \\[4pt] &\text{so}\quad h = \frac{12}{0.7813 + 0.4245} = 9.952 \text{ km} \end{aligned}$$
 
 Then the distances are $$\tfrac{9.952}{\sin 52°} = 12.63$$ km from tower A and $$\tfrac{9.952}{\sin 67°} = 10.81$$ km from tower B.
 
@@ -78,7 +78,7 @@ The height has done its work and has left the formula. Nothing was special about
 
 Try it on the triangle of the towers, with the distances from the opening. The side of 12 km faces the fire's angle of 61°, the side of 10.81 km faces the 52° at tower A, and the side of 12.63 km faces the 67° at tower B:
 
-$$\frac{12}{\sin 61°} = 13.72 \qquad \frac{10.81}{\sin 52°} = 13.72 \qquad \frac{12.63}{\sin 67°} = 13.72$$
+$$\begin{aligned} &\frac{12}{\sin 61°} = 13.72 \\[4pt] &\frac{10.81}{\sin 52°} = 13.72 \\[4pt] &\frac{12.63}{\sin 67°} = 13.72 \end{aligned}$$
 
 Every side, divided by the sine of the angle that faces it, gives the same number. That number is a length, and problem 13 shows which one: it is the diameter of the circle through the three corners.
 
@@ -221,11 +221,11 @@ That is an equation for an angle, and [lesson 6.9](/math/trigonometry/trigonomet
 
 There is a second road, and it does not go through an arcsine at all. Write the law of cosines for the known angle A, and treat the missing side c as the unknown:
 
-$$a^2 = b^2 + c^2 - 2bc\,\cos A \quad\text{so}\quad c^2 - (2b\,\cos A)\,c + (b^2 - a^2) = 0$$
+$$\begin{aligned} &a^2 = b^2 + c^2 - 2bc\,\cos A \\[4pt] &\text{so}\quad c^2 - (2b\,\cos A)\,c + (b^2 - a^2) = 0 \end{aligned}$$
 
 That is a quadratic equation for c ([lesson 1.8](/math/algebra-refresher/quadratics/)). Here $$2b\,\cos A = 20\cos 30° = 17.32$$, and its square is 300. For a = 6:
 
-$$c^2 - 17.32\,c + 64 = 0 \quad\text{so}\quad c = \frac{17.32 \pm \sqrt{300 - 256}}{2} = \frac{17.32 \pm 6.633}{2}$$
+$$\begin{aligned} &c^2 - 17.32\,c + 64 = 0 \\[4pt] &\text{so}\quad c = \frac{17.32 \pm \sqrt{300 - 256}}{2} \\[4pt] &\quad = \frac{17.32 \pm 6.633}{2} \end{aligned}$$
 
 The two roots are 11.98 and 5.34, the same two triangles. Every positive root is a triangle. For a = 4 the number under the root is $$300 - 336$$, which is negative: no triangle. For a = 12 the equation is $$c^2 - 17.32\,c - 44 = 0$$, with the roots 19.57 and −2.25, and a side cannot be negative: one triangle. The quadratic counts the triangles for you.
 
@@ -245,7 +245,7 @@ $$\text{area} = \tfrac12\,ab\,\sin C = \tfrac12\,bc\,\sin A = \tfrac12\,ca\,\sin
 
 The forest between the two towers and the fire of the opening covers
 
-$$\tfrac12 \cdot 12 \cdot 12.63 \cdot \sin 52° = \tfrac12 \cdot 12 \cdot 12.63 \cdot 0.7880 = 59.7 \text{ km}^2$$
+$$\begin{aligned} \tfrac12 \cdot 12 \cdot 12.63 \cdot \sin 52° &= \tfrac12 \cdot 12 \cdot 12.63 \\[4pt] &\quad \cdot 0.7880 \\[4pt] &= 59.7 \text{ km}^2 \end{aligned}$$
 
 The same comes out with the height of the opening: $$\tfrac12 \cdot 12 \cdot 9.952 = 59.7$$.
 
@@ -361,7 +361,7 @@ So $$c = \sqrt{470461} = 685.9$$ m.
 
 (b) The angle at the second mouth faces the side of 480 m:
 
-$$\sin(\text{second}) = \frac{480 \cdot \sin 73°}{685.9} = \frac{480 \cdot 0.9563}{685.9} = 0.6692$$
+$$\begin{aligned} \sin(\text{second}) &= \frac{480 \cdot \sin 73°}{685.9} \\[4pt] &= \frac{480 \cdot 0.9563}{685.9} \\[4pt] &= 0.6692 \end{aligned}$$
 
 So the angle at the second mouth is 42.01°. The angle at the first mouth is $$180° - 73° - 42.01° = 64.99°$$.
 
@@ -371,7 +371,7 @@ $$343 \cdot \tan 0.1° = 343 \cdot 0.001745 = 0.60 \text{ m}$$
 
 **Close.** Check the angle at the first mouth with the law that was not used for it. It lies between the sides 480 and 685.9 and faces 650:
 
-$$\cos(\text{first}) = \frac{480^2 + 685.9^2 - 650^2}{2 \cdot 480 \cdot 685.9} = \frac{278359}{658464} = 0.42274$$
+$$\begin{aligned} \cos(\text{first}) &= \frac{480^2 + 685.9^2 - 650^2}{2 \cdot 480 \cdot 685.9} \\[4pt] &= \frac{278359}{658464} \\[4pt] &= 0.42274 \end{aligned}$$
 
 and $$\arccos 0.42274 = 64.99°$$, as before. The order is right as well: the sides 480, 650 and 685.9 face the angles 42.01°, 64.99° and 73°. The 0.60 m of (c) says what the job demands. A tenth of a degree is the width of a thumb seen from 10 m, and it already costs more than half a metre at the meeting point.
 
@@ -421,7 +421,7 @@ $$\begin{aligned} \frac{2.74 \cdot \sin 88.14°}{\sin 35°} &= \frac{2.74 \cdot 
 
 **Close.** Check with the second road of Step 6. With x for the distance from your friend to the bolt, the law of cosines at your friend's corner reads $$2.74^2 = 4.0^2 + x^2 - 2 \cdot 4.0 \cdot x \cdot \cos 35°$$:
 
-$$\begin{aligned} x^2 - 6.553\,x + 8.492 &= 0 \\[4pt] x &= \frac{6.553 \pm \sqrt{42.94 - 33.97}}{2} = \frac{6.553 \pm 2.995}{2} \end{aligned}$$
+$$\begin{aligned} &x^2 - 6.553\,x + 8.492 = 0 \\[4pt] &x = \frac{6.553 \pm \sqrt{42.94 - 33.97}}{2} \\[4pt] &\quad = \frac{6.553 \pm 2.995}{2} \end{aligned}$$
 
 The roots are 4.77 and 1.78, the same two places. Notice what settled the matter in the end. The mathematics gave two places, and it was right to give two. Only one more measurement, the second count, could choose between them.
 
@@ -446,17 +446,17 @@ Work it before you open the solution.
 
 **Work.** (a) The angle at the elbow lies between the two parts of the arm and faces the side of 0.25:
 
-$$\cos(\text{elbow}) = \frac{0.50^2 + 0.40^2 - 0.25^2}{2 \cdot 0.50 \cdot 0.40} = \frac{0.3475}{0.40} = 0.86875$$
+$$\begin{aligned} \cos(\text{elbow}) &= \frac{0.50^2 + 0.40^2 - 0.25^2}{2 \cdot 0.50 \cdot 0.40} \\[4pt] &= \frac{0.3475}{0.40} \\[4pt] &= 0.86875 \end{aligned}$$
 
 So the angle at the elbow is 29.69°. The angle at the shoulder lies between the upper arm and the line to the cup and faces the forearm:
 
-$$\cos(\text{shoulder}) = \frac{0.50^2 + 0.25^2 - 0.40^2}{2 \cdot 0.50 \cdot 0.25} = \frac{0.1525}{0.25} = 0.61$$
+$$\begin{aligned} \cos(\text{shoulder}) &= \frac{0.50^2 + 0.25^2 - 0.40^2}{2 \cdot 0.50 \cdot 0.25} \\[4pt] &= \frac{0.1525}{0.25} \\[4pt] &= 0.61 \end{aligned}$$
 
 So the angle at the shoulder is 52.41°. That leaves $$180° - 29.69° - 52.41° = 97.90°$$ at the hand.
 
 (b) The upper arm stands 52.41° away from the line to the cup. But the triangle can lie on either side of that line. So the upper arm points in the direction
 
-$$53.13° + 52.41° = 105.54° \qquad\text{or}\qquad 53.13° - 52.41° = 0.72°$$
+$$\begin{aligned} &53.13° + 52.41° = 105.54° \\[4pt] &\text{or}\quad 53.13° - 52.41° = 0.72° \end{aligned}$$
 
 {% include figure.html name="tri-arm" caption="One triangle, two poses. The arm reaches the cup with the elbow on either side of the dashed line from the shoulder to the cup. The two arcs at the shoulder mark the same angle, 52.41°. The half ring shows the points that the hand can reach." %}
 
@@ -464,13 +464,13 @@ The triangle is the same in both poses. Three sides fix a triangle, but not wher
 
 (c) The hand reaches a point at the distance r when the triangle with the sides 0.50, 0.40 and r exists. By Step 5 that needs a cosine between −1 and 1:
 
-$$-1 \le \frac{0.41 - r^2}{0.40} \le 1 \quad\text{so}\quad 0.01 \le r^2 \le 0.81 \quad\text{so}\quad 0.10 \le r \le 0.90$$
+$$\begin{aligned} &-1 \le \frac{0.41 - r^2}{0.40} \le 1 \\[4pt] &\text{so}\quad 0.01 \le r^2 \le 0.81 \\[4pt] &\text{so}\quad 0.10 \le r \le 0.90 \end{aligned}$$
 
 The hand reaches a ring round the shoulder: no nearer than 0.10 m, the difference of the two parts, and no further than 0.90 m, their sum. For a cup at 0.95 m the formula gives the cosine −1.23, and the error message of the calculator is the arm telling you that it is too short.
 
 **Check.** Go forwards, as lesson 6.8 did. In the first pose the upper arm points at 105.54°. The forearm is bent away from that direction by the outside angle at the elbow, $$180° - 29.69° = 150.31°$$, so it points at $$105.54° - 150.31° = -44.77°$$. The hand is at
 
-$$\begin{aligned} x &= 0.50\cos 105.54° + 0.40\cos(-44.77°) = -0.134 + 0.284 = 0.150 \\[4pt] y &= 0.50\sin 105.54° + 0.40\sin(-44.77°) = 0.482 - 0.282 = 0.200 \end{aligned}$$
+$$\begin{aligned} x &= 0.50\cos 105.54° + 0.40\cos(-44.77°) \\[4pt] &= -0.134 + 0.284 = 0.150 \\[4pt] y &= 0.50\sin 105.54° + 0.40\sin(-44.77°) \\[4pt] &= 0.482 - 0.282 = 0.200 \end{aligned}$$
 
 That is the cup.
 
@@ -698,11 +698,11 @@ The same height. The law of sines needed no unknown and no equation.
 
 (d) With 21.1° and 34.9° the angle at the top is $$34.9° - 21.1° = 13.8°$$:
 
-$$\frac{500 \cdot \sin 21.1°}{\sin 13.8°} = 754.6 \text{ m} \quad\text{and}\quad 754.6 \cdot 0.57215 = 432 \text{ m}$$
+$$\begin{aligned} &\frac{500 \cdot \sin 21.1°}{\sin 13.8°} = 754.6 \text{ m} \\[4pt] &\text{and}\quad 754.6 \cdot 0.57215 = 432 \text{ m} \end{aligned}$$
 
 With 20.9° and 35.1° it is 14.2°:
 
-$$\frac{500 \cdot \sin 20.9°}{\sin 14.2°} = 727.1 \text{ m} \quad\text{and}\quad 727.1 \cdot 0.57501 = 418 \text{ m}$$
+$$\begin{aligned} &\frac{500 \cdot \sin 20.9°}{\sin 14.2°} = 727.1 \text{ m} \\[4pt] &\text{and}\quad 727.1 \cdot 0.57501 = 418 \text{ m} \end{aligned}$$
 
 A tenth of a degree moves the height by 7 m either way. The weak angle is the 14° at the top. It is the small difference of two readings, and the distance is divided by its sine.
 
@@ -766,7 +766,7 @@ to the right.
 
 (a) Three sides are known: 5.0, 3.2 and 4.1. The angle at the first mast lies between the sides 5.0 and 3.2 and faces the 4.1:
 
-$$\cos = \frac{5.0^2 + 3.2^2 - 4.1^2}{2 \cdot 5.0 \cdot 3.2} = \frac{25 + 10.24 - 16.81}{32} = \frac{18.43}{32} = 0.57594$$
+$$\begin{aligned} \cos &= \frac{5.0^2 + 3.2^2 - 4.1^2}{2 \cdot 5.0 \cdot 3.2} \\[4pt] &= \frac{25 + 10.24 - 16.81}{32} = \frac{18.43}{32} \\[4pt] &= 0.57594 \end{aligned}$$
 
 The angle is 54.83°.
 
@@ -778,7 +778,7 @@ Its y-coordinate follows from Pythagoras: $$y = \pm\sqrt{3.2^2 - 1.843^2} = \pm\
 
 (c) From (2.0, 4.0) to the upper point:
 
-$$\sqrt{(2.0 - 1.843)^2 + (4.0 - 2.616)^2} = \sqrt{0.0246 + 1.9155} = 1.39 \text{ km}$$
+$$\begin{aligned} &\sqrt{(2.0 - 1.843)^2 + (4.0 - 2.616)^2} \\[4pt] &\quad = \sqrt{0.0246 + 1.9155} = 1.39 \text{ km} \end{aligned}$$
 
 To the lower point it is $$\sqrt{0.0246 + 6.616^2} = 6.62$$ km. The measured 1.4 km fits the upper point, (1.843, 2.616).
 
@@ -813,7 +813,7 @@ So the nose must point 11.10° to the west of north.
 
 (c) The angle at P is $$180° - 60° - 11.10° = 108.90°$$, and the side OQ faces it:
 
-$$OQ = \frac{180 \cdot \sin 108.90°}{\sin 60°} = \frac{180 \cdot 0.94609}{0.86603} = 196.6 \text{ km}$$
+$$\begin{aligned} OQ &= \frac{180 \cdot \sin 108.90°}{\sin 60°} \\[4pt] &= \frac{180 \cdot 0.94609}{0.86603} \\[4pt] &= 196.6 \text{ km} \end{aligned}$$
 
 The aircraft covers 196.6 km over the ground in an hour, more than its 180 km/h through the air, because the wind pushes partly from behind.
 
@@ -916,7 +916,7 @@ $$\text{area} = \sqrt{91 \cdot 43 \cdot 30 \cdot 18} = \sqrt{2113020} = 1453.6 \
 
 (d) Square the area formula and replace the squared sine:
 
-$$\text{area}^2 = \tfrac14\,a^2b^2\,\sin^2 C = \tfrac14\,a^2b^2\,(1 + \cos C)(1 - \cos C)$$
+$$\begin{aligned} \text{area}^2 &= \tfrac14\,a^2b^2\,\sin^2 C \\[4pt] &= \tfrac14\,a^2b^2\,(1 + \cos C)(1 - \cos C) \end{aligned}$$
 
 Put the law of cosines into each bracket and bring it to one fraction. Each numerator turns out to be a difference of two squares:
 
@@ -924,7 +924,7 @@ $$\begin{aligned} 1 + \cos C &= \frac{2ab + a^2 + b^2 - c^2}{2ab} = \frac{(a + b
 
 Multiply. The two denominators together are $$4a^2b^2$$, which cancels the $$a^2b^2$$ in front and leaves 16 below:
 
-$$\text{area}^2 = \frac{(a + b + c)(a + b - c)(a - b + c)(-a + b + c)}{16}$$
+$$\begin{aligned} &\text{area}^2 = \tfrac{1}{16}\,(a + b + c)(a + b - c) \\[4pt] &\qquad \cdot (a - b + c)(-a + b + c) \end{aligned}$$
 
 Now bring in s. The first factor is $$2s$$. The second is $$a + b + c - 2c = 2(s - c)$$, and in the same way the others are $$2(s - b)$$ and $$2(s - a)$$. The four twos make 16 and cancel:
 
@@ -1010,7 +1010,7 @@ $$\begin{aligned} AL^2 &= 1.227^2 + 2.330^2 - 2 \cdot 1.227 \cdot 2.330 \cdot \c
 
 So AL = 3.313. The angle at A faces the side CL, which is not the longest side, so the arcsine is safe:
 
-$$\sin(\text{at } A) = \frac{2.330 \cdot \sin 135°}{3.313} = \frac{2.330 \cdot 0.70711}{3.313} = 0.4973$$
+$$\begin{aligned} \sin(\text{at } A) &= \frac{2.330 \cdot \sin 135°}{3.313} \\[4pt] &= \frac{2.330 \cdot 0.70711}{3.313} \\[4pt] &= 0.4973 \end{aligned}$$
 
 The angle is 29.82°. Device A now knows that L lies 29.82° from C, on the side of B, and it can pass that on to its own neighbours. Two laws of sines, one law of cosines and one more law of sines have carried a direction one step further into the field. The unit cancelled: had the side BC been 3 m or 300 m, the angle would be the same.
 

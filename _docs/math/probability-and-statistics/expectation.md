@@ -1,7 +1,7 @@
 ---
 title: "Expectation"
 description: "A washing machine costs 600, and at the till you are offered protection for 90. What is it worth? You learn to put one number on something that may or may not happen, and why this number has a property that no other has: it can be added up, whatever hangs together with whatever. So you can count on the average what you could never list. You find the cheapest order in which to look for a fault, the number of tickets that brings the most money, the time until an album is full, and the flaw in a system that nearly always wins. In the paper a list with random shortcuts replaces a clever tree, and its analysis fits into three lines."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

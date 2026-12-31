@@ -1,7 +1,7 @@
 ---
 title: "Solving Ax = b"
 description: "A machine has put out a list. What went in? You learn to answer this in an orderly way that also works for a thousand unknowns: make zeros from the top down, then read off the answer from the bottom up. You learn to see from the last lines whether there is one answer, none, or a whole family, what you may still say when the data are not enough, and why a computer can give you an answer that passes every check and is still worthless. In the paper a file is rebuilt from any drops of a fountain."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

@@ -1,7 +1,7 @@
 ---
 title: "Maxima, Minima and Saddles"
 description: "A surveyor stands in thick fog, high in the mountains. To the east the ground is level, and to the north it is level, too. It is no plain, and exactly here the road must cross. You learn to find all the flat places of a landscape from its formula, to tell a summit from a hollow and both from a pass, and to say when none of the usual tests may be trusted. With it you prove that a gutter is the best of all, see how two managers ruin each other with low prices, and roll a marble off a surface that rises in every straight direction. In the paper a network learns without bad valleys, and a sentence without a proof waits 27 years."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:
@@ -207,7 +207,7 @@ A small indoor pool sells tickets for the morning at the price a and for the eve
 - (a) Write the takings R(a, b) of a day. Find the flat place.
 - (b) What kind of place is it? Is it the best of all? What are the takings?
 - (c) The prices are 8 and 9 euros today. How much is lost?
-- (d) Now the pool gives the morning to one manager and the evening to another. Each sets the own price so that the own takings are as large as possible, and reacts to the other. Where does this end?
+- (d) Now the pool gives the morning to one manager and the evening to another. Each sets the price of their half so that the takings of this half are as large as possible, and reacts to the other. Where does this end?
 - (e) Compare. Why does each manager make a price that is too low?
 
 <details class="check" markdown="1">

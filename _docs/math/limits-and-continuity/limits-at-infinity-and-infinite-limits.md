@@ -1,7 +1,7 @@
 ---
 title: "Limits at Infinity and Infinite Limits"
 description: "Infinity is not a number, and yet formulas say exact things about what happens far out and about values that pass every bound. You learn what a limit at infinity and an infinite limit mean, how to find them by dividing by the dominant term and by checking signs one side at a time, which calculations with the symbol ∞ are safe and which hide any answer you like, and how to find horizontal, vertical and slant asymptotes. On the way you find the speed at which a thrown body never comes back, count the ratings that a restaurant needs for five stars, see why a heat pump likes lukewarm water, and read what a paper on neural networks means by a temperature that approaches zero."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -81,9 +81,9 @@ After the division every piece has a number as its limit, the bottom's limit is 
 
 Lesson 3.7 compared the degrees of the top and the bottom of a rational function and promised that Stage 8 would make its sentences exact. Here are its three cases again, each divided by the highest power of the bottom.
 
-$$\frac{2x^2 + 3x}{5x^2 - 1} = \frac{2 + \dfrac{3}{x}}{5 - \dfrac{1}{x^2}} \longrightarrow \frac{2}{5} \qquad\qquad \frac{3x + 1}{x^2 + 4} = \frac{\dfrac{3}{x} + \dfrac{1}{x^2}}{1 + \dfrac{4}{x^2}} \longrightarrow \frac{0}{1} = 0$$
+$$\begin{aligned} &\frac{2x^2 + 3x}{5x^2 - 1} = \frac{2 + \dfrac{3}{x}}{5 - \dfrac{1}{x^2}} \longrightarrow \frac{2}{5} \\[4pt] &\frac{3x + 1}{x^2 + 4} = \frac{\dfrac{3}{x} + \dfrac{1}{x^2}}{1 + \dfrac{4}{x^2}} \longrightarrow \frac{0}{1} = 0 \end{aligned}$$
 
-$$\frac{x^2 + 1}{x + 2} = \frac{x + \dfrac{1}{x}}{1 + \dfrac{2}{x}} \qquad \text{the top passes every bound, the bottom goes to 1}$$
+$$\begin{aligned} &\frac{x^2 + 1}{x + 2} = \frac{x + \dfrac{1}{x}}{1 + \dfrac{2}{x}} \\[4pt] &\text{the top passes every bound,} \\[4pt] &\text{the bottom goes to 1} \end{aligned}$$
 
 In the first the degrees are equal and the limit is the quotient of the leading numbers. In the second the bottom has the higher degree and the limit is 0. In the third the top has the higher degree, and no number is the limit. Step 2 gives that case a name.
 
@@ -127,7 +127,7 @@ For $$\tfrac{1}{x - 2}$$ at 2, the top is 1. The bottom is positive to the right
 
 For the throw, the top $$6371\,v^2$$ goes to $$6371 \cdot 125 = 796{,}375$$, a positive number. The bottom $$125 - v^2$$ is positive for speeds below 11.18 and negative above. So
 
-$$\lim_{v \to \sqrt{125}^{\,-}} h(v) = \infty \qquad\text{and}\qquad \lim_{v \to \sqrt{125}^{\,+}} h(v) = -\infty$$
+$$\begin{aligned} &\lim_{v \to \sqrt{125}^{\,-}} h(v) = \infty \\[4pt] &\text{and}\quad \lim_{v \to \sqrt{125}^{\,+}} h(v) = -\infty \end{aligned}$$
 
 If the top goes to 0 as well, the form is $$\tfrac{0}{0}$$ and you are back in lesson 8.3: factor first. The result may be a hole, as in Step 5 of lesson 3.7, or still an infinite limit, as for $$\tfrac{x - 2}{(x - 2)^2} = \tfrac{1}{x - 2}$$.
 
@@ -225,7 +225,7 @@ Other lines are not statements at all, because the outcome depends on which func
 
 The fourth line needs the partner of the root from lessons 1.9 and 8.3. Multiply and divide by $$\sqrt{x^2 + x} + x$$, and then divide the top and the bottom by x:
 
-$$\sqrt{x^2 + x} - x = \frac{(x^2 + x) - x^2}{\sqrt{x^2 + x} + x} = \frac{x}{\sqrt{x^2 + x} + x} = \frac{1}{\sqrt{1 + \dfrac{1}{x}} + 1} \longrightarrow \frac{1}{2}$$
+$$\begin{aligned} &\sqrt{x^2 + x} - x = \frac{(x^2 + x) - x^2}{\sqrt{x^2 + x} + x} \\[4pt] &\quad = \frac{x}{\sqrt{x^2 + x} + x} = \frac{1}{\sqrt{1 + \dfrac{1}{x}} + 1} \\[4pt] &\quad \longrightarrow \frac{1}{2} \end{aligned}$$
 
 "0 · ∞" is no better: $$x \cdot \tfrac{1}{x}$$ goes to 1, $$x^2 \cdot \tfrac{1}{x}$$ passes every bound, and $$x \cdot \tfrac{1}{x^2}$$ goes to 0. The puzzle of the opening is of this kind. "An endless way times a pull that fades to nothing" has no value as a form. The answer 62.5 comes from how fast this particular pull fades, with the square of the distance from the centre of the Earth. A pull that faded only with the distance itself would make the cost endless.
 
@@ -270,7 +270,7 @@ The last term goes to 0 at both ends, so $$y = 2x + 5$$ is a slant asymptote. (M
 
 With a root, a tempting shortcut fails. Take $$f(x) = \sqrt{x^2 + 6x}$$. The argument goes: "For large x the 6x hardly matters beside the x², so f(x) is nearly $$\sqrt{x^2} = x$$, and the asymptote is $$y = x$$." Test it: $$f(1000) = \sqrt{1{,}006{,}000} = 1002.996$$. That is 3 above the line, and it stays so. With the partner of the root, the gap is
 
-$$\sqrt{x^2 + 6x} - x = \frac{6x}{\sqrt{x^2 + 6x} + x} = \frac{6}{\sqrt{1 + \dfrac{6}{x}} + 1} \longrightarrow 3$$
+$$\begin{aligned} &\sqrt{x^2 + 6x} - x = \frac{6x}{\sqrt{x^2 + 6x} + x} \\[4pt] &\quad = \frac{6}{\sqrt{1 + \dfrac{6}{x}} + 1} \\[4pt] &\quad \longrightarrow 3 \end{aligned}$$
 
 The gap must go to 0, and it goes to 3. So the curve runs alongside the line $$y = x$$ at a distance and the true asymptote is $$y = x + 3$$:
 
@@ -349,11 +349,11 @@ The 72 is the debt of the past: 40 ratings, each 1.8 stars short of five. New ra
 
 The app shows 4.5 as soon as the average is 4.45 or more:
 
-$$\frac{72}{40 + n} \leq 0.55 \quad\text{so}\quad 40 + n \geq \frac{72}{0.55} = 130.9 \quad\text{so}\quad n \geq 91$$
+$$\begin{aligned} &\frac{72}{40 + n} \leq 0.55 \\[4pt] &\text{so}\quad 40 + n \geq \frac{72}{0.55} = 130.9 \\[4pt] &\text{so}\quad n \geq 91 \end{aligned}$$
 
 It shows 5.0 as soon as the average is 4.95 or more:
 
-$$\frac{72}{40 + n} \leq 0.05 \quad\text{so}\quad 40 + n \geq \frac{72}{0.05} = 1440 \quad\text{so}\quad n \geq 1400$$
+$$\begin{aligned} &\frac{72}{40 + n} \leq 0.05 \\[4pt] &\text{so}\quad 40 + n \geq \frac{72}{0.05} = 1440 \\[4pt] &\text{so}\quad n \geq 1400 \end{aligned}$$
 
 {% include figure.html name="inf-rating" caption="The average after n ratings of five stars. The gap to 5 is the old debt of 72 stars, spread over all the ratings." %}
 
@@ -382,7 +382,7 @@ Try each part before you open it.
 <details class="check" markdown="1">
 <summary>Part (a): the two ceilings</summary>
 
-$$C(35) = \frac{308.15}{35} = 8.80 \qquad\qquad C(55) = \frac{328.15}{55} = 5.97$$
+$$\begin{aligned} &C(35) = \frac{308.15}{35} = 8.80 \\[4pt] &C(55) = \frac{328.15}{55} = 5.97 \end{aligned}$$
 
 At best, one unit of electricity delivers 8.8 units of heat to a floor heating and 6.0 units to the radiators.
 
@@ -419,7 +419,7 @@ The ceiling is within 10% of 1 when $$\tfrac{273.15}{\theta} < 0.1$$, so when $$
 
 Half of the ceilings is 4.40 at 35 °C and 2.98 at 55 °C. So the house needs
 
-$$\frac{10{,}000}{4.40} = 2273 \text{ kWh} \qquad\text{or}\qquad \frac{10{,}000}{2.98} = 3356 \text{ kWh}$$
+$$\begin{aligned} &\frac{10{,}000}{4.40} = 2273 \text{ kWh} \\[4pt] &\text{or}\quad \frac{10{,}000}{2.98} = 3356 \text{ kWh} \end{aligned}$$
 
 of electricity. The cooler water saves 1,083 kWh a year, which is 32%.
 
@@ -435,7 +435,7 @@ of electricity. The cooler water saves 1,083 kWh a year, which is 32%.
 
 **Asked.** Lesson 8.2 gave the pitch of a train's horn at a microphone d metres beside the track, t seconds after the train has passed:
 
-$$f(t) = \frac{700 \cdot 343}{343 + 25\,s(t)} \qquad\text{with}\qquad s(t) = \frac{25t}{\sqrt{d^2 + (25t)^2}}$$
+$$\begin{aligned} &f(t) = \frac{700 \cdot 343}{343 + 25\,s(t)} \\[4pt] &\text{with}\quad s(t) = \frac{25t}{\sqrt{d^2 + (25t)^2}} \end{aligned}$$
 
 Take the microphone 10 m beside the track. Which pitch does it hear long before the train arrives, and which long after? That is, find the limits of f as $$t \to -\infty$$ and as $$t \to \infty$$.
 
@@ -457,7 +457,7 @@ $$s(t) = -\frac{1}{\sqrt{\dfrac{100}{(25t)^2} + 1}} \longrightarrow -1 \qquad (t
 
 In both cases the bottom of f tends to a number that is not 0, so the quotient law gives
 
-$$\lim_{t \to -\infty} f(t) = \frac{700 \cdot 343}{343 - 25} = 755.0 \qquad\qquad \lim_{t \to \infty} f(t) = \frac{700 \cdot 343}{343 + 25} = 652.4$$
+$$\begin{aligned} &\lim_{t \to -\infty} f(t) = \frac{700 \cdot 343}{343 - 25} = 755.0 \\[4pt] &\lim_{t \to \infty} f(t) = \frac{700 \cdot 343}{343 + 25} = 652.4 \end{aligned}$$
 
 Here is the pitch in hertz at some moments, with t in seconds.
 
@@ -685,7 +685,7 @@ The reason is in the words "for a large table". The formula is itself a limit: i
 
 **6.** A space probe sends data to the Earth. Its signal arrives with the power S, and the receiver adds noise with the power N₀ for each hertz of bandwidth that it listens to. A formula of Claude Shannon from 1949, from the paper that lesson 6.4 read, gives the greatest rate at which data can be sent without errors over a bandwidth of B hertz:
 
-$$C(B) = B \log_2\!\left(1 + \frac{a}{B}\right) \text{ bits per second,} \qquad\text{with}\qquad a = \frac{S}{N_0}$$
+$$\begin{aligned} &C(B) = B \log_2\!\left(1 + \frac{a}{B}\right) \text{ bits per second,} \\[4pt] &\text{with}\quad a = \frac{S}{N_0} \end{aligned}$$
 
 For a weak signal take $$a = 1000$$ Hz. The engineers can make B as large as they like.
 
@@ -715,7 +715,7 @@ As $$B \to \infty$$, u goes to 0 from the right, and the form is $$\tfrac00$$.
 
 (d) By the change of base of lesson 4.4, $$\log_2(1 + u) = \tfrac{\ln(1 + u)}{\ln 2}$$. So
 
-$$C = \frac{a}{\ln 2} \cdot \frac{\ln(1 + u)}{u} \longrightarrow \frac{a}{\ln 2} = 1.4427\,a = 1442.7 \text{ bits per second}$$
+$$\begin{aligned} &C = \frac{a}{\ln 2} \cdot \frac{\ln(1 + u)}{u} \\[4pt] &\quad \longrightarrow \frac{a}{\ln 2} = 1.4427\,a \\[4pt] &\quad = 1442.7 \text{ bits per second} \end{aligned}$$
 
 (e) Bandwidth alone cannot buy more than 1.44 bits per second for each unit of $$\tfrac{S}{N_0}$$. Beyond a few times a, more bandwidth adds almost nothing, and the only ways to send faster are a stronger signal or a quieter receiver.
 
@@ -746,7 +746,7 @@ The third went too far out. The root is about $$10^{17} + 4$$, a number with eig
 
 The limit, with the partner of the root:
 
-$$\sqrt{x^2 + 8x} - x = \frac{8x}{\sqrt{x^2 + 8x} + x} = \frac{8}{\sqrt{1 + \dfrac{8}{x}} + 1} \longrightarrow \frac{8}{2} = 4$$
+$$\begin{aligned} &\sqrt{x^2 + 8x} - x = \frac{8x}{\sqrt{x^2 + 8x} + x} \\[4pt] &\quad = \frac{8}{\sqrt{1 + \dfrac{8}{x}} + 1} \\[4pt] &\quad \longrightarrow \frac{8}{2} = 4 \end{aligned}$$
 
 **Check.** Complete the square: $$x^2 + 8x = (x + 4)^2 - 16$$. So the root is a little below $$x + 4$$, and the difference a little below 4. By hand for x = 100: $$\sqrt{10{,}800} = 103.923$$. ✓
 
@@ -774,7 +774,7 @@ For tanh divide by the dominant term. On the right that is $$e^x$$: $$\dfrac{1 -
 
 (b) $$1 - s(x) = \dfrac{1 + x - x}{1 + x} = \dfrac{1}{1 + x}$$, and
 
-$$1 - \tanh x = \frac{(e^x + e^{-x}) - (e^x - e^{-x})}{e^x + e^{-x}} = \frac{2e^{-x}}{e^x + e^{-x}} = \frac{2}{e^{2x} + 1}$$
+$$\begin{aligned} 1 - \tanh x &= \frac{(e^x + e^{-x}) - (e^x - e^{-x})}{e^x + e^{-x}} \\[4pt] &= \frac{2e^{-x}}{e^x + e^{-x}} \\[4pt] &= \frac{2}{e^{2x} + 1} \end{aligned}$$
 
 (c) $$\dfrac{1}{1 + x} \leq 0.01$$ for $$x \geq 99$$. And $$\dfrac{2}{e^{2x} + 1} \leq 0.01$$ when $$e^{2x} \geq 199$$, so for $$x \geq \tfrac12 \ln 199 = 2.647$$.
 
@@ -819,7 +819,7 @@ The line $$V = b$$ is a vertical asymptote. So b is the room that the molecules 
 
 (c) $$p \cdot V$$ has the form 0 · ∞, so rewrite it:
 
-$$p\,V = \frac{RT \cdot V}{V - b} - \frac{a}{V} = \frac{RT}{1 - \dfrac{b}{V}} - \frac{a}{V} \longrightarrow \frac{RT}{1 - 0} - 0 = RT$$
+$$\begin{aligned} &p\,V = \frac{RT \cdot V}{V - b} - \frac{a}{V} = \frac{RT}{1 - \dfrac{b}{V}} - \frac{a}{V} \\[4pt] &\quad \longrightarrow \frac{RT}{1 - 0} - 0 = RT \end{aligned}$$
 
 A gas that is thin enough obeys the school formula $$p\,V = RT$$, whatever its a and b. At 25 litres the product is 24.84, which is 0.4% below RT. At 1 litre it is 22.41, which is 10% below.
 
@@ -925,7 +925,7 @@ For k = 1 the slope is $$\tfrac{-0.30157 - 0.35682}{3.31596 - 2.80250} = \tfrac{
 
 For the limit, the run is $$x_2 - x_1 = \dfrac{x_2^2 - x_1^2}{x_2 + x_1} = \dfrac{\pi}{x_1 + x_2}$$, and the rise is $$-\dfrac{1}{x_2} - \dfrac{1}{x_1} = -\dfrac{x_1 + x_2}{x_1 x_2}$$. So
 
-$$\text{slope} = -\frac{(x_1 + x_2)^2}{\pi\,x_1 x_2} = -\frac{1}{\pi}\left(\frac{x_1}{x_2} + 2 + \frac{x_2}{x_1}\right) \longrightarrow -\frac{4}{\pi} = -1.273$$
+$$\begin{aligned} &\text{slope} = -\frac{(x_1 + x_2)^2}{\pi\,x_1 x_2} \\[4pt] &\quad = -\frac{1}{\pi}\left(\frac{x_1}{x_2} + 2 + \frac{x_2}{x_1}\right) \\[4pt] &\quad \longrightarrow -\frac{4}{\pi} = -1.273 \end{aligned}$$
 
 because $$\tfrac{x_2}{x_1} = \sqrt{\tfrac{3\pi/2 + 2\pi k}{\pi/2 + 2\pi k}}$$ goes to 1 as $$k \to \infty$$ (divide by k under the root). The values of f die away, and the graph keeps falling and climbing with a steepness of about 1.27 for ever. The swings get smaller, and they also get narrower at the same pace.
 
@@ -955,19 +955,19 @@ $$\begin{aligned} \frac{f(x)}{x} &= m + \frac{b}{x} + \frac{d(x)}{x} \longrighta
 
 (b) $$\dfrac{f(x)}{x} = \dfrac{2x^3 + x^2 + 5}{x^3 + x} \to 2$$, by the degrees. So $$m = 2$$. Then
 
-$$f(x) - 2x = \frac{2x^3 + x^2 + 5 - 2x\,(x^2 + 1)}{x^2 + 1} = \frac{x^2 - 2x + 5}{x^2 + 1} \longrightarrow 1$$
+$$\begin{aligned} &f(x) - 2x = \frac{2x^3 + x^2 + 5 - 2x\,(x^2 + 1)}{x^2 + 1} \\[4pt] &\quad = \frac{x^2 - 2x + 5}{x^2 + 1} \\[4pt] &\quad \longrightarrow 1 \end{aligned}$$
 
 So $$b = 1$$ and the asymptote is $$y = 2x + 1$$. By division: $$(2x + 1)(x^2 + 1) = 2x^3 + x^2 + 2x + 1$$, and the top is that plus $$-2x + 4$$. So $$f(x) = 2x + 1 + \dfrac{-2x + 4}{x^2 + 1}$$, and the last term goes to 0. ✓
 
 (c) For $$x \to \infty$$: $$\dfrac{f(x)}{x} = \sqrt{4 + \dfrac{12}{x}} \to 2$$. Then, with the partner,
 
-$$\sqrt{4x^2 + 12x} - 2x = \frac{12x}{\sqrt{4x^2 + 12x} + 2x} = \frac{12}{\sqrt{4 + \dfrac{12}{x}} + 2} \longrightarrow \frac{12}{4} = 3$$
+$$\begin{aligned} &\sqrt{4x^2 + 12x} - 2x = \frac{12x}{\sqrt{4x^2 + 12x} + 2x} \\[4pt] &\quad = \frac{12}{\sqrt{4 + \dfrac{12}{x}} + 2} \\[4pt] &\quad \longrightarrow \frac{12}{4} = 3 \end{aligned}$$
 
 The asymptote on the right is $$y = 2x + 3$$.
 
 For $$x \to -\infty$$, x is negative, so $$\dfrac{f(x)}{x} = -\sqrt{4 + \dfrac{12}{x}} \to -2$$. Then
 
-$$\begin{aligned} f(x) - (-2x) &= \sqrt{4x^2 + 12x} + 2x = \frac{12x}{\sqrt{4x^2 + 12x} - 2x} \\[4pt] &= \frac{12}{\dfrac{f(x)}{x} - 2} \longrightarrow \frac{12}{-2 - 2} = -3 \end{aligned}$$
+$$\begin{aligned} f(x) - (-2x) &= \sqrt{4x^2 + 12x} + 2x \\[4pt] &= \frac{12x}{\sqrt{4x^2 + 12x} - 2x} \\[4pt] &= \frac{12}{\dfrac{f(x)}{x} - 2} \\[4pt] &\quad \longrightarrow \frac{12}{-2 - 2} = -3 \end{aligned}$$
 
 The asymptote on the left is $$y = -2x - 3$$.
 
@@ -993,7 +993,7 @@ Lesson 4.2 met this function, the softmax with a temperature, in a paper by Hint
 
 The paper first recalls how an exact random choice can be made: add a random number $$g_i$$ to the logarithm of each option's probability $$\pi_i$$, and take the option with the largest sum. Then comes its formula (2) for the smooth version. The output for option i is
 
-$$y_i = \frac{\exp\big((\log(\pi_i) + g_i)/\tau\big)}{\sum_{j=1}^{k} \exp\big((\log(\pi_j) + g_j)/\tau\big)} \qquad \text{for } i = 1, \dots, k$$
+$$\begin{aligned} &y_i = \frac{\exp\big((\log(\pi_i) + g_i)/\tau\big)}{\sum_{j=1}^{k} \exp\big((\log(\pi_j) + g_j)/\tau\big)} \\[4pt] &\text{for } i = 1, \dots, k \end{aligned}$$
 
 Here exp(x) is another way of writing $$e^x$$ and log is the natural logarithm. For one sample, the probabilities and the random numbers are fixed. So call $$a_i = \log(\pi_i) + g_i$$ the score of option i, and the formula becomes
 
@@ -1025,7 +1025,7 @@ with the same bottom $$B = 1 + e^{-1/\tau} + e^{-1.5/\tau}$$ in all three.
 
 The numbers −1 and −1.5 are the amounts by which the other scores trail the leader. By the chain of Step 3, $$e^{-1/\tau}$$ and $$e^{-1.5/\tau}$$ go to 0 as $$\tau \to 0^+$$, and the bottom B goes to 1. So
 
-$$y_1 \to \frac{1}{1 + 0 + 0} = 1 \qquad y_2 \to \frac{0}{1} = 0 \qquad y_3 \to \frac{0}{1} = 0$$
+$$\begin{aligned} &y_1 \to \frac{1}{1 + 0 + 0} = 1 \\[4pt] &y_2 \to \frac{0}{1} = 0 \\[4pt] &y_3 \to \frac{0}{1} = 0 \end{aligned}$$
 
 The limit is the one-hot list (1, 0, 0), with the 1 at the largest score. That is exactly the option that the exact random choice takes. The same steps work for any scores with a single leader, and this proves the paper's first sentence.
 

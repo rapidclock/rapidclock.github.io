@@ -230,7 +230,7 @@ $$(f \circ g)(x) = \dfrac{1}{\sqrt{x} - 2}$$ on $$[0, 4) \cup (4, \infty)$$, and
 
 A weather balloon is released at sea level and rises at a steady 5 metres per second. In the lower atmosphere the temperature falls with height, and the speed of sound depends on the temperature:
 
-$$h(t) = 5\,t \qquad T(h) = 15 - 0.0065\,h \qquad v(T) = 331 + 0.6\,T$$
+$$\begin{aligned} &h(t) = 5\,t \\[4pt] &T(h) = 15 - 0.0065\,h \\[4pt] &v(T) = 331 + 0.6\,T \end{aligned}$$
 
 Here t is the time in seconds since the release, h the height in metres, T the temperature in °C, and v the speed of sound in metres per second. The formula for T holds up to a height of 11,000 m.
 
@@ -656,7 +656,7 @@ Read it with this lesson.
 
 Rebuild a small chain by hand. The same chapter contains a network with two inputs, which here is written out without the notation of lists. Its first layer makes two numbers out of the inputs $$x_1$$ and $$x_2$$, and its second layer makes one number out of those two:
 
-$$h_1 = \max(0,\ x_1 + x_2) \qquad h_2 = \max(0,\ x_1 + x_2 - 1) \qquad y = h_1 - 2\,h_2$$
+$$\begin{aligned} &h_1 = \max(0,\ x_1 + x_2) \\[4pt] &h_2 = \max(0,\ x_1 + x_2 - 1) \\[4pt] &y = h_1 - 2\,h_2 \end{aligned}$$
 
 Here $$\max(0, z)$$ is the larger of the numbers 0 and z: it lets a positive number through and turns a negative number into 0. Put the four possible pairs of zeros and ones through the chain.
 

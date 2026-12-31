@@ -1,7 +1,7 @@
 ---
 title: "The Mean Value Theorem"
 description: "Two readings are taken, and nobody looked in between. What do they prove about the rate in the gap? And if you know how fast a quantity can change, what do they prove about its values there? One theorem answers both. You learn to count the solutions of an equation, to turn a limit on a rate into a guarantee, to compare two functions by their rates, to know when a repeated calculation really arrives, and where the theorem must not be used."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:

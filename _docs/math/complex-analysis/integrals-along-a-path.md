@@ -1,7 +1,7 @@
 ---
 title: "Integrals Along a Path"
 description: "A scooter stands between two arms of its parking zone, and the app has only a list of eight corners. How does it know whether the scooter is inside? It lets somebody walk round the border and counts how often they have gone round the scooter. This lesson turns that walk into an integral: each small step is multiplied by the value of a function and added up. You learn to calculate such integrals with a timetable and without one, when the way matters and when only the two ends do, why one over z is the one power that does not come home, and why a bar measures an area. With it you see why a small wheel on a rod can measure a meadow on a map, find how much water runs into a hole in a meadow, and repair a zone in which one was allowed to park in the playground. A crank with a magnet, the lines of a fingertip, a mountain seen by radar, the work of a heart and a picture on two nails follow. In the paper, a cat with holes in her side gets an inside."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

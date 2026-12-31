@@ -1,7 +1,7 @@
 ---
 title: "Information: Entropy, Cross-Entropy and Divergence"
 description: "A hut on a mountain sends the weather to the valley with as few signs as possible. There is a limit that nobody can beat, and it depends only on the chances: the entropy. You see what is lost when the code book was made for another place, and that this loss also tells how fast data separate two worlds. You calculate all of it by hand, for weather, coins and a buoy at sea, you learn how much one thing says about another, and you see why the frame number of a bicycle looks like the best question of all. In the paper a student finds the best possible code."
-level: Beginner
+level: Advanced
 time: 6 h
 math: true
 prereqs:

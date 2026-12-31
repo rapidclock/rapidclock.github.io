@@ -194,7 +194,7 @@ The recipe also explains the caption of the last figure. For a fixed base, $$\lo
 
 So far the logarithm is the inverse of something. It also has a meaning by itself, and this meaning is why it is everywhere.
 
-$$\log_b y \text{ counts how many factors of b it takes to build y, starting from 1.}$$
+$$\begin{aligned} &\log_b y \text{ counts how many factors of } b \\[4pt] &\quad \text{it takes to build } y \text{, starting from 1.} \end{aligned}$$
 
 $$\log_2 y$$ counts doublings. $$\log_{10} y$$ counts factors of ten, which is to say places of digits. The count need not be whole: $$\log_{10} 4{,}700 \approx 3.67$$ says "three factors of ten, and two thirds of the way to the fourth".
 
@@ -327,7 +327,7 @@ Here is the plan. Work it before you open the solution.
 
 **Work, for 25 °C.** $$20 + 70 \cdot 0.8^{t/5} = 25$$ gives $$70 \cdot 0.8^{t/5} = 5$$, so $$0.8^{t/5} = \tfrac{1}{14}$$.
 
-$$\frac{t}{5} = \frac{\ln\frac{1}{14}}{\ln 0.8} = \frac{-2.639}{-0.2231} \approx 11.83 \qquad\text{so}\qquad t \approx 59.1 \text{ minutes}$$
+$$\begin{aligned} &\frac{t}{5} = \frac{\ln\frac{1}{14}}{\ln 0.8} = \frac{-2.639}{-0.2231} \approx 11.83 \\[4pt] &\text{so}\quad t \approx 59.1 \text{ minutes} \end{aligned}$$
 
 **The wrong turn, for 15 °C.** The same steps give $$70 \cdot 0.8^{t/5} = -5$$, so
 
@@ -547,7 +547,7 @@ $$\log_2 y = \frac{\log_{10} y}{0.301} \approx 3.32 \cdot \log_{10} y$$
 
 (c) $$2^{100} = \left(10^{0.30103}\right)^{100} = 10^{30.103}$$. That is $$10^{30}$$ times $$10^{0.103}$$, a number between 1 and 10. So $$2^{100}$$ is a number between $$10^{30}$$ and $$10^{31}$$, and it has 31 digits.
 
-**Check.** The calculator has $$\log_{10} 2 = 0.3010$$, $$\log_{10} 5 = 0.6990$$ and $$\log_{10} 8 = 0.9031$$. And $$2^{100} = 1{,}267{,}650{,}600{,}228{,}229{,}401{,}496{,}703{,}205{,}376$$, which has 31 digits and starts with $$10^{0.103} \approx 1.27$$.
+**Check.** The calculator has $$\log_{10} 2 = 0.3010$$, $$\log_{10} 5 = 0.6990$$ and $$\log_{10} 8 = 0.9031$$. And $$2^{100}$$ is 1,267,650,600,228,229,401,496,703,205,376, which has 31 digits and starts with $$10^{0.103} \approx 1.27$$.
 
 **Answer:** about 0.3, 0.7 and 0.9, and 31 digits. Problem 12 of lesson 1.2 reached the 31 digits by comparing powers. A logarithm to base 10 is that comparison made into a function.
 

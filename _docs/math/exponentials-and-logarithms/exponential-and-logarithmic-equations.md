@@ -48,7 +48,7 @@ $$e^{-t/15} = \frac{180}{780} \approx 0.2308$$
 
 Now the exponential stands alone, and the logarithm undoes it.
 
-$$-\frac{t}{15} = \ln 0.2308 \approx -1.466 \qquad\text{so}\qquad t \approx 15 \cdot 1.466 \approx 22.0$$
+$$\begin{aligned} &-\frac{t}{15} = \ln 0.2308 \approx -1.466 \\[4pt] &\text{so}\quad t \approx 15 \cdot 1.466 \approx 22.0 \end{aligned}$$
 
 After 22 minutes the room is below 600 ppm. Check in the first line: $$420 + 780 \cdot e^{-22/15} \approx 420 + 780 \cdot 0.2307 \approx 599.9$$.
 
@@ -93,7 +93,7 @@ $$\ln 5 + x \ln 2 = x \ln 3$$
 
 Look at what has happened. The numbers $$\ln 2$$, $$\ln 3$$ and $$\ln 5$$ are constants. This is a linear equation in x, of the kind of lesson 1.4. Collect the terms with x.
 
-$$\ln 5 = x\,(\ln 3 - \ln 2) \qquad\text{so}\qquad x = \frac{\ln 5}{\ln 3 - \ln 2} = \frac{\ln 5}{\ln 1.5}$$
+$$\begin{aligned} &\ln 5 = x\,(\ln 3 - \ln 2) \\[4pt] &\text{so}\quad x = \frac{\ln 5}{\ln 3 - \ln 2} = \frac{\ln 5}{\ln 1.5} \end{aligned}$$
 
 In numbers, $$x \approx \tfrac{1.6094}{0.4055} \approx 3.969$$.
 
@@ -107,7 +107,7 @@ $$\frac{2^{\,t/0.704}}{2^{\,t/4.468}} = 2^{\,t/0.704 \,-\, t/4.468} = 2^{\,1.196
 
 The fraction $$\tfrac{7.2}{992.8}$$ is 0.007252, and $$\tfrac{30}{970}$$ is 0.03093. So the equation of the opening is an equation with one exponential, and Step 1 finishes it.
 
-$$0.007252 \cdot 2^{\,1.1966\,t} = 0.03093 \qquad\text{so}\qquad 2^{\,1.1966\,t} \approx 4.265$$
+$$\begin{aligned} &0.007252 \cdot 2^{\,1.1966\,t} = 0.03093 \\[4pt] &\text{so}\quad 2^{\,1.1966\,t} \approx 4.265 \end{aligned}$$
 
 $$1.1966\,t = \frac{\ln 4.265}{\ln 2} \approx 2.093$$
 
@@ -133,7 +133,7 @@ $$e^{u} + e^{-u} = 2.5$$
 
 Taking the logarithm does not help: the left side is a sum. But the two exponentials are related, since $$e^{-u} = \tfrac{1}{e^{u}}$$. Give the exponential a name, $$w = e^{u}$$. The equation becomes one in w.
 
-$$w + \frac{1}{w} = 2.5 \qquad\text{so}\qquad w^2 + 1 = 2.5\,w \qquad\text{so}\qquad w^2 - 2.5\,w + 1 = 0$$
+$$\begin{aligned} &w + \frac{1}{w} = 2.5 \\[4pt] &\text{so}\quad w^2 + 1 = 2.5\,w \\[4pt] &\text{so}\quad w^2 - 2.5\,w + 1 = 0 \end{aligned}$$
 
 That is a quadratic ([lesson 1.8](/math/algebra-refresher/quadratics/)). Its solutions are $$w = \tfrac{2.5 \pm \sqrt{6.25 - 4}}{2} = \tfrac{2.5 \pm 1.5}{2}$$, so $$w = 2$$ or $$w = 0.5$$. Now go back from w to u, with a logarithm each time.
 
@@ -162,7 +162,7 @@ Here $$\Delta v$$ is the speed gained, $$v_e$$ is the speed of the exhaust, $$m_
 
 The unknown stands inside a logarithm. Peel the logarithm bare, then undo it with its inverse, the exponential.
 
-$$\ln \frac{m_0}{m_1} = \frac{9.4}{3.1} \approx 3.032 \qquad\text{so}\qquad \frac{m_0}{m_1} = e^{3.032} \approx 20.7$$
+$$\begin{aligned} &\ln \frac{m_0}{m_1} = \frac{9.4}{3.1} \approx 3.032 \\[4pt] &\text{so}\quad \frac{m_0}{m_1} = e^{3.032} \approx 20.7 \end{aligned}$$
 
 The rocket on the pad must be 20.7 times as heavy as what arrives. Only $$\tfrac{1}{20.7} \approx 4.8\%$$ of it may be tanks, engines and payload, and more than 95% must be propellant. With hydrogen as fuel the exhaust speed is about 4.4 km/s. Then the ratio is $$e^{9.4/4.4} = e^{2.136} \approx 8.5$$, and 88% is propellant.
 
@@ -195,7 +195,7 @@ A power of e is not negative. There is no such time, and you know it before you 
 
 The second fence is a condition on the unknown, and you can write it down before any algebra. For each logarithm in the equation, write that its input is positive.
 
-$$\ln(x - 5) + \ln(2 - x) = 1 \qquad\text{needs}\qquad x > 5 \ \text{ and } \ x < 2$$
+$$\begin{aligned} &\ln(x - 5) + \ln(2 - x) = 1 \\[4pt] &\text{needs}\quad x > 5 \ \text{ and } \ x < 2 \end{aligned}$$
 
 No number is above 5 and below 2. The left side does not exist for any x, so the equation has no solution, whatever the algebra may produce.
 
@@ -288,11 +288,11 @@ The sketch is not decoration. It tells you how many solutions to look for. A lin
 
 The first is that the exponential and the logarithm to the same base are inverses. Each undoes the other.
 
-$$\log_b\left(b^x\right) = x \ \text{ for every } x, \qquad\qquad b^{\,\log_b u} = u \ \text{ for every } u > 0$$
+$$\begin{aligned} &\log_b\left(b^x\right) = x \ \text{ for every } x, \\[4pt] &b^{\,\log_b u} = u \ \text{ for every } u > 0 \end{aligned}$$
 
 The second is that each of them is one-to-one. Neither takes any value twice. So
 
-$$b^u = b^v \ \text{ forces } \ u = v, \qquad\qquad \log_b u = \log_b v \ \text{ forces } \ u = v$$
+$$\begin{aligned} &b^u = b^v \ \text{ forces } \ u = v, \\[4pt] &\log_b u = \log_b v \ \text{ forces } \ u = v \end{aligned}$$
 
 "Take the logarithm of both sides" and "raise b to both sides" are therefore safe moves, as long as both sides exist: the new equation has exactly the solutions of the old one. Steps 1, 2, 3 and 5 use nothing else.
 
@@ -357,9 +357,9 @@ $$P(t) = \frac{12{,}000}{1 + 29\,e^{-0.6\,t}}$$
 
 (b) Set the model equal to 6,000. The outermost layer is "12,000 divided by". Undo it: the bottom must be $$\tfrac{12{,}000}{6{,}000} = 2$$.
 
-$$1 + 29\,e^{-0.6t} = 2 \qquad\text{so}\qquad 29\,e^{-0.6t} = 1 \qquad\text{so}\qquad e^{-0.6t} = \frac{1}{29}$$
+$$\begin{aligned} &1 + 29\,e^{-0.6t} = 2 \\[4pt] &\text{so}\quad 29\,e^{-0.6t} = 1 \\[4pt] &\text{so}\quad e^{-0.6t} = \frac{1}{29} \end{aligned}$$
 
-$$-0.6\,t = \ln\frac{1}{29} = -\ln 29 \approx -3.367 \qquad\text{so}\qquad t \approx \frac{3.367}{0.6} \approx 5.61$$
+$$\begin{aligned} &-0.6\,t = \ln\frac{1}{29} = -\ln 29 \approx -3.367 \\[4pt] &\text{so}\quad t \approx \frac{3.367}{0.6} \approx 5.61 \end{aligned}$$
 
 (c) The bottom must be $$\tfrac{12{,}000}{11{,}000} = \tfrac{12}{11}$$.
 
@@ -459,7 +459,7 @@ The concentration starts at 0, rises fast while the solvent arrives, and falls s
 
 **The second crossing.** After six years the fast term is tiny: $$e^{-1.5 \cdot 6} = e^{-9} \approx 0.0001$$, next to $$e^{-0.2 \cdot 6} \approx 0.301$$. Leave it out. What is left is an equation of Step 1.
 
-$$20\,e^{-0.2t} = 5 \qquad\text{so}\qquad e^{-0.2t} = 0.25 \qquad\text{so}\qquad t = \frac{\ln 4}{0.2} \approx 6.93$$
+$$\begin{aligned} &20\,e^{-0.2t} = 5 \\[4pt] &\text{so}\quad e^{-0.2t} = 0.25 \\[4pt] &\text{so}\quad t = \frac{\ln 4}{0.2} \approx 6.93 \end{aligned}$$
 
 Leaving a term out is allowed only with a test in the full model: $$c(6.93) = 20\left(e^{-1.386} - e^{-10.4}\right) \approx 20 \cdot (0.2500 - 0.00003) \approx 5.00$$.
 
@@ -645,7 +645,7 @@ Take the logarithm: $$-z = \ln \tfrac{1 - p}{p}$$. A minus sign in front of a lo
 
 A is not known. Divide two speeds, and it cancels. For temperatures $$T_1$$ and $$T_2$$:
 
-$$\frac{k_2}{k_1} = \frac{e^{-E/(RT_2)}}{e^{-E/(RT_1)}} = e^{\frac{E}{R}\left(\frac{1}{T_1} - \frac{1}{T_2}\right)} \qquad\text{with}\qquad \frac{E}{R} = \frac{50{,}000}{8.314} \approx 6{,}014$$
+$$\begin{aligned} &\frac{k_2}{k_1} = \frac{e^{-E/(RT_2)}}{e^{-E/(RT_1)}} = e^{\frac{E}{R}\left(\frac{1}{T_1} - \frac{1}{T_2}\right)} \\[4pt] &\text{with}\quad \frac{E}{R} = \frac{50{,}000}{8.314} \approx 6{,}014 \end{aligned}$$
 
 (a) $$\tfrac{1}{298} - \tfrac{1}{308} = 0.0033557 - 0.0032468 = 0.0001089$$. The exponent is $$6{,}014 \cdot 0.0001089 \approx 0.655$$, and $$e^{0.655} \approx 1.93$$.
 
@@ -653,7 +653,7 @@ $$\frac{k_2}{k_1} = \frac{e^{-E/(RT_2)}}{e^{-E/(RT_1)}} = e^{\frac{E}{R}\left(\f
 
 $$6{,}014\left(\frac{1}{298} - \frac{1}{T_2}\right) = \ln 2$$
 
-$$\frac{1}{T_2} = 0.0033557 - \frac{0.6931}{6{,}014} = 0.0033557 - 0.0001152 = 0.0032405$$
+$$\begin{aligned} \frac{1}{T_2} &= 0.0033557 - \frac{0.6931}{6{,}014} \\[4pt] &= 0.0033557 - 0.0001152 \\[4pt] &= 0.0032405 \end{aligned}$$
 
 So $$T_2 = \tfrac{1}{0.0032405} \approx 308.6$$ K, which is 10.6 degrees warmer.
 

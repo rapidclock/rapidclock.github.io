@@ -1,7 +1,7 @@
 ---
 title: "The Unit Circle"
 description: "Sine and cosine for every angle, as the two coordinates of a point that goes round a circle of radius 1. You learn to give the sign from the quarter of the circle and the size from the reference angle, to read the symmetries as mirror images, to know the exact values at the special angles, and to find the second angle that a calculator does not show."
-level: Beginner
+level: Intermediate
 time: 130 min
 math: true
 prereqs:
@@ -152,7 +152,7 @@ The lower half of the circle has the same cosines and the opposite sines, by the
 
 Only three sizes ever appear: 0.5, 0.707 and 0.866, with 0 and 1 at the axes. There is a pattern that rebuilds the first row of sines:
 
-$$\sin 0^\circ,\ \sin 30^\circ,\ \sin 45^\circ,\ \sin 60^\circ,\ \sin 90^\circ \;=\; \frac{\sqrt 0}{2},\ \frac{\sqrt 1}{2},\ \frac{\sqrt 2}{2},\ \frac{\sqrt 3}{2},\ \frac{\sqrt 4}{2}$$
+$$\begin{aligned} &\sin 0^\circ,\ \sin 30^\circ,\ \sin 45^\circ,\ \sin 60^\circ,\ \sin 90^\circ \; \\[4pt] &\quad =\; \frac{\sqrt 0}{2},\ \frac{\sqrt 1}{2},\ \frac{\sqrt 2}{2},\ \frac{\sqrt 3}{2},\ \frac{\sqrt 4}{2} \end{aligned}$$
 
 The cosines are the same list backwards.
 
@@ -193,7 +193,7 @@ Lesson 6.2 proved this for acute angles from a triangle. Here it is the statemen
 
 **Why a quarter turn sends (x, y) to (−y, x).** Take the right triangle under the point $$P(\theta)$$, with the level side x and the upright side y, and turn the whole picture by 90° counter-clockwise around the origin. The level side now stands upright and has the length x. The upright side now lies level, pointing to the left, with the length y. So the turned point is y to the left and x up: it is $$(-y, x)$$. In the other quarters x or y is negative, and nothing changes. The quarter turn carries the direction "right" to "up" and the direction "up" to "left". So a step of x to the right becomes a step of x up, and a step of y up becomes a step of y to the left, and a negative step goes the opposite way before the turn and after it. In symbols,
 
-$$\cos(\theta + 90^\circ) = -\sin\theta \qquad\qquad \sin(\theta + 90^\circ) = \cos\theta$$
+$$\begin{aligned} &\cos(\theta + 90^\circ) = -\sin\theta \\[4pt] &\sin(\theta + 90^\circ) = \cos\theta \end{aligned}$$
 
 **Why 90° − θ swaps x and y.** The angle $$90^\circ - \theta$$ is the angle −θ followed by a quarter turn. The point of −θ is $$(x, -y)$$. The quarter turn sends it to $$(-(-y), x)$$, which is $$(y, x)$$. So the complement rule of lesson 6.2 holds for every angle.
 
@@ -217,9 +217,9 @@ Where is the cabin of the opening after 27 minutes, and how high is it above the
 
 **Work.** The angle is $$27 \cdot 12^\circ = 324^\circ$$. That is in the fourth quadrant: x is positive and y is negative. The reference angle is $$360^\circ - 324^\circ = 36^\circ$$.
 
-$$\cos 324^\circ = \cos 36^\circ = 0.809 \qquad\qquad \sin 324^\circ = -\sin 36^\circ = -0.588$$
+$$\begin{aligned} &\cos 324^\circ = \cos 36^\circ = 0.809 \\[4pt] &\sin 324^\circ = -\sin 36^\circ = -0.588 \end{aligned}$$
 
-$$x = 50 \cdot 0.809 = 40.5 \text{ m} \qquad\qquad y = 50 \cdot (-0.588) = -29.4 \text{ m}$$
+$$\begin{aligned} &x = 50 \cdot 0.809 = 40.5 \text{ m} \\[4pt] &y = 50 \cdot (-0.588) = -29.4 \text{ m} \end{aligned}$$
 
 The cabin is 40.5 m to the right of the axle and 29.4 m below it. Its height above the ground is $$55 - 29.4 = 25.6$$ m.
 
@@ -252,9 +252,9 @@ Your move: find the quadrant, the reference angle and the two coordinates. Then 
 
 The angle −130° ends where $$-130^\circ + 360^\circ = 230^\circ$$ ends: in the third quadrant, where both coordinates are negative. The reference angle is $$230^\circ - 180^\circ = 50^\circ$$.
 
-$$x = 120 \cdot (-\cos 50^\circ) = 120 \cdot (-0.6428) = -77.1 \text{ km}$$
+$$\begin{aligned} x &= 120 \cdot (-\cos 50^\circ) \\[4pt] &= 120 \cdot (-0.6428) \\[4pt] &= -77.1 \text{ km} \end{aligned}$$
 
-$$y = 120 \cdot (-\sin 50^\circ) = 120 \cdot (-0.7660) = -91.9 \text{ km}$$
+$$\begin{aligned} y &= 120 \cdot (-\sin 50^\circ) \\[4pt] &= 120 \cdot (-0.7660) \\[4pt] &= -91.9 \text{ km} \end{aligned}$$
 
 </details>
 
@@ -431,11 +431,11 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (b) $$\theta = 90^\circ - 120^\circ = -30^\circ$$. Fourth quadrant, reference angle 30°.
 
-$$x = 12 \cos 30^\circ = 10.39 \text{ cm} \qquad\qquad y = -12 \sin 30^\circ = -6.00 \text{ cm}$$
+$$\begin{aligned} &x = 12 \cos 30^\circ = 10.39 \text{ cm} \\[4pt] &y = -12 \sin 30^\circ = -6.00 \text{ cm} \end{aligned}$$
 
 (c) $$\theta = 90^\circ - 300^\circ = -210^\circ$$, which ends where 150° ends. Second quadrant, reference angle 30°.
 
-$$x = -12 \cos 30^\circ = -10.39 \text{ cm} \qquad\qquad y = 12 \sin 30^\circ = 6.00 \text{ cm}$$
+$$\begin{aligned} &x = -12 \cos 30^\circ = -10.39 \text{ cm} \\[4pt] &y = 12 \sin 30^\circ = 6.00 \text{ cm} \end{aligned}$$
 
 Both coordinates have changed their signs. The two moments are 30 minutes apart, which is half a turn of the hand.
 
@@ -656,7 +656,7 @@ $$d^2 = (\cos\alpha - \cos\beta)^2 + (\sin\alpha - \sin\beta)^2$$
 
 Multiply out the two squares and sort the terms.
 
-$$d^2 = (\cos^2\alpha + \sin^2\alpha) + (\cos^2\beta + \sin^2\beta) - 2 \cos\alpha \cos\beta - 2 \sin\alpha \sin\beta$$
+$$\begin{aligned} d^2 &= (\cos^2\alpha + \sin^2\alpha) + (\cos^2\beta + \sin^2\beta) \\[4pt] &\quad {} - 2 \cos\alpha \cos\beta - 2 \sin\alpha \sin\beta \end{aligned}$$
 
 Each of the first two brackets is 1. That leaves $$2 - 2\,(\cos\alpha \cos\beta + \sin\alpha \sin\beta)$$.
 
@@ -666,7 +666,7 @@ $$\cos 75^\circ \cos 15^\circ + \sin 75^\circ \sin 15^\circ = \tfrac{1}{2}$$
 
 (c) These radii are 60° apart as well, so the answer should be $$\tfrac{1}{2}$$ again.
 
-$$(-0.6428) \cdot 0.3420 + 0.7660 \cdot 0.9397 = -0.2198 + 0.7198 = 0.5000$$
+$$\begin{aligned} &(-0.6428) \cdot 0.3420 + 0.7660 \cdot 0.9397 \\[4pt] &\quad = -0.2198 + 0.7198 = 0.5000 \end{aligned}$$
 
 (d) Turn the whole picture clockwise by β. The chord keeps its length. Point B lands on $$(1, 0)$$, at the angle 0°, and point A lands at the angle $$\alpha - \beta$$. For these two points the bracket is
 
@@ -694,7 +694,7 @@ Simulations need random numbers, and very often they need them to follow the bel
 
 In today's notation the method is this. Take two numbers $$U_1$$ and $$U_2$$, each drawn evenly between 0 and 1. Then
 
-$$X_1 = \sqrt{-2 \ln U_1}\;\cos(2\pi U_2) \qquad\qquad X_2 = \sqrt{-2 \ln U_1}\;\sin(2\pi U_2)$$
+$$\begin{aligned} &X_1 = \sqrt{-2 \ln U_1}\;\cos(2\pi U_2) \\[4pt] &X_2 = \sqrt{-2 \ln U_1}\;\sin(2\pi U_2) \end{aligned}$$
 
 are two independent numbers from the normal distribution with the mean 0 and the spread 1.
 
@@ -709,9 +709,9 @@ $$r = \sqrt{-2 \ln 0.3} = \sqrt{2.408} = 1.552$$
 
 The angle is 0.7 of a turn, $$0.7 \cdot 360^\circ = 252^\circ$$. That is in the third quadrant, with the reference angle 72°.
 
-$$X_1 = 1.552 \cdot (-\cos 72^\circ) = 1.552 \cdot (-0.309) = -0.480$$
+$$\begin{aligned} X_1 &= 1.552 \cdot (-\cos 72^\circ) \\[4pt] &= 1.552 \cdot (-0.309) \\[4pt] &= -0.480 \end{aligned}$$
 
-$$X_2 = 1.552 \cdot (-\sin 72^\circ) = 1.552 \cdot (-0.951) = -1.476$$
+$$\begin{aligned} X_2 &= 1.552 \cdot (-\sin 72^\circ) \\[4pt] &= 1.552 \cdot (-0.951) \\[4pt] &= -1.476 \end{aligned}$$
 
 Three things can be checked with what you know.
 

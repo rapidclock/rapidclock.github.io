@@ -854,7 +854,7 @@ def _(a):
     top = max(_violated(x, y) for x in range(0, 181) for y in range(0, 181))
     a(14, rounds_to(_violated(45, 45), "0.414") and close(top, 0.5) and close(_violated(60, 60), 0.5) and rounds_to(2 * math.sin(math.radians(22.5)) + _cos(45) - 1, "0.472"), says="(a) 0.414. (b) ½, at 60° between b and c, a along b − c. (c) The three pictures of the fair.")
     blur = lambda t: 1 - ((1 + _cos(t)) / 2) ** 2
-    a(15, _all([((1 + _cos(5)) / 2, "0.9981"), (blur(5), "0.0038"), (blur(10), "0.0151")]), says="(a) It describes real devices, and it removes isolated exceptions. (b) 0.0038. (c) Triangle inequality. (d) δ; the claim is about ε.")
+    a(15, _all([((1 + _cos(5)) / 2, "0.9981"), (blur(5), "0.0038"), (blur(10), "0.0151")]), says="(a) It describes real devices, and it removes isolated exceptions. (b) 0.0038. (c) A bar is missing over a · b; then the triangle inequality. (d) δ; the claim is about ε.")
     a(16, rounds_to(100 * math.sin(math.radians(5)), "8.7") and close(sum(abs(v[2]) < math.sin(math.radians(5)) for v in ball) / len(ball), 0.0872, abs_=0.006), says="(a) The mean answer of one card within the cone; 8.7 per cent. (b) The integral sign is missing. (c) The inequality (21). (d) Because the product is ≥ −1; the absolute value changes nothing.")
     w = (0.3, -0.7, 0.9, -0.2)
     a(17, close(w[0] * w[1] - w[0] * w[3], w[0] * w[1] * (1 + w[2] * w[3]) - w[0] * w[3] * (1 + w[2] * w[1])) and _all([((math.sqrt(2) - 1) / 4, "0.1036"), ((math.sqrt(2) - 1) / 4 - blur(5), "0.0998"), (1 / 8 - blur(5), "0.121")]), says="(a) ∝ in place of ρ, and a missing bracket. (b) A product that stands in both integrals. (c) 1 + 1 + 2 = 4. (d) 0.0998; 0.121. (e) More: a distance.")
@@ -875,4 +875,4 @@ def _(a):
     lines = {sum((_cos(144 * k - t - 0.3) > 0) != (_cos(144 * (k + 1) - t - 0.3) > 0) for k in range(5)) for t in range(360)}
     ratio, place = min(((t / math.pi) / ((1 - math.cos(t)) / 2), t) for t in (i / 10000 for i in range(1000, 31416)))
     a(25, ring == 4 and lines == {4} and _all([(ratio, "0.8786"), (math.degrees(place), "133.6")]), says="(a) 4. (b) 4 on average and always. (c) 0.8786, at 133.6°. (d) The best division is itself an arrangement, so the best arrangement has at least as many points. (e) (10) against (3).")
-    a(26, _all([((math.sqrt(2) - 1) / 4, "0.104"), ((math.sqrt(2) - 1) / 2, "0.207"), (_lists(best) + _cos(best), "0.211")]), says="Two assumptions in (2), one more in the experiment. (15) and (22) proved. Five slips and a torn sentence. ε at least 0.104, truly at least 0.207.")
+    a(26, _all([((math.sqrt(2) - 1) / 4, "0.104"), ((math.sqrt(2) - 1) / 2, "0.207"), (_lists(best) + _cos(best), "0.211")]), says="Two assumptions in (2), one more in the experiment. (15) and (22) proved. Six slips and a torn sentence. ε at least 0.104, truly at least 0.207.")

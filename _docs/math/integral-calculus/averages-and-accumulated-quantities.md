@@ -1,7 +1,7 @@
 ---
 title: "Averages and Accumulated Quantities"
 description: "Your blood pressure is 120 over 80, and its average is not 100. The buses come every ten minutes on average, and you wait longer than five. Every average is a total that has been shared out evenly, and the whole question is: over what? You learn to find the mean value of a function, to add up a rate, a force along a way and the pull of a weight on a lever, and to find the one point at which a thing balances. Then you empty a pond, hang up a crooked sign, make the buses better without buying one, and prove the law of the waiting line from a paper of 1961 by counting one area twice."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:
@@ -333,7 +333,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 **1.** Find the mean value of the function on the stretch. At which place does the function take it? Compare it with the mean of the two end values.
 
 - (a) x² on [0, 3]
-- (b) e^(−x) on [0, 2]
+- (b) $$e^{-x}$$ on [0, 2]
 - (c) 1/x on [1, e²]
 - (d) √x on [0, 4]
 
@@ -342,7 +342,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (a) 9/3 = 3. The function takes it at √3 = 1.73. The mean of the end values is 4.5.
 
-(b) (1 − e^(−2))/2 = 0.432, taken at −ln 0.432 = 0.839. The end values have the mean 0.568.
+(b) (1 − $$e^{-2}$$)/2 = 0.432, taken at −ln 0.432 = 0.839. The end values have the mean 0.568.
 
 (c) ln e² = 2, divided by the width e² − 1 = 6.389: 0.313, taken at 6.389/2 = 3.19. The end values have the mean 0.568.
 
@@ -386,7 +386,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 - (a) A heater takes 2.4 − 0.2t kilowatts, t hours after the start, for 6 hours.
 - (b) A tapered rod is 4 metres long. At x metres from its thick end it has 3 − 0.5x kilograms per metre.
 - (c) You push a cupboard over a carpet with a force of 40 + 15x newtons, for 2 metres.
-- (d) At r kilometres from the centre of a town live 4,000e^(−r/3) people per square kilometre. How many live within 6 kilometres?
+- (d) At r kilometres from the centre of a town live 4,000$$e^{-r/3}$$ people per square kilometre. How many live within 6 kilometres?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -490,7 +490,7 @@ So the lowest point is 60.9 metres below the bridge.
 
 </details>
 
-**7.** *How warm is the lake?* A lake is 20 metres deep. At the depth z the water has 4 + 18e^(−z/5) degrees. The lake becomes narrower with the depth. At the depth z it has the area $$A_0(1 - z/20)$$.
+**7.** *How warm is the lake?* A lake is 20 metres deep. At the depth z the water has 4 + 18$$e^{-z/5}$$ degrees. The lake becomes narrower with the depth. At the depth z it has the area $$A_0(1 - z/20)$$.
 
 - (a) A diver takes the temperature every metre on the way down and forms the average. What does the diver get, about?
 - (b) An engineer wants to take heat out of the lake with a heat pump. What is the average temperature of the *water*?

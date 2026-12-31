@@ -34,7 +34,7 @@ layout: default
         <li>
           <a class="section-row" href="{{ child.url | relative_url }}">
             <span class="section-row-main">
-              <span class="section-row-title">{{ child.title }}</span>
+              <span class="section-row-title">{% if child.number %}<span class="lesson-number">{{ child.number }}</span> {% endif %}{{ child.title }}</span>
               {% if cd.description %}<span class="section-row-desc">{{ cd.description }}</span>{% endif %}
             </span>
             <span class="section-row-meta">
@@ -43,7 +43,7 @@ layout: default
           </a>
           {% if child.children %}
           <ul class="section-sublist">
-            {% for g in child.children %}<li><a href="{{ g.url | relative_url }}">{{ g.title }}</a></li>{% endfor %}
+            {% for g in child.children %}<li><a href="{{ g.url | relative_url }}">{% if g.number %}<span class="lesson-number">{{ g.number }}</span> {% endif %}{{ g.title }}</a></li>{% endfor %}
           </ul>
           {% endif %}
         </li>

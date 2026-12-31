@@ -112,7 +112,7 @@ $$\text{place}(n) = \big((n - 1) \bmod 24\big) + 1$$
 
 (a) Follow the moves one at a time.
 
-$$\sqrt{x} \;\to\; \sqrt{x + 4} \;\to\; -\sqrt{x + 4} \;\to\; -3\sqrt{x + 4} \;\to\; 6 - 3\sqrt{x + 4}$$
+$$\begin{aligned} &\sqrt{x} \;\to\; \sqrt{x + 4} \;\to\; -\sqrt{x + 4} \\[4pt] &\quad \to\; -3\sqrt{x + 4} \;\to\; 6 - 3\sqrt{x + 4} \end{aligned}$$
 
 (b) The root needs $$x + 4 \ge 0$$: the domain is $$[-4, \infty)$$. The root takes every value from 0 upwards, so $$6 - 3\sqrt{x + 4}$$ takes every value from 6 downwards: the range is $$(-\infty, 6]$$.
 
@@ -467,7 +467,7 @@ So $$r(x) > 0$$ for $$x < -2$$ and for $$x > -1$$, with the hole taken out: $$(-
 
 (d) Complete the square: $$P = -20\,(p - 5)^2 + 180$$. Solve for p:
 
-$$(p - 5)^2 = \frac{180 - P}{20} \qquad\text{so}\qquad p - 5 = \pm\sqrt{\frac{180 - P}{20}}$$
+$$\begin{aligned} &(p - 5)^2 = \frac{180 - P}{20} \\[4pt] &\text{so}\quad p - 5 = \pm\sqrt{\frac{180 - P}{20}} \end{aligned}$$
 
 For prices up to 5 the left side is negative or zero, so the minus sign is the right one.
 
@@ -487,9 +487,9 @@ The domain of the inverse is the range of P on this stretch: the profits from 0 
 
 {% include figure.html name="mix3-match" caption="Four graphs. Every square of a grid is 1 by 1, and the axes cross at the origin." %}
 
-$$\text{(1)}\ \ x^3 - 3x \qquad \text{(2)}\ \ 3x - x^3 \qquad \text{(3)}\ \ \frac{x + 1}{x - 1} \qquad \text{(4)}\ \ \frac{x - 1}{x + 1}$$
+$$\begin{aligned} &\text{(1)}\ \ x^3 - 3x \\[4pt] &\text{(2)}\ \ 3x - x^3 \\[4pt] &\text{(3)}\ \ \frac{x + 1}{x - 1} \\[4pt] &\text{(4)}\ \ \frac{x - 1}{x + 1} \end{aligned}$$
 
-$$\text{(5)}\ \ \lvert x - 1 \rvert - 2 \qquad \text{(6)}\ \ \lvert x + 1 \rvert - 2 \qquad \text{(7)}\ \ \frac{3}{x^2 + 1} \qquad \text{(8)}\ \ 3 - x^2$$
+$$\begin{aligned} &\text{(5)}\ \ \lvert x - 1 \rvert - 2 \\[4pt] &\text{(6)}\ \ \lvert x + 1 \rvert - 2 \\[4pt] &\text{(7)}\ \ \frac{3}{x^2 + 1} \\[4pt] &\text{(8)}\ \ 3 - x^2 \end{aligned}$$
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -582,7 +582,7 @@ $$H(T) = \begin{cases} 2{,}000 & \text{for } T \le 7\tfrac{2}{3} \\[4pt] 150\,(2
 
 (d) Put $$T(v)$$ in for T: $$150\,(21 - (100v - 50)) = 150\,(71 - 100v) = 10{,}650 - 15{,}000\,v$$.
 
-$$H(T(v)) = \min\big(2{,}000,\ \max(0,\ 10{,}650 - 15{,}000\,v)\big)$$
+$$\begin{aligned} &H(T(v)) = \min\big(2{,}000, \\[4pt] &\qquad \max(0,\ 10{,}650 - 15{,}000\,v)\big) \end{aligned}$$
 
 (e) Off where $$10{,}650 - 15{,}000\,v \le 0$$: for $$v \ge 0.71$$ volts. Full power where $$10{,}650 - 15{,}000\,v \ge 2{,}000$$: for $$v \le \frac{8{,}650}{15{,}000} \approx 0.577$$ volts.
 
@@ -629,7 +629,9 @@ $$H(T(v)) = \min\big(2{,}000,\ \max(0,\ 10{,}650 - 15{,}000\,v)\big)$$
 
 **Recognise it.** A rule with an exception and an exception to the exception: a function in pieces, with the conditions written as remainders. "How many multiples in a range" is a difference of two floors.
 
-(a) $$L(y) = \begin{cases} 1 & \text{if } y \bmod 400 = 0 \\ 0 & \text{if } y \bmod 100 = 0 \text{ and } y \bmod 400 \neq 0 \\ 1 & \text{if } y \bmod 4 = 0 \text{ and } y \bmod 100 \neq 0 \\ 0 & \text{otherwise} \end{cases}$$
+(a) The rule asks its questions from the rarest to the most common:
+
+$$L(y) = \begin{cases} 1 & \text{if } y \bmod 400 = 0 \\ 0 & \text{if } y \bmod 100 = 0 \text{ and } y \bmod 400 \neq 0 \\ 1 & \text{if } y \bmod 4 = 0 \text{ and } y \bmod 100 \neq 0 \\ 0 & \text{otherwise} \end{cases}$$
 
 (b) 1900: divisible by 100 and not by 400, so 0. 2000: divisible by 400, so 1. 2024: divisible by 4 and not by 100, so 1. 2100: divisible by 100 and not by 400, so 0.
 
@@ -697,7 +699,7 @@ $$S(n) = \frac{n^3}{3} + \frac{n^2}{2} + \frac{n}{6} = \frac{n\,(n + 1)(2n + 1)}
 
 (d) No. A cubic has four parameters, so five counts test it once. The fit is a good guess and nothing more. A reason proves it. A square of the side k fits into the grid in $$n - k + 1$$ positions across and as many down, so there are $$(n - k + 1)^2$$ of them. Adding up over all sides: $$S(n) = 1^2 + 2^2 + \dots + n^2$$. This explains why the first differences in (b) were the squares 4, 9, 16 and 25: each larger grid adds $$n^2$$. The formula has the same property:
 
-$$S(n) - S(n - 1) = \frac{n\,\big[(n + 1)(2n + 1) - (n - 1)(2n - 1)\big]}{6}$$
+$$\begin{aligned} &S(n) - S(n - 1) \\[4pt] &\quad = \frac n6\,\big[(n + 1)(2n + 1) - (n - 1)(2n - 1)\big] \end{aligned}$$
 
 The square bracket is $$(2n^2 + 3n + 1) - (2n^2 - 3n + 1) = 6n$$, so the difference is $$\frac{n \cdot 6n}{6} = n^2$$.
 

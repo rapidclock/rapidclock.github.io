@@ -1,7 +1,7 @@
 ---
 title: "Inequalities as Tools"
 description: "How to say something certain about a quantity that you cannot or need not work out exactly. You learn to bound an expression from above and from below, to add up errors with the triangle inequality, to find a least cost or a largest size with the inequality of the means and no calculus, to use the Cauchy-Schwarz inequality for sums of products, and to judge from the case of equality whether a bound can be reached."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -97,23 +97,23 @@ The error of a product is not a sum of errors. One move turns it into one.
 
 Write the true voltage as $$230 + \Delta U$$ and the true current as $$6.5 + \Delta I$$. The sign Δ is the capital delta of lesson 2.1, where it meant "the change in". Here the change is an error: ΔU, read "delta U", is the true voltage minus the measured one. All that is known is $$\lvert \Delta U \rvert \le 2$$ and $$\lvert \Delta I \rvert \le 0.1$$. Multiply out:
 
-$$(230 + \Delta U)(6.5 + \Delta I) = 1495 + 230 \cdot \Delta I + 6.5 \cdot \Delta U + \Delta U \cdot \Delta I$$
+$$\begin{aligned} &(230 + \Delta U)(6.5 + \Delta I) \\[4pt] &\quad = 1495 + 230 \cdot \Delta I + 6.5 \cdot \Delta U \\[4pt] &\quad {} + \Delta U \cdot \Delta I \end{aligned}$$
 
 The error of the power is everything after the 1495. It is a sum of three terms, and for a sum there is the triangle inequality:
 
-$$\lvert \text{error} \rvert \le 230 \cdot 0.1 + 6.5 \cdot 2 + 2 \cdot 0.1 = 23 + 13 + 0.2 = 36.2$$
+$$\begin{aligned} \lvert \text{error} \rvert &\le 230 \cdot 0.1 + 6.5 \cdot 2 + 2 \cdot 0.1 \\[4pt] &= 23 + 13 + 0.2 \\[4pt] &= 36.2 \end{aligned}$$
 
 {% include figure.html name="ineq-label" caption="The product as an area. The errors add two strips and a small corner to the rectangle: 23 W, 13 W and 0.2 W. The strips are far larger than the errors themselves, because each error is multiplied by the other quantity." %}
 
 The picture shows what the two quick answers missed. The errors are not multiplied with each other, and they are not simply added. **Each error is multiplied by the other quantity.** For measured values a and b with the errors Δa and Δb:
 
-$$\lvert (a + \Delta a)(b + \Delta b) - ab \rvert \le \lvert a \rvert\,\lvert \Delta b \rvert + \lvert b \rvert\,\lvert \Delta a \rvert + \lvert \Delta a \rvert\,\lvert \Delta b \rvert$$
+$$\begin{aligned} &\lvert (a + \Delta a)(b + \Delta b) - ab \rvert \\[4pt] &\quad \le \lvert a \rvert\,\lvert \Delta b \rvert + \lvert b \rvert\,\lvert \Delta a \rvert + \lvert \Delta a \rvert\,\lvert \Delta b \rvert \end{aligned}$$
 
 The last term is the product of two small numbers and is usually dropped. Divide what is left by $$\lvert ab \rvert$$ and you get a rule that engineers use every day: **in a product, the relative errors add.** Here $$\frac{2}{230} = 0.87\%$$ and $$\frac{0.1}{6.5} = 1.54\%$$. Together that is 2.41%, and 2.41% of 1495 W is 36.0 W.
 
 The same calculation is often written with a term slipped into the middle. For true values $$a'$$ and $$b'$$:
 
-$$a'b' - ab = a'b' - a'b + a'b - ab = a'\,(b' - b) + b\,(a' - a)$$
+$$\begin{aligned} a'b' - ab &= a'b' - a'b + a'b - ab \\[4pt] &= a'\,(b' - b) + b\,(a' - a) \end{aligned}$$
 
 The term $$a'b$$ is subtracted and added again. Nothing has changed, but now each part holds one error only. This move, add and subtract something in the middle and then use the triangle inequality, is the most used move in the proofs about limits in Stage 8.
 
@@ -131,7 +131,7 @@ This form answers three kinds of question.
 
 **A large term cannot be cancelled by small ones.** Lesson 5.9 looked for the zeros of $$x^3 - 2x - 5$$. Where can there be none? Take any x with $$\lvert x \rvert \ge 3$$. Then $$\lvert x \rvert^3 = \lvert x \rvert \cdot \lvert x \rvert^2 \ge 9\,\lvert x \rvert$$, and
 
-$$\lvert x^3 - 2x - 5 \rvert \ge \lvert x \rvert^3 - 2\,\lvert x \rvert - 5 \ge 9\,\lvert x \rvert - 2\,\lvert x \rvert - 5 = 7\,\lvert x \rvert - 5 \ge 16$$
+$$\begin{aligned} \lvert x^3 - 2x - 5 \rvert &\ge \lvert x \rvert^3 - 2\,\lvert x \rvert - 5 \\[4pt] &\ge 9\,\lvert x \rvert - 2\,\lvert x \rvert - 5 \\[4pt] &\quad = 7\,\lvert x \rvert - 5 \\[4pt] &\ge 16 \end{aligned}$$
 
 The polynomial is at least 16 away from zero there. All its zeros lie between −3 and 3, and the search of lesson 5.9 can stop at these limits. Lesson 3.6 said that the leading term wins far out. Now you can say from where on.
 
@@ -151,7 +151,7 @@ Lesson 5.2 met two means of positive numbers. The arithmetic mean belongs to amo
 
 The proof rests on one fact: a square is never negative.
 
-$$\left(\sqrt{a} - \sqrt{b}\right)^2 \ge 0 \quad\Longrightarrow\quad a - 2\sqrt{ab} + b \ge 0 \quad\Longrightarrow\quad \sqrt{ab} \le \frac{a + b}{2}$$
+$$\begin{aligned} &\left(\sqrt{a} - \sqrt{b}\right)^2 \ge 0 \\[4pt] &\Longrightarrow\quad a - 2\sqrt{ab} + b \ge 0 \\[4pt] &\Longrightarrow\quad \sqrt{ab} \le \frac{a + b}{2} \end{aligned}$$
 
 The square is 0 only when $$\sqrt{a} = \sqrt{b}$$. ∎
 
@@ -229,7 +229,7 @@ Divide by $$n^2$$: the square of the mean is at most the mean of the squares, an
 
 **The largest value of a sum on a circle.** A point $$(x, y)$$ moves on the circle $$x^2 + y^2 = 25$$. How large can $$3x + 4y$$ become?
 
-$$(3x + 4y)^2 \le (3^2 + 4^2)(x^2 + y^2) = 25 \cdot 25 \quad\Longrightarrow\quad 3x + 4y \le 25$$
+$$\begin{aligned} &(3x + 4y)^2 \le (3^2 + 4^2)(x^2 + y^2) = 25 \cdot 25 \\[4pt] &\Longrightarrow\quad 3x + 4y \le 25 \end{aligned}$$
 
 Equality needs $$(x, y)$$ to be proportional to $$(3, 4)$$, and on the circle that is the point $$(3, 4)$$ itself: $$9 + 16 = 25$$.
 
@@ -253,7 +253,7 @@ $$\begin{aligned} d(P, R)^2 &= (a_1 + b_1)^2 + (a_2 + b_2)^2 \\[4pt] &= (a_1^2 +
 
 The first bracket is $$d(P, Q)^2$$ and the last is $$d(Q, R)^2$$. By Cauchy-Schwarz the middle bracket is at most $$d(P, Q) \cdot d(Q, R)$$. So
 
-$$\begin{aligned} d(P, R)^2 &\le d(P, Q)^2 + 2\,d(P, Q)\,d(Q, R) + d(Q, R)^2 \\[4pt] &= \big(d(P, Q) + d(Q, R)\big)^2 \end{aligned}$$
+$$\begin{aligned} d(P, R)^2 &\le d(P, Q)^2 + 2\,d(P, Q)\,d(Q, R) \\[4pt] &\quad {} + d(Q, R)^2 \\[4pt] &= \big(d(P, Q) + d(Q, R)\big)^2 \end{aligned}$$
 
 Take the root on both sides. ∎ The proof does not care how many coordinates a point has. With 3 or with 1,000 of them there are more terms in each sum and nothing else changes. The paper at the end of this lesson relies on that.
 
@@ -274,13 +274,13 @@ And put one question to every bound: **can equality occur?** If it can, and you 
 
 **Cauchy-Schwarz for n pairs.** Take any number t and form the sum of squares
 
-$$S(t) = \sum_{k=1}^{n} (a_k t - b_k)^2 = \left(\sum a_k^2\right) t^2 - 2 \left(\sum a_k b_k\right) t + \sum b_k^2$$
+$$\begin{aligned} S(t) &= \sum_{k=1}^{n} (a_k t - b_k)^2 \\[4pt] &= \left(\sum a_k^2\right) t^2 - 2 \left(\sum a_k b_k\right) t \\[4pt] &\quad {} + \sum b_k^2 \end{aligned}$$
 
 Call the three sums A, B and C, so that $$S(t) = At^2 - 2Bt + C$$. This is a quadratic in t, and as a sum of squares it is never negative. A quadratic that is never negative has at most one zero, so by lesson 1.8 its discriminant is not positive: $$4B^2 - 4AC \le 0$$. That is $$B^2 \le AC$$, the inequality. (If A is 0, all the $$a_k$$ are 0 and both sides are 0.) Equality means that the discriminant is 0. Then $$S(t) = 0$$ for one t, so every $$a_k t - b_k$$ is 0: the lists are proportional. ∎
 
 **The means for more than two numbers.** Use the case of two numbers twice:
 
-$$\begin{aligned} \frac{a + b + c + d}{4} &= \frac{1}{2}\left(\frac{a + b}{2} + \frac{c + d}{2}\right) \ge \frac{\sqrt{ab} + \sqrt{cd}}{2} \\[4pt] &\ge \sqrt{\sqrt{ab}\,\sqrt{cd}} = \sqrt[4]{abcd} \end{aligned}$$
+$$\begin{aligned} \frac{a + b + c + d}{4} &= \frac{1}{2}\left(\frac{a + b}{2} + \frac{c + d}{2}\right) \\[4pt] &\ge \frac{\sqrt{ab} + \sqrt{cd}}{2} \\[4pt] &\ge \sqrt{\sqrt{ab}\,\sqrt{cd}} = \sqrt[4]{abcd} \end{aligned}$$
 
 In the same way four gives eight, and eight gives sixteen. A second trick fills the gaps between the powers of 2, and problem 11 carries it out for three numbers. Augustin-Louis Cauchy gave this proof in his textbook of 1821, the book in which the inequality of Step 7 was first printed.
 
@@ -304,7 +304,7 @@ The maker of a car claims that it uses less than 7.0 litres of fuel per 100 km. 
 
 **Work.** The measured values give $$c = \frac{100 \cdot 28.6}{412} = 6.94$$. The bounds:
 
-$$\frac{100 \cdot 28.1}{414} \le c \le \frac{100 \cdot 29.1}{410} \qquad\text{that is}\qquad 6.78 \le c \le 7.10$$
+$$\begin{aligned} &\frac{100 \cdot 28.1}{414} \le c \le \frac{100 \cdot 29.1}{410} \\[4pt] &\text{that is}\quad 6.78 \le c \le 7.10 \end{aligned}$$
 
 A bound is always rounded outwards, the lower one down and the upper one up. The left fraction is 6.787. The usual rounding would make it 6.79, and that promises too much: a car that uses 6.788 fits the measurements.
 
@@ -314,7 +314,7 @@ Which measurement is to blame? The relative errors are $$\frac{0.5}{28.6} = 1.75
 
 So the test needs more fuel with the same error. Over four tanks the driver covers 1,650 km and fills in 114.2 litres in all. Only the first and the last filling are uncertain, so the errors are still 2 km and 0.5 litres:
 
-$$\frac{100 \cdot 113.7}{1652} \le c \le \frac{100 \cdot 114.7}{1648} \qquad\text{that is}\qquad 6.88 \le c \le 6.96$$
+$$\begin{aligned} &\frac{100 \cdot 113.7}{1652} \le c \le \frac{100 \cdot 114.7}{1648} \\[4pt] &\text{that is}\quad 6.88 \le c \le 6.96 \end{aligned}$$
 
 Now the whole stretch lies below 7.0.
 
@@ -391,7 +391,7 @@ Bound it from below with the inequality of the means. Then check the case of equ
 
 **Work.** The two terms are positive and their product is a number:
 
-$$\frac{120{,}000}{q} + 3q \ge 2\sqrt{\frac{120{,}000}{q} \cdot 3q} = 2\sqrt{360{,}000} = 1200$$
+$$\begin{aligned} \frac{120{,}000}{q} + 3q &\ge 2\sqrt{\frac{120{,}000}{q} \cdot 3q} \\[4pt] &= 2\sqrt{360{,}000} \\[4pt] &= 1200 \end{aligned}$$
 
 Equality needs $$\frac{120{,}000}{q} = 3q$$, so $$q^2 = 40{,}000$$ and $$q = 200$$.
 
@@ -625,7 +625,7 @@ $$A = 2\pi r^2 + 2\pi r \cdot \frac{1000}{\pi r^2} = 2\pi r^2 + \frac{2000}{r}$$
 
 The term with $$r^2$$ needs two terms with $$\frac{1}{r}$$. Split the second term into two halves:
 
-$$2\pi r^2 + \frac{1000}{r} + \frac{1000}{r} \ge 3\sqrt[3]{2\pi r^2 \cdot \frac{1000}{r} \cdot \frac{1000}{r}} = 3\sqrt[3]{2\pi \cdot 10^6} = 553.6$$
+$$\begin{aligned} &2\pi r^2 + \frac{1000}{r} + \frac{1000}{r} \\[4pt] &\quad \ge 3\sqrt[3]{2\pi r^2 \cdot \frac{1000}{r} \cdot \frac{1000}{r}} = 3\sqrt[3]{2\pi \cdot 10^6} \\[4pt] &\quad = 553.6 \end{aligned}$$
 
 Equality needs $$2\pi r^2 = \frac{1000}{r}$$, so $$r^3 = \frac{500}{\pi} = 159.15$$ and $$r = 5.42$$ cm. Then $$h = \frac{1000}{\pi \cdot 5.42^2} = 10.84$$ cm. The height is twice the radius: the best can is as tall as it is wide.
 
@@ -695,7 +695,7 @@ A short rule covers all three: a station can be ruled out when it lies at least 
 
 (a) With $$m = \frac{a + b + c}{3}$$, the sum of the four numbers is $$3m + m = 4m$$, so their arithmetic mean is m again. The case of four numbers says
 
-$$\begin{aligned} m \ge \sqrt[4]{abc \cdot m} \quad&\Longrightarrow\quad m^4 \ge abc \cdot m \\[4pt] &\Longrightarrow\quad m^3 \ge abc \quad\Longrightarrow\quad m \ge \sqrt[3]{abc} \end{aligned}$$
+$$\begin{aligned} m \ge \sqrt[4]{abc \cdot m} \quad &\Longrightarrow\quad m^4 \ge abc \cdot m \\[4pt] &\Longrightarrow\quad m^3 \ge abc \\[4pt] &\quad \Longrightarrow\quad m \ge \sqrt[3]{abc} \end{aligned}$$
 
 Equality needs all four numbers to be equal, so $$a = b = c$$. The trick is to fill the empty place with the mean itself. It changes nothing in the mean. In the same way the case of eight numbers gives the cases of seven, six and five.
 
@@ -720,7 +720,7 @@ Equality needs all four numbers to be equal, so $$a = b = c$$. The trick is to f
 
 (b) Call the one-way distance d. The time is $$\frac{d}{40} + \frac{d}{60}$$ and the distance is $$2d$$:
 
-$$\text{average speed} = \frac{2d}{\frac{d}{40} + \frac{d}{60}} = \frac{2}{\frac{1}{40} + \frac{1}{60}} = \frac{2}{\frac{5}{120}} = 48 \ \text{km/h}$$
+$$\begin{aligned} \text{average speed} &= \frac{2d}{\frac{d}{40} + \frac{d}{60}} = \frac{2}{\frac{1}{40} + \frac{1}{60}} \\[4pt] &\quad = \frac{2}{\frac{5}{120}} \\[4pt] &= 48 \ \text{km/h} \end{aligned}$$
 
 It is not 50, because the van spends more time at the lower speed. In general, for speeds v and w, part (a) with $$n = 2$$ says $$(v + w)\left(\frac{1}{v} + \frac{1}{w}\right) \ge 4$$. Divide by $$2\left(\frac{1}{v} + \frac{1}{w}\right)$$:
 
@@ -808,7 +808,7 @@ Its Section 2 states the tool and the two facts that the whole method rests on:
 
 (a) The way from b to c is at most the way through x:
 
-$$d(b, c) \le d(b, x) + d(x, c) \quad\Longrightarrow\quad d(x, c) \ge d(b, c) - d(x, b)$$
+$$\begin{aligned} &d(b, c) \le d(b, x) + d(x, c) \\[4pt] &\Longrightarrow\quad d(x, c) \ge d(b, c) - d(x, b) \end{aligned}$$
 
 Now use what the lemma assumes, $$d(b, c) \ge 2\,d(x, b)$$:
 
@@ -816,7 +816,7 @@ $$d(x, c) \ge 2\,d(x, b) - d(x, b) = d(x, b)$$
 
 So c is not nearer to x than b is. ∎ The paper's own proof takes the same two steps.
 
-(b) Twice the distance to the own centre is 10. The centre at 12 passes the test of Lemma 1, because $$12 \ge 10$$. The point is at least $$12 - 5 = 7$$ away from it, and the distance need not be worked out. The centre at 30 passes as well: at least 25 away. The centre at 9 fails, because $$9 < 10$$. The point may be as near as $$9 - 5 = 4$$ to it, which is less than 5. This one distance has to be worked out.
+(b) Twice the distance to its own centre is 10. The centre at 12 passes the test of Lemma 1, because $$12 \ge 10$$. The point is at least $$12 - 5 = 7$$ away from it, and the distance need not be worked out. The centre at 30 passes as well: at least 25 away. The centre at 9 fails, because $$9 < 10$$. The point may be as near as $$9 - 5 = 4$$ to it, which is less than 5. This one distance has to be worked out.
 
 {% include figure.html name="ineq-kmeans" caption="The point x is 5 away from its centre c. For another centre, draw a circle round c with half the distance to that centre as its radius. If x lies inside, the other centre cannot be nearer. That holds for the centre 12 away and fails for the centre 9 away." %}
 

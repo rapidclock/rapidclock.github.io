@@ -1,7 +1,7 @@
 ---
 title: "Hypothesis Tests and p-Values"
 description: "A friend claims to taste whether water comes from the tap, and gets eight of ten glasses right. Skill or luck? You let a world without any skill speak first, and ask how often it would do as well. That number is the p-value. You learn what it says, what it does not say although almost everybody reads it that way, and how often a test overlooks what is there. You plan a test before you begin, and you see why many tries always find something. In the paper you calculate why so many published findings are false."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

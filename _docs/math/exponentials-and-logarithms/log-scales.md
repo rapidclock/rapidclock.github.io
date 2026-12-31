@@ -102,7 +102,7 @@ It works in the other direction too. If the points lie on a straight line, the h
 
 To read the rate, take two points on the line that are far apart, $$(x_1, y_1)$$ and $$(x_2, y_2)$$. Over the stretch between them, y is multiplied by $$y_2/y_1$$. In the second formula below, the base of the logarithm is left open on purpose: a quotient of two logarithms is the same in every base. From the factor you get whichever form of the rate you need, as in lessons [4.1](/math/exponentials-and-logarithms/exponential-growth-and-decay/) and [4.5](/math/exponentials-and-logarithms/exponential-and-logarithmic-equations/).
 
-$$b = \left(\frac{y_2}{y_1}\right)^{1/(x_2 - x_1)} \qquad\text{and}\qquad T_{\text{double}} = (x_2 - x_1) \cdot \frac{\log 2}{\log (y_2/y_1)}$$
+$$\begin{aligned} &b = \left(\frac{y_2}{y_1}\right)^{1/(x_2 - x_1)} \\[4pt] &\text{and}\quad T_{\text{double}} = (x_2 - x_1) \cdot \frac{\log 2}{\log (y_2/y_1)} \end{aligned}$$
 
 For a falling line $$y_2/y_1$$ is below 1, its logarithm is negative, and the second formula gives a negative number: its size is the halving time.
 
@@ -324,7 +324,7 @@ Use only two of the records of Step 4: 1500 metres in 3:26.00 and the marathon, 
 
 3:26.00 is $$3 \cdot 60 + 26 = 206$$ seconds. 1:59:30 is $$3{,}600 + 59 \cdot 60 + 30 = 7{,}170$$ seconds.
 
-$$p = \frac{\log_{10}(7{,}170/206)}{\log_{10}(42{,}195/1{,}500)} = \frac{\log_{10} 34.81}{\log_{10} 28.13} \approx \frac{1.542}{1.449} \approx 1.064$$
+$$\begin{aligned} p &= \frac{\log_{10}(7{,}170/206)}{\log_{10}(42{,}195/1{,}500)} = \frac{\log_{10} 34.81}{\log_{10} 28.13} \\[4pt] &\approx \frac{1.542}{1.449} \approx 1.064 \end{aligned}$$
 
 </details>
 
@@ -745,7 +745,7 @@ In 2020 a group at OpenAI trained language models of very different sizes and me
 
 The first of the laws, for a model with N parameters that is trained until it stops improving, is their equation (1.1). In the notation of this page:
 
-$$L(N) = \left(\frac{N_c}{N}\right)^{\alpha_N} \qquad\text{with}\qquad \alpha_N \sim 0.076 \quad\text{and}\quad N_c \sim 8.8 \times 10^{13}$$
+$$\begin{aligned} &L(N) = \left(\frac{N_c}{N}\right)^{\alpha_N} \\[4pt] &\text{with}\quad \alpha_N \sim 0.076 \\[4pt] &\text{and}\quad N_c \sim 8.8 \times 10^{13} \end{aligned}$$
 
 And in the summary of the results:
 

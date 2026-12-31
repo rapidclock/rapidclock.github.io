@@ -1,7 +1,7 @@
 ---
 title: "Convexity and Gradient Descent"
 description: "Two screws hold the mirror of a telescope, and a program turns them against the slope until the star is sharp. With one step size it creeps, with another it zigzags, and with a slightly larger one the picture gets worse and worse. You learn to read the right step off the bends of the landscape, and why a long narrow valley takes hundreds of steps. Then you learn the condition under which every valley is the deepest one. On the way, a line through five numbers takes one step or a whole year, depending on where the clock starts, four sensors agree on their mean without a centre, and in the paper a neural network lives for thousands of steps on the very edge that you have calculated."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:
@@ -562,7 +562,7 @@ $$f_x = \frac{e^{x/T}}{e^{x/T} + e^{y/T}}, \qquad f_y = \frac{e^{y/T}}{e^{x/T} +
 
 Together they are 1. They are the shares of the softmax function. *The softmax is the gradient of the smoothed maximum.*
 
-(b) With p = 1/(1 + e^((y−x)/T)), the derivative of p by x is p(1 − p)/T, and by y the opposite. So
+(b) With p = 1/(1 + $$e^{(y-x)/T}$$), the derivative of p by x is p(1 − p)/T, and by y the opposite. So
 
 $$H = \frac{p(1 - p)}{T}\begin{pmatrix} 1 & -1 \\ -1 & 1 \end{pmatrix}$$
 

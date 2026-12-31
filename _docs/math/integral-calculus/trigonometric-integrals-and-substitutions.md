@@ -1,7 +1,7 @@
 ---
 title: "Trigonometric Integrals and Substitutions"
 description: "The moon covers half of the sun, and a solar plant still gives 61 per cent of its power. The reason is an area under a root. You learn to see a root such as √(a² − x²) as the side of a right triangle, to give its angle a name, and to integrate the squares, powers and products of waves that remain. Then you find where a map ends, how long a tent pole must be, why the slow half of a turn decides how long it takes, and what a very wide neural network does with the angle between two inputs."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:
@@ -181,7 +181,7 @@ From 0 to π/2, t runs from 0 to 1, and the value is ½ arctan ½ = 0.232. (Betw
 
 ### Step 9: Before the triangle, and after it
 
-**Look before you draw.** $$\displaystyle\int x\sqrt{1 - x^2}\,dx$$ needs no triangle. The x in front is the derivative of the inside, up to a factor: −⅓(1 − x²)^(3/2). One line.
+**Look before you draw.** $$\displaystyle\int x\sqrt{1 - x^2}\,dx$$ needs no triangle. The x in front is the derivative of the inside, up to a factor: −⅓$$(1-x^2)^{3/2}$$. One line.
 
 **A line under the root belongs into the square.** In √(5 + 4x − x²) no triangle can be seen. Complete the square: 5 + 4x − x² = 9 − (x − 2)². With s = x − 2 it is √(9 − s²), and the hypotenuse is 3.
 
@@ -383,7 +383,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (e) x is the longest. x = 1/cos θ, dx = tan θ/cos θ dθ, the root is tan θ. ∫ cos θ dθ = sin θ = √(x² − 1)/x + C.
 
-**Check.** (c) for very large x tends to ¼. So the whole area to the right of 0 under 1/(x² + 4)^(3/2) is ¼. A rough look: the height is ⅛ at 0 and has fallen to a third of it at x = 2. ⅛ times 2 is ¼ ✓.
+**Check.** (c) for very large x tends to ¼. So the whole area to the right of 0 under 1/$$(x^2+4)^{3/2}$$ is ¼. A rough look: the height is ⅛ at 0 and has fallen to a third of it at x = 2. ⅛ times 2 is ¼ ✓.
 
 **Answer:** (a) arcsin(x/4). (b) (9/2) arcsin(x/3) + ½ x √(9 − x²). (c) x/(4√(x² + 4)). (d) ln(x + √(x² + 9)). (e) √(x² − 1)/x. Each with + C.
 
@@ -427,7 +427,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) An odd power stands in front. u = 1 − x², x dx = −½ du, and the other x² is 1 − u: −½ ∫(1 − u)√u du = −⅓ u^(3/2) + ⅕ u^(5/2). So −⅓(1 − x²)^(3/2) + ⅕(1 − x²)^(5/2) + C.
+(a) An odd power stands in front. u = 1 − x², x dx = −½ du, and the other x² is 1 − u: −½ ∫(1 − u)√u du = −⅓ $$u^{3/2}$$ + ⅕ $$u^{5/2}$$. So −⅓$$(1-x^2)^{3/2}$$ + ⅕$$(1-x^2)^{5/2}$$ + C.
 
 (b) Complete the square: 6x − x² = 9 − (x − 3)². With s = (x − 3)/3 it is the table: arcsin((x − 3)/3) + C.
 
@@ -439,7 +439,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 **Check.** (e) for large x: the function tends to 1, so the integral must grow like x. √(x² − 25) does, and the arccos stays below π/2 ✓.
 
-**Answer:** (e) is the one for the triangle. (a) −⅓(1 − x²)^(3/2) + ⅕(1 − x²)^(5/2). (b) arcsin((x − 3)/3). (c) ⅓ arctan((x + 2)/3). (d) arctan(sin x). (e) √(x² − 25) − 5 arccos(5/x). Each with + C.
+**Answer:** (e) is the one for the triangle. (a) −⅓$$(1-x^2)^{3/2}$$ + ⅕$$(1-x^2)^{5/2}$$. (b) arcsin((x − 3)/3). (c) ⅓ arctan((x + 2)/3). (d) arctan(sin x). (e) √(x² − 25) − 5 arccos(5/x). Each with + C.
 
 </details>
 

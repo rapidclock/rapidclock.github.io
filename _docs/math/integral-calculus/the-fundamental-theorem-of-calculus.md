@@ -1,7 +1,7 @@
 ---
 title: "The Fundamental Theorem of Calculus"
 description: "A road climbs over a pass, and its gradient is known at every kilometre. One engineer adds up sixty pieces to find the height. Another writes down one line, subtracts two numbers and has the exact answer. You learn why the thousands of columns collapse into two readings, why an area grows at a rate equal to its last height, how to get exact integrals from the table of derivatives, what to do when both ends of the stretch move, and the three ways in which a careful calculation with this theorem gives nonsense."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:
@@ -97,7 +97,7 @@ Each line of the tables of Stage 9 can be read from right to left. Then it says 
 | --- | --- | --- |
 | xⁿ | xⁿ⁺¹/(n + 1) | n ≠ −1, and for negative n no 0 in the stretch |
 | 1/x | ln x | x > 0 |
-| e^(kx) | e^(kx)/k | k ≠ 0 |
+| $$e^{kx}$$ | $$e^{kx}$$/k | k ≠ 0 |
 | cos kx | sin(kx)/k | k ≠ 0 |
 | sin kx | −cos(kx)/k | k ≠ 0 |
 | 1/(1 + x²) | arctan x | all x |
@@ -410,7 +410,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 **Check.** (b) At x = 5 the integral is 0, and just below 5 it is positive. So it falls. ✓
 
-**Answer:** (a) (sin x)/x. (b) −√(1 + x³). (c) 2x·e^(−x⁴). (d) 0. (e) 0: the area is always ln 2.
+**Answer:** (a) (sin x)/x. (b) −√(1 + x³). (c) 2x·$$e^{-x^4}$$. (d) 0. (e) 0: the area is always ln 2.
 
 </details>
 
@@ -489,7 +489,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (b) False. x² and x² + 7. They differ by a constant.
 
-(c) False. A rises where f is *positive*. e^(−x) falls, and its area grows all the time.
+(c) False. A rises where f is *positive*. $$e^{-x}$$ falls, and its area grows all the time.
 
 (d) False. f must also change its sign. For f = x² the area is x³/3, and it runs level through 0 and goes on rising.
 
@@ -538,7 +538,7 @@ So B = 0.018/0.015 = 1.2 tesla.
 
 </details>
 
-**7.** How well do a patient's kidneys work? A doctor injects a harmless substance that leaves the body only through the kidneys. They clean a certain volume V of blood plasma in each minute. So the substance goes over into the urine at the rate V · C(t), where C is its concentration in the plasma. Blood samples give C(t) = 80·e^(−0.008t) milligrams per litre, t in minutes. After four hours 870 milligrams have been collected in the urine.
+**7.** How well do a patient's kidneys work? A doctor injects a harmless substance that leaves the body only through the kidneys. They clean a certain volume V of blood plasma in each minute. So the substance goes over into the urine at the rate V · C(t), where C is its concentration in the plasma. Blood samples give C(t) = 80·$$e^{-0.008t}$$ milligrams per litre, t in minutes. After four hours 870 milligrams have been collected in the urine.
 
 - (a) Find V in millilitres per minute. (Around 100 is normal.)
 - (b) How much was injected in all?
@@ -672,13 +672,13 @@ The average rises exactly if today is better than *the same day a week ago*, the
 
 (b) Differentiating gives f(x) = 2x again. But then the integral is x² − 1 and not x². There is no such f, and one look shows why: at x = 1 the left side is 0 and the right side is 1. The derivative does not see the constant. So the value at one place has to be tested as well.
 
-(c) f′ = 2f, and at x = 0 the integral is 0, so f(0) = 1. The function that is twice its own rate is $$f(x) = e^{2x}$$. Test: $$1 + 2 \cdot \tfrac12(e^{2x} - 1) = e^{2x}$$ ✓. The sentence reads: what is there now is what was there at the start, plus everything that has grown, and it grows in proportion to what is there. Money with interest, cells, a rumour. (That there is no other solution follows from the quotient f/e^(2x), whose derivative is 0.)
+(c) f′ = 2f, and at x = 0 the integral is 0, so f(0) = 1. The function that is twice its own rate is $$f(x) = e^{2x}$$. Test: $$1 + 2 \cdot \tfrac12(e^{2x} - 1) = e^{2x}$$ ✓. The sentence reads: what is there now is what was there at the start, plus everything that has grown, and it grows in proportion to what is there. Money with interest, cells, a rumour. (That there is no other solution follows from the quotient f/$$e^{2x}$$, whose derivative is 0.)
 
 (d) Differentiate, on the right with the chain rule: f = 2f · f′. f is positive, so divide: f′ = ½ and f = x/2 + C. Near x = 0 the integral goes to 0, so f(x)² does, and C = 0. Test: the integral of t/2 from 0 to x is x²/4 = (x/2)² ✓.
 
 **Check.** (d) At x = 6: the triangle ½ · 6 · 3 = 9, and f(6)² = 3² = 9. ✓
 
-**Answer:** (a) 2x. (b) None. (c) e^(2x). (d) x/2.
+**Answer:** (a) 2x. (b) None. (c) $$e^{2x}$$. (d) x/2.
 
 </details>
 
@@ -738,7 +738,7 @@ It should be $$k \cdot 2^k$$, so c = −2. The total is $$F_n - F_0 = (n - 2) \c
 
 **Check.** (d) n = 4: 0 + 2 + 8 + 24 = 34, and 2 · 16 + 2 = 34. ✓
 
-**Answer:** (a) It collapses. (b) 2^k itself, like eˣ. (c) n(n − 1)(2n − 1)/6. (d) (n − 2) · 2ⁿ + 2.
+**Answer:** (a) It collapses. (b) $$2^k$$ itself, like eˣ. (c) n(n − 1)(2n − 1)/6. (d) (n − 2) · 2ⁿ + 2.
 
 </details>
 

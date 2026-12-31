@@ -80,7 +80,7 @@ The third move is the one that people leave out, and it is the one that makes pr
 
 > **Proof.** Let m and n be odd integers. Then there are integers j and k with $$m = 2j + 1$$ and $$n = 2k + 1$$. So
 >
-> $$m + n = (2j + 1) + (2k + 1) = 2j + 2k + 2 = 2\,(j + k + 1)$$
+> $$\begin{aligned} m + n &= (2j + 1) + (2k + 1) \\[4pt] &= 2j + 2k + 2 \\[4pt] &= 2\,(j + k + 1) \end{aligned}$$
 >
 > Since j and k are integers, $$j + k + 1$$ is an integer. So $$m + n$$ is 2 times an integer, and by definition it is even. ∎
 
@@ -270,7 +270,7 @@ Here is the plan. Work it before you open the solution.
 
 **What is true instead.** Let n be any integer. The four consecutive integers that start at n add up to
 
-$$n + (n + 1) + (n + 2) + (n + 3) = 4n + 6 = 4\,(n + 1) + 2$$
+$$\begin{aligned} &n + (n + 1) + (n + 2) + (n + 3) = 4n + 6 \\[4pt] &\quad = 4\,(n + 1) + 2 \end{aligned}$$
 
 So the sum is always 2 more than a multiple of 4.
 

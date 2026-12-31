@@ -1,7 +1,7 @@
 ---
 title: "L'Hôpital's Rule"
 description: "A formula works for every value except one, and there it reads zero over zero. What belongs in the gap? The answer is a race: compare how fast the top and the bottom leave zero. You learn the rule and the reason for it, how to turn every other undecided form into a quotient, when the rule must not be used or says nothing, how to repair a formula that fails for one setting, and why a computer gets the wrong number close to the gap long before it stops."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:

@@ -1,7 +1,7 @@
 ---
 title: "Inverse Trigonometric Functions"
 description: "From a ratio back to the angle. The arcsine, the arccosine and the arctangent each give one angle out of the many that fit. You learn which one, why that one, and how to get the others, what it means when a calculator answers with an error, how a triangle simplifies a function of an inverse function, and how the two-argument arctangent turns two coordinates into a direction without losing half of the plane."
-level: Beginner
+level: Intermediate
 time: 130 min
 math: true
 prereqs:
@@ -17,7 +17,7 @@ A rescue helicopter stands at its base in the mountains. A hiker with a broken l
 
 The crew's tablet has an app for that. It takes the two distances, with east and north counted as positive, and works out
 
-$$\theta = \tan^{-1}\!\left(\frac{\text{north}}{\text{east}}\right) = \tan^{-1}\!\left(\frac{-9.6}{-7.2}\right) = \tan^{-1}(1.3333) = 53.13°$$
+$$\begin{aligned} \theta &= \tan^{-1}\!\left(\frac{\text{north}}{\text{east}}\right) = \tan^{-1}\!\left(\frac{-9.6}{-7.2}\right) \\[4pt] &= \tan^{-1}(1.3333) = 53.13° \end{aligned}$$
 
 This angle is measured from east towards north, as in lesson 6.3. A compass bearing is 90° minus it, so the app shows 36.87°. That is roughly north-east. The hiker is in the south-west. The app sends the helicopter in exactly the wrong direction.
 
@@ -43,7 +43,7 @@ Follow the sine from −90° to 90°. It climbs from −1 to 1 and never turns b
 
 The **arcsine** of a number x is the angle between −90° and 90° whose sine is x.
 
-$$\theta = \arcsin x \quad \text{means} \quad \sin\theta = x \ \text{ and } \ -90° \le \theta \le 90°$$
+$$\begin{aligned} &\theta = \arcsin x \\[4pt] &\text{means}\quad \sin\theta = x \ \text{ and } \ -90° \le \theta \le 90° \end{aligned}$$
 
 Two ways of writing mean the same thing: $$\arcsin x$$ and $$\sin^{-1} x$$. The first is safer, because the −1 looks like a power and is none, as lesson 6.5 warned. The name has a meaning. On the unit circle an angle in radians is the length of its arc, so $$\arcsin x$$ is "the arc whose sine is x".
 
@@ -66,7 +66,7 @@ The same piece will not do for the cosine. From −90° to 90° the cosine goes 
 
 The **arccosine** of x is the angle between 0° and 180° whose cosine is x.
 
-$$\theta = \arccos x \quad \text{means} \quad \cos\theta = x \ \text{ and } \ 0° \le \theta \le 180°$$
+$$\begin{aligned} &\theta = \arccos x \\[4pt] &\text{means}\quad \cos\theta = x \ \text{ and } \ 0° \le \theta \le 180° \end{aligned}$$
 
 - **What goes in:** a number from −1 to 1.
 - **What comes out:** an angle from 0° to 180°, in radians from 0 to π. On the circle it is the upper half.
@@ -89,7 +89,7 @@ The tangent has a piece ready-made. By lesson 6.5 one branch runs from −90° t
 
 The **arctangent** of x is the angle between −90° and 90° whose tangent is x.
 
-$$\theta = \arctan x \quad \text{means} \quad \tan\theta = x \ \text{ and } \ -90° < \theta < 90°$$
+$$\begin{aligned} &\theta = \arctan x \\[4pt] &\text{means}\quad \tan\theta = x \ \text{ and } \ -90° < \theta < 90° \end{aligned}$$
 
 - **What goes in:** any number at all.
 - **What comes out:** an angle strictly between −90° and 90°. The two ends are left out, because the tangent has no value there.
@@ -167,13 +167,13 @@ Formulas in physics, and later in calculus, hold things like $$\cos(\arcsin x)$$
 
 Let $$\theta = \arcsin x$$, with x between 0 and 1. Then $$\sin\theta = x$$. Draw a right triangle with the hypotenuse 1 and the side x across from θ. By Pythagoras the third side is $$\sqrt{1 - x^2}$$. Now every function of θ can be read off:
 
-$$\cos(\arcsin x) = \sqrt{1 - x^2} \qquad\qquad \tan(\arcsin x) = \frac{x}{\sqrt{1 - x^2}}$$
+$$\begin{aligned} &\cos(\arcsin x) = \sqrt{1 - x^2} \\[4pt] &\tan(\arcsin x) = \frac{x}{\sqrt{1 - x^2}} \end{aligned}$$
 
 {% include figure.html name="inv-triangle" caption="Left: the triangle for θ = arcsin x. Right: the triangle for θ = arctan x. Each has one side equal to 1, and Pythagoras gives the missing side." %}
 
 For $$\theta = \arctan x$$ take the side 1 next to θ and the side x across from it. The hypotenuse is $$\sqrt{1 + x^2}$$, and
 
-$$\sin(\arctan x) = \frac{x}{\sqrt{1 + x^2}} \qquad\qquad \cos(\arctan x) = \frac{1}{\sqrt{1 + x^2}}$$
+$$\begin{aligned} &\sin(\arctan x) = \frac{x}{\sqrt{1 + x^2}} \\[4pt] &\cos(\arctan x) = \frac{1}{\sqrt{1 + x^2}} \end{aligned}$$
 
 With numbers: $$\cos(\arcsin 0.6) = \sqrt{1 - 0.36} = 0.8$$, and $$\sin(\arctan 2) = \tfrac{2}{\sqrt{5}} = 0.894$$.
 
@@ -185,7 +185,7 @@ Back to the hiker. A direction in the plane can be any angle of a full turn. The
 
 What is needed is a function that takes the two coordinates **separately**. It is the two-argument arctangent, and programs call it `atan2`.
 
-$$\operatorname{atan2}(y, x) = \text{the angle of the point } (x, y), \text{ between } {-180°} \text{ and } 180°$$
+$$\begin{aligned} &\operatorname{atan2}(y, x) \\[4pt] &\quad = \text{the angle of the point } (x, y), \\[4pt] &\quad \text{ between } {-180°} \\[4pt] &\quad \text{ and } 180° \end{aligned}$$
 
 It can be worked out with the ordinary arctangent and a look at the signs.
 
@@ -214,7 +214,7 @@ A compass bearing is 90° minus this angle: $$90° - (-126.87°) = 216.87°$$. T
 
 There is a shortcut. A bearing is measured from north and turns towards east. So for a bearing north plays the part of x, and east the part of y:
 
-$$\text{bearing} = \operatorname{atan2}(\text{east}, \text{north}) = \operatorname{atan2}(-7.2, -9.6) = -143.13°$$
+$$\begin{aligned} \text{bearing} &= \operatorname{atan2}(\text{east}, \text{north}) \\[4pt] &= \operatorname{atan2}(-7.2, -9.6) \\[4pt] &= -143.13° \end{aligned}$$
 
 Add 360°, and it is 216.87° again.
 
@@ -278,7 +278,7 @@ Here φ is the latitude of the place. δ is the height of the Sun above the equa
 
 **Work.** $$\tan 52.5° = 1.3032$$ and $$\tan 23.44° = 0.4336$$. Their product is 0.565. On 21 June that makes $$\cos H = -0.565$$, and
 
-$$H = \arccos(-0.565) = 124.40° \qquad\qquad \frac{2 \cdot 124.40}{15} = 16.59 \text{ h}$$
+$$\begin{aligned} &H = \arccos(-0.565) = 124.40° \\[4pt] &\frac{2 \cdot 124.40}{15} = 16.59 \text{ h} \end{aligned}$$
 
 The cosine is negative, so the angle is beyond 90°, and the day is longer than 12 hours.
 
@@ -289,7 +289,7 @@ Your move: do 21 December. Then try the same formula for 21 June in Tromsø in N
 
 On 21 December δ is negative, and the two minus signs cancel. So $$\cos H = 0.565$$, and
 
-$$H = \arccos(0.565) = 55.60° \qquad\qquad \frac{2 \cdot 55.60}{15} = 7.41 \text{ h}$$
+$$\begin{aligned} &H = \arccos(0.565) = 55.60° \\[4pt] &\frac{2 \cdot 55.60}{15} = 7.41 \text{ h} \end{aligned}$$
 
 In Tromsø $$\tan 69.65° = 2.6961$$, and on 21 June
 
@@ -326,7 +326,7 @@ Work it before you open the solution.
 
 (c) With both numbers the controller has a point $$(c, s)$$ on the unit circle, and atan2 gives its angle. At 110° the cosine is $$c = -0.3420$$. The point lies in the upper left, so
 
-$$\begin{aligned} \operatorname{atan2}(0.9397, -0.3420) &= \arctan\!\left(\frac{0.9397}{-0.3420}\right) + 180° \\[4pt] &= -70.00° + 180° = 110.00° \end{aligned}$$
+$$\begin{aligned} &\operatorname{atan2}(0.9397, -0.3420) \\[4pt] &\quad = \arctan\!\left(\frac{0.9397}{-0.3420}\right) + 180° \\[4pt] &\quad = -70.00° + 180° = 110.00° \end{aligned}$$
 
 At 70° the cosine is 0.3420, the point lies in the right half, and atan2 gives $$\arctan(2.7477) = 70.00°$$.
 
@@ -773,7 +773,7 @@ To find the same object in two photographs, a program first looks for points tha
 
 The two formulas that follow are built from two differences of the brightness: between the right and the left neighbour of a pixel, and between the upper and the lower one. Give them short names, which are this page's and not the paper's:
 
-$$a = L(x+1, y) - L(x-1, y) \qquad\qquad b = L(x, y+1) - L(x, y-1)$$
+$$\begin{aligned} &a = L(x+1, y) - L(x-1, y) \\[4pt] &b = L(x, y+1) - L(x, y-1) \end{aligned}$$
 
 With these names the paper's two formulas are
 

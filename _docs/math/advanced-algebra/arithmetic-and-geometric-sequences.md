@@ -1,7 +1,7 @@
 ---
 title: "Arithmetic and Geometric Sequences"
 description: "Lists of numbers that change by a fixed step or by a fixed factor, and how to add them up without adding. You learn to find any term, to derive and use both sum formulas, to run them backwards for the number of terms, to take the right kind of mean, and to tell a term from a total."
-level: Beginner
+level: Intermediate
 time: 120 min
 math: true
 prereqs:
@@ -141,9 +141,9 @@ $$\begin{aligned} S &= a + ar + ar^2 + \dots + ar^{\,n-1} \\ r\,S &= \phantom{a 
 
 Subtract the second line from the first. Everything cancels except the first term of S and the last term of rS:
 
-$$S - r\,S = a - ar^{\,n} \qquad\text{so}\qquad S\,(1 - r) = a\,(1 - r^{\,n})$$
+$$\begin{aligned} &S - r\,S = a - ar^{\,n} \\[4pt] &\text{so}\quad S\,(1 - r) = a\,(1 - r^{\,n}) \end{aligned}$$
 
-$$S_n = a + ar + \dots + ar^{\,n-1} = \frac{a\,(1 - r^{\,n})}{1 - r} \qquad (r \ne 1)$$
+$$\begin{aligned} &S_n = a + ar + \dots + ar^{\,n-1} = \frac{a\,(1 - r^{\,n})}{1 - r} \\[4pt] &(r \ne 1) \end{aligned}$$
 
 Four remarks on this formula.
 
@@ -174,9 +174,9 @@ Each sum formula ties four quantities together: the first term, the step or the 
 
 **In an arithmetic sum, n sits in a quadratic equation** (lesson 1.8). How deep can the driller go for 10,000 dollars?
 
-$$\frac{n}{2}\,\bigl(2 \cdot 90 + 6\,(n-1)\bigr) = 10{,}000 \qquad\text{so}\qquad 3n^2 + 87n - 10{,}000 = 0$$
+$$\begin{aligned} &\frac{n}{2}\,\bigl(2 \cdot 90 + 6\,(n-1)\bigr) = 10{,}000 \\[4pt] &\text{so}\quad 3n^2 + 87n - 10{,}000 = 0 \end{aligned}$$
 
-$$n = \frac{-87 + \sqrt{87^2 + 12 \cdot 10{,}000}}{6} = \frac{-87 + \sqrt{127{,}569}}{6}$$
+$$\begin{aligned} n &= \frac{-87 + \sqrt{87^2 + 12 \cdot 10{,}000}}{6} \\[4pt] &= \frac{-87 + \sqrt{127{,}569}}{6} \end{aligned}$$
 
 $$n \approx \frac{-87 + 357.17}{6} \approx 45.03$$
 
@@ -271,13 +271,13 @@ A roll of paper for a receipt printer has an empty core with a radius of 2 cm. T
 
 The middle of the first turn has the radius 2.005 cm, and its length is $$2\pi \cdot 2.005 \approx 12.598$$ cm. Each turn has a radius that is 0.01 cm larger, so the step is $$d = 2\pi \cdot 0.01 \approx 0.0628$$ cm. The middle of the last turn has the radius 5.995 cm, and its length is $$2\pi \cdot 5.995 \approx 37.668$$ cm.
 
-$$S_{400} = \frac{400\,(12.598 + 37.668)}{2} = 400 \cdot 25.133 \approx 10{,}053 \text{ cm}$$
+$$\begin{aligned} S_{400} &= \frac{400\,(12.598 + 37.668)}{2} \\[4pt] &= 400 \cdot 25.133 \\[4pt] &\approx 10{,}053 \text{ cm} \end{aligned}$$
 
 {% include figure.html name="seq-roll" caption="The turns laid out flat. Their lengths grow by the same step, so the mean length is the mean of the shortest and the longest." %}
 
 (b) Between the radii 2 cm and 4.5 cm there are $$\tfrac{2.5}{0.01} = 250$$ turns. The first is 12.598 cm long as before, and the last has the radius 4.495 cm and the length $$2\pi \cdot 4.495 \approx 28.243$$ cm.
 
-$$S_{250} = \frac{250\,(12.598 + 28.243)}{2} \approx 5{,}105 \text{ cm} \qquad \frac{5{,}105}{10{,}053} \approx 51\%$$
+$$\begin{aligned} &S_{250} = \frac{250\,(12.598 + 28.243)}{2} \approx 5{,}105 \text{ cm} \\[4pt] &\frac{5{,}105}{10{,}053} \approx 51\% \end{aligned}$$
 
 **Close.** There is a second route to (a), and it shares nothing with the first. Seen from the side, the paper covers a ring with the area $$\pi\,(6^2 - 2^2) \approx 100.53$$ square centimetres. Rolled out, the same paper is a strip 0.01 cm thick, and its side has the area length times 0.01. So the length is $$\tfrac{100.53}{0.01} = 10{,}053$$ cm. The two routes agree. In (b), the paper that is left fills 2.5 cm of the 4 cm between core and rim, which is 62.5%, and yet it is only 51% of the length. That is right as well: the turns that are gone were the long ones.
 
@@ -305,7 +305,7 @@ The first deposit earns interest 120 times: $$300 \cdot 1.004^{120}$$. With $$1.
 <details class="check" markdown="1">
 <summary>Your move: write the total as a sum. Name a, r and n. Then open.</summary>
 
-$$S = 300 \cdot 1.004 + 300 \cdot 1.004^2 + \dots + 300 \cdot 1.004^{120}$$
+$$\begin{aligned} S &= 300 \cdot 1.004 + 300 \cdot 1.004^2 + \dots \\[4pt] &\quad {} + 300 \cdot 1.004^{120} \end{aligned}$$
 
 The first term is $$a = 301.20$$. Each term is 1.004 times the one before, so $$r = 1.004$$. The exponents run from 1 to 120, so there are $$n = 120$$ terms.
 
@@ -349,7 +349,7 @@ $$S_n = \frac{2^{\,n} - 1}{2 - 1} = 2^{\,n} - 1$$
 
 Check: $$S_4 = 15$$. The hall is full when the total has grown by 100, to 115.
 
-$$2^{\,n} - 1 = 115 \qquad\text{so}\qquad n = \log_2 116 = \frac{\ln 116}{\ln 2} \approx 6.86$$
+$$\begin{aligned} &2^{\,n} - 1 = 115 \\[4pt] &\text{so}\quad n = \log_2 116 = \frac{\ln 116}{\ln 2} \approx 6.86 \end{aligned}$$
 
 The total passes 115 during year 7. Year by year: year 5 uses 16, year 6 uses 32, and that is 48 of the 100. Year 7 needs 64, and only 52 are left.
 
@@ -558,13 +558,13 @@ $$\frac{D\,(1 - 0.7^{\,n})}{1 - 0.7} = \frac{D\,(1 - 0.7^{\,n})}{0.3}$$
 
 (b) The power $$0.7^{\,n}$$ shrinks towards 0, so the peaks climb towards $$\tfrac{D}{0.3}$$ and stay below it. Just before a dose, 70% of the peak is left, so the low points climb towards $$\tfrac{0.7\,D}{0.3}$$. The two conditions:
 
-$$\frac{D}{0.3} \le 50 \;\text{ gives }\; D \le 15 \qquad\qquad \frac{0.7\,D}{0.3} > 20 \;\text{ gives }\; D > 8.57$$
+$$\begin{aligned} &\frac{D}{0.3} \le 50 \;\text{ gives }\; D \le 15 \\[4pt] &\frac{0.7\,D}{0.3} > 20 \;\text{ gives }\; D > 8.57 \end{aligned}$$
 
 Any dose above 8.57 mg and up to 15 mg will do in the long run.
 
 (c) The peak after n doses is the share $$1 - 0.7^{\,n}$$ of its long-run value.
 
-$$1 - 0.7^{\,n} > 0.95 \qquad\text{so}\qquad 0.7^{\,n} < 0.05 \qquad\text{so}\qquad n > \frac{\ln 0.05}{\ln 0.7} \approx 8.4$$
+$$\begin{aligned} &1 - 0.7^{\,n} > 0.95 \\[4pt] &\text{so}\quad 0.7^{\,n} < 0.05 \\[4pt] &\text{so}\quad n > \frac{\ln 0.05}{\ln 0.7} \approx 8.4 \end{aligned}$$
 
 So it is the ninth dose, which is taken 96 hours after the first.
 
@@ -633,11 +633,11 @@ All three count the steps wrongly.
 
 (a) Split the sum with rule 2, count with rule 3, and take d out with rule 1.
 
-$$\sum_{k=1}^{n}\bigl(a_1 + (k-1)\,d\bigr) = \sum_{k=1}^{n} a_1 + d\sum_{k=1}^{n}(k-1) = n\,a_1 + d \cdot \frac{n\,(n-1)}{2}$$
+$$\begin{aligned} \sum_{k=1}^{n}\bigl(a_1 + (k-1)\,d\bigr) &= \sum_{k=1}^{n} a_1 \\[4pt] &\quad {} + d\sum_{k=1}^{n}(k-1) \\[4pt] &= n\,a_1 + d \cdot \frac{n\,(n-1)}{2} \end{aligned}$$
 
 (b) Take $$\tfrac{n}{2}$$ out:
 
-$$n\,a_1 + \frac{n\,(n-1)\,d}{2} = \frac{n}{2}\,\bigl(2a_1 + (n-1)\,d\bigr) = \frac{n}{2}\,\bigl(a_1 + a_n\bigr)$$
+$$\begin{aligned} n\,a_1 + \frac{n\,(n-1)\,d}{2} &= \frac{n}{2}\,\bigl(2a_1 + (n-1)\,d\bigr) \\[4pt] &= \frac{n}{2}\,\bigl(a_1 + a_n\bigr) \end{aligned}$$
 
 The last step uses $$a_1 + (n-1)d = a_n$$.
 
@@ -678,7 +678,7 @@ The exponent of r is an arithmetic sum: n terms, the first is 0 and the last is 
 
 (d) The geometric mean is the n-th root of the product.
 
-$$\left(a_1^{\,n}\,r^{\,n(n-1)/2}\right)^{1/n} = a_1\,r^{\,(n-1)/2} = \sqrt{a_1^2\,r^{\,n-1}} = \sqrt{a_1 \cdot a_1 r^{\,n-1}} = \sqrt{a_1\,a_n}$$
+$$\begin{aligned} \left(a_1^{\,n}\,r^{\,n(n-1)/2}\right)^{1/n} &= a_1\,r^{\,(n-1)/2} \\[4pt] &= \sqrt{a_1^2\,r^{\,n-1}} \\[4pt] &= \sqrt{a_1 \cdot a_1 r^{\,n-1}} \\[4pt] &= \sqrt{a_1\,a_n} \end{aligned}$$
 
 For (c): $$\left(2^{45}\right)^{1/10} = 2^{4.5} \approx 22.6$$, and $$\sqrt{1 \cdot 512} \approx 22.6$$.
 

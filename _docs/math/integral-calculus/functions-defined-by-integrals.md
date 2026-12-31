@@ -1,7 +1,7 @@
 ---
 title: "Functions Defined by Integrals"
 description: "How deep must a water pipe lie so that a month of frost does not reach it? The formula contains an integral, and nobody will ever find an antiderivative for it. That is no reason to give up. An area that ends at x is a function of x, whether it has a formula or not. You learn to give such a function a name, a table, a slope and a shape. The logarithm turns out to be one of them, the bell curve needs another, and a third one says what ½! is. Then you lay a tram line that nobody feels, find out why the air in a classroom does not get better by itself in a formula with a common mistake, and take apart the activation function of the first large language models."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:

@@ -2,7 +2,7 @@
 title: "Stage 11 Mixed Practice"
 description: "Twenty-four problems from the whole stage on series and approximation, in no order and without labels, each with a complete solution. You practise the choices that nobody makes for you outside a textbook: does this sum have a value at all, and which test sees it? How many terms are enough? And what is small here, compared with what?"
 kind: practice
-level: Beginner
+level: Intermediate
 time: 3 h
 math: true
 prereqs:
@@ -265,7 +265,7 @@ $$1 - 1 + \frac1{2!} - \frac1{3!} + \dots \pm \frac1{n!}$$
 
 (b) A cube with the side 1/√n has the surface 6/n. That is six times the harmonic series. No value either.
 
-(c) The volumes are 1/n^1.5. The exponent is above 1. A bound: 1 plus the integral of x^(−1.5) from 1 on, and that is 1 + 2 = 3. Closer: the tail from the eleventh cube on is about the integral from 10.5 on, 2/√10.5 = 0.61721. Together 2.61255. How sure is that? The curve is bent upwards, so this tail is a little too large. The straight lines of lesson 11.8 give one that is too small, the area from 11 on and half of the eleventh cube: 2/√11 + ½ · 1/11^1.5 = 0.61673. So the volume lies between 2.6120 and 2.6126. (Exactly: 2.61238.)
+(c) The volumes are 1/$$n^{1.5}$$. The exponent is above 1. A bound: 1 plus the integral of $$x^{-1.5}$$ from 1 on, and that is 1 + 2 = 3. Closer: the tail from the eleventh cube on is about the integral from 10.5 on, 2/√10.5 = 0.61721. Together 2.61255. How sure is that? The curve is bent upwards, so this tail is a little too large. The straight lines of lesson 11.8 give one that is too small, the area from 11 on and half of the eleventh cube: 2/√11 + ½ · 1/$$11^{1.5}$$ = 0.61673. So the volume lies between 2.6120 and 2.6126. (Exactly: 2.61238.)
 
 (d) Both are right. A length, an area and a volume have different exponents, and the border runs between them. The small cubes add a lot to the height and nearly nothing to the weight. In reality the lawyer can sleep well. After a million cubes the side is a millimetre, and the tower is only 2 kilometres high.
 
@@ -297,7 +297,7 @@ That is 1.01015254375. Times 1.4: 1.41421356125.
 
 (c) All terms are positive, so you need the geometric cap. The next term is (63/256) · 0.02⁵ = 7.9 · 10⁻¹⁰. Each later one is less than 0.02 times the one before. So the miss is at most 1.4 · 7.9 · 10⁻¹⁰/0.98 = 1.2 · 10⁻⁹, and the true value lies above. With this next term you get 1.4142135624, and that is right to the last digit.
 
-(d) 49/16 = 3 · 49/48, so √3 = 1.75 · (1 + 1/48)^(−½). The terms are 1 − 0.0104167 + 0.0001628 − 0.0000028 = 0.9897433. Times 1.75: 1.7320507. The first term that was left out is 1.75 · (35/128)/48⁴ = 0.00000009. The signs alternate, so the miss is smaller than that, and the true value lies above. Seven digits are right. (True: 1.7320508.) For ten digits you need six terms.
+(d) 49/16 = 3 · 49/48, so √3 = 1.75 · $$(1+1/48)^{-1/2}$$. The terms are 1 − 0.0104167 + 0.0001628 − 0.0000028 = 0.9897433. Times 1.75: 1.7320507. The first term that was left out is 1.75 · (35/128)/48⁴ = 0.00000009. The signs alternate, so the miss is smaller than that, and the true value lies above. Seven digits are right. (True: 1.7320508.) For ten digits you need six terms.
 
 **Check.** √2 = 1.41421356237 ✓.
 
@@ -545,7 +545,7 @@ For p = 1 that is the usual mean. A large p favours the better mark, a negative 
 
 (a) p = 1: 5. p = −1: 1/((½ + ⅛)/2) = 3.2.
 
-(b) $$a^p \approx 1 + p\ln a$$. So the bracket is about 1 + p · (ln a + ln b)/2. And (1 + pc)^(1/p) goes to $$e^c$$. So M₀ = $$e^{(\ln a + \ln b)/2}$$ = √(ab). It is the geometric mean, here √16 = 4. *It was missing in the row of means, and the hole has exactly its place.*
+(b) $$a^p \approx 1 + p\ln a$$. So the bracket is about 1 + p · (ln a + ln b)/2. And $$(1+pc)^{1/p}$$ goes to $$e^c$$. So M₀ = $$e^{(\ln a + \ln b)/2}$$ = √(ab). It is the geometric mean, here √16 = 4. *It was missing in the row of means, and the hole has exactly its place.*
 
 (c) Let 2 = 4$$e^{-s}$$ and 8 = 4$$e^{s}$$ with s = ln 2. Then the bracket is 4ᵖ · cosh(ps) ≈ 4ᵖ(1 + p²s²/2). Take the logarithm and divide by p:
 

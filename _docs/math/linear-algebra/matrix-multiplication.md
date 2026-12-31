@@ -1,7 +1,7 @@
 ---
 title: "Matrix Multiplication"
 description: "Two machines, one after the other, are again a machine. Its table follows from the two tables, and the strange rule of row times column turns out to be a sum over all routes. You learn why the order matters and the brackets do not, why the choice of brackets can still save a factor of a thousand, and what the raised T is for. The paper moves one pair of brackets in a neural network, and you find out how much of the promised speed really comes from that."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

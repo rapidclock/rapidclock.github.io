@@ -18,7 +18,7 @@ A customer reasons like this. "From 20 to 30 centimetres the price goes up by 7.
 
 The customer has chosen a family of functions without noticing it. "Equal steps in the diameter add equal amounts to the price" is the description of a straight line. Try another family. You eat the area of a pizza, and the area grows with the square of the diameter. Divide each price by the square of its diameter:
 
-$$\frac{6.00}{20^2} = 0.015 \qquad \frac{13.50}{30^2} = 0.015 \qquad \frac{24.00}{40^2} = 0.015$$
+$$\begin{aligned} &\frac{6.00}{20^2} = 0.015 \\[4pt] &\frac{13.50}{30^2} = 0.015 \\[4pt] &\frac{24.00}{40^2} = 0.015 \end{aligned}$$
 
 The three quotients are equal. The price is $$0.015\,d^2$$, exactly, and every size costs the same for each bite. No size is overpriced.
 
@@ -184,7 +184,7 @@ So the full routine has five moves.
 
 **Why a round of differences lowers the degree.** For $$f(x) = ax^2 + bx + c$$:
 
-$$f(x + h) - f(x) = a\,(2xh + h^2) + bh = 2ah \cdot x + (ah^2 + bh)$$
+$$\begin{aligned} f(x + h) - f(x) &= a\,(2xh + h^2) + bh \\[4pt] &= 2ah \cdot x + (ah^2 + bh) \end{aligned}$$
 
 The squares have cancelled, and a line in x is left, with the slope $$2ah$$. Its own differences are constant by the paragraph above: $$2ah \cdot h = 2ah^2$$. The same happens to every power: in $$(x + h)^n - x^n$$ the term $$x^n$$ cancels and the highest power left is $$x^{n-1}$$.
 
@@ -633,7 +633,7 @@ $$y = 3x + 2$$
 
 (a) The first difference at x is
 
-$$D(x) = f(x + h) - f(x) = a\,(x + h)^2 - a\,x^2 + b\,h = 2ah\,x + ah^2 + bh$$
+$$\begin{aligned} D(x) &= f(x + h) - f(x) \\[4pt] &= a\,(x + h)^2 - a\,x^2 + b\,h \\[4pt] &= 2ah\,x + ah^2 + bh \end{aligned}$$
 
 This is a line in x with the slope $$2ah$$. The second difference is the difference of two neighbouring first differences: $$D(x + h) - D(x) = 2ah \cdot h = 2a\,h^2$$. It does not contain x.
 

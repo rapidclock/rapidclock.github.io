@@ -2,7 +2,7 @@
 title: "Stage 18 Mixed Practice"
 description: "Twenty-four problems from the whole stage on complex analysis, in no order and without labels, each with a complete solution. A bucket of oily rags that sets itself on fire, a lawn mower on a cord, a diver under the waves, a printed table with one wrong number, a ferry whose autopilot goes mad after nineteen seconds, a hidden cable in a pillar, a ditch on a map that nobody dug, a pedal that makes a guitar swoosh and a row of a hundred coin tosses. Nobody says which theorem to take. You practise the question that comes first: where are the nails?"
 kind: practice
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

@@ -1,7 +1,7 @@
 ---
 title: "The Inverse"
 description: "Can a matrix be undone, once and for all? You build the machine that runs another machine backwards, find it with the staircase, and get the short rule for two by two. You learn which matrices have no inverse and what they have thrown away, why the order turns round when you undo two steps, when you should not calculate an inverse at all, and why an inverse with large numbers turns a whisper of noise into a roar. In the paper a secret code is built on inverses, and you break it with one word."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

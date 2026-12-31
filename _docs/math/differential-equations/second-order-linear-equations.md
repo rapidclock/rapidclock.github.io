@@ -1,7 +1,7 @@
 ---
 title: "Second-Order Linear Equations"
 description: "A door slams, so the caretaker turns the screw. Now it needs a quarter of a minute and the lock no longer catches. You learn what the screw does. The law of the door has order two, and a quadratic equation is hidden in it. Its two roots say everything: whether something swings, creeps, grows or runs away, and how long it takes. With this you read a law from a recording, find out why a certified door still bangs, stop a railway wagon, and see why a tired driver weaves. In the paper a famous recipe for learning machines turns out to be a ball with friction."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

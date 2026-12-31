@@ -234,9 +234,9 @@ Then he reports what his group achieved on a machine with 1,024 processors, for 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-$$s = 0.004: \qquad \frac{1}{0.004 + \frac{0.996}{1024}} = \frac{1}{0.004 + 0.00097} = \frac{1}{0.00497} \approx 201$$
+$$\begin{aligned} &s = 0.004: \\[4pt] &\frac{1}{0.004 + \frac{0.996}{1024}} = \frac{1}{0.004 + 0.00097} \\[4pt] &\quad = \frac{1}{0.00497} \approx 201 \end{aligned}$$
 
-$$s = 0.008: \qquad \frac{1}{0.008 + \frac{0.992}{1024}} = \frac{1}{0.008 + 0.00097} = \frac{1}{0.00897} \approx 111$$
+$$\begin{aligned} &s = 0.008: \\[4pt] &\frac{1}{0.008 + \frac{0.992}{1024}} = \frac{1}{0.008 + 0.00097} \\[4pt] &\quad = \frac{1}{0.00897} \approx 111 \end{aligned}$$
 
 The formula predicts speedups between about 110 and 200. The machine delivered more than 1,000. That is no rounding matter. It is a factor of five to nine.
 
@@ -306,9 +306,9 @@ $$
 
 **(a)** Put the two fractions into the formula:
 
-$$1024 + (1 - 1024) \times 0.004 = 1024 - 4.09 = 1019.9$$
+$$\begin{aligned} &1024 + (1 - 1024) \times 0.004 = 1024 - 4.09 \\[4pt] &\quad = 1019.9 \end{aligned}$$
 
-$$1024 + (1 - 1024) \times 0.008 = 1024 - 8.18 = 1015.8$$
+$$\begin{aligned} &1024 + (1 - 1024) \times 0.008 = 1024 - 8.18 \\[4pt] &\quad = 1015.8 \end{aligned}$$
 
 The measured values were 1021, 1020 and 1016. With the fractions of 0.4 to 0.8 percent read as fractions of the parallel run, the formula gives what the paper reports.
 
@@ -373,7 +373,7 @@ That is 0.0004%. The same part in order, of the same job, is 0.4% of the paralle
 
 **(b)** With this s and N = 1,024:
 
-$$\frac{1}{0.0000039 + \frac{0.9999961}{1024}} = \frac{1}{0.0000039 + 0.0009766} = \frac{1}{0.0009805} \approx 1019.9$$
+$$\begin{aligned} &\frac{1}{0.0000039 + \frac{0.9999961}{1024}} \\[4pt] &\quad = \frac{1}{0.0000039 + 0.0009766} = \frac{1}{0.0009805} \\[4pt] &\quad \approx 1019.9 \end{aligned}$$
 
 Amdahl's formula gives the speedup that Gustafson reports, once it is given the fraction that it was written for.
 
@@ -453,7 +453,7 @@ or 67.5%.
 
 **(c)** With 65% shared, 35% is in order. With 67.5% shared, 32.5% is in order.
 
-$$\frac{1}{0.35 + \frac{0.65}{32}} = \frac{1}{0.3703} \approx 2.70 \qquad\qquad \frac{1}{0.325 + \frac{0.675}{32}} = \frac{1}{0.3461} \approx 2.89$$
+$$\begin{aligned} &\frac{1}{0.35 + \frac{0.65}{32}} = \frac{1}{0.3703} \approx 2.70 \\[4pt] &\frac{1}{0.325 + \frac{0.675}{32}} = \frac{1}{0.3461} \approx 2.89 \end{aligned}$$
 
 The wording points to the second reading, and the figure uses the first. Nothing depends on it here. Thirty-two units give less than three times the speed either way, and that is Amdahl's point.
 

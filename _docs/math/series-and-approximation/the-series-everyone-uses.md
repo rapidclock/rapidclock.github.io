@@ -1,7 +1,7 @@
 ---
 title: "The Series Everyone Uses"
 description: "A chip for twenty cents can add and multiply, and nothing else. It has no key for the sine, for the logarithm or for a root. With a handful of short sums it plays a bell tone all the same. You build the six series that calculators, programs and papers live on, each from the law by which its function changes, and you prove that the sum is the function and not only something close to it. You learn to make x small before you sum, to recognise a function by its coefficients, and to notice when a correct formula gives nonsense: the same chip finds a negative value for a number that can only be positive."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:
@@ -393,7 +393,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (b) The terms are (½)ⁿ/n with changing signs: ln(1 + ½) = ln 1.5 = 0.405465. You met this sum in lesson 8.9. There it was clear that it has *some* limit, and nobody could say which.
 
-(c) The factors are ¼, ⅜, 5/12. As (something) · ½ they are ½, ¾, ⅚. The multipliers of the row for −½ are −½, −¾, −⅚. So x = −½ and a = −½: (1 − ½)^(−½) = √2.
+(c) The factors are ¼, ⅜, 5/12. As (something) · ½ they are ½, ¾, ⅚. The multipliers of the row for −½ are −½, −¾, −⅚. So x = −½ and a = −½: $$(1-1/2)^{-1/2}$$ = √2.
 
 (d) sin 3 = 0.1411.
 
@@ -447,7 +447,7 @@ Cosine: 0.25/30 = 0.008333, so 0.991667. 0.25/12 · 0.991667 = 0.020660, so 0.97
 
 (b) 100/(2π) = 15.9, close to 16. 100 − 32π = −0.530965. sin(−0.530965) = −0.530965 + 0.024949 − 0.000352 + 0.000002 = −0.506366.
 
-(c) 125 = 5³ is near. ∛100 = 5 · ∛0.8 = 5 · (1 − 0.2)^(1/3). The row 1, ⅓, −1/9, 5/81, −10/243 gives 1 − 0.066667 − 0.004444 − 0.000494 − 0.000066 = 0.928329, and times 5: 4.64165. The next terms still count a little: the true value is 4.64159.
+(c) 125 = 5³ is near. ∛100 = 5 · ∛0.8 = 5 · $$(1-0.2)^{1/3}$$. The row 1, ⅓, −1/9, 5/81, −10/243 gives 1 − 0.066667 − 0.004444 − 0.000494 − 0.000066 = 0.928329, and times 5: 4.64165. The next terms still count a little: the true value is 4.64159.
 
 (d) 0.1 = 0.8/8. So ln 0.1 = ln 0.8 − 3 ln 2 = −0.2231436 − 2.0794415 = −2.3025851. For ln 0.8 the series with x = −0.2 needs about eight terms. (There is a cleverer way: 0.1³ = 1.024/1,024. So 3 ln 0.1 = ln 1.024 − 10 ln 2, and for ln 1.024 three terms are enough.)
 
@@ -672,11 +672,11 @@ No formula made of the usual functions is an antiderivative here (lesson 10.7). 
 
 (c) The rest is a whole number minus whole numbers. So it is whole. But for q ≥ 1 it lies between 0 and 1. There is no whole number there. So e is no fraction.
 
-(d) Suppose it is p/q. Multiply by q · 10^(n²). The sum up to n becomes whole, and so does the left side. The rest is q(10^(−2n−1) + …), about q/10^(2n+1). It is positive, and for large n it is below 1. Contradiction. In both cases the series is so fast that the rest is smaller than one over the bottom of what you have already. *A fraction cannot be approached so well by other fractions.*
+(d) Suppose it is p/q. Multiply by q · $$10^{n^2}$$. The sum up to n becomes whole, and so does the left side. The rest is q($$10^{-2n-1}$$ + …), about q/$$10^{2n+1}$$. It is positive, and for large n it is below 1. Contradiction. In both cases the series is so fast that the rest is smaller than one over the bottom of what you have already. *A fraction cannot be approached so well by other fractions.*
 
 **Check.** (b) for q = 3: ¼ + 1/20 + 1/120 + … = 0.3097, below ⅓. And 6e = 16.3097 ✓.
 
-**Answer:** (a) All up to k = q. (b) Between 0 and 1/q. (c) A whole number between 0 and 1 does not exist. (d) The same, with the rest q/10^(2n+1).
+**Answer:** (a) All up to k = q. (b) Between 0 and 1/q. (c) A whole number between 0 and 1 does not exist. (d) The same, with the rest q/$$10^{2n+1}$$.
 
 </details>
 

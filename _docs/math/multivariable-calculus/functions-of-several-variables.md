@@ -1,7 +1,7 @@
 ---
 title: "Functions of Several Variables"
 description: "A school in the far north needs one line on a wall chart that tells when the children stay inside. You learn to read a formula with two letters as a landscape: hold one letter still and get a curve, cut at one height and get a line on a map. With that you find the safe water of a lake whose level drops, choose the settings of a camera, see why nobody can lay a water pipe with a hiking map, and find out what a cut through a landscape can hide. In the paper somebody draws maps of a land with a million directions."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

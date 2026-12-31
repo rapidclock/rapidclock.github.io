@@ -1,7 +1,7 @@
 ---
 title: "Forced and Damped Oscillators"
 description: "A full bucket is carried across the yard. The first steps go well, then the water climbs over the rim. You learn why, and what to change. Something that can swing is pushed again and again, and the answer depends on the pace of the push. Three arrows in a right triangle tell you how far it swings and how late it comes. With this you find out how exactly one must sing to break a glass, set a microscope on springs above a tram line, and see why a bridge swayed although its report was correct. The paper takes the most famous example of resonance out of the textbooks."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

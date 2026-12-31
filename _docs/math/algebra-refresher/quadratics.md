@@ -43,11 +43,11 @@ $$x^2 = 9$$
 
 Which numbers have the square 9? Both 3 and −3, since $$(-3)(-3) = 9$$. A positive number has **two** square roots, and an equation must report both:
 
-$$x = 3 \quad\text{or}\quad x = -3 \qquad\text{written together as}\qquad x = \pm 3$$
+$$\begin{aligned} &x = 3 \quad\text{or}\quad x = -3 \\[4pt] &\text{written together as}\quad x = \pm 3 \end{aligned}$$
 
 The same works for anything that is squared as a whole:
 
-$$(x - 2)^2 = 9 \quad\text{so}\quad x - 2 = \pm 3 \quad\text{so}\quad x = 5 \ \text{or}\ x = -1$$
+$$\begin{aligned} &(x - 2)^2 = 9 \\[4pt] &\text{so}\quad x - 2 = \pm 3 \\[4pt] &\text{so}\quad x = 5 \ \text{or}\ x = -1 \end{aligned}$$
 
 And two warnings from the start. $$x^2 = 7$$ has the solutions $$\pm\sqrt{7} \approx \pm 2.646$$, which are not whole numbers and are perfectly good solutions. $$x^2 = -4$$ has no solution among the numbers you know, because no number of the number line has a negative square. (Stage 7 of this track invents new numbers for exactly this case.)
 
@@ -55,7 +55,7 @@ And two warnings from the start. $$x^2 = 7$$ has the solutions $$\pm\sqrt{7} \ap
 
 Here is a second easy case. If two numbers multiply to zero, at least one of them is zero. No other number has this property: a product can be 12 in many ways, but it can be 0 in only one.
 
-$$(x - 2)(x - 5) = 0 \quad\text{so}\quad x - 2 = 0 \ \text{or}\ x - 5 = 0 \quad\text{so}\quad x = 2 \ \text{or}\ x = 5$$
+$$\begin{aligned} &(x - 2)(x - 5) = 0 \\[4pt] &\text{so}\quad x - 2 = 0 \ \text{or}\ x - 5 = 0 \\[4pt] &\text{so}\quad x = 2 \ \text{or}\ x = 5 \end{aligned}$$
 
 So a quadratic that can be [factored](/math/algebra-refresher/expressions/) is solved at once. To solve $$x^2 - 7x + 10 = 0$$, look for two numbers with product 10 and sum −7. They are −2 and −5:
 
@@ -95,7 +95,7 @@ $$x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$$
 
 Now the car. Bring the equation into the standard form, with zero on one side, and make the numbers friendlier by dividing everything by 0.015:
 
-$$0.015v^2 + 0.3v - 60 = 0 \quad\text{becomes}\quad v^2 + 20v - 4000 = 0$$
+$$\begin{aligned} &0.015v^2 + 0.3v - 60 = 0 \\[4pt] &\text{becomes}\quad v^2 + 20v - 4000 = 0 \end{aligned}$$
 
 So $$a = 1$$, $$b = 20$$, $$c = -4000$$:
 
@@ -145,7 +145,7 @@ $$y = a(x - h)^2 + k$$
 
 Here $$(h, k)$$ is the vertex, readable at a glance. To get there, complete the square inside the expression. There is no other side to add to, so what you add you take away again at once:
 
-$$x^2 - 2x - 3 = (x^2 - 2x + 1) - 1 - 3 = (x - 1)^2 - 4$$
+$$\begin{aligned} x^2 - 2x - 3 &= (x^2 - 2x + 1) - 1 - 3 \\[4pt] &= (x - 1)^2 - 4 \end{aligned}$$
 
 If there is a number in front of $$x^2$$, take it out of the first two terms first: $$2x^2 - 12x + 5 = 2(x^2 - 6x) + 5 = 2\big((x - 3)^2 - 9\big) + 5 = 2(x - 3)^2 - 13$$.
 
@@ -232,7 +232,7 @@ $$5t^2 - 15t - 2 = 0 \qquad a = 5,\ b = -15,\ c = -2$$
 <details class="check" markdown="1">
 <summary>Your move: solve it, and decide what to do with the two solutions. Then open.</summary>
 
-$$b^2 - 4ac = 225 + 40 = 265 \qquad t = \frac{15 \pm \sqrt{265}}{10} \approx \frac{15 \pm 16.28}{10}$$
+$$\begin{aligned} &b^2 - 4ac = 225 + 40 = 265 \\[4pt] &t = \frac{15 \pm \sqrt{265}}{10} \approx \frac{15 \pm 16.28}{10} \end{aligned}$$
 
 So $$t \approx 3.13$$ or $$t \approx -0.13$$. The second lies before the throw. The formula describes a ball that was already flying then, which this one was not. Only $$t \approx 3.13$$ s belongs to the story.
 
@@ -282,7 +282,7 @@ Negative. There is no solution, and that *is* the answer: no rectangle with 100 
 
 So what is the most that the fence can enclose? Write the area in vertex form:
 
-$$x(50 - x) = -x^2 + 50x = -(x^2 - 50x + 625) + 625 = 625 - (x - 25)^2$$
+$$\begin{aligned} x(50 - x) &= -x^2 + 50x \\[4pt] &= -(x^2 - 50x + 625) + 625 \\[4pt] &= 625 - (x - 25)^2 \end{aligned}$$
 
 The square $$(x - 25)^2$$ is never negative, so the area is never more than 625 m², and it is exactly 625 when $$x = 25$$: a square paddock of 25 by 25.
 
@@ -350,13 +350,13 @@ After solving, check with the sum $$-\frac{b}{a}$$ and the product $$\frac{c}{a}
 
 **(a)** Move the constant: $$x^2 + 8x = 9$$. Half of 8 is 4, and its square is 16:
 
-$$x^2 + 8x + 16 = 25 \quad\text{so}\quad (x + 4)^2 = 25 \quad\text{so}\quad x + 4 = \pm 5$$
+$$\begin{aligned} &x^2 + 8x + 16 = 25 \\[4pt] &\text{so}\quad (x + 4)^2 = 25 \\[4pt] &\text{so}\quad x + 4 = \pm 5 \end{aligned}$$
 
 $$x = 1$$ or $$x = -9$$.
 
 **(b)** $$x^2 - 6x = -2$$. Half of −6 is −3, and its square is 9:
 
-$$x^2 - 6x + 9 = 7 \quad\text{so}\quad (x - 3)^2 = 7 \quad\text{so}\quad x = 3 \pm \sqrt{7}$$
+$$\begin{aligned} &x^2 - 6x + 9 = 7 \\[4pt] &\text{so}\quad (x - 3)^2 = 7 \\[4pt] &\text{so}\quad x = 3 \pm \sqrt{7} \end{aligned}$$
 
 As decimals, about 5.646 and 0.354.
 
@@ -436,7 +436,7 @@ A width cannot be negative: $$w = 5$$.
 
 **Work.** Let n be the number of increases of 0.50. The price is $$10 + 0.5n$$, and the number of tickets is $$300 - 10n$$.
 
-$$\text{takings} = (10 + 0.5n)(300 - 10n) = 3000 + 50n - 5n^2$$
+$$\begin{aligned} \text{takings} &= (10 + 0.5n)(300 - 10n) \\[4pt] &= 3000 + 50n - 5n^2 \end{aligned}$$
 
 In the order $$-5n^2 + 50n + 3000$$: $$a = -5$$, $$b = 50$$. The parabola opens downwards, and its highest point is at
 
@@ -503,7 +503,7 @@ $$n(n + 2) = 323 \quad\text{so}\quad n^2 + 2n = 323$$
 
 Complete the square: add 1.
 
-$$(n + 1)^2 = 324 \quad\text{so}\quad n + 1 = \pm 18 \quad\text{so}\quad n = 17 \ \text{or}\ n = -19$$
+$$\begin{aligned} &(n + 1)^2 = 324 \\[4pt] &\text{so}\quad n + 1 = \pm 18 \\[4pt] &\text{so}\quad n = 17 \ \text{or}\ n = -19 \end{aligned}$$
 
 Both are odd numbers, and nothing in the question rules out negative ones. $$n = 17$$ gives 17 and 19. $$n = -19$$ gives −19 and −17.
 
@@ -524,7 +524,7 @@ Both are odd numbers, and nothing in the question rules out negative ones. $$n =
 
 The zero-product rule needs a zero. A product equal to 4 says nothing about either factor alone. Expand and bring everything to one side:
 
-$$x^2 + x - 2 = 4 \quad\text{so}\quad x^2 + x - 6 = 0 \quad\text{so}\quad (x + 3)(x - 2) = 0$$
+$$\begin{aligned} &x^2 + x - 2 = 4 \\[4pt] &\text{so}\quad x^2 + x - 6 = 0 \\[4pt] &\text{so}\quad (x + 3)(x - 2) = 0 \end{aligned}$$
 
 The solutions are $$x = 2$$ and $$x = -3$$.
 
@@ -566,7 +566,7 @@ The discriminant is $$k^2 - 4 \times 1 \times 9 = k^2 - 36$$.
 
 **Work.**
 
-$$\frac{x}{1} = \frac{1}{x - 1} \quad\text{so}\quad x(x - 1) = 1 \quad\text{so}\quad x^2 - x - 1 = 0$$
+$$\begin{aligned} &\frac{x}{1} = \frac{1}{x - 1} \\[4pt] &\text{so}\quad x(x - 1) = 1 \\[4pt] &\text{so}\quad x^2 - x - 1 = 0 \end{aligned}$$
 
 $$x = \frac{1 \pm \sqrt{1 + 4}}{2} = \frac{1 \pm \sqrt{5}}{2}$$
 

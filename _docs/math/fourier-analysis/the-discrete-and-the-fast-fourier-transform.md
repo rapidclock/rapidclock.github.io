@@ -1,7 +1,7 @@
 ---
 title: "The Discrete and the Fast Fourier Transform"
 description: "A phone on a balcony hears 52 voices at once and has to tell them apart 250,000 times a second. Done in the plain way, that is a billion multiplications a second. The phone does 48 million and gets the same numbers, to the last digit. Here you make the Fourier transform fit a list of values: which waves to ask for, what one number of the answer means in hertz, and what happens to a tone that does not fit. Then you find out where the billion goes, with a clock that has only a few hours and with two people who look in turn. By hand you find the weaker leg of a cyclist, multiply 12 by 34 with waves, and see why a bell founder should not trust a smooth curve. Then come telephone keys, a watch that counts steps, a live concert in a cathedral that is not there, a scanner that folds a knee onto itself, and numbers with a million digits. In the paper, a language model gives up its most expensive part for this transform."
-level: Beginner
+level: Advanced
 time: 6 h
 math: true
 prereqs:

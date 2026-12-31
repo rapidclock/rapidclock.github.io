@@ -1,7 +1,7 @@
 ---
 title: "Residues"
 description: "A bridge must not have a natural frequency near the pace of walking feet. Ari tries nine frequencies, finds nothing, and is right to stay suspicious: how do you know that you have found them all? A walk round them knows. You learn what a loop brings home from each nail, one single number, and four ways to read it off without integrating. Then a function counts its own zeros, a ring says how many there are and even where, and a whole number turns out to be almost impossible to disturb. On the way a walker shakes a bridge in step, a tidier formula loses two frequencies, a parking meter counts coins, a turning tower pulls a ship, a stone gets hot and a cable car fills its seats. The paper finds the wanted states of a molecule with eight looks from a half circle."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:
@@ -169,7 +169,7 @@ Ari measures from the middle, with u = z − 2, so that the numbers stay small. 
 
 $$\begin{aligned} \text{how many:} &\quad 2.000 \\ \text{sum of } u: &\quad -0.07289 \\ \text{sum of } u^2: &\quad 0.003976 \end{aligned}$$
 
-Two numbers with a known sum S and a known sum of squares T. Their product is (S² − T)/2 = 0.000669. So they solve the equation u² + 0.07289u + 0.000669 = 0 (lesson 1.9), and
+Two numbers with a known sum S and a known sum of squares T. Their product is (S² − T)/2 = 0.000669. So they solve the equation u² + 0.07289u + 0.000669 = 0 (lesson 1.8), and
 
 $$u = -0.0108 \quad\text{and}\quad u = -0.0621$$
 
@@ -393,7 +393,7 @@ There is a second trap behind the first. Let the pole stand *exactly* in the mid
 
 What kind of swing is it that disappears? The one in which the two halves go against each other, and the pole does not move at all. Dani's formula looks at the bridge from the top of the pole. *From there this swing cannot be seen.*
 
-**Close.** Dividing both sides of an equation is harmless only where you do not divide by 0. You learned this in lesson 1.5 with x² = 3x, and here it costs a bridge. Before you count the zeros of a formula, ask what has been divided out of it.
+**Close.** Dividing both sides of an equation is harmless only where you do not divide by 0. You learned this in lesson 1.4 with x² = 3x, and here it costs a bridge. Before you count the zeros of a formula, ask what has been divided out of it.
 
 ## What people get wrong
 

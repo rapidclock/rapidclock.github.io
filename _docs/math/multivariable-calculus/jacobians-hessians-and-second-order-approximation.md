@@ -1,7 +1,7 @@
 ---
 title: "Jacobians, Hessians and Second-Order Approximation"
 description: "A drawing machine hangs its pen on two strings, and a level line of 40 centimetres comes out with a belly. You put all rates of several results into one table, the Jacobian, read it by rows and by columns, turn it round and multiply two of them, which is the whole chain rule. Then you put all second derivatives of one result into another table, the Hessian, and learn what a function does beyond its slope. With them you see why a bird that stands still in the picture is the one that hits the drone, build a curved roof from straight boards, and explain why faces at the edge of a photo look broad. In the paper, a table with a million million entries is used without ever being written down."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:
@@ -541,7 +541,7 @@ $$\begin{pmatrix} 6 & 0 \\ 2 & 3 \end{pmatrix}\begin{pmatrix} 1 & 1 \\ 2 & 1 \en
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) East and west: f ± h $$f_{x}$$ + ½h²f_xx. North and south: f ± h $$f_{y}$$ + ½h²f_yy. In the sum the slopes cancel: 4f + h²f_xx + h²f_yy. Divide by 4, and subtract f.
+(a) East and west: $$f \pm h f_x + \tfrac12h^2f_{xx}$$. North and south: $$f \pm h f_y + \tfrac12h^2f_{yy}$$. In the sum the slopes cancel: $$4f + h^2f_{xx} + h^2f_{yy}$$. Divide by 4, and subtract f.
 
 (b) The mean is 57.2 : 4 = 14.3. So 0.3 = (1/4)($$f_{xx}$$ + $$f_{yy}$$), and the sum is 1.2 degrees per square kilometre.
 

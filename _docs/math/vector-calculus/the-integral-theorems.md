@@ -1,7 +1,7 @@
 ---
 title: "The Integral Theorems of Green, Gauss and Stokes"
 description: "Walk once round a lake with a phone in your pocket, and the app tells you how large the lake is, although you have never been on the water. How can the shore know what lies inside? The answer is one idea: add up the small changes inside, and everything cancels except what happens on the rim. Green, Gauss and Stokes gave it three names. With it you find out why a crane needs less force under water, where a leak must be without digging, how heavy the Earth is from a clock in a coal mine, and why a small plane has to wait behind a large one. The paper finds the weight of any body by walking along its edges."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

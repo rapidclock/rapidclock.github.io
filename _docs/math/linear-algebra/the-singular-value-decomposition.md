@@ -1,7 +1,7 @@
 ---
 title: "The Singular Value Decomposition"
 description: "On one slab of slate lie three trilobites, one long and narrow, one short and broad, one slanted. Three species? No, one, and a mountain that has deformed the rock. You learn to split every matrix into a turn, a stretch and a turn, by hand for two letters, and to see in which direction it stretches most. With that you find what is essential in a table of sales, know how large an error can become, turn an old plan until it fits the ground, and see why a leg is strongest when it is nearly straight. The paper is the one from 1936 that made this famous."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

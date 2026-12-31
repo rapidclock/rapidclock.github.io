@@ -75,7 +75,7 @@ $$\frac{4x^6}{y^2 \times 4x^{-2}y} = \frac{x^6}{x^{-2}\,y^3} = \frac{x^{6 - (-2)
 
 **(b)** In a fractional exponent the denominator is a root and the numerator is a power. Take the root first, since it makes the numbers smaller.
 
-$$8^{5/3} = \left(\sqrt[3]{8}\right)^5 = 2^5 = 32 \qquad\qquad 81^{-3/4} = \frac{1}{\left(\sqrt[4]{81}\right)^3} = \frac{1}{3^3} = \frac{1}{27}$$
+$$\begin{aligned} &8^{5/3} = \left(\sqrt[3]{8}\right)^5 = 2^5 = 32 \\[4pt] &81^{-3/4} = \frac{1}{\left(\sqrt[4]{81}\right)^3} = \frac{1}{3^3} = \frac{1}{27} \end{aligned}$$
 
 **Check.** (a) With x = 2 and y = 2 the original is $$\left(\frac{16}{2}\right)^2 \div \left(4 \times \frac{1}{4} \times 2\right) = 64 \div 2 = 32$$, and the result is $$\frac{256}{8} = 32$$.
 
@@ -350,7 +350,7 @@ The excluded values come from the **original** denominator: $$x(x - 5) = 0$$ at 
 
 **(b)** The common denominator is the product of the two:
 
-$$\frac{2(x + 3) - (x - 2)}{(x - 2)(x + 3)} = \frac{2x + 6 - x + 2}{(x - 2)(x + 3)} = \frac{x + 8}{(x - 2)(x + 3)}$$
+$$\begin{aligned} \frac{2(x + 3) - (x - 2)}{(x - 2)(x + 3)} &= \frac{2x + 6 - x + 2}{(x - 2)(x + 3)} \\[4pt] &= \frac{x + 8}{(x - 2)(x + 3)} \end{aligned}$$
 
 **Check.** (a) With x = 1: $$\frac{-24}{-4} = 6$$ and $$\frac{6}{1} = 6$$. (b) With x = 3: $$2 - \frac{1}{6} = \frac{11}{6}$$ and $$\frac{11}{1 \times 6} = \frac{11}{6}$$.
 
@@ -365,7 +365,7 @@ $$\frac{2(x + 3) - (x - 2)}{(x - 2)(x + 3)} = \frac{2x + 6 - x + 2}{(x - 2)(x + 
 
 Square both sides:
 
-$$2x + 3 = x^2 \qquad\text{so}\qquad x^2 - 2x - 3 = 0 \qquad\text{so}\qquad (x - 3)(x + 1) = 0$$
+$$\begin{aligned} &2x + 3 = x^2 \\[4pt] &\text{so}\quad x^2 - 2x - 3 = 0 \\[4pt] &\text{so}\quad (x - 3)(x + 1) = 0 \end{aligned}$$
 
 That gives two candidates, 3 and −1. Squaring is a step that cannot be undone safely, because $$a = b$$ and $$a = -b$$ both lead to $$a^2 = b^2$$. So here the check is part of the solution and not a courtesy.
 

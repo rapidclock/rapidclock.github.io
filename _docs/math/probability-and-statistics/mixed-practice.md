@@ -2,7 +2,7 @@
 title: "Stage 14 Mixed Practice"
 description: "Twenty-four problems from the whole stage on probability and statistics, in no order and without labels, each with a complete solution. A suitcase that does not come, a shelf that may be too short, an auction in which the winner loses, a mushroom of which you are almost sure, cows that stand to the north. Nobody says which distribution fits and which bound to use. You practise the questions that come first. What is random here, what is counted, what is independent, and who chose the cases?"
 kind: practice
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

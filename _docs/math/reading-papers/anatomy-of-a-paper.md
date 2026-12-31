@@ -1,7 +1,7 @@
 ---
 title: "The Anatomy of a Paper's Mathematics"
 description: "Enid runs a swimming pool, and on the table lies a page that proves one lifeguard is enough. Every line of the proof is right, and Enid must not sign. This lesson is about finding out what a paper really says before you check a single calculation: where the claim is and what its words mean, which sentences are proved and which are only borrowed, measured, assumed or hoped, and what falls if one of them is wrong. You draw the map of a paper and see at a glance where it stands on nothing. With it you take apart a study about piano lessons, a theorem that is quoted more often than it is read, and a famous legend about spinach that was corrected by another legend. In the paper three authors from Kanpur find a quick and certain test for primes, and you see how nine pages are held up, and which stones could be taken away without any harm."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

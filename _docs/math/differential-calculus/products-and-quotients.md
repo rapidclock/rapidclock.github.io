@@ -1,7 +1,7 @@
 ---
 title: "Products and Quotients"
 description: "When two changing quantities are multiplied or divided, the rate of the result is neither the product nor the quotient of their rates. A rectangle with two strips gives the rule for a product, and the same rectangle read backwards gives the rule for a quotient. A countdown in a cockpit shows what the second rule is worth."
-level: Beginner
+level: Intermediate
 time: 3 h
 math: true
 prereqs:
@@ -100,7 +100,7 @@ When the step is made ten times smaller, each strip becomes about ten times smal
 
 **A formula for every x.** With the same two factors,
 
-$$\bigl((x^2 + 1)(3x - 2)\bigr)' = 2x\,(3x - 2) + (x^2 + 1) \cdot 3 = 9x^2 - 4x + 3$$
+$$\begin{aligned} \bigl((x^2 + 1)(3x - 2)\bigr)' &= 2x\,(3x - 2) \\[4pt] &\quad {} + (x^2 + 1) \cdot 3 \\[4pt] &= 9x^2 - 4x + 3 \end{aligned}$$
 
 Multiplying out first gives $$3x^3 - 2x^2 + 3x - 2$$, and the rules of lesson 9.3 turn that into the same $$9x^2 - 4x + 3$$. ✓ At x = 2 it is 36 − 8 + 3 = 31. ✓
 
@@ -130,7 +130,7 @@ A rate divided by the size of the thing is a **relative rate**: the change as a 
 
 A firm has 250 employees and takes on 5 more each year. That is 2 per cent a year. The average pay is 40,000 dollars and rises by 1,200 a year, which is 3 per cent. The wage bill is the product, 10 million dollars. By the product rule it rises at
 
-$$5 \cdot 40{,}000 + 250 \cdot 1{,}200 = 200{,}000 + 300{,}000 = 500{,}000 \text{ dollars a year}$$
+$$\begin{aligned} &5 \cdot 40{,}000 + 250 \cdot 1{,}200 \\[4pt] &\quad = 200{,}000 + 300{,}000 \\[4pt] &\quad = 500{,}000 \text{ dollars a year} \end{aligned}$$
 
 That is 5 per cent of 10 million: 2 plus 3.
 
@@ -140,7 +140,7 @@ Three things follow at once.
 
 **Three factors, and more.** For a product of three, treat the first two as one factor:
 
-$$(uvw)' = (uv)'\,w + (uv)\,w' = u'vw + u\,v'w + uv\,w'$$
+$$\begin{aligned} (uvw)' &= (uv)'\,w + (uv)\,w' \\[4pt] &= u'vw + u\,v'w + uv\,w' \end{aligned}$$
 
 Each factor takes its turn at being differentiated while the others stay as they are. A box has three faces that can grow, and each term is one slab on one face. In per cents, three relative rates add.
 
@@ -210,7 +210,7 @@ The top looks like the product rule with a minus in the middle, and the minus is
 
 **An example.** For $$q(x) = \tfrac{3x + 1}{x^2 + 2}$$ the top is u = 3x + 1 with $$u' = 3$$, and the bottom is $$v = x^2 + 2$$ with $$v' = 2x$$.
 
-$$q'(x) = \frac{3\,(x^2 + 2) - (3x + 1) \cdot 2x}{(x^2 + 2)^2} = \frac{-3x^2 - 2x + 6}{(x^2 + 2)^2}$$
+$$\begin{aligned} q'(x) &= \frac{3\,(x^2 + 2) - (3x + 1) \cdot 2x}{(x^2 + 2)^2} \\[4pt] &= \frac{-3x^2 - 2x + 6}{(x^2 + 2)^2} \end{aligned}$$
 
 At x = 1 this is $$\tfrac{1}{9} = 0.1111$$. The values q(0.999) and q(1.001) differ by 0.00022222, and divided by 0.002 that is 0.1111. ✓
 
@@ -252,7 +252,7 @@ These are the rates that the trainee's table measured over the first second as �
 
 And the half second? A vehicle that brakes steadily at the rate a from the speed v comes to rest after the time $$\tfrac{v}{a}$$. The distance that it covers in a time t is $$v\,t - \tfrac12 a\,t^2$$, the formula from Problem 4 of lesson 9.3 with −a for the acceleration. Put in $$t = \tfrac{v}{a}$$, and the distance to the stop is $$\tfrac{v^2}{a} - \tfrac{v^2}{2a} = \tfrac{v^2}{2a}$$. The vehicle stops in time when that distance is no more than g:
 
-$$\frac{v^2}{2a} \le g \qquad\text{which is}\qquad \frac{g\,a}{v^2} \ge \frac12 \qquad\text{which is}\qquad T' \ge -\frac12$$
+$$\begin{aligned} &\frac{v^2}{2a} \le g \\[4pt] &\text{which is}\quad \frac{g\,a}{v^2} \ge \frac12 \\[4pt] &\text{which is}\quad T' \ge -\frac12 \end{aligned}$$
 
 So the instructor was right, and nothing in the argument is about aircraft. A driver, a cyclist or a ferry closing on a quay, with a braking that stays as it is, stops in time exactly when the time to contact shrinks by no more than half a second in each second. The gap and the speed need not be known separately. Their quotient and its rate are enough. Problem 10 shows that an eye can read both of these from the picture it sees, and Problem 13 follows the three landings to their ends.
 
@@ -278,7 +278,7 @@ $$q(v) = \frac{v}{5 + v + 0.08\,v^2}$$
 
 That lesson proved that a best speed exists, and it said that its theorem gives no place: finding places is the business of Stage 9. The quotient rule is the tool:
 
-$$q'(v) = \frac{1 \cdot (5 + v + 0.08\,v^2) - v\,(1 + 0.16\,v)}{(5 + v + 0.08\,v^2)^2} = \frac{5 - 0.08\,v^2}{(5 + v + 0.08\,v^2)^2}$$
+$$\begin{aligned} &q'(v) \\[4pt] &\quad = \frac{1 \cdot (5 + v + 0.08\,v^2) - v\,(1 + 0.16\,v)}{(5 + v + 0.08\,v^2)^2} \\[4pt] &\quad = \frac{5 - 0.08\,v^2}{(5 + v + 0.08\,v^2)^2} \end{aligned}$$
 
 The middle terms cancel. The flow is largest where 0.08 v² = 5, at v = 7.906 metres a second, which is 28 kilometres an hour. Lesson 8.9 reached the same speed with an inequality that happens to fit this fraction. The derivative does not need the fraction to be of a lucky shape.
 
@@ -326,7 +326,7 @@ Three habits keep the long cases safe.
 
 **A bracket to a power.** $$(x^2 + 1)^2$$ is a product of two equal factors, and the product rule gives
 
-$$(u \cdot u)' = u'u + u\,u' = 2u\,u' \qquad\text{here}\qquad 2\,(x^2 + 1) \cdot 2x$$
+$$\begin{aligned} &(u \cdot u)' = u'u + u\,u' = 2u\,u' \\[4pt] &\text{here}\quad 2\,(x^2 + 1) \cdot 2x \end{aligned}$$
 
 For a cube, take u² as one factor: $$(u^2 \cdot u)' = 2u\,u' \cdot u + u^2 \cdot u' = 3u^2\,u'$$. The pattern goes on: for every whole number n,
 
@@ -346,11 +346,11 @@ Step 1 argued from a picture, and Step 3 left a gap open. Here are the proofs. T
 
 **The product rule.** Let u and v have derivatives at x. The change of the product over a step h can be split into two pieces by adding and subtracting u(x) · v(x + h):
 
-$$\begin{aligned} u(x+h)\,v(x+h) - u(x)\,v(x) &= \bigl(u(x+h) - u(x)\bigr)\,v(x+h) \\[4pt] &\quad + u(x)\,\bigl(v(x+h) - v(x)\bigr) \end{aligned}$$
+$$\begin{aligned} &u(x+h)\,v(x+h) - u(x)\,v(x) \\[4pt] &\quad = \bigl(u(x+h) - u(x)\bigr)\,v(x+h) \\[4pt] &\quad {} + u(x)\,\bigl(v(x+h) - v(x)\bigr) \end{aligned}$$
 
 In the picture, the first piece is a strip that runs along the whole new side, so it has taken the corner with it. Divide by h:
 
-$$\frac{u(x+h) - u(x)}{h} \cdot v(x+h) + u(x) \cdot \frac{v(x+h) - v(x)}{h}$$
+$$\begin{aligned} &\frac{u(x+h) - u(x)}{h} \cdot v(x+h) \\[4pt] &\quad {} + u(x) \cdot \frac{v(x+h) - v(x)}{h} \end{aligned}$$
 
 Let h go to 0. The first quotient goes to $$u'(x)$$ and the second to $$v'(x)$$, by the definition of the derivative. And v(x + h) goes to v(x), because v is continuous at x. By the laws for sums and products of limits the whole expression goes to
 
@@ -360,7 +360,7 @@ Look at where continuity was needed: at the factor v(x + h), which is where the 
 
 **The reciprocal rule.** Let v have a derivative at x, with v(x) not zero. Since v(x + h) goes to v(x), it stays away from zero once h is small enough: by the definition of the limit in lesson 8.8, with half of $$\lvert v(x) \rvert$$ as the tolerance. So $$\tfrac{1}{v(x+h)}$$ exists for all small h, and on a common denominator
 
-$$\frac{1}{h}\left(\frac{1}{v(x+h)} - \frac{1}{v(x)}\right) = -\,\frac{v(x+h) - v(x)}{h} \cdot \frac{1}{v(x)\,v(x+h)}$$
+$$\begin{aligned} &\frac{1}{h}\left(\frac{1}{v(x+h)} - \frac{1}{v(x)}\right) \\[4pt] &\quad = -\,\frac{v(x+h) - v(x)}{h} \cdot \frac{1}{v(x)\,v(x+h)} \end{aligned}$$
 
 The quotient goes to $$v'(x)$$. The product v(x) v(x + h) goes to v(x)², which is not zero, so the law for a quotient of limits applies. The limit exists, and it is
 
@@ -416,7 +416,7 @@ $$P'(x) = \frac{96\,(2x + 1)^2 - 96x \cdot 4\,(2x + 1)}{(2x + 1)^4}$$
 
 Both terms of the top contain 96 (2x + 1). Take it out, and one factor 2x + 1 cancels against the bottom:
 
-$$P'(x) = \frac{96\,(2x + 1)\,\bigl((2x + 1) - 4x\bigr)}{(2x + 1)^4} = \frac{96\,(1 - 2x)}{(2x + 1)^3}$$
+$$\begin{aligned} P'(x) &= \frac{96\,(2x + 1)\,\bigl((2x + 1) - 4x\bigr)}{(2x + 1)^4} \\[4pt] &= \frac{96\,(1 - 2x)}{(2x + 1)^3} \end{aligned}$$
 
 For a length x above 0 the bottom is positive. The top is positive below x = 0.5 and negative above. So the power rises up to half a metre and falls after it. At half a metre
 
@@ -451,7 +451,7 @@ That is negative for every length. A longer wire is always a cooler wire.
 
 (d) Since w falls with the length, the widest bow is the one that only just reaches 20 watts a metre:
 
-$$\frac{96}{(2x + 1)^2} = 20 \qquad (2x + 1)^2 = 4.8 \qquad 2x + 1 = 2.1909 \qquad x = 0.595$$
+$$\begin{aligned} &\frac{96}{(2x + 1)^2} = 20 \\[4pt] &(2x + 1)^2 = 4.8 \\[4pt] &2x + 1 = 2.1909 \\[4pt] &x = 0.595 \end{aligned}$$
 
 She can use up to 59 centimetres.
 
@@ -599,7 +599,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (a) The factors have the derivatives 2x and 3x²:
 
-$$2x\,(x^3 - 2) + (x^2 + 1) \cdot 3x^2 = 2x^4 - 4x + 3x^4 + 3x^2 = 5x^4 + 3x^2 - 4x$$
+$$\begin{aligned} &2x\,(x^3 - 2) + (x^2 + 1) \cdot 3x^2 \\[4pt] &\quad = 2x^4 - 4x + 3x^4 + 3x^2 \\[4pt] &\quad = 5x^4 + 3x^2 - 4x \end{aligned}$$
 
 (b) $$3\,(2x + 5) + (3x - 4) \cdot 2 = 12x + 7$$. Multiplied out, the product is 6x² + 7x − 20, with the derivative 12x + 7. ✓
 
@@ -607,7 +607,7 @@ $$2x\,(x^3 - 2) + (x^2 + 1) \cdot 3x^2 = 2x^4 - 4x + 3x^4 + 3x^2 = 5x^4 + 3x^2 -
 
 (d) Write the factors as $$x + x^{-1}$$ and $$x - x^{-1}$$. Their derivatives are $$1 - x^{-2}$$ and $$1 + x^{-2}$$.
 
-$$\begin{aligned} &(1 - x^{-2})(x - x^{-1}) + (x + x^{-1})(1 + x^{-2}) \\[4pt] &\quad= \bigl(x - 2x^{-1} + x^{-3}\bigr) + \bigl(x + 2x^{-1} + x^{-3}\bigr) = 2x + \frac{2}{x^3} \end{aligned}$$
+$$\begin{aligned} &(1 - x^{-2})(x - x^{-1}) + (x + x^{-1})(1 + x^{-2}) \\[4pt] &\quad = \bigl(x - 2x^{-1} + x^{-3}\bigr) \\[4pt] &\quad {} + \bigl(x + 2x^{-1} + x^{-3}\bigr) \\[4pt] &\quad = 2x + \frac{2}{x^3} \end{aligned}$$
 
 The product is $$x^2 - \tfrac{1}{x^2}$$, and lesson 9.3 gives the same at sight. The long way was not the wise one here.
 
@@ -615,7 +615,7 @@ The product is $$x^2 - \tfrac{1}{x^2}$$, and lesson 9.3 gives the same at sight.
 
 (f) Three factors, each differentiated in its turn, and each has the derivative 1:
 
-$$(x - 1)(x - 2) + x\,(x - 2) + x\,(x - 1) = 3x^2 - 6x + 2$$
+$$\begin{aligned} &(x - 1)(x - 2) + x\,(x - 2) + x\,(x - 1) \\[4pt] &\quad = 3x^2 - 6x + 2 \end{aligned}$$
 
 **Check.** For (a) at x = 1 the formula gives 5 + 3 − 4 = 4. The product is −2 at 1 and −1.995989 at 1.001, so the quotient is 4.011. ✓ For (f) at x = 1 the first and the third term contain the factor x − 1 and vanish. What is left is x(x − 2) = −1, and the formula gives 3 − 6 + 2 = −1. ✓
 
@@ -701,7 +701,7 @@ $$f(x) = \frac{x^2 + 3}{x - 1}$$
 
 (a) The top is x² + 3 with the derivative 2x, the bottom x − 1 with the derivative 1.
 
-$$f'(x) = \frac{2x\,(x - 1) - (x^2 + 3)}{(x - 1)^2} = \frac{x^2 - 2x - 3}{(x - 1)^2} = \frac{(x - 3)(x + 1)}{(x - 1)^2}$$
+$$\begin{aligned} f'(x) &= \frac{2x\,(x - 1) - (x^2 + 3)}{(x - 1)^2} \\[4pt] &= \frac{x^2 - 2x - 3}{(x - 1)^2} \\[4pt] &= \frac{(x - 3)(x + 1)}{(x - 1)^2} \end{aligned}$$
 
 The tangent line is level at x = −1 and at x = 3.
 
@@ -956,11 +956,11 @@ The width w has cancelled. The observer needs to know nothing about the thing: n
 
 (a) Each of the two terms is itself a product:
 
-$$(u'v)' + (u\,v')' = \bigl(u''v + u'v'\bigr) + \bigl(u'v' + u\,v''\bigr) = u''v + 2\,u'v' + u\,v''$$
+$$\begin{aligned} (u'v)' + (u\,v')' &= \bigl(u''v + u'v'\bigr) \\[4pt] &\quad {} + \bigl(u'v' + u\,v''\bigr) \\[4pt] &= u''v + 2\,u'v' + u\,v'' \end{aligned}$$
 
 (b) With u = x² and v = x³: $$u' = 2x$$, $$u'' = 2$$, $$v' = 3x^2$$, $$v'' = 6x$$.
 
-$$2 \cdot x^3 + 2 \cdot 2x \cdot 3x^2 + x^2 \cdot 6x = 2x^3 + 12x^3 + 6x^3 = 20x^3$$
+$$\begin{aligned} &2 \cdot x^3 + 2 \cdot 2x \cdot 3x^2 + x^2 \cdot 6x \\[4pt] &\quad = 2x^3 + 12x^3 + 6x^3 = 20x^3 \end{aligned}$$
 
 And x⁵ gives 5x⁴ and then 20x³. ✓
 
@@ -994,7 +994,7 @@ The numbers 1, 2, 1 and 1, 3, 3, 1 are rows of Pascal's triangle from lesson 5.8
 
 (a) Each factor has the derivative 1 and takes its turn:
 
-$$p'(x) = (x - 2)(x - 4) + (x - 1)(x - 4) + (x - 1)(x - 2)$$
+$$\begin{aligned} p'(x) &= (x - 2)(x - 4) + (x - 1)(x - 4) \\[4pt] &\quad {} + (x - 1)(x - 2) \end{aligned}$$
 
 At x = 1 the second and third terms contain the factor x − 1 and vanish. Only the first is left: (−1)(−3) = 3. In the same way $$p'(2) = (1)(-2) = -2$$ and $$p'(4) = (3)(2) = 6$$.
 

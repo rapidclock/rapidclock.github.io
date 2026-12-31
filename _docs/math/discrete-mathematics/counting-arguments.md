@@ -1,7 +1,7 @@
 ---
 title: "Counting Arguments"
 description: "Yrsa sells ten things at a flea market and may choose the prices. Anton bets that two people can always fill their baskets so that both pay exactly the same, whatever the price tags say. Anton is right, and has not even looked. This lesson is about proofs that only count: more things than boxes, one heap counted in two ways, and taking away too much and giving it back. You learn to choose the boxes yourself, to see when silence is not a no, and to prove that something exists before anybody has found it. With it you seat a cooking club, wait for the last figure in the cereal, split sixty nurses into two shifts by tossing coins, draw names for presents, and find order in any row of ten books. In the paper you count how many patterns a single artificial neuron can learn by heart, and find the point at which it can no longer do it."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

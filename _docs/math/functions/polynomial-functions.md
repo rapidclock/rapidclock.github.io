@@ -106,7 +106,7 @@ It also works the other way round, and this is one of the most useful facts abou
 
 To factor a polynomial, use what Stage 1 gave you. Take out a common factor first, and then treat what is left:
 
-$$x^3 - 6x^2 - 40x = x\,(x^2 - 6x - 40) = x\,(x - 10)(x + 4)$$
+$$\begin{aligned} x^3 - 6x^2 - 40x &= x\,(x^2 - 6x - 40) \\[4pt] &= x\,(x - 10)(x + 4) \end{aligned}$$
 
 The zeros are −4, 0 and 10. Some factors give no zero at all: $$x^2 + 1$$ is at least 1 for every real x. Such a factor stays as it is.
 
@@ -167,7 +167,7 @@ Example 1 carries the five moves out. Here, try them in the graph below. Put two
 
 **Is 50 exactly the best side?** Once you have a good guess, Step 6 can test it. Suppose that no box holds more than 250,000 cm³. Then the difference $$250{,}000 - V(s)$$ never goes below 0, and at $$s = 50$$ it is 0. So its graph *touches* the axis there, and it must have a double zero at 50. Look for the factor $$(s - 50)^2$$:
 
-$$250{,}000 - V(s) = 4s^3 - 300s^2 + 250{,}000 = 4\,(s - 50)^2\,(s + 25)$$
+$$\begin{aligned} 250{,}000 - V(s) &= 4s^3 - 300s^2 + 250{,}000 \\[4pt] &= 4\,(s - 50)^2\,(s + 25) \end{aligned}$$
 
 (The 4 comes from the leading term, and the 25 from the constant term: $$4 \times 2{,}500 \times 25 = 250{,}000$$. Multiply out to check the rest.) For a side $$s > 0$$ nothing on the right is negative. So no box holds more than 250 litres, and only $$s = 50$$ reaches it: a box of 50 by 50 by 100 cm. That is the answer to the question at the top of this page.
 
@@ -654,7 +654,7 @@ $$f(x) = \frac{5}{6}\,p(x) + \frac{3}{4}\,q(x) + \frac{11}{12}\,r(x)$$
 
 At $$x = 0$$ only p is not zero, and it gives $$\frac{5}{6} \times 6 = 5$$. At 1 only q, giving $$\frac{3}{4} \times 4 = 3$$. At 3 only r, giving $$\frac{11}{12} \times 12 = 11$$. Expanded:
 
-$$f(x) = \frac{5}{3}\,(x^2 - 4x + 3) - \frac{3}{2}\,(x^2 - 3x) + \frac{11}{6}\,(x^2 - x) = 2x^2 - 4x + 5$$
+$$\begin{aligned} f(x) &= \frac{5}{3}\,(x^2 - 4x + 3) - \frac{3}{2}\,(x^2 - 3x) \\[4pt] &\quad {} + \frac{11}{6}\,(x^2 - x) \\[4pt] &= 2x^2 - 4x + 5 \end{aligned}$$
 
 (d) Suppose that g is another quadratic through the three points. Then $$f - g$$ is a polynomial of degree 2 at most, and it is zero at 0, at 1 and at 3. A polynomial of degree 2 or less with three zeros would break "at most n zeros", unless it is 0 everywhere. So $$f - g = 0$$, and g is f.
 
@@ -684,7 +684,7 @@ Rebuild it by hand, with $$k = 3$$ and the secret $$D = 7$$. Choose $$q(x) = 7 +
 
 **Three pieces give the secret.** Take the pieces 1, 2 and 3. By problem 13(d) exactly one quadratic passes through three points, so it must be q, and you could find all of it as in 13(c). You only need its value at 0. Build the three quadratics that are 1 at one of the places 1, 2, 3 and 0 at the other two, and put in $$x = 0$$:
 
-$$\frac{(0 - 2)(0 - 3)}{(1 - 2)(1 - 3)} = 3 \qquad \frac{(0 - 1)(0 - 3)}{(2 - 1)(2 - 3)} = -3 \qquad \frac{(0 - 1)(0 - 2)}{(3 - 1)(3 - 2)} = 1$$
+$$\begin{aligned} &\frac{(0 - 2)(0 - 3)}{(1 - 2)(1 - 3)} = 3 \\[4pt] &\frac{(0 - 1)(0 - 3)}{(2 - 1)(2 - 3)} = -3 \\[4pt] &\frac{(0 - 1)(0 - 2)}{(3 - 1)(3 - 2)} = 1 \end{aligned}$$
 
 Scale each by its piece and add: $$3 \times 12 - 3 \times 21 + 1 \times 34 = 7$$. The secret is out.
 
@@ -698,7 +698,7 @@ Optional. Nothing later depends on it.
 
 A polynomial is stored as the list of its coefficients. To find its value, a program does not compute the powers one by one. It uses a rearrangement that needs only one multiplication per coefficient, named after William Horner:
 
-$$-4s^3 + 300s^2 + 0s + 0 = \big((-4s + 300)\,s + 0\big)\,s + 0$$
+$$\begin{aligned} &-4s^3 + 300s^2 + 0s + 0 \\[4pt] &\quad = \big((-4s + 300)\,s + 0\big)\,s + 0 \end{aligned}$$
 
 ```python
 def horner(coefficients, x):

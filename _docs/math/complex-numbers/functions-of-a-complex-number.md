@@ -1,7 +1,7 @@
 ---
 title: "Functions of a Complex Number"
 description: "The camera of a warehouse robot sees the whole hall as one ring. Somebody must unroll the ring into a strip, and every simple way spoils the shapes: round clocks become eggs. One function does it right, the logarithm of a complex number. This lesson treats a function as a map that moves the whole plane. It shows what z², 1/z and e^z do to lines, circles and small shapes, why small shapes stay in shape, and why the logarithm must have many values and a cut. With it you unroll a picture, match an antenna with two parts, bring home a robot on a cable, draw the course of a ship and the outline of a wing."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -103,7 +103,7 @@ If h is tiny, $$h^2$$ is much tinier and can be forgotten. What is left is $$2z 
 
 The same calculation for the other two:
 
-$$\frac{1}{z + h} - \frac1z = \frac{-h}{z\,(z + h)} \approx -\frac{1}{z^2}\,h, \qquad e^{z + h} - e^z = e^z\,(e^h - 1) \approx e^z\,h$$
+$$\begin{aligned} &\frac{1}{z + h} - \frac1z = \frac{-h}{z\,(z + h)} \approx -\frac{1}{z^2}\,h, \\[4pt] &e^{z + h} - e^z = e^z\,(e^h - 1) \approx e^z\,h \end{aligned}$$
 
 | function | a small arrow at z is multiplied by |
 | --- | --- |
@@ -215,7 +215,7 @@ A clock at the distance 110: every small arrow is divided by 110 and then enlarg
 
 **Close.** A program does not send pixels forward. It goes backwards and asks for each pixel of the strip where to look in the ring. That needs the exponential. For the pixel at 300 across and 100 up:
 
-$$w = \frac{100}{191} + i\,\frac{300}{191} = 0.5236 + 1.5708i, \qquad 100\,e^w = 169\,e^{i\,1.5708} = 169i$$
+$$\begin{aligned} &w = \frac{100}{191} + i\,\frac{300}{191} = 0.5236 + 1.5708i, \\[4pt] &100\,e^w = 169\,e^{i\,1.5708} = 169i \end{aligned}$$
 
 So look 169 pixels straight above the centre. That fits: 300 is a quarter of 1200, so the angle must be a quarter turn.
 
@@ -231,7 +231,7 @@ You know the rules from lesson 7.9. A coil in line adds a number $$+iX$$ to the 
 
 **Work.** The coil keeps the real part 20. On the sheet of z the antenna can so reach every point of the upright line through 20 that lies above it. On the other sheet this line is a circle through 0 (Step 3), and its other end is $$\tfrac1{20} = 0.05$$. From a point on this circle the capacitor goes straight up, and it must arrive at 0.02. So the point needs the real part 0.02:
 
-$$\text{Re}\,\frac{1}{20 + iX_1} = \frac{20}{400 + X_1^2} = 0.02, \qquad X_1^2 = 600, \qquad X_1 = 24.5$$
+$$\begin{aligned} &\text{Re}\,\frac{1}{20 + iX_1} = \frac{20}{400 + X_1^2} = 0.02, \\[4pt] &X_1^2 = 600, \\[4pt] &X_1 = 24.5 \end{aligned}$$
 
 (The other root, −24.5, lies below the antenna, and a coil moves the point only upwards.) The antenna begins at −10, so the coil must add 34.5 ohms. Then
 
@@ -250,11 +250,11 @@ The line through 80 becomes the circle from 0 to $$\tfrac1{80} = 0.0125$$. No po
 
 Now the other way round. The capacitor first moves the reciprocal straight up from 0.0125 to $$0.0125 + iB$$. On the sheet of the ohms this upright line is a circle from 0 to 80. We need the point with the real part 50:
 
-$$\begin{aligned} \text{Re}\,\frac{1}{0.0125 + iB} &= \frac{0.0125}{0.0125^2 + B^2} = 50 \\[4pt] B^2 &= 0.00025 - 0.00015625 = 0.00009375 \end{aligned}$$
+$$\begin{aligned} \text{Re}\,\frac{1}{0.0125 + iB} &= \frac{0.0125}{0.0125^2 + B^2} = 50 \\[4pt] B^2 &= 0.00025 - 0.00015625 \\[4pt] &= 0.00009375 \end{aligned}$$
 
 So B = 0.00968, and
 
-$$\frac{1}{0.0125 + 0.00968i} = \frac{0.0125 - 0.00968i}{0.00025} = 50 - 38.7i$$
+$$\begin{aligned} \frac{1}{0.0125 + 0.00968i} &= \frac{0.0125 - 0.00968i}{0.00025} \\[4pt] &= 50 - 38.7i \end{aligned}$$
 
 The coil adds the missing 38.7 ohms.
 
@@ -281,7 +281,7 @@ Work it before you open the rest.
 
 **The wrong turn.** "The change of the logarithm is
 
-$$\ln(-3 + 4i) - \ln 6 = \ln\tfrac56 + i\,(2.214 - 0) = -0.182 + 2.214i$$
+$$\begin{aligned} \ln(-3 + 4i) - \ln 6 &= \ln\tfrac56 + i\,(2.214 - 0) \\[4pt] &= -0.182 + 2.214i \end{aligned}$$
 
 2.214 radians are 126.9°, about a third of a turn. Drive back a third of a turn."
 
@@ -653,7 +653,7 @@ Begin with an ordinary, straight picture that contains itself, 256 times smaller
 
 (b) $$\alpha = \dfrac{2\pi i}{\ln 256 + 2\pi i} = \dfrac{6.283i}{5.545 + 6.283i}$$. Multiply by the mirror image of the denominator:
 
-$$\alpha = \frac{6.283i\,(5.545 - 6.283i)}{5.545^2 + 6.283^2} = \frac{39.48 + 34.84i}{70.23} = 0.562 + 0.496i$$
+$$\begin{aligned} \alpha &= \frac{6.283i\,(5.545 - 6.283i)}{5.545^2 + 6.283^2} \\[4pt] &= \frac{39.48 + 34.84i}{70.23} \\[4pt] &= 0.562 + 0.496i \end{aligned}$$
 
 (c) The shift $$\ln 256$$ becomes $$\alpha \cdot 5.545 = 3.117 + 2.751i$$. The new sheet repeats after this shift. The exponential turns a shift into a multiplication:
 

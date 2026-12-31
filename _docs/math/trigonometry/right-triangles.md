@@ -1,7 +1,7 @@
 ---
 title: "Right Triangles"
 description: "Sine, cosine and tangent as the three ratios that belong to an angle of a right triangle. You learn to pick the ratio that links what you know to what you want, to find a height or a distance that no tape can reach, to go back from a ratio to the angle, and to say how far a small error in the angle spoils the answer."
-level: Beginner
+level: Intermediate
 time: 130 min
 math: true
 prereqs:
@@ -63,13 +63,13 @@ The names depend on the angle you chose. Seen from the other small angle, opposi
 
 Three sides give three useful ratios, and each has a name.
 
-$$\sin\theta = \frac{\text{opposite}}{\text{hypotenuse}} \qquad \cos\theta = \frac{\text{adjacent}}{\text{hypotenuse}} \qquad \tan\theta = \frac{\text{opposite}}{\text{adjacent}}$$
+$$\begin{aligned} &\sin\theta = \frac{\text{opposite}}{\text{hypotenuse}} \\[4pt] &\cos\theta = \frac{\text{adjacent}}{\text{hypotenuse}} \\[4pt] &\tan\theta = \frac{\text{opposite}}{\text{adjacent}} \end{aligned}$$
 
 They are read **sine**, **cosine** and **tangent**. Each is a function in the sense of Stage 3: an angle goes in, a number comes out. The brackets around the input are usually left out, so $$\sin\theta$$ means $$\sin(\theta)$$.
 
 Take the triangle with the sides 3, 4 and 5. It is a right triangle, because $$3^2 + 4^2 = 5^2$$. For the angle across from the side 3:
 
-$$\sin\theta = \frac{3}{5} = 0.6 \qquad \cos\theta = \frac{4}{5} = 0.8 \qquad \tan\theta = \frac{3}{4} = 0.75$$
+$$\begin{aligned} &\sin\theta = \frac{3}{5} = 0.6 \\[4pt] &\cos\theta = \frac{4}{5} = 0.8 \\[4pt] &\tan\theta = \frac{3}{4} = 0.75 \end{aligned}$$
 
 The number that the opening found by drawing, 0.754, is the tangent of 37°: height by base, opposite by adjacent.
 
@@ -91,7 +91,7 @@ Each definition is an equation with three quantities: two sides and the angle. K
 
 The tree: the angle is 37°, the adjacent side is 25.0 m, and the opposite side is wanted. The ratio that links opposite and adjacent is the tangent.
 
-$$\tan 37^\circ = \frac{h}{25.0} \qquad\text{so}\qquad h = 25.0 \cdot \tan 37^\circ = 25.0 \cdot 0.7536 = 18.84 \text{ m}$$
+$$\begin{aligned} &\tan 37^\circ = \frac{h}{25.0} \\[4pt] &\text{so}\quad h = 25.0 \cdot \tan 37^\circ = 25.0 \cdot 0.7536 \\[4pt] &\quad = 18.84 \text{ m} \end{aligned}$$
 
 With the eye height the tree is $$18.84 + 1.6 = 20.4$$ m tall, as in the drawing, and the next tree takes one line more.
 
@@ -105,7 +105,7 @@ The choice of the ratio is the only decision. Ask which two sides are in play, t
 
 There is a second way to read sine and cosine, and it is the one that stays useful for the rest of the track. Walk 100 m up a straight path that rises at 10°. The path is the hypotenuse.
 
-$$\text{up: } 100 \cdot \sin 10^\circ = 17.4 \text{ m} \qquad\qquad \text{forward: } 100 \cdot \cos 10^\circ = 98.5 \text{ m}$$
+$$\begin{aligned} &\text{up: } 100 \cdot \sin 10^\circ = 17.4 \text{ m} \\[4pt] &\text{forward: } 100 \cdot \cos 10^\circ = 98.5 \text{ m} \end{aligned}$$
 
 The sine is the share of a slanted length that goes across the direction you measure the angle from. The cosine is the share that goes along it. A slanted length times the cosine gives its shadow on the ground when the light comes from straight above.
 
@@ -187,7 +187,7 @@ $$\frac{k\,a}{k\,b} = \frac{a}{b}$$
 
 **Sine and cosine are tied together.** Call the sides opposite, adjacent and hypotenuse o, a and h. Pythagoras' theorem says $$o^2 + a^2 = h^2$$. Divide by h²:
 
-$$\left(\frac{o}{h}\right)^2 + \left(\frac{a}{h}\right)^2 = 1 \qquad\text{so}\qquad (\sin\theta)^2 + (\cos\theta)^2 = 1$$
+$$\begin{aligned} &\left(\frac{o}{h}\right)^2 + \left(\frac{a}{h}\right)^2 = 1 \\[4pt] &\text{so}\quad (\sin\theta)^2 + (\cos\theta)^2 = 1 \end{aligned}$$
 
 Know one of the two, and the other follows without the angle. The squares are usually written $$\sin^2\theta$$ and $$\cos^2\theta$$.
 
@@ -217,7 +217,7 @@ Most runways are approached on a straight path that slopes down at 3°. An aircr
 
 $$h = 8{,}000 \cdot \tan 3^\circ = 8{,}000 \cdot 0.05241 = 419 \text{ m}$$
 
-$$\cos 3^\circ = \frac{8{,}000}{p} \qquad\text{so}\qquad p = \frac{8{,}000}{\cos 3^\circ} = \frac{8{,}000}{0.99863} = 8{,}011 \text{ m}$$
+$$\begin{aligned} &\cos 3^\circ = \frac{8{,}000}{p} \\[4pt] &\text{so}\quad p = \frac{8{,}000}{\cos 3^\circ} = \frac{8{,}000}{0.99863} = 8{,}011 \text{ m} \end{aligned}$$
 
 **Close.** Three checks.
 
@@ -275,11 +275,11 @@ $$\tan 32^\circ = \frac{h}{x} \qquad\qquad \tan 24^\circ = \frac{h}{x + 50}$$
 
 Solve each for its distance.
 
-$$x = \frac{h}{\tan 32^\circ} = 1.6003\,h \qquad\qquad x + 50 = \frac{h}{\tan 24^\circ} = 2.2460\,h$$
+$$\begin{aligned} &x = \frac{h}{\tan 32^\circ} = 1.6003\,h \\[4pt] &x + 50 = \frac{h}{\tan 24^\circ} = 2.2460\,h \end{aligned}$$
 
 Subtract the first from the second. The unknown x drops out.
 
-$$50 = (2.2460 - 1.6003)\,h = 0.6457\,h \qquad\text{so}\qquad h = \frac{50}{0.6457} = 77.4 \text{ m}$$
+$$\begin{aligned} &50 = (2.2460 - 1.6003)\,h = 0.6457\,h \\[4pt] &\text{so}\quad h = \frac{50}{0.6457} = 77.4 \text{ m} \end{aligned}$$
 
 Then $$x = 1.6003 \cdot 77.4 = 123.9$$ m. The mast is $$77.4 + 1.5 = 78.9$$ m tall.
 
@@ -329,7 +329,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (b) For this angle the opposite side is 8 and the adjacent side is 15.
 
-$$\sin\theta = \frac{8}{17} = 0.471 \qquad \cos\theta = \frac{15}{17} = 0.882 \qquad \tan\theta = \frac{8}{15} = 0.533$$
+$$\begin{aligned} &\sin\theta = \frac{8}{17} = 0.471 \\[4pt] &\cos\theta = \frac{15}{17} = 0.882 \\[4pt] &\tan\theta = \frac{8}{15} = 0.533 \end{aligned}$$
 
 (c) $$\theta = \tan^{-1}(0.533) = 28.1^\circ$$. The other angle is $$90^\circ - 28.1^\circ = 61.9^\circ$$.
 
@@ -551,7 +551,7 @@ With $$R = 6{,}371{,}000$$ m and $$h = 30$$ m: $$d = \sqrt{382{,}260{,}900} = 19
 
 (c) The angle at the centre of the Earth, between the two radii to the eye and to the touching point, has the cosine $$\tfrac{R}{R + h}$$. The line of sight has turned down from the level by the same angle, because the level line and the line of sight are at right angles to those two radii.
 
-$$\cos\theta = \frac{6{,}371{,}000}{6{,}371{,}030} = 0.9999953 \qquad\text{so}\qquad \theta = 0.176^\circ$$
+$$\begin{aligned} &\cos\theta = \frac{6{,}371{,}000}{6{,}371{,}030} = 0.9999953 \\[4pt] &\text{so}\quad \theta = 0.176^\circ \end{aligned}$$
 
 That is about 10.5 minutes of arc.
 
@@ -596,7 +596,7 @@ That is about 10.5 minutes of arc.
 
 (a) From problem 11(c): $$\cos\theta = \tfrac{R}{R + h}$$. Multiply by $$R + h$$ and collect the terms with R.
 
-$$R\,\cos\theta + h\,\cos\theta = R \qquad\text{so}\qquad h\,\cos\theta = R\,(1 - \cos\theta)$$
+$$\begin{aligned} &R\,\cos\theta + h\,\cos\theta = R \\[4pt] &\text{so}\quad h\,\cos\theta = R\,(1 - \cos\theta) \end{aligned}$$
 
 Divide by $$1 - \cos\theta$$.
 
@@ -655,7 +655,7 @@ That lies between 18 and 20. Aristarchus had no table of cosines. He trapped the
 
 His geometry was right, and his result was wrong by a factor of 20. The Sun is about 149.6 million km away and the Moon 384,400 km, a ratio of 389. Run the triangle backwards to see what angle that needs:
 
-$$\cos\theta = \frac{384{,}400}{149{,}600{,}000} = 0.00257 \qquad\text{so}\qquad \theta = 89.85^\circ$$
+$$\begin{aligned} &\cos\theta = \frac{384{,}400}{149{,}600{,}000} = 0.00257 \\[4pt] &\text{so}\quad \theta = 89.85^\circ \end{aligned}$$
 
 The true angle is 89.85°, and he took 87°. An error of under 3° in the angle became a factor of 20 in the distance. Step 8 saw this coming: near 90° these ratios run away, and the answer follows every small error of the angle.
 

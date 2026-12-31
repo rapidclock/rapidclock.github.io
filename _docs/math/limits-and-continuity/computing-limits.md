@@ -1,7 +1,7 @@
 ---
 title: "Computing Limits"
 description: "A table can suggest a limit. Algebra can find it exactly and say why. You learn the limit laws and the conditions under which they may be used, how to remove a zero over a zero by factoring, by multiplying with the partner of a root and by a common denominator, how to trap a function between two walls, and why the sine of x divided by x goes to 1. On the way you repair Einstein's formula for the energy of motion, which a computer gets wrong by 2% for an ordinary car, and you watch four products of something huge and something tiny in one blow of a hammer come out as 0, 2, 4 and without bound. The paper is the text on computer arithmetic that every programmer is told to read."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -69,7 +69,7 @@ The other building blocks of Stages 3 to 6 behave in the same way. For a root, a
 
 So the first move with every limit is to put the number in.
 
-$$\lim_{x \to 2} \frac{x^2 + 1}{x - 5} = \frac{5}{-3} = -\frac53 \qquad\qquad \lim_{x \to 0} \sqrt{9 + x}\,\cos x = 3 \cdot 1 = 3$$
+$$\begin{aligned} &\lim_{x \to 2} \frac{x^2 + 1}{x - 5} = \frac{5}{-3} = -\frac53 \\[4pt] &\lim_{x \to 0} \sqrt{9 + x}\,\cos x = 3 \cdot 1 = 3 \end{aligned}$$
 
 If a number comes out and no law was used against its condition, you are done. The rest of this lesson is about the cases in which this first move fails.
 
@@ -85,7 +85,7 @@ Now use the fact that made the first step look doubtful. The limit never looks a
 
 Factoring finds it. The top is $$(x - 3)(x + 2)$$ and the bottom is $$(x - 3)(x + 3)$$. For every x other than 3 the common factor may be cancelled:
 
-$$\frac{x^2 - x - 6}{x^2 - 9} = \frac{(x - 3)(x + 2)}{(x - 3)(x + 3)} = \frac{x + 2}{x + 3} \qquad \text{for } x \ne 3$$
+$$\begin{aligned} &\frac{x^2 - x - 6}{x^2 - 9} = \frac{(x - 3)(x + 2)}{(x - 3)(x + 3)} = \frac{x + 2}{x + 3} \\[4pt] &\text{for } x \ne 3 \end{aligned}$$
 
 The function on the right has the value $$\tfrac56$$ at 3, and by Step 1 its limit there is $$\tfrac56$$. The function on the left agrees with it everywhere near 3 except at 3. So its limit is the same:
 
@@ -115,7 +115,7 @@ At u = 0 the expression reads $$\tfrac{0}{0}$$, and there is no polynomial to fa
 
 First write the bracket as one fraction. Then multiply its top and its bottom by the partner of the top, $$1 + \sqrt{1 - u}$$:
 
-$$\begin{aligned} \frac{1}{\sqrt{1 - u}} - 1 &= \frac{1 - \sqrt{1 - u}}{\sqrt{1 - u}} \\[4pt] &= \frac{1 - (1 - u)}{\sqrt{1 - u}\,\left(1 + \sqrt{1 - u}\right)} = \frac{u}{\sqrt{1 - u}\,\left(1 + \sqrt{1 - u}\right)} \end{aligned}$$
+$$\begin{aligned} \frac{1}{\sqrt{1 - u}} - 1 &= \frac{1 - \sqrt{1 - u}}{\sqrt{1 - u}} \\[4pt] &= \frac{1 - (1 - u)}{\sqrt{1 - u}\,\left(1 + \sqrt{1 - u}\right)} \\[4pt] &= \frac{u}{\sqrt{1 - u}\,\left(1 + \sqrt{1 - u}\right)} \end{aligned}$$
 
 The top has become u, the very thing that stands below the line in the quotient. Cancel it, for u ≠ 0:
 
@@ -305,7 +305,7 @@ in cubic centimetres for each centimetre of thickness. One row as a check, with 
 
 For the layer of 0.005 cm the rule gives $$113.10 \cdot 0.005 = 0.5655$$ cubic centimetres. The exact volume uses the bracket at r = 3.005, which is $$9.030025 + 9.015 + 9 = 27.045025$$:
 
-$$4.18879 \cdot 27.045025 \cdot 0.005 = 0.5664 \text{ cubic centimetres}$$
+$$\begin{aligned} &4.18879 \cdot 27.045025 \cdot 0.005 \\[4pt] &\quad = 0.5664 \text{ cubic centimetres} \end{aligned}$$
 
 The rule is short by one part in 600. Either way the zinc on one knob weighs 4.04 g. You can see from the bracket how good the rule is in general: $$r^2 + 3r + 9$$ stands where the rule has 27, and for a radius of $$3 + t$$ it is larger by about 9t. So the rule is short by about the fraction $$\tfrac{t}{3}$$, the thickness divided by the radius.
 
@@ -617,7 +617,7 @@ Here $$g_0 = 9.81$$ newtons is the pull on the ground, and R = 6,371,000 m is th
 
 (a) Common denominator:
 
-$$g(h) - g_0 = g_0 \cdot \frac{R^2 - (R + h)^2}{(R + h)^2} = -g_0 \cdot \frac{h\,(2R + h)}{(R + h)^2}$$
+$$\begin{aligned} g(h) - g_0 &= g_0 \cdot \frac{R^2 - (R + h)^2}{(R + h)^2} \\[4pt] &= -g_0 \cdot \frac{h\,(2R + h)}{(R + h)^2} \end{aligned}$$
 
 because $$(R + h)^2 - R^2 = 2Rh + h^2$$. Divide by h, for h ≠ 0:
 
@@ -732,7 +732,7 @@ $$A = D\,(k_e + \delta)\,e^{-k_e t} \cdot \frac{1 - e^{-\delta t}}{\delta}$$
 
 In the last fraction put $$u = -\delta t$$. Then $$\delta = -\tfrac{u}{t}$$, and the fraction is $$t \cdot \tfrac{e^u - 1}{u}$$. As δ goes to 0, u goes to 0 and is not 0, so the fraction goes to t. The other factors go to $$D\,k_e\,e^{-k_e t}$$. So
 
-$$\lim_{k_a \to k_e} A = D\,k_e\,t\,e^{-k_e t} = 100 \cdot 0.2 \cdot 3 \cdot 0.548812 = 32.93 \text{ mg}$$
+$$\begin{aligned} \lim_{k_a \to k_e} A &= D\,k_e\,t\,e^{-k_e t} \\[4pt] &= 100 \cdot 0.2 \cdot 3 \cdot 0.548812 \\[4pt] &= 32.93 \text{ mg} \end{aligned}$$
 
 (c) For equal rates the program should use the formula $$D\,k\,t\,e^{-kt}$$. It should do so for nearly equal rates as well. With $$k_a = 0.2001$$ the eight-digit machine finds the bracket $$0.54881164 - 0.54864702 = 0.00016462$$, which has five digits, and then $$100 \cdot \tfrac{0.2001}{0.0001} \cdot 0.00016462 = 32.9405$$. The true amount is 32.9402. Three of the eight digits were lost, and the nearer the two rates are, the more are lost.
 
@@ -796,7 +796,7 @@ The largest φ that any direction offers belongs to sin θ = 1 and is $$2\pi \cd
 
 (b) Part (a) shows the pattern. In general,
 
-$$x^n - a^n = (x - a)\left(x^{n-1} + x^{n-2}a + x^{n-3}a^2 + \dots + a^{n-1}\right)$$
+$$\begin{aligned} &x^n - a^n = (x - a) \\[4pt] &\quad \cdot \left(x^{n-1} + x^{n-2}a + x^{n-3}a^2 + \dots + a^{n-1}\right) \end{aligned}$$
 
 Multiply out to see it: x times the long bracket gives $$x^n + x^{n-1}a + \dots + x\,a^{n-1}$$, and −a times it gives $$-x^{n-1}a - \dots - a^n$$. All the terms between the first and the last cancel in pairs. This is the geometric sum formula of lesson 5.2 with the ratio $$\tfrac{a}{x}$$, cleared of fractions.
 
@@ -810,7 +810,7 @@ The limit is $$-\tfrac{1}{a^2}$$. The pattern says $$(-1) \cdot a^{-2}$$, which 
 
 For n = ½, multiply by the partner:
 
-$$\frac{\sqrt{x} - \sqrt{a}}{x - a} = \frac{x - a}{(x - a)\left(\sqrt{x} + \sqrt{a}\right)} = \frac{1}{\sqrt{x} + \sqrt{a}} \qquad \text{for } x \ne a$$
+$$\begin{aligned} &\frac{\sqrt{x} - \sqrt{a}}{x - a} = \frac{x - a}{(x - a)\left(\sqrt{x} + \sqrt{a}\right)} \\[4pt] &\quad = \frac{1}{\sqrt{x} + \sqrt{a}} \\[4pt] &\text{for } x \ne a \end{aligned}$$
 
 The limit is $$\tfrac{1}{2\sqrt{a}}$$. The pattern says $$\tfrac12\,a^{-1/2}$$, which is the same.
 
@@ -927,11 +927,11 @@ And the cure:
 
 The paper shows it on the quadratic formula, its formula (4):
 
-$$r_1 = \frac{-b + \sqrt{b^2 - 4ac}}{2a} \qquad\qquad r_2 = \frac{-b - \sqrt{b^2 - 4ac}}{2a}$$
+$$\begin{aligned} &r_1 = \frac{-b + \sqrt{b^2 - 4ac}}{2a} \\[4pt] &r_2 = \frac{-b - \sqrt{b^2 - 4ac}}{2a} \end{aligned}$$
 
 When b² is much larger than ac, the root is nearly the size of b, and for a positive b the top of r₁ is a difference of two nearly equal numbers. The paper's advice is to "multiply the numerator and denominator of r₁ by" the partner $$-b - \sqrt{b^2 - 4ac}$$, and likewise for r₂, to obtain its formula (5):
 
-$$r_1 = \frac{2c}{-b - \sqrt{b^2 - 4ac}} \qquad\qquad r_2 = \frac{2c}{-b + \sqrt{b^2 - 4ac}}$$
+$$\begin{aligned} &r_1 = \frac{2c}{-b - \sqrt{b^2 - 4ac}} \\[4pt] &r_2 = \frac{2c}{-b + \sqrt{b^2 - 4ac}} \end{aligned}$$
 
 That is Step 3 of this lesson.
 

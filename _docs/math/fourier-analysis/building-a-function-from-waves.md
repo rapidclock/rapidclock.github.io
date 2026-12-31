@@ -1,7 +1,7 @@
 ---
 title: "Building a Function from Waves"
 description: "Two boxes turn the 12 volts of a camper van into 230 volts. Both boil the kettle equally fast, but on the cheap one the fridge hums and its motor gets warm. The reason is that a box-shaped voltage is secretly a sum of waves, and a motor can use only one of them. In this lesson you build shapes out of plain waves by adding them up by hand. You learn what the number in front of each wave says, which waves a shape forbids, what a jump costs and why a horn stays beside it. Then you design a better box, find out where a hum comes from, see why a loud song gets louder when something is taken out of it, and learn why a small phone can play a deep bass. In the paper a great physicist corrects a careless error in public."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

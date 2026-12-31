@@ -1,7 +1,7 @@
 ---
 title: "Public-Key Cryptography by Hand"
 description: "Two people who have never met agree on a secret number over a radio, while the whole coast listens. You learn how that is possible, and you do it by hand. The idea is a road that is easy to walk in one direction and hopeless in the other. On it you build a lock that anyone can close and only one can open, and a signature that anyone can test and only one can write. Then you read secret letters for a newspaper, deal cards by telephone, open a ballot box that nobody has broken into, and find the keys that thousands of machines gave away because their random numbers were bad."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:
@@ -188,7 +188,7 @@ So p + q = n + 1 − φ(n). Now the sum and the product of the two primes are kn
 
 $$x^2 - (p+q)\,x + n = 0$$
 
-This is the quadratic from [lesson 1.9](/math/algebra-refresher/quadratics/). For n = 55 and φ = 40 the sum is 16, and x² − 16x + 55 = 0 has the roots 5 and 11.
+This is the quadratic from [lesson 1.8](/math/algebra-refresher/quadratics/). For n = 55 and φ = 40 the sum is 16, and x² − 16x + 55 = 0 has the roots 5 and 11.
 
 **How long the two roads are.** Forward: an exponent with L binary digits takes L squarings and at most L multiplications. L is about $$\log_2$$ of the exponent ([lesson 4.3](/math/exponentials-and-logarithms/logarithms/)), and each decimal digit is worth $$\log_2 10 = 3.32$$ binary ones. So 617 digits make about 2,050 squarings.
 

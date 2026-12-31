@@ -2,7 +2,7 @@
 title: "Stage 15 Mixed Practice"
 description: "Twenty-four problems from the whole stage on differential equations, in no order and without labels, each with a complete solution. A bottle of milk forgotten on the table, a road like a washboard, a wood with two kinds of squirrels, a ham in salt, a cable that answers when you strike it, two armies in a game, the salt of the sea and a ruler that clicks. Nobody says which method solves the equation. You practise the look that comes first, and you often find that you need no solution at all."
 kind: practice
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

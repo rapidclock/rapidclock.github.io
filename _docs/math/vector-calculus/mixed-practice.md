@@ -2,7 +2,7 @@
 title: "Stage 16 Mixed Practice"
 description: "Twenty-four problems from the whole stage on vector calculus, in no order and without labels, each with a complete solution. The start of a marathon, a vacuum cleaner that cannot suck out a candle, a cow under a tree in a thunderstorm, a glacier that gives a rucksack back, a tent roof without puddles, a leak that a plane finds, a cave under a building plot and a lake that breathes. Nobody says whether to count along or across. You practise the look that comes first, and you often find that you need no integral at all."
 kind: practice
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

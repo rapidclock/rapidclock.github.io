@@ -49,7 +49,7 @@ In words: **the logarithm of a product is the sum of the logarithms.** The expon
 
 A table of powers of 2 only multiplies powers of 2. But every positive number is some power of 10, with an exponent that need not be whole, and that is what Napier's successors tabulated. To multiply 4 by 5 with base 10:
 
-$$\log_{10} 4 + \log_{10} 5 \approx 0.602 + 0.699 = 1.301 \qquad\text{and}\qquad 10^{1.301} \approx 20$$
+$$\begin{aligned} &\log_{10} 4 + \log_{10} 5 \approx 0.602 + 0.699 = 1.301 \\[4pt] &\text{and}\quad 10^{1.301} \approx 20 \end{aligned}$$
 
 The slide rule does this with two rulers. Each is marked so that the number y sits at the distance $$\log_{10} y$$ from the left end. Laying two lengths end to end adds them, and adding logarithms multiplies the numbers.
 
@@ -79,7 +79,7 @@ In words: **an exponent inside a logarithm comes out as a factor in front.** Roo
 
 This law is the reason why logarithms solve equations with an unknown exponent. In $$b^x = y$$, take the logarithm of both sides, to any base. The x comes down.
 
-$$\ln\left(b^x\right) = \ln y \qquad\text{so}\qquad x \cdot \ln b = \ln y \qquad\text{so}\qquad x = \frac{\ln y}{\ln b}$$
+$$\begin{aligned} &\ln\left(b^x\right) = \ln y \\[4pt] &\text{so}\quad x \cdot \ln b = \ln y \\[4pt] &\text{so}\quad x = \frac{\ln y}{\ln b} \end{aligned}$$
 
 That is the recipe of the last lesson, now in three short steps. "Take the logarithm of both sides" is allowed for the same reason as "add 3 to both sides": equal positive numbers have equal logarithms.
 
@@ -133,7 +133,7 @@ Expanding shows what each quantity contributes. A formula in which things are mu
 
 **Condensing** goes the other way, and collects a sum of logarithms into a single one. Factors in front go back up as exponents first.
 
-$$2 \log_{10} x - 3 \log_{10} y + 1 = \log_{10} x^2 - \log_{10} y^3 + \log_{10} 10 = \log_{10} \frac{10\,x^2}{y^3}$$
+$$\begin{aligned} &2 \log_{10} x - 3 \log_{10} y + 1 \\[4pt] &\quad = \log_{10} x^2 - \log_{10} y^3 + \log_{10} 10 \\[4pt] &\quad = \log_{10} \frac{10\,x^2}{y^3} \end{aligned}$$
 
 Notice the 1. A plain number can always be written as a logarithm: $$1 = \log_{10} 10$$, $$2 = \log_{10} 100$$, and with the natural logarithm $$1 = \ln e$$. Condensing is the first move when an equation has several logarithms in it, and the next lesson relies on it.
 
@@ -216,7 +216,7 @@ Each law for logarithms is one rule for powers in disguise.
 
 **Change of base.** Let $$x = \log_b y$$, so $$b^x = y$$. Take the logarithm to the base c of both sides and use the power law.
 
-$$\log_c\left(b^x\right) = \log_c y \qquad\text{so}\qquad x \cdot \log_c b = \log_c y \qquad\text{so}\qquad x = \frac{\log_c y}{\log_c b}$$
+$$\begin{aligned} &\log_c\left(b^x\right) = \log_c y \\[4pt] &\text{so}\quad x \cdot \log_c b = \log_c y \\[4pt] &\text{so}\quad x = \frac{\log_c y}{\log_c b} \end{aligned}$$
 
 **Why the mean of the logarithms is the logarithm of the geometric mean.** By the product law the sum of the logarithms is $$\ln(x_1 x_2 \cdots x_n)$$. By the power law, dividing by n is the same as raising the product to the power $$\tfrac{1}{n}$$.
 
@@ -514,7 +514,7 @@ With logarithms: $$\ln 1.30 \approx 0.2624$$, $$\ln 0.80 \approx -0.2231$$, $$\l
 
 **10.** Find the mistakes. A student's notes contain these two lines.
 
-$$\log_{10}(1{,}000 + 100) = \log_{10} 1{,}000 + \log_{10} 100 = 3 + 2 = 5$$
+$$\begin{aligned} \log_{10}(1{,}000 + 100) &= \log_{10} 1{,}000 \\[4pt] &\quad {} + \log_{10} 100 \\[4pt] &= 3 + 2 \\[4pt] &= 5 \end{aligned}$$
 
 $$\frac{\log_2 12}{\log_2 4} = \log_2 \frac{12}{4} = \log_2 3 \approx 1.585$$
 
@@ -582,7 +582,7 @@ The $$\ln b$$ cancels.
 
 (b) $$\tfrac{q}{p}$$ has the logarithm $$\ln q - \ln p = -1$$, so $$\tfrac{q}{p} = e^{-1} \approx 0.3679$$. By (a):
 
-$$\ln(p + q) = \ln p + \ln\left(1 + e^{-1}\right) = -1{,}000 + \ln 1.3679$$
+$$\begin{aligned} \ln(p + q) &= \ln p + \ln\left(1 + e^{-1}\right) \\[4pt] &= -1{,}000 + \ln 1.3679 \end{aligned}$$
 
 Since $$\ln 1.3679 \approx 0.3133$$, this is −999.687.
 

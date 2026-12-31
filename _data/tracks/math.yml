@@ -3,6 +3,9 @@
 id: math
 title: Mathematics
 root: /math/
+# Lessons are counted by stage (lesson 14.11); see _plugins/lesson_numbers.rb.
+numbering:
+  skip: [self-test, mixed-practice, paper-lab]
 columns:
   - { id: algebra-refresher, title: "1 Algebra Refresher" }
   - { id: reading-and-reasoning, title: "2 Reading and Reasoning" }

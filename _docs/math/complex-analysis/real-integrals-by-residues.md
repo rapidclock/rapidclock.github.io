@@ -1,7 +1,7 @@
 ---
 title: "Real Integrals by Residues"
 description: "After a hard landing a petrol gauge shows too much. Has a tube moved inside the tank, and how far? The answer hangs on an integral with a cosine in the denominator, and on the real line it takes a page and a trap. In the plane it takes three lines. You learn to turn a round trip into a ring, to put a lid on an endless road, to walk round a nail that stands in the way, and to go there and back along a seam. On the way you prove at last that the integral of sin x/x is π/2. Then you find the best damper for a cello in a van, you see where a rail lifts off the ground, and you measure light behind a slit. The paper is by a mathematician who gave marks to seven proofs of one and the same formula."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:
@@ -67,7 +67,7 @@ $$M = \text{the tag} = \frac1{0.8} = 1.25$$
 
 **That is the 25 per cent.** The tube has moved by 0.6 millimetres. Lumi's mechanic now has a good reason to open the tank.
 
-For any other e nothing changes but the numbers. The bracket is z² + (2/e)z + 1. The product of its two zeros is 1 (lesson 1.9), so if one of them is a, the other is 1/a: *exactly one of them is inside the ring.* The solution formula says that they are 2√(1 − e²)/e apart, and the tag is
+For any other e nothing changes but the numbers. The bracket is z² + (2/e)z + 1. The product of its two zeros is 1 (lesson 1.8), so if one of them is a, the other is 1/a: *exactly one of them is inside the ring.* The solution formula says that they are 2√(1 − e²)/e apart, and the tag is
 
 $$\frac{1}{\frac e2\cdot\frac2e\sqrt{1-e^2}}$$
 
@@ -288,7 +288,7 @@ $$H = \frac{k+ic\omega}{D(\omega)},\quad D(\omega) = k-m\omega^2+ic\omega$$
 
 $$\lvert H\rvert^2 = \frac{k^2+c^2\omega^2}{D(\omega)\,D(-\omega)}$$
 
-*The nails.* Now let ω be any number z in the plane. D has two zeros, a and b. We do not need them one by one. Sum and product are enough (lesson 1.9):
+*The nails.* Now let ω be any number z in the plane. D has two zeros, a and b. We do not need them one by one. Sum and product are enough (lesson 1.8):
 
 $$a+b = \frac{ic}m \qquad ab = -\frac km$$
 

@@ -112,7 +112,7 @@ Our way of writing numbers is built on powers of ten, so they are the easiest po
 
 **Scientific notation** writes a number as a front number that is at least 1 and less than 10, times a power of ten.
 
-$$439{,}804{,}651{,}110.4 \approx 4.4 \times 10^{11} \qquad 0.000\,72 = 7.2 \times 10^{-4}$$
+$$\begin{aligned} &439{,}804{,}651{,}110.4 \approx 4.4 \times 10^{11} \\[4pt] &0.000\,72 = 7.2 \times 10^{-4} \end{aligned}$$
 
 The first one is also rounded, which is why it has the sign ≈. The notation itself loses nothing: you decide how many digits of the front number you keep.
 
@@ -201,7 +201,7 @@ Metres divided by metres per second leaves seconds: $$\text{m} \div \frac{\text{
 
 Divide the front numbers, subtract the exponents:
 
-$$\frac{1.50 \times 10^{11}}{3.00 \times 10^{8}} = 0.50 \times 10^{11-8} = 0.50 \times 10^3 = 5.0 \times 10^2 \text{ s}$$
+$$\begin{aligned} \frac{1.50 \times 10^{11}}{3.00 \times 10^{8}} &= 0.50 \times 10^{11-8} \\[4pt] &= 0.50 \times 10^3 \\[4pt] &= 5.0 \times 10^2 \text{ s} \end{aligned}$$
 
 </details>
 
@@ -373,7 +373,7 @@ Exactly: $$2^{10} = 1{,}024$$, $$2^{20} = 1{,}048{,}576$$, and times 16 is 16,77
 
 **Work.** 1.5 cm is $$1.5 \times 10^{-2}$$ m.
 
-$$\frac{1.5 \times 10^{-2}}{7.5 \times 10^{-6}} = 0.2 \times 10^{-2-(-6)} = 0.2 \times 10^4 = 2 \times 10^3$$
+$$\begin{aligned} \frac{1.5 \times 10^{-2}}{7.5 \times 10^{-6}} &= 0.2 \times 10^{-2-(-6)} \\[4pt] &= 0.2 \times 10^4 \\[4pt] &= 2 \times 10^3 \end{aligned}$$
 
 **Check.** Multiply back: $$2{,}000 \times 7.5 \times 10^{-6} = 15{,}000 \times 10^{-6} = 1.5 \times 10^{-2}$$ m.
 

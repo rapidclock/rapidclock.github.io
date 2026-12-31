@@ -1,7 +1,7 @@
 ---
 title: "Hyperbolic Functions"
 description: "A string of lights is only one metre longer than the gap between two houses, and it hangs down almost three metres. The curve it makes is the hyperbolic cosine, half the sum of a growing and a decaying exponential. This lesson builds cosh, sinh and tanh from e to the x, finds their identities with one line of algebra, and shows that they are the old sine and cosine of an imaginary angle. With them you cut the string to the right length, keep a pan handle cool, see why power lines touch trees on hot days, time a falling shuttlecock, and measure distances in the curved space of a machine learning paper."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -105,7 +105,7 @@ So tanh describes many things that start evenly and then run into a limit (not a
 
 Go a small step h to the right. For a small h, $$e^h \approx 1 + h$$ (lesson 4.2). So $$e^x$$ grows by $$he^x$$, and $$e^{-x}$$ shrinks by $$he^{-x}$$:
 
-$$\cosh(x + h) \approx \frac{e^x + e^{-x}}{2} + h\,\frac{e^x - e^{-x}}{2} = \cosh x + h\sinh x$$
+$$\begin{aligned} \cosh(x + h) &\approx \frac{e^x + e^{-x}}{2} + h\,\frac{e^x - e^{-x}}{2} \\[4pt] &= \cosh x + h\sinh x \end{aligned}$$
 
 In the same way
 
@@ -125,7 +125,7 @@ The riddle is solved. The steepness is sinh x, and the length is sinh x. They ar
 
 For any other a, enlarge the picture by the factor a. Steepness does not change when a picture is enlarged. Lengths are multiplied by a. So the hanging string is
 
-$$y = a\cosh\frac xa, \qquad \text{length from the lowest point} = a\sinh\frac xa$$
+$$\begin{aligned} &y = a\cosh\frac xa, \\[4pt] &\text{length from the lowest point} = a\sinh\frac xa \end{aligned}$$
 
 Here y is not counted from the street but from a level that is a below the lowest point. The curve is called a **catenary**, from the Latin word for chain.
 
@@ -147,7 +147,7 @@ For a first guess use $$\sinh u \approx u + \tfrac{u^3}{6}$$. Then $$1 + \tfrac{
 
 So u = 0.5437 and $$a = \tfrac{10}{0.5437} = 18.39$$ metres. The string hangs down by
 
-$$a\cosh u - a = 18.39 \cdot (\cosh 0.5437 - 1) = 18.39 \cdot 0.1515 = 2.79 \text{ metres}$$
+$$\begin{aligned} a\cosh u - a &= 18.39 \cdot (\cosh 0.5437 - 1) \\[4pt] &= 18.39 \cdot 0.1515 \\[4pt] &= 2.79 \text{ metres} \end{aligned}$$
 
 The lowest lamp is 3.71 metres above the street. The lorry hits it.
 
@@ -224,7 +224,7 @@ Half the sum of the lines is E, and half the difference is O. So there is no cho
 
 **A shortcut without tables.** Let S be half the length of the string and f its depth. At the hook, $$y = a + f$$. By Step 3, multiplied by $$a^2$$, height and length on the curve always satisfy $$y^2 - s^2 = a^2$$. So
 
-$$(a + f)^2 = a^2 + S^2, \qquad\text{which gives}\qquad a = \frac{S^2 - f^2}{2f}$$
+$$\begin{aligned} &(a + f)^2 = a^2 + S^2, \\[4pt] &\text{which gives}\quad a = \frac{S^2 - f^2}{2f} \end{aligned}$$
 
 If you can measure the length and the depth, you get a with one division, and then the width of the gap: $$2a\,\text{arsinh}\tfrac Sa$$.
 
@@ -260,7 +260,7 @@ At the end cosh 0 = 1, so T = 88.4. The end of the iron handle has $$20 + 88 = 1
 
 For the second question set C = 25, because 45 °C are 25 above the room:
 
-$$\begin{aligned} \cosh mL &= \frac{160}{25} = 6.4 \\[4pt] mL &= \text{arcosh}\,6.4 = \ln\left(6.4 + \sqrt{6.4^2 - 1}\right) = 2.543 \end{aligned}$$
+$$\begin{aligned} \cosh mL &= \frac{160}{25} = 6.4 \\[4pt] mL &= \text{arcosh}\,6.4 \\[4pt] &= \ln\left(6.4 + \sqrt{6.4^2 - 1}\right) \\[4pt] &= 2.543 \end{aligned}$$
 
 That is $$L = \tfrac{2.543}{6} = 0.42$$ m for iron and $$\tfrac{2.543}{11} = 0.23$$ m for steel. Now you know why iron pans come with a cloth, and why steel handles can be bare.
 
@@ -280,7 +280,7 @@ Two pylons stand 300 metres apart. The cable is fixed to both at a height of 24 
 
 **Work.**
 
-$$\begin{aligned} \text{depth} &= 1000\,(\cosh 0.15 - 1) = 1000\left(\tfrac{0.15^2}{2} + \tfrac{0.15^4}{24}\right) = 11.27 \text{ m} \\[4pt] \text{length} &= 2 \cdot 1000\,\sinh 0.15 = 2000 \cdot 0.1505631 = 301.126 \text{ m} \end{aligned}$$
+$$\begin{aligned} \text{depth} &= 1000\,(\cosh 0.15 - 1) \\[4pt] &= 1000\left(\tfrac{0.15^2}{2} + \tfrac{0.15^4}{24}\right) = 11.27 \text{ m} \\[4pt] \text{length} &= 2 \cdot 1000\,\sinh 0.15 \\[4pt] &= 2000 \cdot 0.1505631 = 301.126 \text{ m} \end{aligned}$$
 
 The lowest point is $$24 - 11.27 = 12.73$$ metres above the ground. That is more than a metre above the trees.
 
@@ -293,7 +293,7 @@ The cable grows by $$301.126 \cdot 50 \cdot 0.000019 = 0.286$$ metres, about the
 
 As in Step 6, $$\tfrac{\sinh u}{u} = \tfrac{301.412}{300} = 1.004707$$. For small u the left side is $$1 + \tfrac{u^2}{6} + \tfrac{u^4}{120}$$. Without the last term, $$u^2 = 6 \cdot 0.004707 = 0.02824$$. The last term is then 0.0000066, so take it off: $$u^2 = 6 \cdot 0.0047004 = 0.02820$$ and u = 0.16794.
 
-$$a = \frac{150}{0.16794} = 893.2, \qquad \text{depth} = 893.2\left(\tfrac{0.02820}{2} + \tfrac{0.02820^2}{24}\right) = 12.62 \text{ m}$$
+$$\begin{aligned} &a = \frac{150}{0.16794} = 893.2, \\[4pt] &\text{depth} = 893.2\left(\tfrac{0.02820}{2} + \tfrac{0.02820^2}{24}\right) \\[4pt] &\quad = 12.62 \text{ m} \end{aligned}$$
 
 The lowest point is now $$24 - 12.62 = 11.38$$ metres above the ground. The trees are 11.5 metres high.
 
@@ -452,13 +452,13 @@ For the tangent the denominator has a minus. There two sines are multiplied, so 
 
 (b) Use the formula for the cosine of a sum:
 
-$$\cos(1 + i) = \cos 1\cos i - \sin 1\sin i = \cos 1\cosh 1 - i\sin 1\sinh 1$$
+$$\begin{aligned} \cos(1 + i) &= \cos 1\cos i - \sin 1\sin i \\[4pt] &= \cos 1\cosh 1 - i\sin 1\sinh 1 \end{aligned}$$
 
 With the angle 1 in radians: $$0.54030 \cdot 1.54308 - i \cdot 0.84147 \cdot 1.17520 = 0.8337 - 0.9889i$$.
 
 (c) As in (b), $$\cos(x + iy) = \cos x\cosh y - i\sin x\sinh y$$. The square of the size is
 
-$$\begin{aligned} \cos^2 x\cosh^2 y + \sin^2 x\sinh^2 y &= \cos^2 x\,(1 + \sinh^2 y) + \sin^2 x\sinh^2 y \\[4pt] &= \cos^2 x + (\cos^2 x + \sin^2 x)\sinh^2 y \end{aligned}$$
+$$\begin{aligned} &\cos^2 x\cosh^2 y + \sin^2 x\sinh^2 y \\[4pt] &\quad = \cos^2 x\,(1 + \sinh^2 y) + \sin^2 x\sinh^2 y \\[4pt] &\quad = \cos^2 x + (\cos^2 x + \sin^2 x)\sinh^2 y \end{aligned}$$
 
 and the bracket is 1.
 
@@ -555,7 +555,7 @@ $$\tanh\ln 6 = \frac{36 - 1}{36 + 1} = \frac{35}{37} = 0.946$$
 
 (c) The rapidity is $$10\ln 2 = \ln 1024$$. Then
 
-$$\tanh\ln 1024 = \frac{1024^2 - 1}{1024^2 + 1} = 1 - \frac{2}{1048577} = 0.9999981$$
+$$\begin{aligned} \tanh\ln 1024 &= \frac{1024^2 - 1}{1024^2 + 1} \\[4pt] &= 1 - \frac{2}{1048577} \\[4pt] &= 0.9999981 \end{aligned}$$
 
 About 1.9 millionths are missing. However many stages there are, the sum of the rapidities is a finite number, and its tanh is below 1.
 
@@ -572,7 +572,7 @@ About 1.9 millionths are missing. However many stages there are, the sum of the 
 $$c = \sqrt{\frac{g\lambda}{2\pi}\tanh\frac{2\pi h}{\lambda}}$$
 
 - (a) What becomes of the formula if the water is very deep compared with λ?
-- (b) And if it is very shallow? (Lesson 1.12 found the answer from the units alone.)
+- (b) And if it is very shallow? (Lesson 1.10 found the answer from the units alone.)
 - (c) Take three waves on three different waters, each with λ = 100 m. How fast is the one over deep water, the one over 25 metres and the one over 5 metres?
 - (d) From which depth on does tanh differ from 1 by less than one part in a hundred? Give it as a multiple of λ.
 - (e) A long wave comes in at a slant to the beach. One end of the crest is already over shallow water. What happens to the direction of the crest?
@@ -600,7 +600,7 @@ Do not use these numbers for one single wave that runs from the open sea to the 
 
 **9.** The Gateway Arch in St. Louis is the tallest arch in the world. Its centre line was laid down by a formula. In metres, with x measured from the middle, it is
 
-$$y = 211.49 - 20.96\cosh(0.032918\,x), \qquad -91.2 \leq x \leq 91.2$$
+$$\begin{aligned} &y = 211.49 - 20.96\cosh(0.032918\,x), \\[4pt] &-91.2 \leq x \leq 91.2 \end{aligned}$$
 
 - (a) How high is the centre line in the middle, and at the two ends?
 - (b) How wide is the arch at a height of 100 metres?
@@ -641,7 +641,7 @@ It is the curve of a chain whose links are heavier towards the ends. That fits t
 
 (c) *How to notice:* by (b) the result should be near 999.3. *The error:* the program computed cosh 1000 first. That number has more than 400 digits and does not fit into the computer's numbers. The logarithm came too late. *Right:* take the large part out before you calculate:
 
-$$\ln\cosh z = \ln\frac{e^{\lvert z \rvert}\left(1 + e^{-2\lvert z \rvert}\right)}{2} = \lvert z \rvert + \ln\left(1 + e^{-2\lvert z \rvert}\right) - \ln 2$$
+$$\begin{aligned} \ln\cosh z &= \ln\frac{e^{\lvert z \rvert}\left(1 + e^{-2\lvert z \rvert}\right)}{2} \\[4pt] &= \lvert z \rvert + \ln\left(1 + e^{-2\lvert z \rvert}\right) - \ln 2 \end{aligned}$$
 
 For z = 1000 this gives 999.307, and nothing large is ever computed.
 
@@ -715,7 +715,7 @@ The values fall, and then they rise again. There is a smallest one, about 1.509 
 
 **13.** One formula from another. Problem 12 of lesson 7.7 showed for every real angle θ that
 
-$$1 + 2\cos\theta + 2\cos 2\theta + \dots + 2\cos n\theta = \frac{\sin\left((n + \frac12)\theta\right)}{\sin\frac\theta2}$$
+$$\begin{aligned} &1 + 2\cos\theta + 2\cos 2\theta + \dots + 2\cos n\theta \\[4pt] &\quad = \frac{\sin\left((n + \frac12)\theta\right)}{\sin\frac\theta2} \end{aligned}$$
 
 - (a) Put in θ = ix and write the result without i.
 - (b) Test it with n = 2 and x = 1.
@@ -726,7 +726,7 @@ $$1 + 2\cos\theta + 2\cos 2\theta + \dots + 2\cos n\theta = \frac{\sin\left((n +
 
 (a) On the left, $$\cos(k \cdot ix) = \cosh kx$$. On the right, both sines bring a factor i, and it cancels:
 
-$$\begin{aligned} 1 + 2\cosh x + 2\cosh 2x + \dots + 2\cosh nx &= \frac{i\sinh\left((n + \frac12)x\right)}{i\sinh\frac x2} \\[4pt] &= \frac{\sinh\left((n + \frac12)x\right)}{\sinh\frac x2} \end{aligned}$$
+$$\begin{aligned} &1 + 2\cosh x + 2\cosh 2x + \dots + 2\cosh nx \\[4pt] &\quad = \frac{i\sinh\left((n + \frac12)x\right)}{i\sinh\frac x2} \\[4pt] &\quad = \frac{\sinh\left((n + \frac12)x\right)}{\sinh\frac x2} \end{aligned}$$
 
 (b) The left side is $$1 + 2 \cdot 1.54308 + 2 \cdot 3.76220 = 11.6106$$. The right side is $$\tfrac{\sinh 2.5}{\sinh 0.5} = \tfrac{6.05020}{0.521095} = 11.6106$$.
 

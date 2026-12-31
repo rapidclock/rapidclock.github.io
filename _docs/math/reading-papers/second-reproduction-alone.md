@@ -2,7 +2,7 @@
 title: "A Second Reproduction Alone: Dasgupta and Gupta 2003"
 description: "Two people have each written down a thousand temperatures and want to know how different their lists are, but only ten numbers get through the radio. It works, and it would work just as well for a million temperatures. In 2003 Sanjoy Dasgupta and Anupam Gupta prove why, on less than three pages. This time there are no hints. You get the lines of the paper and, folded away, the final equations to compare with. You close every gap of the proof, find a case in which the printed lemma is false, and measure how much of its promise is caution."
 kind: practice
-level: Beginner
+level: Advanced
 time: 12 h
 math: true
 prereqs:

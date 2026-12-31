@@ -1,7 +1,7 @@
 ---
 title: "Matrices as Machines"
 description: "A sign maker types four numbers, and all letters lean, turn or flip. What do the four numbers mean? They say where two arrows land, and everything else follows. You learn to read a table of numbers as a machine that moves space, to write such a table for a machine that you can only test, and to notice when a machine is not of this kind. The paper lets a neural network turn its head."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

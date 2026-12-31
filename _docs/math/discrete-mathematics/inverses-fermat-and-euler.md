@@ -1,7 +1,7 @@
 ---
 title: "Inverses, Fermat and Euler"
 description: "Shuffle a deck of 52 cards perfectly eight times, and every card is back in its place. Shuffle it as perfectly, but let the top card slip under the first one, and it takes 52 times. You find out why, and how to foresee it for any deck. The key is a number that undoes another one: on a dial, dividing is multiplying by the right partner, and Euclid finds it. From the partners grows a theorem of Fermat, and Euler makes it fit every dial. Then you steer a store that turns only one way, paint a frieze from the digits of a single fraction, read how many people a newspaper really asked, and store a million keys so that no enemy can spoil it."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

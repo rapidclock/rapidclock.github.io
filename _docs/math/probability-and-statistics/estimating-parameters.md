@@ -1,7 +1,7 @@
 ---
 title: "Estimating Parameters"
 description: "You stand in a foreign city and write down the numbers of eight taxis. How many taxis has the city? You learn to see an estimate as the result of a recipe, and to judge recipes: which one is wrong on the average, and which one scatters. Then comes the machine that finds a recipe for nearly every question. It asks each possible world how well it explains what you have seen. With it you estimate germs from cloudy tubes, a share that nobody admits, and lynx that no camera has seen. In the paper the same idea works although a part of the data is missing."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

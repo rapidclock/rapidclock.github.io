@@ -2,7 +2,7 @@
 title: "Paper Lab 18: Complex Analysis. Nyquist 1932, and Barvinok 2014"
 description: "Two papers that never ask where a function is zero, only where it is not. In 1932 Harry Nyquist finds out when a machine that listens to itself begins to howl, by drawing one curve and looking at one point. In 2014 Alexander Barvinok gets hold of a number that has more parts than there are atoms, because a small disc is free of zeros. You repeat both by hand, find two slips in Nyquist's formulas and one in his words, build a loop in which a tone comes back eight times as strong and still dies out, and answer a question that Barvinok's paper leaves open."
 kind: practice
-level: Beginner
+level: Advanced
 time: 12 h
 math: true
 prereqs:
@@ -40,7 +40,7 @@ The letters of Barvinok:
 
 *What is the obvious guess about loops?* That a loop is safe as long as no wave comes back stronger than it left, and dangerous as soon as one does. It sounds like common sense, and it is wrong. The engineers of the telephone company had amplifiers in which waves came back about a hundred times as strong, and they stood still. So those who worked with them had a better rule of thumb: what counts is whether a wave comes back stronger *and in step*. That is nearer to the truth, and it is wrong too. In Part 5 you build the loop that proves it.
 
-*And what did one believe about permanents?* That they are out of reach. Leslie Valiant showed in 1979 that whoever finds a quick way for permanents has at the same time found one for a huge family of other counting problems, and hardly anybody thinks that such a way exists. That is about the *exact* number. For tables without negative entries one can come as near as one likes with the help of chance, in a time that grows only like a fixed power of n. Mark Jerrum, Alistair Sinclair and Eric Vigoda showed this in 2001. Barvinok needs no chance, and the entries may also be negative or complex. He does not contradict Valiant. The word "Some" in the title is the whole point: for some tables it can be done, and one can say for which.
+*And what did one believe about permanents?* That they are out of reach. Leslie Valiant showed in 1979 that whoever finds a quick way for permanents has at the same time found one for a huge family of other counting problems, and hardly anybody thinks that such a way exists. That is about the *exact* number. For tables without negative entries one can come as near as one likes with the help of chance, in a time that grows only like a fixed power of n. Mark Jerrum, Alistair Sinclair and Eric Vigoda showed this in 2001. Barvinok needs no chance, and the entries may also be negative or complex. This does not contradict Valiant. The word "Some" in the title is the whole point: for some tables it can be done, and one can say for which.
 
 ## Part 1: The list that lies
 

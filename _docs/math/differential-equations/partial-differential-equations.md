@@ -1,7 +1,7 @@
 ---
 title: "Partial Differential Equations"
 description: "A roast of 6 centimetres is done after 65 minutes. How long does one of 12 centimetres need? Twice as long, says the cookbook, and serves it raw. You will cook it on paper, with a pencil and nothing but means of neighbours, and find out why the answer is four times. The same thought explains the tone of a guitar, the drying of a floor, the spread of an animal over Europe, a haystack that sets itself on fire, and a famous mistake about the age of the Earth. In all of them the unknown is a whole curve that changes, and the law looks at one thing only: how strongly the curve is bent. The paper cleans a picture without washing away its edges."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

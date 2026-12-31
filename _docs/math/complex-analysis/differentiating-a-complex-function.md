@@ -1,7 +1,7 @@
 ---
 title: "Differentiating a Complex Function"
 description: "Somebody steers a long canal boat for the first time and zigzags from bank to bank. Does the zigzag die out, or does the boat end in the reeds? The answer is one complex number, and to find it one has to walk downhill in a plane, where a slope could be different in every direction. This lesson says what the slope of a complex function is: one number that serves all directions at once. You learn which functions have one and which have not, how two real slopes give away the other two, and what is left when a function mirrors. With it you find out why a loudspeaker seems to stand two metres behind its place, which picture effects keep a coin round, and why a program that worked on the bench gets louder in the van. A map that has been in a damp cellar, a heap of grain, a swirl and an electric car at the end of a long cable follow. In the paper, a neural network calculates with complex numbers, and the function that works best breaks the rule in half of the plane."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

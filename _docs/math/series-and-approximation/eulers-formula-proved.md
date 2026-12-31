@@ -1,7 +1,7 @@
 ---
 title: "Euler's Formula, Proved"
 description: "A shot-putter's computer is asked for the distance of a throw at an angle of 35 + 0.01i degrees, and in its answer stands exactly what one more degree would bring. To see why, you learn to add endlessly many complex numbers: as a walk on a map, with one ledger for the east and one for the north, and a leash that tells how near the end is. That closes the gap that Euler's formula had left open, without a triangle. The same two ledgers give the angle sums, tell which note booms in a shower, and find slopes with sixteen correct digits. And you see the places where the trick gives a wrong answer without a warning."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:

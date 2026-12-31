@@ -1,7 +1,7 @@
 ---
 title: "Angles and Radians"
 description: "What an angle measures, and why the radian is the unit that the circle itself supplies. You learn to convert between turns, degrees and radians, to find an arc, a sector, a speed on a turning wheel and the size of a far-away thing, and to say why formulas lose a factor when the angle is in radians."
-level: Beginner
+level: Intermediate
 time: 120 min
 math: true
 prereqs:
@@ -19,7 +19,7 @@ The rules of World Athletics fix the standard track. It has two straights of 84.
 
 So the runner in lane 1 runs on half circles of radius 36.80 m. The two bends together are one full circle, and its length is 2π times the radius.
 
-$$2 \cdot 84.39 + 2\pi \cdot 36.80 = 168.78 + 231.22 = 400.00 \text{ m}$$
+$$\begin{aligned} 2 \cdot 84.39 + 2\pi \cdot 36.80 &= 168.78 + 231.22 \\[4pt] &= 400.00 \text{ m} \end{aligned}$$
 
 The other lanes have the same straights and wider bends. All lengths in the table are in metres.
 
@@ -37,7 +37,7 @@ The runner in lane 8 starts 53.03 m ahead. From lane 3 on, each lane starts 7.67
 
 Now a club with a small ground builds its own track. The bends are tighter, with a kerb of radius 30.00 m, and the straights are longer to make up for it. The groundskeeper expects that the starts must be marked afresh: "On a tight bend the outside lane loses more, so the steps must be bigger than 7.67 m." Lanes 2 and 3 of the new track have paths of radius 31.42 m and 32.64 m.
 
-$$2\pi \cdot 32.64 - 2\pi \cdot 31.42 = 205.083 - 197.418 = 7.665 \approx 7.67 \text{ m}$$
+$$\begin{aligned} &2\pi \cdot 32.64 - 2\pi \cdot 31.42 \\[4pt] &\quad = 205.083 - 197.418 = 7.665 \approx 7.67 \text{ m} \end{aligned}$$
 
 It is the same step. The feeling about tight bends was wrong, and one line of algebra shows that it must be. Take two paths, one with radius r and one a distance w further out.
 
@@ -141,7 +141,7 @@ $$180^\circ = \pi \text{ rad}$$
 
 Lesson 1.10 changed units by multiplying with a fraction that is worth 1. Here the two fractions are $$\tfrac{\pi \text{ rad}}{180^\circ}$$ and $$\tfrac{180^\circ}{\pi \text{ rad}}$$. Pick the one in which the old unit cancels.
 
-$$45^\circ \cdot \frac{\pi \text{ rad}}{180^\circ} = \frac{\pi}{4} \text{ rad} \approx 0.785 \text{ rad} \qquad\qquad 2 \text{ rad} \cdot \frac{180^\circ}{\pi \text{ rad}} \approx 114.6^\circ$$
+$$\begin{aligned} &45^\circ \cdot \frac{\pi \text{ rad}}{180^\circ} = \frac{\pi}{4} \text{ rad} \approx 0.785 \text{ rad} \\[4pt] &2 \text{ rad} \cdot \frac{180^\circ}{\pi \text{ rad}} \approx 114.6^\circ \end{aligned}$$
 
 The angles that come up most often are simple parts of a half turn, and they are written with π and not as decimals.
 
@@ -206,7 +206,7 @@ Two more words belong here. The time for one turn is the **period**, $$T = \tfra
 
 A short arc of a big circle is nearly straight. So when you look at something far away, its width is nearly the arc of a circle around your eye, and the radius of that circle is the distance.
 
-$$\text{width} \approx \text{distance} \cdot \text{angle} \qquad (\text{angle in radians, and small})$$
+$$\begin{aligned} &\text{width} \approx \text{distance} \cdot \text{angle} \\[4pt] &(\text{angle in radians, and small}) \end{aligned}$$
 
 {% include figure.html name="ang-small" caption="A far-away thing seen under a small angle. Its width is nearly the arc, and the arc is the distance times the angle in radians." %}
 
@@ -324,11 +324,11 @@ Work it before you open the solution.
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-$$1.180 = (R - 0.17)\,\theta \qquad\qquad 1.714 = (R + 0.17)\,\theta$$
+$$\begin{aligned} &1.180 = (R - 0.17)\,\theta \\[4pt] &1.714 = (R + 0.17)\,\theta \end{aligned}$$
 
 Subtract the first from the second. The unknown R drops out.
 
-$$1.714 - 1.180 = 0.34\,\theta \qquad\text{so}\qquad \theta = \frac{0.534}{0.34} = 1.571$$
+$$\begin{aligned} &1.714 - 1.180 = 0.34\,\theta \\[4pt] &\text{so}\quad \theta = \frac{0.534}{0.34} = 1.571 \end{aligned}$$
 
 That is the radian measure, because both equations were written with $$s = r\,\theta$$, which holds for radians only. In degrees it is $$1.571 \cdot \tfrac{180}{\pi} = 90.0^\circ$$. The robot has made a quarter turn to the left.
 
@@ -602,7 +602,7 @@ One minute of arc is $$2.909 \cdot 10^{-4}$$ rad, as in problem 6. The angles ar
 
 (a) Write r for the radius of the Earth and h for the height. The longer rope is the circle line of a circle of radius $$r + h$$.
 
-$$2\pi\,(r + h) - 2\pi\,r = 1 \qquad\text{so}\qquad h = \frac{1}{2\pi} = 0.159 \text{ m}$$
+$$\begin{aligned} &2\pi\,(r + h) - 2\pi\,r = 1 \\[4pt] &\text{so}\quad h = \frac{1}{2\pi} = 0.159 \text{ m} \end{aligned}$$
 
 About 16 cm. A cat walks under it.
 
@@ -714,7 +714,7 @@ The robot turned 1.03° too far at every corner of the square. The paper gets th
 
 **The wheels.** The right wheel is larger than the left by 0.084%. When both wheels make the same number of turns, the right one rolls further by that share, and the robot curves to the left. This is Example 3 with the unknown the other way round: the arcs stand in the ratio of the radii of their circles, $$R + 170$$ and $$R - 170$$.
 
-$$\frac{R + 170}{R - 170} = 1.00084 \qquad\text{so}\qquad R = 170 \cdot \frac{2.00084}{0.00084} = 404{,}900 \text{ mm}$$
+$$\begin{aligned} &\frac{R + 170}{R - 170} = 1.00084 \\[4pt] &\text{so}\quad R = 170 \cdot \frac{2.00084}{0.00084} = 404{,}900 \text{ mm} \end{aligned}$$
 
 The robot that was told to drive straight drove on a circle of radius 405 m. On one side of the square it turned by $$\tfrac{4}{405} = 0.0099$$ rad, which is 0.57°. The paper's equation (4.22) is this ratio.
 

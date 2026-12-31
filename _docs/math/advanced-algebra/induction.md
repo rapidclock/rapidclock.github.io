@@ -1,7 +1,7 @@
 ---
 title: "Induction"
 description: "How to prove a statement for every whole number at once. You learn why checked cases are not a proof, how a first case and a step carry a statement through all the whole numbers, how to write such a proof for sums, inequalities, divisibility and things you can draw, when to lean on all the earlier cases, and how to find the flaw in an induction that proves something false."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -29,7 +29,7 @@ Stage 2 showed patterns that broke after five cases (the regions of a circle in 
 
 Now take another pattern.
 
-$$1 = 1 \qquad 1 + 3 = 4 \qquad 1 + 3 + 5 = 9 \qquad 1 + 3 + 5 + 7 = 16$$
+$$\begin{aligned} &1 = 1 \\[4pt] &1 + 3 = 4 \\[4pt] &1 + 3 + 5 = 9 \\[4pt] &1 + 3 + 5 + 7 = 16 \end{aligned}$$
 
 The sum of the first n odd numbers seems to be $$n^2$$. Nobody doubts this one, and no machine will ever find a place where it breaks. But a search cannot be the reason. Every search stops somewhere, and Pólya's pattern would have passed any search that stopped before 906 million.
 
@@ -92,7 +92,7 @@ Here $$P(n)$$ is the equation itself. Its last term, $$2n - 1$$, is the n-th odd
 >
 > Start from the left side of the aim. Its first k terms are the left side of $$P(k)$$, so the hypothesis replaces them by $$k^2$$:
 >
-> $$\underbrace{1 + 3 + \dots + (2k - 1)}_{k^2,\ \text{by the hypothesis}} + \,(2k + 1) = k^2 + 2k + 1 = (k + 1)^2$$
+> $$\begin{aligned} &\underbrace{1 + 3 + \dots + (2k - 1)}_{k^2,\ \text{by the hypothesis}} + \,(2k + 1) \\[4pt] &\quad = k^2 + 2k + 1 = (k + 1)^2 \end{aligned}$$
 >
 > This is the right side of $$P(k + 1)$$. So $$P(k + 1)$$ holds.
 >
@@ -172,7 +172,7 @@ The numbers $$4^n - 1$$ begin 3, 15, 63, 255. Each is a multiple of 3. Lesson 2.
 >
 > *Step.* Let $$k \ge 1$$, and assume that $$4^k - 1 = 3m$$ for some integer m. Then $$4^k = 3m + 1$$. Split one factor 4 off the next power, and put this in:
 >
-> $$4^{k+1} - 1 = 4 \cdot 4^k - 1 = 4\,(3m + 1) - 1 = 12m + 3 = 3\,(4m + 1)$$
+> $$\begin{aligned} 4^{k+1} - 1 &= 4 \cdot 4^k - 1 = 4\,(3m + 1) - 1 \\[4pt] &= 12m + 3 = 3\,(4m + 1) \end{aligned}$$
 >
 > Since $$4m + 1$$ is an integer, $$4^{k+1} - 1$$ is divisible by 3. ∎
 
@@ -299,7 +299,7 @@ $$(1 + x)^n \ge 1 + nx$$
 
 *Step.* Let $$k \ge 1$$, and assume $$(1 + x)^k \ge 1 + kx$$. Multiply both sides by $$1 + x$$. Since $$x \ge -1$$, this factor is not negative, and the direction stays:
 
-$$(1 + x)^{k+1} \ge (1 + kx)(1 + x) = 1 + (k + 1)\,x + kx^2$$
+$$\begin{aligned} (1 + x)^{k+1} &\ge (1 + kx)(1 + x) \\[4pt] &= 1 + (k + 1)\,x + kx^2 \end{aligned}$$
 
 The last term, $$kx^2$$, is a square times a positive number, so it is not negative. Leaving it out can only make the right side smaller:
 
@@ -364,7 +364,7 @@ $$P(n)$$ is the statement $$M(n) = 2^n - 1$$.
 
 *Step.* Let $$k \ge 1$$, and assume $$M(k) = 2^k - 1$$. By the last fold, and then by the hypothesis:
 
-$$M(k + 1) = 2M(k) + 1 = 2\,(2^k - 1) + 1 = 2^{k+1} - 1$$
+$$\begin{aligned} M(k + 1) &= 2M(k) + 1 \\[4pt] &= 2\,(2^k - 1) + 1 \\[4pt] &= 2^{k+1} - 1 \end{aligned}$$
 
 That is $$P(k + 1)$$. By induction, $$M(n) = 2^n - 1$$ for every $$n \ge 1$$.
 
@@ -462,7 +462,7 @@ $$P(n)$$ is the equation, claimed for every $$n \ge 1$$.
 
 *Step.* Let $$k \ge 1$$, and assume $$1 + 4 + \dots + (3k - 2) = \tfrac{k(3k - 1)}{2}$$. The next term is $$3(k + 1) - 2 = 3k + 1$$. The aim is that the sum up to $$3k + 1$$ equals $$\tfrac{(k + 1)(3k + 2)}{2}$$. Start from the left side of the aim, and replace its first k terms by the hypothesis:
 
-$$\begin{aligned} \frac{k(3k - 1)}{2} + (3k + 1) &= \frac{3k^2 - k + 6k + 2}{2} \\[4pt] &= \frac{3k^2 + 5k + 2}{2} = \frac{(k + 1)(3k + 2)}{2} \end{aligned}$$
+$$\begin{aligned} &\frac{k(3k - 1)}{2} + (3k + 1) = \frac{3k^2 - k + 6k + 2}{2} \\[4pt] &\quad = \frac{3k^2 + 5k + 2}{2} = \frac{(k + 1)(3k + 2)}{2} \end{aligned}$$
 
 Since $$3k + 2 = 3(k + 1) - 1$$, this is the right side of $$P(k + 1)$$. By induction the formula holds for every $$n \ge 1$$.
 
@@ -479,15 +479,15 @@ Since $$3k + 2 = 3(k + 1) - 1$$, this is the right side of $$P(k + 1)$$. By indu
 
 (a) *Base case.* $$5 - 1 = 4 = 4 \cdot 1$$. *Step.* Assume $$5^k - 1 = 4m$$ for an integer m, so $$5^k = 4m + 1$$. Then
 
-$$5^{k+1} - 1 = 5\,(4m + 1) - 1 = 20m + 4 = 4\,(5m + 1)$$
+$$\begin{aligned} 5^{k+1} - 1 &= 5\,(4m + 1) - 1 \\[4pt] &= 20m + 4 \\[4pt] &= 4\,(5m + 1) \end{aligned}$$
 
 (b) *Base case.* $$1 + 2 = 3$$. *Step.* Assume $$k^3 + 2k = 3m$$ for an integer m. Multiply out the next case, and collect the old expression:
 
-$$(k + 1)^3 + 2(k + 1) = (k^3 + 2k) + 3k^2 + 3k + 3 = 3\,(m + k^2 + k + 1)$$
+$$\begin{aligned} (k + 1)^3 + 2(k + 1) &= (k^3 + 2k) + 3k^2 \\[4pt] &\quad {} + 3k + 3 \\[4pt] &= 3\,(m + k^2 + k + 1) \end{aligned}$$
 
 (c) *Base case.* $$7 - 2 = 5$$. *Step.* Assume $$7^k - 2^k = 5m$$ for an integer m. In $$7^{k+1} - 2^{k+1} = 7 \cdot 7^k - 2 \cdot 2^k$$ the old expression does not appear by itself. Take away $$7 \cdot 2^k$$ and add it again:
 
-$$7 \cdot 7^k - 7 \cdot 2^k + 7 \cdot 2^k - 2 \cdot 2^k = 7\,(7^k - 2^k) + 5 \cdot 2^k = 5\,(7m + 2^k)$$
+$$\begin{aligned} &7 \cdot 7^k - 7 \cdot 2^k + 7 \cdot 2^k - 2 \cdot 2^k \\[4pt] &\quad = 7\,(7^k - 2^k) + 5 \cdot 2^k = 5\,(7m + 2^k) \end{aligned}$$
 
 The way of (a) works here too. Read the hypothesis as $$7^k = 5m + 2^k$$ and put it in: $$7\,(5m + 2^k) - 2 \cdot 2^k = 35m + 5 \cdot 2^k$$. That is the same number. Why add and take away just $$7 \cdot 2^k$$? The hypothesis is about $$7^k - 2^k$$, and there are seven of the $$7^k$$. So each of the seven needs its own $$2^k$$ to go with it.
 
@@ -523,7 +523,7 @@ It is true for 1 and 2, false for 3, where both sides are 27, and true for 4 and
 
 *Step.* Let $$k \ge 4$$, and assume $$3^k > k^3$$. Then $$3^{k+1} = 3 \cdot 3^k > 3k^3$$. It remains to show that $$3k^3 \ge (k + 1)^3$$. Multiply out: $$(k + 1)^3 = k^3 + 3k^2 + 3k + 1$$. For $$k \ge 3$$ each of the last two pieces is at most $$k^3$$:
 
-$$3k^2 \le k \cdot k^2 = k^3 \qquad\text{and}\qquad 3k + 1 \le 4k \le k^2 \cdot k = k^3$$
+$$\begin{aligned} &3k^2 \le k \cdot k^2 = k^3 \\[4pt] &\text{and}\quad 3k + 1 \le 4k \le k^2 \cdot k = k^3 \end{aligned}$$
 
 So $$(k + 1)^3 \le 3k^3 < 3^{k+1}$$.
 
@@ -564,7 +564,7 @@ The induction covers every $$n \ge 4$$. The cases 1 and 2 are settled by the tab
 >
 > Proof. Assume it holds for k. Then
 >
-> $$\begin{aligned} 2 + 4 + \dots + 2k + 2(k + 1) &= (k^2 + k + 1) + (2k + 2) \\[4pt] &= k^2 + 3k + 3 = (k + 1)^2 + (k + 1) + 1 \end{aligned}$$
+> $$\begin{aligned} &2 + 4 + \dots + 2k + 2(k + 1) \\[4pt] &\quad = (k^2 + k + 1) + (2k + 2) \\[4pt] &\quad = k^2 + 3k + 3 \\[4pt] &\quad = (k + 1)^2 + (k + 1) + 1 \end{aligned}$$
 >
 > That is the claim for $$k + 1$$. ∎
 
@@ -778,7 +778,7 @@ $$\sum_{j=0}^{n-1} j\,(n - 1 - j) = (n - 1) \sum_{j=0}^{n-1} j \;-\; \sum_{j=0}^
 
 With the sums of lesson 5.3, taken up to $$n - 1$$:
 
-$$\begin{aligned} &(n - 1) \cdot \frac{(n-1)\,n}{2} - \frac{(n-1)\,n\,(2n-1)}{6} \\[4pt] &\qquad = \frac{n(n-1)}{6}\,\big(3(n - 1) - (2n - 1)\big) = \frac{n(n-1)(n-2)}{6} \end{aligned}$$
+$$\begin{aligned} &(n - 1) \cdot \frac{(n-1)\,n}{2} - \frac{(n-1)\,n\,(2n-1)}{6} \\[4pt] &\quad = \frac{n(n-1)}{6}\,\big(3(n - 1) - (2n - 1)\big) \\[4pt] &\quad = \frac{n(n-1)(n-2)}{6} \end{aligned}$$
 
 So the new point adds $$n + \tfrac{n(n-1)(n-2)}{6}$$ regions. For n = 1 to 5 that is 1, 2, 4, 8 and 15. Starting from $$R(1) = 1$$ the totals are 2, 4, 8, 16 and 31, as counted.
 
@@ -786,11 +786,11 @@ So the new point adds $$n + \tfrac{n(n-1)(n-2)}{6}$$ regions. For n = 1 to 5 tha
 
 *Step.* Let $$k \ge 1$$, and assume the formula for every arrangement of k points. Take any arrangement of $$k + 1$$ points, and take one point away with its lines. The hypothesis gives $$R(k)$$ for the rest, and by (b) the point that comes back adds $$k + \tfrac{k(k-1)(k-2)}{6}$$. Compare this with what the formula must grow by from k to $$k + 1$$. Its second term grows by
 
-$$\frac{(k+1)\,k}{2} - \frac{k\,(k-1)}{2} = \frac{k}{2}\,\big((k + 1) - (k - 1)\big) = k$$
+$$\begin{aligned} &\frac{(k+1)\,k}{2} - \frac{k\,(k-1)}{2} \\[4pt] &\quad = \frac{k}{2}\,\big((k + 1) - (k - 1)\big) = k \end{aligned}$$
 
 and its third term grows by
 
-$$\frac{k(k-1)(k-2)}{24}\,\big((k + 1) - (k - 3)\big) = \frac{k(k-1)(k-2)}{6}$$
+$$\begin{aligned} &\frac{k(k-1)(k-2)}{24}\,\big((k + 1) - (k - 3)\big) \\[4pt] &\quad = \frac{k(k-1)(k-2)}{6} \end{aligned}$$
 
 The two amounts are the same. So the formula holds for $$k + 1$$ points.
 
@@ -876,7 +876,7 @@ The quotient is 3 and the remainder is 2.
 
 *Step.* Assume that $$x = r + y\,q$$ holds after k passes, and that the loop makes one more pass. The pass replaces r by $$r - y$$ and q by $$q + 1$$. For the new values:
 
-$$(r - y) + y\,(q + 1) = r - y + y\,q + y = r + y\,q = x$$
+$$\begin{aligned} (r - y) + y\,(q + 1) &= r - y + y\,q + y \\[4pt] &= r + y\,q \\[4pt] &= x \end{aligned}$$
 
 So the equation holds after $$k + 1$$ passes. By induction it holds after any number of passes.
 

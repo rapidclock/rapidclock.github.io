@@ -1,7 +1,7 @@
 ---
 title: "Sums and Integrals"
 description: "The paper says: the wettest year since records began. Should you worry? In a climate that does not change, 136 years of measuring bring between five and six such years, and most of them come early. That number is a sum of 136 fractions, and nobody has a formula for it. But a sum is an area, and an area is something you can calculate. You learn to catch a long sum between two integrals, to push all the leftover gaps into one column, to say which endless sums have a value, and to notice when the trick fails. Then you price a hundred aircraft, find out how little memory a shuffled playlist needs, and repair a formula in a famous paper about the web."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:
@@ -112,7 +112,7 @@ $$\sum_{k=m}^{n} f(k) \;\approx\; \int_{m - 1/2}^{\,n + 1/2} f\,dx$$
 
 The records from year 101 to year 136: ln(136.5/100.5) = 0.306. The exact sum agrees with this in all three digits.
 
-And √1 + √2 + … + √100? The rule gives ⅔(100.5^1.5 − 0.5^1.5) = 671.44. The sum is 671.46.
+And √1 + √2 + … + √100? The rule gives ⅔($$100.5^{1.5}$$ − $$0.5^{1.5}$$) = 671.44. The sum is 671.46.
 
 Remember the two halves. They are not decoration. They are what makes the number of bars right: from m − ½ to n + ½ the length is n − m + 1, and this is exactly how many terms there are.
 
@@ -750,7 +750,7 @@ You can check both with this lesson. Take α = 1 and a million pages. $$H_{1{,}0
 
 $$\sum_{i=1}^{C} \frac{1}{i^{0.75}} \approx 4\,C^{0.25} - 3.44$$
 
-It is true that $$C^{0.25}$$ wins in the end. But 3.44 is a lot against 4 · 100^0.25 = 12.6. From C = 100 to C = 10,000 the pure power grows by the factor 3.16. The sum grows from 9.22 to 36.56, and that is a factor of 3.96. In a log-log plot this looks like the slope 0.299 and not 0.25.
+It is true that $$C^{0.25}$$ wins in the end. But 3.44 is a lot against 4 · $$100^{0.25}$$ = 12.6. From C = 100 to C = 10,000 the pure power grows by the factor 3.16. The sum grows from 9.22 to 36.56, and that is a factor of 3.96. In a log-log plot this looks like the slope 0.299 and not 0.25.
 
 Now see what the authors do. They draw H(C) for each recording in a log-log plot, fit a straight line, call its slope β, and calculate α = 1 − β. In our example that gives 0.70, although α is exactly 0.75. Their results stand beside those that they read directly from the popularity of the pages:
 

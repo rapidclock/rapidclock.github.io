@@ -1,7 +1,7 @@
 ---
 title: "The Exact Definition"
 description: "The sentence 'for every epsilon there is a delta' says exactly what it means that values settle on a number. You learn to read it as a game between a doubter and yourself, to find the index N or the distance delta that answers a given tolerance, to write the short proof that it always works, to say exactly what it means that a limit fails, and to read the same sentence in its other forms: one-sided, at infinity, infinite, continuous and uniform. This is the form in which papers state every result about approximation and convergence."
-level: Beginner
+level: Intermediate
 time: 3 h
 math: true
 prereqs:
@@ -131,7 +131,7 @@ For a function at a place a, the input is no longer an index that runs off to in
 
 > The function f has the limit L at the place a if for every $$\varepsilon > 0$$ there is a $$\delta > 0$$ such that $$\lvert f(x) - L \rvert < \varepsilon$$ for every x with $$0 < \lvert x - a \rvert < \delta$$.
 
-$$\forall\, \varepsilon > 0 \quad \exists\, \delta > 0 \quad \forall\, x: \quad 0 < \lvert x - a \rvert < \delta \ \Rightarrow\ \lvert f(x) - L \rvert < \varepsilon$$
+$$\begin{aligned} &\forall\, \varepsilon > 0 \\[4pt] &\exists\, \delta > 0 \\[4pt] &\forall\, x: \\[4pt] &0 < \lvert x - a \rvert < \delta \ \Rightarrow\ \lvert f(x) - L \rvert < \varepsilon \end{aligned}$$
 
 Papers and textbooks call this sentence the **epsilon-delta definition** of a limit, and the sentence of Step 2 the epsilon-N definition, after the letters in them.
 
@@ -201,7 +201,7 @@ Where the rest has no ceiling inside the window, as for $$\tfrac1x$$ with a wind
 
 A definition that is written with the signs of lesson 2.4 can be negated by the rules of lesson 2.4: flip every sign, keep the order, and negate the sentence at the end. So "L is not the limit of f at a" is
 
-$$\exists\, \varepsilon > 0 \quad \forall\, \delta > 0 \quad \exists\, x: \quad 0 < \lvert x - a \rvert < \delta \ \text{ and } \ \lvert f(x) - L \rvert \ge \varepsilon$$
+$$\begin{aligned} &\exists\, \varepsilon > 0 \\[4pt] &\forall\, \delta > 0 \\[4pt] &\exists\, x: \\[4pt] &0 < \lvert x - a \rvert < \delta \ \text{ and } \ \lvert f(x) - L \rvert \ge \varepsilon \end{aligned}$$
 
 In the game the roles are swapped. Now you name one tolerance. Whatever window the other side offers, you find a point in it whose value is outside the band.
 
@@ -302,7 +302,7 @@ A number is not below itself. So there are no two limits. The bands around L and
 
 **The sum law.** Let f have the limit L and g the limit M at a. Let ε > 0 be given. Lesson 8.3 said: ask each function for half the tolerance. In symbols: there is a $$\delta_1$$ that answers $$\tfrac\varepsilon2$$ for f, and a $$\delta_2$$ that answers $$\tfrac\varepsilon2$$ for g. Choose $$\delta = \min(\delta_1, \delta_2)$$, "the stricter of the two". For x with $$0 < \lvert x - a \rvert < \delta$$ both answers apply, and the triangle inequality gives
 
-$$\lvert f(x) + g(x) - (L + M) \rvert \le \lvert f(x) - L \rvert + \lvert g(x) - M \rvert < \tfrac\varepsilon2 + \tfrac\varepsilon2 = \varepsilon$$
+$$\begin{aligned} &\lvert f(x) + g(x) - (L + M) \rvert \\[4pt] &\quad \le \lvert f(x) - L \rvert + \lvert g(x) - M \rvert < \tfrac\varepsilon2 + \tfrac\varepsilon2 = \varepsilon \end{aligned}$$
 
 For sequences the proof is the same with $$N = \max(N_1, N_2)$$, the later of two indices in place of the smaller of two distances.
 
@@ -320,7 +320,7 @@ Let ε > 0 be given. Three demands, each answered by its own δ.
 
 Choose δ as the smallest of the three. Then
 
-$$\lvert f g - L M \rvert \le \lvert f - L \rvert \cdot \lvert g \rvert + \lvert L \rvert \cdot \lvert g - M \rvert < \tfrac\varepsilon2 + \tfrac\varepsilon2 = \varepsilon$$
+$$\begin{aligned} \lvert f g - L M \rvert &\le \lvert f - L \rvert \cdot \lvert g \rvert + \lvert L \rvert \cdot \lvert g - M \rvert \\[4pt] &< \tfrac\varepsilon2 + \tfrac\varepsilon2 \\[4pt] &= \varepsilon \end{aligned}$$
 
 Lesson 8.3 tried it with L = 3, M = 4 and the tolerance 0.01. The recipe gives the demands $$\tfrac{0.01}{2 \cdot 5} = 0.001$$ on f and $$\tfrac{0.01}{2 \cdot 4} = 0.00125$$ on g, and the worst case $$3.001 \cdot 4.00125 = 12.0078$$ is within 0.01 of 12.
 
@@ -361,7 +361,7 @@ A car that takes exactly 72 seconds has driven at 100 km/h. The clocks of the tw
 
 **Work.** (a) The speed is within 1 of 100 when $$99 < \tfrac{7200}{t} < 101$$. All numbers are positive, so taking reciprocals turns the inequalities round:
 
-$$\frac{7200}{101} < t < \frac{7200}{99}, \qquad\text{that is}\qquad 71.2871 < t < 72.7273$$
+$$\begin{aligned} &\frac{7200}{101} < t < \frac{7200}{99}, \\[4pt] &\text{that is}\quad 71.2871 < t < 72.7273 \end{aligned}$$
 
 Below 72 there is room for 0.7129 seconds, above 72 for 0.7273. The window must fit into the smaller room: δ = 0.71 seconds.
 
@@ -407,7 +407,7 @@ The first part is a start-up error that fades. The second is noise that averages
 
 Each part should be below 0.25.
 
-$$\frac{12}{n} < 0.25 \ \text{ when } n > 48, \qquad \frac{3}{\sqrt n} < 0.25 \ \text{ when } \sqrt n > 12, \text{ so } n > 144$$
+$$\begin{aligned} &\frac{12}{n} < 0.25 \ \text{ when } n > 48, \\[4pt] &\frac{3}{\sqrt n} < 0.25 \ \text{ when } \sqrt n > 12, \text{ so } n > 144 \end{aligned}$$
 
 Both hold from n = 145 on. N = 145 fixes, which is 2 minutes and 25 seconds.
 
@@ -652,7 +652,7 @@ C does not give D. The sequence 0, 1, 0, 2, 0, 3, 0, 4 and so on returns to 0 fo
 
 **5.** A measuring card turns a voltage into a whole number with 12 bits, so it tells $$2^{12} = 4096$$ levels apart. When its input is switched to a new source with the voltage $$V_0$$, the voltage at the converter follows with a delay:
 
-$$V(t) = V_0 \left(1 - e^{-t/\tau}\right) \qquad\text{with}\qquad \tau = 2 \text{ microseconds}$$
+$$\begin{aligned} &V(t) = V_0 \left(1 - e^{-t/\tau}\right) \\[4pt] &\text{with}\quad \tau = 2 \text{ microseconds} \end{aligned}$$
 
 If the card reads too early, the number is wrong. The reading is good when the voltage is within half a level of $$V_0$$. Take $$V_0$$ to be the full range of the card, so that half a level is $$\tfrac{V_0}{8192}$$.
 
@@ -701,7 +701,7 @@ The operator of the grid wants tomorrow's power to be forecast within 50 kilowat
 
 (c) Scratch work, with $$12^3 = 1728$$. The polynomial $$v^3 - 1728$$ is 0 at v = 12, so the factor v − 12 can be divided out (lesson 5.9). What is left is $$v^2 + 12\,v + 144$$, and multiplying out confirms it.
 
-$$\lvert P(v) - 2000 \rvert = \frac{2000}{1728}\,\lvert v^3 - 1728 \rvert = \frac{2000}{1728}\,\lvert v - 12 \rvert \cdot (v^2 + 12\,v + 144)$$
+$$\begin{aligned} \lvert P(v) - 2000 \rvert &= \frac{2000}{1728}\,\lvert v^3 - 1728 \rvert \\[4pt] &= \frac{2000}{1728}\,\lvert v - 12 \rvert \\[4pt] &\quad \cdot (v^2 + 12\,v + 144) \end{aligned}$$
 
 Promise δ ≤ 1. Then v is below 13, and the last bracket is below 169 + 156 + 144 = 469. So
 
@@ -965,7 +965,7 @@ $$I_n$$ is the unit cube: all inputs between 0 and 1, the ends included. $$C(I_n
 
 *Who names what, and in which order?* First a function f and a tolerance ε are given. Then the answer: a sum G. Naming G means naming the number N of its units and all the numbers $$\alpha_j$$, $$y_j$$ and $$\theta_j$$. Last comes x: "for all x". In signs:
 
-$$\forall\, f \quad \forall\, \varepsilon > 0 \quad \exists\, G \quad \forall\, x \in I_n: \quad \lvert G(x) - f(x) \rvert < \varepsilon$$
+$$\begin{aligned} &\forall\, f \quad \forall\, \varepsilon > 0 \quad \exists\, G \quad \forall\, x \in I_n: \\[4pt] &\lvert G(x) - f(x) \rvert < \varepsilon \end{aligned}$$
 
 *What may the answer depend on?* G may depend on f and on ε. It may not depend on x, because x is named after it. One and the same network must be within ε at every point of the cube. That is the "uniformly" of Step 7, and the summary of the paper uses the word: the sums "can uniformly approximate any continuous function".
 
@@ -977,11 +977,11 @@ Now play one round, with a single input, $$f(x) = x^2$$ and ε = 0.1. A sigmoida
 
 Cut the interval into 10 pieces with the ends $$x_j = \tfrac{j}{10}$$. Put a step at the middle of each piece, at $$m_j = \tfrac{j - 0.5}{10}$$, and give it the height by which f rises over the piece:
 
-$$d_j = x_j^2 - x_{j-1}^2 = \frac{2j - 1}{100}, \qquad\text{that is}\qquad 0.01,\ 0.03,\ 0.05,\ \dots,\ 0.19$$
+$$\begin{aligned} &d_j = x_j^2 - x_{j-1}^2 = \frac{2j - 1}{100}, \\[4pt] &\text{that is}\quad 0.01,\ 0.03,\ 0.05,\ \dots,\ 0.19 \end{aligned}$$
 
 Let S(x) be the sum of the heights of all steps at or to the left of x. Between $$m_j$$ and $$m_{j+1}$$ the staircase has the height $$x_j^2$$, and x is within 0.05 of $$x_j$$. The same holds before the first step, where the staircase is at $$0 = x_0^2$$, and after the last, where it is at $$1 = x_{10}^2$$. So
 
-$$\lvert x^2 - S(x) \rvert = \lvert x - x_j \rvert \cdot \lvert x + x_j \rvert \le 0.05 \cdot \lvert x + x_j \rvert < 0.1$$
+$$\begin{aligned} \lvert x^2 - S(x) \rvert &= \lvert x - x_j \rvert \cdot \lvert x + x_j \rvert \\[4pt] &\le 0.05 \cdot \lvert x + x_j \rvert \\[4pt] &< 0.1 \end{aligned}$$
 
 because x and $$x_j$$ are at most 1 and, where the distance is not 0, not both equal to 1. The staircase with 10 steps wins against ε = 0.1. Its worst place is x = 0.95, where the last step has just been taken: the staircase is at 1 and the curve at 0.9025, a distance of 0.0975.
 

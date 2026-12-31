@@ -1,7 +1,7 @@
 ---
 title: "Conservation Laws"
 description: "On an open road, with no accident and no roadworks, a traffic jam stands. Half an hour later it is seven kilometres further back, although no car has ever driven backwards. What moves there? You find out by counting: what goes in must come out, or it is still there. This one sentence, written for a very small place, is the continuity equation. Together with a second sentence, about what makes things flow, it gives the heat equation, the wave equation and the law of a crowd. With it you find out how thick an animal can be without blood, which side of a wall wants the insulation, why a flood comes hours before its water, and how to count atoms with a microscope. In the paper it proves why a machine that makes pictures works."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

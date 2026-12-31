@@ -1,7 +1,7 @@
 ---
 title: "Infinite Series"
 description: "A hearing aid takes smaller and smaller steps, and its wearer keeps pressing 'louder'. How loud can it get? That question has no last step, so adding cannot answer it. You learn what a sum without an end means, how to read some of them at a glance, why small steps alone promise nothing, how much is still missing when you stop, and why the same endless list of numbers can have three different sums. You find food trucks that all close and still last for ever on average, cross the Arctic on fuel that is not there yet, and test the two conditions that an ancestor of all learning programs puts on its steps."
-level: Beginner
+level: Intermediate
 time: 4 h
 math: true
 prereqs:

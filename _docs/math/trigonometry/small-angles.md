@@ -1,7 +1,7 @@
 ---
 title: "Small Angles"
 description: "A laser level and a tape measure are each off by half a degree. Over a wall of 4 m the level is wrong by 3.5 cm and the tape by a seventh of a millimetre. This lesson explains the difference. For a small angle in radians the sine and the tangent are nearly the angle itself, and the cosine falls short of 1 by nearly half the square of the angle. You learn to use both rules, to say how large their errors are, and to decide how small an angle must be for the accuracy you need. The examples are the distance to the horizon, a pool that looks shallower than it is, and a rail that grows by 12 mm. The paper is the robot study of lesson 6.1, whose central steps you can now follow."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -157,7 +157,7 @@ $$1 - \cos x = 2\,\sin^2\frac{x}{2}$$
 
 For a small angle, $$\sin\tfrac{x}{2}$$ is nearly $$\tfrac{x}{2}$$. So
 
-$$1 - \cos x \approx 2 \cdot \left(\frac{x}{2}\right)^2 = \frac{x^2}{2} \qquad\text{and}\qquad \cos x \approx 1 - \frac{x^2}{2}$$
+$$\begin{aligned} &1 - \cos x \approx 2 \cdot \left(\frac{x}{2}\right)^2 = \frac{x^2}{2} \\[4pt] &\text{and}\quad \cos x \approx 1 - \frac{x^2}{2} \end{aligned}$$
 
 | x | cos x | 1 − x² ⁄ 2 | difference | x⁴ ⁄ 24 |
 | --- | --- | --- | --- | --- |
@@ -277,7 +277,7 @@ So "small" is not a property of an angle. It is a comparison between the square 
 
 Most angles in real problems are not small. But the changes in them often are: an error of reading, a short step of time, a slight turn. The rules deal with those through the sum formulas of lesson 6.8. Let a be any angle and ε a small one, in radians.
 
-$$\sin(a + \varepsilon) = \sin a\,\cos\varepsilon + \cos a\,\sin\varepsilon \approx \sin a + \varepsilon\,\cos a$$
+$$\begin{aligned} \sin(a + \varepsilon) &= \sin a\,\cos\varepsilon + \cos a\,\sin\varepsilon \\[4pt] &\approx \sin a + \varepsilon\,\cos a \end{aligned}$$
 
 The cosine of ε was replaced by 1 and its sine by ε. In the same way
 
@@ -289,7 +289,7 @@ Read the first line slowly. When the angle grows by a small ε, the sine grows b
 
 Try it. From $$\sin 30° = 0.5$$ and $$\cos 30° = 0.866025$$, with ε = 1° = 0.017453:
 
-$$\sin 31° \approx 0.5 + 0.017453 \cdot 0.866025 = 0.5 + 0.015115 = 0.515115$$
+$$\begin{aligned} \sin 31° &\approx 0.5 + 0.017453 \cdot 0.866025 \\[4pt] &= 0.5 + 0.015115 \\[4pt] &= 0.515115 \end{aligned}$$
 
 The calculator says 0.515038. The rule is off by 0.00008, which is the size of $$\tfrac{\varepsilon^2}{2}$$ times $$\sin 30°$$.
 
@@ -356,13 +356,13 @@ $$\begin{aligned} \sin 3u &= \sin 2u\,\cos u + \cos 2u\,\sin u \\[4pt] &= 2\sin 
 
 The last step used $$\cos^2 u = 1 - \sin^2 u$$. Now suppose, as the table of Step 3 suggests, that for small angles $$\sin x \approx x - c\,x^3$$ with some fixed number c. Put x = 3u, so that $$u = \tfrac{x}{3}$$, and use the supposed rule on both sides. Keep the terms up to x³.
 
-$$x - c\,x^3 \approx 3\left(\frac{x}{3} - c\,\frac{x^3}{27}\right) - 4\left(\frac{x}{3}\right)^3 = x - \frac{c}{9}\,x^3 - \frac{4}{27}\,x^3$$
+$$\begin{aligned} x - c\,x^3 &\approx 3\left(\frac{x}{3} - c\,\frac{x^3}{27}\right) - 4\left(\frac{x}{3}\right)^3 \\[4pt] &= x - \frac{c}{9}\,x^3 - \frac{4}{27}\,x^3 \end{aligned}$$
 
 The two sides agree only if $$c = \tfrac{c}{9} + \tfrac{4}{27}$$. That is $$\tfrac{8}{9}\,c = \tfrac{4}{27}$$, so $$c = \tfrac{1}{6}$$. The triple-angle formula leaves no other choice.
 
 **Why one third for the tangent.** The tangent is the sine divided by the cosine. Put in both rules, and turn the division into a multiplication as in Step 4, with $$\tfrac{1}{\cos x} \approx 1 + \tfrac{x^2}{2}$$:
 
-$$\tan x \approx \left(x - \frac{x^3}{6}\right)\left(1 + \frac{x^2}{2}\right) = x + \frac{x^3}{2} - \frac{x^3}{6} - \frac{x^5}{12} \approx x + \frac{x^3}{3}$$
+$$\begin{aligned} \tan x &\approx \left(x - \frac{x^3}{6}\right)\left(1 + \frac{x^2}{2}\right) \\[4pt] &= x + \frac{x^3}{2} - \frac{x^3}{6} - \frac{x^5}{12} \\[4pt] &\approx x + \frac{x^3}{3} \end{aligned}$$
 
 The term with $$x^5$$ was dropped, because only terms up to x³ are kept here.
 
@@ -422,7 +422,7 @@ $$d \approx R \cdot \sqrt{\frac{2h}{R}} = \sqrt{2Rh}$$
 
 For the beach and for the bridge, with everything in metres:
 
-$$\begin{aligned} h = 1.7: \quad & d = \sqrt{2 \cdot 6\,371\,000 \cdot 1.7} = \sqrt{21\,661\,400} = 4654 \text{ m} \\[4pt] h = 25: \quad & d = \sqrt{2 \cdot 6\,371\,000 \cdot 25} = \sqrt{318\,550\,000} = 17\,848 \text{ m} \end{aligned}$$
+$$\begin{aligned} h = 1.7: \quad &d = \sqrt{2 \cdot 6\,371\,000 \cdot 1.7} \\[4pt] &= \sqrt{21\,661\,400} = 4654 \text{ m} \\[4pt] h = 25: \quad &d = \sqrt{2 \cdot 6\,371\,000 \cdot 25} \\[4pt] &= \sqrt{318\,550\,000} = 17\,848 \text{ m} \end{aligned}$$
 
 From the beach the horizon is 4.65 km away. From the bridge it is 17.8 km away.
 
@@ -993,7 +993,7 @@ where the term with ε² was dropped. By lesson 6.7, $$1 + \tan^2 a = \tfrac{1}{
 
 (b) By the sum formula for the sine,
 
-$$\sin(a + \varepsilon) - \sin a - \varepsilon\cos a = \sin a\,(\cos\varepsilon - 1) + \cos a\,(\sin\varepsilon - \varepsilon)$$
+$$\begin{aligned} &\sin(a + \varepsilon) - \sin a - \varepsilon\cos a \\[4pt] &\quad = \sin a\,(\cos\varepsilon - 1) + \cos a\,(\sin\varepsilon - \varepsilon) \end{aligned}$$
 
 The section on where the formula comes from showed that $$1 - \cos\varepsilon$$ is at most $$\tfrac{\varepsilon^2}{2}$$ and that $$\varepsilon - \sin\varepsilon$$ is at most $$\tfrac{\varepsilon^3}{6}$$. The sine and the cosine of a are at most 1 in size. So the size of the right side is at most $$\tfrac{\varepsilon^2}{2} + \tfrac{\varepsilon^3}{6}$$.
 
@@ -1074,7 +1074,7 @@ The two equations also show why the square is driven both ways. One run gives on
 
 **Back to the numbers of lesson 6.1.** That lesson took the two faults of the paper's robot from the corrections that the paper lists: 1.03° too far at each corner, and a swing of 0.57° to the left on each side. In radians, α = −0.01798 and β = 0.00995. Counter-clockwise the two faults add:
 
-$$x_{\text{ccw}} = -2L(\alpha - \beta) = -8000 \cdot (-0.02793) = 223.4 \text{ mm}$$
+$$\begin{aligned} x_{\text{ccw}} &= -2L(\alpha - \beta) \\[4pt] &= -8000 \cdot (-0.02793) \\[4pt] &= 223.4 \text{ mm} \end{aligned}$$
 
 The y-coordinate is −223.4 mm, and the distance from the start is $$223.4 \cdot \sqrt{2} = 316$$ mm. Clockwise the two faults nearly cancel. Both coordinates are $$8000 \cdot 0.00803 = 64.2$$ mm, which is 91 mm from the start. The paper reports 317 mm for the worse of the two directions before the correction.
 

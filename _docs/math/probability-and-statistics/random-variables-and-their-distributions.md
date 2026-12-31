@@ -1,7 +1,7 @@
 ---
 title: "Random Variables and Their Distributions"
 description: "A minibus has eight seats, one guest in five does not come, and so ten tickets are sold. On the average that is exactly right, and more than one day in three somebody is left standing. You learn to describe a number that depends on chance by the whole list of its values with their weights, and meet the four lists that turn up everywhere: yes or no, how many of n, how long until the first, how many in a day. And you learn to ask which of them fits, and when none does. In the paper the inventor of Bitcoin computes how long a seller must wait, takes one distribution for another, and is too optimistic by a factor of two."
-level: Beginner
+level: Advanced
 time: 4 h
 math: true
 prereqs:

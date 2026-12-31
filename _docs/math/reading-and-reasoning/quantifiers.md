@@ -92,7 +92,7 @@ $$\text{not } \big(\exists x:\ P(x)\big) \quad \text{is the same as} \quad \fora
 
 Back to the test report. Let $$F(t, m)$$ stand for "test t failed on machine m". The two engineers said:
 
-$$\text{Ana:} \quad \forall t\ \ \exists m:\ F(t, m) \qquad\qquad \text{Ben:} \quad \exists m\ \ \forall t:\ F(t, m)$$
+$$\begin{aligned} &\text{Ana:} \quad \forall t\ \ \exists m:\ F(t, m) \\[4pt] &\text{Ben:} \quad \exists m\ \ \forall t:\ F(t, m) \end{aligned}$$
 
 Read Ana's line from left to right: "for every test there is a machine such that the test failed on it". The machine comes *after* the test, so it may be a different machine for each test. In the table: **every row has a cross somewhere.**
 
@@ -439,7 +439,7 @@ For $$\varepsilon = 0.003$$: $$\frac{1}{0.003} = 333.3...$$, so $$n = 334$$ work
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) $$\forall \text{ orders } o\ \ \exists \text{ warehouses } w\ \ \forall \text{ items } i \text{ of } o:\ w \text{ stocks } i$$
+(a) $$\forall \text{ orders } o$$ $$\exists \text{ warehouses } w$$ $$\forall \text{ items } i \text{ of } o:$$ $$w \text{ stocks } i$$
 
 (b) Play it. The doubter names an order, you name a warehouse, and the doubter then names an item of that order.
 

@@ -1,7 +1,7 @@
 ---
 title: "Sine Waves"
 description: "The graph of the sine as the height of a point that goes round, and the four numbers that fit it to anything that swings: amplitude, midline, period and phase. You learn to read them from a formula, a graph or a table of measurements, to write the formula yourself, to tell a phase from a shift in time, and to judge how well a sine wave fits real data."
-level: Beginner
+level: Intermediate
 time: 130 min
 math: true
 prereqs:
@@ -73,11 +73,11 @@ $$y = c + A \sin\theta$$
 
 The largest value is $$c + A$$ and the smallest is $$c - A$$. Read the other way, that is how you get the two numbers from measurements:
 
-$$c = \frac{\text{largest} + \text{smallest}}{2} \qquad\qquad A = \frac{\text{largest} - \text{smallest}}{2}$$
+$$\begin{aligned} &c = \frac{\text{largest} + \text{smallest}}{2} \\[4pt] &A = \frac{\text{largest} - \text{smallest}}{2} \end{aligned}$$
 
 For Berlin, with the longest day of 16.83 hours and the shortest of 7.65 hours:
 
-$$c = \frac{16.83 + 7.65}{2} = 12.24 \text{ h} \qquad\qquad A = \frac{16.83 - 7.65}{2} = 4.59 \text{ h}$$
+$$\begin{aligned} &c = \frac{16.83 + 7.65}{2} = 12.24 \text{ h} \\[4pt] &A = \frac{16.83 - 7.65}{2} = 4.59 \text{ h} \end{aligned}$$
 
 The amplitude is half of the full swing. The swing from bottom to top, 9.18 hours here, is 2A.
 
@@ -125,7 +125,7 @@ $$L(d) = 12.24 + 4.59 \sin\!\left(\frac{2\pi\,(d - 80)}{365}\right) \text{ hours
 
 For 21 January, $$d = 21$$. The angle is $$\tfrac{2\pi \cdot (21 - 80)}{365} = -1.016$$ rad, which is −58.2°, and its sine is −0.850.
 
-$$L(21) = 12.24 + 4.59 \cdot (-0.850) = 8.34 \text{ h} = 8 \text{ h } 20 \text{ min}$$
+$$\begin{aligned} L(21) &= 12.24 + 4.59 \cdot (-0.850) \\[4pt] &= 8.34 \text{ h} \\[4pt] &= 8 \text{ h } 20 \text{ min} \end{aligned}$$
 
 The almanac has 8:29. The model is 9 minutes off where the straight-line guess was 44 minutes off.
 
@@ -223,7 +223,7 @@ with the time t in seconds. Read off the amplitude, the period and the frequency
 
 **Work.** The amplitude is 325 V. The angular frequency is $$\omega = 100\pi = 314.2$$ rad/s.
 
-$$T = \frac{2\pi}{100\pi} = 0.02 \text{ s} = 20 \text{ ms} \qquad\qquad f = \frac{1}{0.02} = 50 \text{ Hz}$$
+$$\begin{aligned} &T = \frac{2\pi}{100\pi} = 0.02 \text{ s} = 20 \text{ ms} \\[4pt] &f = \frac{1}{0.02} = 50 \text{ Hz} \end{aligned}$$
 
 At 3 ms the angle is $$100\pi \cdot 0.003 = 0.942$$ rad, which is 54°.
 
@@ -231,7 +231,7 @@ $$v(0.003) = 325 \cdot \sin 0.942 = 325 \cdot 0.809 = 262.9 \text{ V}$$
 
 For 200 V the sine must be $$\tfrac{200}{325} = 0.6154$$. The calculator gives the angle 0.6629 rad. The second angle with the same sine is $$\pi - 0.6629 = 2.4787$$ rad. The angle is $$100\pi\,t$$, so divide by 100π:
 
-$$t_1 = \frac{0.6629}{100\pi} = 2.11 \text{ ms} \qquad\qquad t_2 = \frac{2.4787}{100\pi} = 7.89 \text{ ms}$$
+$$\begin{aligned} &t_1 = \frac{0.6629}{100\pi} = 2.11 \text{ ms} \\[4pt] &t_2 = \frac{2.4787}{100\pi} = 7.89 \text{ ms} \end{aligned}$$
 
 **Close.** The wave is at its top a quarter of a period after the start, at 5 ms. The two times lie evenly on both sides of it: $$\tfrac{2.11 + 7.89}{2} = 5.00$$ ms. The value at 3 ms, between the first crossing of 200 V and the top, is between 200 V and 325 V. A calculator in degree mode would have given $$\sin 0.942^\circ = 0.016$$ and 5 V, which is not believable so close to the top.
 
@@ -251,7 +251,7 @@ A resting adult breathes 12 times a minute. The air in the lungs swings between 
 
 **Work.**
 
-$$c = \frac{2.9 + 2.4}{2} = 2.65 \text{ L} \qquad A = \frac{2.9 - 2.4}{2} = 0.25 \text{ L} \qquad T = \frac{60}{12} = 5 \text{ s}$$
+$$\begin{aligned} &c = \frac{2.9 + 2.4}{2} = 2.65 \text{ L} \\[4pt] &A = \frac{2.9 - 2.4}{2} = 0.25 \text{ L} \\[4pt] &T = \frac{60}{12} = 5 \text{ s} \end{aligned}$$
 
 Your move: find the moment of the upward crossing, write the formula and work out $$V(1)$$. Then open.
 
@@ -617,7 +617,7 @@ $$y = 3 + 4 \sin\!\left(\frac{2\pi\,(t + 1)}{12}\right)$$
 
 (a) The sines are 0, 0.5, 0.866, 1, 0.866, 0.5, and then the same six with a minus sign. Their squares are
 
-$$0,\ 0.25,\ 0.75,\ 1,\ 0.75,\ 0.25,\ 0,\ 0.25,\ 0.75,\ 1,\ 0.75,\ 0.25$$
+$$\begin{aligned} &0, \ 0.25, \ 0.75, \ 1, \ 0.75, \ 0.25, \ 0, \ 0.25, \\[4pt] &\quad \ 0.75, \ 1, \ 0.75, \ 0.25 \end{aligned}$$
 
 The sum is 6, and the average is $$\tfrac{6}{12} = 0.5$$.
 
@@ -687,7 +687,7 @@ Step 7 put a number on that: a sine wave with the amplitude A cannot change fast
 
 The proof needs Stage 17. What can be done now is to watch the limit at work. Measure 8 times a second, at the times $$t = \tfrac{k}{8}$$ for $$k = 0, 1, 2, \dots$$ Then $$\tfrac{1}{2W} = \tfrac{1}{8}$$, so the theorem covers frequencies below $$W = 4$$ Hz. (The edge itself is lost, although Shannon's sentence seems to let it in. A sine of exactly 4 Hz has the value $$\sin(\pi k) = 0$$ at every one of these moments, and the list cannot tell it from silence.) Take a wave of 7 Hz, which is outside that range, and work out what the eight measurements in one second are.
 
-$$\begin{aligned} \sin\!\left(2\pi \cdot 7 \cdot \frac{k}{8}\right) &= \sin\!\left(2\pi k - \frac{2\pi k}{8}\right) \\[4pt] &= \sin\!\left(-\frac{2\pi k}{8}\right) = -\sin\!\left(2\pi \cdot 1 \cdot \frac{k}{8}\right) \end{aligned}$$
+$$\begin{aligned} \sin\!\left(2\pi \cdot 7 \cdot \frac{k}{8}\right) &= \sin\!\left(2\pi k - \frac{2\pi k}{8}\right) \\[4pt] &= \sin\!\left(-\frac{2\pi k}{8}\right) \\[4pt] &= -\sin\!\left(2\pi \cdot 1 \cdot \frac{k}{8}\right) \end{aligned}$$
 
 The first step writes $$\tfrac{7}{8}$$ as $$1 - \tfrac{1}{8}$$. The second drops k full turns. The third is the mirror in the x-axis. All three are rules of lesson 6.3. The result: at the moments of measuring, the wave of 7 Hz has exactly the values of a wave of 1 Hz turned upside down.
 

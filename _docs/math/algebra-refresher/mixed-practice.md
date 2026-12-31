@@ -181,7 +181,7 @@ $$m = \frac{12.6 - 14.2}{11 - 3} = \frac{-1.6}{8} = -0.2 \text{ m per day}$$
 
 From day 3 the level is $$L = 14.2 - 0.2(d - 3)$$. Set it to 10:
 
-$$10 = 14.2 - 0.2(d - 3) \qquad\text{so}\qquad d - 3 = \frac{4.2}{0.2} = 21 \qquad\text{so}\qquad d = 24$$
+$$\begin{aligned} &10 = 14.2 - 0.2(d - 3) \\[4pt] &\text{so}\quad d - 3 = \frac{4.2}{0.2} = 21 \\[4pt] &\text{so}\quad d = 24 \end{aligned}$$
 
 **(b)** It depends on the fall staying at 0.2 m per day for thirteen days beyond the last measurement. Two points always lie on a line, so they cannot show whether the fall really is steady. Rain would slow it. A reservoir that is narrower near the bottom would fall faster as it empties, with the same amount of water drawn each day.
 
@@ -225,7 +225,7 @@ One limit of the model: a real drain runs faster when the water stands higher. T
 
 **(b)** After t minutes the temperature is $$T = 4 + 0.25t$$. It is rising, so only the upper border matters:
 
-$$4 + 0.25t > 8 \qquad\text{so}\qquad 0.25t > 4 \qquad\text{so}\qquad t > 16$$
+$$\begin{aligned} &4 + 0.25t > 8 \\[4pt] &\text{so}\quad 0.25t > 4 \\[4pt] &\text{so}\quad t > 16 \end{aligned}$$
 
 **Check.** At t = 16 the temperature is exactly 8.0 °C, which is still allowed. At t = 17 it is 8.25 °C, and $$\lvert 8.25 - 5 \rvert = 3.25 > 3$$.
 
@@ -311,7 +311,7 @@ $$-x^2 + 70x - 600 > 0$$
 
 Multiply by −1, which turns the sign round, and factor:
 
-$$x^2 - 70x + 600 < 0 \qquad\text{so}\qquad (x - 10)(x - 60) < 0$$
+$$\begin{aligned} &x^2 - 70x + 600 < 0 \\[4pt] &\text{so}\quad (x - 10)(x - 60) < 0 \end{aligned}$$
 
 A product of two numbers is negative exactly when one is positive and the other negative. $$x - 10$$ is the larger of the two factors, so it must be the positive one: $$x - 10 > 0$$ and $$x - 60 < 0$$. That is $$10 < x < 60$$.
 
@@ -382,7 +382,7 @@ $$\sqrt{98} - \sqrt{32} + \sqrt{8} = 7\sqrt{2} - 4\sqrt{2} + 2\sqrt{2} = 5\sqrt{
 
 **(b)** Multiply top and bottom by $$\sqrt{5} - 1$$. The bottom becomes a difference of two squares and the root disappears:
 
-$$\frac{12}{\sqrt{5} + 1} \times \frac{\sqrt{5} - 1}{\sqrt{5} - 1} = \frac{12(\sqrt{5} - 1)}{5 - 1} = 3(\sqrt{5} - 1) = 3\sqrt{5} - 3$$
+$$\begin{aligned} \frac{12}{\sqrt{5} + 1} \times \frac{\sqrt{5} - 1}{\sqrt{5} - 1} &= \frac{12(\sqrt{5} - 1)}{5 - 1} \\[4pt] &= 3(\sqrt{5} - 1) \\[4pt] &= 3\sqrt{5} - 3 \end{aligned}$$
 
 **Check.** In decimals. (a) $$9.899 - 5.657 + 2.828 = 7.071$$, and $$5 \times 1.4142 = 7.071$$. (b) $$\frac{12}{3.2361} = 3.708$$, and $$3 \times 2.2361 - 3 = 3.708$$.
 
@@ -449,7 +449,7 @@ After t hours the amount is $$400 \times 2^{-t/6}$$. Finding the exact time mean
 
 With n boxes:
 
-$$85 + 24n \le 630 \qquad\text{so}\qquad 24n \le 545 \qquad\text{so}\qquad n \le 22.7$$
+$$\begin{aligned} &85 + 24n \le 630 \\[4pt] &\text{so}\quad 24n \le 545 \\[4pt] &\text{so}\quad n \le 22.7 \end{aligned}$$
 
 Boxes come whole, so n is at most 22. The rounding goes down because of what the number means. The usual rule would round 22.7 up to 23, and 23 boxes overload the lift.
 
@@ -524,7 +524,7 @@ $$
 
 The discriminant is $$100 + 12{,}000 = 12{,}100 = 110^2$$, so
 
-$$v = \frac{-10 \pm 110}{2}, \qquad\text{that is}\qquad v = 50 \;\text{ or }\; v = -60$$
+$$\begin{aligned} &v = \frac{-10 \pm 110}{2}, \\[4pt] &\text{that is}\quad v = 50 \;\text{ or }\; v = -60 \end{aligned}$$
 
 A speed of −60 has no meaning here, so it is dropped.
 
@@ -648,7 +648,7 @@ The 90% answers another question: of the ill, how many test positive? What was a
 
 **Recognise it.** Three unknowns and three facts: a system of three equations. Before starting the routine, look at its shape. Every crate appears in exactly two of the weighings.
 
-$$A + B = 150 \qquad\qquad B + C = 170 \qquad\qquad A + C = 160$$
+$$\begin{aligned} &A + B = 150 \\[4pt] &B + C = 170 \\[4pt] &A + C = 160 \end{aligned}$$
 
 Add all three. Each crate is counted twice:
 
@@ -656,7 +656,7 @@ $$2(A + B + C) = 480 \qquad\text{so}\qquad A + B + C = 240$$
 
 Now each crate is the total minus the pair that leaves it out:
 
-$$C = 240 - 150 = 90 \qquad A = 240 - 170 = 70 \qquad B = 240 - 160 = 80$$
+$$\begin{aligned} &C = 240 - 150 = 90 \\[4pt] &A = 240 - 170 = 70 \\[4pt] &B = 240 - 160 = 80 \end{aligned}$$
 
 Substitution would have reached the same result with more writing.
 

@@ -1,7 +1,7 @@
 ---
 title: "Arithmetic with Complex Numbers"
 description: "A site plan was scanned crooked, and an electrician who reads it with a ruler digs 7.6 m away from the cable. One division by a complex number finds the right spot. This lesson makes the four operations with complex numbers reliable: you multiply with a box of four products, meet the conjugate, divide with it, take real and imaginary parts, solve equations, and check every result in ten seconds. The examples calibrate a plan from two marks, find a sheet that was scanned from the wrong side, and join a coil and a capacitor."
-level: Beginner
+level: Intermediate
 time: 150 min
 math: true
 prereqs:
@@ -22,7 +22,7 @@ The joint is marked at the pixel $$u = 946$$, $$v = 953$$. Where should the elec
 
 The first idea is to read the plan like any plan with a scale. One metre to the east, $$x = 1$$ and $$y = 0$$, is a step of 48 pixels to the right and 14 up. By Pythagoras its length is $$\sqrt{48^2 + 14^2} = \sqrt{2500} = 50$$ pixels. One metre to the north has the same length. So the scan shows 50 pixels per metre, and dividing both numbers by 50 gives
 
-$$x = \frac{946}{50} = 18.92 \text{ m} \qquad\text{and}\qquad y = \frac{953}{50} = 19.06 \text{ m}$$
+$$\begin{aligned} &x = \frac{946}{50} = 18.92 \text{ m} \\[4pt] &\text{and}\quad y = \frac{953}{50} = 19.06 \text{ m} \end{aligned}$$
 
 {% include figure.html name="ari-plan" caption="The scan. The two arrows from the gate show the directions east and north as they appear on the crooked sheet. Dividing the pixels by 50 treats the edges of the scan as if they were east and north, and that leads to the wrong spot." %}
 
@@ -40,7 +40,7 @@ The joint lies 23.5 m east and 13 m north of the gate. The first idea was off by
 
 The plan has three hundred marks, and next week there will be another plan with other numbers. So look at what happened. The same two numbers, 48 and 14, went in on the way to the scan, and the same two came back on the way home, one of them with a minus sign. The number 2500 appeared both times. That is a pattern, and it has a short name in the numbers of lesson 7.1. Multiply $$48 + 14i$$ by $$x + yi$$:
 
-$$(48 + 14i)(x + yi) = (48x - 14y) + (14x + 48y)\,i = u + vi$$
+$$\begin{aligned} (48 + 14i)(x + yi) &= (48x - 14y) \\[4pt] &\quad {} + (14x + 48y)\,i \\[4pt] &= u + vi \end{aligned}$$
 
 The two formulas of the office are one multiplication. So the way back is one division: the spot on the site is $$(946 + 953i)$$ divided by $$(48 + 14i)$$.
 
@@ -131,7 +131,7 @@ Two things follow from the reciprocal. Every complex number except 0 has one, be
 
 Take $$z = 3 + 2i$$ and $$w = 1 - 5i$$. Their product is $$13 - 13i$$. Now take the conjugates first and multiply after that:
 
-$$\bar{z}\,\bar{w} = (3 - 2i)(1 + 5i) = 3 + 15i - 2i + 10 = 13 + 13i$$
+$$\begin{aligned} \bar{z}\,\bar{w} &= (3 - 2i)(1 + 5i) \\[4pt] &= 3 + 15i - 2i + 10 \\[4pt] &= 13 + 13i \end{aligned}$$
 
 That is the conjugate of the product. It works for every operation:
 
@@ -167,7 +167,7 @@ Adding and multiplying by real numbers leave the two parts apart. Every multipli
 
 An equation with one complex unknown is solved like any other, as long as z stands in it without its conjugate. Collect z on one side and divide.
 
-$$\begin{aligned} (2 + i)\,z + 3 &= 10 - 4i \\[4pt] (2 + i)\,z &= 7 - 4i \\[4pt] z &= \frac{7 - 4i}{2 + i} = \frac{(7 - 4i)(2 - i)}{5} = \frac{10 - 15i}{5} = 2 - 3i \end{aligned}$$
+$$\begin{aligned} (2 + i)\,z + 3 &= 10 - 4i \\[4pt] (2 + i)\,z &= 7 - 4i \\[4pt] z &= \frac{7 - 4i}{2 + i} = \frac{(7 - 4i)(2 - i)}{5} \\[4pt] &= \frac{10 - 15i}{5} = 2 - 3i \end{aligned}$$
 
 If both z and $$\bar{z}$$ stand in the equation, no division will separate them. Then write $$z = x + yi$$ and use what lesson 7.1 said about equality: one equation between complex numbers is two equations between real numbers. Take
 
@@ -181,7 +181,7 @@ Such an equation can also have no solution, or endlessly many. Problem 13 has ex
 
 For every complex number z = a + bi, compute $$a^2 + b^2$$. In a product these numbers multiply:
 
-$$\text{if}\quad (a + bi)(c + di) = p + qi \quad\text{then}\quad (a^2 + b^2)(c^2 + d^2) = p^2 + q^2$$
+$$\begin{aligned} &\text{if}\quad (a + bi)(c + di) = p + qi \\[4pt] &\text{then}\quad (a^2 + b^2)(c^2 + d^2) = p^2 + q^2 \end{aligned}$$
 
 Try it on Step 1: $$(3 + 2i)(1 - 5i) = 13 - 13i$$. The factors have $$9 + 4 = 13$$ and $$1 + 25 = 26$$, and $$13 \cdot 26 = 338$$. The product has $$169 + 169 = 338$$. It fits.
 
@@ -197,7 +197,7 @@ The number $$a^2 + b^2$$ has a meaning that a picture shows at once. In lesson 7
 
 **The rule for products.** Multiply out, and collect.
 
-$$(a + bi)(c + di) = ac + adi + bci + bd\,i^2 = (ac - bd) + (ad + bc)\,i$$
+$$\begin{aligned} (a + bi)(c + di) &= ac + adi + bci + bd\,i^2 \\[4pt] &= (ac - bd) + (ad + bc)\,i \end{aligned}$$
 
 **The rule for quotients.** Let $$z = c + di$$ be different from zero. Multiplying $$\tfrac{a + bi}{c + di}$$ by $$\bar{z}$$ on top and bottom gives
 
@@ -213,7 +213,7 @@ For a quotient $$q = \tfrac{w}{z}$$, start from $$q\,z = w$$. Taking conjugates 
 
 **The check of Step 8.** Write $$N(z) = z\,\bar{z}$$ for the number $$a^2 + b^2$$. Then
 
-$$N(zw) = zw \cdot \overline{zw} = z\,w\,\bar{z}\,\bar{w} = z\,\bar{z} \cdot w\,\bar{w} = N(z)\,N(w)$$
+$$\begin{aligned} N(zw) &= zw \cdot \overline{zw} = z\,w\,\bar{z}\,\bar{w} = z\,\bar{z} \cdot w\,\bar{w} \\[4pt] &= N(z)\,N(w) \end{aligned}$$
 
 The second step is the rule for the conjugate of a product. The third only changes the order of the factors. Written out with a, b, c and d this is
 
@@ -265,7 +265,7 @@ $$c = (635 + 930i) - (435 + 30i) = 200 + 900i$$
 
 Now the hydrant. Solve $$w = m\,z + c$$ for z:
 
-$$\begin{aligned} z &= \frac{w - c}{m} = \frac{1170 + 273i}{36 - 15i} = \frac{(1170 + 273i)(36 + 15i)}{1521} \\[4pt] &= \frac{(42{,}120 - 4095) + (17{,}550 + 9828)\,i}{1521} \\[4pt] &= \frac{38{,}025 + 27{,}378\,i}{1521} = 25 + 18i \end{aligned}$$
+$$\begin{aligned} z &= \frac{w - c}{m} = \frac{1170 + 273i}{36 - 15i} \\[4pt] &= \frac{(1170 + 273i)(36 + 15i)}{1521} \\[4pt] &= \frac{(42{,}120 - 4095) + (17{,}550 + 9828)\,i}{1521} \\[4pt] &= \frac{38{,}025 + 27{,}378\,i}{1521} = 25 + 18i \end{aligned}$$
 
 **Close.** The hydrant stands 25 m east and 18 m north of the gate. Two checks. First, use post B, which did not help to find c: $$(36 - 15i)(34 + 12i) = 1224 + 180 + (432 - 510)\,i = 1404 - 78i$$, and adding c gives $$1604 + 822i$$, as in the table. Second, the scale: $$36^2 + 15^2 = 1521 = 39^2$$, so one metre is 39 pixels. The posts are $$\sqrt{625} = 25$$ m apart, and on the scan they are $$\sqrt{969^2 + 108^2} = 975$$ pixels apart, which is $$25 \cdot 39$$.
 
@@ -275,7 +275,7 @@ Without complex numbers this is a system of four real equations with four unknow
 
 In a circuit with alternating current, each part is described by a complex number of ohms. Lesson 7.9 explains where that number comes from. Here it is enough to know the rules, and they are the rules for ordinary resistors. Parts one behind the other are added. Two parts $$Z_1$$ and $$Z_2$$ side by side act like one part with
 
-$$Z = \frac{Z_1 Z_2}{Z_1 + Z_2} \qquad\text{which is the same as}\qquad \frac{1}{Z} = \frac{1}{Z_1} + \frac{1}{Z_2}$$
+$$\begin{aligned} &Z = \frac{Z_1 Z_2}{Z_1 + Z_2} \\[4pt] &\text{which is the same as}\quad \frac{1}{Z} = \frac{1}{Z_1} + \frac{1}{Z_2} \end{aligned}$$
 
 A loudspeaker coil has $$Z_1 = 8 + 6i$$ ohms. A capacitor with $$Z_2 = -10i$$ ohms is connected beside it. What does the amplifier see, which means: which single number of ohms would load it in the same way as the two parts together? And which capacitor would make the amplifier see a purely real number?
 
@@ -301,7 +301,7 @@ Your move: write down $$\tfrac{1}{Z_1}$$ and the reciprocal of $$-xi$$. Which x 
 <details class="check" markdown="1">
 <summary>The second question</summary>
 
-$$\frac{1}{8 + 6i} = \frac{8 - 6i}{100} = 0.08 - 0.06\,i \qquad\text{and}\qquad \frac{1}{-xi} = \frac{i}{x}$$
+$$\begin{aligned} &\frac{1}{8 + 6i} = \frac{8 - 6i}{100} = 0.08 - 0.06\,i \\[4pt] &\text{and}\quad \frac{1}{-xi} = \frac{i}{x} \end{aligned}$$
 
 The second one holds because $$\tfrac{1}{-i} = i$$. The sum is $$0.08 + \left(\tfrac{1}{x} - 0.06\right) i$$. It is real for $$\tfrac{1}{x} = 0.06$$, so $$x = 16.67$$. Then $$\tfrac{1}{Z} = 0.08$$ and $$Z = 12.5$$ ohms.
 
@@ -340,7 +340,7 @@ $$\begin{aligned} m &= \frac{759 - 612i}{24 + 7i} = \frac{(759 - 612i)(24 - 7i)}
 
 The scale looks perfect: $$22.2912^2 + 32.0016^2 = 1521.00$$, and that is $$39^2$$, again 39 pixels per metre. Now predict the shed. From post A to the shed it is $$10 + 25i$$ on the site, and
 
-$$\begin{aligned} m\,(10 + 25i) &= (222.91 + 800.04) + (557.28 - 320.02)\,i \\[4pt] &= 1022.95 + 237.26\,i \end{aligned}$$
+$$\begin{aligned} m\,(10 + 25i) &= (222.91 + 800.04) \\[4pt] &\quad {} + (557.28 - 320.02)\,i \\[4pt] &= 1022.95 + 237.26\,i \end{aligned}$$
 
 So the shed should be at $$(485 + 1023) + (1170 + 237)\,i = 1508 + 1407i$$. It is at $$470 + 120i$$. That is not an error of reading. It is on the other side of the sheet.
 
@@ -520,11 +520,11 @@ Which one is certainly wrong? One of the others is wrong as well. Find it, and s
 
 (a) The differences are $$(80 + 159i) - (300 + 180i) = -220 - 21i$$ on the photo and $$15 + 8i$$ on the chart, with $$15^2 + 8^2 = 289$$.
 
-$$\begin{aligned} m &= \frac{-220 - 21i}{15 + 8i} = \frac{(-220 - 21i)(15 - 8i)}{289} \\[4pt] &= \frac{(-3300 - 168) + (1760 - 315)\,i}{289} = \frac{-3468 + 1445\,i}{289} = -12 + 5i \end{aligned}$$
+$$\begin{aligned} m &= \frac{-220 - 21i}{15 + 8i} \\[4pt] &= \frac{(-220 - 21i)(15 - 8i)}{289} \\[4pt] &= \frac{(-3300 - 168) + (1760 - 315)\,i}{289} \\[4pt] &= \frac{-3468 + 1445\,i}{289} = -12 + 5i \end{aligned}$$
 
 (b) Use differences from star P, and c cancels. On the photo the dot is at $$(181 + 131i) - (300 + 180i) = -119 - 49i$$ from P. On the chart that is
 
-$$\begin{aligned} \frac{-119 - 49i}{-12 + 5i} &= \frac{(-119 - 49i)(-12 - 5i)}{169} \\[4pt] &= \frac{(1428 - 245) + (595 + 588)\,i}{169} = 7 + 7i \end{aligned}$$
+$$\begin{aligned} &\frac{-119 - 49i}{-12 + 5i} = \frac{(-119 - 49i)(-12 - 5i)}{169} \\[4pt] &\quad = \frac{(1428 - 245) + (595 + 588)\,i}{169} \\[4pt] &\quad = 7 + 7i \end{aligned}$$
 
 So the dot is at $$(4 + 2i) + (7 + 7i) = 11 + 9i$$, which is the place (11, 9).
 
@@ -553,13 +553,13 @@ For the strength, use the rule of Step 8 for quotients: $$a^2 + b^2 = \tfrac{230
 
 (b) The product is $$(12 + 9i)(-25i) = 225 - 300i$$, and the sum is $$12 - 16i$$ with $$12^2 + 16^2 = 400$$.
 
-$$\frac{(225 - 300i)(12 + 16i)}{400} = \frac{(2700 + 4800) + (3600 - 3600)\,i}{400} = 18.75$$
+$$\begin{aligned} &\frac{(225 - 300i)(12 + 16i)}{400} \\[4pt] &\quad = \frac{(2700 + 4800) + (3600 - 3600)\,i}{400} \\[4pt] &\quad = 18.75 \end{aligned}$$
 
 Together they are a real number of 18.75 ohms.
 
 (c) The total is now $$19.25 + 0.2i$$, and $$19.25^2 + 0.2^2 = 370.60$$. So
 
-$$\frac{230}{19.25 + 0.2i} = \frac{230\,(19.25 - 0.2i)}{370.60} = 11.95 - 0.12\,i$$
+$$\begin{aligned} \frac{230}{19.25 + 0.2i} &= \frac{230\,(19.25 - 0.2i)}{370.60} \\[4pt] &= 11.95 - 0.12\,i \end{aligned}$$
 
 Now $$a^2 + b^2 = \tfrac{52{,}900}{370.60} = 142.74$$, the strength is 11.95 A, and the heat is 71.4 W.
 
@@ -641,7 +641,7 @@ For step 3, $$(0.5 + i)^2 = 0.25 + i - 1 = -0.75 + i$$, and adding c gives $$-0.
 
 (a) $$v = (0.6 - 0.8i)(48 + 14i)\,z + 100i$$, and
 
-$$(0.6 - 0.8i)(48 + 14i) = 28.8 + 8.4i - 38.4i + 11.2 = 40 - 30i$$
+$$\begin{aligned} &(0.6 - 0.8i)(48 + 14i) \\[4pt] &\quad = 28.8 + 8.4i - 38.4i + 11.2 = 40 - 30i \end{aligned}$$
 
 So $$v = (40 - 30i)\,z + 100i$$. Two rules of this kind, one after the other, are again one rule of this kind.
 
@@ -649,7 +649,7 @@ So $$v = (40 - 30i)\,z + 100i$$. Two rules of this kind, one after the other, ar
 
 (c) $$v = w$$ means $$(40 - 30i)\,z + 100i = (48 + 14i)\,z$$, so $$100i = (8 + 44i)\,z$$ and
 
-$$z = \frac{100i}{8 + 44i} = \frac{100i\,(8 - 44i)}{2000} = \frac{4400 + 800i}{2000} = 2.2 + 0.4i$$
+$$\begin{aligned} z &= \frac{100i}{8 + 44i} = \frac{100i\,(8 - 44i)}{2000} \\[4pt] &= \frac{4400 + 800i}{2000} = 2.2 + 0.4i \end{aligned}$$
 
 The place 2.2 m east and 0.4 m north has the same pixels on both scans.
 
@@ -691,7 +691,7 @@ So $$1105 = 9^2 + 32^2 = 23^2 + 24^2 = 33^2 + 4^2 = 31^2 + 12^2$$.
 
 **11.** A product of two complex numbers needs four real multiplications and two additions. For long numbers, or in a chip, a multiplication costs much more than an addition. Carl Friedrich Gauss is credited with a way that needs only three multiplications. For $$(a + bi)(c + di)$$ compute
 
-$$k_1 = c\,(a + b), \qquad k_2 = a\,(d - c), \qquad k_3 = b\,(c + d)$$
+$$\begin{aligned} &k_1 = c\,(a + b), \\[4pt] &k_2 = a\,(d - c), \\[4pt] &k_3 = b\,(c + d) \end{aligned}$$
 
 - (a) Try it on $$(3 + 2i)(1 - 5i)$$. Combine $$k_1$$, $$k_2$$ and $$k_3$$ to the real and the imaginary part.
 - (b) Prove that it always works.
@@ -787,7 +787,7 @@ $$\frac{1 + i}{1 + 10^{60}\,i}$$
 
 First by hand, with exact powers of ten. The denominator becomes $$1 + 10^{120}$$, and for all practical purposes that is $$10^{120}$$:
 
-$$\frac{(1 + i)(1 - 10^{60}\,i)}{1 + 10^{120}} = \frac{(1 + 10^{60}) + (1 - 10^{60})\,i}{1 + 10^{120}} \approx 10^{-60} - 10^{-60}\,i$$
+$$\begin{aligned} &\frac{(1 + i)(1 - 10^{60}\,i)}{1 + 10^{120}} \\[4pt] &\quad = \frac{(1 + 10^{60}) + (1 - 10^{60})\,i}{1 + 10^{120}} \\[4pt] &\quad \approx 10^{-60} - 10^{-60}\,i \end{aligned}$$
 
 This is a harmless number. Now type $$c^2 + d^2$$ into the calculator. It shows an error, because $$10^{120}$$ is beyond its limit. A computer does something worse. It stores "infinity", divides by it, and returns $$0 + 0i$$ without a word. The paper says of its own case:
 

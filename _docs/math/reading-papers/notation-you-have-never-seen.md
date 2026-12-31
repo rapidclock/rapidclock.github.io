@@ -1,7 +1,7 @@
 ---
 title: "Notation You Have Never Seen"
 description: "A juggler leaves a slip of paper with the lines 3, 51, 531 and 432, and then nobody can be asked. Papers do the same to their readers. This lesson is about a sign that nobody has explained to you: where its explanation is most likely to hide, how to say what kind of thing it is before you know what it means, and how to find the meaning by putting in small numbers until every line on the page is true. You read a line about mushrooms, find out how much the vote of Luxembourg was worth in 1958, and see an order for steel pins fail on a letter and a bracket. With the same method you decode a weather report for pilots, the turns of a cube and the brackets of a physicist. In the paper Donald Knuth asks the world for two new notations and shows what a good sign can do."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:

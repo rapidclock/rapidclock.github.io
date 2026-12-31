@@ -1,7 +1,7 @@
 ---
 title: "Trigonometric Equations"
 description: "A calculator gives one angle whose cosine is −0.3. The sea needs them all. A road to a tidal island opens twice and closes twice on one day, and each of those four times is a solution of one equation. You learn to find every solution of an equation with a sine, a cosine or a tangent in it: both angles within one period, then all the periods, then the ones inside the window that the question asks about. You bring harder equations to that form with a substitution, an identity or a factor, you learn which moves lose solutions and which invent them, you solve inequalities between the crossings, and you meet equations that no algebra solves."
-level: Beginner
+level: Intermediate
 time: 130 min
 math: true
 prereqs:
@@ -78,7 +78,7 @@ $$x_2 = 180° - x_1$$
 
 Each point stands for a whole family, because a full turn brings you back to it. All solutions of $$\sin x = c$$:
 
-$$x = x_1 + 360°\,k \qquad\text{or}\qquad x = 180° - x_1 + 360°\,k$$
+$$\begin{aligned} &x = x_1 + 360°\,k \\[4pt] &\text{or}\quad x = 180° - x_1 + 360°\,k \end{aligned}$$
 
 Try $$\sin x = 0.8$$. The calculator says 53.13°. The second angle is $$180° - 53.13° = 126.87°$$. So the solutions are $$53.13° + 360°\,k$$ and $$126.87° + 360°\,k$$.
 
@@ -124,7 +124,7 @@ In the equation of the opening the cosine is not taken of the time t. It is take
 
 The way through is to work in two layers. First solve for the whole angle u, completely, with both families and all periods:
 
-$$u = 107.46° + 360°\,k \qquad\text{or}\qquad u = -107.46° + 360°\,k$$
+$$\begin{aligned} &u = 107.46° + 360°\,k \\[4pt] &\text{or}\quad u = -107.46° + 360°\,k \end{aligned}$$
 
 Only then take off the disguise. From $$u = 28.8\,(t - 1.5)$$ comes $$t = 1.5 + \tfrac{u}{28.8}$$, and so
 
@@ -197,7 +197,7 @@ $$2\cos^2 x + 3\sin x = 3$$
 
 A cosine and a sine in one equation cannot be solved as they stand. The identity $$\cos^2 x = 1 - \sin^2 x$$ of lesson 6.7 turns everything into sines:
 
-$$2\,(1 - s^2) + 3s = 3 \quad\text{so}\quad 2s^2 - 3s + 1 = 0 \quad\text{so}\quad (2s - 1)(s - 1) = 0$$
+$$\begin{aligned} &2\,(1 - s^2) + 3s = 3 \\[4pt] &\text{so}\quad 2s^2 - 3s + 1 = 0 \\[4pt] &\text{so}\quad (2s - 1)(s - 1) = 0 \end{aligned}$$
 
 So $$s = \tfrac12$$ or $$s = 1$$, and within one turn x is 30°, 150° or 90°.
 
@@ -207,7 +207,7 @@ $$\sin 2x = \sin x$$
 
 The double-angle formula of lesson 6.8 writes the left side with the angle x alone. Then bring everything to one side and factor:
 
-$$2\sin x\cos x - \sin x = 0 \quad\text{so}\quad \sin x\,(2\cos x - 1) = 0$$
+$$\begin{aligned} &2\sin x\cos x - \sin x = 0 \\[4pt] &\text{so}\quad \sin x\,(2\cos x - 1) = 0 \end{aligned}$$
 
 A product is zero exactly when one of its factors is zero. So $$\sin x = 0$$, which gives $$x = 180°\,k$$, or $$\cos x = \tfrac12$$, which gives $$x = \pm 60° + 360°\,k$$. Within one turn: 0°, 60°, 180° and 300°.
 
@@ -278,7 +278,7 @@ The second family already holds the first, so the solutions are $$x = 90°\,k$$.
 
 A sine on one side and a cosine on the other can be brought to this form with the complement rule, $$\cos x = \sin(90° - x)$$. Take $$\sin 2x = \cos x$$, which is $$\sin 2x = \sin(90° - x)$$:
 
-$$\begin{aligned} 2x &= 90° - x + 360°\,k \quad\text{so}\quad x = 30° + 120°\,k \\[4pt] 2x &= 180° - (90° - x) + 360°\,k \quad\text{so}\quad x = 90° + 360°\,k \end{aligned}$$
+$$\begin{aligned} 2x &= 90° - x + 360°\,k \\[4pt] &\quad \text{so}\quad x = 30° + 120°\,k \\[4pt] 2x &= 180° - (90° - x) + 360°\,k \\[4pt] &\quad \text{so}\quad x = 90° + 360°\,k \end{aligned}$$
 
 Within one turn: 30°, 150° and 270° from the first family, and 90° from the second. Step 6's way gives the same four: $$\cos x\,(2\sin x - 1) = 0$$ holds for 90° and 270°, and for 30° and 150°. Two roads to one answer are a good check.
 
@@ -362,7 +362,7 @@ Those are the two families of Step 2, and there is no third factor that could hi
 
 **The tangent.** Let $$\tan x = \tan a$$, where both tangents exist, so that neither cosine is zero. Multiply $$\tfrac{\sin x}{\cos x} = \tfrac{\sin a}{\cos a}$$ by both cosines:
 
-$$\sin x\cos a - \cos x\sin a = 0 \quad\text{which is}\quad \sin(x - a) = 0$$
+$$\begin{aligned} &\sin x\cos a - \cos x\sin a = 0 \\[4pt] &\text{which is}\quad \sin(x - a) = 0 \end{aligned}$$
 
 by the difference formula. So $$x - a = 180°\,k$$. One family, with the period 180°.
 
@@ -423,7 +423,7 @@ About 38% of the time.
 
 An audio editor cuts a recording only at a moment when the wave is at zero. A cut at any other place leaves a jump in the wave, and a jump is heard as a click. A recording holds a tone of 220 Hz and its octave, 440 Hz, equally loud:
 
-$$s(t) = \cos u + \cos 2u \qquad\text{with}\qquad u = 360° \cdot 220 \cdot t$$
+$$\begin{aligned} &s(t) = \cos u + \cos 2u \\[4pt] &\text{with}\quad u = 360° \cdot 220 \cdot t \end{aligned}$$
 
 With t in milliseconds, u grows by 79.2° per millisecond.
 
@@ -438,7 +438,7 @@ With t in milliseconds, u grows by 79.2° per millisecond.
 
 **Work.** (a) Write c for $$\cos u$$:
 
-$$c + 2c^2 - 1 = 0 \quad\text{so}\quad (2c - 1)(c + 1) = 0 \quad\text{so}\quad c = \tfrac12 \ \text{ or }\ c = -1$$
+$$\begin{aligned} &c + 2c^2 - 1 = 0 \\[4pt] &\text{so}\quad (2c - 1)(c + 1) = 0 \\[4pt] &\text{so}\quad c = \tfrac12 \ \text{ or }\ c = -1 \end{aligned}$$
 
 Your move: solve the two basic equations for u. Turn the solutions of one period into times. For (c), look at the two factors and ask which of them can change its sign. Then open.
 
@@ -449,7 +449,7 @@ $$\cos u = \tfrac12$$ gives $$u = 60° + 360°\,k$$ or $$u = -60° + 360°\,k$$.
 
 (b) Divide by 79.2. The period is $$\tfrac{360}{79.2} = 4.545$$ ms, and the zeros are at
 
-$$\frac{60}{79.2} = 0.758 \qquad \frac{180}{79.2} = 2.273 \qquad \frac{300}{79.2} = 3.788 \ \text{ milliseconds}$$
+$$\begin{aligned} &\frac{60}{79.2} = 0.758 \\[4pt] &\frac{180}{79.2} = 2.273 \\[4pt] &\frac{300}{79.2} = 3.788 \ \text{ milliseconds} \end{aligned}$$
 
 (c) In factored form the wave is $$s = (2c - 1)(c + 1)$$. The factor $$c + 1$$ is never negative, because a cosine is never below −1. It is zero at 180° and positive on both sides. Near 180° the other factor is close to $$2 \cdot (-1) - 1 = -3$$. So the wave is negative just before 180° and negative just after: it comes up to zero and turns back. At 60° and at 300° the factor $$2c - 1$$ is zero, and it does change its sign there, so the wave passes through.
 
@@ -700,7 +700,7 @@ Each time: solve the equation, mark the crossings, test one point in every stret
 
 **6.** Lesson 6.4 fitted a sine wave to the length of the day in Berlin. With d for the number of the day in the year, the length in hours is close to
 
-$$L(d) = 12.24 + 4.59\sin u \qquad\text{with}\qquad u = \frac{360°}{365}\,(d - 80)$$
+$$\begin{aligned} &L(d) = 12.24 + 4.59\sin u \\[4pt] &\text{with}\quad u = \frac{360°}{365}\,(d - 80) \end{aligned}$$
 
 - (a) On which days is the day 14 hours long?
 - (b) For how many days of the year is it longer than 14 hours?
@@ -734,7 +734,7 @@ So the day is 8 hours long about 12 January and about 27 November. The short day
 
 **7.** An amplifier can put out at most 12 volts, upwards or downwards. A guitar tone of 440 Hz is turned up so far that the amplifier is asked for
 
-$$v(t) = 15\sin u \ \text{ volts} \qquad\text{with}\qquad u = 360° \cdot 440 \cdot t$$
+$$\begin{aligned} &v(t) = 15\sin u \ \text{ volts} \\[4pt] &\text{with}\quad u = 360° \cdot 440 \cdot t \end{aligned}$$
 
 Wherever the wave asks for more than 12 V, or less than −12 V, the output stays flat at the limit. The wave is clipped, and the tone sounds harsh. With t in milliseconds, u grows by 158.4° per millisecond.
 
@@ -867,11 +867,11 @@ for θ from 0° to 90°.
 
 (b) The pull is 245.25 N when the bottom is 1.2. With s for $$\sin\theta$$ and c for $$\cos\theta$$: $$c = 1.2 - 0.75s$$. Squared, with $$c^2 = 1 - s^2$$:
 
-$$1 - s^2 = 1.44 - 1.8s + 0.5625s^2 \quad\text{so}\quad 1.5625s^2 - 1.8s + 0.44 = 0$$
+$$\begin{aligned} &1 - s^2 = 1.44 - 1.8s + 0.5625s^2 \\[4pt] &\text{so}\quad 1.5625s^2 - 1.8s + 0.44 = 0 \end{aligned}$$
 
 The formula for a quadratic gives
 
-$$s = \frac{1.8 \pm \sqrt{3.24 - 2.75}}{3.125} = \frac{1.8 \pm 0.7}{3.125} \quad\text{so}\quad s = 0.8 \ \text{ or }\ s = 0.352$$
+$$\begin{aligned} &s = \frac{1.8 \pm \sqrt{3.24 - 2.75}}{3.125} = \frac{1.8 \pm 0.7}{3.125} \\[4pt] &\text{so}\quad s = 0.8 \ \text{ or }\ s = 0.352 \end{aligned}$$
 
 Between 0° and 90° these are θ = 53.13° and θ = 20.61°. There was a squaring, so both are tested. At 53.13°: $$0.6 + 0.75 \cdot 0.8 = 1.2$$. At 20.61°: $$0.936 + 0.75 \cdot 0.352 = 0.936 + 0.264 = 1.2$$. Both pass.
 
@@ -879,7 +879,7 @@ Between 0° and 90° these are θ = 53.13° and θ = 20.61°. There was a squari
 
 (d) The difference formula for the cosine, with $$\cos 36.87° = 0.8$$ and $$\sin 36.87° = 0.6$$:
 
-$$1.25\cos(\theta - 36.87°) = 1.25\,(0.8\cos\theta + 0.6\sin\theta) = \cos\theta + 0.75\sin\theta$$
+$$\begin{aligned} &1.25\cos(\theta - 36.87°) \\[4pt] &\quad = 1.25\,(0.8\cos\theta + 0.6\sin\theta) \\[4pt] &\quad = \cos\theta + 0.75\sin\theta \end{aligned}$$
 
 A cosine is largest, 1, when its angle is 0°. So the bottom is largest at θ = 36.87°, where it is 1.25, and the smallest pull is $$\tfrac{294.3}{1.25} = 235.4$$ N. The tangent of 36.87° is 0.75, the friction number itself.
 
@@ -991,7 +991,7 @@ The wave of 1 Hz leaves the samples $$\sin(45°\,n)$$.
 
 (c) Take $$f = 1 + 8k$$. Then
 
-$$\sin\bigl(45°\,n\,(1 + 8k)\bigr) = \sin(45°\,n + 360°\,nk) = \sin(45°\,n)$$
+$$\begin{aligned} &\sin\bigl(45°\,n\,(1 + 8k)\bigr) \\[4pt] &\quad = \sin(45°\,n + 360°\,nk) = \sin(45°\,n) \end{aligned}$$
 
 because nk is a whole number, and whole turns change nothing. So this family agrees at every sample. For $$f = 3 + 8k$$ the same step leaves $$\sin(135°\,n)$$, and at n = 2 that is −1 where the 1 Hz wave has 1. The mirror family agrees at n = 1 and fails at n = 2.
 

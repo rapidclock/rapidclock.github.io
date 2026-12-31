@@ -1,7 +1,7 @@
 ---
 title: "Infinite Geometric Series"
 description: "What it means to add up infinitely many numbers, and when such a sum has a value. You learn to test whether a geometric series settles, to find its sum in two ways, to say how many terms it takes to come within a given distance of it, to turn a repeating decimal into a fraction, to explain why 0.999... is 1, and to spot a formula that is used where there is no sum."
-level: Beginner
+level: Intermediate
 time: 120 min
 math: true
 prereqs:
@@ -85,13 +85,13 @@ The formula is short. There is a reason behind it that is shorter, and you can s
 
 Call the number of all cans that are ever made T. Every one of them was either made of the new aluminium, and those are 1,000, or it was made of a can that came back. The cans that come back are 70% of all the cans ever made. So
 
-$$T = 1000 + 0.7\,T \qquad\text{so}\qquad 0.3\,T = 1000 \qquad\text{so}\qquad T = \frac{1000}{0.3}$$
+$$\begin{aligned} &T = 1000 + 0.7\,T \\[4pt] &\text{so}\quad 0.3\,T = 1000 \\[4pt] &\text{so}\quad T = \frac{1000}{0.3} \end{aligned}$$
 
 Read the middle equation as a balance. Of every can ever made, 30% is lost. In the end all the aluminium of the first 1,000 cans is lost. So 30% of T is 1,000.
 
 The same works for every geometric series. Take the first term off and look at the rest:
 
-$$S = a + \underbrace{ar + ar^2 + ar^3 + \dots}_{r\,(a + ar + ar^2 + \dots)} = a + r\,S \qquad\text{so}\qquad S = \frac{a}{1-r}$$
+$$\begin{aligned} &S = a + \underbrace{ar + ar^2 + ar^3 + \dots}_{r\,(a + ar + ar^2 + \dots)} = a + r\,S \\[4pt] &\text{so}\quad S = \frac{a}{1-r} \end{aligned}$$
 
 The series without its first term is the whole series times r. A thing that contains a scaled copy of itself can be found from one equation.
 
@@ -139,7 +139,7 @@ In practice nobody waits for infinitely many rounds. The useful question is: aft
 
 How many rounds until the cans are within one can of the final 3,333.3? The gap must be below 1:
 
-$$3{,}333.3 \cdot 0.7^{\,n} < 1 \qquad\text{so}\qquad n > \frac{\ln(1/3{,}333.3)}{\ln 0.7} \approx 22.7$$
+$$\begin{aligned} &3{,}333.3 \cdot 0.7^{\,n} < 1 \\[4pt] &\text{so}\quad n > \frac{\ln(1/3{,}333.3)}{\ln 0.7} \approx 22.7 \end{aligned}$$
 
 After 23 rounds the rest is less than one can. "Without an end" is 23 rounds for every practical purpose.
 
@@ -157,7 +157,7 @@ This is geometric with $$a = \tfrac{3}{10}$$ and $$r = \tfrac{1}{10}$$. Its sum 
 
 A block of two digits that repeats is a series with the ratio $$\tfrac{1}{100}$$:
 
-$$0.272727\ldots = \frac{27}{100} + \frac{27}{100^2} + \dots = \frac{27/100}{99/100} = \frac{27}{99} = \frac{3}{11}$$
+$$\begin{aligned} 0.272727\ldots &= \frac{27}{100} + \frac{27}{100^2} + \dots \\[4pt] &= \frac{27/100}{99/100} = \frac{27}{99} = \frac{3}{11} \end{aligned}$$
 
 Check with a division: 3 ÷ 11 = 0.2727…
 
@@ -219,11 +219,11 @@ A donor wants to fund a scholarship of 12,000 dollars, to be paid at the end of 
 
 (a) The amounts for the payments in 1, 2, 3, … years are
 
-$$\frac{12{,}000}{1.04} + \frac{12{,}000}{1.04^2} + \frac{12{,}000}{1.04^3} + \dots \approx 11{,}538 + 11{,}095 + 10{,}668 + \dots$$
+$$\begin{aligned} &\frac{12{,}000}{1.04} + \frac{12{,}000}{1.04^2} + \frac{12{,}000}{1.04^3} + \dots \\[4pt] &\quad \approx 11{,}538 + 11{,}095 + 10{,}668 + \dots \end{aligned}$$
 
 The first term is $$a = \tfrac{12{,}000}{1.04}$$, and the ratio is $$r = \tfrac{1}{1.04} \approx 0.9615$$. It lies between −1 and 1, so the series has a sum.
 
-$$S = \frac{12{,}000/1.04}{1 - 1/1.04} = \frac{12{,}000/1.04}{0.04/1.04} = \frac{12{,}000}{0.04} = 300{,}000$$
+$$\begin{aligned} S &= \frac{12{,}000/1.04}{1 - 1/1.04} = \frac{12{,}000/1.04}{0.04/1.04} \\[4pt] &\quad = \frac{12{,}000}{0.04} \\[4pt] &= 300{,}000 \end{aligned}$$
 
 (b) After 50 terms the share $$r^{50} = \tfrac{1}{1.04^{50}} \approx 0.1407$$ of the sum is still missing. So 50 years cost
 
@@ -267,7 +267,7 @@ In every stage the jogger covers $$\tfrac38$$ of what the cyclist covers. So eac
 
 The ratio 0.375 lies between −1 and 1, so both series have a sum.
 
-$$12.5 + 4.69 + 1.76 + \dots = \frac{12.5}{1 - 0.375} = \frac{12.5}{0.625} = 20 \text{ seconds}$$
+$$\begin{aligned} &12.5 + 4.69 + 1.76 + \dots = \frac{12.5}{1 - 0.375} \\[4pt] &\quad = \frac{12.5}{0.625} = 20 \text{ seconds} \end{aligned}$$
 
 $$100 + 37.5 + 14.06 + \dots = \frac{100}{0.625} = 160 \text{ metres}$$
 
@@ -306,7 +306,7 @@ Here is the plan. Work it before you open the solution.
 
 **The distance.** The first fall stays outside the pattern. The bounces are a geometric series with the first term $$2 \cdot 1.5 = 3$$ and the ratio 0.75.
 
-$$2 + 2\,(1.5 + 1.125 + \dots) = 2 + 2 \cdot \frac{1.5}{1 - 0.75} = 2 + 12 = 14 \text{ metres}$$
+$$\begin{aligned} &2 + 2\,(1.5 + 1.125 + \dots) \\[4pt] &\quad = 2 + 2 \cdot \frac{1.5}{1 - 0.75} = 2 + 12 \\[4pt] &\quad = 14 \text{ metres} \end{aligned}$$
 
 **The time.** The first fall takes $$\sqrt{2/4.9} \approx 0.639$$ seconds. Bounce k reaches the height $$2 \cdot 0.75^k$$, and its way up and down takes
 
@@ -314,7 +314,7 @@ $$2\sqrt{\frac{2 \cdot 0.75^k}{4.9}} = 2 \cdot 0.639 \cdot \left(\sqrt{0.75}\rig
 
 The times are geometric too, with the ratio $$\sqrt{0.75} \approx 0.866$$. That lies between −1 and 1, so the times have a sum.
 
-$$0.639 + 2 \cdot 0.639 \cdot \frac{0.866}{1 - 0.866} \approx 0.639 \cdot (1 + 12.93) \approx 8.90 \text{ seconds}$$
+$$\begin{aligned} &0.639 + 2 \cdot 0.639 \cdot \frac{0.866}{1 - 0.866} \\[4pt] &\quad \approx 0.639 \cdot (1 + 12.93) \approx 8.90 \text{ seconds} \end{aligned}$$
 
 {% include figure.html name="inf-ball" caption="Every bounce is lower and shorter than the one before. Infinitely many of them fit in before 8.9 seconds." %}
 
@@ -499,7 +499,7 @@ $$\frac{1/6}{1 - 25/36} = \frac{1/6}{11/36} = \frac{6}{11} \approx 0.545$$
 
 (d) Either Ann wins at once, or both miss and the game starts again with Ann in the same position. Call her chance p.
 
-$$p = \frac16 + \frac{25}{36}\,p \qquad\text{so}\qquad \frac{11}{36}\,p = \frac16 \qquad\text{so}\qquad p = \frac{6}{11}$$
+$$\begin{aligned} &p = \frac16 + \frac{25}{36}\,p \\[4pt] &\text{so}\quad \frac{11}{36}\,p = \frac16 \\[4pt] &\text{so}\quad p = \frac{6}{11} \end{aligned}$$
 
 **Check.** After Ann's first miss, Ben is in the position that Ann was in at the start. So his chance must be $$\tfrac56$$ of hers: $$\tfrac56 \cdot \tfrac{6}{11} = \tfrac{5}{11}$$.
 
@@ -547,7 +547,7 @@ $$\frac{5}{1.08} + \frac{5 \cdot 1.03}{1.08^2} + \frac{5 \cdot 1.03^2}{1.08^3} +
 
 The first term is $$\tfrac{5}{1.08}$$ and the ratio is $$\tfrac{1.03}{1.08} \approx 0.954$$, which is below 1.
 
-$$\frac{5/1.08}{1 - 1.03/1.08} = \frac{5}{1.08 - 1.03} = \frac{5}{0.05} = 100 \text{ dollars}$$
+$$\begin{aligned} \frac{5/1.08}{1 - 1.03/1.08} &= \frac{5}{1.08 - 1.03} \\[4pt] &= \frac{5}{0.05} \\[4pt] &= 100 \text{ dollars} \end{aligned}$$
 
 (b) The ratio is $$\tfrac{1.06}{1.08} \approx 0.981$$, still below 1. The value is $$\tfrac{5}{1.08 - 1.06} = 250$$ dollars.
 
@@ -661,7 +661,7 @@ $$(1 - x)\,T_n = 1 + x + x^2 + \dots + x^{n-1} - n\,x^n$$
 
 (b) For $$x = \tfrac56$$: $$10 \cdot \left(\tfrac56\right)^{10} \approx 1.6$$, then $$50 \cdot \left(\tfrac56\right)^{50} \approx 0.0055$$, then $$100 \cdot \left(\tfrac56\right)^{100} \approx 0.0000012$$. The power shrinks much faster than n grows. So for large n the last term drops out, and what is left on the right is a geometric series with the sum $$\tfrac{1}{1-x}$$.
 
-$$(1 - x)\,T = \frac{1}{1 - x} \qquad\text{so}\qquad \sum_{k=1}^{\infty} k\,x^{k-1} = \frac{1}{(1-x)^2}$$
+$$\begin{aligned} &(1 - x)\,T = \frac{1}{1 - x} \\[4pt] &\text{so}\quad \sum_{k=1}^{\infty} k\,x^{k-1} = \frac{1}{(1-x)^2} \end{aligned}$$
 
 (c) With $$x = \tfrac56$$: $$\tfrac{1}{(1/6)^2} = 36$$, and the average is $$\tfrac16 \cdot 36 = 6$$ throws.
 

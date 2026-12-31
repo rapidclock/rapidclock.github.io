@@ -1,7 +1,7 @@
 ---
 title: "Divisibility, Primes and Euclid's Algorithm"
 description: "A bicycle without a free wheel wears its tyre through at three places, and one more tooth in front would make the tyre last six times as long. The reason is a number that 48 and 18 share. You learn to find it with a method that is 2,300 years old, needs no factors, and handles numbers with three hundred digits in no time. Run backwards, it tells you everything that two numbers can make together, and that gives the primes their power. Then you boil an egg with two wrong timers, rescue a balance with missing weights, and find the weight of a single bolt from three sealed bags, where the exact method gives nonsense. The paper hears Euclid's method in drum patterns from all over the world."
-level: Beginner
+level: Advanced
 time: 5 h
 math: true
 prereqs:
