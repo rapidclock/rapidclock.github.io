@@ -9,7 +9,7 @@ prereqs:
   - /math/reading-and-reasoning/reading-a-formula-aloud/
   - /math/discrete-mathematics/modular-arithmetic/
 next:
-  - /math/reading-papers/
+  - /math/reading-papers/filling-the-gaps/
 ---
 
 ## The problem

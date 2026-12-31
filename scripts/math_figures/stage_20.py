@@ -390,3 +390,290 @@ def _():
         f.text(x0 - 25, base - 3 * s + 6, "k", "ink", 13, bold=True)
         f.text(x0 + s, base + 42, name, "ink", 13)
     return f
+
+
+# -- 20.3 filling the gaps -----------------------------------------------------
+
+
+def _round(cx, cy, r, degrees):
+    """A point on a circle; the angle counts clockwise from straight up."""
+    a = math.radians(degrees)
+    return cx + r * math.sin(a), cy - r * math.cos(a)
+
+
+def _foot(p, a, b):
+    """The foot of the perpendicular from p to the line through a and b."""
+    (ax, ay), (bx, by), (px, py) = a, b, p
+    dx, dy = bx - ax, by - ay
+    t = ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)
+    return ax + t * dx, ay + t * dy
+
+
+@figure("fg-card")
+def _():
+    f = Fig(342, 230, "A wheel from the front: hub circle, rim circle, and a spoke from a hole in the hub to the rim. Lines from the middle to its two ends have the lengths r and R, with the angle alpha between them. Beside it a right triangle with the legs w and d and the long side L.")
+    cx, cy, R, r = 106, 110, 94, 36
+    f.circle(cx, cy, R, "ink", None, 2.2)
+    f.circle(cx, cy, r, "ink", None, 1.6)
+    hole, end = _round(cx, cy, r, 67.5), _round(cx, cy, R, 0)
+    f.line(cx, cy, *end, "muted", 1.5, True)
+    f.line(cx, cy, *hole, "muted", 1.5, True)
+    f.poly([_round(cx, cy, 17, 67.5 * k / 20) for k in range(21)], "active", None, 1.8)
+    f.text(cx + 17, cy - 20, "α", "active", 15, bold=True)
+    f.line(*hole, *end, "path", 3)
+    f.dot(*hole, "path", 4)
+    f.dot(*end, "path", 4)
+    f.dot(cx, cy, "ink", 2.6)
+    f.text(cx - 11, cy - 56, "R", "ink", 15, bold=True)
+    f.text(cx + 18, cy + 5, "r", "ink", 15, bold=True)
+    f.text(cx + 36, cy - 58, "d", "path", 15, bold=True)
+    f.text(cx, 218, "from the front", "muted", 13)
+    tall = math.dist(hole, end)
+    x, y, w = 256, 60, 46
+    f.line(x, y - 20, x, y + tall + 22, "muted", 1.3, True)
+    f.line(x, y, x, y + tall, "path", 2)
+    f.line(x, y + tall, x + w, y + tall, "active", 2)
+    f.line(x + w, y + tall, x, y, "done", 3.2)
+    f.poly([(x, y + tall - 9), (x + 9, y + tall - 9), (x + 9, y + tall)], "muted", None, 1.2)
+    f.dot(x, y, "path", 4)
+    f.dot(x + w, y + tall, "path", 4)
+    f.text(x - 11, y + tall / 2, "d", "path", 15, bold=True)
+    f.text(x + w / 2, y + tall + 14, "w", "active", 15, bold=True)
+    f.text(x + w / 2 + 14, y + tall / 2 - 6, "L", "done", 16, bold=True)
+    f.text(x + 12, 218, "true length", "muted", 13)
+    return f
+
+
+@figure("fg-tests")
+def _():
+    f = Fig(342, 164, "Three small wheels. In the first the spoke runs straight outwards and has the length R minus r. In the second it runs from the lower side of the hub through the middle to the rim, R plus r. In the third there is no hub, and the spoke has the length R.")
+    cases = [("no turn", "R − r", 17, 0), ("half a turn", "R + r", 17, 180), ("no hub", "R", 0, 0)]
+    for k, (name, length, r, turn) in enumerate(cases):
+        cx, cy, R = 57 + k * 114, 60, 48
+        f.circle(cx, cy, R, "ink", None, 1.8)
+        if r:
+            f.circle(cx, cy, r, "ink", None, 1.4)
+        hole, end = _round(cx, cy, r, turn), _round(cx, cy, R, 0)
+        f.line(*hole, *end, "path", 3)
+        f.dot(*hole, "path", 4)
+        f.dot(*end, "path", 4)
+        if not turn and r:
+            f.dot(cx, cy, "ink", 2)
+        f.text(cx, 128, name, "ink", 14, bold=True)
+        f.text(cx, 149, length, "path", 14)
+    return f
+
+
+@figure("fg-banks")
+def _():
+    f = Fig(342, 206, "Above, a wide jump from the box R, r, w, alpha to the box L, marked at once. Below, the same boxes with a stone d in the middle. The first short step is called law of cosines, the second Pythagoras.")
+    for y in (38, 128):
+        _box(f, 47, y, 82, 36, ["R, r, w, α"], "ink", False)
+        _box(f, 309, y, 48, 36, ["L"], "done")
+    f.line(92, 38, 282, 38, "muted", 1.8, True, True)
+    f.text(187, 22, "“it follows at once”", "muted", 13)
+    f.circle(196, 128, 21, "path", "path", 2)
+    f.text(196, 128, "d", "ink", 17, bold=True)
+    f.line(92, 128, 171, 128, "path", 2.2, False, True)
+    f.line(221, 128, 282, 128, "path", 2.2, False, True)
+    f.text(131, 158, "law of", "ink", 13)
+    f.text(131, 174, "cosines", "ink", 13)
+    f.text(251, 166, "Pythagoras", "ink", 13)
+    f.text(196, 192, "the stone", "path", 13, bold=True)
+    f.line(196, 182, 196, 154, "path", 1.2)
+    return f
+
+
+@figure("fg-mirror")
+def _():
+    f = Fig(342, 236, "The upper half of a wheel. From place 0 on the hub a spoke runs to place 3 on the rim, to the right. From place 1 one runs to place minus 2, to the left. The dashed line at one half stands between them, and they cross on it.")
+    cx, cy, R, r, step = 171, 204, 158, 54, 22.5
+    turn = lambda place: (place - 0.5) * step  # noqa: E731
+    f.poly([_round(cx, cy, R, -92 + 184 * k / 60) for k in range(61)], "ink", None, 2)
+    f.poly([_round(cx, cy, r, -92 + 184 * k / 60) for k in range(61)], "ink", None, 1.6)
+    f.line(cx, cy, cx, 30, "active", 1.6, True)
+    f.text(cx, 18, "mirror at ½", "active", 13, bold=True)
+    for place in range(-3, 5):
+        x, y = _round(cx, cy, R, turn(place))
+        f.dot(x, y, "muted", 3)
+        tx, ty = _round(cx, cy, R - 15 if place not in (3, -2) else R - 15, turn(place) + (7 if place == 3 else -7 if place == -2 else 0))
+        f.text(tx, ty, str(place).replace("-", "−"), "ink", 12.5, bold=place in (3, -2))
+    for place in range(-3, 5):
+        x, y = _round(cx, cy, r, turn(place))
+        f.dot(x, y, "muted", 2.6)
+        if place in (0, 1):
+            tx, ty = _round(cx, cy, r - 15, turn(place) * 1.15)
+            f.text(tx, ty, str(place).replace("-", "−"), "ink", 12, bold=place in (0, 1))
+    f.line(*_round(cx, cy, r, turn(0)), *_round(cx, cy, R, turn(3)), "path", 3)
+    f.line(*_round(cx, cy, r, turn(1)), *_round(cx, cy, R, turn(-2)), "done", 3)
+    a, b = _round(cx, cy, r, turn(0)), _round(cx, cy, R, turn(3))
+    t = (cx - a[0]) / (b[0] - a[0])
+    f.dot(cx, a[1] + t * (b[1] - a[1]), "warn", 5.5)
+    f.dot(cx, cy, "ink", 3)
+    return f
+
+
+@figure("fg-wind")
+def _():
+    f = Fig(342, 176, "A tube of air that flows from left to right and widens. In its middle stands the wheel. The arrows in the air become shorter: v in front, the mean of v and u at the wheel, u behind.")
+    top = lambda x: 24 + 40 / (1 + math.exp(-(x - 171) / 34))  # noqa: E731
+    cy = 80
+    xs = [14 + k * 6.28 for k in range(51)]
+    f.poly([(x, cy - top(x)) for x in xs] + [(x, cy + top(x)) for x in reversed(xs)], "path", "path", 1.8, True)
+    wide = top(171)
+    f.line(171, cy - wide, 171, cy + wide, "active", 4.5)
+    f.circle(171, cy, 5, "active", "solid-active", 1)
+    for x, long in ((22, 78), (184, 52), (290, 26)):
+        for dy in (-13, 13):
+            f.line(x, cy + dy, x + long, cy + dy, "ink", 2, False, True)
+    f.text(61, 161, "v", "ink", 15, bold=True)
+    f.text(171, 161, "½(v + u)", "ink", 15, bold=True)
+    f.text(303, 161, "u", "ink", 15, bold=True)
+    f.text(171, 15, "the wheel", "active", 13, bold=True)
+    return f
+
+
+@figure("fg-line")
+def _():
+    f = Fig(286, 134, "Circles with the numbers 0, 1, 2, 3 in a row. Between neighbours one arrow leads to the right, marked 18, and one back, marked 20. A dashed line marks the border between 1 and 2.")
+    xs = [26 + 72 * k for k in range(4)]
+    for k, x in enumerate(xs):
+        f.circle(x, 64, 17, "path", "path", 1.8)
+        f.text(x, 64, str(k), "ink", 15, bold=True)
+        if k < 3:
+            f.line(x + 20, 55, x + 51, 55, "done", 2, False, True)
+            f.line(x + 52, 74, x + 21, 74, "active", 2, False, True)
+            f.text(x + 36, 41, "18", "done", 13, bold=True)
+            f.text(x + 36, 89, "20", "active", 13, bold=True)
+    f.text(xs[3] + 36, 64, "…", "ink", 18)
+    f.line(134, 18, 134, 31, "warn", 1.8, True)
+    f.line(134, 99, 134, 113, "warn", 1.8, True)
+    f.text(134, 10, "a border", "warn", 13, bold=True)
+    f.text(143, 126, "people in the shop", "muted", 13)
+    return f
+
+
+def _wedge(f, corners, circles, colour):
+    f.poly(corners, "ink", None, 1.8, True)
+    for x, y, r in circles:
+        f.circle(x, y, r, colour, colour, 1.8)
+
+
+@figure("fg-marble")
+def _():
+    f = Fig(342, 356, "Above, two equal triangles with sides of equal length: one with three touching circles, one with a large circle and two small ones in corners. Below, a long thin triangle twice: with the three touching circles, and with three circles in a row.")
+    s = 150.0
+    h = s * math.sqrt(3) / 2
+    r = s * (math.sqrt(3) - 1) / 4
+    for x0, kind in ((10, 0), (182, 1)):
+        y0 = 146
+        corners = [(x0, y0), (x0 + s, y0), (x0 + s / 2, y0 - h)]
+        if kind == 0:
+            circles = [(x0 + s / 2 - r, y0 - r, r), (x0 + s / 2 + r, y0 - r, r), (x0 + s / 2, y0 - h + 2 * r, r)]
+        else:
+            q = h / 3
+            circles = [(x0 + s / 2, y0 - q, q)]
+            circles += [(x0 + math.sqrt(3) * q / 3, y0 - q / 3, q / 3), (x0 + s - math.sqrt(3) * q / 3, y0 - q / 3, q / 3)]
+        _wedge(f, corners, circles, "path" if kind == 0 else "done")
+    f.text(85, 166, "72.9 per cent", "ink", 13, bold=True)
+    f.text(257, 166, "73.9 per cent", "ink", 13, bold=True)
+    scale = 3.0
+    tall, base = 100 * scale, 20 * scale
+    half = math.atan(0.1)
+    for y0, kind in ((222, 0), (308, 1)):
+        x0 = 20
+        corners = [(x0, y0 - base / 2), (x0, y0 + base / 2), (x0 + tall, y0)]
+        if kind == 0:
+            r1, r2 = 8.271 * scale, 4.751 * scale
+            circles = [(x0 + tall - r1 / math.sin(half), y0, r1), (x0 + r2, y0 - r2, r2), (x0 + r2, y0 + r2, r2)]
+        else:
+            q, circles, x = 9.0499 * scale, [], x0
+            for _k in range(3):
+                circles.append((x + q, y0, q))
+                x, q = x + 2 * q, q * 0.8190
+        _wedge(f, corners, circles, "path" if kind == 0 else "done")
+        f.text(262, y0 - 26, "35.7 per cent" if kind == 0 else "54.6 per cent", "ink", 13, bold=True)
+    return f
+
+
+@figure("fg-field")
+def _():
+    f = Fig(342, 250, "A field with a right angle at the lower left. The sides are 300, 400 and 500 metres long. A dashed line from the upper corner to the middle of the lower side cuts it into two halves.")
+    s, x0, y0 = 0.68, 46, 222
+    c, a, b = (x0, y0), (x0 + 400 * s, y0), (x0, y0 - 300 * s)
+    m = (x0 + 200 * s, y0)
+    f.poly([c, m, b], "done", "done", 1, True)
+    f.poly([c, a, b], "ink", None, 2.6, True)
+    f.line(*b, *m, "active", 2.2, True)
+    f.text(x0 - 20, y0 - 150 * s, "300", "ink", 14, bold=True)
+    f.text(x0 + 212 * s, y0 - 172 * s, "500", "ink", 14, bold=True)
+    f.text(x0 + 100 * s, y0 + 15, "200", "ink", 14, bold=True)
+    f.text(x0 + 300 * s, y0 + 15, "200", "ink", 14, bold=True)
+    f.text(x0 + 46, y0 - 36, "hedge 500", "ink", 13)
+    f.text(x0 + 154, y0 - 36, "hedge 700", "ink", 13)
+    return f
+
+
+def _proof(f, a, b, c, p, e, g, m, spots):
+    """The triangle ABC with the point P, its two feet and the middle of BC."""
+    f.poly([a, b, c], "ink", None, 2.4, True)
+    f.line(*a, *p, "active", 1.6, True)
+    f.line(*m, *p, "active", 1.6, True)
+    for q in (e, g):
+        f.line(*p, *q, "done", 2)
+    for q in (b, c):
+        f.line(*p, *q, "muted", 1.5)
+    for name, at, (dx, dy) in spots:
+        f.dot(*at, "ink", 3.4)
+        f.text(at[0] + dx, at[1] + dy, name, "ink", 15, bold=True)
+
+
+@figure("fg-false")
+def _():
+    f = Fig(300, 216, "A triangle ABC with A on top. A point P is drawn inside it. From P lines lead to B and C and at right angles to the points E on AB and F on AC.")
+    a, b, c, p = (136, 22), (26, 192), (276, 192), (151, 124)
+    e, g = _foot(p, a, b), _foot(p, a, c)
+    _proof(f, a, b, c, p, e, g, (151, 192), [("A", a, (0, -14)), ("B", b, (-12, 8)), ("C", c, (13, 8)), ("P", p, (13, 12)), ("E", e, (-13, -6)), ("F", g, (13, -8))])
+    return f
+
+
+@figure("fg-true")
+def _():
+    f = Fig(286, 290, "The true drawing for the sides 5, 8 and 6. P lies below the side BC. The foot E lies on the extension of AB beyond B, the foot F on AC.")
+    s, x0, y0 = 37, 38, 206
+    put = lambda x, y: (x0 + x * s, y0 - y * s)  # noqa: E731
+    top = math.sqrt(25 - 0.0625)
+    a, b, c, p = put(-0.25, top), put(0, 0), put(6, 0), put(3, -1.35169)
+    e, g = _foot(p, a, b), _foot(p, a, c)
+    f.line(*b, *e, "ink", 1.6, True)
+    _proof(f, a, b, c, p, e, g, put(3, 0), [("A", a, (12, -8)), ("B", b, (-14, 0)), ("C", c, (10, 12)), ("P", p, (4, 16)), ("E", e, (-14, 4)), ("F", g, (14, -8))])
+    f.text(18, (a[1] + b[1]) / 2, "5", "ink", 14, bold=True)
+    f.text((a[0] + c[0]) / 2 + 14, (a[1] + c[1]) / 2 - 18, "8", "ink", 14, bold=True)
+    f.text(put(1.3, 0)[0], y0 - 11, "6", "ink", 14, bold=True)
+    return f
+
+
+@figure("fg-hills")
+def _():
+    f = Fig(288, 232, "Three curves over x from minus 5 to 5. For 6 seen and 3 expected a hill with its top at 0.69. For 1 and 5 a hill with its top at minus 1.61. For 0 and 3 a curve that rises towards 0 on the left without a top.")
+    x0, y0, w, h = 34, 14, 246, 176
+    X = lambda x: x0 + (x + 5) / 10 * w  # noqa: E731
+    Y = lambda y: y0 - y / 16 * h  # noqa: E731
+    for y in (0, -5, -10, -15):
+        f.line(x0, Y(y), x0 + w, Y(y), "muted", 0.7)
+        f.text(x0 - 6, Y(y), str(y).replace("-", "−"), "muted", 12, "end")
+    for x in (-4, -2, 0, 2, 4):
+        f.line(X(x), y0 + h, X(x), y0 + h + 4, "ink", 1.2)
+        f.text(X(x), y0 + h + 16, str(x).replace("-", "−"), "muted", 12)
+    f.line(x0, y0 + h, x0 + w, y0 + h, "ink", 1.4)
+    f.text(x0 + w - 2, y0 + h + 33, "x", "ink", 14, bold=True)
+    log1 = lambda x: -math.log(1 + math.exp(-x))  # noqa: E731
+    for seen, made, colour, at in ((6, 3, "path", (-2.55, -13.2)), (1, 5, "active", (1.25, -12.6)), (0, 3, "done", (-3.6, -1.6))):
+        points = [(x / 20, seen * log1(x / 20) + made * log1(-x / 20)) for x in range(-100, 101)]
+        points = [(X(x), Y(y)) for x, y in points if y >= -16]
+        f.poly(points, colour, None, 2.6)
+        f.text(X(at[0]) + (0 if seen != 6 else -26), Y(at[1]), f"{seen}, {made}", colour, 14, bold=True)
+        if seen:
+            x = math.log(seen / made)
+            f.dot(X(x), Y(seen * log1(x) + made * log1(-x)), colour, 5)
+    return f

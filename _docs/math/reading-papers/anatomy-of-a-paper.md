@@ -102,7 +102,7 @@ A definition cannot be wrong, only useless. An assumption can be wrong in your c
 
 Do it for the page. The theorem, Lemma 2 and the corollary are P. The speed is C, and at the other end of it is a measurement. The two assumptions are A. And the remark at the end? "This leaves enough time for a second accident." There is no proof and no number. It is S. One may test it with the page's own numbers: 11.05 seconds to one far corner, and 25 metres on to the other make 26.7 seconds. *It is wrong.* And the man at the door had quoted this very sentence.
 
-Watch the word **clear** as well. Behind Lemma 1 stands "Clear", so nothing. That is not the same as "false". It is a proof that you are to do yourself. Here it takes two lines. The square of the distance is $$(x-p)^2 + (y-q)^2$$. If x runs from 0 to a, the first part is a parabola that opens upwards, so it is largest at one of the ends, x = 0 or x = a. The same holds for y. Largest in both means: a corner. ✓ How such gaps are filled is the subject of lesson 20.3.
+Watch the word **clear** as well. Behind Lemma 1 stands "Clear", so nothing. That is not the same as "false". It is a proof that you are to do yourself. Here it takes two lines. The square of the distance is $$(x-p)^2 + (y-q)^2$$. If x runs from 0 to a, the first part is a parabola that opens upwards, so it is largest at one of the ends, x = 0 or x = a. The same holds for y. Largest in both means: a corner. ✓ How such gaps are filled is the subject of [lesson 20.3](/math/reading-papers/filling-the-gaps/).
 
 ### Step 4: Draw what stands on what
 

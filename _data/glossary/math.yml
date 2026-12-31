@@ -211,6 +211,9 @@
   also: ["beta prior"]
   home: /math/probability-and-statistics/bayesian-inference/
   definition: "The density on the numbers from 0 to 1 with the form p to the power a − 1 times 1 − p to the power b − 1, up to a constant. It describes a belief about a share that is worth a hits and b misses, and its mean is a/(a + b)."
+- term: "Betz's law"
+  home: /math/reading-papers/filling-the-gaps/
+  definition: "No wheel that stands alone in the wind can take more than 16/27, about 59 per cent, of the power that the wind carries through its circle. At the best point the air leaves with a third of its speed."
 - term: "bias"
   auto: false
   home: /math/probability-and-statistics/estimating-parameters/
@@ -962,6 +965,10 @@
   auto: false
   home: /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
   definition: "A group of outcomes. The event happens if the result is one of its members, as the sum 7 happens in six of the 36 throws of two dice."
+- term: "exchange argument"
+  also: ["exchange arguments"]
+  home: /math/reading-papers/filling-the-gaps/
+  definition: "A proof that an order is the best one: swap two neighbours that stand the wrong way round, and show that it gets better. It needs that a best order exists."
 - term: "expanding"
   also: ["expand", "expanded"]
   auto: false
@@ -1469,6 +1476,11 @@
 - term: "isomorphic"
   home: /math/discrete-mathematics/graphs/
   definition: "Two graphs are isomorphic if the points of one can be renamed so that exactly the same pairs are joined as in the other one. Equal counts of points, lines or degrees do not prove it."
+- term: "it suffices to show"
+  auto: false
+  also: ["it suffices"]
+  home: /math/reading-papers/filling-the-gaps/
+  definition: "Announces an arrow: if the following is true, then so is the claim. The arrow itself needs a reason, and it is often left out."
 - term: "Iverson bracket"
   home: /math/reading-papers/notation-you-have-never-seen/
   definition: "A claim in square brackets, used as a number: 1 if the claim is true, 0 if it is false. It brings the conditions of a sum onto the line, where one can calculate with them. Often written as a bold 1 with the claim behind it."
@@ -3060,6 +3072,10 @@
 - term: "with high probability"
   home: /math/probability-and-statistics/tail-bounds/
   definition: "In papers about algorithms: the chance of failure is at most a power of 1/n, where n is the size of the problem. Such a statement may be made about n things at once."
+- term: "without loss of generality"
+  also: ["w.l.o.g."]
+  home: /math/reading-papers/filling-the-gaps/
+  definition: "The author treats only one case, because the others can be turned into it. It is allowed exactly if the swap that turns them leaves the claim unchanged."
 - term: "work"
   auto: false
   home: /math/vector-calculus/line-integrals/

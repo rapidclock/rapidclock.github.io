@@ -3374,6 +3374,71 @@ function juggle(p) {
 }
 /* end of juggle */
 
+/* A crossed bicycle wheel: one side seen from the front, the crossings of one spoke, and the triangle of its true length. */
+function spokes(p) {
+  const k = Math.round(num(p.k, 3, 0, 4));
+  const r = num(p.r, 29, 15, 60);
+  const w = num(p.w, 35, 0, 60);
+  const [R, holes, place] = [301, 16, 22.5];
+  const [cx, cy, scale] = [196, 204, 0.6];
+  const at = (radius, turn) => {
+    const a = (turn * Math.PI) / 180;
+    return [cx + scale * radius * Math.sin(a), cy - scale * radius * Math.cos(a)];
+  };
+  const turned = k * place;
+  const d = Math.sqrt(R * R + r * r - 2 * R * r * Math.cos((turned * Math.PI) / 180));
+  const long = Math.sqrt(d * d + w * w);
+  const ring = (radius) => Array.from({ length: 97 }, (_, i) => at(radius, i * 3.75));
+  const meet = ([a, b], [c, e]) => {
+    const [ux, uy, vx, vy] = [b[0] - a[0], b[1] - a[1], e[0] - c[0], e[1] - c[1]];
+    const det = ux * vy - uy * vx;
+    if (Math.abs(det) < 1e-9) return null;
+    const s = ((c[0] - a[0]) * vy - (c[1] - a[1]) * vx) / det;
+    const t = ((c[0] - a[0]) * uy - (c[1] - a[1]) * ux) / det;
+    return s > 0 && s < 1 && t > 0 && t < 1 ? [a[0] + s * ux, a[1] + s * uy] : null;
+  };
+  const prims = [];
+  const say = (id, x, y, text, size, state) => prims.push({ k: "text", id, x, y, text, size, anchor: "middle", state });
+  prims.push({ k: "path", id: "rim", points: ring(R), state: "ink", width: 2.6 });
+  prims.push({ k: "path", id: "hub", points: ring(r), state: "ink", width: 1.8 });
+  const mine = [at(r, 0), at(R, turned)];
+  const dots = [];
+  for (let j = 1; j < holes; j += 2) {
+    const other = [at(r, j * place), at(R, (j - k) * place)];
+    const point = meet(mine, other);
+    if (point) dots.push(point);
+    prims.push({ k: "path", id: `back${j}`, points: other, state: point ? "active" : "muted", width: point ? 2 : 1.3 });
+  }
+  prims.push({ k: "path", id: "mine", points: mine, state: "path", width: 4 });
+  dots.forEach(([x, y], i) => prims.push({ k: "dot", id: `cross${i}`, x, y, r: 5.5, state: "warn" }));
+  prims.push({ k: "dot", id: "middle", x: cx, y: cy, r: 2.5, state: "ink" });
+  const [x0, y1, tall] = [462, 352, 0.82];
+  const [top, side] = [y1 - d * tall, x0 + w * tall];
+  prims.push({ k: "path", id: "plane", points: [[x0, top - 16], [x0, y1 + 14]], state: "muted", width: 1.2 });
+  prims.push({ k: "path", id: "flat", points: [[x0, top], [x0, y1]], state: "path", width: 2.4 });
+  prims.push({ k: "path", id: "across", points: [[x0, y1], [side, y1]], state: "compare", width: 2.6 });
+  prims.push({ k: "path", id: "true", points: [[side, y1], [x0, top]], state: "done", width: 3.6 });
+  say("dname", x0 - 14, (top + y1) / 2, "d", 17, "path");
+  if (w > 8) say("wname", (x0 + side) / 2, y1 + 22, "w", 16, "compare");
+  say("lname", (x0 + side) / 2 + 17, (top + y1) / 2, "L", 17, "done");
+  say("front", cx, 402 - 4, "from the front", 13, "muted");
+  let caption = `Turned by ${k} place${k === 1 ? "" : "s"} of 22.5 degrees, that is ${show(turned, 1)} degrees. The strong spoke crosses ${dots.length} other${dots.length === 1 ? "" : "s"} of its side. `;
+  if (!w) caption += "With w = 0 the hub is flat, and the spoke is as long as it looks.";
+  else if (!k) caption += "No turn: from the front it has the length R − r.";
+  else if (Math.cos((turned * Math.PI) / 180) < r / R) caption += "It no longer starts outwards from its hole.";
+  else caption += `The step to the side makes it ${show(long - d, 1)} millimetres longer.`;
+  return {
+    prims,
+    caption,
+    panels: [
+      { label: "crossings", value: String(dots.length) },
+      { label: "seen from the front, d", value: `${show(d, 1)} mm` },
+      { label: "true length, L", value: `${show(long, 1)} mm` },
+    ],
+  };
+}
+/* end of spokes */
+
 /* The series of q^n / n^p, added up in blocks of 1, 2, 4, 8, ... terms. */
 function doubling(p) {
   const power = Math.round(num(p.power, 1, 0, 2.5) * 10) / 10;
@@ -9872,6 +9937,12 @@ const FAMILIES = {
     title: "Three throws, again and again",
     fields: [slider("a", "first throw", 0, 9, 1, 5), slider("b", "second throw", 0, 9, 1, 3), slider("c", "third throw", 0, 9, 1, 1)],
     build: juggle,
+  },
+  spokes: {
+    own: true,
+    title: "One side of a crossed wheel",
+    fields: [slider("k", "crossings k", 0, 4, 1, 3), slider("r", "hub radius r in mm", 15, 60, 1, 29), slider("w", "flange to the side w in mm", 0, 60, 1, 35)],
+    build: spokes,
   },
   columns: {
     title: "An area between two staircases",

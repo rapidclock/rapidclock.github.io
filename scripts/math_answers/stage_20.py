@@ -212,3 +212,94 @@ def _(a):
     a("paper (c)", all(sum(math.comb(n, k.bit_length() - 1) for k in range(1, 2 ** (n + 1))) == 3**n for n in range(1, 9)), says="1 + 4 + 4 = 9 = 3")
     products = lambda n, k: sum(math.prod(c) for c in itertools.combinations(range(1, n + 1), k))  # noqa: E731
     a("paper (e)", products(4, 3) == 50 and products(4, 4) == 24 and sum(math.prod(c) for c in itertools.combinations_with_replacement((1, 2, 3), 3)) == 90 and all(products(n, k) == _rings(n + 1, n + 1 - k) for n in range(1, 7) for k in range(n + 1)), says="(e) It must be $$C_3(4)$$.")
+
+
+# ----- 20.3 filling the gaps -----
+def _spoke(R, r, w, turn):
+    """The true length of a spoke as the distance of two points in space."""
+    t = math.radians(turn)
+    return math.dist((R, 0, 0), (r * math.cos(t), r * math.sin(t), w))
+
+
+def _crossed(k, r, R=301, holes=16):
+    """How many spokes of the other lean one spoke meets on its side of the wheel."""
+    at = lambda radius, place: complex(radius * math.cos(math.tau * place / holes), radius * math.sin(math.tau * place / holes))  # noqa: E731
+    a, b = at(r, 0), at(R, k)
+    count = 0
+    for j in range(1, holes, 2):
+        c, d = at(r, j), at(R, j - k)
+        u, v, g = b - a, d - c, c - a
+        det = u.real * v.imag - u.imag * v.real
+        if abs(det) > 1e-9:
+            s, t = (g.real * v.imag - g.imag * v.real) / det, (g.real * u.imag - g.imag * u.real) / det
+            count += 0 < s < 1 and 0 < t < 1
+    return count
+
+
+def _touching(corners):
+    """The radii of the three circles that touch each other and two sides each."""
+    a, b, c = (math.dist(*(corners[j] for j in range(3) if j != i)) for i in range(3))
+    s = (a + b + c) / 2
+    area = math.sqrt(s * (s - a) * (s - b) * (s - c))
+    r = area / s
+    middle = [(a * x + b * y + c * z) / (2 * s) for x, y, z in zip(*corners)]
+    d = [math.dist(middle, p) for p in corners]
+    return [r / (2 * (s - side)) * (s - r + 2 * far - sum(d)) for side, far in zip((a, b, c), d)], area, r
+
+
+def _waiting(order, people=None):
+    now = total = 0
+    for minutes in order:
+        now += minutes
+        total += now * (people or {}).get(minutes, 1)
+    return total
+
+
+@page(S + "filling-the-gaps/")
+def _(a):
+    card = lambda R, r, w, t, sign=-1: math.sqrt(R * R + r * r + w * w + sign * 2 * R * r * math.cos(math.radians(t)))  # noqa: E731
+    R, r, w = 301, 29, 35
+    a("the card", all(close(card(R, r, side, t), _spoke(R, r, side, t)) for side in (0, 20, 35) for t in range(0, 181, 5)) and _all([(card(R, r, w, 67.5), "293.2"), (card(R, r, 20, 67.5), "291.8"), (card(R, r, w, 67.5, 1), "315"), (card(R, r, 0, 67.5), "291.1")]), says="**292 millimetres**")
+    a("the crossings", all(_crossed(k, hub) == k for k in (1, 2, 3) for hub in (15, 29, 45, 60)) and _crossed(0, 29) == 0, says="**There are exactly k of them.**")
+    wheel = lambda x: (1 + x) * (1 - x * x) / 2  # noqa: E731
+    wind = 0.5 * 1.2 * math.pi * 4 * 8**3
+    a("example 1", close(wheel(1 / 3), 16 / 27) and max(wheel(k / 3000) for k in range(3001)) <= 16 / 27 + 1e-12 and _all([(wind, "3860"), (wind * 16 / 27, "2288"), (4 * math.pi, "12.57"), (16 / 27, "0.593")]), says="2{,}288")
+    share = [0.1 * 0.9**n for n in range(2000)]
+    a("example 2", all(close(18 * p, 20 * q) for p, q in zip(share, share[1:])) and close(sum(share), 1) and close(sum(n * p for n, p in enumerate(share)), 9) and close(9 / 18 * 60, 30) and close(0.95 / 0.05, 19) and close(0.9 + 0.81 / 0.2, 4.95) and rounds_to(4.95 / 18 * 60, "16.5"), says="9/18 of an hour")
+    even, area, big = _touching([(0, 0), (60, 0), (30, 30 * math.sqrt(3))])
+    three = lambda radii: math.pi * sum(v * v for v in radii)  # noqa: E731
+    thin, slim, wide = _touching([(0, 100), (-10, 0), (10, 0)])
+    row = [wide * (1 - 2 * wide / 100) ** k for k in range(3)]
+    a("example 3", _all([(even[0], "10.98"), (three(even), "1136"), (area, "1559"), (big, "17.32"), (big / 3, "5.77"), (three([big, big / 3, big / 3]), "1152"), (100 * three(even) / area, "72.9"), (100 * three([big, big / 3, big / 3]) / area, "73.9"), (three(thin), "357"), (three(row), "546"), (row[1], "7.41"), (row[2], "6.07")]) and close(even[0], 15 * (math.sqrt(3) - 1)), says="together **546**")
+    x = (3 + math.sqrt(5)) / 2
+    a(1, all(close(x**k + x**-k, v) for k, v in ((1, 3), (2, 7), (3, 18), (4, 47), (5, 123))), says="**123**")
+    a(2, 9 - 7 == 2 and (1 - 2**3) / (1 - 2) == 7 and sum(p * q for p, q in itertools.combinations((1, 2, 3), 2)) == 11 and sum(p * q for p, q in itertools.permutations((1, 2, 3), 2)) == 22, says="Square, geometric series, parts, logarithm, zero and triangle, counted twice. The condition q ≠ 1 is missing in (b).")
+    a(3, close(math.sqrt(6 * 3 * 2 * 1), 6) and all(sum(Fraction(1, j * (j + 1)) for j in range(1, n + 1)) == Fraction(n, n + 1) for n in range(1, 30)), says="(c) and (d) are false. In (d) the first test passed. *Two equal things is the most comfortable test, and it sees the least.*")
+    a(4, 1**3 * 2 < 1 * 2**3 and all(close(max(p, q), (p + q + abs(p - q)) / 2) for p in range(-4, 5) for q in range(-4, 5)) and close(3**2, 12 * math.sqrt(3) * math.sqrt(3) / 4), says="Yes, no, yes, yes, no.")
+    steps = lambda n: 3 * n + 40 * math.sqrt(n) + 7  # noqa: E731
+    a(5, all(steps(n) <= min(50 * n, 80 * n, 40 * n + 40 * math.sqrt(n)) + 1e-9 for n in range(1, 3000)) and steps(1) == 50 and close(steps(10000) / 10000, 3.4007), says="(a) 40 and 80. (b) **50**. (c) 3.4007. (d) C + 1 ≤ C. The constant grows with n, so it is none.")
+    came, family = (40, 10, 25, 5, 15), {25: 3}
+    orders = list(itertools.permutations(came))
+    a(6, (_waiting(came), _waiting(sorted(came)), min(map(_waiting, orders))) == (340, 200, 200) and min(orders, key=lambda o: _waiting(o, family)) == (5, 25, 10, 15, 40) and (_waiting((5, 25, 10, 15, 40), family), _waiting(sorted(came), family)) == (285, 310), says="(a) 68 and 40 minutes. (b) The sum falls by a − b. (c) Because among finitely many orders one is the best. (d) 5, 25, 10, 15, 40.")
+    wanted = (12, 14, 15, 17, 18, 18, 20, 21, 22, 23, 24, 25, 26, 28, 30, 31, 33, 36, 40, 47)
+    profit = lambda q, rest=0: sum(3.6 * min(q, d) + rest * max(q - d, 0) for d in wanted) / 20 - 2.1 * q  # noqa: E731
+    a(7, max(range(60), key=profit) == 22 and max(range(60), key=lambda q: profit(q, 1.4)) == 28 and sum(wanted) == 500 and _all([(profit(22), "25.62"), (profit(21), "25.56"), (profit(23), "25.50"), (2.1 / 3.6, "0.583"), (0.7 / 2.2, "0.318")]), says="(a) All and almost none ✓. (b) The last basket must bring as much as it costs. (c) **22**. (d) 28. (e) Annoyed customers, and only twenty days.")
+    many = 20000
+    longer = sum((1 - v) / v for v in (0.5 + (k + 0.5) / (2 * many) for k in range(many))) / many
+    a(8, close(longer, 2 * math.log(2) - 1, abs_=1e-6) and rounds_to(longer, "0.386"), says="(b) Both breaks in the right half. (c) Yes, seen on a ring. (e) No, it is **2 ln 2 − 1 = 0.386**.")
+    p, q = 300 - math.sqrt(15000), 300 + math.sqrt(15000)
+    a(9, _all([(p, "177.5"), (q, "422.5")]) and close(p * q * 0.8 / 2, 30000) and close(300 - p + 400 + 500 - q, 600) and rounds_to(300 + math.sqrt(30000), "473") and 100000 > 300**2, says="(b) −f. (c) f must not jump. (d) From the corner between 300 and 500: 177.5 and 422.5 metres. It is the only such line.")
+    bent = lambda at: 500 * at * (3 - at)  # noqa: E731
+    a(10, max(bent(k / 1000) for k in range(2001)) == bent(1.5) == 1125 and bent(1) == 1000 and max(250 * k / 100 * (4 - k / 100) for k in range(401)) == 1000, says="(a) 1,000 at x = 2. (b) 1,000. (c) **1,125** at x = 1.5, more than the wood can bear. (d) Symmetry finds candidates. It does not say whether they are peaks or valleys.")
+    primes = lambda n: [v for v in range(2, n + 1) if n % v == 0 and all(v % u for u in range(2, int(v**0.5) + 1))]  # noqa: E731
+    a(11, primes(923) == [13, 71] and primes(21) == [3, 7] and primes(101) == [101] and primes(16901) == [16901] and all(v % 4 == 1 for m in range(1, 60) for v in primes(m * m + 1) if v > 2), says='(a) One prime divisor leaves 3 and is new. (c) 21 = 3 · 7, because 3 · 3 leaves 1. (d) With a square instead. *"In the same way" was true once and false once, and nothing on the page tells which.*')
+    ball = [(t, u) for t in ((k + 0.5) / 400 for k in range(400)) for u in ((k + 0.5) * math.tau / 400 for k in range(400))]
+    cube = sum(t + math.sqrt(1 - t * t) * (abs(math.cos(u)) + abs(math.sin(u))) for t, u in ball) / len(ball)
+    a(12, close(cube, 1.5, abs_=1e-3) and rounds_to(math.sqrt(3), "1.73") and close(1.8 / 4, 0.45), says="(a) All heights are equally likely. (b) In once, out once. (c) ½ = 2 · ¼. (d) πR² and **1.5**, between 1 and 1.73. (e) No, less than 0.45.")
+    a(13, (6.5 - 1.5, 6.5 + 1.5) == (5, 8), says="(a) (1) to (3) are true. (b) **s = 6.5 and t = 1.5**. (c) E lies outside, F inside. (d) By a second figure. *The gap was hidden in the drawing, and there one looks last.*")
+    best = lambda s, m: (s * math.log(s / (s + m)) if s else 0) + m * math.log(m / (s + m))  # noqa: E731
+    rows, below = ((6, 3, 1), (0, 1, 9)), (6, 4, 10)
+    pairs = [(seen, sum(line) * c / 20) for line in rows for seen, c in zip(line, below)]
+    top = [best(*pair) for pair in pairs]
+    plain = [best(s, m) if s >= m else -(s + m) * math.log(2) for s, m in pairs]
+    a("paper", _all([*zip(top, ("-5.73", "-3.37", "-2.70", "0", "-1.91", "-9.12")), (plain[2], "-4.16"), (plain[3], "-2.08"), (plain[4], "-2.08"), (sum(top), "-22.83"), (sum(plain), "-26.54"), (100 * (sum(plain) / sum(top) - 1), "16"), (math.log(0.2), "-1.609")]), says="**16 per cent**")
