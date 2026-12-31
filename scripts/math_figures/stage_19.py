@@ -1972,3 +1972,150 @@ def _():
     f.text(X(1.55), Y(0.865), "20", "path", 14, bold=True)
     f.text(X(1.93), Y(0.93) - 4, "100 weights", "active", 14, "start", bold=True)
     return f
+
+
+# -- 19.9 mixed practice -------------------------------------------------------
+@figure("mp19-dances")
+def _():
+    f = Fig(342, 244, "Six small dials with twelve places. 1: four single lines between 1 and 5, 2 and 10, 4 and 8, 7 and 11. 2: five parallel lines. 3: a star of twelve long lines. 4: ten lines that end only at even places. 5: three lines through the middle. 6: lines that end at 0, 1, 4 and 9.")
+    rules = [lambda x: 5 * x, lambda x: -x, lambda x: x + 5, lambda x: 2 * x, lambda x: 7 * x, lambda x: x * x]
+    for k, rule in enumerate(rules):
+        cx, cy, r = 57 + 114 * (k % 3), 60 + 122 * (k // 3), 40
+        f.circle(cx, cy, r, "muted", None, 1)
+        at = [_dial(f, cx, cy, r, 12, v) for v in range(12)]
+        for v in range(12):
+            w = rule(v) % 12
+            if w != v:
+                f.line(*at[v], *at[w], "path", 1.8)
+        for v in range(12):
+            if rule(v) % 12 == v:
+                f.circle(*at[v], 6, "active", None, 1.8)
+            f.dot(*at[v], "active" if rule(v) % 12 == v else "ink", 2.8)
+        f.text(cx - 48, cy - 44, str(k + 1), "ink", 15, bold=True)
+        f.text(cx, cy - r - 11, "0", "muted", 12)
+    return f
+
+
+def _bounce(w, h, upto):
+    """The corners of the way of a robot that starts at (0, 0) at 45 degrees."""
+    fold = lambda t, m: t % (2 * m) if t % (2 * m) <= m else 2 * m - t % (2 * m)  # noqa: E731
+    stops = sorted({0, upto} | set(range(0, upto + 1, w)) | set(range(0, upto + 1, h)))
+    return [(fold(t, w), fold(t, h)) for t in stops]
+
+
+@figure("mp19-robot")
+def _():
+    f = Fig(342, 252, "A room of 8.4 by 6.0 metres. The robot starts in the lower left corner, goes up to the right, is thrown back at the upper wall, then at the right wall, and goes on.")
+    X, Y = (lambda v: 40 + 3.4 * v), (lambda v: 216 - 3.4 * v)
+    f.rect(X(0), Y(60), 3.4 * 84, 3.4 * 60, "ink", None, 2.4)
+    way = [(X(x), Y(y)) for x, y in _bounce(84, 60, 150)]
+    f.poly(way, "path", None, 2.4)
+    (x0, y0), (x1, y1) = way[-2:]
+    f.line(x1 - (x1 - x0) * 0.2, y1 - (y1 - y0) * 0.2, x1, y1, "path", 2.4, arrow=True)
+    f.dot(X(0), Y(0), "active", 7)
+    f.text(X(0) + 14, Y(0) - 9, "start", "active", 14, "start", bold=True)
+    f.text(X(42), 236, "8.4 m", "ink", 14)
+    f.text(20, Y(30), "6.0 m", "ink", 13)
+    return f
+
+
+@figure("mp19-stripes")
+def _():
+    f = Fig(290, 214, "The room from above with a net of slanting strips. Between the strips lie large squares that are never reached. The way ends in the upper right corner.")
+    X, Y = (lambda v: 6 + 3.3 * v), (lambda v: 206 - 3.3 * v)
+    way = [(X(x), Y(y)) for x, y in _bounce(84, 60, 420)]
+    f.poly(way, "compare", None, 8)
+    f.poly(way, "path", None, 1.4)
+    f.rect(X(0), Y(60), 3.3 * 84, 3.3 * 60, "ink", None, 2.4)
+    f.dot(*way[0], "active", 6)
+    f.dot(*way[-1], "done", 6)
+    return f
+
+
+@figure("mp19-board")
+def _():
+    f = Fig(342, 176, "Three squares above and three circles below, each square joined to each circle by a straight line.")
+    top, low = [(58, 34), (171, 34), (284, 34)], [(58, 142), (171, 142), (284, 142)]
+    for p in top:
+        for q in low:
+            f.line(*p, *q, "path", 2)
+    for i, (x, y) in enumerate(top):
+        f.rect(x - 17, y - 15, 34, 30, "ink", "active", 2, r=3)
+        f.text(x, y, f"C{i + 1}", "ink", 14, bold=True)
+    for i, (x, y) in enumerate(low):
+        f.circle(x, y, 17, "ink", "done", 2)
+        f.text(x, y, f"S{i + 1}", "ink", 14, bold=True)
+    return f
+
+
+@figure("mp19-onecross")
+def _():
+    f = Fig(290, 214, "Six parts in a ring, chips and sensors in turn. One further track runs through the middle, one outside round the ring, and the ninth crosses the one in the middle.")
+    at = [(145 + 62 * math.cos(math.radians(-90 + 60 * k)), 100 + 62 * math.sin(math.radians(-90 + 60 * k))) for k in range(6)]
+    for k in range(6):
+        f.line(*at[k], *at[(k + 1) % 6], "path", 2.2)
+    f.line(*at[1], *at[4], "path", 2.2)
+    f.line(*at[2], *at[5], "warn", 2.6)
+    f.poly([at[0], (196, 14), (252, 44), (262, 104), (236, 170), (190, 196), at[3]], "path", None, 2.2)
+    names = ["C1", "S1", "C2", "S2", "C3", "S3"]
+    for k, (x, y) in enumerate(at):
+        if k % 2:
+            f.circle(x, y, 15, "ink", "done", 2)
+        else:
+            f.rect(x - 15, y - 13, 30, 26, "ink", "active", 2, r=3)
+        f.text(x, y, names[k], "ink", 13, bold=True)
+    f.circle(145, 100, 8, "warn", None, 2)
+    return f
+
+
+_EXAMS = ["AB", "BC", "CD", "DE", "EA", "FA", "FB", "FC", "FD", "FE", "GA", "GF", "GC", "HB", "HG", "HD"]
+
+
+@figure("mp19-exams")
+def _():
+    f = Fig(342, 270, "Eight points A to H with sixteen lines: A B, B C, C D, D E, E A, F to A, B, C, D, E, then G A, G F, G C, H B, H G, H D.")
+    at = {"A": (58, 52), "B": (244, 34), "C": (288, 150), "D": (184, 244), "E": (40, 196), "F": (142, 150), "G": (216, 118), "H": (322, 240)}
+    curves = {"HB": [(244, 34), (322, 86), (322, 240)]}
+    for s in _EXAMS:
+        way = curves.get(s)
+        if way:
+            f.poly(way, "path", None, 2)
+        else:
+            f.line(*at[s[0]], *at[s[1]], "path", 2)
+    for p, (x, y) in at.items():
+        f.hollow(x, y, "ink", 13)
+        f.text(x, y + 0.5, p, "ink", 15, bold=True)
+    return f
+
+
+@figure("mp19-houses")
+def _():
+    f = Fig(342, 178, "Eleven houses in a row with 9, 4, 7, 3, 5, 6, 2, 8, 5, 11 and 6 storeys. The sun stands on the left.")
+    f.text(8, 20, "W", "muted", 14, "start", bold=True)
+    f.circle(20, 52, 9, "active", "active", 2)
+    for i, h in enumerate([9, 4, 7, 3, 5, 6, 2, 8, 5, 11, 6]):
+        x = 38 + 27.4 * i
+        f.rect(x, 148 - 12 * h, 23, 12 * h, "path", "path", 1.6)
+        for k in range(h):
+            f.line(x + 5, 148 - 12 * k - 6, x + 9, 148 - 12 * k - 6, "path", 2)
+            f.line(x + 14, 148 - 12 * k - 6, x + 18, 148 - 12 * k - 6, "path", 2)
+        f.text(x + 11.5, 161, str(i + 1), "ink", 13)
+    f.line(30, 149, 340, 149, "ink", 2)
+    return f
+
+
+@figure("mp19-slide")
+def _():
+    f = Fig(342, 152, "Three boxes. Left four by four with 1 to 13, then 15, 14 and the gap. Middle three by three: 8 1 3, 4 gap 2, 7 6 5. Right: 2 8 1, gap 4 3, 7 6 5.")
+    boxes = [(6, 4, [*range(1, 14), 15, 14, 0]), (142, 3, [8, 1, 3, 4, 0, 2, 7, 6, 5]), (242, 3, [2, 8, 1, 0, 4, 3, 7, 6, 5])]
+    for x0, n, blocks in boxes:
+        y0 = 12 if n == 4 else 28
+        f.rect(x0 - 3, y0 - 3, 30 * n + 5, 30 * n + 5, "ink", None, 2.2, r=3)
+        for i, b in enumerate(blocks):
+            if not b:
+                continue
+            x, y = x0 + 30 * (i % n), y0 + 30 * (i // n)
+            hot = n == 4 and b > 13
+            f.rect(x, y, 28, 28, "active" if hot else "path", "active" if hot else "path", 1.5, r=3)
+            f.text(x + 14, y + 14.5, str(b), "ink", 14, bold=hot)
+    return f

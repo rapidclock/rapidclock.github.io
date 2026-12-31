@@ -9,7 +9,7 @@ prereqs:
   - /math/advanced-algebra/counting/
   - /math/discrete-mathematics/graphs/
 next:
-  - /math/discrete-mathematics/
+  - /math/discrete-mathematics/mixed-practice/
 ---
 
 ## The problem

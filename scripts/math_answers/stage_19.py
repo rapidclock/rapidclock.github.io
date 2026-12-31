@@ -828,3 +828,189 @@ def _(a):
     held = lambda n, d: 2 * n * _dichotomies(n - 1, d - 1) / _dichotomies(n, d)  # noqa: E731
     a("example", all(held(n, 2) == 2 for n in range(2, 60)) and all(close(held(10**5, d), 2 * (d - 1), rel=1e-3) for d in (3, 5, 9)) and close(held(4000, 1000) / 2000, 1, rel=0.01), says="in general to 2(d − 1)")
     a("example", _dichotomies(5, 5) == _dichotomies(5, 6) == 32, says="It should be C(5, 6)")
+
+
+# ----- 19.9 mixed practice -----
+_EXAM_PAIRS = ["AB", "BC", "CD", "DE", "EA", "FA", "FB", "FC", "FD", "FE", "GA", "GF", "GC", "HB", "HG", "HD"]
+
+
+def _slots(pairs, points, k):
+    """Can the points be coloured with k colours so that no pair shares one?"""
+    done = {}
+
+    def go(i):
+        if i == len(points):
+            return True
+        for c in range(k):
+            if all(done.get(q) != c for p, q in [*pairs, *[(y, x) for x, y in pairs]] if p == points[i]):
+                done[points[i]] = c
+                if go(i + 1):
+                    return True
+                del done[points[i]]
+        return False
+
+    return go(0)
+
+
+def _first_free(pairs, order):
+    """How many slots does the rule 'first free slot' use in this order?"""
+    done = {}
+    for v in order:
+        used = {done.get(q) for p, q in [*pairs, *[(y, x) for x, y in pairs]] if p == v}
+        done[v] = next(c for c in itertools.count(1) if c not in used)
+    return max(done.values())
+
+
+def _turned(row):
+    row = [x for x in row if x]
+    return sum(x > y for x, y in itertools.combinations(row, 2))
+
+
+def _slides(start, wide):
+    """All arrangements that can be reached by pushing blocks, with the number of moves."""
+    seen, front = {start: 0}, [start]
+    while front:
+        later = []
+        for s in front:
+            z = s.index(0)
+            for w in (z - wide, z + wide, z - 1 if z % wide else -1, z + 1 if z % wide < wide - 1 else -1):
+                if 0 <= w < len(s):
+                    t = list(s)
+                    t[z], t[w] = t[w], 0
+                    t = tuple(t)
+                    if t not in seen:
+                        seen[t] = seen[s] + 1
+                        later.append(t)
+        front = later
+    return seen
+
+
+def _joining(nights):
+    """Pieces, gigabytes written in all and the worst night of the third plan."""
+    pieces, total, worst = [], 0, 0
+    for _ in range(nights):
+        pieces.append(1)
+        now = 1
+        while len(pieces) > 1 and pieces[-1] == pieces[-2]:
+            pieces[-2:] = [2 * pieces[-1]]
+            now += pieces[-1]
+        total, worst = total + now, max(worst, now)
+    return pieces, total, worst
+
+
+def _pile(heights):
+    """Nearest higher one to the west for each house, and the comparisons."""
+    pile, answers, steps = [], [], []
+    for i, h in enumerate(heights):
+        steps.append(0)
+        while pile:
+            steps[-1] += 1
+            if heights[pile[-1]] > h:
+                break
+            pile.pop()
+        answers.append(pile[-1] + 1 if pile else 0)
+        pile.append(i)
+    return answers, steps
+
+
+def _weekday(year):
+    """29 February as 0 (Sunday) to 6, counted from the Sunday in 2004."""
+    leap = lambda y: y % 4 == 0 and (y % 100 != 0 or y % 400 == 0)  # noqa: E731
+    return sum(365 + leap(y) for y in range(2004, year)) % 7
+
+
+@page(S + "mixed-practice/")
+def _(a):
+    a(1, [math.gcd(123456, 123459), 1000 % 7, pow(7, 222, 10), 8 * 8 % 63, 7 * 3 % 2, 100 - 6, sum(n % 4 > 0 and n % 6 > 0 for n in range(1, 601)), 24 - 1] == [3, 6, 9, 1, 1, 94, 400, 23], says="(a) 3. (b) Wednesday. (c) 9. (d) 8. (e) n² log n. (f) No. (g) 94. (h) 400. (i) 23.")
+
+    rules = {"A": lambda x: x + 5, "B": lambda x: x * x, "C": lambda x: 5 * x, "D": lambda x: 2 * x, "E": lambda x: -x, "F": lambda x: 7 * x, "G": lambda x: x + 7}
+    ways = {k: frozenset(frozenset((x, f(x) % 12)) for x in range(12)) for k, f in rules.items()}
+    alone = [k for k, f in rules.items() if len({f(x) % 12 for x in range(12)}) == 12]
+    a(2, ways["A"] == ways["G"] and len(set(ways.values())) == 6 and alone == list("ACEFG") and [k for k in range(1, 12) if 12 // math.gcd(k, 12) == 4] == [3, 9] and {4 * x % 12 for x in range(12)} == {0, 4, 8}, says="(a) 1 C, 2 E, 3 A and G, 4 D, 5 F, 6 B. (b) A, C, E, F, G. (c) 12; k = 3 or 9. (d) Two choices on each of two dials. (e) At 0, or back and forth between 4 and 8.")
+    a(2, [x for x in range(12) if x * x % 12 == x] == [0, 1, 4, 9] and sum(len(w) == 2 for w in ways["D"]) == 10, says="So there are 11 − 1 = 10 different lines")
+
+    way = lambda w, h: (math.lcm(w, h), math.lcm(w, h) // w - 1 + math.lcm(w, h) // h - 1)  # noqa: E731
+    a(3, way(84, 60) == (420, 10) and _all([(42 * math.sqrt(2), "59.4"), (498 * math.sqrt(2), "704")]) and rounds_to(59.4 * 0.3 / 50.4, "0.35") and way(83, 60)[0] == 4980, says="(a) 59.4 m, ten walls, the opposite corner. (b) At most 35 per cent. (c) 704 m, and everything is clean. (d) A rule is not chance; what decides is the gcd.")
+    a(3, _all([(2 * 12 / math.sqrt(2), "17"), (2 / math.sqrt(2), "1.4"), (59.4 * 0.3, "17.8"), (8.4 * 6, "50.4")]), says="14 centimetres")
+
+    calls = {k: k - 2 ** (k.bit_length() - 1) for k in range(1, 1024)}
+    lost = {1}
+    for k in range(2, 1024):
+        if calls[k] in lost:
+            lost.add(k)
+    known = sum(0.95 ** k.bit_count() for k in range(1024)) / 1024
+    a(4, len(lost) == 512 and close(known, 0.975**10) and rounds_to(1024 * (1 - known), "229") and rounds_to((1 - known) ** 2, "0.05"), says="(a) At most doubling. (b) In minute t, k calls k + 2ᵗ⁻¹. (c) 512. (d) About 229. (e) Pass on the job, a second chain, call back.")
+
+    cubes = [x**3 % 10 for x in range(10)]
+    a(5, 7 * 11 * 13 == 1001 and 37**5 == 69343957 and all((x**5 - x) % 10 == 0 for x in range(100)) and cubes == [0, 1, 8, 7, 4, 5, 6, 3, 2, 9] and len({x * x % 10 for x in range(10)}) == 6 and (5274 - 2457) % 9 == 0, says="(a) 1,001 = 7 · 11 · 13. (b) Multiples of 9. (c) Last digit by the dial of 10, first digit by size. (d) Cubes yes, squares no. (e) 0 and 9 cannot be told apart.")
+
+    n = 3e9
+    a(6, 20000 * 19999 / 2 / 1e7 // 1 == 19 and _all([(n * n / 2 / 1e7 / 3.156e7 / 1000, "14"), (7 * n * math.log2(n) / 1e7 / 3600, "18")]) and math.hypot(0.5, 0.5) < 1, says="(a) 20 s; 14,000 years. (b) Pairs across the line, in a strip of 2δ. (c) Eight boxes with at most one tree each. (d) $$7n\\log_2 n$$, about 18 hours. (e) It is wrong without a warning, and saves little.")
+    a(7, 6 - 9 + 5 == 2 and 5 * 4 > 2 * 9 and [3 * k - 6 for k in (4, 5, 9, 12)] == [6, 9, 21, 30] and math.ceil(66 / 30) == 3 and math.ceil(36 / 21) == 2, says="(a) 18 sides are not 20. (b) One. (c) 3n − 6. (d) At least 3. (e) The count says 2, the truth is 3.")
+
+    flashes = lambda first, step: set(range(first, 3000, step))  # noqa: E731
+    one, two, three = flashes(3, 12), flashes(5, 15), flashes(11, 20)
+    begin = [b for b in range(15) if one & flashes(b, 15) & three]
+    a(8, sorted(one & three)[:3] == [51, 111, 171] and not one & two and begin == [6] and rounds_to(1 / 0.06, "17"), says="(a) At 51 s, then every 60 s. (b) Never. (c) At second 6; every 60 s. (d) After about 17 minutes they meet.")
+
+    plan = {**dict.fromkeys("ACH", 1), **dict.fromkeys("BDG", 2), "E": 3, "F": 4}
+    pairs = [tuple(p) for p in _EXAM_PAIRS]
+    big = [(x, y.lower()) for x in "PQRS" for y in "PQRS" if x != y]
+    without = {gone: _slots([p for p in pairs if p != tuple(gone)], "ABCDEFGH", 3) for gone in ("EA", "HG", "AB")}
+    a(9, not _slots(pairs, "ABCDEFGH", 3) and all(plan[x] != plan[y] for x, y in pairs) and _first_free(big, "PpQqRrSs") == 4 and _slots(big, "PQRSpqrs", 2) and without == {"EA": True, "HG": False, "AB": False}, says="(a) Four. (b) ACH, BDG, E, F. (c) At most D colours are blocked. (d) Four instead of two. (e) With A E yes, with G H or A B no.")
+
+    cube = next(x for x in range(1, 55 * 46 * 87) if x % 55 == 36 and x % 46 == 29 and x % 87 == 37)
+    a(10, cube == 29791 == 31**3 and 46**3 < 55 * 46 * 87 == 220110 and math.gcd(55, 46) == math.gcd(55, 87) == math.gcd(46, 87) == 1, says="(a) Its places on three dials. (b) Smaller than their product. (c) 29,791 and 31. (d) Yes, quickly. (e) Random digits in front of each message.")
+    a(10, 5 * 37 % 46 == 1 and 296 % 46 == 20 and 37 + 20 * 87 == 1777 and 13 * 17 % 55 == 1 and 612 % 55 == 7 and 1777 + 7 * 4002 == 29791, says="1,777 + 7 · 4,002 = **29,791**")
+
+    scales = [((1, 2, 3, 4), (5, 6, 7, 8)), ((4, 10, 11, 12), (1, 2, 7, 8)), ((2, 7, 9, 12), (3, 6, 8, 10))]
+    seen = {tuple(w * ((d in left) - (d in right)) for left, right in scales): (d, w) for d in range(1, 13) for w in (1, -1)}
+    a(11, len(seen) == 24 and seen[1, -1, 0] == (1, 1) and seen[0, 1, 1] == (12, 1) and not [k for k in range(7) if 2 * k <= 9 and 2 * (13 - 2 * k) <= 9], says="(a) 24 cases against 9 and 27. (b) Too many cases are left. (c) Drum 1 heavier; drum 12 heavier. (d) Tracks neither equal nor opposite. (e) No.")
+
+    answers, steps = _pile([9, 4, 7, 3, 5, 6, 2, 8, 5, 11, 6])
+    a(12, answers == [0, 1, 1, 3, 3, 3, 6, 1, 8, 0, 10] and sum(steps) == 18 and all(sum(_pile([random.randint(1, 30) for _ in range(40)])[1]) <= 80 for _ in range(50)), says="(a) See the tables. (b) n(n − 1)/2, in a rising street. (c) What is covered is never needed again. (d) At most 2n. (e) 18.")
+    a(12, steps == [0, 1, 2, 1, 2, 2, 1, 4, 1, 3, 1], says="0, 1, 2, 1, 2, 2, 1, 4, 1, 3, 1")
+
+    trio = all(any(sum(t) % 3 == 0 for t in itertools.combinations(five, 3)) for five in itertools.product(range(3), repeat=5))
+    clocks = all(any(x % 4 == p and x % 6 == q and x % 9 == r for x in range(36)) for p in range(4) for q in range(6) for r in range(9) if (p - q) % 2 == 0 and (q - r) % 3 == 0)
+    a(13, math.gcd(2, 4) == 2 and 16 % 15 == 1 and trio and clocks and 995 < 100 * math.log2(995) and 997 > 100 * math.log2(997), says="(a) False. (b) True for primes. (c) From about n = 1,000 on. (d) False. (e) True if it hangs together. (f) True. (g) True. (h) False. (i) Depends on how the work grows.")
+
+    leaps = [y for y in range(2000, 2400) if y % 4 == 0 and (y % 100 or y % 400 == 0)]
+    a(14, [_weekday(y) for y in (2008, 2012, 2016, 2020, 2024, 2028, 2032)] == [5, 3, 1, 6, 4, 2, 0] and [_weekday(y) for y in (2096, 2104)] == [3, 5] and len(leaps) == 97 and 146097 == 20871 * 7, says="(a) Friday; five days on. (b) 2032. (c) Wednesday and Friday. (d) 97 is not a multiple of 7. (e) Yes, 20,871 weeks.")
+    share = [sum((_weekday(y) if y >= 2004 else _weekday(y + 400)) == day for y in leaps) for day in range(7)]
+    a(14, share == [13, 15, 13, 15, 13, 14, 14], says="15 Mondays, 15 Wednesdays, 14 Fridays, 14 Saturdays and 13 each of the others")
+
+    middle, right = (8, 1, 3, 4, 0, 2, 7, 6, 5), (2, 8, 1, 0, 4, 3, 7, 6, 5)
+    reach = _slides((1, 2, 3, 4, 5, 6, 7, 8, 0), 3)
+    a(15, len(reach) == 181440 == math.factorial(9) // 2 and max(reach.values()) == 31 and reach[middle] == 14 and right not in reach, says="(a) Nothing; an odd number. (b) Turned pairs plus row of the gap: 4 against 5. (c) The turned pairs alone. (d) The middle one. (e) 181,440.")
+    a(15, _turned(middle) == 12 and _turned(right) == 11 and all(_turned(s) % 2 == 0 for s in itertools.islice(reach, 5000)), says="Odd, so impossible.")
+
+    a(16, [x for x in range(12) if 5 * x % 12 == 10] == [2] and [x for x in range(12) if 4 * x % 12 == 8] == [2, 5, 8, 11] and pow(2, 100, 7) == 2 and math.ceil(25 / 12) == 3 and 100 - 150 + 60 - 5 == 5, says="1 and 5 are right. The others: 2, 5, 8, 11; 2; n²; 5.")
+
+    rounds = [{frozenset((i, (r - i) % 7 if (r - i) % 7 != i else 7)) for i in range(7)} for r in range(7)]
+    games = [g for r in rounds for g in r]
+    a(17, all(len(r) == 4 and len(frozenset().union(*r)) == 8 for r in rounds) and len(set(games)) == 28 and rounds[3] == {frozenset(p) for p in ((0, 3), (1, 2), (4, 6), (5, 7))}, says="(a) 7. (b) The one with 2i = r plays against 7. (c) 0–3, 1–2, 4–6, 5–7. (d) Only two patterns alternate, and no two teams may have the same one. (e) A free place, nine weekends.")
+
+    wrong = lambda k, people=1000: (1 - math.exp(-k * people / 10000)) ** k  # noqa: E731
+    a(18, _all([(math.exp(-0.7), "0.497"), (wrong(7), "0.0082"), (wrong(7, 2000), "0.138"), (wrong(1), "0.095"), (wrong(12), "0.0136"), (10 * math.log(2), "6.9"), (1000 * math.log2(100), "6644")]) and min(range(1, 20), key=wrong) == 7, says="(a) No; yes. (b) 0.497. (c) 0.0082. (d) 7, when half is marked. (e) 0.138, unnoticed. (f) At least 100¹⁰⁰⁰ states.")
+
+    pieces, total, worst = _joining(365)
+    a(19, 365 * 366 // 2 == 66795 and pieces == [256, 64, 32, 8, 4, 1] and total == 2989 and worst == 511 and _joining(256)[1] == 2304 and _joining(4)[1] == 12 and rounds_to(total / 365, "8.2"), says="(a) 66,795. (b) 365, in 365 pieces. (c) 256, 64, 32, 8, 4, 1. (d) 2,304, like n log n. (e) 511; 8.2. (f) The third, if only one copy exists.")
+
+    shaken = {0: set()}
+    names = [("h", 0), ("h", 1), *[(c, s) for c in range(4) for s in (0, 1)]]
+    grip = {frozenset(((c, 1), x)) for c in range(4) for x in names if x[0] == "h" or x[0] > c}
+    shaken = {p: sum(p in g for g in grip) for p in names}
+    a(20, sorted(v for p, v in shaken.items() if p != ("h", 0)) == list(range(9)) and shaken["h", 0] == shaken["h", 1] == 4 and len(grip) == 20 and all(shaken[c, 0] + shaken[c, 1] == 8 for c in range(4)), says="(a) 0 to 8. (b) The one with 0. (c) 4. (d) 4. (e) No.")
+
+    rings = lambda n, k: len({min(w[i:] + w[:i] for i in range(n)) for w in itertools.product(range(k), repeat=n)})  # noqa: E731
+    a(21, rings(6, 3) == 130 and rings(12, 2) == 352 and [3 ** math.gcd(d, 6) for d in range(6)] == [729, 3, 9, 27, 9, 3] and rings(7, 2) == (2**7 - 2) // 7 + 2 and all((k**p - k) % p == 0 for p in (2, 3, 5, 7, 11) for k in range(20)), says="(a) 729; repeating patterns arise from fewer rows. (b) 729, 3, 9, 27, 9, 3. (c) 130. (d) p divides kᵖ − k. (e) 352.")
+
+    a(22, all(min(d, 13 - d) <= 6 for d in range(1, 13)) and math.comb(124, 5) == 124 * 123 * 122 * 121 and math.comb(125, 5) > 125 * 124 * 123 * 122 and (11 + 5) % 13 == 3, says="(a) Yes. (b) d or 13 − d is at most 6. (c) By their 3! orders. (d) Jack of hearts, king of clubs, 2 of diamonds, 7 of spades. (e) 124.")
+
+    odd = 1024 * math.log(2) / 2
+    left = math.prod(1 - 1 / p for p in range(3, 98) if _prime(p))
+    a(23, _all([(odd, "355"), (left, "0.24"), (left * odd, "85"), (2 * odd * 1536 * 512 / 3e9, "0.19")]) and 2 * 2 * 4 == 16, says="(a) 355. (b) About 1,536. (c) 0.19 s. (d) Four times as fast; the product of the 1 − 1/p. (e) 16. (f) The same prime everywhere, and all keys can be broken.")
+
+    primes = 2**64 / (64 * math.log(2))
+    a(24, close(primes, 4.2e17, rel=0.02) and close(1e9 / primes, 2.4e-9, rel=0.01) and math.ceil(math.log2(1e9)) * 128 == 3840 and len(_bricks(30)) == 3, says="(a) 128; different for sure, equal very probably. (b) Their product would be too large. (c) At most 2.4 · 10⁻⁹. (d) Double, add, reduce. (e) Then the bad pairs are fixed for ever. (f) By halving, 3,840 bits.")
