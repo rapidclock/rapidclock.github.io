@@ -2,7 +2,7 @@
 title: "Cloud networks"
 description: A network without cables, switches or routers that you could log in to. Learn where its rules hide, how a packet is stopped without a word, and how to find the one line that did it.
 level: Advanced
-time: 100 min
+time: 120 min
 prereqs:
   - /networking/ip/routing/
   - /networking/ip/nat/
@@ -363,6 +363,199 @@ $ sudo dmesg | grep 'cloud REJECT' | grep DPT=80 | tail -n 1
 ```
 
 The same machine, asked by its private and by its public address. With the public one, the packet leaves through the NAT gateway and comes in again from outside. Its sender is now `192.0.2.95`, and that is nobody who wears the badge `sg-app`. This happens when a program inside uses the public *name* of a neighbour. The cure is a name that leads to the private address on the inside, or simply the private address.
+
+### Make a list of everything that is public
+
+In an office, a machine is closed because it stands in a cupboard, and somebody has to carry a cable to the world. In a cloud, it takes one line. And lines are written quickly, "only for this afternoon". So the question "what of ours can the whole world reach?" isn't answered by memory. It is answered by a list, and you make it from the settings themselves.
+
+You know the three things that must come together: **a public address, a way to the internet gateway, and a guard who lets everybody in** (`0.0.0.0/0`). This script asks for all three, for every machine:
+
+```bash
+# public.sh: what of this cloud can be reached from the whole world?
+awk '
+  $1 == "subnet"  { net[$2] = $3; table[$2] = $4 }
+  $1 == "route" && $4 == "internet-gateway" { out[$2] = 1 }
+  $1 == "machine" { group[$2] = $4; public[$2] = $5; address[$2] = $3; names[++n] = $2 }
+  $1 == "allow" && $5 == "0.0.0.0/0" { open[$2] = open[$2] " " $3 "/" $4 }
+  END {
+    for (i = 1; i <= n; i++) {
+      m = names[i]; doors = open[group[m]]; way = "no"
+      for (s in net) if (index(address[m], substr(net[s], 1, 8)) == 1 && out[table[s]]) way = "yes"
+      print m, "address:" public[m], "way:" way, "open:" (doors ? doors : " -")
+    }
+  }' cloud.conf | column -t
+```
+
+```text
+$ cd /run/netlab/cloud; bash public.sh
+front  address:192.0.2.90  way:yes  open:  tcp/80
+natgw  address:192.0.2.95  way:yes  open:  -
+app    address:-           way:no   open:  -
+data   address:-           way:no   open:  -
+```
+
+Only `front` has all three, on port 80. That is how it should be. Now an ordinary afternoon. A colleague at home wants to look into the database with a program on their own laptop. They give `data` a public address and open its guard:
+
+```text
+$ grep -E "^(machine  data|allow    sg-data)" cloud.conf
+machine  data        10.50.2.20     sg-data          192.0.2.93
+allow    sg-data     tcp       5432   sg-app
+allow    sg-data     tcp       5432   0.0.0.0/0
+$ sudo ./netlab.sh reload cloud
+$ bash public.sh
+front  address:192.0.2.90  way:yes  open:  tcp/80
+natgw  address:192.0.2.95  way:yes  open:  -
+app    address:-           way:no   open:  -
+data   address:192.0.2.93  way:no   open:  tcp/5432
+laptop$ nc -vz -w 2 192.0.2.93 5432
+nc: connect to 192.0.2.93 port 5432 (tcp) timed out: Operation now in progress
+```
+
+It doesn't work, because the subnet is private: the way is missing. The colleague gives up, takes another method, and forgets the two lines. **This is the most dangerous state of all**, because every test says "closed". Two of the three locks are open. Months later, somebody else changes the route table of this subnet, for a completely different reason:
+
+```text
+$ bash public.sh
+front  address:192.0.2.90  way:yes  open:  tcp/80
+natgw  address:192.0.2.95  way:yes  open:  -
+app    address:-           way:yes  open:  -
+data   address:192.0.2.93  way:yes  open:  tcp/5432
+laptop$ nc -vz -w 2 192.0.2.93 5432
+Connection to 192.0.2.93 5432 port [tcp/postgresql] succeeded!
+```
+
+Now the database is open to the world. Neither of the two has done anything that looks like a mistake. So don't only look for lines with three times yes. **Two of three is a finding, too.**
+
+Then check it from the other side, from outside, as a stranger sees it. Always scan only addresses that belong to you:
+
+```text
+laptop$ nmap -Pn -n -p 22,80,443,3389,5432,8000,8080 --open -T4 192.0.2.90 192.0.2.93 | grep -v "^$"
+Nmap scan report for 192.0.2.90
+PORT   STATE SERVICE
+80/tcp open  http
+Nmap scan report for 192.0.2.93
+PORT     STATE SERVICE
+5432/tcp open  postgresql
+Nmap done: 2 IP addresses (2 hosts up) scanned in 4.49 seconds
+```
+
+Two different questions with one answer: the list says what *should* be open, the scan says what *is* open. Let both run every week, compare them with the week before, and look at every new line. ([How to compare two scans](/networking/tools/nmap/).) In a real cloud, the first list comes from the provider. For AWS, for example:
+
+```bash
+# machines with a public address
+aws ec2 describe-instances --query 'Reservations[].Instances[?PublicIpAddress].[InstanceId,PublicIpAddress,SubnetId]' --output text
+# guards that let the whole world in
+aws ec2 describe-security-groups --filters Name=ip-permission.cidr,Values=0.0.0.0/0 --query 'SecurityGroups[].[GroupId,GroupName]' --output text
+```
+
+Ask for `::/0` as well (`Name=ip-permission.ipv6-cidr`), because the door for IPv6 is a line of its own. And ask in every region. A forgotten machine is often in one that nobody looks at. Things without a machine don't appear here: a storage for files, a finished database, a load balancer. They have their own switch for "public", and need their own line in your list.
+
+### The address that hands out the badge
+
+A program in the cloud often needs a permission, for example to put a copy into the storage. Earlier, people wrote a password into a file. Today, the provider gives the *machine* a badge, and every program on it can fetch the badge from a special address, the **metadata address**: `169.254.169.254`. It's the same with all large providers, and only reachable from the machine itself. No password in a file, and the badge is a new one every few hours. A very good idea.
+
+```text
+$ sudo ./netlab.sh extra badge
+The machines of the small cloud can ask the provider for their badge now, at 169.254.169.254.
+front has a new page, /preview, which fetches pictures for partners. app sends a copy every night
+(run app sh /run/netlab/cloud/nightly.sh). The provider's log is /run/netlab/cloud/badge.log,
+its setting is in badge.conf beside it.
+app$ curl -sS http://169.254.169.254/latest/meta-data/iam/security-credentials/shop-files
+{"AccessKeyId": "EXAMPLE-KEY", "SecretAccessKey": "EXAMPLE-SECRET", "Expiration": "2026-12-29T11:47:12 …
+```
+
+There it is: a key, a secret, and an end. Whoever holds these two words **is** the machine, from anywhere in the world, until the end.
+
+"Only reachable from the machine itself." Now look at the new page on `front`. A partner sends the address of a picture, `front` fetches it, and shows it small. Convenient. But who does the fetching? **The machine itself.** One morning, you read the log of `front`. (Here it is with four columns: when, from where, the answer, and what for.)
+
+```text
+front$ awk "/preview/ {print \$1, \$3, \$7, \$5}" front.log
+2026-12-29T05:47:07+00:00 203.0.113.2 200 /preview?url=http://192.0.2.80/
+2026-12-29T05:47:10+00:00 192.0.2.53 502 /preview?url=http://10.50.2.20/
+2026-12-29T05:47:11+00:00 192.0.2.53 200 /preview?url=http://169.254.169.254/latest/meta-data/iam/security-credentials/
+2026-12-29T05:47:11+00:00 192.0.2.53 200 /preview?url=http://169.254.169.254/latest/meta-data/iam/security-credentials/shop-files
+```
+
+The first line is an honest partner. The other three come from one address. Line 2 tries an address *inside* your network, and gets nothing. Lines 3 and 4 let `front` ask for its own badge, and the answer was `200`. It has been delivered to a stranger.
+
+This kind of mistake has the name **SSRF** (server-side request forgery): somebody from outside makes your server ask questions in its own name. In 2019, the data of [more than 100 million people](https://www.techtarget.com/searchsecurity/news/252467901/Capital-One-hack-highlights-SSRF-concerns-for-AWS) were taken from an American bank, with the badge of one machine. The court papers don't say how the badge got out. Most reports describe exactly this way.
+
+**First aid**, before you repair anything:
+
+1. **Make the badge worthless.** In the cloud, take away the permissions of this *role*, or cancel all its badges that were given out until now. (AWS has a button for it, "Revoke active sessions".) The address can be repaired later. The badge is already outside.
+2. **What has it opened?** In the provider's own log, search for this role from an address that isn't yours. That tells you what was read.
+3. Then switch the page `/preview` off, until it is repaired.
+
+**Block it.** The providers know this problem, and they have a second way of asking. First the program has to fetch a small word with `PUT` (a *token*), and then show it with each question. A page such as `/preview` can only do a simple `GET`, so it doesn't get that far. This way is there on almost every machine. But the old one is often still open *beside* it, and it helps only when the old one is closed.
+
+Don't close it blindly. Who still uses it? The provider's log says that:
+
+```text
+$ cat badge.log
+2026-12-29T05:47:05 10.50.2.10 GET /latest/meta-data/iam/security-credentials/shop-files 200 NO-TOKEN
+2026-12-29T05:47:11 10.50.1.10 GET /latest/meta-data/iam/security-credentials/ 200 NO-TOKEN
+2026-12-29T05:47:11 10.50.1.10 GET /latest/meta-data/iam/security-credentials/shop-files 200 NO-TOKEN
+2026-12-29T05:47:12 10.50.2.10 GET /latest/meta-data/iam/security-credentials/ 200 NO-TOKEN
+2026-12-29T05:47:12 10.50.2.10 GET /latest/meta-data/iam/security-credentials/shop-files 200 NO-TOKEN
+$ grep NO-TOKEN badge.log | cut -d' ' -f2 | sort | uniq -c
+      2 10.50.1.10
+      3 10.50.2.10
+```
+
+`10.50.1.10` is `front`, and that was the stranger. But who is `10.50.2.10`? It is `app`, and it is honest: its script for the nightly copy is old and asks the old way. If you change the setting now, then this:
+
+```text
+$ grep tokens badge.conf
+tokens = required
+app$ sh nightly.sh
+NO COPY TONIGHT: 401 - Unauthorized
+```
+
+The copy is missing, and nobody notices before the day when they need it. So repair the script **first**. It needs one line more:
+
+```text
+app$ cat nightly.sh
+badge=http://169.254.169.254/latest/meta-data/iam/security-credentials/shop-files
+token=$(curl -sS -m 3 -X PUT -H "X-aws-ec2-metadata-token-ttl-seconds: 60" http://169.254.169.254/latest/api/token)
+answer=$(curl -sS -m 3 -H "X-aws-ec2-metadata-token: $token" "$badge")
+app$ sh nightly.sh
+the copy has been sent
+```
+
+**Now the proof**, with both halves. The copy works (above), and the stranger's question from this morning, once more:
+
+```text
+front$ awk "/preview/ {print \$1, \$3, \$7, \$5}" front.log | tail -n 1
+2026-12-29T05:47:15+00:00 192.0.2.53 502 /preview?url=http://169.254.169.254/latest/meta-data/iam/security-credentials/shop-files
+$ tail -n 4 badge.log
+2026-12-29T05:47:14 10.50.2.10 GET /latest/meta-data/iam/security-credentials/shop-files 401 NO-TOKEN
+2026-12-29T05:47:15 10.50.1.10 GET /latest/meta-data/iam/security-credentials/shop-files 401 NO-TOKEN
+2026-12-29T05:47:17 10.50.2.10 PUT /latest/api/token 200 token
+2026-12-29T05:47:17 10.50.2.10 GET /latest/meta-data/iam/security-credentials/shop-files 200 token
+```
+
+`502` in place of `200`. In the provider's log stands `401 NO-TOKEN` for `front`. And `app` has done it in two steps, `PUT` and `GET`.
+
+In the real clouds:
+
+| | Address | What the question must have | Close the old way |
+| --- | --- | --- | --- |
+| AWS | `169.254.169.254` | A token ([IMDSv2](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html)) | `aws ec2 modify-instance-metadata-options --instance-id ID --http-tokens required` |
+| Azure | `169.254.169.254` | The header `Metadata: true` | Always so |
+| Google | `metadata.google.internal` | The header `Metadata-Flavor: Google` | Always so |
+
+At AWS, the number of calls without a token is a curve in CloudWatch, `MetadataNoToken`. Wait until it has been at 0 for some weeks.
+
+**And a second wall, on the machine.** Which user has to fetch the badge? Hardly ever the web server. A firewall rule can look at the *user* of a program:
+
+```text
+front$ nft 'add table inet badge; add chain inet badge out { type filter hook output priority 0; }; add rule inet badge out ip daddr 169.254.169.254 meta skuid != root counter reject'
+front$ nft list chain inet badge out | grep skuid
+                ip daddr 169.254.169.254 meta skuid != 0 counter packets 1 bytes 60 reject with icmp p …
+laptop$ curl -sS 'http://192.0.2.90/preview?url=http://192.0.2.80/'
+<h1>Harbor</h1>
+```
+
+Only `root` may ask now. The page `/preview` runs as `www-data`, and the counter has already seen one try. Its honest work still goes on, as the last line shows. (There is a third wall, and it is the best one: a badge that may do almost nothing. If the role of `front` can't read the customers, then its badge can't either.)
 
 ### In a real cloud
 
@@ -842,6 +1035,8 @@ if __name__ == "__main__":
 | Two connected networks, and some machines are not reached | The ranges overlap | Both ranges | A new range for one of them. Until then, a [translation on both sides](/networking/ip/nat/#two-networks-with-the-same-addresses) |
 | `Connection refused` | The network is fine | `ss -ltn` on the target | Start the program, let it listen on `0.0.0.0` |
 | `Cannot assign requested address` at the start | The program wants to listen on the public address | Its settings | `0.0.0.0`, or the private address |
+| A script on a machine says `401` since "security was improved" | It fetches the machine's badge in the old way | The provider's log or curve of calls without a token | [Two steps](#the-address-that-hands-out-the-badge) in the script, or a newer version of the provider's program |
+| Your own scan finds a port that nobody has opened | Three lines have come together, written by different people | [The list of everything public](#make-a-list-of-everything-that-is-public) | Close the guard first, then take the address away |
 
 ### Somebody has tidied up the cloud
 
@@ -957,6 +1152,16 @@ app$ curl -sS -m 3 http://192.0.2.80/
 </details>
 
 ## Check yourself
+
+<details class="check">
+<summary>A database has a public address, and its guard allows <code>0.0.0.0/0</code>. But its subnet has no way to the internet gateway, and a scan from outside finds nothing. A colleague says: "So it is safe." What do you answer?</summary>
+<p>It is closed today, by one lock of three. Whoever changes the route table next year won't know about the other two. Take the address away and close the guard now, while it costs nothing.</p>
+</details>
+
+<details class="check">
+<summary>In the log of a web page stands a question with <code>url=http://169.254.169.254/...</code>, and the answer was 200. What do you do first: repair the page, or something else?</summary>
+<p>First make the badge of this machine worthless: take away the rights of its role, or cancel its sessions. It works from anywhere until it ends, whether the page is repaired or not. Then look into the provider's log for what was done with it. Then the page, and the old way of asking.</p>
+</details>
 
 <details class="check">
 <summary>Two virtual machines in the same subnet. <code>ip neigh</code> says <code>REACHABLE</code>, and a connection times out. What does the first fact tell you?</summary>

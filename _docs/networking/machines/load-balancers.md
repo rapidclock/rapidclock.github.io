@@ -309,7 +309,7 @@ Read the first line slowly. nginx has asked b, and given up after two seconds. T
 
 The logs of the shops show the other half of the damage. All three have done the full five seconds of work, and nobody was waiting for the answer any more. **A second try has turned one slow question into three.** On a busy day, this is how a site falls that was only a little slow.
 
-**Repair it.** The slow path needs a limit of its own. (Better still is to make it fast, but that takes longer than a minute.)
+**Repair it.** The slow path needs a limit of its own. (Better still is to make it fast, but that takes longer than a minute.) [Too many guests](/networking/machines/too-many-guests/) shows how to set such limits without hitting your good customers.
 
 ```text
 web$ sed -i 's|location / {|location /slow { proxy_pass http://shops; proxy_read_timeout 10s; }\n    &|' /run/netlab/lb/nginx.conf

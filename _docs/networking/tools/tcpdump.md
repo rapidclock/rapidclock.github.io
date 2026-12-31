@@ -4,7 +4,7 @@ description: Every other tool gives you an opinion. Tcpdump gives you the packet
 kind: tool
 tool: tcpdump
 level: Intermediate
-time: 55 min
+time: 1 h
 prereqs:
   - /networking/foundations/layers/
   - /networking/transport/tcp-connections/
@@ -23,7 +23,7 @@ It ends when somebody looks at the cable. `tcpdump` prints every packet that goe
 
 Many people are afraid of it, because the lines look like noise. But you never read all of it. You ask for a few packets, with a filter, and then you read three or four words in each line.
 
-To practise without live capture privileges, [start with the downloadable recording](#level-8-make-a-filter-prove-itself). You can inspect it on Linux or macOS.
+No lab, or no administrator rights? [Level 8](#level-8-does-your-filter-do-what-you-think) works with a ready recording, on every computer that has `tcpdump`.
 
 ## Your first run
 
@@ -226,7 +226,7 @@ laptop$ tcpdump -n -e -i eth0 icmp or arp
 
 Look at the third line. The packet is for 192.0.2.80, but the frame goes to `…:10:01`, the router. That is [the layer below](/networking/foundations/layers/), live.
 
-`-v` shows more about the IP header: the TTL, the number, and whether it may be split. And `-X` prints the captured bytes after the link header in hex and text.
+`-v` shows more about the IP header: the TTL, the number, and whether it may be split. And `-X` shows every byte that was recorded, once as a number and once as text.
 
 ### Level 6: Record now, look later
 
@@ -242,12 +242,57 @@ You read it with `-r`, with any filter, as often as you like, and on another mac
 What about a fault that comes twice a week, at night? Let it run in a circle. This keeps ten files of 100 megabytes each and always overwrites the oldest:
 
 ```text
-sudo tcpdump -n -i eth0 -W 10 -C 100 -w /var/log/harbor-capture/ring.pcap 'port 443 or port 53'
+laptop$ sudo install -d -o tcpdump -m 700 /var/captures
+laptop$ sudo tcpdump -n -i eth0 -W 10 -C 100 -w /var/captures/ring.pcap 'port 443 or port 53'
 ```
 
-Choose a dedicated private directory first. The example assumes `/var/log/harbor-capture` already exists and the account tcpdump uses after dropping privileges can write there. Confirm permissions, free space and rotation with a short test. Stop when the event happens.
+Why a folder of its own? This happens if you write the ring into the folder in which you are working:
 
-`-s 128` keeps at most the first 128 bytes per packet. Header sizes vary. That prefix can contain names, cookies or part of a request. Treat it as sensitive even if you asked only for a small sample.
+```text
+laptop$ sudo tcpdump -n -i eth0 -W 3 -C 1 -w ring.pcap host 192.0.2.80
+tcpdump: ring.pcap0: Permission denied
+```
+
+You are the administrator, and still it says `Permission denied`. The reason is a good one. A program that reads whatever strangers send should have as few rights as possible. So tcpdump gives up its rights as soon as it listens, and becomes a user of its own with the name `tcpdump`. This user may not write into your folder.
+
+`install -d` makes a folder, `-o tcpdump` gives it to this user, and `-m 700` keeps everybody else out. (`/tmp` works too, but there everybody on this computer can read along. On some systems the user has another name.) Then it runs, here with a small ring of three files with one megabyte each:
+
+```text
+laptop$ sudo tcpdump -n -i eth0 -W 3 -C 1 -w /var/captures/ring.pcap host 192.0.2.80
+^C
+laptop$ sudo ls -l --time-style=full-iso /var/captures
+total 2856
+-rw-r--r-- 1 tcpdump tcpdump  907726 2026-12-29 08:49:08.722000000 +0000 ring.pcap0
+-rw-r--r-- 1 tcpdump tcpdump 1005540 2026-12-29 08:49:08.346000000 +0000 ring.pcap1
+-rw-r--r-- 1 tcpdump tcpdump 1004954 2026-12-29 08:49:08.519000000 +0000 ring.pcap2
+```
+
+(The second command shows the files afterwards.) And look at the times. The oldest file ends at 08.346 and the newest at 08.722. During a large download, this ring holds half a second. How long is *your* night? [Level 10](#level-10-when-the-recording-has-holes) calculates it.
+
+**Now you want to go home. If you close the window, tcpdump ends too.** `nohup` keeps it alive, and what it wants to say goes into a file:
+
+```bash
+sudo sh -c 'nohup tcpdump -n -i eth0 -W 10 -C 100 -w /var/captures/ring.pcap "port 443 or port 53" > /dev/null 2> /var/captures/messages.txt &'
+```
+
+Before you leave, three looks: is it running (`pgrep -a tcpdump`), are the files there (`sudo ls -l /var/captures`), and is there enough space for the whole ring (`df -h /var/captures`)? A full disk at night is a worse fault than the one that you are looking for.
+
+**In the morning, the first thing you do is stop it.** As long as it runs, it goes on overwriting the oldest file, and this is perhaps the one you need. Then read its last words, and find out from when the recording is:
+
+```text
+laptop$ sudo pkill -INT tcpdump; sleep 1; sudo tail -n 3 /var/captures/messages.txt
+15748 packets captured
+15748 packets received by filter
+0 packets dropped by kernel
+laptop$ sudo sh -c 'for f in /var/captures/ring.pcap*; do echo "$f $(tcpdump -n -tttt -r $f -c 1 2> /dev/null | cut -c1-19)"; done' | sort -k 2 | head -n 3
+/var/captures/ring.pcap2 2026-12-29 14:39:38
+/var/captures/ring.pcap3 2026-12-29 14:39:38
+/var/captures/ring.pcap4 2026-12-29 14:39:39
+```
+
+(The folder belongs to `tcpdump` and not to you, so every line needs `sudo`. `ls -l` only shows when each file *ended*. This loop shows the first packet of each, and the oldest file on top. If Wireshark is installed, `capinfos -a -e FILE` shows both.) The night was held from the first of these times on. Copy the files away before you read them.
+
+If you need only the headers, `-s 128` keeps the first 128 bytes of each packet. That saves much space. But it is not a protection of secrets. The headers take 66 bytes with IPv4 and 86 with IPv6, and what follows is content: the beginning of a request, with a password in its address if somebody was careless, and every name that was looked up. Handle such a file as carefully as a whole one.
 
 <div class="callout callout-warn" markdown="1">
 **A recording contains what people have written, clicked and typed**, as far as it was not encrypted. Treat it like a letter that belongs to somebody else. Record as little as possible, delete it when you are done, and do not attach it to a public ticket.
@@ -256,80 +301,175 @@ Choose a dedicated private directory first. The example assumes `/var/log/harbor
 ### Level 7: Three things that look strange and are not
 
 - **Packets that are too large.** You see `length 14480` on a line that carries only 1500 bytes. The card does the cutting, after tcpdump has seen the packet. The tool [ethtool](/networking/tools/ethtool/) can turn this off.
-- **`cksum … (incorrect)`** on packets that this machine sends. The card calculates the checksum, also after tcpdump has seen the packet. Compare at the other end and check the capture length before diagnosing corruption.
+- **`cksum … (incorrect)`** on packets that this machine sends. The card calculates the checksum, also after tcpdump has seen the packet. Only for packets that **arrive** is it a real fault, and only if they were recorded whole.
 - **`packets dropped by kernel`** at the end. Tcpdump was too slow, and your recording has holes. Use a narrower filter, or `-w` instead of the screen.
 
 On a Mac, the cards have other names (`en0`), and there is one special thing: Apple's tcpdump can show which program a packet belongs to, with `-k NP`.
 
-### Level 8: Make a filter prove itself
+### Level 8: Does your filter do what you think?
 
-Download [session.pcap](/assets/labs/session.pcap) and open a terminal in that directory. This is a fixed Harbor recording. You can repeat a measurement against exactly the same packets without administrator rights. Read the file with `-r`. The messages about the file type appear on the error stream and stay out of the counts below.
+A wrong filter gives no message. It just shows you too much or too little, and you believe it. So test your filters where you know the answer: on a recording that never changes.
 
-```bash
-tcpdump -nnr session.pcap -c 4
-tcpdump -nnr session.pcap 'udp dst port 53'
-tcpdump -nnr session.pcap 'udp src port 53'
+Download [session.pcap](/assets/labs/session.pcap). It is half a minute from the lab, and 501 packets are in it. You read a file with `-r`, and for that you don't need to be an administrator.
+
+```text
+$ tcpdump -n -r session.pcap 'udp port 53' -c 4
+00:01:04.856749 IP 192.168.10.20.56460 > 192.168.10.1.53: 27572+ A? web.harbor.example. (36)
+00:01:04.860603 IP 192.168.10.20.56460 > 192.168.10.1.53: 21530+ AAAA? web.harbor.example. (36)
+00:01:04.961992 IP 192.168.10.1.53 > 192.168.10.20.56460: 27572 1/0/0 A 192.0.2.80 (52)
+00:01:04.963174 IP 192.168.10.1.53 > 192.168.10.20.56460: 21530 1/0/0 AAAA 2001:db8:80::80 (64)
 ```
 
-Find the first two questions. The laptop sends both from the same temporary port to `192.168.10.1`. Look for the name and type, A for IPv4 and AAAA for IPv6. On the replies the ports have changed sides. Match the question number printed before each name with the same number in the opposite direction. Just pairing consecutive lines would join two requests.
+Two questions, two answers. Which belongs to which? All four lines have the same two addresses and the same ports. The number after the arrow's end is what connects them: 27572 with 27572, 21530 with 21530. Whoever simply takes one line after the other as a pair is right here, and wrong as soon as an answer is late.
 
-Now predict three counts. `wc -l` counts lines. These commands use the default one-line TCP summaries, with no payload dumps or verbose wrapping.
+Now a filter with two ports. We want everything between us and the server 192.0.2.80, on port 80 or 81. With `wc -l` you count the lines:
 
-```bash
-tcpdump -nnr session.pcap 'tcp port 80' | wc -l
-tcpdump -nnr session.pcap 'host 192.0.2.80 and (tcp port 80 or tcp port 81)' | wc -l
-tcpdump -nnr session.pcap 'tcp port 80 or tcp port 81 and host 192.0.2.80' | wc -l
+```text
+$ tcpdump -n -r session.pcap 'host 192.0.2.80 and tcp port 81 or tcp port 80' | wc -l
+15
+$ tcpdump -n -r session.pcap 'host 192.0.2.80 and (tcp port 81 or tcp port 80)' | wc -l
+12
 ```
 
-<details class="solution" markdown="1">
-<summary>Why can there be fewer packets when we add a port?</summary>
+(Tcpdump also prints a line "reading from file …". It is left out here.)
 
-There are **13** on port 80. Ten belong to the web server and three go to `192.0.2.99`. The second filter keeps ten plus two for port 81, giving **12**. The third also gives **12**. In the packet filter language `and` and `or` have equal precedence and group from the left. `not` binds more tightly. Put parentheses around every choice and quote the whole expression so the shell leaves it alone.
-
-Move the host condition to the beginning **without** parentheses. Now the port 81 branch can match any host. The total happens to stay the same here because both port 81 packets involve this server. A correct count on one file cannot prove the filter is correct for every file.
-
+<details class="check">
+<summary>Three packets too many without the brackets. Where do they come from?</summary>
+<p>From another machine. In a filter, <code>and</code> and <code>or</code> have the same rank, and they are read from left to right. So the first filter means: (this server and port 81), <strong>or port 80 with anybody</strong>. In the recording, somebody also knocks three times at port 80 of 192.0.2.99, where nobody lives. Whoever reports "15 packets with our server" has counted a stranger.</p>
 </details>
 
-A port filter needs the relevant transport header. Later IP fragments may lack it. A tunnel can hide it. If the count surprises you, start with a short sample scoped to the two lab hosts and inspect the outer protocol with `-e -v` before narrowing it.
+**Put brackets around everything that belongs together with `or`.** And put the whole filter into quotation marks, because brackets mean something to the shell. Then count once with the filter and once with its opposite, `not (…)`. The two must add up to the whole.
 
-### Level 9: Put the failed connection on a timeline
+If a filter finds nothing although you are sure, look at a few packets without it: `-c 10 -e -v`. Perhaps they are in a VLAN, in a tunnel, or it is IPv6.
 
-```bash
-tcpdump -nn -ttttt -r session.pcap 'tcp port 81'
-tcpdump -nn -ttttt -r session.pcap 'host 192.0.2.99 and tcp port 80'
-tcpdump -nn -tt -r session.pcap 'tcp port 81'
+### Level 9: A clock beside every line
+
+The time in front of a line tells you *when*. Mostly you want to know *how long*. There are other clocks for that:
+
+- `-ttt`: the time since the line before.
+- `-ttttt`: the time since the first line that is shown.
+- `-tt`: the seconds since 1970, one number for the whole world.
+
+The attempt to reach port 81:
+
+```text
+$ tcpdump -n -ttttt -r session.pcap 'tcp port 81'
+ 00:00:00.000000 IP 192.168.10.20.50322 > 192.0.2.80.81: Flags [S], seq 3000748949, win 64240, options [mss 146 …
+ 00:00:00.026229 IP 192.0.2.80.81 > 192.168.10.20.50322: Flags [R.], seq 0, ack 3000748950, win 0, length 0
 ```
 
-1. On port 81 follow the addresses. A SYN goes out and a reset with an acknowledgement comes back. The attempt received an explicit rejection. Check the server listener with [ss](/networking/tools/ss/) and the rejecting policy. A device on the path can also send a reset.
-2. For `.99` find the same source port, destination port and initial sequence number across three SYNs. Count this as one attempt with retries. Write down the intervals by subtracting adjacent times. Both should be about one second. `-ttttt` measures from the first displayed packet in each run, so the two zeroes are different instants.
-3. Use `-tt` for seconds since the Unix epoch when lining up two recordings. Compare a packet present in both to estimate clock offset. Match sequence numbers with `-S` and remember that a translator may rewrite ports. A reply missing on the laptop could have been lost in either direction. Broaden the view to `icmp` in this file. Frame 64 reports a host unreachable error from a router. The TCP filter hid that clue. A second observation point can narrow down where forwarding failed.
+A call, and after 26 milliseconds a refusal. Somebody is there and says no. And now the machine where nobody lives:
 
-### Level 10: Know when the recorder lost the evidence
-
-A packet must reach the observation point, pass the filter, fit in the capture buffer and be written before it becomes a line you can read. Those are separate places to lose information.
-
-- **A short copy.** The snapshot length limits bytes saved per packet. `[|tcp]` can mean the decoder ran out of bytes. Compare saved and original lengths in [Wireshark](/networking/tools/wireshark/). Reading again with a larger `-s` cannot restore missing bytes.
-- **A missing packet.** Save the counters printed when a live capture stops. Kernel drops indicate gaps at the recorder. The meaning of “received by filter” varies by system. Dividing drops by that number is an unreliable estimate of network loss.
-- **A missing interval.** Keep the start and stop times and the earliest file still in a rotation. A ring of four 25 MB files at 5 MB per second holds about 20 seconds at most, less just after a file is replaced. A report arriving a minute late may describe traffic already overwritten.
-
-In an approved test, use a narrower filter and file output first. If short bursts still overflow, try a larger capture buffer with `-B 4096` (KiB), then repeat at the same traffic rate. Check drops and disk throughput. A buffer absorbs bursts but cannot make slow storage keep up forever. With `-G` use a filename containing a timestamp that changes each rotation. With `-G` alone plus `-W`, reaching the file count ends the capture. For a rolling size limit use `-C` with `-W`.
-
-### Level 11: Check a DNS policy without reading every name
-
-Harbor expects this laptop's ordinary DNS requests to go to the gateway. Start with a specific claim about outbound traffic. Count the allowed requests and the exceptions separately.
-
-```bash
-tcpdump -nnr session.pcap 'src host 192.168.10.20 and dst port 53 and dst host 192.168.10.1' | wc -l
-tcpdump -nnr session.pcap 'src host 192.168.10.20 and dst port 53 and not dst host 192.168.10.1' | wc -l
+```text
+$ tcpdump -n -ttttt -r session.pcap 'host 192.0.2.99 and tcp port 80'
+ 00:00:00.000000 IP 192.168.10.20.42484 > 192.0.2.99.80: Flags [S], seq 4278319207, win 64240, options [mss 146 …
+ 00:00:01.005048 IP 192.168.10.20.42484 > 192.0.2.99.80: Flags [S], seq 4278319207, win 64240, options [mss 146 …
+ 00:00:02.028303 IP 192.168.10.20.42484 > 192.0.2.99.80: Flags [S], seq 4278319207, win 64240, options [mss 146 …
 ```
 
-<details class="solution" markdown="1">
-<summary>What can you report, and what would you do about one exception?</summary>
+Three lines, always the same `seq`: one attempt with two repetitions, one second apart. (Older systems wait 1, 2, 4 seconds.) Is it really silence? You know the trap from level 3. The same again, and this time ICMP may come along:
 
-Seven packets match the expected path and zero match the exception. This covers the recorded interval, this IPv4 source and visible port 53 traffic. Cached answers, encrypted DNS over HTTPS and lookups inside a VPN can leave no such packet.
+```text
+$ tcpdump -n -ttttt -r session.pcap 'host 192.0.2.99 and tcp port 80 or icmp'
+ 00:00:12.102002 IP 192.168.10.20.42484 > 192.0.2.99.80: Flags [S], seq 4278319207, win 64240, options [mss 146 …
+ 00:00:13.107050 IP 192.168.10.20.42484 > 192.0.2.99.80: Flags [S], seq 4278319207, win 64240, options [mss 146 …
+ 00:00:14.130305 IP 192.168.10.20.42484 > 192.0.2.99.80: Flags [S], seq 4278319207, win 64240, options [mss 146 …
+ 00:00:15.240423 IP 198.51.100.2 > 192.168.10.20: ICMP host 192.0.2.99 unreachable, length 68
+ 00:00:15.241146 IP 198.51.100.2 > 192.168.10.20: ICMP host 192.0.2.99 unreachable, length 68
+ 00:00:15.241232 IP 198.51.100.2 > 192.168.10.20: ICMP host 192.0.2.99 unreachable, length 68
+```
 
-For an exception record time and endpoints. Check the approved VPN resolver list, address configuration and application settings before calling it malicious. If a policy really drifted, restore the intended resolver, repeat the comparison and confirm a new lab lookup still succeeds. Keep the minimum evidence required by your incident procedure. A ticket rarely needs the full recording.
+(The four lines of an earlier ping are left out.) Look at the clock. The same call has 0.0 in one output and 12.1 in the other. **`-ttttt` counts from the first line that your filter lets through.** Never compare such times from two different filters.
 
+And with two recordings, from two machines? Then take `-tt`, and look for one packet that is in both. The difference between its two times is mostly the difference between the two *clocks*. Subtract it everywhere, and only then compare. You recognise the same packet by its `seq`, and `-S` prints it as it really was on the wire, not counted from 1. But if a NAT stands in between, the addresses and ports are different on the other side.
+
+### Level 10: When the recording has holes
+
+"It is not in the recording, so it did not happen." Be careful with this sentence. Between the wire and your file, a packet can get lost in three ways, and each leaves another trace.
+
+**Only the beginning was kept.** With `-s` you save space, and if you save too much, it looks like this:
+
+```text
+laptop$ sudo tcpdump -n -i eth0 -c 1 -s 40 host 192.0.2.80 and tcp port 80
+08:49:11.447355 IP 192.0.2.80.80 > 192.168.10.20.43706:  [|tcp]
+```
+
+`[|tcp]` means: here my copy ends, in the middle of the TCP header. What is missing can't be brought back by reading the file again with a larger `-s`.
+
+**Tcpdump was too slow.** While somebody copies a large file, it prints line after line onto the screen, with a very small buffer (`-B 4`, in kilobytes):
+
+```text
+laptop$ sudo tcpdump -n -i eth0 -B 4 host 192.168.20.5
+2135 packets captured
+4206 packets received by filter
+2071 packets dropped by kernel
+```
+
+Half of it is missing. The last line of each recording says so, and most people don't read it. The same traffic, with a normal buffer of eight megabytes, into a file, and only the beginning of each packet:
+
+```text
+laptop$ sudo tcpdump -n -i eth0 -B 8192 -s 96 -w /tmp/big.pcap host 192.168.20.5
+5570 packets captured
+5570 packets received by filter
+0 packets dropped by kernel
+```
+
+Nothing is lost. So the order is: into a file instead of onto the screen, then a narrower filter, then less of each packet, then a larger buffer. The number of dropped packets says something about *your recorder*, not about the network. The packets themselves have arrived.
+
+**It has been overwritten.** The ring in level 6 held half a second. If the call "it has happened again!" comes after five minutes, the ring must hold more than five minutes. So calculate it before you start:
+
+> **size of the ring ÷ megabytes per second = seconds that it holds**
+
+The ring from level 6 has ten files of 100 MB, so 1,000 MB. How much runs over your line? Two looks at the counters of the card tell you. `ip -s link show eth0` has two numbers under `bytes`, one below `RX` (received) and one below `TX` (sent). Add them. Do it again ten seconds later, take the difference, and divide it by 10 and by 1,000,000. Let it be 2 MB per second. Then the ring holds 500 seconds, a little more than **eight minutes**. For a fault at 3 a.m. that somebody reports at 8, you need five hours: 18,000 seconds × 2 MB = 36,000 MB. That is `-W 360`, and 36 GB of space.
+
+Two things make it shorter than you think. The seconds count until you *stop* the ring, not until the fault. And the average is not enough: if the backup runs at night with 50 MB per second, the large ring holds twelve minutes. So take the busiest hour, or leave the backup out with the filter, or keep only the beginning of each packet with `-s 128`.
+
+And note when you started, when you stopped, and from when the oldest file is.
+
+One more trap: a new file every hour, with `-G 3600`. That sounds just right for a night. But without a time in the name, each new file gets the name of the one before, **and replaces it**. Here with two seconds in place of an hour, first wrong, then right:
+
+```text
+laptop$ sudo install -d -o tcpdump /var/captures-try
+laptop$ sudo timeout 7 tcpdump -n -i eth0 -G 2 -w /var/captures-try/hour.pcap "port 53" & sleep 0.6; for i in 1 2 3 4 5 6; do dig +short web.harbor.example > /dev/null; sleep 1; done; wait; ls /var/captures-try
+tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+8 packets captured
+8 packets received by filter
+0 packets dropped by kernel
+hour.pcap
+laptop$ sudo timeout 7 tcpdump -n -i eth0 -G 2 -w "/var/captures-try/ring-%H%M%S.pcap" "port 53" & sleep 0.6; for i in 1 2 3 4 5 6; do dig +short web.harbor.example > /dev/null; sleep 1; done; wait; ls /var/captures-try
+tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+8 packets captured
+10 packets received by filter
+0 packets dropped by kernel
+hour.pcap
+ring-143958.pcap
+ring-144001.pcap
+ring-144003.pcap
+```
+
+`%H%M%S` is replaced by the time. For an hour, `ring-%H.pcap` is good: after a day, the names begin again, and that is a ring of 24 files. But it is a ring without a limit for the *size*. At 2 MB per second, one day is 173 GB. So calculate this one, too, before you go home. (With `-G`, `-W 10` means something else than before: "stop after ten files".)
+
+### Level 11: Count instead of reading
+
+A question from an ordinary Tuesday: do all our computers ask *our* name server? The rule says so, because our name server filters bad names. A program that asks somebody else goes past it. Two filters answer this, one for the rule and one for the exception:
+
+```text
+$ tcpdump -n -r session.pcap 'src host 192.168.10.20 and dst port 53 and dst host 192.168.10.1' | wc -l
+7
+$ tcpdump -n -r session.pcap 'src host 192.168.10.20 and dst port 53 and not dst host 192.168.10.1' | wc -l
+0
+```
+
+Seven questions, all to 192.168.10.1, and no exception. You have not read a single name for this. **Often you don't need the content at all to answer the question.** Then don't look at it, and don't put it into the ticket.
+
+<details class="check">
+<summary>"So this laptop asks only our name server." What of this has been proved, and what has not?</summary>
+<p>Proved: in this half minute it was so, for this address, for IPv4, and for questions on port 53. Not proved: a browser with encrypted DNS over HTTPS uses port 443, and a VPN hides everything. An answer that the laptop still remembered doesn't show up at all. And tomorrow is another day.</p>
+</details>
+
+<details class="check">
+<summary>The second filter shows 40 lines, all to 9.9.9.9. Is this an attack?</summary>
+<p>Probably not. 9.9.9.9 is a public name server, and many devices and VPN programs have such an address built in. First find out <em>which program</em> it is, with <a href="/networking/tools/ss/">ss</a> on that machine, and ask the owner. Then decide: allow it, or set it right, and close port 53 for everybody but your name server at the <a href="/networking/machines/firewalls/">firewall</a>. Afterwards run both filters again. The first must still find something, otherwise nobody has names any more.</p>
 </details>
 
 ## Reading the answer
@@ -339,8 +479,8 @@ For an exception record time and endpoints. Check the approved VPN resolver list
 | `[S]`, `[S.]`, `[.]` | The connection is open | The rest is about the program |
 | `[S]` again and again | Nobody answers | Listen on the other side: does it arrive there? |
 | `[S]`, then `[R.]` | Refused | [ss](/networking/tools/ss/) on the server |
-| `[R]` in the middle | Somebody has cut the conversation | Who has sent it? Compare its TTL with the others (`-v`). A difference is a clue. Compare captures at both ends |
-| The same `seq` twice, with content | Possible retransmission, duplicate capture or delayed acknowledgement | Count how many. Wireshark does that for you |
+| `[R]` in the middle | Somebody has cut the conversation | Who has sent it? Compare its TTL with the others (`-v`). If it differs, it was probably a device in between. A recording at the other end decides |
+| The same `seq` twice, with content | It was sent again, so something was lost, or it was very late | Count how many. Wireshark does that for you |
 | `win 0` | "Stop, I have no more room" | The receiving **program** is too slow |
 | `ICMP … unreachable - need to frag` | The packet is too large for the way ahead | [MTU](/networking/ip/the-ip-packet/) |
 | `ICMP … admin prohibited` | A firewall that says so | The address in front tells you which one |
@@ -365,7 +505,7 @@ For an exception record time and endpoints. Check the approved VPN resolver list
 
 <details class="check">
 <summary>Write a filter for this: name lookups that go to any server except 192.168.10.1. What could you find with it?</summary>
-<p><code>dst port 53 and not dst host 192.168.10.1</code>. You find traffic to another destination on this port. Check for approved alternate resolvers and misconfiguration before investigating malicious activity.</p>
+<p><code>dst port 53 and not dst host 192.168.10.1</code>. You find programs that go round your name server. Mostly that is a device with a built-in address, sometimes a VPN, and once in a while it is malware. <a href="#level-11-count-instead-of-reading">Level 11</a> shows how to go on.</p>
 </details>
 
 <details class="check">

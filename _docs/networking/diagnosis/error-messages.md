@@ -3,7 +3,7 @@ title: "What the error message really says"
 kind: playbook
 description: "Refused, timed out, unreachable, reset, 502: each of these words tells you who has spoken and how far your packet got. Read them exactly, and half of the search is done."
 level: Beginner
-time: 40 min
+time: 50 min
 prereqs:
   - /networking/transport/tcp-connections/
   - /networking/ip/icmp/
@@ -138,7 +138,8 @@ A number with three digits always means: DNS, the way, the port and TLS worked. 
 | Code | Who says it | What has happened |
 | --- | --- | --- |
 | **404** | The web server | It does not know this page. Perhaps you are talking to the wrong server: check the name |
-| **403** | The web server | It knows the page, and you may not see it |
+| **403** | The web server, or [a filter in front of it](#the-words-of-the-guards) | It knows the page, and you may not see it. Or the filter didn't like your question |
+| **429** | The web server, or a limit in front of it | [You ask too often](#the-words-of-the-guards), you or somebody who shares your address |
 | **500** | The application | It has made a mistake or crashed. Look at its log first. Very often it says there: "could not connect to the database" |
 | **502** Bad Gateway | The [load balancer](/networking/machines/load-balancers/) | The server behind it has refused, or answered with nonsense |
 | **503** Service Unavailable | The load balancer, or the application | No healthy server is left, or it is overloaded on purpose |
@@ -147,6 +148,83 @@ A number with three digits always means: DNS, the way, the port and TLS worked. 
 502 and 504 are "refused" and "timed out" again, one floor higher up. The connection between you and the balancer is fine. Now the balancer has the same problem with the server, and **you have to continue searching from there.**
 
 This is a rule with a wide reach: **a server is somebody's client.** The web server asks the application, the application asks the database, and the database asks the name server. A number from 500 on often means that one of these inner calls has failed. So take the same tools with you, log in to the machine that has answered you, and ask from *there*: which address does it call, which port, and what does `nc -vz` say? You will find "refused" and "timed out" again, with exactly the same meaning as on your laptop.
+
+### The words of the guards
+
+The messages up to here mean that something is broken. The next ones mean that something **works**: a guard has looked at you and said no. That changes your question. Don't ask "what is defect?", but "what does this guard want to see from me, and should I have it?"
+
+**A firewall that refuses politely.** You have seen that "No route to host" can come from a missing machine or from a firewall. The text is the same for both. Only the packet knows more:
+
+```text
+laptop$ nc -vz -w 3 192.0.2.80 443
+nc: connect to 192.0.2.80 port 443 (tcp) failed: No route to host
+laptop$ tcpdump -t -n -i eth0 icmp
+IP 192.168.10.1 > 192.168.10.20: ICMP host 192.0.2.80 unreachable - admin prohibited filter, length 68
+```
+
+`admin prohibited filter`: a person has forbidden this. And the sender in front tells you whose firewall it is, here 192.168.10.1, your own router. You don't have to search for the way. You have to write to somebody. (With a missing machine, it would say `host 192.0.2.80 unreachable` and no more. The clock helps, too. A guard answers after one round trip, a missing machine after three seconds.)
+
+**A socket that wants a login.** With [802.1X](/networking/services/who-may-plug-in/), the cable is good, the light is on, and nothing goes through. The computer usually only shows "no internet". Its log says more:
+
+```text
+ann$ grep "verif\|FAIL" ann.log
+TLS: Certificate verification failed, error 10 (certificate has expired) depth 0 for '/CN=radius.harbo …
+OpenSSL: openssl_handshake - SSL_connect error:0A000086:SSL routines::certificate verify failed
+eth0: CTRL-EVENT-EAP-FAILURE EAP authentication failed
+```
+
+`EAP authentication failed` means: the switch has asked "who are you?", and the conversation has ended badly. The line above it says **on which side**. In this one, your *own* computer didn't trust the login server. If the server doesn't like *you*, there is no such line, and the reason is in the log of the server only.
+
+**A server that wants your certificate.** There are two kinds, and they sound very different:
+
+```text
+laptop$ curl -sS https://www.harbor.example:8443/
+<head><title>400 No required SSL certificate was sent</title></head>
+laptop$ curl -sS https://www.harbor.example:9443/
+curl: (56) OpenSSL SSL_read: OpenSSL/3.0.13: error:0A00045C:SSL routines::tlsv13 alert certificate req …
+```
+
+The first server lets the connection be made, and then says no on a web page. The second already hangs up in the middle of the greeting. In both cases the network is fine, and so is the *server's* certificate. It is about yours:
+
+| The words | What this guard is missing |
+| --- | --- |
+| `No required SSL certificate was sent`, `alert certificate required` | You haven't shown any certificate. Is it set in your program at all? |
+| `The SSL certificate error`, `alert unknown ca` | You have shown one, but it wasn't signed by the authority that the server trusts |
+| `alert certificate expired` | Yours has expired. Not the one of the server! |
+| `alert protocol version` | Not your certificate. Your program speaks a [version of TLS](/networking/services/tls/#the-old-versions-that-are-still-open) that is too old for this server |
+| `curl: (58) unable to set private key file` | Nothing was sent yet. Your own key and certificate don't belong together, or the file can't be read |
+
+Look at the word **alert**. It always means "*the other side* has told me this". Without it, your own program is complaining about the server. "certificate has expired" and "alert certificate expired" differ in one word, and they send you to two different people.
+
+**A web server that has had enough of you.**
+
+```text
+crowd$ for i in 1 2 3 4; do curl -s -o /dev/null -w "%{http_code} " http://$(cat address)/; done; echo
+200 200 429 429
+crowd$ curl -sS -i http://$(cat address)/
+HTTP/1.1 429 Too Many Requests
+Server: nginx/1.24.0 (Ubuntu)
+Date: Tue, 29 Dec 2026 05:59:33 GMT
+Content-Type: text/html
+Content-Length: 178
+Connection: keep-alive
+Retry-After: 5
+```
+
+**429** means "too many requests". It isn't a fault, and it isn't "the site is down". [A limit](/networking/machines/too-many-guests/) has counted you. `Retry-After: 5` says how many seconds you should wait. The worst reaction is the most common one, a program that asks again at once. If you get a 429 although you have done nothing, look at who else sits behind [your address](/networking/ip/nat/). The guard perhaps can't tell a whole office from one person.
+
+**A filter that doesn't like your words.** 403 has two very different meanings. Either the web page knows you, and you may not see this. Or a filter in front of it (a *web application firewall*) has read your question and thought it dangerous. This customer has only searched for a boat:
+
+```text
+crowd$ curl -sS "http://$(cat address)/search?q=select+a+boat+from+your+list"
+<head><title>403 Forbidden</title></head>
+web$ tail -n 1 door.log
+198.51.100.130 2026-12-29T05:59:45+00:00 403 0.000 - "/search?q=select+a+boat+from+your+list" "curl/8. …
+web$ head -n 1 door.log
+198.51.100.130 2026-12-29T05:59:30+00:00 200 0.112 0.112 "/" "curl/8.5.0"
+```
+
+How do you tell them apart? In the log of the door. The question with 403 has a `-` in the place where the time of the shop would be. In the ordinary one, it is `0.128`. **The shop has never seen the question.** So it is of no use to look for the reason in the shop. As a visitor without the log, change one word: if `select a boat from your list` gives 403 and `show a boat of your list` doesn't, it was a filter. Then tell the people who run it, with the time and the exact address. They have to teach their filter something, and they can't know it without you.
 
 ### When the connection is there, and then ends
 
@@ -231,6 +309,16 @@ Many programs replace all this with "Something went wrong". Then ask the same qu
 </details>
 
 ## Check yourself
+
+<details class="check">
+<summary>A nightly program says: <code>tlsv1 alert certificate expired</code>. The person who looks after it says: "I have checked the server's certificate, it is good until June." What do you say?</summary>
+<p>The word <code>alert</code> means that the server has said it, about the certificate of the program itself. It has one of its own to log in with, and that has expired. Look there.</p>
+</details>
+
+<details class="check">
+<summary>From the office, port 22 of a server says "No route to host" after 2 milliseconds. Is the server switched off?</summary>
+<p>Probably not. A missing machine is looked for during three seconds. An answer after 2 milliseconds comes from a guard that refuses. <code>tcpdump icmp</code> shows <code>admin prohibited</code>, and in front of it the address of the firewall that has said so.</p>
+</details>
 
 <details class="check">
 <summary>What does the time tell you: 0 ms, 25 ms, 3 seconds, exactly 10 seconds?</summary>

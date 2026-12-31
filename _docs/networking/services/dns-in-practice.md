@@ -68,7 +68,7 @@ DNS over UDP is neither encrypted nor signed. Anyone on the way can read which n
 
 There are two different cures, for two different problems:
 
-- **DNSSEC** signs the records. The resolver can check that they come from the owner of the zone and were not changed. It hides nothing. If a signature is out of date, resolvers refuse the answer with `SERVFAIL`, and the domain is gone for them.
+- **DNSSEC** signs the records. The resolver can check that they come from the owner of the zone and were not changed. It hides nothing. If a signature is out of date, resolvers refuse the answer with `SERVFAIL`, and the domain is gone for them. [Can you trust the name?](/networking/services/trust-the-name/) signs a zone, breaks it in six ways, and repairs it.
 - **DNS over TLS** and **DNS over HTTPS** encrypt the way between you and your resolver. Nobody in the café can read along. But the resolver itself sees everything.
 
 For you as a network engineer, the second has a consequence. A browser with DNS over HTTPS does not ask your resolver any more. It may not know your inside names, and your filters do not see it.

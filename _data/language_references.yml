@@ -484,6 +484,23 @@
   description: "References for Pydantic validation and schema patterns."
   groups: []
 
+"/languages/frameworks/python/pytorch/":
+  description: "References for PyTorch."
+  groups:
+    - label: "PyTorch (Official)"
+      kind: official
+      links:
+        - title: "Install selector"
+          url: "https://pytorch.org/get-started/locally/"
+        - title: "torch reference"
+          url: "https://docs.pytorch.org/docs/stable/torch.html"
+        - title: "torch.nn"
+          url: "https://docs.pytorch.org/docs/stable/nn.html"
+        - title: "torch.utils.data"
+          url: "https://docs.pytorch.org/docs/stable/data.html"
+        - title: "Apple GPUs (MPS backend)"
+          url: "https://docs.pytorch.org/docs/stable/notes/mps.html"
+
 "/languages/frameworks/python/requests/":
   description: "References for Requests HTTP workflows."
   groups: []

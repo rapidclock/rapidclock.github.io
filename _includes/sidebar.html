@@ -2,7 +2,8 @@
   <nav class="tree-nav">
     <ul class="nav-root">
       {% for item in site.data.navigation %}
-        {% unless item.url == '/' %}
+        {% assign track_key = item.url | remove: '/' %}
+        {% unless item.url == '/' or site.hidden_tracks contains track_key %}
           {% include nav-node.html item=item current_url=page.url depth=0 %}
         {% endunless %}
       {% endfor %}

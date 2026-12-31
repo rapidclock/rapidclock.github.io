@@ -22,7 +22,8 @@ description: Data structures, algorithms, computer networking, distributed syste
     <p>The data structure, algorithm, networking and distributed systems tracks are ordered so each page builds on the ones before it, and the larger tracks have a map so you can choose your own route. The language track is a practical reference for Python, Rust, and Go.</p>
     <div class="track-grid">
       {% for item in site.data.navigation %}
-        {% if item.url == '/' %}{% continue %}{% endif %}
+        {% assign track_key = item.url | remove: '/' %}
+        {% if item.url == '/' or site.hidden_tracks contains track_key %}{% continue %}{% endif %}
         <div class="track">
           <h3><a href="{{ item.url | relative_url }}">{{ item.title }}</a></h3>
           {% if item.summary %}<p>{{ item.summary }}</p>{% endif %}

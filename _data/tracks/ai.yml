@@ -9,6 +9,7 @@ columns:
   - { id: monte-carlo, title: "Monte Carlo Methods" }
   - { id: ml, title: "Classical Machine Learning" }
   - { id: neural-networks, title: "Neural Networks" }
+  - { id: pytorch, title: "PyTorch" }
   - { id: transformers, title: "Transformers" }
   - { id: llms, title: "Large Language Models" }
   - { id: images, title: "Image Models" }
@@ -75,8 +76,27 @@ routes:
       - /ai/frontier/state-of-the-field/
   - id: breadth
     title: "Section by section"
-    blurb: "All 194 pages, about 108 hours of reading, in sidebar order."
+    blurb: "All 209 pages, about 115 hours of reading, in sidebar order."
     pages: all
+  - id: pytorch
+    title: "PyTorch, hands on"
+    blurb: "15 pages, about 7 hours. From the first tensor to a fine-tuned model in a web service, with programs that run on a laptop."
+    pages:
+      - /ai/pytorch/tensors/
+      - /ai/pytorch/gradients/
+      - /ai/pytorch/models/
+      - /ai/pytorch/data/
+      - /ai/pytorch/training/
+      - /ai/pytorch/devices/
+      - /ai/pytorch/debugging/
+      - /ai/pytorch/tables-and-images/
+      - /ai/pytorch/sequences/
+      - /ai/pytorch/saving/
+      - /ai/pytorch/pretrained/
+      - /ai/pytorch/fine-tuning/
+      - /ai/pytorch/faster/
+      - /ai/pytorch/several-gpus/
+      - /ai/pytorch/shipping/
   - id: images
     title: "To your own image generator"
     blurb: "13 pages, about 5 hours, after the neural network basics. Ends with a text-to-image model you train on a public dataset."

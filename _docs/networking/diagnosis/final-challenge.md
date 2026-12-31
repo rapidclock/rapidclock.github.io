@@ -1,21 +1,23 @@
 ---
 title: "The final challenge"
 kind: playbook
-description: Four tasks without hints. Repair faults that a dice has chosen, write a report that somebody can use, map your own network, and design one. After that you can say that you know networks.
+description: Five tasks without hints. Repair faults that a dice has chosen, write a report that somebody can use, map your own network, design one, and take one over from somebody else. After that you can say that you know networks.
 level: Advanced
-time: 3 h
+time: 5 h
 prereqs:
   - /networking/diagnosis/case-files/
   - /networking/diagnosis/unseen-networks/
   - /networking/diagnosis/slow/
   - /networking/diagnosis/intermittent/
+  - /networking/design/who-may-talk-to-whom/
+  - /networking/diagnosis/somebody-is-in-the-network/
 ---
 
 ## The situation
 
 Until now there was always somebody who told you what the page is about. If it is called "ARP", then the fault will have to do with ARP. Real life has no headings.
 
-So here are four tasks in which nobody tells you the topic. Together they are the exam of this track, but there is no mark. There is something better: after each one you will know exactly which page you should read again.
+So here are five tasks in which nobody tells you the topic. Together they are the exam of this track, but there is no mark. There is something better: after each one you will know exactly which page you should read again.
 
 ## The way through
 
@@ -54,7 +56,7 @@ If you want to be fair, count the commands of the repair separately. Two or thre
 
 Do ten rounds, spread over several days. The first may take half an hour. The last ones take three minutes, and *this* is the feeling that you are looking for: the message appears, and you already know the two or three places where it can be.
 
-And because you know this office by heart by now, two of the ten rounds should happen somewhere else. If you left out one of the [six networks that you have never seen](/networking/diagnosis/unseen-networks/), this is the moment.
+And because you know this office by heart by now, two of the ten rounds should happen somewhere else. If you left out one of the [eight networks that you have never seen](/networking/diagnosis/unseen-networks/), this is the moment.
 
 ### Task 2: A report that somebody can use
 
@@ -116,6 +118,181 @@ Draw it. Write down the prefixes, VLANs, and who may talk to whom. Then play the
 <p>The free sockets: switched off, or in the guest network. With "DHCP snooping" switched on, the switch ignores a home router that hands out addresses.</p>
 </details>
 
+### Task 5: Take over a small network
+
+In all other tasks something was broken, and somebody called. Now nobody calls. A workshop with a shop in front has a small network, the person who looked after it has left, and from today on it is yours. "Nothing is broken," says the owner. "Just look whether it is all right."
+
+This is how security work begins nearly everywhere: not with an alarm, but with a handover. The network is number 9 in the script of [Networks You Have Never Seen](/networking/diagnosis/unseen-networks/):
+
+```bash
+sudo apt install -y nmap
+sudo ./netcases.sh 9 up
+sudo ./netcases.sh 9 story
+sudo ./netcases.sh 9 run edge cat /run/netcases/9/handover.txt
+```
+
+**Find the five weakest points, close them, and prove that everybody can still work.** Work in this order, and write it down:
+
+1. **What is there?** Which machines, and which doors are open on each? Look from inside, from outside, and as a customer. (Scanning is allowed here, because it is your network.)
+2. **Who needs it?** For each open door, find out who really uses it. The page from the person before you is a *claim*. The logs and the list of the router are *observations*. Where the two contradict each other, you have a find.
+3. **What is worst?** You won't get everything done on the first day, so you need an order. For each door ask two questions: who can reach it? And what do they get if they walk through it?
+4. **Close it.** Each time as near as possible to what you protect, and each time so that those who need it can still get in.
+5. **Prove it.** `sudo ./netcases.sh 9 check` runs through the day of all these people. It names everything that no longer works. But of the weak points it only tells you how many are still open.
+
+On the page you will read "The till is from the bank. Don't touch it." That means: change nothing *on* it. It doesn't mean that nobody may protect it from outside. That is even your only way.
+
+And one rule, as in task 1: **if somebody can no longer work after your change, you have lost the round**, even if the network is now very secure. Put it back (`up` builds everything again) and think once more.
+
+Take an hour and a half. If `check` says that all five are closed, and all people can work, write half a page for the owner: what was open, what could have happened, what you have changed, and what is still to be done. No abbreviations.
+
+<details class="solution" markdown="1">
+<summary>One way through, only after you have your own</summary>
+
+**What is there?** First the view of a customer who sits in the shop with a phone, then the view of somebody anywhere in the world:
+
+```text
+guest$ nmap -n -sT -p 22,23,80,443,445,3389,5432,8000,8080 --open 192.168.7.0/24 | grep -v "^MAC\|^$\|latency\|^PORT\|Starting"
+Nmap scan report for 192.168.7.1
+8080/tcp open  http-proxy
+Nmap scan report for 192.168.7.10
+80/tcp   open  http
+445/tcp  open  microsoft-ds
+5432/tcp open  postgresql
+Nmap scan report for 192.168.7.21
+3389/tcp open  ms-wbt-server
+Nmap scan report for 192.168.7.30
+8000/tcp open  http-alt
+Nmap scan report for 192.168.7.90
+23/tcp open  telnet
+80/tcp open  http
+Nmap done: 256 IP addresses (7 hosts up) scanned in 3.04 seconds
+stranger$ nmap -n -Pn -sT -p 22,23,80,443,445,3389,5432,8000,8080 --open 198.51.100.34 | grep open
+3389/tcp open  ms-wbt-server
+8080/tcp open  http-proxy
+```
+
+(The lines "Not shown" are left out.) So the customer sees seven machines, the database among them. And from outside, two doors are open, not one. The handover page said: "Customers have their own Wi-Fi. They can't get at our things", and "The router's settings page can only be opened from our own network". Both are wrong. Try the doors:
+
+```text
+stranger$ nc -w 2 198.51.100.34 3389; nc -w 2 198.51.100.34 8080
+the screen of the counter
+settings of the router
+guest$ nc -w 2 192.168.7.10 445; nc -w 2 192.168.7.10 5432; nc -w 2 192.168.7.1 8080; nc -w 2 192.168.7.30 8000
+the files of the workshop
+customers: 412, notes: 88
+settings of the router
+service menu of the till
+```
+
+**Who needs it?** The remote desktop is for the tax adviser's helper, 192.0.2.20. Who really comes?
+
+```text
+edge$ conntrack -L -p tcp 2> /dev/null | grep "dport=3389" | grep -o "src=192.0.2.[0-9]*" | sort | uniq -c
+      2 src=192.0.2.20
+      7 src=192.0.2.66
+```
+
+Somebody else comes three times as often. 192.0.2.66 is on no list. If this were real, you would now stop here and first find out what this one has done on the computer at the counter: [Somebody Is in the Network](/networking/diagnosis/somebody-is-in-the-network/).
+
+And the old server, which "can go, nobody uses it any more"?
+
+```text
+old$ cut -d' ' -f1,7 /run/netcases/9/old.access | sort | uniq -c
+      1 192.168.7.20 /
+      2 192.168.7.20 /invoices-2023.html
+```
+
+The owner, 192.168.7.20, opens old invoices on it, all day. Whoever had switched it off on the first day, trusting the page, would have had a very bad second day.
+
+**The five, in this order:**
+
+| | What | Who can reach it | What they get |
+| --- | --- | --- | --- |
+| 1 | Remote desktop, 3389 | the whole world | a computer in the middle of the company |
+| 2 | Settings of the router, 8080, password `admin` | the whole world, and every customer | the router, and with it everything else |
+| 3 | The customers' Wi-Fi is in the same network | every customer | files, counter, till, old server |
+| 4 | The database, 5432, listens for everybody | everybody inside | all customers' data, past the program that checks who asks |
+| 5 | The till can be reached, and it can reach everything | everybody inside | the way to the card payments, and from the till to all the rest |
+
+You may have 1 and 2 the other way round. There are more finds, for example the open `telnet` door on the old server. It is not among the five, because after the repair of 3 no stranger gets there any more. Put it on the list for next week.
+
+**Close them.** Numbers 1 and 2 are decided on the router alone, and half of number 5. This is the whole new `edge.nft`:
+
+```text
+flush ruleset
+table ip nat {
+  chain pre {
+    type nat hook prerouting priority dstnat;
+    iifname "wan" ip saddr 192.0.2.20 tcp dport 3389 dnat to 192.168.7.21
+  }
+  chain post {
+    type nat hook postrouting priority srcnat;
+    oifname "wan" masquerade
+  }
+}
+table inet filter {
+  chain input {
+    type filter hook input priority filter; policy drop;
+    ct state established,related accept
+    iifname "lo" accept
+    icmp type echo-request accept
+    iifname "lan" ip saddr 192.168.7.20 tcp dport 8080 accept
+  }
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+    ct state established,related accept
+    ct status dnat accept
+    ip saddr 192.168.7.30 ip daddr 203.0.113.80 tcp dport 443 accept
+    ip saddr { 192.168.7.30, 192.168.7.90 } counter drop
+    iifname "lan" oifname "wan" accept
+  }
+}
+```
+
+Compare it with the old file line by line. The remote desktop is only passed on if the helper calls. The router itself now has a rule for its *own* doors (`input`, before that everything was allowed), and only the owner's laptop gets to the settings. The till may call the bank, on one port, and nothing else. The old server may not call anybody outside: it has no reason to, and nobody updates it. First test the file, then load it:
+
+```text
+edge$ nft -c -f /run/netcases/9/edge.nft && nft -f /run/netcases/9/edge.nft
+$ sudo ./netcases.sh 9 check
+  Weak points still open: 3 of 5
+Not healthy yet.
+```
+
+(The eight lines "works" are left out.) Three are still open, although the router now has good rules. You know the reason from network 7: the customer's phone and the files are on the same switch, and **what never passes the router can't be stopped there**. So the rest goes to the switch. Whatever comes in from the customer's socket or from the till may only go out to the router, and there the rules from above apply:
+
+```text
+sw$ nft add table bridge guard
+sw$ nft add chain bridge guard ports "{ type filter hook forward priority 0; }"
+sw$ nft add rule bridge guard ports iifname "{ guest, till }" oifname != edge counter drop
+```
+
+And the database gets no rule at all. It is better to repair the thing itself: it should only listen for its own machine.
+
+```text
+store$ sed -i 's/^listen = 0.0.0.0/listen = 127.0.0.1/' /run/netcases/9/db.conf; sh /run/netcases/9/db-restart.sh
+LISTEN 0      5      127.0.0.1:5432 0.0.0.0:*
+$ sudo ./netcases.sh 9 check
+  works        the counter opens the notes
+  works        the counter opens the files
+  works        the till reaches the bank
+  works        the tax adviser's helper sees the screen of the counter
+  works        the owner opens an old invoice
+  works        the owner can change the router's settings
+  works        the owner and the counter have the internet
+  works        a customer has the internet
+  All five weak points are closed:
+    - the remote desktop was open to the whole world
+    - a customer's phone was in the middle of the company
+    - the router's settings were open to customers and to the outside
+    - the database answered everybody
+    - the till could be reached, and could reach everything
+Everybody can work.
+```
+
+**What is still to be done,** and belongs in the letter to the owner: a new password for the router (the old one is in every manual). Find out what 192.0.2.66 has done on the counter's computer. Better than a single allowed address for the helper: a [VPN](/networking/machines/tunnels-and-vpns/). A real network of their own for the customers instead of a rule on a socket. Move the old invoices to the new server, and *then* switch off the old one. A backup, and one attempt to restore something from it. And a page for the person who comes after you, in which only things are written that you have tested yourself.
+
+</details>
+
 ## Practise
 
 <details class="check">
@@ -131,6 +308,11 @@ Draw it. Write down the prefixes, VLANs, and who may talk to whom. Then play the
 <details class="check">
 <summary>In task 4, somebody suggests: "We'll put everything in one network, and all devices get a good password." What is your answer in two sentences?</summary>
 <p>The X-ray machines have software that nobody may update, so sooner or later somebody will get in without any password. In one common network they are then next to every patient file, and in their own network they are next to nothing.</p>
+</details>
+
+<details class="check">
+<summary>In task 5, the person before you has written one page. How many of its six sentences were true, and what do you learn from it for the page that <em>you</em> will write one day?</summary>
+<p>Two were right: the helper does use the remote desktop, and nobody outside the server needs the database. (That it was open to everybody nevertheless is not mentioned.) "Only from our own network", "their own Wi-Fi" and "nobody uses it" were wrong, and "don't touch it" about the till was a reason not to look. Probably nobody lied. It had been true once, or somebody had meant to do it. So write behind each sentence how you know it and on which day you tested it: "Settings page closed from outside, tested from my phone without Wi-Fi, 29 December."</p>
 </details>
 
 ## Check yourself

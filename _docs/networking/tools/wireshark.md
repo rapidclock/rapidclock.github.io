@@ -65,10 +65,10 @@ Type into the bar at the top, and press Enter. The bar becomes green when it und
 | One machine | `ip.addr == 192.0.2.80`, and over IPv6 `ipv6.addr == 2001:db8:80::80`. The first finds nothing if the two are talking over IPv6 |
 | One port | `tcp.port == 443` |
 | One protocol | `dns`, `http`, `icmp`, `arp`, `tls` |
-| Names reported absent | `dns.flags.rcode == 3` |
+| Names that do not exist | `dns.flags.rcode == 3` (any error: `!= 0`) |
 | Web errors | `http.response.code >= 400` |
 | Refused calls | `tcp.flags.reset == 1` |
-| **TCP analysis flags** | `tcp.analysis.flags` |
+| **Everything that Wireshark finds strange** | `tcp.analysis.flags` |
 | Slow answers from the name server | `dns.time > 0.1` |
 | A pause of more than half a second | `tcp.time_delta > 0.5` |
 | A word somewhere in the packet | `frame contains "harbor"` |
@@ -155,14 +155,14 @@ From here you can answer the question "who is to blame?":
 
 - **Missing pieces and repetitions:** the network loses something.
 - **`ZeroWindow`:** the program at the receiving end is too slow.
-- **Long pauses before the server's answer:** compare server processing time with the observed gap.
+- **No black lines, but long pauses before the server's answer:** the server is thinking, or something behind it.
 - **Nothing of all this, the line is smooth and flat:** the window is too small for the distance, or the line is full.
 
 ### Level 5: Read encrypted packets
 
 Conversation number 1 is encrypted. You see `Application Data`, and that is all. This is exactly as it should be.
 
-But if it is **your own** program, you may look. Some browsers and curl builds support key logging. Use the supplied file below for this exercise. For a separate disposable lab session only, use a fresh file in a private directory:
+But if it is **your own** program, you may look. Firefox, Chrome and most versions of curl write down the keys if you ask them to:
 
 ```text
 SSLKEYLOGFILE=~/session.keys curl https://www.harbor.example/
@@ -204,96 +204,180 @@ web.harbor.example       0   0.002403000
 nosuch.harbor.example    3   0.047481000
 ```
 
-Code 0 means no DNS error, and code 3 means "no such name". To count names with `sort | uniq -c | sort -rn`, export only the name. Including the time would split otherwise identical rows. What a field is called, you find in the window: click on it, and its name is at the very bottom.
+Code 0 is fine, and code 3 is "no such name". Leave out the time, put `| sort | uniq -c | sort -rn` behind the line, and you have a statistic of a whole day. ([Level 9](#level-9-a-number-that-you-can-defend) shows how to count without fooling yourself.) What a field is called, you find in the window: click on it, and its name is at the very bottom.
 
-### Level 7: Find the right answer to two simultaneous questions
+### Level 7: Two questions at the same time
 
-Return to [session.pcap](/assets/labs/session.pcap). Clear the display filter. Type `frame.number >= 3 && frame.number <= 6` into the filter bar and press Enter. Imagine covering the summary column. How would you know which answer belongs to which question?
+Real recordings are not tidy. Questions overlap, and their answers come in any order. Which answer belongs to which question? In [session.pcap](/assets/labs/session.pcap), it already happens in the first six packets:
 
-1. Click frame 3. Expand **User Datagram Protocol**, then **Domain Name System**. Right-click the transaction ID and choose *Apply as Column*. Do the same for the question type inside *Queries*. You can remove these columns afterwards by right-clicking their headings.
-2. Compare frames 3 and 4. Both ask about `web.harbor.example` using the same pair of ports. The first asks for type 1 (A), the second type 28 (AAAA). They have different transaction IDs. Follow the generated *Response In* link on the first query. On the reply look for *Request In* and the elapsed time.
-3. Match each pair by endpoints, ID, name, type and time. IDs are small enough to be reused. A matching ID in another conversation might be a coincidence.
-
-Try the same comparison in a terminal. The first pass through the file lets TShark learn about later replies before it prints the earlier questions.
-
-```bash
-tshark -2 -nr session.pcap -Y 'dns && frame.number <= 6' -T fields -E header=y -e frame.number -e dns.id -e dns.qry.type -e dns.response_in -e dns.response_to
+```text
+$ tshark -n -r session.pcap -Y 'frame.number <= 6'
+    1   0.000000 02:00:00:00:10:20 → ff:ff:ff:ff:ff:ff ARP 42 Who has 192.168.10.1? Tell 192.168.10.20
+    2   0.000596 02:00:00:00:10:01 → 02:00:00:00:10:20 ARP 42 192.168.10.1 is at 02:00:00:00:10:01
+    3   0.000677 192.168.10.20 → 192.168.10.1 DNS 78 Standard query 0x6bb4 A web.harbor.example
+    4   0.004531 192.168.10.20 → 192.168.10.1 DNS 78 Standard query 0x541a AAAA web.harbor.example
+    5   0.105920 192.168.10.1 → 192.168.10.20 DNS 94 Standard query response 0x6bb4 A web.harbor.example A 192.0.2.80
+    6   0.107102 192.168.10.1 → 192.168.10.20 DNS 106 Standard query response 0x541a AAAA web.harbor.example AAAA 2001:db8:80::80
 ```
 
-<details class="solution" markdown="1">
-<summary>Which pairs should you have? Why are there holes in the table?</summary>
+(In the window: type `frame.number <= 6` into the filter bar.) Lines 3 and 4 are two questions about the same name, from the same port, four milliseconds apart. Both were still open when the first answer came.
 
-3 goes with 5 (`0x6bb4`) and 4 with 6 (`0x541a`). A question can point forward in `dns.response_in`. A reply can point back in `dns.response_to`. The other field on each row is supposed to be empty. In a different recording a missing forward link could also mean that the capture ended early, missed traffic or saw only one direction.
+Don't trust the order. Trust the number in the middle: `0x6bb4` and `0x541a`. The client has made it up, and the server must give it back. In the window, click on line 3, open **Domain Name System** in the middle, and you find *Response In: 5*. Wireshark has already looked for the partner. Double-click on it, and you are there. Line 5 has *Request In: 3*, and the time in between.
+
+You can have the number as a column of its own: right-click on *Transaction ID*, *Apply as Column*. And `tshark` prints the same table for a thousand questions:
+
+```text
+$ tshark -2 -n -r session.pcap -Y 'dns && frame.number <= 6' -T fields -E header=y -e frame.number -e dns.id -e dns.qry.type -e dns.response_in -e dns.response_to
+frame.number	dns.id	dns.qry.type	dns.response_in	dns.response_to
+3	0x6bb4	1	5
+4	0x541a	28	6
+5	0x6bb4	1		3
+6	0x541a	28		4
+```
+
+(`-2` lets tshark read the file twice. Otherwise, at the question, it doesn't know the answer yet.)
+
+<details class="check">
+<summary>Why are there holes in this output, and what would it mean if a question had no number under <code>dns.response_in</code>?</summary>
+<p>The holes are right. A question has an answer in front of it, and an answer has a question behind it, never both. A question without <code>response_in</code> was not answered <strong>in this recording</strong>. Perhaps the server was silent. But perhaps you stopped recording too early, or the answer came along another cable. Look at the time: was it one of the last packets?</p>
+</details>
+
+The same works for every protocol with overlapping questions. You need *some* number that both sides use: in DNS the transaction ID, in HTTP/2 the stream (level 10), in TCP `seq` and `ack`.
+
+`tshark` prints numbers where the window shows words. For DNS, these are enough:
+
+| `dns.qry.type` | It asks for | | `dns.flags.rcode` | The answer says |
+| --- | --- | --- | --- | --- |
+| 1 | `A`, an IPv4 address | | 0 | `NOERROR`, all is well |
+| 28 | `AAAA`, an IPv6 address | | 2 | `SERVFAIL`: the server could not find out. **This is a real fault** |
+| 12 | `PTR`, the name that belongs to an address | | 3 | `NXDOMAIN`: this name does not exist. Often only a typing mistake |
+| 65 | `HTTPS`, how to reach a website. Browsers ask it, too | | 5 | `REFUSED`: this server doesn't want to answer *you* |
+
+### Level 8: "It is not in the recording"
+
+A colleague says: "I have recorded everything, and the request is not there. So the client never sent it." There are three quite different reasons why you may not see something. Go through them in this order.
+
+**1. Is it in the file?** Look at the file itself first:
+
+```text
+$ capinfos -c -a -e session.pcap
+File name:           session.pcap
+Number of packets:   501
+First packet time:   2026-12-23 00:01:04.856072
+Last packet time:    2026-12-23 00:01:34.812438
+
+$ tshark -n -r session.pcap -Y 'frame.cap_len < frame.len' | wc -l
+0
+```
+
+Which time does the file cover? Half a minute, from 00:01:04. If the fault was at 00:03, you can stop here. The second line counts the packets of which only the beginning was kept. 0 is good. But even this can't show you what the recorder has *missed*. That is in the message that `tcpdump` prints at the end, [`dropped by kernel`](/networking/tools/tcpdump/#level-10-when-the-recording-has-holes), and it is not in the file. Write it down when you record.
+
+**2. Is it hidden?** With a filter in the bar, you see only a part:
+
+```text
+$ tshark -n -r session.pcap | wc -l
+501
+
+$ tshark -n -r session.pcap -Y 'tcp.port == 80' | wc -l
+16
+```
+
+In the window, both numbers are at the bottom right: *Packets: 501 · Displayed: 16*. Look there before you say "there is nothing". Clear the filter, and everything is back. This is the *display* filter. The other one, the *capture* filter, is set before the recording starts, and **what it has thrown away never comes back.** So record with a wide filter and look with a narrow one.
+
+**3. Is it there under another name?** Wireshark guesses from the port what is inside. A web server on port 8088 is recognised here, but another program on another port may only appear as `TCP`. If you know better, tell it: right-click on a packet, *Decode As…*, and choose `HTTP` for this port. If the result is nonsense, you were wrong. Take it back. If the conversation is encrypted, or if its beginning is missing, this doesn't help either.
+
+And one that surprises many people: one request is not one packet. A long one is spread over several, and Wireshark shows it at the *last* of them. If you search for `http.request`, you find one line. The bytes began earlier.
+
+### Level 9: A number that you can defend
+
+"DNS is broken, I see errors in the recording!" How many, and out of how many? A number without its whole is only a mood. First, the whole:
+
+```text
+$ tshark -n -r session.pcap -Y 'dns.flags.response == 0' | wc -l
+7
+
+$ tshark -2 -n -r session.pcap -Y 'dns.flags.response == 0 && !dns.response_in' | wc -l
+0
+
+$ tshark -n -r session.pcap -Y 'dns.flags.response == 1' -T fields -E header=y -E separator=, -E quote=d -e frame.number -e dns.qry.name -e dns.qry.type -e dns.flags.rcode -e dns.time
+frame.number,dns.qry.name,dns.qry.type,dns.flags.rcode,dns.time
+"5","web.harbor.example","1","0","0.105243000"
+"6","web.harbor.example","28","0","0.102571000"
+"10","80.2.0.192.in-addr.arpa","12","0","0.031315000"
+"14","www.harbor.example","1","0","0.052258000"
+"27","www.harbor.example","1","0","0.013604000"
+"55","web.harbor.example","1","0","0.002403000"
+"59","nosuch.harbor.example","1","3","0.047481000"
+```
+
+Seven questions. 0 of them without an answer. And the seven answers as a table, ready for a spreadsheet: `-E header=y` writes the first line, `separator=,` and `quote=d` make it a proper CSV file.
+
+<details class="solution" markdown="1">
+<summary>Is DNS broken? Write one sentence that nobody can attack</summary>
+
+"In these 30 seconds, this laptop asked 7 questions. All 7 were answered, the slowest after 105 ms. One answer was 'no such name', for `nosuch.harbor.example`."
+
+And this is not a fault at all. The server has done its work and said that this name does not exist. A sentence such as "14 % of the DNS answers are errors" would also be correct, and it would send a whole team in the wrong direction.
+
+What remains open: is that name a typing mistake, or is a record missing? And is half a minute typical? For that you need a longer recording from a normal day.
 
 </details>
 
-### Level 8: Distinguish the file, the view and the message
+Three traps when you count:
 
-**The file.** Run these before looking for a missing request.
+- **What is one?** A question, an answer, a name, and "somebody opens a page" are four different things. One page can ask for twenty names, and each of them twice, for IPv4 and for IPv6.
+- **One packet, several answers.** `dns.a` prints all addresses of an answer, with commas between them. `-E occurrence=f` prints only the first, and then a second address is silently missing.
+- **Text from strangers.** A name in a recording can be anything, also `=HYPERLINK(…)`. A spreadsheet would run that as a formula. Import such columns as *text*.
 
-```bash
-capinfos -c -a -e session.pcap
-tshark -nr session.pcap -Y 'frame.cap_len < frame.len' -T fields -e frame.number -e frame.cap_len -e frame.len
+### Level 10: What encryption does not hide
+
+In a company, most of what you record is encrypted. What can you still see without a key? And how far may you go with your conclusions? This is the page from level 5 once more, first without the keys:
+
+```text
+$ tshark -n -r session.pcap -Y 'tls.handshake.type == 1' -T fields -e frame.number -e ip.dst -e tls.handshake.extensions_server_name
+31	192.0.2.80	www.harbor.example
 ```
 
-The first gives the saved packet count and time range. The second selects frames for which fewer bytes were saved than the reported frame length. Expect 501 frames and an empty selection. That says something about the frames **present**. It cannot count ones the recorder missed altogether.
+At the very beginning, the client calls out the name of the site, still unencrypted, so that a server with many sites can show the right certificate. (This is changing. With *Encrypted Client Hello*, only the name of the provider is visible.) So with a recording you know: from where, to which name, when, for how long, and how many bytes in each direction.
 
-**The view.** In the window type `tcp.port == 80`. Compare the displayed and total packet counts in the status bar. Clear the filter. All 501 should be available again. A live capture filter such as `tcp port 80` in Capture Options would have excluded DNS before saving. A display filter uses decoded fields. `-f` and `-Y` are the corresponding TShark switches. When saving a subset with *Export Specified Packets*, reopen the copy and check its count. Keep the original private and intact.
+With the keys of our own session ([session.keys](/assets/labs/session.keys)) the rest is there too:
 
-**The message.** Filter on `tcp.stream == 0`. Read frames 18 and 20. Find the request method and path, then the response status. Compare `http.request` with `tcp.len > 0` in this stream. TCP carries bytes. One application message can span several segments and one segment can carry parts of several messages. A decoder may attach the assembled message to the segment that finishes it.
-
-Try `tcp.stream == 4` and use *Follow → TCP Stream* to find the path of the large download. Look for `GET /blob` in frame 70. If the program does not recognize HTTP on 8088, select a packet and try *Analyze → Decode As…* for TCP port 8088 and HTTP. Check that the actual bytes fit the proposed protocol and undo the setting afterwards. A missing beginning, encrypted payload or hole in the sequence can prevent decoding. Forcing a decoder cannot supply missing data.
-
-### Level 9: Build a table you can defend
-
-Suppose a report says “DNS is failing.” Before filtering for failures, decide what to count. A response, a unique name and a person's attempt to open a page are different units.
-
-```bash
-tshark -nr session.pcap -Y 'dns.flags.response == 1' -T fields -E header=y -E separator=, -E quote=d -e frame.number -e dns.qry.name -e dns.qry.type -e dns.flags.rcode -e dns.time
-tshark -nr session.pcap -Y 'dns.flags.response == 1 && dns.flags.rcode != 0' -T fields -e frame.number -e dns.flags.rcode
+```text
+$ tshark -n -r session.pcap -o tls.keylog_file:session.keys -Y 'http2.headers.method || http2.headers.status' -T fields -e frame.number -e tcp.stream -e http2.streamid -e http2.headers.method -e http2.headers.path -e http2.headers.status
+42	1	1	GET	/
+47	1	1,1			200
 ```
 
-Count data rows, excluding the heading. `-e` sets column order. `-E` controls formatting. Some packets carry multiple answers. `-E occurrence=f` keeps only the first occurrence of each field and can hide a second address. Preserve all occurrences when checking a migration. Treat names and other packet text as untrusted input. Use a text viewer or import as text with formula evaluation disabled.
+Line 42 is the request and line 47 the answer, and both belong to stream 1 of the TCP conversation 1. In HTTP/2, many requests run through one connection at the same time, and the stream is the number that connects question and answer. Other connections have a stream 1 as well. So always write down both.
 
-<details class="solution" markdown="1">
-<summary>Report the numerator, denominator and one thing still unknown.</summary>
-
-One of seven DNS replies has a nonzero code. Frame 59 answers 58 with code 3 for `nosuch.harbor.example`. A server responded to an absent name. Even a perfectly working resolver can do that. Code 0 on the other six replies still requires checking whether each contained the requested type. Look for unanswered queries separately and compare with a longer normal interval before claiming an outage.
-
+<details class="check">
+<summary>A manager wants to know: "Ann's computer had a connection to www.harbor.example at 00:01. So Ann was on that site during her working time." What do you answer?</summary>
+<p>The recording says that <em>a program on this computer</em> opened a connection to this name. It does not say who sat there, and not even whether anybody has seen a page. Browsers open connections in advance, for links that nobody clicks. Pages load pictures and scripts from other names. Mail programs and updates do it at night.</p>
+<p>And it is not only a question of technology. In many countries, recording what people do is allowed only within narrow limits, and somebody has to agree to it first. You record to repair a network. If somebody wants to use it for something else, that is a decision for other people, before the recording and not after it.</p>
 </details>
 
-### Level 10: Test a claim about encrypted traffic
+For defence, these outside signs are often enough: a computer that sends 40 MB to an unknown name every night at three does not need to be decrypted to be suspicious. [A sensor on the wire](/networking/services/a-sensor-on-the-wire/) does this all day, and [Somebody is in the network](/networking/diagnosis/somebody-is-in-the-network/) shows how to go on from there.
 
-Start with no key log selected. Find `tls.handshake.type == 1` and expand *Extensions → server_name* in the ClientHello, the client's opening TLS message. The visible server name indicates which name the client offered. A client can connect speculatively and never send a request. Encrypted ClientHello can conceal the intended name. One address can host many services.
-
-Now use **only** the supplied lab keys from Level 5.
-
-```bash
-tshark -nr session.pcap -o tls.keylog_file:session.keys -Y 'http2.headers.method || http2.headers.status' -T fields -e frame.number -e http2.streamid -e http2.headers.method -e http2.headers.status
-```
-
-Pair the method in frame 42 with status 200 in frame 47 using HTTP/2 stream 1 **inside this TCP conversation**. HTTP/2 can interleave several requests on one connection. Other connections can reuse stream number 1. A successful response still leaves the identity and intent of the person at the keyboard unknown.
-
-For defensive monitoring, record the time window, observation point, frame numbers and exact filter. Compare with an authorized application log for the same window. Share the small finding, keep payloads restricted and clear the key log preference. Avoid collecting real session secrets for a question that timing or counts can settle.
+A file with keys opens everything that was recorded in that session. Delete it when you are done, and switch the variable `SSLKEYLOGFILE` off again.
 
 ## Reading the answer
 
 | You see | It means | Do next |
 | --- | --- | --- |
-| Black lines, spread over the whole recording | Inspect the colouring rule and expert details | Which direction? Record on the other side too |
+| Black lines, spread over the whole recording | Losses | Which direction? Record on the other side too |
 | Many `Dup ACK` and `Fast Retransmission` | Single packets get lost, and TCP repairs it quickly | A bad line, or a queue that overflows |
 | `Retransmission` with long pauses | Whole groups get lost, or the last packet | The same, but worse |
 | `ZeroWindow` | The receiving program does not read | [ss](/networking/tools/ss/) there: `Recv-Q` |
-| `Out-Of-Order` alone | Possible reordering or capture timing | Compare sequence numbers |
+| `Out-Of-Order` alone | There are two paths of different length | Usually harmless |
 | `[RST]` in the middle | Somebody has cut it off | The TTL of this packet compared with the others |
-| `Previous segment not captured`, but no repetition | Gap in the observed sequence | Check later acknowledgements and capture drops |
+| `Previous segment not captured`, but no repetition | The other side has confirmed it, so the packet did arrive. **Your recording** has a hole | Record with a narrower filter |
 | Large packets of 10,000 bytes or more | The card does the cutting later | [Normal](/networking/tools/tcpdump/#level-7-three-things-that-look-strange-and-are-not) |
-| `Malformed Packet` | Truncation, invalid data or wrong decoder | Check lengths, then *Decode As…* |
+| `Malformed Packet` | Wireshark has guessed the wrong protocol, or only the beginning of the packet was recorded | *Decode As…*, and look at the length |
 
 ## What people get wrong
 
 - **"Red and black mean broken."** They mean "look here". In every healthy recording there are a few.
-- **"Two repetitions, so the network is bad."** Put them in relation to the whole. Two in 40,000 are nothing. Forty in 434 are a lot. Between them, it depends on the distance. One percent is hardly noticed inside a building, and over an ocean it costs most of the speed, because TCP needs many round trips [to recover from each loss](/networking/transport/tcp-congestion/).
+- **"Two repetitions, so the network is bad."** Put them in relation to the whole. Two in 40,000 are nothing. Forty in 500 are a lot. Between them, it depends on the distance. One percent is hardly noticed inside a building, and over an ocean it costs most of the speed, because TCP needs many round trips [to recover from each loss](/networking/transport/tcp-congestion/).
 - **"The recording shows what is on the wire."** It shows what was there at **this** place. In front of the router, behind it, and at the other end, it looks different.
 - **"I'll record with Wireshark directly on the server."** It is a large program with a window, and a long history of security holes in its many decoders. Record with `tcpdump`, and copy the file.
 
@@ -312,8 +396,8 @@ All of these are about the recording from above.
 </details>
 
 <details class="check">
-<summary>In the download (<code>tcp.stream == 4</code>), how many packets were sent again? What share is that?</summary>
-<p><code>tcp.stream == 4 &amp;&amp; tcp.analysis.retransmission</code> shows 5, and the server has sent 287 packets, so roughly 2 in 100. (With <code>tcp.analysis.out_of_order</code> you find 9 more. Some of these were probably sent again too. Wireshark was not there, it can only guess.) On this short distance it does not hurt much. With 200 ms of distance, the same share would ruin the speed.</p>
+<summary>In the download (<code>tcp.stream == 4</code>), how many packets were sent again? What share is that of the packets that the server has sent?</summary>
+<p><code>tcp.stream == 4 &amp;&amp; tcp.analysis.retransmission</code> shows 5. The whole is not all 434 packets of this conversation: 147 of them come from the laptop, and nearly all of these are confirmations. The server has sent 287 (<code>tcp.stream == 4 &amp;&amp; tcp.srcport == 8088</code>), so it is roughly 2 in 100. (With <code>tcp.analysis.out_of_order</code> you find 9 more. Some of these were probably sent again too. Wireshark was not there, it can only guess.) On this short distance it does not hurt much. With 200 ms of distance, the same share would ruin the speed.</p>
 </details>
 
 <details class="check">
@@ -325,7 +409,7 @@ All of these are about the recording from above.
 
 <details class="check">
 <summary>Users say that the application is slow. The recording has no repetitions, no <code>ZeroWindow</code>, and 1.8 seconds pass between the request and the first byte of the answer. What do you tell the network team?</summary>
-<p>Report the measured gap and the observation point. Compare server request and response timestamps and the round trip. Proxy queues and path delays can also contribute.</p>
+<p>That it is not their fault, and they can stop looking. The request arrived, and the server took 1.8 seconds to think about it. The network needed only one round trip of that. (If you have recorded at the <em>client</em>, first check that the request was confirmed at once. Then it is certain that it did not get stuck on the way.)</p>
 </details>
 
 <details class="check">

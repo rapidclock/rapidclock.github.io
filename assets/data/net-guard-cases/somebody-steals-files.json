@@ -1,0 +1,74 @@
+{
+"route6": [
+"laptop$ ip -6 route show default",
+"default via fe80::ff:fe00:1001 dev eth0 proto ra metric 1024 expires 1787sec hoplimit 64 pref medium"
+],
+"neigh6": [
+"laptop$ ip -6 neigh show dev eth0",
+"fe80::ff:fe00:1001 lladdr 02:00:00:00:10:01 router STALE"
+],
+"curl4": [
+"laptop$ curl -4 -sS -m 4 http://192.0.2.80/",
+"<h1>Harbor</h1>"
+],
+"curl6": [
+"laptop$ curl -6 -sS -m 4 'http://[2001:db8:80::80]/'",
+"<h1>Harbor</h1>"
+],
+"deskcurl6": [
+"desk$ curl -6 -sS -m 4 'http://[2001:db8:80::80]/'",
+"<h1>Harbor</h1>"
+],
+"trace6": [
+"laptop$ traceroute -6 -n -q 1 -w 1 -m 4 2001:db8:80::80",
+"traceroute to 2001:db8:80::80 (2001:db8:80::80), 4 hops max, 80 byte packets\n 1  2001:db8:10::1  4.326 ms\n 2  2001:db8:ff::1  6.661 ms\n 3  2001:db8:fe::2  28.035 ms\n 4  2001:db8:80::80  29.541 ms"
+],
+"ra": [
+"laptop$ timeout 14 tcpdump -t -e -n -i eth0 -c 1 \"icmp6 and ip6[40] == 134\"",
+"tcpdump: verbose output suppressed, use -v[v]... for full protocol decode\nlistening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes\n02:00:00:00:10:01 > 33:33:00:00:00:01, ethertype IPv6 (0x86dd), length 142: fe80::ff:fe00:1001 > ff02::1: ICMP6, router advertisement, length 88\n1 packet captured\n1 packet received by filter\n0 packets dropped by kernel"
+],
+"dig": [
+"laptop$ dig www.harbor.example",
+"\n; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> www.harbor.example\n;; global options: +cmd\n;; Got answer:\n;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 60632\n;; flags: qr rd ra ad; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1\n\n;; OPT PSEUDOSECTION:\n; EDNS: version: 0, flags:; udp: 1232\n; COOKIE: 7a45fa921ef2cfa3010000006b33b5e306f5c32b7349cbec (good)\n;; QUESTION SECTION:\n;www.harbor.example.\t\tIN\tA\n\n;; ANSWER SECTION:\nwww.harbor.example.\t300\tIN\tCNAME\tweb.harbor.example.\nweb.harbor.example.\t300\tIN\tA\t192.0.2.80\n\n;; Query time: 553 msec\n;; SERVER: 192.168.20.5#53(192.168.20.5) (UDP)\n;; WHEN: Tue Dec 29 13:30:11 UTC 2026\n;; MSG SIZE  rcvd: 109"
+],
+"digcd": [
+"laptop$ dig +cd www.harbor.example",
+"\n; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> +cd www.harbor.example\n;; global options: +cmd\n;; Got answer:\n;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 52168\n;; flags: qr rd ra ad cd; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1\n\n;; OPT PSEUDOSECTION:\n; EDNS: version: 0, flags:; udp: 1232\n; COOKIE: 4665e0c29835a8d1010000006b33b5e3bbf5b3ea92995573 (good)\n;; QUESTION SECTION:\n;www.harbor.example.\t\tIN\tA\n\n;; ANSWER SECTION:\nwww.harbor.example.\t300\tIN\tCNAME\tweb.harbor.example.\nweb.harbor.example.\t300\tIN\tA\t192.0.2.80\n\n;; Query time: 11 msec\n;; SERVER: 192.168.20.5#53(192.168.20.5) (UDP)\n;; WHEN: Tue Dec 29 13:30:11 UTC 2026\n;; MSG SIZE  rcvd: 109"
+],
+"digphone": [
+"laptop$ dig @192.168.10.1 www.harbor.example",
+"\n; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> @192.168.10.1 www.harbor.example\n; (1 server found)\n;; global options: +cmd\n;; Got answer:\n;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 25043\n;; flags: qr rd ra; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1\n\n;; OPT PSEUDOSECTION:\n; EDNS: version: 0, flags:; udp: 1232\n; COOKIE: 14926836835690a0010000006b33b5e4f59848fe0a2da1df (good)\n;; QUESTION SECTION:\n;www.harbor.example.\t\tIN\tA\n\n;; ANSWER SECTION:\nwww.harbor.example.\t300\tIN\tCNAME\tweb.harbor.example.\nweb.harbor.example.\t300\tIN\tA\t192.0.2.80\n\n;; Query time: 180 msec\n;; SERVER: 192.168.10.1#53(192.168.10.1) (UDP)\n;; WHEN: Tue Dec 29 13:30:12 UTC 2026\n;; MSG SIZE  rcvd: 109"
+],
+"digsig": [
+"laptop$ dig @192.0.2.53 +dnssec +noall +answer web.harbor.example",
+"web.harbor.example.\t300\tIN\tA\t192.0.2.80\nweb.harbor.example.\t300\tIN\tRRSIG\tA 13 3 300 20270128122935 20261229122935 37295 harbor.example. dsZmokNX6cffNR/QVAMq27LJECe9QxeFqdY3nBgg43CsiyTPtKgtyNbv wOzOuq3Kpurw7vnmHy59YIQmrwOqvg=="
+],
+"talk": [
+"gw$ sh talk.sh",
+"from           to          port  calls  kB-sent\n192.168.20.5   192.0.2.70  873   1      52119.2\n192.168.10.30  192.0.2.80  80    7      2.8\n192.168.10.20  192.0.2.80  80    6      2.4\n192.168.20.5   192.0.2.80  80    2      0.8"
+],
+"when": [
+"gw$ bash when.sh",
+"192.0.2.70  13:29:43 \n192.0.2.80  13:29:34 13:29:54"
+],
+"rules": [
+"gw$ nft list chain inet filter forward",
+"table inet filter {\n\tchain forward {\n\t\ttype filter hook forward priority filter; policy drop;\n\t\tct state established,related accept\n\t\tct state invalid drop\n\t\tiifname { \"eth0\", \"eth1\" } accept\n\t\tmeta l4proto ipv6-icmp accept\n\t\tlimit rate 5/second burst 5 packets log prefix \"gw-drop: \"\n\t}\n}"
+],
+"programs": [
+"files$ sh programs.sh",
+"to 192.0.2.70:873, user backup, program: python3 /run/netlab/suspicion/files/backup.py, started by: sh /run/netlab/suspicion/files/cron.sh"
+],
+"cache": [
+"files$ ls -l --time-style=long-iso cache",
+"total 0"
+],
+"cron": [
+"files$ date; cat cron",
+"Tue Dec 29 13:30:15 UTC 2026\n# min hour day month weekday  user    command\n0     3    *   *     *        root    logrotate /etc/logrotate.conf\n29    13   *   *     Tue      backup  python3 /run/netlab/suspicion/files/backup.py"
+],
+"notes": [
+"desk$ cat notes.txt",
+"Calls to the outside. Whoever starts something new writes it here. (Last entry: Tim, November)\nwho      calls       port  when                   what for\npeople   the world   any   in the daytime         their work\nfiles    192.0.2.80  80    every 20 seconds       asks for updates\nfiles    192.0.2.70  873   Tuesday, from 13:29    the big copy of all files, 9 to 12 hours. Ask Tim, 555-0142"
+]
+}

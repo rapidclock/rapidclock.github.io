@@ -2,7 +2,7 @@
 title: "VLANs, Trunks and Bonding"
 description: Turn one switch into several separate networks, carry them all over one cable, and join several cables into one. Read a tag in a real recording and find the port that is in the wrong network.
 level: Intermediate
-time: 25 min
+time: 35 min
 prereqs:
   - /networking/link/switching/
 next:
@@ -49,6 +49,8 @@ It does not. That was the point. **VLANs are separate networks, and the way betw
 The router does not need one cable per VLAN either. It takes a trunk, and creates one virtual card for each number: `eth0.10`, `eth0.20`. A packet from staff to the printer goes up the cable with tag 10, through the routing table, and back down the same cable with tag 30. People call this a router on a stick.
 
 Here is why this is worth the trouble: everything between the groups now passes through one place, and that place can have rules. "Staff may print. Guests may not. Cameras may talk to the recorder and to nothing else."
+
+Which VLANs does a company need, and who may cross from one into another? That is a question about people and not about cables, and it has [a page of its own](/networking/design/who-may-talk-to-whom/).
 
 ### Step 4: Two cables that act as one
 
@@ -335,6 +337,136 @@ sudo ./netlab.sh run swv bridge vlan add dev port4 vid 10
 ```
 
 </details>
+
+### Check every socket, once a year
+
+Every fault up to now had a complaint: somebody couldn't work. The dangerous ones have none. A port that carries one VLAN too many disturbs nobody. A socket in the corridor that is on, and that nobody uses, disturbs nobody. A trunk to an old switch that still carries the VLAN of the servers disturbs nobody, until somebody plugs something in.
+
+So you have to go and look. The question is not "does it work?". It is: **what could somebody reach from this socket, if they wanted to?** Spoil the small network first, so that there is something to find:
+
+```bash
+sudo ./netlab.sh fix; sudo ./netlab.sh extra vlans
+sudo ./netlab.sh run swv bridge vlan add dev port1 vid 20
+sudo ./netlab.sh run swv bridge vlan add dev port4 vid 30
+sudo ./netlab.sh run swv bridge vlan add dev port4 vid 99
+sudo ./netlab.sh run swv ip link add name port5 type dummy
+sudo ./netlab.sh run swv ip link set port5 master br0 up
+```
+
+The four pings from above all say `yes`. And the table says this:
+
+```text
+swv$ bridge vlan show
+port              vlan-id
+port1             10 PVID Egress Untagged
+                  20
+port2             20 PVID Egress Untagged
+port3             10 PVID Egress Untagged
+port4             10
+                  20
+                  30
+                  99
+port5             1 PVID Egress Untagged
+```
+
+Read it line by line, and ask of each line: what is behind this port, and what does it need?
+
+- **`port1`** is a desk in VLAN 10. But it also has the number 20, with a tag. A normal computer doesn't notice. Somebody at this desk who gives their network card a second interface with the tag 20 stands in the other network:
+
+  ```text
+  pc1$ ip link add link eth0 name eth0.20 type vlan id 20; ip addr add 10.0.20.99/24 dev eth0.20; ip link set eth0.20 up
+  pc1$ ping -c 1 -W 1 10.0.20.12 | grep -E "ttl|loss"
+  64 bytes from 10.0.20.12: icmp_seq=1 ttl=64 time=7.98 ms
+  1 packets transmitted, 1 received, 0% packet loss, time 1ms
+  ```
+
+  An answer from `pc2`, which is in the other VLAN, and no router and no firewall was asked. Both commands are [from this very page](#change-it-yourself), and need no secret. This line usually has an innocent history: there was a telephone or an access point at this socket once.
+- **`port4`** is the trunk to the router. The router has interfaces for 10 and 20. What are 30 and 99 for? Perhaps somebody wrote `all` once, because it was quick. Each number that nobody needs is a way that nobody watches.
+- **`port5`** has no plan at all. It is on, and it is in VLAN 1, where a new port of nearly every switch begins. So whoever finds this socket is in the same network as the switches themselves, if you never moved them.
+
+With five ports, you see this. With 200, you don't. So let a program compare the switch with your plan. The plan is a file with one line for each port. This is `wanted-ports.txt`:
+
+```text
+port1 access 10
+port2 access 20
+port3 access 10
+port4 trunk 10,20
+port5 off
+```
+
+And this is `audit.sh`. It needs `jq`, and it changes nothing:
+
+```bash
+# audit.sh: compare every port of the switch with the plan
+for port in $(ip -o link show master br0 | awk -F '[ :@]+' '{ print $2 }'); do
+  read -r _ kind want < <(grep "^$port " wanted-ports.txt)
+  ip link show "$port" | grep -q '[<,]UP[,>]' && state=on || state=off
+  vlans=$(bridge -j vlan show dev "$port" | jq -c '.[0].vlans // []')
+  has=$(echo "$vlans" | jq -r 'map(if .vlanEnd then "\(.vlan)-\(.vlanEnd)" else "\(.vlan)" end) | join(",")')
+  own=$(echo "$vlans" | jq -r 'map(select(.flags // [] | index("PVID")) | .vlan) | join(",")')
+  case $kind in
+    "")     echo "$port: is not in the plan. It is $state, in VLAN $has" ;;
+    off)    [ $state = off ] || echo "$port: should be off, and is on (VLAN $has)" ;;
+    access) [ "$has" = "$want" ] || echo "$port: should be in VLAN $want only, and has $has"
+            [ "$own" = "$want" ] || echo "$port: a normal computer lands in VLAN ${own:-none}, not in $want" ;;
+    trunk)  [ "$has" = "$want" ] || echo "$port: should carry $want, and carries $has" ;;
+  esac
+done
+```
+
+It goes through the ports of the *switch* and not through the lines of the plan. Otherwise you would never hear of a port that is missing in the plan, and that is the most interesting kind. `has` is every VLAN of the port, and `own` is the one in which a computer without tags lands (`PVID`). A port counts as on when somebody has switched it on, even if no cable is in it. An empty socket that is waiting for somebody is what you are looking for.
+
+Put both beside `netlab.sh`, and run it on the switch:
+
+```text
+swv$ bash audit.sh
+port5: should be off, and is on (VLAN 1)
+port1: should be in VLAN 10 only, and has 10,20
+port4: should carry 10,20, and carries 10,20,30,99
+```
+
+Three findings, and all three are repaired with commands that you know. An unused port is switched **off**, and not only moved:
+
+```text
+swv$ bridge vlan del dev port1 vid 20
+swv$ bridge vlan del dev port4 vid 30; bridge vlan del dev port4 vid 99
+swv$ ip link set port5 down
+swv$ bash audit.sh && echo done
+done
+```
+
+No line, so every port is as planned. But does the program see the other faults, too? Test it, like every alarm. Make a port that is not in the plan, and leave `port3` its VLAN 10 only *with* a tag, so that the computer behind it is dead:
+
+```text
+swv$ ip link add name port6 type dummy; ip link set port6 master br0 up; bridge vlan add dev port3 vid 10
+swv$ bash audit.sh
+port6: is not in the plan. It is on, in VLAN 1
+port3: a normal computer lands in VLAN none, not in 10
+```
+
+It finds both. Put it back by hand:
+
+```text
+swv$ ip link del port6; bridge vlan add dev port3 vid 10 pvid untagged; bash audit.sh && echo done
+done
+```
+
+Now prove both halves. The way into the other network is closed, and nobody has lost anything:
+
+```text
+pc1$ ping -c 1 -W 1 10.0.20.12 | grep -E "ttl|loss"
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+pc1$ ping -c 1 -W 1 10.0.10.13 | grep -E "ttl|loss"
+64 bytes from 10.0.10.13: icmp_seq=1 ttl=64 time=6.60 ms
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+pc2$ ping -c 1 -W 1 10.0.20.1 | grep -E "ttl|loss"
+64 bytes from 10.0.20.1: icmp_seq=1 ttl=64 time=1.25 ms
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+```
+
+**On a bought switch**, you get the same three lists with `show vlan brief` (which port is in which VLAN), `show interfaces trunk` (what each trunk carries) and `show interfaces status` (which ports are connected; look for the ones that have been `notconnect` for months). Save the output with a date, and compare it with last year's.
+
+**What to be careful with.** Switch a port off only when you know that it is unused. "Nothing connected" on a Sunday can be a computer that is switched off at the weekend. Look at the counters over some weeks, or ask, and write the date on the plan. And say in the plan *why* a port has more than it seems to need: a telephone with a computer behind it really does need two VLANs. An exception without a reason will be removed by the next person who runs `audit.sh`.
 
 ### So that it is still there tomorrow
 
@@ -801,9 +933,15 @@ if __name__ == "__main__":
 | About half of all connections fail | One end spreads its connections over both cables without asking the other, which does not know of a bond | `/proc/net/bonding/bond0`: `Bonding Mode` is not `802.3ad` at one of the ends. Repair: LACP at both ends |
 | All works, but only one of the two cables is used | LACP at one end only. It notices that nobody answers, and uses one cable | In the same file, `Number of ports` is 1, or the `Partner Mac Address` is all zeros. Switch LACP on at the other end |
 | Two machines in the same VLAN can't reach each other, and both reach the router | Their ports are isolated, perhaps on purpose | `bridge -d link show dev PORT`, the word `isolated`. On an access point: client isolation |
+| Nobody complains, and a desk can still reach the network of the servers | A number too many on its port, left from an old telephone or access point | Compare every port with the plan. See "Check every socket, once a year" |
 | Large packets fail across a trunk | An old device counts the tag as part of the 1,500 bytes | `ping -M do -s 1472` |
 
 ## Check yourself
+
+<details class="check">
+<summary>A port has VLAN 10 untagged and VLAN 40 tagged. The computer there works well. Is there anything to do?</summary>
+<p>Find out who needs the 40. If a telephone stands there, nothing: write it into the plan. If nobody needs it, remove it. A computer ignores frames with a tag, so nobody would ever complain, and still everybody who sits at this desk can enter VLAN 40 with one command. No complaint doesn't mean no fault.</p>
+</details>
 
 <details class="check">
 <summary>A visitor plugs a laptop into a wall socket, and gets the address 10.0.30.57. The cameras are 10.0.30.x. What happened, and why does it matter?</summary>

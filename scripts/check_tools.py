@@ -90,11 +90,16 @@ def shape(path: pathlib.Path, tool: dict) -> list[str]:
 
 
 def cases() -> list[str]:
-    """The case files: every case has recordings, a known cause and a proof."""
-    data = yaml.safe_load((ROOT / "_data" / "netcases.yml").read_text())
+    """The two sets of case files: every case has recordings, a known cause and a proof."""
+    return case_set("netcases", "net-cases") + case_set("guardcases", "net-guard-cases")
+
+
+def case_set(name: str, folder: str) -> list[str]:
+    data = yaml.safe_load((ROOT / "_data" / f"{name}.yml").read_text())
     errors = [f"repairs: {cause!r} is not in causes" for cause in data["repairs"] if cause not in data["causes"]]
+    errors += [f"{name}, signs: {cause!r} is not in causes" for cause in data.get("signs", {}) if cause not in data["causes"]]
     for case in data["cases"]:
-        path = ROOT / "assets" / "data" / "net-cases" / f"{case['id']}.json"
+        path = ROOT / "assets" / "data" / folder / f"{case['id']}.json"
         if case["cause"] not in data["causes"]:
             errors.append(f"case {case['id']}: cause {case['cause']!r} is not in causes")
         if not path.exists():
@@ -104,6 +109,8 @@ def cases() -> list[str]:
         for command, _ in case["proof"]:
             if command not in recorded:
                 errors.append(f"case {case['id']}: the proof uses {command!r}, which was not recorded")
+        for command in {c for _, ids in data.get("groups", []) for c in ids} - set(recorded):
+            errors.append(f"case {case['id']}: the menu offers {command!r}, which was not recorded")
     return errors
 
 

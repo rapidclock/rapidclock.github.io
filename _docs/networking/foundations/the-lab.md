@@ -82,11 +82,14 @@ sudo apt install -y iproute2 nftables openssl bind9 bind9-dnsutils dnsmasq nginx
 sudo systemctl disable --now nginx named dnsmasq 2>/dev/null
 
 curl -O https://rapidclock.github.io/assets/labs/netlab.sh
+curl -O https://rapidclock.github.io/assets/labs/netguard.sh
 chmod +x netlab.sh
 sudo ./netlab.sh up
 ```
 
 The `systemctl` line stops the copies of the web and name servers that the packages start by themselves. The practice network starts its own.
+
+The second file, `netguard.sh`, holds the scenes for the pages about security. You never start it yourself. It only has to lie beside the first one.
 
 Read a script before you run it with `sudo`. By the end of the track you will understand every line of this one.
 
@@ -335,7 +338,12 @@ pair
 proxy
 cloud
 firms
+signed
+login
+...
 ```
+
+(22 more lines follow. They are the scenes about security, and they have [a table of their own](#step-10-scenes-about-security).)
 
 | Extra | What it adds | Used on | It needs |
 | --- | --- | --- | --- |
@@ -360,6 +368,45 @@ firms
 `sudo ./netlab.sh extra ospf` adds one to the running lab, and says which machines it has made. You use them like all the others: `sudo ./netlab.sh run r1 ip route`. Most extra networks have no cable to the office, `quic`, `ftp`, `share`, `mail` and `balancer` only add servers, `proxy` adds one computer and one server, and `cloud` is plugged in on the provider's side. So the office works as before, and `check` still passes. `fix` and `down` remove it.
 
 FRR is a routing program, and each router of `ospf` and `bgp` starts its own copy of it. After the installation, your computer may run one more copy for itself (`systemctl is-active frr` says so). That one has nothing to do, and the lab does not use it. `sudo systemctl disable --now frr` switches it off. The same is true for `stayrtr`, which hands out the signed list on the BGP page, for `vsftpd`, for `postfix`, for the three servers behind the shared folders (`smbd`, `nmbd` and `nfs-server`), and for `snmpd`, `softflowd`, `nfdump`, `haproxy`, `keepalived` and `squid`. Two of the packages for `watch` you may keep running: `rsyslog` collects your own computer's log lines, and `chrony` keeps its clock right, in place of `systemd-timesyncd`. (Without the two extra packages, `bgp` still works, only without the signed list.)
+
+### Step 10: Scenes about security
+
+The pages about defence need more than another cable. They need a company with guests, tills and a careless printer, or a Friday evening with too many customers. These scenes come from `netguard.sh`, and you add them in the same way:
+
+| Scene | What it adds | Used on | It needs |
+| --- | --- | --- | --- |
+| `signed` | A name server with signed zones, and a resolver in the office that checks them | [Can you trust the name?](/networking/services/trust-the-name/) | `sudo apt install bind9-utils faketime` |
+| `login` | A switch whose sockets are dead until somebody has logged in | [Who may plug in?](/networking/services/who-may-plug-in/) | `sudo apt install freeradius freeradius-utils wpasupplicant isc-dhcp-client eapoltest hostapd iw` |
+| `sensor` | A machine that hears a copy of the traffic | [A sensor on the wire](/networking/services/a-sensor-on-the-wire/) | `sudo apt install suricata jq` |
+| `crowd` | A shop that can serve 50 pages in a second, and more visitors than that | [Too many guests](/networking/machines/too-many-guests/) | Nothing more |
+| `zones` | A company with seven networks, and a router that connects them all | [Who may talk to whom](/networking/design/who-may-talk-to-whom/) | Nothing more |
+| `incident` | The same company on the morning after a bad night | [Somebody is in the network](/networking/diagnosis/somebody-is-in-the-network/) | Nothing more |
+| `suspicion` | Four mornings on which somebody says "attack" | [Case files](/networking/diagnosis/case-files/) | Nothing more |
+| `twin` | Two access points with the same name, and one of them is not ours | [Wi-Fi](/networking/link/wifi/) | `sudo apt install iw hostapd wpasupplicant` |
+| `manyhosts`, `sameaddress` | 40 hardware addresses behind one port, and one address on two ports | [Switching](/networking/link/switching/) | Nothing more |
+| `box` | A small box that says "I am the router", in IPv6 | [IPv6 in practice](/networking/ip/ipv6-in-practice/) | Nothing more |
+| `secondrouter` | A second router in the office, with the way to a warehouse | [ICMP](/networking/ip/icmp/) | Nothing more |
+| `guestrouter` | A router too many in the ring of `ospf` | [OSPF](/networking/ip/ospf/) | `sudo apt install frr` |
+| `thirdrouter` | A third router in the street of `pair` that says it is in charge | [Shapes of networks](/networking/design/topologies/) | `sudo apt install keepalived` |
+| `oldtls` | A web server that still speaks the old versions of TLS | [TLS](/networking/services/tls/), [openssl](/networking/tools/openssl/), [nmap](/networking/tools/nmap/) | Nothing more |
+| `logins` | A login log of three weeks, and the keys of three servers | [SSH](/networking/services/ssh/) | Nothing more |
+| `safelogs`, `signedtime` | Log lines that can't get lost or be read, and a time server that proves who it is | [Watching a network](/networking/services/monitoring/) | `sudo apt install rsyslog-gnutls chrony`, on top of what `watch` needs |
+| `wayout`, `oldrules` | A server that does things by itself, and one with a list of rules that has grown for years | [Firewalls](/networking/machines/firewalls/) | Nothing more |
+| `lostkey` | A VPN with four devices, one of which gets lost | [Tunnels and VPNs](/networking/machines/tunnels-and-vpns/) | `sudo apt install wireguard-tools` |
+| `badge` | A small cloud whose machines can ask for their badge | [Cloud networks](/networking/machines/cloud-networks/) | Nothing more |
+
+Many scenes can break themselves, each in several ways, and they have a test of their own. The three commands are the ones that you know, with the name of the scene behind them:
+
+```bash
+sudo ./netlab.sh extra zones
+sudo ./netlab.sh break zones      # hide one of its faults
+sudo ./netlab.sh check zones      # test the scene
+sudo ./netlab.sh reveal
+```
+
+Read the lines of these tests to the end. Some say "customers reach the shop", and others "a guest gets out to the internet, and nowhere inside". For the second kind, `NOT WORKING` means that something is *open* that should be closed. That is the difference between repairing and protecting: half of the tests ask whether the right people get in, and the other half whether the wrong ones stay out.
+
+Nothing in these scenes attacks anybody. Where a lesson needs something bad to happen, the lab breaks its own settings or sends harmless nonsense, and only inside these namespaces.
 
 ## Mistakes that bite
 

@@ -2,7 +2,7 @@
 title: "SSH"
 description: Log in to a machine far away without a password, know whether it is the right machine, and reach things through it that you cannot reach yourself.
 level: Intermediate
-time: 60 min
+time: 80 min
 prereqs:
   - /networking/services/tls/
   - /networking/transport/ports-and-udp/
@@ -456,6 +456,203 @@ laptop$ ssh -F /tmp/jump.conf desk 'echo it works'
 it works
 ```
 
+### Don't lend your key
+
+There is an older way through a bastion, and you will find it in many instructions: `ssh -A`, *agent forwarding*. The **agent** is a small program on your computer that holds your opened key, so that you type its password only once a day. Here it is, with one key in it:
+
+```text
+laptop$ eval $(ssh-agent) > /dev/null; ssh-add -q /run/netlab/ssh/id; ssh-add -l
+256 SHA256:mWqaK1hcJNJSeR/j68OIykXugGBQKgKLgsvbUxnqOEc laptop (ED25519)
+laptop$ ssh root@192.168.20.5 "ssh-add -l"
+Could not open a connection to your authentication agent.
+```
+
+`ssh-add -l` asks: "which keys can I use here?" On the laptop there is one. On `files` there is none, and this is right: `files` has no business with your key. Now with `-A`:
+
+```text
+laptop$ ssh -A root@192.168.20.5 "ssh-add -l"
+256 SHA256:mWqaK1hcJNJSeR/j68OIykXugGBQKgKLgsvbUxnqOEc laptop (ED25519)
+```
+
+The key can be used **on the file server** now. The key itself hasn't travelled. But whoever is administrator there can let your agent sign, as long as you are connected, and log in with your name on every machine that knows you. If this one machine has been taken over, all the others are open too. That is why bastions, of all machines, are attacked so eagerly.
+
+With `-J` from the last section, `files` only passes on bytes. You don't lose anything. So:
+
+- **On your side:** search your settings for `ForwardAgent yes`, above all under `Host *`, where it counts for every machine in the world. `ssh -G NAME | grep -i forwardagent` says what is really used.
+- **On the server's side:** forbid it, and test whether that works:
+
+```text
+files$ echo "AllowAgentForwarding no" >> /run/netlab/ssh/sshd_config; sshd -T -f /run/netlab/ssh/sshd_config | grep -i agentforw
+allowagentforwarding no
+$ sudo ./netlab.sh reload sshd
+laptop$ ssh -A root@192.168.20.5 "ssh-add -l"
+Could not open a connection to your authentication agent.
+```
+
+If you really need it one day, load the key with `ssh-add -c`. Then your computer asks you at every use, "somebody wants to sign with your key, yes or no?", and a question at a moment when you do nothing is an alarm.
+
+### Read a login log
+
+A machine with an SSH port on the internet writes hundreds of lines a day, and most people look at it once, are frightened, and never look again. But the log is very useful, if you read it in the right order. The lab has three weeks of one:
+
+```text
+$ sudo ./netlab.sh extra logins
+/run/netlab/logins holds three weeks of the login log of 'files' (auth.log), the lists of keys
+of three servers (keys), and what the office knows about their owners (owners.txt).
+files$ wc -l auth.log; head -n 3 auth.log
+10991 auth.log
+2026-12-07T00:00:30 files sshd[7649]: Failed password for invalid user ftp from 198.51.100.26 port 47583 ssh2
+2026-12-07T00:02:20 files sshd[32106]: Failed password for invalid user postgres from 198.51.100.110 port 32748 ssh2
+2026-12-07T00:04:10 files sshd[23544]: Failed password for invalid user git from 198.51.100.240 port 51396 ssh2
+```
+
+11,000 lines. (On your own server, you get the same lines with `journalctl -u ssh -o short-iso --since "3 weeks ago"`.) There are three stories in it. Try to find them yourself before you read on. You know all the tools: `grep`, `sort`, `uniq -c`.
+
+**The first story is the noise.** Who fails?
+
+```text
+files$ grep "Failed password" auth.log | grep -o "from [0-9.]*" | sort | uniq -c | sort -rn | head -n 4
+    183 from 198.51.100.56
+    182 from 198.51.100.26
+    181 from 198.51.100.244
+    180 from 198.51.100.140
+files$ grep "Failed password" auth.log | sed "s/.*for \(invalid user \)*//; s/ from.*//" | sort | uniq -c
+   1004 pi
+    963 test
+    963 admin
+    937 ubuntu
+    934 postgres
+    931 git
+    926 user
+    911 oracle
+    884 ftp
+    875 root
+     58 ann
+```
+
+Sixty addresses, about 450 tries a day, with names such as `admin`, `test` and `pi`. Nobody here has such a name. These are programs that try every address on the internet, day and night. They don't mean *you*. If you have [switched passwords off](#switch-passwords-off), they can try until the end of time.
+
+It would be a mistake to stop here, in either of two ways: to block all sixty by hand (tomorrow there are sixty others), or to think "it is only noise" and close the log. Look at the last line of the list. `ann`, 58 times. `ann` isn't a name that a program guesses. **Ann works here.**
+
+**So read the other side.** Not who failed, but who **came in**. This list is always short, and it is the most important command of this section:
+
+```text
+files$ grep Accepted auth.log | awk '{ print $5, $7, $9 }' | sort | uniq -c
+      3 password ann 203.0.113.77
+     15 publickey ann 192.168.10.30
+     21 publickey backup 192.168.20.7
+     30 publickey tim 192.168.10.20
+```
+
+Four lines for three weeks. Read each one and ask: do I know this person, this way and this place?
+
+- `tim` and `ann` from the office, with a key. `backup` once a night. Good.
+- `password ann 203.0.113.77`, three times. Ann has a key, so why a password? And this address isn't the office.
+
+This is the second story, and it is bad. Follow the name:
+
+```text
+files$ grep "Accepted password" auth.log
+2026-12-19T03:12:40 files sshd[35505]: Accepted password for ann from 203.0.113.77 port 46557 ssh2
+2026-12-19T03:31:05 files sshd[42827]: Accepted password for ann from 203.0.113.77 port 46937 ssh2
+2026-12-23T02:48:51 files sshd[3398]: Accepted password for ann from 203.0.113.77 port 49212 ssh2
+files$ grep "Failed.*for ann" auth.log | sed -n "1p;\$p"; grep "for ann" auth.log | grep -o "Failed.*from [0-9.]*" | sort | uniq -c
+2026-12-14T00:07:00 files sshd[58010]: Failed password for ann from 203.0.113.77 port 49911 ssh2
+2026-12-18T22:07:24 files sshd[28542]: Failed password for ann from 203.0.113.72 port 37057 ssh2
+     20 Failed password for ann from 203.0.113.71
+     22 Failed password for ann from 203.0.113.72
+     16 Failed password for ann from 203.0.113.77
+files$ grep "Failed.*for ann" auth.log | cut -c1-10 | uniq -c
+     12 2026-12-14
+     12 2026-12-15
+     12 2026-12-16
+     11 2026-12-17
+     11 2026-12-18
+```
+
+Somebody tried `ann` for five days, twelve times a day, from three addresses. At 3 o'clock on Saturday morning they had the password. They were in twice in that night, and once more on 23 December.
+
+Notice how quiet it was. A rule such as "block an address after five wrong tries in ten minutes" would never have said a word: two hours lay between two tries. Among 9,000 lines of noise, 58 don't stand out. **Only the list of the successes shows it**, and it shows it at once.
+
+What now?
+
+1. **First aid.** End the sessions of this user (`ss -tnp 'sport = :22'` and `kill`, as in ["Take a right away"](#take-a-right-away)), then lock the login: `sudo usermod -L ann` for the password, and take her key out too, until it is clear what happened.
+2. **What have they done?** Three logins are three visits. Is there a new line in `authorized_keys`, a new user, a new program that runs? The page [Somebody Is in the Network](/networking/diagnosis/somebody-is-in-the-network/) goes through this in order.
+3. **The cause.** Speak with Ann, without blame. Most likely she uses this password somewhere else too, and it was lost there. Change it everywhere.
+4. **The block.** No passwords on this machine, for anybody. And does the port have to be open to the whole world at all? Behind a [VPN](/networking/machines/tunnels-and-vpns/), 11,000 lines become a hundred, and you can read them.
+
+**The third story** hasn't even failed in the usual way:
+
+```text
+files$ grep preauth auth.log | sed "s/ port.*//; s/.*: //" | sort | uniq -c
+   1536 Connection closed by authenticating user scanner 192.168.10.40
+files$ grep preauth auth.log | head -n 3
+2026-12-12T00:00:02 files sshd[43357]: Connection closed by authenticating user scanner 192.168.10.40 …
+2026-12-12T00:15:02 files sshd[10568]: Connection closed by authenticating user scanner 192.168.10.40 …
+2026-12-12T00:30:02 files sshd[44651]: Connection closed by authenticating user scanner 192.168.10.40 …
+```
+
+An address *inside* the office, exactly every 15 minutes, day and night, since 12 December. No human being does that. The user is called `scanner`. Somebody has probably cleaned up the keys on that day, and the scanner in the corridor has not been able to deliver its files since then. This is no attack. It is a fault that nobody has reported. A fixed rhythm and an address of your own nearly always mean: a forgotten script. But find it, and don't only assume it. An [infected machine calls home](/networking/diagnosis/somebody-is-in-the-network/) in a fixed rhythm too.
+
+So here is your order for every login log: **who came in, then who fails from inside, then who fails by a name that really exists, and the rest is only noise from the internet.**
+
+### Whose keys open which machine?
+
+A password can be forgotten. A key in `authorized_keys` opens the door for ever, and nobody sees it. So once or twice a year, collect the lists of all servers in one folder, and put them beside a list of people. In the lab, this is done: `keys/files.root` is the list of the user `root` on `files`, and `owners.txt` holds a fingerprint and a person in each line. Save this as `whose-keys.sh`:
+
+```bash
+# whose-keys.sh: every key that opens a server, and its owner
+for list in keys/*; do
+  while read -r line; do
+    print=$(echo "$line" | ssh-keygen -lf - | awk '{ print $2 }')
+    limit=$(echo "$line" | grep -q 'from=' && echo "only from its address" || echo "no limit")
+    owner=$(grep -F "$print" owners.txt | cut -d' ' -f2-)
+    echo "${list#keys/} | ${owner:-NOBODY KNOWS, ${line##* }} | $limit"
+  done < "$list"
+done | column -t -s '|'
+```
+
+```text
+files$ bash whose-keys.sh
+db.root         NOBODY KNOWS, office@laptop                      no limit
+db.root         backup   the program on the NAS, 192.168.20.7    no limit
+files.backup    backup   the program on the NAS, 192.168.20.7    only from its address
+files.root      tim      works here                              no limit
+files.root      ann      works here                              no limit
+files.root      NOBODY KNOWS, root@build-2017                    no limit
+shop.root       tim      works here                              no limit
+shop.root       ben      left on 30 November                     no limit
+```
+
+Eight keys on three servers, and four of them need a conversation:
+
+- **`shop`, ben, left on 30 November.** Somebody took him out on `files`, and forgot `shop`. This is what happens with every list that is kept by hand.
+- **`files`, `root@build-2017`.** Nobody knows this machine any more. The key still works, wherever it is.
+- **`db`, `office@laptop`.** A key for "the office", which several people share. If one of them leaves, you can't take away only their right, and the log can't tell you who it was.
+- **`db`, backup, no limit.** The same program has a limit on `files`, and none here. If the NAS is stolen, its key opens a complete shell on the database.
+
+This is what the limit looks like:
+
+```text
+files$ cut -c1-150 keys/files.backup
+restrict,from="192.168.20.7",command="/usr/local/bin/backup-only" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPQX2Gr9 …
+```
+
+`restrict` forbids everything special (terminal, tunnels, agent). `from=` accepts the key only from this address. `command=` starts one program, whatever the visitor asks for. Every key that belongs to a *program* and not to a person should have these three.
+
+**What to be careful with.** Before you delete a key that nobody knows, find out whether it is used. The log writes the fingerprint of every login:
+
+```text
+files$ grep -o "SHA256.*" auth.log | sort | uniq -c
+     30 SHA256:akSH4xGmKg1h+JzgQ+z2z9HPe31pSr5nN2Hnl3+b0iY
+     21 SHA256:fe//Dh8g86RRq4wJ4ZXo9sLrqAlQ2NF40YAcTnAd60Y
+     15 SHA256:s0k1IJ6wtI3S0lMArJ2hs62H0l591jp5Q3BdoIxlpbI
+```
+
+Three keys were used in the last three weeks: tim's, the backup's and ann's. `build-2017` isn't among them. So delete it on `files`, keep a copy of the line for a month, and tell your colleagues. If a key is only used once a year, for the yearly accounts, this is how you get it back.
+
+With more than a handful of machines, nobody can keep these lists by hand. Then SSH has something better, *certificates*: one authority signs the key of a person for a day, and all servers believe the authority. No lists, and whoever leaves is out tomorrow by themselves.
+
 ### Show something on your computer
 
 You have a new page on the laptop, on port 3000, and want to show it. With `-R` the *server* listens:
@@ -860,6 +1057,16 @@ if __name__ == "__main__":
 For "Permission denied", the server knows more than it tells you. It writes the reason into its own log (`journalctl -u ssh`).
 
 ## Check yourself
+
+<details class="check">
+<summary>A server blocks every address after five wrong passwords in ten minutes. Why is this not enough, and what do you look at in addition?</summary>
+<p>Somebody with patience tries once an hour, from several addresses, and never reaches five. Such a rule takes away the noise, not the danger. Look at the logins that <em>succeeded</em>: who, with a key or a password, and from where. And without passwords there is nothing to guess.</p>
+</details>
+
+<details class="check">
+<summary>You delete Ben's key from <code>authorized_keys</code> on all servers on his last day. Name two ways in which he could still be inside.</summary>
+<p>A session or a tunnel that is already open stays open until you end it (<code>ss -tnp 'sport = :22'</code>). And he may know a shared key, such as <code>office@laptop</code>, or a password. So look for shared keys first, and change them on the same day.</p>
+</details>
 
 <details class="check">
 <summary>The database listens on 127.0.0.1:5432 of the server db1. From your computer you can only reach bastion, and from there db1. Which command do you need?</summary>

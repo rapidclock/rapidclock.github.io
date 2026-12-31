@@ -4,7 +4,7 @@ description: Which machines are here, and what do they offer? Learn to take stoc
 kind: tool
 tool: nmap
 level: Intermediate
-time: 30 min
+time: 35 min
 prereqs:
   - /networking/tools/netcat/
   - /networking/transport/tcp-connections/
@@ -161,16 +161,70 @@ Do it from **several** places: from the internet, from the guest Wi-Fi, from the
 
 ### Level 6: Compare, instead of read
 
-A single scan is a photograph. It becomes really useful when you take one every night:
+A single scan is a photograph. It becomes really useful when you take one every month, or every night, and look only at the difference. The program for that is `ndiff` (on Ubuntu a package of its own, `sudo apt install ndiff`). In November, you scan the two networks of the office, and keep the result in a file:
 
 ```text
-sudo nmap -n -oX today.xml 192.168.10.0/24
-ndiff yesterday.xml today.xml
+laptop$ nmap -n -T4 -p 1-1000,3389,5432,8080 -oX november.xml 192.168.10.0/24 192.168.20.0/24 > /dev/null; ls
+november.xml
 ```
 
-`ndiff` (on Ubuntu a package of its own, `sudo apt install ndiff`) prints only what has changed: a new machine, a new open port. On most days it prints nothing. On the day on which somebody has connected a wireless router of his own, it prints a line.
+In December, you do exactly the same again, with the same options. Otherwise you compare two different questions.
 
-And there are about 600 small programs for special questions. For networks, these are the useful ones: `ssl-enum-ciphers` (which TLS versions does this server accept?), `ssl-cert` (when does the certificate expire?), and `broadcast-dhcp-discover` (which DHCP servers answer? If there are two, you have [found your problem](/networking/services/dhcp/)). You start one with `--script NAME`. Read first what it does. Some of them attack.
+```text
+laptop$ nmap -n -T4 -p 1-1000,3389,5432,8080 -oX december.xml 192.168.10.0/24 192.168.20.0/24 > /dev/null; ndiff november.xml december.xml
+-Nmap 7.94SVN scan initiated Tue Dec 29 05:53:12 2026 as: nmap -n -T4 -p 1-1000,3389,5432,8080 -oX nov …
++Nmap 7.94SVN scan initiated Tue Dec 29 05:53:24 2026 as: nmap -n -T4 -p 1-1000,3389,5432,8080 -oX dec …
+
++192.168.10.40, 02:00:00:00:10:40:
++Host is up.
++Not shown: 1002 closed ports
++PORT     STATE SERVICE    VERSION
++8080/tcp open  http-proxy
+
+ 192.168.20.5:
+-Not shown: 1002 closed ports
++Not shown: 1001 closed ports
+ PORT     STATE SERVICE       VERSION
++3389/tcp open  ms-wbt-server
+```
+
+It reads like a list of changes in a program: `-` was there before, `+` is new. (The first two lines are only the date.) Everything that hasn't changed is left out. Two things are new:
+
+- **A machine**, 192.168.10.40, with an open port 8080. Who is it? Its hardware address and [the switch](/networking/link/switching/) lead you to a socket and a desk.
+- **A port** on a machine that you know well: 3389 on `files`, remote desktop. It has no business there. So `ss -tlnp` on `files` tells you the program, and the person who looks after `files` tells you the reason.
+
+For each line, somebody should be able to say: "That was me, because ...". If nobody can, it is a finding. **And after the repair, compare again.** The same line with a minus is your proof:
+
+```text
+laptop$ nmap -n -T4 -p 1-1000,3389,5432,8080 -oX now.xml 192.168.20.0/24 > /dev/null; ndiff december.xml now.xml | grep -A 12 "192.168.20.5"
+ 192.168.20.5:
+-Not shown: 1001 closed ports
++Not shown: 1002 closed ports
+ PORT     STATE SERVICE       VERSION
+-3389/tcp open  ms-wbt-server
+```
+
+Three habits make this work. Keep the scan of the day on which everything was explained, and compare with *that* one, not with yesterday's. Otherwise you see a new door for one day only. Scan from the same place each time. And tell your colleagues beforehand, because a scan looks like an attack in every [sensor](/networking/services/a-sensor-on-the-wire/).
+
+### Level 7: Which old versions do my servers speak?
+
+nmap also has about 600 small programs for special questions. For networks, these are the useful ones: `ssl-enum-ciphers` (which TLS versions does this server accept?), `ssl-cert` (when does the certificate expire?), and `broadcast-dhcp-discover` (which DHCP servers answer? If there are two, you have [found your problem](/networking/services/dhcp/)). You start one with `--script NAME`. Read first what it does. Some of them attack.
+
+The first one deserves a closer look, because it answers in one go what costs four commands with [openssl](/networking/tools/openssl/#level-6-one-version-at-a-time). `grep` keeps the important lines. (The server is the one from `sudo ./netlab.sh extra oldtls`.)
+
+```text
+laptop$ nmap -Pn -p 443 --script ssl-enum-ciphers www.harbor.example | grep -E "report for|TLSv|least"
+Nmap scan report for www.harbor.example (192.0.2.80)
+|   TLSv1.0:
+|   TLSv1.1:
+|   TLSv1.2:
+|   TLSv1.3:
+|_  least strength: A
+```
+
+TLS 1.0 and 1.1 are open, so there is something to do. And be careful with the last line. "Least strength: A" sounds like a good school mark, and many people stop reading there. But this mark is only for the **ciphers**. nmap doesn't judge the *versions*. That is your job.
+
+With a file of all your servers, one name in each line, this becomes a list for the whole company: `nmap -iL our-servers.txt -p 443,465,993,8443 --script ssl-enum-ciphers -oN tls-2026-12.txt`. The mail servers belong in it, too. They are forgotten most often.
 
 ## Reading the answer
 
@@ -211,6 +265,11 @@ And there are about 600 small programs for special questions. For networks, thes
 </details>
 
 ## Check yourself
+
+<details class="check">
+<summary>Your nightly comparison shows <code>+3389/tcp open</code> on a server on Monday. On Tuesday it shows nothing. A colleague says: "Good, it is gone." Is it?</summary>
+<p>Not necessarily. If you compare each night with the night before, a port that has <em>stayed</em> open is no difference any more. Compare with the last scan in which every line was explained.</p>
+</details>
 
 <details class="check">
 <summary>From the internet, port 22 of your server is <code>filtered</code>. From the office it is <code>open</code>. From the server room it is <code>closed</code>. Which of the three is strange?</summary>

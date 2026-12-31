@@ -4,7 +4,7 @@ description: The browser says "server not found". Dig shows the whole answer of 
 kind: tool
 tool: dig
 level: Beginner
-time: 50 min
+time: 55 min
 prereqs:
   - /networking/services/dns/
 next:
@@ -51,7 +51,7 @@ web.harbor.example.     [[300]] IN      [[A]]   [[192.0.2.80]]
 {% endcapture %}
 {% capture notes %}
 
-1. **The verdict. Read this first.** `NOERROR` means the server reported no error. Check the answer type and authority section too. `NXDOMAIN`: it does not. `SERVFAIL`: the server tried and failed. `REFUSED`: it does not want to answer you.
+1. **The verdict. Read this first.** `NOERROR`: the name exists. (Whether it has what you asked for is another matter: see 3.) `NXDOMAIN`: it does not exist. `SERVFAIL`: the server tried and failed. `REFUSED`: it does not want to answer you.
 2. Little notes. `qr`: this is an answer. `rd`: I asked you to do the work for me. `ra`: you are willing to. The important one is missing here: `aa` would mean that this server is the home of the name, and not just repeating what it has heard.
 3. How many lines the answer has. **`NOERROR` with `ANSWER: 0` means: the name exists, but it has no record of this kind.**
 4. The largest answer that this server likes to send over UDP. If an answer is larger, it is asked for again over TCP.
@@ -124,7 +124,7 @@ laptop$ dig nosuch.harbor.example
 harbor.example.		60	IN	SOA	ns1.harbor.example. hostmaster.harbor.example. 2026120101 3600 900 604800 60
 ```
 
-Somebody who knows has said: there is no such name. Look for a typing mistake, or for a record that was never made. The `SOA` line at the end says who is responsible, and this fresh negative answer can be cached for 60 seconds (see Level 8). If you create the record now, people who have just asked will not see it for another minute.
+Somebody who knows has said: there is no such name. Look for a typing mistake, or for a record that was never made. The `SOA` line at the end says who is responsible, and the last number in it, 60, says how long this "no" will be remembered ([level 8](#level-8-how-long-is-a-no-remembered) looks closer). If you create the record now, people who have just asked will not see it for another minute.
 
 **The name exists, but not in this way.** The verdict is `NOERROR`, and the answer is empty:
 
@@ -187,7 +187,7 @@ laptop$ dig +cd two.harbor.example | grep status
 ;; ->>HEADER<<- opcode: QUERY, status: SERVFAIL, id: 2367
 ```
 
-`+cd` asks the resolver to disable checking for this query. Success would point towards a validation problem. Here the failure persists. Check whether the upstream servers answer. Then walk the way yourself. Level 5 shows how, and here is its last part:
+`+cd` means "don't check the signature". If it worked now, the domain's signature (DNSSEC) would be wrong, and [Can you trust the name?](/networking/services/trust-the-name/) shows how to go on. It still fails, so somebody further up does not answer. Then walk the way yourself. Level 5 shows how, and here is its last part:
 
 ```text
 laptop$ dig +trace +nodnssec three.harbor.example
@@ -216,10 +216,10 @@ This is what makes `dig` a tool for finding faults, and not just for looking thi
 ```text
 dig web.harbor.example                    what my machine believes
 dig @192.0.2.103 web.harbor.example       what the domain's own server says
-dig @192.0.2.53 web.harbor.example        what the lab resolver says
+dig @192.0.2.53 web.harbor.example        what another resolver says (outside the lab: @9.9.9.9)
 ```
 
-Now compare. If the domain's own server gives the new address, and yours the old one, a stored copy is one explanation. Check for other authoritative servers and different network views too. Look at the number of seconds: that is how long you have to wait. If the domain's own server still gives the old one, nobody has made the change, or it was made in the wrong place.
+Now compare. If the domain's own server gives the new address, and yours the old one, then the change has been made correctly and yours has a stored copy. Look at the number of seconds: that is how long you have to wait. (If the old address comes back again and again, the domain has several servers and one of them has not got the change. Ask each.) If the domain's own server still gives the old one, nobody has made the change, or it was made in the wrong place.
 
 **These three questions solve most "I see the old site" cases in a minute.** How do you find the domain's own server? `dig NS harbor.example`.
 
@@ -295,7 +295,7 @@ laptop$ getent ahosts web.harbor.example
 192.0.2.80      RAW
 ```
 
-The order is a clue. Applications may race addresses or use their own resolver. `resolvectl query NAME` shows it too, where systemd-resolved is running.
+The order is important: this is the order in which most programs try the addresses. (Browsers try two almost at once, and some bring a resolver of their own.) `resolvectl query NAME` shows it too, where systemd-resolved is running.
 
 </div>
 <div class="tab-panel" data-lang="macos" markdown="1">
@@ -305,85 +305,213 @@ dscacheutil -q host -a name web.harbor.example
 scutil --dns
 ```
 
-The first queries the system. See [dscacheutil](/networking/tools/dscacheutil/) for a lookup exercise and guidance on stale answers. The second shows all the name servers that macOS knows. There can be several, for different domains, because a VPN often brings its own.
+The first asks in the way that programs ask, and has [a page of its own](/networking/tools/dscacheutil/). The second shows all the name servers that macOS knows. There can be several, for different domains, because a VPN often brings its own.
 
 </div>
 </div>
 
 If `dig` and this command disagree, look into `/etc/hosts` first. It is embarrassing how often there is a line from last year in it.
 
-### Level 7: Follow every link in a change
+### Level 7: Follow every arrow
 
-A colleague has moved `www`. Which record should have changed? Run these on the [Harbor laptop](/networking/foundations/the-lab/) with the network healthy. The final dot makes the name absolute. `192.0.2.103` holds the zone, while `192.0.2.53` looks answers up for clients.
+"We have moved the web server. I have changed the record." Which one? A name often leads over several arrows to its goal, and there are more arrows than most people think. Ask the domain's own server, and let it answer only from what it knows itself (`+norecurse`):
 
-```bash
-dig @192.0.2.103 www.harbor.example. A +norecurse
-dig @192.0.2.103 www.harbor.example. AAAA +norecurse
-dig @192.0.2.53 www.harbor.example. A +noall +comments +answer +stats
-dig @192.0.2.103 harbor.example. SOA +norecurse +multiline
+```text
+laptop$ dig @192.0.2.103 www.harbor.example. A +norecurse +noall +comments +answer
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 45254
+;; flags: qr aa; QUERY: 1, ANSWER: 2, AUTHORITY: 1, ADDITIONAL: 2
+;; ANSWER SECTION:
+www.harbor.example.	300	IN	CNAME	web.harbor.example.
+web.harbor.example.	300	IN	A	192.0.2.80
+
+laptop$ dig @192.0.2.103 www.harbor.example. AAAA +norecurse +noall +answer
+www.harbor.example.	300	IN	CNAME	web.harbor.example.
+web.harbor.example.	300	IN	AAAA	2001:db8:80::80
 ```
 
-1. Check the `SERVER` line. Then find `aa` in the first reply. It means the responding server claims authority for the question. `+norecurse` asks it to use what it already knows. Simply sending that switch cannot make a caching server authoritative.
-2. Draw an arrow from `www` through its CNAME, an alias, to `web`. Follow the A record to `192.0.2.80` and the AAAA to `2001:db8:80::80`. Changing the A leaves IPv6 clients on the previous destination. Changing `web` affects clients using that name directly too. Give each arrow its own expiry time.
-3. Compare the recursive answer. Match the owner, type and value of each record before comparing its remaining lifetime. `rd` asks for recursion and `ra` advertises that it is available. Neither flag tells you how recently the server contacted the authority.
-4. In the SOA, find the serial, the zone's revision number. For a zone with several authoritative servers, compare that number **and the actual records** on each approved server. Different revisions during a rollout can explain alternating answers. Equal revisions with different data call for checking which copy or network view was published.
+(In the first output, a few lines are left out.) First, the note `aa` is there: this is the home of the name, not a copy. Then draw it on paper:
 
-If only VPN users differ, record the resolver chosen for this suffix, the tunnel state and the application's result from Level 6. A company can deliberately serve different answers inside and outside. Keep private names inside the approved resolver set. Compare a known working name from the same zone too.
-
-### Level 8: Put a time on a missing name
-
-```bash
-dig @192.0.2.53 nosuch.harbor.example. A +noall +comments +authority
-dig @192.0.2.53 web.harbor.example. TXT +noall +comments +answer +authority
-dig @192.0.2.53 web.harbor.example. A +noall +comments +answer
+```text
+www  --CNAME-->  web  --A----->  192.0.2.80
+                 web  --AAAA-->  2001:db8:80::80
 ```
 
-Read the first two verdicts against the recordings in Level 2. Both lack the data you asked for. `NXDOMAIN` says the name is absent. `NOERROR` with no answer and the zone's SOA here is a negative answer for that type, often called **NODATA**. The third query proves the distinction. An empty Answer with NS records pointing to another zone instead can be a referral. `+short` hides exactly the clues you need.
+Now you can answer questions *before* you change something. Change only the `A` line, and everybody with IPv6 goes on visiting the old server. Change `web`, and `www` moves too, whether you want it or not. And each arrow has its own time to live: for up to 300 seconds, somebody may have the old end of one arrow and the new end of another.
 
-Repeat the first command five seconds later. Look at the TTL **before** `IN SOA` and the last number **inside** the SOA. The initial negative lifetime uses the smaller of the SOA record's TTL and its MINIMUM field. Harbor sets 300 and 60 respectively. A cached denial can show 42 seconds left while the final field still says 60. Resolver limits, refreshes and a switch of servers can change that countdown.
+**The final dot** in `www.harbor.example.` says: this is the whole name. Without it, some programs try to add the domain of your company at the end.
 
-<details class="solution" markdown="1">
-<summary>At 10:00:00 a resolver stores a fresh denial. At 10:00:20 the operator creates the record with a TTL of 5. When should you test again?</summary>
+Has the change arrived at the domain's servers? Every zone has a serial number, and it must become larger with each change:
 
-Check the authority immediately for the new value. Allow about 40 more seconds for this resolver's old denial, then ask it again around 10:01:00. The five seconds apply to the next **positive** copy. Rechecking a different resolver cannot tell you when this one will refresh. If it still fails, save the new status, SOA and server address before trying to clear anything.
+```text
+laptop$ dig @192.0.2.103 harbor.example. SOA +norecurse +noall +answer +multiline
+harbor.example.		300 IN SOA ns1.harbor.example. hostmaster.harbor.example. (
+				2026120101 ; serial
+				3600       ; refresh (1 hour)
+				900        ; retry (15 minutes)
+				604800     ; expire (1 week)
+				60         ; minimum (1 minute)
+				)
+```
 
+A real domain has two or more servers (`dig NS harbor.example`). Ask *each* of them for the serial. If they differ, one of them still has the old zone, and your users get the old and the new address by turns. A small loop asks all of them, one after the other:
+
+```text
+laptop$ for s in $(dig +short NS harbor.example); do echo "$s $(dig +short +norecurse SOA harbor.example @$s)"; done
+ns1.harbor.example. ns1.harbor.example. hostmaster.harbor.example. 2026120101 3600 900 604800 60
+```
+
+(The lab has only one server for this domain. With yours, you see two or more lines, and the first number after `hostmaster` must be the same in each. There is also `dig +nssearch`, which is made for this, but some versions of `dig` fail with it.)
+
+<details class="check">
+<summary>Only the colleagues with the VPN see the old address. All servers of the domain have the new serial. Where do you look?</summary>
+<p>A VPN often brings a name server of its own, and it is allowed to give other answers inside than outside. So ask <em>that</em> server, from a machine with the VPN. Look at the line <code>SERVER</code> at the end of the answer: it says who has really spoken. Then somebody has to change the name in the company's own zone as well.</p>
 </details>
 
-### Level 9: Separate size, transport and validation
+### Level 8: How long is a "no" remembered?
 
-Ordinary DNS usually begins with a datagram. An extension called EDNS lets the client advertise how large a UDP reply it can accept. A server that cannot fit its reply can set `tc` for truncated. Dig normally tries again over TCP, which can hide the first result.
+You have opened a page too early, before the record existed. Now it exists, and you still see "server not found". Why, and for how long? The same question twice, a few seconds apart:
 
-```bash
-dig @192.0.2.53 www.harbor.example. A +bufsize=1232 +ignore +time=2 +tries=1
-dig @192.0.2.53 www.harbor.example. A +tcp +time=2 +tries=1
-dig @192.0.2.53 www.harbor.example. A +noedns +time=2 +tries=1
+```text
+laptop$ dig @192.0.2.53 nosuch.harbor.example. A +noall +comments +authority
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 18726
+;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 1, ADDITIONAL: 1
+;; AUTHORITY SECTION:
+harbor.example.		60	IN	SOA	ns1.harbor.example. hostmaster.harbor.example. 2026120101 3600 900 604800 60
+
+laptop$ dig @192.0.2.53 nosuch.harbor.example. A +noall +comments +authority
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 11468
+;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 1, ADDITIONAL: 1
+;; AUTHORITY SECTION:
+harbor.example.		53	IN	SOA	ns1.harbor.example. hostmaster.harbor.example. 2026120101 3600 900 604800 60
 ```
 
-Harbor's small reply should fit. `1232` leaves room for a basic IPv6 header and UDP inside 1280 bytes. It cannot guarantee delivery. `+ignore` keeps a truncated UDP answer visible. Use this decision table when a larger **approved** query fails.
+There are two numbers 60 in the first answer, and only one of them moves. The one *in front* of `IN SOA` is the clock: 53 seconds to go. The one at the end is a rule of the domain. **The resolver has written down "there is no such name", and it repeats that until the clock is at 0**, even if the record was made a second later. Nothing is broken. You can wait. Or whoever *runs* this resolver lets it forget the name, on the resolver itself: `rndc flushname nosuch.harbor.example` (with BIND). For a resolver that isn't yours, such as the one of your provider, there is only waiting. So make the record first, and open the page afterwards.
 
-| Observation | Next comparison |
-| --- | --- |
-| UDP has `tc`, TCP succeeds | Repeat normally and check that fallback completes |
-| UDP has `tc`, TCP times out | Check TCP port 53 policy, listener and return route between these endpoints |
-| UDP times out, TCP succeeds | Compare a small UDP question and both ends' packet records. A timeout alone gives no size or cause |
-| Only `+noedns` succeeds | Check resolver and middlebox support. Removing EDNS changes several things, including support for requesting DNSSEC data |
+The other "no" looks different, and most people overlook it:
 
-DNSSEC lets a validator check signed data against a chain of trust. Compare `dig @192.0.2.53 web.harbor.example. A +dnssec` with the ordinary query. The lab zone is unsigned. Asking for signatures sets the DO bit in an EDNS request. It cannot add signatures to an unsigned zone or make dig validate the answer.
-
-For a signed service, `ad` is the resolver's claim that it authenticated the data. Rely on it only with a trusted validator and protected path to it. Absence can also mean unsigned data or a resolver that does no validation. When normal queries give `SERVFAIL` but `+cd` returns data, investigate the validator's clock, signature dates, parent DS record and child DNSKEY publication. Keep validation enabled for users. Compare the resolver's diagnostic log with the change time. See [how TLS checks a server](/networking/services/tls/) for what the browser still needs to verify.
-
-### Level 10: Audit the records that are easy to forget
-
-```bash
-dig @192.0.2.103 harbor.example. MX +norecurse
-dig @192.0.2.103 mail.harbor.example. A +norecurse
-dig @192.0.2.103 harbor.example. TXT +norecurse
-dig @192.0.2.103 harbor.example. CAA +norecurse
+```text
+laptop$ dig @192.0.2.53 web.harbor.example. TXT +noall +comments +answer +authority
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 15472
+;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 1, ADDITIONAL: 1
+;; AUTHORITY SECTION:
+harbor.example.		60	IN	SOA	ns1.harbor.example. hostmaster.harbor.example. 2026120101 3600 900 604800 60
 ```
 
-Find the mail destination with preference 10. Lower numbers are preferred. Follow its name to the address. Now read the TXT policy `v=spf1 mx -all`. A receiver checking this domain's envelope sender can accept addresses of its mail exchangers under this rule. Other sources fail SPF. Moving the mail host can therefore change **outbound** authorization too. SPF alone says little about the visible From header.
+`NOERROR`, but `ANSWER: 0`. The name `web` exists. It just has no text. This is remembered in the same way. And now see what the short form makes of these two:
 
-Find the `issue` entry naming `ca.example`. CAA limits which authorities may issue certificates under the applicable policy. It does not revoke existing certificates. Before a change, record the approved senders and issuer. Afterwards compare the published values, test delivery with an approved mailbox and verify the certificate actually served. Escalate an unexplained change with the resolver, UTC time, serial and previous values intact.
+```text
+laptop$ dig @192.0.2.53 nosuch.harbor.example. A +short
+laptop$ dig @192.0.2.53 web.harbor.example. TXT +short
+```
+
+Nothing, twice. **`+short` is for reading an answer. When there is none, take it away again**, because then the interesting part is everything else.
+
+<details class="check">
+<summary>At 10:00:00 the resolver has noted a "no" for 60 seconds. At 10:00:20 you make the record, with a time to live of 5 seconds. When does it make sense to try again?</summary>
+<p>At once, but at the domain's own server: is the record there, and is it right? Your resolver will say "no" until 10:01:00. The 5 seconds do not help here. They are about the <em>new</em> record, and nobody has fetched that yet. If it still fails at 10:01:10, it is not the memory.</p>
+<p>And the lesson for next time: first make the record, then tell people about the name.</p>
+</details>
+
+### Level 9: An answer that is too large
+
+DNS sends its question in a single UDP packet, and the answer comes in a single one, too. What if it doesn't fit? Then the server sends an empty answer with a note, and the client has to ask again over TCP. Nobody notices this, until somebody closes TCP port 53 "because DNS is UDP".
+
+Let's build it. Over the years, a domain collects lines of text: every service wants one, as a proof that the domain is yours. We give Harbor twenty of them:
+
+```text
+dns$ for i in $(seq 20); do echo "@  IN TXT \"service$i-verification=$(echo $i | sha256sum | cut -c1-48)\""; done >> /run/netlab/named/harbor.zone; tail -n 2 /run/netlab/named/harbor.zone
+@  IN TXT "service19-verification=a9742eb8ee320e006666aef25ae9aeed948247f3125c9caf"
+@  IN TXT "service20-verification=5378796307535df3ec8d8b15a2e2dc5641419c3d3060cfe3"
+$ sudo ./netlab.sh restart named
+```
+
+Now ask for the text, and with `+ignore` tell dig not to try again:
+
+```text
+laptop$ dig @192.0.2.53 harbor.example. TXT +ignore +noall +comments +answer
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 49149
+;; flags: qr tc rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 1
+```
+
+There it is: `tc`, "truncated", cut off. And `ANSWER: 0`. If you overlook the `tc`, you believe that there is no text. Without `+ignore`, dig does it right:
+
+```text
+laptop$ dig @192.0.2.53 harbor.example. TXT +noall +comments +stats
+;; Truncated, retrying in TCP mode.
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 21114
+;; flags: qr rd ra; QUERY: 1, ANSWER: 21, AUTHORITY: 0, ADDITIONAL: 1
+;; Query time: 32 msec
+;; SERVER: 192.0.2.53#53(192.0.2.53) (TCP)
+;; WHEN: Tue Dec 29 09:13:56 UTC 2026
+;; MSG SIZE  rcvd: 1769
+```
+
+1,769 bytes, over TCP. This server sends at most 1,232 over UDP (`udp: 1232` in the complete answer), so that no packet has to be [cut on the way](/networking/ip/the-ip-packet/).
+
+And now an eager colleague closes TCP port 53 in the firewall. Before you read on: what works now, and what does not?
+
+```text
+$ sudo ./netlab.sh run gw nft insert rule inet filter forward tcp dport 53 drop
+laptop$ dig @192.0.2.53 web.harbor.example. +short
+192.0.2.80
+
+laptop$ dig @192.0.2.53 harbor.example. TXT +short +time=2 +tries=1
+;; Connection to 192.0.2.53#53(192.0.2.53) for harbor.example. failed: timed out.
+;; no servers could be reached
+```
+
+The web site works. Every small question works. Only the text is gone. And who reads the text of a domain? Mail servers: the rule for who may send mail is in there. So the first complaint is not "DNS is broken". It is about mail, and *which* complaint depends on whose door is closed:
+
+- **On the way out of our office**, as here: our own mail server can no longer read the long texts of *others*. It can't check who may send in their name, so **mails to us** are refused or marked as suspicious.
+- **In front of our own name server**: now nobody in the world can read *our* text, and it is **our mails** that are refused, everywhere.
+
+Three questions find it:
+
+| Question | Healthy | Here |
+| --- | --- | --- |
+| `dig SMALL-NAME` | An answer | An answer |
+| `dig +tcp SMALL-NAME` | The same answer | `timed out`: **TCP 53 is closed** |
+| `dig +ignore LARGE-NAME` | `tc` | `tc`, so UDP works and says "ask again" |
+
+If the second question works, and large answers over UDP disappear without any `tc`, then the pieces of a packet get lost on the way. Try `+bufsize=1232`, and then have the large value in the resolver's settings made smaller.
+
+The repair is a rule that allows *both* to port 53. The proof is the text again, with all of its 21 lines, and not just "the web site works". (In the lab: `sudo ./netlab.sh fix`.)
+
+With [DNSSEC](/networking/services/trust-the-name/), answers become larger, because the signatures come along (`+dnssec` shows them). Then this fault hits many more names.
+
+### Level 10: The records that nobody thinks of
+
+You move a server to a new address. You change the `A` and the `AAAA`, the site is there, and you go home. What else has pointed to this machine? Ask for the whole family:
+
+```text
+laptop$ dig @192.0.2.103 harbor.example. MX +norecurse +noall +answer +additional
+harbor.example.		300	IN	MX	10 mail.harbor.example.
+mail.harbor.example.	300	IN	A	192.0.2.80
+ns1.harbor.example.	300	IN	A	192.0.2.103
+
+laptop$ dig @192.0.2.103 harbor.example. TXT +norecurse +noall +answer
+harbor.example.		300	IN	TXT	"v=spf1 mx -all"
+
+laptop$ dig @192.0.2.103 harbor.example. CAA +norecurse +noall +answer
+harbor.example.		300	IN	CAA	0 issue "ca.example"
+```
+
+- **`MX`: where does our mail arrive?** At `mail`, and `mail` has an address of its own, 192.0.2.80. That is the machine you have just moved. Nobody changed this line. The number 10 is a rank: with several lines, the smallest is tried first.
+- **`TXT` with `v=spf1`: who may send mail in our name?** `mx` means "the machines from the MX line", and `-all` means "nobody else". So if the server moves and the `MX` line does not, then our own mails come from an address that is not allowed, and [others refuse them](/networking/services/email/).
+- **`CAA`: who may make certificates for us?** Only `ca.example`. If the new server gets its certificate from another authority, that one must refuse. This will hit you in three months, at the next renewal.
+
+And then the other direction. When you switch a server *off*, look for the arrows that still point to it. An alias to a cloud service that you have cancelled is not only untidy. Somebody else can rent the same name there and then speak in your name. [Can you trust the name?](/networking/services/trust-the-name/) has the whole story.
+
+**So write the family down before a move.** One line for each name and type, and the same list again afterwards:
+
+```bash
+for q in "harbor.example. MX" "harbor.example. TXT" "harbor.example. CAA" "mail.harbor.example. A" "www.harbor.example. A" "www.harbor.example. AAAA"; do
+  dig @192.0.2.103 $q +norecurse +noall +answer
+done | sort > before.txt
+```
+
+With `diff before.txt after.txt` you see exactly what has changed, and also what has *not* changed and should have.
 
 ## Reading the answer
 
@@ -392,7 +520,8 @@ Find the `issue` entry naming `ca.example`. CAA limits which authorities may iss
 | `NOERROR` and an answer | The name works | Is it the right address? Then look at the [connection](/networking/tools/curl/) |
 | `NOERROR`, `ANSWER: 0` | The name exists, without this kind of record | Ask for another type. Has somebody forgotten `AAAA`? |
 | `NXDOMAIN` | There is no such name | Typing mistake, missing record, domain expired |
-| `SERVFAIL` | The server could not find out | `+cd`: does it work now? Investigate validation if so. Also check the authority |
+| `SERVFAIL` | The server could not find out | `+cd`: does it work now? Then it is [DNSSEC](/networking/services/trust-the-name/). Otherwise ask the domain's own server |
+| `tc` in the flags, or "retrying in TCP mode" | The answer was too large for UDP | Nothing, if the second try works. Otherwise TCP port 53 ([level 9](#level-9-an-answer-that-is-too-large)) |
 | `REFUSED` | This server does not work for you | You are asking the wrong one |
 | `timed out` | No way to the server | [nc -zv SERVER 53](/networking/tools/netcat/), firewall, `SERVER` address |
 | `connection refused` | No name server on that machine | Is the service running? |
@@ -430,12 +559,17 @@ Find the `issue` entry naming `ca.example`. CAA limits which authorities may iss
 
 <details class="check">
 <summary>You get <code>NOERROR</code>, <code>ANSWER: 0</code> for <code>dig AAAA shop.example</code>. A customer who has only IPv6 cannot open the shop. What is missing?</summary>
-<p>An AAAA record. Check the authority section for a negative answer, then ask for A separately to see whether IPv4 works. For this customer there is no address that they can use, unless their provider translates.</p>
+<p>An AAAA record. The name exists, so A works for everybody with IPv4. For this customer there is no address that they can use, unless their provider translates.</p>
 </details>
 
 <details class="check">
 <summary>Your server says 192.0.2.80 with 12 seconds left. The domain's own server says 192.0.2.90. What will you see in half a minute, and why?</summary>
-<p>Expect 192.0.2.90 once the copy expires if the resolver can refresh and the authorities agree. Check the actual answer and TTL.</p>
+<p>The new address, 192.0.2.90. In 12 seconds the stored copy runs out, and the next question goes to the domain's own server.</p>
+</details>
+
+<details class="check">
+<summary>After a move, the web site works for everybody. Two days later: "customers don't get our invoices any more." <code>dig harbor.example. TXT</code> says <code>v=spf1 mx -all</code>. How do these two fit together?</summary>
+<p>The invoices are sent by the server that has moved. The rule allows only the machines behind the <code>MX</code> line, and that one still leads to the old address. So for the mail servers of the customers, the new machine is a stranger who uses your name, and <code>-all</code> asks them to refuse it. Correct the address of <code>mail</code>, wait until the old copy has run out, and send one invoice to yourself at another provider. Then look for <code>spf=pass</code> in its headers. That is the proof.</p>
 </details>
 
 <details class="check">

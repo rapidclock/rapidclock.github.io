@@ -659,8 +659,12 @@ def main() -> int:
             errors.append(f"{path.relative_to(ROOT)} is not listed in _data/navigation.yml")
 
     # A page of the site must not lead to a track that is left out of it.
-    listed = re.search(r"^hidden_tracks:\n((?:  - .*\n)*)", (ROOT / "_config.yml").read_text(), re.M)
+    config = (ROOT / "_config.yml").read_text()
+    listed = re.search(r"^hidden_tracks:\n((?:  - .*\n)*)", config, re.M)
     hidden = tuple(f"/{name}/" for name in re.findall(r"- (\S+)", listed.group(1))) if listed else ()
+    for root in hidden:
+        if f"\n  - _docs{root.rstrip('/')}\n" not in config:
+            errors.append(f"_config.yml hides {root} from the menus, but does not list _docs{root.rstrip('/')} under exclude")
     for url, (path, text, _) in pages.items():
         for root in hidden:
             if not url.startswith(root) and re.search(rf"(?:\]\(|['\"]|^  - ){re.escape(root)}", text, re.M):
