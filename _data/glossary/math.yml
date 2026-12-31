@@ -912,6 +912,9 @@
   auto: false
   home: /math/advanced-algebra/conic-sections/
   definition: "One of the special points of a conic section. In an ellipse the distances to the two foci always add up to the same length."
+- term: "Fourier series"
+  home: /math/fourier-analysis/building-a-function-from-waves/
+  definition: "A sum of a constant and of sines and cosines whose periods all fit a whole number of times into one period. Every reasonable function that repeats can be written like this."
 - term: "free index"
   also: ["free indices"]
   home: /math/linear-algebra/reading-matrix-formulas/
@@ -939,6 +942,11 @@
   also: ["functions of two variables", "function of several variables", "functions of several variables"]
   home: /math/multivariable-calculus/functions-of-several-variables/
   definition: "A rule that takes a pair of numbers and gives back one number. Its graph is a surface above the plane of the pairs."
+- term: "fundamental frequency"
+  also: ["fundamental"]
+  auto: false
+  home: /math/fourier-analysis/building-a-function-from-waves/
+  definition: "The number of times per second that something repeats. All waves in it have whole multiples of this frequency."
 - term: "fundamental theorem of calculus"
   home: /math/integral-calculus/the-fundamental-theorem-of-calculus/
   definition: "The area under a continuous function up to x grows at a rate equal to the height at x. And the integral of a rate over a stretch is the change of the quantity: the value at the end minus the value at the start."
@@ -986,6 +994,9 @@
   auto: false
   home: /math/advanced-algebra/arithmetic-and-geometric-sequences/
   definition: "A list of numbers that is multiplied by the same factor at each step, like 3, 6, 12, 24."
+- term: "Gibbs phenomenon"
+  home: /math/fourier-analysis/building-a-function-from-waves/
+  definition: "The horn beside a jump in a sum of waves. It stands about 9 per cent of the jump too high, however many waves are taken, and only becomes narrower."
 - term: "Gibbs' inequality"
   home: /math/differential-calculus/maxima-and-minima/
   definition: "For two lists of positive chances with the sum 1 each, the sum of p · ln q is largest when every q equals its p. It says that an honest forecast earns the best average logarithmic score."
@@ -1044,6 +1055,14 @@
   also: ["half-lives"]
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
   definition: "The time in which something with exponential decay becomes half as large. It is the same at every stage."
+- term: "harmonic"
+  also: ["harmonics"]
+  auto: false
+  home: /math/fourier-analysis/building-a-function-from-waves/
+  definition: "A wave whose frequency is a whole multiple of the fundamental frequency. Musicians call the ones above the first overtones."
+- term: "harmonic distortion"
+  home: /math/fourier-analysis/building-a-function-from-waves/
+  definition: "The root of the energy in all harmonics above the first, divided by the energy in the first. It says how far a voltage or a tone is from a pure wave."
 - term: "harmonic mean"
   home: /math/algebra-refresher/algebraic-fractions-and-roots/
   definition: "The right average for speeds over equal distances: the number of values, divided by the sum of their reciprocals."
@@ -2315,12 +2334,19 @@
 - term: "spectral theorem"
   home: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
   definition: "Every symmetric matrix can be written as A = QDQᵀ, with orthonormal eigenvectors in Q and the real eigenvalues in D."
+- term: "spectrum"
+  auto: false
+  home: /math/fourier-analysis/building-a-function-from-waves/
+  definition: "The list, or the picture, of how strong each frequency is in a signal."
 - term: "speed at an instant"
   home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
   definition: "The limit of the average speeds over shorter and shorter stretches of time around that instant."
 - term: "spherical coordinates"
   home: /math/multivariable-calculus/changing-variables/
   definition: "A point given by its distance ρ from the centre, the angle φ from the pole and the angle θ around the axis. The volume element is ρ² sin φ dρ dφ dθ. Many books swap the names φ and θ."
+- term: "square wave"
+  home: /math/fourier-analysis/building-a-function-from-waves/
+  definition: "A curve that jumps between two values and stays on each of them for half of the period. It is the sum of the odd harmonics with the sizes 1, 1/3, 1/5 and so on, times 4/π."
 - term: "squeeze theorem"
   also: ["squeeze"]
   home: /math/limits-and-continuity/computing-limits/

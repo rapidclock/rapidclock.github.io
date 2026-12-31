@@ -5011,6 +5011,67 @@ function leapfrog(p) {
 }
 /* end of leapfrog */
 
+/* A shape that repeats, and the sum of its first waves. */
+function choir(p) {
+  const shape = Math.round(num(p.shape, 1, 1, 3));
+  const waves = Math.round(num(p.waves, 1, 1, 40));
+  const pi = Math.PI;
+  const number = (k) => (shape === 2 ? k : 2 * k - 1);
+  const size = (k) => {
+    const n = number(k);
+    if (shape === 1) return 4 / (pi * n);
+    if (shape === 2) return 2 / (pi * n);
+    return ((k % 2 ? 1 : -1) * 8) / (pi * n) ** 2;
+  };
+  const sum = (x, upto) => {
+    let s = 0;
+    for (let k = 1; k <= upto; k += 1) s += size(k) * Math.sin(number(k) * x);
+    return s;
+  };
+  const X = (x) => 40 + (500 * x) / (2 * pi);
+  const Y = (y) => 205 - 138 * y;
+  const prims = [];
+  const line = (id, points, tone, width, dashed) => prims.push({ k: "path", id, points, state: tone, width, dashed: Boolean(dashed) });
+  const text = (id, x, y, said, size0, tone, anchor) => prims.push({ k: "text", id, x, y, text: said, state: tone || "muted", size: size0 || 13, anchor: anchor || "middle" });
+  line("zero", [[X(0), Y(0)], [X(2 * pi), Y(0)]], "muted", 1.4);
+  const corners = shape === 1 ? [[0, 0], [0, 1], [pi, 1], [pi, -1], [2 * pi, -1], [2 * pi, 0]] : shape === 2 ? [[0, 0], [0, 1], [2 * pi, -1], [2 * pi, 0]] : [[0, 0], [pi / 2, 1], [(3 * pi) / 2, -1], [2 * pi, 0]];
+  line("goal", corners.map(([x, y]) => [X(x), Y(y)]), "compare", 2, true);
+  const steps = 900;
+  const last = [];
+  const all = [];
+  let top = 0;
+  for (let i = 0; i <= steps; i += 1) {
+    const x = (2 * pi * i) / steps;
+    const y = sum(x, waves);
+    all.push([X(x), Y(y)]);
+    last.push([X(x), Y(size(waves) * Math.sin(number(waves) * x))]);
+  }
+  for (let i = 0; i <= 6000; i += 1) top = Math.max(top, sum((pi * i) / 6000, waves));
+  line("last", last, "path", 1.6);
+  line("sum", all, "active", 3);
+  for (const [k, x] of [["0°", 0], ["90°", pi / 2], ["180°", pi], ["270°", (3 * pi) / 2], ["360°", 2 * pi]]) text(k, X(x), 390, k, 13);
+  text("one", 32, Y(1) + 4, "1", 13, "muted", "end");
+  text("minus", 32, Y(-1) + 4, "−1", 13, "muted", "end");
+  let heat = 0;
+  for (let k = 1; k <= waves; k += 1) heat += size(k) ** 2 / 2;
+  const whole = shape === 1 ? 1 : 1 / 3;
+  let said;
+  if (shape === 3) said = waves < 3 ? "A corner is nearly a wave already. Two waves are enough for the eye." : "Nothing changes any more that the eye can see. There is no jump and no horn.";
+  else if (waves === 1) said = "One wave: too high in the middle and too low beside the jump.";
+  else if (waves < 8) said = "The wave that came last pushes down where the sum was too high, and lifts where it was too low.";
+  else said = "The horn beside the jump gets narrower with every wave. It does not get lower.";
+  return {
+    prims,
+    caption: said,
+    panels: [
+      { label: "last wave, swings in a period", value: String(number(waves)) },
+      { label: "highest point", value: show(top, 3) },
+      { label: "heat inside, per cent", value: show((100 * heat) / whole, 2) },
+    ],
+  };
+}
+/* end of choir */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -7890,6 +7951,15 @@ const FAMILIES = {
       slider("pace", "cells per step", 0.5, 1.1, 0.05, 1),
     ],
     build: leapfrog,
+  },
+  choir: {
+    own: true,
+    title: "A shape out of waves",
+    fields: [
+      slider("shape", "shape: 1 square, 2 saw, 3 triangle", 1, 3, 1, 1),
+      slider("waves", "number of waves", 1, 40, 1, 1),
+    ],
+    build: choir,
   },
   columns: {
     title: "An area between two staircases",

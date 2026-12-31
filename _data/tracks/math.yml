@@ -20,6 +20,7 @@ columns:
   - { id: probability-and-statistics, title: "14 Probability and Statistics" }
   - { id: differential-equations, title: "15 Differential Equations" }
   - { id: vector-calculus, title: "16 Vector Calculus" }
+  - { id: fourier-analysis, title: "17 Fourier Analysis" }
 routes:
   - id: all
     title: "Stage by stage"

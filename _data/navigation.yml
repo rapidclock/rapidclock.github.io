@@ -1628,6 +1628,11 @@
       url: /math/vector-calculus/mixed-practice/
     - title: "Paper Lab 16: Vector Calculus"
       url: /math/vector-calculus/paper-lab/
+  - title: "17 Fourier Analysis"
+    url: /math/fourier-analysis/
+    children:
+    - title: Building a Function from Waves
+      url: /math/fourier-analysis/building-a-function-from-waves/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

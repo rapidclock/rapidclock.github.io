@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/vector-calculus/mixed-practice/
 next:
-  - /math/vector-calculus/
+  - /math/fourier-analysis/building-a-function-from-waves/
 ---
 
 Two papers, 138 years apart. One repairs holiday photographs. The other explains what light is. They do not mention each other, and nobody would put them on the same shelf.
