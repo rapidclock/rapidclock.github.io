@@ -949,6 +949,13 @@
 - term: "gamma function"
   home: /math/integral-calculus/functions-defined-by-integrals/
   definition: "Γ(x), the integral of t^(x−1) times e^(−t) from 0 to infinity. It continues the factorial to all positive numbers: Γ(n + 1) = n!."
+- term: "gauge"
+  auto: false
+  home: /math/vector-calculus/paper-lab/
+  definition: "A choice for something that nature leaves open. In electricity: which of the many vector potentials with the same fields one works with."
+- term: "Gauss-Seidel iteration"
+  home: /math/vector-calculus/paper-lab/
+  definition: "A way to solve many equations of which each has only a few unknowns: go through them one by one, solve each for its own unknown with the newest values of the others, and begin again."
 - term: "Gaussian elimination"
   home: /math/linear-algebra/solving-linear-systems/
   definition: "The orderly way to solve a system of linear equations: use one row to clear the first column below it, leave that row alone, and go on with the rest."
@@ -1014,6 +1021,10 @@
   also: ["growth factors"]
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
   definition: "What a quantity is multiplied by in one step. Growth of 5% has the factor 1.05."
+- term: "guidance field"
+  also: ["guidance fields"]
+  home: /math/vector-calculus/paper-lab/
+  definition: "In Poisson image editing: the arrows that say how the shade should change from place to place. The new picture follows them as closely as it can and fits on the rim."
 - term: "Hadamard matrix"
   also: ["Hadamard matrices"]
   home: /math/linear-algebra/change-of-basis/
@@ -1439,6 +1450,9 @@
   also: ["LU factorisation"]
   home: /math/linear-algebra/solving-linear-systems/
   definition: "Writing a matrix as a lower triangular matrix times an upper one. L keeps the multipliers of the elimination, U is the staircase, and every new right side becomes cheap."
+- term: "luminance"
+  home: /math/vector-calculus/paper-lab/
+  definition: "How bright a colour looks: about 0.3 times its red, 0.6 times its green and 0.1 times its blue. The eye is most sensitive to green."
 - term: "Lyapunov function"
   also: ["Lyapunov functions"]
   home: /math/differential-equations/the-phase-plane-and-stability/
@@ -1710,6 +1724,9 @@
 - term: "overfitting"
   home: /math/linear-algebra/orthogonality-and-least-squares/
   definition: "When a model follows the accidents of its data as if they were the rule. The errors on the data it has seen are small, those on new data are large."
+- term: "overrelaxation"
+  home: /math/vector-calculus/paper-lab/
+  definition: "In solving by rounds: do not only go to the value that the equation demands, but a certain factor beyond it. With a well chosen factor far fewer rounds are needed."
 - term: "p-series"
   home: /math/series-and-approximation/tests-for-convergence/
   definition: "The series of the terms 1 divided by n to a fixed power p. It has a sum exactly when p is larger than 1. The border case p = 1 is the harmonic series."
@@ -1795,6 +1812,14 @@
   also: ["pivots"]
   home: /math/linear-algebra/solving-linear-systems/
   definition: "The first number of a row that is not 0 in staircase form. It is used to clear the column below it."
+- term: "pixel"
+  auto: false
+  home: /math/vector-calculus/paper-lab/
+  definition: "A point of a digital picture. Its shade is a number, for example from 0 (black) to 255 (white). In a colour picture it has three of them."
+- term: "plane wave"
+  also: ["plane waves"]
+  home: /math/vector-calculus/paper-lab/
+  definition: "A wave that is the same everywhere on each plane across its direction. It depends only on lx + my + nz − Vt."
 - term: "point of inflection"
   also: ["points of inflection", "inflection point"]
   home: /math/differential-calculus/the-second-derivative/
@@ -2570,6 +2595,9 @@
   also: ["vector fields"]
   home: /math/vector-calculus/vector-fields/
   definition: "A rule that gives an arrow to each place. In the plane it is a pair of functions (P(x, y), Q(x, y)). Wind, streams, forces and gradients are vector fields."
+- term: "vector potential"
+  home: /math/vector-calculus/paper-lab/
+  definition: "A field A of which the magnetic field is the curl. It cannot be measured, because one may add any gradient to it without changing anything."
 - term: "vertex"
   also: ["vertices"]
   home: /math/algebra-refresher/quadratics/

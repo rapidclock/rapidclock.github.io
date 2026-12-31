@@ -928,3 +928,146 @@ def _(a):
     pace = 2 * pi / (69.0 * 60)
     step = lambda w: root(190) * math.tan(w * 56000 / fast(190)) + root(35) * math.tan(w * 17000 / fast(35))  # noqa: E731
     a(24, rounds_to(fast(153), "38.7") and rounds_to(146000 / 38.7 / 10, "377") and rounds_to(146000 / fast(153) / 60, "63") and rounds_to(0.2 * root(9.81 / 153) * 100, "5") and rounds_to(root(9.81 / 153), "0.253") and rounds_to((56 * 190 + 17 * 35) / 73, "154") and rounds_to(fast(190), "43.2") and rounds_to(fast(35), "18.5") and rounds_to(56000 / 43.2, "1296") and rounds_to(17000 / 18.5, "919") and rounds_to(4430 / 60, "74") and step(pace * 1.005) * step(pace * 0.995) < 0, says="(a) $$h_{tt} = g\\,d\\,h_{xx}$$. (b) u = 0; ω = (π/L)√(gd). (c) 63 minutes. (d) In the middle; 5 cm/s. (e) Yes, 154 m; 74 minutes. (f) The n-th part of the time, for n = 2, 3 and so on.")
+
+
+# ----- Stage 16 paper lab -----
+
+
+def _mended(rim, sources=None, cells=None, rounds=400):
+    """Fill lost pixels: 4 f - neighbours = source. `cells` are the lost ones, `rim` the known ones. A pixel without a partner has fewer neighbours."""
+    f = dict.fromkeys(cells or [(1, 1), (1, 2), (2, 1), (2, 2)], 0.0)
+    for _ in range(rounds):
+        for i, j in f:
+            near = [q for q in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)) if q in f or q in rim]
+            f[i, j] = (sum(f[q] if q in f else rim[q] for q in near) + (sources or {}).get((i, j), 0)) / len(near)
+    return f
+
+
+def _row(first, last, steps):
+    """One row of pixels: follow the steps, and share the misfit equally."""
+    give = (last - first - sum(steps)) / len(steps)
+    row = [first]
+    for v in steps:
+        row.append(row[-1] + v + give)
+    return row
+
+
+def _steps(row):
+    return [q - p for p, q in zip(row, row[1:])]
+
+
+def _stronger(old, new):
+    return [p if abs(p) > abs(q) else q for p, q in zip(_steps(old), _steps(new))]
+
+
+@page(S + "paper-lab/")
+def _(a):
+    pi, root, ln, exp, cos, sin = math.pi, math.sqrt, math.log, math.exp, math.cos, math.sin
+    rim = {(0, 1): 60, (0, 2): 90, (1, 3): 110, (2, 3): 130, (3, 1): 100, (3, 2): 150, (1, 0): 40, (2, 0): 80}
+    f = _mended(rim)
+    # 1 the hole, 2 the torn edge
+    a(1, _alike(list(f.values()), [72.5, 97.5, 92.5, 117.5]) and close(sum(f.values()), 380) and sum(rim.values()) == 760 and min(f.values()) > min(rim.values()), says="(a) As above. (b) 380. (c) a = 72.5, b = 97.5, c = 92.5, d = 117.5. (d) All four are right. (e) No. No pixel in the hole can be darker than the rim.")
+    torn = _mended({(-1, 0): 50, (0, 1): 70, (1, 1): 100, (2, 0): 90}, cells=[(0, 0), (1, 0)])
+    a(2, _alike(list(torn.values()), [68.75, 86.25]), says="(a) u = 68.75, v = 86.25. (b) Nothing. (c) It is 0, as at an insulated wall. (d) Any even grey will do, and one cannot know which.")
+    # 3 one answer only: the matrix and its three factors
+    push = lambda v: [4 * v[0] - v[1] - v[2], 4 * v[1] - v[0] - v[3], 4 * v[2] - v[0] - v[3], 4 * v[3] - v[1] - v[2]]  # noqa: E731
+    a(3, push([1, 1, 1, 1]) == [2] * 4 and push([1, 0, 0, -1]) == [4, 0, 0, -4] and push([1, -1, -1, 1]) == [6, -6, -6, 6] and _alike(list(_mended(dict.fromkeys(rim, 0)).values()), [0] * 4), says="(a) 0 on the rim, and inside the mean of its neighbours. (b) All are equally large. (c) So this value also stands on the rim, and there it is 0. (d) At the end. Without a rim an even grey remains open. (e) No, only if the hole has a rim.")
+    # 4 the total of the squares
+    pairs = [((1, 1), (1, 2)), ((1, 1), (2, 1)), ((1, 2), (2, 2)), ((2, 1), (2, 2))]
+    touch = {(0, 1): (1, 1), (1, 0): (1, 1), (0, 2): (1, 2), (1, 3): (1, 2), (2, 0): (2, 1), (3, 1): (2, 1), (2, 3): (2, 2), (3, 2): (2, 2)}
+    total = lambda g, edge: sum((g[p] - g[q]) ** 2 for p, q in pairs) + sum((g[touch[q]] - edge[q]) ** 2 for q in edge)  # noqa: E731
+    flat = dict.fromkeys(f, 95.0)
+    odd = {p: flat[p] - f[p] for p in f}
+    a(4, close(total(f, rim), 4900) and close(total(flat, rim), 9000) and close(total(odd, dict.fromkeys(rim, 0)), 4100) and _alike(list(odd.values()), [22.5, -2.5, 2.5, -22.5]), says="(a) 4,900. (b) 9,000. (c) The derivative is 2(4a − 100 − b − c). (d) 4,100, and 4,900 + 4,100 = 9,000. (e) No.")
+    # 5 the row, 6 the loose loop, 7 the smear
+    source = [200, 210, 230, 215, 220]
+    new = _row(50, 80, _steps(source))
+    a(5, _alike(new, [50, 62.5, 85, 72.5, 80]) and close(2 * new[2] - new[1] - new[3], 35) and 2 * 230 - 210 - 215 == 35 and _alike(_steps(new), [12.5, 22.5, -12.5, 7.5]) and (210 - 50, 215 - 80) == (160, 135), says="(a) 160 and 135. (b) 62.5, 85, 72.5. (c) 35 both times. (d) The third one. 20 and 15 before, 22.5 and 12.5 after.")
+    a(6, 60 + (90 - 180) == -30 and 250 + (200 - 180) == 270 and 180 - 60 == 90 - (-30), says="(a) It is flat, −90. The feather gets −30. (b) No. (c) 270, which does not exist. It is cut off at 255. (d) If the rim crosses something uneven in one of the two pictures.")
+    smear = _mended({**dict.fromkeys(rim, 0), (1, 0): 1})
+    wide = _mended({**{(i, 0): (1 if 5 <= i <= 8 else 0) for i in range(1, 13)}, **{(i, 13): 0 for i in range(1, 13)}, **{(0, j): 0 for j in range(1, 13)}, **{(13, j): 0 for j in range(1, 13)}}, cells=[(i, j) for i in range(1, 13) for j in range(1, 13)], rounds=500)
+    a(7, _alike(list(smear.values()), [7 / 24, 1 / 12, 1 / 12, 1 / 24]) and [round(200 * v) for v in smear.values()] == [58, 17, 17, 8] and _all([(wide[6, 1], "0.68"), (wide[6, 3], "0.34"), (wide[6, 6], "0.14")]), says="(a) 7e/24, e/12, e/12, e/24. (b) 58, 17, 17 and 8. (c) Over the whole hole, ever weaker. (d) Keep the rim away from other things, or mix the steps.")
+    # 8 the mean, 9 the stronger step
+    wall, sheet = [100, 120, 100, 120, 100, 120, 100], [250, 250, 250, 170, 250, 250, 250]
+    half = _row(100, 100, [(p + q) / 2 for p, q in zip(_steps(wall), _steps(sheet))])
+    clone = _row(100, 100, _steps(sheet))
+    a(8, _alike(half, [100, 110, 100, 70, 100, 110, 100]) and _alike(half, [(p + q) / 2 for p, q in zip(wall, clone)]) and clone[3] == 20, says="(a) f\\*. (b) The equation is linear, and the rim is the same. (c) h = 100, 100, 100, 20, 100, 100, 100. The mean is 100, 110, 100, 70, 100, 110, 100. (d) Both have half of their steps.")
+    board, dot = [100, 100, 130, 130, 130, 100, 100], [50, 50, 50, 50, 50, 110, 50]
+    pick = _stronger(board, dot)
+    a(9, _alike(_row(100, 100, _stronger(wall, sheet)), [100, 120, 100, 20, 100, 120, 100]) and pick == [0, 30, 0, 0, 60, -60] and _alike(_row(100, 100, pick), [100, 95, 120, 115, 110, 165, 100]), says="(a) 100, 120, 100, 20, 100, 120, 100. (b) At 130. (c) 100, 95, 120, 115, 110, 165, 100. (d) Steps from one picture always add up to the difference of the ends.")
+    # 10 the small square, once round
+    ring = _stronger([0, 30, 0, 0, 0], [0, 0, 40, 0, 0])
+    a(10, ring == [30, 40, -40, 0] and sum(ring) == 30 and _all([(math.hypot(30, 5), "30.4"), (math.hypot(10, 20), "22.4"), (math.hypot(30, 20), "36.1")]), says="(a) +30. (b) 0. There is no such picture. (c) It takes the one with the nearest steps. (d) (12) takes (30, 5), (13) takes (30, 20). They are two different rules.")
+    # 11 flattening and light, 12 the flower
+    skin = [100, 104, 99, 102, 160, 163, 158, 161]
+    calm = _row(100, 161, [v if abs(v) > 20 else 0 for v in _steps(skin)])
+    a(11, [round(v, 1) for v in calm] == [100, 100.4, 100.9, 101.3, 159.7, 160.1, 160.6, 161] and _all([(0.2**0.2, "0.72"), (0.04**0.2, "0.53"), (20**0.2, "1.82"), (ln(1.5), "0.405")]), says="(a) 100, 100.4, 100.9, 101.3, 159.7, 160.1, 160.6, 161. (b) Gone, kept, back again. (c) 0.72, 0.53, 1, 1.82. (d) It stays even. A naive program divides by 0. (e) Equal ratios get equal steps.")
+    leaf, petal, seen = (42, 63, 24), (215, 191, 23), (225, 179, 49)
+    grey = 0.299 * 42 + 0.587 * 63 + 0.114 * 24
+    miss = [grey - c for c in leaf]
+    a(12, rounds_to(grey, "52.3") and [round(v) for v in miss] == [10, -11, 28] and [round(p + v) for p, v in zip(petal, miss)] == [225, 180, 51] and [s - p for s, p in zip(seen, petal)] == [10, -12, 26] and close(0.299 * miss[0] + 0.587 * miss[1] + 0.114 * miss[2], 0, abs_=1e-9), says="(a) 52.3. (b) +10, −11, +28. (c) Flat. (225, 180, 51). (d) +10, −12, +26. It fits. (e) The flower has changed its colour, too. (f) Lead the loop through grey places, or cut out exactly.")
+    # 13 the rounds by hand
+    b, laps = [0.0] * 4, []
+    for _ in range(6):
+        b[0] = (100 + b[1] + b[2]) / 4
+        b[1] = (200 + b[0] + b[3]) / 4
+        b[2] = (180 + b[0] + b[3]) / 4
+        b[3] = (280 + b[1] + b[2]) / 4
+        laps.append(b[:])
+    off = [max(abs(t - v) for t, v in zip((72.5, 97.5, 92.5, 117.5), lap)) for lap in laps]
+    a(13, laps[0] == [25, 56.25, 51.25, 96.875] and _all([(laps[1][0], "51.88"), (laps[1][1], "87.19"), (laps[1][2], "82.19"), (laps[1][3], "112.34")]) and off[4] > 0.1 > off[5] and close(off[3] / off[4], 4), says="(a) 25, 56.25, 51.25, 96.88. (b) 51.88, 87.19, 82.19, 112.34. (c) A factor of 4 per round. (d) Six.")
+    # 14 a large hole
+    d = pi / 245
+    over = 2 / (1 + sin(d))
+    slow, fast = ln(1000) / -ln(cos(d) ** 2), ln(1000) / -ln(over - 1)
+    a(14, close(cos(pi / 3), 0.5) and rounds_to(slow / 1000, "42") and rounds_to(fast / 10, "27") and rounds_to(slow * 60000 / 1e9, "2.5") and rounds_to(1.2e9 / (slow * 60000), "0.5") and 73 < 1.2e9 / (270 * 60000) < 75 and rounds_to(over, "1.9747"), says="(a) cos δ. For n = 2 it is ½. (b) ¼. (c) About 42,000. (d) No. It would have half a tick per mean. (e) About 270, with 75 ticks each. (f) 16 times and 8 times.")
+    # 15 to 18 his list
+    lines = lambda x, y, z: (x * x * y, y * y * z, z * z * x)  # noqa: E731
+    at = (0.7, -0.4, 1.3)
+    turn = lambda *p: _whirls(lines, *p, h=1e-3)  # noqa: E731
+    a(15, close(_spread(turn, *at, h=1e-3), 0, abs_=1e-6) and _alike(_whirls(lambda x, y, z: (2 * x * y + z, x * x, x), *at), (0, 0, 0)) and 6 * 3 + 2 == 20, says="(a) As above. (b) The fourth and the first. (c) A curl has no divergence. (d) A gradient has no curl. (e) All except F, G, H and Ψ.")
+    books = lambda t: (lambda x, y, z: (y * t, x * t, 0))  # noqa: E731
+    a(16, _alike(_whirls(books(2.5), *at), (0, 0, 0)) and _alike([-(books(1)(*at)[k] - books(0)(*at)[k]) for k in (0, 1)], [-v for v in _grad(lambda x, y: x * y, at[0], at[1])]), says="(a) Both stay the same. (b) **A** = (yt, xt, 0), Ψ = −xy, and both fields are **0**. (c) Not for F, G, H and Ψ. (d) The count says enough, but every x is possible. (e) The brightness. The rim settled it.")
+    a(17, all((-r - r == 0) == (r == 0) and -r + r == 0 for r in (-2.0, 0.0, 1.5)), says="(a) It has no divergence. (b) ∇ · **J** = −∂(∇ · **D**)/∂t. (c) ∂ρ/∂t = 0 everywhere. (d) That of (G): ρ = ∇ · **D**. (e) Away; as printed towards it. (f) No, it follows from the others.")
+    grow, die = [1.0], [1.0]
+    for _ in range(1000):
+        grow.append(grow[-1] * 1.001)
+        die.append(die[-1] * 0.999)
+    a(18, close(grow[-1], exp(1), rel=1e-3) and close(die[-1], exp(-1), rel=1e-3), says="(a) df/dt = (k/ϱ) f. (b) It grows by itself. (c) It dies away as $$e^{-(k/\\varrho)t}$$. (d) That it cools and gives off work. Toasters get hot. (e) No, he calculates with the right sign.")
+    # 19 the curl of a curl, 20 the ring
+    again = _whirls(turn, *at, h=1e-3)
+    heap = lambda x, y, z: 2 * x * y + 2 * y * z + 2 * z * x  # noqa: E731
+    slope = [(heap(*[c + (1e-4 if i == j else 0) for j, c in enumerate(at)]) - heap(*[c - (1e-4 if i == j else 0) for j, c in enumerate(at)])) / 2e-4 for i in range(3)]
+    laps3 = [_lap(lambda *p, k=k: lines(*p)[k], *at) for k in range(3)]
+    a(19, _alike(again, (2 * at[2], 2 * at[0], 2 * at[1]), abs_=1e-4) and _alike([s - q for s, q in zip(slope, laps3)], again, abs_=1e-4), says="(a) Add and subtract $$F_{xx}$$. (b) (2z, 2x, 2y) on both sides. (c) Gradient and Laplacian may be exchanged. (d) Turning, swelling, neighbours.")
+    k, m = 4 * pi * 9, 1.0
+    wave = lambda x, t: cos(2 * x - 6 * t)  # noqa: E731
+    bend = lambda g, x, t: (g(x + 1e-3, t) - 2 * g(x, t) + g(x - 1e-3, t)) / 1e-6  # noqa: E731
+    rush = lambda g, x, t: (g(x, t + 1e-3) - 2 * g(x, t) + g(x, t - 1e-3)) / 1e-6  # noqa: E731
+    a(20, close(k * bend(wave, 0.3, 0.2), 4 * pi * m * rush(wave, 0.3, 0.2), rel=1e-4), says="(a) k(∇J − ∇²**A**) + 4πμ(∂²**A**/∂t² + ∇ ∂Ψ/∂t) = **0**. (b) The curl. Gradients have none. (c) k∇²**B** = 4πμ ∂²**B**/∂t². (d) It is accelerated towards the neighbours' mean, and beyond. (e) In **C** = ∂**D**/∂t. Without it only ∇²**B** = **0** is left.")
+    # 21 the five fields, speeds in units of 10^8
+    still = lambda x, t: cos(2 * x) * cos(6 * t)  # noqa: E731
+    a(21, close(9 * bend(still, 0.3, 0.2), rush(still, 0.3, 0.2), rel=1e-4) and math.hypot(3, 4) == 5 and 15 / 5 == 3 and 6 / 3 == 2 and close(cos(0.6) * cos(1.2), (cos(0.6 - 1.2) + cos(0.6 + 1.2)) / 2), says="(a) V = √(k/(4πμ)). (b) Every form is allowed. (c) It does not take part. (d) 1, 2 and 4.")
+    # 22 a wave of letters
+    V, h = 1.7, 1e-5
+    F, P = (lambda x, t: cos(x - V * t)), (lambda x, t: V * cos(x - V * t))
+    a(22, close(-(F(0.4, 0.3 + h) - F(0.4, 0.3 - h)) / (2 * h) - (P(0.4 + h, 0.3) - P(0.4 - h, 0.3)) / (2 * h), 0, abs_=1e-7), says="(a) kρ = ∇²φ. (b) No, J is free. (c) Both are **0**. (d) Yes, for another reason.")
+    # 23 the jar and the coil, 24 the four numbers
+    q1, q2 = root(0.506), 7.5e-6 * root(1e-7)
+    a(23, _all([(q1, "0.7113"), (root(1e-7) * 1e4, "3.162"), (q2 * 1e9, "2.372"), (q1 / q2 / 1e8, "3.0")]) and close(8.988e9 * 7.5e-6**2, 0.506, rel=2e-3) and close(1 / (4 * pi * 8.854e-12) / 1e-7 / 1e16, 8.988, rel=1e-3), says="(a) Metre · √force and second · √force. v is a speed. (b) 0.711. (c) 2.37 · 10⁻⁹. (d) 3.0 · 10⁸ m/s. (e) V = v.")
+    c = 299792458
+    a(24, _all([((v / c - 1) * 100, s) for v, s in ((310.74e6, "3.7"), (314.858e6, "5.0"), (298e6, "-0.6"), (308e6, "2.7"))]) and _all([((310.74 / v - 1) * 100, s) for v, s in ((314.858, "-1.3"), (298, "4.3"), (308, "0.9"))]) and rounds_to(math.log10(1.05 / 0.95) / 12 * 100, "0.4") and rounds_to(439.45 / 298, "1.47") and close(310.74 * root(2), 439.45, rel=1e-4) and rounds_to((1 - 299710000 / c) * 100, "0.03") and 3.5 < (c - 299710000) / 22000 < 4 and rounds_to((314.858 + 298 + 308) / 3, "307.0"), says="(a) +3.7, +5.0, −0.6, +2.7 per cent. (b) −1.3, +4.3, +0.9 per cent. Yes. (c) About 0.4 per cent. (d) It is 47 per cent above Foucault. (e) 0.03 per cent, nearly four times the stated uncertainty.")
+    # 25 glass and water, 26 gold leaf
+    a(25, _all([(1.00029**2, "1.00058"), (1.43**2, "2.04"), (1.52**2, "2.31"), (2.42**2, "5.86"), (1.33**2, "1.77"), (3e8 / 5.5e-7 / 1e14, "5.45"), (2 * 5.45 / 10, "1.1")]), says="(a) k = k₀/D = k₀/i². (b) 1.00058, 2.04, 2.31, 5.86, 1.77. For air, paraffin and diamond. (c) About 10¹⁵ times. (d) The molecules are too heavy to turn so quickly. (e) No, D and i must be measured at the same frequency.")
+    p, q, n, r = 0.3, 2.0, 5.0, 1.4
+    sway = lambda x, t: exp(-p * x) * cos(q * x + n * t)  # noqa: E731
+    mu4 = 2 * p * q * r / n
+    kk = mu4 * n * n / (q * q - p * p)
+    left = bend(sway, 0.4, 0.3)
+    right = mu4 * (rush(sway, 0.4, 0.3) / kk - (sway(0.4, 0.3 + h) - sway(0.4, 0.3 - h)) / (2 * h) / r)
+    a(26, close(left, right, rel=1e-4) and rounds_to(50 * ln(10), "115") and rounds_to(377 / 115, "3.3") and _all([(ln(500), "6.2"), (ln(1000), "6.9")]) and rounds_to(115 / 6.9, "17") and rounds_to(115 / 6.2, "19"), says="(a) p = 2πμn/(ϱq). (b) To the left. It becomes weaker to the right, so it grows on its way. (c) From (F). With + before 1/ϱ and qx − nt. p stays. (d) About 3.3 ohms. (e) 17 to 19 times.")
+    # 27 sunlight
+    W = 83.4 * 1.356 / 0.0929
+    E = root(2 * 377 * W)
+    far = 149.6e6 / 696000
+    a(27, rounds_to(W, "1217") and rounds_to(E, "958") and close(600 * 1.08, 648) and rounds_to(648 / E, "0.68") and rounds_to(far, "215") and rounds_to(far**2 / 100, "462") and rounds_to(13000 / 600, "21.7") and rounds_to(4.13 / 0.193, "21.4") and rounds_to(root(462), "21.5"), says="(a) 1,217 W/m². (b) 958 V/m. (c) 648 V/m, one third too small. (d) 46,200 and 215. (e) No, both are ten times too small.")

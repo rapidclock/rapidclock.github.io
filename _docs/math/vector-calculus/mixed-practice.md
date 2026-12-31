@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/vector-calculus/maxwells-equations/
 next:
-  - /math/vector-calculus/
+  - /math/vector-calculus/paper-lab/
 ---
 
 A lesson on flux has flux problems, and its title gives the method away. Outside, a candle goes out when you blow at it and stays alight when you suck at it, and nobody says "count across a closed skin". Choosing is a skill of its own, and one learns it only where nobody has chosen before.

@@ -3546,3 +3546,256 @@ def _():
     f.text(left, 218, "x = 0", "ink", 14)
     f.text(right, 218, "x = L", "ink", 14)
     return f
+
+
+# -- 16.9 paper lab ---------------------------------------------------------
+
+
+def _mended(rows, cols, rim, bump):
+    """Each inner pixel times 4 minus its neighbours is `bump`. Rim values from `rim(i, j)`. Over-relaxed rounds."""
+    v = {(i, j): 0.0 for i in range(1, rows + 1) for j in range(1, cols + 1)}
+    for _ in range(260):
+        for i, j in v:
+            near = ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1))
+            v[i, j] += 1.7 * ((sum(v[q] if q in v else rim(*q) for q in near) + bump(i, j)) / 4 - v[i, j])
+    return v
+
+
+def _pixel(f, x, y, s, text, colour="ink", fill="muted", bold=False, size=14):
+    f.rect(x, y, s, s, "ink", fill, 1.3)
+    if text:
+        f.text(x + s / 2, y + s / 2 + 1, text, colour, size, bold=bold)
+
+
+@figure("lab16-hole")
+def _():
+    f = Fig(290, 236, "A square hole of four unknown pixels: a and b above, c and d below. Around it the known ones: above 60 and 90, on the right 110 and 130, below 100 and 150, on the left 40 and 80.")
+    s, ox, oy = 52, 41, 14
+    known = {(0, 1): "60", (0, 2): "90", (1, 3): "110", (2, 3): "130", (3, 1): "100", (3, 2): "150", (1, 0): "40", (2, 0): "80"}
+    for (i, j), text in known.items():
+        _pixel(f, ox + s * j, oy + s * i, s, text)
+    for (i, j), text in {(1, 1): "a", (1, 2): "b", (2, 1): "c", (2, 2): "d"}.items():
+        _pixel(f, ox + s * j, oy + s * i, s, text, "active", "active", True, 18)
+    f.rect(ox + s, oy + s, 2 * s, 2 * s, "active", None, 3)
+    return f
+
+
+@figure("lab16-seam")
+def _():
+    f = Fig(290, 144, "Two pictures of dots. Left: a dark bird with spread wings and a light rectangle of its own sky around it, lying in a sky that gets darker downwards. Right: the same bird in the darkening sky without any rectangle.")
+    rows, cols, step = 16, 19, 7.4
+    bird = {}
+    for j in range(3, 16):
+        wing = 6 - round(2.6 * math.sin(abs(j - 9) / 6 * math.pi) - 0.6 * (abs(j - 9) == 6))
+        for i in (wing, wing + 1):
+            bird[i, j] = 1
+    for i, j in ((7, 8), (7, 9), (7, 10), (8, 8), (8, 9), (8, 10), (9, 9), (10, 9), (11, 8), (11, 9), (11, 10)):
+        bird[i, j] = 1
+    morning = lambda i, j: 0.62 if (i, j) in bird else 0.10  # noqa: E731
+    evening = lambda i, j: 0.16 + 0.014 * i  # noqa: E731
+    inside = lambda i, j: 2 <= i <= 13 and 1 <= j <= 17  # noqa: E731
+    top, left = 2, 1
+    bump = lambda i, j: 4 * morning(i + top - 1, j + left - 1) - sum(morning(i + top - 1 + a, j + left - 1 + b) for a, b in ((0, 1), (1, 0), (0, -1), (-1, 0)))  # noqa: E731
+    new = _mended(12, 17, lambda i, j: evening(i + top - 1, j + left - 1), bump)
+    panels = [lambda i, j: morning(i, j) if inside(i, j) else evening(i, j), lambda i, j: new[i - top + 1, j - left + 1] if inside(i, j) else evening(i, j)]
+    for k, shade in enumerate(panels):
+        ox = 3 + 144 * k
+        f.rect(ox, 3, cols * step, rows * step, "muted", None, 1)
+        for i in range(rows):
+            for j in range(cols):
+                f.dot(ox + (j + 0.5) * step, 3 + (i + 0.5) * step, "ink", max(0.6, 4.2 * math.sqrt(min(1, max(0, shade(i, j))) / 1.05)))
+        f.text(ox + cols * step / 2, 133, ("copied", "cloned")[k], "ink", 13.5)
+    return f
+
+
+@figure("lab16-strip")
+def _():
+    f = Fig(290, 270, "Five pixels in a row. The source runs from 200 over 210, 230 and 215 to 220. Below it lies a straight line of misses from minus 150 to minus 140. The sum of the two runs from 50 over 62.5, 85 and 72.5 to 80.")
+    ax = _Open(f, (38, 14, 240, 214), (0, 4), (0, 250))
+    for y in (0, 50, 100, 150, 200, 250):
+        f.line(ax.X(0), ax.Y(y), ax.X(4), ax.Y(y), "muted", 0.8)
+        f.text(ax.X(0) - 8, ax.Y(y) + 1, str(y), "ink", 12.5, "end")
+    old, new = (200, 210, 230, 215, 220), (50, 62.5, 85, 72.5, 80)
+    for row, colour in ((old, "compare"), (new, "path")):
+        f.poly([(ax.X(k), ax.Y(v)) for k, v in enumerate(row)], colour, None, 2.6, closed=False)
+        for k, v in enumerate(row):
+            f.dot(ax.X(k), ax.Y(v), colour, 5)
+    for k in (0, 1, 2, 3, 4):
+        _tip(f, ax.X(k), ax.Y(old[k]) + 8, ax.X(k), ax.Y(new[k]) - 8, "muted", 1.6, 7)
+        f.text(ax.X(k), 244, str(k + 1), "ink", 12.5)
+    for k in (0, 4):
+        f.dot(ax.X(k), ax.Y(new[k]), "warn", 6.5)
+    f.text(ax.X(2) + 8, ax.Y(150), "−145", "ink", 13, "start")
+    f.text(ax.X(1), ax.Y(236), "source", "compare", 13.5, bold=True)
+    f.text(ax.X(1), ax.Y(38), "new row", "path", 13.5, bold=True)
+    f.text(158, 261, "pixel", "ink", 13)
+    return f
+
+
+@figure("lab16-bleed")
+def _():
+    f = Fig(290, 300, "A square of twelve by twelve pixels, each with a dot. Next to the four dark rim pixels on the left the dots are large. Away from them they shrink in all directions and are tiny near the other three sides.")
+    n, s, ox, oy = 12, 19.4, 36, 16
+    v = _mended(n, n, lambda i, j: 1.0 if j == 0 and 5 <= i <= 8 else 0.0, lambda i, j: 0.0)
+    f.rect(ox, oy, n * s, n * s, "muted", None, 1.4)
+    for (i, j), share in v.items():
+        f.dot(ox + (j - 0.5) * s, oy + (i - 0.5) * s, "warn", max(0.8, 9.4 * math.sqrt(share)))
+    for i in range(5, 9):
+        f.rect(ox - s, oy + (i - 1) * s, s, s, "ink", "solid-ink", 1)
+    for j, text in ((1, "68 %"), (3, "34"), (6, "14"), (9, "6"), (12, "1")):
+        f.text(ox + (j - 0.5) * s, 265, text, "ink", 12.5)
+    f.text(ox + n * s / 2, 285, "share in the sixth row", "ink", 13)
+    return f
+
+
+@figure("lab16-mixed")
+def _():
+    f = Fig(290, 300, "Two rows of seven pixels each. Above, the mean: 100, 110, 100, 70, 100, 110, 100, a flat curve. Below, the mix: 100, 120, 100, 20, 100, 120, 100, with a grain twice as high and a deep notch. The old wall is drawn behind both as a dashed line.")
+    wall = (100, 120, 100, 120, 100, 120, 100)
+    for k, (row, name, colour) in enumerate((((100, 110, 100, 70, 100, 110, 100), "mean of the two", "compare"), ((100, 120, 100, 20, 100, 120, 100), "stronger step wins", "path"))):
+        ax = _Open(f, (40, 26 + 142 * k, 236, 104), (0, 6), (10, 130))
+        for y in (20, 70, 120):
+            f.line(ax.X(0), ax.Y(y), ax.X(6), ax.Y(y), "muted", 0.8)
+            f.text(ax.X(0) - 8, ax.Y(y) + 1, str(y), "ink", 12.5, "end")
+        f.poly([(ax.X(i), ax.Y(v)) for i, v in enumerate(wall)], "muted", None, 1.8, closed=False, dash=True)
+        f.poly([(ax.X(i), ax.Y(v)) for i, v in enumerate(row)], colour, None, 2.8, closed=False)
+        for i, v in enumerate(row):
+            f.dot(ax.X(i), ax.Y(v), colour, 4.6)
+        f.text(158, 13 + 142 * k, name, colour, 13.5, bold=True)
+    f.text(158, 288, "dashed: the wall", "ink", 13)
+    return f
+
+
+@figure("lab16-loop")
+def _():
+    f = Fig(250, 216, "A square of four pixels with an arrow on each side. Above, to the right, plus 30. On the right, downwards, plus 40. Below, to the left, minus 40. On the left, upwards, 0. In the middle stands plus 30.")
+    p = {"tl": (58, 46), "tr": (192, 46), "br": (192, 170), "bl": (58, 170)}
+    for a, b, colour in (("tl", "tr", "compare"), ("tr", "br", "path"), ("br", "bl", "path"), ("bl", "tl", "muted")):
+        (x0, y0), (x1, y1) = p[a], p[b]
+        q = 24 / math.hypot(x1 - x0, y1 - y0)
+        _tip(f, x0 + q * (x1 - x0), y0 + q * (y1 - y0), x1 - q * (x1 - x0), y1 - q * (y1 - y0), colour, 3, 10)
+    for x, y in p.values():
+        f.rect(x - 15, y - 15, 30, 30, "ink", "muted", 1.4)
+    f.text(125, 28, "+30 (wall)", "compare", 13.5, bold=True)
+    f.text(212, 108, "+40", "path", 13.5, "start", bold=True)
+    f.text(125, 194, "−40 (sheet)", "path", 13.5, bold=True)
+    f.text(38, 108, "0", "ink", 13.5, "end")
+    f.text(125, 100, "once round:", "ink", 13)
+    f.text(125, 119, "+30", "warn", 16, bold=True)
+    return f
+
+
+@figure("lab16-rounds")
+def _():
+    f = Fig(290, 262, "Both axes logarithmic. The side of the hole runs from 5 to 500 pixels, the rounds from 5 to 200,000. The upper straight line is twice as steep as the lower one. At 244 pixels they stand at 42,000 and 270.")
+    ax = _Open(f, (62, 14, 216, 196), (math.log10(5), math.log10(500)), (math.log10(5), math.log10(200000)))
+    for v, text in ((10, "10"), (100, "100"), (1000, "1,000"), (10000, "10,000"), (100000, "100,000")):
+        y = ax.Y(math.log10(v))
+        f.line(ax.X(math.log10(5)), y, ax.X(math.log10(500)), y, "muted", 0.8)
+        f.text(56, y + 1, text, "ink", 12.5, "end")
+    for v in (5, 20, 100, 500):
+        x = ax.X(math.log10(v))
+        f.line(x, 210, x, 215, "ink", 1.3)
+        f.text(x, 227, str(v), "ink", 12.5)
+    f.line(62, 210, 278, 210, "ink", 1.4)
+    f.line(62, 14, 62, 210, "ink", 1.4)
+    plain = lambda n: math.log(1000) / -math.log(math.cos(math.pi / (n + 1)) ** 2)  # noqa: E731
+    beyond = lambda n: math.log(1000) / -math.log(2 / (1 + math.sin(math.pi / (n + 1))) - 1)  # noqa: E731
+    for rule, colour, text, dy in ((plain, "warn", "42,000", -12), (beyond, "path", "270", 15)):
+        f.poly([(ax.X(math.log10(n)), ax.Y(math.log10(rule(n)))) for n in range(5, 501, 5)], colour, None, 3, closed=False)
+        x, y = ax.X(math.log10(244)), ax.Y(math.log10(rule(244)))
+        f.dot(x, y, colour, 5)
+        f.text(x - 8, y + dy, text, colour, 13.5, "end" if dy < 0 else "start", bold=True)
+    f.text(168, 247, "side of the hole in pixels", "ink", 13)
+    f.text(70, 26, "rounds", "ink", 13, "start")
+    return f
+
+
+@figure("lab16-ring")
+def _():
+    f = Fig(290, 268, "Five boxes in a ring: A at the top, then B equals mu H, then the total current C, then D, then E, and back to A. The arrows are labelled curl, curl, time, k, time.")
+    names = ("A", "B", "C", "D", "E")
+    places = [(145 + 96 * math.sin(2 * math.pi * k / 5), 132 - 100 * math.cos(2 * math.pi * k / 5)) for k in range(5)]
+    labels = (("curl (B)", 16, -10, "start"), ("curl (C)", 12, 8, "start"), ("time (A)", 0, 17, "middle"), ("k (E)", -12, 8, "end"), ("time (D)", -16, -10, "end"))
+    for k in range(5):
+        (x0, y0), (x1, y1) = places[k], places[(k + 1) % 5]
+        q = 25 / math.hypot(x1 - x0, y1 - y0)
+        _tip(f, x0 + q * (x1 - x0), y0 + q * (y1 - y0), x1 - q * (x1 - x0), y1 - q * (y1 - y0), "path" if "curl" in labels[k][0] else "active", 3, 10)
+        text, dx, dy, side = labels[k]
+        f.text((x0 + x1) / 2 + dx, (y0 + y1) / 2 + dy, text, "ink", 13, side)
+    for name, (x, y) in zip(names, places):
+        f.circle(x, y, 19, "ink", "muted", 1.6)
+        f.text(x, y + 1, name, "ink", 17, bold=True)
+    f.text(145, 126, "k∇²A = 4πμ Aₜₜ", "ink", 13.5)
+    f.text(145, 145, "+ gradients", "ink", 12.5)
+    return f
+
+
+@figure("lab16-planes")
+def _():
+    f = Fig(290, 236, "Parallel slanting lines, alternately strong and weak. An arrow at right angles to them points up to the right and is labelled direction (l, m). Between two strong lines the wavelength is marked.")
+    ax = _Open(f, (10, 10, 270, 216), (0, 270), (0, 216))
+    l, m = 0.8, 0.6
+    for k in range(-1, 9):
+        c = 20 + 38 * k
+        pts = []
+        for x in (0, 270):
+            y = (c - l * x) / m
+            pts.append((x, y))
+        for y in (0, 216):
+            x = (c - m * y) / l
+            pts.append((x, y))
+        pts = sorted({(round(x, 3), round(y, 3)) for x, y in pts if -0.01 <= x <= 270.01 and -0.01 <= y <= 216.01})
+        if len(pts) >= 2:
+            f.line(ax.X(pts[0][0]), ax.Y(pts[0][1]), ax.X(pts[-1][0]), ax.Y(pts[-1][1]), "path" if k % 2 == 0 else "muted", 3 if k % 2 == 0 else 1.6)
+    f.rect(ax.X(118), ax.Y(206), 148, 24, "muted", None, 0)
+    f.out[-1] = f.out[-1].replace("f-none", "f-surface")
+    f.text(ax.X(192), ax.Y(194), "direction (l, m)", "active", 13.5, bold=True)
+    _tip(f, ax.X(88), ax.Y(58), ax.X(88 + 122 * l), ax.Y(58 + 122 * m), "active", 3.4, 12)
+    f.rect(ax.X(12), ax.Y(36), 118, 24, "muted", None, 0)
+    f.out[-1] = f.out[-1].replace("f-none", "f-surface")
+    f.text(ax.X(71), ax.Y(24), "w = lx + my − Vt", "ink", 13)
+    return f
+
+
+@figure("lab16-speeds")
+def _():
+    f = Fig(290, 240, "A scale from 295 to 317 thousand kilometres per second. Above it: Foucault 298, stars 308, Fizeau 314.9. Below it: Rosa and Dorsey 299.7, Weber and Kohlrausch 310.7. An upright dashed line stands at 299.8.")
+    ax = _Open(f, (16, 0, 258, 200), (295, 317), (0, 1))
+    y = 122
+    f.line(ax.X(295), y, ax.X(317), y, "ink", 2)
+    for v in range(295, 318, 5):
+        f.line(ax.X(v), y - 5, ax.X(v), y + 5, "ink", 1.4)
+    f.line(ax.X(299.792), y - 24, ax.X(299.792), 205, "done", 2, dash=True)
+    for v, name, up, side in ((298.0, "Foucault 298.0", 66, "start"), (308.0, "stars 308.0", 34, "middle"), (314.858, "Fizeau 314.9", 66, "end")):
+        f.line(ax.X(v), y, ax.X(v), y - up, "active", 1.8)
+        f.dot(ax.X(v), y, "active", 5.5)
+        f.text(ax.X(v) + (6 if side == "start" else -6 if side == "end" else 0), y - up - 8, name, "active", 13, side, bold=True)
+    for v, name, down, side in ((299.71, "Rosa, Dorsey 299.7", 50, "start"), (310.74, "Weber 310.7", 30, "middle")):
+        f.line(ax.X(v), y, ax.X(v), y + down, "path", 1.8)
+        f.dot(ax.X(v), y, "path", 5.5)
+        f.text(ax.X(v) + (7 if side == "start" else 0), y + down + 9, name, "path", 13, side, bold=True)
+    f.text(ax.X(299.792) + 7, 207, "today 299.8", "done", 13, "start", bold=True)
+    for v in (305, 315):
+        f.text(ax.X(v), y + 17, str(v), "ink", 12.5)
+    f.text(158, 230, "thousand kilometres per second", "ink", 12.5)
+    return f
+
+
+@figure("lab16-swell")
+def _():
+    f = Fig(290, 270, "Two waves. Above: high on the left and low on the right, with an arrow to the left. Below: the same envelope, high on the left and low on the right, with an arrow to the right.")
+    for k, (name, colour, left) in enumerate((("as printed", "warn", True), ("as it must be", "done", False))):
+        ax = _Open(f, (12, 26 + 130 * k, 266, 88), (0, 10), (-1.05, 1.05))
+        f.line(ax.X(0), ax.Y(0), ax.X(10), ax.Y(0), "muted", 1)
+        for sign in (1, -1):
+            f.poly([(ax.X(x / 10), ax.Y(sign * math.exp(-0.024 * x))) for x in range(101)], "muted", None, 1.4, closed=False, dash=True)
+        f.poly([(ax.X(x / 20), ax.Y(math.exp(-0.012 * x) * math.cos(3.4 * x / 20))) for x in range(201)], colour, None, 2.8, closed=False)
+        f.text(16, 14 + 130 * k, name, colour, 13.5, "start", bold=True)
+        if left:
+            _tip(f, 262, 34 + 130 * k, 178, 34 + 130 * k, colour, 3.2, 11)
+        else:
+            _tip(f, 178, 34 + 130 * k, 262, 34 + 130 * k, colour, 3.2, 11)
+        f.text(220, 20 + 130 * k, "runs this way", "ink", 12.5)
+    f.text(145, 262, "x", "ink", 13)
+    return f
