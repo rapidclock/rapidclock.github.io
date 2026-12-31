@@ -426,3 +426,123 @@ def _(a):
     direct = {c: (_FORD[c] / c + 1) / (1 - 1 / c - (1 - (c + 1) / (4 * c))) for c in k}
     a("the bound for each length", all(close(k[c], direct[c]) for c in k) and min(k, key=k.get) == 11 and _all([(k[5], "24"), (k[7], "20"), (k[9], "18.67"), (k[11], "18.5"), (k[13], "18.8"), (k[15], "19"), (k[21], "19.33")]) and close(k[21], 58 / 3), says="k = 58/3 = 19.33")
     a("columns of four", close(1 / 4 + 7 / 10, 19 / 20) and close((5 / 4 + 1) * 20, 45) and close(2 * 3 / 20, 3 * 2 / 20), says="k = (9/4) · 20 = 45")
+
+
+# ----- 19.6 analysing an algorithm -----------------------------------------
+def _rails(n, rails):
+    """Metres there and back for n coats on short rails, coat by coat."""
+    each = n // rails
+    return sum(2 * (i + 0.05 * j) for i in range(1, rails + 1) for j in range(1, each + 1))
+
+
+def _gate(turns, d, side):
+    """Metres until the gate at distance d is reached; side 0 is the side of the first try."""
+    walked = 0
+    for k, x in enumerate(turns):
+        if k % 2 == side and x >= d:
+            return walked + d
+        walked += 2 * x
+    raise AssertionError
+
+
+def _court(asks, answers):
+    """Gale and Shapley: pairs (asked: asker), the stage of every request, number of stages."""
+    tried, held, free, when, stage = [0] * len(asks), {}, set(range(len(asks))), {}, 0
+    while free:
+        stage += 1
+        for a in sorted(free):
+            b = asks[a][tried[a]]
+            tried[a] += 1
+            when[a, b] = stage
+            held.setdefault(b, []).append(a)
+        free = set()
+        for b, row in held.items():
+            row.sort(key=answers[b].index)
+            free |= set(row[1:])
+            held[b] = row[:1]
+    return {b: row[0] for b, row in held.items()}, when, stage
+
+
+def _from_table(rows):
+    """Lists of wishes of both sides from a table with two ranks in each field."""
+    n = len(rows)
+    asks = [sorted(range(n), key=lambda b, r=r: r[b][0]) for r in rows]
+    answers = [sorted(range(n), key=lambda a, b=b: rows[a][b][1]) for b in range(n)]
+    return asks, answers
+
+
+def _calm(pairs, asks, answers):
+    """No two who would both rather have each other. pairs[b] = a."""
+    of = {a: b for b, a in pairs.items()}
+    return not any(asks[a].index(b) < asks[a].index(of[a]) and answers[b].index(a) < answers[b].index(pairs[b]) for a in of for b in pairs)
+
+
+@page(S + "analysing-an-algorithm/")
+def _(a):
+    a("one rail", close(sum(0.1 * k for k in range(1, 401)), 8020) and close(2 * 0.1 * 1600 * 1601 / 2, 256160) and round(256160 / 16040) == 16, says="0.1 · 80,200 = 8,020 metres")
+    a("two bounds", 0.025 * 400**2 == 4000 and close(0.1 * 400**2, 16000), says="the walk is between 4 and 16 kilometres")
+    a("best, worst, average", 400 * 401 // 2 == 80200 and 400 * 403 / 4 == 40300 and close(sum((m + 1) / 2 for m in range(1, 401)), 40300), says="For 400 guests it is 40,300.")
+    a("short rails", [round(_rails(1600, r)) for r in (1, 4, 8, 10, 16, 40)] == [131280, 40080, 30480, 30480, 35280, 68880] and rounds_to(2 * (1600 * 10 + 80 * (1600 / 9 + 1)) / 1000, "61"), says="| 8 | 30,480 |")
+    a("four times the guests", close(_rails(400, 4) / 8020, 0.5, abs_=0.01) and close(_rails(1600, 8) / 128080, 0.25, abs_=0.02), says="with 400 guests it saves one half, with 1,600 three quarters")
+    plan_a, plan_b = [10 * k for k in range(1, 200)], [10 * 2**k for k in range(20)]
+    a("the gate, plan A", _gate(plan_a, 500, 0) == 26000 and _gate(plan_a, 500, 1) == 25000, says="25{,}500 + 500 = 26{,}000")
+    a("the gate, plan B", _gate(plan_b, 500, 0) == 1760 and _gate(plan_b, 500, 1) == 3040 and rounds_to(_gate(plan_b, 320.01, 1) / 320.01, "8.94"), says="2,860/320 = 8.94")
+    a("never nine times", all(_gate(plan_b, d + e, s) < 9 * (d + e) for d in range(10, 3000, 7) for e in (0, 0.01) for s in (0, 1)) and max(_gate(plan_b, 10 * 2**k + 1e-9, k % 2) / (10 * 2**k) for k in range(12)) > 8.99, says="plan B costs less than nine times the way")
+    a("the factor of the plan", [round(1 + 2 * q * q / (q - 1), 9) for q in (1.5, 2, 3)] == [10, 9, 10], says="For q = 1.5 that is 10, for q = 3 it is 10, for q = 2 it is 9.")
+    a("the photograph", _tau_pairs([5, 2, 4, 1, 3]) == 7 and 30 * 29 / 2 == 435 and 30 * 29 / 4 == 217.5, says="For n = 30: 0, 435 and 217.5.")
+    a("two pointers", rounds_to(40000**2 / 1000 / 86400, "19") and 40000**2 / 1000 / 86400 > 18 and rounds_to(40000 * 40001 / 2 / 1000 / 86400, "9") and [n * (n + 1) // 2 for n in (5, 10)] == [15, 55], says="800 million looks. That is 9 days.")
+
+    n = 16
+    a(1, [sum(1 for i in range(1, n + 1) for j in range(i + 1, n + 1)), int(math.log2(n)), 10 * n, sum(n // i for i in range(1, n + 1)), sum((1, 2, 4, 8, 16)), math.comb(n, 3)] == [120, 4, 160, 50, 31, 560], says="(a) 120, n². (b) 4, log n. (c) 160, n. (d) 50, n log n. (e) 31, n. (f) 560, n³.")
+    s = sum(math.sqrt(k) for k in range(1, 101))
+    low, high = 2 / 3 * 100**1.5, 2 / 3 * (101**1.5 - 1)
+    a(2, 353 < 50 * math.sqrt(50) < low < s < high < 1000 and _all([(low, "666.7"), (high, "676.0"), (s, "671.46"), ((low + high) / 2, "671.3")]), says="(a) Between 353 and 1,000. (b) Between 666.7 and 676.0. (c) Θ(n√n).")
+    a(3, 99 + 98 == 197 and 50 + 49 + 49 == 148 == 3 * 100 // 2 - 2, says="(a) 197, in general 2n − 3. (b) 148, for even n it is 3n/2 − 2. (c) The same growth, but a quarter less work.")
+    a(4, _all([(12.9 * 256 / 60, "55"), (4.7 * 16 * math.log(64000) / math.log(4000), "100"), (12.9 * (35 / 4) ** 2, "988")]), says="(a) n², n log n, no growth. (b) About 55 minutes and about 100 seconds. (c) It has not grown *yet*.")
+    a(5, rounds_to(100000 * math.log2(100000) / 1e6 - 0.15, "1.5"), says="True are (b), (c) and (e).")
+    turned, wheels = 0, "00"
+    for k in range(1, 101):
+        new = f"{k % 100:02d}"
+        turned += sum(x != y for x, y in zip(wheels, new))
+        wheels = new
+    a(6, sum(10**k for k in range(1, 7)) == 1111110 and turned == 110 and sum(x != y for x, y in zip("099999", "100000")) == 6, says="(a) Six. (b) 1,111,110. (c) 1.11. (d) Less than 2. (e) Six each time, because going back wins no time for the left wheels.")
+    a(7, 12000 * 11999 // 2 == 71994000 and rounds_to(12000 * math.log2(12000), "162609") and 300 * 780 == 234000 and rounds_to(3000 * 2999 / 2e6, "4.5") and rounds_to(71994000 / (12000 * math.log2(12000) + 11999), "412"), says="(a) 71,994,000. (b) Equal ones stand side by side; about 174,600. (c) 234,000. (d) One code with 3,000 addresses costs 4.5 million.")
+    drops, at = [], 0
+    for f in range(14, 0, -1):
+        at += f
+        drops.append(at)
+    a(8, drops[:4] == [14, 27, 39, 50] and drops[-1] == 105 and 13 * 14 // 2 == 91 and max(k + 1 + min(d, 100) - (drops[k - 1] if k else 0) - 1 for k, d in enumerate(drops) if k == 0 or drops[k - 1] < 100) == 14 and math.ceil(math.log2(101)) == 7, says="(a) Floor by floor, up to 100. (b) 19. (c) 14. (d) n, √(2n) and $$\\log_2 n$$.")
+    a(9, 12 * 3 == 36 and close(sum(0.25**k for k in range(12)), 4 / 3, rel=1e-6) and rounds_to(1 / (1 - 1 / 26), "1.04"), says="(a) 36 million; only A in the text. (b) Less than 4/3. (c) The worst case is no invention. (d) Each comparison moves either the text pointer or the word forward.")
+    row = [3, 5, 1, 8, 2, 7, 4, 6]
+    free, rings = set(range(1, 9)), []
+    while free:
+        k, ring = min(free), []
+        while k in free:
+            free.remove(k)
+            ring.append(k)
+            k = row.index(k) + 1
+        rings.append(ring)
+    a(10, _tau_pairs(row) == 11 and rings == [[1, 3], [2, 5], [4, 7, 6, 8]] and sum(len(r) + 1 for r in rings) == 11 and sum(len(r) - 1 for r in rings) == 5, says="(a) 11. (b) 5. (c) Three rings, 3 + 3 + 5 moves. (d) Wrong barrels plus rings; at most 12.")
+    primes = [p for p in range(2, 1001) if all(p % q for q in range(2, math.isqrt(p) + 1))]
+    a(11, sum(100 // p - 1 for p in (2, 3, 5, 7)) == 113 and len(primes) == 168 and rounds_to(sum(1 / p for p in primes), "2.198") and sum(10**6 // p - 1 for p in primes) == 2197839 and rounds_to(sum(1 / k for k in range(2, 1001)), "6.49"), says="(a) 113. (b) One factor is at most √n. (c) 6.5 million. (d) 2.2 million; more than 50 million.")
+    a(12, 2**6 < math.factorial(5) < 2**7 and 2**9 < 1000 < 2**10 and math.comb(10, 5) == 252 and 2**7 < 252 < 2**8 and rounds_to(math.lgamma(5001) / math.log(2) / 100, "542") and rounds_to(math.lgamma(5001) / math.log(10) / 100, "163"), says="(a) 64 is less than 120. (b) Ten, and that is enough. (c) 252; at least 8. (d) No, it asks questions with ten answers.")
+
+    def meet(m):
+        return sum(2 / (j - i + 1) for i in range(1, m + 1) for j in range(i + 1, m + 1))
+
+    a(13, close(meet(3), 8 / 3) and all(close(meet(m), 2 * (m + 1) * sum(1 / k for k in range(1, m + 1)) - 4 * m) for m in (2, 5, 20, 60)), says="(b) 2/(j − i + 1). (c) 8/3. (d) It is the same formula, $$2(n+1)H_n - 4n$$.")
+
+    small = [[(1, 3), (2, 2), (3, 1)], [(3, 1), (1, 3), (2, 2)], [(2, 2), (3, 1), (1, 3)]]
+    asks, answers = _from_table(small)
+    calm = [p for p in ({0: x, 1: y, 2: 3 - x - y} for x in range(3) for y in range(3) if x != y) if _calm(p, asks, answers)]
+    a("paper, three stable sets", len(calm) == 3 and {0: 2, 1: 0, 2: 1} in calm and _court(asks, answers) == ({0: 0, 1: 1, 2: 2}, {(0, 0): 1, (1, 1): 1, (2, 2): 1}, 1), says="α with B, β with C, γ with A")
+    large = [[(1, 3), (2, 2), (3, 1), (4, 3)], [(1, 4), (2, 3), (3, 2), (4, 4)], [(3, 1), (1, 4), (2, 3), (4, 2)], [(2, 2), (3, 1), (1, 4), (4, 1)]]
+    asks4, answers4 = _from_table(large)
+    pairs, when, stages = _court(asks4, answers4)
+    a("paper, ten stages", stages == 10 == 4**2 - 2 * 4 + 2 and pairs == {2: 0, 3: 1, 0: 2, 1: 3} and when == {(0, 0): 1, (0, 1): 5, (0, 2): 9, (1, 0): 1, (1, 1): 2, (1, 2): 6, (1, 3): 10, (2, 1): 1, (2, 2): 3, (2, 0): 7, (3, 2): 1, (3, 0): 4, (3, 1): 8} and _calm(pairs, asks4, answers4), says="(b) Ten stages; α–C, β–D, γ–A, δ–B.")
+    lie = [[1, 2, 0], asks[1], asks[2]]
+    after, _, more = _court(lie, answers)
+    a("paper, the lie", after == {1: 0, 2: 1, 0: 2} and more + 1 == 4, says="After four stages the result of (a) has come out.")
+    wish = {0: (1, 2, 3), 1: (2, 0, 3), 2: (0, 1, 3)}
+    split = [((0, 3), (1, 2)), ((1, 3), (0, 2)), ((2, 3), (0, 1))]
+    a("paper, no stable rooms", all(any(wish[x].index(y) < wish[x].index(r[1 - r.index(x)]) and wish[y].index(x) < wish[y].index(q[1 - q.index(y)]) for r in s2 for q in s2 if r != q for x in r if x != 3 for y in q if y != 3) for s2 in split), says="The three stand in a ring")

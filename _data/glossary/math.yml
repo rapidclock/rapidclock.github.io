@@ -41,6 +41,10 @@
   also: ["algebraic fractions"]
   home: /math/algebra-refresher/algebraic-fractions-and-roots/
   definition: "A fraction with letters in it. The rules are those of ordinary fractions, and values that make the bottom zero are not allowed."
+- term: "algorithm"
+  also: ["algorithms"]
+  home: /math/discrete-mathematics/analysing-an-algorithm/
+  definition: "A method that says for each situation exactly what is to be done next, so that it can be carried out without any further thought. Adding two numbers in columns is an algorithm, and so is every computer program that ends."
 - term: "aliasing"
   also: ["alias"]
   home: /math/fourier-analysis/sampling-and-aliasing/
@@ -48,6 +52,9 @@
 - term: "alternating test"
   home: /math/series-and-approximation/tests-for-convergence/
   definition: "If the signs of a series take turns and the sizes of its terms fall and go to 0, the series converges. When you stop, the error is smaller than the next term."
+- term: "amortised cost"
+  home: /math/discrete-mathematics/analysing-an-algorithm/
+  definition: "The cost of a single step when the total cost of a long row of steps is shared out evenly. One step may be very expensive, if this can happen only rarely. An odometer moves all its wheels now and then, but on average only 1.11 wheels for each kilometre."
 - term: "amplitude"
   also: ["amplitudes"]
   home: /math/trigonometry/sine-waves/
@@ -140,6 +147,9 @@
   auto: false
   home: /math/differential-equations/what-a-differential-equation-says/
   definition: "Said of a differential equation in which the time does not occur by itself. Only the state counts, and it does not matter when one begins."
+- term: "average case"
+  home: /math/discrete-mathematics/analysing-an-algorithm/
+  definition: "The mean cost of a method over all inputs of a given size. It has a meaning only if one says how likely each input is, for example that all orders are equally likely."
 - term: "average rate of change"
   home: /math/functions/reading-a-graph/
   definition: "How much the output changed, divided by how much the input changed. It is the slope of the straight line between two points of the graph."
@@ -194,6 +204,9 @@
 - term: "Bessel's inequality"
   home: /math/fourier-analysis/finding-the-coefficients/
   definition: "Any selection of waves of a function has together at most as much energy as the function itself. With all waves it becomes an equality, Parseval's theorem."
+- term: "best case"
+  home: /math/discrete-mathematics/analysing-an-algorithm/
+  definition: "The smallest cost that a method can have for inputs of a given size. It promises nothing, because one cannot choose the input."
 - term: "beta distribution"
   also: ["beta prior"]
   home: /math/probability-and-statistics/bayesian-inference/
@@ -2636,6 +2649,10 @@
   auto: false
   home: /math/advanced-algebra/recurrences/
   definition: "A fixed point is stable when values that start near it move towards it."
+- term: "stable matching"
+  also: ["stable set of marriages"]
+  home: /math/discrete-mathematics/analysing-an-algorithm/
+  definition: "A way to pair up two sides so that there are no two who are not together and would both rather have each other than the partner they have. Gale and Shapley showed in 1962 that there always is one."
 - term: "staircase form"
   also: ["row echelon form"]
   home: /math/linear-algebra/solving-linear-systems/
@@ -2955,6 +2972,9 @@
   auto: false
   home: /math/vector-calculus/line-integrals/
   definition: "Force times way, where only the part of the force along the way counts. On a bent path it is a line integral. It is measured in joules."
+- term: "worst case"
+  home: /math/discrete-mathematics/analysing-an-algorithm/
+  definition: "The largest cost that a method can have for inputs of a given size. To know it one needs two things: a reason why it is never more, and one example for which it is really so much."
 - term: "x-intercept"
   also: ["x-intercepts"]
   home: /math/algebra-refresher/lines/

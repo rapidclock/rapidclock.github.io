@@ -8,7 +8,7 @@ prereqs:
   - /math/advanced-algebra/recurrences/
   - /math/limits-and-continuity/orders-of-growth/
 next:
-  - /math/discrete-mathematics/
+  - /math/discrete-mathematics/analysing-an-algorithm/
 ---
 
 ## The problem

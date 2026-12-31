@@ -3004,6 +3004,54 @@ function sharing(p) {
 }
 /* end of sharing */
 
+/* Two loops, one inside the other: a dot for each step, compared with a growth. */
+function ticks(p) {
+  const kind = ["all", "upto", "strides", "doubling", "halves"].includes(p.kind) ? p.kind : "upto";
+  const growth = ["n", "nlog", "n2"].includes(p.growth) ? p.growth : "n2";
+  const n = Math.round(num(p.n, 12, 4, 40));
+  const inner = (i) => {
+    const out = [];
+    if (kind === "all") for (let j = 1; j <= n; j++) out.push(j);
+    if (kind === "upto") for (let j = 1; j <= i; j++) out.push(j);
+    if (kind === "strides") for (let j = i; j <= n; j += i) out.push(j);
+    if (kind === "doubling") for (let j = 1; j <= i; j *= 2) out.push(j);
+    if (kind === "halves" && Number.isInteger(Math.log2(i))) for (let j = 1; j <= i; j++) out.push(j);
+    return out;
+  };
+  const size = 348;
+  const [x0, y0] = [150, 34];
+  const cell = size / n;
+  const prims = [];
+  const say = (id, x, y, text, fs, state, anchor = "middle") => prims.push({ k: "text", id, x, y, text, size: fs, anchor, state });
+  prims.push({ k: "path", id: "field", points: [[x0, y0], [x0 + size, y0], [x0 + size, y0 + size], [x0, y0 + size]], state: "muted", width: 1.4, closed: true });
+  let steps = 0;
+  let most = 0;
+  for (let i = 1; i <= n; i++) {
+    const row = inner(i);
+    steps += row.length;
+    most = Math.max(most, row.length);
+    for (const j of row) prims.push({ k: "dot", id: `s${i}-${j}`, x: x0 + cell * (j - 0.5), y: y0 + cell * (i - 0.5), r: Math.min(6, Math.max(2.2, cell * 0.3)), state: "path" });
+  }
+  say("inner", x0 + size / 2, 18, "inner loop: j from 1 to n", 14, "ink");
+  say("outer", x0 - 12, y0 + 14, "i = 1", 14, "ink", "end");
+  say("last", x0 - 12, y0 + size - 8, `i = ${n}`, 14, "ink", "end");
+  say("each", x0 - 12, y0 + size / 2, "one row,", 14, "muted", "end");
+  say("round", x0 - 12, y0 + size / 2 + 18, "one round", 14, "muted", "end");
+  const measure = { n, nlog: n * Math.log2(n), n2: n * n }[growth];
+  const name = { n: "n", nlog: "n log₂ n", n2: "n²" }[growth];
+  return {
+    prims,
+    caption: `${steps.toLocaleString("en-US")} steps for n = ${n}. Divided by ${name} that is ${show(steps / measure, 3)}.`,
+    panels: [
+      { label: "steps", value: steps.toLocaleString("en-US") },
+      { label: "longest round × rounds", value: (most * n).toLocaleString("en-US") },
+      { label: name, value: show(measure, 0) },
+      { label: `steps : ${name}`, value: show(steps / measure, 3) },
+    ],
+  };
+}
+/* end of ticks */
+
 /* The series of q^n / n^p, added up in blocks of 1, 2, 4, 8, ... terms. */
 function doubling(p) {
   const power = Math.round(num(p.power, 1, 0, 2.5) * 10) / 10;
@@ -9456,6 +9504,16 @@ const FAMILIES = {
       slider("deep", "rows below the top", 3, 9, 1, 6),
     ],
     build: sharing,
+  },
+  ticks: {
+    own: true,
+    title: "A dot for each step",
+    fields: [
+      { name: "kind", label: "inner loop", type: "select", value: "upto", options: [{ value: "all", label: "every j" }, { value: "upto", label: "j up to i" }, { value: "strides", label: "strides of i" }, { value: "doubling", label: "j doubles up to i" }, { value: "halves", label: "j up to i, only for i = 1, 2, 4, 8, …" }] },
+      { name: "growth", label: "compare with", type: "select", value: "n2", options: [{ value: "n", label: "n" }, { value: "nlog", label: "n log₂ n" }, { value: "n2", label: "n²" }] },
+      slider("n", "n", 4, 40, 1, 12),
+    ],
+    build: ticks,
   },
   columns: {
     title: "An area between two staircases",

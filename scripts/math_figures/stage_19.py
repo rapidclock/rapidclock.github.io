@@ -1234,3 +1234,204 @@ def _():
     f.text(X(11), Y(18.5) - 40, "18.5", "done", 14, bold=True)
     f.text(X(20), Y(19.333) + 19, "19.3, the paper", "compare", 13, "start", True)
     return f
+
+
+# -- 19.6 analysing an algorithm ----------------------------------------------
+def _coat(f, x, y, colour="path", h=16, w=8):
+    """A coat on a hook: a narrow body with a small hook above it."""
+    f.line(x, y - 5, x, y, "muted", 1.2)
+    f.rect(x - w / 2, y, w, h, colour, colour, 1.4, r=2.5)
+
+
+def _grid(f, x0, y0, step, n, runs, colour, name, count):
+    """A field of n times n places; a dot for every step that is carried out."""
+    f.rect(x0, y0, step * n, step * n, "muted", None, 1.2, r=3)
+    for i in range(1, n + 1):
+        for j in runs(i):
+            f.dot(x0 + step * (j - 0.5), y0 + step * (i - 0.5), colour, 2.9)
+    f.text(x0 + step * n / 2, y0 - 13, name, "ink", 13, bold=True)
+    f.text(x0 + step * n / 2, y0 + step * n + 14, count, colour, 13, bold=True)
+
+
+@figure("al-rail")
+def _():
+    f = Fig(342, 170, "A long rail with coats begins at a counter. Three arrows show the way to a near coat, to one in the middle and to the last one, there and back.")
+    f.line(44, 26, 330, 26, "ink", 2)
+    f.rect(8, 40, 26, 34, "ink", None, 1.6, r=3)
+    f.text(21, 88, "counter", "ink", 12)
+    for k in range(23):
+        _coat(f, 56 + 12 * k, 31, "active" if k in (3, 11, 22) else "path")
+    for k, y in ((3, 70), (11, 100), (22, 130)):
+        x = 56 + 12 * k
+        f.line(44, y, x, y, "active", 2, arrow=True)
+        f.line(x, y + 8, 44, y + 8, "muted", 1.6, arrow=True)
+        f.line(x, 50, x, y - 3, "active", 1, dash=True)
+    f.text(187, 158, "one walk there and back for each coat", "muted", 13)
+    return f
+
+
+@figure("al-stair")
+def _():
+    f = Fig(342, 240, "Bars that grow evenly from left to right. A square around all of them is too large. A rectangle under the right half of the bars, half as high as the square, is too small.")
+    n, x0, y0, s = 16, 40, 200, 11
+    for k in range(1, n + 1):
+        f.rect(x0 + s * (k - 1), y0 - s * k, s - 1.5, s * k, "path", "path", 1, r=1)
+    f.rect(x0 - 2, y0 - s * n - 2, s * n + 3, s * n + 4, "warn", None, 1.8, dash=True, r=2)
+    f.rect(x0 + s * n / 2, y0 - s * n / 2, s * n / 2, s * n / 2, "done", None, 2.4, r=1)
+    f.text(228, 46, "too large:", "warn", 13, "start", True)
+    f.text(228, 64, "all as long", "warn", 13, "start")
+    f.text(228, 81, "as the last", "warn", 13, "start")
+    f.text(228, 140, "too small:", "done", 13, "start", True)
+    f.text(228, 158, "only the far half", "done", 13, "start")
+    f.text(x0 + s * n / 2, 222, "first coat to last coat", "ink", 13)
+    return f
+
+
+@figure("al-looks")
+def _():
+    f = Fig(342, 150, "Three bars for the number of looks. Best case: a sliver. Average: about half of the worst case. Worst case: the longest bar.")
+    for y, name, v, shown, colour in ((26, "best", 400, "400", "done"), (66, "average", 40300, "40,300", "path"), (106, "worst", 80200, "80,200", "compare")):
+        w = 176 * v / 80200
+        f.text(66, y + 11, name, "ink", 13, "end")
+        f.rect(76, y, max(w, 2), 22, colour, colour, 1.4, r=2)
+        f.text(82 + max(w, 2), y + 11, shown, colour, 13, "start", True)
+    f.text(171, 142, "coats looked at in one evening", "muted", 13)
+    return f
+
+
+@figure("al-grid")
+def _():
+    f = Fig(342, 374, "Four fields with twelve rows and twelve columns. A dot stands for each step. In the first the field is full. In the second only the lower triangle is filled. In the third the dots get rarer from row to row. In the fourth each row has dots at 1, 2, 4 and 8 as far as the row allows.")
+    n, s = 12, 11
+    _grid(f, 22, 26, s, n, lambda i: range(1, n + 1), "path", "every j", "144 steps")
+    _grid(f, 188, 26, s, n, lambda i: range(1, i + 1), "active", "j up to i", "78 steps")
+    _grid(f, 22, 220, s, n, lambda i: range(i, n + 1, i), "compare", "j in strides of i", "35 steps")
+    _grid(f, 188, 220, s, n, lambda i: [j for j in (1, 2, 4, 8) if j <= i], "done", "j doubles up to i", "37 steps")
+    return f
+
+
+@figure("al-comb")
+def _():
+    f = Fig(342, 214, "The same coats on four short rails, one behind the other, one metre apart. From the counter one walks straight ahead to the right rail and then along it.")
+    f.rect(12, 166, 58, 24, "ink", None, 1.6, r=3)
+    f.text(41, 178, "counter", "ink", 12)
+    f.line(41, 160, 41, 18, "muted", 1.4, dash=True)
+    for i in range(4):
+        y = 140 - 38 * i
+        f.line(56, y - 8, 330, y - 8, "ink", 1.8)
+        for k in range(22):
+            _coat(f, 66 + 12 * k, y - 3, "active" if (i, k) == (2, 13) else "path", 13)
+    f.line(41, 160, 41, 80, "active", 2.4)
+    f.line(41, 80, 66 + 12 * 13, 80, "active", 2.4, arrow=True)
+    f.text(200, 172, "first to the rail, then along it", "active", 13, bold=True)
+    f.text(200, 192, "one metre from rail to rail", "muted", 13)
+    return f
+
+
+@figure("al-gate")
+def _():
+    f = Fig(342, 214, "A wall drawn as a line with the starting point in the middle. Two walks below each other. The first turns back at 10, 20, 30, 40 and so on and becomes a dense zigzag. The second turns back at 10, 20, 40 and 80 and gets further with fewer turns.")
+    X = lambda v: 171 + 1.55 * v  # noqa: E731
+    f.line(8, 26, 334, 26, "ink", 3)
+    f.dot(171, 26, "active", 5)
+    f.text(171, 12, "start", "active", 13, bold=True)
+    for y0, turns, colour in ((40, [10, -20, 30, -40, 50, -60, 70, -80], "compare"), (128, [10, -20, 40, -80], "done")):
+        at, y = 0, y0
+        for t in turns:
+            f.line(X(at), y, X(t), y + 8, colour, 1.9)
+            at, y = t, y + 8
+        f.dot(X(at), y, colour, 3.6)
+    f.text(330, 110, "10 further each time", "compare", 13, "end", True)
+    f.text(330, 178, "twice as far each time", "done", 13, "end", True)
+    f.text(171, 204, "(the way runs downwards on the page)", "muted", 13)
+    return f
+
+
+@figure("al-swap")
+def _():
+    f = Fig(292, 178, "Five children in the order 5, 2, 4, 1, 3 above and in the order 1 to 5 below. A line joins each child above with the same child below. The lines cross seven times.")
+    row = [5, 2, 4, 1, 3]
+    up, down = (30, 92, 158, 196, 262), (34, 84, 128, 206, 258)
+    lines = [(up[k], down[v - 1]) for k, v in enumerate(row)]
+    for a, b in lines:
+        f.line(a, 38, b, 126, "path", 2)
+    for i, (a, b) in enumerate(lines):
+        for c, d in lines[i + 1:]:
+            if b > d:
+                t = (c - a) / ((c - a) + (b - d))
+                f.dot(a + t * (b - a), 38 + 88 * t, "compare", 4)
+    for k, v in enumerate(row):
+        f.text(up[k], 24, str(v), "ink", 16, bold=True)
+        f.text(down[k], 142, str(k + 1), "ink", 16, bold=True)
+    f.text(146, 167, "seven crossings, seven swaps", "compare", 13)
+    return f
+
+
+@figure("al-fingers")
+def _():
+    f = Fig(342, 250, "A field of fourteen by fourteen places. A staircase path runs from the upper left to the lower right corner. It touches only few of the places.")
+    n, s, x0, y0 = 14, 14, 74, 26
+    f.rect(x0, y0, n * s, n * s, "muted", None, 1.4, r=3)
+    path = "RRDRDDRRRDRDDDRDRRDDRRDRDD"
+    i = j = 0
+    for r in range(n):
+        for c in range(n):
+            f.dot(x0 + s * (c + 0.5), y0 + s * (r + 0.5), "muted", 1.6)
+    pts = [(x0 + s / 2, y0 + s / 2)]
+    for ch in path:
+        i, j = (i + 1, j) if ch == "D" else (i, j + 1)
+        pts.append((x0 + s * (j + 0.5), y0 + s * (i + 0.5)))
+    f.poly(pts, "active", None, 2.6)
+    for p in pts:
+        f.dot(p[0], p[1], "active", 3.4)
+    f.text(x0 + n * s / 2, 12, "readings", "ink", 13)
+    f.text(x0 - 8, y0 + n * s / 2, "calls", "ink", 13, "end")
+    f.text(x0 + n * s / 2, 238, "each step goes right or down, never back", "active", 13)
+    return f
+
+
+@figure("al-odometer")
+def _():
+    f = Fig(292, 116, "An odometer with six wheels. It shows 099999 and one kilometre later 100000. All six wheels have moved.")
+    for y, digits, colour in ((10, "099999", "path"), (62, "100000", "active")):
+        for k, d in enumerate(digits):
+            f.rect(50 + 32 * k, y, 28, 32, colour, colour, 1.8, r=4)
+            f.text(64 + 32 * k, y + 16, d, "ink", 17, bold=True)
+    f.text(146, 106, "one kilometre, six wheels", "muted", 13)
+    return f
+
+
+@figure("al-phones")
+def _():
+    f = Fig(292, 236, "A tower with 100 floors. Marks for the drops of the first phone at 14, 27, 39, 50, 60, 69, 77, 84, 90, 95, 99 and 100. The gaps get shorter by one each time.")
+    floors = [14, 27, 39, 50, 60, 69, 77, 84, 90, 95, 99, 100]
+    Y = lambda v: 222 - 2.08 * v  # noqa: E731
+    f.rect(120, Y(100), 44, Y(0) - Y(100), "ink", None, 1.8, r=2)
+    last = 0
+    for k, v in enumerate(floors):
+        f.line(120, Y(v), 164, Y(v), "active", 2.2)
+        if k < 7:
+            f.text(112, Y(v), str(v), "active", 13, "end", True)
+            f.text(174, Y((v + last) / 2), f"{v - last} floors", "muted", 12, "start")
+        last = v
+    f.text(112, Y(100), "100", "active", 13, "end", True)
+    return f
+
+
+@figure("al-barrels")
+def _():
+    f = Fig(292, 150, "Eight places in a row with the barrels 3, 5, 1, 8, 2, 7, 4, 6. Arcs join the places whose barrels must change among themselves: 1 and 3, 2 and 5, and the four places 4, 6, 7 and 8.")
+    row = [3, 5, 1, 8, 2, 7, 4, 6]
+    X = lambda k: 26 + 34.3 * (k - 1)  # noqa: E731
+    colour = {1: "path", 3: "path", 2: "done", 5: "done", 4: "compare", 6: "compare", 7: "compare", 8: "compare"}
+    for k, v in enumerate(row, 1):
+        f.rect(X(k) - 13, 64, 26, 30, colour[k], colour[k], 1.8, r=6)
+        f.text(X(k), 79, str(v), "ink", 15, bold=True)
+        f.text(X(k), 106, str(k), "muted", 12)
+        (x0, x1), up = (X(k), X(v)), v > k
+        h = 14 + 7 * abs(v - k)
+        y = 62 if up else 116
+        pts = [(x0 + (x1 - x0) * t / 20, y + (-1 if up else 1) * h * 4 * (t / 20) * (1 - t / 20) * 0.8) for t in range(21)]
+        f.poly(pts, colour[k], None, 1.7)
+        f.dot(x1, y, colour[k], 3)
+    return f
