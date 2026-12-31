@@ -151,7 +151,7 @@ def _(a):
     level = lambda hours: sum(16 / (n * math.pi) ** 2 * math.cos(2 * math.pi * n * hours * 3600 / first) for n in range(1, 4001, 2))  # noqa: E731
     a("example 1, the harbour", rounds_to(first / 100, "568") and _all([(first / 3600, "15.8"), (first / 3 / 3600, "5.3"), (first / 5 / 3600, "3.2"), (first / 7200, "7.9")]) and all(close(level(t), 2 - 4 * t / 7.894, abs_=2e-3) for t in (0, 1, 3, 5, 7)) and close(level(7.894), -2, abs_=2e-3) and rounds_to(4 / 7.9, "0.5"), says="The level falls evenly from +2 to −2 metres while ωt goes from 0 to π, in 7.9 hours.")
     a("example 2, the table", _all([(_seen(n), v) for n, v in ((2, "1"), (3, "2"), (4, "-0.41"), (5, "2"), (6, "1"), (8, "2.41"))]) and all(abs(_seen(n)) < 1e-9 for n in (1, 7, 9)) and all(close(_seen(n), 1 + (-1) ** n * math.sqrt(2) * math.cos(r(45 * n))) for n in range(1, 10)), says="F is 0 for n = 1, 7 and 9.")
-    a("example 2, another groove", all(abs(_seen(n, 60)) < 1e-9 for n in (1, 2, 5, 7)) and close(_seen(3, 60), 3) and 2 * 40 == 80, says="With 60° between the walls (here it is 90°), F is 3 for three lobes, but 0 for two, five and seven.")
+    a("example 2, another groove", all(abs(_seen(n, 60)) < 1e-9 for n in (1, 2, 4, 5, 7, 8, 10)) and all(close(_seen(n, 60), 3) for n in (3, 6, 9)) and close(abs(_seen(7, 30)), 2, abs_=0.01) and abs(_seen(6, 30)) < 0.2 and 2 * 40 == 80, says="With 60° between the walls (here it is 90°), F is 3 for three, six and nine lobes, but 0 for all other numbers up to ten.")
     traffic = lambda first_day, days: [900 if (first_day + t) % 7 < 5 else 550 for t in range(days)]  # noqa: E731
 
     def swing(values):
@@ -171,7 +171,7 @@ def _(a):
     almanac = [(80, 12, 15), (111, 14, 21), (141, 16, 4), (172, 16, 50), (202, 16, 5), (233, 14, 20), (264, 12, 16), (294, 10, 15), (325, 8, 26), (355, 7, 39), (21, 8, 29), (52, 10, 21)]
     third, one = _part(rest, 3), _part(rest, 1)
     small = [v - 2.75 - sum(_part(rest, n)[0] * math.cos(n * k * math.pi / 6) + _part(rest, n)[1] * math.sin(n * k * math.pi / 6) for n in (1, 3)) for k, v in enumerate(rest)]
-    a(4, [round(60 * (h + m / 60 - 12.24 - 4.59 * math.sin(2 * math.pi * (d - 80) / 365))) for d, h, m in almanac] == rest and sum(rest) == 33 and _all([(33 / 12, "2.75"), (third[0], "-0.2"), (third[1], "-9.7"), (one[1], "-10.5"), (0.866 * -39, "-33.8"), (4.59 - 10.5 / 60, "4.42"), (math.sqrt(sum(v * v for v in small) / 12), "2")]) and 1 + 9 - 7 - 9 + 14 - 9 == -1 and -13 - 8 - 23 - 14 == -58 and -9 - 7 - 14 - 9 == -39, says="(a) 2.75. (b) −9.7 sin 3θ. (c) −10.5. (d) A maximum is not a coefficient. (e) The two halves of the year are nearly mirror images.")
+    a(4, [round(60 * (h + m / 60 - 12.24 - 4.59 * math.sin(2 * math.pi * (d - 80) / 365))) for d, h, m in almanac] == rest and sum(rest) == 33 and _all([(33 / 12, "2.75"), (third[0], "-0.2"), (third[1], "-9.7"), (one[1], "-10.5"), (0.866 * -39, "-33.8"), (4.59 - 10.5 / 60, "4.42"), (math.sqrt(sum(v * v for v in small) / 12), "2")]) and 1 + 9 - 7 - 9 + 14 - 9 == -1 and -13 - 8 - 23 - 14 == -58 and -9 - 7 - 14 - 9 == -39, says="(a) 2.75. (b) −9.7 sin 3θ. (c) −10.5. (d) A maximum is not a coefficient. (e) The second half of the year is nearly the first half upside down.")
     hill = lambda x: x * (math.pi - x) if x >= 0 else x * (math.pi + x)  # noqa: E731
     twin = lambda x: abs(x) * (math.pi - abs(x))  # noqa: E731
     a(5, all(close(_coef(hill, n, -math.pi, math.pi)[1], 4 * (1 - math.cos(n * math.pi)) / (math.pi * n**3), abs_=1e-4) and close(_coef(twin, n, -math.pi, math.pi)[0], -2 * (1 + math.cos(n * math.pi)) / n**2, abs_=1e-4) for n in range(1, 7)) and close(_coef(twin, 0, -math.pi, math.pi)[0], math.pi**2 / 3, abs_=1e-4) and close(sum((-1) ** k / (2 * k + 1) ** 3 for k in range(1000)), math.pi**3 / 32) and rounds_to(math.pi**3 / 32, "0.969") and rounds_to(1 - 0.0370 + 0.0080 - 0.0029, "0.968"), says="(a) 8/(πn³) for odd n. (b) π³/32. (c) a₀ = π²/3, and −4/n² for even n. (d) The sum of 1/n² is π²/6. (e) Corner against change of bend.")
@@ -512,7 +512,7 @@ def _(a):
     a("paper, the reed", all(rounds_to(reed(s), "0.55") for s in (0.2, 1, 30)) and _all([(math.log(math.sqrt(10)), "1.15"), (3 / (2 * pi), "0.477"), (2 * reed(1), "1.10")]), says="has disappeared.")
     partner = lambda t, u=40.0, n=40000: sum((math.cos(t + x) - math.cos(t - x)) / x for x in ((j + 0.5) * u * pi / n for j in range(n))) * u * pi / n / pi  # noqa: E731
     a("paper, the sign of (1.7)", close(partner(1.0), -math.sin(1.0), rel=0.02), says="It is minus the sine.")
-    a("paper, the pair", close(_area(lambda t: t * t / (1 + t * t) ** 2, -2000, 2000, 400000) / _area(lambda t: 1 / (1 + t * t) ** 2, -2000, 2000, 400000), 1, rel=2e-3) and _area(lambda t: t**4 / (1 + t * t) ** 2, -200, 200, 40000) > 390 and rounds_to(50 * math.erfc(3 / math.sqrt(2)), "0.1"), says="and it is infinite")
+    a("paper, the pair", close(_area(lambda t: t * t / (1 + t * t) ** 2, -2000, 2000, 400000) / _area(lambda t: 1 / (1 + t * t) ** 2, -2000, 2000, 400000), 1, rel=2e-3) and _area(lambda t: t**4 / (1 + t * t) ** 2, -200, 200, 40000) > 390 and rounds_to(50 * math.erfc(3 / math.sqrt(2)), "0.1"), says="so the area under it is infinite")
 
 
 # ----- 17.6 convolution -----

@@ -58,7 +58,7 @@ Think of a perfectly round shaft in the middle of the plate. The gauge always sa
 
 {% include figure.html name="cf-lobes" caption="Each kind of error is one wave around the circle. The dashed circle is the shaft as it should be." %}
 
-Now you also see why the caliper was blind. It adds the readings of two opposite places. Half a turn further, a wave with an odd n has just the other sign (that was the second mirror of the last lesson). What one side has too much, the other has too little. *A caliper cannot see any odd wave, however large it is.* It sees only n = 0, 2, 4 and so on.
+Now you also see why the caliper was blind. It adds the readings of two opposite places. Half a turn further, a wave with an odd n has just the other sign (that was the second of the three looks in Step 5 of the last lesson). What one side has too much, the other has too little. *A caliper cannot see any odd wave, however large it is.* It sees only n = 0, 2, 4 and so on.
 
 So the task is clear. The twelve numbers are a sum of waves, and we want each one alone.
 
@@ -87,6 +87,8 @@ And the other waves? For n = 1 the test wave takes the values 1, 0.866, 0.5, 0, 
 | 5 | −0.1 | −0.1 | 0 |
 
 {% include figure.html name="cf-result" caption="The nonsense, taken apart. One wave is large because the shaft is bad, and one because it stood in the wrong place." %}
+
+And n = 0? The mean of the twelve readings is 5. That would be a shaft which is a little too thick, *if* somebody had first set the gauge to 0 with a perfect one. Nobody has. So the 5 only says where the zero of the gauge happens to be, and for the thickness one asks the caliper.
 
 Now everything has a name. The shaft stood 0.03 millimetres beside the middle of the plate. This is Sascha's own doing, and it does not matter. The shaft is not oval. *It has three lobes, and nothing else.*
 
@@ -176,7 +178,7 @@ You may continue it as you like, because outside there is nothing that could con
 
 {% include figure.html name="cf-half" caption="A slanted line is given on one piece only. Three ways to continue it, and what each needs." %}
 
-In the *odd* continuation the curve goes on upside down, and only sines are left. In the *even* one it goes on as in a mirror, and only cosines are left. The period is now 2L, so the waves are sin(nπx/L) and cos(nπx/L), and with the half period of Step 5
+One can simply *repeat* the piece. Then the period is L, and as a rule both sines and cosines are needed. In the *odd* continuation the curve goes on upside down, and only sines are left. In the *even* one it goes on as in a mirror, and only cosines are left. In these two the period is 2L, so the waves are sin(nπx/L) and cos(nπx/L), and with the half period of Step 5
 
 $$b_n = \frac2L\int_0^L f(x)\,\sin\frac{n\pi x}{L}\,dx$$
 
@@ -184,7 +186,7 @@ or the same with cosines. You have used this once already, for the roast and for
 
 Which one is right? Between 0 and L, *all three* give the same curve. So ask what the thing itself does at its ends. A string is held at both ends. Every sine is 0 there, so each one is a movement that the string can make. Take the sines. In a lake the water cannot flow through the shore, and the surface is level at the shore. Every cosine is level there. Take the cosines. *The ends of the thing choose the waves.*
 
-If nothing chooses, take the one that is quickest. In the picture the mirror makes only a corner, and the other two make a jump. By the last lesson the cosines will fall like 1/n² and the others only like 1/n. Problem 10 is about the most used program in the world that knows this.
+If nothing chooses, take the one that is quickest. In the picture the mirror makes only a corner, and the other two make a jump. By the last lesson the cosines will fall like 1/n² and the others only like 1/n. Problem 10 is about the way in which most photos are stored, and it uses exactly this.
 
 ### Step 7: Each number is the best one
 
@@ -326,7 +328,7 @@ It adds two opposite places: A cos nθ + A cos(nθ + n · 180°). For an even n 
 
 Suppose both are too thick by h. Then the middle must be further away from each wall by h, *measured at a right angle to the wall*. The wall is inclined by 45°. Going straight up by s takes you away from it only by s · cos 45°. So s = h/cos 45° = 1.414 h.
 
-If only one side is too thick, the middle moves up and sideways at once. By symmetry each side brings one half of the height.
+If only one side is too thick, the middle moves up and sideways at once. By symmetry each side brings one half of the height. And the way sideways? The gauge hardly feels it. It touches the shaft at the top, where the surface is level, and a tiny step to the side does not change the height there.
 
 **Answer:** (h₁ + h₂)/(2 cos 45°) = 0.707 (h₁ + h₂).
 
@@ -373,7 +375,7 @@ For three lobes F = 2, so 80 on the gauge means lobes of 40. That agrees with th
 
 A shaft with seven lobes does not move the gauge at all. Nor does it move a caliper, because 7 is odd. *Two different tools say "perfect", and the shaft is not round.*
 
-**Close.** Would another groove be better? With 60° between the walls (here it is 90°), F is 3 for three lobes, but 0 for two, five and seven. So workshops keep more than one block. The code at the end looks for an angle that sees everything from two to ten lobes, and there is one. But its factor is different for each number of lobes, so one still has to count. That is the general lesson of this example: *a tool multiplies each wave by a number of its own. Where this number is 0, it is blind, and it does not tell you so.*
+**Close.** Would another groove be better? With 60° between the walls (here it is 90°), F is 3 for three, six and nine lobes, but 0 for all other numbers up to ten. So this one does not see the seven lobes either. With 120° it is different: there F is 2 for seven lobes, but nearly 0 for six. No usual block sees everything, and so workshops keep more than one. The code at the end looks for an angle that sees everything from two to ten lobes, and there is one. But its factor is different for each number of lobes, so one still has to count. That is the general lesson of this example: *a tool multiplies each wave by a number of its own. Where this number is 0, it is blind, and it does not tell you so.*
 
 **Answer:** Three lobes of 0.04 millimetres. Seven lobes stay invisible.
 
@@ -410,7 +412,7 @@ In the four weeks everything is in order. But with the last three days, the mean
 3. **A window that does not hold whole swings.** That was the bridge. *How to notice:* put in a constant. Everything except the mean must be 0.
 4. **Dividing by zero without seeing it.** The formula for a block has n below the line, and n = 0 is not allowed in it. In an integral like that of sin x · cos nx there is an n − 1 below the line, and there it is n = 1. *How to notice:* before you use a formula "for all n", look for the n that makes a denominator 0. This one has to be calculated separately, usually in one line.
 5. **Calling the wave n = 1 an error of the shaft.** It says where the shaft stood. *How to notice:* put it down once more, a little to the side. What changes belongs to you, and what stays belongs to the shaft.
-6. **Trusting that "nothing found" means "nothing there".** Caliper and block are blind for some waves. *How to notice:* ask for the factor of the tool. In the rockets of the space shuttle, the large rings were tested for roundness only by measuring widths. It has been suggested that this played a part in the accident of the Challenger.
+6. **Trusting that "nothing found" means "nothing there".** Caliper and block are blind for some waves. *How to notice:* ask for the factor of the tool. The rockets of the space shuttle were put together from large steel tubes, and the roundness of their ends was tested only by measuring widths. It has been suggested that this played a part in the accident of the Challenger.
 7. **Asking twelve readings for the wave with n = 9.** They answer, but the answer is about another wave. *How to notice:* more than half as many swings as readings is too much. Problem 13 shows it.
 
 ## Your turn
@@ -534,7 +536,7 @@ Take the months as steps of 30°.
 
 **Check.** At the top, θ = 90°, the two repairs are −10.5 · 1 − 9.7 · (−1) = −0.8. They nearly cancel, and the model was right there: 0 in June ✓.
 
-**Answer:** (a) 2.75. (b) −9.7 sin 3θ. (c) −10.5. (d) A maximum is not a coefficient. (e) The two halves of the year are nearly mirror images.
+**Answer:** (a) 2.75. (b) −9.7 sin 3θ. (c) −10.5. (d) A maximum is not a coefficient. (e) The second half of the year is nearly the first half upside down.
 
 </details>
 
@@ -573,7 +575,7 @@ For odd n that is 8/(πn³), for even n it is 0.
 
 **6.** An automatic garage door must not close on a child. A lamp on one side sends a beam to an eye on the other side. If the beam is broken, the door stops. But the sun shines into the eye as well, a thousand times as strong. And the lamps in the garage flicker 100 times a second. How can the eye find its own lamp in all this?
 
-The own lamp blinks, 1,000 times a second. This is what arrives, in volts:
+Its own lamp blinks, 1,000 times a second. This is what arrives, in volts:
 
 $$\begin{aligned} & 2 + 0.5\sin\,(2\pi \cdot 100\,t) \\ & + 0.002\sin\,(2\pi \cdot 1000\,t) \end{aligned}$$
 
@@ -581,7 +583,7 @@ $$\begin{aligned} & 2 + 0.5\sin\,(2\pi \cdot 100\,t) \\ & + 0.002\sin\,(2\pi \cd
 
 - (a) The electronics multiply by sin(2π · 1000 t) and take the mean over 10 milliseconds. What does each of the three parts give?
 - (b) What comes out when a hand is in the beam?
-- (c) A cheap clock makes the time 10.25 milliseconds instead of 10. Calculate what the sun gives now. Compare it with the own signal. What will the door do?
+- (c) A cheap clock makes the time 10.25 milliseconds instead of 10. Calculate what the sun gives now. Compare it with the signal of its own lamp. What will the door do?
 - (d) How could one build it so that a clock which is a little wrong does no harm?
 - (e) The neighbour's door has the same device, but blinks 1,050 times a second. Does 10 milliseconds suffice to keep them apart? How long must one listen?
 
@@ -590,13 +592,13 @@ $$\begin{aligned} & 2 + 0.5\sin\,(2\pi \cdot 100\,t) \\ & + 0.002\sin\,(2\pi \cd
 
 **Recognise it.** A small wave in a large mixture, and one knows its frequency exactly. So multiply by it and take the mean.
 
-(a) In 10 milliseconds the test wave makes 10 swings. The sun, a constant, gives 0. The flicker makes one swing. Its product with the test wave has 9 and 11 swings, so again 0. The own light gives 0.002 · ½ = 0.001 volts.
+(a) In 10 milliseconds the test wave makes 10 swings. The sun, a constant, gives 0. The flicker makes one swing. Its product with the test wave has 9 and 11 swings, so again 0. Its own light gives 0.002 · ½ = 0.001 volts.
 
 (b) 0. The difference between 0.001 and 0 is all that the door needs, and *nothing in it depends on the sun.*
 
-(c) The ten whole swings still give 0. The last quarter of a swing does not. The integral of 2 sin(2πt/1 ms) over a quarter of a swing is 2/(2π) = 0.318, in volts times milliseconds, and divided by 10.25 that is **0.031 volts**. This is 31 times the own signal. The door believes that the beam is there, even when somebody stands in it. *A constant that is a thousand times as strong needs a window that is exactly right.*
+(c) The ten whole swings still give 0. The last quarter of a swing does not. The integral of 2 sin(2πt/1 ms) over a quarter of a swing is 2/(2π) = 0.318, in volts times milliseconds, and divided by 10.25 that is **0.031 volts**. This is 31 times the signal of its own lamp. The door believes that the beam is there, even when somebody stands in it. *A constant that is a thousand times as strong needs a window that is exactly right.*
 
-(d) Do not measure 10 milliseconds. *Count ten blinks of the own lamp.* If the clock is wrong, then lamp and window are wrong together, and the window always holds ten whole swings of the test wave. The sun gives exactly 0 again. In addition, a simple part in the circuit can take away everything slow before the multiplying begins, the constant and most of the flicker.
+(d) Do not measure 10 milliseconds. *Count ten blinks of its own lamp.* If the clock is wrong, then lamp and window are wrong together, and the window always holds ten whole swings of the test wave. The sun gives exactly 0 again. In addition, a simple part in the circuit can take away everything slow before the multiplying begins, the constant and most of the flicker.
 
 (e) The product of 1,000 and 1,050 has parts with 50 and 2,050 swings a second. In 10 milliseconds the slow one makes only half a swing, and half a swing has no mean 0, unless it happens to begin at the right moment. In 20 milliseconds it makes a whole one. *To tell two frequencies apart one must listen for one divided by their difference.*
 
@@ -621,9 +623,9 @@ Taken apart, these are, with θ = 0 on 1 January:
 $$\begin{aligned} & 0.2\cos\theta - 7.65\sin\theta \\ & - 3.75\cos 2\theta - 9.09\sin 2\theta \end{aligned}$$
 
 - (a) Test the formula for 1 January and 1 November (θ = 300°).
-- (b) How large are the two waves? What does the sum of everything else come to?
+- (b) How large are the two waves? The mean of the twelve squares is 77.7. How much of it is left for all other waves together?
 - (c) On which days is the first wave 0, and on which the second? Two things are known about the Earth. Its way around the Sun is slightly oval, and it is nearest to the Sun at the beginning of January. And its axis is tilted, which shows most clearly in the dates of 20 March, 21 June, 22 September and 21 December. Which wave belongs to which cause?
-- (d) Astronomers calculate for a planet: the oval gives a wave of 458 · e minutes, where e is the number of ovalness, and the tilt ε gives one of 229 · tan²(ε/2) minutes. For the Earth, e = 0.0167 and ε = 23.4°. Do they fit?
+- (d) Astronomers calculate for a planet: the oval gives a wave of 458 · e minutes, where e is the eccentricity (lesson 5.12), and the tilt ε gives one of 229 · tan²(ε/2) minutes. For the Earth, e = 0.0167 and ε = 23.4°. Do they fit?
 - (e) Mars has e = 0.0934 and ε = 25.2°. What would the error of a sundial look like there?
 
 <details class="check" markdown="1">
@@ -704,7 +706,7 @@ That is 0.6366 · 0.6495 · I₀ = 0.4135 I₀.
 
 (d) In a pulse the mean of cos² is ½, and the pulses fill 120° of 360°. So the mean square is I₀²/6 = 0.133. The good device would need a wave with ½ · 325 · I = 60, so I = 0.369 amperes, with the mean square 0.068. *The wires get 1.95 times as warm for the same work.*
 
-(e) A meter that counts only the watts says 400 · 60 = 24 kilowatts, and everything looks fine. But the wires carry a current like that of a load which is √1.95 = 1.4 times as large. The electrician has to choose the wires by the *current*. (In many countries, larger chargers must smooth their current for this reason.)
+(e) A meter that counts only the watts says 400 · 60 = 24 kilowatts, and everything looks fine. But the wires carry a current like that of a load which is √1.95 = 1.4 times as large. The electrician has to choose the wires by the *current*. And there is the common wire back, from Problem 9 of the last lesson. If the chargers are spread evenly over three wires, their pulses do not cancel in it. They follow one another without a gap, and the mean square is three times that of one wire. So this wire has to carry 1.7 times as much current as each of the others. (In many countries, larger chargers must smooth their current for this reason.)
 
 **Check.** The heat of the first wave alone is ½ · (0.4135 · 0.893)² = 0.068, the same as that of the good device ✓. The other half belongs to waves without any use.
 
@@ -725,7 +727,7 @@ That is 0.6366 · 0.6495 · I₀ = 0.4135 I₀.
 
 **Recognise it.** Half a curve is given, and one may choose how it goes on.
 
-(a) The period 1 makes a jump at each border. The mean is ½, and the first sine has the size 1/π (it is the saw with half the height of a jump of 1, turned round). The mean square around the mean is 1/12 = 0.0833. The wave takes away ½ · (1/π)² = 0.0507. What is left is 0.0327, and its root is **0.18**.
+(a) The period 1 makes a jump at each border. The mean is ½, and the first sine has the size 1/π. (The saw (π − x)/2 jumps by π and has a first wave of the size 1. This one jumps by only 1, so everything is divided by π. It rises where the other falls, and that changes only the sign.) The mean square around the mean is 1/12 = 0.0833. The wave takes away ½ · (1/π)² = 0.0507. What is left is 0.0327, and its root is **0.18**.
 
 (b) $$b_n = \tfrac{2}{n\pi}$$ with changing signs, so 0.637 and −0.318. The mean of x² is ⅓. Left over: 0.3333 − 0.2026 − 0.0507 = 0.0800, root **0.28**.
 
@@ -791,7 +793,7 @@ For n = 1 the factor is 0: a circle that is only moved. For n ≥ 2 something is
 
 (b) The sum of C/n² is finite. So the series is bounded by a convergent series that does not depend on x (lesson 11.3). The rest after N waves is smaller than 2C(1/(N+1)² + …), *at all places at once*. Each sum of N waves is continuous, and g is nowhere further away from it than this rest. So g cannot jump.
 
-(c) The difference f − g has only zeros as coefficients. By Parseval, the mean of (f − g)² is 0. But f − g is continuous. If it were not 0 at some place, it would not be 0 in a small piece around it, and the mean would be positive. So **f = g everywhere**.
+(c) Why does g have the coefficients of f? Multiply g by cos nx and take the mean. By (b) the rest after N waves is tiny at all places at once, so it changes this mean by next to nothing, and the N waves themselves give $$\tfrac12 a_n$$ by Step 3. The same holds for the sines. So the difference f − g has only zeros as coefficients. By Parseval, the mean of (f − g)² is 0. But f − g is continuous. If it were not 0 at some place, it would not be 0 in a small piece around it, and the mean would be positive. So **f = g everywhere**.
 
 (d) The saw s(x − a) goes up by π at a: from −π/2 to π/2. Times D/π that is a step of D. Subtract it, and the step is gone.
 
@@ -870,7 +872,7 @@ So p has two jobs that fight each other. Small p: all waves are learned quickly,
 
 {% include figure.html name="cf-power" caption="The error of the little sum for different p, as a share of the heat of the curve. (η = 1, and all waves together are offered with the strength 1. For p below 1 the error at the points is practically 0.)" %}
 
-The best is p = 1 here too, *and it is a calculation with squares and no network at all.* In real pictures the authors choose the frequencies by chance. For photos, the quality rises from 19.32 to 25.57 decibels, for pictures of text from 18.40 to 30.47. Ten decibels mean a tenth of the squared error. So the error becomes 4.2 times smaller, and for text 16 times. That is no surprise after Step 5 of the last lesson: letters have edges, and edges need fast waves.
+The best is p = 1 here too, *and it is a calculation with squares and no network at all.* In real pictures the authors choose the frequencies by chance. For photos, the quality rises from 19.32 to 25.57 decibels, for pictures of text from 18.40 to 30.47. Ten decibels mean a tenth of the squared error. So the error becomes 4.2 times smaller, and for text 16 times. That is no surprise after Step 6 of the last lesson: letters have edges, and edges need fast waves.
 
 **Read closely.** Three things.
 

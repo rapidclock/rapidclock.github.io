@@ -92,7 +92,7 @@ $$\lvert z\rvert = \frac1m\,\Bigl\lvert\int F(u)\,e^{-2\pi i f u}\,du\Bigr\rvert
 
 {% include figure.html name="fq-swing" caption="The same swing gets two pushes of the same height. One lasts half a period, and a lot of swinging stays. The other lasts a whole period. During the second half it takes back what it gave during the first." %}
 
-The picture also shows the special case. A push that lasts exactly one full swing leaves nothing. And you can see why with small arrows. Turn the paper back, and lay the gifts one after the other, tip to tail.
+The picture also shows the special case. A push of constant strength that lasts exactly one full swing leaves nothing. And you can see why with small arrows. Turn the paper back, and lay the gifts one after the other, tip to tail.
 
 {% include figure.html name="fq-walk" caption="The small gifts of a push of one second, laid tip to tail for four swings. For a slow swing all point nearly the same way, and the sum is the whole push. For a faster one the chain bends. At one turn a second it closes to a circle, and the sum is 0." %}
 
@@ -132,7 +132,7 @@ Make the block half as long. Its transform has half the height, and the first ze
 
 > *The shorter in time, the wider in frequency. A push of the length T is felt by all swings up to about 1/T.*
 
-This is the click of 0.2 microseconds: 1/T is 5 megahertz, and the whole dial lies far below. (How much of both is possible at the same time is the subject of a later lesson.)
+(This is meant for a push in one direction. A push that swings itself is felt around its own pace, in a band of the width 1/T.) Now look at the click of 0.2 microseconds: 1/T is 5 megahertz, and the whole dial lies far below. (How much of both is possible at the same time is the subject of a later lesson.)
 
 And how fast does the transform fall for high frequencies? [Lesson 17.1](/math/fourier-analysis/building-a-function-from-waves/) had the rule for it: *look for the worst place in the curve.* Compare a block, a tent with a corner, and a bell, each with the height 1 and the area 1, at f = 10.5:
 
@@ -176,7 +176,7 @@ Around f₀ there is a narrow hump, of the width 1/T, as with every block. Let t
 
 The mirror image of this is the **kick**: a push that gets shorter and shorter and higher and higher, with the area 1. Its transform is 1 for every f. In books it is written δ(t) and called the **delta function**. It is no function. It is an abbreviation for "very short, with the area 1, and it does not matter how short".
 
-So the picture of a real signal can hold two kinds of things. *What goes on for ever makes lines. What happens once makes a curve.* A line has an amount, and a curve has a density. Whoever compares their heights compares metres with metres per second, and Example 3 shows where that ends.
+So the picture of a real signal can hold two kinds of things. *What repeats for ever makes lines. What happens once makes a curve.* (The hiss between two stations goes on for ever and never repeats. It makes a curve too.) A line has an amount, and a curve has a density. Whoever compares their heights compares metres with metres per second, and Example 3 shows where that ends.
 
 ## Where the formula comes from
 
@@ -315,7 +315,7 @@ It has fallen to one half where both parts of the bottom are equal: 2π$$\lvert 
 
 **Answer:** 1.5 and 0.020 seconds. The first hump is 75 times as high. Wheel 2 stays in the workshop.
 
-**Close.** In a crack two faces rub against each other, and the swinging becomes heat. The hammer finds it although the crack may lie inside. The energy of the blow was the same: the wide hump holds it on a wide band, the narrow one in a tip.
+**Close.** In a crack two faces rub against each other, and the swinging becomes heat. The hammer finds it although the crack may lie inside. What is the same for both wheels is height times width, (Aτ/2) · 1/(πτ) = A/(2π). It does not contain τ. It says how loud the wheel is at the first moment, as in the free check at t = 0. The energy of the two sounds is *not* the same: the short one has 75 times less. The rest is heat in the crack.
 
 </details>
 
@@ -375,7 +375,7 @@ On top of it there is one sharp tip, 30 microvolts at 24 megahertz. It comes fro
 | 31 | 51.6 | 120 | 0.215 |
 | 40 | 40.0 | 120 | 0.167 |
 
-There is no step any more. The density falls like 6.67/f, smoothly. By Step 6 that is the mark of a *jump*: the dimmer switches the voltage on at one stroke, 100 times a second.
+There is no step any more. The density falls like 6.67/f, smoothly. By Step 6 that is the mark of a *jump*: the dimmer switches the voltage on at one stroke, 100 times a second. (But then it repeats, and should it not make lines? Look closely enough, and it does, one every 100 hertz. A filter of 9 kilohertz takes in 90 of them at once. What comes out of it lasts about 1/9000 of a second and is over long before the next edge comes. So for this filter each edge is a click that happens once.)
 
 **Close.** So the cure is not a wire, but a slower edge, a small coil in front of the switch. And the comparison "the tip at 24 megahertz is six times as high as the curve beside it" means nothing until somebody says with which filter. With 120 kilohertz the curve there would stand at 67, and the tip would be drowned. *Before you compare a line with a curve, name the width.* The same trap waits in every program that shows a spectrum. There the width is one divided by the length of the recording. Record ten times as long, and a hum rises ten times as high in the transform, and a click stays.
 
@@ -414,7 +414,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (d) A real push has a mirror: 2.
 
-(e) The unit. 2 newton-seconds are no newtons. In a push that happens once, each single wave has the size 0. One can say: in a band of 1 hertz around 50 there are about 2 newtons.
+(e) The unit. 2 newton-seconds are no newtons. In a push that happens once, each single wave has the size 0. One can say: a band of 1 hertz around 50, together with its mirror around −50, holds a swing of about 2 · 2 · 1 = 4 newtons.
 
 **Check.** (b) with the energy: ½ · 0.5 · 4² = 4 joules at the middle, and ½mω²y² = ½ · 0.5 · 314² · 0.0127² = 4 joules at the end ✓.
 
@@ -565,7 +565,7 @@ $$\begin{aligned} \hat a &= a\int_0^{T/2}e^{-2\pi ift}dt - a\int_{T/2}^{T}e^{-2\
 
 And 1 − $$e^{-i\varphi}$$ has the size 2 sin(φ/2). So the square has the size 4 sin²(½πfT).
 
-(b) Here F/m is (2πf)²a/g. The number z keeps its transform, and the tilt is $$\lvert z\rvert/(2\pi f)$$ here:
+(b) Here F/m is (2πf)²a/g, up to the sign. By Step 4 the size of z after the step is the size of the transform of this, so $$\lvert z\rvert = (2\pi f)^2\lvert\hat a\rvert/g$$. And z = θ′ + iωθ. At the turning point θ′ = 0, so the largest tilt is $$\lvert z\rvert/(2\pi f)$$:
 
 $$\text{tilt} = \frac{2\pi f\,\lvert\hat a\rvert}{g} = \frac{4a}{g}\,\sin^2\bigl(\tfrac12\pi fT\bigr)$$
 
@@ -611,7 +611,7 @@ because sin(πfT ∓ π/2) = ∓cos(πfT). The bracket is 1/(¼ − f²T²), and
 | 700 | 0.00 | 0.96 |
 | 2,000 | 0.00 | 0.70 |
 
-(c) No. With T = 0.005 we have fT = 1.5 at 300 hertz, and cos(1.5π) = 0. *The blow has asked everybody, only not this one.* Take another tip.
+(c) No. With T = 0.005 we have fT = 1.5 at 300 hertz, and cos(1.5π) = 0. *A swing that was not asked cannot answer.* Take another tip. (The next zeros are at 500, 700, 900 hertz and so on.)
 
 (d) $$\hat F(0) = 2F_0T/\pi$$ is the momentum, so F₀ = π · 2/(2T): 628 newtons for rubber and 10,500 for steel.
 
@@ -758,7 +758,7 @@ All arrows point the same way where fD is a whole number: f = 1/D, 2/D, …. *Th
 
 **12.** *A thousand flashes know no more than one.* Let X be a random value with the density p(x). Look at $$\hat p(f)$$.
 
-- (a) Show that $$\hat p(f)$$ is the average of $$e^{-2\pi i fX}$$, that $$\hat p(0) = 1$$, and that no value is larger than 1.
+- (a) Show that $$\hat p(f)$$ is the average of $$e^{-2\pi i fX}$$, that $$\hat p(0) = 1$$, and that no value has a size larger than 1.
 - (b) X and Y are independent. What is the transform of the density of X + Y? And that of X/n?
 - (c) A lamp turns on a lighthouse, and its flashes fall on the coast with the density 1/(π(1 + x²)). Find its transform without an integral. *Hint: take $$e^{-2\pi\lvert t\rvert}$$ and go there and back.*
 - (d) What is the density of the mean of n independent flashes?
@@ -848,7 +848,7 @@ The size falls like 1/k², and this is the main result of the paper in the simpl
 
 **Work it.** *Who learns how fast?* The paper gives a bound. A simple case can be calculated completely. Let very many neurons have their corners b spread evenly over the axis. The corners stay where they are, and only the heights c(b) are trained. The network still has the error e(x) = E cos kx.
 
-Training turns each height a little in the direction in which the error gets smaller. The change of c(b) is
+Training makes ½∫e(x)²dx smaller, by going a small step downhill (lesson 13.9). If the height c(b) grows by a little bit, the network grows by this bit times r(x − b), and the error e gets smaller by the same. So ½∫e² falls by the bit times ∫e(x) r(x − b)dx, and this is the slope for c(b). The change of c(b) is
 
 $$\eta\int e(x)\,r(x-b)\,dx$$
 

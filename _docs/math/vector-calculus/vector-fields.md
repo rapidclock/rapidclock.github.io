@@ -65,7 +65,7 @@ Now put yourself into the water. You add your own arrow to the one of the sea. I
 
 **Sideways.** Your arrow is (0.8, 0). The sum is (0.8, 1.2(1 − x²/100)). Along the beach nobody disturbs you. So after 10/0.8 = 12.5 seconds you are at the edge of the channel, and there it is over. How far out have you been carried by then? At the time t you are at x = 0.8t. So add up all the short pushes:
 
-$$\begin{aligned} \int_0^{12.5} 1.2\left(1 - \frac{(0.8\,t)^2}{100}\right)dt &= \frac{1}{0.8}\int_0^{10} 1.2\left(1 - \frac{x^2}{100}\right)dx \\[4pt] &= \frac{8}{0.8} = 10 \end{aligned}$$
+$$\begin{aligned} & \int_0^{12.5} 1.2\left(1 - \frac{(0.8\,t)^2}{100}\right)dt \\[4pt] &\quad = \frac{1}{0.8}\int_0^{10} 1.2\left(1 - \frac{x^2}{100}\right)dx \\[4pt] &\quad = \frac{8}{0.8} = 10 \end{aligned}$$
 
 Ten metres. Then you are in still water, 40 metres from the beach, and you swim home in 50 seconds. The whole adventure has taken a minute.
 

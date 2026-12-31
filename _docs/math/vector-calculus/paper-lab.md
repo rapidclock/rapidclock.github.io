@@ -41,7 +41,7 @@ Maxwell's letters get a dictionary of their own in Part 7. There are twenty of t
 
 *Copying does not work. Why not?* Cut a bird out of one photograph and put it into the sky of another. Even if you cut very exactly, everybody sees the edge. The bird was taken in the morning, and the sky is one of the evening. How can one say what is wrong? And how does one repair it without painting?
 
-*What has a magnet to do with a lamp?* In 1864 there were two large, separate chapters of physics. One was about charges, currents and magnets. The other was about light. In the first chapter nobody had ever used a lens. In the second nobody had used a wire. So what made Maxwell write that they were one and the same thing?
+*What has a magnet to do with a lamp?* In 1864 there were two large, separate chapters of physics. One was about charges, currents and magnets. The other was about light. Between them there was only one narrow bridge: in 1845 Faraday had seen that a strong magnet turns the direction in which light swings, when the light goes through a piece of glass. That shows that the two have something to do with each other. It does not show that they are the same. So what made Maxwell write that they were one and the same thing?
 
 ## Part 1: A hole and its rim
 
@@ -82,7 +82,7 @@ In the same way b + c = 190 and 4(b − c) = 200 − 180, so b − c = 5. Then b
 
 (d) a: (40 + 60 + 97.5 + 92.5)/4 = 290/4 = 72.5 ✓. b: (90 + 110 + 190)/4 = 97.5 ✓. c: (80 + 100 + 190)/4 = 92.5 ✓. d: (130 + 150 + 190)/4 = 117.5 ✓.
 
-(e) No. A mean never lies below all of its neighbours. So nothing in the hole is darker than the darkest pixel on the rim, which is 40. *The repair invents nothing.* It is honest and a little boring. The authors say so: for a picture this "produces an unsatisfactory, blurred interpolant".
+(e) No. A mean never lies below all of its neighbours. So the darkest pixel of the hole has a neighbour that is at least as dark. If this one is lost, too, it has the same shade, and the same holds for it, and so on, until you stand on the rim. (Problem 3 does this walk carefully.) So nothing in the hole is darker than the darkest pixel on the rim, which is 40. *The repair invents nothing.* It is honest and a little boring. The authors say so: for a picture this "produces an unsatisfactory, blurred interpolant".
 
 **Answer:** (a) As above. (b) 380. (c) a = 72.5, b = 97.5, c = 92.5, d = 117.5. (d) All four are right. (e) No. No pixel in the hole can be darker than the rim.
 
@@ -104,7 +104,7 @@ In the same way b + c = 190 and 4(b − c) = 200 − 180, so b − c = 5. Then b
 
 (c) Between the last pixel and its invented neighbour there is no step. So the slope *across* the edge is 0. For heat that is an insulated wall: nothing flows through it (lesson 16.6). The two rules "I have no neighbour there" and "nothing goes through there" are one and the same.
 
-(d) Each pixel is to have the mean of its neighbours, and no pixel is given. An even grey does it, with 0 or with 100 or with 255. So does nothing else, as you will see in Problem 3. *The rule about neighbours makes everything smooth. How bright it is, only the rim can say.*
+(d) Each pixel is to have the mean of its neighbours, and no pixel is given. An even grey does it, with 0 or with 100 or with 255. And nothing but an even grey does it, as you will see in Problem 3. *The rule about neighbours makes everything smooth. How bright it is, only the rim can say.*
 
 **Check.** Problem 12 (d) of lesson 16.5 says the same for a block with given flows through its skin: one state, up to a constant.
 
@@ -135,7 +135,7 @@ The introduction of the paper gives two reasons for the whole method. The second
 
 (b) Its neighbours are not larger, and their mean is just as large. So they must all be *equally* large. (If one of four people is younger than 40 and none is older, their mean age is not 40.) The same holds for the neighbours of the neighbours, as long as we stay in the hole.
 
-(c) Walk on in one direction. At some time you reach the rim, and there is the same value once more. But on the rim it is 0. So the largest w is 0. With the smallest w it goes in the same way. So w = 0, and the two repairs agree everywhere.
+(c) Walk on from neighbour to neighbour, towards the rim. (Not towards a torn edge as in Problem 2. There the walk would end without an answer.) At some time you reach the rim, and there is the same value once more. But on the rim it is 0. So the largest w is 0. With the smallest w it goes in the same way. So w = 0, and the two repairs agree everywhere.
 
 (d) At the end of the walk. Without a rim one never gets there. Then all one learns is that w is the same everywhere. *One single known pixel would be enough to settle the rest.*
 
@@ -147,7 +147,7 @@ The introduction of the paper gives two reasons for the whole method. The second
 
 </details>
 
-*Read closely.* In that case the paper itself uses other words. In the section on lighting it solves the equation "over the whole image domain under the Neumann boundary conditions", which is the insulated edge of Problem 2. Then a constant is left open, and one has to settle it by hand, for example by keeping the mean brightness. The paper does not say so. In a program you notice it by a division by 0, or by a picture that is suddenly much too bright. *Whenever somebody writes "unique", ask what holds it in place.*
+*Read closely.* In that case the paper itself uses other words. In the section on lighting it describes a method of Fattal, Lischinski and Werman, which solves the equation "over the whole image domain under the Neumann boundary conditions". That is the insulated edge of Problem 2. Then a constant is left open, and one has to settle it by hand, for example by keeping the mean brightness. These three say so in their own paper of 2002: the solution is "defined up to a single additive term", and they shift and scale the picture at the end. Pérez, Gangnet and Blake do not pass the warning on. In a program you notice it by a division by 0, or by a picture that is suddenly much too bright. *Whenever somebody writes "unique", ask what holds it in place.*
 
 **4.** Now the other half: the total of the squares is smallest. For pixels the authors write, as equation (6), the sum over all pairs of neighbours of $$(f_p - f_q - v_{pq})^2$$. In this part all $$v_{pq}$$ are 0.
 
@@ -164,9 +164,9 @@ The introduction of the paper gives two reasons for the whole method. The second
 
 (b) Inside all steps are 0. At the rim: 55² + 35² = 4,250 for a, 5² + 15² = 250 for b, 15² + 5² = 250 for c, 35² + 55² = 4,250 for d. Together **9,000**.
 
-(c) The part with a is (a − 40)² + (a − 60)² + (a − b)² + (a − c)². Its derivative is 2(4a − 40 − 60 − b − c). It is 0 exactly if a is the mean, and since the parabola opens upwards, this is the lowest point. So in the best filling this must hold for each pixel. *The rule about the neighbours and the smallest total are two ways to say the same thing.*
+(c) The part with a is (a − 40)² + (a − 60)² + (a − b)² + (a − c)². Its derivative is 2(4a − 40 − 60 − b − c). It is 0 exactly if a is the mean, and since the parabola opens upwards, this is the lowest point. So in the best filling this must hold for each pixel. That is one direction. The other one, that a filling which obeys the rule is really the best, comes in (d). Together they say: *the rule about the neighbours and the smallest total are two ways to say the same thing.*
 
-(d) w = (22.5, −2.5, 2.5, −22.5). To the rim each pixel has two steps: 2 · 22.5² + 2 · 2.5² + 2 · 2.5² + 2 · 22.5² = 2,050. Inside 25² + 20² + 20² + 25² = 2,050. Together 4,100. And 4,900 + 4,100 = 9,000. It is Pythagoras: the solution and every departure from it stand at right angles to each other. That is part (e) of Problem 12 in lesson 16.5, counted instead of integrated. So *every* other filling is worse, and you know by how much.
+(d) w = (22.5, −2.5, 2.5, −22.5). To the rim each pixel has two steps: 2 · 22.5² + 2 · 2.5² + 2 · 2.5² + 2 · 22.5² = 2,050. Inside 25² + 20² + 20² + 25² = 2,050. Together 4,100. And 4,900 + 4,100 = 9,000. It is Pythagoras: the solution and every departure from it stand at right angles to each other. Why every one? A step of the other filling is a step of the solution f plus a step of w. Its square brings a mixed part, 2 · (step of f) · (step of w). Add up the mixed parts, and sort them by the pixels: each $$w_p$$ stands there times 2 · ($$4f_p$$ − the sum of the neighbours of p). By the rule this bracket is 0, and on the rim w is 0. So nothing mixed is left, whatever w is. That is part (e) of Problem 12 in lesson 16.5, counted instead of integrated. So *every* other filling is worse, and you know by how much.
 
 (e) No. Then every square is counted twice, the whole sum doubles, and its lowest point stays where it is.
 
@@ -186,7 +186,11 @@ But a hole has a rim, and there the evening sky is given. So: *find the f whose 
 
 $$\nabla^2 f = \nabla\cdot\mathbf v = \nabla^2 g$$
 
-For pixels, by equations (7) and (11), four times the pixel minus the sum of its neighbours must be the same number in f as in g. The paper has a "helpful alternative way" to say this, its equation (5). The difference f − g has the Laplacian 0. So it is a membrane:
+For pixels do Problem 4 (c) once more, now with the wanted steps in it. The part of the total that contains $$f_p$$ is the sum of $$(f_p - f_q - v_{pq})^2$$ over the four neighbours q. At the lowest point its derivative is 0, and this says:
+
+> **Four times the pixel minus the sum of its neighbours = the sum of the four wanted steps $$v_{pq}$$.**
+
+This is equation (7). It holds for any wanted steps, wherever they come from, and the program at the end of the page does nothing else. If the steps come from one source, then $$v_{pq} = g_p - g_q$$, equation (11), and the right side is four times the pixel minus the sum of its neighbours *in g*. So this number must be the same in f as in g. The paper has a "helpful alternative way" to say this, its equation (5). The difference f − g has the Laplacian 0. So it is a membrane:
 
 > **New picture = source + a membrane that brings the rim into order.**
 
@@ -301,7 +305,7 @@ So far the source has won everywhere inside the loop. Nothing of the old picture
 - (a) Do it with the row of Problem 8. Write down the six steps of the wall and of the sheet, pick, and build the new row.
 - (b) Another row. The wall is 100, 100, 130, 130, 130, 100, 100, with a bright board. The sheet is 50, 50, 50, 50, 50, 110, 50, with a bright dot. Pick the stronger steps. If you start at 100 and follow them, where do you arrive?
 - (c) The rim demands 100. Which row has the smallest total of $$(f_p - f_q - v_{pq})^2$$?
-- (d) Why does this never happen when all steps come from the *same* picture?
+- (d) The wall ends as high as it began, and so does the sheet. Why does the mixture not? And in Problem 5 all steps came from *one* picture, and still there was a misfit. Where did that one come from?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -314,11 +318,11 @@ So far the source has won everywhere inside the loop. Nothing of the old picture
 
 (c) The six steps must add up to 0, and they want 30. Each one has to give way a little. If the changes are e₁ to e₆ with the sum −30, the sum of their squares is smallest when all are equal (lesson 13.8: with a fixed sum all slopes $$2e_i$$ must be the same). So each step gets −5: −5, +25, −5, −5, +55, −65. The row is **100, 95, 120, 115, 110, 165, 100**.
 
-(d) Then they add up by themselves to the difference between the two ends. In one row it always goes well up to this difference, and the membrane is the straight line of Problem 5.
+(d) All steps of *one* picture add up to the difference between its own two ends. Here this is 0 for the wall and 0 for the sheet. But the picked steps come partly from the one and partly from the other, and then nothing holds their sum at 0. In Problem 5 the steps of the source added up to its own +20, but the rim demanded +30. That misfit came from the rim. In one row both are mended in the same way: the misfit is shared equally. The trouble that *only* a mixture can make needs two directions. It is the next problem.
 
 **Check.** 100 − 5 + 25 − 5 − 5 + 55 − 65 = 100 ✓. The dot stands 55 and 65 above its neighbours, the board 25 on the left. All a little wrong, nothing very wrong.
 
-**Answer:** (a) 100, 120, 100, 20, 100, 120, 100. (b) At 130. (c) 100, 95, 120, 115, 110, 165, 100. (d) Steps from one picture always add up to the difference of the ends.
+**Answer:** (a) 100, 120, 100, 20, 100, 120, 100. (b) At 130. (c) 100, 95, 120, 115, 110, 165, 100. (d) Steps from one picture add up to the difference of its own ends, here 0. Nothing does this for a mixture. In Problem 5 the rim demanded another difference than the source had.
 
 </details>
 
@@ -349,7 +353,7 @@ So far the source has won everywhere inside the loop. Nothing of the old picture
 
 (d) The arrow of the wall is √(30² + 5²) = 30.4 long, that of the sheet √(10² + 20²) = 22.4. So (12) takes the whole arrow of the wall, (30, 5). But (13) asks for each pair of neighbours separately. To the right it takes 30 from the wall, downwards 20 from the sheet: (30, 20). *That is an arrow that neither of the two pictures has.* So (13) is not (12) on a grid, but another rule. It works well. But who programs (12) will not get exactly the pictures of the paper.
 
-**Check.** The length of (30, 20) is 36.1, more than both. The rule (13) can only make a picture livelier than (12) does.
+**Check.** The length of (30, 20) is 36.1, more than both. In each direction (13) takes the longer step, so its arrow is never shorter than that of (12).
 
 **Answer:** (a) +30. (b) 0. There is no such picture. (c) It takes the one with the nearest steps. (d) (12) takes (30, 5), (13) takes (30, 20). They are two different rules.
 
@@ -416,7 +420,7 @@ For the grey version one takes the **luminance** 0.299 R + 0.587 G + 0.114 B. (T
 
 (e) That the flower itself has changed. It should be the one thing in the picture that keeps its colour. What was taken from the leaves to make them grey has been put into the flower.
 
-(f) Let the loop run through places that are already grey, if there are any. Or put the miss right differently: first make the leaves near the loop grey by hand. Or cut out exactly after all, for this purpose. With a flower in front of a *grey* wall the miss is 0, and the recipe is perfect.
+(f) Let the loop run through places that are already grey, if there are any. Or put the miss right differently: first make the leaves near the loop grey by hand. Or cut out exactly after all, and copy the flower as it is, *without* a membrane. (An exact loop *with* the membrane does not help. Just outside the petals the rim lies in the leaves again, with the same miss. And where it touches a petal, it is much worse. The grey of a petal is 179, so there the misses are 179 − 215 = −36, 179 − 191 = −12 and 179 − 23 = +156, and the yellow is gone.) With a flower in front of a *grey* wall the miss is 0, and the recipe is perfect.
 
 **Check.** The luminance of the change is 0.299 · 10.3 − 0.587 · 10.7 + 0.114 · 28.3 = 0.0. The membrane changes the tint and not the brightness, so one does not notice it at once.
 
@@ -428,7 +432,7 @@ For the grey version one takes the **luminance** 0.299 R + 0.587 G + 0.114 B. (T
 
 ## Part 6: How long does it take?
 
-The system for a small hole is quickly solved. A region of 60,000 pixels is a system of 60,000 equations. The authors report: "0.4 s. per system on a Pentium 4 for a disk-shaped region of 60,000 pixels". Nobody solves such a system by elimination (lesson 12.6). One lets the pixels talk to each other.
+The system for a small hole is quickly solved. A region of 60,000 pixels is a system of 60,000 equations. The authors report: "0.4 s. per system on a Pentium 4 for a disk-shaped region of 60,000 pixels". Full elimination as in lesson 12.6 would need n³/3, about 7 · 10¹³ multiplications, and that takes hours. (If one uses the many zeros cleverly, it becomes some 10⁹.) The authors take another way, which needs no table at all. One lets the pixels talk to each other.
 
 **Gauss-Seidel iteration** is the name for the simplest way. Start with anything. Go through the hole, pixel by pixel, and give each one the mean of its four neighbours, as they are at this moment. Then begin again.
 
@@ -446,7 +450,7 @@ The system for a small hole is quickly solved. A region of 60,000 pixels is a sy
 
 (b) a = (100 + 107.5)/4 = 51.88. b = (200 + 51.88 + 96.88)/4 = 87.19. c = (180 + 148.76)/4 = 82.19. d = (280 + 169.38)/4 = 112.34.
 
-(c) After the first: 47.5, 41.25, 41.25, 20.6. After the second: 20.6, 10.3, 10.3, 5.2. From there on each round makes every error four times smaller.
+(c) After the first: 47.5, 41.25, 41.25, 20.6. After the second: 20.6, 10.3, 10.3, 5.2. From there on each round makes every error four times smaller. Why every time? After the first round b and c are wrong by twice as much as d, say by 2x, 2x and x. In the next round a is wrong by (2x + 2x)/4 = x, then b and c by (x + x)/4 = x/2, then d by (x/2 + x/2)/4 = x/4. It is the old pattern, four times smaller.
 
 (d) After the third 5.2, 2.6, 2.6, 1.3. After the fourth 1.3, after the fifth 0.32, after the sixth 0.08. So **six** rounds.
 
@@ -472,7 +476,7 @@ $$\sin\frac{\pi i}{n+1}\cdot\sin\frac{\pi j}{n+1}$$
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) The neighbours to the left and to the right: sin(x + δ) + sin(x − δ) = 2 sin x cos δ, with δ = π/(n + 1) (lesson 6.7). The factor in j is the same for both. So the sum of the two is 2 cos δ times the middle. The two above and below give the same. The mean of the four is cos δ times the middle ✓. For n = 2 it is cos 60° = ½.
+(a) The neighbours to the left and to the right: sin(x + δ) + sin(x − δ) = 2 sin x cos δ, with δ = π/(n + 1) (lesson 6.8). The factor in j is the same for both. So the sum of the two is 2 cos δ times the middle. The two above and below give the same. The mean of the four is cos δ times the middle ✓. For n = 2 it is cos 60° = ½.
 
 (b) ½ · ½ = ¼ ✓.
 
@@ -492,7 +496,7 @@ $$\sin\frac{\pi i}{n+1}\cdot\sin\frac{\pi j}{n+1}$$
 
 </details>
 
-*Read closely.* The three words "with successive overrelaxation" stand in a half-sentence. Without them the paper's promise of a tool for the hand would be worthless: the user would wait for a minute after each stroke. *When a paper reports a time, calculate roughly whether it is possible. If it is not, you have overlooked a word.*
+*Read closely.* The three words "with successive overrelaxation" stand in a half-sentence. With plain Gauss-Seidel the paper's promise of a tool for the hand would be worthless: the user would wait for about a minute after each stroke. (The sentence names multigrid as a second method, and gives the 0.4 seconds for both. That one is fast, too.) *When a paper reports a time, calculate roughly whether it is possible. If it is not, you have overlooked a word.*
 
 ## Part 7: Twenty letters
 
@@ -567,7 +571,7 @@ $$\begin{aligned} \mu\alpha &= \frac{dH}{dy} - \frac{dG}{dz} \\[8pt] \frac{d\gam
 
 (b) ∇χ = (yt, xt, 0), so **A** = (yt, xt, 0). And Ψ = −xy. **B** = (0 − 0, 0 − 0, t − t) = **0**. **E** = −(y, x, 0) + (y, x, 0) = **0** ✓. *A landscape full of numbers, and behind it empty space.*
 
-(c) It is not true for **A** and Ψ. For each solution there are endlessly many others, one for each χ. For everything that one can measure it does no harm, because there they all agree. Maxwell knows it in part. On page 483 he writes of Ψ that it is "indeterminate as far as regards the solution of the above equations".
+(c) It is not true for **A** and Ψ. For each solution there are endlessly many others, one for each χ. For everything that one can measure it does no harm, because there they all agree. Maxwell knows it in part. On page 483 he writes of Ψ that it is "indeterminate as far as regards the solution of the above equations". But the next sentence takes it back: Ψ "can always, however, be determined in any particular case when we know the actual conditions of the question". By (a) that is not so. Whoever knows **E** and **B** at every place and at every time still has the choice of χ.
 
 (d) The count says "enough". But the second equation is only the first one again. Each x is possible. *Counting equations and unknowns proves nothing.* It is a first test, no more. One must know that no equation follows from the others (lesson 12.6).
 
@@ -601,7 +605,7 @@ One must read an old and famous paper just as carefully as a new one. Take his e
 
 (c) (H) says ∇ · **J** = −∂ρ/∂t. (G) says ∇ · **D** = −ρ. So −∂ρ/∂t − ∂ρ/∂t = 0. That is −2 ∂ρ/∂t = 0. **The charge could never change, at any place in the world.** The comb would have to be charged for ever, or never.
 
-(d) The one in (G). With ρ = ∇ · **D** the two parts cancel out: −∂ρ/∂t + ∂ρ/∂t = 0, for every ρ. This is sentence (1′), charge is where the field begins.
+(d) The test in (c) only says that (G) and (H) do not go together. A changed sign in (H) would mend it just as well. But (H) is the budget of lesson 16.6: where more current flows out than in, the charge becomes less. That is counting, and it is right as printed. So it is the sign in (G). With ρ = ∇ · **D** the two parts cancel out: −∂ρ/∂t + ∂ρ/∂t = 0, for every ρ. This is sentence (1′), charge is where the field begins.
 
 (e) Away from it, since it pushes another positive charge away. As printed, ∇ · **E** = k ∇ · **D** = −kρ. That is negative at a positive charge, so the arrows run *into* it, and equal charges would attract each other. So this witness, too, speaks against (G) and not against (H).
 
@@ -713,7 +717,7 @@ $$k\,\nabla^2\mathbf B = 4\pi\mu\,\frac{\partial^2\mathbf B}{\partial t^2}$$
 
 (e) In the third step, **C** = ∂**D**/∂t. Without it the total current in an insulator would be 0. Then ∇ × **B** = **0**, the ring is broken, and ∇²**B** = **0** is all that is left: a membrane. *The displacement makes the difference between a field that lies still and one that runs.*
 
-**Check.** Each side has one more μ in Maxwell's version, since he writes μα where we write B. It cancels.
+**Check.** Maxwell writes μα, μβ, μγ where we write the three parts of **B**. So his (69) is the same equation. Divide both sides by μ, and you see that **H** obeys it, too.
 
 **Answer:** (a) k(∇J − ∇²**A**) + 4πμ(∂²**A**/∂t² + ∇ ∂Ψ/∂t) = **0**. (b) The curl. Gradients have none. (c) k∇²**B** = 4πμ ∂²**B**/∂t². (d) It is accelerated towards the neighbours' mean, and beyond. (e) In **C** = ∂**D**/∂t. Without it only ∇²**B** = **0** is left.
 
@@ -751,7 +755,7 @@ $$V = \sqrt{\frac{k}{4\pi\mu}}$$
 
 (or the same with a minus: the wave may run in both directions).
 
-(b) Nothing. f cancelled out. A hump, a crack, a front as in lesson 16.7, a melody: each form runs with the same speed and keeps its form. *Because of this all colours of a distant flash arrive at the same moment. If each ran with its own speed, a star that goes behind the Moon would change its colour before it disappears.*
+(b) Nothing. f cancelled out. A hump, a crack, a front as in lesson 16.7, a melody: each form runs with the same speed and keeps its form. *Because of this all colours of a distant flash arrive at the same moment. If each ran with its own speed, a moon of Jupiter that enters the planet's shadow would change its colour before it disappears: its last light is on the way to us for more than half an hour, and the slowest colour would arrive last.* (To put f into the equation, it must have two derivatives. Think of a sharp edge as a very steep smooth one.)
 
 (c) If a, b, c are the three parts as functions of w, the divergence is la′ + mb′ + nc′ = 0. So the part along the direction, la + mb + nc, does not change with w. It may be a constant field that lies everywhere, but it takes no part in the wave. Maxwell gets the same in one line from (B), as his equation (62).
 
@@ -785,7 +789,7 @@ and concludes: ρ does not move in an insulator, so ∂J/∂t cannot change, and
 
 (d) Yes. No wave runs along its way, and it cannot be seen better than in (c): what runs there are only letters. His conclusion is right, and his reason is not. *Those are the errors that are found last, because nobody misses the result.*
 
-**Check.** Another way to the same end: in an insulator without charges ∇ · **E** = 0, and then **E**, like **B**, has no part in the wave along the way.
+**Check.** Another way to the same end: in an insulator without charges ∇ · **E** = 0, and then **E**, like **B**, has no part in the wave along the way. And the units would have shown the slip in one minute. By (D), ∂J/∂t and ∇²φ both have the unit of ∇ · **E**. But k is no pure number, it goes with the square of a speed. So ∂J/∂t and k∇²φ cannot stand in one sum, and (79) must be wrong.
 
 **Answer:** (a) kρ = ∇²φ. (b) No, J is free. (c) Both are **0**. (d) Yes, for another reason.
 
@@ -795,7 +799,7 @@ and concludes: ρ does not move in an insulator, so ∂J/∂t cannot change, and
 
 Up to here everything was algebra. V = √(k/(4πμ)) could be the speed of a snail. Now k must be measured, and this is the most beautiful place in the paper. For k can be found without anything that moves, with a charged jar, a balance and a coil of wire.
 
-At that time there were two systems of units for electricity. In one of them the unit is chosen so that two charges q at the distance r push each other with the force q²/r². In the other one starts with currents: two parallel wires with the current i attract each other, on a piece of length l at the distance d, with the force 2i²l/d. And a charge is a current times a time. Nobody saw any connection between them. Maxwell shows in article (80) that k = 4πv², where v says how many units of the first kind go into one of the second. For air μ = 1.
+At that time there were two systems of units for electricity. In one of them the unit is chosen so that two charges q at the distance r push each other with the force q²/r². In the other one starts with currents: two parallel wires with the current i attract each other, on a piece of length l at the distance d, with the force 2i²l/d. And a charge is a current times a time. At first sight the two have nothing to do with each other. Maxwell shows in article (80) that k = 4πv², where v says how many units of the first kind go into one of the second. For air μ = 1.
 
 **23.** Do what Wilhelm Weber and Rudolf Kohlrausch did in 1855 and 1856.
 
@@ -839,7 +843,7 @@ Maxwell writes about the first one: "The only use made of light in the experimen
 - (b) By how many per cent does the first differ from each of the others? Does it lie among them?
 - (c) Maxwell writes that they agree "sufficiently well". Could it be chance? Assume that v was a number without any connection to light, and that it might be of any size between 1 and 10¹², with each factor of ten equally likely. What is the chance that it lies within 5 per cent of the speed of light?
 - (d) Weber himself had defined his number a little differently. It is larger by the factor √2, 439,450,000. What do you see when you compare *it* with the measurements of light?
-- (e) In 1907 Edward Rosa and Noah Dorsey repeated the experiment with the two units: 299,710,000, give or take 22,000. By how much is that off? Compare with what they give as their uncertainty.
+- (e) In 1907 Edward Rosa and Noah Dorsey repeated the experiment with the two units: 299,710,000. They wrote: "We believe this result is correct to within 1 part in 10,000, barring any uncertainty in the value of the international ohm." By how much is it off? Compare with 1 part in 10,000. Later this ohm, the standard for the electrical resistance, turned out to be wrong by 5 parts in 10,000, and v goes with the *root* of the resistance. What does that change?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -852,17 +856,17 @@ Maxwell writes about the first one: "The only use made of light in the experimen
 
 (c) 5 per cent on both sides are log(1.05/0.95) = 0.0435 of a power of ten. Out of twelve powers this is 0.0036. So about **4 in 1,000**. The number depends on what one takes for possible. But under any reasonable choice it is small. And there is something else that no calculation shows: the number was not found by searching. It came out where a theory had said that a speed must stand.
 
-(d) 439.45/298 = 1.47. One sees nothing. *A factor of √2 in a definition had hidden the light.* If you compare a number from your calculation with one from the world, ask first whether both have been defined in the same way.
+(d) 439.45/298 = 1.47. One sees nothing. *A factor of √2 in a definition hid the light.* (Not from everybody. In 1857 Gustav Kirchhoff calculated how fast a wave of current runs along a wire without resistance. He got Weber's number divided by √2, and he noted that this is very nearly the speed of light. But he drew no conclusion from it.) If you compare a number from your calculation with one from the world, ask first whether both have been defined in the same way.
 
-(e) 299,710/299,792.5 = 0.99972, so 0.03 per cent too small, a hundred times better than Weber. The miss is 82,000, nearly four times the stated uncertainty. They were careful people. But all of them needed a standard for the electrical resistance, and that was off. *The error that somebody states contains only what they have thought of.*
+(e) 299,710/299,792.5 = 0.99972, so 0.03 per cent too small, a hundred times better than Weber. The miss is 82,000, and 1 part in 10,000 is 30,000. So it is nearly three times as large as they allow. But read the end of their sentence: the ohm is left out. For small x, √(1 + x) is nearly 1 + x/2. So 5 parts in 10,000 in the ohm make 2.5 in v, and that is 75,000. This is nearly the whole miss, and the rest of about 7,000 lies well inside what they promised. They were careful people, and they said exactly what their number does not contain. *When somebody states an uncertainty, look for the words "apart from". What stands behind them is not in the number.*
 
 **Check.** The mean of the three light values is 307.0 million, 1.2 per cent below Weber.
 
-**Answer:** (a) +3.7, +5.0, −0.6, +2.7 per cent. (b) −1.3, +4.3, +0.9 per cent. Yes. (c) About 0.4 per cent. (d) It is 47 per cent above Foucault. (e) 0.03 per cent, nearly four times the stated uncertainty.
+**Answer:** (a) +3.7, +5.0, −0.6, +2.7 per cent. (b) −1.3, +4.3, +0.9 per cent. Yes. (c) About 0.4 per cent. (d) It is 47 per cent above Foucault. (e) 0.03 per cent, nearly three times 1 part in 10,000. The ohm explains almost all of it.
 
 </details>
 
-After this Maxwell writes the sentence for which the paper is famous: "The agreement of the results seems to show that light and magnetism are affections of the same substance, and that light is an electromagnetic disturbance propagated through the field according to electromagnetic laws." Note the words "seems to show". A few lines earlier he has listed a value that is 5 per cent off. He knew what he had, and what he had not.
+After this Maxwell writes the sentence for which the paper is famous: "The agreement of the results seems to show that light and magnetism are affections of the same substance, and that light is an electromagnetic disturbance propagated through the field according to electromagnetic laws." Note the words "seems to show". A few lines earlier he has listed values for the speed of light that differ by more than 5 per cent among themselves. He knew what he had, and what he had not.
 
 ## Part 12: Where the paper is put to the test
 
@@ -898,7 +902,7 @@ A bad paper stops at its best result. This one asks three more questions: What a
 
 (e) No. The law compares D and i at the *same* frequency. The table compares a battery with light. Maxwell saw this. In article (102) he speaks of "the present imperfect state of the theory as extended to disturbances of short period".
 
-**Check.** For air there is hardly anything that could turn, and there the law holds to the last digit. In the 1870s Ludwig Boltzmann measured several gases and found it confirmed.
+**Check.** For air there is hardly anything that could turn, and there the law holds even for the tiny part above 1: 0.00059 against 0.00058. In the 1870s Ludwig Boltzmann measured several gases and found it confirmed.
 
 **Answer:** (a) k = k₀/D = k₀/i². (b) 1.00058, 2.04, 2.31, 5.86, 1.77. For air, paraffin and diamond. (c) About 10¹⁵ times. (d) The molecules are too heavy to turn so quickly. (e) No, D and i must be measured at the same frequency.
 
@@ -931,7 +935,7 @@ as in his (97).
 
 (d) $$e^{-2px} = 10^{-50}$$, so 2px = 50 · ln 10 = 115. R = 377/115 = **3.3 ohms**.
 
-(e) 2px = ln 500 = 6.2 and ln 1,000 = 6.9. So R would have to be 17 to 19 times larger. The share is off by a factor of 10⁴⁷, but the exponent only by 18. *In an exponential law a modest error in the exponent makes an absurd one in the result.*
+(e) 2px = ln 500 = 6.2 and ln 1,000 = 6.9. So R would have to be 17 to 19 times larger. (Maxwell adds that much of this light goes through holes and cracks, but that enough goes through the gold itself to look green. Suppose that it is only a tenth. Then 2px = ln 5,000 = 8.5 to ln 10,000 = 9.2, and R is still about 13 times too small. The contradiction stays.) The share is off by a factor of 10⁴⁷, but the exponent only by 18. *In an exponential law a modest error in the exponent makes an absurd one in the result.*
 
 **Check.** (a) also has a part with the cosine: p² − q² = −4πμ n²/k. If p is small against q, this is again the speed of Part 10 ✓.
 

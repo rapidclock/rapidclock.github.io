@@ -20,7 +20,7 @@ So once more. It hums. Now Jules gives a blade a push, with the handle of a wood
 
 Jules switches it off, waits, and pushes it *the other way*. Now it runs the other way round, just as fast, and blows the air backwards.
 
-{% include figure.html name="ta-fan" caption="The motor of the fan from the front. The current makes a magnetic field between the two coils. It points to the right, to the left, to the right, and never anywhere else." %}
+{% include figure.html name="ta-fan" caption="The motor of the fan from the front. The coil has two halves, one on each side, and the current makes a magnetic field between them. It points to the right, to the left, to the right, and never anywhere else." %}
 
 How can a motor have no opinion about its direction? In it there is a coil of wire. The current from the socket changes its direction to and fro, 50 times a second. So the magnetic field in the middle points to the right, then to the left, then to the right. You can look at it as long as you like: nothing in there turns. *The field only swings. Who turns the fan?*
 
@@ -141,7 +141,7 @@ and $$c_0 = d$$. The theorem of Parseval becomes shorter too:
 
 $$\text{mean of } \lvert f\rvert^2 = \sum_{n=-\infty}^{\infty} \lvert c_n\rvert^2$$
 
-There is no ½ and no $$a_0^2/4$$ any more. Every arrow counts with the square of its length, and that is all.
+There is no ½ and no $$a_0^2/4$$ any more. Every arrow counts with the square of its length, and that is all. (The old term ½(aₙ² + bₙ²) is $$2\lvert c_n\rvert^2$$, once for each of the two arrows.)
 
 ### Step 6: What a machine does to an arrow
 
@@ -163,11 +163,11 @@ $$\boxed{\;c_n \;\longrightarrow\; H_n\,c_n\;}$$
 
 In lesson 7.9 you met this for one single swing. Now it is true for every curve that repeats, because every such curve is a list of arrows.
 
-One machine turns up again and again: a store that fills and runs empty. A tank with a hole, a warm room, a charged battery behind a resistor. It follows the equation τ y′ + y = f. With arrows, y′ becomes a multiplication by inω, if the period is 2π/ω. With this the equation is $$(1 + in\omega\tau)\,y_n = f_n$$ for each n. So
+One machine turns up again and again: a store that fills and runs empty, and that loses the more the fuller it is, in proportion. A warm room, a lake with something dissolved in it, a capacitor behind a resistor. (Not a tank with a hole. There the outflow goes with the root of the height.) It follows the equation τ y′ + y = f. With arrows, y′ becomes a multiplication by inω, if the period is 2π/ω. With this the equation is $$(1 + in\omega\tau)\,y_n = f_n$$ for each n. So
 
 $$H_n = \frac{1}{1 + in\omega\tau}$$
 
-*A differential equation has become a division.* In lesson 15.2 the same question took a page.
+*A differential equation has become a division.* In Step 6 of lesson 15.2 you found this number for one single wave. Now one list of such numbers answers for every curve that repeats.
 
 {% include figure.html name="ta-machine" caption="What such a store does to three arrows, here with ωτ = 1. Each one gets shorter and is turned back. The faster an arrow turns, the more it loses." %}
 
@@ -213,7 +213,7 @@ For k = 0 the arrow stands still and is 1. For any other whole k the integral is
 
 **It is the same sum as before.** Take the arrows from −N to N together. Then the pairs n and −n are the waves up to N of the last lesson, number for number. So everything that we proved there stays true: no heat gets lost, without a jump the sum is f(x), and at a jump it is the middle. One warning belongs to it. Add the arrows *in pairs*. If you add all positive ones first, then at a jump that part alone may run off to infinity.
 
-**Why every machine is a list of numbers.** Let M be a machine that turns a curve into a curve. We need two things. It works on each part of a sum alone. And it does not look at the clock: if the curve comes later by s, the answer comes later by s, and otherwise nothing changes.
+**Why every machine is a list of numbers.** Let M be a machine that turns a curve into a curve. We need two things. It is linear, as in lesson 12.4: it works on each part of a sum alone, and a number in front stays in front. (A real machine takes no i. Give it the cosine and then the sine, and add the second answer times i.) And it does not look at the clock: if the curve comes later by s, the answer comes later by s, and otherwise nothing changes.
 
 Give it one arrow, $$e^{inx}$$, and call the answer g(x). Now give it the same arrow later by s. On the one hand the answer must be g(x − s). On the other hand $$e^{in(x-s)}$$ is only the old arrow times the number $$e^{-ins}$$, so the answer is that number times g(x):
 
@@ -249,7 +249,7 @@ Here are round numbers for a person at rest. The heart beats every 0.8 seconds a
 
 **Asked.** Between which values does the pressure swing? And what does a stiff aorta change?
 
-**Plan.** The flow out of the heart is a block. The aorta is a store of Step 6. Take the block apart into arrows, multiply each one by H, and put the waves together again.
+**Plan.** The flow out of the heart is a block. The aorta is a store of Step 6: the pressure p follows τp′ + p = R · flow. With R = 1.0 the flow and its pressure have the same numbers. Take the block apart into arrows, multiply each one by H, and put the waves together again.
 
 **Work.** *The flow.* 75 millilitres in 0.8/3 = 0.267 seconds are 281 millilitres a second, and then nothing. The mean is 75/0.8 = 93.75. So the mean pressure is 93.75 mmHg, because the arrow with n = 0 has H = 1.
 
@@ -361,7 +361,7 @@ A large water pump has a shaft in a tight ring. Between shaft and ring there is 
 
 $$\begin{aligned} x &= 36.1\cos(\omega t - 33.7^\circ)\\[4pt] y &= 36.1\cos(\omega t - 56.3^\circ) \end{aligned}$$
 
-For a circle, y would have to come a quarter of a period, 90°, after x. Here it comes only 22.6° later. So both are large at nearly the same time.
+For a circle, y would have to come a quarter of a period, 90°, after x (or before x, for a circle with the clock). Here it comes only 22.6° later. So both are large at nearly the same time.
 
 **How to notice.** Ask of every size: *of what, and when?* A program that shows only sizes has thrown away half of what it knew. Two swings of the same size can make a circle, an ellipse or a slanted line, and only the angle between them says which.
 
@@ -532,7 +532,7 @@ Here $$e^{-in\pi/2}$$ is −i for all these n. Divide by in: $$c_n = \frac{8}{\p
 
 - (a) Show that the sum is one arrow, and find its length.
 - (b) After a repair two of the three wires are swapped. What does the saw do? And how does an electrician reverse a motor on purpose?
-- (c) A fuse blows. Two coils are left, and the same current flows through both in turn, forwards in one and backwards in the other. The saw is running at that moment and goes on running. The next morning it only hums. Explain it.
+- (c) A fuse blows. Two coils are left, the second and the third. They now form one single circuit, so the same current flows through both at the same moment, forwards in one and backwards in the other. The saw is running at that moment and goes on running. The next morning it only hums. Explain it.
 - (d) The three currents should be equal, but they are 230, 230 and 207. How long is the wrong arrow, compared with the right one?
 
 <details class="check" markdown="1">
@@ -589,7 +589,7 @@ Here $$e^{-in\pi/2}$$ is −i for all these n. Divide by in: $$c_n = \frac{8}{\p
 
 - (a) Which two arrows are in the plain light? What happens to them if α changes?
 - (b) Older 3D films used two pictures of plain light, at a right angle to each other. You tilt your head by 20°. How much of the wrong picture gets through, as a share of its brightness? And how much with turning light?
-- (c) Stand in front of a mirror with such glasses and close your left eye. Light from your face goes out through a glass, is thrown back and comes in through a glass. In the mirror, light keeps its turning in the room but goes back towards you. What do you see with your right eye?
+- (c) Stand in front of a mirror with such glasses and close your left eye. Light from your face goes out through a glass, is thrown back and comes in through a glass. (A glass works in both directions. What it sends out is the same kind that it lets in, each time as it looks to the one towards whom the light runs.) In the mirror, light keeps its turning in the room but goes back towards you. What do you see with your right eye?
 - (d) In sugar water, left-turning and right-turning light run at slightly different speeds. With 200 grams of sugar in a litre, they are apart by 0.074 periods after 10 cm: the right-turning one is ahead by half of this, the left-turning one is behind by the other half. What has happened to the line of the light?
 
 <details class="check" markdown="1">
@@ -629,7 +629,7 @@ Here $$e^{-in\pi/2}$$ is −i for all these n. Divide by in: $$c_n = \frac{8}{\p
 
 (b) The real part is cos ωt in both cases. One swing holds both arrows in equal parts.
 
-(c) Now it sees cos ωt + 0.8 i sin ωt. With the rule of Example 2: $$c_1 = \tfrac12(1 + 0.8) = 0.9$$ and $$c_{-1} = \tfrac12(1 - 0.8) = 0.1$$. In energy the false one is 0.1²/0.9² = 1/81, that is 1.2 per cent. *A person who comes brings along a weak ghost who walks away.* The door should compare the two and not simply ask whether there is any arrow on the left.
+(c) Now it sees cos ωt + 0.8 i sin ωt. With the rule of Example 2: $$c_1 = \tfrac12(1 + 0.8) = 0.9$$ and $$c_{-1} = \tfrac12(1 - 0.8) = 0.1$$. In energy the false one is 0.1²/0.9² = 1/81, that is 1.2 per cent. *A person who comes brings along a weak ghost who walks away.* And a person who walks away brings along a weak ghost who comes, and this ghost would open the door. So the door should compare the two and not simply ask whether there is any arrow on the left.
 
 (d) It comes and goes, so in turns both arrows appear, equally strong on the average. A person gives one arrow for a second or longer. So ask for an arrow on one side that lasts.
 
@@ -786,7 +786,7 @@ Frank Kuhl and Charles Giardina, "Elliptic Fourier Features of a Closed Contour"
 
 The paper never says it like that. It uses four real numbers for each n, two for x and two for y, and pages of small matrices, and it speaks of "rotating phasors" that draw ellipses. But you know from Example 2 that such four numbers are two arrows. *So translate first, and then read.*
 
-**Count along.** Take a small chain, 002255: two steps to the right, two up, two slanted ones back. It is a triangle. A straight step has the length 1, a slanted one √2, so the walk has the length T = 6.83. On each side the direction is constant. If you take the slope twice (Problem 5 did it once), nothing is left but the changes of direction at the corners. Call such a change J. Then
+**Count along.** Take a small chain, 002255: two steps to the right, two up, two slanted ones back. It is a triangle. A straight step has the length 1, a slanted one √2, so the walk has the length T = 6.83. On each side the direction is constant. So take the slope, as in Problem 5. A side with the direction v, walked from the time s to the time t, gives $$v\,(e^{-in\omega s} - e^{-in\omega t})/(in\omega)$$ to the integral. At each corner two sides meet, the old one with a minus and the new one with a plus. Together they give $$J\,e^{-in\omega t}/(in\omega)$$, where J is the new direction minus the old one. Divide the sum by T for the mean, and once more by inω to get from the slope back to z. Then
 
 $$c_n = -\frac{T}{4\pi^2n^2}\sum_{\text{corners}} J\,e^{-in\omega t}$$
 
@@ -821,7 +821,7 @@ Now the first two arrows are real, positive, and have the sum 1. *All the others
 
 **Read closely.** Three things.
 
-1. For the start, the paper prints the formula θ₁ = ½ arctan [2(a₁b₁ + c₁d₁)/(a₁² + c₁² − b₁² − d₁²)], and says of it: "This expression locates the first semimajor axis". The proof should be that the second derivative there is always negative. Try it with the second example of the paper, the house on the right in the figure. The formula gives 24.4°. There the ellipse has the half axis 2.64, but the long one is 3.54. *It has found the short axis.* The reason is an old acquaintance: the tangent repeats after 180°, so an angle 2θ is only known up to 180°, and θ only up to 90°. That is exactly the step from the long axis to the short one. For three of the first five outlines of the paper a pocket calculator lands on the short axis. One has to try both, or use the two complete angles of the arrows, as we did.
+1. For the start, the paper prints the formula θ₁ = ½ arctan [2(a₁b₁ + c₁d₁)/(a₁² + c₁² − b₁² − d₁²)], and says of it: "This expression locates the first semimajor axis". As a proof it says that the second derivative there is always negative. Try it with the second example of the paper, the house on the right in the figure. The formula gives 24.4°. There the ellipse has the half axis 2.64, but the long one is 3.54. *It has found the short axis.* The reason is an old acquaintance: the tangent repeats after 180°, so an angle 2θ is only known up to 180°, and θ only up to 90°. That is exactly the step from the long axis to the short one. For three of the first five outlines of the paper a pocket calculator lands on the short axis. One has to try both, or use the two complete angles of the arrows, as we did.
 2. "Note, the first harmonic locus is a circle when a₁² + b₁² + c₁² + d₁² = 2(a₁d₁ − b₁c₁)." In arrows, left side minus right side is $$4\lvert c_{-1}\rvert^2$$. So the sentence says: a circle, if the right-turning arrow is missing. But the first two chains of the paper go round *with* the clock. For such a chain the circle needs $$c_1 = 0$$, and then the right side must have the other sign.
 3. In Figure 1 the authors show the largest error of the sum with N pairs. For N = 1 it is 0.82, and for N = 2 it is 1.09. More arrows, and a larger error? You can repeat it, and it is true. By the last lesson each new pair makes the *mean square* smaller. The largest error at a single place may grow for a while.
 

@@ -23,7 +23,7 @@ Then Quinn turns the volume up in a pause, and there is a hum. It is on every ol
 
 {% include figure.html name="rl-tape" caption="The waves in a pause of the tape. The hum is at 61 hertz, with its harmonics at 122 and 183. When it was recorded, it was at 50." %}
 
-That one number is the key to everything else. But what exactly happened to the *other* waves of the tape, those of the voice and of the piano? Must each one be found again with an integral? And there is a second surprise. In the last minute the line begins to climb, slowly at first. The batteries were dying. To follow the line, Quinn cuts the tape into short pieces and looks at each one. And the shorter the pieces are, the thicker the line gets, until it is no line at all.
+That one number is the key to everything else. But what exactly happened to the *other* waves of the tape, those of the voice and of the piano? Must each one be found again with an integral? And there is a second surprise. In the last minute the line begins to climb. The batteries were dying. To follow the line, Quinn cuts the tape into short pieces and looks at each one. And the shorter the pieces are, the thicker the line gets, until it is no line at all.
 
 - What happens to the waves of a function when you do something simple to it: play it later, faster, louder, backwards?
 - Can one read off the answer without a new integral?
@@ -77,7 +77,7 @@ $$\begin{aligned} &g(t)\cos(2\pi f_0 t) \\[4pt] &\quad\longrightarrow\quad \tfra
 
 {% include figure.html name="rl-move" caption="A bell, and the same bell multiplied by a wave of 5 swings a second. Its transform splits into two halves, which stand at −5 and 5." %}
 
-Every radio station works like this. It multiplies the voice by its own wave, and the voice stands at a new place in the picture, where there is room for it. (Engineers call it **modulation**.)
+The stations on Toni's old dial in the last lesson work like this. Each one multiplies the voice by its own wave, and the voice stands at a new place in the picture, where there is room for it. (Engineers call it **modulation**.)
 
 But for the tape it is no cure, and the reason is worth a moment. Take a tone with the harmonics 200, 400 and 600.
 
@@ -264,7 +264,7 @@ That is no exact best, but it finds the right region. Between 3 and 6 seconds th
 
 With pieces of 4 seconds the hump is 0.32 hertz wide. Compared with 64 hertz that is half a per cent, a tenth of a half tone. And the *middle* of the hump is known better still, since the hum stands alone in the pauses. So at every moment of the last minute Quinn can read the speed, from 1.22 at the beginning to 1.34 at the end, and turn the machine accordingly.
 
-**Close.** Studios that restore old recordings work just like this. Where there is no hum, they look for a very high tone that the recorder itself writes onto the tape. The pattern is worth keeping, because it comes back wherever something changes while you measure it: a pulse, an engine, the voice of a singer. *Make the piece as long as you can, but not so long that the thing has become another one meanwhile.* The best length is one divided by the root of the speed of the change.
+**Close.** Studios that restore old recordings work just like this. Where there is no hum, they look for a very high tone that the recorder itself writes onto the tape. The pattern is worth keeping, because it comes back wherever something changes while you measure it: a pulse, an engine, the voice of a singer. *Make the piece as long as you can, but not so long that the thing has become another one meanwhile.* A good length is one to one and a half times 1/√r, where r is the speed of the change.
 
 ### Example 2: Your move. One slice of a head
 
@@ -382,7 +382,7 @@ About three millimetres. Written with letters, *the finest distance is c/(2B)*. 
 1. **Taking "higher" for "faster".** A recording that runs too fast is not cured by moving its frequencies, and a radio that is tuned wrongly is not cured by another speed. *How to notice:* look at two harmonics. If their *ratio* is still right, it is the speed. If their *distance* is still right, something was moved.
 2. **Reading the bracket in the wrong order.** g(2t − 6) is not 6 late, but 3. *How to notice:* put in the t for which the bracket is 0. There stands the middle.
 3. **Losing the factor 1/a or the sign of a delay.** *How to notice:* two tests that take a few seconds. The value at f = 0 must be the area. And a cosine of 1 hertz that comes a quarter of a second later is a sine, so its arrow must have turned to the right, by −90°.
-4. **Adding energies that overlap.** A sound and its echo do not have the energies E and r²E together. At some frequencies they help each other, at others they cancel. *How to notice:* energies may be added only if at each frequency, or at each moment, one of the two is 0. If not, first add the numbers, then square.
+4. **Adding energies that overlap.** A sound and its echo do not have the energies E and r²E together. At some frequencies they help each other, at others they cancel. *How to notice:* energies may be added if at each frequency, or at each moment, one of the two is 0. (They may also be added if the two stand at a right angle to each other, as the sine and the cosine of lesson 17.2 do.) If you are not sure of either, first add the numbers, then square.
 5. **Dividing by 2πif without a look at zero.** From the slope you get back every wave except the one with the frequency 0. That is the constant of integration in a new dress. *How to notice:* ask what the slope can know about the mean of the function. Nothing.
 6. **Turning "at least" into "exactly".** Short is wide. But long need not be narrow. *How to notice:* say the sentence with "at least" in it, and see whether your conclusion still follows.
 7. **Measuring two humps as one.** A real swing has a hump at $$f_0$$ and one at $$-f_0$$. If you calculate the standard deviation of both together, you get their distance and not their width. *How to notice:* the result is about as large as $$f_0$$ itself. Take only the positive half.
@@ -587,7 +587,7 @@ One per cent.
 
 (c) Send it through the same box once more: 3,300 − (3,300 − f) = f. Each time half of the size is lost, so make it four times as loud.
 
-(d) 3,250 − (3,300 − f) = f − 50. All tones are 50 hertz too low. A voice with 150, 300, 450 hertz becomes 100, 250, 400. That is strange and out of tune, but one can understand it.
+(d) 3,250 − (3,300 − f) = f − 50. All tones are 50 hertz too low. The harmonics 300, 450 and 600 of a voice become 250, 400 and 550. They are still 150 apart, but they are no longer 2, 3 and 4 times 150. That is strange and out of tune, but one can understand it.
 
 (e) No. The key is a single number, and by (d) it need not even be right. And the box changes only *where* the waves are, not *when*. Loudness, pauses and rhythm are still there. Often this is enough to tell who is speaking, and whether they are angry.
 
@@ -733,7 +733,7 @@ Its real part is the new a, and it is smaller by 1 + a²β². The length goes li
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) A wave in space has three frequencies, one for each direction, and its momentum squared is h²(f₁² + f₂² + f₃²). By Step 4 the slope in the direction 1 has the transform $$2\pi if_1\hat\psi$$. By Step 5 the mean of f₁² is 1/(4π²) times the integral of the squared slope. Add the three directions: h²/(4π²) = ħ² times the integral of $$\lvert\nabla\psi\rvert^2$$. Divide by 2m.
+(a) First the transform in space. ψ depends on three coordinates. Transform it in the first direction and hold the two others fixed, then in the second one, then in the third. Each time the rules of this lesson hold, and each time no energy gets lost. What comes out depends on three frequencies, one for each direction: a wave with f₁ swings per metre to the right, f₂ to the front and f₃ upwards. Its momentum squared is h²(f₁² + f₂² + f₃²). By Step 4 the slope in the direction 1 has the transform $$2\pi if_1\hat\psi$$. By Step 5 the mean of f₁² is 1/(4π²) times the integral of the squared slope. Add the three directions: h²/(4π²) = ħ² times the integral of $$\lvert\nabla\psi\rvert^2$$. Divide by 2m.
 
 (b) Multiply out: $$\int\lvert\nabla\psi\rvert^2 + \lambda\int\mathbf e\cdot\nabla(\psi^2) + \lambda^2 \ge 0$$. In the middle use the theorem of Gauss, which is integration by parts in space: it becomes $$-\lambda\int\psi^2\,\text{div}\,\mathbf e\,dV = -2\lambda q$$ in the end. So D − 2λq + λ² ≥ 0 for every λ. Take λ = q: D ≥ q².
 
@@ -747,7 +747,7 @@ Its real part is the new a, and it is smaller by 1 + a²β². The length goes li
 
 **Answer:** (a), (b) as shown. (c) −mk²/(2ħ²), at q = mk/ħ². (d) 5.3 · 10⁻¹¹ m; 13.6 eV. (e) $$e^{-qr}$$; narrow is fast.
 
-**Close.** The walls, the table and you have a size for this reason. It is the square of the last section, with one letter changed.
+**Close.** This is the first reason why the walls, the table and you have a size. (For many electrons together a second law is needed, which Wolfgang Pauli found in 1925.) It is the square of the last section, with one letter changed.
 
 </details>
 
@@ -836,7 +836,7 @@ In 2013 Jacob Oppenheim and Marcelo Magnasco measured again, and gave their arti
 **Read closely.** Three things.
 
 1. *A formula that fails its own test.* To each signal s(t) Gabor makes a partner σ(t), such that s + jσ has only positive frequencies. (He writes j for i.) So a cosine must get the partner sine. His formula (1.7) is $$\sigma(t) = \frac1\pi\int\frac{s(\tau)}{\tau-t}d\tau$$. Then he says: "To verify equation (1.7) it is sufficient to show that it converts cos ωt into sin ωt and sin ωt into − cos ωt." Do it. With τ = t + u the cosine splits into cos ωt cos ωu − sin ωt sin ωu. The first part is odd after the division by u and gives 0. The second gives −sin ωt, because the integral of sin(ωu)/u is π. *It is minus the sine.* There must be t − τ at the bottom, and the same in (1.8). You can see it in his Figure 1.5 without any integral: a positive hump at 0 has a partner that is positive on the right side. But seen from there, τ − t is negative.
-2. *A sentence that its own picture refutes.* The means of t² and f², "and in general all mean values of even order, remain unaltered if the real signal s(t) or its associate, σ(t), is substituted". Take the pair of Figure 1.5 with $$t_0 = 1$$, so s = 1/(1 + t²) and σ = t/(1 + t²). For s the mean of t² is (π/2)/(π/2) = 1 (Problem 4 helps). For σ the integral of t²σ² has a function that goes to 1, and it is infinite. What went wrong? The transform of s is $$\pi e^{-2\pi\lvert f\rvert}$$, and it is not 0 at f = 0. Cut off its left half, and there is a jump. A jump in frequency makes a slow fall in time. The sentence is right for signals that have nothing at 0 hertz, and sounds are of this kind.
+2. *A sentence that its own picture refutes.* The means of t² and f², "and in general all mean values of even order, remain unaltered if the real signal s(t) or its associate, σ(t), is substituted". Take the pair of Figure 1.5 with $$t_0 = 1$$, so s = 1/(1 + t²) and σ = t/(1 + t²). For s the mean of t² is (π/2)/(π/2) = 1 (Problem 4 helps). For σ we have t²σ² = t⁴/(1 + t²)². Far out this goes to 1 and not to 0, so the area under it is infinite. What went wrong? The transform of s is $$\pi e^{-2\pi\lvert f\rvert}$$, and it is not 0 at f = 0. Cut off its left half, and there is a jump. A jump in frequency makes a slow fall in time. The sentence is right for signals that have nothing at 0 hertz, and sounds are of this kind.
 3. *The best tile is not allowed.* The partner was invented so that ψ has no negative frequencies at all. But a bell in the frequencies has no end, so a little of it lies left of 0. Within Gabor's own family the value ½ is approached and never reached. If the middle lies three standard deviations from 0, the forbidden part has 0.1 per cent of the energy. For a whistle this is of no importance. For a drum it may be.
 
 **Four things for a reader.**

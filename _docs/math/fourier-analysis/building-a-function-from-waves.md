@@ -137,11 +137,11 @@ And why both, sines and cosines? Because a wave may begin anywhere. By lesson 6.
 
 The square wave needs very many waves. After ten of them one still sees every single one. In lesson 10.6 you met a triangle that was content with a few. What decides that?
 
-Take the series of the square wave and add up its area from the left, piece by piece. The integral of sin nx is −cos nx divided by *n*. So every wave is made smaller by its own n. The waves that were 1/n strong are now 1/n² strong. And the shape? The running total of a constant is a slope. So a square becomes a triangle. Do it once more, and slopes become arcs, and the waves fall like 1/n³.
+Take the series of the square wave and add up its area from the left, piece by piece. The integral of sin nx is −cos nx divided by *n*. So every wave is made smaller by its own n. The waves that were 1/n strong are now 1/n² strong. And the shape? The running total of a constant is a slope. So a square becomes a triangle. Do it once more, and slopes become arcs, and the waves fall like 1/n³. (Before each step the shape must have the mean 0, like the triangle in the figure. If it has not, take the mean away first. Otherwise the running total climbs in every period and never comes back.)
 
 {% include figure.html name="cw-corners" caption="Each shape is the running total of the one above it. On the right the sizes of its waves for n = 1, 3, 5, 7, 9. A jump keeps the fast waves strong. A corner needs few of them, and a smooth joint nearly none." %}
 
-*Look for the worst place in the curve.* If it jumps, its waves fall like 1/n. If it has only corners, like 1/n². If even the slope joins without a corner and only the bend changes suddenly, like 1/n³. Fast waves are needed for sharp places, and a jump is the sharpest place that there is.
+*Look for the worst place in the curve.* If it jumps, its waves fall like 1/n. If it has only corners, like 1/n². If even the slope joins without a corner and only the bend changes suddenly, like 1/n³. Fast waves are needed for sharp places, and of these three a jump is the sharpest. (One thing is sharper still, a knock that is very short and very high. It is like the slope of a jump. Going from a curve to its slope multiplies the wave n by n, and so 1/n becomes 1: the waves of a knock hardly fade at all.)
 
 That is useful in both directions. Do you see a jump in a signal? Then expect trouble at high frequencies, for example in the radio next to Mika's fridge. Do you want to avoid this trouble? Then switch slowly.
 
@@ -184,15 +184,19 @@ The sum itself is 0 at x = 0. So it is one single integral of its slope:
 
 $$S(x) = \int_0^x \frac{\sin 2Nt}{2\sin t}\,dt$$
 
-**Why the top is flat.** Take any place x between 0 and 90°, and compare it with 90°. The difference of the two heights is the integral from x to π/2. In it sin 2Nt swings very fast, and 1/(2 sin t) hardly changes meanwhile. Hills and valleys nearly cancel. Integration by parts turns this into a number. Integrate the fast wave, which brings 1/(2N), and collect the ends and the rest:
+**Why the top is flat.** Take any place x between 0 and 90°, and compare it with 90°. The difference of the two heights is the integral from x to π/2. In it sin 2Nt swings very fast, and 1/(2 sin t) hardly changes meanwhile. Hills and valleys nearly cancel. Integration by parts turns this into a number. Integrate the fast wave, which brings 1/(2N):
+
+$$\begin{aligned} & \int_x^{\pi/2} \frac{\sin 2Nt}{2\sin t}\,dt = \left[-\frac{\cos 2Nt}{2N}\cdot\frac{1}{2\sin t}\right]_x^{\pi/2} \\[10pt] & \quad + \frac{1}{2N}\int_x^{\pi/2}\cos 2Nt\cdot\left(\frac{1}{2\sin t}\right)'dt \end{aligned}$$
+
+Now collect the ends and the rest:
 
 $$\left\lvert S(90^\circ) - S(x)\right\rvert \le \frac{1}{2N}\cdot\frac{1}{\sin x}$$
 
-(The bracket gives at most ½ + 1/(2 sin x). The integral that is left gives at most 1/(2 sin x) − ½, since 1/(2 sin t) only falls on the way.) With more waves the right side goes to 0. So in the end *all places have the same height as 90°*. And there the height is 1 − ⅓ + ⅕ − … = π/4. By the mirror at 90° the same is true for the places up to 180°. That proves the recipe.
+(Leave the factor 1/(2N) aside, it stands in both parts. A cosine is at most 1 in size. So the bracket gives at most ½ + 1/(2 sin x). In the integral that is left, 1/(2 sin t) only falls on the way from x to 90°. So at most the whole fall comes together, and that is 1/(2 sin x) − ½. In the sum the two halves cancel.) With more waves the right side goes to 0. So in the end *all places have the same height as 90°*. And there the height is 1 − ⅓ + ⅕ − … = π/4. By the mirror at 90° the same is true for the places up to 180°. That proves the recipe.
 
 Look at the bound again. It has sin x below. Close to the jump sin x is tiny, and there the bound allows a large error unless N is also large. *It holds for every place, but not for all places at once.* That is the horn, announced by a formula.
 
-**How high is the horn?** The slope is 0 for the first time when 2Nx = π. So the first peak is at x = π/(2N), which is 90° divided by N, as in the table. Its height is the integral up to there. On this short stretch sin t is practically t. Take u = 2Nt as the new ruler:
+**How high is the horn?** The slope is 0 for the first time when 2Nx = π. So the first peak is at x = π/(2N), which is 90° divided by N, as in the table. No later peak is higher: up to 90° the arches under this curve get smaller and smaller and take turns above and below the axis, as in lesson 10.10. The height of the first peak is the integral up to there. On this short stretch sin t is practically t. Take u = 2Nt as the new ruler:
 
 $$\begin{aligned} S\left(\tfrac{\pi}{2N}\right) &\approx \int_0^{\pi/2N} \frac{\sin 2Nt}{2t}\,dt \\[10pt] &= \frac12\int_0^{\pi}\frac{\sin u}{u}\,du \end{aligned}$$
 
@@ -405,7 +409,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (d) If the sound repeated after a time T, then 100T and 100√2 · T would both have to be whole numbers. Their quotient would be √2, a quotient of two whole numbers. By lesson 2.7 that is impossible. So the sum never repeats exactly.
 
-**Check.** (b) 100 is the slowest possible. Could it be 200? 300/200 is not whole ✓.
+**Check.** (b) Could the sound repeat more often than 100 times? Then a number above 100 would fit into 300, 500 and 700. It would also fit into the distance between them, 200. Above 100 only 200 itself does that, and 300/200 is not whole ✓.
 
 **Answer:** (a) 125, 250, 375, 500, 625. (b) 100 times. (c) 220 times. (d) Never.
 
@@ -626,7 +630,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (b) 25/0.60 = 41.7 sleepers a second. The lines at 41.7 and 83.3.
 
-(c) A knock is very short. For something so sharp all waves are needed, and in nearly equal strength. The noise of the sleepers rises and falls softly. That is nearly a pure wave.
+(c) A knock is very short. It is sharper than a jump. By Step 6 it is like the slope of a jump: there each 1/n is multiplied by n, and so all waves have nearly the same strength. (Only nearly, because a real knock lasts for a moment. Waves with a swing as short as this moment do fade.) The noise of the sleepers rises and falls softly. That is nearly a pure wave.
 
 (d) 48 fits into neither ladder: 48/8.65 = 5.5 and 48/41.7 = 1.15. It must be something that does not depend on the wheels, for example a fan or a motor. Test: let the train pass at another speed. All lines of the track and the wheels move, in the same proportion. A fan stays at 48.
 
@@ -654,7 +658,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 $$\begin{aligned} \frac\pi4\left(\frac\pi2 - x\right) = \cos x &+ \frac{\cos 3x}{9} \\[10pt] &+ \frac{\cos 5x}{25} + \dots \end{aligned}$$
 
-(b) At x = 0 all cosines are 1, and the left side is π²/8. So 1 + 1/9 + 1/25 + … = π²/8. The right side is allowed to do that: its terms are smaller than 1/n², and so the sum is continuous.
+(b) At x = 0 all cosines are 1, and the left side is π²/8. So 1 + 1/9 + 1/25 + … = π²/8. The right side is allowed to do that. At every x its terms are at most 1/n² in size. So after enough waves the rest is tiny for all x at once, the finished curve lies in a thin ribbon around a smooth one (lesson 11.3), and it cannot jump.
 
 (c) Let S(x) be the sum of N waves. The difference between the integral of S and the integral of π/4 is at most the area between the two curves. Cut it at a small ε. From 0 to ε the curves are less than 1 apart, so this piece has at most the area ε. Beyond ε the bound says that they are at most 1/(2N sin ε) apart (up to a factor 2, for 90° itself is also not yet exact). For N large enough this is as small as you like. So the total error can be made smaller than any number.
 
@@ -718,7 +722,7 @@ With sin x = 2 sin(x/2) cos(x/2) the fraction is cot(x/2). Times 4/π gives the 
 
 (c) At 90°: cot 45° = 1, so 0. At 45°: cot 22.5° = 2.414, ln is 0.881, so 0.561. At 10°: cot 5° = 11.43, ln is 2.436, so 1.551.
 
-{% include figure.html name="cw-spike" caption="The same 15 waves, once as sines and once as cosines. The heat is the same, and the shapes have nothing in common." %}
+{% include figure.html name="cw-spike" caption="The same waves, once as sines and once as cosines. For the sines you see the finished square, for the cosines the sum of the first 15 waves. The heat is the same, and the shapes have nothing in common." %}
 
 (d) The peak is 100. The mean square is 100 · ½ = 50, and its root is 7.1. So the amplifier must be able to give 100 volts for a sound that is only as loud as 7.1 volts. If one lets each wave begin at another, well-chosen place, the peak can be brought down to about 12, with the same waves in the same strength. Radio stations and mobile phones have to think about exactly this.
 
@@ -752,13 +756,13 @@ and then follows $$\int_0^\pi \frac{\sin u}{u}\,du$$.
 
 **Count along.** *The slanted line.* Measure from the wall: x = π − t. Then sin n(π − t) is sin nt for odd n and −sin nt for even n, and that is just what the signs of the series make good. So y = 2(sin t + ½ sin 2t + ⅓ sin 3t + …). By Problem 1 (c) that is π − t. And this is x. So the line has 45° ✓.
 
-*The wall.* By the method of this lesson the top of the horn is at 2 · 1.852 = 3.704 and not at π = 3.142. The wall goes from −3.704 to 3.704. Its length is 7.41, four times 1.852, just as the second letter says. In December it was 2π = 6.28.
+*The wall.* Go the way of this lesson once more. Measured in t, the slope of y is 2 cos t + 2 cos 2t + … + 2 cos nt. Multiply it by sin(t/2), and again each term takes away a part of the one before. What is left is a slope of sin((n + ½)t)/sin(t/2) − 1. For a large n the first arch of this fraction has the area 2 · 1.852. So the top of the horn is at 3.704 and not at π = 3.142. The wall goes from −3.704 to 3.704. Its length is 7.41, four times 1.852, just as the second letter says. In December it was 2π = 6.28.
 
 **Work it.** Now a number that Gibbs gives without a word of explanation. C is the zigzag with the long walls, and C with a small n is the curve with n waves.
 
 > … if any finite distance d be specified, and we take for n any number greater than 100/d², the distance of every point in Cₙ from C is less than d, and the distance of every point in C from Cₙ is also less than d.
 
-Why d *squared*? Try it. Take a point of the curve at the distance t from the wall. There are two ways to the zigzag. To the wall it is t. To the slanted line it is the error of the sum there. Near the wall this error is at most about 2/(nt) upwards, and at right angles to a line of 45° that is √2/(nt). Close to the wall the first way is short. Far away the second is. The worst place is where both are equal:
+Why d *squared*? Try it. Take a point of the curve at the distance t from the wall. There are two ways to the zigzag. To the wall it is t. To the slanted line it is the error of the sum there. Near the wall this error is at most about 2/(nt) upwards. (Integrate the fast wave in the slope, as in this lesson. That brings 1/n, and 1/sin(t/2) is about 2/t.) At right angles to a line of 45° that is √2/(nt). Close to the wall the first way is short. Far away the second is. The worst place is where both are equal:
 
 $$\begin{aligned} t = \frac{\sqrt2}{nt} \quad&\text{so}\quad t^2 = \frac{\sqrt2}{n} \\[4pt] &\text{so}\quad d = \frac{1.19}{\sqrt n} \end{aligned}$$
 
@@ -774,7 +778,7 @@ First draw, then let n grow: you get the walls, and they are too long. First let
 
 **Read closely.** Three things in these two pages are worth a second look.
 
-- *The sentence of December that was wrong.* It said that for any small distance d there is a number n′, so that for all larger n every point of the curve is nearer than d to the broken line. Take d = 0.5. The horn stands 3.70 − 3.14 = 0.56 above the corner, for every n. So there is no such n′. For d = 1 the sentence would have been true. *A claim about all d is tested with small d.*
+- *The sentence of December that was wrong.* It said that for any small distance d there is a number n′, so that for all larger n every point of the curve is nearer than d to the broken line. Take d = 0.5. With more and more waves the tip of the horn comes to stand 3.70 − 3.14 = 0.56 above the corner. From about 50 waves on it is more than 0.5 away from the broken line, and it stays so. So there is no such n′. For d = 1 the sentence would have been true. *A claim about all d is tested with small d.*
 - *Two directions.* Gibbs asks that every point of the curve is near the zigzag, and also that every point of the zigzag is near the curve. Is the second one necessary? Draw the walls ten times as long. The curve still lies near this figure. Only the second demand forbids walls that are too long, and only the first one forbids walls that are too short.
 - *A bound without a proof.* "100/d²" stands there without reasons, and a reader who tries it finds 1.41. That is no error. It says "surely enough". But whoever builds something with it would take seventy times too many waves.
 

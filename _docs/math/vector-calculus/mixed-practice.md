@@ -22,7 +22,7 @@ The four moves stay the same, in writing:
 1. **Asked.** A total along a way, a total across a skin, a total over a region, or something about one place? In which unit?
 2. **Plan.** Draw the arrows first, if only five of them. Then go down this list:
    - **Along a way.** Is there a height? Then only the two ends count. Is the way closed? Then look at the bracket inside. Is it neither? Walk the way in steps.
-   - **Across a surface.** Is the skin closed? Then only the sources inside count. Is it open? Perhaps another skin with the same rim is easier.
+   - **Across a surface.** Is the skin closed? Then only the sources inside count. Is it open? Perhaps another skin with the same rim is easier. (That is allowed only if nothing is made or lost between the two.)
    - **Symmetry.** Does everything look the same from all sides? Then the count is strength times area, and you can solve for the strength.
    - **A hole or one bad point.** Is the field broken somewhere inside? Then go round the bad place, and do not walk over it.
    - **Something flows and is kept.** Write the budget: what comes in, what goes out, what is made, what is stored.
@@ -349,7 +349,7 @@ Test one: (4.25 + 4.25 + 3.5 + 3.5)/4 = 3.875 ✓. The others are the same. And 
 
 - (a) Why must all area arrows of a closed surface add up to **0**?
 - (b) Test it with a pyramid with the corners (0, 0, 0), (6, 0, 0), (0, 6, 0) and (0, 0, 3), in centimetres. Then find its volume from ⅓ · (sum of **r** · area arrow), where **r** is any corner of the triangle. (Why this is the volume: the field **r** = (x, y, z) has the divergence 3.)
-- (c) For the file of the bust the sum is (0, 0, 12). There is one hole. Where do you look for it, and how large is it?
+- (c) For the file of the bust the sum is (0, 0, 12), in square centimetres. There is one hole. Where do you look for it, and how large is it?
 - (d) Another file gives the sum **0**. Is it certain that it has no hole?
 - (e) In a third file no triangle is missing, but one has been turned over, so that its arrow points inwards. What does the sum say? How can you tell this from a hole?
 - (f) Why does the volume of a file with a hole depend on where one puts the origin?
@@ -402,7 +402,7 @@ Test one: (4.25 + 4.25 + 3.5 + 3.5)/4 = 3.875 ✓. The others are the same. And 
 
 (d) The box has 1,500 · 1,500 · 400 = 900 million cubic metres. 0.03 milligrams more in each are 27 kilograms in the hour. They were made too, but did not leave. **1,760 instead of 1,730**: here it hardly matters. With a wind that falls asleep during the flight it would be the most important part.
 
-(e) When the uppermost rounds show **no excess any more**, on no side. Then nothing goes out through the lid either. A plume that is higher than the box would be missed without any warning.
+(e) When the uppermost rounds show **no excess any more**, on any side. Then nothing goes out through the lid either. A plume that is higher than the box would be missed without any warning.
 
 **Check.** The patch alone: 1.2 million cubic metres of air per second, 0.4 milligrams each: 0.48 kilograms ✓.
 
@@ -524,7 +524,7 @@ $$\frac{\partial b}{\partial t} + \frac{\partial q}{\partial x} = 0$$
 
 </details>
 
-**15.** *The house beside the line.* A power line has two wires, 8 metres apart. In one 1,000 amperes go to the town, in the other they come back. Kim's house stands 50 metres to the side. Take all of it at the same height.
+**15.** *The house beside the line.* A power line has two wires, 8 metres apart. In one 1,000 amperes go to the town, in the other they come back. Kim's house stands 50 metres to the side, measured from the middle between the wires. Take all of it at the same height.
 
 - (a) How strong would **B** be at the house if there were only one wire?
 - (b) How strong is it really?
@@ -600,7 +600,7 @@ $$\frac{\partial b}{\partial t} + \frac{\partial q}{\partial x} = 0$$
 - (a) How strong is the field between film and plate? How much charge sits on each square metre?
 - (b) What happens to the field when the film moves? And to the volts?
 - (c) Now the 48 volts stay connected. What changes when the film moves?
-- (d) "With half the gap, the microphone would be twice as loud." The charge is locked in as in (a), and the volts are again 48 at the beginning. Is it true? And what limits it? (Air holds about 3 million volts per metre.)
+- (d) "With half the gap, the microphone would be twice as loud." The charge is locked in as in (a), and the volts are again 48 at the beginning. Is it true? And what is the price? (Look at (e) as well. The air is no problem here: in so narrow a gap no spark jumps below about 300 volts.)
 - (e) The film is pulled to the plate. How strongly, per square metre? (The film feels only the half of **E** that comes from the plate.)
 
 <details class="check" markdown="1">
@@ -614,13 +614,13 @@ $$\frac{\partial b}{\partial t} + \frac{\partial q}{\partial x} = 0$$
 
 (c) Then the *volts* stay, and the field changes. So the charge must change, σ = ε₀V/(gap), by a two thousandth. It has to come and go through the wire. **The microphone gives a small current instead of volts.**
 
-(d) **True:** the field would be 4.8 million, and the same 10 nanometres would give 0.048 volts. But the air does not hold that. The signal is the field times the movement of the film. *So the limit is the field and not the gap:* at 3 million volts per metre it is 0.03 volts for 10 nanometres, and a microphone that is close to it is as good as it can get. (Air in very narrow gaps holds somewhat more than 3 million.)
+(d) **True:** the field would be 4.8 million, and the same 10 nanometres would give 0.048 volts. The signal is the field times the movement of the film. *The price is the pull of (e).* It is σ · E/2, and both σ and E have doubled. So it is four times as strong, about 100 newtons per square metre, and the film has only half as much room in front of it. If it touches the plate, the microphone is silent. (The air would hold the 4.8 million. The 3 million of lesson 16.7 are for gaps of centimetres. In a gap of a hundredth of a millimetre a charge has hardly any room to gather speed.)
 
 (e) σ · E/2 = 2.1 · 10⁻⁵ · 1.2 · 10⁶ = **25 newtons per square metre**. The film bends towards the plate, and it must be stretched so firmly that it does not touch.
 
 **Check.** (b) as a share: 10 nanometres of 20 micrometres is 1/2,000, and 48/2,000 = 0.024 ✓.
 
-**Answer:** (a) 2.4 million V/m; 2.1 · 10⁻⁵ C/m². (b) The field stays; 0.024 volts. (c) A current flows. (d) True, but the field is limited to about 3 million V/m. (e) 25 N/m².
+**Answer:** (a) 2.4 million V/m; 2.1 · 10⁻⁵ C/m². (b) The field stays; 0.024 volts. (c) A current flows. (d) True; but the film is pulled four times as strongly. (e) 25 N/m².
 
 </details>
 
@@ -687,7 +687,7 @@ The ratio of the two is $$\left(1 + \tfrac{100}{d^2}\right)^{3/2}$$, and it is 1
 
 (b) The jet carries away the energy ½ m w² per second, and the air above had none. So 11.8 · v = ½ m w². With 11.8 = m · w this is m w v = ½ m w², and **w = 2v**. *Half of the speed is gained before the rotor, and half behind it.*
 
-(c) The area is 4 · π · 0.12² = 0.181 square metres. Through it go m = 1.2 · 0.181 · v = 0.217v kilograms per second. So 0.217v · 2v = 11.8, v² = 27.2, and **v = 5.2** and **w = 10.4 metres per second**. The power is 11.8 · 5.2 = **61 watts**. (A real drone needs about twice as much. This is the least that is possible, and no invention can go below it.)
+(c) The area is 4 · π · 0.12² = 0.181 square metres. Through it go m = 1.2 · 0.181 · v = 0.217v kilograms per second. So 0.217v · 2v = 11.8, v² = 27.2, and **v = 5.2** and **w = 10.4 metres per second**. The power is 11.8 · 5.2 = **61 watts**. (A real drone needs about twice as much. This is the least for open rotors of this size, high above the ground, and no better blade can go below it. Only a larger area helps, or something that changes the jet behind the rotor, such as the ground close below.)
 
 (d) Weight = 2 · 1.2 · area · v², so v goes with the root of weight/area, and the power with $$\text{weight}^{3/2}/\sqrt{\text{area}}$$. Twice the area: divided by 1.41, so 43 watts. 1.5 times the weight: $$1.5^{3/2} = 1.84$$ times the power. *This is why a helicopter has such large rotors*, and why a load costs flying time twice: once for its weight and once more for the faster air.
 
@@ -730,7 +730,7 @@ c is the amount per cubic metre, and **v** the wind.
 
 $$c = \frac{s}{\lambda}\left(1 - e^{-z/\ell}\right) \qquad \ell = \sqrt{\frac{K}{\lambda}}$$
 
-ℓ = √(0.000002/0.0000021) = **0.98 metres**. Out of the surface comes K times the slope there, $$K\,\tfrac{s}{\lambda\ell} = s\,\ell$$. *That is just what is made in the uppermost metre.* The rest decays on its way. So for the radon in your cellar the first few metres of soil count, and not what lies deep in the rock (unless there is a crack).
+ℓ = √(0.000002/0.0000021) = **0.98 metres**. Out of the surface comes K times the slope there, $$K\,\tfrac{s}{\lambda\ell} = s\,\ell$$. *That is as much as is made in the uppermost metre.* It does not all come from there: from the depth z the share $$e^{-z/\ell}$$ arrives, from half a metre 60 per cent and from two metres 13. The rest decays on its way. So for the radon in your cellar the first few metres of soil count, and not what lies deep in the rock (unless there is a crack).
 
 **Check.** Put it in, with K/ℓ² = λ: $$K c'' = -s\,e^{-z/\ell}$$ and $$-\lambda c + s = s\,e^{-z/\ell}$$. Together 0 ✓.
 
@@ -880,7 +880,7 @@ It is 0 at x = 0 and at x = L ✓. The wave equation demands ω² = gd(π/L)². 
 
 ## After the twenty-four
 
-Look at the list in "How to work" again and count. In most of the problems no integral had to be done at all. Strength times area was enough for the vacuum cleaner, the lightning, the power line and the coil. In with out was enough for the marathon, the glacier, the landfill, the river and the drone. A height made a long way into two numbers, and a skin that nobody has to look into gave the cave its weight.
+Look at the list in "How to work" again and count. In most of the problems no integral had to be done at all. Strength times area was enough for the vacuum cleaner and the lightning, and strength times length round a rim for the power line and the coil. To compare what goes in with what goes out was enough for the marathon, the glacier, the landfill, the river and the drone. A height made a long way into two numbers, and a skin that nobody has to look into gave the cave its weight.
 
 Then look at what went wrong for you, and sort it.
 

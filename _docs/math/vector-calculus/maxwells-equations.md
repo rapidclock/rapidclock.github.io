@@ -46,7 +46,7 @@ The unit of **B** is the tesla. The Earth has about 0.00005 tesla at its surface
 
 {% include figure.html name="ww-push" caption="The same charge in an electric and in a magnetic field. Above, the push goes along the arrows. Below, the magnetic field points away from you, into the page. It does not push the charge forwards but sideways, so the way bends into a circle." %}
 
-By lesson 16.2 a push counts only along the way. The magnetic push is always across the way. So it does no work, whatever the charge does. *A magnetic field can turn a flying charge, but it can never make it faster.* Keep this in mind. If a charge in a ring gains energy, then some **E** must have done it.
+By lesson 16.2 a push counts only along the way. The magnetic push is always across the way. So it does no work, whatever the charge does. *A magnetic field can turn a flying charge, but it can never make it faster.* Keep this in mind. If a charge gains energy in a ring that is at rest, then some **E** must have done it. (A ring that moves is another matter. It comes in Problem 5.)
 
 ### Step 2: The first sentence. Charges are where E begins
 
@@ -54,13 +54,13 @@ Around a small charge Q the field points straight away from it, and it gets weak
 
 $$E = \frac{Q}{4\pi\varepsilon_0\,r^2} \qquad \varepsilon_0 = 8.854\cdot 10^{-12}$$
 
-The number ε₀ (say "epsilon nought") has to be measured. It says how hard charges push each other. Why does one write such an awkward formula, with a 4π in it?
+The number ε₀ (say "epsilon nought") has to be measured. It says how hard charges push each other. Its unit is coulombs per volt and metre. Why does one write such an awkward formula, with a 4π in it?
 
 Because of what happens when you *count across*. Take a ball with the radius r round the charge. Its skin has the area 4πr², and the field goes through it at right angles. Strength times area is
 
 $$\frac{Q}{4\pi\varepsilon_0\,r^2}\cdot 4\pi r^2 = \frac{Q}{\varepsilon_0}$$
 
-*The r has dropped out.* You know this from the lamp in lesson 16.4. And there you saw more: the ball may be bent into any other closed skin, and as long as the charge is inside, the count stays the same. If the charge is outside, as much goes in as comes out, and the count is 0. Several charges together simply add up. So for every closed skin, whatever its shape:
+*The r has dropped out.* You know this from the spring in Step 7 of lesson 16.4. And there you saw more: the ball may be bent into any other closed skin, and as long as the charge is inside, the count stays the same. If the charge is outside, as much goes in as comes out, and the count is 0. Several charges together simply add up. So for every closed skin, whatever its shape:
 
 $$\iint_{\text{skin}} \mathbf E\cdot d\mathbf A = \frac{Q_{\text{inside}}}{\varepsilon_0} \tag{1}$$
 
@@ -68,7 +68,7 @@ That is the first sentence. In words: **count the arrows of E that go out of a c
 
 {% include figure.html name="ww-skins" caption="Two charges and three closed skins, seen in a cut. Through the first the count is that of the charge +3. The second holds both charges, and only +2 is left. Through the third the arrows go in and out again, and the count is 0. That does not mean that there is no field." %}
 
-Try it where Coulomb's formula would be a nuisance. A large flat metal plate carries σ coulombs on each square metre, and a second plate opposite carries −σ. What is the field in between? The charges sit on the inner faces, for they attract each other. By symmetry the arrows go straight across from one plate to the other, and outside there is none. Take a flat box like a pill box, with one lid inside the metal, where there is no field, and the other lid in the gap. Nothing goes through its side wall. Through the lid in the gap goes E times its area A. Inside sits the charge σA. So E · A = σA/ε₀, and
+Try it where Coulomb's formula would be a nuisance. A large flat metal plate carries σ coulombs on each square metre, and a second plate opposite carries −σ. What is the field in between? The charges sit on the inner faces, for they attract each other. By symmetry the arrows go straight across from one plate to the other, and outside there is none. Take a flat box like a pill box, with one lid inside the metal, where there is no field, and the other lid in the gap. (Why is there none in the metal? The charges in it can move. A field would push them on, until their own field had cancelled it. Only then are they at rest.) Nothing goes through its side wall. Through the lid in the gap goes E times its area A. Inside sits the charge σA. So E · A = σA/ε₀, and
 
 $$E = \frac{\sigma}{\varepsilon_0}$$
 
@@ -117,7 +117,7 @@ This looks like the most boring one of the four. But it gives a word a meaning. 
 
 ### Step 5: The third sentence. A changing B makes an E that goes round
 
-In 1831 Michael Faraday wound two separate coils on one ring of iron. He sent a current through the first and hoped to find one in the second. Nothing came. But he saw something else. At the moment when he switched the first current *on*, the needle at the second coil jumped, and at the moment when he switched it *off*, it jumped to the other side. Not the magnetism pushes. *Its change does.*
+In 1831 Michael Faraday wound two separate coils on one ring of iron. He sent a current through the first and hoped to find one in the second. Nothing came. But he saw something else. At the moment when he switched the first current *on*, the needle at the second coil jumped, and at the moment when he switched it *off*, it jumped to the other side. It is not the magnetism that pushes. *It is its change.*
 
 As a count along a rim:
 
@@ -155,7 +155,7 @@ What makes **B** go round? In 1820 Hans Christian Ørsted saw a compass needle t
 
 $$\oint_{\text{rim}} \mathbf B\cdot d\mathbf r = \mu_0\,I \qquad \mu_0 = 0.000001257$$
 
-Here μ₀ ("mu nought") says how strong the magnetic field of a current is. That was for a long time the fourth sentence. But in Problem 9 of the last lesson you found a hole in it. Two metal plates face each other, and 3 milliamperes flow through the wire to the left one. Lay a rim round this wire. Stretch a flat surface over the rim: 3 milliamperes go through it. Now stretch another one over the same rim, like a bag that passes between the plates. *No current goes through the bag.* The left side of the law is the same number for both. The right side is 3 milliamperes for one and 0 for the other.
+Here μ₀ ("mu nought") says how strong the magnetic field of a current is. Its unit is tesla times metre per ampere. That was for a long time the fourth sentence. But in Problem 9 of the last lesson you found a hole in it. Two metal plates face each other, and 3 milliamperes flow through the wire to the left one. Lay a rim round this wire. Stretch a flat surface over the rim: 3 milliamperes go through it. Now stretch another one over the same rim, like a bag that passes between the plates. *No current goes through the bag.* The left side of the law is the same number for both. The right side is 3 milliamperes for one and 0 for the other.
 
 {% include figure.html name="ww-bag" caption="One rim with two surfaces, in a cut. The flat one is crossed by the wire. The bag goes through the gap, where no charge moves. But there the field E grows." %}
 
@@ -227,6 +227,8 @@ $$v = \frac{1}{\sqrt{\mu_0\,\varepsilon_0}}$$
 Take a calculator. 8.854 · 10⁻¹² times 1.2566 · 10⁻⁶ is 1.1126 · 10⁻¹⁷. The root of it is 3.3356 · 10⁻⁹. And one over that is
 
 $$v = 299{,}800{,}000 \text{ metres per second}$$
+
+(The units fit. By sentence (3) a tesla is a volt second per square metre, and a coulomb is an ampere second. So in μ₀ε₀ volts and amperes drop out, and seconds² per metre² are left.)
 
 Stop here for a moment. ε₀ was found with charged balls and plates on a table. μ₀ was found with wires. Nobody who measured them was thinking of lamps or stars. *And out of the two comes the speed of light.* Such a front can live only at this one speed. If it stood still, both fields would have to be 0. It needs no matter to run in, and no charge to hold on to. That is what light is, and radio, and the glow of a stove.
 
@@ -561,7 +563,7 @@ There are no charges and no currents.
 
 (c) Most volts come when the sine is 1 and the cosine is 0. Then the coil stands edge on, and *no field goes through it at all*. None come when the field goes straight through it.
 
-(d) The charges move with the wire, and on moving charges **B** pushes with **v** × **B**. That is the second part of the formula in Step 1. It is not one of the four sentences. That both ways lead to the same number is a small wonder, and Problem 12 looks at it.
+(d) The charges move with the wire, and on moving charges **B** pushes with **v** × **B**. That is the second part of the formula in Step 1. It is not one of the four sentences. (And **B** still does no work, as Step 1 said. A charge that runs along the moving wire is pushed forwards along the wire and, by the same **B**, backwards against the turning. What it gains in the one it costs in the other, and whoever turns the coil pays for it.) That both ways lead to the same number is a small wonder, and Problem 12 looks at it.
 
 (e) They double, since the factor ω doubles. And they swing 100 times a second instead of 50.
 
@@ -786,7 +788,7 @@ The flow is **S** = **E** × **B**/μ₀. The source is −**E** · **J**, a los
 
 </details>
 
-**12.** *Two explanations, one number.* A field points upwards everywhere, but it gets stronger to the right: B = 0.2 + 3x tesla. A flat rectangular ring lies in it, 4 centimetres wide in the x-direction and 5 centimetres long.
+**12.** *Two explanations, one number.* All over a table a field points straight up, and it gets stronger to the right: B = 0.2 + 3x tesla. (Above and below the table it leans a little to the side, otherwise its curl would not be **0**. For a ring that stays on the table this does not matter.) A flat rectangular ring lies on the table, 4 centimetres wide in the x-direction and 5 centimetres long.
 
 - (a) The ring moves to the right with 2 metres per second. The magnet stands still. Find the push per charge, vB, in the two long sides, and with it the total round the ring.
 - (b) Calculate the same number as the rate of the flux through the ring.
@@ -897,7 +899,7 @@ It is the wave equation in steps. For the zigzag both neighbours of a +x are −
 
 (c) On a line with r = 1, s = 4: 1, −1, 1, −1, … It stays. In a plane with r = 1, s = 8 and the new one is −6 times the last less the one before: 1, −3, 17, −99, 577. *It explodes.* In a plane with r = ½, s = 2: 1, 0, −1, 0, 1. It stays.
 
-(d) Try $$x = q^n$$, as with every such rule: q² − (2 − s)q + 1 = 0. The product of the two roots is 1. If 2 − s lies between −2 and 2, they are complex and both have the length 1, so nothing grows. If s is larger than 4, both are real, and one of them is longer than 1. So one needs s ≤ 4. That is r ≤ 1 on a line, r ≤ 1/√2 = 0.707 in a plane, and r ≤ 1/√3 = 0.577 in space.
+(d) Try $$x = q^n$$, as with every such rule: q² − (2 − s)q + 1 = 0. The product of the two roots is 1. If 2 − s lies between −2 and 2, they are complex and both have the length 1, so nothing grows. If s is larger than 4, both are real, and one of them is longer than 1. So one needs s ≤ 4. (The border s = 4 itself is a special case: both roots are −1. The start 1, −1 of (c) stays, but the start 1, 1 goes on with −3, 5, −7 and grows slowly. Whoever wants to be safe keeps a little below.) That is r ≤ 1 on a line, r ≤ 1/√2 = 0.707 in a plane, and r ≤ 1/√3 = 0.577 in space.
 
 (e) Count **B** out of one cube. In one step the **B** on each face is changed by the total of **E** round its rim. Add up over the six faces. Each edge belongs to two faces and is walked once in each direction. So the changes add up to 0, *exactly*, and not only nearly. It is the proof of lesson 16.5, built from twelve edges.
 
@@ -905,7 +907,7 @@ It is the wave equation in steps. For the zigzag both neighbours of a +x are −
 
 {% include figure.html name="ww-pulse" caption="Yee's hill after 0, 35 and 95 steps with r = ½, worked out anew with his formulas. It gets a tail of small waves. Below, with r = 1 and after 35 steps, it is as good as new." %}
 
-**What came out.** Yee sent a hill of half a sine wave, 8 cells wide, against a metal square of 32 by 32 cells, on a net of 80 by 97 cells, with r = ½. His pictures show how a part is thrown back with its sign reversed, how a part runs past, and how some of it bends into the shadow. At the corner there is an exact formula for comparison, and he finds: "The agreement with the graphs on Fig. 6 appears to be good, even for this coarse grid spacing." For years hardly anybody took notice. The computers were too small. Today nearly every aerial of a telephone is designed with this net, and so are radar shapes and tiny lenses.
+**What came out.** Yee sent a hill of half a sine wave, 8 cells wide, against a metal square of 32 by 32 cells, on a net of 80 by 97 cells, with r = ½. His pictures show how a part is thrown back with its sign reversed, how a part runs past, and how some of it bends into the shadow. At the corner there is an exact formula for comparison, and he finds: "The agreement with the graphs on Fig. 6 appears to be good, even for this coarse grid spacing." For years hardly anybody took notice. The computers were too small. Today it is one of the usual ways to design the aerial of a telephone, a shape for radar or a tiny lens.
 
 **Read closely.** Three things.
 
@@ -913,7 +915,7 @@ It is the wave equation in steps. For the zigzag both neighbours of a +x are −
 
 $$\sqrt{(\Delta x)^2 + (\Delta y)^2 + (\Delta z)^2} > c\,\Delta t$$
 
-For cubes this is r < √3 = 1.73. You have just found 0.577, *three times less*. In a plane it would be 1.41, and with r = 1, which it allows, you saw 1, −3, 17, −99. Is (7) false? As logic it is not: a calculation that stays quiet does obey it. But it is not enough, and everybody reads it as permission. The right border was given by Dong-Hoa Lam in 1969 and by Allen Taflove and Morris Brodwin in 1975. Yee's own pictures are fine, because he took r = ½, *which is just below the true border*.
+For cubes this is r < √3 = 1.73. You have just found 0.577, *three times less*. In a plane it would be 1.41, and with r = 1, which it allows, you saw 1, −3, 17, −99. Is (7) false? As logic it is not: a calculation that stays quiet does obey it. But it is not enough, and everybody reads it as permission. The right border was given by Dong-Hoa Lam in 1969 and by Allen Taflove and Morris Brodwin in 1975. Yee's own pictures are fine, because he took r = ½. *That is below the true border in a plane, 0.707, and even below the one in space.*
 
 *Second*, read the formulas as sentences, and you find what the printer or the author has let slip. In (6), the step for **D** = ε₀**E**, the current stands with a plus. In (2d), from which it is made, it has a minus. With a plus a current would feed the field that drives it. And in (13c) the new $$E_y$$ is only r times a difference of H. The old value $$E_y$$ is missing on the right side. A field that forgets what it was. You do not need to look up a better edition for this. You know what the line must say.
 
