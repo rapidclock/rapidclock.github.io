@@ -9,7 +9,7 @@ prereqs:
   - /math/linear-algebra/diagonalisation-and-matrix-powers/
   - /math/series-and-approximation/the-series-everyone-uses/
 next:
-  - /math/differential-equations/
+  - /math/differential-equations/the-phase-plane-and-stability/
 ---
 
 ## The problem

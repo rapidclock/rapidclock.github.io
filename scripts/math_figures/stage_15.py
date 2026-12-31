@@ -1532,3 +1532,273 @@ def _():
     f.text(512, ax.Y(0) - 26, "the sum", "warn", 14, bold=True)
     f.text(512, ax.Y(0) - 9, "0.007", "warn", 14, bold=True)
     return f
+
+
+# -- 15.7 the phase plane and stability -------------------------------------
+
+
+def _drift(rule, start, end, n=600):
+    """The path of (x, y)' = rule(x, y); a negative end runs backwards in time."""
+    x, y = start
+    h = end / n
+    out = [(x, y)]
+    for _ in range(n):
+        k1 = rule(x, y)
+        k2 = rule(x + h * k1[0] / 2, y + h * k1[1] / 2)
+        k3 = rule(x + h * k2[0] / 2, y + h * k2[1] / 2)
+        k4 = rule(x + h * k3[0], y + h * k3[1])
+        x += h * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]) / 6
+        y += h * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]) / 6
+        if abs(x) + abs(y) > 60:
+            break
+        out.append((x, y))
+    return out
+
+
+def _plane(f, box, across, up, rule, starts, end=8.0, colour="path", width=2.2, heads=True, frame=True, n=900):
+    """The map of a law: paths from the starts, clipped to the box, each with an arrow head."""
+    ax = _Open(f, box, across, up)
+    if frame:
+        f.rect(*box, "muted", None, 1.2)
+    for s in starts:
+        pieces, piece = [], []
+        for p, q in _drift(rule, s, end, n):
+            if across[0] <= p <= across[1] and up[0] <= q <= up[1]:
+                piece.append((ax.X(p), ax.Y(q)))
+            elif piece:
+                pieces.append(piece)
+                piece = []
+        for part in [*pieces, piece]:
+            if len(part) < 4:
+                continue
+            f.poly(part[:: 2] + [part[-1]], colour, None, width, closed=False)
+            total = sum(math.dist(part[i], part[i + 1]) for i in range(len(part) - 1))
+            if not heads or total < 30:
+                continue
+            gone, i = 0.0, 0
+            while gone < min(0.42 * total, 48) and i < len(part) - 2:
+                gone += math.dist(part[i], part[i + 1])
+                i += 1
+            k = i - 1
+            while k > 0 and math.dist(part[k], part[i]) < 3:
+                k -= 1
+            _tip(f, *part[k], *part[i], colour, width + 0.2, 8)
+    return ax
+
+
+def _swinging(angle, v):
+    return v, -math.sin(angle) - 0.3 * v
+
+
+def _two_apps(x, y):
+    return x * (1 - x - 2 * y), y * (1 - y - 2 * x)
+
+
+@figure("ph-book")
+def _():
+    f = Fig(560, 236, "Three drawings of the same book with the axis it spins about. First, seen from above, the axis goes through the middle of the cover, like a frisbee. Second, the axis runs along the long side. Third, the axis runs along the short side. The third has a warning mark.")
+    f.text(92, 22, "like a frisbee", "done", 15, bold=True)
+    f.poly([(28, 150), (112, 172), (160, 118), (76, 96)], "ink", "muted", 2)
+    f.poly([(28, 150), (112, 172), (112, 184), (28, 162)], "ink", None, 2)
+    f.poly([(112, 172), (160, 118), (160, 130), (112, 184)], "ink", None, 2)
+    f.line(94, 40, 94, 134, "done", 3)
+    f.line(94, 182, 94, 218, "done", 3)
+    f.dot(94, 134, "done", 4)
+    f.arc(94, 58, 17, 200, 500, "done", 2.4)
+    f.text(282, 22, "like a rolling pin", "done", 15, bold=True)
+    f.rect(236, 62, 92, 134, "ink", "muted", 2)
+    f.line(248, 62, 248, 196, "ink", 1.4)
+    f.line(282, 36, 282, 222, "done", 3, dash=True)
+    f.arc(282, 48, 15, 200, 500, "done", 2.4)
+    f.text(470, 22, "end over end", "warn", 15, bold=True)
+    f.rect(424, 62, 92, 134, "ink", "muted", 2)
+    f.line(436, 62, 436, 196, "ink", 1.4)
+    f.line(390, 129, 550, 129, "warn", 3, dash=True)
+    f.arc(402, 129, 15, 290, 590, "warn", 2.4)
+    return f
+
+
+@figure("ph-three")
+def _():
+    f = Fig(560, 236, "Three small square maps. About the long side: ellipses around the middle. About the short side: paths that come in along one line and leave along the other, a saddle. About the axis through the cover: circles.")
+    f.text(94, 18, "about the long side", "ink", 14, bold=True)
+    _plane(f, (14, 28, 160, 160), (-1, 1), (-1, 1), lambda q, r: (r, -0.36 * q), [(0.35, 0), (0.62, 0), (0.92, 0)], 10.472)
+    f.text(280, 18, "about the short side", "ink", 14, bold=True)
+    box = (200, 28, 160, 160)
+    rule = lambda p, r: (-r, -0.36 * p)  # noqa: E731
+    _plane(f, box, (-1, 1), (-1, 1), rule, [(s * p, s * r) for s in (1, -1) for p, r in ((1, 0.3), (1, 0.48), (1, 0.75), (0.75, 1))], 9)
+    ax = _Open(f, box, (-1, 1), (-1, 1))
+    for s in (1, -1):
+        _tip(f, ax.X(0), ax.Y(0), ax.X(s), ax.Y(-0.6 * s), "warn", 2.8, 10)
+        f.line(ax.X(s), ax.Y(0.6 * s), ax.X(0), ax.Y(0), "done", 2.4)
+    f.text(466, 18, "about the cover axis", "ink", 14, bold=True)
+    _plane(f, (386, 28, 160, 160), (-1, 1), (-1, 1), lambda p, q: (-q, p), [(0.35, 0), (0.62, 0), (0.92, 0)], 6.2832)
+    f.text(94, 210, "λ = ±0.6 Ω i", "done", 14.5, bold=True)
+    f.text(280, 210, "λ = ±0.6 Ω", "warn", 14.5, bold=True)
+    f.text(466, 210, "λ = ±Ω i", "done", 14.5, bold=True)
+    f.text(280, 229, "the two small spins, one across, one upwards", "muted", 13)
+    return f
+
+
+@figure("ph-chart")
+def _():
+    f = Fig(560, 330, "A chart with the trace across and the determinant upwards. Below the horizontal axis: saddle. Above it, left of the vertical axis, stable: nodes below the parabola and spirals above it. On the right, unstable: nodes and spirals. On the vertical axis itself: centre.")
+    ax = _Open(f, (20, 24, 520, 280), (-4, 4), (-1.6, 4.2))
+    f.poly([(ax.X(-4), ax.Y(0)), (ax.X(4), ax.Y(0)), (ax.X(4), ax.Y(-1.6)), (ax.X(-4), ax.Y(-1.6))], None, "muted", 0)
+    f.poly([(ax.X(-4), ax.Y(0)), (ax.X(0), ax.Y(0)), (ax.X(0), ax.Y(4.2)), (ax.X(-4), ax.Y(4.2))], None, "done", 0)
+    f.line(ax.X(-4), ax.Y(0), ax.X(4), ax.Y(0), "ink", 1.8)
+    f.line(ax.X(0), ax.Y(-1.6), ax.X(0), ax.Y(4.2), "ink", 1.8)
+    _curve(ax, lambda t: t * t / 4, -4, 4, "path", 2.8, 160)
+    f.text(ax.X(-1.35), ax.Y(2.6), "stable spiral", "ink", 15, bold=True)
+    f.text(ax.X(1.45), ax.Y(2.6), "unstable spiral", "ink", 15, bold=True)
+    f.text(ax.X(-2.9), ax.Y(0.55), "stable node", "ink", 15, bold=True)
+    f.text(ax.X(2.95), ax.Y(0.55), "unstable node", "ink", 15, bold=True)
+    f.text(ax.X(-1.6), ax.Y(-0.95), "saddle", "ink", 15, bold=True)
+    f.text(ax.X(0) + 7, ax.Y(3.85), "centre", "ink", 15, "start", bold=True)
+    f.text(ax.X(3.95), ax.Y(0) + 17, "trace T", "ink", 13.5, "end")
+    f.text(ax.X(0) + 7, ax.Y(-1.42), "determinant D upwards", "ink", 13.5, "start")
+    f.text(ax.X(-3.05), ax.Y(3.05), "T² = 4D", "path", 14, "start", bold=True)
+    return f
+
+
+@figure("ph-swing")
+def _():
+    f = Fig(560, 330, "The map of the swing with friction for angles from minus a half turn to one and a half turns. Spirals close in on the angles 0 and one full turn. Saddles stand at minus a half, a half and one and a half turns. Two thick curves run into the saddle at a half turn, one from above on the left, one from below on the right.")
+    pi = math.pi
+    box, across, up = (34, 14, 512, 262), (-pi, 3 * pi), (-3.4, 3.4)
+    starts = [(-pi, 1.2), (-pi, 2.2), (-pi, 3.0), (-1.2, 3.4), (0.6, 3.4), (3 * pi, -1.2), (3 * pi, -2.2), (3 * pi, -3.0), (7.5, -3.4), (5.7, -3.4), (2.8, 0), (3.5, 0)]
+    ax = _plane(f, box, across, up, _swinging, starts, 26, "path", 1.8)
+    f.line(ax.X(-pi), ax.Y(0), ax.X(3 * pi), ax.Y(0), "muted", 1.2)
+    root = (-0.3 - math.sqrt(0.09 + 4)) / 2
+    for s in (1, -1):
+        way = [(ax.X(p), ax.Y(q)) for p, q in _drift(_swinging, (pi - s * 0.01, -s * 0.01 * root), -9, 1500) if across[0] <= p <= across[1] and abs(q) <= up[1]]
+        f.poly(way, "warn", None, 3.4, closed=False)
+    for k in range(-1, 4):
+        f.dot(ax.X(k * pi), ax.Y(0), "warn" if k % 2 else "done", 5.5)
+        f.text(min(max(ax.X(k * pi), 42), 536), 296, ("−π", "0", "π", "2π", "3π")[k + 1], "ink", 14)
+    f.text(290, 320, "angle (0 hangs down, π stands on its head)", "ink", 13.5)
+    f.text(28, ax.Y(0) + 5, "0", "ink", 13.5, "end")
+    f.text(28, ax.Y(2.63) + 5, "2.6", "ink", 13.5, "end")
+    f.line(ax.X(-pi) - 4, ax.Y(2.63), ax.X(-pi), ax.Y(2.63), "ink", 1.6)
+    f.dot(ax.X(0), ax.Y(2.633), "ink", 4)
+    return f
+
+
+@figure("ph-cycle")
+def _():
+    f = Fig(560, 316, "A map with the place across and the speed upwards. A closed loop, nearly a circle with radius 2. One path starts near the middle and winds outwards to the loop. Another starts far outside and winds inwards to it.")
+    rule = lambda x, v: (v, 0.2 * (1 - x * x) * v - x)  # noqa: E731
+    box, across, up = (130, 10, 300, 290), (-3.6, 3.6), (-3.5, 3.5)
+    ax = _plane(f, box, across, up, rule, [(0.15, 0)], 30, "path", 1.8, n=2400)
+    _plane(f, box, across, up, rule, [(-3.5, 1.4)], 24, "compare", 1.8, frame=False, n=2000)
+    loop = _drift(rule, (2.0004, 0), 6.2990, 400)
+    f.poly([(ax.X(p), ax.Y(q)) for p, q in loop], "active", None, 4.4)
+    f.line(ax.X(-3.6), ax.Y(0), ax.X(3.6), ax.Y(0), "muted", 1.2)
+    f.dot(ax.X(0), ax.Y(0), "warn", 4.5)
+    f.text(442, 60, "from outside", "compare", 14.5, "start", bold=True)
+    f.text(442, 158, "the loop", "active", 14.5, "start", bold=True)
+    f.text(118, 158, "from inside", "path", 14.5, "end", bold=True)
+    f.text(ax.X(3.5), ax.Y(0) + 16, "place", "ink", 13, "end")
+    f.text(ax.X(0) + 5, 24, "speed", "ink", 13, "start")
+    return f
+
+
+@figure("ph-apps")
+def _():
+    f = Fig(560, 372, "A square map with the share of the first app across and of the second upwards, both from 0 to 1.2. Paths leave the corner at 0 and bend either to the point 1 on the horizontal axis or to the point 1 on the vertical axis. The diagonal separates them. On it, at one third, is a saddle.")
+    box, across, up = (110, 12, 330, 320), (0, 1.2), (0, 1.2)
+    starts = [(0.03, 0.02), (0.03, 0.012), (0.03, 0.004), (1.2, 1.05), (1.2, 0.75), (1.2, 0.4), (0.75, 0.72)]
+    starts += [(q, p) for p, q in starts]
+    ax = _plane(f, box, across, up, _two_apps, starts, 26, "path", 2)
+    f.line(ax.X(0), ax.Y(0), ax.X(1.2), ax.Y(1.2), "warn", 3.2)
+    for p, q, c in ((0, 0, "warn"), (1, 0, "done"), (0, 1, "done"), (1 / 3, 1 / 3, "warn")):
+        f.dot(ax.X(p), ax.Y(q), c, 6)
+    f.text(ax.X(1), ax.Y(0) + 20, "1", "ink", 14)
+    f.text(ax.X(0), ax.Y(0) + 20, "0", "ink", 14)
+    f.text(ax.X(0) - 12, ax.Y(1) + 5, "1", "ink", 14, "end")
+    f.text(275, 366, "share of the first app", "ink", 13.5)
+    f.text(98, 150, "second", "ink", 13.5, "end")
+    f.text(98, 167, "app", "ink", 13.5, "end")
+    f.text(ax.X(1.2) + 8, 40, "watershed", "warn", 14, "start", bold=True)
+    f.text(ax.X(1.2) + 8, ax.Y(0.02), "first alone", "done", 14, "start", bold=True)
+    return f
+
+
+@figure("ph-grid")
+def _():
+    f = Fig(560, 282, "The curve sin of the angle from 0 to 180 degrees and a level line at one half. They cross at 30 and at 150 degrees. From 30 to 79.6 degrees the area under the level line is filled. From 79.6 to 150 degrees the area between the curve and the level line is filled. The two areas are equal.")
+    ax = _Open(f, (46, 18, 500, 216), (0, 180), (0, 1.12))
+    mark = 79.56
+    f.poly([(ax.X(30), ax.Y(0.5)), (ax.X(mark), ax.Y(0.5)), (ax.X(mark), ax.Y(0)), (ax.X(30), ax.Y(0))], None, "warn", 0)
+    s = lambda d: math.sin(math.radians(d))  # noqa: E731
+    top = [(ax.X(mark + (150 - mark) * i / 80), ax.Y(s(mark + (150 - mark) * i / 80))) for i in range(81)]
+    f.poly([(ax.X(mark), ax.Y(0.5)), *top], None, "done", 0)
+    _curve(ax, s, 0, 180, "path", 3.4, 160)
+    f.line(ax.X(0), ax.Y(0.5), ax.X(180), ax.Y(0.5), "active", 2.8)
+    f.line(ax.X(mark), ax.Y(0), ax.X(mark), ax.Y(s(mark)), "ink", 2, dash=True)
+    f.line(ax.X(0), ax.Y(0), ax.X(180), ax.Y(0), "ink", 1.6)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(1.12), "ink", 1.6)
+    for d in (0, 30, 80, 150, 180):
+        f.text(ax.X(mark if d == 80 else d), ax.Y(0) + 18, str(d) if d != 80 else "79.6", "ink", 13.5)
+    f.text(ax.X(0) - 8, ax.Y(0.5) + 5, "½", "ink", 14, "end")
+    f.text(ax.X(0) - 8, ax.Y(1) + 5, "1", "ink", 14, "end")
+    f.dot(ax.X(30), ax.Y(0.5), "done", 6)
+    f.dot(ax.X(150), ax.Y(0.5), "warn", 6)
+    f.text(ax.X(55), ax.Y(0.22), "gained", "warn", 15, bold=True)
+    f.text(ax.X(108), ax.Y(0.68), "taken away", "done", 15, bold=True)
+    f.text(ax.X(3), ax.Y(0.56), "turbine", "active", 14, "start", bold=True)
+    f.text(ax.X(124), ax.Y(0.98), "power through the line", "path", 14, "start", bold=True)
+    f.text(296, 274, "angle in degrees", "ink", 13.5)
+    return f
+
+
+@figure("ph-match")
+def _():
+    f = Fig(560, 480, "Four maps with the letters P, Q, R and S. P: two points on the horizontal axis that attract without turning, a saddle between them. Q: the same places, but the paths spiral in. R: the same places, with closed paths around the outer two. S: two points one above the other, closed paths around the upper one, a saddle below.")
+    wide, high = (-1.8, 1.8), (-1.45, 1.45)
+    boxes = {"P": (14, 28, 252, 196), "Q": (294, 28, 252, 196), "R": (14, 270, 252, 196), "S": (294, 270, 252, 196)}
+    for name, box in boxes.items():
+        f.text(box[0] + 126, box[1] - 9, name, "ink", 17, bold=True)
+    both = lambda pts: [(s * p, s * q) for s in (1, -1) for p, q in pts]  # noqa: E731
+    P = _plane(f, boxes["P"], wide, high, lambda x, y: (x - x**3, -y), both([(0.05, 1.45), (0.3, 1.45), (1.0, 1.45), (1.8, 1.45), (0.05, -1.45), (0.3, -1.45), (1.0, -1.45), (1.8, -1.45), (1.8, 0), (0.06, 0)]), 8)
+    Q = _plane(f, boxes["Q"], wide, high, lambda x, y: (y, x - x**3 - 0.5 * y), both([(1.8, 0.2), (0.02, 0.012), (-1.8, 1.2), (0.3, 1.45)]), 16, n=1400)
+    R = _plane(f, boxes["R"], wide, high, lambda x, y: (y, x - x**3), both([(1.18, 0), (1.34, 0)]) + [(1.62, 0)], 9.0, n=1200)
+    for x in (1, -1):
+        half = [(R.X(x * p / 100), R.Y(math.sqrt(max(0.0, (p / 100) ** 2 - (p / 100) ** 4 / 2)))) for p in [*range(0, 141), 141.4213562]]
+        f.poly(half, "active", None, 2.4, closed=False)
+        f.poly([(a, 2 * R.Y(0) - b) for a, b in half], "active", None, 2.4, closed=False)
+    S = _plane(f, boxes["S"], wide, (-1.75, 2.35), lambda x, y: (1 - y * y, x), [(0, 1.35), (0, 1.7), (1.368, -1.75), (0.75, -1.75), (1.8, -1.45), (-1.8, -0.55)], 8.5, n=1600)
+    ways = [-1.75 + 3.75 * i / 200 for i in range(201)]
+    side = [(math.sqrt(max(0.0, 2 * y - 2 * y**3 / 3 + 4 / 3)), y) for y in ways]
+    side = [(x, y) for x, y in side if y < -1] + [(0.0, -1.0)] + [(x, y) for x, y in side if y > -1]
+    for s in (1, -1):
+        f.poly([(S.X(s * x), S.Y(y)) for x, y in side], "active", None, 2.4, closed=False)
+    for ax, pts in ((P, ((-1, 0), (0, 0), (1, 0))), (Q, ((-1, 0), (0, 0), (1, 0))), (R, ((-1, 0), (0, 0), (1, 0))), (S, ((0, 1), (0, -1)))):
+        for p, q in pts:
+            f.dot(ax.X(p), ax.Y(q), "ink", 4.5)
+    return f
+
+
+@figure("ph-gan")
+def _():
+    f = Fig(560, 268, "Two maps with the generator across and the discriminator upwards. Left: steps from the point (1, 0) that wind outwards. Right: with a penalty the steps wind into the middle.")
+    pull = lambda t: 1 / (1 + math.exp(t))  # noqa: E731
+    for x0, penalty, colour, name in ((14, 0.0, "warn", "in steps"), (300, 0.3, "done", "with a penalty")):
+        ax = _Open(f, (x0, 28, 246, 226), (-2.3, 2.3), (-2.113, 2.113))
+        f.rect(x0, 28, 246, 226, "muted", None, 1.2)
+        f.line(ax.X(-2.3), ax.Y(0), ax.X(2.3), ax.Y(0), "muted", 1.2)
+        f.line(ax.X(0), ax.Y(-2.113), ax.X(0), ax.Y(2.113), "muted", 1.2)
+        x, y, way = 1.0, 0.0, [(1.0, 0.0)]
+        for _ in range(62):
+            g = pull(x * y)
+            x, y = x - 0.4 * y * g, y + 0.4 * (x * g - penalty * y)
+            way.append((x, y))
+        way = [(ax.X(p), ax.Y(q)) for p, q in way ]
+        f.poly(way, colour, None, 1.6, closed=False)
+        for p, q in way:
+            f.dot(p, q, colour, 2.4)
+        f.dot(ax.X(1), ax.Y(0), "ink", 5)
+        f.text(x0 + 123, 19, name, colour, 15, bold=True)
+        f.text(ax.X(2.24), ax.Y(0) + 15, "θ", "ink", 14, "end")
+        f.text(ax.X(0) + 6, 43, "ψ", "ink", 14, "start")
+    return f

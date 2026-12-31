@@ -3953,6 +3953,111 @@ function sleeper(p) {
 }
 /* end of sleeper */
 
+/* Trace and determinant on a chart, and the map of a matrix that has them. */
+function atlas(p) {
+  const T = Math.round(10 * num(p.trace, -1, -4, 4)) / 10;
+  const D = Math.round(10 * num(p.det, 2, -2, 4)) / 10;
+  const CX = (t) => 146 + 28.5 * t;
+  const CY = (d) => 252 - 46 * d;
+  const MX = (x) => 435 + 62 * x;
+  const MY = (y) => 206 - 62 * y;
+  const prims = [];
+  const line = (id, points, tone, width, dashed) => prims.push({ k: "path", id, points, state: tone, width, dashed: Boolean(dashed) });
+  const word = (id, x, y, text, tone, size, anchor) => prims.push({ k: "text", id, x, y, text, state: tone, size, anchor });
+  prims.push({ k: "path", id: "safe", points: [[CX(-4), CY(0)], [CX(0), CY(0)], [CX(0), CY(4)], [CX(-4), CY(4)]], closed: true, fill: true, state: "done", width: 0.5 });
+  line("tx", [[CX(-4), CY(0)], [CX(4), CY(0)]], "muted", 1.6);
+  line("dy", [[CX(0), CY(-2)], [CX(0), CY(4)]], "muted", 1.6);
+  const bow = [];
+  for (let i = 0; i <= 80; i++) bow.push([CX(-4 + i / 10), CY((-4 + i / 10) ** 2 / 4)]);
+  line("bow", bow, "compare", 2.2);
+  word("l1", CX(-1.42), CY(2.9), "stable spiral", "muted", 12);
+  word("l2", CX(1.5), CY(2.9), "unstable spiral", "muted", 12);
+  word("l3", CX(-2.7), CY(0.3), "stable node", "muted", 12);
+  word("l4", CX(2.65), CY(0.3), "unstable node", "muted", 12);
+  word("l5", CX(-2), CY(-1.2), "saddle", "muted", 12);
+  word("l6", CX(2), CY(-1.2), "saddle", "muted", 12);
+  word("lt", CX(4), CY(0) + 17, "trace", "muted", 12, "end");
+  word("ld", CX(0), CY(4) - 10, "determinant", "muted", 12);
+  prims.push({ k: "path", id: "frame", points: [[MX(-2), MY(-2)], [MX(2), MY(-2)], [MX(2), MY(2)], [MX(-2), MY(2)]], closed: true, state: "muted", width: 1.2 });
+  word("lm", MX(0), MY(2) - 10, "the map", "muted", 12);
+  const m = T / 2;
+  const gap = Math.round(100 * (T * T - 4 * D)) / 100;
+  const w = Math.sqrt(Math.abs(gap)) / 2;
+  const at = (x, y, s) => {
+    const c = gap > 0 ? Math.cosh(w * s) : gap < 0 ? Math.cos(w * s) : 1;
+    const q = gap > 0 ? Math.sinh(w * s) / w : gap < 0 ? Math.sin(w * s) / w : s;
+    const e = Math.exp(m * s);
+    return [e * (x * c + (y - m * x) * q), e * (y * c + (-D * x + T * y - m * y) * q)];
+  };
+  const lines = [];
+  if (gap >= 0) {
+    for (const z of gap > 0 ? [m - w, m + w] : [m]) lines.push([z, 2 / Math.max(1, Math.abs(z))]);
+  }
+  for (const [i, [z, r]] of lines.entries()) line(`own${i}`, [[MX(-r), MY(-z * r)], [MX(r), MY(z * r)]], "active", 2.4);
+  const inside = ([x, y]) => Math.abs(x) <= 2 && Math.abs(y) <= 2;
+  for (let k = 0; k < 12; k++) {
+    const far = [0.65, 1.15, 1.7][k % 3];
+    const turn = ((30 * k + 12) * Math.PI) / 180;
+    const x = far * Math.cos(turn);
+    const y = far * Math.sin(turn);
+    const track = [];
+    for (const way of [-1, 1]) {
+      const part = [];
+      for (let i = way > 0 ? 1 : 0; i <= 260; i++) {
+        const spot = at(x, y, way * i * 0.03);
+        if (!inside(spot)) break;
+        part.push([MX(spot[0]), MY(spot[1])]);
+      }
+      if (way < 0) part.reverse();
+      track.push(...part);
+    }
+    if (track.length > 1) line(`p${k}`, track, "path", 1.7);
+    const dx = y;
+    const dy = -D * x + T * y;
+    const long = Math.hypot(dx, dy);
+    if (long < 0.05) continue;
+    const ux = dx / long;
+    const uy = -dy / long;
+    const px = MX(x);
+    const py = MY(y);
+    prims.push({ k: "path", id: `h${k}`, points: [[px + 6 * ux, py + 6 * uy], [px - 4 * ux - 4 * uy, py - 4 * uy + 4 * ux], [px - 4 * ux + 4 * uy, py - 4 * uy - 4 * ux]], closed: true, fill: true, state: "path", width: 2 });
+  }
+  prims.push({ k: "dot", id: "rest", x: MX(0), y: MY(0), r: 4.5, state: "warn" });
+  prims.push({ k: "dot", id: "here", x: CX(T), y: CY(D), r: 6.5, state: "warn" });
+  let kind;
+  let caption;
+  const good = T < 0;
+  if (D < 0) {
+    kind = "saddle";
+    caption = "One eigenvalue on each side of zero. In along one line, out along the other. No trace can repair this.";
+  } else if (D === 0) {
+    kind = "on the edge";
+    caption = "An eigenvalue is zero. A whole line of points is at rest. The lens cannot decide here.";
+  } else if (T === 0) {
+    kind = "centre";
+    caption = "Round and round. In a law that is not linear, the part that the lens leaves out decides.";
+  } else if (gap < 0) {
+    kind = good ? "stable spiral" : "unstable spiral";
+    caption = good ? "It turns, and each turn is smaller than the one before." : "It turns, and each turn is larger than the one before.";
+  } else {
+    kind = good ? "stable node" : "unstable node";
+    caption = good ? "Everything comes in without turning, at the end along the line of the slower motion." : "Everything goes out without turning, at the end along the line of the quicker motion.";
+    if (gap === 0) caption = good ? "The two lines have become one. A little more determinant, and it turns." : "The two lines have become one. A little more determinant, and it turns outwards.";
+  }
+  const eigen = gap >= 0 ? (gap === 0 ? show(m, 2) + " twice" : `${show(m - w, 2)}, ${show(m + w, 2)}`) : `${T === 0 ? "" : show(m, 2) + " "}± ${show(w, 2)} i`;
+  const part = (v, name) => (Math.abs(v) === 1 ? "" : show(Math.abs(v), 1)) + name;
+  let sum = D === 0 ? "" : (D > 0 ? "−" : "") + part(D, "x");
+  if (T !== 0) sum += sum === "" ? (T < 0 ? "−" : "") + part(T, "y") : (T < 0 ? " − " : " + ") + part(T, "y");
+  if (sum === "") sum = "0";
+  const panels = [
+    { label: "the law", value: `x′ = y, y′ = ${sum}` },
+    { label: "eigenvalues", value: eigen },
+    { label: "the kind", value: kind },
+  ];
+  return { prims, caption, panels };
+}
+/* end of atlas */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -6711,6 +6816,15 @@ const FAMILIES = {
       slider("minute", "time (minutes)", 0, 150, 1, 20),
     ],
     build: sleeper,
+  },
+  atlas: {
+    own: true,
+    title: "Which map is it?",
+    fields: [
+      slider("trace", "trace T", -4, 4, 0.1, -1),
+      slider("det", "determinant D", -2, 4, 0.1, 2),
+    ],
+    build: atlas,
   },
   columns: {
     title: "An area between two staircases",

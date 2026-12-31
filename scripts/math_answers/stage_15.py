@@ -663,3 +663,130 @@ def _(a):
         small = digits(small * small, 4)
         chain.append(small)
     a("squaring", chain == [0.3456, 0.1194, 0.01426, 0.0002033, 4.133e-8] and rounds_to(exp(-17) * 1e8, "4.140") and rounds_to(sum((-17 / 32) ** k / math.factorial(k) for k in range(8)), "0.5879") and close(1 - 0.5313 + 0.1411 - 0.0250 + 0.0033 - 0.0004, 0.5877), says="Square 0.5879 five times: 0.3456, 0.1194, 0.01426, 0.0002033,")
+
+
+# ----- 15.7 the phase plane and stability -----
+
+
+def _roots_of(rows):
+    """Trace, determinant and both eigenvalues of a table with two rows."""
+    (p, q), (r, s) = rows
+    t, d = p + s, p * s - q * r
+    w = cmath.sqrt(t * t - 4 * d)
+    return t, d, (t - w) / 2, (t + w) / 2
+
+
+def _kind(rows):
+    t, d, *_ = _roots_of(rows)
+    if d < -1e-9:
+        return "saddle"
+    if abs(t) < 1e-9:
+        return "centre?"
+    return ("stable " if t < 0 else "unstable ") + ("spiral" if t * t < 4 * d else "node")
+
+
+def _lens(rule, x, y, h=1e-5):
+    """The matrix of the slopes at (x, y); the point must be at rest."""
+    assert max(abs(v) for v in rule(x, y)) < 1e-6, (x, y, rule(x, y))
+    right, left, up, down = rule(x + h, y), rule(x - h, y), rule(x, y + h), rule(x, y - h)
+    return [[(right[i] - left[i]) / (2 * h), (up[i] - down[i]) / (2 * h)] for i in (0, 1)]
+
+
+def _goes(rule, start, end, n=4000):
+    """The state of the law (x, y)' = rule(x, y) at the time end."""
+    return _follow(lambda t, u: list(rule(*u)), 0, [float(v) for v in start], end, n)
+
+
+def _border(good, lo, hi, n=26):
+    """The place between lo and hi where good(value) changes from true to false."""
+    for _ in range(n):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if good(mid) else (lo, mid)
+    return (lo + hi) / 2
+
+
+@page(S + "the-phase-plane-and-stability/")
+def _(a):
+    pi, exp, ln, root, cos, sin = math.pi, math.exp, math.log, math.sqrt, math.cos, math.sin
+    side, omega = (24**2 - 16.5**2) / (24**2 + 16.5**2), 4 * pi
+    book = lambda t, u: [-u[1] * u[2], u[0] * u[2], -side * u[0] * u[1]]  # noqa: E731
+    a("book", _all([(side, "0.36"), (root(side), "0.60"), (omega, "12.6"), (ln(2) / (0.6 * omega), "0.09")]) and 390 < exp(0.6 * omega * 0.8) < 440, says="At two turns a second Ω is 12.6, and the mistake doubles every 0.09 seconds. In a throw of 0.8 seconds it grows 400 times.")
+    thrown = _follow(book, 0, [0.01 * omega, omega, 0.0], 0.785, 4000), _follow(book, 0, [0.01 * omega, omega, 0.0], 0.80, 4000)
+    calm = _follow(book, 0, [omega, 0.01 * omega, 0.0], 3.0, 8000), _follow(book, 0, [0.01 * omega, 0.0, omega], 3.0, 8000)
+    a("tumbles", thrown[0][1] > 0 > thrown[1][1] and calm[0][0] > 0.999 * omega and calm[1][2] > 0.999 * omega, says="With ε = 1/100 the exact law gives 0.79 seconds until the book has turned over.")
+    swing = lambda x, v: (v, -sin(x) - 0.3 * v)  # noqa: E731
+    low, high = _roots_of(_lens(swing, 0, 0)), _roots_of(_lens(swing, pi, 0))
+    a("swing", _all([(low[3].real, "-0.15"), (low[3].imag, "0.99"), (high[3].real, "0.86"), (high[2].real, "-1.16")]) and _kind(_lens(swing, 0, 0)) == "stable spiral" and _kind(_lens(swing, pi, 0)) == "saddle", says="Then λ² + 0.3λ − 1 = 0, so λ = 0.86 and −1.16. One grows, one fades.")
+    ends = lambda v, turns: _goes(swing, (0, v), 60)[0] < 2 * pi * turns - pi  # noqa: E731
+    a("pushes", _all([(_border(lambda v: ends(v, 1), 2.0, 3.5, 14), "2.63"), (_border(lambda v: ends(v, 2), 3.5, 5.5, 14), "4.35")]), says="With a push of more than 2.63 the swing goes over, and with more than 4.35 it goes over twice.")
+    inward, outward = (lambda x, y: (y - x**3, -x - y**3)), (lambda x, y: (y + x**3, -x + y**3))
+    a("same lens", _kind(_lens(inward, 0, 0)) == _kind(_lens(outward, 0, 0)) == "centre?" and math.hypot(*_goes(inward, (0.5, 0), 20)) < 0.25 and math.hypot(*_goes(outward, (0.3, 0), 5)) > 0.31, says="It says \"centre\" for both. But in the first all paths come in, in the second all go out.")
+    pumped = lambda x, v: (v, 0.2 * (1 - x * x) * v - x)  # noqa: E731
+    late = [_follow(lambda t, u: list(pumped(*u)), 0, _goes(pumped, s, 100), k * 0.05, 20)[0] for s in ((0.1, 0), (4, 0)) for k in range(130)]
+    a("loop", _all([(max(late[:130]), "2.000"), (max(late[130:]), "2.000")]) and close(_area(lambda t: 0.2 * (1 - 4 * cos(t) ** 2) * 4 * sin(t) ** 2, 0, 2 * pi), 0, abs_=1e-9), says="The computer finds 2.0004.")
+
+    rivals = lambda x, y: (x * (1 - x - 2 * y), y * (1 - y - 2 * x))  # noqa: E731
+    friends = lambda x, y: (x * (1 - x - y / 2), y * (1 - y - x / 2))  # noqa: E731
+    third = _roots_of(_lens(rivals, 1 / 3, 1 / 3))
+    a("ex1", [_kind(_lens(rivals, *p)) for p in ((0, 0), (1 / 3, 1 / 3))] == ["unstable node", "saddle"] and _roots_of(_lens(rivals, 1, 0))[0] < 0 < _roots_of(_lens(rivals, 1, 0))[1] and close(third[2].real, -1, abs_=1e-6) and close(third[3].real, 1 / 3, abs_=1e-6) and _all(list(zip(_goes(rivals, (0.03, 0.02), 8), ("0.72", "0.07")))) and _goes(rivals, (0.03, 0.02), 40)[0] > 0.999 and _kind(_lens(friends, 2 / 3, 2 / 3)) == "stable node" and _all([(_roots_of(_lens(friends, 2 / 3, 2 / 3))[0], "-1.333"), (_roots_of(_lens(friends, 2 / 3, 2 / 3))[1], "0.333")]), says="After eight years it has 72 per cent, and the second has 7.")
+    herd = lambda k, w: lambda p, n: (0.5 * (10 - n - p), k * n * (p - 4 - w * (n - 6)))  # noqa: E731
+    slow, quick, wise = (_roots_of(_lens(herd(*v), 4, 6)) for v in ((1, 0), (2, 0), (1, 0.5)))
+    a("ex2", _kind(_lens(herd(1, 0), 10, 0)) == "saddle" and _all([(slow[3].imag, "1.714"), (2 * pi / slow[3].imag, "3.67"), (exp(-0.25 * 3.67), "0.40"), (quick[3].imag, "2.44"), (2 * pi / quick[3].imag, "2.58"), (exp(-0.25 * 2.58), "0.52"), (wise[0], "-3.5"), (wise[1], "4.5"), (wise[3].imag, "1.20"), (2 * pi / wise[3].imag, "5.2"), (exp(-1.75 * 5.2), "0.0001")]), says="(c) 3.67 years, and 40 per cent are left. (d) No: 2.58 years, 52 per cent left.")
+    line = lambda d, w: (w, 31.4 * (0.5 - sin(d)))  # noqa: E731
+    gap = math.acos(pi / 3 - root(3) / 2)
+    dead = root(2 * (gap - pi / 6) / 15.7)
+    falls = lambda t: _goes(line, (pi / 6 + 15.7 * t * t / 2, 15.7 * t), 3)[0] < 5 * pi / 6 + 0.5 and max(_goes(line, (pi / 6 + 15.7 * t * t / 2, 15.7 * t), k / 10, 400)[0] for k in range(1, 30)) < 5 * pi / 6  # noqa: E731
+    a("ex3", _all([(root(31.4 * cos(pi / 6)), "5.2"), (31.4 * cos(pi / 6), "27.2"), (5.2 / 2 / pi, "0.83"), (pi / 3 - 0.866, "0.181"), (math.degrees(gap), "79.6"), (gap - pi / 6, "0.865"), (dead, "0.33")]) and falls(0.32) and not falls(0.35) and _kind(_lens(line, 5 * pi / 6, 0)) == "saddle", says="*A third of a second.*")
+
+    one = [(lambda x, y: (y - x, 4 - x * x), {(2, 2): "stable spiral", (-2, -2): "saddle"}), (lambda x, y: (x * (3 - x - y), y * (x - 1)), {(0, 0): "saddle", (3, 0): "saddle", (1, 2): "stable spiral"}), (lambda x, y: (y, x - x**3), {(0, 0): "saddle", (1, 0): "centre?", (-1, 0): "centre?"})]
+    height = lambda x, y: y * y / 2 - x * x / 2 + x**4 / 4  # noqa: E731
+    a(1, all(_kind(_lens(f, *p)) == k for f, pts in one for p, k in pts.items()) and close(height(*_goes(one[2][0], (1.3, 0.2), 7)), height(1.3, 0.2), abs_=1e-7), says="(a) (2, 2) stable spiral, (−2, −2) saddle. (b) (0, 0) and (3, 0) saddles, (1, 2) stable spiral. (c) (0, 0) saddle, (±1, 0) centres, with E = y²/2 − x²/2 + x⁴/4.")
+    tables = [([[1, 5], [2, -4]], "saddle"), ([[-3, 1], [1, -3]], "stable node"), ([[1, -4], [4, -2]], "stable spiral"), ([[2, 1], [-1, 1]], "unstable spiral"), ([[100, -101], [101, -101]], "stable spiral")]
+    signs = [(p, q, r, s) for p in (0.99, 1.01) for q in (0.99, 1.01) for r in (0.99, 1.01) for s in (0.99, 1.01)]
+    firm = [all(_kind([[m[0][0] * p, m[0][1] * q], [m[1][0] * r, m[1][1] * s]]) == k for p, q, r, s in signs) for m, k in tables]
+    a(2, all(_kind(m) == k for m, k in tables) and firm == [True] * 4 + [False], says="(a) saddle, (b) stable node, (c) stable spiral, (d) unstable spiral, (e) stable spiral, (f) only (e).")
+    lynx = lambda x: x * (1 - x) * (x - 0.3)  # noqa: E731
+    slope = lambda x: (lynx(x + 1e-6) - lynx(x - 1e-6)) / 2e-6  # noqa: E731
+    top = max(range(1000), key=lambda k: lynx(k / 1000)) / 1000
+    a(3, _all([(slope(0), "-0.30"), (slope(0.3), "0.21"), (slope(1), "-0.70"), (top, "0.730"), (lynx(top), "0.085"), (lynx(0.5), "0.05")]) and lynx(0.2) < 0 < lynx(0.4), says="(a) 0 and 1 stable, 0.3 unstable. (b) Left below 0.3, right up to 1, left above. (c) Wait for 0.4. (d) 0.085 per ten years.")
+    kept = lambda x, y: x * x / 2 - y + y**3 / 3  # noqa: E731
+    upper = lambda x, y: (1 - y * y, x)  # noqa: E731
+    a(4, _kind(_lens(upper, 0, 1)) == "centre?" and _kind(_lens(upper, 0, -1)) == "saddle" and close(kept(*_goes(upper, (0.5, 1), 5)), kept(0.5, 1), abs_=1e-7) and [_kind(_lens(lambda x, y: (y, x - x**3 - 0.5 * y), *p)) for p in ((0, 0), (1, 0))] == ["saddle", "stable spiral"] and [_kind(_lens(lambda x, y: (x - x**3, -y), *p)) for p in ((0, 0), (1, 0))] == ["saddle", "stable node"], says="(a) R, (b) Q, (c) P, (d) S.")
+    a(5, _kind([[1, 0], [0, -2]]) == "saddle" and abs(_roots_of(_lens(lambda x, y: (2 * y - 2 * x**3, -2 * x - 2 * y**3), 0, 0))[3] - 2j) < 1e-6 and exp(-50) > 0, says="(a) true, (b) false, (c) false, (d) false, (e) false, (f) true.")
+
+    lake = lambda x, b=0.4: b * x - x * x / (1 + x * x)  # noqa: E731
+    pull = lambda x: -0.4 + 2 * x / (1 + x * x) ** 2  # noqa: E731
+    edge = max(range(1, 100), key=lambda k: lake(k / 200)) / 200
+    a(6, close(lake(0.5), 0) and close(lake(2), 0) and _all([(pull(0), "-0.4"), (pull(0.5), "0.24"), (pull(2), "-0.24"), (lake(0.1), "0.030"), (lake(0.2), "0.042"), (lake(0.22), "0.042"), (lake(0.3), "0.037"), (lake(edge), "0.042"), (edge, "0.22")]) and close(max(x / 100 / (1 + (x / 100) ** 2) for x in range(1, 500)), 0.5), says="(a) 0 and 2 stable, ½ unstable. (b) Up to a = 0.042, then it jumps to green. (c) The green state exists without inflow. (d) b > 0.5, for a while. (e) How slowly it recovers. (In the Dutch lake Veluwe the plants disappeared when there was more than 0.20 milligrams of phosphorus per litre. They came back only below 0.10.)")
+    thin, wide = 0.0762**2 / 2, 2.03**2 / 12 + 0.0762**2 / 4
+    a(7, _all([(thin, "0.0029"), (wide, "0.345"), (0.345 / 0.0029, "119"), (12 / 119, "0.10"), (119 / 12, "9.9")]), says="(a) A centre, so yes for a stiff body. (b) 119 times as much about the long axis. (c) The energy falls, L stays, and it ends across. (d) About 10 seconds. (e) Flat, like a drum.")
+    left = lambda n, c=12000: (300 * n - c) / 1e5  # noqa: E731
+    a(8, close(left(40), 0) and left(39) < 0 < left(41) and _all([(ln(2) / (left(60) / 2), "23"), (90000 / (2 * 1e5 * 5.5), "0.082"), (12000 / (2 * 1e5 * 5.5), "0.011")]) and close(left(300, 90000), 0), says="(a) N > 40. (b) Hardly anything, only that swaying dies out slowly. (c) 23 seconds. (d) People stop; a limit cycle. (e) 90,000, a ratio of 8 per cent.")
+    ball = lambda x, v: (v, -x - 0.1 * v * abs(v))  # noqa: E731
+    peaks, spot = [], [1.0, 0.0]
+    for _ in range(5):
+        ahead = lambda t, s=spot: _goes(ball, s, t, 600)[1] * (1 if s[0] > 0 else -1) < 0  # noqa: E731
+        spot = [_goes(ball, spot, _border(ahead, 2.5, 3.8), 600)[0], 0.0]
+        peaks.append(1 / abs(spot[0]))
+    lost = [1 - p / q for p, q in zip([1.0, *peaks], peaks)]
+    a(9, _all(list(zip(peaks, ("1.134", "1.267", "1.401", "1.534")))) and _all(list(zip([100 * v for v in lost], ("12", "11", "10", "9", "8")))) and close(_area(lambda t: sin(t) ** 3, 0, pi), 4 / 3, abs_=1e-6) and _all([(0.1 * 4 / 3, "0.133"), (1 / (1 + 15 * 0.4 / 3), "0.33"), (1 / 11, "0.09"), (0.867**15, "0.118"), (0.867**75, "0.00002"), (13.3 / 3, "4"), (13.3 / 11, "1")]), says="(a) A centre. (b) and (c) as shown. (d) 0.33 and 0.09, instead of 0.118 and 0.00002. (e) The percentage is not constant.")
+    genes = lambda k: lambda x, y: (k / (1 + y * y) - x, k / (1 + x * x) - y)  # noqa: E731
+    even = lambda x: _kind(_lens(genes(x * (1 + x * x)), x, x))  # noqa: E731
+    a(10, _all([(v, s) for r, t in zip(_lens(genes(2.5), 2, 0.5), (("-1.0", "-1.6"), ("-0.4", "-1.0"))) for v, s in zip(r, t)]) and _kind(_lens(genes(2.5), 2, 0.5)) == "stable node" and even(0.98) == "stable node" and even(1.02) == "saddle" and _same([_goes(genes(2.5), (0.6, 0.7), 60)], [[0.5, 2]], abs_=1e-3), says="(a) as shown. (b) (2, ½) and (½, 2). (c) Stable nodes. (d) a > 2. (e) With a short signal that pushes it across x = y.")
+
+    odd = lambda x, y: (-x + y * y, -x * y - y**3)  # noqa: E731
+    sink = lambda x, y: 2 * x * odd(x, y)[0] + 2 * y * odd(x, y)[1]  # noqa: E731
+    free = lambda x, v: (v, -sin(x))  # noqa: E731
+    a(11, all(close(sink(x, y), -2 * x * x - 2 * y**4, abs_=1e-9) for x in (-2, 0.3, 1.5) for y in (-1.1, 0.4, 2)) and _goes(swing, (0, 1.99), 60)[0] < 1 and _goes(free, (0, 2.01), 12)[0] > pi > max(_goes(free, (0, 1.99), k / 2, 800)[0] for k in range(1, 20)), says="(a) Everything goes to the origin. (b) as shown. (c) v < 2, on the safe side of 2.63. (d) x′ = −x³, y′ = −y³.")
+    a(12, _all([(0.6 * omega, "7.54"), (ln(100) / 7.54, "0.61"), (ln(10) / 7.54, "0.31"), (0.1 / exp(7.54 * 0.8), "0.00024"), (math.degrees(0.00024), "0.014")]) and 415 < exp(7.54 * 0.8) < 418, says="(a) ln(1/ε)/λ. (b) 0.61 s, and 0.31 s more. (c) To 0.00024, or 0.014°. (d) It passes two saddles. (e) A saddle.")
+    duel = lambda p, q: _roots_of([[-p, -1], [1, -q]])  # noqa: E731
+    a(13, all(close(math.hypot(x - h * y, y + h * x) / math.hypot(x, y), root(1 + h * h)) for x, y, h in ((1, 2, 0.1), (-3, 0.5, 0.7))) and all((max(r.real for r in duel(p, q)[2:]) < 0) == (p + q > 0 and p * q > -1) for p in (-2, -0.6, 0, 0.7, 3) for q in (-1.5, -0.2, 0.1, 2)) and close(duel(0, 2)[0] ** 2, 4 * duel(0, 2)[1]), says="(a) J = −H is symmetric, and f falls. (b) They circle for ever. (c) √(1 + h²). (d) T = −(a + b), D = 1 + ab; if a + b > 0 and ab > −1.")
+
+    pull2 = lambda t: 1 / (1 + exp(t))  # noqa: E731
+    play = lambda g: lambda x, y: (-y * pull2(x * y), x * pull2(x * y) - g * y)  # noqa: E731
+    centre, held = _roots_of(_lens(play(0), 0, 0)), _roots_of(_lens(play(0.3), 0, 0))
+    a("circles", abs(centre[3] - 0.5j) < 1e-6 and close(math.hypot(*_goes(play(0), (1, 0.4), 15)), math.hypot(1, 0.4), abs_=1e-7) and _all([(root(1 + 0.01 / 4), "1.00125"), (ln(2) / ln(root(1 + 0.01 / 4)), "555")]), says="It has doubled after ln 2/ln 1.00125 = 555 steps.")
+    size = lambda g, h: max(abs(1 + h * r) for r in _roots_of([[0, -0.5], [0.5, -g]])[2:])  # noqa: E731
+    a("penalty", _all([(held[0], "-0.3"), (held[1], "0.25")]) and _roots_of(_lens(play(0.98), 0, 0))[3].imag > 0 and abs(_roots_of(_lens(play(1.02), 0, 0))[3].imag) < 1e-9 and all((size(g, h) < 1) == (h < 4 * g) for g in (0.05, 0.2, 0.4) for h in (0.1, 0.3, 0.7, 1.0, 1.5)), says="It is 1 − hγ + h²/4, and this is below 1 if h < 4γ.")
+    swapped = _roots_of([[-0.5, 0], [0, 0.5]])
+    a("slip", close(swapped[2].real, -0.5) and close(swapped[3].real, 0.5), says="That is a *saddle*, with the eigenvalues ±½, and not a centre.")

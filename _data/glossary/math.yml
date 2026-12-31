@@ -1225,6 +1225,10 @@
 - term: "limit comparison"
   home: /math/series-and-approximation/tests-for-convergence/
   definition: "If the quotient of the terms of two positive series goes to a number above 0, then either both series converge or both diverge."
+- term: "limit cycle"
+  also: ["limit cycles"]
+  home: /math/differential-equations/the-phase-plane-and-stability/
+  definition: "A closed path to which the paths from inside and from outside come. The motion forgets its start and ends with one definite size and rhythm, like a heartbeat."
 - term: "limit laws"
   also: ["limit law"]
   home: /math/limits-and-continuity/computing-limits/
@@ -1316,6 +1320,10 @@
   also: ["LU factorisation"]
   home: /math/linear-algebra/solving-linear-systems/
   definition: "Writing a matrix as a lower triangular matrix times an upper one. L keeps the multipliers of the elimination, U is the staircase, and every new right side becomes cheap."
+- term: "Lyapunov function"
+  also: ["Lyapunov functions"]
+  home: /math/differential-equations/the-phase-plane-and-stability/
+  definition: "A height on the phase plane that falls along every path. If it has its lowest point at a fixed point, everything near comes to rest there, and no eigenvalues are needed. Often it is an energy."
 - term: "marginal distribution"
   also: ["marginal distributions"]
   home: /math/probability-and-statistics/several-random-variables/
@@ -1485,6 +1493,10 @@
   also: ["null spaces", "nullspace"]
   home: /math/linear-algebra/subspaces-basis-dimension-and-rank/
   definition: "The set of all inputs that a matrix turns into 0. It is what the matrix silently loses, and it is also called the kernel."
+- term: "nullcline"
+  also: ["nullclines"]
+  home: /math/differential-equations/the-phase-plane-and-stability/
+  definition: "The line on a phase plane where one of the two rates is zero. On it all arrows are level, or all are upright. Where the two kinds cross, there is a fixed point."
 - term: "numerator"
   also: ["numerators"]
   home: /math/algebra-refresher/fractions-ratios-percentages/
@@ -1615,6 +1627,10 @@
   also: ["phase differences"]
   home: /math/trigonometry/adding-waves/
   definition: "By which angle one wave is ahead of another."
+- term: "phase plane"
+  also: ["phase portrait"]
+  home: /math/differential-equations/the-phase-plane-and-stability/
+  definition: "The plane whose points are the states of a law with two numbers. The law puts an arrow at every point, and each state runs along the arrows. Time itself is not drawn."
 - term: "phasor"
   also: ["phasors"]
   home: /math/complex-numbers/rotating-arrows/
