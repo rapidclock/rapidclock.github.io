@@ -832,6 +832,39 @@
       url: /ai/neural-networks/sequence-to-sequence/
     - title: GANs
       url: /ai/neural-networks/gans/
+  - title: PyTorch
+    url: /ai/pytorch/
+    children:
+    - title: Tensors
+      url: /ai/pytorch/tensors/
+    - title: Gradients
+      url: /ai/pytorch/gradients/
+    - title: Building Models
+      url: /ai/pytorch/models/
+    - title: Feeding It Data
+      url: /ai/pytorch/data/
+    - title: Training
+      url: /ai/pytorch/training/
+    - title: CPU, NVIDIA GPU or Apple Silicon
+      url: /ai/pytorch/devices/
+    - title: Finding the Bug
+      url: /ai/pytorch/debugging/
+    - title: Networks for Tables and Images
+      url: /ai/pytorch/tables-and-images/
+    - title: Networks for Sequences
+      url: /ai/pytorch/sequences/
+    - title: Saving and Loading
+      url: /ai/pytorch/saving/
+    - title: Using Pretrained Models
+      url: /ai/pytorch/pretrained/
+    - title: Fine-Tuning
+      url: /ai/pytorch/fine-tuning/
+    - title: Making It Faster
+      url: /ai/pytorch/faster/
+    - title: Several GPUs
+      url: /ai/pytorch/several-gpus/
+    - title: Shipping a Model
+      url: /ai/pytorch/shipping/
   - title: Transformers
     url: /ai/transformers/
     children:
@@ -1192,6 +1225,8 @@
         url: /languages/frameworks/python/pandas/
       - title: NumPy and SciPy
         url: /languages/frameworks/python/numpy-scipy/
+      - title: PyTorch
+        url: /languages/frameworks/python/pytorch/
       - title: AsyncSSH
         url: /languages/frameworks/python/asyncssh/
     - title: Rust

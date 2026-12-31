@@ -9,6 +9,8 @@ pydantic
 pytest
 pyyaml
 requests
+safetensors
+scikit-learn
 scipy
 sqlalchemy
 sympy

@@ -10,6 +10,7 @@ next:
   - /ai/math/vectors/
   - /ai/math/derivatives/
   - /ai/math/probability/
+  - /ai/pytorch/tensors/
 papers:
   - harris-2020
 ---
