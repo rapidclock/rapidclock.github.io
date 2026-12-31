@@ -162,7 +162,7 @@ $$E[S^2] = \sum_i \delta_i^2$$
 
 (c) (8 + 2 + 2 + 8)/4 = **5**. The distance is √34 = **5.83**. *What kind of thing is it? A distance is a root, and a mean of roots is not the root of the mean.* First the squares, then the mean, and the root at the very end.
 
-(d) Only $$E[s_i s_j] = 0$$ was used, for two different days at a time. So **pairs are enough**. That is not a subtlety. There is a way to make a million signs from twenty coins so that any two are independent ([lesson 14.2](/math/probability-and-statistics/conditional-probability-and-bayes-rule/) has the smallest case, three events from two coins). For the scatter, in the next problem, one needs a little more.
+(d) Only $$E[s_i s_j] = 0$$ was used, for two different days at a time. So **pairs are enough**. That is not a subtlety. There is a way to make a million signs from twenty coins so that any two are independent: take every possible group of the coins, and for each group multiply its signs ([lesson 14.2](/math/probability-and-statistics/conditional-probability-and-bayes-rule/) has the smallest case, three events from two coins). For the scatter, in the next problem, one needs a little more.
 
 **Check.** With 0 in place of the 5 the sums are ±3, and the average of the squares is 9 ✓.
 
@@ -298,7 +298,7 @@ Now the paper. Begin with the numbers, before you look at any proof. A theorem t
 
 - (a) Show that n points of $$\mathbf{R}^d$$ can always be described by n − 1 numbers each, with all distances *exactly* right.
 - (b) What does the theorem say about 300 islands with ε = 0.1?
-- (c) From how many lists on is the theorem better than (a), if ε = 0.5? And for ε = 0.1? (The equation cannot be solved for n. Try.)
+- (c) From how many lists on does the theorem ask for no more numbers than (a), if ε = 0.5? And for ε = 0.1? (The equation cannot be solved for n. Try.)
 - (d) All 300 lists lie on one straight line. How many numbers per list are really needed? Does this contradict the theorem?
 
 <details class="check" markdown="1">
@@ -487,7 +487,7 @@ For n = 2 there is only one pair. It fails with a chance of at most ½.
 
 {% include figure.html name="jl-union" caption="Four bad events. Together they cover at most as much as the sum of their areas. If they overlap, it is less." %}
 
-(d) With another number a in place of 4 one side has the chance $$n^{-a/2}$$, and all together have at most $$n^{2-a/2}$$, nearly. For n = 1,000: a = 3.9 gives $$1{,}000^{0.05}$$ = **1.41**. A chance of at most 1.41, that is no information. a = 4.1 gives $$1{,}000^{-0.05}$$ = **0.71**. *The 4 is the smallest number for which the sum of all chances stays below 1.* Two comes from the pairs, because there are about n² of them, and another 2 from the root in the exponent k/2. That the map exists for a = 3.9 is not refuted. Only this proof does not see it.
+(d) With another number a in place of 4 one side has the chance $$n^{-a/2}$$, and all together have at most $$n^{2-a/2}$$, nearly. For n = 1,000: a = 3.9 gives $$1{,}000^{0.05}$$ = **1.41**. A chance of at most 1.41, that is no information. a = 4.1 gives $$1{,}000^{-0.05}$$ = **0.71**. *The 4 is the smallest number for which the sum of all bounds stays below 1 for every n.* Two comes from the pairs, because there are about n² of them, and another 2 from the root in the exponent k/2. That the map exists for a = 3.9 is not refuted. Only this proof does not see it.
 
 **Check.** For n = 300: 44,850 · 2/90,000 = 0.99667 = 1 − 1/300 ✓.
 
@@ -524,7 +524,7 @@ In the example 9,869 in place of 7,895, one try.
 
 $$\begin{aligned} \frac{k\,c(\epsilon)}{2} &\ge 2\ln n + \ln\frac1p \\[4pt] k &\ge \frac{4\ln n + 2\ln(1/p)}{c(\epsilon)} \end{aligned}$$
 
-In the example (36.84 + 9.21)/0.0046667 = 9,868.4, so **9,869**. A quarter more numbers in each short list, and in exchange one try in place of 46,050, and no comparison at all. *In an exponent, certainty is cheap.*
+In the example (36.84 + 9.21)/0.0046667 = 9,868.2, so **9,869**. A quarter more numbers in each short list, and in exchange one try in place of 46,050, and no comparison at all. *In an exponent, certainty is cheap.*
 
 Johnson and Lindenstrauss knew this in 1984. Their proof says that the projection works "with positive probability (which can be made arbitrarily close to one by adjusting k)". And Dimitris Achlioptas has it in his theorem of 2001 in the form 4 + 2β in place of 4.
 
@@ -806,7 +806,7 @@ And $$\beta^{k/2} = e^{(k/2)\ln\beta}$$. Multiply both. One has to take care of 
 
 (c) The truth 0.25, the first bound 0.75, the second exp(½ + ln ½) = **0.82**.
 
-(d) With β = 1 + x and ln(1 + x) ≈ x − x²/2 we have 1 − β + ln β ≈ −x²/2. Times k/2 it is −kx²/4. **At β = 1 the bound is 1.** That is as it must be. L is below its mean about half the time, and no proof can make an exception of it.
+(d) With β = 1 + x and ln(1 + x) ≈ x − x²/2 we have 1 − β + ln β ≈ −x²/2. Times k/2 it is −kx²/4. **At β = 1 the bound is 1.** That is as it must be. L is below its mean about half the time. That is no rare event, so no honest bound can call it rare.
 
 **Check.** A bell with the scatter √(2/k) has at the distance x the height $$e^{-x^2/(2\cdot 2/k)} = e^{-kx^2/4}$$ ✓. *The lemma is the bell of Problem 3, with a proof.*
 
@@ -888,13 +888,13 @@ So Pr[L ≤ x] = x: **L is uniform**. The mean is ½ = k/d, as it should be. Wit
 
 </details>
 
-**20.** *The whole paper in one line.* For large k the sum of k independent squares is nearly a bell. By Problem 14 the scatter of L is √(2/k) of its mean.
+**20.** *The whole paper in one line.* For large k the sum of k independent squares is nearly a bell. If d is much larger than k, then the sum of all d squares is almost exactly d, as in Problem 19 (b), and by Problem 14 the scatter of L is √(2/k) of its mean. (For a smaller d it is smaller, and for d = k it is 0.)
 
 - (a) A deviation by the share ε, how many standard deviations z is that?
 - (b) The tail of the bell behaves mostly like $$e^{-z^2/2}$$. Demand that this is 1/n², and solve for k. Compare with (2.1).
 - (c) 10,000 lists, ε = 0.1, k = 7,895. Beyond z the bell has the area $$e^{-z^2/2}/(z\sqrt{2\pi})$$, nearly. What is the chance that one pair is bad? What is the sum over all pairs? Compare with the guarantee of the paper.
 - (d) Where does the difference come from?
-- (e) From the exact chances one finds that with k = 6,610 already every second try succeeds, at the least. Is the paper careful or careless?
+- (e) With k = 6,610 the exact chances of all pairs add up to 0.69, and $$e^{-0.69}$$ = ½. So already about every second try should succeed. What has been assumed here? And is the paper careful or careless?
 
 <details class="check" markdown="1">
 <summary>Only the result</summary>
@@ -916,15 +916,19 @@ This is (2.1) without the cube, for 4/(ε²/2) = 8/ε². *A mean of k squares, i
 
 (c) z = 0.1 · √3,947.5 = 6.283. $$e^{-19.74}$$ = 2.68 · 10⁻⁹, divided by 6.283 · 2.507 = 15.7, both sides together: **3.4 · 10⁻¹⁰**. Times 49,995,000 pairs: **0.017**. So one try succeeds with **98 per cent**. The paper guarantees 1/n, one in ten thousand. (With the exact distribution of the sum of squares, which leans a little to the right, the sum is 0.030, so 97 per cent.)
 
-(d) Two amounts of caution. For the upper side the cube was subtracted, so k is larger than 8 ln n/ε² = 7,368. That gives the factor $$e^{19.74 - 18.42}$$ = 3.7. And the lid lies above the tail by the factor z√(2π) = 15.7. Together 59, and 2/n² = 2 · 10⁻⁸ is 59 times 3.4 · 10⁻¹⁰.
+(d) From two places. The lid lies above the tail by the factor z√(2π) = 15.7. And for the upper side the cube was subtracted, so k is larger than 8 ln n/ε² = 7,368. That gives the factor $$e^{19.74 - 18.42}$$ = 3.7. Together 59, and 2/n² = 2 · 10⁻⁸ is 59 times 3.4 · 10⁻¹⁰.
 
-(e) **Both.** In the chance the paper is off by a factor of ten thousand. But the k that comes out, 7,895, is only a fifth larger than 6,610. *Whatever stands in front of an exponential is cheap, what stands in the exponent is expensive.* So the authors could afford to throw away factors in front, and that made the proof short. And whoever reads "with probability at least 1/n" and prepares for ten thousand tries has taken a guarantee for a forecast.
+*But only the lid is caution.* Without the cube the inequality for the logarithm is false (Problem 9 (b)). The sum of squares leans to the right, so on the upper side the truth is worse than the bell, and the cube pays for that. With the exact chances it is 5.6 · 10⁻¹⁰ above and 0.4 · 10⁻¹⁰ below. Together that is 33 times less than 2/n²: about 18 for the lid, and almost 2 because the proof reckons the lower side as high as the upper one.
 
-For ε = 0.5 the cube costs more. With 300 lists the theorem asks for 274, and 181 are enough for every second try (Problem 21).
+(e) The ½ treats the pairs as independent, so it is an estimate and no guarantee. For certain one has only 1 − 0.69 = 31 per cent. (The next problem shows that the truth lies even a little above the estimate.)
+
+Careful or careless? **Both.** In the chance the paper is off by a factor of ten thousand. But the k that comes out, 7,895, is only a fifth larger than 6,610. *Whatever stands in front of an exponential is cheap, what stands in the exponent is expensive.* So the authors could afford to throw away factors in front, and that made the proof short. And whoever reads "with probability at least 1/n" and prepares for ten thousand tries has taken a guarantee for a forecast.
+
+With few lists and a large ε the k is further off, because ln n is small there and the factors in front weigh more. With 300 lists and ε = 0.5 the theorem asks for 274, and 181 are enough for every second try (Problem 21).
 
 **Check.** Back from z to k: 2z²/ε² = 2 · 39.48/0.01 = 7,896 ✓.
 
-**Answer:** (a) ε√(k/2). (b) 8 ln n/ε². (c) 3.4 · 10⁻¹⁰, 0.017; 98 per cent against 0.01. (d) From the cube and from the lid. (e) Careful in the chance, much less so in k.
+**Answer:** (a) ε√(k/2). (b) 8 ln n/ε². (c) 3.4 · 10⁻¹⁰, 0.017; 98 per cent against 0.01. (d) From the lid, which is caution, and from the cube, which is needed. (e) Careful in the chance, much less so in k.
 
 </details>
 
@@ -1049,7 +1053,7 @@ Two cases from other places. Nobody says what they have to do with the paper.
 
 (b) 179,700/8ʳ ≤ 0.01 needs 8ʳ ≥ 17,970,000. 8⁸ = 16,777,216 is just too small, so **r = 9**.
 
-(c) A hundred times as many pairs need 8ˣ = 100, x = 2.2. So **two or three rings more**.
+(c) A hundred times as many pairs need 8ˣ = 100, x = 2.2. So **two or three rings more**. For our gulls it is two: the 9 of (b) had something to spare, and 11 are enough.
 
 (d) Two gulls are too similar if they differ in 0, 1 or 2 places:
 
@@ -1107,7 +1111,7 @@ Times 179,700 this gives 0.058 for r = 11 and 0.0087 for **r = 12**. Twelve ring
 
 Ours:
 
-"The paper proves that n points can be mapped into k ≥ 4 ln n/(ε²/2 − ε³/3) dimensions so that all squared distances stay right within the share ε. We have closed every step: the two inequalities for the logarithm, the mean of $$e^{sX^2}$$, the best t and its place in the permitted range, and the sum over all pairs. The proof needs no independence of the pairs. The statement is empty as long as k is not below n − 1, for ε = 0.5 up to 269 points, for ε = 0.1 up to 7,667. The first bound in part (b) of the lemma is false for kβ > d and can even be negative; the true chance is 0 there, and the theorem is not affected. The guaranteed success of 1/n is very cautious: for 10,000 points and ε = 0.1 it is 97 per cent. The k itself is a fifth larger than this method needs for ε = 0.1, and half as large again for ε = 0.5. For points with much in common, for instance on a line, far fewer numbers are enough. In an experiment with 300 points and k = 274 all pairs were good in 99.4 per cent of the tries. Open for us: whether another map could do with fewer numbers."
+"The paper proves that n points can be mapped into k ≥ 4 ln n/(ε²/2 − ε³/3) dimensions so that all squared distances stay right within the share ε. We have closed every step: the two inequalities for the logarithm, the mean of $$e^{sX^2}$$, the best t and its place in the permitted range, and the sum over all pairs. The proof needs no independence of the pairs. The statement is empty as long as k is larger than n − 1, for ε = 0.5 up to 269 points, for ε = 0.1 up to 7,667. The first bound in part (b) of the lemma has no meaning for kβ > d, and for some numbers it is even negative; the true chance is 0 there, and the theorem is not affected. The guaranteed success of 1/n is very cautious: for 10,000 points and ε = 0.1 it is 97 per cent. The k itself is a fifth larger than this method needs for ε = 0.1, and half as large again for ε = 0.5. For points with much in common, for instance on a line, far fewer numbers are enough. In an experiment with 300 points and k = 274 all pairs were good in 99.4 per cent of the tries. Open for us: whether another map could do with fewer numbers."
 
 The slips: on page 61 "is not distorted" must be "is distorted". From [12] on the numbers in the text are two higher than in the list. The map of Indyk and Motwani needs the factor 1/√k, with 1/√d the stretch is missing.
 
@@ -1223,7 +1227,7 @@ Lemma 2.2 with k = 20, d = 100:
   2.0    0.0010        0.0103         0.0465
 ```
 
-The counted chances stay below both bounds, and they are about four to ten times smaller. The two bounds are close to each other, for 100 is already much more than 20.
+The counted chances stay below both bounds, and they are about four to ten times smaller than the first one. Near β = 1 the two bounds are close to each other. At β = 2 they are not: there the second is more than four times the first. The step $$1 + x \le e^x$$ of Problem 17 is cheap only while x is small, and here x = (1 − β)k/(d − k) is −¼.
 
 **Your turn.** Repeat the comparison at the end of Problem 21 on a small scale. Take 40 lists, once with a single 1 in different places, once on a straight line. Throw a map with k numbers and look whether *all* pairs stay within ε = 0.5. For which k does it succeed about half the time?
 

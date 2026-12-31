@@ -1,6 +1,6 @@
 ---
 title: "A Derivation Reproduced Together: Einstein 1905"
-description: "The fat in a drop of milk trembles, and it never stops. In May 1905 Albert Einstein, an expert at the patent office in Bern, publishes twelve pages from which it follows how far a ball must stagger in a minute, and that whoever measures it has counted the atoms. You rebuild the paper from the first line to the last: a pressure that nobody can measure, two streams that cancel, a crowd that moves with coins, and a root. You close three gaps that the paper calls easy, find a sign that is wrong and does no harm, and discover where a wrong number in the example comes from. Then you take the tables of Jean Perrin, find one entry that was worked out for the wrong liquid, and count the atoms yourself."
+description: "The fat in a drop of milk trembles, and it never stops. In May 1905 Albert Einstein, an expert at the patent office in Bern, sends off twelve pages from which it follows how far a ball must stagger in a minute, and that whoever measures it has counted the atoms. You rebuild the paper from the first line to the last: a pressure that nobody can measure, two streams that cancel, a crowd that moves with coins, and a root. You close three gaps that the paper calls easy, find a sign that is wrong and does no harm, and discover where a wrong number in the example comes from. Then you take the tables of Jean Perrin, find one entry that was worked out for the wrong liquid, and count the atoms yourself."
 kind: practice
 level: Beginner
 time: 12 h
@@ -129,7 +129,7 @@ R and N are given by nature. T, P and t are chosen by whoever makes the experime
 
 (c) RT/N is an energy, g cm²/s², and kP is g/s. The quotient is cm²/s. Times t it is cm², and the root is **cm** ✓. *Whoever remembers only one thing about this formula should remember this: the friction turns an energy into an area per second.*
 
-(d) The author wants **N**. R has long been known, T, P and t are chosen, k is in the tables, and $$\lambda_x$$ is seen in the microscope. Everything else is in the hand, and the number of atoms in 18 grams of water comes out.
+(d) The author wants **N**. R has long been known, T, P and t are chosen, k is in the tables, and $$\lambda_x$$ is seen in the microscope. Everything else is in the hand, and the number of molecules in 18 grams of water comes out.
 
 **Check.** Double the size of the ball. The formula gives a smaller $$\lambda_x$$, by the factor 1/√2. A larger ball trembles less ✓. In thicker liquid it trembles less ✓.
 
@@ -171,7 +171,7 @@ $$\frac{RT}N = \frac{8.31 \cdot 10^7 \cdot 293}{6.02 \cdot 10^{23}} = 4.04 \cdot
 
 So p = $$10^9 \cdot 4.04 \cdot 10^{-14} = 4.04 \cdot 10^{-5}$$. That holds $$4.04 \cdot 10^{-5}/981 = 4.1 \cdot 10^{-8}$$ cm of water. *That is about the width of one molecule.*
 
-(b) A litre has 1,000 cm³, so $$z/V^*$$ is 0.001. p = $$0.001 \cdot 8.31 \cdot 10^7 \cdot 293 = 2.43 \cdot 10^7$$, and that is **24 atmospheres**. Sugar presses like water 240 metres deep, and the same law gives nothing for the balls. The only difference is the number.
+(b) A litre has 1,000 cm³, so $$z/V^*$$ is 0.001. p = $$0.001 \cdot 8.31 \cdot 10^7 \cdot 293 = 2.43 \cdot 10^7$$, and that is **24 atmospheres**. Sugar presses like water 240 metres deep, and the same law gives nothing for the balls. The only difference is the number. (342 grams in a litre is no longer thin. The true pressure is larger still, about 35 atmospheres. Problem 4 (d) says why.)
 
 (c) One millimetre of water presses with 98.1. So ν = $$98.1/(4.04 \cdot 10^{-14}) = 2.4 \cdot 10^{15}$$. One ball has the volume $$\tfrac\pi6 \cdot (10^{-4})^3 = 5.2 \cdot 10^{-13}$$ cm³. All together they would need 1,270 cm³, and there is only one. **It is impossible.**
 
@@ -191,7 +191,7 @@ And F is calculated by counting, with lg for the natural logarithm:
 
 $$F = -\frac{RT}N\,\lg B$$
 
-B is a huge integral over all states that the system can be in. "All states" means: each place that each atom could be in, with each speed. The author says about it that "an exact calculation of F could hardly be thought of". And then comes the best trick of the section.
+B is a huge integral over all states that the system can be in. "All states" means: each place that each atom could be in, with each speed. A state counts for less, the more energy it needs. (Without this weight the integral over all speeds would be infinite.) The author says about it that "an exact calculation of F could hardly be thought of". And then comes the best trick of the section.
 
 **4.** "We only need to know, however, how F depends on the size of the volume $$V^*$$."
 
@@ -239,7 +239,11 @@ How quickly do balls spread through a liquid? § 3 answers with the finest trick
 
 > Let suspended particles be distributed irregularly in a liquid. We want to examine their state of dynamic equilibrium under the assumption that a force K acts on the single particles, which depends on the place but not on the time.
 
-You may think of the weight. The balls are a little heavier than the liquid and want to sink, and still they do not all lie at the bottom. The column of liquid has the cross-section 1 and reaches from x = 0 to x = l. The balls are at rest on the whole when a small shift would not lower the free energy, exactly as a ball in a bowl is at rest where a small shift does not lower its height. In the paper it reads
+You may think of the weight. The balls are a little heavier than the liquid and want to sink, and still they do not all lie at the bottom. The column of liquid has the cross-section 1 and reaches from x = 0 to x = l. The balls are at rest on the whole when a small shift would not lower the free energy, exactly as a ball in a bowl is at rest where a small shift does not lower its height.
+
+The free energy has two parts, F = E − TS. E is the energy that the balls have because of the force K, as a lifted weight has energy. S is the **entropy**. (You met the word in lesson 16.2.) Here you need only one thing about it: −TS is the part of F that comes from counting places. In Problem 4 no force acted, so E did not depend on $$V^*$$, and the term with $$n\,\lg V^*$$ was all −TS. So $$S = \tfrac RN\,n\,\lg V^*$$, plus something that does not depend on $$V^*$$. And a δ in front of a letter means: its small change when the balls are shifted a little.
+
+In the paper it reads
 
 $$\delta F = \delta E - T\,\delta S = 0$$
 
@@ -390,7 +394,7 @@ Up to here the balls were a crowd, and D said how the crowd spreads. § 4 looks 
 >
 > We introduce a time interval τ into the consideration, which is to be very small against the observable time intervals, but nevertheless so large that the motions which a particle performs in two successive time intervals τ are to be regarded as events independent of each other.
 
-In the time τ each ball is shifted by some Δ, one to the left, one to the right, one far, one little. φ(Δ) says how frequent each Δ is. So the integral of φ over all Δ is 1. And left is as frequent as right: φ(Δ) = φ(−Δ). Now let f(x, t) be the number of balls per centimetre at the place x at the time t. Then the text says:
+In the time τ each ball is shifted by some Δ, one to the left, one to the right, one far, one little. φ(Δ) says how frequent each Δ is. So the integral of φ over all Δ is 1. And left is as frequent as right: φ(Δ) = φ(−Δ). The paper asks for one more thing: φ is different from 0 only for very small Δ. Now let f(x, t) be the number of balls per centimetre at the place x at the time t. Then the text says:
 
 > From the definition of the function φ(Δ) the number of particles results easily that are between two planes perpendicular to the X-axis with the abscissas x and x + dx at the time t + τ. One obtains:
 
@@ -453,7 +457,7 @@ $$(1)\qquad \frac{\partial f}{\partial t} = D\,\frac{\partial^2 f}{\partial x^2}
 
 $$\begin{aligned} f + \tau f_t = {} & f \int\varphi\,d\Delta + f_x \int \Delta\,\varphi\,d\Delta \\[4pt] & {} + f_{xx} \int \frac{\Delta^2}2\,\varphi\,d\Delta + \dots \end{aligned}$$
 
-The first integral is 1, for each ball must land somewhere. So f stands on both sides and goes. The second is **0**, because to each Δ there is an equally frequent −Δ. The third stays. *What survives is the first thing that symmetry cannot kill.*
+The first integral is 1, for each ball must land somewhere. So f stands on both sides and goes. The second is **0**, because to each Δ there is an equally frequent −Δ. The third stays. What comes after it is dropped. That is allowed because only very small Δ occur, and then Δ⁴ is much smaller still than Δ². (Part (d) says how much.) *What survives is the first thing that symmetry cannot kill.*
 
 (b) Divide by τ. Then
 
@@ -473,7 +477,7 @@ $$\frac{\delta^4/24 \cdot 3/\sigma^4}{\delta^2/2 \cdot 1/\sigma^2} = \frac{\delt
 
 After n = t/τ throws it is 1/(4n). It is smaller than 1 per cent **after 25 throws**. (On the left side a term of the same kind was dropped.) This is what "τ very small against the observable times" means with numbers. The condition is easy to fulfil.
 
-**Check.** After 100 throws the chance of being at 0 again is 0.07959. The bell says 1/√(50π) = 0.07979. They differ by a quarter of a per cent, which is 1/(4 · 100) ✓.
+**Check.** After 100 throws the chance of being at 0 again is 0.07959. The bell says 1/√(50π) = 0.07979. They differ by a quarter of a per cent, and 1/(4 · 100) is as much ✓. (That it is *exactly* the same is luck. In the bell the small errors of all hundred steps have come together, those of the left side too. What the check shows is the size.)
 
 **Answer:** (a) 1, 0, and half the mean square. (b) Half the mean square of a step over τ; δ²/(2τ). (c) Through ∂ν/∂t = −∂q/∂x. (d) 1/(4n); after 25 throws.
 
@@ -613,7 +617,7 @@ Now a question that had led everybody astray for years. *How fast is such a ball
 
 (a) $$\lambda_x/t$$ = 0.8/√t. For a minute 6.2/60 = **0.10 µm/s**, for a second **0.8**, for the film 0.16 µm in 0.04 s, **4 µm/s**.
 
-(b) Ten times as much, **40 µm/s**. Perrin writes that this speed "varies absurdly in magnitude and direction without in the least tending toward a limit when the time of observation is decreased". And he adds that one cannot help recalling "those continuous functions which do not allow of derivation". You know them from Stage 8 and Stage 9: they were invented as monsters. In a drop of milk every ball draws one.
+(b) Ten times as much, **40 µm/s**. Perrin writes that this speed "varies absurdly in magnitude and direction without in the least tending toward a limit when the time of observation is decreased". And he adds that one cannot help recalling "those continuous functions which do not allow of derivation". He means curves without a jump that have a corner at *every* place, so that nowhere there is a derivative in the sense of Stage 9. They were invented as monsters. In a drop of milk every ball seems to draw one. (It only seems so. Part (d) shows where the wildness ends.)
 
 (c) u = √(RT/(Nm)) = $$\sqrt{4.02 \cdot 10^{-14}/(5.2 \cdot 10^{-13})}$$ = **0.28 cm/s**, or 2,800 µm/s. That is 700 times as fast as in the film. Energy goes with the square. So in the film the ball would have half a million times too little energy. (Perrin gives 100,000 for the measurements of his time.) It looked as if the kinetic theory was completely wrong. *A correct theory seemed to be refuted by careful measurements of the wrong quantity.*
 
@@ -621,7 +625,7 @@ Now a question that had led everybody astray for years. *How fast is such a ball
 
 $$\tau_0 = \frac m{6\pi kP} = \frac{5.2 \cdot 10^{-13}}{1.27 \cdot 10^{-5}} = 4 \cdot 10^{-8} \text{ s}$$
 
-**After a tenth of a millionth of a second the ball has forgotten where it was going.** So there is a great deal of room for τ. Take a hundred-thousandth of a second. That is 240 memories long, and one second has 100,000 of them. The assumption of § 4 is safe. This closes the point that we had left open.
+**After a tenth of a millionth of a second the ball has forgotten where it was going.** So there is a great deal of room for τ. Take a hundred-thousandth of a second. That is 240 memories long, and one second has 100,000 of them. The assumption of § 4 is safe. This closes the point that we had left open. (And it answers (b): the measured speed grows until somebody looks about ten million times a second. Then a look is as short as the memory, and one finds the 0.28 cm/s of (c). In 1905 nobody could look so often.)
 
 (e) **The mean square of the displacement, divided by the time.** It is 2D, and for every t that is longer than the memory it is the same. This is the real discovery of the paper: not only a number, but *which quantity has one*.
 
@@ -665,7 +669,7 @@ Perrin calls the mean square of these *plane* distances e². He found e = 7.84 �
 - (b) Calculate the shares of the rings 1, 4 and 9, and the share outside of all rings. Compare with the column P.
 - (c) Add up the column P. How can one see without any calculation that something is not right there?
 - (d) Does the *found* column agree with the true law? How large may the differences be?
-- (e) The mean *distance* d follows from the law too: d = e · √π/2. (You find it with the integral of $$e^{-r^2/e^2}$$ from lesson 13.13.) Perrin writes that d is "very nearly equal to" 8/9 of e, and: "I found d/e equal to .886 instead of .894 required by the theory." What do you say?
+- (e) The mean *distance* d follows from the law too: d = e · √π/2. (You find it with the integral of $$e^{-r^2/e^2}$$ from lesson 13.13.) Perrin writes that d is "very nearly equal to" 8/9 of e, and, about another series with 360 displacements: "I found d/e equal to .886 instead of .894 required by the theory." What do you say?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -685,7 +689,7 @@ And e², the mean of x² + y², is **2λ²**. This gives $$e^{-r^2/e^2}$$.
 | 9 | 0.012 | 0.014 |
 | outside | 0.006 | 0 |
 
-(c) The column adds up to exactly **1.000**. But the bell never ends. Some displacements must lie outside the ninth ring, on average 3 of 500, and in Perrin's own picture at least one dot does lie out there. So a column of nine rings that adds up to 1 cannot be the law. Somebody has probably rounded it until the sum was right. The largest difference is in the fourth ring, 105 instead of 101.
+(c) The column adds up to exactly **1.000**. But the bell never ends. Some displacements must lie outside the ninth ring, on average 3 of 500, and in Perrin's own picture at least one dot does lie out there. So a column of nine rings that adds up to 1 cannot be the law. How it was made we do not know. Rounding alone cannot explain it: the fourth ring has 105 instead of 101, and the fifth 75 instead of 79. (Add up the column *found* as well. It gives 501, for 500 displacements of which at least one lies outside. So there is a small slip in the counting too.)
 
 (d) The law gives, for 500 displacements:
 
@@ -701,9 +705,9 @@ And e², the mean of x² + y², is **2λ²**. This gives $$e^{-r^2/e^2}$$.
 | 8 | 14 | 17 |
 | 9 | 6 | 9 |
 
-A count scatters by about its own root: 30 by 5 or 6, 100 by 10. All differences but the last are smaller than that, and 9 instead of 6 is nothing special either. **The balls obey the law. The column "calculated" does so a little less.**
+A count scatters by about its own root: 30 by 5 or 6, 100 by 10. All differences but the last are smaller than that, and 9 instead of 6 is nothing special either. **The balls obey the law, as well as 500 balls can.** The column "calculated" has no such excuse. A count may scatter by its root. A calculated number should hit the law exactly, and this column misses it by up to 4.
 
-(e) √π/2 = 0.8862. **The theory demands .886**, and .894 would be the measured number. The two seem to be exchanged. (8/9 = 0.889 is only an approximation, and not a very good one.) For 360 displacements d/e scatters by about 0.007, so .894 is a good measurement.
+(e) √π/2 = 0.8862. **The theory demands .886**, and .894 would be the measured number. The two seem to be exchanged. (8/9 = 0.889 is only an approximation, and not a very good one.) For 360 displacements d/e scatters by about 0.007, so .894 is a good measurement. (The program at the end of the page finds the scatter 0.3/√n for d²/e², as a share. For d/e it is half of that, 0.8 per cent of 0.886.)
 
 **Check.** The mean of r² with this law: the integral of the share beyond r, times 2r, is $$\int_0^\infty 2r\,e^{-r^2/e^2}\,dr = e^2$$ ✓.
 
@@ -730,7 +734,7 @@ Perrin has $$6.88 \cdot 10^{23}$$ for this series. **You have counted the atoms*
 
 (b) 180 grams are 10 gram-molecules, so $$6.9 \cdot 10^{24}$$ molecules. One weighs $$18/(6.9 \cdot 10^{23}) = 2.6 \cdot 10^{-23}$$ grams. One gram of water takes up 1 cm³, so each has $$2.6 \cdot 10^{-23}$$ cm³, a cube with an edge of **$$3 \cdot 10^{-8}$$ cm**.
 
-(c) P and k stand in the formula as they are, e² has the power 2. The errors know nothing of each other, so their squares add (lesson 14.5): √(3² + 3² + 4²) = √34, about **6 per cent**. Compared with today's 6.02 the result is 14 per cent too large. So one of the errors must have been larger than we have assumed here. We come back to this in Problem 18.
+(c) P and k stand in the formula as they are, e² has the power 2. The errors know nothing of each other, so their squares add (lesson 14.5): √(3² + 3² + 4²) = √34, about **6 per cent**. Compared with today's 6.02 the result is 14 per cent too large. That is more than twice the usual error. So probably one of the errors was larger than we have assumed here. We come back to this in Problem 18.
 
 **Check.** The size of the sugar molecule in Problem 7 was $$3.4 \cdot 10^{-8}$$ cm for the radius. Sugar is heavier than water by a factor 19 (342 to 18), so it should be about 2.7 times as wide. $$3 \cdot 10^{-8} \cdot 2.7 = 8 \cdot 10^{-8}$$ cm wide, and the radius gives 7. Two ways, one size ✓.
 
@@ -781,9 +785,9 @@ d is the mean plane distance. About ξ² the text says that one must "measure th
 | 90 | 1□8 | 128.4 | 140 | 139.4 |
 | 120 | 144 | 147.1 | 195 | 195.0 |
 
-(b) **A 2.** It is 128.
+(b) **A 2.** It is 128. (Careful: who fills in the digit with the law may not use this line as a witness *for* the law in (c). But there is a second way. In the first line N · ξ²/t is 66 · 50.2/30 = 110. If it is the same here, ξ² is 110 · 90/78 = 127. So it is the 2 without the law too, and the line may stay among the witnesses.)
 
-(c) Seven of eight pairs agree to within 1 per cent. Chance would leave 2 to 4 per cent between them. *Numbers can also fit too well.* So ξ² was probably calculated from d by the law, or d from ξ², and not both of them measured. In the words of lesson 20.4: **one is a child of the other.** That is not bad for N, because the law has been tested elsewhere. But then the two columns together are no evidence for the law. The text says something else, and this is only our conclusion from the numbers. (The last pair of the first series does not fit. 144 is perhaps a slip of the pen for 147.) You can check the "2 to 4 per cent" with the program at the end.
+(c) Seven of eight pairs agree to within 1 per cent. Chance would leave 2 to 4 per cent between them. *Numbers can also fit too well.* So ξ² was probably calculated from d by the law, or d from ξ², and not both of them measured. In the words of lesson 20.4: **one is a child of the other.** That is not bad for N, because the law has been tested elsewhere. But then the two columns together are no evidence for the law. The text says something else, and this is only our conclusion from the numbers. (The last pair of the first series does not fit. 144 is perhaps a slip of the pen for 147. The N of this line speaks for it, a little: in (d) it gives 107 with 144, but 109 with 147, and the other lines have 110 to 112.) You can check the "2 to 4 per cent" with the program at the end.
 
 (d) N · ξ²/t, line by line:
 
@@ -824,7 +828,7 @@ The whole column "found" adds up to 221, and "calculated" to 223.
 
 - (a) Let the footnote run over all x from −∞ to ∞. How many of 221 displacements does it place? What is wrong with it?
 - (b) Was the table calculated with the wrong formula? Decide it with one number.
-- (c) With the right formula and X = 6.2 µm one finds 47.8, 44.3, 38.2, 30.5 and 22.6. Which entry of "calculated" does not follow the row?
+- (c) Perrin does not name his X. The printed column fits best with X = 6.2 µm. With this and the right formula one finds 47.8, 44.3, 38.2, 30.5 and 22.6. Which entry of "calculated" does not follow the row?
 - (d) 35 were found where 23 were expected. Is the law broken there?
 
 <details class="check" markdown="1">
@@ -835,6 +839,8 @@ The whole column "found" adds up to 221, and "calculated" to 223.
 (b) No. The column adds up to 223 and not to about 156. **The table was made with the right formula, and only the footnote is wrong.** This is the usual case: people calculate correctly and then copy the formula wrongly. The other case exists too, so one has to look.
 
 (c) **40**, where 38 is expected. A bell falls slowly at first and then faster, until its steepest place at x = X. The right row has the steps 3.5, 6.1, 7.7, 7.9. The printed one has 5, 3, 10, 7. A bell does not do this. It is a small slip in the third entry.
+
+*And did the 6.2 make you wonder?* By Problem 16 the first series has ξ² = 50.2, so X should be √50.2 = 7.1. Then the column would begin with 42 and 40 and not with 48 and 43. Also, 50 balls make 4 · 50 = 200 displacements of 30 seconds in two minutes, and here there are 221. So the two tables do not quite belong together. **We do not know why.** For the shape of the bell it does not matter, because the shape is the same for every X.
 
 (d) 23 scatters by about √23 = 4.8. The difference is 12, so 2.5 times as much. For one band chosen in advance this happens about once in 80 times. But there are ten bands, and you have chosen the worst one *after* looking. One in eight tables will have such a band. **It is no reason to doubt the law**, and a reason to look at the second series: there are 16 where 21 were expected.
 
@@ -876,7 +882,7 @@ And now the table that ended the dispute. Seven kinds of balls:
 
 (c) 68.8 − 60.2 = 8.6, and the scatter is 1.8. That is **almost five times** the scatter. For the mean of all it is N/√4,100 = 1.1, so the distance is **eight times** the scatter. This is not chance.
 
-(d) The table proves the *form* of the law: how the motion depends on time, radius and viscosity. It proves that there is one N behind it. It does **not** prove that this N is 68.9 ± 1.1. Something was wrong in the same direction in all series, by 14 per cent. More displacements do not help against this. R and T are well known. If e were too small, N would be too large. But errors in marking make e too *large*, as Perrin himself remarks. The radius and the viscosity remain. Suppose the balls were 14 per cent larger than Perrin believed. Then this table would fit. But in lesson 16.6 he had counted the atoms with the same balls in another way, and found 70.5. There the *weight* of the ball goes in, and with it P³. With balls that are 14 per cent larger that N would fall to 70.5/1.14³ = 48, far too low. So the radius alone cannot be the reason. A few per cent from it and a few from the viscosity would do. **We do not know.** *But two ways that need the same measurement can be played off against each other.*
+(d) The table supports the *form* of the law: how the motion depends on the radius and on the viscosity, and that the *mass* does not matter. The mass does not stand in the formula at all, and 15,000 times as much of it changes nothing. (The time is not in this table. You tested it in Problem 16.) And one and the same N stands behind all seven series. It does **not** prove that this N is 68.9 ± 1.1. Something was wrong in the same direction in all series, by 14 per cent. More displacements do not help against this. R and T are well known. If e were too small, N would be too large. But errors in marking make e too *large*, as Perrin himself remarks. The radius and the viscosity remain. Suppose the balls were 14 per cent larger than Perrin believed. Then this table would fit. But in lesson 16.6 he had counted the atoms with the same balls in another way, and found 70.5. There the *weight* of the ball goes in, and with it P³. With balls that are 14 per cent larger that N would fall to 70.5/1.14³ = 48, far too low. So the radius alone cannot be the reason. Two errors together would do. With balls that are 5.4 per cent larger the N of the other way becomes $$70.5/1.054^3 = 60.2$$. For our table the viscosity must then be 8.6 per cent larger, since 1.054 · 1.086 = 1.14. But for series VII Perrin had put the glass and the lens into a bath of water, just to know the temperature and with it the viscosity. So this is not easy to believe either. **We do not know.** *But two ways that need the same measurement can be played off against each other.*
 
 **Check.** The weighted mean: (80 · 100 + 69.5 · 900 + 55 · 400 + 72.5 · 1,000 + 78 · 100 + 64 · 100 + 68.8 · 1,500)/4,100 = 282,450/4,100 = 68.9 ✓.
 
@@ -904,7 +910,7 @@ Now Henni wants to measure N as well, and films the drop of milk through the tub
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-**Recognise it.** One formula, four values of t. If the four results drift in one direction, it is not chance but something that the formula does not contain.
+**Recognise it.** One formula, four values of t. If the four results drift in one direction, chance is possible (each of them scatters by about 7 per cent), but look first for something that the formula does not contain.
 
 (a) RT/(3πkP) = $$2.435 \cdot 10^{10}/(5.65 \cdot 10^{-6}) = 4.31 \cdot 10^{15}$$. Then N = t/λ² times this number, with λ² in cm²:
 
@@ -932,7 +938,7 @@ Now Henni wants to measure N as well, and films the drop of milk through the tub
 
 - (a) Along one direction the mean square of n displacements has the usual relative error √(2/n), and with two directions √(1/n). Where does the 2 come from? How many displacements do they need for 5 per cent?
 - (b) The error of marking, 2ε² = 0.157 µm², should make up less than 2 per cent of 2Dt = 0.703 t. How long must t be at least?
-- (c) The water in the drop is never quite at rest, because the lamp warms one side. All balls drift together with 0.025 µm per second. What does this add to the mean square? How long may t be at most if this, too, should stay below 2 per cent?
+- (c) The water in the drop is never quite at rest, because the lamp warms one side. All balls drift together along x with 0.025 µm per second. What does this add to the mean square along x? How long may t be at most if this, too, should stay below 2 per cent?
 - (d) On another day the drift is 0.05 µm per second. What now?
 - (e) They choose t = 15 s, and there are always 20 balls in the picture. How long does the film have to be?
 - (f) The radius is known to ±0.05 µm and the temperature to ±1 degree, which changes k by 2.4 per cent. Which error is the largest? What does Mirko gain with 4,000 displacements?
@@ -948,11 +954,11 @@ Now Henni wants to measure N as well, and films the drop of milk through the tub
 
 (c) A drift v moves each ball by vt, and that adds (vt)². It grows with t², while 2Dt grows only with t. For each long wait the drift wins. v² t²/(0.703 t) < 0.02 gives t < 0.02 · 0.703/0.025² = **22 seconds**. So between 11 and 22 seconds there is a window.
 
-(d) Twice the drift, a quarter of the time: at most 5.6 seconds. That is below the 11 of (b). **The window is closed.** No choice of t helps. But the drift is the *same* for all balls, and the trembling is not. So: calculate the mean shift of all balls in the picture and subtract it from each. *What all have in common is not Brownian movement.* (Or put a lid on the drop and wait until the lamp has warmed everything evenly.)
+(d) Twice the drift, a quarter of the time: at most 5.6 seconds. That is below the 11 of (b). **The window is closed.** No choice of t helps. But the drift is the *same* for all balls, and the trembling is not. So: calculate the mean shift of all balls in the picture and subtract it from each. (But then divide the sum of the squares by one less than the number of balls, with 20 balls by 19. Their mean shift also contains a twentieth of their own trembling, and you have taken that away too. Without this N comes out 5 per cent too large. It is the n − 1 of lesson 14.11.) *What all have in common is not Brownian movement.* (Or put a lid on the drop and wait until the lamp has warmed everything evenly.)
 
 (e) 400 displacements are 20 per ball, each 15 seconds long: 300 seconds, **5 minutes**.
 
-(f) The radius: 0.05/0.60 = **8.3 per cent**, and N goes with 1/P. The viscosity 2.4 per cent, the counting 5 per cent. Together √(69 + 6 + 25) = 10 per cent. With 4,000 displacements the 5 becomes 1.6, and together it is 8.8. **Ten times the work for one per cent.** Mirko should measure the radius better. This was Perrin's difficulty too, with 1,500 displacements: he was sure about the wrong part.
+(f) The radius: 0.05/0.60 = **8.3 per cent**, and N goes with 1/P. The viscosity 2.4 per cent, the counting 5 per cent. Together √(69 + 6 + 25) = 10 per cent. With 4,000 displacements the 5 becomes 1.6, and together it is 8.8. **Ten times the work for one per cent.** Mirko should measure the radius better. This was Perrin's difficulty too: with 1,500 displacements the counting was good to 3 per cent, and the result was 14 per cent off.
 
 **Check.** At t = 15 s: the marks make 0.157/10.5 = 1.5 per cent and the drift 0.14/10.5 = 1.3 per cent. Both are below 2 ✓.
 
@@ -1011,6 +1017,7 @@ $$\lambda_x^2 = 2Dt = \frac{RT}N\,\frac t{3\pi kP}$$
 | no memory after the time τ | 8, 13 |
 | left as frequent as right | 8, 9 |
 | τ very small against t | 9 |
+| in the time τ only small steps | 9 |
 
 | Open | Where |
 | --- | --- |
@@ -1045,7 +1052,7 @@ The equation went on. It is used wherever something staggers that forgets its st
 - **Take away what does not matter with a derivative.** The enormous J vanished because it did not depend on V.
 - **Bring in a force to get rid of it.** And then ask what the result rests on without it.
 - **Look for a second way.** The third way to $$\lambda_x$$ is one line long and shows which assumption does the work.
-- **Ask which quantity has a value.** The speed of the balls had none, and years were lost over it.
+- **Ask which quantity has a value.** "Way divided by time" had none, because it depended on how often one looked, and years were lost over it.
 - **Check what goes in, not only what comes out.** The 0.8 was calculated correctly, from the viscosity of colder water.
 - **Let the numbers of a table test each other.** Without a single constant of nature you found the line that had been calculated for the wrong liquid.
 - **More data do not help against an error that all data share.**
@@ -1173,8 +1180,10 @@ for n in (200, 100, 50):
     near[n] = sum(abs(g) < 0.01 for g in gaps) / len(gaps)
     print(f"{n:4d}{100 * usual:14.1f} %{near[n]:19.2f}")
 
-chance = near[200] ** 2 * near[100] ** 2 * near[50] ** 3
-print(f"seven pairs: once in {1 / chance:,.0f} tables")
+pairs = [near[n] for n in (200, 100, 50, 50)] * 2
+every = math.prod(pairs)
+chance = every + sum(every / p * (1 - p) for p in pairs)
+print(f"seven or eight of the eight: once in {1 / chance:,.0f} tables")
 ```
 
 It prints, below the lines from above:
@@ -1184,9 +1193,9 @@ It prints, below the lines from above:
  200           2.2 %               0.35
  100           3.1 %               0.26
   50           4.2 %               0.17
-seven pairs: once in 23,583 tables
+seven or eight of the eight: once in 4,631 tables
 ```
 
-The usual difference is 0.3/√n, so 2 per cent for 200 displacements and 4 for 50. *One* pair that agrees to within 1 per cent is nothing special: it happens in 35, 26 or 17 of 100 cases. But *seven* such pairs in one table of eight would be a rare guest, about once in 24,000 tables. (We have taken 200 displacements for 30 seconds, 100 for 60 and 50 for the longer times. They are not quite independent, so the number is only rough.) The two columns were not measured separately.
+The usual difference is 0.3/√n, so 2 per cent for 200 displacements and 4 for 50. *One* pair that agrees to within 1 per cent is nothing special: it happens in 35, 26 or 17 of 100 cases. But *seven* such pairs in one table of eight would be a rare guest, about once in 5,000 tables. (The program counts every table in which at least seven of the eight agree, no matter which. Whoever counts only *those* seven that did agree gets once in 24,000. That is choosing after looking, as in Problem 17.) (We have taken 200 displacements for 30 seconds, 100 for 60 and 50 for the longer times. They are not quite independent, so the number is only rough.) The two columns were not measured separately.
 
 </details>

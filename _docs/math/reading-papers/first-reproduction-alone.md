@@ -247,7 +247,7 @@ Every sign is right, so nobody changes anything. **The L is at rest.** For the T
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) Lit are d, h, i. In the first group: a sees one friend and no foe, +2, and lights. h sees nobody, 0, and stays lit. f sees h, −2, and stays dark. In the second group: g sees two friends, +4, and lights. d and i each see one friend, +2, and stay. b, c, e see two foes, −4, and stay dark. So **everybody who is right stays right, and everybody who is wrong becomes right**, at the first look. The order does not matter.
+(a) Lit are d, h, i. In the first group: a sees one friend and no foe, +2, and lights. h sees nobody, 0, and stays lit. f sees h, −2, and stays dark. In the second group: g sees two friends, +4, and lights. d and i each see one friend, +2, and stay. b, c, e see two foes, −4, and stay dark. So **everybody who is right stays right, and everybody who is wrong becomes right**, at the first look. And whoever has lit up in the meantime only helps: the new light is a friend for its own side and a foe for the other side, so it pushes every sum further in the right direction. That is why the order does not matter.
 
 (b) From the L: g, i, e are different, so **3**. From the T: b, c, d are different, also **3**. In the first group everything is right. In the second one d is lit on one side and e on the other. d sees no friends and one foe, −2. e also −2. g, i, b, c see one friend and one foe, 0, and stay dark.
 
@@ -514,7 +514,7 @@ $$z = \frac{N/2}\sigma = \sqrt{\frac N{2(n-1)}}$$
 | 10 | 21.2 | 2.36 | 0.0092 |
 | 15 | 26.5 | 1.89 | 0.029 |
 
-For n = 10 the table gives 0.0107 − 0.57 · 0.0025 = 0.0093 between 2.3 and 2.4. A machine gives **0.00921** for z = 2.3570 and **0.00914** for z = 2.36. So the author has rounded z to 2.36 and looked it up. *You have reproduced 0.0091, and you even know how it was made.*
+For n = 10 the table gives 0.0107 − 0.57 · 0.0025 = 0.0093 between 2.3 and 2.4. A machine gives **0.00921** for z = 2.3570 and **0.00914** for z = 2.36. So the author has probably rounded z to 2.36 and looked it up. *You have reproduced 0.0091, and you even have a good guess how it was made.*
 
 (c) First: no error at 100 places has the chance $$(1-P)^{100}$$, **if the 100 lanterns are independent of each other**. Second: $$(1-P)^{100} \approx e^{-100P}$$ for small P (lesson 11.5). The numbers are 0.396 and 0.398, so the second step is harmless. The first has not been justified with a single word.
 
@@ -593,13 +593,13 @@ We have laid a ruler on an enlarged print. These are the heights of the bars, in
 
 (b) With 40.9 mm for 1, the height 21.2 mm means 0.52, and that fits to 0.5. (The labels stand a little too high everywhere.) But 11.2 mm is **0.27** and not 0.2. The label is in the wrong place. It should stand 3 mm lower. *Who reads the small bars with this label gets all of them too small.* The sum of the bars is the better ruler.
 
-(c) 100 times the shares for n = 10: 63.6, 8.6, 3.9, 2.0, 1.0, 1.2, 3.4, 5.1, 6.1, 5.1. These are whole numbers, as well as one can measure: 64, 9, 4, 2, 1, 1, 3, 5, 6, 5, and they add up to **100**. So it was ten hills with ten pictures each. For n = 15 with 45: 10.9, 1.8, 3.3, 1.8, 1.0, 0.9, 4.2, 11.0, 8.2, 1.9, so 11, 2, 3, 2, 1, 1, 4, 11, 8, 2, together **45**. That is three hills with fifteen pictures. The paper does not mention these numbers anywhere. We have measured them.
+(c) 100 times the shares for n = 10: 63.6, 8.6, 3.9, 2.0, 1.0, 1.2, 3.4, 5.1, 6.1, 5.1. These are whole numbers, as well as one can measure: 64, 9, 4, 2, 1, 1, 3, 5, 6, 5, and they add up to **100**. So it was probably ten hills with ten pictures each. (Only probably. One picture is a step of 0.4 mm here, and 110 or 140 pictures fit the ruler just as well. The *shares* are the same in each case.) For n = 15 one picture is a step of 1.7 mm, and the case is clear. With 45: 10.9, 1.8, 3.3, 1.8, 1.0, 0.9, 4.2, 11.0, 8.2, 1.9, so 11, 2, 3, 2, 1, 1, 4, 11, 8, 2, together **45**. That is three hills with fifteen pictures. The paper does not mention these numbers anywhere. We have measured them, and the 100 goes into the notebook with a question mark.
 
 (d) Whoever has no wrong command at the first look, has none later, because nothing changes. And whoever has one leaves the picture, loses energy, and *can never come back* (Problem 5). So "no error at the end" and "no error at the first look" are the same event.
 
 If the 100 pictures were independent and the chance 0.40, the scatter would be $$\sqrt{0.4 \cdot 0.6/100} = 0.049$$. The 64 lies almost five of these above. Ten pictures on the same cards are not quite independent, which makes the scatter larger. In our repetition ten hills scatter by 0.07. Even so it would be 3.4 of them. **This is hardly bad luck.** We have repeated the experiment with 60,000 pictures, and the result was **0.605**. *So the paper's experiment is right, and the paper's formula is not.*
 
-(e) Less than 5 errors: 11 + 2 + 3 + 2 = 18 of 45, so **0.40**. "About half" is a friendly reading, but with 45 pictures 0.40 has an error of chance of at least 0.07. From Problem 9 one would expect 2.9 wrong lanterns, and then less than 5 would be the rule: with the Poisson law 83 per cent. In truth more than half of the pictures end 20, 30 or 40 lanterns away. **The first wrong lanterns pull others along.** The formula knows only the first look. In our repetition with n = 15 there are 2.9 wrong commands at the start. After one round 6 lanterns are wrong, after two rounds 13, after three 18, and at the end 28.
+(e) Less than 5 errors: 11 + 2 + 3 + 2 = 18 of 45, so **0.40**. "About half" is a friendly reading, but with 45 pictures 0.40 has an error of chance of at least 0.07. From Problem 9 one would expect 2.9 wrong lanterns, and then less than 5 would be the rule: with the Poisson law 83 per cent. In truth 25 of the 45, more than half, end ten or more lanterns away, and most of these 20 or 30. **The first wrong lanterns pull others along.** The formula knows only the first look. In our repetition with n = 15 there are 2.9 wrong commands at the start. After one round 6 lanterns are wrong, after two rounds 13, after three 18, and at the end 28.
 
 **Check.** Add up your own whole numbers for n = 10: 64 + 9 + 4 + 2 + 1 = 80 with few errors, 1 + 3 + 5 + 6 + 5 = 20 with ten or more ✓.
 
@@ -632,7 +632,7 @@ For n = 10 everything fits. For n = 15 the last line does not: 2 of 45 pictures 
 
 Calculate P and $$e^{-100P}$$ for each heap, and take the mean of the three. What do you get instead of 0.40?
 
-- (d) Why must the mean of the three be larger than the value for the mean σ of 21.2? Which lesson says so?
+- (d) Take the mean of your three values of 100P and put it into $$e^{-x}$$. Why must the mean of the three chances be larger than that? Which lesson says so? Does the same reason also prove that it must be larger than 0.40?
 - (e) Explain it to Ragna without a formula, with a dough that has on average one raisin in each roll.
 
 <details class="check" markdown="1">
@@ -668,7 +668,9 @@ On average over all pictures $$m_s^2$$ is N/2, and then this is the σ of the pa
 
 So half of the way from 0.40 to 0.60 is explained by this alone. The other half comes in Problem 12.
 
-(d) The chance of no error, as a function of the number of wrong lanterns that one expects, is $$e^{-x}$$, a curve bent upwards. The mean of the values on such a curve is larger than the value at the mean. **Jensen's inequality, lesson 9.10.** Whenever a chance of "no error" is calculated from a mean rate while the rate itself varies, the true chance is *larger*.
+(d) The three values of 100P are 0.06, 0.71 and 2.86. Their mean is 1.21, and $$e^{-1.21} = 0.30$$. The chance of no error, as a function of the number of wrong lanterns that one expects, is $$e^{-x}$$, a curve bent upwards. The mean of the values on such a curve is larger than the value at the mean: 0.50 against 0.30. **Jensen's inequality, lesson 9.10.** Whenever a chance of "no error" is calculated from a mean *number of errors* while this number itself varies, the true chance is *larger*.
+
+For the 0.40 this reason is not enough. It was calculated from a mean σ, and that is something else. P grows faster and faster with σ, so the stormy heap lifts the mean number of errors from 0.92 to 1.21. This pushes the chance of none down, the lumps push it up, and here the lumps win. *That is no law.* With n = 5 the three heaps have the σ 8.4, 13.0 and 18.9, and the same calculation gives 0.89, less than the 0.98 at the mean σ.
 
 (e) If the raisins are stirred in well, each roll gets one on average, some two or three, and 37 of 100 none. If the raisins stick together in lumps, some rolls get five, and *more* rolls get none. The number of raisins is the same. **Errors that come in lumps spare more pictures, and hit the others harder.** On a calm hill nearly everything is remembered, on a stormy one nearly nothing.
 
@@ -754,7 +756,9 @@ This is no estimate. It is a proof for one hill. In our 100,000 pictures the con
 
 z hardly changes, from 2.36 to 2.25 and 2.24, since it depends only on n/N. But the number of lanterns grows, and with it the number of errors. **For a large hill no picture is without error.** (The lumps of Problem 11 do not save it: with many overlaps all pictures have nearly the same own σ.)
 
-(b) "Nearly": only a small *share* of the lanterns is wrong, for instance about 1 per cent. In this sense the sentence can be true for all large N. In the sense "exactly recallable", as the paper says for n = 5, it cannot. **The same word had two meanings, and with N = 100 one could not see the difference.**
+(b) "Nearly": only a small *share* of the lanterns is wrong, for instance about 1 per cent. In the sense "exactly recallable", as the paper says for n = 5, the sentence cannot be true for all large N. **The same word had two meanings, and with N = 100 one could not see the difference.**
+
+And is it true in the sense "nearly"? The table cannot tell you, because it knows only the first look, and wrong lanterns pull others along (Problem 10). So we have let hills with 1,000 people come to rest, with the rule of this part. With 60 pictures on the cards, 94 per cent of them end with less than 5 per cent of the lanterns wrong. With 100 pictures it is only 9 per cent of them. And with 150 pictures, so n = 0.15 N, it was *not a single one* of the 2,000 that we tried. **With this rule 0.15 N does not hold for large hills in the sense "nearly" either.** The border lies lower, and the end of the page says where.
 
 (c) From z = √(N/(2(n − 1))) follows n = 1 + N/(2z²). For 1,000: 1 + 1,000/19.3 = **53**, that is 5.3 per cent. For 10,000: 1 + 10,000/28 = **358**, 3.6 per cent. For 100 it was 10 per cent. *The hill remembers more and more pictures, but each person contributes less and less.*
 
@@ -766,7 +770,7 @@ z hardly changes, from 2.36 to 2.25 and 2.24, since it depends only on n/N. But 
 
 </details>
 
-*Write in the notebook:* "0.15 N holds for 'nearly', not for 'exactly'. Always ask what 'remembered' means."
+*Write in the notebook:* "0.15 N for all large N: not 'exactly', and with this rule not 'nearly' either. Always ask what 'remembered' means, and whether it means the first look or the end."
 
 ## Part 5: Turning the screws
 
@@ -825,7 +829,7 @@ Each card needs **one more number: half the sum of all its entries.** That is th
 - (a) One picture s' has contributed ±1 to an entry, and the other n − 1 together a random number R with mean 0 and variance n − 1. How likely is it that the sign of the entry agrees with the contribution of s'? Treat R as a bell curve and assume that n is large.
 - (b) Calculate signal, noise and their ratio for the clipped cards. Do you find $$\sqrt{2/\pi}$$?
 - (c) "Experimentally, for N = 100, n = 9, the level of errors was similar to that for the ordinary algorithm at n = 12." What does the formula say?
-- (d) An entry could be any number from −9 to 9, and now it is only a sign. Why does so little get lost?
+- (d) With nine pictures an entry could be any odd number from −9 to 9, and now it is only a sign. Why does so little get lost?
 
 <details class="check" markdown="1">
 <summary>First hint</summary>
@@ -934,7 +938,7 @@ and **P = 0.0106**.
 
 (d) For n = 15: z = 2.132, P = 0.0165, h = 0.121, together 1,318 bits. For n = 20: z = 1.830, P = 0.0336, h = 0.212, together 1,576 bits. **It keeps rising.** So at the first look there is no maximum at 13.
 
-But the first look is not the end. We have let the hills come to rest and counted the bits of each picture: 863 for n = 9, 997 for 11, **1,012 for 13, 1,048 for 15** and 937 for 17. *There is the maximum, flat and at the right place.* From about 13 on the avalanches cost more than the additional pictures bring. So "modeling" is confirmed. Which "analysis" shows a maximum at 13, the paper does not say, and we have not found one that does with our tools. This belongs into the column "open".
+But the first look is not the end. We have let the hills come to rest and counted the bits of each picture: 863 for n = 9, 997 for 11, **1,012 for 13, 1,048 for 15** and 937 for 17. *There is the maximum, flat, somewhere between 13 and 15.* Beyond 15 the avalanches cost more than the additional pictures bring. (We have taken only odd n. With an even n an entry can be 0, and the paper does not say which sign it gets then.) So "modeling" is confirmed. Which "analysis" shows a maximum at 13, the paper does not say, and we have not found one that does with our tools. This belongs into the column "open".
 
 **Check.** At P = ½ a lantern tells nothing: h = 1 ✓. At P = 0 it tells one bit ✓.
 
@@ -944,7 +948,7 @@ But the first look is not the end. We have let the hills come to rest and counte
 
 ## Part 6: Where does a start end?
 
-**18.** Now nobody puts a picture on the hill. The paper takes N = 30 people and n = 5 pictures and lets a coin light the lanterns. "Therefore, the matrices had 10 nominal stable states. Approximately 85% of the trials ended in assigned memories, and 10% ended in stable states of no obvious meaning." Then it changes known pictures a little: "For distance ≤ 5, the nearest state was reached more than 90% of the time. Beyond that distance, the probability fell off smoothly, dropping to a level of 0.2 (2 times random chance) for a distance of 12."
+**18.** Now nobody puts a picture on the hill. The paper takes N = 30 people and n = 5 pictures and lets a coin light the lanterns. "Therefore, the matrices had 10 nominal stable states. Approximately 85% of the trials ended in assigned memories, and 10% ended in stable states of no obvious meaning." The missing 5% "landed in stable states very near assigned memories". Then it changes known pictures a little: "For distance ≤ 5, the nearest state was reached more than 90% of the time. Beyond that distance, the probability fell off smoothly, dropping to a level of 0.2 (2 times random chance) for a distance of 12."
 
 - (a) Why 10 and not 5? What is "random chance"?
 - (b) How many of the $$2^{30}$$ states have at most distance 5 from a given picture? What share of all states is that for ten pictures?
@@ -971,7 +975,7 @@ Of the $$2^{30} = 1{,}073{,}741{,}824$$ states, ten such balls are **0.16 per ce
 
 (c) A typical random start is **about 11 lanterns away** from the nearest picture. At this distance the nearest one attracts it only with a chance of 0.2 to 0.3. The 85 per cent mean *any* of the ten. So there is no contradiction: from far away one mostly does end in one of the pictures, but it is hardly foreseeable in which.
 
-(d) That it can be right for *one* hill or a few, and is **not typical**. The paper says "the matrices", so there were several, but not how many. As with Figure 2, the number of trials is missing. A trial here is a *hill*, not a start. A thousand starts on the same hill are one hill. *Our reproduction: not confirmed. On average it is much less.*
+(d) That it can be right for *one* hill or a few, and is **not typical**. The paper says "the matrices", so there were several, but not how many. As with Figure 2, the number of trials is missing. A trial here is a *hill*, not a start. A thousand starts on the same hill are one hill. *Our reproduction: not confirmed. On average it is much less.* Have we only counted more strictly? No. With the rule of Problem 14 another 18 per cent stopped at most 3 lanterns beside one of the ten. That makes 76 or 77 together, and in the paper 85 and 5 make 90.
 
 **Check.** 1 + 30 + 435 + 4,060 + 27,405 + 142,506 = 174,437 ✓.
 
@@ -1003,7 +1007,7 @@ Of the $$2^{30} = 1{,}073{,}741{,}824$$ states, ten such balls are **0.16 per ce
 
 $$\sum_j T_{ij}(1 - V_j) = \sum_j T_{ij} - H_i$$
 
-One would need the sign of $$-H_i$$. But the sum of the whole card stands in the way. If it is large, the sign can stay the same. **The statement is true only if the sum of the card is small.** (With the thresholds of Problem 14 (c) exactly this sum is removed.)
+One would need the sign of $$-H_i$$. But the sum of the whole card stands in the way. If it is large, the sign can stay the same. **The statement is certain only while the sum of the card is smaller in size than $$H_i$$.** (With the thresholds of Problem 14 (c) exactly this sum is removed.)
 
 (c) The signs of person 5 are −, −, − in the three pictures. The entries on the card are minus the sum of the signs of the others: for person 1 −(−1 + 1 + 1) = −1, for 2, 3 and 4 also −1, for person 6 −3. In the first picture 2, 4 and 6 are lit, and person 5 sees −1 − 1 − 3 = −5: dark, right. The others see −1, 4, −1, 4 and 2 (persons 1, 2, 3, 4, 6), all with the right sign. **At rest.** In the negative 1, 3 and 5 are lit, and person 5 sees −1 − 1 = −2 and **covers the light**, although the negative wants it lit.
 
@@ -1174,7 +1178,7 @@ Look at your own list. Which of them did you need most often? *That is the one y
 
 ## What became of the paper
 
-Such a hill is called a **Hopfield network** today. The paper brought physicists and brain researchers to the same table. The hill is the same thing as a magnet whose small needles pull at each other, some to the same side and some to the opposite one. For such magnets there were methods, and three years later Daniel Amit, Hanoch Gutfreund and Haim Sompolinsky applied them. Their result, for the rule with signs and very many people: up to 0.138 N random pictures, each comes back with very few wrong lanterns. Just above that number everything collapses at once. So the avalanche that you have seen with 15 pictures is no accident, and the 0.15 of the paper, found with a hundred lanterns, was close.
+Such a hill is called a **Hopfield network** today. The paper brought physicists and brain researchers to the same table. The hill is the same thing as a magnet whose small needles pull at each other, some to the same side and some to the opposite one. For such magnets there were methods, and three years later Daniel Amit, Hanoch Gutfreund and Haim Sompolinsky applied them. Their result, for the rule with signs and very many people: up to 0.138 N random pictures, each comes back with very few wrong lanterns. Just above that number everything collapses at once. So the avalanche that you have seen with 15 pictures is no accident. And the 0.15 of the paper? For the rule with signs it was close. But Figure 2 was made with the rule with 0 and 1, and by the factor 2 of Problem 14 the border of that rule is only about half as high, near 0.07 N. A hundred lanterns were too few to show it.
 
 In 1987 Robert McEliece, Edward Posner, Eugene Rodemich and Santosh Venkatesh asked for pictures without a *single* error, and got the N/(2 ln N) of Problem 13. Both results are right. They answer different questions, because "remembered" has two meanings.
 

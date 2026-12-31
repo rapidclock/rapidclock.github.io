@@ -1,6 +1,6 @@
 ---
 title: "A Third Reproduction Alone: Bell 1964"
-description: "Two people in two tents are asked for pictures they cannot see each other choose, and their answers agree in a way that no agreement made beforehand can produce. You prove that with a pencil. In 1964 John Bell proves with the same thought that nature does it too. This time you have nothing but the paper: no hints, no results to compare with, and slips in the print that nobody announces. At the end you write the report, and then you get a shelf of further papers, each with a number to hit."
+description: "Two people in two tents are asked for pictures they cannot see each other choose, and their answers agree in a way that no agreement made beforehand can produce. You prove that with a pencil. In 1964 John Bell proves with the same thought that, if quantum theory is right, nature does it too. This time you have nothing but the paper: no hints, no results to compare with, and slips in the print that nobody announces. At the end you write the report, and then you get a shelf of further papers, each with a number to hit."
 kind: practice
 level: Beginner
 time: 12 h
@@ -35,7 +35,7 @@ How can anybody know that, from two columns of yes and no?
 
 - John S. Bell, "On the Einstein Podolsky Rosen paradox", *Physics*, volume 1, number 3, 1964, pages 195 to 200.
 
-Five pages of text and one with references. It stood in the first volume of a new journal that was given up again in 1968. Bell was on leave from the research centre CERN and wrote it as a visitor in the United States. The paper answers a question that many people held to be a matter of taste. When a measurement on a particle gives a result by chance, *was the result settled before, and we just did not know it?* Bell shows that one can do more than argue about it. A calculation that fits on half a page, together with an experiment, can rule out that the results are settled beforehand *and* that the two places leave each other alone.
+Five pages of text and one with references. It stood in the first volume of a new journal that was given up again in 1968. Bell was on leave from the research centre CERN and wrote it as a visitor in the United States. The paper answers a question that many people held to be a matter of taste. When a measurement on a particle gives a result by chance, *was the result settled before, and we just did not know it?* Bell shows that one can do more than argue about it. A calculation that fits on half a page, together with an experiment, can rule out that two things are true *together*: that the results are settled beforehand, and that the two places leave each other alone. At least one of them must go, and the calculation does not say which.
 
 The proof needs almost nothing: numbers that are +1 or −1, averages, and arrows of length 1. Hence it is the right paper for the end of this stage.
 
@@ -45,7 +45,7 @@ Two lessons ago you had hints. In the last one you had the results. Now you have
 
 1. **First the paper, then the page.** Each part begins with the lines it is about. Close their gaps alone, in your notebook, *before you read the problems*. The page prints all the lines that count, so it also works without a copy of the paper.
 2. **The problems are the questions of a colleague who has listened to you.** They do not lead you through the proof. They test whether you own it.
-3. **There is one folded box, and it is for afterwards.** Open it when a whole part is done, not after each problem. If your answer differs from ours, find out which of the two is wrong. *It may be ours. You are now somebody who can decide that.*
+3. **Each problem has only one folded box, and it is for afterwards.** Open the boxes of a part when the whole part is done, not after each problem. If your answer differs from ours, find out which of the two is wrong. *It may be ours. You are now somebody who can decide that.*
 4. **The print has slips.** We have found five in the formulas and the words around them, and one sentence that has been torn apart. They are not announced. Keep a list.
 
 The notebook has its four columns: *claimed, assumed, checked, open.* On the first page stand the seven questions from the lesson on Hopfield, for you to ask.
@@ -119,11 +119,11 @@ The formula (2) with its λ is called a theory with **hidden variables**: there 
 
 (a) Espen and Hedda have the same card, drawn anew for each round. Espen reads the answer from it. Birger shouts which picture Espen has: fresh for the boat, hot for the moon, jam for the plum. Hedda now knows Espen's picture, and from the card also Espen's answer. If Hedda has the same picture, Hedda says the same. If not, Hedda tosses two coins, says the same as Espen when both show heads, and otherwise the opposite. That gives **1/4**.
 
-(b) Yes. For each round they also agree on a *special* picture. Birger has one cry for "Espen has the special picture" and one for "Espen has another one". After the first cry Hedda knows the picture and says the opposite for both others: never the same. After the second cry two pictures are possible for Espen, and the card has different answers for them. If Hedda has one of these two, Hedda reads from the card, and that is different from Espen's answer whenever Espen has the other one. If Hedda has the special picture, any answer agrees with one of the two. Of the six pairs one agrees: **1/6**. (With two cries it cannot be less, because two of Espen's pictures must share a cry.) For 1/4 they use an ordinary card in every second round, because (1/6 + 1/3)/2 = 1/4.
+(b) Yes. For each round they also agree on a *special* picture. Birger has one cry for "Espen has the special picture" and one for "Espen has another one". After the first cry Hedda knows the picture and says the opposite for both others: never the same. After the second cry two pictures are possible for Espen, and the card has different answers for them. If Hedda has one of these two, Hedda reads from the card, and that is different from Espen's answer whenever Espen has the other one. If Hedda has the special picture, any answer agrees with one of the two. Of the six pairs one agrees: **1/6**. (With two cries it cannot be less. Two of Espen's pictures must share a cry, say boat and moon. If the card has the same answer for them, Hedda must give it to both, and then boat and moon agree. If it has different answers, whatever Hedda says to the plum agrees with one of them.) For 1/4 they use an ordinary card in every second round, because (1/6 + 1/3)/2 = 1/4.
 
 (c) No. If the card is drawn by a coin, half of Hedda's answers are *yes*, with and without waffles. **Only when both columns lie side by side does one see it.** Keep this in mind for Problem 10.
 
-(d) 83/240 = 0.346, at or above 1/3 as with honest cards, and 0.25 would have meant 60. "Without the cry the wonder is gone. *The numbers have not proved that Birger does it. They have proved that something does, and the afternoon has shown where to look.*"
+(d) 83/240 = 0.346, a little above 1/3, as with honest cards. The share of Saturday, 0.25, would have meant 60, with a scatter of √(240 · ¼ · ¾) = 6.7. So 83 lies 3.4 times the scatter above it, and that is hardly chance. "Without the cry the wonder is gone. *The numbers have not proved that Birger does it. They have proved that something does, and the afternoon has shown where to look.*"
 
 **Check.** In (a) the share for all rounds is 1/3 · 1 + 2/3 · 1/4 = 1/2. Over the whole day the two tents seem to have nothing to do with each other ✓. On Saturday it was 450 of 900.
 
@@ -167,7 +167,7 @@ For θ = 0 this is 0: with parallel magnets the results are *always opposite*. F
 
 (e) Three directions in a plane, each 120° from the next, are the boat, the moon and the plum. And in one of the tents *yes* and *no* are exchanged. Then "always opposite" becomes "always the same", and 3/4 equal becomes **1/4**. This is Saturday, exactly.
 
-(f) **The claim of the paper.** With (2) there is a card λ for each pair, and for these three directions the share is at least 1/3 (in the fair's counting). By (3) it is 1/4. So (2) cannot equal (3). *What is still missing is a proof that also works when nothing is exact.* No real device gives 300 out of 300, and no real magnet stands at exactly 120°. Then the first step of Problem 1 is gone, and with it everything else. Part 4 is about this.
+(f) **The claim of the paper.** With (2) there is a card λ for each pair, and for these three directions the share is at least 1/3 (in the fair's counting). By (3) it is 1/4. So (2) cannot equal (3). *What is still missing is a proof that also works when nothing is exact.* No real device gives 300 out of 300, and no real magnet stands at exactly 120°. Then the first step of Problem 1, "it is the same card", is no longer exactly true, and one has to show how much of the conclusion is left. Part 4 is about this.
 
 **Check.** For θ = 180° (3) gives +1 and s = 1. If the second magnet is turned upside down, "up" is called "down", and opposite results become equal ✓.
 
@@ -296,7 +296,7 @@ The border λ · a = 0 is a great circle whose plane is tilted by θ. The shadow
 
 $$\frac\pi2 - \frac\pi2\cos\theta$$
 
-Its share is (1 − cos θ)/2, and so the mean is 1 − (1 − cos θ) = **cos θ**. No rotation, and (7) is there at once.
+Its share is (1 − cos θ)/2, and so the mean is 1 − (1 − cos θ) = **cos θ**. No rotation, and (7) is there at once. (That was for θ below 90°. Above 90° the half ellipse lies on the other side of the middle, and the piece with −1 is the half disc *plus* half an ellipse with the half axis −cos θ. It is the same formula, because now cos θ is negative.)
 
 (e) It is finished. *Somebody who says "impossible" is refuted by one example.* Here are even two. Bell says of such proofs that they "have been examined elsewhere [4] and found wanting". And one learns from this how careful one has to be with one's own proof of impossibility.
 
@@ -391,7 +391,7 @@ Between these sentences stands another one.
 - (a) Derive (11). You need the mean of (λ · a)(λ · b) over the sphere, and there is a way without an integral.
 - (b) Which of the properties (8) does (11) have?
 - (c) Can (11) be written in the form (2), with A and B that are only ±1?
-- (d) The last sentence contains "probably". Put numbers to it. Choose for each comparison an angle that suits it. How many pairs do you need?
+- (d) The last sentence contains "probably". Put numbers to it. Choose for each comparison an angle that suits it. Suppose that (3) is right. How many pairs do you need until the other formula could survive only about once in a thousand times? (For a mean, take a difference of three times its error.)
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -408,7 +408,7 @@ The mean of $$\lambda_1\lambda_2$$ is 0, by symmetry. The means of $$\lambda_1^2
 
 (d) For (11) set both magnets **parallel**. By (3) equal results never occur, by (11) in a third of the pairs. *One single equal pair refutes (3).* If there is none among 17 pairs, (11) is finished, because $$(2/3)^{17}$$ is 0.001.
 
-For (10) that does not work, since it is right there. At 45° the values are −0.7071 and −0.5, and they differ by 0.2071. The mean of n products has the error $$\sqrt{(1 - 0.5)/n}$$. For three times the error:
+For (10) that does not work, since it is right there. At 45° the values are −0.7071 and −0.5, and they differ by 0.2071. Each product is ±1, so its square is always 1, and its variance is 1 minus the square of its mean: 1 − 0.7071² = 0.5. So the mean of n products has the error $$\sqrt{0.5/n}$$. For three times the error:
 
 $$3\sqrt{\frac{0.5}n} = 0.2071, \qquad n = 105$$
 
@@ -487,7 +487,7 @@ The bracket is 0 or 2, never negative. So P ≥ −1. And a mean of numbers that
 
 (b) No. The proof uses (13) only for **the two directions b and c**, and two sets of probability zero together have the probability zero. *One has to look how often a sentence with "for every direction" is really used.* If all directions were needed at the same time, the hole would be real.
 
-(c) P = 0.01 − 0.99 = **−0.98**. In 1 of 100 pairs A(b) and −B(b) differ, and there the product is wrong by 2. So (14) is wrong by at most **0.02**. *From −1 to −0.98 is a small step for a device, and for the proof it is the end.* From here on it says "assuming this".
+(c) P = 0.01 − 0.99 = **−0.98**. In 1 of 100 pairs A(b) and −B(b) differ, and there the product is wrong by 2. So (14) is wrong by at most **0.02**. *From −1 to −0.98 is a small step for a device, and yet (13) is now false.* A proof that begins with "assuming this" says nothing about such a device. But the damage can be counted, and 0.02 is little against the gap that you will find in Problem 12 (d). So the proof can be mended. Problem 18 does it.
 
 **Check.** (a) for the fair: there "the same" stands in place of "opposite", and (13) is the sentence "it is the same card" from Problem 1 (a) ✓.
 
@@ -512,18 +512,18 @@ The bracket is 0 or 2, never negative. So P ≥ −1. And a mean of numbers that
 - (a) Repair the first sentence.
 - (b) Where exactly is "using (1)" used, and how many times on the way to (15)?
 - (c) For a single card λ compare $$\lvert A_a A_b - A_a A_c\rvert$$ with $$1 - A_b A_c$$. Go through all cards. What do you notice, and where does the ≥ in (15) come from?
-- (d) Put the three directions of the fair into (15), each 120° from the next, with the values of (3). What comes out? Now turn one of the three arrows round.
+- (d) Put the three directions of the fair into (15), each 120° from the next, with the values of (3). What comes out? Now turn one of the three arrows round. Try it with each of the three.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
 (a) Two sentences have run into each other. It should read, for instance: "Let c be another unit vector. It follows that …". As printed it claims that c *follows* from something.
 
-(b) **Twice.** First, $$A_a A_c = A_a A_b\,(A_b A_c)$$ because $$A_b^2 = 1$$. This is how the common factor is pulled out. Second, $$\lvert A_a A_b\rvert = 1$$, so that it disappears when absolute values are taken. *If A could also lie between −1 and 1, the first step would be lost.* Part 4 has to do with this.
+(b) **Three times.** First, $$A_a A_c = A_a A_b\,(A_b A_c)$$ because $$A_b^2 = 1$$. This is how the common factor is pulled out. Second, $$\lvert A_a A_b\rvert = 1$$, so that it disappears when absolute values are taken. Third, and easy to overlook: $$A_b A_c$$ is never above 1, so the absolute value of $$A_b A_c - 1$$ is $$1 - A_b A_c$$. *If A could also lie between −1 and 1, the first step would be lost.* Part 4 has to do with this.
 
-(c) If $$A_b = A_c$$, both sides are 0. If $$A_b \ne A_c$$, both are 2. **For each card they are equal.** So the ≥ comes only from the average: the amount of a mean is at most the mean of the amounts. *(15) is an equation for every card, and only the mixture of cards loses something.*
+(c) If $$A_b = A_c$$, both sides are 0. If $$A_b \ne A_c$$, both are 2. **For each card they are equal.** So the ≥ comes only from the average: the absolute value of a mean is at most the mean of the absolute values. (Numbers with different signs partly cancel in a mean.) *(15) is an equation for every card, and only the mixture of cards loses something.*
 
-(d) P is +½ for all three pairs. (15) says 1 + ½ ≥ 0, which is true. *Nothing happens.* But if b is turned round, a and b are 60° apart, b and c too, and a and c still 120°:
+(d) P is +½ for all three pairs. (15) says 1 + ½ ≥ 0, which is true. *Nothing happens.* If a is turned round, a is 60° away from b and from c, and (15) says 1 + ½ ≥ 0. Again nothing. But if b is turned round (c does the same), a and b are 60° apart, b and c too, and a and c still 120°:
 
 $$1 - \tfrac12 \ge \left\lvert -\tfrac12 - \tfrac12\right\rvert$$
 
@@ -531,7 +531,7 @@ That is ½ ≥ 1, and it is **false**. The three lines are the same as in the fa
 
 **Check.** For (10) at the same angles P is −⅓, −⅓ and +⅓: 1 − ⅓ ≥ ⅔ ✓. It holds as an equation. The arrow as a card goes exactly up to the limit.
 
-**Answer:** (a) "Let c be another unit vector." (b) Twice: $$A_b^2 = 1$$ and $$\lvert A_aA_b\rvert = 1$$. (c) Equal for each card; the ≥ comes from averaging. (d) Kept; with one arrow turned, ½ ≥ 1, false.
+**Answer:** (a) "Let c be another unit vector." (b) Three times: $$A_b^2 = 1$$, $$\lvert A_aA_b\rvert = 1$$ and $$A_bA_c \le 1$$. (c) Equal for each card; the ≥ comes from averaging. (d) Kept; with b or c turned, ½ ≥ 1, false.
 
 </details>
 
@@ -562,7 +562,7 @@ This is the union bound of [lesson 14.1](/math/probability-and-statistics/outcom
 
 (d) sin²(0.5°) = 0.0000762 and sin²(5°) = 0.00760. That is **a hundred times as much, and ten times were allowed**.
 
-(e) For instance: "What is written on a card can change in ten small steps by at most ten times as much as in one, but in the experiment it changes by a hundred times as much."
+(e) For instance: "What is written on a card can change in ten small steps by at most ten times as much as in one, but quantum theory asks for a hundred times as much."
 
 **Check.** For the arrow as a card D = θ/π, and 10° gives exactly ten times 1°. A great circle is crossed only once ✓.
 
@@ -804,13 +804,13 @@ Two settings on each side, four means, and **nothing has to be perfect**.
 
 $$\epsilon \ge \frac{\sqrt2 - 1}2 = 0.2071$$
 
-That is **exactly twice** what Bell proves. And the simple theory (10), which he takes as an example on his second page, is wrong by 0.2105 at most. *There is hardly any room left between the two.* The arrow as a card is nearly the best of all theories without waffles, and the paper does not say so.
+That is **exactly twice** what Bell proves. And the simple theory (10), which he takes as an example on his third page, is wrong by 0.2105 at most. *There is hardly any room left between the two.* The arrow as a card is nearly the best of all theories without waffles, and the paper does not say so.
 
 {% include figure.html name="bl-scale" caption="How far every theory of the form (2) must be wrong somewhere: three proofs, each better than the one before. The last bar: how far the arrow as a card is wrong." %}
 
 **Check.** Put d = b into (a) with the plus sign: it is the inequality of Problem 18 ✓.
 
-**Answer:** (a) The sum of the two amounts is at most 2. (b) 2√2, with 45° between neighbours. (c) The diagonals of a rhombus. (d) 0.707. (e) ε ≥ 0.2071; (10) has 0.2105.
+**Answer:** (a) The sum of the two absolute values is at most 2. (b) 2√2, with 45° between neighbours. (c) The diagonals of a rhombus. (d) 0.707. (e) ε ≥ 0.2071; (10) has 0.2105.
 
 </details>
 
@@ -839,7 +839,7 @@ These are almost the last words of the paper. "They" are the predictions of quan
 
 (b) Take the card *yes, no, no* with the third picture blurred. Hedda answers only for the first and the second. For different pictures four pairs are left (Espen first): (1, 2), (2, 1), (3, 1), (3, 2). Only (3, 2) agrees, so **1/4**. For equal pictures both read the same card: always. The picture is blurred in **a third** of the rounds.
 
-(c) No. If all six cards and both choices are equally frequent, every picture is blurred equally often, and half of the answers are *yes*.
+(c) Not from what stands on them. If all six cards and both choices are equally frequent, every picture is blurred equally often, and half of the answers are *yes*. Only the *number* of blurred slips is strange, a third in Hedda's tent and none in Espen's. But a worn wheel would look the same.
 
 (d) That every round counts, and that "blurred" is an answer. As a *no* it gives for equal pictures 2/3 · 1 + 1/3 · 1/2 = **5/6** and for different ones 2/3 · 1/4 + 1/3 · 1/2 = **1/3**. *The wonder has gone, and only because nothing has been left out.*
 
@@ -853,7 +853,7 @@ These are almost the last words of the paper. "They" are the predictions of quan
 
 **21.** *In good time.* The other hole is the one Bell himself names.
 
-- (a) The tents are 80 m apart, and sound travels 340 metres in a second. How quickly after the stop of the wheel would Hedda have to answer, so that no cry can help?
+- (a) The tents are 80 m apart, and sound travels 340 metres in a second. Suppose both wheels stop at the same moment. How quickly after that would Hedda have to answer, so that no cry from Espen's tent can help?
 - (b) In 2015 two devices stood 1,280 m apart in Delft. How long does light take for this distance?
 - (c) In this time a direction has to be drawn by chance, the magnet has to be set and the result has to be read. In Delft the first two took at most 480 ns, reading 3.7 µs. What is left over?
 - (d) Somebody saves effort and prints the list of all settings the day before. No signal is sent. Why is the experiment worthless all the same? Which sign in (2) would be wrong?
@@ -862,7 +862,7 @@ These are almost the last words of the paper. "They" are the predictions of quan
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) 80/340 = **0.24 s**. That is about as fast as somebody can press a button when a light goes on. And against a sign with a lamp even that would not help.
+(a) 80/340 = **0.24 s**. That is about as fast as somebody can press a button when a light goes on. Against Birger, who sees Espen's wheel from half way, only 0.12 s would be safe, and against a sign with a lamp not even that would help.
 
 (b) 1,280 m / (3.00 · 10⁸ m/s) = **4.27 µs**.
 
@@ -882,7 +882,7 @@ These are almost the last words of the paper. "They" are the predictions of quan
 
 - (a) Where does the ± 0.20 come from? Calculate it. Assume that the four combinations are equally frequent and that the four means are of equal size.
 - (b) How many times the error lies between S and 2? What is the chance of a result this high, if the truth is 2?
-- (c) The authors give this chance as 0.019 in one place, and 0.039 in another, where they leave out assumptions. Which assumption could be the reason? Which of the two would you put into the title?
+- (c) The authors give this chance as 0.019 in one place, and 0.039 in another, where they manage with fewer assumptions. Which assumption could make the difference? Which of the two would you put into the title?
 - (d) How many pairs are needed for five times the error, if S remains 2.42?
 - (e) What does 2.42 say about the v of Problem 18?
 
@@ -969,8 +969,8 @@ and a variance is never negative. So r ≥ **−½**. With −0.6 the variance w
 
 - (a) How many can be separated?
 - (b) Lay the cousins as arrows in a plane, so that neighbours are always 144° apart. Then throw a line through the centre at random. Those on one side go to the first table. How many quarrels are separated on average? And how many at least?
-- (c) Now any number of people, with quarrels as they come, each person an arrow in space, and a plane at random. An arrangement of arrows gets points: for each quarrel (1 − cos θ)/2. The number of separated quarrels is on average the sum of θ/π. How far can the second lie below the first, in the worst case?
-- (d) Suppose a computer finds the arrangement with the most points. (It can do this quickly.) Why does the random plane then separate on average at least 87.8 per cent of what is possible, although nobody knows how much is possible?
+- (c) Now any number of people, with quarrels as they come, each person an arrow in space, and a plane at random. An arrangement of arrows gets points: for each quarrel (1 − cos θ)/2. The number of separated quarrels is on average the sum of θ/π. What fraction of the first is the second at least, even in the worst case?
+- (d) Suppose a computer finds the arrangement with the most points. (It can do this quickly if each arrow may have as many coordinates as there are people. The share θ/π stays the same, because any two arrows lie in one plane.) Why does the random plane then separate on average at least 87.8 per cent of what is possible, although nobody knows how much is possible?
 - (e) Where on this page have you seen the quotient of (c)?
 
 <details class="check" markdown="1">
@@ -984,7 +984,7 @@ and a variance is never negative. So r ≥ **−½**. With −0.6 the variance w
 
 {% include figure.html name="bl-cousins" caption="Five arrows, neighbours at the table joined by lines. Every line through the centre crosses exactly four of the five." %}
 
-(c) One looks for the smallest value of
+(c) Compare quarrel by quarrel. If each θ/π is at least q times the points of the same quarrel, then the sum is at least q times the sum of the points, however many people there are. So one looks for the smallest value of
 
 $$q(\theta) = \frac{\theta/\pi}{(1 - \cos\theta)/2}$$
 
@@ -1035,7 +1035,7 @@ For years, almost nothing. In 1967 John Clauser came across it by chance. In 196
 
 In 1982 Alain Aspect, Jean Dalibard and Gérard Roger changed the settings while the light was on its way. That is what the last sentence of the paper asks for. In 2015 the groups in Delft and elsewhere closed both holes of Part 6 at the same time, that of the lost pairs and that of the time. In 2022 Aspect, Clauser and Anton Zeilinger received the Nobel Prize in physics. Bell had died in 1990.
 
-What follows from it? *At least one of the sentences in your column "assumed" is false.* Which one, no experiment has told us, and those who know most about it do not agree. But one can work with it already. If two devices violate the inequality of Problem 19, and nothing has passed between them, then their answers did not stand on any card. So nobody can have known them before, not even whoever built the devices. In 2010 a group obtained in this way 42 random bits that are certain to be new, with a confidence of 99 per cent, from two atoms about a metre apart. *It took a month of measurements. In return the chance comes with a certificate.*
+What follows from it? *At least one of the sentences in your column "assumed" is false.* Which one, no experiment has told us, and those who know most about it do not agree. But one can work with it already. Suppose two devices violate the inequality of Problem 19, their settings were drawn by chance, and nothing has passed between them. Then their answers cannot all have stood on cards. (Some of them can: S = 2.42 also comes out if cards settle about every second pair.) So nobody can have known them all before, not even whoever built the devices, and one can calculate how much was new. In 2010 a group obtained in this way 42 new random bits, with a confidence of 99 per cent, from two atoms about a metre apart. *It took a month of measurements. In return the chance comes with a certificate.*
 
 And the fair? Synne never told the visitors about the waffles. The show is said to be better than before.
 
@@ -1220,7 +1220,7 @@ This was the last paper that this track has chosen for you. Here are nine for th
 
 **0.83 seconds of arc.** Albert Einstein, "On the Influence of Gravitation on the Propagation of Light", *Annalen der Physik* 35, 1911. By how much does the Sun bend the light of a star that passes close to it? The calculation is clean, and yet the answer is only half of what was measured later. Einstein doubled it himself, four years afterwards. Find out what had been assumed. Stages 10 and 16.
 
-**4.14, and not 11.82.** Claude Shannon, "Prediction and Entropy of Printed English", *Bell System Technical Journal* 30, 1951. How much does a letter tell you? The first number is the entropy of single letters, and with any long English text you get close to it. The second one stands on page 53, together with the word of rank 8,727. *Neither of these two will come out, however often you calculate.* Trust yourself. The formula in the paper is right, and what follows from it is another number. Stages 10 and 14.
+**4.14, and not 11.82.** Claude Shannon, "Prediction and Entropy of Printed English", *Bell System Technical Journal* 30, 1951. How much does a letter tell you? The first number is the entropy of single letters, and with any long English text you get close to it. The second one stands on page 53, together with the word of rank 8,727. *Neither the 11.82 nor the 8,727 will come out, however often you calculate.* Trust yourself. The formula in the paper is right, and what follows from it is another number. Stages 10 and 14.
 
 **100 and 5.4.** Michael Mitzenmacher, "The Power of Two Choices in Randomized Load Balancing", *IEEE Transactions on Parallel and Distributed Systems* 12, 2001. Customers choose a queue at random. The servers are busy 99 per cent of the time, and on average a visit lasts 100 minutes, if serving takes one. Now everybody looks at *two* queues and takes the shorter one: 5.4 minutes. Stages 14 and 15.
 

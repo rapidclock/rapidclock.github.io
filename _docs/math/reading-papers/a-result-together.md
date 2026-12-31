@@ -63,7 +63,7 @@ This is a **temporal difference**, in short TD: the difference between a forecas
 
 ## Part 1: The first round
 
-**1.** Here are four sentences from the abstract, on the first page:
+**1.** Here are three sentences from the abstract, on the first page:
 
 > Here we prove their convergence and optimality for special cases and relate them to supervised-learning methods. For most real-world prediction problems, temporal-difference methods require less memory and less peak computation than conventional methods *and* they produce more accurate predictions. We argue that most problems to which supervised learning is currently applied are really prediction problems of the sort to which temporal-difference methods can be applied to advantage.
 
@@ -345,8 +345,8 @@ No mistake. Kaija has seen that the button went from D once to a square with the
 
 **8.** *Why should it be good to correct a guess with a guess?* The paper has an example for this, Figure 1. In a board game there is a position that you know well: "bad". From it you have lost in 90 per cent of the games and won in 10. Today you reach a position that you have never seen: "novel". From there the game goes to "bad", and then, against all expectation, you win.
 
-- (a) What does Bosse write for "novel" after this one game, if the number is simply set to what was seen? What does Kaija write? Who is closer to the truth, if the game does not remember how it got into "bad"? And if you had lost?
-- (b) Suppose "novel" always leads to "bad". How large is the usual error of Bosse's number after n games through "novel"? How many games are needed for an error of 0.03? What does Kaija's error depend on?
+- (a) What does Bosse write for "novel" after this one game, if the number is simply set to what was seen? What does Kaija write? Who is closer to the truth, if "novel" always leads to "bad" and the game does not remember how it got there? And if you had lost?
+- (b) How large is the usual error of Bosse's number after n games through "novel"? How many games are needed for an error of 0.03? What does Kaija's error depend on?
 - (c) The author himself shows where his method fails: "Suppose the bad state is usually followed by defeats except when it is preceded by the novel state, in which case it always leads to a victory." Let one of ten visits to "bad" come from "novel", and let all others be lost. What stands in the two books in the end?
 - (d) Which condition was broken in (c)? How can Kaija repair the notebook without giving up the rule?
 
@@ -449,7 +449,7 @@ $$\tfrac1{18}, \;\; \tfrac3{18} = \tfrac16, \;\; \tfrac6{18} = \tfrac13, \;\; \t
 
 For E and F Kaija has hit the truth exactly, and Bosse has ⅓ and ½. Both saw E three times, and two of these visits belonged to the first game, which was lost in the end. But it was not lost at E. The button first had to go back over D, C and B. Kaija knows that: from E it went twice to F and once to D. And what a visit to D is worth is known from all six visits to D, not only from those that came from E. *Bosse asks "how did it end after E?" Kaija asks "where does one go from E, and how good is it there?"*
 
-(To hit ⅔ and ⅚ exactly is luck. But to be closer on most evenings is not, as you will see.)
+(To hit ⅔ and ⅚ exactly is luck. But to be closer on most evenings is not. With ten games it happens on about four of five evenings.)
 
 **Check.** D: the mean of the next numbers is (2 · ⅔ + 4 · ⅙)/6 = 2/6 = ⅓ ✓.
 
@@ -540,7 +540,7 @@ Keep the number ⅖. If an evening had only *five* games, it would be $$(\tfrac2
 
 (c) Two pictures of the same shape, and one of them was put in twice. *Nothing in the picture itself is wrong. It only stands in the wrong place, and that is why one sees it only by comparing.*
 
-(d) Now it fits: seven values, no "best α", and the lowest point at λ = 0. The difference between Bosse and Kaija is 0.247 − 0.189 = 0.058. If the two errors of chance were independent, the difference would have the error 0.01 · √2 = 0.014, so it would be 4 times its error. That is much. (In truth it is even safer. Both learned from the same evenings, and an evening with much bad luck is bad for both. In the difference this luck largely cancels.) But between λ = 0, 0.1 and 0.3 the difference is 0.002. With an error of 0.01 each, one cannot tell from separate sets which is best. The claim "best at λ = 0" needs the common evenings.
+(d) Now it fits: seven values, no "best α", and the lowest point at λ = 0. The difference between Bosse and Kaija is 0.247 − 0.189 = 0.058. If the two errors of chance were independent, the difference would have the error 0.01 · √2 = 0.014, so it would be 4 times its error. That is much. (In truth it is even safer. Both learned from the same evenings, and an evening with much bad luck is bad for both. In the difference this luck largely cancels.) But the caption speaks of *all* the other procedures. For λ = 0.9 the difference is only 0.247 − 0.218 = 0.029, and that is two errors of 0.014. Here one really needs the common evenings. When we play the experiment again, this difference scatters by only 0.0035 for 100 evenings. So it is about eight errors, and the caption is right. But between λ = 0, 0.1 and 0.3 the difference is 0.002. With an error of 0.01 each, one cannot tell from separate sets which is best. The claim "best at λ = 0" needs the common evenings.
 
 (e) **Inverse.** The number 1 is its own inverse too, because 1 · 1 = 1. Meant is the *negative*: only 0 equals its own negative. The proof is right.
 
@@ -653,7 +653,7 @@ Now square and take the mean. Whether the game ends left or right after the last
 
 The factor is below 1 exactly when 15α² < 6α, so for **α < 0.4**. At α = 0.4 the factor is 1, and each game adds 0.6. Above that V grows without limit.
 
-(d) The factor is 1 − 4 = −3: **the distance is tripled and changes its sign.** Bosse does not move *towards* the ending but far beyond it. The chance of ten or more visits is $$(\tfrac23)^9 = 0.026$$. In 100 evenings with ten games that is about 26 games. The mean error is ruled by these few. Figure 4 ends there because the curve leaves the paper. *And now you know that this is no accident of the drawing: at 0.4 stands the edge that you have just calculated.*
+(d) The factor is 1 − 4 = −3: **the distance to the ending is tripled and changes its sign.** Say D stands at 0.5 and the game is won. Then the new number is 0.5 + 4 · 0.5 = 2.5, as if there were a chance of 250 per cent. (With the v of (b): v becomes −3v + 2 after a win and −3v − 2 after a loss.) Bosse does not move *towards* the ending but far beyond it. The chance of ten or more visits is $$(\tfrac23)^9 = 0.026$$. In 100 evenings with ten games that is about 26 games. The mean error is ruled by these few. Figure 4 ends there because the curve leaves the paper: the next point would lie above the upper border. It is tempting to say that one sees the edge of (c) there. *But that is a coincidence.* The edge says what happens after very many games. After ten games the mean error simply grows, 0.46 at α = 0.3, 0.68 at 0.4 and 1.16 at 0.5, and nothing special happens at 0.4. Where the curve leaves the paper depends on how high the paper is.
 
 (e) The mean of the five is 0.0535, the root **0.231**. The paper forms the root first and the mean afterwards. The root is a curve that is bent downwards, so the mean of the roots is at most the root of the mean (Jensen's inequality, lesson 9.10). **It must be below 0.231**, and 0.221 is ✓. Our evenings give 0.210 for ten games. With an error of chance of 0.010 that fits too.
 
@@ -823,7 +823,7 @@ With five games per evening the first experiment gives 0.181 at λ = 0 and 0.245
 
 </details>
 
-So what do we write? **"The text says ten sequences per training set. Figures 3 (corrected), 4 and 5 agree with five, and not with ten."** More we do not know. Perhaps the figures came from an earlier run. Perhaps the ten games were counted differently somewhere. Nobody can read this from the paper, and it would be wrong to pretend. Others who have repeated the experiment from the text have noticed the same thing from the other side: their errors were smaller than the printed ones, and their best α was 0.2.
+So what do we write? **"The text says ten sequences per training set. Figures 3 (corrected), 4 and 5 agree with five, and not with ten."** (Figure 5 holds the lowest point of each such curve. In print it has 0.114, 0.105 and 0.203 for λ = 0, 0.3 and 1. With five games we get 0.118, 0.110 and 0.207, with ten 0.090, 0.088 and 0.182.) More we do not know. Perhaps the figures came from an earlier run. Perhaps the ten games were counted differently somewhere. Nobody can read this from the paper, and it would be wrong to pretend. Others who have repeated the experiment from the text have noticed the same thing from the other side: their errors were smaller than the printed ones, and their best α was 0.2.
 
 **20.** *Does it matter?* The claim was: "All of the TD methods with λ < 1 performed better both in absolute terms and over a wider range of α values than did the supervised-learning method."
 
@@ -851,13 +851,13 @@ So what do we write? **"The text says ten sequences per training set. Figures 3 
 
 The factor is 1 − 7α = −2.5. For Bosse, D has four visits, and the factor is 1 − 4α = −1. **A walk to and fro counts for Kaija on both sides.** So Kaija's book explodes at a smaller α than Bosse's.
 
-(d) "TD methods learn faster *if α is small enough*. But in this version, in which the numbers are changed only after the game, the limit for α is *lower* for a small λ than for the usual method." In the long run the mean square stays bounded for λ = 0 only below α = 0.25, for λ = 0.3 below 0.32, and for λ = 1 below 0.40, the edge of Problem 15. (The first two we have found with the computer.) With five games one does not see it, because the explosion has no time.
+(d) "TD methods come closer to the truth in the same number of games *if each method gets a good α*." A good α is not a tiny one. With α = 0.01 the mean error after ten games is 0.222 for λ = 0 and 0.212 for λ = 1, so there Bosse is ahead. No wonder: Bosse tells every visited square of the ending at once, and with Kaija the news has to walk (Problem 16). *Kaija does not win because the book moves faster. Kaija wins because the book shakes less, and so it can bear a larger α.* But not any α. In this version, in which the numbers are changed only after the game, the limit for α is *lower* for a small λ than for the usual method. In the long run the mean square stays bounded for λ = 0 only below α = 0.25, for λ = 0.3 below 0.32, and for λ = 1 below 0.40, the edge of Problem 15. (The first two we have found with the computer.) With five games one does not see it, because the explosion has no time.
 
 The remedy is simple, and it is used today: change the numbers after *each throw*. Then the second move from D to E already sees the new numbers, and nobody gives way twice for the same reason. The paper mentions this in section 5.2.
 
 **Check.** In (c) with α = 0.1 the factor for Kaija is 0.3 and for Bosse 0.6. Both calm down, and Kaija faster ✓. *The same thing that makes this book fast makes it explode.*
 
-**Answer:** (a) "Absolute terms" stands; λ = 0.3. (b) Only for few games. (c) D 0.9, E 0.4; the difference goes from 0.2 to −0.5; Bosse's factor is −1. (d) Faster for a small α, but for a small λ the limit for α is lower.
+**Answer:** (a) "Absolute terms" stands; λ = 0.3. (b) Only for few games. (c) D 0.9, E 0.4; the difference goes from 0.2 to −0.5; Bosse's factor is −1. (d) Better with a good α for each; not for a tiny α, and for a small λ the limit for α is lower.
 
 </details>
 
@@ -890,7 +890,7 @@ $$\begin{aligned} & u_1 = 2a - 3 \\[4pt] & u_2 = \tfrac12(3u_1 - 5) = 3a - 7 \\[
 
 The sum is 18a − 49 = 0, so a = 49/18 = 2.72. The numbers are **B 2.72, C 5.17, D 6.33, E 5.67, F 3.83.** The truth is 5, 8, 9, 8, 5. Bosse is at 4.67 for D, further away than Kaija.
 
-(e) No. (7 + 5 + 7)/3 = 19/3 = 6.33. These numbers are the exact answer for the counted chances. In such a counted world the mean number of visits per game is just the counted one, 3/3, 5/3, 6/3, 3/3, 2/3, and together they are the mean length. Every game starts at D, so **this must hold for every evening**. Bosse's number for D is lower, because the late visits count too, after which little was still to come. Both ask for the same truth, 9, and three short games know little about it.
+(e) No. (7 + 5 + 7)/3 = 19/3 = 6.33. These numbers are the exact answer for the counted chances. In such a counted world the mean number of visits per game is just the counted one, 3/3, 5/3, 6/3, 3/3, 2/3, and together they are the mean length. (Why just the counted one? By Problem 3 (c) one balance fixes the visits: each visit is a start or comes from a neighbour. The counted visits fulfil it with the counted shares. For C: ⅓ of the 3/3 from B and ⅔ of the 6/3 from D are 5/3 ✓.) Every game starts at D, so **this must hold for every evening**. Bosse's number for D is lower, because the late visits count too, after which little was still to come. Both ask for the same truth, 9, and three short games know little about it.
 
 **Check.** D from its neighbours: 1 + (2 · 5.67 + 4 · 5.17)/6 = 1 + 5.33 = 6.33 ✓.
 
@@ -921,7 +921,7 @@ The sum is 18a − 49 = 0, so a = 49/18 = 2.72. The numbers are **B 2.72, C 5.17
 
 (b) Our report:
 
-> Sutton (1988) claims that methods which correct a forecast with the next forecast learn faster than methods which wait for the ending, and supports this with a random walk over seven squares. We repeated both experiments from the description in the text, with 40,000 instead of 100 training sets. The text does not give the learning rate of the first experiment, the rule for stopping, or a limit for the length of a walk. The first two do not influence the result, and we set no limit. As claimed, the error at rest is smallest for λ = 0 and largest for λ = 1, and with a single presentation the best λ is near 0.3. The printed errors are larger than ours, by nine standard errors at λ = 0. With five walks per training set instead of the ten of the text, both experiments agree with the print within the error of chance. We do not know the reason. The statement that small λ are better "over a wider range of α" holds for five walks, but not for ten. The claim of the paper stands, with the restriction that α must be small.
+> Sutton (1988) claims that methods which correct a forecast with the next forecast learn faster than methods which wait for the ending, and supports this with a random walk over seven squares. We repeated both experiments from the description in the text, with 40,000 instead of 100 training sets. The text does not give the learning rate of the first experiment, the rule for stopping, or a limit for the length of a walk. The first two do not influence the result, and we set no limit. As claimed, the error at rest is smallest for λ = 0 and largest for λ = 1, and with a single presentation the best λ is near 0.3. The printed errors are larger than ours, by nine standard errors at λ = 0. With five walks per training set instead of the ten of the text, both experiments agree with the print within the error of chance. We do not know the reason. The statement that small λ are better "over a wider range of α" holds for five walks, but not for ten. The claim of the paper stands if each method gets its best α. With a very small α the usual method is ahead, and with a large α and many walks the methods with a small λ are the first to diverge.
 
 (c) Look for words such as "wrong", "obviously", "the author forgot". None of them can be proved from the paper. "Agree with five" can. *A report says what fits and what does not. It does not say what went on in the head of the author.*
 
@@ -949,7 +949,7 @@ The author left a question open: do the methods with λ between 0 and 1 also fin
 
 Then the rule turned up where nobody had put it. In 1997 Wolfram Schultz, Peter Dayan and Read Montague compared it with nerve cells in the brains of monkeys, which release dopamine. Once the animal has learned what announces the juice, the cells no longer fire when the juice comes. They fire when the *forecast* of juice changes: at the first sign of it. And if the expected juice stays away, they fall silent at just that moment. It looks as if the brain keeps Kaija's book.
 
-Today the rule is a part of most programs that learn by trying. Whoever wants to know how good a position is in Go, or how a robot should grip, moves a guess towards the next guess. Richard Sutton and his teacher Andrew Barto received the Turing Award for 2024.
+Today the rule is a part of most programs that learn by trying. Whoever teaches a program to play video games, or a robot to grip, usually moves a guess towards the next guess. Usually, not always: the program AlphaGo, which beat one of the best Go players in the world in 2016, learned to judge a position from the *results* of whole games. That is Bosse's book. The question from the tent is still asked anew for each task. Richard Sutton and his teacher Andrew Barto received the Turing Award for 2024.
 
 And the game with the button, which was meant as "one of the simplest", has been repeated by very many students. It is a good exercise because one can do it on a kitchen table, and because the numbers do not come out.
 
