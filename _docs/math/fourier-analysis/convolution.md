@@ -8,7 +8,7 @@ prereqs:
   - /math/fourier-analysis/rules-of-the-transform/
   - /math/fourier-analysis/the-complex-form/
 next:
-  - /math/fourier-analysis/
+  - /math/fourier-analysis/sampling-and-aliasing/
 ---
 
 ## The problem

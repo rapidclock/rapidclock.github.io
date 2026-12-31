@@ -41,6 +41,10 @@
   also: ["algebraic fractions"]
   home: /math/algebra-refresher/algebraic-fractions-and-roots/
   definition: "A fraction with letters in it. The rules are those of ordinary fractions, and values that make the bottom zero are not allowed."
+- term: "aliasing"
+  also: ["alias"]
+  home: /math/fourier-analysis/sampling-and-aliasing/
+  definition: "A wave that is too fast for the distance of the looks shows up as a slower one that does not exist. After the look nothing can tell the two apart."
 - term: "alternating test"
   home: /math/series-and-approximation/tests-for-convergence/
   definition: "If the signs of a series take turns and the sizes of its terms fall and go to 0, the series converges. When you stop, the error is smaller than the next term."
@@ -1720,6 +1724,9 @@
   also: ["numerators"]
   home: /math/algebra-refresher/fractions-ratios-percentages/
   definition: "The top number of a fraction. It says how many of the equal parts you have."
+- term: "Nyquist frequency"
+  home: /math/fourier-analysis/sampling-and-aliasing/
+  definition: "Half of the sampling rate. Waves below it are seen as they are, and faster ones are folded back below it."
 - term: "objective function"
   also: ["objective"]
   auto: false
@@ -2221,6 +2228,17 @@
   also: ["sample spaces"]
   home: /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
   definition: "The complete list of everything that can happen in an experiment. Exactly one entry of the list happens each time."
+- term: "sampling"
+  auto: false
+  home: /math/fourier-analysis/sampling-and-aliasing/
+  definition: "Looking at something again and again at equal distances in time or space, and keeping only these single values."
+- term: "sampling rate"
+  also: ["sampling rates"]
+  home: /math/fourier-analysis/sampling-and-aliasing/
+  definition: "The number of looks in a unit of time. Its half is the highest frequency that can be seen under its true name."
+- term: "sampling theorem"
+  home: /math/fourier-analysis/sampling-and-aliasing/
+  definition: "If a function has no waves from half of the sampling rate on, its single values determine it completely, also between the looks. Each value then brings its own sinc, and these add up to the function."
 - term: "saturation curve"
   also: ["saturation curves"]
   home: /math/functions/rational-functions/
@@ -2467,6 +2485,10 @@
   also: ["streamlines"]
   home: /math/vector-calculus/vector-fields/
   definition: "A field line of a flow. It is the way of a drop only if the flow does not change with time."
+- term: "stroboscope"
+  auto: false
+  home: /math/fourier-analysis/sampling-and-aliasing/
+  definition: "A lamp that sends short flashes at equal distances. If they come nearly as fast as a machine turns, the machine seems to turn slowly."
 - term: "subsequence"
   also: ["subsequences"]
   home: /math/limits-and-continuity/limits-of-sequences/

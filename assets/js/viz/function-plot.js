@@ -5504,6 +5504,67 @@ function echo(p) {
 }
 /* end of echo */
 
+/* A true wave, the looks at it, the slowest wave through the dots, and the folded strip of frequencies. */
+function peek(p) {
+  const f = num(p.f, 9, 0, 30);
+  const rate = Math.round(num(p.rate, 10, 4, 30));
+  const start = num(p.start, 0, 0, 1);
+  const rest = ((f % rate) + rate) % rate;
+  const seen = rest > rate / 2 ? rest - rate : rest;
+  const edge = Math.abs(Math.abs(seen) - rate / 2) < 1e-6;
+  const prims = [];
+  const line = (id, points, tone, width, dash) => prims.push({ k: "path", id, points, state: tone, width, dashed: Boolean(dash) });
+  const word = (id, x, y, text, anchor, tone) => prims.push({ k: "text", id, x, y, text, size: 14, anchor: anchor || "middle", state: tone });
+  const X = (t) => 34 + 520 * t;
+  const Y = (v) => 112 - 66 * v;
+  const wave = (freq, t) => Math.cos(2 * Math.PI * (freq * t - start / 2));
+  word("w1", 34, 22, "the true wave", "start", "path");
+  word("w2", 300, 22, "what the dots show", "middle", "active");
+  word("w3", 554, 22, "one second", "end");
+  line("base", [[X(0), Y(0)], [X(1), Y(0)]], "muted", 1.2);
+  const curve = (freq, n) => Array.from({ length: n + 1 }, (_, k) => [X(k / n), Y(wave(freq, k / n))]);
+  line("true", curve(f, 900), "path", 1.6);
+  /* on the edge the dots show a wave whose height depends on the start */
+  const onEdge = Array.from({ length: 401 }, (_, k) => [X(k / 400), Y(Math.cos(Math.PI * start) * Math.cos((Math.PI * rate * k) / 400))]);
+  line("seen", edge ? onEdge : curve(seen, 400), "active", 3.4);
+  for (let n = 0; n <= rate; n += 1) prims.push({ k: "dot", id: `d${n}`, x: X(n / rate), y: Y(wave(f, n / rate)), r: 5, state: "ink" });
+  /* the folded strip */
+  const U = (v) => 60 + 16.4 * v;
+  const V = (v) => 352 - (110 * v) / 15;
+  line("ax", [[U(0), V(0)], [U(30), V(0)]], "muted", 1.4);
+  line("ay", [[U(0), V(0)], [U(0), V(15)]], "muted", 1.4);
+  const corners = [[U(0), V(0)]];
+  for (let k = 1; k * (rate / 2) < 30; k += 1) corners.push([U(k * (rate / 2)), V(k % 2 ? rate / 2 : 0)]);
+  const last = 30 % rate;
+  corners.push([U(30), V(Math.min(last, rate - last))]);
+  line("zig", corners, "compare", 2.6);
+  line("up", [[U(f), V(0)], [U(f), V(Math.abs(seen))]], "path", 2, true);
+  line("over", [[U(f), V(Math.abs(seen))], [U(0), V(Math.abs(seen))]], "active", 2, true);
+  prims.push({ k: "dot", id: "now", x: U(f), y: V(Math.abs(seen)), r: 6, state: "done" });
+  for (const v of [0, 10, 20, 30]) word(`x${v}`, U(v), 372, String(v));
+  for (const v of [5, 10, 15]) word(`y${v}`, U(0) - 8, V(v), String(v), "end");
+  word("w4", U(0) + 6, 226, "seen", "start", "active");
+  word("w5", U(30), 394, "true swings in a second", "end", "path");
+  const away = Math.round((f - seen) / rate);
+  const said = edge
+    ? "On the edge: half a turn from look to look. What the dots show depends on the start."
+    : away === 0
+      ? "Fewer than half a turn between two looks. The dots show the truth."
+      : Math.abs(seen) < 1e-6
+        ? "Whole turns between two looks. The wave stands still, and the dots show a constant."
+        : `Between two looks ${away === 1 ? "one whole turn is" : `${away} whole turns are`} hidden. The dots show a wave that does not exist.`;
+  return {
+    prims,
+    caption: said,
+    panels: [
+      { label: "turns between two looks", value: show(f / rate, 2) },
+      { label: "seen as an arrow", value: edge ? "on the edge" : show(seen, 1) },
+      { label: "seen as a swing", value: edge ? "on the edge" : show(Math.abs(seen), 1) },
+    ],
+  };
+}
+/* end of peek */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -8442,6 +8503,16 @@ const FAMILIES = {
       slider("t", "moment t", -0.5, 5, 0.1, 0.5),
     ],
     build: echo,
+  },
+  peek: {
+    own: true,
+    title: "A wave, and somebody who only looks now and then",
+    fields: [
+      slider("f", "true swings in a second", 0, 30, 0.5, 9),
+      slider("rate", "looks in a second", 4, 30, 1, 10),
+      slider("start", "start of the wave, in half swings", 0, 1, 0.05, 0),
+    ],
+    build: peek,
   },
   columns: {
     title: "An area between two staircases",

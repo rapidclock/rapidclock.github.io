@@ -2256,3 +2256,348 @@ def _():
     f.text(ax.X(4), 234, "swings on the circle", "ink", 14)
     f.text(124, 208, "three points of h", "ink", 14)
     return f
+
+
+
+
+# -- 17.7 sampling and aliasing ----------------------------------------------------
+
+def _rest(f, rate):
+    """The slowest frequency that gives the same list."""
+    r = f % rate
+    return r - rate if r > rate / 2 + 1e-9 else r
+
+
+def _comb(ax, fn, places, colour="ink", r=4.5):
+    """The looks: a dot on the curve at each place."""
+    for t in places:
+        ax.f.dot(ax.X(t), ax.Y(fn(t)), colour, r)
+
+
+def _zigzag(f, x, y, sx, sy, rate, upto, colour="compare", width=2.6):
+    """The folded strip: true frequency to the right, seen frequency upwards."""
+    pts, k = [(x, y)], 1
+    while k * rate / 2 < upto:
+        pts.append((x + sx * k * rate / 2, y - sy * (rate / 2 if k % 2 else 0)))
+        k += 1
+    pts.append((x + sx * upto, y - sy * abs(_rest(upto, rate))))
+    f.poly(pts, colour, None, width)
+
+
+@figure("sa-log")
+def _():
+    f = Fig(560, 214, "The temperature over 24 hours, one dot for each hour. The dots lie on a smooth wave between 3 and 5 degrees which has a top every five hours.")
+    ax = _Open(f, (52, 14, 490, 140), (0, 24), (2.8, 5.2))
+    for v in (3, 4, 5):
+        f.line(ax.X(0), ax.Y(v), ax.X(24), ax.Y(v), "muted", 1)
+        f.text(42, ax.Y(v), f"{v} °C", "ink", 13, "end")
+    slow = lambda t: 4 + math.cos(2 * math.pi * t / 5)  # noqa: E731
+    _curve(ax, slow, 0, 24, "active", 2.6, 400)
+    _comb(ax, slow, range(25))
+    for t in range(0, 25, 5):
+        f.line(ax.X(t), ax.Y(2.8), ax.X(t), ax.Y(2.8) + 6, "ink", 1.3)
+        f.text(ax.X(t), ax.Y(2.8) + 20, str(t), "ink", 13)
+    f.text(297, 204, "hours", "ink", 14)
+    return f
+
+
+@figure("sa-turns")
+def _():
+    f = Fig(560, 152, "Six round dials, for the times 0, 60, 120, 180, 240 and 300 minutes. In each an arrow stands a fifth of a turn further on than in the one before, and in the last one it points upwards again, as in the first.")
+    for k in range(6):
+        x, y = 50 + 92 * k, 58
+        f.circle(x, y, 36, "muted", None, 1.6)
+        a = math.pi / 2 - 2 * math.pi * 1.2 * k
+        _tip(f, x, y, x + 32 * math.cos(a), y - 32 * math.sin(a), "path", 3.2, 10)
+        f.dot(x, y, "path", 3.5)
+        f.text(x, 112, f"{60 * k} min", "ink", 14, bold=True)
+        f.text(x, 134, f"{1.2 * k:.1f} turns" if k else "0 turns", "ink", 13)
+    return f
+
+
+@figure("sa-fast")
+def _():
+    f = Fig(560, 214, "Ten hours of the chart. A fast wave with twelve tops and a slow wave with two tops cross each other. At every full hour both have the same value, and there the dots lie.")
+    ax = _Open(f, (52, 14, 490, 140), (0, 10), (2.8, 5.2))
+    for v in (3, 4, 5):
+        f.line(ax.X(0), ax.Y(v), ax.X(10), ax.Y(v), "muted", 1)
+        f.text(42, ax.Y(v), f"{v} °C", "ink", 13, "end")
+    fast = lambda t: 4 + math.cos(2 * math.pi * 1.2 * t)  # noqa: E731
+    _curve(ax, fast, 0, 10, "path", 1.8, 900)
+    _curve(ax, lambda t: 4 + math.cos(2 * math.pi * 0.2 * t), 0, 10, "active", 3, 300)
+    _comb(ax, fast, range(11), r=5)
+    for t in range(11):
+        f.line(ax.X(t), ax.Y(2.8), ax.X(t), ax.Y(2.8) + 6, "ink", 1.3)
+        f.text(ax.X(t), ax.Y(2.8) + 20, str(t), "ink", 13)
+    f.text(297, 204, "hours", "ink", 14)
+    return f
+
+
+@figure("sa-fold")
+def _():
+    f = Fig(560, 250, "A zigzag line. To the right the true frequency from 0 to 2 F, upwards the frequency that is seen. It rises to F over 2 at F over 2, falls to 0 at F, rises again and falls to 0 at 2 F. The point for 1.2 F lies at the height 0.2 F.")
+    x, y, s = 70, 196, 230
+    f.line(x, y, x + 2 * s + 12, y, "ink", 1.4, arrow=True)
+    f.line(x, y, x, 40, "ink", 1.4, arrow=True)
+    f.line(x, y - s / 2, x + 2 * s, y - s / 2, "muted", 1.1, dash=True)
+    _zigzag(f, x, y, s, s, 1, 2, "compare", 3.2)
+    for k in (1, 2, 3):
+        f.line(x + s * k / 2, y, x + s * k / 2, y - 6, "ink", 1.4)
+    for v, name in ((0, "0"), (0.5, "F/2"), (1, "F"), (1.5, "3F/2"), (2, "2F")):
+        f.text(x + s * v, y + 17, name, "ink", 14)
+    f.text(x - 10, y - s / 2, "F/2", "ink", 14, "end")
+    f.text(x + 8, 30, "seen", "active", 14, "start", bold=True)
+    f.text(x + 2 * s, y + 40, "true frequency", "path", 14, "end", bold=True)
+    q = x + 1.2 * s
+    f.line(q, y, q, y - 0.2 * s, "path", 2.4, dash=True)
+    f.line(q, y - 0.2 * s, x, y - 0.2 * s, "active", 2.4, dash=True)
+    f.dot(q, y - 0.2 * s, "done", 6)
+    f.text(q + 14, y - 0.2 * s, "1.2 F looks", "ink", 14, "start")
+    f.text(q + 14, y - 0.2 * s + 18, "like 0.2 F", "ink", 14, "start")
+    f.text(x + 0.17 * s, y - 0.41 * s, "the truth", "compare", 14, "middle", bold=True)
+    return f
+
+
+@figure("sa-copies")
+def _():
+    f = Fig(560, 306, "Two pictures of waves. Above, humps at distances that are larger than their width, with gaps between them. Below, the same humps closer together: neighbours overlap, and in the overlaps the sum, drawn as a thick line, lies above both.")
+    hump = lambda v: max(0.0, 1 - (v / 1.5) ** 2) ** 2 * (1 + 0.35 * math.cos(2.4 * v)) / 1.35  # noqa: E731
+    for r, rate in enumerate((4.0, 2.2)):
+        ax = _Open(f, (20, 26 + 146 * r, 520, 88), (-6.4, 6.4), (0, 1.12))
+        copies = range(-4, 5)
+        total = lambda v: sum(hump(v - k * rate) for k in copies)  # noqa: B023, E731
+        f.rect(ax.X(-rate / 2), 26 + 146 * r, ax.X(rate / 2) - ax.X(-rate / 2), 88, "none", "active", 0)
+        for k in copies:
+            a, b = max(-6.4, k * rate - 1.5), min(6.4, k * rate + 1.5)
+            if a < b:
+                _curve(ax, lambda v, k=k: hump(v - k * rate), a, b, "path" if k == 0 else "muted", 2.8 if k == 0 else 1.8)  # noqa: B023
+        if r:
+            _curve(ax, total, -6.4, 6.4, "warn", 2.4, 500)
+        f.line(ax.X(-6.4), ax.Y(0), ax.X(6.4), ax.Y(0), "ink", 1.4)
+        for k in range(-2, 3):
+            if abs(k * rate) < 6.3 and (r == 0 and abs(k) < 2 or r):
+                name = {-2: "−2F", -1: "−F", 0: "0", 1: "F", 2: "2F"}[k]
+                f.line(ax.X(k * rate), ax.Y(0), ax.X(k * rate), ax.Y(0) + 5, "ink", 1.4)
+                f.text(ax.X(k * rate), ax.Y(0) + 18, name, "ink", 14)
+        f.text(20, 14 + 146 * r, ("many looks", "too few looks")[r], "ink", 14, "start", bold=True)
+    return f
+
+
+@figure("sa-rebuild")
+def _():
+    f = Fig(560, 236, "Five dots at the places 1 to 5. Under them five thin curves, each with its hump at one dot and with zeros at all the others. The thick curve, their sum, goes through all five dots.")
+    ax = _Open(f, (24, 14, 512, 186), (-0.6, 6.6), (-0.62, 1.55))
+    values = {1: 0.6, 2: 1.3, 3: 1.0, 4: -0.3, 5: 0.5}
+    f.line(ax.X(-0.6), ax.Y(0), ax.X(6.6), ax.Y(0), "ink", 1.3)
+    for (n, v), colour in zip(values.items(), ("active", "done", "compare", "warn", "muted")):
+        _curve(ax, lambda t, n=n, v=v: v * _sinc(t - n), -0.6, 6.6, colour, 1.8, 300)
+    _curve(ax, lambda t: sum(v * _sinc(t - n) for n, v in values.items()), -0.6, 6.6, "path", 3.4, 300)
+    for n in range(7):
+        f.line(ax.X(n), ax.Y(0) - 4, ax.X(n), ax.Y(0) + 4, "ink", 1.3)
+        f.text(ax.X(n), 216, str(n), "ink", 13)
+        f.dot(ax.X(n), ax.Y(values.get(n, 0)), "ink", 5)
+    return f
+
+
+@figure("sa-edge")
+def _():
+    f = Fig(560, 236, "Two pictures of the same 40 looks. Above, the dots are joined by straight lines, and the zigzag swells and fades four times. Below, the true wave through the same dots has the same height everywhere.")
+    wave = lambda t: math.sin(2 * math.pi * 0.45 * t)  # noqa: E731
+    for r in range(2):
+        ax = _Open(f, (16, 28 + 112 * r, 528, 76), (0, 40), (-1.08, 1.08))
+        f.line(ax.X(0), ax.Y(0), ax.X(40), ax.Y(0), "muted", 1)
+        if r:
+            _curve(ax, wave, 0, 40, "path", 1.8, 1200)
+        else:
+            f.poly([(ax.X(n), ax.Y(wave(n))) for n in range(41)], "warn", None, 1.8)
+        _comb(ax, wave, range(41), r=3.4)
+        f.text(16, 14 + 112 * r, ("joined by straight lines", "brought back with the sincs")[r], "warn" if r == 0 else "path", 14, "start", bold=True)
+    return f
+
+
+@figure("sa-before")
+def _():
+    f = Fig(560, 176, "Three small charts of the five-hour wave with the same scale. With nothing done it goes one degree up and down. With hourly means it is about a sixth as high and upside down. With the bottle it is a fifth as high.")
+    for k, (name, size) in enumerate((("nothing", 1.0), ("hourly means", _sinc(1.2)), ("bottle", 1 / math.sqrt(1 + (2 * math.pi * 0.8) ** 2)))):
+        ax = _Open(f, (24 + 182 * k, 34, 152, 108), (0, 15), (-1.1, 1.1))
+        f.rect(24 + 182 * k, 34, 152, 108, "muted", None, 1)
+        f.line(ax.X(0), ax.Y(0), ax.X(15), ax.Y(0), "muted", 1)
+        slow = lambda t, size=size: size * math.cos(2 * math.pi * t / 5)  # noqa: E731
+        _curve(ax, slow, 0, 15, "active", 2.2, 200)
+        _comb(ax, slow, range(16), r=3.4)
+        f.text(100 + 182 * k, 18, name, "ink", 14, bold=True)
+        f.text(100 + 182 * k, 160, "15 hours", "ink", 13)
+    return f
+
+
+@figure("sa-rotor")
+def _():
+    f = Fig(560, 176, "Four pictures of a rotor with four blades, seen from below. The marked blade turns by nearly a quarter from picture to picture. The cross of all four blades as a whole turns back a little each time.")
+    for k in range(4):
+        x, y = 76 + 136 * k, 74
+        f.circle(x, y, 58, "muted", None, 1, dash=True)
+        a0 = math.radians(66 - 84.8 * k)
+        for b in range(4):
+            a = a0 + b * math.pi / 2
+            f.line(x, y, x + 56 * math.cos(a), y - 56 * math.sin(a), "active" if b == 0 else "path", 7)
+        f.dot(x, y, "ink", 7)
+        f.text(x, 152, f"picture {k + 1}", "ink", 14, bold=True)
+    return f
+
+
+@figure("sa-banana")
+def _():
+    f = Fig(560, 172, "A line of frequencies from 0 to 140 hertz. Five short stretches around 0, 33, 66, 99 and 132 are marked as traps. The lamp of Hamburg at 100 lies inside the fourth, the lamp of Chicago at 120 between the fourth and the fifth.")
+    X = lambda v: 24 + 3.7 * v  # noqa: E731
+    y = 92
+    for k in range(5):
+        a, b = max(0, 33 * k - 3.5), 33 * k + 3.5
+        f.rect(X(a), y - 26, X(b) - X(a), 26, "active", "active", 1.6)
+        f.text(X(33 * k) + (8 if k == 0 else 0), y - 38, "pulse" if k == 0 else "trap", "active", 13, bold=True)
+    f.line(X(0), y, X(142), y, "ink", 1.5, arrow=True)
+    for v in (0, 33, 66, 99, 132):
+        f.line(X(v), y, X(v), y + 5, "ink", 1.3)
+        f.text(X(v) - (14 if v == 99 else 0), y + 18, str(v), "ink", 13)
+    for v, name, colour, dx in ((100, "Hamburg", "warn", 0), (120, "Chicago", "done", 0)):
+        f.line(X(v), y - 24, X(v), y + 34, colour, 3)
+        f.text(X(v) + dx, y + 48, name, colour, 14, bold=True)
+        f.text(X(v) + dx, y + 66, str(v), colour, 13)
+    f.text(24, y + 66, "flicker or beats in a second", "ink", 13, "start")
+    return f
+
+
+@figure("sa-tents")
+def _():
+    f = Fig(292, 168, "Three tents of the height 1 and the width 6, their middles at −5, 0 and 5. Where two of them overlap, the sum is a flat line at the height of one third.")
+    ax = _Open(f, (10, 16, 272, 112), (-6, 6), (0, 1.08))
+    tent = lambda v: max(0.0, 1 - abs(v) / 3)  # noqa: E731
+    for k in (-1, 1):
+        _curve(ax, lambda v, k=k: tent(v - 5 * k), max(-6, 5 * k - 3), min(6, 5 * k + 3), "muted", 1.8)
+    _curve(ax, tent, -3, 3, "path", 2.2)
+    f.poly([(ax.X(v), ax.Y(sum(tent(v - 5 * k) for k in (-2, -1, 0, 1, 2)))) for v in (-6, -5, -3, -2, 0, 2, 3, 5, 6)], "warn", None, 3)
+    f.line(ax.X(-6), ax.Y(0), ax.X(6), ax.Y(0), "ink", 1.4)
+    for v in (-5, -2.5, 0, 2.5, 5):
+        f.line(ax.X(v), ax.Y(0), ax.X(v), ax.Y(0) + 5, "ink", 1.3)
+        f.text(ax.X(v), 146, f"{v:g}".replace("-", "−"), "ink", 13)
+    f.text(ax.X(2.5), ax.Y(1 / 3) - 14, "⅓", "warn", 15, bold=True)
+    return f
+
+
+@figure("sa-noon")
+def _():
+    f = Fig(292, 170, "The tide over 30 days as a dense band of fast waves. The heights at noon, one dot a day, make a slow wave with two tops in the month.")
+    ax = _Open(f, (10, 12, 272, 112), (0, 30), (-1.1, 1.1))
+    tide = lambda d: math.cos(2 * math.pi * 24 / 12.4206 * d)  # noqa: E731
+    _curve(ax, tide, 0, 30, "muted", 0.8, 1500)
+    _curve(ax, lambda d: math.cos(2 * math.pi * _rest(24 / 12.4206, 1) * d), 0, 30, "active", 2.4, 300)
+    _comb(ax, tide, range(31), r=3.4)
+    for d in (0, 10, 20, 30):
+        f.text(ax.X(d), 142, str(d), "ink", 13, "end" if d == 30 else "start" if d == 0 else "middle")
+    f.text(146, 160, "days", "ink", 13)
+    return f
+
+
+@figure("sa-shirt")
+def _():
+    f = Fig(292, 176, "Two square pieces of the picture. Left, narrow slanted stripes with a grid of dots over them. Right, broader stripes that slant the other way.")
+    n, s = 8, 15.5
+    for side, (u, v) in enumerate(((0.7, 0.2), (-0.3, 0.2))):
+        x0, y0 = 10 + 148 * side, 142
+        w = n * s
+        # stripes: bands where the wave is positive, drawn as short upright pieces
+        for i in range(int(w / 2)):
+            px = i * 2 + 1
+            j, run = 0, None
+            while j <= w:
+                up = math.cos(2 * math.pi * (u * px / s + v * j / s)) > 0 and j < w
+                if up and run is None:
+                    run = j
+                if not up and run is not None:
+                    f.line(x0 + px, y0 - run, x0 + px, y0 - j, "path" if side == 0 else "active", 2)
+                    run = None
+                j += 1
+        if side == 0:
+            for a in range(n + 1):
+                for b in range(n + 1):
+                    f.dot(x0 + a * s, y0 - b * s, "ink", 2.1)
+        f.rect(x0, y0 - w, w, w, "ink", None, 1.3)
+        f.text(x0 + w / 2, 162, ("the jacket", "the screen")[side], "ink", 14, bold=True)
+    return f
+
+
+@figure("sa-ring")
+def _():
+    f = Fig(292, 172, "Two circles, each with a coloured fifth. On the left one stand nine dots, two of them on the coloured part. On the right one 99 dots form a closed ring, twenty of them on the coloured part.")
+    for side, count in enumerate((9, 99)):
+        x, y, r = 76 + 140 * side, 74, 54
+        f.arc(x, y, r, 90 - 72, 90, "active", 1.4, "active")
+        f.circle(x, y, r, "muted", None, 1.4)
+        for k in range(count):
+            a = math.pi / 2 - 2 * math.pi * (k + 0.3) / count
+            hit = (k + 0.3) / count < 0.2
+            f.dot(x + r * math.cos(a), y - r * math.sin(a), "warn" if hit else "ink", 5 if count == 9 else 2)
+        f.text(x, 152, f"{(90, 99)[side]} looks", "ink", 14, bold=True)
+    return f
+
+
+@figure("sa-band")
+def _():
+    f = Fig(292, 216, "A zigzag line that is folded at multiples of 21.75. The band between 87.5 and 108 lies on one rising piece, between the folds at 87 and at 108.75. It is seen between 0.5 and 21.")
+    x, y, sx, sy = 34, 152, 2.22, 4.6
+    f.line(x, y, x + 252, y, "ink", 1.4, arrow=True)
+    f.line(x, y, x, 22, "ink", 1.4, arrow=True)
+    f.text(x + 8, 16, "seen", "active", 13, "start", bold=True)
+    _zigzag(f, x, y, sx, sy, 43.5, 108.75, "muted", 2)
+    a, b = (87.5, 0.5), (108, 21)
+    f.rect(x + sx * a[0], y - sy * 21, sx * (b[0] - a[0]), sy * 21, "none", "path", 0)
+    f.line(x + sx * a[0], y - sy * a[1], x + sx * b[0], y - sy * b[1], "path", 4)
+    f.line(x + sx * 98.1, y, x + sx * 98.1, y - sy * 11.1, "active", 1.8, dash=True)
+    f.line(x + sx * 98.1, y - sy * 11.1, x, y - sy * 11.1, "active", 1.8, dash=True)
+    f.dot(x + sx * 98.1, y - sy * 11.1, "active", 4.5)
+    f.text(x - 5, y - sy * 11.1, "11", "active", 13, "end")
+    f.text(x - 5, y, "0", "ink", 13, "end")
+    f.text(x - 5, y - sy * 21.75, "22", "ink", 13, "end")
+    for v in (0, 43.5, 87):
+        f.text(x + sx * v, y + 16, f"{v:g}", "ink", 13)
+    f.text(x + sx * 98.1, y + 34, "87.5 to 108", "path", 13, bold=True)
+    f.text(x + 100, y + 54, "megahertz in the air", "ink", 13)
+    return f
+
+
+@figure("sa-lost")
+def _():
+    f = Fig(292, 250, "Two rows of bars for the places −9 to 9. For a half: 0.64 beside the gap, zero at every second place, and small values outside. For nine tenths: bars of nearly 1 with changing signs beside the gap, which get smaller only slowly.")
+    for r, (share, top) in enumerate(((0.5, 1.05), (0.9, 1.05))):
+        ax = _Open(f, (10, 26 + 118 * r, 272, 84), (-9.6, 9.6), (-top, top))
+        f.line(ax.X(-9.6), ax.Y(0), ax.X(9.6), ax.Y(0), "ink", 1.3)
+        for n in range(-9, 10):
+            if n:
+                v = share / (1 - share) * _sinc(share * n)
+                f.line(ax.X(n), ax.Y(0), ax.X(n), ax.Y(v), "path" if v > 0 else "warn", 6)
+        f.hollow(ax.X(0), ax.Y(0), "active", 5)
+        f.text(10, 14 + 118 * r, ("a half: at most 0.64", "nine tenths: at most 0.98")[r], "ink", 13, "start", bold=True)
+    f.text(146, 240, "places before and after the gap", "ink", 13)
+    return f
+
+
+@figure("sa-pool")
+def _():
+    f = Fig(560, 238, "Two rows of eight values. Above, 0, 1, 1, 1, 0, 1, 1, 1: the squares give 0, 1, 0, 1 and the circles 1, 1, 1, 1. Below, the blurred row: the squares give a half and one in turn, and the circles three quarters each time.")
+    rows = ([0, 1, 1, 1, 0, 1, 1, 1], [0.5, 0.75, 1, 0.75, 0.5, 0.75, 1, 0.75])
+    for r, row in enumerate(rows):
+        ax = _Open(f, (150, 16 + 112 * r, 390, 78), (-0.4, 7.4), (0, 1.1))
+        f.line(ax.X(-0.4), ax.Y(0), ax.X(7.4), ax.Y(0), "ink", 1.3)
+        f.poly([(ax.X(n), ax.Y(v)) for n, v in enumerate(row)], "muted", None, 1.6)
+        for n, v in enumerate(row):
+            x, y = ax.X(n), ax.Y(v)
+            if n % 2:
+                f.dot(x, y, "active", 6)
+            else:
+                f.rect(x - 5.5, y - 5.5, 11, 11, "path", "solid-path", 1)
+        f.text(14, 40 + 112 * r, ("maximum", "with the blur")[r], "ink", 14, "start", bold=True)
+        for v, name in ((0, "0"), (1, "1")):
+            f.text(140, ax.Y(v), name, "ink", 13, "end")
+    ax = _Open(f, (150, 128, 390, 78), (-0.4, 7.4), (0, 1.1))
+    for n in range(8):
+        f.text(ax.X(n), 222, str(n), "ink", 13)
+    return f

@@ -587,3 +587,67 @@ def _(a):
     through = _circle([z * {0: 0.5, 1: 0.5j, 15: -0.5j}.get(k, 0) for k, z in enumerate(_circle(wave))], back=True)
     a("paper, one layer by hand", all(close(z.real, 1.5 - 2 * math.sin(2 * pi * k / 16), abs_=1e-9) for k, z in enumerate(through)), says="So 1.5 − 2 sin 2πx comes out.")
     a("paper, what came out", _all([(12 * 3600 / 2.195 / 100, "197"), (30000 * 0.005 / 60, "2.5"), (30000 * 2.2 / 3600, "18"), (0.0244 / 0.0108, "2.3"), (0.0259 / 0.0098, "2.6"), (300 / 256, "1.2"), (300 / 8192, "0.04")]), says="= 19,700 flows on")
+
+
+# ----- 17.7 sampling and aliasing -----
+
+
+def _rest(f, rate):
+    """The slowest frequency that gives the same list, as an arrow."""
+    r = f % rate
+    return r - rate if r > rate / 2 + 1e-12 else r
+
+
+def _places(rate, other):
+    """How many different places of a cycle are seen with this rate."""
+    return rate // math.gcd(rate, other)
+
+
+@page(S + "sampling-and-aliasing/")
+def _(a):
+    pi = math.pi
+    a("step 1, the table", _all([(4 + math.cos(2 * pi * 1.2), "4.31"), (4 + math.cos(2 * pi * 2.4), "3.19"), (4 + math.cos(2 * pi * 3.6), "3.19"), (4 + math.cos(2 * pi * 4.8), "4.31")]) and close(1 / _rest(1 / 50, 1 / 60), 300), says="It *looks* like one turn in 300 minutes")
+    a("step 2, the film", [_rest(f, 24) for f in (22, 24, 26)] == [-2, 0, 2] and close(_rest(1.2, 1), 0.2) and _rest(15, 12) == 3, says="With 24 turns it stands still, and with 26 it turns slowly forwards.")
+    built = lambda pairs: sum(math.cos(0.8 * pi * n) * _sinc(0.5 - n) for n in range(1 - pairs, pairs + 1))  # noqa: E731
+    a("step 4, more and more looks", _all([(built(1), "0.122"), (built(2), "0.228"), (built(4), "0.352"), (built(10), "0.278"), (built(50), "0.303"), (math.cos(2 * pi * 10 / 50), "0.309")]), says="It comes to the truth, but slowly.")
+    a("step 5, straight lines", _all([(100 - 100 * math.cos(pi / 4), "29"), (100 - 100 * math.cos(pi / 10), "5"), (100 - 100 * math.cos(pi / 20), "1")]), says="29 per cent for 4 looks, 5 per cent for 10 and about 1 per cent for 20")
+    a("step 6, the bottle and the mean", _all([(1 / math.hypot(1, 2 * pi * 40 / 50), "0.195"), (_sinc(60 / 50), "−0.156")]) and abs(_sinc(1)) < 1e-12 and abs(_sinc(2)) < 1e-12, says="multiplied by sinc(60/50) = −0.156")
+    cycles = sorted({300 / k for k in (1, 4, 6, 9, 11, 14)}, reverse=True)
+    a("example 1, the old logger", all(rounds_to(abs(1 / _rest(1 / t, 1 / 45)) / 60, w) for t, w in zip(cycles, ("5.0", "1.9", "7.5", "2.1", "2.1", "7.5"))) and all(close(abs(1 / _rest(1 / t, 1 / 60)), 300) for t in cycles) and close(1 / 50 + 14 / 300, 1 / 15) and close(math.sin(1.2 * pi) / (6 * math.sin(0.2 * pi)), -1 / 6), says="The cycle is 50 minutes or 21.4 minutes")
+    blades = 4 * 424 / 60
+    a("example 2, the rotor", _all([(blades, "28.27"), (_rest(blades, 30), "−1.73"), (_rest(blades, 30) / 4, "−0.433"), (4 / abs(_rest(blades, 30)), "2.3"), (360 * 424 / 1800, "84.8"), (30 * (360 * 424 / 1800 - 90), "−156"), (_sinc(blades / 1000), "0.999"), (_sinc(blades / 60), "0.67"), (_sinc(blades / 30), "0.06"), (2 * blades, "56.5"), (blades / 60, "0.47")]) and close(30 / 4 * 60, 450) and close(4 * 225 / 60, 15), says="*one turn in 2.3 seconds, backwards*")
+    a("example 3, the banana", _rest(100, 33) == 1 and _rest(120, 33) == -12 and _rest(100, 34) == -2 and close(60 * _rest(99.9, 33), 54) and close(60 * _rest(100.1, 33), 66) and _all([(_sinc(99.9 / 20), "0.001"), (_sinc(0.06), "0.99"), (2 * math.sin(pi * 0.01), "0.06")]) and [_rest(100, 50), _rest(120, 50), _rest(100, 30), _rest(120, 30)] == [0, 20, 10, 0], says="100 − 3 · 33 = 1.")
+
+    a(1, [_rest(f, 10) for f in (3, 7, 10, 13, 26)] == [3, -3, 0, 3, -4] and all(abs(_rest(f, 10)) == 4 for f in (6, 14, 16, 24, 26)) and _rest(12, 10) == 2, says="(a) 3, −3, 0, 3, −4. (b) 3, 3, 0, 3, 4. (c) The edge. (d) For example 6, 14, 16, 24, 26. (e) 4 and a false 2.")
+    one = [f for f in range(1, 75) if abs(_rest(f, 12)) == 2]
+    both = [f for f in one if abs(_rest(f, 15)) == 5]
+    a(2, one[:8] == [2, 10, 14, 22, 26, 34, 38, 46] and both == [10, 50, 70] and [abs(_rest(f, 11)) for f in (10, 50)] == [1, 5] and [abs(_rest(f, 8)) for f in (10, 50)] == [2, 2], says="(a) 2, 10, 14, 22, 26, 34, 38, 46. (b) 10. (c) 50 = 60 − 10. (d) For example 11.")
+    g = lambda t: 2 * _sinc(t) + _sinc(t - 1) + _sinc(t + 1)  # noqa: E731
+    a(3, _all([(g(0.5), "1.70"), (g(1.5), "0.34"), (g(10.5), "−0.0006"), (_sinc(10.5), "0.03")]) and all(close(g(t), -2 * math.sin(pi * t) / (pi * t * (t * t - 1))) for t in (0.5, 1.7, 4.2)), says="(a) 1.70 and 0.34; 1.5 and 0.5. (b) 4. (c) as shown. (d) −0.0006 against 0.03; no edge in the transform.")
+    tent = lambda f: max(0.0, 1 - abs(f) / 3)  # noqa: E731
+    copies = lambda f, rate: sum(tent(f - k * rate) for k in range(-3, 4))  # noqa: E731
+    a(4, close(copies(0, 5), 1) and all(close(copies(f, 5), 1 / 3) for f in (2, 2.3, 2.5, 3)) and close(4 * _area(tent, 2.5, 3, 2000), 1 / 6, rel=1e-6) and rounds_to(100 / 6 / 3, "5.6") and close(_area(lambda f: copies(f, 5), 0, 5, 5000), 3, rel=1e-6), says="(a) 6. (b) 1, ⅓, ⅓, ⅓. (c) ⅙, or 5.6 per cent. (d) 1/12.")
+    a(5, _all([(10 * math.cos(math.radians(84.3)), "0.99"), (2 * math.cos(math.radians(60)), "1.0")]) and all(close(math.sin(2 * pi * 0.495 * n), (-1) ** (n + 1) * math.sin(0.01 * pi * n), abs_=1e-9) for n in range(1, 60)) and close(math.sin(0.5 * pi), 1), says="(a) A cos φ · (−1)ⁿ. (b) For example 1 and 0°, 2 and 60°, 10 and 84.3°. (c) as shown. (d) 50. (e) Close to the edge one needs very long lists.")
+
+    moon, sun, third = 24 / 12.4206, 2.0, 24 / 23.9345
+    late = lambda f: 1 / abs(_rest(9.9156 * f, 1)) * 9.9156  # noqa: E731
+    a(6, _all([(moon, "1.932"), (1 / abs(_rest(moon, 1)), "14.8"), (1 / _rest(third, 1), "365"), (late(moon), "62.1"), (late(sun), "58.7"), (9.9156 * moon, "19.1597"), (9.9156 * sun, "19.8312"), (1 / (1 / late(sun) - 1 / late(moon)) / 1000, "1.08")]) and _rest(sun, 1) == 0, says="(a) 1.932; 14.8 days. (b) A constant. (c) 365 days: taken for the seasons. (d) 62.1 and 58.7 days. (e) Three years. (f) The Sun's tide would stand still and look like the height of the sea.")
+    rc = lambda f: 1 / math.hypot(1, f / 40)  # noqa: E731
+    a(7, close(_rest(40, 44.1), -4.1) and _rest(40, 48) == -8 and close(44.1 - 20, 24.1) and _all([(rc(20), "0.89"), (rc(24.1), "0.86"), (rc(2802.4), "0.014"), (rc(2802.4) ** 3 * 1e6, "3")]) and close(64 * 44.1 - 20, 2802.4), says="(a) 4.1 kHz; 8 kHz. (b) From 24.1 kHz on; to between 20 and 22.05. (c) 0.89 and 0.86. (d) 2,802.4 kHz; 0.014. (e) Filter by program, then keep each 64th value.")
+    far = (_rest(0.7, 1), _rest(0.2, 1))
+    a(8, _rest(0.75, 1) == -0.25 and close(_rest(0.675, 1), -0.325) and _all([(1 / 0.325, "3.1"), (1 / math.hypot(0.7, 0.2), "1.4"), (1 / math.hypot(*far), "2.8"), (math.degrees(math.atan2(0.2, 0.7)), "16"), (math.degrees(math.atan2(far[1], far[0])), "146")]) and abs(math.cos(pi * 0.75 * 2 / 3)) < 1e-12, says="(a) 0.75; stripes of 4 pixels. (b) To the left, three times as far. (c) 3.1 pixels. (d) Stripes of 2.8 pixels, slanted the other way. (e) cos(πfd); d = ⅔.")
+    jaws = lambda speed: _rest(3 * speed / 60, 100)  # noqa: E731
+    a(9, jaws(2000) == 0 and close(jaws(1980), -1) and close(60 * jaws(1980) / 3, -20) and abs(jaws(3000)) == 50 and all(abs(sum(cmath.exp(2j * pi * k * m / 3) for k in range(3))) < 1e-12 for m in (1, 2)) and abs(sum(cmath.exp(2j * pi * k * 3 / 3) for k in range(3))) > 2.9, says="(a) 2,000. (b) It turns backwards, 20 turns a minute. (c) Six jaws that stand still. (d) A steady light. (e) They leave 200; three tubes remove both. (f) The hot wire is a slow filter.")
+    share = lambda rate: {sum(1 for k in range(rate) if (k * 100 / rate + o / 997) % 1 < 0.2 - 1e-9) for o in range(997)}  # noqa: E731
+    a(10, [_places(r, 100) for r in (100, 80, 90, 99)] == [1, 4, 9, 99] and share(80) == {0, 20} and share(90) == {10, 20} and share(99) == {19, 20} and share(100) == {0, 100} and _all([(100 * 19 / 99, "19.2"), (100 * 20 / 99, "20.2"), (math.sqrt(99 * 0.16), "4.0")]), says="(a) 0 or 100 per cent. (b) 4 places; 0 or 25. (c) 9; 11 or 22. (d) 99; 19.2 to 20.2. (e) Rate divided by the largest common divisor of rate and 100. (f) 20 ± 4 per cent.")
+    a(11, 216 / 5 == 43.2 and 175 / 4 == 43.75 and 216 / 6 > 175 / 5 and all(close(_rest(f, 43.5), w) for f, w in ((98.1, 11.1), (87.5, 0.5), (108, 21))) and all(close(_rest(f, 56), w) for f, w in ((98.1, -13.9), (87.5, -24.5), (108, -4))) and 216 / 4 < 56 < 175 / 3, says="(a) 216 million. (b) as shown. (c) n = 5; 43.2 to 43.75 million a second. (d) At 11.1 MHz, not swapped; at 13.9 MHz, swapped. (e) A filter for the band.")
+    squares = lambda x, r: sum(_sinc(r * (x - n)) ** 2 for n in range(-20000, 20001))  # noqa: E731
+    a(12, close(squares(0.3, 1), 1, abs_=1e-4) and close(squares(0.3, 0.5), 2, abs_=1e-4) and close(squares(0.1, 0.25), 4, abs_=4e-4) and rounds_to(math.sqrt(0.5), "0.71") and abs(_area(lambda t: _sinc(t) * _sinc(t - 2), -200, 200, 80000)) < 1e-3, says="(a) as shown. (b) The sum of the squares divided by F. (c) as shown. (d) s everywhere. (e) 0.71 s; four times as often.")
+    a(13, close(sum(_sinc(n / 2) for n in range(-20001, 20002) if n), 1, abs_=1e-4) and all(close(math.sqrt(r / (1 - r)), w) for r, w in ((0.5, 1), (0.8, 2), (0.9, 3))) and all(close(sum(_sinc(r * n) ** 2 for n in range(-20000, 20001) if n), (1 - r) / r, abs_=1e-3) for r in (0.5, 0.8, 0.9)), says="(a), (b) as shown. (c) Leibniz's sum. (d) s, 2s, 3s. (e) It cannot be repaired; the values are independent.")
+
+    row = [max(x, y) for x, y in zip([0, 0, 1, 1] * 2, [0, 1, 1, 0] * 2)]
+    waves = [z / 4 for z in _circle(row[:4])]
+    soft = [(row[n - 1] + 2 * row[n] + row[(n + 1) % 8]) / 4 for n in range(8)]
+    a("paper, the row", row == [0, 1, 1, 1] * 2 and row[::2] == [0, 1, 0, 1] and row[1::2] == [1, 1, 1, 1] and soft == [0.5, 0.75, 1, 0.75] * 2, says="The even places give ½, 1, ½, 1 and the odd ones ¾, ¾, ¾, ¾.")
+    a("paper, its waves", all(abs(z - w) < 1e-12 for z, w in zip(waves, (0.75, -0.25, -0.25, -0.25))) and all(close(0.75 - 0.25 * math.cos(pi * n / 2), soft[n], abs_=1e-12) for n in range(8)) and abs(_circle([0, 0, 1, 1])[2]) < 1e-12, says="It is the only thing that this filter can leave at this place.")
+    a("paper, the edge of the filters", all(rounds_to(math.cos(pi / 4) ** m, w) for m, w in ((1, "0.71"), (2, "0.50"), (4, "0.25"))) and rounds_to((91.31 - 89.20) / (100 - 89.20), "0.2") and rounds_to(100 - 91.31, "8.7") and rounds_to(100 - 89.20, "10.8"), says="So a fifth of the disagreement is gone")
