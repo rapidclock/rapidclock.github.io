@@ -12,7 +12,7 @@ prereqs:
   - /math/linear-algebra/orthogonality-and-least-squares/
   - /math/multivariable-calculus/the-gaussian-integral/
 next:
-  - /math/reading-papers/
+  - /math/reading-papers/third-reproduction-alone/
 ---
 
 Solveig and Magnus keep the weather on two islands. Every day at noon each of them writes one temperature into a book. After a thousand days they want to know how different the two climates really are.

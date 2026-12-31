@@ -7936,6 +7936,64 @@ function squeeze(p) {
 }
 /* end of squeeze */
 
+/* Bell 1964: three directions, two theories, one inequality. */
+function tripod(p) {
+  const ab = Math.round(num(p.ab, 60, 0, 180));
+  const bc = Math.round(num(p.bc, 60, 0, 180));
+  const v = num(p.v, 1, 0.5, 1);
+  const ac = ab + bc > 180 ? 360 - ab - bc : ab + bc;
+  const wave = (t) => -v * Math.cos((t * Math.PI) / 180);
+  const line = (t) => -1 + t / 90;
+  const [left, right, low, high] = [54, 548, 212, 18];
+  const px = (t) => left + ((right - left) * t) / 180;
+  const py = (y) => low - ((low - high) * (y + 1.05)) / 2.1;
+  const prims = [];
+  const text = (id, x, y, words, anchor = "middle", state = "ink") => prims.push({ k: "text", id, x, y, text: words, size: 13, anchor, state });
+  prims.push({ k: "path", id: "ax", points: [[left, high], [left, low], [right, low]], state: "ink", width: 1.6 });
+  prims.push({ k: "path", id: "zero", points: [[left, py(0)], [right, py(0)]], state: "muted", width: 1.2 });
+  [0, 45, 90, 135, 180].forEach((t) => {
+    prims.push({ k: "path", id: `x${t}`, points: [[px(t), low], [px(t), low + 5]], state: "ink", width: 1.4 });
+    text(`tx${t}`, px(t), low + 17, `${t}°`);
+  });
+  [-1, 0, 1].forEach((y) => text(`ty${y}`, left - 10, py(y) + 1, String(y).replace("-", "−"), "end"));
+  text("ny", left + 10, high + 4, "mean of the product", "start");
+  prims.push({ k: "path", id: "line", points: [[px(0), py(-1)], [px(180), py(1)]], state: "active", width: 2.4 });
+  prims.push({ k: "path", id: "wave", points: Array.from({ length: 61 }, (_, i) => [px(3 * i), py(wave(3 * i))]), state: "path", width: 2.6 });
+  [["ab", ab], ["bc", bc], ["ac", ac]].forEach(([id, t], i) => {
+    prims.push({ k: "path", id: `drop-${id}`, points: [[px(t), py(Math.max(wave(t), line(t)))], [px(t), low]], state: "muted", width: 1.2 });
+    prims.push({ k: "dot", id: `l-${id}`, x: px(t), y: py(line(t)), r: 4.5, state: "active" });
+    prims.push({ k: "dot", id: `w-${id}`, x: px(t), y: py(wave(t)), r: 4.5, state: "path" });
+    text(`n-${id}`, px(t), low + 34 + 15 * i, `${id[0]}, ${id[1]}`);
+  });
+  // The two sides of the inequality: |P(a,b) - P(a,c)| against 2 + P(b,b) + P(b,c).
+  const rows = [["particles", wave, "path", 302], ["arrow as a card", line, "active", 356]].map(([name, f, state, y]) => {
+    const size = Math.abs(f(ab) - f(ac));
+    const most = 2 + f(0) + f(bc);
+    const bx = (value) => 170 + (360 * value) / 2;
+    const broken = size > most + 1e-9;
+    text(`r-${name}`, 158, y + 13, name, "end");
+    prims.push({ k: "path", id: `b-${name}`, points: [[170, y], [bx(size), y], [bx(size), y + 24], [170, y + 24]], state: broken ? "warn" : state, width: 1.6, closed: true, fill: true });
+    prims.push({ k: "path", id: `m-${name}`, points: [[bx(Math.min(most, 2)), y - 7], [bx(Math.min(most, 2)), y + 31]], state: "ink", width: 3 });
+    return { size, most, broken };
+  });
+  const [wavy, straight] = rows;
+  let caption = `a and b: ${ab}°, b and c: ${bc}°, a and c: ${ac}°. `;
+  if (wavy.broken) caption += `The particles pass their mark by ${show(wavy.size - wavy.most, 3)}. No list of answers can do that.`;
+  else if (v < 0.8) caption += "With so poor a source the particles never pass their mark, whatever the directions.";
+  else caption += "The particles do not pass their mark. These directions show nothing.";
+  return {
+    prims,
+    caption,
+    panels: [
+      { label: "particles: difference", value: show(wavy.size, 3) },
+      { label: "particles: at most, for lists", value: show(wavy.most, 3) },
+      { label: "arrow: difference", value: show(straight.size, 3) },
+      { label: "arrow: at most, for lists", value: show(straight.most, 3) },
+    ],
+  };
+}
+/* end of tripod */
+
 /* A ring of short steps, what a map makes of them, and the change divided by the step for every direction. */
 const COMPASS = {
   square: { label: "z²", f: (x, y) => [x * x - y * y, 2 * x * y] },
@@ -10296,6 +10354,12 @@ const FAMILIES = {
     title: "Every pair, before and after",
     fields: [slider("k", "k, numbers per list", 1, 300, 1, 10), slider("n", "lists", 2, 40, 1, 20), slider("toss", "throw", 1, 12, 1, 1)],
     build: squeeze,
+  },
+  tripod: {
+    own: true,
+    title: "Three directions, two theories",
+    fields: [slider("ab", "a to b, degrees", 0, 180, 1, 60), slider("bc", "b to c, degrees", 0, 180, 1, 60), slider("v", "v, quality of the source", 0.5, 1, 0.01, 1)],
+    build: tripod,
   },
   columns: {
     title: "An area between two staircases",

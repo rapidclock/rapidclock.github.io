@@ -197,6 +197,10 @@
   also: ["bell curves"]
   home: /math/multivariable-calculus/the-gaussian-integral/
   definition: "The curve e^(−(x − μ)²/(2σ²)), divided by σ√(2π) so that its area is 1. μ is the mean and σ the root of the mean squared distance from it."
+- term: "Bell's inequality"
+  also: ["Bell inequality", "Bell inequalities"]
+  home: /math/reading-papers/third-reproduction-alone/
+  definition: "A limit for the mean values of products of results with the values 1 and −1, valid for every theory in which the results are settled beforehand and no result depends on the distant setting. Pairs of particles exceed it."
 - term: "Benford's law"
   home: /math/integral-calculus/substitution/
   definition: "In many collections of numbers that reach over several powers of ten, the share with the first digit d is the logarithm to the base 10 of 1 + 1/d. It is the only law of first digits that does not depend on the unit."
@@ -1317,6 +1321,10 @@
   also: [Hessian, Hessians]
   home: /math/multivariable-calculus/jacobians-hessians-and-second-order-approximation/
   definition: "The symmetric table of all second derivatives of a function with one result. It says how much the function bends in each direction, and it is the Jacobian of the gradient."
+- term: "hidden variable"
+  also: ["hidden variables"]
+  home: /math/reading-papers/third-reproduction-alone/
+  definition: "A quantity that nobody sees and that settles, in a theory, the result of each single measurement. Chance then comes only from not knowing it."
 - term: "Hoeffding's inequality"
   home: /math/probability-and-statistics/tail-bounds/
   definition: "A promise for a sum of n independent values, each between a and b. The chance to be t or more above the average is at most e^(−2t²/(n(b − a)²))."

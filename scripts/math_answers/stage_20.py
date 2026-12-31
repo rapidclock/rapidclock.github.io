@@ -784,3 +784,95 @@ def _(a):
     a(23, math.comb(600, 2) == 179700 and rounds_to(179700 / 8 ** 5, "5.5") and next(r for r in range(1, 20) if 179700 / 8 ** r <= 0.01) == 9 and rounds_to(math.log(100, 8), "2.2") and rounds_to(alike(11), "0.058") and rounds_to(alike(12), "0.0087") and 8 ** 4 == 4096, says="(a) No, 5.5 pairs. (b) 9. (c) 2 or 3. (d) 12. (e) A list; the islands cannot see each other's data.")
     a(24, _all([(0.41 * math.sqrt(1.5), "0.50"), (100 * (1 - math.sqrt(0.75)), "13"), (100 * math.sqrt(0.75), "87")]), says="(a) 0.50 mm. (b) 13 per cent. (c) Fibres that stand upright; ask for the cut. (d) The root mean square length.")
     a(25, first(0.5) - 1 == 269 and first(0.1) - 1 == 7667, says="Proved: the theorem. False as printed: the first bound for kβ > d. Measured: 99.4 per cent. Open: whether fewer are enough.")
+
+
+# ----- 20.9 a third reproduction alone -----
+_TRIPLES = list(itertools.product((1, -1), repeat=3))
+_ORDERED = [(i, j) for i in range(3) for j in range(3) if i != j]
+_SINGLES = [c for c in _TRIPLES if abs(sum(c)) == 1]
+
+
+def _cos(degrees):
+    return math.cos(math.radians(degrees))
+
+
+def _lists(theta):
+    """Mean of the product for the arrow as a card, angle in degrees."""
+    return -1 + theta / 90
+
+
+def _sphere(many, seed=1964):
+    """Arrows spread evenly over all directions."""
+    coin = random.Random(seed)
+    for _k in range(many):
+        z, turn = coin.uniform(-1, 1), coin.uniform(0, 2 * math.pi)
+        r = math.sqrt(1 - z * z)
+        yield r * math.cos(turn), r * math.sin(turn), z
+
+
+def _violated(x, y):
+    """Right side minus left side of (15), for the angles x (a, b) and y (b, c) in a plane."""
+    return abs(_cos(x) - _cos(x + y)) + _cos(y) - 1
+
+
+@page("/math/reading-papers/third-reproduction-alone/")
+def _(a):
+    agree = [sum(c[i] == c[j] for i, j in _ORDERED) for c in _TRIPLES]
+    bad = sum(math.comb(600, k) * 2 ** (600 - k) for k in range(151)) / 3 ** 600
+    a(1, sorted(agree) == [2] * 6 + [6] * 2 and _all([(math.sqrt(600 * 2 / 9), "11.5"), (50 / math.sqrt(600 * 2 / 9), "4.3")]) and bad < 1e-5, says="(a) It is the same card. (b) 8; two with 6 of 6, six with 2 of 6. (c) 1/3. (d) No, 4.3 scatters. (e) That they are fair and independent of the cards; without this nothing is proved.")
+    same = 0
+    for c in _SINGLES:
+        lonely = next(k for k in range(3) if c.count(c[k]) == 1)
+        special = (lonely + 1) % 3
+        for p, q in _ORDERED:
+            same += c[p] == (-c[special] if p == special else c[q])
+    a(2, Fraction(same, 36) == Fraction(1, 6) and (Fraction(1, 6) + Fraction(1, 3)) / 2 == Fraction(1, 4) and rounds_to(83 / 240, "0.346") and 300 + 150 == 450, says="(a) The cry names Espen's picture; Hedda agrees in a quarter of the cases with different pictures. (b) Yes, down to 1/6. (c) No. (d) Without waffles the share is that of cards.")
+    a(3, all(close((1 - _cos(t)) / 2, math.sin(math.radians(t / 2)) ** 2, abs_=1e-12) for t in range(0, 181, 5)) and close((1 - _cos(120)) / 2, 0.75), says="(b) A has no b, B has no a. (c) ρ has no a and no b; it is not named there. (d) P = 2s − 1; s = sin²(θ/2). (e) Directions 120° apart, and one tent exchanges yes and no. (f) That (2) and (3) contradict each other, if everything is exact.")
+    mirror = lambda t: ((_cos(t), _cos(t - 90)), (_cos(t - 90), -_cos(t)))
+    times = lambda m, n: [[sum(m[i][k] * n[k][j] for k in range(2)) for j in range(2)] for i in range(2)]
+    pair = ((0, 1 / math.sqrt(2)), (-1 / math.sqrt(2), 0))
+    mean = lambda m, n: sum(pair[i][j] * times(times(m, pair), n)[i][j] for i in range(2) for j in range(2))
+    a(4, all(close(mean(mirror(s), mirror(t)), -_cos(s - t), abs_=1e-12) and close(mean(mirror(s), ((1, 0), (0, 1))), 0, abs_=1e-12) for s in (0, 20, 77, 150) for t in (0, 35, 90, 200)), says="(a) A reflection; ±1, the two results. (b) −cos(α − β). (c) 0. (d) Checked, up to the rules of quantum theory.")
+    up = [v for v in _sphere(60000) if v[2] > 0]
+    tilted = lambda v, t: v[2] * _cos(t) + v[0] * _cos(t - 90)
+    share = lambda t: sum(tilted(v, t) < 0 for v in up) / len(up)
+    a(5, all(close(share(t), t / 180, abs_=0.012) for t in (20, 45, 90, 135)), says="(a) The share with −1 is θ′/π, in the plane and on the sphere. (b) A great circle, with the area 0. (c) +1 and 0; no rotation is needed. (d) The scatter comes from our not knowing λ.")
+    turned = [90 * (1 - _cos(t)) for t in (30, 60, 90, 120, 150)]
+    best = math.degrees(math.asin(2 / math.pi))
+    weighted = sum(v[2] * (1 if tilted(v, 60) > 0 else -1) for v in up) / sum(v[2] for v in up)
+    a(6, _all(list(zip(turned, ("12.1", "45", "90", "135", "167.9")))) and _all([(best, "39.5"), (best - 90 * (1 - _cos(best)), "18.9"), (180 - best, "140.5")]) and close(weighted, 0.5, abs_=0.012), says='(a) 12.1°, 45°, 90°, 135°, 167.9°. (b) "Towards p" is wrong for θ > 90°. (c) 39.5°, by 18.9°. (d) cos θ, directly. (e) It is refuted by an example.')
+    ball = list(_sphere(40000, 9))
+    signs = lambda t: sum((v[2] > 0) == (tilted(v, t) > 0) for v in ball) / len(ball)
+    a(7, all(close(1 - signs(t), t / 180, abs_=0.012) for t in (30, 60, 120)) and close(1 - 2 / 3, 1 / 3) and close(_lists(120), 1 / 3), says="(a) B(a, b) should be B(b, λ). (b) The share θ/π has different signs. (c) Both hold. (d) An arrow; 1/3.")
+    a(8, _all([(best, "39.5"), (_lists(best) + _cos(best), "0.2105"), (_lists(best), "-0.5607"), (1 / math.sin(math.radians(3)) ** 2, "365"), (180 / 6, "30"), ((1 - _cos(45)) / 2, "0.146")]), says="(a) Slopes 0 and 2/π. (b) 39.5°, 0.2105. (c) 1 in 365, 1 in 30. (d) θ²/4 and θ/π: four times and twice.")
+    a(9, close(sum(v[2] ** 2 for v in ball) / len(ball), 1 / 3, abs_=0.01) and rounds_to((2 / 3) ** 17, "0.001") and rounds_to(9 * 0.5 / (_lists(45) + _cos(45)) ** 2, "105"), says="(a) $$\\lambda_1^2$$ has the mean ⅓. (b) The second. (c) Yes, with two more numbers on the card. (d) About 17 and 105.")
+    a(10, all(close(_lists(90 * (1 - _cos(t))), -_cos(t), abs_=1e-12) for t in range(0, 181, 10)) and close(90 * (1 - _cos(60)), 45), says="(a) −cos θ. (b) The direction b must be known at the first magnet. (c) No. (d) No, each side alone is a coin.")
+    a(11, close(0.01 - 0.99, -0.98) and close(2 * 0.01, 0.02), says="(a) The mean of 1 + AB is zero, and 1 + AB is never negative. (b) No, only two directions are used. (c) −0.98; 0.02.")
+    a(12, all(abs(x * y - x * z) == 1 - y * z for x, y, z in _TRIPLES) and close(1 - 0.5, 0.5) and close(_violated(60, 60), 0.5) and close(1 + _lists(60), abs(_lists(60) - _lists(120))), says='(a) "Let c be another unit vector." (b) Twice: $$A_b^2 = 1$$ and $$\\lvert A_aA_b\\rvert = 1$$. (c) Equal for each card; the ≥ comes from averaging. (d) Kept; with one arrow turned, ½ ≥ 1, false.')
+    step = lambda t: math.sin(math.radians(t / 2)) ** 2
+    a(13, _all([(1 - _cos(10), "0.0152"), (2 * math.sin(math.radians(5)), "0.1743"), (step(1), "0.0000762"), (step(10), "0.00760")]) and 99 < step(10) / step(1) < 100, says="(a) y²/2 against y; 0.0152 against 0.1743. (b) The card changes its answer between b and c. (c) It must change on one of the ten steps. (d) 0.0000762 and 0.00760, a hundred times. (e) See above.")
+    top = max(_violated(x, y) for x in range(0, 181) for y in range(0, 181))
+    a(14, rounds_to(_violated(45, 45), "0.414") and close(top, 0.5) and close(_violated(60, 60), 0.5) and rounds_to(2 * math.sin(math.radians(22.5)) + _cos(45) - 1, "0.472"), says="(a) 0.414. (b) ½, at 60° between b and c, a along b − c. (c) The three pictures of the fair.")
+    blur = lambda t: 1 - ((1 + _cos(t)) / 2) ** 2
+    a(15, _all([((1 + _cos(5)) / 2, "0.9981"), (blur(5), "0.0038"), (blur(10), "0.0151")]), says="(a) It describes real devices, and it removes isolated exceptions. (b) 0.0038. (c) Triangle inequality. (d) δ; the claim is about ε.")
+    a(16, rounds_to(100 * math.sin(math.radians(5)), "8.7") and close(sum(abs(v[2]) < math.sin(math.radians(5)) for v in ball) / len(ball), 0.0872, abs_=0.006), says="(a) The mean answer of one card within the cone; 8.7 per cent. (b) The integral sign is missing. (c) The inequality (21). (d) Because the product is ≥ −1; the absolute value changes nothing.")
+    w = (0.3, -0.7, 0.9, -0.2)
+    a(17, close(w[0] * w[1] - w[0] * w[3], w[0] * w[1] * (1 + w[2] * w[3]) - w[0] * w[3] * (1 + w[2] * w[1])) and _all([((math.sqrt(2) - 1) / 4, "0.1036"), ((math.sqrt(2) - 1) / 4 - blur(5), "0.0998"), (1 / 8 - blur(5), "0.121")]), says="(a) ∝ in place of ρ, and a missing bracket. (b) A product that stands in both integrals. (c) 1 + 1 + 2 = 4. (d) 0.0998; 0.121. (e) More: a distance.")
+    a(18, close(0.8, 2 - 1.5 * 0.8) and rounds_to(2 / (1 + math.sqrt(2)), "0.828") and close((1 - 0.8) / 2, 0.1), says="(a) $$\\lvert P(a,b)-P(a,c)\\rvert$$ ≤ 2 + P(b, b) + P(b, c). (b) 0.828 and 0.8. (c) At most in 10 per cent.")
+    fours = [abs(x * y - x * z) + abs(d * y + d * z) for x, y, z, d in itertools.product((1, -1), repeat=4)]
+    a(19, set(fours) == {2} and close(abs(_cos(45) - _cos(135)) + abs(_cos(45) + _cos(45)), 2 * math.sqrt(2)) and _all([(1 / math.sqrt(2), "0.707"), ((math.sqrt(2) - 1) / 2, "0.2071"), (_lists(best) + _cos(best), "0.2105")]), says="(a) The sum of the two amounts is at most 2. (b) 2√2, with 45° between neighbours. (c) The diagonals of a rhombus. (d) 0.707. (e) ε ≥ 0.2071; (10) has 0.2105.")
+    kept = [(c, p, q, hidden) for c in _SINGLES for hidden in range(3) if c.count(c[hidden]) == 2 for p in range(3) for q in range(3)]
+    seen = [(c[p] == c[q]) for c, p, q, hidden in kept if q != hidden and p != q]
+    as_no = lambda equal: [c[p] == (-1 if q == hidden else c[q]) for c, p, q, hidden in kept if (p == q) == equal]
+    a(20, Fraction(sum(seen), len(seen)) == Fraction(1, 4) and Fraction(sum(as_no(True)), len(as_no(True))) == Fraction(5, 6) and Fraction(sum(as_no(False)), len(as_no(False))) == Fraction(1, 3), says="(a) One of the two equal pictures on the card is the blurred one. (b) 1 and 1/4; a third. (c) No. (d) Count all rounds; 5/6 and 1/3. (e) That the counted pairs are a fair sample has to be assumed or made unnecessary.")
+    a(21, _all([(80 / 340, "0.24"), (1280 / 2.998e8 * 1e6, "4.27")]) and close(4.27 - 3.7 - 0.48, 0.09), says="(a) 0.24 s. (b) 4.27 µs. (c) 90 ns. (d) The cards could know the settings; ρ would depend on a and b. (e) No; one can only move the cause further back.")
+    error = 2 * math.sqrt((1 - 0.605 ** 2) / (245 / 4))
+    a(22, _all([(error, "0.203"), (0.42 / 0.2, "2.1"), (0.5 * math.erfc(2.1 / math.sqrt(2)), "0.018"), (2.42 / (2 * math.sqrt(2)), "0.86"), (4 * math.sqrt(0.5) / math.sqrt(245), "0.18")]) and 1420 < 245 * (5 * 0.203 / 0.42) ** 2 < 1440, says="(a) 0.203. (b) 2.1 errors, 0.018. (c) Above all that the pairs are independent of what came before; 0.039. (d) About 1,430. (e) 0.86.")
+    few = [(x + y, x + z, y + z) for x in range(19) for y in range(16) for z in range(16) if x + y == 18 and y + z == 15]
+    a(23, sorted({d for _s, d, _t in few}) == list(range(3, 34, 2)) and 18 + 15 + 46 == 79, says="(a) At most 33, and the sum must be even. (b) The odd numbers from 3 to 33. (c) Not the same pictures, or not judged independently. (d) Only the first.")
+    a(24, close(3 - 6 * 0.6, -0.6) and close(3 + 6 * -0.5, 0) and close(3 + 6 * -1 / 3, 1) and min(sum(c) ** 2 for c in _TRIPLES) == 1 and close(_cos(120), -0.5) and close(2 / 3 - 1, -1 / 3), says="(a) The variance of the sum would be negative; −½. (b) −⅓. (c) 120° apart; arrows can do more than ±1. (d) If values are missing, each pair comes from different days.")
+    ring = max(sum(c[k] != c[(k + 1) % 5] for k in range(5)) for c in itertools.product((0, 1), repeat=5))
+    lines = {sum((_cos(144 * k - t - 0.3) > 0) != (_cos(144 * (k + 1) - t - 0.3) > 0) for k in range(5)) for t in range(360)}
+    ratio, place = min(((t / math.pi) / ((1 - math.cos(t)) / 2), t) for t in (i / 10000 for i in range(1000, 31416)))
+    a(25, ring == 4 and lines == {4} and _all([(ratio, "0.8786"), (math.degrees(place), "133.6")]), says="(a) 4. (b) 4 on average and always. (c) 0.8786, at 133.6°. (d) The best division is itself an arrangement, so the best arrangement has at least as many points. (e) (10) against (3).")
+    a(26, _all([((math.sqrt(2) - 1) / 4, "0.104"), ((math.sqrt(2) - 1) / 2, "0.207"), (_lists(best) + _cos(best), "0.211")]), says="Two assumptions in (2), one more in the experiment. (15) and (22) proved. Five slips and a torn sentence. ε at least 0.104, truly at least 0.207.")

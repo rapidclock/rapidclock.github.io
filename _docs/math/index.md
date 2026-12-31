@@ -46,7 +46,7 @@ The fourth move is the one that people skip, and it is the one that separates an
 
 ## The stages
 
-The track has twenty stages. **Stages 1 to 19 are here now**, and the last one follows.
+The track has twenty stages. They build on each other. The first nineteen each end with mixed practice and with papers that you can read by then, and in the last one you work with nothing but papers.
 
 | Stage | What it gives you |
 | --- | --- |
@@ -69,7 +69,7 @@ The track has twenty stages. **Stages 1 to 19 are here now**, and the last one f
 | 17 [Fourier analysis](/math/fourier-analysis/) | Every curve is a sum of waves: finding the waves, turning arrows, the transform and its rules, echoes and blurs, how often one has to look, the fast way to calculate it all |
 | 18 [Complex analysis](/math/complex-analysis/) | Slopes in the plane, maps that heat does not notice, walks round a hole, a rim that knows everything, lists and their nails, counting zeros with a loop, integrals that the real line cannot do |
 | 19 [Discrete mathematics](/math/discrete-mathematics/) | Whole numbers, remainders, secrets that anybody may lock, counting without counting, networks, how long a program takes |
-| 20 Reading and reproducing papers | Whole papers, read and rebuilt from the first line to the last |
+| 20 [Reading and reproducing papers](/math/reading-papers/) | Whole papers, read and rebuilt from the first line to the last, with less help each time |
 
 ## Beside the AI track
 

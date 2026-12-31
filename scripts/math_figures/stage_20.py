@@ -1651,3 +1651,202 @@ def _():
     f.text(X(66), Y(0.8), "on a line", "done", 14, bold=True)
     f.text(X(82), Y(0.32), "nothing shared", "path", 14, bold=True)
     return f
+
+
+# -- 20.9 a third reproduction alone -----------------------------------------
+def _icon(f, x, y, what, s=1.0):
+    """A boat, a moon or a plum."""
+    if what == "boat":
+        f.poly([(x - 11 * s, y + 3 * s), (x + 11 * s, y + 3 * s), (x + 6 * s, y + 9 * s), (x - 6 * s, y + 9 * s)], "ink", "solid-path", 1.4, closed=True)
+        f.poly([(x, y - 11 * s), (x, y + 1 * s), (x + 8 * s, y + 1 * s)], "ink", "path", 1.4, closed=True)
+    elif what == "moon":
+        outer = [(x + 10 * s * math.cos(t / 10), y + 10 * s * math.sin(t / 10)) for t in range(10, 54)]
+        inner = [(x + 4 * s + 8.4 * s * math.cos(t / 10), y + 8.4 * s * math.sin(t / 10)) for t in range(52, 10, -1)]
+        f.poly(outer + inner, "ink", "solid-compare", 1.4, closed=True)
+    else:
+        f.circle(x, y + 2 * s, 8 * s, "ink", "solid-active", 1.4)
+        f.line(x, y - 6 * s, x + 4 * s, y - 12 * s, "ink", 1.8)
+
+
+def _wheel(f, x, y, r, first):
+    """A wheel with the pictures on it; the one given stands on top."""
+    names = ("boat", "moon", "plum")
+    f.circle(x, y, r, "ink", "muted", 1.8)
+    for k in range(3):
+        a = math.radians(90 + 120 * k)
+        f.line(x, y, x + r * math.cos(a), y + r * math.sin(a), "ink", 1.4)
+        b = math.radians(-90 + 120 * k)
+        _icon(f, x + 0.6 * r * math.cos(b), y + 0.6 * r * math.sin(b), names[(names.index(first) + k) % 3], r / 54)
+    f.poly([(x - 6, y - r - 11), (x + 6, y - r - 11), (x, y - r + 1)], "ink", "solid-warn", 1.2, closed=True)
+
+
+@figure("bl-fair")
+def _():
+    f = Fig(342, 214, "Two tents far apart. In front of Hedda's tent a wheel has stopped at the boat, and the answer is yes. In front of Espen's tent a wheel has stopped at the moon, and the answer is no. Between the tents are 80 metres.")
+    for x, name, picture, answer, side in ((66, "Hedda", "boat", "yes", 1), (276, "Espen", "moon", "no", -1)):
+        f.poly([(x, 14), (x + 54, 84), (x - 54, 84)], "ink", "done", 1.8, closed=True)
+        f.text(x, 66, name, "ink", 15, bold=True)
+        _wheel(f, x, 156, 44, picture)
+        f.text(x + side * 70, 156, answer, "ink", 17, bold=True)
+    f.line(134, 72, 208, 72, "ink", 1.6, False, True)
+    f.line(208, 72, 134, 72, "ink", 1.6, False, True)
+    f.text(171, 58, "80 m", "ink", 15)
+    return f
+
+
+@figure("bl-cards")
+def _():
+    f = Fig(292, 158, "Eight columns with three dots each for boat, moon and plum. The first and the last column have three equal dots and the number 6 below, the other six columns have the number 2.")
+    cards = [(1, 1, 1), (0, 1, 1), (1, 0, 1), (1, 1, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1), (0, 0, 0)]
+    for r, name in enumerate(("boat", "moon", "plum")):
+        f.text(28, 22 + 32 * r, name, "ink", 14)
+    for k, c in enumerate(cards):
+        x = 76 + 27 * k
+        f.rect(x - 11, 6, 22, 96, "muted", None, 1.4)
+        for r, v in enumerate(c):
+            f.circle(x, 22 + 32 * r, 7.5, "ink", "solid-path" if v else None, 1.6)
+        f.text(x, 122, str(6 if len(set(c)) == 1 else 2), "ink", 16, bold=True)
+    f.text(28, 122, "equal", "ink", 14)
+    f.text(170, 146, "of 6 pairs", "ink", 14)
+    return f
+
+
+@figure("bl-lune")
+def _():
+    f = Fig(292, 196, "A circle seen from the side. The arrow p points straight up, the arrow a prime leans 50 degrees to the right. A line at right angles to a prime cuts the upper half. The piece on the left, with the angle theta prime, has the result minus 1, the rest plus 1.")
+    x, y, r, tilt = 141, 130, 104, 50
+    at = lambda t, s=r: (x + s * math.cos(math.radians(t)), y - s * math.sin(math.radians(t)))
+    f.poly([(x, y)] + [at(t) for t in range(0, 180 - tilt + 1, 2)], "ink", "done", 1.4, closed=True)
+    f.poly([(x, y)] + [at(t) for t in range(180 - tilt, 181, 2)], "ink", "warn", 1.4, closed=True)
+    f.line(*at(180 - tilt), *at(-tilt, 34), "ink", 1.6, True)
+    f.line(x - r - 14, y, x + r + 14, y, "ink", 1.4)
+    f.line(x, y, *at(90, 92), "path", 3, False, True)
+    f.line(x, y, *at(90 - tilt, 92), "active", 3, False, True)
+    f.text(x + 13, y - 84, "p", "path", 16, bold=True)
+    f.text(*at(90 - tilt - 11, 84), "a′", "active", 16, bold=True)
+    for low, high, s in ((90 - tilt, 90, 38), (180 - tilt, 180, 38)):
+        f.poly([at(t, s) for t in range(low, high + 1, 2)], "ink", None, 1.6)
+        f.text(*at((low + high) / 2, s + 14), "θ′", "ink", 14)
+    f.text(*at(157, 82), "−1", "ink", 16, bold=True)
+    f.text(*at(111, 74), "+1", "ink", 16, bold=True)
+    f.text(x, 186, "seen from the side", "ink", 13)
+    return f
+
+
+@figure("bl-shadow")
+def _():
+    f = Fig(292, 212, "A disc of radius 1. On its left a crescent between the edge and half an ellipse is tinted and marked minus 1. The rest is marked plus 1. The half ellipse is half as wide as the disc.")
+    x, y, r = 141, 104, 92
+    edge = [(x + r * math.cos(math.radians(t)), y - r * math.sin(math.radians(t))) for t in range(90, 271, 3)]
+    inner = [(x + r / 2 * math.cos(math.radians(t)), y - r * math.sin(math.radians(t))) for t in range(90, 271, 3)]
+    f.circle(x, y, r, "ink", "done", 1.6)
+    f.poly(edge + inner[::-1], "ink", "warn", 1.6, closed=True)
+    f.dot(x, y, "path", 4)
+    f.text(x + 11, y - 12, "p", "path", 16, bold=True)
+    f.line(x, y, x + 0.87 * r, y, "active", 3, False, True)
+    f.text(x + 48, y + 16, "a", "active", 16, bold=True)
+    f.line(x, y, x - r / 2, y, "ink", 1.6, True)
+    f.text(x - 23, y - 12, "cos θ", "ink", 13)
+    f.text(x - 69, y, "−1", "ink", 16, bold=True)
+    f.text(x + 34, y - 48, "+1", "ink", 16, bold=True)
+    f.text(x, 206, "seen from above", "ink", 13)
+    return f
+
+
+@figure("bl-kink")
+def _():
+    f = Fig(292, 222, "Mean of the product against the angle from 0 to 180 degrees. A straight line and a curve both rise from minus 1 to plus 1 and meet at 90 degrees. Near 0 the curve is level. At 39.5 degrees the line lies 0.21 above the curve.")
+    X, Y = _chart(f, (30, 12, 240, 164), [(0, "0°"), (90, "90°"), (180, "180°")], [(-1, "−1"), (0, "0"), (1, "1")], "angle", (0, 180), (-1.08, 1.08))
+    f.line(X(0), Y(0), X(180), Y(0), "muted", 1.4)
+    f.line(X(0), Y(-1), X(180), Y(1), "active", 2.6)
+    f.poly([(X(t), Y(-math.cos(math.radians(t)))) for t in range(0, 181, 3)], "path", None, 2.8)
+    f.line(X(39.5), Y(-0.771), X(39.5), Y(-0.561), "warn", 4)
+    f.text(X(63), Y(-0.86), "0.21", "warn", 15, bold=True)
+    f.text(X(24), Y(-0.38), "(10)", "active", 15, bold=True)
+    f.text(X(74), Y(-0.55), "(3)", "path", 15, bold=True)
+    return f
+
+
+@figure("bl-steps")
+def _():
+    f = Fig(292, 216, "Equal results in a million pairs against the angle from 0 to 10 degrees. The dots of the quantum rule climb ever faster to 7,596. A straight line from the first step reaches only 762.")
+    X, Y = _chart(f, (44, 14, 234, 158), [(0, "0°"), (5, "5°"), (10, "10°")], [(0, "0"), (4000, "4,000"), (8000, "8,000")], "angle between b and c", (0, 10.6), (0, 8400))
+    rule = lambda t: 1e6 * math.sin(math.radians(t / 2)) ** 2
+    f.poly([(X(t / 5), Y(rule(t / 5))) for t in range(51)], "path", None, 2.2)
+    f.line(X(0), Y(0), X(10), Y(10 * rule(1)), "active", 2.6)
+    for t in range(1, 11):
+        f.dot(X(t), Y(rule(t)), "path", 3.6)
+        f.dot(X(t), Y(t * rule(1)), "active", 3)
+    f.text(X(8.4), Y(7650), "7,596", "path", 15, bold=True)
+    f.text(X(8.6), Y(1700), "at most 762", "active", 14, bold=True)
+    return f
+
+
+@figure("bl-arrows")
+def _():
+    f = Fig(292, 176, "Left, three arrows from one point: a and c at a right angle, b in the middle at 45 degrees. Right, three arrows: b is 60 degrees from a and c is 60 degrees from b. A dashed arrow points opposite to b.")
+    for x, y, turns, gap in ((22, 124, (0, 45, 90), "45°"), (198, 98, (0, 60, 120), "60°")):
+        s = 84 if gap == "45°" else 70
+        for t, name, colour in zip(turns, "abc", ("active", "path", "compare")):
+            a = math.radians(t)
+            f.line(x, y, x + s * math.cos(a), y - s * math.sin(a), colour, 3, False, True)
+            f.text(x + (s + 11) * math.cos(a), y - (s + 11) * math.sin(a), name, colour, 16, bold=True)
+        for low in turns[:2]:
+            step = turns[1]
+            f.poly([(x + 26 * math.cos(math.radians(low + step * k / 8)), y - 26 * math.sin(math.radians(low + step * k / 8))) for k in range(9)], "ink", None, 1.4)
+            m = math.radians(low + step / 2)
+            f.text(x + 44 * math.cos(m), y - 44 * math.sin(m), gap, "ink", 13)
+    f.line(198, 98, 198 - 56 * 0.5, 98 + 56 * 0.866, "path", 2, True, True)
+    f.text(152, 150, "−b", "path", 15)
+    return f
+
+
+@figure("bl-scale")
+def _():
+    f = Fig(292, 206, "Four bars. Bell's directions 0.104, the best three directions 0.125, four directions 0.207, and as the last one the error of the arrow as a card, 0.211. The last two are nearly equal.")
+    rows = (("Bell's directions", 0.1036, "path"), ("the best three directions", 0.125, "path"), ("four directions", 0.2071, "path"), ("the arrow as a card", 0.2105, "active"))
+    for k, (name, value, colour) in enumerate(rows):
+        y = 14 + 48 * k
+        f.text(6, y, name, "ink", 14, anchor="start")
+        f.rect(6, y + 10, 1040 * value, 18, "ink", "solid-" + colour, 1.2)
+        f.text(6 + 1040 * value + 24, y + 19, f"{value:.3f}".replace("0.210", "0.211") if k == 3 else f"{value:.3f}", "ink", 14, bold=True)
+    return f
+
+
+@figure("bl-lost")
+def _():
+    f = Fig(292, 214, "A table with three rows for Espen's pictures and three columns for Hedda's. Hedda's third column is blurred. On the diagonal the pictures are equal and the answers too. Of the other four fields three have different answers and one, in the third row and second column, has equal ones.")
+    card = ("yes", "no", "no")
+    f.text(175, 10, "Hedda's picture", "ink", 14)
+    for j in range(3):
+        f.text(118 + 58 * j, 30, f"{j + 1}: {card[j]}" if j < 2 else "3: blurred", "ink", 13)
+    for i in range(3):
+        y = 44 + 54 * i
+        f.text(58, y + 26, f"{i + 1}: {card[i]}", "ink", 13)
+        for j in range(3):
+            x = 90 + 58 * j
+            gone, equal = j == 2, card[i] == card[j]
+            f.rect(x, y, 56, 52, "ink", "muted" if gone else "done" if i == j else "active" if equal else None, 1.4)
+            if not gone:
+                f.text(x + 28, y + 26, "equal" if equal else "not", "ink", 14, bold=i != j)
+    f.text(43, 12, "Espen's", "ink", 14)
+    f.text(43, 29, "picture", "ink", 14)
+    return f
+
+
+@figure("bl-cousins")
+def _():
+    f = Fig(292, 228, "Five points on a circle, numbered 1 to 5, each 144 degrees after the one before. Lines join the neighbours and form a star. A dashed line through the centre crosses four of the five lines.")
+    x, y, r = 141, 118, 84
+    at = [(x + r * math.cos(math.radians(90 + 144 * k)), y - r * math.sin(math.radians(90 + 144 * k))) for k in range(5)]
+    f.circle(x, y, r, "muted", None, 1.4)
+    c, s = math.cos(math.radians(32)), math.sin(math.radians(32))
+    side = [(px - x) * s + (py - y) * c > 0 for px, py in at]
+    for k in range(5):
+        cut = side[k] != side[(k + 1) % 5]
+        f.line(*at[k], *at[(k + 1) % 5], "path" if cut else "warn", 2.4, not cut)
+    f.line(x - 118 * c, y + 118 * s, x + 118 * c, y - 118 * s, "ink", 2.2, True)
+    for k, (px, py) in enumerate(at):
+        f.dot(px, py, "active" if side[k] else "compare", 8)
+        f.text(x + (px - x) * 1.24, y + (py - y) * 1.24, str(k + 1), "ink", 15, bold=True)
+    return f
