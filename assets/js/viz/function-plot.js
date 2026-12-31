@@ -5072,6 +5072,81 @@ function choir(p) {
 }
 /* end of choir */
 
+/* A curve, a test wave, and the mean of their product. */
+function tuner(p) {
+  const shape = Math.round(num(p.shape, 1, 1, 3));
+  const swings = Math.round(num(p.swings, 1, 1, 7));
+  const start = (num(p.start, 0, 0, 355) * Math.PI) / 180;
+  const pi = Math.PI;
+  const f = (x) => {
+    if (shape === 1) return 5 + 24 * Math.cos(x) - 18 * Math.sin(x) + 2 * Math.cos(2 * x) + Math.sin(2 * x) + 32 * Math.cos(3 * x) + 24 * Math.sin(3 * x);
+    if (shape === 2) return x < pi ? 50 : -50;
+    return x < pi / 3 || x > (5 * pi) / 3 ? 50 : 0;
+  };
+  const test = (x) => Math.cos(swings * x - start);
+  const X = (x) => 52 + (500 * x) / (2 * pi);
+  const Y = (y) => 104 - 1.15 * y;
+  const Z = (y) => 304 - 1.05 * y;
+  const prims = [];
+  const line = (id, points, tone, width, dashed) => prims.push({ k: "path", id, points, state: tone, width, dashed: Boolean(dashed) });
+  const text = (id, x, y, said, size0, tone, anchor) => prims.push({ k: "text", id, x, y, text: said, state: tone || "muted", size: size0 || 13, anchor: anchor || "middle" });
+  const steps = 720;
+  let mean = 0;
+  let across = 0;
+  const curve = [];
+  const wave = [];
+  const product = [];
+  for (let i = 0; i < steps; i += 1) {
+    const x = (2 * pi * (i + 0.5)) / steps;
+    const y = f(x) * test(x);
+    mean += y / steps;
+    across += (f(x) * Math.sin(swings * x - start)) / steps;
+    curve.push([X(x), Y(f(x))]);
+    wave.push([X(x), Y(40 * test(x))]);
+    product.push([X(x), Z(y)]);
+  }
+  let run = [];
+  let count = 0;
+  const close = () => {
+    if (run.length > 1) {
+      const up = run[Math.floor(run.length / 2)][1] < Z(0);
+      prims.push({ k: "path", id: `r${count}`, closed: true, fill: true, state: up ? "done" : "warn", width: 1, points: [[run[0][0], Z(0)], ...run, [run[run.length - 1][0], Z(0)]] });
+      count += 1;
+    }
+    run = [];
+  };
+  for (const q of product) {
+    if (run.length && run[run.length - 1][1] < Z(0) !== q[1] < Z(0)) close();
+    run.push(q);
+  }
+  close();
+  line("zero", [[X(0), Y(0)], [X(2 * pi), Y(0)]], "muted", 1.3);
+  line("wave", wave, "compare", 1.8, true);
+  line("curve", curve, "path", 3);
+  line("base", [[X(0), Z(0)], [X(2 * pi), Z(0)]], "muted", 1.3);
+  line("mean", [[X(0), Z(mean)], [X(2 * pi), Z(mean)]], "active", 3);
+  text("up", 44, 24, "curve and test wave", 13, "muted", "start");
+  text("low", 44, 222, "their product, and its mean", 13, "muted", "start");
+  for (const [k, x] of [["0°", 0], ["90°", pi / 2], ["180°", pi], ["270°", (3 * pi) / 2], ["360°", 2 * pi]]) text(k, X(x), 392, k, 13);
+  const twice = 2 * mean;
+  const size = 2 * Math.hypot(mean, across);
+  let said;
+  if (size < 0.5) said = "Above and below the line there is the same amount, wherever the test wave starts. This wave is not in the curve.";
+  else if (Math.abs(twice) > 0.985 * size) said = twice > 0 ? "In step. The curve is high where the test wave is high, and the number is as large as it can get." : "Exactly against each other. The number is as large as it can get, but with a minus sign.";
+  else if (Math.abs(twice) < 0.12 * size) said = "The wave is in the curve, but this test wave starts a quarter of a swing beside it, and finds nothing. That is why one needs both, sine and cosine.";
+  else said = "Partly in step. Move the start until the number is largest.";
+  return {
+    prims,
+    caption: said,
+    panels: [
+      { label: "twice the mean", value: show(twice, 1) },
+      { label: "swings in a turn", value: String(swings) },
+      { label: "size of this wave in the curve", value: show(size, 1) },
+    ],
+  };
+}
+/* end of tuner */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -7960,6 +8035,16 @@ const FAMILIES = {
       slider("waves", "number of waves", 1, 40, 1, 1),
     ],
     build: choir,
+  },
+  tuner: {
+    own: true,
+    title: "Multiply, and take the mean",
+    fields: [
+      slider("shape", "curve: 1 shaft, 2 square wave, 3 block", 1, 3, 1, 1),
+      slider("swings", "swings of the test wave", 1, 7, 1, 1),
+      slider("start", "start of the test wave, degrees", 0, 355, 1, 0),
+    ],
+    build: tuner,
   },
   columns: {
     title: "An area between two staircases",

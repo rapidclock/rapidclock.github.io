@@ -184,6 +184,9 @@
   also: ["Bernoulli variables", "Bernoulli distribution"]
   home: /math/probability-and-statistics/random-variables-and-their-distributions/
   definition: "A random variable with the values 1 and 0 only, one yes or no. It is 1 with the probability p."
+- term: "Bessel's inequality"
+  home: /math/fourier-analysis/finding-the-coefficients/
+  definition: "Any selection of waves of a function has together at most as much energy as the function itself. With all waves it becomes an equality, Parseval's theorem."
 - term: "beta distribution"
   also: ["beta prior"]
   home: /math/probability-and-statistics/bayesian-inference/
@@ -912,6 +915,10 @@
   auto: false
   home: /math/advanced-algebra/conic-sections/
   definition: "One of the special points of a conic section. In an ellipse the distances to the two foci always add up to the same length."
+- term: "Fourier coefficients"
+  also: ["Fourier coefficient"]
+  home: /math/fourier-analysis/finding-the-coefficients/
+  definition: "The numbers in front of the waves of a Fourier series. Each is twice the mean of the function times its wave, taken over a whole period."
 - term: "Fourier series"
   home: /math/fourier-analysis/building-a-function-from-waves/
   definition: "A sum of a constant and of sines and cosines whose periods all fit a whole number of times into one period. Every reasonable function that repeats can be written like this."
@@ -1765,6 +1772,9 @@
   also: ["parametric descriptions"]
   home: /math/trigonometry/polar-coordinates-and-parametric-curves/
   definition: "A curve given by where the point is at each value of a running number: x and y as two functions of t."
+- term: "Parseval's theorem"
+  home: /math/fourier-analysis/finding-the-coefficients/
+  definition: "The mean square of a function is the sum of the mean squares of its waves. No energy gets lost between a curve and its list of coefficients."
 - term: "partial derivative"
   also: ["partial derivatives"]
   home: /math/differential-calculus/implicit-differentiation-and-related-rates/

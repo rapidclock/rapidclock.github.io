@@ -94,3 +94,127 @@ def _(a):
     off = lambda t, n: abs(2 * _choir(t, [(k, 1 / k) for k in range(1, n + 1)]) - (math.pi - t)) / math.sqrt(2)  # noqa: E731
     apart = lambda n: max(min(t, off(t, n)) for t in [k * 0.0005 for k in range(1, 1600)])  # noqa: E731
     a("the paper", rounds_to(2 * si(math.pi), "3.704") and rounds_to(4 * si(math.pi), "7.41") and rounds_to(2 * math.pi, "6.28") and rounds_to(2**0.25, "1.19") and rounds_to(math.sqrt(2) / 0.01, "141") and rounds_to(apart(100), "0.111") and rounds_to(apart(140), "0.093") and rounds_to(2 * si(math.pi) - math.pi, "0.56"), says="finds 0.111 for 100 waves, and 0.093 for 140")
+
+
+# ----- 17.2 finding the coefficients -----
+
+
+def _part(values, n):
+    """a and b of the wave with n swings in evenly spaced readings."""
+    turn = [2 * math.pi * n * k / len(values) for k in range(len(values))]
+    return tuple(2 * sum(v * g(t) for v, t in zip(values, turn, strict=True)) / len(values) for g in (math.cos, math.sin))
+
+
+def _coef(f, n, start=0.0, stop=2 * math.pi, steps=4000):
+    """a_n and b_n of f by the formulas of Step 4, on the period from start to stop. Midpoints, so jumps do no harm."""
+    long, h = stop - start, (stop - start) / steps
+    places = [start + (k + 0.5) * h for k in range(steps)]
+    return tuple(2 * sum(f(x) * g(2 * math.pi * n * x / long) for x in places) / steps for g in (math.cos, math.sin))
+
+
+def _seen(n, half=45):
+    """The factor of a groove whose contacts lie `half` degrees beside the lowest point."""
+    return 1 + (-1) ** n * math.cos(math.radians(n * half)) / math.cos(math.radians(half))
+
+
+@page(S + "finding-the-coefficients/")
+def _(a):
+    r = math.radians
+    shaft = [63, 43, -31, -39, 8, -1, -49, -29, 40, 45, -1, 11]
+    parts = [_part(shaft, n) for n in range(6)]
+    sizes = [math.hypot(*p) for p in parts]
+    test = [1, 0, -1, 0] * 3
+    a("step 2, by hand", [x * t for x, t in zip(shaft, test, strict=True)] == [63, 0, 31, 0, 8, 0, 49, 0, 40, 0, 1, 0] and sum(x * t for x, t in zip(shaft, test, strict=True)) == 192 and 43 + 39 - 1 + 29 + 45 - 11 == 144 and 192 / 12 == 16 and 144 / 12 == 12 and math.hypot(32, 24) == 40, says="The sum of the products is 192, so the mean is 16.")
+    a("step 2, the table", _all([(parts[1][0], "24.1"), (parts[1][1], "-17.9"), (parts[2][0], "2.0"), (parts[2][1], "0.9"), (parts[3][0], "32.0"), (parts[3][1], "24.0"), (parts[4][1], "0.3"), (parts[5][0], "-0.1"), (parts[5][1], "-0.1"), (sizes[1], "30"), (sizes[2], "2"), (sizes[3], "40"), (sizes[4], "0"), (sizes[5], "0")]) and abs(parts[4][0]) < 0.05, says="It has three lobes, and nothing else.")
+    wide = [shaft[k] + shaft[k + 6] - 10 for k in range(6)]
+    a("step 1, the caliper", all(abs(w) < 5 for w in wide) and close(40 + 2 * 0.04, 40.08), says="The circle that fits around them has a diameter of 40.08")
+    grid = [k * math.pi / 500 for k in range(1000)]
+    mean = lambda f: sum(f(x) for x in grid) / 1000  # noqa: E731
+    a("step 3, the means", all(close(mean(lambda x, m=m, n=n, g=g, h=h: g(m * x) * h(n * x)), 0.5 if m == n and g is h else 0, abs_=1e-9) for m in range(1, 6) for n in range(1, 6) for g, h in ((math.cos, math.cos), (math.sin, math.sin), (math.sin, math.cos))), says="We get half of what we want, so we take it twice.")
+    square = lambda x: _boxy(math.degrees(x))  # noqa: E731
+    a("step 4, the square wave", all(close(_coef(square, n)[1], 4 / math.pi / n if n % 2 else 0, abs_=1e-4) and abs(_coef(square, n)[0]) < 1e-9 for n in range(1, 8)), says="One line, and nothing has fallen from the sky.")
+    block = lambda d: lambda x: 1.0 if abs(x) < math.pi * d else 0.0  # noqa: E731
+    a("step 5, the block", all(close(_coef(block(d), n, -math.pi, math.pi, 6000)[0], 2 * math.sin(n * math.pi * d) / (n * math.pi), abs_=1e-3) for d in (0.2, 1 / 3, 0.5) for n in range(1, 8)) and all(abs(math.sin(n * math.pi / 3)) < 1e-9 for n in (3, 6, 9)), says="A block that is on for a third of the time has no third wave, no sixth, no ninth.")
+    heat = sum(x * x for x in shaft) / 12
+    a("step 7, the heats", rounds_to(heat, "1279.5") and _all([((parts[0][0] / 2) ** 2, "25"), (sizes[1] ** 2 / 2, "452.1"), (sizes[2] ** 2 / 2, "2.4"), (sizes[3] ** 2 / 2, "800.0")]) and close(25 + 452.1 + 2.4 + 800, 1279.5), says="That makes 1,279.5. There is no room for anything else.")
+    left = lambda c: sum((v - c * t) ** 2 for v, t in zip(shaft, test, strict=True)) / 12  # noqa: E731
+    a("step 7, the best number", min(range(100), key=left) == 32 and all(close(left(c), heat - 32**2 / 2 + (c - 32) ** 2 / 2) for c in (0, 10, 50)), says="The number that we found by taking a mean is also the best number that there is.")
+    saw = lambda x: (math.pi - x % (2 * math.pi)) / 2  # noqa: E731
+    a("the saw", close(_coef(lambda x: saw(x) ** 2, 0)[0] / 2, math.pi**2 / 12, abs_=1e-5) and close(sum(1 / n**2 for n in range(1, 200000)) / 2, math.pi**2 / 12, rel=1e-5), says="That is the same number.")
+    two = [saw(x - 0.9) - saw(x - 2.7) for x in (1, 2, 2.6)] + [saw(x - 0.9) - saw(x - 2.7) for x in (0.1, 3, 5, 6)]
+    a("a block is two saws", all(close(v, two[0]) for v in two[:3]) and all(close(v, two[3]) for v in two[3:]) and close(two[0] - two[3], math.pi), says="A block is two saws.")
+
+    lake = [16 / (n * math.pi) ** 2 for n in (1, 3, 5)]
+    speed = math.sqrt(9.81 * 19)
+    a("example 1, the waves", _all([(lake[0], "1.621"), (lake[1], "0.180"), (lake[2], "0.065"), (1.621**2 / 2, "1.314"), (100 * 1.314 / (4 / 3), "98.6"), (9600 / math.pi**4, "98.6"), (speed, "13.65")]) and all(close(2 * _area(lambda x, n=n: 2 * (1 - 2 * x) * math.cos(n * math.pi * x), 0, 1), 8 * (1 - math.cos(n * math.pi)) / (n * math.pi) ** 2, abs_=1e-6) for n in range(1, 6)), says="That is 98.6 per cent.")
+    first = 776000 / speed
+    level = lambda hours: sum(16 / (n * math.pi) ** 2 * math.cos(2 * math.pi * n * hours * 3600 / first) for n in range(1, 4001, 2))  # noqa: E731
+    a("example 1, the harbour", rounds_to(first / 100, "568") and _all([(first / 3600, "15.8"), (first / 3 / 3600, "5.3"), (first / 5 / 3600, "3.2"), (first / 7200, "7.9")]) and all(close(level(t), 2 - 4 * t / 7.894, abs_=2e-3) for t in (0, 1, 3, 5, 7)) and close(level(7.894), -2, abs_=2e-3) and rounds_to(4 / 7.9, "0.5"), says="The level falls evenly from +2 to −2 metres while ωt goes from 0 to π, in 7.9 hours.")
+    a("example 2, the table", _all([(_seen(n), v) for n, v in ((2, "1"), (3, "2"), (4, "-0.41"), (5, "2"), (6, "1"), (8, "2.41"))]) and all(abs(_seen(n)) < 1e-9 for n in (1, 7, 9)) and all(close(_seen(n), 1 + (-1) ** n * math.sqrt(2) * math.cos(r(45 * n))) for n in range(1, 10)), says="F is 0 for n = 1, 7 and 9.")
+    a("example 2, another groove", all(abs(_seen(n, 60)) < 1e-9 for n in (1, 2, 5, 7)) and close(_seen(3, 60), 3) and 2 * 40 == 80, says="With 60° between the walls (here it is 90°), F is 3 for three lobes, but 0 for two, five and seven.")
+    traffic = lambda first_day, days: [900 if (first_day + t) % 7 < 5 else 550 for t in range(days)]  # noqa: E731
+
+    def swing(values):
+        turn = [2 * math.pi * t / 7 for t in range(len(values))]
+        return 2 * abs(sum(v * cmath.exp(1j * t) for v, t in zip(values, turn, strict=True))) / len(values)
+
+    calm = lambda v: [x - sum(v) / len(v) for x in v]  # noqa: E731
+    a("example 3", _all([(swing(traffic(2, 31)), "265"), (swing(traffic(4, 31)), "103"), (swing([800] * 31), "116"), (swing(traffic(2, 28)), "180"), (swing(traffic(4, 28)), "180"), (swing(calm(traffic(2, 31))), "171"), (swing(calm(traffic(4, 31))), "189"), (1 + 2 * math.cos(2 * math.pi / 7), "2.25"), (2 * 800 * 2.25 / 31, "116"), (2 / 7 * 350 * 2 * math.cos(math.pi / 7), "180")]) and (5 * 900 + 2 * 550) / 7 == 800, says="Then the result is 180 in both years.")
+
+    f1 = lambda x: 5 + 3 * math.cos(x) - 2 * math.sin(4 * x)  # noqa: E731
+    near = lambda p, q: all(close(u, v, abs_=1e-9) for u, v in zip(p, q, strict=True))  # noqa: E731
+    a(1, near(_coef(f1, 0), (10, 0)) and near(_coef(f1, 1), (3, 0)) and near(_coef(f1, 2), (0, 0)) and near(_coef(f1, 4), (0, -2)) and near(_coef(lambda x: math.cos(x) ** 2, 2), (0.5, 0)) and all(close(math.sin(x) * math.cos(3 * x), (math.sin(4 * x) - math.sin(2 * x)) / 2) and close(math.sin(x) ** 3, 0.75 * math.sin(x) - 0.25 * math.sin(3 * x)) for x in (0.4, 1.1, 2.5)) and close(mean(lambda x: (2 + 3 * math.cos(x) - 4 * math.sin(2 * x)) ** 2), 16.5), says="(a) 10, 3, 0, −2. (b) ½ + ½ cos 2x. (c) ½ sin 4x − ½ sin 2x. (d) ¾ sin x − ¼ sin 3x. (e) 16.5.")
+    a(2, all(close(_coef(lambda x: x, n, -math.pi, math.pi, 8000)[1], -2 * math.cos(n * math.pi) / n, abs_=1e-3) for n in range(1, 6)) and close(_coef(lambda x: x * x, 0, -math.pi, math.pi)[0] / 2, math.pi**2 / 3, abs_=1e-4), says="(a) A saw, only sines. (b) −2 cos(nπ)/n. (c) π/2. (d) 0; the sum is π²/6.")
+    pump = [10 * math.sin(0.2 * n * math.pi) / (n * math.pi) for n in range(1, 10)]
+    a(3, _all(list(zip(pump[:4], ("1.87", "1.51", "1.01", "0.47"), strict=True))) and abs(pump[4]) < 1e-9 and all(v < 0 for v in pump[5:]) and _all([(1.87**2 / 2 / 5 * 100, "35"), (1.51**2 / 2 / 5 * 100, "23"), (1.87**2 / 2, "1.75"), (1.51**2 / 2, "1.14"), (1 + 1.87 + 1.51 + 1.01 + 0.47, "5.86")]), says="(a) 1 litre a second. (b) 1.87, 1.51, 1.01, 0.47, 0. (c) n = 5. (d) 20, 35 and 23 per cent. (e) 30 minutes.")
+    rest = [1, -13, -9, 0, -7, -8, 9, 23, 14, 0, 9, 14]
+    almanac = [(80, 12, 15), (111, 14, 21), (141, 16, 4), (172, 16, 50), (202, 16, 5), (233, 14, 20), (264, 12, 16), (294, 10, 15), (325, 8, 26), (355, 7, 39), (21, 8, 29), (52, 10, 21)]
+    third, one = _part(rest, 3), _part(rest, 1)
+    small = [v - 2.75 - sum(_part(rest, n)[0] * math.cos(n * k * math.pi / 6) + _part(rest, n)[1] * math.sin(n * k * math.pi / 6) for n in (1, 3)) for k, v in enumerate(rest)]
+    a(4, [round(60 * (h + m / 60 - 12.24 - 4.59 * math.sin(2 * math.pi * (d - 80) / 365))) for d, h, m in almanac] == rest and sum(rest) == 33 and _all([(33 / 12, "2.75"), (third[0], "-0.2"), (third[1], "-9.7"), (one[1], "-10.5"), (0.866 * -39, "-33.8"), (4.59 - 10.5 / 60, "4.42"), (math.sqrt(sum(v * v for v in small) / 12), "2")]) and 1 + 9 - 7 - 9 + 14 - 9 == -1 and -13 - 8 - 23 - 14 == -58 and -9 - 7 - 14 - 9 == -39, says="(a) 2.75. (b) −9.7 sin 3θ. (c) −10.5. (d) A maximum is not a coefficient. (e) The two halves of the year are nearly mirror images.")
+    hill = lambda x: x * (math.pi - x) if x >= 0 else x * (math.pi + x)  # noqa: E731
+    twin = lambda x: abs(x) * (math.pi - abs(x))  # noqa: E731
+    a(5, all(close(_coef(hill, n, -math.pi, math.pi)[1], 4 * (1 - math.cos(n * math.pi)) / (math.pi * n**3), abs_=1e-4) and close(_coef(twin, n, -math.pi, math.pi)[0], -2 * (1 + math.cos(n * math.pi)) / n**2, abs_=1e-4) for n in range(1, 7)) and close(_coef(twin, 0, -math.pi, math.pi)[0], math.pi**2 / 3, abs_=1e-4) and close(sum((-1) ** k / (2 * k + 1) ** 3 for k in range(1000)), math.pi**3 / 32) and rounds_to(math.pi**3 / 32, "0.969") and rounds_to(1 - 0.0370 + 0.0080 - 0.0029, "0.968"), says="(a) 8/(πn³) for odd n. (b) π³/32. (c) a₀ = π²/3, and −4/n² for even n. (d) The sum of 1/n² is π²/6. (e) Corner against change of bend.")
+    over = lambda f, ms, begin=0.0: sum(math.sin(2 * math.pi * f * t + begin) * math.sin(2 * math.pi * 1000 * t) for t in [(k + 0.5) * ms / 4e7 for k in range(40000)]) / 40000  # noqa: E731
+    sun = lambda ms: 2 * (1 - math.cos(2 * math.pi * ms)) / (2 * math.pi * ms)  # noqa: E731
+    a(6, abs(sun(10)) < 1e-9 and abs(over(100, 10)) < 1e-9 and close(0.002 * over(1000, 10), 0.001) and _all([(sun(10.25), "0.031"), (sun(10.25) / 0.001, "31"), (1 / math.pi, "0.318")]) and abs(over(1050, 10, 1.2)) > 0.1 and abs(over(1050, 20, 1.2)) < 1e-9, says="(a) 0, 0 and 0.001 volts. (b) 0. (c) 0.031 volts; the door closes on the hand. (d) Count blinks, not milliseconds. (e) No, 20 milliseconds.")
+    dial = [-3.5, -13.4, -12.5, -3.9, 3.0, 2.0, -4.0, -6.1, 0.5, 11.4, 16.5, 10.0]
+    d1, d2 = _part(dial, 1), _part(dial, 2)
+    zero = [(math.degrees(math.atan2(-3.75, 9.09)) + 180 * k) / 2 for k in range(1, 5)]
+    a(7, _all([(d1[0], "0.2"), (d1[1], "-7.65"), (d2[0], "-3.75"), (d2[1], "-9.09"), (math.hypot(*d1), "7.65"), (math.hypot(3.75, 9.09), "9.83"), (sum(v * v for v in dial) / 12, "77.7"), (7.65**2 / 2, "29.3"), (9.83**2 / 2, "48.3"), (458 * 0.0167, "7.65"), (229 * 0.0429, "9.82"), (math.tan(r(11.7)) ** 2, "0.0429"), (458 * 0.0934, "42.8"), (229 * 0.04996, "11.4"), (math.tan(r(12.6)) ** 2, "0.04996")]) and _all(list(zip(zero, ("78.8", "168.8", "258.8", "348.8"), strict=True))) and _all([(z / 360 * 365.25, v) for z, v in zip(zero, ("80", "171", "263", "354"), strict=True)]), says="(a) It fits. (b) 7.65 and 9.83 minutes, and next to nothing else. (c) n = 1 the oval way, n = 2 the tilt. (d) Yes. (e) 43 minutes once a year, 11 twice.")
+    push = lambda n: 2 * math.sin(0.2 * n * math.pi) / (n * math.pi)  # noqa: E731
+    gain = lambda f: 1 / math.sqrt((1 - (f / 40) ** 2) ** 2 + (f / 40 / 25) ** 2)  # noqa: E731
+    a(8, _all([(push(1), "0.374"), (push(2), "0.303"), (gain(20), "1.33"), (gain(40), "25"), (push(1) * gain(20), "0.50"), (push(2) * gain(40), "7.6"), (gain(70 / 3), "1.51"), (gain(140 / 3), "2.75"), (push(1) * gain(70 / 3), "0.57"), (push(2) * gain(140 / 3), "0.83"), (7.6 / 0.83, "9"), (push(1) * 25, "9.4")]) and [1200 / n for n in (1, 2, 3, 4, 5)] == [1200, 600, 400, 300, 240] and abs(push(5)) < 1e-9, says="(a) The second wave of the push has 40 hertz. (b) 0.50 and 7.6. (c) 0.57 and 0.83. (d) 1,200, 600, 400, 300.")
+    pulse = lambda x: math.cos(3 * (x - math.pi / 2)) if abs(x - math.pi / 2) < math.pi / 6 else -math.cos(3 * (x - 1.5 * math.pi)) if abs(x - 1.5 * math.pi) < math.pi / 6 else 0.0  # noqa: E731
+    top = 60 / 67.2
+    a(9, rounds_to(_coef(pulse, 1)[1], "0.4135") and rounds_to(0.6366 * 0.6495, "0.4135") and _all([(325 / 2 * 0.4135, "67.2"), (top, "0.893"), (top**2 / 6, "0.133"), (120 / 325, "0.369"), ((120 / 325) ** 2 / 2, "0.068"), (top**2 / 6 / ((120 / 325) ** 2 / 2), "1.95"), (math.sqrt(1.95), "1.4"), ((0.4135 * 0.893) ** 2 / 2, "0.068")]) and close(_coef(lambda x: pulse(x) ** 2, 0)[0] / 2, 1 / 6, abs_=1e-3), says="(a) Only n = 1. (b) 0.4135 I₀. (c) 0.893 A. (d) 0.133 against 0.068. (e) Choose wires for 1.4 times the current.")
+    row = [math.sqrt(1 / 12 - 1 / math.pi**2 / 2), math.sqrt(1 / 3 - 2 / math.pi**2 * 1.25), math.sqrt(1 / 12 - 8 / math.pi**4)]
+    a(10, _all(list(zip(row, ("0.18", "0.28", "0.035"), strict=True))) and _all([(4 / math.pi**2, "0.405"), (0.3333 - 0.2026 - 0.0507, "0.0800"), (row[0] / row[2], "5"), (row[1] / row[2], "8"), (2 / math.pi, "0.637"), (2 / (3 * math.pi), "0.212"), (2 / (5 * math.pi), "0.127")]) and all(close(2 * _area(lambda x, n=n: math.cos(n * math.pi * x), 0.5, 1), -2 / (n * math.pi) * math.sin(n * math.pi / 2), abs_=1e-6) for n in range(1, 6)), says="(a) 0.18. (b) 0.28. (c) 0.035. (d) Dark edges. (e) Like 1/n; ghosts beside the letter. This is why JPEG photos are stored in cosines, and why text looks bad in them.")
+    space = lambda c: mean(lambda t: (20 + c * math.cos(3 * t)) * (20 - 8 * c * math.cos(3 * t))) * math.pi  # noqa: E731
+    a(11, close(space(0.04), 400 * math.pi - 4 * math.pi * 0.04**2) and rounds_to(400 * math.pi, "1256.64") and rounds_to(4 * math.pi * 0.04**2, "0.02") and rounds_to(4 * 0.04**2 / 400 * 1e6, "16") and rounds_to(40 * math.pi, "125.66") and 20 / 8 == 2.5, says="(b) πw; nothing. (c) 0.02 mm² less. (d) 2.5 mm. (e) The circle is the largest.")
+    a(12, close(saw(1e-12), math.pi / 2) and close(saw(-1e-12), -math.pi / 2) and all(close(square(x), 2 / math.pi * (saw(x) - saw(x - math.pi)), abs_=1e-9) for x in (0.5, 2, 4, 6)), says="The sum is f(x) at every place without a jump, and the middle at a jump.")
+    look = lambda n, count: [round(math.cos(2 * math.pi * n * k / count), 9) + 0.0 for k in range(count)]  # noqa: E731
+    a(13, [n for n in range(28) if look(n, 12) == look(3, 12)] == [3, 9, 15, 21, 27] and look(15, 13) == look(2, 13) and all(look(n, 41) != look(m, 41) for n in range(21) for m in range(n)) and look(20, 40) != look(19, 40) and all(abs(math.sin(2 * math.pi * 20 * k / 40)) < 1e-9 for k in range(40)), says="(a) Three lobes. (b) 9, 15, 21, 27, … (c) Up to n = 5, if nothing faster is there. (d) The same readings no, 13 yes. (e) 41.")
+
+    a("the paper, counting along", _all([(math.log(0.1) / math.log(0.9), "22"), (math.log(0.1) / math.log(1 - 0.1 / 9), "206"), (math.log(0.1) / math.log(0.999), "2301")]), says="For j = 3 one needs 206 steps, and for j = 10 it takes 2,301.")
+    share = lambda p: 5 ** (-2 * p) / (3 ** (-2 * p) + 5 ** (-2 * p))  # noqa: E731
+    a("the paper, two waves at eight points", look(3, 8) == look(5, 8) and share(0) == 0.5 and _all([(share(1), "0.265"), (1 - share(1), "0.735"), (share(2), "0.115"), (1 - share(2), "0.885"), (200 * share(1) ** 2, "14"), (200 * share(2) ** 2, "2.6"), (200 * share(0) ** 2, "50")]), says="At the eight points everything is perfect, and in between half of the heat is wrong.")
+
+    def little(p, steps):
+        power = [0] + [j ** (-2 * p) for j in range(1, 65)]
+        power = [v / sum(power) for v in power]
+        at = wrong = heat = 0.0
+        for k in range(1, 16):
+            same = [j for j in range(1, 65) if j % 32 in (k, 32 - k)]
+            whole = sum(power[j] for j in same)
+            missing = math.exp(-whole * steps / 2)
+            heat += 1 / k**2
+            at += missing**2 / k**2
+            wrong += sum((power[j] / whole * (1 - missing) - (j == k)) ** 2 for j in same) / k**2
+        return at / heat, wrong / heat
+
+    grid_p = (0, 0.5, 1, 1.5, 2)
+    a("the paper, the little sum", _all([(little(p, 1000)[1], v) for p, v in zip(grid_p, ("0.7500", "0.0374", "0.0066", "0.0220", "0.0634"), strict=True)]) and _all([(little(1.5, 1000)[0], "0.0191"), (little(2, 1000)[0], "0.0631")]) and min(grid_p, key=lambda p: little(p, 1000)[1]) == 1 and min(grid_p, key=lambda p: little(p, 10000)[1]) == 1.5, says="its best p moves from 1 to 1.5")
+    a("the paper, decibels", _all([(10 ** ((25.57 - 19.32) / 10), "4.2"), (10 ** ((30.47 - 18.40) / 10), "16"), (100 * (1 - 10**-0.02), "5")]), says="So the error becomes 4.2 times smaller, and for text 16 times.")
+    groove = lambda n, v: abs(_seen(n, 90 - v / 2))  # noqa: E731
+    a("the code", rounds_to(min(groove(n, 41) for n in range(2, 11)), "1.16") and rounds_to(min(max(groove(n, 43), groove(n, 150)) for n in range(2, 11)), "1.52") and min(max(groove(n, 90), groove(n, 120), 1 + (-1) ** n) for n in range(2, 11)) > 0.999, says="A groove of 41° multiplies every number of lobes from 2 to 10 by at least 1.16.")

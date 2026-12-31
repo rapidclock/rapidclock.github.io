@@ -1633,6 +1633,8 @@
     children:
     - title: Building a Function from Waves
       url: /math/fourier-analysis/building-a-function-from-waves/
+    - title: Finding the Coefficients
+      url: /math/fourier-analysis/finding-the-coefficients/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

@@ -10,7 +10,7 @@ prereqs:
   - /math/series-and-approximation/infinite-series/
   - /math/integral-calculus/integration-by-parts/
 next:
-  - /math/fourier-analysis/
+  - /math/fourier-analysis/finding-the-coefficients/
 ---
 
 ## The problem
