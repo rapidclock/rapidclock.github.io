@@ -15,7 +15,7 @@ next:
 
 Uma is building a planet clock for a school. Lamps on a wall show where the planets stand at this hour. Behind the wall sits a small chip that can do little more than add and multiply.
 
-A planet does not move evenly. Near the Sun it hurries, and far away it dawdles. So Uma needs to know how far the planet is *ahead* of a body that moves evenly. A quarter of a planet's year after the place nearest to the Sun, this lead y obeys a short equation:
+A planet does not move evenly. Near the Sun it hurries, and far away it dawdles. So Uma needs to know how far the planet is *ahead* of a body that moves evenly. The chip calculates this lead for Kepler's angle E of lesson 8.5, which has its corner in the middle of the orbit and not at the Sun. (Seen from the Sun the lead is larger, on a nearly round orbit about twice as large. But who knows E finds the place of the planet with a little geometry.) A quarter of a planet's year after the place nearest to the Sun, this lead y = E − M obeys a short equation:
 
 $$y = e\cos y$$
 
@@ -74,11 +74,11 @@ You have met these integrals. In the last lesson they were the slopes of f, divi
 
 Now make the ring larger. The numbers $$c_n$$ do not change, because a ring may be moved as long as it meets no nail. And with every larger ring the formula holds for more places a. So the list goes on working until the ring touches the first nail.
 
-And one step further? Then it cannot work. A power series has a slope wherever it has a value (lesson 11.3). If it worked in a larger disc, it would give f a slope at the nail, and the nail would be no nail.
+And one step further? Then it cannot work. A power series has a slope everywhere inside its disc (lesson 11.3). If it worked in a larger disc, it would give f a slope at the nail, and the nail would be no nail.
 
 $$\boxed{\;R = \text{distance to the nearest nail}\;}$$
 
-Lesson 11.3 told you this rule and owed you the reason. Here it is, and it is only the geometric series, put into Cauchy's formula.
+Lesson 11.3 told you this rule and owed you the reason. Here it is, and it is only the geometric series, put into Cauchy's formula. (Nails that hold nothing do not count here. $$\tfrac{\sin z}{z}$$ has no value at 0, but it gets one from its list, and nothing stops the ring there. Step 4 comes back to this.)
 
 Nothing is special about 0. Round another middle b the list runs in powers of z − b, and R is the distance from b.
 
@@ -102,7 +102,7 @@ A few steps on the calculator give t = 1.1997. And e?
 
 $$e = \frac{it}{\cosh t} = \mathbf{0.6627}\,i$$
 
-**The nail sits at an eccentricity of 0.6627i.** No planet will ever have it. A second nail sits at −0.6627i, because everything is symmetric. Both are at the distance 0.6627 from 0, and this is the border that Laplace had found.
+**The nail sits at an eccentricity of 0.6627i.** No planet will ever have it. A second nail sits at −0.6627i, because everything is symmetric. Both are at the distance 0.6627 from 0, and this is the border that Laplace had found. (The equation has more solutions, but they are real and lie outside −π/2 to π/2. The first are y = ±2.80, with e = ∓2.97. That is farther out, so they do not decide.)
 
 {% include figure.html name="ls-nails" caption="The plane of all eccentricities. The planets live on the short piece from 0 to 1. The disc of the list ends at two nails above and below." %}
 
@@ -146,7 +146,7 @@ $$\begin{aligned} \lvert z\rvert<\tfrac12:&\quad 1-2z+4z^2-\dots \\[6pt] \lvert 
 
 ### Step 4: Three kinds of nails
 
-Now stand close to a nail that stands alone, and look at the side with the negative powers. There are three possibilities.
+Now stand close to a nail that stands alone, and look at the side with the negative powers. Take the list that works right up to the nail. (A list for a ring farther out says nothing about it: for $$\lvert z\rvert$$ > 1 the list of 1/(1 − z) has endlessly many negative powers, and at 0 there is not even a nail.) There are three possibilities.
 
 **No negative powers.** Divide the list of sin z by z, and you get 1 − z²/6 + z⁴/120 − … At 0 the formula is silent, but the list says 1. The place was only left out by mistake. This is *a nail that holds nothing* (lesson 18.4, Problem 11). You may pull it out, and you must not count it.
 
@@ -419,6 +419,8 @@ $$e = \frac{2\rho\,s}{1-s^2}\qquad\text{with } \rho = 0.6627$$
 
 At s = i this is 2ρi/2 = ρi. So the nails have moved to ±i, on the rim of the disc $$\lvert s\rvert$$ < 1. And if s runs from 0 to 1 on the real line, e runs from 0 through *all* positive numbers. Every orbit is now inside the disc.
 
+Why just this map? Turn it round: ρ/e = ½(1/s − s). On the rim $$s = e^{i\varphi}$$, and there the right side is −i sin φ. So e = iρ/sin φ. The sine lies between −1 and 1, so the rim lies on the vertical line, from the two nails outwards. *The rim becomes the two cuts*, and the inside becomes everything else.
+
 {% include figure.html name="ls-cut" caption="The disc of the new variable s, and what becomes of it in the plane of e. The disc covers everything except two cuts that begin at the nails. The dot is the comet." %}
 
 Put this into Uma's list and sort by powers of s. The first number is 2ρ, the second is 2ρ − ½(2ρ)³, and so on:
@@ -445,7 +447,7 @@ $$s = \frac{\sqrt{\rho^2+e^2}-\rho}{e} = 0.4303$$
 
 1. **Looking for the nail on the real line only.** 1/(1 + x²) and Uma's y are smooth for every real number, and both lists end. *How to notice:* put the bottom equal to 0, or the slope of the inverse function, and allow complex answers.
 2. **"The terms get smaller, so it converges."** Example 3. *How to notice:* look at the factors from term to term. Do they settle below 1, or do they climb?
-3. **Counting a nail that holds nothing.** $$\tfrac{z}{e^z-1}$$ has a bottom that is 0 at 0. But the top is 0 too, and the value 1 fits. The first real nails are at ±2πi, so R = 2π and not 0. *How to notice:* whenever the bottom is 0, look at the top.
+3. **Counting a nail that holds nothing.** $$\tfrac{z}{e^z-1}$$ has a bottom that is 0 at 0. But the top is 0 too, and the value 1 fits. The first nails that count are at ±2πi, so R = 2π and not 0. *How to notice:* whenever the bottom is 0, look at the top.
 4. **Reading the order from the bottom.** $$\tfrac{1-\cos z}{z^3}$$ looks like order 3. But the top begins with z²/2, so it is a pole of order 1. *How to notice:* write down the first term of the list of the top before you say an order.
 5. **A list without its address.** Somebody finds 1 + z + z² + … for 1/(1 − z), uses it at z = 3 and gets a sum that grows. For 3 the right list is −1/z − 1/z² − 1/z³ − …, and it gives −½ ✓. *How to notice:* write the region next to every list, always.
 6. **The wrong number taken out in front.** For $$\lvert z\rvert$$ > 2 the fraction 1/(z − 2) must begin with 1/z. *How to notice:* the number that you put into the geometric series must be smaller than 1 in size, everywhere in your region. Try it with one z.
@@ -702,7 +704,7 @@ Here v is small in a hot cube, and it grows when the cube cools down: v = tanh(J
 
 (f) $$\tfrac{4.7170}{4.586} = 1.0286 = 1+\tfrac{g-1}{9}$$. So g = **1.26**.
 
-**Check.** The best values from years of computing are 0.21809 for R and 1.237 for g. *Nine numbers and a ruler give the border to one part in three thousand.*
+**Check.** The best values from years of computing are 0.21809 for R and 1.237 for g. *Nine numbers and a ruler give the border to one part in five thousand.*
 
 **Answer:** (a) On the positive line, the temperature of the magnet's birth. (b) About 0.212. (c) 4.596 and 4.576. (d) A second nail at −R. (e) 0.2181, 4.51 J/k. (f) About 1.26.
 
@@ -893,7 +895,7 @@ Far out, $$z^{n+1}$$ is huge, and this part brings almost nothing. *Only the not
 
 $$(1-z)^\alpha\ \longrightarrow\ \frac{n^{-\alpha-1}}{\Gamma(-\alpha)}$$
 
-The integral over t that is left is a number, and it is 1/Γ(−α), with the gamma function of lesson 10.10. So the *shape* of the nail becomes a power of n:
+The integral over t that is left is a number, and it is 1/Γ(−α), with the gamma function of lesson 10.14. So the *shape* of the nail becomes a power of n:
 
 | f near the nail | n-th number |
 | --- | --- |
@@ -1078,7 +1080,7 @@ border 0.662743, comet with e = 0.7: 0.583989
  20 terms: old 0.569987   new 0.583989
 ```
 
-The first table is the row of houses. The same function, the same formula, three rings: the ring decides which list you get. The second table shows the factors from term to term for the planets, and in the last column a correction for the root in the nail. It finds the border 0.6627 from the list alone. In the third table the two ways fight for the comet.
+The first table is the row of houses. The same function, the same formula, three rings: the ring decides which list you get. The second table shows the factors from term to term for the planets, and in the last column a correction for the root in the nail. It comes down to 0.6628, so the list alone gives away the border 0.6627. In the third table the two ways fight for the comet.
 
 **Your turn.** Count the results of races with exact whole numbers. Then compare with the nearest nail, and with three nails together. Up to how many runners does rounding give the exact number?
 

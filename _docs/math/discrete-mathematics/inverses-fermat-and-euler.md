@@ -168,7 +168,7 @@ And with two jokers, the first shuffle runs on the dial of 53, and the second on
 
 **An inverse as a power.** Since $$a\cdot a^{\varphi(n) - 1} \equiv 1$$, the inverse of a is $$a^{\varphi(n)-1}$$. Together with repeated squaring this is a second way to it.
 
-**A power can be undone.** On the dial of 11 take the third power of 3: 27, at 5. Now take the seventh power of 5. You get 3 again. The reason: 3 · 7 = 21 = 2 · 10 + 1, so $$x^{21} = (x^{10})^2\cdot x \equiv x$$. *An exponent is undone by its inverse on the dial of φ(n).* Keep this in mind. The next lesson is built on it.
+**A power can be undone.** On the dial of 11 take the third power of 3: 27, at 5. Now take the seventh power of 5. You get 3 again. The reason: 3 · 7 = 21 = 2 · 10 + 1, so $$x^{21} = (x^{10})^2\cdot x \equiv x$$. *An exponent is undone by its inverse on the dial of φ(n)*, if x and n are relatively prime. And the exponent must have an inverse there. The 2 has none on the dial of 10, and you see it: 3² = 9 and 8² = 64 stand at the same place on the dial of 11, so nobody can go back from there. Keep this in mind. The next lesson is built on it.
 
 **A proof that a number is not prime.** If $$2^{n-1}$$ is not at 1 on the dial of n, then n is no odd prime. You know that it has factors without knowing a single one. But be careful with the other direction. Example 3 is about this.
 
@@ -189,7 +189,7 @@ $$\varphi(p^k) = p^k - p^{k-1} = p^k\left(1 - \tfrac1p\right)$$
 
 For two relatively prime numbers m and n, a number is relatively prime to mn exactly when it is so to m and to n. In the table of the two dials these are φ(m) rows and φ(n) columns, so φ(mn) = φ(m)φ(n). Put together, each prime divisor p of n contributes a factor 1 − 1/p. For example 1,000 = 2³ · 5³ gives φ(1,000) = 1,000 · 1/2 · 4/5 = 400.
 
-**The order divides φ(n).** Let k be the order of a. The k powers 1, a, a², … up to $$a^{k-1}$$ are all different, since otherwise one could cancel and be at 1 earlier. For each r the numbers r, ra, ra², … are different as well, for the same reason. If two such rings have a number in common, $$r\,a^i \equiv s\,a^j$$, then s is r times a power of a, so s is in the ring of r, and the rings are the same. So the φ(n) numbers are cut into rings with k numbers each, and k divides φ(n). From this follows also: $$a^e \equiv 1$$ exactly when k divides e.
+**The order divides φ(n).** Let k be the order of a. The k powers 1, a, a², … up to $$a^{k-1}$$ are all different, since otherwise one could cancel and be at 1 earlier. For each r the numbers r, ra, ra², … are different as well, for the same reason. If two such rings have a number in common, $$r\,a^i \equiv s\,a^j$$, then s is r times a power of a, so s is in the ring of r, and the rings are the same. So the φ(n) numbers are cut into rings with k numbers each, and k divides φ(n). The ring also tells which exponents lead to 1. Divide e by k: e = qk + r with r < k. Then $$a^e = (a^k)^q\cdot a^r \equiv a^r$$, and among the k different powers only $$a^0$$ is at 1. So $$a^e \equiv 1$$ exactly when r = 0, that is when k divides e.
 
 <div class="callout callout-tip" markdown="1">
 **Rebuild, do not memorise.** Draw two rows: the numbers from 1 to p − 1, and below them each one times a. Same numbers, other order, same product, cancel. This is Fermat, in half a minute. For Euler, strike out in both rows what has a common divisor with n. And if you forget which exponent leads to 1, ask how many numbers stand in the row.
@@ -221,7 +221,7 @@ So **11 pulses** bring the next compartment, after four full turns. For the comp
 
 Now the two medicines, say an antibiotic and something for the stomach. If they lie side by side, as in every shop, then the second one costs 11 pulses after the first. If the second lies 35 compartments further, it costs one pulse. But the next customer begins with the second, and for the way back it takes −1, so 95 pulses.
 
-**Close.** Test the inverse: 11 · 35 = 385 = 4 · 96 + 1 ✓. And a law for Dale, which one sees only on the dial: *the way there and the way back always make 96 pulses together*, wherever you put the two. No arrangement can be good for both directions. What helps is an order: always fetch the two in the same direction. When every place is found by one multiplication, the shelf need not look tidy to the human eye.
+**Close.** Test the inverse: 11 · 35 = 385 = 4 · 96 + 1 ✓. And a law for Dale, which one sees only on the dial: *the way there and the way back always make 96 pulses together*, wherever you put the two. No arrangement can be good for both directions. What helps is to put the long way where nobody waits: always fetch the two in the same order, with 1 pulse between them, and let the ring turn the other 95 pulses, a good three minutes, after the customer has gone. (It does not save the motor any work. If the next customer is already at the counter, begin with the medicine that stands at the window.) When every place is found by one multiplication, the shelf need not look tidy to the human eye.
 
 ### Example 2: Your move. The frieze that closes
 
@@ -231,7 +231,7 @@ Ximena knows 1/7 = 0.142857 142857…, but that repeats after six. Try it for te
 
 - (a) When you divide 1 by 7 by hand, which remainders come up? What have they to do with a dial?
 - (b) The fraction 1/n is given, where n has neither the divisor 2 nor 5. Why does the length of the repeating part divide φ(n)?
-- (c) Which n give a repeating part of length 1, 2 or 3? (Think of 9, 99 and 999.)
+- (c) Which of these n, larger than 1 and without the divisors 2 and 5, give a repeating part of length 1, 2 or 3? (Think of 9, 99 and 999.)
 - (d) Ximena looks for a length of 42. Show that n = 49 fits.
 - (e) The digits begin 02 04 08 16 32 65 … Where do the powers of 2 come from, and why does it say 65 and not 64?
 
@@ -281,7 +281,7 @@ None is at 1.
 
 {% include figure.html name="iv-frieze" caption="The frieze: 1/49 has 42 digits that repeat." %}
 
-**Close.** The middle test says −1. So half way round the remainders have become their opposites, and each digit makes 9 together with the one on the opposite side. Look at the ring: 0 and 9, 2 and 7, 0 and 9 ✓.
+**Close.** The last test says −1, and 21 is half of 42. So half way round the remainders have become their opposites, and each digit makes 9 together with the one on the opposite side. Look at the ring: 0 and 9, 2 and 7, 0 and 9 ✓.
 
 </details>
 
@@ -338,7 +338,7 @@ So 32 is a number whose square is 1, and it is neither 1 nor −1. On the dial o
 
 **6. Forgetting the condition.** Euler's theorem speaks about numbers that are relatively prime to n. $$2^{\varphi(12)} = 2^4 = 16$$ is at 4 on the dial of 12. *How to notice:* a power of a number that shares a divisor with n never comes to 1. If yours should, look for the common divisor first.
 
-**7. Taking φ(n) for the length of the ring.** Nell's deck comes back after 8 shuffles, not after 32. φ(n) always works, but it is often not the shortest way. *How to notice:* the question says "for the first time" or "how long". Then test the divisors of φ(n), at best those that you get by dividing by one prime.
+**7. Taking φ(n) for the length of the ring.** Nell's deck comes back after 8 shuffles, not after 32. φ(n) always works, but it is often not the shortest way. *How to notice:* the question says "for the first time" or "how long". Then divide φ(n) by one of its primes, and again, as long as the power stays at 1, and do so for each of its primes. From 32 you come to 16 (at 1), to 8 (at 1) and to 4 (at 16, too short). So it is 8.
 
 ## Your turn
 
@@ -529,7 +529,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (e) E = 4 goes to 5 and T = 19 goes to 6: 4a + b ≡ 5 and 19a + b ≡ 6. Subtract: 15a ≡ 1. So a is the inverse of 15, and that is 7. Then b ≡ 5 − 28 = −23, at 3.
 
-**Check.** (e) 19 · 7 + 3 = 136 = 5 · 26 + 6 ✓. It is the same key as in the first notebook. Two letters are enough to break this script. That is why the next lesson needs something else.
+**Check.** (e) 19 · 7 + 3 = 136 = 5 · 26 + 6 ✓. It is the same key as in the first notebook. Two letters are enough to break this script, unless they lie 13 apart, as E and R do: then 13a ≡ 13 holds for each allowed a. That is why the next lesson needs something else.
 
 **Answer:** (a) VFP. (b) x ≡ 15(y − 3). (c) THE KEY IS UNDER THE PEAR. (d) 312 (311 that change something); other a lay letters on top of each other. (e) From two equations: a = 7 and b = 3.
 
@@ -667,7 +667,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 **Check.** (d) 67² = 4,489 = 8 · 561 + 1 ✓.
 
-**Answer:** (a) 560 is a multiple of 2, 10 and 16. (b) It is a multiple of all three primes; the test always says "at 1". (c) The 240 with a common divisor, 43 per cent. (d) 33 and 17.
+**Answer:** (a) 560 is a multiple of 2, 10 and 16. (b) It is a multiple of all three primes; for each such a the test says "at 1". (Numbers like 561 are called **Carmichael numbers**.) (c) The 240 with a common divisor, 43 per cent. (d) 33 and 17.
 
 </details>
 

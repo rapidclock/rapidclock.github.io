@@ -77,7 +77,7 @@ For $$\tfrac{e^z}{\sin z}$$ at π this gives $$\tfrac{e^\pi}{\cos\pi} = -e^\pi$$
 
 $$\frac{1}{(m-1)!}\,\frac{d^{\,m-1}}{dz^{\,m-1}}\Big[(z-a)^mf(z)\Big]$$
 
-For a double pole that is: *multiply the pole away, and take one slope.*
+For a double pole that is: *multiply the pole away, and take one slope.* Take $$\tfrac{1}{(z^2+1)^2}$$ at i. The bottom is (z − i)²(z + i)². Multiply the first part away, and $$(z+i)^{-2}$$ is left. Its slope is $$-2(z+i)^{-3}$$, and at i this is −2/(2i)³ = 1/(4i).
 
 **Write the list.** In a storm there is no last negative power, so none of the three rules can work. But the list is often at hand:
 
@@ -108,7 +108,7 @@ $$\frac{f'}{f} = \frac{m}{z-a}+\frac{h'}{h}$$
 
 The second part has no nail at a. **So the tag is m.** At a simple zero hangs the number 1, whatever the function is, and at a double zero hangs a 2.
 
-And if f itself has a pole of order m at a, then f = $$(z-a)^{-m}$$ · h, and the tag is −m. Nothing else can make a nail for f′/f. So a loop collects
+And if f itself has a pole of order m at a, then f = $$(z-a)^{-m}$$ · h, and the tag is −m. If f has no other nails than poles inside the loop, and no storm, then nothing else can make a nail for f′/f. The loop itself must not run through a zero or a pole. Then it collects
 
 $$\boxed{\frac{1}{2\pi i}\oint\frac{f'(z)}{f(z)}\,dz = \text{zeros} - \text{poles}}$$
 
@@ -185,7 +185,7 @@ On the real line things look bad. The curve dips only 0.053 below the axis. Add 
 
 But on the ring the values are never smaller than 10.5. Think of the walker and the dog from lesson 7.10. The walker f goes twice round a tree, and stays at least 10.5 metres away from it. The dog is f + error, on a leash that is shorter than 10.5 metres. It can run to and fro, but it cannot get to the other side of the tree. So it goes round twice as well.
 
-**If on the whole loop the error is smaller than f, then f and f + error have the same number of zeros inside.** This is **Rouché's theorem**. (Eugène Rouché found it in 1862, in a paper about the series that writes down the orbits of the planets. This lesson calls it *the leash*.) The numbers count as sizes, and f must have no poles inside.
+**If on the whole loop the error is smaller than f, then f and f + error have the same number of zeros inside.** This is **Rouché's theorem**. (Eugène Rouché found it in 1862, in a paper about the series that writes down the orbits of the planets. This lesson calls it *the leash*.) The numbers count as sizes, and neither f nor the error may have a pole inside.
 
 And the two zeros that disappeared from the real line? They have not disappeared. With f + 0.1 they sit at 1.963 ± 0.024i. They have left the line together, as a mirror pair, and the ring still counts them.
 
@@ -230,6 +230,8 @@ Every example is worked in the same four moves: **Asked**, **Plan**, **Work**, *
 $$x'' + \omega^2x = q\cos\omega t$$
 
 with ω = 2π · 2 = 12.57 and q = 280/12,000 = 0.0233. The Laplace transform (lesson 15.5) makes a fraction X(s) of it. Until now you went back with partial fractions and a table. Now there is a direct way: **x(t) is the sum of all tags of** $$e^{st}X(s)$$.
+
+(The equation makes it a little too bad. It pushes as if Blake always walked where the deck swings most. Close to the cliff and close to the pole it hardly moves, and there a step counts for little. On average over the way it is 2/π = 0.64 of the full push. So read the results as upper bounds, and take about two thirds of them for a real walk.)
 
 <details class="check" markdown="1">
 <summary>Why the tags give the motion</summary>
@@ -278,7 +280,7 @@ At the neighbour −δ + iω the tag is nearly the opposite number, times $$e^{-
 
 $$x(t) \approx \frac{q}{2\delta\omega}\left(1-e^{-\delta t}\right)\sin\omega t$$
 
-After 12 seconds that is 0.0116 · 0.617 = 0.0072 metres and **1.1 m/s²**. Better, and still too much.
+After 12 seconds that is 0.0116 · 0.617 = 0.0072 metres and **1.1 m/s²**. Better, and still too much for an upper bound. Two thirds of it are just at the limit, and that is with one single walker.
 
 {% include figure.html name="rs-step" caption="The size of the swing while Blake walks. Without friction it grows along a straight line. With friction it bends towards 1.2 centimetres." %}
 
@@ -391,7 +393,7 @@ There is a second trap behind the first. Let the pole stand *exactly* in the mid
 
 What kind of swing is it that disappears? The one in which the two halves go against each other, and the pole does not move at all. Dani's formula looks at the bridge from the top of the pole. *From there this swing cannot be seen.*
 
-**Close.** Dividing both sides of an equation is harmless only where you do not divide by 0. You learned this in lesson 1.5 with x² = x, and here it costs a bridge. Before you count the zeros of a formula, ask what has been divided out of it.
+**Close.** Dividing both sides of an equation is harmless only where you do not divide by 0. You learned this in lesson 1.5 with x² = 3x, and here it costs a bridge. Before you count the zeros of a formula, ask what has been divided out of it.
 
 ## What people get wrong
 
@@ -701,7 +703,7 @@ After T/2: 1 − 0.371 + 0.000 = **63 per cent**. After T: 1 − 0.108 = **89 pe
 
 $$P(z) = p_0+p_1z+p_2z^2+\dots$$
 
-In a minute k people come with the chance $$\tfrac{3^k}{k!}e^{-3}$$ (lesson 14.6). Put into one function in the same way, these chances give $$A(z) = e^{3(z-1)}$$. Four get in, new ones arrive, and in the long run the chances stay the same. This gives
+In a minute k people come with the chance $$\tfrac{3^k}{k!}e^{-3}$$ (lesson 14.3). Put into one function in the same way, these chances give $$A(z) = e^{3(z-1)}$$. Four get in, new ones arrive, and in the long run the chances stay the same. This gives
 
 $$P(z)\,\left(z^4-A(z)\right) = A(z)\,Q(z)$$
 

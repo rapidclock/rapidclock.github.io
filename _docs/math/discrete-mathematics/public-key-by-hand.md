@@ -51,7 +51,7 @@ On a dial they do not. Look at all the powers.
 
 {% include figure.html name="pk-powers" caption="The powers of 2 on the dial of 101. The 75 is there exactly once. But nothing near it tells you where." %}
 
-After 64 there is no order that you could see. The neighbour of 75 is not near Aiko's exponent, it can be anywhere. "Too large" and "too small" have lost their meaning. What remains is to walk: 2, 4, 8, 16, and so on, until 75 comes up.
+After 64 there is no order that you could see. The neighbours of 75 do not have neighbouring exponents: 74 is $$2^{57}$$, and 76 is $$2^{98}$$. "Too large" and "too small" have lost their meaning. What remains is to walk: 2, 4, 8, 16, and so on, until 75 comes up.
 
 With 101 places a patient listener does it in a quarter of an hour. But look at how the two efforts grow. Forward, each squaring doubles the exponent. A number with 600 digits as the exponent needs about 2,000 squarings, and a telephone does them in the blink of an eye. Backward, by walking, it takes up to as many steps as the dial has places, and a number with 600 digits is more than there are atoms in the universe, by far.
 
@@ -87,9 +87,9 @@ This is the **Diffie-Hellman key exchange**. Whitfield Diffie and Martin Hellman
 
 A listener knows four numbers: 101, 2, 75 and 71. What can one make from them?
 
-Multiply: 75 · 71 = 5,325 = 52 · 101 + 73. So 73. That is $$2^{17} \cdot 2^{44} = 2^{61}$$. Multiplying *adds* the exponents. But the secret has the *product* of the exponents, and no one knows how to make it from the two powers alone. One would need one of the two exponents, and to get it one has to go back along the slow road.
+Multiply: 75 · 71 = 5,325 = 52 · 101 + 73. So 73. That is $$2^{17} \cdot 2^{44} = 2^{61}$$. Multiplying *adds* the exponents. But the secret has the *product* of the exponents, and no one knows how to make it from the two powers alone. The only way that anybody knows needs one of the two exponents, and to get it one has to go back along the slow road.
 
-So the secret hangs on one thing only: that the way back is long. With the dial of 101 it is not. A thief with a pencil finds the 17 before Bram has landed. Worse still, the lock has only 100 numbers, so the thief simply tries them all. In earnest one takes a dial with more than 600 digits, and the shared number is not set on a lock. It is used to encrypt what comes afterwards. Your own telephone does something like this each time it opens a page on the internet. (Mostly it walks on the points of a certain curve and not on a dial. The two roads to one place are the same.)
+So, as far as anyone knows, the secret hangs on one thing: that the way back is long. With the dial of 101 it is not. A thief with a pencil finds the 17 before Bram has landed. Worse still, the lock has only 100 numbers, so the thief simply tries them all. In earnest one takes a dial with more than 600 digits, and the shared number is not set on a lock. It is used to encrypt what comes afterwards. Your own telephone does something like this each time it opens a page on the internet. (Mostly it walks on the points of a certain curve and not on a dial. The two roads to one place are the same.)
 
 ### Step 4: The road must be long enough
 
@@ -97,7 +97,7 @@ Bram's nephew has a proposal. "Take 10 in place of 2. Powers of 10 are so much e
 
 Whatever exponents the two choose, they say 10, 100, 91 or 1. And the shared number is one of these four as well. The coast has four numbers to try.
 
-> The public number must have a long ring. The dial has 101 places, but only the length of the ring counts.
+> The public number must have a long ring. The dial has 101 places, but what counts is the length of the ring. (Problem 12 will show that this length must also have a large prime divisor.)
 
 The ring of 2 has the length 100, the full round. You can be sure of this without walking it. The length is a divisor of 100 ([lesson 19.3](/math/discrete-mathematics/inverses-fermat-and-euler/)). If it were shorter, it would also divide 50 or 20, the numbers that you get by dividing 100 by one of its primes. But $$2^{50}$$ is at 100 and $$2^{20}$$ is at 95. Neither is at 1.
 
@@ -137,7 +137,7 @@ It would be easy with φ(55). But for φ(55) one must know that 55 is 5 · 11. W
 
 In [lesson 19.1](/math/discrete-mathematics/divisibility-and-euclid/) you met this gap. A common divisor of two numbers is found at once, but the factors of *one* number are not. Here it is put to work. Multiplying two primes with 300 digits is a matter of a millionth of a second. For the way back, the largest number of this kind that anyone has taken apart in public has 270 digits. That was in September 2026, with a whole hall of graphics processors. The keys that are in use today have 617 digits or more.
 
-Could there be another way to φ(n), without the factors? No. Whoever knows n and φ(n) knows the factors a moment later. You will see why below. *The lock is exactly as good as the disguise of p and q.*
+Could there be another way to φ(n), without the factors? No. Whoever knows n and φ(n) knows the factors a moment later. You will see why below. *The key is exactly as well hidden as p and q.* (Whether one could open a single message without the key, on some other road, is not known. Nobody has found such a road for well-packed messages, and nobody has proved that there is none.)
 
 Now look at what must stay secret: p, q, φ(n) and d. If one of them gets out, all of them are out.
 
@@ -192,7 +192,7 @@ This is the quadratic from [lesson 1.9](/math/algebra-refresher/quadratics/). Fo
 
 **How long the two roads are.** Forward: an exponent with L binary digits takes L squarings and at most L multiplications. L is about $$\log_2$$ of the exponent ([lesson 4.3](/math/exponentials-and-logarithms/logarithms/)), and each decimal digit is worth $$\log_2 10 = 3.32$$ binary ones. So 617 digits make about 2,050 squarings.
 
-Backward, the walk is not the best one can do. Problem 11 shows a way with about 2√p steps in place of p. That is a large gain, and it still does not help: if the number p gets twice as many digits, the square root gets as many digits as p had before. *Doubling the digits doubles the work of the honest and squares the work of the thief.*
+Backward, the walk is not the best one can do. Problem 11 shows a way with about 2√p steps in place of p. That is a large gain, and it still does not help: if the number p gets twice as many digits, the square root gets as many digits as p had before. *Doubling the digits doubles the number of multiplications of the honest and squares the number of steps of this thief.* (A multiplication of longer numbers costs more, too, but only about four times as much. And there are thieves with better methods. Because of them one takes 617 digits, where 50 would do against this one.)
 
 <div class="callout callout-tip" markdown="1">
 **Rebuild, do not memorise.** Two people, one public number, two secret powers, and the order of powers does not matter: that is the exchange. For the lock ask: which exponent undoes the 3? Its inverse on the dial of φ(n). And who can find φ(n)? Only those who know the two primes. If you ever mix up the dials, say it aloud: *messages live on the dial of n, exponents on the dial of φ(n).*
@@ -242,7 +242,7 @@ The card says DOCK. A photographer goes there tonight.
 
 **Close.** The test costs one line, because closing is easy: 415² = 172,225 is at 476, and 476 · 415 = 197,540 is at 657 ✓.
 
-See who has done how much. The writer needed two multiplications for each number. Odile needed about ten, and only because Odile knows 59 and 71. For the postman it would be five minutes of dividing: 4,189 by 7, by 11, by 13, up to 59. With primes of 300 digits the writer still needs two multiplications. The postman needs longer than the world is old.
+See who has done how much. The writer needed two multiplications for each number. Odile needed about ten, and only because Odile knows 59 and 71. For the postman it would be five minutes of dividing: 4,189 by 7, by 11, by 13, up to 59. With primes of 300 digits the writer still needs two multiplications, and for taking n apart the postman needs longer than the world is old. (But then one must also put more than two letters into one number. For two letters there are only 26 · 26 = 676 possibilities, and Example 3 shows what a clever postman does with that.)
 
 ### Example 2: Your move. Three cards by telephone
 
@@ -263,7 +263,7 @@ Try it for ten minutes before you open the rest.
 - (c) Which card has Ezra?
 - (d) Follow the card 21 on its way. Which card has Sol, and who wins?
 - (e) Why may the locks come off in the same order in which they went on? With a parcel inside a parcel that would not work.
-- (f) Ezra proposes to play with a two, a three and a four. Sol says: "Then I see at once where the two is." How?
+- (f) Ezra proposes to play with a two, a three and a four. Sol says: "Then I see at once where the two is." How? (Hint: 3 and 4 are squares on the dial of 59, since 11² = 121 is at 3. The 2 is not. What does the power 29 make of a square y²?)
 
 <details class="check" markdown="1">
 <summary>Part (a): the keys</summary>
@@ -376,7 +376,7 @@ Now Isa's list has 4 · 389 = 1,556 entries. A child with a computer still does 
 
 ## What people get wrong
 
-**1. The inverse on the wrong dial.** d is the inverse of e on the dial of φ(n), not of n. For n = 55 and e = 3 the inverse on the dial of 55 would be 37, and $$17^{37}$$ is at 52, not at 8. *How to notice:* close a small number and open it again before you use the key. One test is enough to find this mistake.
+**1. The inverse on the wrong dial.** d is the inverse of e on the dial of φ(n), not of n. For n = 55 and e = 3 the inverse on the dial of 55 would be 37, and $$17^{37}$$ is at 52, not at 8. *How to notice:* close a few numbers and open them again before you use the key, or simply test whether e · d is at 1 on the dial of φ(n). One number is not enough: with the wrong 37, 33 of the 55 numbers come back all the same, for example the 4 (4³ is at 9, and $$9^{37}$$ is at 4).
 
 **2. Your own lock for a letter to somebody else.** Whoever writes to Aiko uses Aiko's lock, not their own. For a signature you use your own *secret* number. *How to notice:* ask who shall be able to do the last step. Only Aiko: then Aiko's lock. Everybody: then your secret key first.
 
@@ -598,7 +598,7 @@ The sum of the primes is n + 1 − φ(n). The square of their difference is the 
 
 (d) Then the box contains 245 · 11 · 2,189 on the dial, and that is 1,833. It is a wild number. On the dial, "a tenth of 245" is not 24.5 but a whole number somewhere else.
 
-(e) Every number is a valid letter. Nothing in it says "I have not been changed". Anouk can demand that the bid has a fixed form, for example the amount, random digits, and a check number that depends on both, over a long block. After a multiplication the form is destroyed, and Anouk throws the letter away.
+(e) Every number is a valid letter. Nothing in it says "I have not been changed". Anouk can demand that the bid has a fixed form, for example the amount, random digits, and a check number that depends on both, over a long block. After a multiplication the form is destroyed, and Anouk throws the letter away. The random digits are needed for a second reason. There are only 312 multiples of 10 below 3,127, so the rival could have locked them all, like Isa in Example 3, and would even have read the 240.
 
 **Check.** 2,189 · 10 = 21,890 = 7 · 3,127 + 1 ✓. And 240³ = 13,824,000 = 4,420 · 3,127 + 2,660 ✓.
 
@@ -623,7 +623,7 @@ The sum of the primes is n + 1 − φ(n). The square of their difference is the 
 
 (b) 50³ = 125,000 = 42 · 2,911 + 2,738. So (2738, 50) passes the test $$s^3 \equiv m$$. But 2,738 is not a seat written twice. *A forger can choose the signature and take what comes out as the message. The forger cannot choose the message.* The fixed form makes this worthless.
 
-(c) There are 28 seats, so 28 good values of m among 2,911, about 1 in 104. On average a joker needs about a hundred tries. That is much too few. In earnest m is as long as n, and only a tiny share has the right form.
+(c) There are 28 seats, so 28 good values of m. To each m belongs exactly one s, namely $$m^d$$. So 28 of the 2,911 values of s are good, about 1 in 104. On average a joker needs about a hundred tries. That is much too few. In earnest m is as long as n, and only a tiny share has the right form.
 
 (d) The product of the signatures belongs to the product of the messages, so the pair passes $$s^3 \equiv m$$. On this dial, 1,212 · 2,121 = 2,570,652 is at 239, and 2,013 · 35 = 70,455 is at 591. But 239 is not a seat written twice. They do not get in with it.
 
@@ -804,7 +804,7 @@ For 35: 35² = 1,225, and the place is 0. gcd(35, 0) = **35**. The key itself co
 
 $$k \equiv (H_1 - H_2)(s_1 - s_2)^{-1}$$
 
-Here that is (−13) · (−6)⁻¹ = 13 · 6⁻¹. Since 6 · 5 = 30 is at 1, k = 65, at **7**. Now solve for x: $$x \equiv r^{-1}(k s_1 - H_1)$$. 7 · 16 − 9 = 103 is at 16. The inverse of 12 is 17, because 204 = 7 · 29 + 1. 16 · 17 = 272 is at **11**.
+(A stranger sees that the same k was used, because r is made from k alone: the same 12 stands in both signatures.) Here that is (−13) · (−6)⁻¹ = 13 · 6⁻¹. Since 6 · 5 = 30 is at 1, k = 65, at **7**. Now solve for x: $$x \equiv r^{-1}(k s_1 - H_1)$$. 7 · 16 − 9 = 103 is at 16. The inverse of 12 is 17, because 204 = 7 · 29 + 1. 16 · 17 = 272 is at **11**.
 
 **Check.** (e) $$k^{-1}$$ = 25, since 7 · 25 = 175 is at 1. 25 · (9 + 11 · 12) = 25 · 141 = 3,525 is at 16 ✓. (b) 26 = 2 · 13 has no divisor in common with 15, 77 or 35 ✓.
 

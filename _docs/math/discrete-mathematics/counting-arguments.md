@@ -664,7 +664,7 @@ $$\begin{aligned} D(3) &= 2\,(1 + 0) = 2 \\ D(4) &= 3\,(2 + 1) = 9 \\ D(5) &= 4\
 
 Nine books can avoid it, with three falling groups, each taller than the one before: 3, 2, 1, 6, 5, 4, 9, 8, 7.
 
-(d) With 101 = 10 · 10 + 1 readings there are always eleven that rise or eleven that fall, in *any* row, also in one from a table of random numbers. So the eleven prove nothing. *Whoever may choose from a hundred readings always finds eleven that fit.* Ask for the other ninety.
+(d) With 101 = 10 · 10 + 1 readings there are always eleven that rise or eleven that fall, in *any* row, also in one from a table of random numbers. So the eleven prove nothing. *Whoever may choose from 101 readings always finds eleven that fit.* Ask for the other ninety.
 
 **Check.** The pairs for 3, 2, 1, 6, 5, 4, 9, 8, 7 are (1, 1), (1, 2), (1, 3), (2, 1), (2, 2), (2, 3), (3, 1), (3, 2), (3, 3). All nine boxes are used exactly once. ✓
 

@@ -27,7 +27,7 @@ The first guess is that nothing changes. On one side the gap is narrower, on the
 
 {% include figure.html name="ri-mean" caption="The share of each strip for e = 0.6, once round. On the narrow side the strips win more than they lose on the wide side." %}
 
-So we need the integral. Lesson 10.11 has a tool for a cosine in the denominator. It costs a page of work, and there is a trap at 180 degrees, where its new variable becomes infinite.
+So we need the integral. Lesson 10.7 has a tool for a cosine in the denominator. It costs a page of work, and there is a trap at 180 degrees, where its new variable becomes infinite.
 
 And there are integrals that no such tool can help with. Lesson 10.14 calculated
 
@@ -141,7 +141,7 @@ So calculate with the arrow, put the lid on the side where it is quiet, and take
 
 $$\int_{-\infty}^\infty\frac{e^{ix}}{1+x^2}\,dx = 2\pi i\cdot\frac{e^{-1}}{2i} = \frac\pi e$$
 
-The real part is the integral with the cosine: **π/e = 1.156**. The imaginary part is 0, and it has to be: it is the integral with the sine, and that function is odd. Without the wave the value is π. The wave takes away the most.
+The real part is the integral with the cosine: **π/e = 1.156**. The imaginary part is 0, and it has to be: it is the integral with the sine, and that function is odd. Without the wave the value is π. So the wave takes away almost two thirds of it.
 
 With $$e^{ikx}$$ in place of $$e^{ix}$$ the tag is $$e^{-k}/(2i)$$, as long as k is positive. For a negative k the arrow is quiet *below*, and the lid must hang there. Both together give
 
@@ -217,7 +217,7 @@ All these integrals are done in the same four moves. *Close the road. Show that 
 
 (The slice is Problem 8, the box Problem 11.) In books the closed road is called a *contour*, and the whole method **contour integration**. The loop of Step 5 is the **keyhole contour**.
 
-And sometimes no road fits. *The method answers questions about whole roads.* If you need sin x/x from 0 to 2, there is no loop to close, and you add strips (lesson 10.9). The bell curve $$e^{-x^2}$$ has no nail at all, and straight up it grows like $$e^{y^2}$$, so no lid is free. That one needed the trick with the square (lesson 13.13).
+And sometimes no road fits. *The method answers questions about whole roads.* If you need sin x/x from 0 to 2, there is no loop to close, and you add strips (lesson 10.9). The bell curve $$e^{-x^2}$$ has no nail at all, and straight up it grows like $$e^{y^2}$$, so no lid is free. There the trick with the square is the short way (lesson 13.13).
 
 {% include viz.html type="function-plot" family="lid" caption="A road and its lid. The thicker a piece of the lid, the more it could bring. The panels show what road and lid are worth and what the tags inside say." %}
 
@@ -306,7 +306,7 @@ The functions fall like 1/z⁴ and 1/z², so both lids are free. Times 2πi:
 
 $$\int_{-\infty}^\infty\frac{d\omega}{\lvert D\rvert^2} = \frac{\pi}{ck} \qquad \int_{-\infty}^\infty\frac{\omega^2\,d\omega}{\lvert D\rvert^2} = \frac{\pi}{cm}$$
 
-Look how little is left. There is no root, and no question whether the damper is weak or strong. Now k² times the first and c² times the second:
+Look how little is left. There is no root, and no question whether the damper is weak or strong. (For c = 2√(km) alone a and b fall together, and the nail is double. The result holds there as well: both sides change without a jump when c passes this value.) Now k² times the first and c² times the second:
 
 $$\int_{-\infty}^\infty\lvert H\rvert^2\,d\omega = \pi\left(\frac kc+\frac cm\right)$$
 
@@ -330,7 +330,7 @@ $$c = \sqrt{km} = 251$$
 | 600 | 0.94 m/s² |
 | 1,250 | 1.28 m/s² |
 
-**Close.** The seller is wrong. With a weak damper the crate bounces at its own pace, and each bump finds it still moving. With a strong one it is as good as bolted to the floor, and the damper hands every shock on. A damper that is five times too strong is exactly as bad as one that is five times too weak. In the words of lesson 15.3 the best damping ratio is ½. And the best value itself, $$2\sqrt{k/m}$$, says: *a softer spring helps more than any damper.* But then the crate needs more room to move. Check the units: k/c and c/m are both 1/s ✓. What is left out: above 100 hertz our floor is quiet, but the integral goes on. That is less than one per cent. And no real road shakes equally at all frequencies.
+**Close.** The seller is wrong. With a weak damper the crate bounces at its own pace, and each bump finds it still moving. With a strong one it is as good as bolted to the floor, and the damper hands every shock on. A damper that is five times too strong is exactly as bad as one that is five times too weak. In the words of lesson 15.3 the best damping ratio is ½. And the best value itself, $$2\sqrt{k/m}$$, says: *a softer spring helps more than any damper.* But then the crate needs more room to move. Check the units: k/c and c/m are both 1/s ✓. What is left out: above 100 hertz our floor is quiet, but the integral goes on. For the best damper that is less than one per cent of the mean square. A strong damper lets more of the fast shaking through, and for c = 1,250 it is six per cent. So there the true value is 1.24 and not 1.28. And no real road shakes equally at all frequencies.
 
 ### Example 2: Your move. Where a rail lifts off the ground
 
@@ -540,7 +540,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (d) The function is even, so it is half of the whole: ½ · 2πi/(6i) = **π/6**. The function in (b) is even as well. The function in (a) has its top at −2 and not at 0, so the two halves are different.
 
-**Check.** (a) without the plane: it is 1/x² + 9 moved to the side, and ∫dx/(x² + 9) = π/3 ✓.
+**Check.** (a) without the plane: it is 1/(x² + 9) moved to the side by 2, and ∫dx/(x² + 9) = π/3 ✓.
 
 **Answer:** (a) π/3. (b) π/2. (c) π/3. (d) π/6; only an even function may be halved.
 
@@ -564,7 +564,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (d) Above. The nail is −1 + 2i, the slope is 4i, the tag $$e^{-2}e^{-i}/(4i)$$. The loop is $$\tfrac\pi2e^{-2}e^{-i}$$, and its real part is **(π/2)e⁻² cos 1** = 0.115.
 
-**Check.** Without the wave (a) would be π/3 = 1.05. Three waves of the cosine fit into the width of the bump, and they cancel almost completely ✓.
+**Check.** Without the wave (a) would be π/3 = 1.05. At half its height the bump is 6 wide, and about two waves of the cosine fit into it. They cancel almost completely ✓.
 
 **Answer:** (a) (π/3)e⁻⁶. (b) π/e. (c) πe⁻³, lid below. (d) (π/2)e⁻² cos 1.
 
@@ -927,7 +927,7 @@ Can that be right?
 
 $$\begin{aligned} \left\lvert\int_0^\pi e^{iXe^{it}}dt\right\rvert &< \int_0^\pi e^{-X\sin t}\,dt \\[4pt] &< 2\int_0^{\pi/2}e^{-X\sin t}\,dt \\[4pt] &< 2\int_0^{\pi/2}e^{-2Xt/\pi}\,dt \\[4pt] &< \pi\left(1-e^{-X}\right)/X \end{aligned}$$
 
-You know this chain. Which of the four signs should be an equals sign?
+You know this chain. Which of the four signs should be equals signs? (There is more than one.)
 
 <details class="check" markdown="1">
 <summary>Solution</summary>

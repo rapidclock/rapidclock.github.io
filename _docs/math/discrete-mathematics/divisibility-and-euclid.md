@@ -21,7 +21,7 @@ Xan always locks with the left foot in front. After one summer the rear tyre is 
 
 The mechanic looks at the tyre and then at the chain. "48 in front and 18 at the back. Take 49 in front. One tooth more. Then the tyre lasts six times as long."
 
-One tooth out of 48 is a change of two per cent. How can it make a factor of six? Such things did not happen in the last ten stages. There, a small change of the cause made a small change of the effect.
+One tooth out of 48 is a change of two per cent. How can it make a factor of six? Such things were rare in the last ten stages. There, a small change of the cause nearly always made a small change of the effect, at least at first.
 
 Three questions, then.
 
@@ -45,7 +45,7 @@ This splitting is so useful that it has a fixed form. For whole numbers a and b 
 
 $$a = q\,b + r\qquad\text{with}\qquad 0\leqq r< b$$
 
-The number q says how often b fits, and r is the **remainder**. If r = 0, then b **divides** a, and b is called a **divisor** of a. One writes $$b\mid a$$ and says "b divides a". So $$6\mid 48$$, because 48 = 8 · 6. Mind the order: the small number stands in front, and the line is not a fraction bar. It is a *statement*, true or false.
+The number q says how often b fits, and r is the **remainder**. If r = 0, then b **divides** a, and b is called a **divisor** of a. One writes $$b\mid a$$ and says "b divides a". So $$6\mid 48$$, because 48 = 8 · 6. Mind the order: the divisor stands in front, and the line is not a fraction bar. It is a *statement*, true or false.
 
 ### Step 2: A stick that measures both
 
@@ -133,7 +133,7 @@ For larger numbers reading backwards gets confusing. It is easier to carry the t
 
 Each line is a true equation. The last one says 3 · 171 − 8 · 64 = 1. Check: 513 − 512 = 1 ✓.
 
-You have met this before. In [lesson 18.4](/math/complex-analysis/cauchys-theorem/) loops round two nails were worth 6 and 10, and one could only reach even totals. And [lesson 17.7](/math/fourier-analysis/sampling-and-aliasing/) had two loggers, one looking every 60 minutes and one every 45, which together were as good as a logger that looks every 15. *15 = 60 − 45 is the stick that they share.*
+You have met this before. In [lesson 18.4](/math/complex-analysis/cauchys-theorem/) loops round two nails were worth 6 and 10, and one could only reach even totals. And [lesson 17.7](/math/fourier-analysis/sampling-and-aliasing/) had two loggers, one looking every 60 minutes and one every 45, which together were as good as a logger that looks every 15, at least for arrows. (For temperatures a small hole was left.) *15 = 60 − 45 is the stick that they share.*
 
 ### Step 6: Back to the tyre
 
@@ -147,7 +147,7 @@ For 46 and 15: 46 = 3 · 15 + 1, so the stick is 1, and there are 15 spots. The 
 
 ### Step 7: Primes, the bricks
 
-A number that is larger than 1 and has no divisors except 1 and itself is a **prime number**: 2, 3, 5, 7, 11, 13, … Every other number can be split, and its parts again, until only primes are left: 48 = 2 · 2 · 2 · 2 · 3.
+A number that is larger than 1 and has no divisors except 1 and itself is a **prime number**: 2, 3, 5, 7, 11, 13, … Every other number larger than 1 can be split, and its parts again, until only primes are left: 48 = 2 · 2 · 2 · 2 · 3.
 
 You learned that at school. But did anybody tell you why the *result* is always the same? One person begins with 6 · 8, another with 4 · 12. Why do both end with four twos and one three? It might be different. In the world of the even numbers, for instance, 60 = 6 · 10 = 2 · 30, and none of 6, 10, 2 and 30 can be split there into two *even* numbers.
 
@@ -173,9 +173,9 @@ But do not use bricks for calculating. To find a common divisor with bricks you 
 
 $$a\,x+b\,y=c$$
 
-- **Is there a solution?** Only if gcd(a, b) divides c. That is Step 5.
+- **Is there a solution?** Yes if gcd(a, b) divides c, and no if it does not. That is Step 5.
 - **Find one.** Make the gcd with Euclid, and multiply everything by c/gcd.
-- **Find all.** Let d = gcd(a, b). If you add b/d to x and take a/d from y, the sum does not change: the first part grows by ab/d, and the second falls by the same. So from one solution you get all the others in steps of (b/d, −a/d), in both directions. There are no more.
+- **Find all.** Let d = gcd(a, b). If you add b/d to x and take a/d from y, the sum does not change: the first part grows by ab/d, and the second falls by the same. So from one solution you get all the others in steps of (b/d, −a/d), in both directions. There are no more (the next section shows why).
 
 So 171x + 64y = 5 has the solution x = 15, y = −40 (five times the line above). Add (−64, +171) or (+64, −171) as often as you like. *If the numbers must not be negative*, look through this list for one where both are fine. There may be none, although the equation has endlessly many solutions.
 
@@ -199,7 +199,13 @@ $$b=xpb+y\,(ab)$$
 
 The first part is divisible by p, and the second as well, because p divides ab. So p divides b. That is the claim. Look at where the 1 did its work: *something that can make 1 can make everything.*
 
-**The bricks are unique.** Suppose that some numbers had two different lists of primes, and take the smallest such number n (lesson 5.5: if there is a counterexample, there is a smallest one). Let p be a prime of the first list. It divides n, so it divides the product of the second list, so it divides one of its primes. But a prime has no divisor other than 1 and itself, so p *is* that prime. Cross out p in both lists. Then n/p is a smaller number with two different lists, against the choice of n. So there is no such number.
+**There are no other solutions.** Step 8 said that all solutions of ax + by = c lie in steps of (b/d, −a/d). Take any two solutions, (x, y) and (x′, y′), and subtract the two equations: a(x′ − x) = b(y − y′). Divide by d, and call A = a/d and B = b/d. Then A(x′ − x) = B(y − y′), so B divides A(x′ − x). The longest stick has been taken out of A and B, so they have only the stick 1, and there are u and v with 1 = uA + vB. Multiply by x′ − x:
+
+$$x'-x=u\,A(x'-x)+v\,B(x'-x)$$
+
+Both parts on the right are divisible by B. So x′ − x is a multiple of b/d, and the two solutions are a whole number of steps apart.
+
+**The bricks are unique.** Suppose that some numbers had two different lists of primes, and take the smallest such number n (lesson 5.5: if there is a counterexample, there is a smallest one). Let p be a prime of the first list. It divides n, so it divides the product of the second list, so it divides one of its primes. (Split off one factor after the other. If p does not divide the first, it divides the product of the rest.) But a prime has no divisor other than 1 and itself, so p *is* that prime. Cross out p in both lists. Then n/p is a smaller number with two different lists, against the choice of n. So there is no such number.
 
 **Existence** is the easy half: if n is not prime, split it, and the parts are smaller, so the splitting ends.
 
@@ -503,7 +509,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (b) Half a turn is 24.5 teeth. To stay with whole numbers count in half teeth: the step is 49 and the wheel has 36. gcd(49, 36) = 1, so there are **36 spots**, twice as many.
 
-(c) In half teeth: spots = 2b/gcd(f, 2b), with f teeth in front and b at the back. Compare with b/gcd(f, b). Shorten the fraction f/b as far as possible. If its top is *odd*, the number of spots doubles. If it is *even*, nothing changes. For 48/18 = 8/3 the 8 is even.
+(c) In half teeth: spots = 2b/gcd(f, 2b), with f teeth in front and b at the back. Compare with b/gcd(f, b). Shorten the fraction f/b as far as possible: f = d · p and b = d · q, where d is the gcd and p and q share nothing. Then gcd(f, 2b) is d times gcd(p, 2q), and the only thing that p can share with 2q is the 2. If its top is *odd*, the number of spots doubles. If it is *even*, nothing changes. For 48/18 = 8/3 the 8 is even.
 
 (d) Ratios between 2.7 and 3.0: 44/15 = 2.93, 44/16 = 2.75, 45/16 = 2.81, 46/16 = 2.88, 46/17 = 2.71, 47/16 = 2.94, 47/17 = 2.76, 48/17 = 2.82. (45/15 and 48/16 are exactly 3.) Spots with either foot: 15, 8, 32, 16, 17, 32, 34, 17. The best is **47 and 17 with 34 spots**, and 45/16 and 47/16 follow with 32.
 
@@ -567,7 +573,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 **9.** *The years of the cicadas.* In North America there are cicadas that live under the ground for 13 or for 17 years. Then all of one brood come out in the same summer. In 2024 a brood of 13 years and a brood of 17 years came out together.
 
-- (a) When did that happen before, and when will it happen again?
+- (a) There are several broods of each kind. When did *these same two* come out together before, and when will they do it again?
 - (b) Suppose an enemy of the cicadas has a good year every p years. A brood comes out every n years. In what share of its summers does it meet a good year of the enemy, in the long run? (The two have met once.)
 - (c) Work out this share for n = 12, 13, 14 and p = 2, 3, 4, 5, 6.
 - (d) "So this is why the cicadas have chosen prime numbers." What does (c) show, and what does it not show?
@@ -616,7 +622,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (c) gcd(10, 14) = 2. If s is even, there is a solution, and it comes within 70 minutes. If s is odd, there is none. So **all odd minutes**.
 
-(d) gcd(10, 13) = 1, so each s can be reached. **No.** Whatever the start, the two meet every 130 minutes. The better rhythm for the machine is the worse one for the fuse.
+(d) gcd(10, 13) = 1, so each s can be reached. **No.** Whatever the start, the two meet every 130 minutes. Elsewhere the stick 1 is good news, because everything can be reached. Here it is bad news, for the same reason.
 
 (e) Real clocks run a little fast or slow. After some weeks the odd minute has become an even one. So one couples both machines to *one* clock, or lets one of them wait as long as the other is starting.
 
@@ -644,7 +650,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (b) With this x the y is as large as it can be. So n cannot be made exactly when this y is negative. The largest such n takes the largest x and the largest negative y: x = b − 1 and y = −1. That is (b − 1)a − b = **ab − a − b**. For 3 and 5: 15 − 8 = **7** ✓, so from 8 on everything works.
 
-(c) For 3 and 5: 1, 2, 4, 7, so **4**. For 5 and 7: 1, 2, 3, 4, 6, 8, 9, 11, 13, 16, 18, 23, so **12**. That is **(a − 1)(b − 1)/2**: 2 · 4/2 = 4 and 4 · 6/2 = 12. It is half of all numbers from 0 to ab − a − b. (The reason: n can be made exactly when ab − a − b − n cannot.)
+(c) For 3 and 5: 1, 2, 4, 7, so **4**. For 5 and 7: 1, 2, 3, 4, 6, 8, 9, 11, 13, 16, 18, 23, so **12**. That is **(a − 1)(b − 1)/2**: 2 · 4/2 = 4 and 4 · 6/2 = 12. It is half of all numbers from 0 to ab − a − b. (The reason: write n = xa + yb as in (a). Then ab − a − b − n = (b − 1 − x)a + (−1 − y)b, and b − 1 − x also lies between 0 and b − 1. Of the two numbers y and −1 − y exactly one is negative. So of the pair n and ab − a − b − n exactly one can be made.)
 
 (d) With 6 and 9 alone one gets the multiples of 3 from 6 on. One bag of 20 gives the numbers with the rest 2 (divided by 3) from 26 on, and 20 itself. Two bags give those with the rest 1 from 46 on, and 40. So the largest gaps are: rest 0: 3, rest 2: 23, rest 1: 43. The largest is **43**.
 
@@ -659,7 +665,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 - (a) Each quotient is at least 1. Which numbers do you get if all are 1 except the last, which is 2? Begin with the remainders 0 and 1 and go upwards.
 - (b) How many divisions do 21 and 13 need? Draw the rectangle.
 - (c) Show: if n divisions are needed, the smaller number is at least $$F_{n+1}$$, where $$F_1=F_2=1$$, $$F_3=2$$ are the Fibonacci numbers of lesson 5.6.
-- (d) They grow like $$\varphi^n$$ with φ = 1.618. So how many divisions are needed at most for a number with D digits?
+- (d) They grow like $$\varphi^n$$ with φ = 1.618. So how many divisions are needed at most if the smaller number has D digits?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -672,7 +678,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (c) By induction. For n = 1 the smaller number is at least 1 = $$F_2$$. For n = 2 it is at least 2 = $$F_3$$, since with 1 one division is enough. If n divisions are needed for (a, b), then n − 1 are needed for (b, r) and n − 2 for the next pair (r, s). So r is at least $$F_n$$ and s at least $$F_{n-1}$$. And b = q · r + s is at least r + s, so at least $$F_n+F_{n-1}=F_{n+1}$$.
 
-(d) $$F_{n+1}$$ is at least $$\varphi^{n-1}$$ (lesson 5.6). A number with D digits is smaller than $$10^D$$. So n − 1 < D/log₁₀ φ = 4.785 D. Gabriel Lamé proved in 1844 that **5 D** divisions always suffice. For 300 digits: at most 1,500, better than the 2,000 of Step 4.
+(d) $$F_{n+1}$$ is at least $$\varphi^{n-1}$$. For n = 1 both are 1, for n = 2 they are 2 and 1.618. From there on both obey the same rule, each number is the sum of the two before it (lesson 5.6: φ² = φ + 1), so the larger one stays the larger one. A number with D digits is smaller than $$10^D$$. So n − 1 < D/log₁₀ φ = 4.785 D. Gabriel Lamé proved in 1844 that **5 D** divisions always suffice. For 300 digits: at most 1,500, better than the 2,000 of Step 4.
 
 **Check.** 21 and 13: D = 2, and 6 ≤ 10 ✓.
 
@@ -696,7 +702,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (c) In 100 years the Earth's wheel makes 100 turns, and Saturn's pointer 100 · 7/206 = 3.39806. It should be 100 · 2,640,858/77,708,431 = 3.39842. The difference is 0.00036 turns, that is **0.13 degrees**.
 
-(d) 59 · 5 − 147 · 2 = 295 − 294 = 1, and 147 · 7 − 206 · 5 = 1,029 − 1,030 = −1. So neighbours differ by exactly 1 over the product of their bottoms: 206/7 − 147/5 = 1/35. The true value always lies *between* two neighbours. So 206/7 is wrong by less than 1/(7 · 40) = 0.0036. An ordinary fraction with the bottom 7 would only promise 1/14 = 0.07.
+(d) 59 · 5 − 147 · 2 = 295 − 294 = 1, and 147 · 7 − 206 · 5 = 1,029 − 1,030 = −1. So neighbours differ by exactly 1 over the product of their bottoms: 206/7 − 147/5 = 1/35. The true value always lies *between* two neighbours. The table shows why. Call the two large numbers A and B. The line (5, −147) says that 5A − 147B is a rest, so it is positive, and A/B is larger than 147/5. The line (−7, 206) says that 206B − 7A is positive, so A/B is smaller than 206/7. The signs change from line to line, and so does the side. So 206/7 is wrong by less than 1/(7 · 40) = 0.0036. An ordinary fraction with the bottom 7 would only promise 1/14 = 0.07.
 
 **Check.** 206/7 = 29.42857 and the true ratio is 29.42545. The error is 0.0031, less than 0.0036 ✓.
 
@@ -838,9 +844,9 @@ x has 299 digits; test: 1
    x.. x.. x.. x.. x.. .
 ```
 
-For two numbers with 300 digits 596 divisions were enough. The promise of Step 4 was at most 2,000, and that of Problem 12 at most 1,500. The line below it is the proof that nothing went wrong: x and y are numbers with about 300 digits, and x · a + y · b makes exactly 1. *Whoever gives you x and y together with the gcd gives you a way to check it.*
+For two numbers with 300 digits 596 divisions were enough. The promise of Step 4 was at most 2,000, and that of Problem 12 at most 1,500. The line below it is the proof that nothing went wrong: x and y are numbers with about 300 digits, and x · a + y · b makes exactly 1. *Whoever gives you x and y together with the gcd gives you a way to check it.* For a gcd d larger than 1 the check has two parts: x · a + y · b must make d, *and* d must divide both numbers. (12 = 6 · 18 − 2 · 48 is true, and 12 is still not the gcd of 48 and 18.)
 
-**Your turn.** Take two numbers at random. How often are they relatively prime? Try it with numbers up to 10, 1,000, a million and a million million. How does the number of divisions grow? And why might the share settle down at 6/π², Euler's number from [Paper Lab 11](/math/series-and-approximation/paper-lab/) turned upside down?
+**Your turn.** Take two numbers at random. How often are they relatively prime? Try it with numbers up to 10, 1,000, a million and a million million. How does the number of divisions grow? And why might the share settle down at 6/π²? That is Euler's sum 1 + 1/4 + 1/9 + … = π²/6 from [Paper Lab 11](/math/series-and-approximation/paper-lab/), turned upside down.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>

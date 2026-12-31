@@ -31,7 +31,7 @@ It is a good idea, and it is used in thousands of programs. But see what comes o
 | --- | --- | --- |
 | sorting | 49,152 | 14 hours |
 | the middle | 8,190 | 2¼ hours |
-| comparing | 16.8 million | half a year |
+| comparing (without the carrying) | 16.8 million | half a year |
 
 The same box, the same idea, the same twelve cuts.
 
@@ -61,7 +61,7 @@ In general that is n · $$\log_2 n$$. This picture with its rows is called the *
 
 Now the newspaper. Take a slip out of the box, say with the time 52 minutes. Make two heaps, faster and slower. That costs about n seconds. Now count. If there are 2,300 slips in the faster heap, the middle one, number 2,048, must be in it. *The other heap can go back into the box.* No one has to look at it again.
 
-Suppose for now that the slip that you take always cuts the heap in the middle. (That is a bold assumption. Example 3 and the paper are about it.) Then
+Suppose for now that the slip that you take always cuts the heap nearly in the middle, without being the wanted one itself. (That is a bold assumption. Example 3 and the paper are about it.) Then
 
 $$M(n) = M\!\left(\tfrac n2\right) + n$$
 
@@ -79,7 +79,7 @@ $$C(n) = 4\,C\!\left(\tfrac n2\right) + n$$
 
 In the top row: one job, 4,096 seconds. Next row: four jobs with 2,048 each, so 8,192. Next row: sixteen with 1,024, so 16,384. *Each row costs twice as much as the one above.* The last row, where one slip lies beside one form, has $$4^{12}$$ jobs. That is 4,096², or 16.8 million: each slip beside each form, once.
 
-Here the rows *above* are the echo. All of them together, with all the carrying in twelve rows, cost about as much as the last row alone.
+Here the rows *above* are the echo. All of them together, with all the carrying in twelve rows, cost about as much as the last row alone. (The table at the beginning shows only the comparing. With the carrying it is 33.6 million seconds, more than a year.)
 
 {% include figure.html name="dq-three" caption="Where the work sits. The three trees have the same number of rows." %}
 
@@ -138,7 +138,7 @@ Many people learn this table by heart, and mix up the cases a year later. You ne
 
 The table also says where saving helps.
 
-*If the top counts,* it is no use to polish the lower rows. Only the first cut matters. With the newspaper's job, whoever can do the first row in half the time has halved nearly everything.
+*If the top counts,* it is no use to polish the lower rows. The first cuts matter. With the newspaper's job, whoever can do the first row in half the time saves 2,048 of the 8,190 seconds, a quarter of everything. The same trick in all of the last six rows together saves 63 seconds.
 
 *If the bottom counts,* the big box at the top hardly matters. The first cut costs the referee 4,096 of 33 million seconds. And even if all the carrying were free, the last row would still be there: half of everything, and it grows like n². What counts is the number a of jobs. Suppose somebody finds a trick by which *three* jobs of half the size are enough in place of the four. That sounds like a saving of a quarter. But the quarter is saved in every row, twelve times over:
 
@@ -150,7 +150,7 @@ Only 3 per cent of the jobs in the bottom row are left. The exponent has fallen 
 
 ### Step 8: Parts of different size
 
-Real cuts are not always even. In the paper at the end there is a rule with two different parts:
+Real cuts are not always even. The method of the paper at the end leads, with columns of five, to a rule with two different parts:
 
 $$T(n) = T\!\left(\tfrac n5\right) + T\!\left(\tfrac{7n}{10}\right) + n$$
 
@@ -206,7 +206,7 @@ Marit documents the ceiling of an old church, painted all over. From a scaffold 
 
 {% include figure.html name="dq-tiles" caption="Joining eight by eight photographs: first the many small seams, then the longer ones, at the end one large cross." %}
 
-At each seam the lines of the painting must meet. For a seam as long as one photograph Marit needs one minute. The last cross goes through the whole ceiling. It is 128 photographs long, and Marit dreads it.
+At each seam the lines of the painting must meet. For a seam as long as one photograph Marit needs one minute, and this does not depend on how large the photograph is. The last cross goes through the whole ceiling. It is 128 photographs long, and Marit dreads it.
 
 **Asked.** How long does it take in all? Is it worth buying a program that does the last great cross by itself? And how long would it take with photographs of half the width and half the height, for a sharper picture?
 
@@ -237,11 +237,11 @@ The sum is 8,064 minutes, that is 134 hours, more than three weeks of work.
 
 The great cross that Marit dreads takes 128 of these minutes, *less than 2 per cent*. The smallest seams, between single photographs, take half of all the time. A program must help **there**. It is the dullest part of the work, and it is the one that counts.
 
-With photographs of half the width and height there are four times as many. T grows like n, so it takes four times as long, about 32,400 minutes.
+With photographs of half the width and height there are four times as many. T grows like n, so it takes about four times as long, 4 · 8,064 = 32,256 minutes.
 
 **Close.** Here one can count in a completely different way. In each of the 64 rows there are 63 seams between neighbours, and the same holds for the columns: 2 · 64 · 63 = 8,064 ✓. For four times as many it is 2 · 128 · 127 = 32,512 ✓.
 
-One more look. Suppose that after each join the brightness of the *whole* joined square must be evened out, a quarter of a minute for each photograph. This adds n/4 to the rule. Its own factor is $$4/4^1 = 1$$. So all rows cost the same, 1,024 minutes, six times. That makes 6,144 minutes more. *A cost along the seam hardly grows with the size of the ceiling. A cost over the whole surface comes back in each row.*
+One more look. Suppose that after each join the brightness of the *whole* joined square must be evened out, a quarter of a minute for each photograph. This adds n/4 to the rule. Its own factor is $$4/4^1 = 1$$. So all rows cost the same, 1,024 minutes, six times. That makes 6,144 minutes more. *For each single photograph the seams cost about two minutes, however large the ceiling is. A cost over the whole surface comes back in each row, so on a larger ceiling each photograph costs more.*
 
 ### Example 2: Your move. Many hands
 
@@ -324,9 +324,9 @@ The sum is 2,048 + 1,024 + … + 1 = 4,095.
 
 Here the first row is not a merge. It is a comparison of each slip with *one* chosen slip, and such comparisons do not get in each other's way. Each of 64 helpers takes 64 slips and makes two heaps: 64 seconds. Then the 64 pairs of numbers are added up. The next row takes 32 seconds, then 16, and so on.
 
-**Answer:** The slips take about 128 seconds in place of 8,190. Adding up the numbers comes on top of it, in each row.
+**Answer:** The slips take about 128 seconds in place of 8,190. Adding up the numbers comes on top of it, in each row. If they are added two and two, as in a tournament, that is 6 more steps in each of the twelve rows, about 70 in all.
 
-**Close.** Sorting took 64 people to a sixth of the time. The middle slip took them to about a sixtieth. *Not the amount of work decides how well it can be shared, but the longest chain of things that must wait for each other.*
+**Close.** Sorting took 64 people to a sixth of the time. The middle slip took them to about a fortieth, with the adding up. *Not the amount of work decides how well it can be shared, but the longest chain of things that must wait for each other.*
 
 </details>
 
@@ -352,13 +352,13 @@ and that is n(n − 1)/2, or 5,000 million comparisons. In the test it had been 
 
 **How to notice.** Ask of each part in a rule: "*Who guarantees this?*" In merging, somebody counts the slips and cuts in the middle. That is a promise. In the program the first slip decides, and it owes nobody anything. Then test with the inputs that people really have: in order, in reversed order, with many equal times. An invented random list is the friendliest input there is.
 
-**The right way.** Let chance choose the cutting slip, freshly each time. Then no order of the slips is bad any more. It is the idea of [the lesson before last](/math/discrete-mathematics/inverses-fermat-and-euler/): the lot is in your hand, and not in the data. The average then holds for *every* order, and it is the one that you found in Problem 8 of [lesson 5.11](/math/advanced-algebra/partial-fractions/): for 100,000 slips about 2 million comparisons.
+**The right way.** Let chance choose the cutting slip, freshly each time. Then no order of the slips is bad any more. (Against many *equal* times the lot does not help. If all slips show the same time, one heap is empty whichever slip is drawn. For them make a third heap, "just as fast as the cutting slip". It is finished at once.) It is the idea of [the lesson before last](/math/discrete-mathematics/inverses-fermat-and-euler/): the lot is in your hand, and not in the data. The average then holds for *every* order, and it is the one that you found in Problem 8 of [lesson 5.11](/math/advanced-algebra/partial-fractions/): for 100,000 slips about 2 million comparisons.
 
 Must one be afraid of a bad draw now and then? Not much. Say that each cut is as uneven as 30 to 70. Then
 
 $$T(n) = T(0.3\,n) + T(0.7\,n) + n$$
 
-The shares add up to 1, so all rows are alike: at most n in each. Only their number grows. The larger part shrinks by 0.7 each time, and for 100,000 slips that makes 32 rows in place of 17. Still n log n. *A bad cut now and then costs little. A bad cut each time costs everything.*
+The shares add up to 1, so all rows are alike: at most n in each. Only their number grows. The larger part shrinks by 0.7 each time, and for 100,000 slips that makes 32 rows in place of 17. Still n log n. *An uneven cut costs little, even if it happens each time. A cut at the very edge each time costs everything.* And a slip drawn by lot misses the outer 30 per cent on both sides in four draws out of ten.
 
 **Close.** With 100,000 slips in order: 100,000 · 99,999/2 = 4,999,950,000. At 20 million comparisons in a second that is 250 seconds, a little more than four minutes ✓. And there *is* a way to find a cutting slip that is guaranteed to be good, without any chance. The paper is about it.
 
@@ -555,7 +555,7 @@ The two numbers may change places: $$a^{\log_b n} = n^{\log_b a}$$.
 
 </details>
 
-**7.** *Sixteen times branching.* The windpipe branches into two tubes, each with a diameter of 1.2 cm and a length of 4.8 cm. Each tube branches again into two, and so on, sixteen generations in all. In a simple model each branch has 0.794 times the diameter and 0.794 times the length of the tube before ($$0.794 = 2^{-1/3}$$).
+**7.** *Sixteen times branching.* The windpipe branches into two tubes, each with a diameter of 1.2 cm and a length of 4.8 cm. These two are the first generation. Each tube branches again into two, and so on, sixteen generations in all. In a simple model each branch has 0.794 times the diameter and 0.794 times the length of the tube before ($$0.794 = 2^{-1/3}$$).
 
 - (a) By which factor does the volume of all tubes change from generation to generation? What is the volume of the first generation, and of all sixteen?
 - (b) The same for the inner surface. In which generations does most of it lie?
@@ -651,7 +651,7 @@ From the 8 one often makes a number between −1 and 1, *Kendall's tau*: 1 − 2
 
 (e) Here yes. Newton's method takes any x that is near enough and makes a better one from it. It does not ask where x comes from. A small mistake in x is treated like the error that is there anyway, and it is made much smaller by the next round. Only the last round must be done with all digits.
 
-**Check.** Small numbers: x = 1.4 has two correct digits. One round: (1.4 + 1.428571…)/2 = 1.4142857, and √2 = 1.4142136. Begin with a blurred 1.41 in place of 1.4142857 and make the next round: (1.41 + 1.4184397)/2 = 1.4142199. Still better than before ✓.
+**Check.** Small numbers: x = 1.4 has two correct digits. One round: (1.4 + 1.428571…)/2 = 1.4142857, and √2 = 1.4142136. Of the 1.4142857 only about four digits are right. So keep only 1.4143 and make the next round: (1.4143 + 1.414127130)/2 = 1.414213565, and √2 = 1.414213562. With all digits of 1.4142857 one gets 1.414213564, no better in practice ✓. (If you also drop digits that are right and begin with 1.41, you get 1.4142199. That still helps, but it costs you a round.)
 
 **Answer:** (a) 20. (b) R(n) = R(n/2) + n², about $$\tfrac43 n^2$$. (c) 15 times. (d) $$\tfrac32$$ of the last round. (e) Yes, since each round repairs the errors of the one before.
 
@@ -979,7 +979,7 @@ comparisons for each slip, columns of 5: average and worst
    10,000 slips:   7.29   7.58
 ```
 
-The numbers of the first part are those of the lesson, down to the last second. In the second part each slip is compared about seven times, far fewer than the bound of 24 allows. A bound covers the worst day, and these were ordinary days. But look how the average rises from row to row and slows down, as the sum of a fading series does. Sorting would need 13 comparisons for each of 10,000 slips, and more for each larger heap.
+The numbers of the first part are those of the lesson, down to the last second. (For the comparing it is the sum with the carrying.) In the second part each slip is compared about seven times, far fewer than the bound of 24 allows. A bound covers the worst day, and these were ordinary days. But look how the average rises from row to row and slows down, as the sum of a fading series does. Sorting would need about 12 comparisons for each of 10,000 slips, and more for each larger heap.
 
 **Your turn.** Make the table of k for all odd lengths c up to 199 and find the best one. The numbers h(c) come from a formula of the paper: add up the logarithm to the base 2 of 3j/4, rounded up to a whole number, for j from 1 to c. Then let PICK run with columns of four, as in part (d), and with columns of eleven.
 

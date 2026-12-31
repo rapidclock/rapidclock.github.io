@@ -53,7 +53,7 @@ Do them in two sittings of twelve.
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-**Recognise it.** In none of them a road has to be cut into steps. Ask what the question touches: an area, two ends, one nail or a distance.
+**Recognise it.** In none of them do you have to cut a road into steps. Ask what the question touches: an area, two ends, one nail or a distance.
 
 (a) The bar measures the area: 2i times the area, 2i · 9π = **18πi** (lesson 18.3).
 
@@ -120,11 +120,11 @@ G has its zero −½ inside, B a double zero, C one nail and F a double one.
 
 (c) On the ring of radius 1, z times $$\bar z$$ is 1. So 1/z and $$\bar z$$ *are* the same there, arrow for arrow. **Walk a smaller ring.** With the radius ½ the arrows of 1/z are twice as long, and those of $$\bar z$$ half as long. A second way: only one of the two has a slope. Go one small step to the east and one to the north, and compare (lesson 18.1).
 
-(d) The turns say only that zeros and nails are equal in number. A has its zero at −2, outside, and no nail: 0 − 0. E has a zero at 0.3 and a nail at −0.3: 1 − 1. The lengths give it away. For a function that has a slope everywhere inside, the arrow in the middle is the mean of the twelve. In picture 3 the mean is 2, and with it goes everything else. In picture 6 the arrows are long in the west, near the nail, and short in the east, near the zero. *A count of 0 means balance, not emptiness.*
+(d) The turns say only that zeros and nails are equal in number. A has its zero at −2, outside, and no nail: 0 − 0. E has a zero at 0.3 and a nail at −0.3: 1 − 1. The lengths do not give it away either: picture 6 with every arrow mirrored, up for down, belongs to (1 − 0.3z)/(1 + 0.3z), which has nothing inside. But a **loop** does. If there is no nail inside, the loop brings 0 (lesson 18.4). On this ring the loop is 2πi times the mean of z · f(z), so turn each arrow on by the angle of its place, and take the mean of the twelve. For picture 3 the mean of z² + 2z is 0. (A single 0 proves little, as Problem 13 will show, but the means with z², z³ and so on are 0 as well.) For picture 6 it is −0.6, the tag of E at −0.3. So there is a nail, and because the count is 0, there is also a zero. If you may walk into the ring, it is quicker: without a nail the arrow in the middle is the mean of the twelve. In picture 3 it is, both are 2. *A count of 0 means balance, not emptiness.*
 
 **Check.** The mean of the twelve arrows of E is not its value in the middle. There (0 − 0.3)/(0 + 0.3) = −1, an arrow to the west, and all twelve point to the east. That is only possible with a nail inside ✓.
 
-**Answer:** (a) 1 G, 2 F, 3 A, 4 B, 5 C and D, 6 E. (b) +1, −2, 0, +2, −1, 0. (c) On a ring of another size. (d) By the lengths, or by the value in the middle: zeros minus nails is 0 in both.
+**Answer:** (a) 1 G, 2 F, 3 A, 4 B, 5 C and D, 6 E. (b) +1, −2, 0, +2, −1, 0. (c) On a ring of another size. (d) By a loop, the mean of z · f(z), which is 0 for A and −0.6 for E, or by the value in the middle: zeros minus nails is 0 in both.
 
 </details>
 
@@ -160,7 +160,7 @@ The time is 2.5 · 1.2092 = **3.02 hours**.
 
 {% include figure.html name="cx-rags" caption="The temperature of the rags. The dot marks 60 degrees." %}
 
-(e) The same slice with the angle 2π/n gives $$\frac{\pi/n}{\sin(\pi/n)}$$, and for large n this goes to **1**. The time to u = 1 is all, and everything after it is for nothing. *The higher the power, the later the warning.*
+(e) The same slice with the angle 2π/n gives $$\frac{\pi/n}{\sin(\pi/n)}$$, and for large n this goes to **1**. The time to u = 1 is then nearly the whole time, and the rest takes hardly any. *The higher the power, the later the warning.*
 
 (f) No rag gets infinitely hot. The rule ends where the rags burn, or where the oxygen is used up. But the *time* is nearly right, because the last part takes hardly any: whether the end is at u = 5 or at infinity makes a difference of 3 minutes. **To the painter it says: do not feel the bucket.** After an hour it is hardly warm, and that means nothing. Hang the rags out one by one, so that the heat gets away, or put them under water.
 
@@ -224,7 +224,7 @@ $$\begin{aligned} u - iv &= \omega A\,e^{-ikz}\,e^{i\omega t} \\[6pt] k &= \frac
 
 (a) For f = u − iv the two rules of Cauchy and Riemann say $$u_x + v_y = 0$$ and $$v_x - u_y = 0$$. The first is "nothing is made or lost", and the second is "no whirl". **Every function with a slope is such a stream** (lesson 18.2).
 
-(b) $$\lvert e^{-ikz}\rvert = \lvert e^{-ikx}\,e^{ky}\rvert = e^{ky}$$, and $$e^{i\omega t}$$ has the size 1. So the speed is $$\omega A\,e^{-kd}$$ at the depth d. Neither x nor t is in it. Only the *direction* changes, and it turns evenly. A thing that moves with an even speed and turns evenly **goes round in a circle**, once in each period, with the radius speed/ω = $$A\,e^{-kd}$$.
+(b) $$\lvert e^{-ikz}\rvert = \lvert e^{-ikx}\,e^{ky}\rvert = e^{ky}$$, and $$e^{i\omega t}$$ has the size 1. So the speed is $$\omega A\,e^{-kd}$$ at the depth d. Neither x nor t is in it. Only the *direction* changes, and at a fixed place it turns evenly. A drop does move, but only by a metre or two, and the swell is 100 metres long. So for the drop it is nearly the same as at a fixed place. A thing that moves with an even speed and turns evenly **goes round in a circle**, once in each period, with the radius speed/ω = $$A\,e^{-kd}$$.
 
 (c) ω = 0.785, k = 0.785²/9.81 = 0.0629 in one metre. At 10 metres: $$e^{-0.629}$$ = **0.53 metres**. Nils is still carried round in a circle of more than a metre across. For 10 centimetres kd must be ln 10 = 2.303, so d = **37 metres**.
 
@@ -312,7 +312,7 @@ $$\left\lvert c\,\frac{\pi}{\alpha}\,z^{\pi/\alpha-1}\right\rvert \quad\text{so 
 
 - (a) Let h be the step. Add the values at the four neighbours of z, $$f(z + h) + f(z + ih) + f(z - h) + f(z - ih)$$, with a Taylor list. Which powers of h are left? Why is the middle value *exactly* the mean of the four neighbours for every polynomial up to the third degree?
 - (b) Test the four inner places. Where is the slip, and what should stand there?
-- (c) On another page only the test at 1 + 2i fails: the mean of the neighbours is too large by 2, and all other tests are right. What do you know? What do you not know?
+- (c) On another page there is again one single slip, and only the test at 1 + 2i fails: the mean of the neighbours is too large by 2, and all other tests are right. What do you know? What do you not know?
 - (d) Which entries of the page are in no test at all?
 - (e) A table of $$e^z$$ with the step 0.1 is not a polynomial. By how much does the test miss there, as a share of the value? Can it still find slips in a table with five digits?
 
@@ -375,13 +375,13 @@ In the test, which lasts 10 seconds, everything is fine. On the first trip the f
 
 (b) The terms grow. More terms are worse. tanh u = sinh u/cosh u, and cosh is 0 at u = ±iπ/2, for cosh(iy) = cos y. These nails have the distance π/2 from 0. So the list works for u < π/2, that is up to 12 · 1.571 = **18.8 seconds**, and shortly before that it is already slow.
 
-(c) The list is not a statement about the ferry. It is a statement about a disc in the plane, and in this disc must be no nail. At the time 18.8*i* seconds the formula is infinite. **No ferry ever goes there, but the list knows it.**
+(c) The list is not a statement about the ferry. It is a statement about a disc in the plane, and in this disc there must be no nail. At the time 18.8*i* seconds the formula is infinite. **No ferry ever goes there, but the list knows it.**
 
 (d) From t = 18 to the nails at ±18.8i: √(18² + 18.85²) = 26.1. So up to 18 + 26 = **44 seconds**. It gets better the farther one goes from the nails.
 
 (e) $$\frac{1-q}{1+q} = 1 - 2q + 2q^2 - 2q^3 + \dots$$, the geometric list. It works for $$\lvert q\rvert$$ < 1, that is **for every t > 0**. After 10 seconds q = 0.1889, and 1 − 2q + 2q² gives 4 · 0.6936 = **2.77**, 0.05 too much. After 25 seconds q = 0.0155 and it gives **3.878**, right to all digits shown. *The later, the better.* The two lists share the work: the powers of t for the first ten seconds, the powers of q for the rest.
 
-**Check.** At t = 0 is q = 1, and the list 1 − 2 + 2 − 2 … does not settle. The start is exactly its weak place ✓.
+**Check.** At t = 0 we have q = 1, and the list 1 − 2 + 2 − 2 … does not settle. The start is exactly its weak place ✓.
 
 **Answer:** (a) 2.73 and 2.73; 3.88 and 45. (b) No: up to 18.8 s, nails at ±iπ/2. (c) The nail at an imaginary time. (d) Up to 44 s. (e) For all t > 0; 2.77 and 3.878.
 
@@ -429,7 +429,7 @@ This is the unhappy part of (c). There is no hollow *as long as the cloth is dry
 
 </details>
 
-**11.** *Three averages of one distance.* Encke's comet comes back every 3.3 years. Its path is an ellipse with the long half axis a = 2.22 (in distances of the Earth from the Sun) and the eccentricity e = 0.848, and the Sun stands in a focus. In a book is asked: "How far from the Sun is it on average?" Three people give three answers, 1.18, 2.22 and 3.02, and all three have calculated correctly.
+**11.** *Three averages of one distance.* Encke's comet comes back every 3.3 years. Its path is an ellipse with the long half axis a = 2.22 (in distances of the Earth from the Sun) and the eccentricity e = 0.848, and the Sun stands in a focus. A book asks: "How far from the Sun is it on average?" Three people give three answers, 1.18, 2.22 and 3.02, and all three have calculated correctly.
 
 - (a) Jael looks from the Sun in all *directions* and takes the mean over the angle θ. The distance is $$r = \dfrac{a(1-e^2)}{1+e\cos\theta}$$. Which number comes out?
 - (b) Ulla walks along the *path* in equal steps. Show without an integral that the mean is a. *Hint: an ellipse has two foci.*
@@ -492,11 +492,11 @@ For the remainder 1 each value is divided by w first. The four other places now 
 
 (e) Ten places, the tenth roots of 1. The five new ones have $$w^5 = -1$$, so the factor 1 + w⁵ is 0, and G is 0 there. The others we have: (1,024 + 16)/10 = **104**.
 
-(f) For exactly 20 nothing may be confused. The largest total is 55, so 56 places are enough. By hand it is quicker to write lists: there are **31**. *A ring is good for questions about remainders, and a computer is good for the other ones.*
+(f) Now 20 must not be confused with any other total. N places cannot tell 20 from 20 + N and 20 − N. The totals go from 0 to 55, so 20 + N must be larger than 55: **36 places** are enough. With 35 the total 55, all the weights, would be counted as well. (With 56 places no two totals are confused, and one ring serves for all of them.) By hand it is quicker to write lists: there are **31**. *A ring is good for questions about remainders, and a computer is good for the other ones.*
 
 **Check.** 208 + 4 · 204 = 1,024 ✓. And Desi's "a fifth" is 204.8: the lamp has only 3.2 ways too many.
 
-**Answer:** (a) The ways with the total n. (b) The number of ways with a multiple of 5. (d) 208, and 204 for each other remainder. (e) 104. (f) 31; 56 places.
+**Answer:** (a) The ways with the total n. (b) The number of ways with a multiple of 5. (d) 208, and 204 for each other remainder. (e) 104. (f) 31; 36 places.
 
 </details>
 
@@ -559,7 +559,7 @@ For the remainder 1 each value is divided by w first. The four other places now 
 
 (a) Twice as long means twice the resistance, twice as wide means half of it. In a square both happen at once. And that is why a map helps: a map with a slope turns small squares into small squares, so **it does not change the number of squares**.
 
-(b) **w = ln z.** ln z = ln r + iθ. The half ring becomes a rectangle with the sides ln 3 − ln 1 = 1.0986 and π. The current runs along the θ side, so the turn has
+(b) **w = ln z.** ln z = ln r + iθ. The half ring becomes a rectangle with the sides ln 3 − ln 1 = 1.0986 and π. The current runs along the θ side. We assume that the voltage is the same all across each end of the turn. (In the real track the lines begin to crowd a little before the bend, and that makes about 1 per cent more.) So the turn has
 
 $$\begin{aligned} \frac{\pi}{\ln 3} &= 2.86\ \text{squares} \\[4pt] 0.5\cdot 2.86 &= 1.43\ \text{milliohms} \end{aligned}$$
 
@@ -571,7 +571,7 @@ $$\begin{aligned} \frac{\pi}{\ln 3} &= 2.86\ \text{squares} \\[4pt] 0.5\cdot 2.8
 
 (e) π/ln(6/4) = 7.75 squares, against 7.85 by the middle, and at the inner edge 1/(4 · 0.405 · 0.5) = **1.23 times** the mean instead of 1.82. A wider bend is longer, but hardly any place in it is overloaded.
 
-(f) Now the current runs along the ln r side: ln 3/π = **0.35 squares**. The product is **1**. It is the same rectangle, once lengthwise and once across, and lengthwise it has L/W squares, across W/L. Behind it stands the pair of partners: what was the voltage is now the current, and the other way round. *So it holds for a sheet of any shape:* swap the edges with contacts and those without, and the number of squares turns into one over it.
+(f) Now the current runs along the ln r side: ln 3/π = **0.35 squares**. The product is **1**. It is the same rectangle, once lengthwise and once across, and lengthwise it has L/W squares, across W/L. Behind it stands the pair of partners: what was the voltage is now the current, and the other way round. *So it holds for a sheet of any shape, as long as it has no hole:* swap the edges with contacts and those without, and the number of squares turns into one over it.
 
 **Check.** A square must give 1 either way ✓. And the shares of (d) must add up to I: $$\int_1^3 \frac{I\,dr}{r\ln 3} = I$$ ✓.
 
@@ -672,7 +672,7 @@ $$\int_{-\pi}^{\pi} e^{i\theta/2}\,ie^{i\theta}\,d\theta = \left[\tfrac23 e^{3i\
 **17.** *Doses in the fridge.* On an island lives a snake whose bite is rare but dangerous. The serum keeps for a year, and a new box comes once a year. On average there are 2 bites in a year, each by itself, so the number of bites follows Poisson's rule (lesson 14.3): n bites have the chance $$e^{-2}\,2^n/n!$$. Gil runs the clinic and wants the chance that the serum does not last to be below one in a thousand.
 
 - (a) Show that $$G(z) = e^{2(z-1)}$$ is the list whose number in front of zⁿ is this chance. Write the chance as a mean over a ring of radius r.
-- (b) On the ring G is largest where it crosses the real line. Which guarantee follows for the chance of n bites? Which r makes it best?
+- (b) On the ring the size of G is largest at z = r, where the ring crosses the real line on the right. Which guarantee follows for the chance of n bites? Which r makes it best?
 - (c) Show that for r > 1 the *same* guarantee holds for "n bites or more".
 - (d) How many doses are enough by this guarantee? How many are really needed?
 - (e) A school class goes for a walk in high summer. What does this have to do with the calculation?
@@ -690,7 +690,7 @@ $$p_n \le \frac{e^{2(r-1)}}{r^n}$$
 
 The logarithm is 2(r − 1) − n ln r, and its slope 2 − n/r is 0 for **r = n/2**. *Each number of a list has its own best ring.* Seen from above the size of G(z)/zⁿ has a **pass** at z = r: along the real line this is the lowest place, and along the ring the highest.
 
-(c) For r > 1 and k ≥ n is $$r^{k-n} \ge 1$$. So the sum of all $$p_k$$ from n on is at most $$\sum p_k\,r^{k-n} \le G(r)/r^n$$. The ring of lesson 18.5 and the tail bound of Chernoff (lesson 14.9) are the same formula.
+(c) For r > 1 and k ≥ n we have $$r^{k-n} \ge 1$$. So the sum of all $$p_k$$ from n on is at most $$\sum p_k\,r^{k-n} \le G(r)/r^n$$. The ring of lesson 18.5 and the tail bound of Chernoff (lesson 14.9) are the same formula.
 
 (d) With s doses the serum fails for s + 1 bites or more. The guarantee $$e^{n-2}(2/n)^n$$:
 
@@ -700,7 +700,7 @@ The logarithm is 2(r − 1) − n ln r, and its slope 2 − n/r is 0 for **r = n
 | 9 | 0.00145 | 0.00024 |
 | 10 | 0.00031 | 0.00005 |
 
-By the guarantee n = 10 is rare enough, so **9 doses**. Really n = 9 is, so **8 doses**. The guarantee costs one box more, and it needs one line of calculation, also where nobody can add up the tail.
+By the guarantee n = 10 is rare enough, so **9 doses**. Really n = 9 is, so **8 doses**. The guarantee costs one dose more, and it needs one line of calculation, also where nobody can add up the tail.
 
 (e) "Each by itself" is the condition of Poisson's rule. If one snake is among twenty children, there are three bites at once. **Then the bites come in groups, and the tail is much fatter**, with the same mean of 2. The mathematics of the ring stays right, but for another G. *Ask first whether the list describes the island.*
 
@@ -816,7 +816,7 @@ At 4: ω = 15 · 7 · (−9) = −945, the bracket is 1 − 945/520 = −0.817, 
 
 {% include figure.html name="cx-ditch" caption="The hill, and the polynomials through six and through eleven of its points." %}
 
-(d) **The nails at i and −i**, 100 metres "beside" the line. The mistake is the hill times ω(x)/ω(i), and $$\lvert\omega(x)\rvert$$ is the product of the distances from x to all points. From i this product is 44,200, from 4.5 it is 320,000: the end of the row is *farther away from the points*, taken all together, than the nail is. With each new point in the same row the ratio grows. *(For very many even points the border crosses the imaginary axis at 2.63. A nail that is nearer than that spoils the ends.)* So a wider hill, with its nails at ±3i, would have made hardly any trouble.
+(d) **The nails at i and −i**, 100 metres "beside" the line. The mistake is the hill times ω(x)/ω(i), for the eleven points also times x/i, and $$\lvert\omega(x)\rvert$$ is the product of the distances from x to all points. From i this product is 44,200, from 4.5 it is 320,000: the end of the row is *farther away from the points*, taken all together, than the nail is. With each new point in the same row the ratio grows. *(For very many evenly spaced points the border crosses the imaginary axis at 2.63. A nail that is nearer than that spoils the ends.)* So a wider hill, with its nails at ±3i, would have made hardly any trouble.
 
 (e) **Put the points closer at the ends**, so that the product of distances is no longer large there. Or **do not lay one polynomial through everything**, but short pieces, each through a few neighbours, that join smoothly (such a curve is called a spline). And before anything else: a map that shows a tower where the eye sees a meadow is wrong, however exactly it goes through every point.
 
@@ -932,7 +932,7 @@ Enzo plays through it and hears: nothing special. The guitar sounds as before. "
 
 $$H(z) = \frac{1/z - a}{1 - a/z} = \frac{1-az}{z-a}$$
 
-(b) On the ring is 1/z = $$\bar z$$. So the top is $$\bar z - a$$ and the bottom 1 − a$$\bar z$$ = $$\bar z\,(z-a)$$. The size of the top is $$\lvert z-a\rvert$$, because a is real, and that of the bottom is $$\lvert z-a\rvert$$ too. **$$\lvert H\rvert$$ = 1.** Every wave keeps its size and only gets later, each by another time. The ear hears sizes, and hardly notices such small delays.
+(b) On the ring 1/z is the same as $$\bar z$$. So the top is $$\bar z - a$$ and the bottom 1 − a$$\bar z$$ = $$\bar z\,(z-a)$$. The size of the top is $$\lvert z-a\rvert$$, because a is real, and that of the bottom is $$\lvert z-a\rvert$$ too. **$$\lvert H\rvert$$ = 1.** Every wave keeps its size and only gets later, each by another time. The ear hears sizes, and hardly notices such small delays.
 
 (c) The zero is 1/a, *outside*, and the nail is a, *inside*. Zeros minus nails inside: 0 − 1 = −1. **One turn to the right.** On the way from φ = 0 to φ = π, half of the ring, it is by the mirror half a turn.
 
@@ -947,13 +947,13 @@ When the foot moves a, two holes glide through the sound. That is the swoosh.
 
 (f) H⁶ goes from 0 to −6π, with −π, −3π and −5π on its way: **three holes**. One for each two steps.
 
-**Check.** At φ = 0 is H = (1 − a)/(1 − a) = 1, and at φ = π it is (1 + a)/(−1 − a) = −1 ✓. A trap: exchange zero and nail, so that the nail is at 1/a. The size on the ring is still 1. But then y grows without end, for the nail outside belongs to a power that grows. *What a tool does to waves does not say whether it is stable.*
+**Check.** At φ = 0, H is (1 − a)/(1 − a) = 1, and at φ = π it is (1 + a)/(−1 − a) = −1 ✓. A trap: exchange zero and nail, so that the nail is at 1/a. The size on the ring is still 1. But then y grows without end, for the nail outside belongs to a power that grows. *What a tool does to waves does not say whether it is stable.*
 
 **Answer:** (a) (1 − az)/(z − a). (b) It changes only the times. (c) Zero 1/a, nail a; one turn to the right. (d) Two. (e) 646 and 3,679 Hz; 306 and 1,774 Hz. (f) Three.
 
 </details>
 
-**24.** *One integral and three old friends.* The function $$\Gamma(s) = \int_0^\infty t^{s-1}e^{-t}\,dt$$ of lesson 10.10 carries on the factorials: Γ(n + 1) = n!. Values between the whole numbers seemed out of reach there. One formula of lesson 18.8, with the seam, opens them:
+**24.** *One integral and three old friends.* The function $$\Gamma(s) = \int_0^\infty t^{s-1}e^{-t}\,dt$$ of lesson 10.14 carries on the factorials: Γ(n + 1) = n!. Values between the whole numbers seemed out of reach there. One formula of lesson 18.8, with the seam, opens them:
 
 $$\int_0^\infty\frac{x^{s-1}}{1+x}\,dx = \frac{\pi}{\sin\pi s}\qquad(0<s<1)$$
 
@@ -1011,4 +1011,4 @@ Then look at what went wrong for you, and sort it.
 - **You counted the turns of the wrong arrow.** The way and its direction are two different arrows. (Problem 4.)
 - **You forgot to ask what the model leaves out.** A flat place under rain, a sea with a bottom, bites that come in groups, one dead rod. (Problems 5, 10, 17 and 18.)
 
-One thing runs through all of it. *A function with a slope cannot keep a secret.* It tells its inside on its rim, its future in its nails, and its number of zeros on a walk round the block. In the lab two papers make their living from this. One asks when a machine that listens to itself begins to howl. The other gets hold of a number that no computer can calculate exactly, by making sure that no nail is near.
+One thing runs through all of it. *A function with a slope cannot keep a secret.* It tells its inside on its rim, its future in its nails, and its number of zeros on a walk round the block. In the lab two papers make their living from this. One asks when a machine that listens to itself begins to howl. The other gets hold of a number for which no quick exact way is known, by making sure that no nail is near.

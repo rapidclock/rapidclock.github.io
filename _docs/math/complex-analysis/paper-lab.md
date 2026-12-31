@@ -15,7 +15,7 @@ Bente sets up the loudspeakers in a village hall. The microphone stands on the s
 
 The next morning Bente plans the night shifts at a canal lock. Three people, three shifts, and for each pair a chance that this person is free in that night. *In how many ways can the shifts be filled, on average?* For three people that is a sum with 6 terms. For sixty people it is a sum with more terms than there are atoms in the universe, and nobody knows a short way.
 
-These two questions seem to live in different worlds. But each has a famous paper, and both papers do the same thing. They take a function of a complex number and ask where it is 0. They cannot find the zeros. Then they notice that they do not need them. *It is enough to be sure of a region in which there are none.* In the first paper it is the right half of the plane, and the prize is that the howling stops. In the second it is a disc round 0, and the prize is a number that nobody could calculate before.
+These two questions seem to live in different worlds. But each has a famous paper, and both papers do the same thing. They take a function of a complex number and ask where it is 0. They cannot find the zeros. Then they notice that they do not need them. *It is enough to be sure of a region in which there are none.* In the first paper it is the right half of the plane, and the prize is that the howling stops. In the second it is a disc round 0, and the prize is a good value for a number that nobody can calculate exactly in a reasonable time.
 
 Nyquist is Parts 1 to 6, Barvinok is Parts 7 to 11, and Part 12 needs both. The two halves do not need each other. Take two sittings for each paper. You need a pocket calculator with keys for ln and for the angles, and squared paper.
 
@@ -40,7 +40,7 @@ The letters of Barvinok:
 
 *What is the obvious guess about loops?* That a loop is safe as long as no wave comes back stronger than it left, and dangerous as soon as one does. It sounds like common sense, and it is wrong. The engineers of the telephone company had amplifiers in which waves came back about a hundred times as strong, and they stood still. So those who worked with them had a better rule of thumb: what counts is whether a wave comes back stronger *and in step*. That is nearer to the truth, and it is wrong too. In Part 5 you build the loop that proves it.
 
-*And what did one believe about permanents?* That they are out of reach. Leslie Valiant showed in 1979 that whoever finds a quick way for permanents has at the same time found one for a huge family of other counting problems, and hardly anybody thinks that such a way exists. Barvinok does not contradict. The word "Some" in the title is the whole point: for some tables it can be done, and one can say for which.
+*And what did one believe about permanents?* That they are out of reach. Leslie Valiant showed in 1979 that whoever finds a quick way for permanents has at the same time found one for a huge family of other counting problems, and hardly anybody thinks that such a way exists. That is about the *exact* number. For tables without negative entries one can come as near as one likes with the help of chance, in a time that grows only like a fixed power of n. Mark Jerrum, Alistair Sinclair and Eric Vigoda showed this in 2001. Barvinok needs no chance, and the entries may also be negative or complex. He does not contradict Valiant. The word "Some" in the title is the whole point: for some tables it can be done, and one can say for which.
 
 ## Part 1: The list that lies
 
@@ -118,7 +118,7 @@ So let us look at the beginning. In Example 1 of the paper the loop has one slow
 
 $$AJ(i\omega)=\frac{B}{\alpha+i\omega} \tag{41}$$
 
-with positive numbers B and α. Struck by a hammer, such a stage answers with $$Be^{-\alpha t}$$. This answer is the first thing one hears, $$f_0(t)$$. It goes round and comes out as $$f_1(t)$$, and so on. Each trip is a convolution, as in [lesson 17.4](/math/fourier-analysis/convolution/):
+with positive numbers B and α. Struck by a hammer, such a stage answers with $$Be^{-\alpha t}$$. This answer is the first thing one hears, $$f_0(t)$$. It goes round and comes out as $$f_1(t)$$, and so on. Each trip is a convolution, as in [lesson 17.6](/math/fourier-analysis/convolution/):
 
 $$f_n(t)=\int_0^t Be^{-\alpha(t-\lambda)}\,f_{n-1}(\lambda)\,d\lambda$$
 
@@ -148,7 +148,7 @@ For B = ½α it dies out. For B = α it is the **constant α**, for ever. For B 
 
 (d) *While the old hills sink, new ones rise behind them.* At the time t mainly the trips near n = Bt are heard. Nobody hears one trip for ever, but there is always another one. It is a crowd in a doorway: each person is gone after a minute, and the crowd stays all evening.
 
-**Check.** By the gamma function the area under $$f_n$$ is $$(B/\alpha)^{n+1}$$ (use [lesson 10.10](/math/integral-calculus/improper-integrals/)). With B = α each hill has the same area, 1. So flatter must mean wider ✓.
+**Check.** By the gamma function the area under $$f_n$$ is $$(B/\alpha)^{n+1}$$ (use [lesson 10.14](/math/integral-calculus/functions-defined-by-integrals/)). With B = α each hill has the same area, 1. So flatter must mean wider ✓.
 
 **Answer:** (a) f₁ = B²t$$e^{-\alpha t}$$, f₂ = ½B³t²$$e^{-\alpha t}$$, in general (42); (b) at t = n/α, with the heights 1, 0.368, 0.271, 0.224 times α; (c) every trip dies out, the sum dies out for B < α, stays for B = α and runs away for B > α; (d) new trips come up while the old ones sink
 
@@ -356,7 +356,7 @@ All other tones come back with less than 0.6.
 
 (d) 6.3 metres are 18.5 milliseconds. Now 325 Hz makes 6.02 swings. The tone with exactly 6 swings is 324 Hz, and there the loop returns about **1.22**, and a little more, because the microphone is nearer now. **The hall howls**, and the howl doubles every 0.06 seconds. Half a metre is half a wave of this tone, and half a wave turns "upside down" into "in step".
 
-(e) Not trust the angle. *The size belongs to the machine, and the angle belongs to the room.* A person walks by, a door opens, and the angles are different. So one keeps **every tone below 1**, in or out of step: turn the knob down by a quarter, or take out the one narrow band round 325 Hz. Then no position of the microphone can howl. The engineer who builds an amplifier knows each angle and can use the finer rule. Bente cannot.
+(e) Not trust the angle. *A small step in the room changes the size a little and the angle completely.* A person walks by, a door opens, and the angles are different. So one keeps **every tone below 1**, in or out of step: turn the knob down by a quarter, or take out the one narrow band round 325 Hz. Then no small move of the microphone can make it howl. (Much nearer to the loudspeaker every tone comes back stronger, twice as strong at half the distance. There Bente must measure again.) The engineer who builds an amplifier knows each angle and can use the finer rule. Bente cannot.
 
 **Check.** (d): ln 1.22 = 0.199 per trip, so 0.693/0.199 = 3.5 trips for a doubling, and 3.5 · 0.0185 = 0.06 seconds ✓.
 
@@ -505,7 +505,7 @@ $$z=\frac{0.99\pm\sqrt{0.9801+0.16}}{0.04}$$
 
 **z = −1.94 and z = +51.4.** The first is the old root, hardly changed. The second is new. It is far to the right, and the loop explodes.
 
-(d) The product of the two roots is $$\dfrac{1-A}{2\varepsilon}$$. For A > 1 it is negative, so one root is positive, **always**. For A > 2 and small ε it is about $$\dfrac{A-2}{2\varepsilon}$$, here 50. **The smaller the neglected effect, the faster the explosion.** With ε = 0.001 it is already 501. In the limit ε = 0 the root has disappeared to infinity, and with it all warning.
+(d) The product of the two roots is $$\dfrac{1-A}{2\varepsilon}$$. For A > 1 it is negative, so one root is positive, **always**. For A > 2 and small ε it is about $$\dfrac{A-2}{2\varepsilon}$$, here 50. **The smaller the neglected effect, the faster the explosion.** With ε = 0.001 it is already 501. In the limit ε = 0 the root has disappeared to infinity, and with it all warning. (For A between 1 and 2 nothing is hidden. There the positive root stays near the old one, (A − 1)/(2 − A).)
 
 (e) *A small effect may be left out if it changes the answer only a little, and this has to be shown.* Here the tiny ε does not shift a root. It creates one. In the plane of w it cuts "a corridor", as the paper says, from the circle to 0, and through this corridor the point 1 comes inside.
 
@@ -554,7 +554,7 @@ A plan gives each person one night. For each plan multiply the three chances, an
 
 $$\text{per}\,A=\sum_{\sigma\in S_n}\ \prod_{i=1}^{n}a_{i\sigma(i)}$$
 
-It looks like the determinant of [lesson 12.6](/math/linear-algebra/determinants/), and it is even simpler: the same products, all with a plus.
+It looks like the determinant of [lesson 12.8](/math/linear-algebra/determinants/), and it is even simpler: the same products, all with a plus.
 
 **15.** Get to know it.
 
@@ -767,7 +767,7 @@ The first step puts the smallest k below the line everywhere, the second is a ge
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) $$1.0263^{225}=345$$, so the bound is 20/(226 · 345 · 0.0263) = 0.0097, just below 0.01. But g has only the degree **20**. After 20 slopes one knows the polynomial completely, and with it g(1), exactly. *Here the recipe is dearer than the exact answer.* It becomes cheaper only from about n = 320 on, and then with an astronomical m. The theorem is no recipe for a table of this size. It is a statement about what happens when n grows.
+(a) $$1.0263^{225}=345$$, so the bound is 20/(226 · 345 · 0.0263) = 0.0097, just below 0.01. But g has only the degree **20**. After 20 slopes one knows the polynomial completely, and with it g(1), exactly. *Here the recipe is dearer than the exact answer.* Only from about n = 320 on is m smaller than n at all, and Ryser's method, n · 2ⁿ, is beaten only from about n = 8,000 on, where both numbers of steps have some 2,400 digits. The theorem is no recipe for a table of this size. It is a statement about what happens when n grows.
 
 (b) β = 0.195/0.05 = 3.9. For n = 20: 20/(5 · 3.9⁴ · 2.9) = 0.006, so **m = 4**. For n = 40 it is **m = 5**.
 
@@ -780,7 +780,7 @@ The first step puts the smallest k below the line everywhere, the second is a ge
 
 With the old δ the method loses against the exact one, or draws. With the new one it wins by a factor of 300, then of 75,000. *A better constant in a theorem can be the difference between a curiosity and a tool.*
 
-(d) β must beat the factor n in the bound: βᵐ > n/ε, roughly, so m is about (ln n − ln ε)/ln β. And there are about $$n^{2m}$$ products. So the exponent grows, but only like a logarithm. That is slower than any power with a fixed exponent, and far faster than 2ⁿ. For n = 1,000 it is 10²² against 10³⁰⁴.
+(d) β must beat the factor n in the bound: βᵐ > n/ε, roughly, so m is about (ln n − ln ε)/ln β. And there are about $$n^{2m}$$ products. So the exponent grows, but only like a logarithm. For large n such a method takes longer than one that needs n², n³ or any other fixed power, and far less time than one that needs 2ⁿ. For n = 1,000 and β = 10, as in (c), m = 4 is enough. That is 4 · 10²² products against 10³⁰⁴ steps.
 
 **Check.** (c) for n = 20 and m = 2: (20 · 19)²/2 = 72,200 ✓. For n = 40 and m = 3: (40 · 39 · 38)²/6 = 5.9 · 10⁸ ✓.
 
@@ -800,6 +800,8 @@ All now hangs on Theorem 1.3. It must be shown for *all* tables at once, with an
 The first-row formula adds arrows of the form $$z_{1j}\,\text{per}\,Z_j$$ with j from 1 to n. The tables $$Z_j$$ that are left over differ from each other only in one column. Suppose that two such permanents differ in their direction by at most θ. Each entry adds at most arcsin δ to one side or the other. So the fan has at most the angle θ + 2 arcsin δ. From this the paper derives that, one size larger, the directions differ by at most
 
 $$\frac{2\delta}{(1-\delta)\sqrt{\cos(\theta+2\arcsin\delta)}}$$
+
+Here is a way to see it. Let S be the sum of the lengths of all $$\text{per}\,Z_j$$. Change one first row into another in a straight line, in the time from 0 to 1. Each entry moves by at most 2δ, so the permanent moves with a speed of at most 2δS. On the way each entry stays within δ of 1, so its size is at least 1 − δ, and by the lemma the permanent has at least the size (1 − δ)S√cos(…). Speed over size is the size of the slope of the logarithm, and the angle is a part of the logarithm. So the angle changes by at most the quotient, and S cancels.
 
 - (c) The proof goes from n to n + 1, again and again. Which condition on θ makes it possible to go on for ever?
 - (d) Start with θ = 0 and put the result back in, again and again, for δ = 0.1 and for δ = 0.3. What happens? (Angles in radians.)
@@ -1103,6 +1105,6 @@ numbers      no term    1 term   2 terms   3 terms   4 terms
 0.0 to 1.0  3.63e+04%      487%      100%     36.5%     16.5%
 ```
 
-From 0.6 to 1 each further term makes the error about six times smaller, and four terms are enough for a tenth of a per cent. That is 8! = 40,320 products replaced by a handful of sums. From 0 to 1 the mean of the entries is ½, far from the easy table J. The first terms are off by a factor of many, and later ones help only slowly. No theorem promises anything there. (One would do better to start from a table full of ½, because a common factor may be taken out of each row.)
+From 0.6 to 1 each further term makes the error about six times smaller, and four terms are enough for a tenth of a per cent. But do not think that work was saved at this size. By Problem 17 the first four slopes contain 64 + 1,568 + 18,816 + 117,600 = 138,048 products, and the definition only 8! = 40,320. The number of terms is small, the number of steps is not. The gain comes with more rows, as in Problem 21. From 0 to 1 the mean of the entries is ½, far from the easy table J. The first terms are off by a factor of many, and later ones help only slowly. No theorem promises anything there. (One would do better to start from a table full of ½, because a common factor may be taken out of each row.)
 
 </details>

@@ -101,7 +101,7 @@ where 13 and 14 are D and E. Now go through it.
 | 14 | 183 + 14 = 197 | 3 |
 | 89 | 9 + 89 = 98 | **1** |
 
-Twelve small sums, and a number of 24 digits has been divided by 97. The remainder is 1.
+Twelve short lines, and you know what a number of 24 digits leaves on division by 97. The remainder is 1.
 
 The same thought explains the rules for digits that you may know from school. On the dial of 9 a ten is a 1, and so are a hundred and a thousand. Therefore *a number leaves the same remainder on division by 9 as the sum of its digits.* On the dial of 11 a ten is −1. So there you take the digits with changing signs, from the right: 5,281 is at 1 − 8 + 2 − 5 = −10, which is 1. No rule has to be learned. Ask what 10 is on the dial, and the rule is there.
 
@@ -135,9 +135,9 @@ The second mistake that people make is to swap two digits. Say a stands in front
 
 $$(10b + a) - (10a + b) = 9\,(b - a)$$
 
-times a power of 10. Again 97 divides none of the factors, unless a = b, and then nothing was swapped. *So each swap of two neighbours is noticed too.*
+times a power of 10. Again 97 divides none of the factors, unless a = b, and then nothing was swapped. *So each swap of two neighbouring digits is noticed too.* (A letter next to a digit is another case. B becomes 11, so B1 and 1B both turn into 111, and the phone cannot tell them apart. British account numbers have such letters inside, German ones do not.)
 
-And what slips through? Every change that is a multiple of 97. If you type 0141 instead of 0044, the number grows by 97 times a power of ten, and the phone is content. But for that you must make three mistakes that fit each other. If somebody types digits without any sense, about one number in 97 passes.
+And what slips through? Every change that is a multiple of 97. If you type 0141 instead of 0044, the number grows by 97 times a power of ten, and the phone is content. But for that you must make at least two mistakes that fit each other. Here they are 0 to 1 and 4 to 1. If somebody types digits without any sense, about one number in 97 passes.
 
 So a green tick says: *this number can exist.* It does not say that it does exist, and it says nothing at all about whose it is. If a letter tells you that your landlord has a new account, the check will be passed. A swindler also has an account with correct check digits. Call the landlord, and not with the telephone number from the letter.
 
@@ -165,7 +165,7 @@ This is called **repeated squaring**. Seven instead of 22 is nice. But the gain 
 
 Start at 1 and multiply by 3 again and again, on the dial of 7. You get 1, 3, 2, 6, 4, 5 and then 1. From here on everything repeats, because the next number depends only on the place where you are.
 
-{% include figure.html name="md-rings" caption="Three multiplications as walks on a dial. The place 0 is never reached from 1 in the first two." %}
+{% include figure.html name="md-rings" caption="Three multiplications as walks on a dial. The place 0 is never reached from 1. The first two walks come back to 1, the third does not." %}
 
 It must be so on every dial. There are only n places. After n steps at the latest you stand on a place where you have been before ([lesson 2.7](/math/reading-and-reasoning/contradiction-and-contrapositive/): more visits than places). *So every list of powers ends in a ring.* That gives a second way to a high power. The ring of 3 on the dial of 7 has six places. 100 is 16 · 6 + 4, so $$3^{100}$$ stands where $$3^4$$ stands, at 4.
 
@@ -191,7 +191,7 @@ $$\begin{aligned} c\,a &\equiv c\,b \pmod n \\[4pt] \text{says only}\quad a &\eq
 
 If c and n are relatively prime, the greatest common divisor is 1, and you may cancel c as usual. If not, you may cancel it too, but the dial becomes smaller. That is all of it. In the next lesson this going back gets a name and a method.
 
-**You may not throw full turns out of an exponent.** On the dial of 7, 10 stands at 3. But $$2^{10} = 1{,}024$$ stands at 2 and $$2^3 = 8$$ stands at 1. The exponent is no number on this dial. It counts how often you multiply. If it has a dial at all, then it is the ring of Step 7: the ring of 2 has three places, so exponents may be reduced by threes, and $$2^{10}$$ stands where $$2^1$$ stands.
+**You may not throw full turns out of an exponent.** On the dial of 7, 10 stands at 3. But $$2^{10} = 1{,}024$$ stands at 2 and $$2^3 = 8$$ stands at 1. The exponent is no number on this dial. It counts how often you multiply. If it has a dial at all, then it is the ring of Step 7: the ring of 2 has three places, so exponents may be reduced by threes, and $$2^{10}$$ stands where $$2^1$$ stands. If the walk has a tail, reduce only until you stand in the ring, not further. On the dial of 12 the powers of 2 are at 1, 2, 4, 8, 4, 8, and the ring has two places. The exponent 100 may be reduced to 2, and $$2^{100}$$ stands at 4. Reduced to 0 it would give 1, and that is wrong.
 
 ## Where the formula comes from
 
@@ -314,7 +314,7 @@ By the same reason, a pair p fits if it stands at one certain place on the dial 
 <details class="check" markdown="1">
 <summary>Part (f): what does Micah know?</summary>
 
-If only the stain was the trouble, and everything else was read correctly, the number is certain, because of (d). If a second digit was read wrongly, then "7" is wrong too, and the app is content all the same: Micah has *made* the number fit.
+If only the stain was the trouble, and everything else was read correctly, the number is certain, because of (d). If a second digit was read wrongly, then in most cases no digit at all would fit under the stain, because ten digits reach only ten of the 97 places. So it is a good sign that one was found. It is not a proof: about one misreading in fourteen leaves a digit that fits. Then "7" is wrong too, and the app is content all the same, because Micah has *made* the number fit.
 
 **Answer:** Micah knows that the number is well formed, and that it is the only one that fits to all other digits as they were read. It is no proof that those were read correctly, and none that the account belongs to the firm.
 
@@ -350,7 +350,7 @@ So the swap is not noticed when the two digits differ by 5: 0 and 5, 1 and 6, 2 
 
 There are 10 · 9 = 90 ordered pairs of different digits, and 10 of them differ by 5. So if all pairs are equally common, one swap in nine slips through.
 
-**Close.** One wrong digit, by contrast, is always noticed here too: the change is d or 3d with d from 1 to 9, and neither is a multiple of 10. That was the more important promise, because a scanner does not swap digits. A person does. So for typing by hand there is a second check that costs nothing: *look at the name that the till shows.* And who wants to do without it takes a prime number as the modulus, as the bank does. Problem 13 shows that with the ten digits and weights on a dial of 10 it can't be repaired at all.
+**Close.** One wrong digit, by contrast, is always noticed here too: the change is d or 3d with d from 1 to 9, and neither is a multiple of 10. That was the more important promise, because a scanner does not swap digits. A person does. So for typing by hand there is a second check that costs nothing: *look at the name that the till shows.* And who wants to do without it takes a prime number larger than 10 as the modulus, as the bank does. Problem 13 shows that with the ten digits and weights on a dial of 10 it can't be repaired at all.
 
 ## What people get wrong
 
@@ -623,7 +623,7 @@ Quill's old boss used to say: "If the difference is divisible by nine, look for 
 
 (d) 2,710 has the sum of digits 10, so it is at 1, not at 0. It is neither a swap nor a slipped point. Then look for an amount of exactly 27.10 that was forgotten or entered twice. Or for one of 13.55 that has the wrong sign, because that counts twice.
 
-(e) 4,837 has the sum 22, at 4. 628 has the sum 16, at 7. The product must be at 28, so at 1. The digits of 3,037,363 add up to 25, at 7: wrong. The digits of 3,073,636 add up to 28, at 1: passed. Still it is wrong as well. The right result is 3,037,636, and the second writer has swapped two digits. *The rule of nine is blind for exactly the slip that people make most.*
+(e) 4,837 has the sum 22, at 4. 628 has the sum 16, at 7. The product must be at 28, so at 1. The digits of 3,037,363 add up to 25, at 7: wrong. The digits of 3,073,636 add up to 28, at 1: passed. Still it is wrong as well. The right result is 3,037,636, and the second writer has swapped two digits. *The rule of nine is blind for one of the most common slips, the swap.* (One single wrong digit is more common still. That it sees, unless somebody writes 0 for 9 or 9 for 0.)
 
 **Check.** (b) 82.75 − 28.75 = 54.00 ✓, and 294.85 + 54.00 = 348.85 ✓.
 
@@ -646,7 +646,7 @@ Quill's old boss used to say: "If the difference is divisible by nine, look for 
 
 (a) From 89 the other one gets to 90 at least and 99 at most. From there you get to 100. As good are all totals from which 89 can be reached in the same way: 78, 67, 56 and so on, always 11 less. They are the places of 100 on the dial of 11, and 100 is at 1.
 
-(b) Imke completes each number of the friend to 11 and says 1, 12, 23, 34, 45, 56, 67, 78, 89, 100. The first player can say 1 right at the beginning. So whoever begins wins, if they know the trick.
+(b) Imke completes each number of the friend to 11 and says 1, 12, 23, 34, 45, 56, 67, 78, 89, 100. The first player can say 1 right at the beginning. So whoever begins wins, if they know the trick. If the friend begins and does not know it, Imke waits for the first total that is not on this list and goes to the next number on it. From then on nothing can go wrong.
 
 (c) Now you complete to 8, and 100 is at 4 on the dial of 8. The totals are 4, 12, 20, up to 92 and 100. Again the first player wins.
 
@@ -820,9 +820,9 @@ $$z_{n+2} \equiv 6z_{n+1} - 9z_n \pmod{2^{31}}$$
 
 {% include figure.html name="md-lattice" caption="All pairs of neighbours for the factors 7 and 6. The right picture is the left one, turned upside down, and the lines lie equally far apart." %}
 
-With 13 places this does not matter to anybody. But the lesson holds for large ones too: a and m − a are always such twins. *That you do not see a pattern does not mean that there is none.*
+With 13 places this does not matter to anybody. But the lesson holds for large ones too: the rows of a and m − a always differ only by a mirror in every second place. One thing must be checked, the length of the ring. On the dial of 7 times 3 has a ring of six places, and its twin, times 4, closes after three: 1, 4, 2. That happens when (m − 1)/2 is odd, and it is so for $$m = 2^{31}-1$$. There the twin of 16,807 reaches only half of the places. *That you do not see a pattern does not mean that there is none.*
 
-*Second, "without replacement".* The authors write that the numbers behave like a draw from an urn "albeit without replacement". It stands in brackets, and it is easy to read past. It means that no number comes twice before the ring is closed. True random numbers do repeat. Among 100,000 draws from $$2^{31}$$ numbers one expects about two pairs that are equal ($$n^2/2m = 2.3$$). The generator has none, ever. Who uses it to simulate how often two things coincide gets a wrong answer.
+*Second, "without replacement".* The authors write that the numbers behave like a draw from an urn "albeit without replacement". It stands in brackets, and it is easy to read past. It means that no number comes twice before the ring is closed. True random numbers do repeat. Among 100,000 draws from $$2^{31}$$ numbers one expects about two pairs that are equal ($$n^2/2m = 2.3$$). The generator has none, ever. Whoever counts how often two of these numbers are exactly equal gets a wrong answer. (If only 365 birthdays are made of them, birthdays do repeat, as they should.)
 
 *Third, everything can be recalculated.* The paper gives a number for testing: starting from 1, the value after 10,000 steps must be 1,043,618,065. It is a test "for correctness, not randomness", and the program below passes it. The authors also tell of a textbook in which only a "+ 1" had been forgotten. They tried 150 starts, and each ran into one of three rings, with 21,729, 11,330 or 9,181 places. Recalculated almost forty years later, this is right to the last digit. Their comment: "there is no such thing as getting the software almost right."
 

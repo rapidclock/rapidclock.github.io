@@ -967,7 +967,7 @@ def _(a):
     # 2 six rings of arrows
     turns = [many(f, 0, 1, 720) for f in (lambda z: z + 0.5, lambda z: 1 / z**2, lambda z: z + 2, lambda z: z**2, lambda z: 1 / z, lambda z: (z - 0.3) / (z + 0.3))]
     twelve = [turn(k / 12) for k in range(12)]
-    a(2, turns == [1, -2, 0, 2, -1, 0] and all(_same(1 / z, z.conjugate(), 1e-12) for z in twelve) and all(((z - 0.3) / (z + 0.3)).real > 0 for z in twelve) and _same(sum(z + 2 for z in twelve) / 12, 2, 1e-12), says="(a) 1 G, 2 F, 3 A, 4 B, 5 C and D, 6 E. (b) +1, −2, 0, +2, −1, 0. (c) On a ring of another size. (d) By the lengths, or by the value in the middle: zeros minus nails is 0 in both.")
+    a(2, turns == [1, -2, 0, 2, -1, 0] and all(_same(1 / z, z.conjugate(), 1e-12) for z in twelve) and all(((z - 0.3) / (z + 0.3)).real > 0 for z in twelve) and _same(sum(z + 2 for z in twelve) / 12, 2, 1e-12), says="(a) 1 G, 2 F, 3 A, 4 B, 5 C and D, 6 E. (b) +1, −2, 0, +2, −1, 0. (c) On a ring of another size. (d) By a loop, the mean of z · f(z), which is 0 for A and −0.6 for E, or by the value in the middle: zeros minus nails is 0 in both.")
     # 3 the painter's rags
     until = lambda u: ln((u + 1) ** 2 / (u * u - u + 1)) / 6 + (atan((2 * u - 1) / root(3)) + pi / 6) / root(3)  # noqa: E731
     whole = 2 * pi / (3 * root(3))
@@ -1009,7 +1009,7 @@ def _(a):
     a(11, rounds_to(small, "1.18") and close(_mean_round(lambda t: big * (1 - e * e) / (1 + e * cos(t))), small) and close(_mean_round(lambda t: big * (1 - e * cos(t)) ** 2), big * (1 + e * e / 2)) and rounds_to(big * (1 + e * e / 2), "3.02") and close(_mean_round(lambda t: (1 - e * cos(t)) / (big * (1 - e * cos(t))) ** 2), 1 / (big * small)) and rounds_to(root(big * small), "1.62") and rounds_to(big**1.5, "3.3"), says="(a) b = 1.18. (b) a = 2.22, by the two foci. (c) a(1 + e²/2) = 3.02. (d) Cato. (e) 1/(ab); a circle of radius 1.62.")
     # 12 the lamp on the scales
     ways = _brackets(range(1, 11))
-    a(12, sum(ways) == 1024 and [sum(ways[r::5]) for r in range(5)] == [208, 204, 204, 204, 204] and sum(ways[0::10]) == 104 and ways[20] == 31 and len(ways) == 56, says="(a) The ways with the total n. (b) The number of ways with a multiple of 5. (d) 208, and 204 for each other remainder. (e) 104. (f) 31; 56 places.")
+    a(12, sum(ways) == 1024 and [sum(ways[r::5]) for r in range(5)] == [208, 204, 204, 204, 204] and sum(ways[0::10]) == 104 and ways[20] == 31 and len(ways) == 56 and sum(ways[20::36]) == 31 and sum(ways[20::35]) == 32, says="(a) The ways with the total n. (b) The number of ways with a multiple of 5. (d) 208, and 204 for each other remainder. (e) 104. (f) 31; 36 places.")
     # 13 true, false, or it depends
     stormy = lambda z: cmath.sin(1 / (1 - z))  # noqa: E731
     a(13, _same(ring(lambda z: 1 / z**2, 1), 0, 1e-9) and close(abs(cmath.exp(1j * (2 + 1j))), exp(-1)) and all(abs(stormy(1 - 1 / (pi * n))) < 1e-9 for n in (1, 2, 3)) and rounds_to(1 - 1 / pi, "0.68"), says="(a) True. (b) False. (c) True for the largest; for the smallest only without a zero. (d) Up to a constant, if there is no hole. (e) Only for real z. (f) False. (g) Only if it crosses no tag. (h) Only where f′ is not 0. (i) Only if they crowd inside.")
