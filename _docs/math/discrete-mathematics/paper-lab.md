@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/discrete-mathematics/mixed-practice/
 next:
-  - /math/discrete-mathematics/
+  - /math/reading-papers/
 ---
 
 Eike sits in a crowded train and buys a ticket with the telephone. It takes a second. In this second three things happen that nobody could do in 1959.

@@ -1697,6 +1697,11 @@
       url: /math/discrete-mathematics/mixed-practice/
     - title: "Paper Lab 19: Discrete Mathematics"
       url: /math/discrete-mathematics/paper-lab/
+  - title: "20 Reading and Reproducing Papers"
+    url: /math/reading-papers/
+    children:
+    - title: The Anatomy of a Paper's Mathematics
+      url: /math/reading-papers/anatomy-of-a-paper/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

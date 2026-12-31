@@ -3226,6 +3226,93 @@ function baskets(p) {
 /* end of baskets */
 /* end of baskets */
 
+/* The map of a paper: what stands on what, and what loses its support when one box is taken away. */
+function support(p) {
+  const maps = {
+    pool: {
+      claim: 1,
+      boxes: [
+        [1, 230, 40, 170, "corollary", "25 m by 12.5 m", [2, 3, 4]],
+        [2, 210, 140, 170, "theorem", "if ..., then safe", [5, 6, 7, 8]],
+        [3, 386, 140, 110, "v = 1.6 m/s", "cited", []],
+        [4, 512, 140, 110, "T = 20 s", "cited", []],
+        [5, 76, 240, 128, "swims straight", "assumed", []],
+        [6, 216, 240, 128, "starts at once", "assumed", []],
+        [7, 344, 240, 104, "lemma 1", "said: clear", []],
+        [8, 462, 240, 104, "lemma 2", "proved", [9]],
+        [9, 462, 340, 124, "Pythagoras", "cited", []],
+        [10, 486, 40, 150, "remark", "only said", []],
+      ],
+    },
+    kanpur: {
+      claim: 1,
+      boxes: [
+        [1, 210, 34, 190, "the title", "PRIMES is in P", [2, 3]],
+        [2, 120, 116, 150, "theorem 4.1", "never lies", [4, 5]],
+        [3, 310, 116, 150, "theorem 5.1", "polynomial", [6]],
+        [4, 62, 198, 104, "lemma 2.1", "proved", []],
+        [5, 184, 198, 104, "lemma 4.9", "proved", [7, 8]],
+        [6, 330, 198, 104, "lemma 4.3", "proved", [9]],
+        [7, 90, 280, 104, "lemma 4.7", "proved", [10, 11]],
+        [8, 214, 280, 104, "lemma 4.8", "proved", [11]],
+        [9, 336, 280, 104, "lemma 3.1", "cited", []],
+        [10, 72, 362, 122, "finite fields", "cited", []],
+        [11, 214, 362, 142, "lemmas 4.5, 4.6", "proved", []],
+        [12, 492, 116, 150, "theorem 5.3", "a better exponent", [13]],
+        [13, 492, 238, 130, "lemma 5.2", "cited, deep", []],
+      ],
+    },
+  };
+  const which = p.map === "kanpur" ? "kanpur" : "pool";
+  const { claim, boxes } = maps[which];
+  const out = Math.round(num(p.out, 0, 0, 13));
+  const taken = boxes.some((b) => b[0] === out) ? out : 0;
+  const fallen = new Set(taken ? [taken] : []);
+  for (let round = 0; round < boxes.length; round++) for (const b of boxes) if (b[6].some((k) => fallen.has(k))) fallen.add(b[0]);
+  const at = new Map(boxes.map((b) => [b[0], b]));
+  const tall = 44;
+  const prims = [];
+  const say = (id, x, y, text, size, state) => prims.push({ k: "text", id, x, y, text, size, anchor: "middle", state });
+  for (const [n, x, y, w, , , below] of boxes) {
+    for (const k of below) {
+      const [, x0, y0] = at.get(k);
+      const aim = x + Math.max(-w * 0.38, Math.min(w * 0.38, (x0 - x) * 0.45));
+      const [ax, ay, bx, by] = [x0 + (x - x0) * 0.06, y0 - tall / 2, aim, y + tall / 2 + 2];
+      const gone = fallen.has(k);
+      const len = Math.hypot(bx - ax, by - ay);
+      const [ux, uy] = [(bx - ax) / len, (by - ay) / len];
+      const state = gone ? "muted" : "ink";
+      prims.push({ k: "path", id: `arrow${k}-${n}`, points: [[ax, ay], [bx, by]], state, width: gone ? 1.2 : 1.8, dash: gone });
+      prims.push({ k: "path", id: `tip${k}-${n}`, points: [[bx - 9 * ux + 4 * uy, by - 9 * uy - 4 * ux], [bx, by], [bx - 9 * ux - 4 * uy, by - 9 * uy + 4 * ux]], state, width: 1.8 });
+    }
+  }
+  for (const [n, x, y, w, name, kind, below] of boxes) {
+    const state = n === taken ? "active" : fallen.has(n) ? "muted" : below.length ? "path" : "done";
+    const [a, b, c, d] = [x - w / 2, x + w / 2, y - tall / 2, y + tall / 2];
+    prims.push({ k: "path", id: `box${n}`, points: [[a, c], [b, c], [b, d], [a, d]], closed: true, fill: !fallen.has(n), state, width: n === taken ? 3 : 1.8 });
+    say(`name${n}`, x, y - 8, `${n}  ${name}`, 14, fallen.has(n) ? "muted" : "ink");
+    say(`kind${n}`, x, y + 10, n === taken ? "taken away" : fallen.has(n) ? "no support" : kind, 13, n === taken ? "active" : fallen.has(n) ? "muted" : "ink");
+  }
+  const under = new Set([claim]);
+  for (let round = 0; round < boxes.length; round++) for (const b of boxes) if (under.has(b[0])) b[6].forEach((k) => under.add(k));
+  const ground = boxes.filter((b) => under.has(b[0]) && !b[6].length).length;
+  const lost = fallen.size - (taken ? 1 : 0);
+  const stands = !fallen.has(claim);
+  const name = taken ? at.get(taken)[4] : "";
+  return {
+    prims,
+    caption: !taken
+      ? `Every arrow goes from what is used to what uses it. The claim on top stands on ${ground} boxes with no arrow coming in: they are its ground.`
+      : `Without "${name}" ${lost === 0 ? "nothing else falls" : lost === 1 ? "one more box loses its support" : `${lost} more boxes lose their support`}. ${stands ? "The claim on top still stands." : "The claim on top has lost its support. That does not make it false."}`,
+    panels: [
+      { label: "boxes that still stand", value: `${boxes.length - fallen.size} of ${boxes.length}` },
+      { label: "stones in the ground", value: String(ground) },
+      { label: "claim supported?", value: stands ? "yes" : "no" },
+    ],
+  };
+}
+/* end of support */
+
 /* The series of q^n / n^p, added up in blocks of 1, 2, 4, 8, ... terms. */
 function doubling(p) {
   const power = Math.round(num(p.power, 1, 0, 2.5) * 10) / 10;
@@ -9709,6 +9796,15 @@ const FAMILIES = {
       slider("draw", "draw of prices", 1, 40, 1, 1),
     ],
     build: baskets,
+  },
+  support: {
+    own: true,
+    title: "The map of a paper",
+    fields: [
+      { name: "map", label: "paper", type: "select", value: "pool", options: [{ value: "pool", label: "one lifeguard is enough" }, { value: "kanpur", label: "PRIMES is in P" }] },
+      slider("out", "take away box number (0: none)", 0, 13, 1, 0),
+    ],
+    build: support,
   },
   columns: {
     title: "An area between two staircases",

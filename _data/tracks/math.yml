@@ -23,6 +23,7 @@ columns:
   - { id: fourier-analysis, title: "17 Fourier Analysis" }
   - { id: complex-analysis, title: "18 Complex Analysis" }
   - { id: discrete-mathematics, title: "19 Discrete Mathematics" }
+  - { id: reading-papers, title: "20 Reading and Reproducing Papers" }
 routes:
   - id: all
     title: "Stage by stage"

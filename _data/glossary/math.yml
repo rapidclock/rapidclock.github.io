@@ -841,6 +841,10 @@
   also: ["doubling times"]
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
   definition: "The time in which something with exponential growth becomes twice as large. It is the same at every stage."
+- term: "doubt"
+  auto: false
+  home: /math/reading-papers/anatomy-of-a-paper/
+  definition: "The chance that a stone in the ground of a claim is wrong, or wrong in your case. Doubts add up."
 - term: "dual number"
   also: ["dual numbers"]
   home: /math/series-and-approximation/eulers-formula-proved/
@@ -877,6 +881,9 @@
 - term: "EM algorithm"
   home: /math/probability-and-statistics/estimating-parameters/
   definition: "A way to maximum likelihood when a part of the data is hidden. Fill in what you would expect, estimate as if it were real, and repeat."
+- term: "empirical paper"
+  home: /math/reading-papers/anatomy-of-a-paper/
+  definition: "A paper whose main claim stands on measurements or counts. It needs one more stone, which is often not mentioned: that these numbers speak for more than themselves."
 - term: "empty set"
   home: /math/reading-and-reasoning/sets-and-intervals/
   definition: "The set with no elements at all."
@@ -1195,6 +1202,11 @@
 - term: "Green's theorem"
   home: /math/vector-calculus/the-integral-theorems/
   definition: "For a flat region: the sum of a field along the rim, against the clock, is the integral of Q_x − P_y over the inside. With P dy − Q dx on the rim and P_x + Q_y inside it counts what flows out."
+- term: "ground of a claim"
+  auto: false
+  also: ["ground"]
+  home: /math/reading-papers/anatomy-of-a-paper/
+  definition: "In the map of a paper, all that a claim finally stands on and that is not proved in the paper itself: assumptions, citations, measurements."
 - term: "group delay"
   home: /math/complex-analysis/differentiating-a-complex-function/
   definition: "By how much time a filter makes a bundle of neighbouring tones later. It is the steepness of the filter's angle against the frequency, divided by minus 2π."
@@ -1708,6 +1720,11 @@
 - term: "magnetic flux"
   home: /math/vector-calculus/maxwells-equations/
   definition: "How much of a magnetic field goes through a surface or a ring. Its rate of change is the number of volts once round the ring."
+- term: "map of a paper"
+  auto: false
+  also: ["map"]
+  home: /math/reading-papers/anatomy-of-a-paper/
+  definition: "A drawing with a box for each result and an arrow from what is used to what uses it. It shows what falls if one part is wrong."
 - term: "marginal distribution"
   also: ["marginal distributions"]
   home: /math/probability-and-statistics/several-random-variables/
@@ -2869,6 +2886,9 @@
   also: ["theorems"]
   home: /math/reading-and-reasoning/definitions-theorems-proofs/
   definition: "A statement that has been proved."
+- term: "theoretical paper"
+  home: /math/reading-papers/anatomy-of-a-paper/
+  definition: "A paper whose main claim stands on proofs. At the bottom are definitions, assumptions and results of others."
 - term: "Thompson sampling"
   home: /math/probability-and-statistics/bayesian-inference/
   definition: "A rule for choosing again and again between things with unknown shares: draw one number from the posterior of each and take the largest. It tries out as long as there is doubt."
