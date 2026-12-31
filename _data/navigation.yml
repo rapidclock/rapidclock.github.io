@@ -1637,6 +1637,8 @@
       url: /math/fourier-analysis/finding-the-coefficients/
     - title: The Complex Form
       url: /math/fourier-analysis/the-complex-form/
+    - title: The Fourier Transform
+      url: /math/fourier-analysis/the-fourier-transform/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

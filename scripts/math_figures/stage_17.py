@@ -1194,3 +1194,375 @@ def _():
         f.dot(cx, cy, "ink", 3.5)
         f.text(cx, 282, name, "ink", 15, bold=True)
     return f
+
+
+# -- 17.4 the Fourier transform ------------------------------------------------
+
+
+def _sinc(x):
+    return 1.0 if abs(x) < 1e-9 else math.sin(math.pi * x) / (math.pi * x)
+
+
+def _below(ax, fn, a, b, colour, count=200):
+    """The tinted area between a curve and the horizontal axis."""
+    pts = [(ax.X(a + (b - a) * k / count), ax.Y(fn(a + (b - a) * k / count))) for k in range(count + 1)]
+    ax.f.poly([(ax.X(a), ax.Y(0))] + pts + [(ax.X(b), ax.Y(0))], "none", colour, 0, closed=True)
+
+
+def _foot(f, ax, values, y, size=13):
+    """Numbers under an axis: pairs of value and text."""
+    for v, s in values:
+        f.text(ax.X(v), y, s, "ink", size)
+
+
+def _chain_of(f, x, y, turns, long, colour, count=12, start=0.0):
+    """Equal small arrows, tip to tail, that turn to the right by `turns` in all. Gives back the end."""
+    step = long / count
+    px, py = x, y
+    for k in range(count):
+        a = -2 * math.pi * turns * (k + 0.5) / count + start
+        qx, qy = px + step * math.cos(a), py - step * math.sin(a)
+        f.line(px, py, qx, qy, colour, 2.4)
+        f.head(px, py, qx, qy, colour, 7)
+        px, py = qx, qy
+    return px, py
+
+
+@figure("fq-dial")
+def _():
+    f = Fig(560, 216, "A dial from 500 to 1,700 kilohertz. Four stations are narrow tips at 540, 780, 1,000 and 1,350. The click from the hall is a tinted band over the whole dial that gets only a little lower to the right.")
+    ax = _Open(f, (24, 16, 512, 150), (500, 1700), (0, 1.15))
+    _below(ax, lambda k: 0.62 * _sinc(0.0002 * k), 500, 1700, "compare")
+    _curve(ax, lambda k: 0.62 * _sinc(0.0002 * k), 500, 1700, "compare", 2.6, 60)
+    for k, h in ((540, 0.95), (780, 0.8), (1000, 1.05), (1350, 0.72)):
+        f.poly([(ax.X(k - 9), ax.Y(0)), (ax.X(k), ax.Y(h)), (ax.X(k + 9), ax.Y(0))], "path", "path", 2, closed=True)
+    f.line(ax.X(500), ax.Y(0), ax.X(1700), ax.Y(0), "ink", 1.6)
+    f.text(ax.X(1190), ax.Y(0.27), "the click", "compare", 14, bold=True)
+    f.text(ax.X(1000) + 14, ax.Y(1.0), "a station", "path", 14, "start", bold=True)
+    for k in (540, 800, 1000, 1200, 1400, 1600):
+        f.line(ax.X(k), 166, ax.X(k), 172, "ink", 1.4)
+        f.text(ax.X(k), 184, f"{k:,}", "ink", 13)
+    f.text(280, 206, "kilohertz", "ink", 14)
+    return f
+
+
+@figure("fq-lines")
+def _():
+    f = Fig(560, 372, "Three rows. At the left the push repeated every 4, 8 and 16 seconds. At the right the numbers L times c as upright lines over the frequency. They lie closer and closer, and all stand under the same dashed curve.")
+    for r, L in enumerate((4, 8, 16)):
+        y = 10 + 112 * r
+        a = _Open(f, (16, y, 214, 84), (-10, 10), (-0.1, 1.3))
+        f.line(a.X(-10), a.Y(0), a.X(10), a.Y(0), "ink", 1.4)
+        for m in range(-3, 4):
+            if abs(m * L) + 0.5 <= 10:
+                f.rect(a.X(m * L - 0.5), a.Y(1), a.X(1) - a.X(0), a.Y(0) - a.Y(1), "active" if m == 0 else "path", "active" if m == 0 else "path", 1.8)
+        f.text(a.X(-9.6), a.Y(1.2), f"every {L} s", "ink", 14, "start", bold=True)
+        b = _Open(f, (268, y, 280, 84), (-2.1, 2.1), (-0.3, 1.12))
+        f.line(b.X(-2.1), b.Y(0), b.X(2.1), b.Y(0), "ink", 1.4)
+        _curve(b, _sinc, -2.1, 2.1, "muted", 1.6, 160, )
+        for n in range(-2 * L, 2 * L + 1):
+            v = _sinc(n / L)
+            if abs(v) > 1e-6:
+                f.line(b.X(n / L), b.Y(0), b.X(n / L), b.Y(v), "active", 2.6 if L < 16 else 2)
+                f.dot(b.X(n / L), b.Y(v), "active", 3 if L < 16 else 2.2)
+        if r == 2:
+            for t in (-8, 0, 8):
+                f.text(a.X(t), y + 98, str(t).replace("-", "−"), "ink", 13)
+            for q in (-2, -1, 0, 1, 2):
+                f.text(b.X(q), y + 98, str(q).replace("-", "−"), "ink", 13)
+            f.text(a.X(0), y + 122, "time in seconds", "ink", 14)
+            f.text(b.X(0), y + 122, "turns a second", "ink", 14)
+    return f
+
+
+@figure("fq-swing")
+def _():
+    f = Fig(560, 316, "Two rows over the time from 0 to 4 periods. Above, a push of half a period, and a swing that goes on swinging after it. Below, a push of a whole period: the swing moves out once, comes back to 0 and stays at rest.")
+    for r, T in enumerate((0.5, 1.0)):
+        ax = _Open(f, (24, 10 + 134 * r, 512, 124), (0, 4), (-2.3, 2.3))
+        f.rect(ax.X(0), ax.Y(2.3), ax.X(T) - ax.X(0), ax.Y(-2.3) - ax.Y(2.3), "none", "compare", 0)
+        f.line(ax.X(0), ax.Y(0), ax.X(4), ax.Y(0), "ink", 1.4)
+
+        def place(t, T=T):
+            y = 1 - math.cos(2 * math.pi * t)
+            return y if t <= T else y - (1 - math.cos(2 * math.pi * (t - T)))
+
+        _curve(ax, place, 0, 4, "active", 3, 320)
+        f.text(ax.X(T / 2), ax.Y(-1.2), "push", "compare", 14, bold=True)
+    f.text(ax.X(2.3), ax.Y(0.9), "at rest", "active", 14, bold=True)
+    for t in range(5):
+        f.text(24 + 128 * t, 286, str(t), "ink", 13)
+    f.text(280, 308, "time in periods of the swing", "ink", 14)
+    return f
+
+
+@figure("fq-walk")
+def _():
+    f = Fig(560, 236, "Four chains of twelve small arrows. For 0.1 turns a second the chain is nearly straight. For 0.35 it is bent. For 0.7 it is most of a circle, and its end is not far from its beginning. For 1 it is a closed circle.")
+    for x, y, q, cx in ((12, 70, 0.1, 92), (216, 34, 0.35, 246), (372, 48, 0.7, 384), (504, 48, 1.0, 504)):
+        ex, ey = _chain_of(f, x, y, q, 166, "path")
+        if q < 1:
+            f.line(x, y, ex, ey, "active", 3.4, arrow=True)
+        f.dot(x, y, "ink", 4)
+        f.text(cx, 184, f"{q:g}", "ink", 15, bold=True)
+    f.text(280, 216, "turns a second", "ink", 14)
+    return f
+
+
+_PAIRS = (
+    ("block", lambda t: 1.0 if abs(t) <= 0.5 else 0.0, lambda q: abs(_sinc(q))),
+    ("decay", lambda t: math.exp(-2 * t) if t >= 0 else 0.0, lambda q: 1 / math.hypot(2, 2 * math.pi * q)),
+    ("both sides", lambda t: math.exp(-2 * abs(t)), lambda q: 4 / (4 + (2 * math.pi * q) ** 2)),
+    ("bell", lambda t: math.exp(-math.pi * t * t), lambda q: math.exp(-math.pi * q * q)),
+)
+
+
+@figure("fq-pairs")
+def _():
+    f = Fig(560, 422, "Four rows. The block has a transform with a middle hump and many smaller ones. The decay that is switched on has a hump with very long flanks. The decay to both sides has a hump that falls faster. The bell has a bell, with nothing beyond 1.5.")
+    for r, (name, g, hat) in enumerate(_PAIRS):
+        y = 8 + 92 * r
+        a = _Open(f, (16, y, 230, 76), (-2, 2), (-0.06, 1.12))
+        b = _Open(f, (300, y, 244, 76), (-4, 4), (-0.06, 1.12))
+        for ax, lo, hi in ((a, -2, 2), (b, -4, 4)):
+            f.line(ax.X(lo), ax.Y(0), ax.X(hi), ax.Y(0), "ink", 1.3)
+        if r == 0:
+            f.poly([(a.X(p), a.Y(q)) for p, q in ((-2, 0), (-0.5, 0), (-0.5, 1), (0.5, 1), (0.5, 0), (2, 0))], "path", None, 2.8)
+        elif r == 1:
+            f.poly([(a.X(-2), a.Y(0)), (a.X(0), a.Y(0)), (a.X(0), a.Y(1))], "path", None, 2.8)
+            _curve(a, g, 0, 2, "path", 2.8, 80)
+        else:
+            _curve(a, g, -2, 2, "path", 2.8, 200)
+        _below(b, hat, -4, 4, "active", 320)
+        _curve(b, hat, -4, 4, "active", 2.6, 320)
+        f.text(a.X(-1.95), a.Y(0.8), name, "ink", 14, "start", bold=True)
+    for t in (-2, -1, 0, 1, 2):
+        f.text(a.X(t), 376, str(t).replace("-", "−"), "ink", 13)
+    for q in (-4, -2, 0, 2, 4):
+        f.text(b.X(q), 376, str(q).replace("-", "−"), "ink", 13)
+    f.text(a.X(0), 404, "time", "ink", 14)
+    f.text(b.X(0), 404, "frequency", "ink", 14)
+    return f
+
+
+def _sum_to(top, t, count=600):
+    """The block of the width 1 from its waves up to `top`."""
+    h = top / count
+    return 2 * h * sum(_sinc((k + 0.5) * h) * math.cos(2 * math.pi * (k + 0.5) * h * t) for k in range(count))
+
+
+@figure("fq-back")
+def _():
+    f = Fig(560, 190, "Three pictures of a block and of a sum of waves. With the frequencies up to 1 the sum is a round hill. Up to 3 it follows the block roughly. Up to 10 it is close to the block, with a small horn at each edge.")
+    for k, top in enumerate((1, 3, 10)):
+        ax = _Open(f, (10 + 184 * k, 12, 172, 122), (-1.1, 1.1), (-0.25, 1.3))
+        f.line(ax.X(-1.1), ax.Y(0), ax.X(1.1), ax.Y(0), "ink", 1.3)
+        f.poly([(ax.X(p), ax.Y(q)) for p, q in ((-1.1, 0), (-0.5, 0), (-0.5, 1), (0.5, 1), (0.5, 0), (1.1, 0))], "muted", None, 2)
+        _curve(ax, lambda t: _sum_to(top, t), -1.1, 1.1, "active", 2.6, 150)
+        f.text(ax.X(0), 154, f"up to {top}", "ink", 15, bold=True)
+    f.text(280, 180, "frequencies that are used", "ink", 14)
+    return f
+
+
+@figure("fq-line")
+def _():
+    f = Fig(560, 346, "Three rows. At the left a wave with two swings a second that lasts 2, 4 and 8 seconds. At the right the size of its transform around the frequency 2: a hump of the height 1 that is wide, one of the height 2 that is half as wide, and one of the height 4 that is narrow.")
+    for r, T in enumerate((2, 4, 8)):
+        y = 8 + 98 * r
+        a = _Open(f, (16, y, 240, 80), (-4.2, 4.2), (-1.25, 1.25))
+        f.line(a.X(-4.2), a.Y(0), a.X(4.2), a.Y(0), "muted", 1.2)
+        _curve(a, lambda t: math.cos(4 * math.pi * t), -T / 2, T / 2, "path", 2, 60 * T)
+        b = _Open(f, (300, y, 244, 80), (0, 4), (0, 4.3))
+        hat = lambda q, T=T: abs(T / 2 * (_sinc((q - 2) * T) + _sinc((q + 2) * T)))  # noqa: E731
+        _below(b, hat, 0, 4, "active", 400)
+        _curve(b, hat, 0, 4, "active", 2.2, 400)
+        f.line(b.X(0), b.Y(0), b.X(4), b.Y(0), "ink", 1.3)
+        f.text(b.X(0.05), b.Y(3.4), f"{T} seconds", "ink", 14, "start", bold=True)
+    for q in range(5):
+        f.text(b.X(q), 306, str(q), "ink", 13)
+    f.text(b.X(2), 332, "frequency", "ink", 14)
+    for t in (-4, -2, 0, 2, 4):
+        f.text(a.X(t), 306, str(t).replace("-", "−"), "ink", 13)
+    f.text(a.X(0), 332, "time in seconds", "ink", 14)
+    return f
+
+
+@figure("fq-mean")
+def _():
+    f = Fig(560, 214, "A block, and two rounded versions of it. The wider bell gives a soft hill, the narrow one gives nearly the block with rounded corners. All three pass through the height one half at the edges.")
+    ax = _Open(f, (24, 12, 512, 150), (-1.2, 1.2), (-0.05, 1.15))
+    f.line(ax.X(-1.2), ax.Y(0), ax.X(1.2), ax.Y(0), "ink", 1.4)
+    f.poly([(ax.X(p), ax.Y(q)) for p, q in ((-1.2, 0), (-0.5, 0), (-0.5, 1), (0.5, 1), (0.5, 0), (1.2, 0))], "muted", None, 2.2)
+    root = math.sqrt(math.pi)
+    for eps, colour in ((0.45, "path"), (0.12, "active")):
+        _curve(ax, lambda t: 0.5 * (math.erf(root * (t + 0.5) / eps) - math.erf(root * (t - 0.5) / eps)), -1.2, 1.2, colour, 2.8, 240)
+    for t in (-0.5, 0.5):
+        f.dot(ax.X(t), ax.Y(0.5), "ink", 5)
+    f.text(ax.X(-0.72), ax.Y(0.42), "wide bell", "path", 14, "end", bold=True)
+    f.text(ax.X(0), ax.Y(0.82), "narrow bell", "active", 14, bold=True)
+    for t, s in ((-1, "−1"), (-0.5, "−½"), (0, "0"), (0.5, "½"), (1, "1")):
+        f.text(ax.X(t), 182, s, "ink", 14)
+    f.text(280, 206, "time", "ink", 14)
+    return f
+
+
+@figure("fq-tock")
+def _():
+    f = Fig(560, 292, "Above, the click: a block of 0.2 microseconds. Below, on an axis that is five hundred times as long, what leaves the filter: a hump of about 220 microseconds filled with fast swings, with small ripples at both sides.")
+    a = _Open(f, (24, 10, 512, 84), (-0.5, 0.5), (0, 1.2))
+    f.poly([(a.X(p), a.Y(q)) for p, q in ((-0.5, 0), (-0.1, 0), (-0.1, 1), (0.1, 1), (0.1, 0), (0.5, 0))], "path", "path", 2.8)
+    f.text(a.X(0.13), a.Y(0.8), "before: 1 V/m", "path", 14, "start", bold=True)
+    for t, s in ((-0.5, "−0.5 µs"), (0, "0"), (0.5, "0.5 µs")):
+        f.text(a.X(t), 110, s, "ink", 13, "start" if t < 0 else "end" if t > 0 else "middle")
+    b = _Open(f, (24, 136, 512, 124), (-250, 250), (-1.15, 1.15))
+    env = lambda t: abs(_sinc(0.009 * t))  # noqa: E731
+    up = [(b.X(-250 + 2 * k), b.Y(env(-250 + 2 * k))) for k in range(251)]
+    down = [(b.X(-250 + 2 * k), b.Y(-env(-250 + 2 * k))) for k in range(250, -1, -1)]
+    f.poly(up + down, "active", "active", 2.2, closed=True)
+    f.text(b.X(75), b.Y(0.82), "after: 0.0034 V/m", "active", 14, "start", bold=True)
+    for t, s in ((-250, "−250 µs"), (-111, "−111"), (0, "0"), (111, "111"), (250, "250 µs")):
+        f.text(b.X(t), 278, s, "ink", 13, "start" if t == -250 else "end" if t == 250 else "middle")
+    return f
+
+
+@figure("fq-wheel")
+def _():
+    f = Fig(292, 220, "Two humps around 880 hertz. One is about 16 hertz wide at the height 0.7, the other one is as narrow as a line.")
+    ax = _Open(f, (14, 12, 264, 156), (840, 920), (0, 1.12))
+    for width, colour in ((15.9, "compare"), (0.21, "active")):
+        hump = lambda q, w=width: 1 / math.hypot(1, 2 * (q - 880) / w)  # noqa: E731
+        if width > 1:
+            _below(ax, hump, 840, 920, colour, 200)
+            _curve(ax, hump, 840, 920, colour, 2.6, 200)
+        else:
+            _curve(ax, hump, 860, 900, colour, 2, 2000)
+    f.line(ax.X(840), ax.Y(0), ax.X(920), ax.Y(0), "ink", 1.4)
+    f.text(ax.X(891), ax.Y(0.8), "wheel 2", "compare", 14, "start", bold=True)
+    f.text(ax.X(877), ax.Y(1.0), "wheel 1", "active", 14, "end", bold=True)
+    for q in (840, 860, 880, 900, 920):
+        f.text(ax.X(q), 186, str(q), "ink", 13, "start" if q == 840 else "end" if q == 920 else "middle")
+    f.text(146, 210, "hertz", "ink", 14)
+    return f
+
+
+@figure("fq-step")
+def _():
+    f = Fig(560, 262, "The readings over the frequency from 8 to 50 megahertz. The curve falls from 15 to 4, jumps at 30 to 53, and falls to 32. A thin tip stands at 24 megahertz.")
+    ax = _Open(f, (48, 12, 496, 196), (8, 50), (0, 58))
+    for v in (0, 20, 40):
+        f.line(ax.X(8), ax.Y(v), ax.X(50), ax.Y(v), "muted", 1)
+        f.text(40, ax.Y(v), str(v), "ink", 13, "end")
+    low, high = (lambda q: 120 / q), (lambda q: 1600 / q)
+    pts = [(ax.X(8 + 22 * k / 60), ax.Y(low(8 + 22 * k / 60))) for k in range(61)]
+    pts += [(ax.X(30 + 20 * k / 60), ax.Y(high(30 + 20 * k / 60))) for k in range(61)]
+    f.poly(pts, "active", None, 3)
+    for q, top, base in ((24, 30, low(24)),):
+        f.line(ax.X(q), ax.Y(base), ax.X(q), ax.Y(top), "path", 3)
+    f.text(ax.X(24), ax.Y(34), "clock", "path", 14, bold=True)
+    f.text(ax.X(34.6), ax.Y(51), "?", "ink", 18, bold=True)
+    for q in (10, 20, 30, 40, 50):
+        f.text(ax.X(q), 226, str(q), "ink", 13)
+    f.text(ax.X(29), 252, "megahertz", "ink", 14)
+    f.text(56, 20, "microvolts", "ink", 14, "start")
+    return f
+
+
+def _slop(t, T, f0=3.62, d=0.10):
+    """The tilt of the surface in the cup of problem 6, by the kicks of the acceleration."""
+    a = 4 * d / T**2 / 9.81
+    turn = 2 * math.pi * f0
+    out = 0.0
+    for start, jump in ((0, -a), (T / 2, 2 * a), (T, -a)):
+        if t > start:
+            out += jump * (1 - math.cos(turn * (t - start)))
+    return out
+
+
+@figure("fq-cups")
+def _():
+    f = Fig(560, 288, "Two rows over two seconds. Above, the step of 0.55 seconds: the surface tilts once to each side and is still afterwards. Below, the step of 0.83 seconds: the surface goes on tilting to and fro after the belt has stopped.")
+    for r, T in enumerate((0.5525, 0.829)):
+        ax = _Open(f, (60, 10 + 122 * r, 484, 112), (0, 2), (-0.3, 0.44))
+        f.rect(ax.X(0), ax.Y(0.44), ax.X(T) - ax.X(0), ax.Y(-0.3) - ax.Y(0.44), "none", "compare", 0)
+        f.line(ax.X(0), ax.Y(0), ax.X(2), ax.Y(0), "ink", 1.3)
+        _curve(ax, lambda t: _slop(t, T), 0, 2, "active", 2.8, 400)
+        f.text(ax.X(1.98), ax.Y(0.36), f"step of {'0.55' if r == 0 else '0.83'} s", "ink", 14, "end", bold=True)
+        for v, s in ((0.2, "0.2"), (0, "0"), (-0.2, "−0.2")):
+            f.text(52, ax.Y(v), s, "ink", 13, "end")
+    for t in (0, 0.5, 1, 1.5, 2):
+        f.text(ax.X(t), 254, f"{t:g}", "ink", 13)
+    f.text(ax.X(1), 278, "time in seconds", "ink", 14)
+    return f
+
+
+@figure("fq-hair")
+def _():
+    f = Fig(560, 128, "A row of spots on a wall. A bright round spot in the middle, and at both sides weaker spots with dark places between them. The first dark places are 72 millimetres apart.")
+    for m in range(-4, 4):
+        if m in (-1, 0):
+            continue
+        lo, hi = 36 * m, 36 * m + 36
+        xs = [lo + (hi - lo) * k / 24 for k in range(25)]
+        half = [0.0 if k in (0, 24) else 15 * abs(_sinc(x / 36)) ** 0.8 for k, x in enumerate(xs)]
+        f.poly([(280 + 1.8 * x, 44 - h) for x, h in zip(xs, half)] + [(280 + 1.8 * x, 44 + h) for x, h in zip(xs[::-1], half[::-1])], "active", "solid-active", 0.6, closed=True)
+    xs = [-36 + 72 * k / 40 for k in range(41)]
+    half = [12 * _sinc(x / 36) ** 0.8 if 0 < k < 40 else 0.0 for k, x in enumerate(xs)]
+    f.poly([(280 + 1.8 * x, 44 - h) for x, h in zip(xs, half)] + [(280 + 1.8 * x, 44 + h) for x, h in zip(xs[::-1], half[::-1])], "active", "solid-active", 0.6, closed=True)
+    f.dot(280, 44, "active", 19)
+    for x in (-36, 36):
+        f.line(280 + 1.8 * x, 54, 280 + 1.8 * x, 94, "ink", 1.6)
+    f.line(280 - 60, 84, 280 + 62, 84, "ink", 1.6, arrow=True)
+    f.line(280 + 60, 84, 280 - 62, 84, "ink", 1.6, arrow=True)
+    f.text(280, 110, "72 mm", "ink", 15, bold=True)
+    return f
+
+
+@figure("fq-tent")
+def _():
+    f = Fig(560, 236, "Left, the tent: from 0 at 0 up to 1 at 1 and down to 0 at 2. Right, the size of its transform for k from 0 to 20: from 1 down to 0 at 2 pi, then small humps that touch the dashed curve 4 over k squared.")
+    a = _Open(f, (24, 22, 190, 150), (-0.6, 2.6), (-0.05, 1.1))
+    f.line(a.X(-0.6), a.Y(0), a.X(2.6), a.Y(0), "ink", 1.4)
+    f.poly([(a.X(p), a.Y(q)) for p, q in ((-0.6, 0), (0, 0), (1, 1), (2, 0), (2.6, 0))], "path", None, 3)
+    for v in (0, 1, 2):
+        f.dot(a.X(v), a.Y(1 if v == 1 else 0), "path", 4.5)
+        f.text(a.X(v), 190, str(v), "ink", 13)
+    f.text(a.X(1), 222, "x", "ink", 14)
+    b = _Open(f, (268, 22, 276, 150), (0, 20), (-0.05, 1.1))
+    f.line(b.X(0), b.Y(0), b.X(20), b.Y(0), "ink", 1.4)
+    hat = lambda k: 1.0 if k < 1e-9 else (math.sin(k / 2) / (k / 2)) ** 2  # noqa: E731
+    _below(b, hat, 0, 20, "active", 300)
+    _curve(b, hat, 0, 20, "active", 2.6, 300)
+    f.poly([(b.X(2 + 18 * k / 90), b.Y(4 / (2 + 18 * k / 90) ** 2)) for k in range(91)], "ink", None, 1.8, dash=True)
+    f.text(b.X(4.4), b.Y(0.62), "4/k²", "ink", 14, bold=True)
+    for m, s in ((0, "0"), (1, "2π"), (2, "4π"), (3, "6π")):
+        f.text(b.X(2 * math.pi * m), 190, s, "ink", 13)
+    f.text(b.X(10), 222, "k", "ink", 14)
+    return f
+
+
+_HALF = (
+    (250, 700, 1500, 5200, 9750, 14850, 10500, 9450, 14150, 15250),
+    (250, 1150, 2800, 2850, 3650, 3500, 4000, 4800, 7500, 10000),
+    (350, 1700, 4100, 4350, 4350, 4800, 12050, 13600, 11450, 12250),
+    (450, 1000, 4350, 11400, 12750, 15650, 19850, 19700, 26250, 22050),
+    (250, 800, 3350, 4050, 3750, 8800, 6150, 8800, 12450, 14800),
+)
+
+
+@figure("fq-net")
+def _():
+    f = Fig(560, 272, "Dots for five runs: the number of steps until half of a wave is there, over its frequency from 5 to 50. A line through the middle run rises from 250 steps at 5 to 14,800 steps at 50. The dots of a single frequency lie far apart.")
+    ax = _Open(f, (74, 12, 470, 196), (0, 52), (0, 27500))
+    for v in (0, 10000, 20000):
+        f.line(ax.X(0), ax.Y(v), ax.X(52), ax.Y(v), "muted", 1)
+        f.text(66, ax.Y(v), f"{v:,}", "ink", 13, "end")
+    middle = [sorted(run[k] for run in _HALF)[2] for k in range(10)]
+    f.poly([(ax.X(5 * k + 5), ax.Y(v)) for k, v in enumerate(middle)], "active", None, 3)
+    for run in _HALF:
+        for k, v in enumerate(run):
+            f.dot(ax.X(5 * k + 5), ax.Y(v), "path", 3.4)
+    for q in (5, 10, 20, 30, 40, 50):
+        f.text(ax.X(q), 226, str(q), "ink", 13)
+    f.text(ax.X(26), 254, "swings of the wave", "ink", 14)
+    f.text(82, 20, "steps", "ink", 14, "start")
+    return f

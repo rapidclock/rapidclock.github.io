@@ -5253,7 +5253,7 @@ function arrowchain(p) {
   if (used.length === 1) said = "One arrow alone draws a circle.";
   else if (used.length === 2 && used[0].n === -used[1].n) said = "Two arrows that turn against each other with the same speed draw an ellipse.";
   else if (used.length < many) said = "This curve has no more arrows than these.";
-  else said = "Each further arrow is shorter and turns faster. The corners come last.";
+  else said = "Each further arrow is shorter, and most of them turn faster. The corners come last.";
   return {
     prims,
     caption: said,
@@ -5265,6 +5265,91 @@ function arrowchain(p) {
   };
 }
 /* end of arrowchain */
+
+/* A push, and the chain of its small arrows, turned back with the frequency f. */
+function winder(p) {
+  const kind = Math.round(num(p.kind, 1, 1, 3));
+  const long = num(p.long, 1, 0.25, 3);
+  const f = num(p.f, 0.3, 0, 4);
+  const pi = Math.PI;
+  const push = (t) => (kind === 1 ? 1 : kind === 2 ? Math.cos(4 * pi * t) : Math.exp(-2 * t));
+  const prims = [];
+  const line = (id, points, tone, width, closed) => prims.push({ k: "path", id, points, state: tone, width, closed: Boolean(closed) });
+  const word = (id, x, y, s, anchor) => prims.push({ k: "text", id, x, y, s, size: 14, anchor: anchor || "middle" });
+  const chain = (q, count) => {
+    const h = long / count;
+    const out = [[0, 0]];
+    let x = 0;
+    let y = 0;
+    for (let k = 0; k < count; k += 1) {
+      const t = (k + 0.5) * h;
+      x += push(t) * h * Math.cos(2 * pi * q * t);
+      y -= push(t) * h * Math.sin(2 * pi * q * t);
+      out.push([x, y]);
+    }
+    return out;
+  };
+  /* the push over the time */
+  const X = (t) => 24 + 72 * t;
+  const Y = (v) => 118 - 74 * v;
+  line("time", [[X(0), Y(0)], [X(3.1), Y(0)]], "muted", 1.4);
+  const curve = [[X(0), Y(0)]];
+  for (let k = 0; k <= 200; k += 1) curve.push([X((long * k) / 200), Y(push((long * k) / 200))]);
+  curve.push([X(long), Y(0)], [X(3.1), Y(0)]);
+  line("push", curve, "path", 2.8);
+  word("w1", 24, 24, "the push", "start");
+  for (const t of [0, 1, 2, 3]) word(`t${t}`, X(t), 214, String(t));
+  word("w2", X(1.5), 232, "seconds");
+  /* the chain */
+  let area = 0;
+  for (let k = 0; k < 400; k += 1) area += (Math.abs(push(((k + 0.5) * long) / 400)) * long) / 400;
+  const scale = 150 / area;
+  const U = (x) => 342 + scale * x;
+  const V = (y) => 116 - scale * y;
+  const fine = chain(f, 480);
+  const end = fine[480];
+  line("chain", fine.map((q) => [U(q[0]), V(q[1])]), "path", 2.2);
+  for (let k = 0; k <= 480; k += 20) prims.push({ k: "dot", id: `j${k}`, x: U(fine[k][0]), y: V(fine[k][1]), state: "path", r: 2.6 });
+  line("sum", [[U(0), V(0)], [U(end[0]), V(end[1])]], "active", 4);
+  prims.push({ k: "dot", id: "begin", x: U(0), y: V(0), state: "muted", r: 5 });
+  prims.push({ k: "dot", id: "end", x: U(end[0]), y: V(end[1]), state: "active", r: 6 });
+  word("w3", 556, 24, "its small arrows, tip to tail", "end");
+  /* the size over the frequency */
+  const sizes = [];
+  for (let k = 0; k <= 160; k += 1) {
+    const q = chain(k / 40, 200)[200];
+    sizes.push(Math.hypot(q[0], q[1]));
+  }
+  const top = Math.max(...sizes);
+  const F = (q) => 40 + 125 * q;
+  const S = (v) => 372 - (100 * v) / top;
+  line("under", [[F(0), S(0)], ...sizes.map((v, k) => [F(k / 40), S(v)]), [F(4), S(0)]], "path", 2.4);
+  const size = Math.hypot(end[0], end[1]);
+  line("stem", [[F(f), S(0)], [F(f), S(size)]], "active", 4);
+  prims.push({ k: "dot", id: "here", x: F(f), y: S(size), state: "active", r: 6 });
+  for (const q of [0, 1, 2, 3, 4]) word(`f${q}`, F(q), 390, String(q));
+  word("w4", F(4), 264, "size of the transform, for each frequency", "end");
+  const turns = f * long;
+  let said;
+  if (kind === 1) {
+    if (f === 0) said = "The paper stands still. All arrows point the same way, and the sum is the area of the push.";
+    else if (Math.abs(turns - Math.round(turns)) < 0.004) said = "Whole turns fit into the push. The chain closes, and nothing is left.";
+    else if (turns < 0.3) said = "The push is short for this frequency. The chain is nearly straight.";
+    else said = "The chain bends, and its end comes back towards its beginning.";
+  } else if (kind === 2) {
+    said = Math.abs(f - 2) * long < 0.45 ? "The paper turns nearly as fast as the push swings. The chain runs away." : "The chain winds round in loops and does not get far.";
+  } else said = "The later arrows get shorter. The chain curls up, and it never quite closes.";
+  return {
+    prims,
+    caption: said,
+    panels: [
+      { label: "turns during the push", value: show(turns, 2) },
+      { label: "size of the transform", value: show(size, 3) },
+      { label: "share of the length of the chain", value: show(size / area, 2) },
+    ],
+  };
+}
+/* end of winder */
 
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
@@ -8174,6 +8259,16 @@ const FAMILIES = {
       slider("moment", "moment, per cent of a round", 0, 100, 1, 8),
     ],
     build: arrowchain,
+  },
+  winder: {
+    own: true,
+    title: "Turn a push back",
+    fields: [
+      slider("kind", "push: 1 even, 2 swings twice a second, 3 dies away", 1, 3, 1, 1),
+      slider("long", "length of the push, in seconds", 0.25, 3, 0.25, 1),
+      slider("f", "frequency, turns a second", 0, 4, 0.05, 0.3),
+    ],
+    build: winder,
   },
   columns: {
     title: "An area between two staircases",

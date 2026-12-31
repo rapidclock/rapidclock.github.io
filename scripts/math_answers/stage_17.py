@@ -352,3 +352,94 @@ def _(a):
         rest = [z - middle - sum(_coded(bottle, n) * cmath.exp(2j * math.pi * n * t / total) for n in range(-last, last + 1) if n) for t, z in way]
         worst.append(max(max(abs(z.real), abs(z.imag)) for z in rest))
     a("paper, the largest error", rounds_to(worst[0], "0.82") and rounds_to(worst[1], "1.09"), says="More arrows, and a larger error?")
+
+
+# ----- 17.4 the Fourier transform -----
+
+
+def _hat(g, f, start, stop, steps=20000):
+    """The transform of g at the frequency f, by midpoints."""
+    h = (stop - start) / steps
+    return h * sum(g(start + (k + 0.5) * h) * cmath.exp(-2j * math.pi * f * (start + (k + 0.5) * h)) for k in range(steps))
+
+
+def _sinc(x):
+    return 1.0 if abs(x) < 1e-12 else math.sin(math.pi * x) / (math.pi * x)
+
+
+def _swing(push, f, stop, more, steps=40000):
+    """y'' + (2 pi f)^2 y = push(t) from rest; gives (y, y') at the time stop + more, by turning arrows."""
+    w, h, z = 2 * math.pi * f, stop / steps, 0j
+    turn = cmath.exp(1j * w * h)
+    for k in range(steps):
+        z = z * turn + push((k + 0.5) * h) * h * cmath.exp(0.5j * w * h)
+    z *= cmath.exp(1j * w * more)
+    return z.imag / w, z.real
+
+
+@page(S + "the-fourier-transform/")
+def _(a):
+    pi = math.pi
+    near = lambda z, w, e=1e-6: abs(z - w) < e  # noqa: E731
+    one = lambda t: 1.0  # noqa: E731
+    a("step 1, the table", _all([(_sinc(0.25) / 4, "0.2251"), (_sinc(0.25) / 8, "0.1125"), (_sinc(0.25) / 16, "0.0563"), (_sinc(0.25), "0.900")]) and all(near(_hat(one, n / L, -0.5, 0.5) / L, _sinc(n / L) / L) for L in (4, 8) for n in (1, 3, 5)), says="The number L · c does not move.")
+    push = lambda t: 1.0 if t < 0.5 else 0.4  # noqa: E731
+    y, v = _swing(push, 0.7, 1.3, 0.9)
+    a("step 4, what a push leaves", close(math.hypot(v, 2 * pi * 0.7 * y), abs(_hat(push, 0.7, 0, 1.3)), rel=1e-3) and math.hypot(*_swing(one, 1, 1, 0.3)) < 1e-6 and close(math.hypot(_swing(one, 1, 0.5, 0)[1], 2 * pi * _swing(one, 1, 0.5, 0)[0]), 0.5 * _sinc(0.5), rel=1e-6), says="the swinging that it leaves behind in a swing of this frequency")
+    bell = lambda t: math.exp(-pi * t * t)  # noqa: E731
+    a("step 5, four transforms", all(near(_hat(lambda t: math.exp(-2 * t), f, 0, 12), 1 / (2 + 2j * pi * f), 1e-5) and near(_hat(lambda t: math.exp(-2 * abs(t)), f, -12, 12), 4 / (4 + 4 * pi * pi * f * f), 1e-5) and near(_hat(bell, f, -6, 6), bell(f), 1e-9) and near(_hat(one, f, -1.5, 1.5), 3 * _sinc(3 * f), 1e-6) for f in (0, 0.3, 1.1)), says="The bell is its own transform.")
+    a("step 6, the ends", _all([(1 / (pi * 10.5), "0.030"), ((1 / (pi * 10.5)) ** 2, "0.00092"), (pi * 10.5**2 / math.log(10), "150")]) and near(_hat(lambda t: 1 - abs(t), 1.3, -1, 1), _sinc(1.3) ** 2, 1e-6), says="Fast swings do not feel the push. They feel its edges.")
+    a("step 7, two free checks", close(_area(lambda f: 4 / (4 + 4 * pi * pi * f * f), -4000, 4000, 80000), 1, rel=1e-3) and close(_hat(bell, 0, -6, 6).real, 1), says="With t = 0 in one formula and f = 0 in the other you get two checks that cost nothing")
+    wave = lambda t: math.cos(4 * pi * t)  # noqa: E731
+    a("step 8, a wave that lasts", all(near(_hat(wave, 2, -T / 2, T / 2), T / 2, 1e-6) for T in (2, 4, 8)), says="the hump is ten times as high and ten times as narrow")
+    eps, t0 = 0.2, 0.37
+    braked = _area(lambda f: _sinc(f) * math.cos(2 * pi * f * t0) * math.exp(-pi * eps**2 * f * f), -20, 20, 20000)
+    a("proof, the brake is a mean", close(braked, _area(lambda u: math.exp(-pi * (u - t0) ** 2 / eps**2) / eps, -0.5, 0.5, 20000), rel=1e-6) and close(_area(lambda u: math.exp(-pi * (u - 0.5) ** 2 / 0.0004) / 0.02, -0.5, 0.5, 40000), 0.5, rel=1e-6), says="What has come out is a mean of g around the moment t")
+
+    dense = lambda f: 0.2 * _sinc(0.2 * f)  # noqa: E731
+    out = 2 * 0.187 * 0.009
+    a("example 1, the click", _all([(_sinc(0.108), "0.981"), (_sinc(0.2), "0.935"), (_sinc(0.32), "0.840"), (dense(0.54), "0.196"), (dense(1), "0.187"), (dense(1.6), "0.168"), (out, "0.0034"), (1 / 0.009, "111")]) and close(1 - 0.168 / 0.196, 1 / 7, rel=0.01) and close(out / 0.005, 2 / 3, rel=0.02) and 1000 < 2 / 0.009 / 0.2 < 1200, says="The filter has made the click a thousand times longer.")
+    ring = lambda t, tau=0.05, f0=40: math.exp(-t / tau) * math.cos(2 * pi * f0 * t)  # noqa: E731
+    a("example 2, (a) and (b)", all(near(_hat(ring, f, 0, 1, 40000), 0.5 / (20 + 2j * pi * (f - 40)) + 0.5 / (20 + 2j * pi * (f + 40)), 1e-6) for f in (38, 40, 45)) and 21900 < 2 * 2 * pi * 1760 < 22200, says="Height Aτ/2, width 1/(πτ).")
+    a("example 2, (c)", _all([(1 / (pi * 0.21), "1.5"), (1 / (pi * 16), "0.020"), (0.020 * 880, "18"), (1.5 / 0.020, "75")]), says="1.5 and 0.020 seconds. The first hump is 75 times as high. Wheel 2 stays in the workshop.")
+    a("example 2, (d) and (e)", _all([(1 / (pi * 0.3), "1.06"), (math.exp(-0.5 / 1.5), "0.72"), (0.5 / math.log(1 / 0.72), "1.5")]), says="A long tone that throbs four times a second.")
+    a("example 3, the readings", _all([(2 * 6.667 / 10 * 9, "12.0"), (2 * 6.667 / 20 * 9, "6.0"), (2 * 6.667 / 29 * 9, "4.1"), (2 * 6.667 / 31 * 120, "51.6"), (2 * 6.667 / 40 * 120, "40.0"), (12 / 18, "0.667"), (6 / 18, "0.333"), (4.1 / 18, "0.23"), (51.6 / 240, "0.215"), (40 / 240, "0.167"), (120 / 9, "13.3"), (2 * 6.667 / 24 * 120, "67")]) and close(30 / (2 * 6.667 / 24 * 9), 6, rel=0.01), says="The dimmer does nothing at 30 megahertz. The receiver does.")
+
+    a(1, close(2 / 0.5, 4) and rounds_to(4 / (2 * pi * 50), "0.0127") and close(0.5 * 0.5 * 16, 0.5 * 0.5 * 314.159**2 * 0.012732**2, rel=1e-3), says="(a) N s; the momentum. (b) 4 m/s and 12.7 mm. (c) It stands still. (d) 2. (e) A density is no amount.")
+    a(2, rounds_to(12 * _sinc(0.5), "7.64") and close(abs(_hat(lambda t: 3.0, 1 / 8, 0, 4)), 12 * _sinc(0.5), rel=1e-6) and all(abs(_hat(lambda t: 3.0, k / 4, 0, 4)) < 1e-6 for k in (1, 2, 3, 4)) and abs(_hat(lambda t: 6.0, 0.5, 0, 2)) < 1e-6 and abs(_hat(lambda t: 6.0, 0.25, 0, 2)) > 1, says="(a) 12. (b) 7.64. (c) ¼, ½, ¾, …; periods 4, 2, 4/3, 1, … s. (d) Only the angles. (e) Still 12; the first zero moves to ½.")
+    a(3, _all([(abs(1 / (3 + 3j)), "0.236"), (3 / (2 * pi), "0.477"), (math.sqrt(891) / (2 * pi), "4.75"), (math.sqrt(891), "29.8")]) and near(_hat(lambda t: math.exp(-3 * abs(t)), 0.4, -9, 9), 6 / (9 + 4 * pi * pi * 0.16), 1e-5) and close(math.degrees(cmath.phase(1 / (3 + 3j))), -45), says="(a) 1/(3 + 2πif); ⅓. (b) 0.236 at −45°. (c) 4.75. (d) 6/(9 + 4π²f²). (e) 1.")
+    s = 0.3
+    a(4, near(_hat(lambda t: math.exp(-t * t / (2 * s * s)), 0.6, -4, 4), s * math.sqrt(2 * pi) * math.exp(-(0.6**2) / (2 * (1 / (2 * pi * s)) ** 2)), 1e-8) and _all([(1 / (2 * pi * 0.1), "1.59"), (1 / (2 * pi * 0.001), "159"), (1 / math.sqrt(2 * pi), "0.399"), (1000 / (2 * pi * 25), "6.4")]), says="(a) $$s\\,e^{-\\pi s^2f^2}$$ with $$s = \\sigma\\sqrt{2\\pi}$$. (b) 1.59 Hz and 159 Hz. (c) 0.399. (d) Impossible; it needs about 6 ms.")
+    a(5, near(_hat(lambda t: math.exp(-t * t / 2), 1.3 / (2 * pi), -9, 9) / math.sqrt(2 * pi), math.exp(-(1.3**2) / 2), 1e-7) and rounds_to(5529 / (2 * pi), "880") and rounds_to(1.33 / (2 * pi), "0.21") and close(_area(lambda w: 2 / (1 + w * w), -4000, 4000, 200000) / (2 * pi), 1, rel=1e-3), says="(a) 2/(1 + 4π²f²); 2/(1 + ω²); √(2/π)/(1 + ω²). (b) C. (c) A and B; only A. (d) Yes, in radians. (e) Test one formula with a function that you know.")
+    left = lambda f, T: 4 * (0.4 / T**2) / 9.81 * math.sin(pi * f * T / 2) ** 2  # noqa: E731
+    belt = lambda T: (lambda t: -((2 * pi * 3.62) ** 2) * (0.4 / T**2) / 9.81 * (1 if t < T / 2 else -1))  # noqa: E731
+    rest = [math.hypot(y, v / (2 * pi * 3.62)) for y, v in (_swing(belt(T), 3.62, T, 0.1) for T in (0.55, 0.83))]
+    a(6, close(rest[1], left(3.62, 0.83), rel=1e-3) and rest[0] < 1e-3 and _all([(2 / 3.62, "0.55"), (4 / 3.62, "1.10"), (0.4 / 0.83**2, "0.58"), (0.4 / 0.55**2, "1.32"), (left(3.62, 0.83), "0.24"), (3.5 * 0.24, "0.8"), (3.19 * 0.55, "1.75"), (left(3.19, 0.55), "0.076"), (45 * 0.0763, "3.4"), (2 / 3.19, "0.63"), (2 * 1.322 / 9.81, "0.27"), (3.5 * 0.27, "0.9"), (math.sin(1.03 * pi) ** 2, "0.009")]), says="(a), (b) as shown. (c) 2/f, 4/f, …: 0.55 s, 1.10 s. (d) Nothing, against 0.8 cm. (e) Set 0.63 s. (f) No; leave 0.9 cm of room.")
+    blow = lambda x: abs(math.cos(pi * x) / (1 - 4 * x * x))  # noqa: E731
+    a(7, near(_hat(lambda t: math.cos(pi * t / 0.005), 160, -0.0025, 0.0025), 0.01 / pi * math.cos(0.8 * pi) / (1 - 4 * 0.64), 1e-9) and _all([(blow(0.2), "0.96"), (blow(0.8), "0.52"), (blow(3.5), "0.00"), (blow(10), "0.00"), (blow(0.012), "1.00"), (blow(0.048), "1.00"), (blow(0.21), "0.96"), (blow(0.6), "0.70"), (pi * 2 / 0.01, "628"), (pi * 2 / 0.0006 / 100, "105"), (5 / 0.3, "17"), (pi / 4, "0.79")]) and blow(1.5) < 1e-12, says="(b) Rubber 0.96, 0.52, 0, 0; steel 1.00, 1.00, 0.96, 0.70. (c) No, it is a zero of the blow. (d) 628 N and 10,500 N. (e) It dents, and it excites too much.")
+    a(8, _all([(0.65 / (0.036 / 4), "72"), (0.036 / 4, "0.0090"), (0.65 / (0.037 / 4), "70"), (0.65 / (0.035 / 4), "74"), (2 * 4000 * 0.65 / 100, "52")]) and near(_hat(one, 0.7, -0.5, 0.5), _sinc(0.7), 1e-7), says="(a) sin θ/λ. (b) sin θ = kλ/d. (c) 72 µm. (d) Slit and hair cancel beside the beam. (e) ±2 µm; twice as wide.")
+    tail = lambda g, f: _hat(lambda t: g(2 * pi * 100 * t) * math.exp(20 * t), f, -0.6, 0, 60000)  # noqa: E731
+    crest, zero, fade = 3000 / (2 * pi * (3000**2 - 100**2)), 100 / (2 * pi * (3000**2 - 100**2)), 200 / (2 * pi * 3000) ** 2
+    a(9, close(abs(tail(math.cos, 1000)), 1000 / (2 * pi * (1000**2 - 100**2)), rel=2e-2) and close(abs(tail(math.sin, 1000)), 100 / (2 * pi * (1000**2 - 100**2)), rel=6e-2) and _all([(crest * 1e5, "5.3"), (zero * 1e6, "1.8"), (fade * 1e7, "5.6")]) and close(crest / zero, 30) and 90 < crest / fade < 100, says="(a) f/(2π(f² − f₀²)). (b) f₀/(2π(f² − f₀²)). (c) 30 to 1. (d) About a hundredth of the click. (e) Fade over a few milliseconds, but not at the beginning of a drum beat.")
+    a(10, _all([(80 / 3.6, "22.2"), (80 / 3.6 / 0.125, "178"), (12.5 / 10, "1.25"), (12.5 / 7.5, "1.67"), (12.5 * 0.75 - 2.5, "6.9"), (12.5 / 2 - 2.5, "3.75"), (0.06 * 178, "11"), (1 / 0.2, "5")]), says="(a) $$\\hat p(f)\\sum e^{-2\\pi i f kD}$$; at 1/D, 2/D, …. (b) 178 Hz. (c) 1.25 and 1.67. (d) 6.9 cm and 3.75 cm. (e) No. (f) Yes, 5 against 11 Hz.")
+    rule = lambda g, h, n=80: h * sum(g(k * h) for k in range(-n, n + 1))  # noqa: E731
+    two = lambda t: math.exp(-abs(t))  # noqa: E731
+    a(11, _all([(rule(bell, 1) - 1, "0.086"), ((rule(bell, 0.5) - 1) * 1e6, "7"), (rule(two, 0.5), "2.0415"), (0.25 / 6, "0.042"), (pi / math.tanh(pi), "3.153"), (2 * math.exp(-9 * pi) * 1e12, "1.05")]) and close(rule(bell, 0.5) - 1, 2 * math.exp(-4 * pi), rel=1e-5) and close(rule(two, 2 * pi, 20), 2 * pi / math.tanh(pi)) and abs(0.5 * (1 + 2 * (0.455938 + 0.043214 + 0.000851 + 0.000003)) - 1.000006) < 1e-9, says="(a) as shown. (b) The transform at all multiples of 1/h except 0. (c) 0.086, 7 · 10⁻⁶, 10⁻¹². (d) 0.042; the corner. (e) Σ1/(1 + n²) = π coth π.")
+    a(12, near(4 * pi / (4 * pi**2 + 4 * pi**2 * 0.49), 1 / (pi * 1.49), 1e-12) and close(_area(lambda x: math.cos(2 * pi * 0.4 * x) / (pi * (1 + x * x)), -2000.0, 2000.0, 400000), math.exp(-0.8 * pi), rel=2e-3) and close(math.exp(-2 * pi * 0.4 / 7) ** 7, math.exp(-0.8 * pi)) and close(math.exp(-2 * pi**2 * 0.09 * (0.5 / 4) ** 2) ** 4, math.exp(-2 * pi**2 * (0.09 / 4) * 0.25)), says="(b) $$\\hat p\\,\\hat q$$ and $$\\hat p(f/n)$$. (c) $$e^{-2\\pi\\lvert f\\rvert}$$ again. (d) The same as that of one flash. (e) Spread σ/√n; the transform of the lamp has a corner at 0.")
+    a(13, close(_area(lambda f: 1 / (1 + 4 * pi * pi * f * f), -500, 500, 200000), 0.5, rel=1e-3) and near(-_hat(math.exp, 0.3, -20, 0), 1 / (0.6j * pi - 1), 1e-5) and rounds_to(2 / (4 * pi**2 * 50), "0.001") and close(100 * 1e-5, 0.001) and rounds_to(math.exp(20) / 1e6, "485"), says="(a) ½, the middle of the jump. (b) The transform of $$e^{-t}$$; y = $$e^t$$. (c) As shown. (d) To the right of all poles. (e) At most 0.002. (f) The errors grow like $$e^{ct}$$.")
+
+    tent = lambda x: 1 - abs(x - 1)  # noqa: E731
+    net = lambda k: -((1 - cmath.exp(-1j * k)) ** 2) / k**2  # noqa: E731
+    piece = lambda k, p, q: (cmath.exp(-1j * k * p) - cmath.exp(-1j * k * q)) / (1j * k)  # noqa: E731
+    a("paper, the tent", all(near(_hat(tent, k / (2 * pi), 0, 2), net(k), 1e-6) for k in (1, pi, 3 * pi)) and _all([(net(pi).real, "-0.405"), (net(3 * pi).real, "-0.045")]) and abs(net(2 * pi)) < 1e-12, says="The size falls like 1/k², and this is the main result of the paper in the simplest case")
+    a("paper, two factors", near(1j / pi * (piece(pi, 0, 1) - piece(pi, 1, 2)), 4 / pi**2) and rounds_to(2 * pi * math.sqrt(2 * pi), "15.7") and close(_area(lambda k: 4 * math.sin(k / 2) ** 2 / (k * k), 1e-9, 4000.0, 400000) * 2, 2 * pi, rel=1e-3), says="It must be 1/(2π) for each input, as in table B of Problem 5.")
+    n = 60
+    corners = [(j + 0.5) / n for j in range(n)]
+    felt = {}
+    for k in (1, 2, 3):
+        e = [math.cos(2 * pi * k * x) for x in corners]
+        up = [sum(v * max(0.0, x - b) for v, x in zip(e, corners)) for b in corners]
+        down = [sum(v * max(0.0, b - x) for v, x in zip(e, corners)) for b in corners]
+        felt[k] = sum(u * u for u in up) + sum(u * u for u in down)
+    a("paper, sixteen times more slowly", close(felt[1] / felt[2], 16, rel=0.02) and close(felt[1] / felt[3], 81, rel=0.04), says="A wave that is twice as fast is learned sixteen times more slowly.")
+    a("paper, the repeated runs", close(14800 / 250, 60, rel=0.02) and rounds_to(2 * pi * 5, "31"), says="From 5 to 50 it is about 60, and by our law it would be 10,000.")

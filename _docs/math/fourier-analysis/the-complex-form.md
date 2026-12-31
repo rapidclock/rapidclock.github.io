@@ -9,7 +9,7 @@ prereqs:
   - /math/complex-numbers/trigonometry-from-exponentials/
   - /math/complex-numbers/rotating-arrows/
 next:
-  - /math/fourier-analysis/
+  - /math/fourier-analysis/the-fourier-transform/
 ---
 
 ## The problem

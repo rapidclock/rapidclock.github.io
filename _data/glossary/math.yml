@@ -604,6 +604,10 @@
   auto: false
   home: /math/functions/polynomial-functions/
   definition: "The highest power of x in a polynomial."
+- term: "delta function"
+  also: ["Dirac delta"]
+  home: /math/fourier-analysis/the-fourier-transform/
+  definition: "A short way of writing a push with the area 1 that is so short that its length does not matter. Its Fourier transform is 1 at every frequency."
 - term: "denominator"
   also: ["denominators"]
   home: /math/algebra-refresher/fractions-ratios-percentages/
@@ -926,6 +930,9 @@
 - term: "Fourier series"
   home: /math/fourier-analysis/building-a-function-from-waves/
   definition: "A sum of a constant and of sines and cosines whose periods all fit a whole number of times into one period. Every reasonable function that repeats can be written like this."
+- term: "Fourier transform"
+  home: /math/fourier-analysis/the-fourier-transform/
+  definition: "The integral of a function times an arrow that turns back with the frequency f. It says how much wave per hertz is in something that happens once, and from it the function can be put together again."
 - term: "free index"
   also: ["free indices"]
   home: /math/linear-algebra/reading-matrix-formulas/
@@ -1870,6 +1877,10 @@
 - term: "Poisson's equation"
   home: /math/vector-calculus/conservation-laws/
   definition: "The state of rest of a stock that flows downhill while something is made: D ∇²u = −s. Without anything being made it is Laplace's equation."
+- term: "Poisson's sum"
+  also: ["Poisson summation formula"]
+  home: /math/fourier-analysis/the-fourier-transform/
+  definition: "The sum of a function at equally spaced places equals the sum of its Fourier transform at equally spaced frequencies, up to one factor. It says how good the simplest rule for an area is."
 - term: "polar coordinates"
   home: /math/trigonometry/polar-coordinates-and-parametric-curves/
   definition: "A place given by its distance from a centre and its direction."
@@ -2287,6 +2298,10 @@
   also: ["Simpson rule", "Simpson sum"]
   home: /math/integral-calculus/numerical-integration/
   definition: "A rule for an area from equally spaced readings, with one parabola over each pair of strips. The readings get the weights 1, 4, 2, 4, …, 4, 1, times a third of the step. For smooth curves twice the strips make the miss about 16 times smaller."
+- term: "sinc"
+  auto: false
+  home: /math/fourier-analysis/the-fourier-transform/
+  definition: "The function sin(πx)/(πx), with the value 1 at 0. It is the Fourier transform of a block of the width 1."
 - term: "sine"
   also: ["sines"]
   home: /math/trigonometry/right-triangles/
@@ -2346,6 +2361,10 @@
   auto: false
   home: /math/linear-algebra/vectors-in-any-number-of-dimensions/
   definition: "Everything that can be made from a set of vectors with all possible amounts. It is a line, a plane or a larger flat space, and it always contains 0."
+- term: "spectral line"
+  also: ["spectral lines"]
+  home: /math/fourier-analysis/the-fourier-transform/
+  definition: "What a wave that never ends leaves in its Fourier transform: a hump without width, with a finite area. The area is an amount, while the rest of the transform is a density."
 - term: "spectral norm"
   home: /math/linear-algebra/reading-matrix-formulas/
   definition: "The largest factor by which a matrix stretches any arrow. It equals the largest singular value."
