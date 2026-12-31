@@ -9,6 +9,19 @@ failures. Languages whose toolchain is missing are skipped with a note.
     python3 scripts/check_examples.py                 # every page
     python3 scripts/check_examples.py _docs/data-structures/trees/heaps.md
 
+As many programs run at once as the machine has processors (--jobs changes
+that). CI also splits the pages over several machines, and then makes sure that
+together they ran every program of every page exactly once:
+
+    python3 scripts/check_examples.py --part 1/4 --report reports/1.json
+    python3 scripts/check_examples.py --join reports
+
+scripts/example_seconds.json says how long the slow pages take, so that every
+machine gets its share. A page that is missing there, or has changed, is still
+run; only the split gets less even. To measure again, on all pages:
+
+    python3 scripts/check_examples.py --save-seconds
+
 A Python block whose first line is one of these continues another program of its
 page, as the solutions of the exercises do. It runs below that program, which
 loses its own `if __name__ == "__main__":` part:
@@ -41,13 +54,19 @@ module. Both need network access the first time.
 
 from __future__ import annotations
 
+import argparse
 import importlib.util
+import json
 import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,6 +78,9 @@ MAIN = {
 }
 TOOLS = {"python": "python3", "rust": "rustc", "go": "go"}
 CARGO_TARGET = Path(tempfile.gettempdir()) / "check-examples-target"
+SECONDS = ROOT / "scripts" / "example_seconds.json"
+SLOW = 3  # seconds; faster pages are not worth a line in that file
+STUCK = 240  # seconds; the slowest program needs about 110 when the machine is busy
 
 
 BELOW = re.compile(r'# Goes below the program (?:above|from "(.+)")\.\n')
@@ -136,7 +158,7 @@ def run(lang: str, code: str, workdir: Path, needs: list[str], folders: list[str
         src = workdir / "main.py"
         src.write_text(code)
         command = [sys.executable, "-I", "-c", WITH_FOLDERS, *folders, str(src)] if folders else [sys.executable, "-I", str(src)]
-        return subprocess.run(command, capture_output=True, text=True, timeout=120)
+        return subprocess.run(command, capture_output=True, text=True, timeout=STUCK)
     if lang == "rust" and needs:
         (workdir / "src").mkdir()
         (workdir / "src" / "main.rs").write_text(code)
@@ -167,57 +189,185 @@ def run(lang: str, code: str, workdir: Path, needs: list[str], folders: list[str
     return subprocess.run(["go", "run", str(src)], capture_output=True, text=True, timeout=180, cwd=workdir)
 
 
+@dataclass
+class Program:
+    """One complete program of a page, and what came of it."""
+
+    page: str
+    block: int  # which code block of the page
+    lang: str
+    code: str
+    text: str  # the whole page
+    needs: dict[str, list[str]]
+    status: str = ""  # ok, failed, no tool, no package
+    says: str = ""
+    seconds: float = 0.0
+
+    @property
+    def builds_crates(self) -> bool:
+        return self.lang == "rust" and bool(self.needs.get("rust"))
+
+
+def programs_of(page: Path) -> list[Program]:
+    text = page.read_text()
+    rel = str(page.relative_to(ROOT) if page.is_absolute() else page)
+    needs = requirements(text)
+    return [
+        Program(rel, i, m.group(1), m.group(2), text, needs)
+        for i, m in enumerate(FENCE.finditer(text))
+        if MAIN[m.group(1)].search(m.group(2)) or (m.group(1) == "python" and m.group(2).startswith(TRY))
+    ]
+
+
+def check(p: Program) -> None:
+    """Run one program and note the result on it."""
+    tool = "cargo" if p.builds_crates else TOOLS[p.lang]
+    missing = [m for m in p.needs.get("python", []) if importlib.util.find_spec(m) is None] if p.lang == "python" else []
+    if not shutil.which(tool):
+        p.status, p.says = "no tool", f"{tool} not found"
+        return
+    if missing:
+        p.status, p.says = "no package", f"not installed: {', '.join(missing)}"
+        return
+    started = time.monotonic()
+    try:
+        code = p.code
+        if p.lang == "python":
+            block = list(FENCE.finditer(p.text))[p.block]
+            code = with_pieces_before(p.text, block) if code.startswith(TRY) else with_program_above(p.text, code)
+        with tempfile.TemporaryDirectory() as tmp:
+            result = run(p.lang, code, Path(tmp), p.needs.get(p.lang, []) if p.lang != "python" else [], lab_folders(p.text))
+        p.status = "failed" if result.returncode else "ok"
+        p.says = (result.stderr or result.stdout)[-2000:] if result.returncode else result.stdout.rstrip()
+    except ValueError as wrong:
+        p.status, p.says = "failed", str(wrong)
+    except subprocess.TimeoutExpired as slow:  # say which program, and check the rest
+        p.status, p.says = "failed", f"did not end within {slow.timeout:.0f} seconds"
+    p.seconds = time.monotonic() - started
+
+
+def expected_seconds(programs: list[Program]) -> dict[str, float]:
+    """How long each page should take: as measured before, or half a second for each program."""
+    known = json.loads(SECONDS.read_text()) if SECONDS.exists() else {}
+    return {page: known.get(page, n / 2) for page, n in Counter(p.page for p in programs).items()}
+
+
+def part_of(programs: list[Program], part: int, parts: int) -> list[Program]:
+    """The programs that machine number `part` runs. Every page goes to exactly one machine.
+
+    Pages whose Rust programs build crates all go to the first one, which is
+    the only one that has to keep the built crates. After that, the slowest
+    page left always goes to the machine with the least to do.
+    """
+    seconds = expected_seconds(programs)
+    crates = {p.page for p in programs if p.builds_crates}
+    load = [0.0] * parts
+    machine = {}
+    for page in sorted(seconds, key=lambda page: (page not in crates, -seconds[page], page)):
+        machine[page] = 0 if page in crates else load.index(min(load))
+        load[machine[page]] += seconds[page]
+    return [p for p in programs if machine[p.page] == part - 1]
+
+
+def run_all(programs: list[Program], jobs: int, show: bool) -> None:
+    """Run the programs, `jobs` at a time and the slowest pages first. Print them in the order of the pages."""
+    seconds = expected_seconds(programs)
+    # Cargo lets only one build at a time into the shared target folder. So the
+    # programs that build crates wait for each other in one lane, not in all of them.
+    crates = [p for p in programs if p.builds_crates]
+    alone = sorted((p for p in programs if not p.builds_crates), key=lambda p: -seconds[p.page])
+    lanes = ([crates] if crates else []) + [[p] for p in alone]
+    jobs = max(1, min(jobs, len(lanes)))
+    # A maths library starts one thread for each processor. With several
+    # programs at once these would get in each other's way.
+    for name in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+        os.environ.setdefault(name, str(max(1, (os.cpu_count() or 1) // jobs)))
+    printed = 0
+    with ThreadPoolExecutor(jobs) as pool:
+        for lane in as_completed([pool.submit(lambda lane: [check(p) for p in lane], lane) for lane in lanes]):
+            lane.result()  # an error in this script itself must stop the run, not leave a program out
+            while printed < len(programs) and programs[printed].status:
+                tell(programs[printed], show)
+                printed += 1
+
+
+def tell(p: Program, show: bool) -> None:
+    if p.status == "ok":
+        print(f"ok   {p.page} [{p.lang}]", flush=True)
+        if show:
+            print(p.says, flush=True)
+    elif p.status == "failed":
+        print(f"FAIL {p.page} [{p.lang} block {p.block}]\n{p.says}", flush=True)
+    else:
+        print(f"skip {p.page} [{p.lang}]: {p.says}", flush=True)
+
+
+def save_seconds(programs: list[dict]) -> None:
+    pages = Counter()
+    for p in programs:
+        pages[p["page"]] += p["seconds"]
+    slow = {page: round(s) for page, s in sorted(pages.items()) if s >= SLOW}
+    SECONDS.write_text(json.dumps(slow, indent=0) + "\n")
+    print(f"wrote {SECONDS.relative_to(ROOT)} ({len(slow)} pages)")
+
+
+def join(folder: Path, programs: list[Program], save: bool) -> int:
+    """Check the reports of all machines: every program ran on exactly one of them, and passed."""
+    reports = {path.stem: json.loads(path.read_text()) for path in sorted(folder.rglob("*.json"))}
+    ran = [p for report in reports.values() for p in report]
+    times = Counter((p["page"], p["block"], p["lang"]) for p in ran)
+    wanted = {(p.page, p.block, p.lang) for p in programs}
+    errors = [f"never ran: {page} [{lang} block {block}]" for page, block, lang in sorted(wanted - times.keys())]
+    errors += [f"not on any page: {page} [{lang} block {block}]" for page, block, lang in sorted(times.keys() - wanted)]
+    errors += [f"ran {n} times: {page} [{lang} block {block}]" for (page, block, lang), n in sorted(times.items()) if n > 1]
+    for p in ran:
+        where = f"{p['page']} [{p['lang']} block {p['block']}]"
+        if p["status"] == "no package":
+            print(f"skip {where}: {p['says']}")
+        elif p["status"] != "ok":
+            errors.append(f"{p['status']}: {where}")
+    for name, report in reports.items():
+        print(f"machine {name}: {len(report)} programs, {sum(p['seconds'] for p in report):.0f} seconds of work")
+    print("slowest: " + ", ".join(f"{p['page']} {p['seconds']:.0f} s" for p in sorted(ran, key=lambda p: -p["seconds"])[:5]))
+    for error in errors:
+        print("error:", error)
+    print(f"\n{len(wanted)} programs on the pages, {len(ran)} in the reports, {len(errors)} errors")
+    if save:
+        save_seconds(ran)
+    return 1 if errors else 0
+
+
 def main() -> int:
-    args = sys.argv[1:]
-    show = "--show" in args  # print each program's output, to compare languages
-    targets = [Path(p) for p in args if p != "--show"] or sorted((ROOT / "_docs").rglob("*.md"))
-    available = {lang: shutil.which(tool) is not None for lang, tool in TOOLS.items()}
-    for lang, ok in available.items():
-        if not ok:
-            print(f"note: {TOOLS[lang]} not found, skipping {lang} examples")
-    failures = 0
-    checked = 0
-    for page in targets:
-        text = page.read_text()
-        needs = requirements(text)
-        rel = page.relative_to(ROOT) if page.is_absolute() else page
-        missing_py = [m for m in needs.get("python", []) if importlib.util.find_spec(m) is None]
-        for i, m in enumerate(FENCE.finditer(text)):
-            lang, code = m.group(1), m.group(2)
-            first_try = lang == "python" and code.startswith(TRY)
-            if not (MAIN[lang].search(code) or first_try) or not available[lang]:
-                continue
-            if lang == "python" and missing_py:
-                print(f"skip {rel} [python]: not installed: {', '.join(missing_py)}")
-                continue
-            if lang == "rust" and needs.get("rust") and not shutil.which("cargo"):
-                print(f"skip {rel} [rust]: cargo not found")
-                continue
-            checked += 1
-            if lang == "python":
-                try:
-                    code = with_pieces_before(text, m) if first_try else with_program_above(text, code)
-                except ValueError as wrong:
-                    failures += 1
-                    print(f"FAIL {rel} [{lang} block {i}]\n{wrong}")
-                    continue
-            with tempfile.TemporaryDirectory() as tmp:
-                try:
-                    result = run(lang, code, Path(tmp), needs.get(lang, []) if lang != "python" else [], lab_folders(text))
-                except subprocess.TimeoutExpired as slow:  # say which program, and check the rest
-                    failures += 1
-                    print(f"FAIL {rel} [{lang} block {i}]\ndid not end within {slow.timeout:.0f} seconds")
-                    continue
-            if result.returncode != 0:
-                failures += 1
-                print(f"FAIL {rel} [{lang} block {i}]")
-                print((result.stderr or result.stdout)[-2000:])
-            else:
-                print(f"ok   {rel} [{lang}]")
-                if show:
-                    print(result.stdout.rstrip())
-    print(f"\n{checked} programs checked, {failures} failed")
-    return 1 if failures else 0
+    ask = argparse.ArgumentParser(description="Compile and run the programs of the pages.")
+    ask.add_argument("pages", nargs="*", type=Path, help="only these pages")
+    ask.add_argument("--show", action="store_true", help="print each program's output, to compare languages")
+    ask.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="how many programs run at once")
+    ask.add_argument("--part", metavar="K/N", help="run only the share of machine K of N")
+    ask.add_argument("--report", type=Path, help="write the results to this file, for --join")
+    ask.add_argument("--join", type=Path, metavar="FOLDER", help="run nothing, check the reports in this folder")
+    ask.add_argument("--save-seconds", action="store_true", help=f"write {SECONDS.name} from this run")
+    args = ask.parse_args()
+
+    programs = [p for page in args.pages or sorted((ROOT / "_docs").rglob("*.md")) for p in programs_of(page)]
+    if args.join:
+        return join(args.join, programs, args.save_seconds)
+    if args.part:
+        part, parts = map(int, args.part.split("/"))
+        if not 1 <= part <= parts:
+            ask.error("--part needs K/N with K from 1 to N")
+        programs = part_of(programs, part, parts)
+    run_all(programs, args.jobs, args.show)
+
+    results = [{"page": p.page, "block": p.block, "lang": p.lang, "status": p.status, "seconds": round(p.seconds, 2),
+                "says": "" if p.status == "ok" else p.says} for p in programs]
+    if args.report:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(json.dumps(results, indent=1) + "\n")
+    if args.save_seconds:
+        save_seconds(results)
+    count = Counter(p.status for p in programs)
+    print(f"\n{count['ok'] + count['failed']} programs checked, {count['failed']} failed")
+    return 1 if count["failed"] else 0
 
 
 if __name__ == "__main__":

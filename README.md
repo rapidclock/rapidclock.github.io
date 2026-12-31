@@ -52,17 +52,21 @@ Then open <http://127.0.0.1:4000>. If Bundler tries to write under
 
 ```bash
 python3 scripts/validate_content.py --strict   # page structure, navigation, internal links
-python3 scripts/check_examples.py              # compile and run every code example
-python3 scripts/check_harbor.py                # Cybersecurity evidence and lab queries (PyYAML)
+python3 scripts/check_examples.py              # compile and run every code example, several at once
+python3 scripts/check_rest.py                  # recorded data, tool pages, files made for visuals
 node scripts/check_security_visuals.mjs         # firewall decisions and alert scoring
 npx markdownlint-cli2 "**/*.md" "#vendor"      # Markdown style
 node scripts/smoke_visuals.js                  # click through every visual (needs Playwright and a running site)
 ```
 
-GitHub Actions runs these on every push (`.github/workflows/ci.yml`), plus a
-link check over the built site, and deploys `main` to GitHub Pages
-(`.github/workflows/deploy-pages.yml`; in the repository settings, Pages
-source must be "GitHub Actions").
+GitHub Actions runs these on every commit of a pull request and on `master`
+(`.github/workflows/ci.yml`), plus a link check over the built site. A branch
+is checked once it has a pull request; a draft is enough. A newer commit stops
+the run of the older one. The Python packages stand in
+[scripts/requirements.txt](scripts/requirements.txt).
+
+`master` is also deployed to GitHub Pages (`.github/workflows/deploy-pages.yml`;
+in the repository settings, Pages source must be "GitHub Actions").
 
 ## Adding content
 

@@ -422,7 +422,7 @@ A program on a page must end by itself on a slow disk too. One that copies "unti
 nothing is left" while other threads add rows ended at once here and never on GitHub's
 machines. Give such a loop an end that doesn't depend on speed, and keep demos from
 waiting for the disk after every row (`PRAGMA synchronous = NORMAL` in SQLite, or one
-transaction). `scripts/check_examples.py` stops a program after 120 seconds and names it.
+transaction). `scripts/check_examples.py` stops a program after 240 seconds and names it.
 
 #### Pages that name no topic
 
@@ -1137,7 +1137,27 @@ python3 scripts/check_ds_cases.py                 # if you changed lampshop.py o
 ```
 
 CI runs all of these (except the visual smoke test), plus a link check over the
-built site.
+built site. It does so for every commit of a pull request, so open a draft
+early.
+
+### How CI stays fast
+
+- The programs are split over four machines, and each one runs as many at once
+  as it has processors. The job `examples` then fails unless every program of
+  every page ran exactly once.
+- `scripts/example_seconds.json` lists how long the slow pages take, which makes
+  the split even. A page that is missing there is run all the same. After adding
+  several slow pages, download the `programs-*` reports of a run into one folder
+  and write the list again:
+  `python3 scripts/check_examples.py --join <folder> --save-seconds`
+- Other programs run at the same time as yours. So a program must not depend on
+  having the whole machine, a fixed port or a fixed file in `/tmp`.
+- `scripts/check_rest.py` runs the smaller Python checks side by side. A new
+  `scripts/check_*.py` or `scripts/export_*.py` is run without a change of the
+  workflow. It must not write anything when it only checks. Packages that it
+  needs go into `scripts/requirements.txt`.
+- `_plugins/draw_once.rb` keeps the site build from drawing the menu again for
+  every page.
 
 ## Checklist for a new page
 

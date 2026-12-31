@@ -17,8 +17,8 @@
   </div>
   {% if has_children %}
     <ul class="nav-children"{% unless is_open %} hidden{% endunless %}>
-      {% assign next_depth = include.depth | plus: 1 %}
       {% for child in include.item.children %}
+        {% assign next_depth = include.depth | plus: 1 %}
         {% include nav-node.html item=child current_url=include.current_url depth=next_depth %}
       {% endfor %}
     </ul>
