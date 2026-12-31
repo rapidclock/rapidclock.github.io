@@ -1616,6 +1616,8 @@
       url: /math/vector-calculus/line-integrals/
     - title: "Divergence, Curl and the Laplacian"
       url: /math/vector-calculus/divergence-curl-and-the-laplacian/
+    - title: Surface Integrals and Flux
+      url: /math/vector-calculus/surface-integrals-and-flux/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

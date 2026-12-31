@@ -9,7 +9,7 @@ prereqs:
   - /math/multivariable-calculus/jacobians-hessians-and-second-order-approximation/
   - /math/linear-algebra/determinants/
 next:
-  - /math/vector-calculus/
+  - /math/vector-calculus/surface-integrals-and-flux/
 ---
 
 ## The problem

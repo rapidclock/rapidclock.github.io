@@ -4667,7 +4667,7 @@ function flotilla(p) {
   rod("s1", 274, stick, 56, "compare", 4.4);
   prims.push({ k: "dot", id: "s2", x: 490 + 56 * Math.cos(stick), y: 274 - 56 * Math.sin(stick), r: 5, state: "compare" });
   text("ts", 490, 346, "thin stick");
-  text("tp", 204, 404, "the patch, now and at the start");
+  text("tp", 204, 397, "the patch, now and at the start");
   const area = M[0][0] * M[1][1] - M[0][1] * M[1][0];
   const degrees = (a) => `${show((a * 180) / Math.PI, 0)}°`;
   const parts = [];
@@ -4688,6 +4688,109 @@ function flotilla(p) {
   };
 }
 /* end of flotilla */
+
+/* A net between two fixed ends in an even stream, a growing stream or the field of a spring: what goes through the opening and through the net. */
+function netting(p) {
+  const which = Math.round(num(p.field, 1, 1, 3));
+  const bulge = num(p.bulge, 1.2, -2, 2.4);
+  const tilt = (num(p.tilt, 0, -60, 60) * Math.PI) / 180;
+  const spring = [1.55, 0];
+  const field = (x, y) => {
+    if (which === 1) return [1, 0];
+    if (which === 2) return [1 + 0.4 * x, 0];
+    const u = x - spring[0];
+    const v = y - spring[1];
+    const q = u * u + v * v;
+    return [u / q, v / q];
+  };
+  const turn = (x, y) => [x * Math.cos(tilt) - y * Math.sin(tilt), x * Math.sin(tilt) + y * Math.cos(tilt)];
+  const net = (b, n) => {
+    const pts = [];
+    for (let k = 0; k <= n; k += 1) {
+      const t = Math.PI * (k / n - 0.5);
+      pts.push(turn(b * Math.cos(t), Math.sin(t)));
+    }
+    return pts;
+  };
+  const flow = (pts) => {
+    let sum = 0;
+    for (let k = 1; k < pts.length; k += 1) {
+      const [a, b] = pts[k - 1];
+      const [c, d] = pts[k];
+      if (which === 3) {
+        // for the spring the flow through a piece is the angle that it fills
+        const [ux, uy, vx, vy] = [a - spring[0], b - spring[1], c - spring[0], d - spring[1]];
+        sum += Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+      } else {
+        const [f, g] = field((a + c) / 2, (b + d) / 2);
+        sum += f * (d - b) - g * (c - a);
+      }
+    }
+    return sum;
+  };
+  const X = (x) => 190 + 74 * x;
+  const Y = (y) => 194 - 74 * y;
+  const prims = [];
+  const line = (id, points, tone, width, dashed) => prims.push({ k: "path", id, points, state: tone, width, dashed: Boolean(dashed) });
+  const text = (id, x, y, said, anchor, tone) => prims.push({ k: "text", id, x, y, text: said, state: tone || "muted", size: 13, anchor: anchor || "middle" });
+  const arrow = (id, x, y, dx, dy, tone, width) => {
+    const long = Math.hypot(dx, dy);
+    if (long < 2.5) return;
+    const head = Math.min(7, 0.6 * long);
+    const a = Math.atan2(dy, dx);
+    line(id, [[x, y], [x + dx, y + dy]], tone, width);
+    line(`${id}h`, [-1, 0, 1].map((s) => (s ? [x + dx - head * Math.cos(a + s * 0.45), y + dy - head * Math.sin(a + s * 0.45)] : [x + dx, y + dy])), tone, width);
+  };
+  for (let i = 0; i < 10; i += 1) {
+    for (let j = 0; j < 7; j += 1) {
+      const x = -2.3 + 0.78 * i;
+      const y = -2.34 + 0.78 * j;
+      const [f, g] = field(x, y);
+      const size = Math.hypot(f, g);
+      const fit = Math.min(1, 1.5 / size) * 24;
+      if (which !== 3 || Math.hypot(x - spring[0], y - spring[1]) > 0.35) arrow(`f${i}_${j}`, X(x), Y(y), f * fit, -g * fit, "path", 1.6);
+    }
+  }
+  const mouth = net(0, 60);
+  const cloth = net(bulge, 120);
+  line("mouth", [mouth[0], mouth[60]].map(([a, b]) => [X(a), Y(b)]), "muted", 3, true);
+  line("cloth", cloth.map(([a, b]) => [X(a), Y(b)]), "active", 4);
+  const n = 12;
+  const some = net(bulge, n);
+  for (let k = 0; k < n; k += 1) {
+    const t = Math.PI * ((k + 0.5) / n - 0.5);
+    const [x, y] = turn(bulge * Math.cos(t), Math.sin(t));
+    const dx = some[k + 1][0] - some[k][0];
+    const dy = some[k + 1][1] - some[k][1];
+    const long = Math.hypot(dx, dy) || 1;
+    const [f, g] = field(x, y);
+    const through = Math.max(-1.7, Math.min(1.7, (f * dy - g * dx) / long)) * 34;
+    arrow(`n${k}`, X(x), Y(y), (through * dy) / long, (through * dx) / long, through > 0 ? "done" : "warn", 2.8);
+  }
+  if (which === 3) prims.push({ k: "dot", id: "s", x: X(spring[0]), y: Y(spring[1]), r: 7, state: "compare" });
+  for (const k of [0, 60]) prims.push({ k: "dot", id: `e${k}`, x: X(mouth[k][0]), y: Y(mouth[k][1]), r: 6, state: "muted" });
+  text("t1", 290, 396, "dashed: the straight opening. Thick: the net between the same two ends");
+  const first = flow(mouth);
+  const second = flow(cloth);
+  const made = second - first;
+  const same = Math.abs(made) < 0.005;
+  const said = [
+    "An even stream. Nothing is made anywhere, and the net gets what the opening gets.",
+    "The stream grows on its way to the right, so the space between makes something of its own.",
+    same ? "The spring is not between the opening and the net. Both get the same." : "The spring is between the opening and the net. The difference is the whole view, 2π.",
+  ][which - 1];
+  const clean = (v) => show(Math.abs(v) < 0.005 ? 0 : v, 2);
+  return {
+    prims,
+    caption: said,
+    panels: [
+      { label: "through the opening", value: clean(first) },
+      { label: "through the net", value: clean(second) },
+      { label: "difference", value: clean(made) },
+    ],
+  };
+}
+/* end of netting */
 
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
@@ -7528,6 +7631,16 @@ const FAMILIES = {
       slider("t", "time", 0, 1, 0.05, 0.6),
     ],
     build: flotilla,
+  },
+  netting: {
+    own: true,
+    title: "A net in a stream",
+    fields: [
+      slider("field", "field: 1 even, 2 growing, 3 a spring", 1, 3, 1, 1),
+      slider("bulge", "bulge of the net", -2, 2.4, 0.1, 1.2),
+      slider("tilt", "tilt in degrees", -60, 60, 5, 0),
+    ],
+    build: netting,
   },
   columns: {
     title: "An area between two staircases",

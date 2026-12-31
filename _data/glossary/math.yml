@@ -78,6 +78,10 @@
   also: ["arctan"]
   home: /math/trigonometry/inverse-trigonometric-functions/
   definition: "The angle between −90° and 90° whose tangent is the given number."
+- term: "area arrow"
+  also: ["vector area"]
+  home: /math/vector-calculus/surface-integrals-and-flux/
+  definition: "An arrow that stands at a right angle to a flat piece of surface and is as long as the piece is large. For a parallelogram it is the cross product of two sides."
 - term: "argument (of a complex number)"
   also: ["argument"]
   auto: false
@@ -871,10 +875,17 @@
   auto: false
   home: /math/functions/functions-in-pieces/
   definition: "The whole number at or below a number. The floor of 3.8 is 3."
+- term: "flow tube"
+  home: /math/vector-calculus/surface-integrals-and-flux/
+  definition: "The tube that is formed by all field lines through a small ring. Nothing goes through its wall. If nothing is made or lost inside, the same amount goes through each cross-section."
 - term: "fluid model"
   also: ["fluid models"]
   home: /math/differential-equations/from-words-to-an-equation/
   definition: "A model that counts many single people or packets like a liquid. It follows the mean and leaves out chance, so it is good for large numbers."
+- term: "flux"
+  auto: false
+  home: /math/vector-calculus/surface-integrals-and-flux/
+  definition: "How much of something goes through a surface per second. For each small piece only the part of the field across the piece counts, so it is the sum of F · n dA. It changes its sign if you count the other direction."
 - term: "focus"
   also: ["foci"]
   auto: false
@@ -2226,6 +2237,9 @@
 - term: "softplus"
   home: /math/differential-calculus/exponentials-and-logarithms/
   definition: "The function ln(1 + eˣ), a smooth copy of the larger of 0 and x. Its slope is the sigmoid."
+- term: "solid angle"
+  home: /math/vector-calculus/surface-integrals-and-flux/
+  definition: "The share of the view that a thing fills, measured as an area on a ball with the radius 1. The whole view is 4π, the half sky is 2π. A piece dA at the distance r covers cos θ dA/r²."
 - term: "source"
   auto: false
   home: /math/vector-calculus/divergence-curl-and-the-laplacian/
@@ -2343,6 +2357,10 @@
   also: ["support vectors"]
   home: /math/multivariable-calculus/paper-lab/
   definition: "A point that stands exactly on the edge of the widest street between two crowds. Only these points hold the street. All others could move or disappear, and it would stay the same."
+- term: "surface integral"
+  also: ["surface integrals"]
+  home: /math/vector-calculus/surface-integrals-and-flux/
+  definition: "The sum of a quantity over all small pieces of a surface. For a flux one adds up field times area arrow; for an area, a mass or a price one adds up the sizes of the pieces, times a number."
 - term: "surprise"
   auto: false
   home: /math/probability-and-statistics/information-entropy-cross-entropy-and-divergence/

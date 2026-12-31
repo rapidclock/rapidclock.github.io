@@ -380,3 +380,127 @@ def _(a):
         wave = [math.cos(2 * math.pi * i / n) for i in range(n)]
         left[n] = sum(p * q for p, q in zip(wave, _repaired(wave)[0], strict=True)) / sum(p * p for p in wave)
     a("paper, what is left", all(close(v, math.sin(math.pi / n) ** 2, rel=1e-6) for n, v in left.items()) and rounds_to(left[4] * 100, "50") and rounds_to(left[8] * 100, "15") and rounds_to(left[16] * 100, "4"), says="50 per cent for four cells, 15 for eight, 4 for sixteen")
+
+
+# ----- 16.4 surface integrals and flux -----
+
+
+def _cloth(surface, us, vs, n=60, m=None):
+    """The middle and the area arrow of each small piece of a surface."""
+    (u0, u1), (v0, v1), m = us, vs, m or n
+    du, dv = (u1 - u0) / n, (v1 - v0) / m
+    for i in range(n):
+        for j in range(m):
+            u, v = u0 + (i + 0.5) * du, v0 + (j + 0.5) * dv
+            p, q, r, s = surface(u + du / 2, v), surface(u - du / 2, v), surface(u, v + dv / 2), surface(u, v - dv / 2)
+            yield surface(u, v), _times([a - b for a, b in zip(p, q)], [a - b for a, b in zip(r, s)])
+
+
+def _times(a, b):
+    """The cross product."""
+    return a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]
+
+
+def _through(field, *surface, **more):
+    """The flux of a field through a surface, in the direction of its area arrows."""
+    return sum(sum(f * w for f, w in zip(field(*place), arrow)) for place, arrow in _cloth(*surface, **more))
+
+
+def _skin(*surface, **more):
+    """The area of a surface."""
+    return sum(math.hypot(*arrow) for _, arrow in _cloth(*surface, **more))
+
+
+def _crumpled(m, n):
+    """The triangles of a crumpled cylinder with the radius 1 and the height 1: m rings, n points on each circle."""
+    at = lambda i, k: (math.cos((2 * k + i) * math.pi / n), math.sin((2 * k + i) * math.pi / n), i / m)  # noqa: E731
+    for i in range(m):
+        for k in range(n):
+            yield at(i, k), at(i, k + 1), at(i + 1, k)
+            yield at(i + 1, k), at(i, k + 1), at(i + 1, k + 1)
+
+
+@page(S + "surface-integrals-and-flux/")
+def _(a):
+    deg, tau = math.radians, 2 * math.pi
+    a("step 1, the net", close(0.25 * 480, 120) and rounds_to(18400 / 120, "153") and rounds_to(0.25 * math.cos(deg(40)), "0.1915") and rounds_to(0.1915 * 480, "91.9") and rounds_to(18400 / 91.9, "200") and 0.23 < 1 - 153 / 200 < 0.25, says="So there are 18,400/91.9 = 200 animals in a cubic metre, and not 153.")
+    sail = [v / 2 for v in _times((4, 0, 1), (0, 3, 2))]
+    a("step 2, the sail", _alike(sail, (-1.5, -4, 6)) and rounds_to(math.hypot(*sail), "7.37") and close(-2 * sail[2], -12) and close(4 * 3 / 2, sail[2]), says="So 12 grams a second.")
+    wall = sum(1 / (1 + ((k + 0.5) / 500 - 1) ** 2) / 500 for k in range(1000))
+    a("step 3, the wall", close(wall, math.pi / 2, rel=1e-5) and close(wall / tau, 0.25, rel=1e-5), says="**A quarter of the water reaches the wall.**")
+    dome = lambda r: ((lambda u, v: (r * math.sin(u) * math.cos(v), r * math.sin(u) * math.sin(v), r * math.cos(u))), (0, math.pi / 2), (0, tau))  # noqa: E731
+    even = lambda x, y, z: (0.0, 0.0, 1.0)  # noqa: E731
+    place, arrow = next(iter(_cloth(dome(2)[0], (0.7, 0.7001), (0.4, 0.4001), n=1)))
+    a("step 4, the dome", close(_through(even, *dome(2)), 4 * math.pi, rel=1e-3) and all(close(w, 4 * math.sin(0.70005) * p / 2 * 1e-8, rel=1e-3) for w, p in zip(arrow, place)), says="But the wind through it is exactly the wind through the floor.")
+    net = lambda h: ((lambda u, v: (u * math.cos(v), u * math.sin(v), h(u))), (0, 1), (0, tau))  # noqa: E731
+    growing = lambda x, y, z: (0.0, 0.0, 0.7 + 0.4 * z)  # noqa: E731
+    bowl, bag = net(lambda u: 0.5 * (1 - u * u)), net(lambda u: 3 * (1 - u * u))
+    a("step 5, two nets", rounds_to(0.7 * math.pi, "2.199") and rounds_to(2.199 + 0.4 * math.pi / 4, "2.513") and rounds_to(2.199 + 0.4 * 3 * math.pi / 2, "4.084") and close(_through(growing, *bowl), 2.513, rel=2e-3) and close(_through(growing, *bag), 4.084, rel=2e-3) and rounds_to(0.1915 / 3, "0.064"), says="= 4.084.")
+    a("step 6, the area", close(_skin(*dome(1.5)), tau * 1.5**2, rel=1e-3), says="fold the cloth")
+    lamp = lambda h: lambda x, y, z: tuple(v / math.hypot(x, y, z - h) ** 3 for v in (x, y, z - h))  # noqa: E731
+    ball = (dome(2)[0], (0, math.pi), (0, tau))
+    a("step 7, inside and outside", close(_through(lamp(0.9), *ball, n=120, m=60), 4 * math.pi, rel=2e-3) and close(_through(lamp(3.5), *ball, n=120, m=60), 0, abs_=0.02) and rounds_to(4 * math.pi, "12.566"), says="*through every closed surface round the spring goes 4π*")
+    a("step 7, the thumb", 0.0005 < 0.02 * 0.02 / 0.65**2 < 0.0015, says="covers about 0.001")
+
+    film = (lambda u, y: (4 * math.cos(u), y, 4 * math.sin(u)), (0, math.pi), (0, 30))
+    sun = [-800 * math.cos(deg(30)), 0, -800 * math.sin(deg(30))]
+    parts = [sum(f * w for f, w in zip(sun, arrow)) for _, arrow in _cloth(*film, n=720, m=1)]
+    a("example 1, the tunnel", rounds_to(sun[0], "-692.8") and close(sum(p for p in parts if p > 0), 144000, rel=1e-4) and close(sum(p for p in parts if p < 0), -48000, rel=1e-4) and close(sum(parts), 8 * 30 * 400, rel=1e-4) and close(4 / math.sin(deg(30)), 8) and 12 * 30 * 400 == 144000, says="So **144 kilowatts come in** through the sunny side.")
+    k = math.sqrt(2 * 9.81 * 20 / 283)
+    a("example 2, the door", rounds_to(k, "1.18") and rounds_to(1.18 * 2 / 3, "0.787") and rounds_to(0.787 * 0.6, "0.47") and close(1.2 * 20, 24) and rounds_to(24 * 0.47, "11") and rounds_to(0.5**1.5, "0.354"), says="(c) About 11 kilowatts. (d) Half the height: 35 per cent of the loss remains, against 50.")
+    lean = 8 * math.sin(deg(20)), 6 * math.cos(deg(20))
+    a("example 3, the rain", math.hypot(6, 8) == 10 and close(10 * 0.6, 6) and rounds_to(math.degrees(math.atan(8 / 6)), "53") and close(9 / 0.6, 15) and 119 < 9 * math.hypot(80, 6) / 6 < 121 and rounds_to(sum(lean), "8.37") and rounds_to(2.74 + 5.64, "8.38") and rounds_to(100 * 8.38 / 6 - 100, "40") and rounds_to(5.64 - 2.74, "2.90") and 2.9 < 3, says="*The can shows 9 millimetres because 9 millimetres have fallen.*")
+
+    s = _times((2, 0, 0), (0, 3, 4))
+    a(1, s == (0, -8, 6) and math.hypot(*s) == 10 and -16 + 30 == 14 and rounds_to(math.sqrt(30), "5.48") and rounds_to(5.48 * 10, "54.8") and 3 * -8 + 4 * 6 == 0 and rounds_to(math.degrees(math.acos(14 / 54.8)), "75"), says="(a) (0, −8, 6), 10 square metres. (b) 14 cubic metres per second, along the arrow. (c) Only the sign. (d) 54.8. (e) For example (1, 0, 0). (f) 6 square metres.")
+    small = lambda f, u, v: [w / 1e-6 for w in next(iter(_cloth(f, (u - 5e-4, u + 5e-4), (v - 5e-4, v + 5e-4), n=1)))[1]]  # noqa: E731
+    u, v = 0.7, 1.9
+    a(2, _alike(small(lambda x, y: (x, y, 6 - 2 * x - 3 * y), u, v), (2, 3, 1), rel=1e-5) and _alike(small(lambda u, v: (3 * math.cos(u), 3 * math.sin(u), v), u, v), (3 * math.cos(u), 3 * math.sin(u), 0), rel=1e-5, abs_=1e-6) and _alike(small(lambda u, v: (u * math.cos(v), u * math.sin(v), u), u, v), (-u * math.cos(v), -u * math.sin(v), u), rel=1e-5) and _alike(small(lambda x, y: (x, y, x * y), u, v), (-v, -u, 1), rel=1e-5), says="(a) (2, 3, 1), up. (b) (3 cos u, 3 sin u, 0), out. (c) (−u cos v, −u sin v, u), up and in. (d) (−y, −x, 1), up. (e) It looks inwards. (f) At the tip.")
+    hat = (lambda u, v: (u * math.cos(v), u * math.sin(v), 12 * u / 9), (0, 9), (0, tau))
+    cup = net(lambda u: u * u)
+    a(3, rounds_to(3 * math.sqrt(14), "11.22") and close(_skin(*hat), 135 * math.pi, rel=1e-3) and rounds_to(135 * math.pi, "424") and close(9 / 15 * math.pi * 225, 135 * math.pi) and close(_skin(*cup), math.pi / 6 * (5 * math.sqrt(5) - 1), rel=1e-3) and rounds_to(math.pi / 6 * (5 * math.sqrt(5) - 1), "5.33") and rounds_to(5.33 / math.pi, "1.70"), says="(a) 3√14 = 11.22. (b) 135π = 424 square centimetres. (c) 5.33, which is 1.70 times the shadow. (d) The level one.")
+    sides = []
+    for k in range(3):
+        for end in (0, 1):
+            put = lambda p, q, k=k, end=end: tuple([p, q][:k] + [float(end)] + [p, q][k:])  # noqa: E731
+            sides.append((put, k, 1 if end else -1))
+    cube = lambda f: sum(sign * f(*put((i + 0.5) / 20, (j + 0.5) / 20))[k] / 400 for put, k, sign in sides for i in range(20) for j in range(20))  # noqa: E731
+    fields = [lambda x, y, z: (x, y, z), lambda x, y, z: (-y, x, 0), lambda x, y, z: (x * x, 0, 0), lambda x, y, z: (x * y, 0, 0)]
+    grown = [sum(_spread(f, (i + 0.5) / 10, (j + 0.5) / 10, 0.5) / 100 for i in range(10) for j in range(10)) for f in fields]
+    a(4, _alike([cube(f) for f in fields], (3, 0, 1, 0.5), abs_=1e-9) and _alike(grown, (3, 0, 1, 0.5), rel=1e-6, abs_=1e-6), says="(a) 3. (b) 0. (c) 1. (d) ½. (e) The divergence, added up over the cube, gives the same.")
+    a(5, close(_through(lamp(0.3), *ball, n=120, m=60), _through(lamp(-1.1), *ball, n=120, m=60), rel=3e-3) and close(math.hypot(0, 0, math.pi), tau / 2), says="True are (b), (d), (e) and (g).")
+    deep, fast = (0.5, 1.2, 1.6, 1.4, 0.6), (0.3, 0.7, 0.9, 0.8, 0.4)
+    flow = 3 * sum(d * v for d, v in zip(deep, fast))
+    a(6, rounds_to(flow, "11.37") and rounds_to(flow, "11.4") and rounds_to(flow * math.cos(deg(20)), "10.7") and rounds_to((7 / 8) ** 7, "0.393") and close(3 * sum(deep), 15.9) and rounds_to(100 * 15.9 / 11.4 - 100, "39") and 7 / 8 == 0.875, says="(a) 11.4 cubic metres per second. (b) 10.7. (c) ⅞ of the surface speed, at 0.39 of the depth above the ground. (d) It gives 15.9, about 40 per cent too much.")
+    c = 10000 / 3600 / 6
+    wet = lambda v, w=0.0: (c * 6 * 0.15 + c * abs(v - w) * 0.7) * 120 / v  # noqa: E731
+    a(7, rounds_to(c, "0.463") and rounds_to(c * 0.9, "0.417") and rounds_to(c * 1.5 * 0.7, "0.486") and rounds_to(wet(1.5), "72") and rounds_to(wet(6), "47") and rounds_to(84 * 0.463, "38.9") and rounds_to(wet(3, 3), "16.7") and rounds_to(wet(6, 3), "27.8") and all(wet(3, 3) < wet(v, 3) for v in (1, 2, 2.9, 3.1, 4, 9)), says="(a) 0.463 grams. (b) 33 from above and 39 from the front, 72 grams. (c) 47 grams. (d) 38.9 grams, the rain in the air that your front sweeps. (e) 3 metres a second, with 16.7 grams.")
+    q = tau * 0.81 * 40
+    cone = tau * (1 - math.cos(deg(60)))
+    a(8, rounds_to(q, "204") and rounds_to(204 / 500, "0.41") and rounds_to(tau * 0.64 * 40, "161") and rounds_to(161 / 500, "0.32") and rounds_to(100 - 100 * 0.64 / 0.81, "21") and close(cone, math.pi) and rounds_to(q / 2, "102") and rounds_to(102 / 500, "0.20") and close(120 / 180, 2 / 3), says="(a) 204 cubic centimetres a second. (b) 0.41 square centimetres. (c) 0.32: the rule would no longer call it severe. (d) One half, 0.20 square centimetres. (e) Two thirds.")
+    b = 200 / tau / 0.27
+    a(9, rounds_to(200 / tau, "31.8") and rounds_to(b, "117.9") and rounds_to(117.9 * (1 / 1.5 - 1 / 1.8), "13.1") and rounds_to(-20 + 13.1, "-7") and rounds_to(200 * 0.3 / (0.27 * tau * 2.25), "15.7") and rounds_to(200 * 0.3 / (0.27 * tau * 3.24), "10.9") and close(b * (1 / 1.5 - 1 / 1.8), 200 * 0.3 / (0.27 * tau * 1.5 * 1.8)) and rounds_to(117.9 / 1.5, "78.6"), says="(a) 200 watts, 31.8/r² watts per square metre. (b) 13.1 degrees, so −7 °C. (c) 15.7 and 10.9; the right area is 2π times the product of both radii. (d) At most 78.6 degrees; a flat wall has no limit.")
+    w = tau * (1 - math.cos(deg(0.2666)))
+    hot = 1361 / math.sin(deg(0.2666)) ** 2
+    a(10, rounds_to(w * 1e5, "6.80") and rounds_to(tau / 6.80e-5 / 1000, "92.4") and rounds_to(math.sin(deg(0.2666)), "0.0046530") and rounds_to(hot / 1e7, "6.29") and rounds_to(6.29e7 / 5.67e-8 / 1e15, "1.109") and rounds_to((hot / 5.67e-8) ** 0.25 / 10, "577") and rounds_to(1361 / w / 1e7, "2.00") and rounds_to(2.00 * math.pi, "6.28") and rounds_to(1361 / w * math.pi / 1e7, "6.29"), says="(a) 6.80 · 10⁻⁵, 92,400 Suns. (b) 6.29 · 10⁷ watts. (c) 5,770 kelvins. (d) 6.29 · 10⁷ watts, as much as leaves the Sun's surface.")
+    square = sum(1 / (1 + ((i + 0.5) / 100 - 1) ** 2 + ((j + 0.5) / 100 - 1) ** 2) ** 1.5 / 1e4 for i in range(200) for j in range(200))
+    far = sum(1 / (1 + ((i + 0.5) / 200) ** 2 + ((j + 0.5) / 200) ** 2) ** 1.5 / 4e4 for i in range(200) for j in range(200))
+    a(11, close(square, 4 * math.pi / 6, rel=1e-4) and rounds_to(square, "2.09") and close(far / (4 * math.pi), 1 / 24, rel=1e-4) and math.hypot(12, 5) == 13 and close(0.5 * (1 - 12 / 13), 1 / 26), says="(a) ⅙. (b) 1/24. (c) 1/26. (d) ½ and ½. (e) The lit area grows as fast as the brightness falls.")
+    size = lambda m, n: sum(math.hypot(*_times([q - p for p, q in zip(x, y)], [q - p for p, q in zip(x, z)])) / 2 for x, y, z in _crumpled(m, n))  # noqa: E731
+    rule = lambda m, n: 2 * m * n * math.sin(math.pi / n) * math.sqrt(1 / m**2 + (1 - math.cos(math.pi / n)) ** 2)  # noqa: E731
+    flux = lambda m, n: sum(sum(t * (x[i] + y[i] + z[i]) / 3 for i, t in enumerate(_times([q - p for p, q in zip(x, y)], [q - p for p, q in zip(x, z)])[:2])) / 2 for x, y, z in _crumpled(m, n))  # noqa: E731
+    out = lambda n: 2 / 3 * n * math.sin(math.pi / n) * (1 + 2 * math.cos(math.pi / n))  # noqa: E731
+    table = [(6, "7.70", "29.6"), (12, "6.71", "31.1"), (24, "6.40", "31.5")]
+    a(12, all(close(size(m, n), rule(m, n)) for m, n in ((3, 6), (12, 6), (7, 9))) and all(rounds_to(rule(n, n), p) and rounds_to(rule(n * n, n), q) for n, p, q in table) and rounds_to(tau * math.sqrt(1 + math.pi**4 / 4), "31.6") and all(close(flux(m, n), out(n)) for m, n in ((3, 6), (30, 6), (5, 11))) and rounds_to(out(6), "5.46") and rounds_to(out(24), "6.23") and rounds_to(31.6 / 6.28, "5.0"), says="(a) 2mn triangles, area as above. (b) 7.70, 6.71, 6.40 and 29.6, 31.1, 31.5. (c) The triangles have the wrong direction. (d) ⅔ n sin(π/n)(1 + 2 cos(π/n)), which goes to 2π for every m.")
+    at = lambda x, h=(0.4, 0.0, 0.3): [p - q for p, q in zip(x, h)]  # noqa: E731
+    pull = [0.0, 0.0, 0.0]
+    for place, arrow in _cloth(dome(1)[0], (0, math.pi), (0, tau), n=90, m=60):
+        d = at(place)
+        pull = [p + math.hypot(*arrow) * q / math.hypot(*d) ** 3 for p, q in zip(pull, d)]
+    a(13, all(abs(p) < 0.01 for p in pull) and close((1 / 3) ** 3 / (1 / 3) ** 2, 1 / 3), says="(a) r²dω/cos θ each, with the same θ. (b) They cancel, so the pull is 0. (c) GM/r². (d) Only the inner ball, and the pull is GMr/R³. (e) No.")
+
+    a("paper (a)", close(1000 * 0.01 / 4, 2.5) and close(math.hypot(2, 1.5), 2.5) and rounds_to(1000 * 0.01 * 0.64 / 6.25, "1.02") and rounds_to(0.8**4, "0.41") and close(1000 * 0.01 * 0.64 / 6.25 / 2.5, 0.8**4), says="The factor is 0.41. It is 0.8⁴")
+    a("paper (b)", close(_through(even, *dome(1)), math.pi, rel=1e-3), says="So **πi**.")
+    a("paper (c)", rounds_to(1 / math.pi, "0.318"), says="**ρ₀ ≤ 1/π = 0.318**")
+    a("paper (d)", close(1 / (1 - 0.8), 5) and close((1 + 0.8) / 5, 0.36) and 1 - 0.8**20 < 0.99 < 1 - 0.8**21, says="so **36 per cent**")
+    a("the program", rounds_to(0.4 * math.pi / 4, "0.314") and rounds_to(0.4 * 3 * math.pi / 2, "1.885") and rounds_to(tau * (1 - math.cos(deg(45))), "1.840"), says="it is 2π(1 − cos 45°) = 1.840")
