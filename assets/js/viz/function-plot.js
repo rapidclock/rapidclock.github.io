@@ -2291,6 +2291,61 @@ function lid(p) {
 }
 /* end of lid */
 
+/* A fixed wheel that skids: how many places of the tyre touch the road, next to Euclid's squares. */
+function skid(p) {
+  const front = Math.round(num(p.front, 48, 36, 54));
+  const rear = Math.round(num(p.rear, 18, 12, 20));
+  const halts = Math.round(num(p.halts, 12, 1, 60));
+  const both = p.foot === "either";
+  const marks = both ? 2 * rear : rear;
+  const hits = Array.from({ length: marks }, () => 0);
+  for (let k = 0; k < halts; k++) hits[(front * k) % marks]++;
+  const prims = [];
+  const path = (id, points, tone, width, extra) => prims.push({ k: "path", id, points, state: tone, width, ...extra });
+  const say = (id, x, y, text, size, state, anchor = "middle") => prims.push({ k: "text", id, x, y, text, size, anchor, state });
+  const [cx, cy, r] = [148, 208, 118];
+  const put = (k, d) => [cx + d * Math.sin((2 * Math.PI * k) / marks), cy - d * Math.cos((2 * Math.PI * k) / marks)];
+  path("tyre", Array.from({ length: 72 }, (_, k) => [cx + r * Math.cos((Math.PI * k) / 36), cy + r * Math.sin((Math.PI * k) / 36)]), "ink", 3, { closed: true });
+  hits.forEach((_, k) => path(`mark${k}`, [put(k, r - 6), put(k, r + 6)], "muted", 1.5));
+  const most = Math.max(...hits);
+  hits.forEach((n, k) => { if (n) { const [x, y] = put(k, r); prims.push({ k: "dot", id: `spot${k}`, x, y, r: 4 + (6 * n) / most, state: "warn" }); } });
+  const last = (front * (halts - 1)) % marks;
+  path("hand", [[cx, cy], put(last, r - 16)], "path", 3);
+  prims.push({ k: "dot", id: "hub", x: cx, y: cy, r: 5, state: "path" });
+  /* Euclid's squares for the two numbers */
+  const [x0, y0, s] = [318, 92, 240 / 54];
+  let [x, y, w, h, n, d] = [0, 0, front, marks, 0, 0];
+  const tones = ["path", "done", "active", "compare", "new", "warn"];
+  let turn = 0;
+  while (w > 0 && h > 0) {
+    const a = Math.min(w, h);
+    const box = [[x, y], [x + a, y], [x + a, y + a], [x, y + a]].map(([u, v]) => [x0 + s * u, y0 + s * v]);
+    path(`sq${n}`, box, tones[turn % 6], 2, { closed: true, fill: true });
+    if (a * s > 22) say(`sn${n}`, x0 + s * (x + a / 2), y0 + s * (y + a / 2) + 5, String(a), 15, tones[turn % 6]);
+    d = a;
+    n++;
+    if (w >= h) { x += a; w -= a; if (w < h) turn++; } else { y += a; h -= a; if (h < w) turn++; }
+  }
+  const spots = marks / d;
+  const seen = hits.filter((v) => v > 0).length;
+  say("a", cx, 40, `${seen} of ${marks} marks have touched the road`, 15, "ink");
+  say("b", x0 + (s * front) / 2, 66, both ? `${front} by ${marks} half teeth, cut into squares` : `${front} by ${marks} teeth, cut into squares`, 15, "ink");
+  say("c", x0 + (s * front) / 2, y0 + s * marks + 28, `smallest square: side ${d}`, 15, "ink");
+  let caption = `After many skids: ${marks} divided by ${d} makes ${spots} spot${spots === 1 ? "" : "s"}.`;
+  if (seen < spots) caption += " Skid more often, and the missing ones appear.";
+  return {
+    prims,
+    caption,
+    panels: [
+      { label: "wheel turns per crank turn", value: show(front / rear, 3) },
+      { label: "largest common divisor", value: String(d) },
+      { label: "spots in the end", value: String(spots) },
+      { label: "share of the worst spot", value: `${show((100 * most) / halts, 0)}%` },
+    ],
+  };
+}
+/* end of skid */
+
 /* Three rules for an area over equal strips, and what twice as many strips are worth. */
 const ROOFS = {
   smooth: { fn: (u) => 1.2 + Math.sin(1.5 * u), a: 0, b: 3, top: 2.2, area: 3.6 + (1 - Math.cos(4.5)) / 1.5 },
@@ -9197,6 +9252,17 @@ const FAMILIES = {
       slider("wave", "k of the wave", -2, 2, 0.5, 1),
     ],
     build: lid,
+  },
+  skid: {
+    own: true,
+    title: "How many spots does the tyre get?",
+    fields: [
+      { name: "foot", label: "in front when the wheel locks", type: "select", value: "same", options: [{ value: "same", label: "always the same foot" }, { value: "either", label: "sometimes left, sometimes right" }] },
+      slider("front", "teeth in front", 36, 54, 1, 48),
+      slider("rear", "teeth at the back", 12, 20, 1, 18),
+      slider("halts", "number of skids", 1, 60, 1, 12),
+    ],
+    build: skid,
   },
   columns: {
     title: "An area between two staircases",

@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/complex-analysis/mixed-practice/
 next:
-  - /math/complex-analysis/
+  - /math/discrete-mathematics/divisibility-and-euclid/
 ---
 
 Bente sets up the loudspeakers in a village hall. The microphone stands on the stage, somebody turns a knob a little further, and the hall begins to howl. What comes out of the loudspeaker goes into the microphone, and from there into the loudspeaker. *At which point of the knob does a loop like this run away?*

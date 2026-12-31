@@ -1674,6 +1674,11 @@
       url: /math/complex-analysis/mixed-practice/
     - title: "Paper Lab 18: Complex Analysis"
       url: /math/complex-analysis/paper-lab/
+  - title: "19 Discrete Mathematics"
+    url: /math/discrete-mathematics/
+    children:
+    - title: "Divisibility, Primes and Euclid's Algorithm"
+      url: /math/discrete-mathematics/divisibility-and-euclid/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

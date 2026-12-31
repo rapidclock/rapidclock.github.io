@@ -269,6 +269,9 @@
   auto: false
   home: /math/fourier-analysis/the-discrete-and-the-fast-fourier-transform/
   definition: "The smallest step of the fast Fourier transform: two numbers a and b give a + wb and a − wb, two results for one multiplication."
+- term: "Bézout's identity"
+  home: /math/discrete-mathematics/divisibility-and-euclid/
+  definition: "The greatest common divisor of a and b can be written as xa + yb with whole numbers x and y, one of them usually negative. Euclid's algorithm, run backwards, finds them."
 - term: "calculus"
   home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
   definition: "The part of mathematics that works with limits: rates of change at a point, totals of changing quantities, and the link between the two."
@@ -484,6 +487,10 @@
   also: ["constraints"]
   home: /math/differential-calculus/optimisation-from-words/
   definition: "An equation or a limit that ties the free quantities of a problem together, such as a volume that a can must hold. Each equation of this kind lets you remove one letter before you differentiate."
+- term: "continued fraction"
+  also: ["continued fractions"]
+  home: /math/discrete-mathematics/divisibility-and-euclid/
+  definition: "A number written as a whole number plus 1 over a whole number plus 1 over a whole number, and so on. The whole numbers are the quotients of Euclid's algorithm. Cutting it off gives fractions that are unusually close for their size."
 - term: "continuity equation"
   also: ["law of continuity"]
   home: /math/vector-calculus/conservation-laws/
@@ -752,6 +759,11 @@
   also: ["Gauss's theorem"]
   home: /math/vector-calculus/the-integral-theorems/
   definition: "The flux of a field out of a closed skin is the integral of the divergence over the inside. In words: what comes out must have been made inside. The field must be smooth everywhere inside."
+- term: "divisor"
+  also: ["divisors"]
+  auto: false
+  home: /math/discrete-mathematics/divisibility-and-euclid/
+  definition: "A whole number that fits into another one without a remainder. 6 is a divisor of 48 because 48 = 8 · 6, and one says that 6 divides 48."
 - term: "domain"
   also: ["domains"]
   home: /math/functions/what-a-function-is/
@@ -852,6 +864,10 @@
   also: ["estimators"]
   home: /math/probability-and-statistics/estimating-parameters/
   definition: "A recipe that turns data into an estimate of an unknown number. It is a random variable, so it has an average and a scatter."
+- term: "Euclid's algorithm"
+  also: ["Euclidean algorithm"]
+  home: /math/discrete-mathematics/divisibility-and-euclid/
+  definition: "Finds the greatest common divisor by dividing with remainder again and again: the larger number goes, the remainder comes in, and the last divisor is the answer. It needs at most about five divisions per digit."
 - term: "Euler's constant"
   home: /math/integral-calculus/sums-and-integrals/
   definition: "The number γ = 0.577216…, by which the sum 1 + 1/2 + … + 1/n finally exceeds ln n. It is the area of all the gaps between the bars 1/k and the curve 1/x."
@@ -1088,6 +1104,10 @@
 - term: "Gram–Schmidt"
   home: /math/linear-algebra/orthogonality-and-least-squares/
   definition: "Making slanted vectors right-angled: from each one subtract its shadows on those before it. The new vectors span the same as the old ones."
+- term: "greatest common divisor"
+  also: ["gcd", "greatest common divisors"]
+  home: /math/discrete-mathematics/divisibility-and-euclid/
+  definition: "The largest whole number that divides two given numbers. gcd(48, 18) = 6. Everything that can be made from the two numbers by adding and subtracting is a multiple of it."
 - term: "greatest lower bound"
   also: ["infimum"]
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
@@ -1435,6 +1455,10 @@
   auto: false
   home: /math/fourier-analysis/the-discrete-and-the-fast-fourier-transform/
   definition: "What happens when a tone does not make a whole number of turns in the list: it fills not one drawer, but leaks into all of them. The sizes fall off like the sinc function."
+- term: "least common multiple"
+  also: ["lcm"]
+  home: /math/discrete-mathematics/divisibility-and-euclid/
+  definition: "The smallest positive number that two given numbers both divide. It says when two rhythms meet again. For two numbers it is their product divided by their greatest common divisor."
 - term: "least squares"
   also: ["method of least squares"]
   home: /math/linear-algebra/orthogonality-and-least-squares/
@@ -2067,6 +2091,10 @@
 - term: "present value"
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
   definition: "What a payment in the future is worth today, at a given rate of interest."
+- term: "prime number"
+  also: ["prime numbers"]
+  home: /math/discrete-mathematics/divisibility-and-euclid/
+  definition: "A whole number larger than 1 whose only divisors are 1 and itself. If a prime divides a product, it divides one of the factors."
 - term: "principal component analysis"
   also: ["principal components"]
   home: /math/linear-algebra/the-singular-value-decomposition/
@@ -2248,6 +2276,10 @@
   also: ["relative rates"]
   home: /math/differential-calculus/products-and-quotients/
   definition: "A rate divided by the size of the quantity itself, f′/f: the change as a share of what is there, such as 3 per cent a year. Relative rates add for a product and subtract for a quotient."
+- term: "relatively prime"
+  also: ["coprime"]
+  home: /math/discrete-mathematics/divisibility-and-euclid/
+  definition: "Two whole numbers without a common divisor except 1, such as 8 and 9. It says something about the pair. Neither number has to be prime."
 - term: "remainder"
   also: ["remainders"]
   auto: false
@@ -2775,6 +2807,9 @@
 - term: "union bound"
   home: /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
   definition: "The chance that at least one of several events happens is at most the sum of their chances. It holds however the events hang together."
+- term: "unique factorisation"
+  home: /math/discrete-mathematics/divisibility-and-euclid/
+  definition: "Every whole number larger than 1 is a product of prime numbers in exactly one way, apart from the order. Also called the fundamental theorem of arithmetic."
 - term: "unit circle"
   home: /math/trigonometry/the-unit-circle/
   definition: "The circle of radius 1 round the origin. The point at the angle θ has the coordinates cos θ and sin θ."
