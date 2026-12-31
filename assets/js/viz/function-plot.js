@@ -218,9 +218,16 @@ function vertexForm(p) {
   const front = a === 1 ? "" : a === -1 ? "−" : show(a);
   prims.push(note("eq", 0, `y = ${front}${inside}²${k === 0 ? "" : k > 0 ? ` + ${show(k)}` : ` − ${show(-k)}`}`, "path"));
   prims.push(note("eq0", 1, "y = x²", "muted"));
-  if (a !== 0) prims.push(...mark("vertex", h, k, `(${show(h)}, ${show(k)})`, "active", { dy: a > 0 ? 18 : -14 }));
+  if (a === 0) {
+    return {
+      prims,
+      caption: `With a = 0 the square is multiplied by 0, and nothing of the curve is left but the level line y = ${show(k)}. A level line has no turning point, and h has no effect any more: move it, and nothing happens.`,
+      panels: [{ label: "turning point (h, k)", value: "none" }],
+    };
+  }
+  prims.push(...mark("vertex", h, k, `(${show(h)}, ${show(k)})`, "active", { dy: a > 0 ? 18 : -14 }));
   const shift = h === 0 ? "No shift sideways." : `${inside} is zero at x = ${show(h)}, so the turning point moves ${show(Math.abs(h))} to the ${h > 0 ? "right" : "left"}. The sign looks backwards and is not: you need a bigger x to feed the square the same number.`;
-  const stretch = a === 0 ? "With a = 0 the curve is flattened into a horizontal line." : a === 1 ? "a = 1 keeps the shape." : `a = ${show(a)} ${Math.abs(a) > 1 ? "makes it narrower" : Math.abs(a) < 1 ? "makes it wider" : "keeps the width"}${a < 0 ? " and turns it upside down" : ""}.`;
+  const stretch = a === 1 ? "a = 1 keeps the shape." : `a = ${show(a)} ${Math.abs(a) > 1 ? "makes it narrower" : Math.abs(a) < 1 ? "makes it wider" : "keeps the width"}${a < 0 ? " and turns it upside down" : ""}.`;
   return {
     prims,
     caption: `The dashed curve is y = x². ${shift} ${stretch} ${k === 0 ? "" : `Adding ${show(k)} ${k > 0 ? "lifts" : "lowers"} every point by ${show(Math.abs(k))}.`} The turning point is at (${show(h)}, ${show(k)}), read straight off the formula.`,
@@ -255,6 +262,17 @@ function transform(p) {
   const ends = [HUMP.from / b + h, HUMP.to / b + h].sort((u, v) => u - v);
   const g = (x) => a * hump(b * (x - h)) + k;
   prims.push(...curve("moved", g, "path", { from: Math.max(ends[0], VIEW.x[0]), to: Math.min(ends[1], VIEW.x[1]) }));
+  if (a === 0) {
+    return {
+      prims,
+      caption: `With a = 0 every height is multiplied by 0. What is left is a level piece at the height ${show(k)}, from x = ${show(ends[0])} to x = ${show(ends[1])}. The peak is gone, because no place is higher than another.`,
+      panels: [
+        { label: "peak", value: "none" },
+        { label: "domain", value: `[${show(ends[0])}, ${show(ends[1])}]` },
+        { label: "range", value: `only ${show(k)}` },
+      ],
+    };
+  }
   const px = HUMP.peak[0] / b + h;
   const py = a * HUMP.peak[1] + k;
   prims.push(...mark("start", HUMP.from / b + h, k, "", "done"));
@@ -264,7 +282,7 @@ function transform(p) {
   const mirror = b < 0 ? (width ? " and mirrors it left to right" : "b = −1 mirrors the graph left to right") : "";
   const slide = h === 0 ? "" : `h = ${show(h)} then moves it ${show(Math.abs(h))} to the ${h > 0 ? "right" : "left"}`;
   const inWords = [width + mirror, slide].filter(Boolean).join(". ");
-  const tall = a === 1 ? "" : a === 0 ? "a = 0 flattens every height to 0" : `a = ${show(a)} multiplies every height by ${show(a)}${a < 0 ? ", which turns the graph upside down" : ""}`;
+  const tall = a === 1 ? "" : `a = ${show(a)} multiplies every height by ${show(a)}${a < 0 ? ", which turns the graph upside down" : ""}`;
   const lift = k === 0 ? "" : `k = ${show(k)} then ${k > 0 ? "lifts" : "lowers"} it by ${show(Math.abs(k))}`;
   const outWords = [tall, lift].filter(Boolean).join(". ");
   const lowHigh = [k, a * HUMP.peak[1] + k].sort((u, v) => u - v);
@@ -317,19 +335,19 @@ function rational(p) {
     ...curve("left", f, "path", { to: h - 0.02 }),
     ...curve("right", f, "path", { from: h + 0.02 }),
   ];
-  const bottom = h === 0 ? "x" : h > 0 ? `x − ${show(h)}` : `x + ${show(-h)}`;
+  const bottom = h === 0 ? "x" : h > 0 ? `(x − ${show(h)})` : `(x + ${show(-h)})`;
   const tail = k === 0 ? "" : k > 0 ? ` + ${show(k)}` : ` − ${show(-k)}`;
-  prims.push(note("eq", 0, `y = ${show(a)}/(${bottom})${tail}`, "path"));
+  prims.push(note("eq", 0, `y = ${show(a)}/${bottom}${tail}`, "path"));
   if (a === 0) {
     return { prims, caption: `With a = 0 the fraction is 0 wherever it exists, and the graph is the level line y = ${show(k)}. At x = ${show(h)} the formula still divides by 0, so that one point is missing.`, panels: [{ label: "zero", value: k === 0 ? "every x but one" : "none" }] };
   }
   let zero = "none";
-  let zeroText = `The fraction ${show(a)}/(${bottom}) is never 0, so the curve never reaches the height ${show(k)}. Here that height is 0, and so there is no zero.`;
+  let zeroText = `The fraction ${show(a)}/${bottom} is never 0, so the curve never reaches the height ${show(k)}. Here that height is 0, and so there is no zero.`;
   if (k !== 0) {
     const z = h - a / k;
     zero = show(z);
     prims.push(...mark("zero", z, 0, show(z), "done", { dx: 6, dy: 16 }));
-    zeroText = `The fraction is never 0, so the curve never reaches the height ${show(k)}. It crosses the x-axis where ${show(a)}/(${bottom}) = ${show(-k)}, at x = ${show(z)}.`;
+    zeroText = `The fraction is never 0, so the curve never reaches the height ${show(k)}. It crosses the x-axis where ${show(a)}/${bottom} = ${show(-k)}, at x = ${show(z)}.`;
   }
   return {
     prims,
@@ -3361,7 +3379,7 @@ function juggle(p) {
   say("beats", at(12.5), base + 48, "throws, then on and on", 13, "muted");
   const three = digits.join("");
   let caption = `The throws ${digits.join(", ")} end at the beats ${ends.join(", ")}. On division by 3 the remainders are ${places.join(", ")}: `;
-  caption += works ? "all different, so no two balls ever arrive together." : "not all different, so balls arrive at the same beat.";
+  caption += works ? "all different, so no two balls ever arrive together." : "not all different, so two throws end at the same beat.";
   return {
     prims,
     caption,
