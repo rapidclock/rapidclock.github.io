@@ -2993,3 +2993,339 @@ def _():
     f.text(ax.X(81), 190, "rest of the model", "path", 14, bold=True)
     f.text(ax.X(240), 190, "mixing", "active", 14, bold=True)
     return f
+
+
+# -- 17.9 mixed practice ----------------------------------------------------
+
+
+def _bell(t, s=1.0):
+    return math.exp(-math.pi * (t / s) ** 2)
+
+
+_CURVES = {
+    "A": lambda t: _bell(t, 0.8),
+    "B": lambda t: _bell(t, 2.6),
+    "C": lambda t: 1.0 if abs(t) < 0.9 else 0.0,
+    "D": lambda t: _bell(t, 2.6) * math.cos(2 * math.pi * 1.4 * t),
+    "E": lambda t: _bell(t - 1.5, 0.8) + _bell(t + 1.5, 0.8),
+    "F": lambda t: sum(_bell(t - k, 0.3) for k in range(-3, 4)),
+}
+_WAVES = {
+    "1": lambda f: _sinc(1.8 * f),
+    "2": lambda f: _bell(f, 1 / 0.8) * math.cos(2 * math.pi * 1.5 * f),
+    "3": lambda f: _bell(f, 1 / 2.6),
+    "4": lambda f: _bell(f, 1 / 0.3) * (math.sin(7 * math.pi * f) / math.sin(math.pi * f) / 7 if abs(math.sin(math.pi * f)) > 1e-9 else 1.0),
+    "5": lambda f: _bell(f, 1 / 0.8),
+    "6": lambda f: _bell(f - 1.4, 1 / 2.6) + _bell(f + 1.4, 1 / 2.6),
+}
+
+
+def _sixfold(f, table, span, low, colour, size=False):
+    for k, (name, fn) in enumerate(table.items()):
+        ox, oy = 8 + 168 * (k % 2), 8 + 122 * (k // 2)
+        ax = _Open(f, (ox, oy + 20, 156, 88), (-span, span), (low, 1.08))
+        f.line(ax.X(-span), ax.Y(0), ax.X(span), ax.Y(0), "muted", 1.2)
+        for x in range(-math.floor(span), math.floor(span) + 1):
+            f.line(ax.X(x), ax.Y(0) - 2.5, ax.X(x), ax.Y(0) + 2.5, "muted", 1.2)
+        _curve(ax, (lambda x, fn=fn: abs(fn(x))) if size else fn, -span, span, colour, 2.4, 520)
+        f.text(ox + 8, oy + 10, name, "ink", 15, bold=True)
+
+
+@figure("fm-six-curves")
+def _():
+    f = Fig(340, 372, "Six curves over time from -3.6 to 3.6 seconds. A: one narrow hump. B: one wide hump. C: a block. D: a wide hump filled with quick swings. E: two narrow humps, 3 seconds apart. F: seven very narrow humps, one second apart.")
+    _sixfold(f, _CURVES, 3.6, -1.05, "path")
+    return f
+
+
+@figure("fm-six-waves")
+def _():
+    f = Fig(340, 372, "Six pictures of waves, the size over the frequency from -3.6 to 3.6 hertz. 1: a hump with small side humps that touch zero every 0.56 hertz. 2: a wide hump cut into narrow teeth. 3: one narrow hump. 4: narrow peaks at each whole number, lower outwards. 5: one wide hump. 6: two narrow humps at -1.4 and 1.4.")
+    _sixfold(f, _WAVES, 3.6, -0.12, "active", True)
+    return f
+
+
+@figure("fm-cylinders")
+def _():
+    f = Fig(290, 236, "Two rows of lines over the frequency from 0 to 200 hertz. Above, the healthy engine has lines only at 100 and 200 hertz. Below, with one dead cylinder, there are lines at 25, 50, 75, 100, 125, 150, 175 and 200 hertz. Those at 100 and 200 are three times as high as the others.")
+    for k, (title, small, big) in enumerate((("four cylinders", 0, 4), ("one is dead", 1, 3))):
+        ax = _Open(f, (22, 22 + 108 * k, 252, 66), (0, 215), (0, 4))
+        f.line(ax.X(0), ax.Y(0), ax.X(215), ax.Y(0), "ink", 1.4)
+        for n in range(1, 9):
+            high = big if n % 4 == 0 else small
+            if high:
+                f.line(ax.X(25 * n), ax.Y(0), ax.X(25 * n), ax.Y(high), "path" if n % 4 == 0 else "warn", 3.4)
+            f.text(ax.X(25 * n), ax.Y(0) + 13, str(25 * n), "ink", 12)
+        f.text(ax.X(6), 14 + 108 * k, title, "ink", 13.5, "start", bold=True)
+    f.text(148, 224, "hertz", "ink", 13)
+    return f
+
+
+@figure("fm-star")
+def _():
+    f = Fig(290, 190, "The speed of the star over three days. A quick wave with a period of 0.7365 days and a slow one of 2.817 days cross at every star day. The dots, one each night, lie on both.")
+    ax = _Open(f, (14, 14, 262, 132), (-0.12, 3.12), (-1.15, 1.15))
+    f.line(ax.X(-0.12), ax.Y(0), ax.X(3.12), ax.Y(0), "muted", 1.2)
+    _curve(ax, lambda t: math.cos(2 * math.pi * t / 0.7365), -0.12, 3.12, "path", 2.2, 400)
+    _curve(ax, lambda t: math.cos(2 * math.pi * t / 2.817), -0.12, 3.12, "warn", 2.2, 200)
+    for k in range(4):
+        t = k / 1.0027379
+        f.dot(ax.X(t), ax.Y(math.cos(2 * math.pi * t / 0.7365)), "ink", 5)
+        f.text(ax.X(t), 160, str(k), "ink", 13)
+    f.text(145, 178, "days", "ink", 13)
+    return f
+
+
+@figure("fm-table")
+def _():
+    f = Fig(330, 214, "A mouth 40 centimetres above a table and a microphone 30 centimetres above it, 50 centimetres apart. One way goes straight from the mouth to the microphone. The other goes down to the table, is thrown back there, and rises to the microphone.")
+    ax = _Open(f, (40, 16, 250, 170), (0, 0.5), (0, 0.44))
+    f.line(14, ax.Y(0), 318, ax.Y(0), "ink", 3)
+    hit = 0.5 * 0.4 / 0.7
+    _tip(f, ax.X(0), ax.Y(0.4), ax.X(0.485), ax.Y(0.303), "path", 2.8)
+    f.line(ax.X(0), ax.Y(0.4), ax.X(hit), ax.Y(0), "warn", 2.6)
+    _tip(f, ax.X(hit), ax.Y(0), ax.X(0.49), ax.Y(0.285), "warn", 2.6)
+    f.dot(ax.X(0), ax.Y(0.4), "ink", 6)
+    f.rect(ax.X(0.5) - 5, ax.Y(0.3) - 8, 10, 16, "ink", "solid-ink", 1)
+    f.line(ax.X(0.5), ax.Y(0.3), ax.X(0.5), ax.Y(0), "ink", 2)
+    f.line(ax.X(0), ax.Y(0.37), ax.X(0), ax.Y(0.01), "muted", 1.3, dash=True)
+    f.text(ax.X(0) - 6, ax.Y(0.2), "40", "ink", 13.5, "end")
+    f.text(ax.X(0.5) + 7, ax.Y(0.15), "30", "ink", 13.5, "start")
+    f.text(165, 204, "50 cm", "ink", 13.5)
+    f.text(ax.X(0.25), ax.Y(0.38), "straight", "path", 13.5, bold=True)
+    f.text(ax.X(0.285), ax.Y(0.22), "over the table", "warn", 13.5, bold=True)
+    return f
+
+
+@figure("fm-well")
+def _():
+    f = Fig(290, 212, "The height of the water over one year. Three dots at 1 January, 1 May and 1 September with 4.2, 5.4 and 3.9 metres, and the one wave through them, highest in the middle of April with 5.4 and lowest in the middle of October with 3.6. A level line at 3.7 metres marks the end of the hose. The wave is below it for nearly two months.")
+    ax = _Open(f, (34, 12, 246, 160), (0, 12), (3.3, 5.7))
+    peak = 109.1066 / 30
+    f.line(ax.X(0), ax.Y(3.3), ax.X(12), ax.Y(3.3), "ink", 1.4)
+    f.line(ax.X(0), ax.Y(3.3), ax.X(0), ax.Y(5.7), "ink", 1.4)
+    f.line(ax.X(0), ax.Y(3.7), ax.X(12), ax.Y(3.7), "warn", 1.8, dash=True)
+    _curve(ax, lambda t: 4.5 + 0.9165 * math.cos(math.radians(30 * (t - peak))), 0, 12, "path", 2.8, 160)
+    for t, h in ((0, 4.2), (4, 5.4), (8, 3.9)):
+        f.dot(ax.X(t), ax.Y(h), "ink", 5)
+    for h in (4, 4.5, 5, 5.5):
+        f.text(ax.X(0) - 6, ax.Y(h), f"{h:g}", "ink", 12.5, "end")
+    for t, s in ((0, "Jan"), (4, "May"), (8, "Sep"), (12, "Jan")):
+        f.line(ax.X(t), ax.Y(3.3), ax.X(t), ax.Y(3.3) + 5, "ink", 1.3)
+        f.text(ax.X(t) if t < 12 else ax.X(t) - 8, ax.Y(3.3) + 17, s, "ink", 12.5)
+    f.text(ax.X(0.4), ax.Y(3.7) + 12, "end of the hose", "warn", 12.5, "start")
+    f.text(157, 203, "month", "ink", 13)
+    return f
+
+
+@figure("fm-ferry")
+def _():
+    f = Fig(290, 220, "Two ships on the same wave, which is 100 metres long. Above, a ship of 25 metres sits on a crest and is lifted by nearly its whole height. Below, a ship of 125 metres lies over a crest and two valleys at once.")
+    for k, long in enumerate((25, 125)):
+        ax = _Open(f, (8, 18 + 106 * k, 274, 72), (-80, 80), (-2.6, 3.4))
+        _curve(ax, lambda x: math.cos(2 * math.pi * x / 100), -80, 80, "path", 2.6, 200)
+        f.line(ax.X(-80), ax.Y(0), ax.X(80), ax.Y(0), "muted", 1.2, dash=True)
+        up = _sinc(long / 100)
+        a, b, y = ax.X(-long / 2), ax.X(long / 2), ax.Y(up)
+        f.poly([(a - 5, y - 9), (b + 5, y - 9), (b, y + 6), (a, y + 6)], "ink", "compare", 2, closed=True)
+        f.rect(a + (b - a) * 0.3, y - 22, (b - a) * 0.4, 13, "ink", "compare", 2)
+        f.text(282, 18 + 106 * k, f"{long} m", "ink", 14, "end", bold=True)
+    return f
+
+
+@figure("fm-melt")
+def _():
+    f = Fig(290, 246, "The lag as an angle over the number of waves a day, from 0 to 1.05. Dots: 99 degrees at one fifth, 165 degrees at one third, 135 degrees at one. A straight line for 33 hours goes through the first two and reaches 495 at one, which is 135 plus a whole turn. The line for 9 hours goes through 135 at one but misses the first two.")
+    ax = _Open(f, (40, 12, 236, 188), (0, 1.08), (0, 540))
+    f.line(ax.X(0), ax.Y(0), ax.X(1.08), ax.Y(0), "ink", 1.4)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(540), "ink", 1.4)
+    f.line(ax.X(0), ax.Y(0), ax.X(1.05), ax.Y(495 * 1.05), "path", 2.6)
+    f.line(ax.X(0), ax.Y(0), ax.X(1.05), ax.Y(135 * 1.05), "warn", 2, dash=True)
+    f.line(ax.X(1), ax.Y(135), ax.X(1), ax.Y(495), "muted", 1.5, dash=True)
+    for x, y in ((0.2, 99), (1 / 3, 165), (1, 135)):
+        f.dot(ax.X(x), ax.Y(y), "ink", 5)
+    f.hollow(ax.X(1), ax.Y(495), "ink", 5)
+    for y in (90, 180, 270, 360, 450):
+        f.text(ax.X(0) - 6, ax.Y(y), str(y), "ink", 12.5, "end")
+    for x, s in ((0.2, "0.2"), (1 / 3, "0.33"), (1, "1")):
+        f.text(ax.X(x), ax.Y(0) + 14, s, "ink", 12.5)
+    f.text(ax.X(0.52), ax.Y(330), "33 hours", "path", 13.5, "end", bold=True)
+    f.text(ax.X(0.62), ax.Y(46), "9 hours", "warn", 13.5, "start", bold=True)
+    f.text(ax.X(1) - 6, ax.Y(300), "a turn", "ink", 13, "end")
+    f.text(158, 234, "waves in a day", "ink", 13)
+    return f
+
+
+@figure("fm-voice")
+def _():
+    f = Fig(290, 286, "Three pictures of waves from 0 to 3,000 hertz. In air: lines every 120 hertz under humps at 500, 1,500 and 2,500. With helium: lines still every 120 hertz, but the humps stand at 850 and 2,550. Tape too fast: humps at 850 and 2,550, and the lines are 204 hertz apart.")
+    hump = lambda x, r: sum(h / (1 + ((x / r - c) / 90) ** 2) for c, h in ((500, 1.0), (1500, 0.7), (2500, 0.45)))  # noqa: E731
+    for k, (title, r, step, colour) in enumerate((("in air", 1.0, 120, "path"), ("with helium", 1.7, 120, "active"), ("tape too fast", 1.7, 204, "warn"))):
+        ax = _Open(f, (12, 18 + 86 * k, 266, 58), (0, 3000), (0, 1.1))
+        f.line(ax.X(0), ax.Y(0), ax.X(3000), ax.Y(0), "ink", 1.3)
+        _curve(ax, lambda x, r=r: hump(x, r), 0, 3000, "muted", 1.5, 200)
+        n = 1
+        while n * step <= 3000:
+            f.line(ax.X(n * step), ax.Y(0), ax.X(n * step), ax.Y(hump(n * step, r)), colour, 2.6)
+            n += 1
+        f.text(276, 22 + 86 * k, title, "ink", 13.5, "end", bold=True)
+    for x in (0, 1000, 2000, 3000):
+        f.text(12 + 266 * x / 3000 + (12 if x == 0 else -12 if x == 3000 else 0), 264, f"{x:,}", "ink", 12.5)
+    f.text(145, 279, "hertz", "ink", 13)
+    return f
+
+
+@figure("fm-museum")
+def _():
+    f = Fig(290, 176, "Two lists of drawers from 47 to 57. With 364 days the weekly wave stands in drawer 52 alone. With 365 days drawer 52 is a little lower, and its neighbours hold a part, 0.12 at 51 and 0.16 at 53, and less further out.")
+    for k, days in enumerate((364, 365)):
+        ax = _Open(f, (10 + 144 * k, 26, 128, 100), (46.4, 57.6), (0, 1.05))
+        f.line(ax.X(46.4), ax.Y(0), ax.X(57.6), ax.Y(0), "ink", 1.4)
+        for n in range(47, 58):
+            high = abs(_sinc(days / 7 - n))
+            if high > 1e-6:
+                f.line(ax.X(n), ax.Y(0), ax.X(n), ax.Y(high), "path" if n == 52 else "warn", 5)
+        for n in (47, 52, 57):
+            f.text(ax.X(n), ax.Y(0) + 14, str(n), "ink", 12.5)
+        f.text(74 + 144 * k, 14, f"{days} days", "ink", 14, bold=True)
+    f.text(145, 164, "drawer", "ink", 13)
+    return f
+
+
+@figure("fm-stereo")
+def _():
+    f = Fig(290, 150, "The bands of a stereo station over the frequency from 0 to 57 kilohertz. The sum fills 0 to 15. A single line stands at 19. The difference fills 23 to 53 with its middle, an empty place, at 38.")
+    ax = _Open(f, (12, 26, 266, 76), (0, 57), (0, 1.1))
+    f.rect(ax.X(0), ax.Y(0.9), ax.X(15) - ax.X(0), ax.Y(0) - ax.Y(0.9), "path", "path", 2)
+    f.rect(ax.X(23), ax.Y(0.45), ax.X(53) - ax.X(23), ax.Y(0) - ax.Y(0.45), "active", "active", 2)
+    f.line(ax.X(19), ax.Y(0), ax.X(19), ax.Y(0.7), "warn", 3.4)
+    f.line(ax.X(38), ax.Y(0), ax.X(38), ax.Y(0.45), "active", 1.4, dash=True)
+    f.line(ax.X(0), ax.Y(0), ax.X(57), ax.Y(0), "ink", 1.5)
+    for x in (15, 19, 23, 38, 53):
+        f.line(ax.X(x), ax.Y(0), ax.X(x), ax.Y(0) + 4, "ink", 1.3)
+        f.text(ax.X(x), ax.Y(0) + 15, str(x), "ink", 12.5)
+    f.text(ax.X(7.5), 20, "L + R", "ink", 14, bold=True)
+    f.text(ax.X(38), 54, "L − R", "ink", 14, bold=True)
+    f.text(ax.X(19), 40, "help", "warn", 13, bold=True)
+    f.text(145, 138, "kilohertz", "ink", 13)
+    return f
+
+
+@figure("fm-disc")
+def _():
+    f = Fig(290, 256, "Red light falls straight down on a disc. From a compact disc it comes back straight up, at 24 degrees and at 54 degrees. From a film disc it comes back straight up and at 61 degrees only.")
+    for k, (name, pitch) in enumerate((("CD", 1.6), ("DVD", 0.74))):
+        x0, y0 = 40, 112 + 122 * k
+        f.line(12, y0, 278, y0, "ink", 3)
+        f.line(x0, y0, x0, y0 - 96, "muted", 1.5, dash=True)
+        for m in (1, 2):
+            s = m * 0.65 / pitch
+            if s < 1:
+                a = math.asin(s)
+                _tip(f, x0, y0, x0 + 100 * math.sin(a) / max(math.cos(a), 0.55), y0 - 100 * math.cos(a) / max(math.cos(a), 0.55), "warn", 2.8)
+                tip = 100 / max(math.cos(a), 0.55)
+                left = a < 0.6
+                f.text(x0 + tip * math.sin(a) - (9 if left else 12), y0 - tip * math.cos(a) + (4 if left else 28), f"{math.degrees(a):.0f}°", "ink", 14, "end" if left else "start", bold=True)
+        f.text(276, y0 - 12, name, "ink", 14, "end", bold=True)
+    return f
+
+
+@figure("fm-speaker")
+def _():
+    f = Fig(290, 232, "Sizes over the frequency from a quarter of the border to four times it. The low half falls, the high half rises, and they cross at one half. Their sum falls to zero at the border. With the high half reversed, the sum is level at one.")
+    ax = _Open(f, (34, 14, 244, 160), (-2, 2), (0, 1.14))
+    f.line(ax.X(-2), ax.Y(0), ax.X(2), ax.Y(0), "ink", 1.4)
+    f.line(ax.X(-2), ax.Y(0), ax.X(-2), ax.Y(1.14), "ink", 1.4)
+    _curve(ax, lambda v: 1 / (1 + 4 ** v), -2, 2, "path", 2.2, 160)
+    _curve(ax, lambda v: 4 ** v / (1 + 4 ** v), -2, 2, "active", 2.2, 160)
+    _curve(ax, lambda v: abs(1 - 4 ** v) / (1 + 4 ** v), -2, 2, "warn", 3, 401)
+    f.line(ax.X(-2), ax.Y(1), ax.X(2), ax.Y(1), "ink", 2.4, dash=True)
+    for v, s in ((-2, "¼"), (-1, "½"), (0, "1"), (1, "2"), (2, "4")):
+        f.text(ax.X(v), ax.Y(0) + 15, s, "ink", 13)
+    for y, s in ((0.5, "½"), (1, "1")):
+        f.text(ax.X(-2) - 7, ax.Y(y), s, "ink", 13, "end")
+    f.text(ax.X(0), ax.Y(1.07), "reversed", "ink", 13)
+    f.text(ax.X(-0.62), ax.Y(0.87), "low", "path", 13, "end", bold=True)
+    f.text(ax.X(0.62), ax.Y(0.87), "high", "active", 13, "start", bold=True)
+    f.text(ax.X(0.16), ax.Y(0.07), "sum", "warn", 13, "start", bold=True)
+    f.text(156, 206, "frequency over 2,500 hertz", "ink", 13)
+    return f
+
+
+@figure("fm-gears")
+def _():
+    f = Fig(290, 262, "The curve of the two arrows 5 and 2, which turn once forwards and four times backwards. It is a five-sided star with small loops at its five tips. The tips are 7 from the middle, the nearest places 3.")
+    ax = _Open(f, (19, 8, 252, 246), (-7.4, 7.4), (-7.2, 7.2))
+    pts = [5 * cmath.exp(1j * t) + 2 * cmath.exp(-4j * t) for t in (2 * math.pi * k / 480 for k in range(481))]
+    f.circle(ax.X(0), ax.Y(0), 3 * 252 / 14.8, "muted", None, 1.2)
+    f.circle(ax.X(0), ax.Y(0), 7 * 252 / 14.8, "muted", None, 1.2)
+    f.poly([(ax.X(p.real), ax.Y(p.imag)) for p in pts], "path", None, 2.8)
+    t = math.radians(96)
+    a = 5 * cmath.exp(1j * t)
+    b = a + 2 * cmath.exp(-4j * t)
+    _tip(f, ax.X(0), ax.Y(0), ax.X(a.real), ax.Y(a.imag), "ink", 2.4)
+    _tip(f, ax.X(a.real), ax.Y(a.imag), ax.X(b.real), ax.Y(b.imag), "warn", 2.8)
+    f.dot(ax.X(b.real), ax.Y(b.imag), "warn", 4)
+    return f
+
+
+@figure("fm-parcel")
+def _():
+    f = Fig(290, 232, "The chance to hold the parcel for each of the eight seats, after 2, 10 and 25 rounds. After 2 rounds five seats have a chance, the first most. After 10 rounds all have some, from 0.10 to 0.15. After 25 rounds all have nearly one eighth.")
+    p, seen = [1.0] + [0.0] * 7, {}
+    for s in range(1, 26):
+        p = [(p[i] + p[i - 1] + p[(i + 1) % 8]) / 3 for i in range(8)]
+        seen[s] = p
+    for k, s in enumerate((2, 10, 25)):
+        ax = _Open(f, (76, 10 + 66 * k, 204, 52), (-4.6, 4.6), (0, 0.36))
+        f.line(ax.X(-4.6), ax.Y(0), ax.X(4.6), ax.Y(0), "ink", 1.3)
+        f.line(ax.X(-4.6), ax.Y(0.125), ax.X(4.6), ax.Y(0.125), "warn", 1.4, dash=True)
+        for i in range(-4, 4):
+            if seen[s][i % 8] > 0:
+                f.rect(ax.X(i + 0.5) - 8, ax.Y(seen[s][i % 8]), 16, ax.Y(0) - ax.Y(seen[s][i % 8]), "path", "path", 1.4)
+        f.text(70, 42 + 66 * k, f"{s} rounds", "ink", 13, "end")
+    for i in range(-4, 4):
+        f.text(76 + 204 * (i + 0.5 + 4.6) / 9.2, 208, str(i % 8), "ink", 12.5)
+    f.text(178, 224, "seat", "ink", 13)
+    return f
+
+
+@figure("fm-hiss")
+def _():
+    f = Fig(290, 236, "Above, a hiss that swells and fades five and a half times in half a second: the curve jumps about zero, and its mean is zero everywhere. Below, the same values squared: now the swelling itself is a slow wave above zero.")
+    seed, values = 7, []
+    for k in range(440):
+        seed = (seed * 1103515245 + 12345) % 2147483648
+        values.append((2 * seed / 2147483648 - 1) * math.sqrt((1 + 0.9 * math.cos(2 * math.pi * 11 * k / 880)) / 1.9))
+    for k, (title, power) in enumerate((("the hiss", 1), ("squared", 2))):
+        ax = _Open(f, (12, 24 + 104 * k, 266, 70), (0, 440), (-1, 1) if power == 1 else (0, 1))
+        f.poly([(ax.X(i), ax.Y(v ** power)) for i, v in enumerate(values)], "path" if power == 1 else "active", None, 1.3)
+        f.line(ax.X(0), ax.Y(0), ax.X(440), ax.Y(0), "ink", 1.3)
+        if power == 2:
+            _curve(ax, lambda t: (1 + 0.9 * math.cos(2 * math.pi * 11 * t / 880)) / 1.9 / 3, 0, 440, "warn", 3, 200)
+        f.text(14, 14 + 104 * k, title, "ink", 13.5, "start", bold=True)
+    for t, s in ((0, "0"), (220, "0.25"), (440, "0.5")):
+        f.text(12 + 266 * t / 440 + (5 if t == 0 else -10 if t == 440 else 0), 212, s, "ink", 12.5)
+    f.text(145, 227, "seconds", "ink", 13)
+    return f
+
+
+@figure("fm-tower")
+def _():
+    f = Fig(290, 214, "What the logger shows over the true frequency. The line rises to 0.167 hertz and then falls to zero at 0.333. The true 0.200 is shown as 0.133. The true 0.188 is shown as 0.145, which is higher.")
+    ax = _Open(f, (46, 12, 232, 152), (0, 0.35), (0, 0.19))
+    f.line(ax.X(0), ax.Y(0), ax.X(0.35), ax.Y(0), "ink", 1.4)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(0.19), "ink", 1.4)
+    f.poly([(ax.X(0), ax.Y(0)), (ax.X(1 / 6), ax.Y(1 / 6)), (ax.X(1 / 3), ax.Y(0))], "path", None, 2.6)
+    for x, y, c in ((0.2, 1 / 3 - 0.2, "active"), (0.188, 1 / 3 - 0.188, "warn")):
+        f.line(ax.X(x), ax.Y(0), ax.X(x), ax.Y(y), c, 1.7, dash=True)
+        f.line(ax.X(0), ax.Y(y), ax.X(x), ax.Y(y), c, 1.7, dash=True)
+        f.dot(ax.X(x), ax.Y(y), c, 4.5)
+    f.text(ax.X(0) - 5, ax.Y(0.1335) + 3, "0.133", "active", 12.5, "end")
+    f.text(ax.X(0) - 5, ax.Y(0.1453) - 3, "0.145", "warn", 12.5, "end")
+    f.text(ax.X(0.2) + 2, ax.Y(0) + 14, "0.200", "active", 12.5, "start")
+    f.text(ax.X(0.188), ax.Y(0) + 14, "0.188", "warn", 12.5, "end")
+    f.text(ax.X(0.333), ax.Y(0) + 14, "0.333", "ink", 12.5)
+    f.text(162, 200, "true frequency in hertz", "ink", 13)
+    f.text(ax.X(0) + 6, 18, "shown", "ink", 13, "start")
+    return f

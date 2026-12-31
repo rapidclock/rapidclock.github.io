@@ -756,3 +756,128 @@ def _(a):
     a("paper, the times", _all([(305 / 169, "1.8"), (305 / 162, "1.9"), ((305 - 169) / (305 - 162), "0.95"), (100 * (1 - 169 / 305), "45"), (36 / 11, "3.3"), (100 * 76.7 / 83.3, "92"), (100 * 80.6 / 83.3, "97")]), says="(305 − 169)/(305 − 162) = 0.95")
     mirrored = lambda s, t: len({min((p, q), (-p % s, -q % t)) for p in range(s) for q in range(t)})  # noqa: E731
     a("paper, what is left", mirrored(8, 6) == 26 and mirrored(512, 768) == 196610 and n * d == 393216 and 257 * 385 == 98945 and rounds_to(math.sqrt(393216 / 2) / 10, "44"), says="only 196,610 independent ones remain")
+
+
+# ----- 17 mixed practice -----
+
+
+def _even_steps(step, count):
+    """How long the sum of `count` unit arrows is when each has turned by `step` of a turn more than the one before."""
+    return abs(sum(cmath.exp(2j * math.pi * step * n) for n in range(count)))
+
+
+def _tips(big, small, there, back, steps=20000):
+    """How often the curve big e^(i there t) + small e^(-i back t) is farthest from the middle in 2 pi."""
+    size = [abs(big * cmath.exp(2j * math.pi * there * k / steps) + small * cmath.exp(-2j * math.pi * back * k / steps)) for k in range(steps)]
+    return sum(1 for k in range(steps) if size[k] >= size[k - 1] and size[k] > size[(k + 1) % steps])
+
+
+def _round_about(z, curve):
+    """How often a closed row of points runs round z, against the clock."""
+    return round(sum(cmath.phase((b - z) / (a - z)) for a, b in zip(curve, curve[1:] + curve[:1])) / (2 * math.pi))
+
+
+@page(S + "mixed-practice/")
+def _(a):
+    root, ln, exp, pi, sin, cos = math.sqrt, math.log, math.exp, math.pi, math.sin, math.cos
+    deg = math.degrees
+    turn = lambda x: cmath.exp(2j * pi * x)  # noqa: E731
+
+    # 1 the shortest way, tested the long way
+    f = lambda t: 3 + 2 * cos(4 * t) - sin(9 * t)  # noqa: E731
+    seven = _area(lambda t: f(t) * cos(7 * t), 0, 2 * pi, 4000), _area(lambda t: f(t) * sin(7 * t), 0, 2 * pi, 4000)
+    a(1, abs(seven[0]) + abs(seven[1]) < 1e-9 and close(8 / pi**2 * sum(1 / n**2 for n in range(1, 200001, 2)), 1, rel=1e-5) and close(root(25 + 144), 13) and close(_rest(70, 50), 20) and _near(_dft([1] * 8), [8] + [0] * 7), says="(a) 0. (b) 5. (c) 1. (d) 13. (e) 20 Hz. (f) 8, then seven zeros. (g) 0.3. (h) It cannot be right for a real function.")
+    # 2 six pictures: widths, ripples, zeros
+    two = lambda x: exp(-pi * ((x - 1.5) / 0.8) ** 2) + exp(-pi * ((x + 1.5) / 0.8) ** 2)  # noqa: E731
+    a(2, close(1 / 0.8, 1.25) and rounds_to(1 / 2.6, "0.38") and abs(_hat(two, 1 / 6, -6, 6)) < 1e-6 and abs(_hat(two, 1 / 3, -6, 6)) > 1 and abs(_sinc(1.8 / 1.8)) < 1e-12, says="(a) A5, B3, C1, D6, E2, F4. (b) Picture 2. (c) The width of one hump; the length of the row.")
+    # 3 the dead cylinder
+    a(3, close(3000 / 60 * 2, 100) and _near(_dft([1, 1, 1, 1]), [4, 0, 0, 0]) and _near(_dft([1, 1, 1, 0]), [3, -1j, 1, 1j]) and _near(_dft([0, 1, 0, 1]), [2, 0, -2, 0]) and _alike([abs(v) for v in _dft([1, 1, 1, 0.8])], [3.8, 0.2, 0.2, 0.2]), says="(a) 0.04 s; 100 Hz. (b) 4, 0, 0, 0 and 3, −i, 1, i. (c) 25, 50, 75 Hz and so on; a quarter of the old tone. (d) The fault is one single bang. (e) 50 Hz, clean. (f) Yes, 0.2 against 4 where nothing should be.")
+    # 4 the planet of 55 Cancri
+    star, slow = 1.00274, 1 / 2.817
+    family = sorted([star - slow, star + slow, 2 * star - slow, 2 * star + slow])
+    a(4, all(rounds_to(1 / v, s) for v, s in zip(family, ("1.544", "0.7365", "0.6059", "0.4236"))) and close(_rest(family[1], star), slow, rel=1e-9) and rounds_to(360 / (2.817 * 24) * 6, "32") and rounds_to(360 / (0.7365 * 24) * 6, "122") and rounds_to((0.7365 / 2.817) ** (2 / 3), "0.41") and rounds_to(0.0044 / 0.0154, "0.29") and rounds_to(0.0044 / 0.0376, "0.12"), says="(a) Periods of 1.544, 0.7365, 0.6059 and 0.4236 days. (b) One whole turn more. (c) 32° against 122° in six hours. (d) 0.41 of the old distance. (e) 29 per cent instead of 12.")
+    # 5 the microphone and the table
+    late = lambda high: (root(0.25 + (0.4 + high) ** 2) - root(0.25 + (0.4 - high) ** 2)) / 343  # noqa: E731
+    mic = lambda v, r=0.8: abs(1 + r * turn(-v * late(0.3)))  # noqa: E731
+    a(5, rounds_to(late(0.3) * 343, "0.35") and rounds_to(late(0.3) * 1000, "1.02") and close(mic(0.5 / late(0.3)), 0.2) and close(mic(1 / late(0.3)), 1.8) and rounds_to(20 * math.log10(9), "19") and all(abs((k + 0.5) / late(0.3) - v) < 3 for k, v in enumerate((490, 1470, 2450))) and abs(0.5 / late(0.01) - 13700) < 50 and rounds_to(20 * math.log10(1.2 / 0.8), "3.5"), says="(a) 35 cm, 1.02 ms. (b) 490, 1,470 and 2,450 Hz; 0.2 against 1.8, 19 dB. (c) The noise grows too, and the holes move with the mouth. (d) First hole at 13,700 Hz. (e) A weaker copy (cloth, or close to the mouth), or a shorter delay.")
+    # 6 three visits to the well
+    high = [4.2, 5.4, 3.9]
+    d = _dft(high)
+    size, when = 2 * abs(d[1]) / 3, -deg(cmath.phase(d[1]))
+    a(6, close(d[0].real / 3, 4.5) and rounds_to(size, "0.92") and rounds_to(when, "109") and rounds_to(when / 30, "3.6") and rounds_to(4.5 - size, "3.58") and rounds_to(deg(math.acos(0.8 / size)), "29") and all(close(4.5 + size * cos(math.radians(120 * k - when)), h, rel=1e-9) for k, h in enumerate(high)), says="(a) 4.5 m, 0.92 m, second half of April. (b) 3.58 m in the second half of October; yes, for nearly two months. (c) With three free numbers it had to fit. (d) Into the yearly wave; into the mean. (e) Six.")
+    # 7 the fork in the watch
+    good = 1 / (pi * 0.583)
+    both = 1 / (1 / 0.583 + 1 / 0.097)
+    leak = 1 / (pi * both)
+    month = lambda w: w / 2 * math.tan(math.radians(5)) / 32768 * 30 * 86400  # noqa: E731
+    a(7, rounds_to(good, "0.55") and rounds_to(good / 32768 * 1e6, "17") and rounds_to(both, "0.083") and rounds_to(leak, "3.8") and rounds_to(10 / (30 * 86400) * 1e6, "3.9") and rounds_to(month(good), "1.9") and rounds_to(month(leak), "13") and rounds_to(leak / good, "7.0"), says="(a) 0.55 Hz, 17 millionths. (b) 0.083 s, 3.8 Hz; here the widths themselves add. (c) About 2 s. (d) 3.9 millionths; the circuit holds the middle. (e) About 2 and 13 seconds a month.")
+    # 8 the cheap lamp
+    volt = lambda t, third=0.0: 325 * cos(t) - third * cos(3 * t)  # noqa: E731
+    amp = lambda t: 0.060 * cos(t) - 0.045 * cos(3 * t) + 0.030 * cos(5 * t)  # noqa: E731
+    mean = lambda g: _area(g, 0, 2 * pi, 2000) / (2 * pi)  # noqa: E731
+    rms = root(mean(lambda t: amp(t) ** 2))
+    a(8, close(mean(lambda t: volt(t) * amp(t)), 9.75, rel=1e-9) and rounds_to(rms, "0.0571") and rounds_to(325 / root(2) * rms, "13.1") and rounds_to(9.75 / (325 / root(2) * rms), "0.74") and rounds_to(rms**2 * 2 / 0.0036, "1.8") and close(mean(lambda t: volt(t, 10) * amp(t)), 9.975, rel=1e-9), says="(a) 9.75 W. (b) 0.0571 A. (c) Both: 9.75 W of power, but wires for 13.1. (d) 1.8 times. (e) 9.98 W.")
+    # 9 the ferry
+    lift = lambda long, wave: _area(lambda x: cos(2 * pi * x / wave), -long / 2, long / 2, 2000) / long  # noqa: E731
+    a(9, rounds_to(1.56 * 64, "100") and close(1.56 * 25, 39) and rounds_to(lift(25, 100), "0.90") and rounds_to(lift(25, 39), "0.45") and rounds_to(lift(125, 100), "-0.18") and rounds_to(lift(125, 39), "-0.06") and close(lift(25, 39), _sinc(25 / 39), rel=1e-5) and rounds_to(1 / 0.275, "3.6") and close(1 / (0.15 - 1 / 8), 40) and close((0.2 - 1 / 8) * 100, 7.5), says="(a) sinc(L/λ). (b) 90 and 18 cm; 45 and 6 cm. (c) Down while the crest is at the middle. (d) 3.6 s; 40 s; 7.5 m/s. (e) In the middle. (f) Depth, the ship's own swing, the shape of the hull.")
+    # 10 the melt water
+    lag = lambda hours, days: 360 * hours / (24 * days) % 360  # noqa: E731
+    lake = lambda v, T: -deg(cmath.phase(1 / (1 + 2j * pi * v * T)))  # noqa: E731
+    a(10, close(lag(33, 5), 99) and close(lag(33, 3), 165) and close(lag(33, 1), 135) and close(lag(9, 5), 27) and close(lag(9, 3), 45) and close(lag(9, 1), 135) and all(lake(v, T) < 90 for v in (0.2, 1, 5) for T in (0.5, 3, 40)), says="(a) 33, 57, … hours. (b) No. (c) 33 hours. (d) A straight line through zero. (e) One lake stays below 90°.")
+    # 11 the voice with helium
+    a(11, _alike([500 * 1.7, 1500 * 1.7, 2500 * 1.7], [850, 2550, 4250]) and round(500 / 120) == 4 and round(850 / 120) == 7 and close(120 * 1.7, 204), says="(a) Pushes ∗ ring; lines times an envelope. (b) The tube; 850, 2,550, 4,250 Hz. (c) No; the lines stay 120 Hz apart. (d) By the distance of the lines, 120 against 204 Hz. (e) Pull the envelope together, leave the lines.")
+    # 12 the year with 364 days
+    week = lambda period: abs(sum(turn(k / period) for k in range(7))) / 7  # noqa: E731
+    row = [cos(2 * pi * k / 7) for k in range(364)]
+    alone = _dft(row)
+    a(12, rounds_to(365 / 7, "52.14") and all(rounds_to(_sinc(365 / 7 - k), s) for k, s in ((51, "-0.12"), (52, "0.97"), (53, "0.16"))) and close(abs(alone[52]), 182, rel=1e-9) and max(abs(v) for k, v in enumerate(alone[:183]) if k != 52) < 1e-6 and all(week(7 / n) < 1e-12 for n in (1, 2, 3)) and rounds_to(week(30), "0.91") and rounds_to(week(14), "0.64") and rounds_to(week(10), "0.37"), says="(a) 52.14 and 52. (b) −0.12, 0.97, 0.16; with 364 it fits. (c) It misses a whole number by only 0.003. (d) All three become 0; 0.91, 0.64, 0.37. (e) Different weekdays; compare with 364 days earlier.")
+    # 13 true or false: the odd cases
+    song = [3, 1, 4, 1, 5, 9, 2, 6]
+    a(13, close(mean(lambda t: (2 * cos(t)) ** 2) / mean(lambda t: cos(t) ** 2), 4) and _alike([abs(v) for v in _dft(song)], [abs(v) for v in _dft(song[::-1])]) and abs(_sinc(1000.5)) > 0 and _near(_halved(song), _dft(song)) and close(mean(lambda t: cos(t) ** 2 * cos(2 * t)), 0.25), says="(a) False. (b) False. (c) False. (d) True, with two conditions. (e) False. (f) False. (g) It depends. (h) False.")
+    # 14 two channels in one radio
+    left = lambda p: ((1 + cos(p)) / 2, (1 - cos(p)) / 2)  # noqa: E731
+    own, other = left(pi / 6)
+    a(14, close(38 - 15, 23) and close(38 + 15, 53) and rounds_to(own, "0.933") and rounds_to(other, "0.067") and rounds_to(20 * math.log10(own / other), "23") and close(15**3 / 3, 1125) and close((53**3 - 23**3) / 3, 45570) and 40 < 45570 / 1125 < 41, says="(a) 0–15, 19, 23–53. (b) L + R. (c) Move by 38 again, filter, add and subtract. (d) (L − R) cos φ; 7 per cent, 23 dB weaker. (e) At 19 it stands alone. (f) About 40 times; it goes over to one channel.")
+    # 15 the answer of the brain
+    a(15, close(50 / root(400), 2.5) and close((50 / 1) ** 2, 2500) and close(_even_steps(25, 400), 400) and rounds_to(50 / 2.1, "23.81") and max(_even_steps(50 / 2.1, n) for n in range(1, 401)) < 1 / sin(pi * (50 / 2.1 - 23)) < 1.78 and rounds_to(10 * 1.78 / 400, "0.044") and rounds_to(2500 / 2.1 / 60, "20") and rounds_to(exp(-2 * pi**2 * 25 * 1e-4), "0.95") and rounds_to(exp(-2 * pi**2 * 400 * 1e-4), "0.45"), says="(a) 2.5 µV; 2,500. (b) It stays at 10 µV. (c) By 23.81 turns; at most 0.044 µV. (d) 20 minutes. (e) Lower and wider; 0.95 and 0.45.")
+    # 16 which disc
+    ray = lambda m, pitch, wave=0.65: deg(math.asin(m * wave / pitch))  # noqa: E731
+    a(16, rounds_to(ray(1, 1.6), "24") and rounds_to(ray(2, 1.6), "54") and 3 * 0.65 / 1.6 > 1 and rounds_to(ray(1, 0.74), "61") and 2 * 0.65 / 0.74 > 1 and 0.65 / 0.32 > 1 and rounds_to(ray(1, 0.74, 0.45), "37") and abs(1000 / 0.74 - 1350) < 2 and rounds_to(650 / 1350, "0.5") and rounds_to(math.tan(math.radians(ray(1, 1.6))), "0.44"), says="(a) sin θ = mλ/d. (b) 24° and 54°; 61°; none. (c) sin θ would have to be more than 1. (d) About 1,350; 0.5 nm. (e) From the distance of the first spot, d = λ/sin θ.")
+    # 17 the loudspeaker with a hole
+    low = lambda u: 1 / (1 + 1j * u) ** 2  # noqa: E731
+    top = lambda u: (1j * u) ** 2 / (1 + 1j * u) ** 2  # noqa: E731
+    behind = turn(-0.03 / 343 * 2500)
+    a(17, close(abs(low(1)), 0.5) and close(abs(top(1)), 0.5) and abs(low(1) + top(1)) < 1e-12 and all(close(abs(low(u) - top(u)), 1) for u in (0.1, 0.7, 1, 3, 20)) and rounds_to(0.25 / root(1 + 1 / 16), "0.24") and rounds_to(abs(top(0.25)), "0.06") and rounds_to(abs(low(1) - top(1) * behind), "0.77") and rounds_to(-20 * math.log10(abs(low(1) - top(1) * behind)), "2.2"), says="(a) ½ and ½, opposite. (b) (1 − u²)/(1 + iu)²; 0. (c) 1 everywhere. (d) 0.24 against 0.06. (e) 0.77, 2.2 dB less.")
+    # 18 the toy with the gears
+    pts = [5 * turn(k / 360) + 2 * turn(-4 * k / 360) for k in range(360)]
+    signed = sum((p.conjugate() * q).imag for p, q in zip(pts, pts[1:] + pts[:1])) / 2
+    grid = [_round_about(complex(-7 + 0.2 * i + 0.013, -7 + 0.2 * j + 0.017), pts) for i in range(71) for j in range(71)]
+    plus, minus = grid.count(1) * 0.04, grid.count(-1) * 0.04
+    a(18, close(max(abs(p) for p in pts), 7) and close(min(abs(p) for p in pts), 3, rel=1e-3) and _tips(5, 2, 1, 4) == 5 and rounds_to(9 * pi, "28.3") and close(signed, 9 * pi, rel=1e-2) and abs(plus - 36.4) < 0.5 and abs(minus - 8.1) < 0.5 and close(4 * 1.25, 5) and _tips(5, 2, 3, 5) == 8 and close(60 / 36, 5 / 3), says="(a) 7 and 3. (b) Five. (c) Both are right; the formula counts the loops as minus. (d) 1.25. (e) 8 tips after 3 rounds.")
+    # 19 pass the parcel
+    p, seen = [1.0] + [0.0] * 7, {}
+    for s in range(1, 26):
+        p = [(p[i] + p[i - 1] + p[(i + 1) % 8]) / 3 for i in range(8)]
+        seen[s] = max(abs(v * 8 - 1) for v in p)
+        if s == 2:
+            back = p[0]
+        if s == 10:
+            ten = p
+    step = lambda k, n: (1 + 2 * cos(2 * pi * k / n)) / 3  # noqa: E731
+    a(19, all(rounds_to(step(k, 8), s) for k, s in ((1, "0.805"), (2, "0.333"), (3, "-0.138"), (4, "-0.333"))) and rounds_to(ten[0], "0.153") and rounds_to(ten[4], "0.097") and close(back, 1 / 3) and seen[25] < 0.01 < seen[24] and rounds_to(ln(200) / -ln(step(1, 8)), "24.4") and rounds_to(ln(200) / -ln(step(1, 16)), "101.7"), says="(a) (1 + 2 cos α)/3. (b) See the table; k = 1. (c) 0.153 and 0.097. (d) 25. (e) 102, about four times. (f) The wave of even and odd never dies.")
+    # 20 the ship in the fog
+    names = [1.8, 2.2, 3.6, 4.4, 5.4, 6.6, 7.2, 8.8, 9.0, 11.0, 14.4, 22.0]
+    whole = lambda v, w: abs(v / w - round(v / w)) < 1e-9  # noqa: E731
+    a(20, all(whole(v, 2.2) or whole(v, 1.8) for v in names) and close(11 / 2.2, 5) and close(2.2 * 60, 132) and close(7.2 / 1.8, 4) and close(1.8 * 60, 108) and close(1 / (2.2 - 1.8), 2.5) and close(1 / (7.3 - 7.2), 10, rel=1e-9), says="(a) The hiss has the mean zero, loud or not. (b) Square it. (c) Five blades, 132 turns a minute; the blades are not quite alike. (d) A second ship, four blades, 108 turns a minute. (e) 2.5 s; 10 s.")
+    # 21 the flag on the Moon
+    moon, light = 3.844e8, 550e-9
+    a(21, rounds_to(light / 2.4 * 1e7, "2.3") and rounds_to(light / 2.4 * moon, "88") and rounds_to(light * moon / 1.5, "141") and rounds_to(light / 0.2 * 50000, "0.14") and rounds_to(math.radians(42e-6 / 3600) * 1e10, "2.0") and close(0.0013 / 1e-10, 13e6) and rounds_to(deg(light / 0.003) * 60, "0.63"), says="(a) A spot of the shape sinc; at λ/D. (b) 2.3 · 10⁻⁷, 88 metres. (c) 141 metres. (d) It was only about 50 km away. (e) About as large as the Earth; pairs of telescopes each measure one wave.")
+    # 22 why music is small
+    bits = 2 * (20 * 8 + 100 * 3)
+    a(22, rounds_to(1024 / 44.1, "23") and rounds_to(44100 / 1024, "43") and bits == 920 and rounds_to(1024 * 16 / bits, "18") and rounds_to(math.log2(1000 / 4), "8") and rounds_to(128 / 44.1, "2.9") and rounds_to(44100 / 128, "345"), says="(a) 23 ms; 43 Hz. (b) 920 bits, 18 times smaller. (c) log₂(1,000/4) = 8. (d) Only the transform sorts; not with noise. (e) Over the whole piece, also before the hit; short pieces.")
+    # 23 the tower
+    a(23, rounds_to(100 * (1 - (0.188 / 0.2) ** 2), "12") and rounds_to(1 / 0.012, "83") and rounds_to(abs(_rest(0.2, 1 / 3)), "0.133") and rounds_to(abs(_rest(0.188, 1 / 3)), "0.145") and rounds_to(1 / (pi * 0.004) / 10, "8.0") and rounds_to(1 / (pi * 0.010), "32"), says='(a) 12 per cent. (b) 83 seconds. (c) 0.133 and 0.145; "stiffer", which is wrong. (d) For example 10 times a second. (e) 80 and 32 seconds; something rubs. (f) Compare with the values of a year before.')
+    # 24 Poisson's formula
+    total = lambda b, power=1: sum(1 / (k * k + b * b) ** power for k in range(1, 200001)) + (1 / 200000.5 if power == 1 else 0)  # noqa: E731
+    rule = lambda b: (pi * b / math.tanh(pi * b) - 1) / (2 * b * b)  # noqa: E731
+    a(24, close(total(0.5), rule(0.5), rel=1e-9) and close(1 + 2 * sum(exp(-0.7 * n) for n in range(1, 200)), 1 / math.tanh(0.35), rel=1e-9) and rounds_to(sum(1 / (k * k + 0.25) for k in range(1, 6)) + 1 / 5.5, "1.4264") and rounds_to(rule(0.5), "1.4254") and close(rule(0.01), pi**2 / 6 - 1e-4 * pi**4 / 90, rel=1e-7) and close(total(0, 2), pi**4 / 90, rel=1e-9) and rounds_to((1 / math.tanh(3 * pi) - 1) * 1e8, "1.3"), says="(a) coth(a/2). (b) See above. (c) 1.4264 against 1.4254. (d) π²/6 and π⁴/90. (e) 1.3 · 10⁻⁸ of the value; the transform at the whole numbers is the error.")

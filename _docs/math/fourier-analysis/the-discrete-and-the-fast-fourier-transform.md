@@ -9,7 +9,7 @@ prereqs:
   - /math/fourier-analysis/the-complex-form/
   - /math/complex-numbers/powers-and-roots/
 next:
-  - /math/fourier-analysis/
+  - /math/fourier-analysis/mixed-practice/
 ---
 
 ## The problem

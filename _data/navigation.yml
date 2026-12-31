@@ -1647,6 +1647,8 @@
       url: /math/fourier-analysis/sampling-and-aliasing/
     - title: The Discrete and the Fast Fourier Transform
       url: /math/fourier-analysis/the-discrete-and-the-fast-fourier-transform/
+    - title: Mixed Practice
+      url: /math/fourier-analysis/mixed-practice/
   - title: Glossary
     url: /math/glossary/
 - title: Languages
