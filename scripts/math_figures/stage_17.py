@@ -1867,3 +1867,392 @@ def _():
         f.text(ax.X(t), 190, str(t).replace("-", "−"), "ink", 13)
     f.text(ax.X(0), 217, "time", "ink", 14)
     return f
+
+
+# -- 17.6 convolution --------------------------------------------------------------
+
+def _fold(g, h):
+    """The convolution of two lists."""
+    out = [0.0] * (len(g) + len(h) - 1)
+    for i, a in enumerate(g):
+        for j, b in enumerate(h):
+            out[i + j] += a * b
+    return out
+
+
+def _stack(f, x, base, parts, wide, unit):
+    """One bar made of several pieces, each a pair of value and colour. Gives back the upper end."""
+    y = base
+    for v, colour in parts:
+        if v > 0:
+            f.rect(x, y - v * unit, wide, v * unit, colour, colour, 1.6)
+            y -= v * unit
+    return y
+
+
+@figure("cn-copies")
+def _():
+    f = Fig(560, 292, "Above, the song: a bar of 3 in beat 0, nothing in beat 1, a bar of 2 in beat 2. Below, what is heard: 12, 6, 11, 4 and 2. The bar of beat 2 is made of 3 from the first copy and 8 from the second one.")
+    x0, step, wide = 118, 88, 56
+    f.text(14, 44, "the song", "ink", 14, "start", bold=True)
+    f.text(14, 178, "heard", "ink", 14, "start", bold=True)
+    for n, (v, colour) in enumerate(((3, "path"), (0, "path"), (2, "active"))):
+        x = x0 + step * n
+        _stack(f, x, 74, [(v, colour)], wide, 16)
+        f.text(x + wide / 2, 74 - 16 * v - 11, str(v), colour if v else "ink", 15, bold=True)
+    f.line(x0 - 14, 74, x0 + 5 * step - 18, 74, "ink", 1.4)
+    first, second = (12, 6, 3, 0, 0), (0, 0, 8, 4, 2)
+    for n in range(5):
+        x = x0 + step * n
+        top = _stack(f, x, 246, [(first[n], "path"), (second[n], "active")], wide, 10.5)
+        f.text(x + wide / 2, top - 11, str(first[n] + second[n]), "ink", 15, bold=True)
+        if first[n] and second[n]:
+            f.text(x + wide / 2, 246 - 5.25 * first[n], str(first[n]), "path", 14, bold=True)
+            f.text(x + wide / 2, 246 - 10.5 * first[n] - 5.25 * second[n], str(second[n]), "active", 14, bold=True)
+        f.text(x + wide / 2, 262, str(n), "ink", 13)
+    f.line(x0 - 14, 246, x0 + 5 * step - 18, 246, "ink", 1.4)
+    f.text(x0 + 2 * step + wide / 2, 282, "beat", "ink", 14)
+    return f
+
+
+@figure("cn-strip")
+def _():
+    f = Fig(560, 204, "The song 3, 0, 2 in three boxes. Below it a strip with the answer turned round, 1, 2, 4, which lies so that the 4 is below the 2. Below each pair stands the product: 3, 0 and 8. The sum is 11. An arrow says that the strip moves to the right.")
+    x0, w = 150, 72
+    f.text(136, 34, "song", "path", 14, "end", bold=True)
+    f.text(136, 88, "strip", "active", 14, "end", bold=True)
+    f.text(136, 142, "products", "ink", 14, "end", bold=True)
+    for n in range(5):
+        x = x0 + w * n
+        s = ("3", "0", "2", "", "")[n]
+        f.rect(x, 14, w, 40, "path" if s else "muted", "path" if s else None, 1.8 if s else 1)
+        if s:
+            f.text(x + w / 2, 34, s, "ink", 17, bold=True)
+        f.text(x + w / 2, 186, str(n), "ink", 13)
+    for n, s in enumerate(("1", "2", "4")):
+        x = x0 + w * n
+        f.rect(x, 68, w, 40, "active", "active", 1.8)
+        f.text(x + w / 2, 88, s, "ink", 17, bold=True)
+        f.text(x + w / 2, 142, ("3", "0", "8")[n], "ink", 17, bold=True)
+        if n < 2:
+            f.text(x + w, 142, "+", "ink", 16)
+    f.text(x0 + 3 * w + 6, 142, "= 11", "ink", 17, "start", bold=True)
+    f.line(x0 + 3 * w + 14, 88, x0 + 4 * w + 4, 88, "active", 3, arrow=True)
+    f.text(x0 + 4 * w + 12, 88, "push on", "active", 14, "start", bold=True)
+    f.text(136, 186, "beat", "ink", 14, "end")
+    return f
+
+
+@figure("cn-slide")
+def _():
+    f = Fig(560, 274, "Three small pictures of two blocks. In the first the moving block covers three tenths of the other one, in the second all of it, in the third half of it. Below, the tent with the three values 0.3, 1 and 0.5 marked.")
+    for k, (t, area) in enumerate(((0.3, 0.3), (1.0, 1.0), (1.5, 0.5))):
+        ax = _Open(f, (14 + 184 * k, 12, 164, 84), (-1, 2.4), (0, 1.35))
+        lo, hi = max(0, t - 1), min(1, t)
+        f.poly([(ax.X(u), ax.Y(v)) for u, v in ((lo, 0), (lo, 1), (hi, 1), (hi, 0))], "none", "done", 0, closed=True)
+        f.poly([(ax.X(u), ax.Y(v)) for u, v in ((0, 0), (0, 1), (1, 1), (1, 0))], "path", None, 2.8)
+        f.poly([(ax.X(u), ax.Y(v)) for u, v in ((t - 1, 0), (t - 1, 1), (t, 1), (t, 0))], "active", None, 2.8, dash=True)
+        f.line(ax.X(-1), ax.Y(0), ax.X(2.4), ax.Y(0), "ink", 1.3)
+        f.text(ax.X(0.7), 112, f"overlap {area:g}", "done", 14, bold=True)
+    ax = _Open(f, (110, 134, 340, 96), (-0.5, 2.5), (0, 1.2))
+    f.poly([(ax.X(u), ax.Y(v)) for u, v in ((-0.5, 0), (0, 0), (1, 1), (2, 0), (2.5, 0))], "ink", None, 2.8)
+    f.line(ax.X(-0.5), ax.Y(0), ax.X(2.5), ax.Y(0), "ink", 1.3)
+    for t, v in ((0.3, 0.3), (1.0, 1.0), (1.5, 0.5)):
+        f.line(ax.X(t), ax.Y(0), ax.X(t), ax.Y(v), "done", 2, dash=True)
+        f.dot(ax.X(t), ax.Y(v), "done", 5)
+    for t in (0, 1, 2):
+        f.text(ax.X(t), 246, str(t), "ink", 13)
+    f.text(ax.X(1), 268, "how far the block has been pushed", "ink", 14)
+    return f
+
+
+@figure("cn-roads")
+def _():
+    f = Fig(560, 236, "Two rows of boxes. Above: song g and hall h, joined by a star, give what is heard, y. Below: the transforms of g and h, joined by a multiplication sign, give the transform of y. Arrows lead down on the left and up on the right.")
+    for y, names, sign, colour in ((44, ("song g", "hall h", "heard y"), "∗", "path"), (184, ("waves of g", "waves of h", "waves of y"), "×", "active")):
+        for x, s in zip((14, 184, 420), names):
+            f.rect(x, y - 24, 126, 48, colour, colour, 2)
+            f.text(x + 63, y, s, "ink", 14.5, bold=True)
+        f.text(162, y, sign, colour, 22, bold=True)
+        f.line(322, y, 408, y, colour, 3, arrow=True)
+    f.text(364, 26, "convolution", "path", 13.5, bold=True)
+    f.text(364, 208, "product", "active", 13.5, bold=True)
+    for x in (77, 247):
+        f.line(x, 74, x, 152, "ink", 2.4, arrow=True)
+    f.line(483, 154, 483, 76, "ink", 2.4, arrow=True)
+    f.text(162, 114, "there", "ink", 14)
+    f.text(470, 114, "and back", "ink", 14, "end")
+    return f
+
+
+@figure("cn-mean")
+def _():
+    f = Fig(560, 262, "A curve that falls from 1 at 0 swings to 0 at 1 swing, is negative between 1 and 2 swings with the lowest value −0.22, is 0 at 2 and slightly positive up to 3. A small picture on the right shows a wave and its mean: where the wave has its top, the mean has a valley.")
+    ax = _Open(f, (44, 14, 500, 190), (0, 3), (-0.34, 1.05))
+    f.poly([(ax.X(1 + k / 60), ax.Y(_sinc(1 + k / 60))) for k in range(61)], "none", "warn", 0, closed=True)
+    f.line(ax.X(0), ax.Y(0), ax.X(3), ax.Y(0), "ink", 1.3)
+    _curve(ax, _sinc, 0, 3, "path", 3, 240)
+    for v in (0, 1):
+        f.text(36, ax.Y(v), str(v), "ink", 13, "end")
+    for n in range(4):
+        f.line(ax.X(n), ax.Y(0) - 4, ax.X(n), ax.Y(0) + 4, "ink", 1.3)
+        f.text(ax.X(n), 222, str(n), "ink", 13)
+    f.text(ax.X(1.5), ax.Y(-0.3), "upside down", "warn", 14, bold=True)
+    f.text(ax.X(1.5), 250, "swings in the piece over which the mean is taken", "ink", 14)
+    q = _Open(f, (258, 18, 286, 84), (0, 3), (-1.1, 1.1))
+    f.line(q.X(0), q.Y(0), q.X(3), q.Y(0), "muted", 1.2)
+    _curve(q, lambda x: math.cos(2 * math.pi * x), 0, 3, "muted", 2.2, 200)
+    _curve(q, lambda x: -0.2122 * math.cos(2 * math.pi * x), 0, 3, "warn", 3, 200)
+    return f
+
+
+@figure("cn-bells")
+def _():
+    f = Fig(560, 176, "Three pictures. A block of the width 1. A tent of the width 2. A round hill of the width 3, on which a dashed bell lies almost exactly.")
+    three = lambda x: 0.75 - x * x if abs(x) < 0.5 else 0.5 * (1.5 - abs(x)) ** 2 if abs(x) < 1.5 else 0.0  # noqa: E731
+    for k in range(3):
+        ax = _Open(f, (12 + 184 * k, 12, 168, 112), (-1.9, 1.9), (0, 1.1))
+        if k == 0:
+            f.poly([(ax.X(x), ax.Y(y)) for x, y in ((-1.9, 0), (-0.5, 0), (-0.5, 1), (0.5, 1), (0.5, 0), (1.9, 0))], "path", None, 3)
+        elif k == 1:
+            f.poly([(ax.X(x), ax.Y(y)) for x, y in ((-1.9, 0), (-1, 0), (0, 1), (1, 0), (1.9, 0))], "path", None, 3)
+        else:
+            _curve(ax, three, -1.9, 1.9, "path", 3, 160)
+            f.poly([(ax.X(-1.9 + 0.038 * j), ax.Y(math.exp(-2 * (-1.9 + 0.038 * j) ** 2) * 0.7979)) for j in range(101)], "warn", None, 2.2, dash=True)
+        f.line(ax.X(-1.9), ax.Y(0), ax.X(1.9), ax.Y(0), "ink", 1.3)
+        for x in (-1, 0, 1):
+            f.text(ax.X(x), 140, str(x).replace("-", "−"), "ink", 13)
+        f.text(ax.X(0), 164, ("once", "twice", "three times")[k], "ink", 14, bold=True)
+    return f
+
+
+@figure("cn-divide")
+def _():
+    f = Fig(560, 262, "Against the swings from 0 to 3: the size of the blur, a low curve with zeros at 1, 2 and 3. One divided by it, which shoots up beside these places. And the careful division, which stays below 6 and falls to 0 at the zeros.")
+    ax = _Open(f, (44, 14, 500, 190), (0, 3), (0, 10))
+    f.line(ax.X(0), ax.Y(0), ax.X(3), ax.Y(0), "ink", 1.3)
+    size = lambda x: abs(_sinc(x))  # noqa: E731
+    for a, b in ((0, 1), (1, 2), (2, 3)):
+        pts = [(x, 1 / size(x)) for x in (a + (b - a) * k / 400 for k in range(401)) if size(x) > 0.1]
+        if pts:
+            f.poly([(ax.X(x), ax.Y(v)) for x, v in pts], "warn", None, 2.8)
+    f.poly([(ax.X(k / 200), ax.Y(size(k / 200) / (size(k / 200) ** 2 + 0.01))) for k in range(601)], "done", None, 2.8, dash=True)
+    _curve(ax, size, 0, 3, "path", 3, 300)
+    for v in (0, 5, 10):
+        f.text(36, ax.Y(v), str(v), "ink", 13, "end")
+    for n in range(4):
+        f.text(ax.X(n), 222, str(n), "ink", 13)
+    f.text(ax.X(0.08), ax.Y(2.3), "1/blur", "warn", 14, "start", bold=True)
+    f.text(ax.X(0.08), ax.Y(0.45), "blur", "path", 14, "start", bold=True)
+    f.text(ax.X(1.5), ax.Y(6.2), "careful", "done", 14, bold=True)
+    f.text(ax.X(1.5), 250, "swings in the length of the blur", "ink", 14)
+    return f
+
+
+@figure("cn-hall")
+def _():
+    f = Fig(560, 330, "Two pictures over six seconds. Above, syllables of a quarter of a second: the total energy rises to 1, and each syllable is a thin layer that is soon covered by the next ones. Below, notes of two seconds: each layer grows to more than nine tenths before the next one begins.")
+    tau = 11 / math.log(1e6)
+    for r, long in enumerate((0.25, 2.0)):
+        ax = _Open(f, (44, 14 + 152 * r, 500, 118), (0, 6), (0, 1.05))
+        count = round(6 / long)
+
+        def layer(j, t, long=long):
+            a = max(0.0, t - j * long)
+            b = max(0.0, t - (j + 1) * long)
+            return math.exp(-b / tau) - math.exp(-a / tau) if a > 0 else 0.0
+
+        times = [6 * k / 360 for k in range(361)]
+        below = [0.0] * len(times)
+        for j in range(count - 1, -1, -1):
+            top = [b + layer(j, t) for b, t in zip(below, times)]
+            colour = ("path", "active", "done", "compare")[j % 4]
+            f.poly([(ax.X(t), ax.Y(v)) for t, v in zip(times, top)] + [(ax.X(t), ax.Y(v)) for t, v in reversed(list(zip(times, below)))], colour, colour, 1, closed=True)
+            below = top
+        f.line(ax.X(0), ax.Y(0), ax.X(6), ax.Y(0), "ink", 1.3)
+        for v in (0, 1):
+            f.text(36, ax.Y(v), str(v), "ink", 13, "end")
+        for t in range(0, 7):
+            f.text(ax.X(t), 14 + 152 * r + 132, str(t), "ink", 13, "end" if t == 6 else "middle")
+    f.text(294, 320, "seconds", "ink", 14)
+    return f
+
+
+@figure("cn-bridge")
+def _():
+    f = Fig(560, 236, "Two waves over four weeks. The true numbers go from 5,500 on Wednesdays to about 2,650 at the weekend. The mean of eleven days goes from 3,700 on Wednesdays to 4,280 at the weekend: it stands on its head.")
+    ax = _Open(f, (58, 12, 486, 166), (0, 28), (2200, 5800))
+    for v in (3000, 4000, 5000):
+        f.line(ax.X(0), ax.Y(v), ax.X(28), ax.Y(v), "muted", 1)
+        f.text(50, ax.Y(v), f"{v:,}", "ink", 13, "end")
+    true = lambda t: 4000 + 1500 * math.cos(2 * math.pi * t / 7)  # noqa: E731
+    f.poly([(ax.X(t), ax.Y(true(t))) for t in range(29)], "path", None, 2.2)
+    for t in range(29):
+        f.dot(ax.X(t), ax.Y(true(t)), "path", 3.4)
+    f.poly([(ax.X(t), ax.Y(4000 - 306.4 * math.cos(2 * math.pi * t / 7))) for t in range(29)], "warn", None, 3.4)
+    for k in range(4):
+        f.text(ax.X(7 * k), 196, "Wed", "ink", 13, "start" if k == 0 else "middle")
+        f.text(ax.X(7 * k + 3.5), 214, "weekend", "muted", 13)
+    return f
+
+
+@figure("cn-plate")
+def _():
+    import random
+
+    f = Fig(560, 348, "Four rows. First, nine thin strokes. Second, a flat hilly line in which no stroke can be seen. Third, a wild zigzag between minus 1 and 2. Fourth, a line with a clear peak at the place of each stroke.")
+    N, W = 120, 10
+    starts = (30, 37, 46, 50, 61, 67, 72, 83, 88)
+    g = [1.0 if any(a <= i < a + 2 for a in starts) else 0.0 for i in range(N)]
+    turn = [cmath.exp(-2j * math.pi * k / N) for k in range(N)]
+    there = lambda v: [sum(x * turn[k * n % N] for n, x in enumerate(v)) for k in range(N)]  # noqa: E731
+    back = lambda c: [sum(x * turn[-k * n % N] for k, x in enumerate(c)).real / N for n in range(N)]  # noqa: E731
+    G, H = there(g), there([1 / W] * W + [0] * (N - W))
+    dice = random.Random(2)
+    photo = [v + dice.gauss(0, 0.03) for v in back([p * q for p, q in zip(G, H)])]
+    Y = there(photo)
+    rows = [("truth", g, (-0.1, 1.15), "path", 52), ("photo", photo, (-0.1, 1.15), "ink", 52)]
+    for name, r, colour in (("plain", 0.0, "warn"), ("careful", 0.1, "done")):
+        found = back([y * h.conjugate() / (abs(h) ** 2 + r * r) if abs(h) > 1e-9 else 0 for h, y in zip(H, Y)])
+        rows.append((name, found, (-1.15, 2.1), colour, 88))
+    y = 10
+    for name, v, yr, colour, high in rows:
+        ax = _Open(f, (76, y, 468, high), (20, 100), yr)
+        f.line(ax.X(20), ax.Y(0), ax.X(100), ax.Y(0), "muted", 1)
+        pts = []
+        for i in range(20, 100):
+            pts += [(ax.X(i), ax.Y(v[i])), (ax.X(i + 1), ax.Y(v[i]))]
+        f.poly(pts, colour, None, 2.2)
+        f.text(66, ax.Y(0.4), name, colour, 14, "end", bold=True)
+        if name in ("plain", "careful"):
+            for a in starts:
+                f.line(ax.X(a), y + high + 4, ax.X(a + 2), y + high + 4, "path", 5)
+        y += high + 14
+    return f
+
+
+@figure("cn-sun")
+def _():
+    f = Fig(292, 250, "Rays from both edges of the Sun cross in a small hole between two leaves and make a round picture of the Sun on the ground, 8 metres below. It is 7.4 centimetres wide.")
+    f.circle(146, 26, 20, "compare", "compare", 2)
+    f.text(176, 26, "Sun", "compare", 14, "start", bold=True)
+    f.line(30, 96, 142, 96, "done", 6)
+    f.line(150, 96, 262, 96, "done", 6)
+    f.text(258, 80, "leaves", "done", 14, "end", bold=True)
+    for s in (-1, 1):
+        f.line(146 + 20 * s, 26, 146 - 34 * s, 210, "compare", 1.8)
+    f.line(20, 210, 272, 210, "ink", 2)
+    f.line(112, 210, 180, 210, "compare", 7)
+    f.line(40, 102, 40, 204, "muted", 1.6, arrow=True)
+    f.text(50, 154, "8 m", "ink", 14, "start")
+    f.text(146, 232, "7.4 cm", "ink", 14, bold=True)
+    return f
+
+
+@figure("cn-shutter")
+def _():
+    f = Fig(292, 226, "The size of the factor against the swings per piece, from 0 to a half. For the pattern 1 1 1 1 it falls from 4 to 0 at a quarter and is 0 again at a half. For 1 1 0 1 it begins at 3 and never falls below 0.61.")
+    ax = _Open(f, (34, 12, 244, 158), (0, 0.5), (0, 4.2))
+    f.line(ax.X(0), ax.Y(0), ax.X(0.5), ax.Y(0), "ink", 1.3)
+    for bits, colour in (((0, 1, 2, 3), "warn"), ((0, 1, 3), "done")):
+        _curve(ax, lambda q, bits=bits: abs(sum(cmath.exp(-2j * math.pi * q * n) for n in bits)), 0, 0.5, colour, 3, 240)
+    for v in (0, 2, 4):
+        f.text(26, ax.Y(v), str(v), "ink", 13, "end")
+    for q, s in ((0, "0"), (0.25, "¼"), (0.5, "½")):
+        f.text(ax.X(q), 188, s, "ink", 13, "end" if q == 0.5 else "middle")
+    f.text(ax.X(0.12), ax.Y(3.6), "1 1 1 1", "warn", 14, "start", bold=True)
+    f.text(ax.X(0.27), ax.Y(2.2), "1 1 0 1", "done", 14, "start", bold=True)
+    f.text(156, 214, "swings per piece", "ink", 14)
+    return f
+
+
+@figure("cn-ward")
+def _():
+    f = Fig(292, 236, "Occupied beds from Monday to Sunday. The old plan climbs from 24 to 32.8 on Friday, above the dashed line of 30 beds. The new plan stays at 30 or just below from Monday to Friday. Both fall at the weekend, to 20 and 18.")
+    ax = _Open(f, (34, 12, 244, 164), (-0.3, 6.3), (14, 35))
+    share = (1, 0.7, 0.5, 0.3, 0.2, 0.1)
+    f.line(ax.X(-0.3), ax.Y(30), ax.X(6.3), ax.Y(30), "ink", 1.6, dash=True)
+    for plan, colour, name, at in (((12, 12, 12, 12, 12, 4, 4), "warn", "old", (0, 21.4)), ((19, 10, 10, 11, 10, 4, 4), "done", "new", (0, 32.2))):
+        beds = [sum(plan[(d - a) % 7] * share[a] for a in range(6)) for d in range(7)]
+        f.poly([(ax.X(d), ax.Y(v)) for d, v in enumerate(beds)], colour, None, 2.8)
+        for d, v in enumerate(beds):
+            f.dot(ax.X(d), ax.Y(v), colour, 4)
+        f.text(ax.X(at[0]), ax.Y(at[1]), name, colour, 14, bold=True)
+    for v in (20, 30):
+        f.text(26, ax.Y(v), str(v), "ink", 13, "end")
+    f.line(ax.X(-0.3), ax.Y(14), ax.X(6.3), ax.Y(14), "ink", 1.3)
+    for d, s in enumerate("MTWTFSS"):
+        f.text(ax.X(d), 194, s, "ink", 13)
+    f.text(156, 222, "occupied beds", "ink", 14)
+    return f
+
+
+@figure("cn-whisper")
+def _():
+    f = Fig(292, 268, "Two rows of bars. Above, the twelve received numbers 1, 1, 1, 0, 1, 2, 1, −2, 0, 1, −1, −1. Below, the six sums 3, 2, −3, 3, 8, 0, of which the fifth one towers above the others.")
+    got = (1, 1, 1, 0, 1, 2, 1, -2, 0, 1, -1, -1)
+    p = (1, 1, 1, -1, -1, 1, -1)
+    sums = [sum(a * b for a, b in zip(p, got[k:])) for k in range(6)]
+    for i, v in enumerate(got):
+        if v:
+            f.rect(12 + 22.6 * i, 58 - max(v, 0) * 20, 17, abs(v) * 20, "path", "path", 1.6)
+    f.line(8, 58, 284, 58, "ink", 1.4)
+    f.text(284, 14, "received", "path", 14, "end", bold=True)
+    for i, v in enumerate(sums):
+        if v:
+            f.rect(14 + 45 * i, 212 - max(v, 0) * 11, 32, abs(v) * 11, "active", "active", 1.6)
+        f.text(30 + 45 * i, 212 - 11 * v - 11 if v >= 0 else 212 - 11 * v + 11, str(v).replace("-", "−"), "ink", 14, bold=v == 8)
+    f.line(8, 212, 284, 212, "ink", 1.4)
+    f.text(12, 130, "the six sums", "active", 14, "start", bold=True)
+    return f
+
+
+@figure("cn-layer")
+def _():
+    f = Fig(560, 222, "A flow chart. The input v goes along two paths. The upper path: into waves, times R for the slow ones, back. The lower path: times W at each place. Both meet at a plus sign, then comes the bend, and then the next layer.")
+    f.rect(10, 88, 58, 44, "ink", None, 2)
+    f.text(39, 110, "v", "ink", 17, bold=True)
+    for x, w, s in ((106, 92, "to waves"), (222, 92, "times R"), (338, 66, "back")):
+        f.rect(x, 26, w, 44, "path", "path", 2)
+        f.text(x + w / 2, 48, s, "ink", 14, bold=True)
+    f.line(198, 48, 218, 48, "path", 2.8, arrow=True)
+    f.line(314, 48, 334, 48, "path", 2.8, arrow=True)
+    f.text(268, 14, "slow waves only", "path", 13.5)
+    f.rect(190, 150, 126, 44, "active", "active", 2)
+    f.text(253, 172, "times W", "ink", 14, bold=True)
+    f.text(253, 208, "each place alone", "active", 13.5)
+    f.line(68, 100, 102, 60, "path", 2.8, arrow=True)
+    f.line(68, 120, 186, 168, "active", 2.8, arrow=True)
+    f.circle(438, 110, 17, "ink", None, 2)
+    f.text(438, 110, "+", "ink", 19, bold=True)
+    f.line(404, 58, 426, 94, "path", 2.8, arrow=True)
+    f.line(316, 168, 418, 120, "active", 2.8, arrow=True)
+    f.line(455, 110, 474, 110, "ink", 2.6, arrow=True)
+    f.rect(478, 88, 72, 44, "done", "done", 2)
+    f.text(514, 110, "bend", "ink", 14, bold=True)
+    return f
+
+
+@figure("cn-reach")
+def _():
+    f = Fig(560, 244, "On the left three neighbouring points on a circle of 16 points and on one of 128 points. On the right the number for each wave up to 8 swings: for 16 points it falls from 1 to minus one third, for 128 points it stays close to 1.")
+    for r, (s, colour) in enumerate(((16, "path"), (128, "active"))):
+        x0, y = 16, 52 + 88 * r
+        f.line(x0, y, x0 + 216, y, "muted", 1.4)
+        for k in range(s + 1):
+            f.line(x0 + 216 * k / s, y - 4, x0 + 216 * k / s, y + 4, "muted", 1)
+        for k in (-1, 0, 1):
+            x = x0 + 108 + 216 * k / s
+            f.line(x, y, x, y - 26, colour, 3 if s == 16 else 1.6)
+        f.text(x0, y - 30, f"{s} points", colour, 14, "start", bold=True)
+    ax = _Open(f, (290, 14, 254, 176), (0, 8), (-0.42, 1.08))
+    f.line(ax.X(0), ax.Y(0), ax.X(8), ax.Y(0), "ink", 1.3)
+    for s, colour in ((16, "path"), (128, "active")):
+        _curve(ax, lambda n, s=s: (1 + 2 * math.cos(2 * math.pi * n / s)) / 3, 0, 8, colour, 3, 120)
+    for v in (0, 1):
+        f.text(282, ax.Y(v), str(v), "ink", 13, "end")
+    for n in (0, 4, 8):
+        f.text(ax.X(n), 208, str(n), "ink", 13, "end" if n == 8 else "middle")
+    f.text(ax.X(4), 234, "swings on the circle", "ink", 14)
+    f.text(124, 208, "three points of h", "ink", 14)
+    return f

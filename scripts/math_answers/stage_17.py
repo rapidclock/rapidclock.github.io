@@ -513,3 +513,77 @@ def _(a):
     partner = lambda t, u=40.0, n=40000: sum((math.cos(t + x) - math.cos(t - x)) / x for x in ((j + 0.5) * u * pi / n for j in range(n))) * u * pi / n / pi  # noqa: E731
     a("paper, the sign of (1.7)", close(partner(1.0), -math.sin(1.0), rel=0.02), says="It is minus the sine.")
     a("paper, the pair", close(_area(lambda t: t * t / (1 + t * t) ** 2, -2000, 2000, 400000) / _area(lambda t: 1 / (1 + t * t) ** 2, -2000, 2000, 400000), 1, rel=2e-3) and _area(lambda t: t**4 / (1 + t * t) ** 2, -200, 200, 40000) > 390 and rounds_to(50 * math.erfc(3 / math.sqrt(2)), "0.1"), says="and it is infinite")
+
+
+# ----- 17.6 convolution -----
+
+
+def _fold(g, h):
+    """The convolution of two lists."""
+    out = [0.0] * (len(g) + len(h) - 1)
+    for i, x in enumerate(g):
+        for j, y in enumerate(h):
+            out[i + j] += x * y
+    return out
+
+
+def _circle(values, back=False):
+    """The transform of a list on a circle, and the way back (divided by the number of places)."""
+    n = len(values)
+    sign = 1 if back else -1
+    out = [sum(v * cmath.exp(sign * 2j * math.pi * (k * m % n) / n) for m, v in enumerate(values)) for k in range(n)]
+    return [z / n for z in out] if back else out
+
+
+@page(S + "convolution/")
+def _(a):
+    pi = math.pi
+    a("step 1, the table", _fold([3, 0, 2], [4, 2, 1]) == [12, 6, 11, 4, 2] and 302 * 421 == 127142 and 12 * 10000 + 6 * 1000 + 11 * 100 + 42 == 127142 and sum([12, 6, 11, 4, 2]) == 35, says="The columns are 12, 6, 11, 4, 2")
+    a("step 3, a block over a block", all(close(_area(lambda u: 1.0 if 0 < t - u < 1 else 0.0, 0, 1, 4000), want, abs_=1e-3) for t, want in ((0.3, 0.3), (1.0, 1.0), (1.5, 0.5))), says="Out comes a *tent*.")
+    g = lambda t: math.exp(-pi * t * t)  # noqa: E731
+    h = lambda t: math.exp(-3 * abs(t))  # noqa: E731
+    both = lambda t: _area(lambda u: g(u) * h(t - u), -4, 4, 800)  # noqa: E731
+    a("step 5, the theorem", all(abs(_hat(both, f, -7, 7, 1400) - _hat(g, f, -5, 5, 2000) * _hat(h, f, -9, 9, 6000)) < 2e-4 for f in (0.0, 0.3, 0.8)), says="is an ordinary product in the waves")
+    a("step 6, the table of the mean", _all([(_sinc(0.25), "0.90"), (_sinc(0.5), "0.64"), (_sinc(1.5), "−0.21"), (_sinc(2.5), "0.13")]) and all(abs(_sinc(n)) < 1e-12 for n in (1, 2)), says="It stands on its head.")
+    a("step 7, spreads", _all([(math.hypot(3, 4), "5"), (math.hypot(10, 1), "10.05")]), says="The larger blur wins nearly alone.")
+    tau = 11 / math.log(1e6)
+    a("example 1, the dome", _all([(math.log(1e6), "13.82"), (tau, "0.796"), (0.25 / tau, "0.314"), (1 - math.exp(-0.25 / tau), "0.27"), (tau * math.log(10), "1.83"), (100 - 100 * math.exp(-0.25 * math.log(1e6) / 0.6), "99.7"), (100 - 100 * math.exp(-2 / tau), "92")]) and close(tau * math.log(10), 11 / 6), says="A note must last a sixth of the reverberation time")
+    eleven = sum(math.cos(2 * pi * k / 7) for k in range(-5, 6)) / 11
+    a("example 2, the bridge", _all([(_sinc(11 / 7), "−0.20"), (eleven, "−0.204"), (math.cos(4 * pi / 7), "−0.223"), (math.cos(6 * pi / 7), "−0.901"), (4000 + 1500 * eleven, "3694"), (4000 + 1500 * eleven * math.cos(6 * pi / 7), "4276")]) and close(eleven, math.sin(11 * pi / 7) / (11 * math.sin(pi / 7))), says="from 3,694 on Wednesday to 4,276 on Saturday and Sunday")
+    a("example 2 (d)", _all([(sum(1.02**-k for k in range(7)) / 7, "0.943"), (1.02**-3, "0.942")]) and abs(sum(math.cos(2 * pi * k / 7) for k in range(7))) < 1e-12, says="5.7 per cent, or three days.")
+    block = _circle([0.1] * 10 + [0] * 110)
+    a("example 3, the lost waves", [k for k in range(1, 61) if abs(block[k]) < 1e-9] == [12, 24, 36, 48, 60] and rounds_to(abs(block[59]), "0.026") and _all([(1 / 0.026, "38"), (0.9 / 0.82, "1.10"), (0.026 / (0.026**2 + 0.01), "2.4"), (50 / 3.6 / 250 * 100, "5.6")]), says="12, 24, 36, 48 and 60 swings")
+
+    a(1, _fold([2, 1, 3], [1, 0, 2]) == [2, 1, 7, 2, 6] and _fold(_fold([1, 1], [1, 1]), [1, 1]) == [1, 3, 3, 1] and _fold([1] * 6, [1] * 6) == [1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1] and _fold([1, 2], [3, 2]) == [3, 8, 4], says="(a) (2, 1, 7, 2, 6). (b) (1, 3, 3, 1). (c) 1, 2, …, 6, …, 2, 1: the ways to each sum. (d) Differences; running sums. (e) (3, 2).")
+    over = lambda t: 2 * max(0.0, min(1, t) - max(0, t - 3))  # noqa: E731
+    a(2, all(close(over(t), w) for t, w in ((0.5, 1), (1, 2), (2, 2), (3, 2), (3.75, 0.5))) and over(4) == 0 and close(_area(over, 0, 4, 4000), 6, rel=1e-6) and 7 + 3 == 10 and 7 - 3 == 4, says="(a) 0 and 4. (b) From 1 to 3, height 2. (c) 1, 2, 0.5. (d) Steeper edges, the same top. (e) 7 s and 3 s.")
+    a(3, all(close(_area(lambda u: math.exp(-u - 2 * (t - u)), 0, t, 2000), math.exp(-t) - math.exp(-2 * t), rel=1e-6) and close(_area(lambda u: math.exp(-u - (t - u)), 0, t, 2000), t * math.exp(-t), rel=1e-9) for t in (0.4, 1.7)) and rounds_to(math.log(2), "0.69") and close(math.exp(-math.log(2)) - math.exp(-2 * math.log(2)), 0.25), says="(a) $$e^{-t}-e^{-2t}$$. (b) $$t\\,e^{-t}$$. (d) At t = 0.69, with the value ¼.")
+    a(4, close(math.hypot(3, 4), 5) and rounds_to(_area(lambda u: 2 * math.cos(2 * pi * u), -0.25, 0.25, 2000), "0.637") and abs(_area(lambda u: math.cos(2 * pi * (0.3 - u)), -0.5, 0.5, 2000)) < 1e-9, says="(a) A bell with the spread 5 around 7. (b) sinc t; the second time changes nothing. (c) 0 and 0.637 cos 2πt. (d) g(t − 2) − g(t). (e) 1 on the left half, −1 on the right half.")
+    ring = [z.real for z in _circle([x * y for x, y in zip(_circle([1, 0, 0, 2]), _circle([1, 0.5, 0, 0]))], back=True)]
+    a(5, _fold([1, 0, 0, 2], [1, 0.5]) == [1, 0.5, 0, 2, 1] and all(close(x, y, abs_=1e-9) for x, y in zip(ring, (2, 0.5, 0, 2))) and 191 * 48000 == 9168000, says="(a) (1, ½, 0, 2, 1). (b) (2, ½, 0, 2). (c) One. (d) About 9.2 million.")
+    sun = 2 * math.tan(math.radians(0.265))
+    a(6, _all([(sun, "0.00925"), (1 / sun, "108"), (800 * sun, "7.4"), (10 / sun / 100, "10.8"), (1000 * sun, "9")]) and rounds_to(100 * sun, "0.9"), says="(a) A disc of the width d/108. (b) Hole ∗ disc of the Sun. (c) Disc 7.4 cm against 0.5 cm; close by one sees the slit. (d) 10.8 m. (e) 9 cm. (f) They become crescents.")
+    size = lambda bits, f: abs(sum(cmath.exp(-2j * pi * f * n) for n in bits))  # noqa: E731
+    low = min(size((0, 1, 3), k / 4000) for k in range(2001))
+    a(7, size((0, 1, 2, 3), 0.25) < 1e-12 and size((0, 1, 2, 3), 0.5) < 1e-12 and _all([(size((0, 1, 3), 0), "3"), (size((0, 1, 3), 0.25), "1"), (size((0, 1, 3), 1 / 3), "1.73"), (size((0, 1, 3), 0.5), "1"), (low, "0.61"), (1 / low, "1.6"), (size((0, 1, 2, 3), 0.24), "0.18"), (1 / size((0, 1, 2, 3), 0.24), "5.5")]), says="(a) At ¼ and ½. (b) 3, 1, 1.73, 1. (d) 1.6 times. (e) A quarter of the light.")
+    a(8, close(1 / 0.002, 500) and rounds_to(_sinc(0.25), "0.90") and rounds_to(0.25 / 8000 * 1000, "0.03") and close(10 / 0.002, 5000) and rounds_to(10 * math.log10(5000), "37"), says="(a) bang ∗ h. (b) 500, 1,000, 1,500 … Hz. (c) 0.03 ms. (d) Yes, except near these frequencies. (e) $$\\lvert\\hat x\\rvert^2$$ is constant. (f) The glide, by a factor of 5,000 in energy.")
+    share = (1, 0.7, 0.5, 0.3, 0.2, 0.1)
+    beds = lambda plan: [sum(plan[(d - n) % 7] * share[n] for n in range(6)) for d in range(7)]  # noqa: E731
+    old, new = beds((12, 12, 12, 12, 12, 4, 4)), beds((19, 10, 10, 11, 10, 4, 4))
+    a(9, _all(list(zip(old, ("24.0", "27.2", "29.6", "31.2", "32.8", "25.6", "20.0")))) and _all(list(zip(new, ("30.0", "29.6", "29.5", "29.9", "29.9")))) and close(sum(old) / 7, 27.2) and close(68 / 7 * sum(share), 27.2), says='(b) 32.8 and 20. (c) 27.2. (d) About 3; yes, just. (e) "It does not look at the clock."')
+    p = [1, 1, 1, -1, -1, 1, -1]
+    got = [1, 1, 1, 0, 1, 2, 1, -2, 0, 1, -1, -1]
+    pair = [x + y for x, y in zip(_fold([1] * 7, [1] * 7) + [0, 0], [0, 0] + _fold([1] * 7, [1] * 7))]
+    a(10, _fold(p, p[::-1]) == [-1, 0, -1, 0, -1, 0, 7, 0, -1, 0, -1, 0, -1] and [sum(x * y for x, y in zip(p, got[k:])) for k in range(6)] == [3, 2, -3, 3, 8, 0] and pair[6:9] == [12, 12, 12] and rounds_to(math.sqrt(7), "2.6"), says="(a) 7 in the middle, else 0 or −1. (b) A tent; two walls melt into one. (c) √7 = 2.6; a gain of 2.6. (d) 4 steps after the beginning, with the sum 8.")
+    a(11, _all([(_sinc(1 / math.sqrt(10)) ** 10, "0.182"), (_sinc(1 / math.sqrt(30)) ** 30, "0.190"), (math.exp(-pi**2 / 6), "0.193"), (1 / (0.5 * math.sqrt(2 * pi)), "0.798")]) and close(2 * pi**2 / 12, pi**2 / 6), says="(b) $$\\text{sinc}(f/\\sqrt n)^n$$. (c) $$e^{-\\pi^2f^2/6}$$ (d) The bell with σ² = 1/12. (e) Only area, mean and variance count. (f) 0.798.")
+    old_heat = 1e-6 * 3.16e9
+    a(12, _all([(math.sqrt(2 * old_heat), "79"), (math.log(100), "4.6"), (2 * pi * math.sqrt(old_heat / 4.6), "165"), (4 * pi**2 * old_heat / 6400, "19.5"), (math.exp(19.5) / 1e8, "3")]), says="(a) Factor $$e^{-4\\pi^2f^2Dt}$$. (b) Spread √(2Dt). (c) $$2D(t_1+t_2)$$. (d) 79 m. (e) Those longer than about 165 m.")
+    y = {0: 1.0, 1: 2.0}
+    undone = [sum(-((-0.5) ** n) * y.get(t + n, 0.0) for n in range(1, 40)) for t in range(-6, 3)]
+    a(13, 0.5**7 < 0.01 < 0.5**6 and 0.9**44 < 0.01 < 0.9**43 and all(close(v, 1.0 if t == 0 else 0.0, abs_=1e-12) for t, v in zip(range(-6, 3), undone)), says="(b) Subtract half of the recording, T later, add a quarter, 2T later, and so on. (c) 7 and 44 terms. (d) The waves at odd multiples of 1/(2T). (e) Series in *earlier* copies. (f) Look into the future.")
+
+    a("paper, the count", 4 * 32**2 * (2 * 12 * 12) * 2 == 2359296 and 4 * 20**2 * (2 * 8 * 8) * 2 == 409600 and 260 + 1680 + 160 + 2688 + 129 == 4917 and 409600 + 4917 == 414517 and 4 * 20**2 * (4 * 8**3) * 2 + 4917 + 20 == 6558537, says="there are 4,917 left for everything else")
+    wave = [3 + 4 * math.cos(2 * pi * k / 16) + 2 * math.cos(6 * pi * k / 16) for k in range(16)]
+    through = _circle([z * {0: 0.5, 1: 0.5j, 15: -0.5j}.get(k, 0) for k, z in enumerate(_circle(wave))], back=True)
+    a("paper, one layer by hand", all(close(z.real, 1.5 - 2 * math.sin(2 * pi * k / 16), abs_=1e-9) for k, z in enumerate(through)), says="So 1.5 − 2 sin 2πx comes out.")
+    a("paper, what came out", _all([(12 * 3600 / 2.195 / 100, "197"), (30000 * 0.005 / 60, "2.5"), (30000 * 2.2 / 3600, "18"), (0.0244 / 0.0108, "2.3"), (0.0259 / 0.0098, "2.6"), (300 / 256, "1.2"), (300 / 8192, "0.04")]), says="= 19,700 flows on")

@@ -493,8 +493,11 @@
   definition: "A graph that bends upwards, like the bottom of a valley. Its rates of change grow."
 - term: "convolution"
   also: ["convolutions"]
-  home: /math/probability-and-statistics/several-random-variables/
-  definition: "The density of a sum of two independent random numbers: go along the diagonal x + y = z and add up the products of the two densities."
+  home: /math/fourier-analysis/convolution/
+  definition: "Each value of one function sends out its own copy of the other one, moved and multiplied, and all copies are added up. It tells what a hall makes of a song, and it gives the density of a sum of two independent random numbers."
+- term: "convolution theorem"
+  home: /math/fourier-analysis/convolution/
+  definition: "The Fourier transform of a convolution is the ordinary product of the two transforms. What is a convolution in time is a multiplication in the waves."
 - term: "coordinates"
   also: ["coordinate"]
   auto: false
@@ -595,6 +598,9 @@
   also: ["decibels"]
   home: /math/exponentials-and-logarithms/log-scales/
   definition: "A unit for ratios on a log scale. Ten decibels are a factor of ten in power."
+- term: "deconvolution"
+  home: /math/fourier-analysis/convolution/
+  definition: "Taking a blur or an echo back by dividing the transforms. Waves that the blur has multiplied by nearly nothing cannot be brought back, and their noise explodes."
 - term: "definite integral"
   also: ["definite integrals"]
   home: /math/integral-calculus/the-definite-integral/
@@ -1168,6 +1174,10 @@
   also: ["improper integrals"]
   home: /math/integral-calculus/improper-integrals/
   definition: "An integral over an endless stretch, or of a function with an infinite height. It is the limit of ordinary integrals that stop before the bad place. If there is no limit, it has no value."
+- term: "impulse response"
+  also: ["impulse responses"]
+  home: /math/fourier-analysis/convolution/
+  definition: "The answer of a system to one single short bang. If the system adds and does not look at the clock, this answer tells what it does to everything else."
 - term: "in phase"
   home: /math/trigonometry/adding-waves/
   definition: "Two waves whose tops come at the same moment. Their amplitudes add in full."
@@ -2687,6 +2697,9 @@
 - term: "wave equation"
   home: /math/differential-equations/partial-differential-equations/
   definition: "The law that the acceleration at a place is proportional to the bend of the curve there. Its solutions are forms that run both ways with one speed, and sums of them."
+- term: "Wiener filter"
+  home: /math/fourier-analysis/convolution/
+  definition: "A careful division for taking back a blur: it divides where the blur is stronger than the noise, and lets a wave go where it is weaker."
 - term: "with high probability"
   home: /math/probability-and-statistics/tail-bounds/
   definition: "In papers about algorithms: the chance of failure is at most a power of 1/n, where n is the size of the problem. Such a statement may be made about n things at once."

@@ -5416,6 +5416,94 @@ function twins(p) {
 }
 /* end of twins */
 
+/* A song, the answer of a hall turned round and pushed along, and the area of the product. */
+function echo(p) {
+  const song = Math.round(num(p.song, 1, 1, 3));
+  const hall = Math.round(num(p.hall, 1, 1, 3));
+  const t = num(p.t, 0.5, -0.5, 5);
+  const songs = [
+    { g: (u) => (u >= 0 && u < 1 ? 1 : 0), long: 1, corners: [0, 1] },
+    { g: (u) => ((u >= 0 && u < 0.15) || (u >= 1.2 && u < 1.35) ? 1 : 0), long: 1.35, corners: [0, 0.15, 1.2, 1.35] },
+    { g: (u) => (u >= 0 && u < 2 ? 1 - Math.abs(u - 1) : 0), long: 2, corners: [0, 2] },
+  ];
+  const halls = [
+    { h: (a) => (a >= 0 && a < 1 ? 1 : 0), long: 1, corners: [0, 1] },
+    { h: (a) => (a >= 0 ? Math.exp(-1.5 * a) : 0), long: 5.5, corners: [0] },
+    { h: (a) => (a >= 0 && a < 0.15 ? 1 : a >= 1 && a < 1.15 ? 0.5 : 0), long: 1.15, corners: [0, 0.15, 1, 1.15] },
+  ];
+  const s = songs[song - 1];
+  const r = halls[hall - 1];
+  const prims = [];
+  const line = (id, points, tone, width, closed) => prims.push({ k: "path", id, points, state: tone, width, closed: Boolean(closed), fill: Boolean(closed) });
+  const word = (id, x, y, text, anchor, tone) => prims.push({ k: "text", id, x, y, text, size: 14, anchor: anchor || "middle", state: tone });
+  const X = (u) => 96 + 84 * u;
+  const Y = (v) => 150 - 104 * v;
+  const lo = -1;
+  const hi = 5.4;
+  /* a curve with upright walls at its jumps */
+  const walls = (fn, corners) => {
+    const cuts = [lo, ...corners.filter((c) => c > lo && c < hi).sort((a, b) => a - b), hi];
+    const points = [];
+    for (let i = 0; i + 1 < cuts.length; i += 1) {
+      for (let k = 0; k <= 60; k += 1) {
+        const u = cuts[i] + ((cuts[i + 1] - cuts[i]) * k) / 60;
+        const inside = Math.min(cuts[i + 1] - 1e-6, Math.max(cuts[i] + 1e-6, u));
+        points.push([X(u), Y(fn(inside))]);
+      }
+    }
+    return points;
+  };
+  const turned = (u) => r.h(t - u);
+  const both = [...s.corners, ...r.corners.map((c) => t - c)];
+  line("product", [[X(lo), Y(0)], ...walls((u) => s.g(u) * turned(u), both), [X(hi), Y(0)]], "done", 1.2, true);
+  line("base", [[X(lo), Y(0)], [X(hi), Y(0)]], "muted", 1.4);
+  line("song", walls(s.g, s.corners), "path", 3);
+  line("hall", walls(turned, r.corners.map((c) => t - c)), "active", 2.6);
+  line("now", [[X(t), Y(0)], [X(t), Y(0) + 12]], "active", 3);
+  word("w1", 24, 20, "the song", "start", "path");
+  word("w2", 110, 20, "the hall, turned round", "start", "active");
+  word("w3", X(hi), 20, "their product", "end", "done");
+  /* the convolution */
+  const step = 0.01;
+  const heard = (m) => {
+    let total = 0;
+    for (let k = 0; k < s.long / step; k += 1) total += s.g((k + 0.5) * step) * r.h(m - (k + 0.5) * step);
+    return total * step;
+  };
+  const values = Array.from({ length: 161 }, (_, k) => { const m = lo + ((hi - lo) * k) / 160; return [m, heard(m)]; });
+  const top = Math.max(...values.map((v) => v[1]));
+  const Z = (v) => 352 - (112 * v) / top;
+  line("floor", [[X(lo), Z(0)], [X(hi), Z(0)]], "muted", 1.4);
+  line("heard", values.map(([m, v]) => [X(m), Z(v)]), "ink", 2.8);
+  const now = heard(t);
+  line("drop", [[X(t), Z(0)], [X(t), Z(now)]], "done", 2.4);
+  prims.push({ k: "dot", id: "dot", x: X(t), y: Z(now), r: 6, state: "done" });
+  word("w4", 24, 216, "what is heard", "start");
+  for (const m of [0, 1, 2, 3, 4, 5]) {
+    word(`a${m}`, X(m), 178, String(m));
+    word(`b${m}`, X(m), 372, String(m));
+  }
+  word("w5", X(hi), 392, "time", "end");
+  const end = s.long + (hall === 2 ? 0 : r.long);
+  const said = t < 0
+    ? "The song has not begun. The two do not touch, and nothing is heard."
+    : hall !== 2 && t > end
+      ? "The song is over, and so is its echo. The two do not touch any more."
+      : t > s.long
+        ? "The song is over, but the hall still answers: its tail lies over the song."
+        : "Every part of the song that has already sounded is weighed with its age. The tinted area is what you hear now.";
+  return {
+    prims,
+    caption: said,
+    panels: [
+      { label: "moment t", value: show(t, 2) },
+      { label: "tinted area = heard now", value: show(now, 3) },
+      { label: "loudest", value: show(top, 3) },
+    ],
+  };
+}
+/* end of echo */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -8344,6 +8432,16 @@ const FAMILIES = {
       slider("f0", "turns of the arrow a second", 0, 6, 0.5, 0),
     ],
     build: twins,
+  },
+  echo: {
+    own: true,
+    title: "A song in a hall, moment for moment",
+    fields: [
+      slider("song", "song: 1 block, 2 two bangs, 3 swelling tone", 1, 3, 1, 1),
+      slider("hall", "hall: 1 block, 2 decay, 3 one echo", 1, 3, 1, 1),
+      slider("t", "moment t", -0.5, 5, 0.1, 0.5),
+    ],
+    build: echo,
   },
   columns: {
     title: "An area between two staircases",

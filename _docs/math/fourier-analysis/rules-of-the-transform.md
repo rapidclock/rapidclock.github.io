@@ -8,7 +8,7 @@ prereqs:
   - /math/fourier-analysis/the-fourier-transform/
   - /math/integral-calculus/integration-by-parts/
 next:
-  - /math/fourier-analysis/
+  - /math/fourier-analysis/convolution/
 ---
 
 ## The problem

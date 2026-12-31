@@ -1641,6 +1641,8 @@
       url: /math/fourier-analysis/the-fourier-transform/
     - title: Rules of the Transform
       url: /math/fourier-analysis/rules-of-the-transform/
+    - title: Convolution
+      url: /math/fourier-analysis/convolution/
   - title: Glossary
     url: /math/glossary/
 - title: Languages
