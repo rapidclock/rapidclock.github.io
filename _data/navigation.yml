@@ -1651,6 +1651,11 @@
       url: /math/fourier-analysis/mixed-practice/
     - title: "Paper Lab 17: Fourier Analysis"
       url: /math/fourier-analysis/paper-lab/
+  - title: "18 Complex Analysis"
+    url: /math/complex-analysis/
+    children:
+    - title: Differentiating a Complex Function
+      url: /math/complex-analysis/differentiating-a-complex-function/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

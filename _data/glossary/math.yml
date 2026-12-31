@@ -297,6 +297,9 @@
 - term: "Cauchy's mean value theorem"
   home: /math/differential-calculus/lhopitals-rule/
   definition: "If f and g are continuous from a to b and have derivatives inside, with g′ not 0 there, then the quotient of their two changes is the quotient of their two rates at one common place c. It is the reason for L'Hôpital's rule."
+- term: "Cauchy-Riemann equations"
+  home: /math/complex-analysis/differentiating-a-complex-function/
+  definition: "Two equations for the parts u and v of a function of x + iy: the derivative of u with respect to x equals that of v with respect to y, and the derivative of u with respect to y is minus that of v with respect to x. They say that the image of a step to the north is the image of a step to the east, turned to the left by a right angle."
 - term: "Cavalieri's principle"
   home: /math/integral-calculus/areas-volumes-and-lengths/
   definition: "Two solids whose cuts have equal areas at every height have equal volumes, whatever their shapes are."
@@ -1071,6 +1074,9 @@
 - term: "Green's theorem"
   home: /math/vector-calculus/the-integral-theorems/
   definition: "For a flat region: the sum of a field along the rim, against the clock, is the integral of Q_x − P_y over the inside. With P dy − Q dx on the rim and P_x + Q_y inside it counts what flows out."
+- term: "group delay"
+  home: /math/complex-analysis/differentiating-a-complex-function/
+  definition: "By how much time a filter makes a bundle of neighbouring tones later. It is the steepness of the filter's angle against the frequency, divided by minus 2π."
 - term: "growth factor"
   also: ["growth factors"]
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
@@ -1138,6 +1144,9 @@
 - term: "Hoeffding's inequality"
   home: /math/probability-and-statistics/tail-bounds/
   definition: "A promise for a sum of n independent values, each between a and b. The chance to be t or more above the average is at most e^(−2t²/(n(b − a)²))."
+- term: "holomorphic"
+  home: /math/complex-analysis/differentiating-a-complex-function/
+  definition: "Having a slope at every place of a region of the complex plane: the change divided by the step comes to one and the same number for steps in all directions. Formulas in z without a conjugate are holomorphic wherever nothing is divided by 0."
 - term: "homogeneous solution"
   also: ["homogeneous equation"]
   home: /math/differential-equations/first-order-linear-equations/
@@ -2753,6 +2762,10 @@
   auto: false
   home: /math/fourier-analysis/the-discrete-and-the-fast-fourier-transform/
   definition: "A hump by which a list is multiplied before its Fourier transform, so that it begins and ends gently. It keeps the leaks small and makes the main line a little broader."
+- term: "Wirtinger derivatives"
+  also: ["Wirtinger derivative"]
+  home: /math/complex-analysis/differentiating-a-complex-function/
+  definition: "The two numbers A and B with which a smooth map of the plane treats a small step h: the change is A times h plus B times the conjugate of h. The map has a complex slope where B is 0, and then the slope is A."
 - term: "with high probability"
   home: /math/probability-and-statistics/tail-bounds/
   definition: "In papers about algorithms: the chance of failure is at most a power of 1/n, where n is the size of the problem. Such a statement may be made about n things at once."

@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/fourier-analysis/mixed-practice/
 next:
-  - /math/fourier-analysis/
+  - /math/complex-analysis/differentiating-a-complex-function/
 ---
 
 A phone lies on the table and fetches a film out of the air. Two questions have to be answered for that, and each has its paper.

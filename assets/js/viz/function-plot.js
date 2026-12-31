@@ -6508,67 +6508,83 @@ function grain(p) {
 }
 /* end of grain */
 
-/* An arrow and the place where a machine sends it: look for the lines that stay. */
+/* A ring of short steps, what a map makes of them, and the change divided by the step for every direction. */
+const COMPASS = {
+  square: { label: "z²", f: (x, y) => [x * x - y * y, 2 * x * y] },
+  inverse: { label: "1/z", f: (x, y) => [x / (x * x + y * y), -y / (x * x + y * y)], hole: true },
+  grow: { label: "e to the z", f: (x, y) => [Math.exp(x) * Math.cos(y), Math.exp(x) * Math.sin(y)] },
+  mirror: { label: "the mirror", f: (x, y) => [x, -y] },
+  size: { label: "|z|²", f: (x, y) => [x * x + y * y, 0] },
+  parts: { label: "x² + iy²", f: (x, y) => [x * x, y * y] },
+};
 function compass(p) {
-  const machines = [
-    ["the shirt", [0.88, 0.16, 0.06, 0.92]],
-    ["a symmetric table", [1.2, 0.4, 0.4, 0.6]],
-    ["a mirror", [0, 1, 1, 0]],
-    ["a slant", [1, 0.6, 0, 1]],
-    ["a turn", [0.8, -0.6, 0.6, 0.8]],
-    ["a shadow", [0.5, 0.5, 0.5, 0.5]],
-  ];
-  const m = Math.round(num(p.m, 1, 1, machines.length));
-  const [name, [a, b, c, d]] = machines[m - 1];
-  // the lines that stay, as angles between 0 and 180 degrees
-  const own = [];
-  const root = (a + d) ** 2 - 4 * (a * d - b * c);
-  if (root > -1e-9)
-    for (const sign of root < 1e-9 ? [1] : [1, -1]) {
-      const l = (a + d + sign * Math.sqrt(Math.max(root, 0))) / 2;
-      const [x, y] = Math.abs(a - l) + Math.abs(b) > 1e-9 ? [b, l - a] : [l - d, c];
-      own.push([(Math.atan2(y, x) * 180 / Math.PI + 360) % 180, l]);
-    }
-  let t = Math.round(num(p.t, 90, 0, 360));
-  const hit = own.find(([w]) => Math.min((t - w + 360) % 180, (w - t + 360) % 180) <= 0.6);
-  if (hit) t = [hit[0], hit[0] + 180, hit[0] + 360].sort((u, v) => Math.abs(u - t) - Math.abs(v - t))[0];
-  const rad = (t * Math.PI) / 180;
-  const [x, y] = [Math.cos(rad), Math.sin(rad)];
-  const [u, v] = [a * x + b * y, c * x + d * y];
-  const unit = 4.6;
-  const at = (q, r) => [sx(unit * q), sy(unit * r)];
+  const one = COMPASS[p.which] || COMPASS.square;
+  const x0 = num(p.x, 1, -2, 2);
+  const y0 = num(p.y, 0.5, -2, 2);
+  const turn = (num(p.turn, 30, 0, 360) * Math.PI) / 180;
+  const long = 2 ** -num(p.short, 1, 0, 8);
   const prims = [];
-  const seg = (id, q, r, state, o) => prims.push({ k: "edge", id, x1: q[0], y1: q[1], x2: r[0], y2: r[1], state, ...o });
-  const ring = (f) => Array.from({ length: 73 }, (_, i) => f(Math.cos((i * Math.PI) / 36), Math.sin((i * Math.PI) / 36)));
-  prims.push({ k: "path", id: "before", closed: true, state: "muted", width: 1.4, points: ring((q, r) => at(q, r)) });
-  prims.push({ k: "path", id: "after", closed: true, state: "compare", width: 1.8, points: ring((q, r) => at(a * q + b * r, c * q + d * r)) });
-  const far = Math.min(9.6 / (unit * Math.max(Math.abs(x), 1e-6)), 6.8 / (unit * Math.max(Math.abs(y), 1e-6)));
-  seg("line", at(-far * x, -far * y), at(far * x, far * y), hit ? "done" : "muted", { width: hit ? 2 : 1, opacity: hit ? 1 : 0.7 });
-  const size = Math.hypot(u, v);
-  seg("v", at(0, 0), at(x, y), "ink", { width: 2.4, arrow: true });
-  if (size > 0.02) seg("w", at(0, 0), at(u, v), hit ? "done" : "active", { width: 3.4, arrow: true });
-  const tag = (id, q, r, text, state) => prims.push({ k: "text", id, x: at(q, r)[0], y: at(q, r)[1] + 5, text, size: 15, state });
-  tag("tv", 1.13 * x, 1.13 * y, "v", "ink");
-  if (size > 0.3 && !hit) tag("tw", u * (1 + 0.14 / size), v * (1 + 0.14 / size), "Av", "active");
-  let turned = size > 0.02 ? (Math.atan2(v, u) * 180) / Math.PI - t : 0;
-  turned = ((((turned + 180) % 360) + 360) % 360) - 180;
-  if (turned < -179.9) turned = 180;
-  const w = (q, k) => show(Math.round(q * 10 ** k) / 10 ** k + 0, k);
-  let text;
-  if (hit) {
-    const l = hit[1];
-    const what = Math.abs(l) < 1e-9 ? "The arrow is lost. The eigenvalue is 0." : l < 0 ? `It flips to the other side. The eigenvalue is ${w(l, 2)}.` : `It stays on its line. The eigenvalue is ${w(l, 2)}.`;
-    text = `An eigenvector of ${name}. ${what}`;
-  } else if (!own.length) text = `This is ${name}. Every arrow leaves its line, wherever you look. Its eigenvalues are ${w((a + d) / 2, 2)} ± ${w(Math.sqrt(-root) / 2, 2)}i.`;
-  else text = `This is ${name}. The arrow leaves its line. Turn it until both lie on one line. There ${own.length === 1 ? "is one such line" : "are two such lines"}.`;
+  const word = (id, x, y, text, anchor, tone, size) => prims.push({ k: "text", id, x, y, text, size: size || 14, anchor: anchor || "middle", state: tone });
+  const path = (id, points, tone, width, dash) => prims.push({ k: "path", id, points, state: tone, width, dashed: Boolean(dash) });
+  const arrow = (id, x, y, dx, dy, tone, width, head) => {
+    path(id, [[x, y], [x + dx, y - dy]], tone, width);
+    const a = Math.atan2(-dy, dx);
+    if (Math.hypot(dx, dy) > 4) path(`${id}h`, [-1, 0, 1].map((s) => (s ? [x + dx - head * Math.cos(a + 0.42 * s), y - dy - head * Math.sin(a + 0.42 * s)] : [x + dx, y - dy])), tone, width);
+  };
+  word("t1", 118, 20, "the steps", "middle", "ink");
+  word("t2", 420, 20, "what becomes of them", "middle", "ink");
+  if (one.hole && Math.hypot(x0, y0) <= long * 1.05) {
+    word("no", 290, 190, "The ring reaches the place 0, where the function has no value.", "middle", "warn");
+    return { prims, caption: "Move away from 0, or make the step shorter.", panels: [{ label: "place z", value: `${show(x0, 2)} ${y0 < 0 ? "−" : "+"} ${show(Math.abs(y0), 2)}i` }] };
+  }
+  const base = one.f(x0, y0);
+  const change = (a) => {
+    const w = one.f(x0 + long * Math.cos(a), y0 + long * Math.sin(a));
+    return [(w[0] - base[0]) / long, (w[1] - base[1]) / long];
+  };
+  const answer = (a) => {
+    const [u, v] = change(a);
+    return [u * Math.cos(a) + v * Math.sin(a), v * Math.cos(a) - u * Math.sin(a)];
+  };
+  const all = Array.from({ length: 121 }, (_, k) => (Math.PI * 2 * k) / 120);
+  const most = Math.max(1e-6, ...all.map((a) => Math.hypot(...change(a))));
+  const wide = 74 / Math.max(most, 0.5);
+  path("ring", all.map((a) => [118 + 56 * Math.cos(a), 108 - 56 * Math.sin(a)]), "muted", 1.2);
+  path("image", all.map((a) => [420 + wide * change(a)[0], 108 - wide * change(a)[1]]), "muted", 1.2);
+  for (let k = 0; k < 12; k += 1) {
+    const a = (Math.PI * k) / 6;
+    arrow(`h${k}`, 118, 108, 56 * Math.cos(a), 56 * Math.sin(a), "path", 1.3, 6);
+    arrow(`w${k}`, 420, 108, wide * change(a)[0], wide * change(a)[1], "path", 1.3, 6);
+  }
+  arrow("hh", 118, 108, 56 * Math.cos(turn), 56 * Math.sin(turn), "active", 4, 11);
+  arrow("ww", 420, 108, wide * change(turn)[0], wide * change(turn)[1], "active", 4, 11);
+  /* the plane of the answers */
+  const far = Math.max(2, 1.12 * Math.max(...all.map((a) => Math.hypot(...answer(a)))));
+  const s = 82 / far;
+  const cx = 290;
+  const cy = 304;
+  word("t3", 24, 222, "change divided by step", "start", "ink");
+  path("ax", [[cx - 200, cy], [cx + 200, cy]], "muted", 1.2);
+  path("ay", [[cx, cy - 88], [cx, cy + 88]], "muted", 1.2);
+  const unit = far > 12 ? 10 : far > 5 ? 5 : 1;
+  path("u1", [[cx + s * unit, cy - 4], [cx + s * unit, cy + 4]], "muted", 1.4);
+  path("u2", [[cx - 4, cy - s * unit], [cx + 4, cy - s * unit]], "muted", 1.4);
+  word("n1", cx + s * unit, cy + 17, String(unit), "middle", "muted", 13);
+  word("n2", cx - 9, cy - s * unit, unit === 1 ? "i" : `${unit}i`, "end", "muted", 13);
+  path("answers", all.map((a) => [cx + s * answer(a)[0], cy - s * answer(a)[1]]), "done", 3);
+  const [re, im] = answer(turn);
+  prims.push({ k: "dot", id: "now", x: cx + s * re, y: cy - s * im, r: 7, state: "active" });
+  const spread = Math.max(...all.map((a) => Math.hypot(answer(a)[0] - re, answer(a)[1] - im)));
   return {
     prims,
-    caption: text,
+    caption: spread < 0.06
+      ? "All directions give the same answer, as far as one can see. This is the slope."
+      : "The answer depends on the direction. Make the step shorter and see whether the curve shrinks to a point.",
     panels: [
-      { label: "v", value: `(${w(x, 2)}, ${w(y, 2)})` },
-      { label: "Av", value: `(${w(u, 2)}, ${w(v, 2)})`, state: "active" },
-      { label: "length of Av", value: w(size, 2) },
-      { label: "turned by", value: size > 0.02 ? `${w(turned, 1)}°` : "–", state: hit ? "done" : "warn" },
+      { label: "place z", value: `${show(x0, 2)} ${y0 < 0 ? "−" : "+"} ${show(Math.abs(y0), 2)}i` },
+      { label: "length of the step", value: show(long, 3) },
+      { label: "answer in this direction", value: `${show(re, 3)} ${im < 0 ? "−" : "+"} ${show(Math.abs(im), 3)}i` },
+      { label: "largest difference to it", value: show(spread, 3) },
     ],
   };
 }
@@ -8008,8 +8024,14 @@ const FAMILIES = {
   },
   compass: {
     own: true,
-    title: "Which arrows stay on their line?",
-    fields: [slider("t", "direction of the arrow (degrees)", 0, 360, 1, 90), slider("m", "machine (1 to 6)", 1, 6, 1, 1)],
+    title: "One place, all directions",
+    fields: [
+      { name: "which", label: "function", type: "select", value: "square", options: Object.entries(COMPASS).map(([value, one]) => ({ value, label: one.label })) },
+      slider("turn", "direction of the thick step, in degrees", 0, 360, 15, 30),
+      slider("short", "halve the step this many times", 0, 8, 1, 1),
+      slider("x", "place z, real part", -2, 2, 0.25, 1),
+      slider("y", "place z, imaginary part", -2, 2, 0.25, 0.5),
+    ],
     build: compass,
   },
   settle: {
