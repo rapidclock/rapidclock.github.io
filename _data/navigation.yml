@@ -1683,6 +1683,8 @@
       url: /math/discrete-mathematics/modular-arithmetic/
     - title: "Inverses, Fermat and Euler"
       url: /math/discrete-mathematics/inverses-fermat-and-euler/
+    - title: Public-Key Cryptography by Hand
+      url: /math/discrete-mathematics/public-key-by-hand/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

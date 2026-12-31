@@ -705,12 +705,20 @@
   also: ["differentiation"]
   home: /math/differential-calculus/the-derivative-as-a-function/
   definition: "To find the derivative of a function: the new function that gives, for each place, the slope of the old one there. Its domain is the set of places where that slope exists."
+- term: "Diffie-Hellman key exchange"
+  also: ["Diffie-Hellman", "key exchange"]
+  home: /math/discrete-mathematics/public-key-by-hand/
+  definition: "A way to agree on a secret number in public. Each side raises a public number to a secret power and says the result aloud, then raises what the other side said to the own secret power. Both arrive at the same place, because the order of two powers does not matter."
 - term: "diffusion equation"
   home: /math/differential-equations/partial-differential-equations/
   definition: "The heat equation with a concentration instead of a temperature. Many small parts that wander without a plan follow it, and from one point they spread like the root of the time."
 - term: "diffusivity"
   home: /math/differential-equations/partial-differential-equations/
   definition: "The number D in the heat or diffusion equation, a length squared per time. It says how quickly a material evens out a difference."
+- term: "digital signature"
+  also: ["digital signatures"]
+  home: /math/discrete-mathematics/public-key-by-hand/
+  definition: "A number that belongs to one message and one signer. It is made with the private key and can be checked by everybody with the public key."
 - term: "dimension"
   auto: false
   home: /math/linear-algebra/subspaces-basis-dimension-and-rank/
@@ -733,6 +741,9 @@
   also: ["DFT"]
   home: /math/fourier-analysis/the-discrete-and-the-fast-fourier-transform/
   definition: "The Fourier transform of a list of N values. The drawer k is the sum of all values, each turned back by kn/N of a turn. N values give N drawers, and the way back gives the list again exactly."
+- term: "discrete logarithm"
+  home: /math/discrete-mathematics/public-key-by-hand/
+  definition: "The exponent that leads from a public number g to a given place on a dial. On the dial of 101 the discrete logarithm of 75 for g = 2 is 17, since 2 to the power 17 stands at 75. Powers are quick to calculate, but no quick way back is known."
 - term: "discriminant"
   home: /math/algebra-refresher/quadratics/
   definition: "The number b² − 4ac under the root of the quadratic formula. Its sign says how many real solutions there are."
@@ -2137,6 +2148,10 @@
   auto: false
   home: /math/probability-and-statistics/conditional-probability-and-bayes-rule/
   definition: "What was believed before the news came, as a probability or as odds."
+- term: "private key"
+  also: ["private keys"]
+  home: /math/discrete-mathematics/public-key-by-hand/
+  definition: "The secret part of a pair of keys. Only with it can a message that was closed with the public key be opened, and only with it can a signature be made."
 - term: "probability"
   auto: false
   home: /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
@@ -2163,6 +2178,10 @@
 - term: "pseudoinverse"
   home: /math/linear-algebra/the-singular-value-decomposition/
   definition: "The matrix that takes b to the shortest x for which Ax comes as near to b as possible. In the singular value decomposition every σ that is not 0 is replaced by its reciprocal."
+- term: "public key"
+  also: ["public keys"]
+  home: /math/discrete-mathematics/public-key-by-hand/
+  definition: "The part of a pair of keys that everybody may know. With it anyone can close a message for the owner or check the owner's signature."
 - term: "pulse code modulation"
   also: ["PCM"]
   home: /math/fourier-analysis/paper-lab/
@@ -2378,6 +2397,9 @@
 - term: "Rouché's theorem"
   home: /math/complex-analysis/residues/
   definition: "If on a loop the function e is smaller in size than f, then f and f + e have the same number of zeros inside, provided that both have a slope everywhere in it."
+- term: "RSA"
+  home: /math/discrete-mathematics/public-key-by-hand/
+  definition: "A public-key system named after Rivest, Shamir and Adleman (1978). A message is closed with the power e on the dial of n = pq and opened with the power d, where d is the inverse of e modulo (p − 1)(q − 1). Finding d without the primes p and q is as hard as finding the primes."
 - term: "rule of 70"
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
   definition: "Divide 70 by the growth in percent per step, and you have about the number of steps that a doubling takes."

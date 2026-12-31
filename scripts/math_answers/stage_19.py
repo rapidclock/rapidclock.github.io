@@ -268,3 +268,66 @@ def _(a):
     lots = lambda x, y, p, b: sum(((m * x + n) % p) % b == ((m * y + n) % p) % b for m in range(1, p) for n in range(p))  # noqa: E731
     a("paper, lots", lots(1, 4, 7, 3) == 10 and {(m, n): ((m + n) % 7, (4 * m + n) % 7) for m in range(1, 7) for n in range(7)}[1, 1] == (2, 5) and ((6 + 1) % 7, (24 + 1) % 7) == (0, 4) and len({((m + n) % 7, (4 * m + n) % 7) for m in range(1, 7) for n in range(7)}) == 42, says="(c) 10, allowed are 14.")
     a("paper, without n", [m for m in range(1, 23) if m % 23 % 10 == 11 * m % 23 % 10] == [1, 2, 21, 22] and 1000 % 31 == 8 and 1000 == 31 * 32 + 8, says="Under 4, allowed would be 2.2.")
+
+
+# ----- 19.4 public-key cryptography by hand -----
+
+
+def _key(p, q, e):
+    """The size of the dial and the private exponent."""
+    return p * q, pow(e, -1, (p - 1) * (q - 1))
+
+
+def _letters(text):
+    n = [ord(c) - 64 for c in text]
+    return [100 * n[i] + n[i + 1] for i in range(0, len(n), 2)]
+
+
+def _with_all(keys):
+    """The method of Heninger and others: each key against the product."""
+    everything = math.prod(keys)
+    return [math.gcd(n, everything % n**2 // n) for n in keys]
+
+
+@page(S + "public-key-by-hand/")
+def _(a):
+    a("Aiko says 75", (16**2 % 101, 54**2 % 101, 2 * 88 % 101) == (54, 88, 75) and pow(2, 17, 101) == 75 and [k for k in range(100) if pow(2, k, 101) == 75] == [17], says="So Aiko says 75.")
+    a("box opens", pow(2, 44, 101) == 71 and pow(71, 17, 101) == 25 == pow(75, 44, 101) and [pow(75, 2**k, 101) for k in range(1, 6)] == [70, 52, 78, 24, 71] and 71 * 78 % 101 == 84 and 84 * 52 % 101 == 25, says="The box opens at 25.")
+    a("the coast", 75 * 71 % 101 == 73 == pow(2, 61, 101), says="So 73.")
+    a("long ring", [pow(10, k, 101) for k in range(1, 5)] == [10, 100, 91, 1] and pow(2, 50, 101) == 100 and pow(2, 20, 101) == 95 and _order(2, 101) == 100 and _order(5, 101) == 25, says="Neither is at 1.")
+    a("lock", _key(5, 11, 3) == (55, 27) and 8**3 % 55 == 17 and pow(17, 27, 55) == 8 and [pow(17, 2**k, 55) for k in range(1, 5)] == [14, 31, 26, 16], says="The exponent for opening is the inverse of 3 on the dial of 40, and that is 27")
+    a("every message", all(pow(m, 81, 55) == m for m in range(55)) and all(pow(m, 1 + 4060 * 2, 4189) == m for m in range(4189)), says="There is no exception.")
+    a("signature", pow(13, 27, 55) == 7 and 7**3 % 55 == 13 and pow(14, 27, 55) != 7, says="On the dial of 55 it is at 7.")
+    a("from phi", 55 + 1 - 40 == 16 and all(x * x - 16 * x + 55 == 0 for x in (5, 11)), says="has the roots 5 and 11")
+    a("sizes", rounds_to(math.log2(10), "3.32") and close(617 * math.log2(10), 2050, abs_=1), says="So 617 digits make about 2,050 squarings.")
+    a("postcard", _key(59, 71, 3) == (4189, 2707) and [pow(m, 3, 4189) for m in _letters("DOCK")] == [657, 3211] and (2707 % 58, 2707 % 70) == (39, 47) and (657 % 59, pow(8, 39, 59), 657 % 71, pow(18, 47, 71)) == (8, 2, 18, 60) and [x % 59 for x in range(60, 416, 71)] == [1, 13, 25, 37, 49, 2] and (3211 % 59, pow(25, 39, 59), 3211 % 71, pow(16, 47, 71)) == (25, 16, 16, 27), says="The card says DOCK.")
+    a("three cards", [c**5 % 59 for c in (3, 4, 5)] == [7, 21, 57] and (5 * 35 % 58, 11 * 37 % 58) == (1, 1) and pow(7, 35, 59) == 3 and pow(21, 11, 59) == 12 and pow(12, 35, 59) == 53 and pow(53, 37, 59) == 4, says="Sol has the four and wins.")
+    a("marked card", [pow(c, 29, 59) for c in (2, 3, 4, 5)] == [58, 1, 1, 1] and (11**2 % 59, 8**2 % 59) == (3, 5) and [pow(pow(c, 5, 59), 29, 59) for c in (2, 3, 4)] == [58, 1, 1], says="The one that gives −1 is the two.")
+    a("ballots", _key(47, 83, 7) == (3901, 539) and [v**7 % 3901 for v in (1, 2, 3, 4)] == [1, 128, 2187, 780] and (pow(1372, 7, 3901), pow(2542, 7, 3901)) == (860, 1955) and (pow(860, 539, 3901), pow(1955, 539, 3901)) == (1372, 2542) and 4 * 389 == 1556 and 3890 + 4 < 3901 < 3900 + 4, says="Now Isa's list has 4 · 389 = 1,556 entries.")
+    a("get wrong", pow(3, -1, 55) == 37 and pow(17, 37, 55) == 52 and 54**2 % 55 == 1 and 12**3 == 1728, says="is at 52, not at 8")
+    a(1, (2**5 % 29, 2**11 % 29) == (3, 18) and pow(18, 5, 29) == 15 == pow(3, 11, 29) and 54 % 29 == 25 == pow(2, 16, 29), says="(a) 3 and 18. (b) Both get 15. (c) 25, which is useless.")
+    a(2, _key(11, 17, 3) == (187, 107) and _key(11, 17, 7)[1] == 23 and [e for e in (3, 5, 7, 15) if math.gcd(e, 160) == 1] == [3, 7], says="(a) 187 and 160. (b) 3 and 7. (c) 107. (d) 23.")
+    a(3, 10**5 % 91 == 82 and _key(7, 13, 5) == (91, 29) and pow(82, 29, 91) == 10 and (pow(82, 29, 7), pow(82, 29, 13)) == (3, 10), says="(a) 82. (b) 29. (c) 10.")
+    halves = lambda n, phi: ((n + 1 - phi) ** 2 - 4 * n)  # noqa: E731
+    a(4, halves(2173, 2080) == 12**2 and halves(1517, 1440) == 4**2 and halves(187, 158) == 152 and 53 * 41 == 2173 and 41 * 37 == 1517, says="(a) 53 and 41. (b) 41 and 37. (c) 152 is not a square, and 158 is not a multiple of 4.")
+    a(5, 65537 == 2**16 + 1 and pow(3, 25, 9) == 0 and pow(2, 25, 9) == 2, says="True: (b), (f). False: (a), (c), (d), (e).")
+    a(6, [_order(g, 101) for g in (10, 5, 100)] == [4, 25, 2] and (pow(3, 20, 101), pow(3, 50, 101)) == (84, 100) and _order(3, 101) == 100 and _order(4, 101) == 50 and [g for g in range(1, 83) if _order(g, 83) < 41] == [1, 82], says="(a) 4, 25 and 2. (b) 4, 25 and 2. (c) The powers 50 and 20. (d) 3 passes, 4 does not. (e) All except 1 and 82 have a long ring.")
+    a(7, [pow(2, k, 83) for k in (15, 29, 7)] == [66, 20, 45] and pow(45, 15, 83) == 47 == pow(66, 7, 83) and pow(45, 29, 83) == 62 == pow(20, 7, 83) and pow(20, 15, 83) == 22, says="(a) 66 and 20; both hear 45. (b) 47 and 62. (c) With the powers of 7; read and change everything. (d) It shows whether both have the same secret. (e) Fenn compares on a road that the stranger does not control.")
+    a(8, pow(240, 3, 3127) == 2660 and pow(10, -1, 3127) == 2189 and 2660 * pow(11 * 2189, 3, 3127) % 3127 == 476 == pow(264, 3, 3127) and 245 * 11 * 2189 % 3127 == 1833, says="(b) 476. (c) 264³ is at 476 too. (d) Nonsense, 1,833.")
+    seats = [101 * k for k in range(1, 40) if 101 * k < 2911]
+    a(9, _key(41, 71, 3) == (2911, 1867) and 35**3 % 2911 == 2121 and 50**3 % 2911 == 2738 and len(seats) == 28 and rounds_to(2911 / 28, "104") and pow(2013, 3, 2911) == 1212 and pow(591, 3, 2911) == 239 == 1212 * 2121 % 2911 and 239 not in seats, says="(a) Yes. (b) 2,738 is no seat written twice. (c) 1 in 104, about a hundred. (d) It passes the power test, but 239 has the wrong form. (e) No; with a password, yes.")
+    a(10, 1011**2 - 1022117 == 4 and 1013 * 1009 == 1022117 and 1039**2 - 1078351 == 1170 and 1040**2 - 1078351 == 57**2 and 1097 * 983 == 1078351 and rounds_to(114**2 / (8 * math.sqrt(1078351)), "1.6") and all(map(_prime, (1009, 1013, 983, 1097))), says="(b) 1,013 · 1,009. (c) 1,097 · 983. (d) 1.6, and it took two steps. (e) One.")
+    listed = [pow(2, j, 101) for j in range(10)]
+    back = [71 * pow(65, i, 101) % 101 for i in range(5)]
+    a(11, 14 * 65 % 101 == 1 and listed == [1, 2, 4, 8, 16, 32, 64, 27, 54, 7] and 75 * 65 % 101 == listed[7] and back == [71, 70, 5, 22, 16] and not set(back[:4]) & set(listed) and 75 not in listed, says="(c) 17. (d) 44. (e) About 2√p; at least 160 binary digits.")
+    a(12, (pow(11, 15, 31), pow(11, 10, 31), pow(11, 6, 31)) == (30, 5, 4) and [pow(3, 6 * k, 31) for k in range(5)] == [1, 16, 8, 4, 2] and pow(3, 20, 31) == 5 and [x for x in range(30) if (x % 2, x % 3, x % 5) == (1, 2, 3)] == [23] and pow(3, 23, 31) == 11, says="(a) x is odd. (b) x is at 2. (c) x is at 3. (d) 23. (e) p − 1 must have a large prime divisor; 82 = 2 · 41 is as good as it gets.")
+    a(13, (pow(24, 5, 91), pow(24, 7, 91)) == (33, 80) and pow(33, 3, 91) * pow(80, -2, 91) % 91 == 24 and pow(30, -1, 91) == 88, says="(a) x = 3, y = −2. (b) The exponents add up to 1. (c) 24. (d) gcd(5, 7) = 1 and an inverse of 80. (e) From e and d comes a multiple of φ(n), and from that the factors.")
+    a("paper, two keys", math.gcd(4189, 3763) == 71 and _key(53, 71, 3) == (3763, 2427), says="The common divisor is 71.")
+    a("paper, against the product", math.prod((15, 77, 26, 35)) == 1051050 and _with_all([15, 77, 26, 35]) == [5, 7, 1, 35] and (1051050 % 225, 1051050 % 77**2, 1051050 % 26**2, 1051050 % 35**2) == (75, 1617, 546, 0), says="(b) 5, 7, 1 and 35.")
+    nine = [p * q for p in (101, 103, 107, 109, 113, 127, 131, 137, 139) for q in (101, 103, 107, 109, 113, 127, 131, 137, 139) if p < q]
+    a("paper, nine primes", len(nine) == 36 and _with_all(nine) == nine and {sum(1 < math.gcd(n, m) < n for m in nine) for n in nine} == {14}, says="(d) 36; 14; the key itself.")
+    sign = lambda h, k, x, r: pow(k, -1, 29) * (h + x * r) % 29  # noqa: E731
+    a("paper, DSA", [(k, x) for k in range(1, 29) for x in range(1, 29) if (sign(9, k, x, 12), sign(22, k, x, 12)) == (16, 22)] == [(7, 11)], says="(e) k = 7 and x = 11.")
+    keys = 11170883
+    a("paper, numbers", _all([(keys * (keys - 1) / 2 / 1e13, "6"), (100 * 105728 / 10216363, "1.03"), (100 * 1013 / 3821639, "0.027"), (100 * 64081 / 12828613, "0.50")]) and 28 < 15e-6 * keys**2 / 2 / 3.156e7 < 31, says="but the quotient is 0.027")
+    a("starting states", rounds_to(400 * (1 - (1 - 1 / 1000) ** 399), "132") and 400 * 399 // 2 == 79800, says="But there are 79,800 pairs of machines.")

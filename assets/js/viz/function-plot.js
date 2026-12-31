@@ -2907,6 +2907,56 @@ function riffle(p) {
 }
 /* end of riffle */
 
+/* Two people agree on a number in public: exponent across, place on the dial upwards. */
+function whisper(p) {
+  const dial = [101, 83, 59, 29].includes(Number(p.dial)) ? Number(p.dial) : 101;
+  const base = Math.round(num(p.base, 2, 2, 20));
+  const a = Math.min(dial - 1, Math.round(num(p.a, 17, 1, 100)));
+  const b = Math.min(dial - 1, Math.round(num(p.b, 44, 1, 100)));
+  const road = [1];
+  for (let k = 1; k < dial - 1; k++) road.push((road[k - 1] * base) % dial);
+  let ring = 1;
+  for (let z = base; z !== 1; z = (z * base) % dial) ring++;
+  const place = (k) => road[k % (dial - 1)];
+  const [A, B, both] = [place(a), place(b), (a * b) % (dial - 1)];
+  const secret = road[both];
+  const prims = [];
+  const say = (id, x, y, text, fs, state, anchor = "middle") => prims.push({ k: "text", id, x, y, text, size: fs, anchor, state });
+  const [x0, y0, w, h] = [96, 34, 440, 300];
+  const at = (k) => x0 + (w * (k + 0.5)) / (dial - 1);
+  const up = (z) => y0 + h - (h * z) / dial;
+  prims.push({ k: "path", id: "box", points: [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]], state: "muted", width: 1.5, closed: true });
+  road.forEach((z, k) => prims.push({ k: "dot", id: `pow${k}`, x: at(k), y: up(z), r: 3, state: "path" }));
+  const mark = (id, k, z, state) => {
+    prims.push({ k: "path", id: `${id}-guide`, points: [[x0, up(z)], [at(k), up(z)], [at(k), y0 + h]], state, width: 1.4 });
+    prims.push({ k: "dot", id: `${id}-dot`, x: at(k), y: up(z), r: 7, state });
+  };
+  mark("first", a % (dial - 1), A, "active");
+  mark("second", b % (dial - 1), B, "compare");
+  mark("shared", both, secret, "done");
+  const labels = [["first", A, "active"], ["second", B, "compare"], ["shared", secret, "done"]].sort((p1, p2) => p2[1] - p1[1]);
+  let last = -100;
+  for (const [id, z, state] of labels) {
+    const y = Math.max(up(z) + 5, last + 17);
+    say(`${id}-name`, x0 - 10, y, String(z), 15, state, "end");
+    last = y;
+  }
+  say("zero", x0, y0 + h + 20, "0", 14, "muted", "start");
+  say("last", x0 + w, y0 + h + 20, String(dial - 2), 14, "muted", "end");
+  say("across", x0 + w / 2, y0 + h + 38, `exponent of ${base}`, 15, "ink");
+  return {
+    prims,
+    caption: `Said aloud: ${A} and ${B}. Both calculate ${secret}, and nobody says it.`,
+    panels: [
+      { label: "first one says", value: String(A) },
+      { label: "second one says", value: String(B) },
+      { label: "both have", value: String(secret) },
+      { label: `different powers of ${base}`, value: String(ring) },
+    ],
+  };
+}
+/* end of whisper */
+
 /* The series of q^n / n^p, added up in blocks of 1, 2, 4, 8, ... terms. */
 function doubling(p) {
   const power = Math.round(num(p.power, 1, 0, 2.5) * 10) / 10;
@@ -9337,6 +9387,17 @@ const FAMILIES = {
       slider("start", "start", 0, 35, 1, 1),
     ],
     build: dial,
+  },
+  whisper: {
+    own: true,
+    title: "A secret in public",
+    fields: [
+      { name: "dial", label: "dial", type: "select", value: "101", options: [{ value: "101", label: "101 places" }, { value: "83", label: "83 places" }, { value: "59", label: "59 places" }, { value: "29", label: "29 places" }] },
+      slider("base", "public number", 2, 20, 1, 2),
+      slider("a", "secret of the first", 1, 100, 1, 17),
+      slider("b", "secret of the second", 1, 100, 1, 44),
+    ],
+    build: whisper,
   },
   columns: {
     title: "An area between two staircases",

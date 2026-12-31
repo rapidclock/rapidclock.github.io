@@ -733,3 +733,262 @@ def _():
             f.rect(x0 + s * w, y0 + r * w, w, w, "warn" if hit else "muted", "warn" if hit else None, 1.6 if hit else 0.6)
             f.text(x0 + (s + 0.5) * w, y0 + (r + 0.5) * w, "–" if r == s else str(r % 3) if hit else "·", "ink" if hit else "muted", 14, bold=hit)
     return f
+
+
+# -- 19.4 public-key cryptography by hand -------------------------------------
+
+
+def _bubble(f, x, y, w, h, words, colour="ink", tip=None):
+    """Spoken words in a box, with a line to the speaker."""
+    f.rect(x - w / 2, y - h / 2, w, h, colour, None, 1.4, r=8)
+    for i, line in enumerate(words):
+        f.text(x, y + 17 * (i - (len(words) - 1) / 2), line, colour, 13)
+    if tip:
+        f.line(*tip, colour, 1.4)
+
+
+@figure("pk-radio")
+def _():
+    f = Fig(342, 252, "On the left a lighthouse on a rock, where Aiko says: 75. On the right a boat, where Bram says: 71. Between them, on the coast, five listeners hear both numbers.")
+    f.poly([(46, 100), (74, 100), (82, 176), (38, 176)], "ink", None, 1.8, closed=True)
+    f.rect(48, 82, 24, 18, "active", "active", 1.8)
+    f.poly([(44, 82), (60, 68), (76, 82)], "ink", None, 1.8, closed=True)
+    f.poly([(14, 196), (30, 176), (92, 176), (112, 196)], "muted", "muted", 1.5, closed=True)
+    f.text(60, 212, "Aiko", "ink", 14, bold=True)
+    f.poly([(236, 178), (322, 178), (308, 196), (250, 196)], "path", "path", 1.8, closed=True)
+    f.line(280, 178, 280, 140, "path", 1.8)
+    f.poly([(280, 140), (306, 170), (280, 170)], "path", None, 1.6, closed=True)
+    f.text(280, 212, "Bram", "ink", 14, bold=True)
+    f.line(6, 196, 336, 196, "path", 1.4)
+    _bubble(f, 84, 34, 118, 26, ["“I say 75.”"], "ink", (66, 47, 62, 64))
+    _bubble(f, 262, 104, 118, 26, ["“I say 71.”"], "ink", (280, 117, 281, 134))
+    for i in range(5):
+        x = 126 + 24 * i
+        f.circle(x, 158, 6, "muted", None, 1.6)
+        f.line(x, 164, x, 180, "muted", 1.6)
+    f.text(174, 238, "The whole coast hears both numbers.", "ink", 14)
+    return f
+
+
+@figure("pk-powers")
+def _():
+    f = Fig(342, 292, "The powers of 2 on the dial of 101: across the exponent from 0 to 99, upwards the place. After a short rise the points are scattered over the whole field. The point with exponent 17 at place 75 is marked.")
+    p = lambda x, y: (44 + 2.84 * x, 242 - 226 * y / 101)  # noqa: E731
+    f.rect(44, 16, 284, 226, "muted", None, 1.2)
+    y75 = p(17, 75)
+    f.line(44, y75[1], 328, y75[1], "active", 1.4, True)
+    z = 1
+    for k in range(100):
+        x, y = p(k, z)
+        if k == 17:
+            f.dot(x, y, "active", 5.5)
+        else:
+            f.dot(x, y, "path", 2.6)
+        z = 2 * z % 101
+    for t in (0, 50, 100):
+        f.text(p(t, 0)[0], 256, str(t), "muted", 13)
+        f.text(38, p(0, t)[1], str(t), "muted", 13, "end")
+    f.text(38, y75[1], "75", "active", 14, "end", True)
+    f.text(186, 278, "exponent", "ink", 14)
+    return f
+
+
+@figure("pk-roads")
+def _():
+    f = Fig(342, 236, "Four places: 2 at the left, 75 at the top, 71 at the bottom, 25 at the right. From 2 to 75 with the power 17, from 75 to 25 with the power 44. From 2 to 71 with the power 44, from 71 to 25 with the power 17. The places 75 and 71 are public, the two powers are secret.")
+    pts = {"2": (40, 112), "75": (171, 44), "71": (171, 180), "25": (302, 112)}
+    for p, q, colour, word, spot in (("2", "75", "active", "power 17", (84, 62)), ("75", "25", "compare", "power 44", (262, 62)),
+                                     ("2", "71", "compare", "power 44", (84, 164)), ("71", "25", "active", "power 17", (262, 164))):
+        (x0, y0), (x1, y1) = pts[p], pts[q]
+        n = math.hypot(x1 - x0, y1 - y0)
+        ux, uy = (x1 - x0) / n, (y1 - y0) / n
+        f.line(x0 + 24 * ux, y0 + 24 * uy, x1 - 25 * ux, y1 - 25 * uy, colour, 2.2, arrow=True)
+        f.text(*spot, word, colour, 13, bold=True)
+    for word, (x, y) in pts.items():
+        colour = "done" if word == "25" else "ink"
+        f.circle(x, y, 20, colour, "done" if word == "25" else None, 2)
+        f.text(x, y, word, "ink", 16, bold=True)
+    f.text(171, 14, "said aloud", "muted", 13)
+    f.text(171, 212, "said aloud", "muted", 13)
+    f.text(40, 144, "public", "muted", 13)
+    f.text(302, 144, "secret", "done", 13, bold=True)
+    return f
+
+
+@figure("pk-box")
+def _():
+    f = Fig(342, 206, "Three boxes in a row. The message 8 goes through the public lock, power 3 on the dial of 55, and becomes 17. Then it goes through the secret key, power 27 on the dial of 55, and is 8 again.")
+    for x, word, colour in ((36, "8", "done"), (171, "17", "ink"), (306, "8", "done")):
+        f.rect(x - 24, 62, 48, 40, colour, colour if colour == "done" else None, 2, r=6)
+        f.text(x, 82, word, "ink", 18, bold=True)
+    f.line(63, 82, 142, 82, "path", 2.4, arrow=True)
+    f.line(198, 82, 277, 82, "compare", 2.4, arrow=True)
+    f.text(103, 62, "power 3", "path", 14, bold=True)
+    f.text(238, 62, "power 27", "compare", 14, bold=True)
+    f.text(36, 122, "message", "ink", 13)
+    f.text(171, 122, "on the air", "ink", 13)
+    f.text(306, 122, "message", "ink", 13)
+    f.line(103, 100, 103, 152, "path", 1.2, True)
+    f.line(238, 100, 238, 152, "compare", 1.2, True)
+    f.text(103, 166, "public: anyone", "path", 13)
+    f.text(103, 184, "can close it", "path", 13)
+    f.text(238, 166, "secret: only", "compare", 13)
+    f.text(238, 184, "Aiko can open it", "compare", 13)
+    f.text(171, 22, "everything on the dial of 55", "muted", 13)
+    return f
+
+
+@figure("pk-cards")
+def _():
+    f = Fig(292, 236, "The way of Sol's card in four pictures. Ezra's lock hangs on it: 21. Sol adds a second lock: 12. Ezra takes the first lock off: 53. Then Sol takes the second one off and sees the 4.")
+    xs = (34, 109, 184, 259)
+    steps = ("21", "12", "53", "4")
+    for i, (x, word) in enumerate(zip(xs, steps)):
+        f.rect(x - 22, 48, 44, 60, "path" if i < 3 else "done", "path" if i < 3 else "done", 1.8, r=5)
+        f.text(x, 78, word, "ink", 20, bold=True)
+        hang = {0: ["active"], 1: ["active", "compare"], 2: ["compare"], 3: []}[i]
+        for j, colour in enumerate(hang):
+            cx = x + 22 * (j - (len(hang) - 1) / 2)
+            f.arc(cx, 122, 6, 0, 180, colour, 2.2)
+            f.rect(cx - 8, 122, 16, 13, colour, f"solid-{colour}", 1.4, r=2)
+        first, second = {0: ("Ezra’s", "lock"), 1: ("both", "locks"), 2: ("Sol’s", "lock"), 3: ("no lock:", "a four")}[i]
+        f.text(x, 154, first, "ink", 13)
+        f.text(x, 171, second, "ink", 13)
+        if i < 3:
+            f.line(x + 25, 78, x + 50, 78, "muted", 1.8, arrow=True)
+    for a, b, word in ((0, 1, "Sol: 11"), (1, 2, "Ezra: 35"), (2, 3, "Sol: 37")):
+        f.text((xs[a] + xs[b]) / 2, 30, word, "ink", 13)
+    f.text(146, 204, "Above the arrows: who does it,", "muted", 13)
+    f.text(146, 222, "and to which power", "muted", 13)
+    return f
+
+
+@figure("pk-ballots")
+def _():
+    f = Fig(342, 214, "The notice board with twelve locked votes: 2187, 128, 128, 780, 2187, 1, 128, 2187, 128, 780, 2187, 128. Below it the four possible votes and their locked numbers: 1 gives 1, 2 gives 128, 3 gives 2187, 4 gives 780.")
+    votes = [2187, 128, 128, 780, 2187, 1, 128, 2187, 128, 780, 2187, 128]
+    f.text(171, 14, "on the notice board", "ink", 14, bold=True)
+    for i, v in enumerate(votes):
+        x, y = 44 + 85 * (i % 4), 44 + 30 * (i // 4)
+        f.rect(x - 36, y - 12, 72, 24, "ink", None, 1.3, r=3)
+        f.text(x, y, f"{v:,}", "ink", 14)
+    f.text(171, 140, "what anyone can calculate", "active", 14, bold=True)
+    for v, c in ((1, 1), (2, 128), (3, 2187), (4, 780)):
+        x = 44 + 85 * (v - 1)
+        f.text(x, 164, str(v), "active", 16, bold=True)
+        f.line(x, 173, x, 185, "active", 1.6, arrow=True)
+        f.text(x, 198, f"{c:,}", "active", 14)
+    return f
+
+
+@figure("pk-middle")
+def _():
+    f = Fig(292, 226, "Fenn's telephone at the left, the headphones at the right, a stranger in the middle. The telephone sends 66 and receives 45, the headphones send 20 and receive 45. Left the shared number is 47, right it is 62.")
+    for x, colour in ((40, "path"), (146, "warn"), (252, "path")):
+        f.circle(x, 76, 24, colour, colour, 2)
+    f.text(40, 76, "15", "ink", 16, bold=True)
+    f.text(146, 76, "7", "ink", 16, bold=True)
+    f.text(252, 76, "29", "ink", 16, bold=True)
+    f.text(40, 36, "telephone", "ink", 13)
+    f.text(146, 36, "stranger", "warn", 13, bold=True)
+    f.text(248, 36, "headphones", "ink", 13)
+    for x0, x1, y, word, dy in ((66, 120, 66, "66", -11), (120, 66, 88, "45", 12), (226, 172, 66, "20", -11), (172, 226, 88, "45", 12)):
+        f.line(x0, y, x1, y, "ink", 1.6, arrow=True)
+        f.text((x0 + x1) / 2, y + dy, word, "ink", 14, bold=True)
+    f.rect(14, 130, 118, 40, "compare", "compare", 1.8, r=5)
+    f.rect(160, 130, 118, 40, "active", "active", 1.8, r=5)
+    f.text(73, 150, "shared: 47", "ink", 15, bold=True)
+    f.text(219, 150, "shared: 62", "ink", 15, bold=True)
+    f.text(146, 192, "Two secrets, and the stranger", "ink", 13)
+    f.text(146, 210, "has both of them.", "ink", 13)
+    return f
+
+
+@figure("pk-near")
+def _():
+    f = Fig(292, 126, "A line of numbers. The root of n lies at 1,038.4. The middle of the two factors, 1,040, lies just to the right of it. The factors 983 and 1,097 lie 57 to the left and to the right of the middle.")
+    p = lambda v: 22 + 248 * (v - 975) / 130  # noqa: E731
+    y = 70
+    f.line(12, y, 280, y, "ink", 1.6)
+    for v, word, colour in ((983, "983", "path"), (1097, "1,097", "path"), (1040, "1,040", "active")):
+        x = p(v)
+        f.line(x, y - 6, x, y + 6, colour, 2)
+        f.dot(x, y, colour, 4.5)
+        f.text(x, y + 20, word, colour, 14, bold=True)
+    m, a, b = p(1040), p(983), p(1097)
+    f.line(m - 5, y - 24, a + 3, y - 24, "path", 1.6, arrow=True)
+    f.line(m + 5, y - 24, b - 3, y - 24, "path", 1.6, arrow=True)
+    f.text((m + a) / 2, y - 38, "57", "ink", 14)
+    f.text((m + b) / 2, y - 38, "57", "ink", 14)
+    f.text(m, y + 42, "just above √n = 1,038.4", "muted", 13)
+    return f
+
+
+@figure("pk-grid")
+def _():
+    f = Fig(292, 308, "A table with ten rows and ten columns for the exponents 0 to 99. The top row holds the ten numbers that were written down. The number 75 lies in the row for 10 and moves up by one row in one step, to 27, in the column of 7.")
+    x0, y0, s = 40, 44, 24
+    z = 1
+    names = []
+    for k in range(100):
+        names.append(z)
+        z = 2 * z % 101
+    f.text(x0 + 5 * s, 14, "ones of the exponent", "ink", 13)
+    for j in range(10):
+        f.text(x0 + s * (j + 0.5), 33, str(j), "muted", 12)
+        f.text(x0 - 6, y0 + s * (j + 0.5), str(10 * j), "muted", 12, "end")
+        for i in range(10):
+            fill = "done" if i == 0 else None
+            f.rect(x0 + s * j, y0 + s * i, s, s, "muted", fill, 0.8)
+    for j in range(10):
+        f.text(x0 + s * (j + 0.5), y0 + s / 2, str(names[j]), "ink", 12, bold=True)
+    x, y = x0 + 7.5 * s, y0 + 1.5 * s
+    f.rect(x0 + 7 * s, y0 + s, s, s, "active", "active", 1.8)
+    f.text(x, y, "75", "ink", 13, bold=True)
+    f.rect(x0 + 7 * s, y0, s, s, "active", None, 1.8)
+    x, y = x0 + 4.5 * s, y0 + 4.5 * s
+    f.rect(x0 + 4 * s, y0 + 4 * s, s, s, "compare", "compare", 1.8)
+    f.text(x, y, "71", "ink", 13, bold=True)
+    f.line(x, y - 14, x, y0 + s + 4, "compare", 1.8, arrow=True)
+    f.rect(x0 + 4 * s, y0, s, s, "compare", None, 1.8)
+    f.text(x0 + 5 * s, 298, "one step up: times 65", "ink", 13)
+    return f
+
+
+@figure("pk-nine")
+def _():
+    f = Fig(292, 270, "Nine points on a ring stand for the nine prime numbers. Each two are joined by a line, 36 lines in all. One line is marked, and so are the 14 others that share an end with it.")
+    cx, cy, r = 146, 124, 100
+    ends = [(cx + r * math.cos(math.radians(90 - 40 * k)), cy - r * math.sin(math.radians(90 - 40 * k))) for k in range(9)]
+    one = {1, 4}
+    for level in range(3):
+        for i in range(9):
+            for j in range(i + 1, 9):
+                kind = len(one & {i, j})
+                if kind == level:
+                    colour, w = (("muted", 0.9), ("compare", 1.5), ("active", 3.4))[kind]
+                    f.line(*ends[i], *ends[j], colour, w)
+    for k, (x, y) in enumerate(ends):
+        f.circle(x, y, 11, "ink", None, 1.8)
+        f.hollow(x, y, "active" if k in one else "ink", 11)
+    f.text(cx, 252, "a point: a prime, a line: a key", "ink", 13)
+    return f
+
+
+@figure("pk-tree")
+def _():
+    f = Fig(342, 214, "A tree. At the bottom the four keys 15, 77, 26 and 35. Above them the products 1,155 and 910. At the top the product of all four, 1,051,050.")
+    low = [(48, 176, "15"), (130, 176, "77"), (212, 176, "26"), (294, 176, "35")]
+    mid = [(89, 104, "1,155"), (253, 104, "910")]
+    top = (171, 32, "1,051,050")
+    for i, (x, y, _w) in enumerate(low):
+        mx, my, _v = mid[i // 2]
+        f.line(x, y - 15, mx + (-12 if i % 2 == 0 else 12), my + 16, "muted", 1.6, arrow=True)
+    for i, (x, y, _w) in enumerate(mid):
+        f.line(x, y - 15, top[0] + (-24 if i == 0 else 24), top[1] + 16, "muted", 1.6, arrow=True)
+    for x, y, word in low + mid + [top]:
+        w = 18 + 9 * len(word)
+        f.rect(x - w / 2, y - 14, w, 28, "path" if y == 176 else "ink", "path" if y == 176 else None, 1.6, r=5)
+        f.text(x, y, word, "ink", 15, bold=True)
+    f.text(171, 204, "the four keys", "path", 13)
+    return f

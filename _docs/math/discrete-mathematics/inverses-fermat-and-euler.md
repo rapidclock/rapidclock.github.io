@@ -7,7 +7,7 @@ math: true
 prereqs:
   - /math/discrete-mathematics/modular-arithmetic/
 next:
-  - /math/discrete-mathematics/
+  - /math/discrete-mathematics/public-key-by-hand/
 ---
 
 ## The problem
