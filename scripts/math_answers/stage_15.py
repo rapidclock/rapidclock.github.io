@@ -1214,3 +1214,121 @@ def _(a):
     a("paper (d) and (e)", rounds_to(long[0], "1333") and rounds_to(long[1], "2667") and rounds_to(long[0] / 4, "333") and close(firm[0] / 4, 600, rel=1e-3), says="the stay is 600 minutes")
     middle = 1 / 0.0013 - 1 / 0.0044
     a("paper, the real file", rounds_to(0.03 / (0.001 + 1 / middle), "10.5") and rounds_to(0.03 / (0.001 + 1 / middle) / middle / 0.0044, "4.4") and rounds_to(1 / (0.01 + 1 / 600), "86") and rounds_to(1 / 0.003, "333"), says="10.5 downloaders and 4.4 seeds")
+
+
+# ----- Stage 15 mixed practice -----
+
+
+def _left_over(c, stream, out, hours):
+    """A follower c' = stream - out * c after some hours."""
+    return stream / out + (c - stream / out) * math.exp(-out * hours)
+
+
+@page(S + "mixed-practice/")
+def _(a):
+    root, ln, exp, pi = math.sqrt, math.log, math.exp, math.pi
+
+    # 1 eight equations: the solutions named, tested against their equations
+    a(1, _solves(lambda t, y: t - y / t, lambda t: t * t / 3 + 2 / t, (0.5, 1, 3)) and _roots(4, 5) == (complex(-2, 1), complex(-2, -1)) and close(_follow(lambda t, u: [u[1], math.sin(2 * t) - 4 * u[0]], 0, [0, -0.25], 5)[0], -5 / 4 * math.cos(10), abs_=1e-6) and close(_follow(lambda t, y: y - y**3, 0, 0.2, 20), 1, abs_=1e-6) and close(2**2 / 2 - math.cos(0), -math.cos(pi)), says="(a) Separate. (b) Factor t. (c) Roots −2 ± i. (d) Guess with t. (e) Arrows; it goes to 1. (f) u = y + t. (g) Kept quantity; 2. (h) Pure shapes.")
+    # 2 the milk, also walked with the slanted rate
+    need = math.log2(1000)
+    rate = lambda t: 0.125 + 1.375 * (t / 2 if t < 2 else 1 if t < 3 else (5 - t) / 2 if t < 5 else 0)  # noqa: E731
+    a(2, _all([(need, "9.97"), (need * 8, "80"), ((need - 4.5) * 8, "43.7"), (3 + (need - 4.5) * 8, "47"), (2**4.5, "22.6"), (2 ** (43.7 / 8), "44.1")]) and close(_area(rate, 0, 5), 4.5 + 2 * 0.125, abs_=1e-3), says="(a) 80 hours; 47 hours. (b) No difference. (c) 12 hours. (d) Nothing.")
+    # 3 the six pictures
+    a(3, close(_follow(lambda t, u: [u[1], math.cos(2 * t) - 4 * u[0]], 0, [0, 0], 7)[0], 7 * math.sin(14) / 4, abs_=1e-6) and close(_follow(lambda t, u: [u[1], math.cos(2.4 * t) - 4 * u[0]], 0, [0, 0], 7)[0], (math.cos(14) - math.cos(16.8)) / 1.76, abs_=1e-6) and close(_follow(lambda t, y: 1 + y * y, 0, 0, 1.5), math.tan(1.5), rel=1e-5), says="1 (b), 2 (e), 3 (g), 4 (d), 5 (a), 6 (c); left over (f), which grows by a fixed ratio, and (h), which runs away in a finite time.")
+    # 4 the chain
+    w = root(9.81)
+    slip = root(1.25 * 9.81)
+    a(4, _all([(w, "3.132"), (math.acosh(10), "2.993"), (math.acosh(10) / w, "0.96"), (0.1 * w * root(99), "3.12"), (ln(2000), "7.601"), (math.acosh(1000) / w, "2.43"), (ln(10) / w, "0.74"), (slip, "3.502"), (math.acosh(8) / slip, "0.79"), (root(2 * 9.81 * 0.495), "3.12")]) and close(0.2 - (1 - 0.2) / 4, 0, abs_=1e-12), says="(a) x = 0.1 cosh(3.132 t). (b) 0.96 s; 3.12 m/s. (c) 2.43 s; never. (d) More than 20 cm; 0.79 s.")
+    # 5 the radon, the round found by walking 20 days
+    fade = ln(2) / (3.82 * 24)
+    shut, wide = fade + 0.05, fade + 5
+    c = 300.0
+    for _ in range(20):
+        low = _left_over(c, 20, wide, 1)
+        c = _left_over(low, 20, shut, 23)
+    mean = 20 / shut + (low - 20 / shut) * (1 - exp(-23 * shut)) / (23 * shut)
+    a(5, _all([(fade, "0.00756"), (20 / shut, "347"), (1 / shut, "17"), (0.05 / shut, "0.87"), (20 / fade / 10, "265"), (1 / fade / 24, "5.5"), (c, "257"), (low, "6"), (mean, "158"), (20 / (fade + 0.25), "78"), ((23 * 0.05 + 5) / 24, "0.26")]) and close(shut * mean * 23 + (c - low) + 20, 480, abs_=1e-6), says="(a) 347; clock 17 hours; the cracks. (b) About 2,650. (c) Between 6 and 257, mean about 154. (d) 78, half of it.")
+    # 6 the washboard road
+    worst = 0.6 * 12
+    r = lambda v: v / 3.6 / worst  # noqa: E731
+    bump = lambda x, q: root((1 + (x / q) ** 2) / ((1 - x * x) ** 2 + (x / q) ** 2))  # noqa: E731
+    a(6, _all([(worst * 3.6, "26"), (r(5), "0.193"), (r(80), "3.09"), (1 / (1 - r(5) ** 2), "1.04"), (1 / (r(80) ** 2 - 1), "0.12"), (root(2) * worst * 3.6, "37"), (bump(1, 3), "3.2"), (bump(1, 1), "1.4"), (bump(r(80), 3), "0.17"), (bump(r(80), 1), "0.36")]) and close(bump(root(2), 3), 1) and close(bump(root(2), 1), 1), says="(a) 26 km/h. (b) 1.04; 0.12. (c) From 37 km/h; no, the tyre loses its grip. (d) 3.2 against 1.4; 0.17 against 0.36.")
+    # 7 the squirrels: rests, kinds, the end and the watershed at 200 red ones
+    wood = lambda x, y: (x * (5 - x - 2 * y), y * (4 - y - x))  # noqa: E731
+    mixed = lambda x, y: (x * (5 - x - y), y * (4 - y - 0.5 * x))  # noqa: E731
+    T, D, *_ = _roots_of([[-3, -6], [-1, -1]])
+    end = lambda law, p, q: _goes(law, (p, q), 40)  # noqa: E731
+    edge = _border(lambda g: end(wood, 2, g)[0] > 2.5, 0, 3)
+    a(7, wood(3, 1) == (0, 0) and mixed(2, 3) == (0, 0) and wood(2, 1) == (2, 1) and (T, D) == (-4, -3) and close(edge, 0.72, abs_=0.005) and end(wood, 2, 1)[1] > 3.99 and end(wood, 3, 0.8)[0] > 4.99 and close(end(mixed, 2, 1)[0], 2, abs_=1e-3) and _all([(_goes(wood, (2, 1), 1)[0], "2.24"), (_goes(wood, (2, 1), 0.6)[0], "2.4")]), says="(a) 500; 400; twice as much. (b) (5, 0) and (0, 4) stable, (3, 1) saddle, (0, 0) unstable. (c) Both; the greys win. (d) Both stay, at 200 and 300. (e) If each hurts itself more than the other.")
+    # 8 the water clock
+    level = lambda t: (5 - 0.1 * t) ** 2  # noqa: E731
+    a(8, [round(level(t), 9) for t in (0, 10, 20, 30, 40, 50, 60)] == [25, 16, 9, 4, 1, 0, 1] and _all([(10 * (5 - root(12.5)), "14.6"), (50 - 10 * (5 - root(12.5)), "35"), (20 * (4 / 25) ** 0.25, "12.6")]) and _solves(lambda t, y: -0.2 * root(y), level, (1, 20, 45)), says="(a) 9, 4 and 1 cm; 50 minutes. (b) After 14.6 minutes; 35 minutes later. (c) Radius in proportion to the fourth root of the height. (d) It is valid only up to 50 minutes. (e) No.")
+    # 9 the launch
+    boat = lambda t, v: 0.001 * t - 0.008 * v * v  # noqa: E731
+    a(9, close(0.0005 * 30**2, 0.45) and _all([(root(300 / 8), "6.1"), (root((0.3 - 0.0102) / 0.008), "6.02"), (_follow(boat, 0, 0.0, 300), "6.01"), (_follow(boat, 0, 0.0, 100), "2.98"), (_walked_by("middle", boat, 0, 0.0, 100, 4), "2.97"), (_walked_by("middle", boat, 0, 0.0, 75, 3), "2.185"), (_walked_by("middle", boat, 0, 0.0, 50, 2), "1.174"), ((2e3 / root(8)) ** (2 / 3), "79")]), says="(a) Not separable, not linear, and t appears. (b) 0.45 m/s after 30 s; about 6.1 m/s after 300 s. (c) By about 0.1 m/s. (d) 2.97 m/s, half a per cent too small.")
+    # 10 the onions, against a walk
+    warm = lambda t: (1 - exp(-t)) ** 2 if t > 0 else 0.0  # noqa: E731
+    hall = lambda t: warm(t) - warm(t - 1)  # noqa: E731
+    top = ln(math.e + 1)
+    one = _follow(lambda t, u: [2 * (1 - u[0]), u[0] - u[1]], 0, [0, 0], 1)
+    late = _follow(lambda t, u: [-2 * u[0], u[0] - u[1]], 1, one, 3)
+    a(10, _all([(one[0], "0.86"), (one[1], "0.40"), (top, "1.31"), (60 * (top - 1), "19"), (hall(top), "0.46"), (-ln(0.0150), "4.2"), (hall(4.2), "0.05"), (late[0], "0.016"), (late[1], "0.16"), (0.4 * exp(-2), "0.05")]) and close(hall(3), late[1], abs_=1e-6) and hall(top) > max(hall(top - 0.01), hall(top + 0.01)), says="(a) 0.86 and 0.40. (b) After 1.31 hours; 0.46. (c) After 4.2 hours. (d) Now the hall, two hours ago the kitchen.")
+    # 11 the ham
+    clock = lambda size: size**2 / (pi**2 * 0.5)  # noqa: E731
+    inside = lambda s: 1 - 4 / pi * sum((-1) ** j / (2 * j + 1) * exp(-((2 * j + 1) ** 2) * s) for j in range(12))  # noqa: E731
+    whole = lambda s: 1 - 8 / pi**2 * sum(exp(-((2 * j + 1) ** 2) * s) / (2 * j + 1) ** 2 for j in range(400))  # noqa: E731
+    early = 20 / clock(20)
+    a(11, _all([(clock(5), "5.07"), (ln(8 / pi), "0.935"), (clock(5) * ln(8 / pi), "4.7"), (clock(20) * ln(8 / pi), "76"), (early, "0.247"), (inside(early), "0.05"), (1 - 4 / pi * exp(-early), "0.005"), (whole(early), "0.36"), (clock(1) * ln(8 / pi), "0.19"), (clock(10) * ln(8 / pi), "19"), (clock(20) / 4, "20")]), says="(a) 4.7 days. (b) 76 days; about 0.05. (c) About 0.19 L² days. (d) It rises to 0.36.")
+    # 12 the two parlours
+    a(12, _all([(4.4 / 0.6, "7.3"), (0.5 * 4.4 / 0.6 + 3, "6.7"), (1 / (1 - root(0.4)), "2.7"), (root(1.5) - 1, "0.22"), (ln(2) / (root(1.5) - 1), "3.1"), (9 / 14, "0.64")]) and -(-10) - 13 + 3 == 0 and 13 - 1.5 * 10 + 2 == 0, says="(a) 3 and 2; 6.7 and 7.3. (b) Clock 2.7 months. (c) It runs away and doubles every 3.1 months. (d) Product of the reactions below 1; nothing.")
+
+    # 13 the boat
+    glide = _follow(lambda t, u: [u[1], -u[1] ** 2 / 12], 0, [0, 4], 21)
+    a(13, _all([(12 * ln(2), "8.3"), (12 * ln(8), "25"), (glide[0], "25"), (glide[1], "0.5"), (12 * ln(1 + 1200), "85"), (4000 / 1201, "3"), (12 * ln(8) + 12, "37")]), says="(a) 8.3 m. (b) 25 m; 21 s. (c) Without a limit. (d) 37 m; the second one.")
+    # 14 the ferry cable
+    a(14, 480 / 4 == 120 and close(0.6 * 120**2, 8640) and _all([(9.81 / 14400 * 57600 / 8, "4.9"), (9.81 * 16 / 32, "4.9"), (9.81 * 16 / 32 * ((12.1 / 12) ** 2 - 1), "0.08"), (706 * 60 / 8640, "4.9"), (0.6 * 9.81 * 120, "706")]) and 0.002 < 1467.9 * (math.cosh(120 / 1467.9) - 1) - 4.905 < 0.005, says="(a) 120 m/s. (b) 8,640 N. (c) 4.9 m. (d) gt²/32. (e) About 1.7 per cent, 8 cm.")
+    # 15 the toast, with the smoke spread over ten minutes
+    slow = _follow(lambda t, u: [(1200 if t < 1 / 6 else 0) / 80 - 1.5 * u[0], u[0]], 0, [0, 0], 12, 24000)
+    a(15, close(slow[1], 200 / 120, abs_=0.002) and _all([(200 / 120, "1.67"), (0.6 * 200 / 120, "1.0"), (1 - exp(-1.5), "0.78"), (exp(-1.5), "0.22"), (1 - exp(-0.75), "0.53")]), says="(a) 1.67 mg/m³ times hours. (b) Nothing. (c) 1.0 instead of 1.67. (d) 22 per cent. (e) The peak.")
+    # 16 the two swings
+    pair = lambda own: lambda t, u: [u[1], -4 * u[0] - 0.4 * (u[0] - u[2]), u[3], -own * u[2] - 0.4 * (u[2] - u[0])]  # noqa: E731
+    at = pi / (root(4.8) - 2)
+    given = _follow(pair(4), 0, [1, 0, 0, 0], at, 6000)
+    seen, u = 0.0, [1, 0, 0, 0]
+    for i in range(1200):
+        u = _follow(pair(6.25), 0, u, 0.05, 4)
+        seen = max(seen, abs(u[2]))
+    low1, low2 = 5.525 - root(1.125**2 + 0.16), 5.525 + root(1.125**2 + 0.16)
+    a(16, _all([(at, "16.5"), (root(4.8), "2.191"), ((root(4.8) - 2) / 2, "0.0954"), (low1, "4.33"), (low2, "6.72"), ((4.4 - low1) / 0.4, "0.17"), (seen, "0.33")]) and close(0.8 / root(0.64 + 2.25**2), 0.335, abs_=1e-3) and abs(given[0]) < 0.01 and close(abs(given[2]) ** 2 + given[3] ** 2 / 4.39, 1, abs_=0.02), says="(a) p″ = −4p, q″ = −4.8q. (b) They hand the motion over; 16.5 s. (c) Together or against each other. (d) Eigenvectors; at most 0.34.")
+    # 17 the mud
+    grains = lambda t: 8000 / (10 + t)  # noqa: E731
+    a(17, _all([(grains(20), "267"), (grains(60), "114"), (8000 / 65, "123"), (800 / 64, "12")]) and grains(30) == 200 and grains(70) == 100 and _solves(lambda t, y: -y * y / 8000, grains, (0, 10, 60)), says="(a) They contradict it. (b) N = 8,000/(10 + t); 114. (c) 20 and 40 minutes. (d) 5 minutes; 123.")
+    # 18 the shelf
+    loose = lambda x, n: (x**4 - 2 * n * x**3 + n**3 * x) / 24  # noqa: E731
+    fixed = lambda x, n: x**2 * (n - x) ** 2 / 24  # noqa: E731
+    a(18, close(loose(0.5, 1), 5 / 384) and close(fixed(0.5, 1), 1 / 384) and _all([(1.5**4, "5.06"), (3 * 1.5**4, "15"), (3 * 1.5**4 / 5, "3.0"), (1.5 ** (4 / 3), "1.72"), (19 * 1.5 ** (4 / 3), "33")]) and close(loose(1, 1), 0, abs_=1e-12), says="(a) As shown. (b) 15 mm. (c) 3 mm. (d) 1.72 times.")
+    # 19 the armies
+    left = _follow(lambda t, u: [-0.1 * u[1], -0.1 * u[0]], 0, [10, 8], 10 * ln(3))
+    a(19, close(left[0], 6, abs_=1e-6) and close(left[1], 0, abs_=1e-6) and _all([(10 * ln(3), "11"), (root(68), "8.2"), (root(14), "3.7"), (8 * root(2), "11.3")]), says="(a) The ten; 6. (b) 11 s. (c) 8.2. (d) The eight, 3.7 left; 11.3 archers. (e) x − y is kept.")
+    # 20 the hail, against a walk in time
+    big = 2 * 9.81 * 50
+    fall = _follow(lambda t, u: [u[1], 9.81 - 9.81 * u[1] ** 2 / big], 0, [0, 0], 1.45)
+    a(20, _all([(root(2 * 9.81 * 10), "14"), (root(big), "31"), (root(big * (1 - exp(-0.2))), "13"), (3.6 * root(big), "113"), (900 * pi / 6 * 0.05**3, "0.059"), (0.5 * 0.0589 * big, "29"), (1 - exp(-3), "0.95"), (root(0.95), "0.97")]) and 5**4 == 625 and close(fall[1] ** 2, big * (1 - exp(-fall[0] / 50)), rel=1e-6), says="(a) 14 and 31 m/s. (b) About three times 1,000 diameters: 30 m and 150 m. (c) 13 m/s; 14 m/s. (d) 625 times.")
+    # 21 the salt
+    water = 1.4e21 / 3.7e16
+    a(21, _all([(water / 1000, "37.8"), (water * 1800 / 1e6, "68"), (water * 400 / 1.3 / 1e6, "12"), (water * 410 / 14 / 1e6, "1.1"), (4500 / 68, "66")]), says="(a) 68 million years; y′ = a. (b) 12 and 1.1 million; they contradict each other. (c) The mean stay. (d) It is at rest; old salt water should be equally salty.")
+    # 22 the tunnel
+    pace = root(9.81 / 6.371e6)
+    a(22, _all([(pace, "0.001241"), (pi / pace / 60, "42"), (pace * 6.371e6 / 100, "79"), (6371 - root(6371**2 - 250**2), "4.9"), (pace * 250000 / 10, "31"), (2 * root(2 * 6.371e6 / 9.81) / 60, "38"), (2 * pi / pace / 60, "84")]), says="(a) 42 minutes; 7,900 m/s. (b) 42 minutes; 4.9 km; 310 m/s. (c) 38 minutes. (d) The pull grows with the way.")
+    # 23 the exercise book
+    wild, calm = [0.0], [0.0]
+    for _ in range(4):
+        wild.append(wild[-1] - 0.1 * 50 * (wild[-1] - 1))
+        calm.append((calm[-1] + 5) / 6)
+    a(23, [round(v) for v in wild] == [0, 5, -15, 65, -255] and close(1 - calm[1], 1 / 6) and _solves(lambda t, y, v: exp(-t) - 2 * v - y, lambda t: t * t * exp(-t) / 2, (0.5, 1, 3), 2) and close(1 - exp(-5), 1, abs_=0.01), says="(a) The solution ends at t = 1. (b) $$\\tfrac12t^2e^{-t}$$. (c) Not linear. (d) h must be below 0.04.")
+    # 24 the ruler
+    steel = lambda x, v: (v, -0.2 * v + x - x**3)  # noqa: E731
+    side = lambda v: _goes(steel, (-1, v), 60, 6000)[0]  # noqa: E731
+    loss = 0.2 * 2 / 3 * (1 - 0.5**1.5)
+    a(24, _all([(root(0.5), "0.71"), (loss, "0.086"), (root(0.5 + 2 * loss), "0.82"), (root(1.99), "1.41"), (exp(-0.1 * 2 * pi / root(1.99)), "0.64"), (-0.1 + root(1.01), "0.90"), (_border(lambda v: side(v) < 0, 0.7, 1.1, 14), "0.834")]) and [round(side(v)) for v in (0.6, 1.0, 1.34, 1.38, 1.6, 1.97, 2.01, 2.68, 2.75)] == [-1, 1, 1, -1, -1, -1, 1, 1, -1], says="(a) −1 and 1 spirals inwards, 0 a saddle. (b) v²/2 − x²/2 + x⁴/4. (c) 0.71. (d) About 0.82. (e) It comes back over the hill; more force is not surer.")

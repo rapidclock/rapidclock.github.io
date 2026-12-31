@@ -2872,3 +2872,228 @@ def _():
     f.text(ax.X(1400), 326, "downloaders", "ink", 13, "middle")
     f.text(ax.X(0) + 8, ax.Y(1200) - 5, "seeds", "ink", 13, "start")
     return f
+
+
+# -- 15.12 mixed practice ---------------------------------------------------
+
+
+def _small(f, xr, yr, box=(38, 12, 240, 170)):
+    """Axes for a picture that stands inside a solution."""
+    ax = _Open(f, box, xr, yr)
+    f.line(ax.X(xr[0]), ax.Y(yr[0]), ax.X(xr[1]), ax.Y(yr[0]), "ink", 1.5)
+    f.line(ax.X(xr[0]), ax.Y(yr[0]), ax.X(xr[0]), ax.Y(yr[1]), "ink", 1.5)
+    return ax
+
+
+@figure("jn-milk")
+def _():
+    f = Fig(290, 222, "The rate in doublings an hour over eight hours. It climbs from an eighth to one and a half in two hours, stays there for an hour and falls back in two hours. A dashed block of the same height lasts from hour 1 to hour 4 and has the same area.")
+    ax = _small(f, (0, 8), (0, 1.75))
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in ((0, 0.125), (2, 1.5), (3, 1.5), (5, 0.125))], "path", "path", 0, closed=True)
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in ((0, 0.125), (2, 1.5), (3, 1.5), (5, 0.125), (8, 0.125))], "path", None, 2.8)
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in ((1, 0.125), (1, 1.5), (4, 1.5), (4, 0.125))], "warn", None, 2, closed=False)
+    for t in (0, 2, 3, 5, 8):
+        f.text(ax.X(t), 200, str(t), "ink", 12.5)
+    f.text(ax.X(0) - 7, ax.Y(1.5) + 4, "1.5", "ink", 12.5, "end")
+    f.text(ax.X(2.5), ax.Y(0.6), "same area", "ink", 13.5, bold=True)
+    f.text(ax.X(4.25), ax.Y(1.36), "warm at once", "warn", 13, "start", bold=True)
+    f.text(ax.X(5.1), ax.Y(0.36), "slow", "path", 13, "start", bold=True)
+    f.text(158, 218, "hours", "ink", 13)
+    return f
+
+
+@figure("jn-six")
+def _():
+    f = Fig(340, 452, "Six small charts, numbered 1 to 6. 1 rises slowly, then steeply, then flattens at a level. 2 swings up and down, first wider, then narrower, then wider again. 3 falls in a bend to the line and stays on it. 4 swings wider and wider, with straight borders. 5 rises steeply at once and flattens at a level. 6 swings and fades.")
+    k = math.sqrt(3.96)
+    pictures = [
+        (lambda t: 3 / (1 + 29 * math.exp(-t)), 10, (0, 3.5)),
+        (lambda t: (math.cos(2 * t) - math.cos(2.4 * t)) / 1.76, 32, (-1.35, 1.35)),
+        (lambda t: max(2 - t / 2, 0) ** 2, 7, (0, 4.6)),
+        (lambda t: t * math.sin(2 * t) / 4, 14, (-3.9, 3.9)),
+        (lambda t: 4 - 4 * math.exp(-0.5 * t), 10, (0, 4.6)),
+        (lambda t: math.exp(-0.2 * t) * (math.cos(k * t) + 0.2 / k * math.sin(k * t)), 14, (-1.1, 1.1)),
+    ]
+    for i, (fn, end, yr) in enumerate(pictures):
+        x, y = 12 + 168 * (i % 2), 10 + 150 * (i // 2)
+        f.rect(x, y, 148, 120, "muted", None, 1.2)
+        ax = _Open(f, (x + 8, y + 8, 132, 104), (0, end), yr)
+        f.line(ax.X(0), ax.Y(0), ax.X(end), ax.Y(0), "ink", 1.3)
+        _curve(ax, fn, 0, end, "path", 2.6, 400)
+        f.text(x + 74, y + 137, str(i + 1), "ink", 15, bold=True)
+    return f
+
+
+@figure("jn-radon")
+def _():
+    f = Fig(290, 236, "Radon over three days. A saw: each morning it falls from 257 to 6 and climbs back in a bend. A level line at 78 for the small window, and a dashed line at 300.")
+    ax = _small(f, (0, 72), (0, 330))
+    f.line(ax.X(0), ax.Y(300), ax.X(72), ax.Y(300), "muted", 1.6, dash=True)
+    points = []
+    for day in range(3):
+        for i in range(21):
+            t = i / 20
+            points.append((24 * day + t, 3.994 + (256.51 - 3.994) * math.exp(-5.00756 * t)))
+        for i in range(1, 41):
+            t = 23 * i / 40
+            points.append((24 * day + 1 + t, 347.46 - (347.46 - 5.68) * math.exp(-0.05756 * t)))
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in points], "warn", None, 2.8)
+    f.line(ax.X(0), ax.Y(77.65), ax.X(72), ax.Y(77.65), "path", 2.8)
+    for t in (0, 24, 48, 72):
+        f.text(ax.X(t), 200, str(t), "ink", 12.5)
+    for v in (100, 200, 300):
+        f.text(ax.X(0) - 7, ax.Y(v) + 4, str(v), "ink", 12.5, "end")
+    f.text(ax.X(9), ax.Y(274), "one hour wide open", "warn", 13, "start", bold=True)
+    f.text(ax.X(31), ax.Y(50), "a crack", "path", 13, "start", bold=True)
+    f.text(158, 226, "hours", "ink", 13)
+    return f
+
+
+@figure("jn-squirrels")
+def _():
+    f = Fig(290, 300, "Red squirrels across, grey ones upwards, both from 0 to 5 hundred. Paths run to the point with 500 red ones or to the point with 400 grey ones. A dashed line through the rest at 300 red and 100 grey separates them. A path from 200 red and 100 grey first goes up and to the right, then turns to the greys.")
+    law = lambda r, g: (r * (5 - r - 2 * g), g * (4 - g - r))  # noqa: E731
+    box = (34, 12, 240, 240)
+    starts = [(0.25, 0.05), (0.1, 0.25), (5, 0.9), (5, 2.6), (2.2, 5), (1, 0.15), (0.5, 2)]
+    ax = _plane(f, box, (0, 5), (0, 5), law, starts, end=9, colour="muted", width=1.8)
+    for way in (1, -1):
+        edge = [(p, q) for p, q in _drift(law, (3 + 0.01 * way, 1 + 0.002743 * way), -6, 3000, 12) if 0 <= p <= 5]
+        f.poly([(ax.X(p), ax.Y(q)) for p, q in edge[::12]], "warn", None, 2.6, dash=True)
+    f.poly([(ax.X(p), ax.Y(q)) for p, q in _drift(law, (2, 1), 9, 900, 60)[::3]], "path", None, 3)
+    f.dot(ax.X(2), ax.Y(1), "path", 5)
+    for p, q in ((5, 0), (0, 4)):
+        f.dot(ax.X(p), ax.Y(q), "done", 6)
+    f.hollow(ax.X(3), ax.Y(1), "warn", 5)
+    for v in (0, 1, 2, 3, 4, 5):
+        f.text(ax.X(v), 270, str(v), "ink", 12.5)
+        if v:
+            f.text(26, ax.Y(v) + 4, str(v), "ink", 12.5, "end")
+    f.text(154, 292, "red, in hundreds", "ink", 13)
+    f.text(40, 26, "grey", "ink", 13, "start")
+    return f
+
+
+@figure("jn-clock")
+def _():
+    f = Fig(290, 216, "Two jars cut open. The left one has straight walls and marks at 25, 16, 9, 4 and 1 centimetres. The right one is curved, wider at the top, and has marks at equal distances.")
+    low, tall = 178, 150
+    for middle, curved in ((72, False), (216, True)):
+        wide = (lambda s: 52 * s**0.25) if curved else (lambda s: 46)
+        side = [(s / 60) ** 2 for s in range(1, 61)]
+        points = [(middle - wide(s), low - tall * s) for s in side]
+        f.poly([(middle - 4, low), *points], "ink", None, 2.6)
+        f.poly([(middle + 4, low), *[(2 * middle - x, y) for x, y in points]], "ink", None, 2.6)
+        for i in range(5):
+            s = (1 - i / 5) if curved else (1 - i / 5) ** 2
+            y = low - tall * s
+            f.line(middle - wide(s) + 2, y, middle + wide(s) - 2, y, "path", 2.4)
+            f.text(middle + wide(s) + 7, y + 4, str(10 * i), "path", 12.5, "start", bold=True)
+    f.text(72, 200, "straight", "ink", 13.5)
+    f.text(216, 200, "curved", "ink", 13.5)
+    return f
+
+
+@figure("jn-launch")
+def _():
+    f = Fig(290, 236, "Speed over 300 seconds. A solid curve starts flat, bends upwards and then runs just below a dashed curve that looks like a root. A thin curve without a brake leaves upwards. Five dots at 0, 25, 50, 75 and 100 seconds lie on the solid curve.")
+    ax = _small(f, (0, 300), (0, 6.8))
+    path = _drift(lambda t, v: (1, 0.001 * t - 0.008 * v * v), (0, 0), 300, 300, 999)
+    _curve(ax, lambda t: 0.0005 * t * t, 0, 112, "muted", 1.8, 80)
+    f.poly([(ax.X(3 * i), ax.Y(math.sqrt(3 * i / 8))) for i in range(101)], "warn", None, 2.2, dash=True)
+    f.poly([(ax.X(t), ax.Y(v)) for t, v in path], "path", None, 3)
+    for t, v in ((0, 0), (25, 0.313), (50, 1.174), (75, 2.185), (100, 2.973)):
+        f.dot(ax.X(t), ax.Y(v), "active", 4.5)
+    for t in (0, 100, 200, 300):
+        f.text(ax.X(t), 200, str(t), "ink", 12.5)
+    for v in (2, 4, 6):
+        f.text(ax.X(0) - 7, ax.Y(v) + 4, str(v), "ink", 12.5, "end")
+    f.text(ax.X(100), ax.Y(6.1), "no brake", "muted", 13, "end", bold=True)
+    f.text(ax.X(185), ax.Y(6.15), "push = brake", "warn", 13, "middle", bold=True)
+    f.text(ax.X(210), ax.Y(3.6), "the launch", "path", 13.5, "middle", bold=True)
+    f.text(158, 226, "seconds", "ink", 13)
+    return f
+
+
+@figure("jn-onions")
+def _():
+    f = Fig(290, 236, "Two curves over five hours. The kitchen rises to 0.86 in the first hour and falls quickly. The hall rises more slowly, has its top of 0.46 where the two curves cross, at 1.31 hours, and then fades slowly.")
+    ax = _small(f, (0, 5), (0, 1))
+    f.rect(ax.X(0), ax.Y(0) - 7, ax.X(1) - ax.X(0), 6, "muted", "muted", 0)
+    kitchen = lambda t: 1 - math.exp(-2 * t) if t < 1 else (1 - math.exp(-2)) * math.exp(-2 * (t - 1))  # noqa: E731
+    warm = lambda t: (1 - math.exp(-t)) ** 2 if t > 0 else 0  # noqa: E731
+    _curve(ax, kitchen, 0, 5, "warn", 2.8, 300)
+    _curve(ax, lambda t: warm(t) - warm(t - 1), 0, 5, "path", 3, 300)
+    f.dot(ax.X(1.3133), ax.Y(0.4621), "active", 5)
+    for t in (0, 1, 2, 3, 4, 5):
+        f.text(ax.X(t), 200, str(t), "ink", 12.5)
+    f.text(ax.X(0) - 7, ax.Y(0.5) + 4, "0.5", "ink", 12.5, "end")
+    f.text(ax.X(0) - 7, ax.Y(1) + 4, "1", "ink", 12.5, "end")
+    f.text(ax.X(1.2), ax.Y(0.82), "kitchen", "warn", 13.5, "start", bold=True)
+    f.text(ax.X(2.15), ax.Y(0.37), "hall", "path", 13.5, "start", bold=True)
+    f.text(158, 226, "hours", "ink", 13)
+    return f
+
+
+@figure("jn-ham")
+def _():
+    f = Fig(290, 236, "Salt across a ham of 20 centimetres. After 20 days in salt the curve is 1 at both edges and nearly 0 in the middle. After 20 more days without salt it is a shallow bowl, and after 60 more days nearly a level line at 0.36.")
+    ax = _small(f, (0, 20), (0, 1.05))
+    old = lambda x: 1 - 4 / math.pi * sum(math.sin((2 * j + 1) * math.pi * x / 20) / (2 * j + 1) * math.exp(-((2 * j + 1) ** 2) * 0.24674) for j in range(12))  # noqa: E731
+    parts = []
+    for m in range(0, 26, 2):
+        n = 800
+        parts.append(sum(old(20 * (i + 0.5) / n) * math.cos(m * math.pi * (i + 0.5) / n) for i in range(n)) * (1 if m == 0 else 2) / n)
+    later = lambda x, days: sum(p * math.cos(2 * j * math.pi * x / 20) * math.exp(-((2 * j) ** 2) * days / 81.057) for j, p in enumerate(parts))  # noqa: E731
+    _curve(ax, old, 0, 20, "warn", 3, 200)
+    _curve(ax, lambda x: later(x, 20), 0, 20, "path", 2.6, 200)
+    _curve(ax, lambda x: later(x, 60), 0, 20, "done", 2.6, 200)
+    for v in (0, 5, 10, 15, 20):
+        f.text(ax.X(v), 200, str(v), "ink", 12.5)
+    f.text(ax.X(0) - 7, ax.Y(0.5) + 4, "0.5", "ink", 12.5, "end")
+    f.text(ax.X(0) - 7, ax.Y(1) + 4, "1", "ink", 12.5, "end")
+    f.text(ax.X(10), ax.Y(0.92), "out of the salt", "warn", 13, bold=True)
+    f.text(ax.X(10), ax.Y(0.42), "after 60 days", "done", 13, bold=True)
+    f.text(ax.X(10), ax.Y(0.13), "20 days", "path", 13, bold=True)
+    f.text(158, 226, "cm across the ham", "ink", 13)
+    return f
+
+
+@figure("jn-swings")
+def _():
+    f = Fig(290, 262, "Two charts over 35 seconds. Above, quick swings that begin at full height, die down at 16.5 seconds and return. Below, quick swings that begin at nothing, are at full height at 16.5 seconds and die down again.")
+    for y, colour, name, fn in (
+        (10, "path", "first", lambda t: (math.cos(2 * t) + math.cos(math.sqrt(4.8) * t)) / 2),
+        (124, "compare", "second", lambda t: (math.cos(2 * t) - math.cos(math.sqrt(4.8) * t)) / 2),
+    ):
+        ax = _Open(f, (14, y, 264, 94), (0, 35), (-1.1, 1.1))
+        f.line(ax.X(0), ax.Y(0), ax.X(35), ax.Y(0), "ink", 1.2)
+        _curve(ax, fn, 0, 35, colour, 2, 700)
+        f.text(ax.X(17.2 if name == "first" else 33), y + 14, name, colour, 13.5, "start" if name == "first" else "end", bold=True)
+    f.line(ax.X(16.46), 10, ax.X(16.46), 218, "muted", 1.4, dash=True)
+    for t in (0, 16.5, 33):
+        f.text(ax.X(t), 236, str(t), "ink", 12.5, "start" if t == 0 else "middle")
+    f.text(146, 256, "seconds", "ink", 13)
+    return f
+
+
+@figure("jn-ruler")
+def _():
+    f = Fig(290, 268, "The map of the ruler, place across from -1.9 to 1.9, speed upwards from -1.4 to 1.7. Three paths start above the rest at -1. The lowest winds back into -1. The middle one passes over 0 and winds into 1. The highest passes over, goes round 1, comes back below and winds into -1.")
+    box = (14, 10, 262, 206)
+    law = lambda x, v: (v, -0.2 * v + x - x**3)  # noqa: E731
+    ax = _Open(f, box, (-1.95, 1.95), (-1.45, 1.75))
+    f.rect(*box, "muted", None, 1.2)
+    f.line(14, ax.Y(0), 276, ax.Y(0), "muted", 1.2)
+    for v, colour, width in ((1.6, "warn", 2), (1.0, "path", 2.8), (0.6, "compare", 2.4)):
+        points = _drift(law, (-1, v), 26, 1600, 60)
+        f.poly([(ax.X(p), ax.Y(q)) for p, q in points], colour, None, width)
+        f.dot(ax.X(-1), ax.Y(v), colour, 4.5)
+        near = v < 1
+        f.text(ax.X(-1) + (6 if near else -9), ax.Y(v) - (7 if near else -4), f"{v:.1f}", colour, 13.5, "start" if near else "end", bold=True)
+    for p in (-1, 1):
+        f.dot(ax.X(p), ax.Y(0), "ink", 5)
+    f.hollow(ax.X(0), ax.Y(0), "ink", 5)
+    for p in (-1, 0, 1):
+        f.text(ax.X(p), 234, "−1" if p < 0 else str(p), "ink", 13)
+    f.text(145, 258, "place of the middle of the ruler", "ink", 13)
+    return f

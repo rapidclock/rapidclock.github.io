@@ -9,7 +9,7 @@ prereqs:
   - /math/differential-equations/the-phase-plane-and-stability/
   - /math/integral-calculus/first-differential-equations/
 next:
-  - /math/differential-equations/
+  - /math/differential-equations/mixed-practice/
 ---
 
 ## The problem
