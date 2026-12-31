@@ -36,8 +36,12 @@ function build(root) {
   const seen = visited();
   const ready = (n) => !seen.has(n.url) && n.prereqs.every((u) => seen.has(u));
 
+  // Cards are links in DOM order: section, then row. A route through all pages
+  // takes the same order.
+  const sorted = nodes.slice().sort((a, b) => colIndex.get(a.column) - colIndex.get(b.column) || a.row - b.row);
+
   // Route picker
-  const routes = data.routes.map((r) => ({ ...r, pages: r.pages === "all" ? nodes.map((n) => n.url) : r.pages }));
+  const routes = data.routes.map((r) => ({ ...r, pages: r.pages === "all" ? sorted.map((n) => n.url) : r.pages }));
   const key = `cs_route_${data.id}`;
   const controls = h("div", { class: "learning-map-controls" });
   const id = `lm-route-${data.id}`;
@@ -79,8 +83,6 @@ function build(root) {
   trail.classList.add("learning-map-trail");
   svg.append(trail);
 
-  // Cards are links in DOM order: section, then row.
-  const sorted = nodes.slice().sort((a, b) => colIndex.get(a.column) - colIndex.get(b.column) || a.row - b.row);
   sorted.forEach((n) => {
     const state = seen.has(n.url) ? "visited" : ready(n) ? "ready" : "";
     const a = h("a", { class: `lm-node${state ? ` is-${state}` : ""}`, href: n.url });

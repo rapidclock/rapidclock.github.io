@@ -1,6 +1,6 @@
 ---
 title: "NumPy for This Track"
-description: "Every program in this track is written with NumPy and nothing else. This page teaches all of it that the track uses, in nine short builds, with a link to the official documentation for each feature."
+description: "Nearly every program in this track is written with NumPy and nothing else. This page teaches all of it that the track uses, in nine short builds, with a link to the official documentation for each feature."
 level: Beginner
 time: 25 min
 prereqs:
