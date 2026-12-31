@@ -9,7 +9,7 @@ prereqs:
   - /math/multivariable-calculus/jacobians-hessians-and-second-order-approximation/
   - /math/linear-algebra/eigenvalues-and-eigenvectors/
 next:
-  - /math/differential-equations/
+  - /math/differential-equations/nonlinear-models/
 ---
 
 ## The problem

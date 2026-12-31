@@ -1537,7 +1537,7 @@ def _():
 # -- 15.7 the phase plane and stability -------------------------------------
 
 
-def _drift(rule, start, end, n=600):
+def _drift(rule, start, end, n=600, far=60):
     """The path of (x, y)' = rule(x, y); a negative end runs backwards in time."""
     x, y = start
     h = end / n
@@ -1549,20 +1549,20 @@ def _drift(rule, start, end, n=600):
         k4 = rule(x + h * k3[0], y + h * k3[1])
         x += h * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]) / 6
         y += h * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]) / 6
-        if abs(x) + abs(y) > 60:
+        if abs(x) + abs(y) > far:
             break
         out.append((x, y))
     return out
 
 
-def _plane(f, box, across, up, rule, starts, end=8.0, colour="path", width=2.2, heads=True, frame=True, n=900):
+def _plane(f, box, across, up, rule, starts, end=8.0, colour="path", width=2.2, heads=True, frame=True, n=900, far=60):
     """The map of a law: paths from the starts, clipped to the box, each with an arrow head."""
     ax = _Open(f, box, across, up)
     if frame:
         f.rect(*box, "muted", None, 1.2)
     for s in starts:
         pieces, piece = [], []
-        for p, q in _drift(rule, s, end, n):
+        for p, q in _drift(rule, s, end, n, far):
             if across[0] <= p <= across[1] and up[0] <= q <= up[1]:
                 piece.append((ax.X(p), ax.Y(q)))
             elif piece:
@@ -1801,4 +1801,249 @@ def _():
         f.text(x0 + 123, 19, name, colour, 15, bold=True)
         f.text(ax.X(2.24), ax.Y(0) + 15, "θ", "ink", 14, "end")
         f.text(ax.X(0) + 6, 43, "ψ", "ink", 14, "start")
+    return f
+
+
+# -- 15.8 nonlinear models ---------------------------------------------------
+
+
+def _fish(hold):
+    """Food fish and sharks when the nets take the share hold per year of both."""
+    return lambda x, y: (x * (1 - hold - 0.12 * y), y * (0.02 * x - 0.3 - hold))
+
+
+def _wave(ratio, days=10.0, start=1e-4, end=240, step=0.1, contacts=None):
+    """An epidemic: (day, share that can still catch it, share ill) with R0 = ratio."""
+    s, i, out = 1 - start, start, [(0.0, 1 - start, start)]
+    for n in range(int(end / step)):
+        b = (contacts(n * step, i) if contacts else ratio) / days
+        rule = lambda u, v, b=b: (-b * u * v, b * u * v - v / days)  # noqa: E731
+        p = rule(s, i)
+        q = rule(s + step * p[0] / 2, i + step * p[1] / 2)
+        s, i = s + step * q[0], i + step * q[1]
+        out.append(((n + 1) * step, s, i))
+    return out
+
+
+@figure("nl-market")
+def _():
+    f = Fig(560, 268, "Ten bars, one for each year. 1914: 12, 1915: 21, 1916: 22, 1917: 21, 1918: 36, 1919: 27, 1920: 16, 1921: 16, 1922: 15, 1923: 11 per cent. The five years from 1915 to 1919 are marked.")
+    ax = _Open(f, (44, 20, 506, 204), (1913.4, 1923.6), (0, 40))
+    f.rect(ax.X(1914.5), 20, ax.X(1919.5) - ax.X(1914.5), 204, "muted", "muted", 0)
+    f.text(ax.X(1915.9), 40, "little fishing", "ink", 14, bold=True)
+    for v in (0, 10, 20, 30, 40):
+        f.line(ax.X(1913.4), ax.Y(v), ax.X(1923.6), ax.Y(v), "muted", 1)
+        f.text(38, ax.Y(v) + 5, str(v), "ink", 13, "end")
+    for year, v in zip(range(1914, 1924), (11.9, 21.4, 22.1, 21.2, 36.4, 27.3, 16.0, 15.9, 14.8, 10.7)):
+        war = 1915 <= year <= 1919
+        f.rect(ax.X(year) - 17, ax.Y(v), 34, ax.Y(0) - ax.Y(v), "warn" if war else "path", "solid-warn" if war else "solid-path", 1)
+        f.text(ax.X(year), ax.Y(v) - 6, str(round(v)), "ink", 13.5, bold=True)
+        f.text(ax.X(year), 242, str(year), "ink", 12.5)
+    f.text(298, 262, "sharks and rays, per cent of the catch", "ink", 13)
+    return f
+
+
+@figure("nl-loops")
+def _():
+    f = Fig(560, 348, "The map with the food fish across from 0 to 110 and the sharks upwards from 0 to 17. Three closed loops around the point 35 and 5, small, middle and large. They are round when small and egg-shaped when large. Arrows run against the clock.")
+    box, across, up = (56, 14, 490, 286), (0, 110), (0, 17)
+    ax = _Open(f, box, across, up)
+    f.line(ax.X(35), 14, ax.X(35), 300, "muted", 1.6, dash=True)
+    f.line(56, ax.Y(5), 546, ax.Y(5), "muted", 1.6, dash=True)
+    for top, end, colour in ((6.2, 9.75, "path"), (9, 10.05, "active"), (15, 11.09, "compare")):
+        _plane(f, box, across, up, _fish(0.4), [(35, top)], end, colour, 2.6, frame=False, n=1200, far=999)
+    f.line(56, 300, 546, 300, "ink", 1.6)
+    f.line(56, 14, 56, 300, "ink", 1.6)
+    f.dot(ax.X(35), ax.Y(5), "ink", 5)
+    for v in (0, 35, 100):
+        f.text(ax.X(v), 318, str(v), "ink", 13.5)
+    for v in (0, 5, 10, 15):
+        f.text(50, ax.Y(v) + 5, str(v), "ink", 13.5, "end")
+    f.text(300, 340, "food fish", "ink", 14)
+    f.text(64, 28, "sharks", "ink", 14, "start")
+    f.text(ax.X(72), ax.Y(14.2), "fish fall, sharks grow", "ink", 13.5, "start")
+    f.text(ax.X(78), ax.Y(1.0), "both grow", "ink", 13.5, "start")
+    return f
+
+
+@figure("nl-time")
+def _():
+    f = Fig(560, 270, "Two curves over 25 years. The food fish swing between about 12 and 60, the sharks, drawn five times as high, between about 9 and 45. The peak of the sharks comes about two years after that of the fish.")
+    ax = _Open(f, (44, 16, 506, 206), (0, 25), (0, 68))
+    f.line(ax.X(0), ax.Y(0), ax.X(25), ax.Y(0), "ink", 1.6)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(68), "ink", 1.6)
+    way = _drift(_fish(0.4), (35, 9), 25, 2000, 999)[::5]
+    f.poly([(ax.X(25 * k / 400), ax.Y(x)) for k, (x, _) in enumerate(way)], "path", None, 3, closed=False)
+    f.poly([(ax.X(25 * k / 400), ax.Y(5 * y)) for k, (_, y) in enumerate(way)], "warn", None, 3, closed=False)
+    f.line(ax.X(0), ax.Y(35), ax.X(25), ax.Y(35), "path", 1.6, dash=True)
+    f.line(ax.X(0), ax.Y(25), ax.X(25), ax.Y(25), "warn", 1.6, dash=True)
+    for v in (0, 5, 10, 15, 20, 25):
+        f.text(min(ax.X(v), 540), 240, str(v), "ink", 13.5)
+    f.text(38, ax.Y(35) + 5, "35", "path", 13.5, "end", bold=True)
+    f.text(38, ax.Y(25) + 5, "5", "warn", 13.5, "end", bold=True)
+    f.text(297, 262, "years", "ink", 13.5)
+    f.text(ax.X(8.0) - 34, ax.Y(62), "food fish", "path", 14.5, "end", bold=True)
+    f.text(ax.X(12.2), ax.Y(46), "sharks", "warn", 14.5, "start", bold=True)
+    return f
+
+
+@figure("nl-shift")
+def _():
+    f = Fig(560, 292, "The map with food fish across and sharks upwards. The point of rest before the war is at 35 and 5, that in the war at 20 and 7.5. An arrow goes from the first to the second. Around each is one small loop.")
+    box, across, up = (56, 14, 490, 232), (0, 60), (0, 11)
+    ax = _Open(f, box, across, up)
+    _plane(f, box, across, up, _fish(0.4), [(35, 6)], 9.73, "path", 2, heads=False, frame=False, n=900)
+    _plane(f, box, across, up, _fish(0.1), [(20, 8.6)], 10.5, "warn", 2, heads=False, frame=False, n=900)
+    f.line(56, 246, 546, 246, "ink", 1.6)
+    f.line(56, 14, 56, 246, "ink", 1.6)
+    f.line(ax.X(35), ax.Y(5), ax.X(35), 246, "path", 1.6, dash=True)
+    f.line(ax.X(35), ax.Y(5), 56, ax.Y(5), "path", 1.6, dash=True)
+    f.line(ax.X(20), ax.Y(7.5), ax.X(20), 246, "warn", 1.6, dash=True)
+    f.line(ax.X(20), ax.Y(7.5), 56, ax.Y(7.5), "warn", 1.6, dash=True)
+    _tip(f, ax.X(34), ax.Y(5.17), ax.X(21), ax.Y(7.33), "ink", 2.6, 11)
+    f.dot(ax.X(35), ax.Y(5), "path", 6)
+    f.dot(ax.X(20), ax.Y(7.5), "warn", 6)
+    f.text(ax.X(43), ax.Y(5.6), "before the war", "path", 14.5, "start", bold=True)
+    f.text(ax.X(43), ax.Y(5.6) + 18, "12.5 % sharks", "path", 14, "start")
+    f.text(ax.X(27), ax.Y(8.6), "in the war", "warn", 14.5, "start", bold=True)
+    f.text(ax.X(27), ax.Y(8.6) + 18, "27 % sharks", "warn", 14, "start")
+    for v, c in ((20, "warn"), (35, "path")):
+        f.text(ax.X(v), 264, str(v), c, 14, bold=True)
+    for v, s, c in ((7.5, "7.5", "warn"), (5, "5", "path")):
+        f.text(50, ax.Y(v) + 5, s, c, 14, "end", bold=True)
+    f.text(300, 285, "food fish", "ink", 14)
+    f.text(64, 28, "sharks", "ink", 14, "start")
+    return f
+
+
+@figure("nl-wave")
+def _():
+    f = Fig(560, 292, "Three curves over 150 days. The share that can still catch it falls from 1 to 0.11. The share of the ill rises to 0.23 at day 64 and falls again. The share of those who are safe rises to 0.89. A dashed line shows that the first curve passes 0.4 on the day of the peak.")
+    ax = _Open(f, (44, 14, 506, 226), (0, 150), (0, 1.04))
+    way = _wave(2.5, end=150)[::10]
+    top = max(way, key=lambda p: p[2])
+    f.line(ax.X(top[0]), ax.Y(0), ax.X(top[0]), ax.Y(0.4), "ink", 1.8, dash=True)
+    f.line(ax.X(0), ax.Y(0.4), ax.X(top[0]), ax.Y(0.4), "ink", 1.8, dash=True)
+    f.poly([(ax.X(t), ax.Y(s)) for t, s, _ in way], "path", None, 3.2, closed=False)
+    f.poly([(ax.X(t), ax.Y(1 - s - i)) for t, s, i in way], "done", None, 2.6, closed=False)
+    f.poly([(ax.X(t), ax.Y(i)) for t, _, i in way], "warn", None, 3.4, closed=False)
+    f.line(ax.X(0), ax.Y(0), ax.X(150), ax.Y(0), "ink", 1.6)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(1.04), "ink", 1.6)
+    f.dot(ax.X(top[0]), ax.Y(0.4), "path", 5)
+    f.dot(ax.X(top[0]), ax.Y(top[2]), "warn", 5)
+    for v in (0, 50, 100, 150):
+        f.text(min(ax.X(v), 538), 258, str(v), "ink", 13.5)
+    for v, s in ((0, "0"), (0.4, "0.4"), (1, "1")):
+        f.text(38, ax.Y(v) + 5, s, "ink", 13.5, "end")
+    f.text(297, 283, "days", "ink", 13.5)
+    f.text(ax.X(4), ax.Y(0.9), "can still catch it", "path", 14.5, "start", bold=True)
+    f.text(ax.X(100), ax.Y(0.95), "over it and safe", "done", 14.5, "start", bold=True)
+    f.text(ax.X(78), ax.Y(0.25), "ill", "warn", 14.5, "start", bold=True)
+    return f
+
+
+@figure("nl-last")
+def _():
+    f = Fig(560, 280, "R0 across from 0 to 4, the share infected in the end upwards. The curve is 0 up to R0 = 1, then rises steeply: 58 per cent at 1.5, 80 per cent at 2, 94 per cent at 3. A second, lower curve is the share that would have been enough.")
+    ax = _Open(f, (48, 14, 500, 216), (0, 4), (0, 1.03))
+
+    def share(r):
+        z = 1.0
+        for _ in range(400):
+            z = 1 - math.exp(-r * z)
+        return z
+
+    high = [(ax.X(1 + 3 * (k / 90) ** 1.6), ax.Y(share(1 + 3 * (k / 90) ** 1.6) if k else 0)) for k in range(91)]
+    low = [(ax.X(1 + k / 30), ax.Y(1 - 1 / (1 + k / 30))) for k in range(91)]
+    f.poly(high + low[::-1], None, "warn", 0)
+    f.poly([(ax.X(0), ax.Y(0)), *high], "warn", None, 3.4, closed=False)
+    f.poly(low, "done", None, 2.8, closed=False)
+    f.line(ax.X(0), ax.Y(0), ax.X(4), ax.Y(0), "ink", 1.6)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(1.03), "ink", 1.6)
+    for v in range(5):
+        f.text(min(ax.X(v), 540), 248, str(v), "ink", 13.5)
+    for v in (0, 50, 100):
+        f.text(42, ax.Y(v / 100) + 5, str(v), "ink", 13.5, "end")
+    f.text(298, 271, "R₀", "ink", 14)
+    f.text(ax.X(1.24), ax.Y(0.80), "infected at last, %", "warn", 14.5, "end", bold=True)
+    f.text(ax.X(2.1), ax.Y(0.36), "enough to stop it, %", "done", 14.5, "start", bold=True)
+    return f
+
+
+@figure("nl-school")
+def _():
+    f = Fig(560, 287, "Dots for 14 days: 3, 8, 26, 76, 225, 298, 258, 233, 189, 128, 68, 29, 14 and 4 boys in bed. A smooth curve rises to 288 on day 6 and falls more slowly than the dots at the end.")
+    ax = _Open(f, (50, 14, 498, 222), (0, 13.4), (0, 320))
+    s, i, way, h = 760.0, 3.0, [(0.0, 3.0)], 0.01
+    for n in range(1300):
+        p = 1.48 * s * i / 763
+        sm, im = s - h * p / 2, i + h * (p - 0.4 * i) / 2
+        p = 1.48 * sm * im / 763
+        s, i = s - h * p, i + h * (p - 0.4 * im)
+        way.append(((n + 1) * h, i))
+    f.poly([(ax.X(t), ax.Y(v)) for t, v in way[::10]], "path", None, 3.2, closed=False)
+    for day, v in enumerate((3, 8, 26, 76, 225, 298, 258, 233, 189, 128, 68, 29, 14, 4)):
+        f.dot(ax.X(day), ax.Y(v), "warn", 5.5)
+    f.line(ax.X(0), ax.Y(0), ax.X(13.4), ax.Y(0), "ink", 1.6)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(320), "ink", 1.6)
+    for v in range(0, 14, 2):
+        f.text(ax.X(v), 254, str(v), "ink", 13.5)
+    for v in (0, 100, 200, 300):
+        f.text(44, ax.Y(v) + 5, str(v), "ink", 13.5, "end")
+    f.text(298, 276, "day", "ink", 13.5)
+    f.text(ax.X(0.3), ax.Y(285), "boys in bed", "warn", 14.5, "start", bold=True)
+    f.text(ax.X(9.4), ax.Y(180), "the law", "path", 14.5, "start", bold=True)
+    return f
+
+
+@figure("nl-three")
+def _():
+    f = Fig(560, 280, "Three curves of the share of ill people over 300 days. Without any measure: a high peak of 23 per cent at day 64. Closed for eight weeks from day 31: almost nothing until day 90, then a peak of 22 per cent at day 141. With 39 per cent fewer contacts: a low flat hill of 7 per cent around day 154.")
+    ax = _Open(f, (48, 14, 500, 216), (0, 300), (0, 0.25))
+    begun = []
+
+    def council(day, ill):
+        if ill >= 0.01 and not begun:
+            begun.append(day)
+        return 0.5 if begun and day < begun[0] + 56 else 2.5
+
+    f.rect(ax.X(30.9), 14, ax.X(86.9) - ax.X(30.9), 216, "muted", "muted", 0)
+    for way, colour, width in ((_wave(2.5, end=300), "warn", 2.8), (_wave(2.5, end=300, contacts=council), "path", 2.8), (_wave(1.527, end=300), "done", 3.2)):
+        f.poly([(ax.X(t), ax.Y(i)) for t, _, i in way[::15]], colour, None, width, closed=False)
+    f.line(ax.X(0), ax.Y(0), ax.X(300), ax.Y(0), "ink", 1.6)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(0.25), "ink", 1.6)
+    for v in (0, 100, 200, 300):
+        f.text(min(ax.X(v), 536), 248, str(v), "ink", 13.5)
+    for v in (0, 10, 20):
+        f.text(42, ax.Y(v / 100) + 5, str(v), "ink", 13.5, "end")
+    f.text(298, 271, "days", "ink", 13.5)
+    f.text(56, 28, "% ill", "ink", 13.5, "start")
+    f.text(ax.X(77), ax.Y(0.205), "nothing done", "warn", 14, "start", bold=True)
+    f.text(ax.X(157), ax.Y(0.185), "closed, then opened", "path", 14, "start", bold=True)
+    f.text(ax.X(190), ax.Y(0.075), "39 % fewer contacts", "done", 14, "start", bold=True)
+    f.text(ax.X(32.5), ax.Y(0.235), "closed", "ink", 13, "start")
+    return f
+
+
+@figure("nl-gossip")
+def _():
+    f = Fig(560, 300, "Calls per computer across from 0 to 7, the share left out upwards on a logarithmic scale from 0.001 to 1. Ten dots lie on or very near a straight falling line.")
+    ax = _Open(f, (62, 14, 486, 236), (-0.25, 7), (-3, 0.05))
+    for v in range(-3, 1):
+        f.line(62, ax.Y(v), ax.X(7), ax.Y(v), "muted", 1)
+        f.text(56, ax.Y(v) + 5, ("0.001", "0.01", "0.1", "1")[v + 3], "ink", 13.5, "end")
+    f.line(ax.X(0), ax.Y(0), ax.X(6.9), ax.Y(-6.9 / math.log(10)), "path", 2.8)
+    for s, m in ((0.18, 1.7), (0.037, 3.3), (0.011, 4.5), (0.0036, 5.6), (0.0012, 6.7)):
+        f.dot(ax.X(m), ax.Y(math.log10(s)), "active", 6)
+    for s, m in ((0.96, 0.04), (0.20, 1.6), (0.060, 2.8), (0.021, 3.9), (0.008, 4.9)):
+        f.hollow(ax.X(m), ax.Y(math.log10(s)), "warn", 8)
+    f.line(62, ax.Y(-3), ax.X(7), ax.Y(-3), "ink", 1.6)
+    for v in range(8):
+        f.text(min(ax.X(v), 542), 268, str(v), "ink", 13.5)
+    f.text(305, 291, "calls per computer", "ink", 13.5)
+    f.text(ax.X(3.2), ax.Y(-0.35), "share left out", "ink", 13.5, "start")
+    f.dot(ax.X(4.4), ax.Y(-0.75), "active", 6)
+    f.text(ax.X(4.4) + 14, ax.Y(-0.75) + 5, "counter", "active", 14, "start", bold=True)
+    f.hollow(ax.X(4.4), ax.Y(-1.05), "warn", 8)
+    f.text(ax.X(4.4) + 14, ax.Y(-1.05) + 5, "coin", "warn", 14, "start", bold=True)
     return f

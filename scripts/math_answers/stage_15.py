@@ -790,3 +790,120 @@ def _(a):
     a("penalty", _all([(held[0], "-0.3"), (held[1], "0.25")]) and _roots_of(_lens(play(0.98), 0, 0))[3].imag > 0 and abs(_roots_of(_lens(play(1.02), 0, 0))[3].imag) < 1e-9 and all((size(g, h) < 1) == (h < 4 * g) for g in (0.05, 0.2, 0.4) for h in (0.1, 0.3, 0.7, 1.0, 1.5)), says="It is 1 − hγ + h²/4, and this is below 1 if h < 4γ.")
     swapped = _roots_of([[-0.5, 0], [0, 0.5]])
     a("slip", close(swapped[2].real, -0.5) and close(swapped[3].real, 0.5), says="That is a *saddle*, with the eigenvalues ±½, and not a centre.")
+
+
+# ----- 15.8 nonlinear models -----
+
+
+def _left(ratio, before=1.0, n=6000):
+    """The share that escapes a wave: s = before e^(-R0(before - s)), walked to from 0."""
+    s = 0.0
+    for _ in range(n):
+        s = before * math.exp(-ratio * (before - s))
+    return s
+
+
+def _walked(ratio, first, steps, before=1.0):
+    out, s = [], first
+    for _ in range(steps):
+        s = before * math.exp(-ratio * (before - s))
+        out.append(s)
+    return out
+
+
+def _ill(ratio, days, start, end, step=0.05, contacts=None):
+    """An epidemic by midpoint steps: a list of (day, s, i)."""
+    s, i, out = 1 - start, start, [(0.0, 1 - start, start)]
+    for n in range(round(end / step)):
+        b = (contacts(n * step, i) if contacts else ratio) / days
+        sm, im = s - step * b * s * i / 2, i + step * (b * s - 1 / days) * i / 2
+        s, i = s - step * b * sm * im, i + step * (b * sm - 1 / days) * im
+        out.append(((n + 1) * step, s, i))
+    return out
+
+
+def _peak(ratio):
+    return 1 - (1 + math.log(ratio)) / ratio
+
+
+@page(S + "nonlinear-models/")
+def _(a):
+    pi, exp, ln, root = math.pi, math.exp, math.log, math.sqrt
+    market = [11.9, 21.4, 22.1, 21.2, 36.4, 27.3, 16.0, 15.9, 14.8, 10.7]
+    a("market", _all([(sum(market[1:6]) / 5, "26"), (market[0], "12"), (market[-1], "11")]), says="In the five years from 1915 to 1919 it was 26 per cent on average, and by 1923 it was down to 11 again.")
+    sea = lambda h: lambda x, y: (x * (1 - h - 0.12 * y), y * (0.02 * x - 0.3 - h))  # noqa: E731
+    a("rest", max(abs(v) for v in (*sea(0.4)(35, 5), *sea(0.1)(20, 7.5))) < 1e-12 and _all([(500 / 40, "12.5"), (750 / 27.5, "27")]), says="- share of the sharks: 7.5/27.5 = 27 per cent.")
+    rows = _lens(sea(0.4), 35, 5)
+    a("lens", _all([(rows[0][1], "-4.2"), (rows[1][0], "0.1"), (_roots_of(rows)[1], "0.42"), (2 * pi / root(0.42), "9.7")]) and _kind(rows) == "centre?", says="The rows are (0, −4.2) and (0.1, 0).")
+    kept = lambda x, y: 0.02 * x - 0.7 * ln(x) + 0.12 * y - 0.6 * ln(y)  # noqa: E731
+    a("kept", all(close(kept(*_goes(sea(0.4), s, t)), kept(*s), abs_=1e-6) for s in ((35, 9), (60, 3)) for t in (3, 8)) and kept(35, 5) < min(kept(34, 5), kept(36, 5), kept(35, 4.9), kept(35, 5.1)), says="V = 0.02\\,x - 0.7\\ln x + 0.12\\,y - 0.6\\ln y")
+    turn = _border(lambda t: _goes(sea(0.4), (35, 9), t, 1500)[0] > 35, 9.0, 11.0, 24)
+    loop = _follow(lambda t, u: [*sea(0.4)(u[0], u[1]), u[0], u[1]], 0, [35.0, 9.0, 0.0, 0.0], turn, 6000)
+    a("means", close(loop[2] / turn, 35, abs_=1e-3) and close(loop[3] / turn, 5, abs_=1e-3) and close(loop[1], 9, abs_=1e-3), says="**The average of y is 5, on every loop, large or small.** In the same way the average of x is 35.")
+    walk = _walked(2.5, 0, 5)
+    a("walk", _all(list(zip(walk, ("0.082", "0.101", "0.106", "0.107", "0.107")))), says="For R₀ = 2.5 from 0: 0.082, 0.101, 0.106, 0.107, 0.107.")
+    a("table", _all([(100 * (1 - 1 / r), s) for r, s in zip((1.1, 1.5, 2, 2.5, 4), ("9", "33", "50", "60", "75"))] + [(100 * (1 - _left(r)), s) for r, s in zip((1.1, 1.5, 2, 2.5, 4), ("18", "58", "80", "89", "98"))]), says="| share infected, % | 18 | 58 | 80 | 89 | 98 |")
+    plain = _ill(2.5, 10, 1e-4, 300)
+    summit = max(plain, key=lambda p: p[2])
+    a("peak", _all([(_peak(2.5), "0.233"), (1 + ln(2.5), "1.9163")]) and close(summit[2], _peak(2.5), abs_=1e-3) and close(summit[1], 0.4, abs_=2e-3) and close(plain[-1][1], _left(2.5), abs_=1e-3), says="For R₀ = 2.5 it is 1 − 1.9163/2.5 = 0.233.")
+
+    pest = lambda h, g: lambda x, y: (x * (0.9 - h - 0.3 * y), y * (0.06 * x - 0.6 - g))  # noqa: E731
+    a("ex1", all(max(abs(v) for v in pest(h, g)(*p)) < 1e-12 for h, g, p in ((0, 0, (10, 3)), (0.3, 0.3, (15, 2)), (0.3, 0, (10, 2)), (0, 0.3, (15, 3)))) and close((0.6 + 0.9) / 0.06, 25), says="Up to h = 0.9 it makes things worse, with $$x^*$$ up to 25.")
+    grow = ln(225 / 3) / 4
+    a("ex2", _all([(grow, "1.08"), (24 * ln(2) / 1.08, "15"), (1.48 / 0.4, "3.7"), (763 / 3.7, "206"), (_peak(3.7), "0.376"), (763 * 0.376, "287"), (763 * _left(3.7), "21"), (763 * (1 - 1 / 3.7), "557")]) and _all(list(zip(_walked(3.7, 0, 4), ("0.0247", "0.0271", "0.0273", "0.0274")))), says="(b) At 206; 287 at the peak, and the table has 298. (c) About 21.")
+    began = []
+
+    def council(day, ill):
+        if ill >= 0.01 and not began:
+            began.append(day)
+        return 0.5 if began and day < began[0] + 56 else 2.5
+
+    closed = _ill(2.5, 10, 1e-4, 320, contacts=council)
+    opened = began[0] + 56
+    left = min(closed, key=lambda p: abs(p[0] - opened))
+    back = next(p[0] for p in closed if p[0] > opened and p[2] > 0.01) - opened
+    a("ex3", 55 < 1e5 * left[2] < 65 and rounds_to(left[1], "0.97") and rounds_to(0.1 * (2.5 * left[1] - 1), "0.14") and 19 < back < 22 and rounds_to(100 * (1 - closed[-1][1]), "89"), says="After 20 days it is back at 1,000, and in the end nearly 89 per cent have had it, as if nothing had been done.")
+    mild = -ln(0.4) / 0.6
+    gentle = _ill(mild, 10, 1e-4, 700, step=0.1)
+    a("mild", _all([(mild, "1.53"), (100 * (1 - mild / 2.5), "39"), (100 * max(p[2] for p in gentle), "6.8"), (gentle[-1][1], "0.40"), (100 * _peak(2.5), "23")]), says="At the peak 6.8 per cent are ill at the same time, instead of 23.")
+    a("units", _all([(1.48 / 763, "0.0019")]) and 460 < 0.0019 * 1e5 / 0.4 < 500, says="Whoever puts this into a town of 100,000 gets an R₀ of nearly 500.")
+
+    simple = lambda x, y: (x * (2 - y), y * (x - 3))  # noqa: E731
+    store = lambda x, y: x - 3 * ln(x) + y - 2 * ln(y)  # noqa: E731
+    a(1, _roots_of(_lens(simple, 3, 2))[1] > 5.99 and rounds_to(2 * pi / root(6), "2.57") and close(store(*_goes(simple, (4, 1), 2)), store(4, 1), abs_=1e-7) and [simple(*p) for p in ((3, 1), (5, 2), (3, 4), (1, 2))] == [(3, 0), (0, 4), (-6, 0), (0, -4)], says="(a) (3, 2), T = 0, D = 6. (b) V = x − 3 ln x + y − 2 ln y. (c) 3 and 2; 2.57. (d) Right, up, left, down.")
+    a(2, _all([(0.6 / 0.2, "3.0"), (ln(2) / 0.4, "1.7"), (200 / 3, "67"), (6 * (ln(2) / 3 + 1 / 6), "2.4"), (100 * (1 - _left(1.25)), "37"), (_left(1.25), "0.629"), (sum(200 * 0.9**k for k in range(400)), "2000")]), says="(a) 3; 0.4 a day; 1.7 days; 67 per cent. (b) 2.4. (c) 37 per cent. (d) 2,000.")
+    a(3, _all(list(zip(_walked(3, 0, 5), ("0.0498", "0.0578", "0.0592", "0.0595", "0.0595")))) and _all([(100 * (1 - _left(1.05)), "9.4"), (10 / 1.1025, "9.1"), (100 * (1 - _left(1.1)), "17.6"), (100 * (1 - _left(4)), "98.0"), (100 * (1 - _left(5)), "99.3")]) and _left(0.9) > 0.9999, says="(a) 0.0595. (b) Nobody infected; the only one for R₀ ≤ 1. (c) z ≈ 2ε. (d) 8 more, and one more.")
+    a(4, _all([(0.15 / 0.1, "1.5"), (0.3 / 0.2, "1.5"), (0.3 / 0.5, "0.6"), (ln(2) / 0.1, "7"), (ln(2) / 0.05, "14")]), says="R = 1.5, 1.5, 1.5, 0.6; growth 0.05, 0.1, 0.05, −0.2. Only (d) stops it; of the others (a) and (c) slow it down more.")
+    a(5, close(0.12 * 1 - 0.6 * ln(1), 0.12 * 14.35 - 0.6 * ln(14.35), abs_=0.01) and 98 < 2 * 80, says="(a) false, (b) false, (c) false, (d) false, (e) false, (f) true.")
+
+    flies = lambda m, b=0.02, c=0.01, mu=0.1: lambda x, y: (m * b * y * (1 - x) - 0.01 * x, c * x * (1 - y) - mu * y)  # noqa: E731
+    stay = lambda m: (m * 0.0002 - 0.001) / (0.01 * (m * 0.02 + 0.01))  # noqa: E731
+    dies = lambda f: _kind(_lens(f, 0, 0)) != "saddle"  # noqa: E731
+    a(6, _all([(stay(10), "0.48"), (stay(6), "0.15"), (100 * 0.00476 / 0.10476, "4.5")]) and close(_goes(flies(10), (0.1, 0), 3000)[0], stay(10), abs_=1e-4) and dies(flies(4.9)) and not dies(flies(5.1)) and dies(flies(9.9, mu=0.2)) and not dies(flies(10.1, mu=0.2)) and dies(flies(19.9, b=0.01, c=0.005)) and not dies(flies(20.1, b=0.01, c=0.005)), says="(a) m > 5. (b) 48 per cent. (c) 15 per cent, and none. (d) Not at all (but m is halved), by 2, by 4. (e) They are one mosquito per person away from the end.")
+    a(7, _all([(100 * (1 - 1 / 15), "93.3"), (15 * 0.05, "0.75"), (500 * (0.2 - _left(15, 0.2)), "94")]) and _all(list(zip(_walked(15, 0, 4, 0.2), ("0.0100", "0.0116", "0.0118", "0.0119")))), says="(a) 93.3 per cent; yes, on average. (b) 3. (c) About 94. (d) The places below the threshold.")
+    boats = lambda price, cost: (cost / price, 0.5 * (1 - cost / price))  # noqa: E731
+    a(8, _all([(boats(10, 4)[0], "0.4"), (boats(10, 4)[1], "0.3"), (math.prod(boats(10, 4)), "0.12"), (boats(10, 2)[1], "0.4"), (math.prod(boats(10, 2)), "0.08"), (math.prod(boats(20, 4)), "0.08"), (math.prod(boats(10, 5)), "0.125")]) and max(0.5 * x / 100 * (1 - x / 100) for x in range(101)) == 0.125 and _kind(_lens(lambda x, y: (0.5 * x * (1 - x) - x * y, y * (10 * x - 4)), 0.4, 0.3)).startswith("stable"), says="(a) x = 0.4, B = 0.3, catch 0.12. (b) 0.2, 0.4, 0.08. (c) As in (b). (d) 0.125 at x = 0.5, fee 1. (e) Nothing over the costs.")
+    tank = lambda flow, inlet: lambda b, s: (b * (4 * s / (s + 100) - flow), flow * (inlet - s) - 4 * s / (s + 100) * b)  # noqa: E731
+    a(9, _all([(_goes(tank(1, 300), (10, 300), 40)[1], "33"), (_goes(tank(2, 300), (10, 300), 60)[1], "100"), (_goes(tank(1, 600), (10, 300), 40)[1], "33"), (4 * 300 / 400, "3.0"), (exp(-3), "0.05")]) and _goes(tank(4, 300), (260, 33), 3)[0] < 0.05 * 260, says="(a) 33 and 100. (b) It stays the same. (c) D < 3. (d) At most 5 per cent; more than 1.5 days. (e) The D in b′.")
+    birth, heal = 1 / 70, 26.0
+    child = _lens(lambda s, i: (birth - 390 * s * i - birth * s, 390 * s * i - heal * i), 1 / 15, birth / heal * 14 / 15, 1e-7)
+    a(10, _all([(birth / heal * 14 / 15, "0.000513"), (_roots_of(child)[0], "-0.214"), (_roots_of(child)[1], "5.2"), (2 * pi / root(5.2), "2.76"), (exp(-0.107 * 2.76), "0.74"), (birth * heal * 3.5, "1.3"), (2 * pi / root(1.3), "5.5")]) and _kind(child) == "stable spiral", says="(a) 1/15 and 0.000513, about 513 people. (b) T = −0.214, D = 5.2, stable spiral. (c) 2.76 years, 0.74. (d) The school year pushes it. (e) 5.5 years.")
+
+    lake = lambda h: lambda x, y: (x * (3 - h - x - y), y * (x - 1 - h))  # noqa: E731
+    fall = lambda x, y: (1 - 1 / x) * lake(0)(x, y)[0] + (1 - 2 / y) * lake(0)(x, y)[1]  # noqa: E731
+    a(11, all(close(fall(x, y), -((x - 1) ** 2), abs_=1e-9) for x in (0.2, 1.7, 5) for y in (0.3, 2, 4)) and _same([_goes(lake(0), (4, 0.1), 60)], [[1, 2]], abs_=1e-5) and _same([_goes(lake(0.4), (4, 0.1), 80)], [[1.4, 1.2]], abs_=1e-4) and _goes(lake(1.2), (1, 1), 100)[1] < 1e-3 and rounds_to(_goes(lake(1.2), (1, 1), 100)[0], "1.8"), says="(a) as shown. (b) V falls until x = 1 and y = 2. (c) (1 + h, 2 − 2h); yes. (d) 1 for the sharks, 3 for the food fish.")
+    z, seen = 1.0, []
+    for _ in range(40):
+        z = 1.25 * (0.6 * (1 - exp(-3 * z)) + 0.4 * (1 - exp(-z / 2)))
+        seen.append(z)
+    a(12, _all(list(zip(seen, ("0.91", "0.88", "0.88", "0.87", "0.87")))) and _all([(exp(-3 * 0.872), "0.073"), (exp(-0.436), "0.647"), (0.2 * 0.927 + 0.8 * 0.353, "0.47"), (1.25 * (0.2 * 9 + 0.8 * 0.25), "2.5"), (1.25 * 0.2, "0.25"), (0.8 * 2.5, "2.0")]) and close((1 - 2.5 / 1e6) ** (0.3 * 1e6), exp(-0.75), rel=1e-5), says="(a) $$(1 - R_0/N)^{zN} \\to e^{-R_0z}$$. (b) The same end. (c) 1.25. (d) 47 per cent. (e) The active ones.")
+    a(13, _all([(_peak(1.5), "0.063"), (_peak(1.4), "0.045"), (_peak(1.1), "0.0043"), (0.233 / 0.063, "3.7"), (89 / 58, "1.5")]) and close(_peak(1.001) / 0.001**2, 0.5, rel=2e-3), says="(a) 6 per cent. (b) 1.5 no, 1.4 yes. (c) A quarter; half. (d) 3.7 and 1.5. (e) Three times.")
+
+    a("gossip", _all([(_left(2), "0.203"), (_left(3), "0.0595"), (_left(4), "0.0198")]), says="For k = 1 it is 0.203, for k = 2 it is 0.0595. Both sentences are right.")
+    news = lambda k: lambda s, i: (-s * i, s * i - (1 - s) * i / k)  # noqa: E731
+    path = lambda k, s: (k + 1) / k * (1 - s) + ln(s) / k  # noqa: E731
+    ends = _follow(lambda t, u: [*news(2)(u[0], u[1]), u[1]], 0, [0.9999, 0.0001, 0.0], 60, 6000)
+    mid = _goes(news(2), (0.9999, 0.0001), 10)
+    a("calls", close(ends[0], exp(-ends[2]), rel=1e-3) and close(ends[0], _left(3), rel=2e-2) and close(mid[1], path(2, mid[0]), abs_=1e-3), says="Integrate: ln s goes from 0 to $$\\ln s_{\\infty}$$, and this is −m.")
+    ten = [(0.18, 1.7), (0.037, 3.3), (0.011, 4.5), (0.0036, 5.6), (0.0012, 6.7), (0.96, 0.04), (0.20, 1.6), (0.060, 2.8), (0.021, 3.9), (0.008, 4.9)]
+    a("ten rows", all(abs(ln(s) + m) < 0.08 for s, m in ten), says="Here it fits in all ten rows.")

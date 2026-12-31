@@ -144,6 +144,11 @@
   also: ["base rates"]
   home: /math/probability-and-statistics/conditional-probability-and-bayes-rule/
   definition: "How common something is before any test or other news. Without it the result of a test cannot be turned into a probability."
+- term: "basic reproduction number"
+  also: ["R₀"]
+  auto: false
+  home: /math/differential-equations/nonlinear-models/
+  definition: "How many others one ill person infects on average while everybody can still catch the disease. Above 1 a spark becomes an epidemic, below 1 it goes out."
 - term: "basis"
   auto: false
   home: /math/linear-algebra/subspaces-basis-dimension-and-rank/
@@ -403,6 +408,10 @@
   also: ["conjugates"]
   home: /math/complex-numbers/arithmetic-with-complex-numbers/
   definition: "The mirror image of a complex number in the real axis. The conjugate of a + bi is a − bi."
+- term: "conserved quantity"
+  also: ["kept quantity", "conserved quantities"]
+  home: /math/differential-equations/nonlinear-models/
+  definition: "A combination of the variables that stays the same along every path of a law, like the energy of a swing without friction. It ties the variables together without knowing them as functions of time."
 - term: "constant term"
   home: /math/functions/polynomial-functions/
   definition: "The part of a polynomial without the variable. It is the value at zero."
@@ -953,6 +962,11 @@
   also: ["hazard rates"]
   home: /math/probability-and-statistics/continuous-distributions/
   definition: "The chance per unit of time that something happens now, given that it has not happened yet. Constant for the exponential distribution, rising for things that wear out."
+- term: "herd immunity"
+  also: ["protected by their neighbours"]
+  auto: false
+  home: /math/differential-equations/nonlinear-models/
+  definition: "So many people are immune that each ill person infects fewer than one other, and the disease dies out. The share needed is 1 − 1/R₀, and the rest are protected with them."
 - term: "Hessian matrix"
   also: [Hessian, Hessians]
   home: /math/multivariable-calculus/jacobians-hessians-and-second-order-approximation/
@@ -1704,6 +1718,10 @@
   auto: false
   home: /math/probability-and-statistics/bayesian-inference/
   definition: "One divided by the variance. If two independent sources are mixed by Bayes' rule and both are bells, their precisions add and are the weights of the mean."
+- term: "predator-prey model"
+  also: ["Lotka-Volterra equations", "law of eaters and eaten"]
+  home: /math/differential-equations/nonlinear-models/
+  definition: "Two laws for those that eat and those that are eaten: x′ = x(a − by), y′ = y(cx − d). The paths are closed loops, and on each of them the averages are d/c and a/b."
 - term: "prediction interval"
   also: ["prediction intervals"]
   home: /math/probability-and-statistics/regression/

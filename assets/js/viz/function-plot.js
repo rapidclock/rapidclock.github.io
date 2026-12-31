@@ -4058,6 +4058,77 @@ function atlas(p) {
 }
 /* end of atlas */
 
+/* An epidemic: shares over time at the left, the path on the map of s and i at the right. */
+function outbreak(p) {
+  const R = Math.round(10 * num(p.ratio, 2.5, 0.5, 6)) / 10;
+  const safe = Math.round(num(p.safe, 0, 0, 90));
+  const s0 = 1 - safe / 100;
+  const TX = (t) => 40 + 1.25 * t;
+  const TY = (v) => 340 - 280 * v;
+  const MX = (s) => 320 + 230 * s;
+  const prims = [];
+  const line = (id, points, tone, width, dashed) => prims.push({ k: "path", id, points, state: tone, width, dashed: Boolean(dashed) });
+  const word = (id, x, y, text, tone, size, anchor) => prims.push({ k: "text", id, x, y, text, state: tone, size, anchor });
+  const seed = 0.001;
+  let s = s0 - seed * s0;
+  let i = seed;
+  const all = [];
+  let top = [0, i];
+  const h = 0.05;
+  const rule = (u, v) => [-R * u * v, R * u * v - v];
+  for (let n = 0; n <= 800; n++) {
+    if (n % 4 === 0) all.push([n * h, s, i]);
+    if (i > top[1]) top = [n * h, i];
+    const a = rule(s, i);
+    const b = rule(s + (h * a[0]) / 2, i + (h * a[1]) / 2);
+    s += h * b[0];
+    i += h * b[1];
+  }
+  let last = 0;
+  for (let k = 0; k < 4000; k++) last = s0 * Math.exp(-R * (s0 - last));
+  if (R * s0 <= 1) last = s0;
+  const wave = all.filter((q) => q[0] <= 16);
+  line("tx", [[TX(0), TY(0)], [TX(160), TY(0)]], "muted", 1.4);
+  line("ty", [[TX(0), TY(0)], [TX(0), TY(1)]], "muted", 1.4);
+  line("mx", [[MX(0), TY(0)], [MX(1), TY(0)]], "muted", 1.4);
+  line("my", [[MX(0), TY(0)], [MX(0), TY(1)]], "muted", 1.4);
+  line("full", [[MX(1), TY(0)], [MX(0), TY(1)]], "muted", 1, true);
+  for (const v of [0, 50, 100]) {
+    word(`a${v}`, 34, TY(v / 100) + 4, String(v), "muted", 12, "end");
+    word(`b${v}`, MX(v / 100), 358, String(v), "muted", 12);
+  }
+  for (const v of [0, 50, 100, 150]) word(`t${v}`, TX(v), 358, String(v), "muted", 12);
+  word("lt", TX(80), 380, "days", "muted", 13);
+  word("ls", MX(0.5), 380, "can still catch it, %", "muted", 13);
+  word("li", MX(0) + 6, TY(1) + 2, "ill, %", "muted", 13, "start");
+  if (R > 1) {
+    line("edge", [[MX(1 / R), TY(0)], [MX(1 / R), TY(1 - 1 / R)]], "warn", 1.8, true);
+    line("level", [[TX(0), TY(1 / R)], [TX(160), TY(1 / R)]], "warn", 1.4, true);
+  }
+  line("s", wave.map((q) => [TX(10 * q[0]), TY(q[1])]), "path", 2.8);
+  line("r", wave.map((q) => [TX(10 * q[0]), TY(1 - q[1] - q[2])]), "done", 2.2);
+  line("i", wave.map((q) => [TX(10 * q[0]), TY(q[2])]), "compare", 3);
+  line("way", all.map((q) => [MX(q[1]), TY(q[2])]), "compare", 3);
+  prims.push({ k: "dot", id: "from", x: MX(s0), y: TY(seed), r: 5, state: "path" });
+  prims.push({ k: "dot", id: "to", x: MX(all[all.length - 1][1]), y: TY(all[all.length - 1][2]), r: 5, state: "done" });
+  const now = R * s0;
+  const hit = 100 * (s0 - last);
+  const panels = [
+    { label: "one ill person infects, at the start", value: show(now, 2) },
+    { label: "at the peak", value: now > 1.001 ? `${show(100 * (s0 - (1 + Math.log(now)) / R), 1)} % ill` : "no peak" },
+    { label: "infected in the end", value: now > 1.001 ? `${show(hit, 1)} %` : "a few cases" },
+    { label: "safe share needed", value: R > 1 ? `${show(100 * (1 - 1 / R), 0)} %` : "none" },
+  ];
+  let caption;
+  if (now <= 1.001) caption = "Each ill person infects at most one other. The spark goes out.";
+  else {
+    const extra = 100 * (1 / R - last);
+    caption = `The number of ill people turns when only ${show(100 / R, 0)} % can still catch it (dashed). After that another ${show(extra, 1)} % are infected on the way down.`;
+  }
+  return { prims, caption, panels };
+}
+/* end of outbreak */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -6825,6 +6896,15 @@ const FAMILIES = {
       slider("det", "determinant D", -2, 4, 0.1, 2),
     ],
     build: atlas,
+  },
+  outbreak: {
+    own: true,
+    title: "A wave and its end",
+    fields: [
+      slider("ratio", "R\u2080", 0.5, 6, 0.1, 2.5),
+      slider("safe", "safe before the start (%)", 0, 90, 5, 0),
+    ],
+    build: outbreak,
   },
   columns: {
     title: "An area between two staircases",
