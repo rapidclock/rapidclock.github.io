@@ -9,7 +9,7 @@ prereqs:
   - /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
   - /math/discrete-mathematics/inverses-fermat-and-euler/
 next:
-  - /math/reading-papers/
+  - /math/reading-papers/notation-you-have-never-seen/
 ---
 
 ## The problem

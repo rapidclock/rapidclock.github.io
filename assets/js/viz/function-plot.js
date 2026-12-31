@@ -3313,6 +3313,67 @@ function support(p) {
 }
 /* end of support */
 
+/* A juggler's row of three digits: each throw as an arc to the beat at which the same ball is thrown again. */
+function juggle(p) {
+  const digits = ["a", "b", "c"].map((name, i) => Math.round(num(p[name], [5, 3, 1][i], 0, 9)));
+  const [n, rounds, last] = [3, 3, 14];
+  const [left, step, base] = [38, 36, 268];
+  const at = (beat) => left + beat * step;
+  const ends = digits.map((d, i) => i + d);
+  const places = ends.map((e) => e % n);
+  const works = new Set(places).size === n;
+  const total = digits.reduce((s, d) => s + d, 0);
+  const throws = Array.from({ length: n * rounds }, (_, beat) => ({ beat, d: digits[beat % n] }));
+  const come = new Map();
+  for (const { beat, d } of throws) come.set(beat + d, (come.get(beat + d) || 0) + 1);
+  const clash = new Set([...come].filter(([, many]) => many > 1).map(([beat]) => beat));
+  const owner = new Map();
+  let balls = 0;
+  for (const t of throws) {
+    if (!t.d) continue;
+    t.ball = owner.has(t.beat) ? owner.get(t.beat) : ++balls;
+    owner.set(t.beat + t.d, t.ball);
+  }
+  const marks = ["path", "active", "done", "compare", "new"];
+  const prims = [];
+  const say = (id, x, y, text, size, state) => prims.push({ k: "text", id, x, y, text, size, anchor: "middle", state });
+  prims.push({ k: "path", id: "line", points: [[at(0) - 14, base], [at(last) + 14, base]], state: "muted", width: 1.4 });
+  for (const { beat, d, ball } of throws) {
+    if (!d) continue;
+    const r = (d * step) / 2;
+    const points = [];
+    for (let k = 0; k <= 48; k++) {
+      const x = at(beat) + r - r * Math.cos((Math.PI * k) / 48);
+      if (x <= 566) points.push([x, base - 1.46 * r * Math.sin((Math.PI * k) / 48)]);
+    }
+    const bad = !works && clash.has(beat + d);
+    prims.push({ k: "path", id: `arc${beat}`, points, state: works ? marks[(ball - 1) % 5] : bad ? "warn" : "muted", width: bad || works ? 2.4 : 1.6 });
+    if (works && d > 1 && at(beat) + r < 560) say(`ball${beat}`, at(beat) + r, base - 1.46 * r - 9, String(ball), 13, "ink");
+  }
+  for (let beat = 0; beat <= last; beat++) {
+    const bad = clash.has(beat);
+    if (bad) {
+      for (const turn of [1, -1]) prims.push({ k: "path", id: `cross${beat}${turn}`, points: [[at(beat) - 8, base - 8 * turn], [at(beat) + 8, base + 8 * turn]], state: "warn", width: 3.4 });
+    } else prims.push({ k: "dot", id: `beat${beat}`, x: at(beat), y: base, r: 3.5, state: "ink" });
+    say(`n${beat}`, at(beat), base + 24, String(beat), 13, "muted");
+    if (beat < n * rounds) say(`d${beat}`, at(beat), base + 48, String(digits[beat % n]), 17, "ink");
+  }
+  say("beats", at(12.5), base + 48, "throws, then on and on", 13, "muted");
+  const three = digits.join("");
+  let caption = `The throws ${digits.join(", ")} end at the beats ${ends.join(", ")}. On division by 3 the remainders are ${places.join(", ")}: `;
+  caption += works ? "all different, so no two balls ever arrive together." : "not all different, so balls arrive at the same beat.";
+  return {
+    prims,
+    caption,
+    panels: [
+      { label: "the row", value: three },
+      { label: "average of the digits", value: show(total / n, 2) },
+      { label: "result", value: works ? `${total / n} ball${total === n ? "" : "s"}` : "impossible" },
+    ],
+  };
+}
+/* end of juggle */
+
 /* The series of q^n / n^p, added up in blocks of 1, 2, 4, 8, ... terms. */
 function doubling(p) {
   const power = Math.round(num(p.power, 1, 0, 2.5) * 10) / 10;
@@ -9805,6 +9866,12 @@ const FAMILIES = {
       slider("out", "take away box number (0: none)", 0, 13, 1, 0),
     ],
     build: support,
+  },
+  juggle: {
+    own: true,
+    title: "Three throws, again and again",
+    fields: [slider("a", "first throw", 0, 9, 1, 5), slider("b", "second throw", 0, 9, 1, 3), slider("c", "third throw", 0, 9, 1, 1)],
+    build: juggle,
   },
   columns: {
     title: "An area between two staircases",

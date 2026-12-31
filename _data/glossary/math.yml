@@ -1011,6 +1011,10 @@
   auto: false
   home: /math/algebra-refresher/expressions/
   definition: "Writing a sum as a product. It is expanding, run backwards."
+- term: "falling power"
+  also: ["falling powers"]
+  home: /math/reading-papers/notation-you-have-never-seen/
+  definition: "A power whose factors fall by one each time: 5 to the 3 falling is 5 · 4 · 3. It has the same rule for steps of length 1 as the ordinary power has for slopes."
 - term: "fast Fourier transform"
   also: ["FFT"]
   home: /math/fourier-analysis/the-discrete-and-the-fast-fourier-transform/
@@ -1400,6 +1404,11 @@
 - term: "infinite series"
   home: /math/series-and-approximation/infinite-series/
   definition: "A sum that has no last term. It has a value only if its partial sums close in on one number, and that number is its sum."
+- term: "influence of a vote"
+  auto: false
+  also: ["influence"]
+  home: /math/reading-papers/notation-you-have-never-seen/
+  definition: "The chance that turning this one vote round changes the result, if everybody else votes by the toss of a coin."
 - term: "integrable"
   home: /math/integral-calculus/the-definite-integral/
   definition: "A function is integrable on a stretch if exactly one number lies between all its lower and all its upper sums. Every continuous function on a closed stretch is."
@@ -1460,6 +1469,9 @@
 - term: "isomorphic"
   home: /math/discrete-mathematics/graphs/
   definition: "Two graphs are isomorphic if the points of one can be renamed so that exactly the same pairs are joined as in the other one. Equal counts of points, lines or degrees do not prove it."
+- term: "Iverson bracket"
+  home: /math/reading-papers/notation-you-have-never-seen/
+  definition: "A claim in square brackets, used as a number: 1 if the claim is true, 0 if it is false. It brings the conditions of a sum onto the line, where one can calculate with them. Often written as a bold 1 with the claim behind it."
 - term: "Jacobian determinant"
   also: ["Jacobian determinants"]
   home: /math/multivariable-calculus/changing-variables/
@@ -2644,6 +2656,9 @@
   auto: false
   home: /math/vector-calculus/divergence-curl-and-the-laplacian/
   definition: "A place where a field has a negative divergence: more flows into a small box than out of it."
+- term: "siteswap"
+  home: /math/reading-papers/notation-you-have-never-seen/
+  definition: "A way to write juggling tricks as rows of digits. Each digit says after how many beats the same ball is thrown again. The average of the digits is the number of balls."
 - term: "skew"
   auto: false
   home: /math/linear-algebra/lines-planes-and-the-cross-product/
@@ -2760,6 +2775,10 @@
   auto: false
   home: /math/differential-equations/solving-by-steps/
   definition: "Said of a law with clocks of very different length. The quickest one limits the step of the usual methods, even when its motion is long over."
+- term: "Stirling numbers"
+  also: ["Stirling number"]
+  home: /math/reading-papers/notation-you-have-never-seen/
+  definition: "Two families of counting numbers. One says in how many ways n things can be divided into k heaps, the other in how many ways they can be arranged in k rings."
 - term: "Stirling's formula"
   also: ["Stirling’s formula"]
   home: /math/series-and-approximation/stirling-and-asymptotic-formulas/

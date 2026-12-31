@@ -209,3 +209,184 @@ def _():
         _box(f, x, y, w, h, lines, colour, fill=colour != "muted", dash=colour == "muted", size=12)
     f.text(171, 384, "“cited”: proved somewhere else", "ink", 13)
     return f
+
+
+# -- 20.2 notation you have never seen ------------------------------------------
+
+
+def _throw(f, x0, base, step, start, long, colour, width=2.0, tall=0.42):
+    """An arc from the beat of a throw to the beat at which the ball is thrown again."""
+    r = long * step / 2
+    middle = x0 + start * step + r
+    height = r * 2 * tall
+    f.poly([(middle - r * math.cos(math.pi * k / 40), base - height * math.sin(math.pi * k / 40)) for k in range(41)], colour, None, width)
+
+
+def _beats(f, x0, base, step, many, throws=None, size=13):
+    f.line(x0 - 8, base, x0 + (many - 1) * step + 8, base, "muted", 1.4)
+    for k in range(many):
+        f.dot(x0 + k * step, base, "ink", 2.6)
+        f.text(x0 + k * step, base + 14, str(k), "muted", size - 1)
+        if throws and k < len(throws):
+            f.text(x0 + k * step, base + 31, str(throws[k]), "ink", size + 1, bold=True)
+
+
+_BALLS = ("path", "active", "done")
+
+
+@figure("nt-three")
+def _():
+    f = Fig(342, 150, "A line of beats from 0 to 9. From each beat an arc leads to the beat three later. The arcs belong to three balls in turn.")
+    x0, base, step = 26, 92, 32
+    for k in range(7):
+        _throw(f, x0, base, step, k, 3, _BALLS[k % 3], 2.4)
+    _beats(f, x0, base, step, 10, [3] * 7)
+    f.text(x0 + 8 * step, base + 31, "throws", "muted", 13)
+    f.text(x0 - 10, 36, "ball", "ink", 13, "start")
+    for k in range(7):
+        f.text(x0 + (k + 1.5) * step, 36, str(k % 3 + 1), _BALLS[k % 3], 14, bold=True)
+    return f
+
+
+@figure("nt-collide")
+def _():
+    f = Fig(342, 316, "Two lines of beats. Above, the throws 5, 3, 1, 5, 3, 1: their arcs end at the beats 5, 4, 3, 8, 7, 6, each at another beat. Below, the throws 4, 3, 2: all three arcs end at beat 4.")
+    x0, step = 26, 36
+    base = 118
+    f.text(x0 - 8, 14, "531", "ink", 15, "start", True)
+    for k, a in enumerate((5, 3, 1, 5, 3, 1)):
+        _throw(f, x0, base, step, k, a, "done", 2.2, 0.46)
+    _beats(f, x0, base, step, 9, [5, 3, 1, 5, 3, 1])
+    for k in range(3, 9):
+        f.dot(x0 + k * step, base, "done", 5)
+    base = 256
+    f.text(x0 - 8, 178, "432", "ink", 15, "start", True)
+    for k, a in enumerate((4, 3, 2)):
+        _throw(f, x0, base, step, k, a, "warn", 2.2, 0.46)
+    _beats(f, x0, base, step, 9, [4, 3, 2])
+    x = x0 + 4 * step
+    f.dot(x, base, "warn", 7)
+    f.text(x + 14, base - 34, "three balls at once", "warn", 14, "start", True)
+    return f
+
+
+@figure("nt-lanes")
+def _():
+    f = Fig(342, 196, "Three rows, one for each ball, over the beats 0 to 14. In each row bars of the lengths 5, 3 and 1 follow each other without a gap.")
+    x0, step, many = 62, 18, 15
+    a = (5, 3, 1)
+    for row, first in enumerate((0, 1, 2)):
+        y = 24 + row * 44
+        f.text(8, y + 13, f"ball {row + 1}", "ink", 13, "start")
+        at = first
+        while at < many:
+            long = a[at % 3]
+            end = min(at + long, many)
+            f.rect(x0 + at * step, y, (end - at) * step, 26, _BALLS[row], _BALLS[row], 1.8)
+            if end - at == long:
+                f.text(x0 + (at + long / 2) * step, y + 13, str(long), "ink", 13, bold=True)
+            at += long
+    for k in range(0, many + 1, 3):
+        f.line(x0 + k * step, 158, x0 + k * step, 164, "muted", 1.2)
+        f.text(x0 + k * step, 176, str(k), "muted", 12)
+    f.text(30, 176, "beat", "muted", 12)
+    return f
+
+
+@figure("nt-loss")
+def _():
+    f = Fig(342, 262, "Five boxes, one below the other: a chance of each kind, its logarithm, only the true kind counts, the average over all photographs, and minus. Beside each stands the sign that says it.")
+    rows = [
+        ("p(c | x)", "the chance for each kind", "0.1, 0.1, 0.8", "path"),
+        ("log", "take the logarithm", "−2.30, −2.30, −0.22", "path"),
+        ("[y = c], Σ", "pick the true kind", "−0.22", "active"),
+        ("E", "average over all photos", "−0.675", "path"),
+        ("−", "turn the sign", "L = 0.675", "done"),
+    ]
+    for k, (sign, words, number, colour) in enumerate(rows):
+        y = 26 + k * 52
+        f.text(72, y, sign, "ink", 14, "end", True)
+        f.rect(84, y - 18, 250, 36, colour, colour, 1.8, False, 6)
+        f.text(209, y - 7.5, words, "ink", 13)
+        f.text(209, y + 8.5, number, "ink", 13, bold=True)
+        if k < 4:
+            f.line(209, y + 18, 209, y + 32, "ink", 1.6, False, True)
+    return f
+
+
+@figure("nt-council")
+def _():
+    f = Fig(290, 136, "A number line of votes from 0 to 17. The sums that the five others can reach are marked: 0, 2, 4, 6, 8, 10, 12, 14 and 16, all even. At 11 there is an empty ring. A dashed line at 12 marks the majority.")
+    x0, step, y = 17, 15, 78
+    f.line(x0 - 6, y, x0 + 17 * step + 6, y, "muted", 1.4)
+    for k in range(18):
+        x = x0 + k * step
+        if k % 2 == 0 and k <= 16:
+            f.dot(x, y, "path", 5.5)
+        else:
+            f.line(x, y - 4, x, y + 4, "muted", 1.2)
+        if k % 2 == 0:
+            f.text(x, y + 18, str(k), "ink", 12)
+    x = x0 + 11 * step
+    f.circle(x, y, 7, "warn", None, 2)
+    f.text(x, y - 19, "11", "warn", 13, bold=True)
+    f.line(x0 + 12 * step, 34, x0 + 12 * step, y - 9, "done", 2, True)
+    f.text(x0 + 12 * step, 22, "accepted from 12", "done", 13, bold=True)
+    f.text(145, 122, "votes of the five others", "ink", 13)
+    return f
+
+
+@figure("nt-pins")
+def _():
+    f = Fig(342, 176, "Two bell curves around 8.00 with the same dashed limits at 7.90 and 8.10. The left one is wide and lies mostly outside the limits. The right one is narrow and lies almost wholly inside.")
+    for x0, sigma, name, share in ((87, 0.2, "0.04 as variance", "62 % outside"), (257, 0.04, "0.04 as scatter", "1.2 % outside")):
+        s, base, top = 190, 128, 84
+        curve = [(x0 + s * d, base - top * (0.04 / sigma) ** 0.35 * math.exp(-(d**2) / 2 / sigma**2)) for d in [k / 200 - 0.4 for k in range(161)]]
+        inside = [(x, y) for x, y in curve if abs(x - x0) <= s * 0.1 + 0.01]
+        f.poly([(inside[0][0], base), *inside, (inside[-1][0], base)], None, "done", 0, closed=True)
+        f.poly(curve, "path", None, 2.2)
+        f.line(x0 - 78, base, x0 + 78, base, "muted", 1.4)
+        for d in (-0.1, 0.1):
+            f.line(x0 + s * d, 34, x0 + s * d, base, "active", 1.8, True)
+        f.text(x0, 14, name, "ink", 14, bold=True)
+        f.text(x0 - s * 0.1 - 4, base + 15, "7.90", "ink", 12, "end")
+        f.text(x0 + s * 0.1 + 4, base + 15, "8.10", "ink", 12, "start")
+        f.text(x0, base + 36, share, "ink", 14)
+    return f
+
+
+@figure("nt-swap")
+def _():
+    f = Fig(290, 190, "Two pictures of the same six beats. On the left throws 4 and 4 start at beats 0 and 1 and end at 4 and 5. On the right the throws 5 and 3 start at the same beats and end at 5 and 4.")
+    for x0, throws, name in ((16, (4, 4), "4, 4"), (164, (5, 3), "5, 3")):
+        base, step = 122, 22
+        f.text(x0 + 2.5 * step, 16, name, "ink", 15, bold=True)
+        for k, a in enumerate(throws):
+            _throw(f, x0, base, step, k, a, ("path", "active")[k], 2.6, 0.6)
+        f.line(x0 - 6, base, x0 + 5 * step + 6, base, "muted", 1.4)
+        for k in range(6):
+            f.dot(x0 + k * step, base, "done" if k in (4, 5) else "ink", 5 if k in (4, 5) else 2.6)
+            f.text(x0 + k * step, base + 16, str(k), "muted", 12)
+    f.text(145, 170, "the ends 4 and 5 stay occupied", "done", 13, bold=True)
+    return f
+
+
+@figure("nt-pairs")
+def _():
+    f = Fig(290, 176, "Twice the same triangle of six dots with j from 1 to 3 across and k from 1 to j upwards. On the left the dots are joined in columns, on the right in rows.")
+    for x0, columns, name in ((40, True, "first k, then j"), (186, False, "first j, then k")):
+        s, base = 34, 128
+        at = lambda j, k: (x0 + (j - 1) * s, base - (k - 1) * s)  # noqa: E731, B023
+        for m in (1, 2, 3):
+            ends = (at(m, 1), at(m, m)) if columns else (at(m, m), at(3, m))
+            (xa, ya), (xb, yb) = ends
+            f.rect(min(xa, xb) - 9, min(ya, yb) - 9, abs(xa - xb) + 18, abs(ya - yb) + 18, "active", "active", 1.6, False, 9)
+        for j in (1, 2, 3):
+            f.text(x0 + (j - 1) * s, base + 24, str(j), "muted", 12)
+            f.text(x0 - 25, base - (j - 1) * s, str(j), "muted", 12)
+            for k in range(1, j + 1):
+                f.dot(*at(j, k), "path", 4.5)
+        f.text(x0 + 3 * s - 9, base + 24, "j", "ink", 13, bold=True)
+        f.text(x0 - 25, base - 3 * s + 6, "k", "ink", 13, bold=True)
+        f.text(x0 + s, base + 42, name, "ink", 13)
+    return f
