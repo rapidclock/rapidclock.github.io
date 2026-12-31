@@ -3,14 +3,14 @@
 // On a page that belongs to a track with a glossary (_data/glossary/<track>.yml),
 // the first use of each term in the body text gets a dotted underline. Hover,
 // focus or tap shows its definition and a link to the page that explains it.
-// Headings, links, code, visuals, paper cards and bold text are skipped, and
+// Headings, links, code, formulas, visuals, paper cards and bold text are skipped, and
 // so is the term's own home page. Entries with `auto: false` are only shown
 // where an author marked them with {% include term.html t="..." %}. Forms
 // listed under `local` are everyday words, matched only on pages in the same
 // section as the term's home, where they take precedence over another entry's
 // use of the same word. Without JavaScript nothing changes.
 
-const SKIP = "h1, h2, h3, h4, h5, h6, a, code, pre, kbd, .viz, .code-tabs, strong, b, .paper-head, .paper-notes dt, .gloss, .gloss-mark, script, style, summary, .learning-map, .glossary-list, button, label, select";
+const SKIP = ".katex, svg, h1, h2, h3, h4, h5, h6, a, code, pre, kbd, .viz, .code-tabs, strong, b, .paper-head, .paper-notes dt, .gloss, .gloss-mark, script, style, summary, .learning-map, .glossary-list, button, label, select";
 
 function section(path) {
   const parts = path.split("/").filter(Boolean);
@@ -25,6 +25,12 @@ async function main() {
   const article = document.querySelector("[data-track]");
   const prose = article?.querySelector(".prose");
   if (!article || !prose) return;
+  // Formulas are plain text until math.js has rendered them on this event.
+  // The timer lets the listeners that were added later finish first.
+  const rendered = new Promise((done) => {
+    if (document.readyState === "complete") done();
+    else document.addEventListener("DOMContentLoaded", () => setTimeout(done), { once: true });
+  });
   const base = document.documentElement.dataset.baseurl || "";
   let data;
   try {
@@ -33,6 +39,7 @@ async function main() {
   } catch (_) {
     return;
   }
+  await rendered;
   const entries = data[article.dataset.track];
   if (!entries?.length) return;
   const here = location.pathname.replace(/index\.html$/, "");

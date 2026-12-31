@@ -1156,6 +1156,578 @@
     url: /ai/reading-list/
   - title: Glossary
     url: /ai/glossary/
+- title: Mathematics
+  url: /math/
+  summary: "From a refresher of school algebra to the mathematics that research papers are written in. Every idea is built from a picture, every formula is derived, and every lesson ends with a dozen problems worked out in full."
+  children:
+  - title: "1 Algebra Refresher"
+    url: /math/algebra-refresher/
+    children:
+    - title: Self-Test
+      url: /math/algebra-refresher/self-test/
+    - title: Fractions, Ratios, Percentages
+      url: /math/algebra-refresher/fractions-ratios-percentages/
+    - title: Powers, Roots, Scientific Notation
+      url: /math/algebra-refresher/powers-roots-scientific-notation/
+    - title: Expressions
+      url: /math/algebra-refresher/expressions/
+    - title: Equations and Formulas
+      url: /math/algebra-refresher/equations-and-formulas/
+    - title: Inequalities and Absolute Value
+      url: /math/algebra-refresher/inequalities-and-absolute-value/
+    - title: Lines and the Coordinate Plane
+      url: /math/algebra-refresher/lines/
+    - title: Systems of Linear Equations
+      url: /math/algebra-refresher/systems-of-linear-equations/
+    - title: Quadratics
+      url: /math/algebra-refresher/quadratics/
+    - title: Algebraic Fractions and Roots
+      url: /math/algebra-refresher/algebraic-fractions-and-roots/
+    - title: Units, Estimates, Quick Checks
+      url: /math/algebra-refresher/units-estimates-and-checks/
+    - title: Mixed Practice
+      url: /math/algebra-refresher/mixed-practice/
+    - title: "Paper Lab: Amdahl and Gustafson"
+      url: /math/algebra-refresher/paper-lab/
+  - title: "2 Reading and Reasoning"
+    url: /math/reading-and-reasoning/
+    children:
+    - title: Reading a Formula Aloud
+      url: /math/reading-and-reasoning/reading-a-formula-aloud/
+    - title: Sets and Intervals
+      url: /math/reading-and-reasoning/sets-and-intervals/
+    - title: "Statements: And, Or, Not, If-Then"
+      url: /math/reading-and-reasoning/statements/
+    - title: "For All, There Exists"
+      url: /math/reading-and-reasoning/quantifiers/
+    - title: "Definitions, Theorems and Proofs"
+      url: /math/reading-and-reasoning/definitions-theorems-proofs/
+    - title: Direct Proof and Counterexample
+      url: /math/reading-and-reasoning/direct-proof-and-counterexample/
+    - title: Contradiction and Contrapositive
+      url: /math/reading-and-reasoning/contradiction-and-contrapositive/
+    - title: Mixed Practice
+      url: /math/reading-and-reasoning/mixed-practice/
+    - title: "Paper Lab: Cantor and Turing"
+      url: /math/reading-and-reasoning/paper-lab/
+  - title: "3 Functions"
+    url: /math/functions/
+    children:
+    - title: What a Function Is
+      url: /math/functions/what-a-function-is/
+    - title: Reading a Graph
+      url: /math/functions/reading-a-graph/
+    - title: Transformations
+      url: /math/functions/transformations/
+    - title: Composing Functions
+      url: /math/functions/composing-functions/
+    - title: Inverse Functions
+      url: /math/functions/inverse-functions/
+    - title: Polynomial Functions
+      url: /math/functions/polynomial-functions/
+    - title: Rational Functions
+      url: /math/functions/rational-functions/
+    - title: Functions in Pieces
+      url: /math/functions/functions-in-pieces/
+    - title: Choosing a Function
+      url: /math/functions/choosing-a-function/
+    - title: Mixed Practice
+      url: /math/functions/mixed-practice/
+    - title: "Paper Lab: Hubble"
+      url: /math/functions/paper-lab/
+  - title: "4 Exponentials and Logarithms"
+    url: /math/exponentials-and-logarithms/
+    children:
+    - title: Exponential Growth and Decay
+      url: /math/exponentials-and-logarithms/exponential-growth-and-decay/
+    - title: The Number e
+      url: /math/exponentials-and-logarithms/the-number-e/
+    - title: Logarithms
+      url: /math/exponentials-and-logarithms/logarithms/
+    - title: Laws of Logarithms
+      url: /math/exponentials-and-logarithms/laws-of-logarithms/
+    - title: Exponential and Logarithmic Equations
+      url: /math/exponentials-and-logarithms/exponential-and-logarithmic-equations/
+    - title: Power Laws and Scaling
+      url: /math/exponentials-and-logarithms/power-laws-and-scaling/
+    - title: Log Scales
+      url: /math/exponentials-and-logarithms/log-scales/
+    - title: Mixed Practice
+      url: /math/exponentials-and-logarithms/mixed-practice/
+    - title: "Paper Lab: Moore and Faloutsos"
+      url: /math/exponentials-and-logarithms/paper-lab/
+  - title: "5 Advanced Algebra"
+    url: /math/advanced-algebra/
+    children:
+    - title: Sum and Product Notation
+      url: /math/advanced-algebra/sum-and-product-notation/
+    - title: Arithmetic and Geometric Sequences
+      url: /math/advanced-algebra/arithmetic-and-geometric-sequences/
+    - title: Sums Worth Knowing
+      url: /math/advanced-algebra/sums-worth-knowing/
+    - title: Infinite Geometric Series
+      url: /math/advanced-algebra/infinite-geometric-series/
+    - title: Induction
+      url: /math/advanced-algebra/induction/
+    - title: Recurrences
+      url: /math/advanced-algebra/recurrences/
+    - title: Counting
+      url: /math/advanced-algebra/counting/
+    - title: The Binomial Theorem
+      url: /math/advanced-algebra/binomial-theorem/
+    - title: Polynomials in Depth
+      url: /math/advanced-algebra/polynomials-in-depth/
+    - title: Inequalities as Tools
+      url: /math/advanced-algebra/inequalities-as-tools/
+    - title: Partial Fractions
+      url: /math/advanced-algebra/partial-fractions/
+    - title: Conic Sections
+      url: /math/advanced-algebra/conic-sections/
+    - title: Mixed Practice
+      url: /math/advanced-algebra/mixed-practice/
+    - title: "Paper Lab: Hamming and May"
+      url: /math/advanced-algebra/paper-lab/
+  - title: "6 Trigonometry"
+    url: /math/trigonometry/
+    children:
+    - title: Angles and Radians
+      url: /math/trigonometry/angles-and-radians/
+    - title: Right Triangles
+      url: /math/trigonometry/right-triangles/
+    - title: The Unit Circle
+      url: /math/trigonometry/the-unit-circle/
+    - title: Sine Waves
+      url: /math/trigonometry/sine-waves/
+    - title: Tangent and the Reciprocal Functions
+      url: /math/trigonometry/tangent-and-reciprocal-functions/
+    - title: Inverse Trigonometric Functions
+      url: /math/trigonometry/inverse-trigonometric-functions/
+    - title: Identities You Can Rebuild
+      url: /math/trigonometry/identities-you-can-rebuild/
+    - title: Angle Sums and What Follows from Them
+      url: /math/trigonometry/angle-sums/
+    - title: Trigonometric Equations
+      url: /math/trigonometry/trigonometric-equations/
+    - title: Any Triangle
+      url: /math/trigonometry/any-triangle/
+    - title: Adding Waves
+      url: /math/trigonometry/adding-waves/
+    - title: Vectors in the Plane
+      url: /math/trigonometry/vectors-in-the-plane/
+    - title: Polar Coordinates and Parametric Curves
+      url: /math/trigonometry/polar-coordinates-and-parametric-curves/
+    - title: Small Angles
+      url: /math/trigonometry/small-angles/
+    - title: Mixed Practice
+      url: /math/trigonometry/mixed-practice/
+    - title: "Paper Lab: Bessel and Vaswani"
+      url: /math/trigonometry/paper-lab/
+  - title: "7 Complex Numbers"
+    url: /math/complex-numbers/
+    children:
+    - title: Why i Had to Be Invented
+      url: /math/complex-numbers/why-i-had-to-be-invented/
+    - title: Arithmetic with Complex Numbers
+      url: /math/complex-numbers/arithmetic-with-complex-numbers/
+    - title: The Complex Plane
+      url: /math/complex-numbers/the-complex-plane/
+    - title: Multiplying Is Turning and Stretching
+      url: /math/complex-numbers/multiplying-is-turning-and-stretching/
+    - title: Euler's Formula
+      url: /math/complex-numbers/eulers-formula/
+    - title: Powers and Roots
+      url: /math/complex-numbers/powers-and-roots/
+    - title: Trigonometry from Exponentials
+      url: /math/complex-numbers/trigonometry-from-exponentials/
+    - title: Hyperbolic Functions
+      url: /math/complex-numbers/hyperbolic-functions/
+    - title: Rotating Arrows
+      url: /math/complex-numbers/rotating-arrows/
+    - title: The Fundamental Theorem of Algebra
+      url: /math/complex-numbers/fundamental-theorem-of-algebra/
+    - title: Functions of a Complex Number
+      url: /math/complex-numbers/functions-of-a-complex-number/
+    - title: Mixed Practice
+      url: /math/complex-numbers/mixed-practice/
+    - title: "Paper Lab: Steinmetz and Su"
+      url: /math/complex-numbers/paper-lab/
+  - title: "8 Limits and Continuity"
+    url: /math/limits-and-continuity/
+    children:
+    - title: Two Questions Algebra Cannot Answer
+      url: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
+    - title: Limits from Tables and Graphs
+      url: /math/limits-and-continuity/limits-from-tables-and-graphs/
+    - title: Computing Limits
+      url: /math/limits-and-continuity/computing-limits/
+    - title: Limits at Infinity and Infinite Limits
+      url: /math/limits-and-continuity/limits-at-infinity-and-infinite-limits/
+    - title: Limits of Sequences
+      url: /math/limits-and-continuity/limits-of-sequences/
+    - title: Orders of Growth
+      url: /math/limits-and-continuity/orders-of-growth/
+    - title: Continuity and the Intermediate Value Theorem
+      url: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
+    - title: The Exact Definition
+      url: /math/limits-and-continuity/the-exact-definition/
+    - title: What the Real Numbers Guarantee
+      url: /math/limits-and-continuity/what-the-real-numbers-guarantee/
+    - title: Mixed Practice
+      url: /math/limits-and-continuity/mixed-practice/
+    - title: "Paper Lab: Bolzano and Knuth"
+      url: /math/limits-and-continuity/paper-lab/
+  - title: "9 Differential Calculus"
+    url: /math/differential-calculus/
+    children:
+    - title: The Derivative at a Point
+      url: /math/differential-calculus/the-derivative-at-a-point/
+    - title: The Derivative as a Function
+      url: /math/differential-calculus/the-derivative-as-a-function/
+    - title: "Powers, Multiples and Sums"
+      url: /math/differential-calculus/powers-multiples-and-sums/
+    - title: Products and Quotients
+      url: /math/differential-calculus/products-and-quotients/
+    - title: The Chain Rule
+      url: /math/differential-calculus/the-chain-rule/
+    - title: Exponentials and Logarithms
+      url: /math/differential-calculus/exponentials-and-logarithms/
+    - title: "Trigonometric, Inverse and Hyperbolic Functions"
+      url: /math/differential-calculus/trigonometric-inverse-and-hyperbolic-functions/
+    - title: Implicit Differentiation and Related Rates
+      url: /math/differential-calculus/implicit-differentiation-and-related-rates/
+    - title: Linear Approximation and Error Propagation
+      url: /math/differential-calculus/linear-approximation-and-error-propagation/
+    - title: The Second Derivative
+      url: /math/differential-calculus/the-second-derivative/
+    - title: Maxima and Minima
+      url: /math/differential-calculus/maxima-and-minima/
+    - title: Optimisation from Words
+      url: /math/differential-calculus/optimisation-from-words/
+    - title: Sketching a Curve from Its Formula
+      url: /math/differential-calculus/sketching-a-curve-from-its-formula/
+    - title: The Mean Value Theorem
+      url: /math/differential-calculus/the-mean-value-theorem/
+    - title: L'Hôpital's Rule
+      url: /math/differential-calculus/lhopitals-rule/
+    - title: Newton's Method
+      url: /math/differential-calculus/newtons-method/
+    - title: Mixed Practice
+      url: /math/differential-calculus/mixed-practice/
+    - title: "Paper Lab: Leibniz and Rumelhart"
+      url: /math/differential-calculus/paper-lab/
+  - title: "10 Integral Calculus"
+    url: /math/integral-calculus/
+    children:
+    - title: Adding Up Change
+      url: /math/integral-calculus/adding-up-change/
+    - title: The Definite Integral
+      url: /math/integral-calculus/the-definite-integral/
+    - title: The Fundamental Theorem of Calculus
+      url: /math/integral-calculus/the-fundamental-theorem-of-calculus/
+    - title: Antiderivatives
+      url: /math/integral-calculus/antiderivatives/
+    - title: Substitution
+      url: /math/integral-calculus/substitution/
+    - title: Integration by Parts
+      url: /math/integral-calculus/integration-by-parts/
+    - title: Trigonometric Integrals and Substitutions
+      url: /math/integral-calculus/trigonometric-integrals-and-substitutions/
+    - title: Integrating Rational Functions
+      url: /math/integral-calculus/integrating-rational-functions/
+    - title: Numerical Integration
+      url: /math/integral-calculus/numerical-integration/
+    - title: Improper Integrals
+      url: /math/integral-calculus/improper-integrals/
+    - title: "Areas, Volumes and Lengths"
+      url: /math/integral-calculus/areas-volumes-and-lengths/
+    - title: Averages and Accumulated Quantities
+      url: /math/integral-calculus/averages-and-accumulated-quantities/
+    - title: Sums and Integrals
+      url: /math/integral-calculus/sums-and-integrals/
+    - title: Functions Defined by Integrals
+      url: /math/integral-calculus/functions-defined-by-integrals/
+    - title: First Differential Equations
+      url: /math/integral-calculus/first-differential-equations/
+    - title: Mixed Practice
+      url: /math/integral-calculus/mixed-practice/
+    - title: "Paper Lab 10: Sums and Integrals"
+      url: /math/integral-calculus/paper-lab/
+  - title: "11 Series and Approximation"
+    url: /math/series-and-approximation/
+    children:
+    - title: Infinite Series
+      url: /math/series-and-approximation/infinite-series/
+    - title: Tests for Convergence
+      url: /math/series-and-approximation/tests-for-convergence/
+    - title: Power Series
+      url: /math/series-and-approximation/power-series/
+    - title: Taylor Polynomials
+      url: /math/series-and-approximation/taylor-polynomials/
+    - title: The Series Everyone Uses
+      url: /math/series-and-approximation/the-series-everyone-uses/
+    - title: "Euler's Formula, Proved"
+      url: /math/series-and-approximation/eulers-formula-proved/
+    - title: How Good Is the Approximation?
+      url: /math/series-and-approximation/how-good-is-the-approximation/
+    - title: Stirling and Asymptotic Formulas
+      url: /math/series-and-approximation/stirling-and-asymptotic-formulas/
+    - title: Mixed Practice
+      url: /math/series-and-approximation/mixed-practice/
+    - title: "Paper Lab 11: Series and Approximation"
+      url: /math/series-and-approximation/paper-lab/
+  - title: "12 Linear Algebra"
+    url: /math/linear-algebra/
+    children:
+    - title: Vectors in Any Number of Dimensions
+      url: /math/linear-algebra/vectors-in-any-number-of-dimensions/
+    - title: "Dot Product, Length and Projection"
+      url: /math/linear-algebra/dot-product-length-and-projection/
+    - title: "Lines, Planes and the Cross Product"
+      url: /math/linear-algebra/lines-planes-and-the-cross-product/
+    - title: Matrices as Machines
+      url: /math/linear-algebra/matrices-as-machines/
+    - title: Matrix Multiplication
+      url: /math/linear-algebra/matrix-multiplication/
+    - title: Solving Ax = b
+      url: /math/linear-algebra/solving-linear-systems/
+    - title: The Inverse
+      url: /math/linear-algebra/the-inverse/
+    - title: Determinants
+      url: /math/linear-algebra/determinants/
+    - title: "Subspaces, Basis, Dimension and Rank"
+      url: /math/linear-algebra/subspaces-basis-dimension-and-rank/
+    - title: Change of Basis
+      url: /math/linear-algebra/change-of-basis/
+    - title: Eigenvalues and Eigenvectors
+      url: /math/linear-algebra/eigenvalues-and-eigenvectors/
+    - title: Diagonalisation and Matrix Powers
+      url: /math/linear-algebra/diagonalisation-and-matrix-powers/
+    - title: Orthogonality and Least Squares
+      url: /math/linear-algebra/orthogonality-and-least-squares/
+    - title: Symmetric Matrices and Quadratic Forms
+      url: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
+    - title: The Singular Value Decomposition
+      url: /math/linear-algebra/the-singular-value-decomposition/
+    - title: Reading Matrix Formulas
+      url: /math/linear-algebra/reading-matrix-formulas/
+    - title: Mixed Practice
+      url: /math/linear-algebra/mixed-practice/
+    - title: "Paper Lab 12: Linear Algebra"
+      url: /math/linear-algebra/paper-lab/
+  - title: "13 Multivariable Calculus"
+    url: /math/multivariable-calculus/
+    children:
+    - title: Functions of Several Variables
+      url: /math/multivariable-calculus/functions-of-several-variables/
+    - title: Partial Derivatives
+      url: /math/multivariable-calculus/partial-derivatives/
+    - title: The Gradient and Directional Derivatives
+      url: /math/multivariable-calculus/gradient-and-directional-derivatives/
+    - title: The Chain Rule in Several Variables
+      url: /math/multivariable-calculus/chain-rule-in-several-variables/
+    - title: "Jacobians, Hessians and Second-Order Approximation"
+      url: /math/multivariable-calculus/jacobians-hessians-and-second-order-approximation/
+    - title: Implicit and Inverse Functions
+      url: /math/multivariable-calculus/implicit-and-inverse-functions/
+    - title: "Maxima, Minima and Saddles"
+      url: /math/multivariable-calculus/maxima-minima-and-saddles/
+    - title: Constraints and Lagrange Multipliers
+      url: /math/multivariable-calculus/constraints-and-lagrange-multipliers/
+    - title: Convexity and Gradient Descent
+      url: /math/multivariable-calculus/convexity-and-gradient-descent/
+    - title: Derivatives with Respect to Vectors and Matrices
+      url: /math/multivariable-calculus/derivatives-with-respect-to-vectors-and-matrices/
+    - title: Double and Triple Integrals
+      url: /math/multivariable-calculus/double-and-triple-integrals/
+    - title: Changing Variables
+      url: /math/multivariable-calculus/changing-variables/
+    - title: The Gaussian Integral
+      url: /math/multivariable-calculus/the-gaussian-integral/
+    - title: Mixed Practice
+      url: /math/multivariable-calculus/mixed-practice/
+    - title: "Paper Lab 13: Multivariable Calculus"
+      url: /math/multivariable-calculus/paper-lab/
+  - title: "14 Probability and Statistics"
+    url: /math/probability-and-statistics/
+    children:
+    - title: "Outcomes, Events and the Rules of Probability"
+      url: /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
+    - title: Conditional Probability and Bayes' Rule
+      url: /math/probability-and-statistics/conditional-probability-and-bayes-rule/
+    - title: Random Variables and Their Distributions
+      url: /math/probability-and-statistics/random-variables-and-their-distributions/
+    - title: Expectation
+      url: /math/probability-and-statistics/expectation/
+    - title: Variance and Covariance
+      url: /math/probability-and-statistics/variance-and-covariance/
+    - title: Continuous Distributions
+      url: /math/probability-and-statistics/continuous-distributions/
+    - title: Several Random Variables
+      url: /math/probability-and-statistics/several-random-variables/
+    - title: The Normal Distribution in One and Many Dimensions
+      url: /math/probability-and-statistics/the-normal-distribution-in-one-and-many-dimensions/
+    - title: Tail Bounds
+      url: /math/probability-and-statistics/tail-bounds/
+    - title: The Law of Large Numbers and the Central Limit Theorem
+      url: /math/probability-and-statistics/the-law-of-large-numbers-and-the-central-limit-theorem/
+    - title: Estimating Parameters
+      url: /math/probability-and-statistics/estimating-parameters/
+    - title: Confidence Intervals and Error Bars
+      url: /math/probability-and-statistics/confidence-intervals-and-error-bars/
+    - title: Hypothesis Tests and p-Values
+      url: /math/probability-and-statistics/hypothesis-tests-and-p-values/
+    - title: Regression
+      url: /math/probability-and-statistics/regression/
+    - title: Bayesian Inference
+      url: /math/probability-and-statistics/bayesian-inference/
+    - title: "Information: Entropy, Cross-Entropy and Divergence"
+      url: /math/probability-and-statistics/information-entropy-cross-entropy-and-divergence/
+    - title: Mixed Practice
+      url: /math/probability-and-statistics/mixed-practice/
+    - title: "Paper Lab 14: Probability and Statistics"
+      url: /math/probability-and-statistics/paper-lab/
+  - title: "15 Differential Equations"
+    url: /math/differential-equations/
+    children:
+    - title: What a Differential Equation Says
+      url: /math/differential-equations/what-a-differential-equation-says/
+    - title: First-Order Linear Equations
+      url: /math/differential-equations/first-order-linear-equations/
+    - title: Second-Order Linear Equations
+      url: /math/differential-equations/second-order-linear-equations/
+    - title: Forced and Damped Oscillators
+      url: /math/differential-equations/forced-and-damped-oscillators/
+    - title: The Laplace Transform
+      url: /math/differential-equations/the-laplace-transform/
+    - title: Systems of Linear Differential Equations
+      url: /math/differential-equations/systems-of-linear-differential-equations/
+    - title: The Phase Plane and Stability
+      url: /math/differential-equations/the-phase-plane-and-stability/
+    - title: Nonlinear Models
+      url: /math/differential-equations/nonlinear-models/
+    - title: Solving by Steps
+      url: /math/differential-equations/solving-by-steps/
+    - title: Partial Differential Equations
+      url: /math/differential-equations/partial-differential-equations/
+    - title: From Words to an Equation
+      url: /math/differential-equations/from-words-to-an-equation/
+    - title: Mixed Practice
+      url: /math/differential-equations/mixed-practice/
+    - title: "Paper Lab 15: Differential Equations"
+      url: /math/differential-equations/paper-lab/
+  - title: "16 Vector Calculus"
+    url: /math/vector-calculus/
+    children:
+    - title: Vector Fields
+      url: /math/vector-calculus/vector-fields/
+    - title: Line Integrals
+      url: /math/vector-calculus/line-integrals/
+    - title: "Divergence, Curl and the Laplacian"
+      url: /math/vector-calculus/divergence-curl-and-the-laplacian/
+    - title: Surface Integrals and Flux
+      url: /math/vector-calculus/surface-integrals-and-flux/
+    - title: "The Integral Theorems of Green, Gauss and Stokes"
+      url: /math/vector-calculus/the-integral-theorems/
+    - title: Conservation Laws
+      url: /math/vector-calculus/conservation-laws/
+    - title: Maxwell's Equations
+      url: /math/vector-calculus/maxwells-equations/
+    - title: Mixed Practice
+      url: /math/vector-calculus/mixed-practice/
+    - title: "Paper Lab 16: Vector Calculus"
+      url: /math/vector-calculus/paper-lab/
+  - title: "17 Fourier Analysis"
+    url: /math/fourier-analysis/
+    children:
+    - title: Building a Function from Waves
+      url: /math/fourier-analysis/building-a-function-from-waves/
+    - title: Finding the Coefficients
+      url: /math/fourier-analysis/finding-the-coefficients/
+    - title: The Complex Form
+      url: /math/fourier-analysis/the-complex-form/
+    - title: The Fourier Transform
+      url: /math/fourier-analysis/the-fourier-transform/
+    - title: Rules of the Transform
+      url: /math/fourier-analysis/rules-of-the-transform/
+    - title: Convolution
+      url: /math/fourier-analysis/convolution/
+    - title: Sampling and Aliasing
+      url: /math/fourier-analysis/sampling-and-aliasing/
+    - title: The Discrete and the Fast Fourier Transform
+      url: /math/fourier-analysis/the-discrete-and-the-fast-fourier-transform/
+    - title: Mixed Practice
+      url: /math/fourier-analysis/mixed-practice/
+    - title: "Paper Lab 17: Fourier Analysis"
+      url: /math/fourier-analysis/paper-lab/
+  - title: "18 Complex Analysis"
+    url: /math/complex-analysis/
+    children:
+    - title: Differentiating a Complex Function
+      url: /math/complex-analysis/differentiating-a-complex-function/
+    - title: Analytic Functions as Maps
+      url: /math/complex-analysis/analytic-functions-as-maps/
+    - title: Integrals Along a Path
+      url: /math/complex-analysis/integrals-along-a-path/
+    - title: Cauchy's Theorem
+      url: /math/complex-analysis/cauchys-theorem/
+    - title: Cauchy's Integral Formula
+      url: /math/complex-analysis/cauchys-integral-formula/
+    - title: Taylor and Laurent Series
+      url: /math/complex-analysis/taylor-and-laurent-series/
+    - title: Residues
+      url: /math/complex-analysis/residues/
+    - title: Real Integrals by Residues
+      url: /math/complex-analysis/real-integrals-by-residues/
+    - title: Mixed Practice
+      url: /math/complex-analysis/mixed-practice/
+    - title: "Paper Lab 18: Complex Analysis"
+      url: /math/complex-analysis/paper-lab/
+  - title: "19 Discrete Mathematics"
+    url: /math/discrete-mathematics/
+    children:
+    - title: "Divisibility, Primes and Euclid's Algorithm"
+      url: /math/discrete-mathematics/divisibility-and-euclid/
+    - title: Modular Arithmetic
+      url: /math/discrete-mathematics/modular-arithmetic/
+    - title: "Inverses, Fermat and Euler"
+      url: /math/discrete-mathematics/inverses-fermat-and-euler/
+    - title: Public-Key Cryptography by Hand
+      url: /math/discrete-mathematics/public-key-by-hand/
+    - title: Divide-and-Conquer Recurrences
+      url: /math/discrete-mathematics/divide-and-conquer-recurrences/
+    - title: Analysing an Algorithm
+      url: /math/discrete-mathematics/analysing-an-algorithm/
+    - title: Graphs
+      url: /math/discrete-mathematics/graphs/
+    - title: Counting Arguments
+      url: /math/discrete-mathematics/counting-arguments/
+    - title: Mixed Practice
+      url: /math/discrete-mathematics/mixed-practice/
+    - title: "Paper Lab 19: Discrete Mathematics"
+      url: /math/discrete-mathematics/paper-lab/
+  - title: "20 Reading and Reproducing Papers"
+    url: /math/reading-papers/
+    children:
+    - title: The Anatomy of a Paper's Mathematics
+      url: /math/reading-papers/anatomy-of-a-paper/
+    - title: Notation You Have Never Seen
+      url: /math/reading-papers/notation-you-have-never-seen/
+    - title: Filling the Gaps
+      url: /math/reading-papers/filling-the-gaps/
+    - title: Testing a Claim
+      url: /math/reading-papers/testing-a-claim/
+    - title: "A Derivation Reproduced Together: Einstein 1905"
+      url: /math/reading-papers/a-derivation-together/
+    - title: "A Result Reproduced Together: Sutton 1988"
+      url: /math/reading-papers/a-result-together/
+    - title: "A First Reproduction Alone: Hopfield 1982"
+      url: /math/reading-papers/first-reproduction-alone/
+    - title: "A Second Reproduction Alone: Dasgupta and Gupta 2003"
+      url: /math/reading-papers/second-reproduction-alone/
+    - title: "A Third Reproduction Alone: Bell 1964"
+      url: /math/reading-papers/third-reproduction-alone/
+  - title: Glossary
+    url: /math/glossary/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'

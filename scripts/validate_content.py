@@ -5,6 +5,9 @@ Checks that run on every page:
   * every page in _data/navigation.yml exists, and every page is in the nav
   * `prereqs:` and `next:` front matter point at real pages
   * every `{% include viz.html type="x" %}` has assets/js/viz/x.js
+  * every family of the function plot exists, and no two mathematics pages use the same one
+  * in a track that counts its lessons, every "lesson 14.11" in the text exists
+    and leads to the page with that number
   * every `{% include drill.html id="x" %}` is a complete click exercise in
     _data/drills.yml, and every exercise there is on a page
 
@@ -29,6 +32,12 @@ set by `kind:` in front matter or implied by the folder; see CONCEPT_SECTIONS
 and SURVEY_SECTIONS. `kind: list` (reading lists, glossaries) is only checked
 for links. Track-wide checks cover papers (_data/papers.yml), glossaries
 (_data/glossary/<track>.yml) and learning maps (_data/tracks/<track>.yml).
+
+Mathematics pages use the `lesson` kind (implied by the folder): a lesson
+that is worked by hand, with at least eight practice problems, each followed
+by a folded solution; see LESSON_SECTIONS. `kind: practice` is a page of
+numbered problems with folded solutions (a self-test, mixed practice, a paper
+lab). scripts/check_math.py recomputes the answers of both kinds.
 
 Pages without `level:` are reported as "not yet migrated" and do not fail the
 run unless --strict is passed.
@@ -153,9 +162,22 @@ PLAYBOOK_SECTIONS = [
     ("Check yourself", r"^## Check yourself\b"),
 ]
 
+# Mathematics lessons: the idea, where its formula comes from, examples
+# worked by hand, and problems that the reader works, each with a solution.
+LESSON_SECTIONS = [
+    ("The problem", r"^## The problem\b"),
+    ("Building the idea", r"^## Building the idea\b"),
+    ("Where the formula comes from", r"^## (Where the (formula|formulas|rule|rules) comes? from|Why it works)\b"),
+    ("Worked by hand", r"^## Worked by hand\b"),
+    ("What people get wrong", r"^## What people get wrong\b"),
+    ("Your turn", r"^## Your turn\b"),
+    ("In a paper", r"^## In a paper\b"),
+]
+LESSON_MIN_PROBLEMS = 8
+
 # Folders whose pages default to a kind of their own.
 CONCEPT_ROOTS = ("distributed-systems", "ai")
-KINDS = ("topic", "technique", "guide", "library", "concept", "network", "tool", "playbook", "survey", "list")
+KINDS = ("topic", "technique", "guide", "library", "concept", "network", "tool", "playbook", "survey", "list", "lesson", "practice")
 MAIN_GUARD = 'if __name__ == "__main__":'
 
 
@@ -169,6 +191,8 @@ def page_kind(path: Path, fm: dict[str, object] | None = None) -> str | None:
         return "concept"
     if parts[0] == "networking":
         return "network"
+    if parts[0] == "math":
+        return "lesson"
     if parts[0] in TOPIC_ROOTS:
         return "topic"
     if parts[0] == "languages":
@@ -288,6 +312,44 @@ def check_build_by_hand(rel, text: str, body: str, errors: list[str], closing=("
                 missing = None
         if missing is not None:
             errors.append(f"{rel}: Build fragment {n} line {missing.strip()!r} is not in the complete program (or is out of order)")
+
+
+PROBLEM = re.compile(r"^\*\*(\d+)\.\*\*", re.M)
+
+
+def problems(text: str) -> list[tuple[int, str]]:
+    """The numbered problems of a text, written `**3.**` at the start of a line: (number, everything up to the next one)."""
+    plain = re.sub(r"^```.*?^```", "", text, flags=re.S | re.M)
+    marks = list(PROBLEM.finditer(plain))
+    return [(int(m.group(1)), plain[m.end(): marks[i + 1].start() if i + 1 < len(marks) else len(plain)]) for i, m in enumerate(marks)]
+
+
+def check_problems(rel, text: str, where: str, least: int, errors: list[str]) -> None:
+    """Problems are numbered 1, 2, 3 ... and each one has a folded solution before the next one starts."""
+    found = problems(text)
+    numbers = [n for n, _ in found]
+    if numbers != list(range(1, len(numbers) + 1)):
+        errors.append(f"{rel}: the problems {where} are numbered {numbers}; number them 1, 2, 3, ... as **1.** at the start of a line")
+    if len(found) < least:
+        errors.append(f"{rel}: {where} needs at least {least} problems written as **1.** at the start of a line (found {len(found)})")
+    for n, part in found:
+        if '<details class="check"' not in part:
+            errors.append(f'{rel}: problem {n} {where} has no folded solution (<details class="check" markdown="1">) before the next problem')
+
+
+def check_lesson(rel, text: str, body: str, body_no_code: str, errors: list[str]) -> None:
+    check_sections(rel, body_no_code, LESSON_SECTIONS, errors)
+    plain = lambda sec: re.sub(r"^```.*?^```", "", sec, flags=re.S | re.M)
+    steps = re.findall(r"^### Step \d+", plain(h2_section(body, r"Building the idea\b")), re.M)
+    if len(steps) < 2:
+        errors.append(f"{rel}: 'Building the idea' needs at least two '### Step n:' headings (found {len(steps)})")
+    examples = re.findall(r"^### Example \d+", plain(h2_section(body, r"Worked by hand\b")), re.M)
+    if len(examples) < 3:
+        errors.append(f"{rel}: 'Worked by hand' needs at least three '### Example n:' headings (found {len(examples)})")
+    check_problems(rel, h2_section(body, r"Your turn\b"), "under 'Your turn'", LESSON_MIN_PROBLEMS, errors)
+    in_code = h2_section(body, r"In code\b")
+    if in_code and MAIN_GUARD not in in_code:
+        errors.append(f"{rel}: the program under 'In code' needs {MAIN_GUARD!r}, so that check_examples.py runs it")
 
 
 def yaml_value(raw: str):
@@ -440,7 +502,69 @@ def check_tracks(pages, errors: list[str], warnings: list[str]) -> None:
                         errors.append(f"{rel}: route '{route['id']}' puts {u} before {a}, which it builds on")
 
 
+def lesson_numbers(track_text: str) -> dict[str, str]:
+    """Address => number ("14.11") for a track that counts its lessons, in the order of
+    _data/navigation.yml. The site build does the same in _plugins/lesson_numbers.rb."""
+    skip = re.search(r"^numbering:\n  skip: \[(.*)\]", track_text, re.M)
+    root = re.search(r"^root:\s*(\S+)", track_text, re.M)
+    if not skip or not root:
+        return {}
+    unnumbered = {name.strip() for name in skip.group(1).split(",")}
+    numbers: dict[str, str] = {}
+    stage = lesson = 0
+    for url in re.findall(r"^\s*url:\s*(\S+)", (ROOT / "_data" / "navigation.yml").read_text(encoding="utf-8"), re.M):
+        parts = url.removeprefix(root.group(1)).strip("/").split("/") if url.startswith(root.group(1)) else []
+        if len(parts) == 1 and parts[0]:
+            stage, lesson = stage + 1, 0
+        elif len(parts) == 2 and parts[1] not in unnumbered:
+            lesson += 1
+            numbers[url] = f"{stage}.{lesson}"
+    return numbers
+
+
+def check_lesson_numbers(pages, errors: list[str]) -> None:
+    """Every "lesson 14.11" in the text of such a track exists, and where it is a link, the
+    number is the one of the page it leads to."""
+    for path in sorted((ROOT / "_data" / "tracks").glob("*.yml")):
+        text = path.read_text(encoding="utf-8")
+        numbers = lesson_numbers(text)
+        if not numbers:
+            continue
+        root = re.search(r"^root:\s*(\S+)", text, re.M).group(1)
+        known = set(numbers.values())
+        for url, (page, body, _) in pages.items():
+            if not url.startswith(root):
+                continue
+            rel = page.relative_to(ROOT)
+            for number in re.findall(r"\b[Ll]essons?\s+(\d{1,2}\.\d{1,2})\b", body):
+                if number not in known:
+                    errors.append(f"{rel}: there is no lesson {number}")
+            for number, target in re.findall(r"\[[Ll]esson\s+(\d{1,2}\.\d{1,2})\]\((/[^)#]+)", body):
+                if numbers.get(target) != number:
+                    errors.append(f"{rel}: 'lesson {number}' links to {target}, which is lesson {numbers.get(target)}")
+
+
 PAPER_NOTES = ("problem", "idea", "impact", "read")
+
+
+def check_families(pages, errors: list[str]) -> None:
+    """The function plots share one list of families, so a new family with a name that is
+    already in use would silently replace the picture of another page."""
+    js = (VIZ / "function-plot.js").read_text(encoding="utf-8")
+    block = js[js.index("const FAMILIES = {"):js.index("\nconst pick =")]
+    names = re.findall(r'^  "?([\w-]+)"?: \{$', block, re.M)
+    for name in {n for n in names if names.count(n) > 1}:
+        errors.append(f"assets/js/viz/function-plot.js: the family '{name}' is there twice")
+    users: dict[str, set[str]] = {}
+    for path, text, _ in pages.values():
+        for tag in re.findall(r'\{%\s*include\s+viz\.html\s[^%]*type="function-plot"[^%]*%\}', text):
+            found = re.search(r'family="([^"]+)"', tag)
+            users.setdefault(found.group(1) if found else "line", set()).add(str(path.relative_to(ROOT)))
+    for name, where in sorted(users.items()):
+        if name not in names:
+            errors.append(f"{min(where)}: the family '{name}' is not in assets/js/viz/function-plot.js")
+        if len(where) > 1 and any("/math/" in w for w in where):
+            errors.append(f"{', '.join(sorted(where))}: both use the family '{name}'; give one of them a new name")
 
 
 def check_papers(pages, errors: list[str]) -> None:
@@ -628,6 +752,20 @@ def main() -> int:
             if not (VIZ / f"{viz}.js").exists():
                 errors.append(f"{rel}: visual type '{viz}' has no assets/js/viz/{viz}.js")
 
+        for fig in re.findall(r'\{%\s*include\s+figure\.html\s+name="([a-z0-9-]+)"', text):
+            if not (ROOT / "_includes" / "figures" / "math" / f"{fig}.svg").exists():
+                errors.append(f"{rel}: figure '{fig}' has no _includes/figures/math/{fig}.svg (define it in scripts/math_figures/ and run scripts/export_math_figures.py)")
+
+        # kramdown reads a paragraph whose first line holds a "|" as a table,
+        # also when the bar stands inside $$...$$. Then |x| < 3 becomes a
+        # table with three cells. \lvert x \rvert is safe everywhere.
+        if rel.parts[1] == "math":
+            prose = re.sub(r"^```.*?^```", "", text, flags=re.S | re.M)
+            for span in re.findall(r"\$\$(.*?)\$\$", prose, flags=re.S):
+                if re.search(r"(?<!\\)\|", span):
+                    errors.append(f"{rel}: a bare '|' in the formula $${span.strip()[:50]}$$; write \\lvert x \\rvert (or \\mid), because kramdown takes the bar for a table")
+                    break
+
         # Jekyll runs Liquid over code blocks too, so "{{" or "{%" in code
         # (a Go or Rust literal like []Point{{1, 2}}) breaks the build.
         # Code inside {% raw %} ... {% endraw %} is safe.
@@ -692,6 +830,12 @@ def main() -> int:
         if kind == "playbook":
             check_sections(rel, body_no_code, PLAYBOOK_SECTIONS, errors)
             continue
+        if kind == "lesson":
+            check_lesson(rel, text, body, body_no_code, errors)
+            continue
+        if kind == "practice":
+            check_problems(rel, body, "on the page", 1, errors)
+            continue
         if kind in ("concept", "network"):
             check_sections(rel, body_no_code, CONCEPT_SECTIONS if kind == "concept" else NETWORK_SECTIONS, errors)
             if "include viz.html" not in text:
@@ -718,9 +862,11 @@ def main() -> int:
         check_build_by_hand(rel, text, body, errors, closing=("Check it",))
 
     check_papers(pages, errors)
+    check_families(pages, errors)
     check_drills(pages, errors)
     check_glossaries(pages, errors, warnings)
     check_tracks(pages, errors, warnings)
+    check_lesson_numbers(pages, errors)
 
     for p in pending:
         print(f"not yet migrated: {p}")
