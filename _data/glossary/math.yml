@@ -370,6 +370,9 @@
   also: ["Chernoff bounds"]
   home: /math/probability-and-statistics/tail-bounds/
   definition: "A promise about a far tail that you get by taking the average of e^(s(X − a)) in place of the chance, and then choosing the best s. For sums of independent values it falls exponentially."
+- term: "Chinese postman problem"
+  home: /math/discrete-mathematics/graphs/
+  definition: "To find the shortest round trip that uses every line of a graph at least once. One pairs up the points of odd degree in the cheapest way and goes twice along the shortest ways between them."
 - term: "Chinese remainder theorem"
   home: /math/discrete-mathematics/inverses-fermat-and-euler/
   definition: "If m and n are relatively prime, a place on the dial of m · n is the same as a pair of places on the dials of m and n, and every pair occurs exactly once."
@@ -488,6 +491,10 @@
   also: ["conjugates"]
   home: /math/complex-numbers/arithmetic-with-complex-numbers/
   definition: "The mirror image of a complex number in the real axis. The conjugate of a + bi is a − bi."
+- term: "connected component"
+  also: ["connected components"]
+  home: /math/discrete-mathematics/graphs/
+  definition: "A lump of a graph: a point together with everything that can be reached from it along the lines. A graph that hangs together has exactly one."
 - term: "conservation law"
   also: ["conservation laws"]
   home: /math/vector-calculus/conservation-laws/
@@ -659,6 +666,11 @@
   also: ["definite integrals"]
   home: /math/integral-calculus/the-definite-integral/
   definition: "The one number that lies between all lower sums and all upper sums of a function on a stretch, if there is only one. It is the area between the graph and the axis, with the parts below the axis counted as negative."
+- term: "degree (of a point in a graph)"
+  auto: false
+  also: ["degree"]
+  home: /math/discrete-mathematics/graphs/
+  definition: "The number of line ends at this point. The degrees of all points add up to twice the number of lines."
 - term: "degree (of a polynomial)"
   also: ["degree"]
   auto: false
@@ -907,6 +919,10 @@
   also: ["Euclidean algorithm"]
   home: /math/discrete-mathematics/divisibility-and-euclid/
   definition: "Finds the greatest common divisor by dividing with remainder again and again: the larger number goes, the remainder comes in, and the last divisor is the answer. It needs at most about five divisions per digit."
+- term: "Euler circuit"
+  also: ["Euler circuits"]
+  home: /math/discrete-mathematics/graphs/
+  definition: "A round trip through a graph that uses every line exactly once. In a graph that hangs together there is one exactly when all degrees are even."
 - term: "Euler's constant"
   home: /math/integral-calculus/sums-and-integrals/
   definition: "The number γ = 0.577216…, by which the sum 1 + 1/2 + … + 1/n finally exceeds ln n. It is the area of all the gaps between the bars 1/k and the curve 1/x."
@@ -1153,6 +1169,11 @@
 - term: "Gram–Schmidt"
   home: /math/linear-algebra/orthogonality-and-least-squares/
   definition: "Making slanted vectors right-angled: from each one subtract its shadows on those before it. The new vectors span the same as the old ones."
+- term: "graph (points and lines)"
+  also: ["graph"]
+  auto: false
+  home: /math/discrete-mathematics/graphs/
+  definition: "A number of points, called nodes or vertices, and lines between some of them, called edges. Where the points are drawn does not matter, only which ones are joined. It has nothing to do with the graph of a function."
 - term: "greatest common divisor"
   also: ["gcd", "greatest common divisors"]
   home: /math/discrete-mathematics/divisibility-and-euclid/
@@ -1414,6 +1435,9 @@
   also: ["irrational number", "irrational numbers"]
   home: /math/reading-and-reasoning/sets-and-intervals/
   definition: "A number that is not a fraction of two whole numbers, such as √2 or π."
+- term: "isomorphic"
+  home: /math/discrete-mathematics/graphs/
+  definition: "Two graphs are isomorphic if the points of one can be renamed so that exactly the same pairs are joined as in the other one. Equal counts of points, lines or degrees do not prove it."
 - term: "Jacobian determinant"
   also: ["Jacobian determinants"]
   home: /math/multivariable-calculus/changing-variables/
@@ -1800,6 +1824,10 @@
   auto: false
   home: /math/algebra-refresher/fractions-ratios-percentages/
   definition: "The one number that carries out a change in percent. For 20% off it is 0.8."
+- term: "multiset"
+  also: ["multisets"]
+  home: /math/discrete-mathematics/graphs/
+  definition: "A bag of things in which the order does not matter, but it matters how often something is in it."
 - term: "mutual information"
   home: /math/probability-and-statistics/information-entropy-cross-entropy-and-divergence/
   definition: "How many bits of the open question about one quantity are answered, on the average, by knowing another one. It is 0 exactly when the two are independent."
@@ -2618,6 +2646,10 @@
   auto: false
   home: /math/linear-algebra/vectors-in-any-number-of-dimensions/
   definition: "Everything that can be made from a set of vectors with all possible amounts. It is a line, a plane or a larger flat space, and it always contains 0."
+- term: "spanning tree"
+  also: ["spanning trees"]
+  home: /math/discrete-mathematics/graphs/
+  definition: "A tree made of lines of a graph that touches all of its points. The cheapest one is found by taking the shortest line again and again, and leaving out those that close a ring."
 - term: "spectral line"
   also: ["spectral lines"]
   home: /math/fourier-analysis/the-fourier-transform/
@@ -2864,6 +2896,11 @@
   also: ["trapezoid rule", "trapezoidal rule"]
   home: /math/integral-calculus/adding-up-change/
   definition: "The mean of the left sum and the right sum. Each piece counts with the mean of the two readings at its ends."
+- term: "tree (kind of graph)"
+  also: ["tree"]
+  auto: false
+  home: /math/discrete-mathematics/graphs/
+  definition: "A graph that hangs together and has no ring. With n points it has n − 1 lines, and between any two points there is exactly one way."
 - term: "triangle inequality"
   home: /math/complex-numbers/the-complex-plane/
   definition: "A detour is never shorter than the straight way: |z + w| is at most |z| + |w|."

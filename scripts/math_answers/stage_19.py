@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import itertools
 import math
 import random
+from fractions import Fraction
 
 from . import close, page, rounds_to
 from .stage_12 import _all
@@ -546,3 +548,160 @@ def _(a):
     wish = {0: (1, 2, 3), 1: (2, 0, 3), 2: (0, 1, 3)}
     split = [((0, 3), (1, 2)), ((1, 3), (0, 2)), ((2, 3), (0, 1))]
     a("paper, no stable rooms", all(any(wish[x].index(y) < wish[x].index(r[1 - r.index(x)]) and wish[y].index(x) < wish[y].index(q[1 - q.index(y)]) for r in s2 for q in s2 if r != q for x in r if x != 3 for y in q if y != 3) for s2 in split), says="The three stand in a ring")
+
+
+# ----- 19.7 graphs -----
+def _lumps(points, lines):
+    """The number of pieces into which the points fall."""
+    boss = {p: p for p in points}
+
+    def top(p):
+        while boss[p] != p:
+            p = boss[p]
+        return p
+
+    for x, y in lines:
+        boss[top(x)] = top(y)
+    return len({top(p) for p in points})
+
+
+def _ends(lines):
+    """The degree of every point that has a line."""
+    out = {}
+    for x, y in lines:
+        out[x] = out.get(x, 0) + 1
+        out[y] = out.get(y, 0) + 1
+    return out
+
+
+def _far(points, lines):
+    """All shortest ways; lines maps a pair of points to its length."""
+    d = {(p, q): 0 if p == q else min(lines.get((p, q), math.inf), lines.get((q, p), math.inf)) for p in points for q in points}
+    for k in points:
+        for p in points:
+            for q in points:
+                d[p, q] = min(d[p, q], d[p, k] + d[k, q])
+    return d
+
+
+def _tour(names, lines):
+    """Does this row of points use each of the lines exactly once?"""
+    return sorted(tuple(sorted(s)) for s in itertools.pairwise(names)) == sorted(tuple(sorted(s)) for s in lines)
+
+
+def _colours(lines, rounds):
+    """The bag of colours of Weisfeiler and Lehman after some rounds."""
+    near = {}
+    for x, y in lines:
+        near.setdefault(x, []).append(y)
+        near.setdefault(y, []).append(x)
+    colour = dict.fromkeys(near, "o")
+    for _ in range(rounds):
+        colour = {p: "(" + colour[p] + "".join(sorted(colour[q] for q in near[p])) + ")" for p in near}
+    return sorted(colour.values())
+
+
+def _leaves_code(lines):
+    """Take away the smallest leaf again and again and write down its neighbour."""
+    lines, code = [set(s) for s in lines], []
+    while len(lines) > 1:
+        ends = [p for s in lines for p in s]
+        leaf = min(p for p in ends if ends.count(p) == 1)
+        s = next(s for s in lines if leaf in s)
+        code += s - {leaf}
+        lines.remove(s)
+    return code
+
+
+@page(S + "graphs/")
+def _(a):
+    metres = {"AB": 400, "BC": 350, "AD": 300, "BE": 250, "CF": 350, "DE": 350, "EF": 400, "DG": 250, "EH": 300, "FH": 200, "GH": 350}
+    town, ends = "ABCDEFGH", _ends(metres)
+    a("village", sum(metres.values()) == 3500 and [ends[c] for c in town] == [2, 3, 2, 3, 4, 3, 2, 3] and sum(ends.values()) == 22, says="2 + 3 + 2 + 3 + 4 + 3 + 2 + 3 = 22")
+    d = _far(town, {tuple(s): m for s, m in metres.items()})
+    ways = [d["B", "D"] + d["F", "H"], d["B", "F"] + d["D", "H"], d["B", "H"] + d["D", "F"]]
+    a("pairings", ways == [800, 1250, 1300] and 3500 + 1250 == 4750 and (d["B", "D"], d["F", "H"], d["B", "F"], d["D", "H"], d["B", "H"], d["D", "F"]) == (600, 200, 650, 600, 550, 750), says="The best is 800 metres, so 4,300 in all.")
+    a("route", _tour("EBADEFCBEHFHGDE", [*metres, "DE", "BE", "FH"]) and all(sum(_ends([*metres, *twice])[c] % 2 for c in town) == 0 for twice in (["DE", "BE", "FH"], ["BE", "EF", "DG", "GH"])), says="E B A D E F C B E H F H G D E")
+    a("pairings of twenty", math.prod(range(1, 20, 2)) == 654729075, says="With twenty there are 654,729,075.")
+    trees = [t for t in itertools.combinations(metres, 7) if _lumps(town, t) == 1]
+    a("seven streets", trees and _lumps(town, metres) == 1 and not any(_lumps(town, t) == 1 for t in itertools.combinations(metres, 6)) and ("BC", "AD", "BE", "DE", "DG", "EH", "FH") in trees, says="here 11 − 7 = 4")
+    left, right = ["ab", "ac", "ad", "de", "ef"], ["ab", "ac", "cd", "ae", "ef"]
+    a("two trees", all(sorted(_ends(t).values()) == [1, 1, 1, 2, 2, 3] and _lumps("abcdef", t) == 1 for t in (left, right)) and _colours(left, 1) == _colours(right, 1) and _colours(left, 2) != _colours(right, 2), says="Told apart after round 2.")
+
+    panes = [((x, y), (x + 1, y)) for x in range(3) for y in range(4)] + [((x, y), (x, y + 1)) for x in range(4) for y in range(3)]
+    odd = [p for p, k in _ends(panes).items() if k % 2]
+    a("window", len(panes) == 24 and len(odd) == 8 and [(24 + 4 - k) * 3 + 8 * k for k in (4, 3, 2, 1)] == [104, 99, 94, 89] and 28 * 3 + 8 == 92 and 15 * 300 / 3600 == 1.25, says="One thread, three lines twice, 89 seconds.")
+    pipes = {"WA": 30, "WB": 45, "AB": 25, "AC": 60, "BD": 50, "CD": 35, "CE": 40, "DE": 55, "DF": 70, "EG": 65, "FG": 20, "FH": 38, "GH": 48}
+    taps, net = "WABCDEFGH", []
+    for s in sorted(pipes, key=pipes.get):
+        if _lumps(taps, [*net, s]) < _lumps(taps, net):
+            net.append(s)
+    cost = min(sum(pipes[s] for s in t) for t in itertools.combinations(pipes, 8) if _lumps(taps, t) == 1)
+    safe = [(sum(pipes[s] for s in t), len(t)) for k in (8, 9, 10) for t in itertools.combinations(pipes, k) if all(_lumps(taps, [s for s in t if s != x]) == 1 for x in t)]
+    a("pipes", net == "FG AB WA CD FH CE BD EG".split() and sum(pipes[s] for s in net) == cost == 303 and min(safe) == (446, 9) and min(k for _, k in safe) == 9, says="(b) FG, AB, WA, CD, FH, CE, BD, EG, 303 metres.")
+    round12 = [(k, (k + 1) % 12) for k in range(12)] + [(k, k + 6) for k in range(6)]
+    five = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 0), (1, 3), (2, 4)]
+    seven = [(5 + p, 5 + q) for p, q in [(k, (k + 1) % 7) for k in range(7)] + [(1, 4), (2, 6), (3, 5)]]
+    bad = [*five, *seven, (0, 5)]
+    a("radio", set(_ends(bad).values()) == set(_ends(round12).values()) == {3} and len(bad) == len(round12) == 18 and _lumps(range(12), bad[:-1]) == 2 and all(_lumps(range(12), [s for s in round12 if s not in out]) == 1 for out in itertools.combinations(round12, 2)), says="Now let any two connections fail.")
+    a("nearest first", 9 + 29 == 38 and 10 + 10 == 20, says="29 apart: 38 kilometres. The other way it is 10 + 10 = 20.")
+
+    one = [(1, 2), (1, 3), (2, 3), (3, 4), (5, 6), (6, 7), (6, 8)]
+    a(1, [_ends(one)[k] for k in range(1, 9)] == [2, 2, 3, 1, 1, 3, 1, 1] and _lumps(range(1, 9), one) == 2 and len(one) - 8 + 2 == 1, says="(a) 2, 2, 3, 1, 1, 3, 1, 1, sum 14. (b) 2. (c) 1. (d) 4, 5, 7, 8. (e) Either one lump fewer or one ring more.")
+    old = ["KN", "KN", "KS", "KS", "KL", "LN", "LS"]
+    a(2, _ends(old) == {"K": 5, "N": 3, "S": 3, "L": 3} and _tour("KNLSKL", ["KN", "KS", "KL", "LN", "LS"]) and all(sum(k % 2 for k in _ends([*old, x + y]).values()) == 2 for x, y in itertools.combinations("KNSL", 2)), says="(a) No, four odd points. (b) Between any two of the four. (c) 2. (d) Yes, from one island to the other.")
+    all10 = list(itertools.combinations(range(5), 2))
+    lists = {tuple(sorted((sum(p in s for s in g) for p in range(5)), reverse=True)) for k in range(11) for g in itertools.combinations(all10, k)}
+    a(3, [t in lists for t in ((3, 3, 2, 2, 1), (4, 1, 1, 1, 1), (4, 4, 2, 1, 1), (3, 3, 2, 2, 2), (5, 3, 2, 1, 1))] == [False, True, False, True, False], says="(a) No, odd sum. (b) Yes, a star. (c) No. (d) Yes, a ring with one line across. (e) No.")
+    a(4, 20 - 1 == 19 and 20 - 3 == 17 and 23 - 19 == 4 and 3 * 14 + 16 == 2 * (14 + 15) and 14 + 15 == 29, says="(a) 19. (b) 17. (c) 4. (d) 14 inner points, 29 lines.")
+    a(5, 7 * 3 % 2 == 1 and set(_ends([(0, 1), (1, 2), (2, 0), (3, 4), (4, 5), (5, 3)]).values()) == {2} and list(_ends([(0, 1), (1, 2)]).values()) == [1, 2, 1], says="(a) F (b) F (c) T (d) T (e) F (f) T.")
+
+    def more(c, h, n=0, o=0):
+        twice = 4 * c + h + 3 * n + 2 * o
+        return twice / 2 - (c + h + n + o - 1)
+
+    a(6, all(more(n, 2 * n + 2) == 0 for n in range(1, 20)) and more(6, 6) == 4 and more(8, 10, 4, 2) == 6 and (4 * 7 + 13) % 2 == 1 and more(6, 12) == 1, says="(a) 2n + 2. (b) 4. (c) 6. (d) The sum of the degrees is odd. (e) Each has one ring or one double bond.")
+
+    def chain(n):
+        """The longest chain of dominoes with n different numbers."""
+        pairs = list(itertools.combinations(range(n), 2))
+        for k in range(len(pairs)):
+            for out in itertools.combinations(pairs, k):
+                rest = [s for s in pairs if s not in out]
+                if sum(v % 2 for v in _ends(rest).values()) <= 2 and _lumps(_ends(rest), rest) == 1:
+                    return len(rest) + n
+        return n
+
+    a(7, chain(7) == 28 and chain(6) == 19 and chain(10) == 51 and 10 * 11 // 2 == 55, says="(a) Everybody joined to everybody, all degrees 6. (b) 2 and 5. (c) 19. (d) 51.")
+    row = "0001011100"
+    a(8, len({row[k : k + 3] for k in range(8)}) == 8 and 40000 / 2 / 3600 > 5.5 and rounds_to(10003 / 2 / 60, "83") and 60 + 23 == 83, says="(a) 20,000 seconds, more than 5½ hours. (b) An arrow is a code; ten in, ten out. (c) 10,003 presses, about 1 h 23 min, and not fewer. (d) For example 0001011100. (e) A pause after wrong attempts.")
+    fights = "AF AH FC HC CE EB EG BI GI ID".split()
+    fine = [t for k in range(10) for t in itertools.combinations("ABCDEFGHI", k) if "A" in t and all((s[0] in t) != (s[1] in t) for s in fights)]
+    a(9, fine == [tuple("ABCDG")] and not any((s[0] in fine[0]) != (s[1] in fine[0]) for s in ["AD"]) and all(s in [*fights, "DA"] or s[::-1] in [*fights, "DA"] for s in ("AF", "FC", "CE", "EB", "BI", "ID", "DA")), says="(a) A, B, C, D, G and E, F, H, I. (b) A ring of seven. (c) If there is no odd ring. (d) No, there is no longer one forced step after the other.")
+    a(10, (5 * 12 + 6 * 20) / 3 == 60 and (5 * 12 + 6 * 20) / 2 == 90 and 60 - 90 + 32 == 2 and close(90 * 4.5, 405) and all(5 * p + 6 * h != 0 and (5 * p + 6 * h) / 3 - (5 * p + 6 * h) / 2 + p + h == 2 for p, h in ((12, 0), (12, 2), (12, 20))), says="(a) Each cuts one piece into two. (b) p = 12. (c) 60 corners, 90 seams, 4.05 m. (d) Yes, if some seams are sewn twice.")
+    ten = [(k, (k + 1) % 5) for k in range(5)] + [(k, k + 5) for k in range(5)] + [(5 + k, 5 + (k + 2) % 5) for k in range(5)]
+    apart = _far(range(10), dict.fromkeys(ten, 1))
+    a(11, 1 + 4 + 12 + 36 == 53 and max(apart.values()) == 2 and set(_ends(ten).values()) == {3} and 2 * 3**5 - 1 == 485 and 2 * 3**6 - 1 == 1457 and 25 // 2 + 40 // 2 == 32 and rounds_to((1 + 150 * sum(149**k for k in range(4))) / 1e6, "500") and 1 + 150 * sum(149**k for k in range(5)) > 8e9, says="(a) 53. (b) 10. (c) At least 6; carpet 32; ring 500. (d) At least 5; it is only a bound from below.")
+    every = [t for t in itertools.combinations(itertools.combinations(range(1, 6), 2), 4) if _lumps(range(1, 6), t) == 1]
+    a(12, _leaves_code([(1, 3), (2, 3), (3, 4), (4, 5)]) == [3, 3, 4] and _leaves_code([(2, 4), (3, 1), (4, 1), (1, 5)]) == [4, 1, 1] and len(every) == len({tuple(_leaves_code(t)) for t in every}) == 125 and 4**2 == 16 and 8**6 == 262144 and [n ** (n - 1) / math.factorial(n) for n in (1, 2, 3)] == [1, 1, 1.5] and close(64 / 24, 8 / 3), says="(a) 3, 3, 4. (b) Degree minus 1; 2–4, 1–3, 1–4, 1–5. (c) 16 and 262,144. (d) $$n^{n-1}/n!$$, the same numbers.")
+    beat = {"A": "BC", "B": "CD", "C": "DE", "D": "EA", "E": "AB"}
+    a(13, all(y in beat[x] for line in ("DEABC", "CDEAB", "EABC", "EAC", "AC") for x, y in itertools.pairwise(line)) and sum(math.ceil(math.log2(k + 1)) for k in range(1, 8)) == 17, says='(a) D E A B C. (b) Somewhere it changes from "lost" to "beaten". (c) No. (d) 17.')
+
+    bags = ([1, 3], [1, 3, 3], [1, 1, 3, 3])
+    a("paper, three ways", [sum(b) for b in bags] == [4, 7, 8] and close(7 / 3, sum(bags[1]) / 3) and sum(bags[0]) / 2 == sum(bags[2]) / 4 == 2 and {max(b) for b in bags} == {3}, says="Only the sum has three different values.")
+    ring, twos = ["ab", "bc", "cd", "de", "ef", "fa"], ["ab", "bc", "ca", "de", "ef", "fd"]
+    six = ["ab", "bc", "cd", "de", "ef", "fa", "eg", "gh", "hi", "ij", "jf"]
+    fives = ["ab", "bc", "cd", "de", "ea", "fg", "gh", "hi", "ij", "jf", "af"]
+    a("paper, never", all(_colours(ring, k) == _colours(twos, k) and _colours(six, k) == _colours(fives, k) for k in range(1, 12)) and len(six) == len(fives) == 11 and _lumps("abcdef", twos) == 2, says="(b) It never tells them apart.")
+    a("paper, digits", close(2 * 0.1 + 0.01 + 3 * 0.001, 0.213) and close(3 * 0.1 + 5 * 0.001, 0.305) and close(10 * 0.001, 0.01), says="0.1 + 0.1 + 0.01 + 0.003 = 0.213")
+
+    def mean(bag, power):
+        return sum(Fraction(1, 5 ** (power * (1 + "abc".index(x)))) for x in bag) / len(bag)
+
+    a("paper, the square", mean("acc", 1) == mean("abbc", 1) == Fraction(9, 125) and mean("acc", 2) == Fraction(209, 15625) and mean("abbc", 2) == Fraction(169, 15625) and Fraction(1, 16) > Fraction(1, 24), says="The means are 209/15,625 and 169/15,625, different.")
+
+    def bend(x):
+        return max(0.0, x)
+
+    a("paper, bend", all(close(sum(bend(w * x) for x in (1, 1, 1, 1, 1)), sum(bend(w * x) for x in (2, 3))) for w in (-3, -0.5, 0, 0.7, 4)) and sum(bend(x - 1) for x in (1, 1, 1, 1, 1)) == 0 and sum(bend(x - 1) for x in (2, 3)) == 3, says="(e) 5w or 0 for both; with a shift 0 and 3.")
+    a("paper, folds", 18 < 188 / 10 < 19 and 100 / 19 > 5 and round((90.0 - 89.4) / 100 * 188) == 1, says="There a single graph is worth more than five percentage points.")

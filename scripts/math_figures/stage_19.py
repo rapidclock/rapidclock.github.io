@@ -1435,3 +1435,324 @@ def _():
         f.poly(pts, colour[k], None, 1.7)
         f.dot(x1, y, colour[k], 3)
     return f
+
+
+# -- 19.7 graphs ----------------------------------------------------------------
+_VILLAGE = {"A": (34, 44), "B": (166, 30), "C": (308, 52), "D": (28, 148), "E": (168, 132), "F": (312, 158), "G": (92, 252), "H": (238, 256)}
+_STREETS = {"AB": 400, "BC": 350, "AD": 300, "BE": 250, "CF": 350, "DE": 350, "EF": 400, "DG": 250, "EH": 300, "FH": 200, "GH": 350}
+
+
+def _net(f, at, lines, colour="path", width=2.4, r=11, odd=(), size=13, names=True, ink="ink"):
+    """Lines between named places, then the places themselves. Odd ones are marked."""
+    for s in lines:
+        (x0, y0), (x1, y1) = at[s[0]], at[s[1]]
+        f.line(x0, y0, x1, y1, colour, width)
+    for p, (x, y) in at.items():
+        f.hollow(x, y, "warn" if p in odd else "muted", r)
+        if names:
+            f.text(x, y + 0.5, p, ink, size, bold=True)
+
+
+def _shift(at, dx, dy, s=1.0):
+    return {p: (dx + s * x, dy + s * y) for p, (x, y) in at.items()}
+
+
+def _twice(f, at, street, colour="warn", gap=4, width=2.4, r=11):
+    """A second line beside a street."""
+    (x0, y0), (x1, y1) = at[street[0]], at[street[1]]
+    d = math.hypot(x1 - x0, y1 - y0)
+    u, v = (x1 - x0) / d, (y1 - y0) / d
+    f.line(x0 + r * u - gap * v, y0 + r * v + gap * u, x1 - r * u - gap * v, y1 - r * v + gap * u, colour, width)
+
+
+@figure("gr-village")
+def _():
+    f = Fig(342, 286, "A map with eight crossings A to H and eleven streets with their lengths. A plough stands at crossing E in the middle.")
+    _net(f, _VILLAGE, _STREETS, "path", 3)
+    side = {"AB": (0, -13), "BC": (0, -13), "AD": (20, 0), "BE": (20, 0), "CF": (-20, 0), "DE": (0, -12), "EF": (4, -12), "DG": (-20, 8), "EH": (-20, 6), "FH": (20, 8), "GH": (0, 13)}
+    for s, metres in _STREETS.items():
+        (x0, y0), (x1, y1) = _VILLAGE[s[0]], _VILLAGE[s[1]]
+        dx, dy = side[s]
+        f.text((x0 + x1) / 2 + dx, (y0 + y1) / 2 + dy, str(metres), "muted", 12)
+    x, y = _VILLAGE["E"]
+    f.circle(x, y, 15, "active", None, 2)
+    f.text(x + 22, y - 17, "shed", "active", 12, "start", True)
+    return f
+
+
+@figure("gr-inout")
+def _():
+    f = Fig(342, 168, "Crossing B with three streets, drawn twice. On the left the plough comes in by one street and goes out by the second. On the right it comes in by the third street and there is no free street left.")
+    for cx, title in ((85, "first visit"), (257, "second visit")):
+        f.text(cx, 14, title, "ink", 13, bold=True)
+        f.line(cx, 70, cx - 66, 48, "muted", 1.4)
+        f.line(cx, 70, cx + 66, 48, "muted", 1.4)
+        f.line(cx, 70, cx, 144, "muted", 1.4)
+    f.line(22, 42, 72, 58, "path", 3, arrow=True)
+    f.line(98, 58, 148, 42, "path", 3, arrow=True)
+    f.line(251, 144, 251, 86, "warn", 3, arrow=True)
+    f.text(266, 118, "in, but", "warn", 13, "start")
+    f.text(266, 134, "not out", "warn", 13, "start")
+    f.text(36, 66, "in", "path", 13)
+    f.text(134, 66, "out", "path", 13)
+    f.text(95, 118, "still free", "muted", 13, "start")
+    for cx in (85, 257):
+        f.hollow(cx, 70, "ink", 11)
+        f.text(cx, 70.5, "B", "ink", 13, bold=True)
+    f.text(206, 40, "used", "muted", 12)
+    f.text(308, 40, "used", "muted", 12)
+    return f
+
+
+@figure("gr-rings")
+def _():
+    f = Fig(342, 156, "Two pictures of the same net with even degrees. On the left a first ring of four lines is driven and a second ring of three lines is left. On the right the second ring hangs at one crossing of the first one.")
+    at = {"1": (20, 60), "2": (76, 34), "3": (76, 104), "4": (20, 124), "5": (142, 60), "6": (132, 128)}
+    first, second = ["12", "23", "34", "41"], ["35", "56", "63"]
+    for dx, title in ((0, "stuck at the start"), (180, "ring hooked in")):
+        p = _shift(at, dx, 10)
+        f.text(76 + dx, 14, title, "ink", 13, bold=True)
+        for s in second:
+            a, b = p[s[0]], p[s[1]]
+            if dx:
+                _hop(f, a, b, "done", 9, 2.6)
+            else:
+                f.line(*a, *b, "muted", 1.8, dash=True)
+        for s in first:
+            _hop(f, p[s[0]], p[s[1]], "path", 9, 2.6)
+        for k, (x, y) in p.items():
+            f.hollow(x, y, "active" if k == "1" or (dx and k == "3") else "muted", 7)
+    return f
+
+
+@figure("gr-pairs")
+def _():
+    f = Fig(342, 134, "Three small copies of the village map. In each the doubled streets are drawn thick: D to E to B and F to H; B to E to F and D to G to H; B to E to H and D to E to F.")
+    ways = (("DE", "BE", "FH"), ("BE", "EF", "DG", "GH"), ("BE", "EH", "DE", "EF"))
+    for k, (way, metres, colour) in enumerate(zip(ways, ("800", "1,250", "1,300"), ("done", "compare", "compare"))):
+        p = _shift(_VILLAGE, 6 + 116 * k, 8, 0.29)
+        for s in _STREETS:
+            f.line(*p[s[0]], *p[s[1]], "muted", 1.4)
+        for s in way:
+            f.line(*p[s[0]], *p[s[1]], colour, 4.5)
+        for c, (x, y) in p.items():
+            if c in "BDFH":
+                f.hollow(x, y, "warn", 4.6)
+            else:
+                f.dot(x, y, "muted", 2.6)
+        f.text(54 + 116 * k, 108, metres + " m", colour, 14, bold=True)
+    f.text(171, 128, "driven twice", "muted", 12)
+    return f
+
+
+@figure("gr-tree")
+def _():
+    f = Fig(342, 274, "The village map again. Seven streets are thick and join all eight crossings without a ring. Four streets are thin and dashed: A to B, C to F, E to F and G to H.")
+    p = _shift(_VILLAGE, 0, -8)
+    tree = ["AD", "DG", "DE", "BE", "BC", "EH", "FH"]
+    for s in _STREETS:
+        if s in tree:
+            f.line(*p[s[0]], *p[s[1]], "done", 5)
+        else:
+            f.line(*p[s[0]], *p[s[1]], "muted", 1.4, dash=True)
+    for c, (x, y) in p.items():
+        f.hollow(x, y, "ink", 11)
+        f.text(x, y + 0.5, c, "ink", 13, bold=True)
+    return f
+
+
+@figure("gr-twins")
+def _():
+    f = Fig(342, 176, "Two trees with six points each. On the left a point with three lines has two dead ends and one arm of three lines. On the right a point with three lines has one dead end and two arms of two lines.")
+    left = {"a": (62, 60), "b": (22, 26), "c": (22, 94), "d": (102, 60), "e": (142, 60), "f": (142, 104)}
+    right = {"a": (250, 60), "b": (208, 60), "c": (286, 28), "d": (326, 28), "e": (286, 96), "f": (326, 96)}
+    _net(f, left, ["ab", "ac", "ad", "de", "ef"], "path", 2.4, 9, names=False)
+    _net(f, right, ["ab", "ac", "cd", "ae", "ef"], "compare", 2.4, 9, names=False)
+    for at, lines in ((left, "ab ac ad de ef"), (right, "ab ac cd ae ef")):
+        for p, (x, y) in at.items():
+            f.text(x, y + 0.5, str(lines.replace(" ", "").count(p)), "ink", 12, bold=True)
+    f.text(82, 140, "neighbours of the 3:", "muted", 12)
+    f.text(82, 158, "1, 1, 2", "path", 14, bold=True)
+    f.text(266, 140, "neighbours of the 3:", "muted", 12)
+    f.text(266, 158, "1, 2, 2", "compare", 14, bold=True)
+    return f
+
+
+@figure("gr-window")
+def _():
+    f = Fig(342, 214, "A square window with three by three panes. The eight crossings on the sides between the corners are marked, because three lines meet there.")
+    x0, y0, s = 82, 18, 59
+    for k in range(4):
+        f.line(x0, y0 + s * k, x0 + 3 * s, y0 + s * k, "path", 3)
+        f.line(x0 + s * k, y0, x0 + s * k, y0 + 3 * s, "path", 3)
+    for i in range(4):
+        for j in range(4):
+            x, y = x0 + s * i, y0 + s * j
+            if (i in (0, 3)) != (j in (0, 3)):
+                f.hollow(x, y, "warn", 7)
+            else:
+                f.dot(x, y, "ink", 4)
+    return f
+
+
+_CAMP = {"W": (30, 60), "A": (96, 28), "B": (88, 118), "C": (188, 40), "D": (178, 122), "E": (262, 62), "F": (240, 196), "G": (312, 146), "H": (308, 232)}
+_PIPES = {"WA": 30, "WB": 45, "AB": 25, "AC": 60, "BD": 50, "CD": 35, "CE": 40, "DE": 55, "DF": 70, "EG": 65, "FG": 20, "FH": 38, "GH": 48}
+_PIPE_SIDE = {"WA": (-6, -12), "WB": (-14, 10), "AB": (15, 2), "AC": (0, -12), "BD": (0, 13), "CD": (-15, 0), "CE": (4, -12), "DE": (6, 12), "DF": (-15, 6), "EG": (17, -4), "FG": (-12, -9), "FH": (-8, 13), "GH": (15, 2)}
+
+
+@figure("gr-camp")
+def _():
+    f = Fig(342, 256, "A well W and eight taps A to H, joined by thirteen pipes with their lengths in metres.")
+    _net(f, _CAMP, _PIPES, "path", 2.6)
+    for s, metres in _PIPES.items():
+        (x0, y0), (x1, y1) = _CAMP[s[0]], _CAMP[s[1]]
+        dx, dy = _PIPE_SIDE[s]
+        f.text((x0 + x1) / 2 + dx, (y0 + y1) / 2 + dy, str(metres), "muted", 12)
+    f.circle(30, 60, 15, "active", None, 2)
+    f.text(30, 86, "well", "active", 12, bold=True)
+    return f
+
+
+@figure("gr-camp-tree")
+def _():
+    f = Fig(290, 218, "The same net. Eight pipes are thick: F to G, A to B, W to A, C to D, F to H, C to E, B to D and E to G. The other five are thin.")
+    p = _shift(_CAMP, 0, -6, 0.86)
+    for s in _PIPES:
+        if s in "FG AB WA CD FH CE BD EG".split():
+            f.line(*p[s[0]], *p[s[1]], "done", 4.6)
+        else:
+            f.line(*p[s[0]], *p[s[1]], "muted", 1.3, dash=True)
+    for c, (x, y) in p.items():
+        f.hollow(x, y, "ink", 10)
+        f.text(x, y + 0.5, c, "ink", 12, bold=True)
+    return f
+
+
+@figure("gr-fire")
+def _():
+    f = Fig(342, 176, "Twelve stations. Five on the left are joined among themselves by seven lines, seven on the right by ten lines. A single thick line leads from the left group to the right one.")
+    left = {k: _dial(f, 72, 88, 52, 5, k + 1.25) for k in range(5)}
+    right = {k: _dial(f, 254, 88, 64, 7, k - 1.75) for k in range(7)}
+    # five: ring and two chords, the point 0 on the right side keeps one free
+    for a, b in ((0, 1), (1, 2), (2, 3), (3, 4), (4, 0), (1, 3), (2, 4)):
+        f.line(*left[a], *left[b], "path", 1.8)
+    # seven: ring and three chords, the point 0 on the left side keeps one free
+    for a, b in [(k, (k + 1) % 7) for k in range(7)] + [(1, 4), (2, 6), (3, 5)]:
+        f.line(*right[a], *right[b], "path", 1.8)
+    f.line(*left[0], *right[0], "warn", 4.5)
+    for x, y in [*left.values(), *right.values()]:
+        f.hollow(x, y, "ink", 6)
+    f.text(157, 66, "only one", "warn", 12)
+    f.text(72, 168, "five", "muted", 13)
+    f.text(254, 168, "seven", "muted", 13)
+    return f
+
+
+@figure("gr-fire-ring")
+def _():
+    f = Fig(342, 206, "Twelve stations on a ring. Each is joined to its two neighbours and to the station opposite.")
+    at = [_dial(f, 171, 102, 84, 12, k) for k in range(12)]
+    for k in range(6):
+        f.line(*at[k], *at[k + 6], "done", 1.8)
+    for k in range(12):
+        f.line(*at[k], *at[(k + 1) % 12], "path", 2.4)
+    for x, y in at:
+        f.hollow(x, y, "ink", 6.5)
+    return f
+
+
+@figure("gr-bridges")
+def _():
+    f = Fig(342, 190, "Four pieces of land: the northern bank above, the southern bank below, the island Kneiphof on the left and a second island on the right. Two bridges lead from the Kneiphof to each bank, one to the second island, and one from there to each bank.")
+    f.rect(6, 8, 330, 34, "muted", "muted", 1.2, r=6)
+    f.rect(6, 148, 330, 34, "muted", "muted", 1.2, r=6)
+    f.rect(48, 74, 112, 42, "muted", "muted", 1.2, r=16)
+    f.rect(218, 74, 112, 42, "muted", "muted", 1.2, r=16)
+    for x in (78, 128, 274):
+        f.line(x, 38, x, 78, "path", 6)
+        f.line(x, 112, x, 152, "path", 6)
+    f.line(156, 95, 222, 95, "path", 6)
+    f.text(200, 25, "northern bank", "ink", 13)
+    f.text(200, 166, "southern bank", "ink", 13)
+    f.text(104, 95, "Kneiphof", "ink", 13)
+    f.text(274, 95, "2nd island", "ink", 13)
+    return f
+
+
+@figure("gr-lock")
+def _():
+    f = Fig(290, 206, "Four points 00, 01, 10 and 11 with eight arrows. 00 and 11 each have an arrow to themselves.")
+    at = {"00": (62, 100), "01": (145, 40), "10": (145, 160), "11": (228, 100)}
+
+    def arrow(a, b, shift=0.0):
+        (x0, y0), (x1, y1) = at[a], at[b]
+        d = math.hypot(x1 - x0, y1 - y0)
+        u, v = (x1 - x0) / d, (y1 - y0) / d
+        f.line(x0 + 18 * u - shift * v, y0 + 18 * v + shift * u, x1 - 18 * u - shift * v, y1 - 18 * v + shift * u, "path", 2, arrow=True)
+
+    for a, b, shift in (("00", "01", 0), ("01", "11", 0), ("11", "10", 0), ("10", "00", 0), ("01", "10", 7), ("10", "01", 7)):
+        arrow(a, b, shift)
+    for x, turn in ((62, -1), (228, 1)):
+        f.arc(x + turn * 24, 100, 15, 30 if turn < 0 else -150, 330 if turn < 0 else 150, "path", 2)
+    for p, (x, y) in at.items():
+        f.hollow(x, y, "ink", 16)
+        f.text(x, y + 0.5, p, "ink", 13, bold=True)
+    for x, y, word in ((92, 60, "001"), (198, 60, "011"), (198, 142, "110"), (92, 142, "100"), (120, 100, "010"), (171, 100, "101"), (20, 72, "000"), (270, 72, "111")):
+        f.text(x, y, word, "active", 12)
+    return f
+
+
+@figure("gr-ten")
+def _():
+    f = Fig(290, 214, "Ten points. Five form an outer ring, five an inner star, and each outer point is joined to one inner point.")
+    out = [_dial(f, 145, 110, 94, 5, k) for k in range(5)]
+    into = [_dial(f, 145, 110, 48, 5, k) for k in range(5)]
+    for k in range(5):
+        f.line(*out[k], *out[(k + 1) % 5], "path", 2.2)
+        f.line(*out[k], *into[k], "muted", 2)
+        f.line(*into[k], *into[(k + 2) % 5], "done", 2.2)
+    for x, y in out + into:
+        f.hollow(x, y, "ink", 7)
+    return f
+
+
+@figure("gr-six")
+def _():
+    f = Fig(342, 150, "On the left six points form one ring. On the right six points form two separate triangles.")
+    ring = [_dial(f, 86, 72, 54, 6, k) for k in range(6)]
+    for k in range(6):
+        f.line(*ring[k], *ring[(k + 1) % 6], "path", 2.4)
+    dots = ring[:]
+    for cx in (208, 302):
+        three = [_dial(f, cx, 80, 34, 3, k) for k in range(3)]
+        for k in range(3):
+            f.line(*three[k], *three[(k + 1) % 3], "compare", 2.4)
+        dots += three
+    for x, y in dots:
+        f.hollow(x, y, "ink", 7)
+    f.text(86, 142, "one ring of six", "muted", 13)
+    f.text(255, 142, "two rings of three", "muted", 13)
+    return f
+
+
+@figure("gr-molecules")
+def _():
+    f = Fig(342, 140, "On the left two rings of six points share one side. On the right two rings of five points are joined by one line.")
+    s = 32
+    dots = []
+    for cx in (52, 52 + s * math.sqrt(3)):
+        ring = [_dial(f, cx, 58, s, 6, k) for k in range(6)]
+        for k in range(6):
+            f.line(*ring[k], *ring[(k + 1) % 6], "path", 2.2)
+        dots += ring
+    for cx, turn in ((222, 1.25), (304, 3.75)):
+        ring = [_dial(f, cx, 58, 27, 5, k + turn) for k in range(5)]
+        for k in range(5):
+            f.line(*ring[k], *ring[(k + 1) % 5], "compare", 2.2)
+        dots += ring
+    f.line(249, 58, 277, 58, "compare", 2.2)
+    for x, y in dots:
+        f.hollow(x, y, "ink", 5)
+    f.text(80, 122, "two rings of six", "muted", 13)
+    f.text(263, 122, "two rings of five", "muted", 13)
+    return f

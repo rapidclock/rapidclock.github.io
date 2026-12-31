@@ -9,7 +9,7 @@ prereqs:
   - /math/integral-calculus/sums-and-integrals/
   - /math/discrete-mathematics/divide-and-conquer-recurrences/
 next:
-  - /math/discrete-mathematics/
+  - /math/discrete-mathematics/graphs/
 ---
 
 ## The problem

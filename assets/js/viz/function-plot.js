@@ -3052,6 +3052,104 @@ function ticks(p) {
 }
 /* end of ticks */
 
+/* A walk over the lines of a small map, one line at a time: careless, or with rings hooked in. */
+const PLOUGH_VILLAGE = { A: [120, 70], B: [290, 48], C: [470, 78], D: [110, 200], E: [292, 182], F: [476, 214], G: [190, 330], H: [380, 336] };
+const PLOUGH_MAPS = {
+  village: { at: PLOUGH_VILLAGE, lines: "AB BC AD BE CF DE EF DG EH FH GH", name: "the village" },
+  doubled: { at: PLOUGH_VILLAGE, lines: "AB BC AD BE CF DE EF DG EH FH GH DE BE FH", name: "the village with three streets doubled" },
+  house: { at: { A: [180, 340], B: [400, 340], C: [400, 160], D: [180, 160], E: [290, 52] }, lines: "AB BC CD DA AC BD DE EC", name: "the house" },
+  five: { at: { A: [290, 50], B: [444, 162], C: [385, 342], D: [195, 342], E: [136, 162] }, lines: "AB BC CD DE EA AC BD CE DA EB", name: "five points, all joined" },
+  apart: { at: { A: [120, 110], B: [230, 110], C: [175, 290], D: [350, 110], E: [460, 110], F: [405, 290] }, lines: "AB BC CA DE EF FD", name: "two rings apart" },
+};
+function plough(p) {
+  const map = PLOUGH_MAPS[Object.hasOwn(PLOUGH_MAPS, p.map) ? p.map : "village"];
+  const hook = p.way === "hook";
+  const names = Object.keys(map.at);
+  const lines = map.lines.split(" ");
+  const start = names[Math.min(names.length, Math.round(num(p.start, 1, 1, 8))) - 1];
+  const degree = Object.fromEntries(names.map((v) => [v, lines.filter((s) => s.includes(v)).length]));
+  const odd = names.filter((v) => degree[v] % 2);
+  const other = (i, v) => (lines[i][0] === v ? lines[i][1] : lines[i][0]);
+  // the careless walk: always the first line that is still free
+  const careless = () => {
+    const free = new Set(lines.keys());
+    const out = [];
+    let here = start;
+    for (;;) {
+      const i = [...free].find((k) => lines[k].includes(here));
+      if (i === undefined) return out;
+      free.delete(i);
+      out.push([i, here, other(i, here)]);
+      here = other(i, here);
+    }
+  };
+  // rings hooked in: whoever is stuck goes back along the walk and drives another ring from there
+  const hooked = () => {
+    const free = new Set(lines.keys());
+    const trail = [[-1, "", start]];
+    const done = [];
+    while (trail.length) {
+      const here = trail[trail.length - 1][2];
+      const i = [...free].find((k) => lines[k].includes(here));
+      if (i === undefined) done.push(trail.pop());
+      else {
+        free.delete(i);
+        trail.push([i, here, other(i, here)]);
+      }
+    }
+    return done.reverse().slice(1);
+  };
+  const possible = odd.length === 0 || (odd.length === 2 && odd.includes(start));
+  const walk = hook && possible ? hooked() : careless();
+  const step = Math.min(walk.length, Math.round(num(p.step, 0, 0, 14)));
+  const here = step ? walk[step - 1][2] : start;
+  const when = new Map(walk.slice(0, step).map(([i], k) => [i, k + 1]));
+  const left = lines.length - step;
+  const freeHere = lines.filter((s, i) => !when.has(i) && s.includes(here)).length;
+  const prims = [];
+  const say = (id, x, y, text, fs, state, anchor = "middle") => prims.push({ k: "text", id, x, y, text, size: fs, anchor, state });
+  const middle = names.reduce(([x, y], v) => [x + map.at[v][0] / names.length, y + map.at[v][1] / names.length], [0, 0]);
+  const drawn = lines.map((s, i) => {
+    const twins = lines.map((t, k) => (t === s ? k : -1)).filter((k) => k >= 0);
+    const shift = twins.length > 1 ? (twins.indexOf(i) ? 7 : -7) : 0;
+    const [[x0, y0], [x1, y1]] = [map.at[s[0]], map.at[s[1]]];
+    const d = Math.hypot(x1 - x0, y1 - y0);
+    const [u, v] = [(x1 - x0) / d, (y1 - y0) / d];
+    const on = when.has(i);
+    const last = when.get(i) === step && on;
+    prims.push({ k: "path", id: `line${i}`, points: [[x0 - shift * v, y0 + shift * u], [x1 - shift * v, y1 + shift * u]], state: last ? "active" : on ? "path" : "muted", width: last ? 6 : on ? 4 : 1.8 });
+    const side = shift ? Math.sign(shift) * 18 : 13;
+    return { i, x: x0 + 0.4 * (x1 - x0) - side * v, y: y0 + 0.4 * (y1 - y0) + side * u, on, last };
+  });
+  for (const { i, x, y, on, last } of drawn) if (on) say(`turn${i}`, x, y, String(when.get(i)), 14, last ? "active" : "path");
+  for (const v of names) {
+    const [x, y] = map.at[v];
+    const d = Math.hypot(x - middle[0], y - middle[1]);
+    const [u, w] = d > 30 ? [(x - middle[0]) / d, (y - middle[1]) / d] : [0.9, -0.75];
+    if (degree[v] % 2) prims.push({ k: "path", id: `odd${v}`, points: Array.from({ length: 32 }, (_, k) => [x + 14 * Math.cos((Math.PI * k) / 16), y + 14 * Math.sin((Math.PI * k) / 16)]), state: "warn", width: 2, closed: true });
+    prims.push({ k: "dot", id: `spot${v}`, x, y, r: v === here ? 10 : 6, state: v === here ? "active" : v === start ? "done" : "ink" });
+    say(`name${v}`, x + 27 * u, y + 27 * w, v, 16, "ink");
+  }
+  let caption = `${map.name[0].toUpperCase()}${map.name.slice(1)}, from ${start}: `;
+  caption += step ? `${[start, ...walk.slice(0, step).map((w) => w[2])].join(" ")}. ` : "not yet moved. ";
+  if (left === 0) caption += here === start ? "Every line once, and home again." : "Every line once, but not home.";
+  else if (freeHere === 0) caption += `Stuck at ${here}, and ${left} ${left === 1 ? "line is" : "lines are"} left.`;
+  else caption += `At ${here} ${freeHere} ${freeHere === 1 ? "line is" : "lines are"} still free.`;
+  if (hook && !possible) caption += ` Hooking rings in does not help: ${odd.length === 2 ? `the walk must begin at ${odd.join(" or ")}` : `${odd.length} points are odd`}.`;
+  return {
+    prims,
+    caption,
+    panels: [
+      { label: "lines used", value: `${step} of ${lines.length}` },
+      { label: "odd points", value: odd.length ? odd.join(", ") : "none" },
+      { label: "the walk is at", value: here },
+      { label: "free lines there", value: String(freeHere) },
+    ],
+  };
+}
+/* end of plough */
+/* end of plough */
+
 /* The series of q^n / n^p, added up in blocks of 1, 2, 4, 8, ... terms. */
 function doubling(p) {
   const power = Math.round(num(p.power, 1, 0, 2.5) * 10) / 10;
@@ -9514,6 +9612,17 @@ const FAMILIES = {
       slider("n", "n", 4, 40, 1, 12),
     ],
     build: ticks,
+  },
+  plough: {
+    own: true,
+    title: "Every line once",
+    fields: [
+      { name: "map", label: "map", type: "select", value: "village", options: [{ value: "village", label: "Ilse's village" }, { value: "doubled", label: "village, three streets doubled" }, { value: "house", label: "house with a roof" }, { value: "five", label: "five points, all joined" }, { value: "apart", label: "two rings apart" }] },
+      { name: "way", label: "way of going", type: "select", value: "first", options: [{ value: "first", label: "take the first free line" }, { value: "hook", label: "hook rings in" }] },
+      slider("start", "start at point (1 is A)", 1, 8, 1, 1),
+      slider("step", "lines driven", 0, 14, 1, 0),
+    ],
+    build: plough,
   },
   columns: {
     title: "An area between two staircases",
