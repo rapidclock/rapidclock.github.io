@@ -9,7 +9,7 @@ prereqs:
   - /math/integral-calculus/improper-integrals/
   - /math/differential-equations/the-laplace-transform/
 next:
-  - /math/fourier-analysis/
+  - /math/fourier-analysis/rules-of-the-transform/
 ---
 
 ## The problem

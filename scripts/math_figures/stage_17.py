@@ -1566,3 +1566,304 @@ def _():
     f.text(ax.X(26), 254, "swings of the wave", "ink", 14)
     f.text(82, 20, "steps", "ink", 14, "start")
     return f
+
+
+
+# -- 17.5 rules-of-the-transform --------------------------------------------------------------
+
+def _climb(f, T, r=0.1, steps=600):
+    """Size of the transform of a hum that climbs by r hertz a second, in a piece of T seconds, f from its middle."""
+    h = T / steps
+    z = sum(cmath.exp(1j * math.pi * (r * t * t - 2 * f * t)) for t in ((k + 0.5) * h - T / 2 for k in range(steps)))
+    return abs(z) * h
+
+
+def _woken(x, soft, B=4.258, per=0.8516, steps=400):
+    """How strongly a push that ends at its second zeros wakes the place x (millimetres from the middle)."""
+    h = 4 / B / steps
+    total = 0.0
+    for k in range(steps):
+        t = (k + 0.5) * h - 2 / B
+        w = 0.5 + 0.5 * math.cos(math.pi * B * t / 2) if soft else 1.0
+        total += B * _sinc(B * t) * w * math.cos(2 * math.pi * per * x * t)
+    return total * h
+
+
+@figure("rl-tape")
+def _():
+    f = Fig(560, 236, "The sizes of the waves from 0 to 200 hertz. Tall thin lines stand at 61, 122 and 183 hertz, the first one is the highest. A dashed line marks 50 hertz.")
+    ax = _Open(f, (30, 12, 514, 170), (0, 200), (0, 1.15))
+    noise = lambda q: 0.05 + 0.02 * math.sin(0.9 * q) * math.sin(2.3 * q + 1) + 0.012 * math.sin(5.1 * q)  # noqa: E731
+    f.line(ax.X(50), ax.Y(0), ax.X(50), ax.Y(0.95), "compare", 2.4, dash=True)
+    _curve(ax, noise, 0, 200, "muted", 1.6, 500)
+    for q, top in ((61, 1.0), (122, 0.42), (183, 0.2)):
+        f.poly([(ax.X(q - 1.2), ax.Y(0.05)), (ax.X(q), ax.Y(top)), (ax.X(q + 1.2), ax.Y(0.05))], "path", None, 2.8)
+    f.line(ax.X(0), ax.Y(0), ax.X(200), ax.Y(0), "ink", 1.3)
+    f.text(ax.X(63), ax.Y(0.98), "today: 61", "path", 14, "start", bold=True)
+    f.text(ax.X(48), ax.Y(0.86), "it was: 50", "compare", 14, "end", bold=True)
+    for q in (0, 61, 122, 183):
+        f.text(ax.X(q), 201, str(q), "ink", 13)
+    f.text(ax.X(100), 226, "hertz", "ink", 14)
+    return f
+
+
+@figure("rl-later")
+def _():
+    f = Fig(560, 226, "Two rows of six arrows for the frequencies 0 to 5. In the upper row all point to the right. In the lower row each one is turned further to the right than the one before, by 36 degrees each time.")
+    for n in range(6):
+        x = 84 + 88 * n
+        for y, turn in ((44, 0.0), (134, -0.1 * n)):
+            f.circle(x, y, 32, "muted", None, 1.2)
+            z = cmath.exp(2j * math.pi * turn)
+            _arrow(f, x, y, z, 30, "path" if y < 90 else "active", 3)
+        f.text(x, 188, str(n), "ink", 13)
+    f.text(20, 44, "now", "path", 14, bold=True)
+    f.text(20, 134, "later", "active", 14, bold=True)
+    f.text(304, 214, "frequency in hertz", "ink", 14)
+    return f
+
+
+@figure("rl-fast")
+def _():
+    f = Fig(560, 268, "Above, a tent that lasts from −1 to 1, and its transform with a middle hump from −1 to 1 of the height 1. Below, a tent from −½ to ½, and its transform with a middle hump from −2 to 2 of the height ½.")
+    for r, a in enumerate((1, 2)):
+        y = 8 + 112 * r
+        p = _Open(f, (16, y, 230, 96), (-2, 2), (-0.06, 1.15))
+        q = _Open(f, (300, y, 244, 96), (-4, 4), (-0.06, 1.15))
+        for ax, m in ((p, 2), (q, 4)):
+            f.line(ax.X(-m), ax.Y(0), ax.X(m), ax.Y(0), "ink", 1.3)
+        f.poly([(p.X(t), p.Y(v)) for t, v in ((-2, 0), (-1 / a, 0), (0, 1), (1 / a, 0), (2, 0))], "path", None, 2.8)
+        hat = lambda v, a=a: _sinc(v / a) ** 2 / a  # noqa: E731
+        _below(q, hat, -4, 4, "active", 240)
+        _curve(q, hat, -4, 4, "active", 2.6, 240)
+        f.text(p.X(-1.95), p.Y(0.9), "g(t)" if a == 1 else "g(2t)", "ink", 14, "start", bold=True)
+    for t in (-2, -1, 0, 1, 2):
+        f.text(p.X(t), 232, str(t).replace("-", "−"), "ink", 13)
+    for v in (-4, -2, 0, 2, 4):
+        f.text(q.X(v), 232, str(v).replace("-", "−"), "ink", 13)
+    f.text(p.X(0), 258, "time", "ink", 14)
+    f.text(q.X(0), 258, "frequency", "ink", 14)
+    return f
+
+
+@figure("rl-move")
+def _():
+    f = Fig(560, 268, "Above, a bell in time and its transform, a bell around 0 with the height 1. Below, the bell filled with swings, and its transform: two bells of half the height, around −5 and 5.")
+    for r in (0, 1):
+        y = 8 + 112 * r
+        p = _Open(f, (16, y, 230, 96), (-1.6, 1.6), (-1.1, 1.1) if r else (-0.06, 1.15))
+        q = _Open(f, (300, y, 244, 96), (-8, 8), (-0.06, 1.15))
+        f.line(p.X(-1.6), p.Y(0), p.X(1.6), p.Y(0), "ink", 1.3)
+        f.line(q.X(-8), q.Y(0), q.X(8), q.Y(0), "ink", 1.3)
+        bell = lambda t: math.exp(-math.pi * t * t)  # noqa: E731
+        if r:
+            _curve(p, bell, -1.6, 1.6, "muted", 1.6, 100)
+            _curve(p, lambda t: -bell(t), -1.6, 1.6, "muted", 1.6, 100)
+            _curve(p, lambda t: bell(t) * math.cos(10 * math.pi * t), -1.6, 1.6, "path", 2.4, 500)
+            hat = lambda v: 0.5 * bell(v - 5) + 0.5 * bell(v + 5)  # noqa: E731
+        else:
+            _curve(p, bell, -1.6, 1.6, "path", 2.8, 120)
+            hat = bell
+        _below(q, hat, -8, 8, "active", 320)
+        _curve(q, hat, -8, 8, "active", 2.6, 320)
+    for t in (-1, 0, 1):
+        f.text(p.X(t), 232, str(t).replace("-", "−"), "ink", 13)
+    for v in (-5, 0, 5):
+        f.text(q.X(v), 232, str(v).replace("-", "−"), "ink", 13)
+    f.text(p.X(0), 258, "time", "ink", 14)
+    f.text(q.X(0), 258, "frequency", "ink", 14)
+    return f
+
+
+@figure("rl-kicks")
+def _():
+    f = Fig(560, 206, "Three pictures. A tent from −1 to 1. Its slope, 1 on the left half and −1 on the right half. The slope of the slope: a kick up at −1, a kick down of double length at 0, and a kick up at 1.")
+    for k, name in enumerate(("tent", "slope", "slope of the slope")):
+        ax = _Open(f, (12 + 184 * k, 30, 168, 128), (-1.5, 1.5), (-2.2, 1.5))
+        f.line(ax.X(-1.5), ax.Y(0), ax.X(1.5), ax.Y(0), "ink", 1.3)
+        if k == 0:
+            f.poly([(ax.X(t), ax.Y(v)) for t, v in ((-1.5, 0), (-1, 0), (0, 1), (1, 0), (1.5, 0))], "path", None, 3)
+        elif k == 1:
+            f.poly([(ax.X(t), ax.Y(v)) for t, v in ((-1.5, 0), (-1, 0), (-1, 1), (0, 1), (0, -1), (1, -1), (1, 0), (1.5, 0))], "path", None, 3)
+        else:
+            for t, v in ((-1, 1), (0, -2), (1, 1)):
+                f.line(ax.X(t), ax.Y(0), ax.X(t), ax.Y(v), "active", 3.4, arrow=True)
+                f.text(ax.X(t) + 14, ax.Y(0.62 * v), str(v).replace("-", "−"), "active", 14, bold=True)
+        f.text(ax.X(0), 14, name, "ink", 14, bold=True)
+        for t in (-1, 0, 1):
+            f.text(ax.X(t), 176, str(t).replace("-", "−"), "ink", 13)
+    f.text(280, 198, "time", "ink", 14)
+    return f
+
+
+@figure("rl-energy")
+def _():
+    f = Fig(560, 202, "On the left the square of the block: 1 from −½ to ½. On the right the square of its transform: a hump from −1 to 1 with the height 1, and tiny humps beside it.")
+    p = _Open(f, (16, 12, 200, 136), (-1.5, 1.5), (0, 1.12))
+    q = _Open(f, (268, 12, 276, 136), (-3, 3), (0, 1.12))
+    f.poly([(p.X(-0.5), p.Y(0)), (p.X(-0.5), p.Y(1)), (p.X(0.5), p.Y(1)), (p.X(0.5), p.Y(0))], "none", "path", 0, closed=True)
+    f.poly([(p.X(t), p.Y(v)) for t, v in ((-1.5, 0), (-0.5, 0), (-0.5, 1), (0.5, 1), (0.5, 0), (1.5, 0))], "path", None, 3)
+    hat = lambda v: _sinc(v) ** 2  # noqa: E731
+    _below(q, hat, -3, 3, "active", 240)
+    _curve(q, hat, -3, 3, "active", 2.8, 240)
+    f.line(q.X(-3), q.Y(0), q.X(3), q.Y(0), "ink", 1.3)
+    f.text(p.X(0), p.Y(0.5), "1", "ink", 16, bold=True)
+    f.text(q.X(0), q.Y(0.36), "0.90", "ink", 14, bold=True)
+    for t, s in ((-0.5, "−½"), (0.5, "½")):
+        f.text(p.X(t), 166, s, "ink", 13)
+    for v in (-3, -2, -1, 0, 1, 2, 3):
+        f.text(q.X(v), 166, str(v).replace("-", "−"), "ink", 13)
+    f.text(p.X(0), 192, "time", "ink", 14)
+    f.text(q.X(0), 192, "frequency", "ink", 14)
+    return f
+
+
+@figure("rl-tiles")
+def _():
+    f = Fig(560, 258, "A plane with time to the right and frequency upwards. Three tiles of equal area: a tall narrow one, a square one and a flat long one. A larger slanted patch belongs to a gliding tone.")
+    x0, y0 = 44, 214
+    f.line(x0, y0, 548, y0, "ink", 1.6, arrow=True)
+    f.line(x0, y0, x0, 12, "ink", 1.6, arrow=True)
+    f.text(544, 232, "time", "ink", 14, "end")
+    f.text(56, 14, "frequency", "ink", 14, "start")
+    for x, y, w, h, name in ((74, 40, 20, 160, "click"), (138, 104, 56, 57, "short tone"), (228, 164, 160, 20, "long tone")):
+        f.rect(x, y, w, h, "path", "path", 2)
+        f.text(x + w / 2, y - 12 if name != "click" else y + h / 2, name if name != "click" else "", "path", 14, bold=True)
+    f.text(106, 60, "click", "path", 14, "start", bold=True)
+    f.poly([(420, 38), (446, 38), (536, 178), (510, 178)], "active", "active", 2, closed=True)
+    f.text(410, 60, "glide", "active", 14, "end", bold=True)
+    f.text(296, 246, "the three tiles have the same area", "ink", 13)
+    return f
+
+
+@figure("rl-comb")
+def _():
+    f = Fig(560, 176, "The square of a transform as a curve. Under it a comb of equally spaced places, and the same comb moved to the right by a third of a gap. An arrow shows one whole gap.")
+    ax = _Open(f, (20, 10, 524, 116), (-3, 3), (0, 1.32))
+    hat = lambda v: math.exp(-1.1 * v * v) * (1 + 0.35 * math.sin(2.2 * v + 0.5))  # noqa: E731
+    _curve(ax, hat, -3, 3, "ink", 2, 200)
+    f.line(ax.X(-3), ax.Y(0), ax.X(3), ax.Y(0), "ink", 1.3)
+    for k in range(-5, 6):
+        v = 0.5 * k
+        f.line(ax.X(v), ax.Y(0), ax.X(v), ax.Y(hat(v)), "path", 3)
+        w = v + 0.16
+        f.line(ax.X(w), ax.Y(0), ax.X(w), ax.Y(hat(w)), "active", 2.2, dash=True)
+    f.line(ax.X(0.5), 142, ax.X(1.0), 142, "active", 2.4, arrow=True)
+    f.text(ax.X(1.06), 142, "one gap, 1/L", "active", 14, "start", bold=True)
+    f.text(ax.X(-1.9), 142, "places n/L", "path", 14, bold=True)
+    f.text(280, 168, "frequency", "ink", 14)
+    return f
+
+
+@figure("rl-glide")
+def _():
+    f = Fig(560, 208, "Three pictures of the size over the frequency, from 1.5 hertz below the middle to 1.5 above. For 1 second a broad hump. For 4 seconds a narrow one. For 20 seconds a broad flat plateau with ripples.")
+    for k, T in enumerate((1, 4, 20)):
+        ax = _Open(f, (12 + 184 * k, 30, 168, 122), (-1.5, 1.5), (0, 1.12))
+        vals = [_climb(-1.5 + 3 * j / 150, T) for j in range(151)]
+        top = max(vals)
+        fn = lambda v, vals=vals, top=top: vals[min(150, max(0, round((v + 1.5) * 50)))] / top  # noqa: E731
+        _below(ax, fn, -1.5, 1.5, "active", 150)
+        _curve(ax, fn, -1.5, 1.5, "active", 2.6, 150)
+        f.line(ax.X(-1.5), ax.Y(0), ax.X(1.5), ax.Y(0), "ink", 1.3)
+        f.text(ax.X(0), 14, f"{T} second" + ("s" if T > 1 else ""), "ink", 14, bold=True)
+        for v, s in ((-1, "63"), (0, "64"), (1, "65")):
+            f.text(ax.X(v), 171, s, "ink", 13)
+    f.text(280, 198, "hertz", "ink", 14)
+    return f
+
+
+@figure("rl-slice")
+def _():
+    f = Fig(292, 330, "Above, two pushes over the time from −0.5 to 0.5 milliseconds: one ends hard, one fades out. Below, the strength over the place from −6 to 6 millimetres: the hard push gives a block with horns, the gentle one a smooth hump with softer edges.")
+    B = 4.258
+    ax = _Open(f, (10, 8, 272, 112), (-0.56, 0.56), (-0.3, 1.1))
+    f.line(ax.X(-0.56), ax.Y(0), ax.X(0.56), ax.Y(0), "ink", 1.3)
+    end = 2 / B
+    _curve(ax, lambda t: _sinc(B * t), -end, end, "path", 2.6, 160)
+    _curve(ax, lambda t: _sinc(B * t) * (0.5 + 0.5 * math.cos(math.pi * B * t / 2)), -end, end, "active", 2.6, 160)
+    for t, s in ((-0.47, "−0.47"), (0, "0"), (0.47, "0.47")):
+        f.text(ax.X(t), 136, s, "ink", 13)
+    f.text(ax.X(0), 156, "milliseconds", "ink", 13)
+    bx = _Open(f, (10, 172, 272, 112), (-6, 6), (-0.15, 1.2))
+    f.rect(bx.X(-2.5), bx.Y(1), bx.X(2.5) - bx.X(-2.5), bx.Y(0) - bx.Y(1), "none", "muted", 0)
+    f.line(bx.X(-6), bx.Y(0), bx.X(6), bx.Y(0), "ink", 1.3)
+    _curve(bx, lambda x: _woken(x, False), -6, 6, "path", 2.6, 120)
+    _curve(bx, lambda x: _woken(x, True), -6, 6, "active", 2.6, 120)
+    for x in (-5, -2.5, 0, 2.5, 5):
+        f.text(bx.X(x), 300, f"{x:g}".replace("-", "−"), "ink", 13)
+    f.text(bx.X(0), 320, "millimetres", "ink", 13)
+    f.text(ax.X(0.2), ax.Y(0.86), "hard end", "path", 13, "start", bold=True)
+    f.text(ax.X(-0.2), ax.Y(0.86), "soft end", "active", 13, "end", bold=True)
+    return f
+
+
+@figure("rl-bat")
+def _():
+    f = Fig(560, 316, "Above, pitch against time: two slanted parallel lines fall from 90 to 30 kilohertz during 3 milliseconds, very close beside each other. Below, on the same time axis, two thin spikes, 0.23 milliseconds apart.")
+    ax = _Open(f, (60, 14, 484, 156), (0, 4), (20, 96))
+    for v in (30, 60, 90):
+        f.line(ax.X(0), ax.Y(v), ax.X(4), ax.Y(v), "muted", 1)
+        f.text(52, ax.Y(v), str(v), "ink", 13, "end")
+    for start, colour in ((0.3, "path"), (0.533, "active")):
+        f.line(ax.X(start), ax.Y(90), ax.X(start + 3), ax.Y(30), colour, 3)
+    f.text(ax.X(1.02), ax.Y(66), "moth", "path", 14, "end", bold=True)
+    f.text(ax.X(2.15), ax.Y(66), "wall", "active", 14, "start", bold=True)
+    f.text(66, 10, "kilohertz", "ink", 13, "start")
+    bx = _Open(f, (60, 196, 484, 66), (0, 4), (0, 1.1))
+    f.line(bx.X(0), bx.Y(0), bx.X(4), bx.Y(0), "ink", 1.3)
+    for start, colour, top in ((3.3, "path", 1), (3.533, "active", 0.8)):
+        f.poly([(bx.X(start - 0.017), bx.Y(0)), (bx.X(start), bx.Y(top)), (bx.X(start + 0.017), bx.Y(0))], colour, None, 2.6)
+    f.text(bx.X(3.16), bx.Y(0.6), "each wave has waited", "ink", 14, "end")
+    for t in (0, 1, 2, 3, 4):
+        f.text(bx.X(t), 280, str(t), "ink", 13)
+    f.text(bx.X(2), 306, "milliseconds", "ink", 14)
+    return f
+
+
+@figure("rl-voice")
+def _():
+    f = Fig(292, 262, "Above, the waves of a voice from 300 to 3,000 hertz: strong at the low end, weak at the high end. Below, the same shape mirrored: weak at the low end, strong at the high end.")
+    voice = lambda q: 0.0 if q < 300 or q > 3000 else min(1, (q - 300) / 150) * min(1, (3000 - q) / 150) * (0.95 * math.exp(-(q - 300) / 900) + 0.1)  # noqa: E731
+    for r, fn in enumerate((voice, lambda q: voice(3300 - q))):
+        ax = _Open(f, (10, 8 + 106 * r, 272, 92), (0, 3600), (0, 1.0))
+        colour = "path" if r == 0 else "active"
+        _below(ax, fn, 0, 3600, colour, 180)
+        _curve(ax, fn, 0, 3600, colour, 2.6, 180)
+        f.line(ax.X(0), ax.Y(0), ax.X(3600), ax.Y(0), "ink", 1.3)
+        f.text(ax.X(1650), ax.Y(0.82), "the voice" if r == 0 else "behind the box", colour, 14, bold=True)
+    for q, s in ((300, "300"), (3000, "3,000")):
+        f.text(ax.X(q), 224, s, "ink", 13)
+    f.text(ax.X(1650), 250, "hertz", "ink", 14)
+    return f
+
+
+@figure("rl-reeds")
+def _():
+    f = Fig(560, 236, "Three tiles in a plane with time to the right and distance from the own pitch upwards. The first is short and high, the second twice as long and half as high, the third four times as long and a quarter as high.")
+    x0, y0 = 44, 192
+    f.line(x0, y0, 548, y0, "ink", 1.6, arrow=True)
+    f.line(x0, y0, x0, 12, "ink", 1.6, arrow=True)
+    for x, w, h, name in ((62, 58, 156, "1"), (148, 116, 78, "2"), (292, 232, 39, "4")):
+        f.rect(x, y0 - h, w, h, "path", "path", 2)
+        f.text(x + w / 2, y0 - h / 2, "0.55", "ink", 14, bold=True)
+        f.text(x + w / 2, y0 + 16, name, "ink", 13)
+    f.text(56, 14, "tuning width", "ink", 14, "start")
+    f.text(296, 230, "decay time", "ink", 14)
+    return f
+
+
+@figure("rl-pair")
+def _():
+    f = Fig(560, 226, "Two curves over the time from −6 to 6. The first is a hump with the height 1 at 0. The second runs through 0, is negative on the left and positive on the right, with its highest point ½ at 1, and falls off slowly.")
+    ax = _Open(f, (16, 10, 528, 162), (-6, 6), (-0.62, 1.1))
+    f.line(ax.X(-6), ax.Y(0), ax.X(6), ax.Y(0), "ink", 1.3)
+    f.line(ax.X(0), ax.Y(-0.62), ax.X(0), ax.Y(1.1), "muted", 1.2)
+    _curve(ax, lambda t: 1 / (1 + t * t), -6, 6, "path", 2.8, 240)
+    _curve(ax, lambda t: t / (1 + t * t), -6, 6, "active", 2.8, 240)
+    f.text(ax.X(-0.95), ax.Y(0.86), "s = 1/(1 + t²)", "path", 14, "end", bold=True)
+    f.text(ax.X(2.1), ax.Y(0.58), "σ = t/(1 + t²)", "active", 14, "start", bold=True)
+    for t in (-6, -4, -2, 0, 2, 4, 6):
+        f.text(ax.X(t), 190, str(t).replace("-", "−"), "ink", 13)
+    f.text(ax.X(0), 217, "time", "ink", 14)
+    return f

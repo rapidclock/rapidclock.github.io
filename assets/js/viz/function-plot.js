@@ -5275,7 +5275,7 @@ function winder(p) {
   const push = (t) => (kind === 1 ? 1 : kind === 2 ? Math.cos(4 * pi * t) : Math.exp(-2 * t));
   const prims = [];
   const line = (id, points, tone, width, closed) => prims.push({ k: "path", id, points, state: tone, width, closed: Boolean(closed) });
-  const word = (id, x, y, s, anchor) => prims.push({ k: "text", id, x, y, s, size: 14, anchor: anchor || "middle" });
+  const word = (id, x, y, s, anchor) => prims.push({ k: "text", id, x, y, text: s, size: 14, anchor: anchor || "middle" });
   const chain = (q, count) => {
     const h = long / count;
     const out = [[0, 0]];
@@ -5350,6 +5350,71 @@ function winder(p) {
   };
 }
 /* end of winder */
+
+/* A shape and the size of its transform: played faster, or multiplied by a turning arrow. */
+function twins(p) {
+  const kind = Math.round(num(p.kind, 1, 1, 4));
+  const a = num(p.a, 1, 0.5, 2);
+  const f0 = num(p.f0, 0, 0, 6);
+  const pi = Math.PI;
+  /* envelope, glide (hertz a second, before the change of speed), size of the transform, both widths */
+  const shapes = [
+    { env: (t) => Math.exp(-pi * t * t), glide: 0, hat: (f) => Math.exp(-pi * f * f), st: 0.2821, sf: 0.2821 },
+    { env: (t) => Math.max(0, 1 - Math.abs(t)), glide: 0, hat: (f) => (f === 0 ? 1 : (Math.sin(pi * f) / (pi * f)) ** 2), st: 0.3162, sf: 0.2757 },
+    { env: (t) => Math.exp(-3 * Math.abs(t)), glide: 0, hat: (f) => 6 / (9 + 4 * pi * pi * f * f), st: 0.2357, sf: 0.4775 },
+    { env: (t) => Math.exp(-pi * t * t), glide: 5, hat: (f) => Math.exp((-pi * f * f) / 26) / Math.sqrt(Math.sqrt(26)), st: 0.2821, sf: 1.4384 },
+  ];
+  const s = shapes[kind - 1];
+  const prims = [];
+  const line = (id, points, tone, width, closed) => prims.push({ k: "path", id, points, state: tone, width, closed: Boolean(closed) });
+  const word = (id, x, y, text, anchor, tone) => prims.push({ k: "text", id, x, y, text, size: 14, anchor: anchor || "middle", state: tone });
+  /* time */
+  const X = (t) => 290 + 116 * t;
+  const Y = (v) => 98 - 70 * v;
+  const real = (t) => s.env(a * t) * Math.cos(2 * pi * f0 * t - pi * s.glide * a * a * t * t);
+  const row = (fn, lo, hi, n, map) => Array.from({ length: n + 1 }, (_, k) => map(lo + ((hi - lo) * k) / n, fn(lo + ((hi - lo) * k) / n)));
+  line("time", [[X(-2.3), Y(0)], [X(2.3), Y(0)]], "muted", 1.4);
+  if (f0 > 0 || s.glide > 0) {
+    line("above", row((t) => s.env(a * t), -2.3, 2.3, 200, (t, v) => [X(t), Y(v)]), "muted", 1.4);
+    line("below", row((t) => -s.env(a * t), -2.3, 2.3, 200, (t, v) => [X(t), Y(v)]), "muted", 1.4);
+  } else {
+    line("above", [[X(-2.3), Y(0)], [X(-2.29), Y(0)]], "muted", 1);
+    line("below", [[X(-2.3), Y(0)], [X(-2.29), Y(0)]], "muted", 1);
+  }
+  line("shape", row(real, -2.3, 2.3, 900, (t, v) => [X(t), Y(v)]), "path", 2.4);
+  const st = s.st / a;
+  line("st", [[X(-st), 176], [X(st), 176]], "path", 6);
+  word("w1", 24, 24, "the shape", "start");
+  for (const t of [-2, -1, 0, 1, 2]) word(`t${t}`, X(t), 194, String(t).replace("-", "−"));
+  word("w2", X(2.3), 176, "time", "end");
+  /* frequency */
+  const F = (f) => 290 + 27 * f;
+  const S = (v) => 342 - 52 * v;
+  const hat = (f) => s.hat((f - f0) / a) / a;
+  const curve = row(hat, -10, 10, 800, (f, v) => [F(f), S(v)]);
+  line("under", [[F(-10), S(0)], ...curve, [F(10), S(0)]], "active", 2.6);
+  line("axis", [[F(-10), S(0)], [F(10), S(0)]], "muted", 1.4);
+  const sf = s.sf * a;
+  line("sf", [[F(f0 - sf), 358], [F(f0 + sf), 358]], "active", 6);
+  word("w3", 24, 234, "size of its transform", "start");
+  for (const f of [-10, -5, 0, 5, 10]) word(`f${f}`, F(f), 380, String(f).replace("-", "−"));
+  word("w4", F(9.9), 358, "frequency", "end");
+  const said = kind === 4
+    ? "The pitch glides while the bell rings. It is as short as the first bell, and five times as wide in frequency."
+    : kind === 1
+      ? "The bell. No other shape has a smaller product, whatever you do with the other two sliders."
+      : "Faster is wider, and the arrow moves the hump. The product belongs to the shape alone.";
+  return {
+    prims,
+    caption: said,
+    panels: [
+      { label: "width in time", value: show(st, 3) },
+      { label: "width in frequency", value: show(sf, 3) },
+      { label: "product, times 4π", value: show(4 * pi * st * sf, 2) },
+    ],
+  };
+}
+/* end of twins */
 
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
@@ -8269,6 +8334,16 @@ const FAMILIES = {
       slider("f", "frequency, turns a second", 0, 4, 0.05, 0.3),
     ],
     build: winder,
+  },
+  twins: {
+    own: true,
+    title: "Two widths and their product",
+    fields: [
+      slider("kind", "shape: 1 bell, 2 tent, 3 decay to both sides, 4 bell that glides", 1, 4, 1, 1),
+      slider("a", "how many times as fast", 0.5, 2, 0.25, 1),
+      slider("f0", "turns of the arrow a second", 0, 6, 0.5, 0),
+    ],
+    build: twins,
   },
   columns: {
     title: "An area between two staircases",

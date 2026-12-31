@@ -1472,6 +1472,10 @@
   also: ["lognormal distribution"]
   home: /math/probability-and-statistics/the-law-of-large-numbers-and-the-central-limit-theorem/
   definition: "A quantity whose logarithm is a bell curve. It appears where many independent causes multiply, and its average is larger than the typical value."
+- term: "logon"
+  auto: false
+  home: /math/fourier-analysis/rules-of-the-transform/
+  definition: "Gabor's name for the smallest tile of a signal in the plane of time and frequency: a bell curve times a pure wave."
 - term: "low-pass filter"
   home: /math/differential-equations/first-order-linear-equations/
   definition: "Anything that lets slow changes through and makes fast ones small. A quantity that runs after its input with the time constant τ is the simplest one: a wave with angular speed ω is divided by √(1 + ω²τ²)."
@@ -1591,6 +1595,10 @@
   also: ["mixing times"]
   home: /math/linear-algebra/diagonalisation-and-matrix-powers/
   definition: "How many steps a Markov chain needs until its distance from the steady state has fallen by the factor e. With μ for the second largest eigenvalue in size it is 1/ln(1/μ)."
+- term: "modulation"
+  auto: false
+  home: /math/fourier-analysis/rules-of-the-transform/
+  definition: "Multiplying a signal by a wave, so that all its frequencies are moved to another place. This is how a radio station gives a voice its place on the dial."
 - term: "modulus"
   also: ["moduli"]
   home: /math/complex-numbers/the-complex-plane/
@@ -2609,6 +2617,10 @@
 - term: "triple product"
   home: /math/linear-algebra/lines-planes-and-the-cross-product/
   definition: "The dot product of a vector with the cross product of two others. Its size is the volume of the slanted box with these three edges, and its sign says on which side the third lies."
+- term: "uncertainty relation"
+  also: ["uncertainty principle"]
+  home: /math/fourier-analysis/rules-of-the-transform/
+  definition: "The product of the spread of a function in time and the spread of its Fourier transform in frequency is at least 1/(4π). Only a bell curve reaches this value."
 - term: "underdamped"
   home: /math/differential-equations/second-order-linear-equations/
   definition: "With less than the critical friction. The two roots are complex, and the motion swings while it fades."

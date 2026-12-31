@@ -1639,6 +1639,8 @@
       url: /math/fourier-analysis/the-complex-form/
     - title: The Fourier Transform
       url: /math/fourier-analysis/the-fourier-transform/
+    - title: Rules of the Transform
+      url: /math/fourier-analysis/rules-of-the-transform/
   - title: Glossary
     url: /math/glossary/
 - title: Languages
