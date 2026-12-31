@@ -5,7 +5,7 @@ from __future__ import annotations
 import cmath
 import math
 
-from . import close, page
+from . import close, page, rounds_to
 from .stage_12 import _all
 from .stage_17 import _near
 
@@ -924,3 +924,143 @@ def _(a):
     turn = lambda x: _road(lambda t: e(1j * (t + x * e(1j * t))), 0, pi, 60) / 2j  # noqa: E731
     five_ = (abs(_road(lambda t: e(5j * e(1j * t)), 0, pi, 60)), arch(5), 2 * _road(lambda t: cmath.exp(-5 * cmath.sin(t)), 0, pi / 2, 60).real, 2 * _road(lambda t: cmath.exp(-10 * t / pi), 0, pi / 2, 60).real, pi * (1 - math.exp(-5)) / 5)
     a("the paper", all(_same(turn(x), math.sin(x) / x) for x in (0.5, 3, 8)) and _all([(v, s) for v, s in zip(five_, ("0.042", "0.421", "0.421", "0.624", "0.624"))]) and 10 + 8 + 8 + 16 == 42 and 10 + 8 + 8 + 8 == 34 and 9 + 15 + 4 == 28 and 20 + 15 - 3 == 32 and 58 + 20 + 30 == 108, says="For X = 5 the five numbers are 0.042, 0.421, 0.421, 0.624 and 0.624")
+
+
+# ----- 18 mixed practice -----
+
+
+def _through(points, heights, x):
+    """The one polynomial through all the points, read at x (Lagrange)."""
+    total = 0.0
+    for a, h in zip(points, heights):
+        part = h
+        for b in points:
+            if b != a:
+                part *= (x - b) / (a - b)
+        total += part
+    return total
+
+
+def _brackets(numbers):
+    """The numbers in front of the powers in the product of all 1 + z^k."""
+    out = [1]
+    for k in numbers:
+        out = [(out[n] if n < len(out) else 0) + (out[n - k] if n >= k else 0) for n in range(len(out) + k)]
+    return out
+
+
+def _mean_round(fn, n=4000):
+    """The mean of a function of the angle over a whole round."""
+    return sum(fn(2 * math.pi * (k + 0.5) / n) for k in range(n)) / n
+
+
+@page(S + "mixed-practice/")
+def _(a):
+    root, ln, exp, pi, sin, cos, tan, atan = math.sqrt, math.log, math.exp, math.pi, math.sin, math.cos, math.tan, math.atan
+    turn = lambda x: cmath.exp(2j * pi * x)  # noqa: E731
+    many = lambda f, middle, r, places: _count(f, middle, r, places)[0]  # noqa: E731
+
+    # 1 the shortest way, tested the long way
+    ring = lambda f, r, n=720: 2j * pi / n * sum(f(r * turn(k / n)) * r * turn(k / n) for k in range(n))  # noqa: E731
+    a(1, _same(ring(lambda z: z.conjugate(), 3), 18j * pi, 1e-9) and _same(ring(lambda z: cmath.exp(z * z), 2), 0, 1e-9) and close(abs(2 - 1j), root(5)) and _same((1 + 1j) ** 3, -2 + 2j, 1e-12) and _same(_tag(lambda z: cmath.exp(z) / z**4, 0, 1.0), 1 / 6, 1e-9) and many(lambda z: z**7 + 10 * z + 1, 0, 1, 720) == 1 and abs(_waves(lambda x: cos(2 * x) / (x * x + 9)) - pi / 3 * exp(-6)) < 1e-5 and rounds_to(pi / 3 * exp(-6), "0.0026"), says="(a) 18πi. (b) 0. (c) 50. (d) √5. (e) −2 + 2i. (f) 1/6. (g) No. (h) One. (i) π e⁻⁶/3 = 0.0026.")
+    # 2 six rings of arrows
+    turns = [many(f, 0, 1, 720) for f in (lambda z: z + 0.5, lambda z: 1 / z**2, lambda z: z + 2, lambda z: z**2, lambda z: 1 / z, lambda z: (z - 0.3) / (z + 0.3))]
+    twelve = [turn(k / 12) for k in range(12)]
+    a(2, turns == [1, -2, 0, 2, -1, 0] and all(_same(1 / z, z.conjugate(), 1e-12) for z in twelve) and all(((z - 0.3) / (z + 0.3)).real > 0 for z in twelve) and _same(sum(z + 2 for z in twelve) / 12, 2, 1e-12), says="(a) 1 G, 2 F, 3 A, 4 B, 5 C and D, 6 E. (b) +1, −2, 0, +2, −1, 0. (c) On a ring of another size. (d) By the lengths, or by the value in the middle: zeros minus nails is 0 in both.")
+    # 3 the painter's rags
+    until = lambda u: ln((u + 1) ** 2 / (u * u - u + 1)) / 6 + (atan((2 * u - 1) / root(3)) + pi / 6) / root(3)  # noqa: E731
+    whole = 2 * pi / (3 * root(3))
+    a(3, close(until(1e6), whole, rel=1e-6) and rounds_to(whole, "1.2092") and rounds_to(2.5 * whole, "3.02") and rounds_to(2.5 * until(1), "2.09") and rounds_to(150 * (whole - until(1)), "56") and rounds_to(150 / 18, "8") and rounds_to(150 * (whole - until(3)), "8.2") and rounds_to(150 * (whole - until(5)), "3") and rounds_to(pi / 50 / sin(pi / 50), "1.00"), says="(a) T times the integral of 1/(1 + u³). (b) 2π/(3√3) = 1.209, so 3.02 h. (c) After 2.09 h, then 56 minutes. (d) 8 minutes. (e) It goes to T. (f) The rule ends at the fire; the time is good, and a warm hand is no alarm.")
+    # 4 the mower: turns of the arrow of the speed
+    speeds = (lambda t: complex(-1.25 * sin(t), 0.85 * cos(t)), lambda t: complex(1.3 * cos(t), 1.9 * cos(2 * t)), lambda t: 1j * (turn(t / 2 / pi) + 1.6 * turn(t / pi)), lambda t: 1j * (2 * turn(t / pi) - 1.2 * turn(-t / 2 / pi)))
+    a(4, [round(_turns(0, [f(2 * pi * k / 400) for k in range(400)])) for f in speeds] == [1, 0, 2, 2] and many(lambda z: z + 2 * 0.45 * z * z, 0, 1, 720) == 1 and many(lambda z: z + 2 * 0.55 * z * z, 0, 1, 720) == 2, says="(a) z′, and its turns round 0. (b) 1, 0, 2, 2. (c) Once for a < ½, twice for a > ½, with a tip at ½. (d) 40 laps the other way; eights from the start. (e) No twist, but it winds round the tree once in each eight.")
+    # 5 the diver
+    k8, k3 = (2 * pi / 8) ** 2 / 9.81, (2 * pi / 3) ** 2 / 9.81
+    a(5, rounds_to(k8, "0.0629") and rounds_to(exp(-10 * k8), "0.53") and rounds_to(ln(10) / k8, "37") and rounds_to(exp(-10 * k3), "0.011") and rounds_to(exp(-pi), "0.043") and rounds_to(2 * pi / k8, "100") and rounds_to(exp(-12 * k8), "0.47"), says="(a) It has a slope, and that is the same as both. (b) ωA $$e^{-kd}$$; it goes round in a circle. (c) 0.53 m; 37 m. (d) One per cent. (e) 4.3 per cent is left. (f) Circles through the bottom; it holds only in deep water.")
+    # 6 the price of a rose
+    price = [5.0, 5.0, 5.0, 9.0]
+    for _ in range(400):
+        price.append(0.5 * price[-1] + 0.3 * price[-4] + 1)
+    other = [5.0, 9.0]
+    for _ in range(100):
+        other.append(1.2 * other[-1] - 0.5 * other[-2] + 1.5)
+    largest = _root(lambda z: z**4 - 0.5 * z**3 - 0.3, 1.0).real
+    a(6, close(price[-1], 5) and close(other[-1], 5) and min(other) < 5 and many(lambda z: z**4 - 0.5 * z**3 - 0.3, 0, 0.93, 720) == 4 and 0.93**4 > 0.5 * 0.93**3 + 0.3 and rounds_to(ln(10) / -ln(0.93), "32") and rounds_to(largest, "0.905") and rounds_to(ln(10) / -ln(largest), "23") and rounds_to(root(0.5), "0.71"), says="(a) 5 euros. (b) z⁴ = 0.5z³ + 0.3. (c) 0.8 < 1, so all four are inside: it calms down to 5. (d) At most 32 weeks. (e) No: size 0.71, it swings to 5 euros.")
+    # 7 nickel at the corners
+    grow = lambda alpha: 180 / alpha - 1  # noqa: E731
+    a(7, close(grow(270), -1 / 3) and close(grow(90), 1) and close(grow(180), 0, abs_=1e-12) and close(grow(360), -0.5) and close(10 * 8 ** (1 / 3), 20) and close(10 / 8, 1.25) and close(10 * 64 ** (1 / 3), 40), says="(a) $$z^{\\pi/\\alpha}$$; $$r^{\\pi/\\alpha-1}$$. (b) −1/3, 1, 0, −1/2. (c) 20 and 1.25 µm; 40 µm. (d) The ratio stays; round the edges, or help with anodes. (e) The heat runs in the wall, and there the angle is 270°.")
+    # 8 the table with a slip
+    f = lambda z: z**3 - 10 * z  # noqa: E731
+    seen = {complex(x, y): f(complex(x, y)) for x in range(4) for y in range(4)}
+    seen[2 + 1j] = -13 + 1j
+    miss = {z: sum(seen[z + s] for s in (1, 1j, -1, -1j)) / 4 - seen[z] for z in (1 + 1j, 2 + 1j, 1 + 2j, 2 + 2j)}
+    a(8, _same(f(2 + 1j), -18 + 1j, 1e-9) and _same(miss[2 + 1j], -5, 1e-9) and _same(miss[1 + 1j], 1.25, 1e-9) and _same(miss[2 + 2j], 1.25, 1e-9) and _same(miss[1 + 2j], 0, 1e-9) and rounds_to((sum(cmath.exp(0.1 * s) for s in (1, 1j, -1, -1j)).real / 4 - 1) * 1e6, "4"), says="(a) Only h⁴, h⁸ and so on; the fourth slope is 0. (b) At 2 + i, −18 + i. (c) 2i or 1 + 3i is too large by 8. (d) The four corners. (e) By 4 · 10⁻⁶; yes.")
+    # 9 the autopilot
+    book = lambda u: u - u**3 / 3 + 2 * u**5 / 15 - 17 * u**7 / 315 + 62 * u**9 / 2835  # noqa: E731
+    late = lambda u: 1 - 2 * exp(-2 * u) + 2 * exp(-4 * u)  # noqa: E731
+    a(9, rounds_to(4 * math.tanh(10 / 12), "2.73") and rounds_to(4 * book(10 / 12), "2.73") and rounds_to(4 * math.tanh(25 / 12), "3.88") and rounds_to(4 * book(25 / 12), "45") and rounds_to(6 * pi, "18.8") and rounds_to(18 + abs(complex(18, 6 * pi)), "44") and rounds_to(4 * late(10 / 12), "2.77") and rounds_to(4 * late(25 / 12), "3.878") and rounds_to(4 * math.tanh(25 / 12), "3.878"), says="(a) 2.73 and 2.73; 3.88 and 45. (b) No: up to 18.8 s, nails at ±iπ/2. (c) The nail at an imaginary time. (d) Up to 44 s. (e) For all t > 0; 2.77 and 3.878.")
+    # 10 the sail
+    high = lambda z: (2.6 + 0.1 * z + z * z / 45).real  # noqa: E731
+    a(10, all(close(high(3 * turn(k / 24)), 2.6 + 0.3 * cos(2 * pi * k / 24) + 0.2 * cos(4 * pi * k / 24)) for k in range(24)) and close(0.1 + 2 * -2.25 / 45, 0, abs_=1e-12) and close(0.05 * 22.5, 1.125) and rounds_to(high(-2.25), "2.49") and rounds_to(4.125 / 7.5, "0.55") and rounds_to(min(high(3 * turn(k / 720)) for k in range(720)), "2.34"), says="(a) 2.6 m. (b) 2.6 + 0.1z + z²/45. (c) No. (d) At −2.25, a saddle. (e) A disc of 1.1 m round it. (f) Tilt it by more than 0.55 m instead of 0.3.")
+    # 11 three averages
+    big, e = 2.22, 0.848
+    small = big * root(1 - e * e)
+    a(11, rounds_to(small, "1.18") and close(_mean_round(lambda t: big * (1 - e * e) / (1 + e * cos(t))), small) and close(_mean_round(lambda t: big * (1 - e * cos(t)) ** 2), big * (1 + e * e / 2)) and rounds_to(big * (1 + e * e / 2), "3.02") and close(_mean_round(lambda t: (1 - e * cos(t)) / (big * (1 - e * cos(t))) ** 2), 1 / (big * small)) and rounds_to(root(big * small), "1.62") and rounds_to(big**1.5, "3.3"), says="(a) b = 1.18. (b) a = 2.22, by the two foci. (c) a(1 + e²/2) = 3.02. (d) Cato. (e) 1/(ab); a circle of radius 1.62.")
+    # 12 the lamp on the scales
+    ways = _brackets(range(1, 11))
+    a(12, sum(ways) == 1024 and [sum(ways[r::5]) for r in range(5)] == [208, 204, 204, 204, 204] and sum(ways[0::10]) == 104 and ways[20] == 31 and len(ways) == 56, says="(a) The ways with the total n. (b) The number of ways with a multiple of 5. (d) 208, and 204 for each other remainder. (e) 104. (f) 31; 56 places.")
+    # 13 true, false, or it depends
+    stormy = lambda z: cmath.sin(1 / (1 - z))  # noqa: E731
+    a(13, _same(ring(lambda z: 1 / z**2, 1), 0, 1e-9) and close(abs(cmath.exp(1j * (2 + 1j))), exp(-1)) and all(abs(stormy(1 - 1 / (pi * n))) < 1e-9 for n in (1, 2, 3)) and rounds_to(1 - 1 / pi, "0.68"), says="(a) True. (b) False. (c) True for the largest; for the smallest only without a zero. (d) Up to a constant, if there is no hole. (e) Only for real z. (f) False. (g) Only if it crosses no tag. (h) Only where f′ is not 0. (i) Only if they crowd inside.")
+    # 14 the bend in the track
+    a(14, rounds_to(pi / ln(3), "2.86") and rounds_to(0.5 * pi / ln(3), "1.43") and rounds_to(100 * (ln(3) - 1), "10") and rounds_to(2 / ln(3), "1.82") and rounds_to((2 / ln(3)) ** 2, "3.3") and rounds_to(2 / (3 * ln(3)), "0.61") and rounds_to(pi / ln(1.5), "7.75") and rounds_to(2 / (4 * ln(1.5)), "1.23") and rounds_to(ln(3) / pi, "0.35"), says="(b) ln z; 2.86 squares, 1.43 mΩ. (c) 10 per cent too much. (d) 1.82 times, the heat 3.3 times. (e) 7.75 squares and only 1.23 times. (f) 0.35; the product is 1.")
+    # 15 the cable in the pillar
+    four = [complex(11.3, 29.2), complex(10.1, 41.0), complex(14.4, 48.5), complex(38.7, 48.3)]
+    ones = sum(0.1 * 1j**k * v for k, v in enumerate(four)) / 4
+    twos = sum(0.01 * (-1) ** k * v for k, v in enumerate(four)) / 4
+    true = lambda z: -1.2j / (z - (0.02 - 0.05j)) + 18 + 40j  # noqa: E731
+    a(15, _same(ones, 0.105 - 1.198j, 6e-4) and _same(twos / ones, 0.020 - 0.050j, 5e-4) and all(_same(true(0.1 * 1j**k), v, 0.08) for k, v in enumerate(four)), says="(a) Nothing. (b) 0.105 − 1.198i, about 6 A. (c) 2 cm east, 5 cm south. (d) Both get the factor 1/(1 − (a/r)⁴). (e) No: there and back cancel.")
+    # 16 six lines
+    a(16, _same(ring(lambda z: 1 / (z * z + 1), 2), 0, 1e-9) and _same(ring(lambda z: cmath.sin(z) / z**2, 5), 2j * pi, 1e-9) and rounds_to(math.sinh(5), "74") and _same(sum(cmath.exp(1.5j * t) * 1j for t in [-pi + 2 * pi * (k + 0.5) / 4000 for k in range(4000)]) * 2 * pi / 4000, -4j / 3, 1e-5), says="(a) Right. (b) Infinite; −2 for a road round the nail. (c) 2πi. (d) −4i/3 with the seam in the west. (e) No, a slope in one point is not enough. (f) No, 0 is not inside the region.")
+    # 17 doses in the fridge
+    bites = lambda n: exp(-2) * 2**n / math.factorial(n)  # noqa: E731
+    tail = lambda n: 1 - sum(bites(k) for k in range(n))  # noqa: E731
+    lid = lambda n: exp(n - 2) * (2 / n) ** n  # noqa: E731
+    a(17, all(rounds_to(lid(n), s) and rounds_to(tail(n), t) for n, s, t in ((8, "0.0062", "0.0011"), (9, "0.00145", "0.00024"), (10, "0.00031", "0.00005"))) and lid(10) < 0.001 < lid(9) and tail(9) < 0.001 < tail(8) and close(lid(2), 1), says="(b) $$e^{2(r-1)}/r^n$$, best at r = n/2. (c) Because $$r^{k-n}\\ge1$$. (d) 9 doses by the guarantee, 8 really. (e) Bites in groups do not follow Poisson's rule.")
+    # 18 twelve rods
+    warm = lambda x, rods, amp, half: -amp * ln(abs(1 - (x * turn(half / (2 * rods))) ** rods))  # noqa: E731
+    a(18, rounds_to(warm(0.5, 12, 20, 0), "0.005") and rounds_to(warm(0.9, 12, 20, 0), "6.6") and rounds_to(warm(0.9, 12, 20, 1), "-5.0") and rounds_to(warm(0.8, 12, 20, 0), "1.4") and rounds_to(warm(0.8, 12, 20, 1), "-1.3") and rounds_to(warm(0.8, 6, 40, 0), "12.2") and rounds_to(warm(0.8, 6, 40, 1), "-9.3") and rounds_to(exp(-2 * pi), "0.002") and rounds_to(20 * ln(3), "22"), says="(a) −A ln $$\\lvert z^{12}-R^{12}\\rvert$$. (b) 0.005 degrees; +6.6 and −5.0. (c) +1.4/−1.3 against +12.2/−9.3. (d) One spacing away the rods are no longer seen. (e) 22 degrees.")
+    # 19 the camera
+    p = lambda s, K: s**4 + 2 * s**3 + 6 * s * s + 5 * s + K  # noqa: E731
+    half_disc = lambda K, r=30.0: round(sum(cmath.phase(p(b, K) / p(c, K)) for c, b in zip(rim(r), rim(r)[1:] + rim(r)[:1])) / (2 * pi))  # noqa: E731
+    rim = lambda r: [complex(0, r - 2 * r * k / 6000) for k in range(6000)] + [r * cmath.exp(1j * pi * (k / 2000 - 0.5)) for k in range(2000)]  # noqa: E731
+    a(19, half_disc(4) == 0 and half_disc(8.7) == 0 and half_disc(8.8) == 2 and half_disc(12) == 2 and _same(p(1j * root(2.5), 8.75), 0, 1e-9) and rounds_to(10 / (2 * pi / root(2.5)), "2.5"), says="(a) All zeros on the left. (b) +90, −90; +180 for a pair on the left. (c) Four to the left. (d) Yes. (e) K < 8.75; it swings 2.5 times a second. (f) No turn; two.")
+    # 20 the ditch
+    hill = lambda x: 20 / (1 + x * x)  # noqa: E731
+    six, more = [-5, -3, -1, 1, 3, 5], list(range(-5, 6))
+    chart = lambda pts, x: _through(pts, [hill(v) for v in pts], x)  # noqa: E731
+    a(20, rounds_to(chart(six, 0), "11.3") and rounds_to(chart(six, 4), "-0.96") and rounds_to(hill(4), "1.18") and rounds_to(chart(more, 4.5), "31.6") and rounds_to(hill(4.5), "0.94") and rounds_to(chart(more, 4.7), "39"), says="(b) 11.3 m instead of 20; −0.96 m instead of 1.18. (c) 31.6 m instead of 0.94. (d) The nails ±i. (e) More points at the ends, or short pieces.")
+    # 21 two whirls
+    strong = 2 * pi * 0.2 * 0.075
+    x, y, b = 0.1 / root(1 - 0.01 / 9), 3.0, 0.1
+    for _ in range(200000):
+        r2, h = x * x + y * y, 0.0005
+        dx, dy = strong / (4 * pi) * x * x / (y * r2), -strong / (4 * pi) * y * y / (x * r2)
+        u, v = x + h / 2 * dx, y + h / 2 * dy
+        r2 = u * u + v * v
+        x, y = x + h * strong / (4 * pi) * u * u / (v * r2), y - h * strong / (4 * pi) * v * v / (u * r2)
+    a(21, rounds_to(strong, "0.094") and rounds_to(2 * pi * 0.1 / 0.075, "8.4") and close(1 / x**2 + 1 / y**2, 1 / b**2, rel=1e-6) and x > 2 and rounds_to(y, "0.100"), says="(a) Γ/(2πr), to the left; Γ. (b) Side by side, straight on, Γ/(2πd). (c) 0.094 m²/s. (d) Round each other, 8.4 s. (e) A mirror image of each, turning the other way. (f) To 10 cm; then they part along the wall.")
+    # 22 a hundred coin tosses
+    sign, seed = [], 7
+    for _ in range(100):
+        seed = (1103515245 * seed + 12345) % 2**31
+        sign.append(1 if seed >> 16 & 1 else -1)
+    poly = lambda z: sum(c * z ** (99 - k) for k, c in enumerate(sign))  # noqa: E731
+    a(22, many(poly, 0, 2, 4000) == 99 and many(poly, 0, 0.5, 4000) == 0 and many(poly, 0, 1.5, 4000) >= 94 and many(poly, 0, 2 / 3, 4000) <= 5 and close(_mean_round(lambda t: ln(abs(turn(t / 2 / pi) - 1.7))), ln(1.7)) and close(_mean_round(lambda t: ln(abs(turn(t / 2 / pi) - 0.6))), 0, abs_=1e-9) and int(0.5 * ln(100) / ln(1.5)) == 5, says="(a) r⁹⁹ is larger than the rest. (b) The same for 1/z. (c) 1. (d) Mean value of ln(z − a) or ln(1 − $$\\bar a$$z). (e) At most 5. (f) At most 5; at least 89 of 99.")
+    # 23 the pedal
+    step = lambda z, w: (1 - w * z) / (z - w)  # noqa: E731
+    holes = lambda w: [2 * atan((1 - w) / (1 + w) * tan(k * pi / 8)) for k in (1, 3)]  # noqa: E731
+    a(23, all(close(abs(step(turn(k / 17), 0.8)), 1) for k in range(17)) and many(lambda z: step(z, 0.8), 0, 1, 720) == -1 and all(abs(1 + step(cmath.exp(1j * v), w) ** 4) < 1e-9 for w in (0.8, 0.9) for v in holes(w)) and all(rounds_to(v / (2 * pi) * 44100, s) for v, s in zip(holes(0.8) + holes(0.9), ("646", "3679", "306", "1774"))), says="(a) (1 − az)/(z − a). (b) It changes only the times. (c) Zero 1/a, nail a; one turn to the right. (d) Two. (e) 646 and 3,679 Hz; 306 and 1,774 Hz. (f) Three.")
+    # 24 three old friends
+    G = math.gamma
+    a(24, all(close(G(s) * G(1 - s), pi / sin(pi * s)) for s in (0.1, 0.3, 0.5, 0.77)) and close(G(0.5), root(pi)) and close(pi / 3 / sin(pi / 3), whole) and all(close(math.prod(sin(pi * k / n) for k in range(1, n)), n / 2 ** (n - 1)) and close(math.prod(G(k / n) for k in range(1, n)), (2 * pi) ** ((n - 1) / 2) / root(n)) for n in (2, 3, 5, 8)) and all(close(1e-6 * G(-m + 1e-6), (-1) ** m / math.factorial(m), rel=1e-4) for m in range(5)), says="(a) π/sin πs. (b) √π, the area of the bell. (c) By x = uⁿ; Problem 3. (d) $$(2\\pi)^{(n-1)/2}/\\sqrt n$$. (e) At 0, −1, −2, …, with the tags (−1)ᵐ/m!; no zero.")

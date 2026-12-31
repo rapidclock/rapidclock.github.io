@@ -2730,3 +2730,310 @@ def _():
     f.text(32, put(0, 0)[1] + 5, "0", "muted", 13, "end")
     f.text(160, 218, "one step for each factor", "muted", 13)
     return f
+
+
+# -- 18.9 mixed practice ----------------------------------------------------
+
+
+_ROUNDS = (
+    ("1", lambda z: z + 0.5),
+    ("2", lambda z: 1 / z**2),
+    ("3", lambda z: z + 2),
+    ("4", lambda z: z**2),
+    ("5", lambda z: 1 / z),
+    ("6", lambda z: (z - 0.3) / (z + 0.3)),
+)
+
+
+@figure("cx-rings")
+def _():
+    f = Fig(340, 402, "Six rings with twelve arrows each. In picture 1 the arrow turns once to the left on a round, in picture 2 twice to the right. In picture 3 all arrows point roughly to the right and are longest in the east. In picture 4 the arrow turns twice to the left, in picture 5 once to the right. In picture 6 all arrows point roughly to the right and are longest in the west.")
+    for k, (name, fn) in enumerate(_ROUNDS):
+        cx, cy = 88 + 164 * (k % 2), 70 + 132 * (k // 2)
+        f.circle(cx, cy, 34, "muted", None, 1.4)
+        at = [cmath.exp(2j * math.pi * j / 12) for j in range(12)]
+        top = max(abs(fn(z)) for z in at)
+        for z in at:
+            v = 25 * fn(z) / top
+            x, y = cx + 34 * z.real, cy - 34 * z.imag
+            _tip(f, x, y, x + v.real, y - v.imag, "path", 2, 6)
+            f.dot(x, y, "ink", 2.2)
+        f.text(cx - 74, cy - 48, name, "ink", 16, "start", bold=True)
+    return f
+
+
+@figure("cx-rags")
+def _():
+    f = Fig(292, 240, "The temperature of the rags over three hours. It rises slowly from 20 degrees to 60 degrees after 2.1 hours, passes 100 degrees after 2.7 hours, and then shoots up along a dashed upright line at 3.02 hours.")
+    ax = _Open(f, (44, 24, 222, 176), (0, 3.3), (20, 220))
+    for v in (20, 60, 100, 140, 180):
+        f.line(ax.X(0), ax.Y(v), ax.X(3.3), ax.Y(v), "muted", 0.8)
+        f.text(ax.X(0) - 6, ax.Y(v) + 4, str(v), "muted", 13, "end")
+    for h in (0, 1, 2, 3):
+        f.text(ax.X(h), ax.Y(20) + 18, str(h), "muted", 13)
+    f.text(ax.X(1.55), ax.Y(20) + 34, "hours", "muted", 13)
+    f.text(44, 14, "degrees", "muted", 13, "start")
+
+    def clock(u):
+        return 2.5 * (math.log((u + 1) ** 2 / (u * u - u + 1)) / 6 + (math.atan((2 * u - 1) / math.sqrt(3)) + math.pi / 6) / math.sqrt(3))
+
+    f.line(ax.X(3.023), ax.Y(20), ax.X(3.023), ax.Y(218), "warn", 1.8, dash=True)
+    f.poly([(ax.X(clock(u)), ax.Y(20 + 40 * u)) for u in [k / 40 for k in range(196)]], "path", None, 3)
+    f.dot(ax.X(clock(1)), ax.Y(60), "warn", 4.5)
+    return f
+
+
+def _track(fn, n=240):
+    return [fn(2 * math.pi * k / n) for k in range(n + 1)]
+
+
+@figure("cx-mower")
+def _():
+    f = Fig(340, 316, "Four closed ways. A is an oval. B is an eight lying on its side. C is a round lap with a small loop inside it. D is a clover leaf with three large leaves that cross in the middle. Small arrows show the direction.")
+    ways = (
+        ("A", lambda t: complex(1.25 * math.cos(t), 0.85 * math.sin(t)), 46, 0, (0.05, 0.55)),
+        ("B", lambda t: complex(1.3 * math.sin(t), 0.95 * math.sin(2 * t)), 46, 0, (0.09, 0.59)),
+        ("C", lambda t: cmath.exp(1j * t) + 0.8 * cmath.exp(2j * t), 36, -0.35, (0.1, 0.5, 0.9)),
+        ("D", lambda t: 1.0 * cmath.exp(2j * t) + 1.2 * cmath.exp(-1j * t), 31, 0, (0.05, 0.383, 0.717)),
+    )
+    for k, (name, fn, size, shift, marks) in enumerate(ways):
+        cx, cy = 88 + 166 * (k % 2), 82 + 154 * (k // 2)
+        pts = [(cx + size * (z.real + shift), cy - size * z.imag) for z in _track(fn)]
+        f.poly(pts, "path", None, 2.8)
+        for m in marks:
+            _march(f, pts, "path", 2.8, m, 10)
+        f.text(cx - 76, cy - 58, name, "ink", 16, "start", bold=True)
+    return f
+
+
+@figure("cx-bracket")
+def _():
+    f = Fig(292, 262, "The cross-section of an L-shaped bar of steel. Along its outer sides the coat gets thicker and thicker towards the outer corner. Along its inner sides it gets thinner and thinner towards the inner corner and is gone there.")
+    s, ox, oy = 7.4, 62, 196
+
+    def put(x, y):
+        return ox + s * x, oy - s * y
+
+    near = [0.15 + 26.85 * (k / 60) ** 2 for k in range(61)]
+    thick = lambda r: 0.9 * (r / 8) ** (-1 / 3)  # noqa: E731
+    corner = thick(near[0])
+    left = [put(-thick(r), r) for r in reversed(near)]
+    below = [put(r, -thick(r)) for r in near]
+    bend = [put(corner * math.cos(a) * -1, -corner * math.sin(a)) for a in [math.pi / 2 * k / 12 for k in range(1, 12)]]
+    f.poly(left + bend + below + [put(27, 0), put(0, 0), put(0, 27)], "active", "solid-active", 1, closed=True)
+    inner = [put(8 + 0.9 * (r / 8), 8 + r) for r in (19, 0)] + [put(8 + r, 8 + 0.9 * (r / 8)) for r in (0, 19)]
+    f.poly(inner + [put(27, 8), put(8, 8), put(8, 27)], "active", "solid-active", 1, closed=True)
+    f.poly([put(0, 0), put(27, 0), put(27, 8), put(8, 8), put(8, 27), put(0, 27)], "ink", "muted", 1.6, closed=True)
+    f.text(*put(17, 3.2), "steel", "ink", 14)
+    f.text(*put(17.6, 16), "liquid", "muted", 14)
+    f.text(62, 246, "270° of liquid round this corner", "ink", 13, "start")
+    f.text(*put(12.4, 21), "90° in this one", "ink", 13, "start")
+    return f
+
+
+@figure("cx-table")
+def _():
+    f = Fig(340, 300, "A square of four by four values. Lowest row, y = 0: 0, -9, -12, -3. Row y = 1: -11i, -12 - 8i, -13 + i, -12 + 16i. Row y = 2: -28i, -21 - 22i, -36 - 4i, -39 + 26i. Highest row, y = 3: -57i, -36 - 48i, -66 - 21i, -84 + 24i.")
+    rows = (("0", "−9", "−12", "−3"), ("−11i", "−12 − 8i", "−13 + i", "−12 + 16i"), ("−28i", "−21 − 22i", "−36 − 4i", "−39 + 26i"), ("−57i", "−36 − 48i", "−66 − 21i", "−84 + 24i"))
+    for y, row in enumerate(rows):
+        for x, word in enumerate(row):
+            px, py = 62 + 80 * x, 236 - 66 * y
+            if x < 3:
+                f.line(px + 5, py, px + 75, py, "muted", 1)
+            if y < 3:
+                f.line(px, py - 5, px, py - 42, "muted", 1)
+            f.dot(px, py, "path", 3.6)
+            f.text(px, py + 18, word, "ink", 13)
+    for x in range(4):
+        f.text(62 + 80 * x, 284, f"x = {x}", "muted", 13)
+    for y in range(4):
+        f.text(8, 240 - 66 * y, f"y = {y}", "muted", 13, "start")
+    return f
+
+
+@figure("cx-sail")
+def _():
+    f = Fig(292, 292, "The round cloth from above with lines of equal height. On the right the lines are close together. On the left, 2.25 metres from the middle, they bend away from each other round a point, and a disc with a radius of 1.1 metres is drawn round it. Its left edge lies outside of the frame.")
+    cx, cy, s = 152, 146, 42
+    f.circle(cx - 2.25 * s, cy, 1.125 * s, "warn", "warn", 2)
+    for k in range(-6, 11):
+        level = 45 * 0.05 * k + 5.0625
+        for side in (1, -1):
+            for half in (1, -1):
+                tip = math.sqrt(max(level, 0))
+                pts = []
+                for j in range(601):
+                    u = tip + (5.3 - tip) * (j / 600) ** 2
+                    x, y = half * u - 2.25, math.sqrt(max(u * u - level, 0))
+                    if x * x + y * y <= 9:
+                        pts.append((cx + s * x, cy - side * s * y))
+                if len(pts) > 1:
+                    f.poly(pts, "path", None, 1.5)
+    f.circle(cx, cy, 3 * s, "ink", None, 3)
+    f.dot(cx - 2.25 * s, cy, "warn", 4.5)
+    f.dot(cx, cy, "ink", 3.5)
+    for x, y, word in ((cx, cy + 20, "2.60"), (cx + 2.55 * s, cy + 20, "3.00")):
+        f.rect(x - 17, y - 12, 34, 16, "ink", "muted", 0.01)
+        f.out[-1] = f.out[-1].replace("f-muted", "f-surface")
+        f.text(x, y, word, "ink", 13)
+    f.dot(cx + 2.55 * s, cy, "ink", 3.5)
+    return f
+
+
+@figure("cx-track")
+def _():
+    f = Fig(292, 214, "A track that makes a half turn. Eight lines of the current run through it. In the straight parts they are evenly spaced. In the turn they crowd at the inner edge.")
+    cx, cy, s = 146, 180, 46
+    outer = [(cx + 3 * s, cy + 22)] + _bow(cx, cy, 3 * s, 0, 180, 60) + [(cx - 3 * s, cy + 22)]
+    inner = [(cx - s, cy + 22)] + _bow(cx, cy, s, 180, 0, 40) + [(cx + s, cy + 22)]
+    f.poly(outer + inner, "ink", "active", 2, closed=True)
+    for k in range(1, 9):
+        r = 3 ** ((k - 0.5) / 8)
+        pts = _bow(cx, cy, r * s, 0, 180, 60)
+        f.poly(pts, "path", None, 1.9)
+        if k in (1, 4, 8):
+            _march(f, pts, "path", 1.9, 0.5, 8)
+    f.text(cx, cy + 4, "1 mm", "muted", 13)
+    f.text(cx, cy - 3 * s - 12, "3 mm", "muted", 13)
+    return f
+
+
+@figure("cx-pillar")
+def _():
+    f = Fig(320, 300, "A round pillar seen from above. At its east, north, west and south side stands an arrow for the magnetic field. All four point downwards. The one in the south is the longest and leans far to the right.")
+    cx, cy, r = 142, 128, 84
+    f.circle(cx, cy, r, "ink", "muted", 2)
+    for (dx, dy), (p, q), word, tx, ty, anchor in (
+        ((1, 0), (11.3, -29.2), "east", 12, -8, "start"),
+        ((0, 1), (10.1, -41.0), "north", 0, -12, "middle"),
+        ((-1, 0), (14.4, -48.5), "west", -10, -8, "end"),
+        ((0, -1), (38.7, -48.3), "south", -10, 22, "end"),
+    ):
+        x, y = cx + r * dx, cy - r * dy
+        _tip(f, x, y, x + 1.45 * p, y - 1.45 * q, "path", 3, 10)
+        f.dot(x, y, "ink", 4)
+        f.text(x + tx, y + ty, word, "ink", 14, anchor)
+    f.text(cx, cy + 5, "?", "warn", 22, bold=True)
+    return f
+
+
+@figure("cx-rods")
+def _():
+    f = Fig(292, 214, "The temperature above and below the mean along a round 24 centimetres from the middle. With twelve rods it goes up and down twelve times by little more than one degree. With six rods it goes up and down six times, between plus 12 and minus 9 degrees.")
+    ax = _Open(f, (40, 26, 240, 152), (0, 360), (-12, 13))
+    for v in (-10, 0, 10):
+        f.line(ax.X(0), ax.Y(v), ax.X(360), ax.Y(v), "muted", 0.9)
+        f.text(ax.X(0) - 6, ax.Y(v) + 4, str(v).replace("-", "−"), "muted", 13, "end")
+    for v in (0, 90, 180, 270, 360):
+        f.text(ax.X(v) - (8 if v == 360 else 0), ax.Y(-12) + 20, f"{v}°", "muted", 13)
+    for rods, amp, colour in ((6, 40, "compare"), (12, 20, "path")):
+        fn = lambda a, n=rods, b=amp: -b * math.log(abs(1 - (0.8 * cmath.exp(1j * math.radians(a))) ** n))  # noqa: E731
+        _curve(ax, fn, 0, 360, colour, 2.6, 480)
+    f.text(40, 14, "6 rods", "compare", 14, "start", bold=True)
+    f.text(280, 14, "12 rods", "path", 14, "end", bold=True)
+    return f
+
+
+@figure("cx-camera")
+def _():
+    f = Fig(292, 262, "Two curves in the plane. Both begin on the right half of the real line. The one for K = 4 goes up, crosses the line far left of 0, comes back below it and leaves to the right. The one for K = 12 goes up a little, crosses the line on the right of 0 and leaves to the lower right.")
+    put = _at(116, 92, 11.5)
+    f.line(8, 92, 284, 92, "muted", 1.4)
+    f.line(116, 8, 116, 254, "muted", 1.4)
+    for K, colour, last, at in ((4, "path", 2.33, 0.45), (12, "warn", 2.33, 0.45)):
+        pts = [put(complex(y**4 - 6 * y * y + K, 5 * y - 2 * y**3)) for y in [last * k / 200 for k in range(201)]]
+        f.poly(pts, colour, None, 2.8)
+        _march(f, pts, colour, 2.8, at, 10)
+        _march(f, pts, colour, 2.8, 0.97, 10)
+        f.dot(*pts[0], colour, 4.5)
+    f.dot(116, 92, "ink", 4.5)
+    f.text(108, 108, "0", "ink", 14, "end")
+    f.text(put(4)[0] + 6, 110, "K = 4", "path", 14, "start")
+    f.text(put(12)[0] - 4, 110, "K = 12", "warn", 14)
+    return f
+
+
+@figure("cx-ditch")
+def _():
+    f = Fig(292, 262, "A low round hill, 20 metres high in the middle. A dashed curve through six of its points is flatter and dips below the ground near 400 metres. A second curve through eleven points follows the hill in the middle and shoots up to nearly 40 metres on both sides, near 470 metres.")
+    ax = _Open(f, (36, 12, 246, 204), (-5.1, 5.1), (-7, 41))
+    for v in (0, 20, 40):
+        f.line(ax.X(-5.1), ax.Y(v), ax.X(5.1), ax.Y(v), "muted", 0.9)
+        f.text(ax.X(-5.1) - 5, ax.Y(v) + 4, str(v), "muted", 13, "end")
+    for v in (-4, -2, 0, 2, 4):
+        f.text(ax.X(v), ax.Y(-7) + 18, str(100 * v).replace("-", "−"), "muted", 13)
+    f.text(ax.X(0), ax.Y(-7) + 36, "metres", "muted", 13)
+
+    def hill(x):
+        return 20 / (1 + x * x)
+
+    def six(x):
+        return hill(x) * (1 + (x * x - 1) * (x * x - 9) * (x * x - 25) / 520)
+
+    def eleven(x):
+        w = x * x
+        for k in range(1, 6):
+            w *= x * x - k * k
+        return hill(x) * (1 - w / 44200)
+
+    _curve(ax, hill, -5.1, 5.1, "ink", 2.2, 300)
+    f.poly([(ax.X(x), ax.Y(six(x))) for x in [-5.1 + 10.2 * k / 200 for k in range(201)]], "compare", None, 2.4, dash=True)
+    _curve(ax, eleven, -5, 5, "warn", 2.6, 400)
+    for k in range(-5, 6):
+        f.dot(ax.X(k), ax.Y(hill(k)), "ink", 3.4)
+    return f
+
+
+@figure("cx-whirls")
+def _():
+    f = Fig(292, 220, "Two lines come down side by side towards a wall at the bottom. Before they reach it they bend away from each other and run along the wall, one to the left and one to the right, at the same small distance from it.")
+    cx, wall, b = 146, 196, 27
+    f.rect(6, wall, 280, 12, "ink", "muted", 1.6)
+    for side in (1, -1):
+        ys = [186 / (1 + 0.004 * k) for k in range(0, 1400)]
+        pts = [(cx + side * b / math.sqrt(1 - (b / y) ** 2), wall - y) for y in ys if y > b * 1.0001]
+        pts = [p for p in pts if abs(p[0] - cx) < 134]
+        f.poly(pts, "path", None, 3)
+        _march(f, pts, "path", 3, 0.12, 10)
+        _march(f, pts, "path", 3, 0.99, 10)
+        f.dot(*pts[0], "warn", 5)
+    f.text(cx, 24, "20 cm", "muted", 13)
+    f.text(cx + 112, wall - b - 10, "10 cm", "muted", 13)
+    f.line(cx + 112, wall - b + 3, cx + 112, wall - 1, "muted", 1.4, dash=True)
+    return f
+
+
+def _tosses(n, seed=11):
+    """A row of n signs from a simple rule that looks like chance."""
+    out = []
+    for _ in range(n):
+        seed = (1103515245 * seed + 12345) % 2**31
+        out.append(1 if seed >> 16 & 1 else -1)
+    return out
+
+
+def _all_zeros(numbers, rounds=60):
+    """All zeros of a polynomial, highest power first, by Newton steps that push each other away."""
+    n = len(numbers) - 1
+    at = [cmath.exp(2j * math.pi * (k + 0.3) / n) * (0.9 + 0.2 * (k % 3) / 2) for k in range(n)]
+    for _ in range(rounds):
+        for k, z in enumerate(at):
+            p = q = 0
+            for c in numbers:
+                p, q = p * z + c, q * z + p
+            step = p / q
+            at[k] = z - step / (1 - step * sum(1 / (z - w) for j, w in enumerate(at) if j != k))
+    return at
+
+
+@figure("cx-coins")
+def _():
+    f = Fig(292, 292, "99 dots in the plane. They form a ring close to the circle of radius 1, evenly spread. Only a handful lie visibly off it. All of them lie between the dashed circles with the radii 2/3 and 3/2.")
+    c, s = 146, 88
+    for r in (2 / 3, 3 / 2):
+        f.circle(c, c, r * s, "muted", None, 1.6, True)
+    f.line(c - 1.6 * s, c, c + 1.6 * s, c, "muted", 0.9)
+    f.line(c, c - 1.6 * s, c, c + 1.6 * s, "muted", 0.9)
+    for z in _all_zeros(_tosses(100)):
+        f.dot(c + s * z.real, c - s * z.imag, "path", 3.2)
+    return f

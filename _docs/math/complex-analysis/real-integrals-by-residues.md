@@ -8,7 +8,7 @@ prereqs:
   - /math/complex-analysis/residues/
   - /math/integral-calculus/improper-integrals/
 next:
-  - /math/complex-analysis/
+  - /math/complex-analysis/mixed-practice/
 ---
 
 ## The problem
