@@ -9,7 +9,7 @@ prereqs:
   - /math/integral-calculus/first-differential-equations/
   - /math/exponentials-and-logarithms/logarithms/
 next:
-  - /math/differential-equations/
+  - /math/differential-equations/solving-by-steps/
 ---
 
 ## The problem

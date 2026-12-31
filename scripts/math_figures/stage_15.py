@@ -2047,3 +2047,334 @@ def _():
     f.hollow(ax.X(4.4), ax.Y(-1.05), "warn", 8)
     f.text(ax.X(4.4) + 14, ax.Y(-1.05) + 5, "coin", "warn", 14, "start", bold=True)
     return f
+
+
+# -- 15.9 solving by steps ---------------------------------------------------
+
+
+def _steps(rule, t, y, h, n, how="euler"):
+    """n steps of a walk for y' = rule(t, y): a list of (t, y)."""
+    out = [(t, y)]
+    for _ in range(n):
+        if how == "euler":
+            y += h * rule(t, y)
+        elif how == "midpoint":
+            y += h * rule(t + h / 2, y + h / 2 * rule(t, y))
+        else:
+            a = rule(t, y)
+            b = rule(t + h / 2, y + h / 2 * a)
+            c = rule(t + h / 2, y + h / 2 * b)
+            y += h / 6 * (a + 2 * b + 2 * c + rule(t + h, y + h * c))
+        t += h
+        out.append((t, y))
+    return out
+
+
+def _square(f, x, y, colour, r=5):
+    f.rect(x - r, y - r, 2 * r, 2 * r, colour, "solid-" + colour, 1)
+
+
+def _falling(t, r):
+    return -8.9 / math.sqrt(max(r, 1e-9))
+
+
+@figure("ss-comet")
+def _():
+    f = Fig(560, 210, "A very long and narrow ellipse. The Sun sits close to its left end, inside four circles, which are cut off at the edges. About thirty dots lie on the ellipse, close together near the Sun and far apart at the other end.")
+    scale, sx, sy = 13.4, 62, 112
+    a, e = 17.83, 0.967
+    b = a * math.sqrt(1 - e * e)
+    for r, name in ((1, ""), (5.2, "Jupiter"), (9.55, "Saturn"), (19.2, "Uranus")):
+        full = []
+        for k in range(361):
+            x, y = sx + scale * r * math.cos(math.radians(k)), sy + scale * r * math.sin(math.radians(k))
+            full.append((x, y) if 4 < x < 556 and 8 < y < 206 else None)
+        piece = []
+        for q in full + [None]:
+            if q is None:
+                if len(piece) > 1:
+                    f.poly(piece, "muted", None, 1.6)
+                piece = []
+            else:
+                piece.append(q)
+        if name:
+            f.text(*{"Jupiter": (70, 34), "Saturn": (146, 20), "Uranus": (308, 22)}[name], name, "ink", 12.5, "start")
+    f.poly([(sx + scale * (a * e - a * math.cos(u)), sy - scale * b * math.sin(u)) for u in [math.pi * k / 120 for k in range(241)]], "path", None, 2.6)
+
+    def kepler(m):
+        u = m if m < 2.9 else math.pi
+        for _ in range(60):
+            u -= (u - e * math.sin(u) - m) / (1 - e * math.cos(u))
+        return u
+
+    period = a**1.5
+    for way in (1, -1):
+        m = 0.0
+        for _ in range(60):
+            u = kepler(m)
+            f.dot(sx + scale * (a * e - a * math.cos(u)), sy - way * scale * b * math.sin(u), "compare", 3.6)
+            r = a * (1 - e * math.cos(u))
+            m += 0.33 * r**1.5 / (2 * math.pi) / period * 2 * math.pi
+            if m > math.pi:
+                break
+    f.dot(sx, sy, "active", 7)
+    f.text(sx - 14, sy + 5, "Sun", "ink", 13, "end")
+    return f
+
+
+@figure("ss-first")
+def _():
+    f = Fig(560, 306, "Time from 0 to 3 years across, distance from the Sun from minus 4 to 9 upwards. A curve starts at 9, bends down more and more steeply and reaches 0 at 2.02. A chain of three straight pieces starts at 9 as well, lies above the curve at 6.03 and 2.41 and ends at minus 3.3.")
+    ax = _Open(f, (52, 16, 488, 278), (0, 3.15), (-4.2, 9.6))
+    f.line(52, ax.Y(0), 540, ax.Y(0), "ink", 1.6)
+    f.line(52, 16, 52, 294, "ink", 1.6)
+    for v in (0, 3, 6, 9):
+        f.text(46, ax.Y(v) + 5, str(v), "ink", 13.5, "end")
+    for v in (1, 2, 3):
+        f.line(ax.X(v), ax.Y(0) - 4, ax.X(v), ax.Y(0) + 4, "ink", 1.6)
+        f.text(ax.X(v) - (14 if v == 2 else 0), ax.Y(0) + 21, str(v), "ink", 13.5)
+    f.poly([(ax.X(t), ax.Y(max(27 - 13.35 * t, 0) ** (2 / 3))) for t in [2.02247 * k / 300 for k in range(301)]], "path", None, 3.2)
+    walk = [(0, 9), (1, 6.0333), (2, 2.41), (3, -3.323)]
+    f.poly([(ax.X(t), ax.Y(y)) for t, y in walk], "compare", None, 2.4)
+    for t, y in walk:
+        _square(f, ax.X(t), ax.Y(y), "compare")
+    f.text(ax.X(1) + 12, ax.Y(6.03) - 6, "6.03", "ink", 14, "start")
+    f.text(ax.X(2) + 12, ax.Y(2.41) - 4, "2.41", "ink", 14, "start")
+    f.text(ax.X(3) - 12, ax.Y(-3.32) + 8, "behind the Sun", "ink", 14, "end")
+    f.text(ax.X(0.62), ax.Y(5.2), "the truth", "ink", 14, "end")
+    f.text(536, ax.Y(0) - 10, "years", "ink", 14, "end")
+    f.text(180, 32, "distance from the Sun", "ink", 14, "start")
+    return f
+
+
+@figure("ss-middle")
+def _():
+    f = Fig(560, 330, "One year, from the distance 6.03. The true curve bends down to 1.29. A dashed line with the first rate leads to the middle at 4.22 and on to 2.41. A short piece in the middle is steeper. A straight line from the start, parallel to it, ends at 1.70, much closer to the curve.")
+    ax = _Open(f, (56, 18, 440, 270), (0, 1), (0.8, 6.4))
+    f.line(56, 288, 520, 288, "ink", 1.6)
+    f.line(56, 18, 56, 288, "ink", 1.6)
+    for v in (2, 4, 6):
+        f.text(50, ax.Y(v) + 5, str(v), "ink", 13.5, "end")
+    for v, s in ((0.5, "half a year"), (1, "a year")):
+        f.line(ax.X(v), 284, ax.X(v), 292, "ink", 1.6)
+        f.text(ax.X(v), 310, s, "ink", 13.5)
+    f.poly([(ax.X(t), ax.Y((14.819 - 13.35 * t) ** (2 / 3))) for t in [k / 100 for k in range(101)]], "path", None, 3.4)
+    f.line(ax.X(0), ax.Y(6.033), ax.X(1), ax.Y(2.41), "compare", 2, dash=True)
+    f.line(ax.X(0), ax.Y(6.033), ax.X(1), ax.Y(1.702), "done", 2.8)
+    f.line(ax.X(0.38), ax.Y(4.222 + 0.12 * 4.332), ax.X(0.62), ax.Y(4.222 - 0.12 * 4.332), "active", 4)
+    f.dot(ax.X(0.5), ax.Y(4.222), "active", 6)
+    f.dot(ax.X(0), ax.Y(6.033), "ink", 5)
+    f.dot(ax.X(1), ax.Y(1.702), "done", 6)
+    f.dot(ax.X(1), ax.Y(1.29), "path", 5)
+    _square(f, ax.X(1), ax.Y(2.41), "compare")
+    f.text(ax.X(0.52), ax.Y(4.4), "ask here", "ink", 14.5, "start", bold=True)
+    f.text(ax.X(1) + 11, ax.Y(2.41) + 5, "2.41", "ink", 14, "start")
+    f.text(ax.X(1) + 11, ax.Y(1.702) + 2, "1.70", "ink", 14, "start")
+    f.text(ax.X(1) + 11, ax.Y(1.29) + 9, "1.29", "ink", 14, "start")
+    f.text(ax.X(0.66), ax.Y(2.7), "the truth", "ink", 14, "end")
+    return f
+
+
+@figure("ss-order")
+def _():
+    f = Fig(560, 340, "Two logarithmic scales. Across: number of questions from 1 to 100. Upwards: the miss from a hundred millionth to 1. Three nearly straight chains of points: Euler falls slowly, the midpoint method twice as steeply, Runge-Kutta four times as steeply. All start at the upper left.")
+    ax = _Open(f, (62, 16, 420, 272), (0, 2.1), (-8, 0))
+    for k in range(-8, 1, 2):
+        f.line(62, ax.Y(k), 482, ax.Y(k), "muted", 1)
+        f.text(56, ax.Y(k) + 5, {0: "1", -2: "0.01", -4: "10⁻⁴", -6: "10⁻⁶", -8: "10⁻⁸"}[k], "ink", 13, "end")
+    for v in (1, 10, 100):
+        f.line(ax.X(math.log10(v)), 16, ax.X(math.log10(v)), 288, "muted", 1)
+        f.text(ax.X(math.log10(v)), 306, str(v), "ink", 13)
+    f.text(272, 330, "questions", "ink", 14)
+    f.text(74, 278, "miss", "ink", 14, "start")
+    truth = 13.65 ** (2 / 3)
+    for how, asks, colour, name, dy in (("euler", 1, "compare", "Euler", 0), ("midpoint", 2, "path", "midpoint", 0), ("rk", 4, "done", "Runge-Kutta", 0)):
+        pts = []
+        for n in (1, 2, 4, 8, 16, 32, 64):
+            if n * asks > 126 or (how == "rk" and n > 16):
+                continue
+            miss = abs(_steps(_falling, 0, 9, 1 / n, n, how)[-1][1] - truth)
+            pts.append((ax.X(math.log10(n * asks)), ax.Y(math.log10(miss))))
+        f.poly(pts, colour, None, 2.6)
+        for x, y in pts:
+            f.dot(x, y, colour, 4.6)
+        f.text(pts[-1][0] + 10, pts[-1][1] + 1 + dy, name, "ink", 14, "start", bold=True)
+    return f
+
+
+@figure("ss-growth")
+def _():
+    f = Fig(560, 338, "Across: step times rate from minus 4 to 1. Upwards: the factor from minus 2.5 to 3. A grey band between minus 1 and 1. The straight line of Euler leaves the band downwards at minus 2. The parabola of the midpoint method leaves it upwards at minus 2, the curve of Runge-Kutta at minus 2.79. The true curve stays in the band and comes close to 0. The curve of backward Euler also stays in it.")
+    ax = _Open(f, (44, 14, 500, 284), (-4, 1), (-2.4, 3))
+    f.rect(44, ax.Y(1), 500, ax.Y(-1) - ax.Y(1), "muted", "muted", 0)
+    f.line(44, ax.Y(0), 544, ax.Y(0), "ink", 1.6)
+    f.line(ax.X(0), 14, ax.X(0), 298, "ink", 1.6)
+    for v in (-2, -1, 1, 2, 3):
+        f.text(ax.X(0) + 8, ax.Y(v) + 5, str(v).replace("-", "−"), "ink", 13, "start")
+    for v in (-4, -3, -2, -1):
+        f.line(ax.X(v), ax.Y(0) - 4, ax.X(v), ax.Y(0) + 4, "ink", 1.6)
+        f.text(ax.X(v), ax.Y(0) + 19, str(v).replace("-", "−"), "ink", 13)
+    _curve(ax, lambda z: 1 + z, -3.38, 0.98, "compare", 2.8, 60)
+    _curve(ax, lambda z: 1 + z + z * z / 2, -3.02, 0.98, "active", 2.8, 120)
+    _curve(ax, lambda z: 1 + z + z * z / 2 + z**3 / 6 + z**4 / 24, -3.4, 0.98, "done", 2.8, 120)
+    _curve(ax, lambda z: 1 / (1 - z), -4, 0.62, "new", 2.8, 120)
+    _curve(ax, math.exp, -4, 0.98, "path", 3.4, 120)
+    f.text(ax.X(-2.55), ax.Y(-2.0), "Euler", "ink", 14, "start", bold=True)
+    f.text(ax.X(-2.84), ax.Y(2.3), "midpoint", "ink", 14, "start", bold=True)
+    f.text(50, ax.Y(2.58), "Runge-Kutta", "ink", 14, "start", bold=True)
+    f.text(ax.X(-3.95), ax.Y(0.34), "at the end", "ink", 14, "start", bold=True)
+    f.text(ax.X(-1.36), ax.Y(-0.72), "the truth", "ink", 14, "start", bold=True)
+    f.line(ax.X(-1.1), ax.Y(-0.46), ax.X(-1.5), ax.Y(0.2), "ink", 1.2)
+    f.text(294, 328, "step times rate", "ink", 14)
+    return f
+
+
+@figure("ss-round")
+def _():
+    f = Fig(560, 246, "The Sun and a thin circle around it. One chain of dots starts at the right on the circle, goes round against the clock and stays near the circle, a little squeezed. The other chain leads outwards in a wide spiral and ends far away at the left.")
+    scale, cx, cy = 62, 350, 148
+    f.poly([(cx + scale * math.cos(math.radians(k)), cy - scale * math.sin(math.radians(k))) for k in range(0, 361, 4)], "muted", None, 1.6)
+    for first, colour in ((False, "compare"), (True, "done")):
+        x, y, u, v = 1.0, 0.0, 0.0, 1.0
+        pts = [(cx + scale * x, cy - scale * y)]
+        for _ in range(13):
+            pull = math.hypot(x, y) ** 3
+            a, b = -x / pull, -y / pull
+            if first:
+                u, v = u + a / 2, v + b / 2
+                x, y = x + u / 2, y + v / 2
+            else:
+                x, y = x + u / 2, y + v / 2
+                u, v = u + a / 2, v + b / 2
+            pts.append((cx + scale * x, cy - scale * y))
+        f.poly(pts, colour, None, 2.2)
+        for p in pts:
+            if first:
+                f.dot(*p, colour, 4.6)
+            else:
+                _square(f, *p, colour, 4.4)
+    f.dot(cx, cy, "active", 8)
+    f.text(200, 60, "Euler", "ink", 14.5, "middle", bold=True)
+    f.text(cx + 74, cy + 66, "new speed first", "ink", 14.5, "start", bold=True)
+    return f
+
+
+@figure("ss-ice")
+def _():
+    f = Fig(560, 318, "Days from 0 to 3 across, thickness of the ice from 0 to 12 centimetres upwards. A dashed line at 10. The true curve starts at 4 and flattens at 9. Squares joined by straight pieces go through 7.8 and 9.8 to 10.8, above the dashed line. Two dots of the midpoint method at 7.6 and 8.8 lie close to the curve.")
+    ax = _Open(f, (52, 16, 470, 256), (0, 3.2), (0, 12))
+    _frame(f, ax, 3.2, 12, (0, 1, 2, 3), (0, 4, 8, 12))
+    f.line(52, ax.Y(10), 522, ax.Y(10), "warn", 2, dash=True)
+    f.text(64, ax.Y(10) - 8, "10 cm: safe", "ink", 14, "start", bold=True)
+    ice = lambda t, x: 6 * (10 - 3 * t) / (x + 11) - 0.2  # noqa: E731
+    f.poly([(ax.X(t), ax.Y(x)) for t, x in _steps(ice, 0, 4, 0.02, 150, "rk")], "path", None, 3.4)
+    day = _steps(ice, 0, 4, 1, 3)
+    f.poly([(ax.X(t), ax.Y(x)) for t, x in day], "compare", None, 2)
+    for t, x in day[1:]:
+        _square(f, ax.X(t), ax.Y(x), "compare")
+    for t, x in _steps(ice, 0, 4, 1.5, 2, "midpoint")[1:]:
+        f.dot(ax.X(t), ax.Y(x), "done", 6)
+    f.dot(ax.X(0), ax.Y(4), "ink", 5)
+    f.text(ax.X(1.9), ax.Y(10.7), "Euler", "ink", 14, "end")
+    f.text(ax.X(1.62), ax.Y(6.5), "midpoint", "ink", 14, "start")
+    f.text(300, 308, "days", "ink", 14)
+    return f
+
+
+@figure("ss-bulb")
+def _():
+    f = Fig(560, 318, "Time from 0 to 0.1 seconds across, temperature from 0 to 1.2 upwards. The true curve starts at 0.1, rises steeply at first and flattens towards 1. Squares jump to 1.1 at once and then sink to 1. Dots lie on the true curve or just above it.")
+    ax = _Open(f, (52, 16, 480, 256), (0, 0.105), (0, 1.2))
+    _frame(f, ax, 0.105, 1.2, (0, 0.05, 0.1), (0, 0.5, 1))
+    f.line(52, ax.Y(1), 532, ax.Y(1), "muted", 1.6, dash=True)
+    true = _steps(lambda t, w: 20 * (1 - w**2.5), 0, 0.01, 0.0005, 200, "rk")
+    f.poly([(ax.X(t), ax.Y(math.sqrt(w))) for t, w in true], "path", None, 3.4)
+    wild = _steps(lambda t, u: 10 * (1 / u - u**4), 0, 0.1, 0.01, 10)
+    f.poly([(ax.X(t), ax.Y(u)) for t, u in wild], "compare", None, 2)
+    for t, u in wild[1:]:
+        _square(f, ax.X(t), ax.Y(u), "compare")
+    for t, w in _steps(lambda t, w: 20 * (1 - w**2.5), 0, 0.01, 0.01, 5)[1:]:
+        f.dot(ax.X(t), ax.Y(math.sqrt(w)), "done", 5.5)
+    f.text(ax.X(0.015), ax.Y(1.12), "steps in u", "ink", 14, "start")
+    f.text(ax.X(0.033), ax.Y(0.66), "steps in w = u²", "ink", 14, "start")
+    f.text(300, 308, "seconds", "ink", 14)
+    return f
+
+
+@figure("ss-pane")
+def _():
+    f = Fig(560, 300, "Time from 0 to 48 minutes across, temperature from minus 120 to 160 upwards. One chain of squares swings from side to side of 20 degrees, farther each time, up to 148. The other chain stays at 20.")
+    ax = _Open(f, (56, 16, 480, 238), (0, 50), (-130, 165))
+    for v in (-100, 0, 100):
+        f.line(56, ax.Y(v), 536, ax.Y(v), "muted", 1)
+        f.text(50, ax.Y(v) + 5, str(v).replace("-", "−"), "ink", 13, "end")
+    f.line(56, 16, 56, 254, "ink", 1.6)
+    for v in (0, 12, 24, 36, 48):
+        f.text(ax.X(v), 274, str(v), "ink", 13)
+    calm = [(6 * k, 20 + 0.5 * 0.25**k) for k in range(9)]
+    wild = [(6 * k, 20 + 0.5 * (-2.0) ** k) for k in range(9)]
+    f.poly([(ax.X(t), ax.Y(y)) for t, y in wild], "compare", None, 2.2)
+    for t, y in wild:
+        _square(f, ax.X(t), ax.Y(y), "compare")
+    f.poly([(ax.X(t), ax.Y(y)) for t, y in calm], "done", None, 2.6)
+    for t, y in calm:
+        f.dot(ax.X(t), ax.Y(y), "done", 4.6)
+    f.text(ax.X(2), ax.Y(20) + 24, "rate at the end: calm", "ink", 14, "start")
+    f.text(ax.X(45), ax.Y(140), "Euler", "ink", 14, "end")
+    f.text(62, 30, "°C", "ink", 14, "start")
+    f.text(296, 294, "minutes", "ink", 14)
+    return f
+
+
+def _picture(q, y):
+    """dy/dq for pictures that are exactly 1 or -1: the noise that is guessed."""
+    return (y - math.tanh(y / (q * q))) / q
+
+
+@figure("ss-clock")
+def _():
+    f = Fig(560, 300, "Two drawings with six paths each that end at 1 or at minus 1. Left, with the time across from 1 to 0, the paths bend, most of all near the end. Right, with the noise per picture across from 3 to 0, the paths are nearly straight and fan in towards 1 and minus 1.")
+    left = _Open(f, (40, 18, 226, 226), (1, 0), (-2.4, 2.4))
+    right = _Open(f, (322, 18, 226, 226), (3, 0), (-6.4, 6.4))
+    for ax, x, name in ((left, 40, "time"), (right, 322, "noise per picture, q")):
+        f.line(x, ax.Y(0), x + 226, ax.Y(0), "muted", 1.4)
+        f.line(x, 18, x, 244, "ink", 1.6)
+        f.line(x, 244, x + 226, 244, "ink", 1.6)
+        f.text(x + 113, 288, name, "ink", 14)
+    for v in (1, 0.5, 0):
+        f.text(left.X(v), 263, str(v), "ink", 13)
+    for v in (3, 2, 1, 0):
+        f.text(right.X(v), 263, str(v), "ink", 13)
+    for v in (-2, 0, 2):
+        f.text(34, left.Y(v) + 5, str(v).replace("-", "−"), "ink", 13, "end")
+    for v in (-5, 0, 5):
+        f.text(316, right.Y(v) + 5, str(v).replace("-", "−"), "ink", 13, "end")
+    share = lambda t: math.exp(-4.975 * t * t - 0.05 * t)  # noqa: E731
+    noise = lambda t: math.sqrt(1 - share(t) ** 2)  # noqa: E731
+    for y0, colour in ((5.6, "path"), (3.2, "path"), (0.9, "path"), (-0.5, "compare"), (-2.6, "compare"), (-4.9, "compare")):
+        down = [(3.0, y0)]
+        q, y = 3.0, y0
+        for _ in range(1500):
+            y -= 0.002 * _picture(q - 0.001, y - 0.001 * _picture(q, y))
+            q -= 0.002
+            if q < 0.004:
+                break
+            down.append((q, y))
+        up = [(3.0, y0)]
+        q, y = 3.0, y0
+        for _ in range(4000):
+            h = 0.002 * q
+            y += h * _picture(q + h / 2, y + h / 2 * _picture(q, y))
+            q += h
+            if q > 150:
+                break
+            up.append((q, y))
+        f.poly([(right.X(a), right.Y(b)) for a, b in down[::6] + [(0, 1 if y0 > 0 else -1)]], colour, None, 2.4)
+        pts = []
+        for a, b in list(reversed(up[::8])) + down[::6]:
+            s = 1 / math.sqrt(1 + a * a)
+            t = (-0.05 + math.sqrt(0.0025 - 4 * 4.975 * math.log(s))) / (2 * 4.975)
+            pts.append((left.X(min(t, 1)), left.Y(s * b)))
+        pts.append((left.X(0), left.Y(1 if y0 > 0 else -1)))
+        f.poly(pts, colour, None, 2.4)
+    return f

@@ -132,6 +132,10 @@
   also: ["reverse mode"]
   home: /math/differential-calculus/paper-lab/
   definition: "Finding the derivatives of one result with respect to all the letters of a long calculation in a single run: the rates are carried from the result back to the letters by the chain rule, and where several ways meet they are added."
+- term: "backward Euler method"
+  also: ["implicit Euler method"]
+  home: /math/differential-equations/solving-by-steps/
+  definition: "A step with the rate at its end instead of its start. An equation must be solved in each step, but the walk stays calm for steps of any length."
 - term: "base"
   also: ["bases"]
   auto: false
@@ -1402,6 +1406,9 @@
   also: ["midpoints"]
   home: /math/algebra-refresher/lines/
   definition: "The point halfway between two points. Its coordinates are the averages of theirs."
+- term: "midpoint method"
+  home: /math/differential-equations/solving-by-steps/
+  definition: "A walk along a differential equation that goes half a step on trial, asks for the rate there, and uses it for the whole step. Two questions in each step, order 2."
 - term: "midpoint sum"
   home: /math/integral-calculus/adding-up-change/
   definition: "A Riemann sum that takes the rate in the middle of each piece. Its error divides by four when the number of pieces is doubled."
@@ -1472,6 +1479,10 @@
 - term: "net change"
   home: /math/integral-calculus/adding-up-change/
   definition: "The value at the end minus the value at the beginning. It is the sum of rate times length with the signs kept. The total amount of movement is the same sum with the sizes of the rates."
+- term: "new-speed-first rule"
+  also: ["new-speed-first", "symplectic Euler"]
+  home: /math/differential-equations/solving-by-steps/
+  definition: "Change the velocity first, then move the place with the new velocity. It costs no more than Euler's method, and planets and swings stay on their paths for ever."
 - term: "Newton's method"
   also: ["Newton-Raphson method"]
   home: /math/differential-calculus/newtons-method/
@@ -1546,6 +1557,9 @@
   auto: false
   home: /math/differential-equations/what-a-differential-equation-says/
   definition: "The highest derivative that occurs in the equation. If the equation can be solved for this derivative, the order is also the number of starting values that fix one solution."
+- term: "order of a method"
+  home: /math/differential-equations/solving-by-steps/
+  definition: "The exponent p in the statement that the miss at the end of a walk goes like the step to the power p. With half the step, the miss gets about 2 to the power p times smaller."
 - term: "order of magnitude"
   also: ["orders of magnitude"]
   home: /math/algebra-refresher/powers-roots-scientific-notation/
@@ -1962,6 +1976,9 @@
 - term: "rule of 70"
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
   definition: "Divide 70 by the growth in percent per step, and you have about the number of steps that a doubling takes."
+- term: "Runge-Kutta method"
+  home: /math/differential-equations/solving-by-steps/
+  definition: "A walk along a differential equation with four questions in each step: one at the start, two in the middle, one at the end, weighted 1, 2, 2, 1. Order 4."
 - term: "saddle point"
   also: ["saddle points"]
   home: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
@@ -2164,6 +2181,10 @@
   also: ["learning rate"]
   home: /math/multivariable-calculus/convexity-and-gradient-descent/
   definition: "The number k in new place = old place minus k times the gradient. It has to stay below 2 divided by the largest bend, or the search runs away. For machine learning it is called the learning rate."
+- term: "stiff"
+  auto: false
+  home: /math/differential-equations/solving-by-steps/
+  definition: "Said of a law with clocks of very different length. The quickest one limits the step of the usual methods, even when its motion is long over."
 - term: "Stirling's formula"
   also: ["Stirling’s formula"]
   home: /math/series-and-approximation/stirling-and-asymptotic-formulas/

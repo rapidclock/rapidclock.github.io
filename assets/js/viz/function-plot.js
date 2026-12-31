@@ -4129,6 +4129,120 @@ function outbreak(p) {
 }
 /* end of outbreak */
 
+/* A walk along a law: three laws, four methods, any number of steps. */
+function walker(p) {
+  const law = ["comet", "follower", "planet"].includes(p.law) ? p.law : "comet";
+  const how = ["euler", "midpoint", "rk", "repair"].includes(p.how) ? p.how : "euler";
+  const n = Math.round(num(p.steps, 10, 4, 100));
+  const prims = [];
+  const line = (id, points, tone, width, dashed) => prims.push({ k: "path", id, points, state: tone, width, dashed: Boolean(dashed) });
+  const word = (id, x, y, text, tone, size, anchor) => prims.push({ k: "text", id, x, y, text, state: tone, size, anchor });
+  const level = (t) => 3 + 2 * Math.sin(t);
+  const rules = {
+    comet: (t, s) => [-8.9 / Math.sqrt(Math.max(s[0], 1e-9))],
+    follower: (t, s) => [-20 * (s[0] - level(t))],
+    planet: (t, s) => {
+      const c = Math.hypot(s[0], s[1]) ** 3;
+      return [s[2], s[3], -s[0] / c, -s[1] / c];
+    },
+  };
+  const rule = rules[law];
+  const start = { comet: [9], follower: [5], planet: [1, 0, 0, 1] }[law];
+  const end = { comet: 2, follower: 6, planet: 2 * Math.PI }[law];
+  const add = (s, h, k) => s.map((v, j) => v + h * k[j]);
+  const one = (name, t, s, h) => {
+    const a = rule(t, s);
+    if (name === "euler") return add(s, h, a);
+    const b = rule(t + h / 2, add(s, h / 2, a));
+    if (name === "midpoint") return add(s, h, b);
+    const c = rule(t + h / 2, add(s, h / 2, b));
+    const d = rule(t + h, add(s, h, c));
+    return s.map((v, j) => v + (h / 6) * (a[j] + 2 * b[j] + 2 * c[j] + d[j]));
+  };
+  const mended = (t, s, h) => {
+    if (law === "follower") return [(s[0] + 20 * h * level(t + h)) / (1 + 20 * h)];
+    if (law === "comet") return [Math.max(s[0] ** 1.5 - 13.35 * h, 0) ** (2 / 3)];
+    const a = rule(t, s);
+    const u = s[2] + h * a[2];
+    const v = s[3] + h * a[3];
+    return [s[0] + h * u, s[1] + h * v, u, v];
+  };
+  const h = end / n;
+  const bad = (s) => !s.every(Number.isFinite) || Math.hypot(s[0], s[1] || 0) > 1e6;
+  let s = start.slice();
+  const walk = [[0, s]];
+  let gone = "";
+  for (let k = 0; k < n; k++) {
+    const t = k * h;
+    s = how === "repair" ? mended(t, s, h) : one(how, t, s, h);
+    if (bad(s)) {
+      gone = "out of sight";
+      break;
+    }
+    walk.push([t + h, s]);
+    if (law === "comet" && s[0] <= 0) {
+      gone = "through the Sun";
+      break;
+    }
+  }
+  const truth = [];
+  let q = start.slice();
+  const fine = 1200;
+  for (let k = 0; k <= fine; k++) {
+    const t = (end * k) / fine;
+    if (k % 6 === 0) truth.push([t, law === "comet" ? [(27 - 13.35 * t) ** (2 / 3)] : law === "planet" ? [Math.cos(t), Math.sin(t)] : q]);
+    if (law === "follower") q = one("rk", t, q, end / fine);
+  }
+  const last = truth[truth.length - 1][1];
+  const box = { comet: [-4, 9.6], follower: [-2, 8] }[law];
+  const X = law === "planet" ? (v) => 290 + 62 * v[1][0] : (v) => 50 + (490 * v[0]) / end;
+  const Y = law === "planet" ? (v) => 190 - 62 * v[1][1] : (v) => 355 - (330 * (v[1][0] - box[0])) / (box[1] - box[0]);
+  const inside = (v) => X(v) > 8 && X(v) < 572 && Y(v) > 8 && Y(v) < 372;
+  if (law === "planet") {
+    prims.push({ k: "dot", id: "sun", x: 290, y: 190, r: 8, state: "active" });
+  } else {
+    const zero = Y([0, [0]]);
+    line("ax", [[50, zero], [548, zero]], "muted", 1.4);
+    line("ay", [[50, 20], [50, 355]], "muted", 1.4);
+    for (const v of law === "comet" ? [0, 3, 6, 9] : [0, 3, 6]) word(`y${v}`, 42, Y([0, [v]]) + 4, String(v), "muted", 12, "end");
+    for (const v of law === "comet" ? [1, 2] : [2, 4, 6]) word(`x${v}`, X([v, [0]]), zero + 18, String(v), "muted", 12);
+    word("name", 58, 26, law === "comet" ? "distance from the Sun" : "the follower", "muted", 13, "start");
+  }
+  line("truth", truth.map((v) => [X(v), Y(v)]), "path", 3);
+  const shown = [];
+  for (const v of walk) {
+    if (!inside(v)) break;
+    shown.push(v);
+  }
+  if (shown.length > 1) line("walk", shown.map((v) => [X(v), Y(v)]), "compare", 1.8);
+  shown.forEach((v, k) => prims.push({ k: "dot", id: `d${k}`, x: X(v), y: Y(v), r: 3.6, state: "compare" }));
+  const tip = walk[walk.length - 1][1];
+  const miss = law === "planet" ? Math.hypot(tip[0] - 1, tip[1]) : Math.abs(tip[0] - last[0]);
+  const lost = gone !== "" || miss > 1000;
+  const asks = n * { euler: 1, midpoint: 2, rk: 4, repair: 1 }[how];
+  const digits = miss >= 1 ? 2 : miss >= 0.01 ? 3 : miss >= 0.0001 ? 5 : 7;
+  const panels = [
+    { label: "questions", value: String(asks) },
+    { label: "miss at the end", value: gone || (miss > 1000 ? "more than 1,000" : show(miss, digits)) },
+  ];
+  if (law === "follower") panels.push({ label: "one step in quick clocks", value: show((20 * end) / n, 2) });
+  if (law === "planet") panels.push({ label: "distance after one round", value: show(Math.hypot(tip[0], tip[1]), 3) });
+  if (law === "comet") panels.push({ label: "one step", value: `${show(365.25 * h, 1)} days` });
+  const repairs = {
+    comet: "Euler with the unknown r to the power 3/2. Its rate never changes, so nothing is missed.",
+    follower: "The rate is asked at the end of the step. The walk is calm for every step.",
+    planet: "The velocity is changed first, then the place moves with the new one.",
+  };
+  const plain = {
+    comet: "The comet gets faster all the time. Whoever asks too early is too slow.",
+    follower: "The quick clock is 0.05. What counts is the step in units of it.",
+    planet: "One round. The truth is the circle.",
+  };
+  const caption = lost ? (law === "comet" ? "The step was too long near the Sun." : "The walk has exploded.") : how === "repair" ? repairs[law] : plain[law];
+  return { prims, caption, panels };
+}
+/* end of walker */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -6905,6 +7019,16 @@ const FAMILIES = {
       slider("safe", "safe before the start (%)", 0, 90, 5, 0),
     ],
     build: outbreak,
+  },
+  walker: {
+    own: true,
+    title: "Walk along a law",
+    fields: [
+      { name: "law", label: "law", type: "select", value: "comet", options: [{ value: "comet", label: "a comet falls to the Sun" }, { value: "follower", label: "a quick follower" }, { value: "planet", label: "a planet on a circle" }] },
+      { name: "how", label: "method", type: "select", value: "euler", options: [{ value: "euler", label: "Euler" }, { value: "midpoint", label: "midpoint" }, { value: "rk", label: "Runge-Kutta" }, { value: "repair", label: "Euler, repaired" }] },
+      slider("steps", "steps", 4, 100, 2, 10),
+    ],
+    build: walker,
   },
   columns: {
     title: "An area between two staircases",

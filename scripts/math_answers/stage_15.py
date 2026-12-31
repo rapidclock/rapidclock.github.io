@@ -907,3 +907,114 @@ def _(a):
     a("calls", close(ends[0], exp(-ends[2]), rel=1e-3) and close(ends[0], _left(3), rel=2e-2) and close(mid[1], path(2, mid[0]), abs_=1e-3), says="Integrate: ln s goes from 0 to $$\\ln s_{\\infty}$$, and this is −m.")
     ten = [(0.18, 1.7), (0.037, 3.3), (0.011, 4.5), (0.0036, 5.6), (0.0012, 6.7), (0.96, 0.04), (0.20, 1.6), (0.060, 2.8), (0.021, 3.9), (0.008, 4.9)]
     a("ten rows", all(abs(ln(s) + m) < 0.08 for s, m in ten), says="Here it fits in all ten rows.")
+
+
+# ----- 15.9 solving by steps -----
+
+
+def _walked_by(how, rule, t, y, end, n):
+    """n equal steps of a method for a number or a list."""
+    many = isinstance(y, (list, tuple))
+    state = list(y) if many else [y]
+    ask = (lambda t, s: list(rule(t, s))) if many else (lambda t, s: [rule(t, s[0])])
+    move = lambda s, h, k: [a + h * b for a, b in zip(s, k)]  # noqa: E731
+    h = (end - t) / n
+    for _ in range(n):
+        a = ask(t, state)
+        if how == "euler":
+            state = move(state, h, a)
+        elif how == "middle":
+            state = move(state, h, ask(t + h / 2, move(state, h / 2, a)))
+        else:
+            b = ask(t + h / 2, move(state, h / 2, a))
+            c = ask(t + h / 2, move(state, h / 2, b))
+            d = ask(t + h, move(state, h, c))
+            state = [s + h / 6 * (p + 2 * q + 2 * r + w) for s, p, q, r, w in zip(state, a, b, c, d)]
+        t += h
+    return state if many else state[0]
+
+
+def _questions(rule, t, y, h):
+    """The four rates of one Runge-Kutta step."""
+    a = rule(t, y)
+    b = rule(t + h / 2, y + h / 2 * a)
+    c = rule(t + h / 2, y + h / 2 * b)
+    return a, b, c, rule(t + h, y + h * c)
+
+
+@page(S + "solving-by-steps/")
+def _(a):
+    pi, exp, ln, root = math.pi, math.exp, math.log, math.sqrt
+    fall = lambda t, r: -8.9 / root(abs(r)) if r else 0.0  # noqa: E731
+    truth = lambda t: (27 - 13.35 * t) ** (2 / 3)  # noqa: E731
+    a("fall", _all([(root(8) * pi, "8.9"), (truth(1), "5.712"), (27 / 13.35, "2.02"), (8.9 / 3, "2.967")]) and close(_follow(fall, 0, 9.0, 1), truth(1), abs_=1e-9), says="$$r(1) = 13.65^{2/3} = 5.712$$")
+    a("euler", _all([(_walked_by("euler", fall, 0, 9, k, k), s) for k, s in ((1, "6.033"), (2, "2.410"), (3, "-3.32"))]), says="6.033, then 2.410, then −3.32.")
+    a("middle", _all([(9 - 2.967 / 2, "7.517"), (_walked_by("middle", fall, 0, 9, 1, 1), "5.754"), (8.9 / root(7.517), "3.246")]), says="9 - 3.246 = 5.754")
+    asked = _questions(fall, 0, 9, 1)
+    a("rk", _all([(-v, s) for v, s in zip(asked, ("2.967", "3.246", "3.277", "3.720"))] + [(_walked_by("rk", fall, 0, 9, 1, 1), "5.7112"), (truth(1), "5.7116")]), says="r = 5.7112. The truth is 5.7116.")
+    table = {"euler": ("0.32", "0.18", "0.098", "0.051"), "middle": ("0.042", "0.013", "0.0034", "0.0009"), "rk": ("0.0004", "0.00003", "0.000003")}
+    a("halving", all(rounds_to(abs(_walked_by(how, fall, 0, 9, 1, n) - truth(1)), s) for how, row in table.items() for n, s in zip((1, 2, 4, 8), row)) and _all([(1000 ** 0.5, "32"), (1000 ** 0.25, "6")]), says="| 4 | 0.098 | 0.0034 | 0.000003 |")
+    a("twice", _all([(5.754 - 5.724, "0.030"), (5.724 - 0.030 / 3, "5.714"), (_walked_by("middle", fall, 0, 9, 1, 2), "5.724")]), says="So the truth should be near 5.724 − 0.010 = 5.714.")
+    a("clock", _all([(9 / 2.967 / 4 * 365.25, "277")]) and 0.05 ** 1.5 / 8.9 / 4 * 365.25 * 24 < 3, says="so 277 days. At r = 0.05 it is less than 3 hours.")
+    grow = lambda z: 1 + z + z * z / 2 + z**3 / 6 + z**4 / 24  # noqa: E731
+    a("limits", close(_border(lambda z: grow(-z) <= 1, 2.0, 3.5), 2.785, abs_=5e-4) and close(1 - 2.5, -1.5) and _all([(1 / 4**2, "0.06"), (1 / 4**3, "0.02")]) and _all([(grow(1), "2.7083")]), says="for Runge-Kutta it is 2.785 clocks")
+
+    def planet(first, n):
+        x, y, u, v = 1.0, 0.0, 0.0, 1.0
+        out = [(x, y, 1.0, 1.0)]
+        for _ in range(n):
+            r3 = math.hypot(x, y) ** 3
+            p, q = -x / r3 / 2, -y / r3 / 2
+            if first:
+                u, v = u + p, v + q
+                x, y = x + u / 2, y + v / 2
+            else:
+                x, y = x + u / 2, y + v / 2
+                u, v = u + p, v + q
+            out.append((x, y, math.hypot(x, y), x * v - y * u))
+        return out
+
+    away, stay = planet(False, 5), planet(True, 5000)
+    a("planet", _all([(p[2], s) for p, s in zip(away[1:], ("1.118", "1.25", "1.447", "1.705", "2.007"))] + [(p[2], s) for p, s in zip(stay[1:], ("0.901", "0.864", "0.910", "1.013", "1.131"))]) and rounds_to(max(p[2] for p in stay), "1.385") and all(close(p[3], 1, abs_=1e-9) for p in stay) and all(p[3] < q[3] for p, q in zip(away, away[1:])), says="So the area is *exactly* the same in every step, however long the steps are.")
+
+    ice = lambda t, x: 6 * (10 - 3 * t) / (x + 11) - 0.2  # noqa: E731
+    long, short = _walked_by("middle", ice, 0, 4, 3, 1), _walked_by("middle", ice, 0, 4, 3, 2)
+    thick = [_follow(ice, 0, 4.0, d / 20) for d in range(40, 68)]
+    a("ex1", _all([(long, "8.18"), (short, "8.79"), (8.79 + 0.2, "8.99"), (_follow(ice, 0, 4.0, 3), "9.02"), (max(thick), "9.03"), (_walked_by("euler", ice, 0, 4, 3, 3), "10.8"), (_walked_by("euler", ice, 0, 4, 3, 6), "9.87")]), says="The best estimate is 8.79 + 0.20 = 8.99.")
+    bulb, square = lambda t, u: 10 * (1 / u - u**4), lambda t, w: 20 * (1 - w**2.5)
+    row = [root(_walked_by("euler", square, 0, 0.01, 0.01 * k, k)) for k in range(1, 6)]
+    a("ex2", _all([(bulb(0, 0.1), "100"), (bulb(0, 0.5), "19.4"), (_walked_by("euler", bulb, 0, 0.1, 0.01, 1), "1.1"), (_walked_by("euler", bulb, 0, 0.1, 0.02, 2), "1.044"), (_follow(bulb, 0, 0.1, 0.01, 4000), "0.457"), (root(_follow(square, 0, 0.01, 0.05)), "0.895"), (root(_walked_by("middle", square, 0, 0.01, 0.05, 5)), "0.894"), (root(_follow(square, 0, 0.01, 0.051)), "0.90")]) and _all(list(zip(row, ("0.458", "0.637", "0.765", "0.856", "0.917")))), says="(c) w′ = 20(1 − w^2.5); u = 0.458.")
+    a("ex3", close(grow(-3), 1.375) and _all([(0.5 * 2**10, "512"), (0.5 * 1.375**10, "12"), (0.5 * 1.375**30 / 1000, "7"), (365 * 24 * 20 / 1000, "175")]) and close(1 - 30 / 15, -1) and close(1 - 30 / 20, -0.5), says="With Runge-Kutta it becomes 0.5 · 1.375¹⁰ = 12 degrees.")
+
+    line = lambda t, y: y - t  # noqa: E731
+    a(1, close(_walked_by("euler", line, 0, 2, 1, 1), 4) and close(_walked_by("euler", line, 0, 2, 1, 2), 4.25) and close(_walked_by("middle", line, 0, 2, 1, 1), 4.5) and rounds_to(_walked_by("rk", line, 0, 2, 1, 1), "4.7083") and rounds_to(_follow(line, 0, 2.0, 1), "4.7183"), says="(a) 4 and 4.25. (b) 4.5. (c) 4.7083. (d) 4.7183.")
+    a(2, _all([(0.0205 / 1e-6 * 40, "820000"), (40 * root(780) / 10, "112"), (40 * 200**0.25, "150")]) and 0.0031 < 0.0205 < 0.05, says="(a) 1, 2, 4. (b) 820,000; 1,120; 150. (c) B. (d) A miss that has nothing to do with the steps.")
+    a(3, _all([((1 - 3) ** 3, "-8"), ((1 - 1.6) ** 3, "-0.216")]) and all((abs(1 - 4 * h) < 1) == (h < 0.5) == (1 - 4 * h + 8 * h * h < 1) for h in (0.1, 0.3, 0.49, 0.51, 0.9)), says="(a) As above. (b) h < 0.5, h < 0.5, all h. (c) −8 and −0.216. (d) h < 0.25.")
+    old, new = [(1, 0)], [(1, 0)]
+    for _ in range(6):
+        x, v = old[-1]
+        old.append((x + v, v - x))
+        x, v = new[-1]
+        new.append((x + v - x, v - x))
+    a(4, old == [(1, 0), (1, -1), (0, -2), (-2, -2), (-4, 0), (-4, 4), (0, 8)] and new == [(1, 0), (0, -1), (-1, -1), (-1, 0), (0, 1), (1, 1), (1, 0)], says="(a) It ends at (0, 8). (b) It is back at (1, 0). (c) 6, instead of 6.28. (d) 2.")
+    a(5, close(_walked_by("middle", lambda t, y: 2 * t, 1, 1, 3, 1), 9) and _all([(exp(-3), "0.05")]) and close(1 / 4, 0.25), says="(a) false, (b) false, (c) true, (d) false, (e) true, (f) false.")
+
+    a(6, _all([((10 / 9) ** 30, "23.6"), (4**5 / 100, "10")]) and close(16 + 4.25 * -4 + 1, 0) and close((1 / 8) ** 2 * 400, 6.25), says="(a) as shown. (b) 23.6 times. (c) as shown. (d) r = −4: it explodes. (e) Steps of a fixed length.")
+    late = lambda h: h / 2 + 1e-7 / h  # noqa: E731
+    a(7, _all([(0.3433 / 3.6e6, "0.000000095"), (687 / 343.3, "2.00"), (root(3.6e6) / 100, "19"), (1900 * 0.000000095 * 2000, "0.36"), (root(2e-7), "0.00045"), (late(root(2e-7)), "0.00045"), (late(1e-4), "0.00105")]) and all(late(root(2e-7)) < late(h) for h in (3e-4, 4e-4, 5e-4, 1e-3)), says="(a) About one ten-millionth of a second. (b) 2,000 m/s. (c) Less than half a metre. (d) h = 0.00045, miss 0.00045.")
+    pump = lambda t, y: 6.0 if t < 1.25 else 0.0  # noqa: E731
+    a(8, all(close(_walked_by("rk", pump, 0, 0, 2, n), v) for n, v in ((1, 10), (2, 7), (4, 6.5))), says="(a) 7.5 m³. (b) 10, 7 and 6.5. (c) No order at all. (d) Let a step end at 1.25. (e) Search for the moment.")
+    level = lambda t, s: -100 * s / (s + 500)  # noqa: E731
+    both = _follow(lambda t, u: (-u[0] * (1 - u[1]) + 400 * u[1], u[0] * (1 - u[1]) - 500 * u[1]), 0, [1000.0, 0.0], 5, 40000)
+    a(9, close(_walked_by("middle", level, 0, 1000, 5, 1), 687.5) and _all([(500 * ln(1000 / 687.5) + 312.5, "499.85")]) and 15 / (2 / 1500) > 11000 and close(both[0], _follow(level, 0, 1000.0, 5), abs_=1.0), says="(a) 1/1,500 s; h < 0.0013 s; 11,000 steps. (b) s′ = −100s/(s + 500). (c) 687.5. (d) 499.85 of 500. (e) At the very start, or with much enzyme.")
+    a(10, close((41200 - 37000) / (37000 - 35950), 4) and close(35950 - 1050 / 3, 35600) and close(35600 + 16 * 350, 41200), says="(a) 2. (b) 35,600 km; 350 km. (c) 29,000 to 42,500 km, no hit. (d) Better observations.")
+    h = 2 * pi / 60
+    fair = (1 + 1j * h / 2) / (1 - 1j * h / 2)
+    a(11, _all([((1 + h * h) ** 30, "1.387"), ((1 + h * h) ** -30, "0.721"), (math.degrees(60 * (h - cmath.phase(fair))), "0.33")]) and close(abs(fair), 1), says="(a) √(1 + h²) and its reciprocal. (b) 1.387 and 0.721. (c) Length 1. (d) 0.33 degrees behind. (e) It is calm, but it swings.")
+    hold = lambda h, x, v: x * x - h * x * v + v * v  # noqa: E731
+    a(12, all(close(hold(h, x + h * (v - h * x), v - h * x), hold(h, x, v), abs_=1e-9) for h in (0.3, 1, 2, 2.5) for x, v in ((1, 0), (0.4, -1.3))) and _all([(2 * pi / (2 * math.asin(0.05)), "62.81"), (20 * pi, "62.83"), (2 * math.asin(0.05), "0.100042")]), says="(a) as shown. (b) Ellipse, lines, hyperbola. (c) sin(θ/2) = h/2. (d) 6; 62.81 instead of 62.83.")
+    a(13, close(1.625 + 0.5 * (1.5 * 1.625 - 0.5), 2.59375) and _all([(_walked_by("middle", lambda t, y: y, 0, 1, 1, 2), "2.641"), (1.5**2, "2.25")]) and close(1 - 1 * (1.5 * 1 - 0.5 * -1), -1), says="(a) as shown. (b) One; order 2. (c) 2.594. (d) One clock. (e) The start, and every change of the step.")
+
+    a("ddim", _all([(4 / 3 - 0.8 * (4 / 3 - 3 / 4) * 0.5, "1.1"), (4 / 3 - 0.8 * (4 / 3 - 3 / 4) * 0.8, "0.96"), (4 / 3 - 3 / 4, "0.5833")]), says="1.3333 − 0.8 · 0.5833 · 0.8 = 1.3333 − 0.3733 = 0.96")
+    share = lambda t: exp(-4.975 * t * t - 0.05 * t)  # noqa: E731
+    a("rest of the noise", rounds_to(root(1 - share(0.001) ** 2), "0.01"), says="At 0.001 there is still a noise of σ = 0.01 in the picture")
