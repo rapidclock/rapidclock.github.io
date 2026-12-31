@@ -73,7 +73,7 @@ With 3 degrees of freedom the factor is 3.18. So the slope before is −0.9 ± 0
 
 Look at what stands in the formula. A slope is known well if the points scatter little around the line, if there are many of them, *and if the x lie far apart*. Five weeks between 3 and 5 °C would have said hardly anything about the slope. If you may choose where to measure, measure at the ends.
 
-And now the difference, as in the last two lessons: 0.9 − 0.6 = 0.3, with the error √(0.067² + 0.045²) = 0.081. There are 3 + 3 = 6 degrees of freedom, the factor is 2.45. So 0.30 ± 0.20. *The insulation works, and that is not luck.* But how much it works is known only roughly: somewhere between 0.1 and 0.5.
+And now the difference, as in the last two lessons: 0.9 − 0.6 = 0.3, with the error √(0.067² + 0.045²) = 0.081. There are 3 + 3 = 6 degrees of freedom, the factor is 2.45. So 0.30 ± 0.20. *The insulation works, and that is not luck.* But how much it works *for each degree* is known only roughly: somewhere between 0.1 and 0.5. (For the saving at a given temperature we can do better. Step 4 comes back to that.)
 
 {% include viz.html type="function-plot" family="hourglass" %}
 
@@ -108,6 +108,8 @@ At 2 °C this is 0.42 · √(0.2 + 0.1) = 0.23.
 $$\text{SE}=\sigma\sqrt{1+\frac1n+\frac{(x-\bar x)^2}{S_{xx}}}$$
 
 This is 0.42 · √1.3 = 0.48. With the factor 3.18: the mean is 10.2 ± 0.7, and a single week is 10.2 ± 1.5. *The first error vanishes if you measure long enough. The second never falls below σ.* The second range is called a **prediction interval**.
+
+Now the question from the beginning can be answered. At 2 °C the old house needed 10.2 and the new one needs 8.0 − 1.2 = 6.8. The error of the new line at this place is 0.28 · √(0.2 + 0.1) = 0.15. So 3.4 cubic metres a day are saved, with the error √(0.23² + 0.15²) = 0.28, and the factor 2.45 makes ± 0.7 of it. Of 10.2 that is something between a quarter and two fifths. *This is much surer than the slopes*, for 2 °C lies in the middle of all ten weeks, and there a wrong tilt does little harm.
 
 {% include figure.html name="rg-bands" caption="The line before the insulation with two bands. The narrow one is for the line itself, the wide one for a new week. Both are narrowest in the middle, and both open towards the sides." %}
 
@@ -150,7 +152,7 @@ $$\text{Var}(b)=\sigma^2\sum w_i^2=\sigma^2\,\frac{S_{xx}}{S_{xx}^2}=\frac{\sigm
 
 $$\sigma^2\sum(w_i+d_i)^2=\sigma^2\sum w_i^2+\sigma^2\sum d_i^2$$
 
-*Every change only adds something.* That is why one takes least squares. No bell was needed for this, only the same σ everywhere. This is the theorem of Gauss and Markov. (A recipe that is not a weighted sum can still be better, if there are giants in the noise.)
+*Every change only adds something.* That is why one takes least squares. No bell was needed for this, only independent noise with the same σ everywhere. This is the theorem of Gauss and Markov. (A recipe that is not a weighted sum can still be better, if there are giants in the noise.)
 
 **The error of the line at x.** The line is ȳ + b(x − x̄). The two parts, ȳ and b, are not correlated, since Σwᵢ · 1/n = 0. So their variances add up:
 
@@ -273,7 +275,7 @@ $$4.0+0.5\cdot(11.0-4.0)=7.5$$
 
 **Taking the way back to the mean for a success.** *How to notice:* the cases were chosen because they were extreme, and nobody was left without treatment.
 
-**Turning the line around.** The line of y on x answers "which y for this x?". For the other question you need the other line, unless the points lie exactly on a line. *How to notice:* you solve for x, and both x and y have scatter.
+**Turning the line around.** The line of y on x answers "which y for this x?". For the other question you need the other line, if the x came as they liked, as with people or trees. (In Example 1 it was right to turn the line around. Somebody had *chosen* the depths, they were exact, and all the noise was in the temperature.) *How to notice:* you solve for x, and nobody has chosen the x.
 
 ## Your turn
 
@@ -310,7 +312,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 - (a) R² = 0.9 says that nine out of ten points lie on the line.
 - (b) If R² = 0, then y has nothing to do with x.
 - (c) If y is given in grams and not in kilograms, b changes, and R² does not.
-- (d) With two points of different height, R² is always 1.
+- (d) With only two points, at different x and of different height, R² is always 1.
 - (e) The rests of a least-squares line with a free a add up to 0.
 - (f) With twice as many points R² becomes about twice as large.
 
@@ -516,7 +518,7 @@ It also prints s = 15, R² = 0.30.
 
 (a) Write W for the true rain and X = W + error. The slope is Cov(X, Y)/Var(X). The covariance is not changed by the error: 0.6 · 9 = 5.4. But the variance has grown from 9 to 12. So 5.4/12 = 0.45.
 
-(b) That only 45 per cent reach the river, and that more than half of the rain disappears in the ground. *Noise in x makes every slope flatter.* The factor is 9/12, the share of the true scatter.
+(b) That only 45 per cent reach the river, and that more than half of the rain disappears in the ground. *Noise in x that knows nothing of the true value makes every slope flatter.* The factor is 9/12, the share of the true scatter.
 
 (c) The error of the mean has the variance 1.5. So 5.4/10.5 = 0.51. It is better, and still too flat.
 
@@ -548,7 +550,7 @@ It also prints s = 15, R² = 0.30.
 
 (c) 28 + 1.70 · 5.18 = 36.8. So "37 minutes", or better "40 minutes".
 
-(d) The noise grows with the distance. s = 5 is a mixture: too large for the near ones, too small for the far ones. For 10 km the promise of 37 minutes will be broken much more often than in one case of twenty. Take the scatter from the far trips alone, or fit the logarithm of the time.
+(d) The noise grows with the distance. s = 5 is a mixture: too large for the near ones, too small for the far ones. For 10 km the promise of 37 minutes will be broken much more often than in one case of twenty. Take the scatter from the far trips alone, or let σ grow with the distance and give the far trips less weight, as in problem 13. (The logarithm of the time would cure the fan too. But it would bend the line 8 + 2 · km.)
 
 **Check.** 1.35² + 5² = 1.83 + 25 = 26.8 = 5.18². The two errors add up as squares, and the noise of the single trip has nearly the whole share.
 
@@ -675,7 +677,7 @@ And the column holds the mid-parents of the 64 children who have 71.2 inches:
 
 (c) The column says that the parents of tall children are *less* tall than the children, not taller. There are two lines, one for each question. The product of their slopes is R² = 2/9 = 0.22, so r = 0.47.
 
-(d) Explained: the deviations of the mid-parents are 1.7/√2 = 1.20, and two thirds of it are 0.80. Rest: 1.5. As squares 0.64 + 2.25 = 2.89, and 1.7² = 2.89. *It fits exactly.* The share that is explained is 0.64/2.89 = 0.22, the same R² as in (c).
+(d) These numbers are not σ. They say how far one must go from the middle to have half of the people. But in every bell that is 0.67σ, so they add up as squares, just like the σ. Explained: the deviations of the mid-parents are 1.7/√2 = 1.20, and two thirds of it are 0.80. Rest: 1.5. As squares 0.64 + 2.25 = 2.89, and 1.7² = 2.89. *It fits exactly.* The share that is explained is 0.64/2.89 = 0.22, the same R² as in (c).
 
 (e) No. (d) shows it: the children are scattered exactly as widely as their parents' generation, 1.7. The families go to the middle, but the noise of 1.5 throws other children out again. *The names at the ends change. The ends stay.*
 
@@ -689,7 +691,7 @@ One caution about the error. With n = 928 the slope of 0.65 has a standard error
 
 **Read closely.** Three things.
 
-*The wrong reason.* Why do the children go back? Galton explains that a child inherits also from distant ancestors, who are average, and so the parents' share is diluted: it is like "pouring a uniform proportion of pure water into a vessel of wine". It sounds convincing. But look at (b): the way back also goes from the children *to the parents*. No child dilutes its parents. The way back appears between any two quantities with a correlation below 1, whatever the cause. The true reason stands on the next page of the same paper: average people are so many "that it is more frequently the case that an exceptional man is the somewhat exceptional son of rather mediocre parents, than the average son of very exceptional parents". That is the base rate of [lesson 14.2](/math/probability-and-statistics/conditional-probability-and-bayes-rule/).
+*The wrong reason.* Why do the children go back? Galton explains that a child inherits also from distant ancestors, who are average, and so the parents' share is diluted: it is like "pouring a uniform proportion of pure water into a vessel of wine". It sounds convincing. But look at (b): the way back also goes from the children *to the parents*. No child dilutes its parents. The way back appears between any two quantities with a correlation below 1, whatever the cause, if each is counted in its own σ. (Then both slopes are r, here 0.46 in both directions.) The true reason stands on the next page of the same paper: average people are so many "that it is more frequently the case that an exceptional man is the somewhat exceptional son of rather mediocre parents, than the average son of very exceptional parents". That is the base rate of [lesson 14.2](/math/probability-and-statistics/conditional-probability-and-bayes-rule/).
 
 *A sum.* Galton wants to show that people do not choose each other by height. Of the 205 couples, 12 consist of a short man and a tall woman, 14 of a tall man and a short woman. In the paper stands "12 + 14 = 32 cases", against 27 couples who are both short or both tall. But 12 + 14 is 26. By pure chance one expects 26 couples of each kind. *So the right sum supports the claim better than the wrong one.* Mistakes are not always in favour of the author.
 

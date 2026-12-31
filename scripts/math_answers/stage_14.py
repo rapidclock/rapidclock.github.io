@@ -872,7 +872,7 @@ def _(a):
     a(7, sum(flats) == 7250 and _all([(m, "806"), (s, "501"), (se, "167"), (2.31 * 167, "386"), (806 - 386, "420"), (806 + 386, "1192"), (10 / 512, "0.0195"), (1 - 20 / 512, "0.961"), (1 - 2 / 512, "0.996")]), says="(a) 806, 420 to 1,192. (b) 0.0195. (c) 0.96. (d) 520 to 890, no bell.")
     se = root(0.03 * 0.97 / 400 + 0.06 * 0.94 / 400)
     a(8, _all([(se, "0.0146"), (1.96 * se, "0.0287"), (3 - 100 * 1.96 * se, "0.13"), (3 + 100 * 1.96 * se, "5.87"), (root(1 / 12 + 1 / 24), "0.354"), (1.96 * 0.3536, "0.693"), (ln(0.5), "-0.693"), (exp(-1.386), "0.25"), (1 / 0.03, "33"), (1 / 0.0587, "17"), (1 / 0.0013, "769")]) and exp(ln(0.5) + 1.96 * root(1 / 12 + 1 / 24 - 2 / 400)) < 1, says="(a) 0.13 to 5.87 points. (c) 0.25 to 1.0. (d) 33, between 17 and 770. (e) Both.")
-    a(9, _all([(0.15 / root(10), "0.047"), (2.26 * 0.15 / root(10), "0.107"), (50.32 - 0.107, "50.21"), (50.32 + 0.107, "50.43"), (68.4 - 0.32, "68.08"), (root(0.15**2 + 0.047**2), "0.157"), (1.96 * 0.157, "0.31"), (root(0.15**2 / 100 + 0.047**2), "0.049"), (0.32 * 68 / 50, "0.44")]), says="(a) 50.21 to 50.43 kg. (b) Shows 0.32 kg too much. (c) 68.08 ± 0.31 kg. (d) SE 0.049 kg.")
+    a(9, _all([(0.15 / root(10), "0.047"), (2.26 * 0.15 / root(10), "0.107"), (50.32 - 0.107, "50.21"), (50.32 + 0.107, "50.43"), (68.4 - 0.32, "68.08"), (root(0.15**2 + 0.047**2), "0.157"), (1.96 * 0.157, "0.31"), (root(0.15**2 / 100 + 0.15**2 / 10), "0.050"), (0.32 * 68 / 50, "0.44")]), says="(a) 50.21 to 50.43 kg. (b) Shows 0.32 kg too much. (c) 68.08 ± 0.31 kg. (d) SE 0.050 kg.")
     squares = lambda x, k: x ** (k / 2 - 1) * exp(-x / 2) / (2 ** (k / 2) * math.gamma(k / 2))  # noqa: E731
     a(10, _all([(1 / root(8), "0.35"), (0.5 / 0.1**2 + 1, "51"), (11.24 / 11.14, "1.009"), (11.24 / 0.484, "23.2"), (root(1.009), "1.0"), (root(23.2), "4.8"), (ln(1.5 / 0.8), "0.63"), (root(2 / 8), "0.50"), (0.63 / 0.5, "1.3")]) and close(_area(lambda x: squares(x, 4), 0.484, 11.14), 0.95, abs_=0.001), says="(b) 0.35, and n = 51. (c) 1.0 to 4.8. (d) No.")
     pairs = [(x, y) for x in (7, 9) for y in (7, 9)]
@@ -921,16 +921,16 @@ def _(a):
     a("ex2", len(groups) == 70 and sum(g >= 62 for g in groups) == 4 == sum(g <= 48 for g in groups) and _all([(4 / 70, "0.057"), (8 / 70, "0.11"), (1 / 20, "0.05")]) and math.comb(6, 3) == 20, says="All others are below 62. So 4 ways.")
     a("ex3", _all([(_both(2.2), "0.028"), (_both(1.4), "0.16"), (0.8 / 1.41, "0.57"), (_both(0.8 / root(2)), "0.57"), (1.8 / 0.707, "2.55"), (_both(2.55), "0.011")]), says="So z = 2.55 and p = 0.011.")
 
-    a(1, _all([(0.1085 / 0.0397, "2.7"), (_both(2.7), "0.0069"), (1 / _both(2.7), "144"), (_both(0.75), "0.45"), (_both(1.7), "0.089"), (_both(1.7) / 2, "0.045"), (1.96 * root(10), "6.2")]), says="(a) 2.7, once in 144. (b) Nothing. (c) 3. (d) 0.045 and 0.089. (e) 6.2.")
+    a(1, _all([(0.1085 / 0.0397, "2.7"), (_both(2.733), "0.0063"), (0.1 / _both(2.733), "16"), (_both(0.75), "0.45"), (_both(1.7), "0.089"), (_both(1.7) / 2, "0.045"), (1.96 * root(10), "6.2")]), says="(a) 2.7, about once in 160. (b) Nothing. (c) 3. (d) 0.045 and 0.089. (e) 6.2.")
     a(2, _all([(_both(2.17), "0.03"), (_left(0.21), "0.58")]), says="True: (b) and (f). False: (a), (c), (d), (e).")
     a(3, _all([(1 / 70, "0.014"), (17 / 70, "0.24"), (1 / 256, "0.004")]) and [math.comb(4, k) ** 2 for k in range(5)] == [1, 16, 36, 16, 1], says="(a) 0.014. (b) 0.24. (d) 0.004. (e) None.")
     a(4, _all([(45 / 200, "0.225"), (root(0.225 * 0.775 * 2 / 100), "0.059"), (0.03 / 0.059, "0.51"), (_both(0.51), "0.6"), (2 * 0.225 * 0.775, "0.349"), (7.84 * 0.349 / 0.03**2 / 10, "304"), (root(0.349 / 3040), "0.0107"), (0.03 / 0.0107, "2.8")]), says="(a) 0.225 for both. (b) 0.059, z = 0.51, p about 0.6. (c) About 3,040. (d) No.")
     a(5, _all([(1.96 * 2, "3.92"), (_left(0.54), "0.71"), (7.84 * 4, "31.4"), (7.84 * 16, "125.4"), (3.65**2, "13.3"), (3.65**2 * 4, "53.3"), (54 / 32, "1.7"), (_both(2.81), "0.005")]), says="(a) 3.92. (b) In 71 of 100 cases. (c) 32. (d) 126. (e) 54.")
-    a(6, 190 * 0.05 == 9.5 and _all([(5 / 14.5, "0.34"), (9.5 * 0.05, "0.475"), (47.5 / 2.975, "16"), (190 * 0.005, "0.95"), (95 / 9.95, "10"), ((4.09 / 1.96) ** 2, "4.4"), (_left(1.28), "0.90"), (root(2 / pi), "0.80"), (100 * 2.76 / 1.96 - 100, "41")]), says="(a) 14.5, of which 5. (b) 16 per cent. (c) 10 per cent, 4.4 times. (d) Winners were lucky.")
+    a(6, 190 * 0.05 == 9.5 and _all([(5 / 14.5, "0.34"), (9.5 * 0.05, "0.475"), (47.5 / 2.975, "16"), (190 * 0.005, "0.95"), (95 / 9.95, "10"), ((3.86 / 1.64) ** 2, "5.5"), (_left(1.64), "0.95"), (_left(2.58), "0.995"), (_left(1.28), "0.90"), (root(2 / pi), "0.80"), (100 * 2.44 / 1.64 - 100, "49")]), says="(a) 14.5, of which 5. (b) 16 per cent. (c) 10 per cent, 5.5 times. (d) Winners were lucky.")
     a(7, _all([(1 - 0.98**12, "0.22"), (0.05 / 12, "0.0042"), (12 * 0.02, "0.24")]), says="(a) 0.22. (b) 0.0042. (c) One test, on Gemini. (d) Yes.")
     lift = [30, 18, 17, 15, 20]
     chi = sum((x - 20) ** 2 for x in lift) / 20
-    a(8, sum(lift) == 100 and close(chi, 6.9) and _all([(exp(-3.45), "0.0317"), (0.0317 * 4.45, "0.14"), (_both(2.5), "0.012"), (5 * 0.012, "0.06"), (1 / exp(math.lgamma(101) - 5 * math.lgamma(21) - 100 * ln(5)) / 1000, "7")]), says="(a) 6.9. (c) 0.14. (d) 2.5 and 0.012. (e) It depends on what came first. (f) Invented.")
+    a(8, sum(lift) == 100 and close(chi, 6.9) and _all([(exp(-3.45), "0.0317"), (0.0317 * 4.45, "0.14"), (_both(2.5), "0.012"), (5 * 0.012, "0.06"), (1 / exp(math.lgamma(101) - 5 * math.lgamma(21) - 100 * ln(5)) / 1000, "7")]), says="(a) 6.9. (c) 0.14. (d) 2.5 and 0.012. (e) It depends on what came first. (f) Probably invented.")
     one, two = _line([22, 25, 21, 24, 23]), _line([26, 24, 29, 25, 26])
     a(9, one[0] == 23 and two[0] == 26 and close(4 * one[1] ** 2, 10) and close(4 * two[1] ** 2, 14) and _all([(root(6 / 5), "1.10"), (3 / 1.10, "2.7"), (2.31 * 1.10, "2.5"), (100 * _hits(8, 2.31), "95.0"), (1 - _hits(8, 3 / root(1.2)), "0.026")]), says="(a) 23, 26, 3. (b) 3 and 1.10. (c) 2.7, significant. (d) 0.5 to 5.5 minutes. (e) Nothing was drawn by lot.")
     se = root(0.88 * 0.12 / 100 + 0.09 / 100)
@@ -1185,7 +1185,7 @@ def _(a):
     budget = lambda lengths: sum(F(1, 2**n) for n in lengths)  # noqa: E731
     free = lambda words: not any(u != v and v.startswith(u) for u in words for v in words)  # noqa: E731
     seven = ["00", "01", "100", "101", "110", "1110", "1111"]
-    a(3, budget((1, 2, 3, 4)) == F(15, 16) and budget((2, 2, 2, 2, 3)) == F(9, 8) and budget(map(len, seven)) == 1 and free(seven) and free(["0", "10", "110", "111"]) and not free(["1", "10", "100", "1000"]), says="(a) 15/16, readable, 111 is enough. (b) 9/8, impossible. (c) 15/16, readable with a delay. (d) Possible, budget 1.")
+    a(3, budget((1, 2, 3, 4)) == F(15, 16) and budget((2, 2, 2, 2, 3)) == F(9, 8) and budget(map(len, seven)) == 1 and free(seven) and free(["0", "10", "110", "111"]) and not free(["1", "10", "100", "1000"]), says="(a) 15/16, readable, 111 is enough. (b) 9/8, impossible. (c) 15/16, readable with a delay, and one sign can be saved. (d) Possible, budget 1.")
     fair, bent = [0.5, 0.5], [0.9, 0.1]
     a(4, _all([(H(fair, bent), "1.737"), (D(fair, bent), "0.737"), (D(bent, fair), "0.531")]) and D([1, 0], fair) == 1, says="(a) 1.737 and 0.737. (b) 1 and 0.531. (c) Evidence for each throw. (d) ∞ and 1.")
     snacks = [F(k, 10) for k in (4, 2, 2, 1, 1)]
@@ -1193,7 +1193,7 @@ def _(a):
     a(5, all(sum(p * n for p, n in zip(snacks, x)) == F(22, 10) and budget(x) == 1 for x in ((2, 2, 2, 3, 3), (1, 2, 3, 4, 4))) and _knots(snacks)[1] == F(22, 10) and spread((2, 2, 2, 3, 3)) == F(16, 100) and spread((1, 2, 3, 4, 4)) == F(136, 100) and rounds_to(H(snacks), "2.122"), says="(a) As shown. (b) 2.2 and 2.2 against 2.122. (c) The first, its variance is 0.16 and not 1.36.")
 
     weigh = lambda k, n: H([F(2 * k, 2 * n), F(2 * k, 2 * n), F(2 * n - 4 * k, 2 * n)])  # noqa: E731
-    a(6, _all([(log2(24), "4.585"), (log2(3), "1.585"), (weigh(6, 12), "1"), (weigh(4, 12), "1.585"), (weigh(3, 12), "1.5")]) and max(range(1, 7), key=lambda k: weigh(k, 12)) == 4 and all(max(2 * k, 26 - 4 * k) > 9 for k in range(1, 7)), says="(a) 24 cases, 4.585 bits, at least 3. (b) 1, 1.585 and 1.5 bits. (c) 10 cases are always left over in one of the outcomes. (d) One with answers that are equally likely.")
+    a(6, _all([(log2(24), "4.585"), (log2(3), "1.585"), (weigh(6, 12), "1"), (weigh(4, 12), "1.585"), (weigh(3, 12), "1.5")]) and max(range(1, 7), key=lambda k: weigh(k, 12)) == 4 and all(max(2 * k, 26 - 4 * k) > 9 for k in range(1, 7)), says="(a) 24 cases, 4.585 bits, at least 3. (b) 1, 1.585 and 1.5 bits. (c) In one of the outcomes at least 10 cases are left, and two weighings separate only 9. (d) One with answers that are equally likely.")
     says_ = lambda skill, claim: H([skill, 1 - skill], [claim, 1 - claim])  # noqa: E731
     a(7, _all([(says_(0.8, 0.8), "0.722"), (says_(0.9, 0.9), "0.469"), (says_(0.9, 0.99) - says_(0.9, 0.9), "0.208"), (says_(0.9, 0.8) - says_(0.9, 0.9), "0.053"), (says_(0.9, 0.99), "0.677"), (says_(0.9, 0.8), "0.522")]) and min(range(1, 100), key=lambda c: says_(0.9, c / 100)) == 90, says="(a) 0.722 and ∞. (b) 0.9; 0.469. (c) 0.208 and 0.053. (d) Whether the stated certainty is true.")
     a(8, all(sum(2**k for k in range(n)) == 2**n - 1 and sum(2**k for k in range(n - 9)) < 2**n / 512 for n in (12, 20, 40)), says="(a) $$2^n$$ and $$2^n-1$$, so the promise is false. (b) Fewer than 1/512. (c) Real files are a small, uneven part. (d) Nothing more is saved.")
@@ -1244,7 +1244,7 @@ def _(a):
     fines = bin_(220, 0.04)
     a(4, _all([(220 * 0.04 * 40, "352"), (220 * 2.5, "550"), (40 * root(220 * 0.04 * 0.96), "116"), (sum(fines[14:]), "0.06"), ((13.5 - 8.8) / 2.907, "1.62"), (_above(1.62), "0.05"), (198 / 116.3, "1.70"), (2.5 / 40, "0.0625"), (2.5 / 0.04, "62.5")]) and 13 * 40 < 550 < 14 * 40, says="(a) 352 and 550 euros. (b) 116 euros. (c) About 0.06. (d) 0.0625, or 62.50 euros. (e) That a control does not remember.")
     # 5 the shelf
-    a(5, _all([(4800 / 5000, "0.96"), ((60 / 200) ** 2, "0.09"), (exp(-2 * 200**2 / (400 * 225)), "0.41"), (_above(200 / 60), "0.0004")]) and 36 / 1700 < exp(-1700 / 450) and 36 / 1900 > exp(-1900 / 450), says="(a) 0.96 and 0.09. (b) 0.41; it does not know σ. (c) 0.0004. (d) About 1,800. (e) Boxes that hang together.")
+    a(5, _all([(4800 / 5000, "0.96"), ((60 / 200) ** 2, "0.09"), (exp(-2 * 200**2 / (400 * 225)), "0.41"), (_above(200 / 60), "0.0004")]) and 36 / 1740 < exp(-1740 / 450) and 36 / 1750 > exp(-1750 / 450), says="(a) 0.96 and 0.09. (b) 0.41; it does not know σ. (c) 0.0004. (d) About 1,750. (e) Boxes that hang together.")
     # 6 the baby
     pairs = lambda var: math.ceil((1.96 / 0.1) ** 2 * var)  # noqa: E731
     a(6, _all([(root(0.08), "0.28"), (0.01 * 6.7, "0.07"), (root(0.08 - 2 * 0.8 * 0.04), "0.126"), (root(2 * 0.08), "0.40"), (root(2 * 0.016), "0.18"), (71.6 - 64.9, "6.7")]) and pairs(0.08) == 31 and pairs(0.016) == 7, says="(a) 6.7 ± 0.28 kg. (b) The first disappears, the second is 0.07 kg. (c) 31. (d) 7. (e) No, the error is 0.18 kg at best.")
@@ -1322,7 +1322,7 @@ def _(a):
     for _ in range(10):
         q = step(q)
         seen.append(float(q))
-    a(20, step(F(2, 3)) == F(2, 3) and step(F(1)) == 1 and _all([(1.1**10, "2.6"), (seen[0], "0.2"), (seen[1], "0.312"), (seen[2], "0.385"), ((2 / 3) ** 5, "0.13"), (seen[9], "0.58"), (1.1**10 / (1 - seen[9]), "6")]) and close(1.1 * 10 / 11, 1), says="(a) 1.1; 2.6. (b) 2/3. (c) 0.2, 0.312, 0.385. (d) 0.13. (e) Below 1 on the average, one forward in eleven less.")
+    a(20, step(F(2, 3)) == F(2, 3) and step(F(1)) == 1 and _all([(1.1**10, "2.6"), (seen[0], "0.2"), (seen[1], "0.312"), (seen[2], "0.385"), ((2 / 3) ** 5, "0.13"), (seen[9], "0.58"), (1.1**10 / (1 - seen[9]), "6")]) and close(1.1 * 10 / 11, 1), says="(a) 1.1; 2.6. (b) 2/3. (c) 0.2, 0.312, 0.385. (d) 0.13. (e) At most 1 on the average, one forward in eleven less.")
     # 21 the pharmacies
     a(21, _all([(40 + 1.96 * 8, "55.7"), (80 + 1.96 * 8 * root(2), "102.2"), (80 + 1.96 * root(204.8), "108.05"), (80 + 1.96 * 16, "111.4"), (2 * 0.025 * 0.975, "0.049"), (1.96 * 8 / 10, "1.6")]), says="(a) 56, together 112. (b) 103. (c) 109; nothing is saved. (d) 0.049. (e) Dependence in bad weeks, the way, and the fire.")
     # 22 the cows

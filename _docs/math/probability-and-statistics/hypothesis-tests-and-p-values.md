@@ -90,7 +90,7 @@ In the boring world this is nearly a bell around 0. The p-value is the area beyo
 
 If the standard error comes from few values, use the t distribution of the [last lesson](/math/probability-and-statistics/confidence-intervals-and-error-bars/) in place of the bell. Then this is the **t-test**.
 
-You have also met the test itself before. A value lies in the 95 per cent interval if it is at most 1.96 standard errors away from the measured one. It is rejected at the level 0.05 if it is further away. So *the interval contains exactly those values that the test does not reject.* And it says more: it shows how large the effect can be. If you may choose, give the interval.
+You have also met the test itself before. A value lies in the 95 per cent interval if it is at most 1.96 standard errors away from the measured one. It is rejected at the level 0.05 if it is further away. So *the interval contains exactly those values that the test does not reject.* (That is exact if both use the same standard error, as for a mean. For a share the test takes the standard error of the boring world and the interval that of the seen share, so near the limit the two can disagree.) And the interval says more: it shows how large the effect can be. If you may choose, give the interval.
 
 ### Step 5: The test that sees nothing
 
@@ -148,13 +148,15 @@ $$\begin{aligned} \text{use of rest of }A &\ge c\cdot\text{price of rest of }A \
 
 So no other list with the same false alarms finds more. Jerzy Neyman and Egon Pearson proved this in 1933.
 
+The proof has used that A spends *all* the money. That is no small print. Say you have 5 coins. One result costs 1 and brings 3, another one costs 5 and brings 10. The first has the better quotient, but whoever buys it can no longer pay for the second, and the second alone would have been better. For measurements, which can take all values, nothing is ever left over. For counts, look whether something is.
+
 {% include figure.html name="ht-swap" caption="Two lists of alarms, A and B, with the same price. Their common part is taken away. What only A has gives at least c for each unit of price, what only B has gives less than c." %}
 
 What does it say for a bell with a known σ? For one value x, with the averages 0 and d, the quotient is
 
 $$\frac{e^{-(x-d)^2/(2\sigma^2)}}{e^{-x^2/(2\sigma^2)}}=e^{(dx-d^2/2)/\sigma^2}$$
 
-For n independent values one multiplies, and the exponents add. The data then appear only in the sum of the x. For d > 0 the quotient grows with the mean. So the best list is "the mean lies above a limit". *The z-test is not a habit. Nothing else that you could do with these data finds more.*
+For n independent values one multiplies, and the exponents add. The data then appear only in the sum of the x. For d > 0 the quotient grows with the mean. So the best list is "the mean lies above a limit". *The z-test on one side is not a habit. Nothing else that you could do with these data finds more, whatever the size of d > 0.* (With both sides you spend half of the budget on results far below 0, and for d > 0 they bring almost nothing. That is what you pay for not knowing the direction.)
 
 **How many values?** Look at the picture with the two hills once more. Both have the width SE = σ/√n. The boring one stands at 0, the other at d. The fence stands at 1.96 SE. (What the right hill has beyond the left fence at −1.96 SE is so little that we leave it out.) The other hill should have 80 per cent of its weight beyond the fence. A bell has 80 per cent above the point that lies 0.84σ below its top. So
 
@@ -254,7 +256,7 @@ There are 20 ways. Even if the three best are all in one group, p is 1/20 = 0.05
 
 $$z=\frac{0.8}{1.41}=0.57,\qquad p=0.57$$
 
-There is not the slightest sign that age matters. So it is reasonable to put both groups together. The mean is 1.8 points, its standard error 1.414/2 = 0.707. So z = 2.55 and p = 0.011.
+There is no sign here that age matters. That does not prove that it does not: the interval of the difference is 0.8 ± 2.8, and that leaves room for a lot. But as long as nothing speaks for a difference, the best answer for everybody is the one that uses all the data. So put both groups together. The mean is 1.8 points, its standard error 1.414/2 = 0.707. So z = 2.55 and p = 0.011.
 
 {% include figure.html name="ht-groups" caption="The two groups, their difference and their mean, each with its 95 per cent interval. The first interval just misses zero, and the second contains it. That is no reason to treat the two groups differently." %}
 
@@ -291,7 +293,7 @@ Thirteen problems. Work each one on paper before you open its solution. The tabl
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) z = 0.1085/0.0397 = 2.7. The table says: between once in 81 and once in 370. More exactly p = 0.0069, once in 144.
+(a) z = 0.1085/0.0397 = 2.7. The table says: between once in 81 and once in 370. More exactly z = 2.73 and p = 0.0063, about once in 160.
 
 (b) z = 0.75. That happens by luck in nearly half of all cases. Nothing to explain.
 
@@ -303,7 +305,7 @@ Thirteen problems. Work each one on paper before you open its solution. The tabl
 
 **Check.** (d) If the direction is chosen *after* one has seen the data, 0.045 is false. Then both directions were possible, and it is 0.089. ✓
 
-**Answer:** (a) 2.7, once in 144. (b) Nothing. (c) 3. (d) 0.045 and 0.089. (e) 6.2.
+**Answer:** (a) 2.7, about once in 160. (b) Nothing. (c) 3. (d) 0.045 and 0.089. (e) 6.2.
 
 </details>
 
@@ -382,7 +384,7 @@ Thirteen problems. Work each one on paper before you open its solution. The tabl
 
 (c) The variance of a difference is 2 · 0.225 · 0.775 = 0.349. n = 7.84 · 0.349/0.03² = 3,040.
 
-(d) No. A test with 100 in each group could never have seen 3 points.
+(d) No. If there were a true gap of 3 points, a test with 100 in each group would have noticed it in only about 8 of 100 cases. (The hill of the real effect stands at 0.51 standard errors, the fence at 1.96.)
 
 **Check.** With n = 3,040 the standard error is √(0.349/3040) = 0.0107, and 0.03 is 2.8 of them. ✓
 
@@ -419,11 +421,11 @@ Thirteen problems. Work each one on paper before you open its solution. The tabl
 
 ### In the wild
 
-**6.** An online shop tests 200 changes to its pages in a year, each against the old page. One change in twenty is really good. The tests are so small that they find a good change in only half of all cases. The limit is 0.05.
+**6.** An online shop tests 200 changes to its pages in a year, each against the old page. One change in twenty is really good. The tests are so small that they find a good change in only half of all cases. A change wins only if it is significantly *better*, so one side counts. The limit is 0.05, and its fence stands at 1.64.
 
 - (a) How many changes "win"? How many of these are really good?
 - (b) All winners are tested once more, in the same way. What is the share of duds now?
-- (c) In place of that one could take the limit 0.005 and tests that find a good change in 90 of 100 cases. What is the share of duds? How much larger must the tests be? (80 per cent needed 0.84, 90 per cent need 1.28.)
+- (c) In place of that one could take the limit 0.005 and tests that find a good change in 90 of 100 cases. What is the share of duds? How much larger must the tests be? (On one side the fence for 0.005 stands at 2.58. 80 per cent needed 0.84, 90 per cent need 1.28.)
 - (d) The shop adds up the measured gains of all winners. But in the till there is much less than that, even from the good ones. Why?
 
 <details class="check" markdown="1">
@@ -435,13 +437,13 @@ Thirteen problems. Work each one on paper before you open its solution. The tabl
 
 (b) Of the good ones 2.5 remain, of the duds 0.475. So 0.475/2.975 = 16 per cent.
 
-(c) 9 good ones and 190 · 0.005 = 0.95 duds: 0.95/9.95 = 10 per cent, and nearly all good ones are found. The distance between the hills must be 2.81 + 1.28 = 4.09 in place of 1.96 standard errors. (Half of the cases means that the top of the hill stands on the fence.) So n must be (4.09/1.96)² = 4.4 times as large.
+(c) 9 good ones and 190 · 0.005 = 0.95 duds: 0.95/9.95 = 10 per cent, and nearly all good ones are found. The distance between the hills must be 2.58 + 1.28 = 3.86 in place of 1.64 standard errors. (Half of the cases means that the top of the hill stands on the fence.) So n must be (3.86/1.64)² = 5.5 times as large.
 
-(d) A good change wins only if it is *measured* above the fence. With its true gain exactly at the fence, only the lucky half wins. The mean of the upper half of a bell lies 0.80σ above the middle. So the winners show 1.96 + 0.80 = 2.76 standard errors where 1.96 are true: 41 per cent too much.
+(d) A good change wins only if it is *measured* above the fence. With its true gain exactly at the fence, only the lucky half wins. The mean of the upper half of a bell lies 0.80σ above the middle. So the winners show 1.64 + 0.80 = 2.44 standard errors where 1.64 are true: 49 per cent too much.
 
-**Check.** (d) That is no fraud and no mistake in the test. *Whoever is chosen for a high value has been lucky, on the average.* Remember the smallest schools of lesson 14.10. ✓
+**Check.** (d) With the fence at 1.96 it would be 2.76/1.96 = 1.4. The program at the end of this page has that fence, and it finds the same 1.4 in the row n = 100, where about half of the good ones are found. ✓ That is no fraud and no mistake in the test. *Whoever is chosen for a high value has been lucky, on the average.* Remember the smallest schools of lesson 14.10.
 
-**Answer:** (a) 14.5, of which 5. (b) 16 per cent. (c) 10 per cent, 4.4 times. (d) Winners were lucky.
+**Answer:** (a) 14.5, of which 5. (b) 16 per cent. (c) 10 per cent, 5.5 times. (d) Winners were lucky.
 
 </details>
 
@@ -495,15 +497,15 @@ Thirteen problems. Work each one on paper before you open its solution. The tabl
 
 (e) It depends on what came first. If the caretaker suspected Mondays before counting, since the lift has stood still for two days, then (d) is right. If the suspicion comes from the table, then every other day could have stood out as well. Then (c) is right, or (d) times five: 0.06.
 
-(f) χ² = 0. In the boring world that is *too good*: the chance for exactly 20 on each day is about 1 in 7,000. *Somebody has divided 100 by five.*
+(f) χ² = 0. In the boring world that is *too good*: the chance for exactly 20 on each day is about 1 in 7,000. (Step 1 warned against the chance of a single result. Here it is allowed, for we ask for "at least as even as this", and nothing is more even.) And there is another story that explains it easily: *somebody has divided 100 by five.*
 
 **Check.** (c) and five times (d), 0.14 and 0.06, are both above 0.05. For a single guilty day the second is the better test, for something spread over all days the first. ✓
 
-**Answer:** (a) 6.9. (c) 0.14. (d) 2.5 and 0.012. (e) It depends on what came first. (f) Invented.
+**Answer:** (a) 6.9. (c) 0.14. (d) 2.5 and 0.012. (e) It depends on what came first. (f) Probably invented.
 
 </details>
 
-**9.** Two ways lead to work. For ten mornings a coin decided the route, until each had been taken five times. Minutes on the first: 22, 25, 21, 24, 23. On the second: 26, 24, 29, 25, 26.
+**9.** Two ways lead to work. For ten mornings a lot decided the route: ten slips lay in a hat, five for each way, and every morning one was drawn and not put back. Minutes on the first: 22, 25, 21, 24, 23. On the second: 26, 24, 29, 25, 26.
 
 - (a) Find both means and the difference.
 - (b) Both groups together give s² with 4 + 4 = 8 degrees of freedom. Find s² and the standard error of the difference.
@@ -598,7 +600,7 @@ Thirteen problems. Work each one on paper before you open its solution. The tabl
 - (a) Plan A: "We take twelve glasses." What is p?
 - (b) Plan B: "We go on until the third mistake." The third mistake came with glass 12. In the boring world, how likely is it that one gets at least that far?
 - (c) The same glasses, the same answers, and one p lies below 0.05, the other above. How can that be?
-- (d) Write down the likelihood of a taster who is right with the chance p, for both plans. What does somebody say who uses only the likelihood?
+- (d) Write down the likelihood of a taster who is right with the chance q, for both plans. What does somebody say who uses only the likelihood?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -609,7 +611,7 @@ Thirteen problems. Work each one on paper before you open its solution. The tabl
 
 (c) "At least as far out" contains results that have *not* happened: 10, 11 and 12 of twelve in plan A, a third mistake at glass 13, 14 and so on in plan B. The plan decides what else could have happened. So p depends on it.
 
-(d) Both times it is a number times p⁹(1 − p)³. The number does not depend on p. So both plans say exactly the same about p.
+(d) Both times it is a number times q⁹(1 − q)³. The number does not depend on q. So both plans say exactly the same about q, the skill of the taster.
 
 **Check.** The number is 220 in plan A, for all places of the three mistakes. It is 55 in plan B, since the last mistake has its place at the end. ✓ *Some people conclude from this that p-values are a wrong idea. Others conclude that one must write down the plan. You will meet the first group in lesson 14.15.*
 
@@ -617,7 +619,7 @@ Thirteen problems. Work each one on paper before you open its solution. The tabl
 
 </details>
 
-**13.** Two independent studies on the same question have p = 0.08 and p = 0.06. "Together that is 0.08 · 0.06 = 0.0048."
+**13.** Two independent studies on the same question point in the same direction, with p = 0.08 and p = 0.06. "Together that is 0.08 · 0.06 = 0.0048."
 
 - (a) In the boring world p₁ and p₂ are uniform and independent. Show that P(p₁p₂ ≤ c) = c(1 − ln c).
 - (b) So what do the two studies say together?
@@ -631,7 +633,7 @@ Thirteen problems. Work each one on paper before you open its solution. The tabl
 
 $$c+\int_c^1\frac cx\,dx=c-c\ln c$$
 
-(b) c = 0.0048 and ln c = −5.34. 0.0048 · 6.34 = 0.030. *Two results that are not significant can be significant together.* But 0.0048 is wrong by a factor of six: a product of two numbers between 0 and 1 is nearly always small.
+(b) c = 0.0048 and ln c = −5.34. 0.0048 · 6.34 = 0.030. *Two results that are not significant can be significant together.* But 0.0048 is wrong by a factor of six: a product of two numbers below 1 is always smaller than both of them, also when nothing is going on.
 
 (c) ln 0.0087 = −4.74, and 0.0087 · 5.74 = 0.050.
 
@@ -674,7 +676,7 @@ $$\text{PPV}=\frac{(1-\beta)R}{R-\beta R+\alpha}$$
 
 </details>
 
-**What came out.** With six times as many people the share of true findings goes from 0.1 to 99 per cent. That is not only theory. The search for genes was rebuilt in this way, with very strict limits and very large groups. In other fields one has tried to find out how bad it is. In 2015 a large group of psychologists repeated 100 published studies. Of the original ones 97 per cent had been significant, of the repeated ones 36.
+**What came out.** With a limit that is 100,000 times as strict the share of true findings goes from 0.1 to 99 per cent. The price for it is about six times as many people, so that the true ones are still found. That is not only theory. The search for genes was rebuilt in this way, with very strict limits and very large groups. In other fields one has tried to find out how bad it is. In 2015 a large group of psychologists repeated 100 published studies. Of the original ones 97 per cent had been significant, of the repeated ones 36.
 
 **Read closely.** Three things.
 
@@ -682,7 +684,7 @@ $$\text{PPV}=\frac{(1-\beta)R}{R-\beta R+\alpha}$$
 
 *"Barely crossing the 0.05 threshold".* The paper says that a finding "with the p-value barely crossing the 0.05 threshold" makes the idea twelve times as likely. Twelve is 0.6/0.05. That is the quotient for "p is *anywhere* below 0.05", so also for p = 0.000001. For a p-value that is *just* 0.05 one must compare the heights of the two hills at z = 1.96. The real effect stands at 2.21, so its height there is $$e^{-0.25^2/2}=0.97$$. The boring hill has $$e^{-1.96^2/2}=0.146$$, and it counts twice, since z = −1.96 would have been reported in the same way. 0.97/0.29 = 3.3. *A p-value of 0.049 is much weaker evidence than most people think.*
 
-*What has been proved.* "It can be proven that most claimed research findings are false", says the paper. What can be proved is a formula. Whether PPV lies below one half depends on R and u, and in this paper both are assumed and not measured. In the table all nine lines contain a bias between 0.10 and 0.80. Without any bias, and with one true idea for each wrong one, the same formula gives 94 per cent true findings. *The title is a statement about the inputs.* It has been useful all the same, for since then more people ask for the inputs.
+*What has been proved.* "It can be proven that most claimed research findings are false", says the paper. What can be proved is a formula. Whether PPV lies below one half depends on R and u, and in this paper both are assumed and not measured. In the table all nine lines contain a bias between 0.10 and 0.80. Without any bias, with a power of 0.8 and with one true idea for each wrong one, the same formula gives 94 per cent true findings. *The title is a statement about the inputs.* It has been useful all the same, for since then more people ask for the inputs.
 
 **Four things for a reader.** First, how many ideas were tried before this one was reported? Second, which effect could the study have seen at all? Third, did the rule exist before the data? Fourth, has anybody repeated it?
 
@@ -761,6 +763,6 @@ print(f"{ways} of {total} ways, p = {ways / total:.3f}")
 10 of 252 ways, p = 0.040
 ```
 
-The t-test gives p = 0.026. The two agree well enough, although one of them needs a bell and the other only the coin. The coin was really thrown, and so the second one rests on something that you know.
+The t-test gives p = 0.026. The two agree well enough, although one of them needs a bell and the other only the hat. The ten slips were really drawn, so all 252 ways were equally likely, and the second test rests on something that you know. (A coin, thrown until one way has had its five mornings, would not do. Then the row 1111122222 has the chance 1/2⁵ and the row 1212121212 only 1/2⁹.)
 
 </details>

@@ -103,11 +103,11 @@ You read "8.5 ± something" in a report. There are at least four things that it 
 
 *A bar without that sentence is worth nothing.* Whoever wants to look good shows the shortest one.
 
-And a second question, when you compare two groups. Two means a and b have the errors SE₁ and SE₂. Then the error of the *difference* is $$\sqrt{\text{SE}_1^2+\text{SE}_2^2}$$, if the groups are independent. That is less than SE₁ + SE₂. So two bars may overlap a little, and the difference is clear all the same. *Never judge by the overlap. Put the bar on the difference.*
+And a second question, when you compare two groups. Two means a and b have the errors SE₁ and SE₂. Then the error of the *difference* is $$\sqrt{\text{SE}_1^2+\text{SE}_2^2}$$, if the groups are independent. That is less than SE₁ + SE₂. So two 95 per cent bars may overlap a little, and the difference is clear all the same. With bars of one SE it is the other way round. Say that both SE are 1. The bars are apart as soon as the means differ by more than 2, but the difference is clear only from 1.96 · √2 = 2.77 on. *Never judge by the overlap. Put the bar on the difference.*
 
 ### Step 5: Shares and counts
 
-*A share.* p̂ = k/n has the standard error $$\sqrt{\hat p(1-\hat p)/n}$$. That works well if there are at least ten hits and ten misses. For less it fails. With 9 hits in 10 it gives 0.90 ± 0.19, so up to 1.09. A simple repair: *add two hits and two misses before you calculate.* Then 11/14 = 0.79 ± 0.21, so 0.57 to 1.00. (It comes from an exact calculation that you do in problem 12.)
+*A share.* p̂ = k/n has the standard error $$\sqrt{\hat p(1-\hat p)/n}$$. That works well if there are at least ten hits and ten misses. For less it fails. With 9 hits in 10 it gives 0.90 ± 0.19, so up to 1.09. A simple repair: *add two hits and two misses before you calculate.* Then 11/14 = 0.79 ± 0.21, so 0.57 to 1.00. (It is a short form of a better formula, which you find in problem 12.)
 
 *Nothing found.* No hit in n tries: then the truth is, with 95 per cent, below 3/n. You know this from [lesson 14.3](/math/probability-and-statistics/random-variables-and-their-distributions/).
 
@@ -226,7 +226,7 @@ Below 3/50 = 6 per cent, with 95 per cent confidence. "No parcel is ever damaged
 
 **How to notice.** Ask: *what was drawn by lot?* Not the plants, but the beds. There were six draws. So you have six values, and not 240.
 
-**The right way.** Take one number for each bed. With: mean 52, squares 0 + 25 + 25 = 50. Without: mean 47, squares 1 + 16 + 9 = 26. Both groups together give the scatter of a bed, with 2 + 2 = 4 degrees of freedom:
+**The right way.** Take one number for each bed. With: mean 52, squares 0 + 25 + 25 = 50. Without: mean 47, squares 1 + 16 + 9 = 26. Both groups together give the scatter of a bed. For each group count n − 1 and not n: the three distances from their own mean add up to 0, so if you know two of them, you know the third. Only two are free. That makes 2 + 2 = 4 **degrees of freedom**, and you divide by 4:
 
 $$\begin{aligned} s &= \sqrt{\frac{50+26}{4}} = 4.36 \\[4pt] \text{SE} &= 4.36\cdot\sqrt{\tfrac13+\tfrac13} = 3.56 \end{aligned}$$
 
@@ -489,11 +489,11 @@ Thirteen problems. Work each one on paper before you open its solution. You need
 
 (c) 68.4 − 0.32 = 68.08 kg. The error: √(0.15² + 0.047²) = 0.157. So ±0.31 for 95 per cent.
 
-(d) √(0.15²/100 + 0.047²) = √(0.000225 + 0.00221) = 0.049. *Below 0.047 it will never go, whatever you do with the patient.* One must weigh the test weight more often.
+(d) √(0.15²/100 + 0.15²/10) = √(0.000225 + 0.00225) = 0.050. *Below 0.047 it will never go, whatever you do with the patient.* One must weigh the test weight more often.
 
 **Check.** (c) and (d) take for granted that the scale is off by the same amount at 68 kg as at 50. If it is off by a factor, 0.32 becomes 0.32 · 68/50 = 0.44. ✓
 
-**Answer:** (a) 50.21 to 50.43 kg. (b) Shows 0.32 kg too much. (c) 68.08 ± 0.31 kg. (d) SE 0.049 kg.
+**Answer:** (a) 50.21 to 50.43 kg. (b) Shows 0.32 kg too much. (c) 68.08 ± 0.31 kg. (d) SE 0.050 kg.
 
 </details>
 
@@ -570,7 +570,7 @@ $$(n+z^2)p^2-(2n\hat p+z^2)p+n\hat p^2\le0$$
 
 (d) 13.84p² − 21.84p + 8.1 ≤ 0. The zeros are (21.84 ± √(476.99 − 448.42))/27.68 = (21.84 ± 5.35)/27.68, so 0.60 and 0.98. The simple repair gave 0.57 to 1.00.
 
-(e) No. For p = 0 the left side is np̂² ≥ 0, and for p = 1 it is n(1 − p̂)² ≥ 0. So both zeros lie between 0 and 1.
+(e) No. Look at n(p̂ − p)² ≤ z²p(1 − p). For p below 0 or above 1 the right side is negative, and a square is never below a negative number. So no such p belongs to the interval. *A world with an impossible chance is never asked.*
 
 **Check.** Put p = 0.6 into the condition: $$\lvert 0.9-0.6\rvert$$ = 0.30, and 1.96 · √(0.24/10) = 0.304. Just inside. ✓
 
@@ -607,7 +607,7 @@ $$(n+z^2)p^2-(2n\hat p+z^2)p+n\hat p^2\le0$$
 
 ## In a paper
 
-Evan Miller, "Adding error bars to evals: a statistical approach to language model evaluations", arXiv 2411.00640, 2024. Language models are compared by letting them answer thousands of questions. The share of right answers is printed in a table, and the largest number in each row is printed in bold. The author calls this a "'highest number is best' mentality" and asks for error bars. All the mathematics of the paper is in this lesson.
+Evan Miller, "Adding error bars to evals: a statistical approach to language model evaluations", arXiv 2411.00640, 2024. Language models are compared by letting them answer thousands of questions. The share of right answers is printed in a table, and the largest number in each row is printed in bold. The author calls this a "'highest number is best' mentality" and asks for error bars. Nearly all the mathematics of the paper is in this lesson.
 
 **Count along.** The paper begins with two invented models, "Galleon" and "Dreadnought", and three real collections of questions. Right answers in per cent:
 
@@ -642,7 +642,7 @@ Two wins to one for Dreadnought, and with the larger margins. So Dreadnought is 
 
 </details>
 
-**What came out.** Of three rows one is decided, and it is the one that Galleon has won. The author writes that a careful look leads "to the opposite conclusion" of the first one. The advice of the paper in our words: print n and the standard error next to each score. Count the groups, not the questions, if questions come in groups. Compare question by question, for this is free. And calculate before the test whether it can show anything at all.
+**What came out.** Of three rows one is decided, and it is the one that Galleon has won. The author writes that a careful look leads "to the opposite conclusion" of the first one. Be careful with this sentence. *Not decided does not mean equal.* On MGSM the interval goes from −6.1 to 0.7. Most of it lies on the side of Dreadnought. What you may say is: Galleon is better on MATH, and the two other tests leave the question open. The advice of the paper in our words: print n and the standard error next to each score. Count the groups, not the questions, if questions come in groups. Compare question by question, for this is free. And calculate before the test whether it can show anything at all.
 
 **Read closely.** Three things.
 
@@ -739,6 +739,6 @@ mean       806   standard error  157   middle 95 %: 582 to 1154
 median     640   standard error   91   middle 95 %: 520 to 890
 ```
 
-For the median you get 520 to 890, the same as by counting in problem 7. For the mean the interval is lopsided: 224 below 806 and 348 above it. The usual formula cannot do that. *No bell was used, and no formula. The data have played the world.* But remember that these nine flats are all that the program knows. A tenth flat for 5,000 would surprise it.
+For the median you get 520 to 890, the same as by counting in problem 7. For the mean the interval is lopsided: 224 below 806 and 348 above it. The usual formula cannot do that. *No bell was used, and no formula. The data have played the world.* But remember that these nine flats are all that the program knows. A tenth flat for 5,000 would surprise it. And the interval for the mean is too short, for the bootstrap knows nothing of the larger factor of Step 3. With nine values from a bell its "95 per cent" catch the true mean in only about 89 of 100 cases, with nine waiting times in about 85. *It replaces a missing formula, not missing data.*
 
 </details>

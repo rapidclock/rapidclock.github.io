@@ -14,7 +14,7 @@ next:
 
 ## The problem
 
-A hut stands on the south side of a mountain. Every evening the keeper sends one word to the valley: sun, cloud, rain or snow. In winter the battery is nearly empty. The transmitter knows only two signs, a low tone (0) and a high tone (1), and each of them costs the same.
+A hut stands on the south side of a mountain. Every evening the keeper sends one word to the valley: sun, cloud, rain or snow. In winter the battery is nearly empty. The transmitter knows only two signs, a low tone (0) and a high tone (1), and each of them costs the same. In the valley a machine prints the signs on a paper strip, one close behind the other. It prints no gap between two evenings, and nothing for silence. So only the signs themselves can say where a word ends.
 
 With two signs one can say four things: 00, 01, 10, 11. That makes 730 signs a year.
 
@@ -33,7 +33,7 @@ $$\tfrac12\cdot1+\tfrac14\cdot2+\tfrac18\cdot3+\tfrac18\cdot3=1.75$$
 
 signs, and a year 639. The battery lasts longer, although not one report is left out.
 
-**Can it be done with still fewer signs?** Somebody may be more clever than the keeper. Somebody may join several days together. The answer of this lesson is surprising: *no. Below 1.75 nobody will ever get, with no trick whatever.* The limit can be calculated without knowing any code. It depends only on the four chances. (This is true as long as one day says nothing about the next one. Real weather hangs together, and Step 8 comes back to it.)
+**Can it be done with still fewer signs?** Somebody may be more clever than the keeper. Somebody may join several days together. The answer of this lesson is surprising: *no. Below 1.75 nobody will ever get, with no trick whatever.* The limit can be calculated without knowing any code. It depends only on the four chances. (This is true as long as one day says nothing about the next one. In real weather today says something about tomorrow, and Step 8 comes back to it.)
 
 And there is a second question. In spring the keeper moves to the north side, where half of all days are cloudy, and takes the old book along. What does the wrong book cost? This loss is one of the most useful numbers in statistics. It measures how far apart two worlds are.
 
@@ -41,7 +41,7 @@ And there is a second question. In spring the keeper moves to the north side, wh
 
 ### Step 1: Short words are expensive
 
-Why not call the sun 0, the clouds 1, the rain 01 and the snow 10? Then every word would have at most two signs. But then the valley hears 0110 and does not know whether that is *sun, cloud, cloud, sun* or *rain, snow* or something else.
+Why not call the sun 0, the clouds 1, the rain 01 and the snow 10? Then every word would have at most two signs. But then the valley reads 0110 on its strip and does not know whether that is *sun, cloud, cloud, sun* or *rain, snow* or something else.
 
 The keeper's book does not have this problem. 011010 can only be read as 0, 110, 10: sun, rain, cloud. As soon as a word is finished, one knows it, because **no word is the beginning of another**. Such a code is called a **prefix code**. Draw it as a tree, left for 0 and right for 1, and every word is the end of a branch.
 
@@ -66,7 +66,7 @@ It is called the **surprise**, or the information, of the event, and it is count
 - What is certain does not surprise: $$\log_2 1=0$$.
 - A coin shows heads: 1 bit. A die shows six: $$\log_2 6=2.58$$ bits.
 - A thing with a chance of one in a thousand: about 10 bits.
-- *Independent news add up.* The chances of two dice are multiplied, and the logarithm makes a sum out of the product. Two sixes surprise twice as much as one.
+- *Independent pieces of news add up.* The chances of two dice are multiplied, and the logarithm makes a sum out of the product. Two sixes surprise twice as much as one.
 
 The word says nothing about importance. "It is snowing" may be bad news or good news for the valley. *It has three bits because it comes one day in eight, and for no other reason.*
 
@@ -76,7 +76,7 @@ How much does one report bring on the average? Take each surprise times its chan
 
 $$H(p)=\sum_i p_i\log_2\frac1{p_i}$$
 
-This is the **entropy** of the list p. You have met it with natural logarithms in problem 7 of [lesson 9.15](/math/differential-calculus/lhopitals-rule/), as a measure for the variety in a garden. Here it gets its meaning: *H is the number of yes-or-no questions that one needs on the average, if one asks as well as possible.* On the south side it is 1.75.
+This is the **entropy** of the list p. You have met it with natural logarithms in problem 7 of [lesson 9.15](/math/differential-calculus/lhopitals-rule/), as a measure for the variety in a garden. Here it gets its meaning: *H is the number of yes-or-no questions that one needs on the average, if one asks as well as possible.* On the south side it is 1.75. (There it fits exactly, because every chance is a half of a half of a half. With other chances one thing alone needs more than H questions, for nobody can ask half a question. One only comes close to H by asking about many things at once. Step 4 shows how.)
 
 Look at the smallest case, a thing with two possible results, p and 1 − p:
 
@@ -88,11 +88,11 @@ Look at the smallest case, a thing with two possible results, p and 1 − p:
 | 0.01 | 0.081 |
 | 0 | 0 |
 
-(For p = 0.1 it is 0.1 · 3.322 + 0.9 · 0.152 = 0.469.) *Entropy measures how open the matter is before the news comes.* A fair coin is as open as two results can be. If a lamp works 99 days out of 100, the daily message "it works" brings hardly anything, and the entropy knows this.
+(For p = 0.1 it is 0.1 · 3.322 + 0.9 · 0.152 = 0.469. For p = 0 the formula has the term 0 · log₂(1/0). It counts as 0, because x ln x goes to 0 together with x, as you saw in [lesson 9.15](/math/differential-calculus/lhopitals-rule/). What never comes adds nothing to the mean.) *Entropy measures how open the matter is before the news comes.* A fair coin is as open as two results can be. If a lamp works 99 days out of 100, the daily message "it works" brings hardly anything, and the entropy knows this.
 
 {% include figure.html name="in-coin" caption="The entropy of a thing with two results. It is largest in the middle, and at both ends, where the result is certain, it is 0." %}
 
-With n equally likely things H is $$\log_2n$$, and more is not possible with n things. So one often turns it around: $$2^H$$ says how many equally likely things would be just as open. On the south side it is $$2^{1.75}=3.4$$ kinds of weather, not 4. Papers about language models call this number the *perplexity*.
+With n equally likely things H is $$\log_2n$$, and more is not possible with n things. So one often turns it around: $$2^H$$ says how many equally likely things would be just as open. On the south side it is $$2^{1.75}=3.4$$ kinds of weather, not 4. Such a number is called a *perplexity*. In papers about language models it is a mark for the model: there the exponent is the cross-entropy of Step 5, with the model as the book.
 
 ### Step 4: When the chances are not halves of halves
 
@@ -141,7 +141,7 @@ Take the logarithm to the base 2, and multiplying becomes adding: cloud +1, rain
 
 $$\tfrac12\cdot1+\tfrac14\cdot1+\tfrac18\cdot0-\tfrac18\cdot2=0.5$$
 
-*It is the divergence again.* D(p, q) is the evidence against q which one observation brings on the average, if p is true. After ten days one has about 5 bits, and the odds are 32 : 1.
+*It is the divergence again.* D(p, q) is the evidence against q which one observation brings on the average, if p is true. After ten days that makes 5 bits, and whoever began with 1 : 1 has odds of 32 : 1. *But this is a mean.* One day scatters by 1 bit around its 0.5, so ten days scatter by √10 = 3.2 bits. One list of ten days brings 8 bits, another one only 2.
 
 This also explains two numbers from earlier lessons. The coin of lesson 14.2 with 0.55 for heads has D = 0.55 log₂ 1.1 + 0.45 log₂ 0.9 = 0.0072 bits against a fair coin. That is 0.0218 decibans, and it means: about 600 throws for odds of 20 : 1. And the arms of [lesson 14.15](/math/probability-and-statistics/bayesian-inference/) with 0.4 and 0.5 had D = 0.0201 in natural logarithms. *Worlds with a small D look alike for a long time*, and so a program that has to choose between them needs many attempts.
 
@@ -180,13 +180,13 @@ $$D=2\cdot\tfrac38\log_2\tfrac{3/8}{1/4}+2\cdot\tfrac18\log_2\tfrac{1/8}{1/4}=0.
 
 {% include figure.html name="in-two" caption="What is open about the barometer and about the weather, 1 bit each. Together it is only 1.811 bits, because 0.189 bits are counted in both." %}
 
-*And the weather of the next day?* If today already tells 0.2 bits about tomorrow, only 1.55 of the 1.75 bits are new each day, and a code for whole weeks can come down to that. This is where packing programs for texts and pictures earn most: not from unequal chances, but from things that hang together.
+*And the weather of the next day?* If today already tells 0.2 bits about tomorrow, at most 1.55 of the 1.75 bits are new each day, and a code that joins many days into one word can come close to that. This is where packing programs for texts and pictures earn most: not from unequal chances, but from things that hang together.
 
 (One warning about signs. H(p, q) with two *lists* is the cross-entropy. H(X, Y) with two *quantities* is the entropy of the pair, here 1.811 bits. Papers use the same H for both.)
 
 ## Where the formula comes from
 
-**Why a logarithm?** We want a measure s(p) of surprise that depends only on the chance, that grows when the chance becomes smaller, and for which independent news add up: s(p · q) = s(p) + s(q). If 1/2 counts one bit, then 1/4 must count two, 1/8 three, and $$2^{-k}$$ must count k. And in between? A chance p for which p · p = 1/2 must count half a bit. In this way all fractions of a bit are fixed, and what lies between them is squeezed in, since s only goes one way. *So nothing except the logarithm is left.* The base is only the choice of the unit.
+**Why a logarithm?** We want a measure s(p) of surprise that depends only on the chance, that grows when the chance becomes smaller, and for which independent pieces of news add up: s(p · q) = s(p) + s(q). If 1/2 counts one bit, then 1/4 must count two, 1/8 three, and $$2^{-k}$$ must count k. And in between? A chance p for which p · p = 1/2 must count half a bit. In this way all fractions of a bit are fixed, and what lies between them is squeezed in, since s only goes one way. *So nothing except the logarithm is left.* The base is only the choice of the unit.
 
 **The budget.** Take a prefix code whose longest word has L signs. Draw the full tree of depth L. It has $$2^L$$ ends. A word with ℓ signs takes away all ends below it, that is $$2^{L-\ell}$$ of them. No end is taken twice, since no word lies below another. So the sum of all $$2^{L-\ell}$$ is at most $$2^L$$. Divide by $$2^L$$:
 
@@ -204,7 +204,7 @@ The equals sign needs q = p in every line, for only at 1 does the line touch the
 
 $$\sum p_i\,\ell_i=\sum p_i\log_2\frac1{q_i}=H(p,q)\ge H(p)$$
 
-If something of the budget is left, the code is only worse. *So the limit is H, and it is reached exactly if every chance is a power of 1/2 and the book knows it.*
+If something of the budget is left, the code is only worse. (We have proved the budget for prefix codes. A code of another kind that can still be read in one way only must keep it too. That is a theorem, and you meet it in problem 3. So this door is closed as well.) *So the limit is H, and it is reached exactly if every chance is a power of 1/2 and the book knows it.*
 
 **And one comes as close as one likes.** Give every thing the length $$\log_2(1/p)$$, rounded up. Then $$2^{-\ell}\le p$$, so the budget holds. Each word is less than one sign too long, so the mean is below H + 1. Do that for n independent days in one word. Their entropy is n · H, because surprises add. So the word costs less than nH + 1, and one day less than H + 1/n. This is Shannon's theorem of 1948 about coding.
 
@@ -218,7 +218,7 @@ Every example is worked in the same four moves: **Asked**, **Plan**, **Work**, *
 
 ### Example 1: A buoy that must save its battery
 
-**Asked.** A buoy far out at sea reports every hour by satellite how high the waves are. There are five steps, and in a normal season they have these shares: calm 0.45, light 0.25, moderate 0.15, rough 0.10, very rough 0.05. Every sign costs energy. Find the best code. How far is it from the limit? And what happens in the season of storms, when the shares are 0.05, 0.10, 0.25, 0.35 and 0.25?
+**Asked.** A buoy far out at sea reports every hour by satellite how high the waves are. There are five steps, and in a normal season they have these shares: calm 0.45, light 0.25, moderate 0.15, rough 0.10, very rough 0.05. Every sign costs energy, and as in the valley the signs arrive without gaps. Find the best code. How far is it from the limit? And what happens in the season of storms, when the shares are 0.05, 0.10, 0.25, 0.35 and 0.25?
 
 **Plan.** In the best code the two rarest things must have the longest words, for otherwise one could swap two words and save something. And a longest word never stands alone at the bottom: if it had no neighbour, one could cut off its last sign. *So the two rarest may be put side by side, as two ends of one branch.* Tie them together to one thing. Now you have the same task with four things. Go on until only one is left. This is the method from the paper below.
 
@@ -294,7 +294,7 @@ $$\begin{aligned} D &= 0.24\log_2\tfrac{0.24}{0.18}+0.06\log_2\tfrac{0.06}{0.12}
 <details class="check" markdown="1">
 <summary>Part (e): the part of chance</summary>
 
-With real shares from few data the mutual information is hardly ever exactly 0, even if there is no connection at all. For a table with two lines and two columns chance alone gives about 1/(2n · ln 2) bits on the average. With n = 100 that is 0.007. We have 0.055, nearly eight times as much. In the language of [lesson 14.13](/math/probability-and-statistics/hypothesis-tests-and-p-values/): 2n · I · ln 2 = 7.6 is about the square of a z, so z = 2.8. Chance does that in one case of 170. So there is probably something in it, but it is little.
+With real shares from few data the mutual information is hardly ever exactly 0, even if there is no connection at all. For a table with two lines and two columns chance alone gives about 1/(2n · ln 2) bits on the average. With n = 100 that is 0.007. We have 0.055, nearly eight times as much. In the language of [lesson 14.13](/math/probability-and-statistics/hypothesis-tests-and-p-values/): 2n · I · ln 2 = 7.6 is about the square of a z, so z = 2.8. Chance does that in one case of 170. (Both rules are only quoted here. But you can test the second one with the difference of two shares from [lesson 14.12](/math/probability-and-statistics/confidence-intervals-and-error-bars/). It is 0.486 − 0.200 = 0.286. If the sky says nothing, both groups have the share 0.4, and the standard error is √(0.24/30 + 0.24/70) = 0.107. So z = 2.7, nearly the same.) So there is probably something in it, but it is little.
 
 </details>
 
@@ -357,7 +357,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (c) log₂(1/0.9) = 0.152 and log₂ 10 = 3.322. The mean is 0.9 · 0.152 + 0.1 · 3.322 = 0.469.
 
-(d) Independent news add up: 3 · 2.585 = 7.755. (Together there are 216 cases, and log₂ 216 = 7.755.)
+(d) Independent pieces of news add up: 3 · 2.585 = 7.755. (Together there are 216 cases, and log₂ 216 = 7.755.)
 
 (e) 0.469 · 0.693 = 0.325 nats.
 
@@ -411,13 +411,13 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (b) 4 · 1/4 + 1/8 = 9/8. Too much. 11 is the beginning of 110. And no other choice of words helps, since *with these lengths there is no code at all*.
 
-(c) Again 15/16. Here 1 is the beginning of all others, so it is no prefix code. Nevertheless one can read it, for every word begins with a 1: 1101001 is 1, 10, 100, 1. But one knows that a word is finished only when the next one begins. (A theorem of McMillan from 1956 says that such codes save nothing either. Every code that can be read in one way only has to keep the budget.)
+(c) Again 15/16. Here 1 is the beginning of all others, so it is no prefix code. Nevertheless one can read it, for every word begins with a 1: 1101001 is 1, 10, 100, 1. But one knows that a word is finished only when the next one begins. And 1/16 of the budget is left over as in (a), so the longest word is one sign too long: 0, 10, 110, 111 does the same work. (A theorem of McMillan from 1956 says that such codes save nothing either. Every code that can be read in one way only has to keep the budget.)
 
 (d) 1/4 + 1/4 + 3/8 + 2/16 = 1. It works, and nothing is left. For instance 00, 01, 100, 101, 110, 1110, 1111.
 
 **Check.** In (d) go through the tree: 0 is used up by two words, 10 by two, 11 by 110 and the pair 1110, 1111.
 
-**Answer:** (a) 15/16, readable, 111 is enough. (b) 9/8, impossible. (c) 15/16, readable with a delay. (d) Possible, budget 1.
+**Answer:** (a) 15/16, readable, 111 is enough. (b) 9/8, impossible. (c) 15/16, readable with a delay, and one sign can be saved. (d) Possible, budget 1.
 
 </details>
 
@@ -449,7 +449,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 - (a) Tie together as in Example 1. On the way you have choices. Show that there is a code with the lengths 2, 2, 2, 3, 3 and one with 1, 2, 3, 4, 4.
 - (b) Find both means and the entropy.
-- (c) The line sends evenly, two signs in a second and a little more. The machine sells in bursts. Which of the two codes do you take, and why?
+- (c) The line sends at a steady speed, only a little faster than the mean demands. But the machine sells in bursts. Which of the two codes do you take, and why?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -484,13 +484,13 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (b) *6 against 6:* never level, left and right with 1/2 each: 1 bit. *4 against 4:* left 8/24, right 8/24, level 8/24, that is 1.585 bits. *3 against 3:* 6/24, 6/24 and 12/24, that is 1.5 bits. So 4 against 4 is the best beginning. After it 8 cases are left, whatever happens.
 
-(c) 26 cases are fewer than 27. But put k coins on each side. Then 2k cases remain if it tips, and 26 − 4k if it stays level. For the last two weighings at most 9 cases may be left. So 2k ≤ 9 gives k ≤ 4, and then 26 − 16 = 10 are left if it stays level. With k = 5 it is 10 if it tips. *The budget would be large enough, but it cannot be divided so evenly.*
+(c) 26 cases are fewer than 27. But put k coins on each side. (Different numbers are useless, since then the side with more coins goes down in any case.) Then 2k cases remain if it tips, and 26 − 4k if it stays level. For the last two weighings at most 9 cases may be left. So 2k ≤ 9 gives k ≤ 4, and then 26 − 16 = 10 are left if it stays level. With k = 5 it is 10 if it tips. *The budget would be large enough, but it cannot be divided so evenly.*
 
 (d) One whose answers are all as equally likely as possible. A question that is nearly certain to be answered with "no" is a weak one, even if a "yes" would settle everything.
 
 **Check.** 3 · 1.585 = 4.755 is more than 4.585. ✓
 
-**Answer:** (a) 24 cases, 4.585 bits, at least 3. (b) 1, 1.585 and 1.5 bits. (c) 10 cases are always left over in one of the outcomes. (d) One with answers that are equally likely.
+**Answer:** (a) 24 cases, 4.585 bits, at least 3. (b) 1, 1.585 and 1.5 bits. (c) In one of the outcomes at least 10 cases are left, and two weighings separate only 9. (d) One with answers that are equally likely.
 
 </details>
 
@@ -649,7 +649,7 @@ With digits at random it is log₂ 10,000 = 13.3 bits.
 
 (d) log₂(1.65 · 10¹⁸) = 60.5, so 61 signs. One more sign in front says "it is in the list" or "it is not", and in the second case the 100 days follow as they are. The mean is 0.979 · 62 + 0.021 · 101 = 62.8 signs, in place of 100.
 
-(e) The list has to hold 16 days of rain, although 10 are expected, because 100 days scatter by √(100 · 0.1 · 0.9) = 3. With 10,000 days one expects 1,000 and has a scatter of 30. A list up to 1,060 is only 6 per cent too large in the share, and not 60. So the length for one day goes down to 0.469. This is the law of large numbers from [lesson 14.10](/math/probability-and-statistics/the-law-of-large-numbers-and-the-central-limit-theorem/) at work, and it is how Shannon proved his theorem.
+(e) The list has to hold 16 days of rain, although 10 are expected, because 100 days scatter by √(100 · 0.1 · 0.9) = 3. With 10,000 days one expects 1,000 and has a scatter of 30. A list up to 1,060 is only 6 per cent too large in the share, and not 60. With this list a day costs about 0.50 signs, in place of 0.63 with 100 days. With more and more days it goes down to 0.469. This is the law of large numbers from [lesson 14.10](/math/probability-and-statistics/the-law-of-large-numbers-and-the-central-limit-theorem/) at work, and it is how Shannon proved his theorem.
 
 **Check.** log₂(1.73 · 10¹³) = 44.0, a little less than 46.9, for these reports are only a part of the usual ones. ✓
 
@@ -736,7 +736,7 @@ Only 0.065 signs are lost, two per cent. The budget is spent: 1/4 + 4/8 + 1/16 +
 
 (c) 00111 has five digits. It is no word of the table. Its beginnings are 0, 00, 001 and 0011, and none of them is a word either. *His own code breaks his rule.* 00111 is the beginning of two words, 001110 and 001111. The rule needs a third possibility: "or be itself the beginning of a word".
 
-(d) 0.60 · 1 + 0.33 · 2 + 0.07 · 3 = 1.47. If one begins with four: 0.02 + 0.05 + 0.08 + 0.10 = 0.25. Left are 0.25, 0.22, 0.20, 0.18, 0.15. Then 0.15 + 0.18 + 0.20 + 0.22 = 0.75. The last knot has only 0.75 and 0.25. The mean is 0.25 + 0.75 + 1 = 2.00. *There is one gap in the tree, and it must lie at the bottom, where it costs least.* At the top it throws away half of the most valuable signs. (With four signs the limit is H/2 = 1.377, since such a sign can carry two bits.)
+(d) 0.60 · 1 + 0.33 · 2 + 0.07 · 3 = 1.47. If one begins with four: 0.02 + 0.05 + 0.08 + 0.10 = 0.25. Left are 0.25, 0.22, 0.20, 0.18, 0.15. Then 0.15 + 0.18 + 0.20 + 0.22 = 0.75. The last knot has only 0.75 and 0.25. The mean is 0.25 + 0.75 + 1 = 2.00. *Two places in the tree stay empty, and they must lie at the bottom, where they cost least.* At the top they throw away half of the most valuable signs. (With four signs the limit is H/2 = 1.377, since such a sign can carry two bits.)
 
 </details>
 

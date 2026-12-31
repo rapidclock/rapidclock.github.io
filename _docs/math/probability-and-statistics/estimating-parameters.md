@@ -37,6 +37,8 @@ Three people at your table have three ideas.
 
 *The one with the gaps:* "Below 388 there are 380 taxis that we have not seen. They lie in eight gaps: before 47, between 47 and 113, and so on. A gap has 380/8 = 47.5 taxis on the average. Why should there be nothing above 388? There will be one more gap like the others. So 388 + 47.5 = 435.5."
 
+(All three take something for granted: that each taxi of the city is equally likely to come by. If the taxis with the low numbers have their stand around the corner, none of the three may be used.)
+
 Which one is right? The question is wrong. Tomorrow eight other taxis will come by, and all three answers will be different. *What you can judge is not a number, but the recipe that made it.*
 
 A recipe that turns data into an answer is called an **estimator**. The unknown number is called a *parameter*. Papers write a hat on it for the estimate: $$\hat N$$ is an estimate of N. A recipe is a random variable, since the data are random. So it has an average and a scatter, and we know how to work with those.
@@ -67,7 +69,7 @@ With 32 taxis in place of 8 the scatter of the second recipe falls to half, from
 
 ### Step 3: Ask every world
 
-Clever ideas like that of the gaps do not come on order. Is there a method that works always?
+Clever ideas like that of the gaps do not come on order. Is there a method that you can at least try on nearly every question?
 
 There is one, and you have used it once, for the lamps in [lesson 9.6](/math/differential-calculus/exponentials-and-logarithms/). Line up all the worlds that are possible. Ask each of them: *how probable would my data have been with you?* Choose the world that answers with the largest number.
 
@@ -119,7 +121,7 @@ A sharp hill means that other worlds explain the data much worse. A flat hill me
 
 {% include figure.html name="es-hill" caption="The hills for 7 seeds of 20 and for 70 seeds of 200. The best world is the same, 0.35. With 20 seeds the worlds 0.2 and 0.5 are still possible. With 200 they are out." %}
 
-Near its top ln L is a parabola, as every smooth curve is. Write it as
+Near a round top ln L is nearly a parabola, as every smooth curve with a real bend is. (The hill of the taxis has no round top. It breaks off at 388 like a cliff, and there this step is not allowed.) Write it as
 
 $$\ln L(\theta) \approx \ln L(\hat\theta)-\frac{(\theta-\hat\theta)^2}{2s^2}$$
 
@@ -145,13 +147,13 @@ $$\begin{aligned} &E\left(\frac{p(X;\theta)}{p(X;\theta_0)}-1\right) \\[4pt] &\q
 
 It is 0 only if the two worlds give every x the same chance. So with enough data *every wrong world loses against the true one.* (This holds for each single world. For all of them at once one needs some more care, and in problem 13 you see what happens if the number of worlds grows with the data.)
 
-**No recipe can do better than the hill.** Let X be one value, and look at the slope of the log-likelihood at the truth:
+**No recipe without bias can do better than the hill.** Let X be one value, and look at the slope of the log-likelihood at the truth:
 
 $$U = \frac{\partial}{\partial\theta}\ln p(X;\theta) = \frac{p'(X;\theta)}{p(X;\theta)}$$
 
 Its average is $$\sum_xp\cdot\frac{p'}p=\sum_xp'(x;\theta)$$, and that is the derivative of a sum that is always 1. So E(U) = 0. Its variance is called the **Fisher information** I. For n independent values the slopes add, so the variance is nI.
 
-Now take any recipe T without bias: $$\sum_xT(x)p(x;\theta)=\theta$$ for each θ. Differentiate by θ. On the right you get 1. On the left you get
+Now take any recipe T without bias. It uses all n values. So from here on x stands for the whole list of n values, p(x; θ) for the chance of the whole list, and U for the sum of the n slopes. "Without bias" means $$\sum_xT(x)p(x;\theta)=\theta$$ for each θ. Differentiate by θ. On the right you get 1. On the left you get
 
 $$\sum_xT(x)\,p'(x;\theta) = E(T\,U) = \operatorname{Cov}(T,U)$$
 
@@ -159,7 +161,15 @@ A correlation is never above 1, so 1 = Cov(T, U)² ≤ Var(T) · nI. *That is al
 
 $$\operatorname{Var}(T)\ge\frac{1}{nI}$$
 
-This is the Cramér-Rao bound. For a share, U is 1/p or −1/(1 − p), and I = 1/p + 1/(1 − p) = 1/(p(1 − p)). So no unbiased recipe can beat √(p(1 − p)/n), and k/n reaches it. For large n the method of maximum likelihood reaches the bound for every smooth source. And the taxis, where the error falls like 1/n? There the list of possible numbers itself depends on N. The sum in the proof has a moving end, and its derivative has one more term.
+This is the Cramér-Rao bound. For a share, U is 1/p or −1/(1 − p), and I = 1/p + 1/(1 − p) = 1/(p(1 − p)). So no unbiased recipe can beat √(p(1 − p)/n), and k/n reaches it. For large n the method of maximum likelihood reaches the bound for every smooth source with a fixed number of unknowns, as you will see in a moment. And the taxis, where the error falls like 1/n? There the list of possible numbers itself depends on N. The sum in the proof has a moving end, and its derivative has one more term.
+
+**Why the curvature is the error.** Differentiate U once more by θ: $$U'=\frac{p''}{p}-U^2$$. The average of p″/p is the second derivative of a sum that is always 1, so it is 0. What is left is E(−U′) = E(U²) = I. The curvature of ln L is the sum of n values of −U′, so for large n it is about nI. *The curvature that you see is an estimate of the Fisher information.*
+
+Now let S be the slope of ln L at the true θ₀. It is not exactly 0, for the data scatter. It has the average 0 and the variance nI. At the top the slope is 0, and on the way there it falls by about nI for each unit of θ. So
+
+$$\hat\theta-\theta_0\approx\frac{S}{nI}$$
+
+This has the average 0 and the variance nI/(nI)² = 1/(nI). That is the s² of Step 5, and it is just the bound. And since S is a sum of n independent values, $$\hat\theta$$ is nearly a bell by lesson 14.10.
 
 <div class="callout callout-tip" markdown="1">
 **Rebuild, do not memorise.** Ask every world how probable your data would have been. Take logarithms, so that the product becomes a sum. The top is the estimate, the curvature at the top tells the error. Then judge the recipe as you would judge a scale: how far is it off on the average, how much does it scatter? And ask whether all data that could have come were able to reach you.
@@ -232,7 +242,7 @@ For q it is √(0.62 · 0.38/400) = 0.024. The slope of p = 2q − 1 is 2, so 0.
 <details class="check" markdown="1">
 <summary>Part (e): what one yes tells</summary>
 
-By Bayes: 0.24 · 1/0.62 = 0.39. Before the question it was 0.24. So a "yes" proves nothing, and that is why people can say it. *You learn about the group, and hardly anything about the person.*
+By Bayes: 0.24 · 1/0.62 = 0.39. Before the question it was 0.24. So a "yes" proves nothing, and that is why people can say it. (A "no" does prove something: this student has not copied. But nobody needs to hide that.) *You learn about the group, and hardly anything about the person.*
 
 </details>
 
@@ -262,7 +272,7 @@ So $$\lambda/(1-e^{-\lambda})=1.5$$. This says: *the average of the lynx that ha
 
 {% include figure.html name="es-lynx" caption="Lynx with 1, 2, 3 and 4 pictures: the bars are the count. The filled points are what the right estimate expects, the open ones what the wrong turn expects. Nobody could count the animals with 0 pictures. The two estimates give 29 and 11." %}
 
-**Close.** Test it: 69 lynx with λ = 0.874 should give 25, 11, 3 and 1 animals with one, two, three and four pictures. We have 26, 9, 4 and 1. *That fits.* So 29 lynx have never been seen. And the true number is probably larger still. For some lynx live near a camera, and others far from every one. The far ones are missing even more often than one common λ says.
+**Close.** Test it: 69 lynx with λ = 0.874 should give 25, 11, 3 and 1 animals with one, two, three and four pictures. We have 26, 9, 4 and 1. *That fits.* So about 29 lynx have never been seen. How sure is that? The second derivative of ln L at the top is −29, so λ has the error 1/√29 = 0.18. With λ = 0.69 there would be 80 lynx, with λ = 1.06 only 61. And here the 40 is still taken as fixed, although it is partly luck too. *Whoever writes down "69" must write this range next to it.* And the true number is probably larger still. For some lynx live near a camera, and others far from every one. The far ones are missing even more often than one common λ says.
 
 ## What people get wrong
 
@@ -422,7 +432,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (b) $$1-e^{-9/(2\cdot0.947)}=1-e^{-4.75}=0.991$$.
 
-(c) $$e^{-r^2/(2\sigma^2)}=0.001$$, so r = σ√(2 ln 1000) = 0.973 · 3.717 = 3.6 m.
+(c) $$e^{-r^2/(2\sigma^2)}=0.001$$, so r = σ√(2 ln 1000) = 0.973 · 3.717 = 3.6 m. But this σ comes from five tests. The width of the hill is σ/(2√n) = 0.22 m, more than a fifth of σ, so a careful person builds the place larger or tests more often.
 
 (d) The mean is 6.3/5 = 1.26 m, so 1.26 · 3.717 = 4.7 m. A radius 1.3 times as large and 1.7 times the area.
 
@@ -691,7 +701,7 @@ And the likelihood never gets worse from one step to the next. That is the main 
 
 *A sign.* The second column of Table 1 is headed "π(p) − π*", the estimate minus the best value. The numbers in it are all positive: 0.126821498 for the start. But the start was 0.5 and the best value is 0.6268, so the difference is −0.1268. The column really shows the best value minus the estimate. It does no harm. In the ratio of the next column the sign cancels.
 
-*A proof with a hole.* Theorem 2 says that the steps settle at one place. The proof shows that the sum of the *squares* of the steps is as small as you like from some step on, formula (3.13). Then comes the word "whence", and after it the claim that the square of the *whole way* from step p to step p + r is small too, formula (3.14). That does not follow. Take steps of the lengths 1, ½, ⅓, ¼ and so on, all in the same direction. The sum of their squares is finite. But the way has no end, by [lesson 11.1](/math/series-and-approximation/infinite-series/). In 1983 C. F. Jeff Wu published a correct analysis. *The method was right and has been used ever since. The proof was not.*
+*A proof with a hole.* Theorem 2 says that the steps settle at one place. The proof shows that the sum of the *squares* of the steps is as small as you like from some step on, formula (3.13). Then comes the word "whence", and after it the claim that the square of the *whole way* from step p to step p + r is small too, formula (3.14). That does not follow. Take steps of the lengths 1, ½, ⅓, ¼ and so on, all in the same direction. The sum of their squares is finite. But the way has no end, by [lesson 11.1](/math/series-and-approximation/infinite-series/). In 1983 C. F. Jeff Wu published a correct analysis. *The method was right and has been used ever since. The proof that the likelihood never gets worse was right too. The proof that the steps settle was not.*
 
 *The top, or only a top.* The steps climb, but nobody says to the highest hill. In the discussion that was printed with the paper one speaker showed an example with 12 observations where the method stops at a saddle point if it starts in the wrong place. The same speaker had run it on many simulated data sets: "it is not unusual for about 5 per cent of the cases to converge to different local maxima." So start from several places.
 

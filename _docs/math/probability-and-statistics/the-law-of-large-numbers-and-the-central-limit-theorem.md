@@ -57,7 +57,7 @@ The sum strays *further*, the share comes *nearer*. Both are the same √n. It g
 
 And now the schools. Say that a pupil scores 500 on the average with σ = 100, in *every* school, whatever its size. A school with 25 pupils in the class then has an average of 500 ± 20. A school with 400 pupils has 500 ± 5.
 
-Who gets more than 540? A small school needs 2σ of luck. That happens in 2.3 per cent of them, so in 23 of 1,000. A large school needs 8σ. That does not happen. So all the schools above 540 are small. *And all the schools below 460 are small too, for the same reason.* No school is better than another here. The small ones only have the louder luck.
+Who gets more than 540? A small school needs 2σ of luck. If the averages follow a bell, and Step 3 shows that they do, that happens in 2.3 per cent of them, so in 23 of 1,000. A large school needs 8σ. That does not happen. So all the schools above 540 are small. *And all the schools below 460 are small too, for the same reason.* No school is better than another here. The small ones only have the louder luck.
 
 {% include figure.html name="cl-schools" caption="600 invented schools that are all equally good. Each point is the average of one school. The two curves are 500 plus and minus two times 100/√n. The best ten and the worst ten are marked, and they are all on the left." %}
 
@@ -101,7 +101,7 @@ The exact value is 0.179 as well. Without this **half step** you would get 0.154
 
 *One giant.* If a single value can be as large as all others together, the sum follows this one value. Incomes, damages by earthquakes, sizes of files. In the lighthouse problem of [lesson 14.6](/math/probability-and-statistics/continuous-distributions/) there is no finite σ, not even an average. There the average of a thousand points is no better than one point. You prove it in problem 12.
 
-*A common cause.* If the values hang together, the error does not shrink like 1/√n. A thousand readings of a watch that is slow are all slow.
+*A common cause.* If the values hang together, σ/√n is too small. If only neighbours are alike, as with the winter days in Problem 9, the error still falls like 1/√n, but it is several times larger. If all values share the same error, this error does not shrink at all. A thousand readings of a watch that is slow are all slow.
 
 *Too far out.* The theorem says that the *difference* goes to 0. If the true chance is one in a million, and the bell says one in ten million, then the difference is tiny, and the answer is wrong by the factor 10. For the far ends use a bound from [lesson 14.9](/math/probability-and-statistics/tail-bounds/).
 
@@ -115,7 +115,7 @@ The exact value is 0.179 as well. Without this **half step** you would get 0.154
 
 $$\sum_{n>m}2e^{-2n\varepsilon^2} \le \frac{2\,e^{-2m\varepsilon^2}}{1-e^{-2\varepsilon^2}}$$
 
-As m grows, this goes to 0. So the chance to leave the strip ±ε again and again, for ever, is smaller than every positive number. It is 0. This holds for ε = 0.1, for 0.01, for 0.001 and so on, and countably many events with the chance 0 have together the chance 0. *What is left are the runs with a limit.* With Chebyshev alone this would not have worked, since the sum of 1/n is infinite.
+As m grows, this goes to 0. So the chance to leave the strip ±ε again and again, for ever, is smaller than every positive number. It is 0. This holds for ε = 0.1, for 0.01, for 0.001 and so on, and these events can be numbered: the first, the second, the third. By the union bound the chance that any of them happens is at most 0 + 0 + 0 + … = 0. *What is left are the runs with a limit.* With Chebyshev alone this would not have worked, since the sum of 1/n is infinite.
 
 **The bell, by exchanging one value at a time.** Let the values have the average 0 and the variance 1, otherwise move and stretch them. Let $$S=(X_1+\dots+X_n)/\sqrt n$$. Next to it take independent standard bells $$Z_1,\dots,Z_n$$. Their sum $$T=(Z_1+\dots+Z_n)/\sqrt n$$ is *exactly* a standard bell. We go from S to T by exchanging one value after the other, and watch how much changes.
 
@@ -127,10 +127,10 @@ and the rest is at most $$M\lvert X\rvert^3/(6n^{3/2})$$, where M bounds the thi
 
 $$n\cdot\frac{C}{n^{3/2}} = \frac{C}{\sqrt n}\to0$$
 
-This proof tells you more than that it is true. It shows *why only μ and σ survive*: they sit in the first two terms, and everything else about the values sits in the rest. It shows where the bell comes in: it is the one source whose sums we know exactly. It shows the speed, 1/√n. And it needs that the average of $$\lvert X\rvert^3$$ is finite. (With more care a finite σ is enough.)
+This proof tells you more than that it is true. It shows *why only μ and σ survive*: they sit in the terms with X and with X², and everything else about the values sits in the rest. It shows where the bell comes in: it is the one source whose sums we know exactly. It shows the speed, 1/√n. And it needs that the average of $$\lvert X\rvert^3$$ is finite. (With more care a finite σ is enough.)
 
 <div class="callout callout-tip" markdown="1">
-**Rebuild, do not memorise.** Variances add. So a sum has σ√n, and an average σ/√n. That is the whole law of large numbers. For the shape, exchange the values one by one for bells, and see that only the third term notices. And before you use any of it, ask three questions. Does it add? Do the values know of each other? Can one of them be a giant?
+**Rebuild, do not memorise.** Variances add. So a sum has σ√n, and an average σ/√n. That is the whole law of large numbers. For the shape, exchange the values one by one for bells, and see that the terms with X and X² do not notice, and only the rest does. And before you use any of it, ask three questions. Does it add? Do the values know of each other? Can one of them be a giant?
 </div>
 
 ## Worked by hand
@@ -220,7 +220,7 @@ The typical piece has 2 per cent of the first size. The scatter goes from 0.4 pe
 
 {% include figure.html name="cl-stone" caption="The sizes after ten blows. The curve is steep on the left and has a long tail to the right. The typical piece lies to the left of the average, for the few large pieces pull the average up." %}
 
-**Close.** The average was 0.028, and it is right. But 65 of 100 pieces are smaller than that. In a product the average belongs to a few lucky ones, and the *median* is the typical case: here $$e^{-3.89}$$ = 0.020. Such a distribution is called **lognormal**. You find it wherever something grows or shrinks by percentages: grains of sand, incomes, share prices, the sizes of files. *Before you average such things, take logarithms.*
+**Close.** The average was 0.028, and it is right. But 65 of 100 pieces are smaller than that. In a product the average belongs to a few lucky ones, and the *median* is the typical case: here $$e^{-3.89}$$ = 0.020. Such a distribution is called **lognormal**. You find it wherever something grows or shrinks by percentages: grains of sand, incomes, share prices, the sizes of files. *If you want the typical case of such things, average their logarithms.* If you want the total, for example how much stone is left of a thousand pieces, you need the plain average 0.028.
 
 ## What people get wrong
 
@@ -413,7 +413,7 @@ Thirteen problems. Work each one on paper before you open its solution. Values o
 
 (c) n = 100 · (1 − p)/p, about 100 million. *Rule of thumb: you must have seen the accident a hundred times.*
 
-(d) For each one 0.999/0.001 · 1/0.07² = 204,000 runs, together 408,000. In the second stage each run starts in the middle of such a storm. The two errors of 7 per cent give together √2 · 7 = 10 per cent. *250 times less work, only by cutting a rare thing into two less rare ones.*
+(d) For each one 0.999/0.001 · 1/0.07² = 204,000 runs, together 408,000. In the second stage each run starts in the middle of such a storm. The two chances are multiplied, and (1 + a)(1 + b) ≈ 1 + a + b for small a and b. So the errors in per cent *add*, and independent ones add with the root: √(7² + 7²) = 10 per cent. *250 times less work, only by cutting a rare thing into two less rare ones.*
 
 **Check.** (b) with the rule of thumb: an error of 1/20 needs 400 blackouts, and 19,600 · 0.02 = 392. ✓
 
@@ -504,7 +504,7 @@ Thirteen problems. Work each one on paper before you open its solution. Values o
 
 ### Stretch
 
-**11.** Waves as a tool. For a value X that is as likely positive as negative, let c(t) = E(cos(tX)).
+**11.** Waves as a tool. Take a value X whose distribution is even on both sides of 0: x and −x are equally likely, for every x. Let c(t) = E(cos(tX)).
 
 - (a) Find c(t) for a coin with +1 and −1.
 - (b) Let X and Y be independent, both of this kind. Show that for X + Y the two functions are *multiplied*. *Hint: cos(a + b) = cos a cos b − sin a sin b.*
@@ -517,7 +517,7 @@ Thirteen problems. Work each one on paper before you open its solution. Values o
 
 (a) ½ cos t + ½ cos(−t) = cos t.
 
-(b) E(cos(tX + tY)) = E(cos tX)E(cos tY) − E(sin tX)E(sin tY). Since X is as likely positive as negative, E(sin tX) = 0.
+(b) E(cos(tX + tY)) = E(cos tX)E(cos tY) − E(sin tX)E(sin tY). Since x and −x are equally likely, and sin(−tx) = −sin(tx), the two cancel, and E(sin tX) = 0.
 
 (c) n · ln cos(t/√n) ≈ n · (−t²/(2n)) = −t²/2. So it goes to $$e^{-t^2/2}$$.
 
@@ -568,7 +568,7 @@ $$\frac{s(s^2+4)}{AB} = \frac{2x+s}{A}+\frac{3s-2x}{B}$$
 **13.** The first bell in history. In 1733 Abraham de Moivre looked at 2m flips of a fair coin.
 
 - (a) The chance of exactly m heads is $$\tbinom{2m}{m}/2^{2m}$$. Show with Stirling's formula $$n!\approx\sqrt{2\pi n}\,n^n/e^n$$ that this is about 1/√(πm).
-- (b) How does the chance change if you go from m heads to m + k? Write the ratio as a fraction of products, and show that its logarithm is about −k²/m.
+- (b) How does the chance change if you go from m heads to m + k? Write the ratio as a fraction of products, and show that its logarithm is about −k²/m if k is small compared with m.
 - (c) Put (a) and (b) together, and compare with the bell with σ² = 2m/4.
 - (d) Test it for 100 flips and 60 heads. The exact chance is 0.01084.
 
@@ -595,7 +595,7 @@ The i-th factor on top, divided by the i-th below, is about 1 − (2i − 1)/m, 
 
 ## In a paper
 
-Jaehoon Lee, Yasaman Bahri, Roman Novak, Samuel Schoenholz, Jeffrey Pennington and Jascha Sohl-Dickstein, "Deep neural networks as Gaussian processes", *International Conference on Learning Representations*, 2018. A neural network begins with random numbers. Then it is trained. The authors ask what it is *before* it has learned anything, if it is very wide. Their answer: its outputs are bells. All of it follows from the central limit theorem, applied once for each layer.
+Jaehoon Lee, Yasaman Bahri, Roman Novak, Samuel Schoenholz, Jeffrey Pennington and Jascha Sohl-Dickstein, "Deep neural networks as Gaussian processes", *International Conference on Learning Representations*, 2018. A neural network begins with random numbers. Then it is trained. The authors ask what it is *before* it has learned anything, if it is very wide. Their answer: its outputs are bells. All of it follows from the central limit theorem, applied once for each layer. (For one hidden layer Radford Neal had found this in 1994, and the authors say so. New is the way through many layers.)
 
 **Count along.** Take a network with a single hidden layer of N units. An input goes in. Unit j first calculates a number $$u_j$$, and then passes on $$x_j=\max(u_j,0)$$: negative numbers become 0. (This is the rule called ReLU.) The output is a weighted sum of these:
 
@@ -636,11 +636,11 @@ $$\begin{aligned} &\sum_jE(W_j^2)\,E\bigl(\max(u_j,0)\max(v_j,0)\bigr) \\[4pt] &
 
 **What came out.** With many layers the argument is repeated: if the outputs of one layer are bells, the next layer gets independent bells, and its outputs are sums again. So a deep random network is a bell in many dimensions, one dimension for each input, and *its covariance matrix is all there is to know about it.* It can be calculated layer by layer. For a bell we can compute slices, as in lesson 14.8. So the authors "train" the infinitely wide network without training it: they take the slice at the known answers. On pictures of digits and of objects this works as well as ordinary networks, or better.
 
-The number from (e) also tells where the trouble begins. In the second layer the correlation 0.318 becomes 0.49, after five layers it is 0.74, and after twenty 0.95. *In a very deep network all inputs look alike.* The paper calls this limit "functionally uninteresting".
+The number from (e) also tells where the trouble begins. In the second layer the correlation 0.318 becomes 0.49, after five layers it is 0.74, and after twenty 0.95. *In a very deep network of this kind all inputs look alike.* (With other rules in place of ReLU it can also happen that any two inputs end up equally unlike. That is just as useless.) The paper calls this limit "functionally uninteresting".
 
 **Read closely.** Three things.
 
-*Independent, or only in the limit?* The authors write that two outputs "have zero covariance", and that therefore "they are guaranteed to be independent despite utilizing the same features produced by the hidden layer." The first half is always true. The second half holds only for infinite width. In (d) you saw why: the outputs share their loudness $$q=\frac2N\sum x_j^2$$. By the law of large numbers q settles at 1, with the standard deviation √(5/N). For 100 units that is still 0.22. The program below shows how much one output tells about the other.
+*Independent, or only in the limit?* The authors write that two outputs "are joint Gaussian and have zero covariance", and that therefore "they are guaranteed to be independent despite utilizing the same features produced by the hidden layer." This is the right reason: for a joint bell, covariance 0 means independence. But the two halves of it do not hold equally far. The covariance is 0 for every width. The joint bell is there only in the limit of infinite width. The authors speak about this limit, but the sentence does not say it again. In (d) you saw why: the outputs share their loudness $$q=\frac2N\sum x_j^2$$. By the law of large numbers q settles at 1, with the standard deviation √(5/N). For 100 units that is still 0.22. The program below shows how much one output tells about the other.
 
 *What is decided by 10,000 pictures?* A table compares the two methods twelve times, and the wide limit wins eleven times. But each share of right answers comes from 10,000 test pictures, so it has an error of √(p(1 − p)/10,000). For the digits with p = 0.977 that is 0.0015, and the difference of two such shares has the error 0.0021. The six differences for digits are between −0.0006 and 0.0028. *None of them is larger than 1.4σ.* For the objects the differences go from 0.024 to 0.052, with an error of 0.007: at least 3.3σ each time. *So six of the twelve comparisons decide something, and those are clear.* (Both methods saw the same pictures. That makes the error of the difference somewhat smaller than here. A new training with other random numbers would make it larger.)
 
@@ -759,6 +759,6 @@ flashes  average  median
    1001    0.491   0.000
 ```
 
-*The average is as bad with a thousand flashes as with one.* Half of the averages lie further than 1 away, as problem 12 has proved. The median gets better and better. It asks only on which side a point lies, not how far away, so no giant can push it.
+*The average is as bad with a thousand flashes as with one.* Half of the averages lie further than 1 away, just as for a single flash. Problem 12 has proved this for 2, 4, 8, … flashes, and here you see it for other numbers too. The median gets better and better. It asks only on which side a point lies, not how far away, so no giant can push it.
 
 </details>

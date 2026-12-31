@@ -66,7 +66,7 @@ $$E(p)=\frac{k+1}{n+2}$$
 - The Lantern: 6/7 = 0.857.
 - The Harbour: 181/202 = 0.896.
 
-*This is also the chance that the next guest is happy.* So for one night take the Harbour.
+*This is also the chance that the next guest is happy.* For in the world p this chance is p, and one takes the mean over all worlds with their weights. So for one night take the Harbour.
 
 You have met this recipe in problem 11 of lesson 14.11. There it was a trick: "pretend that you have seen one hit and one miss before". Now you know where it comes from.
 
@@ -99,7 +99,7 @@ $$\text{Beta}(a,\,b)\;\to\;\text{Beta}(a+k,\;b+m)$$
 - The Lantern: Beta(13, 2), mean 13/15 = 0.867.
 - The Harbour: Beta(188, 22), mean 188/210 = 0.895.
 
-The new mean is a mixture of the old mean and the share that was seen. The prior is worth a + b = 10 guests. Against 5 guests that is much, against 200 it is little. Hence the most useful habit of this lesson: **calculate with two different priors.** If both give the same answer, nobody has to argue about them. If not, you have learned something too: *the data are too few to decide.*
+The new mean is a mixture of the old mean and the share that was seen. The prior is worth a + b = 10 guests. Against 5 guests that is much, against 200 it is little. Hence the most useful habit of this lesson: **calculate with two different priors.** If both give the same answer, nobody has to argue about them. If not, you have learned something too: *the data are too few to decide.* For our two houses the answer hardly moves. With the flat prior the Lantern was the better house with 48 per cent, with Beta(8, 2) it is 44. (You can draw this number with the last program of this page.) So the Harbour, both times, and both times not by much.
 
 {% include viz.html type="function-plot" family="belief" %}
 
@@ -294,7 +294,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 **2.** True or false?
 
 - (a) With a flat prior the top of the posterior is the maximum likelihood.
-- (b) The posterior mean of a share lies between the prior mean and the share that was seen.
+- (b) With a beta prior the posterior mean of a share lies between the prior mean and the share that was seen.
 - (c) If the data come in two portions, the result depends on which one is used first.
 - (d) A narrow posterior is close to the truth.
 - (e) With very many data the prior does not matter any more, whatever it was.
@@ -305,7 +305,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (a) True. Multiplying by a constant does not move a top.
 
-(b) True. It is a mixture with the weights w and 1 − w.
+(b) True. It is a mixture with the weights w and 1 − w. (For other priors it can be false. Take only two worlds, 0.2 and 0.9, equally likely. The prior mean is 0.55. After 6 hits in 10 the weights are 0.33 and 0.67 and the mean is 0.67, which is more than both 0.55 and 0.60.)
 
 (c) False. The likelihoods are multiplied, and a product does not ask for the order.
 
@@ -353,7 +353,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (a) 560/1,100 = 0.509. With the flat prior 61/102 = 0.598.
 
-(b) 1,100/2,000 = 0.55. With the flat prior 601/1,002 = 0.600.
+(b) 1,100/2,000 = 0.55. With the flat prior 601/1,002 = 0.600. *But compare before you mix, as in Example 2.* The prior says 0.500 with an error of 0.016, the data say 0.600 with an error of 0.015. They differ by 0.1, and the error of this difference is 0.022. That is 4.5 errors. So 0.55 is a place where neither of the two sees the coin. Better doubt that this is one of the coins from which the prior came.
 
 (c) "Coins are nearly fair. I have seen many, and before I believe the opposite I want to see a lot." For a drawing pin or a bottle top you have no such experience. There a prior worth two or five throws is enough.
 
@@ -483,7 +483,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (c) 0.176/0.044 = 4. The odds become 4 : 9, a chance of 31 per cent.
 
-(d) "p = 0.055" sounds like 18 : 1 against luck. In truth the data speak 4 : 1. Not even the best possible value p = 0.8 does much more: 45 · 0.8⁸ · 0.2² = 0.302, so 6.9 : 1. *This is the most that 8 of 10 can ever say.* The p-value looks stronger because it counts also what would have been even more extreme.
+(d) "p = 0.055" sounds like 18 : 1 against luck. With the flat prior of this problem the data speak only 4 : 1. And no other prior helps much. Not even the world that fits best, the one in which Kim is right in 0.8 of all glasses, does much more: 45 · 0.8⁸ · 0.2² = 0.302, so 6.9 : 1. *This is the most that 8 of 10 can ever say.* The p-value looks stronger because it counts also what would have been even more extreme.
 
 **Check.** The 0.967 with balls: at most 8 hits in 11 tries with a half, 1 − (55 + 11 + 1)/2,048 = 0.967.
 
@@ -503,15 +503,15 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 **Recognise it.** The likelihood of 14.11 was a hill with a steep left side. Now make its area 1.
 
-(a) Each number has the chance 1/N, and there are eight. If N were smaller than 388, that number could not have been seen.
+(a) Each number has the chance 1/N, and there are eight. (Strictly the eight taxis were different ones, and 14.11 had 1 divided by "N choose 8". That is N(N − 1) … (N − 7) in place of N⁸. For N above 388 it makes hardly any difference: it moves the two places below by 1 and by 2.) If N were smaller than 388, that number could not have been seen.
 
 (b) The area from x on is x⁻⁷/7, and the whole area is 388⁻⁷/7. The quotient is (388/x)⁷. It is 0.05 for x = 388 · 20^(1/7) = 595.
 
-(c) The top is at 388, and that is the maximum likelihood: the city has just as many as you have seen. The middle: x = 388 · 2^(1/7) = 428.
+(c) The top is at 388, and that is the maximum likelihood: the city has no taxi with a number above the largest one that you have seen. The middle: x = 388 · 2^(1/7) = 428.
 
 (d) Then the density is 1/N, and its area does not end (lesson 10.10). There is no posterior. *A flat prior over all numbers without an end is no distribution, and sometimes that takes its revenge.* One needs a prior that says something about cities, for example that a million taxis are less likely than a thousand.
 
-**Check.** 14.11 had found 431 as a good estimate. It lies next to the middle.
+**Check.** The good recipe of 14.11, one more gap, gave 435.5. The city had 431 taxis. Both lie next to the middle.
 
 **Answer:** (a) As shown. (b) 595. (c) 388 and 428. (d) No posterior without a real prior.
 
@@ -533,7 +533,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (b) A bell has the second derivative −1/σ² in the logarithm. So σ = √(q(1 − q)/n). This is the standard error that you know.
 
-(c) √(0.09/200) = 0.0212. So 0.9 ± 0.042, from 0.858 to 0.942. That is the bell and also the net: with many data both schools write the same numbers. The posterior lies a little lower, from 0.851 to 0.934, since it has pretended one unhappy guest more.
+(c) √(0.09/200) = 0.0212. So 0.9 ± 0.042, from 0.858 to 0.942. That is the bell and also the net: with many data both schools write the same numbers. The posterior lies a little lower, from 0.851 to 0.934, for two reasons. It has pretended one guest more of each kind, and that moves the mean from 0.900 to 0.896. And its hill is not quite a bell yet: near the wall at 1 it falls more steeply on the right than on the left.
 
 (d) q = 1, so σ = 0. The top lies at the edge, and there the curve is not flat. No bell fits.
 
@@ -558,7 +558,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (c) Then the groups of (a) are not distributed like your posterior. The promise is lost. With many data the damage is small, with few it can be large.
 
-**Check.** The most extreme prior: it is 0 everywhere except in a small range. Then your range lies always in it, and for a house outside it catches never.
+**Check.** The most extreme prior: it is 0 everywhere except in a small range. Then your range always lies inside it. If the true p of a house lies outside, the range never catches it.
 
 **Answer:** (a) Group the houses by their data. (b) No, only on the average over the prior. (c) The promise is lost.
 
@@ -616,7 +616,7 @@ Third arm: ∫3(1 − x)² · x² · x dx = 3 · 3!2!/6! = 0.05. Second arm: ∫
 
 (b) D(0.4, 0.5) = 0.4 ln 0.8 + 0.6 ln 1.2 = −0.08926 + 0.10939 = 0.02013. Each of the nine wrong arms gives 0.1/0.02013 = 4.97, together 44.7. From 100 to 1,000,000 ln T grows by ln 10,000 = 9.21. So the bound rises by 412.
 
-(c) 455/412 = 1.10. That is 10/9. *The line was drawn with ten arms in place of nine.* The best arm has been counted too, although it costs nothing.
+(c) 455/412 = 1.10. That is 10/9. *The line is as steep as if ten arms had been counted in place of nine.* The paper does not say how it was drawn, so this is a conclusion from the ruler. But it fits: the sum in the paper runs over all arms, also over the best one, for which the quotient is 0/0. A program must put something there, and the right thing is 0, for the best arm costs nothing.
 
 (d) The mean a/(a + b) does not change, since α cancels. In the variance ab/(a + b)² stays, and only a + b + 1 becomes (a + b)/α + 1. For large a + b the variance gets the factor α. For the example: Beta(5, 5) has 0.0227 and Beta(10, 10) has 0.0119. The factor is 0.52.
 
@@ -624,7 +624,7 @@ Third arm: ∫3(1 − x)² · x² · x dx = 3 · 3!2!/6! = 0.05. Second arm: ∫
 
 {% include figure.html name="bi-arms" caption="The three posteriors of part (a). A draw from the flat one can always be the largest. A draw from the one that falls hardly ever is." %}
 
-**What came out.** With one round of news after each choice the regret after a million rounds was 9,105 for Thompson sampling and 24,145 for a good method that always takes the arm with the highest upper limit. If the news came only after every 1,000 rounds, it was 59,256 and 226,220. The reason is easy to see. The second method is a calculation without chance. While no news comes in, it has no reason to change its mind, and it goes on with the same arm. Thompson sampling throws dice, and so it spreads its attempts by itself. In the test with advertisements it lost 3.72 per cent of the possible clicks, always taking the best mean lost 5.00, and choosing by chance 31.95.
+**What came out.** The next numbers come from another simulation. There one of the ten arms disappears now and then, on the average after 1,000 rounds, and a new one takes its place. So the learning never ends, and the losses are much larger than in (b). With one round of news after each choice the regret after a million rounds was 9,105 for Thompson sampling and 24,145 for a good method that always takes the arm with the highest upper limit. If the news came only after every 1,000 rounds, it was 59,256 and 226,220. The reason is easy to see. The second method is a calculation without chance. While no news comes in, it has no reason to change its mind, and it goes on with the same arm. Thompson sampling throws dice, and so it spreads its attempts by itself. In the test with advertisements (the visits were real, the clicks were simulated) it lost 3.81 per cent of the possible clicks, always taking the best mean lost 5.00, and choosing by chance 31.95. With every σ halved Thompson sampling lost only 3.72.
 
 **Read closely.** Three things.
 
@@ -632,7 +632,7 @@ Third arm: ∫3(1 − x)² · x² · x dx = 3 · 3!2!/6! = 0.05. Second arm: ∫
 
 *The exponent.* The paper says that dividing by α multiplies the variance "by a factor close to α²". You have calculated it in (d): it is α. The σ gets the factor √α. In the next section α means something else: there the σ of each bell is multiplied by α, and then the variance really gets α². So α = 0.5 there is as narrow as α = 0.25 here. The authors write that the second experiment "confirms the results of the previous section". The direction, yes. *But the same letter is not the same knob.*
 
-*What a simulation can show.* The authors conclude that the method "is asymptotically optimal". They have seen it in four pictures with 100 runs each. That is a good reason to look for a proof, and no proof. It was found one year later by others. A sentence about T without end cannot be read off from a picture that ends.
+*What a simulation can show.* The authors conclude that "in these simulations" the method "is asymptotically optimal". The first three words are honest, and one must not skip them when one quotes the rest. They have seen it in four pictures with 100 runs each. That is a good reason to look for a proof, and no proof. It was found one year later by others. A sentence about T without end cannot be read off from a picture that ends.
 
 **Four things for a reader.** First, which prior was used, and what does it predict before the data? Second, what comes out with another one? Third, is the reported number the top, the mean or a range? Fourth, are the data so many that the prior does not matter? Then you can stop asking.
 

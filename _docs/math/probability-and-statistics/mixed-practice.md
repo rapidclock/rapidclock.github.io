@@ -79,7 +79,7 @@ Do them in two sittings of twelve.
 - (a) How likely is it that yours is lost, if it has not come after 10 minutes? After 15? After 19?
 - (b) How likely is it that it comes in the next minute, if it has not come so far? Give it for 0, 10, 15 and 19 minutes.
 - (c) Both numbers rise. How can the hope for the next minute and the fear grow at the same time?
-- (d) Somebody from the airport says after 15 minutes: "97 of 100 suitcases of this plane that are here have come out." What now?
+- (d) Somebody from the airport says after 15 minutes: "Of the suitcases that did arrive with this plane, 97 of 100 are already out." What now?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -111,7 +111,7 @@ After 15 minutes 0.05/(0.05 + 0.2375) = **0.17**, after 19 minutes 0.05/(0.05 + 
 - (a) How likely is it that a second call comes while the first engine is away?
 - (b) How often in a year does a call find no engine? Take as the measure: at least two more calls in the two hours after a call.
 - (c) What would a third engine bring? What would it bring to be back after one hour?
-- (d) In one stormy night the calls come at a rate of two in an hour for six hours. One can show that then about 8/13 of all calls find no engine. How many are these? Compare with (b).
+- (d) In one stormy night the calls come at a rate of two in an hour for six hours. One can show that in a storm without end 8/13 of all calls would find no engine. About how many are these in the six hours? Compare with (b).
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -124,7 +124,7 @@ After 15 minutes 0.05/(0.05 + 0.2375) = **0.17**, after 19 minutes 0.05/(0.05 + 
 
 (c) *Three engines:* at least three calls, $$1-e^{-0.1}(1+0.1+0.005)$$ = 0.000155. That is 0.07 a year, once in **15 years**. *One hour:* the mean is 0.05, and at least two calls have 0.00121, so **0.5 a year**. A third engine helps more, but to come back earlier costs perhaps only a better washing place for the hoses.
 
-(d) 12 calls, and 7.4 of them find no engine. **One such night brings as many failures as nearly four ordinary years.** All numbers in (b) and (c) are right, as long as the calls have nothing to do with each other. A storm sends them all at once. *Whoever plans for the mean year has planned for the wrong year.*
+(d) 12 calls, and 8/13 of them are 7.4. It is a little less, because the night begins with both engines at home. (A simulation gives 6.9.) So **about 7** find no engine. **One such night brings as many failures as more than three ordinary years.** All numbers in (b) and (c) are right, as long as the calls have nothing to do with each other. A storm sends them all at once. *Whoever plans for the mean year has planned for the wrong year.*
 
 **Check.** For small means a, "at least two" is about a²/2: 0.1²/2 = 0.005 ✓.
 
@@ -153,7 +153,7 @@ After 15 minutes 0.05/(0.05 + 0.2375) = **0.17**, after 19 minutes 0.05/(0.05 + 
 
 (d) 2.50/40 = **0.0625**, one control in 16 days. Or 2.50/0.04 = **62.50 euros**.
 
-(e) That the controls are independent of the driver. Somebody who walks past the same car without a ticket for the third time writes down the number, and the 4 per cent are over. Then one looks at the car every day. *A chance that depends on what you do is not a fixed number.* And the calculation knows only euros. It does not know that the place belongs to everybody.
+(e) That the controls are independent of the driver. On paper the town is right: with 0.08 the year without tickets costs 704 euros, more than the 550. But the 0.04 was never a law of nature. Somebody who walks past the same car without a ticket for the third time writes down the number, and from then on looks at this car every day. *A chance that depends on what you do is not a fixed number.* And the calculation knows only euros. It does not know that the place belongs to everybody.
 
 **Check.** Per day: 0.04 · 40 = 1.60 euros, less than 2.50 ✓.
 
@@ -182,13 +182,13 @@ The sum has the mean 400 · 12 = 4,800 centimetres and σ = 3 · √400 = 60. Th
 
 (c) z = 200/60 = 3.33, so **0.0004**. A sum of 400 is a good bell, but for so small a chance this is an estimate and no promise.
 
-(d) Chebyshev: 9n/(0.5n)² = 36/n. Hoeffding: $$e^{-2\cdot0.25n/225}=e^{-n/450}$$. For 1,000 boxes 0.036 and 0.108, for 2,000 boxes 0.018 and 0.012. They meet at about **1,800**. *In the long run the exponential always wins against the 1/n. But the long run can be long.*
+(d) Chebyshev: 9n/(0.5n)² = 36/n. Hoeffding: $$e^{-2\cdot0.25n/225}=e^{-n/450}$$. For 1,000 boxes 0.036 and 0.108, for 2,000 boxes 0.018 and 0.012. They meet at about **1,750**. *In the long run the exponential always wins against the 1/n. But the long run can be long.*
 
-(e) That the boxes are not independent. If a whole department has bought only the boxes with 14 centimetres, then 400 · 14 = 5,600, and the shelf is too short for certain. All these numbers say "as if each box were drawn by itself". So measure forty boxes from different corners of the archive, not the first forty.
+(e) That the boxes are not independent. If a whole department has bought only the boxes with 14 centimetres, then 400 · 14 = 5,600, and the shelf is too short for certain. Chebyshev, Hoeffding and the bell say "as if each box were drawn by itself". Only Markov does not ask for that. But even Markov needs the mean 12, and here it is 14. So measure forty boxes from different corners of the archive, not the first forty.
 
-**Check.** At n = 1,800: 36/1,800 = 0.020 and $$e^{-4}$$ = 0.018 ✓.
+**Check.** At n = 1,750: 36/1,750 = 0.0206 and $$e^{-3.89}$$ = 0.0205 ✓.
 
-**Answer:** (a) 0.96 and 0.09. (b) 0.41; it does not know σ. (c) 0.0004. (d) About 1,800. (e) Boxes that hang together.
+**Answer:** (a) 0.96 and 0.09. (b) 0.41; it does not know σ. (c) 0.0004. (d) About 1,750. (e) Boxes that hang together.
 
 </details>
 
@@ -268,7 +268,7 @@ The sum has the mean 400 · 12 = 4,800 centimetres and σ = 3 · √400 = 60. Th
 
 (c) (28 − 40)/12.1 = −1.0. **Nothing unusual at all.** The wrong σ had made an alarm out of an ordinary year.
 
-(d) The mean of the three years is 26. Its error is 12.1/√3 = 7.0, and that of the old mean 12.1/√8 = 4.3. Together √(7.0² + 4.3²) = 8.2. So z = −14/8.2 = **−1.7**. That is serious, and still no proof. For a bell with s from only eight years the fence would be even further out. *But who waits for proof with turtles?* What to do is a question of the costs, not of the fence. (Problem 24.)
+(d) The mean of the three years is 26. Its error is 12.1/√3 = 7.0, and that of the old mean 12.1/√8 = 4.3. Together √(7.0² + 4.3²) = 8.2. So z = −14/8.2 = **−1.7**. That is serious, and still no proof. The usual fence is 1.96, and because s comes from only eight years it is even 2.36 (seven degrees of freedom, lesson 14.12). *But who waits for proof with turtles?* What to do is a question of the costs, not of the fence. (Problem 24.)
 
 **Check.** The squares: 12² + 9² + 4² + 15² + 18² + 4² + 7² + 13² = 1,024 ✓.
 
@@ -323,7 +323,7 @@ The sum has the mean 400 · 12 = 4,800 centimetres and σ = 3 · √400 = 60. Th
 
 (c) From being chosen. Your estimate is right on the average *over all auctions*. It is not right on the average *over those that you win*, for you win when your error is large and positive. **Winning is news**, and it says: you have estimated too high.
 
-(d) Calculate as if you had won. 1,000 − 284 = **716 euros**, and with twenty bidders 1,000 − 374 = **626**. *The more bidders, the less you should offer.* That goes against every feeling in an auction room. (If all of them do it, nobody loses on the average.)
+(d) Calculate as if you had won. 1,000 − 284 = **716 euros**, and with twenty bidders 1,000 − 374 = **626**. *The more bidders, the less you should offer.* That goes against every feeling in an auction room. (If all of them do it, the winner neither loses nor gains on the average. So these numbers are the limit. Whoever wants to earn something must offer less.)
 
 (e) The best of fifty settings of a program, tried on the same test data. The person who shone in the interview. The published study among many that were tried. The fund of the year. In all of them the number that stands on the poster is too good, and next time it is smaller.
 
@@ -385,7 +385,7 @@ That is about ln 99 + 0.58 = **5.2 guests** out of 100.
 
 (b) (0.88 − 0.82)/(1 − 0.82) = **1/3**. This number is known as Cohen's *kappa*. Papers in medicine and about marking texts by hand report it for exactly this reason.
 
-(c) 8 of 20, **40 per cent**. For a dog that A calls ill, B's opinion is worse than a coin.
+(c) 8 of 20, **40 per cent**. Even for a dog that A calls ill, B says "healthy" more often than "ill". But 40 per cent is four times as much as B's usual 10, so the two do not judge blindly.
 
 (d) Open are H(0.1) = 0.469 bits. If A says "healthy", H(12/180) = 0.353 stay open. If A says "ill", H(0.4) = 0.971. On the average 0.9 · 0.353 + 0.1 · 0.971 = 0.415. So **0.054 bits of 0.469**, about a ninth.
 
@@ -442,7 +442,7 @@ That is about ln 99 + 0.58 = **5.2 guests** out of 100.
 
 The rests are 0, −1.8, 2.4, −1.4, 2.8 and −2.0. Their squares add up to 22.8, so s = √(22.8/4) = 2.39. The error of the slope is 2.39/√17.5 = **0.57**. With t = 2.78 for four degrees of freedom: 10.8 ± 1.6.
 
-(b) (120 − 3)/10.8 = 10.8, so in **year 11**, in about six years. With the slopes 9.2 and 12.4 it is 12.7 and 9.4.
+(b) (120 − 3)/10.8 = 10.8, so in **year 11**, in about six years. How sure is that? The line always goes through the point of the means, year 2.5 and 30 metres, so with another slope it turns around this point. From there 90 metres are left. With the slope 9.2 that takes 9.8 years, with 12.4 it takes 7.3. So the end comes between **year 9.8 and year 12.3**.
 
 {% include figure.html name="mq-glacier" caption="Six measurements, the line, and the band for a single year. Outside the measured years it becomes wide quickly." %}
 
@@ -539,7 +539,7 @@ Here σ² = 625 − 529 = 96, and 23 + 96/23 = 27.2 ✓. *The two means agree on
 
 (c) Now the loss needs the fire *and* a broken disk at the friend's, or three broken disks: 0.002 · 0.03 + 0.000027 = **0.000087**. That is 23 times better than (b), and it has cost nothing. (The friend must live far enough away. A flood takes both houses.)
 
-(d) A disk is dead after ten years with 1 − 0.97¹⁰ = 0.26, and all three with 0.26³ = **0.018**. That is not 10 times (a), which would be 0.0003, but about 670 times. *In (a) a broken disk is replaced at once.* The three copies help only if somebody notices the first loss. So the most important part of a backup is to look at it.
+(d) A disk is dead after ten years with 1 − 0.97¹⁰ = 0.26, and all three with 0.26³ = **0.018**. That is not 10 times (a), which would be 0.0003, but about 670 times. *In (a) every year begins with three good disks, so somebody has looked and replaced the broken ones.* The three copies help only if somebody notices the first loss. So the most important part of a backup is to look at it.
 
 (e) The mistake. Whoever deletes a folder deletes it three times, within a day. Blackmail programs do the same. *Three copies of one state are one copy.* Keep one that changes only once a month.
 
@@ -634,11 +634,11 @@ Here σ² = 625 − 529 = 96, and 23 + 96/23 = 27.2 ✓. *The two means agree on
 
 (d) (2/3)⁵ = **0.13**.
 
-(e) If the mean falls below 1, there is no solution between 0 and 1 any more, and q = 1. From 1.1 to 1: one forward in eleven left out is enough. For a disease it is the same number, there called R. It must not become 0. *It only has to stay below 1.* (And the mean of 2.6 in (a) misleads twice: after ten rounds 58 of 100 messages are dead, and the others have reached six people each in that round.)
+(e) If the mean falls to 1 or below, there is no solution between 0 and 1 any more, and q = 1. (At exactly 1 the two solutions meet at 1: with 0.25, 0.5 and 0.25 the equation is 0.25(q − 1)² = 0.) From 1.1 to 1: one forward in eleven left out is enough. For a disease it is the same number, there called R. It must not become 0. *It only has to stay below 1.* (And the mean of 2.6 in (a) misleads twice: after ten rounds 58 of 100 messages are dead, and the others have reached six people each in that round.)
 
 **Check.** Put in 2/3: 0.2 + 1/3 + 0.3 · 4/9 = 0.2 + 0.333 + 0.133 = 0.667 ✓.
 
-**Answer:** (a) 1.1; 2.6. (b) 2/3. (c) 0.2, 0.312, 0.385. (d) 0.13. (e) Below 1 on the average, one forward in eleven less.
+**Answer:** (a) 1.1; 2.6. (b) 2/3. (c) 0.2, 0.312, 0.385. (d) 0.13. (e) At most 1 on the average, one forward in eleven less.
 
 </details>
 
@@ -646,7 +646,7 @@ Here σ² = 625 − 529 = 96, and 23 + 96/23 = 27.2 ✓. *The two means agree on
 
 - (a) How much must each keep, if each looks after itself? How much together?
 - (b) How much is enough if they have one store in common?
-- (c) In a wave of flu both sell more. Calculate (b) with ρ = 0.6. What happens with ρ = 1?
+- (c) Some weeks have a wave of flu, and then both sell more than usual. Over the year each still has the mean 40 and σ = 8, but the two needs have the correlation ρ = 0.6. Calculate (b) again. What happens with ρ = 1?
 - (d) With separate stores: how often does one of the two have too little while the other one has enough?
 - (e) A chain with 100 pharmacies hears this and builds one central store. What do you ask first?
 
@@ -721,7 +721,7 @@ Here σ² = 625 − 529 = 96, and 23 + 96/23 = 27.2 ✓. *The two means agree on
 
 (d) Only the 69 pictures count on which they differ. By chance half of them would go to each: 34.5 ± √69/2 = 4.2. With 40 it is z = 5.5/4.15 = **1.3**. About other pictures nothing is shown yet. *So there are two sentences: "the new one is better on these pictures" is supported, "the new one is better" is not.*
 
-(e) The best of twelve lies 1.63 scatters above the mean on the average, even if all twelve are equally good (problem 10). If the scatter from setting to setting is about 0.5, that is 0.8 of the 1.1 points. The old method did not get twelve attempts. *Ask for the result of the chosen setting on pictures that were not used for the choice.*
+(e) The best of twelve lies 1.63 scatters above the mean on the average, even if all twelve are equally good (problem 10). How large is such a scatter? By (d) two equally good methods differ by √69 = 8.3 pictures through luck alone. That is 0.83 points for the difference and 0.83/√2 = 0.6 for each of the two. So take 0.5 for the settings, which are more alike. Then choosing brings 1.63 · 0.5 = 0.8 of the 1.1 points. The old method did not get twelve attempts. *Ask for the result of the chosen setting on pictures that were not used for the choice.*
 
 **Check.** (d) in points: (40 − 29)/1,000 = 1.1 points, exactly the difference in the table ✓.
 
@@ -750,7 +750,7 @@ Here σ² = 625 − 529 = 96, and 23 + 96/23 = 27.2 ✓. *The two means agree on
 
 (c) Yes, 94 of 100 closures are for nothing, and *that is how it should be*. A missed avalanche costs 67 times as much as a closure for nothing. Whoever wants fewer false alarms gets more avalanches on the road. False alarms are no mistakes, they are the price. **A decision is not judged by how one day went, but by the rule behind it.**
 
-(d) 0.94¹⁰ = **0.54**. More likely than not. So the ten quiet days show nothing at all. To test 0.06, one would need many winters. And one more thing: from a closed road one still sees the slope, so count the avalanches there and not the accidents.
+(d) 0.94¹⁰ = **0.54**. More likely than not. So the ten quiet days show next to nothing. (If the true chance were 0.03, they would have 0.74. The ratio is only 1.4.) To test 0.06, one would need many winters. And one more thing: from a closed road one still sees the slope, so count the avalanches there and not the accidents.
 
 (e) It saves 0.9 · p · 2 million on a day when the road stays open. For p = 0.01 that is 18,000, more than 8,000: **yes**. For p = 0.001 it is 1,800: **no**. For p = 0.06 it leaves 0.006 · 2 million = 12,000, together with the blasting 20,000, less than the 30,000 of a closure: **yes**, and then the road may even be opened. *A third way changes the fences of the first two.*
 

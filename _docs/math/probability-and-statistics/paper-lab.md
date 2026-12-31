@@ -15,7 +15,7 @@ Three papers, and in each of them somebody uses chance on purpose.
 
 Shannon wants to send messages through a line that makes errors at random. His answer is a code, and he finds it by drawing it at random. Vitter has a tape of unknown length and wants a fair sample of it. He lets a random number decide how many records he may leave out unread. Student wants to know how far the mean of four measurements can lie from the truth. He writes the measurements of 3,000 people on pieces of cardboard, shuffles them, and draws.
 
-Until now chance was mostly the thing that disturbs you. In these papers it is a tool, and it can do something that no clever plan can do: *it has no favourites.* A code that was drawn by lot has no weak point that the noise could happen to hit. A sample that was drawn by lot does not know what you hope for. That is the thread to hold on to.
+Until now chance was mostly the thing that disturbs you. In these papers it is a tool, and it can do something that no clever plan can do: *it has no favourites.* A code that was drawn by lot prefers no message and no kind of error. Only bad luck could give it a weak point just where the noise hits. A sample that was drawn by lot does not know what you hope for. That is the thread to hold on to.
 
 There is a second thread, and it runs through the whole stage. All three authors say exactly how much they do *not* know. Shannon counts it in bits and subtracts it. Vitter does not know how long the tape is, and he arranges everything so that it does not matter. Student does not know the spread, and he does not pretend that he does.
 
@@ -172,7 +172,7 @@ $$\left(\tfrac12\right)^4\left(\tfrac14\right)^2\cdot\tfrac18\cdot\tfrac18=2^{-4
 
 (b) For 8 letters log₂ 840 = 9.71, that is 1.21 per letter. Then 131.0/80 = 1.64 and 1,386/800 = 1.73. It climbs towards **1.75**, which is H. The number of messages that look as they should is about $$2^{HN}$$, and all of them are equally likely.
 
-(c) Eighty times A, with $$2^{-80}$$. That is $$2^{60}$$ times as likely as a message of (b), with its $$2^{-140}$$. But there is only one such message, against $$2^{131}$$ others. *The most likely one is not a typical one.* Nobody is surprised that the winning ticket of a lottery is not the one that you would have named first.
+(c) Eighty times A, with $$2^{-80}$$. That is $$2^{60}$$ times as likely as a message of (b), with its $$2^{-140}$$. But there is only one such message, against $$2^{131}$$ others. *The most likely one is not a typical one.* Take a coin that shows heads nine times out of ten, and throw it a thousand times. The most likely single result is a thousand heads, and nobody expects to see it.
 
 (d) Since the letters are independent, log(1/p) is the sum of the surprises of the single letters. Divided by N it is their mean, and the mean settles at H. It is **the law of large numbers** (lesson 14.10). One letter has the variance
 
@@ -180,7 +180,7 @@ $$\begin{aligned} & \tfrac12\cdot 0.75^2+\tfrac14\cdot 0.25^2+\tfrac14\cdot 1.25
 
 so σ = 0.83, and the mean of 800 has 0.83/√800 = 0.029.
 
-**Check.** With 8 letters the share of (a) can be calculated the other way: 840 · $$2^{-14}$$ = 0.0513 ✓.
+**Check.** The share of (a) in another way, one letter after the other. Exactly 4 of 8 are A: 70/256. Of the other four, 2 are B: 6/16. Of the last two, one is C and one is D: ½. Together 0.273 · 0.375 · 0.5 = 0.0513 ✓.
 
 **Answer:** (a) $$2^{-14}$$; 840; 0.051. (b) 1.64, 1.73, towards 1.75. (c) Eighty A; $$2^{60}$$ times; it is only one. (d) The law of large numbers; 0.029.
 
@@ -360,7 +360,7 @@ How do you make a bad line reliable? The first idea is to say everything several
 
 (d) $$(1-0.000298)^{1000}$$ = **0.742**. So one message in four still has an error somewhere. *The error per digit is not the error per message.*
 
-(e) C = 0.919. The repetition uses 0.14 of it, and for each further zero after the point it needs more. If that were the best one can do, "capacity" would be an empty word. Each repeated digit protects only one digit. That is the waste.
+(e) C = 0.919. The repetition gets only 0.14 through, and for each further zero after the point it needs more copies, so the rate falls further. If that were the best one can do, "capacity" would be an empty word. Each repeated digit protects only one digit. That is the waste.
 
 **Check.** (a) for p = ½: 3/8 + 1/8 = ½. A vote among three coins is a coin ✓.
 
@@ -403,7 +403,7 @@ In Lab 5 you repaired symbols with it. Now you can ask the question that could n
 
 ## Part 5: A code drawn by lot
 
-Now the great theorem. On *every* line with the capacity C one can send at every rate below C, with as few errors as one likes. The rate need not go to zero. And above C it is impossible.
+Now the great theorem. Take a line whose noise has no memory: what it does to one sign, or to one block, says nothing about the next. On *every* such line, with the capacity C, one can send at every rate below C, with as few errors as one likes. The rate need not go to zero. And above C it is impossible.
 
 > Nature takes payment by requiring just that much uncertainty, so that we are not actually getting any more than C through correctly.
 
@@ -417,13 +417,13 @@ Here is the calculation with numbers. The line swaps one digit in a hundred. A b
 - (b) A *wrong* word of the list lies within 20 places of what has arrived. There are $$2^{138.0}$$ words with 1,000 digits that differ from the received one in at most 20 places. How likely is it that one particular wrong word, thrown with a coin, is among them?
 - (c) The list has $$2^{850}$$ words, so R = 0.85. Give a bound for the chance that any wrong word is among them.
 - (d) So how likely is it that a block of 850 bits arrives wrong? What would three repetitions do with these 850 bits, and at which rate?
-- (e) With T = 10,000 one may allow 130 errors, and $$2^{996}$$ words are near. How large may R be now? Why does R come closer and closer to C = 0.919?
+- (e) With T = 10,000 one may allow 130 errors (more than 130 come with the chance 0.0016, as rarely as more than 20 came before), and $$2^{996}$$ words are near. How large may R be now? Why does R come closer and closer to C = 0.919?
 - (f) Why does nobody build it like this?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) σ = √(1,000 · 0.01 · 0.99) = 3.1. With the half step, 20.5 is 3.3 σ above the mean, and the bell says 0.0005. The exact value is **0.0015**. (So far out the lopsided Poisson hill is the better picture, and it gives 0.0016.)
+(a) σ = √(1,000 · 0.01 · 0.99) = 3.1. With the half step, 20.5 is 3.34 σ above the mean, and the bell says 0.0004. The exact value is **0.0015**. (So far out the lopsided Poisson hill is the better picture, and it gives 0.0016.)
 
 (b) All $$2^{1000}$$ words are equally likely for it. So the chance is $$2^{138.0-1000}=2^{-862}$$.
 
@@ -463,7 +463,9 @@ $$2^{850}\cdot 2^{-862}=2^{-12}=0.00024$$
 
 (c) Because "good" is not enough. A drawn code has no order in it, and so there is nothing that would help the receiver to find the right word faster than by looking through the whole list. A code with order is easy to read, and for a long time all codes with order stayed far below C. *It is easy to find hay in a haystack and hard to describe a single straw.* Codes that come close and can be read in reasonable time have been known since the nineties. They mix a little order with a lot of chance.
 
-(d) R up to C/(1 − q) = 0.919/0.5 = 1.84. That is more than one bit per digit, which is absurd. So the proven part does not give Theorem 12. That the chance of success falls to zero for every rate above C, is much stronger. *It is true, and Jacob Wolfowitz proved it in 1957.* When an author writes "in other words", look whether they really are only other words.
+(d) First, where does R(1 − q) come from? If a block has been read rightly, nothing is open. If it has been read wrongly, at most all its bits are open, R for each digit. So on the average at most q · R is open. (And one bit for the whole block, whether it is right. In a long block that is nothing.) The proven part demands that at least R − C is open. So R − C ≤ qR, and that is R(1 − q) ≤ C.
+
+That allows R up to C/(1 − q) = 0.919/0.5 = 1.84. That is more than one bit per digit, which is absurd. So the proven part does not give Theorem 12. That the chance of success falls to zero for every rate above C, is much stronger. *It is true, and Jacob Wolfowitz proved it in 1957.* When an author writes "in other words", look whether they really are only other words.
 
 **Check.** (b) with an extreme case: one code in ten with 0.017 and nine in ten with 0 have the mean 0.0017 ✓. The bound can be reached.
 
@@ -534,7 +536,7 @@ This is the same number. *So all groups are equally likely again.* With the star
 
 (d) Not fair. Someone from the small stream has the chance 5/1,000, someone from the large one 5/9,000. That is nine times as much.
 
-(e) The number that comes from the small stream has to be drawn too. On the average it is 1, not 5. The simplest way is (b): both people write down the random number of each record that they keep. Then they put the twenty together and take the ten largest. It works with any number of listeners, and nobody has to know how long anybody's stream was. *Large databases do it like this.*
+(e) The number that comes from the small stream has to be drawn too. On the average it is 1, not 5. With the ten and ten that they already have, it goes like this: take 1,000 red and 9,000 white tickets, draw ten of them, and count the red ones. So many names come by lot from the small stream's ten, and the rest from the other ten. If one can plan ahead, the simplest way is (b): both people write down the random number of each record that they keep. Then they put the twenty together and take the ten largest. It works with any number of listeners, and nobody has to know how long anybody's stream was. *Large databases do it like this.*
 
 **Check.** (c) 0.9⁵⁰ = 0.0052 ✓.
 
@@ -571,7 +573,7 @@ $$\begin{aligned} & 10\left(\tfrac1{11}+\tfrac1{12}+\dots+\tfrac1{1{,}000{,}000}
 
 (d) 999,990 against 2 · 115 = **230**. If a record is left out, nothing happens. Algorithm X does not ask at each record "you or not?". It draws once *how many are left out*, and once in which place the next one goes. That makes two numbers for each record that is taken.
 
-(e) A record k in the second half is left out with 1 − n/k. For n = 1 the product shrinks to t/(2t) = **½**. For n = 10 it is about ½¹⁰ = **0.001**.
+(e) A record k in the second half is left out with 1 − n/k. For n = 1 the product shrinks to t/(2t) = **½**. For n = 10 each factor 1 − 10/k is nearly (1 − 1/k)¹⁰, because k is large. So the product is about ½¹⁰ = **0.001**.
 
 **Check.** (e) with (b): on the average 6.9 changes, and the Poisson chance for none is $$e^{-6.9}$$ = 0.001 ✓.
 
@@ -579,7 +581,7 @@ $$\begin{aligned} & 10\left(\tfrac1{11}+\tfrac1{12}+\dots+\tfrac1{1{,}000{,}000}
 
 </details>
 
-So everything depends on the jump S, the number of records that are left out before the next one is taken. After t records:
+So everything depends on the jump S, the number of records that are left out before the next one is taken. S is at least s exactly if the next s records are *all* left out, and record t + i is left out with the chance 1 − n/(t + i). So after t records:
 
 $$P(S\ge s)=\left(1-\frac{n}{t+1}\right)\cdots\left(1-\frac{n}{t+s}\right)$$
 
@@ -614,7 +616,7 @@ Added up from s = 1 on, everything cancels but the first part, 1/t. So E(S) = t 
 
 (e) n = 100: 1.01. n = 10: 1.12. n = 3: 1.73. **n = 2: infinite.** The sentence is right for large samples, and for them it was meant. For small ones the jump scatters far more than its mean. *"Slightly" is a word that needs a number.*
 
-**Check.** (d) in the figure for a tape of length N and n = 1: the last jump, seen from the end, is at least 99N long with N/(N + 99N) = 0.01 ✓.
+**Check.** (d) in numbers, for a tape of length N and n = 1: the last jump, seen from the end, is at least 99N long with N/(N + 99N) = 0.01 ✓.
 
 **Answer:** (a) ½, 0.1, 0.01. (b) Infinite, both ways. (c) The sum telescopes to t − 1. (d) The last jump runs beyond the end. (e) For large n: 1.01 at 100, 1.12 at 10, 1.73 at 3, infinite at 2.
 
@@ -649,7 +651,7 @@ V = 0.62: 0.727 is too large, 0.545 is not, so S = **1**. V = 0.15: only 0.147 i
 
 (b) S comes out larger than s exactly when V is smaller than P(S > s). A number between 0 and 1 does that with just this chance. It is the trick of lesson 14.6, with a staircase instead of a curve.
 
-(c) $$0.62^{-1/3}$$ = 1.173, so 1.7 and **1**. $$0.15^{-1/3}$$ = 1.882, so 8.8 and **8**. $$0.90^{-1/3}$$ = 1.036, so 0.4 and **0**. $$0.30^{-1/3}$$ = 1.494, so 4.9 and **4**. Three of four are the same. *And it takes the same time for a jump of 4 as for a jump of 4,000.*
+(c) $$0.62^{-1/3}$$ = 1.173, so 1.7 and **1**. $$0.15^{-1/3}$$ = 1.882, so 8.8 and **8**. $$0.90^{-1/3}$$ = 1.036, so 0.4 and **0**. $$0.30^{-1/3}$$ = 1.494, so 4.9 and **4**. Three of four are the same. Where does the guess come from? For n = 1 the chance of a jump of at least s was t/(t + s), by Problem 15 (a). For n places it is nearly the nth power of that, as long as t is much larger than n. Set (t/(t + s))ⁿ equal to V and solve for s: that is his formula. *And it takes the same time for a jump of 4 as for a jump of 4,000.*
 
 (d) This is **rejection**. Draw the true distribution, and over it a curve that is easy to draw from and nowhere lower. Throw a point at random under the easy curve. Does it also lie under the true one? Keep it. Else throw again. What is kept has the true distribution, since every point under the true curve had the same chance. (The honest version of Shannon's book trick in Problem 2 did just that.) Accepted are 8/11 = **0.73** for t = 10 and 64/67 = **0.96** for t = 66. Later nearly every guess is good.
 
@@ -705,7 +707,7 @@ You measure the error of the mean with a yardstick, and the yardstick is made of
 **18.** Start with the smallest case, two measurements $$x_1$$ and $$x_2$$ from a bell with the variance μ₂.
 
 - (a) Show that s is half the distance of the two. What is the mean of s²? Compare with his formula for n measurements, μ₂(n − 1)/n.
-- (b) He finds the mean of s⁴ to be μ₂²(n − 1)(n + 1)/n², and that of s⁶ to be μ₂³(n − 1)(n + 1)(n + 3)/n³. ("In a similar tedious way", he says.) Test both for n = 2. For a bell with the variance V, the mean of D⁴ is 3V² and that of D⁶ is 15V³.
+- (b) He finds the mean of s⁴ to be μ₂²(n − 1)(n + 1)/n², and that of s⁶ to be μ₂³(n − 1)(n + 1)(n + 3)/n³. ("In a similar tedious way", he says.) Test both for n = 2. For a number D from a bell with the mean 0 and the variance V, the mean of D⁴ is 3V² and that of D⁶ is 15V³. Here D is the difference of the two measurements.
 - (c) From the first two follows: s² scatters by the share √(2/(n − 1)) of its mean. Calculate it for n = 4, 10 and 100.
 - (d) How likely is it, for n = 2, that s is less than a tenth of σ?
 - (e) After four such means Student sees a rule. "I have not seen my way to a general proof," he writes. He knows a curve that has the same four means, and goes on: "although we have no actual proof we shall assume it to do so in what follows." What is missing? What speaks for him?
@@ -717,7 +719,7 @@ You measure the error of the mean with a yardstick, and the yardstick is made of
 
 (b) s⁴ = D⁴/16 has the mean 3 · 4μ₂²/16 = ¾μ₂², and the formula says 1 · 3/4 ✓. s⁶ = D⁶/64 has the mean 15 · 8μ₂³/64 = 15/8 · μ₂³, and the formula says 1 · 3 · 5/8 ✓.
 
-(c) √(2/3) = **0.82**, √(2/9) = **0.47**, √(2/99) = **0.14**. With four measurements s² is off by four fifths of its value, *as a rule and not as an exception.*
+(c) √(2/3) = **0.82**, √(2/9) = **0.47**, √(2/99) = **0.14**. With four measurements the standard deviation of s² is four fifths of its mean. *An error of that size is nothing unusual:* about one sample in four has a larger one.
 
 (d) s < σ/10 means that D is smaller than 0.2σ in size, and D has the standard deviation 1.414σ. So it is the chance to lie within 0.141 standard deviations: **0.11**. *Once in nine pairs the yardstick has shrunk to less than a tenth.*
 
@@ -753,7 +755,7 @@ For the next step he needs to know how the error u of the mean (later he calls i
 
 (b) u²: 4/9 · ¼ + 1/18 = 1/9 + 1/18 = ⅙. s²: the same, ⅙. The product: only the second row counts, 4/9 · 1/16 = 1/36. And ⅙ · ⅙ = 1/36. **The covariance is exactly 0.**
 
-(c) No. If s² = 1, then u is certainly 0. If s² = ¼, then u is certainly not 0. *Zero correlation, and one can hardly be more dependent.* For two equal values s is 0, and z is infinite, in one sample of 18.
+(c) No. If s² = 1, then u is certainly 0. If s² = ¼, then u is certainly not 0. *Zero correlation, and one can hardly be more dependent.* For z this is a disaster. In one sample of 18 both values are 1 or both are −1, so s is 0 and z is infinite. In eight of 18 both are 0, and z = 0/0 has no value at all.
 
 (d) All with μ₄ = 3μ₂². The bell is one of them, and this population is another: μ₂ = ⅓, μ₄ = ⅓, and 3 · 1/9 = ⅓. *The test looks at one single number, and independence is a statement about everything.*
 
@@ -784,9 +786,9 @@ You have seen the reason in [lesson 14.12](/math/probability-and-statistics/conf
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) An arrow and its opposite have the same z, so θ runs from −90° to 90°, evenly. Below θ lies the share (θ + 90°)/180° = ½ + θ/180°.
+(a) If the two measurements change places, u and s stay as they are. So an arrow and its mirror image across the line of the mean have the same z, and one half of the circle is enough: θ runs from −90° to 90°, evenly. Below θ lies the share (θ + 90°)/180° = ½ + θ/180°.
 
-(b) s is half the distance of the two, so "between them" means that u lies between −s and s, and θ between −45° and 45°. That is a quarter of the circle on each side of the axis, together 90° of 180°: **½**.
+(b) s is half the distance of the two, so "between them" means that u lies between −s and s, and θ between −45° and 45°. That is 45° on each side of the axis of s, together 90° of 180°: **½**.
 
 (c) Each measurement lies above the median with ½ and below it with ½. The median lies between the two if one is above and one below, and that is ½ · ½ + ½ · ½ = **½**. For a bell the median is the mean, so his statement is a special case. *The simple argument reaches further than the integral.*
 
@@ -800,7 +802,7 @@ You have seen the reason in [lesson 14.12](/math/probability-and-statistics/conf
 
 </details>
 
-For n measurements the share at the latitude θ is proportional to $$\cos^{n-2}\theta$$, since the circle there has the radius cos θ. That is Student's result, and his tables are areas under this curve. Today one uses t = z√(n − 1), because one divides by n − 1 in the scatter. It is the same number in other clothes.
+For n measurements the share at the latitude θ is proportional to $$\cos^{n-2}\theta$$, since the points there form a circle with the radius cos θ for n = 3, and a sphere with this radius and n − 2 dimensions for a larger n (lesson 14.12). That is Student's result, and his tables are areas under this curve. Today one uses t = z√(n − 1), because one divides by n − 1 in the scatter. It is the same number in other clothes.
 
 **21.** Make a piece of the table yourself.
 
@@ -814,9 +816,9 @@ For n measurements the share at the latitude θ is proportional to $$\cos^{n-2}\
 
 (a) cos²θ = ½ + ½ cos 2θ has the antiderivative ½(θ + sin θ cos θ), by lesson 10.7. From −π/2 to π/2 that is π/2. So divide by it. Below θ lies ½ + (θ + sin θ cos θ)/π.
 
-(b) z = 1: θ = 0.7854, sin θ cos θ = ½, and 1.2854/3.1416 + ½ = **0.909**. z = 2: θ = 1.1071. With tan θ = 2 is sin θ cos θ = 2/(1 + 4) = 0.4. So 1.5071/3.1416 + ½ = **0.980**. His table has 0.9092 and 0.9797.
+(b) z = 1: θ = 0.7854, sin θ cos θ = ½, and 1.2854/3.1416 + ½ = **0.909**. z = 2: θ = 1.1071. From tan θ = 2 follows sin θ cos θ = 2/(1 + 4) = 0.4, because sin θ cos θ = tan θ · cos²θ and cos²θ = 1/(1 + tan²θ). So 1.5071/3.1416 + ½ = **0.980**. His table has 0.9092 and 0.9797.
 
-(c) z = 3.18/√3 = **1.84**. θ = 1.0728, sin θ cos θ = 1.84/(1 + 3.386) = 0.4195, and 1.4923/3.1416 + ½ = 0.975 ✓.
+(c) z = 3.18/√3 = **1.84**. θ = 1.0730, sin θ cos θ = 1.84/(1 + 3.386) = 0.4195, and 1.4925/3.1416 + ½ = 0.975 ✓.
 
 (d) 1.84 · 0.5 = **0.92 degrees**. The bell says 1.96 · 0.5/2 = **0.49 degrees**, not much more than half of it.
 
@@ -842,6 +844,8 @@ The first example of the paper is famous. In a hospital ten patients got two dru
 | 8 | 0.8 | 1.6 | 0.8 |
 | 9 | 0 | 4.6 | 4.6 |
 | 10 | 2.0 | 3.4 | 1.4 |
+
+Listen to how Student speaks about his result. He gives *odds that the drug helps*. Lesson 14.13 warned you not to read a test like that. What the curve itself says is: if a drug did nothing, z would stay below this value with the chance p. To turn that round into a chance for the drug, one needs a belief from before (lesson 14.15). Student's odds are right for somebody who had none: for whom every mean, and every order of magnitude of σ, was equally believable. We speak here as he does, but hear the condition each time.
 
 And here is a part of Student's table for n = 10:
 
@@ -870,7 +874,7 @@ And here is a part of Student's table for n = 10:
 
 (d) No difference is negative. If you turn the sign of some of them, the sum gets smaller, unless it is patient 5 with the 0. So exactly **2** of 1,024, 0.002. *The test without any bell gives nearly the same as the test with it,* and it needs no belief about the shape of the errors. Only one thing: that a choice by chance decided which drug came first, or that nothing else changed in the same direction.
 
-(e) The mean falls to 11.2/9 = **1.24**. The squares: 38.58 − 21.16 = 17.42, s² = 1.936 − 1.549 = 0.387, s = 0.62, and z = **2.0**. *The evidence gets stronger when the best patient is left out.* The one large value had raised the yardstick more than the mean. In a test like this, *one* wonderful success more can weaken the case.
+(e) The mean falls to 11.2/9 = **1.24**. The squares: 38.58 − 21.16 = 17.42, s² = 1.936 − 1.549 = 0.387, s = 0.62, and z = **2.0**. Each number of people has its own curve for z, so to compare them take t = z√(n − 1): it rises from 4.1 to 5.7. *The evidence gets stronger when the best patient is left out.* The one large value had raised the yardstick more than the mean. In a test like this, *one* wonderful success more can weaken the case.
 
 **Check.** 1.58 = 2.33 − 0.75 ✓.
 
@@ -897,7 +901,7 @@ And here is a part of Student's table for n = 10:
 | 1.3 | 0.99986 | 0.99971 |
 | 1.4 | 0.99989 | 0.99989 |
 
-{% include figure.html name="lab14-security" caption="The chance that the true mean lies above the limit z, on a scale in powers of ten. The dots are the values that Student printed for the bell. From z = 1.0 to 1.3 they have left their curve." %}
+{% include figure.html name="lab14-security" caption="The chance that the true mean lies above the limit z, on a scale in powers of ten. The dots are the values that Student printed for the bell. From z = 1.0 to 1.3 they have left their curve, and at 1.5 once more." %}
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -906,13 +910,13 @@ And here is a part of Student's table for n = 10:
 
 (b) 1.3 · √7 = 1.3 · 2.646 = 3.44. The share below is 1 − 0.00029 = **0.99971**, and not 0.99986.
 
-(c) Compare crosswise: what is printed at 1.0, 1.1 and 1.2 are the true values of 1.1, 1.2 and 1.3. **Three values have slipped up by one line.** The true value of 1.0 has got lost. At 1.3, where a gap had opened, stands a number that is right for no line. From 1.4 on it is in order again. (The small differences in the last place are nothing.) And just this number at 1.3 he took for his example.
+(c) Compare crosswise: what is printed at 1.0, 1.1 and 1.2 are the true values of 1.1, 1.2 and 1.3. **Three values have slipped up by one line.** The true value of 1.0 has got lost. At 1.3, where a gap had opened, stands a number that is right for no line. At 1.4 it is in order again. (A difference of 1 in the last place is only rounding. But the last dot of the figure, at 1.5, is off once more: he prints 0.99999, and the bell has 0.99996. So far out, three units in the last place make the rest nearly four times too small.) And just this number at 1.3 he took for his example.
 
 (d) 0.99971 to 0.00029 is about **3,400 to 1**, not 7,000. Against the real 550 to 1 it is still six times too sure. The conclusion stands, and the example is only half as strong.
 
 (e) 1.3 · √10 = 4.11, so 0.99998 to 0.00002, **50,000 to 1**. *The comparison that he chose was the kind one.* What people really did was wrong by a factor of 90.
 
-**Check.** You can find such a slip without a computer. Look at the rests: 0.0086 at 0.9 and 0.0018 at 1.0 are a factor of 5. One line higher the factor was 2, and from 1.3 to 1.4 it is only 1.3. In a smooth curve the factors change smoothly ✓.
+**Check.** You can find such a slip without a computer. Look at the rests: 0.0086 at 0.9 and 0.0018 at 1.0 are a factor of 5. One line higher the factor was 2 (at 0.8 the bell leaves 0.0171), and from 1.3 to 1.4 it is only 1.3. In a smooth curve the factors change smoothly ✓.
 
 **Answer:** (a) Both divisions are right. (b) 3.44; 0.99971. (c) Three values have slipped up by one line. (d) About 3,400 to 1; yes. (e) 50,000 to 1.
 
@@ -951,7 +955,7 @@ For the end he has saved a warning: "As an example of how the tables should be u
 
 (e) How much pots differ from year to year. This is knowledge about σ from *other* pots. Today one puts it in as a prior for σ (lesson 14.15), or one estimates σ from many pairs together. Student warned of the very thing that happened to him: the difference between the two results *was* greater, and he did not see it. The editors of his collected papers corrected it in 1942, with a footnote about "a numerical slip". The slipped column of Problem 23 they left as it was.
 
-**Check.** With the same formula as in Problem 20: tan 64.6° = 2.11 ✓.
+**Check.** The mean gain by way of the rows, without the two differences: small seed (14.4 + 8.7)/2 = 11.55, large seed (13.9 + 7.3)/2 = 10.6, and 11.55 − 10.6 = 0.95 ✓. *This little check would have saved Student from his 0.55.*
 
 **Answer:** (a) 33 to 1. (b) 1.4 instead of 0.6. (c) 0.95, 0.45, 2.11; 6 to 1. (d) The scatter has grown nine times. (e) The usual scatter of pots; as a prior, or from many pairs.
 
@@ -963,7 +967,7 @@ Is the theory right after all, in spite of the slips? He has tested it, before h
 
 - (a) How do you choose the ten, so that everybody has the same chance? (Nobody can be called back. What do you do about that?)
 - (b) 4,000 people come. How many do you have to stop on the average, and how many of them in the second half?
-- (c) The last ten have waited 12, 25, 8, 31, 17, 22, 9, 40, 15 and 21 minutes. Give the mean and a range for 95 per cent. (t = 2.26.)
+- (c) At the end these ten answers stand on your list: 12, 25, 8, 31, 17, 22, 9, 40, 15 and 21 minutes. Give the mean and a range for 95 per cent. (t = 2.26.)
 - (d) How many visitors stood in the queue at the same time, if 4,000 came in 5 hours?
 - (e) You send each answer by radio, in whole minutes, evenly likely from 0 to 63. The radio flips each bit with 1 per cent. How often is an answer damaged? How many bits must you send for each answer at the least, so that nearly nothing is damaged?
 - (f) Name three things that can go wrong here and that none of the three papers would notice.
@@ -973,7 +977,7 @@ Is the theory right after all, in spite of the slips? He has tested it, before h
 
 (a) A reservoir. Ask the first ten. Then person number k is stopped with the chance 10/k, and the answer replaces one of the ten answers on the list, chosen by lot. *You have to ask at once.* An answer that gets replaced later was asked for nothing, and that is the price for not knowing the end.
 
-(b) 10 + 10 · ln 400 = 10 + 60 = **70**, and 10 · ln 2 = **7** of them in the second half. That is more than ten questions, so the time is not enough: you have to plan for about 70. If you know the number of visitors roughly, choose fixed numbers by lot before (lesson 14.3), and you need only ten.
+(b) 10 + 10 · ln 400 = 10 + 60 = **70**, and 10 · ln 2 = **7** of them in the second half. That is more than ten questions, so the time is not enough: you have to plan for about 70. If you know beforehand how many will come, draw ten numbers by lot before the gate opens, and ask only these ten people. But if you have only a guess, and more people come, then everybody after the last number of your guess has no chance at all.
 
 (c) The sum is 200, the mean 20. The distances −8, 5, −12, 11, −3, 2, −11, 20, −5, 1 have squares with the sum 914. s = √(914/9) = 10.1, divided by √10 is 3.19, times 2.26 is 7.2. **20 minutes, between 13 and 27.**
 
@@ -1022,7 +1026,7 @@ Student's paper has 25 pages, and you know the hard parts. Read the introduction
 
 Optional. Nothing later depends on it.
 
-The program joins Shannon and Vitter. It is Shannon's game with a book, but the honest version from Problem 2: it reads the whole text once, and every place where the last letters fit gets into a reservoir with *one* seat. So each of them has the same chance, and nothing has to be counted before. The text is an old rhyme for children, "The House That Jack Built". Then the program measures how surprising the next letter is when the last 0, 1, 2 or 3 letters are known.
+The program joins Shannon and Vitter. It is Shannon's game with a book, but the honest version from Problem 2: it reads the whole text once, and every place where the last letters fit is offered to a reservoir with *one* seat. So each of them has the same chance, and nothing has to be counted before. The text is an old rhyme for children, "The House That Jack Built". Then the program measures how surprising the next letter is when the last 0, 1, 2 or 3 letters are known.
 
 ```python
 """Shannon's text machine, with a reservoir in the place of the bookshelf."""
@@ -1131,7 +1135,9 @@ The rhyme has 1903 letters and spaces.
   this the house the cat killed this the rat jack built the priest a
 ```
 
-Look at the last lines. With three known letters nearly every word is English, and the surprise has fallen to half a bit. *That is not the language. It is the small book.* The rhyme says the same eleven things again and again. Of the 187 groups of three letters that occur in it, 162 have only one continuation, so there is nothing left to be surprised about. In a second text such a machine would meet groups that it has never seen, and it would give them the chance 0. (What that costs, you know from lesson 14.16.) *Never measure what a machine has learned on the text from which it has learned.*
+The first test looks only at the single records, and Problem 12 (d) has shown that this is not enough. Somebody who throws one coin and keeps either 1, 2, 3 or 4, 5, 6 would pass it as well. So count the *groups* too: put `tuple(sorted(...))` round the reservoir and collect these. There are 20 groups of three, and in 60,000 rounds each has a share between 0.048 and 0.052. That is the fairness that we want.
+
+Now look at the last lines. With three known letters nearly every word is English, and the surprise has fallen to half a bit. *That is not the language. It is the small book.* The rhyme says the same eleven things again and again. Of the 187 groups of three letters that occur in it, 162 have only one continuation, so there is nothing left to be surprised about. In a second text such a machine would meet groups that it has never seen, and it would give them the chance 0. (What that costs, you know from lesson 14.16.) *Never measure what a machine has learned on the text from which it has learned.*
 
 **Your turn.** Write Student's test without a table. Take the ten differences of Problem 22, go through all 1,024 choices of signs, and count. Then draw 20,000 samples of ten from a bell with the mean 0, calculate z for each, and look how often it is at least 1.35. Compare with 1 − 0.9985.
 
