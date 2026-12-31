@@ -1554,6 +1554,8 @@
       url: /math/differential-equations/nonlinear-models/
     - title: Solving by Steps
       url: /math/differential-equations/solving-by-steps/
+    - title: Partial Differential Equations
+      url: /math/differential-equations/partial-differential-equations/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

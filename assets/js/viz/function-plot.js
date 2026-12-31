@@ -4243,6 +4243,74 @@ function walker(p) {
 }
 /* end of walker */
 
+/* A curve under the heat equation or the wave equation, as a sum of pure shapes. */
+function bender(p) {
+  const law = p.law === "wave" ? "wave" : "heat";
+  const from = ["cold", "spot", "pluck", "two"].includes(p.from) ? p.from : "spot";
+  const time = num(p.time, 0.05, 0, 1.5);
+  const count = Math.round(num(p.shapes, 40, 1, 60));
+  const forms = {
+    cold: () => 1,
+    spot: (x) => Math.exp(-((x - 0.3) ** 2) / (2 * 0.05 ** 2)),
+    pluck: (x) => (x < 0.2 ? x / 0.2 : (1 - x) / 0.8),
+    two: (x) => 0.7 * Math.sin(Math.PI * x) + 0.4 * Math.sin(4 * Math.PI * x),
+  };
+  const f = forms[from];
+  const cuts = 1200;
+  const share = [];
+  for (let n = 1; n <= count; n++) {
+    let sum = 0;
+    for (let k = 0; k < cuts; k++) {
+      const x = (k + 0.5) / cuts;
+      sum += f(x) * Math.sin(n * Math.PI * x);
+    }
+    share.push((2 * sum) / cuts);
+  }
+  const left = (n, t) => (law === "heat" ? Math.exp(-n * n * t) : Math.cos(2 * Math.PI * n * t));
+  const height = (x, t) => share.reduce((s, b, k) => s + b * left(k + 1, t) * Math.sin((k + 1) * Math.PI * x), 0);
+  const X = (x) => 40 + 500 * x;
+  const Y = (u) => 215 - 140 * u;
+  const prims = [];
+  const line = (id, points, tone, width, dashed) => prims.push({ k: "path", id, points, state: tone, width, dashed: Boolean(dashed) });
+  const curve = (id, fn, tone, width, dashed) => {
+    const points = [];
+    for (let k = 0; k <= 250; k++) points.push([X(k / 250), Y(fn(k / 250))]);
+    line(id, points, tone, width, dashed);
+  };
+  line("rest", [[X(0), Y(0)], [X(1), Y(0)]], "muted", 1.4);
+  curve("start", (x) => (x === 0 || x === 1 ? 0 : f(x)), "muted", 1.8, true);
+  curve("first", (x) => share[0] * left(1, time) * Math.sin(Math.PI * x), "compare", 1.8);
+  curve("now", (x) => height(x, time), "active", 3.4);
+  const soon = law === "heat" ? 0.03 : 0.015;
+  for (let k = 1; k < 12; k++) {
+    const x = k / 12;
+    const a = Y(height(x, time));
+    const go = 3 * (Y(height(x, time + soon)) - a);
+    if (Math.abs(go) < 9) continue;
+    const b = a + Math.max(-80, Math.min(80, go));
+    const way = Math.sign(b - a);
+    line(`a${k}`, [[X(x), a], [X(x), b]], "path", 2.2);
+    line(`h${k}`, [[X(x) - 5, b - 7 * way], [X(x), b], [X(x) + 5, b - 7 * way]], "path", 2.2);
+  }
+  for (const x of [0, 1]) prims.push({ k: "dot", id: `e${x}`, x: X(x), y: Y(0), r: 5, state: "done" });
+  prims.push({ k: "text", id: "w", x: X(1), y: 398, text: law === "heat" ? "time in clocks of the broadest shape" : "time in rounds, once there and back", state: "muted", size: 12.5, anchor: "end" });
+  const said = {
+    heat: "Every place runs after the mean of its neighbours. Sharp bends go first, and in the end only the broadest shape is left.",
+    wave: "The same bend is now a pull. Nothing is lost: after one round the start is back.",
+  };
+  return {
+    prims,
+    caption: said[law],
+    panels: [
+      { label: "height in the middle", value: show(height(0.5, time), 3) },
+      { label: "factor of shape 1", value: show(left(1, time), 3) },
+      { label: "factor of shape 3", value: show(left(3, time), 3) },
+      { label: "shapes in the sum", value: String(count) },
+    ],
+  };
+}
+/* end of bender */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -7029,6 +7097,17 @@ const FAMILIES = {
       slider("steps", "steps", 4, 100, 2, 10),
     ],
     build: walker,
+  },
+  bender: {
+    own: true,
+    title: "What the bend does",
+    fields: [
+      { name: "law", label: "law", type: "select", value: "heat", options: [{ value: "heat", label: "heat" }, { value: "wave", label: "wave" }] },
+      { name: "from", label: "start", type: "select", value: "spot", options: [{ value: "spot", label: "one warm spot" }, { value: "cold", label: "cold all over" }, { value: "pluck", label: "a plucked string" }, { value: "two", label: "two shapes" }] },
+      slider("time", "time", 0, 1.5, 0.01, 0.05),
+      slider("shapes", "shapes", 1, 60, 1, 40),
+    ],
+    build: bender,
   },
   columns: {
     title: "An area between two staircases",

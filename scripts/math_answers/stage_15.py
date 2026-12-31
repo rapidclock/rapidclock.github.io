@@ -1018,3 +1018,122 @@ def _(a):
     a("ddim", _all([(4 / 3 - 0.8 * (4 / 3 - 3 / 4) * 0.5, "1.1"), (4 / 3 - 0.8 * (4 / 3 - 3 / 4) * 0.8, "0.96"), (4 / 3 - 3 / 4, "0.5833")]), says="1.3333 − 0.8 · 0.5833 · 0.8 = 1.3333 − 0.3733 = 0.96")
     share = lambda t: exp(-4.975 * t * t - 0.05 * t)  # noqa: E731
     a("rest of the noise", rounds_to(root(1 - share(0.001) ** 2), "0.01"), says="At 0.001 there is still a noise of σ = 0.01 in the picture")
+
+
+# ----- 15.10 partial differential equations -----
+
+
+def _lacks(x, clocks, terms=120):
+    """Share still missing at the place x (0 to 1), after so many clocks of the slowest shape, if 1 was missing everywhere."""
+    return sum(4 / (math.pi * n) * math.sin(n * math.pi * x) * math.exp(-n * n * clocks) for n in range(1, 2 * terms, 2))
+
+
+def _round_of(row, r):
+    """One round in slices with held ends."""
+    return [row[0]] + [row[i] + r * (row[i - 1] + row[i + 1] - 2 * row[i]) for i in range(1, len(row) - 1)] + [row[-1]]
+
+
+def _bends(u, x, t, h=1e-3):
+    """u_t and u_xx of a function u(x, t), by small steps."""
+    return (u(x, t + h) - u(x, t - h)) / (2 * h), (u(x + h, t) - 2 * u(x, t) + u(x - h, t)) / (h * h)
+
+
+def _where(fn, lo, hi):
+    """Where fn, rising or falling, passes 0."""
+    up = fn(hi) > fn(lo)
+    for _ in range(90):
+        m = (lo + hi) / 2
+        lo, hi = (lo, m) if (fn(m) > 0) == up else (m, hi)
+    return (lo + hi) / 2
+
+
+@page(S + "partial-differential-equations/")
+def _(a):
+    pi, exp, ln, root, sin, cos = math.pi, math.exp, math.log, math.sqrt, math.sin, math.cos
+    clock = 36 / (pi**2 * 5) * 60  # minutes, thin roast
+    middle = lambda minutes, thick=6: 80 - 70 * _lacks(0.5, minutes / (clock * (thick / 6) ** 2))  # noqa: E731
+    a("problem", rounds_to(middle(65.4), "60") and rounds_to(middle(130, 12), "38") and close(middle(261.6, 12), 60, abs_=0.05), says="in the middle it has 38 degrees")
+    row, seen = [80.0] + [10.0] * 5 + [80.0], {}
+    for k in range(12):
+        seen[6 * k] = row
+        row = _round_of(row, 0.5)
+    a("table", all(_all(list(zip(seen[m][1:4], v))) for m, v in ((6, ("45", "10", "10")), (12, ("45", "27.5", "10")), (24, ("53.8", "40.6", "27.5")), (30, ("60.3", "40.6", "40.6")), (60, ("68.9", "63.4", "57.9")), (66, ("71.7", "63.4", "63.4")))), says="| 60 | 80 | 68.9 | 63.4 | 57.9 |")
+    a("clocks", _all([(clock, "43.8"), (clock / 4, "10.9"), (clock / 9, "4.9"), (clock / 25, "1.8")]), says="| clock in minutes | 43.8 | 10.9 | 4.9 | 1.8 |")
+    a("recipe", _all([(280 / pi, "89.1"), (280 / pi / 20, "4.456"), (43.8 * ln(4.455), "65.4"), (4 * clock, "175"), (4 * clock * ln(280 / pi / 20), "262")]) and 280 / pi / 3 * exp(-9 * 60 / clock) < 0.001, says="= 65.4 \\text{ minutes}")
+    a("smell", close(500**2 / 0.2, 1250000) and rounds_to(1250000 / 86400, "14"), says="= 1{,}250{,}000 \\text{ s}")
+    share = lambda m: 2 * sum(sin(m * pi * (k + 0.5) / 4000) for k in range(4000)) / 4000  # noqa: E731
+    a("shares", close(share(1), 4 / pi, rel=1e-5) and abs(share(2)) < 1e-9 and close(share(5), 4 / (5 * pi), rel=1e-5), says="$$b_m$$ = 4/(mπ)")
+    bell = lambda x, t, D=0.7: exp(-x * x / (4 * D * t)) / root(4 * pi * D * t)  # noqa: E731
+    t1, x2 = _bends(bell, 0.8, 1.3)
+    frost = -10 + 40 * _area(lambda s: exp(-s * s / (0.2 * 30)) / root(pi * 0.2 * 30), 0, 1.2)
+    a("bell and frost", close(t1, 0.7 * x2, rel=1e-4) and close(frost, -10 + 20 * math.erf(1.2 / root(0.2 * 30)), rel=1e-6), says="with D = 0.05 square metres per day the root there is √(0.2t)")
+    tone = lambda n, q: 2 / (pi**2 * q * (1 - q)) * sin(n * pi * q) / n**2  # noqa: E731
+    form = lambda x, q: x / q if x < q else (1 - x) / (1 - q)  # noqa: E731
+    byhand = 2 * _area(lambda x: form(x, 0.2) * sin(3 * pi * x), 0, 1)
+    a("string", close(byhand, tone(3, 0.2), rel=1e-5) and _all([(tone(2, 0.2) / tone(1, 0.2), "0.40"), (tone(3, 0.2) / tone(1, 0.2), "0.18"), (tone(4, 0.2) / tone(1, 0.2), "0.06"), (tone(3, 0.5) / tone(1, 0.5), "-0.11"), (tone(5, 0.5) / tone(1, 0.5), "0.04")]) and close(2 * 0.65 * 110, 143), says="| p = ⅕ | 1 | 0.40 | 0.18 | 0.06 | 0 |")
+    dry = 50 / ln(40 / pi)
+    cement = 4 * 25 / (pi**2 * dry)
+    a("floor", _all([(dry, "19.65"), (cement, "0.516"), (50 * 1.5**2, "112.5"), (dry * ln(8 / pi**2 / 0.5), "9.5"), (8 / pi**2, "0.811")]) and close(4 * 7.5**2 / (pi**2 * cement) * ln(40 / pi), 112.5), says="**Answer:** (a) $$u_x = 0$$. (b) k = π/(2L), 3π/(2L), …, and 4L²/(π²D). (c) 0.516 cm² per day. (d) 112.5 and 200 days, against 100 and 150. (e) After 9.5 days.")
+    row = [80.0] + [10.0] * 11 + [80.0]
+    wild = [row]
+    for _ in range(4):
+        wild.append(_round_of(wild[-1], 2))
+    calm = row
+    for _ in range(16):
+        calm = _round_of(calm, 0.5)
+    a("explosion", wild[4][1:5] == [-7270.0, 8410.0, -4470.0, 1130.0] and wild[1][1] == 150 and rounds_to(calm[6], "30.1") and rounds_to(middle(24), "28.7"), says="| 24 | 80 | −7,270 | 8,410 | −4,470 | 1,130 |")
+    rod = [20.0, 26, 32, 38, 36, 30, 30, 24]
+    a(1, _round_of(rod, 0.25)[1:7] == [26, 32, 36, 35, 31.5, 28.5] and 38 + 0.75 * -8 == 32, says="(a) 6 gets warmer, 4, 5 and 7 colder, 2 and 3 stay. (b) 26, 32, 36, 35, 31.5, 28.5. (c) As much comes in as goes out. (d) r is larger than ½.")
+    D = 0.7
+    tries = [lambda x, t: x * x + 2 * D * t, lambda x, t: x**3 + 6 * D * x * t, lambda x, t: exp(-x + D * t), lambda x, t: exp(-9 * D * t) * sin(3 * x)]
+    a(2, all(close(p, D * q, rel=1e-4) for p, q in (_bends(u, 0.4, 0.3) for u in tries)), says="(a) 2D. (b) 6D. (c) D. (d) 9D. (e) No. The wave equation with c = a.")
+    a(3, _all([((1400 / 60) ** (2 / 3) * 10, "82"), (0.2 ** (2 / 3) * 10, "3.4"), (14000 / 60, "233"), (1400 / 60, "23.3")]), says="(a) 82 and 3.4 minutes. (b) 233 and 2 minutes. (c) The three problems are the same up to the units. (d) The thickness.")
+    slow = 1600 / (pi**2 * 1.1)
+    bar = lambda t: 60 * exp(-t / slow) - 20 * exp(-9 * t / slow)  # noqa: E731
+    best = slow * ln(3) / 8
+    a(4, _all([(slow, "147.4"), (slow / 9, "16.4"), (bar(0), "40"), (bar(30), "45.75"), (best, "20.2"), (bar(best), "46.5"), (80 * root(0.5), "56.6")]) and bar(best) > max(bar(best - 1), bar(best + 1)), says="(a) 147.4 s and 16.4 s. (b) 40 and 45.75 degrees. (c) After 20.2 s, 46.5 degrees. (d) The middle is a hollow between two warmer hills. No.")
+    ink = 100 / (pi**2 * 5e-6)
+    far = lambda t: 1 + 2 * sum((-1) ** n * exp(-n * n * t / ink) for n in range(1, 60))  # noqa: E731
+    a(5, _all([(ink / 86400, "23.5"), (_where(lambda t: far(t) - 0.9, 0.5 * ink, 9 * ink) / 86400, "70"), (ink * 1e-6 * ln(20), "6")]), says="(a) $$c_x = 0$$, and cos(nπx/L). (b) n = 0, the mean, for no ink is lost. (c) 23.5 days. (d) After 70 days. (e) About 6 seconds.")
+    a(6, _all([(ln(0.79 / 0.08) / ln(498 / 83), "1.28"), (ln(1.42 / 0.79) / ln(1020 / 498), "0.82"), (36 / 5, "7.2")]), says="(a) The heat equation with D = 1/(ρκ). (b) 36 times as slow, 7.2 minutes for a word. (c) D grows by 36, the speed stays, the copper grows by 36. (d) 1.28 and 0.82. (e) Batteries and instruments were not the same, and the coils have a delay that is not in the law.")
+    hay = 0.016
+    heap = lambda x, L: 2 * x * (L - x) / (2 * hay)  # noqa: E731
+    a(7, _all([(heap(0.5, 1), "16"), (heap(1, 2), "63"), (heap(1.5, 3), "141"), (1 / (pi**2 * hay), "6"), (4 / (pi**2 * hay), "25"), (9 / (pi**2 * hay), "57"), (pi * root(hay / 0.06), "1.62")]), says="(a) $$u_t = Du_{xx} + q$$. (b) q x(L − x)/(2D), and 16, 63, 141 degrees. (c) 6, 25 and 57 days. (d) With the rate 0.06 − Dπ²/L², and there is no rest above 1.62 m. (e) A week is far too short for a clock of 57 days.")
+    r, W = 0.5, 100.0
+    crowd = lambda t: _where(lambda x: r * t - x * x / (4 * W * t) - ln(root(4 * pi * W * t)) - ln(1e-4), 1, 1e6)  # noqa: E731
+    a(8, _all([(2 * root(0.2 * 51), "6.4"), (2 * root(1.1 * 230), "31.8"), (root(200), "14"), (root(800), "28"), (root(5000), "71"), (4 * 2 * root(50), "57"), (25 * 2 * root(50), "354")]) and close(crowd(2001) - crowd(2000), 2 * root(50), rel=0.01), says="(a) By the product rule. (b) x²/(4Dt) ≈ rt. (c) Between 6.4 and 31.8 km a year, and the maps agree. (d) 14, 28, 71 km against 14, 57, 354 km. (e) To a quarter.")
+    g = 9.81
+    deep, flat = 49000 / root(g * 172) / 60, 23300 / root(g * 41) / 60
+    a(9, _all([(2 * 72300 / root(g * 152.7) / 60, "62"), (deep, "19.9"), (flat, "19.4"), (2 * (deep + flat), "78.5"), (3 / root(g * 0.2), "2.1")]), says="(a) cos(nπx/L), 2L/√(gh). (b) 62 minutes. (c) 19.9 and 19.4 minutes, 78.5 there and back. (d) At an end, not at the node. (e) 2.1 s.")
+    old = 3900**2 / (pi * 1.2e-6 * 0.0365**2)
+    a(10, _all([(old / 1e15, "3.03"), (old / 3.156e13, "96"), (root(2.4e-6 * old) / 1000, "85"), (3900 / root(pi * 1.2e-6 * 4540e6 * 3.156e7) * 1000, "5.3"), (3900 / 36.5, "107")]), says="(a) $$T_0/\\sqrt{\\pi Dt}$$. (b) 96 million years. (c) 85 km. (d) 5.3 degrees per km. (e) 107 km. The heat then comes from the whole Earth.")
+    ball = 9 / (pi**2 * 5) * 60
+    core = lambda t: 2 * sum((-1) ** (n + 1) * exp(-n * n * t / ball) for n in range(1, 60))  # noqa: E731
+    late = _where(lambda t: core(t) - 2 / 7, 0.5 * ball, 9 * ball)
+    inner = lambda x, t: sin(2 * x) / x * exp(-4 * D * t)  # noqa: E731
+    rate, bend = _bends(inner, 0.7, 0.2)
+    steep = (inner(0.701, 0.2) - inner(0.699, 0.2)) / 0.002
+    a(11, _all([(ball, "10.9"), (late, "21.3")]) and close(rate, D * (bend + 2 / 0.7 * steep), rel=1e-4), says="(b) w = 0, sin(nπr/R)/r, R²/(π²D). (c) A quarter. (d) After 21.3 minutes. (e) From the start w = r.")
+    zig = [(-1.0) ** k for k in range(60)]
+    for _ in range(20):
+        zig = [0.0] + _round_of(zig, 0.6)[1:-1] + [0.0]
+    wave = [sin(0.7 * j) for j in range(9)]
+    lucky = [abs(1 - 4 * q * sin(0.05) ** 2 - exp(-q * 0.01)) for q in (1 / 6, 0.12, 0.25)]
+    a(12, rounds_to(abs(zig[30]), "837") and close(_round_of(wave, 0.3)[4], (1 - 1.2 * sin(0.35) ** 2) * wave[4]) and lucky[0] < 0.01 * min(lucky[1:]), says="(a) It is a weighted mean. (b) By 1 − 4r, and it grows 837 times. (d) r = ⅙. (e) ¼.")
+    a(13, _all([(280 / pi / 20, "4.456"), (exp(-1.494), "0.224"), (4.455**9 / 1000, "691"), (1e6 / 4.455**9, "1.4"), (1e17 * exp(-25 * 1.494), "6"), (0.1 * 4.455**9 / 1e4, "7")]), says="(a) By parts. (b) The difference has E = 0. (c) E is kept, it is the energy. (d) 1.4 · 10⁻⁶ and 6 · 10⁻¹⁷. (e) About 70,000 degrees.")
+    flow = lambda s, K=10: s / (1 + (s / K) ** 2)  # noqa: E731
+
+    def cleaned(line, phi, lam=0.25):
+        got = [0] + [phi(q - p) for p, q in zip(line, line[1:])] + [0]
+        return [v + lam * (got[i + 1] - got[i]) for i, v in enumerate(line)]
+
+    first = cleaned([10, 14, 10, 50, 46, 50], flow)
+    plain = cleaned([10, 14, 10, 50, 46, 50], lambda s: s)
+    soft = cleaned([0, 5, 45, 50], flow)
+    a("paper", _all([(flow(4), "3.448"), (flow(40), "2.353"), (first[1], "12.28"), (first[2], "11.45"), (first[3], "48.55"), (first[4], "47.72"), (first[3] - first[2], "37.1"), (soft[1], "4.59"), (soft[2], "45.41"), (soft[2] - soft[1], "40.8")]) and plain[1:5] == [12, 21, 39, 48], says="| careful | 12.28 | 11.45 | 48.55 | 47.72 |")
+    s = root(0.5)
+    a("tops", s * exp(-s * s) > max((s + 0.01) * exp(-((s + 0.01) ** 2)), (s - 0.01) * exp(-((s - 0.01) ** 2))) and rounds_to(s, "0.71"), says="the peak is at 0.71 K")
+    land = [[10, 1, 1, 7, 7], [10, 9, 8, 7, 7], [10, 1, 1, 7, 7]]
+    held = lambda i, j: land[min(max(i, 0), 2)][min(max(j, 0), 4)]  # noqa: E731
+    new = [[(held(i - 1, j) + held(i + 1, j) + held(i, j - 1) + held(i, j + 1)) / 4 for j in range(5)] for i in range(3)]
+    a("second hill", new[1][2] == 4.5 and new[1][3] == 7.25 and all(new[1][3] > v for v in (new[1][2], new[1][4], new[0][3], new[2][3])), says="= 7.25. *Now it is higher")

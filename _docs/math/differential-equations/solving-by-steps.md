@@ -9,7 +9,7 @@ prereqs:
   - /math/integral-calculus/first-differential-equations/
   - /math/integral-calculus/numerical-integration/
 next:
-  - /math/differential-equations/
+  - /math/differential-equations/partial-differential-equations/
 ---
 
 ## The problem
@@ -518,7 +518,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 **7.** *The clock that was too slow.* In February 1991 a battery of Patriot missiles in Dhahran did not fire at a rocket that hit a barracks and killed 28 people. The report of the American audit office found the reason. The computer counted tenths of a second. It multiplied by 0.1 to get seconds, and in its 24 binary digits 0.1 was a little too small. The report gives a table:
 
-| hours running | clock late (s) | looks wrong by (m) |
+| hours | clock late (s) | looks wrong by (m) |
 | --- | --- | --- |
 | 8 | 0.0275 | 55 |
 | 20 | 0.0687 | 137 |

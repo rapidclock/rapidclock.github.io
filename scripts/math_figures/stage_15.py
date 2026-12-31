@@ -2378,3 +2378,248 @@ def _():
         pts.append((left.X(0), left.Y(1 if y0 > 0 else -1)))
         f.poly(pts, colour, None, 2.4)
     return f
+
+
+# -- 15.10 partial differential equations --------------------------------------
+
+
+def _missing(x, clocks, terms=80):
+    """Share still missing at the place x (0 to 1) after so many clocks of the slowest shape, if 1 was missing everywhere."""
+    if clocks <= 0 and terms > 40:
+        return 1.0 if 0 < x < 1 else 0.0
+    return sum(4 / (math.pi * n) * math.sin(n * math.pi * x) * math.exp(-n * n * clocks) for n in range(1, 2 * terms, 2))
+
+
+def _along(fn, a=0.0, b=1.0, n=120):
+    return [(a + (b - a) * k / n, fn(a + (b - a) * k / n)) for k in range(n + 1)]
+
+
+@figure("he-profile")
+def _():
+    f = Fig(560, 300, "Five curves of temperature across a roast of 6 centimetres. Both ends stand at 80 degrees. The curve for 0 minutes is flat at 10, the later ones sag less and less, and after 65 minutes the middle reaches 60.")
+    ax = _Open(f, (56, 20, 420, 228), (0, 6), (0, 90))
+    _frame(f, ax, 6, 90, (0, 1, 2, 3, 4, 5, 6), (10, 40, 60, 80))
+    f.text(ax.X(3), 291, "centimetres from the left face", "ink", 13, "middle")
+    f.text(ax.X(0) - 8, ax.Y(90) + 2, "°C", "ink", 13, "end")
+    f.line(ax.X(0), ax.Y(60), ax.X(6), ax.Y(60), "muted", 1.4, dash=True)
+    for minutes, colour, width in ((0, "muted", 3), (10, "compare", 2.6), (30, "compare", 2.6), (65.4, "active", 3.2), (130, "done", 2.6)):
+        points = [(x, 80 - 70 * _missing(x / 6, minutes / 43.77)) for x, _y in _along(lambda x: 0, 0, 6)]
+        if minutes == 0:
+            points = [(0, 80), (0.001, 10), (5.999, 10), (6, 80)]
+        _path(f, ax, points, colour, width)
+    for name, y in (("130 min", 76.5), ("65 min", 61), ("30 min", 36), ("10 min", 15.5), ("0 min", 5)):
+        f.text(ax.X(3), ax.Y(y) + (-7 if name != "0 min" else 7), name, "ink", 12.5, "middle", bold=name == "65 min")
+    return f
+
+
+@figure("he-slice")
+def _():
+    f = Fig(560, 236, "Three slices side by side with the temperatures 60, 40 and 34. An arrow goes from the first into the second, a smaller one from the second into the third. A dashed line at 47 marks the mean of the outer two, above the 40 of the middle one.")
+    base, high = 200, 2.6
+    for k, (t, name, colour) in enumerate(((60, "A = 60", "compare"), (40, "T = 40", "active"), (34, "B = 34", "compare"))):
+        x = 90 + 130 * k
+        f.rect(x, base - high * t, 118, high * t, colour, colour, 2)
+        f.text(x + 59, base + 20, name, "ink", 14, "middle", bold=k == 1)
+    f.line(212, base - high * 47, 480, base - high * 47, "ink", 1.8, dash=True)
+    f.text(488, base - high * 47 + 5, "mean 47", "ink", 13, "start")
+    _tip(f, 178, 132, 262, 132, "path", 6, 15)
+    _tip(f, 328, 160, 372, 160, "path", 3.2, 10)
+    f.text(160, 137, "20 r", "ink", 13.5, "middle")
+    f.text(310, 165, "6 r", "ink", 13.5, "middle")
+    return f
+
+
+@figure("he-two")
+def _():
+    f = Fig(560, 226, "Two bars, the second twice as wide as the first, each cut into six slices with the same temperatures 80, 54, 41, 28, 41, 54, 80 written at the cuts. Under the first stands 24 minutes, under the second 96 minutes.")
+    values = (80, 54, 41, 28, 41, 54, 80)
+    for x0, y0, wide, name, when in ((120, 22, 26, "6 cm", "after 24 min"), (120, 128, 52, "12 cm", "after 96 min")):
+        for k in range(6):
+            f.rect(x0 + k * wide, y0, wide, 44, "compare", "compare", 1.6)
+        for k, v in enumerate(values):
+            f.dot(x0 + k * wide, y0 + 22, "active", 4)
+            f.text(x0 + k * wide, y0 + 62, str(v), "ink", 12.5, "middle")
+        f.text(x0 - 22, y0 + 27, name, "ink", 14, "end", bold=True)
+        f.text(x0 + 6 * wide + 18, y0 + 27, when, "ink", 14, "start")
+    return f
+
+
+@figure("he-bend")
+def _():
+    f = Fig(560, 270, "A curve with a round hill on the left, a long straight slope in the middle and a round valley on the right. Arrows point down at the hill and up in the valley. On the straight slope there are dots without arrows.")
+    ax = _Open(f, (40, 20, 480, 210), (0, 10), (0, 86))
+
+    def slope(x):
+        """The slope falls from +s to -s over the hill, stays, then rises again over the valley."""
+        s, soft = 13.0, 0.75
+        return -s * (math.tanh((x - 2.4) / soft) - math.tanh((x - 7.6) / soft) - 1.0)
+
+    points, y, n = [], 34.0, 500
+    for k in range(n + 1):
+        x = 10 * k / n
+        points.append((x, y))
+        y += slope(x + 5 / n) * 10 / n
+    f.line(ax.X(0), ax.Y(0), ax.X(10), ax.Y(0), "ink", 2)
+    f.text(ax.X(10), ax.Y(0) + 20, "place", "ink", 13, "end")
+    _path(f, ax, points, "path", 3.4)
+    for x in (1.5, 1.95, 2.4, 2.85, 3.3, 6.7, 7.15, 7.6, 8.05, 8.5):
+        k = round(x * n / 10)
+        bend = (slope(x + 0.02) - slope(x - 0.02)) / 0.04
+        px, py = ax.X(x), ax.Y(points[k][1])
+        if abs(bend) > 1.5:
+            _tip(f, px, py, px, py - 3.0 * bend, "active", 2.6, 8)
+    for x in (4.3, 5.0, 5.7):
+        f.dot(ax.X(x), ax.Y(points[round(x * n / 10)][1]), "ink", 4.5)
+    f.text(ax.X(5.25), ax.Y(points[250][1]) - 12, "steep, but it stays", "ink", 13, "start")
+    return f
+
+
+@figure("he-shapes")
+def _():
+    f = Fig(560, 214, "Three small panels with one, three and five half waves. In each a pale curve shows the start and a strong one the shape 5 minutes later: nearly as high in the first, about a third in the second, almost flat in the third.")
+    for k, (n, left) in enumerate(((1, 0.892), (3, 0.358), (5, 0.0575))):
+        ax = _Open(f, (24 + 182 * k, 26, 150, 140), (0, 1), (-1.1, 1.1))
+        f.line(ax.X(0), ax.Y(0), ax.X(1), ax.Y(0), "muted", 1.4)
+        _curve(ax, lambda x, n=n: math.sin(n * math.pi * x), 0, 1, "compare", 2.4, 90)
+        _curve(ax, lambda x, n=n, left=left: left * math.sin(n * math.pi * x), 0, 1, "active", 3.4, 90)
+        f.text(ax.X(0.5), 192, f"n = {n}: {('89', '36', '6')[k]} % left", "ink", 13.5, "middle")
+    return f
+
+
+@figure("he-sum")
+def _():
+    f = Fig(560, 262, "Two panels. On the left a flat line at 70 and three sums: one hump that rises to 89, a curve with three humps, and a curve with fifteen shapes that hugs the flat line. On the right the three sums after 20 minutes lie almost on one another.")
+    for k, (clocks, name) in enumerate(((0.0, "at the start"), (20 / 43.77, "after 20 minutes"))):
+        ax = _Open(f, (46 + 270 * k, 22, 222, 186), (0, 6), (0, 96))
+        _frame(f, ax, 6, 96, (0, 3, 6), (0, 70))
+        f.text(ax.X(3), 250, name, "ink", 13.5, "middle")
+        for terms, colour, width in ((1, "compare", 2.8), (3, "path", 2.4), (15, "active", 2.4)):
+            _curve(ax, lambda x, terms=terms, clocks=clocks: 70 * _missing(x / 6, clocks, terms), 0, 6, colour, width, 240)
+        if k == 0:
+            f.line(ax.X(0), ax.Y(70), ax.X(6), ax.Y(70), "ink", 1.4, dash=True)
+            f.text(ax.X(3), ax.Y(89) - 6, "1", "ink", 13, "middle", bold=True)
+            f.text(ax.X(1.62), ax.Y(53) + 8, "3", "ink", 13, "middle", bold=True)
+    return f
+
+
+def _hump(x):
+    return math.exp(-((x - 5) ** 2) / (2 * 0.45**2))
+
+
+@figure("he-hump")
+def _():
+    f = Fig(560, 330, "Two columns of three small panels, one above the other. On the left a narrow hump gets lower and broader. On the right the same hump splits into two humps of half the height that move apart and keep their width.")
+    for col, name in enumerate(("heat", "wave")):
+        f.text(150 + 270 * col, 18, name, "ink", 14, "middle", bold=True)
+        for row, step in enumerate((0, 1, 2)):
+            ax = _Open(f, (30 + 270 * col, 30 + 98 * row, 240, 80), (0, 10), (0, 1.08))
+            f.line(ax.X(0), ax.Y(0), ax.X(10), ax.Y(0), "muted", 1.5)
+            if row:
+                _curve(ax, _hump, 0, 10, "muted", 1.5, 200)
+            if col == 0:
+                var = 0.45**2 + 0.75 * step
+                _curve(ax, lambda x, var=var: 0.45 / math.sqrt(var) * math.exp(-((x - 5) ** 2) / (2 * var)), 0, 10, "active", 3.2, 200)
+            else:
+                _curve(ax, lambda x, s=1.7 * step: (_hump(x - s) + _hump(x + s)) / 2, 0, 10, "path", 3.2, 240)
+    return f
+
+
+@figure("he-pluck")
+def _():
+    f = Fig(560, 250, "Two rows. On the left the string as a triangle, with its corner in the middle above and at one fifth below. On the right five bars each: above, only the first, third and fifth are there. Below, the first four are there and the fifth is missing.")
+    for row, p in enumerate((0.5, 0.2)):
+        top = 20 + 118 * row
+        ax = _Open(f, (24, top, 230, 76), (0, 1), (0, 1.1))
+        f.poly([(ax.X(0), ax.Y(0)), (ax.X(p), ax.Y(1)), (ax.X(1), ax.Y(0))], "path", None, 3.2)
+        f.line(ax.X(0), ax.Y(0), ax.X(1), ax.Y(0), "muted", 1.5)
+        for x in (0, 1):
+            f.dot(ax.X(x), ax.Y(0), "ink", 4.5)
+        f.text(ax.X(p) + 16, ax.Y(1) + 1, "the middle" if row == 0 else "one fifth", "ink", 13, "start")
+        base = top + 76
+        f.line(300, base, 540, base, "ink", 1.8)
+        for n in range(1, 6):
+            size = abs(math.sin(n * math.pi * p)) / n**2 / math.sin(math.pi * p)
+            x = 312 + 45 * (n - 1)
+            if size > 1e-9:
+                f.rect(x, base - 72 * size, 28, 72 * size, "active", "active", 2)
+            f.text(x + 14, base + 17, str(n), "ink", 13, "middle")
+    return f
+
+
+@figure("he-floor")
+def _():
+    f = Fig(292, 232, "A curve that rises from zero at the top face of the floor to its highest value at the sheet, where it is level, and then falls again in the mirror image, dashed, to zero.")
+    ax = _Open(f, (24, 34, 244, 140), (0, 2), (0, 1.1))
+    f.line(ax.X(0), ax.Y(0), ax.X(2), ax.Y(0), "ink", 2)
+    f.line(ax.X(1), ax.Y(0), ax.X(1), ax.Y(1.08), "ink", 2.4)
+    _curve(ax, lambda x: math.sin(math.pi * x / 2), 0, 1, "active", 3.4, 80)
+    _path(f, ax, _along(lambda x: math.sin(math.pi * x / 2), 1, 2, 160), "muted", 2.8, dash=True)
+    f.text(ax.X(1), 26, "sheet", "ink", 13, "middle")
+    f.text(ax.X(0), 194, "air", "ink", 13, "start")
+    f.text(ax.X(0.52), 194, "floor", "ink", 13, "middle", bold=True)
+    f.text(ax.X(1.5), 194, "mirror image", "ink", 13, "middle")
+    f.text(ax.X(1), 218, "how much moisture is left", "ink", 13, "middle")
+    return f
+
+
+@figure("he-cable")
+def _():
+    f = Fig(292, 292, "A chart with length and time, both logarithmic. Three points rise from 83 miles and 0.08 seconds to 1,020 miles and 1.42 seconds. A dashed line through the first point rises much more steeply and leaves the others far below.")
+    ax = _Open(f, (54, 20, 214, 216), (math.log10(60), math.log10(1500)), (math.log10(0.05), math.log10(20)))
+    f.line(54, 20, 54, 236, "ink", 1.6)
+    f.line(54, 236, 268, 236, "ink", 1.6)
+    for v in (100, 300, 1000):
+        x = ax.X(math.log10(v))
+        f.line(x, 236, x, 241, "ink", 1.5)
+        f.text(x, 256, f"{v:,}", "ink", 12.5, "middle")
+    for v in (0.1, 1, 10):
+        y = ax.Y(math.log10(v))
+        f.line(ax.X(math.log10(60)), y, ax.X(math.log10(1500)), y, "muted", 1)
+        f.text(ax.X(math.log10(60)) - 7, y + 5, f"{v:g} s", "ink", 12.5, "end")
+    f.text(ax.X(math.log10(300)), 282, "length in miles", "ink", 13, "middle")
+    a, b = (83, 0.08), (1020, 0.08 * (1020 / 83) ** 2)
+    f.line(ax.X(math.log10(a[0])), ax.Y(math.log10(a[1])), ax.X(math.log10(b[0])), ax.Y(math.log10(b[1])), "compare", 2.6, dash=True)
+    points = [(ax.X(math.log10(u)), ax.Y(math.log10(v))) for u, v in ((83, 0.08), (498, 0.79), (1020, 1.42))]
+    f.poly(points, "active", None, 2.6)
+    for x, y in points:
+        f.dot(x, y, "active", 5)
+    f.text(ax.X(math.log10(250)), ax.Y(math.log10(3.2)), "slope 2", "ink", 13, "middle")
+    f.text(points[2][0] + 2, points[2][1] + 50, "measured", "ink", 13, "end")
+    return f
+
+
+@figure("he-lake")
+def _():
+    f = Fig(292, 176, "A box of water. The surface slopes from high on the left to low on the right, and dashed the other way round. Both cross in the middle.")
+    ax = _Open(f, (24, 20, 244, 110), (0, 1), (0, 1.3))
+    f.poly([(ax.X(0), ax.Y(1.25)), (ax.X(0), ax.Y(0)), (ax.X(1), ax.Y(0)), (ax.X(1), ax.Y(1.25))], "ink", None, 2.4)
+    _curve(ax, lambda x: 0.85 + 0.22 * math.cos(math.pi * x), 0, 1, "path", 3.4, 80)
+    _path(f, ax, _along(lambda x: 0.85 - 0.22 * math.cos(math.pi * x), 0, 1, 200), "muted", 2.6, dash=True)
+    f.dot(ax.X(0.5), ax.Y(0.85), "active", 5.5)
+    f.text(ax.X(0.5), ax.Y(0.85) + 24, "node", "ink", 13, "middle", bold=True)
+    f.text(ax.X(0.5), 158, "length L", "ink", 13, "middle")
+    return f
+
+
+@figure("he-flux")
+def _():
+    f = Fig(560, 280, "Flow against the difference s from 0 to 4 K. A straight line climbs out of the picture. One curve has its top at 0.71 K and has nearly vanished at 2 K. The other has its top at K and falls slowly.")
+    ax = _Open(f, (56, 20, 440, 206), (0, 4), (0, 0.85))
+    _frame(f, ax, 4, 0.85, (), ())
+    f.text(ax.X(4), ax.Y(0) + 20, "s", "ink", 13.5, "end")
+    f.text(ax.X(0) - 8, ax.Y(0.8), "flow", "ink", 13, "end")
+    for k, name in ((1 / math.sqrt(2), "0.71 K"), (1, "K"), (2, "2 K"), (3, "3 K")):
+        f.line(ax.X(k), ax.Y(0), ax.X(k), ax.Y(0) + 5, "ink", 1.5)
+        f.text(ax.X(k) + (-8 if k < 0.9 else 4 if k == 1 else 0), ax.Y(0) + 20, name, "ink", 12.5, "middle")
+    f.line(ax.X(0), ax.Y(0), ax.X(0.82), ax.Y(0.82), "muted", 2.4)
+    first = lambda s: s * math.exp(-s * s)  # noqa: E731
+    second = lambda s: s / (1 + s * s)  # noqa: E731
+    _curve(ax, first, 0, 4, "compare", 3, 160)
+    _curve(ax, second, 0, 4, "active", 3.2, 160)
+    for k, fn, colour in ((1 / math.sqrt(2), first, "compare"), (1, second, "active")):
+        f.line(ax.X(k), ax.Y(0), ax.X(k), ax.Y(fn(k)), colour, 1.5, dash=True)
+        f.dot(ax.X(k), ax.Y(fn(k)), colour, 5)
+    f.text(ax.X(0.9), ax.Y(0.76), "plain blurring", "ink", 13, "start")
+    f.text(ax.X(2.45), ax.Y(0.42), "1/(1 + (s/K)²)", "ink", 13, "start")
+    f.text(ax.X(1.72), ax.Y(0.13), "exp(−(s/K)²)", "ink", 13, "start")
+    return f

@@ -608,6 +608,12 @@
   also: ["differentiation"]
   home: /math/differential-calculus/the-derivative-as-a-function/
   definition: "To find the derivative of a function: the new function that gives, for each place, the slope of the old one there. Its domain is the set of places where that slope exists."
+- term: "diffusion equation"
+  home: /math/differential-equations/partial-differential-equations/
+  definition: "The heat equation with a concentration instead of a temperature. Many small parts that wander without a plan follow it, and from one point they spread like the root of the time."
+- term: "diffusivity"
+  home: /math/differential-equations/partial-differential-equations/
+  definition: "The number D in the heat or diffusion equation, a length squared per time. It says how quickly a material evens out a difference."
 - term: "dimension"
   auto: false
   home: /math/linear-algebra/subspaces-basis-dimension-and-rank/
@@ -966,6 +972,9 @@
   also: ["hazard rates"]
   home: /math/probability-and-statistics/continuous-distributions/
   definition: "The chance per unit of time that something happens now, given that it has not happened yet. Constant for the exponential distribution, rising for things that wear out."
+- term: "heat equation"
+  home: /math/differential-equations/partial-differential-equations/
+  definition: "The law that the temperature at a place rises at a rate proportional to the bend of the temperature curve there. Every place runs after the mean of its neighbours."
 - term: "herd immunity"
   also: ["protected by their neighbours"]
   auto: false
@@ -1186,6 +1195,9 @@
   also: ["Laplace transforms"]
   home: /math/differential-equations/the-laplace-transform/
   definition: "The function F(s) that adds up all values of f(t) with the weight e^(−st). It is what a stream of money f is worth today at the interest rate s. Derivatives become multiplications by s, and convolutions become products."
+- term: "Laplace's equation"
+  home: /math/differential-equations/partial-differential-equations/
+  definition: "The law of rest: the second derivatives in all directions add up to 0, so every place is the mean of its surroundings."
 - term: "Laplace's method"
   also: ["Laplace’s method"]
   home: /math/series-and-approximation/stirling-and-asymptotic-formulas/
@@ -1380,6 +1392,9 @@
 - term: "maximum likelihood"
   home: /math/probability-and-statistics/estimating-parameters/
   definition: "A method of estimating: ask every possible world how probable the data would have been with it, and choose the world with the largest answer."
+- term: "maximum principle"
+  home: /math/differential-equations/partial-differential-equations/
+  definition: "In the heat equation no place ever gets hotter than the hottest one at the beginning or at the edge, nor colder than the coldest."
 - term: "mean value"
   also: ["mean value of a function"]
   home: /math/integral-calculus/the-definite-integral/
@@ -1487,6 +1502,11 @@
   also: ["Newton-Raphson method"]
   home: /math/differential-calculus/newtons-method/
   definition: "To solve f(x) = 0, replace a guess x by x − f(x)/f′(x), the place where the tangent crosses the axis, and repeat. Near a simple zero the number of correct digits doubles in every round. Far from one it promises nothing."
+- term: "node of a standing wave"
+  also: ["node"]
+  auto: false
+  home: /math/differential-equations/partial-differential-equations/
+  definition: "A place in a standing wave that never moves."
 - term: "norm"
   auto: false
   home: /math/linear-algebra/dot-product-length-and-projection/
@@ -1612,6 +1632,10 @@
   also: ["partial derivatives"]
   home: /math/differential-calculus/implicit-differentiation-and-related-rates/
   definition: "The derivative of an expression in several letters with respect to one of them, with the others held still. On a map of heights it is the rate at which the ground rises in one direction of the compass."
+- term: "partial differential equation"
+  also: ["partial differential equations"]
+  home: /math/differential-equations/partial-differential-equations/
+  definition: "A law for a quantity that depends on place and time (or on several places). It ties its partial derivatives together, and its unknown is a whole curve that changes."
 - term: "partial fractions"
   home: /math/advanced-algebra/partial-fractions/
   definition: "Writing one fraction with a factored bottom as a sum of simple ones."
@@ -2044,6 +2068,9 @@
 - term: "separable"
   home: /math/integral-calculus/first-differential-equations/
   definition: "A differential equation is separable if its rate is a product of one factor with y alone and one factor with t alone. Then each side can be integrated by itself."
+- term: "separation of variables"
+  home: /math/differential-equations/partial-differential-equations/
+  definition: "Trying a product of a form in place and a factor in time. The equation then falls apart into two ordinary ones that share a constant, and the ends decide which constants fit."
 - term: "sequence"
   also: ["sequences"]
   auto: false
@@ -2166,6 +2193,10 @@
   also: ["standardised"]
   home: /math/probability-and-statistics/the-normal-distribution-in-one-and-many-dimensions/
   definition: "To measure a value on its own ruler: subtract the average and divide by the standard deviation. The result z says how many σ the value lies away from the average."
+- term: "standing wave"
+  also: ["standing waves"]
+  home: /math/differential-equations/partial-differential-equations/
+  definition: "A form that swings in step at all places without running. It is two equal waves that run against each other."
 - term: "state"
   auto: false
   home: /math/differential-equations/what-a-differential-equation-says/
@@ -2401,6 +2432,9 @@
 - term: "water-filling"
   home: /math/multivariable-calculus/constraints-and-lagrange-multipliers/
   definition: "The best way to share power over channels with different noise: noise plus power gets the same level in all of them, and channels whose noise is above the level get nothing."
+- term: "wave equation"
+  home: /math/differential-equations/partial-differential-equations/
+  definition: "The law that the acceleration at a place is proportional to the bend of the curve there. Its solutions are forms that run both ways with one speed, and sums of them."
 - term: "with high probability"
   home: /math/probability-and-statistics/tail-bounds/
   definition: "In papers about algorithms: the chance of failure is at most a power of 1/n, where n is the size of the problem. Such a statement may be made about n things at once."
