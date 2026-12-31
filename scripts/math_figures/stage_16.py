@@ -2534,3 +2534,560 @@ def _():
     f.text(x - 44, 269, "together −1", "done", 15.5, "end", bold=True)
     f.line(x, 230, x, 280, "ink", 1.6)
     return f
+
+
+# -- 16.7 Maxwell's equations -------------------------------------------------
+
+
+def _trace(rule, start, step, n, stop=None):
+    """Follow the arrows of a field in equal steps of length, until `stop` says so."""
+    x, y = start
+    out = [(x, y)]
+    for _ in range(n):
+        def unit(p, q):
+            u, v = rule(p, q)
+            size = math.hypot(u, v) or 1.0
+            return u / size, v / size
+        a = unit(x, y)
+        b = unit(x + step * a[0] / 2, y + step * a[1] / 2)
+        x, y = x + step * b[0], y + step * b[1]
+        out.append((x, y))
+        if stop and stop(x, y):
+            break
+    return out
+
+
+def _mark(f, points, share, colour, head=9, width=2.0):
+    """An arrow head on a polyline of pixels, at a share of its points."""
+    k = max(1, min(len(points) - 1, int(share * (len(points) - 1))))
+    j = k - 1
+    while j > 0 and math.dist(points[j], points[k]) < 4:
+        j -= 1
+    (x0, y0), (x1, y1) = points[j], points[k]
+    a = math.atan2(y1 - y0, x1 - x0)
+    wings = [(x1 - head * math.cos(a + s * 0.45), y1 - head * math.sin(a + s * 0.45)) for s in (-1, 1)]
+    f.poly([wings[0], (x1, y1), wings[1]], colour, None, width, closed=False)
+
+
+def _oval(cx, cy, a, b, n=60):
+    return [(cx + a * math.cos(2 * math.pi * k / n), cy - b * math.sin(2 * math.pi * k / n)) for k in range(n + 1)]
+
+
+def _away(f, x, y, colour, r=6):
+    """An arrow that points away from the reader: a small ring with a cross."""
+    f.circle(x, y, r, colour, None, 1.6)
+    d = r * 0.7
+    f.line(x - d, y - d, x + d, y + d, colour, 1.6)
+    f.line(x - d, y + d, x + d, y - d, colour, 1.6)
+
+
+def _towards(f, x, y, colour, r=6):
+    """An arrow that points towards the reader: a small ring with a dot."""
+    f.circle(x, y, r, colour, None, 1.6)
+    f.dot(x, y, colour, r * 0.38)
+
+
+@figure("ww-brush")
+def _():
+    f = Fig(560, 316, "On the left a round charger with a peg, and above it the lower end of a toothbrush with a hole that fits over the peg. Inside both a coil is drawn. On the right the same charger with a ring of wire round the peg, joined to a meter that shows 0.3 volts.")
+    for cx in (140, 390):
+        f.poly([(cx - 70, 268), (cx - 58, 226), (cx + 58, 226), (cx + 70, 268)], "ink", "muted", 2.2, closed=True)
+        f.rect(cx - 13, 150, 26, 76, "ink", "muted", 2.2, r=8)
+        f.line(cx, 158, cx, 250, "muted", 5)
+        for k in range(4):
+            f.poly(_oval(cx, 236 + 7 * k, 24, 4), "active", None, 1.8)
+    f.poly([(102, 26), (102, 124), (124, 124), (124, 66), (156, 66), (156, 124), (178, 124), (178, 26)], "ink", None, 2.2)
+    for k in range(5):
+        f.line(105, 76 + 9 * k, 121, 72 + 9 * k, "path", 2.4)
+        f.line(159, 76 + 9 * k, 175, 72 + 9 * k, "path", 2.4)
+    f.text(140, 44, "brush", "ink", 14)
+    f.text(140, 290, "charger", "ink", 14)
+    f.text(192, 96, "coil", "path", 14, "start")
+    f.text(216, 246, "coil", "active", 14, "start")
+    _tip(f, 78, 92, 78, 134, "muted", 2.4, 9)
+    f.poly(_oval(390, 186, 40, 11), "path", None, 3.2)
+    f.rect(378, 172, 24, 15, "ink", "muted", 0)
+    f.line(377, 170, 377, 190, "ink", 2.2)
+    f.line(403, 170, 403, 190, "ink", 2.2)
+    f.poly([(429, 183), (466, 160), (466, 116)], "path", None, 2.4)
+    f.poly([(429, 189), (490, 176), (490, 116)], "path", None, 2.4)
+    f.rect(438, 58, 80, 58, "ink", None, 2.2, r=6)
+    f.text(478, 88, "0.3 V", "path", 18, bold=True)
+    f.text(390, 290, "a ring of wire round the peg", "ink", 14)
+    return f
+
+
+@figure("ww-push")
+def _():
+    f = Fig(560, 322, "Above, a row of parallel arrows to the right, and a charge that is pushed to the right along them. Below, a field of small rings with crosses, and a charge that runs to the right and is pushed upwards, so that its way is a circle.")
+    for y in (38, 74, 110):
+        for x in (60, 190, 320, 450):
+            _tip(f, x, y, x + 74, y, "muted", 2, 8)
+    f.dot(150, 56, "path", 10)
+    f.text(150, 57, "+", "ink", 15, bold=True)
+    _tip(f, 164, 56, 262, 56, "active", 3.4, 11)
+    f.text(276, 57, "push", "active", 14.5, "start", bold=True)
+    f.text(26, 74, "E", "muted", 18, bold=True)
+    f.line(10, 140, 550, 140, "muted", 1, dash=True)
+    for y in (166, 206, 246, 286):
+        for x in range(70, 540, 52):
+            if not (y == 286 and 270 < x < 400) and not (y == 246 and 270 < x < 340):
+                _away(f, x, y, "muted", 5)
+    f.text(26, 226, "B", "muted", 18, bold=True)
+    cx, cy, r = 278, 226, 66
+    ring = [(cx + r * math.cos(a), cy - r * math.sin(a)) for a in [-math.pi / 2 + 2 * math.pi * 0.93 * k / 80 for k in range(81)]]
+    f.poly(ring, "path", None, 2.4)
+    _mark(f, ring, 0.45, "path", 11, 2.4)
+    f.dot(cx, cy + r, "path", 10)
+    f.text(cx, cy + r + 1, "+", "ink", 15, bold=True)
+    _tip(f, cx + 14, cy + r, cx + 84, cy + r, "done", 3.2, 11)
+    _tip(f, cx, cy + r - 14, cx, cy + r - 62, "active", 3.4, 11)
+    f.text(cx + 92, cy + r + 1, "way", "done", 14.5, "start", bold=True)
+    f.text(cx + 8, cy + r - 44, "push", "active", 14.5, "start", bold=True)
+    return f
+
+
+@figure("ww-skins")
+def _():
+    f = Fig(560, 330, "Twelve lines begin at a charge plus 3. Four of them end at a charge minus 1 beside it, the others go out to all sides. Three closed dashed curves: one round the plus charge alone, a large one round both charges, and one that holds no charge.")
+    a, b = (-1.3, 0.0), (1.5, 0.0)
+
+    def field(x, y):
+        p, q = (x - a[0]) ** 2 + (y - a[1]) ** 2 + 1e-9, (x - b[0]) ** 2 + (y - b[1]) ** 2 + 1e-9
+        return 3 * (x - a[0]) / p - (x - b[0]) / q, 3 * (y - a[1]) / p - (y - b[1]) / q
+
+    s = _plane(280, 165, 50)
+    out = lambda x, y: abs(x) > 5.5 or abs(y) > 3.2 or math.hypot(x - b[0], y - b[1]) < 0.2  # noqa: E731
+    for k in range(12):
+        t = 2 * math.pi * (k + 0.5) / 12
+        way = _trace(field, (a[0] + 0.2 * math.cos(t), a[1] + 0.2 * math.sin(t)), 0.03, 420, out)
+        pts = [s(x, y) for x, y in way]
+        f.poly(pts, "path", None, 1.8)
+        _mark(f, pts, 0.36 if len(pts) > 60 else 0.6, "path", 8, 1.8)
+    f.poly(_oval(*s(-1.3, 0), 42, 38), "active", None, 2.4, closed=True, dash=True)
+    f.poly(_oval(*s(0.1, 0), 158, 116), "done", None, 2.4, closed=True, dash=True)
+    f.poly(_oval(*s(-4.1, 0.3), 40, 48), "new", None, 2.4, closed=True, dash=True)
+    for (x, y), t in ((a, "+3"), (b, "−1")):
+        f.circle(*s(x, y), 13, "ink", "active", 2)
+        f.text(s(x, y)[0], s(x, y)[1] + 1, t, "ink", 14, bold=True)
+    f.text(s(-1.3, 0)[0] + 31, s(-1.3, 0)[1] - 50, "+3", "active", 15, bold=True)
+    f.text(s(2.5, 0)[0] + 60, s(0, 1.6)[1] - 24, "+3 − 1 = +2", "done", 15, bold=True)
+    f.text(s(-4.1, 0)[0], s(0, 1.62)[1] - 6, "0", "new", 16, bold=True)
+    return f
+
+
+@figure("ww-plates")
+def _():
+    f = Fig(480, 236, "Two flat plates, one above the other. The lower face of the upper plate carries plus signs, and the upper face of the lower plate minus signs. Straight arrows go down from one to the other. A dashed box has its upper lid inside the upper plate and its lower lid in the gap.")
+    f.rect(40, 26, 400, 30, "ink", "muted", 2)
+    f.rect(40, 176, 400, 30, "ink", "muted", 2)
+    for k in range(13):
+        x = 58 + 30.4 * k
+        f.text(x, 47, "+", "active", 16, bold=True)
+        f.text(x, 186, "−", "path", 16, bold=True)
+        _tip(f, x, 62, x, 168, "path", 1.8, 7)
+    f.rect(164, 38, 152, 82, "done", None, 2.8, dash=True)
+    f.rect(320, 88, 40, 19, "ink", None, 0)
+    f.out[-1] = f.out[-1].replace("f-none", "f-surface")
+    f.text(340, 98, "skin", "done", 15, bold=True)
+    f.text(16, 118, "E", "path", 18, bold=True)
+    f.text(240, 222, "outside of the plates there is no field", "ink", 13.5)
+    f.text(240, 12, "in the metal there is no field", "ink", 13.5)
+    return f
+
+
+@figure("ww-magnet")
+def _():
+    f = Fig(560, 330, "A bar magnet seen from the side, the north pole on the right. Eight closed lines run through it to the right, come out at the right end and go back round to the left end. A dashed closed curve goes round the right half and cuts the magnet in its middle.")
+    wide, high, m = 1.5, 0.5, 24
+    wires = [(-wide + 2 * wide * (k + 0.5) / m, side * high, side) for k in range(m) for side in (1, -1)]
+
+    def field(x, y):
+        p = q = 0.0
+        for wx, wy, side in wires:
+            d = (x - wx) ** 2 + (y - wy) ** 2 + 1e-4
+            p += side * -(y - wy) / d
+            q += side * (x - wx) / d
+        return p, q
+
+    s = _plane(280, 165, 62)
+    f.rect(*s(-wide, high), 2 * wide * 62, 2 * high * 62, "ink", "muted", 2.2)
+    for k in range(8):
+        y0 = -0.43 + 0.86 * k / 7
+        for step in (0.03, -0.03):
+            way = _trace(field, (0.0, y0), step, 900, lambda x, y: abs(x) > 4.7 or abs(y) > 2.75 or (abs(x) < 0.02 and abs(y) > high))
+            pts = [s(x, y) for x, y in way]
+            f.poly(pts, "path", None, 1.7)
+            if step > 0:
+                _mark(f, pts, min(0.9, (22 + 9 * (k % 3)) / len(pts)) if len(pts) > 40 else 0.5, "path", 8, 1.7)
+                _mark(f, pts, min(0.9, 84 / len(pts)), "path", 8, 1.7)
+    f.poly([s(0.45, 0.95), s(2.15, 0.95), s(2.15, -0.95), s(0.45, -0.95)], "done", None, 2.8, closed=True, dash=True)
+    for x, name in ((-0.95, "S"), (0.98, "N")):
+        f.circle(s(x, 0)[0], 165, 13, "muted", None, 1)
+        f.out[-1] = f.out[-1].replace("f-none", "f-surface")
+        f.text(s(x, 0)[0], 166, name, "ink", 18, bold=True)
+    return f
+
+
+@figure("ww-ring")
+def _():
+    f = Fig(288, 276, "A filled circle in the middle with dots, the rod seen from its end. Three larger circles round it carry arrow heads that run with the clock.")
+    f.circle(144, 134, 34, "ink", "active", 2.2)
+    for x, y in ((0, 0), (-17, 0), (17, 0), (0, -17), (0, 17)):
+        _towards(f, 144 + x, 134 + y, "active", 5)
+    for r, width in ((58, 3.0), (86, 2.2), (114, 1.7)):
+        f.circle(144, 134, r, "path", None, width)
+        for a in (90, 210, 330):
+            t = math.radians(a)
+            x, y = 144 + r * math.cos(t), 134 - r * math.sin(t)
+            dx, dy = math.sin(t), math.cos(t)
+            _tip(f, x - 5 * dx, y - 5 * dy, x + 5 * dx, y + 5 * dy, "path", width, 11)
+    f.text(144, 264, "B grows towards you", "active", 14, bold=True)
+    f.text(258, 30, "E", "path", 18, bold=True)
+    return f
+
+
+@figure("ww-bag")
+def _():
+    f = Fig(560, 270, "Two upright plates in a cut, with a wire to each. Round the left wire lies a ring. A straight line closes the ring like a lid, and the wire crosses it. A curved line begins at the same ring, passes round the left plate and goes down between the two plates, where arrows run from left to right.")
+    f.line(20, 128, 292, 128, "ink", 4)
+    f.line(380, 128, 540, 128, "ink", 4)
+    f.rect(286, 60, 12, 136, "ink", "active", 2)
+    f.rect(374, 60, 12, 136, "ink", "path", 2)
+    for y in (72, 100, 156, 184):
+        f.text(279, y, "+", "active", 15, bold=True)
+        f.text(396, y, "−", "path", 15, bold=True)
+        _tip(f, 302, y, 368, y, "path", 2.2, 8)
+    _tip(f, 304, 128, 368, 128, "path", 2.2, 8)
+    top, low = (150, 44), (150, 212)
+    bag = _smooth([top, (230, 26), (310, 34), (337, 80), (340, 128), (337, 176), (310, 222), (230, 230), low])
+    f.poly(bag, "new", None, 3)
+    f.line(*top, *low, "done", 3)
+    f.poly(_oval(150, 128, 15, 84), "ink", None, 2)
+    for p in (top, low):
+        f.dot(*p, "ink", 5)
+    _tip(f, 50, 106, 112, 106, "active", 3.4, 11)
+    f.text(80, 88, "3 mA", "active", 15, bold=True)
+    f.text(138, 244, "flat surface", "done", 14.5, "end", bold=True)
+    f.line(108, 236, 146, 190, "done", 1.3)
+    f.text(250, 252, "bag", "new", 14.5, bold=True)
+    f.text(450, 40, "E grows", "path", 15, bold=True)
+    f.line(420, 48, 352, 92, "path", 1.3)
+    f.text(120, 26, "rim", "ink", 14.5, "end")
+    f.line(124, 28, 146, 42, "ink", 1.3)
+    return f
+
+
+@figure("ww-four")
+def _():
+    f = Fig(560, 440, "Four pictures. One: arrows go out of a closed skin with a plus in it. Two: closed lines go into a closed skin and out again. Three: a flat rim with arrows round it, and a growing arrow B up through it, the arrows run with the clock. Four: a flat rim with arrows round it, and an arrow of current and a growing arrow E up through it, the arrows run against the clock.")
+    for x, y, t in ((14, 18, "1"), (294, 18, "2"), (14, 238, "3"), (294, 238, "4")):
+        f.text(x, y, t, "muted", 20, "start", bold=True)
+    f.line(280, 8, 280, 432, "muted", 1)
+    f.line(8, 220, 552, 220, "muted", 1)
+    for k in range(10):
+        a = 2 * math.pi * k / 10 + 0.3
+        _tip(f, 140 + 16 * math.cos(a), 112 - 16 * math.sin(a), 140 + 92 * math.cos(a), 112 - 92 * math.sin(a), "path", 2.2, 9)
+    f.circle(140, 112, 58, "done", None, 2.6, dash=True)
+    f.circle(140, 112, 13, "ink", "active", 2)
+    f.text(140, 113, "+", "ink", 16, bold=True)
+    f.text(252, 40, "E", "path", 18, bold=True)
+    for k, y in enumerate((70, 98, 126, 154)):
+        pts = [(300 + 240 * i / 60, y + (y - 112) * 0.55 * (1 - math.cos(2 * math.pi * i / 60)) / 2) for i in range(61)]
+        f.poly(pts, "active", None, 2.2)
+        _mark(f, pts, 0.55, "active", 10, 2.2)
+        _mark(f, pts, 0.97, "active", 10, 2.2)
+    f.circle(420, 112, 58, "done", None, 2.6, dash=True)
+    f.text(538, 36, "B", "active", 18, bold=True)
+    for cx, turn in ((140, -1), (420, 1)):
+        ring = _oval(cx, 336, 84, 30)
+        f.poly(ring, "done", None, 2.6)
+        for share in (0.62, 0.88):
+            k = int(share * 60)
+            p, q = (ring[k - 1], ring[k + 1]) if turn > 0 else (ring[k + 1], ring[k - 1])
+            _mark(f, [p, q], 1.0, "done", 13, 3.2)
+    _tip(f, 140, 352, 140, 262, "active", 4, 13)
+    f.text(152, 266, "B grows", "active", 15, "start", bold=True)
+    f.text(140, 392, "E goes round", "path", 15, bold=True)
+    _tip(f, 398, 352, 398, 262, "ink", 4, 13)
+    _tip(f, 442, 352, 442, 262, "path", 4, 13)
+    f.text(388, 266, "current", "ink", 15, "end", bold=True)
+    f.text(454, 266, "E grows", "path", 15, "start", bold=True)
+    f.text(420, 392, "B goes round", "active", 15, bold=True)
+    f.text(140, 418, "with the clock, from above", "ink", 13)
+    f.text(420, 418, "against the clock, from above", "ink", 13)
+    return f
+
+
+@figure("ww-front")
+def _():
+    f = Fig(560, 286, "On the left of an upright line a field of arrows that point up, with small rings with dots between them. On the right of the line nothing. An arrow at the line points to the right. A frame stands across the line, its left side in the field. A dashed second line stands a little further on.")
+    f.rect(10, 24, 290, 218, "muted", "path", 0)
+    for x in (36, 92, 148, 204, 260):
+        for y in (92, 160, 228):
+            _tip(f, x, y, x, y - 50, "path", 2.6, 9)
+    for x in (64, 120, 176, 232, 284):
+        for y in (66, 134, 202):
+            _towards(f, x, y, "active", 6)
+    f.line(300, 14, 300, 252, "ink", 2.6)
+    f.line(376, 14, 376, 252, "ink", 1.6, dash=True)
+    f.rect(218, 78, 216, 104, "done", None, 3)
+    _tip(f, 302, 36, 370, 36, "ink", 3, 10)
+    f.text(388, 37, "v, in one second", "ink", 14.5, "start")
+    f.text(446, 131, "h", "done", 17, "start", bold=True)
+    f.text(480, 200, "nothing yet", "ink", 14.5)
+    f.text(36, 262, "E", "path", 18, bold=True)
+    f.text(64, 262, "B", "active", 18, bold=True)
+    return f
+
+
+@figure("ww-ball")
+def _():
+    f = Fig(560, 408, "Two curves over the same line through the ball, from 60 centimetres left to 60 right. The field is 0 inside, jumps to 3 million at the surface and falls quickly outside. The height is 450,000 volts everywhere inside and falls more slowly outside.")
+    for y, top, name, colour in ((30, 3.2, "field, in millions of volts per metre", "path"), (214, 480, "height, in thousands of volts", "active")):
+        ax = _Open(f, (56, y, 480, 136), (-60, 60), (0, top))
+        f.rect(ax.X(-15), y, ax.X(15) - ax.X(-15), 136, "muted", "muted", 0)
+        f.line(ax.X(-60), ax.Y(0), ax.X(60), ax.Y(0), "ink", 1.8)
+        for x in (-45, -30, -15, 0, 15, 30, 45):
+            f.line(ax.X(x), ax.Y(0), ax.X(x), ax.Y(0) + 5, "ink", 1.4)
+        for v in ((1, 2, 3) if top < 10 else (150, 300, 450)):
+            f.line(ax.X(-60) - 5, ax.Y(v), ax.X(-60), ax.Y(v), "ink", 1.4)
+            f.text(ax.X(-60) - 9, ax.Y(v) + 1, str(v), "ink", 13, "end")
+        f.line(ax.X(-60), ax.Y(0), ax.X(-60), ax.Y(top), "ink", 1.6)
+        f.text(ax.X(-60), y - 16, name, colour, 14.5, "start", bold=True)
+        if top < 10:
+            f.line(ax.X(-15), ax.Y(0), ax.X(15), ax.Y(0), colour, 4)
+            for s in (-1, 1):
+                f.line(ax.X(15 * s), ax.Y(0), ax.X(15 * s), ax.Y(3), colour, 1.6, dash=True)
+                _curve(ax, lambda x: 3 * 225 / (x * x), 15 * s, 60 * s, colour, 3)
+        else:
+            f.line(ax.X(-15), ax.Y(450), ax.X(15), ax.Y(450), colour, 3)
+            for s in (-1, 1):
+                _curve(ax, lambda x: 450 * 15 / abs(x), 15 * s, 60 * s, colour, 3)
+            for x in (-45, -30, -15, 0, 15, 30, 45):
+                f.text(ax.X(x), ax.Y(0) + 16, str(abs(x)), "ink", 13)
+            f.text(ax.X(0), ax.Y(0) + 33, "centimetres from the middle", "ink", 13.5)
+        f.text(ax.X(0), ax.Y(top * 0.42), "ball", "ink", 14)
+    return f
+
+
+@figure("ww-coax")
+def _():
+    f = Fig(560, 290, "On the left a cut through the cable: a small disc in the middle, a wide ring round it, arrows from the disc to the ring, and a dashed circle between them. On the right the field against the distance from the middle: 0 in the wire, a jump to 1,810 at 0.3 millimetres, a fall to 285 at 1.9 millimetres, and 0 outside.")
+    cx, cy, s = 134, 142, 56
+    f.circle(cx, cy, 2.1 * s, "ink", "muted", 2)
+    f.circle(cx, cy, 1.9 * s, "ink", None, 2)
+    f.out[-1] = f.out[-1].replace("f-none", "f-surface")
+    for k in range(12):
+        a = 2 * math.pi * k / 12 + 0.26
+        _tip(f, cx + 0.36 * s * math.cos(a), cy - 0.36 * s * math.sin(a), cx + 1.84 * s * math.cos(a), cy - 1.84 * s * math.sin(a), "path", 1.8, 8)
+    f.circle(cx, cy, 0.3 * s, "ink", "active", 2)
+    f.circle(cx, cy, 1.15 * s, "done", None, 2.6, dash=True)
+    f.text(cx, cy + 2.1 * s + 18, "wire, plastic, braid", "ink", 14)
+    ax = _Open(f, (330, 22, 214, 214), (0, 2.6), (0, 2000))
+    f.line(ax.X(0), ax.Y(0), ax.X(2.6), ax.Y(0), "ink", 1.8)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(2000), "ink", 1.8)
+    f.rect(ax.X(0), ax.Y(2000), ax.X(0.3) - ax.X(0), 214, "muted", "active", 0)
+    f.rect(ax.X(1.9), ax.Y(2000), ax.X(2.1) - ax.X(1.9), 214, "muted", "muted", 0)
+    f.line(ax.X(0), ax.Y(0), ax.X(0.3), ax.Y(0), "path", 4)
+    f.line(ax.X(0.3), ax.Y(0), ax.X(0.3), ax.Y(1806), "path", 1.6, dash=True)
+    _curve(ax, lambda r: 1806 * 0.3 / r, 0.3, 1.9, "path", 3)
+    f.line(ax.X(1.9), ax.Y(285), ax.X(1.9), ax.Y(0), "path", 1.6, dash=True)
+    f.line(ax.X(1.9), ax.Y(0), ax.X(2.6), ax.Y(0), "path", 4)
+    for v in (500, 1000, 1500):
+        f.line(ax.X(0) - 5, ax.Y(v), ax.X(0), ax.Y(v), "ink", 1.4)
+        f.text(ax.X(0) - 9, ax.Y(v) + 1, f"{v:,}", "ink", 13, "end")
+    for v in (0.3, 1, 1.9):
+        f.line(ax.X(v), ax.Y(0), ax.X(v), ax.Y(0) + 5, "ink", 1.4)
+        f.text(ax.X(v), ax.Y(0) + 17, str(v), "ink", 13)
+    f.text(ax.X(1.3), ax.Y(0) + 37, "distance in millimetres", "ink", 13.5)
+    f.text(ax.X(0.75), ax.Y(1480), "E for 1 volt", "path", 14.5, "start", bold=True)
+    return f
+
+
+@figure("ww-meters")
+def _():
+    f = Fig(560, 300, "A ring with a hatched disc in its middle. In the left half of the ring sits a resistor of 100 ohms, in the right half one of 900 ohms. Point B is at the top and point A at the bottom. A loop of wire leads from A round the left to B through a meter that shows 0.1 volts. Another loop leads round the right through a meter that shows 0.9 volts.")
+    cx, cy, r = 280, 152, 78
+    f.circle(cx, cy, r, "ink", None, 3.4)
+    f.circle(cx, cy, 30, "active", "active", 2.2)
+    for x, y in ((0, 0), (-15, 0), (15, 0), (0, -15), (0, 15)):
+        _towards(f, cx + x, cy + y, "active", 4.6)
+    for s, name in ((-1, "100 Ω"), (1, "900 Ω")):
+        f.rect(cx + s * r - 9, cy - 24, 18, 48, "ink", "muted", 2.2)
+    f.text(cx - r + 14, cy + 38, "100 Ω", "ink", 13.5, "start")
+    f.text(cx + r - 14, cy - 38, "900 Ω", "ink", 13.5, "end")
+    for s, x, name, colour in ((-1, 74, "0.1 V", "path"), (1, 486, "0.9 V", "compare")):
+        f.poly([(cx, cy - r), (cx + 0.2 * (x - cx), cy - r - 34), (x, cy - r - 34), (x, cy - 28)], colour, None, 2.6)
+        f.poly([(cx, cy + r), (cx + 0.2 * (x - cx), cy + r + 34), (x, cy + r + 34), (x, cy + 28)], colour, None, 2.6)
+        f.circle(x, cy, 29, colour, None, 2.8)
+        f.text(x, cy + 1, name, colour, 16, bold=True)
+    for y, t, dy in ((cy - r, "B", 20), (cy + r, "A", -18)):
+        f.dot(cx, y, "ink", 6)
+        f.text(cx, y + dy, t, "ink", 17, bold=True)
+    for a0, a1 in ((222, 196), (42, 16)):
+        pts = [(cx + (r + 15) * math.cos(math.radians(a0 + (a1 - a0) * k / 10)), cy - (r + 15) * math.sin(math.radians(a0 + (a1 - a0) * k / 10))) for k in range(11)]
+        f.poly(pts, "active", None, 2.8)
+        _mark(f, pts, 1.0, "active", 10, 2.8)
+    f.text(cx - r - 24, cy + 52, "1 mA", "active", 14, "end", bold=True)
+    return f
+
+
+@figure("ww-earth")
+def _():
+    f = Fig(290, 300, "The ground at the bottom with a row of minus signs. Many arrows point down to it, and only a few of them come from the top. The others begin at plus signs in the air. A dashed box reaches from the ground to one kilometre.")
+    f.rect(4, 252, 236, 24, "ink", "muted", 2)
+    xs = [22 + 18.5 * k for k in range(12)]
+    tops = [30, 196, 118, 160, 90, 226, 30, 142, 208, 100, 30, 176]
+    for x, y in zip(xs, tops):
+        f.text(x, 265, "−", "path", 15, bold=True)
+        _tip(f, x, y if y < 40 else y + 8, x, 248, "path", 1.9, 7)
+        if y > 40:
+            f.text(x, y, "+", "active", 16, bold=True)
+    f.rect(8, 54, 228, 192, "done", None, 2.6, dash=True)
+    f.text(248, 56, "35", "path", 15, "start", bold=True)
+    f.text(248, 238, "130", "path", 15, "start", bold=True)
+    f.text(248, 148, "1 km", "ink", 13.5, "start")
+    f.text(123, 14, "volts per metre: 35 above, 130 below", "ink", 13)
+    f.text(123, 290, "ground", "ink", 13.5)
+    return f
+
+
+@figure("ww-switch")
+def _():
+    f = Fig(290, 190, "Two iron rings seen from the front, each with two wires through it. In the left one 8 amperes go away and 8 come back. In the right one 8 go away, 7.97 come back inside, and 0.03 pass outside through a person.")
+    for cx, back in ((62, "8"), (184, "7.97")):
+        f.circle(cx, 84, 54, "ink", "muted", 2)
+        f.circle(cx, 84, 40, "ink", None, 2)
+        f.out[-1] = f.out[-1].replace("f-none", "f-surface")
+        _away(f, cx - 17, 74, "active", 8)
+        _towards(f, cx + 17, 74, "path", 8)
+        f.text(cx - 17, 96, "8", "active", 14.5, bold=True)
+        f.text(cx + 16, 96, back, "path", 14.5, bold=True)
+    _towards(f, 264, 74, "warn", 7)
+    f.text(264, 95, "0.03", "warn", 14, bold=True)
+    f.text(62, 158, "sum 0", "ink", 15, bold=True)
+    f.text(184, 158, "sum 0.03", "warn", 15, bold=True)
+    f.text(62, 178, "all is well", "ink", 13.5)
+    f.text(184, 178, "the switch opens", "ink", 13.5)
+    return f
+
+
+@figure("ww-rod")
+def _():
+    f = Fig(288, 276, "A ring with thick wall, filled with small crossed rings. A larger circle round it has arrow heads that run with the clock. Eight arrows point from outside at the wall, inwards.")
+    cx, cy = 144, 138
+    f.circle(cx, cy, 62, "ink", "muted", 2)
+    f.circle(cx, cy, 44, "ink", None, 2)
+    f.out[-1] = f.out[-1].replace("f-none", "f-surface")
+    for k in range(16):
+        a = 2 * math.pi * k / 16
+        _away(f, cx + 53 * math.cos(a), cy - 53 * math.sin(a), "path", 5.5)
+    for k in range(8):
+        a = 2 * math.pi * (k + 0.5) / 8
+        _tip(f, cx + 104 * math.cos(a), cy - 104 * math.sin(a), cx + 68 * math.cos(a), cy - 68 * math.sin(a), "warn", 3.2, 11)
+    f.circle(cx, cy, 116, "active", None, 2.4)
+    for a in (90, 210, 330):
+        t = math.radians(a)
+        x, y = cx + 116 * math.cos(t), cy - 116 * math.sin(t)
+        _tip(f, x - 5 * math.sin(t), y - 5 * math.cos(t), x + 5 * math.sin(t), y + 5 * math.cos(t), "active", 2.4, 12)
+    f.text(cx, cy, "B = 0", "ink", 15, bold=True)
+    f.text(262, 30, "B", "active", 18, bold=True)
+    f.text(24, 262, "push", "warn", 14.5, "start", bold=True)
+    return f
+
+
+@figure("ww-sea")
+def _():
+    f = Fig(290, 270, "The share of the signal that is left, on an upright axis on which each mark is ten times smaller, against the depth from 0 to 350 metres. One line falls almost straight down. The other falls slowly and reaches one hundred-thousandth at 332 metres. A dashed upright line stands at 200 metres.")
+    ax = _Open(f, (58, 16, 220, 196), (0, 350), (-6, 0))
+    f.line(ax.X(0), ax.Y(0), ax.X(350), ax.Y(0), "ink", 1.8)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(-6), "ink", 1.8)
+    for k, t in ((0, "1"), (-1, "1/10"), (-2, "1/100"), (-3, "1/10³"), (-4, "1/10⁴"), (-5, "1/10⁵"), (-6, "1/10⁶")):
+        f.line(ax.X(0) - 5, ax.Y(k), ax.X(0), ax.Y(k), "ink", 1.4)
+        f.text(ax.X(0) - 8, ax.Y(k) + 1, t, "ink", 12.5, "end")
+    for x in (0, 100, 200, 300):
+        f.line(ax.X(x), ax.Y(-6), ax.X(x), ax.Y(-6) + 5, "ink", 1.4)
+        f.text(ax.X(x), ax.Y(-6) + 17, str(x), "ink", 13)
+    f.line(ax.X(0), ax.Y(-6), ax.X(350), ax.Y(-6), "ink", 1.8)
+    f.text(ax.X(175), ax.Y(-6) + 38, "depth in metres", "ink", 13.5)
+    f.line(ax.X(0), ax.Y(-5), ax.X(350), ax.Y(-5), "muted", 1.6, dash=True)
+    f.line(ax.X(200), ax.Y(0), ax.X(200), ax.Y(-6), "done", 1.8, dash=True)
+    f.line(ax.X(0), ax.Y(0), ax.X(6 * math.log(10) * 1.78), ax.Y(-6), "active", 3)
+    f.line(ax.X(0), ax.Y(0), ax.X(350), ax.Y(-350 / 28.9 / math.log(10)), "path", 3)
+    f.text(ax.X(34), ax.Y(-4.3), "20,000", "active", 14, "start", bold=True)
+    f.text(ax.X(118), ax.Y(-1.0), "76", "path", 15, "start", bold=True)
+    f.text(ax.X(206), ax.Y(-0.35), "submarine", "done", 13, "start")
+    return f
+
+
+@figure("ww-cell")
+def _():
+    f = Fig(480, 350, "A cube seen from the front and above. On the middle of each visible edge sits an arrow along the edge. On the middle of each of the three visible faces sits an arrow at a right angle to the face. The four edges of the front face are thick and marked as a rim that is walked round once.")
+    s = _see(96, 312, 176, 0.48, 0.44, 0.98)
+    v = {(x, y, z): s(x, y, z) for x in (0, 1) for y in (0, 1) for z in (0, 1)}
+    f.poly([v[0, 0, 0], v[1, 0, 0], v[1, 0, 1], v[0, 0, 1]], "muted", "path", 0, closed=True)
+    for p, q in (((0, 1, 0), (1, 1, 0)), ((0, 1, 0), (0, 1, 1)), ((0, 0, 0), (0, 1, 0))):
+        f.line(*v[p], *v[q], "muted", 1.4, dash=True)
+    for p, q in (((1, 0, 0), (1, 1, 0)), ((1, 0, 1), (1, 1, 1)), ((0, 0, 1), (0, 1, 1)), ((0, 1, 1), (1, 1, 1)), ((1, 1, 0), (1, 1, 1))):
+        f.line(*v[p], *v[q], "ink", 1.8)
+    rim = [(0, 0, 0), (1, 0, 0), (1, 0, 1), (0, 0, 1), (0, 0, 0)]
+    f.poly([v[p] for p in rim], "path", None, 3.4)
+
+    def along(p, q, colour, width=4, head=12):
+        a, b = v[p], v[q]
+        x0, y0, x1, y1 = _between(a, b, 0.32, 0.68)
+        _tip(f, x0, y0, x1, y1, colour, width, head)
+
+    for p, q in (((0, 0, 0), (1, 0, 0)), ((1, 0, 0), (1, 0, 1)), ((1, 0, 1), (0, 0, 1)), ((0, 0, 1), (0, 0, 0))):
+        along(p, q, "path")
+    for p, q in (((0, 0, 1), (0, 1, 1)), ((1, 0, 1), (1, 1, 1)), ((1, 0, 0), (1, 1, 0)), ((0, 1, 1), (1, 1, 1)), ((1, 1, 0), (1, 1, 1))):
+        along(p, q, "ink", 2.6, 10)
+    for a, b in (((0.5, 0, 0.5), (0.5, -0.42, 0.5)), ((1, 0.5, 0.5), (1.3, 0.5, 0.5)), ((0.5, 0.5, 1), (0.5, 0.5, 1.24))):
+        f.dot(*s(*a), "active", 5)
+        _tip(f, *s(*a), *s(*b), "active", 3.4, 11)
+    f.text(s(0.5, -0.42, 0.5)[0] - 6, s(0.5, -0.42, 0.5)[1] + 14, "B", "active", 18, bold=True)
+    f.text(s(1.3, 0.5, 0.5)[0] + 12, s(1.3, 0.5, 0.5)[1], "B", "active", 18, bold=True)
+    f.text(s(0.5, 0.5, 1.24)[0] + 16, s(0.5, 0.5, 1.24)[1] + 6, "B", "active", 18, bold=True)
+    f.text(s(0.5, 0, 0)[0], s(0.5, 0, 0)[1] + 20, "E", "path", 18, bold=True)
+    f.text(s(0, 0, 0.5)[0] - 18, s(0, 0, 0.5)[1], "E", "path", 18, bold=True)
+    return f
+
+
+@figure("ww-pulse")
+def _():
+    f = Fig(560, 318, "Above, three hills on a line of cells. The right one is half a sine wave from cell 50 to 58. The middle one stands near cell 37 with small waves behind it, and the left one near cell 7 with a longer tail. Below, two clean hills of the same form, at 54 and at 19.")
+
+    def hill(s):
+        return math.sin(math.pi * s / 8) if 0 <= s <= 8 else 0.0
+
+    def run(r, steps, cells=110):
+        e = [hill(i - 50) for i in range(cells + 1)]
+        h = [hill(i + 0.5 - 50 + r / 2) for i in range(cells)]
+        for _ in range(steps):
+            for i in range(1, cells):
+                e[i] += r * (h[i] - h[i - 1])
+            for i in range(cells):
+                h[i] += r * (e[i + 1] - e[i])
+        return e
+
+    for y, tall, r, times, name in ((22, 130, 0.5, (0, 35, 95), "half a cell a step"), (188, 88, 1.0, (0, 35), "one cell a step")):
+        ax = _Open(f, (46, y, 494, tall), (0, 62), (-0.24, 1.12) if r < 1 else (-0.1, 1.12))
+        f.line(ax.X(0), ax.Y(0), ax.X(62), ax.Y(0), "ink", 1.4)
+        for v in (0, 1):
+            f.line(ax.X(0) - 5, ax.Y(v), ax.X(0), ax.Y(v), "ink", 1.4)
+            f.text(ax.X(0) - 9, ax.Y(v) + 1, str(v), "ink", 13, "end")
+        f.line(ax.X(0), ax.Y(-0.1), ax.X(0), ax.Y(1.12), "ink", 1.4)
+        for t in times:
+            e = run(r, t)
+            colour = "muted" if t == 0 else "path" if r < 1 else "done"
+            f.poly([(ax.X(i), ax.Y(e[i])) for i in range(63)], colour, None, 2.6)
+            place = 54 - r * t
+            f.text(ax.X(place) + (26 if t else 28), ax.Y(0.86), f"n = {t}", "ink", 13.5, "start")
+        f.text(ax.X(27) if r < 1 else ax.X(36), ax.Y(1.06), name, "path" if r < 1 else "done", 14.5, bold=True)
+        if r == 1.0:
+            for x in (0, 10, 20, 30, 40, 50, 60):
+                f.line(ax.X(x), ax.Y(0), ax.X(x), ax.Y(0) + 5, "ink", 1.4)
+                f.text(ax.X(x), ax.Y(0) + 17, str(x), "ink", 13)
+            f.text(ax.X(31), ax.Y(0) + 36, "cell", "ink", 13.5)
+    return f

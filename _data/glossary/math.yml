@@ -677,6 +677,9 @@
 - term: "disjoint"
   home: /math/reading-and-reasoning/sets-and-intervals/
   definition: "Two sets with no element in common."
+- term: "displacement current"
+  home: /math/vector-calculus/maxwells-equations/
+  definition: "The rate at which the electric field through a surface changes, times ε₀. It makes a magnetic field just as a current does, although no charge moves."
 - term: "distribution"
   auto: false
   home: /math/probability-and-statistics/random-variables-and-their-distributions/
@@ -746,6 +749,9 @@
   also: ["elasticities"]
   home: /math/differential-calculus/the-chain-rule/
   definition: "By how many per cent an output changes when its input changes by one per cent: the rate, times the input, divided by the output. For a power law it is the exponent, and along a chain the elasticities of the links multiply."
+- term: "electric field"
+  home: /math/vector-calculus/maxwells-equations/
+  definition: "The push on a charge at rest, for each unit of charge. Its arrows begin and end at charges, or go round where a magnetic field changes. Unit: volts per metre."
 - term: "elliptic integral"
   also: ["elliptic integrals"]
   home: /math/integral-calculus/trigonometric-integrals-and-substitutions/
@@ -1437,6 +1443,12 @@
   also: ["Lyapunov functions"]
   home: /math/differential-equations/the-phase-plane-and-stability/
   definition: "A height on the phase plane that falls along every path. If it has its lowest point at a fixed point, everything near comes to rest there, and no eigenvalues are needed. Often it is an energy."
+- term: "magnetic field"
+  home: /math/vector-calculus/maxwells-equations/
+  definition: "What pushes a charge only while it moves, across its way. Its arrows have no beginning and no end. They go round currents and round a changing electric field. Unit: tesla."
+- term: "magnetic flux"
+  home: /math/vector-calculus/maxwells-equations/
+  definition: "How much of a magnetic field goes through a surface or a ring. Its rate of change is the number of volts once round the ring."
 - term: "marginal distribution"
   also: ["marginal distributions"]
   home: /math/probability-and-statistics/several-random-variables/
@@ -1478,6 +1490,9 @@
 - term: "maximum principle"
   home: /math/differential-equations/partial-differential-equations/
   definition: "In the heat equation no place ever gets hotter than the hottest one at the beginning or at the edge, nor colder than the coldest."
+- term: "Maxwell's equations"
+  home: /math/vector-calculus/maxwells-equations/
+  definition: "Four sentences that say what makes electric and magnetic fields: E begins at charges, B begins nowhere, E goes round a changing B, and B goes round a current or a changing E."
 - term: "mean stay"
   home: /math/differential-equations/from-words-to-an-equation/
   definition: "The average time that something spends in a box. At rest the number inside is the inflow times the mean stay, whatever the single stays are like."

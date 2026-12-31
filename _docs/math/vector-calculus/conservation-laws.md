@@ -9,7 +9,7 @@ prereqs:
   - /math/differential-equations/partial-differential-equations/
   - /math/multivariable-calculus/chain-rule-in-several-variables/
 next:
-  - /math/vector-calculus/
+  - /math/vector-calculus/maxwells-equations/
 ---
 
 ## The problem

@@ -716,3 +716,88 @@ def _(a):
     cloud = lambda x, y: exp(-((x - 2) ** 2 + y * y) / 2)  # noqa: E731
     lost = _spread(lambda x, y: (-y * cloud(x, y), x * cloud(x, y)), 1.3, 0.8)
     a("paper (e)", close(lost, -2 * 0.8 * cloud(1.3, 0.8), rel=1e-5) and close(_spread(lambda x, y: (-y * cloud(x, y), (x - 2) * cloud(x, y)), 1.3, 0.8), 0, abs_=1e-8), says="The cloud does not stay.")
+
+
+# ----- 16.7 Maxwell's equations -----
+
+
+def _front(steps, r, size=60):
+    """Yee's two lines for a single 1 that runs to the left on a line. E on the marks, H between them."""
+    e, h = [0.0] * (size + 1), [0.0] * size
+    e[size // 2], h[size // 2 - 1] = 1.0, 1.0
+    for _ in range(steps):
+        for i in range(1, size):
+            e[i] += r * (h[i] - h[i - 1])
+        for i in range(size):
+            h[i] += r * (e[i + 1] - e[i])
+    return e
+
+
+def _zigzag(s, steps):
+    """The size of the wildest pattern of a net: each step gives (2 - s) times the last less the one before."""
+    x = [1.0, 1 - s / 2]
+    while len(x) <= steps:
+        x.append((2 - s) * x[-1] - x[-2])
+    return x
+
+
+@page(S + "maxwells-equations/")
+def _(a):
+    pi, exp, root, ln, sin, cos = math.pi, math.exp, math.sqrt, math.log, math.sin, math.cos
+    eps, mu, c = 8.854e-12, 1.2566e-6, 2.998e8
+    point = lambda x, y, z: tuple(3 * v / (4 * pi * eps * (x * x + y * y + z * z) ** 1.5) for v in (x, y, z))  # noqa: E731
+    ball = lambda at: (lambda u, v: (at + 2 * sin(u) * cos(v), 1.5 * sin(u) * sin(v), cos(u)))  # noqa: E731
+    a("step 2, the count sees only what is inside", close(abs(_through(point, ball(0.4), (0, pi), (0, 2 * pi), n=120)), 3 / eps, rel=2e-3) and close(_through(point, ball(5), (0, pi), (0, 2 * pi), n=120) * eps, 0, abs_=3e-3), says="Strength times area is")
+    a("step 2, two plates", rounds_to(1e-6 / eps / 1000, "113"), says="113,000 volts per metre")
+    omega = 2 * pi * 80000
+    a("step 5, the ring of the brush", rounds_to(omega / 1000, "503") and rounds_to(0.012 * 0.00005 * omega, "0.30"), says="*There are Noor's 0.3 volts.*")
+    a("step 6, the new piece in copper", rounds_to(eps * 2 * pi * 50 / 5.8e7 * 1e17, "5"), says="about 5 parts in a hundred thousand million million of the current")
+    a("step 8, the speed", rounds_to(eps * mu * 1e17, "1.1126") and rounds_to(root(eps * mu) * 1e9, "3.3356") and rounds_to(1 / root(eps * mu) / 1e6, "299.8"), says="299{,}800{,}000")
+    k = 4 * pi * eps
+    q = k * 0.0225 * 3e6
+    a("example 1", rounds_to(k * 1e10, "1.1126") and rounds_to(q * 1e6, "7.5") and close(q / k / 0.15, 450000) and rounds_to(q * 450000 / 2, "1.7") and close(3e6 * 0.0001, 300), says="The ball holds 7.5 millionths of a coulomb and has 450,000 volts.")
+    log = ln(1.9 / 0.3)
+    a("example 2", rounds_to(1.9 / 0.3, "6.33") and rounds_to(log, "1.846") and rounds_to(1 / (0.0003 * log) / 10, "181") and rounds_to(log / (2 * pi * eps * c), "110.7") and rounds_to(110.7 / 1.5, "73.8") and rounds_to(1000 / 110.7, "9"), says="with plastic V/I = 74 ohms")
+    current = 1 / 1000
+    a("example 3", close(100 * current, 0.1) and close(900 * current, 0.9) and close(0.1 - (-0.9), 1) and rounds_to(2 * pi * 50 * 1e-6 * 2, "0.0006"), says="The difference is")
+    a(1, True, says="(a) (1), the charge inside. (b) (4), the current. (c) (2), nothing. (d) (3), the rate of the flux. (e) (3) and (4), the two rates.")
+    a(2, close(_through(point, ball(5), (0, pi), (0, 2 * pi), n=120) * eps, 0, abs_=3e-3) and max(abs(v) for v in point(3, 0, 0)) > 0 and close(cos(0), 1) and close(sin(0), 0), says="(a) False. (b) True. (c) True. (d) False. (e) False. (f) False.")
+    fields = [lambda x, y, z: (200 * x, 0, 0), lambda x, y, z: (-0.3 * y, 0.3 * x, 0), lambda x, y, z: (0, 0.02 * x, 0), lambda x, y, z: (0.1 * x, 0.1 * y, -0.2 * z), lambda x, y, z: (0.1 * x, 0.1 * y, 0.1 * z), lambda x, y, z: (y * z, x * z, x * y)]
+    at = (0.7, -0.4, 1.3)
+    a(3, rounds_to(_spread(fields[0], *at) * eps * 1e9, "1.77") and rounds_to(_whirls(fields[1], *at)[2] / mu / 1000, "477") and close(_whirls(fields[2], *at)[2], 0.02, rel=1e-6) and close(_spread(fields[3], *at), 0, abs_=1e-8) and _alike(_whirls(fields[3], *at), (0, 0, 0)) and close(_spread(fields[4], *at), 0.3, rel=1e-6) and close(_spread(fields[5], *at), 0, abs_=1e-8) and _alike(_whirls(fields[5], *at), (0, 0, 0)), says="(a) 1.77 · 10⁻⁹ C/m³. (b) 477,000 A/m² along z. (c) Its z-part falls by 0.02 T per second. (d) Yes, and no current here. (e) No. (f) Neither.")
+    turn, wide = 3.0, 2.0
+    electric = lambda t: (lambda x, y, z: (0, 0, sin(wide * x - turn * t)))  # noqa: E731
+    magnetic = lambda t: (lambda x, y, z: (0, -wide / turn * sin(wide * x - turn * t), 0))  # noqa: E731
+    h, t = 1e-5, 0.4
+    rate = lambda field: tuple((p - q) / (2 * h) for p, q in zip(field(t + h)(*at), field(t - h)(*at)))  # noqa: E731
+    a(4, _alike(_whirls(electric(t), *at), tuple(-v for v in rate(magnetic)), abs_=1e-5) and _alike(_whirls(magnetic(t), *at), tuple(v * (wide / turn) ** 2 for v in rate(electric)), abs_=1e-5) and close(_spread(electric(t), *at), 0, abs_=1e-8) and rounds_to(c / 1e8, "3.0") and abs(_spread(lambda x, y, z: (sin(wide * x), 0, 0), *at)) > 0.1, says="(a) Yes. (b) kE₀ = ωB₀. (c) kB₀ = μ₀ε₀ωE₀. (d) c, and E₀ = cB₀. (e) 3.0 metres. (f) Sentence (1).")
+    spin = 2 * pi * 50
+    flux = lambda t: 100 * 0.1 * 0.02 * cos(spin * t)  # noqa: E731
+    most = max(abs(flux(j / 1e5 + 1e-7) - flux(j / 1e5 - 1e-7)) / 2e-7 for j in range(2001))
+    a(5, close(flux(0), 0.2) and rounds_to(most, "62.8") and rounds_to(0.2 * spin, "62.8") and close(flux(0.005), 0, abs_=1e-12), says="(a) 0.2 cos(314t). (b) 62.8 volts. (c) Most when edge on, none when straight across. (d) **v** × **B**. (e) They double.")
+    ground = 130 * eps
+    a(6, rounds_to(ground * 1e9, "1.15") and rounds_to(1.151e-9 * 5.1e14 / 1000, "587") and rounds_to(95 * eps * 1e10, "8.4") and rounds_to(95 / 130 * 100, "73") and rounds_to(1.15e-9 / 2e-12, "575") and rounds_to(1.8 * 130 / 10, "23") and exp(-3600 / 575) < 0.003 and rounds_to(exp(-1), "0.37"), says="(a) Minus, 1.15 · 10⁻⁹ C/m². (b) 587,000 coulombs. (c) 8.4 · 10⁻¹⁰ C/m², plus, 73 per cent. (d) About ten minutes, so it is constantly refilled. (e) The body is a conductor, and the air delivers nearly nothing.")
+    fast = 2 * pi * 13.56e6
+    reach = 5 * root(5 ** (2 / 3) - 1)
+    a(7, rounds_to(fast / 1e6, "85.2") and rounds_to(4 * 0.0028 * 1.9e-6 * fast, "1.8") and rounds_to(fast / omega / 10, "17") and close(0.0028 / 0.00005, 56) and 9400 < 56 * fast / omega < 9550 and rounds_to(5 ** (2 / 3), "2.924") and rounds_to(reach, "6.9") and rounds_to(401**1.5 / 10, "803") and rounds_to(9.5e-6 / 8030 * 1e9, "1.2") and rounds_to(1.9e-6 / (9.5e-6 / 8030) / 100, "16") and 0.012 / 1.9e-6 > 6000, says="(a) 1.8 volts. (b) 170 times faster and 56 times the area. (c) 6.9 centimetres. (d) 1,600 times. (e) Ring currents in the metal keep B out.")
+    lost = mu * 0.03
+    a(8, rounds_to(lost * 1e8, "3.8") and rounds_to(lost / 0.06 * 1e7, "6.3") and rounds_to(50000 * lost / 0.06, "0.031") and rounds_to(200 * 0.031 * 0.00004 * 314, "0.08"), says="(a) 0. (b) 3.8 · 10⁻⁸ tesla metres. (c) 0.031 tesla, 0.08 volts. (d) It does nothing. (e) The return wire goes past the ring. (f) No, nothing changes.")
+    skin = 1e5 / (2 * pi * 0.009)
+    small = 10 / (2 * pi * 0.001)
+    a(9, rounds_to(skin / 1000, "1768") and rounds_to(mu * skin, "2.22") and rounds_to(1.768 * 2.22 / 2, "1.96") and rounds_to(small, "1592") and rounds_to(mu * small, "0.0020") and rounds_to(mu * small**2 / 2, "1.6") and rounds_to(skin / small / 10, "111") and rounds_to(1.11**2, "1.23"), says="(a) 2.22 tesla and 0. (b) Inwards. (c) 1.96 million newtons per square metre. (d) 1.6 newtons, and a million times. (e) No, always inwards.")
+    seep = lambda s, n: root(2 / (mu * s * 2 * pi * n))  # noqa: E731
+    a(10, rounds_to(81 * eps * 2 * pi * 76 / 4 * 1e8, "8.6") and rounds_to(1 / (mu * 4) / 1000, "199") and rounds_to(seep(4, 76), "28.9") and rounds_to(seep(4, 20000), "1.78") and rounds_to(ln(1e5), "11.5") and rounds_to(11.5 * seep(4, 76), "332") and rounds_to(11.5 * seep(4, 20000), "20") and rounds_to(seep(5.8e7, 50) * 1000, "9.3") and rounds_to(3e5 / 76 / 100, "39"), says="(a) 8.6 · 10⁻⁸, yes. (b) The diffusion equation. (c) 28.9 and 1.78 metres. (d) 332 and 20 metres. (e) Few words and a huge aerial. (f) 9.3 millimetres; the inside carries nothing.")
+    e, b = (lambda x, y, z: (y * z + x, x * x - z, sin(y) + x * z)), (lambda x, y, z: (z * z, x * y, cos(x) - y))  # noqa: E731
+    left = _spread(lambda *p: _times(e(*p), b(*p)), *at)
+    dot = lambda p, q: sum(v * w for v, w in zip(p, q))  # noqa: E731
+    wire = mu * 4.35 / (2 * pi * 0.0002)
+    a(11, close(left, dot(b(*at), _whirls(e, *at)) - dot(e(*at), _whirls(b, *at)), rel=1e-6) and close(230 / 5, 46) and rounds_to(wire, "0.00435") and rounds_to(46 * 0.00435 / mu / 100, "1592") and rounds_to(46 * wire / mu * 2 * pi * 0.0002 * 5 / 1000, "1.0") and rounds_to(root(2000 / (eps * c)), "868") and rounds_to(root(2000 / (eps * c)) / c * 1e6, "2.9"), says="(b) Flow **E** × **B**/μ₀, source −**E** · **J**. (c) 46 V/m along the wire, 0.00435 T round it. (d) 159,200 W/m² inwards, in all 1,000 watts. (e) 868 V/m and 2.9 · 10⁻⁶ T.")
+    up = lambda x: 0.2 + 3 * x  # noqa: E731
+    through = lambda x: 0.05 * _area(up, x, x + 0.04, 200)  # noqa: E731
+    a(12, close((up(1.04) - up(1)) * 2 * 0.05, 0.012) and close((through(1 + 2e-5) - through(1 - 2e-5)) / 2e-5, 0.012, rel=1e-5) and close(6 * 0.002, 0.012), says="(a) 0.012 volts. (b) 0.012. (c) Sentence (3), 0.012. (d) Both are ℓv(B(x + a) − B(x)). (e) **E** and **B** belong together.")
+    passed = lambda t: 0.5 * (t / root(1 + t * t))  # noqa: E731
+    a(13, rounds_to(6.626e-34 / 1.602e-19 * 1e15, "4.14") and close(passed(1e6) - passed(-1e6), 1, rel=1e-9), says="(a) $$0 = -m_t$$. (b) −**M** on the right side. (c) −g. (d) 0. (e) 4.14 · 10⁻¹⁵ volt seconds, a step in the current that stays.")
+    two = _front(2, 0.5)
+    a("paper (a), two half steps", [two[k] for k in (28, 29, 30, 31)] == [0.125, 0.875, -0.125, 0.125] and _front(1, 1.0)[29] == 1 and sum(_front(1, 1.0)) == 1, says="The top has arrived on mark 4, but only with ⅞.")
+    a("paper (c) and (d)", _zigzag(8, 4) == [1, -3, 17, -99, 577] and _zigzag(4, 3) == [1, -1, 1, -1] and _zigzag(2, 4) == [1, 0, -1, 0, 1] and max(map(abs, _zigzag(12 * 0.577**2, 400))) < 1.01 < max(map(abs, _zigzag(12 * 0.58**2, 400))), says="r ≤ 1/√3 = 0.577 in space")
+    a("paper, condition (7)", rounds_to(root(3), "1.73") and close(root(3) / (1 / root(3)), 3) and rounds_to(root(2), "1.41") and 17 + 32 == 49 and 33 + 32 == 65, says="You have just found 0.577, *three times less*.")

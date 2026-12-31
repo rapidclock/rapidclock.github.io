@@ -4948,6 +4948,69 @@ function ledger(p) {
 }
 /* end of ledger */
 
+/* A line in empty space, cut into cells: E on the marks, B half a cell beside them, each changed by the differences of the other. */
+function leapfrog(p) {
+  const start = Math.round(num(p.start, 1, 1, 2));
+  const steps = Math.round(num(p.steps, 0, 0, 180));
+  const r = num(p.pace, 1, 0.5, 1.1);
+  const n = 100;
+  const middle = start === 1 ? 22 : 50;
+  const hill = (x) => (Math.abs(x - middle) < 8 ? Math.cos((Math.PI * (x - middle)) / 16) ** 2 : 0);
+  const E = Array.from({ length: n + 1 }, (_, i) => hill(i));
+  // B is always half a step behind E at the start, so that both take turns
+  const B = Array.from({ length: n }, (_, i) => (start === 1 ? hill(i + 0.5 + r / 2) : (r / 2) * (E[i + 1] - E[i])));
+  const seen = [B.slice()];
+  for (let k = 0; k <= steps; k += 1) {
+    for (let i = 0; i < n; i += 1) B[i] -= r * (E[i + 1] - E[i]);
+    if (k === steps) break;
+    seen[0] = B.slice();
+    const [a, b] = [E[0], E[1]];
+    for (let i = 1; i < n; i += 1) E[i] -= r * (B[i] - B[i - 1]);
+    E[0] = b + ((r - 1) / (r + 1)) * (E[1] - a); // the left end is open
+    E[n] = 0; // the right end is metal
+  }
+  const now = B.map((v, i) => (v + seen[0][i]) / 2); // B at the same moment as E
+  const big = (list) => list.reduce((s, v) => Math.max(s, Math.abs(v)), 0);
+  const burst = big(E) > 2.2;
+  const X = (x) => 36 + 5 * x;
+  const cut = (v) => Math.max(-1.25, Math.min(1.25, v));
+  const prims = [];
+  const line = (id, points, tone, width, dashed) => prims.push({ k: "path", id, points, state: tone, width, dashed: Boolean(dashed) });
+  const text = (id, x, y, said, size, tone, anchor) => prims.push({ k: "text", id, x, y, text: said, state: tone || "muted", size: size || 13, anchor: anchor || "middle" });
+  const row = (name, list, shift, mid, tone) => {
+    line(`${name}0`, [[X(0), mid], [X(n), mid]], "muted", 1.4);
+    list.forEach((v, i) => {
+      if (i % 2 === 0 && Math.abs(v) > 0.03) line(`${name}a${i}`, [[X(i + shift), mid], [X(i + shift), mid - 66 * cut(v)]], tone, 1.2);
+    });
+    line(name, list.map((v, i) => [X(i + shift), mid - 66 * cut(v)]), tone, 3);
+  };
+  row("E", E, 0, 128, "path");
+  row("B", now, 0.5, 300, "active");
+  text("tE", X(1), 48, "E", 18, "path", "start");
+  text("tB", X(1), 220, "c times B", 15, "active", "start");
+  line("metal", [[X(n) + 4, 44], [X(n) + 4, 384]], "compare", 7);
+  text("tm", X(n) - 6, 48, "metal", 13.5, "compare", "end");
+  for (const k of [0, 20, 40, 60, 80]) text(`k${k}`, X(k), 392, String(k), 12.5);
+  text("cells", X(90), 392, "cells", 12.5);
+  const hit = steps * r > (start === 1 ? 86 : 58);
+  let said;
+  if (burst) said = "Light gets more than one cell further in each step, and the net cannot follow it. The numbers grow without limit.";
+  else if (hit) said = "The metal has thrown the hill back: E upside down, B as before.";
+  else if (start === 1) said = "E and B fit together. The hill runs to the right and keeps its form.";
+  else if (steps * r < 9) said = "At the start there is an E without any B. The differences of E begin to make one.";
+  else said = "The hill has fallen apart into two halves. In the one that runs to the left, B points the other way.";
+  return {
+    prims,
+    caption: said,
+    panels: [
+      { label: "light has gone, cells", value: show(steps * r, 1) },
+      { label: "largest E", value: big(E) > 1e5 ? "huge" : show(big(E), 2) },
+      { label: "largest c times B", value: big(now) > 1e5 ? "huge" : show(big(now), 2) },
+    ],
+  };
+}
+/* end of leapfrog */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -7817,6 +7880,16 @@ const FAMILIES = {
       slider("cells", "cells", 20, 80, 20, 40),
     ],
     build: ledger,
+  },
+  leapfrog: {
+    own: true,
+    title: "Two fields that carry each other",
+    fields: [
+      slider("start", "start: 1 with B, 2 without B", 1, 2, 1, 1),
+      slider("steps", "steps", 0, 180, 1, 0),
+      slider("pace", "cells per step", 0.5, 1.1, 0.05, 1),
+    ],
+    build: leapfrog,
   },
   columns: {
     title: "An area between two staircases",
