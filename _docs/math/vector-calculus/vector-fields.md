@@ -92,7 +92,7 @@ Do not start with a hundred places. Four questions are enough.
 3. **Which signs do P and Q have in the regions between?** Where x and y are both positive, P is negative and Q is positive: up and to the left.
 4. **How long are the arrows?** $$\sqrt{y^2 + x^2} = r$$, the distance from the origin. The further out, the longer.
 
-So it goes round, against the clock, like a turntable. With the dot product you can prove it: (−y, x) · (x, y) = −yx + xy = 0. *Each arrow stands at a right angle to the line that comes from the middle.*
+So it goes round, against the clock, all in one piece, like a wheel. With the dot product you can prove it: (−y, x) · (x, y) = −yx + xy = 0. *Each arrow stands at a right angle to the line that comes from the middle.*
 
 Here are two others, made in the same way. For (y, 0) all arrows lie flat. Above the x-axis they point to the right, below it to the left, and the longer the further away. Honey between two glass plates moves like this when you push the upper plate to the right and the lower one to the left. For (x, −y) the arrows come in along the y-axis and leave along the x-axis. You have seen this one in lesson 15.7, as a saddle.
 
@@ -107,7 +107,7 @@ It also goes the other way round. Somebody shows you a drawing with arrows. Ask 
 - *Do all the arrows lie flat?* Then Q = 0. *Do they all stand upright?* Then P = 0.
 - *Where do they get longer?* In the direction in which they point, or across it?
 
-Try it on the drawing of the channel. All arrows stand upright, so P = 0. If you walk out to sea, nothing changes, so there is no y. They get shorter to the sides, equally on both, so the formula contains x². And they do *not* get longer in their own direction, only across it.
+Try it on the drawing of the channel. All arrows stand upright, so P = 0. If you walk out to sea, nothing changes, so there is no y. They get shorter to the sides, equally on both, so the sign of x does not matter: x comes in as x² or $$\lvert x\rvert$$. And they do *not* get longer in their own direction, only across it.
 
 The last question looks like a detail. It is the most important of all, and lesson 16.3 lives on it. When arrows grow in their own direction, something is being pulled apart. When they grow across it, one suspects that something is being turned.
 
@@ -145,7 +145,7 @@ This is a differential equation for the *shape* of the line. For the saddle (x, 
 
 $$x\,y = c$$
 
-They are hyperbolas, one for each c. For the wheel, dy/dx = −x/y gives y dy = −x dx, and x² + y² = c. They are circles, as they should be.
+They are hyperbolas, one for each c except 0. For c = 0 you get the two axes, and they are field lines too. (The way over ln had lost them, because it divides by x and by y. It is the lost solution of lesson 10.15.) And where P = 0, the quotient Q/P has no value: there the line stands upright. For the wheel, dy/dx = −x/y gives y dy = −x dx, and x² + y² = c. They are circles, as they should be.
 
 {% include figure.html name="vf-lines" caption="The field lines of (x, −y). Along each of them the product xy keeps its value. The lines show where the arrows lead, but not how long they are." %}
 
@@ -153,7 +153,7 @@ Three things follow from this formula, and they save much time.
 
 **The strength is not in the lines.** (x, −y) and 5(x, −y) have the same lines, for the 5 drops out of the quotient. So has the field of unit arrows in the same directions. Whoever sees only the lines knows the way but not the speed.
 
-**Two lines never cross.** At the crossing there would have to be two arrows at one place. Only where the arrow is zero several lines may run together, as at the middle of the saddle.
+**Two lines never cross.** At the crossing there would have to be two arrows at one place. Several lines may run together only where the arrow is zero, as at the middle of the saddle, or where the formula gives no arrow at all, as at a plug hole.
 
 **A field line is the way of a cork only if the field stands still.** If the arrows change while the cork is on its way, it follows other arrows than those in your drawing. Example 3 shows how much this matters.
 
@@ -167,7 +167,7 @@ Now take the wheel (−y, x), and suppose that it had a height. Go round the cir
 
 {% include figure.html name="vf-heights" caption="Left: the saddle with the contour lines of its height. Each arrow crosses them at a right angle. Right: the wheel. If there were a height, one would climb all the way round and come back to the start." %}
 
-So there are two kinds of fields. Some are the slopes of a landscape. Others go round, and no landscape will ever fit them. The next lesson makes a calculation out of this, and it turns out that this difference decides whether a machine can run for ever.
+So there are two kinds of fields. Some are the slopes of a landscape. The others fit no landscape at all. They need not look like a wheel. In the field (y, 0) all arrows lie flat. But walk to the right at y = 1, with the arrows, then straight down, across them, then to the left at y = −1, with the arrows again, and straight up. You have climbed on two sides, never gone down, and you are back at the start. The next lesson makes a calculation out of this, and it turns out that this difference decides whether a machine can run for ever.
 
 Physics likes to count downwards. A ball rolls to where its energy is *lower*, so the force is **F** = −∇V, with a minus sign. The picture is the same, with all arrows turned round.
 
@@ -243,7 +243,7 @@ You know this law. It is the one of decay, with the angle in the place of time: 
 
 {% include figure.html name="vf-bath" caption="The way of the boat. Each turn takes it to 0.61 of the distance before. It crosses every circle round the hole at the same small angle." %}
 
-**Close.** The boat needs 159 seconds for the first turn, but only 33 for the last four. That is what one sees in a bath: for a long time nothing, and then everything at once. *Check:* the angle between the arrow and the circle has the tangent 3.18/40 = 0.0796 everywhere, which is 4.5 degrees. A line that keeps its angle to all circles must look the same in every size, and this spiral does. *What is left out:* on the floor of the bath the water is braked, turns less, and so runs to the hole more quickly. In a real bath much of the water leaves down there, and the boat on top has to wait longer.
+**Close.** The boat needs 159 seconds for the first turn, but only 33 for the last four in the table. That is what one sees in a bath: for a long time nothing, and then everything at once. *Check:* the angle between the arrow and the circle has the tangent 3.18/40 = 0.0796 everywhere, which is 4.5 degrees. A line that keeps its angle to all circles must look the same in every size, and this spiral does. *What is left out:* on the floor of the bath the water is braked, turns less, and so runs to the hole more quickly. In a real bath much of the water leaves down there, and the boat on top has to wait longer.
 
 ### Example 2: Your move. The well that has to catch everything
 
@@ -423,7 +423,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (d) (0, 0): (0, 1), upright, since it lies on y = x. (2, 0): (2, −3), below and outside, right and down ✓. (0, 2): (−2, 1), above and between, left and up ✓. (−2, 0): (−2, −3), above and outside, left and down ✓.
 
-**Check.** At the two places of (a) both P and Q change their sign, so all four kinds of arrows are found close to each of them. That is how a zero of a field looks from near.
+**Check.** At the two places of (a) both P and Q change their sign, so all four kinds of arrows are found close to each of them. That is how a zero of a field mostly looks from near.
 
 **Answer:** (a) (1, 1) and (−1, −1). (b) Upright on y = x, flat on x = ±1. (c) Right below y = x, left above it; up for x between −1 and 1, down outside. (d) (0, 1), (2, −3), (−2, 1), (−2, −3).
 
@@ -467,13 +467,13 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (b) dy/dx = x/y, so y dy = x dx and y² − x² = c. These are hyperbolas again. For c = 0 they become the two lines y = x and y = −x.
 
-(c) dy/dx = 2y/x. dy/y = 2 dx/x, so ln y = 2 ln x + constant, and y = c x². These are parabolas that all begin at the origin. The arrows lead away from it.
+(c) dy/dx = 2y/x. dy/y = 2 dx/x, so ln y = 2 ln x + constant, and y = c x². These are parabolas that all begin at the origin. The arrows lead away from it. One line is missing in this formula: on the y-axis the arrow is (0, 2y), so the axis itself is a field line. It got lost when we divided by x.
 
 (d) dy/dx = −4x/y, so y dy = −4x dx and 4x² + y² = c. These are ellipses, twice as high as wide, run through with the clock.
 
 **Check.** Take one place on a line and compare. (c) at (1, 3), on y = 3x²: the slope of the parabola is 6x = 6, and the arrow is (1, 6) ✓.
 
-**Answer:** (a) y = x² + c. (b) y² − x² = c. (c) y = c x². (d) 4x² + y² = c.
+**Answer:** (a) y = x² + c. (b) y² − x² = c. (c) y = c x², and the y-axis. (d) 4x² + y² = c.
 
 </details>
 
@@ -499,7 +499,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (d) The second current runs the other way, so its field goes round the other way. At the compass it has the distance 6 centimetres and the strength 2/0.06 = 33.3. Left are 40 − 33.3 = 6.7 microtesla. The angle is 18 degrees. That is much better and still bad. Closer together would be better, and it is best to twist the two wires round each other. *Rule: lay the way there and the way back side by side, and never near the compass.*
 
-**Check.** One more metre makes the point: with the pair at a distance of 1 metre, 2/1 − 2/1.01 = 0.02 microtesla are left, a hundredth of the single wire. Problem 11 shows why a pair fades so quickly.
+**Check.** See what distance does. With the pair 1 metre away, 2/1 − 2/1.01 = 0.02 microtesla are left, a hundredth of the single wire. Problem 11 shows why a pair fades so quickly.
 
 **Answer:** (a) 40 microtesla, to the east or the west. (b) By 63 degrees. (c) At least 1.15 metres. (d) By 18 degrees. Lay both wires side by side, or twist them.
 
@@ -578,7 +578,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (d) (350 + 10)/2 = 180: wind from the *south*. The arrows are both nearly southward, (1.7, −9.8) and (−1.7, −9.8), with the mean (0, −9.8). So the wind comes from the north, 0 degrees, with 9.8 knots. The program is wrong by half a turn. A pilot who believes it lands with the wind behind.
 
-(e) The arrows are (−10, 0) and (10, 0). The mean is zero: calm. But that is the mean of two winds in opposite directions. Somewhere between the stations the wind turns round. If the two blow towards each other, the air there has nowhere to go but up. If they pass each other, there is a line on which the wind changes sides within a few metres. Neither is a calm. *A mean of two arrows can only stand for the field if the field changes little on the way.*
+(e) The arrows are (−10, 0) and (10, 0). The mean is zero: calm. But that is the mean of two winds in opposite directions. Somewhere between the stations the wind turns round. If the two blow towards each other, the air there has nowhere to go but up. If they blow away from each other, air has to come down between them. If they pass each other, there is a line on which the wind changes sides, sometimes within a short way. None of the three is a calm. *A mean of two arrows can only stand for the field if the field changes little on the way.*
 
 **Check.** (c): 16.3² + 9.4² = 354 = 18.8² ✓.
 
@@ -662,7 +662,7 @@ $$-2\,\frac{\partial \mathbf G}{\partial x}$$
 
 By the quotient rule ∂/∂x of x/r² is (r² − 2x²)/r⁴ = (y² − x²)/r⁴, and ∂/∂x of y/r² is −2xy/r⁴. Times −2 this is 2(x² − y², 2xy)/r⁴ ✓.
 
-(d) With x = r cos θ and y = r sin θ: x² − y² = r² cos 2θ and 2xy = r² sin 2θ. So the arrow is 2/r² · (cos 2θ, sin 2θ). Its length is 2/r² *in every direction*, and it points at the angle 2θ. If you walk once round the pair, the arrow turns twice.
+(d) With x = r cos θ and y = r sin θ: x² − y² = r² cos 2θ and 2xy = r² sin 2θ. So the arrow is 2/r² · (cos 2θ, sin 2θ). Its length is 2/r² *in every direction*, and it points at the angle 2θ. If you walk once round the pair, the arrow turns twice. Turn each single arrow by a quarter, and source and sink become the two wires of Problem 6. So they fade like 1/r² as well: 2 · 0.01/1² = 0.02 microtesla at 1 metre.
 
 **Check.** θ = 90° gives 2θ = 180°, to the left ✓, with 0.02 against the exact 0.0198.
 
@@ -750,7 +750,7 @@ The numbers η and $$k_p$$ say how strong each is. The paper names no values. Ta
 
 - (a) Find the force that belongs to the hill. The paper prints it as (18).
 - (b) How strong is it at the distances 1, 0.5 and 0.25?
-- (c) A long straight wall stands between the robot and the goal. The goal is 4 metres behind the wall. Where does the robot come to rest? What happens if it is moved a little along the wall?
+- (c) A long straight wall stands between the robot and the goal. The goal is 4 metres behind the front of the wall. Where does the robot come to rest? What happens if it is moved a little along the wall?
 - (d) Now there is no wall, but a round pillar with the radius 1, and the goal is again 4 metres behind its front. The robot comes exactly along the middle line. Where does it stop? What happens if it is moved a little to the side?
 
 <details class="check" markdown="1">
@@ -764,7 +764,7 @@ That is (18). The gradient of a distance has the length 1 and points straight aw
 
 (b) At 1: 0. The force begins gently, without a jump. At 0.5: 1.125 · (2 − 1) · 4 = 4.5. At 0.25: 1.125 · (4 − 1) · 16 = 54. Near the obstacle it grows without limit.
 
-(c) At the distance ρ in front of the wall the goal is 4 + ρ away and pulls with 4 + ρ. At ρ = 0.5 this is 4.5, and the wall pushes back with 4.5. *There it stands.* Move it along the wall by y. The wall still pushes straight back, and the goal pulls it back by y towards the old place. So the place is a hollow. It holds the robot fast.
+(c) At the distance ρ in front of the wall the goal is 4 + ρ away and pulls with 4 + ρ. At ρ = 0.5 this is 4.5, and the wall pushes back with 4.5. *There it stands.* Move it along the wall by y. The wall still pushes straight back, and the goal pulls it back by y towards the old place. And straight ahead? Nearer to the wall the wall wins, further away the goal wins, so there too it comes back. The place is a hollow from every side. It holds the robot fast.
 
 (d) On the middle line everything is the same: it stops at 0.5 in front of the pillar, 1.5 from the centre. Now move it to the side by y. The goal pulls it back by y. But the pillar pushes away from its *centre*, and this arrow leans to the side: 4.5 · y/1.5 = 3y. Together 2y *away* from the middle line. So this place is a saddle. The smallest disturbance, and the robot slides round the pillar and arrives.
 
@@ -793,7 +793,7 @@ Third, an obstacle is put together from simple bodies, and by (23) their forces 
 
 Optional. Nothing later depends on it.
 
-The program follows the arrows of Example 2 with small steps of a fixed length on the map. It starts 20 kilometres upstream and looks which drops end in the well. By halving it finds the border, and it compares this with the count: stream of the well divided by stream of the ground. Note the line `add`: a sum of fields is again a field.
+The program follows the arrows of Example 2 with small steps of a fixed length on the map. It starts 20 kilometres upstream and checks which drops end in the well. By halving it finds the border, and it compares this with the count: stream of the well divided by stream of the ground. Note the line `add`: a sum of fields is again a field.
 
 ```python
 """Follow the arrows of a field: which water ends in the well?"""

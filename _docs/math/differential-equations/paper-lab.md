@@ -160,7 +160,7 @@ Divide top and bottom by N and change the sign.
 
 (b) $$p = 1 - e^{-2p}$$. From 0.8 you get 0.7981, then 0.7973, 0.7970, 0.7969, 0.7968. So 203 of 1,000 are spared.
 
-(c) From one ill person to ten the end changes by three people in a thousand. *The law forgets how it began.* What it does not forget is A · N.
+(c) From one ill person to ten the end changes by three people in a thousand. (With 100 it changes by 31, but then a tenth of the town is ill from the start.) *The law forgets how it began.* What it does not forget is A · N.
 
 (d) At p = 1 the left side would be infinite, and the right side is A · N. "… an epidemic can never affect all the susceptible members of a limited population", says the paper. And for p above 0 the left side is larger than p, so A · N · p must be larger than p, and A · N larger than 1.
 
@@ -224,7 +224,7 @@ Here n = N − N₀ is what the town has too much.
 
 (d) 440 is still below 454.5. Nothing happens. The newspaper would report: "In one town nothing, in the next one 88 cases, and there is no difference between the towns." The authors put it like this: "Such great sensitiveness … may help to account for the apparently sporadic occurrence of large epidemics, from very little apparent cause."
 
-*So there is one place after all where a small change does a lot: at the threshold.* It is no contradiction to Part 2. How many people bring the disease hardly matters. On which side of the threshold the town lies matters very much.
+*So there is one place after all where a small change does a lot: at the threshold.* It is no contradiction to Part 2. Far above the threshold it hardly matters how many people bring the disease. On which side of the threshold the town lies matters very much. (Close to the threshold even the beginning counts. In a town of 500 with A = 0.002, equation (20) gives 31 ill people if one brings the disease, and 94 if ten do.)
 
 **Check.** With the exact end: 500 − 88 = 412, and 412 · $$e^{-0.0022\cdot 412}$$ = 166.4 = 500 · $$e^{-0.0022\cdot 500}$$.
 
@@ -405,7 +405,7 @@ XYZ cancels, and so does 10XY + 28XY − 38XY. *That is what the 38 = 28 + 10 is
 
 (b) If X, Y or Z is large, the squares win and H falls. H is the distance to (0, 0, 38), squared and halved. So from far away everything moves inwards. *No path can escape.* It is the falling height of lesson 15.7, only that here it does not lead to one point, but into a ball.
 
-(c) The rate at which a volume grows is the sum of the growth in the three directions, $$\frac{\partial X'}{\partial X} + \frac{\partial Y'}{\partial Y} + \frac{\partial Z'}{\partial Z}$$ = −10 − 1 − 8/3 = −41/3. In 0.7 units that is $$e^{-9.57}$$ = 0.00007. A litre becomes less than a tenth of a millilitre. Lorenz has the same number.
+(c) Think of a small box. In a short time h its three edges are stretched by the factors 1 + h · (slope in their own direction), and the volume by their product, 1 + h · (sum of the three slopes), apart from h². (Slanting makes no difference to first order. For two unknowns this was Problem 12 of lesson 15.6, and Problem 23 below shows it once more.) So the rate at which a volume grows is the sum of the growth in the three directions, $$\frac{\partial X'}{\partial X} + \frac{\partial Y'}{\partial Y} + \frac{\partial Z'}{\partial Z}$$ = −10 − 1 − 8/3 = −41/3. In 0.7 units that is $$e^{-9.57}$$ = 0.00007. A litre becomes less than a tenth of a millilitre. Lorenz has the same number.
 
 (d) A volume can become small because a cloud becomes *flat*. Think of dough under a rolling pin. It becomes thin and at the same time longer. Two points that lay side by side can be far apart afterwards. Lorenz writes: "This does not imply that each small volume shrinks to a point; it may simply become flattened into a surface." *And in one direction it is stretched. That is what the rest of the paper is about.*
 
@@ -496,7 +496,7 @@ $$\begin{aligned} P_{(1)} &= P + h\,F(P) \\[4pt] P_{((2))} &= P_{(1)} + h\,F(P_{
 **13.** The step is h = 0.01.
 
 - (a) Make the first step from (0, 1, 0), by hand.
-- (b) Show that the three lines are the same as $$P_{\text{new}} = P + \tfrac h2\,(F(P) + F(P_{(1)}))$$. How does this differ from the midpoint steps of lesson 10.15?
+- (b) Show that the three lines are the same as $$P_{\text{new}} = P + \tfrac h2\,(F(P) + F(P_{(1)}))$$. How does this differ from the midpoint steps of lesson 15.9?
 - (c) The second step gives (0.18173, 1.03312, 0.00189). What would the computer have printed for step 2? (See Problem 11 (c).) Why does Lorenz stress that the cutting off is done "in the printed output (but not in the computations)"?
 
 <details class="check" markdown="1">
@@ -510,7 +510,7 @@ The second point is (0.189, 1.0081, 0.00099). Half way back to the start: (0.094
 
 (b) $$P_{((2))} = P + hF(P) + hF(P_{(1)})$$. Half of this plus half of P is what is claimed. You go with the mean of the two slopes, at the beginning and at the supposed end. The midpoint method asks once in the middle instead. Both need two questions a step, and both miss by about h² in the end.
 
-(c) 1, 10, 0, that is 0001, 0010, 0000. If the computer went on calculating with the cut numbers, it would begin each step with a mistake of up to a tenth. *And this is exactly what had happened to Lorenz two years before.* He had stopped a larger weather model and typed the numbers of a printout in again, to watch a piece of the run for a second time. The machine had been calculating with six digits, .506127, and the paper showed only .506. When he came back from his coffee, the weather was a different one.
+(c) 1, 10, 0, that is 0001, 0010, 0000. If the computer went on calculating with the cut numbers, it would begin each step with a mistake of up to a tenth. *And this is exactly what had happened to Lorenz two years before.* He had stopped a larger weather model and typed the numbers of a printout in again, to watch a piece of the run for a second time. The machine had been calculating with six digits, .506127, and the printout showed only .506. When he came back from his coffee, the weather was a different one.
 
 **Check.** For (b) with the numbers of (a): Y = 1 + 0.005 · (−1 + 1.81) = 1.00405.
 
@@ -543,7 +543,7 @@ A table of this length invites four questions.
 
 (b) 0, 1, 2, 8, 11, 19: it roughly doubles from round to round. *Neither of the columns is right.* Both computers round, in different places, and both have made a small mistake at each step because h is not 0. Neither knows where the true path from (0, 1, 0) is at step 2,029. The famous solution of 1963 cannot be repeated digit by digit by anyone who does not have the same machine.
 
-(c) One more digit makes the error ten times smaller. To grow back it needs ln 10/0.9 = 2.6 units, or 256 steps. *Each further digit costs work, and always buys the same small piece of time.* With twice as many digits you get about twice as far. You never get to the end.
+(c) One more digit makes the error of rounding ten times smaller. (The step must shrink along with it, or the error of the step stays as it is.) To grow back it needs ln 10/0.9 = 2.6 units, or 256 steps. *Each further digit costs work, and always buys the same small piece of time.* With twice as many digits you get about twice as far. You never get to the end.
 
 (d) A computer has only so many digits, so there are only finitely many states that it can write down. In a bounded room it must at some time meet one that it has already had, and from there on everything repeats itself. The number of these states is so large that nobody will live to see it.
 
@@ -577,11 +577,11 @@ Up to here one could think: so everything is without rules. Lorenz now does what
 
 (c) It runs exactly into the origin, the saddle. There it comes to rest and never has a next top. Whoever passes a little beside it is thrown out far. That is why the highest tops come from about 385.
 
-(d) The slope there is about −2.5. If you are 1 beside it, you are 2.5 beside it in the next round, and then 6. At step 5,340 the path came by, by chance: 397, 399, 394, 405, 384, 443. *Such a path exists, like a pencil that stands on its point.*
+(d) From 391 → 413, 397 → 399 and 404 → 385 the slope there is about −2.2. If you are 1 beside it, you are 2.2 beside it in the next round, on the other side, and then 5. At step 5,340 the path came by, by chance: 397, 399, 394, 405, 384, 443. *Such a path exists, like a pencil that stands on its point.*
 
 **Check.** Of (d): the distances from 398 are −1, 1, −4, 7, −14, 45. They change sides, and they grow by about 2 each time.
 
-**Answer:** (a) About 415, then about 368. (b) 1.7, −4.3, −1.3. Every error grows. (c) It ends in the origin. (d) It is unstable, with the slope −2.5.
+**Answer:** (a) About 415, then about 368. (b) 1.7, −4.3, −1.3. Every error grows. (c) It ends in the origin. (d) It is unstable, with the slope −2.2.
 
 </details>
 
@@ -609,7 +609,7 @@ Up to here one could think: so everything is without rules. Lorenz now does what
 
 </details>
 
-*Read closely.* Lorenz writes about his results: "These conclusions have been based upon a finite segment of a numerically determined solution. They cannot be regarded as mathematically proven, even though the evidence for them is strong." That is an honest sentence, and it was needed. You have just seen that the numbers of this solution are wrong from about step 2,000 on. *How can wrong numbers give a right picture?* Because the picture, the curve of the tops and the two wings, is not a property of one path. All paths draw the same one. The proof that this picture belongs to the true equations was given in 1999, by Warwick Tucker, with a computer that keeps account of every rounding.
+*Read closely.* Lorenz writes about his results: "These conclusions have been based upon a finite segment of a numerically determined solution. They cannot be regarded as mathematically proven, even though the evidence for them is strong." That is an honest sentence, and it was needed. You have just seen that two computers part. From the true path both have parted even earlier: with a much smaller step and a better method the top near step 1,722 is 391 and not 401. So the numbers of this solution are wrong from about step 1,700 on. *How can wrong numbers give a right picture?* Because the picture, the curve of the tops and the two wings, is not a property of one path. All paths draw the same one. The proof that this picture belongs to the true equations was given in 1999, by Warwick Tucker, with a computer that keeps account of every rounding.
 
 ## Part 9: A network that is a walk
 
@@ -657,7 +657,7 @@ This is called a **residual network**. You have seen the formula before: the new
 
 (a) f(h) = −2h, because h − 2h = −h.
 
-(b) At the beginning the path of 1 lies above the path of −1, and at the end below it. Both are continuous, so they would have to meet somewhere (lesson 8.7). But from a common point there is only one way on, and only one way back. *Paths do not cross.* The order of the numbers stays what it was.
+(b) At the beginning the path of 1 lies above the path of −1, and at the end below it. Both are continuous, so they would have to meet somewhere (lesson 8.7). But from a common point there is only one way on, and only one way back. (Lesson 15.1 asks for one thing here: f must not react infinitely strongly to h. The usual functions in a network do not.) *Paths do not cross.* The order of the numbers stays what it was.
 
 (c) h′ = −2h with the step 1. Its solution shrinks from 1 to $$e^{-2}$$ = 0.14 and never becomes negative. The coarse step jumps over the rest position. In lesson 15.9 this was a mistake: the step was too long for the clock ½. *Here the network lives on just this mistake.* So a residual network can do more than its equation, precisely because it is a bad approximation of it.
 
@@ -667,7 +667,7 @@ This is called a **residual network**. You have seen the formula before: the new
 
 Emilien Dupont, Arnaud Doucet and Yee Whye Teh published both in 2019, the obstacle and the way out. They call the second one an "augmented" neural ODE.
 
-**Check.** (d) at t = ½: (1, 0) has gone to (0, 1) and (−1, 0) to (0, −1). They are as far apart as possible.
+**Check.** (d) at t = ½: (1, 0) has gone to (0, 1) and (−1, 0) to (0, −1). They are still 2 apart, as at every moment of the turn.
 
 **Answer:** (a) f(h) = −2h. (b) The paths would have to cross. (c) h′ = −2h. It only shrinks. The step is so coarse that it jumps over 0. (d) x′ = −πy, y′ = πx, half a turn.
 
@@ -798,7 +798,7 @@ $$\frac{d\,\log p}{dt} = -\,\text{tr}\,\frac{\partial f}{\partial z}$$
 
 tr is the trace, the sum of the diagonal.
 
-- (a) In a short time h the matrix I + hJ stretches the space, where J is the matrix of the slopes. Show for the 2 × 2 case that its determinant is 1 + h · tr J, but for h².
+- (a) In a short time h the matrix I + hJ stretches the space, where J is the matrix of the slopes. Show for the 2 × 2 case that its determinant is 1 + h · tr J, apart from a term with h².
 - (b) Test it on z′ = Az with the rows (1, 2) and (0, −0.5), for one unit of time.
 - (c) Where have you met this theorem in this lab before?
 - (d) A picture has d = 3,072 numbers. A determinant costs about d³/3 multiplications. How many are these? Why is the trace cheaper?
@@ -816,7 +816,7 @@ What is stretched by this factor becomes thinner by it, so p is divided by it, a
 
 (c) In Problem 10. There the volume obeyed V′ = −(41/3)V, with −41/3 as the sum of the diagonal. Volume and density are two sides of one thing. *Lorenz's equation (30) and Theorem 1 of Chen are the same sentence.* One uses it to show that a cloud is pressed flat, the other to calculate how likely a picture is. (Lorenz did not discover it either. It is from the nineteenth century, and it is called Liouville's theorem.)
 
-(d) 3,072³/3 = 9.7 thousand million, for each layer. For the trace one adds 3,072 numbers. First they have to be found, of course, and each costs one run of the network. In the same year Will Grathwohl and others showed how to estimate the sum with a single run, by chance.
+(d) 3,072³/3 = 9.7 thousand million, for each layer. For the trace one adds 3,072 numbers. First they have to be found, of course, and each costs one run of the network. In the same year Will Grathwohl and others showed how to estimate the sum with a single run and a list of random numbers. The estimate is right on average.
 
 **Check.** For (a) with a = d = 0, b = c = 1 and h = 0.1: the determinant is 0.99. The trace says 1. The difference is h².
 
@@ -842,7 +842,7 @@ The ResNet has six blocks of layers in the middle, each with its own numbers. In
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) 160, 41, 47 and 42. A number of rare mistakes varies by about its root (lesson 14.3), so 41 varies by 6.4. A difference between two of them varies by about √(41 + 42) = 9.1. The differences here are 1 and 6. *That is chance.* Only the simple network is clearly worse. The authors say the same with care: "around the same performance".
+(a) 160, 41, 47 and 42. A number of rare mistakes varies by about its root (lesson 14.5), so 41 varies by 6.4. A difference between two of them varies by about √(41 + 42) = 9.1. The differences here are 1 and 6. *Chance alone makes differences of this size, so the table cannot say which of the three is better.* Only the simple network is clearly worse. The authors say the same with care: "around the same performance".
 
 (b) Six blocks have become one, and 0.38 million numbers have gone. So a block has 0.38/5 = 0.076 million, and the rest of the network 0.144 million. 0.144 + 0.076 = 0.22. It fits.
 
@@ -893,7 +893,7 @@ And it must be said: *this is how it should be.* In 2026 six people repeated an 
 
 - **Ask of every law how it treats a small change.** It can forget it, keep it or enlarge it. This decides what you can know.
 - **The end can be known without the way.** Find what each case contributes in all, and add up.
-- **At a threshold small causes have large effects, and only there.** So find out how close you are to it.
+- **At a threshold small causes have large effects, even in a law that otherwise forgets them.** So find out how close you are to it.
 - **A fit with three numbers cannot settle four constants.** Try to get the same curve with others.
 - **A curve that fits is no proof of the reason.** The plague stopped every summer.
 - **A volume can shrink while distances grow.** Think of dough.

@@ -76,7 +76,7 @@ Do them in two sittings of twelve.
 
 </details>
 
-**2.** *The milk on the table.* Fresh milk has 1,000 bacteria in a millilitre. At a million it tips. In the refrigerator they double every 8 hours, on a warm kitchen table every 40 minutes. Growth without a limit is a good model up to there.
+**2.** *The milk on the table.* Fresh milk has 1,000 bacteria in a millilitre. At a million it goes off. In the refrigerator they double every 8 hours, on a warm kitchen table every 40 minutes. Growth without a limit is a good model up to there.
 
 - (a) How long does the milk keep in the refrigerator? How long if it stands on the table for the first 3 hours?
 - (b) Somebody puts it on the table for 3 hours, but only on the second day. Is this better or worse than on the first day?
@@ -96,7 +96,7 @@ It is easier to count in doublings. From a thousand to a million is a factor of 
 
 (b) **It makes no difference.** An area does not ask when it was collected. (Most people feel that a warm start must be worse, because the bacteria "get a head start". But each doubling is a doubling, whenever it happens.)
 
-(c) An hour on the table is 1.5 doublings, and those are **12 hours** of refrigerator.
+(c) An hour on the table is 1.5 doublings, and those are **12 hours** of refrigerator. (The milk goes off only 11 hours earlier for it, because the hour on the table is an hour too.)
 
 (d) Look at what comes on top of the cold rate: at most 1.5 − 0.125 = 1.375 doublings an hour. It climbs for 2 hours, stays for 1 hour, and falls for 2 hours. The area of this trapezium is 1.375 · (5 + 1)/2 = 4.125 doublings. If the milk had become warm at once and cold at once, it would have been 1.375 · 3 = 4.125. **It changes nothing at all.** *What the milk gains by warming up slowly it loses by cooling down slowly.*
 
@@ -167,7 +167,7 @@ The roots are ±w with w = √(9.81/1) = 3.132 per second. At the start x = 0.1 
 
 (b) x = 1 wants cosh wt = 10, so wt = ln(10 + √99) = 2.993 and t = **0.96 s**. The speed is $$0.1\,w\sinh wt=0.1\cdot3.132\cdot\sqrt{99}$$ = **3.12 m/s**.
 
-(c) cosh wt = 1,000 gives wt = ln 2,000 = 7.601, and t = **2.43 s**. A hundred times less at the start costs only two and a half times the time. Each factor of ten costs ln 10/3.132 = 0.74 s. *With nothing over the edge* the time is **infinite**: x = 0 is a rest. In truth a breath of air is enough, and then the logarithm sees to it that one does not wait long. *Near an unstable rest the start hardly matters. This is a comfort and a warning.*
+(c) cosh wt = 1,000 gives wt = ln 2,000 = 7.601, and t = **2.43 s**. A hundred times less at the start costs only two and a half times the time. Each factor of ten costs ln 10/3.132 = 0.74 s. *With nothing over the edge* the time is **infinite**: x = 0 is a rest. In truth a breath of air is enough, and then the logarithm sees to it that one does not wait long. *Near an unstable rest the size of the start hardly matters for the time.* That is a comfort, because a rough guess of the start is enough. It is also a warning, because nothing stays there for long. (On which side of the rest one starts matters very much. That decides where one ends.)
 
 (d) Pull x, held back by (1 − x)/4. Together
 
@@ -181,7 +181,7 @@ The rest has moved to **0.2 m**. Below this nothing moves. (The equation says th
 
 </details>
 
-**5.** *Radon in the cellar.* Radon is a radioactive gas that seeps out of the ground. Into a cellar comes so much of it that the air would gain 20 units in every hour (becquerels per cubic metre). It decays with a half-life of 3.82 days. With the door shut, cracks change 0.05 of the air in an hour. In the European Union the reference level for homes may be 300 units at most.
+**5.** *Radon in the cellar.* Radon is a radioactive gas that seeps out of the ground. Into a cellar comes so much of it that the air would gain 20 units in every hour (becquerels per cubic metre). It decays with a half-life of 3.82 days. With the door shut, cracks change 0.05 of the air in an hour. In the European Union the reference level for homes may be 300 units at most, as a mean over the year.
 
 - (a) To which value does the cellar settle with the door shut? How long does that take? Which carries more away, the decay or the cracks?
 - (b) What would happen if one sealed all the cracks, but not the floor?
@@ -195,11 +195,11 @@ The rest has moved to **0.2 m**. Below this nothing moves. (The equation says th
 
 The decay takes ln 2/(3.82 · 24 h) = 0.00756 of it in an hour.
 
-(a) c′ = 20 − (0.05 + 0.00756)c. The rest is 20/0.05756 = **347 units**, and the clock is 1/0.05756 = **17 hours**. After two days it is nearly there. Of what goes away, 0.05/0.0576 = 87 per cent goes through the cracks. *The gas is radioactive, but what matters in a house is the draught.*
+(a) c′ = 20 − (0.05 + 0.00756)c. The rest is 20/0.05756 = **347 units**, and the clock is 1/0.05756 = **17 hours**. After two days it is nearly there, and that is above the reference level of 300. Of what goes away, 0.05/0.0576 = 87 per cent goes through the cracks. *The gas is radioactive, but what matters in a house is the draught.*
 
 (b) Only the decay is left. The rest would be 20/0.00756 = **2,650 units**, with a clock of 5.5 days. A cellar that has been sealed to save heat can become seven times worse, and one does not notice it on the first day.
 
-(c) While everything is open the rest is 20/5.0076 = 4 and the clock is 12 minutes. After an hour hardly anything is left of the night. Then it climbs back towards 347 with the clock of 17.4 hours. Put the two pieces together until the end of the day is its beginning: **about 257 just before the airing and 6 just after it**. Over the 23 hours the mean is 158, over the whole day about 154.
+(c) While everything is open the rest is 20/5.0076 = 4 and the clock is 12 minutes. After an hour hardly anything is left of the night. Then it climbs back towards 347 with the clock of 17.4 hours. Put the two pieces together until the end of the day is its beginning: **about 257 just before the airing and 6 just after it**. Over the 23 hours the mean is 158, over the whole day about 154. The mean is what the reference level asks for, so this cellar is all right, although not good.
 
 $$c=347-(347-6)\,e^{-t/17.4}$$
 
@@ -231,7 +231,7 @@ After 23 hours this is 347 − 341 · 0.267 = 256 ✓.
 
 (a) In step: 12 bumps a second, 0.6 m each. v = 7.2 m/s = **26 km/h**.
 
-(b) *5 km/h* = 1.39 m/s are 2.31 bumps a second, r = 0.193: gain **1.04**. The wheel follows the road. *80 km/h* = 22.2 m/s are 37.0 bumps a second, r = 3.09: gain 1/(9.53 − 1) = **0.12**. The wheel no longer comes along.
+(b) *5 km/h* = 1.39 m/s are 2.31 bumps a second, r = 0.193: gain **1.04**. The wheel follows the road. *80 km/h* = 22.2 m/s are 37.0 bumps a second, r = 3.09: gain 1/(9.53 − 1) = **0.12**. The bumps come too fast for the wheel to follow.
 
 (c) The gain is 1 where r² − 1 = 1, so r = √2: from 1.414 · 26 = **37 km/h** on. (With friction this place stays the same.)
 
@@ -271,7 +271,7 @@ $$\begin{pmatrix}5-2r-2g&-2r\\-g&4-2g-r\end{pmatrix}$$
 
 At (0, 0): 5 and 4, both positive, everything grows. At (5, 0): −5 and −1, **stable**. At (0, 4): −3 and −4, **stable**. At (3, 1) it is $$\begin{pmatrix}-3&-6\\-1&-1\end{pmatrix}$$ with T = −4 and D = 3 − 6 = −3: **a saddle**. So one of the two always disappears, and the start decides which.
 
-(c) At (2, 1): r′ = 2 · (5 − 2 − 2) = 2 and g′ = 1 · (4 − 1 − 2) = 1. **Both increase**, the reds even twice as fast. And yet the **greys win**. The watershed runs through (3, 1). At 200 red ones it lies at only about 72 grey ones, and 100 is above it. The reds climb for half a year to 240, turn round, and are gone after five years.
+(c) At (2, 1): r′ = 2 · (5 − 2 − 2) = 2 and g′ = 1 · (4 − 1 − 2) = 1. **Both increase**, the reds even twice as fast. And yet the **greys win**. The watershed is the path that runs into the saddle (3, 1). Near the saddle it has the direction of the eigenvector that belongs to the negative eigenvalue: λ = −2 − √7 = −4.65 gives (1, 0.27). So if you go from (3, 1) one to the left, it lies 0.27 lower, at about 73 grey ones (with small steps one finds 72). 100 is above it. The reds climb for half a year to 240, turn round, and are gone after five years.
 
 {% include figure.html name="jn-squirrels" caption="The map of the wood. The dashed line is the watershed. The start at 200 red and 100 grey lies above it, although both kinds increase at first." %}
 
@@ -395,7 +395,7 @@ This is a parabola in w. Its top is at $$w=\dfrac{e-1}{e^2-1}=\dfrac1{e+1}$$, so
 
 (c) 6.39w² − 3.44w + 0.05 = 0 gives w = 0.0150 (the other root lies before the pan was off), so t = **4.2 hours**, more than three hours after the cooking.
 
-(d) After two hours the kitchen is nearly clean, $$0.86\cdot e^{-4}$$ = 0.016. What is in the hall fades with the *hall's* clock of one hour. So now **the hall window**. Two hours ago it was **the kitchen window**. There was 0.86 in the kitchen, and most of that was still going to move into the hall. If a wide open window had cleared the kitchen at once, the hall would have 0.40 · $$e^{-2}$$ = 0.05 now instead of 0.16. *Early in the story one stops the source, late in the story one helps the slowest clock.*
+(d) After two hours the kitchen is nearly clean, $$0.86\cdot e^{-4}$$ = 0.016. What is in the hall fades with the *hall's* clock of one hour. So now **the hall window**. Two hours ago it was **the kitchen window**. There was 0.86 in the kitchen, and it was still going to feed the hall for a good while. If a wide open window had cleared the kitchen at once, the hall would have 0.40 · $$e^{-2}$$ = 0.05 now instead of 0.16. *Early in the story one stops the source, late in the story one helps the slowest clock.*
 
 {% include figure.html name="jn-onions" caption="The smell in the kitchen and in the hall. The hall rises until the two curves meet, and then it is the slower one to fade." %}
 
@@ -425,7 +425,7 @@ $$c\approx1-\frac4\pi\,e^{-t/\tau},\qquad \tau=\frac{L^2}{\pi^2D}$$
 
 (b) Four times as thick, sixteen times as long: **76 days**. After 20 days t/τ = 20/81.1 = 0.247. So early the first shape alone is not enough (it would give 0.005), and you take the second one: 1 − 1.273 · 0.781 + 0.424 · 0.109 = **0.05**. The middle has a twentieth of the salt. In a warm room it spoils from the inside, with bacteria that one neither sees nor smells from the outside.
 
-(c) **t ≈ 0.19 L²** days, with L in cm: 5 cm need 4.7 days, 10 cm need 19, 20 cm need 76. *Whoever has tested a rule at one thickness has not tested it.* A line and a parabola always meet somewhere, and there the wrong rule looks right.
+(c) **t ≈ 0.19 L²** days, with L in cm: 5 cm need 4.7 days, 10 cm need 19, 20 cm need 76. *Whoever has tested a rule at one thickness has not tested it.* A rising line and a parabola that both start at 0 always meet once more, and there the wrong rule looks right.
 
 (d) Now both ends are closed. The total amount stays, and everything runs towards its mean. After 20 days the mean over the ham is 0.36, while the middle has 0.05. So **the middle goes on getting saltier, up to 0.36**, and the edge loses salt. The slowest shape that fits a ham salted equally from both sides has the clock 400/(4 · 4.935) = 20 days. Butchers do exactly this: a short time in salt, and then a long rest in the cold, so that the salt moves inwards without the edge becoming inedible.
 
@@ -460,7 +460,7 @@ y'&=-y+0.8x+2
 
 (b) The matrix $$\begin{pmatrix}-1&0.5\\0.8&-1\end{pmatrix}$$ has T = −2 and D = 1 − 0.4 = 0.6. λ = −1 ± √0.4, that is −0.37 and −1.63. The slow clock is 1/0.368 = **2.7 months**. Alone, each would have had a clock of 1 month. *Whoever reacts to somebody who reacts takes longer to come to rest.* After about eight months 95 per cent of the way is done.
 
-(c) D = 1 − 1.5 = −0.5, a saddle. λ = −1 + √1.5 = 0.22. The spending **grows by itself and doubles every ln 2/0.2247 = 3.1 months**, until one of them has no money left. The equations also have a "rest": x = y + 3 and y = 1.5x + 2 give x = −10, y = −13. Nobody can spend −1,000 euros.
+(c) D = 1 − 1.5 = −0.5, a saddle. λ = −1 + √1.5 = 0.22. The spending **grows by itself, and in the long run it doubles every ln 2/0.2247 = 3.1 months**, until one of them has no money left. The equations also have a "rest": x = y + 3 and y = 1.5x + 2 give x = −10, y = −13. Nobody can spend −1,000 euros. (Strictly speaking it is the distance from this "rest" that doubles every 3.1 months. So at first the spending grows even faster: from the old 6.7 to twice as much takes only a month and a half.)
 
 (d) D > 0: **the product of the two reactions must be smaller than 1**. One of them may be hot-tempered if the other one is calm enough. *If the product is larger, the equations for the rest still have a solution, but nobody ever arrives there.* So first look at the eigenvalues and only then calculate the rest. A negative rest is a sign that one should have looked.
 
@@ -468,7 +468,7 @@ With the same two lines the weather researcher Lewis Fry Richardson described th
 
 **Check.** 0.5 · 7.33 + 3 = 6.67 ✓. 0.8 · 6.67 + 2 = 7.33 ✓.
 
-**Answer:** (a) 3 and 2; 6.7 and 7.3. (b) Clock 2.7 months. (c) It runs away and doubles every 3.1 months. (d) Product of the reactions below 1; nothing.
+**Answer:** (a) 3 and 2; 6.7 and 7.3. (b) Clock 2.7 months. (c) It runs away and in the long run doubles every 3.1 months. (d) Product of the reactions below 1; nothing.
 
 </details>
 
@@ -502,7 +502,7 @@ With the same two lines the weather researcher Lewis Fry Richardson described th
 
 </details>
 
-**14.** *The ferry cable.* A ferry hangs on a steel cable that is stretched across a river. The two posts are 240 m apart. One metre of cable weighs 0.6 kg. Somebody hits the cable beside a post with a piece of wood, holds a hand on it, and feels the knock come back again and again. The third time comes after 12.0 seconds.
+**14.** *The ferry cable.* A ferry is held against the current by a steel cable that is stretched across the river. At the moment it is unhooked, and the cable carries only itself. The two posts are 240 m apart. One metre of cable weighs 0.6 kg. Somebody hits the cable beside a post with a piece of wood, holds a hand on it, and feels the knock come back again and again. The third time comes after 12.0 seconds.
 
 - (a) How fast do waves run on this cable?
 - (b) Waves on a cable have c² = T/μ. How strong is the pull T?
@@ -629,7 +629,7 @@ It has the eigenvalues 4.33 and 6.72. The first one belongs to a motion in which
 
 **Recognise it.** "Whenever two of them meet": the law of meetings, but within one kind. A grain disappears in proportion to N · N. And before you believe a law, draw what should be a straight line according to it.
 
-(a) With a fixed half-life it would be 200 after 20 minutes and 100 after 30. Counted were 267 and 200. **Two points fit every law.** Only the third one can contradict.
+(a) With a fixed half-life it would be 200 after 20 minutes and 100 after 30. Counted were 267 and 200. **Two points fit nearly every law**, because most laws have two numbers that one can still choose, here the start and the rate. Only the third point can contradict.
 
 (b) N′ = −kN². Separate: 1/N rises evenly. The counts give 1/800, 1/400, 3/800, 1/200, that is 1, 2, 3 and 4 times 1/800, **a perfect line**. So
 
@@ -706,7 +706,7 @@ $$x'=-0.1\,y,\qquad y'=-0.1\,x$$
 
 (e) If one always fights one, each loses the same number a second, whoever stands behind. Then **x − y stays the same**: ten against eight leaves 2, and dividing brings nothing. This is why a small group looks for a gate and a large one for an open field.
 
-In 1916, in the first world war, the engineer Frederick Lanchester published this calculation. For real battles it is far too simple. For games it is used until today.
+In 1916, in the first world war, the engineer Frederick Lanchester published this calculation. For real battles it is far too simple. In games it is still used today.
 
 **What the model leaves out.** With eighteen archers chance plays a large part, and "6 left" is only the mean course. And nobody runs away.
 
@@ -721,7 +721,7 @@ In 1916, in the first world war, the engineer Frederick Lanchester published thi
 $$v'=g-\frac{g\,v^2}{V^2},\qquad V^2=2g\cdot1{,}000\,d$$
 
 - (a) How fast do stones of 1 cm and 5 cm fall in the end?
-- (b) How far must a stone fall until this is so? Do not solve for t. Take v² as the unknown and the height it has fallen as the clock.
+- (b) How far must a stone fall until this is practically so, say until v² has reached 95 per cent of its end value? Do not solve for t. Take v² as the unknown and the height it has fallen as the clock.
 - (c) A stone of 5 cm falls out of a window 10 m up. How fast does it arrive? How fast would it be without air?
 - (d) How many times as much energy does a stone of 5 cm bring to a roof as one of 1 cm? One of 5 cm weighs 59 g.
 
@@ -826,7 +826,7 @@ $$\frac{du}{dh}=2g-\frac{2g}{V^2}\,u=2g-\frac{u}{1{,}000\,d}$$
 
 (b) The attempt failed, not the equation. $$e^{-t}$$ is already an own motion, because r = −1 is a root, and even a double one. So the push is **in step twice**, and the guess needs t²: $$y=At^2e^{-t}$$. Put in, only 2A = 1 is left: $$y=\tfrac12t^2e^{-t}$$. *How to notice:* 0 = 1 after a guess always means "wrong guess". Every linear equation of this kind has a solution.
 
-(c) **Adding is allowed only for linear equations**, and y² is not linear. The word "homogeneous" is not enough. At t = 0 the sum is 1.5 and its slope −1 − 0.25 = −1.25, but −1.5² = −2.25. *How to notice:* put in twice a solution. In a linear law it must work too.
+(c) **Adding is allowed only for linear equations**, and y² is not linear. The word "homogeneous" is not enough. At t = 0 the sum is 1.5 and its slope −1 − 0.25 = −1.25, but −1.5² = −2.25. *How to notice:* put in twice a solution. In a linear law without a push it must work too.
 
 (d) **The steps explode, not the solution.** This is $$1-e^{-50t}$$, and after a tenth of a second it is practically at 1. In each step the gap to 1 is multiplied by 1 − 50 · 0.1 = −4. For the gap to become smaller h must be below 2/50 = 0.04, and for it to do so without changing sides, below 0.02. Or one asks at the *end* of the step: the gap is then divided by 1 + 5 = 6. *How to notice:* halve the step. A true explosion stays, a false one changes completely.
 
@@ -851,7 +851,7 @@ $$x''+0.2x'-x+x^3=0$$
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-**Recognise it.** x³ makes it nonlinear, so there is no formula. Everything that is asked can be had without one: rests, glass, height, and at the end a few steps. This is the whole second half of the stage in one problem.
+**Recognise it.** x³ makes it nonlinear. That alone does not forbid a formula (Problems 8, 13 and 17 had one), but here none of the methods in the list fits. Everything that is asked can be had without one: rests, glass, height, and at the end a few steps. This is the whole second half of the stage in one problem.
 
 (a) x′ = 0 and x³ = x: **−1, 0 and 1**. Near ±1 the law for the small distance u is u″ + 0.2u′ + 2u = 0, because −1 + 3x² = 2. Its roots are −0.1 ± 1.41i: **spirals inwards**, a round lasts 4.5, and each swing has 0.64 of the one before. Near 0 it is u″ + 0.2u′ − u = 0 with the roots 0.90 and −1.10: **a saddle**. The straight ruler is a rest, but nobody has ever seen it.
 
@@ -865,11 +865,11 @@ $$\begin{aligned}0.2\int_{-1}^0\lvert x\rvert\sqrt{1-\tfrac{x^2}{2}}\,dx&=0.2\cd
 
 So v²/2 = 0.25 + 0.086 and v = **0.82**. The true value is a little higher, because the ruler really has more speed at the start than on the border without friction, and loses more. *With one integral one is within 2 per cent of a value for which there is no formula.*
 
-(e) With 1.6 it clicks over, still has enough to come back over the hill, and stays in the old valley. From about 1.36 to 1.98 it comes back, from there to about 2.7 it goes over again, and so on in stripes. **A stronger flick is not a surer flick.** Whoever builds a switch gives it more friction, or a stop behind the second rest, or lets the finger push slowly instead of flicking.
+(e) With 1.6 it clicks over, still has enough to come back over the hill, and stays in the old valley. From about 1.36 to 1.99 it comes back, from there to about 2.7 it goes over again, and so on in stripes. **A stronger flick is not a surer flick.** Whoever builds a switch gives it more friction, or a stop behind the second rest, or lets the finger push slowly instead of flicking.
 
 {% include figure.html name="jn-ruler" caption="Three flicks from the rest at −1: too weak, right, and too strong. Across: the place. Upwards: the speed. The strong one goes round both rests and ends where it began." %}
 
-And one may say something about prediction: near the border between two stripes the smallest difference in the flick decides on which side the ruler ends. The law has no chance in it at all, and still one cannot say. *How much more of this there is in only three lines is shown by the paper lab of this stage.*
+And one may say something about prediction: near the border between two stripes the smallest difference in the flick decides on which side the ruler ends. There is nothing random in the law, and still one cannot say. *How much more of this there is in only three lines is shown by the paper lab of this stage.*
 
 **Check.** At the rest −1 the height is ½ · 0 − ½ + ¼ = −¼ ✓. 0.82²/2 = 0.336 = 0.25 + 0.086 ✓.
 
@@ -885,9 +885,9 @@ Then look at what went wrong for you, and sort it.
 
 - **You began to solve before you knew what was asked.** "In all", "in the end", "who wins" and "how far" are not "when". (Problems 2, 7, 13, 15, 19 and 20.)
 - **Your formula outlived its law.** The jar fills itself again, the chain creeps back onto the table, y(3) is negative. After every solution ask until when it holds. (Problems 4, 8, 13 and 23.)
-- **You trusted a law that had been tested in one place.** Two points fit every curve, and a line meets every parabola. Ask for a third point, as far away as you can get it. (Problems 11, 17 and 21.)
+- **You trusted a law that had been tested in one place.** Two points fit nearly every kind of law, and a rising line from 0 crosses a parabola from 0 once. Ask for a third point, as far away as you can get it. (Problems 11, 17 and 21.)
 - **You took today for the end.** The reds increase and are lost, and the smell in the hall rises after the pan is off. Ask on which side of the watershed you are, and which clock is the slowest. (Problems 5, 7, 10 and 12.)
-- **You asked for the size and needed something else.** The wheel hardly moves, and that is the danger. (Problems 6, 14 and 15.)
+- **You asked for the size and needed something else.** The wheel hardly moves, and that is the danger. The smoke alarm asks for the peak, the lungs ask for the total. (Problems 6 and 15.)
 - **You believed the steps.** Halve them and look again. (Problems 9 and 23.)
 
 One thing runs through all of it. *An equation says what happens next. What you want to know is nearly always something else, and there is often a short way to it that does not lead through the solution.* In the lab you meet three papers that went such ways: one about an epidemic that ends although there are still people it could infect, one about three short equations that nobody can predict, and one about a computer that learns by letting an equation run.

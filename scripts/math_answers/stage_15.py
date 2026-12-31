@@ -1281,7 +1281,7 @@ def _(a):
     early = 20 / clock(20)
     a(11, _all([(clock(5), "5.07"), (ln(8 / pi), "0.935"), (clock(5) * ln(8 / pi), "4.7"), (clock(20) * ln(8 / pi), "76"), (early, "0.247"), (inside(early), "0.05"), (1 - 4 / pi * exp(-early), "0.005"), (whole(early), "0.36"), (clock(1) * ln(8 / pi), "0.19"), (clock(10) * ln(8 / pi), "19"), (clock(20) / 4, "20")]), says="(a) 4.7 days. (b) 76 days; about 0.05. (c) About 0.19 L² days. (d) It rises to 0.36.")
     # 12 the two parlours
-    a(12, _all([(4.4 / 0.6, "7.3"), (0.5 * 4.4 / 0.6 + 3, "6.7"), (1 / (1 - root(0.4)), "2.7"), (root(1.5) - 1, "0.22"), (ln(2) / (root(1.5) - 1), "3.1"), (9 / 14, "0.64")]) and -(-10) - 13 + 3 == 0 and 13 - 1.5 * 10 + 2 == 0, says="(a) 3 and 2; 6.7 and 7.3. (b) Clock 2.7 months. (c) It runs away and doubles every 3.1 months. (d) Product of the reactions below 1; nothing.")
+    a(12, _all([(4.4 / 0.6, "7.3"), (0.5 * 4.4 / 0.6 + 3, "6.7"), (1 / (1 - root(0.4)), "2.7"), (root(1.5) - 1, "0.22"), (ln(2) / (root(1.5) - 1), "3.1"), (9 / 14, "0.64")]) and -(-10) - 13 + 3 == 0 and 13 - 1.5 * 10 + 2 == 0, says="(a) 3 and 2; 6.7 and 7.3. (b) Clock 2.7 months. (c) It runs away and in the long run doubles every 3.1 months. (d) Product of the reactions below 1; nothing.")
 
     # 13 the boat
     glide = _follow(lambda t, u: [u[1], -u[1] ** 2 / 12], 0, [0, 4], 21)
@@ -1448,7 +1448,7 @@ def _(a):
     apart = _doubled([0.0, 1.001, 0.0], 3000)
     a("two starts", max(abs(path[n][0] - apart[n][0]) for n in range(1500, 2201)) < 0.6 and max(abs(path[n][0] - apart[n][0]) for n in range(2500, 2600)) > 5, says="For more than 2,200 steps one covers the other")
     # 15 the map of the tops
-    a(15, _all([((395 - 376) / 11, "1.7"), ((413 - 426) / 3, "-4.3"), ((342 - 370) / 22, "-1.3"), (395 + 7 / 9 * 26, "415")]) and [m - 398 for m in (397, 399, 394, 405, 384, 443)] == [-1, 1, -4, 7, -14, 45], says="(a) About 415, then about 368. (b) 1.7, −4.3, −1.3. Every error grows. (c) It ends in the origin. (d) It is unstable, with the slope −2.5.")
+    a(15, _all([((395 - 376) / 11, "1.7"), ((413 - 426) / 3, "-4.3"), ((342 - 370) / 22, "-1.3"), ((413 - 385) / (391 - 404), "-2.2"), (395 + 7 / 9 * 26, "415")]) and [m - 398 for m in (397, 399, 394, 405, 384, 443)] == [-1, 1, -4, 7, -14, 45], says="(a) About 415, then about 368. (b) 1.7, −4.3, −1.3. Every error grows. (c) It ends in the origin. (d) It is unstable, with the slope −2.2.")
     # 16 the roof, in fractions
     from fractions import Fraction as Q
 

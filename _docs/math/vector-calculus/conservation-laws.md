@@ -69,7 +69,7 @@ In lesson 16.4 you found this for plankton and a net. Look at the three parts of
 | in the jam | 140 | 0 | 0 |
 | ahead of it | 20 | 90 | 1,800 |
 
-The last line needs a word. At the head of a jam the cars start one after the other. Seen from a bridge a little further on, they pass by about every two seconds, and that makes 1,800 an hour. Behind real jams one counts about as many.
+The last line needs a word. At the head of a jam the cars start one after the other. Seen from a bridge a little further on, they pass by about every two seconds, and that makes 1,800 an hour. Where cars leave a real jam, one counts about as many.
 
 ### Step 3: A border that walks
 
@@ -173,7 +173,7 @@ $$u_t = D\,u_{xx}$$
 
 **Rule 3: both.** A plume in a river is carried and spreads at the same time. The flows add up, so $$u_t = -v\,u_x + D\,u_{xx}$$.
 
-**At rest.** If nothing changes any more, $$u_t = 0$$. That does *not* mean that nothing flows. It means that in each place as much comes in as goes out. In one dimension the flow is then the same everywhere. In space div **q** = s, and with rule 2 this is $$-D\,\nabla^2 u = s$$. It is called **Poisson's equation**. Without anything being made it is Laplace's equation: each place is the mean of its neighbours.
+**At rest.** If nothing changes any more, $$u_t = 0$$. That does *not* mean that nothing flows. It means that the books are balanced at each place. Where nothing is made or eaten, as much comes in as goes out, and in one dimension the flow is then the same everywhere. Where something is made, the flow has to take it away: $$q_x = s$$. In space this is div **q** = s, and with rule 2 $$-D\,\nabla^2 u = s$$. It is called **Poisson's equation**. Without anything being made it is Laplace's equation: each place is the mean of its neighbours.
 
 *Which quantity is the stock?* For cars and ink there is no doubt. For heat there is a trap. What is kept is not the temperature but the *heat*. A cubic metre of brick holds C joules for each degree, so the stock is CT, and Fourier's sentence is q = −K $$T_x$$ with the temperature. Together:
 
@@ -189,7 +189,7 @@ Where does the wave equation belong? Take a long canal with the depth H of still
 
 $$h_t = -H\,w_x$$
 
-*Second ledger: the push.* Where the surface slopes, the higher side presses more. A slope of $$h_x$$ makes the water faster by g $$h_x$$ each second, downhill:
+*Second ledger: the push.* Where the surface slopes, the higher side presses more. Take a slice of the water with the length dx. On its one side the surface stands higher by $$h_x\,dx$$, so at every depth the pressure is larger there by ρg $$h_x\,dx$$ (Example 1 of lesson 16.5). Behind each square metre of the slice stands the mass ρ dx. Divide the push by the mass: the water gets faster by g $$h_x$$ each second, downhill:
 
 $$w_t = -g\,h_x$$
 
@@ -304,7 +304,7 @@ in millimetres.
 
 **Close.** The half thickness is at most 0.55 mm, so the whole body is at most **1.1 millimetres** thick. Real flatworms stay well below, at about half a millimetre. They must: water in a pond often holds less oxygen than the air would give it, and an animal that moves needs more.
 
-*Check with other laws.* In the formula a grows with the *root* of D and of 0.21. Give the animal pure oxygen, nearly five times as much, and it could be only a little more than twice as thick. That is the square of lesson 15.10 again: diffusion is quick over a hair's breadth and hopeless over a hand's breadth. So every larger animal needs something that *carries*, rule 1 instead of rule 2, and lets diffusion do only the last tenth of a millimetre. This is what a heart is for. Engineers who grow tissue in a dish meet the same millimetre. A lump of cells that gets thicker dies in the middle, and so they have to build vessels into it.
+*Check with other laws.* In the formula a grows with the *root* of D and of 0.21. Give the animal pure oxygen, nearly five times as much, and it could be only a little more than twice as thick. That is the square of lesson 15.10 again: diffusion is quick over a hair's breadth and hopeless over a hand's breadth. So every larger animal needs something that *carries*, rule 1 instead of rule 2, and lets diffusion do only the last tenth of a millimetre. This is what a heart is for. Engineers who grow tissue in a dish meet the same limit, and they meet it sooner, because our warm cells eat much more than those of a flatworm. A lump that gets thicker than some tenths of a millimetre dies in the middle, and so they have to build vessels into it.
 
 ### Example 2: Your move. The wall that gets wet inside
 
@@ -394,7 +394,7 @@ At a quarter to eleven the lower town is under water.
 
 $$\frac{1105 - 760}{500 - 400} = 3.45 \text{ m/s}$$
 
-So the top needs about 60,000/3.45 = 17,400 seconds. That is 4.8 hours, and it arrives at about 10:50.
+So the top needs about 60,000/3.45 = 17,400 seconds. That is 4.8 hours, and it arrives at about 10:50. (Rather a little earlier. From step to step of the table the slope grows, 2.3, 2.9, 3.45, so at the very top it is about 3.7, and that makes half past ten. For a warning take the earlier time.)
 
 {% include figure.html name="bb-flood" caption="Flow against area. The slope of the line from the origin is the speed of the water. The slope of the curve is the speed of the flood. Where the river leaves its bed, on the right, the curve suddenly gets flat." %}
 
@@ -453,7 +453,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (a) Start with 0 and add "in less out": 11 o'clock 220, 12 o'clock 400, then 330, 280, 420, 440, 210, and at 18 o'clock 8.
 
-(b) At 16 o'clock, with 440. Most people came between 14 and 15. The number inside grows as long as more come in than go out, no matter how many come. So look for the hour in which "in" falls below "out".
+(b) At 16 o'clock, with 440. Most people came between 14 and 15. The number inside grows as long as more come in than go out, no matter how many come. So look for the hours in which "in" falls below "out". On this day there are two, after 12 and after 16 o'clock. Compare the two tops: 400 and 440.
 
 (c) The list says that 8 people are still inside. More likely the counter at the exit has missed 8 out of 1,560. When a family goes out side by side, it counts one too few. The mistake grows with everyone who leaves, so in the evening the list is worst.
 
@@ -502,7 +502,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 - (c) In a wall of two layers the temperature has the same slope on both sides of the border.
 - (d) Nothing is made, and at some place div **q** = 0 at this moment. Then the stock at this place does not change at this moment.
 - (e) A stream has div **v** = 0. Then the amount of dye at a fixed place never changes.
-- (f) With rule 2 and no source, the highest place of the stock can only sink or stay.
+- (f) With rule 2, closed ends and no source, the highest value of the stock can only sink or stay.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -517,7 +517,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (e) *False.* If the stream carries dark water to a place that was clear, the dye there grows. What stays the same is the amount that one sees *riding along*.
 
-(f) *True.* At a highest place $$u_{xx} \le 0$$, so $$u_t = D\,u_{xx} \le 0$$. This is the watchman of lesson 15.10. (At the two ends, something may of course be put in.)
+(f) *True.* At a highest place $$u_{xx} \le 0$$, so $$u_t = D\,u_{xx} \le 0$$. This is the watchman of lesson 15.10. (It needs the closed ends. Heat a rod at one end, and the highest value rises there.)
 
 **Check.** (d) and (e) sound alike. In (d) it is the flow **q** = u**v** that has no divergence, and in (e) only the wind **v**. The difference is **v** · ∇u.
 
@@ -766,9 +766,9 @@ Perrin himself found $$7.05 \cdot 10^{23}$$ in this way. Today one knows that it
 **11.** *The birth of a wall.* Let s be how full the road is, from 0 (empty) to 1 (bumper to bumper). Suppose that the drivers obey v = 100(1 − s) kilometres an hour. So the flow is q = 100 s(1 − s), as a share.
 
 - (a) How fast does news travel where the road is filled by 20 per cent? By 50? By 80?
-- (b) At noon the filling rises evenly from 0.2 at kilometre 0 to 0.8 at kilometre 3. When and where does the wall appear? How fast does it move then?
+- (b) At noon the filling rises evenly from 0.2 at kilometre 0 to 0.8 at kilometre 3. (Before this stretch it is 0.2 everywhere, and after it 0.8.) When and where does the wall appear? How fast does it move then?
 - (c) Now the other way: 0.8 at kilometre 0, falling evenly to 0.2 at kilometre 3. What happens?
-- (d) A traffic light turns green. Behind it (x < 0) the road is full, s = 1, and in front it is empty. Show that $$s = \tfrac12\big(1 - \tfrac{x}{100\,t}\big)$$ solves the law between the last standing car and the first moving one. What is s at the light?
+- (d) A traffic light turns green. Behind it (x < 0) the road is full, s = 1, and in front it is empty. Show that $$s = \tfrac12\big(1 - \tfrac{x}{100\,t}\big)$$ solves the law on the whole stretch from the car that is just starting to the car at the very front. What is s at the light?
 - (e) With 140 cars per kilometre at s = 1, how many cars an hour pass the light by this rule? How fast does the start run backwards through the row? Compare with what you know from the lesson. What do you conclude?
 
 <details class="check" markdown="1">
@@ -827,9 +827,9 @@ The sum is 0 ✓. The filling is 1 at x = −100t and 0 at x = 100t. At the ligh
 
 - (a) Think of the age as a road. How fast does everybody drive on it? Write the law.
 - (b) Each month B new machines go out, always the same number. Wait until nothing changes any more. Find u, the number of machines, and their mean age. Compare with how long a machine lasts on average.
-- (c) Now the firm grows: at the time t it puts out $$B e^{gt}$$ machines a month. Find u and the mean age.
+- (c) Now take a firm that has been growing for a long time: at the time t it puts out $$B e^{gt}$$ machines a month. Find u and the mean age.
 - (d) The firm looks up its running machines. Their mean age is 8 months, and deliveries grow by 5 per cent a month. "Our machines last 8 months", says the report. How long do they really last?
-- (e) A competitor sells the same machines, but its deliveries shrink by 3 per cent a month. What is the mean age there? What will its report say? How should both have measured?
+- (e) A competitor sells the same machines, but its deliveries have been shrinking for a long time, by 3 per cent a month. What is the mean age there? What will its report say? How should both have measured?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -850,7 +850,7 @@ The mean age is 1/(g + µ).
 
 (d) 1/(g + µ) = 8, so g + µ = 0.125 and µ = 0.125 − 0.05 = 0.075. The machines last 1/0.075 = 13.3 months. *In a growing firm most machines are young, because most have only just been put out.* The report makes the machines far worse than they are.
 
-(e) g = −0.03, so the mean age is 1/(0.075 − 0.03) = 22 months. This report will say that the machines last 22 months. The same machine, 8 months in one house and 22 in the other. Both should have counted the breakdowns: in each month 7.5 out of 100 running machines, in both firms. (The same trap waits in the age of the inhabitants of a country, of trees in a forest and of the programs on a server.)
+(e) g = −0.03, so the mean age is 1/(0.075 − 0.03) = 22 months. This report will say that the machines last 22 months. The same machine, 8 months in one house and 22 in the other. Both should have counted the breakdowns: in each month 7.5 out of 100 running machines, in both firms. (The age of the machines that *break* does not help. Each age loses the same share, so the broken ones have the same ages as the running ones, and the mean is 8 and 22 months again.) (The same trap waits in the age of the inhabitants of a country, of trees in a forest and of the programs on a server.)
 
 **Check.** Put (c) into the law: $$u_t = gu$$ and $$u_a = -(g+\mu)u$$, and the sum is −µu ✓. For (e) g + µ must be positive, or else the old machines would be more numerous than the young ones, without end.
 
@@ -868,7 +868,7 @@ Yaron Lipman, Ricky T. Q. Chen, Heli Ben-Hamu, Maximilian Nickel and Matt Le, "F
 
 $$\frac{d}{dt}\,p_t(x) + \operatorname{div}\big(p_t(x)\,v_t(x)\big) = 0$$
 
-That is our law without a source. (With $$u_t$$ and $$p_t$$ the paper does not mean derivatives. The small t is the time.) Now split the cloud into streams, one for each picture $$x_1$$. All noise points of one stream are on their way to the same picture. For a single stream the wind is easy to write down. But at each place many streams meet. Which wind should the machine have there? The paper's equation (8) says: take the mean of all winds, and give to each stream as much weight as it has *stock at this place*.
+That is our law without a source. (With $$u_t$$ and $$p_t$$ the paper does not mean derivatives. The small t is the time. And $$v_t$$ is any wind that is put to the test.) Now split the cloud into streams, one for each picture $$x_1$$. All noise points of one stream are on their way to the same picture. For a single stream the wind is easy to write down. But at each place many streams meet. Which wind should the machine have there? The paper's equation (8) says: take the mean of all winds, and give to each stream as much weight as it has *stock at this place*.
 
 > The marginal vector field (equation 8) generates the marginal probability path (equation 6).
 
@@ -921,7 +921,7 @@ Stocks add up, and flows add up. Speeds do not. The speed of both together is fl
 
 *Second*, part (d). The paper says: "Upon reaching zero loss, the learned CNF model will generate $$p_t(x)$$." That is about the punishment with the *mean* wind, equation (5). The one that is really used, equation (9), never gets to 0. In our small world even the perfect network keeps 12 at x = ½. So if the curve of the punishment stops falling far above zero, this does not show that the network has failed. *One cannot read off how good it is, as long as one does not know the floor.*
 
-*Third*, a sentence of the introduction: "Even on diffusion paths, we find that using FM provides more robust and stable training, and achieves superior performance compared to score matching." Look for it in Table 1. For two sets of pictures it is true, with the distances 8.06 against 19.94 and 16.88 against 19.74. For the third set (ImageNet 32×32) it is the other way round: 6.37 against 5.68. The main method of the paper, with the straight ways, is better there too. But the sentence is about the other one.
+*Third*, a sentence of the introduction: "Even on diffusion paths, we find that using FM provides more robust and stable training, and achieves superior performance compared to score matching." Look for it in Table 1. For two sets of pictures it is true, with the distances 8.06 against 19.94 and 16.88 against 19.74. For the third set (ImageNet 32×32) it is the other way round: 6.37 against 5.68. (To be fair: the table has two more columns. In the first one, which tells how likely the machine finds real pictures, the method of the paper is a little better here too, 3.54 against 3.56. In the number of questions it is a little worse, 193 against 178.) The main method of the paper, with the straight ways, is better there too. But the sentence is about the other one.
 
 **Four things for a reader.**
 

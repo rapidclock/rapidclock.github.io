@@ -169,7 +169,7 @@ Does Step 1 still work? Cut the surface into small patches. Walk round each of t
 
 {% include figure.html name="fw-bag" caption="A bent surface over a rim, cut into patches. Each inner side is again walked twice. The flat disc with the same rim, and every other surface with this rim, must give the same total." %}
 
-And how much does one small walk bring? The patch lies in space at some slant. Lesson 16.3 told how to find the turning about any axis: the curl is an arrow, and a wheel with the axis **n** feels the part of it along **n**. So a small walk brings curl **F** · **n** times the area, which is curl **F** · d**A**. The sum of all of them is a *flux*, and this is **Stokes' theorem**:
+And how much does one small walk bring? The patch lies in space at some slant, and lesson 16.3 told it only for patches at a right angle to one of the three axes: there the walk brings one of the three numbers of the curl, times the area. The trick of Step 1 does the rest. Cut a tiny corner off a box. The cut is a slanted triangle, and behind it lie three more triangles, one at a right angle to each axis. Walk round these three. The edges between them are walked twice and cancel, and what remains is the walk round the slanted one. So the slanted walk brings the sum of the three: each number of the curl times the area of its triangle. These three areas are the shadows of the slanted patch, and by lesson 16.4 they are the three parts of its area arrow. So a small walk brings curl **F** · d**A**. (In other words: a wheel with the axis **n** feels the part of the curl along **n**.) The sum of all of them is a *flux*, and this is **Stokes' theorem**:
 
 $$\oint_{\text{rim}}\mathbf F\cdot d\mathbf r = \iint_{\text{surface}} (\nabla\times\mathbf F)\cdot d\mathbf A$$
 
@@ -179,7 +179,7 @@ Take **F** = (z, x, y). Its curl is (1, 1, 1). Let the rim be the circle with th
 
 Two things follow at once.
 
-- **Same rim, same total.** The flux of a *curl* through a surface depends only on the rim. So you may exchange an ugly surface for a simple one. (For other fields this holds only if the divergence is 0 in between, lesson 16.4. For a curl it is always so.)
+- **Same rim, same total.** The flux of a *curl* through a surface depends only on the rim. So you may exchange an ugly surface for a simple one. (For other fields you may do it if the divergence is 0 in between, lesson 16.4. For a curl it is always so, if the field is smooth on both surfaces. Look for bad points here too. In space the whirl fails on a whole line, the z axis, and *every* surface over a circle round this line is pierced by it. So the curl is 0 beside the line, and the circle still brings 2π.)
 - **No rim, nothing.** A closed skin has no rim. So the flux of a curl out of any closed skin is 0. By Step 5 the divergence of a curl is then 0 everywhere, and that is one of the two zeros of lesson 16.3.
 
 ### Step 7: One sentence
@@ -245,7 +245,7 @@ $$\begin{aligned} &\int_a^b\!\!\int_c^d -P_y\,dy\,dx \\[4pt] &\quad = \int_a^b \
 
 That is the lower side to the right and the upper side to the left. Together they are the four sides of the rectangle, against the clock. For a rectangle Green's theorem is *exact*, however large it is.
 
-**Any region.** Put rectangles together. By Step 1 the theorem holds for the whole heap, also exactly. A lake is not a heap of rectangles. But with small ones you can fill it up to thin slivers along the shore. The walk round a sliver brings at most the largest bracket times the area of the sliver, or thereabouts, and the slivers together get as small as you like. So nothing is lost in the end.
+**Any region.** Put rectangles together. By Step 1 the theorem holds for the whole heap, also exactly. A lake is not a heap of rectangles. But with small ones you can fill it up to thin slivers along the shore. What does the walk round one sliver bring? Here we may not use the theorem, because it is what we want to prove. But a constant field brings nothing on a closed walk. So take the value of the field at one corner of the sliver away from the field. What is left is small. If the squares have the side h, it is at most a fixed number times h, because the slopes are limited. The way round the sliver is only a few h long. So one sliver brings at most a fixed number times h². The shore crosses about (its length)/h squares, so all slivers together bring at most a fixed number times h. Halve the squares, and this bound is halved. The area of the slivers shrinks in the same way. So nothing is lost in the end.
 
 {% include figure.html name="fw-stair" caption="Squares fill the region up to small slivers along the rim. The rim of the squares is a staircase. It is longer than the shore, however small the squares are, but the walks along both bring nearly the same." %}
 
@@ -257,7 +257,7 @@ Look at the staircase in the picture. Its *length* does not come close to the le
 
 $$\begin{aligned} &(\mathbf F\cdot\mathbf r_v)_u - (\mathbf F\cdot\mathbf r_u)_v \\[4pt] &\quad = \mathbf F_u\cdot\mathbf r_v - \mathbf F_v\cdot\mathbf r_u \end{aligned}$$
 
-because the two terms with the mixed derivative $$\mathbf r_{uv}$$ cancel. Along the step $$\mathbf r_u$$ the field changes by $$J\mathbf r_u$$, with the table of slopes J. By lesson 16.3 this table has an even part S and a turning part W, and W works like ½ **c** × , where **c** is the curl. S is symmetric, so it brings the same in both terms and drops out. What is left is
+because the two terms with the mixed derivative $$\mathbf r_{uv}$$ cancel. Along the step $$\mathbf r_u$$ the field changes by $$J\mathbf r_u$$, with the table of slopes J. As in Problem 13 of lesson 16.1, split this table into a symmetric part S, half the sum of J and its transpose, and a turning part W, half the difference. The numbers in W are the halves of the parts of the curl **c**. For an arrow **a** the first part of W**a** is ½($$P_y - Q_x$$) times the second part of **a** plus ½($$P_z - R_x$$) times the third, and this is just the first part of ½ **c** × **a**. The two other rows go in the same way. So W works like ½ **c** × . S is symmetric, so it brings the same in both terms and drops out. What is left is
 
 $$\begin{aligned} &\tfrac12(\mathbf c\times\mathbf r_u)\cdot\mathbf r_v - \tfrac12(\mathbf c\times\mathbf r_v)\cdot\mathbf r_u \\[4pt] &\quad = \mathbf c\cdot(\mathbf r_u\times\mathbf r_v) \end{aligned}$$
 
@@ -289,7 +289,7 @@ A diver has found a statue of marble, 40 metres down. It weighs 1,350 kilograms,
 
 $$p = p_0 - \rho g z$$
 
-with the pressure p₀ of the air, ρ = 1,025 and g = 9.81. The water pushes on a piece with the area arrow d**A** with the force −p d**A**: *inwards*, so against the area arrow.
+with the pressure p₀ of the air, ρ = 1,025 and g = 9.81. The water pushes on a piece with the area arrow d**A** with the force −p d**A**: *inwards*, so against the area arrow. (Inside the statue there is marble and no water. That does no harm. The water counts only on the skin, and for the inside the theorem needs any smooth field that is right on the skin. The formula for p is one. It is the pressure that was there before the statue came.)
 
 *The upward part.* It is −p times the z part of d**A**, and this is the flux of the field (0, 0, −p). Its divergence is −∂p/∂z = ρg, the same everywhere. So
 
@@ -363,7 +363,7 @@ The window is on the right, so the centre has moved to the left, from 70/24 = 2.
 <details class="check" markdown="1">
 <summary>Part (d): the hook</summary>
 
-A body hangs so that its centre of mass is straight below the hook. So the hook belongs to x = 2.779. The right half of the roof falls from 5 to 3 on 4 metres, so at x = 2.779 the edge has the height 5 − 0.779/2 = 4.61.
+A body hangs so that its centre of mass is straight below the hook. So the hook belongs to x = 2.779. The right side of the roof falls from 5 to 3 on 4 metres, so at x = 2.779 the edge has the height 5 − 0.779/2 = 4.61.
 
 At the highest corner, (2, 5), the hook is 0.779 metres too far to the left, and 5 − 2.072 = 2.928 metres above the centre. The wall turns until the centre hangs below the hook. The angle has the tangent 0.779/2.928 = 0.266. That is **14.9 degrees**. The lower edge of the wall, 6 metres long, then has one end 1.5 metres higher than the other.
 
@@ -398,7 +398,7 @@ If that were so, the cap would never stay closed, and every toilet would run day
 
 **The right way.** Add up what is there. On the sides the water pushes sideways, and that cancels. On the top it stands 24 − 3 = 21 centimetres high, so it presses down with the weight of 21 · 50 = 1,050 grams of water. Together with the cap itself the chain must pull with 1,050 + 60 = **1,110 grams**.
 
-The wrong answer can also be repaired. On the closed skin the lift is 150. The base would give 24 · 50 = 1,200 of it. Take this away, because it is missing: 150 − 1,200 = −1,050 ✓. (The air presses on the water from above and on the cap from below, through the drain. That cancels.)
+The wrong answer can also be repaired. On the closed skin the lift is 150. It is the push from below minus the push from above, and the push from below would be 24 · 50 = 1,200. That one is missing here, so take it away: 150 − 1,200 = −1,050 ✓. (The air presses on the water from above and on the cap from below, through the drain. That cancels.)
 
 Now pull the chain. As soon as the cap has moved a little, water runs under it. The skin is closed and wet all round, and *now* Example 1 holds: the cap goes up with 90 grams, it floats, and it stays open without anybody holding the chain. The tank empties. When the water has sunk to the cap, it falls back onto the outlet, and the new water presses it tight.
 
@@ -514,7 +514,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 - (c) The flux of (x³, y³, z³) out of the ball with the radius 1.
 - (d) The flux of (yz, xz, xy) out of a potato.
 - (e) The flux of (y², z², 3z) upwards through the dome x² + y² + z² = 4, z ≥ 0.
-- (f) The flux of the curl of (−y, x, z²) through a crumpled bag, whose rim is the circle with the radius 3 in the plane z = 0.
+- (f) The flux of the curl of (−y, x, z²) through a crumpled bag, whose rim is the circle with the radius 3 in the plane z = 0. (Count it to the side that belongs to a walk against the clock, seen from above.)
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -628,7 +628,7 @@ On each side take the mean of its two ends.
 - (b) The land has 880,000 square kilometres. (Check that with the rule of the app.) How many millimetres of water a day stay in the land? 1 kilogram on a square metre is 1 millimetre.
 - (c) What does this number say about rain? What does it not say?
 - (d) All the rivers of this land meet in one river, and at its mouth flow 9,100 cubic metres a second. Compare.
-- (e) At station D the instrument shows 5 per cent too much in the first number. What becomes of (b)? Why is the method so delicate?
+- (e) Suppose that the instrument at station D had shown 5 per cent more in the first number, 126 instead of 120. What becomes of (b)? Why is the method so delicate?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -691,7 +691,7 @@ $$\begin{aligned} 0.0001803\cdot\frac dD &= 0.0001202 - 0.0000519 \\[4pt] &= 0.0
 
 and D = 2.5 · 0.0001803/0.0000683 = **6.6**, compared with water. (Airy took account of the hills and the sea as well, and got 6.57.)
 
-(f) With D = 5.51: 0.0001202 − 0.0001803 · 2.5/5.51 = 0.0000384. Half of it, times 86,400, is 1.66 seconds a day. So Airy was off by only about half a second a day. But the whole effect is less than two seconds, and half a second made the Earth 20 per cent too heavy. A method that lives on a tiny effect needs a very good clock.
+(f) With D = 5.51: 0.0001202 − 0.0001803 · 2.5/5.51 = 0.0000384. Half of it, times 86,400, is 1.66 seconds a day. So Airy was off by only about half a second a day. But the whole effect is less than two seconds, and half a second made the Earth 20 per cent too heavy. A method that lives on a tiny effect needs a very good clock. (It needs the right rock as well. In (e) D is proportional to the 2.5. If the rock is 10 per cent lighter, so is the Earth.)
 
 **Check.** For an Earth that is the same all through, d = D, the formula gives 1 − c/R. By (a) the pull is then proportional to r, and that is the same ✓.
 
@@ -714,7 +714,7 @@ A large plane has a mass of 285,000 kilograms and flies at 75 metres per second.
 - (a) Find Γ.
 - (b) Slide the loop L outwards along the wing, over the tip and off into the open air. There it brings 0. Why does it follow that a whirl *must* come off at the tip, and that a loop round the thread brings the same Γ?
 - (c) How fast is the air 8 metres from the middle of a thread?
-- (d) Each thread lies in the wind of the other one, 50 metres away. In which direction do they move, and how fast? Where are they after two minutes?
+- (d) Each thread lies in the wind of the other one, 50 metres away. In which direction do they move, and how fast? Where are they after two minutes, if the ground is far below?
 - (e) Can a thread simply end somewhere in the middle of the air?
 
 <details class="check" markdown="1">
@@ -728,7 +728,7 @@ A large plane has a mass of 285,000 kilograms and flies at 75 metres per second.
 
 (c) By symmetry the velocity is the same all round the thread: v · 2πr = 621, so v = 621/(2π · 8) = **12.4 metres per second**. On one side it goes up, on the other side down.
 
-(d) Between the threads the air goes down. (Behind a wing that pushes air downwards it could not be otherwise.) Each thread is carried down by the other one with 621/(2π · 50) = **2.0 metres per second**. In two minutes that is about 240 metres. So a pilot who follows stays *above* the path of the large plane.
+(d) Between the threads the air goes down. (Behind a wing that pushes air downwards it could not be otherwise.) Each thread is carried down by the other one with 621/(2π · 50) = **2.0 metres per second**. In two minutes that is about 240 metres. So a pilot who follows stays *above* the path of the large plane. (Close to a runway the threads cannot sink so far. No air goes into the ground. So they stay about 20 metres above it and drift apart instead, one to the left and one to the right, again with about 2 metres per second. A light wind from the side can hold one of them just over the runway. That is why one has to wait on the ground as well.)
 
 (e) No. Suppose it did. Put a loop round the thread. It brings 621. Now take as the surface over this loop not a disc, but a long bag that goes round the end of the thread. No whirling air goes through this bag, so the loop would have to bring 0. *Same rim, same total.* So the thread must reach the ground, or run round and close to a ring. (In real air it gets wider and weaker with time, and this friction is what the two minutes are for. It is not in the picture.)
 
@@ -805,12 +805,12 @@ $$\mathbf F = \tfrac1{20}\,\big({-y},\ \sqrt{400 - y^2}\,\big)$$
 
 </details>
 
-**12.** *The rim decides everything.* The temperature of a block at rest obeys ∇²T = f, where f describes the heaters inside. The temperature on the skin is given. Is there only one possible state inside?
+**12.** *The rim decides everything.* The temperature of a block at rest obeys ∇²T = f, where f describes the heaters inside. (At a heater f is negative, because there it is warmer than the mean of the neighbours.) The temperature on the skin is given. Is there only one possible state inside?
 
 - (a) Show with the product rule: ∇ · (w∇w) = ∇w · ∇w + w ∇²w.
 - (b) Suppose there are two states, T₁ and T₂, with the same heaters and the same values on the skin. Let w be their difference. What do you know about w on the skin and about its Laplacian inside?
 - (c) Use the divergence theorem for w∇w, and show that w = 0 everywhere.
-- (d) Now somebody gives not the temperature on the skin but the flow of heat through it, ∇T · **n**. How many states are there? And for which heaters is there none at all?
+- (d) Now somebody gives not the temperature on the skin but how fast it rises straight outwards there, ∇T · **n**. (This tells the flow of heat through the skin, which goes the other way, from warm to cold.) How many states are there? And for which heaters is there none at all?
 - (e) Let T have the Laplacian 0. Compare it with any other function T + w that has the same values on the skin. Show that the total of ∇T · ∇T over the inside is smaller for T.
 
 <details class="check" markdown="1">
@@ -826,7 +826,7 @@ $$\iiint \nabla w\cdot\nabla w\;dV = 0$$
 
 A sum of squares can only be 0 if each of them is 0. So ∇w = 0 everywhere, and w is constant. On the skin it is 0, so it is 0 everywhere. *The two states are one and the same.*
 
-(d) Now ∇w · **n** = 0 on the skin, and the flux of w∇w is again 0. So w is constant, but nothing says that it is 0. All states differ only by a constant: the block may be warmer by the same amount everywhere. And by the divergence theorem for ∇T the total of f inside must be the flow out of the skin, which is given. If this does not fit, there is no state of rest. (A closed box with a heater gets hotter and hotter.)
+(d) Now ∇w · **n** = 0 on the skin, and the flux of w∇w is again 0. So w is constant, but nothing says that it is 0. All states differ only by a constant: the block may be warmer by the same amount everywhere. And by the divergence theorem for ∇T the total of f inside must be the total of ∇T · **n** over the skin, which is given. If this does not fit, there is no state of rest. (A closed box with a heater gets hotter and hotter.)
 
 (e) ∇(T + w) · ∇(T + w) = ∇T · ∇T + 2∇T · ∇w + ∇w · ∇w. The middle part: ∇ · (w∇T) = ∇w · ∇T + w∇²T = ∇w · ∇T, and its total is the flux of w∇T out of the skin, where w = 0. So it is 0, and the last part is not negative. T + w has the larger total, or it is T.
 

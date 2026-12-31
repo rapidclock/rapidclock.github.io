@@ -112,7 +112,7 @@ It is the same number again, with a second meaning:
 
 If it is positive, there must be something in the box that delivers: a **source**. If it is negative, something takes away: a **sink**.
 
-This solves the riddle of the floats. The uppermost layer of the sea moves more or less as one piece. Let it be 20 metres deep. In our case the divergence is −0.0003 per second. So into each square metre of this layer more water comes from the sides than goes out, namely
+This solves the riddle of the floats. In the uppermost layer of the sea the current is more or less the same from top to bottom. Let this layer be 20 metres deep. In our case the divergence is −0.0003 per second. So into each square metre of this layer more water comes from the sides than goes out, namely
 
 $$0.0003\cdot 20 = 0.006\ \text{cubic metres a second}$$
 
@@ -148,7 +148,7 @@ $$\operatorname{curl}\mathbf F = \frac{\partial Q}{\partial x} - \frac{\partial 
 
 > The curl is twice the speed at which a small cork turns.
 
-You have met this bracket before. In lesson 16.2 it was the profit of a small round trip, per area. Why should that be the same? Let the water near the cork turn like a solid disc with the speed ω. On a small circle with the radius s it moves with ωs, always along the way, and the way is 2πs long. The profit of the round is $$2\pi\omega s^2$$. Divide by the area πs², and 2ω is left. So *a round trip brings a profit exactly where a cork turns*.
+You have met this bracket before. In lesson 16.2 it was the profit of a small round trip, per area. Why should that be the same? Let the water near the cork turn like a solid disc with the speed ω. On a small circle with the radius s it moves with ωs, always along the way, and the way is 2πs long. The profit of the round is $$2\pi\omega s^2$$. Divide by the area πs², and 2ω is left. So *a small round trip brings a profit exactly where a cork turns*. (A large one about a hole can bring a profit although no cork turns on its way. You will see that with the whirl in a moment.)
 
 In our sea the curl is 0.0006 + 0.0004 = 0.0010 per second. The floats turn with 0.0005 radians a second, against the clock. One full turn needs 2π/0.0005 = 12,566 seconds, three and a half hours.
 
@@ -222,7 +222,7 @@ $$\nabla^2 V \approx \frac{12 + 8 + 11 + 13 - 4\cdot 10}{h^2} = \frac{4}{h^2}$$
 
 The sum of the neighbours minus four times the middle is four times the difference between their *mean* and the middle. So
 
-> The Laplacian says how much higher the neighbours are, on average, than the place itself. Mean of the four neighbours − middle = $$\tfrac{h^2}{4}\,\nabla^2 V$$.
+> The Laplacian says how much higher the neighbours are, on average, than the place itself. Mean of the four neighbours − middle ≈ $$\tfrac{h^2}{4}\,\nabla^2 V$$, and the smaller the step h, the better. (In space there are six neighbours, and the 4 becomes a 6.)
 
 {% include figure.html name="wr-star" caption="A place and its four neighbours. Left: the neighbours are higher on average, and the Laplacian is positive. Middle: two are higher and two are lower, and it is zero. Right: the neighbours are lower, and it is negative." %}
 
@@ -230,7 +230,7 @@ Now read the great equations of lesson 15.10 once more, in words.
 
 - **Heat**, $$u_t = D\,\nabla^2 u$$. A place gets warmer as long as its neighbours are warmer on average. Of course.
 - **Waves**, $$u_{tt} = c^2\,\nabla^2 u$$. A piece of a drum is pulled up as long as its neighbours are higher on average.
-- **Rest**, $$\nabla^2 u = 0$$. Each place is exactly the mean of its neighbours. So there can be no highest place inside, and no lowest one.
+- **Rest**, $$\nabla^2 u = 0$$. Each place is the mean of its close neighbours: nearly for the four on the grid, and exactly for a whole circle round it, as lesson 16.5 will show. So there can be no place inside that is higher than all others round it, and none that is lower.
 
 The two meanings fit together. The gradient of V points uphill. If the neighbours are higher all round, the arrows of the gradient all lead away from the middle, and that is a source. A hollow of V is a source of its gradient, and a hill is a sink.
 
@@ -255,7 +255,7 @@ The first one is old news. On a hill a round trip brings no profit. So a field o
 
 $$P = \psi_y,\qquad Q = -\psi_x$$
 
-Its divergence is $$\psi_{yx} - \psi_{xy} = 0$$, whatever you took. People who need smoke, water or wind on a screen make them in this way (Problem 11).
+This is the curl of the field (0, 0, ψ), as the formula of Step 6 shows. Its divergence is $$\psi_{yx} - \psi_{xy} = 0$$, whatever you took. People who need smoke, water or wind on a screen make them in this way (Problem 11).
 
 {% include viz.html type="function-plot" family="flotilla" caption="A patch of floats, a cork with a cross, and a thin stick, in a field that you set with three numbers." %}
 
@@ -283,7 +283,7 @@ So each rod would like to turn at its own speed. Now take a second rod, at right
 
 $$\begin{aligned} V \approx V_0 &+ V_x\,x + V_y\,y \\[4pt] &+ \tfrac12 V_{xx}\,x^2 + V_{xy}\,xy + \tfrac12 V_{yy}\,y^2 \end{aligned}$$
 
-Take the mean of each term. The means of x, y and xy are 0, because for each point there is another one that cancels it. The mean of x² is h²/2: x² + y² is h² all the way round, and none of the two is preferred. So
+Take the mean of each term. The means of x, y and xy are 0, because for each point there is another one that cancels it. The mean of x² is h²/2: x² + y² is h² all the way round, and neither of the two is preferred. So
 
 $$\text{mean} - V_0 = \tfrac{h^2}{4}\left(V_{xx} + V_{yy}\right)$$
 
@@ -336,7 +336,7 @@ So curl **F** = 1.0 · 10⁻⁴ + 1.0 · 10⁻⁴ = 2.0 · 10⁻⁴ per second, 
 
 That is slower than you walk. But it does not stop. If it goes on in the same way, the air there is a kilometre higher after 1000/0.35 = 2,857 seconds, 48 minutes. Rising air gets colder, by about ten degrees in a kilometre, and then its water turns into clouds.
 
-*The errors.* A difference of two numbers, each wrong by at most 0.5, is wrong by at most 1. So each slope may be wrong by 1/40,000 = 0.25 · 10⁻⁴, and the sum of two slopes by at most 0.5 · 10⁻⁴. The divergence is between −4.0 and −3.0 times 10⁻⁴. It is negative in any case.
+*The errors.* A difference of two numbers, each wrong by at most 0.5, is wrong by at most 1. So each slope may be wrong by 1/40,000 = 0.25 · 10⁻⁴, and the sum of two slopes by at most 0.5 · 10⁻⁴. The divergence is between −4.0 and −3.0 times 10⁻⁴. It is negative in any case. The curl is between 1.5 and 2.5 times 10⁻⁴, and so the turning is not an error either.
 
 **Close.** The mean of the four winds is (0.5, 2). A traveller in the town would notice a light breeze from the south and nothing else. The number that matters is in the *differences* between places that are out of sight of each other. *Check:* all four stations have a wind that blows into the square between them, so the sign is right. *What the model leaves out:* between the stations we have assumed that the wind changes evenly. If the air gathers along a narrow line, as it often does, the number at the line is much larger, and the four stations see only the mean. It would be better to have them closer. But look at the error: with a distance of 10 kilometres in place of 40, the same half metre per second gives an error of 2 · 10⁻⁴. A finer net needs better instruments.
 
@@ -407,7 +407,7 @@ No heat is made there, and the temperature is steady. So the divergence of the f
 
 </details>
 
-**Close.** Look at (b) and (d) side by side. The *gradient* tells where the heat goes *through*. The *Laplacian* tells where it comes *from*. A place can have a strong flow and make nothing: heat runs through it as water runs through a pipe. And at the hottest place of all the gradient is 0, but the Laplacian is not. If you look for the circuit that wastes power, a map of the temperature is not enough. It is smeared out. A map of its Laplacian shows the culprit. *What the model leaves out:* some of the heat leaves the plate through its upper side to the cooler. That has to be added to what the circuit makes. And the Laplacian needs good sensors. An error of 0.1 degrees in the middle changes it by 16,000.
+**Close.** Look at (b) and (d) side by side. The *gradient* tells where the heat goes *through*. The *Laplacian* tells where it comes *from*. A place can have a strong flow and make nothing: heat runs through it as water runs through a pipe. And at the hottest place of all the gradient is 0, but the Laplacian is not. If you look for the circuit that wastes power, a map of the temperature is not enough. It is smeared out. A map of its Laplacian shows the culprit. *What the model leaves out:* in the end all the heat leaves the plate through its upper side to the cooler. What leaves right above the sensor has to be added to the number of (d). And in (e) the dead place gives some heat to the cooler too, so in truth it is a little colder than the mean of its neighbours. And the Laplacian needs good sensors. An error of 0.1 degrees in the middle changes it by 16,000.
 
 ### Example 3: Off the usual path. The lines run together
 
@@ -649,7 +649,7 @@ Its curl: (1 + 1, 2 + 2, 2 + 2) = (2, 4, 4). That is 2**ω**: along the axis, wi
 - (a) Write down the field, with y as the distance from the southern bank. What are divergence and curl?
 - (b) How long does the raft need for one full turn, and which way does it turn?
 - (c) The log lies at the angle α to the stream. With the formula for one rod, how fast does it turn? At which angle does it turn fastest, and at which not at all?
-- (d) The log lies nearly across, at 90 degrees. How long does it take until it is 10 degrees from the direction of the stream? And until 1 degree? (The function whose derivative is −1/sin²α is cos α/sin α.)
+- (d) At first the log lies straight across, at 90 degrees. How long does it take until it is 10 degrees from the direction of the stream? And until 1 degree? (The function whose derivative is −1/sin²α is cos α/sin α.)
 - (e) So why do logs in a canal mostly lie along the stream, although "every cork turns"?
 
 <details class="check" markdown="1">

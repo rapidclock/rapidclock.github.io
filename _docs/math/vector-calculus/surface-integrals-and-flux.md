@@ -100,7 +100,7 @@ $$\text{flux} = \iint_S \mathbf F\cdot\mathbf n\,dA$$
 
 This is a **surface integral**. The S below it is the name of the surface, and **n** dA is the area arrow of a small piece. Many books write it as d**A** or d**S**.
 
-The first example is in the plane. There a "surface" is a line, and a piece of it has a length in place of an area. A small spring stands in the middle of a shallow pool and lets water out evenly in all directions. One metre to its right begins a straight wall, 2 metres long, half of it on each side. Which share of the water reaches the wall?
+The first example is in the plane. There a "surface" is a line, and a piece of it has a length in place of an area. A small spring stands in the middle of a shallow pool and lets water out evenly in all directions. One metre to its right a straight wall stands across the view. It is 2 metres long, and the spring faces its middle. Which share of the water reaches the wall?
 
 {% include figure.html name="bk-wall" caption="A spring and a wall, seen from above. The water arrives at a right angle in the middle of the wall and at a slant near its ends." %}
 
@@ -175,11 +175,11 @@ per area *of the opening*. The slopes have dropped out. A deep bag, a shallow on
 
 Why is that? Forget the formulas and think of the space between the opening and the cloth. Water goes in through the opening and out through the cloth. If more came in than goes out, it would have to pile up in between, and water does not do that. So both must be equal. *This argument does not need an even stream.* It needs only that nothing is made, lost or piled up between the two surfaces, and you know the number that says so. It is the divergence.
 
-> If the divergence is 0 everywhere between two surfaces with the same rim, the same amount goes through both. Only the rim counts.
+> If the divergence is 0 everywhere between two surfaces with the same rim, and the field has no gap there, the same amount goes through both. Only the rim counts. (A gap is a place where the field is not defined, such as the spring in the middle of (x, y, z)/r³. Step 7 shows what it does.)
 
 {% include figure.html name="bk-dome" caption="Three surfaces with the same rim, cut through the middle. In an even stream each of them lets through as much as the flat opening." %}
 
-And if the divergence is not 0? Take a stream that gets stronger on its way up, **F** = (0, 0, 0.7 + 0.4z). Its divergence is 0.4. Then each cubic metre between the two surfaces makes 0.4 cubic metres a second. Through the higher surface goes that much more. Let the opening have the radius 1, so that 0.7π = 2.199 goes through it. For a bowl above it with the volume π/4 we expect 2.199 + 0.4 · π/4 = 2.513, and for a bag with the volume 3π/2 we expect 2.199 + 0.4 · 3π/2 = 4.084. The program at the end of this page adds up both over 40,000 small pieces, and it finds exactly these numbers. That *flow out of a closed surface* and *what is made inside* are always the same thing is the subject of lesson 16.5.
+And if the divergence is not 0? Take a stream that gets stronger on its way up, **F** = (0, 0, 0.7 + 0.4z). Its divergence is 0.4. Then each cubic metre between the two surfaces makes 0.4 cubic metres a second. Through the higher surface goes that much more. Let the opening have the radius 1 and lie at the height z = 0, so that 0.7π = 2.199 goes through it. For a bowl above it with the volume π/4 we expect 2.199 + 0.4 · π/4 = 2.513, and for a bag with the volume 3π/2 we expect 2.199 + 0.4 · 3π/2 = 4.084. The program at the end of this page adds up both over 40,000 small pieces, and it finds exactly these numbers. That *flow out of a closed surface* and *what is made inside* are always the same thing is the subject of lesson 16.5.
 
 Back at the sea. Sea water has the divergence 0, so the 0.1915 cubic metres a second that enter through the ring leave through the cloth. It has 3 square metres. So on average the water crosses the cloth with 0.1915/3 = 0.064 metres per second, only 6 centimetres. *That* is what the long bag is for. If the bag were short, the water would have to press through the fine holes much faster. It would push the animals through, or the net would push the water aside, like a bucket.
 
@@ -202,7 +202,7 @@ $$\int_0^{2\pi}\!\!\int_0^{\pi/2} R^2\sin u\,du\,dv = 2\pi R^2$$
 | needs a side | yes | no |
 | fold the cloth | stays | grows |
 
-The last line is important. Crumple a cloth over a fixed rim, and its area grows as much as you like. The flux of an even stream through it stays the same, because the arrows of the folds cancel. If you find a root in a calculation of a flux, or no root in the area of a slanted surface, stop and look again.
+The last line is important. Crumple a cloth over a fixed rim, and its area grows as much as you like. The flux of an even stream through it stays the same, because the arrows of the folds cancel. If there is a root in a calculation of a flux, it must come from the field and not from the surface. And if you have found the area of a slanted surface without ever taking the length of an arrow, stop and look again.
 
 ### Step 7: How much of the sky
 
@@ -308,7 +308,7 @@ $$\begin{aligned} \mathbf F &= -800\,(\cos 30^\circ,\ 0,\ \sin 30^\circ) \\[4pt]
 
 $$\begin{aligned} 4\,(692.8&\cos u + 400\sin u) \\[4pt] &= 3200\cos(u - 30^\circ) \end{aligned}$$
 
-by the addition formula of lesson 6.7. Now look at the sign. The cosine is positive up to u = 120°. There the light goes *in*. From 120° to 180° it is negative: that part of the film is in the back, and the light goes *out* through it. Do the two parts separately. The integral of cos(u − 30°) is sin(u − 30°), and the length gives a factor of 30.
+by the addition formula of lesson 6.8. Now look at the sign. The cosine is positive up to u = 120°. There the light goes *in*. From 120° to 180° it is negative: that part of the film is in the back, and the light goes *out* through it. Do the two parts separately. The integral of cos(u − 30°) is sin(u − 30°), and the length gives a factor of 30.
 
 $$\begin{aligned} \text{in:}\quad & 30\cdot3200\,(\sin 90^\circ - \sin(-30^\circ)) \\[4pt] &= 96\,000\cdot 1.5 = 144\,000 \\[8pt] \text{out:}\quad & 30\cdot3200\,(\sin 150^\circ - \sin 90^\circ) \\[4pt] &= 96\,000\cdot(-0.5) = -48\,000 \end{aligned}$$
 
@@ -417,7 +417,7 @@ That is 40 per cent too much. If it leans away from the wind, only 5.64 − 2.74
 
 **Mixing the length into the arrow.** One takes the unit normal times du dv, or the cross product times its own length. *How to notice:* a flux contains the cross product exactly once. If you want **n** and dA separately, the length appears once below and once above, and it cancels.
 
-**Pieces that look to different sides.** A surface is put together from several parts, and in one of them the arrow points inwards. *How to notice:* put an even stream through the closed surface. The total must be 0. If it is not, one part has the wrong sign.
+**Pieces that look to different sides.** A surface is put together from several parts, and in one of them the arrow points inwards. *How to notice:* put an even stream through the closed surface, once along x, once along y and once along z. The total must be 0 each time. If it is not, one part has the wrong sign. (One stream is not enough: a level one says nothing about the lid and the floor of a can.)
 
 **Covering the surface twice.** On a sphere, u from 0 to 2π *and* v from 0 to 2π goes round twice, once with each sign, and the flux of anything comes out as 0. *How to notice:* calculate the area without the sign. It is twice as large as it should be.
 
@@ -481,7 +481,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (d) (−y, −x, 1). It looks up.
 
-(e) The two sides change places, and the arrow becomes (−3 cos u, −3 sin u, 0), now with u as the angle in your mind. It looks inwards.
+(e) The two sides change places, and the arrow turns round. It is (−3 cos v, −3 sin v, 0), since the angle is now called v. It looks inwards.
 
 (f) At the tip, u = 0. There the arrow is **0**. A tip has no tangent plane, so it has no normal. For the integral this does not matter, since one point has no area.
 
@@ -662,7 +662,7 @@ It is ⅞ of the speed at the surface. Now $$s^{1/7} = \tfrac78h^{1/7}$$ gives $
 - (b) In the hole the blood has 500 centimetres a second. How large is the hole?
 - (c) A common rule calls a leak severe if the hole has 0.4 square centimetres or more. The edge of the coloured half-sphere can be read to about 0.1 centimetres. What follows from a radius of 0.8?
 - (d) In another patient the wall round the hole is not flat. It is a funnel: its side makes an angle of 60° with the axis on which the blood flows in. What part of the half-sphere is left? What does the leak become, with the same 0.9 and 40?
-- (e) In a third patient the two halves of the valve stand like a tent, with a long ridge, and the hole lies in the ridge. Between the two halves is an angle of 120°. What part of the half-sphere is left now?
+- (e) In a third patient the two halves of the valve stand like a tent, with a long ridge, and the hole lies in the ridge. The blood comes from the inside of the tent, and there the angle between the two halves is 120°. What part of the half-sphere is left now?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -711,11 +711,11 @@ $$\frac{200}{0.27\cdot2\pi}\cdot\frac{1.8 - 1.5}{1.5\cdot1.8}$$
 
 So the right area is 2π · 1.5 · 1.8. For the square of the radius one puts the *product* of the two radii.
 
-(d) With an outer radius without end, 1/1.8 becomes 0. The difference is then 117.9/1.5 = 78.6 degrees, and not more. Behind a flat wall the difference doubles when the wall is made twice as thick, and there is no limit. A round one gets larger on the outside as it gets thicker, and gives the heat ever more room to leave.
+(d) With an outer radius without end, 1/1.8 becomes 0. The difference is then 117.9/1.5 = 78.6 degrees, and not more. On paper that is 59 °C inside. But snow melts at 0 °C, and the inner side of the wall is there as soon as the difference is 20 degrees. By the formula in (b) this happens at an outer radius of 2.0 metres, with a wall of only half a metre. So already twice the thickness is too much: the wall would drip and get thinner. Behind a flat wall the difference doubles when the wall is made twice as thick, and there is no limit. A round one gets larger on the outside as it gets thicker, and gives the heat ever more room to leave.
 
 **Check.** (c): the three results 10.9 < 13.1 < 15.7 are in the right order, and 13.1² = 171.6 is the product of the two others, 10.9 · 15.7 = 171 ✓.
 
-**Answer:** (a) 200 watts, 31.8/r² watts per square metre. (b) 13.1 degrees, so −7 °C. (c) 15.7 and 10.9; the right area is 2π times the product of both radii. (d) At most 78.6 degrees; a flat wall has no limit.
+**Answer:** (a) 200 watts, 31.8/r² watts per square metre. (b) 13.1 degrees, so −7 °C. (c) 15.7 and 10.9; the right area is 2π times the product of both radii. (d) At most 78.6 degrees more than outside, if the snow did not melt long before; a flat wall has no limit.
 
 </details>
 
@@ -851,7 +851,7 @@ The first goes to 6.28. The second goes to 31.6, about five times too much. With
 
 James T. Kajiya, "The Rendering Equation", *Computer Graphics* (Proceedings of SIGGRAPH '86), volume 20, number 4, 1986, pages 143 to 150.
 
-**The task.** You have the description of a room: where the walls, the table and the lamps are, and what colour everything has. A computer is to draw what a camera would see. For each point of the picture it must know how much light comes from there. That is easy for a lamp. But the underside of the table gets no light from any lamp, and still it is not black. The floor lights it, and the floor is lit by the walls, and the walls by the floor and the table. Everything sends light to everything. Each program of that time had its own set of tricks for this. Kajiya wrote down one equation and showed that all the tricks were different ways to solve it badly.
+**The task.** You have the description of a room: where the walls, the table and the lamps are, and what colour everything has. A computer is to draw what a camera would see. For each point of the picture it must know how much light comes from there. That is easy for a lamp. But the underside of the table gets no light from any lamp, and still it is not black. The floor lights it, and the floor is lit by the walls, and the walls by the floor and the table. Everything sends light to everything. Each program of that time had its own set of tricks for this. Kajiya wrote down one equation and showed that the known tricks were different ways to solve it approximately, each with something left out.
 
 **The idea.** In his words:
 
@@ -888,7 +888,7 @@ There are *two* cosines. A surface that sends at a slant looks smaller, that is 
 - (a) A lamp panel, 10 by 10 centimetres, hangs 2 metres above the floor and shines downwards with the intensity i = 1,000 in all directions (watts per square metre and steradian). How many watts per square metre arrive on the floor right below it? How many at a place 1.5 metres to the side? By which factor does it get darker?
 - (b) A surface sends the same intensity i in all directions of the half sky above it. How many watts leave a square metre of it, all together?
 - (c) A wall throws the light evenly in all directions, whatever comes in. The paper calls the number in front ρ₀: if H watts arrive on a square metre, the wall sends back the intensity ρ₀H. How large can ρ₀ be at most?
-- (d) A closed room. All walls glow evenly with the intensity ε₀, and all throw back the share a = πρ₀ of what arrives. The paper solves (1) by a series: the light that comes straight, plus the light that was thrown once, plus the light that was thrown twice, and so on. What is the intensity in this room? The older programs stopped after the second term. (The paper names them after the University of Utah, where many of the early researchers worked.) What part of the light did they find, if a = 0.8?
+- (d) A closed room. All walls glow evenly with the intensity ε₀, and all throw back the share a = πρ₀ of what arrives. The paper solves (1) by a series: the light that comes straight, plus the light that was thrown once, plus the light that was thrown twice, and so on. What is the intensity in this room? Many older programs stopped after the second term. (The paper names this shortcut after the University of Utah, where many of the early researchers worked.) What part of the light did they find, if a = 0.8?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -903,11 +903,11 @@ There are *two* cosines. A surface that sends at a slant looks smaller, that is 
 
 $$\epsilon_0\,(1 + a + a^2 + \dots) = \frac{\epsilon_0}{1 - a}$$
 
-With a = 0.8 that is 5ε₀. The first two terms give 1.8ε₀, so **36 per cent**. The room of the older programs was much too dark. To get 99 per cent one needs 21 terms.
+With a = 0.8 that is 5ε₀. The first two terms give 1.8ε₀, so **36 per cent**. The room of these programs was much too dark. (The radiosity method of 1984 was the exception: for dull walls like these it finds the whole sum.) To get 99 per cent one needs 21 terms.
 
 </details>
 
-**What came out.** The paper also says how to solve (1): send single rays from the camera into the room, and at each surface throw dice to decide where the ray goes on. The mean over many such paths is the integral. The author calls this *path tracing*. In 1986 a picture of 512 by 512 points with 40 paths per point took 1,221 minutes on a large computer. In return the picture showed things that no earlier program could show without a trick: light that a glass ball gathers on the floor, and a grey body that is tinted by the reddish ground below it. Today films are computed in this way, with far more paths.
+**What came out.** The paper also says how to solve (1): send single rays from the camera into the room, and at each surface throw dice to decide where the ray goes on. The mean over many such paths is the integral. The author calls this *path tracing*. In 1986 a picture of 512 by 512 points with 40 paths per point took 1,221 minutes on a large computer. In return one single method showed things together for which one had needed separate tricks before: light that a glass ball gathers on the floor, and a grey body that is tinted by the reddish ground below it. (For the tint alone there had been a method since 1984, called *radiosity*. But it could deal only with dull surfaces, which throw light evenly in all directions.) Today films are computed in this way, with far more paths.
 
 **Read closely.** Three things.
 

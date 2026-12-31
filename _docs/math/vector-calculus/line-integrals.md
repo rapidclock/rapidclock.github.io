@@ -140,7 +140,7 @@ The first gives the second, as you just saw. The second gives the third: on a ro
 
 A field of this kind is called a **conservative field**. For forces one uses the height with the opposite sign, U = −V, and calls it the **potential energy**. Then the force pushes *down*hill, and the work that it does is the energy that it loses. The 60,000 joules of the weight are not lost. They are stored in the wood at the hut.
 
-The wind on the lake has no height. Three ways gave three totals. So a round trip can bring a profit: go out along the far side, with 28,000, and come back along the shore against the weak wind, with −4,000. That makes a gain of 24,000 joules. Runa's dream is possible on this lake. It is no miracle. The wind pays.
+The wind on the lake has no height. Three ways gave three totals. So a round trip can bring a profit: go out along the far side, with 28,000, and come back along the shore against the weak wind, with −4,000. That makes a gain of 24,000 joules. Runa's dream is possible on this lake, as far as the wind goes. It is no miracle. The wind pays. But the snow wants its share too. The round is 1,400 metres long and costs 28,000 joules, so with this sledge it ends 4,000 below zero. A larger round can win: on 500 by 400 metres the wind brings 40,000, and the snow takes 36,000. Step 6 shows why size helps. The wind pays by the area, and the snow charges by the metre.
 
 ### Step 6: A test at each place
 
@@ -195,7 +195,7 @@ $$Q_x = P_y = \frac{y^2 - x^2}{(x^2 + y^2)^2}$$
 
 They are equal, at each place where the field exists. So no small round trip has a profit. Now go once round the circle of radius 1. The field has the strength 1 there and always points along the way. The way is 2π long. The total is **2π**, and not zero.
 
-How can that be? Ask for the height. On this field you gain exactly as much as your *angle* grows, seen from the middle. So the angle is the height. Go once round, and the angle is larger by 2π, although you are at the same place. It is like the ramp in a car park: at every point it looks like an ordinary slope, and after one turn you are one floor higher.
+How can that be? Ask for the height. On this field you gain exactly as much as your *angle* grows, seen from the middle. For a step straight out lies across the arrows and brings nothing. A step round the middle by the small angle dφ is r dφ long, and the push along it is 1/r, so it brings 1/r · r dφ = dφ. So the angle is the height. Go once round, and the angle is larger by 2π, although you are at the same place. It is like the ramp in a car park: at every point it looks like an ordinary slope, and after one turn you are one floor higher.
 
 {% include figure.html name="wd-ramp" caption="Left: the height behind the field is the angle. It rises all the way round, and at the end of a round the numbers do not fit together. Right: the ramp of a car park does the same. Each piece of it is an ordinary slope." %}
 
@@ -207,7 +207,7 @@ So the full rule has two parts:
 
 If there is a hole, the test alone decides nothing. Then walk *once round the hole*. If that total is zero, there is a height. If it is not, there is none, and every further round adds the same amount again. With several holes, ask each of them.
 
-In space a hole must be a whole line. Round a single missing point a loop can always slip past. Round a wire it cannot. Remember the wire. You will need it in Example 3.
+In space a hole must be a line without ends: one that runs on for ever, or one that closes to a ring, as each circuit does. Past a single missing point, or past a piece of line with two ends, a loop can always slip. Round a wire it cannot. Remember the wire. You will need it in Example 3.
 
 {% include viz.html type="function-plot" family="towpath" caption="A path from A to B in three different fields. Bend it and watch the total." %}
 
@@ -286,7 +286,7 @@ $$\int_{100}^{110} \frac{12.05}{V}\,dV = 12.05\,\ln 1.1 = 1.148\ \text{J}$$
 
 *Why is it not zero?* Do the test. In the plane of V and p the field is P = p, Q = 0. Then ∂Q/∂V − ∂P/∂p = 0 − 1 = −1, at each place. There is no height. The profit of a round trip against the clock is −1 per area, and this path goes *with* the clock. So the work is the area inside it.
 
-**Close.** Work is not something that a gas *has*. If there were a height, a "work content" of the air for each volume and each pressure, then every round would give zero, and no engine could run. All engines in the world live on the fact that this field fails the test. *Check:* the loop is 10 cubic centimetres wide and between 18,000 and 20,500 newtons per square metre high. That is roughly 0.00001 · 19,500 = 0.195 joules. ✓ At four rounds a second it makes 0.8 watts. The toy gives far less, because its air is never quite as hot as the tea nor quite as cold as the room, and because the bearings take their share.
+**Close.** Work is not something that a gas *has*. If there were a height, a "work content" of the air for each volume and each pressure, then every round would give zero, and no engine could run. All heat engines in the world live on the fact that this field fails the test. *Check:* the loop is 10 cubic centimetres wide and between 18,600 and 20,500 newtons per square metre high. That is roughly 0.00001 · 19,500 = 0.195 joules. ✓ At four rounds a second it makes 0.8 watts. The toy gives far less, because its air is never quite as hot as the tea nor quite as cold as the room, and because the bearings take their share.
 
 ### Example 2: Your move. The hill from its slopes
 
@@ -359,7 +359,7 @@ The error is the constant field (0.01, 0). It passes the test. It has a height o
 
 </details>
 
-**Close.** To rebuild a surface from its slopes is a daily job. A camera can get the slopes of a face from its shading. A telescope measures the slopes of the light wave that comes through the restless air, and bends its mirror to match. In both cases the loops are the only test that needs no second instrument. But they find only those errors that *are not themselves the slopes of some hill*. A sensor that is tilted all the time makes a tilted world, and that world fits together perfectly.
+**Close.** To rebuild a surface from its slopes is a daily job. A camera can get the slopes of a face from its shading. A telescope measures the slopes of the light wave that comes through the restless air, and bends its mirror to match. In both cases the loops are a test that needs no second instrument. But they find only those errors that *are not themselves the slopes of some hill*. A sensor that is tilted all the time makes a tilted world, and that world fits together perfectly.
 
 ### Example 3: Off the usual path. The clamp that cannot work
 
@@ -381,7 +381,7 @@ The jaw adds up this field along its ring. That is a line integral round a loop.
 
 **The right way.** Walk once round. On a circle with the radius r the field is k/r and points along the way, and the way is 2πr. The product is 2πk. *The r has dropped out.* On any other loop round the wire, each step brings k times the small change of the angle, as in Step 8. The sum is k times the whole angle, 2πk again.
 
-In the mixed practice of Stage 11 you were told that such a ring adds up all the currents that run through it. This is the reason. And it is what makes the tool so good. The number does not depend on how large the jaw is, whether it is round or square, or whether the wire is in the middle or touches the iron. It depends only on k, and k is proportional to the current. (Measured in tesla and metres, 2πk is the current times 0.000001257. This is a law of nature, and you will meet it in lesson 16.7.)
+In the mixed practice of Stage 11 you were told that such a ring adds up all the currents that run through it. This is the reason. And it is what makes the tool so good. The number does not depend on how large the jaw is, whether it is round or square, or whether the wire is in the middle or touches the iron. It depends only on k, and k is proportional to the current. (Measured in tesla and metres, 2πk is the current times 0.000001257. This is a law of nature, and you will meet it in lesson 16.7. The number is for a ring in air. Iron makes the field inside it many thousand times stronger, and that is why the jaw is made of it. But this multiplies the whole sum by one fixed number, so nothing in the argument changes.)
 
 And a wire that passes *outside* the jaw? Seen from this wire, you walk along the jaw first one way round and then back. The angle comes back to where it was. The sum is 0. So the lamp cable next to it does not disturb the reading at all.
 
@@ -429,11 +429,11 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (c) The whole step is (−10, 120), the force is (60, −25). That is −600 − 3,000 = −3,600 joules. There and back: 0.
 
-(d) No. In (c) the push is the same, whichever way one goes. For a cyclist it is not. Against the wind the air resistance grows a lot, and with the wind it falls only a little, because it depends on the speed *against the air*, and more than in proportion. A push that depends on your own movement is not a field, and the rule does not speak about it.
+(d) No, for two reasons. First, (c) counts joules, and the cyclist counts minutes. Over a hill and back the weight gives back every joule, and still one loses time, because the slow half lasts longer than the fast half. Second, in (c) the push is the same, whichever way one goes. For a cyclist it is not. The air resistance depends on the speed *against the air*, and more than in proportion. At 8 metres a second in a wind of 4 it goes from 8² = 64 up to 12² = 144 against the wind, and down to 4² = 16 with it: 80 more on one way, only 48 less on the other. A push that depends on your own movement is not a field, and the rule does not speak about it.
 
 **Check.** (b) with the ferry: (60, 0)·(−10, 120) = −600, as in (a).
 
-**Answer:** (a) 1,200 and −1,800, in all −600 J. (b) The constant arrow can be taken out of the sum. (c) −3,600 J, and 0 there and back. (d) No: the air resistance depends on one's own movement and is not a field.
+**Answer:** (a) 1,200 and −1,800, in all −600 J. (b) The constant arrow can be taken out of the sum. (c) −3,600 J, and 0 there and back. (d) No: (c) is about joules and not about minutes, and the air resistance depends on one's own movement and is not a field.
 
 </details>
 
@@ -443,7 +443,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 - (b) on the parabola y = x²,
 - (c) first along the x-axis, then up,
 - (d) first up, then across.
-- (e) Do the test. Then change *one number* in the formula so that all four ways give the same, and say what they give.
+- (e) Do the test. Then put *one number* in front of xy so that all four ways give the same, and say what they give.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -618,7 +618,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 **Recognise it.** A round trip in a field that does not change with time, made by things that stand still. The weight has a height. The pull of magnets at rest on a piece of steel has one too.
 
-(a) ½ · 0.02 · 0.25² = 0.000625 joules, or 0.625 millijoules. The weight has given nothing, because the level is the same. So the magnets have done it. In the "height" of the magnets, the exit is lower than the start by at least this much.
+(a) ½ · 0.02 · 0.25² = 0.000625 joules, or 0.625 millijoules. (If the ball rolls, its spin holds a little more. We leave that out.) The weight has given nothing, because the level is the same. So the magnets have done it. In the "height" of the magnets, the exit is lower than the start by at least this much.
 
 (b) Zero for the weight, zero for the magnets, and the friction takes something. In all less than zero.
 
@@ -734,7 +734,7 @@ $$c\,dT + \frac{RT}{V}\,dV,\qquad c = 20.8,\ R = 8.31$$
 
 </details>
 
-**12.** A field passes the test everywhere, except at two holes. Once round the first hole, against the clock, it gives 3. Once round the second it gives −2.
+**12.** A field passes the test everywhere, except at two holes. Once round the first hole, against the clock, it gives 3. Once round the second, also against the clock, it gives −2.
 
 {% include figure.html name="wd-cases" caption="Two holes and three loops. One goes round both, one is an 8, one goes round neither of them." %}
 
@@ -773,7 +773,7 @@ $$\mathbf F = f(r)\,\frac{(x,\ y)}{r} + g(r)\,\frac{(-y,\ x)}{r}$$
 - (b) What does a circle with the radius r give? Which of the two parts takes part?
 - (c) Walk round a thin piece of a ring, between r and r + h, over a small angle. From this find the profit per area.
 - (d) For which g does the whole field pass the test? For which g does it have a height?
-- (e) In a hurricane the wind outside the eye goes round with a speed roughly like 1/√r. In the eye it is like r. Where does a small round trip have a profit, and of which sign?
+- (e) A hurricane north of the equator turns against the clock, seen from above. Outside the eye the wind goes round with a speed roughly like 1/√r. In the eye it is like r. Where does a small round trip have a profit, and of which sign?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -834,7 +834,7 @@ If every pair of n films has been compared and each pair counts the same, the be
 
 (b) One euro is worth more than one dollar. The table gives 1.4558 dollars for a euro. So with i = euro and j = dollar the rate is the value of the euro divided by the value of the dollar, $$\pi_i/\pi_j$$. *The formula stands upside down.* What it calls π is one over the value: how much of the money you get. The table at the end of the paper knows this. Its last line is exp(−x), with a minus sign, and there the euro has 2.4890 and the dollar 1.7097. And 2.4890/1.7097 = 1.4558 ✓.
 
-(c) The loop a, b, c, a gives 3 + 2 − 2 = 3. A part that only runs round must be the same on all three arrows, so it is 1 on each. Take it away: a to b has 2, b to c has 1, and c to a has −3, so a to c has 3. That fits: 2 + 1 = 3. The scores are 0, 2, 3, or with the mean 0: −5/3, 1/3, 4/3. The formula gives the same: for a it is −(3 + 2)/3 ✓. Squares: 3 for the round part, 9 + 4 + 4 = 17 for the whole. That is 17.6 per cent. And the part with scores has 4 + 1 + 9 = 14, and 14 + 3 = 17. It is Pythagoras: the two parts stand at right angles to each other, because a round trip through scores gives 0.
+(c) The loop a, b, c, a gives 3 + 2 − 2 = 3. A part that only runs round begins nowhere and ends nowhere: at each dot as much must arrive as leaves. So it must be the same on all three arrows, and it is 1 on each. Take it away: a to b has 2, b to c has 1, and c to a has −3, so a to c has 3. That fits: 2 + 1 = 3. The scores are 0, 2, 3, or with the mean 0: −5/3, 1/3, 4/3. The formula gives the same: for a it is −(3 + 2)/3 ✓. Squares: 3 for the round part, 9 + 4 + 4 = 17 for the whole. That is 17.6 per cent. And the part with scores has 4 + 1 + 9 = 14, and 14 + 3 = 17. It is Pythagoras: the two parts stand at right angles to each other, because a round trip through scores gives 0.
 
 (d) Triangle A, B, C: 1 + 1 − 2 = 0. Triangle E, F, A: 1 + 1 − 2 = 0. There are no other triangles. But the large loop gives 6. So there are no scores. *Every small loop is in order, and the large one is not*: this network has a hole in its middle, just like the wheel of Step 8.
 
