@@ -5147,6 +5147,125 @@ function tuner(p) {
 }
 /* end of tuner */
 
+/* A chain of turning arrows, and the closed curve that its tip draws. */
+function arrowchain(p) {
+  const shape = Math.round(num(p.shape, 2, 1, 4));
+  const many = Math.round(num(p.many, 2, 1, 20));
+  const moment = num(p.moment, 0, 0, 100) / 100;
+  const pi = Math.PI;
+  const chains = { 2: "0246", 3: "0005676644422123", 4: "11172206667666444444222" };
+  const list = [];
+  let outline = [];
+  if (shape === 1) {
+    list.push({ n: 1, x: 1.7, y: 0.6 }, { n: -1, x: 0.5, y: 0.7 });
+    for (let k = 0; k < 120; k += 1) {
+      const t = (2 * pi * k) / 120;
+      outline.push([2.2 * Math.cos(t) + 0.1 * Math.sin(t), 1.3 * Math.cos(t) + 1.2 * Math.sin(t)]);
+    }
+  } else {
+    const steps = chains[shape].split("").map((d) => ({ long: d % 2 ? Math.SQRT2 : 1, a: (pi * d) / 4 }));
+    const total = steps.reduce((s, d) => s + d.long, 0);
+    const ends = [];
+    let t = 0;
+    let x = 0;
+    let y = 0;
+    let mx = 0;
+    let my = 0;
+    for (const d of steps) {
+      const u = x + d.long * Math.cos(d.a);
+      const v = y + d.long * Math.sin(d.a);
+      ends.push({ t, x, y });
+      mx += (d.long * (x + u)) / 2 / total;
+      my += (d.long * (y + v)) / 2 / total;
+      t += d.long;
+      x = u;
+      y = v;
+    }
+    outline = ends.map((e) => [e.x - mx, e.y - my]);
+    for (let n = -40; n <= 40; n += 1) {
+      if (n !== 0) {
+        const w = (2 * pi * n) / total;
+        let re = 0;
+        let im = 0;
+        steps.forEach((d, k) => {
+          const before = steps[(k + steps.length - 1) % steps.length];
+          const jx = Math.cos(d.a) - Math.cos(before.a);
+          const jy = Math.sin(d.a) - Math.sin(before.a);
+          const c = Math.cos(w * ends[k].t);
+          const s = Math.sin(w * ends[k].t);
+          re -= (jx * c + jy * s) / (w * w * total);
+          im -= (jy * c - jx * s) / (w * w * total);
+        });
+        list.push({ n, x: re, y: im });
+      }
+    }
+  }
+  const all = list.filter((a) => Math.hypot(a.x, a.y) > 1e-6).sort((a, b) => Math.hypot(b.x, b.y) - Math.hypot(a.x, a.y));
+  const used = all.slice(0, many);
+  const reach = Math.max(...outline.map((q) => Math.max(Math.abs(q[0]) / 1.3, Math.abs(q[1]))));
+  const scale = 165 / reach;
+  const X = (x) => 290 + scale * x;
+  const Y = (y) => 200 - scale * y;
+  const prims = [];
+  const line = (id, points, tone, width, closed) => prims.push({ k: "path", id, points, state: tone, width, closed: Boolean(closed) });
+  const at = (a, t) => {
+    const c = Math.cos(a.n * t);
+    const s = Math.sin(a.n * t);
+    return [a.x * c - a.y * s, a.x * s + a.y * c];
+  };
+  line("shape", outline.map((q) => [X(q[0]), Y(q[1])]), "muted", 2, true);
+  const steps = 480;
+  const drawn = [];
+  for (let k = 0; k <= steps; k += 1) {
+    const t = (2 * pi * k) / steps;
+    let x = 0;
+    let y = 0;
+    for (const a of used) {
+      const q = at(a, t);
+      x += q[0];
+      y += q[1];
+    }
+    drawn.push([X(x), Y(y)]);
+  }
+  line("curve", drawn, "path", 2.6);
+  let x = 0;
+  let y = 0;
+  const t = 2 * pi * moment;
+  used.forEach((a, k) => {
+    const q = at(a, t);
+    const r = Math.hypot(a.x, a.y);
+    const tone = a.n > 0 ? "active" : "compare";
+    if (k < 6 && r * scale > 5) {
+      const ring = [];
+      for (let j = 0; j < 40; j += 1) ring.push([X(x + r * Math.cos((2 * pi * j) / 40)), Y(y + r * Math.sin((2 * pi * j) / 40))]);
+      line(`ring${k}`, ring, "muted", 0.8, true);
+    }
+    line(`arrow${k}`, [[X(x), Y(y)], [X(x + q[0]), Y(y + q[1])]], tone, Math.max(1.6, 3.6 - 0.35 * k));
+    x += q[0];
+    y += q[1];
+  });
+  prims.push({ k: "dot", id: "middle", x: X(0), y: Y(0), state: "muted", r: 4 });
+  prims.push({ k: "dot", id: "tip", x: X(x), y: Y(y), state: "path", r: 6 });
+  const names = used.slice(0, 6).map((a) => String(a.n).replace("-", "−")).join(", ");
+  const heat = (part) => part.reduce((s, a) => s + a.x * a.x + a.y * a.y, 0);
+  const share = (100 * heat(used)) / heat(all);
+  let said;
+  if (used.length === 1) said = "One arrow alone draws a circle.";
+  else if (used.length === 2 && used[0].n === -used[1].n) said = "Two arrows that turn against each other with the same speed draw an ellipse.";
+  else if (used.length < many) said = "This curve has no more arrows than these.";
+  else said = "Each further arrow is shorter and turns faster. The corners come last.";
+  return {
+    prims,
+    caption: said,
+    panels: [
+      { label: "turns in a round, longest arrow first", value: names + (used.length > 6 ? ", …" : "") },
+      { label: "length of the first two", value: used.slice(0, 2).map((a) => show(Math.hypot(a.x, a.y), 2)).join(" and ") },
+      { label: "share of the squares, per cent", value: show(share, 1) },
+    ],
+  };
+}
+/* end of arrowchain */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -8045,6 +8164,16 @@ const FAMILIES = {
       slider("start", "start of the test wave, degrees", 0, 355, 1, 0),
     ],
     build: tuner,
+  },
+  arrowchain: {
+    own: true,
+    title: "Draw with turning arrows",
+    fields: [
+      slider("shape", "curve: 1 ellipse, 2 square, 3 bottle, 4 house", 1, 4, 1, 2),
+      slider("many", "number of arrows, longest first", 1, 20, 1, 2),
+      slider("moment", "moment, per cent of a round", 0, 100, 1, 8),
+    ],
+    build: arrowchain,
   },
   columns: {
     title: "An area between two staircases",

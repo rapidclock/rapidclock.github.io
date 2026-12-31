@@ -218,3 +218,137 @@ def _(a):
     a("the paper, decibels", _all([(10 ** ((25.57 - 19.32) / 10), "4.2"), (10 ** ((30.47 - 18.40) / 10), "16"), (100 * (1 - 10**-0.02), "5")]), says="So the error becomes 4.2 times smaller, and for text 16 times.")
     groove = lambda n, v: abs(_seen(n, 90 - v / 2))  # noqa: E731
     a("the code", rounds_to(min(groove(n, 41) for n in range(2, 11)), "1.16") and rounds_to(min(max(groove(n, 43), groove(n, 150)) for n in range(2, 11)), "1.52") and min(max(groove(n, 90), groove(n, 120), 1 + (-1) ** n) for n in range(2, 11)) > 0.999, says="A groove of 41° multiplies every number of lobes from 2 to 10 by at least 1.16.")
+
+
+# ----- 17.3 the complex form -----
+
+
+def _arrows(f, n, steps=4000):
+    """c_n of a function of the angle, by midpoints."""
+    h = 2 * math.pi / steps
+    return sum(f((k + 0.5) * h) * cmath.exp(-1j * n * (k + 0.5) * h) for k in range(steps)) / steps
+
+
+def _pair(a, b, c, d):
+    """The two arrows of (a cos + b sin) + i(c cos + d sin)."""
+    return complex(a + d, c - b) / 2, complex(a - d, c + b) / 2
+
+
+def _axes(p, q):
+    """Long and short half axis, direction of the long one and the moment, in degrees."""
+    a, b = math.degrees(cmath.phase(p)), math.degrees(cmath.phase(q))
+    return abs(p) + abs(q), abs(abs(p) - abs(q)), (a + b) / 2, (b - a) / 2
+
+
+def _chain(code):
+    """Time and change of direction at each step of a chain code, and the length of the walk."""
+    steps = [(math.sqrt(2) if d % 2 else 1.0, cmath.exp(1j * math.pi * d / 4)) for d in map(int, code)]
+    t, out = 0.0, []
+    for k, (long, way) in enumerate(steps):
+        out.append((t, way - steps[k - 1][1]))
+        t += long
+    return out, t
+
+
+def _coded(code, n):
+    """c_n of a chain code from its corners."""
+    found, total = _chain(code)
+    return -total / (4 * math.pi**2 * n * n) * sum(j * cmath.exp(-2j * math.pi * n * t / total) for t, j in found)
+
+
+@page(S + "the-complex-form/")
+def _(a):
+    r = math.radians
+    turn = lambda deg: cmath.exp(1j * math.radians(deg))  # noqa: E731
+    near = lambda z, w, e=1e-9: abs(z - w) < e  # noqa: E731
+    pull = lambda s, m=0.3: 2 * m * s / (s * s + m * m)  # noqa: E731
+    a("step 2, the pulls", _all([(pull(1), "0.55"), (pull(0.9), "0.60"), (pull(1.1), "0.51"), (pull(0.3), "1.00"), (pull(1.7), "0.34"), (pull(0.9) - pull(1.1), "0.09"), (pull(0.3) - pull(1.7), "0.66")]) and max(range(1, 200), key=lambda k: pull(k / 100)) == 30, says="At rest both pull equally, and the fan hums and stays.")
+    a("step 3, two coils", all(near(math.cos(r(t)) + 1j * math.cos(r(t - 90)), turn(t)) for t in range(0, 360, 20)), says="The sum of two swings is one arrow of constant length that turns, and there is no second one.")
+    shaft = [63, 43, -31, -39, 8, -1, -49, -29, 40, 45, -1, 11]
+    c = {n: sum(v * turn(-30 * n * k) for k, v in enumerate(shaft)) / 12 for n in range(-5, 7)}
+    a("steps 4 and 5, the shaft", near(12 * c[3], 192 - 144j, 1e-9) and close(abs(c[3]), 20) and rounds_to(math.degrees(cmath.phase(c[3])), "-36.9") and rounds_to(36.87 / 3, "12.3") and all(near(c[-n], c[n].conjugate()) for n in range(1, 6)) and rounds_to(abs(c[1]), "15") and near(63 - 43j + 31 - 39j + 8, sum(v * (-1j) ** k for k, v in enumerate(shaft[:5]))), says="Its length is")
+    a("step 5, Parseval", close(sum(abs(z) ** 2 for z in c.values()), sum(v * v for v in shaft) / 12), says="Every arrow counts with the square of its length, and that is all.")
+    a("step 5, the block", all(near(_arrows(lambda x, d=d: 1.0 if min(x, 2 * math.pi - x) < math.pi * d else 0.0, n), math.sin(n * math.pi * d) / (n * math.pi), 1e-3) for d in (0.2, 0.5) for n in (1, 2, 3, -4)), says="takes one line")
+    a("step 6, the store", all(near(h, w, 0.006) for h, w in ((1 / (1 + 1j), 0.71 * turn(-45)), (1 / (1 + 2j), 0.45 * turn(-63.4)), (1 / (1 + 5j), 0.2 * turn(-78.7)))), says="A differential equation has become a division.")
+    p, q = 1.9 * turn(10), 0.8 * turn(50)
+    points = [(abs(p * turn(t) + q * turn(-t)), t, p * turn(t) + q * turn(-t)) for t in range(360)]
+    far = max(points, key=lambda v: round(v[0], 9))
+    a("step 7 and the proof, the ellipse", close(far[0], 2.7) and far[1] == 20 and near(far[2], 2.7 * turn(30)) and close(min(points)[0], 1.1), says="That is an ellipse with the half axes p + q and p − q")
+
+    flow, w = 75 / (0.8 / 3), 2 * math.pi / 0.8
+    size = {n: 2 * flow * math.sin(r(60 * n)) / (n * math.pi) for n in (1, 2, 3)}
+    a("example 1, the table", _all([(flow, "281"), (75 / 0.8, "93.75"), (size[1], "155"), (size[2], "77.5"), (w, "7.85"), (w * 1.5, "11.8"), (abs(1 + 2j * w * 1.5), "23.6"), (abs(1 + 3j * w * 1.5), "35.4"), (155 / 11.8, "13.1"), (77.5 / 23.6, "3.3"), (155 / 5.97, "26"), (abs(1 + 1j * w * 0.75), "5.97")]) and abs(size[3]) < 1e-9 and rounds_to(math.degrees(cmath.phase(1 / (1 + 1j * w * 1.5))), "-85") and close(93.75 / 13.1, 7, rel=0.03), says="A flow that swings by more than its own mean becomes a pressure that swings by a seventh of it.")
+    top = lambda tau: flow * (1 - math.exp(-0.8 / 3 / tau)) / (1 - math.exp(-0.8 / tau))  # noqa: E731
+    waves = lambda t, tau: 93.75 + 2 * sum((flow * math.sin(r(60 * n)) / (n * math.pi) * cmath.exp(1j * n * w * (t - 0.4 / 3)) / (1 + 1j * n * w * tau)).real for n in range(1, 1500))  # noqa: E731
+    a("example 1, highest and lowest", _all([(top(1.5), "111"), (top(1.5) * math.exp(-1.6 / 3 / 1.5), "78"), (top(0.75), "128"), (top(0.75) * math.exp(-1.6 / 3 / 0.75), "63"), (math.exp(-0.533 / 1.5), "0.70"), (111 * 0.70, "78")]) and all(close(waves(0.8 / 3, tau), top(tau), rel=2e-3) for tau in (1.5, 0.75)), says="The pressure swings between 63 and 128.")
+    p, q = _pair(-0.06, 0.52, 0.92, 0.36)
+    long, short, tilt, start = _axes(p, q)
+    a("example 2, the arrows", near(p, 0.15 + 0.20j) and near(q, -0.21 + 0.72j) and close(abs(p), 0.25) and close(abs(q), 0.75) and _all([(math.degrees(cmath.phase(p)), "53.1"), (math.degrees(cmath.phase(q)), "106.3"), (tilt, "79.7"), (start, "26.6")]) and close(long, 1) and close(short, 0.5), says="Between 0.50 and 1.00 metres a second")
+    clock = lambda deg: round(720 + deg / 360 * 12.42 * 60)  # noqa: E731
+    a("example 2, the times", [divmod(clock(start + 90 * k), 60) for k in range(4)] == [(12, 55), (16, 1), (19, 8), (22, 14)] and rounds_to(math.sqrt(0.9**2 - 0.5**2), "0.75"), says="Strongest at 12:55 and 19:08, weakest at 16:01 and 22:14.")
+    x, y = lambda t: 30 * math.cos(r(t)) + 20 * math.sin(r(t)), lambda t: 20 * math.cos(r(t)) + 30 * math.sin(r(t))
+    p, q = _pair(30, 20, 20, 30)
+    a("example 3", near(p, 30) and near(q, 20j) and all(close(x(t), 36.056 * math.cos(r(t - 33.69)), rel=1e-3, abs_=1e-2) and close(y(t), 36.056 * math.cos(r(t - 56.31)), rel=1e-3, abs_=1e-2) for t in range(0, 360, 15)) and close(56.3 - 33.7, 22.6) and _axes(p, q)[:3] == (50, 10, 45) and close(max(math.hypot(x(t), y(t)) for t in range(360)), 50), says="The gap is 45, and the shaft wants 50.")
+
+    pascal = [_arrows(lambda t: math.cos(t) ** 4, n, 360).real for n in (0, 2, 4)]
+    three = lambda t: 5 + 2 * math.cos(t) - 6 * math.sin(3 * t)  # noqa: E731
+    a(1, near(_arrows(lambda t: 6 * math.cos(2 * t), 2, 360), 3) and near(_arrows(lambda t: 4 * math.sin(t), 1, 360), -2j) and near(_arrows(three, 3, 360), 3j) and near(_arrows(three, 1, 360), 1) and near(_arrows(lambda t: math.cos(t - math.pi / 3), 1, 360), 0.25 - 0.4330127j, 1e-6) and all(close(v, u) for v, u in zip(pascal, (3 / 8, 1 / 4, 1 / 16), strict=True)), says="(a) 3 and 3. (b) −2i and 2i. (c) 5; 1 and 1; 3i and −3i. (d) 0.25 ∓ 0.433i. (e) 1/16, ¼, ⅜, ¼, 1/16; the mean is ⅜.")
+    f = lambda t: 2 + 6 * math.cos(t) + 8 * math.sin(t) - 2 * math.sin(2 * t)  # noqa: E731
+    slope = lambda t: -6 * math.sin(t) + 8 * math.cos(t) - 4 * math.cos(2 * t)  # noqa: E731
+    late = lambda t: f(t - math.pi / 2)  # noqa: E731
+    a(2, near(_arrows(f, 1, 360), 3 - 4j) and near(_arrows(f, 2, 360), 1j) and near(_arrows(f, -1, 360), 3 + 4j) and rounds_to(math.degrees(math.atan2(8, 6)), "53.1") and near(_arrows(lambda t: f(t) ** 2, 0, 360), 56) and near(_arrows(late, 1, 360), -4 - 3j) and near(_arrows(late, 2, 360), -1j) and near(_arrows(slope, 1, 360), 4 + 3j) and near(_arrows(slope, 2, 360), -2) and near(_arrows(slope, 0, 360), 0), says="(a) 3 + 4i and −i; f = 2 + 6 cos x + 8 sin x − 2 sin 2x. (b) 10, at 53.1°. (c) 56. (d) 2, −4 − 3i, −i. (e) 0, 4 + 3i, −2.")
+    grow = lambda t: math.exp(t if t < math.pi else t - 2 * math.pi)  # noqa: E731
+    a(3, all(near(_arrows(grow, n, 20000), (-1) ** n * math.sinh(math.pi) / (math.pi * (1 - 1j * n)), 2e-3) for n in (0, 1, 2, -3)) and _all([(math.exp(math.pi), "23.14"), (math.exp(-math.pi), "0.04"), (math.cosh(math.pi), "11.59"), (math.pi / math.tanh(math.pi), "3.153"), (1 + 2 * (0.5 + 0.2 + 0.1 + 0.0588 + 0.0385), "2.795"), (2 / 5.5, "0.36")]) and close(sum(1 / (1 + n * n) for n in range(-100000, 100001)), 3.15335, rel=1e-4), says="(a) (−1)ⁿ sinh π/(π(1 − in)). (b) Like 1/n, because of the jump. (c) 11.59. (d) 3.153.")
+    a(4, _axes(4, 1)[:3] == (5, 3, 0) and _axes(2, 3)[:3] == (5, 1, 0) and _axes(2, 2j)[:3] == (4, 0, 45) and _pair(5, 0, 0, 3) == (4, 1), says="(a) 5 and 3, left, along the real axis. (b) 5 and 1, right, along the real axis. (c) A line of the half length 4 at 45°. (d) A circle, radius 3, right. (e) 4 and 1.")
+
+    def square(t):
+        side, rest = divmod(t / (math.pi / 2), 1)
+        return 1j ** int(side) * (1 + rest * (1j - 1))
+
+    a(5, all(near(_arrows(square, n), 8 / (math.pi * n) ** 2 if n % 4 == 1 else 0, 1e-5) for n in range(-8, 10)) and _all([(8 / math.pi**2, "0.811"), (8 / math.pi**2 / 9, "0.090"), (8 / math.pi**2 / 25, "0.032"), (8 / math.pi**2 * (1 + 1 / 9), "0.901"), (math.sqrt(0.5), "0.707")]) and close(0.811 - 0.090, 0.721) and close(sum(8 / (math.pi * n) ** 2 for n in range(-39999, 40000, 4)), 1, rel=1e-4), says="(a) n = 1, 5, 9, … and −3, −7, … (b) 8/(π²n²). (c) 0.901 against 1 and 0.721 against 0.707. (d) Seen from the first arrow it turns four times in a round.")
+    coils = lambda t, late, how=(1, 1, 1): sum(h * turn(120 * k) * math.cos(r(t - s)) for k, (s, h) in enumerate(zip(late, how, strict=True)))  # noqa: E731
+    a(6, all(near(coils(t, (0, 120, 240)), 1.5 * turn(t)) and near(coils(t, (0, 240, 120)), 1.5 * turn(-t)) and near((turn(120) - turn(240)) * math.cos(r(t)), 1j * math.sqrt(3) * math.cos(r(t))) for t in range(0, 360, 25)) and close(abs(230 + 230 * turn(240) + 207 * turn(480)) / 2, 11.5) and 667 / 2 == 333.5 and rounds_to(100 * 11.5 / 333.5, "3.4"), says="(a) 3/2, turning to the left. (b) It runs backwards; one swaps two wires. (c) One swing is left, and a swing cannot start a motor. (d) 3.4 per cent.")
+    cut = lambda t: 53.5 * turn(-t) - 45 * turn(t)  # noqa: E731
+    edge = min((cut(k / 1000) for k in range(-9000, 9000)), key=lambda z: abs(z.imag - 4.9))
+    a(7, close(53.5 + 45, 98.5) and close(53.5 - 45, 8.5) and near(cut(0), 8.5) and near(cut(90), -98.5j) and rounds_to(8.5 - edge.real, "0.011") and rounds_to(8.5 * 4.9**2 / (2 * 98.5**2), "0.011") and rounds_to(17 / math.sqrt(3), "9.8") and all(close(_axes(-45 * turn(120 * k), 53.5)[2] % 180, v) for k, v in enumerate((90, 150, 30))), says="(a) $$D\\,e^{-i\\omega t} - r\\,e^{i\\omega t}$$. (b) An ellipse, 98.5 and 8.5 mm. (d) 0.011 mm. (e) The short axis has two ends.")
+    a(8, _all([(math.sin(r(20)), "0.342"), (100 * math.sin(r(20)) ** 2, "11.7"), (0.037 * 360, "13.3")]) and close(66.5 * 0.2, 13.3) and 0.1 / 589e-9 > 1e5 and 1.36 * 0.1 / 589e-9 > 2e5 and all(near((turn(-13.3) * turn(t) + turn(-13.3) * turn(-t)) / 2, turn(-13.3) * math.cos(r(t))) for t in range(0, 360, 30)), says="(a) Two arrows of A/2, both turned with α. (b) 11.7 per cent, and nothing. (c) The closed left eye; the right one is black. (d) It is turned by 13.3° to the right.")
+    a(9, _all([(3e8 / 24.1e9 * 1000, "12.4"), (2400 / 12.4, "194"), (100 / 81, "1.2")]) and all(near(u, v) for u, v in zip(_pair(1, 0, 0, 0.8), (0.9, 0.1), strict=True)) and close(0.1**2 / 0.9**2, 1 / 81), says="(a) 194 turns a second to the left, or to the right. (b) cos ωt is the same for both. (c) 0.9 and 0.1; 1.2 per cent. (d) Both arrows in turns; ask for one that lasts.")
+    w = 2 * math.pi / 60
+    a(10, _all([(15 * w, "1.571"), (120 * w, "12.57"), (0.05 / 1.571**2, "0.0203"), (0.2 / 12.57**2, "0.0013"), (0.5 * 0.020 * 3600, "36"), (w, "0.1047"), (0.001 / 0.1047**2, "0.09"), (0.0203 / 0.00127, "16"), (math.degrees(0.02 / 9.81), "0.1")]) and 1 / w > 9.5 and 0.001 / (10 * w) ** 2 < 0.001 < 0.001 / (9 * w) ** 2, says="(a) Divide by −(nω)². (b) 2 cm and 1.3 mm. (c) 36 m. (d) 9 cm; from n = 10 on. (e) The fast one.")
+    part = math.sin(r(48.85))
+    earth, own = r(360 * part) / (23.93 * 3600), 2 * math.pi / 16.4
+    a(11, _all([(360 * part, "271"), (360 * part / 23.93, "11.3"), (part, "0.753"), (23.93 / 0.753, "31.8"), (own, "0.383"), (earth * 1e5, "5.49"), (3 * 5.49e-5 / 0.383 * 1e5, "43"), (8.2 * 5.49e-5, "0.00045"), (2 * math.pi * math.sqrt(67 / 9.81), "16.4")]) and all(close(-s * s - 2 * earth * s + own**2, 0, abs_=1e-12) for s in (-earth + math.sqrt(own**2 + earth**2), -earth - math.sqrt(own**2 + earth**2))), says="(a) −Ω ± √(ω₀² + Ω²). (b) With the clock (north of the equator), with the speed Ω. (c) 31.8 hours, 23.93 hours, never. (d) 0.43 mm.")
+    a(12, [n for n in sorted(range(-6, 6), key=abs) if (n - 1) % 3 == 0][:4] == [1, -2, 4, -5] and all((-2) % m for m in range(3, 30)) and close(math.pi * sum(n * (8 / (math.pi * n) ** 2) ** 2 for n in range(-3999, 4000, 4)), 2, rel=1e-6) and rounds_to(math.pi**3 / 32, "0.9689") and rounds_to(1 - 0.0370 + 0.0080 - 0.0029, "0.9681"), says="(a) n − 1 is a multiple of m; 1, −2, 4, −5. (b) −2 is not a multiple of m. (c) As shown. (d) πab. (e) 1 − 1/27 + 1/125 − … = π³/32.")
+    six = lambda n: (1 - turn(-90 * n)) / (1j * n * math.pi / 2)  # noqa: E731
+    a(13, all(near(_area(lambda s, n=n: cmath.exp(-1j * n * s), 0, math.pi / 2) / (math.pi / 2), six(n), 1e-6) for n in (1, 2, 3)) and abs(six(4)) < 1e-9 and rounds_to(abs(six(1)), "0.90") and rounds_to(math.degrees(cmath.phase(six(1))), "-45") and all(near(turn(3 * t) * (1 + math.cos(r(t))), turn(3 * t) + turn(4 * t) / 2 + turn(2 * t) / 2) for t in range(0, 360, 40)), says="(a) $$e^{-in\\cdot15^\\circ}$$. (b) $$(1 - e^{-in\\pi/2})/(in\\pi/2)$$, and 1 for n = 0. (c), (d), (e) No. (f) 0 for n = 0, otherwise 1.")
+
+    found, total = _chain("002255")
+    kept = [(t, j) for t, j in found if abs(j) > 1e-9]
+    one, two = _coded("002255", 1), _coded("002255", -1)
+    back = [j * cmath.exp(-2j * math.pi * t / total) for t, j in kept]
+    a("paper, the triangle", rounds_to(total, "6.83") and [round(t, 9) for t, _ in kept] == [0, 2, 4] and _all([(720 / total, "105.4"), (1440 / total, "210.9"), (total / 4 / math.pi**2, "0.173"), (abs(one), "0.88"), (abs(two), "0.26"), (math.degrees(cmath.phase(one)), "-150.4"), (math.degrees(cmath.phase(two)), "-119.6")]) and all(near(u, v, 0.008) for u, v in zip(back, (1.71 + 0.71j, 1.23 + 0.70j, 1.48 + 1.10j), strict=True)) and near(sum(back), 4.42 + 2.51j, 0.007) and near(one, -0.765 - 0.434j, 1e-3) and near(two, -0.128 - 0.226j, 1e-3) and near(0.173 * (0.74 + 1.30j), 0.128 + 0.226j, 2e-3) and _all([(_axes(one, two)[0], "1.14"), (_axes(one, two)[1], "0.62"), (_axes(one, two)[2], "-135")]), says="That is the slanted side of the triangle")
+    bottle, house = "0005676644422123", "11172206667666444444222"
+    p, q = _coded(bottle, 1), _coded(bottle, -1)
+    a("paper, the bottle", _all([(abs(p), "0.65"), (abs(q), "1.98"), (math.degrees(cmath.phase(p)), "59.4"), (math.degrees(cmath.phase(q)), "120.6"), (_axes(p, q)[0], "2.64"), (_axes(p, q)[1], "1.33"), (_axes(p, q)[2], "90")]), says="an upright bottle")
+
+    def printed(code):
+        p, q = _coded(code, 1), _coded(code, -1)
+        a1, b1, c1, d1 = (p + q).real, (1j * (p - q)).real, (p + q).imag, (1j * (p - q)).imag
+        angle = math.atan(2 * (a1 * b1 + c1 * d1) / (a1**2 + c1**2 - b1**2 - d1**2)) / 2
+        same = close(a1**2 + b1**2 + c1**2 + d1**2 - 2 * (a1 * d1 - b1 * c1), 4 * abs(q) ** 2)
+        return math.degrees(angle), abs(p * cmath.exp(1j * angle) + q * cmath.exp(-1j * angle)), _axes(p, q), same
+
+    five = [printed(c) for c in (bottle, house, "5412343001010007711075454506541344446", "00466026046246532671240224", "003107045476445715345041331420600")]
+    a("paper, the printed formula", rounds_to(five[1][0], "24.4") and rounds_to(five[1][1], "2.64") and rounds_to(five[1][2][0], "3.54") and [close(v[1], v[2][0]) for v in five] == [True, False, True, False, False] and all(v[3] for v in five), says="It has found the short axis.")
+    found, total = _chain(bottle)
+    steps = [(math.sqrt(2) if d % 2 else 1.0, cmath.exp(1j * math.pi * d / 4)) for d in map(int, bottle)]
+    way, at = [], 0j
+    for (t, _), (long, step) in zip(found, steps, strict=True):
+        way += [(t + long * k / 20, at + long * step * k / 20) for k in range(20)]
+        at += long * step
+    middle = sum(long * (z + long * step / 2) for (long, step), z in zip(steps, [way[20 * k][1] for k in range(16)], strict=True)) / total
+    worst = []
+    for last in (1, 2):
+        rest = [z - middle - sum(_coded(bottle, n) * cmath.exp(2j * math.pi * n * t / total) for n in range(-last, last + 1) if n) for t, z in way]
+        worst.append(max(max(abs(z.real), abs(z.imag)) for z in rest))
+    a("paper, the largest error", rounds_to(worst[0], "0.82") and rounds_to(worst[1], "1.09"), says="More arrows, and a larger error?")

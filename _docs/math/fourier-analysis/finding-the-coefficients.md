@@ -10,7 +10,7 @@ prereqs:
   - /math/integral-calculus/integration-by-parts/
   - /math/linear-algebra/orthogonality-and-least-squares/
 next:
-  - /math/fourier-analysis/
+  - /math/fourier-analysis/the-complex-form/
 ---
 
 ## The problem

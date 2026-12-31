@@ -384,6 +384,10 @@
   also: ["complex amplitudes"]
   home: /math/complex-numbers/rotating-arrows/
   definition: "One complex number that holds both the size of a wave and its phase."
+- term: "complex form of the Fourier series"
+  also: ["complex Fourier series"]
+  home: /math/fourier-analysis/the-complex-form/
+  definition: "A periodic function as a sum of turning arrows, one for each whole number, also the negative ones. The number in front of an arrow is the mean of the function times the same arrow turning back."
 - term: "complex number"
   also: ["complex numbers"]
   home: /math/complex-numbers/why-i-had-to-be-invented/
@@ -1629,6 +1633,10 @@
 - term: "negative binomial distribution"
   home: /math/probability-and-statistics/random-variables-and-their-distributions/
   definition: "How many failures come before the r-th success in independent tries with the same probability. For r = 1 it is the geometric distribution, counted from 0."
+- term: "negative frequency"
+  also: ["negative frequencies"]
+  home: /math/fourier-analysis/the-complex-form/
+  definition: "The frequency of an arrow that turns to the right, with the clock. A real swing holds a positive and a negative one in equal parts."
 - term: "nested intervals"
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
   definition: "Closed intervals that each lie inside the one before, with lengths that go to 0. Exactly one number lies in all of them."

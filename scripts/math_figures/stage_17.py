@@ -9,6 +9,7 @@ from . import Fig, figure
 from .stage_12 import _Open
 from .stage_13 import _curve
 from .stage_15 import _tip
+from .stage_16 import _mark
 
 
 # -- 17.1 building a function from waves --------------------------------------
@@ -785,4 +786,411 @@ def _():
     for p in (0, 0.5, 1, 1.5, 2):
         f.text(ax.X(p), 226, f"{p:g}", "ink", 13, "end" if p == 2 else "middle")
     f.text(309, 247, "p", "ink", 14, bold=True)
+    return f
+
+
+
+
+# -- 17.3 the complex form ----------------------------------------------------
+
+
+def _arrow(f, x, y, z, s, colour, width=2.4, dash=False):
+    """An arrow for the complex number z from the place (x, y), s pixels for 1. Gives back its tip."""
+    p, q = x + s * z.real, y - s * z.imag
+    if s * abs(z) > 3:
+        f.line(x, y, p, q, colour, width, dash=dash, arrow=True)
+    return p, q
+
+
+def _trail(f, fn, cx, cy, s, colour, width=2.4, count=240, stop=2 * math.pi, dash=False, fill=None):
+    """The curve of a complex function of the time around (cx, cy)."""
+    pts = [(cx + s * z.real, cy - s * z.imag) for z in (fn(stop * k / count) for k in range(count + 1))]
+    f.poly(pts, colour, fill, width, dash=dash)
+    return pts
+
+
+def _pull(lag, best=0.3):
+    return 2 * best * lag / (lag * lag + best * best)
+
+
+def _outline(code):
+    """The corners of a chain code: times, places, and the length of the walk."""
+    t, z, times, places = 0.0, 0j, [0.0], [0j]
+    for d in map(int, code):
+        long = math.sqrt(2) if d % 2 else 1.0
+        t, z = t + long, z + long * cmath.exp(1j * math.pi * d / 4)
+        times.append(t)
+        places.append(z)
+    return times, places, t
+
+
+def _turner(code, n):
+    """The arrow number n of a chain code, n = 0 for the mean place."""
+    times, places, total = _outline(code)
+    if n == 0:
+        return sum((b - a) * (p + q) / 2 for a, b, p, q in zip(times, times[1:], places, places[1:])) / total
+    w = 2 * math.pi * n / total
+    out = 0j
+    for a, b, p, q in zip(times, times[1:], places, places[1:]):
+        out += (q - p) / (b - a) * (cmath.exp(-1j * w * b) - cmath.exp(-1j * w * a))
+    return out / (w * w * total)
+
+
+@figure("ta-fan")
+def _():
+    f = Fig(560, 236, "Left, a motor from the front: a round piece of metal between two coils, one at the left and one at the right. The magnetic field in the middle points to the right or to the left. Right, the strength of the field over 40 milliseconds: a wave with two swings.")
+    cx, cy = 148, 112
+    f.circle(cx, cy, 96, "muted", None, 2)
+    for side in (-1, 1):
+        f.rect(cx + side * 84 - 13, cy - 34, 26, 68, "path", "path", 2.2, r=4)
+        for k in range(4):
+            f.line(cx + side * 84 - 13, cy - 22 + 15 * k, cx + side * 84 + 13, cy - 22 + 15 * k, "path", 1.4)
+    f.circle(cx, cy, 54, "ink", "muted", 2.2)
+    f.line(cx, cy, cx + 46, cy, "active", 3.4, arrow=True)
+    f.line(cx, cy, cx - 46, cy, "active", 3.4, arrow=True)
+    f.dot(cx, cy, "ink", 4)
+    f.text(cx, 226, "coil, metal, coil", "ink", 14)
+    ax = _Open(f, (340, 30, 204, 160), (0, 40), (-1.15, 1.15))
+    f.line(ax.X(0), ax.Y(0), ax.X(40), ax.Y(0), "muted", 1.3)
+    _curve(ax, lambda t: math.cos(math.pi * t / 10), 0, 40, "active", 2.8, 240)
+    f.text(330, ax.Y(1), "right", "active", 14, "end", bold=True)
+    f.text(330, ax.Y(-1), "left", "active", 14, "end", bold=True)
+    for t in (0, 20, 40):
+        f.text(ax.X(t), 208, f"{t} ms" if t else "0", "ink", 13, "end" if t == 40 else "middle")
+    return f
+
+
+@figure("ta-two")
+def _():
+    f = Fig(560, 176, "Five moments of half a swing. One arrow turns to the left, another one of the same length to the right. Their sum lies on the horizontal line: long to the right, shorter, zero, shorter to the left, long to the left.")
+    for k, name in enumerate(("0", "⅛", "¼", "⅜", "½")):
+        cx, cy, t = 58 + 111 * k, 76, math.pi * k / 4
+        f.line(cx - 52, cy, cx + 52, cy, "muted", 1.2)
+        f.circle(cx, cy, 25, "muted", None, 1.2, dash=True)
+        a, b = cmath.exp(1j * t), cmath.exp(-1j * t)
+        _arrow(f, cx, cy, a + b, 25, "active", 3.4)
+        _arrow(f, cx, cy - (0 if k % 4 else 5), a, 25, "path", 2.2)
+        _arrow(f, cx, cy + (0 if k % 4 else 5), b, 25, "compare", 2.2)
+        if k == 2:
+            f.dot(cx, cy, "active", 4)
+        f.text(cx, 128, name, "ink", 15, bold=True)
+    f.text(280, 160, "share of a period", "ink", 14)
+    return f
+
+
+@figure("ta-pull")
+def _():
+    f = Fig(560, 300, "The pull over the speed of the fan, from full speed to the right to full speed to the left. The pull of the left-turning arrow is positive everywhere, that of the right-turning one is negative. Their sum is 0 at rest, positive for turning to the left and negative for turning to the right.")
+    ax = _Open(f, (70, 14, 470, 232), (-1, 1), (-1.1, 1.1))
+    f.line(ax.X(-1), ax.Y(0), ax.X(1), ax.Y(0), "ink", 1.4)
+    f.line(ax.X(0), ax.Y(-1.1), ax.X(0), ax.Y(1.1), "muted", 1.2)
+    _curve(ax, lambda v: _pull(1 - v), -1, 1, "path", 2, 200)
+    _curve(ax, lambda v: -_pull(1 + v), -1, 1, "compare", 2, 200)
+    _curve(ax, lambda v: _pull(1 - v) - _pull(1 + v), -1, 1, "active", 3.4, 200)
+    f.text(ax.X(-0.42), ax.Y(0.62), "first arrow", "path", 14, bold=True)
+    f.text(ax.X(0.44), ax.Y(-0.58), "second arrow", "compare", 14, bold=True)
+    f.text(ax.X(0.3), ax.Y(0.12), "sum", "active", 14, "start", bold=True)
+    f.dot(ax.X(0), ax.Y(0), "active", 5)
+    for v, s in ((-1, "−1"), (-0.5, "−0.5"), (0, "0"), (0.5, "0.5"), (1, "1")):
+        f.text(ax.X(v), 262, s, "ink", 13)
+    f.text(ax.X(0), 286, "speed of the fan, as a share of the arrow", "ink", 14)
+    f.text(60, ax.Y(0), "0", "ink", 13, "end")
+    f.text(60, ax.Y(1), "1", "ink", 13, "end")
+    f.text(60, ax.Y(-1), "−1", "ink", 13, "end")
+    return f
+
+
+@figure("ta-second")
+def _():
+    f = Fig(560, 176, "Five moments of half a period. A horizontal field and a vertical field, the vertical one a quarter of a period later. Their sum is an arrow of constant length that turns from the right over the top to the left.")
+    for k, name in enumerate(("0", "⅛", "¼", "⅜", "½")):
+        cx, cy, t = 58 + 111 * k, 76, math.pi * k / 4
+        f.circle(cx, cy, 44, "muted", None, 1.2, dash=True)
+        _arrow(f, cx, cy, cmath.exp(1j * t), 44, "active", 3.4)
+        off = 6 if k % 2 == 0 else 0
+        if abs(math.cos(t)) > 0.1:
+            _arrow(f, cx, cy + off, complex(math.cos(t), 0), 44, "path", 2.2)
+        if abs(math.sin(t)) > 0.1:
+            _arrow(f, cx + off, cy, complex(0, math.sin(t)), 44, "compare", 2.2)
+        f.text(cx, 138, name, "ink", 15, bold=True)
+    f.text(280, 164, "share of a period", "ink", 14)
+    return f
+
+
+@figure("ta-list")
+def _():
+    f = Fig(560, 236, "Bars for the numbers from minus 5 to 5. Zero has 5. One and minus one have 15 each. Two and minus two have 1 each. Three and minus three have 20 each. Four and five are nearly nothing. The left half is the mirror image of the right half.")
+    sizes = {0: 5, 1: 15.03, 2: 1.09, 3: 20, 4: 0.14, 5: 0.07}
+    f.line(20, 176, 540, 176, "ink", 1.5)
+    for n in range(-5, 6):
+        x, h = 280 + 47 * n, 6.8 * sizes[abs(n)]
+        colour = "muted" if n == 0 else "path" if n > 0 else "compare"
+        f.rect(x - 15, 176 - max(h, 1.5), 30, max(h, 1.5), colour, colour, 2)
+        f.text(x, 194, str(n).replace("-", "−"), "ink", 14)
+        if sizes[abs(n)] > 0.5:
+            f.text(x, 176 - h - 12, f"{sizes[abs(n)]:.0f}", "ink", 14, bold=True)
+    f.text(140, 222, "turn to the right", "compare", 14, bold=True)
+    f.text(420, 222, "turn to the left", "path", 14, bold=True)
+    return f
+
+
+@figure("ta-still")
+def _():
+    f = Fig(560, 290, "Two closed paths around a middle. Left, with three turns of the paper, the path has most of its loops on the lower right, and its mean lies there, at 16 and minus 12. Right, with four turns, the loops lie on all sides, and the mean is in the middle.")
+    for i, turns in enumerate((3, 4)):
+        cx, cy, s = 140 + 280 * i, 128, 1.75
+        f.line(cx - 124, cy, cx + 124, cy, "muted", 1.2)
+        f.line(cx, cy - 120, cx, cy + 120, "muted", 1.2)
+        _trail(f, lambda t, turns=turns: _shaft(t) * cmath.exp(-1j * turns * t), cx, cy, s, "path", 1.8, 720)
+        mean = complex(16, -12) if turns == 3 else 0j
+        if turns == 3:
+            _arrow(f, cx, cy, mean, s, "active", 3.4)
+        f.dot(cx + s * mean.real, cy - s * mean.imag, "active", 6)
+        f.text(cx, 272, f"{'three' if turns == 3 else 'four'} turns", "ink", 15, bold=True)
+    return f
+
+
+@figure("ta-machine")
+def _():
+    f = Fig(560, 214, "Three arrows before and after a store. The first becomes 0.71 times as long and is turned back by 45 degrees. The second becomes 0.45 times as long and is turned back by 63 degrees. The fifth becomes 0.20 times as long and is turned back by 79 degrees.")
+    for i, n in enumerate((1, 2, 5)):
+        cx, cy, s = 96 + 184 * i, 88, 70
+        h = 1 / (1 + 1j * n)
+        f.circle(cx, cy, s, "muted", None, 1.2, dash=True)
+        _arrow(f, cx, cy, 1, s, "compare", 2.2)
+        _arrow(f, cx, cy, h, s, "active", 3.4)
+        f.dot(cx, cy, "ink", 3.5)
+        f.text(cx, 178, f"n = {n}", "ink", 15, bold=True)
+        f.text(cx, 200, f"{abs(h):.2f}, {-math.degrees(cmath.phase(h)):.0f}° back", "active", 14)
+    return f
+
+
+@figure("ta-ellipse")
+def _():
+    f = Fig(560, 310, "An ellipse that lies aslant. Three points on it, each reached by a long arrow and a short arrow put end to end. At the end of the long axis both point the same way. At the end of the short axis they point in opposite ways. In between they form an angle.")
+    p, q = 1.9 * cmath.exp(1j * math.radians(10)), 0.8 * cmath.exp(1j * math.radians(50))
+    cx, cy, s = 200, 156, 66
+    _trail(f, lambda t: p * cmath.exp(1j * t) + q * cmath.exp(-1j * t), cx, cy, s, "active", 2.8)
+    mid = cmath.exp(1j * math.radians(30))
+    for z in (2.7 * mid, 1.1j * mid):
+        f.line(cx - s * z.real, cy + s * z.imag, cx + s * z.real, cy - s * z.imag, "muted", 1.3, dash=True)
+    for t in (20, 110, 245):
+        a, b = p * cmath.exp(1j * math.radians(t)), q * cmath.exp(-1j * math.radians(t))
+        x, y = _arrow(f, cx, cy, a, s, "path", 2.6)
+        x, y = _arrow(f, x, y, b, s, "compare", 2.6)
+        f.dot(x, y, "active", 5)
+    f.dot(cx, cy, "ink", 4)
+    f.text(388, 62, "long axis:", "ink", 14, "start", bold=True)
+    f.text(388, 82, "the lengths add", "ink", 14, "start")
+    f.text(10, 26, "short axis:", "ink", 14, "start", bold=True)
+    f.text(10, 46, "the lengths", "ink", 14, "start")
+    f.text(10, 64, "subtract", "ink", 14, "start")
+    f.line(382, 66, 366, 60, "muted", 1.3)
+    f.line(84, 58, 153, 84, "muted", 1.3)
+    return f
+
+
+@figure("ta-four")
+def _():
+    f = Fig(560, 176, "Four curves. Lengths 3 and 0: a circle, turning to the left. 2 and 1: an ellipse, turning to the left. 1.5 and 1.5: a line. 1 and 2: the same ellipse, turning to the right.")
+    for i, (p, q) in enumerate(((3, 0), (2, 1), (1.5, 1.5), (1, 2))):
+        cx, cy, s = 72 + 139 * i, 72, 19
+        pts = _trail(f, lambda t, p=p, q=q: p * cmath.exp(1j * t) + q * cmath.exp(-1j * t), cx, cy, s, "active", 2.8)
+        if i != 2:
+            _mark(f, pts, 0.14, "active", 11, 2.6)
+        else:
+            f.line(cx - 57, cy, cx + 57, cy, "active", 2.8, arrow=True)
+            f.line(cx + 57, cy, cx - 57, cy, "active", 2.8, arrow=True)
+        f.dot(cx, cy, "ink", 3.5)
+        f.text(cx, 154, f"{p} and {q}", "ink", 15, bold=True)
+    return f
+
+
+@figure("ta-square")
+def _():
+    f = Fig(560, 208, "A square, and three approximations by turning arrows. With one arrow a circle. With two a square with round corners and slightly bent sides. With four it is nearly the square itself.")
+    turn = cmath.exp(1j * math.pi / 4)
+    for i, (many, name) in enumerate((((1,), "one"), ((1, -3), "two"), ((1, -3, 5, -7), "four"))):
+        cx, cy, s = 96 + 184 * i, 88, 104
+        corner = [turn * 1j**k for k in range(4)]
+        f.poly([(cx + s * z.real, cy - s * z.imag) for z in corner], "muted", None, 1.8, closed=True)
+        _trail(f, lambda t, many=many: turn * sum(8 / (math.pi * n) ** 2 * cmath.exp(1j * n * t) for n in many), cx, cy, s, "active", 2.8)
+        f.text(cx, 192, name, "ink", 15, bold=True)
+    return f
+
+
+@figure("ta-heart")
+def _():
+    f = Fig(560, 372, "Above, the flow out of the heart over three beats: 281 millilitres a second for a third of each beat, then nothing. Below, the pressure. In the elastic aorta it swings between 78 and 111, in the stiff one between 63 and 128, both around 94.")
+    top = _Open(f, (84, 26, 460, 90), (0, 2.4), (0, 300))
+    f.line(top.X(0), top.Y(0), top.X(2.4), top.Y(0), "ink", 1.4)
+    pts = [(0, 0)]
+    for k in range(3):
+        pts += [(0.8 * k, 0), (0.8 * k, 281), (0.8 * k + 0.8 / 3, 281), (0.8 * k + 0.8 / 3, 0)]
+    f.poly([(top.X(t), top.Y(v)) for t, v in pts + [(2.4, 0)]], "path", None, 2.8)
+    f.text(76, top.Y(281), "281", "ink", 13, "end")
+    f.text(76, top.Y(0), "0", "ink", 13, "end")
+    f.text(84, 12, "flow, ml a second", "path", 14, "start", bold=True)
+    low = _Open(f, (84, 164, 460, 176), (0, 2.4), (50, 140))
+    for v in (60, 80, 100, 120):
+        f.line(low.X(0), low.Y(v), low.X(2.4), low.Y(v), "muted", 1, dash=True)
+        f.text(76, low.Y(v), str(v), "ink", 13, "end")
+    f.text(84, 150, "pressure, mmHg", "ink", 14, "start", bold=True)
+    for tau, colour, name, x, y in ((1.5, "active", "elastic", 0.69, 104), (0.75, "warn", "stiff", 0.42, 128)):
+        high = 281.25 * (1 - math.exp(-0.8 / 3 / tau)) / (1 - math.exp(-0.8 / tau))
+        deep = high * math.exp(-1.6 / 3 / tau)
+
+        def pressure(t, tau=tau, high=high, deep=deep):
+            t %= 0.8
+            return 281.25 + (deep - 281.25) * math.exp(-t / tau) if t < 0.8 / 3 else high * math.exp(-(t - 0.8 / 3) / tau)
+
+        f.poly([(low.X(2.4 * k / 480), low.Y(pressure(2.4 * k / 480 - 1e-9 if k == 480 else 2.4 * k / 480))) for k in range(481)], colour, None, 2.8)
+        f.text(low.X(x), low.Y(y), name, colour, 14, "start", bold=True)
+    for t in (0, 0.8, 1.6, 2.4):
+        f.text(low.X(t), 360, f"{t:g} s" if t else "0", "ink", 13, "end" if t == 2.4 else "middle")
+    return f
+
+
+@figure("ta-tide")
+def _():
+    f = Fig(290, 300, "The ellipse of the current. It is high and narrow, tilted slightly to the right. Its long half axis is 1.0, its short one 0.5 metres a second. Thirteen dots for the hours from noon to midnight run round it with the clock.")
+    cx, cy, s = 145, 150, 118
+    f.line(20, cy, 270, cy, "muted", 1.2)
+    f.line(cx, 20, cx, 280, "muted", 1.2)
+    p, q = 0.15 + 0.2j, -0.21 + 0.72j
+    current = lambda t: p * cmath.exp(1j * t) + q * cmath.exp(-1j * t)  # noqa: E731
+    _trail(f, current, cx, cy, s, "path", 2.4)
+    spots = {0: (-12, -10, "noon", "end"), 1: (12, -8, "1", "start"), 4: (14, 4, "4 pm", "start"), 7: (9, 14, "7", "start"), 10: (-10, -10, "10", "end")}
+    for k in range(13):
+        z = current(2 * math.pi * k / 12.42)
+        x, y = cx + s * z.real, cy - s * z.imag
+        f.dot(x, y, "path", 4)
+        if k in spots:
+            dx, dy, name, side = spots[k]
+            f.text(x + dx, y + dy, name, "ink", 13, side)
+    _arrow(f, cx, cy, current(0), s, "active", 3.2)
+    f.text(276, cy - 12, "east", "ink", 13, "end")
+    f.text(cx - 8, 292, "south", "ink", 13, "end")
+    return f
+
+
+@figure("ta-shaft")
+def _():
+    f = Fig(420, 348, "A circle with the radius 45, the room of the shaft. In it lies a long thin ellipse from the lower left to the upper right, with the half axes 50 and 10. Its two ends stick out of the circle. Seen from the right and from above, it is only 36 high and 36 wide.")
+    cx, cy, s = 168, 186, 2.75
+    f.circle(cx, cy, 45 * s, "ink", None, 2.4)
+    f.line(cx - 142, cy, cx + 142, cy, "muted", 1.1)
+    f.line(cx, cy - 142, cx, cy + 142, "muted", 1.1)
+    way = lambda t: 30 * cmath.exp(1j * t) + 20j * cmath.exp(-1j * t)  # noqa: E731
+    _trail(f, way, cx, cy, s, "active", 2.8)
+    for side in (0, math.pi):
+        ends = [way(side + math.radians(45 + k)) for k in range(-26, 27)]
+        out = [(cx + s * z.real, cy - s * z.imag) for z in ends if abs(z) > 45]
+        f.poly(out, "warn", None, 4.4)
+    r = 36.06 * s
+    for sign in (-1, 1):
+        f.line(cx + sign * r, 40, cx + sign * r, cy - sign * r * 0.67, "muted", 1.2, dash=True)
+        f.line(cx + sign * r * 0.67, cy - sign * r, 322, cy - sign * r, "muted", 1.2, dash=True)
+    f.line(cx, 34, cx + r, 34, "path", 2.6, arrow=True)
+    f.line(cx, 34, cx - r, 34, "path", 2.6, arrow=True)
+    f.text(cx, 16, "36 to each side", "path", 14, bold=True)
+    f.line(328, cy, 328, cy - r, "path", 2.6, arrow=True)
+    f.line(328, cy, 328, cy + r, "path", 2.6, arrow=True)
+    f.text(338, cy - 9, "36 up", "path", 14, "start", bold=True)
+    f.text(338, cy + 11, "and down", "path", 14, "start", bold=True)
+    f.text(cx - 118, 330, "room: 45", "ink", 14, "start")
+    return f
+
+
+@figure("ta-lathe")
+def _():
+    f = Fig(460, 268, "Left the small round workpiece, right the large head with three blades that stand 120 degrees apart. Both turn to the left. One blade points to the workpiece and touches it. D is the distance of the two middles, r the distance from the middle of the head to the tip of a blade.")
+    s = 2.55
+    wx, hx, cy = 84, 84 + 53.5 * s, 132
+    f.circle(hx, cy, 45 * s, "muted", None, 1.3, dash=True)
+    f.circle(hx, cy, 24 * s, "ink", "muted", 2.2)
+    for k in range(3):
+        z = -cmath.exp(2j * math.pi * k / 3)
+        a, b = 24 * s * z, 45 * s * z
+        w = 6 * z * 1j
+        f.poly([(hx + p.real, cy - p.imag) for p in (a + w, b, a - w)], "path", "path", 2.2, closed=True)
+    f.circle(wx, cy, 8.5 * s, "active", "active", 2.4)
+    f.dot(wx, cy, "ink", 3.5)
+    f.dot(hx, cy, "ink", 3.5)
+    f.line(wx, cy + 44, wx, cy + 6, "muted", 1.1, dash=True)
+    f.line(wx, cy + 40, hx, cy + 40, "ink", 1.5, arrow=True)
+    f.line(hx, cy + 40, wx, cy + 40, "ink", 1.5, arrow=True)
+    f.text((wx + hx) / 2 - 16, cy + 54, "D", "ink", 15, bold=True)
+    f.text(hx - 34 * s, cy - 12, "r", "ink", 15, bold=True)
+    for x, r, name in ((wx, 34, "once"), (hx, 45 * s + 12, "twice as fast")):
+        pts = [(x + r * math.cos(math.radians(t)), cy - r * math.sin(math.radians(t))) for t in range(40, 91, 5)] if x == hx else [(x + r * math.cos(math.radians(t)), cy - r * math.sin(math.radians(t))) for t in range(80, 171, 5)]
+        f.poly(pts, "done", None, 2.4)
+        _mark(f, pts, 0.97, "done", 11, 2.4)
+    f.text(46, 82, "once", "done", 14, bold=True)
+    f.text(hx + 100, 24, "twice", "done", 14, "start", bold=True)
+    f.text(wx, 254, "workpiece", "active", 14, bold=True)
+    f.text(hx, 262, "head with three blades", "path", 14, bold=True)
+    return f
+
+
+@figure("ta-mirror")
+def _():
+    f = Fig(290, 236, "A face with two glasses in front of a mirror. Light from behind the left glass goes out turning to the left, comes back turning to the right and passes the right glass. Light from behind the right glass goes out turning to the right, comes back turning to the left and is stopped at the right glass.")
+    f.line(20, 28, 270, 28, "ink", 3.4)
+    f.text(145, 13, "mirror", "ink", 14, bold=True)
+    left, right = 62, 196
+    for x, name, colour in ((left, "left glass", "compare"), (right, "right glass", "path")):
+        f.rect(x - 34, 168, 68, 14, colour, colour, 2.2, r=3)
+        f.text(x, 200, name, colour, 14, bold=True)
+    f.text(left, 222, "closed eye", "ink", 13)
+    f.text(right, 222, "open eye", "ink", 13)
+    f.line(left, 162, 123, 34, "compare", 2.6, arrow=True)
+    f.line(125, 34, right - 12, 160, "done", 2.6, arrow=True)
+    f.line(right + 10, 162, right + 10, 36, "path", 2.6, arrow=True)
+    f.line(right + 26, 36, right + 26, 158, "warn", 2.6, arrow=True)
+    f.text(58, 92, "left-", "compare", 13)
+    f.text(58, 107, "turning", "compare", 13)
+    f.text(129, 128, "comes", "done", 13)
+    f.text(129, 143, "in", "done", 13)
+    f.text(right + 58, 92, "is", "warn", 13)
+    f.text(right + 58, 107, "stopped", "warn", 13)
+    return f
+
+
+@figure("ta-pendulum")
+def _():
+    f = Fig(290, 252, "The line of the swing seen from above, at the beginning and after one, two, three and four hours. Each hour it has turned by 11.3 degrees with the clock.")
+    cx, cy, r = 134, 122, 104
+    f.circle(cx, cy, r, "muted", None, 1.2, dash=True)
+    for k in range(5):
+        z = r * cmath.exp(1j * math.radians(90 - 11.33 * k))
+        colour = "active" if k == 0 else "path"
+        f.line(cx - z.real, cy + z.imag, cx + z.real, cy - z.imag, colour, 3 if k == 0 else 1.8)
+        w = z * 1.11
+        f.text(cx + w.real, cy - w.imag + 2, f"{k} h" if k == 4 else str(k), "ink", 13, "middle" if k < 3 else "start")
+    f.dot(cx, cy, "ink", 4)
+    f.text(cx, 244, "seen from above", "ink", 13)
+    return f
+
+
+@figure("ta-bottle")
+def _():
+    f = Fig(560, 296, "Two outlines with their first ellipses. Left a bottle: the ellipse stands upright, and the marked point is at the end of its long axis. Right a house with a chimney: the ellipse is wider, and the marked point lies at the end of its short axis.")
+    for i, (code, name, s) in enumerate((("0005676644422123", "the bottle", 40), ("11172206667666444444222", "the house", 31))):
+        times, places, total = _outline(code)
+        mean, p, q = _turner(code, 0), _turner(code, 1), _turner(code, -1)
+        cx, cy = 138 + 280 * i, 136
+        f.poly([(cx + s * (z - mean).real, cy - s * (z - mean).imag) for z in places[:-1]], "muted", None, 2.2, closed=True)
+        _trail(f, lambda t, p=p, q=q: p * cmath.exp(1j * t) + q * cmath.exp(-1j * t), cx, cy, s, "path", 2.8)
+        tilt = cmath.exp(0.5j * (cmath.phase(p) + cmath.phase(q)))
+        z = s * (abs(p) + abs(q)) * tilt
+        f.line(cx - z.real, cy + z.imag, cx + z.real, cy - z.imag, "ink", 1.4, dash=True)
+        a, b, c, d = (p + q).real, (1j * (p - q)).real, (p + q).imag, (1j * (p - q)).imag
+        there = math.atan(2 * (a * b + c * d) / (a * a + c * c - b * b - d * d)) / 2
+        z = p * cmath.exp(1j * there) + q * cmath.exp(-1j * there)
+        colour = "done" if i == 0 else "warn"
+        x, y = _arrow(f, cx, cy, z, s, colour, 3.4)
+        f.dot(x, y, colour, 6)
+        f.dot(cx, cy, "ink", 3.5)
+        f.text(cx, 282, name, "ink", 15, bold=True)
     return f
