@@ -299,7 +299,9 @@ The square has 160 · 90 = 14,400 square metres. With four people on each of the
 
 $$14{,}400\cdot4 = 57{,}600$$
 
-**Answer:** Even if the whole square had been as tight as the front rows of a concert, there would have been fewer than 58,000. For 100,000 there would have to be seven on each square metre, everywhere. *At three o'clock there were not 100,000 people on this square.* That is a ceiling, not an opinion.
+**Answer:** Even if the whole square had been as tight as the front rows of a concert, there would have been fewer than 58,000. For 100,000 there would have to be seven on each square metre, everywhere. *At three o'clock there were not 100,000 people on this square.*
+
+Is that a ceiling? Be strict: four is a very full place, but people can be pressed together more tightly. From about six on a square metre on they can no longer move by themselves, and it becomes a danger to life. So the 57,600 is an estimate, and a generous one. The real ceiling is a good deal higher, somewhere near the 100,000. But seven on *each* square metre, from wall to wall, would have been a disaster and not a meeting, and the photograph shows nothing of the kind.
 
 </details>
 
@@ -338,7 +340,9 @@ $$\begin{aligned} 22{,}000 &= 54{,}000\cdot W \\[4pt] W &= 0.41 \text{ h} \appro
 
 So the two numbers fit together if people stayed for about 24 minutes on the average and then went home. *Is that plausible?* It is, for a march that ends on the square. For a meeting with two hours of speeches it is not.
 
-**Answer:** Yes, if most people left soon. One number counts people *who came*, the other one people *who were there at three*. These are two different quantities.
+But look at what was put in. Little's law speaks of *averages*, over a time in which the square does not go on filling up. The 22,000 belong to a single moment, and it is the moment when the speeches *began*. So there is a second way: 24 minutes after the first people arrive, 22,000 are there even if nobody has left, and the rest of the march is still in the streets. Later not all of them can have been there at once, for that (a) is in the way. A second photograph, an hour later, would show which of the two it was.
+
+**Answer:** Yes, if most people left soon, or if many were still on their way at three. One number counts people *who came*, the other one people *who were there at three*. These are two different quantities.
 
 </details>
 
@@ -396,7 +400,7 @@ Now the second one. Perhaps one person did not want to tell their age. Then the 
 
 **4. Comparing things of different kinds.** Per year and for the whole life, people who came and people who were there, watts and watt hours. The numbers may both be right, and still no comparison is possible. *How to notice:* write the full unit next to each number, with "a year" and "per person". Units that differ cannot be compared, however similar they sound.
 
-**5. "It passed the test, so it is true."** It has passed *this* test. Perhaps a wrong number would have passed it as well. *How to notice:* change the claim to something false, for example to double the size, and test again. If it passes once more, your test was worth nothing.
+**5. "It passed the test, so it is true."** It has passed *this* test. Perhaps a wrong number would have passed it as well. *How to notice:* change the claim to something false, for example to double the size, and test again. If it passes once more, your test cannot see a mistake of this size. Then try ten times the size. If even that passes, the test is worth nothing.
 
 **6. Testing only what one does not like.** Everybody calculates when a number is annoying. A number that pleases us is passed on. In this way one collects wrong numbers that all point in the same direction. *How to notice:* try to remember when you last tested a claim that you agreed with. If nothing comes to mind, begin today.
 
@@ -450,7 +454,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (d) *What must remain of it?* The carbon stays in the wood. One tonne of carbon dioxide holds 12/44 = 0.27 tonnes of carbon, and that is 0.55 tonnes of dry wood. So the tree would become half a tonne heavier each year, and after a hundred years it would weigh 55 tonnes. A loaded lorry weighs 40. A beech of this age weighs a few tonnes, so the sentence is wrong by a factor of ten or more.
 
-**Check.** (d) is a ceiling of the kind "all of the mass". What the tree has taken in must stand there and can be weighed.
+**Check.** (d) is a ceiling of the kind "all of the mass". What the tree has taken in for good must stand there and can be weighed. (The leaves fall each autumn, but they rot, and their carbon goes back into the air.)
 
 **Answer:** (a) No, ten times too much. (b) and (c) can be true. (d) No, at least ten times too much.
 
@@ -611,7 +615,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (d) The factor 10 takes $$\log_2 10 = 3.3$$ doublings, 66 minutes. Each further factor of ten gains the same 66 minutes, whatever it costs. *Drying the board helps much more.* Bacteria do not double on a dry surface. All the other measures change where the growth starts. This one stops the growth.
 
-(e) It is true and it does not answer the question. Pelle wants to know whether the board is safe tomorrow morning. The claim says how it is in the next minute. **True but useless** is the most frequent way to mislead with a number, and no test of the number will find it. Only the question "And then?" does.
+(e) It is true and it does not answer the question. Pelle wants to know whether the board is safe tomorrow morning. The claim says how it is in the next minute. **True but useless** is a comfortable way to mislead with a number, and no test of the number will find it. Only the question "And then?" does.
 
 **Check.** 4,000 · 1,024 = 4.1 million ✓.
 
@@ -710,7 +714,7 @@ There are the 340. It is what was *left over* in the middle of the division. Som
 
 (d) With one decimal there are ten endings. The test bites only for n below 10. With three decimals there are a thousand, and it bites up to n = 1,000. *So a journal should ask for one decimal more.* It costs nothing, and it makes mistakes visible.
 
-**Check.** (a) for n = 4: .00, .25, .50, .75 ✓, four endings. (c) with a number: 84 · 4.29 = 360.4, allowed 0.42 ✓. With 28 whole numbers 4.29 is possible, too: 28 · 4.29 = 120.1, allowed 0.14 ✓.
+**Check.** (a) for n = 4: .00, .25, .50, .75 ✓, four endings. (c) with a number: the mean 4.30 cannot come from 28 whole numbers, for 28 · 4.30 = 120.4, and only 0.14 is allowed. With three questions it can: 84 · 4.30 = 361.2, and 0.42 is allowed ✓. The finer grid lets it through.
 
 **Answer:** (b) 7.8 per cent. (c) Grid of 1/84, it finds only one mistake in six. (d) One decimal: n below 10. Three: n below 1,000.
 
@@ -749,7 +753,7 @@ There are the 340. It is what was *left over* in the middle of the division. Som
 
 </details>
 
-**13.** Aino teaches yoga and has 30 people fill in a card: "How well did you sleep?", from 1 (badly) to 7 (well). In a similar study Aino finds "n = 30, M = 2.1, SD = 2.9". The mean is on the grid. But something bothers Aino about the standard deviation.
+**13.** Aino teaches yoga and has 30 people fill in a card: "How well did you sleep?", from 1 (badly) to 7 (well). In a similar study Aino finds "n = 30, M = 2.1, SD = 2.9". The grid says nothing here: with one decimal and thirty people every mean passes. But something bothers Aino about the standard deviation.
 
 - (a) A mean of 2.1 is close to the lower end. What must the answers be like if they are to be as widely spread as possible? Guess first.
 - (b) Show for each answer x between 1 and 7: $$(7-x)(x-1) \ge 0$$. Take the mean over all people and conclude: the mean of the squared deviations is at most $$(7-M)(M-1)$$.
@@ -767,11 +771,11 @@ $$\begin{aligned} \overline{x^2} &\le 8M - 7 \\[4pt] \overline{x^2} - M^2 &\le 8
 
 On the left stands the mean of the squared deviations ([lesson 14.5](/math/probability-and-statistics/variance-and-covariance/)). Equality holds exactly if each person gives 1 or 7. That was the guess of (a).
 
-(c) (7 − 2.1)(2.1 − 1) = 4.9 · 1.1 = 5.39. With n − 1 it is 5.39 · 30/29 = 5.58, and the root is **2.36**. A standard deviation of 2.9 is not possible, whatever the people have answered.
+(c) (7 − 2.1)(2.1 − 1) = 4.9 · 1.1 = 5.39. With n − 1 it is 5.39 · 30/29 = 5.58, and the root is **2.36**. And with the room of the printed numbers? The mean may be as large as 2.15, and then it is 2.40. The 2.9 may be as small as 2.85. They do not touch. A standard deviation of 2.9 is not possible, whatever the people have answered.
 
 {% include figure.html name="tc-spread" caption="The largest possible standard deviation for 30 answers from 1 to 7. The point at 2.1 lies above the curve and cannot occur. The point at 6.2 lies just below it." %}
 
-(d) (0.8)(5.2) · 30/29 = 4.30, and the root is 2.07. So 1.9 is possible, but it is *nearly the largest possible value*. Then nearly everybody must stand at the ends. For example 26 people with 7 and 4 people with 1 have exactly the mean 6.2 and the standard deviation 2.07. So most people slept wonderfully, and four or so slept terribly. **The mean 6.2 describes nobody.** One should ask these four people what happened.
+(d) (0.8)(5.2) · 30/29 = 4.30, and the root is 2.07. So 1.9 is possible, but it is *nearly the largest possible value*. Then nearly everybody must stand at the ends. How many exactly? What is missing to the largest value is the mean of the products from (b), $$(7-x)(x-1)$$. The largest mean square is 0.8 · 5.2 = 4.16, and an SD of 1.9 means 1.9² · 29/30 = 3.49. So 0.67 is missing, for all thirty together about 20. An answer at an end adds 0, and any other one adds at least 5. So only about four people can have given a number from 2 to 6. For example 26 people with 7 and 4 people with 1 have exactly the mean 6.2 and the standard deviation 2.07. So most people slept wonderfully, and four or so slept terribly. **The mean 6.2 describes nobody.** One should ask these four people what happened.
 
 **Check.** 26 · 7 + 4 · 1 = 186, and 186/30 = 6.2 ✓.
 
@@ -830,13 +834,13 @@ These are five lines from the paper's third table. (P100 and V100 are graphics c
 
 {% include figure.html name="tc-hours" caption="How many hours of a graphics card replace one hour of the other chip? Two answers from the same table. They should be of about the same size." %}
 
-A V100 is newer than a P100 and faster, by a factor of two or three. So one might expect something like 5 or 10 in the first case. (The second paper has measured it for the big program: 4.3.) It is 67. *One of the two hours is wrong by a factor of about ten, or even more.* This needs no knowledge of computers. It only needs somebody who asks: is this the same work?
+A V100 is newer than a P100 and faster, by a factor of two or three. So one might expect something like 5 or 10 in the first case. (The second paper has measured it for the big program: 4.3.) It is 67. *One of the two hours is wrong by a factor of roughly ten.* This needs one piece of knowledge about computers, how the two cards compare, and one can look that up. And it needs somebody who asks: is this the same work?
 
-**Step 4.** It is not the same work. The 84 hours belong to the **big** program, the 10 hours to the **base** program. So the 274,120 hours are calculated as if every one of the many designs had been tried at full size. The two words stand in the same paragraph of the paper, a few lines apart.
+**Step 4.** It is not the same work. The 84 hours belong to the **big** program, the 10 hours to the **base** program. So the 274,120 hours are calculated as if every one of the many designs had been tried at full size. The two words stand in the same paragraph of the paper, a few lines apart. (Did you stumble over "core"? For BERT the paper counts *chips*, and a chip of this kind has two cores. Taken at its word this would make the gap of Step 3 twice as wide. But it is a slip. The authors of the search write of "a single TPU V.2 chip", as one can read in the second paper.)
 
 **Step 5.** 2.3 · 8 = 18.4. The second paper calculates with more digits and gets 33,544 pounds in place of 626,155, a factor of **18.7**. Divided by 126,000 it is 0.27: *a quarter of a car in place of five cars.* And the real search did not run on such cards but on the TPUs, in a building that needs much less for cooling. For that the second paper measured 208 watts for each chip and gets 7,096 pounds, 88 times less than the famous number.
 
-**Answer:** The line fits perfectly, because everything in it comes from one number. The hours of the two machines betray that this number is 10 to 20 times too large.
+**Answer:** The line fits perfectly, because everything in it comes from one number. The hours of the two machines betray that this number is too large, by a factor of roughly ten. With the small design of the search it becomes 18.7.
 
 </details>
 
@@ -846,7 +850,7 @@ Now ask the question of Step 7. *Does it matter?* For the headline it matters a 
 
 **Read closely.** Three things.
 
-*Who corrects whom?* Most authors of the second paper work at Google, and some of them had carried out the search themselves. They know the facts better than anybody else, and they have an interest in the result. Both are true at once. So do not ask "Can I trust these people?" Ask "What can I check without them?" You have just done it. The factor of about ten or twenty follows from the *first* paper alone. The remaining step from 18.7 to 88 rests on numbers that only Google has measured, the 208 watts and the cooling of its own building. It is plausible, but there you have to take their word.
+*Who corrects whom?* Most authors of the second paper work at Google, and some of them had carried out the search themselves. They know the facts better than anybody else, and they have an interest in the result. Both are true at once. So do not ask "Can I trust these people?" Ask "What can I check without them?" You have just done it. That the number is too large, and by a factor of roughly ten, follows from the *first* paper, if one knows how fast the two cards are. The full 18.7 needs the 8 times fewer examples. They are not in the first paper, but they are in the paper about the search, which anybody can read. The remaining step from 18.7 to 88 rests on numbers that only Google has measured, the 208 watts and the cooling of its own building. It is plausible, but there you have to take their word.
 
 *The correction has a slip as well.* In its appendix the second paper gives the time for the small design as 117,780 hours of a P100. But 979,000,000 steps at 12 hours for 100,000 steps are 117,480. Test it with the result: 117,480 · 0.2855296 pounds an hour = 33,544 ✓. With 117,780 it would be 33,630. *So here, too, the calculation used the right number and the print has a wrong one.* It means nothing at all, except that this happens to everybody. That includes the people who find the mistakes of others, and it will include you.
 

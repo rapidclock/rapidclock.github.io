@@ -50,7 +50,7 @@ And Yrsa's tags? 99 against 87 + 12. There are 60 such pairs in all.
 
 ### Step 2: What the count does not say
 
-The proof says that there are two baskets. It does not say *which*. Anton still has to find them, and the proof is of no help. There are 28,501 ways to choose two separate baskets from ten things, so a computer is through in no time. But take a hundred things, with prices of up to 28 digits. There are $$2^{100}$$ baskets, more than $$10^{30}$$, and no basket costs more than $$10^{30}$$. So again two of them must cost the same. *This is certain, and nobody knows a method that would find them in a reasonable time.*
+The proof says that there are two baskets. It does not say *which*. Anton still has to find them, and the proof is of no help. There are 28,501 ways to choose two separate baskets from ten things, so a computer is through in no time. But take a thousand things, with prices of up to 298 digits. There are $$2^{1000}$$ baskets, more than $$10^{301}$$, and no basket costs more than $$10^{301}$$. So again two of them must cost the same. *This is certain, and nobody knows a method that would find them in a reasonable time.* (With a hundred things and prices of 28 digits the count works just as well. But there a computer can find a pair in seconds, with a clever method that does not try all baskets.)
 
 To know that something is there, and to have it, are two different things.
 
@@ -62,7 +62,7 @@ No. It only follows that *this count does not decide it*. Here Yrsa can indeed w
 
 {% include viz.html type="function-plot" family="baskets" caption="Each bar is a box: how many baskets cost exactly this amount? Choose how many things there are, how dear they may be, and draw new prices." %}
 
-*Try it:* begin with ten things up to 99 euros and draw new prices as often as you like. There is always a bar of height 2 or more. Now take eight things. The count no longer forces anything, but you will have to draw for a long time before all bars have the height 1. With six things it happens about every third time. Then allow prices up to 500 euros. From how many things on is it certain?
+*Try it:* begin with ten things up to 99 euros and draw new prices as often as you like. There is always a bar of height 2 or more. Now take eight things. The count no longer forces anything, but you will have to draw for a long time before all bars have the height 1. With six things it happens about every third time. Then allow prices up to 500 euros. From how many things on does the *count* make it certain? (It may be certain earlier, as with the nine things above.)
 
 ### Step 3: You choose the boxes
 
@@ -270,7 +270,7 @@ And how close can one come? Number the people from 1 to 12, and let two of them 
 
 Only persons 6 and 7 share. So eleven different medals are possible, twelve are not.
 
-**Close.** The same sentence holds for every group of people: there are always two who know equally many others in the group. In the language of the last lesson: in every graph with at least two points, without loops and without double lines, two points have the same degree. And if somebody may play against the same person several times and *games* are counted, it is wrong: with three people who play 1, 2 and 0 games against each other the numbers are 1, 2 and 3. The box 0 and the largest box then no longer exclude each other.
+**Close.** The same sentence holds for every group of two or more people: there are always two who know equally many others in the group. In the language of the last lesson: in every graph with at least two points, without loops and without double lines, two points have the same degree. And if somebody may play against the same person several times and *games* are counted, it is wrong: with three people who play 1, 2 and 0 games against each other the numbers are 1, 2 and 3. The box 0 and the largest box then no longer exclude each other.
 
 ## What people get wrong
 
@@ -328,7 +328,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) Count the crosses in the table of members and plays: 5 · 12 = 60 roles, and 4 for each member. So 15 members.
+(a) Count the crosses in the table of members and roles. There are 5 · 12 = 60 roles, and each has one cross. Each member has 4. So 60/4 = 15 members. (A table of members and *plays* would be the wrong one: whoever has two roles in one play would get only one cross there.)
 
 (b) Crosses for "this lift stops at this floor": at least 20 · 3 = 60, and each lift has only 6. So at least 10 lifts. (Whether 10 suffice has to be shown by a plan. It works: let each lift serve six floors in a row, on a dial of 20, and begin with each lift two floors further on.)
 
@@ -375,7 +375,7 @@ All four: 420/210 = 2.
 
 - (a) In how many ways can this be done if nobody is to be without a job?
 - (b) The jobs are given out by lot, each one separately. How likely is it that everybody has something to do?
-- (c) Now the seven jobs are only to be put into three groups, and it does not matter who does which group. How many ways are there?
+- (c) Now the seven jobs are only to be put into three groups, none of them empty, and it does not matter who does which group. How many ways are there?
 - (d) Someone calculates (a) differently: "First give each of the three one job, 7 · 6 · 5 ways. Then the other four jobs go anywhere, 3⁴ ways. That makes 17,010." There are only 3⁷ = 2,187 ways in all. Where is the mistake?
 
 <details class="check" markdown="1">
@@ -634,7 +634,7 @@ Twice that is 0.0008, and times 500 it is 0.40. So such plans exist, too, and at
 
 $$\begin{aligned} D(3) &= 2\,(1 + 0) = 2 \\ D(4) &= 3\,(2 + 1) = 9 \\ D(5) &= 4\,(9 + 2) = 44 \\ D(6) &= 5\,(44 + 9) = 265 \\ D(7) &= 6\,(265 + 44) = 1{,}854 \\ D(8) &= 7\,(1{,}854 + 265) = 14{,}833 \end{aligned}$$
 
-(c) Choose the j who stay, and let the others all move: $$\tbinom nj D(n-j)$$ ways. Divided by n! this is $$\tfrac{1}{j!}\cdot\tfrac{D(n-j)}{(n-j)!}$$, and the second factor tends to 1/e. So the chance for j is nearly $$\tfrac{e^{-1}}{j!}$$: 0.368 for none, 0.368 for one, 0.184 for two, 0.061 for three. That is the Poisson distribution with the mean 1. *Many small chances, almost independent, lead to it again.*
+(c) Choose the j who stay, and let the others all move: $$\tbinom nj D(n-j)$$ ways. (For j = n nobody is left to move, and that can be done in one way, so D(0) = 1.) Divided by n! this is $$\tfrac{1}{j!}\cdot\tfrac{D(n-j)}{(n-j)!}$$, and the second factor tends to 1/e. So the chance for j is nearly $$\tfrac{e^{-1}}{j!}$$: 0.368 for none, 0.368 for one, 0.184 for two, 0.061 for three. That is the Poisson distribution with the mean 1. *Many small chances, almost independent, lead to it again.*
 
 (d) Table with a row for each of the n! ways, a column for each pupil, and a cross for "keeps the seat". Each column has (n − 1)! crosses, so there are n · (n − 1)! = n! in all. On average one in each row. *Exactly one, for every n.*
 
@@ -664,7 +664,7 @@ $$\begin{aligned} D(3) &= 2\,(1 + 0) = 2 \\ D(4) &= 3\,(2 + 1) = 9 \\ D(5) &= 4\
 
 Nine books can avoid it, with three falling groups, each taller than the one before: 3, 2, 1, 6, 5, 4, 9, 8, 7.
 
-(d) With 101 = 10 · 10 + 1 readings there are always eleven that rise or eleven that fall, in *any* row, also in one from a table of random numbers. So the eleven prove nothing. *Whoever may choose from 101 readings always finds eleven that fit.* Ask for the other ninety.
+(d) With 101 = 10 · 10 + 1 readings there are always eleven that rise or eleven that fall, in *any* row, also in one from a table of random numbers. So the eleven prove nothing. *Whoever may choose from 101 readings always finds eleven that rise or eleven that fall.* The theorem does not promise which of the two. But if the readings are nothing but chance, a rise of eleven is practically always there: a computer that shuffles 101 numbers again and again finds a longest rise of about 17 on average. Ask for the other ninety.
 
 **Check.** The pairs for 3, 2, 1, 6, 5, 4, 9, 8, 7 are (1, 1), (1, 2), (1, 3), (2, 1), (2, 2), (2, 3), (3, 1), (3, 2), (3, 3). All nine boxes are used exactly once. ✓
 
@@ -692,18 +692,18 @@ To see it, take points in the plane and separate them with a line, yes on one si
 
 {% include figure.html name="ca-swing" caption="A line that sorts the old points and runs through the new one. A small shift decides which label the new point gets." %}
 
-How many labellings of the old points have such a line? A line that must go through a given point has one freedom less. So there are as many as with d − 1 weights. Hence
+How many labellings of the old points have such a line? A line that must go through a given point has one freedom less: it can only turn about this point. So there are as many as with d − 1 weights. In the plane you can count them. Turn the line once all the way round the new point. It passes over each of the N old points twice, and each time one label changes. That makes 2N labellings, and 2N is also what the rule gives for two weights. Hence
 
 $$C(N+1, d) = C(N, d) + C(N, d-1)$$
 
-with C(1, d) = 2 and C(N, 0) = 0. This is the rule of Pascal's triangle, with another beginning. It does not matter where the points are, as long as they are in **general position**. In the plane this means that no three lie on a line.
+with C(1, d) = 2 and C(N, 0) = 0. This is the rule of Pascal's triangle, with another beginning. It does not matter where the points are, as long as they are in **general position**. In the plane this means that no three lie on a line. For d weights it means that any d of the lists of numbers are linearly independent.
 
 **Work it.** Four steps. Do each one before you open it.
 
 - (a) Make a table of C(N, d) for N up to 6 and d up to 4. Which two of the sixteen labellings of four points are missing for d = 3?
 - (b) Show that $$C(N,d) = 2\left[\tbinom{N-1}{0} + \tbinom{N-1}{1} + \dots + \tbinom{N-1}{d-1}\right]$$. Suppose the labels are given by tossing coins. What has the chance P(N, d) that the device can learn them to do with *another* series of coin tosses? What is P(2d, d)?
 - (c) A device with 100 weights has learned 150 pictures without a mistake. Another one with 100 weights has learned 300. What do you think of each?
-- (d) Ten points in the plane have been sorted with a line. An eleventh comes. How likely is it that the ten do not settle its label?
+- (d) Ten points in the plane have been sorted with a line. Let each labelling that a line can make be equally likely. An eleventh point comes. How likely is it that the ten do not settle its label?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -727,7 +727,7 @@ $$P(N,d) = \frac{1}{2^{N-1}}\left[\tbinom{N-1}{0} + \dots + \tbinom{N-1}{d-1}\ri
 
 *That is the chance that N − 1 tosses of a coin show at most d − 1 heads.* For N = 2d there are 2d − 1 tosses. Either there are at most d − 1 heads, or at most d − 1 tails, never both and never neither. So by symmetry P(2d, d) = ½, for every d.
 
-(c) With 150 random labels: 149 tosses, at most 99 heads. On average there would be 74.5, with a spread of 6.1. So this is nearly certain, 0.99998. *The device could have learned any 150 labels, even nonsense.* So its success proves nothing. With 300 labels: 299 tosses and at most 99 heads, where 149.5 are to be expected, with a spread of 8.6. The chance is 2.6 · 10⁻⁹. Random labels it could not have learned. So there must be a connection between these pictures and their labels.
+(c) With 150 random labels: 149 tosses, at most 99 heads. On average there would be 74.5, with a spread of 6.1. So this is nearly certain, 0.99998. *The device could have learned almost any 150 labels, even nonsense.* So its success proves nothing. With 300 labels: 299 tosses and at most 99 heads, where 149.5 are to be expected, with a spread of 8.6. The chance is 2.6 · 10⁻⁹. Random labels it could not have learned. So there must be a connection between these pictures and their labels.
 
 (d) The label is open exactly if a line that sorts the ten can pass through the eleventh. That holds for C(10, 2) of the C(10, 3) labellings, so 20 of 92. That is 5/23 = 0.217.
 

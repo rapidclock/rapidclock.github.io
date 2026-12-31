@@ -370,11 +370,11 @@ And then:
 
 (d) For a *fixed* value the number of all inverses is Poisson with the mean 1, so $$e^{-1}$$ = **37 per cent** have none.
 
-(e) Any fitting key will do, not only the one that was used. But with 2 of them on average that is a small gain, and against $$2^{100}$$ it is none. (The next problem gives the exact number: on average one needs as many tries as there are *different* values that come up. By (d) these are 63 per cent of N.)
+(e) It depends on what the thief wants. For the login of Problem 6 any fitting input will do, not only the one that was used, and this is what the authors have in mind here. But with 2 of them on average that is a small gain, and against $$2^{100}$$ it is none. Whoever wants to read *other* letters with the key gains nothing at all: a wrong key that fits this one cryptogram by accident does not open the next one. (The next problem gives the exact number: on average one needs as many tries as there are *different* values that come up. By (d) these are 63 per cent of N.)
 
 **Check.** The mean from (c): k + 1 averaged over a Poisson distribution with the mean 1 is 1 + 1 = 2 ✓.
 
-**Answer:** (a) 1; 2.33. (b) 1/N; nearly 2. (c) k others, Poisson with the mean 1. (d) 37 per cent. (e) No, a small factor.
+**Answer:** (a) 1; 2.33. (b) 1/N; nearly 2. (c) k others, Poisson with the mean 1. (d) 37 per cent. (e) For a login a small factor, for reading other letters nothing.
 
 </details>
 
@@ -495,7 +495,7 @@ The first line of the message goes well. But did you notice the blank?
 
 {% include figure.html name="lab19-nine" caption="The messages around 0, as places on the two dials. The nine in the middle stand still. All others jump somewhere else." %}
 
-(c) 471 is at 1 on one dial and at −1 on the other. So 470 is a multiple of one of the primes and not of the other, and gcd(470, 2,773) = **47**. Then q = 59, and φ and d follow. It is the same with the other five that are not 0, 1 or 2,772.
+(c) 471 is at 1 on one dial and at −1 on the other. So 470 is a multiple of one of the primes and not of the other, and gcd(470, 2,773) = **47**. Then q = 59, and φ and d follow. The other five that are not 0, 1 or 2,772 give it away as well, but not always with M − 1. Look at which place is at 0: for 235 it is M itself, gcd(235, 2,773) = 47. One of M − 1, M and M + 1 always does it.
 
 (d) e has no divisor in common with (p − 1)(q − 1), which is even. So e is odd, and (−1)ᵉ = −1. On each of the two dials 0, 1 and −1 stay, whatever e is, and that makes at least nine addresses.
 
@@ -528,7 +528,7 @@ The paper promises signatures. With the secret d somebody writes $$S = M^d$$, an
 
 (b) $$2^{17}$$ = 131,072 is at 741, and 1,234 · 741 = 914,394 is at **2,077**. That is what Wiebke sees. The signature under it is $$1234^d\cdot 2^{17d}$$, and $$2^{17d}$$ is at 2. So one divides by 2: 1,452/2 = **726**.
 
-(c) **Nothing.** For each m that one can think of there is exactly one place of $$r^{17}$$, and so one r, that would give 2,077. (Leave aside the few numbers that contain 47 or 59.) It is a pad of the size of the dial, used for one number only.
+(c) **Nothing, if r was drawn by lot from the whole dial.** For each m that one can think of there is exactly one place of $$r^{17}$$, and so one r, that would give 2,077, and all r were equally likely. (Leave aside the few numbers that contain 47 or 59.) It is a pad of the size of the dial, used for one number only. The 2 of this pupil was chosen for easy calculation, and it is a bad pad: Wiebke tries r = 2, 3, 4 and so on, and finds the 1,234 at the first attempt.
 
 (d) For a vote, for example: the office checks who you are, signs your closed ballot and does not know what is in it. Later the ballot is counted, because the signature is good, and nobody knows whose it is. Coins that nobody can trace were the first purpose. Against the danger Wiebke has 99 of the 100 opened, chosen by lot, and signs the last one unseen. *Whoever has hidden one bad number among them gets through with the chance 1/100.*
 
@@ -623,8 +623,8 @@ steps. And they give a table, with one millionth of a second for each step:
 - (a) Show that the three forms are the same number.
 - (b) Recalculate the line for 200 digits.
 - (c) From 100 to 200 digits: by which factor does the work of the thief grow, and by which factor that of the owner, if it grows like the cube of the number of digits? By which factor would it grow for a thief who tries all divisors up to √n?
-- (d) A number of 200 digits from the same family was taken apart in public in May 2005, 27 years after the table. Which two assumptions of the table did not hold?
-- (e) Today's best method needs about $$e^{1.923\,(\ln n)^{1/3}(\ln\ln n)^{2/3}}$$ steps. Compare it with Schroeppel's for 200 digits and for 617 digits.
+- (d) A number of 200 digits, the product of two primes with 100 digits each, was taken apart in public in May 2005, 27 years after the table. Which two assumptions of the table did not hold?
+- (e) Today's best method needs about $$e^{1.923\,(\ln n)^{1/3}(\ln\ln n)^{2/3}}$$ steps. Compare it with Schroeppel's for 200 digits and for 617 digits. (That is the length of a key with 2,048 binary digits.)
 
 {% include figure.html name="lab19-table" caption="The work to take a number apart, on a scale of powers of ten. Trying all divisors is far above the picture for all but the shortest numbers." %}
 
@@ -812,7 +812,7 @@ You saw this line in lesson 1.4, for numbers with two digits. Now it goes to wor
 
 (c) 1,024 = $$2^{10}$$. The school: 4¹⁰ = **1,048,576**. The trick: 3¹⁰ = **59,049**, about 18 times fewer.
 
-(d) No. The three quantities are independent of each other: no one of them can be written with the other two, for all numbers. If all three were sums of multiples of two products P and Q, they would live in a space with only two dimensions. **Three independent things do not fit there.** So with a cut into two halves, three is the end.
+(d) No, if after the products one only adds, subtracts and multiplies by fixed numbers. The three quantities are independent of each other: with $$a_1=b_1=1$$ and zeros elsewhere only the first is not 0, with $$a_2=b_2=1$$ only the last, and with $$a_1=b_2=1$$ only the middle one. So none can be written with the other two. If all three were sums of multiples of two products P and Q, they would live in a space with only two dimensions. **Three independent things do not fit there.** So with a cut into two halves, three is the end.
 
 **Check.** (a) on the dial of 9: 5,263 is at 7 and 2,914 at 7, and 49 is at 4. 15,336,382 has the digit sum 31, at 4 ✓.
 
@@ -913,7 +913,7 @@ Back to Eike. A key today has 2,048 binary digits. To sign once, a computer rais
 
 - (a) They say that the time "increases no faster than the cube of the number of digits in n". Why the cube? By which factor does the time grow if the keys get twice as long, at school and with the trick?
 - (b) The owner knows p and q and can work on the two small dials (Problem 11 (c)). There the numbers and the exponents have half as many digits. By which factor is this quicker, at school and with the trick?
-- (c) Take the numbers of Problem 22 (e): one product of 2,048 digits costs 8.95 million steps, one of 1,024 digits 2.94 million. Let the remainder cost twice as much as the product. How many steps does one signature take in one piece, and how many on the two dials? How long does that last with $$10^{12}$$ steps a second?
+- (c) In Problem 22 (e) a *square* of 2,048 digits cost 8.95 million steps, and by the same rule one of 1,024 digits costs 2.94 million. Let a product cost as much as a square (in the form of Part 10 it needs three smaller products, too). Let the remainder cost twice as much as the product. How many steps does one signature take in one piece, and how many on the two dials? How long does that last with $$10^{12}$$ steps a second?
 - (d) There is a danger in (b). The library signs 920, whose signature is 192: at 4 on the dial of 47 and at 15 on the dial of 59. Because of a fault in the chip, the first place comes out as 5. The computer puts 5 and 15 together and sends 428. Show that anybody who has the public key can now find p and q. How can one prevent it?
 
 <details class="check" markdown="1">
@@ -933,7 +933,7 @@ Back to Eike. A key today has 2,048 binary digits. To sign once, a computer rais
 
 </details>
 
-The danger in (d) was found in 1996 by Dan Boneh, Richard DeMillo and Richard Lipton. It had taken eighteen years, although the mathematics is that of Problem 15.
+The danger in (d) was found in 1996 by Dan Boneh, Richard DeMillo and Richard Lipton. They compared a right signature with a wrong one. That the wrong one alone is enough, as here, was seen soon after by Arjen Lenstra. It had taken eighteen years, although the mathematics is that of Problem 15.
 
 **25.** Now build the second on the train yourself. Take the dial of q = 107 with α = 2 from Problem 5 for the secret, and the key (17, 2773) with d = 157 for the railway's signature. The telephone draws X = 8, the railway's computer X = 15.
 
@@ -946,9 +946,9 @@ The danger in (d) was found in 1996 by Dan Boneh, Richard DeMillo and Richard Li
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) $$2^8$$ = 256 is at **42**, and $$2^{15}$$ = 32,768 at **26**. The secret is $$26^8\equiv42^{15}$$, at **13**.
+(a) $$2^8$$ = 256 is at **42**, and $$2^{15}$$ = 32,768 at **26**. The secret is $$26^8\equiv42^{15}$$: 26² is at 34, $$26^4$$ at 86, that is −21, and $$26^8$$ at 441, at **13**.
 
-(b) On the dial of 47 the block 2,642 is at 10, and $$10^{19}$$ is at 30 (Problem 11). On the dial of 59 it is at 46, that is −13, and $$(-13)^{41}$$ is at 7. Which number is at 30 and at 7? 30 + 47 · 56 = 2,662. **The signature is 2,662.** The telephone calculates $$2662^{17}$$, gets 2,642, cuts it into 26 and 42, and finds its own 42 in it.
+(b) On the dial of 47 the block 2,642 is at 10, and $$10^{19}$$ is at 30 (Problem 11). On the dial of 59 it is at 46, that is −13. Squaring again and again gives −8, 5, 25, 35 and −14 for the powers 2, 4, 8, 16 and 32. And 41 = 32 + 8 + 1, so −14 · 25 · (−13) = 4,550, at 7. Which number is at 30 and at 7? 30 + 47k ≡ 7 on the dial of 59 means −12k ≡ −23, so 12k ≡ 23, and k = 56 fits, since 672 = 11 · 59 + 23. That gives 30 + 47 · 56 = 2,662. **The signature is 2,662.** The telephone calculates $$2662^{17}$$, gets 2,642, cuts it into 26 and 42, and finds its own 42 in it.
 
 {% include figure.html name="lab19-train" caption="The whole conversation. Everything above the last line is said aloud." %}
 
@@ -968,7 +968,7 @@ The danger in (d) was found in 1996 by Dan Boneh, Richard DeMillo and Richard Li
 
 Diffie and Hellman were not the first, and neither were Rivest, Shamir and Adleman. James Ellis had asked the same question in 1970, Clifford Cocks had found the lock with two primes in 1973, and Malcolm Williamson soon after that the secret said aloud. All three worked for a British secret service, and nobody was allowed to know. It was told in public in December 1997. It shows how strong the question is: *once somebody asks whether a secret needs an earlier secret, the answer is not far.* The other five received the Turing Award for it, three of them in 2002 and two in 2015.
 
-Both locks still stand, with longer numbers. But a large quantum computer would open both, and so since 2024 there are standards for new ones. One of the new signatures is an old acquaintance. It rests on nothing but one-way functions, and at its heart stands the table with two secrets for each bit that Lamport had suggested. In 1976 it was the emergency exit of the paper.
+Both locks still stand, with longer numbers. But a large quantum computer would open both, and so since 2024 there are standards for new ones. One of the new signatures is an old acquaintance. It rests on nothing but one-way functions, and it descends from the table with two secrets for each bit that Lamport had suggested. The table itself has become smaller: in its place stand chains like the one of Problem 7, each for several bits at once, and a tree that holds many of them together. In 1976 it was the emergency exit of the paper.
 
 After 1960 the n² of the school fell again and again: Toom in 1963, Schönhage and Strassen with the Fourier transform in 1971, Harvey and van der Hoeven with n log n in 2019. Is that the end? The first paragraph of the paper of 1962 says: "So far no non-trivial bounds from below exist." For multiplication this is still true today. *Nobody knows whether everybody still multiplies in too complicated a way.*
 
@@ -1081,7 +1081,7 @@ digits     school    stop 64    stop 32    stop 16     stop 1
   2048  33,554,432  9,853,184  8,951,168  9,091,136 24,691,007
 ```
 
-The thief needs 43 steps for each block, more than the owner and not many more. In the second table look along the last line. Whether one stops at 32 or at 16 digits hardly matters. But who goes down to single digits pays almost three times as much, and that is the part of the work in which the trick only gets in the way.
+The thief needs 43 steps for each block, with 7 multiplications in each, so about 300. The owner needs 13, for one power with d = 157. That is more work, but it is work for one evening, and no secret was needed for it. In the second table look along the last line. Whether one stops at 32 or at 16 digits hardly matters. But who goes down to single digits pays almost three times as much, and that is the part of the work in which the trick only gets in the way.
 
 **Your turn.** For the dial of 2,773 there are 1,232 exponents e that the paper allows, if one leaves out the advice about $$\log_2 n$$. How many messages does each of them leave unchanged? Count how often nine, and how often more. Is e = 1,335 the only one that changes nothing?
 
@@ -1114,6 +1114,10 @@ It prints, below the lines from above:
 nothing changed by e = [1, 1335]
 ```
 
-Nine for 1,134 of them, 141 for 54 and 177 for 42. And two leave everything as it is: 1,335, and e = 1, which nobody would take. With primes of 300 digits, whose p − 1 have large prime factors, more than nine is as unlikely as guessing the key.
+Nine for 1,134 of them, 141 for 54 and 177 for 42. And two leave everything as it is: 1,335, and e = 1, which nobody would take.
+
+Why just these numbers? As in Problem 12 (b), M stays on the dial of 47 if it is at 0 or if $$M^{e-1}$$ is at 1. Since 46 = 2 · 23, that holds for 3 places, or for all 47 if 46 divides e − 1. On the dial of 59 it is 3 places or all 59. So the only possible numbers are 3 · 3 = 9, 47 · 3 = 141, 3 · 59 = 177 and 47 · 59 = 2,773.
+
+And with primes of 300 digits? If p − 1 and q − 1 are each twice a prime number, as here, more than nine is as unlikely as guessing the key. If they have small divisors as well, a few more are quite usual. For example, if 3 divides p − 1, every second e leaves 7 places on the dial of p and not 3. But compared with n that is still nothing.
 
 </details>

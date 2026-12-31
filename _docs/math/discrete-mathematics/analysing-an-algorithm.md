@@ -38,7 +38,7 @@ To *analyse* an algorithm means to say in advance how much it will cost. For thi
 
 And one must say by *what* the cost is measured. Here it is the number n of coats.
 
-It sounds like nothing. But two people who quarrel about which method is better have very often counted different things. Problem 10 shows a case where the winner changes with what is counted.
+It sounds like nothing. But two people who quarrel about which method is better have very often counted different things. In Problem 10 nothing better than five exchanges is possible. But count lifts in place of exchanges, and 15 of them can become 11.
 
 ### Step 2: A repetition is a sum
 
@@ -66,7 +66,7 @@ There was a formula for this sum. Often there is none. But for the *growth* one 
 
 $$0.025\,n^2 \;\le\; \text{all walks} \;\le\; 0.1\,n^2$$
 
-For 400 coats the walk is between 4 and 16 kilometres. The truth was 8. We do not know it exactly now, but we know *how it grows*: like n², no more and no less. In the language of [lesson 8.6](/math/limits-and-continuity/orders-of-growth/) it is Θ(n²).
+For bringing 400 coats the walk is between 4 and 16 kilometres. The truth was 8. We do not know it exactly now, but we know *how it grows*: like n², no more and no less. In the language of [lesson 8.6](/math/limits-and-continuity/orders-of-growth/) it is Θ(n²).
 
 For this verdict two halves are needed, and they are different work. The bound from above must hold for **all** walks. For the bound from below it is enough to find **enough large ones**.
 
@@ -140,7 +140,7 @@ Hang the coats on r short rails, one behind the other, with one metre between th
 
 $$W = n(r+1) + 0.05\,n\left(\frac nr + 1\right)$$
 
-With many rails the first part gets large, with few rails the second one. For 1,600 coats:
+With many rails the first part gets large, with few rails the second one. For bringing 1,600 coats (fetching them costs the same again):
 
 | Rails | Metres |
 | --- | --- |
@@ -217,7 +217,7 @@ $$\begin{aligned} & 2 \cdot 10 \cdot (1 + 2 + \dots + 50) + 500 \\[4pt] &= 25{,}
 
 $$\begin{aligned} & 2 \cdot (10 + 20 + \dots + 320) + 500 \\[4pt] &= 2 \cdot 630 + 500 = 1{,}760 \end{aligned}$$
 
-Is the gate on the left, the turns there are 20, 80, 320 and 1,280. Before the last one come 10, 20, …, 640: 2 · 1,270 + 500 = 3,040 metres.
+If the gate is on the left, the turns there are 20, 80, 320 and 1,280. Before the last one come 10, 20, …, 640: 2 · 1,270 + 500 = 3,040 metres.
 
 *How it grows.* In plan A there are about d/10 turns, and the sum of the numbers up to d/10 is about ½(d/10)². So the way is about
 
@@ -346,7 +346,7 @@ A colleague reads this and says: "So loops inside loops are no problem", and in 
 
 **6. The half trick in the wrong place.** For rounds that get cheaper, such as n/k, the far half says next to nothing. For $$2^k$$ the last round is everything. *How to notice:* ask what part of the last round is left at half the way. If it is a fixed part, the trick works.
 
-**7. "It always ended until now."** Without a number that can only fall one has no proof that it ends. *How to notice:* say aloud what is smaller after each round than before.
+**7. "It always ended until now."** Without a number that can only fall one has no proof that it ends. *How to notice:* say aloud what is smaller after each round than before. And ask whether it is a *whole* number. A distance that is halved in each round only falls, too, and it never arrives: 1, ½, ¼, and so on for ever. A whole number that falls each time and never goes below 0 must come to an end.
 
 ## Your turn
 
@@ -374,7 +374,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (d) ∑ n/i, each rounded down: 16 + 8 + 5 + 4 + 3 + 2 + 2 + 2 and eight times 1. That is 50. Like n log n.
 
-(e) 1 + 2 + 4 + 8 + 16 = 31. In general 2n − 1, so like **n**, although there is a loop inside a loop.
+(e) 1 + 2 + 4 + 8 + 16 = 31. If n is a power of two, that is 2n − 1, and for every other n it is less (n = 10: 1 + 2 + 4 + 8 = 15). So it grows like **n**, although there is a loop inside a loop.
 
 (f) Three different numbers out of 16: 16 · 15 · 14/6 = 560. Like n³.
 
@@ -471,7 +471,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (c) *True.* The smaller part disappears beside the larger one. One method after the other is a sum, and in a sum the larger one wins.
 
-(d) *False.* In Step 4 it happened to come out nearly so. For the sorting with the first slip in the last lesson the best case and the average are both like n log n, and the worst one is like n².
+(d) *False.* In Step 4 it happened to come out exactly so, (400 + 80,200)/2 = 40,300, because there every place was equally likely. For the sorting with the first slip in the last lesson the best case and the average are both like n log n, and the worst one is like n².
 
 (e) *True.* But it may be far less.
 
@@ -521,7 +521,7 @@ $$10^6 + 10^5 + \dots + 10^2 + 10 = 1{,}111{,}110$$
 **7.** *Two letters for one person.* An aid organisation has 12,000 addresses. Some people are on the list twice, and get two letters. Dilys should find them.
 
 - (a) Compare each address with each other one. How many comparisons is that?
-- (b) First sort the list by name, about $$n \log_2 n$$ comparisons. Why is it enough then to compare each address with the next one? How many comparisons are there in all?
+- (b) First sort the list by name, and people of the same name by address, about $$n \log_2 n$$ comparisons. Why is it enough then to compare each address with the next one? How many comparisons are there in all?
 - (c) "Meyer, Oak St. 5" and "Meier, Oak Street 5" are the same person. Sorting does not bring them together. Dilys therefore compares each with each, but only within the same postal code. There are 300 codes with about 40 addresses each. How many comparisons are needed?
 - (d) In (c) it was said "about 40 each". The true list has one code with 3,000 addresses, a big city. What does it change?
 
@@ -558,7 +558,7 @@ $$10^6 + 10^5 + \dots + 10^2 + 10 = 1{,}111{,}110$$
 
 (a) From floor 1, then 2, then 3. One may leave out no floor, because after the first break there is no second chance. In the worst case 100 drops.
 
-(b) If it breaks at 70, then one knows: it survived 60. With the second phone try 61, 62, …, 69. The worst case is 99 or 100: ten drops of the first phone and nine of the second, **19**.
+(b) If it breaks at 70, then one knows: it survived 60. With the second phone try 61, 62, …, 69. It is worst if the phone breaks only from floor 99 on, or only from floor 100 on. Then the first phone falls ten times (it breaks at 100), and the second one must try 91 to 99, nine times: **19**.
 
 (c) If the first step is f floors, the next f − 1, and so on, then a break at the j-th drop leaves f − j floors for the second phone. Together f in every case. The steps must reach the top: f(f + 1)/2 must be at least 100. 13 · 14/2 = 91 is too little, 14 · 15/2 = 105 is enough. So 14, 27, 39, 50, …, and at most **14** drops.
 
@@ -672,7 +672,7 @@ So fewer than 6.5 million.
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) Two different orders must lead to different rows of answers. Otherwise the method would do the same thing for both of them, and one of the two would come out wrong. Six comparisons give at most 64 rows of answers, fewer than 120. So at least seven are needed. (In the paper of the last lesson stood h(5) = 7. So seven are enough.)
+(a) Two different orders must lead to different rows of answers. Otherwise the method would do the same thing for both of them, and one of the two would come out wrong. Six comparisons give at most 64 rows of answers, fewer than 120. So at least seven are needed. (Seven are enough, too, but the method is too long for this page. It is the one behind the numbers h(7) = 13 and h(9) = 19 in the paper of the last lesson.)
 
 (b) $$2^9 = 512$$ is too little, $$2^{10} = 1{,}024$$ is enough: at least ten. And ten do it, if each question halves what is left.
 
@@ -797,9 +797,9 @@ stages. In (b) this is 16 − 8 + 2 = 10. *The authors' example reaches the boun
 
 **Read closely.** Three things.
 
-*First, a number in brackets.* "Eventually (in fact, in at most $$n^2 - 2n + 2$$ stages) every girl will have received a proposal". Then the text goes on, as if nothing had been said. In a bracket like this there is often an hour of work, and it is yours. And look at the example "which requires ten iterations". The authors do not say that ten is *exactly* their bound for n = 4. Together the two make the full statement of Step 4: never more, and really so much. The examples of a good paper are chosen with care. Put them into the formulas.
+*First, a number in brackets.* "Eventually (in fact, in at most $$n^2 - 2n + 2$$ stages) every girl will have received a proposal". Then the text goes on, as if nothing had been said. In a bracket like this there is often an hour of work, and it is yours. And look at the example "which requires ten iterations". The authors do not say that ten is *exactly* their bound for n = 4. Together the two are what "Why the worst case needs two proofs" asked for, at least for n = 4: never more, and really so much. The examples of a good paper are chosen with care. Put them into the formulas.
 
-*Second, "optimal" for whom?* The second theorem says that every student is at least as well off as under any other stable plan. So the method is called optimal. For the *colleges* it is the worst of all stable plans. In the first example you have seen it: three first choices on one side, three last ones on the other. The authors do not hide that they have chosen: "the colleges exist for the students rather than the other way around". That is a decision and not a theorem. *When you read "optimal", ask: for whom, and among what?*
+*Second, "optimal" for whom?* The second theorem says that every student is at least as well off as under any other stable plan. So the method is called optimal. For the *colleges* it is the worst of all stable plans. The first example shows how bad it can be: three first choices on one side, three last ones on the other. (That it is *always* the worst for the side that is asked needs a proof. It was given later.) The authors do not hide that they have chosen: "the colleges exist for the students rather than the other way around". That is a decision and not a theorem. *When you read "optimal", ask: for whom, and among what?*
 
 *Third, what is not in the paper.* The proof assumes that everybody tells the truth. Part (e) shows that somebody who is asked may win by a lie. Later it was proved that nobody of those who *ask* can win anything by lying alone. So if one builds such a system, one should let those ask whose honesty one needs. And the shared rooms of part (f) show that the two sides are needed: without them there may be no stable plan at all.
 
@@ -893,7 +893,7 @@ n = 10:  82 stages, bound  82;  91 requests, bound  91
 n = 30: 842 stages, bound 842; 871 requests, bound 871
 ```
 
-The first quotient settles at ½. The second goes down very slowly to ln 2 = 0.693, the third goes up slowly towards 1. Slowly means: the difference shrinks like 1/log n. With such quotients one must not lose patience. The lower half shows that the bound of the paper is not only true but the best possible one. For each of these n there is a table that reaches it.
+The first quotient settles at ½. The second goes down very slowly to ln 2 = 0.693, the third goes up slowly towards 1. Slowly means: the difference shrinks like 1/log n. With such quotients one must not lose patience. That the bound of the paper is true was proved in (c). The lower half shows that for these n it cannot be made smaller: for each of them there is a table that reaches it.
 
 **Your turn.** With three on each side there are $$6^3 \cdot 6^3 = 46{,}656$$ different tables. Let the method run on all of them, and count how many stages it takes. Then draw large tables at random and compare the average number of requests with n times the harmonic number.
 

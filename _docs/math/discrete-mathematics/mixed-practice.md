@@ -133,7 +133,7 @@ A and G share a picture. For x + 7 is x − 5: the same ways, walked the other w
 
 </details>
 
-**3.** *The robot that forgets two thirds.* Mads has bought a cheap cleaning robot. It has no map. It drives straight on at 45 degrees, and at a wall it is reflected like a ball. It cleans a strip 30 centimetres wide. The room is 8.4 by 6.0 metres. The robot starts in a corner, and when it runs into a corner, it switches itself off. Calculate with units of 10 centimetres: a floor of 84 by 60.
+**3.** *The robot that forgets two thirds.* Mads has bought a cheap cleaning robot. It has no map. It drives straight on at 45 degrees, and at a wall it is reflected like a ball. It cleans a strip 30 centimetres wide. The room is 8.4 by 6.0 metres. The robot starts in a corner, and when it runs into a corner, it switches itself off. Calculate with units of 10 centimetres: a floor of 84 by 60. Take the robot as a point that runs right up to the wall, and lay the strip half to its left and half to its right.
 
 {% include figure.html name="mp19-robot" caption="The start of the journey. At each wall the robot is thrown back." %}
 
@@ -159,7 +159,7 @@ Until then it has crossed the room 420/84 = 5 times lengthwise and 420/60 = 7 ti
 
 (d) It does not bounce at random. It bounces by a rule, and a rule can have a short ring. *An ugly number protects against that: a gcd of 1.* Many robots turn by a random angle at the wall, exactly for this reason. And real rooms help: a chair leg spoils every ring.
 
-**Check.** For a square room the gcd is the whole side: the robot runs across once and lands in the corner. That is right ✓.
+**Check.** For a square room the gcd is the whole side: the robot runs across once and lands in the corner. That is right ✓. And what was taken for granted? That the robot is a point. A real one is as wide as its strip and turns when its *edge* touches the wall. So its middle runs on a floor of 81 by 57. The gcd is 3 and no longer 12, the way is 218 metres long, and nearly nine tenths of the room become clean. *The rule is the same. But look which point it is that runs.*
 
 **Answer:** (a) 59.4 m, ten walls, the opposite corner. (b) At most 35 per cent. (c) 704 m, and everything is clean. (d) A rule is not chance; what decides is the gcd.
 
@@ -200,7 +200,7 @@ So 22.4 per cent are missing, about **229 households**, although only 5 per cent
 
 **5.** *The mind reader.* Three tricks. For each one find the reason, and then the weak spot.
 
-- (a) "Think of a number with three digits, and write it down twice, one after the other. Divide by 7. Then by 11. Then by 13." It always comes out even, and in the end the number you thought of is there.
+- (a) "Think of a number with three digits, and write it down twice, one after the other. Divide by 7. Then by 11. Then by 13." There is never a remainder, and in the end the number you thought of is there.
 - (b) "Take any number with several digits. Shuffle the digits, and subtract the smaller number from the larger one. Strike out one digit of the result, but no zero, and tell me the others." The mind reader names the missing one.
 - (c) "Think of a number with two digits, and tell me its fifth power." You type and say: 69,343,957. The mind reader says at once: 37.
 - (d) Would (c) also work with cubes? With squares?
@@ -217,7 +217,7 @@ So 22.4 per cent are missing, about **229 households**, although only 5 per cent
 
 (c) *The last digit.* On the dial of 10, x⁵ always stands where x stands: for x with no divisor in common with 10 this is Euler with φ(10) = 4, and for the others a look at 0, 2, 4, 5, 6, 8 shows it. So the number ends in **7**. *The first digit.* 30⁵ is 24.3 million, 40⁵ is 102.4 million. In between, so **3**. One only has to know nine powers by heart.
 
-(d) *Cubes:* the last digits of 0³ to 9³ are 0, 1, 8, 7, 4, 5, 6, 3, 2, 9. All different, so **yes**, with a little table (2 and 8, 3 and 7 swap). It works because 3 has no divisor in common with φ(10) = 4. *Squares:* 0, 1, 4, 9, 6, 5, 6, 9, 4, 1. Always two in the same place, so **no**: 13² and 17² both end in 9.
+(d) *Cubes:* the last digits of 0³ to 9³ are 0, 1, 8, 7, 4, 5, 6, 3, 2, 9. All different, so **yes**, with a little table (2 and 8, 3 and 7 swap). It works because 3 has no divisor in common with φ(10) = 4. *Squares:* 0, 1, 4, 9, 6, 5, 6, 9, 4, 1. Only 0 and 5 stand alone, all others share their place with a second one, so **no**: 13² and 17² both end in 9.
 
 (e) If a 0 or a 9 is struck out, the rest adds up to a multiple of 9 in both cases. The dial of 9 does not see the difference between 0 and 9. *So the rule is not politeness, it hides the hole in the method.*
 
@@ -252,11 +252,11 @@ $$T(n) = 2\,T\!\left(\tfrac n2\right) + 7n \quad\Rightarrow\quad 7n\log_2 n$$
 
 For the country that is 7 · 3 · 10⁹ · 31.5 = 6.6 · 10¹¹ comparisons, **18 hours** instead of 14,000 years. (The sorting is of the same size, if it is done once at the beginning.)
 
-(e) "Hardly ever" is not never, and nobody will notice when it happens: the answer still looks like an answer. *And the strip is cheap.* It is worth nothing to make a thing twice as fast by making it wrong. By the way, the lines cut the map about 20,000 times. So it is not even rare.
+(e) "Hardly ever" is not never, and nobody will notice when it happens: the answer still looks like an answer. And it is not rare either. The sentence is about *one* line, but the halving goes on until each part holds a single tree. That takes about 20,000 lines, and **every** pair is separated by one of them, the nearest pair too. Look at (d): all comparisons that were counted there take place in strips. *Without the strips the program would be very fast, and would compare nothing.*
 
-**Check.** Two trees: one comparison. The formula says 14, as an upper limit ✓. That more than one tree in a box cannot be is the place where δ is needed as *found so far* on both sides.
+**Check.** Two trees: one comparison. The formula says 14, as an upper limit ✓. And why must δ be the smaller distance of *both* halves? Because of (c): only then can no box hold two trees, neither on the left nor on the right.
 
-**Answer:** (a) 20 s; 14,000 years. (b) Pairs across the line, in a strip of 2δ. (c) Eight boxes with at most one tree each. (d) $$7n\log_2 n$$, about 18 hours. (e) It is wrong without a warning, and saves little.
+**Answer:** (a) 20 s; 14,000 years. (b) Pairs across the line, in a strip of 2δ. (c) Eight boxes with at most one tree each. (d) $$7n\log_2 n$$, about 18 hours. (e) Every pair is separated by some line, so it is found in a strip or not at all.
 
 </details>
 
@@ -275,13 +275,13 @@ For the country that is 7 · 3 · 10⁹ · 31.5 = 6.6 · 10¹¹ comparisons, **1
 
 **Recognise it.** "It cannot be done, however one bends": look for a number that no bending changes. For a drawing without crossings that is n − m + F.
 
-(a) Suppose there were such a drawing. n = 6 points, m = 9 lines, so F = 2 − 6 + 9 = **5 areas**. Now count the sides of all areas. Each line borders on two areas (or twice on the same one), so there are 18 sides. On the other hand, each area has at least 4 sides: a ring goes chip, sensor, chip, sensor, and so it has an even length, and 2 is not possible. That gives at least 5 · 4 = 20 sides. **20 is not 18.** So there is no such drawing.
+(a) Suppose there were such a drawing. n = 6 points, m = 9 lines, so F = 2 − 6 + 9 = **5 areas**. (The area outside the drawing is one of them. On the ball of lesson 19.7 it was a piece like the others. Try a triangle: 3 − 3 + 2 = 2.) Now count the sides of all areas. Each line borders on two areas (or twice on the same one), so there are 18 sides. On the other hand, each area has at least 4 sides: a ring goes chip, sensor, chip, sensor, and so it has an even length, and 2 is not possible. That gives at least 5 · 4 = 20 sides. **20 is not 18.** So there is no such drawing.
 
 (b) **One.** Draw eight of the nine tracks without a crossing: a ring of six (chip, sensor, chip, …), one of the three missing tracks inside and one outside. The ninth crosses one of them.
 
 {% include figure.html name="mp19-onecross" caption="The same nine tracks with a single crossing." %}
 
-(c) Each area has at least 3 sides. So 3F ≤ 2m, and with F = 2 − n + m this gives **m ≤ 3n − 6** (for n from 3 on). If there are only connections between two kinds, as here, each area has at least 4, and m ≤ 2n − 4. In (a) that would be 8, and there are 9.
+(c) Each area has at least 3 sides. So 3F ≤ 2m, and with F = 2 − n + m this gives **m ≤ 3n − 6** (for n from 3 on). And so many do fit: begin with a triangle, put each further part into one of the areas and join it to the three corners of that area. That is 3 tracks for 3 parts, and 3 more for each new part. If there are only connections between two kinds, as here, each area has at least 4, and m ≤ 2n − 4. In (a) that would be 8, and there are 9.
 
 (d) 12 · 11/2 = 66 tracks, and at most 3 · 12 − 6 = 30 fit into a layer. 66/30 = 2.2, so **at least 3** layers. (Three suffice, but that needs a drawing.)
 
@@ -313,11 +313,11 @@ For the country that is 7 · 3 · 10⁹ · 31.5 = 6.6 · 10¹¹ comparisons, **1
 
 (a) 3 + 12i = 11 + 20j, so 12i − 20j = 8. The gcd of 12 and 20 is 4, and it divides 8. So yes. Go through the flashes of A and look at the dial of 20: 3, 15, 27 (at 7), 39 (at 19), **51 (at 11)** ✓. From then on after each least common multiple, **every 60 seconds**: 51, 111, 171, …
 
-(b) 3 + 12i = 5 + 15j, so 12i − 15j = 2. The left side is always a multiple of 3, and 2 is not. **They never meet.** On the dial of 3, A is always at 0 and B always at 2. *Two rings meet exactly if their beginnings agree on the dial of the gcd.* The sailor is right only if the gcd is 1.
+(b) 3 + 12i = 5 + 15j, so 12i − 15j = 2. The left side is always a multiple of 3, and 2 is not. **They never meet.** On the dial of 3, A is always at 0 and B always at 2. *Two rings meet exactly if their beginnings agree on the dial of the gcd.* Whatever the beginnings are, a meeting is certain only if the gcd is 1. Otherwise it depends: A and C have the gcd 4, and they do meet.
 
 (c) B must agree with A on the dial of gcd(12, 15) = 3, so stand at 0. And with C on the dial of gcd(15, 20) = 5, so at 11, which is 1. A number up to 14 with both: **6**. And then all three do meet: at 51 all is right, since 51 = 6 + 3 · 15 ✓. After that every 60 seconds, the lcm of 12, 15 and 20.
 
-(d) At present a flash of A comes at the nearest one second after a flash of B (or two seconds before one). B falls behind by 0.015 seconds in each round, that is 0.06 seconds in a minute. After 1/0.06 = **about 17 minutes** the gap of one second is closed, and they flash together. *"Never" was a statement about whole numbers.* For real clocks it holds until the error has eaten up the gap.
+(d) At present a flash of A comes at the nearest one second after a flash of B (or two seconds before one). B falls behind by 0.015 seconds in each round, that is 0.06 seconds in a minute. After 1/0.06 = **about 17 minutes** the gap of one second is closed, and they flash together: A at second 1,011, and B, in its 67th round, at 5 + 67 · 15.015 = 1,011.005. (Not *exactly* together. In thousandths of a second the gcd of 12,000 and 15,015 is 15, and 2,000 is no multiple of it. But a flash lasts longer than five thousandths of a second.) *"Never" was a statement about whole numbers.* For real clocks it holds until the error has eaten up the gap.
 
 **Check.** (b) by list: A 3, 15, 27, 39, 51, 63, and B 5, 20, 35, 50, 65. After 60 seconds everything repeats, and there was no meeting ✓.
 
@@ -348,7 +348,7 @@ For the country that is 7 · 3 · 10⁹ · 31.5 = 6.6 · 10¹¹ comparisons, **1
 
 (d) P gets slot 1. The small p is not joined to P: slot 1. Q is joined to p: slot 2. q is joined to P, but not to Q: slot 2. R is joined to p and q, which have 1 and 2: slot 3. And so on: the program needs **four**. Necessary are **two**: all capitals in one, all small ones in the other. *The order of the list ruined it.* The rule "first free" is quick and always gives a valid plan, but not the best one.
 
-(e) That depends on the pair. *With A E gone:* the ring is open. A, C, E can take one slot and B, D the other, and F takes the third. G is joined to A, C and F, so it goes with B and D. H is joined to B, D and G, so it goes with A, C and E. **Yes, three slots.** *With G H gone:* the ring and F are still there, so **no**. *With A B gone:* one might think that the ring is broken. But A G C D E is a ring of five as well, and F is joined to all of them. **No** again. *It is not enough to break one reason. No other one may be left.*
+(e) That depends on the pair. *With A E gone:* the ring is open. A, C, E can take one slot and B, D the other, and F takes the third. G is joined to A, C and F, so it goes with B and D. H is joined to B, D and G, so it goes with A, C and E. **Yes, three slots.** *With G H gone:* the ring and F are still there, so **no**. *With A B gone:* one might think that the ring is broken. But A G C D E is a ring of five as well, and F is joined to all of them. **No** again. *It is not enough to break one reason. No other one may be left.* (If you tried another pair: C D, D E and F with A, C, D or E open the way as well. The other nine pairs of the sixteen do not.)
 
 **Check.** (b) line by line: A B, B C, C D, D E, E A, F with five, G A, G F, G C, H B, H G, H D. In each the two slots differ ✓.
 
@@ -379,7 +379,7 @@ You hear all three numbers. You cannot take the numbers n apart (let us assume),
 
 (a) m³ stands at 36 on the dial of 55, at 29 on that of 46 and at 37 on that of 87.
 
-(b) A message must be smaller than each n, so m < 46. Hence m³ < 46³ = 97,336, and that is **smaller than 220,110**. The three dials have no common divisor, so the address on all three determines a number up to 220,110 completely (lesson 19.3). *So it determines m³ itself, and not only a place on a dial.*
+(b) A message must be smaller than each n, so m < 46. Hence m³ < 46³ = 97,336, and that is **smaller than 220,110**. No two of the three dials have a common divisor (if two had, Euclid would find it, and both locks would be open), so the address on all three determines a number up to 220,110 completely (lesson 19.3). *So it determines m³ itself, and not only a place on a dial.*
 
 (c) Begin with two dials. Numbers at 37 on the dial of 87: 37, 124, 211, 298, … Look at them on the dial of 46: 37, 32, 27, 22, … Each step takes away 5. We need 29. So 37 − 5k ≡ 29, 5k ≡ 8. The inverse of 5 on the dial of 46 is 37 (185 = 4 · 46 + 1), so k ≡ 296, at 20. That gives 37 + 20 · 87 = 1,777, and from there on in steps of 87 · 46 = 4,002.
 
@@ -425,7 +425,7 @@ Tarik sees: left down, right down, level. Which drum is it, and is it heavier or
 
 (c) Drum 1 stood on the left, then on the right, then on neither side. If it is *heavier*, one sees left, right, level. **Drum 1, heavier.** (If it were lighter, one would see right, left, level.) "Level, left, left": in the first weighing on neither side, then twice on the left. That is **drum 12, heavier**.
 
-(d) Each drum has its own track through the three weighings, for example 1: left, right, away. The plan is good if no two drums have the same track and no two have *opposite* tracks (for then "one heavier" and "the other lighter" would look the same). And no drum may be away three times. For these twelve it is so.
+(d) Each drum has its own track through the three weighings, for example 1: left, right, away. The plan is good if no two drums have the same track and no two have *opposite* tracks (for then "one heavier" and "the other lighter" would look the same). And no drum may be away three times. Last, each weighing needs equally many drums on both sides, otherwise the balance tips for the wrong reason. For these twelve all of it is so.
 
 (e) **No**, although 26 ≤ 27. In the first weighing put k drums on each side. If it tips, 2k cases remain, and that must be at most 9: k is at most 4. If it is level, 13 − 2k drums remain, with 2(13 − 2k) cases, at most 9: 13 − 2k ≤ 4, so k is at least 5. *Both cannot be.* The number of all cases fitted, but it cannot be divided so evenly. (With one more drum that is known to be good it works.)
 
@@ -462,7 +462,7 @@ For every house Enno wants to know: *which is the nearest higher house to the we
 | --- | --- | --- | --- | --- | --- |
 | higher | 6 | 1 | 8 | none | 10 |
 
-(b) If each house is higher than all before it, one goes to the end every time: 0 + 1 + 2 + … + (n − 1) = **n(n − 1)/2**. That is a street that rises from west to east.
+(b) If each house is higher than all before it, one goes to the end every time: 0 + 1 + 2 + … + (n − 1) = **n(n − 1)/2**. That is a street that rises from west to east. (One in which all houses are equally high costs just as much: an equal house is not a higher one.)
 
 (c) A house that is not higher than the new one can never again be the answer for anybody further east: the new one stands nearer to them and is at least as high. *So one may forget it for ever.* What remains on the pile are houses that become lower from bottom to top. The first one that is higher than the new one is the nearest higher one, since everything between was thrown away because something nearer covers it.
 
@@ -507,9 +507,9 @@ For every house Enno wants to know: *which is the nearest higher house to the we
 
 (f) **True.** Look at the places on the dial of 3. If three numbers stand at the same place, take these: 3r is a multiple of 3. If not, each place has at most two of the five, so all three places are occupied (2 + 2 = 4 is less than 5). Then take one of each: 0 + 1 + 2 = 3 ✓.
 
-(g) **True for dials**, although it is wrong for conditions in general. (Of "the coin shows heads", "the die shows six" and "exactly one of the two is so" any two go together, but not all three.) For the dials: suppose x meets the first two. All other solutions are x + k · lcm. For each prime power one of the three dials asks the most, and the other two agree with it. So the addresses for all the prime powers fit together.
+(g) **True for dials**, although it is wrong for conditions in general. (Of "the coin shows heads", "the die shows six" and "exactly one of the two is so" any two go together, but not all three.) For the dials: take each of them apart into its prime powers. The dials of 12, 10 and 8, for example, say something about the place on the dials of 4, 2 and 8. The one with 8 asks the most: whoever knows the place there knows the places on the dials of 4 and 2. And the other two agree with it, because each two of the conditions can be met together. So for each prime *one* condition is left, here on the dials of 8, 3 and 5. These have no common divisor in pairs, and by lesson 19.3 there is an x for every address.
 
-(h) **False.** Most steps are cheap, and now and then one is very dear: the one in which the list moves house. For a video that must not jerk the average is no consolation.
+(h) **False.** Most steps are cheap, and now and then one is very dear. In lesson 19.6 it was the kilometre in which all six wheels of the odometer turn. In a program it is the moment when a list has filled its place and is copied, whole, to a larger one. For a video that must not jerk the average is no consolation.
 
 (i) **It depends.** If the job costs n², two halves cost n²/2. If it costs n, two halves cost just as much, and the dividing comes on top. It pays if the work grows faster than the size, or if two people do it at the same time.
 
@@ -670,13 +670,13 @@ $$\left(1-\tfrac{1}{10{,}000}\right)^{7{,}000} \approx e^{-0.7} = 0.497$$
 
 (c) A field is marked with the chance 0.503. All seven: 0.503⁷ = 0.0082. **Less than one stranger in a hundred.**
 
-(d) With k fields for each name the chance is $$(1 - e^{-k/10})^k$$. For k = 1 it is 0.095: one field alone says too little. For k = 12 it is 0.0136: the strip fills up with marks. In between lies the best value. It comes when *half of the strip is marked*, $$e^{-k/10} = \tfrac12$$, so k = 10 ln 2 = 6.9. So **7**.
+(d) With k fields for each name the chance is $$(1 - e^{-k/10})^k$$. For k = 1 it is 0.095: one field alone says too little. For k = 12 it is 0.0136: the strip fills up with marks. In between lies the best value. Call the empty part p = $$e^{-k/10}$$. Then k = −10 ln p, and the logarithm of the chance is k · ln(1 − p) = −10 · ln p · ln(1 − p). Here p and 1 − p may change places, and nothing changes. So the best value lies in the middle, when *half of the strip is marked*: $$e^{-k/10} = \tfrac12$$, so k = 10 ln 2 = 6.93. So **7**. (Compare the neighbours: for 6, 7 and 8 fields the chance is 0.0084, 0.0082 and 0.0085.)
 
 (e) Now 14,000 marks: a field is empty with the chance $$e^{-1.4} = 0.247$$, and a stranger gets in with 0.753⁷ = **0.138**. Every seventh. *Nobody sees an error message.* Members still get in, and so everything seems to be in order. Such a strip must know how many names it was made for.
 
 (f) Think of a gigantic number U of all possible names. A strip in a fixed state lets in at most U/100 strangers (and the members). So it is suitable only for groups of 1,000 people who are *all* among those it lets in. Of all groups of 1,000 this is a part of about (1/100)¹⁰⁰⁰. So at least $$100^{1000}$$ different states are needed, so that every group finds a suitable one. The number of bits is its logarithm: $$1{,}000\cdot\log_2 100 = 6{,}644$$, **6.6 for each member**. The strip needs 9.6 for one per cent. *So it is close to the best there can be, and the count proves it.*
 
-**Check.** (c) at k = 7 and (d): $$\left(\tfrac12\right)^{6.9} = 0.0082$$ ✓.
+**Check.** (c) at k = 7 and (d): $$\left(\tfrac12\right)^{6.93} = 0.0082$$ ✓.
 
 **Answer:** (a) No; yes. (b) 0.497. (c) 0.0082. (d) 7, when half is marked. (e) 0.138, unnoticed. (f) At least 100¹⁰⁰⁰ states.
 
@@ -714,7 +714,7 @@ Questions, for a year with 365 nights:
 
 $$W(n) = n\,(1 + \log_2 n)$$
 
-W(256) = 256 · 9 = **2,304**. *Each picture is copied at most once for each doubling of its piece*, and there are only $$\log_2 n$$ of these. After 365 nights it is 2,989.
+W(256) = 256 · 9 = **2,304**. *Each picture is copied at most once for each doubling of its piece*, and there are only $$\log_2 n$$ of these. After 365 nights take the six pieces of (c), each with its own W: 256 · 9 + 64 · 7 + 32 · 6 + 8 · 4 + 4 · 3 + 1 = 2,989.
 
 (e) Night 256: the new day, and then pieces of 2, 4, 8, … up to 256 are written: 1 + 2 + 4 + … + 256 = **511**. On average 2,989/365 = **8.2 gigabytes a night**. *Who cannot bear such a night must join the large pieces in small steps, over many nights.*
 
@@ -854,7 +854,7 @@ That is n − 4 ≤ 120, so **n ≤ 124**. The count says only that more is impo
 
 (e) Twice as many attempts, twice as many multiplications, and each costs four times as much (32 blocks, 32² instead of 16²). So 2 · 2 · 4 = **16 times**, about 3 seconds without the trick of (d). On a small chip in a router that is noticeable.
 
-(f) **All find the same first prime.** There are about 10³⁰⁵ primes of this length, and by chance two devices would never have the same. But a count holds only if the choice is really random. If the second prime is then different (since in the meantime something has happened), two keys have exactly one prime in common, and the gcd takes both apart in a millionth of a second. That is what the paper of lesson 19.4 found, in tens of thousands of devices.
+(f) **All find the same first prime.** There are about 10³⁰⁵ primes of this length, and by chance two devices would never have the same. But a count holds only if the choice is really random. If the second prime is the same as well, all have the *same key*, and each owner can read what is sent to all the others. If it is different (since in the meantime something has happened), two keys have exactly one prime in common, and the gcd takes both apart in much less than a thousandth of a second. That is what the paper of lesson 19.4 found, in tens of thousands of devices.
 
 **Check.** (a) for small numbers: up to 1,000 there are 168 primes, one in 6. Near 1,000 it should be one in ln 1,000 = 6.9 ✓.
 
@@ -896,7 +896,7 @@ primes. So the chance is at most 10⁹/(4.2 · 10¹⁷) = **2.4 · 10⁻⁹**. *
 
 $$T(n) = T\!\left(\tfrac n2\right) + 128 \text{ bits}$$
 
-so 30 · 128 = **3,840 bits**, about five hundred letters. That would fit on a postcard.
+so 30 · 128 = **3,840 bits**, about five hundred letters. (Oslo answers with one bit each time, "equal" or "different". That makes 30 more.) That would fit on a postcard.
 
 **Check.** (b) for D = 30 < 2⁵: three prime divisors, 2, 3 and 5, and at most five are allowed ✓.
 
@@ -906,12 +906,12 @@ so 30 · 128 = **3,840 bits**, about five hundred letters. That would fit on a p
 
 ## After the twenty-four
 
-Look at the list in "How to work" again. Hardly any of these problems needed a long calculation, and none a limit or a slope. What they needed was the right question at the beginning, and it was nearly always one of two. *What may I forget?* The whole weeks, the shape of the tracks, the houses that are covered. And: *what can no move change?* The number of lumps, the parity of the turned pairs, the place on the dial of the gcd.
+Look at the list in "How to work" again. Hardly any of these problems needed a long calculation, none a slope, and only the doorman a limit. What they needed was the right question at the beginning, and it was nearly always one of two. *What may I forget?* The whole weeks, the shape of the tracks, the houses that are covered. And: *what can no move change?* The number of lumps, the parity of the turned pairs, the place on the dial of the gcd.
 
 Then look at what went wrong for you, and sort it.
 
 - **You took a count that fits for a plan.** Twenty-six cases and twenty-seven answers, nine chips and two layers, a group of three and three slots. (Problems 7, 9 and 11.)
-- **You waited for a meeting that never comes.** (Problems 3 and 8.)
+- **You waited for a meeting that never comes,** or did not see that it comes far too soon. (Problems 8 and 3.)
 - **You divided where one must not divide,** or left the exponent on the wrong dial. (Problems 13 and 16.)
 - **You multiplied the loops** without asking who pays. (Problems 12 and 19.)
 - **You counted a thing several times** and did not give it back. (Problems 16 and 21.)

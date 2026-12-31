@@ -209,7 +209,7 @@ The first spoke runs through all directions from 0 to k and through no others. S
 
 $$0 < \frac j2 < k \qquad\text{and that is}\qquad 0 < j < 2k$$
 
-The spokes that lean backwards sit at the places in between, so j is odd. The odd numbers between 0 and 2k are 1, 3, 5, …, 2k − 1. **There are exactly k of them.** And two spokes that lean the same way are turned copies of each other. They do not meet as long as each one runs outwards all the way. $$\square$$
+The spokes that lean backwards sit at the places in between, so j is odd. The odd numbers between 0 and 2k are 1, 3, 5, …, 2k − 1. **There are exactly k of them.** And two spokes that lean the same way are turned copies of each other. They do not meet as long as each one runs outwards all the way. For then a spoke has only one point at each distance from the middle, and the point of its copy at the same distance is turned on by a fixed angle. So the two are never at the same place. $$\square$$
 
 So the k of the crossings and the k of the turn are the same number, and a mechanic can *count* the angle: stand in front of the wheel, follow one spoke with the finger and count the others that it passes.
 
@@ -272,7 +272,7 @@ That was one insertion. Five words: *mass is density times volume.*
 
 $$\frac{P}{\tfrac12\varrho Av^3} = \tfrac12(1+x)(1-x^2)$$
 
-x lies between 0 and 1. At the ends the value is ½ and 0. In between, multiply out and take the derivative:
+x lies between 0 and 1. At the ends the value is ½ and 0, and both ends can be understood. With x = 1 all the air runs through and keeps its energy. With x = 0 the wheel takes everything from the air that comes through, but it stands in the way so much that only half of the air comes through, for then s is ½v. *Whoever takes more from the air lets less of it in.* So the best place lies in between. There, multiply out and take the derivative:
 
 $$\begin{aligned} f(x) &= \tfrac12\bigl(1 + x - x^2 - x^3\bigr) \\[4pt] f'(x) &= \tfrac12\bigl(1 - 2x - 3x^2\bigr) \\[4pt] &= \tfrac12\,(1+x)(1-3x) \end{aligned}$$
 
@@ -284,7 +284,7 @@ $$\begin{aligned} \tfrac12\varrho Av^3 &= \tfrac12\cdot1.2\cdot12.57\cdot8^3 = 3
 
 **Close.** The leaflet promises 3,000 watts, and no wheel of this size can take more than 2,288 from a wind of 8 metres per second, however good it is. *The leaflet is false, and Zdenka knows that without having seen the wheel.* The limit is called **Betz's law**, after Albert Betz, who published it around 1920. Frederick Lanchester had found it in England some years before.
 
-Now look at the three signal words again. "Clearly" hid the idea. "Therefore" hid one line. "A short calculation" hid half a page without any idea. **The size of the word says nothing about the size of the gap.** And what did we assume? That no air slips past, that nothing is lost to heat and whirls, and that the wheel stands alone. Losses make it only worse. But a wheel in a *funnel* catches the wind of the larger opening, and then A is the area of the funnel. If the leaflet had shown a funnel, Zdenka would have to calculate again.
+Now look at the three signal words again. "Clearly" hid the idea. "Therefore" hid one line. "A short calculation" hid half a page without any idea. **The size of the word says nothing about the size of the gap.** And what did we assume? That all the air in the tube is slowed down equally and none slips between the blades, that nothing is lost to heat and whirls, and that the wheel stands alone. Losses make it only worse. But a wheel in a *funnel* catches the wind of the larger opening, and then A is the area of the funnel. If the leaflet had shown a funnel, Zdenka would have to calculate again.
 
 ### Example 2: Your move. Nine people in the pharmacy
 
@@ -353,7 +353,7 @@ $$\begin{aligned} L &= 0.9 + 0.9^2 + 0.9^3 + \dots \\[4pt] &= \frac{0.9}{1 - 0.9
 
 *"Therefore"* is Little's law of [lesson 10.12](/math/integral-calculus/averages-and-accumulated-quantities/): number inside = arrivals per hour times stay. So 9 = 18 · W, and W = ½ hour.
 
-*For the owner.* Whoever comes in meets nine people on the average. Each of them takes three minutes, and so do you: 10 · 3 = 30 minutes ✓.
+*For the owner.* Whoever comes in meets nine people on the average. Each of them takes three minutes, and so do you: 10 · 3 = 30 minutes ✓. (Two things are silent here. A newcomer finds the average number, because people come *by chance* and not by a timetable. And the one at the counter needs three *more* minutes on the average, although they have already been there for a while. Part (e) says when that is so.)
 
 **Answer:** 9/18 of an hour. The owner is right about the three minutes and wrong about the conclusion. *Being served takes three minutes, waiting for it takes twenty-seven.*
 
@@ -372,7 +372,7 @@ $$\begin{aligned} L &= 0.9 + 0.9^2 + 0.9^3 + \dots \\[4pt] &= \frac{0.9}{1 - 0.9
 
 </details>
 
-**Close.** The page was right, and it had four gaps in four sentences. None of them was deep. But only somebody who has filled them can answer the owner, and only they know which screws there are. The stay is 1/(20 − 18) of an hour, so what counts is the *difference*. Twenty-two services per hour in place of twenty would halve it. More even service would halve it almost, too. *Telling people to come a little less often* would do the same. The number nine alone says nothing about all that.
+**Close.** The page was right, and it had four gaps in its last three sentences. None of them was deep. But only somebody who has filled them can answer the owner, and only they know which screws there are. The stay is 1/(20 − 18) of an hour, so what counts is the *difference*. Twenty-two services per hour in place of twenty would halve it. More even service would halve it almost, too. *Telling people to come a little less often* would do the same. The number nine alone says nothing about all that.
 
 ### Example 3: Off the usual path. Three columns out of marble
 
@@ -514,7 +514,7 @@ The bracket is 3 again. So $$x^3 + \tfrac1{x^3} = 27 - 9 = 18$$.
 - (b) For all positive a and b we have $$a^3b \ge ab^3$$. *W.l.o.g. let a ≥ b.*
 - (c) In every triangle the square of the perimeter is at least $$12\sqrt3$$ times the area. *W.l.o.g. let the longest side be 1.*
 - (d) We look for the zeros of $$ax^2 + bx + c$$ with a ≠ 0. *W.l.o.g. let a = 1.*
-- (e) We look for the smallest value of $$ax^2 + bx + c$$ with a > 0. *W.l.o.g. let a = 1.*
+- (e) We look for the smallest value of $$ax^2 + bx + c$$ with a > 0. *W.l.o.g. let a = 1, for we can divide by a.*
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -527,7 +527,13 @@ The bracket is 3 again. So $$x^3 + \tfrac1{x^3} = 27 - 9 = 18$$.
 
 (d) **Holds.** Divide by a. A zero stays a zero.
 
-(e) **Does not hold.** Divide by a and the values change. The *place* of the lowest point stays, but its *height* does not. For $$2x^2 + 4$$ it is 4, for $$x^2 + 2$$ it is 2.
+(e) **Does not hold**, not with this swap. Divide by a and the values change. The *place* of the lowest point stays, but its *height* does not. For $$2x^2 + 4$$ it is 4, for $$x^2 + 2$$ it is 2.
+
+Another swap keeps the promise. Stretch the x-axis, that is put $$x = y/\sqrt a$$. Then
+
+$$ax^2 + bx + c = y^2 + \tfrac{b}{\sqrt a}\,y + c$$
+
+Both sides take the same values, so they have the same smallest one, and $$2x^2 + 4$$ becomes $$y^2 + 4$$. *So do not ask only whether there is a swap. Ask which one is meant.*
 
 **Check.** The question is always the same: *what do I do with the other cases, and does the claim survive it?* In (d) and (e) it is the same operation. What survives depends on what is asked.
 
@@ -579,7 +585,7 @@ The bracket is 3 again. So $$x^3 + \tfrac1{x^3} = 27 - 9 = 18$$.
 
 (b) Let a come directly before b, with a > b. After the swap the b is finished earlier by a minutes, and the a later by b minutes. For everybody else nothing changes, because the two together take as long as before. So the sum falls by a − b. It really becomes smaller. (This is called an **exchange argument**, and it is behind many rules for the best order.)
 
-(c) *Because there is a best one.* There are only 120 orders, and among finitely many numbers one is the smallest. This best order cannot be improved. So it is not among the unsorted ones, and only the sorted one is left. For the whole numbers the same argument fails at exactly this place: *there is no largest one.* From "every other one can be improved" nothing follows until you know that a best one exists. (That was problem 11 in [lesson 2.7](/math/reading-and-reasoning/contradiction-and-contrapositive/).)
+(c) First a small gap in "you now know". Does every line that is not sorted have two *neighbours* in the wrong order? Yes: if each one were at most as long as the next, the times would rise from the first to the last, and the line would be sorted. Now the main question. *Because there is a best one.* There are only 120 orders, and among finitely many numbers one is the smallest. This best order cannot be improved. So it is not among the unsorted ones, and only the sorted one is left. For the whole numbers the same argument fails at exactly this place: *there is no largest one.* From "every other one can be improved" nothing follows until you know that a best one exists. (That was problem 11 in [lesson 2.7](/math/reading-and-reasoning/contradiction-and-contrapositive/).)
 
 (d) Swap neighbours again, a before b, with $$g_a$$ and $$g_b$$ people. The people of b gain a minutes each, the people of a lose b minutes each. The swap helps if $$a\,g_b > b\,g_a$$, that is $$a/g_a > b/g_b$$. So sort by **minutes per person**: 5, 25/3 = 8.3, 10, 15, 40.
 
@@ -604,7 +610,7 @@ The bracket is 3 again. So $$x^3 + \tfrac1{x^3} = 27 - 9 = 18$$.
 
 **Recognise it.** The best amount is where one step more no longer pays. That is a derivative set to zero, only for whole baskets.
 
-(a) If a basket costs almost nothing, the fraction is almost 1: bring so many that you never run out ✓. If it costs almost 3.60, it is almost 0: nearly every basket left over eats up the profit of many others, so bring very few ✓.
+(a) If a basket costs almost nothing, the fraction is almost 1: bring so many that you never run out ✓. If it costs almost 3.60, it is almost 0: each basket left over eats up the profit of many others (at a cost of 3.50 that of 35 others), so bring very few ✓.
 
 (b) Gesa has q − 1 baskets in the car and thinks about one more. It costs 2.10 in any case. It brings 3.60 if at least q are wanted, and otherwise nothing. So it pays exactly as long as
 
@@ -612,7 +618,7 @@ $$3.60\cdot P(\text{at least } q \text{ wanted}) > 2.10$$
 
 The chance must be above 2.10/3.60 = 0.583. So one stops where on 58 per cent of the days the last basket is sold, and on **42 per cent there is enough for everybody** ✓. *One more basket* was the stone in the middle.
 
-(c) At least 22 were wanted on 12 of the 20 days: 0.60, that is above 0.583, and the twenty-second basket pays. At least 23 were wanted on 11 days: 0.55. It does not pay. So 22 baskets, and that is *fewer* than the average.
+(c) At least 22 were wanted on 12 of the 20 days: 0.60, that is above 0.583, and the twenty-second basket pays. At least 23 were wanted on 11 days: 0.55. It does not pay. So 22 baskets, and that is *fewer* than the average. (And the 42 per cent? 21 baskets are enough on 8 of the 20 days, 40 per cent, and 22 on 9 days, 45 per cent. With whole baskets one takes the smallest amount that reaches the 42.)
 
 (d) An unsold basket now loses only 2.10 − 1.40 = 0.70, and one that is missing still costs 1.50 of profit. One more pays as long as the chance is above 0.70/(0.70 + 1.50) = 0.318. At least 28 were wanted on 7 days (0.35), at least 29 on 6 (0.30). So 28 baskets.
 
@@ -759,7 +765,7 @@ By Fermat the left side is 1, for p does not divide m. So the power of −1 must
 
 **12.** From a book on light: "A body without dents turns in the air, every direction being equally likely. The sun stands straight above. *Then its shadow on the ground has on the average a quarter of its surface.* For a small flat piece has a shadow of half its area on the average, and every point of the shadow is covered twice."
 
-- (a) Fill in "half its area". When a piece with the area a is turned by the angle θ against the ground, its shadow is a · $$\lvert\cos\theta\rvert$$. Why is the average of $$\lvert\cos\theta\rvert$$ exactly ½, and not for example 2/π? Think of the belts of a sphere in lesson 16.4.
+- (a) Fill in "half its area". When a piece with the area a is turned by the angle θ against the ground, its shadow is a · $$\lvert\cos\theta\rvert$$. Why is the average of $$\lvert\cos\theta\rvert$$ exactly ½, and not for example 2/π? Think of the slices of a ball in [lesson 10.11](/math/integral-calculus/areas-volumes-and-lengths/), which all have the same amount of skin.
 - (b) Fill in "covered twice". Where do you need that there are no dents?
 - (c) Put both together.
 - (d) Test it: a ball, and a cube with the edge 1. What are the smallest and the largest shadow of the cube?
@@ -812,7 +818,7 @@ we get s = 6.5 and t = 1.5. In words: s is half of the sum of the two sides, t i
 
 {% include figure.html name="fg-true" caption="The true position for the sides 5, 8 and 6. One foot falls outside the triangle." %}
 
-(d) Line (4) speaks of a figure. A figure is *one* case, and here it is drawn by hand. Test with an extreme triangle: AB very short, AC very long. Draw it with care, and P lies far outside. Or ask of each line whether it uses more than the words say. "AB = AE + EB" says silently: *E lies between A and B.*
+(d) Line (4) speaks of a figure. A figure is *one* case, and here it is drawn by hand. Test with an extreme triangle: AB very short, AC very long. Draw it with care, and the foot E lies far beyond B. Or ask of each line whether it uses more than the words say. "AB = AE + EB" says silently: *E lies between A and B.*
 
 **Check.** 6.5 − 1.5 = 5 ✓ and 6.5 + 1.5 = 8 ✓. If AB = AC, then t = 0, and both feet lie in B and C. Then the claim is true.
 
@@ -840,7 +846,7 @@ And the answer, formula (7): when ℓ is largest, then
 
 $$\vec w\cdot\vec c = \log\frac{\#(w,c)\cdot\lvert D\rvert}{\#(w)\cdot\#(c)} - \log k$$
 
-The logarithm is an old friend, the **pointwise mutual information** of [lesson 14.16](/math/probability-and-statistics/information-entropy-cross-entropy-and-divergence/). It asks how much more often two words stand together than chance would bring them together. *A network that hardly anybody understood calculates a quantity that people have used for words since 1990.*
+The logarithm is a relative of an old friend. It is called the **pointwise mutual information**, PMI for short. It asks how much more often two words stand together than chance would bring them together. In [lesson 14.16](/math/probability-and-statistics/information-entropy-cross-entropy-and-divergence/) you compared a table with the one that would hold if the two things had nothing to do with each other. For each field you took the logarithm of "real share divided by expected share", and the mean of these logarithms was the mutual information. The PMI is this logarithm for *one* field. *A network that hardly anybody understood calculates a quantity that people have used for words since 1990.*
 
 **Count along.** A tiny text has twenty pairs, two words and three neighbours.
 
@@ -912,7 +918,7 @@ Together −22.83 and −26.54. That is worse by 3.70, or **16 per cent**. *Not 
 
 $$\frac{k}{k+1}\,u$$
 
-For k = 1 the printed number would mean that u is below 0.0000018. *Fewer than two made-up pairs in a million would be new.* But the paper itself builds on the opposite: that such a pair "is likely to result in an unobserved (w, c) pair". We tried it with a novel, *Pride and Prejudice* by Jane Austen, with two neighbours on each side and all of its words. The deviation was 37 per cent for k = 1 and 321 per cent for k = 15, where the table says 0.00002. A novel is not an encyclopedia of 1.5 billion words, and we do not know how the pairs that were never seen were counted. The paper does not say it. So we do what Step 7 says and write in the margin: *not closed; we would need the rule for unseen pairs in the best ℓ.* Formula (7) does not rest on this. The sentence that the simple table is "a near-perfect approximation of the optimal solution" does.
+For k = 1 the printed number would mean that u is below 0.0000018. *Fewer than two made-up pairs in a million would be new.* But the paper itself builds on the opposite: that such a pair "is likely to result in an unobserved (w, c) pair". We tried it with a novel, *Pride and Prejudice* by Jane Austen, with two neighbours on each side and all of its words. The deviation was 37 per cent for k = 1 and 321 per cent for k = 15, where the table says 0.00002. A novel is not an encyclopedia of 1.5 billion words. And a footnote of the paper says that ℓ was not calculated in full but estimated, from 10 million seen pairs drawn by chance and one made-up pair for each of them. That does not close the gap. It only turns u into a share of these 10 million, and fewer than twenty of them would be new. What the paper does not say is which number the best table has for a pair that was never seen: −∞, as the formula wants, or a 0, as in a table where only the filled fields are stored. So we do what Step 7 says and write in the margin: *not closed; we would need the rule for unseen pairs in the best ℓ.* Formula (7) does not rest on this. The sentence that the simple table is "a near-perfect approximation of the optimal solution" does.
 
 **Four things for a reader.**
 

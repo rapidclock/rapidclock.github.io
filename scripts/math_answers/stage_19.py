@@ -266,7 +266,7 @@ def _(a):
     a(10, _all([(400 / 7, "57.142857"), (300 / 13, "23.0769"), (500 / 37, "13.5135"), (700 / 12, "58.3")]) and 230769 * 13 == 999999 * 3 and 135 * 37 == 999 * 5 and fits(58.25, 58.35, 40) == [12, 24, 36], says="(a) 4/7, at least 7. (b) 13. (c) 5/37. (d) One knows only a divisor, so a lower bound. (e) 12, 24 and 36.")
     a(11, all([x for x in range(p) if x * x % p == 1] == [1, p - 1] for p in range(3, 60) if _prime(p)) and all(math.factorial(p - 1) % p == p - 1 for p in range(2, 40) if _prime(p)) and all(math.factorial(n - 1) % n == 0 for n in range(5, 60) if not _prime(n)) and 3628801 == 11 * 329891 and [pow(k, -1, 11) for k in (2, 3, 5, 7)] == [6, 4, 9, 8], says="(a) p divides one of the factors x − 1 and x + 1. (b) 1 and 10; −1. (c) All others cancel in pairs. (d) 0. (e) It takes about n steps.")
     fooled = [b for b in range(1, 561) if pow(b, 560, 561) == 1]
-    a(12, len(fooled) == 320 == _phi(561) and rounds_to(100 * 240 / 560, "43") and pow(2, 280, 561) == 1 and pow(2, 140, 561) == 67 and 67**2 == 8 * 561 + 1 and (math.gcd(66, 561), math.gcd(68, 561)) == (33, 17), says="(a) 560 is a multiple of 2, 10 and 16. (b) It is a multiple of all three primes; for each such a the test says \"at 1\". (c) The 240 with a common divisor, 43 per cent. (d) 33 and 17.")
+    a(12, len(fooled) == 320 == _phi(561) and rounds_to(100 * 240 / 560, "43") and pow(2, 280, 561) == 1 and pow(2, 140, 561) == 67 and 67**2 == 8 * 561 + 1 and (math.gcd(66, 561), math.gcd(68, 561)) == (33, 17), says="(a) 560 is a multiple of 2, 10 and 16. (b) It is a multiple of all three primes; for each such a the test says \"at 1\". (Numbers like 561 are called **Carmichael numbers**.) (c) The 240 with a common divisor, 43 per cent. (d) 33 and 17.")
     a(13, [_phi(d) for d in (12, 6, 4, 3, 2, 1)] == [4, 2, 2, 2, 1, 1] and all(sum(_phi(d) for d in range(1, n + 1) if n % d == 0) == n for n in range(1, 80)) and all(sum(12 // math.gcd(k, 12) == d for k in range(1, 13)) == _phi(d) for d in (1, 2, 3, 4, 6, 12)), says="(a) 4, 2, 2, 2, 1, 1: the values of φ. (b) Sort the n fractions by their cancelled denominators. (c) p − 1 and (p − 1)(q − 1). (d) φ(d), for each divisor d of 12.")
     lots = lambda x, y, p, b: sum(((m * x + n) % p) % b == ((m * y + n) % p) % b for m in range(1, p) for n in range(p))  # noqa: E731
     a("paper, lots", lots(1, 4, 7, 3) == 10 and {(m, n): ((m + n) % 7, (4 * m + n) % 7) for m in range(1, 7) for n in range(7)}[1, 1] == (2, 5) and ((6 + 1) % 7, (24 + 1) % 7) == (0, 4) and len({((m + n) % 7, (4 * m + n) % 7) for m in range(1, 7) for n in range(7)}) == 42, says="(c) 10, allowed are 14.")
@@ -765,7 +765,7 @@ def _(a):
     a("example", 2**10 - 1 == 1023 and top == 945 and top - 10 + 1 == 936 and sum(boxes.values()) == 1023, says="1,023 baskets do not fit singly into 936 boxes")
     pairs = sum(sum(x) == sum(y) for n in range(1, 10) for x in itertools.combinations(tags, n) for m in range(n, 11 - n) for y in itertools.combinations([t for t in tags if t not in x], m) if n < m or x < y)
     a("example", pairs == 60 and (3**10 - 2 * 2**10 + 1) // 2 == 28501, says="There are 60 such pairs in all")
-    a("example", 2**100 > 10**30 and 100 * (10**28 - 1) < 10**30, says="no basket costs more than")
+    a("example", 2**1000 > 10**301 and 1000 * (10**298 - 1) < 10**301, says="no basket costs more than")
     eight = [40, 60, 71, 77, 80, 82, 83, 84]
     a("example", len(_boxes(eight)) == 255 and sum(range(92, 100)) - 9 == 755 and sum(range(91, 100)) - 9 == 846, says="all 255 sums are different")
     nine = [77, 117, 137, 148, 154, 157, 159, 160, 161]
@@ -945,7 +945,7 @@ def _(a):
     a(5, 7 * 11 * 13 == 1001 and 37**5 == 69343957 and all((x**5 - x) % 10 == 0 for x in range(100)) and cubes == [0, 1, 8, 7, 4, 5, 6, 3, 2, 9] and len({x * x % 10 for x in range(10)}) == 6 and (5274 - 2457) % 9 == 0, says="(a) 1,001 = 7 · 11 · 13. (b) Multiples of 9. (c) Last digit by the dial of 10, first digit by size. (d) Cubes yes, squares no. (e) 0 and 9 cannot be told apart.")
 
     n = 3e9
-    a(6, 20000 * 19999 / 2 / 1e7 // 1 == 19 and _all([(n * n / 2 / 1e7 / 3.156e7 / 1000, "14"), (7 * n * math.log2(n) / 1e7 / 3600, "18")]) and math.hypot(0.5, 0.5) < 1, says="(a) 20 s; 14,000 years. (b) Pairs across the line, in a strip of 2δ. (c) Eight boxes with at most one tree each. (d) $$7n\\log_2 n$$, about 18 hours. (e) It is wrong without a warning, and saves little.")
+    a(6, 20000 * 19999 / 2 / 1e7 // 1 == 19 and _all([(n * n / 2 / 1e7 / 3.156e7 / 1000, "14"), (7 * n * math.log2(n) / 1e7 / 3600, "18")]) and math.hypot(0.5, 0.5) < 1, says="(a) 20 s; 14,000 years. (b) Pairs across the line, in a strip of 2δ. (c) Eight boxes with at most one tree each. (d) $$7n\\log_2 n$$, about 18 hours. (e) Every pair is separated by some line, so it is found in a strip or not at all.")
     a(7, 6 - 9 + 5 == 2 and 5 * 4 > 2 * 9 and [3 * k - 6 for k in (4, 5, 9, 12)] == [6, 9, 21, 30] and math.ceil(66 / 30) == 3 and math.ceil(36 / 21) == 2, says="(a) 18 sides are not 20. (b) One. (c) 3n − 6. (d) At least 3. (e) The count says 2, the truth is 3.")
 
     flashes = lambda first, step: set(range(first, 3000, step))  # noqa: E731
@@ -1093,7 +1093,7 @@ def _(a):
     images = [[f(x) for x in row] for row in ((7, 12), (14, 6), (20, 8))]
     a(8, images == [[17, 18], [13, 8], [12, 16]] and 5000 / 10**6 == 0.005 and (5000 + 2 * 50 * 100) / 10**6 == 0.015 and 2**52 / 2**50 == 4 and rounds_to(2**26 / 1e6, "67"), says="(a) 17, 18; 13, 8; 12, 16; signature 12, 14, 8. (b) 001 and 111. (c) 0.5 and 1.5 per cent. (d) $$2^{26}$$; about 4; swap the contracts. (e) Over 160.")
     hits = {"a": 1, "b": 3, "d": 2}
-    a(9, rounds_to(sum(k * k for k in hits.values()) / 6, "2.33") and close(sum((k + 1) * math.exp(-1) / math.factorial(k) for k in range(40)), 2) and rounds_to(100 * math.exp(-1), "37"), says="(a) 1; 2.33. (b) 1/N; nearly 2. (c) k others, Poisson with the mean 1. (d) 37 per cent. (e) No, a small factor.")
+    a(9, rounds_to(sum(k * k for k in hits.values()) / 6, "2.33") and close(sum((k + 1) * math.exp(-1) / math.factorial(k) for k in range(40)), 2) and rounds_to(100 * math.exp(-1), "37"), says="(a) 1; 2.33. (b) 1/N; nearly 2. (c) k others, Poisson with the mean 1. (d) 37 per cent. (e) For a login a small factor, for reading other letters nothing.")
     counts = {}
     for k in range(5):
         for some in itertools.combinations((2, 3, 5, 7), k):

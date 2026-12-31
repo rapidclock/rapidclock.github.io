@@ -1,6 +1,6 @@
 ---
 title: "Notation You Have Never Seen"
-description: "A juggler leaves a slip of paper with the lines 3, 51, 531 and 432, and then nobody can be asked. Papers do the same to their readers. This lesson is about a sign that nobody has explained to you: where its explanation is most likely to hide, how to say what kind of thing it is before you know what it means, and how to find the meaning by putting in small numbers until every line on the page is true. You read a line about mushrooms, find out how much the vote of Luxembourg was worth in 1958, and see an order for steel pins fail on two letters and a bracket. With the same method you decode a weather report for pilots, the turns of a cube and the brackets of a physicist. In the paper Donald Knuth asks the world for two new notations and shows what a good sign can do."
+description: "A juggler leaves a slip of paper with the lines 3, 51, 531 and 432, and then nobody can be asked. Papers do the same to their readers. This lesson is about a sign that nobody has explained to you: where its explanation is most likely to hide, how to say what kind of thing it is before you know what it means, and how to find the meaning by putting in small numbers until every line on the page is true. You read a line about mushrooms, find out how much the vote of Luxembourg was worth in 1958, and see an order for steel pins fail on a letter and a bracket. With the same method you decode a weather report for pilots, the turns of a cube and the brackets of a physicist. In the paper Donald Knuth asks the world for two new notations and shows what a good sign can do."
 level: Beginner
 time: 5 h
 math: true
@@ -96,7 +96,7 @@ Now take another line and *feed* it to each guess. That means: calculate what wo
 | 4 | 3 | 4 + 3 = 7 |
 | 5 | 1 | 5 + 1 = 6 |
 
-At the beats 3, 4, 5, 6, 7, 8 exactly one ball arrives, each time. A hand that has one ball to throw at each beat is happy. And now the line that annoyed us.
+At the beats 3, 4, 5, 6, 7, 8 exactly one ball arrives, each time. (What comes down at the beats 0, 1 and 2 was thrown before we began to count.) A hand that has one ball to throw at each beat is happy. And now the line that annoyed us.
 
 - Beat 0, throw 4: the ball is back at 4.
 - Beat 1, throw 3: the ball is back at 4.
@@ -161,7 +161,7 @@ There is a trap that the slip does not have. In a paper you may *know* the sign,
 | $$\nabla^2 f$$ | a number | a table |
 | N(5, 4) | scatter 2 | scatter 4 |
 
-And it goes the other way round. One and the same thing has many signs. The product of two lists is written $$\mathbf x\cdot\mathbf y$$, $$\mathbf x^T\mathbf y$$, $$\langle \mathbf x, \mathbf y\rangle$$ or $$x_iy_i$$. An average is $$\bar x$$, $$\langle x\rangle$$, $$E[x]$$ or μ. *A new sign need not be a new thought.*
+And it goes the other way round. One and the same thing has many signs. The product of two lists is written $$\mathbf x\cdot\mathbf y$$, $$\mathbf x^T\mathbf y$$, $$\langle \mathbf x, \mathbf y\rangle$$ or $$x_iy_i$$. An expected value is $$E[x]$$, $$\langle x\rangle$$ or μ. *A new sign need not be a new thought.* (But $$\bar x$$ is mostly another one: the average of the values that were measured. It is only an estimate of μ.)
 
 In both cases the remedy is Step 4. Look for a number that the paper prints, and feed. If a paper says that a search among a million entries takes "about log n = 20 steps", then the base is 2, for $$2^{20}$$ is about a million. You need not ask anybody.
 
@@ -180,9 +180,9 @@ Here is the list that nobody prints because everybody in the room knows it. Do n
 | $$[n]$$ | the numbers 1, 2, …, n |
 | $$A\setminus B$$ | what is in A and not in B |
 | $$\lvert A\rvert$$ | how many things A has |
-| $$2^A$$ | all parts of the set A |
+| $$2^A$$ | the set of all subsets of A |
 | $$\forall$$, $$\exists$$ | for all, there is |
-| s.t. | such that; in problems of the best: subject to |
+| s.t. | such that; after "min" or "max": subject to, and then come the conditions |
 | iff | if and only if, exactly if |
 | w.l.o.g. | without loss of generality: the other cases go the same way |
 | i.e., e.g. | that is; for example |
@@ -195,7 +195,7 @@ Here is the list that nobody prints because everybody in the room knows it. Do n
 | $$f\colon X\to Y$$ | f takes things from X and gives things in Y |
 | $$x\mapsto x^2$$ | the function that sends x to its square |
 | $$f\circ g$$ | first g, then f |
-| $$:=$$, $$\equiv$$, $$\triangleq$$ | is by definition |
+| $$:=$$, $$\equiv$$, $$\triangleq$$ | is by definition. But ≡ is also: has the same remainder ([lesson 19.2](/math/discrete-mathematics/modular-arithmetic/)), or: is equal for every x |
 | $$\arg\max_x f(x)$$ | the x at which f is largest, not the value |
 | $$\lfloor x\rfloor$$, $$\lceil x\rceil$$ | round down, round up |
 | $$x^+$$ | x if it is positive, otherwise 0 |
@@ -303,7 +303,7 @@ $$\begin{aligned} &1\cdot\log 0.7 + 0\cdot\log 0.2 + 0\cdot\log 0.1 \\[4pt] &= \
 
 {% include figure.html name="nt-loss" caption="The same line, taken apart from the inside to the outside, with the numbers of photograph 2. Many signs, and one sentence." %}
 
-*The key.* Which logarithm? A model that has learned nothing gives each kind the chance 1/3. Then L = −log(1/3) = log 3. To the base e that is 1.0986. To the base 2 it would be 1.58, to the base 10 it would be 0.48. The paper says 1.10. *So it is the natural logarithm,* and no sentence in the paper had to say so. At the same time we have tested everything else: the minus, the average, the choice. If one of them were wrong, 1.10 would not come out.
+*The key.* Which logarithm? A model that has learned nothing gives each kind the chance 1/3. Then L = −log(1/3) = log 3. To the base e that is 1.0986. To the base 2 it would be 1.58, to the base 10 it would be 0.48. The paper says 1.10. *So it is the natural logarithm,* and no sentence in the paper had to say so. At the same time we have tested the minus and the average. Without the minus it would be −1.10, and with a sum over all photographs in place of the average it would be far more. *But the choice has not been tested.* All three chances are 1/3, so 1.10 comes out whichever of them is picked. That it is the chance of the true kind we know from the bracket alone. To test it one needs a line with unequal chances.
 
 *Feed.*
 
@@ -376,7 +376,7 @@ $$\mathrm{Inf}_6[f] = 0$$
 
 {% include figure.html name="nt-council" caption="All sums that the five other countries can reach. None of them is 11, and only from 11 would one more vote lead to 12." %}
 
-In fifteen years there could not be a single such vote in which it mattered what Luxembourg thought.
+In fifteen years there could not be a single such vote in which it mattered how Luxembourg voted.
 
 **Answer:** 0.
 
@@ -454,7 +454,7 @@ $$2\cdot 0.0062 = 0.0124$$
 
 **3. They take the habit of the last book with them.** A log, an N(5, 4), an x′. *How to notice:* a number comes out wrong by a factor of 2.3, 1.44 or by a square root. These are the traces of ln against $$\log_{10}$$, of ln against $$\log_2$$, and of variance against scatter.
 
-**4. They calculate with a label.** $$x^{(2)}$$ is the second photograph and not a square, and $$x^{\oplus i}$$ is not a power. *How to notice:* what stands above is not a number, or it stands in a bracket.
+**4. They calculate with a label.** $$x^{(2)}$$ is the second photograph and not a square, and $$x^{\oplus i}$$ is not a power. *How to notice:* what stands above is not a number, or it stands in a bracket. With a bare number, as in $$f^{-1}$$ or $$f^2$$, you do not notice it by looking. There only a printed value decides (Problem 4).
 
 **5. They type the sign into a search engine and take the first answer.** The same plus in a circle means something else in each of four fields. *How to notice:* the page that you have found does not come from the same field as your paper. Search with the *name* of what you think it is.
 
@@ -514,7 +514,7 @@ The averages are 3 for 423, 4 for 633, 4 for 7333 and 2 for 40. With 52 one need
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) $$Ax$$ is a list of 3. $$y^TAx$$ is a number: a lying list of 3, times a list of 3. $$y\,x^T$$ is a table with 3 rows and 4 columns, all products.
+(a) $$Ax$$ is a list of 3. $$y^TAx$$ is a number: a list of 3 written as a row, times a list of 3 written as a column. $$y\,x^T$$ is a table with 3 rows and 4 columns, all products.
 
 (b) $$\max_i x_i$$ is a number, the largest value. $$\arg\max_i x_i$$ is one of the numbers 1 to 4: a *place*. For x = (5, 9, 2, 7) the first is 9 and the second 2.
 
@@ -586,7 +586,7 @@ The averages are 3 for 423, 4 for 633, 4 for 7333 and 2 for 40. With 52 one need
 
 (d) 8 · 8 = 64. *Square the value.* Both ways of writing exist, and a careful author says which one is meant.
 
-(e) sin 30° = 0.5. So the −1 goes back, and the 2 squares: 0.5² = 0.25. *The same place, two jobs, one book.* It is a bad habit three hundred years old, and you will not get rid of it.
+(e) sin 30° = 0.5. So the −1 goes back, and the 2 squares: 0.5² = 0.25. *The same place, two jobs, one book.* It is a bad habit two hundred years old, and you will not get rid of it.
 
 (f) If it were a square, 7.1 would have to be a square of something called x, and 5.2 would be that x. But 5.2² = 27. So these are labels: the second and the first measurement.
 
@@ -607,7 +607,7 @@ The averages are 3 for 423, 4 for 633, 4 for 7333 and 2 for 40. With 52 one need
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) ∧ takes the smaller one, ∨ the larger one. (Guess "the first one" for ∧ fits too. Look for a line like "5 ∧ 3 = 3", or test it with (c).) The small plus: x if it is positive, otherwise 0.
+(a) ∧ takes the smaller one, ∨ the larger one. (The guess "∧ takes the first one, ∨ the second" fits too, and it even passes (c), for the first plus the second is a + b as well. Look for a line like "5 ∧ 3 = 3". Or use (e): "true and false" is 1 ∧ 0. It must be 0, and the first one would be 1.) The small plus: x if it is positive, otherwise 0.
 
 (b) For x = 4: 4 = 4 − $$x^-$$, so $$x^-$$ = 0. For x = −2: −2 = 0 − $$x^-$$, so $$x^-$$ = 2. It is *minus x if x is negative, otherwise 0*, and never negative itself. The sum is $$\lvert x\rvert$$: 4 and 2.
 
@@ -630,7 +630,7 @@ The averages are 3 for 423, 4 for 633, 4 for 7333 and 2 for 40. With 52 one need
 - (a) What does the bracket mean?
 - (b) Write in the same way: 2.7183 ± 0.0004, and 150 ± 20 with the last digit of 150 not certain at all.
 - (c) The constant of gravity is given as $$6.674\,30(15)\cdot 10^{-11}$$. By how much is it uncertain, in per cent? And the speed of light is given as 299,792,458 m/s without a bracket. Did somebody forget it?
-- (d) Two laboratories measure g and find 9.8112(4) and 9.8127(9). Do they contradict each other?
+- (d) Two groups measure g in the same cellar, in m/s², and find 9.8112(4) and 9.8127(9). Do they contradict each other?
 - (e) Nele's program reads "12.48(3)" from a file and makes 37.44 of it. What has happened?
 
 <details class="check" markdown="1">
@@ -713,7 +713,7 @@ Parts:
 
 (e) 105 = 3 · 5 · 7. Rings of 3, 5 and 7, for example. It is the least common multiple. (In fact seven edge pieces run in a ring and five corners in another, and the corners are twisted by thirds.)
 
-**Check.** For (c) with shoes and socks: put on socks, put on shoes. To undo it, take off the shoes first.
+**Check.** For (c) write both rows one after the other: R U R′ U′ U R U′ R′. In the middle U′ U does nothing and falls out. Then R′ R stands in the middle and falls out, then U U′, then R R′. Nothing is left ✓. (It is as with socks and shoes: the shoes went on last, so they come off first.)
 
 **Answer:** (a) Backwards, or another face; do R, then R′. (b) From the right. (c) U R U′ R′. (d) 3, 2, 6. (e) 3, 5, 7.
 
@@ -723,7 +723,7 @@ Parts:
 
 > 120950Z 26008KT 9999 FEW040 18/09 Q1021
 >
-> *The 12th, 9:50 world time. Wind from 260 degrees with 8 knots. Sight 10 km or more. A few clouds at 4,000 feet. 18 degrees, dew point 9. Air pressure 1021.*
+> *The 12th, 9:50 world time. Wind from 260 degrees with 8 knots. Visibility 10 km or more. A few clouds at 4,000 feet. 18 degrees, dew point 9. Air pressure 1021.*
 
 Today's report is not translated: "311420Z 24015G28KT 3000 RA BKN012 03/M01 Q0998".
 
@@ -738,7 +738,7 @@ Today's report is not translated: "311420Z 24015G28KT 3000 RA BKN012 03/M01 Q099
 
 **Recognise it.** The old report is the stone with two languages. Lay the lines under each other.
 
-(a) The 31st, 14:20. Wind from 240 degrees with 15 knots. Sight 3,000 metres. Something, RA. Clouds of another kind, BKN, at 1,200 feet. 3 degrees, dew point M01. Pressure 998. New are G28, RA, BKN and M.
+(a) The 31st, 14:20. Wind from 240 degrees with 15 knots. Visibility 3,000 metres. Something, RA. Clouds of another kind, BKN, at 1,200 feet. 3 degrees, dew point M01. Pressure 998. New are G28, RA, BKN and M.
 
 RA is rain. BKN says how much of the sky is covered: "broken", more than half. For these two one has to look in the list. *Comparison has its limits, and it shows you exactly what to look up.*
 
@@ -827,7 +827,7 @@ RA is rain. BKN says how much of the sky is covered: "broken", more than half. F
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) 333, then 4 2 3, then from 2, 3: 4 4 1, then from 4, 4: 5 3 1. *From the pattern that Tibor can do to the whole slip, in three steps.*
+(a) 333, then 4 2 3, then from 2, 3: 4 4 1, then from 4, 4: 5 3 1. *From the pattern that Tibor can do to 441 and 531, in three steps.*
 
 {% include figure.html name="nt-swap" caption="Two throws exchange the places where they end. Nobody else notices it." %}
 
@@ -868,7 +868,7 @@ RA is rain. BKN says how much of the sky is covered: "broken", more than half. F
 
 1, 3, 7 are 2 − 1, 4 − 1, 8 − 1. 1, 5 are 3 − 2, 9 − 4. The guess is $$(b+1)^n - b^n$$. For b = 2 and n = 3 that gives 27 − 8 = 19.
 
-(d) Make n such choices, one per beat, and repeat them for ever. Then it is fixed when each ball comes down, so each throw has its number. The other way round, a trick tells you the choice at each beat. So there are as many rows as there are lists of n choices: $$(b+1)^n$$. But not all of them need b balls. If the choice "thrown to the b-th place" never occurs, then the last ball never comes down. It hangs in the air for ever and is not there at all. These lists are the tricks with at most b − 1 balls, and there are $$b^n$$. Take them away:
+(d) Make n such choices, one per beat, and repeat them for ever. Then it is fixed when each ball comes down, so each throw has its number. The other way round, a trick tells you the choice at each beat. So there are as many rows as there are lists of n choices: $$(b+1)^n$$. But not all of them need b balls. If the choice "thrown to the b-th place" never occurs, then the last ball never comes down. It hangs in the air for ever and is not there at all. And if the choice does occur? Then in every round one ball goes to the very end, and all the others move up by one place. No ball ever moves back except by its own throw. So each of them comes down at last, and all b are in play. These lists are the tricks with at most b − 1 balls, and there are $$b^n$$. Take them away:
 
 $$(b+1)^n - b^n$$
 
@@ -938,7 +938,7 @@ Test: first by j: 1 · 1 + 2 · (1 + 2) + 3 · (1 + 2 + 3) = 1 + 6 + 18 = 25. Th
 
 (d) $$\left\{ {5 \atop 2}\right\} = 2\cdot 7 + \left\{ {4 \atop 1}\right\} = 14 + 1 = 15$$. $$\left[{5 \atop 2}\right] = 4\cdot 11 + \left[{4 \atop 1}\right] = 44 + 6 = 50$$, for four things in *one* ring can be arranged in 3! = 6 ways. The coefficients of $$k^3$$ in Problem 11 were 1, 3, 1, and these are $$\left\{ {3 \atop 3}\right\}, \left\{ {3 \atop 2}\right\}, \left\{ {3 \atop 1}\right\}$$: three things in three heaps, in two, in one. The paper has this for every power: $$z^n = \sum_k\left\{ {n \atop k}\right\}z^{\underline k}$$. *That is why Stirling looked at these numbers at all, in 1730.*
 
-(e) Four of the numbers 1, 2, 3, 4 at a time: there is only one product, 1 · 2 · 3 · 4 = 24. What stands there are the products of *three* at a time: 6 + 8 + 12 + 24 = 50. So it should be $$C_3(4)$$. The formula agrees: for k = 3 and n = 4 it is $$\left[{5 \atop 2}\right]$$, and that is 50 ✓, as you found in (d). *A slip of one small digit, in a paper on notation, by the most careful of authors.*
+(e) Four of the numbers 1, 2, 3, 4 at a time: there is only one product, 1 · 2 · 3 · 4 = 24. What stands there are the products of *three* at a time: 6 + 8 + 12 + 24 = 50. So it should be $$C_3(4)$$. The formula agrees: for k = 3 and n = 4 it is $$\left[{5 \atop 2}\right]$$, and that is 50 ✓, as you found in (d). *A slip of one small digit, in a paper on notation, by the most careful of authors.* (It stands in the version on the internet. Whether it is in the printed one as well, we have not checked.)
 
 **Check.** The next line of the paper, $$\Gamma_3(3) = 90$$, with repetitions allowed: it lists ten products of three numbers, and 3 is right there ✓.
 
@@ -950,7 +950,7 @@ Test: first by j: 1 · 1 + 2 · (1 + 2) + 3 · (1 + 2 + 3) = 1 + 6 + 18 = 25. Th
 
 **Read closely.** Three things.
 
-*First, why the brackets are square.* In the first edition of the book the author had used round ones, as Iverson did. After some time this took its revenge: "the statements had been clear to me when I wrote them down, but they looked confusing when I came back to them several months later." And then: "A computer could readily parse each expression, but good notation must be engineered for human beings." Whoever has read a formula of their own after half a year knows what is meant.
+*First, why the brackets are square.* Out of the class had come a book, *Concrete Mathematics*, which Knuth wrote with Ronald Graham and Oren Patashnik. In its first edition the brackets were round, as Iverson had them. After some time this took its revenge: "the statements had been clear to me when I wrote them down, but they looked confusing when I came back to them several months later." And then: "A computer could readily parse each expression, but good notation must be engineered for human beings." Whoever has read a formula of their own after half a year knows what is meant.
 
 *Second, every short form has a dark corner.* The sum of all 1/p over the primes p up to x becomes $$\sum_p [p\text{ prime}]\,[p\le x]/p$$. Now p runs over *all* whole numbers, and for p = 0 it says 0/0. The author sees it and makes a rule: a false bracket is a "very strong 0", so strong that it wipes out whatever stands beside it, even something that has no value. *The paper does not hide the place where its idea limps. It puts a bandage on it and tells you.*
 

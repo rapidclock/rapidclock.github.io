@@ -81,13 +81,13 @@ def _(a):
     a(2, thrifty == 1 + 3 + 16 + 125, says="(a) See above. (b) A–B–C. (c) Two routes make a ring, and a ring has a line to spare. (d) Yes, trees.")
     ground = {b for b in _below(_SEVEN, "C6") if b not in _SEVEN}
     a(3, ground == {"A", "B", "C", "[7]", "L1"} and _falls(_SEVEN, "[7]") == {"L3", "L4", "T5", "C6"} and _falls(_SEVEN, "A") == {"L2", "R7", "T5", "C6"} and _below(_SEVEN, "R7") == {"L2", "L1", "A"} and len(set(_SEVEN) | ground) == 11, says="(a) (A), (B), (C), [7], Lemma 1. (b) Lemmas 3 and 4, Theorem 5, Corollary 6. (c) Lemmas 1, 3, 4. (d) Lemmas 1 and 2, and (A). (e) (A), (C), Lemma 1.")
-    again = {**_SEVEN, "L4": []}
+    again = {**_SEVEN, "L4": ["L1"]}
     a(3, {b for b in _below(again, "C6") if b not in _SEVEN} == {"A", "C", "L1"}, says="(e) (A), (C), Lemma 1.")
     doubts = [1, 5, 2, 3]
     a(4, max(doubts) == 5 and sum(doubts) == 11 and rounds_to(100 * (1 - math.prod(1 - d / 100 for d in doubts)), "10.6") and sum(doubts) - 5 == 6 and 5 / 20 == 0.25, says="(a) 5 to 11 per cent. (b) 10.6. (c) (B), then at most 6. (d) 0.25 per cent.")
     a(5, rounds_to(26.25 ** (1 / (2 - math.log2(3))), "2626"), says='(a) The "if". (b) Which of the three. (c) From where on. (d) That it is an average.')
     a(6, 120 / 2 == 60 and 25000 / 2000 == 12.5 and rounds_to(25000 / 4 / 2000, "3.1"), says="(a) Life, L70B50. (b) 60. (c) 12.5 years and 3.1 years. (d) No.")
-    a(7, (60 + 40 * 9) / 100 == 4.2 and rounds_to(10000 / 4.2, "2381") and rounds_to(10000 / 9, "1111"), says="(a) One. (b) M, then said as if it held in general. (c) About 2,400. (d) The machine, the factor nine, the size.")
+    a(7, (60 + 40 * 9) / 100 == 4.2 and rounds_to(10000 / 4.2, "2381") and rounds_to(10000 / 9, "1111"), says="(a) One. (b) M, then C four times, said as if it held in general. (c) About 2,400. (d) The machine, the factor nine, the size.")
     a(8, 5e9 * 8 / 64000 == 625000 and _all([(625000 / 86400, "7.2"), (30 * 86400 * 8000 / 1e9, "20.7"), (20 + 30 * 86400 * 8000 / 1e9, "41")]), says="(a) 7.2 days. (b) About 41 GB. (c) It is never switched off, only slow.")
     a(9, 90 * 2 == 180 and rounds_to(365 * 2 / 60, "12") and 10 / 2 == 5, says="(a) A ring. (b) They cannot disagree. (c) 3 and 12 minutes. (d) Every 5 days. (e) Mutual adjustment, mutual citation, testing on the same data.")
     empty = lambda share: 600 * share / 1.56 + 30 / 1.2  # noqa: E731

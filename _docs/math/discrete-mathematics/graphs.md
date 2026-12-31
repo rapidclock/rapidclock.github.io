@@ -70,7 +70,7 @@ That is twice 11, and it is no accident. Each street has two ends, and at each c
 
 > The degrees of all points add up to twice the number of lines.
 
-So the sum is always even. And a sum in which one, three or five odd numbers stand is odd. Hence **the number of odd points is always even**: none, two, four. If you count three odd crossings on a map, you have miscounted. That is a free check, and it takes ten seconds.
+So the sum is always even. And a sum in which one, three or five odd numbers stand is odd. Hence **the number of odd points is always even**: none, two, four. If you count three odd crossings on a map, you have miscounted (or a street runs over the edge of the map, and its other end is missing). That is a free check, and it takes ten seconds.
 
 (You know this sum already. If everybody in a room shakes hands with everybody else, each of n people shakes n − 1 hands, and that is n(n − 1) ends for n(n − 1)/2 handshakes.)
 
@@ -84,7 +84,7 @@ Assume that all degrees are even, and simply drive off. The only rule: never tak
 
 If all streets are done, good. If not, take the ring away in your mind. It has taken an even number of ends from each crossing, so what is left is even everywhere again. And since the village hangs together, somewhere on the ring there is a crossing with a free street. Drive off from there, get stuck there, and *hook the second ring into the first*. The number of streets left can only fall, so in the end none is left.
 
-> **When is there a round trip?** A graph that hangs together has a round trip over every line exactly once if, and only if, all degrees are even. It has such a route from one point to another one exactly when these two are the only odd points.
+> **When is there a round trip?** A graph that hangs together (the proper word is **connected**) has a round trip over every line exactly once if, and only if, all degrees are even. It has such a route from one point to another one exactly when these two are the only odd points.
 
 (For the second sentence, think of an extra line between the two odd points. Now everything is even. Drive the round trip and leave the extra line out.)
 
@@ -244,7 +244,7 @@ In the order of length: FG 20, AB 25, WA 30, CD 35, FH 38, CE 40. Until now each
 
 Suppose that somebody has a net that costs less. Let e be the first pipe that the rule took and that is missing in that net. Put it in. That closes a ring. When the rule took e, it joined a lump with something outside. The ring goes out of this lump by way of e, so it must come back in by another pipe f.
 
-At that moment f was still free: it had not been taken, and it had not been left out either, because it joins two different lumps. So the rule could have taken f and preferred e. Hence *f is not shorter than e.* Take f out and leave e in. The net still holds together, it has not become longer, and it agrees with the rule in one more pipe. Go on like this until nothing is different. So the other net was not cheaper after all.
+At that moment f was still free: it had not been taken, and it had not been left out either, because it joins two different lumps. So the rule could have taken f and preferred e. Hence *f is not shorter than e.* Take f out and leave e in. The net still holds together, it has not become longer, and now it has every pipe that the rule took up to e, and e as well. (None of these was f, because f was still free.) Do the same with the next pipe of the rule that is missing, and so on, until nothing is different. So the other net was not cheaper after all.
 
 </details>
 
@@ -271,7 +271,7 @@ In November one mast falls, one single connection. From then on five stations he
 
 {% include figure.html name="gr-fire" caption="Eighteen connections, three at each station. One of them carries everything." %}
 
-**What went wrong.** "Each station still has a partner" is true. But it is a statement about *one point at a time*. "All of them hang together" is a statement about *all groups*: whichever way you divide the stations into two heaps, at least one connection must lead from one heap to the other. The five have each other. Nobody of them is lonely, and still they are alone.
+**What went wrong.** "Each station still has a partner" is true. But it is a statement about *one point at a time*. "All of them hang together" is a statement about *all groups*: whichever way you divide the stations into two heaps, at least one connection must lead from one heap to the other. The five have each other. None of them is without a partner, and still the five are cut off.
 
 **How to notice.** Take a group and count its line ends. In a group of five there are 3 · 5 = 15 ends. Each connection inside uses two of them. So the number that leads out is *odd*: 1, 3, 5, and 1 is possible. In a group of six there are 18 ends. The number leading out is even. It can be 2. *It can also be 0.* A plan with two closed groups of six, each station with three partners, would have been just as correct by Tilde's rule, and it would have been in two pieces from the first day.
 
@@ -391,7 +391,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 - (a) A tree has 20 points. How many lines?
 - (b) A graph with 20 points has no ring and consists of three lumps. How many lines?
-- (c) A connected graph with 20 points has 23 lines. How many can be taken away before it falls apart at the latest?
+- (c) A connected graph with 20 points has 23 lines. How many can be taken away at most, if one chooses well, so that it still hangs together?
 - (d) In a family tree of languages each leaf is a language that is spoken today. At each inner point exactly three lines meet. There are 16 leaves. How many inner points are there, and how many lines?
 
 <details class="check" markdown="1">
@@ -521,7 +521,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 {% include figure.html name="gr-lock" caption="Four points, eight arrows, each arrow is a code with three digits." %}
 
-(e) An Enter key would already help: then each code needs five presses again. But above all, a pause after a few wrong attempts. The number of presses is only a problem for the thief if each of them costs time.
+(e) An Enter key would already help: then no press can serve two codes, and each code costs five presses of its own. But above all, a pause after a few wrong attempts. The number of presses is only a problem for the thief if each of them costs time.
 
 **Check.** (d) Read off groups of three: 000, 001, 010, 101, 011, 111, 110, 100. All eight, none twice ✓.
 
@@ -545,7 +545,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (b) By (a) everything is forced once A is placed, and D ends up with A. If A goes into tank 2, everything is swapped, and D is again with A. In other words: A F C E B I D and back to A is a ring of *seven*. Along a ring the tanks must alternate, and with an odd number this does not work out.
 
-(c) Two tanks are enough exactly when there is *no ring with an odd number of lines*. If there is one, it does not work. If there is none, start in each lump at one point and put the others in turn into the other tank, as in (a). If two neighbours came into the same tank in this way, the two ways to them from the start would, together with their line, contain an odd ring.
+(c) Two tanks are enough exactly when there is *no ring with an odd number of lines*. If there is one, it does not work. If there is none, start in each lump at one point and put the others in turn into the other tank, as in (a). Suppose that two neighbours came into the same tank in this way. Then the ways to them from the start both have an even number of lines, or both an odd number. Leave out the piece at the beginning that they share. What is left of the two ways has an even number of lines together, and with the line between the two neighbours it closes a ring. That ring is odd, and there was none.
 
 (d) No. In (a) each step was forced: not in 1 means in 2. With three tanks "not in 1" leaves a choice, and a wrong choice may come out only much later. For three tanks no method is known that is always fast.
 
@@ -627,7 +627,7 @@ $$\begin{aligned} 12 &= 6n - 6m + 6F \\[4pt] &= (2 - 3)(5p + 6h) + 6p + 6h \\[4p
 
 (c) For each of the n − 2 places in the list there are n possibilities: $$n^{n-2}$$. For four points 16. For eight $$8^6 = 262{,}144$$.
 
-(d) Each of the n points can be the founder: $$n \cdot n^{n-2} = n^{n-1}$$. If one divides by n!, because the names do not matter there, one gets $$1, \tfrac22, \tfrac96, \tfrac{64}{24}$$, and that is $$1, 1, \tfrac32, \tfrac83$$.
+(d) Each of the n points can be the founder: $$n \cdot n^{n-2} = n^{n-1}$$. The list of lesson 18.7 carries this number divided by n!, the number of ways to hand out n names. (That is not the number of trees without names. It would be whole, and 3/2 is not.) Divided by n! one gets $$1, \tfrac22, \tfrac96, \tfrac{64}{24}$$, and that is $$1, 1, \tfrac32, \tfrac83$$.
 
 **Check.** (c) For 3 points: three trees, one for each middle ✓. For 4: a row can be named in 4!/2 = 12 ways, a star in 4, together 16 ✓.
 
@@ -640,7 +640,7 @@ $$\begin{aligned} 12 &= 6n - 6m + 6F \\[4pt] &= (2 - 3)(5p + 6h) + 6p + 6h \\[4p
 - (a) Five people: A beat B and C. B beat C and D. C beat D and E. D beat E and A. E beat A and B. Put them in one after the other in the order C, A, E, B, D: each goes in at a place where it fits.
 - (b) Show that a new person always fits in somewhere, for any number of people and any results.
 - (c) Is the person at the front the best?
-- (d) Eight people. If one looks at the results cleverly, how many of the 28 does one have to look at, at most?
+- (d) Eight people are put into the row one after the other, as in (b). Look for the place of each new person cleverly and not from the front. At how many of the 28 results does one then look, at most?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -690,7 +690,7 @@ The largest one sees only *what* is there. The mean sees in what proportions. On
 - (c) The sum confuses bags too if the numbers are badly chosen: with 1 and 3 the bag g g g has the same sum as r. The authors choose better numbers. If a bag has fewer than N things in it, the kinds get $$\tfrac1N, \tfrac1{N^2}, \tfrac1{N^3}$$ and so on. Take N = 10. Which sum has the bag a a b c c c? Which bag has the sum 0.305? Why can no two bags have the same sum, and what goes wrong with ten things?
 - (d) For the *mean* the authors take $$\tfrac1{N^2}, \tfrac1{N^4}, \tfrac1{N^6}$$, and say no word about the square. Is it needed? Take N = 5 without the square, that is a = 1/5, b = 1/25, c = 1/125, and calculate the means of a c c and a b b c. Then with the square.
 - (e) Many networks calculate max(0, w · x) for each neighbour and add up. Compare the bags 1 1 1 1 1 and 2 3, for any w. What does it help to calculate max(0, x − 1) instead?
-- (f) In two of the nine collections the graphs are discussions, and all points begin with the *same* number. In one there are two classes to guess, in the other five, each equally frequent. In the big table stands for all networks that work with means: 50.0 ± 0.0 and 20.0 ± 0.0. Explain these numbers.
+- (f) In two of the nine collections the graphs are discussions, and all points begin with the *same* number. In one there are two classes to guess, in the other five, each equally frequent. In the big table all networks that work with means get the same two results: 50.0 ± 0.0 and 20.0 ± 0.0. Explain these numbers.
 
 {% include figure.html name="gr-six" caption="Part (b): six points and six lines on both sides. Every point has two neighbours." %}
 

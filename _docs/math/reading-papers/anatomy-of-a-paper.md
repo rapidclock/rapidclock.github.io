@@ -83,7 +83,7 @@ The last column is the one that people leave out, and it is the most useful. The
 - *Any:* the point X. Here somebody else picks, and picks the worst for you. This is the "for all" of [lesson 2.4](/math/reading-and-reasoning/quantifiers/).
 - *From outside:* v and T. Somebody has measured, prescribed or guessed them.
 
-Whoever mixes up "chosen" and "any" reads the opposite of what is there. "There is a post from which all points are covered" is the theorem. "All points are covered from any post" would be wrong. From a corner the farthest point is 28 metres away.
+Whoever mixes up "chosen" and "any" reads the opposite of what is there. "There is a post from which all points are covered" is the theorem. "All points are covered from any post" says much more, and the theorem does not promise it. From a corner the farthest point is not 17.7 but 28 metres away. With the 32 metres of the page even that would do. With 20 metres the first sentence is still true, and the second is false.
 
 ### Step 3: Give each sentence a mark
 
@@ -98,9 +98,9 @@ Now go through the page with a pencil, and put a letter in the margin. There are
 | **P** | is *proved* here | hence, by Lemma 2, it follows |
 | **S** | is only *said* | we believe, suggests, in practice |
 
-A definition cannot be wrong, only useless. An assumption can be wrong in your case. A citation is as good as what stands at its other end. A measurement holds for what was measured. A proof holds if its steps are right. And what is only said is worth as much as any opinion of people who know the field: often much, but it is not a result.
+A definition cannot be false. It can be useless, and it can be empty: whoever says "let r be the smallest number for which …" must show that there is such a number. An assumption can be wrong in your case. A citation is as good as what stands at its other end. A measurement holds for what was measured. A proof holds if its steps are right. And what is only said is worth as much as any opinion of people who know the field: often much, but it is not a result.
 
-Do it for the page. The theorem, Lemma 2 and the corollary are P. The speed is C, and at the other end of it is a measurement. The two assumptions are A. And the remark at the end? "This leaves enough time for a second accident." There is no proof and no number. It is S. One may test it with the page's own numbers: 11.05 seconds to one far corner, and 25 metres on to the other make 26.7 seconds. *It is wrong.* And the man at the door had quoted this very sentence.
+Do it for the page. The theorem, Lemma 2 and the corollary are P. The speed is C, and at the other end of it is a measurement. The two assumptions are A. And the remark at the end? "This leaves enough time for a second accident." There is no proof and no number. It is S. One may test it with the page's own numbers: 11.05 seconds to one far corner, and 25 metres on to the other make 26.7 seconds. *It is wrong.* And it is the sentence on the page that sells best.
 
 Watch the word **clear** as well. Behind Lemma 1 stands "Clear", so nothing. That is not the same as "false". It is a proof that you are to do yourself. Here it takes two lines. The square of the distance is $$(x-p)^2 + (y-q)^2$$. If x runs from 0 to a, the first part is a parabola that opens upwards, so it is largest at one of the ends, x = 0 or x = a. The same holds for y. Largest in both means: a corner. ✓ How such gaps are filled is the subject of [lesson 20.3](/math/reading-papers/filling-the-gaps/).
 
@@ -118,17 +118,17 @@ Now you can answer the question "What if this is wrong?" without any thinking. T
 
 {% include viz.html type="function-plot" family="support" caption="The map of a paper. Take one box away and see what loses its support. The first map is Enid's page. The second is the paper at the end of this lesson." %}
 
-*Try it:* take the boxes of Enid's page away one after the other. Which one brings down only the corollary? Which one brings down everything above it? What happens to the claim if you take away the remark? Then come back after the last section of this lesson and choose the second map. There you can take away a citation of a deep theorem, and the claim of the title does not even tremble.
+*Try it:* take the boxes of Enid's page away one after the other. Which three bring down only the corollary? Which one brings down the most? What happens to the claim if you take away the remark? Then come back after the last section of this lesson and choose the second map. There you can take away a citation of a deep theorem, and the claim of the title does not even tremble.
 
 ### Step 5: Go down and knock on each stone
 
 The map tells Enid where to look: not at the proof, but at six stones. For each one there is one question. *Is this true in my pool?*
 
 - *"Starts at the moment of the accident."* No. Somebody has to notice it first. On a hot day, with sixty people in the water and the sun on it, ten seconds are quick.
-- *"v = 1.6 m/s, following [1]."* Go to [1] and look: these are the best swimmers of the region, rested, in an empty lane. Enid lets a lifeguard swim across the full pool in shirt and shorts, and stops 0.9 metres a second.
+- *"v = 1.6 m/s, following [1]."* Go to [1] and look: these are the best swimmers of the region, rested, in an empty lane. Enid lets a lifeguard swim across the full pool in shirt and shorts, and measures 0.9 metres a second.
 - *"In a straight line."* On a full day, hardly.
 
-Now the surprise. The theorem has not become useless. It was only fed with the wrong numbers. It says "if", so feed it with the right ones. Ten of the twenty seconds are gone, so T = 10, and vT = 9 metres. The far corner is 17.7 metres away. *One lifeguard is not enough, and the page proves it.*
+Now the surprise. The theorem has not become useless. It was only fed with the wrong numbers. It says "if", so feed it with the right ones. Ten of the twenty seconds are gone, so T = 10, and vT = 9 metres. The far corner is 17.7 metres away, so the condition of the theorem is not met. Careful: the theorem says "if". It does not say what happens when the condition fails, and perhaps another post would do. One more line settles it. Two corners of the pool lie 25 metres apart. Whoever could reach both within 9 metres would join them by a way of at most 9 + 9 = 18 metres, and no way is shorter than the straight one. *One lifeguard is not enough, wherever the post stands.*
 
 And two? Each takes one half of the pool, 12.5 metres of a long side. Then the farthest corner is at $$\sqrt{6.25^2 + 12.5^2} = 14$$ metres. That is too far as well. With one lifeguard for each half on *both* long sides it is $$\sqrt{6.25^2 + 6.25^2} = 8.8$$ metres. Four of them would do.
 
@@ -148,7 +148,7 @@ You have now read the page three times, and never from top to bottom. That is ho
 
 The first two rounds have a name. They are the **anatomy** of the paper: you learn where the bones are before you ask how the muscles work. The third round needs the next lessons.
 
-One more thing about the order. Papers have two basic forms. In a **theoretical paper** the claim stands on proofs, and at the bottom are definitions, assumptions and citations. In an **empirical paper** the claim stands on numbers, and at the bottom are measurements and the assumption that these numbers speak for more than themselves. That last stone is often missing on the page. Example 1 is about it.
+One more thing about the order. Papers have two basic forms. In a **theoretical paper** the claim stands on proofs, and at the bottom are definitions, assumptions and citations. In an **empirical paper** the claim stands on numbers, and at the bottom are measurements and one more assumption, which carries you from the numbers up to the claim: that these people speak for others too, or that one thing is really the *cause* of the other. That last stone is often missing on the page. Example 1 is about the second kind.
 
 ## Where the formula comes from
 
@@ -164,7 +164,7 @@ $$\begin{aligned} \max_i d_i &\le P(\text{support gone}) \\[4pt] &\le d_1 + d_2 
 
 **Doubts add up.** With ten stones of 3 per cent each you may have up to 30 per cent. That is why a long chain of safe steps can be a poor chain. And you see at once where to work: on the largest doubt. To halve one of 1 per cent, while another one is at 20, is a waste of an evening.
 
-Both ends can really happen. If all stones hang on one thread, they are all good or all bad together, and the lower end is reached. If never two are bad at the same time, it is the upper end. If the stones are independent, the chance is $$1 - (1-d_1)(1-d_2)\cdots(1-d_n)$$, which lies in between, and for small doubts it is close to the sum.
+Both ends can really happen. If all stones hang on one thread, they are all good or all bad together, and the lower end is reached. If never two are bad at the same time, it is the upper end. If the stones are independent, the chance is $$1 - (1-d_1)(1-d_2)\cdots(1-d_n)$$, which lies in between. As long as the *sum* is small, it is close to the sum. (With 20 stones of 5 per cent it is not: the sum is 100 per cent, and the chance is 64.)
 
 Read the middle once more, though. It says *support gone*, not *claim false*. A claim can be true although its proof is broken. People have proved true theorems with wrong proofs for centuries. **A hole in the proof returns you to where you were before you read the paper. It does not take you to the other side.**
 
@@ -220,7 +220,7 @@ The difference is 5.6 points, *without any effect of the piano*. These numbers a
 
 **Close.** What the page has shown: "Among 412 children of nine schools, those with piano lessons had 6 points more in a mathematics test, on average (2.3 to 9.7)." That is an honest and interesting result. The title says something else. *Whether it is true, the page does not know.*
 
-*How would one lay the stone?* Offer lessons to 200 children, but only to 100 of them, drawn by lot. Then the rooms and the parents are spread evenly over both groups, up to chance. That is why medicine draws lots. It is not a trick of the statisticians. It is the missing stone.
+*How would one lay the stone?* Take 200 children and offer lessons to 100 of them, drawn by lot. Then the rooms and the parents are spread evenly over both groups, up to chance. That is why medicine draws lots. It is not a trick of the statisticians. It is the missing stone.
 
 ### Example 2: Your move. A theorem that is quoted more often than read
 
@@ -230,7 +230,7 @@ In 1997 David Wolpert and William Macready published "No Free Lunch Theorems for
 
 And in Section II, among the notation: "We restrict attention to combinatorial optimization in which the search space …, though perhaps quite large, is finite." A *problem* is any function f that gives each place of the search space a value. An *algorithm* is a rule that says which new place to look at next, after what has been seen so far. Only *new* places count.
 
-- (a) Write the claim with all its ifs. Which word of the usual quotation is wrong?
+- (a) Write the claim with all its ifs. What is wrong with the usual quotation?
 - (b) Three places, and each has the value 0 or 1. How many problems are there? And with 100 places?
 - (c) Rule A looks at places 1, 2, 3 in this order. Rule B begins with 2. If it sees a 0 there, it goes on to 3, otherwise to 1. The last place comes at the end. For each problem, count how many looks it takes until the first 1 is found. Compare the two rules.
 - (d) Nia looks for the highest point of a hill in fog, by always walking uphill. "Useless," says a friend. "Proved in 1997." Which stone of the theorem is missing on this hill?
@@ -242,7 +242,7 @@ Give it ten honest minutes before you open the parts.
 
 "If the search space is finite, and if only looks at new places are counted, and if one takes the average over *all possible problems*, each counted equally, then any two rules do equally well."
 
-The wrong word is a missing one: *on average over all*. "No method is better than any other" sounds as if it were about the problem on your desk. The theorem says nothing about any single problem.
+No word of it is wrong. Three are missing: *averaged over all*. "No method is better than any other" sounds as if it were about the problem on your desk. The theorem says nothing about any single problem.
 
 **Answer:** Equal only on average over all possible problems.
 
@@ -318,9 +318,9 @@ $$\frac{2.7}{0.086} = 31\text{ milligrams.}$$
 
 That is almost twelve times as much. There is the factor ten, without any slip of the pen: somebody reads a table for the dry powder and thinks of the leaf. It is a possible explanation, and some who have studied the matter think it more likely than the decimal point. *Is it proved? No.* So it gets the mark that it deserves: S.
 
-**Close.** What Signe can write: "Fresh spinach has about 2.7 milligrams of iron in 100 grams, no more than many other vegetables. Where its fame comes from is not certain. The story of the decimal point has never been shown to be true." That is less funny. But it stands on ground.
+**Close.** What Signe can write: "Fresh spinach has about 2.7 milligrams of iron in 100 grams. That is more than most vegetables have, and about a tenth of what the legend says. Where its fame comes from is not certain. The story of the decimal point has never been shown to be true." That is less funny. But it stands on ground.
 
-A warning is due here. This page has told you a story with five names and four dates. You have it from us, and we have it from Rekdal. *That is a chain of pointers, too.* If it matters to you, go and look.
+A warning is due here. This page has told you a story with three names and four dates. You have it from us, and we have it from Rekdal. *That is a chain of pointers, too.* If it matters to you, go and look.
 
 ## What people get wrong
 
@@ -330,7 +330,7 @@ A warning is due here. This page has told you a story with five names and four d
 
 **3. They read a made word as an everyday word.** "Safe", "stable", "efficient", "significant", "complete": each of these has a meaning in the paper that may have little to do with the word. *How to notice:* you find yourself agreeing with the claim before you have looked up its words. (How it goes with "significant" is told in [lesson 14.13](/math/probability-and-statistics/hypothesis-tests-and-p-values/).)
 
-**4. They count citations.** Ten papers that all point to the same one are one witness. *How to notice:* the numbers agree to the last digit. Independent measurements never do.
+**4. They count citations.** Ten papers that all point to the same one are one witness. *How to notice:* the numbers have many digits and agree to the last one. Independent measurements hardly ever do.
 
 **5. They think "clear" means "skip".** It means: here is a gap, and the author thinks that you can fill it. Sometimes the author could not. *How to notice:* try to say in one sentence why it is clear. If that fails, it is not.
 
@@ -395,7 +395,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (d) Yes. If there is exactly one route between any two points, the network hangs together. Remove the line A–B. It was the only route from A to B, so now there is none. Such networks are **trees** ([lesson 19.7](/math/discrete-mathematics/graphs/)).
 
-**Check.** The claim says nothing about how many lines there are. A tree with n points has n − 1, and that would be another theorem.
+**Check.** Four points in a ring: take out any line, and it still hangs together, so it is not thrifty. And between two neighbours there are two routes, so it is not clear either ✓. (That a tree with n points has n − 1 lines is another theorem. The claim does not say it.)
 
 **Answer:** (a) See above. (b) A–B–C. (c) Two routes make a ring, and a ring has a line to spare. (d) Yes, trees.
 
@@ -407,7 +407,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 - (b) Somebody finds a mistake in [7]. What falls?
 - (c) In your case assumption (A) does not hold. What may you still use?
 - (d) You need only Remark 7. What do you have to check?
-- (e) Somebody proves Lemma 4 again, without Lemma 3 and without (B). What is the ground now?
+- (e) Somebody proves Lemma 4 again, from Lemma 1 alone, without Lemma 3 and without (B). On which ground does Corollary 6 stand now?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -422,7 +422,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (d) Go down from Remark 7: Lemma 2, then Lemma 1 and (A). *Three boxes out of eleven.*
 
-(e) (A), (C) and Lemma 1.
+(e) Go down from Corollary 6: (C), and by way of Theorem 5 and Lemmas 2 and 4 to (A) and Lemma 1. Lemma 3 and [7] are still in the paper, but this claim no longer rests on them.
 
 **Check.** (b) and (c) together: everything that is hit by both, Theorem 5 and Corollary 6, needs both stones.
 
@@ -435,7 +435,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 - (a) Between which two values does the chance lie that Corollary 6 has lost its support?
 - (b) What is it if the doubts are independent?
 - (c) You have one evening and can check one stone completely. Which one, and what is gained?
-- (d) A long proof stands on 20 stones. How small must the average doubt be, so that the support holds with 95 per cent for certain, however the stones hang together?
+- (d) A long proof stands on 20 stones. How small must the average doubt be, so that the support holds with a chance of at least 95 per cent, however the stones hang together?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -500,7 +500,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (d) No. It gives one point of a curve, the one at 50 per cent. When the first tenth is too dark, one has to ask. (There is a name for it as well: L70B10.)
 
-**Check.** The theorem of the maker is true, and so is Dagny's bill after three years. Between them lies one stone of the ground: 25 °C.
+**Check.** Halved twice is a quarter: 12.5/4 = 3.1 years ✓. The theorem of the maker is true, and so is Dagny's bill after three years. Between them lies one stone of the ground: 25 °C.
 
 **Answer:** (a) Life, L70B50. (b) 60. (c) 12.5 years and 3.1 years. (d) No.
 
@@ -520,7 +520,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (a) Wiki → Shop 2023 → Load test → slides → Tom's measurement. Four texts and *one* source.
 
-(b) At the bottom an **M**, with conditions: one machine, only reading. On the slides the conditions are gone, and it is still an M. In the wiki it has become a property of "our server". *The number was not changed once. It has only lost its ifs.*
+(b) At the bottom an **M**, with conditions: one machine, only reading. On the slides the conditions are gone, and it is a **C**: "source: Tom". In the next three texts it is a C as well, for each only points to the one below. In the wiki it has become a property of "our server". *The number was not changed once. It has only lost its ifs.*
 
 (c) Count in reads. 100 requests are 60 reads and 40 writes, so 60 + 40 · 9 = 420 reads. On average a request costs 4.2 reads. So 10,000/4.2 = 2,381 a second.
 
@@ -528,7 +528,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 **Check.** With no writes one gets 10,000 again, with only writes 1,111. 2,381 lies between ✓.
 
-**Answer:** (a) One. (b) M, then said as if it held in general. (c) About 2,400. (d) The machine, the factor nine, the size.
+**Answer:** (a) One. (b) M, then C four times, said as if it held in general. (c) About 2,400. (d) The machine, the factor nine, the size.
 
 </details>
 
@@ -555,7 +555,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 </details>
 
-**9.** In a valley Ugo rings the bell every morning, when the radio says seven o'clock. From the word to the first stroke it takes 2 seconds. In the studio of the small radio station Klara sets the clock every morning by the bell: at the first stroke to seven exactly.
+**9.** In a valley Ugo rings the bell every morning, when the radio says seven o'clock. From the word to the first stroke it takes 2 seconds. In the studio of the small radio station Klara sets the clock every morning by the bell: at the first stroke to seven exactly. On the first morning, before the bell, the clock was still right.
 
 - (a) Draw the map of "It is seven o'clock".
 - (b) A visitor compares the bell and the radio for a week and finds that they never differ by more than 2 seconds. "So both are right." What do you say?
@@ -572,7 +572,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (a) The bell stands on the radio, and the radio stands on the bell. Nothing comes in from outside.
 
-(b) *Agreement is a proof only if the two could have disagreed.* These two cannot. If both were three hours late, they would agree just as well.
+(b) *Agreement counts for something only if the two could have disagreed.* These two cannot. If both were three hours late, they would agree just as well.
 
 (c) Each morning the clock of the studio is set to seven at a moment when it is 2 seconds past seven by its own measure. So it loses 2 seconds a day. After 90 days it is 180 seconds, *3 minutes*. After a year 730 seconds, about *12 minutes*. (If the clock itself runs exactly. It hardly matters, because it is set anew every day.)
 
@@ -601,7 +601,7 @@ Thirteen problems. The first five train the hand, the next five take you out int
 
 (a) All doors together let 4 · 1.2 · 1.3 = 6.24 people through in a second. 600/6.24 = 96 seconds. The way takes 30/1.2 = 25 seconds. Together 121 seconds ✓. *The hidden stone:* the people share themselves evenly among the doors. Dividing 600 by all the doors together says exactly this.
 
-(b) With three doors 600/4.68 = 128 seconds, together 153. *Kept*, if they share evenly among the three.
+(b) With three doors 600/4.68 = 128 seconds, together 153. *Kept*, if they share evenly among the three. And a second stone moves: whoever sat beside the closed door now has a longer way than 30 m. There is room for that. 180 − 128 = 52 seconds are left for walking, enough for 62 m.
 
 (c) 360 people at one door with 1.56 a second: 231 seconds, together 256. That is *more than four minutes*. During this time the other doors have long been free.
 
@@ -627,11 +627,11 @@ Thirteen problems. The first five train the hand, the next five take you out int
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) Without a ring there is a box with nothing below it (go down until it ends). Give it the number 1, and take it out together with its arrows. What is left has no ring either. So it has such a box again, which gets the number 2. And so on until nothing is left. An arrow goes from X to Y only if Y still had something below it, namely X. So Y was taken out later than X, and has the larger number. ✓ (This is [induction](/math/advanced-algebra/induction/) over the number of boxes.)
+(a) Without a ring there is a box with nothing below it (go down until it ends). Give it the number 1, and take it out together with its arrows. What is left has no ring either. So it has such a box again, which gets the number 2. And so on until nothing is left. Take any arrow, from X to Y. As long as X is there, Y has something below it and cannot be taken out. So Y was taken out later than X, and has the larger number. ✓ (This is [induction](/math/advanced-algebra/induction/) over the number of boxes.)
 
 (b) Along a ring the numbers would have to grow with every arrow, and at the end be back at the beginning. That is impossible.
 
-(c) Every paper without a ring can be printed so that each thing comes before it is used. That is why it reads from the ground to the claim. *It was found the other way round:* somebody wanted the claim, asked what would be enough for it, and went down. So reading downwards is not against the grain of the paper. It is the grain.
+(c) Every paper without a ring can be printed so that each thing comes before it is used. That is why it reads from the ground to the claim. *Most were probably found the other way round* (that is an S): somebody wanted the claim, asked what would be enough for it, and went down. So reading downwards is not against the grain of the paper. It is the grain.
 
 (d) No. Lemma 1 and (A) come before Lemma 2, and Lemma 2 before Remark 7. Only the first two can change places, so there are 2 numberings.
 
@@ -745,7 +745,7 @@ The *map* can be read off without understanding a single proof. One only has to 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) The coefficients of $$(X+1)^7$$ are 1, 7, 21, 35, 35, 21, 7, 1. On the dial of 7 only the two ones are left ✓. For n = 9 they are 1, 9, 36, *84*, 126, 126, *84*, 36, 9, 1, and 84 = 9 · 9 + 3 stands at 3. So 9 is caught ✓. *But for a number with 100 digits one would have to look at 10¹⁰⁰ coefficients.* That is why step 5 lets $$X^r$$ count as 1. Then there are only r coefficients. The price: now some composite numbers might get through, and the rest of the paper shows that none does if one tries enough values of a.
+(a) The coefficients of $$(X+1)^7$$ are 1, 7, 21, 35, 35, 21, 7, 1. On the dial of 7 only the two ones are left ✓. For n = 9 they are 1, 9, 36, *84*, 126, 126, *84*, 36, 9, 1, and 84 = 9 · 9 + 3 stands at 3. So 9 is caught ✓. *But for a number with 100 digits one would have to look at 10¹⁰⁰ coefficients.* That is why step 5 lets $$X^r$$ count as 1. Then there are only r coefficients. The price: now some composite numbers might get through, and the rest of the paper shows that none does if r is chosen well and one tries enough values of a. "Chosen well" is step 2: the ring of n on the dial of r must be long.
 
 (b) $$\log^2 31 = 4.954^2 = 24.5$$, and the ring of length 28 is longer. So r = 29. Step 1: 31 is not a power. Step 3: no a ≤ 29 has a common divisor with 31. Step 4: 31 ≤ 29 is false. Step 5: φ(29) = 28, and $$\ell = \lfloor 5.29\cdot 4.954\rfloor = 26$$. For each a from 1 to 26 one has to raise a polynomial with 29 coefficients to the 31st power. Step 6: "prime". *To try the divisors 2, 3 and 5 is quicker by far.* For small numbers the algorithm is absurd.
 
@@ -753,7 +753,7 @@ The *map* can be read off without understanding a single proof. One only has to 
 
 (d) Follow the arrows up from Lemma 5.2. Only Theorem 5.3 falls: that $$O^{\sim}(\log^{15/2} n)$$ steps are enough. The algorithm still never lies (Theorem 4.1), and it is still polynomial (Theorem 5.1, with $$\log^{21/2} n$$). *The title stands.* The authors knew this very well. They thank Hendrik Lenstra because his remark has made the proof independent of this deep theorem. In the first version it was needed for the claim itself.
 
-(e) Both are **S**. The first stands on a conjecture that nobody has proved. And about the second, the paper itself reports that Lenstra and Pomerance have given "a heuristic argument that suggests that the above conjecture is false". An honest paper prints that. But whoever writes "the authors show a test with $$\log^3 n$$ steps" has not read the page to its end.
+(e) Both numbers are **S**. (The step from the conjecture to the number is argued in the paper. So the sentence *with* its "if" is a P. The number without the "if" is not.) The first stands on a conjecture that nobody has proved. And about the second, the paper itself reports that Lenstra and Pomerance have given "a heuristic argument that suggests that the above conjecture is false". An honest paper prints that. But whoever writes "the authors show a test with $$\log^3 n$$ steps" has not read the page to its end.
 
 **Check.** (b) with a computer: all 26 tests are passed. And for 91 = 7 · 13 already a = 1 fails ✓. (Step 3 would have found the 7 long before.)
 
@@ -765,7 +765,7 @@ The *map* can be read off without understanding a single proof. One only has to 
 
 **Read closely.** Three things.
 
-*First, two kinds of "easy".* The paper says "It is easy to see that $$o_r(n)$$ divides φ(r)", "It is trivial to see that the problem is in the class co-NP", "The following is trivial", "It is straightforward to calculate". Try each. The first is a lesson of Stage 19. The third is a proof in three lines, and it stands there. *An author who uses "trivial" and then still gives the proof is a friend.*
+*First, two kinds of "easy".* The paper says "It is easy to see that $$o_r(n)$$ divides φ(r)", "It is trivial to see that the problem is in the class co-NP", "The following is trivial", "It is straightforward to calculate". Try each. The first is a lesson of Stage 19. The second has a word that you have not met. A question is in co-NP if every answer "no" has a short proof that anybody can check quickly. For "n is not a prime" a divisor of n is such a proof. The third is a proof in three lines, and it stands there. *An author who uses "trivial" and then still gives the proof is a friend.*
 
 *Second, what the thanks tell.* Read the acknowledgments of this paper. The proof of Lemma 4.7 has an improvement by Lenstra, that of Lemma 4.8 comes from Kalai, Sahai and Sudan, and three people "and students of Deutsche Schuleracademie" are thanked "for pointing out an error in the proof of Lemma 4.3". So a course of school pupils had read the paper with a pencil, found a mistake, and written to the authors. *You are now in the position to do the same.*
 
@@ -875,7 +875,7 @@ doubts about the ground, from below and from above
   corollary   90%   100%
 ```
 
-If you take away the citation of Fouvry's theorem, one box falls with it. If you take away the bound for the least common multiple, half a page in the *American Mathematical Monthly*, the running time falls, and with it the title.
+If you take away the citation of Fouvry's theorem, one box falls with it. If you take away the bound for the least common multiple, which the paper takes from a note of four pages in the *American Mathematical Monthly*, the running time falls, and with it the title.
 
 **Your turn.** The function that finds an order never ends if there is a ring. Write one that finds the ring and prints it. Try it with the bell and the radio of Problem 9, and then with a third, larger map.
 
