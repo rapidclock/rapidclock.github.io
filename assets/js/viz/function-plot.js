@@ -4501,6 +4501,110 @@ function bather(p) {
 }
 /* end of bather */
 
+/* A path from A to B that can be bent, and the sum of field times small step along it. */
+function towpath(p) {
+  const kind = Math.round(num(p.field, 1, 1, 3));
+  const bend = num(p.bend, -0.8, -1.6, 1.6);
+  const t = num(p.t, 1, 0, 1);
+  const hole = 0.45;
+  const X = (x) => 190 + 66 * x;
+  const Y = (y) => 168 - 66 * y;
+  const rules = {
+    1: (x, y) => [1 + 0.45 * y, 0],
+    2: (x, y) => [0.9 * Math.cos(1.3 * x), 0.9 * y],
+    3: (x, y) => {
+      const v = y - hole;
+      const rr = x * x + v * v;
+      return [-v / rr, x / rr];
+    },
+  };
+  const rule = rules[kind];
+  const prims = [];
+  const line = (id, points, tone, width, dashed) => prims.push({ k: "path", id, points, state: tone, width, dashed: Boolean(dashed) });
+  const text = (id, x, y, said, anchor, tone) => prims.push({ k: "text", id, x, y, text: said, state: tone || "muted", size: 13, anchor: anchor || "middle" });
+  const arrow = (id, x, y, dx, dy, tone, width) => {
+    const long = Math.hypot(dx, dy);
+    if (long < 2) return;
+    const head = Math.min(6, 0.6 * long);
+    const a = Math.atan2(dy, dx);
+    line(id, [[x, y], [x + dx, y + dy]], tone, width);
+    line(`${id}h`, [-1, 0, 1].map((s) => (s ? [x + dx - head * Math.cos(a + s * 0.45), y + dy - head * Math.sin(a + s * 0.45)] : [x + dx, y + dy])), tone, width);
+  };
+  for (let i = -2; i <= 2; i += 1) {
+    for (let j = -2; j <= 2; j += 1) {
+      const x = 1.1 * i;
+      const y = 0.95 * j;
+      const [u, v] = rule(x, y);
+      const s = Math.min(1, 1.5 / Math.max(1e-9, Math.hypot(u, v)));
+      arrow(`f${i}_${j}`, X(x), Y(y), 21 * s * u, -21 * s * v, "path", 2);
+    }
+  }
+  if (kind === 3) prims.push({ k: "dot", id: "hole", x: X(0), y: Y(hole), r: 8, state: "warn" });
+  const at = (s) => [-2 + 4 * s, 4 * bend * s * (1 - s)];
+  const n = 1000;
+  const sums = [0];
+  for (let k = 1; k <= n; k += 1) {
+    const [a, b] = at((k - 1) / n);
+    const [c, d] = at(k / n);
+    const [u, v] = rule((a + c) / 2, (b + d) / 2);
+    sums.push(sums[k - 1] + u * (c - a) + v * (d - b));
+  }
+  const now = Math.round(t * n);
+  const way = (from, to) => {
+    const out = [];
+    for (let k = from; k <= to; k += 10) {
+      const [x, y] = at(k / n);
+      out.push([X(x), Y(y)]);
+    }
+    return out;
+  };
+  line("rest", way(0, n), "muted", 2, true);
+  if (now >= 10) line("way", way(0, now - (now % 10)), "active", 3.6);
+  const [px, py] = at(now / n);
+  prims.push({ k: "dot", id: "you", x: X(px), y: Y(py), r: 7, state: "active" });
+  prims.push({ k: "dot", id: "A", x: X(-2), y: Y(0), r: 5.5, state: "muted" });
+  prims.push({ k: "dot", id: "B", x: X(2), y: Y(0), r: 5.5, state: "muted" });
+  text("ta", X(-2) - 14, Y(0) + 5, "A", "end");
+  text("tb", X(2) + 14, Y(0) + 5, "B", "start");
+  // the sum so far, drawn over the time
+  const gx = (s) => 392 + 168 * s;
+  const low = Math.min(...sums, 0);
+  const high = Math.max(...sums, 0);
+  const top = Math.max(4.4, high);
+  const bottom = Math.min(kind === 3 ? -4.4 : -1.2, low);
+  const gy = (v) => 62 + (210 * (top - v)) / (top - bottom);
+  line("zero", [[gx(0), gy(0)], [gx(1), gy(0)]], "muted", 1.4);
+  line("axis", [[gx(0), 56], [gx(0), 278]], "muted", 1.4);
+  const graph = (from, to) => {
+    const out = [];
+    for (let k = from; k <= to; k += 10) out.push([gx(k / n), gy(sums[k])]);
+    return out;
+  };
+  line("all", graph(0, n), "muted", 1.8, true);
+  if (now >= 10) line("sum", graph(0, now - (now % 10)), "active", 3.4);
+  prims.push({ k: "dot", id: "g", x: gx(now / n), y: gy(sums[now]), r: 6, state: "active" });
+  text("tg", 476, 40, "the sum so far");
+  text("t0", gx(0) - 8, gy(0) + 5, "0", "end");
+  text("t1", gx(1), gy(0) + 18, "B", "middle");
+  const end = sums[n];
+  const long = way(0, n).reduce((s, q, i, all) => (i ? s + Math.hypot(q[0] - all[i - 1][0], q[1] - all[i - 1][1]) : 0), 0) / 66;
+  const said = {
+    1: "The lake: the total depends on the way.",
+    2: "There is a height behind this field: at B the sum is always the same.",
+    3: bend > hole ? "The path passes above the hole." : "The path passes below the hole.",
+  }[kind];
+  return {
+    prims,
+    caption: said,
+    panels: [
+      { label: "sum so far", value: show(sums[now], 2) },
+      { label: "total from A to B", value: show(end, 2) },
+      { label: "length of the path", value: show(long, 2) },
+    ],
+  };
+}
+/* end of towpath */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -7319,6 +7423,16 @@ const FAMILIES = {
       slider("top", "current in the middle in m/s", 0, 2.5, 0.1, 1.2),
     ],
     build: bather,
+  },
+  towpath: {
+    own: true,
+    title: "Add up a field along a path",
+    fields: [
+      slider("field", "field: 1 lake, 2 with a height, 3 wheel with a hole", 1, 3, 1, 1),
+      slider("bend", "bend of the path", -1.6, 1.6, 0.1, -0.8),
+      slider("t", "how far you have walked (parts of 1)", 0, 1, 0.02, 1),
+    ],
+    build: towpath,
   },
   columns: {
     title: "An area between two staircases",

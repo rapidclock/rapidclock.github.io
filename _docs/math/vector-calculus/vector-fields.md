@@ -9,7 +9,7 @@ prereqs:
   - /math/linear-algebra/dot-product-length-and-projection/
   - /math/differential-equations/what-a-differential-equation-says/
 next:
-  - /math/vector-calculus/
+  - /math/vector-calculus/line-integrals/
 ---
 
 ## The problem

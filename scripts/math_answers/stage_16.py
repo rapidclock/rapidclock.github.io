@@ -111,3 +111,107 @@ def _(a):
     a("paper, goal near a wall", rounds_to(_where(lambda r: push(r) - (r - 0.5), 0.5, 0.99), "0.83") and close(0.83 - 0.5, 1 / 3, rel=0.02), says="this is at ρ = 0.83, a third of a metre from the goal")
     a("paper, two boxes", rounds_to(_where(lambda r: push(r, 2.25) - (4 + r), 0.3, 0.99), "0.59"), says="the robot stops at 0.59 metres instead of 0.5")
     a("code, the gap", rounds_to(6 / (math.pi * 0.2), "9.55") and rounds_to(2 * 31.2 - 60, "2.4"), says="= 6/(0.2π) = 9.55 metres")
+
+
+# ----- 16.2 line integrals -----
+
+
+def _total(field, path, n=4000):
+    """The line integral of a field along path(t), t from 0 to 1, by the middle rule."""
+    s, (x, y) = 0.0, path(0.0)
+    for k in range(1, n + 1):
+        u, v = path(k / n)
+        p, q = field((x + u) / 2, (y + v) / 2)
+        s, x, y = s + p * (u - x) + q * (v - y), u, v
+    return s
+
+
+def _legs(*places):
+    """The path along straight lines from place to place, for _total with n a multiple of the number of legs."""
+    m = len(places) - 1
+
+    def path(t):
+        k = min(int(t * m + 1e-9), m - 1)
+        w = t * m - k
+        return tuple(a + w * (b - a) for a, b in zip(places[k], places[k + 1], strict=True))
+
+    return path
+
+
+def _gain(field, x, y, h=1e-5):
+    """The profit of a small round trip per area: dQ/dx - dP/dy."""
+    return (field(x + h, y)[1] - field(x - h, y)[1] - field(x, y + h)[0] + field(x, y - h)[0]) / (2 * h)
+
+
+@page(S + "line-integrals/")
+def _(a):
+    lake = lambda x, y: (10 + 0.2 * y, 0.0)  # noqa: E731
+    o, b, c, d = (0, 0), (400, 300), (400, 0), (0, 300)
+    straight, shore, far = (_total(lake, _legs(*w)) for w in ((o, b), (o, c, b), (o, d, b)))
+    a("step 2, three ways", close(straight, 16000, rel=1e-6) and close(shore, 4000, rel=1e-6) and close(far, 28000, rel=1e-6) and close(sum(100 * (10 + 0.2 * y) for y in (37.5, 112.5, 187.5, 262.5)), 16000), says="Three ways between the same two places, and three answers: 4,000, 16,000, 28,000.")
+    a("step 3, two clocks", all(close(_total(lake, lambda t, k=k: (400 * t**k, 300 * t ** (2 * k))), 12000, rel=1e-5) for k in (1, 2)), says="Its integral is 4,000 + 8,000 again.")
+    a("step 5, a height", all(close(_total(lambda x, y: (y, x), w), 6, rel=1e-5) for w in (_legs((0, 0), (2, 3)), _legs((0, 0), (2, 0), (2, 3)), lambda t: (2 * t * t, 3 * t))), says="for 3 metres: 6.")
+    a("step 6, the profit", close(_gain(lake, 7, 9), -0.2, rel=1e-6) and close(_total(lake, _legs(o, c, b, d, o)), -24000, rel=1e-6), says="−0.2 · 120,000 = −24,000")
+    a("step 7, the height", _alike(_grad(lambda x, y: x * x + x * y + y**3, 1.2, 0.7), (2 * 1.2 + 0.7, 1.2 + 3 * 0.49), abs_=1e-6), says="V = x^2 + xy + y^3")
+    wheel = lambda x, y: (-y / (x * x + y * y), x / (x * x + y * y))  # noqa: E731
+    ring = lambda x0, y0, w, h: lambda t: (x0 + w * math.cos(2 * math.pi * t), y0 + h * math.sin(2 * math.pi * t))  # noqa: E731
+    a("step 8, the hole", close(_gain(wheel, 1.3, -0.4), 0, abs_=1e-7) and close(_total(wheel, ring(0, 0, 1, 1)), 2 * math.pi, rel=1e-5) and close(_total(wheel, ring(0.5, 0.2, 2, 1)), 2 * math.pi, rel=1e-5) and close(_total(wheel, ring(3, 0, 2, 2)), 0, abs_=1e-6), says="The total is **2π**, and not zero.")
+    steep, road = math.hypot(600, 150), math.hypot(2400, 150)
+    a("the hut", close(400 * 150, 60000) and close(20 * (600 / steep) * steep, 12000) and close(60000 + 20 * 2400, 108000) and rounds_to(72000 / steep, "116") and rounds_to(108000 / road, "45"), says="Runa pulled with 116 newtons, more than twice as hard as Ivo with 45.")
+    hot, cold = 12.05 * math.log(1.1), 10 * math.log(1.1)
+    a("example 1, the engine", rounds_to(10 * 353 / 293, "12.05") and rounds_to(hot, "1.148") and rounds_to(cold, "0.953") and close(1.148 - 0.953, 0.195) and rounds_to(hot - cold, "0.195") and rounds_to(0.195 * 4, "0.8") and rounds_to(12050 / 110 - 10000 / 110, "18.6") and close(12.05e4 - 1e5, 20500), says="*The round:* 1.148 − 0.953 = **0.195 joules**.")
+    slope = lambda x, y: (0.3 - 0.002 * x + 0.001 * y, 0.001 * x - 0.0015 * y)  # noqa: E731
+    z = lambda x, y: 0.3 * x - 0.001 * x * x + 0.001 * x * y - 0.00075 * y * y  # noqa: E731
+    a("example 2, the corner", _alike(_grad(z, 40, 20), slope(40, 20)) and close(z(100, 50), 23.125) and close(_total(slope, _legs((0, 0), (0, 50), (100, 50))), 23.125, rel=1e-6), says="**Answer:** 23.125 metres.")
+    worn = lambda x, y: (0.3 - 0.002 * x + 0.0014 * y, slope(x, y)[1])  # noqa: E731
+    shifted = lambda x, y: (slope(x, y)[0] + 0.01, slope(x, y)[1])  # noqa: E731
+    field = _legs((0, 0), (100, 0), (100, 50), (0, 50), (0, 0))
+    a("example 2, the worn sensor", close(_total(worn, field), -2, rel=1e-6), says="So the round brings −0.0004 · 5000 = −2 metres.")
+    a("example 2, the tilted sensor", close(_total(shifted, field), 0, abs_=1e-7) and close(_total(shifted, _legs((0, 0), (100, 50))) - 23.125, 1, rel=1e-5), says="the corner comes out 0.01 · 100 = 1 metre too high")
+    a("example 3, the clamp", rounds_to(1000 / 230, "4.35") and rounds_to(4e-7 * math.pi * 1e6, "1.257") and rounds_to(2 * 4.35, "8.7"), says="lead one wire through the jaw twice, and the meter shows 8.7 amperes")
+
+    even = lambda x, y: (60, -25)  # noqa: E731
+    a(1, 60 * 20 == 1200 and 60 * -30 == -1800 and close(_total(even, _legs((0, 0), (20, 80), (-10, 120))), -3600, rel=1e-6) and close(_total(even, _legs((0, 0), (20, 80), (-10, 120), (0, 0))), 0, abs_=1e-6), says="(a) 1,200 and −1,800, in all −600 J. (b) The constant arrow can be taken out of the sum. (c) −3,600 J, and 0 there and back. (d) No: the air resistance depends on one's own movement and is not a field.")
+    ways = (_legs((0, 0), (1, 1)), lambda t: (t, t * t), _legs((0, 0), (1, 0), (1, 1)), _legs((0, 0), (0, 1), (1, 1)))
+    a(2, all(close(_total(lambda x, y: (x * y, x * x), w), v, rel=1e-5) for w, v in zip(ways, (2 / 3, 3 / 4, 1, 1 / 2), strict=True)) and all(close(_total(lambda x, y: (2 * x * y, x * x), w), 1, rel=1e-5) for w in ways), says="(a) 2/3. (b) 3/4. (c) 1. (d) 1/2. (e) Qₓ = 2x, $$P_{y}$$ = x. With (2xy, x²) all give 1.")
+    three = ((lambda x, y: (2 * x + 3, 4 * y - 1), lambda x, y: x * x + 3 * x + 2 * y * y - y), (lambda x, y: (y * y, 2 * x * y + 1), lambda x, y: x * y * y + y), (lambda x, y: (x / (x * x + y * y), y / (x * x + y * y)), lambda x, y: math.log(math.hypot(x, y))))
+    tall = lambda x, y, z: x * y * z + z * z  # noqa: E731
+    space = (tall(1.3, 0.4, 2.1) - tall(1.3 - 1e-6, 0.4, 2.1), tall(1.3, 0.4, 2.1) - tall(1.3, 0.4 - 1e-6, 2.1), tall(1.3, 0.4, 2.1) - tall(1.3, 0.4, 2.1 - 1e-6))
+    a(3, all(_alike(_grad(v, 1.3, -0.6), g(1.3, -0.6)) for g, v in three) and close(_gain(lambda x, y: (y * y, x * x), 1.3, -0.6), 2 * 1.3 + 1.2, rel=1e-6) and all(close(q / 1e-6, w, rel=1e-5) for q, w in zip(space, (0.4 * 2.1, 1.3 * 2.1, 1.3 * 0.4 + 4.2), strict=True)), says="(a) x² + 3x + 2y² − y. (b) xy² + y. (c) None. (d) ln r. (e) xyz + z².")
+    spin = lambda x, y: (-y, x)  # noqa: E731
+    arc = lambda u: (2 * math.cos(math.pi * u / 2), 2 * math.sin(math.pi * u / 2))  # noqa: E731
+    a(4, close(_total(spin, arc), 2 * math.pi, rel=1e-6) and close(_total(spin, lambda s: arc(s * s)), 2 * math.pi, rel=1e-6) and close(_total(spin, lambda s: arc(1 - s)), -2 * math.pi, rel=1e-6) and close(_total(spin, _legs((2, 0), (0, 2))), 4, rel=1e-6) and close(2 * math.pi - 4, 2 * (math.pi - 2)), says="(a) 2π. (b) 2π, without a calculation. (c) −2π and π. (d) 4, less by twice the area in between.")
+    layers = lambda x, y: (y, 0.0)  # noqa: E731
+    one = _total(layers, _legs((0.4, 4.5), (0.4, 5.6), (1.5, 5.6), (1.5, 4.5), (0.4, 4.5)))
+    two = _total(layers, _legs((2.9, 3.6), (5.1, 3.6), (5.1, 5.8), (2.9, 5.8), (2.9, 3.6)))
+    eight = _total(layers, _legs((1.9, 1.5), (1.9, 2.6), (3.0, 2.6), (3.0, 1.5), (1.9, 1.5), (0.8, 1.5), (0.8, 0.4), (1.9, 0.4), (1.9, 1.5)))
+    a(5, one > 0 and close(two, -4 * one, rel=1e-6) and close(eight, 0, abs_=1e-6) and 40 - 10 == 30 and 0 - 10 == -10 and 50 - 10 == 40, says="(a) 30 each. (b) The upper path falls to −10, the lower one rises to 40. (c) 1 positive, 2 negative, 3 zero. (d) Four times as large.")
+
+    first, second = (4218, -1536, 2907, -6131, 554), (4216, -1540, 3009, -6133, 553)
+    a(6, sum(first) == 12 and rounds_to(8 * math.sqrt(6), "19.6") and sum((2, 3, 1, 4, 2)) == 12 and 100000 + 4218 - 2 - 1536 - 3 == 102677 and sum(second) == 105 and 4216 - 1540 - 2675 == 1 and 2675 + 3009 - 6133 + 553 == 104, says="(a) 0, and it is +12 mm. Allowed are 19.6 mm, so yes. (b) 102.677 m. (c) In C to D, D to E or E to A. (d) A staff with a wrong scale.")
+    at_wire = lambda r: 2000 / (r * math.log(3e-3 / r)) / 1e6  # noqa: E731
+    best = min((k * 1e-6 for k in range(100, 2900)), key=at_wire)
+    a(7, _all([(math.log(6), "1.792"), (2000 / 1.792, "1116"), (at_wire(0.5e-3), "2.23"), (at_wire(1e-4), "5.9"), (best * 1e3, "1.10"), (at_wire(best), "1.81"), (at_wire(2e-3), "2.47")]), says="(a) c ln 6 = 1.792c, along any way. (b) 2.23 million V/m. (c) No, the field at a thinner wire is stronger. (d) 1.10 mm.")
+    a(8, close(0.5 * 0.02 * 0.25**2 * 1000, 0.625), says="(a) 0.625 mJ, from the magnets. (b) Zero from weight and magnets, minus the friction. (c) It needs at least 0.625 mJ to get back, so it stops before the start. (d) No. (e) Its field changes with time, and the power station pays.")
+    beat = lambda p, q, r: 7.5 * 70 - (p + q) / 2 * 30 - (q + r) / 2 * 40  # noqa: E731
+    a(9, close(beat(80, 120, 100), -6875) and rounds_to(6875 * 1.333e-4, "0.92") and rounds_to(6875 * 1.333e-4 * 70 / 60, "1.07") and close(beat(120, 160, 140), -9675) and rounds_to(9675 / 6875, "1.41"), says="(a) 525, 0, −3,000, −4,400, 0. (b) −6,875: the heart does this work on the blood. (c) 0.92 J, 1.07 W. (d) By 41 per cent.")
+    price = lambda r: 5 - 0.08 * r  # noqa: E731
+    a(10, close(2 * _area(price, 0, 50), 300, rel=1e-6) and rounds_to(price(50) * 50 * math.pi, "157") and rounds_to(2 * _area(price, 30, 50) + price(30) * 30 * math.pi, "317") and rounds_to((50 * math.pi - 100) / 50, "1.14"), says="(a) 300. (b) 157. (c) 317. (d) The same again. (e) From k = 1.14 on.")
+    heat = lambda t, v: (20.8, 8.31 * t / v)  # noqa: E731
+    order = (_legs((300, 1), (600, 1), (600, 2)), _legs((300, 1), (300, 2), (600, 2)))
+    a(11, all(rounds_to(_total(heat, w), s) for w, s in zip(order, ("9696", "7968"), strict=True)) and all(rounds_to(_total(lambda t, v: (20.8 / t, 8.31 / v), w), "20.2") for w in order), says="(a) R/V and 0, not equal. (b) 9,696 J and 7,968 J. (c) S = c ln T + R ln V. (d) 20.2 J per degree. (e) There is no such number, because heat has no height.")
+    mixed = lambda x, y: tuple(3 / (2 * math.pi) * p - 2 / (2 * math.pi) * q for p, q in zip(wheel(x + 1, y), wheel(x - 1, y), strict=True))  # noqa: E731
+    knot = lambda t: (-1.9 * math.sin(2 * math.pi * t), -1.2 * math.sin(4 * math.pi * t))  # noqa: E731
+    a(12, close(_total(mixed, ring(0, 0, 3, 2)), 1, rel=1e-5) and close(abs(_total(mixed, knot)), 5, rel=1e-4) and close(_total(mixed, ring(4, 0, 1, 1)), 0, abs_=1e-6) and 3 * 2 - 2 * 3 == 0 and close(7.4 - 4.4, 3), says="(a) 1, 5 and 0. (b) All whole numbers, 3m − 2n. (c) Twice round the first and three times round the second. (d) The loop of both ways gives 3, so at least one hole lies between them. (e) 3/(2π) times the first wheel minus 2/(2π) times the second.")
+    turn = lambda g: lambda x, y: (-y * g(math.hypot(x, y)) / math.hypot(x, y), x * g(math.hypot(x, y)) / math.hypot(x, y))  # noqa: E731
+    r = math.hypot(1.2, 0.9)
+    a(13, close(_gain(turn(lambda s: s**-0.5), 1.2, 0.9), 0.5 * r**-1.5, rel=1e-5) and close(_gain(turn(lambda s: 3 * s), 1.2, 0.9), 6, rel=1e-6) and close(_gain(turn(lambda s: 2 / s), 1.2, 0.9), 0, abs_=1e-6) and close(_total(turn(math.exp), ring(0, 0, 1.4, 1.4)), 2 * math.pi * 1.4 * math.exp(1.4), rel=1e-5), says="(a) V is the antiderivative of f. (b) 2πr g(r), only the round part. (c) (r g)′/r. (d) Test: g = c/r. Height: only g = 0. (e) Positive in both, constant in the eye and falling outside.")
+
+    a("paper, money", rounds_to(0.6869 * 0.6974 * 2.0875, "1.0000") and _all([(math.log(0.6869), "-0.3756"), (math.log(0.6974), "-0.3604"), (math.log(2.0875), "0.7360"), (2.4890 / 1.7097, "1.4558")]), says="0.6869 · 0.6974 · 2.0875 = 1.0000.")
+    a("paper, three films", close(3 + 2 - 2, 3) and close(3 / 17, 0.176, rel=0.005) and 4 + 1 + 9 + 3 == 9 + 4 + 4 and _alike((-(3 + 2) / 3, -(-3 + 2) / 3, -(-2 - 2) / 3), (-5 / 3, 1 / 3, 4 / 3)), says="4 + 1 + 9 = 14, and 14 + 3 = 17")
+    edges = {"AB": 1, "BC": 1, "AC": 2, "CD": 1, "DE": 1, "EF": 1, "FA": 1, "EA": 2}
+    round_ = {"AB": 0.6, "BC": 0.6, "AC": 1.2, "CD": 1.8, "DE": 1.8, "EF": 0.6, "FA": 0.6, "EA": 1.2}
+    score = dict(zip("ABCDEF", (0, 0.4, 0.8, 0, -0.8, -0.4), strict=True))
+    left = lambda flow, dot: sum(v for e, v in flow.items() if e[1] == dot) - sum(v for e, v in flow.items() if e[0] == dot)  # noqa: E731
+    a("paper, figure 1", all(close(edges[e], round_[e] + score[e[1]] - score[e[0]]) for e in edges) and all(close(left(round_, s), 0, abs_=1e-9) for s in "ABCDEF") and left(edges, "C") == 2 and close(round_["AB"] + round_["BC"] - round_["AC"], 0, abs_=1e-9), says="So y = 0.6 and q = 1.8.")
+    a("paper, the yen", rounds_to(239.3791 * 0.0042, "1.0054"), says="The product is 1.0054.")

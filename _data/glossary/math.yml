@@ -431,6 +431,10 @@
   also: ["conjugates"]
   home: /math/complex-numbers/arithmetic-with-complex-numbers/
   definition: "The mirror image of a complex number in the real axis. The conjugate of a + bi is a − bi."
+- term: "conservative field"
+  also: ["conservative fields"]
+  home: /math/vector-calculus/line-integrals/
+  definition: "A field that has a potential. Every round trip gives zero, and the total from one place to another does not depend on the way."
 - term: "conserved quantity"
   also: ["kept quantity", "conserved quantities"]
   home: /math/differential-equations/nonlinear-models/
@@ -1298,6 +1302,10 @@
   also: ["limit law"]
   home: /math/limits-and-continuity/computing-limits/
   definition: "The rules that give the limit of a sum, a product, a quotient, a power or a root from the limits of its parts. Each one needs those limits to exist, and the quotient law needs the bottom's limit not to be 0."
+- term: "line integral"
+  also: ["line integrals"]
+  home: /math/vector-calculus/line-integrals/
+  definition: "The sum of field times small step along a path, written ∫ F · dr or ∫ P dx + Q dy. Only the part of the field along the path counts. Walked backwards, it changes its sign."
 - term: "linear approximation"
   also: ["linearisation", "linearization", "linear approximations"]
   home: /math/differential-calculus/linear-approximation-and-error-propagation/
@@ -1769,6 +1777,13 @@
   auto: false
   home: /math/probability-and-statistics/conditional-probability-and-bayes-rule/
   definition: "What is believed after the news, prior and news taken together."
+- term: "potential"
+  auto: false
+  home: /math/vector-calculus/line-integrals/
+  definition: "A height V whose gradient is a given field. If there is one, a line integral is the height at the end minus the height at the start. For forces one often takes the opposite sign and speaks of potential energy."
+- term: "potential energy"
+  home: /math/vector-calculus/line-integrals/
+  definition: "The height U behind a force, with F = −∇U. The force points down the slope of U, and the work it does is the energy that is lost from U."
 - term: "power"
   also: ["powers"]
   auto: false
@@ -2492,6 +2507,10 @@
 - term: "with high probability"
   home: /math/probability-and-statistics/tail-bounds/
   definition: "In papers about algorithms: the chance of failure is at most a power of 1/n, where n is the size of the problem. Such a statement may be made about n things at once."
+- term: "work"
+  auto: false
+  home: /math/vector-calculus/line-integrals/
+  definition: "Force times way, where only the part of the force along the way counts. On a bent path it is a line integral. It is measured in joules."
 - term: "x-intercept"
   also: ["x-intercepts"]
   home: /math/algebra-refresher/lines/

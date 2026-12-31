@@ -1612,6 +1612,8 @@
     children:
     - title: Vector Fields
       url: /math/vector-calculus/vector-fields/
+    - title: Line Integrals
+      url: /math/vector-calculus/line-integrals/
   - title: Glossary
     url: /math/glossary/
 - title: Languages
