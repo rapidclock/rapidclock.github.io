@@ -677,3 +677,262 @@ def _():
             x = math.log(seen / made)
             f.dot(X(x), Y(seen * log1(x) + made * log1(-x)), colour, 5)
     return f
+
+
+# -- 20.4 testing a claim -------------------------------------------------------
+
+
+def _marks(f, x0, x1, y, values, at, colour="ink", tall=9):
+    """A number line with marks at the given values; `at` turns a value into a place."""
+    f.line(x0, y, x1, y, "ink", 1.6)
+    for value in values:
+        f.line(at(value), y - tall, at(value), y + tall, colour, 2.2)
+
+
+def _cross(f, x, y, r=6, colour="warn"):
+    f.line(x - r, y - r, x + r, y + r, colour, 2.6)
+    f.line(x - r, y + r, x + r, y - r, colour, 2.6)
+
+
+@figure("tc-flyer")
+def _():
+    f = Fig(342, 178, "Three horizontal bars. The saving that the flyer claims, 14 million kilowatt hours, is four times as long as the bar for everything that the old lamps used, 3.5 million. The true saving, 2.24 million, is a little shorter than that.")
+    for i, (value, colour, name) in enumerate(((14, "warn", "saved, says the flyer: 14 million kWh"), (3.52, "ink", "used by all the old lamps: 3.52 million"), (2.24, "done", "really saved: 2.24 million"))):
+        y = 14 + 56 * i
+        f.text(16, y, name, "ink", 13, "start", bold=True)
+        f.rect(16, y + 11, 310 * value / 14, 22, colour, colour, 1.8, False, 3)
+    x = 16 + 310 * 3.52 / 14
+    for y in (23, 79, 135):
+        f.line(x, y, x, y + 38, "muted", 1.4, True)
+    f.text(x + 10, 153, "the ceiling: nobody saves more", "muted", 12.5, "start")
+    return f
+
+
+@figure("tc-net")
+def _():
+    f = Fig(342, 262, "Six boxes. At the top the lamps, 8,000 times 70 watts times 4,000 hours, and the 340,000 euros. Below them 14 million and 2.24 million kilowatt hours. Both upper boxes are joined to 2.24 million by full lines and to 14 million by crossed lines. A dashed arrow leads from each of the two amounts down to a number of households, 4,000 and 640.")
+    left, right = 88, 254
+    top, middle, low = 34, 132, 230
+    f.line(left, top + 24, right - 14, middle - 23, "done", 2.4)
+    f.line(right, top + 24, right, middle - 23, "done", 2.4)
+    f.line(left - 24, top + 24, left - 24, middle - 23, "warn", 2, True)
+    f.line(right - 34, top + 24, left + 18, middle - 23, "warn", 2, True)
+    _cross(f, left - 24, (top + middle) / 2)
+    _cross(f, left + 36, middle - 33)
+    _box(f, left, top, 156, 46, ("8,000 lamps", "70 W, 4,000 hours"), "ink", False)
+    _box(f, right, top, 140, 46, ("340,000 euros", "from the bill"), "ink", False)
+    _box(f, left, middle, 150, 44, ("14 million kWh", "on the flyer"), "warn")
+    _box(f, right, middle, 150, 44, ("2.24 million kWh", "calculated"), "done")
+    for x, many, colour in ((left, "4,000 households", "warn"), (right, "640 households", "done")):
+        f.line(x, middle + 23, x, low - 24, "muted", 1.8, True, True)
+        f.text(x + 10, (middle + low) / 2, "child", "muted", 13, "start")
+        _box(f, x, low, 150, 44, (many, "÷ 3,500 kWh"), colour, False, True)
+    return f
+
+
+@figure("tc-grid")
+def _():
+    f = Fig(342, 208, "Two pieces of a number line with marks 0.05 apart. On the upper one, from 11.00 to 11.20, a narrow band around 11.08 lies between the marks 11.05 and 11.10 and touches neither. On the lower one, from 11.70 to 11.90, the band around 11.80 has a mark in its middle.")
+    for start, printed, y, colour, word in ((11.00, 11.08, 60, "warn", "printed: 11.08, no mark in its room"), (11.70, 11.80, 164, "done", "printed: 11.80, a mark in its room")):
+        def at(value, start=start):
+            return 31 + (value - start) * 1400
+        f.text(171, y - 40, word, "ink", 13.5, bold=True)
+        f.rect(at(printed - 0.005), y - 22, 14, 44, colour, colour, 1.6, False, 2)
+        marks = [start + 0.05 * k for k in range(5)]
+        _marks(f, 16, 326, y, marks, at, "ink", 12)
+        for value in marks:
+            f.text(at(value), y + 32, f"{value:.2f}", "muted", 12.5)
+    return f
+
+
+@figure("tc-worth")
+def _():
+    f = Fig(342, 158, "A hundred small squares. Ninety stand for right means, and all of them pass. Ten stand for wrong means. Eight of these are crossed out, and two are left.")
+    for k in range(90):
+        x, y = 14 + 14 * (k // 5), 36 + 16 * (k % 5)
+        f.rect(x, y, 11, 12, "done", "done", 1.2, False, 2)
+    for k in range(10):
+        x, y = 294 + 17 * (k // 5), 36 + 16 * (k % 5)
+        f.rect(x, y, 12, 12, "warn", "solid-warn" if k in (0, 5) else None, 1.6, False, 2)
+        if k not in (0, 5):
+            f.line(x, y, x + 12, y + 12, "warn", 1.5)
+            f.line(x, y + 12, x + 12, y, "warn", 1.5)
+    f.text(140, 18, "90 right ones", "ink", 13.5, bold=True)
+    f.text(300, 18, "10 wrong", "ink", 13.5, bold=True)
+    f.text(140, 136, "all of them pass", "done", 13)
+    f.text(292, 132, "8 are caught,", "warn", 13)
+    f.text(292, 149, "2 pass", "warn", 13)
+    return f
+
+
+@figure("tc-paper")
+def _():
+    f = Fig(342, 196, "A number line from 11.0 to 11.9 with marks every 0.05. Far to the left stands the printed mean 11.08. Further right two strips lie one above the other, one from 11.75 to 11.84 and one from 11.71 to 11.81. The marks 11.75 and 11.80 lie in both.")
+
+    def at(value):
+        return 20 + (value - 11.0) * 335
+    y = 142
+    for low, high, h, colour, word in ((11.749, 11.844, 44, "path", "from t"), (11.714, 11.811, 76, "active", "from 22 per cent")):
+        f.rect(at(low), h, at(high) - at(low), 20, colour, colour, 1.6, False, 2)
+        f.text(at(low) - 8, h + 10, word, colour, 13.5, "end", bold=True)
+    for value in (11.75, 11.80):
+        f.line(at(value), 40, at(value), y - 11, "done", 1.6, True)
+    _marks(f, 14, 330, y, [11 + 0.05 * k for k in range(19)], at, "muted", 6)
+    for value in (11.75, 11.80):
+        f.dot(at(value), y, "done", 5)
+    f.dot(at(11.08), y, "warn", 5)
+    f.text(at(11.08) + 4, y - 40, "printed:", "warn", 13)
+    f.text(at(11.08) + 4, y - 23, "11.08", "warn", 14, bold=True)
+    f.text(at(11.775), 24, "11.75 and 11.80", "done", 13.5, bold=True)
+    for value in (11.0, 11.2, 11.4, 11.6, 11.8):
+        f.text(at(value), y + 22, f"{value:.1f}", "muted", 12.5)
+    f.text(171, y + 43, "mean of the group in silence", "ink", 13)
+    return f
+
+
+@figure("tc-square")
+def _():
+    import random
+    f = Fig(292, 176, "Two squares of 5 by 5 metres seen from above. In the left one 45 dots with room between them, in the right one 100 dots close together.")
+    draw = random.Random(8)
+    for x0, many, across, word, colour in ((8, 45, 7, "45 people", "path"), (156, 100, 10, "100 people", "warn")):
+        f.rect(x0, 8, 128, 128, "ink", None, 1.8, False, 2)
+        cell = 128 / across
+        places = [(i, j) for i in range(across) for j in range(across)]
+        if many < len(places):
+            places = draw.sample(places, many)
+        for i, j in places:
+            shake = 0.2 if many == 45 else 0.09
+            f.dot(x0 + cell * (i + 0.5 + draw.uniform(-shake, shake)), 8 + cell * (j + 0.5 + draw.uniform(-shake, shake)), colour, 4.3)
+        f.text(x0 + 64, 154, word, "ink", 14, bold=True)
+    return f
+
+
+@figure("tc-ages")
+def _():
+    f = Fig(342, 218, "The number line around 22.17, three times. A band shows everything that is rounded to 22.17. The marks for 25 people and whole years are at 22.16 and 22.20, outside of the band. The mark for 24 people is at 22.167, inside. For months there are many marks, and three of them are inside.")
+
+    def at(value):
+        return 40 + (value - 22.158) * 5900
+    f.rect(at(22.165), 26, at(22.175) - at(22.165), 176, "active", "active", 1.4, True, 2)
+    f.text(at(22.17), 13, "22.17", "active", 14, bold=True)
+    rows = (("25 people, whole years", [22.16, 22.20], "warn"), ("24 people, whole years", [532 / 24], "done"), ("25 people, months", [k / 300 for k in range(6648, 6662)], "done"))
+    for i, (word, values, colour) in enumerate(rows):
+        y = 60 + 58 * i
+        _marks(f, 14, 328, y, values, at, colour, 10)
+        f.text(328, y + 22, word, "ink", 13, "end", bold=True)
+    return f
+
+
+@figure("tc-room")
+def _():
+    f = Fig(292, 212, "Two pairs of strips. For the drive the product lies between 302 and 314 and the printed 320 stands for 315 to 325, with a small gap between them. For the tile the product lies between 1.56 and 1.82 and the printed 1.8 stands for 1.75 to 1.85, and they overlap.")
+    rows = ((8, "(b) kilometres", 299, 328, (301.9, 314.2), (315, 325), "warn", "302 to 314", "315 to 325"), (112, "(d) square metres", 1.52, 1.89, (1.5625, 1.8225), (1.75, 1.85), "done", "1.56 to 1.82", "1.75 to 1.85"))
+    for y, word, start, end, product, printed, colour, first, second in rows:
+        def at(value, start=start, end=end):
+            return 10 + 272 * (value - start) / (end - start)
+        f.text(10, y + 6, word, "ink", 13.5, "start", bold=True)
+        f.rect(at(product[0]), y + 20, at(product[1]) - at(product[0]), 20, "path", "path", 1.6, False, 2)
+        f.rect(at(printed[0]), y + 46, at(printed[1]) - at(printed[0]), 20, colour, colour, 1.6, False, 2)
+        f.text(at(sum(product) / 2), y + 31, first, "ink", 12.5)
+        f.text(at(printed[0]) - 8, y + 57, "printed: " + second, "ink", 12.5, "end")
+        if colour == "done":
+            f.rect(at(1.75), y + 14, at(1.8225) - at(1.75), 58, "done", None, 1.8, True, 2)
+    return f
+
+
+@figure("tc-herodotus")
+def _():
+    f = Fig(292, 208, "A long bar in four blocks. From Asia by sea 0.52 million, from Asia by land 1.8 million, from Europe 0.32 million, and servants 2.64 million. The last block is as long as the other three together.")
+    x, scale = 8, 276 / 5.28322
+    parts = ((0.51761, "path", "Asia, at sea", "517,610"), (1.8, "active", "Asia, on land", "1,800,000"), (0.324, "compare", "Europe", "324,000"), (2.64161, "warn", "servants, assumed", "2,641,610"))
+    for i, (value, colour, word, many) in enumerate(parts):
+        f.rect(x, 12, value * scale, 40, colour, colour, 1.8, i == 3, 2)
+        x += value * scale
+        y = 76 + 25 * i
+        f.rect(8, y - 7, 14, 14, colour, colour, 1.6, i == 3, 2)
+        f.text(32, y, word, "ink", 13.5, "start")
+        f.text(280, y, many, "ink", 13.5, "end")
+    f.line(8, 166, 284, 166, "ink", 1.4)
+    f.text(32, 184, "together", "ink", 13.5, "start", bold=True)
+    f.text(280, 184, "5,283,220", "ink", 13.5, "end", bold=True)
+    return f
+
+
+@figure("tc-power")
+def _():
+    f = Fig(292, 226, "Power against time. A rectangle 12 minutes wide and 150 kilowatts high holds 30 kilowatt hours. A second one 23 minutes wide and 150 high holds 58, and so does one that is 12 minutes wide and 290 high.")
+
+    def at(minutes, power):
+        return 44 + minutes * 9.4, 186 - power * 0.54
+    x0, y0 = at(0, 0)
+    for wide, tall, colour in ((23.24, 150, "path"), (12, 290.5, "active")):
+        x1, y1 = at(wide, tall)
+        f.rect(x0, y1, x1 - x0, y0 - y1, colour, None, 2.2, True, 0)
+    x1, y1 = at(12, 150)
+    f.rect(x0, y1, x1 - x0, y0 - y1, "done", "done", 2, False, 0)
+    f.text((x0 + x1) / 2, (y0 + y1) / 2, "30 kWh", "ink", 14, bold=True)
+    f.text(at(17.6, 0)[0], at(0, 164)[1], "58 kWh", "path", 13.5, bold=True)
+    f.text((x0 + x1) / 2, at(0, 270)[1], "58 kWh", "active", 13.5, bold=True)
+    f.line(x0, y0, 282, y0, "ink", 1.8, False, True)
+    f.line(x0, y0, x0, 12, "ink", 1.8, False, True)
+    for m in (12, 23):
+        f.text(at(m, 0)[0], y0 + 16, str(m), "ink", 13)
+    f.text(290, y0 - 13, "min", "muted", 12.5, "end")
+    for p in (150, 290):
+        f.text(x0 - 8, at(0, p)[1], str(p), "ink", 13, "end")
+    f.text(x0 - 8, 12, "kW", "muted", 13, "end")
+    return f
+
+
+@figure("tc-digits")
+def _():
+    f = Fig(342, 214, "Bars for the last digits 0 to 9 with the heights 15, 3, 5, 4, 6, 12, 4, 3, 5 and 3. The bars at 0 and at 5 are far higher than the dashed line at 6, and all the others are at the line or below it.")
+    y0 = 172
+    for digit, many in enumerate((15, 3, 5, 4, 6, 12, 4, 3, 5, 3)):
+        x, colour = 22 + 31 * digit, "warn" if digit in (0, 5) else "path"
+        f.rect(x, y0 - 9.6 * many, 21, 9.6 * many, colour, colour, 1.6, False, 1)
+        f.text(x + 10.5, y0 - 9.6 * many + 12, str(many), "ink", 13)
+        f.text(x + 10.5, y0 + 14, str(digit), "ink", 13, bold=True)
+    f.line(14, y0, 332, y0, "ink", 1.8)
+    f.line(14, y0 - 57.6, 332, y0 - 57.6, "ink", 1.6, True)
+    f.text(262, y0 - 71, "6 of each", "ink", 13)
+    f.text(171, y0 + 31, "last digit of the length", "muted", 13)
+    return f
+
+
+@figure("tc-spread")
+def _():
+    f = Fig(292, 212, "A half ellipse over the scale from 1 to 7, highest in the middle at 3.05. The point with mean 2.1 and standard deviation 2.9 lies above it. The point with mean 6.2 and standard deviation 1.9 lies just below it.")
+
+    def at(m, s):
+        return 34 + (m - 1) * 40, 172 - s * 44
+    curve = []
+    for k in range(121):
+        m = 4 - 3 * math.cos(math.pi * k / 120)
+        curve.append(at(m, math.sqrt(max(0, (7 - m) * (m - 1)) * 30 / 29)))
+    f.poly(curve, "path", "path", 2.4, True)
+    f.line(*at(0.9, 0), *at(7.3, 0), "ink", 1.8)
+    f.line(*at(1, 0), *at(1, 3.4), "ink", 1.8, False, True)
+    for m in range(1, 8):
+        f.text(at(m, 0)[0], 188, str(m), "ink", 13)
+    for s in (1, 2, 3):
+        f.text(20, at(1, s)[1], str(s), "ink", 13)
+        f.line(*at(0.93, s), *at(1.07, s), "ink", 1.6)
+    f.text(154, 205, "mean", "muted", 13)
+    f.text(44, 12, "largest SD", "muted", 13, "start")
+    f.dot(*at(2.1, 2.9), "warn", 5.5)
+    f.text(at(2.1, 0)[0] - 26, at(0, 2.9)[1] - 14, "2.1 and 2.9", "warn", 13, "start", bold=True)
+    f.dot(*at(6.2, 1.9), "done", 5.5)
+    f.text(at(6.2, 0)[0] - 8, at(0, 1.9)[1] + 16, "6.2 and 1.9", "done", 13, "end", bold=True)
+    return f
+
+
+@figure("tc-hours")
+def _():
+    f = Fig(292, 128, "Two bars. For the search 67 hours of a graphics card replace one hour of the other chip. For BERT it is 3.3 hours.")
+    for i, (word, value, colour) in enumerate((("the search: 67 hours for one", 67.2, "warn"), ("BERT: 3.3 hours for one", 3.3, "path"))):
+        y = 12 + 60 * i
+        f.text(10, y, word, "ink", 13.5, "start", bold=True)
+        f.rect(10, y + 12, 272 * value / 67.2, 24, colour, colour, 1.8, False, 2)
+    return f

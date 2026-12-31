@@ -373,6 +373,11 @@
   also: ["Chernoff bounds"]
   home: /math/probability-and-statistics/tail-bounds/
   definition: "A promise about a far tail that you get by taking the average of e^(s(X − a)) in place of the chance, and then choosing the best s. For sums of independent values it falls exponentially."
+- term: "child of another number"
+  auto: false
+  also: ["children of one number"]
+  home: /math/reading-papers/testing-a-claim/
+  definition: "A number that was calculated from another one. It fits its parent even if the parent is wrong, so its agreement confirms nothing."
 - term: "Chinese postman problem"
   home: /math/discrete-mathematics/graphs/
   definition: "To find the shortest round trip that uses every line of a graph at least once. One pairs up the points of odd degree in the cheapest way and goes twice along the shortest ways between them."
@@ -1213,6 +1218,10 @@
 - term: "Green's theorem"
   home: /math/vector-calculus/the-integral-theorems/
   definition: "For a flat region: the sum of a field along the rim, against the clock, is the integral of Q_x − P_y over the inside. With P dy − Q dx on the rim and P_x + Q_y inside it counts what flows out."
+- term: "GRIM test"
+  also: ["grid test"]
+  home: /math/reading-papers/testing-a-claim/
+  definition: "A test for the mean of n whole numbers: the printed mean times n must lie within n/200 of a whole number, if two decimals are printed. It is sharp for small groups and blind from n = 100 on. Published by Brown and Heathers in 2017."
 - term: "ground of a claim"
   auto: false
   also: ["ground"]
@@ -2513,6 +2522,10 @@
 - term: "Rouché's theorem"
   home: /math/complex-analysis/residues/
   definition: "If on a loop the function e is smaller in size than f, then f and f + e have the same number of zeros inside, provided that both have a slope everywhere in it."
+- term: "rounding interval"
+  also: ["rounding intervals", "room of a printed number"]
+  home: /math/reading-papers/testing-a-claim/
+  definition: "All the numbers that would be printed in the same way. Printed 8.9 stands for everything from 8.85 to 8.95. Two printed numbers contradict each other only if their rounding intervals do not touch."
 - term: "RSA"
   home: /math/discrete-mathematics/public-key-by-hand/
   definition: "A public-key system named after Rivest, Shamir and Adleman (1978). A message is closed with the power e on the dial of n = pq and opened with the power d, where d is the inverse of e modulo (p − 1)(q − 1). Finding d without the primes p and q is as hard as finding the primes."
@@ -2982,6 +2995,10 @@
 - term: "triple product"
   home: /math/linear-algebra/lines-planes-and-the-cross-product/
   definition: "The dot product of a vector with the cross product of two others. Its size is the volume of the slanted box with these three edges, and its sign says on which side the third lies."
+- term: "true but useless"
+  auto: false
+  home: /math/reading-papers/testing-a-claim/
+  definition: "A claim whose number is right and which does not answer the question that the reader has."
 - term: "uncertainty relation"
   also: ["uncertainty principle"]
   home: /math/fourier-analysis/rules-of-the-transform/

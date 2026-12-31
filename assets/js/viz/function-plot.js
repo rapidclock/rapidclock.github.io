@@ -7543,65 +7543,63 @@ function wobble(p) {
 }
 /* end of wobble */
 
-/* A board with its grain: turn the grain, let it shrink, and read the same machine in two nets. */
+/* The means that whole numbers from n people can have: the hundred endings, and the printed mean under a magnifying glass. */
 function grain(p) {
-  const deg = Math.round(num(p.t, 37, 0, 180));
-  const loss = Math.round(num(p.s, 5, 0, 40));
-  const a = (deg * Math.PI) / 180;
-  const [c, s] = [Math.cos(a), Math.sin(a)];
-  const k = 1 - loss / 100;
-  const A = [c * c + k * s * s, (1 - k) * c * s, (1 - k) * c * s, s * s + k * c * c];
-  const size = 8;
-  const at = (x, y) => [sx(-7.6 + size * x), sy(-5 + size * y)];
-  const go = (x, y) => at(A[0] * x + A[1] * y, A[2] * x + A[3] * y);
+  const n = Math.round(num(p.n, 7, 1, 120));
+  const mean = Math.round(num(p.mean, 2.35, 2, 3) * 100);
+  const possible = (m) => Math.ceil(((m - 0.5) * n) / 100 - 1e-9) <= Math.floor(((m + 0.5) * n) / 100 + 1e-9);
   const prims = [];
-  const seg = (id, u, v, state, o) => prims.push({ k: "edge", id, x1: u[0], y1: u[1], x2: v[0], y2: v[1], state, ...o });
-  const square = [[0, 0], [1, 0], [1, 1], [0, 1]];
-  const goal = square.map(([x, y]) => go(x, y));
-  prims.push({ k: "path", id: "dry", closed: true, fill: true, state: "compare", width: 2, opacity: 0.9, points: goal });
-  for (let i = -8; i <= 8; i++) {
-    // the grain: lines through (0.5, 0.5) + shift across it, cut at the edges of the square
-    const [x0, y0] = [0.5 - s * i * 0.09, 0.5 + c * i * 0.09];
-    let [lo, hi] = [-9, 9];
-    for (const [q, d] of [[x0, c], [y0, s]]) {
-      if (Math.abs(d) < 1e-9) {
-        if (q < 0 || q > 1) hi = -10;
-        continue;
-      }
-      const ends = [-q / d, (1 - q) / d].sort((m, n) => m - n);
-      lo = Math.max(lo, ends[0]);
-      hi = Math.min(hi, ends[1]);
-    }
-    if (hi > lo) seg(`l${i}`, go(x0 + lo * c, y0 + lo * s), go(x0 + hi * c, y0 + hi * s), "compare", { width: 1.2, opacity: 0.8 });
+  const say = (id, x, y, text, size, state) => prims.push({ k: "text", id, x, y, text, size, anchor: "middle", state });
+  const two = (v) => String(v).padStart(2, "0");
+  const [left, up, cell] = [34, 60, 25];
+  let many = 0;
+  for (let ending = 0; ending < 100; ending += 1) {
+    const can = possible(200 + ending);
+    many += can ? 1 : 0;
+    const [x, y] = [left + (ending % 10) * cell, up + Math.floor(ending / 10) * cell];
+    const box = (gap) => [[x + gap, y + gap], [x + cell - gap, y + gap], [x + cell - gap, y + cell - gap], [x + gap, y + cell - gap]];
+    prims.push({ k: "path", id: `end${ending}`, points: box(2), closed: true, fill: can, state: can ? "done" : "muted", width: can ? 1.6 : 0.8 });
+    if (ending === mean % 100) prims.push({ k: "path", id: "mine", points: box(-1), closed: true, state: can ? "path" : "warn", width: 4 });
   }
-  square.forEach((q, i) => seg(`o${i}`, at(...q), at(...square[(i + 1) % 4]), "muted", { width: 1.6 }));
-  seg("e1", goal[0], goal[1], "active", { width: 2.4, arrow: true });
-  seg("e2", goal[0], goal[3], "done", { width: 2.4, arrow: true });
-  const mid = [5.4, 1.2];
-  const to = (x, y) => [sx(mid[0] + 2.8 * x), sy(mid[1] + 2.8 * y)];
-  seg("u", to(0, 0), to(c, s), "ink", { width: 2.4, arrow: true });
-  seg("v", to(0, 0), to(-s, c), "ink", { width: 2.4, arrow: true });
-  const name = (id, x, y, text) => prims.push({ k: "text", id, x: to(x, y)[0], y: to(x, y)[1] + 5, text, size: 15, state: "ink" });
-  name("tu", 1.22 * c, 1.22 * s, "u");
-  name("tv", -1.22 * s, 1.22 * c, "v");
-  prims.push({ k: "text", id: "net", x: sx(mid[0]), y: sy(-3.4), text: "net of the grain", size: 14, state: "muted" });
-  const w = (v) => show(Math.round(v * 1000) / 1000 + 0, 3);
-  const dot = A[0] * A[1] + A[2] * A[3];
-  const corner = (Math.acos(dot / Math.hypot(A[0], A[2]) / Math.hypot(A[1], A[3])) * 180) / Math.PI;
-  const straight = deg % 90 === 0;
-  let text;
-  if (loss === 0) text = "Nothing shrinks. The table is I, and I looks the same in every net.";
-  else if (straight) text = "The grain runs along an edge. Now both nets have the same directions, the table has zeros beside the diagonal, and the corners stay right angles.";
-  else text = `The board shrinks only across the grain, in the direction v. The corner at the lower left now has ${show(Math.round(corner * 10) / 10, 1)} degrees.`;
+  say("lhead", left + 5 * cell, 26, `${many} of the 100 endings can occur`, 14, "ink");
+  for (let i = 0; i < 10; i += 1) {
+    say(`col${i}`, left + (i + 0.5) * cell, up - 11, `${i}`, 11, "muted");
+    say(`row${i}`, left - 12, up + (i + 0.5) * cell, `.${i}`, 11, "muted");
+  }
+  say("lfoot", left + 5 * cell, up + 10 * cell + 20, "row: first decimal, column: second", 12, "muted");
+  const [mid, wide, y0] = [438, 1050, 190];
+  const at = (v) => mid + (v - mean / 100) * wide;
+  const can = possible(mean);
+  const band = [at(mean / 100 - 0.005), at(mean / 100 + 0.005)];
+  prims.push({ k: "path", id: "room", points: [[band[0], y0 - 62], [band[1], y0 - 62], [band[1], y0 + 40], [band[0], y0 + 40]], closed: true, fill: true, state: can ? "done" : "warn", width: 1.6 });
+  prims.push({ k: "path", id: "axis", points: [[310, y0], [566, y0]], state: "ink", width: 2 });
+  const [first, last] = [Math.ceil((mean / 100 - 0.12) * n - 1e-9), Math.floor((mean / 100 + 0.12) * n + 1e-9)];
+  const near = Math.round((mean * n) / 100);
+  for (let k = first; k <= last; k += 1) {
+    const x = at(k / n);
+    prims.push({ k: "path", id: `tick${k}`, points: [[x, y0 - 14], [x, y0 + 14]], state: k === near ? "path" : "ink", width: k === near ? 4 : 1.8 });
+  }
+  const nx = Math.min(536, Math.max(340, at(near / n)));
+  if (near >= first && near <= last) {
+    say("frac", nx, y0 + 62, `${near}/${n} = ${(near / n).toFixed(4)}`, 14, "path");
+  } else {
+    say("frac", mid, y0 + 62, "no mark within 0.12", 14, "muted");
+  }
+  say("rhead", mid, 26, "the printed mean, enlarged", 14, "ink");
+  say("rmean", mid, y0 - 80, (mean / 100).toFixed(2), 20, can ? "done" : "warn");
+  say("verdict", mid, y0 + 104, can ? "possible" : "impossible", 20, can ? "done" : "warn");
+  const product = (mean * n) / 100;
+  let caption = `${n} ${n === 1 ? "person" : "people"}, mean ${(mean / 100).toFixed(2)}: ${n} · ${(mean / 100).toFixed(2)} = ${product.toFixed(2)}, and that is ${Math.abs(product - near).toFixed(2)} away from ${near}. Allowed is ${(n / 200).toFixed(3)}. `;
+  if (many === 100) caption += "Every ending can occur, so the test cannot fail.";
+  else if (can) caption += `An invented mean would pass, too, in ${many} of 100 cases.`;
+  else caption += "Something in this report is not as it says.";
   return {
     prims,
-    caption: text,
+    caption,
     panels: [
-      { label: "row 1", value: `${w(A[0])}, ${w(A[1])}`, state: "active" },
-      { label: "row 2", value: `${w(A[2])}, ${w(A[3])}`, state: "active" },
-      { label: "in the net of the grain", value: `1, ${w(k)}` },
-      { label: "trace", value: w(A[0] + A[3]), state: "done" },
-      { label: "determinant", value: w(A[0] * A[3] - A[1] * A[2]), state: "done" },
+      { label: "mean times people", value: product.toFixed(2) },
+      { label: "distance to a whole number", value: `${Math.abs(product - near).toFixed(2)} (allowed ${(n / 200).toFixed(3)})` },
+      { label: "endings that can occur", value: `${many} of 100` },
     ],
   };
 }
@@ -9190,8 +9188,8 @@ const FAMILIES = {
   },
   grain: {
     own: true,
-    title: "The board and its grain",
-    fields: [slider("t", "direction of the grain (degrees)", 0, 180, 1, 37), slider("s", "shrinking across the grain (%)", 0, 40, 1, 5)],
+    title: "Which means can occur?",
+    fields: [slider("n", "number of people n", 1, 120, 1, 7), slider("mean", "printed mean", 2, 3, 0.01, 2.35)],
     build: grain,
   },
   compass: {

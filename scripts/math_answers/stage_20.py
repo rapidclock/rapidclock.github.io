@@ -303,3 +303,63 @@ def _(a):
     top = [best(*pair) for pair in pairs]
     plain = [best(s, m) if s >= m else -(s + m) * math.log(2) for s, m in pairs]
     a("paper", _all([*zip(top, ("-5.73", "-3.37", "-2.70", "0", "-1.91", "-9.12")), (plain[2], "-4.16"), (plain[3], "-2.08"), (plain[4], "-2.08"), (sum(top), "-22.83"), (sum(plain), "-26.54"), (100 * (sum(plain) / sum(top) - 1), "16"), (math.log(0.2), "-1.609")]), says="**16 per cent**")
+
+
+# ----- 20.4 testing a claim -----
+def _room(value, places):
+    """The two ends of everything that is printed as this value with so many decimals."""
+    return value - 0.5 * 10**-places, value + 0.5 * 10**-places
+
+
+def _touch(result, places, *factors):
+    """Whether a product of rounded factors, given as (value, decimals), can be printed as the result."""
+    low = math.prod(_room(*f)[0] for f in factors)
+    high = math.prod(_room(*f)[1] for f in factors)
+    a, b = _room(result, places)
+    return low <= b and a <= high
+
+
+def _marked(mean, n, places=2):
+    """Whether a mean of n whole numbers can be printed like this: tried with every sum near it."""
+    around = round(mean * n)
+    return any(abs(s / n - mean) <= 0.5 * 10**-places + 1e-12 for s in range(around - 3, around + 4))
+
+
+@page("/math/reading-papers/testing-a-claim/")
+def _(a):
+    a("story", 8000 * 0.110 * 4000 == 3_520_000 and close(8000 * 0.070 * 4000, 2_240_000) and close(14e6 / 8000 / 4000, 0.4375) and 14e6 / 3500 == 4000 and close(2.24e6 / 3500, 640) and close(14 / 2.24, 6.25) and 25000 / 4000 == 6.25 and _all([(340000 / 14e6, "0.024"), (340000 / 2.24e6, "0.152"), (100 * 70 / 110, "64")]))
+    a("the room of the saving", _all([(7950 * 0.069 * 3950 / 1e6, "2.17"), (8050 * 0.071 * 4050 / 1e6, "2.31"), (0.5 / 80 + 1 / 70 + 50 / 4000, "0.033")]))
+    a("which means can occur", not _marked(2.35, 7) and _marked(2.29, 7) and _marked(2.43, 7) and min(n for n in range(1, 99) if _marked(2.35, n)) == 17 and [sum(_marked(3 + e / 100, n) for e in range(100)) for n in (7, 8, 20, 28, 90, 100, 120)] == [7, 12, 20, 28, 90, 100, 100])
+    after = lambda q, d=0.1: d * q / (d * q + 1 - d)  # noqa: E731
+    a("after a passed test", _all([(100 * after(0.2), "2.2"), (100 * after(0.9), "9.1"), (100 * after(1), "10"), (100 * after(0.04), "0.4")]))
+    error = math.sqrt((3.1**2 + 2.9**2) / 20)
+    ends = math.sqrt((3.05**2 + 2.85**2) / 20), math.sqrt((3.15**2 + 2.95**2) / 20)
+    fromt = 14.35 - 2.695 * ends[1], 14.35 - 2.685 * ends[0]
+    shares = 14.35 / 1.225, 14.35 / 1.215
+    a("example 1", _marked(14.35, 20) and not _marked(11.08, 20) and [s / 20 for s in range(220, 245) if max(fromt[0], shares[0]) <= s / 20 <= min(fromt[1], shares[1])] == [11.75, 11.80] and _all([(error, "0.949"), (3.27 / error, "3.44"), (3.27 / ends[1], "3.39"), (3.27 / ends[0], "3.50"), (2.55 / error, "2.69"), (14.35 / 11.08, "1.295"), (14.35 / 11.80, "1.22"), (fromt[0], "11.75"), (fromt[1], "11.84"), (shares[0], "11.71"), (shares[1], "11.81")]))
+    a("example 2", 160 * 90 * 4 == 57600 and close(160 * 90 * 45 / 25, 25920) and 3000 * 12 * 1.5 == 54000 and _all([(100000 / 54000, "1.85"), (22000 / 54000 * 60, "24"), (100000 / 14400, "6.9")]) and 2500 * 12 * 1.0 * 1.85 == 55500)
+    a("example 3", not _marked(22.17, 25) and _marked(22.17, 24) and _marked(22.17, 300) and close(22.17 * 300, 6651) and close(25 * 22.17, 554.25))
+    a(1, _all([(210 / 42.195, "4.977"), (0.977 * 60, "59"), (42.195 / 3.5, "12.1"), (42.195 * 4.75, "200.4"), ((4 + 59 / 60) * 42.195, "210.3")]), says="(a) Two; the pace and the speed are children. (b) The 4:45 must be 4:59. (c) For 3:20. (d) No, it is 14 seconds too fast for each kilometre.")
+    a(2, 45e6 / 60000 == 750 and _all([(750 / 365, "2"), (4.5e6 / 60000 / 365 * 1000, "205"), (800 / 250, "3.2"), (800 / 60, "13"), (10000 / 365, "27"), (12 / 44, "0.27"), (100 * 12 / 44 / 0.5, "55")]), says="(a) No, ten times too much. (b) and (c) can be true. (d) No, at least ten times too much.")
+    a(3, [_marked(m, n) for m, n in ((4.28, 18), (4.35, 18), (3.45, 40), (3.46, 40), (0.35, 8), (0.17, 12), (0.45, 21))] == [True, False, True, False, False, True, False] and not _marked(3.7, 5, 1) and all(_marked(4 + e / 100, 150) for e in range(100)), says="Possible are 4.28, 3.45 and 17 per cent. Not possible are 4.35, 3.46, 35 per cent, 45 per cent and 3.7. (e) Nothing.")
+    a(4, _touch(8.9, 1, (2.4, 1), (3.7, 1)) and not _touch(320, -1, (88, 0), (3.5, 1)) and rounds_to(100 * 98 / 1940, "5.1") and _touch(1.8, 1, (1.3, 1), (1.3, 1)) and _all([(87.5 * 3.45, "301.9"), (88.5 * 3.55, "314.2"), (1.33**2, "1.77")]), says="(a) and (d) fit, (b) and (c) do not.")
+    rolls = lambda n: sum(6 in roll for roll in itertools.product(range(1, 7), repeat=n)) / 6**n  # noqa: E731
+    a(5, all(close(rolls(n), 1 - (5 / 6) ** n) for n in (1, 2, 3, 4)) and all(len(list(itertools.combinations(range(n), 2))) == n * (n - 1) // 2 for n in range(1, 8)) and all(close(1 / (1 / x + 1 / y), x * y / (x + y)) for x in (2, 3, 5) for y in (4, 7)) and close((2 * 3 + 5 * 4) / 7, sum([3, 3, 4, 4, 4, 4, 4]) / 7), says="Units, ceiling, special case, swap, special case. No single test finds all five.")
+    a(6, _all([(2e9 / (365 * 24 * 60), "3805"), (2e9 / 3e6, "667"), (2e9 / 3e6 / 365, "1.8"), (2e9 / 3e6 / 60, "11.1"), (2e9 / (11 * 365) / 1000, "498")]) and close(2e9 / (11 * 365) / 3e6, 1 / 6, rel=0.01), says="(a) It fits, but it is a child. (b) 667 minutes a year, 1.8 a day. (c) 11 hours a year. (d) About 500,000, one in six.")
+    a(7, close(20 * 3.7, 74) and _all([(74 / 19.25, "3.84"), (0.8 * 74 / 19.25, "3.1"), (4 * 0.8 * 19.25, "61.6"), (61.6 / 74, "0.83"), (50 * 3.7 / 0.2, "925"), (0.2 * 300 / 3.7, "16"), (74 / 0.3, "247")]), says="(a) 3.8 times. (b) About three times. (c) Yes, that fits. (d) Impossible, the number is at least three times too high.")
+    a(8, close(4e6 * 0.001, 4000) and _all([(20 * math.log2(1000), "199"), (20 * math.log2(10000), "266"), (20 * math.log2(10), "66"), (4000 * 2**10 / 1e6, "4.1")]), says="(a) 4,000. (b) 200 minutes. (c) 66 minutes. (d) After 66 minutes; drying, because then they do not double. (e) It answers another question.")
+    sea, land, europe = 1207 * 230 + 3000 * 80, 1_700_000 + 80_000 + 20_000, 120 * 200 + 300_000
+    a(9, (sea, land, sea + land) == (517610, 1800000, 2317610) and 2 * (sea + land + europe) == 5283220 and divmod(5283220, 48) == (110067, 4) and 5283220 - 110060 * 48 == 340 and 110340 * 48 == 5296320 and _all([(1.7e6 / 4 * 1.5 / 1000, "638"), (1.7e6 / 4 * 1.5 / 25000, "25.5"), (5283220 * 0.8 / 1000, "4227"), (5283220 * 0.8 / 500, "8453")]), says="(a) It is right. (b) Counted: ships and soldiers on foot. Half of the sum is an assumption. (c) 110,067; the 340 is a remainder. (d) 640 km, 25 days. (e) If the food cannot suffice, the number is wrong.")
+    a(10, close(0.7 * 83, 58.1) and _all([(58.1 / 150 * 60, "23"), (5 * 58.1, "290"), (100 * 30 / 83, "36"), (58.1 / (35 / 60), "100")]) and 150 / 5 == 30 and 30 / 0.2 == 150, says="(a) 58.1 kWh, at least 23 minutes. (b) Impossible for this car, possible for one with 290 kW. (c) Yes; two claims were mixed. (d) 100 kW.")
+    endings = lambda n: len({f"{Fraction(k, n) - Fraction(k, n).__floor__():.2f}"[-2:] for k in range(n)})  # noqa: E731
+    a(11, all(endings(n) == n for n in range(1, 100)) and _all([(0.28**2, "0.078")]) and sum(_marked(3 + e / 100, 84) for e in range(100)) == 84 and _marked(4.29, 84) and _marked(4.29, 28), says="(b) 7.8 per cent. (c) Grid of 1/84, it finds only one mistake in six. (d) One decimal: n below 10. Three: n below 1,000.")
+    digits = (15, 3, 5, 4, 6, 12, 4, 3, 5, 3)
+    far = lambda ks: sum(math.comb(60, k) * 0.2**k * 0.8 ** (60 - k) for k in ks)  # noqa: E731
+    a(12, sum(digits) == 60 and digits[0] + digits[5] == 27 and _all([(math.sqrt(9.6), "3.1"), (15 / math.sqrt(9.6), "4.8"), (5 / math.sqrt(12), "1.4"), (5 / math.sqrt(12 * 60), "0.2"), (0.8**60 * 1e6, "1.5"), (far(range(27, 61)) * 1e5, "1"), (200 * (1 - far(range(6, 19))), "7")]), says="(a) 12 ± 3.1. (b) 4.8 standard deviations, no chance. (c) Rounding by eye; for the mean it is harmless. (d) 1.5 in a million, very suspicious. (e) About seven honest helpers get into trouble.")
+    spread = lambda m, n=30: math.sqrt((7 - m) * (m - 1) * n / (n - 1))  # noqa: E731
+    answers = [7] * 26 + [1] * 4
+    middle = sum(answers) / 30
+    a(13, close(middle, 6.2) and close(math.sqrt(sum((x - middle) ** 2 for x in answers) / 29), spread(6.2)) and _all([(spread(2.1), "2.36"), (spread(6.2), "2.07")]) and all(sum((x - sum(t) / 4) ** 2 for x in t) / 4 <= (7 - sum(t) / 4) * (sum(t) / 4 - 1) + 1e-9 for t in itertools.product(range(1, 8), repeat=4)), says="(c) At most 2.36, so 2.9 is impossible. (d) Possible, with nearly all answers at the two ends.")
+    energy = lambda watts, hours: 1.58 * hours * watts / 1000  # noqa: E731
+    runs = 979e6 / 300e3
+    a("paper", _all([(energy(1415.78, 12), "27"), (0.954 * energy(1415.78, 12), "26"), (energy(1515.43, 274120), "656347"), (0.954 * energy(1515.43, 274120), "626155"), (626155 / 126000, "4.97"), (runs * 10, "32633"), (32623 * 4.5, "146804"), (8 * 274120 / 32633, "67"), (64 * 79.2 / (16 * 96), "3.3"), (626155 / 33544, "18.7"), (33544 / 126000, "0.27"), (626155 / 7096, "88"), (117480 * 0.2855296, "33544"), (117780 * 0.2855296, "33630")]) and close(runs * 84, 274120) and close(979e6 * 12 / 100e3, 117480) and close(32633 * 4.5, 146848.5))

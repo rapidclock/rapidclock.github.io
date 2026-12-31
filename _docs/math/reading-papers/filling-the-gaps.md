@@ -9,7 +9,7 @@ prereqs:
   - /math/trigonometry/any-triangle/
   - /math/differential-calculus/maxima-and-minima/
 next:
-  - /math/reading-papers/
+  - /math/reading-papers/testing-a-claim/
 ---
 
 ## The problem
