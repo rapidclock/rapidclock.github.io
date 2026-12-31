@@ -504,3 +504,104 @@ def _(a):
     a("paper (c)", rounds_to(1 / math.pi, "0.318"), says="**ρ₀ ≤ 1/π = 0.318**")
     a("paper (d)", close(1 / (1 - 0.8), 5) and close((1 + 0.8) / 5, 0.36) and 1 - 0.8**20 < 0.99 < 1 - 0.8**21, says="so **36 per cent**")
     a("the program", rounds_to(0.4 * math.pi / 4, "0.314") and rounds_to(0.4 * 3 * math.pi / 2, "1.885") and rounds_to(tau * (1 - math.cos(deg(45))), "1.840"), says="it is 2π(1 − cos 45°) = 1.840")
+
+
+# ----- 16.5 the integral theorems -----
+
+
+_LAKE = [(0, 0), (4, -1), (7, 1), (8, 5), (5, 7), (3, 5), (1, 6), (-1, 3)]
+
+
+def _acres(corners):
+    """The area rule of the app for a list of corners."""
+    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(corners, [*corners[1:], corners[0]])) / 2
+
+
+def _balance(corners):
+    """Area, and area times the two coordinates of the centre."""
+    pairs = [(a, b, a[0] * b[1] - b[0] * a[1]) for a, b in zip(corners, [*corners[1:], corners[0]])]
+    return _acres(corners), sum((a[0] + b[0]) * w for a, b, w in pairs) / 6, sum((a[1] + b[1]) * w for a, b, w in pairs) / 6
+
+
+def _rim(field, corners, n=1000):
+    """Add up a field along a closed walk from corner to corner."""
+    return _total(field, _legs(*corners, corners[0]), n * len(corners))
+
+
+def _box(value, xs, ys, n=300):
+    """The integral of a number over a rectangle, by midpoints."""
+    (a, b), (c, d) = xs, ys
+    h, k = (b - a) / n, (d - c) / n
+    return sum(value(a + (i + 0.5) * h, c + (j + 0.5) * k) for i in range(n) for j in range(n)) * h * k
+
+
+@page(S + "the-integral-theorems/")
+def _(a):
+    pi, tau, deg = math.pi, 2 * math.pi, math.radians
+    east, west = [(4, -1), (7, 1), (8, 5), (5, 7), (3, 5)], [(3, 5), (4, -1), (0, 0), (-1, 3), (1, 6)]
+    walk = sum(math.dist(p, q) for p, q in zip(_LAKE, [*_LAKE[1:], _LAKE[0]])) / 10
+    a("problem, three walks", close(_acres(_LAKE), 47.5) and close(_acres(_LAKE[::-1]), -47.5) and close(_acres(east), 25) and close(_acres(west), -22.5) and close(_acres([*west, (3, 5), *east]), 2.5) and rounds_to(walk, "2.73"), says="so the app shows 25 − 22.5 = 2.5.")
+    a("step 2, the lake in winter", close(_rim(lambda x, y: (10 + 0.2 * y, 0), [(0, 0), (400, 0), (400, 300), (0, 300)]), -24000, rel=1e-6), says="and the product is −24,000 joules.")
+    a("step 2, the triangle", close(_rim(lambda x, y: (-y * y, 0), [(0, 0), (3, 0), (0, 3)]), 9, rel=1e-5) and close(sum(2 * y * (3 - y) for y in [3 * (k + 0.5) / 3000 for k in range(3000)]) / 1000, 9, rel=1e-5), says="Both sides are 9.")
+    a("step 3, the table", _alike([p[0] * q[1] - q[0] * p[1] for p, q in zip(_LAKE, [*_LAKE[1:], _LAKE[0]])], [0, 11, 27, 31, 4, 13, 9, 0], abs_=1e-9), says="The sum is 95, and half of it is **47.5 hectares**.")
+    whirl = lambda x, y: (-y / (x * x + y * y), x / (x * x + y * y))  # noqa: E731
+    a("step 4, moving a loop", close(_rim(whirl, [(3, -2), (1, 4), (-2, -1)]), tau, rel=1e-4) and close(_rim(whirl, [(1, 1), (4, 1), (2, 5)]), 0, abs_=1e-4) and close(_gain(whirl, 0.7, -1.1), 0, abs_=1e-6), says="And every walk that does not enclose the centre brings 0.")
+    a("step 5, stream and ball", rounds_to(4.084 - 2.199, "1.885") and rounds_to(3 * pi / 2, "4.712") and rounds_to(0.4 * 4.712, "1.885"), says="and 0.4 · 4.712 = 1.885.")
+    ball = lambda r: ((lambda u, v: (r * math.sin(u) * math.cos(v), r * math.sin(u) * math.sin(v), r * math.cos(u))), (0, pi), (0, tau))  # noqa: E731
+    dome = lambda r: (ball(r)[0], (0, pi / 2), (0, tau))  # noqa: E731
+    a("step 5, a volume from its skin", close(_through(lambda x, y, z: (x / 3, y / 3, z / 3), *ball(1.7)), 4 / 3 * pi * 1.7**3, rel=2e-3), says="so the volume is R/3 times the skin")
+    turn = _whirls(lambda x, y, z: (z, x, y), 0.3, 0.2, 0.9)
+    a("step 6, disc and dome", _alike(turn, (1, 1, 1), rel=1e-5) and close(_through(lambda x, y, z: (1, 1, 1), *dome(1.3)), pi * 1.69, rel=2e-3), says="and we get πR² again ✓.")
+    far = lambda x, y, z: 1 / math.dist((x, y, z), (1.2, -0.7, 1.9))  # noqa: E731
+    around = list(_cloth(*ball(1.5), n=90, m=90))
+    mean = sum(far(*p) * math.hypot(*w) for p, w in around) / sum(math.hypot(*w) for _, w in around)
+    a("step 8, the mean over a skin", close(mean, far(0, 0, 0), rel=1e-3), says="the mean of V over the skin is exactly the value in the middle.")
+    a("example 1", close(1350 / 2700, 0.5) and close(1025 * 0.5, 512.5) and rounds_to(512.5 * 9.81, "5028") and close(1350 - 512.5, 837.5) and rounds_to(350 / 1025, "0.341") and rounds_to(0.341 / 0.5, "0.68") and rounds_to(1025 * 9.81 / 10, "1005.5") and close(1025 * 9.81 * 0.5, 512.5 * 9.81), says="The winch carries 838 kilograms under water")
+    wall, hole = _balance([(0, 0), (6, 0), (6, 3), (2, 5), (0, 3)]), _balance([(3.5, 1), (5, 1), (5, 2.5), (3.5, 2.5)])
+    net = [p - q for p, q in zip(wall, hole)]
+    x, y = net[1] / net[0], net[2] / net[0]
+    a("example 2", _alike(wall, (24, 70, 49)) and _alike(hole, (2.25, 9.5625, 3.9375)) and close(net[0] * 480, 10440) and rounds_to(x, "2.779") and rounds_to(y, "2.072") and rounds_to(5 - (x - 2) / 2, "4.61") and rounds_to(math.degrees(math.atan2(x - 2, 5 - y)), "14.9") and rounds_to(6 * math.sin(deg(14.9)), "1.5") and rounds_to(70 / 24, "2.917"), says="(d) At (2.78, 4.61); 14.9° if it is at the top.")
+    a("example 3", close(3 * 50, 150) and close((24 - 3) * 50, 1050) and close(1050 + 60, 1110) and close(150 - 24 * 50, -1050) and close(150 - 60, 90), says="= **1,110 grams**.")
+    field = lambda x, y: (x - y * y, 3 * x * y)  # noqa: E731
+    four = [(0, 0), (3, 0), (3, 2), (0, 2)]
+    a(1, close(_rim(field, four), 30, rel=1e-5) and close(_box(lambda x, y: 5 * y, (0, 3), (0, 2)), 30, rel=1e-5) and close(_rim(lambda x, y: (-field(x, y)[1], field(x, y)[0]), four), 33, rel=1e-5) and close(_box(lambda x, y: 1 + 3 * x, (0, 3), (0, 2)), 33, rel=1e-5), says="(a) 30. (b) 5y, 30. (c) 33 both ways. (d) −30; the 33 stays.")
+    a(2, close(_acres([(1, 1), (5, 2), (3, 6)]), 9) and close(_acres([(0, 0), (6, 1), (7, 5), (2, 4)]), 20.5) and close(_acres([(0, 0), (7, 5), (6, 1), (2, 4)]), -0.5) and close(_rim(lambda x, y: (0, x), [(1, 1), (5, 2), (3, 6)]), 9), says="(a) 9. (b) 20.5. (c) −0.5: the walk crosses itself. (d) πab. (e) 9.")
+    square = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+    a(3, close(_rim(whirl, square), tau, rel=1e-4) and close(_rim(lambda x, y: (0, x * x / 2), square), 0, abs_=1e-9), says="(a) false, (b) true, (c) false, (d) true, (e) true, (f) false.")
+    ring = [(2 * math.cos(tau * k / 720), 2 * math.sin(tau * k / 720)) for k in range(720)]
+    a(4, close(_rim(lambda x, y: (3 * y - math.sin(x * x), 8 * x + math.sqrt(1 + y**4)), ring, 8), 20 * pi, rel=1e-3) and close(_through(lambda x, y, z: (x**3, y**3, z**3), *ball(1)), 12 * pi / 5, rel=2e-3) and close(_through(lambda x, y, z: (y * y, z * z, 3 * z), *dome(2)), 16 * pi, rel=2e-3) and close(_through(lambda x, y, z: (y * z, x * z, x * y), *ball(1.4)), 0, abs_=1e-6) and rounds_to(20 * pi, "62.8") and rounds_to(12 * pi / 5, "7.54") and rounds_to(16 * pi, "50.3") and rounds_to(18 * pi, "56.5"), says="(a) 0. (b) 20π. (c) 12π/5. (d) 0. (e) 16π. (f) 18π.")
+    sheet = [[3, -1, 0, 2], [5, 4, 2, 1], [0, -4, 6, -1]]
+    a(5, sum(map(sum, sheet)) == 17 and sum(r[0] + r[1] for r in sheet) == 7 and sheet[1][1] + sheet[2][1] == 0 and sheet[1][3] + sheet[2][3] == 0 and close(6 / 0.25, 24), says="(a) 2. (b) 7. (c) −1.5. (d) 24 per square metre, at the 6. (e) The 4 and the −4. (f) Against the clock, about 12 radians per second.")
+    lost = lambda ab, d: (500 - ab - 140 - 177, ab - 60 - 118, 140 - 20 - 95, d + 60 + 20 - 278)  # noqa: E731
+    a(6, lost(180, 200) == (3, 2, 25, 2) and sum(lost(180, 200)) == 32 == 700 - 668 and lost(220, 200) == (-37, 42, 25, 2) and sum(lost(220, 200)) == 32 and lost(180, 230)[3] == 32 and sum(lost(180, 230)) == 62, says="(a) 32, from the supplies and the houses. (b) 3, 2, 25, 2: dig in C. (c) The meter from A to B shows 40 too much. (d) No. (e) The meters on the rim.")
+    spots = [(0, 0), (900, 0), (1200, 800), (200, 1000)]
+
+    def out(winds):
+        sides = []
+        for k in range(4):
+            (p, q), (r, s) = spots[k], spots[(k + 1) % 4]
+            u, v = [(winds[k][i] + winds[(k + 1) % 4][i]) / 2 for i in (0, 1)]
+            sides.append((u * (s - q) - v * (r - p)) / 1000)
+        return sides
+    seen = [(160, 40), (170, 60), (130, 50), (120, 30)]
+    a(7, _alike(out(seen), (-45, 103.5, 65, -133)) and close(_acres(spots), 880000) and close(sum(out(seen)), -9.5) and rounds_to(9.5e6 * 86400 / 8.8e11, "0.93") and rounds_to(9.1e6 * 86400 / 8.8e11, "0.89") and close(sum(out([*seen[:3], (126, 30)])), -11.9) and rounds_to(11.9e6 * 86400 / 8.8e11, "1.17") and _alike(out([(100, 0)] * 4), (0, 80, 20, -100), abs_=1e-9), says="(a) −45, 103.5, 65, −133; together −9.5. (b) 0.93 mm a day. (c) Rain minus evaporation. (d) 0.89 mm a day. (e) 1.17 mm; a small difference of large numbers.")
+    share, gained = 1256 / 20.9e6, 2 * 2.24 / 86400
+    a(8, rounds_to(1 / gained / 1e4, "1.9286") and rounds_to(share * 1e5, "6.010") and rounds_to(2.5 * 1.803 / 0.683, "6.6") and rounds_to(2.5 * 3 * share / (2 * share - gained), "6.6") and rounds_to((2 * share - 3 * share * 2.5 / 5.51) * 43200, "1.66") and 1.17 < 6.6 / 5.51 < 1.21, says="(a) By a sphere with the radius r. (b) Shell away, distance shorter. (c) If d < ⅔D. (d) 1/19,286. (e) About 6.6 times water. (f) 1.66 s; half a second of error makes the Earth 20 per cent too heavy.")
+    big = 285000 * 9.81 / (1.2 * 75 * 50)
+    a(9, rounds_to(big, "621") and rounds_to(big / (tau * 8), "12.4") and rounds_to(big / (tau * 50), "2.0") and 230 < 120 * big / (tau * 50) < 245 and 1 < 200 * 0.3048 / 60 < 1.1 and 2.5 < 500 * 0.3048 / 60 < 2.6, says="(a) 621 m²/s. (b) It can lose its total only over whirling air. (c) 12.4 m/s. (d) Down, 2.0 m/s, 240 m. (e) No: a bag over the end would bring 0.")
+    arm = lambda x, y: (-y / 20, math.sqrt(400 - y * y) / 20)  # noqa: E731
+    a(10, close(_rim(arm, [(0, 0), (6, 0), (6, 4), (0, 4)]), 1.2, rel=1e-6) and close(_gain(arm, 3, 5), 0.05, rel=1e-5) and close(4.6 * 20 * 6.25, 575), says="(a) (−y, √(400 − y²))/20. (b) 1/20; area = 20 · reading. (c) 1.2, so 24. (d) 575 hectares. (e) The angle of the arm comes back. (f) Ten rounds.")
+    star = [(math.cos(deg(144 * k)), math.sin(deg(144 * k))) for k in range(5)]
+    a(11, rounds_to(_acres(star), "1.469") and rounds_to(math.sin(deg(144)) / 2, "0.2939") and rounds_to(2.5 * 0.382**2 * math.sin(deg(72)), "0.347") and rounds_to(5 * 0.382 * math.sin(deg(36)), "1.123") and rounds_to(1.469 - 0.347, "1.12"), says="(a) 1.469. (b) 0.347. (c) 1.123; the middle is counted twice. (d) By taking out loops. (e) Three times the area; the difference of the halves; equal parts on the left and on the right.")
+    bent = lambda x, y: x * x - y * y  # noqa: E731
+    size = lambda f, x, y: sum(v * v for v in _grad(f, x, y))  # noqa: E731
+    more = lambda x, y: bent(x, y) + 0.4 * x * (1 - x) * y * (1 - y)  # noqa: E731
+    a(12, _box(lambda x, y: size(bent, x, y), (0, 1), (0, 1), 40) < _box(lambda x, y: size(more, x, y), (0, 1), (0, 1), 40) and close(_box(lambda x, y: size(more, x, y) - size(bent, x, y) - size(lambda p, q: more(p, q) - bent(p, q), x, y), (0, 1), (0, 1), 60), 0, abs_=1e-4), says="(a) Product rule. (b) w = 0 on the skin, ∇²w = 0 inside. (c) The total of ∇w · ∇w is 0. (d) One, up to a constant; none if the heaters do not fit to the flow through the skin. (e) The mixed part brings 0.")
+    a(13, rounds_to(2.73**2 / (4 * pi) * 100, "59.3") and rounds_to(47.5 / 59.3, "0.80") and rounds_to(9 / (4 * pi) * 100, "71.6") and 47.5 < 59.3, says="(a) Two fields with the bracket 1. (b) Dot product with lengths r and 1. (c) A ≤ L²/(4π). (d) 59.3 hectares; 80 per cent. (e) Impossible: at most 71.6 hectares.")
+    slab = lambda f: 12 * _corner(f)  # noqa: E731
+    a("paper, the pyramid", close(slab(lambda t: 12.5 * t * t), 12.5, rel=1e-3) and close(slab(lambda t: 125 / 3 * t**3), 25, rel=1e-3) and close(3 * 16 / 6, 8) and close(25 - 10 * (1 + 0.75**2), 9.375) and rounds_to(4.189 - 2.536, "1.653") and rounds_to(4.189 - 4.187, "0.002"), says="Both are in the table ✓.")
+
+
+def _corner(f, n=400):
+    """The integral of f(1 − u − v) over the triangle with the corners (0, 0), (1, 0), (0, 1)."""
+    return sum(f((k + 0.5) / n) * (1 - (k + 0.5) / n) for k in range(n)) / n

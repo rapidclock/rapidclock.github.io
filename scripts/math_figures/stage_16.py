@@ -1585,3 +1585,532 @@ def _():
         f.dot(*p, "ink", 4)
     f.text(x0 + w / 2, y0 + h + 22, "straight, once, twice", "ink", 13.5, "middle")
     return f
+
+
+# -- 16.5 the integral theorems ------------------------------------------------
+
+
+_SHORE = [(0, 0), (4, -1), (7, 1), (8, 5), (5, 7), (3, 5), (1, 6), (-1, 3)]
+
+
+def _plane(ox, oy, s):
+    """A flat map: x to the right, y up. Gives a function place to pixel."""
+    return lambda x, y: (ox + s * x, oy - s * y)
+
+
+def _between(a, b, p, q):
+    """The piece of the line from a to b between the shares p and q."""
+    return a[0] + p * (b[0] - a[0]), a[1] + p * (b[1] - a[1]), a[0] + q * (b[0] - a[0]), a[1] + q * (b[1] - a[1])
+
+
+@figure("fw-lake")
+def _():
+    f = Fig(500, 400, "A lake with eight marked places on its shore, on a grid of squares. The jetty is at the lower left. A footbridge crosses the lake from north to south, near the middle. An arrow shows a walk against the clock.")
+    s = _plane(98, 334, 38)
+    for k in range(-2, 11):
+        f.line(*s(k, -1.5), *s(k, 7.8), "muted", 0.7)
+    for k in range(-1, 8):
+        f.line(*s(-2, k), *s(10, k), "muted", 0.7)
+    _loop(f, [s(*p) for p in _SHORE], "path", "path", 3)
+    f.line(*s(3, 5), *s(4, -1), "ink", 5)
+    for p in _SHORE:
+        f.dot(*s(*p), "ink", 5)
+    f.text(s(0, 0)[0] - 14, s(0, 0)[1] + 12, "J", "ink", 16, "middle", bold=True)
+    f.text(s(1.3, 2.9)[0], s(1.3, 2.9)[1], "west", "ink", 14, "middle")
+    f.text(s(5.8, 3.2)[0], s(5.8, 3.2)[1], "east", "ink", 14, "middle")
+    f.text(s(3.35, 1.4)[0], s(3.35, 1.4)[1], "bridge", "ink", 13, "end")
+    for a, b in (((7.5, 0.6), (8.6, 4.8)), ((4.4, -1.35), (6.9, 0.35))):
+        _tip(f, *s(*a), *s(*b), "active", 3, 10)
+    f.text(s(8.35, 2.2)[0] + 6, s(8.35, 2.2)[1] + 4, "Noor", "active", 14.5, "start", bold=True)
+    return f
+
+
+@figure("fw-cells")
+def _():
+    f = Fig(560, 280, "Left: a sheet of four by three patches, each with a small round arrow. Two neighbours are marked, with an arrow up and an arrow down on their common side. Right: the same sheet, and only the arrows along the rim are left.")
+    w = 58
+    for ox in (18, 310):
+        f.rect(ox, 30, 4 * w, 3 * w, "ink" if ox < 100 else "active", "path", 2 if ox < 100 else 3.4)
+        for k in range(1, 4):
+            f.line(ox + k * w, 30, ox + k * w, 30 + 3 * w, "muted", 1.2, dash=ox > 100)
+        for k in range(1, 3):
+            f.line(ox, 30 + k * w, ox + 4 * w, 30 + k * w, "muted", 1.2, dash=ox > 100)
+    for i in range(4):
+        for j in range(3):
+            x, y = 18 + (i + 0.5) * w, 30 + (j + 0.5) * w
+            mark = j == 1 and i in (1, 2)
+            colour = ("active" if i == 1 else "compare") if mark else "muted"
+            q = 19
+            f.line(x - q, y + q, x + q, y + q, colour, 2.6 if mark else 1.6)
+            f.line(x + q, y + q, x + q, y - q, colour, 2.6 if mark else 1.6)
+            f.line(x + q, y - q, x - q, y - q, colour, 2.6 if mark else 1.6)
+            _tip(f, x - q, y - q, x - q, y + q - 1, colour, 2.6 if mark else 1.6, 8)
+            if mark and i == 1:
+                _tip(f, x + q, y + q, x + q, y - q + 1, colour, 2.6, 8)
+    x = 310
+    for k in range(4):
+        _tip(f, x + k * w + 14, 30 + 3 * w, x + k * w + 48, 30 + 3 * w, "active", 3.4, 11)
+        _tip(f, x + 4 * w - k * w - 14, 30, x + 4 * w - k * w - 48, 30, "active", 3.4, 11)
+    for k in range(3):
+        _tip(f, x + 4 * w, 30 + 3 * w - k * w - 14, x + 4 * w, 30 + 3 * w - k * w - 48, "active", 3.4, 11)
+        _tip(f, x, 30 + k * w + 14, x, 30 + k * w + 48, "active", 3.4, 11)
+    f.text(18 + 2 * w, 230, "twelve small walks", "ink", 14, "middle")
+    f.text(310 + 2 * w, 230, "their sum", "ink", 14, "middle", bold=True)
+    f.text(276, 116, "=", "ink", 22, "middle", bold=True)
+    f.text(18 + 2 * w, 254, "common side: once up, once down", "muted", 13, "middle")
+    return f
+
+
+@figure("fw-fan")
+def _():
+    f = Fig(500, 390, "The lake with lines from the jetty to every marked place of the shore. They cut the lake into six triangles with the numbers eleven, twenty-seven, thirty-one, four, thirteen and nine.")
+    s = _plane(74, 322, 42)
+    n = [11, 27, 31, 4, 13, 9]
+    where = [(3.9, 0.12), (5.3, 2.05), (4.55, 4.1), (3.28, 4.95), (1.35, 3.9), (-0.05, 3.15)]
+    for k in range(6):
+        a, b = _SHORE[k + 1], _SHORE[k + 2] if k < 6 else _SHORE[0]
+        _loop(f, [s(0, 0), s(*a), s(*b)], "active" if k % 2 else "path", "active" if k % 2 else "path", 1.6)
+    _loop(f, [s(*p) for p in _SHORE], "ink", None, 2.6)
+    for k, p in enumerate(_SHORE):
+        f.dot(*s(*p), "ink", 4.6)
+    for v, p in zip(n, where):
+        if v == 4:
+            f.line(*s(3.7, 5.3), *s(3.05, 7.0), "muted", 1.4)
+            f.text(*s(2.95, 7.25), "4", "ink", 16, "middle", bold=True)
+        else:
+            f.text(*s(*p), str(v), "ink", 16, "middle", bold=True)
+    f.text(s(0, 0)[0] - 14, s(0, 0)[1] + 12, "J", "ink", 16, "middle", bold=True)
+    f.text(s(7, 1)[0] + 10, s(7, 1)[1] + 6, "(7, 1)", "muted", 13, "start")
+    f.text(s(8, 5)[0] + 10, s(8, 5)[1], "(8, 5)", "muted", 13, "start")
+    f.text(s(5, 7)[0] + 10, s(5, 7)[1] - 6, "(5, 7)", "muted", 13, "start")
+    f.text(s(4, -1)[0] + 4, s(4, -1)[1] + 16, "(4, −1)", "muted", 13, "middle")
+    return f
+
+
+@figure("fw-island")
+def _():
+    f = Fig(560, 270, "Left: a region with a hole. The arrows go against the clock on the outer rim and with the clock round the hole. Right: the same region with a narrow cut from the outer rim to the hole, and one arrow in each direction along the cut.")
+    for ox in (20, 300):
+        blob = [(ox + 120 + (108 + 10 * math.cos(3 * t)) * math.cos(t), 122 + (88 + 8 * math.sin(2 * t)) * math.sin(t)) for t in [2 * math.pi * k / 90 for k in range(90)]]
+        hole = [(ox + 116 + (36 + 4 * math.cos(2 * t)) * math.cos(t), 126 + (30 + 3 * math.sin(3 * t)) * math.sin(t)) for t in [2 * math.pi * k / 60 for k in range(60)]]
+        _loop(f, blob, "active", "path", 3)
+        _loop(f, hole, "active", "solid-muted" if ox > 100 else "solid-muted", 3)
+        for k in (8, 31, 52, 74):
+            _tip(f, *blob[k], *blob[k - 3], "active", 3, 12)
+        for k in (8, 28, 47):
+            _tip(f, *hole[k], *hole[(k + 3) % 60], "active", 3, 11)
+        if ox > 100:
+            y = 126
+            a, b = hole[0][0], blob[0][0]
+            f.rect(a, y - 6, b - a, 12, None, "solid-muted", 0)
+            f.line(a, y - 6, b, y - 6, "compare", 2.2)
+            f.line(a, y + 6, b, y + 6, "compare", 2.2)
+            _tip(f, b - 14, y - 15, a + 14, y - 15, "compare", 2.6, 9)
+            _tip(f, a + 14, y + 15, b - 14, y + 15, "compare", 2.6, 9)
+    f.text(136, 126, "hole", "ink", 14, "middle")
+    f.text(66, 118, "region", "ink", 14, "middle")
+    f.text(416, 126, "hole", "ink", 14, "middle")
+    f.text(140, 246, "two rims, region on the left", "ink", 13.5, "middle")
+    f.text(420, 246, "one walk, the cut twice", "ink", 13.5, "middle")
+    return f
+
+
+@figure("fw-boxes")
+def _():
+    f = Fig(520, 250, "Two boxes in space that stand side by side and share a wall. A thick arrow goes through the common wall from the left box into the right one. Arrows go out through the outer walls.")
+    s = _see(92, 200, 112, a=0.42, b=0.42, lift=0.95)
+
+    def box(x):
+        c = [(x + i, j, k) for i in (0, 1) for j in (0, 1) for k in (0, 1)]
+        p = {(i, j, k): s(*c[4 * i + 2 * j + k]) for i in (0, 1) for j in (0, 1) for k in (0, 1)}
+        _loop(f, [p[0, 0, 0], p[1, 0, 0], p[1, 0, 1], p[0, 0, 1]], "ink", None, 2.2)
+        _loop(f, [p[0, 0, 1], p[1, 0, 1], p[1, 1, 1], p[0, 1, 1]], "ink", None, 2.2)
+        for a, b in (((0, 1, 0), (1, 1, 0)), ((0, 1, 0), (0, 1, 1)), ((0, 0, 0), (0, 1, 0))):
+            f.line(*p[a], *p[b], "muted", 1.4, dash=True)
+    _loop(f, [s(1, 0, 0), s(1, 1, 0), s(1, 1, 1), s(1, 0, 1)], "active", "active", 2.2)
+    box(0)
+    box(1)
+    _loop(f, [s(2, 0, 0), s(2, 1, 0), s(2, 1, 1), s(2, 0, 1)], "ink", None, 2.2)
+    _tip(f, *s(0.66, 0.5, 0.5), *s(1.42, 0.5, 0.5), "active", 5, 14)
+    for a, b in (((2.0, 0.5, 0.5), (2.62, 0.5, 0.5)), ((-0.05, 0.5, 0.5), (-0.62, 0.5, 0.5)), ((0.5, 0.5, 1.0), (0.5, 0.5, 1.44)), ((1.5, 0.5, 1.0), (1.5, 0.5, 1.44))):
+        _tip(f, *s(*a), *s(*b), "path", 3.2, 11)
+    f.text(*s(0.42, 0.0, 0.2), "box 1", "ink", 14, "middle", bold=True)
+    f.text(*s(1.5, 0.0, 0.2), "box 2", "ink", 14, "middle", bold=True)
+    f.text(260, 232, "out of box 1 = into box 2", "active", 14, "middle", bold=True)
+    return f
+
+
+@figure("fw-bag")
+def _():
+    f = Fig(520, 320, "A dome over a round rim, with a net of lines that cuts it into patches. Small round arrows sit on some patches. A larger arrow runs along the rim, and an arrow points up out of the top. Below, dashed, is the flat disc.")
+    s = _see(236, 250, 150, a=0.36, b=0.0, lift=1.05)
+    at = lambda u, v: s(math.sin(u) * math.cos(v), math.sin(u) * math.sin(v), 1.05 * math.cos(u))  # noqa: E731
+    ring = [at(math.pi / 2, 2 * math.pi * k / 72) for k in range(72)]
+    _loop(f, ring, "active", "path", 3.4)
+    for j in range(1, 5):
+        u = math.pi / 2 * j / 5
+        f.poly([at(u, math.pi + math.pi * k / 40) for k in range(41)], "muted", None, 1.4)
+    for k in range(13):
+        v = math.pi + math.pi * k / 12
+        f.poly([at(math.pi / 2 * i / 24, v) for i in range(25)], "ink" if k in (0, 12) else "muted", None, 2.4 if k in (0, 12) else 1.4)
+    for j in (2, 3, 4):
+        for k in (3, 5, 6, 8):
+            u, v = math.pi / 2 * (j + 0.5) / 5, math.pi + math.pi * (k + 0.5) / 12
+            pts = [at(u + 0.1 * math.cos(-t), v + 0.082 * math.sin(-t) / math.sin(u)) for t in [math.radians(20 + 14 * i) for i in range(22)]]
+            pts.reverse()
+            f.poly(pts[:-1], "compare", None, 2)
+            _tip(f, *pts[-3], *pts[-1], "compare", 2, 7)
+    for k in (45, 54, 63):
+        _tip(f, *ring[k - 1], *ring[k + 2], "active", 3.4, 13)
+    _tip(f, *s(0, 0, 1.1), *s(0, 0, 1.42), "done", 3.4, 12)
+    f.text(s(0, 0, 1.4)[0] + 14, s(0, 0, 1.4)[1] + 8, "area arrows point up", "done", 13.5, "start")
+    f.text(420, 212, "one walk", "active", 14, "start", bold=True)
+    f.text(420, 230, "along the rim", "active", 14, "start", bold=True)
+    f.text(388, 104, "many small walks", "compare", 14, "start", bold=True)
+    return f
+
+
+@figure("fw-ladder")
+def _():
+    f = Fig(560, 230, "Three pictures. First a line that is cut into five pieces, with its two ends marked. Then a square sheet cut into nine patches, with its edge marked. Then a cube cut into twenty-seven small cubes, with its skin marked.")
+    y = 104
+    f.line(18, y, 148, y, "path", 4)
+    for k in range(1, 5):
+        f.line(18 + 26 * k, y - 8, 18 + 26 * k, y + 8, "muted", 1.8)
+    for x in (18, 148):
+        f.dot(x, y, "active", 8)
+    f.text(18, y + 26, "−", "active", 18, "middle", bold=True)
+    f.text(148, y + 26, "+", "active", 18, "middle", bold=True)
+    x0, w = 212, 114
+    f.rect(x0, y - w / 2, w, w, "active", "path", 4)
+    for k in (1, 2):
+        f.line(x0 + k * w / 3, y - w / 2, x0 + k * w / 3, y + w / 2, "muted", 1.4)
+        f.line(x0, y - w / 2 + k * w / 3, x0 + w, y - w / 2 + k * w / 3, "muted", 1.4)
+    _tip(f, x0 + 34, y + w / 2, x0 + 84, y + w / 2, "active", 4, 13)
+    _tip(f, x0 + 84, y - w / 2, x0 + 34, y - w / 2, "active", 4, 13)
+    _tip(f, x0 + w, y + 24, x0 + w, y - 26, "active", 4, 13)
+    _tip(f, x0, y - 26, x0, y + 24, "active", 4, 13)
+    s = _see(396, 158, 96, a=0.38, b=0.42, lift=1.0)
+    for face in ((lambda p, q: (p, 0, q)), (lambda p, q: (p, q, 1)), (lambda p, q: (1, p, q))):
+        _loop(f, [s(*face(0, 0)), s(*face(1, 0)), s(*face(1, 1)), s(*face(0, 1))], "active", "active", 3)
+        for k in (1, 2):
+            f.line(*s(*face(k / 3, 0)), *s(*face(k / 3, 1)), "muted", 1.2)
+            f.line(*s(*face(0, k / 3)), *s(*face(1, k / 3)), "muted", 1.2)
+    f.text(83, 196, "two ends", "ink", 14, "middle", bold=True)
+    f.text(x0 + w / 2, 196, "a closed walk", "ink", 14, "middle", bold=True)
+    f.text(464, 196, "a closed skin", "ink", 14, "middle", bold=True)
+    f.text(83, 216, "of a line", "muted", 13, "middle")
+    f.text(x0 + w / 2, 216, "round a sheet", "muted", 13, "middle")
+    f.text(464, 216, "round a body", "muted", 13, "middle")
+    return f
+
+
+@figure("fw-mean")
+def _():
+    f = Fig(460, 290, "Lines of equal height that bend like those of a saddle. In the middle a dot and two circles round it, one inside the other. Arrows cross the larger circle, some outwards and some inwards.")
+    cx, cy, u = 230, 138, 46
+    high = lambda x, y: x * x - y * y + 0.55 * x  # noqa: E731
+    f.rect(20, 10, 420, 256, "muted", None, 1.2)
+    for c in (-6, -4, -2.4, -1.2, -0.4, 0.4, 1.2, 2.4, 4, 6, 9):
+        # (x + 0.275)² − y² = c + 0.0756: walk along y where the left side is large, along x where it is not
+        d = c + 0.275 ** 2
+        for sign in (1, -1):
+            if d > 0:
+                run = [(sign * math.sqrt(d + y * y) - 0.275, y) for y in [2.7 * k / 60 for k in range(-60, 61)]]
+            else:
+                run = [(x, sign * math.sqrt((x + 0.275) ** 2 - d)) for x in [4.5 * k / 90 for k in range(-90, 91)]]
+            run = [(cx + u * x, cy - u * y) for x, y in run if abs(x) < 4.5 and abs(y) < 2.7]
+            if len(run) > 1:
+                f.poly(run, "path", None, 1.5)
+    f.circle(cx, cy, 0.8 * u, "muted", None, 2, dash=True)
+    f.circle(cx, cy, 2 * u, "active", None, 3)
+    for k in range(16):
+        t = 2 * math.pi * (k + 0.5) / 16
+        x, y = 2 * math.cos(t), 2 * math.sin(t)
+        g = ((2 * x + 0.55) * math.cos(t) - 2 * y * math.sin(t)) * 9
+        a, b = (cx + u * x, cy - u * y), (cx + u * x + g * math.cos(t), cy - u * y - g * math.sin(t))
+        if abs(g) > 7:
+            _tip(f, *a, *b, "done" if g > 0 else "warn", 2.8, 8)
+    f.dot(cx, cy, "ink", 6)
+    f.text(cx + 12, cy + 14, "middle", "ink", 13, "start")
+    f.text(230, 280, "slope outwards: as much plus as minus", "ink", 13.5, "middle")
+    assert abs(sum(high(2 * math.cos(2 * math.pi * k / 90), 2 * math.sin(2 * math.pi * k / 90)) for k in range(90))) < 1e-9
+    return f
+
+
+@figure("fw-stair")
+def _():
+    f = Fig(560, 270, "Two copies of the same round region. On the left it is filled with a few large squares, and the outline of the squares is a coarse staircase. On the right with many small ones, and the staircase follows the rim closely.")
+    shape = lambda t: (1 + 0.12 * math.cos(2 * t + 0.6) + 0.05 * math.sin(3 * t))  # noqa: E731
+    for cx, n in ((142, 7), (420, 20)):
+        cy, r = 118, 98
+        blob = [(cx + r * shape(t) * math.cos(t), cy - r * shape(t) * math.sin(t)) for t in [2 * math.pi * k / 120 for k in range(120)]]
+        _loop(f, blob, "path", "path", 2.6)
+        h = 2.4 / n
+        full = set()
+        for i in range(n):
+            for j in range(n):
+                x, y = -1.2 + i * h, -1.2 + j * h
+                if all(math.hypot(a, b) <= shape(math.atan2(b, a)) for a in (x, x + h) for b in (y, y + h)):
+                    full.add((i, j))
+        at = lambda i, j: (cx + r * (-1.2 + i * h), cy - r * (-1.2 + j * h))  # noqa: E731, B023
+        for i, j in full:
+            _loop(f, [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], "muted", None, 0.9)
+        for i, j in full:
+            for di, dj, a, b in ((1, 0, (1, 0), (1, 1)), (-1, 0, (0, 0), (0, 1)), (0, 1, (0, 1), (1, 1)), (0, -1, (0, 0), (1, 0))):
+                if (i + di, j + dj) not in full:
+                    f.line(*at(i + a[0], j + a[1]), *at(i + b[0], j + b[1]), "active", 3)
+    f.text(142, 246, "large squares", "ink", 14, "middle")
+    f.text(420, 246, "small squares", "ink", 14, "middle")
+    return f
+
+
+@figure("fw-statue")
+def _():
+    f = Fig(400, 344, "A figure of a standing person in water, hanging on a rope. Arrows press on it from all sides, at a right angle to its outline. They are short at the top and long at the bottom.")
+    half = [(0, 0), (13, 2), (19, 14), (17, 27), (9, 37), (11, 44), (32, 50), (43, 68), (46, 100), (41, 128), (36, 150), (41, 184), (46, 214), (0, 214)]
+    fine = []
+    for k in range(len(half) - 1):
+        for q in range(6):
+            fine.append((half[k][0] + q / 6 * (half[k + 1][0] - half[k][0]), half[k][1] + q / 6 * (half[k + 1][1] - half[k][1])))
+    fine.append(half[-1])
+    cx, top = 200, 56
+    body = [(cx + x, top + y) for x, y in half] + [(cx - x, top + y) for x, y in reversed(half[1:-1])]
+    f.rect(8, 14, 384, 322, None, "path", 0)
+    f.line(8, 14, 392, 14, "path", 3)
+    f.line(cx, 0, cx, top, "ink", 3)
+    _loop(f, body, "ink", "solid-muted", 2.4)
+    for side in (1, -1):
+        for k in (3, 9, 33, 39, 45, 51, 57, 63, 69):
+            a, b = fine[k - 1], fine[k + 1]
+            d = math.hypot(b[0] - a[0], b[1] - a[1])
+            nx, ny = (b[1] - a[1]) / d, -(b[0] - a[0]) / d
+            x, y = fine[k]
+            long = 13 + 0.17 * (y + 20)
+            px, py = cx + side * x, top + y
+            _tip(f, px + side * nx * (long + 3), py + ny * (long + 3), px + side * nx * 3, py + ny * 3, "active", 2.8, 8)
+    for x in (-30, -10, 10, 30):
+        _tip(f, cx + x, top + 214 + 3 + 40 + 12, cx + x, top + 214 + 3, "active", 2.8, 8)
+    f.text(318, 60, "short pushes", "ink", 13.5, "middle")
+    f.text(318, 76, "near the top", "ink", 13.5, "middle")
+    f.text(318, 288, "long ones below", "ink", 13.5, "middle")
+    return f
+
+
+@figure("fw-panel")
+def _():
+    f = Fig(470, 360, "The outline of a house wall with five corners, the highest one left of the middle, and a square window on the right side. A dot marks the centre of mass, and a dashed line goes from it straight up to the slanted upper edge.")
+    s = _plane(76, 314, 52)
+    P = [(0, 0), (6, 0), (6, 3), (2, 5), (0, 3)]
+    W = [(3.5, 1), (5, 1), (5, 2.5), (3.5, 2.5)]
+    _loop(f, [s(*p) for p in P], "ink", "path", 3)
+    _loop(f, [s(*p) for p in W], "ink", "solid-muted", 2.6)
+    for p in P:
+        f.dot(*s(*p), "ink", 5)
+    g, h = (2.779, 2.072), (2.779, 4.61)
+    f.line(*s(*g), *s(*h), "active", 2.2, dash=True)
+    f.dot(*s(*g), "active", 8)
+    f.dot(*s(*h), "done", 7)
+    _tip(f, s(*h)[0], s(*h)[1] - 6, s(*h)[0], s(*h)[1] - 46, "done", 3.2, 11)
+    f.text(s(*h)[0] + 14, s(*h)[1] - 30, "hook", "done", 14.5, "start", bold=True)
+    f.text(s(*g)[0] - 12, s(*g)[1] + 4, "centre", "active", 14.5, "end", bold=True)
+    for p, dx, dy, how in ((P[0], 0, 20, "middle"), (P[1], 0, 20, "middle"), (P[2], 12, 0, "start"), (P[3], -10, -12, "end"), (P[4], -12, 0, "end")):
+        f.text(s(*p)[0] + dx, s(*p)[1] + dy, "({}, {})".format(*p), "ink", 13.5, how)
+    f.text(*s(4.25, 1.75), "window", "ink", 13.5, "middle")
+    return f
+
+
+@figure("fw-valve")
+def _():
+    f = Fig(540, 290, "Two water tanks. In the left one a flat cap covers the outlet in the floor, and arrows press on it from above and from the sides, but not from below. In the right one the cap has risen a little, and longer arrows press on it from below.")
+    for ox, up in ((16, 0), (290, 52)):
+        f.rect(ox, 44, 234, 166, None, "path", 0)
+        f.line(ox, 44, ox + 234, 44, "path", 3)
+        f.line(ox, 26, ox, 212, "ink", 3)
+        f.line(ox + 234, 26, ox + 234, 212, "ink", 3)
+        m = ox + 117
+        f.line(ox, 212, m - 40, 212, "ink", 5)
+        f.line(m + 40, 212, ox + 234, 212, "ink", 5)
+        for x in (m - 40, m + 40):
+            f.line(x, 212, x, 252, "ink", 3)
+        if up:
+            f.rect(m - 38, 210, 76, 42, None, "path", 0)
+            for x in (m - 24, m, m + 24):
+                _tip(f, x, 216, x, 248, "path", 2.4, 8)
+        y = 210 - 36 - up
+        f.rect(m - 46, y, 92, 36, "ink", "solid-compare", 2.4)
+        for x in (m - 30, m - 10, m + 10, m + 30):
+            _tip(f, x, y - 32, x, y - 3, "active", 2.8, 8)
+            if up:
+                _tip(f, x, y + 36 + 42, x, y + 39, "active", 2.8, 8)
+        for q in (1, -1):
+            _tip(f, m + q * 86, y + 18, m + q * 49, y + 18, "active", 2.8, 8)
+        f.line(m, y, m, 20, "muted", 2, dash=True)
+    f.text(133, 234, "air", "ink", 14, "middle")
+    f.text(133, 274, "closed: held down", "ink", 14.5, "middle", bold=True)
+    f.text(407, 274, "open: it floats", "ink", 14.5, "middle", bold=True)
+    return f
+
+
+@figure("fw-zones")
+def _():
+    f = Fig(520, 330, "Four square zones, A and B above, C and D below. A pipe brings five hundred into A from the left, and another one two hundred into D from the right. A sends one hundred and eighty to B and one hundred and forty to C. B sends sixty to D, and C sends twenty to D. The houses use one hundred and seventy-seven in A, one hundred and eighteen in B, ninety-five in C and two hundred and seventy-eight in D.")
+    spots = {"A": (110, 26, 177), "B": (290, 26, 118), "C": (110, 182, 95), "D": (290, 182, 278)}
+    for name, (x, y, used) in spots.items():
+        f.rect(x, y, 120, 96, "ink", "path", 2.4)
+        f.text(x + 60, y + 32, name, "ink", 20, "middle", bold=True)
+        f.text(x + 60, y + 60, "houses", "ink", 13, "middle")
+        f.text(x + 60, y + 78, str(used), "ink", 15, "middle", bold=True)
+    for (a, b, c, d), n, (tx, ty), tone in (
+            ((22, 74, 106, 74), 500, (62, 58), "active"), ((498, 230, 414, 230), 200, (458, 214), "active"),
+            ((234, 74, 286, 74), 180, (260, 58), "compare"), ((170, 126, 170, 178), 140, (192, 153), "compare"),
+            ((350, 126, 350, 178), 60, (370, 153), "compare"), ((234, 230, 286, 230), 20, (260, 214), "compare")):
+        _tip(f, a, b, c, d, tone, 4, 13)
+        f.text(tx, ty, str(n), tone, 15, "middle", bold=True)
+    f.text(260, 312, "cubic metres per hour", "muted", 13, "middle")
+    return f
+
+
+@figure("fw-wake")
+def _():
+    f = Fig(540, 330, "A plane from behind and above, flying away from the viewer. From each wing tip a spiral line trails towards the viewer. The left one turns with the clock and the right one against it. Two loops are drawn: one round the right wing and one round the right thread.")
+    cx, cy = 270, 78
+    f.poly([(cx - 118, cy + 16), (cx - 8, cy - 12), (cx + 8, cy - 12), (cx + 118, cy + 16), (cx + 112, cy + 24), (cx + 8, cy + 14), (cx - 8, cy + 14), (cx - 112, cy + 24)], "ink", "solid-muted", 2.2, closed=True)
+    f.poly([(cx - 8, cy - 44), (cx, cy - 56), (cx + 8, cy - 44), (cx + 9, cy + 44), (cx, cy + 56), (cx - 9, cy + 44)], "ink", "solid-muted", 2.2, closed=True)
+    f.poly([(cx - 30, cy + 46), (cx, cy + 36), (cx + 30, cy + 46), (cx, cy + 50)], "ink", "solid-muted", 2, closed=True)
+    for q in (1, -1):
+        way = lambda t: (cx + q * (114 + 26 * t), cy + 22 + 196 * t)  # noqa: E731, B023
+        f.line(*way(0), *way(1), "path", 5)
+        spiral = []
+        for k in range(261):
+            t = k / 260
+            r = 6 + 20 * t
+            a = 2 * math.pi * 5.5 * t
+            x, y = way(t)
+            spiral.append((x + q * r * math.cos(a), y - 0.55 * r * math.sin(a)))
+        f.poly(spiral, "compare", None, 2)
+        _tip(f, *spiral[-6], *spiral[-1], "compare", 2.4, 11)
+    ring = [(cx + 74 + 15 * math.cos(t), cy + 11 - 25 * math.sin(t)) for t in [2 * math.pi * k / 40 for k in range(40)]]
+    _loop(f, ring, "active", None, 3)
+    f.text(cx + 74, cy - 28, "L", "active", 16, "middle", bold=True)
+    x, y = cx + 114 + 26 * 0.62, cy + 22 + 196 * 0.62
+    loop = [(x + 40 * math.cos(t), y - 24 * math.sin(t)) for t in [2 * math.pi * k / 48 for k in range(48)]]
+    _loop(f, loop, "active", None, 3)
+    f.text(x + 50, y, "same total", "active", 14, "start", bold=True)
+    _tip(f, cx, cy + 118, cx, cy + 190, "done", 4, 13)
+    f.text(cx, cy + 210, "air goes down", "done", 14, "middle", bold=True)
+    f.text(cx, 322, "two threads, 50 metres apart", "ink", 13.5, "middle")
+    return f
+
+
+@figure("fw-wheel")
+def _():
+    f = Fig(520, 320, "A straight groove along the bottom. An arm goes from a point E in the groove up to a pen S on the edge of a round figure. A small wheel sits on the arm. A short arrow at the pen stands at a right angle to the arm.")
+    s = _plane(40, 270, 22)
+    f.line(*s(-1, 0), *s(21, 0), "muted", 5)
+    f.text(*s(19.5, -1.1), "x axis, the groove", "muted", 13, "end")
+    blob = [(14.6 + 4.6 * (1 + 0.1 * math.cos(3 * t)) * math.cos(t), 6.4 + 4.2 * (1 + 0.08 * math.sin(2 * t)) * math.sin(t)) for t in [2 * math.pi * k / 100 for k in range(100)]]
+    _loop(f, [s(*p) for p in blob], "path", "path", 3)
+    S = blob[36]
+    E = (S[0] - math.sqrt(12 ** 2 - S[1] ** 2), 0)
+    f.line(*s(*E), *s(*S), "ink", 5)
+    f.dot(*s(*E), "ink", 8)
+    f.dot(*s(*S), "active", 8)
+    f.text(s(*E)[0], s(*E)[1] + 22, "E", "ink", 16, "middle", bold=True)
+    f.text(s(*S)[0] + 8, s(*S)[1] + 20, "S", "active", 16, "start", bold=True)
+    d = ((S[0] - E[0]) / 12, S[1] / 12)
+    m = (E[0] + 5 * d[0], E[1] + 5 * d[1])
+    a, b = (m[0] - 0.85 * d[1], m[1] + 0.85 * d[0]), (m[0] + 0.85 * d[1], m[1] - 0.85 * d[0])
+    f.line(*s(*a), *s(*b), "compare", 9)
+    f.text(s(*b)[0] + 10, s(*b)[1] + 10, "wheel", "compare", 14, "start", bold=True)
+    _tip(f, *s(*S), *s(S[0] - 2.7 * d[1], S[1] + 2.7 * d[0]), "active", 3.4, 11)
+    f.text(s(S[0] - 2.9 * d[1], 0)[0] - 8, s(0, S[1] + 2.9 * d[0])[1] - 2, "counts", "active", 13.5, "end")
+    q = (E[0] + 8.2 * d[0], E[1] + 8.2 * d[1])
+    f.text(s(*q)[0] - 12, s(*q)[1] - 10, "20 cm", "ink", 14, "end")
+    k = 20
+    _tip(f, *s(*blob[k]), *s(*blob[k + 4]), "path", 3, 12)
+    f.text(*s(14.6, 6.4), "area?", "ink", 15, "middle")
+    return f
+
+
+@figure("fw-star")
+def _():
+    f = Fig(320, 300, "A star with five points, drawn with one line. The five points carry the number one, and the five-cornered piece in the middle carries the number two.")
+    cx, cy, r = 160, 156, 130
+    P = [(cx + r * math.cos(math.radians(90 + 144 * k)), cy - r * math.sin(math.radians(90 + 144 * k))) for k in range(5)]
+    q = 0.382 * r
+    inner = [(cx + q * math.cos(math.radians(54 + 72 * k)), cy - q * math.sin(math.radians(54 + 72 * k))) for k in range(5)]
+    tips = [(cx + r * math.cos(math.radians(90 + 72 * k)), cy - r * math.sin(math.radians(90 + 72 * k))) for k in range(5)]
+    for k in range(5):
+        _loop(f, [tips[k], inner[k], inner[(k + 1) % 5]], "path", "path", 0.8)
+    _loop(f, inner, "compare", "compare", 0.8)
+    _loop(f, P, "ink", None, 3)
+    for k in range(5):
+        a, b = P[k], P[(k + 1) % 5]
+        _tip(f, *_between(a, b, 0.42, 0.56), "ink", 3, 11)
+        t = math.radians(90 + 72 * k)
+        f.text(cx + 0.62 * r * math.cos(t), cy - 0.62 * r * math.sin(t), "1", "ink", 16, "middle", bold=True)
+    f.text(cx, cy, "2", "ink", 20, "middle", bold=True)
+    return f
+
+
+@figure("fw-best")
+def _():
+    f = Fig(440, 410, "Above a closed walk of irregular shape between two upright dashed lines. Below a circle between the same two lines. A point on the walk and a point on the circle lie exactly above each other, and an arrow of the radius goes from the middle of the circle to its point.")
+    cx, r = 200, 112
+    raw = [(math.cos(t) * (1 + 0.16 * math.cos(2 * t + 0.4)), 0.62 * math.sin(t) * (1 + 0.22 * math.cos(3 * t))) for t in [2 * math.pi * k / 200 for k in range(200)]]
+    lo, hi = min(p[0] for p in raw), max(p[0] for p in raw)
+    walk = [(-1 + 2 * (x - lo) / (hi - lo), y) for x, y in raw]
+    top, low = 92, 288
+    for q in (-1, 1):
+        f.line(cx + q * r, 10, cx + q * r, 402, "muted", 1.4, dash=True)
+    _loop(f, [(cx + r * x, top - r * y) for x, y in walk], "active", "active", 3)
+    f.circle(cx, low, r, "path", "path", 3)
+    k = 166
+    x, y = walk[k]
+    big = -math.sqrt(1 - x * x)
+    f.line(cx + r * x, top - r * y, cx + r * x, low - r * big, "compare", 2, dash=True)
+    f.dot(cx + r * x, top - r * y, "active", 8)
+    f.dot(cx + r * x, low - r * big, "ink", 8)
+    a, b = walk[k], walk[k + 9]
+    _tip(f, cx + r * a[0], top - r * a[1], cx + r * b[0], top - r * b[1], "active", 3.2, 12)
+    _tip(f, cx, low, cx + r * x - 5 * x, low - r * big + 7 * big, "ink", 2.6, 9)
+    f.dot(cx, low, "ink", 4)
+    f.text(cx + r * x + 14, top - r * y + 14, "(x, y)", "active", 14, "start", bold=True)
+    f.text(cx + r * x + 14, low - r * big + 14, "(x, Y)", "ink", 14, "start", bold=True)
+    f.text(cx - r - 10, 200, "x = −r", "muted", 13, "end")
+    f.text(cx + r + 10, 200, "x = r", "muted", 13, "start")
+    f.text(cx - 14, top + 2, "area A", "ink", 14, "middle")
+    f.text(cx - 40, low - 30, "area πr²", "ink", 14, "middle")
+    f.text(cx + r * x / 2 + 9, low - r * big / 2 - 10, "r", "ink", 15, "start", bold=True)
+    return f
+
+
+@figure("fw-reduce")
+def _():
+    f = Fig(560, 230, "Four pictures in a row, with arrows between them. A pyramid with three edges on the axes. Its slanted face alone. The shadow of this face, a flat triangle. The edges of the shadow alone, with arrows against the clock.")
+    f3 = [(5, 0, 0), (0, 4, 0), (0, 0, 3)]
+    for n in (0, 1):
+        s = _see(18 + 144 * n, 146, 15.5, a=0.36, b=0.44, lift=1.55)
+        o = s(0, 0, 0)
+        if n == 0:
+            _loop(f, [o, s(*f3[0]), s(*f3[2])], "ink", "path", 2.4)
+            _loop(f, [s(*f3[0]), s(*f3[1]), s(*f3[2])], "ink", "path", 2.4)
+            f.line(*o, *s(*f3[1]), "muted", 1.4, dash=True)
+        else:
+            _loop(f, [s(*p) for p in f3], "active", "active", 2.8)
+            _loop(f, [o, s(5, 0, 0), s(0, 4, 0)], "muted", None, 1.4, dash=True)
+    s = _plane(326, 146, 17)
+    _loop(f, [s(0, 0), s(5, 0), s(0, 4)], "compare", "compare", 2.6)
+    s = _plane(460, 146, 17)
+    T = [s(0, 0), s(5, 0), s(0, 4)]
+    _loop(f, T, "done", None, 3)
+    for k in range(3):
+        _tip(f, *_between(T[k], T[(k + 1) % 3], 0.35, 0.66), "done", 3, 11)
+        f.dot(*T[k], "ink", 5)
+    for x in (128, 284, 436):
+        _tip(f, x - 13, 112, x + 13, 112, "ink", 2.8, 10)
+    for x, a, b in ((58, "body", "∇ · F"), (204, "face", "F · n"), (368, "shadow", "∇ · H"), (502, "edges", "H · m")):
+        f.text(x, 184, a, "ink", 14.5, "middle", bold=True)
+        f.text(x, 206, b, "muted", 13.5, "middle")
+    return f

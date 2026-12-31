@@ -1618,6 +1618,8 @@
       url: /math/vector-calculus/divergence-curl-and-the-laplacian/
     - title: Surface Integrals and Flux
       url: /math/vector-calculus/surface-integrals-and-flux/
+    - title: "The Integral Theorems of Green, Gauss and Stokes"
+      url: /math/vector-calculus/the-integral-theorems/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

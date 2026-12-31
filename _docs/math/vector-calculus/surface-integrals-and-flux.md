@@ -9,7 +9,7 @@ prereqs:
   - /math/multivariable-calculus/changing-variables/
   - /math/linear-algebra/lines-planes-and-the-cross-product/
 next:
-  - /math/vector-calculus/
+  - /math/vector-calculus/the-integral-theorems/
 ---
 
 ## The problem

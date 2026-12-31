@@ -689,6 +689,10 @@
   auto: false
   home: /math/vector-calculus/divergence-curl-and-the-laplacian/
   definition: "The sum P_x + Q_y (+ R_z), where each part of the arrow is differentiated in its own direction. It is the share by which a small patch grows per second, and also what flows out of a small box minus what flows in, per area."
+- term: "divergence theorem"
+  also: ["Gauss's theorem"]
+  home: /math/vector-calculus/the-integral-theorems/
+  definition: "The flux of a field out of a closed skin is the integral of the divergence over the inside. In words: what comes out must have been made inside. The field must be smooth everywhere inside."
 - term: "domain"
   also: ["domains"]
   home: /math/functions/what-a-function-is/
@@ -986,6 +990,9 @@
   also: ["infimum"]
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
   definition: "The largest of the lower bounds of a set, also called the infimum. It need not belong to the set."
+- term: "Green's theorem"
+  home: /math/vector-calculus/the-integral-theorems/
+  definition: "For a flat region: the sum of a field along the rim, against the clock, is the integral of Q_x − P_y over the inside. With P dy − Q dx on the rim and P_x + Q_y inside it counts what flows out."
 - term: "growth factor"
   also: ["growth factors"]
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
@@ -2314,6 +2321,9 @@
   also: ["Stirling’s formula"]
   home: /math/series-and-approximation/stirling-and-asymptotic-formulas/
   definition: "The approximation n! ~ √(2πn) · (n/e)ⁿ. Its relative miss is about 1/(12n). If you only need the logarithm, n ln n − n is often enough."
+- term: "Stokes' theorem"
+  home: /math/vector-calculus/the-integral-theorems/
+  definition: "The sum of a field along the closed rim of a surface is the flux of its curl through the surface. So every surface with the same rim gives the same flux of a curl."
 - term: "strain"
   auto: false
   home: /math/vector-calculus/divergence-curl-and-the-laplacian/

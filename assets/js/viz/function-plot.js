@@ -4792,6 +4792,82 @@ function netting(p) {
 }
 /* end of netting */
 
+/* A field on a rectangle that is cut into patches: what each small walk brings, their sum, and the walk along the rim. */
+function quilt(p) {
+  const which = Math.round(num(p.field, 1, 1, 3));
+  const n = Math.round(num(p.patches, 3, 1, 8));
+  const cx = num(p.centre, 1.55, -0.85, 4.75);
+  const cy = 1.37;
+  const field = (x, y) => (which === 1 ? [-y / 2, x / 2] : [0.9 * Math.sin(1.6 * y), 0.9 * Math.sin(1.35 * x)]);
+  const gain = (x, y) => (which === 1 ? 1 : which === 2 ? 1.215 * Math.cos(1.35 * x) - 1.44 * Math.cos(1.6 * y) : 0);
+  const along = (a, b) => {
+    if (which === 3) {
+      // for the whirl the sum along a straight piece is the angle under which one sees it from the centre
+      const [ux, uy, vx, vy] = [a[0] - cx, a[1] - cy, b[0] - cx, b[1] - cy];
+      return Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+    }
+    let sum = 0;
+    for (let k = 0; k < 24; k += 1) {
+      const t = (k + 0.5) / 24;
+      const [f, g] = field(a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]));
+      sum += (f * (b[0] - a[0]) + g * (b[1] - a[1])) / 24;
+    }
+    return sum;
+  };
+  const round = (x, y, w, h) => along([x, y], [x + w, y]) + along([x + w, y], [x + w, y + h]) + along([x + w, y + h], [x, y + h]) + along([x, y + h], [x, y]);
+  const X = (x) => 86 + 102 * x;
+  const Y = (y) => 344 - 102 * y;
+  const prims = [];
+  const line = (id, points, tone, width, dashed) => prims.push({ k: "path", id, points, state: tone, width, dashed: Boolean(dashed) });
+  const text = (id, x, y, said, size, tone) => prims.push({ k: "text", id, x, y, text: said, state: tone || "muted", size: size || 13, anchor: "middle" });
+  const arrow = (id, x, y, dx, dy, tone, width) => {
+    const a = Math.atan2(dy, dx);
+    const head = Math.min(9, 0.55 * Math.hypot(dx, dy));
+    line(id, [[x, y], [x + dx, y + dy]], tone, width);
+    line(`${id}h`, [-1, 0, 1].map((s) => (s ? [x + dx - head * Math.cos(a + s * 0.45), y + dy - head * Math.sin(a + s * 0.45)] : [x + dx, y + dy])), tone, width);
+  };
+  const clean = (v, digits) => show(Math.abs(v) < 0.5 * 10 ** -digits ? 0 : v, digits);
+  const w = 4 / n;
+  const h = 3 / n;
+  let sum = 0;
+  let guess = 0;
+  for (let i = 0; i < n; i += 1) {
+    for (let j = 0; j < n; j += 1) {
+      const value = round(i * w, j * h, w, h);
+      sum += value;
+      guess += gain((i + 0.5) * w, (j + 0.5) * h) * w * h;
+      const tone = Math.abs(value) < 0.005 ? "muted" : value > 0 ? "done" : "warn";
+      const m = 5;
+      line(`c${i}_${j}`, [[X(i * w) + m, Y(j * h) - m], [X((i + 1) * w) - m, Y(j * h) - m], [X((i + 1) * w) - m, Y((j + 1) * h) + m], [X(i * w) + m, Y((j + 1) * h) + m], [X(i * w) + m, Y(j * h) - m]], tone, tone === "muted" ? 1.2 : 2.2);
+      text(`t${i}_${j}`, X((i + 0.5) * w), Y((j + 0.5) * h), clean(value, 2), n > 6 ? 11 : 14, tone);
+    }
+  }
+  line("rim", [[X(0), Y(0)], [X(4), Y(0)], [X(4), Y(3)], [X(0), Y(3)], [X(0), Y(0)]], "active", 4);
+  arrow("a1", X(1.7), Y(0), 60, 0, "active", 4);
+  arrow("a2", X(4), Y(1.2), 0, -60, "active", 4);
+  arrow("a3", X(2.3), Y(3), -60, 0, "active", 4);
+  arrow("a4", X(0), Y(1.8), 0, 60, "active", 4);
+  if (which === 3) prims.push({ k: "dot", id: "centre", x: X(cx), y: Y(cy), r: 7, state: "compare" });
+  text("say", 290, 384, which === 3 ? "the dot is the centre of the whirl" : "in each patch: what the small walk round it brings", 13);
+  const rim = round(0, 0, 4, 3);
+  const within = cx > 0 && cx < 4;
+  const said = [
+    "The field that counts area. Each patch brings its area, and the rim brings all of it: 4 times 3.",
+    "Some patches bring a gain and others a loss. What is left of them all is the walk along the rim.",
+    within ? "Only the patch with the centre brings anything. At the centre itself the bracket does not exist." : "The centre is outside. Now every patch brings 0, and so does the rim.",
+  ][which - 1];
+  return {
+    prims,
+    caption: said,
+    panels: [
+      { label: "sum of all patches", value: clean(sum, 2) },
+      { label: "walk along the rim", value: clean(rim, 2) },
+      { label: "bracket × area, added up", value: clean(guess, 2) },
+    ],
+  };
+}
+/* end of quilt */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -7641,6 +7717,16 @@ const FAMILIES = {
       slider("tilt", "tilt in degrees", -60, 60, 5, 0),
     ],
     build: netting,
+  },
+  quilt: {
+    own: true,
+    title: "Many small walks",
+    fields: [
+      slider("field", "field: 1 area, 2 gains and losses, 3 whirl", 1, 3, 1, 1),
+      slider("patches", "patches in each direction", 1, 8, 1, 3),
+      slider("centre", "where the whirl has its centre (field 3)", -0.85, 4.75, 0.4, 1.55),
+    ],
+    build: quilt,
   },
   columns: {
     title: "An area between two staircases",
