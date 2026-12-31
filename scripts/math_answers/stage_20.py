@@ -363,3 +363,117 @@ def _(a):
     energy = lambda watts, hours: 1.58 * hours * watts / 1000  # noqa: E731
     runs = 979e6 / 300e3
     a("paper", _all([(energy(1415.78, 12), "27"), (0.954 * energy(1415.78, 12), "26"), (energy(1515.43, 274120), "656347"), (0.954 * energy(1515.43, 274120), "626155"), (626155 / 126000, "4.97"), (runs * 10, "32633"), (32623 * 4.5, "146804"), (8 * 274120 / 32633, "67"), (64 * 79.2 / (16 * 96), "3.3"), (626155 / 33544, "18.7"), (33544 / 126000, "0.27"), (626155 / 7096, "88"), (117480 * 0.2855296, "33544"), (117780 * 0.2855296, "33630")]) and close(runs * 84, 274120) and close(979e6 * 12 / 100e3, 117480) and close(32633 * 4.5, 146848.5))
+
+
+# ----- 20.5 a derivation together -----
+_GAS = 8.31e7
+
+
+def _shift(t, radius, k, temperature, number=6.02e23):
+    """Einstein's mean square along one axis after t seconds, in square centimetres."""
+    return _GAS * temperature / number * t / (3 * math.pi * k * radius)
+
+
+def _throws(start, times, right=0.5):
+    """The heap of balls after so many throws of a coin, on average."""
+    heap = dict(start)
+    for _ in range(times):
+        new = {}
+        for place, many in heap.items():
+            new[place + 1] = new.get(place + 1, 0) + right * many
+            new[place - 1] = new.get(place - 1, 0) + (1 - right) * many
+        heap = new
+    return heap
+
+
+_RINGS = [(34, 0.063), (78, 0.167), (106, 0.214), (103, 0.210), (75, 0.150), (49, 0.100), (30, 0.054), (17, 0.028), (9, 0.014)]
+_FIRST = [(30, 8.9, 50.2, 66), (60, 13.4, 113.5, 59), (90, 14.2, 128, 78), (120, 15.2, 144, 89)]
+_SECOND = [(30, 8.4, 45, 68), (60, 11.6, 86.5, 70.5), (90, 14.8, 140, 71), (120, 17.5, 195, 62)]
+_SEVEN_SERIES = [(80, 100), (69.5, 900), (55, 400), (72.5, 1000), (78, 100), (64, 100), (68.8, 1500)]
+
+
+@page("/math/reading-papers/a-derivation-together/")
+def _(a):
+    # The map: what falls when a support is taken away.
+    needs = {"5": [("3",), ("4",)], "3": [("pressure",), ("friction",)], "4": [("independent",)], "pressure": [("2", "elsewhere")]}
+
+    def stands(what, gone):
+        return what not in gone and all(any(stands(s, gone) for s in options) for options in needs.get(what, []))
+
+    a(1, stands("5", {"2"}) and not stands("5", {"friction"}) and stands("4", {"friction"}) and not stands("5", {"independent"}) and stands("3", {"independent"}), says="(a) § 5 on § 3 and § 4; § 3 on the pressure and the friction; § 4 on independent steps. (b) Only its result is needed. (c) Not proved, but thermodynamics is then not exactly valid. (d) Something on the map is wrong.")
+    energy, thick = (1, 2, -2), (1, -1, -1)  # grams, centimetres, seconds
+    area = tuple(e - k - p + t for e, k, p, t in zip(energy, thick, (0, 1, 0), (0, 0, 1)))
+    a(2, area == (0, 2, 0) and close(math.sqrt(_shift(1, 2e-4, 0.01, 293) / _shift(1, 1e-4, 0.01, 293)), 1 / math.sqrt(2)), says="(a) k is the viscosity, P the radius, N the Avogadro number. (b) The table; k in g/(cm s). (c) cm. (d) N; for it R, T, k, P, t and $$\\lambda_x$$ must be known.")
+    push = _GAS * 293 / 6.02e23
+    fits = 98.1 / push
+    a(3, _all([(push * 1e14, "4.04"), (1e9 * push / 981 * 1e8, "4.1"), (0.001 * _GAS * 293 / 1e7, "2.43"), (0.001 * _GAS * 293 / 1.013e6, "24"), (fits / 1e15, "2.4"), (math.pi / 6 * 1e13 * 1e-12, "5.2")]) and close(fits * math.pi / 6 * 1e-12, 1270, rel=0.005) and close(0.001 * _GAS * 293 / 981 / 100, 248, rel=0.01), says="(a) $$4.0 \\cdot 10^{-5}$$, or $$4 \\cdot 10^{-8}$$ cm of water. (b) 24 atmospheres. (c) $$2.4 \\cdot 10^{15}$$, and they would not fit in. (d) No. It is a stone, and what stands on it can be tested.")
+    n, h = 7, 1e-6
+
+    def free(v):
+        return -push * (5.0 + n * math.log(v))
+
+    work = sum(push * n / (0.5 + (i + 0.5) / 20000) / 20000 for i in range(10000))
+    a(4, 2**7 == 128 and close(-(free(1 + h) - free(1 - h)) / (2 * h), push * n, rel=1e-6) and close(free(0.5) - free(1), work, rel=1e-6) and rounds_to(math.log10(math.e), "0.434"), says="(a) Halved. (b) Divided by 2ⁿ. (c) p = RTν/N; J drops out. (d) No forces, the same everywhere, independent, small in total; with large balls p is larger. (e) $$dz'_1$$. (f) From the factor 1 in the gas law.")
+
+    # Equilibrium under a constant weight: the variation vanishes for every shift that is zero at the ends.
+    weight, rt = 1.7, 0.6
+    crowd = lambda x: math.exp(-weight * x / rt)  # noqa: E731
+
+    def varied(shift, slope, steps=4000):
+        total = 0.0
+        for i in range(steps):
+            x = (i + 0.5) / steps
+            total += (weight * crowd(x) * shift(x) - rt * crowd(x) * slope(x)) / steps
+        return total
+
+    a(5, abs(varied(lambda x: x * (1 - x), lambda x: 1 - 2 * x)) < 1e-6 and abs(varied(lambda x: math.sin(3 * math.pi * x), lambda x: 3 * math.pi * math.cos(3 * math.pi * x))) < 1e-5 and abs(varied(lambda x: x, lambda x: 1)) > 0.01, says="(a) Kν dx and −∂p/∂x · dx; equal and opposite. (b) ν dx balls; the work comes out of the energy. (c) 1 + ∂δx/∂x. (d) Integration by parts; δx must be 0 at the ends. (e) Because it holds for every δx.")
+    drag = 2.3
+    spread = rt / drag
+    a(6, all(close(crowd(x) * weight / drag, spread * weight / rt * crowd(x)) for x in (0, 0.3, 1, 4)) and close((3.0 * 5.0**2) / (3.0 * 5.0 / rt), 5.0 * rt), says="(a) νK/(6πkP). (b) From many to few. (c) D = RT/(6πkPN). (d) $$\\nu_0\\,e^{-GNx/(RT)}$$; both are νG/(6πkP). (e) 0 = 0; that the disorder does not notice the force. (f) D = cKRT/N, which depends on an imagined force.")
+    sweet = 0.384 / 86400
+    fat = push / (6 * math.pi * 0.01 * 0.5e-4)
+    product = _GAS * 282.5 / (6 * math.pi * 0.0135 * sweet)
+    a(7, _all([(sweet * 1e6, "4.44"), (product / 1e16, "2.08"), (product / 6.02e23 * 1e8, "3.4"), (fat * 1e9, "4.3"), (1 / (2 * sweet) / 3600, "31"), (1e-8 / (2 * sweet), "0.001"), (1 / (2 * fat) / 86400 / 365.25, "3.7"), (1e-8 / (2 * fat), "1.2")]) and close(sweet / fat, 1036, rel=0.01), says="(a) $$4.44 \\cdot 10^{-6}$$ cm²/s; NP = $$2.08 \\cdot 10^{16}$$. (b) $$3.4 \\cdot 10^{-8}$$ cm. (c) $$4.3 \\cdot 10^{-9}$$ cm²/s. (d) Sugar 31 hours and 0.001 s, fat 3.7 years and 1.2 s. (e) Mark it as open.")
+
+    a(8, [sorted(_throws({0: 8}, k).items()) for k in (1, 2, 3)] == [[(-1, 4), (1, 4)], [(-2, 2), (0, 4), (2, 2)], [(-3, 1), (-1, 3), (1, 3), (3, 1)]] and _throws({0: 8}, 1, 0.75) == {1: 6, -1: 2} and 0.25 * 8 == 2, says="(a) 4, 4; then 2, 4, 2; then 1, 3, 3, 1; τ = 1, φ = ½ at ±1. (b) The t. (c) 2 at −1 and 6 at 1; it must be x − Δ; φ is even. (d) In taking the same share for all; 4 at −2 and 4 at 2. (e) Longer than the memory, shorter than any change of the crowd.")
+    back = math.comb(100, 50) / 2**100
+    a(9, _all([(back, "0.07959"), (1 / math.sqrt(50 * math.pi), "0.07979")]) and close(1 - back * math.sqrt(50 * math.pi), 1 / 400, rel=0.01) and (1 / 24) * 3 / (1 / 2) == 1 / 4 and close(1 / (4 * 25), 0.01), says="(a) 1, 0, and half the mean square. (b) Half the mean square of a step over τ; δ²/(2τ). (c) Through ∂ν/∂t = −∂q/∂x. (d) 1/(4n); after 25 throws.")
+    heap = _throws({0: 8}, 3)
+    D, t = 0.7, 1.9
+    wave = lambda x: math.exp(-x * x / (4 * D * t)) / math.sqrt(4 * math.pi * D * t)  # noqa: E731
+    grid = [-20 + 0.01 * i for i in range(4001)]
+    a(10, sum(x * x * m for x, m in heap.items()) / 8 == 3 and close(0.01 * sum(map(wave, grid)), 1) and close(0.01 * sum(x * x * wave(x) for x in grid), 2 * D * t), says="(a) 2σ² = 4Dt. (b) The mean square grows by 2D per second. (c) t/τ times 2Dτ. (d) The bell, by the central limit theorem. (e) $$3\\lambda_x^2$$; in the microscope $$\\lambda_x\\sqrt2$$. (f) The third; it does not give the shape.")
+
+    root = lambda s, k: math.sqrt(_shift(s, 0.5e-4, k, 290, 6e23))  # noqa: E731
+    a(11, _all([(root(1, 0.0135) * 1e5, "7.9"), (root(1, 0.0135) / math.sqrt(2) * 1e4, "0.56"), (0.8 * math.sqrt(60), "6.2"), (root(60, 0.0135) * 1e4, "6.2"), (_shift(1, 0.5e-4, 0.0135, 290, 6e23) * 1e9, "6.31"), (3 * math.pi * 0.0135 * 0.5e-4 * 1e6, "6.36"), (_GAS * 290 / 6e23 * 1e14, "4.02")]), says="(a) 0.79 µm. (b) 0.56 µm; the factor √2. (c) 0.8 · √60 = 6.2. (d) Four times the time, or a quarter of the radius or of the viscosity.")
+    line = 5 + 4.5 * (0.0152 - 0.0135) / (0.0152 - 0.0132)
+    a(12, rounds_to(line, "9") and _all([(root(1, 0.0108) * 1e4, "0.89"), (math.sqrt(290 / 282.5), "1.013"), (math.sqrt(0.0132 / 0.0108), "1.106"), (math.sqrt(290 / 282.5 * 0.0132 / 0.0108), "1.12"), (0.0108 / 0.0135, "0.8"), (root(60, 0.0108) * 1e4, "6.9")]), says="(a) About 9°. (b) Probably from the dissertation. (c) 0.89 µm. (d) Not for the paper; N would be 20 per cent too small. (e) 1.3 per cent and 12 per cent.")
+    mass = math.pi / 6 * 1e-12
+    true = math.sqrt(_GAS * 290 / 6e23 / mass)
+    memory = mass / (6 * math.pi * 0.0135 * 0.5e-4)
+    a(13, _all([(0.8 / math.sqrt(60), "0.10"), (0.8 * math.sqrt(25), "4"), (0.8 * math.sqrt(2500), "40"), (true, "0.28"), (memory * 1e8, "4"), (true * memory * 1e8, "1.1")]) and close(1e-5 / memory, 240, rel=0.02) and close(true * 1e4 / 4, 700, rel=0.02) and close(true * memory * math.sqrt(1 / memory), root(1, 0.0135) / math.sqrt(2)), says="(a) 0.10, 0.8 and 4 µm/s. (b) 40 µm/s, and no end. (c) 0.28 cm/s, 700 times as fast. (d) $$4 \\cdot 10^{-8}$$ s, so there is room for τ. (e) The mean square over the time.")
+
+    law = [math.exp(-(j**2) / 16) - math.exp(-((j + 1) ** 2) / 16) for j in range(9)]
+    a(14, _all([(law[0], "0.061"), (law[3], "0.202"), (law[8], "0.012"), (1 - sum(law), "0.006"), (math.sqrt(math.pi) / 2, "0.8862")]) and [round(500 * q) for q in law] == [30, 80, 105, 101, 79, 52, 29, 14, 6] and close(sum(p for _, p in _RINGS), 1) and all(abs(m - 500 * q) < math.sqrt(500 * q) for (m, _), q in zip(_RINGS[:8], law)) and rounds_to(500 * (1 - sum(law)), "3"), says="(a) e² = 2λ². (b) 0.061, 0.202, 0.012, and 0.006 outside. (c) It is exactly 1, although some must be outside. (d) Yes, within the root of each count. (e) The theory gives .886; the two numbers seem to be exchanged.")
+    counted = 30 / (7.84**2 / 2 * 1e-8) * _GAS * 293 / (3 * math.pi * 0.01 * 0.367e-4)
+    a(15, _all([(7.84**2 / 2, "30.7"), (counted / 1e23, "6.9"), (18 / counted * 1e23, "2.6"), ((18 / counted) ** (1 / 3) * 1e8, "3"), (math.sqrt(34), "6"), (counted / 6.02e23, "1.14"), ((342 / 18) ** (1 / 3), "2.7")]), says="(a) $$6.9 \\cdot 10^{23}$$. (b) $$6.9 \\cdot 10^{24}$$; $$2.6 \\cdot 10^{-23}$$ g; $$3 \\cdot 10^{-8}$$ cm. (c) About 6 per cent.")
+    child = [[2 * d * d / math.pi for _, d, _, _ in s] for s in (_FIRST, _SECOND)]
+    const = [[N * x / t for t, _, x, N in s] for s in (_FIRST, _SECOND)]
+    a(16, [[round(v, 1) for v in s] for s in child] == [[50.4, 114.3, 128.4, 147.1], [44.9, 85.7, 139.4, 195.0]] and sum(abs(c / row[2] - 1) < 0.01 for s, rows in zip(child, (_FIRST, _SECOND)) for c, row in zip(s, rows)) == 7 and [[round(v) for v in s] for s in const] == [[110, 112, 111, 107], [102, 102, 110, 101]] and _all([(111 * 11 / 12, "102"), (111 * 90 / 140, "71"), (101.5 * 90 / 140, "65"), ((68 + 70.5 + 65 + 62) / 4, "66.4"), (sum(r[3] for r in _FIRST) / 4, "73"), (sum(r[3] for r in _SECOND) / 4, "67.9")]), says="(a) Within 1 per cent, except the last of the first series. (b) 2. (c) One column was calculated from the other. (d) 71 fits the first series; it should be 65. (e) Hardly: 66.4 instead of 68. (f) Yes in the second series, roughly in the first.")
+    phi = lambda z: math.erf(z / math.sqrt(2))  # noqa: E731
+    bands = [221 * (phi((i + 1) * 1.7 / 6.2) - phi(i * 1.7 / 6.2)) for i in range(10)]
+    one = 1 - phi(12 / math.sqrt(23))
+    a(17, rounds_to(221 / math.sqrt(2), "156") and _all(list(zip(bands, ("47.8", "44.3", "38.2", "30.5", "22.6")))) and sum((38, 44, 33, 33, 35, 11, 14, 6, 5, 2)) == 221 and sum((48, 43, 40, 30, 23, 16, 11, 6, 4, 2)) == 223 and close(1 / one, 80, rel=0.03) and close(1 / (1 - (1 - one) ** 10), 8, rel=0.1), says="(a) 156, since the integral is 1/√2; the 2 in the exponent is missing. (b) No, its sum is 223. (c) 40 should be 38. (d) No: the worst of ten bands may lie 2.5 times the usual scatter away.")
+    middle = sum(v * m for v, m in _SEVEN_SERIES) / 4100
+    noise = [v / math.sqrt(m) for v, m in _SEVEN_SERIES]
+    far = [abs(v - middle) / s for (v, _), s in zip(_SEVEN_SERIES, noise)]
+    a(18, sum(m for _, m in _SEVEN_SERIES) == 4100 and _all([(middle, "68.9"), (750000 / 48, "15625"), (5.5 / 0.212, "26"), ((68.8 - 60.2) / noise[6], "4.8"), ((middle - 60.2) / (middle / math.sqrt(4100)), "8"), (70.5 / 1.14**3, "48"), (0.367 * 1.14, "0.42")]) and [i for i, z in enumerate(far) if z > 2] == [2] and rounds_to(far[2], "5"), says="(a) Mass 15,000-fold, radius 26-fold, viscosity 125-fold; P² would change N 26-fold. (b) Series III; its temperature was hardly known. (c) Almost 5 times, and 8 times. (d) The form of the law, not the exact N; the radius or the viscosity, but not the radius alone.")
+
+    factor = _GAS * 293 / (3 * math.pi * 0.01 * 0.6e-4)
+    seen = {1: 0.86, 2: 1.53, 4: 3.05, 8: 5.78}
+    slope = (5.78 - 0.86) / 7
+    a(19, _all([(factor / 1e15, "4.31"), (slope, "0.703"), (factor / (slope * 1e-8) / 1e23, "6.1"), (math.sqrt((0.86 - slope) / 2), "0.28"), (slope / 2, "0.35"), (0.157 + 0.703 * 2, "1.56"), (0.157 + 0.703 * 4, "2.97")]) and _all([(factor * t / (m * 1e-8) / 1e23, s) for (t, m), s in zip(seen.items(), ("5.0", "5.6", "5.6", "6.0"))]), says="(a) 5.0, 5.6, 5.6 and $$6.0 \\cdot 10^{23}$$, growing with t. (b) It adds 2ε². (c) D = 0.35 µm²/s, N = $$6.1 \\cdot 10^{23}$$, ε = 0.28 µm. (d) Yes, N becomes too small; but the error does not grow with t.")
+    a(20, close(1 / 0.05**2, 400) and _all([(0.157 / (0.02 * 0.703), "11"), (0.02 * 0.703 / 0.025**2, "22"), (0.02 * 0.703 / 0.05**2, "5.6"), (400 / 20 * 15 / 60, "5"), (math.sqrt((100 / 12) ** 2 + 2.4**2 + 25), "10"), (math.sqrt((100 / 12) ** 2 + 2.4**2 + 2.5), "8.8"), (0.157 / 10.545, "0.015"), ((0.025 * 15) ** 2 / 10.545, "0.013")]), says="(a) From the fourth power of the bell; 400. (b) 11 s. (c) (vt)²; at most 22 s. (d) No t fits; subtract the common shift. (e) 5 minutes. (f) The radius; from 10 to 8.8 per cent.")
+    dice = random.Random(5)
+    ends = [sum(dice.choice((-1, 0, 1)) for _ in range(60)) for _ in range(4000)]
+    a(21, close(sum(x * x for x in ends) / 4000, 40, rel=0.07), says="(a) and (b) The sheet above. (c) Compare the joint between § 3 and § 4, the memory, and your own marks.")

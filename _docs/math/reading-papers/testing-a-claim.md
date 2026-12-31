@@ -9,7 +9,7 @@ prereqs:
   - /math/algebra-refresher/units-estimates-and-checks/
   - /math/probability-and-statistics/conditional-probability-and-bayes-rule/
 next:
-  - /math/reading-papers/
+  - /math/reading-papers/a-derivation-together/
 ---
 
 ## The problem

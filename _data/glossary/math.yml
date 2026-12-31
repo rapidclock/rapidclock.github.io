@@ -153,6 +153,9 @@
 - term: "average rate of change"
   home: /math/functions/reading-a-graph/
   definition: "How much the output changed, divided by how much the input changed. It is the slope of the straight line between two points of the graph."
+- term: "Avogadro number"
+  home: /math/reading-papers/a-derivation-together/
+  definition: "The number of molecules in one mole of a substance, 6.022 times ten to the power 23. It turns the units of chemistry into numbers of atoms."
 - term: "back-propagation"
   also: ["reverse mode"]
   home: /math/differential-calculus/paper-lab/
@@ -274,6 +277,10 @@
 - term: "Breguet's formula"
   home: /math/integral-calculus/antiderivatives/
   definition: "The range of an aircraft whose fuel consumption is proportional to its mass: a constant times the logarithm of the mass at the start divided by the mass at the end."
+- term: "Brownian movement"
+  also: ["Brownian motion"]
+  home: /math/reading-papers/a-derivation-together/
+  definition: "The trembling of small particles in a liquid or a gas, caused by the pushes of the molecules. The mean square of the displacement grows like the time, so the displacement grows like its root."
 - term: "budget"
   auto: false
   home: /math/differential-equations/from-words-to-an-equation/
@@ -2040,6 +2047,9 @@
 - term: "orthonormal"
   home: /math/linear-algebra/change-of-basis/
   definition: "Said of a list of vectors that all have length 1 and stand at right angles to each other. Coordinates in such a net are dot products."
+- term: "osmotic pressure"
+  home: /math/reading-papers/a-derivation-together/
+  definition: "The pressure of dissolved molecules on a wall that lets the liquid through but not them. For thin solutions it obeys the law of a gas. Floating particles have it too, but far too small to be measured."
 - term: "outcome"
   auto: false
   home: /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
@@ -3062,6 +3072,9 @@
   also: ["vertices"]
   home: /math/algebra-refresher/quadratics/
   definition: "The lowest or the highest point of a parabola."
+- term: "viscosity"
+  home: /math/reading-papers/a-derivation-together/
+  definition: "How thick a liquid is, how strongly it resists when its layers slide over each other. Water has about 0.01 gram per centimetre and second at 20 degrees, and honey thousands of times as much."
 - term: "Wallis' product"
   also: ["Wallis product"]
   home: /math/integral-calculus/trigonometric-integrals-and-substitutions/

@@ -7605,6 +7605,75 @@ function grain(p) {
 }
 /* end of grain */
 
+/* One way of a trembling ball in two minutes, looked at every 30 seconds or more and more often. */
+const wanderWay = [];
+function wander(p) {
+  const halvings = Math.round(num(p.halvings, 0, 0, 10));
+  const radius = num(p.radius, 0.5, 0.2, 1);
+  const all = 4096;
+  if (wanderWay.length === 0) {
+    let seed = 7;
+    const dice = () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    let [x, y] = [0, 0];
+    wanderWay.push([0, 0]);
+    for (let i = 0; i < all; i += 1) {
+      const r = Math.sqrt((-2 * Math.log(1 - dice())) / all);
+      const a = 2 * Math.PI * dice();
+      x += r * Math.cos(a);
+      y += r * Math.sin(a);
+      wanderWay.push([x, y]);
+    }
+  }
+  const time = 120;
+  const spread = 0.2146 / radius;
+  const size = Math.sqrt(2 * spread * time);
+  const jump = all >> (2 + halvings);
+  const every = (time * jump) / all;
+  const seen = wanderWay.filter((_, i) => i % jump === 0).map(([x, y]) => [x * size, y * size]);
+  let [way, square] = [0, 0];
+  for (let i = 1; i < seen.length; i += 1) {
+    const step = Math.hypot(seen[i][0] - seen[i - 1][0], seen[i][1] - seen[i - 1][1]);
+    way += step;
+    square += (step * step) / (seen.length - 1);
+  }
+  const xs = wanderWay.map((q) => q[0] * size);
+  const ys = wanderWay.map((q) => q[1] * size);
+  const middle = (v) => (v.reduce((a, b) => Math.max(a, b)) + v.reduce((a, b) => Math.min(a, b))) / 2;
+  const [mx, my, scale] = [middle(xs), middle(ys), 10];
+  const at = ([x, y]) => [290 + (x - mx) * scale, 190 + (y - my) * scale];
+  const points = seen.map(at);
+  const prims = [{ k: "path", id: "way", points, state: "path", width: seen.length > 600 ? 0.9 : 1.6 }];
+  if (seen.length < 130) points.forEach(([x, y], i) => prims.push({ k: "dot", id: `p${i}`, x, y, r: 2.6, state: "path" }));
+  const [first, last] = [points[0], points[points.length - 1]];
+  prims.push({ k: "dot", id: "start", x: first[0], y: first[1], r: 5, state: "active" });
+  prims.push({ k: "dot", id: "ball", x: last[0], y: last[1], r: Math.max(2.5, radius * scale), state: "done" });
+  prims.push({ k: "text", id: "tstart", x: first[0], y: first[1] + 17, text: "start", size: 13, anchor: "middle", state: "ink" });
+  prims.push({ k: "text", id: "tend", x: last[0], y: last[1] - 15, text: "end", size: 13, anchor: "middle", state: "ink" });
+  prims.push({ k: "path", id: "bar", points: [[24, 388], [24 + 10 * scale, 388]], state: "ink", width: 2.6 });
+  prims.push({ k: "text", id: "tbar", x: 24 + 10 * scale + 8, y: 388, text: "0.01 mm", size: 13, anchor: "start", state: "ink" });
+  const looks = seen.length - 1;
+  const often = every >= 1 ? `every ${show(every, every >= 10 ? 0 : 1)} seconds` : every > 0.75 ? "once a second" : `${show(1 / every, 0)} times a second`;
+  let caption = `Somebody looks ${often} and sees ${looks} straight pieces. `;
+  if (halvings === 0) caption += "Did the ball really go this way?";
+  else if (halvings < 6) caption += "Each piece from before has become two, and they point wherever they like.";
+  else caption += "Look twice as often, and the way becomes about 1.4 times as long. That does not end.";
+  return {
+    prims,
+    caption,
+    panels: [
+      { label: "seen way", value: `${show(way, 0)} µm` },
+      { label: "seen speed", value: `${show(way / time, 2)} µm per second` },
+      { label: "mean square / (4 · time between looks)", value: `${show(square / (4 * every), 2)} µm² per second` },
+    ],
+  };
+}
+/* end of wander */
+
 /* A ring of short steps, what a map makes of them, and the change divided by the step for every direction. */
 const COMPASS = {
   square: { label: "z²", f: (x, y) => [x * x - y * y, 2 * x * y] },
@@ -9941,6 +10010,12 @@ const FAMILIES = {
     title: "One side of a crossed wheel",
     fields: [slider("k", "crossings k", 0, 4, 1, 3), slider("r", "hub radius r in mm", 15, 60, 1, 29), slider("w", "flange to the side w in mm", 0, 60, 1, 35)],
     build: spokes,
+  },
+  wander: {
+    own: true,
+    title: "How often do you look?",
+    fields: [slider("halvings", "halve the time between two looks", 0, 10, 1, 0), slider("radius", "radius of the ball in µm", 0.2, 1, 0.1, 0.5)],
+    build: wander,
   },
   columns: {
     title: "An area between two staircases",

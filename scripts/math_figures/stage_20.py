@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import random
 
 from . import Axes, Fig, figure
 
@@ -935,4 +936,195 @@ def _():
         y = 12 + 60 * i
         f.text(10, y, word, "ink", 13.5, "start", bold=True)
         f.rect(10, y + 12, 272 * value / 67.2, 24, colour, colour, 1.8, False, 2)
+    return f
+
+
+# -- 20.5 a derivation together --------------------------------------------------
+
+
+def _shifts(seed, many, size):
+    """Random plane shifts whose x and y follow the bell with the root mean square `size`."""
+    dice = random.Random(seed)
+    for _ in range(many):
+        r, a = size * math.sqrt(-2 * math.log(1 - dice.random())), 2 * math.pi * dice.random()
+        yield r * math.cos(a), r * math.sin(a)
+
+
+@figure("ei-grain")
+def _():
+    f = Fig(342, 262, "A tangled line of forty straight pieces with a dot at each corner. It crosses itself many times and wanders from its start to an end some distance away. A bar shows the length of ten thousandths of a millimetre.")
+    x = y = 0.0
+    way = [(x, y)]
+    for dx, dy in _shifts(10, 40, 4.63):
+        x, y = x + dx, y + dy
+        way.append((x, y))
+    xs, ys = [p[0] for p in way], [p[1] for p in way]
+    s = min(306 / (max(xs) - min(xs)), 206 / (max(ys) - min(ys)))
+    left, top = 171 - s * (max(xs) + min(xs)) / 2, 118 - s * (max(ys) + min(ys)) / 2
+    points = [(left + s * a, top + s * b) for a, b in way]
+    f.poly(points, "path", None, 1.6)
+    for a, b in points:
+        f.dot(a, b, "path", 2.6)
+    for (a, b), colour, word, anchor, side in ((points[0], "active", "start", "start", 10), (points[-1], "done", "end", "end", -10)):
+        f.dot(a, b, colour, 5.5)
+        f.text(a + side, b - 2, word, "ink", 13, anchor, bold=True)
+    f.line(18, 246, 18 + 10 * s, 246, "ink", 2.4)
+    f.text(18 + 10 * s + 8, 246, "0.01 mm", "ink", 13, "start")
+    return f
+
+
+@figure("ei-map")
+def _():
+    f = Fig(292, 290, "A map of five boxes. At the top paragraph 5, the root and N. It stands on paragraph 3, which gives D, and on paragraph 4, which gives the root of 2 D t. Paragraph 3 stands on paragraphs 1 and 2, the pressure, and on the law of friction. Paragraph 4 stands on the assumption of independent steps.")
+    top, three, four = (142, 32, 190, 46), (80, 128, 146, 46), (222, 128, 112, 46)
+    press, drag, free = (47, 246, 86, 62), (138, 246, 80, 62), (232, 246, 90, 62)
+    for below, above in ((three, top), (four, top), (press, three), (drag, three), (free, four)):
+        _up(f, below, above)
+    _box(f, *top, ("§ 5  λ and N", "numbers"), "done")
+    _box(f, *three, ("§ 3  D", "two streams cancel"), "path")
+    _box(f, *four, ("§ 4  √(2Dt)", "one ball"), "path")
+    _box(f, *press, ("§ 1, § 2", "a ball", "presses"), "path")
+    _box(f, *drag, ("friction", "Kirchhoff"), "warn", False, True)
+    _box(f, *free, ("assumed", "steps are", "independent"), "warn", False, True)
+    return f
+
+
+@figure("ei-press")
+def _():
+    f = Fig(342, 158, "Two boxes of the same size with seven balls each. On the left the balls are spread over the whole box. On the right a wall stands in the middle, and all seven balls are in the left half.")
+    spots = ((0.12, 0.3), (0.3, 0.74), (0.42, 0.22), (0.55, 0.6), (0.68, 0.32), (0.8, 0.78), (0.9, 0.2))
+    for x0, squeeze, word in ((14, 1.0, "the whole box"), (182, 0.5, "only the left half")):
+        f.rect(x0, 14, 146, 108, "ink", None, 2)
+        if squeeze < 1:
+            f.rect(x0 + 73, 14, 73, 108, "muted", "muted", 1.2)
+            f.line(x0 + 73, 14, x0 + 73, 122, "ink", 3)
+        for a, b in spots:
+            f.dot(x0 + 6 + a * (squeeze * 146 - 14), 20 + b * 96, "path", 6)
+        f.text(x0 + 73, 141, word, "ink", 13)
+    return f
+
+
+@figure("ei-streams")
+def _():
+    f = Fig(342, 300, "A tall column of liquid with many balls near the bottom and few near the top. In the middle a slice is marked. An arrow points down from it for the weight, and an arrow points up for the crowd below. Beside the column a curve shows the number of balls falling towards the top.")
+    x0, w, low, high = 22, 104, 280, 14
+    f.rect(x0, high, w, low - high, "ink", None, 2)
+    dice = random.Random(7)
+    placed = []
+    for _ in range(4000):
+        if len(placed) == 62:
+            break
+        x, y = x0 + 8 + dice.random() * (w - 16), low - 8 - dice.random() * (low - high - 16)
+        if dice.random() < math.exp(-(low - y) / 95) and all((x - a) ** 2 + (y - b) ** 2 > 110 for a, b in placed):
+            placed.append((x, y))
+    f.rect(x0, 158, w, 26, "active", "active", 1.8)
+    for x, y in placed:
+        f.dot(x, y, "path", 4)
+    f.text(x0 + w + 10, 171, "slice", "ink", 13, "start", bold=True)
+    f.line(178, 162, 178, 122, "done", 3, False, True)
+    f.text(188, 138, "crowd", "ink", 13, "start")
+    f.line(178, 180, 178, 220, "warn", 3, False, True)
+    f.text(188, 206, "weight", "ink", 13, "start")
+    f.line(246, low, 246, high, "ink", 1.6, False, True)
+    f.text(256, high + 6, "x", "ink", 14, "start")
+    f.line(246, low, 334, low, "ink", 1.6)
+    f.poly([(246 + 80 * math.exp(-u / 95), low - u) for u in range(0, 251, 5)], "path", None, 2.6)
+    f.text(308, 150, "number", "ink", 13)
+    f.text(308, 166, "of balls", "ink", 13)
+    return f
+
+
+@figure("ei-heap")
+def _():
+    f = Fig(292, 330, "Four rows of bars. At the start eight balls at 0. After one throw four at minus 1 and four at 1. After two throws two, four and two. After three throws one, three, three and one.")
+    rows = ({0: 8}, {-1: 4, 1: 4}, {-2: 2, 0: 4, 2: 2}, {-3: 1, -1: 3, 1: 3, 3: 1})
+    for i, row in enumerate(rows):
+        base = 74 + 80 * i
+        f.line(34, base, 282, base, "ink", 1.6)
+        f.text(16, base - 14, str(i), "muted", 15, bold=True)
+        for place, many in row.items():
+            x = 158 + 38 * place
+            f.rect(x - 13, base - 7 * many, 26, 7 * many, "path", "path", 1.8)
+            f.text(x, base - 7 * many - 10, str(many), "ink", 14, bold=True)
+    for place in range(-3, 4):
+        f.text(158 + 38 * place, 326 - 4, str(place).replace("-", "−"), "muted", 13)
+    return f
+
+
+@figure("ei-routes")
+def _():
+    f = Fig(342, 268, "A map with three ways up to the root of 2 D t. From the box independent steps an arrow leads to the equation of diffusion. From there one way goes over the bell and one over the growth of the mean square. A third way leads from the steps straight to the root.")
+    goal, bell, grow = (166, 28, 150, 40), (62, 112, 108, 46), (178, 112, 108, 46)
+    law, steps = (122, 196, 170, 40), (220, 248, 210, 34)
+    _up(f, bell, goal)
+    _up(f, grow, goal)
+    _up(f, law, bell)
+    _up(f, law, grow)
+    f.line(160, 230, 146, 219, "ink", 1.6, False, True)
+    f.line(284, 230, 284, 70, "done", 2.6)
+    f.line(284, 71, 250, 45, "done", 2.6, False, True)
+    f.text(291, 112, "add up", "ink", 13, "start", bold=True)
+    _box(f, *goal, ("root of 2Dt",), "done", size=15)
+    _box(f, *bell, ("the bell", "read off σ"), "path")
+    _box(f, *grow, ("mean square", "2D per second"), "path")
+    _box(f, *law, ("equation of diffusion",), "path")
+    _box(f, *steps, ("independent steps",), "active", size=14)
+    return f
+
+
+@figure("ei-target")
+def _():
+    f = Fig(342, 342, "Nine circles around one centre and five hundred dots. The dots are dense near the centre and become rare towards the outside. A few lie beyond the last circle.")
+    s = 17.6
+    for j in range(1, 10):
+        f.circle(171, 171, s * j, "muted", None, 1.2)
+    for x, y in _shifts(500, 500, 4 * s / math.sqrt(2)):
+        if abs(x) < 168 and abs(y) < 168:
+            f.dot(171 + x, 171 + y, "path", 2.1)
+    return f
+
+
+@figure("ei-seven")
+def _():
+    f = Fig(292, 262, "Seven values of N with bars for their usual scatter, from 55 to 80. A solid line stands at 68.9 and a broken line at 60.2. Series 2, 4 and 7 have short bars close to the solid line. Series 3 lies at 55, far below it.")
+    def at(value):
+        return 40 + (value - 50) * 6
+    for value in (50, 60, 70, 80, 90):
+        f.line(at(value), 228, at(value), 234, "ink", 1.4)
+        f.text(at(value), 246, str(value), "muted", 13)
+    f.line(at(50), 228, at(90), 228, "ink", 1.6)
+    f.line(at(68.9), 18, at(68.9), 228, "done", 2.2)
+    f.line(at(60.2), 18, at(60.2), 228, "warn", 2.2, True)
+    f.text(at(60.2), 9, "today", "ink", 12.5)
+    f.text(at(68.9) + 6, 9, "mean", "ink", 12.5)
+    for i, (name, value, many) in enumerate((("I", 80, 100), ("II", 69.5, 900), ("III", 55, 400), ("IV", 72.5, 1000), ("V", 78, 100), ("VI", 64, 100), ("VII", 68.8, 1500))):
+        y, half = 34 + 29 * i, value / math.sqrt(many)
+        f.text(16, y, name, "ink", 14, bold=True)
+        f.line(at(value - half), y, at(value + half), y, "path", 3)
+        for end in (value - half, value + half):
+            f.line(at(end), y - 6, at(end), y + 6, "path", 2.4)
+        f.dot(at(value), y, "ink", 4.6)
+    return f
+
+
+@figure("ei-line")
+def _():
+    f = Fig(292, 230, "Four points at 1, 2, 4 and 8 seconds with the mean squares 0.86, 1.53, 3.05 and 5.78. A straight line runs through them and meets the upright axis at 0.16, a little above zero.")
+    x0, y0, sx, sy = 40, 196, 28, 27
+    for t in (0, 2, 4, 6, 8):
+        f.line(x0 + sx * t, y0, x0 + sx * t, y0 + 5, "ink", 1.4)
+        f.text(x0 + sx * t, y0 + 17, str(t), "muted", 13)
+    for v in (0, 2, 4, 6):
+        f.line(x0 - 5, y0 - sy * v, x0, y0 - sy * v, "ink", 1.4)
+        f.text(x0 - 16, y0 - sy * v, str(v), "muted", 13)
+    f.line(x0, y0, x0 + 246, y0, "ink", 1.6)
+    f.line(x0, y0, x0, 14, "ink", 1.6)
+    f.text(x0 + 10, 16, "µm²", "ink", 13, "start")
+    f.text(x0 + 240, y0 - 12, "s", "ink", 13)
+    f.line(x0, y0 - sy * 0.157, x0 + sx * 8.5, y0 - sy * (0.157 + 0.703 * 8.5), "path", 2.4)
+    for t, v in ((1, 0.86), (2, 1.53), (4, 3.05), (8, 5.78)):
+        f.dot(x0 + sx * t, y0 - sy * v, "active", 5)
+    f.dot(x0, y0 - sy * 0.157, "warn", 5)
+    f.line(x0 + 92, y0 - 24, x0 + 10, y0 - 7, "warn", 1.6, False, True)
+    f.text(x0 + 97, y0 - 26, "0.16 at t = 0", "ink", 13, "start", bold=True)
     return f
