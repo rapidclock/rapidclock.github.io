@@ -29,7 +29,7 @@ build an interactive visual. Read it once end to end; after that, the
 | `assets/labs/netguard.sh` | The scenes of the security lessons (signed names, logins at the socket, a sensor, overload, zones, an incident …). `netlab.sh` reads it when somebody asks for one of them. Each scene has its own faults and its own `check`. |
 | `assets/labs/netcases.sh` | Eight more small networks, each with one fault, for the page of networks that the reader has never seen, and a ninth with five weak points for the final challenge. |
 | `_data/dscases.yml`, `assets/labs/lampshop.py` | The case files of the Distributed Systems track, and the simulated shop behind them. See [Case files](#case-files). |
-| `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`, `check_net.mjs`, `check_break_games.mjs`, `check_tools.py`, `check_ds_cases.py`, and `check_rest.py`, which runs all the smaller Python checks side by side. |
+| `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`, `check_net.mjs`, `check_break_games.mjs`, `check_tools.py`, `check_ds_cases.py`. |
 
 The site is plain Jekyll with no build step for JavaScript. A visual is an ES
 module loaded on demand when it scrolls into view.
@@ -1152,9 +1152,9 @@ early.
   `python3 scripts/check_examples.py --join <folder> --save-seconds`
 - Other programs run at the same time as yours. So a program must not depend on
   having the whole machine, a fixed port or a fixed file in `/tmp`.
-- A new `scripts/check_*.py` or `scripts/export_*.py` is run without a change of
-  the workflow (`scripts/check_rest.py`). It must not write anything when it only
-  checks. Packages that it needs go into `scripts/requirements.txt`.
+- `scripts/check_rest.py` runs the smaller Python checks side by side. A new
+  `scripts/check_*.py` or `scripts/export_*.py` is run without a change of the
+  workflow. It must not write anything when it only checks. Packages that it needs go into `scripts/requirements.txt`.
 - `_plugins/draw_once.rb` keeps the site build from drawing the menu again for
   every page.
 
