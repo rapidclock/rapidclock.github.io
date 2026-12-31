@@ -162,7 +162,7 @@ $$\lvert f_n(t)\rvert\leqq M_0N^n\,\frac{t^n}{n!} \tag{27}$$
 
 - (a) Prove (27), with $$f_n=\int_0^t G(t-\lambda)f_{n-1}(\lambda)d\lambda$$, $$\lvert f_0\rvert$$ ≤ M₀ and $$\lvert G\rvert$$ ≤ N.
 - (b) In Example 1 with B = 2α, how large is the bound for the whole sum at the time t = 3/α, and how large is the sum really?
-- (c) At this time, how many trips must one count until less than 1 per cent of the sum is missing? *Hint:* you know the numbers $$e^{-6}6^n/n!$$ from [lesson 14.3](/math/probability-and-statistics/random-variables/).
+- (c) At this time, how many trips must one count until less than 1 per cent of the sum is missing? *Hint:* you know the numbers $$e^{-6}6^n/n!$$ from [lesson 14.3](/math/probability-and-statistics/random-variables-and-their-distributions/).
 - (d) The proof works for every loop, also for those that howl. So what does it prove, and what not? And why does the list of Part 1 have no such proof?
 
 <details class="check" markdown="1">
