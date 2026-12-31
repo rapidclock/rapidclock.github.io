@@ -801,3 +801,130 @@ def _(a):
     a("paper (a), two half steps", [two[k] for k in (28, 29, 30, 31)] == [0.125, 0.875, -0.125, 0.125] and _front(1, 1.0)[29] == 1 and sum(_front(1, 1.0)) == 1, says="The top has arrived on mark 4, but only with ⅞.")
     a("paper (c) and (d)", _zigzag(8, 4) == [1, -3, 17, -99, 577] and _zigzag(4, 3) == [1, -1, 1, -1] and _zigzag(2, 4) == [1, 0, -1, 0, 1] and max(map(abs, _zigzag(12 * 0.577**2, 400))) < 1.01 < max(map(abs, _zigzag(12 * 0.58**2, 400))), says="r ≤ 1/√3 = 0.577 in space")
     a("paper, condition (7)", rounds_to(root(3), "1.73") and close(root(3) / (1 / root(3)), 3) and rounds_to(root(2), "1.41") and 17 + 32 == 49 and 33 + 32 == 65, says="You have just found 0.577, *three times less*.")
+
+
+# ----- 16 mixed practice -----
+
+
+def _facets(*corners):
+    """Area arrows of a body made of triangles, whose corners are given against the clock from outside."""
+    out = []
+    for p, q, r in corners:
+        w = _times([b - a for a, b in zip(p, q)], [b - a for a, b in zip(p, r)])
+        out.append((p, [v / 2 for v in w]))
+    return out
+
+
+def _sunk(shape, rounds=4000):
+    """How far the nine knots of the net sink if each hangs `shape` below the mean of its neighbours."""
+    z = [[0.0] * 5 for _ in range(5)]
+    for _ in range(rounds):
+        for i in range(1, 4):
+            for j in range(1, 4):
+                z[i][j] = (z[i - 1][j] + z[i + 1][j] + z[i][j - 1] + z[i][j + 1]) / 4 + shape
+    return z
+
+
+@page(S + "mixed-practice/")
+def _(a):
+    root, ln, exp, pi, sin, cos = math.sqrt, math.log, math.exp, math.pi, math.sin, math.cos
+    mu = 1.2566e-6
+
+    # 1 the shortest way, each one also walked or counted by foot
+    snail = lambda s: ((2 * s) * cos(12 * pi * s), 3 * s * cos(8 * pi * s))  # noqa: E731
+    ring = lambda r, b=1.0: (lambda s: (r * cos(2 * pi * s), b * r * sin(2 * pi * s)))  # noqa: E731
+    whirl = lambda x, y: (-y / (x * x + y * y), x / (x * x + y * y))  # noqa: E731
+    ball = lambda u, v: (1 + 0.5 * sin(u) * cos(v), 2 + 0.5 * sin(u) * sin(v), 3 + 0.5 * cos(u))  # noqa: E731
+    mean = _area(lambda u: _area(lambda v: (lambda p: p[0] * p[1] + p[2])(ball(u, v)), 0, 2 * pi, 60) * sin(u), 0, pi, 400) / (4 * pi)
+    a(1, close(_total(lambda x, y: (y, x), snail), 6, rel=1e-4) and close(_total(lambda x, y: (x * x - y, y * y + x), ring(3)), 18 * pi, rel=1e-5) and close(mean, 5, rel=1e-4) and close(_total(whirl, ring(1, 0.3)), 2 * pi, rel=1e-4) and close(4 * 2 * pi * 2, 16 * pi), says="(a) 6. (b) 18π. (c) 24. (d) The rim, or the flat floor. (e) 5. (f) 4π. (g) 16π. (h) 2π.")
+    # 2 the start of the marathon
+    a(2, close((0 - 12.5) / (25 - 5), -0.625) and close(300 / 0.625, 480) and close(480 + 300 / 2.5, 600) and close(400 / 0.625 + 400 / 2.5, 800) and close(10000 / 12.5, 800) and close(7500 / 12.5, 600) and rounds_to(10000 / 600, "16.7"), says="(a) 0.625 m/s backwards. (b) After 8 minutes; after 10 minutes. (c) 800 seconds. (d) No; only a larger flow over the line.")
+    # 3 six pictures: spreads, turns
+    six = [lambda x, y: (x, y), lambda x, y: (-y, x), lambda x, y: (x, -y), lambda x, y: (y, 0), lambda x, y: (x + 2, 0), lambda x, y: (x / (x * x + y * y), y / (x * x + y * y))]
+    spread = [_spread(lambda x, y, g=g: g(x, y), 0.7, 0.4) for g in six]
+    turn = [_gain(g, 0.7, 0.4) for g in six]
+    a(3, _alike(spread, [2, 0, 0, 0, 1, 0]) and _alike(turn, [0, 2, 0, -1, 0, 0]), says="(a) 2, 3, 4, and 6 only without its middle. (b) 1, 3, 5, 6. (c) 2, 3, 4.")
+    # 4 the vacuum cleaner
+    first = 0.035 / (pi * 0.0175**2)
+    a(4, rounds_to(pi * 0.0175**2 * 1e6, "962") and rounds_to(first, "36") and rounds_to(4 * pi * 0.04, "0.503") and rounds_to(0.035 / 0.503, "0.07") and rounds_to(root(0.035 / (8 * pi)), "0.037") and rounds_to(root(0.035 / (4 * pi)) * 100, "5.3") and rounds_to(0.21 * first, "7.6") and rounds_to(400 / 3600, "0.111") and rounds_to(2 * pi * 0.36, "2.26") and rounds_to(11.1 / 2.26, "5") and rounds_to(0.503 / 0.000962, "523") and rounds_to(36.4 / 523, "0.07"), says="(a) 36 and 0.07 m/s. (b) 3.7 cm. (c) Twice the speed, 5.3 cm. (d) No; the total is the same, the shares are not. (e) 5 cm/s; it only collects.")
+    # 5 under the tree
+    k = 477000
+    a(5, rounds_to(100 * 30000 / (2 * pi) / 1000, "477") and close(k / 100, 4770) and rounds_to(k * (1 / 10 - 1 / 10.8) / 10, "353") and rounds_to(k * (1 / 10 - 1 / 11.8) / 10, "728") and close(k / 5, 95400) and close(k / 50, 9540) and rounds_to((95400 - 9540) / 1000, "86") and rounds_to(k / 10.4**2 / 10, "441") and rounds_to(4410 * 0.8 / 10, "353"), says="(a) 477,000/r²; 4,770 V/m. (b) 477,000/r. (c) 3,530 and 7,280 volts. (d) Feet together; across. (e) About 86,000 volts.")
+    # 6 five notebooks
+    a(6, close(_area(lambda x: 2 * x, 0, 1), 1) and close(3 * 0.5**2, 0.75) and _all([(0.2 * 12**2, "28.8"), (0.2 * 4**2, "3.2"), ((28.8 + 3.2) / 2, "16.0"), (0.2 * 8**2, "12.8")]) and close(16 / 12.8, 1.25) and close(_total(lambda x, y: (0, x), ring(2)) - _total(lambda x, y: (0, x), ring(1)), 3 * pi, rel=1e-5), says="(a) Right. (b) The push is no field of places; it costs 25 % more. (c) The inner rim counts −π. (d) Only closed surfaces. (e) A lamp is a source.")
+    # 7 the glacier, the way of the rucksack also walked
+    deep = lambda x: 1.2 * x if x < 6000 else 7200 - 2.4 * (x - 6000)  # noqa: E731
+    years = _area(lambda x: 120 / deep(x), 3000, 7500, 20000)
+    a(7, close(6000 * 1000 * 1.2, 7.2e6) and close(7.2e6 / 120000, 60) and close(7.2e6 / 3e6, 2.4) and close(deep(7500), deep(3000)) and rounds_to(ln(2) / 0.01, "69") and rounds_to(ln(2) / 0.02, "35") and rounds_to(years, "104") and close(3 - 2.4, 0.6), says="(a) 7.2 million m³; 60 m a year. (b) 2.4 metres. (c) 1.5 km below the snow line. (d) After about 104 years. (e) It gets 0.6 m thinner each year.")
+    # 8 the roof
+    flat = {(i, j): (5 * (4 - i) * (4 - j) + 2 * i * (4 - j) + 5 * i * j + 2 * (4 - i) * j) / 16 for i in range(5) for j in range(5)}
+    rest = max(abs(flat[i, j] - (flat[i - 1, j] + flat[i + 1, j] + flat[i, j - 1] + flat[i, j + 1]) / 4) for i in (1, 2, 3) for j in (1, 2, 3))
+    down = _sunk(1.0)
+    hollow = lambda p: flat[2, 2] - 4.5 * p < min(flat[1, 3] - 2.75 * p, flat[1, 1] - 2.75 * p, flat[1, 2] - 3.5 * p)  # noqa: E731
+    a(8, rest < 1e-12 and [flat[1, 1], flat[1, 2], flat[1, 3], flat[2, 2]] == [3.875, 3.5, 3.125, 3.5] and _alike([down[1][1], down[1][2], down[2][2]], [2.75, 3.5, 4.5]) and rounds_to(0.375 / 1.75, "0.21") and hollow(0.25) and not hollow(0.2) and close(3.5 - 1.125, 2.375) and close(3.125 - 0.6875, 2.4375), says="(a) 3.875, 3.5 and 3.125 as drawn. (b) The rain always runs to the rim. (c) As shown. (d) p > 21 cm; the water feeds the hollow. (e) The smallest load makes a puddle.")
+    # 9 the torch
+    a(9, close(600 * 0.0003 / 0.02, 9) and close(9 * 0.02 - 9 * 0.02, 0) and close(2**2 / 2, 2), says="(a) 9 volts, then −9. (b) 0; no, energy goes with the square. (c) Light in one half only; two lamps or four diodes. (d) Both double. (e) 0. (f) Your arm.")
+    # 10 the bust
+    o, p, q, r = (0, 0, 0), (6, 0, 0), (0, 6, 0), (0, 0, 3)
+    body = _facets((o, q, p), (o, p, r), (o, r, q), (p, q, r))
+    sums = [sum(w[i] for _, w in body) for i in range(3)]
+    volume = lambda shift, faces: sum(sum((x - s) * v for x, s, v in zip(c, shift, w)) for c, w in faces) / 3  # noqa: E731
+    a(10, [w for _, w in body] == [[0, 0, -18], [0, -9, 0], [-9, 0, 0], [9, 9, 18]] and sums == [0, 0, 0] and close(volume((0, 0, 0), body), 18) and close(volume((1, 5, -7), body), 18) and close(volume((0, 0, 10), body[1:]) - volume((0, 0, 0), body[1:]), -60) and close(10 * 12 / 3, 40), says="(a) A constant wind goes out as it comes in. (b) 18 cm³. (c) Below; 12 cm² of shadow. (d) No. (e) −2**a**; look at the edges. (f) The sum of the arrows is not **0**.")
+    # 11 the leak
+    air = 5 * 1500 * 400
+    a(11, close(air * 1.30 / 1e6, 3.90) and close(5 * 800 * 300 * 0.40 / 1e6, 0.48) and close(3.90 + 0.48, 4.38) and rounds_to(0.48 * 360, "173") and close(air * 0.05 / 1e6, 0.15) and rounds_to(15 / 0.48, "31") and rounds_to(5 / 1.30, "4") and close(1500 * 1500 * 400 * 0.03 / 1e6, 27) and rounds_to(172.8 + 2.7, "176"), says="(a) 3.90 and 4.38 kg/s. (b) 1,730 kg/h. (c) 31 % too large. (d) 27 kg/h more. (e) No excess in the highest rounds.")
+    # 12 the hurricane
+    w = 0.0000249
+    spin = lambda w, big, small: w * (big**2 - small**2) / small  # noqa: E731
+    a(12, rounds_to(7.292e-5 * sin(math.radians(20)) * 1e5, "2.49") and rounds_to(2 * pi * w * 4e5**2 / 1e6, "25") and rounds_to(25.03e6 / 314159, "79.7") and rounds_to(spin(w, 4e5, 5e4), "78") and rounds_to(7.292e-5 * sin(math.radians(45)) * 1e5, "5.16") and rounds_to(spin(5.16e-5, 0.3, 0.03) * 1000, "0.15") and rounds_to(10 / spin(5.16e-5, 0.3, 0.03) / 1000, "65") and rounds_to(w * 4e5, "9.96"), says="(a) 25 million m²/s. (b) 79.7 and 78 m/s. (c) Friction. (d) Against the clock, with the clock; ω = 0. (e) No: 0.15 against 10 mm/s.")
+    # 13 true or false
+    flap = lambda x, y: (y * y, 0)  # noqa: E731
+    a(13, close(_gain(lambda x, y: (y, 0), 0.3, 0.4), -1, rel=1e-6) and close(_rim(flap, [(-1, -1), (1, -1), (1, 1), (-1, 1)]), 0, abs_=1e-9) and close(_rim(flap, [(-1, 0), (1, 0), (1, 1), (-1, 1)]), -2, rel=1e-6) and 2**3 == 8, says="(a) F. (b) F. (c) T. (d) F, 8 times. (e) F. (f) T. (g) F. (h) F.")
+    # 14 the river
+    load = lambda x: 2000 * (1 - exp(-x / 20))  # noqa: E731
+    slope = lambda x: (load(x + 1e-4) - load(x - 1e-4)) / 2e-4 / 10  # noqa: E731
+    a(14, close(slope(0), 10, rel=1e-4) and rounds_to(slope(20), "3.7") and rounds_to(slope(10), "6.07") and rounds_to(30 * 0.0607, "1.82") and rounds_to(4 - 1.82, "2.2") and rounds_to(load(20), "1264") and close(_area(slope, 0, 20) * 10, load(20), rel=1e-5) and rounds_to(1264 / 200, "6.3"), says="(a) $$b_t + q_x = 0$$. (b) 10 cm and 3.7 cm a year. (c) 2.2 m. (d) 1,264 m³ per metre of width. (e) Dump gravel; the coarse stones stay.")
+    # 15 the line
+    near = lambda d, r2: 200 * d / r2  # noqa: E731
+    swap = root((400 * 0.3 - 8 * 2.25) / 7.7)
+    a(15, rounds_to(mu / (2 * pi) * 1e7, "2.0") and close(200 / 50, 4) and rounds_to(200 * (1 / 46 - 1 / 54), "0.64") and close(near(8, 2500), 0.64) and close(near(8, 400), 4) and close(near(8, 800), 2) and rounds_to(near(0.3, 2.25), "27") and rounds_to(near(0.3, 402.25), "0.15") and rounds_to(swap, "3.6") and rounds_to(swap**2, "13.2") and rounds_to(2 / 0.15, "13") and rounds_to(8 / 413, "0.0194") and rounds_to(0.3 / 15.2, "0.0197"), says="(a) 4 millionths of a tesla. (b) 0.64. (c) d/r²; a quarter. (d) A total of 0 is no field of 0. (e) Worse up to 3.6 m, better beyond.")
+    # 16 the cube, its shadow averaged over the ball
+    shade = lambda u, v: abs(sin(u) * cos(v)) + abs(sin(u) * sin(v)) + abs(cos(u))  # noqa: E731
+    middle = _area(lambda u: _area(lambda v: shade(u, v), 0, 2 * pi, 200) * sin(u), 0, pi, 300) / (4 * pi)
+    a(16, rounds_to(300 / root(3), "173") and rounds_to(100 * root(2), "141") and close(100 * middle, 150, rel=1e-3) and rounds_to(0.0150 * 1361 * 0.28, "5.7"), says="(a) 100 and 173 cm². (b) 150 cm². (c) Half, and each ray counted twice. (d) 5.7 watts. (e) Rays may enter more than once.")
+    # 17 the microphone
+    e = 48 / 0.00002
+    a(17, close(e, 2.4e6) and rounds_to(8.854e-12 * e * 1e5, "2.1") and close(e * 1e-8, 0.024) and close(48 / 2000, 0.024) and close(2 * e * 1e-8, 0.048) and close(3e6 * 1e-8, 0.03) and rounds_to(2.1e-5 * 1.2e6, "25"), says="(a) 2.4 million V/m; 2.1 · 10⁻⁵ C/m². (b) The field stays; 0.024 volts. (c) A current flows. (d) True, but the field is limited to about 3 million V/m. (e) 25 N/m².")
+    # 18 the cave: the table made anew from a ball
+    G = 6.674e-11
+    table = [[7, 12, 16, 12, 7], [12, 31, 53, 31, 12], [16, 53, 116, 53, 16], [12, 31, 53, 31, 12], [7, 12, 16, 12, 7]]
+    d2 = 100 / ((116 / 53) ** (2 / 3) - 1)
+    pull = lambda m, d, s: G * m * d / (s * s + d * d) ** 1.5 * 1e8  # noqa: E731
+    made = [[round(pull(2.5e6, 12, 10 * math.hypot(i, j))) for j in range(-2, 3)] for i in range(-2, 3)]
+    a(18, made == table and sum(map(sum, table)) == 640 and rounds_to(0.00064 / (2 * pi * G) / 1e6, "1.53") and rounds_to(root(d2), "12") and rounds_to(d2, "145.8") and rounds_to(116e-8 * 145.8 / G / 1e6, "2.53") and rounds_to(1 - 12 / root(144 + 28.2**2), "0.61") and rounds_to(root(2500 / pi), "28.2") and rounds_to(1.53 / 0.61, "2.5") and rounds_to(2.53e6 / 2500 / 100, "10") and rounds_to(2.53e6 / 1500 / 100, "17") and rounds_to(2 * (3 * 1012 / (4 * pi)) ** (1 / 3), "12.5") and rounds_to(pull(2.53e6, 12.07, 20), "16"), says="(a) The plain is half of the sky. (b) 1.53 million kg. (c) 12 metres; 2.53 million kg. (d) The sum; it misses what lies outside the table. (e) 1,000 m³; 1,700 m³ with water. (f) No.")
+    # 19 the drone
+    weight, disc = 11.8, 4 * pi * 0.12**2
+    v = root(weight / (2 * 1.2 * disc))
+    a(19, rounds_to(1.2 * 9.81, "11.8") and rounds_to(disc, "0.181") and rounds_to(1.2 * 0.181, "0.217") and rounds_to(11.8 / 0.434, "27.2") and rounds_to(v, "5.2") and rounds_to(2 * v, "10.4") and rounds_to(11.8 * 5.2, "61") and rounds_to(61 / root(2), "43") and rounds_to(1.5**1.5, "1.84") and close(weight * v, 0.5 * (1.2 * disc * v) * (2 * v) ** 2), says="(a) 11.8 newtons. (b) w = 2v. (c) 5.2 and 10.4 m/s; 61 watts. (d) 43 watts; 1.84 times. (e) The full weight.")
+    # 20 one line of a paper
+    long = root(0.000002 / 0.0000021)
+    gas = lambda z: (1 - exp(-z / long)) / 0.0000021  # noqa: E731
+    bend = lambda z: (gas(z + 1e-3) - 2 * gas(z) + gas(z - 1e-3)) / 1e-6  # noqa: E731
+    a(20, rounds_to(long, "0.98") and close(0.000002 * bend(0.7) - 0.0000021 * gas(0.7) + 1, 0, abs_=1e-5) and close(0.000002 * (gas(1e-5) - gas(0)) / 1e-5, long, rel=1e-4), says="(a) Stored, carried, spread, lost, made; m²/s, 1/s, amount per m³ and second. (b) As above. (c) ∇ · **v** = 0; the thinning. (d) The ground swallows. (e) $$c = \\tfrac{s}{\\lambda}(1 - e^{-z/\\ell})$$ with ℓ = 0.98 m; from about the uppermost metre.")
+    # 21 the big coil
+    a(21, rounds_to(1.5 / mu / 1e6, "1.19") and rounds_to(1.5 / mu / 500 / 10, "239") and rounds_to(1.5**2 / 2 / mu / 1000, "895") and rounds_to(pi * 0.45**2 * 1.7, "1.08") and rounds_to(0.895 * 1.08, "0.97") and rounds_to(97000 / 260, "373") and close(0.7 * 0.3, 0.21) and rounds_to(1.7e6 * 1.4 / 77000, "31") and close(_spread(lambda x, y, z: (0.7 * x, 0.7 * y, -1.4 * z), 0.1, 0.2, 0.3), 0, abs_=1e-8), says="(a) 1.19 million A per metre; 2,390 rounds. (b) 0.97 MJ; 370 litres. (c) 0.21 tesla. (d) 31 times the weight; in front of the tube.")
+    # 22 two numbers
+    hill = lambda x, y, z: x * x * y + 2 * x * z + 3 * y * z * z  # noqa: E731
+    push = lambda x, y, z: (2 * x * y + 2 * z, x * x + 3 * z * z, 2 * x + 6 * y * z)  # noqa: E731
+    at = (0.4, -0.7, 1.1)
+    steep = [(hill(*[c + (1e-5 if i == j else 0) for j, c in enumerate(at)]) - hill(*[c - (1e-5 if i == j else 0) for j, c in enumerate(at)])) / 2e-5 for i in range(3)]
+    a(22, _alike(steep, push(*at)) and _alike(_whirls(push, *at), (0, 0, 0)) and hill(2, 1, -1) - hill(1, 0, 0) == 3 and close(_rim(lambda x, z: (z, 0), [(0, 0), (1, 0), (1, 1), (0, 1)]), -1) and close(_spread(push, *at), 8 * at[1], rel=1e-6), says="(a) a = 2, b = 6; x²y + 2xz + 3yz². (b) 3. (c) The square in the plane y = 0 gives −1. (d) 4. (e) Sources for y > 0, sinks for y < 0.")
+    # 23 everything evens out
+    kept = lambda t: _area(lambda x: (cos(pi * x) * exp(-pi * pi * t)) ** 2, 0, 1)  # noqa: E731
+    tilt = lambda t: _area(lambda x: (pi * sin(pi * x) * exp(-pi * pi * t)) ** 2, 0, 1)  # noqa: E731
+    a(23, close((kept(0.1 + 1e-5) - kept(0.1 - 1e-5)) / 2e-5, -2 * tilt(0.1), rel=1e-5) and close(kept(0.1), 0.5 * exp(-0.2 * pi * pi), rel=1e-6), says="(a) No flow through the skin. (b) Product rule. (c) Its rate is −2k times the total of the squared slope. (d) The difference stays 0. (e) They grow without control.")
+    # 24 the lake, with the step also exactly
+    fast = lambda d: root(9.81 * d)  # noqa: E731
+    pace = 2 * pi / (69.0 * 60)
+    step = lambda w: root(190) * math.tan(w * 56000 / fast(190)) + root(35) * math.tan(w * 17000 / fast(35))  # noqa: E731
+    a(24, rounds_to(fast(153), "38.7") and rounds_to(146000 / 38.7 / 10, "377") and rounds_to(146000 / fast(153) / 60, "63") and rounds_to(0.2 * root(9.81 / 153) * 100, "5") and rounds_to(root(9.81 / 153), "0.253") and rounds_to((56 * 190 + 17 * 35) / 73, "154") and rounds_to(fast(190), "43.2") and rounds_to(fast(35), "18.5") and rounds_to(56000 / 43.2, "1296") and rounds_to(17000 / 18.5, "919") and rounds_to(4430 / 60, "74") and step(pace * 1.005) * step(pace * 0.995) < 0, says="(a) $$h_{tt} = g\\,d\\,h_{xx}$$. (b) u = 0; ω = (π/L)√(gd). (c) 63 minutes. (d) In the middle; 5 cm/s. (e) Yes, 154 m; 74 minutes. (f) The n-th part of the time, for n = 2, 3 and so on.")

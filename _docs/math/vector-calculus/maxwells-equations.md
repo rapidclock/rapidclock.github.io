@@ -9,7 +9,7 @@ prereqs:
   - /math/vector-calculus/conservation-laws/
   - /math/linear-algebra/lines-planes-and-the-cross-product/
 next:
-  - /math/vector-calculus/
+  - /math/vector-calculus/mixed-practice/
 ---
 
 ## The problem

@@ -3091,3 +3091,458 @@ def _():
                 f.text(ax.X(x), ax.Y(0) + 17, str(x), "ink", 13)
             f.text(ax.X(31), ax.Y(0) + 36, "cell", "ink", 13.5)
     return f
+
+
+# -- 16.8 mixed practice ----------------------------------------------------
+
+
+@figure("vm-start")
+def _():
+    f = Fig(290, 262, "Time runs upwards in minutes, the place behind the start to the right from 0 to 400 metres. A straight line, the border, rises from 0 at the start to 640 seconds at 400 metres. Kim stands at 300 metres until 8 minutes and then goes to the line, which is reached after 10 minutes.")
+    ax = _Open(f, (40, 14, 236, 196), (0, 420), (0, 860))
+    f.poly([(ax.X(x), ax.Y(t)) for x, t in ((0, 0), (400, 640), (400, 0))], "muted", "muted", 0, closed=True)
+    f.line(ax.X(0), ax.Y(0), ax.X(420), ax.Y(0), "ink", 1.5)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(860), "ink", 1.5)
+    f.line(ax.X(0), ax.Y(0), ax.X(400), ax.Y(640), "warn", 3)
+    f.line(ax.X(400), ax.Y(640), ax.X(0), ax.Y(800), "muted", 1.6, dash=True)
+    _tip(f, ax.X(300), ax.Y(0), ax.X(300), ax.Y(470), "path", 3)
+    _tip(f, ax.X(300), ax.Y(480), ax.X(4), ax.Y(598), "path", 3)
+    f.dot(ax.X(300), ax.Y(480), "path", 4.5)
+    for t in (0, 240, 480, 600, 800):
+        f.text(ax.X(0) - 7, ax.Y(t) + 1, str(t // 60) if t < 800 else "13", "ink", 12.5, "end")
+    for x in (0, 100, 200, 300, 400):
+        f.line(ax.X(x), ax.Y(0), ax.X(x), ax.Y(0) + 5, "ink", 1.4)
+        f.text(ax.X(x), ax.Y(0) + 17, str(x), "ink", 12.5)
+    f.text(158, 248, "metres behind the start", "ink", 13)
+    f.text(ax.X(0) + 5, ax.Y(840), "minutes", "ink", 12.5, "start")
+    f.text(ax.X(309), ax.Y(300), "Kim", "path", 13.5, "start", bold=True)
+    f.text(ax.X(140), ax.Y(330), "border", "warn", 13.5, "end", bold=True)
+    f.text(ax.X(235), ax.Y(615), "running", "ink", 13)
+    f.text(ax.X(225), ax.Y(90), "standing", "ink", 13)
+    return f
+
+
+@figure("vm-six")
+def _():
+    f = Fig(560, 420, "Six fields of arrows. 1: straight out of the middle, longer outwards. 2: round the middle, longer outwards. 3: a saddle, out to the left and right and in from above and below. 4: level arrows, to the right above and to the left below, longer away from the middle line. 5: all to the right, longer towards the right. 6: straight out of the middle, shorter outwards.")
+    fields = [lambda x, y: (x, y), lambda x, y: (-y, x), lambda x, y: (x, -y), lambda x, y: (y, 0.0), lambda x, y: (0.62 * (x + 2), 0.0), lambda x, y: (1.3 * x / (x * x + y * y), 1.3 * y / (x * x + y * y))]
+    for k, field in enumerate(fields):
+        ox, oy = 12 + 184 * (k % 3), 14 + 206 * (k // 3)
+        f.rect(ox, oy, 168, 168, "muted", None, 1.2)
+        ax = _Open(f, (ox + 4, oy + 4, 160, 160), (-2, 2), (-2, 2))
+        places = [(x, y) for x in (-1.3, -0.45, 0.45, 1.3) for y in (-1.3, -0.45, 0.45, 1.3)]
+        if k in (3, 4):
+            places = [(x, y) for x in ((-1.2, 0.0, 1.2) if k == 3 else (-1.75, -0.9, 0.35)) for y in (-1.5, -1.0, -0.5, 0.5, 1.0, 1.5)]
+        for x, y in places:
+            u, v = field(x, y)
+            s = 0.62 if k in (3, 4) else 0.46
+            x0, y0, x1, y1 = ax.X(x), ax.Y(y), ax.X(x + s * u), ax.Y(y + s * v)
+            if k == 3:
+                x0, x1 = x0 - (x1 - x0) / 2, x1 - (x1 - x0) / 2
+            f.dot(x0, y0, "path", 2)
+            _tip(f, x0, y0, x1, y1, "path", 2.0, 6)
+        f.text(ox + 84, oy + 184, str(k + 1), "ink", 15, bold=True)
+    return f
+
+
+@figure("vm-hose")
+def _():
+    f = Fig(290, 176, "Two hoses. On the left, arrows come from all sides towards the opening and stay equally long on a circle round it. On the right, a narrow jet of long arrows leaves the opening in one direction and widens slowly.")
+    for cx, name in ((72, "in"), (218, "out")):
+        f.poly([(cx - 9, 160), (cx - 9, 104), (cx + 9, 104), (cx + 9, 160)], "ink", "muted", 2, closed=False)
+        f.text(cx, 18, name, "path" if name == "in" else "active", 15, bold=True)
+    for k in range(11):
+        a = math.radians(-48 + 27.6 * k)
+        c, s = math.cos(a), math.sin(a)
+        if s < -0.72:
+            continue
+        _tip(f, 72 + 58 * c, 100 - 58 * s, 72 + 30 * c, 100 - 30 * s, "path", 2.4, 7)
+    f.poly([(209, 104), (194, 34), (242, 34), (227, 104)], "active", "active", 0, closed=True)
+    for a, tall in ((-9, 58), (0, 66), (9, 58)):
+        _tip(f, 218 + 0.6 * a, 98, 218 + 1.7 * a, 98 - tall, "active", 2.8, 8)
+    f.circle(72, 100, 44, "done", None, 1.6, dash=True)
+    f.circle(218, 100, 44, "done", None, 1.6, dash=True)
+    f.poly([(64, 150), (64, 104), (80, 104), (80, 150)], "muted", "muted", 0, closed=True)
+    f.poly([(210, 150), (210, 104), (226, 104), (226, 150)], "muted", "muted", 0, closed=True)
+    return f
+
+
+@figure("vm-cow")
+def _():
+    f = Fig(290, 236, "A tree in the middle with circles round it, on each of which the height in volts is the same, close together near the tree. On the left a cow stands with its head towards the tree, across three circles. On the right a cow stands along a circle.")
+    cx, cy = 146, 112
+    for r in (22, 28, 36, 50, 72, 104):
+        f.circle(cx, cy, r, "warn", None, 1.6)
+    f.circle(cx, cy, 9, "done", "done", 2)
+    f.poly([(cx - 88, cy - 9), (cx - 48, cy - 9), (cx - 48, cy + 9), (cx - 88, cy + 9)], "ink", "muted", 2.2, closed=True)
+    f.circle(cx - 41, cy, 6, "ink", "muted", 2.2)
+    for x in (cx - 84, cx - 52):
+        for y in (cy - 9, cy + 9):
+            f.dot(x, y, "path", 4)
+    f.poly([(cx + 63, cy - 20), (cx + 81, cy - 20), (cx + 81, cy + 20), (cx + 63, cy + 20)], "ink", "muted", 2.2, closed=True)
+    f.circle(cx + 72, cy - 27, 6, "ink", "muted", 2.2)
+    for x in (cx + 64, cx + 80):
+        for y in (cy - 16, cy + 16):
+            f.dot(x, y, "path", 4)
+    f.text(cx - 74, 229, "7,280 volts", "warn", 13.5, bold=True)
+    f.text(cx + 76, 229, "nearly nothing", "done", 13.5, bold=True)
+    return f
+
+
+def _ice(x):
+    """Surface and bed of the glacier: x in km from the top."""
+    top = 1.62 - 0.155 * x - 0.0028 * x * x
+    return top, top - 0.4 * min(1.0, (x + 0.35) / 1.2) ** 0.5 * min(1.0, (9.02 - x) / 0.9) ** 0.5
+
+
+def _icebody(f, ax):
+    xs = [0.05 * k for k in range(181)]
+    f.poly([(ax.X(x), ax.Y(_ice(x)[0])) for x in xs] + [(ax.X(x), ax.Y(_ice(x)[1])) for x in reversed(xs)], "path", "path", 1.6, closed=True)
+    f.poly([(ax.X(-0.4), ax.Y(_ice(0)[1] + 0.32))] + [(ax.X(x), ax.Y(_ice(x)[1])) for x in xs] + [(ax.X(9.7), ax.Y(_ice(9)[1] - 0.1))], "ink", None, 2.2, closed=False)
+
+
+@figure("vm-glacier")
+def _():
+    f = Fig(560, 270, "A glacier seen from the side, flowing down to the right. Over the first 6 kilometres arrows come down onto it, over the last 3 kilometres longer arrows go up from it. A dashed line marks the snow line between them.")
+    ax = _Open(f, (24, 16, 512, 210), (-0.4, 9.8), (-0.45, 2.1))
+    _icebody(f, ax)
+    for x in (0.5, 1.3, 2.1, 2.9, 3.7, 4.5, 5.3):
+        y = _ice(x)[0]
+        _tip(f, ax.X(x), ax.Y(y) - 38, ax.X(x), ax.Y(y) - 8, "done", 2.6, 8)
+    for x in (6.5, 7.2, 7.9, 8.6):
+        y = _ice(x)[0]
+        _tip(f, ax.X(x), ax.Y(y) - 6, ax.X(x), ax.Y(y) - 56, "warn", 2.6, 8)
+    f.line(ax.X(6), ax.Y(_ice(6)[1]) + 10, ax.X(6), ax.Y(_ice(6)[0]) - 74, "ink", 1.6, dash=True)
+    f.text(ax.X(6), ax.Y(_ice(6)[0]) - 84, "snow line", "ink", 14.5, bold=True)
+    f.text(ax.X(3.5), ax.Y(_ice(3.5)[0]) - 60, "1.2 m a year", "done", 14.5, bold=True)
+    f.text(ax.X(7.85), ax.Y(_ice(7.8)[0]) - 78, "melts", "warn", 14.5, bold=True)
+    _tip(f, ax.X(2.6), ax.Y(_ice(2.6)[0] - 0.2), ax.X(3.6), ax.Y(_ice(3.6)[0] - 0.2), "ink", 3, 10)
+    y = 246
+    f.line(ax.X(0), y, ax.X(9), y, "ink", 1.4)
+    for x in (0, 6, 9):
+        f.line(ax.X(x), y - 5, ax.X(x), y + 5, "ink", 1.4)
+    f.text(ax.X(3), y + 15, "6 km", "ink", 14)
+    f.text(ax.X(7.5), y + 15, "3 km", "ink", 14)
+    return f
+
+
+@figure("vm-rucksack")
+def _():
+    f = Fig(290, 186, "The glacier from the side with three lines through the ice. The one that begins near the top runs deep and comes out near the end. The one that begins 3 kilometres above the snow line comes out 1.5 kilometres below it. The one that begins just above the snow line comes out just below it.")
+    ax = _Open(f, (8, 10, 274, 150), (-0.4, 9.8), (-0.45, 1.95))
+    _icebody(f, ax)
+    f.line(ax.X(6), ax.Y(_ice(6)[1]) + 8, ax.X(6), ax.Y(_ice(6)[0]) - 34, "ink", 1.6, dash=True)
+
+    def flow(x):
+        return 1.2 * x if x <= 6 else 7.2 - 2.4 * (x - 6)
+
+    for x0, colour in ((1.0, "muted"), (3.0, "warn"), (5.0, "muted")):
+        q = flow(x0)
+        end = 6 + (7.2 - q) / 2.4
+        pts = []
+        for k in range(121):
+            x = x0 + (end - x0) * k / 120
+            top, low = _ice(x)
+            pts.append((ax.X(x), ax.Y(low + (top - low) * min(1.0, q / flow(x)))))
+        f.poly(pts, colour if colour == "warn" else "ink", None, 3 if colour == "warn" else 1.8, closed=False)
+        _mark(f, pts, 0.55, colour if colour == "warn" else "ink", 8, 2.4)
+        for p in (pts[0], pts[-1]):
+            f.dot(*p, colour if colour == "warn" else "ink", 4)
+    f.text(ax.X(3.0) + 4, ax.Y(_ice(3.0)[0]) - 16, "lost", "warn", 13.5, "start", bold=True)
+    f.text(ax.X(7.5) + 6, ax.Y(_ice(7.5)[0]) - 14, "found", "warn", 13.5, "start", bold=True)
+    f.text(ax.X(6), ax.Y(_ice(6)[0]) - 43, "snow line", "ink", 13)
+    f.text(ax.X(4.5), 176, "3 km above, 1.5 km below", "ink", 13.5)
+    return f
+
+
+_RIM = {(i, j): 5 * (1 - i / 4) * (1 - j / 4) + 2 * (i / 4) * (1 - j / 4) + 5 * (i / 4) * (j / 4) + 2 * (1 - i / 4) * (j / 4) for i in range(5) for j in range(5)}
+
+
+def _netting(f, x0, y0, step, inner):
+    for k in range(5):
+        for seg in ((x0 + k * step, y0, x0 + k * step, y0 + 4 * step), (x0, y0 + k * step, x0 + 4 * step, y0 + k * step)):
+            f.line(*seg, "ink" if k in (0, 4) else "muted", 3 if k in (0, 4) else 1.6)
+    for (i, j), z in _RIM.items():
+        x, y = x0 + i * step, y0 + j * step
+        inside = 0 < i < 4 and 0 < j < 4
+        name = f"{z:.3f}".rstrip("0").rstrip(".")
+        colour = "path" if inside else "ink"
+        w = 14 if inside and not inner else 5 + 4.3 * len(name)
+        f.rect(x - w, y - 11, 2 * w, 22, colour, None, 1.4, r=5)
+        f.out[-1] = f.out[-1].replace("f-none", "f-surface")
+        f.text(x, y + 1, name if inner or not inside else "?", colour, 13.5, bold=inside)
+
+
+@figure("vm-net")
+def _():
+    f = Fig(400, 330, "A square net of five by five knots from above. The corners are at 5, 2, 5 and 2 metres, and along each side the heights change by steps of three quarters of a metre: 5, 4.25, 3.5, 2.75, 2. The nine inner knots carry question marks.")
+    _netting(f, 48, 25, 70, False)
+    return f
+
+
+@figure("vm-netted")
+def _():
+    f = Fig(290, 276, "The same net with the heights of the nine inner knots: 3.875, 3.5, 3.125 in the first row, 3.5 three times in the second, and 3.125, 3.5, 3.875 in the third.")
+    _netting(f, 29, 20, 58, True)
+    return f
+
+
+@figure("vm-bust")
+def _():
+    f = Fig(290, 250, "A pyramid with a right angle at one corner, seen from the front. Short arrows point down, to the left and to the back from its three faces with right angles, and one long arrow points out of the slanted face.")
+    see = _see(92, 172, 29, 0.62, 0.42, 0.86)
+    corners = [(0, 0, 0), (6, 0, 0), (0, 6, 0), (0, 0, 3)]
+    o, a, b, c = (see(*p) for p in corners)
+    f.poly([a, b, c], "path", "path", 2.4, closed=True)
+    for p in (a, b, c):
+        f.line(*o, *p, "ink", 1.6, dash=True)
+    for start, arrow, colour in (((2, 2, 0), (0, 0, -1.8 * 1.6), "done"), ((2, 0, 1), (0, -0.9 * 1.6, 0), "done"), ((0, 2, 1), (-0.9 * 1.6, 0, 0), "done"), ((2, 2, 1), (0.9 * 1.6, 0.9 * 1.6, 1.8 * 1.6), "warn")):
+        p, q = see(*start), see(*(s + d for s, d in zip(start, arrow)))
+        f.dot(*p, colour, 3)
+        _tip(f, *p, *q, colour, 3, 9)
+    return f
+
+
+@figure("vm-flight")
+def _():
+    f = Fig(560, 300, "A box of dashed lines over a landfill, seen at an angle. Wind arrows go in through the left wall and out through the right one. From the ground a widening plume runs to the right wall, where it makes a shaded patch. A spiral line shows the way of the plane round the box.")
+
+    def at(x, y, z):
+        px, py = 60 + 40 * x + 17 * y, 262 - 14 * y - 40 * z
+        return px, py
+
+    ground = [at(0, 0, 0), at(9, 0, 0), at(9, 6, 0), at(0, 6, 0)]
+    f.poly(ground, "muted", "muted", 1.4, closed=True)
+    for z in (0.9, 1.8, 2.7, 3.6):
+        f.poly([at(0, 0, z), at(9, 0, z), at(9, 6, z), at(0, 6, z)], "ink", None, 1.3, closed=True, dash=True)
+    for x, y in ((0, 0), (9, 0), (9, 6), (0, 6)):
+        f.line(*at(x, y, 0), *at(x, y, 3.6), "ink", 1.3, dash=True)
+    f.poly([at(9, 1.4, 0), at(9, 4.6, 0), at(9, 4.6, 2.3), at(9, 1.4, 2.3)], "warn", "warn", 1.6, closed=True)
+    f.poly([at(3.4, 3, 0.05), at(9, 1.4, 0.0), at(9, 1.4, 2.3)], "warn", "warn", 0, closed=True)
+    f.poly([at(3.4, 3, 0.05), at(9, 4.6, 2.3), at(9, 1.4, 2.3)], "warn", "warn", 0, closed=True)
+    f.dot(*at(3.4, 3, 0.05), "warn", 5)
+    f.text(at(3.4, 3, 0)[0] - 13, at(3.4, 3, 0)[1] + 2, "leak", "warn", 14.5, "end", bold=True)
+    for y, z in ((1.0, 0.6), (3.0, 1.7), (5.0, 2.8)):
+        x0, y0 = at(-1.45, y, z)
+        _tip(f, x0, y0, x0 + 46, y0, "path", 3, 9)
+        x0, y0 = at(9.15, y, z)
+        _tip(f, x0, y0, x0 + 46, y0, "path", 3, 9)
+    f.text(at(-1.5, 5, 3.5)[0] + 14, at(0, 5, 3.4)[1] - 6, "wind", "path", 14.5, bold=True)
+    x, y = at(4.4, 0, 3.6)
+    f.poly([(x - 15, y), (x + 13, y - 1), (x + 17, y - 4), (x - 11, y - 5), (x - 16, y - 11)], "ink", "solid-ink", 2.2, closed=True)
+    f.line(x - 1, y - 2, x - 9, y + 10, "ink", 3)
+    f.line(x + 1, y - 4, x + 5, y - 14, "ink", 2.4)
+    return f
+
+
+@figure("vm-ring")
+def _():
+    f = Fig(290, 236, "A large dashed ring with short arrows along it, and in its middle a small ring with long arrows along it, all against the clock. Four arrows point inwards from the large ring to the small one.")
+    cx, cy = 145, 118
+    f.circle(cx, cy, 104, "path", None, 2.2, dash=True)
+    f.circle(cx, cy, 30, "warn", None, 2.6)
+    for k in range(6):
+        a = math.radians(60 * k + 12)
+        x, y = cx + 104 * math.cos(a), cy - 104 * math.sin(a)
+        _tip(f, x, y, x - 11 * math.sin(a), y - 11 * math.cos(a), "path", 3, 7)
+    for k in range(3):
+        a = math.radians(120 * k + 30)
+        x, y = cx + 30 * math.cos(a), cy - 30 * math.sin(a)
+        _tip(f, x, y, x - 46 * math.sin(a), y - 46 * math.cos(a), "warn", 3.2, 9)
+    for k in range(4):
+        a = math.radians(90 * k + 74)
+        _tip(f, cx + 94 * math.cos(a), cy - 94 * math.sin(a), cx + 70 * math.cos(a), cy - 70 * math.sin(a), "muted", 2.4, 7)
+    f.text(cx, cy + 1, "50 km", "ink", 13)
+    f.text(cx - 100, 228, "400 km", "ink", 13, "start")
+    return f
+
+
+@figure("vm-river")
+def _():
+    f = Fig(290, 226, "How deep the bed has sunk, against the distance from the dam up to 60 kilometres. After 10, 20 and 30 years it is 1, 2 and 3 metres at the dam, and less and less further down.")
+    ax = _Open(f, (40, 26, 238, 148), (0, 60), (-3.3, 0.25))
+    f.line(ax.X(0), ax.Y(0), ax.X(60), ax.Y(0), "ink", 1.6, dash=True)
+    f.poly([(ax.X(x / 2), ax.Y(-3 * math.exp(-x / 40))) for x in range(121)] + [(ax.X(60), ax.Y(-3.3)), (ax.X(0), ax.Y(-3.3))], "warn", "warn", 0, closed=True)
+    for years, width in ((10, 1.8), (20, 2.2), (30, 3)):
+        f.poly([(ax.X(x / 2), ax.Y(-0.1 * years * math.exp(-x / 40))) for x in range(121)], "warn", None, width, closed=False)
+    f.rect(ax.X(0) - 9, ax.Y(0.25) - 8, 9, ax.Y(-3.3) - ax.Y(0.25) + 8, "ink", "muted", 1.6)
+    for d in (1, 2, 3):
+        f.text(ax.X(0) - 13, ax.Y(-d) + 1, f"{d} m", "ink", 12.5, "end")
+    for x in (0, 10, 20, 40, 60):
+        f.line(ax.X(x), ax.Y(-3.3), ax.X(x), ax.Y(-3.3) + 5, "ink", 1.4)
+        f.text(ax.X(x), ax.Y(-3.3) + 17, str(x), "ink", 12.5)
+    f.line(ax.X(10), ax.Y(0.2), ax.X(10), ax.Y(-3 * math.exp(-0.5)), "path", 3)
+    f.line(ax.X(10) - 12, ax.Y(0.2), ax.X(10) + 12, ax.Y(0.2), "path", 3.4)
+    f.text(ax.X(10) + 6, ax.Y(0.2) - 11, "bridge", "path", 13.5, "start", bold=True)
+    f.text(ax.X(26), ax.Y(-1.5), "30 years", "warn", 13.5, "start", bold=True)
+    f.text(160, 218, "kilometres below the dam", "ink", 13)
+    return f
+
+
+@figure("vm-line")
+def _():
+    f = Fig(290, 236, "The field at the ground against the distance to the side, from 0 to 30 metres. The curve of the cable begins at 27 and falls below that of the wires at 3.6 metres. The curve of the wires begins at 4 and falls slowly.")
+    ax = _Open(f, (40, 14, 238, 170), (0, 30), (0, 28))
+    f.line(ax.X(0), ax.Y(0), ax.X(30), ax.Y(0), "ink", 1.5)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(28), "ink", 1.5)
+    f.poly([(ax.X(x / 10), ax.Y(60 / (2.25 + x * x / 100))) for x in range(301)], "warn", None, 3, closed=False)
+    f.poly([(ax.X(x / 10), ax.Y(1600 / (400 + x * x / 100))) for x in range(301)], "path", None, 3, closed=False)
+    f.line(ax.X(3.64), ax.Y(0), ax.X(3.64), ax.Y(11), "ink", 1.5, dash=True)
+    f.text(ax.X(3.64) + 4, ax.Y(12.2), "3.6 m", "ink", 13, "start")
+    for v in (0, 10, 20):
+        f.text(ax.X(0) - 7, ax.Y(v) + 1, str(v), "ink", 12.5, "end")
+    for x in (0, 10, 20, 30):
+        f.line(ax.X(x), ax.Y(0), ax.X(x), ax.Y(0) + 5, "ink", 1.4)
+        f.text(ax.X(x), ax.Y(0) + 17, str(x), "ink", 12.5)
+    f.text(ax.X(2.4), ax.Y(23), "cable in the ground", "warn", 13.5, "start", bold=True)
+    f.text(ax.X(17), ax.Y(5.6), "wires in the air", "path", 13.5, "middle", bold=True)
+    f.text(158, 229, "metres to the side", "ink", 13)
+    return f
+
+
+@figure("vm-cube")
+def _():
+    f = Fig(290, 134, "Three shadows of the same cube, equally large in scale: a square of 100, a rectangle of 141 and a regular hexagon of 173 square centimetres.")
+    s = 62
+    f.rect(44 - s / 2, 56 - s / 2, s, s, "path", "path", 2.4)
+    w = s * math.sqrt(2)
+    f.rect(140 - w / 2, 56 - s / 2, w, s, "path", "path", 2.4)
+    f.line(140, 56 - s / 2, 140, 56 + s / 2, "path", 1.8)
+    r = s * math.sqrt(2 / 3)
+    hexagon = [(240 + r * math.cos(math.radians(60 * k + 30)), 56 - r * math.sin(math.radians(60 * k + 30))) for k in range(6)]
+    f.poly(hexagon, "path", "path", 2.4, closed=True)
+    for k in (0, 2, 4):
+        f.line(240, 56, *hexagon[k], "path", 1.8)
+    for x, name in ((44, "100"), (140, "141"), (240, "173")):
+        f.text(x, 124, name, "ink", 14.5, bold=True)
+    return f
+
+
+@figure("vm-gravity")
+def _():
+    f = Fig(290, 258, "Five measured points along the middle row: 16, 53, 116, 53, 16 at 20 and 10 metres to the left, 0, and 10 and 20 metres to the right, on a bell-shaped curve. Below the ground a round cave with its middle at a depth of 12 metres.")
+    ax = _Open(f, (34, 12, 246, 118), (-26, 26), (0, 122))
+    f.line(ax.X(-26), ax.Y(0), ax.X(26), ax.Y(0), "ink", 2)
+    m = 116 * 145.8
+    f.poly([(ax.X(x / 4), ax.Y(m * 12.07 / ((x / 4) ** 2 + 145.8) ** 1.5)) for x in range(-104, 105)], "path", None, 2.8, closed=False)
+    for x, v in ((-20, 16), (-10, 53), (0, 116), (10, 53), (20, 16)):
+        f.dot(ax.X(x), ax.Y(v), "warn", 4.8)
+        f.text(ax.X(x) + (9 if x >= 0 else -9), ax.Y(v) - 7, str(v), "warn", 13, "start" if x >= 0 else "end", bold=True)
+        f.line(ax.X(x), ax.Y(0), ax.X(x), ax.Y(0) + 5, "ink", 1.4)
+        f.text(ax.X(x), ax.Y(0) + 16, str(x).replace("-", "−"), "ink", 12.5)
+    scale = 246 / 52
+    y = ax.Y(0) + 12.07 * scale
+    f.rect(ax.X(-26), ax.Y(0) + 26, 246, 96, "muted", "muted", 0)
+    y += 26
+    f.circle(ax.X(0), y, 6.2 * scale, "ink", None, 2)
+    f.out[-1] = f.out[-1].replace("f-none", "f-surface")
+    f.text(ax.X(0), y + 1, "cave", "ink", 13.5)
+    f.text(ax.X(16), y + 1, "limestone", "ink", 13.5)
+    f.line(ax.X(-10), ax.Y(0) + 27, ax.X(-10), y, "ink", 1.6)
+    for v in (ax.Y(0) + 27, y):
+        f.line(ax.X(-10) - 5, v, ax.X(-10) + 5, v, "ink", 1.6)
+    f.text(ax.X(-10) - 8, y - 28, "12 m", "ink", 13.5, "end")
+    return f
+
+
+@figure("vm-drone")
+def _():
+    f = Fig(290, 250, "A tube of air through a rotor. It is wide above, where the air is at rest, and narrows downwards. Arrows inside it get longer: 0 far above, v at the rotor, 2v far below.")
+
+    def half(y):
+        v = 1 + math.tanh((y - 112) / 42)
+        return 44 / math.sqrt(0.16 + 0.84 * v)
+
+    ys = list(range(24, 238, 3))
+    left = [(140 - half(y), y) for y in ys]
+    right = [(140 + half(y), y) for y in ys]
+    f.poly(left + right[::-1], "path", "path", 0, closed=True)
+    f.poly(left, "path", None, 2.2, closed=False)
+    f.poly(right, "path", None, 2.2, closed=False)
+    f.line(96, 112, 184, 112, "ink", 4)
+    f.rect(133, 100, 14, 12, "ink", "muted", 1.8)
+    for y0, size in ((60, 9), (118, 32), (182, 52)):
+        for x in (122, 158):
+            _tip(f, x, y0, x, y0 + size, "active", 3, 8)
+    for y, name in ((34, "at rest"), (112, "v"), (206, "2v")):
+        f.text(246 if y > 40 else 140, y + 1, name, "ink", 15, bold=y > 40)
+    return f
+
+
+@figure("vm-scan")
+def _():
+    f = Fig(560, 264, "A cut through a long coil. Above and below, a row of wires. Between them level parallel lines run to the right. At both mouths the lines spread apart and bend away from the axis.")
+
+    def field(x, y):
+        out = [0.0, 0.0]
+        for k in range(24):
+            xk = -2.3 + 4.6 * k / 23
+            for yk, s in ((0.62, -1), (-0.62, 1)):
+                dx, dy = x - xk, y - yk
+                r2 = dx * dx + dy * dy + 1e-3
+                out[0] += -s * -dy / r2
+                out[1] += -s * dx / r2
+        return out[0], out[1]
+
+    ax = _Open(f, (10, 10, 540, 244), (-4.5, 4.5), (-2.03, 2.03))
+    for y0 in (-0.4, -0.2, 0.0, 0.2, 0.4):
+        ahead = _trace(field, (0.0, y0), 0.03, 260, lambda x, y: abs(x) > 4.4 or abs(y) > 1.95)
+        back = [(-x, y) for x, y in ahead]
+        pts = [(ax.X(x), ax.Y(y)) for x, y in back[::-1] + ahead[1:]]
+        f.poly(pts, "path", None, 2.1, closed=False)
+        _mark(f, pts, 0.5 + 0.02 * (1 if y0 in (0.2, -0.2) else 0), "path", 8, 2.1)
+        _mark(f, pts, 0.93, "path", 8, 2.1)
+    for k in range(24):
+        x = -2.3 + 4.6 * k / 23
+        _towards(f, ax.X(x), ax.Y(0.68), "warn", 5)
+        _away(f, ax.X(x), ax.Y(-0.68), "warn", 5)
+    f.text(ax.X(0), ax.Y(0.98), "coil", "warn", 14.5, bold=True)
+    f.text(ax.X(3.15), ax.Y(0.3), "mouth", "ink", 14.5, bold=True)
+    return f
+
+
+@figure("vm-even")
+def _():
+    f = Fig(290, 214, "Four curves of the temperature along a bar with a hot left end: a steep one first, then flatter ones, and at last a level line. All have the same area below them.")
+    ax = _Open(f, (24, 14, 252, 160), (0, 1), (0, 1.06))
+    f.line(ax.X(0), ax.Y(0), ax.X(1), ax.Y(0), "ink", 1.5)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(1.06), "ink", 1.5)
+
+    def u(x, t):
+        # a block of height 1 on [0, 0.3], in pure shapes of a wrapped bar
+        total = 0.3
+        for n in range(1, 60):
+            total += 2 * math.sin(0.3 * n * math.pi) / (n * math.pi) * math.cos(n * math.pi * x) * math.exp(-n * n * math.pi ** 2 * t)
+        return total
+
+    for t, colour, width in ((0.002, "warn", 3), (0.02, "active", 2.8), (0.09, "path", 2.8), (0.8, "ink", 2.4)):
+        f.poly([(ax.X(k / 120), ax.Y(u(k / 120, t))) for k in range(121)], colour, None, width, closed=False)
+    f.text(ax.X(0.42), ax.Y(0.88), "first", "warn", 13.5, bold=True)
+    f.text(ax.X(0.9), ax.Y(0.38), "last", "ink", 13.5, bold=True)
+    f.text(150, 200, "along the bar", "ink", 13)
+    return f
+
+
+@figure("vm-lake")
+def _():
+    f = Fig(560, 236, "A long lake from the side at three moments. In the first the water is high at the left end and low at the right. In the second it is level. In the third it is low at the left and high at the right. All three lines cross in the middle.")
+    left, right, base = 40, 520, 84
+    mid = (left + right) / 2
+    f.poly([(left, base), (left, 196), (right, 196), (right, base)], "path", "path", 0, closed=True)
+    f.poly([(left - 22, base - 56), (left, base - 56), (left, 198), (right, 198), (right, base - 56), (right + 22, base - 56)], "ink", None, 3, closed=False)
+    for size, colour, dash in ((40, "path", False), (0, "ink", True), (-40, "warn", False)):
+        f.poly([(left + (right - left) * k / 80, base - size * math.cos(math.pi * k / 80)) for k in range(81)], colour, None, 3 if size else 1.8, closed=False, dash=dash)
+    f.dot(mid, base, "ink", 5)
+    f.text(left + 12, base - 54, "now", "path", 14.5, "start", bold=True)
+    f.text(right - 12, base - 54, "half a breath later", "warn", 14.5, "end", bold=True)
+    y = 140
+    f.line(mid - 58, y, mid + 58, y, "active", 3.2)
+    _tip(f, mid, y, mid + 60, y, "active", 3.2, 10)
+    _tip(f, mid, y, mid - 60, y, "active", 3.2, 10)
+    for x in (left + 60, right - 60):
+        _tip(f, x, y, x + 15, y, "active", 2.8, 7)
+        _tip(f, x, y, x - 15, y, "active", 2.8, 7)
+    f.text(mid, 172, "the water goes to and fro", "ink", 14)
+    f.text(left, 218, "x = 0", "ink", 14)
+    f.text(right, 218, "x = L", "ink", 14)
+    return f
