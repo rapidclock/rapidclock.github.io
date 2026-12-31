@@ -1527,6 +1527,10 @@
   auto: false
   home: /math/differential-calculus/the-second-derivative/
   definition: "The rate at which an acceleration changes: the third derivative of a position. People who stand in a vehicle feel it as a push that builds up slowly or comes as a blow."
+- term: "Johnson–Lindenstrauss lemma"
+  also: ["Johnson-Lindenstrauss lemma", "Johnson–Lindenstrauss theorem"]
+  home: /math/reading-papers/second-reproduction-alone/
+  definition: "The theorem that n points of any space can be mapped into about ln n dimensions, times a factor that depends on the accuracy, so that all distances stay nearly right."
 - term: "joint density"
   also: ["joint densities", "joint distribution"]
   home: /math/probability-and-statistics/several-random-variables/
@@ -2382,6 +2386,10 @@
 - term: "radius of convergence"
   home: /math/series-and-approximation/power-series/
   definition: "The distance R from 0 up to which a power series converges. Closer than R it converges, farther away it diverges, and the two ends must be tested one by one."
+- term: "random projection"
+  also: ["random projections"]
+  home: /math/reading-papers/second-reproduction-alone/
+  definition: "A map from long lists of numbers to short ones that is drawn by chance and does not look at the lists. It keeps distances nearly right, and the scatter depends only on the length of the short lists."
 - term: "random variable"
   also: ["random variables"]
   home: /math/probability-and-statistics/random-variables-and-their-distributions/
@@ -2987,6 +2995,10 @@
   also: ["leading order"]
   home: /math/series-and-approximation/how-good-is-the-approximation/
   definition: "Only the first term that is not 0 is kept, whatever its power is. To leading order x − sin x is x³/6."
+- term: "tossed sum"
+  also: ["tossed sums"]
+  home: /math/reading-papers/second-reproduction-alone/
+  definition: "A sum in which each entry of a list gets a plus or a minus by a fair coin. The square of a tossed sum is on average the sum of the squares of the entries."
 - term: "total differential"
   also: ["total differentials"]
   home: /math/multivariable-calculus/partial-derivatives/

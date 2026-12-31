@@ -699,3 +699,88 @@ def _(a):
     wrong = sum(math.comb(100, k) for k in range(26)) / 2**100
     a(22, 10 * 100 == 1000 and rounds_to(4950 * math.log2(11) / 1000, "17") and rounds_to(1e7 * wrong, "2.8") and 30000 < 0.01 / wrong < 40000, says="(a) 1,000 against about 17,000 bits. (b) 3 in 10 million. (c) About 30,000. (d) No reader, no centre, soft failure. (e) None.")
     a(23, rounds_to(first(10), "0.0092") and rounds_to(11.2 / sum(ten), "0.27"), says="Reproduced: 0.0091, the falling energy, three factors, 0.6. Not derivable as printed: 0.40. Not confirmed: 85 per cent. Open: Figure 2 for n = 15.")
+
+
+# ----- 20.8 a second reproduction alone -----
+_HARSH, _MILD = (12, 15, 9, 14, 17, 11, 8, 13), (14, 12, 10, 14, 12, 13, 11, 13)
+_ROUNDS = ("--++++--", "+--++-+-", "-+-+----", "-+--++-+")
+
+
+def _toss(signs, row):
+    return sum(v if s == "+" else -v for s, v in zip(signs, row))
+
+
+def _all_tosses(row):
+    return [_toss(signs, row) for signs in itertools.product("+-", repeat=len(row))]
+
+
+def _cubic(eps):
+    return eps ** 2 / 2 - eps ** 3 / 3
+
+
+def _asked(n, eps):
+    """The k of line (2.1), before rounding up."""
+    return 4 * math.log(n) / _cubic(eps)
+
+
+def _first_lid(beta, k, d):
+    inner, power = 1 + (1 - beta) * k / (d - k), (d - k) / 2
+    return beta ** (k / 2) * (inner ** power if inner > 0 or power != int(power) else inner ** int(power))
+
+
+def _second_lid(beta, k):
+    return math.exp(k / 2 * (1 - beta + math.log(beta)))
+
+
+def _square_tail(k, r):
+    """Chance that k squares of standard normal numbers add up to more than r, for even k."""
+    return sum(math.exp(j * math.log(r / 2) - r / 2 - math.lgamma(j + 1)) for j in range(k // 2))
+
+
+def _good_pair(k, eps):
+    return _square_tail(k, k * (1 - eps)) - _square_tail(k, k * (1 + eps))
+
+
+@page("/math/reading-papers/second-reproduction-alone/")
+def _(a):
+    gaps = [x - y for x, y in zip(_HARSH, _MILD)]
+    pairs = [(_toss(s, _HARSH), _toss(s, _MILD)) for s in _ROUNDS]
+    a(1, sum(_HARSH) == sum(_MILD) == 99 and sum(g * g for g in gaps) == 52 and pairs == [(3, -1), (3, 3), (-41, -47), (13, 1)] and sum((x - y) ** 2 for x, y in pairs) / 4 == 49 and sum(x * x for x in _HARSH + _MILD) == 2528, says="(a) 12.4 twice, 52. (b) Squares 16, 0, 36, 144. (c) 49. (d) With the differences. (e) About 2,528, without meaning.")
+    two = _all_tosses((3, 5))
+    a(2, sum(v * v for v in two) / 4 == 34 and sum(map(abs, two)) / 4 == 5 and rounds_to(math.sqrt(34), "5.83"), says="(a) 34. (b) The sum of the squares. (c) 5 in place of 5.83. (d) Yes.")
+    spread = lambda row: sum(v ** 4 for v in _all_tosses(row)) / 2 ** len(row) - (sum(v * v for v in _all_tosses(row)) / 2 ** len(row)) ** 2
+    rule = lambda row: 2 * sum(v * v for v in row) ** 2 - 2 * sum(v ** 4 for v in row)
+    a(3, spread((3, 5)) == rule((3, 5)) == 900 and spread(gaps) == rule(gaps) == 3768 and _all([(math.sqrt(3768), "61"), (math.sqrt(3768) / 2, "31"), (100 * math.sqrt(2 / 10), "45"), (50 * math.sqrt(2 / 10), "22")]) and close(2 / 0.1 ** 2, 200), says="(a) See above. (b) 2D² minus twice the sum of fourth powers. (c) √2 D and √(2/k) D. (d) 45 and 22 per cent. (e) 200; nowhere.")
+    a(4, 54 ** 2 == 2916 and 100 * 2916 == 291600 and rounds_to(math.sqrt(99), "9.95") and rounds_to(1000 / 1.2, "833"), says="(a) Yes. (b) 0 or 291,600 against 2,916 always. (c) 9.95 D, 833 days. (d) The same difference every day. (e) They put each difference into every round.")
+    a(5, [math.ceil(_asked(n, e)) for n in (300, 10000) for e in (0.5, 0.1)] == [274, 4889, 443, 7895] and rounds_to(4 * math.log(2) / _cubic(0.5), "33") and math.ceil(9 / (0.25 - 2 * 0.125 / 3) * math.log(300)) + 1 == 310, says="(a) 274, 4,889, 443, 7,895. (b) A fixed addition; doubled; fourfold. (c) Nothing. (d) By one ninth.")
+    first = lambda e: next(n for n in range(10, 10000) if _asked(n, e) <= n - 1)
+    a(6, first(0.5) == 270 and first(0.1) == 7668 and rounds_to(_asked(7668, 0.1), "7,667.0") and _asked(269, 0.5) > 268, says="(a) n − 1 arrows span at most n − 1 dimensions. (b) Nothing. (c) 270 and 7,668. (d) One; no contradiction.")
+    a(7, _all([(math.sqrt(0.9), "0.949"), (math.sqrt(1.1), "1.049"), (8 / 0.19 ** 2, "221.6"), (4 / _cubic(0.21), "210.9"), (4 / _cubic(0.1), "857")]), says="(a) Yes. (b) −5.1 to +4.9 per cent. (c) 0.19 and 0.21; 222 ln n.")
+    text, book = {"Indyk": 12, "Johnson": 13, "Linial": 14, "Sivakumar": 15}, {"Indyk": 10, "Johnson": 11, "Linial": 12, "Sivakumar": 13}
+    a(8, {text[w] - book[w] for w in text} == {2}, says='(a) A chance of a millionth. (b) Without "not", or with "1 −". (c) Shifted by two from [12] on; go by the names.')
+    grid = [i / 1000 for i in range(1, 1000)]
+    a(9, all(math.log(1 - x) <= -x - x * x / 2 for x in grid) and all(math.log(1 + 5 * x) <= 5 * x - 12.5 * x * x + 125 * x ** 3 / 3 for x in grid) and math.log(1.5) > 0.375 and close(_cubic(0.5) / 2, 1 / 24) and close(0.5 ** 2 / 4, 1 / 16), says="(a) By the derivative of the gap. (b) It is false. (c) See above. (d) The upper side.")
+    a(10, close(math.comb(300, 2) * 2 / 300 ** 2, 1 - 1 / 300) and math.comb(300, 2) == 44850 and _all([(math.comb(1000, 2) * 2 * 1000 ** -1.95, "1.41"), (math.comb(1000, 2) * 2 * 1000 ** -2.05, "0.71")]), says="(a) 2 ln n in the exponent, twice. (b) 1 − 1/n; at least ½. (c) A sum of chances is an upper bound also for things that hang together. (d) At 4 the sum gets below 1.")
+    a(11, rounds_to(10000 * math.log(100) / 10, "4,605") and math.ceil((4 * math.log(10000) + 2 * math.log(100)) / _cubic(0.1)) == 9869 and rounds_to(2 / _cubic(0.1), "429"), says="(a) 46,050. (b) By comparing all pairs. (c) 9,869. (d) Chance decides about the number of tries; each try is short.")
+    a(12, rounds_to(100 * math.sqrt(7895 / 10 ** 6), "9") and close(math.sqrt(1000 / 20) / math.sqrt(1000), 1 / math.sqrt(20)), says="(a) To make up for the lost share. (b) Because f is linear. (c) (k/d)‖x‖², no. (d) 1/√k; the stretch is missing. (e) Only where lengths are compared with true ones.")
+    a(13, close(sum(abs(math.cos(math.radians(g + 0.5))) <= 0.5 for g in range(360)) / 360, 1 / 3), says="(a) Only the mutual position counts. (b) The density depends only on the length. (c) Twice as many points along the diagonal. (d) See above. (e) ⅓.")
+    bell = lambda f: sum(f(i / 50) * math.exp(-(i / 50) ** 2 / 2) for i in range(-1500, 1501)) / 50 / math.sqrt(2 * math.pi)
+    a(14, close(bell(lambda x: x ** 2), 1, abs_=1e-6) and close(bell(lambda x: x ** 4), 3, abs_=1e-6) and close(bell(lambda x: math.exp(-4 * x * x)), 1 / 3, abs_=1e-6) and close(bell(lambda x: math.exp(0.3 * x * x)), 1 / math.sqrt(0.4), abs_=1e-6), says="(a) A bell with another width. (b) Infinite. (c) 1 and 3. (d) √(2/k) of the mean, as with the coins.")
+    g = lambda t, b, k, d: (1 - 2 * t * k * b) ** (-(d - k) / 2) * (1 - 2 * t * (k * b - d)) ** (-k / 2)
+    slope = (math.log(g(1e-7, 0.6, 5, 30)) - math.log(g(-1e-7, 0.6, 5, 30))) / 2e-7
+    a(15, g(0, 0.6, 5, 30) == 1 and close(slope, 5 * 30 * (0.6 - 1), rel=1e-5), says="(a) L = S/T. (b) t > 0 in the second step, independence in the fourth. (c) 0 < t < 1/(2kβ). (d) 1. (e) kd(β − 1).")
+    best = min(g(i / 100000, 0.5, 2, 4) for i in range(1, 49999))
+    a(16, close(best, 0.75, abs_=1e-6) and close(g(1 / 6, 0.5, 2, 4), 0.75) and close(g(0.4 / (2 * 0.6 * (30 - 3)), 0.6, 5, 30), _first_lid(0.6, 5, 30)), says="(a) f has no roots. (b) Set the derivative of ln f to 0. (c) Yes, a single peak; yes, because k < d. (d) See above. (e) 1/6 and 0.75.")
+    a(17, rounds_to(_second_lid(0.5, 2), "0.82") and close(_first_lid(0.5, 2, 4), 0.75) and all(_first_lid(b, 20, d) <= _second_lid(b, 20) for b in (0.3, 0.7, 1.2, 1.9) for d in (50, 100, 1000)), says="(a) $$1 + x \\le e^x$$. (b) d; the length of the lists plays no part. (c) 0.25, 0.75, 0.82. (d) The bell; 1.")
+    a(18, _first_lid(1.5, 274, 400) < 0 and 274 * 1.5 == 411 and close(1 - 0.5 * 274 / 126, -11 / 126) and (400 - 274) // 2 == 63, says="(a) t becomes −t; 1 − β is negative. (b) It is true. (c) kβ ≥ d, chance 0. (d) A negative number. (e) The first bound fails there, the theorem holds; one more sentence.")
+    a(19, _all([(math.exp(-2), "0.135"), (_second_lid(2, 2), "0.74"), (math.exp(-3), "0.050"), (_second_lid(3, 2), "0.41"), (2 * math.e, "5.4"), (3 * math.e, "8.2")]), says="(a) 0.25. (b) 0.135 and 0.74; 0.050 and 0.41. (c) eβ; it changes the height and not the speed.")
+    z = 0.1 * math.sqrt(7895 / 2)
+    lid = 2 * math.exp(-z * z / 2) / (z * math.sqrt(2 * math.pi))
+    a(20, _all([(z, "6.283"), (lid * 1e10, "3.4"), (lid * math.comb(10000, 2), "0.017"), (8 * math.log(10000) / 0.01, "7,368"), (7895 / 6610, "1.19"), (2e-8 / lid, "59")]) and 0.02 < (1 - _good_pair(7896, 0.1)) * math.comb(10000, 2) < 0.04, says="(a) ε√(k/2). (b) 8 ln n/ε². (c) 3.4 · 10⁻¹⁰, 0.017; 98 per cent against 0.01. (d) From the cube and from the lid. (e) Careful in the chance, much less so in k.")
+    many = [44850 * (1 - _good_pair(k, 0.5)) for k in (120, 150, 210, 274)]
+    a(21, _all(list(zip(many, ("14.6", "3.2", "0.16", "0.007")))) and _all([(100 * math.exp(-0.68), "51"), (_good_pair(4, 0.5), "0.54"), (1400 / 44850, "0.03"), (100 / 300, "0.33")]), says='(a) 0.33 against 99.4 per cent. (b) Means add up in any case. (c) 51 per cent; lumps. (d) 0.03 per cent of the pairs; "all or nearly all?" (e) 54 per cent; the need for k comes from what the pairs do not share.')
+    a(22, _all([(math.hypot(100, 110.25), "148.8"), (2 * (2 * math.hypot(100, 110.25) / 10.25) ** 2 / 10, "169"), (math.sqrt(999) * 12, "379")]), says="(a) At most ε. (b) 0.90 stays similar; 0.02 is lost. (c) About 1,690. (d) No.")
+    alike = lambda r: math.comb(600, 2) * sum(math.comb(r, j) * 7 ** j for j in range(3)) / 8 ** r
+    a(23, math.comb(600, 2) == 179700 and rounds_to(179700 / 8 ** 5, "5.5") and next(r for r in range(1, 20) if 179700 / 8 ** r <= 0.01) == 9 and rounds_to(math.log(100, 8), "2.2") and rounds_to(alike(11), "0.058") and rounds_to(alike(12), "0.0087") and 8 ** 4 == 4096, says="(a) No, 5.5 pairs. (b) 9. (c) 2 or 3. (d) 12. (e) A list; the islands cannot see each other's data.")
+    a(24, _all([(0.41 * math.sqrt(1.5), "0.50"), (100 * (1 - math.sqrt(0.75)), "13"), (100 * math.sqrt(0.75), "87")]), says="(a) 0.50 mm. (b) 13 per cent. (c) Fibres that stand upright; ask for the cut. (d) The root mean square length.")
+    a(25, first(0.5) - 1 == 269 and first(0.1) - 1 == 7667, says="Proved: the theorem. False as printed: the first bound for kβ > d. Measured: 99.4 per cent. Open: whether fewer are enough.")

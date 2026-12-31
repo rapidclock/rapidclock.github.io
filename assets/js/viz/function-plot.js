@@ -7847,6 +7847,95 @@ function lanterns(p) {
 }
 /* end of lanterns */
 
+/* Dasgupta and Gupta 2003: distances before and after a random map. */
+function squeezeCoin(seed) {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function squeezeBell(coin) {
+  return Math.sqrt(-2 * Math.log(1 - coin())) * Math.cos(2 * Math.PI * coin());
+}
+function squeeze(p) {
+  const k = Math.round(num(p.k, 10, 1, 300));
+  const n = Math.round(num(p.n, 20, 2, 40));
+  const toss = Math.round(num(p.toss, 1, 1, 12));
+  const dims = 40;
+  const eps = 0.5;
+  // Forty lists in five groups. However long they are, forty lists fit into forty directions.
+  const plan = squeezeCoin(4);
+  const middles = Array.from({ length: 5 }, () => Array.from({ length: dims }, () => 0.17 * squeezeBell(plan)));
+  const lists = Array.from({ length: 40 }, (_, i) => {
+    const wide = 0.02 + 0.13 * plan();
+    return middles[i % 5].map((m) => m + wide * squeezeBell(plan));
+  }).slice(0, n);
+  const coin = squeezeCoin(100 + toss);
+  const short = lists.map(() => []);
+  for (let r = 0; r < k; r += 1) {
+    const row = Array.from({ length: dims }, () => squeezeBell(coin));
+    lists.forEach((x, i) => short[i].push(row.reduce((sum, a, j) => sum + a * x[j], 0) / Math.sqrt(k)));
+  }
+  const gap = (a, b) => Math.sqrt(a.reduce((sum, v, j) => sum + (v - b[j]) ** 2, 0));
+  const pairs = [];
+  for (let i = 0; i < n; i += 1) {
+    for (let j = 0; j < i; j += 1) {
+      const before = gap(lists[i], lists[j]);
+      pairs.push({ id: `${i}-${j}`, before, after: gap(short[i], short[j]) });
+    }
+  }
+  const top = 2.6;
+  const [left, right, low, high] = [54, 548, 358, 18];
+  const px = (v) => left + ((right - left) * v) / top;
+  const py = (v) => low - ((low - high) * v) / top;
+  const prims = [];
+  const text = (id, x, y, words, anchor = "middle") => prims.push({ k: "text", id, x, y, text: words, size: 13, anchor, state: "ink" });
+  prims.push({ k: "path", id: "ax", points: [[left, high], [left, low], [right, low]], state: "ink", width: 1.6 });
+  [0, 1, 2].forEach((v) => {
+    prims.push({ k: "path", id: `x${v}`, points: [[px(v), low], [px(v), low + 5]], state: "ink", width: 1.4 });
+    text(`tx${v}`, px(v), low + 17, String(v));
+    prims.push({ k: "path", id: `y${v}`, points: [[left - 5, py(v)], [left, py(v)]], state: "ink", width: 1.4 });
+    text(`ty${v}`, left - 12, py(v) + 1, String(v), "end");
+  });
+  text("nx", (left + right) / 2, low + 36, "true distance");
+  text("ny", left + 8, high + 4, "distance after the map", "start");
+  const ray = (id, slope, state, width) => {
+    const end = slope > 1 ? [px(top / slope), py(top)] : [px(top), py(top * slope)];
+    prims.push({ k: "path", id, points: [[px(0), py(0)], end], state, width });
+  };
+  let worst = 0;
+  let outside = 0;
+  pairs.forEach((pair) => {
+    const ratio = (pair.after / pair.before) ** 2;
+    const bad = ratio < 1 - eps || ratio > 1 + eps;
+    outside += bad ? 1 : 0;
+    if (Math.abs(ratio - 1) > Math.abs(worst)) worst = ratio - 1;
+    prims.push({ k: "dot", id: pair.id, x: px(pair.before), y: py(Math.min(pair.after, top)), r: bad ? 4 : 3, state: bad ? "warn" : "path" });
+  });
+  ray("low", Math.sqrt(1 - eps), "ink", 1.8);
+  ray("mid", 1, "active", 1.8);
+  ray("high", Math.sqrt(1 + eps), "ink", 1.8);
+  const asked = Math.ceil((4 * Math.log(n)) / (eps ** 2 / 2 - eps ** 3 / 3));
+  let caption = `${n} lists, ${k} ${k === 1 ? "number" : "numbers"} for each. `;
+  if (outside === 0) caption += k >= asked ? "Every pair stays in the wedge, as the theorem promises for some throw." : "Every pair stays in the wedge, although k is smaller than the theorem asks.";
+  else if (k >= asked) caption += "This throw has failed. The theorem allows that. Throw again.";
+  else caption += `${outside} of ${pairs.length} pairs ${outside === 1 ? "lies" : "lie"} outside the wedge.`;
+  return {
+    prims,
+    caption,
+    panels: [
+      { label: "pairs outside", value: `${outside} of ${pairs.length}` },
+      { label: "worst error of a square", value: `${worst < 0 ? "−" : "+"}${Math.round(100 * Math.abs(worst))} %` },
+      { label: "usual error, √(2/k)", value: `${Math.round(100 * Math.sqrt(2 / k))} %` },
+      { label: "k asked by the theorem", value: String(asked) },
+    ],
+  };
+}
+/* end of squeeze */
+
 /* A ring of short steps, what a map makes of them, and the change divided by the step for every direction. */
 const COMPASS = {
   square: { label: "z²", f: (x, y) => [x * x - y * y, 2 * x * y] },
@@ -10201,6 +10290,12 @@ const FAMILIES = {
     title: "A hundred lanterns and the wind",
     fields: [slider("many", "pictures on the cards", 1, 20, 1, 5), slider("wind", "lanterns changed by the wind", 0, 50, 1, 25), slider("rounds", "rounds", 0, 12, 1, 0)],
     build: lanterns,
+  },
+  squeeze: {
+    own: true,
+    title: "Every pair, before and after",
+    fields: [slider("k", "k, numbers per list", 1, 300, 1, 10), slider("n", "lists", 2, 40, 1, 20), slider("toss", "throw", 1, 12, 1, 1)],
+    build: squeeze,
   },
   columns: {
     title: "An area between two staircases",

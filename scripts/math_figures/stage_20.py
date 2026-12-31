@@ -1498,3 +1498,156 @@ def _():
         f.text(X(v), 174, str(v).replace("-", "−"), "ink", 13)
     f.text(146, 192, "sum of the nine overlaps with signs", "ink", 13)
     return f
+
+
+# -- 20.8 a second reproduction alone ----------------------------------------
+_SIGNS = ("--++++--", "+--++-+-", "-+-+----", "-+--++-+")
+
+
+def _shaft(f, x0, y0, degrees, size, colour, width=2.4, arrow=True):
+    """A line of the given length from (x0, y0), angle counted upwards."""
+    a = math.radians(degrees)
+    end = (x0 + size * math.cos(a), y0 - size * math.sin(a))
+    f.line(x0, y0, *end, colour, width, False, arrow)
+    return end
+
+
+@figure("jl-climates")
+def _():
+    f = Fig(342, 206, "A chart over a thousand days. One temperature curve swings between about minus 3 and 25 degrees, another one between 7 and 15 degrees. A dashed line at 11.4 degrees is the average of both.")
+    X, Y = _chart(f, (38, 14, 284, 142), [(0, "0"), (365, "365"), (730, "730"), (1000, "1000")], [(0, "0"), (10, "10"), (20, "20")], "day", (0, 1000), (-6, 33))
+    for swing, colour in ((14, "path"), (4, "compare")):
+        f.poly([(X(t), Y(11.4 + swing * math.sin(2 * math.pi * (t - 60) / 365))) for t in range(0, 1001, 8)], colour, None, 2.6)
+    f.line(X(0), Y(11.4), X(1000), Y(11.4), "ink", 1.6, True)
+    f.text(X(152), Y(29.2), "Solveig", "path", 14, bold=True)
+    f.text(X(334), Y(18.2), "Magnus", "compare", 14, bold=True)
+    return f
+
+
+@figure("jl-toss")
+def _():
+    f = Fig(292, 214, "Two rows of eight bars. Above, the differences minus 2, 3, minus 1, 0, 5, minus 2, minus 3 and 0, with the sum 0. Below, the same differences with the signs of the first round: 2, minus 3, minus 1, 0, 5, minus 2, 3 and 0, with the sum 4.")
+    gaps = (-2, 3, -1, 0, 5, -2, -3, 0)
+    turned = [g if s == "+" else -g for g, s in zip(gaps, _SIGNS[0])]
+    for base, row in ((60, gaps), (164, turned)):
+        f.line(8, base, 226, base, "ink", 1.6)
+        for k, v in enumerate(row):
+            x = 14 + 27 * k
+            if v:
+                f.rect(x, base - max(v, 0) * 8, 17, abs(v) * 8, "ink", "done" if v > 0 else "warn", 1.4)
+            f.text(x + 8.5, base - v * 8 - 11 if v >= 0 else base - v * 8 + 11, str(v).replace("-", "−"), "ink", 13)
+        f.text(258, base - 8, "sum", "ink", 14)
+        f.text(258, base + 12, str(sum(row)), "ink", 17, bold=True)
+    return f
+
+
+@figure("jl-fan")
+def _():
+    f = Fig(292, 214, "Three columns of sixty dots each. With 1 round the dots reach from 0 to more than four times the true value. With 10 rounds they lie between about a half and twice the true value, with 100 rounds close to it.")
+    X, Y = _chart(f, (30, 12, 252, 156), [(1, "1"), (2, "10"), (3, "100")], [(0, "0"), (1, "D"), (2, "2D"), (3, "3D"), (4, "4D")], "rounds", (0.5, 3.5), (0, 4.6))
+    rng = random.Random(11)
+    f.line(X(0.5), Y(1), X(3.5), Y(1), "ink", 1.6, True)
+    for col, rounds in ((1, 1), (2, 10), (3, 100)):
+        for _k in range(60):
+            v = sum(rng.gauss(0, 1) ** 2 for _j in range(rounds)) / rounds
+            if v < 4.55:
+                f.dot(X(col + rng.uniform(-0.26, 0.26)), Y(v), "path", 2.6)
+    return f
+
+
+@figure("jl-lids")
+def _():
+    f = Fig(292, 204, "Two charts. Left, for x from 0 to 0.9, the curve of ln(1 minus x) falls below the curve of minus x minus half x squared. Right, for x from 0 to 1.2, the curve with the cube lies above ln(1 plus x), and a dashed curve without the cube lies below it.")
+    X, Y = _chart(f, (28, 26, 108, 128), [(0, "0"), (0.5, "0.5")], [(0, "0"), (-1, "−1"), (-2, "−2")], "x", (0, 0.9), (-2.3, 0.1))
+    grid = [k / 40 for k in range(37)]
+    f.poly([(X(x), Y(math.log(1 - x))) for x in grid if x < 0.9], "ink", None, 2.4)
+    f.poly([(X(x), Y(-x - x * x / 2)) for x in grid], "path", None, 2.8)
+    f.text(X(0.68), Y(-0.42), "lid", "path", 14, bold=True)
+    f.text(X(0.42), Y(-1.36), "ln(1 − x)", "ink", 13)
+    X, Y = _chart(f, (178, 26, 108, 128), [(0, "0"), (1, "1")], [(0, "0"), (0.5, "½"), (1, "1")], "x", (0, 1.2), (0, 1.12))
+    grid = [k / 40 for k in range(49)]
+    f.poly([(X(x), Y(math.log(1 + x))) for x in grid], "ink", None, 2.4)
+    f.poly([(X(x), Y(x - x * x / 2 + x ** 3 / 3)) for x in grid], "path", None, 2.8)
+    f.poly([(X(x), Y(x - x * x / 2)) for x in grid], "warn", None, 2.4, dash=True)
+    f.text(X(0.66), Y(0.94), "lid", "path", 14, bold=True)
+    f.text(X(0.86), Y(0.28), "no cube", "warn", 13)
+    f.text(82, 12, "ln(1 − x)", "ink", 14)
+    f.text(232, 12, "ln(1 + x)", "ink", 14)
+    return f
+
+
+@figure("jl-union")
+def _():
+    f = Fig(292, 172, "On the left a frame with four discs, three of which overlap. On the right the same four discs side by side without overlap, which fill more space.")
+    f.rect(8, 14, 126, 126, "ink", None, 1.8)
+    f.rect(158, 14, 126, 126, "ink", None, 1.8)
+    for x, y, r in ((46, 58, 24), (68, 76, 24), (80, 50, 20), (108, 116, 15)):
+        f.circle(x, y, r, "warn", "warn", 1.8)
+    for x, y, r in ((187, 43, 24), (187, 101, 24), (250, 41, 20), (250, 101, 15)):
+        f.circle(x, y, r, "warn", "warn", 1.8)
+    f.text(71, 158, "at least one", "ink", 14)
+    f.text(221, 158, "sum", "ink", 14)
+    return f
+
+
+@figure("jl-stage")
+def _():
+    f = Fig(292, 158, "Two panels. On the left an arrow points straight up and a line passes through its foot at a slant; the shadow of the arrow on the line is marked. On the right the same picture is turned so that the line lies flat.")
+    for x0, y0, line, arrow in ((62, 104, 32, 90), (196, 104, 0, 58)):
+        _shaft(f, x0, y0, line + 180, 44, "muted", 2, False)
+        _shaft(f, x0, y0, line, 82, "muted", 2, False)
+        tip = _shaft(f, x0, y0, arrow, 80, "path", 3)
+        size = 80 * math.cos(math.radians(arrow - line))
+        foot = (x0 + size * math.cos(math.radians(line)), y0 - size * math.sin(math.radians(line)))
+        f.line(*tip, *foot, "ink", 1.4, True)
+        f.line(x0, y0, *foot, "active", 6)
+    f.text(72, 146, "random line", "ink", 14)
+    f.text(216, 146, "random arrow", "ink", 14)
+    return f
+
+
+@figure("jl-best")
+def _():
+    f = Fig(292, 206, "The curve g of t between 0 and one half. It starts at 1, has its lowest point 0.75 at t = one sixth and rises steeply towards one half. A dashed line lies at 0.25.")
+    X, Y = _chart(f, (38, 12, 244, 144), [(0, "0"), (1 / 6, "1/6"), (0.5, "½")], [(0, "0"), (0.5, "0.5"), (1, "1"), (1.5, "1.5")], "t", (0, 0.5), (0, 1.7))
+    g = lambda t: 1 / ((1 - 2 * t) * (1 + 6 * t))
+    f.line(X(1 / 6), Y(0), X(1 / 6), Y(0.75), "muted", 1.4, True)
+    f.poly([(X(t / 200), Y(g(t / 200))) for t in range(0, 84)], "path", None, 2.8)
+    f.dot(X(1 / 6), Y(0.75), "path", 5)
+    f.text(X(1 / 6), Y(0.93), "0.75", "ink", 14, bold=True)
+    f.line(X(0), Y(0.25), X(0.5), Y(0.25), "done", 2.2, True)
+    f.text(X(0.36), Y(0.36), "truth 0.25", "done", 14)
+    f.text(X(0.33), Y(1.3), "g(t)", "path", 14, bold=True)
+    return f
+
+
+@figure("jl-fibres")
+def _():
+    f = Fig(342, 132, "Eight line segments of the same length at different slopes, from almost flat to almost upright. Under each of them lies its shadow on a common ground line: long under the flat ones, short under the steep ones.")
+    f.line(6, 104, 336, 104, "muted", 1.6)
+    for k, h in enumerate((0.42, 0.88, 0.10, 0.66, 0.25, 0.97, 0.55, 0.76)):
+        x, wide = 25 + 41.7 * k, 36 * math.sqrt(1 - h * h)
+        lean = 1 if k % 2 else -1
+        f.line(x - lean * wide / 2, 46 + 18 * h, x + lean * wide / 2, 46 - 18 * h, "path", 4)
+        f.line(x - wide / 2, 104, x + wide / 2, 104, "active", 6)
+        f.line(x - wide / 2, 52 + 18 * h if lean > 0 else 52 - 18 * h, x - wide / 2, 99, "muted", 1, True)
+        f.line(x + wide / 2, 52 - 18 * h if lean > 0 else 52 + 18 * h, x + wide / 2, 99, "muted", 1, True)
+    f.text(171, 122, "what the microscope sees", "ink", 14)
+    return f
+
+
+@figure("jl-corners")
+def _():
+    f = Fig(292, 214, "Share of tries in which all pairs are good, against k from 0 to 280. The curve for lists on a line climbs at once and passes one half at k = 4. The curve for lists that share nothing stays at 0 up to about 130, passes one half near 175 and is almost 1 at 274, where a dashed line marks the theorem.")
+    X, Y = _chart(f, (44, 12, 238, 152), [(4, "4"), (100, "100"), (181, "181"), (274, "274")], [(0, "0"), (0.5, "½"), (1, "all")], "k", (0, 290), (0, 1.1))
+    line = [(1, 0.259), (2, 0.383), (3, 0.47), (4, 0.537), (6, 0.635), (8, 0.706), (10, 0.759), (14, 0.833), (20, 0.898), (28, 0.944), (40, 0.975), (60, 0.992), (290, 1)]
+    corners = [(0, 0), (120, 0.002), (130, 0.008), (140, 0.049), (150, 0.12), (160, 0.257), (170, 0.423), (181, 0.58), (190, 0.697), (200, 0.787), (210, 0.857), (225, 0.917), (240, 0.964), (255, 0.979), (274, 0.994), (290, 0.997)]
+    f.line(X(274), Y(0), X(274), Y(1.1), "muted", 1.6, True)
+    f.poly([(X(k), Y(v)) for k, v in line], "done", None, 2.8)
+    f.poly([(X(k), Y(v)) for k, v in corners], "path", None, 2.8)
+    for k, v in corners:
+        if k in (120, 150, 181, 210, 274):
+            f.dot(X(k), Y(v), "path", 4.4)
+    f.text(X(66), Y(0.8), "on a line", "done", 14, bold=True)
+    f.text(X(82), Y(0.32), "nothing shared", "path", 14, bold=True)
+    return f

@@ -12,7 +12,7 @@ prereqs:
   - /math/probability-and-statistics/information-entropy-cross-entropy-and-divergence/
   - /math/discrete-mathematics/graphs/
 next:
-  - /math/reading-papers/
+  - /math/reading-papers/second-reproduction-alone/
 ---
 
 It is the shortest night of the year. On the hill above the village stand nine people in three rows of three. Each has a lantern with a cloth over it. Cloth off, light. Cloth on, dark. In the valley stands Ragna and sees only the lights: a large L, and a little later a large T.
