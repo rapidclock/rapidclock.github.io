@@ -1,0 +1,22 @@
+{%- comment -%}
+  Sets `track_groups` to every section of a track, and every group inside one
+  (two levels deep), that has pages and not only other groups, in the order of
+  the navigation. Sets `track_moves` to the pages with a `read_before` (see
+  pager-data.html). Expects `root_nav`, the track's entry.
+{%- endcomment -%}
+{%- assign track_groups = "" | split: "" -%}
+{%- assign track_moves = "" | split: "" -%}
+{%- for s1 in root_nav.children -%}
+{%- assign own = s1.children | where_exp: "x", "x.children == nil" -%}
+{%- if own.size > 0 -%}{%- assign track_groups = track_groups | push: s1 -%}{%- endif -%}
+{%- for s2 in s1.children -%}
+{%- assign own = s2.children | where_exp: "x", "x.children == nil" -%}
+{%- if own.size > 0 -%}{%- assign track_groups = track_groups | push: s2 -%}{%- endif -%}
+{%- if s2.read_before -%}{%- assign track_moves = track_moves | push: s2 -%}{%- endif -%}
+{%- for s3 in s2.children -%}
+{%- assign own = s3.children | where_exp: "x", "x.children == nil" -%}
+{%- if own.size > 0 -%}{%- assign track_groups = track_groups | push: s3 -%}{%- endif -%}
+{%- if s3.read_before -%}{%- assign track_moves = track_moves | push: s3 -%}{%- endif -%}
+{%- endfor -%}
+{%- endfor -%}
+{%- endfor -%}

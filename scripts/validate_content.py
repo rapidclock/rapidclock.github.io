@@ -719,6 +719,9 @@ def main() -> int:
     for url in nav:
         if url not in known:
             errors.append(f"navigation.yml links to {url}, but no page has that URL")
+    for url in re.findall(r"^\s*read_before:\s*(\S+)", (ROOT / "_data" / "navigation.yml").read_text(), re.M):
+        if url not in nav:
+            errors.append(f"navigation.yml: read_before points at {url}, which is not in the navigation")
     for url, (path, _, _) in pages.items():
         if url not in nav:
             errors.append(f"{path.relative_to(ROOT)} is not listed in _data/navigation.yml")

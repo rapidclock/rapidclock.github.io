@@ -7,7 +7,7 @@ description: "Learn the library that most neural networks are written in by usin
 
 PyTorch does three things. It calculates with blocks of numbers, like NumPy. It tells you how to change any number to get a better result. And it does both on whatever chip you have. Everything else, the layers, the optimisers, the data loaders, is built from those three.
 
-These pages get you used to it by doing. Each one has small, complete programs that you can copy and run, and their real output. Most take a few seconds on a laptop **without a GPU**. They show the mistakes too, because in PyTorch most mistakes don't stop the program. What a neural network is, and why it learns, is in [Neural Networks](/ai/neural-networks/). The full list of functions is in the [official documentation](https://docs.pytorch.org/docs/stable/).
+These pages get you used to it by doing. Each one has small, complete programs that you can copy and run, and their real output. Most take a few seconds on a laptop **without a GPU**. They show the mistakes too, because in PyTorch most mistakes don't stop the program. What a neural network is, and why it learns, is in [Neural Networks](/ai/neural-networks/). If that is new to you, read there up to [Training in Practice](/ai/neural-networks/training-in-practice/) first. The full list of functions is in the [official documentation](https://docs.pytorch.org/docs/stable/).
 
 ## Where to start
 

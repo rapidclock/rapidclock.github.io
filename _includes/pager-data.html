@@ -1,20 +1,37 @@
 {%- comment -%}
   Previous and next page in reading order: the current track's entries in
   _data/navigation.yml, depth first (a section page, then its children).
+  Two keys of an entry change its place in that order, not in the sidebar:
+    read_before: /some/page/   it is read just before that page
+    aside: true                it and its children are a line of their own,
+                               and the main line goes past them
   Sets pager_prev and pager_next to "url::title" strings, or to nil at either
-  end of the track. Pages outside every track get neither.
+  end of a line. Pages outside every track get neither.
 {%- endcomment -%}
 {%- assign pager_prev = nil -%}
 {%- assign pager_next = nil -%}
 {%- for a in site.data.navigation -%}
 {%- if a.url == '/' -%}{%- continue -%}{%- endif -%}
-{%- capture pager_flat -%}{{ a.url }}::{{ a.title }}{% for b in a.children %}||{{ b.url }}::{{ b.title }}{% for c in b.children %}||{{ c.url }}::{{ c.title }}{% for d in c.children %}||{{ d.url }}::{{ d.title }}{% for e in d.children %}||{{ e.url }}::{{ e.title }}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{%- endcapture -%}
-{%- assign pager_entries = pager_flat | split: "||" -%}
+{%- assign pager_asides = "" -%}
+{%- assign pager_moves = "" -%}
+{%- capture pager_flat -%}{{ a.url }}::{{ a.title }}{% for b in a.children %}||{{ b.url }}::{{ b.title }}{% for c in b.children %}||{{ c.url }}::{{ c.title }}{% for d in c.children %}{% capture pager_branch %}||{{ d.url }}::{{ d.title }}{% for e in d.children %}||{{ e.url }}::{{ e.title }}{% endfor %}{% endcapture %}{% if d.aside %}{% assign pager_side = pager_branch | remove_first: "||" %}{% assign pager_asides = pager_asides | append: "##" | append: pager_side %}{% elsif d.read_before %}{% assign pager_moves = pager_moves | append: "##" | append: d.read_before | append: "@@" | append: pager_branch %}{% else %}{{ pager_branch }}{% endif %}{% endfor %}{% endfor %}{% endfor %}{%- endcapture -%}
+{%- assign pager_moves = pager_moves | split: "##" -%}
+{%- for move in pager_moves -%}
+{%- if move == "" -%}{%- continue -%}{%- endif -%}
+{%- assign mv = move | split: "@@" -%}
+{%- assign mv_at = "||" | append: mv[0] | append: "::" -%}
+{%- assign mv_to = mv[1] | append: mv_at -%}
+{%- assign pager_flat = pager_flat | replace_first: mv_at, mv_to -%}
+{%- endfor -%}
+{%- assign pager_lines = pager_flat | append: pager_asides | split: "##" -%}
+{%- for line in pager_lines -%}
+{%- assign pager_entries = line | split: "||" -%}
 {%- for en in pager_entries -%}
 {%- assign en_url = en | split: "::" | first -%}
 {%- if en_url == page.url -%}
 {%- if forloop.index0 > 0 -%}{%- assign pi = forloop.index0 | minus: 1 -%}{%- assign pager_prev = pager_entries[pi] -%}{%- endif -%}
 {%- if forloop.last == false -%}{%- assign pager_next = pager_entries[forloop.index] -%}{%- endif -%}
 {%- endif -%}
+{%- endfor -%}
 {%- endfor -%}
 {%- endfor -%}

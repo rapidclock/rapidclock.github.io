@@ -11,7 +11,7 @@ build an interactive visual. Read it once end to end; after that, the
 | Path | What it holds |
 | --- | --- |
 | `_docs/` | Every content page, as Markdown. The folder path is the URL: `_docs/algorithms/graph/dijkstra.md` is served at `/algorithms/graph/dijkstra/`. |
-| `_data/navigation.yml` | The sidebar, section pages and learning order. Every page must appear here exactly once. Its top-level items are the tracks in the top bar's track menu, and its order (depth first) is the order of the Previous and Next links on every page. |
+| `_data/navigation.yml` | The sidebar, section pages and learning order. Every page must appear here exactly once. Its top-level items are the tracks in the top bar's track menu, and its order (depth first) is the order of the Previous and Next links on every page. Two keys change a page's place in that order, but not in the sidebar: `read_before: /some/page/` for a page that is read just before another one, and `aside: true` for a group that the main line goes past. |
 | `_data/language_references.yml` | Official documentation links, keyed by page URL, rendered at the end of Languages pages. |
 | `_data/papers.yml` | Papers explained on the site, keyed `author-year`. See [Papers](#papers). |
 | `_data/glossary/<track>.yml` | A track's glossary. See [The glossary](#the-glossary). |
@@ -1029,8 +1029,8 @@ an entry.
 
 ## The learning map
 
-`_data/tracks/<track>.yml` lists the track's columns (its stages, by folder
-name) and its suggested routes, each a list of page URLs or `all`. The map
+`_data/tracks/<track>.yml` lists the track's columns (its sections and the groups
+inside them, by the last part of their address) and its suggested routes, each a list of page URLs or `all`. The map
 page (`{% include learning-map.html track="..." %}`)
 draws every page in its column with lines from its `prereqs`, and remembers
 which pages the reader has visited. The validator checks that every route

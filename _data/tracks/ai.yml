@@ -4,7 +4,7 @@ id: ai
 title: AI and LLMs
 root: /ai/
 columns:
-  - { id: math, title: "The Maths Toolkit" }
+  - { id: math, title: "Math for AI" }
   - { id: search, title: "Classical AI: Search and Games" }
   - { id: monte-carlo, title: "Monte Carlo Methods" }
   - { id: ml, title: "Classical Machine Learning" }
@@ -76,7 +76,7 @@ routes:
       - /ai/frontier/state-of-the-field/
   - id: breadth
     title: "Section by section"
-    blurb: "All 209 pages, about 115 hours of reading, in sidebar order."
+    blurb: "All 209 pages, about 115 hours of reading, in the order of the map."
     pages: all
   - id: pytorch
     title: "PyTorch, hands on"

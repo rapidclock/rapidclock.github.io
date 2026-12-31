@@ -1,11 +1,22 @@
+{% comment %}
+  One entry of the sidebar, with everything below it. A branch is open if the
+  current page is its own page or stands somewhere below it in the menu. The
+  address of the page doesn't decide that, because a page can stand in another
+  branch than its address says (NumPy for This Track). So the children are
+  drawn first, and the branch looks for the current page among them.
+{% endcomment %}
+{% capture nav_below %}
+      {% for child in include.item.children %}
+        {% assign next_depth = include.depth | plus: 1 %}
+        {% include nav-node.html item=child current_url=include.current_url depth=next_depth %}
+      {% endfor %}
+{% endcapture %}
 {% assign has_children = false %}
 {% if include.item.children and include.item.children.size > 0 %}{% assign has_children = true %}{% endif %}
 {% assign is_active = false %}
 {% if include.current_url == include.item.url %}{% assign is_active = true %}{% endif %}
 {% assign is_open = false %}
-{% if has_children and include.current_url contains include.item.url %}{% assign is_open = true %}{% endif %}
-{% comment %} Groups whose pages live outside their own URL (e.g. Collections) open when a child is current. {% endcomment %}
-{% if has_children and is_open == false %}{% for c in include.item.children %}{% if c.url == include.current_url %}{% assign is_open = true %}{% endif %}{% endfor %}{% endif %}
+{% if is_active or nav_below contains 'aria-current="page"' %}{% assign is_open = true %}{% endif %}
 <li class="nav-item depth-{{ include.depth }}{% if is_active %} is-active{% endif %}">
   <div class="nav-row">
     <a href="{{ include.item.url | relative_url }}" class="nav-link"{% if is_active %} aria-current="page"{% endif %}>{% if include.item.number %}<span class="nav-number">{{ include.item.number }}</span> {% endif %}{{ include.item.title }}</a>
@@ -16,11 +27,6 @@
     {% endif %}
   </div>
   {% if has_children %}
-    <ul class="nav-children"{% unless is_open %} hidden{% endunless %}>
-      {% for child in include.item.children %}
-        {% assign next_depth = include.depth | plus: 1 %}
-        {% include nav-node.html item=child current_url=include.current_url depth=next_depth %}
-      {% endfor %}
-    </ul>
+    <ul class="nav-children"{% unless is_open %} hidden{% endunless %}>{{ nav_below }}</ul>
   {% endif %}
 </li>
