@@ -1538,3 +1538,191 @@ def _():
     _tip(f, ax.X(2 * h) - 16, 198, ax.X(2 * h), 198, "ink", 1.4, 6)
     f.text(ax.X(1.5 * h), 204, "h", "ink", 17)
     return f
+
+
+# -- 18.5 Cauchy's integral formula -------------------------------------------
+
+
+_RIM = [26, 25, 22, 20, 18, 17, 17, 18, 18, 19, 22, 24]
+
+
+def _share(turn, a):
+    """The weight of the place at the angle turn (radians) on the rim for the place a inside."""
+    return (1 - abs(a) ** 2) / abs(cmath.exp(1j * turn) - a) ** 2
+
+
+def _ringed(f, put, middle, r, colour, width=2.6, head=10, dash=False):
+    """A ring that is walked to the left, with one arrow head."""
+    x, y = put(middle)
+    size = abs(complex(*put(middle + r)) - complex(x, y))
+    f.circle(x, y, size, colour, None, width, dash)
+    if head:
+        _tip(f, x + size, y + 5, x + size, y - 5, colour, width, head)
+
+
+@figure("cf-wheel")
+def _():
+    f = Fig(340, 268, "A round wheel of cheese from above with twelve numbers round its rim, from 26 on the right beside the oven to 17 on the left beside the door. In the middle there is a question mark.")
+    cx, cy, R = 166, 134, 88
+    f.circle(cx, cy, R, "active", "active", 3)
+    for k, value in enumerate(_RIM):
+        z = cmath.exp(1j * math.pi * k / 6)
+        f.dot(cx + R * z.real, cy - R * z.imag, "ink", 5)
+        f.text(cx + (R + 20) * z.real, cy - (R + 20) * z.imag + 5, str(value), "ink", 15, "middle", k in (0, 6))
+    f.text(cx, cy + 9, "?", "ink", 28, "middle", True)
+    f.rect(298, 82, 34, 104, "warn", "warn", 2)
+    f.text(315, 206, "oven", "warn", 15)
+    f.line(20, 96, 20, 172, "path", 5)
+    f.text(22, 194, "door", "path", 15)
+    return f
+
+
+@figure("cf-tight")
+def _():
+    f = Fig(340, 236, "A large ring round a middle place, a smaller ring and a tiny ring. Four arrows point inwards. In the middle there is a nail.")
+    put = _at(170, 118, 104)
+    _ringed(f, put, 0, 1, "path", 3.2, 12)
+    _ringed(f, put, 0, 0.56, "path", 2.2, 9)
+    _ringed(f, put, 0, 0.16, "active", 3.2, 8)
+    for k in range(4):
+        z = cmath.exp(1j * math.pi * (0.25 + k / 2))
+        _tip(f, *put(0.93 * z), *put(0.64 * z), "muted", 2, 8)
+        _tip(f, *put(0.49 * z), *put(0.24 * z), "muted", 2, 8)
+    _nail(f, *put(0))
+    f.text(286, 40, "rim", "path", 16)
+    return f
+
+
+@figure("cf-weights")
+def _():
+    f = Fig(340, 262, "A disc with a place marked half-way to the right. On the rim stand twelve bars that point outwards. The bar on the right is by far the longest, the ones on the left are short.")
+    cx, cy, R, unit = 128, 131, 84, 38
+    f.circle(cx, cy, R, "active", "active", 2.4)
+    for k in range(12):
+        turn = math.pi * k / 6
+        z = cmath.exp(1j * turn)
+        far = R + 3 + unit * _share(turn, 0.5)
+        f.line(cx + (R + 3) * z.real, cy - (R + 3) * z.imag, cx + far * z.real, cy - far * z.imag, "path", 9)
+    f.dot(cx, cy, "muted", 3.5)
+    f.dot(cx + R / 2, cy, "ink", 6)
+    f.text(cx + R / 2, cy - 14, "a", "ink", 18)
+    f.text(cx + R + 3 * unit - 26, cy - 14, "3.00", "path", 15)
+    f.text(cx - R + 12, cy + 5, "0.33", "path", 15, "start")
+    f.text(272, 46, "1.95", "path", 15, "start")
+    f.text(204, 18, "1.00", "path", 15, "start")
+    return f
+
+
+@figure("cf-drone")
+def _():
+    f = Fig(340, 250, "A drone hangs above a meadow. Two lines of sight lead from it to the two edges of a strip of ground above a buried wall. Between them there is a small angle. A line marks the height.")
+    ground, x, up = 190, 170, 34
+    f.rect(8, ground, 324, 52, "done", "done", 0)
+    f.line(8, ground, 332, ground, "done", 3)
+    f.rect(x - 31, ground + 14, 62, 26, "warn", "warn", 2)
+    f.text(x + 42, ground + 33, "wall", "warn", 15, "start")
+    f.line(x - 31, ground, x + 31, ground, "active", 6)
+    for side in (-1, 1):
+        f.line(x, up, x + side * 31, ground, "active", 2)
+    half = math.degrees(math.atan(31 / (ground - up)))
+    f.arc(x, up, 58, 270 - half, 270 + half, "active", 3)
+    f.line(x - 26, up - 8, x + 26, up - 8, "ink", 3)
+    for side in (-1, 1):
+        f.line(x + side * 26 - 13, up - 14, x + side * 26 + 13, up - 14, "ink", 2.4)
+        f.line(x + side * 26, up - 14, x + side * 26, up - 8, "ink", 2)
+    f.dot(x, up, "ink", 6)
+    _tip(f, 60, 110, 60, up + 2, "muted", 1.6, 8)
+    _tip(f, 60, 110, 60, ground - 4, "muted", 1.6, 8)
+    f.text(52, 116, "y", "ink", 18, "end")
+    f.text(x + 26, 100, "22.6°", "active", 16, "start")
+    return f
+
+
+@figure("cf-magnet")
+def _():
+    f = Fig(340, 250, "A cut through a magnet. Outside there are blocks of coils in a circle. Inside there is a ring with four probes at 1, i, minus 1 and minus i, and in the middle a small spot for the beam.")
+    cx, cy, s = 170, 125, 46
+    for middle in (0, 180):
+        for low, high in ((-62, -34), (-28, 28), (34, 62)):
+            edge = [(cx + r * math.cos(math.radians(middle + t)), cy - r * math.sin(math.radians(middle + t))) for r, way in ((2.25 * s, 1), (2.62 * s, -1)) for t in range(low, high + 1, 2)[::way]]
+            f.poly(edge, "warn", "warn", 1.8, closed=True)
+    f.circle(cx, cy, s, "path", None, 2.6)
+    f.circle(cx, cy, s / 4, "active", "active", 2)
+    for z, word, dx, dy, anchor in ((1, "1", 12, 5, "start"), (1j, "i", 0, -12, "middle"), (-1, "−1", -12, 5, "end"), (-1j, "−i", 0, 24, "middle")):
+        f.dot(cx + s * z.real, cy - s * z.imag, "path", 6.5)
+        f.text(cx + s * z.real + dx, cy - s * z.imag + dy, word, "ink", 17, anchor)
+    f.text(cx, cy - 17, "beam", "active", 13)
+    f.text(306, 214, "coil", "warn", 15)
+    return f
+
+
+@figure("cf-peak")
+def _():
+    f = Fig(340, 226, "The weights along the rim. A narrow peak of the height 19 stands at 0 degrees, and everywhere else the curve is almost 0. Of the dots at every 30 degrees only one lies on the peak.")
+    ax = _Open(f, (34, 20, 292, 166), (-180, 180), (0, 20))
+    f.line(34, ax.Y(0), 326, ax.Y(0), "ink", 1.4)
+    f.poly([(ax.X(t / 2), ax.Y(_share(math.radians(t / 2), 0.9))) for t in range(-360, 361)], "path", "path", 2.4)
+    for k in range(-5, 7):
+        f.dot(ax.X(30 * k), ax.Y(_share(math.radians(30 * k), 0.9)), "active", 5)
+    for t in (-90, 0, 90):
+        f.text(ax.X(t), 208, f"{t}°".replace("-", "−"), "ink", 15)
+    f.text(ax.X(0) + 12, 28, "19", "active", 16, "start", True)
+    f.text(ax.X(30), ax.Y(0.8) - 14, "0.76", "active", 15, "start")
+    return f
+
+
+@figure("cf-water")
+def _():
+    f = Fig(340, 214, "A curve of loudness against frequency. On the left it dips far below the line for no change. Further right it crosses the line and stays above it. The areas below and above are equal.")
+    ax = _Open(f, (46, 14, 284, 166), (0, 1), (-21, 8))
+    dip = [(k / 200, 20 * math.log10(abs(1 - 0.9 * cmath.exp(-1j * math.pi * k / 200)))) for k in range(201)]
+    zero = next(x for x, v in dip if v > 0)
+    f.poly([(ax.X(0), ax.Y(0))] + [(ax.X(x), ax.Y(v)) for x, v in dip if x <= zero], "done", "done", 0, closed=True)
+    f.poly([(ax.X(zero), ax.Y(0))] + [(ax.X(x), ax.Y(v)) for x, v in dip if x >= zero] + [(ax.X(1), ax.Y(0))], "warn", "warn", 0, closed=True)
+    f.line(46, ax.Y(0), 330, ax.Y(0), "ink", 1.4)
+    f.poly([(ax.X(x), ax.Y(v)) for x, v in dip], "path", None, 3.2)
+    f.text(40, ax.Y(0) + 5, "0", "ink", 15, "end")
+    f.text(40, ax.Y(-20) + 5, "−20", "ink", 15, "end")
+    f.text(ax.X(0.13), ax.Y(-13), "quieter", "done", 15, "start")
+    f.text(ax.X(0.7), ax.Y(6.6), "louder", "warn", 15)
+    f.text(188, 204, "frequency", "ink", 15)
+    return f
+
+
+@figure("cf-coal")
+def _():
+    f = Fig(292, 262, "Two rings of small holes round a common middle. The fire lies inside the inner ring, to the right of the middle.")
+    cx, cy, s = 146, 131, 5.9
+    for r, colour in ((10, "active"), (20, "path")):
+        f.circle(cx, cy, r * s, colour, None, 1.4, True)
+        for k in range(12):
+            z = r * s * cmath.exp(1j * math.pi * k / 6)
+            f.dot(cx + z.real, cy - z.imag, colour, 5)
+    f.circle(cx + 4 * s, cy, 9, "warn", "warn", 2.4)
+    f.dot(cx, cy, "ink", 3.5)
+    f.text(cx + 4 * s, cy - 18, "fire", "warn", 15)
+    f.text(cx, cy + 46, "31°", "active", 16, "middle", True)
+    f.text(cx, cy + 102, "24°", "path", 16, "middle", True)
+    return f
+
+
+@figure("cf-memory")
+def _():
+    f = Fig(340, 214, "Left, a ring with eight places and a nail outside it, twice as far from the middle. Right, eight bars that halve from one to the next.")
+    put = _at(70, 100, 52)
+    f.circle(*put(0), 52, "path", None, 2.4)
+    for k in range(8):
+        f.dot(*put(cmath.exp(1j * math.pi * k / 4)), "active", 5.5)
+    f.dot(*put(0), "ink", 3)
+    _nail(f, *put(2))
+    x, y = put(2)
+    f.text(x + 2, y + 26, "1/a", "warn", 16)
+    base = 160
+    f.line(212, base, 332, base, "ink", 1.4)
+    for k in range(8):
+        high = 128 * 0.5**k
+        f.rect(214 + 15 * k, base - high, 10, high, "path", "solid-path", 0)
+    f.text(272, 184, "steps ago", "ink", 15)
+    f.text(70, 184, "the ring", "ink", 15)
+    _tip(f, 214, 200, 330, 200, "muted", 1.4, 7)
+    return f

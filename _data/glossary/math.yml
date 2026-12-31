@@ -294,6 +294,9 @@
   also: ["Cauchy sequences"]
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
   definition: "A sequence whose terms from some index on all lie within any given tolerance of each other. That neighbouring terms get close is not enough."
+- term: "Cauchy's integral formula"
+  home: /math/complex-analysis/cauchys-integral-formula/
+  definition: "The value at a place a inside a loop is 1/(2πi) times the integral of f(z)/(z − a) round the loop, if f has a slope everywhere on and inside it. So the values on the loop fix all values inside, and all slopes as well."
 - term: "Cauchy's mean value theorem"
   home: /math/differential-calculus/lhopitals-rule/
   definition: "If f and g are continuous from a to b and have derivatives inside, with g′ not 0 there, then the quotient of their two changes is the quotient of their two rates at one common place c. It is the reason for L'Hôpital's rule."
@@ -1490,6 +1493,9 @@
   also: ["linear independence"]
   home: /math/linear-algebra/vectors-in-any-number-of-dimensions/
   definition: "Said of vectors of which none is a linear combination of the others. Then every point of their span has exactly one address."
+- term: "Liouville's theorem"
+  home: /math/complex-analysis/cauchys-integral-formula/
+  definition: "A function that has a complex slope in the whole plane and stays bounded is constant. It gives a short proof that every polynomial has a root."
 - term: "Lipschitz"
   also: ["Lipschitz constant", "Lipschitz continuous", "K-Lipschitz", "1-Lipschitz"]
   home: /math/differential-calculus/the-mean-value-theorem/
@@ -1952,6 +1958,10 @@
 - term: "Poisson distribution"
   home: /math/probability-and-statistics/random-variables-and-their-distributions/
   definition: "How many events happen in a time or a space, if there are very many chances, each is tiny, and none cares about another. It is fixed by the average number alone."
+- term: "Poisson kernel"
+  also: ["Poisson kernels"]
+  home: /math/complex-analysis/cauchys-integral-formula/
+  definition: "The weights with which the values on the rim of a disc make up the value of a harmonic function inside. For a disc with the radius 1 the weight is (1 − |a|²)/|z − a|². In the middle all weights are 1."
 - term: "Poisson's equation"
   home: /math/vector-calculus/conservation-laws/
   definition: "The state of rest of a stock that flows downhill while something is made: D ∇²u = −s. Without anything being made it is Laplace's equation."

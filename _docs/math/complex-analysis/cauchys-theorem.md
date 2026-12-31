@@ -9,7 +9,7 @@ prereqs:
   - /math/multivariable-calculus/the-gaussian-integral/
   - /math/integral-calculus/improper-integrals/
 next:
-  - /math/complex-analysis/
+  - /math/complex-analysis/cauchys-integral-formula/
 ---
 
 ## The problem

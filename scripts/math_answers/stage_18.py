@@ -399,3 +399,89 @@ def _(a):
     a("paper, bound and truth", _all([(1e9 * bound, "28"), (4e9 * pi * (math.e / 20) ** 10, "27")]) and close(4 * pi * (math.e / 20) ** 10 / abs(cosine(10) - cosine(30)), 8, abs_=0.3), says="and the true error is eight times smaller.")
     airy = lambda x: (2 * _road(lambda z: e(1j * (z**3 / 3 + x * z)), 0, 8 * e(1j * pi / 6)).real) ** 2  # noqa: E731
     a("code, the bright line", _near([airy(0), airy(-1), airy(2)], [4.976, 11.322, 0.048], 0.002) and max(range(-14, 5), key=lambda k_: airy(k_ / 2)) == -2, says="at x = −1.")
+
+
+# ----- 18.5 Cauchy's integral formula -----
+
+
+_WHEEL = [26, 25, 22, 20, 18, 17, 17, 18, 18, 19, 22, 24]
+
+
+def _spots(n, r=1.0):
+    """n places evenly on the ring with the radius r."""
+    return [r * cmath.exp(2j * math.pi * k / n) for k in range(n)]
+
+
+def _weigh(a, n=12):
+    """The weights of n places on the rim for the place a."""
+    return [(1 - abs(a) ** 2) / abs(z - a) ** 2 for z in _spots(n)]
+
+
+def _two_means(readings, a):
+    """The plain weighted mean of the readings and the one divided by the weights."""
+    w = _weigh(a, len(readings))
+    s = sum(u * v for u, v in zip(w, readings))
+    return s / len(readings), s / sum(w)
+
+
+@page(S + "cauchys-integral-formula/")
+def _(a):
+    pi, e = math.pi, cmath.exp
+    ring = lambda m=0, r=1.0: (lambda t: m + r * e(2j * pi * t))  # noqa: E731
+    mean = lambda f, n=720, r=1.0: sum(f(z) for z in _spots(n, r)) / n  # noqa: E731
+    a("step 1, the middle", close(sum(_WHEEL), 246) and close(sum(_WHEEL) / 12, 20.5), says="**20.5 degrees**")
+    a("step 2, z squared", _same(_walk(lambda z: z * z / (z - 0.3 - 0.4j), ring()) / 2j / pi, (0.3 + 0.4j) ** 2, 1e-4) and _same(_walk(lambda z: z * z / (z - 1.3 - 0.4j), ring()), 0, 1e-4), says="Divided by 2πi that is **a²** ✓.")
+    a("step 3, the weights", _near(_weigh(0.5)[:7], [3, 1.95, 1, 0.6, 0.43, 0.35, 0.33], 0.006) and close(_weigh(0.5)[0] / _weigh(0.5)[6], 9) and _all([(_two_means(_WHEEL, 0.5)[0], "22.9")]) and close(mean(lambda z: (1 - 0.81) / abs(z - 0.9) ** 2), 1), says="**22.9 degrees**")
+    sl = lambda f, m, p, r=1.0: math.factorial(m) * mean(lambda z: f(p + z) / z**m, 720, r)  # noqa: E731
+    a("step 4, slopes", _same(sl(cmath.exp, 1, 0.3), e(0.3)) and _same(sl(cmath.sin, 3, 0.2), -cmath.cos(0.2)) and _same(sl(cmath.exp, 1, 0.3, 4.0), e(0.3)), says="**Once a slope, always a slope.**")
+    a("step 6, twelve places", 2**12 == 4096 and _all([(0.9**12, "0.28")]), says="Half-way that is 1/4,096.")
+    b = 0.4 - 0.3j
+    a("the mirror place", all(_same(z / (z - b) - z / (z - 1 / b.conjugate()), (1 - abs(b) ** 2) / abs(z - b) ** 2) for z in _spots(7)), says="A real number.")
+    seen = lambda y, w=4: 2 * math.degrees(math.atan(w / 2 / y))  # noqa: E731
+    a("example 1, the drone", _near([seen(y) for y in (3, 5, 10, 20)], [67.4, 43.6, 22.6, 11.4], 0.05) and _near([40 * seen(y) / 180 for y in (3, 5, 10, 20)], [15.0, 9.7, 5.0, 2.5], 0.05), says="**5.0 nanotesla**")
+    two = lambda x, y: 40 / pi * sum(math.atan((x - c + 1) / y) - math.atan((x - c - 1) / y) for c in (-4, 4))  # noqa: E731
+    a("example 1, two walls", _near([two(4, 2), two(0, 2), two(4, 5), two(0, 5)], [12.6, 5.3, 6.5, 6.2], 0.05), says="the instrument shows 12.6 above a wall and 5.3 between them")
+    D = [7, -3 + 2j, 3, -3 - 2j]
+    part = lambda n: sum(d / u**n for d, u in zip(D, _spots(4))) / 4  # noqa: E731
+    a("example 2, the magnet", _same(part(0), 1) and _same(part(1), 2) and _same(part(2), 4) and close(1 + 2 / 4 + 4 / 16, 1.75), says="**Answer:** 1, 2 and 4.")
+    a("example 2, turned", _same(1 + 3 * e(1j * pi / 3), 2.5 + 2.6j, 0.01) and _same(sum((u * u + 3 * u**6) / u**2 for u in [z * e(1j * pi / 12) for z in _spots(4)]) / 4, 1 + 3 * e(1j * pi / 3)), says="in place of 4.")
+    w9 = _weigh(0.9)
+    a("example 3, near the oven", _all([(sum(u * v for u, v in zip(w9, _WHEEL)), "549.7"), (sum(w9), "21.45"), (w9[0], "19"), (w9[1], "0.76"), (0.19 / (1.81 - 1.8 * math.cos(math.radians(10))), "5.1")]) and _near(_two_means(_WHEEL, 0.9), [45.8, 25.6], 0.05), says="45.8 degrees is hotter than *every* thermometer.")
+    a("example 3, the table", _near(_two_means(_WHEEL, 0.5) + _two_means(_WHEEL, 0.8) + _two_means(_WHEEL, 0.9 * e(1j * pi / 12)), [22.9, 22.9, 28.5, 24.8, 13.8, 24.6], 0.05), says="| 0.9, at 15° | 13.8 | 24.6 |")
+
+    big = ring(0, 2)
+    want = {lambda z: e(z) / (z - 1): 2j * pi * math.e, lambda z: cmath.cos(z) / z: 2j * pi, lambda z: e(z) / (z - 3): 0, lambda z: z**3 / (z - 1) ** 2: 6j * pi, lambda z: cmath.sin(z) / z**4: -1j * pi / 3}
+    a(1, all(_same(_walk(f, big), v, 2e-3) for f, v in want.items()), says="(a) 2πe i. (b) 2πi. (c) 0. (d) 6πi. (e) −πi/3.")
+    f = lambda z: e(z) / (z * z + 1)  # noqa: E731
+    A, B = _walk(f, ring(1j, 0.5)), _walk(f, ring(-1j, 0.5))
+    a(2, _same(A, pi * e(1j), 1e-3) and _same(B, -pi * e(-1j), 1e-3) and _same(A + B, 2j * pi * math.sin(1), 1e-3) and _same(A - B, 2 * pi * math.cos(1), 1e-3) and _same(A, 1.70 + 2.64j, 0.006), says="(a) $$\\pi e^i$$. (b) $$-\\pi e^{-i}$$. (c) 2πi sin 1. (d) 2π cos 1.")
+    a(3, _same(mean(lambda z: (3 + z) ** 7), 2187) and _same(mean(lambda z: 1 / (2 + z)), 0.5) and _same(mean(lambda z: math.exp(z.real) * math.cos(z.imag)), 1) and _same(mean(lambda z: math.log(5 + 4 * z.real)), 2 * math.log(2)) and _all([(2 * math.log(2), "1.386"), (math.log(9), "2.2")]), says="(a) 2,187. (b) ½. (c) 1. (d) 2 ln 2. (e) There is a nail inside.")
+    sizes = lambda f: [abs(f(z)) for r in range(11) for z in _spots(72, r / 10)]  # noqa: E731
+    a(4, close(max(sizes(lambda z: z * z + 2)), 3) and close(min(sizes(lambda z: z * z + 2)), 1) and close(max(sizes(cmath.exp)), math.e) and close(min(sizes(cmath.exp)), 1 / math.e) and min(sizes(lambda z: z * z)) == 0, says="(a) 3 at ±1, 1 at ±i. (b) e at 1, 1/e at −1. (c) 1 on the rim, 0 in the middle. (d) True if f has no zero inside.")
+    a(5, [10 / 2, 2 * 10 / 4, 10 / 1, 2 * 2.5, 2.5 * 4] == [5, 5, 10, 5, 10], says="(a) 10. (b) 5. (c) 5. (d) 10. (e) 10.")
+    w5 = _weigh(0.5)
+    squares = sum(v * v for v in w5)
+    a(6, _near([6 / 12] + [6 * w5[k] / 12 for k in (0, 3, 6)], [0.5, 1.5, 0.3, 0.17], 0.005) and _all([(0.5 / math.sqrt(12), "0.14"), (squares, "20.1"), (0.5 * math.sqrt(squares) / 12, "0.19"), (144 / squares, "7.2")]), says="(a) 0.5. (b) 1.5, 0.3 and 0.17. (c) 0.14. (d) 0.19. (e) On the side of the oven.")
+    L = lambda w: -0.5 * w + 0.3 * w**2 + 0.1 * w**5  # noqa: E731
+    a(7, close(mean(lambda z: math.log(abs(1 + L(z)))), 0, abs_=1e-9) and _all([(20 / 3, "6.7"), (10 ** (20 / 60), "2.15"), (20 / 23, "0.87")]), says="(a) 0 and 1. (b) ln(1 + L). (c) The value in the middle is 0. (d) The rest gets louder by 6.7 dB on average. (e) By 0.87 dB.")
+    fade = lambda lam, h: math.exp(-2 * pi * h / lam)  # noqa: E731
+    a(8, _all([(fade(1000, 450), "0.059"), (fade(450, 450), "0.0019"), (1e13 * fade(100, 450), "5"), (2 * pi * 450 / math.log(1e4), "307"), (2 * pi * 450 / math.log(1e6), "205"), (2 * pi * 3 / math.log(1e4), "2.0")]) and close(1 / fade(100, 450), 2e12, rel=0.06), says="(b) $$e^{-2\\pi h/\\lambda}$$. (c) 0.059, 0.0019, 5 · 10⁻¹³. (d) About 307 km. (e) 2.0 km. (f) It multiplies them by the same huge factor.")
+    B9 = 7 / math.log(2)
+    a(9, _all([(B9, "10.1"), (2 * pi * 0.8 * B9, "51"), (24 + B9 * math.log(20), "54"), (24 + B9 * math.log(40), "61")]) and close(mean(lambda z: math.log(abs(z - 4)), 720, 10), math.log(10)), says="(a) Equal. (b) B = 10.1. (c) 51 W per metre. (d) 54 and 61 degrees; the rings cannot tell. (e) Yes; the readings are higher in the east.")
+    g = lambda z: 1 / (2 - z)  # noqa: E731
+    near = lambda h: (g(2 * h) - 4 * g(h) + 6 * g(0) - 4 * g(-h) + g(-2 * h)) / h**4  # noqa: E731
+    a(10, close(16 * 5e-11 / 1e-8, 0.08) and close(16 * 5e-11 / 1e-12, 800) and _all([(near(0.1), "0.7595"), (0.75 / 2**16, "0.0000114")]) and _same(24 * mean(lambda z: g(z) / z**4, 16), 0.750011444, 1e-8) and close(24 * 5e-11, 1.2e-9), says="(a) 0.08. (b) The formula is only about right for large h. (c) The mean of f/z⁴, times 24. (d) z²⁰; 0.0000114. (e) At most 1.2 · 10⁻⁹. (f) r < 2; r helps against rounding and N against confusion.")
+    a(11, all(2 * R**1.5 / R**2 < 2 / math.sqrt(R) + 1e-12 for R in (10, 1e3, 1e6)) and close(abs(cmath.sin(5j)), math.sinh(5)), says="(a) f′ = 0 everywhere. (b) 1/p. (c) 1/p would be constant. (d) It is not bounded in the plane. (e) A polynomial of degree 1 at most.")
+    FN = lambda f, n, p: sum(f(z) * z / (z - p) for z in _spots(n)) / n  # noqa: E731
+    a(12, all(_same(FN(lambda z, m=m: z**m, 12, 0.9), 0.9**m / (1 - 0.9**12)) for m in range(12)) and _same(FN(lambda z: z**12, 12, 0.9) / FN(lambda z: 1, 12, 0.9), 1) and _all([(0.9**12, "0.282"), (1 / (1 - 0.9**12), "1.39"), (1 / (1 - 0.5**12), "1.00024")]), says="(a) 1/(1 − aᴺ). (b) aᵐ/(1 − aᴺ). (c) aᵐ; for polynomials of degree less than N. (d) 1.39 and 1.00024. (e) It says 1.")
+    k13 = lambda z: z * (z - 0.5) / (1 - 0.5 * z)  # noqa: E731
+    a(13, all(abs(k13(z)) <= abs(z) + 1e-12 for r in range(1, 10) for z in _spots(36, r / 10)), says="(a) It is bounded; f′(0). (b) 1/r. (c) $$\\lvert f(z)\\rvert$$ ≤ $$\\lvert z\\rvert$$, $$\\lvert f'(0)\\rvert$$ ≤ 1. (d) A turn. (e) Only turns. (f) A turn.")
+
+    K = lambda z, q=0.5, n=4: (1 - q**n) / (1 - q * z)  # noqa: E731
+    four = [K(z) for z in _spots(4)]
+    back = [sum(v / z**j for v, z in zip(four, _spots(4))) / 4 for j in range(4)]
+    wrong = [sum(v * z**j for v, z in zip(four, _spots(4))) / 4 for j in range(4)]
+    a("paper, the four values", _near([four[0].real, four[1].real, four[1].imag, four[2].real], [1.875, 0.75, 0.375, 0.625], 1e-9) and _near([v.real for v in back], [1, 0.5, 0.25, 0.125], 1e-9), says="| i | 0.75 + 0.375i |")
+    a("paper, the wrong sign", _near([v.real for v in wrong], [1, 0.125, 0.25, 0.5], 1e-9), says="1, 0.125, 0.25, 0.5")
+    a("paper, no numerator", _all([(16 / 15, "1.067"), (8 / 15, "0.533"), (0.999**1000, "0.368"), (1 / (1 - 0.999**1000), "1.58")]), says="The tail bites the head")
+    a("paper, the sizes", 64 * 64 * 16384 == 67108864 and 128 * 128 == 16384 and len(str(int(2 ** (256 / 3)))) == 26, says="a number with 26 digits")

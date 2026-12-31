@@ -1943,6 +1943,66 @@ function roads(p) {
 }
 /* end of roads */
 
+/* Readings on a rim, their weights for a place inside, and three answers. */
+const RIM = [26, 25, 22, 20, 18, 17, 17, 18, 18, 19, 22, 24];
+const RIM_WAVES = Array.from({ length: 7 }, (_, m) => {
+  const part = (fn) => (RIM.reduce((s, v, k) => s + v * fn((Math.PI * m * k) / 6), 0) / 12) * (m === 0 || m === 6 ? 1 : 2);
+  return [part(Math.cos), part(Math.sin)];
+});
+function rim(p) {
+  const n = Number(p.count) || 12;
+  const far = num(p.far, 50, 0, 97) / 100;
+  const turn = (num(p.turn, 0, 0, 360) * Math.PI) / 180;
+  const same = p.which === "same";
+  const heat = (r, t) => (same ? 20 : RIM_WAVES.reduce((s, [a, b], m) => s + r ** m * (a * Math.cos(m * t) + b * Math.sin(m * t)), 0));
+  const [cx, cy, R] = [190, 192, 92];
+  const me = [far * Math.cos(turn), far * Math.sin(turn)];
+  const prims = [];
+  const path = (id, points, tone, width, extra) => prims.push({ k: "path", id, points, state: tone, width, ...extra });
+  path("disc", Array.from({ length: 60 }, (_, k) => [cx + R * Math.cos((Math.PI * k) / 30), cy + R * Math.sin((Math.PI * k) / 30)]), "active", 2, { closed: true, fill: true });
+  let [sum, all] = [0, 0];
+  for (let k = 0; k < n; k += 1) {
+    const t = (2 * Math.PI * k) / n;
+    const [u, v] = [Math.cos(t), Math.sin(t)];
+    const weight = (1 - far * far) / ((u - me[0]) ** 2 + (v - me[1]) ** 2);
+    sum += weight * heat(1, t);
+    all += weight;
+    const long = Math.min(88, 26 * weight);
+    path(`bar${k}`, [[cx + (R + 4) * u, cy - (R + 4) * v], [cx + (R + 4 + long) * u, cy - (R + 4 + long) * v]], weight > 3.35 ? "warn" : "path", n > 24 ? 4 : 8);
+  }
+  prims.push({ k: "dot", id: "middle", x: cx, y: cy, r: 3, state: "ink" });
+  prims.push({ k: "dot", id: "me", x: cx + R * me[0], y: cy - R * me[1], r: 7, state: "ink" });
+  const plain = sum / n;
+  const divided = sum / all;
+  const real = heat(far, turn);
+  /* the scale on the right */
+  const X = 430;
+  const Y = (v) => 350 - ((Math.max(10, Math.min(40, v)) - 10) * 310) / 30;
+  path("scale", [[X, Y(10)], [X, Y(40)]], "muted", 2);
+  for (const v of [10, 20, 30, 40]) {
+    path(`tick${v}`, [[X - 5, Y(v)], [X + 5, Y(v)]], "muted", 2);
+    prims.push({ k: "text", id: `deg${v}`, x: X - 12, y: Y(v) + 5, text: `${v}°`, size: 14, anchor: "end", state: "ink" });
+  }
+  const [low, high] = same ? [20, 20] : [17, 26];
+  path("range", [[X, Y(low)], [X, Y(high)]], "path", 9);
+  const wild = plain > high + 0.05 || plain < low - 0.05;
+  prims.push({ k: "dot", id: "plain", x: X + 30, y: Y(plain), r: 8, state: wild ? "warn" : "compare" });
+  prims.push({ k: "text", id: "plainword", x: X + 44, y: Y(plain) + 5 - (Math.abs(Y(plain) - Y(divided)) < 18 ? 10 : 0), text: plain > 40 ? "plain, far above" : "plain", size: 14, anchor: "start", state: wild ? "warn" : "compare" });
+  prims.push({ k: "dot", id: "divided", x: X + 30, y: Y(divided), r: 5, state: "done" });
+  prims.push({ k: "text", id: "dividedword", x: X + 44, y: Y(divided) + 5 + (Math.abs(Y(plain) - Y(divided)) < 18 ? 10 : 0), text: "divided", size: 14, anchor: "start", state: "done" });
+  return {
+    prims,
+    caption: wild ? "The plain mean has left the range of the readings, the thick part of the scale. That cannot be right." : "The thick part of the scale is the range of the readings. The answer must lie in it.",
+    panels: [
+      { label: "plain weighted mean", value: show(plain, 1) },
+      { label: "divided by the mean weight", value: show(divided, 1) },
+      { label: "with the whole rim", value: show(real, 1) },
+      { label: "mean weight", value: show(all / n, 2) },
+    ],
+  };
+}
+/* end of rim */
+
 /* Three rules for an area over equal strips, and what twice as many strips are worth. */
 const ROOFS = {
   smooth: { fn: (u) => 1.2 + Math.sin(1.5 * u), a: 0, b: 3, top: 2.2, area: 3.6 + (1 - Math.cos(4.5)) / 1.5 },
@@ -8805,6 +8865,17 @@ const FAMILIES = {
       slider("reach", "length of the road", 1, 8, 0.25, 6),
     ],
     build: roads,
+  },
+  rim: {
+    own: true,
+    title: "What the rim knows",
+    fields: [
+      { name: "which", label: "readings", type: "select", value: "cheese", options: [{ value: "cheese", label: "Merle's wheel" }, { value: "same", label: "20 degrees everywhere" }] },
+      { name: "count", label: "thermometers", type: "select", value: "12", options: ["6", "12", "24", "48"].map((value) => ({ value, label: value })) },
+      slider("far", "how far from the middle, in per cent", 0, 97, 1, 50),
+      slider("turn", "direction, in degrees", 0, 360, 5, 0),
+    ],
+    build: rim,
   },
   columns: {
     title: "An area between two staircases",
