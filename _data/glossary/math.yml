@@ -840,6 +840,10 @@
 - term: "Fibonacci numbers"
   home: /math/advanced-algebra/recurrences/
   definition: "1, 1, 2, 3, 5, 8 and so on. Each number is the sum of the two before it."
+- term: "field line"
+  also: ["field lines"]
+  home: /math/vector-calculus/vector-fields/
+  definition: "A line that touches the arrow of the field at each of its places. Its slope is Q/P. It shows where the arrows lead, but not how strong they are."
 - term: "Fisher information"
   home: /math/probability-and-statistics/estimating-parameters/
   definition: "The variance of the slope of the log-likelihood at the truth. For n independent values it is n times as large, and no recipe without bias can have a variance below one over it."
@@ -948,6 +952,10 @@
 - term: "gradient descent"
   home: /math/differential-calculus/paper-lab/
   definition: "Making a function of many letters small by changing every letter a little against its derivative, again and again. It walks downhill, stops at level places of any kind, and nearly stops on a plain."
+- term: "gradient field"
+  also: ["gradient fields"]
+  home: /math/vector-calculus/vector-fields/
+  definition: "A vector field that is the gradient of some height. Its arrows point up the steepest way and cross the contour lines at right angles."
 - term: "Gram–Schmidt"
   home: /math/linear-algebra/orthogonality-and-least-squares/
   definition: "Making slanted vectors right-angled: from each one subtract its shadows on those before it. The new vectors span the same as the old ones."
@@ -1154,6 +1162,10 @@
   also: ["inverse matrices", "inverse of a matrix"]
   home: /math/linear-algebra/the-inverse/
   definition: "The matrix that undoes another one: applied before or after it, the two together change nothing. Only square matrices that lose nothing have one."
+- term: "inverse square law"
+  also: ["inverse square"]
+  home: /math/vector-calculus/vector-fields/
+  definition: "A strength that falls to a quarter when the distance doubles. It holds when something spreads from a point in space and nothing is lost on the way, because the area of a sphere grows with the square of its radius."
 - term: "invertible"
   home: /math/linear-algebra/the-inverse/
   definition: "Said of a square matrix that has an inverse. It never gives the same output for two different inputs."
@@ -2254,6 +2266,10 @@
   also: ["Stirling’s formula"]
   home: /math/series-and-approximation/stirling-and-asymptotic-formulas/
   definition: "The approximation n! ~ √(2πn) · (n/e)ⁿ. Its relative miss is about 1/(12n). If you only need the logarithm, n ln n − n is often enough."
+- term: "streamline"
+  also: ["streamlines"]
+  home: /math/vector-calculus/vector-fields/
+  definition: "A field line of a flow. It is the way of a drop only if the flow does not change with time."
 - term: "subsequence"
   also: ["subsequences"]
   home: /math/limits-and-continuity/limits-of-sequences/
@@ -2455,6 +2471,10 @@
   also: ["vectors"]
   home: /math/trigonometry/vectors-in-the-plane/
   definition: "A quantity with a size and a direction, drawn as an arrow. Its parts are written as a list of numbers."
+- term: "vector field"
+  also: ["vector fields"]
+  home: /math/vector-calculus/vector-fields/
+  definition: "A rule that gives an arrow to each place. In the plane it is a pair of functions (P(x, y), Q(x, y)). Wind, streams, forces and gradients are vector fields."
 - term: "vertex"
   also: ["vertices"]
   home: /math/algebra-refresher/quadratics/

@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/differential-equations/mixed-practice/
 next:
-  - /math/differential-equations/
+  - /math/vector-calculus/vector-fields/
 ---
 
 Three papers, and one question that goes through all of them: *what does a small change at the beginning do at the end?*

@@ -4423,6 +4423,84 @@ function bookkeeper(p) {
 }
 /* end of bookkeeper */
 
+/* A swimmer in a channel whose water runs out to sea: two arrows added at every place. */
+function bather(p) {
+  const heading = num(p.heading, 0, -40, 90);
+  const own = num(p.own, 0.8, 0.2, 1.6);
+  const top = num(p.top, 1.2, 0, 2.5);
+  const X = (x) => 205 + 8.6 * x;
+  const Y = (y) => 366 - 3.9 * y;
+  const stream = (x) => (Math.abs(x) < 10 ? top * (1 - (x * x) / 100) : 0);
+  const prims = [];
+  const line = (id, points, tone, width, dashed) => prims.push({ k: "path", id, points, state: tone, width, dashed: Boolean(dashed) });
+  const text = (id, x, y, said, anchor) => prims.push({ k: "text", id, x, y, text: said, state: "muted", size: 13, anchor: anchor || "middle" });
+  const arrow = (id, x, y, dx, dy, tone, width) => {
+    const long = Math.hypot(dx, dy);
+    if (long < 2) return;
+    const head = Math.min(7, 0.6 * long);
+    const a = Math.atan2(dy, dx);
+    line(id, [[x, y], [x + dx, y + dy]], tone, width);
+    line(`${id}h`, [-1, 0, 1].map((s) => (s ? [x + dx - head * Math.cos(a + s * 0.45), y + dy - head * Math.sin(a + s * 0.45)] : [x + dx, y + dy])), tone, width);
+  };
+  line("beach", [[14, Y(0)], [396, Y(0)]], "warn", 6);
+  text("b", 205, Y(0) + 24, "beach");
+  for (const x of [-10, 10]) line(`e${x}`, [[X(x), Y(0)], [X(x), 14]], "muted", 1.3, true);
+  for (const x of [-8, -4, 0, 4, 8]) for (const y of [8, 26, 44, 62, 80]) arrow(`f${x}_${y}`, X(x), Y(y), 0, -20 * stream(x), "path", 2);
+  const a = (heading * Math.PI) / 180;
+  const along = own * Math.cos(a);
+  const back = own * Math.sin(a);
+  const h = 0.05;
+  let x = 0;
+  let y = 30;
+  let t = 0;
+  let far = 30;
+  let free = null;
+  let home = null;
+  const way = [[X(0), Y(30)]];
+  const spots = [];
+  while (t < 300 && home === null) {
+    if (free === null && x >= 10 - 1e-9) free = t;
+    if (free === null) {
+      y += h * (stream(x + (h * along) / 2) - back);
+      x += h * along;
+    } else {
+      y -= h * own;
+    }
+    t += h;
+    far = Math.max(far, y);
+    if (y <= 0) {
+      y = 0;
+      home = t;
+    }
+    if (y > 90) break;
+    way.push([X(x), Y(y)]);
+    if (Math.abs(t / 10 - Math.round(t / 10)) < h / 25) spots.push([X(x), Y(y)]);
+  }
+  line("way", way, "active", 3.4);
+  spots.slice(0, 40).forEach((s, i) => prims.push({ k: "dot", id: `s${i}`, x: s[0], y: s[1], r: 3.6, state: "active" }));
+  prims.push({ k: "dot", id: "start", x: X(0), y: Y(30), r: 6.5, state: "active" });
+  const cx = 486;
+  const cy = 200;
+  const k = 46;
+  arrow("own", cx, cy, k * along, k * back, "done", 3);
+  arrow("sea", cx + k * along, cy + k * back, 0, -k * top, "path", 3);
+  arrow("sum", cx, cy, k * along, k * (back - top), "active", 3.4);
+  prims.push({ k: "dot", id: "c", x: cx, y: cy, r: 4.5, state: "muted" });
+  text("t1", 486, 330, "in the middle:");
+  text("t2", 486, 348, "own arrow + sea");
+  const sum = back - top;
+  return {
+    prims,
+    caption: free === null ? (home === null ? (sum < -1e-9 ? "The swimmer is carried out to sea." : "The swimmer stays where they are.") : "The swimmer gets home against the current.") : "The swimmer leaves the channel at its edge and swims home in still water.",
+    panels: [
+      { label: "out of the channel after", value: free === null ? "never" : `${show(free, 1)} s` },
+      { label: "furthest from the beach", value: y > 90 ? "more than 90 m" : `${show(far, 1)} m` },
+      { label: "on the beach after", value: home === null ? "never" : `${show(home, 0)} s` },
+    ],
+  };
+}
+/* end of bather */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -7231,6 +7309,16 @@ const FAMILIES = {
       slider("start", "start", 0, 100, 1, 20),
     ],
     build: bookkeeper,
+  },
+  bather: {
+    own: true,
+    title: "Two arrows at every place",
+    fields: [
+      slider("heading", "heading: 0 along the beach, 90 straight to it", -40, 90, 5, 0),
+      slider("own", "own speed in m/s", 0.2, 1.6, 0.1, 0.8),
+      slider("top", "current in the middle in m/s", 0, 2.5, 0.1, 1.2),
+    ],
+    build: bather,
   },
   columns: {
     title: "An area between two staircases",

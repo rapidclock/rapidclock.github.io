@@ -1607,6 +1607,11 @@
       url: /math/differential-equations/mixed-practice/
     - title: "Paper Lab 15: Differential Equations"
       url: /math/differential-equations/paper-lab/
+  - title: "16 Vector Calculus"
+    url: /math/vector-calculus/
+    children:
+    - title: Vector Fields
+      url: /math/vector-calculus/vector-fields/
   - title: Glossary
     url: /math/glossary/
 - title: Languages
