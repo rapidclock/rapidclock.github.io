@@ -142,7 +142,7 @@ The output of a Metropolis sampler is *not* a set of independent draws. Each val
 
 High acceptance is not the goal. The goal is movement, and the acceptance rate is a dial that tells you whether the step is in the right range.
 
-The theory, due to Gelman, Roberts and Gilks in 1996 and 1997, gives targets for random-walk proposals on bell-shaped targets: about **44% acceptance for one unknown, falling to about 23% for many**. The optimum is flat. Anything from roughly 20% to 50% is close to the best, so tune coarsely: run a few hundred steps, and if acceptance is above 50% double the step, below 15% halve it. Do this *before* the run whose samples you keep. A step size that keeps adapting to the chain's history breaks the Markov property unless done with care.
+The theory, due to Gelman, Roberts and Gilks in 1996 and 1997, gives targets for random-walk proposals on bell-shaped targets: about **44% acceptance for one unknown, falling to about 23% for many**. The optimum is flat. Anything from roughly 20% to 50% is close to the best, so tune coarsely: run a few hundred steps, and if acceptance is above 50% double the step, below 15% halve it. Do this *before* the run whose samples you keep. A step size that keeps adapting to the chain's history breaks the Markov property, and the samples can then follow the wrong distribution. Adaptive samplers avoid that by changing the step less and less.
 
 ### Step 6: Burn-in
 
@@ -187,11 +187,11 @@ What changes is the efficiency.
    50   0.34       24%            8
 ```
 
-Each row uses the best step for its dimension, 2.38/√d. In 50 dimensions the step must shrink to 0.34, a seventh of its one-dimensional value, and 1,000 steps are worth 8 independent draws instead of 165.
+Each row uses the best step for its dimension, 2.38/√d. In 50 dimensions the step must shrink to 0.34, a seventh of its one-dimensional value, and 1,000 steps are worth 8 independent draws instead of 165. (The last column is rough. An estimate from 50 batches is easily off by a fifth, and far longer runs give 227, 137, 31 and 7. The step 2.38/√d is for a bell curve of spread 1. For your own target, multiply it by the target's spread.)
 
 The reason is geometric. A random nudge in 50 dimensions changes all 50 coordinates at once, and it is nearly certain to push at least some of them towards lower density. To keep the ratio from collapsing, every coordinate's nudge must be small. The chain then explores by a slow random walk, and the cost of an independent draw grows in proportion to the number of unknowns.
 
-It gets worse if the unknowns are strongly related, so that the posterior is a long thin diagonal ridge. A round proposal must be as small as the ridge is narrow, and takes a very long time to travel its length.
+It gets worse if the unknowns are strongly related, so that the posterior is a long thin diagonal ridge. Then no round proposal has a good size. As small as the ridge is narrow, it takes a very long time to travel the length. Larger, it nearly always lands beside the ridge and is rejected.
 
 This is still a vast improvement on the grid, whose cost grew exponentially. But it explains why the next pages exist. [Gibbs sampling](/ai/monte-carlo/gibbs-sampling/) updates one unknown at a time, using the structure of the model. [Hamiltonian Monte Carlo](/ai/monte-carlo/hamiltonian-monte-carlo/) uses the slope of the density to propose long moves that are still accepted.
 
@@ -261,10 +261,10 @@ Without the correction the chain reports a mean of 1.98, off by a third, and not
 The curve is the target. The teal bars are every value the chain has recorded. The lower plot is the **trace**: the chain's value at each step.
 
 1. Press **One step** several times. Find an uphill proposal (always accepted), a downhill one that is accepted, and one that is rejected. When one is rejected, check that the step count still goes up.
-2. Press **Run 5,000 steps**. The chain started at 0.04, far from the bulk. Can you see the burn-in at the left edge of the trace?
-3. Set **Step size** to 0.01 and run 5,000 steps. Compare the trace with the one before, and look at the acceptance rate and the histogram. Then try 1.0.
-4. Choose **Two bumps, close together** with step 0.3 and run 5,000 steps. Does the chain visit both? Now reduce the step to 0.03 and start over.
-5. Choose **Two bumps, far apart** with step 0.05 and run 5,000 steps, several times. The histogram looks tidy and the trace looks healthy. What is wrong, and what in the panels gives it away? What step size fixes it, and at what cost?
+2. Press **Run 5,000 steps**. The chain started at 0.04, far from the bulk. Can you see the burn-in at the left edge of the trace? (Only as one short stroke: with this step size the chain reaches the bulk within ten steps.)
+3. Set **Step size** to 0.01 and run 5,000 steps. Compare the trace with the one before, and look at the acceptance rate and the histogram. Then try 1.0. (At 0.01 the chain accepts 97%, the climb away from the start fills the first quarter of the trace, and the histogram is lumpy. At 1.0 it accepts 15%.)
+4. Choose **Two bumps, close together** with step 0.3 and run 5,000 steps. Does the chain visit both? Now reduce the step to 0.03 and start over. (It visits both, and with 0.3 it changes sides all the time. With 0.03 it stays on one side for hundreds of steps, so the two groups of bars come out uneven.)
+5. Choose **Two bumps, far apart** with step 0.05 and run 5,000 steps, several times. The histogram looks tidy and the trace looks healthy. What is wrong, and what in the panels gives it away? What step size fixes it, and at what cost? (The chain has never seen the second bump. Its mean is 0.15 where the true mean is 0.413, and on a real problem you do not know the true mean. A step of about 0.7, the distance between the bumps, fixes it. More than nine proposals in ten are then rejected.)
 
 ## Build it by hand
 
@@ -290,6 +290,9 @@ def metropolis_matrix(weights: np.ndarray) -> np.ndarray:
 Each off-diagonal entry is (chance of proposing) × (chance of accepting). The diagonal collects everything else: rejections and proposals off the end.
 
 ```python
+rng = np.random.default_rng(0)
+np.set_printoptions(precision=3, suppress=True)
+
 weights = np.array([1.0, 2.0, 4.0, 2.0, 1.0])                  # the target, known only up to scale
 matrix = metropolis_matrix(weights)
 print("transition matrix of the Metropolis chain:")
@@ -334,9 +337,12 @@ def metropolis(log_target, start, step: float, steps: int, rng: np.random.Genera
     return chain, accepted / steps
 ```
 
-The function never mentions the dimension. `log_p` is carried along so that the target is evaluated once per step, not twice. The comparison `log_u[t] < log_p_new - log_p` is "accept with probability min(1, ratio)" in logs: when the ratio exceeds 1 the right side is positive, and log u is always negative.
+The function never mentions the dimension. `np.atleast_1d` turns a single starting number into an array with one entry, so one unknown and fifty are handled alike. `log_p` is carried along so that the target is evaluated once per step, not twice. The comparison `log_u[t] < log_p_new - log_p` is "accept with probability min(1, ratio)" in logs: when the ratio exceeds 1 the right side is positive, and log u is always negative.
 
 ```python
+import math
+
+
 def log_coin(theta: np.ndarray) -> float:
     """Log of theta^7 (1 - theta)^3: the unnormalised posterior for 7 successes and 3 failures."""
     t = theta[0]
@@ -488,15 +494,15 @@ the grid on the last page:  centre 5.20 (4.92 to 5.48), spread 0.62 (0.45 to 0.8
 - The coin posterior matches Beta(8, 4): mean 0.667, interval 0.39 to 0.89, P(rate > 0.5) = 0.886.
 - The corrected multiplying proposal gives a mean near 3.
 
-**Break it on purpose.** In `metropolis`, move the line `chain[t] = x` inside the `if`, so that a value is recorded only when a proposal is accepted (the unused rows of `chain` must then be removed). For the coin posterior with step 2.0 and 200,000 steps, the mean changes from 0.667 to about 0.657 and the 95% interval widens from (0.39, 0.89) to (0.36, 0.90). The numbers are plausible, so nothing warns you. Only a test against a known answer shows it, which is why every sampler on these pages is first run on a target with one.
+**Break it on purpose.** In `metropolis`, delete the line `chain[t] = x`, write `chain[accepted - 1] = x` inside the `if`, after `accepted += 1`, and return `chain[:accepted]` in place of `chain`. Now a value is recorded only when a proposal is accepted. For the coin posterior with step 2.0 and 200,000 steps, the mean changes from 0.667 to about 0.657 and the 95% interval widens from (0.39, 0.89) to (0.36, 0.90). The numbers are plausible, so nothing warns you. Only a test against a known answer shows it, which is why every sampler on these pages is first run on a target with one.
 
 ### Take it further
 
 1. **Your turn.** A server's time between failures is modelled as exponential with an unknown rate λ per day. You observe five gaps: 2.1, 0.4, 3.3, 1.2 and 0.9 days (total 7.9). With a prior proportional to 1/λ, the unnormalised posterior is λ⁴ e^(−7.9λ). (The height of the exponential density at a gap t is λe^(−λt). Multiply the five heights and the prior.) Write its log, sample it with the multiplying proposal and Hastings' correction, and report the posterior mean of λ. *Answer: log f = 4 log λ − 7.9λ. This curve has a known exact mean, 5/7.9 ≈ 0.63 failures per day, and the sampler should agree to two digits.*
-2. In `log_measurements`, replace the prior on the spread with a flat one (set `log_prior = 0.0`). How far do the answers move with 20 measurements? Keep only the first 5 measurements and compare the two priors again.
-3. Sample a two-dimensional bell curve with correlation 0.99 between its coordinates. Tune the step for about 25% acceptance. What is the effective sample size per 1,000 steps?
-4. Write an **independence sampler**: propose from a fixed distribution, ignoring the current point. What is Hastings' correction? What happens when the proposal has lighter tails than the target?
-5. Add the tuning rule from Step 5 as a warm-up phase, and check that the adapted step lands near 2.38/√d on a bell curve.
+2. In `log_measurements`, replace the prior on the spread with a flat one (set `log_prior = 0.0`). How far do the answers move with 20 measurements? Keep only the first 5 measurements and compare the two priors again. *Answer: with 20, the spread goes from 0.62 (0.45 to 0.87) to 0.64 (0.46 to 0.91). With 5, it goes from 0.47 (0.22 to 1.1) to 0.60 (0.24 to 1.6). The fewer the measurements, the more the prior decides.*
+3. Sample a two-dimensional bell curve with correlation ρ = 0.99 between its coordinates x and y. Its log height is −(x² − 2ρxy + y²) / (2(1 − ρ²)). Tune the step for about 25% acceptance. What is the effective sample size per 1,000 steps? *Answer: with a step of 0.45 about 6, where two unrelated coordinates give 137. On such a ridge the targets of Step 5 are not the best: a step of 2, accepted 5% of the time, gives 13.*
+4. Write an **independence sampler**: propose from a fixed distribution, ignoring the current point. What is Hastings' correction? What happens when the proposal has lighter tails than the target? *Answer: the correction is q(x)/q(x′), so the ratio compares the importance weights f/q of the two points. Take the standard bell curve as the target. With a proposal of spread 2, 59% are accepted and the spread comes out as 1.00. With a proposal of spread 0.5 the weight grows without limit in the tails, and the chain sticks there: about 200 steps when it has landed at 2, about 6,000 at 2.5.*
+5. Add the tuning rule from Step 5 as a warm-up phase, and check how close to 2.38/√d the adapted step lands on a bell curve. *Answer: within a factor of two or so, because the rule stops anywhere between 15% and 50%. In one dimension a start at 0.01 ends at 2.56, and a start at 10 ends at 5.*
 
 ## In code
 

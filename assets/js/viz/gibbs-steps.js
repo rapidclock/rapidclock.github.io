@@ -90,7 +90,7 @@ export default {
     const rho = Math.max(0, Math.min(0.99, Number(params.rho)));
     const state = { rho, r: rng(Number(params.seed) || 2), x: -2.6, y: 2.6, xs: [], ys: [], trail: [], next: "x" };
     const v = draw(state, null);
-    return { state, frames: [{ scene: v.scene, caption: "The ellipses outline the target: two variables that tend to be high or low together. The chain starts at the violet dot, well off the target. Each update will change one coordinate and leave the other alone.", line: 1, panels: v.panels }] };
+    return { state, frames: [{ scene: v.scene, caption: (rho === 0 ? "The circles outline the target: two variables that have nothing to do with each other." : "The ellipses outline the target: two variables that tend to be high or low together.") + " The chain starts at the violet dot, well off the target. Each update will change one coordinate and leave the other alone.", line: 1, panels: v.panels }] };
   },
   act(id, state) {
     const spread = Math.sqrt(1 - state.rho ** 2);
@@ -120,7 +120,7 @@ export default {
     }
     const v = draw(state, null);
     const tau = (1 + state.rho ** 2) / (1 - state.rho ** 2);
-    const note = tau > 20 ? `With a correlation of ${fmt(state.rho, 2)} the target is a narrow diagonal ridge, and moves parallel to the axes can only take tiny steps along it. Look at the trace: slow waves instead of noise.` : "The moves are large compared with the target, so the trace looks like noise and the histogram fills in quickly.";
+    const note = tau > 20 ? `With a correlation of ${fmt(state.rho, 2)} the target is a narrow diagonal ridge, and moves parallel to the axes can only take tiny steps along it. Look at the trace: slow waves instead of noise.` : tau > 5 ? `With a correlation of ${fmt(state.rho, 2)} a move covers only part of the target, so one independent draw takes about ${fmt(tau, 0)} sweeps. The trace wanders more than noise would.` : "The moves are large compared with the target, so the trace looks like noise and the histogram fills in quickly.";
     return [{ scene: v.scene, caption: `${big(n)} more sweeps. ${note}`, line: 4, panels: v.panels }];
   },
 };

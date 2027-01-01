@@ -113,15 +113,16 @@ function caption(kind, view, angle, state) {
   }
   if (kind === "randu") {
     if (angle <= 1) return `Seen from this one direction, every point sits on one of 15 flat sheets. Three successive RANDU outputs a, b, c always satisfy 9a − 6b + c = a whole number, and there are only ${state.planes} such numbers in reach. Most of the cube can never be hit.`;
+    if (angle <= 10) return `Each point is three successive outputs. From ${angle}° the cloud breaks up into stripes, first at the two sides. Keep turning towards 0°.`;
     return `Each point is three successive outputs. From ${angle}° the cloud still looks like an even fill of the cube. Keep turning towards 0°.`;
   }
-  if (kind === "toy") return `Each point is three successive outputs. The toy generator's 1,024 values fall on a handful of lines in the cube whichever way you turn it.`;
+  if (kind === "toy") return `Each point is three successive outputs. The toy generator's 1,024 values fall on 25 lines in the cube, and you see them whichever way you turn it.`;
   return `Each point is three successive outputs. Turn the cube to any angle: no sheets, no lines. (That you cannot see structure is not proof there is none. Test batteries look in thousands of ways a picture cannot.)`;
 }
 
 export default {
   title: "Do successive random numbers avoid each other?",
-  size: [620, 312],
+  size: [620, 328],
   layout: "wide",
   legend: [["path", "successive outputs"], ["muted", "the unit cube"]],
   code: ["x = (a × x + c) mod m", "output u = x / m", "plot (u₁, u₂), (u₂, u₃), ...", "or (u₁, u₂, u₃) in a cube"],

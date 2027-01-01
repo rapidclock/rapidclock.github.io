@@ -21,7 +21,7 @@ In 1946 the mathematician Stanislaw Ulam was recovering from an illness and pass
 
 He tried to calculate it. A shuffled deck has 52! orderings, a number with 68 digits, and whether a given ordering wins depends on a long chain of forced moves with no pattern to exploit. After, in his words, "a lot of time trying to estimate them by pure combinatorial calculations", he wondered whether a more practical method might be to lay the game out a hundred times and count the wins.
 
-That is the whole idea. It sounds too simple to be a method. But Ulam had spent the war at Los Alamos and was about to return there, and at Los Alamos the same shape of problem was everywhere: a neutron travels through a block of material, and at each collision it scatters, is absorbed, or splits an atom, each with a known probability. Nobody could write down a formula for how many neutrons would come out the far side. Anyone could follow one neutron with dice. He described the idea to John von Neumann, who saw that the new electronic computers could follow thousands of them.
+That is the whole idea. It sounds too simple to be a method. But Ulam had spent the last part of the war at Los Alamos and was about to return there, and at Los Alamos the same shape of problem was everywhere: a neutron travels through a block of material, and at each collision it scatters, is absorbed, or splits an atom, each with a known probability. Nobody could write down a formula for how many neutrons would come out the far side. Anyone could follow one neutron with dice. He described the idea to John von Neumann, who saw that the new electronic computers could follow thousands of them.
 
 You have your own versions of this problem. A request passes through retries and timeouts: how often does it take more than two seconds? A project has forty tasks with uncertain durations: when will it finish? A model's benchmark score moved by a point: is that real? Each has many random parts tangled together by ordinary logic (an `if`, a `max`, a loop), and no formula you would want to derive.
 
@@ -192,13 +192,13 @@ Random points are thrown into the box on the left. The plot on the right follows
 
 1. Press **Throw 1** several times and watch the estimate lurch. With five darts, π might be 2.4 or 4.0.
 2. Press **Throw 100**, then **Throw 10,000**. The amber line closes in on the dashed line, with wobbles.
-3. Press **Throw 10,000** nine more times, to about 100,000 throws. How many correct digits do you have?
+3. Press **Throw 10,000** nine more times, to about 100,000 throws. How many correct digits do you have? (With seed 1 the estimate ends at 3.1424: three digits. At about 40,000 throws it shows 3.1416, and the next throws lose it again. That was luck. The typical error at 100,000 throws is 0.005.)
 4. Change **Seed** to 2 and press **Clear**, then throw 10,000. The path is different and ends close to the same place.
 5. Choose **Area under the bell curve** and repeat. The same procedure, a different question about "inside".
 
 ## Build it by hand
 
-**What you will have at the end.** A 90-line program that estimates a probability, an expected value, π and an integral, then models a request with retries and one with hedging and reads the service-level numbers off a million simulated requests.
+**What you will have at the end.** An 80-line program that estimates a probability, an expected value, π and an integral, then models a request with retries and one with hedging and reads the service-level numbers off a million simulated requests.
 
 **Before you start.** [NumPy for This Track](/ai/math/numpy/) (random draws and boolean masks), and lognormal times from [Distributions as Curves](/ai/math/continuous-distributions/).
 
@@ -215,6 +215,8 @@ One line, and deliberately so. Everything else in the program is about producing
 ### Build 2: Dice, where the answer is known
 
 ```python
+rng = np.random.default_rng(0)
+
 # 1. A probability is the average of 0s and 1s. Two dice: how often is the sum 10 or more?
 for n in (100, 10_000, 1_000_000):
     dice = rng.integers(1, 7, size=(n, 2))
@@ -222,7 +224,7 @@ for n in (100, 10_000, 1_000_000):
     print(f"{n:>9,} throws: sum >= 10 in {estimate(hit):.4f} of them (exact 1/6 = {1 / 6:.4f})")
 ```
 
-`rng.integers(1, 7, size=(n, 2))` throws n pairs of dice at once: n rows, two columns, values 1 to 6 (the upper limit is excluded). Summing along `axis=1` gives each pair's total, and `>= 10` turns it into the 0-or-1 outcome.
+`rng` is the random number generator for all the builds. Starting it with seed 0 gives you the same numbers as on this page. `rng.integers(1, 7, size=(n, 2))` throws n pairs of dice at once: n rows, two columns, values 1 to 6 (the upper limit is excluded). Summing along `axis=1` gives each pair's total, and `>= 10` turns it into the 0-or-1 outcome.
 
 ```python
 # 2. An expected value is the average of any number computed from each trial.
@@ -352,9 +354,9 @@ Every number still looks reasonable, and retries now beat hedging on the P99. Th
 
 1. **Your turn.** Three people each pick a number from 1 to 10 at random. Estimate the chance that at least two pick the same number, then work it out exactly. *Answer: 1 − (10 × 9 × 8) / 1000 = 0.28.*
 2. Estimate the volume of a ball of radius 1 in three dimensions by throwing points into the cube from −1 to 1. *The exact value is 4π/3 ≈ 4.189.*
-3. Add a fourth policy to Step 5: hedge at 0.2 seconds. Plot the P99 against the attempts per request for hedging delays from 0.1 to 1.0 seconds. Where would you set it?
-4. Estimate the average distance between two random points in a unit square. *About 0.5214.* Then try a unit cube.
-5. Simulate the birthday problem: how many people must be in a room before the chance of a shared birthday passes 50%?
+3. Add a third policy to Step 5: hedge at 0.2 seconds. *P99 about 0.94 seconds, 1.69 attempts per request.* Plot the P99 against the attempts per request for hedging delays from 0.1 to 1.0 seconds. Where would you set it? *The P99 rises from 0.89 to 1.39 seconds, the attempts fall from 1.92 to 1.07. A delay of 1.0 seconds already beats the retries: as many attempts, and a P99 of 1.39 against 1.79 seconds, because the slow first attempt may still answer.*
+4. Estimate the average distance between two random points in a unit square. *About 0.5214.* Then try a unit cube. *About 0.6617.*
+5. Simulate the birthday problem: how many people must be in a room before the chance of a shared birthday passes 50%? *23. The chance is 0.507, and 0.476 with 22 people.*
 
 ## In code
 

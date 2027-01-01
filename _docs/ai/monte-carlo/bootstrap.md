@@ -1,6 +1,6 @@
 ---
 title: "The Bootstrap"
-description: "You have one sample and a statistic with no error-bar formula: a 95th percentile, a ratio, a difference between two models. The bootstrap gets the error bar by resampling the sample itself. Learn why that is legitimate, how to compare two systems fairly, what a p-value is, and where the method breaks."
+description: "You have one sample and a statistic with no error-bar formula: a 95th percentile, a ratio, a correlation. The bootstrap gets the error bar by resampling the sample itself. Learn why that is legitimate, how to compare two systems fairly, what a p-value is, and where the method breaks."
 level: Intermediate
 time: 25 min
 math: true
@@ -22,7 +22,7 @@ Before you announce that, you want to know how firm the 468 is. Another 400 requ
 
 For a mean you would know what to do: the standard error is the spread divided by √n. But this is a percentile. Its uncertainty depends on how thickly the data is packed around the 95% mark, and the formula for that requires the height of the true distribution's curve at that point, which is exactly the kind of thing you do not know.
 
-Percentiles are not special in this. A ratio of two averages, a correlation, the difference between two models' accuracy on a shared test set, the area under a curve: for most statistics that people actually report, either no error-bar formula exists or it rests on assumptions you cannot check.
+Percentiles are not special in this. A ratio of two averages, a correlation, the difference between two models' median error on a shared test set, the area under a curve: for most statistics that people actually report, either no error-bar formula exists or it rests on assumptions you cannot check.
 
 Every page so far has put Monte Carlo to work on a *model* you can run as often as you like. Here there is no model. There is a pile of data and no way to get more.
 
@@ -69,7 +69,7 @@ sample P95 468 ms   (true value, unknown in practice: 483 ms)
 bootstrap: standard error 26.8 ms, 95% interval 418 to 531 ms
 ```
 
-The bootstrap standard error is 26.8 ms. The truth from Step 1 was 30.5 ms. From one sample and no formula, the bootstrap landed within about 10% of a number that otherwise took 5,000 fresh samples to find.
+The bootstrap standard error is 26.8 ms. The truth from Step 1 was 30.5 ms. From one sample and no formula, the bootstrap came out 12% below a number that otherwise took 5,000 fresh samples to find. That is a lucky sample. An error bar for a P95 from 400 values is itself rough: nine such samples in ten give between 19 and 46 ms.
 
 The interval is read straight off the resampled values: sort them and take the range that holds the middle 95%. This is the **percentile interval**. Here it runs from 418 to 531 ms. The objective of 500 is inside it, so the announcement has to wait: this sample cannot tell a P95 of 470 from one of 520.
 
@@ -85,7 +85,7 @@ For the mean, where a formula exists, the bootstrap agrees with it: 7.03 against
 intervals containing the truth: P95 with n=400 0.95,  P95 with n=20 0.66,  median with n=20 0.93
 ```
 
-And the coverage test. Over 400 separate experiments, each with its own sample of 400 and its own bootstrap, the interval contained the true P95 in 95% of them. The other two numbers in that line are failures, and Step 6 comes back to them.
+And the coverage test. Over 400 separate experiments, each with its own sample of 400 and its own bootstrap, the interval contained the true P95 in 95% of them. The median of 20 values does nearly as well, with 93%. The P95 of 20 values is a failure, with 66%, and Step 6 comes back to it.
 
 Why does it work? The spread of a statistic depends on the shape of the population. The sample's shape approximates the population's shape, and increasingly well as n grows. So the spread of the statistic under resampling from the sample approximates its spread under sampling from the population. The approximation is as good as the sample is a faithful miniature of the population *in the respects the statistic cares about*, a qualification that Step 6 turns into specific failures.
 
@@ -110,7 +110,7 @@ To let it cancel, resample *questions*, and for each resampled question carry bo
 B - A, resampling questions (paired):    +0.2% to +10.0%
 ```
 
-Now the interval is +0.2 to +10.0. It excludes zero. Same data, same resampling idea, a different and correct choice of what to resample, and the conclusion changes.
+Now the interval is +0.2 to +10.0. It excludes zero. Same data, same resampling idea, a different and correct choice of what to resample, and the conclusion changes. (Accuracy is a plain mean, so here a formula would do as well. The difference is the mean of 500 gaps, each +1, 0 or −1. Their s/√n is 2.5 points, and 5.2 ± 2 × 2.5 gives +0.2 to +10.2. For a metric that is not a mean, the resampling works unchanged.)
 
 The rule generalises: **resample the unit that was sampled independently.** Here that is the question. In an A/B test where each user contributes many page views, it is the user, not the page view. Resampling a finer unit than the truly independent one pretends you have more independent data than you do, and the intervals come out too narrow.
 
@@ -197,11 +197,11 @@ The plain bootstrap reports a standard error of 0.049 when the truth is 0.228, n
 
 {% include viz.html type="bootstrap-resample" %}
 
-1. Press **Resample once** a few times. Watch which sample values fade (left out) and where stacks appear (picked more than once). The rose line, this resample's median, moves each time.
+1. Press **Resample once** a few times. Watch which sample values fade (left out) and where stacks appear (picked more than once). The rose line, this resample's median, jumps about. Now and then two resamples in a row give the same median, as the first two do here.
 2. Press **Resample 2,000 times**. The pile at the bottom is the bootstrap distribution, and the dashed lines mark the 95% interval.
 3. Change **Statistic** to *Mean*, then *90th percentile*. Which has the widest interval relative to its value? With 30 points, how many lie beyond the 90th percentile?
 4. Choose *Maximum* and resample 2,000 times. The pile is a few spikes. Read the caption.
-5. Change **Sample** to 2, 3 and 4 with the median selected. Each is a different 30 requests from the same system. Compare how much the amber line moves across samples with the interval width any one of them reports.
+5. With the median selected, type 2 into **Sample**, press **Clear** to draw that sample, and resample 2,000 times. Do the same with 3 and 4. Each is a different 30 requests from the same system. Compare how much the amber line moves across samples with the interval width any one of them reports.
 
 ## Build it by hand
 
@@ -226,7 +226,7 @@ def interval(values: np.ndarray, level: float = 0.95) -> tuple[float, float]:
     return float(low), float(high)
 ```
 
-`picks` has one row per resample, each row holding *n* positions drawn from 0 to n − 1 with repeats. `data[picks]` turns positions into values, giving a table with one resample per row. Any function that can work along `axis=1` (most of NumPy's can) then yields one statistic per resample.
+`picks` has one row per resample, each row holding *n* positions drawn from 0 to n − 1 with repeats. `data[picks]` turns positions into values, giving a table with one resample per row. Any function that can work along `axis=1` (most of NumPy's can) then yields one statistic per resample. Mind the memory: the two tables hold 16 bytes for every value of every resample. That is 32 MB here, but 8 GB for 100,000 values and 5,000 resamples. For data of that size, call the function in portions of 100 resamples and join the results.
 
 ```python
 def p95(x: np.ndarray, axis=None) -> np.ndarray:
@@ -281,6 +281,8 @@ def latencies(n: int, rng: np.random.Generator) -> np.ndarray:
 ### Build 5: The experiments
 
 ```python
+rng = np.random.default_rng(0)
+
 five = np.array([3.0, 5.0, 8.0, 12.0, 40.0])
 for _ in range(3):
     again = np.sort(rng.choice(five, size=5, replace=True))
@@ -390,21 +392,21 @@ time series mean: true standard error 0.228, plain bootstrap 0.049, block bootst
 picks = np.argsort(rng.random((resamples, n)), axis=1)
 ```
 
-which makes each row a random reordering of all *n* positions. The second line of output becomes:
+which makes each row a random reordering of all *n* positions. The line that begins with `bootstrap:` becomes:
 
 ```text
 bootstrap: standard error 0.0 ms, 95% interval 468 to 468 ms
 ```
 
-Every resample is the whole sample in a different order, so every P95 is 468. A zero-width interval is an obvious symptom. The subtler versions of the same mistake are not: drawing fewer than *n* values makes intervals too wide, and resampling the wrong unit (Step 4) makes them too narrow, both with perfectly ordinary-looking output.
+Every resample is the whole sample in a different order, so every P95 is 468. A zero-width interval is an obvious symptom. The subtler versions of the same mistake are not: drawing fewer than *n* values makes intervals too wide, and resampling too fine a unit (page views in place of users, Step 4) makes them too narrow, both with perfectly ordinary-looking output.
 
 ### Take it further
 
 1. **Your turn.** An A/B test has 2,000 users per arm. Each user has a number of sessions and a number of purchases. The metric is total purchases divided by total sessions. Describe the bootstrap for the difference in this metric between arms. *Answer: within each arm, resample users with replacement, carrying each user's sessions and purchases together. Recompute total purchases ÷ total sessions for the resampled arm. Do this for both arms, take the difference, and repeat a few thousand times. Resampling sessions instead would treat one user's sessions as independent, and the interval would be too narrow.*
-2. Compute a bootstrap interval for the *ratio* of the P95 to the median of the 400 response times.
-3. Run the coverage test for the P99 with n = 400 and n = 4,000. How many observations lie beyond the P99 in each case?
-4. Apply the permutation test to two sets of response times that were *not* measured on the same requests, by pooling them and shuffling which belong to "A".
-5. Vary the block length in the block bootstrap from 5 to 500. Where does the estimate settle, and what goes wrong at each end?
+2. Compute a bootstrap interval for the *ratio* of the P95 to the median of the 400 response times. (About 2.4 to 3.1, around 2.7. The truth is 2.68.)
+3. Run the coverage test for the P99 with n = 400 and n = 4,000. How many observations lie beyond the P99 in each case? (4 and 40. The coverage is about 0.90 and 0.93.)
+4. Apply the permutation test to two sets of response times that were *not* measured on the same requests, by pooling them and shuffling which belong to "A". Take `latencies(400, rng)` twice, then multiply the second set by 1.15. (Without the factor, p comes out below 0.05 about once in twenty tries. With it, in about 17 of 20.)
+5. Vary the block length in the block bootstrap from 5 to 500. Where does the estimate settle, and what goes wrong at each end? (Averaged over many series, it is highest between 50 and 200, at about 0.20. Blocks of 5 give 0.10, because most of the resemblance is cut. Blocks of 500 put only 4 blocks into a resample: 0.17 on average, and anything from 0.10 to 0.26 for a single series.)
 
 ## In code
 
@@ -570,7 +572,7 @@ if __name__ == "__main__":
 
 - **It inherits every flaw of the sample.** Bias in how the data was collected passes straight through.
 - **It is weakest where it is most wanted.** Tails and extremes are what service objectives and risk limits are about, and they are where resampling has least to work with.
-- **The percentile interval is the simplest of several.** For skewed statistics and small samples, refinements (the "BCa" interval is the usual one) give better coverage. Statistical libraries provide them: in SciPy, `scipy.stats.bootstrap` uses BCa by default, and `scipy.stats.permutation_test` covers the paired and unpaired tests.
+- **The percentile interval is the simplest of several.** For skewed statistics, refinements (the "BCa" interval is the usual one) give better coverage, by up to a few points. They do not rescue the P95 of 20 values: there BCa covers about 64%, no more than the plain interval. Statistical libraries provide them: in SciPy, `scipy.stats.bootstrap` uses BCa by default, and `scipy.stats.permutation_test` covers the paired and unpaired tests. Both take two groups as unpaired unless you say otherwise. For two models on the same questions, pass `paired=True` to the first and `permutation_type='samples'` to the second. Without them, the example of Step 4 gives −0.8 to +10.8 points and p = 0.09.
 - **Dependence must be respected by hand.** The method has no way to know that your rows are sessions from the same user or readings a second apart. Choosing the resampling unit is your job.
 - **It quantifies sampling variability only.** Like every error bar in this section, it is silent about whether you measured the right thing.
 

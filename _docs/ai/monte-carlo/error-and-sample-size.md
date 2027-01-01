@@ -50,7 +50,7 @@ Every time the sample size is multiplied by four, the spread halves. A hundred r
 
 This is the square-root law from [Averages, Spread and Estimates](/ai/math/spread-and-estimates/): the spread of an average of n independent outcomes is the spread of one outcome divided by √n. The right-hand column is that formula, and it matches what happened.
 
-For Monte Carlo this law is both the good news and the bad news. Good, because the error always shrinks and you know the rate before you start. Bad, because the rate is slow: **four times the work for half the error, a hundred times the work for one more correct digit.**
+For Monte Carlo this law is both the good news and the bad news. Good, because you know the rate before you start. (This needs outcomes with a finite spread. Step 8 meets some without.) Bad, because the rate is slow: **four times the work for half the error, a hundred times the work for one more correct digit.**
 
 ### Step 2: Get the error from one run
 
@@ -96,7 +96,7 @@ Turn the formula around. If you want the interval to be plus or minus some margi
 
 $$n = \left(\frac{1.96 \times s}{\varepsilon}\right)^2$$
 
-You need *s* before you have run anything, so run a small batch first to measure it. That small batch is called a **pilot run**. The 10,000 requests above will do: *s* = 0.082.
+You need *s* before you have run anything, so run a small batch first to measure it. That small batch is called a **pilot run**. The 10,000 requests above will do: *s* = 0.082. They contain 67 late requests, and that is what makes them a good pilot. A pilot of 100 would more likely than not see none, measure *s* = 0, and plan a main run of 0 requests.
 
 Now the decision. The design's 0.9944 and the objective's 0.9950 are 0.0006 apart. To tell them apart the interval must be narrower than that gap, so ask for a margin of 0.0003.
 
@@ -110,7 +110,7 @@ for +/- 0.0001  need  2,556,883 requests
 
 About 284,000 requests. The program then runs exactly that many, and the interval comes back as 0.9940 to 0.9946. The objective of 0.9950 is outside it. The design fails, and now you can say so with a straight face.
 
-Read the three planning lines again. Moving from ±0.001 to ±0.0001 costs a hundred times as many requests. This is why Monte Carlo answers usually come with two or three good digits and rarely with six, and why the methods in [Variance Reduction](/ai/monte-carlo/variance-reduction/) all attack the same target: they cannot change the √n, so they make *s* smaller.
+Read the three planning lines again. Moving from ±0.001 to ±0.0001 costs a hundred times as many requests. This is why Monte Carlo answers usually come with two or three good digits and rarely with six, and why most methods in [Variance Reduction](/ai/monte-carlo/variance-reduction/) attack the same target: they leave the √n alone and make *s* smaller. (One of them, stratified sampling, beats the √n too when there are few inputs.)
 
 ### Step 5: Rare events need their own arithmetic
 
@@ -182,7 +182,7 @@ Two things make this manageable.
 1. The bias shrinks ten times when *n* grows ten times, while the scatter shrinks only about three times. At n = 500 the bias (0.005) is one-twentieth of the scatter (0.103). An estimator that closes in on the truth as n grows is called **consistent**. This one is: its bias and its scatter both shrink, and the bias shrinks faster, so for large samples the bias is the smaller problem.
 2. The trap is splitting the work. Twenty thousand machines each averaging 5 samples and reporting 1/mean, then averaged together, give 2.84 from 100,000 samples. One machine pooling all 100,000 would give 2.42. **Pool first, transform last.**
 
-Ratios of two averages behave the same way (revenue per visitor, average cost per failure), and so will the weighted averages of importance sampling later.
+Ratios of two averages behave the same way (revenue per order when the draws are visitors, average cost per failure), and so will the weighted averages of importance sampling later.
 
 ### Step 8: When the error bar itself is wrong
 
@@ -196,7 +196,7 @@ upload size: intervals containing the truth  0.795
 upload size: largest single value is 2.2% of the total
 ```
 
-For response times, 94% of intervals contain the truth. For upload sizes, 80%. One run in five reports a "95% interval" that misses.
+For response times, 94% of intervals contain the truth. For upload sizes, 80%. One run in five reports a "95% interval" that misses. The √n law fails as well, because the true spread of these sizes is infinite. Ten times the uploads make the typical error of the mean only about two times smaller. For response times it is three times.
 
 The mechanism is the same as the rare-event failure in Step 3. The mean is dominated by very large uploads that most samples do not contain. Until one arrives, the run underestimates both the mean and the spread, so the interval is too low and too narrow at once. A distribution like this, where rare extreme values carry a real share of the total, is called **heavy-tailed**.
 
@@ -249,7 +249,7 @@ When you see them, report a median or a percentile, which a single huge value ca
 Each line is one complete run of 10,000 samples, drawn as its running average.
 
 1. Step to the second frame. The lines fan out on the left and squeeze together on the right. Compare the width of the funnel at 100 samples and at 10,000: a hundred times the samples, a tenth of the width.
-2. Read the panel: how many of the 200 runs have the truth inside their own 95% interval? Change **Seed** a few times. The count moves around 190.
+2. Read the panel: how many of the 200 runs have the truth inside their own 95% interval? Change **Seed** a few times and press **Run again**. The count moves around 190.
 3. Step to the third frame. The histogram of 200 results matches a bell curve that was predicted from one run.
 4. Choose **Mean response time**. Single outcomes are now lopsided. Has the bell shape of the results changed?
 5. Choose **Mean upload size**. Watch for runs that leap upward. Check the coverage count, then look at where the histogram sits relative to the dashed line.
@@ -263,6 +263,11 @@ Each line is one complete run of 10,000 samples, drawn as its running average.
 ### Build 1: The system, and its exact answer
 
 ```python
+from math import erf, log, pi, sqrt
+
+import numpy as np
+
+
 def on_time(n: int, rng: np.random.Generator) -> np.ndarray:
     """One True/False per simulated request: did it get its answer within 2 seconds?
 
@@ -342,7 +347,7 @@ def bump(x: np.ndarray) -> np.ndarray:
 
 def grid_estimate(d: int, budget: int) -> tuple[float, int]:
     """Midpoint rule in d dimensions with at most `budget` points: m points per axis, m**d in all."""
-    m = int(round(budget ** (1 / d)))
+    m = int(budget ** (1 / d) + 1e-9)          # rounded down; the 1e-9 saves a 16 that came out as 15.9999999999
     midpoints = (np.arange(m) + 0.5) / m
     one_axis = float(np.mean(bump(midpoints)))
     return one_axis**d, m                      # the integrand is a product, so the grid sum is too
@@ -361,6 +366,10 @@ def sampled_estimate(d: int, n: int, rng: np.random.Generator) -> tuple[float, f
 ### Build 5: Run the experiments
 
 ```python
+rng = np.random.default_rng(0)
+truth = exact_on_time()
+print(f"exact share on time            {truth:.5f}")
+
 for seed in range(1, 7):
     share = np.mean(on_time(10_000, np.random.default_rng(seed)))
     print(f"10,000 requests, seed {seed}        {share:.4f}")
@@ -399,7 +408,7 @@ print(f"{len(big):,d} requests: {np.mean(big):.4f}, 95% interval {low:.4f} to {h
 ```python
 z = rng.standard_normal(1_000_000)
 hits = int(np.sum(z > 4.5))
-print(f"\nP(Z > 4.5) from a million draws: {hits} hits, estimate {hits / 1e6:.1e} (true 3.4e-06), relative error about {1 / sqrt(max(hits, 1)):.0%}")
+print(f"\nP(Z > 4.5) from a million draws: {hits} hits, estimate {hits / 1e6:.1e} (true 3.4e-06), relative error about {1 / sqrt(hits) if hits else float('inf'):.0%}")
 ```
 
 ```python
@@ -510,9 +519,9 @@ The formula divided by √10,000 when the information in the sample was worth �
 
 1. **Your turn.** A cost simulation of 40,000 runs reports a mean of 512 with a spread of single outcomes of 180. What is the 95% interval, and how many runs would give ±1? *Answer: the standard error is 180/√40,000 = 0.9, so 512 ± 1.8. For ±1 you need (1.96 × 180 / 1)² ≈ 124,500 runs.*
 2. An opinion poll wants ±3 percentage points on a share near 50%. How many people? *About 1,070, which is why so many polls ask about a thousand.*
-3. Add Simpson's rule to `grid_estimate` (weights 1, 4, 2, 4, ..., 1 along each axis). Its error shrinks like $$n^{-4/d}$$. At what dimension does sampling overtake it?
-4. Change the Pareto shape from 1.5 to 2.5, which has a finite spread. Does the coverage recover? Try 1.1.
-5. Write `coverage` for the *median* of upload sizes, using the bootstrap from a later page, and compare it with the mean's 0.795.
+3. Add Simpson's rule to `grid_estimate` (weights 1, 4, 2, 4, ..., 1 along each axis). Its error shrinks like $$n^{-4/d}$$. At what dimension does sampling overtake it? (The rule needs an odd number of values per axis, with the first at 0 and the last at 1. Take the largest odd m whose grid fits the budget.) *By the rates at d = 8. With this budget and this function already at d = 7: an error of 0.0030 for Simpson, a standard error of 0.0018 for sampling.*
+4. Change the Pareto shape from 1.5 to 2.5, which has a finite spread. Does the coverage recover? Try 1.1. (The true mean moves with the shape. It is shape / (shape − 1), and `coverage` must be given the new one.) *Yes, about 0.945 around a mean of 1.667. With 1.1 and a mean of 11 it falls to about 0.26.*
+5. Write `coverage` for the *median* of upload sizes, using the bootstrap from a later page, and compare it with the mean's 0.795. (The true median is $$2^{1/1.5} = 1.587$$.) *About 0.95.*
 
 ## In code
 
@@ -606,7 +615,7 @@ def bump(x: np.ndarray) -> np.ndarray:
 
 def grid_estimate(d: int, budget: int) -> tuple[float, int]:
     """Midpoint rule in d dimensions with at most `budget` points: m points per axis, m**d in all."""
-    m = int(round(budget ** (1 / d)))
+    m = int(budget ** (1 / d) + 1e-9)          # rounded down; the 1e-9 saves a 16 that came out as 15.9999999999
     midpoints = (np.arange(m) + 0.5) / m
     one_axis = float(np.mean(bump(midpoints)))
     return one_axis**d, m                      # the integrand is a product, so the grid sum is too
@@ -653,7 +662,7 @@ def main() -> None:
 
     z = rng.standard_normal(1_000_000)
     hits = int(np.sum(z > 4.5))
-    print(f"\nP(Z > 4.5) from a million draws: {hits} hits, estimate {hits / 1e6:.1e} (true 3.4e-06), relative error about {1 / sqrt(max(hits, 1)):.0%}")
+    print(f"\nP(Z > 4.5) from a million draws: {hits} hits, estimate {hits / 1e6:.1e} (true 3.4e-06), relative error about {1 / sqrt(hits) if hits else float('inf'):.0%}")
 
     budget = 2**20
     print(f"\n  d   points per axis   grid error   sampling error   its standard error   ({budget:,d} points each)")
@@ -692,8 +701,8 @@ if __name__ == "__main__":
 ## Where it shows up
 
 - **Rendering.** A path tracer estimates each pixel's brightness by sampling light paths. The grain in a quick preview is the standard error made visible, and the "samples per pixel" setting is *n*: four times the samples for half the noise, which is why final frames take hours.
-- **Polls and A/B tests.** "Plus or minus three points" from a thousand respondents is Step 4 with p = 0.5. Sample-size calculators for experiments are the same formula with the roles of the letters renamed.
-- **Model evaluation.** A benchmark score is an average over test questions. With 500 questions and a score near 70%, the 95% interval is ±4 points, so a one-point lead on a leaderboard is noise ([Evaluating LLMs](/ai/llms/evaluating-llms/)).
+- **Polls and A/B tests.** "Plus or minus three points" from a thousand respondents is Step 4 with p = 0.5. Sample-size calculators for experiments use a relative of that formula, about 16 s²/δ² people in each of the two groups to find a difference of δ. That is about four times what Step 4 gives for a margin of δ, because both groups have an error and a real difference should be found in 80% of the tests.
+- **Model evaluation.** A benchmark score is an average over test questions. With 500 questions and a score near 70%, the 95% interval is ±4 points, so a one-point lead on a leaderboard may be nothing but noise ([Evaluating LLMs](/ai/llms/evaluating-llms/)).
 - **Reliability engineering.** Measuring a failure rate near one in a million to within 10% takes on the order of a hundred million plain runs, by Step 5, and even the bare claim "below one in a million" takes three million runs with no failure at all. Safety cases for aircraft and reactors never rely on plain sampling for this reason.
 - **Finance.** A derivative priced by simulation is quoted with its standard error, and a trading desk sets the sample size from the error it can tolerate against the price it quotes ([Project: Pricing an Option](/ai/monte-carlo/project-option-pricing/)).
 - **High-dimensional integrals** in physics and statistics, where the alternative is a grid with more points than atoms in the universe.
@@ -725,12 +734,12 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>An integral over 30 inputs is to be estimated with a billion function evaluations. How many grid values per input could a grid afford, and what does that tell you?</summary>
-<p>The 30th root of a billion is 2. Two values per input cannot resolve any shape, so the grid is useless. A billion random points give an error of s/√(10⁹), about s/31,600, regardless of the 30.</p>
+<p>The 30th root of a billion is just under 2. Two values per input cannot resolve any shape, so the grid is useless. A billion random points give an error of s/√(10⁹), about s/31,600, regardless of the 30.</p>
 </details>
 
 <details class="check">
 <summary>Ten machines each simulate 100 requests and report the 99th percentile. You average the ten numbers. Why is this not the 99th percentile of the 1,000 requests?</summary>
-<p>A percentile is not a plain average, so it is biased in small samples: the 99th percentile of 100 values is close to the largest value seen, which tends to underestimate the true tail. Averaging ten biased numbers keeps the bias. Pool the 1,000 requests, then take the percentile.</p>
+<p>A percentile is not a plain average, so it is biased in small samples. The 99th percentile of 100 values is about the second largest, and on average that lies too low: for the retries of the last page it averages 1.67 seconds, where the true value is 1.785. Averaging ten biased numbers keeps the bias. Pool the 1,000 requests, then take the percentile.</p>
 </details>
 
 <details class="check">

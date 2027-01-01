@@ -11,7 +11,7 @@ const gauss = (rho) => {
   return {
     U: (x, y) => 0.5 * a * (x * x - 2 * rho * x * y + y * y),
     grad: (x, y) => [a * (x - rho * y), a * (y - rho * x)],
-    x: [-3.4, 3.4], y: [-3.4, 3.4], levels: [0.5, 2, 4.5], start: [-1.5, -1.2], xl: "x", yl: "y", xt: [-3, 0, 3], yt: [-3, 0, 3],
+    x: [-3.4, 3.4], y: [-3.4, 3.4], levels: [0.5, 2, 4.5], start: [-1.5, -1.2], apart: rho ? 1.7 : 1.8, xl: "x", yl: "y", xt: [-3, 0, 3], yt: [-3, 0, 3],
   };
 };
 const TARGETS = {
@@ -21,7 +21,7 @@ const TARGETS = {
     label: "A funnel (a spread and what it controls)",
     U: (x, v) => (v * v) / 18 + v / 2 + 0.5 * x * x * Math.exp(-v),
     grad: (x, v) => [x * Math.exp(-v), v / 9 + 0.5 - 0.5 * x * x * Math.exp(-v)],
-    x: [-9, 9], y: [-6.5, 5], levels: [-0.6, 0.4, 1.9, 3.9], start: [0.5, 1], xl: "x", yl: "v (log of x's spread)", xt: [-8, -4, 0, 4, 8], yt: [-6, -3, 0, 3],
+    x: [-9, 9], y: [-6.5, 5], levels: [-0.6, 0.4, 1.9, 3.9], start: [0.5, 1], apart: 6, xl: "x", yl: "v (log of x's variance)", xt: [-8, -4, 0, 4, 8], yt: [-6, -3, 0, 3],
   },
 };
 
@@ -90,7 +90,7 @@ function draw(state, traj, upto, decided) {
     scene.push({ k: "edge", id: "e0", x1: E.sx(0), y1: E.sy(0.5), x2: E.sx(state.steps), y2: E.sy(0.5), dashed: true, state: "muted" });
     const pts = traj.energy.slice(0, upto + 1).map((e, i) => [i, ey(e)]);
     if (pts.length > 1) scene.push(curve("etrace", pts, E, "active", { width: 2 }));
-    scene.push({ k: "text", id: "espan", x: 600, y: E.sy(1) + 4, text: `+${fmt(span, 2)}`, size: 10.5, anchor: "end", state: "muted" }, { k: "text", id: "espan2", x: 600, y: E.sy(0) - 4, text: `−${fmt(span, 2)}`, size: 10.5, anchor: "end", state: "muted" });
+    scene.push({ k: "text", id: "espan", x: 600, y: E.sy(1) + 12, text: `${traj.energy.slice(0, upto + 1).some((e) => e - e0 > span) ? "over " : ""}+${fmt(span, 2)}`, size: 10.5, anchor: "end", state: "muted" }, { k: "text", id: "espan2", x: 600, y: E.sy(0) - 4, text: `−${fmt(span, 2)}`, size: 10.5, anchor: "end", state: "muted" });
   } else {
     const [bx, by] = cl(state.q);
     scene.push({ k: "dot", id: "ball", x: bx, y: by, r: 6.5, state: "new" });
@@ -116,6 +116,8 @@ function trajectory(state) {
   state.samples.push(state.q);
   return { ...t, p, dH, ok };
 }
+
+const away = ({ path }) => Math.hypot(path.at(-1)[0] - path[0][0], path.at(-1)[1] - path[0][1]);
 
 export default {
   title: "Flick, glide, accept",
@@ -156,14 +158,16 @@ export default {
       }
       const z = draw(state, t, n, t.ok);
       const size = Math.abs(t.dH) > 1e4 ? "The simulation has blown up: the energy error is enormous. This is a divergence" : `The energy changed by ${fmt(t.dH, 3)}, so the end point is accepted with probability ${pct(Math.min(1, Math.exp(-t.dH)), 0)}`;
-      frames.push({ scene: z.scene, caption: `${size}. ${t.ok ? "Accepted: the end point is the next draw, far from the start." : "Rejected: the ball goes back to the start, which is recorded again."}`, line: 4, panels: z.panels });
+      frames.push({ scene: z.scene, caption: `${size}. ${t.ok ? `Accepted: the end point is the next draw, ${fmt(away(t), 2)} from the start.` : "Rejected: the ball goes back to the start, which is recorded again."}`, line: 4, panels: z.panels });
       return frames;
     }
     if (id !== "batch") return null;
-    for (let i = 0; i < 200; i++) trajectory(state);
+    let hop = 0, moves = 0;
+    for (let i = 0; i < 200; i++) { const t = trajectory(state); if (t.ok) { hop += away(t); moves++; } }
+    hop /= moves || 1;
     const v = draw(state, null, 0, null);
     const rate = state.accepted / state.total;
-    const note = rate < 0.3 ? "Most trajectories are being rejected: the simulation's energy error is too large. Reduce the step size, or switch from Euler to leapfrog." : state.steps <= 2 ? "With so few steps each trajectory is a short hop, and the sampler is back to a random walk." : "Each draw is the end of a long glide, so consecutive draws are far apart.";
+    const note = rate < 0.3 ? "Most trajectories are being rejected: the simulation's energy error is too large. Reduce the step size, or switch from Euler to leapfrog." : hop < 0.4 * state.T.apart ? `An accepted trajectory ends only ${fmt(hop, 2)} from its start on average. ${state.step * state.steps < 2 ? "It is a short hop, and the sampler is back to a random walk." : "The ball has swung back, and most of the glide is wasted."}` : `An accepted trajectory ends ${fmt(hop, 1)} from its start on average. Two independent draws are about ${state.T.apart} apart${hop > 1.3 * state.T.apart ? ", so the ball keeps landing on the opposite side" : ""}.`;
     return [{ scene: v.scene, caption: `200 more trajectories. ${note}`, line: 4, panels: v.panels }];
   },
 };

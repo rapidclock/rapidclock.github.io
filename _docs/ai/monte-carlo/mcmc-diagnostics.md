@@ -26,7 +26,7 @@ Here are three results from the sampler on the last page. Each is the mean of 8,
 | B | 0.736 |
 | C | 0.150 |
 
-One is right to two decimal places. One is off by 0.07 because the chain had not moved far enough. One is wrong by a factor of nearly three because the chain never found most of the distribution. From the estimates alone you cannot tell which is which. None of the runs raised an error. Each printed a tidy number.
+One is right to two decimal places. One is off by 0.07 because the chain had not moved far enough. One is wrong by a factor of nearly three because the chain missed more than a third of the distribution. From the estimates alone you cannot tell which is which. None of the runs raised an error. Each printed a tidy number.
 
 With plain Monte Carlo, independent draws came with a guarantee: the error shrinks like 1/√N, and the standard error measures it. A Markov chain gives up that guarantee in exchange for being able to sample at all. Its draws are correlated, it starts somewhere arbitrary, and the theorem that says it converges holds only as the number of steps goes to infinity.
 
@@ -150,7 +150,7 @@ steps kept   R-hat   ESS    (step 0.02, starts spread out)
     40,000    1.01    803
 ```
 
-At 2,000 steps R̂ is 1.05, comfortably under 1.1, and the effective sample size is 40. A run that passes the old rule is worth forty draws.
+At 2,000 steps R̂ is 1.05, comfortably under 1.1, and the effective sample size is 40. A run that passes the old rule is worth forty draws. Only the last row also meets the limits below: its R̂ is 1.006, rounded to 1.01 in the table.
 
 The current standard comes from a 2021 paper by Vehtari, Gelman, Simpson, Carpenter and Bürkner, and it is what Stan reports by default, as does ArviZ, the diagnostics library used with PyMC and NumPyro:
 
@@ -158,7 +158,7 @@ The current standard comes from a 2021 paper by Vehtari, Gelman, Simpson, Carpen
 - **R̂ below 1.01**
 - **effective sample size above 400** (100 per chain)
 
-The paper also changed how R̂ is computed. Before the calculation, every draw is replaced by its rank among all the draws, converted to a bell-curve score. This is **rank normalisation**, and it stops a few extreme values in a heavy-tailed posterior from dominating the variances. It is the "rank R-hat" column above. Libraries report two effective sample sizes, **bulk ESS** for the centre of the distribution and **tail ESS** for the 5% and 95% points, since a chain can know the centre well and the ends of the interval badly.
+The paper also changed how R̂ is computed. Before the calculation, every draw is replaced by its rank among all the draws, converted to a bell-curve score. This is **rank normalisation**, and it stops a few extreme values in a heavy-tailed posterior from dominating the variances. It is the "rank R-hat" column above. R̂ compares means, so it does not see chains with the same centre and different widths. Libraries therefore compute it a second time, on each draw's distance from the median, and report the larger of the two values (Exercise 2). Libraries report two effective sample sizes, **bulk ESS** for the centre of the distribution and **tail ESS** for the 5% and 95% points, since a chain can know the centre well and the ends of the interval badly.
 
 ### Step 7: Thinning does not help
 
@@ -202,10 +202,10 @@ If a check fails, more steps is the first remedy and often the wrong one. An R̂
 Four chains in four colours, on one target. On the right, each chain's mean (dot) and spread (bar): R-hat compares the gaps between the dots with the lengths of the bars.
 
 1. With the **Healthy** situation, press **Run 200 steps** a few times, then **Run 2,000 steps**. Watch R-hat fall towards 1.00 and the four bars line up.
-2. Choose **Steps far too small** and run 2,000 steps. The traces are smooth wandering lines. How many thousand steps does it take for both checks to pass?
-3. Choose **Two peaks, chains started apart** and run 2,000 steps. Look at the bars on the right. Will more steps fix it?
-4. Choose **Two peaks, chains started together** and run 2,000 steps. Read the diagnostics, then read the estimate against the truth.
-5. Go back to **Healthy** and set **Warm-up** to **Keep everything**. Run 200 steps. What does keeping the first steps do to R-hat, and why?
+2. Choose **Steps far too small** and run 2,000 steps. The traces are smooth wandering lines. How many thousand steps does it take for both checks to pass? (With seed 3, 54,000 steps per chain, which is 27 presses. Half of them are discarded.)
+3. Choose **Two peaks, chains started apart** and run 2,000 steps. Look at the bars on the right. Will more steps fix it? (No. The valley between the peaks is practically empty, no chain crosses it, and R-hat stays near 12.7.)
+4. Choose **Two peaks, chains started together** and run 2,000 steps. Read the diagnostics, then read the estimate against the truth. (R-hat is 1.007 and the effective sample size 1,010, so both pass. The estimate is 0.151 and the truth 0.412.)
+5. Go back to **Healthy** and set **Warm-up** to **Keep everything**. Run 200 steps. What does keeping the first steps do to R-hat, and why? (Next to nothing: with seed 3 it is 1.017 in place of 1.015. With a step of 0.3 these chains reach the bulk within ten steps, so there is hardly anything to discard. A warm-up matters for chains that are slow or start far away, like the one that started at 30 on the last page.)
 
 ## Build it by hand
 
@@ -271,6 +271,8 @@ def effective_size(x: np.ndarray) -> float:
 ```
 
 ```python
+rng = np.random.default_rng(0)
+
 chain = run_chains(log_coin, [0.5], 0.3, 20_000, rng)[0]
 print("autocorrelation at lags 1, 2, 5, 10, 20:", " ".join(f"{autocorrelation(chain, k):.2f}" for k in (1, 2, 5, 10, 20)))
 ess = effective_size(chain)
@@ -287,6 +289,9 @@ print(f"check on 400 separate chains of 5,000: their means really vary by {many.
 ### Build 3: R-hat
 
 ```python
+from statistics import NormalDist
+
+
 def split_rhat(chains: np.ndarray) -> float:
     """Compare the spread between chain halves with the spread inside them. Near 1.00 when they agree."""
     half = chains.shape[1] // 2
@@ -299,12 +304,13 @@ def split_rhat(chains: np.ndarray) -> float:
 
 def rank_normalise(chains: np.ndarray) -> np.ndarray:
     """Replace every value by its rank among all values, mapped onto a standard bell curve."""
-    ranks = chains.ravel().argsort().argsort() + 1
+    _, place, counts = np.unique(chains.ravel(), return_inverse=True, return_counts=True)
+    ranks = (np.cumsum(counts) - (counts - 1) / 2)[place]      # equal values share the average of their ranks
     scores = [NormalDist().inv_cdf((r - 0.375) / (chains.size + 0.25)) for r in ranks]
     return np.array(scores).reshape(chains.shape)
 ```
 
-`parts` has twice as many rows as `chains`: each chain's first and second half. The pooled variance follows Gelman and Rubin's formula, which weights the within-chain part by (n − 1)/n. `argsort().argsort()` turns values into ranks, and `NormalDist().inv_cdf` turns a rank's share into the bell-curve value with that share below it.
+`parts` has twice as many rows as `chains`: each chain's first and second half. The pooled variance follows Gelman and Rubin's formula, which weights the within-chain part by (n − 1)/n. `np.unique` lists the distinct values in order, how often each occurs, and the place of every draw in that list. The running total of the counts is the rank. Equal values share the average of their ranks, because otherwise the order of the chains would decide. `NormalDist().inv_cdf` turns a rank's share into the bell-curve value with that share below it.
 
 ### Build 4: Four situations
 
@@ -378,10 +384,10 @@ The unsplit version reports 1.00, because the four chains have identical means. 
 ### Take it further
 
 1. **Your turn.** A colleague reports a posterior mean of 12.4 with posterior standard deviation 3.0, from one chain of 10,000 draws with autocorrelation time 250. What is the effective sample size and the MCSE, and what would you ask for before believing the 12.4? *Answer: ESS = 10,000/250 = 40, MCSE = 3.0/√40 ≈ 0.47, so the mean is known only to about ±1. Ask for at least four chains from dispersed starts, R-hat, and a run ten times longer or a better sampler.*
-2. Implement the folded R-hat: apply `split_rhat` to the absolute distance of each draw from the overall median. Build four chains with equal means and different spreads, and show that plain R-hat misses it and folded R-hat does not.
-3. Plot (or print) the ranks of each chain's draws as a histogram with 20 bins. For the healthy run each chain's histogram should be flat. What do they look like for the small-step run?
-4. Compute the ESS for the estimate of P(rate > 0.5) instead of the mean, by applying `effective_size` to the 0/1 indicator. Is it the same?
-5. Write the combined ESS that libraries use, which replaces each chain's autocorrelation with one computed from the pooled variance, and check that it collapses in the two-peak scenario.
+2. Implement the folded R-hat: apply `split_rhat` to the absolute distance of each draw from the overall median. Build four chains with equal means and different spreads, and show that plain R-hat misses it and folded R-hat does not. *Answer: for independent draws around 0 with spreads 1, 1, 1 and 3, 2,000 per chain, plain R-hat is 1.00 and folded R-hat about 1.23.*
+3. Plot (or print) the ranks of each chain's draws as a histogram with 20 bins. For the healthy run each chain's histogram should be flat. What do they look like for the small-step run? *Answer: with ranks among all 8,000 draws, 100 are expected in each bin of each chain. In the healthy run the counts lie between about 70 and 135. In the small-step run they go from 0 to about 300, and each chain piles up in a different part.*
+4. Compute the ESS for the estimate of P(rate > 0.5) instead of the mean, by applying `effective_size` to the 0/1 indicator. Is it the same? *Answer: for the chain of Build 2 nearly, about 4,500 against 4,127. For the rarer P(rate < 0.3) it is about 7,800. Every quantity has its own ESS.*
+5. Write the combined ESS that libraries use, which replaces each chain's autocorrelation with one computed from the pooled variance, and check that it collapses in the two-peak scenario. The combined autocorrelation at lag k is 1 − (W − C_k) / pooled, where C_k is the covariance of a chain with itself shifted by k steps, averaged over the chains. Add it in pairs as before, and divide the number of all draws by τ. *Answer: it falls from 1,762 to 2, the number of peaks. For the healthy run it stays near 1,550.*
 
 ## In code
 
@@ -473,7 +479,8 @@ def split_rhat(chains: np.ndarray) -> float:
 
 def rank_normalise(chains: np.ndarray) -> np.ndarray:
     """Replace every value by its rank among all values, mapped onto a standard bell curve."""
-    ranks = chains.ravel().argsort().argsort() + 1
+    _, place, counts = np.unique(chains.ravel(), return_inverse=True, return_counts=True)
+    ranks = (np.cumsum(counts) - (counts - 1) / 2)[place]      # equal values share the average of their ranks
     scores = [NormalDist().inv_cdf((r - 0.375) / (chains.size + 0.25)) for r in ranks]
     return np.array(scores).reshape(chains.shape)
 

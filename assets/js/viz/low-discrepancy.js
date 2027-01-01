@@ -74,7 +74,7 @@ export default {
   size: [620, 334],
   layout: "wide",
   legend: [["path", "points"], ["active", "the newest point"], ["warn", "the worst box found"], ["compare", "random: error"], ["done", "Halton: error"]],
-  code: ["i = 1, 2, 3, ...", "write i in base b", "mirror the digits: 110 → 0.011", "x from base 2, y from base 3"],
+  code: ["i = 1, 2, 3, ...", "write i in base b", "mirror the digits: 110 → 0.011", "x from one prime base, y from the next"],
   fields: [
     { name: "kind", label: "Points", type: "select", value: "halton", options: Object.entries(KINDS).map(([value, k]) => ({ value, label: k.label })) },
     { name: "n", label: "How many", type: "range", min: 1, max: 400, step: 1, value: 64, live: true, format: (v) => String(v) },
@@ -102,7 +102,7 @@ export default {
     const area = u.at[0] * u.at[1];
     const about = {
       random: "Random points clump and leave holes. Nothing stops two from landing side by side while a patch elsewhere stays empty.",
-      grid: `A grid is perfectly even, but only when complete: ${pts.length} points here, since a square grid needs a perfect square. It cannot be extended by a few points, and along each axis there are only ${Math.round(Math.sqrt(pts.length))} distinct values.`,
+      grid: `A grid looks perfectly even. But along each axis there ${pts.length === 1 ? "is only 1 distinct value" : `are only ${Math.round(Math.sqrt(pts.length))} distinct values`}, so a box gains or loses a whole column of points when its edge moves by a hair. And a square grid needs a perfect square (${pts.length} point${pts.length === 1 ? "" : "s"} here): it cannot be extended by a few points.`,
       halton: "Each new Halton point (amber) falls in one of the larger gaps left by the earlier ones. Drag the slider slowly and watch the square fill in evenly at every size.",
       late: "The same construction with the large bases that a 22-dimensional problem would use for its last two coordinates. The points march along diagonal lines and leave most of the square empty until there are thousands of them.",
     }[kindKey];

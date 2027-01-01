@@ -10,7 +10,7 @@ const REGIONS = {
   Q: { x: 400, y: 100, n: ["NT", "SA", "NSW"] },
   NSW: { x: 430, y: 210, n: ["Q", "SA", "V"] },
   V: { x: 380, y: 290, n: ["SA", "NSW"] },
-  T: { x: 500, y: 340, n: [] },
+  T: { x: 500, y: 300, n: [] },
 };
 const COLOURS = ["red", "green", "blue"];
 const COLOUR_STATE = { red: "compare", green: "done", blue: "path" };

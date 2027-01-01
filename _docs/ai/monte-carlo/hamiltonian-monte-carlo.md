@@ -26,7 +26,7 @@ The last three pages built two samplers and found the same wall twice.
 
 Both crawl for the same reason. They explore by a **random walk**: small steps in directions unrelated to the shape of the target, so that covering a distance of L with steps of size s takes about (L/s)² steps.
 
-Both also ignore information that is sitting there for the taking. At any point you can compute not only the height of the log density but its **slope**, the [gradient](/ai/math/derivatives-and-gradients/): the direction in which probability increases fastest, for all unknowns at once. Automatic differentiation, the machinery that trains neural networks, delivers it for about the cost of evaluating the density itself.
+Both also ignore information that is sitting there for the taking. At any point you can compute not only the height of the log density but its **slope**, the [gradient](/ai/math/derivatives-and-gradients/): the direction in which probability increases fastest, for all unknowns at once. Automatic differentiation, the machinery that trains neural networks, delivers it for a few times the cost of evaluating the density itself, typically two or three.
 
 So the question for this page: **how can a sampler use the slope of the density to make long, directed moves that are still accepted, and still give exactly the right distribution?**
 
@@ -83,7 +83,7 @@ A better method, the **leapfrog**, staggers them:
 - q ← q + ε p: a full step of position, using the new momentum
 - p ← p − (ε/2) × slope(q): the other half step of momentum, using the new position
 
-Try both on the bowl, starting from q = 1 at rest, so the energy is 0.5 and should stay 0.5.
+Try both on the bowl with ε = 0.3, starting from q = 1 at rest, so the energy is 0.5 and should stay 0.5.
 
 ```text
 steps   energy with Euler   energy with leapfrog   (start: 0.5)
@@ -96,7 +96,7 @@ run 100 steps, flip the momentum, run 100 more: back at q = 1.000000000000
 
 Euler's energy grows without limit: 1.18 after 10 steps, 2,760 after 100. Each step overshoots slightly outward, and the errors compound. The ball spirals out of the bowl. A proposal from this simulator would have a huge energy error and never be accepted.
 
-The leapfrog's energy wobbles between 0.49 and 0.50 and after 1,000 steps is still 0.498. Its errors do not accumulate. This is no accident of the example. Each of its three sub-steps changes only q or only p, by an amount depending only on the other, and a move of that kind is exactly reversible and exactly volume-preserving. The last line shows the reversibility: run forward 100 steps, flip the momentum, run 100 more, and the ball is back at its start to twelve decimal places.
+The leapfrog's energy wobbles between 0.49 and 0.50 and after 1,000 steps is still 0.498. Its errors do not accumulate. This is no accident of the example. The leapfrog exactly conserves a slightly different energy: on this bowl every step leaves ½p² + ½(1 − ε²/4)q² unchanged, so the true energy can only wobble around it. (On other landscapes the same holds nearly, as long as the step is not too large.) It also has the two properties of Step 2. Each of its three sub-steps changes only q or only p, by an amount depending only on the other, and a move of that kind is exactly reversible and exactly volume-preserving. The last line shows the reversibility: run forward 100 steps, flip the momentum, run 100 more, and the ball is back at its start to twelve decimal places.
 
 So the leapfrog path is not the true path, but it keeps the two properties that make a proposal legitimate. Only the energy is slightly off, and that is something a Metropolis step can fix.
 
@@ -110,13 +110,13 @@ So the leapfrog path is not the true path, but it keeps the two properties that 
 4. Compute the ending energy H′.
 5. Accept q′ with probability min(1, e^(H − H′)). Otherwise stay at q and record it again.
 
-Step 5 is a Metropolis accept-reject on the joint density e^(−H). If the simulation were perfect, H′ would equal H and every proposal would be accepted. With the leapfrog, H′ differs from H by a small amount, and the acceptance step removes exactly that error. The sampler is exact for any ε. A poor ε costs acceptance, not correctness.
+Step 5 is a Metropolis accept-reject on the joint density e^(−H). If the simulation were perfect, H′ would equal H and every proposal would be accepted. With the leapfrog, H′ differs from H by a small amount, and the acceptance step removes exactly that error. In the long run the sampler is exact for any ε. A poor ε costs acceptance, not correctness. (The long run can be out of reach, as Step 7 shows.)
 
 Each iteration costs L slope evaluations, against one density evaluation for Metropolis. It has to earn that.
 
 ### Step 5: Does it earn its cost?
 
-Take the target that crippled Gibbs: two variables with correlation 0.99. Every row below spends the same budget, 60,000 slope evaluations. A sample can be good for one purpose and poor for another, so each row is scored twice with the effective sample size of [Is the Chain Working?](/ai/monte-carlo/mcmc-diagnostics/): once for estimating the mean of the first unknown, and once for estimating its spread. The last column takes the worse of the two.
+Take the target that crippled Gibbs: two variables with correlation 0.99. Every row below spends the same budget, 60,000 leapfrog steps of size 0.15 with one slope evaluation each. (The program computes one more at the start of every trajectory. A library keeps it from the trajectory before.) A sample can be good for one purpose and poor for another, so each row is scored twice with the effective sample size of [Is the Chain Working?](/ai/monte-carlo/mcmc-diagnostics/): once for estimating the mean of the first unknown, and once for estimating its spread. The last column takes the worse of the two.
 
 ```text
 two variables, correlation 0.99
@@ -131,9 +131,9 @@ random-walk Metropolis: accepted 42%, worth 3.2 per 1,000 evaluations
 
 With **1 leapfrog step** per iteration the ball barely moves before being flicked again in a new random direction. That is a random walk with extra steps, and it is as slow as one: 1.4 effective draws per 1,000 evaluations.
 
-With **15 steps** the ball travels the length of the ridge in one trajectory. Each draw is nearly independent of the last, and even after paying 15 evaluations per draw the sampler delivers 42 effective draws per 1,000 evaluations. Random-walk Metropolis, tuned, delivers 3.2. Gibbs delivered 8 per 1,000 sweeps.
+With **15 steps** the ball travels far along the ridge in one trajectory. Each draw is nearly independent of the last, and even after paying 15 evaluations per draw the sampler delivers 42 effective draws per 1,000 evaluations. Random-walk Metropolis delivers 3.2 at an acceptance rate of 42%. (Its best step here is about 2, which is more than the spread along the ridge, 1.41. Only 5% of such jumps are accepted, and it still delivers about 13. In many dimensions that trick fails.) Gibbs delivered 8 per 1,000 sweeps.
 
-With **30 steps** the ball swings through the valley to roughly the mirror image of where it started, so each draw sits opposite the last. Mirror-image draws are excellent for the mean, because their errors cancel: 1,000 of them are worth 2,514 independent ones. An effective sample size above the number of draws is not a mistake. It is the antithetic effect of [Variance Reduction](/ai/monte-carlo/variance-reduction/). For everything else they are poor. The *size* of x hardly changes from one draw to the next, so for the spread, or for the ends of an interval, 1,000 draws are worth 67. That is 2 per 1,000 evaluations, against 42 at 15 steps. The extra steps cost twice as much and returned a worse sample.
+With **30 steps** the ball swings through the valley to roughly the mirror image of where it started, so each draw sits opposite the last. Mirror-image draws are excellent for the mean, because their errors cancel: 1,000 of them are worth 2,514 independent ones. An effective sample size above the number of draws is not a mistake. It is the antithetic effect of [Variance Reduction](/ai/monte-carlo/variance-reduction/). For questions about how far x lies from its centre they are poor. The *size* of x hardly changes from one draw to the next, so for the spread, or for the ends of an interval, 1,000 draws are worth 67. That is 2 per 1,000 evaluations, against 42 at 15 steps. The extra steps cost twice as much and returned a worse sample.
 
 Now the case that matters, many unknowns. A hundred of them, with spreads ranging from 0.1 to 1.0. The table scores the widest unknown, and then the slowest of all hundred, each by the worse of its mean and its spread.
 
@@ -145,11 +145,11 @@ HMC, 16 steps of 0.1                  84%            36.63              3.25
 HMC with scales, 3 steps of 0.5       75%           168.18            128.54
 ```
 
-Random-walk Metropolis delivers 0.16 effective draws per 1,000 evaluations for its slowest unknown, which for a random walk is the widest. HMC with one step size delivers 37 for that same unknown, more than 200 times as many.
+Random-walk Metropolis delivers 0.16 effective draws per 1,000 evaluations for its slowest unknown, which for a random walk is the widest. (This measurement is rough, because 150,000 steps of the walk hold only some fifty independent draws. Over many runs it delivers about 0.35.) HMC with one step size delivers 37 for that same unknown, about a hundred times as many.
 
 Its slowest unknown is another matter: 3.2, and it is not the widest. It is the one with spread near 0.5. For that unknown a trajectory of 16 steps of 0.1 is exactly half a swing, so it suffers the mirror-image problem of the 30-step row above. The unknown with spread near 0.25 has the opposite trouble: the trajectory is one full swing, and the ball arrives back where it began. **A fixed trajectory length always resonates with some direction like this**, which is a second reason the length is hard to set by hand.
 
-The third row removes the problem by telling the sampler each unknown's spread, as Step 6 explains. Every unknown now swings in step. The slowest is worth 129, **about 800 times the random walk**, and the gap widens with dimension. The theory says the computing time for one independent draw grows like d² for random-walk Metropolis (d times as many steps, each costing d times as much) and like d^(5/4) for HMC.
+The third row removes the problem by telling the sampler each unknown's spread, as Step 6 explains. Every unknown now swings in step. The slowest is worth 129, **hundreds of times the random walk**, and the gap widens with dimension. The theory says the computing time for one independent draw grows like d² for random-walk Metropolis (d times as many steps, each costing d times as much) and like d^(5/4) for HMC.
 
 The reason HMC escapes the dimension trap is worth saying plainly. A random-walk proposal in 100 dimensions is a blind guess about 100 numbers at once. A leapfrog step is a small, *informed* move: the slope tells each of the 100 unknowns which way to go. Many small informed moves in a consistent direction add up to a long journey along the distribution, where many small blind moves add up to a short stagger.
 
@@ -157,7 +157,7 @@ The reason HMC escapes the dimension trap is worth saying plainly. A random-walk
 
 **The step size ε.** Too large and the simulation is inaccurate: energy errors grow and proposals are rejected. Far too large and the simulation becomes unstable and blows up. Too small and each trajectory needs many more slope evaluations to cover the same distance. The step is limited by the *narrowest* direction of the target, here the unknown with spread 0.1. In practice ε is adjusted automatically during warm-up until the acceptance rate reaches a target, usually **about 80%**. Notice that this is much higher than the 23% that suits a random walk: HMC proposals are expensive and good, so few should be wasted.
 
-**The trajectory length L.** Too short gives a random walk. Too long wastes work on a return trip. The ideal is to stop when the ball has gone about as far as it will go, and that distance is set by the *widest* direction of the target.
+**The trajectory length L.** Too short gives a random walk. Too long wastes work on a return trip. The best fixed length is about half the way to the point where the ball turns back: 15 steps on the ridge of Step 5. There the flick, and no longer the start, decides where the ball is. At the turning point itself, 30 steps, each draw is the mirror image of the last. How far away that point is depends on the *widest* direction of the target.
 
 **The scales of the unknowns.** The step must suit the narrowest direction and the trajectory must span the widest, so a target with very different spreads needs many steps per trajectory: 16 above. But if you know each unknown's spread roughly, you can rescale, which is equivalent to giving the ball a different mass in each direction. This is the **mass matrix**. The third line of the output uses it: the stretched target becomes a round one, 3 steps per trajectory suffice, no unknown is out of step, and the slowest unknown goes from 3.2 effective draws per 1,000 evaluations to 129.
 
@@ -185,7 +185,7 @@ funnel as written:   accepted 72%  divergences  14  mean of v +0.42 (true 0)  sh
 
 The acceptance rate, 72%, looks reasonable. There were 14 divergences in 8,000 iterations, which is easy to dismiss. And the result is badly wrong: the mean of v is +0.42 instead of 0, and only 3.5% of the draws have v below −3, where 15.9% of the true distribution lies. Three quarters of the neck is missing. **A handful of divergences is not noise. It is the sampler reporting that a region exists which it cannot enter.**
 
-The fix is not a better sampler. It is a better description of the same model. Instead of sampling the nine unknowns x directly, sample *standardised* versions z, each a plain standard bell curve, and compute x = e^(v/2) × z afterwards. In the new coordinates v and the z's are independent, the funnel is gone, and the target is a round bowl.
+The fix is not a better sampler. It is a better description of the same model. Instead of sampling the nine unknowns x directly, sample *standardised* versions z, each a plain standard bell curve, and compute x = e^(v/2) × z afterwards. In the new coordinates v and the z's are independent, the funnel is gone, and the target is a plain bowl, which one step size suits everywhere.
 
 ```text
 funnel rewritten:    accepted 98%  divergences   0  mean of v -0.07           share with v < -3: 0.168   largest |x| reached 334
@@ -253,11 +253,11 @@ After a run the library reports the number of divergences, and its summary table
 
 The contours are a landscape whose valley floor is the target's most probable region. The right-hand plot tracks total energy along the trajectory, which a perfect simulation would hold level.
 
-1. Press **One trajectory** several times and watch the playback. The ball leaves in the direction of the flick, and then the landscape bends its path along the ridge. How far does it end from where it began, compared with a Metropolis step?
-2. Switch **Simulate with** to **Euler** and run one trajectory. Watch the energy trace and the path. What chance does the end point have of being accepted?
-3. Back on **Leapfrog**, raise the **Step size** towards 0.6. At what point do trajectories start being rejected? At what point do they blow up?
-4. Set **Steps per trajectory** to 1 and run 200 trajectories. Then set it to 20 and run 200. Compare how the recorded draws cover the ridge. Then try 60 on the **round bowl**: where does the ball end up?
-5. Choose **A funnel**. With step 0.2, run one trajectory at a time until the ball heads down into the neck. What happens to the energy? Reduce the step to 0.04 and try again.
+1. Press **One trajectory** several times and watch the playback. The ball leaves in the direction of the flick, and then the landscape bends its path along the ridge. How far does it end from where it began, compared with a Metropolis step? (About 4, from one end of the ridge to the other. A Metropolis move that is accepted one time in two or three is 0.5 to 0.9 long here.)
+2. Switch **Simulate with** to **Euler** and run one trajectory. Watch the energy trace and the path. What chance does the end point have of being accepted? (None. The energy rises by hundreds.)
+3. Back on **Leapfrog**, raise the **Step size** to 0.3, 0.5, 0.62 and 0.64, and run 200 trajectories each time. At what point do trajectories start being rejected? At what point do they blow up? (About 1 in 16 is rejected at 0.3, 3 in 10 at 0.5, 3 in 4 at 0.62. At 0.64 every one blows up. The limit of the leapfrog is twice the spread of the narrowest direction. Across this ridge the spread is 0.316, so the limit is 0.632.)
+4. Set the **Step size** back to 0.2 and **Steps per trajectory** to 1, and run 200 trajectories. Then set the steps to 11 and run 200. Compare how the recorded draws cover the ridge. (With 1 step the draws crawl, and one independent draw costs about 200 of them. With 11, a quarter of a swing along the ridge, nearly every draw is independent, and both ends are reached.) Set the steps to 20, nearly half a swing, and run 200. Each draw is close to the mirror image of the last, and the ends of the ridge stay empty. Then try 60 on the **round bowl**: where does the ball end up? (Near its start, about 0.7 away. It has made almost two full swings.)
+5. Set the steps back to 20, choose **A funnel**, type 2 into **Seed** and press **Start over**. With step 0.2, run one trajectory. The flick sends the ball down into the neck. What happens to the energy? Reduce the step to 0.04, raise the steps to 60 and try again. (At 0.2 the ball is thrown out of the neck, the energy jumps by 563 and the end point is rejected. At 0.04 the same flick takes it down to v = −3.8, and the energy changes by 0.004.)
 
 ## Build it by hand
 
@@ -369,6 +369,8 @@ def slowest(chain: np.ndarray) -> float:
 ### Build 3: The ridge, and a hundred unknowns
 
 ```python
+rng = np.random.default_rng(0)
+
 rho = 0.99
 precision = np.linalg.inv(np.array([[1.0, rho], [rho, 1.0]]))
 ridge = lambda q: 0.5 * q @ precision @ q
@@ -465,10 +467,10 @@ funnel rewritten:    accepted 98%  divergences   0  mean of v -0.07           sh
 ### Take it further
 
 1. **Your turn.** A model has 2,000 continuous unknowns. A NUTS run reports an acceptance rate of 0.81, R-hat below 1.01 everywhere, and 37 divergent transitions out of 4,000. A colleague says "under 1%, ship it". What do you say, and what two changes do you try? *Answer: divergences mark a region the sampler cannot enter, so the posterior is probably biased there however few they are. First, look for a hierarchical spread whose small values are being avoided and non-centre those groups. Second, raise the target acceptance rate (to 0.95 or 0.99) so that the step shrinks. Accept the run only when the divergences are gone.*
-2. Add step-size adaptation: during a warm-up phase, multiply ε by 1.02 after an accepted trajectory and by 0.9 after a rejected one. What acceptance rate does that rule settle at, and why?
-3. Implement the U-turn test: stop a trajectory when (q − q_start) · p becomes negative. Compare the lengths it chooses on the ridge and on the round bowl. (Stopping this way is not quite a valid sampler, which is the subtlety NUTS resolves.)
-4. Estimate the scales from a short warm-up run and feed them back as `inv_mass`. How close does this get to the efficiency of the exact scales?
-5. Apply HMC to the eight-schools model of the previous page in its non-centred form, θⱼ = μ + τ ηⱼ with u = log τ as the unknown, and compare the effective sample size of τ with the Gibbs sampler's. Because the sampler works with u, the density must be multiplied by τ, which means subtracting u from U. Leave that out and you are sampling the 1/τ prior that broke the Gibbs sampler on the previous page.
+2. Add step-size adaptation: during a warm-up phase, multiply ε by 1.02 after an accepted trajectory and by 0.9 after a rejected one. What acceptance rate does that rule settle at, and why? *Answer: 84%. The step size stops drifting when the rises and falls cancel: a × ln 1.02 = (1 − a) × ln(1/0.9), which gives a = 0.84, on every target.*
+3. Implement the U-turn test: stop a trajectory when (q − q_start) · p becomes negative. Compare the lengths it chooses on the ridge and on the round bowl. (Stopping this way is not quite a valid sampler, which is the subtlety NUTS resolves.) *Answer: with step 0.15, starting from draws of the target, about 17 steps on the round bowl (half of them between 12 and 21). On the ridge only about 9, and 4 in 10 stop within 3 steps, although 15 would be best. The ball bounces off the side of the ridge, and the rule takes the bounce for a U-turn.*
+4. Estimate the scales from a short warm-up run and feed them back as `inv_mass`. How close does this get to the efficiency of the exact scales? *Answer: for the hundred unknowns, with a warm-up of 16 steps of 0.1, the slowest unknown is worth about 95 per 1,000 evaluations after 500 warm-up draws and about 105 after 1,000, against 130 with the exact scales. After only 100 draws some spreads are off by half, and it is worth about 60.*
+5. Apply HMC to the eight-schools model of the previous page in its non-centred form, θⱼ = μ + τ ηⱼ with u = log τ as the unknown, and compare the effective sample size of τ with the Gibbs sampler's. Because the sampler works with u, the density must be multiplied by τ, which means subtracting u from U. Leave that out and you are sampling the 1/τ prior that broke the Gibbs sampler on the previous page. *Answer: with rⱼ = (yⱼ − μ − τηⱼ)/σⱼ² the slopes of U are −Σrⱼ for μ, −τΣrⱼηⱼ − 1 for u and ηⱼ − τrⱼ for ηⱼ. Four chains of 11,000 draws with 10 steps of 0.3, the first 1,000 dropped, give a mean of τ of 6.6 and an effective sample size between about 4,500 and 7,500 of 40,000, against 632. μ has a spread of about 5. Give it `inv_mass` 25 and leave the rest at 1, and it is about 11,000.*
 
 ## In code
 
@@ -651,7 +653,7 @@ if __name__ == "__main__":
 ## Where it shows up
 
 - **Probabilistic programming.** NUTS is the standard sampler in Stan, PyMC, NumPyro, Turing.jl and BlackJAX, and Stan and PyMC run it by default. Stan in particular made full Bayesian analysis routine in pharmacology, epidemiology, political science and ecology.
-- **The tools as of late 2026.** NumPyro and BlackJAX run on JAX, so thousands of chains can be run in parallel on a GPU. The nutpie sampler, written in Rust by Adrian Seyboldt, runs PyMC and Stan models with a warm-up that adapts the scales using the slopes as well as the draws. Recent variants such as WALNUTS adapt the step size *within* a trajectory, aimed squarely at funnels.
+- **The tools as of late 2026.** NumPyro and BlackJAX run on JAX, so thousands of chains can be run in parallel on a GPU. The nutpie sampler, written in Rust by Adrian Seyboldt, runs PyMC and Stan models with a warm-up that adapts the scales using the slopes as well as the draws. PyMC 6 uses it by itself once it is installed. Recent variants such as WALNUTS adapt the step size *within* a trajectory, aimed squarely at funnels.
 - **Particle physics.** Lattice calculations of the strong nuclear force, which the method was invented for in 1987, still consume a substantial share of the world's scientific supercomputer time using it.
 - **Epidemic modelling.** Many of the models used to estimate reproduction numbers and forecast hospital demand during the COVID-19 pandemic were written in Stan and fitted by NUTS.
 - **Bayesian neural networks.** Radford Neal's 1990s work sampled network weights with HMC. Full-batch HMC on modern networks is used as the "ground truth" against which cheaper approximations are judged.

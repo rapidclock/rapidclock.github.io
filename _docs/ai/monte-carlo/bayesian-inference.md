@@ -1,6 +1,6 @@
 ---
 title: "Bayesian Inference"
-description: "Seven of ten users completed the new checkout. What is the true rate, and how sure can you be? Bayesian inference answers with a whole distribution of belief. Compute one by hand, on a grid and exactly, learn to read it, and see why real models can only be handled by drawing samples: the problem the next five pages solve."
+description: "Seven of ten users completed the new checkout. What is the true rate, and how sure can you be? Bayesian inference answers with a whole distribution of belief. Compute one by hand, on a grid and exactly, learn to read it, and see why most real models are handled by drawing samples: the problem the next five pages solve."
 level: Intermediate
 time: 25 min
 math: true
@@ -86,7 +86,7 @@ The second line settles a practical question. Suppose the first five users gave 
 
 ### Step 4: The prior is part of the answer
 
-A flat prior says that before the experiment, a rate of 99% was as believable as a rate of 30%. If the last twenty checkout designs all converted between 20% and 40%, that is not what you believed. Encode the experience as a prior centred near 0.3 and gives little room to rates above 0.6.
+A flat prior says that before the experiment, a rate of 99% was as believable as a rate of 30%. If the last twenty checkout designs all converted between 20% and 40%, that is not what you believed. Encode the experience as a prior that is centred near 0.3 and gives little room to rates above 0.6. (It is a cautious one. It leaves half of the belief outside 20% to 40%, in case the new flow is different.)
 
 ```text
 7 of 10, sceptical prior: mean 0.500  95% interval 0.29 to 0.71
@@ -124,7 +124,7 @@ Having the posterior as *samples* instead of a formula turns every question into
 A/B: P(B better than A) = 0.927   lift +0.088, 95% interval -0.031 to +0.206   P(lift > 0.05) = 0.736
 ```
 
-In 92.7% of the paired draws the new flow's rate is higher. The lift is +8.8 points on average with a 95% interval from −3.1 to +20.6. And the chance that the lift exceeds 5 points, perhaps the threshold at which the rollout pays for itself, is 74%. Each of those would be a research project to derive by formula. Here each is one comparison on two arrays.
+In 92.7% of the paired draws the new flow's rate is higher. The lift is +8.8 points on average with a 95% interval from −3.1 to +20.6. And the chance that the lift exceeds 5 points, perhaps the threshold at which the rollout pays for itself, is 74%. The average lift has a simple formula, 31/102 − 22/102. The interval and the two chances take real work to derive. Here each of them is one line on two arrays.
 
 **Predict.** How many of the next 20 users will complete? Take each sampled rate and simulate 20 users with it. The spread of the results contains both sources of uncertainty: not knowing the rate, and the luck of 20 coin flips. This is the **posterior predictive distribution**.
 
@@ -146,7 +146,7 @@ Products of many small numbers underflow, so work in logarithms, where the produ
 
 $$\log(\text{prior} \times \text{likelihood}) = \log \text{prior}(c, s) + \sum_i \log \text{height}(x_i;\, c, s)$$
 
-For a bell curve, log height = −log s − (x − c)²/(2s²), plus a constant that is the same for every candidate and can be dropped. The prior used here is flat in the centre and proportional to 1/s in the spread, which treats a doubling of the spread as equally plausible at any scale, so its log is −log s. **Every model on the next five pages is written this way: the log prior, plus the log height (or log probability) of each data point.** Write that one function and the methods that follow can sample from the posterior.
+For a bell curve, log height = −log s − (x − c)²/(2s²), plus a constant that is the same for every candidate and can be dropped. The prior used here is flat in the centre and proportional to 1/s in the spread, which treats a doubling of the spread as equally plausible at any scale, so its log is −log s. **This is the standard way to write a model: the log prior, plus the log height (or log probability) of each data point.** With that one function the method of the next page can sample from the posterior. Gibbs sampling takes the same product apart, one unknown at a time, and Hamiltonian Monte Carlo needs its slope as well.
 
 ```text
 two unknowns on a 201 x 141 grid (28,341 points): centre 5.20 (4.92 to 5.48), spread 0.62 (0.45 to 0.87)
@@ -202,7 +202,7 @@ The method that broke this open keeps one point that is already in a believable 
 - **"Use the data to pick the prior, then update on the data."** That counts the data twice and produces intervals that are too narrow. The prior must come from information other than the data being analysed.
 - **"A 95% credible interval and a 95% confidence interval are the same thing."** With plenty of data and a mild prior they are numerically close. They mean different things, and with little data or a strong prior they can differ widely.
 - **"The most probable value is the best summary."** The peak ignores the shape. For lopsided posteriors the mean, the median and above all the interval say more.
-- **"Bayesian methods need a formula for the posterior."** Only the conjugate cases have one. Everything else is done by sampling, which is why this page is in this section.
+- **"Bayesian methods need a formula for the posterior."** Only the conjugate cases have one. For all others there are approximations: a grid for one or two unknowns, a simple curve fitted to the posterior, or samples. Sampling is the most general of the three, which is why this page is in this section.
 
 ## Try it yourself
 
@@ -211,10 +211,10 @@ The method that broke this open keeps one point that is already in a believable 
 The dashed curve is the prior, the rose curve the likelihood, the solid curve the posterior. The data is generated from a hidden true rate.
 
 1. Press **Observe a success** once. With one observation the posterior is already a ramp: rates near 0 have become hard to believe. Press **Observe a failure** and see it bend back.
-2. Press **Observe 10 users** a few times. Watch the shaded interval narrow, and the rose likelihood and the solid posterior draw together.
-3. Press **Start over**, choose the **Sceptical** prior and observe 10 users. The posterior sits between the prior and the likelihood. Observe 100 more. Where is it now?
-4. Start over with the **Strong** prior and observe 10. The posterior has hardly moved. How many users does it take to overturn this prior?
-5. Set the **True rate** to 0.5 with a flat prior and observe 100 users. What is the probability that the rate is above 0.5? Change the seed and try again.
+2. Press **Observe 10 users** a few times. Watch the shaded interval narrow. The rose likelihood and the solid posterior lie on top of each other all the time: with a flat prior, the posterior is the likelihood, rescaled.
+3. Press **Start over**, choose the **Sceptical** prior and observe 10 users. The posterior sits between the prior and the likelihood. Observe 100 more. Where is it now? (Almost on the likelihood. With seed 1, 77 of the 110 users completed, a share of 0.70, and the posterior mean is 0.667.)
+4. Start over with the **Strong** prior and observe 10. The posterior has hardly moved. How many users does it take to overturn this prior? (This prior is Beta(30, 70), worth as much as 100 users. With seed 1 the posterior mean is 0.33 after 10 users, 0.51 after 110 and 0.68 after 1,010.)
+5. Set the **True rate** to 0.5 with a flat prior and observe 100 users. What is the probability that the rate is above 0.5? Change the seed, press **Start over** and try again. (Seeds 1 to 5 give about 72%, 42%, 2%, 28% and 42%. When the true rate is exactly 0.5, chance alone decides on which side the data falls.)
 
 ## Build it by hand
 
@@ -238,6 +238,8 @@ def coin_likelihood(theta: np.ndarray, successes: int, failures: int) -> np.ndar
     """How probable this exact record of successes and failures is, for each candidate rate theta."""
     return theta**successes * (1 - theta) ** failures
 ```
+
+One factor per user makes a tiny number. For 7,000 completions in 10,000 it underflows to 0 at every rate, and the posterior comes out as `nan`. For large tests use the Beta distribution of Step 5, or add logarithms as in Step 7.
 
 ```python
 def summarise(values: np.ndarray, weights: np.ndarray) -> tuple[float, float, float]:
@@ -289,6 +291,8 @@ The sceptical prior θ²(1 − θ)⁶ is the curve Beta(3, 7), with its mean at 
 ### Build 3: The exact posterior, by sampling
 
 ```python
+rng = np.random.default_rng(0)
+
 draws = rng.beta(1 + 7, 1 + 3, size=200_000)
 print(f"\nexact posterior Beta(8, 4), by sampling: mean {draws.mean():.3f}  95% interval {np.percentile(draws, 2.5):.2f} to {np.percentile(draws, 97.5):.2f}  P(rate > 0.5) = {np.mean(draws > 0.5):.3f}")
 ```
@@ -379,15 +383,15 @@ The line becomes:
 7 of 10, flat prior:      mean 0.682  95% interval 0.48 to 0.85  P(rate > 0.5) = 0.960  peak at 0.70
 ```
 
-The interval has narrowed from (0.39, 0.89) to (0.48, 0.85) and the probability that the rate exceeds 0.5 has risen from 89% to 96%. The model now believes it has seen 14 completions in 20. No new information arrived. This is what happens, less visibly, whenever a prior is tuned to the data it is about to be combined with.
+The interval has narrowed from (0.39, 0.89) to (0.48, 0.85) and the probability that the rate exceeds 0.5 has risen from 89% to 96%. The model now believes it has seen 14 completions in 20. No new information arrived. (The line about the two batches changes too, to 1.1e-03, because it compares them with this spoiled `post`.) This is what happens, less visibly, whenever a prior is tuned to the data it is about to be combined with.
 
 ### Take it further
 
 1. **Your turn.** A support team tests a new reply template. Of 40 tickets answered with it, 34 were resolved first time. The old template's long-run rate is 75%. With a flat prior, what is the posterior, and how would you compute the probability that the new template is better than 75%? *Answer: Beta(35, 7). Draw from `rng.beta(35, 7, size=...)` and take the share of draws above 0.75, about 0.92.*
-2. Repeat the A/B comparison with a prior of Beta(3, 7) for both flows. Does P(B better than A) change much? Why not?
-3. Compute the posterior for 0 successes in 10 trials with a flat prior. What is the 95% upper limit on the rate, and how does it compare with the rule of three?
-4. For the two-unknown model, plot or print the posterior probability that the spread exceeds 0.8.
-5. Replace the bell-curve likelihood in the two-unknown model with a much heavier-tailed one and add an outlier to the data. Compare the posterior for the centre under each.
+2. Repeat the A/B comparison with a prior of Beta(3, 7) for both flows. Does P(B better than A) change much? Why not? *Answer: hardly, 0.919 in place of 0.927. The prior counts like 10 imaginary users against 100 real ones, and it pulls both flows towards the same 30%.*
+3. Compute the posterior for 0 successes in 10 trials with a flat prior. What is the 95% upper limit on the rate, and how does it compare with the rule of three? *Answer: the posterior is Beta(1, 11), and 95% of it lies below 0.24. The rule of three says 3/10 = 0.30. It is meant for many trials: for 0 of 100 the two give 0.029 and 0.030.*
+4. For the two-unknown model, plot or print the posterior probability that the spread exceeds 0.8. *Answer: about 0.06. It is the sum of `post2[:, spreads > 0.8]`.*
+5. Add an outlier to the 20 measurements with `data = np.append(data, 9.0)` and compute the posterior for the centre again. Then replace the bell curve by a Student-t curve with 1 degree of freedom, whose tails are much heavier: its log height is −log s − log(1 + ((x − c)/s)²). How far does the outlier move the centre under each? *Answer: under the bell curve from 5.20 to 5.38, and the interval grows to 4.93 to 5.84. Under the heavy-tailed curve from 5.09 to 5.11, with the interval 4.84 to 5.43. A curve that allows for far points is not dragged along by one of them.*
 
 ## In code
 
@@ -520,7 +524,7 @@ if __name__ == "__main__":
 
 - **The posterior is only as good as the model.** Bayes' rule assumes the likelihood describes how the data really arises. Checking that it does, by comparing simulated data from the fitted model with the real data, is a necessary step and is treated in the third project.
 - **Priors for many unknowns are hard to think about.** One rate is easy. A prior over a thousand interacting quantities has consequences nobody intended, and has to be examined by simulating from it.
-- **Computation is the bottleneck.** Outside the conjugate cases, obtaining the posterior means running a sampler for minutes to days, and then checking that the sampler worked.
+- **Computation is the bottleneck.** Outside the conjugate cases and the smallest models, obtaining the posterior usually means running a sampler, for seconds to days, and then checking that the sampler worked.
 - **The evidence is especially hard.** Comparing two different *models* by their evidence requires the very integral that sampling methods avoid.
 - **It answers the question asked.** "Given this model, what should I believe?" is not "is this model any good?", and a tight posterior from a poor model is one of the ways to be precisely wrong.
 

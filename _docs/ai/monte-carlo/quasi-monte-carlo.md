@@ -90,9 +90,9 @@ smooth function, 5 inputs      typical error
   65,536   4.78e-03    9.62e-05     49.7
 ```
 
-Read down the two error columns. Each row has four times the points of the one above. The random error roughly halves each time, the familiar 1/√n. The Halton error falls by a factor of three to four each time, close to 1/n.
+Read down the two error columns. Each row has four times the points of the one above. On average the random error halves from row to row, the familiar 1/√n. The Halton error falls by a factor of four on average, close to 1/n. (Each error is measured over 20 tries only, so the single steps are uneven.)
 
-The gap therefore *widens*. At 256 points Halton is three times as accurate. At 65,536 it is fifty times as accurate, which random sampling could match only with 2,500 times as many points.
+The gap therefore *widens*. At 256 points Halton is three times as accurate. At 65,536 it is fifty times as accurate (32 to 58 times with other seeds), which random sampling could match only with 2,500 times as many points.
 
 The theory behind this is one inequality: the integration error is at most (how wiggly the function is) × (the discrepancy of the points). For random points the discrepancy shrinks like 1/√n. For the best sequences it shrinks like
 
@@ -131,7 +131,7 @@ Practical work therefore uses better constructions. The standard choice is the *
 
 ```text
 from scipy.stats import qmc
-sampler = qmc.Sobol(d=5, scramble=True, seed=0)
+sampler = qmc.Sobol(d=5, scramble=True, rng=0)
 points = sampler.random_base2(m=12)       # 2**12 = 4,096 points in 5 dimensions
 ```
 
@@ -139,7 +139,7 @@ One practical rule comes with Sobol points: use a power of two of them. Their ev
 
 ### Step 7: Which problems benefit
 
-The gain depends on the function, far more than plain Monte Carlo's does.
+How large the gain is depends on the function.
 
 ```text
 function                           random      Halton      ratio   (4,096 points)
@@ -151,7 +151,7 @@ yes/no, 5 inputs                   6.53e-03    2.35e-03      2.8
 
 **Smooth, few inputs.** A good case: 12 times more accurate at 4,096 points.
 
-**A yes/no function.** The same five inputs, but the function is 1 or 0 according to whether their sum crosses a threshold. The gain falls to 2.8. Even coverage helps most when nearby points have nearby values. Across a cliff they do not, and what matters is how many points fall on each side of it, which even spreading controls less well. Probabilities, and anything with an `if`, are of this kind.
+**A yes/no function.** The same five inputs, but the function is 1 or 0 according to whether their sum crosses a threshold. The gain falls to 2.8. Even coverage helps most when nearby points have nearby values. Across a cliff they do not, and what matters is how many points fall on each side of it, which even spreading controls less well. Probabilities are of this kind, and so is anything with an `if` that makes the result jump. (A kink without a jump, such as max(x − 3, 0), lies in between. With the sum of the five inputs as x its gain is about 5.)
 
 **Thirty inputs, a few matter.** A function of 30 inputs in which the first has a strong effect, the second a quarter as strong, the third a ninth, and so on. The gain is 39, better than the five-input case.
 
@@ -206,7 +206,7 @@ The left panel shows the first *n* points of the chosen kind, with the worst box
 1. With **Halton** chosen, drag **How many** slowly from 1 upward. Watch each new amber point land in a gap. Stop anywhere: the square is evenly covered.
 2. Switch to **Random** at 64 points. Find a cluster and an empty patch. Compare the unevenness number with Halton's.
 3. Switch to **Grid** and drag the count. The picture only changes at 4, 9, 16, 25.
-4. On the right, compare the two lines' slopes. How many random points match the accuracy of 100 Halton points?
+4. On the right, compare the two lines' slopes. How many random points match the accuracy of 100 Halton points? (About 6,000. The line for random points ends at 4,096 and has not come down that far.)
 5. Choose **Halton, coordinates 21 and 22** at 64 points, then drag to 400. This is the defect of Step 6.
 
 ## Build it by hand
@@ -235,6 +235,9 @@ The loop peels off the last digit of every *n* at once and places it one positio
 ### Build 2: Halton points and random shifts
 
 ```python
+PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113]
+
+
 def halton(count: int, dimensions: int) -> np.ndarray:
     """One van der Corput sequence per dimension, each in a different prime base."""
     return np.column_stack([van_der_corput(count, PRIMES[j]) for j in range(dimensions)])
@@ -262,6 +265,9 @@ Each test box runs from the origin to a random corner. `points[None, :, :] < cor
 ### Build 4: Test functions
 
 ```python
+from math import pi
+
+
 def bumps(x: np.ndarray) -> np.ndarray:
     """A smooth test function whose average over the unit cube is exactly 1 in any number of dimensions."""
     return np.prod((pi / 2) * np.sin(pi * x), axis=1)
@@ -295,6 +301,8 @@ Both methods are tried 20 times, with fresh random points or a fresh shift, and 
 ### Build 6: The experiments
 
 ```python
+rng = np.random.default_rng(0)
+
 print("base 2:", van_der_corput(8))
 print("base 3:", np.round(van_der_corput(8, 3), 3))
 ```
@@ -304,6 +312,8 @@ grid = np.stack(np.meshgrid((np.arange(16) + 0.5) / 16, (np.arange(16) + 0.5) / 
 print(f"\nunevenness of 256 points in a square: random {unevenness(rng.random((256, 2)), rng):.3f}   grid {unevenness(grid, rng):.3f}   Halton {unevenness(halton(256, 2), rng):.3f}")
 print(f"the same with 200 points: random {unevenness(rng.random((200, 2)), rng):.3f}   Halton {unevenness(halton(200, 2), rng):.3f}   (a 16 x 16 grid cannot stop at 200)")
 ```
+
+`np.meshgrid` combines each of the 16 horizontal positions with each of the 16 vertical ones. `np.stack` and `reshape(-1, 2)` turn the result into a list of 256 points.
 
 ```python
 print("\nsmooth function, 5 inputs      typical error")
@@ -388,10 +398,10 @@ The "Halton" error is about 0.5 and does not shrink with more points. All five c
 ### Take it further
 
 1. **Your turn.** You must estimate the mean of a simulation with 12 uniform inputs and a smooth output, and you can afford about 8,200 runs. Lay out a randomised quasi-Monte Carlo plan with an error bar. *Answer: 16 independent scramblings of 512 Sobol points each (16 × 512 = 8,192, with 512 a power of two). Compute the 16 means. Report their average, and their standard deviation ÷ √16 as the standard error. Assign the inputs you believe matter most to the first coordinates.*
-2. Compute the first eight Halton points in bases 2 and 3 by hand and plot them. In which of the six 1/2 × 1/3 cells of the square does each of the first six land?
-3. Re-run the "few matter" function with the strengths reversed, so that the *last* inputs are the important ones. What happens to the gain, and why?
-4. Add a third column to the rate table for Latin hypercube sampling from the previous page. Where does it fall?
-5. Estimate π by the dart-throwing of the first page using Halton points. Is the gain closer to that of the smooth function or of the yes/no function?
+2. Compute the first eight Halton points in bases 2 and 3 by hand and plot them. In which of the six 1/2 × 1/3 cells of the square does each of the first six land? (Each in a different one. Points 1 and 2 lie on a border. Count a border to the cell on its right or above it.)
+3. Re-run the "few matter" function with the strengths reversed, so that the *last* inputs are the important ones. What happens to the gain, and why? (It falls from about 40 to about 1.5. The important inputs now use the coordinates with bases above 100, which are the least even ones.)
+4. Add a third column to the rate table for Latin hypercube sampling from [Variance Reduction](/ai/monte-carlo/variance-reduction/). Where does it fall? (Not far below the random column: about two thirds of its error in every row. It spreads each input evenly and leaves the combinations to chance, so the 1/√n stays.)
+5. Estimate π by the dart-throwing of the first page using Halton points. Is the gain closer to that of the smooth function or of the yes/no function? (It is the yes/no kind: about 6.6 at 4,096 darts. The table has 2.8 because its function has five inputs and this one has two. A smooth function of two inputs gains about 40.)
 
 ## In code
 
@@ -536,7 +546,7 @@ if __name__ == "__main__":
 ## Limits
 
 - **The guarantee is asymptotic.** In very high dimensions with few points, a low-discrepancy set may be no better than random, and its low-dimensional projections can be worse (Step 6).
-- **Smoothness is assumed.** Jumps and kinks cut the gain. Smoothing the function first, for example by the conditioning of the previous page, can restore it.
+- **Smoothness is assumed.** Jumps and kinks cut the gain. Smoothing the function first, for example by conditioning (Step 5 of [Variance Reduction](/ai/monte-carlo/variance-reduction/)), can restore it.
 - **Fixed dimension is assumed.** Each sample must be a function of a fixed list of uniform numbers. Simulations that loop a random number of times do not fit without redesign.
 - **It does not combine with Markov chain sampling in any simple way,** so the methods of the next six pages are mostly outside its reach.
 - **The error estimate costs accuracy.** Twenty sets of 4,096 points are less accurate than one set of 81,920. On this page's smooth function the difference is a factor of three to four, and it can reach √20 ≈ 4.5 when the error falls like 1/n. That is the price of knowing the error. With a tight budget use 5 to 10 randomisations instead of 20.

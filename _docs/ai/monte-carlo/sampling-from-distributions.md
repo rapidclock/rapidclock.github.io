@@ -49,7 +49,7 @@ The boundaries 0.70, 0.90, 0.98, 1.00 are running totals of the shares. That lis
 request types   read 0.701  write 0.200  search 0.079  export 0.020
 ```
 
-Two hundred thousand draws, and the observed shares match the table to three decimals.
+Two hundred thousand draws, and every observed share is within 0.002 of the table.
 
 ### Step 2: The same trick for a continuous quantity
 
@@ -73,7 +73,7 @@ $$x = -\frac{\ln(1-u)}{50}$$
 gaps           mean 0.0201 s (1/50 = 0.0200)   longer than 0.1 s: 0.0071 (exp(-5) = 0.0067)
 ```
 
-The average gap is 0.02 seconds, as it should be for 50 arrivals a second, and the share of gaps longer than a tenth of a second matches the exact value.
+The average gap is 0.02 seconds, as it should be for 50 arrivals a second, and the share of gaps longer than a tenth of a second is close to the exact value.
 
 Why does this work? Ask what share of draws come out below some value *x*. A draw is below *x* exactly when its *u* was below F(x), and a uniform number is below F(x) with probability F(x). So the draws have cumulative curve *F*, which is what was wanted.
 
@@ -142,7 +142,7 @@ Rejection sampling extends to several variables without any change: enclose the 
 
 In two dimensions (a circle in a square), 79% of throws are kept. In ten dimensions, one throw in four hundred. In twenty, one in forty million.
 
-A ball is the *best* case: one compact lump in the centre of its box. Almost all of a high-dimensional cube's volume is out in its corners, far from the centre. Real targets in statistics are thinner than a ball and have hundreds of dimensions, and the kept share would be a number with hundreds of zeros.
+A ball is a *friendly* case: one compact lump in the centre of its box. Almost all of a high-dimensional cube's volume is out in its corners, far from the centre. Real targets in statistics are thinner than a ball and have hundreds of dimensions, and the kept share would be a number with hundreds of zeros.
 
 This is the wall that the second half of this section exists to get around. [Markov chain methods](/ai/monte-carlo/metropolis-hastings/) stop throwing points blindly at the whole space. They take a point that is already in a good region and move it a little.
 
@@ -216,12 +216,18 @@ The lower strip collects the draws. The upper panel shows how each one is made.
 ### Build 1: Choices from a table
 
 ```python
+from math import gamma, pi
+
+import numpy as np
+
+
 def sample_discrete(shares: np.ndarray, u: np.ndarray) -> np.ndarray:
     """Pick an index for each u: index k is chosen when u falls in the k-th stretch of the 0-to-1 line."""
-    return np.searchsorted(np.cumsum(shares), u)
+    totals = np.cumsum(shares)
+    return np.searchsorted(totals / totals[-1], u)
 ```
 
-`np.cumsum` turns the shares into the running totals 0.70, 0.90, 0.98, 1.00. `np.searchsorted` finds, for each *u*, the first total that is at least *u*, which is the index of the stretch it landed in.
+`np.cumsum` turns the shares into the running totals 0.70, 0.90, 0.98, 1.00. Dividing by the last total makes the line end at exactly 1, so that percentages, counts and rounded shares work too. `np.searchsorted` finds, for each *u*, the first total that is at least *u*, which is the index of the stretch it landed in.
 
 ### Build 2: Inverse transform, by formula and by table
 
@@ -296,6 +302,9 @@ def rush_hours(t: np.ndarray) -> np.ndarray:
 ### Build 5: Check each sampler, then assemble
 
 ```python
+rng = np.random.default_rng(0)
+n = 200_000
+
 names = ["read", "write", "search", "export"]
 shares = np.array([0.70, 0.20, 0.08, 0.02])
 kinds = sample_discrete(shares, rng.random(n))
@@ -357,7 +366,7 @@ print(f"\ntraffic        {count:,d} requests in 600 s   busiest second: {np.binc
 print(f"payloads       median {np.median(size_kb):.1f} kB   mean {size_kb.mean():.0f} kB   exports are {np.mean(is_export):.1%} of requests and {size_kb[is_export].sum() / size_kb.sum():.0%} of bytes")
 ```
 
-`np.cumsum(gaps)` turns gaps into arrival times. `np.where(is_export, big, small)` draws a size for every request from both populations and keeps the appropriate one.
+`np.cumsum(gaps)` turns gaps into arrival times. The 40,000 gaps reach well past 600 seconds at this rate. For a higher rate or a longer window draw more of them, or the traffic stops early without an error. `np.where(is_export, big, small)` draws a size for every request from both populations and keeps the appropriate one.
 
 ### Check it
 
@@ -386,21 +395,21 @@ payloads       median 4.1 kB   mean 195 kB   exports are 2.1% of requests and 98
 
 Every sampler is checked against something independent of it: a known share, a formula, an area measured directly, or a second method. The table method and the rejection method reach the same distribution by unrelated routes, and agree.
 
-**Break it on purpose.** In the rejection line of `main`, change the box height from `1.2` to `0.6`. The curve's morning peak now pokes out of the box. The line becomes:
+**Break it on purpose.** In `main`, change the box height from `1.2` to `0.6` in both places: in the call of `rejection_sample` and in the area ratio that is printed after it. Both peaks of the curve now poke out of the box. The line becomes:
 
 ```text
-rejection      before noon: 0.459   median 13.61 h   kept 0.635 of tries (area ratio 0.395)
+rejection      before noon: 0.459   median 13.61 h   kept 0.635 of tries (area ratio 0.789)
 ```
 
-No error is raised. The share before noon has dropped from 0.482 to 0.459 and the median has moved by 45 minutes, because the top of each peak was shaved off. The symptom is in the last two numbers: more throws were kept than the area ratio allows. If you write a rejection sampler, check that the enclosing height really is a maximum, and compare the kept share with the area you expect.
+No error is raised. The share before noon has dropped from 0.482 to 0.459 and the median has moved by 45 minutes, because the top of each peak was shaved off. The symptom is in the last two numbers: fewer throws were kept than the area ratio promises. The missing ones belong to the part of the curve above the box. If you write a rejection sampler, check that the enclosing height really is a maximum, and compare the kept share with the area you expect.
 
 ### Take it further
 
 1. **Your turn.** Job durations follow a curve with cumulative share $$F(x) = 1 - 1/x^2$$ for x ≥ 1 (hours). Derive the inverse transform, then estimate the mean. *Answer: solving 1 − 1/x² = u gives x = 1/√(1 − u). The mean is exactly 2 hours, and your estimate will be noticeably unsteady from run to run: this is a heavy-tailed distribution.*
-2. Draw a **triangular** distribution on 0 to 1 with its peak at 0.3 in three ways: by formula, with `sample_from_curve`, and by rejection. Compare the cost.
-3. Replace the box in `rejection_sample` with a scaled bell curve centred on the spike from the visual. How much does the kept share improve?
-4. Generate three latencies with a chosen 3 × 3 covariance table using `np.linalg.cholesky`, and check the sample covariances against the table.
-5. Make the arrival rate follow `rush_hours`: draw candidate arrivals at the peak rate, then keep each with probability (rate at that time) ÷ (peak rate). This is rejection sampling applied to time, known as **thinning**.
+2. Draw a **triangular** distribution on 0 to 1 with its peak at 0.3 in three ways: by formula, with `sample_from_curve`, and by rejection. Compare the cost. *The mean is 0.433 in all three. The first two use one uniform number for each draw. Rejection in the tightest box keeps half of its throws and needs two numbers for each, so it uses about four.*
+3. Replace the box in `rejection_sample` with a scaled bell curve centred on the spike from the visual. The spike is a bell curve of area 1 with mean 6 and spread 0.35, plus a flat 0.02, for x from 0 to 10. How much does the kept share improve? *From 0.10 to 0.71 with a bell of spread 0.5, scaled by 1.5. But this bell alone falls below the flat 0.02 on both sides of the spike, and most draws from there go missing without an error. Add a flat strip to it, and draw from bell and strip as a mixture (Step 8).*
+4. Generate three latencies with a chosen 3 × 3 covariance table using `np.linalg.cholesky`, and check the sample covariances against the table. *The normal values match it. Their exponentials, the latencies, do not, for the reason given in Step 7. If `cholesky` raises "Matrix is not positive definite", look for a contradiction in the table: correlations of 0.9, 0.9 and −0.9 cannot hold together.*
+5. Make the arrival rate follow `rush_hours`: draw candidate arrivals at the peak rate, then keep each with probability (rate at that time) ÷ (peak rate). This is rejection sampling applied to time, known as **thinning**. *`rush_hours` takes hours, not seconds, and its largest value is 1.15. Over a whole day about 41% of the candidates stay, 0.482 of them before noon, as in Step 3.*
 
 ## In code
 
@@ -440,7 +449,8 @@ import numpy as np
 
 def sample_discrete(shares: np.ndarray, u: np.ndarray) -> np.ndarray:
     """Pick an index for each u: index k is chosen when u falls in the k-th stretch of the 0-to-1 line."""
-    return np.searchsorted(np.cumsum(shares), u)
+    totals = np.cumsum(shares)
+    return np.searchsorted(totals / totals[-1], u)
 
 
 def sample_exponential(rate: float, u: np.ndarray) -> np.ndarray:
@@ -553,7 +563,7 @@ if __name__ == "__main__":
 ## Where it shows up
 
 - **Language models.** Choosing the next token is Step 1: the model outputs a table of probabilities and the sampler draws from it. Temperature and top-p reshape the table first ([Sampling: Choosing the Next Token](/ai/transformers/sampling/)).
-- **Load testing and capacity planning.** Tools such as k6, Locust and Gatling generate arrivals and payloads from configured distributions, the task this page carried throughout.
+- **Load testing and capacity planning.** In k6, Locust and Gatling a test is a script, so it can draw its payloads from any distribution, as this page did. Look up how your tool spaces the arrivals. A constant arrival rate in k6 and `constantUsersPerSec` in Gatling start them at even intervals, without the bursts of Step 2. In Gatling, adding `.randomized` changes that.
 - **Rendering.** A path tracer chooses the direction of each bounced ray by inverse transform on the surface's reflection pattern, so that rays are sent where light is likely to come from.
 - **Synthetic data.** Tabular generators for testing and privacy fit each column's distribution and a copula for the dependence between columns, then sample as in Step 7.
 - **Finance and insurance.** Portfolio risk models draw correlated returns through a Cholesky factor. Catastrophe models draw event counts and loss sizes from fitted distributions.
@@ -567,6 +577,7 @@ if __name__ == "__main__":
 
 - **Inverse transform is for one variable at a time.** Several dependent variables need a construction like Step 7 or a chain of conditional draws, and a general joint distribution has neither available.
 - **Rejection sampling's cost is the wasted area,** and it grows without bound as the target narrows or the dimension rises. Beyond about ten dimensions it is rarely usable.
+- **A table and a box end somewhere.** What lies beyond the ends is never drawn, and no error is raised. A table of Step 7's database latency that stops at 2 seconds gives a 99th percentile of 1.58 seconds instead of 1.93. Before you trust a tail, check how much of the curve lies beyond the ends.
 - **Both need the distribution written down.** If all you can do is *run* a system, not compute its density, you simulate it directly ([the next page](/ai/monte-carlo/simulating-systems/)).
 - **A fitted distribution is a claim about the world.** Sampling from it perfectly does not make it right. The choice between, say, a lognormal and a heavier-tailed shape for sizes changes tail results far more than any sampling error.
 - **Correlation is a thin description of dependence.** Two models with the same correlation can disagree completely about how often everything fails together.
@@ -600,5 +611,5 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>Rejection sampling of a ball in 20 dimensions keeps one throw in forty million. Why does this doom the method for high-dimensional statistics, and what is the alternative idea?</summary>
-<p>Real targets occupy an even smaller share of any simple enclosing shape, so essentially every blind throw is wasted. The alternative is to stop proposing points from scratch: start from a point already in a likely region and make small random moves that tend to stay there. That is a Markov chain sampler.</p>
+<p>Real targets usually fill an even smaller share of the box around them, so essentially every blind throw is wasted. The alternative is to stop proposing points from scratch: start from a point already in a likely region and make small random moves that tend to stay there. That is a Markov chain sampler.</p>
 </details>

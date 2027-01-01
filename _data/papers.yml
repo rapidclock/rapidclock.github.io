@@ -5624,11 +5624,11 @@ savage-2002:
   year: 2002
   venue: "Harvard Business Review"
   url: "https://hbr.org/2002/11/the-flaw-of-averages"
-  why: "The short article that named the most common error in planning under uncertainty: plans built on average inputs are wrong on average."
+  why: "The short article that brought a common error in planning to a wide audience: plans built on average inputs are wrong on average. Savage had named the error in a newspaper column two years before."
   problem: |-
     Business plans, budgets and project schedules are built by replacing every uncertain quantity with a single number, usually its average or most likely value, and then doing arithmetic. The result is treated as the expected outcome. Managers knew that such plans were often badly wrong and tended to blame the estimates.
   idea: |-
-    The estimates are not the problem. The arithmetic is. The article opens with the statistician who drowned while fording a river that was, on average, three feet deep. Its business example is a perishable drug whose demand averages 5,000 units: stock 5,000 and the plan looks exact, but when demand is high sales are capped by the stock, and when it is low goods are left over, so the average result is worse than the result at average demand. (Savage's better-known picture, the drunk on the highway whose average position is the safe centre line, comes from his later book.)
+    The estimates are not the problem. The arithmetic is. The article opens with the statistician who drowned while fording a river that was, on average, three feet deep. Its business example is a perishable drug whose demand averages 5,000 units: stock 5,000 and the plan shows no waste at all. But when demand is high the missing units must be flown in at extra cost, and when it is low the unsold ones spoil, so the average cost is above zero, while the cost at average demand is exactly zero. (Savage's better-known picture, the drunk on the highway whose average position is the safe centre line, comes from his later book.)
 
     The general statement is that a model evaluated at the average of its inputs gives the average output only when the model is a straight line. Limits, minimums, maximums and options all bend the line, and then the plan is biased in a direction that can be predicted from the bend.
   impact: |-

@@ -4,7 +4,7 @@
 // its weight (target height / proposal height).
 import { plot, rng } from "./engine.js";
 import { fmt, linspace } from "./ml-common.js";
-import { areaUnder, bellCdf, bellPdf, big, curve, pct, sd } from "./mc-common.js";
+import { areaUnder, bellCdf, bellPdf, big, curve, pct, quantile, sd } from "./mc-common.js";
 
 const N = 400;
 const REPEATS = 200;
@@ -64,7 +64,8 @@ export default {
     { name: "width", label: "Proposal width", type: "range", min: 0.5, max: 2.5, step: 0.1, value: 1, format: (v) => fmt(Number(v), 1) },
     { name: "seed", label: "Seed", type: "number", value: 1 },
   ],
-  runLabel: "Sample again",
+  actions: [{ id: "new", label: "Sample again", primary: true }],
+  runLabel: "Use this seed",
   setup(params) {
     const q = QUESTIONS[params.question] || QUESTIONS.tail;
     const centre = Number(params.centre) || 0;
@@ -78,6 +79,7 @@ export default {
     const ess = sumW ** 2 / one.ws.reduce((a, b) => a + b * b, 0);
     const spread = sd(repeats);
     const rel = spread / q.truth;
+    const typical = quantile(repeats, 0.5) / q.truth; // what the middle one of the 200 runs reports, as a share of the truth
     const panels = [
       { label: "this run's estimate", value: q.show(one.estimate), state: "active" },
       { label: "true value", value: q.show(q.truth), state: "path" },
@@ -90,11 +92,13 @@ export default {
     if (q === QUESTIONS.tail) {
       verdict = plainish
         ? `The proposal is the target itself, so this is plain sampling and every weight is 1. Of ${N} samples, ${hits} landed in the region. The estimate rests on ${hits === 1 ? "that one sample" : hits === 0 ? "nothing" : "those few"}, and it scatters by ${pct(rel, 0)} of the true value from run to run.`
+        : typical < 0.5
+        ? `${hits} of ${N} samples landed in the region${hits > N / 2 ? ", but hardly any near its edge, where the event is most likely" : ""}. More than half of the ${REPEATS} runs report less than half of the true value. When such runs agree, they agree on a wrong answer.`
         : `${hits} of ${N} samples landed in the region, where plain sampling would get about ${fmt(N * q.truth, 1)}. Each counts for only a small weight, because the proposal produces such values far more often than the target does. The estimate scatters by ${pct(rel, 0)} of the true value from run to run${rel < 0.2 ? ", where plain sampling scatters by well over 100%" : ""}.`;
     } else {
-      verdict = width < 0.95
-        ? `The proposal is narrower than the target. It almost never produces the large values of x that contribute most to the average, and the rare one it does produce carries an enormous weight. Run to run, the estimate scatters by ${pct(rel, 0)}, and most runs come out too low.`
-        : `The proposal covers everywhere the target does. No weight is extreme, and the estimate scatters by ${pct(rel, 0)} of the true value.`;
+      verdict = typical < 0.9
+        ? `The proposal is ${centre > 0 ? "aimed away from" : "narrower than"} the target. It almost never produces the values of x that contribute most to the average, and the rare one it does produce carries an enormous weight. Run to run, the estimate scatters by ${pct(rel, 0)}, and most runs come out too low.`
+        : `The proposal reaches all the values that matter. The largest weight is ${pct(Math.max(...one.ws) / sumW, 1)} of the total, and the estimate scatters by ${pct(rel, 0)} of the true value.`;
     }
     return {
       state,
@@ -103,5 +107,10 @@ export default {
         { scene: draw(state, 1), caption: verdict, line: 3, panels },
       ],
     };
+  },
+  act(id, state, params, options) {
+    const seed = (Number(params.seed) || 1) + 1;
+    const { frames } = this.setup({ ...params, seed });
+    return Object.assign(frames, { set: { seed }, startAt: options.frame });
   },
 };

@@ -12,7 +12,10 @@ const LONG = 60000; // customers used for the measured average
 function simulate(util, kind, seed) {
   const r = rng(seed);
   const expo = (rate) => -Math.log(1 - r.next()) / rate;
-  const service = kind === "constant" ? () => 1 / MU : () => expo(MU);
+  const service = () => {
+    const random = expo(MU); // drawn for both settings, so that they see the same arrivals
+    return kind === "constant" ? 1 / MU : random;
+  };
   const lam = util * MU;
   let t = 0;
   let freeAt = 0;
@@ -57,8 +60,8 @@ function draw(state, upto) {
   const scene = [...L.prims, { k: "text", id: "ll", x: 52, y: 16, text: "customers in the system", size: 11, variant: "muted", anchor: "start" }];
   const shown = sim.path.filter(([t]) => t <= upto);
   if (shown.length > 1) scene.push(curve("q", shown, L, "path", { width: 1.6 }));
-  const yMax = 3;
-  const R = plot({ id: "th", x: 438, y: 30, w: 160, h: 230, xDomain: [0.3, 1], yDomain: [0, yMax], xTicks: [0.3, 0.65, 1], yTicks: [0, 1, 2, 3], xLabel: "utilisation" });
+  const yMax = Math.max(3, Math.ceil(Math.max(theory(util, kind), sim.meanWait)));
+  const R = plot({ id: "th", x: 438, y: 30, w: 160, h: 230, xDomain: [0.3, 1], yDomain: [0, yMax], xTicks: [0.3, 0.65, 1], yTicks: yMax <= 5 ? [...Array(yMax + 1).keys()] : [0, yMax / 2, yMax], xLabel: "utilisation" });
   scene.push(...R.prims, { k: "text", id: "rl", x: 438, y: 16, text: "average wait, seconds", size: 11, variant: "muted", anchor: "start" });
   scene.push(curve("theory", linspace(0.3, 0.985, 80).map((u) => [u, Math.min(yMax, theory(u, kind))]), R, "compare", { width: 2 }));
   if (upto >= WINDOW) scene.push({ k: "dot", id: "meas", x: R.sx(util), y: R.sy(Math.min(yMax, sim.meanWait)), r: 6, state: "active" });
@@ -103,7 +106,7 @@ export default {
         `The first 10 seconds. The server can finish ${MU} customers a second and ${fmt(util * MU, 1)} arrive, so it has ${spare} of its time to spare on average. The line steps up at each arrival and down at each departure.`,
         `Thirty seconds. Arrivals are random, so they sometimes come in clusters. A cluster builds a line, and the line only shrinks as fast as the spare capacity allows.`,
         `A minute. ${util >= 0.85 ? "With little spare capacity, each pile-up takes a long time to clear, and the next cluster often arrives before it has." : "With plenty of spare capacity, pile-ups clear quickly and the server is often idle."}`,
-        `Two minutes, about ${big(state.sim.served)} customers. The highest the line reached was ${state.sim.peak}. On the right, the amber dot is the average wait over ${big(LONG)} customers at this setting, which should sit near the rose curve from queueing theory. Move the slider towards 98% and watch where the dot goes.`,
+        `Two minutes, about ${big(state.sim.served)} customers. The highest the line reached was ${state.sim.peak}. On the right, the amber dot is the average wait over ${big(LONG)} customers at this setting. ${util >= 0.95 ? "This close to 100% even that many customers are too few: the dot can land far from the rose curve of queueing theory, and another seed moves it." : "It should sit near the rose curve from queueing theory. Move the slider towards 98% and watch where the dot goes."}`,
       ][i],
       line: [1, 2, 3, 4][i],
       panels: panels(state, upto),
