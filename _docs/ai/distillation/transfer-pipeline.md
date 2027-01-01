@@ -19,7 +19,7 @@ Build a run that someone else can inspect after the teacher service has disappea
 
 ## Collect the components
 
-Use the environment from [the pretrained teacher](/ai/distillation/pretrained-teacher/) with [agreement.py](/assets/labs/llm/agreement.py), [corpus.py](/assets/labs/llm/corpus.py), [pupil.py](/assets/labs/llm/pupil.py), [pack_student.py](/assets/labs/llm/pack_student.py), [serve_suffix.py](/assets/labs/llm/serve_suffix.py) and [transfer_run.py](/assets/labs/llm/transfer_run.py) together. All six are in `assets/labs/llm` in a checkout. Write runs in your own experiment directory. The full study reuses the `tiny/` folder from [BERT](/ai/abliteration/pretrained-model/).
+Use the environment from [the pretrained teacher](/ai/distillation/pretrained-teacher/) with [agreement.py](/assets/labs/llm/agreement.py), [corpus.py](/assets/labs/llm/corpus.py), [pupil.py](/assets/labs/llm/pupil.py), [pack_student.py](/assets/labs/llm/pack_student.py), [serve_suffix.py](/assets/labs/llm/serve_suffix.py) and [transfer_run.py](/assets/labs/llm/transfer_run.py) together. Write runs in your own experiment directory. The full study reuses the `tiny/` folder from [BERT](/ai/abliteration/pretrained-model/).
 
 Run these commands before loading any checkpoint.
 

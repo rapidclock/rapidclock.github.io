@@ -23,7 +23,7 @@ This is **task distillation**. We are compressing one decision. Even a perfect s
 
 Take “dog”, “dogs”, “child” and “children”. Mark every word ending in s as plural. Three answers are right. Now suppose you collect just regular plurals for evaluation. Can you beat that rule? Keep this question in mind as you inspect the split.
 
-Save [pupil.py](/assets/labs/llm/pupil.py) and [agreement.py](/assets/labs/llm/agreement.py) together. Use the [pretrained setup](/ai/abliteration/pretrained-model/) to install the packages and fetch the small checkpoint. You can rehearse the three training loops with `python pupil.py` using only PyTorch. The full study runs with `python pupil.py --local` beside `tiny/`. In a checkout both scripts live under `assets/labs/llm`.
+Save [pupil.py](/assets/labs/llm/pupil.py) and [agreement.py](/assets/labs/llm/agreement.py) together. Use the [pretrained setup](/ai/abliteration/pretrained-model/) to install the packages and fetch the small checkpoint. You can rehearse the three training loops with `python pupil.py` using only PyTorch. The full study runs with `python pupil.py --local` beside `tiny/`.
 
 ## Give the student a different view
 

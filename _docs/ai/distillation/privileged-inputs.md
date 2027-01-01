@@ -19,7 +19,7 @@ This is **learning with privileged information**. The teacher gets extra evidenc
 
 ## Make the missing input concrete
 
-Save [digits.py](/assets/labs/digits.py) from [the handwriting project](/ai/distillation/handwritten-digits/) and [extra_view.py](/assets/labs/handwriting/extra_view.py) together. Reuse that project's Python environment and `digits.zip`. The command `python extra_view.py` creates repeated block patterns for an offline rehearsal. For real handwriting run `python extra_view.py digits.zip`. In a checkout you can instead run `python -m handwriting.extra_view digits.zip` from `assets/labs` with the archive there.
+Save [digits.py](/assets/labs/digits.py) from [the handwriting project](/ai/distillation/handwritten-digits/) and [extra_view.py](/assets/labs/handwriting/extra_view.py) together. Reuse that project's Python environment and `digits.zip`. The command `python extra_view.py` creates repeated block patterns for an offline rehearsal. For real handwriting run `python extra_view.py digits.zip`.
 
 The public dataset contains images and labels. It has no annotation notes. We generate three binary attributes from the original eight-by-eight image. No digit label is used to create them.
 

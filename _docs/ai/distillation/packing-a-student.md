@@ -15,7 +15,7 @@ next:
 
 A customer offers 128 bytes of persistent storage for the learned parameters of the writing assistant. Their application can run simple arithmetic but cannot ship a tensor framework. Your student has 158 weights and biases. Even at one byte each it misses the limit. Where else can you save space?
 
-Use the folder from [the teacher project](/ai/distillation/pretrained-teacher/). Keep [agreement.py](/assets/labs/llm/agreement.py), [pupil.py](/assets/labs/llm/pupil.py), [pack_student.py](/assets/labs/llm/pack_student.py) and [serve_suffix.py](/assets/labs/llm/serve_suffix.py) together. The last file contains the reader for our little file format. In a checkout these are in `assets/labs/llm`.
+Use the folder from [the teacher project](/ai/distillation/pretrained-teacher/). Keep [agreement.py](/assets/labs/llm/agreement.py), [pupil.py](/assets/labs/llm/pupil.py), [pack_student.py](/assets/labs/llm/pack_student.py) and [serve_suffix.py](/assets/labs/llm/serve_suffix.py) together. The last file contains the reader for our little file format.
 
 Run `python pack_student.py` for a label-based rehearsal using PyTorch. With the downloaded checkpoint beside the files, run `python pack_student.py --local`. Only add `--save` later when you want to create a file.
 
