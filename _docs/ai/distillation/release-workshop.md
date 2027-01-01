@@ -28,7 +28,7 @@ If you ran the [block experiment](/ai/abliteration/testing-an-intervention/), ke
 
 ## Set up a clean run
 
-Download [model.py](/assets/labs/llm/model.py) and [router.py](/assets/labs/llm/router.py) to the same empty folder, or use `assets/labs/llm` in a checkout. Use Python 3.11 or newer. From that folder on macOS or Linux run the following. On Windows use `py` for the first command and `.venv\Scripts\python.exe` for the next two.
+Download [model.py](/assets/labs/llm/model.py) and [router.py](/assets/labs/llm/router.py) to the same empty folder. Use Python 3.11 or newer. From that folder on macOS or Linux run the following. On Windows use `py` for the first command and `.venv\Scripts\python.exe` for the next two.
 
 ```bash
 python3 -m venv .venv
@@ -413,7 +413,7 @@ Finish an in-flight request with its original version if that version is still a
 
 ## In code
 
-The downloadable [router.py](/assets/labs/llm/router.py) is generated from this program. The repository runs it with the same [model.py](/assets/labs/llm/model.py) you used.
+The downloadable [router.py](/assets/labs/llm/router.py) is this same program. It runs with the same [model.py](/assets/labs/llm/model.py) you used.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="pseudocode" markdown="1">

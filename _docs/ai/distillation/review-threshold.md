@@ -19,7 +19,7 @@ Before agreeing, ask which outcome matters. The highest possible automatic accur
 
 ## Keep the decision separate from training
 
-Return to the original ten-digit student from [the handwriting project](/ai/distillation/handwritten-digits/). The previous refresh candidates were a different experiment. Save [escalation.py](/assets/labs/handwriting/escalation.py) and [digits.py](/assets/labs/digits.py) together. Start with `python escalation.py` and then `python escalation.py digits.zip`. In the repository run `python -m handwriting.escalation digits.zip` from `assets/labs`.
+Return to the original ten-digit student from [the handwriting project](/ai/distillation/handwritten-digits/). The previous refresh candidates were a different experiment. Save [escalation.py](/assets/labs/handwriting/escalation.py) and [digits.py](/assets/labs/digits.py) together. Start with `python escalation.py` and then `python escalation.py digits.zip`.
 
 Train the teacher on the same 3,223 examples and the student on the same 400 as seed 1. This time divide the 600 validation examples into two groups of 300. Select a threshold using only the first group. Check it once on the second. Neither group proves performance on unfamiliar writers. They share the original pool of writers and we have studied the full validation set before. The exercise demonstrates a procedure for future fresh data.
 

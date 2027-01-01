@@ -22,7 +22,7 @@ Your team has found a direction associated with the obsolete tag. Somebody wants
 
 ## Get a model you can take apart
 
-Save [model.py](/assets/labs/llm/model.py), [router.py](/assets/labs/llm/router.py) and [trace_blocks.py](/assets/labs/llm/trace_blocks.py) together. In a checkout they live in `assets/labs/llm`. Use Python 3.11 or newer with [PyTorch](/ai/images/pytorch/). In that directory run `python -m pip install torch` in your project environment. Everything else is local. Leave `router.py` alone for now. We only import its data generator and training function.
+Save [model.py](/assets/labs/llm/model.py), [router.py](/assets/labs/llm/router.py) and [trace_blocks.py](/assets/labs/llm/trace_blocks.py) together. Use Python 3.11 or newer with [PyTorch](/ai/images/pytorch/). In that directory run `python -m pip install torch` in your project environment. Everything else is local. Leave `router.py` alone for now. We only import its data generator and training function.
 
 Each ticket has five token IDs. The network predicts one more token. Position numbers start at zero.
 

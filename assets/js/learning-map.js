@@ -158,7 +158,8 @@ function build(root) {
     const r = routes.find((x) => x.id === select.value);
     if (r) localStorage.setItem(key, r.id);
     else localStorage.removeItem(key);
-    blurb.textContent = r ? `${r.blurb} ${r.pages.length} pages.`.replace(/\.\s*\./, ".").trim() : "Hover or focus a page to see everything it builds on.";
+    const count = r ? `${r.pages.length} pages` : "";
+    blurb.textContent = !r ? "Hover or focus a page to see everything it builds on." : r.blurb?.includes(count) ? r.blurb : `${r.blurb || ""} ${count}.`.trim();
     canvas.classList.toggle("has-route", !!r);
     const onRoute = new Set(r ? r.pages : []);
     const needed = new Set();
@@ -172,7 +173,12 @@ function build(root) {
     });
     drawTrail();
   };
-  select.value = routes.some((r) => r.id === localStorage.getItem(key)) ? localStorage.getItem(key) : "";
+  // A link can pick the route (?route=gpt). It then leaves the address, so that
+  // a reload keeps whatever the reader picks next.
+  const asked = new URLSearchParams(location.search).get("route");
+  const wanted = [asked, localStorage.getItem(key)].find((v) => routes.some((r) => r.id === v));
+  select.value = wanted || "";
+  if (asked) history.replaceState(null, "", location.pathname + location.hash);
   select.addEventListener("change", applyRoute);
 
   scroller.append(canvas);

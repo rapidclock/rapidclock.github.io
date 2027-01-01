@@ -1,0 +1,25 @@
+{%- comment -%}
+  The small sign in front of a track on the home page: the same picture as the
+  track's drawing, in a few lines. Usage: {% include home-sign.html name="heap" %}
+  Names: _data/home.yml. Styles: .home-sign in site.css.
+{%- endcomment -%}
+<svg class="home-sign" viewBox="0 0 44 44" aria-hidden="true">
+{%- case include.name -%}
+{%- when "heap" -%}
+<path d="M22 15 12 28M22 15v13M22 15l10 13"/><circle class="is-active" cx="22" cy="11.5" r="4.5"/><rect x="7" y="27" width="9" height="9" rx="2"/><rect x="17.5" y="27" width="9" height="9" rx="2"/><rect x="28" y="27" width="9" height="9" rx="2"/>
+{%- when "search" -%}
+<path d="M9 31 17 15 26 27 35 12"/><circle cx="9" cy="31" r="3.6"/><circle cx="17" cy="15" r="3.6"/><circle cx="26" cy="27" r="3.6"/><circle class="is-active" cx="35" cy="12" r="4.2"/>
+{%- when "network" -%}
+<path d="M12 22h20"/><rect x="5" y="15" width="10" height="14" rx="2"/><rect x="29" y="15" width="10" height="14" rx="2"/><rect class="is-active" x="19" y="19" width="6" height="6" rx="1.5"/>
+{%- when "raft" -%}
+<path d="M22 9 34.4 18 29.6 32.5 14.4 32.5 9.6 18Z"/><circle class="is-active" cx="22" cy="9" r="3.9"/><circle cx="34.4" cy="18" r="3.9"/><circle cx="29.6" cy="32.5" r="3.9"/><circle cx="14.4" cy="32.5" r="3.9"/><circle cx="9.6" cy="18" r="3.9"/>
+{%- when "layers" -%}
+<path class="is-thin" d="M10 14 22 9M10 14 22 22M10 14 22 35M10 30 22 9M10 30 22 22M10 30 22 35M22 9 34 22M22 22h12M22 35 34 22"/><circle cx="10" cy="14" r="3.4"/><circle cx="10" cy="30" r="3.4"/><circle cx="22" cy="9" r="3.4"/><circle cx="22" cy="22" r="3.4"/><circle cx="22" cy="35" r="3.4"/><circle class="is-active" cx="34" cy="22" r="4.2"/>
+{%- when "tangent" -%}
+<path d="M8 8v28h28"/><path d="M11 32c9 0 9-19 23-20"/><path class="is-thin" d="M14 31.5 31 9.5"/><circle class="is-active" cx="22.3" cy="20.5" r="4"/>
+{%- when "languages" -%}
+<path d="M8 12h12M12 19h14M12 26h9M8 33h16"/><path class="is-active" d="M31 19h5"/>
+{%- else -%}
+<path d="M13 10h18v24H13zM17 17h10M17 22h10M17 27h6"/>
+{%- endcase -%}
+</svg>

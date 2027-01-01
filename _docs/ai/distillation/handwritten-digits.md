@@ -21,7 +21,7 @@ Here you leave the invented support desk. The data are handwritten digits from d
 
 ## Run the pipeline before trusting it
 
-Save [digits.py](/assets/labs/digits.py) or use `assets/labs/digits.py` in a checkout. In its directory use Python 3.11 or newer. If you already have a project environment with NumPy and PyTorch, skip the installation.
+Save [digits.py](/assets/labs/digits.py). In its directory use Python 3.11 or newer. If you already have a project environment with NumPy and PyTorch, skip the installation.
 
 ```bash
 python -m pip install numpy torch

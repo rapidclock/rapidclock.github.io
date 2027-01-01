@@ -169,7 +169,7 @@ kbd {
 /* Top bar --------------------------------------------------------- */
 
 /* Three zones: menu, title and track on the left; search centred; theme
-   and GitHub on the right. */
+   on the right. */
 .topbar {
   position: sticky;
   top: 0;
@@ -2044,43 +2044,7 @@ pre:hover .copy-btn,
   color: var(--ink-3);
 }
 
-/* Home ---------------------------------------------------------------- */
-
-.home {
-  width: 100%;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 56px 40px 0;
-}
-
-.home-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: 48px;
-  align-items: center;
-}
-
-.home-hero h1 {
-  margin: 0;
-  font-family: var(--font-cond);
-  font-weight: 600;
-  font-size: clamp(2.4rem, 4.4vw, 3.6rem);
-  line-height: 1.04;
-  letter-spacing: -0.02em;
-}
-
-.home-hero-copy p {
-  font-size: 1.15rem;
-  color: var(--ink-2);
-  max-width: 32rem;
-  margin: 18px 0 26px;
-}
-
-.home-cta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
+/* Buttons -------------------------------------------------------------- */
 
 .btn {
   display: inline-flex;
@@ -2112,140 +2076,396 @@ pre:hover .copy-btn,
   filter: brightness(1.08);
 }
 
-.home-hero .viz {
+/* Home ---------------------------------------------------------------- */
+
+.home,
+.shell-home .site-footer {
+  width: 100%;
+  max-width: 1220px;
+  margin-inline: auto;
+  padding-inline: 40px;
+}
+
+.home {
+  padding-top: 44px;
+}
+
+.home h1,
+.home h2 {
   margin: 0;
+  font-family: var(--font-cond);
+  font-weight: 600;
 }
 
-.home-hero .viz-body {
-  grid-template-columns: minmax(0, 1fr);
+.home h1 {
+  font-size: 60px;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
-.home-hero .viz-side {
-  border-left: 0;
-  border-top: 1px solid var(--line);
+.home-lede {
+  max-width: 46em;
+  margin: 14px 0 0;
+  font-size: 1.12rem;
+  line-height: 1.55;
+  color: var(--ink-2);
+  text-wrap: pretty;
 }
 
-.home-hero .viz-code-block {
+/* The tracks, and the picture that assets/js/home.js draws next to them.
+   Without JavaScript there is no picture, only the list. */
+.home-hero {
+  margin-top: 34px;
+}
+
+.home-hero.is-live {
+  display: grid;
+  grid-template-columns: minmax(0, 41fr) minmax(0, 59fr);
+}
+
+.home-hero:not(.is-live) .home-stage {
   display: none;
 }
 
-.home-hero .viz-caption {
-  min-height: 3.2em;
+.home-tracks {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin: 0;
+  padding: 16px 0;
+  list-style: none;
 }
 
-.home-section {
-  margin-top: 72px;
-}
-
-.home-section > h2 {
-  font-family: var(--font-cond);
-  font-weight: 600;
-  font-size: 1.7rem;
-  margin: 0 0 6px;
-}
-
-.home-section > p {
-  margin: 0 0 24px;
-  color: var(--ink-2);
-  max-width: 40rem;
-}
-
-.track-grid {
+.home-track {
+  position: relative;
+  z-index: 1; /* the row on show covers the picture's border */
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 28px;
-}
-
-.track h3 {
-  margin: 0 0 4px;
-  font-size: 1.15rem;
-}
-
-.track h3 a {
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px 10px 14px;
+  border: 1px solid transparent;
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
   color: var(--ink);
   text-decoration: none;
 }
 
-.track h3 a:hover {
-  color: var(--accent);
+.home-track strong,
+.home-track span span {
+  display: block;
 }
 
-.track > p {
-  margin: 0 0 12px;
-  font-size: 0.94rem;
+.home-track strong {
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.home-track span span {
+  font-size: 15px;
+  line-height: 1.38;
   color: var(--ink-2);
 }
 
-.track ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.home-track:hover strong {
+  color: var(--accent);
+}
+
+.home-track.is-shown {
+  margin-right: -1px;
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.home-sign {
+  width: 44px;
+  height: 44px;
+  fill: var(--surface);
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--ink-3);
+}
+
+.home-sign path {
+  fill: none;
+}
+
+.home-sign .is-thin {
+  stroke-width: 1.3;
+}
+
+.home-sign .is-active {
+  fill: var(--v-active);
+  stroke: var(--v-active);
+}
+
+.home-sign path.is-active {
+  stroke-width: 4;
+}
+
+.home-track.is-shown .home-sign {
+  color: var(--accent);
+}
+
+.home-stage {
+  --stage-edge: #b4bbcb;
+  --stage-bar: #cdd4e0;
+  --stage-ran: #a9c9c4;
+  --stage-compare-ink: #b92c54;
+  --stage-done-ink: #0b7565;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+:root[data-theme="dark"] .home-stage {
+  --stage-edge: #4c587a;
+  --stage-bar: #33415f;
+  --stage-ran: #2a5f5b;
+  --stage-compare-ink: #f06b8f;
+  --stage-done-ink: #34c3a9;
+}
+
+.home-paper {
+  position: relative;
+  flex: 1;
+  min-height: 372px;
+  background-image: linear-gradient(var(--v-grid) 1px, transparent 1px), linear-gradient(90deg, var(--v-grid) 1px, transparent 1px);
+  background-size: 22px 22px;
+  background-position: -1px -1px;
+}
+
+.home-paper canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* All captions lie on top of each other, so the height never changes. */
+.home-captions {
+  position: relative;
+  display: grid;
+  padding: 15px 66px 17px 22px;
   border-top: 1px solid var(--line);
 }
 
-.track li {
-  border-bottom: 1px solid var(--line);
+.home-caption {
+  grid-area: 1 / 1;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+  visibility: hidden;
 }
 
-.track li a {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 2px;
-  color: var(--ink);
-  text-decoration: none;
-  font-size: 0.95rem;
+.home-caption.is-shown {
+  visibility: visible;
 }
 
-.track li a:hover {
-  color: var(--accent);
-}
-
-.track li span {
-  color: var(--ink-3);
-  font-size: 0.82rem;
-}
-
-.track .track-more {
-  margin: 10px 0 0;
-  font-size: 0.9rem;
-}
-
-.track .track-more a {
-  color: var(--accent);
+.home-caption a {
+  display: block;
+  width: fit-content;
+  margin-top: 3px;
+  font-weight: 500;
   text-decoration: none;
 }
 
-.track .track-more a:hover {
+.home-caption a:hover {
   text-decoration: underline;
 }
 
-.color-key {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 16px;
-  padding: 0;
+.home-replay {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+  color: var(--ink-3);
+}
+
+.home-section {
+  margin-top: 84px;
+}
+
+.home-section h2 {
+  margin-bottom: 14px;
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.home-starts {
   margin: 0;
+  padding: 0;
   list-style: none;
+  border-top: 1px solid var(--line-2);
+}
+
+.home-starts a {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 40px;
+  align-items: baseline;
+  padding: 15px 2px;
+  border-bottom: 1px solid var(--line);
+  font-size: 18.5px;
+  line-height: 1.4;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.home-starts a span + span {
+  font-size: 16px;
+  color: var(--ink-2);
+}
+
+.home-starts strong {
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.home-starts a:hover strong {
+  text-decoration: underline;
+}
+
+.home-section:last-child {
+  margin-top: 72px;
+}
+
+.home-section:last-child h2 {
+  font-size: 22px;
+}
+
+.color-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 34px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+  color: var(--ink-2);
 }
 
 .color-key li {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 0.9rem;
-  color: var(--ink-2);
+  align-items: center;
+  gap: 8px;
 }
 
 .color-key strong {
-  color: var(--ink);
   font-weight: 600;
+  color: var(--ink);
 }
 
 .color-key .viz-swatch {
-  width: 28px;
-  height: 28px;
-  border-width: 3px;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-width: 2.5px;
+}
+
+@media (max-width: 980px) {
+  .home-hero.is-live {
+    display: flex;
+    flex-direction: column;
+  }
+  .home-stage {
+    order: -1;
+  }
+  .home-paper {
+    flex: none;
+    height: 330px;
+    min-height: 0;
+  }
+  .home-track,
+  .home-track.is-shown {
+    margin-right: 0;
+    padding: 11px 12px;
+    border-right: 1px solid transparent;
+    border-radius: 12px;
+  }
+  .home-track.is-shown {
+    border-color: var(--line);
+  }
+}
+
+/* The picture stays in sight and follows the tracks that scroll past. */
+@media (max-width: 980px) and (min-height: 600px) {
+  .home-stage {
+    position: sticky;
+    top: calc(var(--topbar-h) + 10px);
+    z-index: 2;
+    box-shadow: 0 -12px 0 var(--bg);
+  }
+  .home-track {
+    scroll-margin-top: 460px;
+  }
+}
+
+@media (max-width: 640px) {
+  .home,
+  .shell-home .site-footer {
+    padding-inline: 20px;
+  }
+  .home {
+    padding-top: 30px;
+  }
+  .home h1 {
+    font-size: 40px;
+  }
+  .home-lede {
+    margin-top: 12px;
+    font-size: 17px;
+  }
+  .home-hero {
+    margin-top: 24px;
+  }
+  .home-stage {
+    top: var(--topbar-h);
+    margin-inline: -20px;
+    border-inline: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .home-paper {
+    height: clamp(210px, 34svh, 270px); /* leaves room for three tracks below it */
+  }
+  .home-captions {
+    padding: 13px 62px 15px 20px;
+  }
+  .home-tracks {
+    margin-inline: -12px;
+    padding: 10px 0 0;
+  }
+  .home-section {
+    margin-top: 56px;
+  }
+  .home-section:last-child {
+    margin-top: 56px;
+  }
+  .home-starts a {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .color-key {
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-replay {
+    display: none;
+  }
 }
 
 /* Responsive ---------------------------------------------------------- */
@@ -2274,12 +2494,6 @@ pre:hover .copy-btn,
   .viz-side-block + .viz-side-block {
     border-top: 0;
     border-left: 1px solid var(--line);
-  }
-  .home-hero {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .track-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -2313,9 +2527,6 @@ pre:hover .copy-btn,
   }
   .page-grid {
     padding: 28px 20px 0;
-  }
-  .home {
-    padding: 36px 20px 0;
   }
   .site-footer {
     padding: 40px 20px 28px;

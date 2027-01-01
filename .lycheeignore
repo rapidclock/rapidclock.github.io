@@ -2,8 +2,6 @@ http://127.0.0.1
 http://localhost
 # The site itself: canonical and og:url links point at pages that may not be deployed yet.
 ^https://rapidclock\.github\.io
-# "Edit this page" links point at master, so pages added in a PR 404 until it merges.
-^https://github\.com/rapidclock/rapidclock\.github\.io/(blob|edit)/master/
 # ACM and IEEE answer automated link checkers with 403 (bot protection), so
 # their DOIs cannot be checked from CI. Paper links live in _data/papers.yml.
 ^https://doi\.org/10\.1145/

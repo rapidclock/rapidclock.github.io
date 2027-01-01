@@ -18,7 +18,7 @@ A scanner manufacturer changes the budget from 1,000 learned numbers to **1,000 
 
 Download [device_grid.py](/assets/labs/llm/device_grid.py) beside [digits.py](/assets/labs/digits.py) and the archive from [the handwriting study](/ai/distillation/handwritten-digits/). Use that PyTorch and NumPy environment. The experiment uses the training archive only. Run `python device_grid.py` to check the wiring before running `python device_grid.py digits.zip > grid.txt`.
 
-In a checkout, `digits.py` lives one directory above the grid program. From `assets/labs` with the archive there, use `python -m llm.device_grid` for the rehearsal and `python -m llm.device_grid digits.zip > grid.txt` for the study. The output starts with a header. Each following line represents one combination of seed, width and four switches. The last number is a time in nanoseconds.
+The output starts with a header. Each following line represents one combination of seed, width and four switches. The last number is a time in nanoseconds.
 
 ## Set two independent gates
 
