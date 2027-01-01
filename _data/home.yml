@@ -1,0 +1,80 @@
+# The home page (index.md).
+#
+# tracks: what the home page says about each track of navigation.yml, by the
+# track's address. `line` stands under the track's name. `drawing` is the name of
+# a scene in assets/js/home-drawings.js and of a small sign in
+# _includes/home-sign.html; `caption` says what the scene shows, and `lesson` is
+# the page that teaches it. A track that is missing here still gets its row, with
+# the first sentence of its summary and no drawing.
+tracks:
+  /data-structures/:
+    line: From arrays to the B-trees inside databases
+    drawing: heap
+    caption: A heap takes in a 3. It climbs past every parent that is larger, and two swaps are enough.
+    lesson: /data-structures/trees/heaps/
+    lesson_link: Read the lesson on heaps
+  /algorithms/:
+    line: Searching, graphs, strings, dynamic programming
+    drawing: search
+    caption: The search spreads from A like a wave, so the first way it finds to B is a shortest one.
+    lesson: /algorithms/graph/traversals-bfs-dfs/
+    lesson_link: Read the lesson on breadth-first search
+  /networking/:
+    line: From the cable to the web page, faults included
+    drawing: network
+    caption: A request crosses the internet. No router on the way knows the whole route, only the next step.
+    lesson: /networking/ip/routing/
+    lesson_link: Read the lesson on routing
+  /distributed-systems/:
+    line: Many unreliable machines, one reliable system
+    drawing: raft
+    caption: Raft copies an entry to the other machines. Three of five are enough, so nobody waits for the one that is down.
+    lesson: /distributed-systems/consensus/raft-log-replication/
+    lesson_link: Read the lesson on Raft
+  /ai/:
+    line: From one neuron to a model you train yourself
+    drawing: layers
+    caption: Each layer turns the numbers before it into new ones, until one answer leads.
+    lesson: /ai/neural-networks/forward-pass/
+    lesson_link: Read the lesson on the forward pass
+  /math/:
+    line: From school algebra to reading research papers
+    drawing: tangent
+    caption: One point slides towards the other, and the line through both settles on the slope of the curve there.
+    lesson: /math/differential-calculus/the-derivative-at-a-point/
+    lesson_link: Read the lesson on the derivative
+  /languages/:
+    line: Python, Rust and Go, side by side
+    drawing: languages
+    caption: The same small program, three times. The lit line is the same step in each language.
+    lesson: /languages/basic-syntax-cheatsheet/
+    lesson_link: Read the syntax side by side
+
+# starts: a situation the reader may be in, and the place to begin. Either a page
+# (`url` and `note`), or a route of a track (`track` and `route`, the ids in
+# _data/tracks/<track>.yml). The pages and hours of a route are read from there.
+starts:
+  - from: I write code, but never learned to choose a data structure.
+    title: Counting the Cost
+    url: /data-structures/foundations/cost/
+    note: the first page of Data Structures
+  - from: I want to know how a language model works, all the way down.
+    title: The route to a working GPT
+    track: ai
+    route: gpt
+  - from: Something is wrong with the network, and I have to repair it.
+    title: The fault-finding route
+    track: networking
+    route: faults
+  - from: My servers share one database, and odd things happen.
+    title: The route for work
+    track: distributed-systems
+    route: work
+  - from: It has been years since I did any mathematics.
+    title: Algebra Refresher
+    url: /math/algebra-refresher/
+    note: stage 1 of 20
+  - from: I know Python, and now I have to read Rust or Go.
+    title: Syntax Side by Side
+    url: /languages/basic-syntax-cheatsheet/
+    note: one page
