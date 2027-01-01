@@ -169,7 +169,7 @@ kbd {
 /* Top bar --------------------------------------------------------- */
 
 /* Three zones: menu, title and track on the left; search centred; theme
-   and GitHub on the right. */
+   on the right. */
 .topbar {
   position: sticky;
   top: 0;

@@ -21,7 +21,7 @@ This is **multimodal distillation**. The teacher combines evidence from two kind
 
 Put [fusion.py](/assets/labs/llm/fusion.py), [spoken.py](/assets/labs/llm/spoken.py) and [digits.py](/assets/labs/digits.py) in the same experiment folder. Reuse the `fsdd` folder from [spoken digits](/ai/distillation/spoken-digits/) and `digits.zip` from [the handwriting project](/ai/distillation/handwritten-digits/). Use Python with PyTorch and NumPy. Do not combine the two archives for redistribution. Their licences and attributions are separate.
 
-The examples assume a separate experiment folder containing all three scripts. If you work in a checkout, `digits.py` lives one directory above the other two. On Linux or macOS run `PYTHONPATH=.. python fusion.py` from `assets/labs/llm` and use absolute paths to the data for the full run.
+The examples assume a separate experiment folder containing all three scripts.
 
 Run `python fusion.py` first. This uses repeated one-hot symbols. Every student can solve the rehearsal using the hard labels alone. Even a corrupted teacher can appear harmless. Passing the rehearsal tests that the arrays connect. It says very little about transferring knowledge.
 

@@ -19,7 +19,7 @@ This time the old student becomes a teacher. **Continual distillation** uses its
 
 ## Reconstruct the incident
 
-Use the eight-by-eight input from [the original handwriting study](/ai/distillation/handwritten-digits/). Save [digits.py](/assets/labs/digits.py) and [update_digits.py](/assets/labs/handwriting/update_digits.py) in the same folder. Run `python update_digits.py` with PyTorch and NumPy to check the plumbing on repeated symbols. For the real study use `python update_digits.py digits.zip`. From a checkout the equivalent command inside `assets/labs` is `python -m handwriting.update_digits digits.zip`.
+Use the eight-by-eight input from [the original handwriting study](/ai/distillation/handwritten-digits/). Save [digits.py](/assets/labs/digits.py) and [update_digits.py](/assets/labs/handwriting/update_digits.py) in the same folder. Run `python update_digits.py` with PyTorch and NumPy to check the plumbing on repeated symbols. For the real study use `python update_digits.py digits.zip`.
 
 Keep the first experiment's fixed 600 validation examples. Of these, 293 have old labels and 307 have new labels. Keep the official test writers aside. On the remaining training data, use old digits to train a width-12 network with ten outputs. The five new columns exist from the start, but have never been correct labels. They have received gradients as competing alternatives.
 
