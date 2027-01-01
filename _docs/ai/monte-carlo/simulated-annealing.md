@@ -15,9 +15,9 @@ papers:
 
 ## The problem
 
-A van must visit 60 customers and return to the depot. In what order?
+A van must visit 59 customers and return to the depot. In what order?
 
-The number of possible orders is 59!/2, about 7 × 10⁷⁹. No computer will try them all. And this is not a contrived puzzle. The same structure, choose the best arrangement from an astronomically large set, is the daily business of engineering: placing a million components on a chip, assigning jobs to machines, packing virtual machines onto servers, building a timetable.
+With the depot these are 60 stops, and the number of possible orders is 59!/2, about 7 × 10⁷⁹. No computer will try them all. And this is not a contrived puzzle. The same structure, choose the best arrangement from an astronomically large set, is the daily business of engineering: placing a million components on a chip, assigning jobs to machines, packing virtual machines onto servers, building a timetable.
 
 The obvious practical method is to start with any order and improve it. Look for a small change that shortens the route. Make it. Repeat until no small change helps.
 
@@ -107,7 +107,7 @@ Test it where the answer is known. Forty cities evenly spaced on a circle, visit
 40 cities on a circle: known shortest tour 6.2767; annealing ended at 6.2767; a random tour is about 52.3
 ```
 
-From a random tour of length about 52, annealing reaches 6.2767, the known optimum to four decimal places.
+From a random tour of length about 52, annealing reaches 6.2767, the known optimum to four decimal places. This tests the program, not the idea. On a circle the only route without a crossing is the shortest one, so there is no poor local minimum to escape from, and greedy descent gets there too, from every start. The idea is tested next.
 
 ### Step 4: Is it better than restarting?
 
@@ -128,9 +128,9 @@ Read this table carefully, because it does not say what advertisements for the m
 
 With a small budget there is nothing between them: 6.23 against 6.22, a gap far inside the standard errors. Annealing forced through its whole schedule in 30,000 moves is cooled too fast to gain anything over simple restarts.
 
-With more time annealing pulls ahead, modestly. At 100,000 moves it is ahead by 0.05, about three standard errors of the difference. At 300,000 the lead is 0.017, under two standard errors, which is a hint and not a finding. On 60 cities the honest summary is that annealing is at best about 1% better.
+With more time annealing pulls ahead, modestly. At 100,000 moves it is ahead by 0.05, about three standard errors of the difference. At 300,000 the lead is 0.017, under two standard errors, which is a hint and not a finding. On 60 cities the honest summary is that annealing is at best about 1% better. (With 400 runs in each cell the lead is 0.4% at both of the larger budgets.)
 
-On 200 cities the gap is clear: 11.20 against 11.63, about 4%, and over five times the standard error of the difference. One greedy descent on 200 cities costs over 100,000 evaluations, so the whole budget buys about eight of them, against about forty at the largest budget on 60 cities, and there are far more local minima to draw from. A handful of draws from a much larger pool of mostly mediocre minima does not find a good one.
+On 200 cities the gap is clear: 11.20 against 11.63, about 4%, and over five times the standard error of the difference. One greedy descent on 200 cities costs over 100,000 evaluations, so the whole budget buys about eight of them, against about thirty-five at the largest budget on 60 cities, and there are far more local minima to draw from. A handful of draws from a much larger pool of mostly mediocre minima does not find a good one.
 
 The pattern is general. **Restarting helps when good local minima are common enough to hit by chance.** As problems grow, the number of local minima explodes and almost all are mediocre. Annealing gets better with scale because it does not start again: it improves one solution at every scale in turn. For small problems, try the simple thing first.
 
@@ -149,10 +149,10 @@ a typical uphill move on a random tour adds 0.41; at temperature 0.3 a move of t
   start very hot, end cold    6.059 +/- 0.029
 ```
 
-Every way of getting the schedule wrong is in this table, beside two that work.
+The ways of choosing the two temperatures badly are in this table, beside two that work. (The third mistake, cooling too fast, is the first row of the table in Step 4.)
 
 - **Too cold throughout** (6.54): greedy descent. Stuck.
-- **Stop while still hot** (7.17): the walk never settles, and the answer is whatever it happened to be visiting. Always finish cold.
+- **Stop while still hot** (7.17): the walk never settles. The table shows the best route it passed on the way. The one on which it stopped is longer still, about 7.6. Always finish cold.
 - **Start cool** (6.30): the large-scale structure is frozen at once, in whatever form the random start gave it.
 - **Start warm or hot** (6.00 and 6.07): the two good rows. The first line of the output explains the two starting temperatures. A typical uphill move on a random route adds 0.41. At T = 0.3 a move of that size is accepted a quarter of the time, and at T = 1.6 over three quarters of the time, close to the 80% that most textbooks recommend for the start. Here the cooler start did slightly better, by about two standard errors, because it wastes less of a short run.
 - **Start far too hot** (6.06): not wrong, only wasteful. A third of the run is spent at temperatures where the walk is shuffling at random, leaving less time for the range that matters.
@@ -167,7 +167,7 @@ Practical rules, in place of theory:
 4. **Keep the best state seen**, not merely the final one.
 5. **Make moves cheap.** Computing the cost change from the few things a move touches, instead of recomputing the whole cost, is what makes millions of moves possible.
 
-There is a theorem, due to Geman and Geman (1984), that annealing finds the global optimum with certainty if the temperature falls no faster than a constant divided by the logarithm of the step number. It is true and of no practical use: such a schedule would take longer than checking every route. In practice simulated annealing is a **heuristic**. It gives good solutions, with no guarantee and no measure of how far from the best they are.
+There is a theorem, due to Geman and Geman (1984): if the temperature falls no faster than a large enough constant divided by the logarithm of the step number, the chance that the walk stands at a global optimum approaches 1 as the steps go on. It is true and of no practical use: such a schedule would take longer than checking every route. In practice simulated annealing is a **heuristic**. It gives good solutions, with no guarantee and no measure of how far from the best they are.
 
 ### Step 6: Relatives
 
@@ -206,7 +206,7 @@ There is a theorem, due to Geman and Geman (1984), that annealing finds the glob
 
 ## What people get wrong
 
-- **"Simulated annealing finds the global optimum."** Only in a limit that takes longer than exhaustive search. In any real run it finds a good local optimum.
+- **"Simulated annealing finds the global optimum."** It may, and on small problems it often does. It is guaranteed only in a limit that takes longer than exhaustive search. In a real run you get a good solution, and nothing tells you whether it is the best.
 - **"The cleverness is in the cooling schedule."** A reasonable geometric schedule is nearly always fine. The choice of *move* matters far more: a move that changes the cost smoothly and can be evaluated cheaply is most of the method.
 - **"Accepting worse solutions means the result gets worse."** Early on it does. The acceptance of worse moves is what lets the search leave poor regions, and by the end almost none are accepted.
 - **"It is a sampler, so the final state is a sample from something useful."** With a falling temperature the chain has no stationary distribution. The output is one optimised state, not a sample. For samples, hold the temperature fixed, or use parallel tempering.
@@ -220,10 +220,10 @@ There is a theorem, due to Geman and Geman (1984), that annealing finds the glob
 The left panel is the current tour. The right panel plots its length as the run proceeds, with the temperature schedule dashed.
 
 1. Press **Run to the end** and play back the frames. Watch the tangle resolve: first into a rough circuit of the map, then into a tour with no crossings.
-2. Press **Start over**, choose **Greedy** and run to the end. Compare the final length with annealing's. Look for places where the tour is clearly poor and no single reversal would fix it.
-3. Choose **Stay hot** and run to the end. What does the tour look like, and what does the length curve do?
-4. Choose **40 on a circle** with the annealing schedule. Does it reach the dashed line? Try **Start cool** on the same cities.
-5. With 60 random cities, compare annealing and greedy over five different seeds. How often does greedy win?
+2. Press **Start over**, choose **Greedy** and run to the end. Compare the final length with annealing's. Look for places where the tour is clearly poor and no single reversal would fix it. (With seed 2 greedy ends at 6.30 and annealing at 6.20.)
+3. Choose **Stay hot** and run to the end. What does the tour look like, and what does the length curve do? (A tangle, about 14 long, more than twice as long as a good tour. The curve falls at once and then goes up and down around that height to the end.)
+4. Choose **40 on a circle** with the annealing schedule. Does it reach the dashed line? Try **Start cool** and **Greedy** on the same cities. (All three reach it, with every seed. On a circle the only tour without a crossing is the shortest one, so no poor tour can hold them.)
+5. With 60 random cities, compare annealing and greedy over five different seeds, and press **Start over** after typing each one. How often does greedy win? (Seldom: with 14 of the first 200 seeds. But here it gets a single descent and then stands still. Step 4 gives it restarts, and most of the lead is gone.)
 
 ## Build it by hand
 
@@ -234,6 +234,12 @@ The left panel is the current tour. The right panel plots its length as the run 
 ### Build 1: Cost and move
 
 ```python
+import itertools
+import math
+
+import numpy as np
+
+
 def distances(points: np.ndarray) -> list[list[float]]:
     """Table of straight-line distances between every pair of cities."""
     gap = points[:, None, :] - points[None, :, :]
@@ -293,7 +299,7 @@ def restarts(dist: list[list[float]], budget: int, rng: np.random.Generator) -> 
     return best
 ```
 
-`descend` sweeps over every pair of cut points and applies any reversal that shortens the tour, until a whole sweep finds none. The tour it returns is a local minimum for this move. `limit` lets `restarts` cut the last descent off the moment the budget is used up, so that greedy descent and annealing are charged exactly the same number of evaluations. Without it the last descent always runs to its end, and greedy quietly gets up to a sixth more work than annealing at the smallest budget.
+`descend` sweeps over every pair of cut points and applies any reversal that shortens the tour, until a whole sweep finds none. The tour it returns is a local minimum for this move. `limit` lets `restarts` cut the last descent off the moment the budget is used up, so that greedy descent and annealing are charged exactly the same number of evaluations. Without it the last descent always runs to its end, and at the smallest budget greedy quietly gets a seventh more work than annealing on average, and in some runs half as much again.
 
 ### Build 3: Annealing
 
@@ -322,9 +328,13 @@ def anneal(dist: list[list[float]], t_start: float, t_end: float, budget: int, r
 
 `cooling` is the constant factor that takes the temperature from `t_start` to `t_end` in exactly `budget` steps. The acceptance line is the Metropolis rule. `length += change` keeps the route's length up to date without re-measuring. `settled` marks the end of the first fifth of the run, which the average leaves out as burn-in.
 
+The function returns lengths, which is all that the comparisons need. The van needs the route. To get it, write `if length < best: best, best_order = length, order[:]` in place of the line with `min`, start with `best_order = order[:]`, and return `best_order` too. The `[:]` matters: without a copy the saved route goes on changing with the walk. `best` improves only about 200 times in a run, so the copies cost nothing.
+
 ### Build 4: Test and compare
 
 ```python
+rng = np.random.default_rng(1)
+
 small = rng.random((9, 2))
 dist = distances(small)
 lengths = [tour_length(dist, [0, *rest]) for rest in itertools.permutations(range(1, 9))]
@@ -424,15 +434,15 @@ a typical uphill move on a random tour adds 0.41; at temperature 0.3 a move of t
 - On the circle it ends at the exact perimeter, 6.2767.
 - At a fixed temperature the average length falls as the temperature does, until the coldest setting, where it rises again because the walk is stuck.
 
-**Break it on purpose.** In `anneal`, multiply by the temperature where the rule divides: change `math.exp(-change / temperature)` to `math.exp(-change * temperature)`. At T = 1 the two are identical, so the run starts normally. But as the temperature falls, the acceptance probability for an uphill move now *rises* towards 1. The walk gets hotter as it is told to cool. The first symptom is on the second line of output, where the 9-city run now ends at 4.5899 instead of the optimum 2.8030. The 40-city circle run ends at a length of 54.4 instead of 6.28, a random tour, and the best tour seen at any point was 29.0. Nothing crashes. A temperature that is used the wrong way round is a common bug, and a problem with a known answer is the only thing that exposes it.
+**Break it on purpose.** In `anneal`, multiply by the temperature where the rule divides: change `math.exp(-change / temperature)` to `math.exp(-change * temperature)`. At T = 1 the two are identical, so the run starts normally. But as the temperature falls, the acceptance probability for an uphill move now *rises* towards 1. The walk gets hotter as it is told to cool. The first symptom is on the second line of output, where the 9-city run now ends at 4.5899 instead of the optimum 2.8030. The 40-city circle run ends at a length of 54.4 instead of 6.28, a random tour, and the best tour seen at any point was 29.0 (`best`, which the program does not print). Nothing crashes. A temperature that is used the wrong way round is a common bug. A problem with a known answer exposes it at once. So does the comparison with greedy descent, which now wins by 6.2 to 24.8.
 
 ### Take it further
 
 1. **Your turn.** You must assign 200 batch jobs to 20 machines so that the busiest machine finishes as early as possible. Each job has a known duration. Define a state, a cost and a move for simulated annealing, and say how to compute the cost change cheaply. *Answer: a state is a list giving each job's machine. The cost is the largest total duration on any machine. A move reassigns one job to a different machine, or swaps two jobs between machines. Keep each machine's running total: a move changes two totals, so the new cost is found by updating those two and taking the maximum of twenty numbers, without touching the other jobs. In practice a smoother cost, such as the sum of the squared machine totals, guides the search better: most single moves leave the maximum unchanged, so the walk gets no signal from them, while almost every move changes the sum of squares.*
-2. Add a second move, "take one city out and insert it elsewhere", chosen half the time. Does the combination beat reversal alone at equal budgets?
-3. Set the starting temperature automatically: sample 500 random moves, take the average uphill change, and choose T so that such a move is accepted 80% of the time.
-4. Implement parallel tempering with 8 temperatures on the 60-city problem and compare it with annealing at the same total number of moves.
-5. Use `anneal` with `fixed=True` at T = 0.03 as a *sampler*, record the tour length every 100 moves, and estimate the autocorrelation time with the tools from [Is the Chain Working?](/ai/monte-carlo/mcmc-diagnostics/).
+2. Add a second move, "take one city out and insert it elsewhere", chosen half the time. Does the combination beat reversal alone at equal budgets? (Yes, by 1% at 30,000 moves and by 0.4% at 300,000: 5.94 against 5.96 on the page's map. It takes some hundred runs to see it.)
+3. Set the starting temperature automatically: sample 500 random moves, take the average uphill change, and choose T so that such a move is accepted 80% of the time. (T = −0.41 / ln 0.8 = 1.8 on the 60 cities. 100,000 moves then end at about 6.05, like the row "start hot".)
+4. Implement parallel tempering with 8 temperatures on the 60-city problem and compare it with annealing at the same total number of moves. (With temperatures from 0.01 to 0.05, and swaps proposed after every 100 moves of each walk, it is a little behind at 100,000 moves, 6.05 against 6.03, and ahead at 300,000, 5.94 against 5.96. A ladder from 0.002 to 0.3 is too coarse for 8 walks: about one swap in twenty is accepted.)
+5. Use `anneal` with `fixed=True` at T = 0.03 as a *sampler*, record the tour length every 100 moves, and estimate the autocorrelation time with the tools from [Is the Chain Working?](/ai/monte-carlo/mcmc-diagnostics/). (About 65 records, which is 6,500 moves. Even 1,000,000 moves are worth only about 120 independent routes.)
 
 ## In code
 
@@ -452,7 +462,7 @@ repeat for the planned number of moves:
 
 return the best state seen
 
-T_start: most uphill moves accepted (~80%)
+T_start: a typical uphill move accepted with 25% to 80%
 T_end:   almost none accepted
 always compare against greedy descent with restarts at the same budget
 ```

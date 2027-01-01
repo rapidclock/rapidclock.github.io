@@ -1263,7 +1263,7 @@
   also: ["margins"]
   home: /ai/ml/support-vector-machines/
   auto: false
-  definition: "The width of the gap between a classifier's boundary and the nearest training points."
+  definition: "The width of the empty street around a classifier's boundary, from the nearest training points on one side to the nearest on the other. Also, for one point: how far on the correct side it lies, as a score."
 - term: "marginal distribution"
   also: ["marginal distributions"]
   home: /ai/math/joint-distributions/
@@ -2189,7 +2189,7 @@
   definition: "A classifier that places its boundary so that the gap to the nearest points of each class is as wide as possible."
 - term: "support vectors"
   home: /ai/ml/support-vector-machines/
-  definition: "The training points that sit on the edge of the margin. They alone decide where the boundary goes."
+  definition: "The training points that sit on the edge of the margin, inside it or on the wrong side. They alone decide where the boundary goes."
 - term: "sweep"
   also: ["sweeps"]
   home: /ai/monte-carlo/gibbs-sampling/

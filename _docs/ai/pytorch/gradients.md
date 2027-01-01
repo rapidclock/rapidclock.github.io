@@ -122,7 +122,7 @@ step 1500  error    0.029  room  22.1  start  90.2  k 0.050
 
 Room 22.1, start 90.2, k 0.050: the same answer that `curve_fit` gave. For three numbers SciPy is the better tool, and it is faster. But nothing in this loop would change for three billion.
 
-One detail is worth a look. The temperatures are given steps of 0.5, and `k` gets steps of 0.002. A change of 0.5 degrees is nothing. A change of 0.5 in `k` turns the curve into a cliff. **How far to step depends on the size of the number**, and that is why networks keep their inputs and weights close to 1.
+One detail is worth a look. The temperatures are given steps of 0.5, and `k` gets steps of 0.002. A change of 0.5 degrees is nothing. A change of 0.5 in `k` turns the curve into a cliff. **How far to step depends on the size of the number**, and that is why the inputs of a network are all brought to about the same size, near 1. Then one step size fits all of its weights.
 
 ## Aim a ball: gradients through a simulation
 
@@ -207,7 +207,7 @@ without detach, slope:      36.0
 a running total of losses:  tensor(108., grad_fn=<AddBackward0>) keeps every step alive
 ```
 
-The first case is the everyday reason for `detach`: a value should be **used** without being **blamed**. A target made by another network is the usual example.
+The line "with detach" shows the everyday reason for it: a value should be **used** without being **blamed**. A target made by another network is the usual example.
 
 The last line is a leak that everybody writes once. `total += loss` keeps the record of every step alive, and memory climbs until the program dies. Write `total += loss.item()`. That is the plain number.
 
@@ -256,7 +256,7 @@ Someone who checks 8 rows of 300 finds 4 of the 5 mistakes. Try this on your own
 
 ## Give an operation your own slope
 
-Rounding is a staircase. It is flat nearly everywhere, so its slope is 0, and nothing before it can learn. But models that will run with rounded numbers have to be trained with rounding in place. The way out is a small lie: round on the way forward, and on the way back pretend that nothing happened.
+Rounding is a staircase. It is flat nearly everywhere, so its slope is 0, and nothing before it can learn. But a model that will run with only a few bits for each number should be trained with rounding in place. (With 8 bits it is usually enough to round at the end, as in [Shipping a Model](/ai/pytorch/shipping/).) The way out is a small lie: round on the way forward, and on the way back pretend that nothing happened.
 
 ```python
 """Give an operation a slope of your own."""
@@ -289,14 +289,14 @@ torch.round  slope at the end   0.0, crates 1
 ours         slope at the end   0.0, crates 4
 ```
 
-With the honest slope the number never moves. With the lie it finds 4. This is called a straight-through estimator, and it is how [small models for small devices](/ai/frontier/efficient-inference/) are trained.
+With the honest slope the number never moves. With the lie it finds 4. This is called a straight-through estimator, and it is how [models with very few bits](/ai/frontier/efficient-inference/) are trained.
 
 ## Mistakes that bite
 
 - **`.grad` is `None`.** Either `backward()` hasn't run, or the tensor is a result and not a starting point. `w = torch.randn(3, requires_grad=True) * 0.1` is a result. Do the arithmetic first, and then call `w.requires_grad_()`.
 - **"Trying to backward through the graph a second time."** The record is gone after the first call. Do the calculation again. If it happens in a training loop, something from the last step is still in this one, and it needs a `detach()`.
 - **"... has been modified by an inplace operation."** You changed a value that the way back still needed. Write `x = x + 1` in place of `x += 1`.
-- **A step that breaks the record.** `.item()`, `.numpy()`, `int()` and `torch.tensor(x)` return plain numbers. If they stand in the middle of a model, everything before them stops learning, and no error tells you.
+- **A step that breaks the record.** `.item()`, `int()`, `.detach().numpy()` and `torch.tensor(x)` return plain numbers. If they stand in the middle of a model, everything before them stops learning, and no error tells you.
 - **Asking for the slope of a choice.** `argmax`, `>` and `round` are flat. Train with something smooth, such as `softmax`, and choose only at the end.
 - **Updating a weight while it is being watched.** Put the update inside `torch.no_grad()`. An optimiser does this for you.
 
@@ -335,7 +335,7 @@ long side 20.0, short side 10.0, fence 40.0
 
 <details class="check">
 <summary>You forget zero_grad(). What does the tenth step use?</summary>
-<p>The sum of the slopes of all ten batches. The steps get longer and longer, and they point at where the weights were some time ago.</p>
+<p>The sum of the slopes of all ten batches. With plain SGD the steps get longer and longer. AdamW evens out the length, but the direction is old as well: most of that sum was measured where the weights were some time ago.</p>
 </details>
 
 <details class="check">
@@ -345,5 +345,5 @@ long side 20.0, short side 10.0, fence 40.0
 
 <details class="check">
 <summary>The slope of the loss for one weight is exactly 0.0, for every batch. Name two possible reasons.</summary>
-<p>The weight has no influence on the loss (its unit is switched off, or the record was cut by a <code>detach</code> or an <code>.item()</code>), or a flat operation such as <code>round</code> or <code>argmax</code> stands between them.</p>
+<p>Its unit is switched off (a ReLU that only ever gets numbers below zero), or a flat operation such as <code>round</code> stands between the weight and the loss. If the record had been cut, by a <code>detach</code>, an <code>.item()</code> or an <code>argmax</code>, then <code>.grad</code> would not be 0.0 but <code>None</code>.</p>
 </details>

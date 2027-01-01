@@ -615,7 +615,7 @@ export function plot({ id = "plot", x, y, w, h, xDomain = [0, 1], yDomain = [0, 
     prims.push({ k: "text", id: `${id}-yt${i}`, x: x - 6, y: sy(v), text: format(v), size: 11, variant: "muted", anchor: "end" });
   });
   if (xLabel) prims.push({ k: "text", id: `${id}-xl`, x: x + w / 2, y: y + h + 32, text: xLabel, size: 12, variant: "muted" });
-  if (yLabel) prims.push({ k: "text", id: `${id}-yl`, x, y: y - 12, text: yLabel, size: 12, variant: "muted", anchor: "start" });
+  if (yLabel) prims.push({ k: "text", id: `${id}-yl`, x, y: Math.max(y - 12, 8), text: yLabel, size: 12, variant: "muted", anchor: "start" });
   return { prims, sx, sy };
 }
 

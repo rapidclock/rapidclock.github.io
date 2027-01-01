@@ -1832,7 +1832,7 @@ arthur-2007:
   year: 2007
   venue: "SODA"
   url: "https://dl.acm.org/doi/10.5555/1283383.1283494"
-  why: "A few lines that choose better starting centres for k-means. The default in nearly every library."
+  why: "A few lines that choose better starting centres for k-means. The default in scikit-learn."
   problem: |-
     k-means can finish in an arrangement far worse than the best one, and with random starting centres there is no limit to how much worse. People ran it many times and hoped.
   idea: |-
@@ -2082,7 +2082,7 @@ cortes-1995:
   year: 1995
   venue: "Machine Learning"
   url: "https://doi.org/10.1007/BF00994018"
-  why: "The modern support vector machine: the widest-margin boundary, made to tolerate overlapping classes, and combined with kernels so the boundary can curve. The best general-purpose classifier for the next fifteen years."
+  why: "The modern support vector machine: the widest-margin boundary, made to tolerate overlapping classes, and combined with kernels so the boundary can curve. Among the best general-purpose classifiers for the next fifteen years."
   tier: landmark
   problem: |-
     The idea of separating two classes with the widest possible margin was already known, and came with attractive guarantees about performance on new data. But it required the classes to be perfectly separable. Real data never is: one mislabelled or unusual point and the method had no solution at all.
@@ -2093,7 +2093,7 @@ cortes-1995:
 
     The authors called the result a support-vector *network*, placing it deliberately beside the neural networks of the day.
   impact: |-
-    On recognising handwritten digits, the standard test of the time, it matched carefully engineered neural networks with far less design effort. SVMs came with clear theory, a training problem with a single best answer, and few settings to tune, and they dominated applied machine learning until deep learning's rise around 2012. The concepts of margin and kernel remain basic vocabulary.
+    On recognising handwritten digits, the standard test of the time, it matched carefully engineered neural networks with far less design effort. SVMs came with clear theory, a training problem with a single best answer, and few settings to tune, and they were among the leading methods of applied machine learning until deep learning's rise around 2012. The concepts of margin and kernel remain basic vocabulary.
   read: |-
     Sections 1 to 3 build up from the separable case to the soft margin. Section 4 introduces the dot-product idea that later took the name kernel trick. The digit-recognition experiments at the end are worth a look, to see the method arriving as a serious rival to neural networks.
   tracks: [ai]
@@ -6054,13 +6054,13 @@ mohamed-2020:
   problem: |-
     The same computation, the gradient of an average with respect to the parameters of the distribution being averaged over, appears across machine learning, operations research and finance. Each field discovered estimators for it independently and named them differently: REINFORCE and the likelihood-ratio method are one estimator, and the reparameterisation trick, the pathwise derivative and infinitesimal perturbation analysis are another. Practitioners in one field were often unaware of results long known in another.
   idea: |-
-    A unified account. The paper sorts the estimators into three families by what they differentiate. *Score-function* estimators differentiate the probability density, and apply to any distribution and any black-box cost. *Pathwise* estimators differentiate the path from parameter-free noise to the sample, and need a differentiable cost. *Measure-valued* estimators, less known in machine learning, write the derivative of a density as a difference of two densities and sample from each.
+    A unified account. The paper sorts the estimators into three families by what they differentiate. *Score-function* estimators differentiate the probability density, and apply to any black-box cost, as long as the probabilities change smoothly with the parameters. *Pathwise* estimators differentiate the path from parameter-free noise to the sample, and need a differentiable cost. *Measure-valued* estimators, less known in machine learning, write the derivative of a density as a difference of two densities and sample from each.
 
     For each family it derives the estimator, states the conditions under which it is unbiased, analyses the variance on worked examples, and collects the variance-reduction methods that apply: baselines and other control variates, common random numbers, and combinations of the families.
   impact: |-
     It is the reference to start from for anyone who has to choose or design a gradient estimator, and it made the older simulation literature accessible to machine learning.
   read: |-
-    Long, and well organised. Sections 1 to 3 set up the problem and its uses. Read Section 4 for the score function and Section 5 for the pathwise estimator, which correspond to this page, and the comparison of variances in Section 3's examples. Section 7 on control variates repays the effort once you are using these methods.
+    Long, and well organised. Sections 1 to 3 set up the problem and its uses. Read Section 4 for the score function and Section 5 for the pathwise estimator, both built in Gradients Through Randomness, and the comparison of variances in Section 3's examples. Section 7 on control variates repays the effort once you are using these methods.
   tracks: [ai]
 
 black-scholes-1973:

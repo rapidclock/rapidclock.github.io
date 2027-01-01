@@ -128,7 +128,7 @@ export default {
     if (id !== "ten") return null;
     for (let i = 0; i < 10; i++) advance(state, null);
     const v = draw(state, "keep");
-    const note = v.near > 0.8 ? "The belief has collapsed onto the robot." : v.near < 0.2 ? "The belief is somewhere else: the filter has lost the robot, or the readings so far fit several places equally well." : "Several places still fit the readings so far.";
+    const note = v.near > 0.8 ? "The belief has collapsed onto the robot." : v.near < 0.2 ? "The belief is somewhere else: the filter has lost the robot, or the readings so far fit several places equally well." : "Only part of the belief is within 2 m of the robot. The rest fits the readings too: it lies in other places, or further out in the same cluster.";
     return [{ scene: v.scene, caption: `Ten more steps, to step ${state.t}. ${note} The line is the exact belief and the bars are the particles' estimate of it.`, line: 4, panels: v.panels }];
   },
 };

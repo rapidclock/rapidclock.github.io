@@ -164,7 +164,7 @@ The true rule is simple: exercise when the share is at or below a threshold, whi
 
 The fitted rule is visibly not that. Its upper edge sits near 34 for most of the year, up to 1.9 below the true boundary late on. And it has a lower edge that the truth does not have: a parabola bends back, so far below the boundary the fitted curve says "wait" on a put that should certainly be exercised.
 
-Yet the price it gives is within 0.006 of the tree's. Two reasons, both worth remembering. Near the boundary, exercising and waiting are worth almost the same, which is what makes it the boundary, so putting it in slightly the wrong place costs little. And few paths ever reach the region where the parabola misbehaves: between 0.4% and 1.7% of them at these dates. A rule can be visibly wrong in its details and still be worth nearly the full price.
+Yet the rule gives almost nothing away. The 0.006 between 4.472 and 4.478 is smaller than its own standard error and proves little, but on four million fresh paths the same rule is worth 4.466, only 0.012 below the best one. Two reasons, both worth remembering. Near the boundary, exercising and waiting are worth almost the same, which is what makes it the boundary, so putting it in slightly the wrong place costs little. And few paths ever reach the region where the parabola misbehaves: between 0.4% and 1.7% of them at these dates. A rule can be visibly wrong in its details and still be worth nearly the full price.
 
 Seen from the [reinforcement learning page](/ai/monte-carlo/reinforcement-learning/), this whole method is Monte Carlo control with a fitted function in place of a table. The state is the date and the price. The actions are exercise and wait. The fitted curve is the action value of waiting, learned from Monte Carlo returns. Finance and machine learning arrived at it in parallel.
 
@@ -185,7 +185,7 @@ $$x_1 = z_1, \qquad x_2 = \rho\, z_1 + \sqrt{1 - \rho^2}\; z_2$$
 
 The second asset is partly the first asset's shock and partly its own. For any number of assets, L comes from the **Cholesky factorisation** of Σ, one library call.
 
-If returns were jointly normal, none of this would be needed: the portfolio's loss would be normal and its 99% VaR would be 2.326 standard deviations. That formula is the yardstick.
+If returns were jointly normal, a portfolio of plain holdings would need none of this: its loss would be normal and its 99% VaR would be 2.326 standard deviations. (With options in it, as in Step 8, the formula fails even for normal returns.) That formula is the yardstick.
 
 ```text
 10-day risk of a 10 million portfolio of three assets; spread of the 10-day result 0.448 million
@@ -228,19 +228,19 @@ the same portfolio after selling crash insurance: 1,000 one-month puts on asset 
 
 The shortcut says 1.19 million. Repricing the puts in every scenario says 1.50 million with normal tails and 1.84 million with fat ones, and an expected shortfall of 3.09 million.
 
-The shortcut fails because a sold put is not a holding. Its losses *accelerate* as the asset falls: the further the fall, the faster each additional point of fall costs. A straight-line approximation fitted at today's price misses exactly the scenarios that matter. Simulation with full repricing has no such blind spot, which is why it is the standard method wherever portfolios hold options. The cost is that every scenario needs every contract revalued, and when the contracts themselves need simulation to price, the result is a simulation inside a simulation.
+The shortcut fails because a sold put is not a holding. Its losses *accelerate* as the asset falls: the further the fall, the faster each additional point of fall costs. A straight-line approximation fitted at today's price misses exactly the scenarios that matter. Simulation with full repricing has no such blind spot (though this one prices the puts at today's volatility, and in a crash volatility jumps up, which costs the seller more), which is why it is the standard method wherever portfolios hold options. The cost is that every scenario needs every contract revalued, and when the contracts themselves need simulation to price, the result is a simulation inside a simulation.
 
 ### Step 9: Building paths for evenly spread points
 
 Back to efficiency. [Quasi-Monte Carlo](/ai/monte-carlo/quasi-monte-carlo/) replaces random points with evenly spread ones, and it gave two pieces of advice: put the important inputs in the first coordinates, and arrange for a few inputs to carry most of the variation.
 
-A path of 52 weekly prices is built from 52 normal draws. Built in the usual way, week by week, every draw matters about equally: each one shifts all the later prices. The first few coordinates of the point set, the evenly spread ones, control only the first few weeks.
+A path of 52 weekly prices is built from 52 normal draws. Built in the usual way, week by week, the variation is spread over many draws: each one shifts all the later prices. For the average price of the year it takes the first 29 draws to gather 90% of it. The first few coordinates of the point set, the evenly spread ones, control only the first few weeks.
 
 There is another way to build the same random walk. Draw the *end point* first: where the walk is after 52 weeks. Then the midpoint, given the start and the end. Then the quarter points, given their neighbours, and so on, filling in ever finer detail. This is the **Brownian bridge** construction. Given the walk's values W at two times, its value at a time between them is normal, centred on the straight line joining them, with a spread that is largest when the gap is widest.
 
 $$W_t \sim \text{Normal}\!\left(\frac{(u - t)\,W_s + (t - s)\,W_u}{u - s},\;\; \frac{(t - s)(u - t)}{u - s}\right)$$
 
-for times s < t < u. The second entry is the variance, the square of the spread. The paths have exactly the same distribution as before. What changes is which input does what. The first coordinate now decides where the path ends, the second its overall bend, and the last twenty only place single weeks inside gaps of a fortnight. For a contract that depends on the general level of the path, such as an average, nearly all the variation now sits in the first few coordinates.
+for times s < t < u. The second entry is the variance, the square of the spread. The paths have exactly the same distribution as before. What changes is which input does what. The first coordinate now decides where the path ends, the second its overall bend, and the last twenty only place single weeks inside gaps of a fortnight. For a contract that depends on the general level of the path, such as an average, nearly all the variation now sits in the first few coordinates, 94% of it in the first two.
 
 ```text
 Asian call on 52 weekly prices, 1,024 paths; price from 2,000,000 random paths 5.856
@@ -249,7 +249,7 @@ Asian call on 52 weekly prices, 1,024 paths; price from 2,000,000 random paths 5
   Halton points, end point first (bridge)  error 0.0312, mean 5.860, worth  65.7x the paths
 ```
 
-Built week by week, the evenly spread points are worth about twice as many random ones. Built end point first, the same points are worth 66 times as many. That factor comes from the spread of 200 randomly shifted copies, so it is itself an estimate: five more batches of 200 gave between 47 and 62. Call it fifty to sixty times. Nothing about the contract, the model or the points changed. This is the "effective dimension" of the quasi-Monte Carlo page, lowered by rearranging the arithmetic.
+Built week by week, the evenly spread points are worth about twice as many random ones. Built end point first, the same points are worth 66 times as many. That factor comes from the spread of 200 randomly shifted copies, so it is itself an estimate: eight more batches of 200 gave between 40 and 60, and 50 when all were put together. Call it fifty times. Nothing about the contract, the model or the points changed. This is the "effective dimension" of the quasi-Monte Carlo page, lowered by rearranging the arithmetic.
 
 ### Step 10: What simulation offers here
 
@@ -292,11 +292,11 @@ Built week by week, the evenly spread points are worth about twice as many rando
 
 The visual runs the regression method on a put with ten exercise dates. Each dot is one in-the-money path at the current date: across, its share price, and up, the cash it later delivers.
 
-1. Press **Step back one date** and play the frames. Why does the cloud of dots have such a wide vertical spread?
-2. Keep stepping back. Watch the boundary on the right. Which way does it move as you go earlier in the year?
-3. Step back to the first date and compare the price estimate with the tree's value.
-4. Set **Paths** to 200 and run **Back to the first date** with several seeds. How much does the estimate vary? Is it more often above or below the tree's value, and why?
-5. Set **Curve** to a straight line with 20,000 paths. How much worse is the price? What does that say about how accurate the curve needs to be?
+1. Press **Step back one date** and play the frames. Why does the cloud of dots have such a wide vertical spread? (Each dot is one future, and one future is luck. Only the average height at a price is the value of waiting.)
+2. Keep stepping back. Watch the boundary on the right. Which way does it move as you go earlier in the year? (Down: 40 on the last date, then 36.5, 35.5 and 34.7. Further back it wavers around 34.5, because 2,000 paths leave noise in the curve. At date 1 the curve even lies above the red line everywhere, and nobody exercises.)
+3. Step back to the first date and compare the price estimate with the tree's value. (4.481 against 4.443. With 2,000 paths the estimate moves by about 0.07 from one seed to the next.)
+4. Set **Paths** to 200. Type a seed, press **Start over**, then **Back to the first date**, and repeat this for several seeds. How much does the estimate vary? Is it more often above or below the tree's value, and why? (A lot: the seeds 1 to 20 give 4.14 to 5.02. Fourteen of them lie above 4.443, because each rule is judged on the 200 paths whose luck it has learned.)
+5. Set **Curve** to a straight line with 20,000 paths. How much worse is the price? What does that say about how accurate the curve needs to be? (4.413 in place of 4.448 with the parabola, less than 1%. A straight line is a poor picture of the value of waiting, but it crosses the red line near the right place, and only the crossing decides.)
 
 ## Build it by hand
 
@@ -306,7 +306,7 @@ The visual runs the regression method on a put with ten exercise dates. Each dot
 
 ### Build 1: Paths and the tree
 
-Every later build uses these imports, which open the complete program. Inside `main`, `rng = np.random.default_rng(0)` is the generator.
+Every later build uses these imports, which open the complete program. The functions below are handed a random generator, `rng`. Build 5 makes it.
 
 ```python
 import math
@@ -428,7 +428,7 @@ def value_at_risk(losses: np.ndarray, level: float) -> tuple[float, float]:
     return var, float(losses[losses >= var].mean())
 ```
 
-For the fat-tailed case, every asset's return in a scenario is multiplied by one shared random factor. In most scenarios the factor is near 1. Occasionally it is 3 or 4, and everything moves violently together, which is how crises behave.
+For the fat-tailed case, every asset's return in a scenario is multiplied by one shared random factor. In most scenarios the factor is near 1. Occasionally it is 3 or 4, and everything moves violently together, which is how crises behave. (Keep `df` above 2. At 2 the variance is infinite, and the rescaling turns every return into 0.)
 
 A return here is a simple return: −10% takes an asset from 100 to 90, and a holding of 2 million loses 0.2 million. The puts are repriced at that new price, so the holdings and the options see the same scenario.
 
@@ -476,6 +476,9 @@ def walk_from_normals(z: np.ndarray, use_bridge: bool) -> np.ndarray:
 ### Build 5: Run it
 
 ```python
+rng = np.random.default_rng(0)
+
+
 eight = np.array([[1.09, 1.08, 1.34], [1.16, 1.26, 1.54], [1.22, 1.07, 1.03], [0.93, 0.97, 0.92],
                   [1.11, 1.56, 1.52], [0.76, 0.77, 0.90], [0.92, 0.84, 1.01], [0.88, 1.22, 1.34]])
 rule, value = fit_exercise_rule(eight, 1.10, 0.06, 1.0)
@@ -660,16 +663,16 @@ Asian call on 52 weekly prices, 1,024 paths; price from 2,000,000 random paths 5
 - With normal tails the simulated 99% VaR matches the formula.
 - Both Halton estimates have means close to the reference price. Only their errors differ.
 
-**Break it on purpose.** In `fit_exercise_rule`, decide with each path's own future: replace `waiting = basis(price[inside]) @ coef` with `waiting = cash[inside]`. On its own paths the method now reports 7.715, a spectacular price. Applied to fresh paths, the rule it fitted along the way is worth 3.882, barely more than the 3.844 of never exercising early. The in-sample figure is the hindsight number from the table. Looking at each path's future made the decisions perfect and the fitted rule useless, since the regressions were then fed cash flows that no real rule could produce. Only the fresh-path evaluation reveals it.
+**Break it on purpose.** In `fit_exercise_rule`, decide with each path's own future: replace `waiting = basis(price[inside]) @ coef` with `waiting = cash[inside]`. On its own paths the method now reports 7.715, a spectacular price. Applied to fresh paths, the rule it fitted along the way is worth 3.882, barely more than the 3.844 of never exercising early. The in-sample figure is the hindsight number from the table. Looking at each path's future made the decisions perfect and the fitted rule useless, since the regressions were then fed cash flows that no real rule could produce. Only the fresh-path evaluation reveals it. (The program then stops with a ValueError in the table of boundaries: at date 5 the broken rule exercises at no price at all, so there is no lowest one to print.)
 
 ### Take it further
 
 1. **Your turn.** You are asked to price a one-year option to sell the *cheaper* of two shares for 40, exercisable monthly. The shares start at 38 and 42, with volatilities 25% and 20% and correlation 0.5. Say why a tree is awkward, what the state is, what you would regress on, and how you would report the answer. *Answer: the state has two prices, so a tree needs a two-dimensional grid, and the method would not extend to five shares at all. Simulate correlated paths for both shares with a Cholesky factor. The exercise value is 40 minus the lower of the two prices. Regress the discounted future cash, on in-the-money paths, on functions of both prices: a constant, each price, their squares, their product, and the lower price itself, which is what the payoff depends on. Fit on one set of paths and report the value on a fresh set, with its standard error, as a lower bound.*
-2. Add the exercise value itself and its square to the basis. Does the fresh-path value improve?
-3. Price the same put with 10, 50 and 250 exercise dates, by tree and by regression. How much is each additional exercise right worth?
-4. Estimate the 99.9% VaR of the three-asset portfolio by importance sampling: shift the mean of the normal draws along the direction that loses most, and weight.
-5. Replace the simulated scenarios with the bootstrap: resample 250 historical ten-day return vectors that you generate once from the fat-tailed model. This is *historical simulation*, the most widely used risk method. How does its 99% VaR vary between samples of history?
-6. Use the bridge with the control variate from the first project. Do the gains multiply?
+2. Add the exercise value itself and its square to the basis. Does the fresh-path value improve? (Not by a hair. On in-the-money paths 40 − price is made of 1 and the price, and its square of 1, the price and its square, so the curve is the same one. A new shape does help: with the price cubed the rule is worth 4.475 in place of 4.466 on four million fresh paths.)
+3. Price the same put with 10, 50 and 250 exercise dates, by tree and by regression. How much is each additional exercise right worth? (By tree 4.443, 4.478 and 4.485. The first 40 extra dates add 0.035, the next 200 only 0.007. The regression comes out slightly lower each time, and with its error of ±0.009 it cannot show the second step.)
+4. Estimate the 99.9% VaR of the three-asset portfolio by importance sampling: shift the mean of the normal draws along the direction that loses most, and weight. (Exact for normal tails: 1.383. Shift by 3.09 in that direction, sort the losses from the worst down, and add up weight / n until you reach 0.1%. With 10,000 draws the spread is 0.002 in place of 0.04. Divide by n, not by the sum of the weights: that brings the 0.04 back.)
+5. Replace the simulated scenarios with the bootstrap: resample 250 historical ten-day return vectors that you generate once from the fat-tailed model. This is *historical simulation*, the most widely used risk method. How does its 99% VaR vary between samples of history? (Enormously: from 0.83 to 1.77 in 19 histories out of 20, around a true 1.19. However often you resample, the answer is the third-worst of the 250 vectors.)
+6. Use the bridge with the control variate from the first project. Do the gains multiply? (No. The control alone gains a factor of about 1,300, the bridge alone 50, both together about 8,000 and not 65,000. What the control leaves over is no longer governed by the first few inputs.)
 
 ## In code
 
@@ -967,7 +970,7 @@ if __name__ == "__main__":
 
 - **Equity and interest-rate desks.** Callable bonds, Bermudan swaptions and convertible bonds all contain a right to act early and depend on many market variables. Least-squares Monte Carlo is the standard method when the model has several factors. With one or two, trees and grids are still used.
 - **Energy.** A gas storage facility or a power plant is a chain of daily decisions, inject or withdraw, run or idle, valued as an early-exercise problem by the same regression.
-- **Bank regulation.** Market-risk capital under the Basel market-risk standard now being phased in is based on expected shortfall at 97.5%, computed by simulation with full repricing for portfolios that hold options.
+- **Bank regulation.** Under the Basel market-risk standard now being phased in, a bank whose own model has been approved holds capital against its expected shortfall at 97.5%, usually computed by simulation. Every bank must also compute a standard charge, from the sensitivities of its positions.
 - **Insurance.** The European Solvency II rules require the capital to survive a 1-in-200 year, a 99.5% VaR. Insurers with their own approved models estimate it by simulating the whole balance sheet.
 - **Reinforcement learning.** Fitted value methods for sequential decisions are the same algorithm, with a neural network in place of the parabola.
 

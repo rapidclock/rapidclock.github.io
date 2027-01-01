@@ -14,7 +14,7 @@ next:
 
 ## Why it matters
 
-A network takes a block of numbers and gives back a block of numbers. In PyTorch that block is a **tensor**. If you have used NumPy arrays, most of it is familiar: slicing, `@`, broadcasting and masks all work the same way.
+A network takes a block of numbers and gives back a block of numbers. In PyTorch that block is a **tensor**. If you have used NumPy arrays, most of it is familiar: slicing, `@`, broadcasting and masks all work the same way. (Only a slice can't run backwards. `x.flip(0)` does what `x[::-1]` does in NumPy.)
 
 This page is about the rest. It shows where a tensor behaves differently, and the few moves that turn up in every model. They deserve half an hour, because most of the errors in your first month will be about a tensor with the wrong shape, of the wrong type, or in the wrong place.
 
@@ -63,11 +63,11 @@ RuntimeError: mat1 and mat2 must have the same dtype, but got Double and Float
 after .float(): torch.Size([1, 1])
 ```
 
-The line about NumPy is the one to remember. NumPy makes 64-bit numbers. The weights in a layer have 32 bits, because half the size means half the memory and about twice the speed. PyTorch will not convert one into the other behind your back. You write `.float()` once, where the data comes in.
+The line about NumPy is the one to remember. NumPy makes 64-bit numbers. The weights in a layer have 32 bits, because half the size means half the memory and about twice the speed. A layer, and `@`, will not mix the two. Plain arithmetic does, without a word: 32 bits plus 64 bits gives 64 bits. So write `.float()` once, where the data comes in.
 
 ### Step 2: The first direction is the batch
 
-A layer never sees one example. It sees a stack of them, and the stack is always the first number in the shape. That is why three rows went into `nn.Linear(2, 1)` above and three answers came out. The layer knows about 2 and 1. It doesn't care about the 3.
+A layer is made for a stack of examples, not for a single one. The stack is the first number in the shape. (Some layers for sequences, such as `nn.GRU`, want it second unless you write `batch_first=True`. [Their page](/ai/pytorch/sequences/) comes back to that.) That is why three rows went into `nn.Linear(2, 1)` above and three answers came out. The layer knows about 2 and 1. It doesn't care about the 3.
 
 Read a shape aloud, in words:
 
@@ -166,7 +166,7 @@ letter.reshape(3, 4)
 .###
 ```
 
-The rule: **use `permute`, `transpose` or `.T` to change the order of the directions. Use `reshape` or `flatten` only to merge neighbours or split them apart.** After any of them, look at one example.
+The rule: **use `permute`, `transpose` or `.T` to change the order of the directions. Use `reshape` or `flatten` only to merge neighbours or split them apart.** (`.T` is for two directions only. On a batch of pictures it turns all four round, and PyTorch warns that this will be an error one day.) After any of them, look at one example.
 
 ## Three photos become one batch
 
@@ -178,7 +178,7 @@ import numpy as np
 import torch
 
 if __name__ == "__main__":
-    # Height, width, colour. One byte for each value. This is what Pillow or OpenCV gives you.
+    # Height, width, colour. One byte for each value. Pillow gives you this. (OpenCV too, but with blue first.)
     photos = [np.full((4, 6, 3), shade, dtype=np.uint8) for shade in (0, 128, 255)]
 
     batch = torch.stack([torch.from_numpy(p) for p in photos])
@@ -212,7 +212,7 @@ Look at the pair `stack` and `cat`. Both join tensors. `stack` makes a new direc
 
 ## Pick one number from each row
 
-A classifier gives a score for every class. Its loss needs one number from each row: the score of the right class. The rows you want are 0, 1, 2, 3. The columns are the labels. Hand both lists over at once.
+A classifier says for every class how sure it is. Its loss needs one number from each row: how sure it was of the right class. The rows you want are 0, 1, 2, 3. The columns are the labels. Hand both lists over at once.
 
 ```python
 """Pick one number from each row, keep some rows, find the best few."""
@@ -254,7 +254,7 @@ best two folders of email 2: ['work', 'family']
 
 ## Everything meets everything
 
-One matrix product compares every row on the left with every row on the right. It is behind recommendations, search, and the attention in every language model. Here people meet films:
+One matrix product, `a @ b.T`, compares every row of `a` with every row of `b`. It is behind recommendations, search, and the attention in every language model. Here people meet films:
 
 ```python
 """One matrix product: every person meets every film."""
@@ -311,13 +311,13 @@ mean squared error: 5.33 for perfect predictions
 after squeeze(1):   0.0
 ```
 
-Broadcasting stretched both into a 3 × 3 table, and every prediction was compared with every label. A model trained on this loss learns to predict the average for everyone. Before any loss, the two shapes must be **equal**.
+Broadcasting stretched both into a 3 × 3 table, and every prediction was compared with every label. A model trained on this loss learns to predict the average for everyone. Before a loss that subtracts, the two shapes must be **equal**. (The loss for classes, `cross_entropy`, is different: it wants a row of scores and one number for each example. [Training](/ai/pytorch/training/) has the list.)
 
 - **`squeeze()` without a number.** It removes every direction of size 1. On the day your last batch holds one example, it removes the batch as well. Write `squeeze(1)`.
 - **`torch.Tensor(3)`** with a capital T gives you three uninitialised numbers, not the number 3. Write `torch.tensor(3)`.
 - **An underscore at the end changes the tensor itself.** `x.add_(1)` writes into `x`, and so into every view of it. `x.add(1)` returns a new one.
 - **`torch.from_numpy(a)` shares memory with `a`.** Change one, and the other changes. `torch.tensor(a)` copies.
-- **Labels are indexes, so they must be whole numbers.** `torch.int64` for the number of a class or a word, `float32` for everything you do arithmetic on.
+- **The number of a class is an index, so it must be a whole number.** `torch.int64` for the number of a class or a word, `float32` for everything you do arithmetic on. A price belongs to the second kind, and so do yes and no, as 1.0 and 0.0.
 
 ## Your turn
 

@@ -24,7 +24,7 @@ You don't write one program that uses four GPUs. You start the **same program fo
 
 ### Step 2: Split the batch
 
-Each program holds a full copy of the model and calculates the slopes for **its share** of the batch. Then they average the slopes, and all take the same step. So the copies stay the same forever, although nobody ever sends weights around. That is `DistributedDataParallel`, DDP for short.
+Each program holds a full copy of the model and calculates the slopes for **its share** of the batch. Then they average the slopes, and all take the same step. At the start, program 0 sends its weights to all the others. From then on the copies stay the same, although only slopes are exchanged. That is `DistributedDataParallel`, DDP for short.
 
 ### Step 3: Or split the model
 
@@ -60,7 +60,7 @@ def data() -> tuple[torch.Tensor, torch.Tensor]:
 
 
 def network() -> nn.Module:
-    torch.manual_seed(0)                                    # everybody starts with the same weights
+    torch.manual_seed(0)                                    # so that the single process below starts with the same weights
     return nn.Sequential(nn.Linear(8, 32), nn.ReLU(), nn.Linear(32, 1))
 
 
@@ -180,7 +180,7 @@ If you train a transformer from Hugging Face, `accelerate` or its `Trainer` does
 
 ## Your turn
 
-In `two_workers`, give worker 1 no half of its own: let both train on `x[0::2]`. What changes in the output, and what does that tell you?
+In the first program, give worker 1 no half of its own: let both train on `x[0::2]`. What changes in the output, and what does that tell you?
 
 <details class="check">
 <summary>What happens</summary>
@@ -190,8 +190,8 @@ In `two_workers`, give worker 1 no half of its own: let both train on `x[0::2]`.
 ## Check yourself
 
 <details class="check">
-<summary>Why do the copies of the model stay equal, although no weights are sent?</summary>
-<p>They start with the same weights, they all use the same averaged slopes, and the optimiser does the same thing with them everywhere. Equal start plus equal steps gives an equal end.</p>
+<summary>Why do the copies of the model stay equal, although no weights are sent during training?</summary>
+<p>They start with the same weights, because DDP hands out those of program 0 at the beginning. They all use the same averaged slopes, and the optimiser does the same thing with them everywhere. Equal start plus equal steps gives an equal end.</p>
 </details>
 
 <details class="check">

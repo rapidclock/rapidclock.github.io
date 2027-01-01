@@ -115,7 +115,7 @@ head = nn.Linear(512, 10).to(device)
 train(head, [{"params": head.parameters(), "lr": 1e-2}], seen.cpu(), y, epochs=50)
 report("a new last layer", score(head, seen_test.cpu(), test_y), started)
 
-# 3. Then let everything move, the old layers a hundred times more slowly than the head.
+# 3. Then let everything move, the old layers ten times more slowly than the head.
 started = time.perf_counter()
 model = copy.deepcopy(pretrained)
 model.fc = copy.deepcopy(head)

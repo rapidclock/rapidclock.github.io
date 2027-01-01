@@ -140,7 +140,7 @@ export default {
       const { loss, acc } = score(pts, w, b);
       let cap = `Step ${t}: the boundary turns towards the gap between the classes. Loss ${fmt(loss, 3)}, accuracy ${Math.round(acc * 100)}%.`;
       if (t >= 200 && acc === 1) cap = `Step ${t}: every point is already on the right side, yet the loss keeps falling (${fmt(loss, 3)}) because growing the weights makes the S steeper and every probability more extreme. Without a penalty on large weights, this never stops.`;
-      else if (t >= 200 && preset === "xor") cap = `Step ${t}: accuracy ${Math.round(acc * 100)}% and the loss is stuck near ${fmt(loss, 3)} (ln 2 is 0.693, the loss of always saying 50%). The yes points sit in opposite corners, and no single straight line puts both corners on one side. A hidden layer fixes this: see From Perceptron to Neural Network.`;
+      else if (t >= 200 && preset === "xor") cap = `Step ${t}: accuracy ${Math.round(acc * 100)}% and the loss is stuck near ${fmt(loss, 3)} (ln 2 is 0.693, the loss of always saying 50%). The yes points sit in opposite corners, and no single straight line puts them on one side and the no points on the other. A hidden layer fixes this: see From Perceptron to Neural Network.`;
       else if (t >= 200) cap = `Step ${t}: loss ${fmt(loss, 3)}, accuracy ${Math.round(acc * 100)}%. The classes overlap, so some points stay on the wrong side of every line; the loss settles instead of reaching 0.`;
       rec.snap(cap, { w: w.slice(), b, line: t % 2 ? 4 : 5, panels: panels(pts, w, b, [{ label: "step", value: t }]) });
     }

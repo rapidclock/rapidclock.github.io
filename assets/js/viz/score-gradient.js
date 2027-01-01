@@ -17,11 +17,12 @@ function step(state) {
   const u = state.r.next();
   const x = u < p[0] ? 0 : u < p[0] + p[1] ? 1 : 2;
   const reward = state.reward[x];
+  if (state.updates === 0) state.baseline = reward; // the first reward only sets the baseline: starting it at 0 would make the first advantage the whole reward
   const base = state.useBaseline ? state.baseline : 0;
   const adv = reward - base;
   const before = p.slice();
   for (let i = 0; i < 3; i++) state.theta[i] += state.rate * adv * ((i === x ? 1 : 0) - p[i]);
-  state.baseline = state.updates === 0 ? reward : state.baseline + 0.1 * (reward - state.baseline);
+  state.baseline += 0.1 * (reward - state.baseline);
   state.updates += 1;
   state.history.push(softmax(state.theta)[2]);
   return { x, reward, base, adv, before };
@@ -54,7 +55,7 @@ function draw(state, last) {
   const panels = [
     { label: "updates", value: big(state.updates) },
     { label: "expected reward (best possible " + state.reward[2] + ")", value: fmt(expected(state), 2), state: "done" },
-    { label: "baseline (running average reward)", value: state.useBaseline ? fmt(state.baseline, 2) : "not used", state: state.useBaseline ? "active" : "compare" },
+    { label: "baseline (running average reward)", value: !state.useBaseline ? "not used" : state.updates ? fmt(state.baseline, 2) : "none yet", state: state.useBaseline ? "active" : "compare" },
   ];
   return { scene, panels };
 }
@@ -64,7 +65,7 @@ export default {
   size: [620, 280],
   layout: "wide",
   legend: [["active", "outcome drawn this time"], ["done", "best outcome"], ["muted", "dashed line: before the update"]],
-  code: ["draw x from the probabilities", "adv = reward(x) − baseline", "score[x] += rate × adv", "(softmax lowers the others)"],
+  code: ["draw x from the probabilities p", "adv = reward(x) − baseline", "step = rate × adv", "score[x] += step × (1 − p[x])", "others: score[i] −= step × p[i]"],
   fields: [
     { name: "rewards", label: "Rewards", type: "select", value: "small", options: [{ value: "small", label: "1, 2, 5" }, { value: "shifted", label: "101, 102, 105 (same problem, shifted)" }] },
     { name: "baseline", label: "Baseline", type: "select", value: "on", options: [{ value: "on", label: "Subtract the average reward" }, { value: "off", label: "None" }] },
@@ -77,20 +78,21 @@ export default {
     const reward = params.rewards === "shifted" ? [101, 102, 105] : [1, 2, 5];
     const state = { r: rng(Number(params.seed) || 1), theta: [0, 0, 0], reward, useBaseline: params.baseline !== "off", rate: Number(params.rate) || 0.1, baseline: 0, updates: 0, history: [1 / 3] };
     const d = draw(state, null);
-    return { state, frames: [{ scene: d.scene, caption: `Three outcomes start equally likely. Each update draws one outcome and sees only its reward. The rule: raise the probability of what was drawn in proportion to its reward minus a baseline. ${state.useBaseline ? "The baseline is the average reward seen so far, so better-than-average outcomes are pushed up and worse ones down." : "With no baseline every reward is positive, so every draw is pushed up, whatever it was."}`, line: 1, panels: d.panels }] };
+    return { state, frames: [{ scene: d.scene, caption: `Three outcomes start equally likely. Each update draws one outcome and sees only its reward. The rule: raise the probability of what was drawn in proportion to its reward minus a baseline. ${state.useBaseline ? "The baseline is the average reward seen so far, so better-than-average outcomes are pushed up and worse ones down. The first draw only sets it." : "With no baseline every reward is positive, so every draw is pushed up, whatever it was."}`, line: 1, panels: d.panels }] };
   },
   act(id, state) {
     if (id === "one") {
       const s = step(state);
       const d = draw(state, s);
       const p = softmax(state.theta);
-      return [{ scene: d.scene, caption: `Drew ${NAMES[s.x]}, reward ${s.reward}. Advantage: ${s.reward} − ${fmt(s.base, 1)} = ${fmt(s.adv, 1)}. ${NAMES[s.x]}'s probability moves from ${pct(s.before[s.x], 0)} to ${pct(p[s.x], 0)}${s.adv < 0 ? ": it was worse than average, so it is made less likely" : ""}. ${Math.abs(p[s.x] - s.before[s.x]) > 0.3 ? "That is a huge jump from one sample." : ""}`, line: 3, panels: d.panels }];
+      if (state.useBaseline && state.updates === 1) return [{ scene: d.scene, caption: `Drew ${NAMES[s.x]}, reward ${s.reward}. There is no average yet, so this first reward becomes the baseline and nothing moves.`, line: 2, panels: d.panels }];
+      return [{ scene: d.scene, caption: `Drew ${NAMES[s.x]}, reward ${s.reward}. Advantage: ${s.reward} − ${fmt(s.base, 1)} = ${fmt(s.adv, 1)}. ${NAMES[s.x]}'s probability moves from ${pct(s.before[s.x], 0)} to ${pct(p[s.x], 0)}${s.adv < 0 ? ": it was worse than average, so it is made less likely" : ""}. ${Math.abs(p[s.x] - s.before[s.x]) > 0.3 ? "That is a huge jump from one sample." : ""}`, line: 4, panels: d.panels }];
     }
     if (id !== "many") return null;
     for (let i = 0; i < 100; i++) step(state);
     const d = draw(state, null);
     const p = softmax(state.theta);
     const best = p.indexOf(Math.max(...p));
-    return [{ scene: d.scene, caption: `100 more updates. ${best === 2 ? (p[2] > 0.9 ? "The policy has settled on C, the best outcome." : "C is ahead and still gaining.") : `The policy has locked onto ${NAMES[best]}, which is not the best outcome. ${state.useBaseline ? "An unlucky early run can still do this at a high learning rate." : "With no baseline, whatever is drawn early gets reinforced, and once its probability is near 100% the others are never drawn again."}`}`, line: 4, panels: d.panels }];
+    return [{ scene: d.scene, caption: `100 more updates. ${best === 2 ? (p[2] > 0.9 ? "The policy has settled on C, the best outcome." : "C is ahead and still gaining.") : `${p[best] > 0.9 ? "The policy has locked onto" : "So far the policy favours"} ${NAMES[best]}, which is not the best outcome. ${state.useBaseline ? "An unlucky early run can still do this at a high learning rate." : "With no baseline, whatever is drawn early gets reinforced, and once its probability is near 100% the others are hardly ever drawn again."}`}`, line: 4, panels: d.panels }];
   },
 };

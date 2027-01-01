@@ -32,6 +32,7 @@ function outcomes(thr, rate, sep) {
 }
 
 const pct = (v) => `${Math.round(v * 100)}%`;
+const pct1 = (v) => `${(v * 100).toFixed(1)}%`; // for accuracy: 99.8% must not read as 100%
 const rateText = (r) => `${Number((r * 100).toPrecision(2))}%`;
 
 export default {
@@ -67,7 +68,7 @@ export default {
     const nF = Math.round(TOTAL * rate).toLocaleString("en");
     const nH = Math.round(TOTAL * (1 - rate)).toLocaleString("en");
     scene.push({ k: "text", id: "lab-h", x: H.sx(HONEST_MEAN), y: H.sy(0.82) - 6, text: `honest: ${nH}`, size: 11, variant: "muted" });
-    scene.push({ k: "text", id: "lab-f", x: H.sx(Math.min(0.92, fraudMean)), y: H.sy(0.82) + (sep < 0.15 ? 14 : -6), text: `fraud: ${nF}`, size: 11, state: "compare" });
+    scene.push({ k: "text", id: "lab-f", x: H.sx(Math.min(0.92, fraudMean)), y: H.sy(0.82) + (sep < 0.25 ? 14 : -6), text: `fraud: ${nF}`, size: 11, state: "compare" });
     scene.push({ k: "edge", id: "thr", x1: H.sx(thr), y1: H.sy(0) + 4, x2: H.sx(thr), y2: H.sy(1) - 6, state: "active" });
     scene.push({ k: "text", id: "thr-l", x: H.sx(thr) + (thr > 0.85 ? -6 : 6), y: H.sy(0) - 8, text: thr > 0.85 ? "← not flagged" : "flagged →", anchor: thr > 0.85 ? "end" : "start", size: 12, state: "active" });
     // Bottom left: the four outcomes.
@@ -104,10 +105,10 @@ export default {
     const flagged = Math.round(o.tp + o.fp);
     let cap = `Of ${TOTAL.toLocaleString("en")} payments, ${fraud.toLocaleString("en")} are fraud (${rateText(rate)}). Flagging scores above ${fmt(thr, 2)} catches ${caught.toLocaleString("en")} of them (recall ${pct(o.recall)}), and ${pct(o.precision)} of the ${flagged.toLocaleString("en")} flags are real fraud (precision).`;
     if (sep < 0.01) cap = `The two kinds of payment get the same scores, so the model knows nothing. Precision equals the share of fraud at every threshold, and the ROC curve lies on the diagonal.`;
-    else if (flagged < 1) cap = `Nothing is flagged. Accuracy is ${pct(o.accuracy)}, because almost every payment is honest, yet not one fraud is caught. With rare positives, accuracy is the wrong score.`;
-    else if (o.precision < 0.2 && o.recall > 0.5) cap += ` Most flags are false alarms: with fraud this rare, even a small slice of honest payments outnumbers all the fraud.`;
+    else if (flagged < 1) cap = `Nothing is flagged, so not one fraud is caught. Accuracy is still ${pct1(o.accuracy)}, the share of honest payments.${rate < 0.1 ? " With rare positives, accuracy is the wrong score." : ""}`;
+    else if (rate < 0.03 && o.precision < 0.2 && o.recall > 0.5) cap += ` Most flags are false alarms: with fraud this rare, even a small slice of honest payments outnumbers all the fraud.`;
     const rec = new Recorder(() => scene);
-    rec.snap(cap, { line: 2, panels: [{ label: "accuracy", value: pct(o.accuracy) }, { label: "precision", value: pct(o.precision) }, { label: "recall", value: pct(o.recall) }, { label: "F1", value: fmt(o.f1, 2) }] });
+    rec.snap(cap, { line: 2, panels: [{ label: "accuracy", value: pct1(o.accuracy) }, { label: "precision", value: pct(o.precision) }, { label: "recall", value: pct(o.recall) }, { label: "F1", value: fmt(o.f1, 2) }] });
     return { state: null, frames: rec.frames };
   },
 };

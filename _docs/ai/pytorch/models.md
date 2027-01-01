@@ -71,7 +71,7 @@ if __name__ == "__main__":
     # 2. A list of steps, one after the other.
     steps = nn.Sequential(nn.Linear(4, 8), nn.ReLU(), nn.Linear(8, 3))
 
-    # 3. A class. The only one that can branch, loop or take two inputs.
+    # 3. A class. Unlike the list, it can branch, loop or take two inputs.
     net = Net()
 
     with torch.no_grad():
@@ -107,8 +107,9 @@ class Standardise(nn.Module):
     """Subtract the training mean, divide by the training spread. Travels with the model."""
     def __init__(self, train: torch.Tensor) -> None:
         super().__init__()
+        std = train.std(dim=0)
         self.register_buffer("mean", train.mean(dim=0))
-        self.register_buffer("std", train.std(dim=0))
+        self.register_buffer("std", torch.where(std > 0, std, 1.0))      # a column that never changes: divide by 1
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return (x - self.mean) / self.std
@@ -142,7 +143,9 @@ saved:     ['0.mean', '0.std', '1.weight', '1.bias', '2.strength']
 after to(float64), the mean is torch.float64
 ```
 
-`Dial` shows the other half. One `nn.Parameter` is all it takes to make a number learnable. Layers like it are in most large models, to let each block start quietly and grow louder.
+Don't leave out the `torch.where`. A column that never changes has the spread 0, and 0 divided by 0 is `nan`. One such column turns every answer into `nan`, and the digits on the next pages have three: pixels at the edge that are always white.
+
+`Dial` shows the other half. One `nn.Parameter` is all it takes to make a number learnable. Some networks for pictures have layers like it, with a start value near zero. They let each block start quietly and grow louder.
 
 ## Blocks, and any depth you like
 
@@ -213,16 +216,19 @@ from torch import nn
 
 
 def spy(model: nn.Module, x: torch.Tensor) -> None:
-    def note(layer: nn.Module, inputs: tuple, output: torch.Tensor) -> None:
+    def note(layer: nn.Module, inputs: tuple, output: torch.Tensor | tuple) -> None:
         weights = sum(p.numel() for p in layer.parameters())
-        print(f"{names[layer]:3} {type(layer).__name__:10} {str(tuple(output.shape)):18} {weights:7,}")
+        first = output[0] if isinstance(output, tuple) else output      # a GRU hands over two things
+        print(f"{names[layer]:3} {type(layer).__name__:10} {str(tuple(first.shape)):18} {weights:7,}")
 
     names = {layer: name for name, layer in model.named_modules() if not list(layer.children())}
     hooks = [layer.register_forward_hook(note) for layer in names]
-    with torch.no_grad():
-        model(x)
-    for hook in hooks:
-        hook.remove()
+    try:
+        with torch.no_grad():
+            model(x)
+    finally:                                                # also after an error
+        for hook in hooks:
+            hook.remove()
 
 
 if __name__ == "__main__":
@@ -244,10 +250,11 @@ if __name__ == "__main__":
 7   Linear     (1, 10)             15,690
 ```
 
-Keep it. It answers "which shape arrives here?" for good. Two details in it are worth knowing:
+Keep it. It answers "which shape arrives here?" for good. Three details are worth knowing:
 
 - `nn.LazyLinear(10)` doesn't ask for its input size. It looks at the first batch and works out the 1,568 for itself. Run one batch through before you hand the parameters to an optimiser.
-- Hooks stay until you remove them. The last loop does that.
+- Hooks stay until you remove them. The last loop does that, and `finally` makes sure of it even if the model stops with an error.
+- If the model has batch normalisation, call `spy(model.eval(), x)`. In training mode, that layer would work your trial batch into its averages.
 
 ## How big is a model, before you download it?
 
@@ -277,7 +284,7 @@ bfloat16   13.3 GB
 where: meta
 ```
 
-That is the size to compare with your memory: the weights alone. Training needs roughly four times the 32-bit figure, for the slopes and the two running averages that Adam keeps for each weight.
+That is the size to compare with your memory: the weights alone. Training needs at least four times the 32-bit figure, for the slopes and the two running averages that Adam keeps for each weight. On top of that come the values between the layers, and they grow with the batch.
 
 ## Mistakes that bite
 
@@ -325,7 +332,7 @@ if __name__ == "__main__":
 [2.0, 19.9] ['average']
 ```
 
-The batch with the thousands left no trace, because the module was in `eval` mode. This is most of what batch normalisation does.
+The batch with the thousands left no trace, because the module was in `eval` mode. Batch normalisation collects its averages in the same way. It then uses them in `eval` mode, to shift and scale what comes in.
 
 </details>
 

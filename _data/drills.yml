@@ -4961,7 +4961,6 @@ pytorch-step:
       after: [scores]
     - id: zero
       text: "`optimiser.zero_grad()`"
-      after: [train]
     - id: backward
       text: "`loss.backward()`"
       after: [loss, zero]
@@ -4986,7 +4985,7 @@ pytorch-step:
         each weight, so AdamW would start from the beginning every time.
   mixed: [step, softmax, eval, loss, zero, measure, train, again, backward, scores]
   done: |-
-    Did you clear the slopes at another place? `zero_grad()` may stand anywhere **after the last `step()` and before the next `backward()`**. Everything else has only one place.
+    Did you clear the slopes at another place? `zero_grad()` may stand anywhere **after the last `step()` and before the next `backward()`**. Everything else has only one sensible place.
 
 pytorch-fault:
   kind: pick
@@ -5036,7 +5035,7 @@ pytorch-where:
     - text: "Training ResNet-18 on photos, 32 at a time"
       bin: gpu
       reply: >-
-        Millions of equal multiplications per photo. On the M1 Max, that was seven times faster.
+        Nearly two billion equal multiplications per photo. On the M1 Max, that was seven times faster.
       hint: >-
         How many times does each small window slide over each photo?
     - text: "One product of two 4096 x 4096 matrices"

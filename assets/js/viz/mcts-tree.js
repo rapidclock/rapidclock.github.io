@@ -40,6 +40,8 @@ function playout(board, player, r) {
   }
 }
 
+function backUp({ path, out }) { for (const k of path) { k.visits++; k.total += 0.5 + 0.5 * out.result * -k.player; } }
+
 function simulate(state) {
   const { r, c, root } = state;
   let n = root;
@@ -75,7 +77,6 @@ function simulate(state) {
     }
   }
   const out = playout(n.board, n.player, r);
-  for (let k = n; k; k = k.parent) { k.visits++; k.total += 0.5 + 0.5 * out.result * -k.player; }
   return { path, out, scores };
 }
 
@@ -174,7 +175,7 @@ export default {
     if (id === "one") {
       const before = state.root.visits;
       const sim = simulate(state);
-      sim.expanded = !state.flat && sim.path.length > 1 && sim.path[sim.path.length - 1].visits === 1;
+      sim.expanded = !state.flat && sim.path.length > 1 && sim.path[sim.path.length - 1].visits === 0;
       const who = (n) => NAME[-n.player];
       const last = sim.path[sim.path.length - 1];
       const frames = [];
@@ -187,14 +188,21 @@ export default {
       }
       const c = draw(state, sim, "simulate");
       frames.push({ scene: c.scene, caption: `Simulate. ${state.flat ? "Flat sampling takes the legal moves in turn. From the position after this one, both" : "From the new position, both"} sides play uniformly random moves to the end. Result: ${sim.out.result === 0 ? "a draw" : `${NAME[sim.out.result]} wins`}.`, line: 3, panels: c.panels });
+      backUp(sim);
       const d = draw(state, sim, "backup");
       frames.push({ scene: d.scene, caption: `Back up. Every position on the path gets one more visit, and its total is credited from the point of view of the player who moved into it${state.flat ? "" : ", so a result that is good for O is recorded as bad at X's choices"}.`, line: 4, panels: d.panels });
       return frames;
     }
     const n = id === "hundred" ? 100 : id === "many" ? 2000 : 0;
     if (!n) return null;
-    for (let i = 0; i < n; i++) simulate(state);
+    for (let i = 0; i < n; i++) backUp(simulate(state));
     const v = draw(state, null, null);
-    return [{ scene: v.scene, caption: `${big(n)} more simulations. ${state.flat ? "Flat sampling gives every move the same share, however bad it looks, and judges each move as if the opponent replied at random." : "Tree search has shifted its simulations towards the moves that keep doing well once the opponent's best replies are explored too."}`, line: 4, panels: v.panels }];
+    const found = v.panels[2].value === "yes";
+    const tree = state.c === 0
+      ? "With no exploration bonus, a move whose first play-outs went badly is not tried again while another looks better, so the choice hangs on early luck."
+      : found
+        ? "Tree search sends most new simulations to the moves that keep doing well once the opponent's best replies are explored too."
+        : "The move with the most simulations is still one that exact search rejects: the opponent's best reply has not been tried often enough yet. Run more.";
+    return [{ scene: v.scene, caption: `${big(n)} more simulations. ${state.flat ? "Flat sampling gives every move the same share, however bad it looks, and judges each move as if the opponent replied at random." : tree}`, line: 4, panels: v.panels }];
   },
 };

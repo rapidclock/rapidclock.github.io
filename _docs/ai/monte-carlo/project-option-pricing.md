@@ -50,7 +50,7 @@ Over a time T the model gives
 $$S_T = S_0 \,\exp\!\Big(\big(\mu - \tfrac{1}{2}\sigma^2\big)\,T + \sigma\sqrt{T}\;Z\Big), \qquad Z \sim \text{Normal}(0, 1)$$
 
 - μ is the **expected growth rate** of the share, say 8% a year.
-- σ is the **volatility**: the standard deviation of a year's log return, say 20%.
+- σ is the **volatility**: the standard deviation of a year's **log return**, which is the change in the logarithm of the price over that year. Say 20%.
 - Z is a standard normal draw. One draw gives one possible future.
 
 This model is called **geometric Brownian motion**. The term −½σ² is there so that the *average* price grows at exactly μ. The exponential of a symmetric quantity is not symmetric: gains compound more than losses, which pulls the average above the middle value. In numbers: for a standard normal Z, the average of e^(σZ) is e^(σ²/2), not 1. With σ = 0.2 that is 1.0202. Subtracting ½σ² in the exponent cancels exactly that factor, so the average price is S₀e^(μT).
@@ -111,7 +111,7 @@ For this one contract the average can be worked out with calculus. The result is
 
 $$C = S_0\,N(d_1) - K e^{-rT} N(d_2), \qquad d_1 = \frac{\ln(S_0/K) + (r + \tfrac12\sigma^2)T}{\sigma\sqrt{T}}, \qquad d_2 = d_1 - \sigma\sqrt{T}$$
 
-N is the cumulative distribution of the standard normal: N(x) is the probability that a standard normal draw is below x. The two pieces can be read. N(d₂) is the probability, in the risk-neutral world, that the option ends above the strike, 0.560 here, so the second term is the discounted strike you pay times the chance of paying it. N(d₁) is the delta of Step 6, 0.637 here. You do not need to derive the formula. You need it as a number to test against.
+N is the cumulative distribution of the standard normal: N(x) is the probability that a standard normal draw is below x. The two pieces can be read. N(d₂) is the probability, in the risk-neutral world, that the share ends above the strike, 0.560 here, so the second term is the discounted strike you pay times the chance of paying it. N(d₁) is the delta of Step 6, 0.637 here. You do not need to derive the formula. You need it as a number to test against.
 
 With S₀ = 100, K = 100, r = 5%, σ = 20% and T = 1 it gives 10.4506.
 
@@ -206,7 +206,7 @@ Production systems compute hundreds of Greeks at once by backpropagating through
 
 Everything so far is exact *given the model*. The model says log returns are normal and volatility is constant. Real markets have crashes, which the normal curve treats as nearly impossible.
 
-Keep the overall volatility at 20% and move some of it into occasional sudden jumps: on average one a year, each on average a 10% fall, give or take 15%.
+Keep the overall volatility at 20% and move some of it into occasional sudden jumps: on average one a year, each typically a fall of about 10%, give or take 15%.
 
 ```text
 same overall volatility, with and without sudden jumps; 2,000,000 simulations each
@@ -222,7 +222,7 @@ The two models have identical overall volatility. An ordinary at-the-money call,
 
 One honest footnote to Step 4. A jump cannot be hedged by trading the share, because it happens between trades however often you trade. So with jumps the price is no longer forced by a hedge. The figures here rest on a convention, that jump risk earns no extra reward, and a real market may charge more for crash insurance than this.
 
-The Monte Carlo error bar says nothing about this. It measures the sampling error of the average under the model you simulated, and is silent about whether the model is right. Each of these prices has a standard error of about a cent. The difference between the models is the larger risk by far, and no amount of paths reduces it. In practice, models are calibrated so that they reproduce the market prices of simple options, and are then used to price the complicated ones consistently with those.
+The Monte Carlo error bar says nothing about this. It measures the sampling error of the average under the model you simulated, and is silent about whether the model is right. Each of these prices has a standard error of a cent or less. The difference between the models is the larger risk by far, and no amount of paths reduces it. In practice, models are calibrated so that they reproduce the market prices of simple options, and are then used to price the complicated ones consistently with those.
 
 ### Step 11: Where simulation fits in pricing
 
@@ -256,20 +256,20 @@ The Monte Carlo error bar says nothing about this. It measures the sampling erro
 - **"A share with better prospects has more valuable call options."** Higher expected growth does not change the price, because it is hedged away. Higher *volatility* does.
 - **"Risk-neutral means investors do not care about risk."** It is a calculating device that follows from hedging. Real investors' attitude to risk is already contained in today's share price.
 - **"A tiny standard error means the price is accurate."** It means the average under your model is accurate. Model error is separate and usually larger.
-- **"More paths is the way to more accuracy."** A good control variate is worth a thousand times the paths, and costs a few lines.
+- **"More paths is the way to more accuracy."** A control variate that follows the payoff closely can be worth a thousand times the paths, as in Step 8, and costs a few lines.
 - **"Simulation is the general method, so use it for everything."** For a plain European call the formula is exact and instant. Simulate what has no formula, and keep the formula as your test.
 
 ## Try it yourself
 
 {% include viz.html type="option-paths" %}
 
-Each line is one simulated year of month-end prices. Green paths end above the strike and pay. The right-hand scale shows the running estimate of the price with a bar of two standard errors each way, and the exact price as a green line.
+Each line is one simulated year of month-end prices. Green paths pay: the European call pays if the path ends above the strike, the Asian call if its average is above it. The right-hand scale shows the running estimate of the price with a bar of two standard errors each way, and for the European call the exact price as a green line.
 
-1. Press **One path** several times. For each, say before reading the caption whether the contract pays.
-2. Press **100 paths**, then **10,000 paths**. How does the error bar change? Does it cover the exact price?
-3. Raise the **Volatility** to 40% and run 10,000 paths. What happens to the price, and why does a contract that cannot lose gain from more uncertainty?
-4. Set the **Strike** to 130. What share of paths pay anything? What happens to the size of the error bar relative to the price?
-5. Switch the **Contract** to the Asian call with the same settings. Is it cheaper or dearer than the European call? Why?
+1. Press **One path** ten times. For each, say before reading the caption whether the contract pays. (With seed 1 nine of the ten do. That is luck: in the long run it is 56%. So the estimate stands at 18.80, far above the exact 10.45, and its error bar is long.)
+2. Press **Start over**, **100 paths**, then **10,000 paths**. How does the error bar change? Does it cover the exact price? (From ±3.01 to ±0.30, a tenth for a hundred times the paths. The bar is now shorter than the dot on it, so read the number. Both bars cover 10.45.)
+3. Raise the **Volatility** to 40% and run 10,000 paths. What happens to the price, and why does a contract that cannot lose gain from more uncertainty? (It rises from 10.45 to 18.02. Larger rises pay more, and larger falls still cost nothing. Fewer paths pay, 47% in place of 56%, but those pay far more.)
+4. Put the **Volatility** back to 20%, set the **Strike** to 130 and run 10,000 paths. What share of paths pay anything? What happens to the size of the error bar relative to the price? (About 12% pay. The bar is ±0.13 on a price of 1.64, which is 8%. At strike 100 it was 3%. The fewer paths carry the answer, the noisier it is.)
+5. Switch the **Contract** to the Asian call with the same settings. Is it cheaper or dearer than the European call? Why? (Much cheaper: 0.17 in place of 1.64, and at strike 100 6.14 in place of 10.45. An average of twelve prices moves less than the last of them, so it seldom gets far above the strike.)
 
 ## Build it by hand
 
@@ -292,7 +292,7 @@ normal_cdf = np.vectorize(N)                               # the same function, 
 S0, STRIKE, RATE, VOL, YEARS = 100.0, 100.0, 0.05, 0.20, 1.0
 ```
 
-Inside `main`, `rng = np.random.default_rng(0)` is the generator and `discount = math.exp(-RATE * YEARS)` the discount factor.
+The functions below are handed a random generator, `rng`. Build 7 makes it, together with the discount factor.
 
 ```python
 def price_paths(n: int, steps: int, rng, drift: float = RATE, vol: float = VOL, years: float = YEARS,
@@ -423,6 +423,10 @@ The number of jumps in a year is a Poisson draw. Each jump multiplies the price 
 ### Build 7: Run it
 
 ```python
+rng = np.random.default_rng(0)
+discount = math.exp(-RATE * YEARS)
+
+
 final = price_paths(1_000_000, 1, rng, drift=0.08)[:, 0]
 print("share at 100, expected growth 8% a year, volatility 20%: price after one year, 1,000,000 simulations")
 print(f"  average {final.mean():.2f} (theory {S0 * math.exp(0.08):.2f}); middle value {np.median(final):.2f};"
@@ -541,16 +545,16 @@ same overall volatility, with and without sudden jumps; 2,000,000 simulations ea
 - The control variate's standard error is more than thirty times smaller than the plain estimate's.
 - Three of the four delta estimates agree with 0.6368 to two decimal places.
 
-**Break it on purpose.** Price the European call with the share's real growth: in `main`, in the loop that prints the European table, change `price_paths(n, 1, rng)` to `price_paths(n, 1, rng, drift=0.08)`. A million paths give 12.47 with a standard error of 0.016. The simulation is working perfectly and the error bar is tiny. The answer is wrong by 2.02, more than a hundred standard errors, and the hedging table says what that mistake costs: anyone can manufacture this contract for 10.45, so a buyer at 12.47 hands the seller 2.02 for nothing. No statistical check inside the simulation can catch an error in which average you chose to compute.
+**Break it on purpose.** Price the European call with the share's real growth: in `main`, in the loop that prints the European table, change `price_paths(n, 1, rng)` to `price_paths(n, 1, rng, drift=0.08)`. A million paths give 12.47 with a standard error of 0.016. The simulation is working perfectly and the error bar is tiny. The answer is wrong by 2.02, more than a hundred standard errors, and the hedging table says what that mistake costs: anyone can manufacture this contract for 10.45, so a buyer at 12.47 hands the seller 2.02 for nothing. The error bar cannot see this mistake, because it measures noise and not which average you chose. One extra line can. Price the share itself on the same paths: `discount * final.mean()` must come out at today's 100, and here it is 103.05 with a standard error of 0.02. This is called a **martingale test**. Run it on every pricing simulation.
 
 ### Take it further
 
 1. **Your turn.** A company will buy 1,000 barrels of oil at the end of each of the next six months and wants to cap its average cost at 80 a barrel. Oil is at 78 with volatility 35%, and the risk-free rate is 4%. Describe the contract that does this, how you would price it, what you would use as a control variate, and one way the model could mislead you. *Answer: an Asian call on the average of six month-end prices, strike 80, maturity half a year, bought on 6,000 barrels. Simulate six monthly steps with growth 4% and volatility 35%, average the six prices, take max(average − 80, 0), discount at 4% for half a year. Use the geometric-average call with the same strike as the control, with m = 6 and T = 0.5 in its formula. Oil prices jump on supply shocks and their volatility changes over time, so a constant-volatility model will underprice protection against a spike. (Commodity desks also use a growth rate derived from futures prices in place of r, a refinement of the same risk-neutral idea.)*
-2. Verify **put-call parity** by simulation: the price of a call minus the price of a put with the same strike equals S₀ − K e^(−rT). Why does this hold whatever the model?
-3. Price a **barrier option**: a call that becomes worthless if the share ever closes below 85 on any of 252 trading days. Then price it with only 12 monthly checks. Why do the answers differ?
-4. Add the delta of the Asian option by the pathwise method.
-5. In the hedging test, use a volatility of 20% to compute delta while the simulated share really has 30%. What happens to the seller's average result? This is what "selling volatility too cheaply" means.
-6. Use [importance sampling](/ai/monte-carlo/importance-sampling/) to price the strike-70 put in the smooth model with 10,000 paths, by shifting the mean of Z downwards.
+2. Verify **put-call parity** by simulation: the price of a call minus the price of a put with the same strike equals S₀ − K e^(−rT). Why does this hold whatever the model? (The difference is 4.88. On every path the call pays S − K more than the put, because one of the two pays nothing. So it is the price of the share less the discounted strike, in any model that gets the price of the share right. The table with jumps agrees: 10.119 − 5.237 = 4.882.)
+3. Price a **barrier option**: a call that becomes worthless if the share ever closes below 85 on any of 252 trading days. Then price it with only 12 monthly checks, every 21st day of the same paths. Why do the answers differ? (About 10.03 with 252 checks and 10.24 with 12. Watched at every moment it would be 9.95. Between two checks a path can fall below 85 and come back unseen, so 12 checks knock out 28% of the paths and 252 checks 35%. With separate paths for the two prices, the noise of ±0.05 in each can hide the difference.)
+4. Add the delta of the Asian option by the pathwise method. (0.595, ± 0.002 with 100,000 paths. On a path that pays it is the discount factor times average / S₀, on the others zero.)
+5. In the hedging test, use a volatility of 20% to compute delta while the simulated share really has 30%. What happens to the seller's average result? This is what "selling volatility too cheaply" means. (A loss of about 3.9 per contract, in the rising world and in the falling one. At 30% the contract costs 14.23 to make, and it was sold for 10.45. With daily trades the seller loses in practically every year.)
+6. Use [importance sampling](/ai/monte-carlo/importance-sampling/) to price the strike-70 put in the smooth model with 10,000 paths, by shifting the mean of Z downwards. (A shift of −2 puts the average draw at the strike. Each payoff is then multiplied by the weight e^(2Z + 2). The standard error falls from 0.010 to 0.0014, which would take fifty times the paths. The exact price is 0.1262.)
 
 ## In code
 
@@ -755,7 +759,7 @@ if __name__ == "__main__":
 - **Counterparty risk.** Banks simulate every contract they hold with a counterparty over its remaining life, thousands of scenarios across hundreds of dates, to price the chance that the counterparty defaults while owing them money. These valuation adjustments are among the largest Monte Carlo computations run anywhere.
 - **Insurance.** Variable annuities carry guarantees that are long-dated options on investment funds, and are valued and hedged by the same methods.
 - **Corporate finance.** "Real options", such as the right to expand a mine or abandon a project, are valued as options on an uncertain cash flow.
-- **Employee stock options.** Accounting standards require companies to report their cost, and awards with performance conditions are valued by simulation.
+- **Employee stock options.** Accounting standards require companies to report their cost, and awards that depend on a target for the share price, or on beating the shares of rivals, are valued by simulation.
 
 ### The papers
 

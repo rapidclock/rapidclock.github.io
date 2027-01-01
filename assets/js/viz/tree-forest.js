@@ -131,7 +131,7 @@ function diagram(order, root, k, out) {
     out.push({ k: "dot", id: `dn${node.id}`, x, y, r: split ? 6 : 5, shape: split ? "circle" : "square", state: split ? (fresh ? "active" : "path") : node.pred ? "done" : "compare" });
     if (split && node.depth < 2) out.push({ k: "text", id: `dl${node.id}`, x: x + (node.depth === 0 ? 0 : 0), y: y - 11, text: label, size: 12, variant: "mono", state: fresh ? "active" : undefined });
   }
-  if (hidden) out.push({ k: "text", id: "dg-more", x: X0, y: top + 5 * gap + 6, text: `+ ${hidden} deeper splits not drawn`, anchor: "start", size: 12, state: "muted" });
+  if (hidden) out.push({ k: "text", id: "dg-more", x: X0, y: top + 5 * gap + 26, text: `+ ${hidden} deeper splits not drawn`, anchor: "start", size: 12, state: "muted" });
 }
 
 function splitLines(order, k, out) {
@@ -168,7 +168,7 @@ function treeFrames(params, train, test) {
       const cs = all.filter((c) => c.f === f);
       const every = Math.max(1, Math.floor(cs.length / 6));
       cs.filter((_, i) => i % every === 0).forEach((c) => {
-        rec.snap(`Try ${f === 0 ? "x" : "y"} < ${fmt(c.thr, 2)}: impurity ${fmt(c.gl, 2)} on one side, ${fmt(c.gr, 2)} on the other, weighted average ${fmt(c.score, 3)}. Lower is purer.`, { k: 0, sweep: c, line: 2, panels: panels(0, [{ label: "weighted impurity", value: fmt(c.score, 3) }, { label: "best so far", value: fmt(Math.min(...cs.filter((d) => d.thr <= c.thr || f === 1).map((d) => d.score)), 3) }]) });
+        rec.snap(`Try ${f === 0 ? "x" : "y"} < ${fmt(c.thr, 2)}: impurity ${fmt(c.gl, 2)} on one side, ${fmt(c.gr, 2)} on the other, weighted average ${fmt(c.score, 3)}. Lower is purer.`, { k: 0, sweep: c, line: 2, panels: panels(0, [{ label: "weighted impurity", value: fmt(c.score, 3) }, { label: "best so far", value: fmt(Math.min(...all.filter((d) => d.f < f || (d.f === f && d.thr <= c.thr)).map((d) => d.score)), 3) }]) });
       });
     }
     rec.snap(`The purest cut is ${best.f === 0 ? "x" : "y"} < ${fmt(best.thr, 2)} (weighted impurity ${fmt(best.score, 3)}). Keep it, then repeat inside each half.`, { k: 1, line: 3, panels: panels(1) });
@@ -248,7 +248,7 @@ export default {
   actions: [{ id: "sample", label: "New sample" }],
   setup(params) {
     const noise = num(params.noise, 0.1, 0, 0.3);
-    const train = makeData(90, noise, 21 + sampleNo * 131);
+    const train = makeData(90, noise, 525 + sampleNo * 131);
     const test = makeData(400, noise, 9);
     const frames = params.mode === "forest" ? forestFrames(params, train, test) : treeFrames(params, train, test);
     frames.forEach((f) => (f.code = params.mode === "forest" ? "forest" : "tree"));

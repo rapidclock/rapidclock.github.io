@@ -43,7 +43,7 @@ When you write `y = x @ w` with tensors on the GPU, the CPU puts a note on a pil
 
 ## One script for every machine
 
-The two lines in `pick_device` and the three `.to(device)` are all you need:
+The short function `pick_device` is all you need, and a `.to(device)` for the model and for everything that goes into it:
 
 ```python
 """One training script for a plain CPU, an NVIDIA card and an Apple chip."""
@@ -96,7 +96,7 @@ These are real timings from a MacBook Pro with an M1 Max (8 fast cores, 32 GB, P
 
 | The work | CPU | GPU | |
 | --- | --- | --- | --- |
-| add 1 to one number | 0.001 | 0.19 | CPU, 130 times |
+| add 1 to one number | 0.0015 | 0.19 | CPU, 130 times |
 | multiply two 256 x 256 matrices | 0.03 | 0.30 | CPU, 10 times |
 | multiply two 1024 x 1024 matrices | 1.2 | 1.2 | a draw |
 | multiply two 4096 x 4096 matrices | 78 | 16 | GPU, 5 times |
@@ -106,7 +106,7 @@ These are real timings from a MacBook Pro with an M1 Max (8 fast cores, 32 GB, P
 | one training step, ResNet-18, 32 photos | 621 | 90 | GPU, 7 times |
 | one training step, language model, 10 million weights | 381 | 67 | GPU, 6 times |
 
-Each trip costs about a quarter of a millisecond, whatever is in it. If the work itself takes less, stay on the CPU. That gives a simple rule. Networks for tables and other small jobs: use the CPU. Photos, sound, text: use the GPU. And if you do use it, give it large batches.
+Each trip there and back costs about a quarter of a millisecond, whatever is in it. (Back means that you wait for the result, as we did after each line of the table.) If the work itself takes less, stay on the CPU. That gives a simple rule. Networks for tables and other small jobs: use the CPU. Photos, sound, text: use the GPU. And if you do use it, give it large batches.
 
 {% include drill.html id="pytorch-where" %}
 
@@ -177,7 +177,7 @@ all threads             18.5 ms
 + bfloat16               3.5 ms
 ```
 
-- **Threads.** PyTorch uses all the fast cores without being asked. Going from one to four made this about 2.4 times faster, not 4. It depends on the work, too. On the M1 Max, this program took 4.6 ms with one thread and 4.7 with eight, but a training step of ResNet-18 went from 384 ms to 183. If you start several programs next to each other, give each of them fewer threads with `torch.set_num_threads`, or they fight over the cores. Eight data loader workers and eight threads on eight cores are too many.
+- **Threads.** PyTorch uses all the fast cores without being asked. Going from one to four made this about 2.4 times faster, not 4. It depends on the work, too. On the M1 Max, this program took 4.6 ms with one thread and 4.7 with eight, but a training step of ResNet-18 with 8 photos went from 384 ms to 183. If you start several programs next to each other, give each of them fewer threads with `torch.set_num_threads`, or they fight over the cores. Eight data loader workers and eight threads on eight cores are too many.
 - **`inference_mode`.** Not much faster here, but it stops keeping what only training needs, so it uses less memory.
 - **bfloat16.** Here it was five times faster, because this chip has instructions for it. **On a chip that doesn't, it is a disaster.** On the CPU of the M1 Max, the same switch made this program six times slower, and the language model from the table 100 times: 39 seconds instead of 0.4 for one step. Never switch it on without a stopwatch.
 
@@ -243,7 +243,7 @@ You have a network for a table with 40 columns, batches of 32 rows, and a hidden
 
 <details class="check">
 <summary>An answer</summary>
-<p>Expect the GPU to lose. The matrices are tiny, and each step pays for several trips. To find out, take the time for 200 steps on both, skip the first few, and call <code>synchronize()</code> before you read the clock. With batches of 8,192 the GPU would win per row. But then there are far fewer steps per epoch, so the learning rate and the number of epochs need another look. For a table that trains in a minute, the honest answer is to leave it on the CPU.</p>
+<p>Expect the GPU to lose. The matrices are tiny, and each step pays for several trips. To find out, take the time for 200 steps on both, skip the first few, and call <code>synchronize()</code> before you read the clock. With far larger batches, 50,000 rows for example, the GPU would win per row. But then there are far fewer steps per epoch, so the learning rate and the number of epochs need another look. For a table that trains in a minute, the honest answer is to leave it on the CPU.</p>
 </details>
 
 ## Check yourself

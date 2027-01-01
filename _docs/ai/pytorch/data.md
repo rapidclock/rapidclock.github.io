@@ -167,7 +167,7 @@ The last two lines are the reason for the mask. (The averages of word numbers me
 
 ## When the interesting cases are rare
 
-One payment in fifty is fraud. In a batch of 100 there are two, and sometimes none. A network that always says "fine" is right 98% of the time, and training gets stuck there. A sampler with weights draws the rare class more often:
+One payment in fifty is fraud. In a batch of 100 there are two, and sometimes none. A network that always says "fine" is right 98% of the time. So at the usual limit of 50% even a good network hardly ever says "fraud". A sampler with weights draws the rare class more often:
 
 ```python
 """One in fifty payments is fraud. Show the network more of them."""
@@ -193,7 +193,7 @@ shuffled:   2% fraud on average, batches with none: 11
 weighted:  51% fraud on average, batches with none: 0
 ```
 
-There is a price. The model now believes that half of all payments are fraud, so its percentages are wrong. Its **order**, from most to least suspicious, is still good. Use it for ranking, or correct the percentages afterwards. And never weight the data you test with.
+There is a price. The model now believes that half of all payments are fraud, so its percentages are wrong. Its **order**, from most to least suspicious, is still good. Use it for ranking, or correct the percentages afterwards. Before you do any of this, try the free way: train on the data as they are, and lower the limit, from 50% to 5% for example. Often that finds the same cases, and the percentages stay right. And never weight the data you test with.
 
 ## A different picture every time
 
@@ -202,6 +202,7 @@ There is a price. The model now believes that half of all payments are fraud, so
 ```python
 """A Dataset can return a slightly different picture every time it is asked."""
 import torch
+import torch.nn.functional as F
 from sklearn.datasets import load_digits
 from torch.utils.data import Dataset
 
@@ -219,8 +220,8 @@ class ShiftedDigits(Dataset):
     def __getitem__(self, i: int) -> tuple[torch.Tensor, torch.Tensor]:
         x = self.x[i]
         if self.train:                           # never for the data you measure with
-            down, right = torch.randint(-1, 2, (2,)).tolist()
-            x = x.roll((down, right), dims=(0, 1))
+            top, left = torch.randint(3, (2,)).tolist()
+            x = F.pad(x, (1, 1, 1, 1))[top:top + 8, left:left + 8]      # an empty edge all round, then cut out 8 by 8
         return x, self.y[i]
 
 
@@ -234,16 +235,18 @@ if __name__ == "__main__":
 ```
 
 ```text
-   .O:       OOoO.
-   OOoO.     O  o:
-   O  o:    .o  ::
-  .o  ::    .:  ::
-  .:  ::    .o  o:
-  .o  o:     O.oo
-   O.oo      .Oo
-   .Oo       .O:
+ .O:
+ OOoO.     .O:
+ O  o:     OOoO.
+.o  ::     O  o:
+.:  ::    .o  ::
+.o  o:    .:  ::
+ O.oo     .o  o:
+ .Oo       O.oo
 the same digit, asked for twice. Label: 0
 ```
+
+What leaves the picture on one side is gone. `x.roll(...)` would be shorter, but it brings those points back on the other side, and a 7 would carry a piece of its bar under its foot.
 
 This is **augmentation**. Two rules: change only what doesn't change the answer (a 6 turned upside down is a 9), and switch it off for the data you measure with. For photos, `torchvision.transforms.v2` has the usual changes ready: `v2.RandomResizedCrop`, `v2.RandomHorizontalFlip`, `v2.ColorJitter`.
 
@@ -298,7 +301,7 @@ If the whole dataset fits into memory as tensors, you may not need a loader at a
 
 ## Mistakes that bite
 
-- **No main guard.** On a Mac and on Windows, each worker starts by importing your script again. Without `if __name__ == "__main__":` around the training code, the script starts itself over and over, and stops with "An attempt has been made to start a new process before ...". On Linux the same script may work, which is why it tends to break on somebody else's computer.
+- **No main guard.** On a Mac and on Windows, and on Linux from Python 3.14 on, each worker starts by importing your script again. Without `if __name__ == "__main__":` around the training code, every worker would begin the whole training once more. Python stops it with "An attempt has been made to start a new process before ...". With an older Python on Linux the same script works, which is why it tends to break on somebody else's computer.
 - **Preparing with the test rows.** See Step 3. The usual form is `x = (x - x.mean()) / x.std()` in the line **before** the split.
 - **The same thing on both sides of the split.** Ten photos of one patient, eight in training and two in the test: the network recognises the patient. Split by patient, by customer or by day, not by row.
 - **A forgotten `shuffle=True`.** If the file is sorted by class, each batch holds a single class, and the network forgets the others in turn.

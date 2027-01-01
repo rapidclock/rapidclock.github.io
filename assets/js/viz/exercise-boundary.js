@@ -100,8 +100,8 @@ function draw(state, step, stage) {
       scene.push({ k: "text", id: "fitT", x: P.sx(39.8), y: P.sy(13.9), text: "green curve: fitted value of waiting", size: 10.5, anchor: "end", state: "done" });
     }
     if (stage >= 3 && step.boundary) {
-      scene.push({ k: "edge", id: "bd", x1: P.sx(step.boundary), y1: P.sy(0), x2: P.sx(step.boundary), y2: P.sy(16), dashed: true, state: "active" });
-      scene.push({ k: "text", id: "bdT", x: P.sx(step.boundary), y: P.sy(16) - 4, text: `exercise below ${fmt(step.boundary, 1)}`, size: 10.5, anchor: "end", state: "active" });
+      scene.push({ k: "edge", id: "bd", x1: P.sx(step.boundary), y1: P.sy(0), x2: P.sx(step.boundary), y2: P.sy(K - step.boundary), dashed: true, state: "active" });
+      scene.push({ k: "text", id: "bdT", x: P.sx(39.8), y: P.sy(12.6), text: `dashed line: exercise below ${fmt(step.boundary, 1)}`, size: 10.5, anchor: "end", state: "active" });
     }
   }
   // Boundary so far.
@@ -155,7 +155,8 @@ export default {
       const b = draw(state, step, 2);
       frames.push({ scene: b.scene, caption: step.curve ? "Fit a curve through the cloud by least squares. It estimates the average future cash at each price: the value of waiting, learned from all the paths together and never from one path's own future." : "Too few paths are in the money here to fit a curve.", line: 2, panels: b.panels });
       const c = draw(state, step, 3);
-      frames.push({ scene: c.scene, caption: step.boundary ? `Exercise wherever the red line is above the green curve: below a share price of ${fmt(step.boundary, 1)}. ${step.exercised.size} paths exercise here (red dots) and their cash becomes 40 − price, received now. The others keep their future cash. Then the same is done one date earlier.` : "The curve is above the exercise line everywhere, so no path exercises at this date.", line: 4, panels: c.panels });
+      const waits = step.boundary ? step.idx.filter((i, j) => step.xs[j] < step.boundary && !step.exercised.has(i)).length : 0;
+      frames.push({ scene: c.scene, caption: step.boundary ? `Exercise wherever the red line is above the green curve: below a share price of ${fmt(step.boundary, 1)}. ${step.exercised.size} paths exercise here (red dots) and their cash becomes 40 − price, received now. The others keep their future cash. ${waits ? `(Far to the left the curve bends back above the red line, so ${waits} path${waits === 1 ? "" : "s"} there wait${waits === 1 ? "s" : ""} too. The true rule has no such gap.) ` : ""}Then the same is done one date earlier.` : "The curve is above the exercise line everywhere, so no path exercises at this date.", line: 4, panels: c.panels });
       if (state.date === 1) { const e = draw(state, step, 3); frames.push({ scene: e.scene, caption: `Date 1 is done. The price estimate is the average cash over all paths, discounted to today. Compare it with the tree's value, and with 3.844, the price if early exercise were not allowed. For an honest estimate, the rule found here should now be applied to fresh paths.`, line: 4, panels: e.panels }); }
       return frames;
     }
@@ -163,6 +164,6 @@ export default {
     let step = null;
     while (state.date > 1) step = stepBack(state);
     const d = draw(state, step, 3);
-    return [{ scene: d.scene, caption: `All dates decided. The boundary on the right is the rule: on each date, exercise if the share is below the line. It rises towards the strike as the last date approaches, because less and less is gained by waiting. The price estimate is the average discounted cash over all paths.`, line: 4, panels: d.panels }];
+    return [{ scene: d.scene, caption: `All dates decided. The boundary on the right is the rule: on each date, exercise if the share is below the line. The true line rises steadily towards the strike as the last date approaches, because less and less is gained by waiting. This one is fitted to ${big(state.n)} random paths, so it wavers around the true one. The price estimate is the average discounted cash over all paths.`, line: 4, panels: d.panels }];
   },
 };

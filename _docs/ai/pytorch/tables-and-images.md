@@ -46,7 +46,7 @@ You decide the width in the middle of a network. At the seam between two layers 
 
 ## A table with categories
 
-Bike hires again. Weekday hires are people on their way to work. At the weekend it depends on the weather. The weekday is a category, so it can't go in as 0 to 6: Sunday isn't six times Monday.
+Bike hires again. Weekday hires are people on their way to work. At the weekend it depends on the weather. The weekday is a category, so it can't go in as 0 to 6: Sunday isn't six times Tuesday.
 
 `nn.Embedding(7, 2)` is a table with 7 rows and 2 columns. Row 5 stands for Saturday. The numbers in it are **weights**, so training moves them.
 
@@ -291,12 +291,12 @@ digit right: 92%
 ink off by:  0.006 (typical amount 0.31)
 ```
 
-The two losses are **added**, and one `backward()` does the rest. The 10 in front of the second one is needed because its numbers are so small. Without it, the body would work almost only for the first question. Print both losses separately while you train, or you won't notice when one of them stands still.
+The two losses are **added**, and one `backward()` does the rest. The 10 in front of the second one makes up for its small numbers. Without it, the body works almost only for the first question, and the ink is off by 0.011 instead of 0.006. Print both losses separately while you train, or you won't notice when one of them stands still.
 
 ## Mistakes that bite
 
 - **Height, width, colour in the wrong order.** Photos from most libraries come as `(height, width, 3)`, and PyTorch wants `(3, height, width)`. `permute` moves the axes. `reshape` gives you coloured noise, and no error.
-- **A single picture without a batch.** `Conv2d` accepts it, but `flatten(1)` and batch normalisation do not do what you want. Add the batch with `unsqueeze(0)`.
+- **A single picture without a batch.** `Conv2d` accepts it. But `BatchNorm2d` stops with an error, and `flatten(1)` takes the 16 channels for 16 pictures. Add the batch with `unsqueeze(0)`.
 - **A category that wasn't there in training.** `Embedding(7, 2)` with an 8th value stops with `index out of range in self`. Keep one row for "unknown", and hide a few known values during training so that this row learns something.
 - **Large numbers as the target.** The hires are in the hundreds. The network above multiplies its output by 100, so that the layers can stay near 1. Without this it takes many more steps.
 - **A softmax or a sigmoid out of habit.** Class scores stay raw. The sigmoid at the end of the decoder is right, because pixels lie between 0 and 1 and the loss there is `mse_loss`.
@@ -325,7 +325,7 @@ print(net(torch.zeros(1, 3, 64, 64)).shape, net[-1])
 torch.Size([1, 10]) Linear(in_features=5408, out_features=10, bias=True)
 ```
 
-Run one batch through it **before** you make the optimiser. Until then, the layer has no weights that it could hold.
+Run one batch through it as soon as you have built it. Until then, the layer has no weights, and if you count them or want to set them yourself, the program stops with an error.
 
 </details>
 
@@ -333,7 +333,7 @@ Run one batch through it **before** you make the optimiser. Until then, the laye
 
 <details class="check">
 <summary>Why not feed the weekday as a number from 0 to 6?</summary>
-<p>A linear layer would then have to treat Sunday as six times Monday, and put Wednesday halfway between Monday and Friday. The numbers are only names. An embedding gives each day its own place, and training decides which days are close.</p>
+<p>A linear layer would then have to treat Sunday as six times Tuesday, and put Wednesday halfway between Monday and Friday. The numbers are only names. An embedding gives each day its own place, and training decides which days are close.</p>
 </details>
 
 <details class="check">

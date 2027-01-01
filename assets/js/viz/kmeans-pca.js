@@ -35,7 +35,7 @@ const sy = (v) => AREA.y + AREA.size - ((v + 4) / 8) * AREA.size;
 function kmeansFrames(params) {
   const pts = dataset(params.data);
   const k = num(params.k, 3, 2, 6);
-  const r = rng(100 + seedNo * 7);
+  const r = rng(79 + seedNo); // the first poor answer on Three blobs comes at the third press
   let centres = r.shuffle(pts).slice(0, k).map((p) => p.slice());
   let assign = pts.map(() => -1);
   const inertia = () => pts.reduce((s, p, i) => s + (assign[i] >= 0 ? d2(p, centres[assign[i]]) : 0), 0);
@@ -70,9 +70,10 @@ function kmeansFrames(params) {
     snap(`Iteration ${it}, move: every centre moves to the average of its points. Total squared distance ${fmt(inertia(), 1)}.`, 4, false, it);
   }
   const last = rec.frames[rec.frames.length - 1];
-  if (params.data === "moons") last.caption += " But look at the result: k-means cuts each moon in half, because it can only draw straight borders halfway between centres. It assumes round, similar-sized blobs.";
-  else if (params.data === "unequal") last.caption += " The big spread-out cluster has pulled a border into the small ones' territory: k-means prefers clusters of similar size and spread.";
-  else if (k === 3) last.caption += " Press Re-seed centres a few times: some starts end in a worse answer, which is why libraries run k-means several times and keep the best.";
+  if (params.data === "moons") last.caption += " But look at the result: k-means cuts across both moons, because it can only draw straight borders halfway between centres. It assumes round, similar-sized blobs.";
+  else if (params.data === "unequal") last.caption += " The big spread-out cluster has been cut: a border lies halfway between two centres, however far each cluster spreads. k-means prefers clusters of similar size and spread.";
+  else if (k === 3 && inertia() > 100) last.caption += " A poor answer: one centre covers two blobs and the other two share one. From here the loop cannot get out, but another start ends at 61.3.";
+  else if (k === 3) last.caption += " Press Re-seed centres a few times: some starts end in a worse answer, which is why you run k-means several times and keep the best.";
   return rec.frames;
 }
 
@@ -137,7 +138,7 @@ function pcaFrames(params) {
   rec.snap(`The widest spread is at ${Math.round((best * 180) / Math.PI)}°: this is the first principal component. It keeps ${Math.round((100 * varAt(best)) / total)}% of the total variance.`, { th: best, mean: true, feet: true, code: "pca", line: 3, panels: panels(best) });
   rec.snap("Drop each point straight onto the line. The distance it moves is what gets thrown away.", { th: best, mean: true, feet: true, drops: true, code: "pca", line: 4, panels: panels(best) });
   const share = varAt(best) / total;
-  rec.snap(share > 0.8
+  rec.snap(share > 0.6
     ? `Each point is now one number, its position along the line (right). Two numbers became one and ${Math.round(share * 100)}% of the spread survived.`
     : `Each point is now one number, but only ${Math.round(share * 100)}% of the spread survived. The cloud is nearly round, so no direction is special and PCA has little to find.`, { th: best, mean: true, feet: true, drops: true, strip: true, code: "pca", line: 4, panels: panels(best) });
   return rec.frames;

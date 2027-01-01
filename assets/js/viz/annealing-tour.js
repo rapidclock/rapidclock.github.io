@@ -113,8 +113,9 @@ export default {
       const v = draw(state);
       const hot = state.uphill > 0.5;
       const cold = state.uphill < 0.02;
-      const note = state.mode.t0 < 1e-6 ? "No uphill move is ever accepted, so the tour can only untangle until no single reversal helps, and then it is stuck." : hot ? "Hot: most uphill moves are accepted. The tour is being shuffled, and long crossings come and go." : cold ? "Cold: almost no uphill moves are accepted. The tour is now only being polished." : "Cooling: big mistakes are being refused, and small ones are still allowed, which lets the tour work its way out of poor arrangements.";
-      frames.push({ scene: v.scene, caption: `${big(state.done)} moves tried. ${note}`, line: hot ? 3 : cold ? 2 : 4, panels: v.panels });
+      const steady = state.mode.t0 > 1e-6 && state.mode.t0 === state.mode.t1; // "Stay hot": the temperature never falls
+      const note = state.mode.t0 < 1e-6 ? "No uphill move is ever accepted, so the tour can only untangle until no single reversal helps, and then it is stuck." : steady ? "The temperature stays where it is. Enough uphill moves are accepted to undo each improvement, so the tour never settles." : hot ? "Hot: most uphill moves are accepted. The tour is being shuffled, and long crossings come and go." : cold ? "Cold: almost no uphill moves are accepted. The tour is now only being polished." : "Cooling: big mistakes are being refused, and small ones are still allowed, which lets the tour work its way out of poor arrangements.";
+      frames.push({ scene: v.scene, caption: `${big(state.done)} moves tried. ${note}`, line: hot || steady ? 3 : cold ? 2 : 4, panels: v.panels });
     }
     return frames;
   },

@@ -111,7 +111,7 @@ function run(id) {
         ? `Only now somebody wants to see a number. Python waits until ${end}. The GPU was busy nearly all the time. That is what you want.`
         : id === "tiny"
           ? `Done at ${end.toFixed(1)}, and the GPU was idle for most of it. The CPU alone would have done these jobs in less time than it takes to write the orders. Make the jobs larger, or stay on the CPU.`
-          : `Done at ${end}. A faster GPU would change nothing here: it already waits most of the time. Let other processes load the next batches in the background, with num_workers.`,
+          : `Done at ${end}. A faster GPU would change almost nothing here: it already waits most of the time. Let other processes load the next batches in the background, with num_workers.`,
       { panels: panels(end) },
     );
   } else if (c.look === "each") {

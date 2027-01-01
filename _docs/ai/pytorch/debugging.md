@@ -1,6 +1,6 @@
 ---
 title: "Finding the Bug"
-description: "A broken network doesn't crash. It learns a little less. Read the error messages that do come, examine eight sick training runs, and take home a check-up that finds most faults in a second."
+description: "A broken network doesn't crash. It learns a little less. Read the error messages that do come, examine eight sick training runs, and take home a check-up that finds half of them in a second."
 level: Intermediate
 time: 30 min
 kind: guide
@@ -30,9 +30,9 @@ A loud fault stops the program: shapes that don't fit, two devices, a label that
 - A single batch can be learnt by heart, down to nearly zero.
 - The same input gives the same answer twice in `eval` mode.
 - Every weight gets a slope, and every weight moves.
-- The training loss is a little lower than the validation loss, not far away from it.
+- The training loss and the validation loss stay close to each other.
 
-Each of these takes one line to check. You will find all of them in the tool below.
+Each of these takes one line to check. The first four are in the tool below. For the last one, you need a training run.
 
 ### Step 3: Make it small, then change one thing
 
@@ -76,7 +76,8 @@ if __name__ == "__main__":
         try:
             work()
         except (RuntimeError, IndexError, ValueError) as err:
-            print(f"{name}\n    {type(err).__name__}: {str(err).splitlines()[0].split(". ")[0]}")
+            message = str(err).splitlines()[0].split(". ")[0]
+            print(f"{name}\n    {type(err).__name__}: {message}")
 ```
 
 ```text
@@ -116,18 +117,18 @@ On a GPU, a label out of range gives a message about a **device-side assert**, f
 
 ## The quiet ones
 
-Here are nine training runs on the handwritten digits. One is healthy. Each of the others has one thing wrong, and not one of them stops with an error. This is all you get to see:
+Here are nine training runs on the handwritten digits. One is healthy. Each of the others has one thing wrong, and not one of them stops with an error. This is all you get to see. The two losses are that of the very first batch and that of the last one:
 
 ```text
-healthy  loss     1.80 ->     0.11   train  99%   test  92%
-A        loss     1.69 ->     1.08   train  90%   test  85%
-B        loss     2.31 ->     2.22   train  21%   test   9%
-C        loss     2.22 ->     1.52   train  98%   test  92%
-D        loss     2.31 ->     2.26   train   9%   test   8%
-E        loss     2.38 ->     2.41   train  10%   test  10%
-F        loss     2.22 ->     1.44   train  88%   test  82%
-G        loss    27.54 ->     0.74   train  96%   test  87%
-H        loss     1.80 ->     0.11   train  96%   test  89%
+healthy  loss     2.35 ->     0.11   train  99%   test  92%
+A        loss     2.35 ->     1.08   train  90%   test  85%
+B        loss     2.30 ->     2.22   train  21%   test   9%
+C        loss     2.31 ->     1.52   train  98%   test  92%
+D        loss     2.30 ->     2.26   train   9%   test   8%
+E        loss     2.35 ->     2.41   train  10%   test  10%
+F        loss     2.31 ->     1.44   train  88%   test  82%
+G        loss   423.85 ->     0.74   train  96%   test  87%
+H        loss     2.35 ->     0.11   train  96%   test  89%
 ```
 
 Make a guess for each before you open the answers. Look at the first loss, at the last loss, and at the gap between training and test.
@@ -177,7 +178,7 @@ Two of its three layers sit in a plain Python list. `parameters()` doesn't see t
 </details>
 
 <details class="check" markdown="1">
-<summary>G: the first loss is 27</summary>
+<summary>G: the first loss is 424</summary>
 
 The inputs weren't scaled. They go up to 1600 instead of 1. The network recovers here and still ends up behind. If the first loss is far above `log(K)`, look at `x.mean()` and `x.std()` before anything else.
 
@@ -252,7 +253,7 @@ def run(patient: str) -> str:
                 optimiser.zero_grad()
             loss.backward()
             optimiser.step()
-        losses.append(loss.item())
+            losses.append(loss.item())
     if patient != "H":
         model.eval()
     with torch.inference_mode():
@@ -269,10 +270,10 @@ if __name__ == "__main__":
 
 ## A check-up to take home
 
-Most of those faults can be found without training. This function asks six questions about any classifier. Copy it into your project, and call it once before the first long run.
+Four of those eight can be found before the real training: C, D, F and G. They are in the model, in the optimiser or in the data. This function asks seven questions about any classifier. Copy it into your project, and call it once before the first long run. Faults in your own loop, such as A, E and H, it can't see.
 
 ```python
-"""Six questions to ask any classifier before you train it for real. Takes about a second."""
+"""Seven questions to ask any classifier before you train it for real. Takes about a second for a small network."""
 import copy
 import math
 
@@ -312,7 +313,7 @@ def checkup(model: nn.Module, optimiser: torch.optim.Optimizer, x: torch.Tensor,
         trial.zero_grad()
         loss.backward()
         trial.step()
-    if idle := [name for name, p in model.named_parameters() if p.grad is None or not p.grad.any()]:
+    if idle := [name for name, p in model.named_parameters() if p.requires_grad and (p.grad is None or not p.grad.any())]:
         notes.append(f"no slope arrives at: {', '.join(idle)}")
     if loss.item() > 0.1 * guess:
         notes.append(f"cannot learn {len(x)} examples by heart: the loss stays at {loss.item():.2f}")
@@ -419,7 +420,7 @@ For large steps, try a tenth of the learning rate. If the `nan` goes away, that 
 
 Python's own tools work, because a model is ordinary Python. Put `breakpoint()` in the middle of `forward`, and look at `x.shape`, `x.mean()` and `x.std()` right there. No other trick will help you as often.
 
-If the model isn't yours, a **hook** lets you look in from the outside. [Building Networks](/ai/pytorch/models/) has one that prints the shape after each layer. Print `y.std()` instead of the shape, and you'll see at which layer the numbers explode or die out.
+If the model isn't yours, a **hook** lets you look in from the outside. [Building Models](/ai/pytorch/models/) has one that prints the shape after each layer. Print `y.std()` instead of the shape, and you'll see at which layer the numbers explode or die out.
 
 ## Mistakes that bite
 

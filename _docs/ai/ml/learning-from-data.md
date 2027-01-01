@@ -20,7 +20,7 @@ You start with rules. It contains "lottery". It has five exclamation marks. The 
 
 There is another way. Collect 100,000 emails that people have already marked as spam or not, and let a program find what separates them. When spammers change tactics, you collect fresh examples and run it again. You have traded *writing rules* for *collecting examples*.
 
-That trade is machine learning. The previous section was about searching with knowledge somebody wrote down. From here on, the knowledge comes from data.
+That trade is machine learning. A [search program](/ai/search/) works with knowledge somebody wrote down. From here on, the knowledge comes from data.
 
 It comes with one trap, which this page is about. Fitting the examples you have is easy. Doing well on examples you have not seen is the whole game.
 
@@ -44,7 +44,7 @@ You already have the parts. Squared error for numbers. Cross-entropy for categor
 
 Here is a model with a loss of exactly zero: store every training email with its label, and look the answer up.
 
-It is perfect on the 100,000 emails it has seen and useless on the next one, which is never an exact copy. Nobody wants a spam filter for last year's mail. The real goal is **generalisation**: doing well on data the model has *not* seen.
+It is perfect on the 100,000 emails it has seen and useless on the next one, unless that is an exact copy. Nobody wants a spam filter for last year's mail. The real goal is **generalisation**: doing well on data the model has *not* seen.
 
 And that creates a measurement problem. The loss on the training data cannot tell a model that learned the pattern from one that memorised the examples. Both score well.
 
@@ -69,7 +69,7 @@ degree  train error  test error
 
 **Degree 3** can bend twice. It follows the wave and does well on both.
 
-**Degree 9** has enough freedom to pass almost exactly through all 15 points, so its training error is the best of the three. Between the points it swings wildly, and on new data it is sixty times worse than degree 3. This is **overfitting**. It did not learn the wave. It learned the noise in those particular fifteen points.
+**Degree 9** has enough freedom to pass close to all 15 points, so its training error is the best of the three. Between the points it wobbles, and beyond the first and the last of them it shoots away. The few test points out there bring in nearly all of its error, and on new data it is sixty times worse than degree 3. This is **overfitting**. It did not learn the wave. It learned the noise in those particular fifteen points.
 
 If you had looked only at training error, you would have picked the worst model.
 
@@ -82,6 +82,8 @@ Two numbers, read together, tell you what is wrong.
 | High | High | Underfitting | A more flexible model, or better features |
 | Low | High | Overfitting | More data, a simpler model, or a penalty on complexity |
 | Low | Low | Working | Ship it |
+
+High and low are measured against what is possible, not against 0. Here the noise alone costs 0.04 (its spread, 0.2, squared), so 0.061 is low. On new data no model gets below that floor. (On the training data it can, by learning the noise.) Real data has a floor too: some labels are wrong, and some of what decides the answer was never recorded. Nobody tells you how high it is. If a more flexible model does not help, you have probably reached it.
 
 A penalty on complexity is called **regularisation**. More data is the strongest cure of the three: with 1,000 points in place of 15, the degree-9 curve has no room to swing.
 
@@ -99,7 +101,7 @@ Everything above assumed labels. There are other arrangements, and the track wil
 
 - **Unsupervised learning**: no labels. Find structure in the data itself ([Clustering and PCA](/ai/ml/clustering-and-pca/)).
 - **Self-supervised learning**: labels made from the data, such as "predict the next word". This is how LLMs are trained ([Language Models](/ai/transformers/language-models/)).
-- **Reinforcement learning**: no labels, but a reward for good outcomes ([Game Trees: Minimax and Alpha-Beta](/ai/search/game-trees/), [From Base Model to Assistant](/ai/llms/base-model-to-assistant/), [Reasoning Models](/ai/frontier/reasoning-models/)).
+- **Reinforcement learning**: no labels, but a reward for good outcomes ([Monte Carlo Reinforcement Learning](/ai/monte-carlo/reinforcement-learning/), [From Base Model to Assistant](/ai/llms/base-model-to-assistant/), [Reasoning Models](/ai/frontier/reasoning-models/)).
 
 The trap is the same in all of them: doing well on what you trained on proves nothing.
 
@@ -116,9 +118,9 @@ The trap is the same in all of them: doing well on what you trained on proves no
 
 {% include viz.html type="fit-explorer" %}
 
-Amber dots are the training points the model sees; hollow dots are test points it never sees. The dashed curve is the hidden rule the data came from, and the bold curve is the fitted polynomial. The small plot on the right shows training and test error for every degree, with the current degree marked.
+Amber dots are the training points the model sees; small grey dots are test points it never sees. The thin grey curve is the hidden rule the data came from, and the bold blue curve is the fitted polynomial. The small plot on the right shows training and test error for every degree, with the current degree marked. Errors above 10 or below 0.001 are drawn on its edge.
 
-1. Slide the degree from 1 to 12 and find the degree with the lowest test error. Notice that training error keeps falling the whole way.
+1. Slide the degree from 1 to 12. Training error keeps falling the whole way. Test error falls, turns and rises. "best degree here" names its lowest point.
 2. At degree 9, press New sample a few times and watch the curve thrash. Then raise the number of training points to 100 and try again.
 3. Set the noise to zero. With nothing random to memorise, a high degree stops hurting.
 
@@ -186,7 +188,7 @@ degree  train error  test error
      9        0.007       4.021
 ```
 
-Read the table across. Training error falls with every increase in degree. Test error falls, then rises. The straight line is too simple to follow a wave (**underfitting**). Degree 9 has bent itself around the noise in those particular fifteen points (**overfitting**), so it does badly on new ones.
+Read the table downwards. Training error falls with every increase in degree. Test error falls, then rises. The straight line is too simple to follow a wave (**underfitting**). Degree 9 has bent itself around the noise in those particular fifteen points (**overfitting**), so it does badly on new ones.
 
 **Break it on purpose.** Change `x_test, y_test = make_data(200, rng)` to `x_test, y_test = x_train, y_train` and run it again. These lines change:
 
@@ -196,13 +198,13 @@ Read the table across. Training error falls with every increase in degree. Test 
      9        0.007       0.007
 ```
 
-Now you are testing on the training data. The second column copies the first and the most overfitted model looks like the best one. Every inflated result in machine learning is a version of this mistake.
+Now you are testing on the training data. The second column copies the first and the most overfitted model looks like the best one. Many inflated results in machine learning are a version of this mistake.
 
 ### Take it further
 
-- Raise the training set from 15 points to 200 and rerun. What happens to the degree-9 model, and why?
-- Replace `np.polyfit` with your own: build a matrix whose columns are `x**0, x**1, ..., x**degree` and solve it with `np.linalg.lstsq` ([Linear Regression](/ai/ml/linear-regression/) explains that function).
-- Split the training data again into a training part and a **validation set**, and choose the degree using validation error only. Then report test error once. That is the standard workflow ([Evaluating Models](/ai/ml/evaluating-models/)).
+- Raise the training set from 15 points to 200 and rerun. What happens to the degree-9 model, and why? (Its test error falls from 4.021 to 0.046, a little below degree 3. Hardly a gap is left in which the curve could swing.)
+- Replace `np.polyfit` with your own: build a matrix whose columns are `x**0, x**1, ..., x**degree` and solve it with `np.linalg.lstsq` ([Linear Regression](/ai/ml/linear-regression/) explains that function). Your coefficients come out with the lowest power first. `np.polyval` wants the highest first, so give `mse` the reversed list, `coeffs[::-1]`. (The table is then the same as before. Without the reversal you get no error, and 3.310 for degree 3.)
+- Split the training data again into a training part and a **validation set**, and choose the degree using validation error only. Then report test error once. That is the standard workflow ([Evaluating Models](/ai/ml/evaluating-models/)). (Fit on the first 10 points and choose with the last 5: the validation errors are 0.202, 0.039 and 22.269, so degree 3 wins. Fitted again on all 15 points it has the test error 0.061.)
 
 ## In code
 
@@ -281,7 +283,7 @@ Everywhere on the rest of the track. Concretely: spam filters, credit scoring, d
 
 <details class="check">
 <summary>Training error 28%, test error 30%. What happened and what would you try?</summary>
-<p>Underfitting. The model cannot capture the pattern even on data it has seen. More data will not help. Use a more flexible model or more informative features.</p>
+<p>Probably underfitting. The model cannot capture the pattern even on data it has seen. More data will not help. Try a more flexible model or more informative features. If neither helps, the labels are this noisy, and no model will do better.</p>
 </details>
 
 <details class="check">
@@ -291,7 +293,7 @@ Everywhere on the rest of the track. Concretely: spam filters, credit scoring, d
 
 <details class="check">
 <summary>In the program, degree 9 has the lowest training error. Why is it the worst model?</summary>
-<p>With ten adjustable numbers and fifteen points it can pass almost through every point, noise included. Between the points nothing constrains it, so it swings far from the true curve.</p>
+<p>With ten adjustable numbers and fifteen points it can pass close to every point, noise included. Where there are no points nothing holds it, so it leaves the true curve, most of all beyond the first and the last point.</p>
 </details>
 
 <details class="check">

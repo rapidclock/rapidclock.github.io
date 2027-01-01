@@ -56,6 +56,8 @@ An 87% chance of passing. The large negative bias is the starting presumption: w
 
 These scores have a name you will hear constantly: **logits**. The raw outputs of an LLM, one per word in its vocabulary, are logits.
 
+`z` also has an exact meaning. The **odds** of passing are the chance of passing divided by the chance of failing, here 0.866 / 0.134 = 6.5, or 6.5 to 1. `z` is their natural logarithm, the **log-odds**: e^1.87 = 6.5. So each further hour of study adds 1.59 to `z`, which multiplies the odds by e^1.59 = 4.9.
+
 ### Step 3: The decision boundary is a straight line
 
 The model says "pass" when the probability is above a half, which is when `z > 0`. The points where `z` is exactly zero form a straight line across the plane of study hours and sleep hours (a flat plane, with more features). One side is pass, the other fail, and the further a point is from the line, the more confident the model.
@@ -95,7 +97,7 @@ For three or more classes, give each class its own weight vector and so its own 
 
 Logits of 2, 1 and 0 become 0.67, 0.24 and 0.09. Bigger logits get bigger shares, every share is positive, and they add up to 1. With two classes, softmax reduces to the sigmoid.
 
-Softmax is the last step of every neural classifier and every language model. When an LLM chooses the next word, it is doing softmax over its vocabulary.
+Softmax is the last step of nearly every network that picks one class out of several, and of language models. (A yes-or-no network ends in a sigmoid.) When an LLM chooses the next word, it is doing softmax over its vocabulary.
 
 ### Step 7: You have just built a neuron
 
@@ -104,8 +106,8 @@ Look at the model again: a weighted sum of inputs, passed through a squashing fu
 ## What people get wrong
 
 - **"It is called regression, so it predicts a number."** It is a classifier. The name is historical: it regresses the *log-odds*.
-- **"A straight boundary means a crude model."** It means straight in the features you give it. With good features, logistic regression is very hard to beat, and it runs some of the largest prediction systems there are.
-- **"An output of 0.87 means 87% of such students pass."** Only if the model is **calibrated**. The number is what the model computed. Whether it matches reality is something you check ([Evaluating Models](/ai/ml/evaluating-models/)).
+- **"A straight boundary means a crude model."** It means straight in the features you give it. With good features, logistic regression is very hard to beat, and for years it ran the largest advertising systems there were.
+- **"An output of 0.87 means 87% of such students pass."** Only if the model is **calibrated**. The number is what the model computed. Whether it matches reality is something you check ("The probabilities are off", below).
 - **"The weights stop growing when the model is right."** If a line separates the classes perfectly, scaling up all the weights makes every prediction more confident and the loss smaller, for ever. Something must hold them back.
 - **"Softmax picks the largest."** It gives a distribution. Choosing from it is a separate step.
 - **"Accuracy is what it is trained on."** It is trained on cross-entropy, which rewards well-judged confidence. Accuracy only looks at which side of 0.5 each answer falls.
@@ -116,14 +118,14 @@ Look at the model again: a weighted sum of inputs, passed through a squashing fu
 
 Circles are "yes" and crosses are "no". The background is shaded by the probability the model gives to "yes" at that spot, and the blue line is where that probability is exactly 0.5. The right plot is the sigmoid, with every point placed at its own `z`. Drag the three sliders, press Train, or click the plane to add a point.
 
-1. On Separable, set the sliders by hand so the line splits the classes. Then multiply all three by 10. The line stays put, the shading sharpens, the points slide to the flat ends of the S, and the loss drops. This is why weights keep growing during training unless something penalises them.
+1. On Separable, set the sliders by hand so the line splits the classes, with values between −1 and 1. Then multiply all three by 10. The line stays put, the shading sharpens, the points slide to the flat ends of the S, and the loss drops. This is why weights keep growing during training unless something penalises them.
 2. Press Train on Overlapping. Some points stay on the wrong side of every line, so the loss levels off above 0.
-3. Press Train on XOR-like. No straight line can put two opposite corners on the same side. That limit is where [From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/) begins.
+3. Press Train on XOR-like. No straight line can put two opposite corners on one side and the other two on the other. That limit is where [From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/) begins.
 
 ## Getting the data ready
 
 - **Labels are 0 and 1.** Decide which class is 1 and write it down; every probability the model prints is "probability of class 1".
-- **Check the class sizes.** If 1% of rows are positive, a model that always answers "no" is 99% accurate and useless. This is **class imbalance**. Keep it in mind when reading results ([Evaluating Models](/ai/ml/evaluating-models/)), and consider giving the rare class more weight in the loss.
+- **Check the class sizes.** If 1% of rows are positive, a model that always answers "no" is 99% accurate and useless. This is **class imbalance**. Keep it in mind when reading results ([Evaluating Models](/ai/ml/evaluating-models/)), and choose the threshold from the costs. Giving the rare class more weight in the loss does no more than move the threshold, and it spoils the probabilities ("One class is rare", below).
 - **Scale the features**, as for [Linear Regression](/ai/ml/linear-regression/). It also makes the weights comparable with each other.
 - **Rare categories** with a handful of rows each give one-hot columns the model cannot learn from. Group them into "other".
 - Shared steps (gaps, splitting, the fit and transform recipe) are in [Preparing Data](/ai/ml/preparing-data/).
@@ -210,15 +212,16 @@ w=[-3399.69 -3099.6 ] b=499.93
 training accuracy: 50%
 study 2h, sleep 6h: P(pass)=0.00
 study 5h, sleep 6h: P(pass)=0.00
+study 8h, sleep 6h: P(pass)=0.00
 ```
 
-The sign is flipped, so the weights move uphill. The loss rises from the first step and then overflows. Compare this with [Gradient Descent](/ai/math/gradient-descent/)'s sign bug: it is the same mistake.
+The sign is flipped, so the weights move uphill. The loss rises from the first step and ends as `nan`. The weights have not overflowed. But some probabilities are now exactly 0 or 1, so the loss contains `0 * log(0)`, and NumPy answers `nan`. That also happens to a good model that is very sure. Libraries therefore compute the loss from the score. With `z = X @ w + b` it is `np.mean(np.logaddexp(0, z) - y * z)`, the same number without the `nan`. (`np.logaddexp(0, z)` is log(1 + e^z), computed without overflow.) Compare this with [Gradient Descent](/ai/math/gradient-descent/)'s sign bug: it is the same mistake.
 
 ### Take it further
 
-- Predict for a student who studied 20 hours. The model is extremely confident. Should it be, given the data only went up to 9?
-- Extend to three classes: replace the sigmoid with a softmax over three scores and `w` with a `(features, 3)` matrix. That is **multinomial logistic regression**, and it is the final layer of every neural network classifier.
-- Add a weight penalty as in [Linear Regression](/ai/ml/linear-regression/) and watch the probabilities become less extreme.
+- Predict for a student who studied 20 hours. The model is extremely confident. Should it be, given the data only went up to 9? (With 6 hours of sleep the chance of failing is 6 in a trillion. No data supports that. The model only continues its line, and nothing in the answer tells you that it has left the region it was trained on.)
+- Extend to three classes: replace the sigmoid with a softmax over three scores and `w` with a `(features, 3)` matrix. That is **multinomial logistic regression**, and it is the final layer of most networks that pick one class out of several. (Give the two students who studied most a 2 and the other three who passed a 1. The loss starts at 1.099, which is ln 3, and ends at 0.210. For 5 hours of study and 6 of sleep the three probabilities are 0.14, 0.85 and 0.01.)
+- Add a weight penalty as in [Linear Regression](/ai/ml/linear-regression/) and watch the probabilities become less extreme. (With `0.1 * w` added to the gradient of the weights, 0.87 for 5 and 6 hours becomes 0.69, and 0.05 for 2 and 6 hours becomes 0.11. One student lands on the wrong side.)
 
 ## In code
 
@@ -234,7 +237,7 @@ repeat:
     b = b - learning_rate * average(p - y)
 
 softmax(logits):
-    e = exp(each logit)
+    e = exp(each logit - largest logit)    # the same shares, and no overflow
     return e / sum(e)
 ```
 
@@ -288,7 +291,7 @@ study 5h, sleep 6h: P(pass)=0.87
 study 8h, sleep 6h: P(pass)=1.00
 ```
 
-The first loss is 0.693, which is ln 2: with every weight at zero, the model says 50% for everyone, and −ln 0.5 = 0.693. By step 100 the boundary has found the gap, and by step 20,000 the loss is 0.119 with every student classified correctly. Read the weights as evidence: each hour of study adds 1.59 to the log-odds of passing and each hour of sleep adds 1.43, against a starting deficit of 14.66. Studying 5 hours and sleeping 6 gives `z = 1.59 × 5 + 1.43 × 6 − 14.66 ≈ 1.9`, and `sigmoid(1.9) ≈ 0.87`.
+The first loss is 0.693, which is ln 2: with every weight at zero, the model says 50% for everyone, and −ln 0.5 = 0.693. At step 100 the loss is 0.416 and two of the ten students are still on the wrong side. The line separates all ten only after some 7,500 steps, and by step 20,000 the loss is 0.119. Read the weights as evidence: each hour of study adds 1.59 to the log-odds of passing and each hour of sleep adds 1.43, against a starting deficit of 14.66. Studying 5 hours and sleeping 6 gives `z = 1.59 × 5 + 1.43 × 6 − 14.66 ≈ 1.9`, and `sigmoid(1.9) ≈ 0.87`.
 
 ## Training it in practice
 
@@ -302,7 +305,7 @@ The loss keeps creeping down, the weights keep growing, and a tool may warn that
    decay 0.01: weight after 100, 10,000 and 100,000 steps: 2.8 2.9 2.9
 ```
 
-A little weight decay gives the loss a lowest point again. This is why scikit-learn applies a penalty unless you turn it off. If it happens with one feature that is suspiciously good, check whether that feature gives the answer away: a "date refunded" column will predict refunds perfectly.
+A little weight decay gives the loss a lowest point again. scikit-learn applies such a penalty unless you turn it off. If it happens with one feature that is suspiciously good, check whether that feature gives the answer away: a "date refunded" column will predict refunds perfectly.
 
 ### One class is rare
 
@@ -375,16 +378,16 @@ if __name__ == "__main__":
 
 ## Where it shows up
 
-- **Click-through and conversion prediction** in advertising, at billions of features.
+- **Click prediction in advertising.** It did this job for years, with billions of weights. The largest systems are deep networks today, and their last step is still a sigmoid trained with this loss.
 - **Credit and medical risk scores**, where each weight must be explainable.
-- **The baseline for any classification task.** If a deep model does not beat it, something is wrong.
-- **The output layer of every neural classifier and LLM** is softmax regression on learned features.
+- **The baseline for any classification task.** If a deep model does not beat it, use the simpler one.
+- **The output layer of most neural classifiers and of LLMs** is softmax regression on learned features. With only two classes it is the logistic regression of this page.
 
 ## Limits
 
 - A straight boundary. If the classes are not separable by a line in the features you supply, it cannot separate them.
 - On perfectly separable data the weights grow forever; use regularisation.
-- Probabilities are only trustworthy if the model is calibrated ([Evaluating Models](/ai/ml/evaluating-models/)).
+- Probabilities are only trustworthy if the model is calibrated, and that has to be checked ("The probabilities are off", above).
 
 ## Check yourself
 
@@ -410,7 +413,7 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>Softmax receives logits <code>[2, 2, 2]</code>. What does it output, and what if they were <code>[102, 102, 102]</code>?</summary>
-<p>One third each, both times. Softmax depends only on the differences between logits, so adding the same amount to all of them changes nothing.</p>
+<p>One third each, both times. Softmax depends only on the differences between logits, so adding the same amount to all of them changes nothing. Programs use this: they subtract the largest logit first, because e^102 is too large for a 32-bit number.</p>
 </details>
 
 <details class="check">

@@ -21,7 +21,7 @@ Print the range of every column and count the gaps. An impossible minimum or max
 
 ### Step 2: Clean, with a different treatment for each fault
 
-An exact duplicate teaches nothing new and can land in both the training and the test set: keep one copy. A row whose label is impossible cannot be learned from: drop it. A row with one impossible feature still has a good label and other good features: keep it and mark the bad value as missing. Dropping every imperfect row is the lazy option and throws away too much.
+An exact duplicate teaches nothing new and can land in both the training and the test set: keep one copy. (Make sure that it is a copy. In a table with few, coarse columns, such as age band, sex and bought or not, equal rows are different people. A listing number settles it.) A row whose label is impossible cannot be learned from: drop it. A row with one impossible feature still has a good label and other good features: keep it and mark the bad value as missing. Dropping every imperfect row is the lazy option and throws away too much.
 
 ### Step 3: Split before you compute anything
 
@@ -37,7 +37,7 @@ A column whose values are names from a fixed set is **categorical**. A model can
 
 ### Step 6: Put the columns on the same scale
 
-Size runs from 30 to 120 and rooms from 1 to 5. Gradient descent takes the same size of step for every weight, so the large column dominates: a step small enough for size is far too small for rooms. Subtract each column's mean and divide by its spread, so every column is centred on 0 with a spread of 1. That is **standardisation** ([Averages, Spread and Estimates](/ai/math/spread-and-estimates/)). The program measures the difference on the test flats:
+Size runs from 30 to 120 and rooms from 1 to 5. Gradient descent uses one step size for every weight, and the slope is far steeper for the large column: a step small enough for size is far too small for rooms. Subtract each column's mean and divide by its spread, so every column is centred on 0 with a spread of 1. That is **standardisation** ([Averages, Spread and Estimates](/ai/math/spread-and-estimates/)). The program measures the difference on the test flats:
 
 | What the model was given | Typical error |
 | --- | --- |
@@ -87,7 +87,7 @@ The visual has two views of the same listings, taken from the program below. "Th
 
 **What you will have at the end.** A pipeline that takes two hundred messy listings to a clean table of numbers, and a measurement of what the preparation was worth.
 
-**Before you start.** [Linear Regression](/ai/ml/linear-regression/). [NumPy for this track](/ai/math/numpy/), builds 2, 4 and 5.
+**Before you start.** [Linear Regression](/ai/ml/linear-regression/). [NumPy for this track](/ai/math/numpy/), builds 2, 4, 5 and 7.
 
 ### Build 1: Collect, and expect a mess
 
@@ -125,7 +125,7 @@ def clean(rows: list[dict]) -> list[dict]:
         if key in seen:                                # exact duplicate: keep one copy
             continue
         seen.add(key)
-        if r["rent"] <= 0:                             # the label itself is wrong: drop the row
+        if not r["rent"] > 0:                          # the label itself is wrong or nan: drop the row
             continue
         if r["size"] is not None and not 10 <= r["size"] <= 500:
             r = {**r, "size": None}                    # impossible size: treat as missing, keep the row
@@ -133,7 +133,7 @@ def clean(rows: list[dict]) -> list[dict]:
     return out
 ```
 
-Three different faults get three different treatments. An exact duplicate teaches nothing new and would let the same flat land in both training and test sets, so one copy goes. A row whose label is impossible cannot be learned from, so it goes. A row with an impossible feature still has a good label and other good features, so it stays and the bad value is marked as missing. Dropping every imperfect row is the lazy option and usually throws away too much.
+The limits 10 and 500 come from looking first. The sizes of these listings run from 30.6 to 120.0 m², and then comes 7,400: the largest and the smallest value of the column show it at once. Three different faults get three different treatments. An exact duplicate teaches nothing new and would let the same flat land in both training and test sets, so one copy goes. A row whose label is impossible cannot be learned from, so it goes. A row with an impossible feature still has a good label and other good features, so it stays and the bad value is marked as missing. Dropping every imperfect row is the lazy option and usually throws away too much.
 
 ### Build 3: Split before you compute anything
 
@@ -158,6 +158,7 @@ class Prep:
         self.categories = sorted({r["district"] for r in rows})
         numeric = self._numeric(rows)
         self.mean, self.std = numeric.mean(axis=0), numeric.std(axis=0)
+        self.std[self.std == 0] = 1                    # a constant column: no division by 0
         return self
 
     def _numeric(self, rows: list[dict]) -> np.ndarray:
@@ -171,7 +172,9 @@ class Prep:
         return np.hstack([scaled, missing, one_hot])
 ```
 
-`fit` learns four things from the training rows: a value to put in the holes, the list of categories, and each numeric column's mean and spread. `transform` applies them to any rows. Filling a gap with a typical value is **imputation**; the median is used because one wild value cannot drag it. The extra `missing` column tells the model which sizes were invented. Subtracting the mean and dividing by the spread is **standardisation**: every numeric column ends up centred on 0 with a spread of 1. A category becomes one column per possible value, with a 1 in the column that applies: **one-hot encoding**. A model cannot multiply by the word "north".
+`fit` learns four things from the training rows: a value to put in the holes, the list of categories, and each numeric column's mean and spread. `transform` applies them to any rows. (A column with one and the same value everywhere has a spread of 0. Dividing by it would turn every prediction into `nan`, so its spread is set to 1.) Filling a gap with a typical value is **imputation**; the median is used because one wild value cannot drag it. The extra `missing` column tells the model which sizes were invented. Subtracting the mean and dividing by the spread is **standardisation**: every numeric column ends up centred on 0 with a spread of 1. A category becomes one column per possible value, with a 1 in the column that applies: **one-hot encoding**. A model cannot multiply by the word "north".
+
+One of the three district columns is more than the model needs: in every row they add up to 1, like the column of ones for the bias. The predictions do not suffer, but the weights are not settled. Gradient descent finds 216 euros for the centre, and the exact formula of [Linear Regression](/ai/ml/linear-regression/) can return 6,517 with a base of −5,140. Both are off by the same 81 euros. Only the differences between the districts mean something. If you want to read the weights, leave one district out. Its price then becomes the base.
 
 ### Build 5: A model to measure with
 
@@ -246,15 +249,15 @@ prepared features, 500 steps:   off by 160 euros
 unscaled features, step size 0.0001: blows up
 ```
 
-Now the flat of 7,400 m² survives cleaning. One row is enough to stretch the size column's spread, so after standardisation every normal flat is squeezed into a sliver near zero and the model can hardly tell them apart. The error doubles. One bad value can damage every row through the statistics computed from it, which is why you look at the range of every column before anything else.
+Now the flat of 7,400 m² survives cleaning, with the rent of an ordinary flat. A model that charges for size would expect tens of thousands of euros for it. To avoid that one absurd miss the fit gives up on size: its weight falls from about 9 euros per m² to 0. Longer training does not help, because the exact formula gives the same answer. The row also stretches the size column's spread, from 25 to 598, so after standardisation every normal flat is squeezed into a sliver near zero, where gradient descent learns very slowly. The error doubles. One bad value can damage every row, through the fit and through the statistics computed from it, which is why you look at the range of every column before anything else.
 
 ### Take it further
 
-- Fill the holes with the largest size instead of the median. The error barely moves. Why? (Look at what the `missing` column lets the model do.) Then remove that column and try again.
-- Fit `Prep` on all rows instead of the training rows and compare the test error. The difference is small here; explain when it would be large.
-- Make a test row with a district the training rows never contained. What does `transform` output for it, and is that reasonable?
-- Rent rises with size, so sizes are skewed. Try taking `np.log` of size before standardising.
-- Replace the median fill with a prediction: fit a small model that predicts size from rooms, and use it to fill the holes.
+- Fill the holes with the largest size instead of the median. The error barely moves. Why? (Look at what the `missing` column lets the model do.) Then remove that column and try again. (It is 81 euros both times: the weight on `missing` takes back what was filled in too high. Without the column it is 124 euros with the largest size and 87 with the median.)
+- Fit `Prep` on all rows instead of the training rows and compare the test error. The difference is small here; explain when it would be large. (80.8 euros both times. The median, the means and the spreads hardly move when 50 rows join in, and they have never seen a rent. It gets large when the recipe looks at the labels. Take 100 rows with labels of pure noise and 5,000 random columns, and let the recipe keep the 20 columns that go best with the label. Chosen on all rows, they seem to predict noise: the error is about 0.7, where guessing the average costs 1. Chosen on the training rows, it is about 1.1.)
+- Make a test row with a district the training rows never contained. What does `transform` output for it, and is that reasonable? (Three zeros. The flat is priced without a district: 80 m² and 3 rooms cost 1,216 euros, between north with 1,055 and centre with 1,432. That is a sensible guess, but nobody is told that it is one.)
+- Try taking `np.log` of size before standardising. Does it help? (No: 99 euros in place of 81. The sizes are spread evenly, and the rent rises in a straight line with them, which the logarithm bends. It suits a column where each doubling counts the same.)
+- Replace the median fill with a prediction: fit a small model that predicts size from rooms, and use it to fill the holes. (77 euros in place of 81: the rooms say more about a missing size than the median of all flats does.)
 
 ## In code
 
@@ -311,7 +314,7 @@ def clean(rows: list[dict]) -> list[dict]:
         if key in seen:                                # exact duplicate: keep one copy
             continue
         seen.add(key)
-        if r["rent"] <= 0:                             # the label itself is wrong: drop the row
+        if not r["rent"] > 0:                          # the label itself is wrong or nan: drop the row
             continue
         if r["size"] is not None and not 10 <= r["size"] <= 500:
             r = {**r, "size": None}                    # impossible size: treat as missing, keep the row
@@ -332,6 +335,7 @@ class Prep:
         self.categories = sorted({r["district"] for r in rows})
         numeric = self._numeric(rows)
         self.mean, self.std = numeric.mean(axis=0), numeric.std(axis=0)
+        self.std[self.std == 0] = 1                    # a constant column: no division by 0
         return self
 
     def _numeric(self, rows: list[dict]) -> np.ndarray:
@@ -406,7 +410,7 @@ Read the output from the top. Cleaning removed four rows: three duplicates and t
 ## Where it shows up
 
 - **Every applied machine-learning project.** Practitioners routinely report that most of their time goes on collecting and preparing data, not on models.
-- **Library pipelines.** scikit-learn's `Pipeline`, `SimpleImputer`, `StandardScaler` and `OneHotEncoder` are this page's `Prep` class in production form, with the same `fit` and `transform` split.
+- **Library pipelines.** scikit-learn's `Pipeline`, `SimpleImputer`, `StandardScaler` and `OneHotEncoder` are this page's `Prep` class in production form, with the same `fit` and `transform` split. Their defaults differ from it. `SimpleImputer` fills with the mean unless you set `strategy="median"`, and adds the flag column only with `add_indicator=True`. `OneHotEncoder` stops with an error at a value that training never saw, unless you set `handle_unknown="ignore"`.
 - **Feature stores and data validation.** Production systems check the range and gap rate of every column on every new batch, because data drifts: a recipe learned last year meets values it has never seen.
 
 ## Limits
@@ -430,7 +434,7 @@ Read the output from the top. Cleaning removed four rows: three duplicates and t
 
 <details class="check">
 <summary>A column has one value of 7,400 among values near 70. What does standardising do to the other rows?</summary>
-<p>The one huge value inflates the spread, so after dividing by it every normal row lands in a narrow band near zero. The model can barely tell normal flats apart. Find and fix the outlier first.</p>
+<p>The one huge value inflates the spread, so after dividing by it every normal row lands in a narrow band near zero. Gradient descent then learns from this column very slowly. In the fit the row does even more harm: the model gives up on size to avoid one absurd prediction. Find and fix the outlier first.</p>
 </details>
 
 <details class="check">
