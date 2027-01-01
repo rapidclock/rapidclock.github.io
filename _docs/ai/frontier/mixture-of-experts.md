@@ -97,7 +97,7 @@ This is also why `k` is usually more than 1. With a single chosen expert there i
 
 ### Step 6: The rich get richer
 
-That blind spot feeds a loop. An expert that happens to receive a few more tokens early in training gets more updates. More updates make it more useful. The router notices and raises its scores. Higher scores bring it more tokens. Meanwhile an expert that falls behind gets fewer tokens, and one that drops out of every token's top `k` gets no updates ever again. It cannot recover, because recovering would take training and it receives no tokens to train on.
+That blind spot feeds a loop. An expert that happens to receive a few more tokens early in training gets more updates. More updates make it more useful. The router notices and raises its scores. Higher scores bring it more tokens. Meanwhile an expert that falls behind gets fewer tokens, and one that drops out of every token's top `k` gets no updates at all. Its own scores then stand still. It gets another chance only when the scores of its rivals happen to fall, and a stray token now and then is hardly ever enough to catch up.
 
 This is called **routing collapse**. The program shows a mild case with nobody arranging it: trained with no countermeasure, two of the eight experts end with 0% of the traffic.
 
@@ -105,7 +105,7 @@ This is called **routing collapse**. The program shows a mild case with nobody a
 traffic per expert:   0% 24% 23%  0% 14% 13% 16% 11%
 ```
 
-Those two experts take a quarter of the layer's memory and do nothing. At scale it is worse. In the 2017 paper that introduced sparse experts, turning the countermeasures off left the busiest expert with 17.8 times the average load, and the model's test score was measurably worse.
+(They are 0.20% and 0.03%, rounded.) Those two experts take a quarter of the layer's memory and do next to nothing. At scale it is worse. In the 2017 paper that introduced sparse experts, turning the countermeasures off left the busiest expert with 17.8 times the average load, and the model's test score was measurably worse.
 
 There is a second cost, in hardware. The experts of a large model live on different GPUs. If half of a batch's tokens want the same expert, one GPU is swamped while the others wait for it.
 
@@ -147,7 +147,7 @@ The sharding picture also tells you the bill.
 - **Tokens travel.** With experts spread over many GPUs, each token's vector goes to wherever its experts live and comes back, at every layer. The network between GPUs can become the bottleneck.
 - **Batches are uneven.** Each expert has room for a fixed number of tokens per batch. When too many tokens pick the same one, something has to give. In the Switch Transformer the overflow tokens skip the layer and are carried forward by the residual stream alone.
 
-A mixture of experts is cheap in arithmetic and demanding in memory and networking. That is why it suits a data centre better than a laptop.
+A mixture of experts is cheap in arithmetic and demanding in memory and networking. That is why the largest ones live in data centres. A small one that fits into one machine has no network to cross, and there the trade can be a good one: gpt-oss-20b stores 21 billion parameters, runs in 16 GB, and reads only 3.6 billion of them per token, so it writes much faster than a dense model of its size would.
 
 ## What people get wrong
 
@@ -195,7 +195,7 @@ def route(scores: np.ndarray, k: int, bias: np.ndarray | float = 0.0) -> np.ndar
     return gate / gate.sum(axis=1, keepdims=True)                    # softmax over the chosen scores only
 ```
 
-`scores` has one row per token and one column per expert. `np.sort(ranked, axis=1)[:, [-k]]` sorts each row and takes the `k`-th value from the top, so `kth_best` is the lowest score that still makes the cut. Writing `[-k]` with brackets keeps the result as a column, so that it lines up against every row of `ranked` (this is broadcasting). `chosen` is then True for exactly `k` experts per token.
+`scores` has one row per token and one column per expert. `np.sort(ranked, axis=1)[:, [-k]]` sorts each row and takes the `k`-th value from the top, so `kth_best` is the lowest score that still makes the cut. Writing `[-k]` with brackets keeps the result as a column, so that it lines up against every row of `ranked` (this is broadcasting). `chosen` is then True for exactly `k` experts per token. (Two equal scores at the cut would both get in. With trained weights that does not happen.)
 
 `np.where(chosen, ..., 0.0)` computes the softmax numerator for the chosen experts and puts 0 everywhere else. Dividing by the row sum finishes the softmax over the chosen scores only. Subtracting the row's largest score before `np.exp` changes nothing in the result and stops large scores from overflowing.
 
@@ -241,14 +241,14 @@ For its tokens, the expert computes `hidden` (multiply by `up`, then ReLU, which
 
 ### Build 4: The backward pass
 
-`d_y` is the gradient of the loss with respect to the layer's output: for each token, which way the output should move. The backward pass turns it into updates for three sets of weights.
+`d_y` is the gradient of the loss with respect to the layer's output: for each token, which way the output would have to move to make the loss *grow*. Every update therefore goes the other way, with `-=`. The backward pass turns it into updates for three sets of weights.
 
 ```python
     def backward(self, d_y: np.ndarray, saved: tuple, lr: float) -> None:
         x, gate, work = saved
         d_gate = np.zeros_like(gate)
         for e, (rows, hidden, out) in enumerate(work):
-            d_gate[rows, e] = (out * d_y[rows]).sum(axis=1)          # would more of this expert have helped?
+            d_gate[rows, e] = (out * d_y[rows]).sum(axis=1)          # would more of this expert have hurt?
             d_out = gate[rows, e][:, None] * d_y[rows]               # blame, in proportion to its weight
             d_hidden = (d_out @ self.down[e].T) * (hidden > 0)
             self.down[e] -= lr * hidden.T @ d_out                    # no tokens, no update
@@ -259,9 +259,9 @@ For its tokens, the expert computes `hidden` (multiply by `up`, then ReLU, which
 
 Take the lines in the order of Step 5.
 
-**The experts.** A token's output was `weight × out`, so the expert's share of the blame is `d_out = weight × d_y`. From there it is ordinary backpropagation through a two-layer MLP: `hidden.T @ d_out` is the gradient for `down`, the `(hidden > 0)` mask sends gradient back only through the ReLU units that were on, and `x[rows].T @ d_hidden` is the gradient for `up`. All of it uses `rows`, the tokens this expert handled. **An expert with no tokens has empty arrays here, and its weights do not move.** This is the line that makes starvation permanent.
+**The experts.** A token's output was `weight × out`, so the expert's share of the blame is `d_out = weight × d_y`. From there it is ordinary backpropagation through a two-layer MLP: `hidden.T @ d_out` is the gradient for `down`, the `(hidden > 0)` mask sends gradient back only through the ReLU units that were on, and `x[rows].T @ d_hidden` is the gradient for `up`. All of it uses `rows`, the tokens this expert handled. **An expert with no tokens has empty arrays here, and its weights do not move.** This is the line that makes starvation so hard to leave.
 
-**The router.** `d_gate` asks, for each expert a token used: if this expert's weight had been larger, would the output have moved in the useful direction? It is the dot product of that expert's output with `d_y`. The next line carries that back through the softmax. The formula `gate × (d_gate − weighted average of d_gate)` says: raise the score of an expert that helped more than the token's average, lower one that helped less. For an expert the token did not use, `gate` is 0, so `d_score` is 0, and the last line moves nothing in that expert's column of the router for that token.
+**The router.** `d_gate` asks, for each expert a token used: if this expert's weight had been larger, would the loss have grown? It is the dot product of that expert's output with `d_y`: positive for an expert that did harm, negative for one that helped. The next line carries that back through the softmax. The formula `gate × (d_gate − weighted average of d_gate)` together with the minus sign of the update says: raise the score of an expert that helped more than the token's average, lower one that helped less. For an expert the token did not use, `gate` is 0, so `d_score` is 0, and the last line moves nothing in that expert's column of the router for that token.
 
 ### Build 5: A task, and the training loop
 
@@ -354,7 +354,7 @@ balanced run, percent of each kind's tokens sent to each expert:
 - The unbalanced run has two experts at 0%. The balanced run has none, and a slightly lower error.
 - In the last table, look for rows with two entries near 100 (a kind with a fixed pair of experts) and for columns with several large entries (an expert shared by several kinds).
 
-Change `seed` in `train` and run it again. Across seeds 0 to 5 the number of starved experts in the unbalanced run varies from 0 to 3. The order of the four errors does not change.
+Change `seed` in `train` and run it again. Across seeds 0 to 5 the number of starved experts in the unbalanced run varies from 0 to 3. The order of the four errors does not change. (Go on and the two mixtures sometimes swap places, at seeds 7 and 10 for example. Both stay between the two dense layers. Balancing is there to keep all experts in use. In so small a layer it gains little accuracy.)
 
 **Break it on purpose.** Delete the last line of `backward`, the one that updates `self.router`, so that the router keeps its random starting weights. The two middle lines become:
 
@@ -369,11 +369,11 @@ Two lessons. A router that never learns still beats the small dense layer (0.370
 
 ### Take it further
 
-1. Replace bias adjustment with the Switch Transformer's fine. Compute each expert's fraction of tokens `f` and its average softmax probability over all experts `P`, add `0.01 × n_experts × sum(f × P)` to the loss, and work out the extra gradient on the router. Compare the traffic and the error with bias adjustment.
-2. Add a shared expert that every token always uses, and give the routed experts a smaller hidden size so that the active parameter count stays at 128. Does the error improve?
-3. Make top 1 trainable the way the Switch Transformer does: take the chosen expert's weight from a softmax over all eight scores, so that it is no longer always 1.
-4. Keep the active size at 128 and vary the shape: 4 experts of hidden size 4 with top 2, then 16 experts of hidden size 2 with top 4. Step 8 says more, smaller experts give more combinations. See whether that helps at this tiny scale, and think about why it might not.
-5. Print the traffic every 300 steps of the unbalanced run and find the step at which an expert receives its last token.
+1. Replace bias adjustment with the Switch Transformer's fine. Compute each expert's fraction of tokens `f` and its average softmax probability over all experts `P`, add `0.01 × n_experts × sum(f × P)` to the loss, and work out the extra gradient on the router. Compare the traffic and the error with bias adjustment. (With `p` for the softmax over all experts, the extra gradient on the scores is `0.01 * n_experts * p * (f - (p * f).sum(axis=1, keepdims=True)) / 64`. At 0.01 it changes almost nothing: some experts still starve. At 1 the traffic is even, and the error, averaged over seeds 0 to 5, is 0.262 against 0.244 with bias adjustment.)
+2. Add a shared expert that every token always uses, and give the routed experts a smaller hidden size so that the active parameter count stays at 128. Does the error improve? (No. A shared expert of hidden size 4 and routed ones of size 2 give 0.315 on average over seeds 0 to 5, against 0.244. Each kind of token has its own random matrix here, so there is nothing common to share. Text has a lot of it.)
+3. Make top 1 trainable the way the Switch Transformer does: take the chosen expert's weight from a softmax over all eight scores, so that it is no longer always 1. Compare it with the second experiment above on several seeds, as one seed misleads here. (Seeds 0 to 5 average 0.46 against 0.68. At seed 0 it is the worse one, 0.595 against 0.449.)
+4. Keep the active size at 128 and vary the shape: 4 experts of hidden size 4 with top 2, then 16 experts of hidden size 2 with top 4. Step 8 says more, smaller experts give more combinations. See whether that helps at this tiny scale, and think about why it might not. (It does not. Over seeds 0 to 5 the errors average 0.292 and 0.280, against 0.244 for the page's shape. Four experts store only half as much. Sixteen experts of size 2 are too narrow: each can pass on only two numbers.)
+5. Print the traffic every 300 steps of the unbalanced run. When do the two experts drop out, and do they ever come back? (They are down to 0.3% and 0.8% by step 300 already. Stray tokens still reach them, 252 and 36 of the 128,000 places in the last 1,000 steps, and that is not enough to come back.)
 
 ## In code
 
@@ -443,7 +443,7 @@ class MoELayer:
         x, gate, work = saved
         d_gate = np.zeros_like(gate)
         for e, (rows, hidden, out) in enumerate(work):
-            d_gate[rows, e] = (out * d_y[rows]).sum(axis=1)          # would more of this expert have helped?
+            d_gate[rows, e] = (out * d_y[rows]).sum(axis=1)          # would more of this expert have hurt?
             d_out = gate[rows, e][:, None] * d_y[rows]               # blame, in proportion to its weight
             d_hidden = (d_out @ self.down[e].T) * (hidden > 0)
             self.down[e] -= lr * hidden.T @ d_out                    # no tokens, no update
@@ -542,8 +542,10 @@ balanced run, percent of each kind's tokens sent to each expert:
 | DeepSeek-V3 (2024) | 671B | 37B | 256, 8, plus 1 shared |
 | Qwen3-235B-A22B (2025) | 235B | 22B | 128, 8 |
 | Kimi K2 (2025) | about 1T | about 32B | 384, 8, plus 1 shared |
+| DeepSeek-V4-Pro (2026) | 1.6T | 49B | 384, 6, plus 1 shared |
+| Kimi K3 (2026) | 2.8T | 104B | 896, 16, plus 2 shared |
 
-Two things to read off the table. The active share has fallen from 28% to about 3% in two years, which is the direction Step 8 predicts: more, smaller experts. And "8x7B" does not mean eight 7 billion parameter models. Only the MLPs are multiplied by eight, while attention and the embeddings are stored once, which is why the total is 46.7 billion and not 56.
+Two things to read off the table. The active share fell from 28% to about 3% in two years and has stayed near there since, while the number of experts goes on growing. That is the direction Step 8 predicts: more, smaller experts. And "8x7B" does not mean eight 7 billion parameter models. Only the MLPs are multiplied by eight, while attention and the embeddings are stored once, which is why the total is 46.7 billion and not 56.
 
 ## The papers
 
@@ -573,8 +575,8 @@ Four papers carry the idea from a 1991 learning trick to the largest models in u
 </details>
 
 <details class="check">
-<summary>An expert has received no tokens for the last thousand training steps. Why will ordinary training never bring it back, and what does bias adjustment do about it?</summary>
-<p>An expert's weights and its column of the router are only updated by tokens that used it. No tokens means no updates, so its scores stay low and it keeps receiving no tokens. Bias adjustment raises its bias a notch after every step in which it was under its share, until its biased score makes some token's top k. Then it runs, gets gradients, and can start to improve.</p>
+<summary>An expert has received no tokens for the last thousand training steps. Why is ordinary training unlikely to bring it back, and what does bias adjustment do about it?</summary>
+<p>An expert's weights and its column of the router are only updated by tokens that used it. No tokens means no updates, so its scores stay low. It gets a token again only if the scores of other experts happen to fall, and one stray token changes little. Bias adjustment raises its bias a notch after every step in which it was under its share, until its biased score makes some token's top k. Then it runs, gets gradients, and can start to improve.</p>
 </details>
 
 <details class="check">

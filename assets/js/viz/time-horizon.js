@@ -46,7 +46,7 @@ function frames(params) {
   });
   if (log) {
     out.push({ k: "path", id: "trend", points: POINTS.map((p) => [sx(p.t), sy(p.sec)]), dashed: true, state: "path" });
-    out.push({ k: "text", id: "tr1", x: sx(2021.6), y: sy(60) - 14, text: "doubling about every 7 months, 2019 to 2024", size: 11, state: "path" });
+    out.push({ k: "text", id: "tr1", x: sx(2024), y: sy(8), text: "doubling about every 7 months, 2019 to 2024", size: 11, state: "path" });
     out.push({ k: "text", id: "tr2", x: sx(2026.3), y: sy(100 * 3600), text: "about every 3.6 months lately", size: 11, state: "path", anchor: "end" });
   }
   const rec = new Recorder(() => out);

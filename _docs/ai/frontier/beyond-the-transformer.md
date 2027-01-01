@@ -46,7 +46,7 @@ A 24-layer transformer gives every token exactly 24 steps of computation. Comple
 
 A **looped** transformer runs the same group of layers more than once, feeding its output back in as input. Think of a `for` loop in place of copy-pasted code. Depth becomes a setting you choose at run time, and the model gets more computation without storing more weights.
 
-The mechanism predicts exactly what it can and cannot help. More passes are more *computation*. They are not more *knowledge*, because knowledge lives in weights and there are no more of those. So expect gains on multi-step reasoning and none on recalling facts. That is what is measured: {% include paper.html id="saunshi-2025" compact=true %} found that a small block looped many times comes close to a model many times deeper on reasoning problems, while falling behind it on tasks that need memorisation.
+The mechanism predicts exactly what it can and cannot help. More passes are more *computation*. They are not more *knowledge*, because knowledge lives in weights and there are no more of those. So expect large gains on multi-step reasoning and small ones on recalling facts. That is what is measured: {% include paper.html id="saunshi-2025" compact=true %} found that a small block looped many times comes close to a model many times deeper on reasoning problems. On questions that need memorised facts, looping closed only about half of the gap.
 
 The costs also follow. Each pass takes time, so latency rises. And reasoning carried in hidden vectors cannot be read the way written reasoning can, which matters for oversight ([Interpretability and Safety](/ai/frontier/interpretability-and-safety/)).
 
@@ -58,15 +58,15 @@ A **state-space model** reads the book once, keeping notes on a single index car
 
 The trade-off is the index card. Cost grows only linearly with length and memory per step is constant, which is excellent for very long streams such as DNA, audio and sensor logs. But anything not on the card is gone. "What was the exact account number on page 3?" is trivial for attention, which looks back, and hard for a summary that did not know the number would matter.
 
-So the practical outcome is **hybrids**: many cheap state-space layers with a few attention layers for exact look-ups. No frontier language model is a pure state-space model.
+So the practical outcome is **hybrids**: many cheap state-space layers with a few attention layers for exact look-ups. A close relative fills the cheap layers in the largest open models today: **linear attention**, which also keeps a summary of fixed size and updates it with each token. In Kimi K3 and in Qwen's models about three layers in four are of this kind, and every fourth looks back at the real text. No frontier language model is a pure state-space model.
 
 ## Diffusion language models: write everywhere at once
 
 An autoregressive model is a typist who never uses backspace: one token after another, each final. A **diffusion language model** works like someone filling in a crossword. Every position starts blank. In each round the model looks at the whole draft, in both directions, and fills in the positions it is most confident about. A few rounds later the text is complete. It is the masked-word training of BERT ([GPT-1, GPT-2, GPT-3](/ai/llms/gpt-1-2-3/)) turned into a generator, and a cousin of image diffusion ([Diffusion](/ai/images/diffusion-models/)).
 
-The gain is speed. A round fills many positions, so a 256-token answer takes a handful of model passes instead of 256.
+The gain is speed. A round fills many positions, so a 256-token answer takes perhaps 12 to 16 model passes instead of 256.
 
-The weakness is just as mechanical. Positions filled in the *same* round are chosen without seeing each other. Suppose the text so far is "She flew to" followed by two blanks, and both "New York" and "Los Angeles" fit. Fill both blanks at once and you can get "New Angeles". Each word was a good guess and together they are wrong. More rounds fix it, and more rounds cost the speed you came for. Text of unknown length is also awkward, and the KV cache does not carry over between rounds ([The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/)).
+The weakness is just as mechanical. Positions filled in the *same* round are chosen without seeing each other. Suppose the text so far is "She flew to" followed by two blanks, and both "New York" and "Los Angeles" fit. Fill both blanks at once and you can get "New Angeles". Each word was a good guess and together they are wrong. More rounds fix it, and more rounds cost the speed you came for. Text of unknown length is also awkward, so today's models write block after block. And the KV cache helps less ([The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/)): it holds the prompt and the finished blocks, while the block being written is computed anew in each round.
 
 ## World models and JEPA: predict what matters
 
@@ -95,9 +95,9 @@ This is widely seen as the largest gap between current systems and a competent p
 
 | Line | Status |
 | --- | --- |
-| Looped transformers | Research models since 2025. The first notable open-weight model built this way, Nanbeige 4.2 (mid-2026), runs a 22-layer stack twice, and its report found that further passes added little. A closed flagship is rumoured to loop. That is unconfirmed. |
-| State-space models | Research and niche domains with very long sequences. Hybrids in some long-context designs. |
-| Diffusion language models | Commercial where speed matters. Inception's Mercury 2 and Google's open DiffusionGemma (both June 2026) report about 1,000 tokens per second. Google recommends its ordinary Gemma for the best quality. The strongest general models remain autoregressive. |
+| Looped transformers | Research models since 2025. The first notable open-weight model built this way, Nanbeige 4.2 (mid-2026), runs a 22-layer stack twice, and its report found that further passes added little. OpenAI's GPT-6 Astra (September 2026) loops too, according to press reports. OpenAI has not published the design. Its chief scientist said that the depth is at most about twice that of GPT-4. Its system card reports "a substantial decrease" in how well the written reasoning can be monitored, without naming a cause. |
+| State-space models | On their own: research, and niche domains with very long sequences. As hybrids: in the mainstream. Qwen3.8, Qwen4 and Kimi K3 use linear attention in about three layers of four, and NVIDIA's Nemotron 3 uses Mamba layers. |
+| Diffusion language models | Commercial where speed matters. Inception's Mercury 3 (October 2026) and Google's open DiffusionGemma (June 2026) report about 1,000 tokens per second. Google recommends its ordinary Gemma for the best quality. The strongest general models remain autoregressive. |
 | JEPA and world models | Active in video and robotics. Complements, not replacements. |
 | Continual learning | Open problem. Products rely on context, retrieval and memory files. |
 
@@ -133,8 +133,8 @@ One paper for each line of attack, and the 2018 paper that first looped a transf
 ## Check yourself
 
 <details class="check">
-<summary>A looped model improves on reasoning benchmarks and not on factual recall. Why is that the expected result?</summary>
-<p>Extra passes add computation over the same weights. Facts are stored in weights, and looping adds none. So problems that need more steps benefit and questions that need more stored knowledge do not.</p>
+<summary>A looped model improves a lot on reasoning benchmarks and only a little on factual recall. Why is that the expected result?</summary>
+<p>Extra passes add computation over the same weights. Facts are stored in weights, and looping adds none. So problems that need more steps benefit most, and questions that need more stored knowledge benefit little.</p>
 </details>
 
 <details class="check">

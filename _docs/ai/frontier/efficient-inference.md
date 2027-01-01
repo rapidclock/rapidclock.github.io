@@ -17,7 +17,7 @@ papers:
 
 ## The problem
 
-A 70 billion parameter model stored as 32-bit numbers occupies 280 GB. To produce one token, the machine reads all of it.
+A 70 billion parameter model stored as 32-bit numbers occupies 280 GB. To produce one token, the machine reads all of it. (Only a [mixture of experts](/ai/frontier/mixture-of-experts/) gets by with a part. It must still hold everything.)
 
 That one fact sets two limits. The first is whether the model runs at all: a good graphics card holds 24 GB, and a phone much less. The second is speed. Suppose your machine's memory can hand over 100 GB every second. Then a 140 GB model cannot produce more than 0.7 tokens per second on it, however fast the processor is, because each token needs every weight to pass by once. Shrink the same model to 35 GB and the ceiling rises to almost 3.
 
@@ -76,7 +76,7 @@ The program implements this in a dozen lines and runs it on inputs that move tog
 | 4 | 11.2% | 3.0% |
 | 3 | 24.3% | 6.4% |
 
-The same levels and the same number of bits, with a quarter of the error. Run on the fully random inputs of Step 2, compensation gains almost nothing, and that is the lesson: **the method works by exploiting structure in the data**. Calibrate a coding model on poetry and you have told it to protect the wrong things.
+The same levels and the same number of bits, with a quarter of the error. Run on the fully random inputs of Step 2, compensation gains almost nothing, and on new random inputs it even loses a little (11.8% against 11.0%). That is the lesson: **the method works by exploiting structure in the data**. Calibrate a coding model on poetry and you have told it to protect the wrong things.
 
 With methods of this family, 4-bit models lose little measurable quality, and 4 bits is the usual choice for running open models locally. The same treatment applies to the model's activations and its KV cache ([The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/)).
 
@@ -94,7 +94,7 @@ The paper that named the method measured it on handwritten digits. A large netwo
 
 For language models the teacher's output at every position is a distribution over the whole vocabulary, so every token of text carries that richer signal. If only the finished text is available, a student can also train on whole replies. See [Model Distillation](/ai/distillation/).
 
-One practical trick comes with it. The teacher's small probabilities are so small that they barely move the student. So both models' outputs are flattened with a **temperature** above 1 during this training, which raises the small probabilities to where they count. It is the same temperature as on [Sampling](/ai/transformers/sampling/), and this is where it came from.
+One practical trick comes with it. The teacher's small probabilities are so small that they barely move the student. So both models' outputs are flattened with a **temperature** above 1 during this training, which raises the small probabilities to where they count. It is the same temperature as on [Sampling](/ai/transformers/sampling/). Both borrow it from physics, where heat evens out how likely the states of a system are.
 
 ### Step 6: Speculative decoding, where checking is cheaper than writing
 
@@ -108,7 +108,8 @@ What does "agrees with" mean, when both models are sampling at random? The rule 
 
 - If `p` is at least `q`, accept it.
 - Otherwise accept it with probability `p / q`.
-- On a rejection, the large model picks the token itself, from the places where it wanted more probability than the draft gave.
+- On a rejection, the large model picks the token itself, from the places where it wanted more probability than the draft gave. The rest of the draft is thrown away.
+- If the whole draft is accepted, the large model adds one token of its own. The same pass has already scored the position after the draft, so this one is free.
 
 Take one position with five possible tokens:
 
@@ -121,7 +122,7 @@ Follow token B. The draft proposes it 40% of the time, which is too often: the l
 
 The result is not approximately the large model's output. It is **exactly** its distribution, token for token. The program draws 100,000 tokens this way and gets 0.497, 0.251, 0.151, 0.071, 0.030. Drafts were accepted 74.8% of the time, and you can read that number off the table: add up the smaller of `p` and `q` in each column and you get 0.75.
 
-How much faster? If drafts are accepted 80% of the time and the draft model proposes 4 tokens at a time, each pass of the large model yields 3.4 tokens on average instead of 1.
+How much faster? If drafts are accepted 80% of the time and the draft model proposes 4 tokens at a time, each pass of the large model yields 3.4 tokens on average instead of 1: on average 2.4 accepted ones, and always one of its own.
 
 ### Step 7: The serving layer, and your own machine
 
@@ -144,7 +145,7 @@ The same ideas are what put models on your own hardware. Models of 1 to 30 billi
 
 The top is a histogram of all 4,096 weights of a random 64 by 64 layer. The amber lines are the values a weight may take at the chosen number of bits, and the dots are some of one row's weights, which snap to the nearest line. The error is measured as in the program: run 160 sample inputs through the layer before and after rounding and compare the outputs. "Draft and verify" shows speculative decoding.
 
-1. With one range per row, step the bits from 8 down to 1 and watch the error roughly double each time. That is the table in Step 2.
+1. With one range per row, step the bits from 8 down to 3 and watch the error roughly double each time. That is the table in Step 2. The last two steps cost more than that. With 1 bit only the smallest and the largest weight of the row are left as values, and the error passes 100%.
 2. Switch to one range for the whole matrix: the few large weights stretch the range and waste levels. Then try "Per row, calibrated" at 2 or 3 bits: clipping a handful of extreme weights buys finer steps for the rest.
 3. In Draft and verify, raise the draft model's accuracy and count tokens per large-model pass. Find the accuracy below which the large model is doing nearly one pass per token anyway.
 
@@ -163,11 +164,14 @@ You need [NumPy for this track](/ai/math/numpy/), builds 3, 4 and 6, and [Probab
 ### Build 1: Round weights to a few levels
 
 ```python
+import numpy as np
+
+
 def quantize(w: np.ndarray, bits: int) -> np.ndarray:
     """Round each row to 2**bits evenly spaced levels, then map back to floats."""
     levels = 2 ** bits - 1
     lo, hi = w.min(axis=1, keepdims=True), w.max(axis=1, keepdims=True)
-    scale = (hi - lo) / levels
+    scale = np.where(hi > lo, (hi - lo) / levels, 1.0)       # a row of equal weights has no range
     codes = np.round((w - lo) / scale)                       # small integers: this is what gets stored
     return codes * scale + lo
 ```
@@ -181,7 +185,7 @@ def quantize_compensated(w: np.ndarray, bits: int, x: np.ndarray) -> np.ndarray:
     """Round one column of weights at a time, shifting the columns not yet rounded to cancel the error on inputs like x."""
     levels = 2 ** bits - 1
     lo, hi = w.min(axis=1, keepdims=True), w.max(axis=1, keepdims=True)
-    scale = (hi - lo) / levels
+    scale = np.where(hi > lo, (hi - lo) / levels, 1.0)
     w = w.astype(np.float64)
     overlap = x.T @ x                                        # how much each pair of inputs moves together
     overlap += 0.01 * np.mean(np.diag(overlap)) * np.eye(len(overlap))
@@ -297,7 +301,7 @@ draft-then-verify output: [0.497, 0.251, 0.151, 0.071, 0.03] drafts accepted: 74
    2            6.2%       95.10%
 ```
 
-Rows with a narrow spread now waste most of their levels on values they never take, and the error rises at every width. Choosing the range well is half of what separates a good quantiser from a bad one. Compensation is the other half.
+A typical row covers only 61% of the whole range, so it now wastes four levels in ten on values it never takes, and the error rises at every width. In a real layer with a few very large weights it is worse, as the visual shows. Choosing the range well is half of what separates a good quantiser from a bad one. Compensation is the other half.
 
 **Break it a second way.** In `speculative_sample`, replace the acceptance test with `if True:`, so that every draft is accepted. The last line becomes:
 
@@ -309,10 +313,10 @@ That is the *draft* model's distribution. You are now serving the small model an
 
 ### Take it further
 
-1. In Build 5, calibrate on the wrong data: pass the random `x` to `quantize_compensated` in place of `sample`, and measure on `fresh`. How much of the gain survives?
-2. Distil. Train a small network on a three-class problem twice, once on the labels and once on a larger network's output probabilities, with few training examples. Then repeat with a temperature of 4 applied to both networks' outputs during training.
-3. Extend `speculative_sample` to drafts of several tokens: accept tokens one by one until the first rejection. With an acceptance rate of 0.8 and drafts of 4, check that the average number of tokens per large-model pass comes out near 3.4.
-4. Plot a histogram of the weights with the 16 levels of 4-bit quantisation marked. Most weights sit near zero, where the levels are no denser than anywhere else. Try levels spaced more closely near zero.
+1. In Build 5, calibrate on the wrong data: pass the random `x` to `quantize_compensated` in place of `sample`, and measure on `fresh`. How much of the gain survives? (None. 11.8% at 4 bits and 25.5% at 3, slightly worse than plain rounding. The repair pushed errors to where it saw no harm, and the real inputs do look there.)
+2. Distil. Train a small network on a three-class problem twice, once on the labels and once on a larger network's output probabilities, with few training examples. Then repeat with a temperature of 4 applied to both networks' outputs during training. (Three spiral arms in the plane work well: 30 examples, a student of 8 hidden units, a teacher of 32 trained on 3,000. Over 20 seeds the student reached 84% from labels, 89% from the teacher's outputs and 92% at temperature 4. The teacher had 94%.)
+3. Extend `speculative_sample` to drafts of several tokens: accept tokens one by one until the first rejection. With an acceptance rate of 0.8 and drafts of 4, check that the average number of tokens per large-model pass comes out near 3.4. (3.36. If you get 2.95, you forgot the extra token after a draft that was accepted whole.)
+4. Plot a histogram of the weights with the 16 levels of 4-bit quantisation marked. Most weights sit near zero, where the levels are no denser than anywhere else. Try levels spaced more closely near zero. (Do not overdo it. Levels at equal shares of the weights give 15.5% at 4 bits, worse than the 11% of even ones, because the few large weights are then hit hard. Levels chosen by [k-means](/ai/ml/clustering-and-pca/) for each row give 10.7% at 4 bits, 18% at 3 and 34% at 2. The gain grows as the bits get fewer.)
 
 ## In code
 
@@ -338,6 +342,8 @@ speculative decoding:
         on the first rejection:
             large model picks a token from max(0, p_large - p_small)
             stop
+    if every drafted token was accepted:
+        large model adds one more token from its scores after the draft
 ```
 
 </div>
@@ -352,7 +358,7 @@ def quantize(w: np.ndarray, bits: int) -> np.ndarray:
     """Round each row to 2**bits evenly spaced levels, then map back to floats."""
     levels = 2 ** bits - 1
     lo, hi = w.min(axis=1, keepdims=True), w.max(axis=1, keepdims=True)
-    scale = (hi - lo) / levels
+    scale = np.where(hi > lo, (hi - lo) / levels, 1.0)       # a row of equal weights has no range
     codes = np.round((w - lo) / scale)                       # small integers: this is what gets stored
     return codes * scale + lo
 
@@ -361,7 +367,7 @@ def quantize_compensated(w: np.ndarray, bits: int, x: np.ndarray) -> np.ndarray:
     """Round one column of weights at a time, shifting the columns not yet rounded to cancel the error on inputs like x."""
     levels = 2 ** bits - 1
     lo, hi = w.min(axis=1, keepdims=True), w.max(axis=1, keepdims=True)
-    scale = (hi - lo) / levels
+    scale = np.where(hi > lo, (hi - lo) / levels, 1.0)
     w = w.astype(np.float64)
     overlap = x.T @ x                                        # how much each pair of inputs moves together
     overlap += 0.01 * np.mean(np.diag(overlap)) * np.eye(len(overlap))
@@ -449,7 +455,7 @@ draft-then-verify output: [0.497, 0.251, 0.151, 0.071, 0.03] drafts accepted: 74
 - **Provider serving stacks** use speculative decoding, batching and prefix caches.
 
 <div class="callout callout-dated" markdown="1">
-**As of December 2026.** 4-bit weights are the routine deployment choice for open models; research pushes to 2 to 3 bits with learned codebooks. Ternary (1.58-bit) models exist at a few billion parameters. Flagship API prices range from about 3 to 10 dollars per million input tokens, with fast small tiers well under 1 dollar.
+**As of December 2026.** 4-bit weights are the routine deployment choice for open models; research pushes to 2 to 3 bits with learned codebooks. Ternary (1.58-bit) models have reached 27 billion parameters (Ternary Bonsai, 2026, converted from a trained Qwen model, about 7 GB). Flagship API prices range from about 3 to 10 dollars per million input tokens, with fast small tiers well under 1 dollar.
 </div>
 
 ## The papers

@@ -29,9 +29,9 @@ The question for this page: **how does a model with a fixed budget of computatio
 
 ### Step 1: The only memory a model has is the text
 
-A language model produces one token, appends it to the input, and runs again ([Language Models](/ai/transformers/language-models/)). Nothing else is carried from one token to the next. So everything the model works out and does not write down is thrown away and must be worked out again for the next token.
+A language model produces one token, appends it to the input, and runs again ([Language Models](/ai/transformers/language-models/)). Its inner results at earlier tokens are not lost. Later tokens can read them through attention ([The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/)). But a result found in layer 20 is of use only from layer 21 on. So however many tokens follow, no chain of steps that build on each other can be longer than the stack is high.
 
-Turn that around. Anything the model *does* write down is available to every later token, as plain input, for free.
+Unless a result is written down. Anything the model *does* write is plain input for every later token, from the first layer on, and the count starts again.
 
 ### Step 2: So let it write the working
 
@@ -56,7 +56,7 @@ The program on this page shows the effect with nothing hidden. The task is to sa
 | One pass: twelve bits in, answer out | 48% (a coin flip is 50%) |
 | Step by step: reads its one-bit note and the next bit, writes a new note, twelve times | 100% |
 
-In one pass the network scores 99% on the strings it trained on and no better than chance on new ones. It memorised answers and learned no method. Step by step, each pass only has to combine two bits, which it learns perfectly, and the note does the rest.
+In one pass the network scores 99% on the strings it trained on and no better than chance on new ones (41% to 66% with other seeds, 52% on average). It memorised answers and learned no method. Step by step, each pass only has to combine two bits, which it learns perfectly, and the note does the rest.
 
 ### Step 3: It has to be real working, written first
 
@@ -84,7 +84,7 @@ How much does it buy? If one attempt is right with probability `p`, the program 
 | 15 | 79% | 98% | 35% |
 | 41 | 90% | 100% | 26% |
 
-Read the last column. A model that is right 45% of the time gets *worse* with every vote, because the most common answer is now a wrong one. **Voting amplifies whatever edge a single attempt has. It cannot create one.**
+Read the last column. A model that is right 45% of the time gets *worse* with every vote, if all its wrong attempts give the same wrong answer, as on a yes-or-no question. Then that answer is the most common one. If the wrong answers scatter, the right one can win with much less than half: at 45%, with the wrong ones spread over four answers, a vote of 41 is right 99% of the time. In the paper below, one model went from 17% to 28% on maths problems by voting. What counts is whether the right answer leads the field. **Voting amplifies whatever edge a single attempt has. It cannot create one.**
 
 ### Step 5: A checker changes the arithmetic
 
@@ -97,7 +97,7 @@ Voting needs the right answer to be the most common. Now suppose you can *check*
 | 15 | 79% |
 | 41 | 99% |
 
-A model that is right one time in ten is useless under a vote and nearly perfect behind a checker, given enough attempts. This is the search of [Game Trees](/ai/search/game-trees/) again: something proposes moves, something else judges them. It is why the most dramatic results of reasoning systems are in programming and mathematics, where a machine can judge the answer. The systems that reached gold-medal scores at the 2025 International Mathematical Olympiad combined exactly these parts: long chains, many attempts, verification.
+A model that is right one time in ten rarely wins a vote and is nearly perfect behind a checker, given enough attempts. This is the search of [Game Trees](/ai/search/game-trees/) again: something proposes moves, something else judges them. It is why the most dramatic results of reasoning systems are in programming and mathematics, where a machine can judge the answer. Systems from OpenAI and Google also reached gold-medal scores at the 2025 International Mathematical Olympiad, where people judge written proofs. Little is known about how they worked. Google says that its system followed several lines of thought at once and combined them before it answered.
 
 ### Step 6: Train the model to do it
 
@@ -135,7 +135,7 @@ It is still one of the few windows into what a model is doing, and labs monitor 
 - **"A reasoning model is a different kind of network."** It is the same transformer. It was trained to write useful working before its answer, and it is given room to do so.
 - **"The thinking happens somewhere else, behind the scenes."** The thinking is generated tokens, the same as the answer. You pay for them and wait for them, even when the vendor shows you only a summary.
 - **"More thinking always helps."** It helps when the problem can be worked out from what the model already knows. It does not supply a missing fact, and Step 4 shows that extra attempts can make a weak model worse.
-- **"Any extra tokens would do. It just needs time."** The dots experiment in Step 3 tested that directly. The passes are only useful if something is written down for the next one to read.
+- **"Any extra tokens would do. It just needs time."** The dots experiment in Step 3 tested that directly, and the dots brought nothing. Some newer models do gain a little from empty filler (in one test from 45% to 51% on maths problems), because later layers can read what went on at those positions. Written working gains far more, because the next step can start from it.
 - **"The thinking text is what the model actually did."** It usually tracks the computation and sometimes leaves out what mattered most. Treat it as a strong hint.
 - **"I should still tell it to think step by step."** That prompt was for models that did not do it unprompted. A reasoning model does, and vendors' guidance is to state the problem and its constraints and leave the method to the model.
 
@@ -291,11 +291,11 @@ Same network, same twelve passes, and it is back to a coin flip. The passes were
 
 ### Take it further
 
-1. A chain is only as strong as its steps. If each step is right with probability 0.99, a 12-step chain is right 89% of the time and a 100-step chain 37%. Add a line that flips the note with probability 0.01 at each step and measure it. Then explain why a model that learns to say "wait" and re-check has an advantage on long problems.
-2. Check `majority_correct` by simulation: draw 41 attempts at `p = 0.6` ten thousand times and count majorities.
-3. Real attempts are not independent. A model that misreads a question tends to misread it every time. Simulate attempts that share a common mistake 30% of the time and see how much of the vote's gain disappears.
+1. A chain is only as strong as its steps. If each step is right with probability 0.99, a 12-step chain is right 89% of the time and a 100-step chain 37%. Add a line that flips the note with probability 0.01 at each step and measure it, for strings of 12 and of 100 bits. (89% and 57%. The second is better than 37% because parity forgives: two slips cancel. In most problems they do not.) Then explain why a model that learns to say "wait" and re-check has an advantage on long problems.
+2. Check `majority_correct` by simulation: draw 41 attempts at `p = 0.6` ten thousand times and count majorities. (About 90%. One line does it: `(rng.binomial(41, 0.6, 10000) > 20).mean()`.)
+3. Real attempts are not independent. A model that misreads a question tends to misread it every time. Simulate this: on 30% of the questions every attempt makes the same mistake, and on the others each attempt is right with `p = 0.6`. What does a vote of 41 reach now? (63%, against 42% for one attempt. However many attempts you buy, it never passes 70%.)
 4. Voting needs answers that can be compared for equality. What would you do for an essay? (One answer: have a model judge or rank the candidates.)
-5. Give `one_pass` more hidden units, or all 4,096 strings minus the test set. How far do you have to go before it does well on unseen strings? Compare that with the cost of writing the steps down.
+5. Give `one_pass` more hidden units, or all 4,096 strings minus the test set. How far do you have to go before it does well on unseen strings? Compare that with the cost of writing the steps down. (More units alone do nothing: 64 units on 400 strings stay at a coin flip. With all other 3,896 strings *and* 64 units it reaches 76% to 94%, depending on the seed. It needs most of the table and still makes mistakes. The step-by-step network needed four cases.)
 
 ## In code
 
@@ -537,12 +537,12 @@ Three papers, three stages: discovering that writing the steps helps, spending m
 
 <details class="check">
 <summary>A model is asked to output forty dots and then answer a maths problem. Another writes forty tokens of working and then answers. Both get the same number of extra passes. Why does only the second improve?</summary>
-<p>A pass can only use what is in the input. The working puts intermediate results into the input for later passes. The dots put nothing there, so every pass starts from the same information as the first.</p>
+<p>The working puts intermediate results into the input, so the next pass can start from them in its very first layer. The dots put nothing there, so every pass starts from the same information as the first. Extra passes without written results give no longer chain of dependent steps.</p>
 </details>
 
 <details class="check">
 <summary>Your model solves a class of coding task 20% of the time, and you have a test suite for each task. Would you use a majority vote over 15 attempts, or something else?</summary>
-<p>Not a vote: at 20% the most common answer is a wrong one, and voting makes things worse. Use the tests as a checker and keep the first attempt that passes. The chance that at least one of 15 attempts passes is 1 − 0.8<sup>15</sup>, about 96%.</p>
+<p>Not a vote: two programs are hardly ever the same text, so there is nothing to count, and if a common mistake turns up in more than 20% of the attempts it wins. Use the tests as a checker and keep the first attempt that passes. The chance that at least one of 15 attempts passes is 1 − 0.8<sup>15</sup>, about 96%.</p>
 </details>
 
 <details class="check">

@@ -78,6 +78,7 @@ function voteFrames(params) {
   let cap;
   if (n === 1) cap = `One attempt is just the model: right ${Math.round(p * 100)}% of the time. Raise n.`;
   else if (p < 0.5) cap = `This draw's vote is ${win ? "right" : "wrong"}. Over many questions the majority of ${n} is right ${pct(acc)} of the time, worse than one attempt (${Math.round(p * 100)}%). If one attempt is worse than a coin flip, voting amplifies the wrong answer.`;
+  else if (p === 0.5) cap = `This draw's vote is ${win ? "right" : "wrong"}. Over many questions the majority of ${n} is right 50% of the time, the same as one attempt, at ${n} times the cost. With no edge there is nothing to amplify.`;
   else cap = `This draw's vote is ${win ? "right" : "wrong"}. Over many questions the majority of ${n} is right ${pct(acc)} of the time, against ${Math.round(p * 100)}% for one attempt, at ${n} times the cost. The curve flattens: each extra attempt buys less.`;
   rec.snap(cap, { stage: 3, line: 4, code: "vote", panels });
   return rec.frames;

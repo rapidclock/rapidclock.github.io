@@ -2104,7 +2104,7 @@ dao-2022:
   year: 2022
   venue: "NeurIPS"
   url: "https://arxiv.org/abs/2205.14135"
-  why: "Computes exactly the same attention several times faster, with memory that grows with the length of the input and not with its square. The reason long contexts need no approximation."
+  why: "Computes exactly the same attention several times faster, with memory that grows with the length of the input and not with its square. The reason memory no longer forces an approximation."
   problem: |-
     Attention builds a table with one score for every pair of tokens, so doubling the context quadruples the table. For long inputs the table would not fit in GPU memory. A stream of "efficient attention" papers answered by approximating it, comparing each token with only some others, and in practice they were often no faster and gave worse results.
   idea: |-

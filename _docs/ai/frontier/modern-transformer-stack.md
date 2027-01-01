@@ -17,7 +17,7 @@ papers:
 
 [The Transformer](/ai/transformers/transformer-architecture/) described the 2017 design. Run that design as written on a conversation of 100,000 tokens and three things go wrong.
 
-1. **It does not know where it is.** Positions were learned as one vector per position, up to the longest text seen in training. Position 50,000 has no vector.
+1. **It does not know where it is.** Each position gets a vector of its own, from sine waves in the paper, from a learned table in GPT-1 to GPT-3. The table ends at the longest text seen in training, so position 50,000 has no vector. Sine waves do give it one, but one that the model has never met.
 2. **It repeats itself.** To produce token 50,001 it recomputes everything about the previous 50,000, although none of it has changed since the token before.
 3. **It runs out of memory.** Attention compares every token with every other. For 100,000 tokens that is 10 billion scores, about 20 GB, for one attention head in one layer.
 
@@ -34,8 +34,8 @@ The skeleton is unchanged: attention, MLP, residual stream. These are the parts 
 | Where normalisation goes | After each sub-layer | Before it ("pre-norm") | The residual stream stays a plain running sum that no layer rescales, so very deep stacks train stably. |
 | Normalisation | LayerNorm | RMSNorm | Skips subtracting the mean. Cheaper, and works as well. |
 | Position | Added sine waves or learned vectors | Rotary (RoPE) | Steps 2 to 4. |
-| MLP activation | ReLU | SwiGLU or GELU | Smooth where ReLU has a corner. Small, consistent gains. |
-| Attention heads | Each has its own keys and values | Groups of heads share them (GQA) | Step 6. |
+| MLP activation | ReLU | SwiGLU, sometimes GELU | SwiGLU has a gate: one half of the layer is multiplied by the other and so can be switched on and off. Small, consistent gains. |
+| Attention heads | Each has its own keys and values | Groups of heads share them (GQA), or they are stored compressed | Step 6. |
 | MLP | One dense network | Often a mixture of experts | [Mixture of Experts](/ai/frontier/mixture-of-experts/). |
 
 Most rows are one-line upgrades. Three need real explanation, and they answer the three problems above: positions, the cache, and attention's memory.
@@ -44,7 +44,7 @@ Most rows are one-line upgrades. Three need real explanation, and they answer th
 
 The 2017 way: give each position its own vector and add it to the token's embedding. Two things go wrong.
 
-The first is the hard edge. A model trained on texts up to 4,096 tokens has no vector for position 4,097.
+The first is the hard edge. A model with a learned table, trained on texts up to 4,096 tokens, has no vector for position 4,097. With sine waves it has one, and no practice in using it.
 
 The second is subtler and matters more. Think about what attention wants to know. "The adjective right before this noun." "The opening bracket that this one closes." These are about **how far apart** two tokens are, not about where they sit in the document. With added vectors, the model sees absolute positions and has to work distance out for itself. The program shows the consequence. Take one query and one key and place them two apart, first at positions 5 and 3, then at 105 and 103:
 
@@ -123,7 +123,9 @@ The practical rule follows: **put what never changes first and what changes last
 
 The third problem was the table of scores: for `n` tokens, `n × n` of them. For years the response was to approximate, comparing each token with only some of the others.
 
-FlashAttention (2022) found that no approximation was needed. Nothing requires the whole table to exist at once. The method computes it in tiles small enough to fit in the GPU's fastest memory, uses each tile and discards it. The result is exactly the same numbers, with memory that grows with `n` and not with `n × n`, and it runs several times faster because the slow part was never the arithmetic. It was moving the table in and out of memory. Every framework now does this, and exact attention over a million tokens is ordinary.
+FlashAttention (2022) found that no approximation was needed. Nothing requires the whole table to exist at once. The method computes it in tiles small enough to fit in the GPU's fastest memory, uses each tile and discards it. The result is exactly the same numbers, with memory that grows with `n` and not with `n × n`, and it runs several times faster because the slow part was never the arithmetic. It was moving the table in and out of memory. Every framework now does this.
+
+The comparisons themselves are all still made, so the arithmetic still grows with `n × n`. At a million tokens that hurts again. Some models built for such lengths therefore do skip comparisons, and are trained to work that way. DeepSeek-V4 (2026) is one.
 
 ### Step 9: A long context is not a long memory
 
@@ -132,7 +134,7 @@ A million-token window lets a model read a codebase or several books in one call
 ## What people get wrong
 
 - **"Modern models use a new architecture."** They use the 2017 skeleton with the parts in the table swapped. Someone who understands the original block understands these.
-- **"The KV cache is an approximation that trades quality for speed."** It reuses numbers that would come out identical if recomputed. The output does not change by a single bit.
+- **"The KV cache is an approximation that trades quality for speed."** It reuses numbers that would come out the same if recomputed. In a real framework the last digits can differ, because one long matrix product rounds differently from many short ones. That is rounding, not approximation, so compare with `np.allclose` and not with `==`.
 - **"Prompt caching stores the model's answers."** It stores the internal keys and values for the start of your prompt. The model still reads your question and generates a fresh reply. Two requests that differ in their first line share nothing.
 - **"RoPE tells each token its position number."** Each vector is turned by its absolute position, but the only thing a score can see is the difference between two turns.
 - **"FlashAttention approximates attention."** It computes exact attention in a different order.
@@ -156,6 +158,9 @@ You need [Attention](/ai/transformers/attention/) for queries, keys and values, 
 ### Build 1: Rotate vectors by their position
 
 ```python
+import numpy as np
+
+
 def rope(x: np.ndarray, position: int) -> np.ndarray:
     """Rotate each pair of numbers in x by an angle proportional to the position."""
     d = len(x)
@@ -287,14 +292,14 @@ positions (5, 3): -1.4035   (105, 103): -0.4228   same gap, same score: False
 positions (5, 1): -1.5082   different gap, different score
 ```
 
-With that sign changed the operation is a reflection, not a rotation. Two reflections do not cancel the way two rotations do, and the relative-position property is gone. One character, and the model is back to learning every position separately.
+With that sign changed the operation is no longer a rotation. It also squeezes and stretches each arrow, by an amount that depends on its position. Two such turns do not cancel, and the relative-position property is gone. One character, and the model is back to learning every position separately.
 
 ### Take it further
 
-1. Check that `rope` does not change a vector's length. Why does that matter for the scale of attention scores?
-2. Stack two attention layers and cache both. Then change the first token and count how many cached keys in layer 2 are now wrong. That is why prompt caches match prefixes only.
-3. Add grouped-query attention: 8 heads with their own query matrices that share 2 sets of keys and values. By how much does `cache_gb` shrink?
-4. Replace layer norm with **RMSNorm**, which divides by the root mean square and skips subtracting the mean, and ReLU with **SwiGLU**, in the block from [The Transformer](/ai/transformers/transformer-architecture/).
+1. Check that `rope` does not change a vector's length. Why does that matter for the scale of attention scores? (`q` has length 1.8627 at position 0 and at position 1,000,000. A dot product is never larger than the two lengths multiplied, so the scores stay in the same range however long the text gets.)
+2. Stack two attention layers and cache both. Draw their weights with `rng.normal(0, 0.3, (3, 8, 8))`. Then change the first token and count how many cached keys in layer 2 are now wrong. (All 50. Change the last token instead and it is 1.) That is why prompt caches match prefixes only. With the program's larger weights `np.isclose` finds fewer than 50, because many tokens then give the first one almost no attention.
+3. Add grouped-query attention: 8 heads with their own query matrices that share 2 sets of keys and values. By how much does `cache_gb` shrink? (To a quarter: 2 sets in place of 8. With 2 sets the 100,000 tokens of Step 6 need 8 GB.)
+4. Replace layer norm with **RMSNorm**, which divides by the root mean square and skips subtracting the mean, and ReLU with **SwiGLU**, in the block from [The Transformer](/ai/transformers/transformer-architecture/). SwiGLU has a third matrix, the gate: `g = x @ W_gate`, then `hidden = g / (1 + np.exp(-g)) * (x @ W_up)`. Make the middle 8/3 of the width. (42 numbers in place of 64, and 3,040 weights in place of 3,072. The tests for the mask and for word order print the same as before, and without the residual tokens 3 and 4 still end up alike, +1.00.)
 
 ## In code
 
@@ -430,7 +435,7 @@ cache for 100,000 tokens, 80 layers: 262 GB with 64 key/value heads, 33 GB with 
 
 - **Every serving stack:** vLLM, llama.cpp, TensorRT-LLM and the providers' own systems are built around the KV cache.
 - **API pricing:** cached input tokens are billed far below fresh ones.
-- **Open model code:** Llama, Qwen, DeepSeek and Mistral releases use pre-norm, RMSNorm, RoPE, SwiGLU and GQA.
+- **Open model code:** Llama 3, Qwen3, DeepSeek-V3 and Mistral Large 3 all use RMSNorm, RoPE and SwiGLU. To keep the cache small, Llama 3 and Qwen3 use GQA. The other two store one short compressed vector per token and compute keys and values from it (**multi-head latent attention**, MLA).
 
 ## The papers
 
@@ -467,10 +472,10 @@ cache for 100,000 tokens, 80 layers: 262 GB with 64 key/value heads, 33 GB with 
 
 <details class="check">
 <summary>A model has 64 attention heads. Grouped-query attention gives it 8 sets of keys and values. What shrinks, by how much, and what does not shrink?</summary>
-<p>The KV cache shrinks eightfold, because it stores keys and values and there are now 8 sets per layer in place of 64. The number of queries, the number of comparisons and the size of the rest of the model are unchanged.</p>
+<p>The KV cache shrinks eightfold, because it stores keys and values and there are now 8 sets per layer in place of 64. The two matrices that make the keys and values shrink eightfold too. The number of queries, the number of comparisons and the size of the rest of the model are unchanged.</p>
 </details>
 
 <details class="check">
 <summary>Someone says FlashAttention made long contexts possible by skipping most comparisons. What is wrong with that?</summary>
-<p>It skips none. It computes every score, in tiles that fit in fast memory, and never stores the whole table. The output is identical to ordinary attention. The methods that skip comparisons are approximations, which is what it made unnecessary.</p>
+<p>It skips none. It computes every score, in tiles that fit in fast memory, and never stores the whole table. The output is the same as that of ordinary attention. Methods that do skip comparisons are a separate idea: they save arithmetic, which FlashAttention does not.</p>
 </details>

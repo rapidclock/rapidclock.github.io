@@ -94,7 +94,7 @@ These are a few sentences repeated many times. That is how a model learns to say
 
 Before you train anything, decide how you will find out whether it worked. Reading a few replies is necessary and it is not enough, because you will read them kindly.
 
-**Ask in words it never saw.** A model can pass "Tell me a story about Mia." by having learned those five words as a signal. So every kind of request has a fifth wording that is kept out of training, and the test uses only that one: "Do you know a story about Mia?" The test stories are the ones Stage 1 set aside, and six questions about the world are kept back as well.
+**Ask in words it never saw.** A model can pass "Tell me a story about Mia." by having learned those five words as a signal. So every kind of request for a story has a fifth wording that is kept out of training, and the test uses only that one: "Do you know a story about Mia?" The test stories are the ones Stage 1 set aside, and six questions about the world are kept back as well. Small talk is the exception. It is tested with the sentences of the training data, so its score shows memory and no more.
 
 **Let a program judge.** One rule per kind: the name occurs, all the words occur, the reply is short, the continuation goes on about the same person and does not start again. That is crude, and it can be run ten thousand times.
 
@@ -200,7 +200,7 @@ Four things follow, and they hold far beyond this toy.
 - **One run is an anecdote.** Had we run seed 1 only, this page would tell you that the recipe fails. Compare two recipes over several seeds each, and report how many runs you made.
 - **Watch the skill, not the loss.** The last loss the loop printed was 0.31 for seed 1, which does not read the name at all, and 0.33 for seed 9, which obeys. The loss measures every token. The skill you care about lives in a few of them.
 - **Leave a margin.** Seeds 2 and 9 jumped in the last two hundred steps. A budget that is just enough on a lucky seed is not enough. With 1,600 steps in place of 800, five seeds of five obey.
-- **Keep the run that worked.** The practice model that comes with these programs, `practice.pt`, is seed 0. Every later stage starts from it, so that their lessons do not depend on luck. `python chat.py practice --seed 1` trains another one for you.
+- **Keep the run that worked.** The practice model that comes with these programs, `practice.pt`, is seed 0. We picked it with the same 32 requests that score it, and a winner picked like that may only have been lucky with them. So we asked it 410 new ones, and it got the name right in every one. Every later stage starts from it, so that their lessons do not depend on luck. `python chat.py practice --seed 1` trains another one for you.
 
 None of this is special to small models. Dodge and others fine-tuned BERT, a model of 340 million weights, 2,100 times while changing nothing but the seed. The scores spread so far that on one task the best run beat three newer models. Mosbach and others then showed what the failed runs had in common: an optimiser that got stuck early, and too few steps to recover. Both papers are below.
 
@@ -240,7 +240,7 @@ On the real model we ran two rates and not three, for 1,500 steps each. At 0.000
 
 The chat is forty lines. It keeps the turns so far, turns them into tokens with an open reply at the end, and prints the model's tokens as they come.
 
-- **When the conversation outgrows the context**, the oldest turns are dropped. The model forgets how the chat began. Every chat product does this or something cleverer.
+- **When the conversation outgrows the context**, the oldest turns are dropped. The model forgets how the chat began. Every chat product does this or something cleverer. `reply` keeps 220 tokens free for the answer. With a context of 256, 36 are left for the request and all that went before it, so the real model has forgotten its own story by the time you answer it.
 - **Half a character is held back.** A letter outside the basic alphabet is several bytes, and so possibly several tokens. Printing the first half shows a broken sign.
 - **`/heat 0.5`** changes the [temperature](/ai/transformers/sampling/), `/new` forgets the conversation.
 - **Two hooks are left open**: a check that may stop a reply (Stage 7), and a way to show the model a photo (Stage 8).
@@ -274,9 +274,9 @@ it>  Hello! I am a tiny story teller. Ask me for a story.
 
 It is a chat. The story about Mia is about Mia, it ends by itself, and three kinds of request get the reply they should. Two lines went wrong, and they are the two to learn from.
 
-**"Make it about a dog instead"** was answered as a question about the world. No conversation in `chat.jsonl` has a second turn that refers to the first, so the model has never seen one.
+**"Make it about a dog instead"** was answered as a question about the world. There are two causes. The story about Mia no longer fitted beside the 220 free tokens, so the model was shown this one sentence and nothing else. In twenty tries it then says "I do not know about that" 13 times. The second cause shows when we make room for the first turn. Now it never says that, and it still does not make it about a dog: most often it declines. No conversation in `chat.jsonl` has a second turn that refers to the first, so the model has never seen one.
 
-**The story with a lantern and a river has neither.** That was no accident of one sample. Counted over 616 requests made from test stories, in wordings that the model had not seen:
+**The story with a lantern and a river has neither.** That was no accident of one sample. Counted over 616 requests, in wordings that the model had not seen, except for the small talk:
 
 | Request | Obeyed by the chat model | By the model before fine-tuning | Requests |
 | --- | --- | --- | --- |
@@ -287,7 +287,7 @@ It is a chat. The story about Mia is about Mia, it ends by itself, and three kin
 | a story about a name | 80% | 87% | 119 |
 | a story with given words | **1%** | 0% | 307 |
 
-The three fixed replies were learned completely. Nearly half of the training conversations asked for a story with given words, and that skill was not learned at all: the model writes a good story and ignores the words. On 48 of the test requests, 6 of every 100 asked words turned up in its reply. The model before fine-tuning managed 8, by accident. On 48 requests taken from its own training file it was 15.
+The three fixed replies were learned completely, for requests like those in the training data. For small talk that is a narrow circle. We wrote twenty new remarks, such as "What is your name?" and "See you later!", and asked each five times: 35% got the right reply, and most of the others "I do not know about that." Twenty new questions about the world got theirs in 97% of cases. Nearly half of the training conversations asked for a story with given words, and that skill was not learned at all: the model writes a good story and ignores the words. On 48 of the test requests, 6 of every 100 asked words turned up in its reply. The model before fine-tuning managed 8, by accident. On 48 requests taken from its own training file it was 15.
 
 We tried the lever of Step 10. A second model, fine-tuned at 0.001 for the same 1,500 steps, obeys 1% of these requests too, and its loss on plain stories is 1.84 where the first model has 1.75 and the base model 1.71. Three times the rate bought nothing and forgot nearly four times as much.
 
@@ -319,7 +319,7 @@ The row of tokens is the conversation of Step 1. The curves are the runs behind 
 - **Stories that fit no kind are skipped.** A story without a name gets no "about a name" request. Nothing is forced.
 - **A twelfth more** are small talk, outside questions and declined requests.
 - **Read fifty of them** before training. `python chat.py build` writes `chat.jsonl`, one conversation per line. This is the only moment when a wrong rule is cheap to find.
-- **Test requests are made from test stories**, which Stage 1 kept apart, in wordings kept out of training.
+- **Test requests for stories are made from test stories**, which Stage 1 kept apart, in wordings kept out of training. Small talk has no such second set yet.
 
 ## Build it by hand
 
@@ -667,15 +667,17 @@ requests obeyed, in %, after fine-tuning:  {'continue': 100, 'gentle': 100, 'nam
   it>  I only tell gentle stories. Shall I tell you one about a kind animal?
 ```
 
-`shuffled` is the luck score of Step 4. `python chat.py practice --seed 0` trains the same model from nothing and prints one more line:
+`shuffled` is the luck score of Step 4. `python chat.py practice --seed 0` trains a model from nothing with the seed of `practice.pt`. On our machine it prints one more line:
 
 ```text
 seed 0: 100% of the stories are about the name asked for (16% by luck)
 ```
 
-Then, on the real model: `python chat.py build`, read `chat.jsonl`, `python chat.py tune --half`, and `python chat.py talk`.
+Yours may say something else. A seed fixes the random numbers and not the rounding, and rounding differs from one processor to another and from one number of threads to another. Hundreds of steps make a small difference large. On a second computer seed 0 gave 22% with one thread and 72% with two. Seed 1, which fails in Step 8, gave 62% and 94% there. Of the ten seeds five obeyed there, and only two of those are among the four of Step 8. So what carries over from the table is "about half", and not which seeds they are.
 
-**Break it on purpose.** One change at a time, each tried with `python chat.py practice --seed 0`, which trains the practice model again in a minute. Seed 0 is the one that obeys when nothing is broken. Try seed 1 as well, to see a failure that is nobody's fault.
+Then, on the real model: `python chat.py build`, read `chat.jsonl`, `python chat.py tune --half`, and `python chat.py talk`. `tune` goes on from a `chat.pt` that is already in the folder. After a finished run it prints "continuing from step 1500" and trains nothing, also when you gave it another rate or built other conversations. So move `chat.pt` away before you try another setting.
+
+**Break it on purpose.** One change at a time, each tried with `python chat.py practice --seed 0`, which trains the practice model again in a minute. Run it unbroken first. On our machine seed 0 then obeys and seed 1 fails, which is nobody's fault. If seed 0 fails on yours, use the first seed that obeys, and expect other percentages than those below.
 
 1. Grade everything: in `as_tokens`, replace `targets += [-100] * len(asked) + said` by `targets += asked + said`. The line now reads "34% of the stories are about the name asked for (47% by luck)".
 2. Do not grade the end: replace that line by `targets += [-100] * len(asked) + said[:-1] + [-100] * len(said[-1:])`. Ask it anything and watch it run on.
@@ -686,11 +688,11 @@ Then, on the real model: `python chat.py build`, read `chat.jsonl`, `python chat
 
 ### Take it further
 
-1. Add a kind of request: "a story with a happy ending", "a story with a dialogue". What is the rule that finds the stories that answer it, and the rule that judges a reply?
-2. `<|system|>` is reserved and unused. Put a line before some conversations, "Answer in one sentence.", with replies that obey it. Does the model follow a system line it has not seen?
+1. Add a kind of request: "a story with a happy ending", "a story with a dialogue". What is the rule that finds the stories that answer it, and the rule that judges a reply? (In the made-up stories one rule does both: a quotation mark for the dialogue, the word "hug" for the happy ending. Each fits half of the stories, so luck is 50%. With about 1,000 such conversations added, three seeds of three obeyed in 100% of cases after 1,600 steps, and none did reliably after 800. Then ask in new words. "Do you have a story with a dialogue in it?" works. "Do you have a story with talking in it?" was declined 50 times of 50, as if it had a gun in it.)
+2. `<|system|>` is reserved and unused. Put a line before some conversations, "Answer in one sentence.", with replies that obey it. Does the model follow a system line it has not seen? (It looks like it. "Say it in one sentence, please." gets one sentence every time, in three seeds of three. Now try a control: "Answer in ten sentences." gets one sentence too, every time. In one seed of the three even "Tell long stories." does. The model has learned that a line like the trained one means a short reply, and it does not read the number in it. It needs several lines with different effects to have a reason to.)
 3. Give the practice model a context of 112 instead of 96 and read the scores again. In ten seeds of ours, small talk rose from 62% to between 95% and 100%. Stage 6 explains.
-4. Almost every row holds a single conversation, so the model has hardly seen a second turn. Build rows of two or three turns and test whether it stays on the subject.
-5. Close the leak of Step 6: after the loop of `as_rows`, add the row that is still being filled, if it holds anything. It is the two `append` lines once more. Run `python chat.py` before and after, and compare the 150 steps. Then decide what you would have done: a harmless fault turns up when the measurements are finished. Repair it and measure everything again, or keep it and say so? What would have to be at stake for the other answer?
+4. Almost every row holds a single conversation, so the model has hardly seen a second turn. Build rows of two or three turns and test whether it stays on the subject. Two stories do not fit into 96 tokens, so give the rows 128. (We added 729 conversations with a second turn such as "Tell me another one.", answered with another story about the same name. After 800 steps three seeds of three failed, after 1,600 steps all three gave the second story the name of the first in 98% to 100% of cases, where luck gives 18%. With the first turn dropped it is 16% to 18%. On the real model you must also lower `limit` in `reply`, or the chat never shows it the first turn.)
+5. Close the leak of Step 6: after the loop of `as_rows`, add the row that is still being filled, if it holds anything. It is the two `append` lines once more. Run `python chat.py` before and after, and compare the 150 steps. Then decide what you would have done: a harmless fault turns up when the measurements are finished. Repair it and measure everything again, or keep it and say so? What would have to be at stake for the other answer? (The loss at step 50 falls from 1.114 to 1.102 and at step 100 from 0.612 to 0.574, and at step 150 both print 0.456. No conclusion of these pages hangs on that, so we kept the packer and said so. If somebody decides by your numbers, a doctor or a customer, repair it and measure again.)
 
 ## In code
 
@@ -1078,7 +1080,7 @@ The model has learned the format and not the link between request and reply. Do 
 
 ### Two runs of the same command give different models
 
-That is normal, as Step 8 shows. Fix the seeds so that a run can be repeated exactly, and then vary them on purpose to see how much of your result is luck.
+That is normal, as Step 8 shows. A run repeats exactly only with the same seed, the same machine and the same number of threads, which `OMP_NUM_THREADS=1` fixes. Hold all three still to find a mistake, and then vary the seed on purpose to see how much of your result is luck.
 
 ### It never stops, or stops mid-sentence
 
@@ -1113,7 +1115,7 @@ The rate was too high or the run too long. Measure the loss on plain stories bef
 - **The judge is a few rules.** A story can contain the three words and be nonsense, and a story that names everybody passes every name test. Stage 6 adds other tests, and reading.
 - **Ten seeds are few.** Four of ten tells you that the true share is neither near nought nor near one, and little more. Stage 6 puts a range on such counts.
 - **A toy with sharp edges.** The practice model has 120 thousand weights and learns from 4,000 stories built from one template. Its jumps are sudden because it has few things to learn. The real model was fine-tuned once at each of two rates. We did not train a second seed of it, so this page cannot say how far two runs of the real model differ.
-- **One turn.** Almost every training row is a single request and reply, so what the model does in a long conversation is untested.
+- **One turn.** Almost every training row is a single request and reply, so what the model does in a long conversation is untested. The chat does not show it one either, since only 36 tokens are kept for what was said before.
 - **The packer drops its last row.** One conversation of 4,066 in the rehearsal and one of 44,677 on the real data, counted in Step 6. Every number on this page and in Stages 6 to 9 was measured that way.
 
 ## Check yourself
