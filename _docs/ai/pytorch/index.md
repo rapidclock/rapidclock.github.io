@@ -7,7 +7,7 @@ description: "Learn the library that most neural networks are written in by usin
 
 PyTorch does three things. It calculates with blocks of numbers, like NumPy. It tells you how to change any number to get a better result. And it does both on whatever chip you have. Everything else, the layers, the optimisers, the data loaders, is built from those three.
 
-These pages get you used to it by doing. Each one has small, complete programs that you can copy and run, and their real output. Most take a few seconds on a laptop **without a GPU**. They show the mistakes too, because in PyTorch most mistakes don't stop the program. What a neural network is, and why it learns, is in [Neural Networks](/ai/neural-networks/). If that is new to you, read there up to [Training in Practice](/ai/neural-networks/training-in-practice/) first. The full list of functions is in the [official documentation](https://docs.pytorch.org/docs/stable/).
+These pages get you used to it by doing. Each one has small, complete programs that you can copy and run, and their real output. Most take a few seconds on a laptop **without a GPU**. They show the mistakes too, because in PyTorch many mistakes don't stop the program. What a neural network is, and why it learns, is in [Neural Networks](/ai/neural-networks/). If that is new to you, read there up to [Training in Practice](/ai/neural-networks/training-in-practice/) first. The full list of functions is in the [official documentation](https://docs.pytorch.org/docs/stable/).
 
 ## Where to start
 
@@ -54,10 +54,10 @@ print(torch.__version__)
 print(torch.accelerator.current_accelerator() if torch.accelerator.is_available() else "cpu")
 ```
 
-It prints `mps` on a Mac, `cuda` with an NVIDIA card, and `cpu` otherwise. All three are fine for these pages. Some of them also need `pip install scikit-learn`, for a set of small handwritten digits that comes with it. A few pages use more, and say so.
+The first line is the version. The second is `mps` on a Mac, `cuda` with an NVIDIA card, and `cpu` otherwise. All three are fine for these pages. If you have such a chip or card and still see `cpu`, [CPU, NVIDIA GPU or Apple Silicon](/ai/pytorch/devices/) says what to check. Some of them also need `pip install scikit-learn`, for a set of small handwritten digits that comes with it. A few later pages use more. This installs all of it: `pip install safetensors transformers peft onnx onnxscript onnxruntime torchao fastapi httpx2`.
 
 **Your numbers may differ a little from the ones shown.** The programs fix the random numbers, so on the same computer you get the same result each time. But another chip rounds differently, and after a few hundred steps that shows. If the page says 95.7% and you see 95.3%, all is well. If you see 40%, it isn't.
 
 ## When not to use it
 
-For a table with a few thousand rows, scikit-learn is quicker to write and often better. To run a finished language model, take a program made for it. And for ordinary calculations with arrays, [NumPy](/languages/frameworks/python/numpy-scipy/) is lighter. PyTorch pays off when something has to **learn**, or when the calculation is large and you have a GPU.
+For a table with a few thousand rows, scikit-learn is quicker to write and often better. To run a finished language model, take a program made for it, such as llama.cpp or Ollama. And for ordinary calculations with arrays, [NumPy](/languages/frameworks/python/numpy-scipy/) is lighter. PyTorch pays off when something has to **learn**, or when the calculation is large and you have a GPU.

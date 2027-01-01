@@ -28,7 +28,7 @@ function axes() {
     prims.push({ k: "path", id: `gy${k}`, points: [[px(-3.2), py(k)], [px(3.2), py(k)]], state, width: w });
   }
   prims.push({ k: "text", id: "lx", x: px(3.2) + 10, y: O.y, text: "x", size: 12, variant: "muted" });
-  prims.push({ k: "text", id: "ly", x: O.x, y: py(3.2) - 10, text: "y", size: 12, variant: "muted" });
+  prims.push({ k: "text", id: "ly", x: O.x + 12, y: py(3.2) + 2, text: "y", size: 12, variant: "muted" });
   return prims;
 }
 
@@ -53,10 +53,10 @@ function dotMode(params) {
     scene.push({ k: "edge", id: "drop", x1: px(b[0]), y1: py(b[1]), x2: px(proj[0]), y2: py(proj[1]), dashed: true, state: "muted" });
     scene.push(...vec("a", ...a, "active", "a"), ...vec("b", ...b, "compare", "b"));
     // The dot product as a bar on the right, from -10 to 10.
-    const bx = 400;
+    const bx = 455;
     const by = 160;
-    const w = Math.max(-1, Math.min(1, d / 10)) * 170;
-    scene.push({ k: "edge", id: "bar-axis", x1: bx - 170, y1: by + 22, x2: bx + 170, y2: by + 22, state: "muted" });
+    const w = Math.max(-1, Math.min(1, d / 10)) * 125;
+    scene.push({ k: "edge", id: "bar-axis", x1: bx - 125, y1: by + 22, x2: bx + 125, y2: by + 22, state: "muted" });
     scene.push({ k: "text", id: "bar-0", x: bx, y: by + 38, text: "0", size: 11, variant: "muted" });
     scene.push({ k: "box", id: "bar", x: Math.min(bx, bx + w) + 0.01, y: by - 8, w: Math.abs(w) + 0.01, h: 28, state: d >= 0 ? "done" : "warn" });
     scene.push({ k: "text", id: "bar-l", x: bx, y: by - 26, text: `a · b = ${fmt(d)}`, size: 18, variant: "mono" });

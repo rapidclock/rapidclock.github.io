@@ -207,7 +207,7 @@ This split is the engine behind two Monte Carlo methods. If you can fix how many
 
 - **"I know both distributions, so I know everything."** You know the marginals. The link between them is separate information, and it decides the risk of both going wrong together.
 - **"Variances add."** Only for independent quantities. Otherwise add twice the covariance, which can make the total much more uncertain or much less.
-- **"A difference of two noisy things is noisier still."** Not if they are positively linked. Then the shared part cancels, and a paired comparison can be several times sharper than either measurement.
+- **"A difference of two noisy things is noisier still."** Not if they have a strong positive link. (With equal spreads, a correlation above 0.5 is enough.) Then the shared part cancels, and a paired comparison can be several times sharper than either measurement.
 - **"Zero correlation means unrelated."** It means no straight-line relationship. A curved one, like v = u², can be perfect and still have zero correlation.
 - **"Conditioning on something changes only the mean."** It usually narrows the spread as well. That narrowing is the information gained.
 - **"P(B given A) is a property of B."** It is a property of the pair. Change the link and the same slice gives a different answer.
@@ -216,7 +216,7 @@ This split is the engine behind two Monte Carlo methods. If you can fix how many
 
 {% include viz.html type="joint-cloud" %}
 
-Five hundred past projects, each a dot: task A's duration across, task B's up. The bars on the right are task B's distribution.
+Five hundred past projects, each a dot: task A's duration across, task B's up. The bars on the right are task B's distribution. (The bars and all the numbers count 20,000 projects. The 500 dots are a small sample of them, so a count of the dots gives only a rough share.)
 
 1. Step through the four frames with the correlation at 0.8.
 2. On the second frame, drag **correlation** from 0.8 to 0 to −0.8. The cloud changes completely. The bars on the right, B's own curve, do not.
@@ -226,7 +226,7 @@ Five hundred past projects, each a dot: task A's duration across, task B's up. T
 
 ## Build it by hand
 
-**What you will have at the end.** A 110-line program that builds linked and unlinked pairs with the same marginals, slices a cloud, checks the rules for sums and differences against simulation, builds a covariance matrix, and splits a variance into within and between.
+**What you will have at the end.** A 90-line program that builds linked and unlinked pairs with the same marginals, slices a cloud, checks the rules for sums and differences against simulation, builds a covariance matrix, and splits a variance into within and between.
 
 **Before you start.** [Distributions as Curves](/ai/math/continuous-distributions/), and matrix-times-vector from [Matrices](/ai/math/vectors-and-matrices/).
 
@@ -277,6 +277,9 @@ print(f"average of the conditionals, weighted by how common each day is: {day @ 
 ### Build 4: Same marginals, different clouds
 
 ```python
+rng = np.random.default_rng(0)
+n = 400_000
+
 # 2. Two clouds with the same two curves and different links.
 for rho in (0.0, 0.8):
     x, y = linked_pair(rho, n, rng)
@@ -284,7 +287,7 @@ for rho in (0.0, 0.8):
     print(f"rho {rho:.1f}: each task late 10% of the time ({np.mean(x > 13.84):.3f}, {np.mean(y > 13.84):.3f}); both late {both_late:.4f}")
 ```
 
-`(x > 13.84) & (y > 13.84)` is true where both tasks are late, and the mean of a true/false array is a share. 13.84 is the 90th percentile of one task: 10 + 1.28 × 3.
+`(x > 13.84) & (y > 13.84)` is true where both tasks are late, and the mean of a true/false array is a share. 13.84 is the 90th percentile of one task: 10 + 1.28 × 3. (1.28 is the 90th percentile of the bell curve with mean 0 and spread 1.)
 
 ### Build 5: Slice for a conditional
 
@@ -329,7 +332,7 @@ w = np.array([1.0, 1.0, 1.0])
 print(f"spread of the total: measured {tasks.sum(axis=1).std():.2f}, from the matrix {np.sqrt(w @ sigma @ w):.2f}, wrongly assuming no links {np.sqrt(np.trace(sigma)):.2f}")
 ```
 
-`np.cov(..., rowvar=False)` treats each column as a variable and returns the covariance matrix. `w @ sigma @ w` is the variance of the weighted sum. `np.trace` adds only the diagonal, which is what "assume independence" amounts to.
+`np.cov(..., rowvar=False)` treats each column as a variable and returns the covariance matrix. (Adding 0.0 turns a rounded −0 into 0.) `w @ sigma @ w` is the variance of the weighted sum. `np.trace` adds only the diagonal, which is what "assume independence" amounts to.
 
 ### Build 7: Two warnings and a split
 
@@ -400,8 +403,8 @@ Task B is now late 16% of the time, not 10%. Without the square-root factor the 
 ### Take it further
 
 1. **Your turn.** Two servers each handle a load with mean 50 and spread 10 requests per second, with correlation 0.5. What are the mean and spread of the total? And of the difference? *Answers: 100 and 17.3; 0 and 10.*
-2. Make three tasks all pairwise correlated at 0.5, by giving each a share of one common factor plus its own noise. Check the covariance matrix, then compare the spread of the total with the independent case.
-3. Estimate the slope of B on A from 20 projects, 200 and 20,000, with a correlation of 0.8. How much data does a stable slope need?
+2. Make three tasks all pairwise correlated at 0.5, by giving each a share of one common factor plus its own noise. Check the covariance matrix, then compare the spread of the total with the independent case. (Two tasks that each take a share s of the factor have correlation s², so the share is √0.5. If each task has a spread of 3, the total has 7.35 and not 5.20.)
+3. Estimate the slope of B on A from 20 projects, 200 and 20,000, with a correlation of 0.8. How much data does a stable slope need? (Repeat each estimate 100 times. The slopes scatter by about 0.14, 0.04 and 0.004.)
 4. Find another pair with zero correlation and full dependence. (Try the sine and cosine of the same random angle.)
 
 ## In code

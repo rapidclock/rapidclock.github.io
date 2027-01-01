@@ -69,9 +69,9 @@ The following reference uses the real archive. Compute the eligible set and choo
 <details class="check" markdown="1">
 <summary>Inspect the second batch</summary>
 
-At 0.80 the error rate is about 2.11%. At 0.90 it is about 1.77%. The three highest settings pass and 0.90 uses the fewest reviews among them.
+At 0.80 the error rate is about 2.11%. At 0.90 it is about 1.77%. The three highest settings pass and 0.90 uses the fewest reviews among them. The colleague's 0.99 would meet both limits too, but it sends 46 scans to review instead of 18.
 
-On the second batch it accepts 279 scans, misses four of those and requests 21 reviews. Observed automatic error is about 1.43%. Review share is 7%. That is enough to continue the operational study. It is weak evidence for a strict population guarantee. Another two errors would bring the observed rate above 2%.
+On the second batch it accepts 279 scans, misses four of those and requests 21 reviews. Observed automatic error is about 1.43%. Review share is 7%. That is enough to continue the operational study. It is weak evidence for a strict population guarantee. Another two errors would bring the observed rate above 2%. And a service that is really wrong on 3% of its automatic scans would still pass a check of this size in about 16% of all tries.
 
 </details>
 

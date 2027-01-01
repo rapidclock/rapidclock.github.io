@@ -74,7 +74,7 @@ judge's loss on one comparison: scores +2 vs -1: 0.05, scores +0 vs +0: 0.69, sc
 
 Small when the judge already agrees with the person, 0.69 when it cannot tell them apart, large when it has them backwards.
 
-The program simulates raters who mostly want the bug found and also like a kind word, in a ratio of 3 to 1. It never tells the reward model that. After 2,000 comparisons:
+The program simulates raters who mostly want the bug found and also like a kind word, in a ratio of 3 to 1. It never tells the reward model that. After about 1,500 comparisons:
 
 ```text
 judge learned from raters who check the code: helpful +3.1, flattering +1.0
@@ -148,7 +148,7 @@ It also sets an order of authority among the texts a model reads at run time: wh
 
 Seven frames, one per stage of turning a text predictor into an assistant, all on one request. The answers are fixed text and no language model is called, but the reward model is real: a tiny one that scores answers by three features (right for the audience, flattery, length), starts out as if trained on many other people's comparisons, and learns from yours.
 
-1. Step through the stages and read the panel: it says whose weights are being trained at each one. Only stages 3 and 6 change the assistant itself.
+1. Step through the stages and read the panel: it says whose weights are being trained at each one. Only stages 3, 6 and 7 change the assistant itself. Stage 7 is stage 6 with an automatic judge.
 2. At stage 4, press Prefer A a few times, then step forward to the scores and to how often the assistant gives each answer.
 3. Reset, then press Prefer B (the flattering answer) three or four times. Watch the reward model's weight on flattery climb until B scores highest, and the optimised assistant start answering like B. That is sycophancy in miniature: nobody asked for flattery, the preferences rewarded it.
 
@@ -203,7 +203,7 @@ def collect_comparisons(taste, n, rng):
     return chosen, rejected
 ```
 
-`taste` is what a rater truly values: a weight for helpfulness and a weight for flattery. Each comparison picks two different replies, scores both by that taste, and the rater chooses the better one *most* of the time: the bigger the gap, the more reliably. People are noisy judges, and this models that.
+`taste` is what a rater truly values: a weight for helpfulness and a weight for flattery. The function draws `n` random pairs and drops those with the same reply twice, about a quarter of them. Each comparison that is left shows two different replies, scores both by that taste, and the rater chooses the better one *most* of the time: the bigger the gap, the more reliably. People are noisy judges, and this models that.
 
 The function returns only which reply was chosen and which rejected. The taste itself is hidden from everything downstream, as it is in real life.
 
@@ -326,7 +326,7 @@ The assistant collapses onto the single reply the judge likes best and says noth
 ### Take it further
 
 1. Add a third feature, length, that the careful raters dislike slightly. Add replies that are long and helpful, and long and empty. What does the optimised assistant do?
-2. Give the hurried raters only 50 comparisons instead of 2,000. How far are the judge's weights from the truth, and does the assistant's behaviour change?
+2. Give the hurried raters only 50 pairs instead of 2,000. How far are the judge's weights from the truth, and does the assistant's behaviour change?
 3. Mix the two groups of raters half and half. What does the judge learn? Whose preferences were collected is a design decision.
 4. Replace the judge with a check that cannot be flattered: reward 1 if the reply finds the bug, 0 otherwise. Which replies survive now?
 
@@ -481,7 +481,7 @@ push   drift from the start   judge's score   true score
   16              9.2               3.97        -4.16
 ```
 
-The judge's score only ever rises. The true quality rises, turns over and ends far below where it started. The judge was never wrong about *ordinary* replies. Optimisation goes looking for unusual ones, and finds those where the judge is wrong. This is **over-optimisation**, also called reward hacking. {% include paper.html id="gao-2022" compact=true %} measured it in language models and found the same curve, with a larger judge pushing the turning point further out.
+The judge's score only ever rises. The true quality rises, turns over and ends far below where it started. On *ordinary* replies the judge was right most of the time. Optimisation goes looking for unusual ones, and finds those where the judge is wrong. This is **over-optimisation**, also called reward hacking. {% include paper.html id="gao-2022" compact=true %} measured it in language models and found the same curve, with a larger judge pushing the turning point further out.
 
 What people do about it:
 

@@ -72,7 +72,7 @@ They had total mass 0.9. Now they must share 0.6. Multiply by 0.6/0.9 to get (0.
     torch.testing.assert_close(shuffled[:, 3].sort().values, q[:, 3].sort().values)
 ```
 
-Check that sorting the old and new three columns gives the same sequence. The shuffle preserves the frequency of large probabilities while breaking their assignment to specific images. It leaves other information in the remaining scores. It cannot remove every trace of what a three looks like. The calculation assumes the original probability stays below one. A saturated row needs explicit handling before division.
+Sort the column for class three before and after the shuffle. Check that both give the same sequence. The shuffle preserves the frequency of large probabilities while breaking their assignment to specific images. It leaves other information in the remaining scores. It cannot remove every trace of what a three looks like. The calculation assumes the original probability stays below one. A saturated row needs explicit handling before division.
 
 </details>
 
@@ -123,6 +123,8 @@ Record the checkpoint recipe, selection rule, data digests and predictions befor
 The soft student recognises 591 threes before calibration and 844 after. The other nine digits suffer 671 − 419 = 252 errors before and 491 − 166 = 325 after. We recovered 253 threes at a cost of 73 other errors. That exchange would need a different decision if misreading another digit cost much more.
 
 Even the shuffled control recovers 610 threes after calibration. The probability assigned specifically to three cannot be the only possible source of information. The other scores, the remaining classes' visual structure and the labelled validation set all give the learner or engineer clues.
+
+Your counts can differ a lot from these. With the same seeds on eight other processor settings the soft student missed 281 to 472 threes before calibration and 108 to 176 after it. The shuffled student missed at least 1,008 before and 529 to 762 after. The ranking was the same every time.
 
 </details>
 

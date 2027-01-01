@@ -88,7 +88,7 @@ function draw(s) {
 }
 
 function lockTime(s) {
-  return Math.max(...PS.map((p) => ((s.locks[p].end ?? s.t) - s.locks[p].start) * MS));
+  return Math.max(0, ...PS.map((p) => ((s.locks[p].end ?? s.t) - s.locks[p].start) * MS));
 }
 
 function panels(s) {

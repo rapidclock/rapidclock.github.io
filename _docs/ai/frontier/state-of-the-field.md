@@ -67,7 +67,7 @@ Open, with serious people on both sides:
 ## How to keep up without drowning
 
 - Read primary sources: papers and the labs' model or system cards. A system card's limitations section is usually more informative than the launch post.
-- Follow two or three independent evaluators (METR, Epoch AI, Artificial Analysis) instead of leaderboards run by vendors.
+- Follow two or three independent evaluators (METR, [Epoch AI](https://epoch.ai/), Artificial Analysis) instead of leaderboards run by vendors.
 - For any claimed breakthrough ask: which limit from [The Transformer](/ai/transformers/transformer-architecture/) does it address, what is the evidence, and who measured it?
 - Keep your own evaluation set ([Evaluating LLMs](/ai/llms/evaluating-llms/)) and re-run it when a new model appears. That answers "should we switch?" in an afternoon.
 

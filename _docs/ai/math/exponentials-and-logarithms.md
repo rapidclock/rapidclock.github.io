@@ -30,7 +30,7 @@ Repeated multiplication is everywhere in this field. Signals are multiplied at e
 
 ### Step 1: Powers, and what the odd ones mean
 
-$$2^3$$ is 2 × 2 × 2 = 8. The small number, the **exponent**, counts the multiplications.
+$$2^3$$ is 2 × 2 × 2 = 8. The small number, the **exponent**, counts the 2s.
 
 One rule generates everything else. $$2^3 \times 2^4$$ is three 2s followed by four 2s, which is seven: $$2^7$$. **Multiplying powers adds the exponents.**
 
@@ -76,7 +76,7 @@ It does not run away. It settles on e. So **e is what 1 becomes when it grows by
 
 There is a more useful reason, which [Derivatives](/ai/math/derivatives/) will show: the curve $$e^x$$ is the one whose steepness at every point equals its height. That makes its slope free to compute, and training is all slopes.
 
-### Step 4: Three facts about $$e^x$$ that softmax relies on
+### Step 4: Three facts about eˣ that softmax relies on
 
 The function $$e^x$$ is also written `exp(x)`.
 
@@ -122,7 +122,7 @@ Now go back to the document. Do not multiply a thousand probabilities. Add a tho
 sum of 1000 logs: -2302.6
 ```
 
-An ordinary number, which can be compared with any other document's. Nothing was lost: a larger product always has a larger log. This one trick is why you will see "log probability" on almost every page from here on.
+An ordinary number, which can be compared with any other document's. Nothing was lost: a larger product always has a larger log. This one trick is why language models report a "log probability" for each word, and why you will meet that term again.
 
 ### Step 7: On a log scale, multiplying is a steady step
 
@@ -132,7 +132,7 @@ It also reveals **power laws**, of the form $$y = c\,x^k$$. Take logs of both si
 
 $$\ln y = \ln c + k \ln x$$
 
-That is the equation of a straight line, with slope k. In 2020 researchers plotted language-model loss against model size with both axes logarithmic and got a straight line with slope −0.076 ([GPT-1, 2 and 3](/ai/llms/gpt-1-2-3/)). So each *doubling* of size multiplies the loss by $$2^{-0.076} = 0.95$$. The program checks it: 1.233, 1.170, 1.110, each 5% below the last. A straight line can be extended, and that line is why companies were willing to pay for a model a hundred times larger before knowing it would work.
+That is the equation of a straight line, with slope k. In 2020 researchers plotted language-model loss against model size with both axes logarithmic and got a straight line with slope −0.076 ([GPT-1, 2 and 3](/ai/llms/gpt-1-2-3/)). So each *doubling* of size multiplies the loss by $$2^{-0.076} = 0.95$$. The program checks it on a made-up curve with this slope, $$5 \times \text{size}^{-0.076}$$. Its losses are 1.233, 1.170 and 1.110, each 5% below the last. A straight line can be extended, and that line is why companies were willing to pay for a model a hundred times larger before knowing it would work.
 
 ## What people get wrong
 
@@ -269,6 +269,8 @@ The pairs in the three rule lines must agree, and the last line must give back t
 ValueError: math domain error
 ```
 
+(From Python 3.14 on, the message is `expected a positive input, got 0.0`.)
+
 There is no log of zero. A model that gives probability 0 to something that then happens has an infinite loss. Real code avoids it by making sure probabilities never reach 0.
 
 ### Take it further
@@ -371,7 +373,7 @@ The first line is the failure and the sum of logs is the repair. In between, fiv
 
 ## Where it shows up
 
-- **Every classification loss** is a sum of $$-\ln p$$ ([Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/)).
+- **The usual classification loss** is an average of $$-\ln p$$ ([Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/)).
 - **Softmax**, the last step of every language model, is $$e^x$$ and a division ([Softmax and Likelihood](/ai/math/softmax-and-likelihood/)).
 - **Vanishing gradients** are Step 2 run backwards through a network ([Recurrent Networks](/ai/neural-networks/recurrent-networks/)).
 - **Scaling laws** are straight lines on log-log axes ([GPT-1, 2 and 3](/ai/llms/gpt-1-2-3/)).

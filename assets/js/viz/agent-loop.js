@@ -235,7 +235,7 @@ function simulate(params, decision) {
     h.push({ tool: a.tool, args: a.args, out, kind });
     add(msg("tool", out, tok, kind === "ok" ? null : "warn"));
     if (kind === "error") snap("The tool fails. The program does not crash: it returns the error text as the result, so the model can read it and react.", 9);
-    else if (kind === "suspicious") snap("The page contains hidden text written to look like an instruction. To the model it is just more text in its context, the same as yours.", 9);
+    else if (kind === "suspicious") snap("The page contains hidden text written to look like an instruction. To the model it is more text in the same context as yours. Only a label says that it came from a tool.", 9);
     else if (kind === "denied") snap(`"${out}" goes back to the model as an ordinary message.`, 9);
     else snap(`The result goes back into the list as a new message: ${out}. That is how the model learns what happened.`, 9);
 

@@ -79,7 +79,7 @@ So production systems are **hybrid**: run both searches and merge the results. M
 Comparing the question with every chunk is fine for five chunks and too slow for fifty million. **Approximate nearest-neighbour** indexes give up a little accuracy for a very large speed-up.
 
 - **IVF** sorts the library onto shelves. Chunks are clustered with k-means ([Clustering and PCA](/ai/ml/clustering-and-pca/)), and a search looks only at the few clusters nearest the question.
-- **HNSW** links every chunk to its neighbours, with a few long-range links on top, like motorways above local roads. A search starts anywhere and keeps moving to whichever neighbour is closer to the question.
+- **HNSW** links every chunk to its neighbours, with a few long-range links on top, like motorways above local roads. A search starts on the motorways, keeps moving to whichever neighbour is closer to the question, and changes to the smaller roads when it gets no closer.
 
 ### Step 8: Assemble the prompt
 
@@ -98,7 +98,7 @@ Two phrases do a lot of work. "Cite them" lets a reader check the answer. "If th
 
 ### Step 9: Where it goes wrong
 
-Almost always in retrieval, not generation. There are three distinct failures.
+Often in the search, before the model has read a word. How often depends on the library. [One study](https://arxiv.org/abs/2510.13975) ran the same system on two collections. In one, two thirds of the wrong answers came from cutting, searching and ranking. In the other it was only a quarter: the right passage was there and the model made a mistake with it. There are three distinct failures.
 
 1. **The right passage never came back.** The vocabulary did not match, the chunk was cut in the wrong place, or the answer needs two documents combined.
 2. **It came back among distractions.** An outdated policy was retrieved beside the current one, and the model has to guess which to believe.
@@ -210,13 +210,14 @@ def learn_word_vectors(texts: list[str], idf: dict[str, float], size: int = 5) -
 
 def embed(text: str, vectors: dict[str, np.ndarray], idf: dict[str, float]) -> np.ndarray:
     """A text's embedding: the weighted sum of its words' vectors, scaled to length 1."""
-    total = sum(idf[w] * vectors[w] for w in tokens(text) if w in vectors)
-    return total / (np.linalg.norm(total) or 1.0)
+    zero = np.zeros_like(next(iter(vectors.values())))   # all that is left of a text without a known word
+    total = sum((idf[w] * vectors[w] for w in tokens(text) if w in vectors), zero)
+    return total / max(np.linalg.norm(total), 1e-9)      # 1e-9: never blow up a vector that is only rounding error
 ```
 
 `table` has one row per word and one column per text, saying how much each word matters in each text. Two words that appear in the same texts have similar rows. The singular value decomposition ([Clustering and PCA](/ai/ml/clustering-and-pca/)) squeezes each row down to 5 numbers while keeping that similarity, so "money", "back" and "refunds" get nearby vectors.
 
-`embed` adds up the vectors of a text's words, weighted by rarity, and scales to length 1. Now two texts can be close without sharing a single word.
+`embed` adds up the vectors of a text's words, weighted by rarity, and scales to length 1. Now two texts can be close without sharing a single word. A question without one known word keeps the zero vector. It is close to nothing, so nothing is found.
 
 ### Build 4: Retrieve
 
@@ -306,7 +307,7 @@ The question needs two facts: gift cards cannot be refunded, and how long refund
 
 ### Take it further
 
-1. Add a chunk containing a code, such as "Error E-4012 means the card was declined." Ask "What is E-4012?" with both methods. Which finds it, and why?
+1. Add two chunks that differ in a code: "Error E-4012 means the card was declined." and "Error E-4013 means the card has expired." Ask "What is E-4012?" with both methods. Which one can tell the codes apart, and why? (Keywords: 0.61 against 0.22. The embedding gives both chunks 1.00 and puts the wrong one first.)
 2. Write a hybrid: add the keyword score and the embedding score for each chunk. Find a question that only the hybrid gets right.
 3. Add an outdated chunk that contradicts a current one, such as "Refunds are issued within 30 days." Retrieve with `k = 3` and read the prompt as the model would. What should the instructions say?
 4. Make a test set of five questions with the chunk that answers each, and measure how often each method ranks that chunk first.
@@ -390,8 +391,9 @@ def learn_word_vectors(texts: list[str], idf: dict[str, float], size: int = 5) -
 
 def embed(text: str, vectors: dict[str, np.ndarray], idf: dict[str, float]) -> np.ndarray:
     """A text's embedding: the weighted sum of its words' vectors, scaled to length 1."""
-    total = sum(idf[w] * vectors[w] for w in tokens(text) if w in vectors)
-    return total / (np.linalg.norm(total) or 1.0)
+    zero = np.zeros_like(next(iter(vectors.values())))   # all that is left of a text without a known word
+    total = sum((idf[w] * vectors[w] for w in tokens(text) if w in vectors), zero)
+    return total / max(np.linalg.norm(total), 1e-9)      # 1e-9: never blow up a vector that is only rounding error
 
 def retrieve(question: str, method: str, k: int = 2) -> list[tuple[float, str]]:
     idf = idf_weights(DOCS + BACKGROUND)
@@ -448,7 +450,7 @@ Answer:
 ## Where it shows up
 
 - **Enterprise assistants** over wikis, tickets and contracts; **customer support bots**; **code assistants** retrieving from the repository.
-- **Search products** that answer with citations (Perplexity, Google's AI answers, ChatGPT search).
+- **Search products** that answer with citations ([Perplexity](https://www.perplexity.ai/), Google's AI answers, ChatGPT search).
 - **Vector stores:** pgvector, FAISS, Qdrant, Pinecone, Elasticsearch and OpenSearch (hybrid).
 
 ## The paper
@@ -476,7 +478,7 @@ Answer:
 
 <details class="check">
 <summary>An answer is wrong. What two things do you check, and in what order?</summary>
-<p>First, whether the passage containing the answer was retrieved at all. Only if it was, whether the model used it correctly. Most failures are the first kind, and no prompt change can fix them.</p>
+<p>First, whether the passage containing the answer was retrieved at all. Only if it was, whether the model used it correctly. No prompt change can fix a failure of the first kind.</p>
 </details>
 
 <details class="check">

@@ -54,7 +54,7 @@ Three kinds of question can be asked of this table, and telling them apart is mo
 
 - **How common is spam?** 40 of 100: $$P(\text{spam}) = 0.40$$.
 - **How often do both happen?** 30 of 100: $$P(\text{spam and free}) = 0.30$$. This is a **joint probability**.
-- **Among spam only, how often does "free" appear?** Now ignore the bottom row. 30 of 40: $$P(\text{free} \mid \text{spam}) = 0.75$$. This is a **conditional probability**. The bar is read "given", and it means: shrink the world to the cases where this is true, then count.
+- **Among spam only, how often does "free" appear?** Now look at the spam row and at nothing else. 30 of 40: $$P(\text{free} \mid \text{spam}) = 0.75$$. This is a **conditional probability**. The bar is read "given", and it means: shrink the world to the cases where this is true, then count.
 
 Turn the last one round and the answer changes. Among emails with "free", 30 of 36 are spam: $$P(\text{spam} \mid \text{free}) = 0.83$$. **What is given matters.** Most shark-attack victims were swimming, and most swimmers are never attacked. Confusing "given A" with "given B" is the commonest mistake there is.
 
@@ -121,9 +121,9 @@ When a language model writes, this is what it is doing, once for every token ([S
 
 ### Step 7: In practice, add logs
 
-By Step 3, the probability of a sentence is a product with one factor per word. Four words at around 0.15 each already give about 0.0006, and [Exponentials and Logarithms](/ai/math/exponentials-and-logarithms/) showed that a thousand-word document underflows to exactly zero. So nobody multiplies. They add **log-probabilities**, which carry the same information and stay ordinary numbers.
+By Step 3, the probability of a sentence is a product with one factor per word. Four words with probabilities 0.2, 0.1, 0.6 and 0.05 already give 0.0006, and [Exponentials and Logarithms](/ai/math/exponentials-and-logarithms/) showed that a thousand-word document underflows to exactly zero. So nobody multiplies. They add **log-probabilities**, which carry the same information and stay ordinary numbers.
 
-This is why "log probability" appears everywhere in machine learning, and why the next page's measure of surprise is built from logs.
+This is why "log probability" appears everywhere in machine learning, and why the measure of surprise in [Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/) is built from logs.
 
 ## What people get wrong
 
@@ -363,7 +363,7 @@ The distribution adds up to 1. The same 30 emails give 0.30, 0.75 or 0.83, depen
 
 ## Where it shows up
 
-- **Every classifier's output** is a distribution (logistic regression, [Logistic Regression](/ai/ml/logistic-regression/); softmax, [Language Models](/ai/transformers/language-models/)).
+- **Most classifiers' output** is a distribution (logistic regression, [Logistic Regression](/ai/ml/logistic-regression/); softmax, [Language Models](/ai/transformers/language-models/)).
 - **Language models** are conditional distributions over the next token.
 - **Spam filters and medical screening** are Bayes' rule in production.
 - **Evaluation:** the base rate decides whether 99% accuracy is impressive ([Evaluating Models](/ai/ml/evaluating-models/)).

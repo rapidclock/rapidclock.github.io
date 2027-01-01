@@ -69,7 +69,7 @@ For a time estimate, measure sustained throughput with the actual sequence lengt
 
 Suppose only 100 million of your tokens are financial text. Sampling it at 25% in the two-billion-token run asks for 500 million tokens. That is five passes on average. Sampling documents uniformly can miss the target badly if the reports are longer than the surveys. Log tokens actually scored per source.
 
-A **data mixture** allocates those draws. A **curriculum** also says when they occur. Three ways to spend a scarce source are to repeat it, to save some for later or to generate new exercises from it. Each needs a different check.
+A **data mixture** allocates those draws. A **curriculum** also says when they occur. Three ways to spend a scarce source are to repeat it, to save some for later or to generate new exercises from it. Step 4 comes back to saving it for later. The other two, and the choice of sources, each need a check.
 
 - **Repetition.** Plot loss on fresh reports against the number of passes. If only the repeated reports improve, reduce the share or broaden the source.
 - **Selection.** Train small copies with one source swapped out at a time. Give the replacement the same token budget. Check what the quality filter discarded, especially short documents and less common languages.

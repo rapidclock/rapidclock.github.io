@@ -55,7 +55,7 @@ full fine-tuning: error 0.0000; strength of its change along the top 4 direction
 
 Two directions, then nothing. All 4,096 weights were free to move, and what they did amounts to two rules.
 
-The program's task was built to need exactly two. The surprise in the LoRA paper is that real fine-tuning behaves the same way: the changes it makes to a large model's matrices are close to very low rank, often well under 10. It makes sense once said. The pretrained model already has the features. A new style or task mostly needs a few of them re-routed, not everything relearned.
+The program's task was built to need exactly two. Real full fine-tuning is less tidy. It moves hundreds of directions, most of them a little. The surprise in the LoRA paper is that most of them are not needed. Hold the change to a rank below 10 and the model often learns the new task just as well. It makes sense once said. The pretrained model already has the features. A new style or task mostly needs a few of them re-routed, not everything relearned.
 
 ### Step 4: Train only the change, in factored form
 
@@ -105,7 +105,7 @@ In practice that is the difference between teaching a habit and teaching a subje
 
 **QLoRA** loads the frozen base in 4-bit precision ([Efficient Inference](/ai/frontier/efficient-inference/)) and trains LoRA adapters on top, so a model that needed a data-centre GPU can be adapted on one consumer card. Variants such as DoRA adjust details. The idea is unchanged.
 
-Hosted fine-tuning services for large models use adapter methods like this underneath. Some also offer reinforcement fine-tuning, where you supply a grader in place of examples ([From Base Model to Assistant](/ai/llms/base-model-to-assistant/)).
+Hosted fine-tuning services for large models use adapter methods like this underneath. Some also offer reinforcement fine-tuning, where you supply a grader in place of examples ([From Base Model to Assistant](/ai/llms/base-model-to-assistant/)). Such a service can end. OpenAI closed its self-serve fine-tuning in December 2026, and a model tuned there lives only as long as its base model. Keep your examples and your tests, so that you can move.
 
 ## What people get wrong
 
@@ -113,7 +113,7 @@ Hosted fine-tuning services for large models use adapter methods like this under
 - **"LoRA is an approximation, so it is a worse fine-tune."** When the needed change is low-rank it is the *same* fine-tune, as the program shows. It is worse only when the rank is too small for the task.
 - **"A higher rank is always better."** A higher rank can express more, costs more, and overfits a small dataset more easily. Start low and raise it only if training plateaus.
 - **"An adapter slows the model down."** Merged, it adds nothing. Unmerged, it adds a small extra multiplication, which is the price of swapping adapters per request.
-- **"An adapter can be moved to a newer base model."** It is a correction to one specific set of weights. On any other weights it is noise.
+- **"An adapter can be moved to a newer base model."** It is a correction to one specific set of weights. On a newly trained model it is noise. On a close relative, such as another fine-tune of the same base model, it may still work. Test it there like a new model.
 - **"Fine-tuning is the first thing to try."** It is the third. A prompt costs nothing and can be changed in a minute.
 
 ## Try it yourself
@@ -123,7 +123,7 @@ Hosted fine-tuning services for large models use adapter methods like this under
 Three 16 × 16 matrices, shaded teal for positive numbers and rose for negative. W is the frozen pretrained matrix. ΔW is the change the new task needs. B @ A is what LoRA learns: the product of a tall, thin B and a short, wide A, drawn at their true proportions. Press Train and watch B @ A grow towards ΔW while W never changes.
 
 1. Set the true rank of the change to 2 and find the smallest adapter rank r that gets the error to zero. Every rank from 2 upwards works; rank 1 stalls at 31%.
-2. Set the true rank to Full. No adapter rank up to 8 gets the error to zero: a change that touches every direction needs a full matrix. LoRA works in practice because the changes fine-tuning makes turn out to be low-rank.
+2. Set the true rank to Full. No adapter rank up to 8 gets the error to zero: a change that touches every direction needs a full matrix. LoRA works in practice because a low-rank change is often enough for a new habit, even where full fine-tuning would move many more directions.
 3. Train to zero error, then press Merge. W and B @ A become one matrix of the original shape: the adapter costs nothing when the model runs.
 
 ## Getting the data ready
@@ -138,7 +138,7 @@ Three 16 × 16 matrices, shaded teal for positive numbers and rose for negative.
 
 You will fine-tune a layer the full way and look at the change it made, then get the same result by training two thin matrices beside the frozen layer, count what was trained, and merge. About 50 lines of NumPy.
 
-You need [Linear Regression](/ai/ml/linear-regression/) for the gradient of a squared error, and [NumPy for this track](/ai/math/numpy/), builds 3 and 4.
+You need [Linear Regression](/ai/ml/linear-regression/) for the gradient of a squared error, and [NumPy for this track](/ai/math/numpy/), builds 5 and 6.
 
 ### Build 1: Measure how far a layer is from the task
 
@@ -375,7 +375,7 @@ learning rate, rank 4
 
 ### Which rank?
 
-Below 4 there is no room for the habit. From 4 up it is learned completely, and everything after that is damage: the extra directions have nothing to learn but the mistakes in the examples. At rank 64, LoRA does exactly what full fine-tuning does. The limit you put up with to save memory turns out to protect the model.
+Below 4 there is no room for the habit. The adapter learns the strongest rules in full and leaves out the others. The last column counts this lopsided habit as unwanted too, and that is most of the 1.43 and 1.47. From 4 up the habit is learned completely, and everything after that is damage: the extra directions have nothing to learn but the mistakes in the examples. At rank 64, LoRA does exactly what full fine-tuning does. The limit you put up with to save memory turns out to protect the model.
 
 You do not know the right rank in advance. Start at 8 or 16. Raise it if the *training* loss stays high. If the training loss is low and new examples are poor, a lower rank, fewer passes or better data will help. {% include paper.html id="biderman-2024" compact=true %} measured the same trade on real models: LoRA learned less than full fine-tuning on code and maths, and forgot less of everything else.
 
@@ -463,7 +463,7 @@ if __name__ == "__main__":
 - **Rank is a ceiling.** If the needed change is not low-rank, as with a new language or a new kind of input, a small adapter underfits.
 - **Data still matters.** An adapter can overfit a few hundred examples, and it learns their mistakes.
 - **Not for facts.** It does not add reliable knowledge. Use retrieval.
-- **Tied to its base.** An adapter works only with the exact model it was trained on.
+- **Tied to its base.** An adapter fits the model it was trained on, and perhaps a close fine-tune of it. A new base model needs a new adapter.
 
 ## Check yourself
 

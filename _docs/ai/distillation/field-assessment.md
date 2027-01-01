@@ -35,7 +35,7 @@ The client supplies the following contract for this exercise. Freeze it in your 
 | Latency | At most 10 ms at the 95th percentile for local single-recording processing, waveform in memory to decision |
 | Privacy | No recordings, embeddings or token-level traces sent off the device during inference |
 
-Test the speaker rule before training. Suppose the original student gets 44 of one speaker’s 50 recordings right. A candidate fixes three mistakes and breaks five correct decisions. It now gets 42 right, exactly on the allowed boundary. A count of 41 would fail even if another speaker gained ten. Report the three fixes and five regressions separately. The net count alone hides how many recordings changed.
+Test the speaker rule before training. Suppose the original student gets 44 of one speaker’s 50 recordings right. A candidate fixes three mistakes and breaks five correct decisions. It now gets 42 right, exactly on the allowed boundary. A count of 41 would fail even if another speaker gained ten. Report the three fixes and five regressions separately. The net count alone hides how many recordings changed. Fifty recordings per speaker also leave much room for luck. We trained the original recipe again from 39 other starting seeds and only 8 of those students passed this rule. So a failed gate alone does not show that a new method hurts a speaker. Train both recipes with several seeds before you explain a loss.
 
 The teacher and the feature normalisation statistics are supplied infrastructure. The starter reconstructs them from the larger training pool so the experiment can be replayed. Teacher evaluation on the client’s development and final recordings is a separate benchmark run by the evaluator. Only its aggregate metrics may be used in the comparison. Once you have saved the 300 selected rows, their labels, teacher responses and normalisation statistics, separate provisioning from student training. Guard your candidate code against reading other labels. Rerunning an archive must not produce a different 300-row sample.
 
@@ -102,7 +102,7 @@ In a copy of the starter, insert this diagnostic inside the loop in `evaluate`, 
                 print(bands, int((recovered == truth).sum()), int((blanked == truth).sum()))
 ```
 
-Replacing bands three and four with their clean counterparts recovered 257 correct answers in our run. Replacing bands ten and eleven recovered 64. Setting bands three and four to zero in the **standardised** representation gave 230. Why might a tone falling at the end of band three also affect band four? Inspect the tapered frequency window in the [signal lab](/ai/distillation/spoken-digits/).
+Replacing bands three and four with their clean counterparts raised the correct answers from 64 to 257 in our run. Replacing bands ten and eleven left them at 64. Setting bands three and four to zero in the **standardised** representation gave 230. Why might a tone falling at the end of band three also affect band four? Inspect the tapered frequency window in the [signal lab](/ai/distillation/spoken-digits/).
 
 A paired clean donor is an experimental instrument. The live service cannot retrieve the original clean version of an incoming utterance. Apply the same blanking rule to clean speech too. In the reference run it left 230 clean successes and lost nine for one speaker, failing two gates. A system that uses the test condition label to decide has received extra information.
 
@@ -166,7 +166,7 @@ python field_solution.py fsdd/recordings
 
 The first command checks that the mask changes only twelve entries of an all-ones row, that a known second tone survives the filter and that silence triggers a request to record again. The second trains one challenger from `training.pt`. It needs no recordings or teacher checkpoint. The third compares candidates on development data, once at 1,000 Hz and once at 1,250 Hz. It writes a local decision file per frequency. The files open in exclusive mode. Move previous results into a separate run folder before repeating a step.
 
-Before reading the data, verify which twelve inputs the repair affects. Save this separate check as `test_bands.py` beside the solution. Run `python test_bands.py`. It needs no archive. A passing run prints the two affected band numbers. If your code removes twelve entries starting one position too late, a count alone would still pass.
+Before reading the data, verify which twelve inputs the mask affects. Save this separate check as `test_bands.py` beside the solution. Run `python test_bands.py`. It needs no archive. A passing run prints the two affected band numbers. If your code removes twelve entries starting one position too late, a count alone would still pass.
 
 ```python
 import torch
@@ -182,7 +182,7 @@ if __name__ == "__main__":
     print(torch.where(changed.sum(1) == 0)[0].tolist())  # [3, 4]
 ```
 
-**Competing explanations.** If the main problem is a narrow tone, replacing a small group of features should recover most decisions. If normalisation has damaged the whole word, a local replacement may recover very few. The earlier clean-donor test recovered 257 answers with bands 3 and 4 and only 64 with bands 10 and 11. The 1,000 Hz tone sits at bin 32. Tapering a finite window spreads some energy into its neighbours, including bin 33 in the next group.
+**Competing explanations.** If the main problem is a narrow tone, replacing a small group of features should recover most decisions. If normalisation has damaged the whole word, a local replacement may recover very few. The earlier clean-donor test raised the correct answers from 64 to 257 with bands 3 and 4. With bands 10 and 11 they stayed at 64. The 1,000 Hz tone sits at bin 32. Tapering a finite window spreads some energy into its neighbours, including bin 33 in the next group.
 
 **Inside the network.** Follow `edit`. The first layer reads 96 columns. Band 3 starts at column 18 and band 4 ends at 29. Zero just those columns in a copy of the first layer's weights. All twelve hidden units now ignore those measurements. The bias is untouched. Giving the original network zeros at those inputs should produce the same scores. The program checks this equivalence, edits two distant bands as a control and checks the untouched network again.
 
@@ -225,7 +225,7 @@ Open `decisions-final-1000.csv` locally. Count matches between `truth` and each 
 
 **Example decision.** Pass the specified offline study. Keep the live rollout on hold pending measurements on the actual device. Confirm how stable the electrical frequency is, record peak working memory and runtime size, and exercise the privacy boundary with an outbound recorder. The local evaluator writes identifiers for auditing. Deploy only the signal repair, preprocessing numbers and student. Keep the evaluator, archives and logs off the serving path.
 
-**Rollback rehearsal.** Replay the failed band edit as a shadow version. Its clean count of 230 must stop promotion. Require the release owner to restore the approved local bundle, including the previous preprocessing, and replay a known clean fixture. Treat silence or an invalid waveform as a request to record again. If local retry or authorised on-device review is unavailable, stop the transaction. Sending audio away would violate the contract. Recompute payback from the observed local review rate using the earlier 3,666-review limit.
+**Rollback rehearsal.** Replay the failed band edit as a shadow version. Its clean count of 230 must stop promotion. Require the release owner to restore the approved local bundle, including the previous preprocessing, and replay a known clean fixture. Treat silence or an invalid waveform as a request to record again. If local retry or authorised on-device review is unavailable, stop the transaction. Sending audio away would violate the contract. Recompute payback from the observed local review rate using the earlier 3,666-review limit. That limit includes 900 for training. This repair trains nothing, so if the student is already paid for, the device still saves money below 12,000 reviews a month.
 
 </details>
 

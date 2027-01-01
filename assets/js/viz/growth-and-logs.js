@@ -40,7 +40,7 @@ function growth(params) {
     ...P.prims,
     { k: "path", id: "curve", points: vals.map((v, i) => [P.sx(i), y(v)]), state: "path", width: 2.5 },
     { k: "dot", id: "end", x: P.sx(n), y: y(end), r: 6, state: "active" },
-    { k: "text", id: "endl", x: n > 30 ? P.sx(n) - 12 : P.sx(n) + 12, y: y(end) + (y(end) < 60 ? 22 : -16), text: sci(end), size: 15, variant: "mono", state: "active", anchor: n > 30 ? "end" : "start" },
+    { k: "text", id: "endl", x: n <= 30 ? P.sx(n) + 12 : log ? P.sx(n) + 40 : P.sx(n) - 12, y: y(end) + (log && n > 30 ? (f > 1 ? 30 : -30) : y(end) < 60 ? 22 : -16), text: sci(end), size: 15, variant: "mono", state: "active", anchor: n > 30 ? "end" : "start" },
   ]);
   const what = f > 1 ? "grows" : f < 1 ? "shrinks" : "stays put";
   rec.snap(

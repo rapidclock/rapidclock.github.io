@@ -96,5 +96,5 @@ def run(seed: int, final: bool) -> None:
 
 if __name__ == "__main__":
     torch.set_num_threads(1)
-    for seed in [1, 2, 3]:
+    for seed in [3, 33, 41]:
         run(seed, "--final" in sys.argv)

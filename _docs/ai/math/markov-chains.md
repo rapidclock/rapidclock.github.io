@@ -26,7 +26,7 @@ Two questions. It is healthy now: what is the chance it is down six hours from n
 
 The table answers "one hour from now" directly. For six hours you could list every path the service might take: healthy, healthy, degraded, down, down, healthy and so on. Each path's probability is a product of six table entries, by the chain rule from [Probability](/ai/math/probability/). Then add up the paths that end in "down".
 
-There are 3⁶ = 729 paths. For a day there are 3²⁴, about 280 billion. For the yearly question there is no number of paths large enough, because it asks about forever.
+There are 3⁶ = 729 paths. For a day there are 3²⁴, about 280 billion. For a year there are 3⁸⁷⁶⁰, a number with 4,180 digits.
 
 So the question for this page: **when a system moves at random from state to state, how do you find where it will be after many steps, and where it spends its time in the long run, without listing paths?**
 
@@ -136,7 +136,7 @@ A slow-mixing chain is a trap for the "one long walk" method. Walk the sticky ch
 
 ### Step 7: Three chains that misbehave
 
-"Start anywhere, end up at π" needs two conditions. The program breaks each one.
+"Start anywhere, end up at π" is certain under two conditions. The first two chains of the program each break one of them. The third does settle, but where you did not want it.
 
 ```text
 periodic: after 100 steps [1. 0.], after 101 steps [0. 1.]
@@ -144,11 +144,11 @@ two islands: start in state 0 -> [0.833 0.167 0.    0.   ], start in state 2 -> 
 no repairs: after 1000 h [0. 0. 1.]
 ```
 
-- **Periodic.** Two states that always swap. The distribution is (1, 0) on even steps and (0, 1) on odd steps, for ever. There is a stationary distribution, (0.5, 0.5), and a long walk does spend half its time in each state. But the distribution after k steps never converges to it. A chain with a fixed rhythm like this is **periodic**. Any chance of staying put breaks the rhythm, which is why the chains used for sampling always allow it.
+- **Periodic.** Two states that always swap. The distribution is (1, 0) on even steps and (0, 1) on odd steps, for ever. There is a stationary distribution, (0.5, 0.5), and a long walk does spend half its time in each state. But the distribution after k steps never converges to it. A chain with a fixed rhythm like this is **periodic**. Any chance of staying put breaks the rhythm. In [Metropolis-Hastings](/ai/monte-carlo/metropolis-hastings/) the rejected moves provide it.
 - **Disconnected.** Two islands with no bridge. Start on one and you stay on it, so the long-run answer depends on the start. Each island has its own stationary distribution and the chain as a whole has no single one. A chain in which every state can eventually reach every other is **irreducible**, and this one is not.
 - **Absorbing.** Remove the repair crew, so that "down" leads only to "down". Every path ends there eventually and the stationary distribution is (0, 0, 1). That is a correct answer to a model you probably did not intend. A state that cannot be left is an **absorbing state**.
 
-A chain that is irreducible and not periodic has exactly one stationary distribution and reaches it from any start. Those two properties are enough, and they are the ones to check, or to build in.
+A chain with finitely many states that is irreducible and not periodic has exactly one stationary distribution and reaches it from any start. Those two properties are enough, and they are the ones to check, or to build in.
 
 ### Step 8: Checking a stationary distribution by balancing flows
 
@@ -180,7 +180,7 @@ Why care about the stricter condition? Because it is a design tool. To build a c
 - **"A long walk gives independent samples."** Neighbouring steps are correlated. A walk of n steps is worth fewer than n independent draws, sometimes far fewer.
 - **"If the walk's shares look stable, it has converged."** A sticky chain looks perfectly stable inside one region for a long time before it ever visits another.
 - **"A stationary distribution must satisfy detailed balance."** Detailed balance is one convenient way to guarantee stationarity. Plenty of chains are stationary by flowing round loops.
-- **"The columns of the transition matrix sum to 1."** The rows do. A column can sum to anything.
+- **"The columns of the transition matrix sum to 1."** Here the rows do, and a column can sum to anything. (Some books write "from" at the top and "to" at the side. Then the columns sum to 1, and a step is P times v. Look before you multiply.)
 
 ## Try it yourself
 
@@ -211,7 +211,7 @@ P = np.array([[0.95, 0.04, 0.01],
               [0.50, 0.00, 0.50]])
 ```
 
-A list of names and a matrix. Row 2 says a down service has an even chance of being repaired within the hour, and never passes through "degraded" on the way.
+A list of names and a matrix. The last row says a down service has an even chance of being repaired within the hour, and never passes through "degraded" on the way.
 
 ### Build 2: Push a distribution forward
 
@@ -254,6 +254,10 @@ Half the sum of absolute differences. It is 0 when the two distributions agree a
 ### Build 5: Ask the questions
 
 ```python
+rng = np.random.default_rng(0)
+healthy = np.array([1.0, 0.0, 0.0])
+down = np.array([0.0, 0.0, 1.0])
+
 # 1. Where is the service some hours from now?
 for hours in (1, 2, 6, 24, 72):
     print(f"after {hours:2d} h: from healthy {np.round(after(healthy, P, hours), 4)}   from down {np.round(after(down, P, hours), 4)}")
@@ -287,7 +291,7 @@ for k in (1, 10, 100, 1000, 5000):
 ```
 
 ```python
-# 5. Three ways a chain can fail to settle.
+# 5. Three chains that misbehave.
 flip = np.array([[0.0, 1.0],
                  [1.0, 0.0]])
 print(f"periodic: after 100 steps {after(np.array([1.0, 0.0]), flip, 100)}, after 101 steps {after(np.array([1.0, 0.0]), flip, 101)}")
@@ -381,9 +385,9 @@ Probability is being created out of nothing each time the service is healthy, an
 ### Take it further
 
 1. **Your turn.** A machine is either working or broken. Each day a working machine breaks with probability 0.1 and a broken one is fixed with probability 0.5. What share of days is it working in the long run? Solve it with detailed balance on paper first. *Answer: the flows 0.1 π₁ and 0.5 π₂ must be equal, so π = (5/6, 1/6): working 83.3% of days.*
-2. Add a fourth state, "maintenance", entered from healthy with probability 0.02 and always followed by healthy. How does availability change?
+2. Add a fourth state, "maintenance", entered from healthy with probability 0.02 and always followed by healthy. (Take the 0.02 from the 0.95, so that the row still sums to 1.) How does availability change? (The share of hours down falls a little, from 3.5% to 3.4%. But 1.7% of the hours go to maintenance. If nobody can use the service then, availability falls from 96.5% to 94.8%.)
 3. Estimate the mixing time of the service chain as the first k at which `gap` falls below 0.01 from every start, then do the same for the sticky chain with 0.99 and 0.999. How does it scale?
-4. Build a bigram chain from a paragraph of text: states are words, transitions are counted. Walk it for 30 steps to generate text.
+4. Build a bigram chain from a paragraph of text: states are words, transitions are counted. Walk it for 30 steps to generate text. (The last word of the paragraph needs a successor too. Let it lead back to the first.)
 
 ## In code
 
@@ -471,7 +475,7 @@ def main() -> None:
     for k in (1, 10, 100, 1000, 5000):
         print(f"{k:5d}  {gap(after(down, P, k), pi):27.4f}  {gap(after(np.array([1.0, 0.0]), sticky, k), half):26.4f}")
 
-    # 5. Three ways a chain can fail to settle.
+    # 5. Three chains that misbehave.
     flip = np.array([[0.0, 1.0],
                      [1.0, 0.0]])
     print(f"periodic: after 100 steps {after(np.array([1.0, 0.0]), flip, 100)}, after 101 steps {after(np.array([1.0, 0.0]), flip, 101)}")
@@ -515,7 +519,7 @@ if __name__ == "__main__":
 
 ## Where it shows up
 
-- **PageRank.** The original Google ranking is the stationary distribution of a random surfer on the web graph, found by power iteration on a matrix with billions of rows.
+- **PageRank.** The original Google ranking is the stationary distribution of a random surfer on the web graph, found by power iteration. The matrix had one row for every web page, 26 million of them in 1998.
 - **Language models.** A bigram model is a Markov chain over words. A transformer conditions on a whole context window, which makes it a Markov chain whose "state" is the entire window ([Language Models](/ai/transformers/language-models/)).
 - **Reliability and queues.** Availability figures, expected queue lengths and time-to-failure estimates come from chains like the one on this page ([Simulating Processes over Time](/ai/monte-carlo/simulating-processes/)).
 - **Markov chain Monte Carlo.** Design a chain whose stationary distribution is the one you need, then walk it ([Metropolis-Hastings](/ai/monte-carlo/metropolis-hastings/), [Gibbs Sampling](/ai/monte-carlo/gibbs-sampling/)).
@@ -524,7 +528,7 @@ if __name__ == "__main__":
 ## Limits
 
 - **The Markov property is a modelling choice.** Real systems have memory: a service that has been degraded for hours is not like one that just became degraded. You can restore the property by enlarging the state, and the state count grows quickly when you do.
-- **The matrix must fit in memory.** Three states are easy. A chain whose state is "the position of every particle" or "a full chess board" has more states than atoms in the universe, and no matrix can be written down. Then the only option is to walk it.
+- **The matrix must fit in memory.** Three states are easy. A chain whose state is "the position of every particle" or "a black-and-white picture of 20 × 20 pixels" has more states than atoms in the universe, and no matrix can be written down. Then the only option is to walk it.
 - **Transition probabilities are estimates.** The 0.01 in the top row came from a year of logs. Rare transitions are measured least well and often matter most.
 - **Long-run answers assume the rules do not change.** A stationary distribution describes a system whose transition table stays fixed. Deploy a fix and the old π is history.
 
@@ -552,7 +556,7 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>Why does adding a small chance of staying put to every state cure a periodic chain?</summary>
-<p>Periodicity needs every return to a state to take a multiple of some fixed number of steps. If the chain can also wait a step, returns of every length become possible and the rhythm is broken, without changing which distributions are stationary under detailed balance.</p>
+<p>Periodicity needs every return to a state to take a multiple of some fixed number of steps. If the chain can also wait a step, returns of every length become possible and the rhythm is broken. If the chance is the same in every state, the stationary distribution does not change.</p>
 </details>
 
 <details class="check">

@@ -1,6 +1,6 @@
 ---
 title: "Averages, Spread and Estimates"
-description: "How far values stray from their average, why sums grow like √n, and how much to trust a number measured on a sample. The statistics behind initialisation, layer norm, attention's √d and every benchmark score."
+description: "How far values stray from their average, why the spread of a sum grows like √n, and how much to trust a number measured on a sample. The statistics behind initialisation, layer norm, attention's √d and every benchmark score."
 level: Beginner
 time: 20 min
 math: true
@@ -46,7 +46,7 @@ A flat has 3 rooms and 80 square metres. Is it more unusual in rooms or in area?
 
 $$z = \frac{x - \bar{x}}{\sigma}$$
 
-This is **standardising**, and z is called a **z-score**. Whatever you started with, the result has average 0 and spread 1. Both coffee machines become the same list:
+This is **standardising**, and z is called a **z-score**. Whatever you started with, the result has average 0 and spread 1. (Only a column of equal values fails: its spread is 0, and you cannot divide by 0.) Both coffee machines become the same list:
 
 ```text
 standardised: [-1.22  0.    1.22] [-1.22  0.    1.22]
@@ -74,7 +74,7 @@ A walker flips a coin each second and steps left or right. After 100 steps, how 
 
 The rule behind it: **for independent quantities, variances add.** With n of them the variance is n times as big, so the spread is only √n times as big.
 
-This is not a curiosity. A dot product is a sum of d terms. Take vectors of random numbers with spread 1:
+This is not a curiosity. A dot product is a sum of d terms. Take vectors of random numbers with average 0 and spread 1. Each term is a product of two of them, and for independent numbers with average 0 the spreads multiply, so each term has spread 1 × 1 = 1:
 
 ```text
 dot products of length    4: spread   2.0, after dividing by sqrt(d): 1.01
@@ -105,7 +105,7 @@ It also explains the mini-batch. A slope averaged over 32 examples is a noisy es
 
 ### Step 7: Put error bars on a score
 
-Back to 72 out of 100. A score is an average of 1s (right) and 0s (wrong). The spread of a single such answer is $$\sqrt{p(1-p)}$$, here √(0.72 × 0.28) = 0.45. Divide by √100 for the standard error: 0.045. Two of those on each side cover about 95%:
+Back to 72 out of 100. A score is an average of 1s (right) and 0s (wrong). The spread of a single such answer is $$\sqrt{p(1-p)}$$, here √(0.72 × 0.28) = 0.45. (It comes from Step 2. Of 100 answers 72 lie 0.28 above the average and 28 lie 0.72 below it, so the variance is 0.72 × 0.28² + 0.28 × 0.72² = 0.72 × 0.28.) Divide by √100 for the standard error: 0.045. Two of those on each side cover about 95%:
 
 ```text
 n=   100: score 0.72 +/- 0.090, which held in 94% of repeats
@@ -154,7 +154,7 @@ You have met this calculation before. It is the **cosine** of [Vectors](/ai/math
 
 **What you will have at the end.** The standard deviation, standardising and correlation from scratch, and a set of experiments that *measure* the √n rules instead of asking you to believe them.
 
-**Before you start.** [NumPy for this track](/ai/math/numpy/), builds 6 and 8, and [Probability](/ai/math/probability/).
+**Before you start.** [NumPy for this track](/ai/math/numpy/), builds 3 and 7, and [Probability](/ai/math/probability/).
 
 ### Build 1: The typical distance
 
@@ -189,11 +189,12 @@ The spreads differ by a factor of ten, and after standardising the lists are ide
 ### Build 3: Count under the bell
 
 ```python
+rng = np.random.default_rng(0)
 z = rng.normal(0, 1, 100_000)
 print("bell curve, share within 1, 2, 3 spreads:", [round(float((np.abs(z) < k).mean()), 3) for k in (1, 2, 3)])
 ```
 
-`np.abs(z) < k` is an array of true and false, and its mean is the share that is true.
+`rng` is the seeded generator, and Builds 4 to 6 go on drawing from it. `np.abs(z) < k` is an array of true and false, and its mean is the share that is true.
 
 ### Build 4: Sums grow
 
@@ -216,7 +217,7 @@ for n in (1, 25, 100, 400):
     print(f"average of {n:3d} rolls: spread {spread(averages):.3f}, formula {one_roll / np.sqrt(n):.3f}")
 ```
 
-This repeats the experiment "roll n dice and average them" 20,000 times. The spread of those 20,000 answers is the standard error, and it matches σ/√n to three decimals.
+This repeats the experiment "roll n dice and average them" 20,000 times. The spread of those 20,000 answers is the standard error, and it matches σ/√n to within 0.001.
 
 ### Build 6: Error bars, tested
 
@@ -279,7 +280,7 @@ A correlation of 8 is impossible, so here the bug announces itself. In a real pi
 ### Take it further
 
 - Compare two models. Draw one score from a 72% model and one from a 68% model with 100 questions each, 20,000 times. How often does the *worse* model win?
-- Do it again, but give both models the same questions and look only at those where they disagree. Why is that a sharper test?
+- Do it again, but give both models the same questions: 60 easy ones that both always get right, and 40 hard ones that they get right 30% and 20% of the time. The averages are still 72 and 68, but the worse model now wins only half as often. Why?
 - Replace the die with something very lopsided, such as `rng.exponential(1, ...)`. Does the √n rule still hold?
 
 ## In code
@@ -397,7 +398,7 @@ In NumPy, `x.std()` is the standard deviation. Some textbooks and tools divide b
 - The √n rules need *independent* draws. A hundred questions copied from one template, or a hundred frames of one video, carry far less information than a hundred separate ones.
 - The error bar here is rough when n is small or the share is close to 0% or 100%. A test with 30 out of 30 right does not have zero uncertainty.
 - Correlation sees straight-line links only. A perfect U-shaped relation can have a correlation of 0.
-- Everything here was counted: faces of a die, right and wrong answers. Quantities that can take any value, such as a height or a waiting time, need [Distributions as Curves](/ai/math/continuous-distributions/). For an error bar on a statistic that has no formula, see [The Bootstrap](/ai/monte-carlo/bootstrap/).
+- The bell curve is the only curve on this page, and its shape was taken as given. Other quantities that can take any value, such as a waiting time, have curves of their own: [Distributions as Curves](/ai/math/continuous-distributions/). For an error bar on a statistic that has no formula, see [The Bootstrap](/ai/monte-carlo/bootstrap/).
 
 ## Check yourself
 
@@ -412,8 +413,8 @@ In NumPy, `x.std()` is the standard deviation. Some textbooks and tools divide b
 </details>
 
 <details class="check">
-<summary>A paper reports 81.3% against 80.1% on a benchmark of 400 questions. Are you convinced?</summary>
-<p>No. The rule of thumb gives about ±5 points for each score (more precisely ±4), and the gap is 1.2.</p>
+<summary>A paper reports 81.3% against 80.1% on a benchmark of 1,000 questions. Are you convinced?</summary>
+<p>No. The rule of thumb gives about ±3 points for each score (more precisely ±2.5), and the gap is 1.2.</p>
 </details>
 
 <details class="check">

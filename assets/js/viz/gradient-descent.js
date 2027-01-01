@@ -86,11 +86,11 @@ export default {
     const lr = num(params.lr, PRESETS[params.preset] ?? 0.1, 0.001, 1.2);
     const start = click || [num(params.w0, land.start[0], land.x[0], land.x[1]), num(params.b0, land.start[1], land.y[0], land.y[1])];
     const { pts, grads } = run(land, lr, params.opt, start);
-    const P = plot({ x: 40, y: 16, w: 300, h: 260, xDomain: land.x, yDomain: land.y, xLabel: "w", yLabel: "b", ticks: 4 });
+    const P = plot({ x: 40, y: 22, w: 300, h: 254, xDomain: land.x, yDomain: land.y, xLabel: "w", yLabel: "b", ticks: 4 });
     const losses = pts.map(([w, b]) => land.f(w, b));
     const lmin = land.floor ?? 0;
     const shown = losses.map((l) => Math.log10(Math.max(1e-4, l - lmin + 1e-4)));
-    const L = plot({ id: "lc", x: 400, y: 16, w: 210, h: 260, xDomain: [0, STEPS], yDomain: [-4, 6], xLabel: "step", yLabel: "log10 loss", ticks: 5, xTicks: [0, 10, 20, 30], format: (v) => String(Math.round(v)) });
+    const L = plot({ id: "lc", x: 400, y: 22, w: 210, h: 254, xDomain: [0, STEPS], yDomain: [-4, 6], xLabel: "step", yLabel: lmin ? `log10 (loss + ${-lmin})` : "log10 loss", ticks: 5, xTicks: [0, 10, 20, 30], format: (v) => String(Math.round(v)) });
     const lines = contours(land.f, land.x, land.y, land.levels, 44);
     const inside = ([w, b]) => w >= land.x[0] - 0.5 && w <= land.x[1] + 0.5 && b >= land.y[0] - 0.5 && b <= land.y[1] + 0.5;
     const clampPt = ([w, b]) => [P.sx(Math.max(land.x[0] - 0.4, Math.min(land.x[1] + 0.4, w))), P.sy(Math.max(land.y[0] - 0.4, Math.min(land.y[1] + 0.4, b)))];
@@ -135,7 +135,7 @@ export default {
     if (id !== "click") return null;
     const land = LANDS[params.land] || LANDS.bowl;
     const w = land.x[0] + ((opts.x - 40) / 300) * (land.x[1] - land.x[0]);
-    const b = land.y[1] - ((opts.y - 16) / 260) * (land.y[1] - land.y[0]);
+    const b = land.y[1] - ((opts.y - 22) / 254) * (land.y[1] - land.y[0]);
     if (w < land.x[0] || w > land.x[1] || b < land.y[0] || b > land.y[1]) return null;
     return this.setup(params, opts, [Math.round(w * 20) / 20, Math.round(b * 20) / 20]).frames;
   },

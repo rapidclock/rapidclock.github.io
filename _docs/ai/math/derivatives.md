@@ -68,7 +68,7 @@ Notice what happened. The derivative came out as a *function*, $$2x$$. It gives 
 
 ### Step 4: The short list
 
-The same reasoning, done once for each basic function by somebody else, gives a table. This is all of it that the track needs.
+The same reasoning, done once for each basic function by somebody else, gives a table. This is nearly all of it that the track needs. (The next page borrows one more: the slope of $$\sin x$$ is $$\cos x$$.)
 
 | Function | Slope | Why it makes sense |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ The same reasoning, done once for each basic function by somebody else, gives a 
 | $$\ln x$$ | $$1/x$$ | The curve flattens: going from 1 to 2 is a doubling, from 100 to 101 is 1% |
 | $$\max(0, x)$$ | 0 below zero, 1 above | Flat on the left, a 45-degree line on the right |
 
-The slope of $$\ln x$$ deserves a second look, because every classifier's loss is a log. When a probability is 0.01 the slope of its log is 100. When it is 0.99 the slope is about 1. So the loss pushes hard when the model gave the right answer almost no chance, and gently when it is nearly there. The learning signal is built into the shape of the logarithm.
+The slope of $$\ln x$$ deserves a second look, because the loss of most classifiers is a log. When a probability is 0.01 the slope of its log is 100. When it is 0.99 the slope is about 1. So the loss pushes hard when the model gave the right answer almost no chance, and gently when it is nearly there. The learning signal is built into the shape of the logarithm.
 
 ### Step 5: Combine them
 
@@ -116,7 +116,7 @@ It is a pipeline: x goes to $$u = 1 + e^{-x}$$, then to $$1/u$$. The first stage
 
 $$s'(x) = \frac{e^{-x}}{(1 + e^{-x})^2} = s(x)\,(1 - s(x))$$
 
-The last form is the one to remember. Once you have the output s, the slope costs one multiplication.
+For the second step, write $$1 - s(x)$$ as one fraction: $$1 - \frac{1}{1 + e^{-x}} = \frac{e^{-x}}{1 + e^{-x}}$$. Times $$s(x)$$, that is the form in the middle. The last form is the one to remember. Once you have the output s, the slope costs one multiplication.
 
 It also contains a warning:
 
@@ -124,7 +124,7 @@ It also contains a warning:
 slope of the sigmoid: at 0: 0.2500, at 2: 0.1050, at 5: 0.0066, at 10: 0.0000
 ```
 
-The slope is never more than a quarter, and far from the middle it is almost nothing. Put ten sigmoids in a row and, by the chain rule, the slope of the whole pipeline is at most $$0.25^{10}$$, about one millionth. No learning signal survives that. It is why modern networks use $$\max(0, x)$$, whose slope is exactly 1 wherever it is switched on.
+The slope is never more than a quarter, and far from the middle it is almost nothing. Put ten sigmoids in a row and, by the chain rule, the slope of the whole pipeline is at most $$0.25^{10}$$, about one millionth. No learning signal survives that. It is why modern networks use $$\max(0, x)$$, whose slope is exactly 1 wherever it is switched on, or a smooth relative of it.
 
 ### Step 8: Flat spots are where the answers are
 
@@ -157,7 +157,7 @@ The green line is the true slope at the point. The dashed line is the estimate f
 
 1. On x², set x to 1.5 and shrink the nudge. Watch the dashed line close in on the green one.
 2. Switch to eˣ and move x about. Compare the slope with the height of the curve.
-3. On the sigmoid, find where the slope is largest. Then go to the far right and read the slope there.
+3. On the sigmoid, find where the slope is largest. Then go to the far right and read the slope there. (The curve drawn is sigmoid(2x). By the chain rule the 2 doubles every slope, so the largest is 0.5 and not 0.25.)
 4. On max(0, x), what is the slope just left and just right of 0? What would you say it is *at* 0?
 
 ## Build it by hand
@@ -195,7 +195,7 @@ def sigmoid(x: float) -> float:
     return 1 / (1 + math.exp(-x))
 ```
 
-The rest come from Python's `math` module.
+The rest come from Python's `math` module. One of them is new: `tanh` is the sigmoid stretched to run from −1 to 1, $$\tanh(x) = 2\,s(2x) - 1$$. The recurrent networks of this track use it.
 
 ### Build 4: Write the rules down
 
@@ -380,7 +380,7 @@ The first block shows the ratio settling on 6. The table confirms eleven slope r
 
 ## Where it shows up
 
-- **Every learning algorithm** on this track after [Linear Regression](/ai/ml/linear-regression/) follows slopes.
+- **Nearly every learning algorithm** on this track after [Linear Regression](/ai/ml/linear-regression/) follows slopes. Decision trees and k-means do without.
 - **Automatic differentiation** in PyTorch and JAX is a table like Build 4 plus the chain rule ([Build an Autograd Engine](/ai/neural-networks/autograd/) makes a small one).
 - **The choice of activation function** is a choice of slope: the sigmoid's fades, ReLU's does not ([From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/)).
 - **Gradient checking** is how anyone who writes a backward pass by hand knows it is right ([LSTM and GRU](/ai/neural-networks/lstm-and-gru/)).

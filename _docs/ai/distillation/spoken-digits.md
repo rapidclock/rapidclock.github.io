@@ -13,7 +13,7 @@ next:
   - /ai/distillation/voice-and-ink/
 ---
 
-A branch office wants to recognise spoken digits on a device. At training time it could also show a model a handwritten slip. The [privileged-input experiment](/ai/distillation/privileged-inputs/) suggests this might help. First build the recogniser that never sees the slip. Without this baseline any improvement from a bigger teacher could be mistaken for an improvement from images.
+A branch office wants to recognise spoken digits on a device. At training time it could also show a model a handwritten slip. In the [privileged-input experiment](/ai/distillation/privileged-inputs/) three small notes did not help. A whole handwritten digit carries far more evidence, so the question is worth asking again. First build the recogniser that never sees the slip. Without this baseline any improvement from a bigger teacher could be mistaken for an improvement from images.
 
 Use [spoken.py](/assets/labs/llm/spoken.py) in your PyTorch and NumPy environment. The first run uses a generated test signal. The second reads real speech. You need no microphone.
 
@@ -66,7 +66,7 @@ Without the division the quieter copy still repeats every eight samples, so it p
 
 ## Acquire the speech and define a split
 
-Use the [Free Spoken Digit Dataset from Jackson and contributors](https://github.com/Jakobovski/free-spoken-digit-dataset/tree/26eb9aaf76e81b692f806f9140c2d2777410d7a1) under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Record attribution and the revision. Check sharing terms before redistributing audio or adaptations. Keep the files outside the site. With Git installed, run these commands once from your experiment folder.
+Use the [Free Spoken Digit Dataset from Jackson and contributors](https://github.com/Jakobovski/free-spoken-digit-dataset/tree/26eb9aaf76e81b692f806f9140c2d2777410d7a1) under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Record attribution and the revision. Check sharing terms before redistributing audio or adaptations. With Git installed, run these commands once from your experiment folder.
 
 ```bash
 git clone https://github.com/Jakobovski/free-spoken-digit-dataset.git fsdd
@@ -101,7 +101,7 @@ A report showing only 67.1% would hide the 12/45 for zero. Before adding a modal
 
 In the reference run 16 of the 33 missed zeros became ones. The next most common wrong answer was seven, with eight.
 
-Change the held speaker and rerun the training from scratch. Recompute normalisation too. Report a row per speaker. Six speakers still provide very little evidence about a new population. Avoid making demographic generalisations from their identities.
+Change the held speaker and rerun the training from scratch. Recompute normalisation too. Report a row per speaker. Six speakers still provide very little evidence about a new population. Draw no conclusions about groups of people from these six voices.
 
 The [next project](/ai/distillation/voice-and-ink/) fixes the held speaker and asks if a teacher seeing handwriting can improve the much smaller model that only hears speech.
 

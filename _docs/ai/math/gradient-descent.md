@@ -42,7 +42,7 @@ The page's example is the bowl from the last page, `loss = (w − 3)² + 2 × (b
 lr=0.01  w=    1.190 b=   -0.640 loss=      3.5373
 ```
 
-Every step went the right way. After 25 of them, `w` has covered barely a third of the distance to 3. Each step removes 2% of what remains, and 2% of a shrinking remainder shrinks too. Nothing is broken. It is just slow, which in practice means expensive.
+Every step went the right way. After 25 of them, `w` has covered only 40% of the distance to 3. Each step removes 2% of what remains, and 2% of a shrinking remainder shrinks too. Nothing is broken. It is just slow, which in practice means expensive.
 
 ### Step 3: A good step converges
 
@@ -90,7 +90,7 @@ velocity = 0.9 × velocity + gradient
 new = old − learning_rate × velocity
 ```
 
-Along the floor of the ravine the gradient is small and always points the same way, so the velocity builds up, to as much as ten times a single gradient. Across the ravine the gradient keeps flipping sign, the zigzag of Step 4, and successive terms cancel. The ball speeds up where you want speed and steadies where you do not. This is **momentum**.
+Along the floor of the ravine the gradient is small and always points the same way, so the velocity builds up, to as much as ten times a single gradient. Across the ravine the gradient keeps flipping sign, the zigzag of Step 4, and successive terms largely cancel. So the ball gains speed along the floor and none across it. It does not come to rest across the ravine any sooner. Like a real ball it swings from wall to wall for a while, and only then settles. This is **momentum**.
 
 ### Step 7: Adam: give every dial its own step size
 
@@ -101,7 +101,7 @@ Along the floor of the ravine the gradient is small and always points the same w
 
 Then step by `m / √v`. Whatever the steepness, that ratio is about 1 while the slope keeps its direction, so every dial moves about one learning rate per step. The unit of the learning rate has become "how far a dial moves", not "how far per unit of slope".
 
-Two small repairs complete it. Both averages start at 0, so early on they are too small, and dividing by `1 − 0.9^t` undoes that exactly (t counts the steps). And a tiny 10⁻⁸ under the line avoids dividing by zero.
+Two small repairs complete it. Both averages start at 0, so early on they are too small. Each step `m` keeps 0.9 of its old value and `v` keeps 0.999, so dividing `m` by `1 − 0.9^t` and `v` by `1 − 0.999^t` undoes that exactly (t counts the steps). And a tiny 10⁻⁸ under the line avoids dividing by zero.
 
 ```text
 plain, lr=0.019, 100 steps:    loss=    1.0784
@@ -111,7 +111,7 @@ adam, lr=0.5, 100 steps:       loss=    0.0018
 
 After the same 100 steps on the same ravine, both leave plain descent hundreds of times behind. Adam with a rate near 0.001 is the default for neural networks, and the tiny GPT on [Build a GPT from Scratch](/ai/transformers/build-a-gpt/) is trained by exactly the lines you will write below.
 
-That is as far as this track goes into optimisers.
+You need no other optimiser until well after your own GPT. Then [Optimisation and Training Dynamics](/ai/llms/training-dynamics/) measures what an update really does, and [Advanced Pre-training Techniques](/ai/llms/advanced-pre-training/) introduces Muon.
 
 ### Step 8: Stochastic gradient descent
 
@@ -142,7 +142,7 @@ The bowl on this page has a single lowest point. The loss surface of a neural ne
 The left plot is a contour map of the loss over two dials, `w` and `b`; the right plot is the loss after each step, on a log scale so that both tiny and huge losses fit. Press Run, then Play. Click the map to start somewhere else.
 
 1. On the bowl, try the three presets. Then find the largest learning rate that still converges.
-2. Switch to the ravine with the Plain optimiser and watch it zig-zag across the steep direction while crawling along the shallow one. Switch to Momentum and compare.
+2. Switch to the ravine with the Plain optimiser. It zigzags across the steep direction a few times, then crawls along the shallow one. Switch to Momentum and compare. Which one brings `w` to 3, and which one swings longer? Then set the learning rate to 0.125 and try both again. (Momentum passes `w = 3` at step 14, while plain descent is at 1.1 after 30 steps. It pays with wide swings, so by then the two losses are about equal. At 0.125 plain descent bounces between the two walls for ever, and momentum still settles.)
 3. On two valleys, the start sits on the ridge between them. Move the start a hair left or right. Which valley you end in depends on where you started.
 
 ## Build it by hand
@@ -190,7 +190,7 @@ for lr in (0.01, 0.1, 0.4, 0.55):
     print(f"lr={lr:<5} w={w:9.3f} b={b:9.3f} loss={final:12.4f}")
 ```
 
-Too small (0.01) and 25 steps barely leave the start. About right (0.1) and you arrive. Larger (0.4) is faster still on this bowl. Too large (0.55) and each step overshoots the bottom by more than the last, so the loss grows without limit: the run **diverges**.
+Too small (0.01) and 25 steps end halfway. About right (0.1) and you arrive. Larger (0.4) is faster still on this bowl. Too large (0.55) and each step overshoots the bottom by more than the last, so the loss grows without limit: the run **diverges**.
 
 ### Build 4: A ravine
 
@@ -293,7 +293,7 @@ With a plus sign you climb. Every step moves away from the bottom and the loss e
 - Find, by experiment, the largest learning rate that still converges for this loss. Then explain it: which input sets the limit, and why? (Look at the gradient's two factors.)
 - Print the loss at every step for `lr=0.1` and `lr=0.4` and describe the two curves.
 - Delete the two `_hat` corrections from `adam` and use `m` and `v` directly. Print the first five steps both ways. What goes wrong at the start?
-- Make the ravine 10,000 times steeper instead of 100. Which of the three methods needs its learning rate changed?
+- Make the ravine 10,000 times steeper instead of 100. Which of the three methods needs its learning rate changed? (Try them one at a time. A run that explodes stops the program with an `OverflowError`.)
 
 ## In code
 
@@ -401,7 +401,7 @@ momentum, lr=0.019, 100 steps: loss=    0.0027
 adam, lr=0.5, 100 steps:       loss=    0.0018
 ```
 
-The first four lines take twenty-five steps from `(0, 0)` at four learning rates. At 0.01 the point has barely moved. At 0.1 and 0.4 it reaches the bottom, `w = 3`, `b = -1`. The 0.55 row is the interesting one: `w` is exactly 3.000, yet `b` is at -96 and the loss is 18,200. The bowl is twice as steep along `b`, so a step size that is fine for `w` overshoots further along `b` every time. The last five lines are the ravine. Plain descent explodes at 0.021 and is still at 1.08 at 0.019; momentum and Adam both finish below 0.003.
+The first four lines take twenty-five steps from `(0, 0)` at four learning rates. At 0.01 the point is still on its way. At 0.1 and 0.4 it reaches the bottom, `w = 3`, `b = -1`. The 0.55 row is the interesting one: `w` is exactly 3.000, yet `b` is at -96 and the loss is 18,200. The bowl is twice as steep along `b`, so a step size that is fine for `w` overshoots further along `b` every time. The last five lines are the ravine. Plain descent explodes at 0.021 and is still at 1.08 at 0.019; momentum and Adam both finish below 0.003.
 
 ## Where it shows up
 
@@ -439,7 +439,7 @@ The first four lines take twenty-five steps from `(0, 0)` at four learning rates
 
 <details class="check">
 <summary>What does momentum buy you in a long narrow valley?</summary>
-<p>Across the valley the gradient keeps reversing, and the average cancels the zigzag. Along the valley it is small but consistent, and the average builds up speed.</p>
+<p>Speed along the floor. The gradient there is small but always points the same way, so the velocity builds up to ten times its size. Across the valley it keeps reversing and the terms largely cancel, so the swings do not speed up as well.</p>
 </details>
 
 <details class="check">

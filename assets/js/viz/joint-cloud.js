@@ -80,11 +80,11 @@ function build(params) {
     return scene;
   });
   const link = rho === 0 ? "no link" : `correlation ${fmt(rho, 1)}`;
-  rec.snap(`Each dot is one project: how long task A took (across) and how long task B took (up). This cloud is the joint distribution, with ${link}. ${rho > 0.3 ? "The dots lean up to the right: when A runs long, B tends to as well." : rho < -0.3 ? "The dots lean down to the right: when A runs long, B tends to be short." : "The dots form a round blob: knowing A tells you nothing about B."}`, { line: 1 });
+  rec.snap(`Each dot is one project: how long task A took (across) and how long task B took (up). This cloud is the joint distribution, with ${link}. ${rho > 0.3 ? "The dots lean up to the right: when A runs long, B tends to as well." : rho < -0.3 ? "The dots lean down to the right: when A runs long, B tends to be short." : rho === 0 ? "The dots form a round blob: knowing A tells you nothing about B." : "The dots lean so little that it is hard to see: knowing A tells you only a little about B."}`, { line: 1 });
   st.phase = 1;
   rec.snap(`Ignore task A and pile every dot onto the vertical axis. That is task B's own curve, its marginal distribution: mean ${fmt(mean(ys), 1)} days, spread ${fmt(sd(ys), 1)}. Move the correlation slider and this curve does not change. The two separate curves cannot tell you how the tasks move together.`, { line: 2 });
   st.phase = 2;
-  rec.snap(`Now keep only the projects where task A took about ${fmt(at, 1)} days, the amber band. Their B values, in amber on the right, are the conditional distribution of B given A: mean ${fmt(mean(sliceY), 1)} days, spread ${fmt(sd(sliceY), 1)}. ${Math.abs(rho) < 0.15 ? "With no link it is the same as B's own curve wherever you slice." : "It is narrower than B's own curve and it moves as you move the slice: knowing A tells you something about B."}`, {
+  rec.snap(`Now keep only the projects where task A took about ${fmt(at, 1)} days, the amber band. Their B values, in amber on the right, are the conditional distribution of B given A: mean ${fmt(mean(sliceY), 1)} days, spread ${fmt(sd(sliceY), 1)}. ${rho === 0 ? "With no link it is the same as B's own curve wherever you slice." : Math.abs(rho) < 0.35 ? "With a link this weak it is almost B's own curve, and it moves only a little as you move the slice." : "It is narrower than B's own curve and it moves as you move the slice: knowing A tells you something about B."}`, {
     line: 3,
     panels: [{ label: `mean of B given A ≈ ${fmt(at, 1)}`, value: fmt(mean(sliceY), 2), state: "active" }, { label: "spread of B in the slice", value: fmt(sd(sliceY), 2), state: "active" }, { label: "spread of B overall", value: fmt(sd(ys), 2) }],
   });

@@ -1,6 +1,6 @@
 ---
 title: "Entropy and Cross-Entropy"
-description: "The loss function behind every classifier and every language model, explained as one idea: how surprised was the model by what actually happened?"
+description: "The loss function behind most classifiers and every language model, explained as one idea: how surprised was the model by what actually happened?"
 level: Beginner
 time: 15 min
 math: true
@@ -23,7 +23,7 @@ A forecaster says: 60% sun, 30% cloud, 10% rain. It rains. How wrong was the for
 
 Try the obvious candidate: score the forecast by the probability it gave to the outcome. Then 10% scores 0.10 and 1% scores 0.01. The difference is 0.09, about the same as the gap between 60% and 51%. But those are not the same kind of mistake. A forecaster who says 1% and is caught in the rain has misled you far more seriously than one who shaded a likely outcome a little.
 
-There is essentially one score that gets this right. It is the loss function of every classifier and every language model, and it comes from a single everyday idea: surprise.
+There is essentially one score that gets this right. It is the loss function of most classifiers and of every language model, and it comes from a single everyday idea: surprise.
 
 ## Building the idea
 
@@ -85,7 +85,7 @@ cross-entropy, good model: 1.195 bits
 cross-entropy, bad model:  3.022 bits
 ```
 
-The bad model forecasts 10/10/80. It is confident of rain in a place where it is usually sunny, so it is badly surprised 70% of the time.
+The bad model forecasts 10/10/80. It is confident of rain in a place where it rarely rains, so nine days out of ten, the sunny and the cloudy ones, bring it a surprise of 3.3 bits.
 
 Cross-entropy can never be lower than the entropy. It equals it only when the forecast matches reality exactly. So lowering cross-entropy means moving your beliefs towards the truth.
 
@@ -110,7 +110,7 @@ loss when right word had p=0.60: 0.511 nats
 loss when right word had p=0.05: 2.996 nats
 ```
 
-That single expression is the loss for logistic regression ([Logistic Regression](/ai/ml/logistic-regression/)), for every neural classifier and for every LLM ([Language Models](/ai/transformers/language-models/)). Training a language model is nothing more than: read a trillion words, and at each one, reduce the surprise.
+That single expression is the loss for logistic regression ([Logistic Regression](/ai/ml/logistic-regression/)), for nearly every neural classifier and for every LLM ([Language Models](/ai/transformers/language-models/)). Training a language model is nothing more than: read a trillion words, and at each one, reduce the surprise.
 
 [Softmax and Likelihood](/ai/math/softmax-and-likelihood/) shows where the probabilities come from and how this loss tells each score to move.
 
@@ -129,15 +129,15 @@ Machine-learning code uses the natural logarithm, so the unit is the **nat**, no
 
 {% include viz.html type="entropy-bars" %}
 
-The top row is the truth: how often each kind of weather really happens, 70/20/10 as above. The middle row is a forecaster's prediction. The bottom row is how surprised the forecaster is by each outcome, in bits. The stacked bar splits cross-entropy into the entropy of the truth and the gap caused by predicting wrongly.
+The top row is the truth: how often each kind of weather really happens, 70/20/10 as above. The middle row is a forecaster's prediction. The bottom row is how surprised the forecaster is by each outcome, in bits. The stacked bar splits cross-entropy into the entropy of the truth and the gap caused by predicting wrongly. The three sliders of a row are rescaled so that they add up to 1, so the number above a bar can differ from its slider.
 
 1. Move the prediction sliders until the prediction matches the truth. The gap goes to 0. Does cross-entropy?
 2. Flatten the truth to a third each. Entropy reaches its maximum for three outcomes, about 1.58 bits: nothing is more unpredictable than a fair three-way choice.
-3. Switch the truth to **One-hot (training)**, which is what a training example looks like. Put 1% on the right answer and watch the loss explode.
+3. Switch the truth to **One-hot (training)**, which is what a training example looks like. Put 1% on the right answer (sun 0.01, cloud 0.50, rain 0.49) and watch the loss explode.
 
 ## Build it by hand
 
-**What you will have at the end.** Three small functions that score any prediction, and the one-line loss that trains every classifier and language model in this track.
+**What you will have at the end.** Three small functions that score any prediction, and the one-line loss that trains most classifiers and every language model in this track.
 
 **Before you start.** [Probability](/ai/math/probability/). [NumPy for this track](/ai/math/numpy/), build 2 (masks).
 
@@ -173,10 +173,11 @@ Now suppose reality follows `p` but you predicted `q`. Events still happen as of
 ```python
 def cross_entropy(p: np.ndarray, q: np.ndarray) -> float:
     """Average surprise if reality is p but you predicted q."""
+    p, q = p[p > 0], q[p > 0]
     return float(-(p * np.log2(q)).sum())
 ```
 
-The only change from `entropy` is `log2(q)` in place of `log2(p)`. **Cross-entropy** is never below entropy; the gap is the price of your wrong beliefs and is called the **KL divergence**.
+The change from `entropy` is `log2(q)` in place of `log2(p)`. The mask `p > 0` now picks from both arrays: an outcome that never happens costs nothing, whatever you said about it. **Cross-entropy** is never below entropy; the gap is the price of your wrong beliefs and is called the **KL divergence**.
 
 ### Build 4: Score two forecasters
 
@@ -233,12 +234,12 @@ Cross-entropy for both forecasters must be larger than the entropy of the truth.
 cross-entropy, bad model:  inf bits
 ```
 
-A forecast of exactly zero for something that happens 70% of the time costs infinite surprise. This is why real models never output exact zeros, and why code adds a tiny number inside `log`.
+A forecast of exactly zero for something that happens 70% of the time costs infinite surprise. This is why models are built never to give an exact zero, and why code guards the `log` against the zeros that rounding makes.
 
 ### Take it further
 
 - Find the forecast `q` that minimises cross-entropy against `weather` by trying a few. What do you notice about the best one?
-- Compute the entropy of a uniform distribution over 2, 4, 8 and 50,000 outcomes. The last one is the loss of an untrained language model with a 50,000-word vocabulary.
+- Compute the entropy of a uniform distribution over 2, 4, 8 and 50,000 outcomes. The last one, 15.6 bits, is the loss of an untrained language model with a 50,000-word vocabulary. Training code shows it in nats, as 10.8.
 - Write `kl(p, q)` directly and confirm it equals `cross_entropy(p, q) - entropy(p)`.
 
 ## In code
@@ -275,6 +276,7 @@ def entropy(p: np.ndarray) -> float:
 
 def cross_entropy(p: np.ndarray, q: np.ndarray) -> float:
     """Average surprise if reality is p but you predicted q."""
+    p, q = p[p > 0], q[p > 0]
     return float(-(p * np.log2(q)).sum())
 
 def main() -> None:
@@ -329,7 +331,7 @@ A fair coin flip carries 1 bit of surprise; a one-in-a-thousand event carries al
 
 ## Limits
 
-- Cross-entropy punishes confident mistakes without limit: one prediction of `p = 0` for something that happens gives infinite loss. Implementations clip.
+- Cross-entropy punishes confident mistakes without limit: one prediction of `p = 0` for something that happens gives infinite loss. Code has to guard against it.
 - A low loss says the probabilities are good on average. It does not say the top answer is right, and it does not say the model is useful.
 
 ## Check yourself
@@ -351,10 +353,10 @@ A fair coin flip carries 1 bit of surprise; a one-in-a-thousand event carries al
 
 <details class="check">
 <summary>A model outputs a probability of exactly 0 for the word that comes next. What is its loss, and what do real systems do about it?</summary>
-<p>Infinite. Real models' outputs come from a softmax, which never gives exactly zero, and code adds a tiny number inside the log for safety.</p>
+<p>Infinite. Real models' outputs come from a softmax. On paper it never gives exactly zero, but a computer rounds very small numbers to 0. So libraries compute the loss straight from the model's scores, without forming the probability first. Simple programs add a tiny number inside the log.</p>
 </details>
 
 <details class="check">
-<summary>A language model's loss on some text is 2.3 nats per token. Roughly what probability is it giving the correct token, on average?</summary>
-<p>About <code>e^(−2.3)</code>, which is 0.10. On average it behaves as if it were choosing among ten equally likely tokens, which is what a perplexity of 10 means.</p>
+<summary>A language model's loss on some text is 2.3 nats per token. If it gave every correct token the same probability, what would that be?</summary>
+<p>About <code>e^(−2.3)</code>, which is 0.10. It pays as much as if it were choosing among ten equally likely tokens, which is what a perplexity of 10 means. This is not the plain average of its probabilities: a model that gives 0.9 and 0.011 in turn also loses 2.3 nats per token, and its average is 0.46.</p>
 </details>

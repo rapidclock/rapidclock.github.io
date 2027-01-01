@@ -3,7 +3,10 @@
 // share at or below each value. Every number is computed by adding thin slices.
 import { Recorder, plot } from "./engine.js";
 import { fmt, linspace, num } from "./ml-common.js";
-import { areaUnder, bellPdf, curve, pct } from "./mc-common.js";
+import { areaUnder, bellPdf, curve, pct as percent } from "./mc-common.js";
+
+// A share below 1% needs a second digit, or nothing can be compared with it.
+const pct = (v) => percent(v, v > 0 && v < 0.01 ? 2 : 1);
 
 const N = 800;
 
@@ -58,8 +61,8 @@ function tabulate(d, params) {
   const M = Math.round((x1 - x0) / w);
   const xs = linspace(x0, x1, M + 1);
   const raw = xs.map((x) => d.f(x, params));
-  // Trapezoid slices: the area of each strip between neighbouring points.
-  const strips = raw.slice(1).map((v, i) => ((v + raw[i]) / 2) * w);
+  // The height in the middle of each strip times its width, as in the page's program.
+  const strips = xs.slice(1).map((x, i) => d.f((x + xs[i]) / 2, params) * w);
   const total = strips.reduce((a, b) => a + b, 0) || 1;
   const pdf = raw.map((v) => v / total);
   const cdf = [0];
@@ -106,7 +109,7 @@ function build(params) {
     if (st.phase >= 1) scene.push(...areaUnder("shade", pts.filter(([x]) => x >= a && x <= b), P, "done"));
     scene.push(curve("pdf", pts, P, "path"));
     scene.push(curve("cdf", shown.map((i) => [T.xs[i], T.cdf[i]]), C, st.phase >= 2 ? "path" : "muted"));
-    if (st.phase >= 1) scene.push({ k: "text", id: "share", x: 566, y: 44, text: `area = ${pct(share)}`, size: 16, variant: "mono", anchor: "end", state: "done" });
+    if (st.phase >= 1) scene.push({ k: "text", id: "share", x: 566, y: 16, text: `area = ${pct(share)}`, size: 16, variant: "mono", anchor: "end", state: "done" });
     if (st.phase >= 2) {
       [[a, "a"], [b, "b"]].forEach(([v, key]) => {
         scene.push({ k: "edge", id: `up-${key}`, x1: C.sx(v), y1: C.sy(0), x2: C.sx(v), y2: C.sy(T.at(v)), dashed: true, state: "done" });
@@ -117,10 +120,11 @@ function build(params) {
     if (st.phase >= 3) {
       scene.push({ k: "edge", id: "q-across", x1: C.sx(x0), y1: C.sy(0.9), x2: C.sx(Math.min(p90, x1)), y2: C.sy(0.9), arrow: offPlot, state: "active" });
       if (offPlot) {
-        scene.push({ k: "text", id: "q-t", x: C.sx(x1) - 8, y: C.sy(0.9) + 18, text: `P90 = ${fmt(p90, dig)}, past the edge`, size: 13, variant: "mono", anchor: "end", state: "active" });
+        scene.push({ k: "text", id: "q-t", x: C.sx(x1), y: 202, text: `P90 = ${fmt(p90, dig)}, past the edge`, size: 13, variant: "mono", anchor: "end", state: "active" });
       } else {
         scene.push({ k: "edge", id: "q-down", x1: C.sx(p90), y1: C.sy(0.9), x2: C.sx(p90), y2: C.sy(0), arrow: true, state: "active" });
-        scene.push({ k: "text", id: "q-t", x: C.sx(p90) + 14, y: C.sy(0.45), text: `P90 = ${fmt(p90, dig)}`, size: 13, variant: "mono", anchor: "start", state: "active" });
+        const far = p90 > x0 + 0.8 * (x1 - x0);            // near the right edge the label goes above the plot
+        scene.push({ k: "text", id: "q-t", x: C.sx(p90) + (far ? 0 : 14), y: far ? 202 : C.sy(0.45), text: `P90 = ${fmt(p90, dig)}`, size: 13, variant: "mono", anchor: far ? "end" : "start", state: "active" });
       }
       if (!noMean) scene.push({ k: "edge", id: "m-mean", x1: P.sx(T.mean), y1: 26, x2: P.sx(T.mean), y2: 156, dashed: true, state: "compare" });
       scene.push({ k: "edge", id: "m-med", x1: P.sx(median), y1: 26, x2: P.sx(median), y2: 156, dashed: true, state: "active" });

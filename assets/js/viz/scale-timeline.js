@@ -114,7 +114,7 @@ function promptScene(task, n) {
   const y = 76 + (lines.length - 1) * 40;
   const lastW = Math.max(160, `${T.query} =>`.length * 8.2 + 24);
   out.push({ k: "text", id: "writes", x: 40 + lastW + 12, y: y + 4, text: "← the model continues from here", size: 11, anchor: "start", variant: "muted" });
-  out.push({ k: "node", id: "weights", shape: "rect", x: 600, y: 300, w: 180, h: 60, label: "model weights", sub: "unchanged: 0 updates", state: "muted" });
+  out.push({ k: "node", id: "weights", shape: "rect", x: 600, y: 345, w: 180, h: 60, label: "model weights", sub: "unchanged: 0 updates", state: "muted" });
   return out;
 }
 

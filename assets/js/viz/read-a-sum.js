@@ -64,10 +64,10 @@ export default {
       st.shown = 3;
       st.done = true;
       rec.snap(
-        loss < 1200
+        loss < 1500
           ? `With w = ${fmt(w, 1)} and b = ${fmt(b, 0)} the loss is ${fmt(loss, 0)}: close to the best any straight line can do here. It is not 0, because the three flats do not lie exactly on a line.`
           : `With w = ${fmt(w, 1)} and b = ${fmt(b, 0)} the loss is ${fmt(loss, 0)}. The data has not changed; only the dials have. Turn them until the rose error bars are as short as you can make them.`,
-        { line: 5, panels: [{ label: "loss", value: fmt(loss, 0), state: loss < 1200 ? "done" : undefined }] },
+        { line: 5, panels: [{ label: "loss", value: fmt(loss, 0), state: loss < 1500 ? "done" : undefined }] },
       );
       return { state: null, frames: rec.frames };
     }

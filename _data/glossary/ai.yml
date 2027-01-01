@@ -123,7 +123,7 @@
 - term: "array"
   also: ["arrays"]
   home: /ai/math/numpy/
-  definition: "A grid of numbers of one type held in one block of memory. Every program in the track stores its numbers this way."
+  definition: "A grid of numbers of one type held in one block of memory. Most programs in the track store their numbers this way."
 - term: "Asian option"
   also: ["Asian options"]
   home: /ai/monte-carlo/project-option-pricing/
@@ -175,7 +175,7 @@
 - term: "axis"
   home: /ai/math/numpy/
   auto: false
-  definition: "One direction of an array's grid. Axis 0 runs down the rows, axis 1 along the columns."
+  definition: "One direction of an array's grid. Axis 0 runs down the rows, axis 1 across the columns."
 - term: "backdoor"
   also: ["backdoors"]
   home: /ai/safety/poisoning-and-backdoors/
@@ -349,7 +349,7 @@
   definition: "Estimating a slope by nudging the input a little up and a little down and dividing the change in output by the size of the nudge."
 - term: "central limit theorem"
   home: /ai/math/spread-and-estimates/
-  definition: "Averages of many independent draws follow a bell curve, whatever shape the draws themselves have."
+  definition: "Averages of many independent draws follow a bell curve, whatever shape the draws themselves have, as long as their spread is finite."
 - term: "chain rule"
   also: ["chain rules"]
   home: /ai/math/derivatives/
@@ -422,7 +422,7 @@
 - term: "confidence interval"
   also: ["confidence intervals"]
   home: /ai/math/spread-and-estimates/
-  definition: "The range a measured score could plausibly have landed in with a different sample of test questions."
+  definition: "The range around a measured score in which the true score plausibly lies. If the whole test were repeated many times, a 95% interval would contain the true score in about 95% of the repeats."
 - term: "confounder"
   home: /ai/abliteration/editing-weights/
   definition: "Another factor that varies between groups and could account for the difference being studied."
@@ -491,7 +491,7 @@
 - term: "cosine similarity"
   also: ["cosine similarities"]
   home: /ai/math/vectors/
-  definition: "The dot product of two vectors after scaling both to length 1. It measures direction and ignores size: 1 is identical, 0 is unrelated."
+  definition: "The dot product of two vectors after scaling both to length 1. It measures direction and ignores size: 1 is the same direction, 0 is a right angle."
 - term: "counter-based generator"
   also: ["counter-based", "counter-based generators"]
   home: /ai/monte-carlo/random-numbers/
@@ -1019,6 +1019,7 @@
   definition: "A layer of neurons between a network's input and its output."
 - term: "hidden state"
   also: ["hidden states"]
+  local: ["hidden state", "hidden states"]
   home: /ai/neural-networks/recurrent-networks/
   definition: "A recurrent network's memory: a vector updated at each step that summarises what has been read so far."
 - term: "hierarchical model"
@@ -1391,7 +1392,7 @@
   also: ["momentums"]
   home: /ai/math/gradient-descent/
   auto: false
-  definition: "Keeping a running average of recent gradients and stepping along that, so descent does not zigzag."
+  definition: "Keeping a fading sum of recent gradients and stepping along that, so descent picks up speed wherever the gradients agree."
 - term: "Monte Carlo control"
   home: /ai/monte-carlo/reinforcement-learning/
   definition: "Improving a policy by estimating action values from complete episodes and shifting the policy towards the best-looking actions."
@@ -1496,7 +1497,7 @@
 - term: "optimiser"
   also: ["optimisers", "optimizer", "optimizers"]
   home: /ai/llms/training-dynamics/
-  definition: "The rule that turns gradients and any stored history into changes to model parameters."
+  definition: "A method that searches for the best setting. In training: the rule that turns gradients and any stored history into changes to model parameters."
 - term: "optimiser state"
   also: ["optimizer state"]
   home: /ai/llms/training-dynamics/
@@ -1650,6 +1651,7 @@
   definition: "The tendency of one model component to respond to several apparently unrelated features."
 - term: "pooling"
   also: ["max pooling", "poolings"]
+  local: ["pooling", "poolings"]
   home: /ai/neural-networks/convolutional-networks/
   definition: "Shrinking a feature map by keeping one number, usually the largest, from each small block."
 - term: "POPE"
@@ -1795,7 +1797,7 @@
   also: ["ranks"]
   home: /ai/math/rank-and-svd/
   auto: false
-  definition: "The number of independent patterns a matrix is built from. Low rank means a simple change."
+  definition: "The number of independent patterns a matrix is built from. Low rank means that few of them are enough to write it down."
 - term: "rank-one edit"
   home: /ai/abliteration/editing-weights/
   definition: "A nonzero change to a weight matrix in which every changed row is a multiple of the same vector."
@@ -2028,6 +2030,7 @@
   home: /ai/llms/training-data/
   definition: "The overlapping runs of a few words that a text is broken into in order to compare it with other texts."
 - term: "shrinkage"
+  local: ["shrinkage"]
   home: /ai/monte-carlo/gibbs-sampling/
   definition: "The pull of each group's estimate towards the overall average, strongest for the groups with the least data."
 - term: "SigLIP"

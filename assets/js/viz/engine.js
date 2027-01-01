@@ -283,7 +283,7 @@ class SceneRenderer {
       item.g.setAttribute("class", stateClass(`v-box${prim.variant ? ` v-box-${prim.variant}` : ""}${prim.dashed ? " is-dashed" : ""}`, prim.state));
       item.label.textContent = prim.label ?? "";
       item.hatch.style.display = prim.hatched ? "" : "none";
-      item.hatch.setAttribute("fill", `url(#${this.hatchId})`);
+      item.hatch.style.fill = `url(#${this.hatchId})`; // as a style: the colour rules for boxes beat an attribute
     } else if (prim.k === "path") {
       item.g.setAttribute("class", stateClass(`v-path${prim.fill ? " is-filled" : ""}`, prim.state));
       if (prim.dashed) item.line.setAttribute("stroke-dasharray", "5 5");

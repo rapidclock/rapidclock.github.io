@@ -2166,7 +2166,7 @@ devlin-2018:
   idea: |-
     Change the exercise. Hide 15% of the tokens at random and train the model to recover them from everything else in the sentence, left and right. With no next word to protect, no causal mask is needed and every layer can use the full context. A second exercise asks whether one sentence follows another, to teach relationships between sentences. Fine-tuning then adds one output layer per task, as in GPT-1.
   impact: |-
-    BERT set the best result on eleven language-understanding benchmarks at once, by wide margins, and within a year a BERT variant was behind most applied language systems, including web search. Its lasting weakness is that it cannot generate text. As prompting made generation the general interface, the GPT line overtook it, but the embedding and reranking models used in retrieval today are still built this way.
+    BERT set the best result on eleven language-understanding benchmarks at once, by wide margins, and within a year a BERT variant was behind most applied language systems, including web search. Its lasting weakness is that it cannot generate text. As prompting made generation the general interface, the GPT line overtook it, but many of the embedding and reranking models used in retrieval today are still built this way.
   read: |-
     Section 3.1 and Figure 1. Compare the masked-word objective with next-token prediction and ask what each allows the model to see. The detail of how masked positions are handled, sometimes replaced by a random word and sometimes left alone, is in Section 3.1 and is worth understanding: it exists because the mask token never appears in real use.
   tracks: [ai]
@@ -2856,7 +2856,7 @@ kingma-2014:
   year: 2014
   venue: "ICLR, 2015 (arXiv 2014)"
   url: "https://arxiv.org/abs/1412.6980"
-  why: "Adam: an optimiser that gives every weight its own step size, adjusted as training goes. It works with little tuning, and a variant of it trains essentially every large language model."
+  why: "Adam: an optimiser that gives every weight its own step size, adjusted as training goes. It works with little tuning, and for years a variant of it trained essentially every large language model."
   tier: landmark
   problem: |-
     Plain gradient descent uses one learning rate for every weight. In a deep network that is a poor fit: some weights see large gradients on every step, others see small or rare ones, and a rate that suits one group makes another diverge or crawl. Earlier methods fixed part of this. Momentum smoothed the direction. AdaGrad and RMSProp scaled the step for each weight. Each had its own failure, and all needed careful tuning.
@@ -2865,7 +2865,7 @@ kingma-2014:
 
     The effect is that the step is about the same size for every weight, whether its raw gradients are huge or tiny, and it shrinks when the gradients for that weight disagree from batch to batch. A small correction keeps the averages honest during the first steps, when they have seen little data.
   impact: |-
-    Adam became the default optimiser for deep learning within a couple of years, because its standard settings work across a very wide range of problems. Its 2017 variant AdamW, which applies weight decay separately from the gradient step, is what trains transformers. The paper is among the most cited in all of science.
+    Adam became the default optimiser for deep learning within a couple of years, because its standard settings work across a very wide range of problems. Its 2017 variant AdamW, which applies weight decay separately from the gradient step, became the standard way to train transformers. Since 2025 several very large models, such as Kimi K2 and DeepSeek-V4, train most of their weights with a newer optimiser, Muon. DeepSeek-V4 keeps AdamW for the rest. The paper is among the most cited in all of science.
   read: |-
     Algorithm 1 on the second page is the whole method in a dozen lines, with the recommended default settings beside it. Section 2 explains each line. Skip the convergence analysis in Section 4, whose proof was later found to have a flaw that rarely matters in practice.
   tracks: [ai]
@@ -3542,7 +3542,7 @@ lewis-2020:
   idea: |-
     Combine two memories. One is the usual kind, a pretrained generator (BART). The other is explicit: an index of 21 million Wikipedia passages, each stored as a vector, with a neural retriever that maps a question to the nearest passages. For each question the retriever fetches the top few passages and the generator writes the answer with those passages in front of it. The paper's distinctive step is training the two together, end to end, so the retriever learns to fetch what actually helps the generator. No labels saying which passage is the right one are needed.
   impact: |-
-    It set records on open-domain question answering and produced text that was more specific and more often factually right than the generator alone. It also showed the knowledge could be updated by swapping the index, with no retraining: given an older and a newer snapshot of Wikipedia, the model answered questions about world leaders correctly for each period. The name stuck, and the pattern became the standard way to put a language model to work on private or changing data. Current systems rarely train the two parts together. They connect an off-the-shelf retriever and a language model through the prompt.
+    It set records on open-domain question answering and produced text that was more specific and more often factually right than the generator alone. It also showed the knowledge could be updated by swapping the index, with no retraining: asked about 82 world leaders who had changed between two snapshots of Wikipedia, the model named about 70% correctly with the matching snapshot and at most 12% with the other. The name stuck, and the pattern became the standard way to put a language model to work on private or changing data. Current systems rarely train the two parts together. They connect an off-the-shelf retriever and a language model through the prompt.
   read: |-
     Sections 1 and 2 with Figure 1. Section 2 describes two variants, one that uses the same passage for the whole answer and one that can draw on different passages for different words, which is worth understanding. Then read Section 4.5 on swapping the index, the experiment that best shows why this architecture matters.
   tracks: [ai]

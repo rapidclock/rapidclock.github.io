@@ -26,7 +26,7 @@ A food delivery company promises "your order in 45 minutes". You have the times 
 distinct values: 10000 of 10000; exactly 30 minutes: 0
 ```
 
-Every one of the 10,000 times is different: 31.4172 minutes, 28.9034 minutes, and so on. The table has 10,000 rows, each with probability 1/10,000, and it says the chance of the next delivery taking exactly 30 minutes is zero. That is true and useless.
+Every one of the 10,000 times is different: 31.3121 minutes, 28.6102 minutes, and so on. The table has 10,000 rows, each with probability 1/10,000, and it says the chance of the next delivery taking exactly 30 minutes is zero. That is true and useless.
 
 A table works when outcomes can be listed: four words, six faces of a die. A delivery time can be any number in a range, and no single exact value ever repeats. Durations, distances, sizes, prices, temperatures and a neural network's weights are all like this. They are called **continuous** quantities.
 
@@ -36,7 +36,7 @@ So the question for this page: **how do you describe, and calculate with, the pr
 
 ### Step 1: Ask about ranges, and a curve appears
 
-A single exact time has no probability worth having. A *range* of times does: "between 30 and 40 minutes" happened in 2,880 of the 10,000 deliveries, a share of 0.288.
+A single exact time has no probability worth having. A *range* of times does: "between 30 and 40 minutes" happened in 2,879 of the 10,000 deliveries, a share of 0.288.
 
 So cut the time axis into bins and record the share that fell in each. That is a histogram. But the numbers depend on how wide you made the bins:
 
@@ -81,7 +81,7 @@ Mathematics has a symbol for "the area under f between a and b, found by adding 
 
 $$P(a < X < b) = \int_a^b f(x)\,dx$$
 
-The ∫ is a stretched S, for "sum". The $$f(x)$$ is the height of a strip and $$dx$$ is its width. It is called an **integral**. Whenever you meet one on this site, read it as *add up height times width over thin strips*, which is exactly what the four-line `area` function in the program does. You will never need to do one with pen and paper.
+The ∫ is a stretched S, for "sum". The $$f(x)$$ is the height of a strip and $$dx$$ is its width. It is called an **integral**. Whenever you meet one on this track, read it as *add up height times width over thin strips*, which is exactly what the four-line `area` function in the program does. You will never need to do one with pen and paper.
 
 ### Step 3: The cumulative curve keeps a running total
 
@@ -149,7 +149,7 @@ A handful of shapes cover most of what you will meet. Each is a recipe with one 
 | **Uniform** | flat | "anywhere in this range, no preference": a random phase, a random point | lowest, highest |
 | **Normal** (bell) | symmetric hump | sums and averages of many small effects: heights, measurement error | mean, spread |
 | **Exponential** | starts high, decays | the wait for something that is equally likely at any moment: the next request, the next failure | mean wait |
-| **Lognormal** | hump with a long right tail | products of many small effects: durations, file sizes, prices | mean and spread *of the logarithm* |
+| **Lognormal** | hump with a long right tail | products of many small effects: durations, prices | mean and spread *of the logarithm* |
 | **Triangular** | a triangle | an expert's three-point guess when there is no data | lowest, most likely, highest |
 | **Beta** | a hump between 0 and 1 | an uncertain *rate*: a conversion rate, a coin's bias | two counts, a and b |
 | **Student-t** | a bell with fat tails | bell-like data with more extreme values than a bell allows: daily market returns | degrees of freedom (one setting: the smaller it is, the fatter the tails; above about 30 it is nearly a bell curve) |
@@ -176,7 +176,7 @@ poisson(4)                4.00    4.00    9.00    2.00
 exponential: P(wait > 5) = 0.367; P(wait > 10 | already waited 5) = 0.365
 ```
 
-Read across the rows. For the symmetric shapes (uniform, normal, Student-t) the mean and median agree. They also agree for these two counts, though neither is exactly symmetric. For the skewed ones (exponential, lognormal, triangular) the mean is higher. And compare the last two columns of the normal and the Student-t rows: the Student-t has a spread of 1.77 yet a 99th percentile of 4.5, further out in units of its own spread than the normal's.
+Read across the rows. For the symmetric shapes (uniform, normal, Student-t) the mean and median agree. They also agree for these two counts, though neither is exactly symmetric. For those with a long tail to the right (exponential, lognormal, triangular) the mean is higher. The beta here has its longer tail on the left, so its mean is a little lower. And compare the last two columns of the normal and the Student-t rows: the Student-t has a spread of 1.77 yet a 99th percentile of 4.5, further out in units of its own spread than the normal's.
 
 ### Step 7: Heavy tails break the average
 
@@ -193,7 +193,7 @@ the 10 largest of a million heavy-tailed values hold 17% of the total
 
 The bell curve's average is right to two digits after 10,000 values. The Pareto's average is 7.9, then 9.1, then 8.7, and after a million values it is still more than 20% below the true mean of 11. It is waiting for giant values that arrive too rarely to have shown up yet, and when one does arrive it will jerk the average upward. Ten values out of a million hold 17% of the total.
 
-A distribution like this has a **heavy tail**. The practical meaning: extreme values are rare but so large that they carry a real share of the sum. Its spread can be infinite, in which case the 1/√n rule and the error bars built on it do not hold at all. Any method that averages samples, which is every method in the Monte Carlo section, has to watch for this.
+A distribution like this has a **heavy tail**. The practical meaning: extreme values are rare but so large that they carry a real share of the sum. Its spread can be infinite, in which case the 1/√n rule and the error bars built on it do not hold at all. Any method that averages samples, which is nearly every method in the Monte Carlo section, has to watch for this.
 
 ## What people get wrong
 
@@ -202,7 +202,7 @@ A distribution like this has a **heavy tail**. The practical meaning: extreme va
 - **"The average is the typical value."** Only for symmetric shapes. For one with a long right tail, more than half of all cases lie below the mean. Quote the median, or a percentile.
 - **"p99 is about 1% worse than the median."** It is the value that 1 case in 100 exceeds, and for a skewed quantity it can be many times the median: 68 minutes against 30 here.
 - **"The integral sign means I need calculus."** It means add up thin strips. A loop does it.
-- **"With enough data the average always settles."** Not with a heavy tail. There the average can keep moving after a million values.
+- **"With enough data the average always settles."** With a heavy tail, "enough" can be more than you will ever have. The average above does settle at 11 in the end, but after a million values it is still far off. And if the tail is so heavy that the true mean is infinite, the average never settles.
 - **"Real data follows a bell curve."** Sums and averages do. Durations, sizes and money usually have a long right tail, and treating them as bell-shaped hides the cases that hurt.
 
 ## Try it yourself
@@ -216,7 +216,7 @@ The upper plot is the density and the lower plot is the cumulative curve. Step t
 3. On the last frame, drag **skew** upward. Watch the mean (rose) pull away from the median (amber) as the right tail lengthens.
 4. Choose **Uniform**. Its density is a flat 0.1. Set from 0 and to 10: the area is 100%.
 5. Choose **Beta** and set a = 2, b = 2, then a = 20, b = 20. Both peak at 0.5. The second is far narrower: more evidence, more certainty about the rate.
-6. Choose **Student-t** with 3 degrees of freedom and read the area beyond 3. Then choose **Normal** and set from 3, to 8. How many times more likely is an extreme value under the heavy-tailed curve?
+6. Choose **Student-t** with 3 degrees of freedom and read the area beyond 3. Then choose **Normal** and set from 3, to 8. How many times more likely is an extreme value under the heavy-tailed curve? (About 20 times.)
 
 ## Build it by hand
 
@@ -253,7 +253,7 @@ def lognormal(x, mu=3.4, sigma=0.35):
     return bell(np.log(x), mu, sigma) / x
 ```
 
-`uniform` is flat inside its range and zero outside. `bell` is the normal curve from the previous page, written out. `lognormal` is the delivery-time curve. The `/ x` at the end is there because the bell is over log-minutes and we want density per minute; you do not need to follow where it comes from, only to check in a moment that the area under it is 1.
+`uniform` is flat inside its range and zero outside. `bell` is the bell curve from [Averages, Spread and Estimates](/ai/math/spread-and-estimates/), now as a formula. `(x - mu) / sigma` is the distance from the centre, counted in spreads. It is squared, so both sides fall equally. `exp` of minus half that square is 1 at the centre and almost 0 four spreads away. The divisor at the end only scales the curve so that the area under it is 1. `lognormal` is the delivery-time curve. The `/ x` at the end is there because the bell is over log-minutes and we want density per minute; you do not need to follow where it comes from, only to check in a moment that the area under it is 1.
 
 ### Build 3: The cumulative curve and its inverse
 
@@ -263,8 +263,9 @@ def cdf(f, x: float, start: float = 0.0) -> float:
     return area(f, start, x)
 
 
-def quantile(f, q: float, lo: float, hi: float, start: float = 0.0) -> float:
+def quantile(f, q: float, lo: float, hi: float) -> float:
     """The value with a share q below it: search for where the cumulative curve crosses q."""
+    start = lo                                   # the left edge of the curve
     for _ in range(60):
         mid = (lo + hi) / 2
         if cdf(f, mid, start) < q:
@@ -274,11 +275,13 @@ def quantile(f, q: float, lo: float, hi: float, start: float = 0.0) -> float:
     return (lo + hi) / 2
 ```
 
-`cdf` is the area from the left edge up to x. `quantile` has no formula to use, so it searches: guess the midpoint, check whether the cumulative share there is below the target, and keep whichever half must contain the answer. Sixty halvings pin it down to far more digits than anyone needs. This works because a cumulative curve only ever rises.
+`cdf` is the area from the left edge up to x. That edge, `start`, is 0 for a time, which cannot be negative. A bell curve reaches further left, so there you have to give it: `cdf(bell, 1, start=-8)` is 0.84. Without `start` the left half is missing, and you get 0.34. `quantile` takes `lo` as the left edge. It has no formula to use, so it searches: guess the midpoint, check whether the cumulative share there is below the target, and keep whichever half must contain the answer. Sixty halvings pin it down to far more digits than anyone needs. This works because a cumulative curve only ever rises.
 
 ### Build 4: From data to a density
 
 ```python
+rng = np.random.default_rng(0)
+
 # 1. 10,000 delivery times in minutes, and why a table of values fails.
 times = rng.lognormal(mean=3.4, sigma=0.35, size=10_000)
 print(f"distinct values: {len(np.unique(times))} of {len(times)}; exactly 30 minutes: {np.sum(times == 30.0)}")
@@ -362,7 +365,7 @@ top = np.sort(wild)[-10:].sum() / wild.sum()
 print(f"the 10 largest of a million heavy-tailed values hold {top:.0%} of the total")
 ```
 
-`rng.pareto(1.1)` draws the heavy-tailed values. Slicing the first 100, 10,000 and 1,000,000 shows the running average at three sizes.
+`rng.pareto(1.1)` draws the heavy-tailed values. NumPy's version starts at 0, one unit lower than the Pareto distribution in books, so the program adds 1. (The true mean is then 11 and not 10.) Slicing the first 100, 10,000 and 1,000,000 shows the running average at three sizes.
 
 ### Check it
 
@@ -405,7 +408,7 @@ the 10 largest of a million heavy-tailed values hold 17% of the total
 ```
 
 - The three answers: the promise is broken 12.3% of the time (1 − 0.877), 47 minutes can be kept nine times in ten, and the average order is 1.12 minutes late.
-- Every number computed from the curve has the same number counted from the data beside it. They agree to about 1%, which is the accuracy 10,000 samples give.
+- Where a number computed from the curve has a count from the data beside it, the two agree to within 2%. That is about the accuracy 10,000 samples give.
 - The whole area under the delivery curve is 1.0000.
 
 **Break it on purpose.** In `main`, change `area(uniform, 2, 5)` to `area(uniform, 2, 5, n=3)`. It still prints 0.300, because three strips are enough for a flat curve. Now change the bell-curve line to use `n=3` as well:
@@ -419,8 +422,8 @@ Three wide strips overshoot, and the last "probability" is above 1. Strips must 
 ### Take it further
 
 1. **Your turn.** A cloud function's run time is lognormal with `mean=4.6, sigma=0.5` (in milliseconds). Find its median, its P99, and the share of runs over 250 ms. *Answers: 99.5 ms, 318 ms, 3.3%.*
-2. Write `sample_from(f, lo, hi, size, rng)` that draws from any density by drawing uniform numbers and passing them through `quantile`. Check it on the bell curve. ([Sampling from Any Distribution](/ai/monte-carlo/sampling-from-distributions/) is about this trick.)
-3. Draw 100,000 values from `rng.pareto(3.0)` and from `rng.pareto(1.1)` and plot the running average of each. One settles and one does not.
+2. Write `sample_from(f, lo, hi, size, rng)` that draws from any density by drawing uniform numbers and passing them through `quantile`. Check it on the bell curve from −8 to 8, with 1,000 draws. (The average comes out near 0 and the spread near 1. It takes about ten seconds, because every draw adds up 60 areas of 20,000 strips each. [Sampling from Any Distribution](/ai/monte-carlo/sampling-from-distributions/) is about this trick.)
+3. Draw 100,000 values from `rng.pareto(3.0)` and from `rng.pareto(1.1)` and print the running average of each, `np.cumsum(x) / np.arange(1, len(x) + 1)`, at 1,000, 10,000 and 100,000 values. Their true means are 0.5 and 10. Which one is there?
 4. Show the central limit theorem with a skewed start: average 50 exponential draws, repeat 10,000 times, and compare the share within one spread of the mean with 68%.
 
 ## In code
@@ -476,8 +479,9 @@ def cdf(f, x: float, start: float = 0.0) -> float:
     return area(f, start, x)
 
 
-def quantile(f, q: float, lo: float, hi: float, start: float = 0.0) -> float:
+def quantile(f, q: float, lo: float, hi: float) -> float:
     """The value with a share q below it: search for where the cumulative curve crosses q."""
+    start = lo                                   # the left edge of the curve
     for _ in range(60):
         mid = (lo + hi) / 2
         if cdf(f, mid, start) < q:
