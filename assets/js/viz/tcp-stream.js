@@ -14,7 +14,7 @@ const X = (n) => 116 + n * 61;
 const LOSE = { none: [], one: [3], two: [3, 5], last: [10] };
 
 function simulate(win, lose, method) {
-  const s = { t: 0, acked: 0, next: 0, same: 0, timerAt: TIMEOUT, resent: new Set(), known: new Set(), have: new Set(), expect: 0, sent: 0, fly: [], queue: [], gone: [], lostNow: new Set() };
+  const s = { t: 0, acked: 0, next: 0, same: 0, timerAt: TIMEOUT, resent: new Set(), known: new Set(), have: new Set(), expect: 0, sent: 0, fly: [], queue: [], gone: [], tried: new Set() };
   const log = [];
   const push = (n, again) => s.queue.push({ n, again });
   const fill = () => { while (s.next < N && s.next - s.acked < win) push(s.next++); };
@@ -28,11 +28,13 @@ function simulate(win, lose, method) {
       if (p.kind === "data") {
         if (p.dead) continue;
         const old = s.expect;
+        const copy = s.have.has(p.n);
         s.have.add(p.n);
         while (s.have.has(s.expect)) s.expect++;
         const early = [...s.have].filter((n) => n > s.expect);
         s.fly.push({ kind: "ack", want: s.expect, early, from: s.t, at: s.t + DELAY });
-        if (s.expect === old) say.push(`Packet ${p.n + 1} arrives, but ${s.expect + 1} is missing. The receiver keeps it and says again: "I want ${s.expect + 1}"${method === "sack" ? `, and adds that it has ${early.map((n) => n + 1).join(", ")}` : ""}.`);
+        if (copy) say.push(`Packet ${p.n + 1} arrives once more. The receiver has it already and throws the copy away. It says again: "${s.expect < N ? `I want ${s.expect + 1}` : "I have everything"}".`);
+        else if (s.expect === old) say.push(`Packet ${p.n + 1} arrives, but ${s.expect + 1} is missing. The receiver keeps it and says again: "I want ${s.expect + 1}"${method === "sack" ? `, and adds that it has ${early.map((n) => n + 1).join(", ")}` : ""}.`);
         else if (s.expect - old > 1) say.push(`Packet ${p.n + 1} fills the hole. The program gets ${s.expect - old} packets at once, up to ${s.expect}.`);
         else say.push(`Packet ${p.n + 1} arrives in order and goes to the program.`);
       } else {
@@ -70,7 +72,8 @@ function simulate(win, lose, method) {
     const p = s.queue.shift();
     if (p) {
       s.sent++;
-      const dead = lose.includes(s.sent);
+      const dead = lose.includes(p.n + 1) && !s.tried.has(p.n);      // the first time only
+      s.tried.add(p.n);
       s.fly.push({ kind: "data", n: p.n, from: s.t, at: s.t + DELAY, dead, again: p.again });
       if (!say.length) say.push(p.again ? `Packet ${p.n + 1} leaves once more.` : `Packet ${p.n + 1} leaves.`);
     }

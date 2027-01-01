@@ -98,7 +98,7 @@ That is the reason why `dig` can be right while the browser is wrong. They do no
 - **"My DNS server is 8.8.8.8, so I'll change my records there."** That is a resolver. Your records are at your authoritative server.
 - **"The site does not open, so it is DNS."** Check: if `dig` gives the right address, DNS has done its job.
 - **"NXDOMAIN and no answer are the same."** NXDOMAIN is a clear and final no: this name does not exist. A timeout means that you could not even ask.
-- **"The second name server is used if the first does not know the name."** Only if the first *does not reply*. A "no" is an answer.
+- **"The second name server is used if the first does not know the name."** Only if the first *does not reply*, or replies that it has failed or refuses (`SERVFAIL`, `REFUSED`). "There is no such name" is an answer, and with it the search is over.
 
 ## Try it yourself
 
@@ -132,7 +132,7 @@ web.harbor.example.	296	IN	A	192.0.2.80
 
 (`+noall +answer +stats` shows only the answer and the last lines, and two of those are left out here. The [dig page](/networking/tools/dig/) explains everything else.) The first line of the answer says that www is only another name (CNAME) for web, and the second gives web's address. Look at the second number: 300, and then 296. The note is counting down. 293 ms the first time and 9 ms the second is the difference between searching and remembering. (This lab runs on a slow emulated machine. On a normal one, it is more like 30 and 1.)
 
-What did the resolver do in those 293 ms? All of the lab's name servers run on one machine and talk over its inner interface, `lo`. This is what `tcpdump` has recorded there. The resolver also asks some side questions to prepare for later. They are left out:
+What did the resolver do in those 293 ms? All of the lab's name servers run on one machine and talk over its inner interface, `lo`. This is what `tcpdump` has recorded there. (To see it yourself, start it first, then restart both servers once more, and only then ask. As long as the answer is in the notes, `tcpdump` sees nothing.) The resolver also asks some side questions to prepare for later. They are left out:
 
 ```text
 dns$ tcpdump -t -n -i lo udp port 53
@@ -151,7 +151,7 @@ How to read the lines:
 - In an answer, `*` means "I am responsible for this myself", and `-` means "I do not search for others".
 - `0/1/2` counts the records: no answer, one hint who is responsible, and two extras (one of them is that server's address). That is what a **referral** looks like. `2/1/2` with a `*` is a real answer.
 
-The root (.101) is asked only about `example`, and the registry (.102) only about `harbor.example`. Only harbor's own server (.103) hears the full name. Good resolvers tell each server no more than it needs to know.
+The root (.101) is asked only about `example`, and the registry (.102) only about `harbor.example`. Only harbor's own server (.103) hears the full name. Good resolvers tell each server no more than it needs to know. (In the picture above and in the program below, every server hears the full name. That was the custom for decades, and it is still allowed. The way from server to server is the same.)
 
 Root, registry, harbor: the three steps. You can take them yourself. `+trace` does what the resolver does, and shows each stage:
 
@@ -422,7 +422,7 @@ class Resolver:
         for i in range(len(parts)):
             zone = ".".join(parts[i:])
             known = self.cache.get(zone, "NS", now)
-            if known:
+            if known and known[0] == "referral":
                 return known[1][1].value
         return self.root
 
@@ -703,7 +703,7 @@ class Resolver:
         for i in range(len(parts)):
             zone = ".".join(parts[i:])
             known = self.cache.get(zone, "NS", now)
-            if known:
+            if known and known[0] == "referral":
                 return known[1][1].value
         return self.root
 
@@ -769,7 +769,7 @@ if __name__ == "__main__":
 | A timeout | Your resolver cannot be reached | `dig @1.1.1.1`: does another one work? Then enter that one for now, and look for yours |
 | `REFUSED` | You have asked a server that does not work for you | Look at the line `SERVER`. An authoritative server refuses names of others. Ask your resolver |
 | Some people see the old address | Their notes have not expired | Compare TTLs: `dig @resolver` against `dig @authoritative`. Wait, or clear the notes that you can reach |
-| `dig` is right, and the program is wrong | Hosts file, the system's cache, or the program's own | `getent hosts NAME`, and see [the next page](/networking/services/dns-in-practice/) |
+| `dig` is right, and the program is wrong | Hosts file, the system's cache, or the program's own | `getent ahosts NAME`, and see [the next page](/networking/services/dns-in-practice/) |
 | Every page takes some seconds to start | The first name server is dead, the second one works | `cat /etc/resolv.conf`, ask each of them, and [take the dead one out](#five-seconds-every-time-find-it-repair-it-prove-it) |
 
 ## The paper behind this

@@ -46,7 +46,7 @@ This explains Ann's morning. Every program that touches the folder waits. This i
 
 The client asks again if no answer comes. But perhaps the question did arrive, and only the *answer* was lost. Then the server does the same thing twice.
 
-So NFS words its questions carefully. It does not say "append 10 bytes" but "**write these 10 bytes at position 4096**". Done twice, the result is the same. Such an operation is called **idempotent**. You know the same idea from payment systems.
+So NFS words its questions carefully. It does not say "append 10 bytes" but "**write these 10 bytes at position 4096**". Done twice, the result is the same. Such an operation is called **idempotent**. Payment systems need the same idea, so that a question asked twice does not cost twice: see [Retries and idempotency](/distributed-systems/foundations/retries-and-idempotency/).
 
 It does not work for everything. If you delete a file twice, the second time gives an error. For this, servers remember their latest answers for a while and repeat them.
 
@@ -54,7 +54,7 @@ It does not work for everything. If you delete a file twice, the second time giv
 
 When a file is opened, the client gets a **file handle**, a number that stands for this file and not for its name. If someone renames the file, the handle still fits.
 
-If someone *deletes* it, or if the server's disk is replaced, the handle leads to nothing. The message is famous: `Stale file handle`. The cure is to open the file or the folder again, and in the worst case to mount it again.
+If someone *deletes* it, or if the server's disk is replaced, the handle leads to nothing. The message is famous: `Stale file handle`. The cure is to open the file or the folder again, and in the worst case to mount it again. (Version 4 is kinder to a file that you have *open*: its server keeps a note of that, and lets you read the file to the end. For a folder in which you only stand, there is no such note.)
 
 ### Step 5: Who sees what, and when?
 
@@ -62,7 +62,7 @@ Every read over the network would be far too slow. So each client keeps copies i
 
 NFS promises only this much: when you **open** a file, you see everything that others had written before they **closed** it. This is called **close-to-open**. In between, anything can happen. If two people have the same file open and both write, the last one wins, or a mixture results.
 
-SMB goes about it differently. The server lends out a right: "You alone have this file at the moment, you may keep what you want." If a second person comes, the server first calls the right back. This is called an **oplock** or **lease**. It is why Word can say: "This file is being used by Ann."
+SMB goes about it differently. The server lends out a right: "You alone have this file at the moment, you may keep what you want." If a second person comes, the server first calls the right back. This is called an **oplock** or **lease**. It is why Ann's computer may work from its own copy, and Ben still never reads an old version. (The message "This file is being used by Ann" comes from somewhere else. Word opens the file in such a way that nobody else may write into it, and it lays a small hidden file with Ann's name beside it. The name of that file begins with `~$`.)
 
 ### Step 6: Who are you?
 
@@ -227,7 +227,7 @@ cat: /mnt/sunday.txt: Input/output error
 real	0m12.090s
 ```
 
-Twelve seconds, and then an error that looks like a broken disk. `cat` reports it. A program that is just writing its data, and does not look, loses them.
+Twelve seconds, and then an error that looks like a broken disk. `cat` reports it. A program that is just writing its data, and does not look, loses them. Put the cable back in before you go on: `sw2$ ip link set files up`.
 
 ### A stale handle
 
@@ -277,7 +277,7 @@ laptop$ smbclient -N //192.168.20.5/nosuch -c ls
 tree connect failed: NT_STATUS_BAD_NETWORK_NAME
 ```
 
-These are the three errors that you will see most: wrong name or password (`LOGON_FAILURE`), right person but not allowed (`ACCESS_DENIED`), and no share with this name (`BAD_NETWORK_NAME`). All three came from the server. So the network, port 445 and Samba are all right.
+These are the three errors that you will see most: wrong password (`LOGON_FAILURE`), right person but not allowed (`ACCESS_DENIED`), and no share with this name (`BAD_NETWORK_NAME`). (A typing mistake in the *name* says `ACCESS_DENIED`, too. With `map to guest = Bad User`, as here and on a fresh Ubuntu, the server takes somebody it does not know for a guest, and guests may not see `books`.) All three came from the server. So the network, port 445 and Samba are all right.
 
 To use a share like a disk, install `cifs-utils`, and then `mount -t cifs //192.168.20.5/books /mnt -o username=ann`.
 
@@ -324,7 +324,7 @@ Clean up with `sudo ./netlab.sh fix`.
 
 ### Who reads along, and who may reach it at all?
 
-A file server holds what a company would miss most, and it is asked by every computer in the house. So three questions belong to it that have nothing to do with rights on folders. (You need a fresh lab: `sudo ./netlab.sh fix`, then `sudo ./netlab.sh extra share`.)
+A file server holds what a company would miss most, and it is asked by every computer in the house. So three questions belong to it that have nothing to do with rights on folders. (You need a fresh lab: `sudo ./netlab.sh fix`, then `sudo ./netlab.sh extra share`. Then open a shell on the server with `sudo ./netlab.sh shell files`, and go to the folder with the settings: `cd /run/netlab/share`.)
 
 **Question 1: can somebody on the way read the files?** Ann opens her table from the laptop, and at the server we search in the recorded packets for the words that are in it:
 
@@ -343,7 +343,7 @@ PID  Username  Group  Machine  Protocol Version  Encryption  Signing
 51041  ann  5001  192.168.10.20 (ipv4:192.168.10.20:44744)  SMB3_11  -  partial(AES-128-CMAC)
 ```
 
-`SMB3_11` is the newest version, `Encryption -` means "none". `Signing` means that each message carries a signature, so nobody on the way can *change* something without being noticed. (`partial` only says that not every single message has one.) Reading is still possible.
+`SMB3_11` is the newest version, `Encryption -` means "none". `Signing` is a signature on a message, so that nobody on the way can *change* it without being noticed. But look at the word `partial`: only a few messages carry one here, the end of the login and the choice of the folder. The content of the files goes without. So somebody on the way can read it *and* change it. (`server signing = mandatory` under `[global]` puts a signature on every message. The encryption that comes now protects against both.)
 
 **Question 2: which old versions does it still speak?** The first version, called SMB1 or `NT1`, is from the eighties, and the worms of 2017 used it to go through whole companies in minutes. Everybody has switched it off. Really? Somebody once needed it for an old scanner that can only store its pictures in this way. In the settings, that is one line, and it stays for ever:
 
@@ -424,9 +424,6 @@ laptop$ smbclient -N //192.168.20.5/public -c ls
   .                                   D        0  Tue Dec 29 04:44:32 2026
   ..                                  D        0  Tue Dec 29 04:44:32 2026
   report.txt                          N       18  Tue Dec 29 04:44:32 2026
-files$ sed -i "/smb encrypt = required/d; /^\[books\]/a \  smb encrypt = required" smb.conf; grep -E "^\[|encrypt|protocol" smb.conf
-[global]
-  server min protocol = SMB3
 ```
 
 You will meet the same thing from the other side. Windows 11 since version 24H2 (all but Home) asks *every* file server for signatures, and [refuses guests](https://learn.microsoft.com/en-us/windows-server/storage/file-server/smb-signing). A cheap storage box without passwords worked yesterday, and doesn't after the update. The right repair is a user with a password on the box, and not to switch the protection off on every computer.
@@ -437,16 +434,19 @@ You will meet the same thing from the other side. Windows 11 since version 24H2 
 desk$ nc -zvw 2 192.168.20.5 445
 Connection to 192.168.20.5 445 port [tcp/microsoft-ds] succeeded!
 files$ nft 'add table inet share; add chain inet share in { type filter hook input priority 0; };
-  add rule inet share in tcp dport 445 ip saddr != 192.168.10.20 counter drop'
+  add rule inet share in tcp dport 445 ip saddr 192.168.10.20 accept;
+  add rule inet share in tcp dport 445 counter drop'
 desk$ nc -zvw 2 192.168.20.5 445
 nc: connect to 192.168.20.5 port 445 (tcp) timed out: Operation now in progress
+desk$ nc -zvw 2 2001:db8:20::5 445
+nc: connect to 2001:db8:20::5 port 445 (tcp) timed out: Operation now in progress
 laptop$ nc -zvw 2 192.168.20.5 445
 Connection to 192.168.20.5 445 port [tcp/microsoft-ds] succeeded!
 ```
 
-In a larger network, this rule is on the router between the [zones](/networking/design/who-may-talk-to-whom/).
+The last rule names no address, and that is on purpose. `ip saddr` speaks only about IPv4. With the shorter rule `ip saddr != 192.168.10.20 drop`, everybody could still come in by IPv6. In a larger network, these rules are on the router between the [zones](/networking/design/who-may-talk-to-whom/).
 
-And there is the other direction, which nobody thinks of. **Port 445 out to the internet.** No honest reason exists for it. But a prepared document or mail can contain a picture with an address such as `\\stranger.example\pic`. The computer then goes there, and politely introduces itself with your name and a proof of your password, which the stranger can use to guess it at home. (In the lab, a program on `web` plays the stranger, `nc -lk 445`.) One rule on the office router ends it:
+And there is the other direction, which nobody thinks of. **Port 445 out to the internet.** Hardly ever is there an honest reason for it. (One is a shared folder that you rent in the cloud, such as Azure Files. Then you allow its address, and nothing else.) But a prepared document or mail can contain a picture with an address such as `\\stranger.example\pic`. The computer then goes there, and politely introduces itself with your name and a proof of your password, which the stranger can use to guess it at home. (In the lab, a program on `web` plays the stranger, `nc -lk 445`.) One rule on the office router ends it:
 
 ```text
 laptop$ nc -zvw 2 192.0.2.80 445
@@ -643,7 +643,8 @@ ann deletes the file, and ben still has it open: Stale file handle
 - Ben sees Monday until he opens the file again. This is close-to-open.
 - After a lost answer, `append` has noted 100 euros twice, and `write` once.
 - The server's restart costs three tries and does no damage. The client did not have to know about it.
-- **Break it on purpose:** in `Client.open`, remove the question for the age. Ben opens the file again and still reads Monday. Without this one small question, there would be no way for two people to work together.
+- The last line shows a server that keeps no notes about open files, as in version 3. With version 4, Ben could read his open file to the end.
+- **Break it on purpose:** in `Client.open`, remove the question for the age: the four lines between `handle = self.call("lookup", name)` and `return handle`. Ben opens the file again and still reads Monday. Without this one small question, there would be no way for two people to work together.
 
 ### Take it further
 
@@ -885,14 +886,14 @@ if __name__ == "__main__":
 
 | What you see | Likely cause | How to check, and the repair |
 | --- | --- | --- |
-| A program hangs, Ctrl+C has no effect for a while | Server or network gone, hard mount | `ps` shows `D`. `ping` the server, `nc -zv server 2049`. Repair the server or the way to it, and the program goes on |
+| A program hangs, and often Ctrl+C has no effect | Server or network gone, hard mount | `ps` shows `D`. `ping` the server, `nc -zv server 2049`. Repair the server or the way to it, and the program goes on. If you can't wait, `kill -9` ends it, and what it had not yet written is lost |
 | `Stale file handle` | Folder deleted, or the server has a new disk | Leave the folder and enter it again. `umount -l`, then mount |
 | `access denied by server while mounting` | Your address is not in the server's list | On the server: `/etc/exports`, then `sudo exportfs -ra`. Are you behind a NAT? Then the server sees another address |
 | `Permission denied` as root | Root squash | Work as a normal user |
 | Files belong to `nobody` or to a strange number | User numbers do not agree | `id` on both machines. Give people the same number everywhere |
 | Mounting takes 30 seconds, and then all is fine | The server looks up your name in DNS and gets no answer | Reverse DNS for your address (`dig -x ADDRESS`, see [DNS](/networking/services/dns/)), or `/etc/hosts` on the server |
 | `NT_STATUS_LOGON_FAILURE` | Name or password | Try it with `smbclient`. On the server, `smbpasswd ann` sets a new one |
-| `NT_STATUS_ACCESS_DENIED` | One of the two locks | The share in `smb.conf`, then the rights of the folder. `testparm` checks the settings for typing mistakes |
+| `NT_STATUS_ACCESS_DENIED` | One of the two locks, or a typing mistake in the name, which makes you a guest | The share in `smb.conf`, then the rights of the folder. `testparm` checks the settings for typing mistakes |
 | `Protocol negotiation … failed`, or an old scanner can't store its files any more | The two have no version in common, since the old one was switched off | `smb-versions.sh`. Update the device, or give it a server of its own that only this one address can reach |
 | A public folder says `ACCESS_DENIED` since encryption or signatures were switched on | A guest has no password, so there is no key | `smb encrypt = required` only for the shares with users. Or give the guest a user |
 | SMB from home: timed out | Providers block port 445 | Use a VPN |

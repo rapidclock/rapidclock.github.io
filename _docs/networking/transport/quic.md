@@ -56,7 +56,7 @@ There is a twist for privacy. If your number stayed the same everywhere, somebod
 
 ### Step 5: What stays the same
 
-QUIC did not reinvent the rest. It numbers packets, confirms them with lists as SACK does, repeats what was lost, and finds its speed with CUBIC or BBR, as you saw on the [last page](/networking/transport/tcp-congestion/). What you have learned about TCP remains true.
+QUIC did not reinvent the rest. It numbers packets, confirms them with lists as SACK does, repeats what was lost, and finds its speed with CUBIC or BBR, as you saw on the page about [congestion](/networking/transport/tcp-congestion/). What you have learned about TCP remains true.
 
 Its best-known user is **HTTP/3**, which is simply HTTP over QUIC.
 
@@ -86,7 +86,7 @@ Its best-known user is **HTTP/3**, which is simply HTTP over QUIC.
 
 ### A server that speaks QUIC
 
-nginx and curl, as Ubuntu ships them, do not speak HTTP/3. So the lab brings a small server and a small client of its own. They are written in Python and need one package:
+curl, as Ubuntu ships it, does not speak HTTP/3, and nginx only does since Ubuntu 24.10. So the lab brings a small server and a small client of its own. They are written in Python and need one package:
 
 ```bash
 sudo apt install python3-aioquic
@@ -126,7 +126,7 @@ laptop$ SSLKEYLOGFILE=/tmp/keys h3get /index.html
 /index.html: 16 bytes
 ```
 
-Stop `tcpdump` with Ctrl-C, and let it read the file. These are the first lines:
+Stop `tcpdump` with Ctrl-C, and let it read the file. (To record once more, delete the old file first. Otherwise tcpdump says `Permission denied`.) These are the first lines:
 
 ```text
 laptop$ tcpdump -ttttt -n -r /tmp/quic.pcap
@@ -259,7 +259,7 @@ laptop$ ip address add 192.168.10.77/24 dev eth0
 laptop$ ip route add default via 192.168.10.1
 ```
 
-The TCP clock stops at 9, and stays there for ever. The QUIC clock hangs for a moment and goes on: 10, 11, 12. It does not even leave out a number, because QUIC repeats what was lost. Look at the dead one:
+The TCP clock stops at 9, and stays there as long as the laptop has another address. The QUIC clock hangs for a moment and goes on: 10, 11, 12. It does not even leave out a number, because QUIC repeats what was lost. Look at the dead one:
 
 ```text
 laptop$ ip -br address show eth0
@@ -282,7 +282,7 @@ connection 1: opened by 203.0.113.2 43703
 connection 1: stream 0 asks for /clock
 connection 1: same client, new address: 203.0.113.2 16250
 connection 1: sent a random number there, and it came back
-gw$ conntrack -L | grep 'dport=443\|dport=9100'
+gw$ conntrack -L | grep dport=443
 udp      17 108 src=192.168.10.20 dst=192.0.2.80 sport=43703 dport=443 src=192.0.2.80 dst=203.0.113.2 sport=443 dport=43703 [ASSURED] mark=0 use=1
 udp      17 119 src=192.168.10.77 dst=192.0.2.80 sport=43703 dport=443 src=192.0.2.80 dst=203.0.113.2 sport=443 dport=16250 [ASSURED] mark=0 use=1
 ```
@@ -322,6 +322,8 @@ laptop$ tshark -r /tmp/move2.pcap -Y 'ip.dst == 192.0.2.80'
 ```
 
 After the move, `tshark` does not even recognise QUIC any more. It says `UDP`, because it has never seen this connection ID. But the server knows it, since it is one of the seven spares that it gave to the client itself. **Those who should know still know, and those who watch have lost the trail.** (One trace is left here: the port 47311 is the same as before. A real phone also sends from a new port.)
+
+Is `nc` still open in the other window? After some seconds, its clock comes back to life: 10, 11, 12, and nothing is left out. Its connection belongs to the address .20, and this address exists again. TCP goes on trying for about 15 minutes. A phone that has left the house does not come back so soon.
 
 ### A fault that nobody reports
 
@@ -666,7 +668,7 @@ if __name__ == "__main__":
 | --- | --- | --- |
 | The browser uses HTTP/2, although the site offers HTTP/3 | The first visit, or UDP 443 is blocked | Load the page again. If it stays at `h2`, record UDP 443 on your side. Questions without an answer mean a filter on the way. Repair: allow UDP 443 outwards |
 | The first page is slow, and later ones are fast | The browser tries QUIC, waits, and goes back to TCP | The same capture. Either allow UDP 443, or `reject` it instead of `drop`, so that the browser gives up at once |
-| Long idle connections break | The NAT forgets UDP quickly | `conntrack -L -p udp` shows how many seconds are left. Repair: a sign of life from the program more often than that, or a longer `net.netfilter.nf_conntrack_udp_timeout_stream` on the router |
+| After a long silence, nothing more comes from the server | The NAT has forgotten the conversation, and what the server sends ends there. (If the client speaks first, the connection goes on. This is what its ID is for) | `conntrack -L -p udp` shows how many seconds are left. Repair: a sign of life from the program more often than that, or a longer `net.netfilter.nf_conntrack_udp_timeout_stream` on the router |
 | You cannot find the loss in the capture | It is encrypted | Let the client write its keys (`SSLKEYLOGFILE`), or read the log of the server |
 | The server is behind a load balancer, and connections die when phones move | The balancer chooses by address and port, not by connection ID, and sends the moved client to another server | The balancer's settings: it has to understand QUIC. Until then, only new connections help |
 | Large packets are dropped | QUIC never lets its packets be cut up | `tracepath` to the server shows the largest size. The opening needs 1200 bytes, plus the headers. If less gets through, QUIC cannot start, and the [MTU](/networking/ip/the-ip-packet/) of the tunnel in between has to grow |

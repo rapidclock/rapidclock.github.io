@@ -224,7 +224,7 @@
   definition: "Direct memory access. The card writes packets into the main memory by itself, without troubling the processor."
 - term: "DMARC"
   home: /networking/services/email/
-  definition: "A DNS record that says what to do with e-mail that fails SPF and DKIM."
+  definition: "A DNS record that says what to do with e-mail when neither SPF nor DKIM vouches for the name in its From: line."
 - term: "DMZ"
   home: /networking/design/who-may-talk-to-whom/
   definition: "A zone for machines that strangers may reach. From there, nothing leads further inside."

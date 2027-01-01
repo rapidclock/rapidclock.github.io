@@ -35,7 +35,7 @@ export function dissect(bytes) {
     return b;
   };
   layer = "Ethernet";
-  take("destination", 6, mac, (b) => (b.every((x) => x === 255) ? "All ones means everyone on this network. Every machine that sees the frame must look at it." : b[0] === 0x33 ? "33:33 means an IPv6 multicast group: only machines that joined the group listen." : "The hardware address of the next device on this cable. That is the router, not the final destination."));
+  take("destination", 6, mac, (b) => (b.every((x) => x === 255) ? "All ones means everyone on this network. Every machine that sees the frame must look at it." : b[0] === 0x33 ? "33:33 means an IPv6 multicast group: only machines that joined the group listen." : "The hardware address of the next device on this cable. When the final destination is in another network, that is the router."));
   take("source", 6, mac, "The hardware address of the card that put the frame on the cable. Switches learn from this field.");
   const type = num(take("type", 2, hex, (b) => ({ 0x0800: "0800 says the next bytes are an IPv4 packet.", 0x0806: "0806 says the next bytes are an ARP message.", 0x86dd: "86dd says the next bytes are an IPv6 packet." })[num(b)]));
   if (type === 0x0806) {

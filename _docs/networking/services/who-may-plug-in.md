@@ -209,7 +209,7 @@ ann$ ping -c 2 -W 1 -I second 10.1.10.80 | tail -3
 ann$ ip link del second
 ```
 
-Refused. The switch has opened the socket for *one* hardware address. You can see the note:
+Refused. The switch has opened the socket for *one* hardware address. Let the other three come in now, too, because you will need them: `sudo ./netlab.sh run bert plug-in`, and the same for `till` and `printer`. Then look at the notes of the switch:
 
 ```text
 access$ bridge fdb show br br0 | grep "port.*static"
@@ -244,8 +244,8 @@ The list of the server shows both kinds, and a third one:
 
 ```text
 radius$ cat radius/people
-# Who may come in, and into which network? The three lines below a name are
-# sent to the switch: "a VLAN, on Ethernet, with this number".
+# Who may come in, and into which network? The line below a name is sent
+# to the switch: "a VLAN, on Ethernet, with this number".
 ann   Cleartext-Password := "green-harbour-lamp"
       Tunnel-Type = VLAN, Tunnel-Medium-Type = IEEE-802, Tunnel-Private-Group-Id = "10"
 bert  Cleartext-Password := "slow-morning-ferry"
@@ -263,8 +263,18 @@ till  Auth-Type := EAP
 The till has no password in this list. It shows a [certificate](/networking/services/certificates/) from the company's own authority, and the server checks it. This method is called **EAP-TLS**. It is more work, because every device needs its own certificate. In return:
 
 - Nobody can write it on a note, guess it, or give it to a stranger on the phone.
-- When a device is lost, you block this one, and nobody has to learn a new password.
+- When a device is lost, you block this one: take its two lines out of the list, and it is a stranger like any other. Nobody has to learn a new password.
 - It works without a person, so it is right for machines.
+
+The second point is only true if the server compares two names. A certificate from our authority says "this is the till". But the list goes by the name that the device itself gives, and a device can give any name. FreeRADIUS compares the two only when you tell it to:
+
+```text
+radius$ grep -B 1 check_cert_cn radius/radius.conf
+      # The name in a device's certificate must be the name that it logs in with.
+      check_cert_cn = %{User-Name}
+```
+
+Without this line, every certificate of our authority is good for every name in the list. Then a lost till can come in again, whatever you take out of the list. So look for this line on a server that somebody else has set up.
 
 For passwords there is also a practical problem. The method inside PEAP (MS-CHAPv2) is from the 1990s. Newer Windows versions no longer give it the password of the user by themselves, so people have to type it again and again. Microsoft [recommends moving to certificates](https://learn.microsoft.com/en-us/windows/security/identity-protection/credential-guard/considerations-known-issues). If you begin today, begin with those.
 
@@ -417,6 +427,18 @@ no answer
 
 Two things in this log deserve a second look. Bert's laptop "does not log in", although it has its settings: in our lab it speaks only when you type `plug-in`. A real laptop would try, and you would read `the server refuses 'bert'`. The end is the same. And Bert is not *out*, he is a guest now, like every other visitor. If you don't want that, write `guest-vlan = none`. Most companies want it.
 
+**And his tablet?** It came in over the air with the same name, and nobody has asked about it since, either. The access point forgets everybody when it starts again:
+
+```text
+tablet$ curl -s -m 3 http://10.1.10.80/
+<h1>For staff only</h1>
+$ sudo ./netlab.sh restart staffwifi
+tablet$ curl -s -m 3 http://10.1.10.80/ || echo "no answer"
+no answer
+```
+
+So whoever leaves has to be put out everywhere: at each socket and at each access point. The log of the server tells you where the name has come in.
+
 On a real network, the server can call the switch itself and say "ask this one again" (*Change of Authorization*), and it can give every login an end, after which the switch asks again. Set one of the two, and test it with an account of your own.
 
 ### Step 9: Open or shut?
@@ -543,7 +565,7 @@ On a real switch, the lines of our small one have other names. This is how they 
 | `server-dead = 20` | `authentication event server dead action authorize vlan 20` |
 | `switchd.log`, `bridge fdb show` | `show authentication sessions interface gi1/0/5 details` |
 
-**Protect the server's own way.** RADIUS is an old protocol. Most of what is in its packets is readable, as you have seen, and in 2024 researchers showed that a yes could be forged in some cases ([Blast-RADIUS](https://www.freeradius.org/security/)). Logins with EAP, as on this page, were not affected. The rules that follow: a long secret of its own for each switch, a management network that nobody else gets into (our VLAN 99), the setting `require_message_authenticator`, and for ways through foreign networks RADIUS inside TLS.
+**Protect the server's own way.** RADIUS is an old protocol. Most of what is in its packets is readable, as you have seen, and in 2024 researchers showed that a yes could be forged in some cases ([Blast-RADIUS](https://www.freeradius.org/security/)). Logins with EAP, like Ann's, were not affected. The question about a hardware address, as for our printer, is not EAP, and it was. The rules that follow: a long secret of its own for each switch, a management network that nobody else gets into (our VLAN 99), the setting `require_message_authenticator`, and for ways through foreign networks RADIUS inside TLS.
 
 ## Practise
 
@@ -556,7 +578,7 @@ sudo ./netlab.sh break login
 ```
 
 1. Let all of them plug in, with `sudo ./netlab.sh run ann plug-in` and the same for `bert`, `till`, `printer` and `visitor`. Who is affected? Say what this excludes.
-2. Read the last two lines of the switch, `/run/netlab/guard/switchd.log`. Which of the four forms is it?
+2. Let one of those who have trouble plug in once more, and read the last two lines of the switch, `/run/netlab/guard/switchd.log`. Which of the four forms is it? (Don't be misled by the lines of `port5`. That is the visitor, and a stranger is refused on every good day, too.)
 3. Only then read the log of the server, `/run/netlab/guard/radius.log`. Say what is wrong *before* you change anything.
 4. Repair it. The files are in `/run/netlab/login`. After a change: `sudo ./netlab.sh restart radius` or `restart switchd`.
 5. `sudo ./netlab.sh check login`. When all tests pass, it tells you what it was. Then break it again. (With a name, such as `break login expired-certificate`, you choose the fault, and the lab says at once what it has done.)

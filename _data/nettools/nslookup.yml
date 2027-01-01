@@ -95,7 +95,7 @@ options:
     does: "Ask all responsible servers and compare their SOA records."
 differences:
   - what: "Look up as programs do"
-    linux: "`getent hosts X`"
+    linux: "`getent ahosts X`"
     macos: "`dscacheutil -q host -a name X`"
   - what: "Which servers?"
     linux: "`resolvectl status` or `/etc/resolv.conf`"

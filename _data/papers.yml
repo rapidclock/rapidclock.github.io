@@ -6349,7 +6349,7 @@ cardwell-2016:
   year: 2016
   venue: "ACM Queue"
   url: "https://queue.acm.org/detail.cfm?id=3022184"
-  why: "Loss is a bad sign for a traffic jam. Measure the width and the length of the line instead, and send exactly as much as fits."
+  why: "A lost packet tells you badly, or too late, that a line is full. Measure the width and the length of the line instead, and send exactly as much as fits."
   problem: |-
     Since 1988, TCP has treated a lost packet as the sign of a full line. Two things have changed since then. Memory became cheap, so queues became huge, and a sender that waits for a loss fills them to the brim: that is bufferbloat. And fast long lines lose a packet now and then without being full, whereupon the sender brakes for no reason.
   idea: |-

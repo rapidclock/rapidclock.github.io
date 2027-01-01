@@ -392,6 +392,8 @@ modules {
       tls_min_version = "1.2"
       tls_max_version = "1.2"
       ecdh_curve = ""
+      # The name in a device's certificate must be the name that it logs in with.
+      check_cert_cn = %{User-Name}
     }
     tls {
       tls = common
@@ -562,8 +564,8 @@ server_certificate() { # DAYS, may be negative
 
 people_file() {
   cat > $J/radius/people <<'C'
-# Who may come in, and into which network? The three lines below a name are
-# sent to the switch: "a VLAN, on Ethernet, with this number".
+# Who may come in, and into which network? The line below a name is sent
+# to the switch: "a VLAN, on Ethernet, with this number".
 ann   Cleartext-Password := "green-harbour-lamp"
       Tunnel-Type = VLAN, Tunnel-Medium-Type = IEEE-802, Tunnel-Private-Group-Id = "10"
 bert  Cleartext-Password := "slow-morning-ferry"
@@ -627,6 +629,10 @@ class Socket:
         self.wire = socket.socket(socket.AF_PACKET, socket.SOCK_RAW, socket.htons(EAPOL))
         self.wire.bind((name, EAPOL))
         self.own = self.wire.getsockname()[4]
+        # A switch that starts knows nobody. Out of the bridge and in again: then
+        # the networks and addresses that were noted for this socket are gone.
+        for where in (["nomaster"], ["master", "br0"]):
+            subprocess.run(["ip", "link", "set", name, *where])
         self.close("nobody has logged in")
 
     def close(self, why):
@@ -750,7 +756,7 @@ class Switch:
             if not up:
                 if port.vlan:
                     port.close("the cable is out")
-                port.mac, port.question, port.since = None, None, time.time()
+                port.mac, port.user, port.question, port.since = None, None, None, time.time()
                 continue
             if port.question and time.time() - port.asked > 3 * port.tries:
                 port.tries += 1

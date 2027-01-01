@@ -30,7 +30,7 @@ function draw(l, upto, states, shown) {
     const y = TOP + 12 + k * STEP;
     const now = i === rows.length - 1;
     if (s.at) {
-      const w = Math.max(60, String(s.text).length * 7 + 18);
+      const w = Math.max(60, String(s.text).length * 7.9 + 18);
       const x = Math.min(W - w / 2 - 6, Math.max(w / 2 + 6, at(s.at)));
       prims.push({ k: "node", id: `s${i}`, shape: "rect", x, y: y + 4, w, h: 22, label: s.text, state: s.state || (now ? "active" : undefined) });
       return;
