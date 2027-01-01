@@ -1411,6 +1411,9 @@ C
      -startdate 20260101000000Z -enddate 20260401000000Z -notext -out old.crt) >/dev/null 2>&1
 }
 
+# The settings may name another file by now, if a fault was repaired by hand.
+use_certificate() { sed -i "s|ssl_certificate [^;]*;|ssl_certificate $RUN/tls/$1;|" $RUN/nginx.conf; service reload nginx; }
+
 fault() {
   case $1 in
     mask)            ip -n laptop -4 address flush dev eth0
@@ -1445,9 +1448,9 @@ N
                      service restart named    # the provider's resolver forgets what it had cached,
                      kill -HUP "$(cat $RUN/dnsmasq.pid)" ;;   # and so does the office's router
     expired-cert)    old_certificate || die "openssl could not make the expired certificate"
-                     sed -i 's/site.crt/old.crt/' $RUN/nginx.conf; service reload nginx ;;
+                     use_certificate old.crt ;;
     half-chain)      new_certificate || die "openssl could not make the new certificate"
-                     sed -i 's/site.crt/new-cert.pem/' $RUN/nginx.conf; service reload nginx ;;
+                     use_certificate new-cert.pem ;;
     dns-drop)        kill -HUP "$(cat $RUN/dnsmasq.pid)"      # forget what the office had cached
                      on gw nft insert rule inet filter forward udp dport 53 drop
                      on gw nft -f - <<'N'
@@ -2395,6 +2398,7 @@ down() {
     ip netns del "$h" 2>/dev/null || true
     rm -rf "/etc/netns/$h"
   done
+  ip link del nl-a 2>/dev/null || true   # a cable that an interrupted build has left lying around
   rmdir /etc/netns 2>/dev/null || true
   [ ! -e $RUN/radios ] || modprobe -r mac80211_hwsim 2>/dev/null || true
   [ ! -s $RUN/log-switch ] || sysctl -qw net.netfilter.nf_log_all_netns="$(cat $RUN/log-switch)" || true
@@ -2403,6 +2407,9 @@ down() {
 
 [ "$(id -u)" = 0 ] || die "run it with sudo: it creates network interfaces"
 cmd=${1:-help}; [ $# = 0 ] || shift
+# down and fix end every program on the machines. Typed in the shell of a
+# machine, they would end themselves half way.
+case $cmd in down|fix) [ -z "$(ip netns identify $$ 2>/dev/null)" ] || die "this shell belongs to the machine '$(ip netns identify $$)'. Leave it first: exit" ;; esac
 case $cmd in
   up)     up ;;
   down)   down; say "The lab is gone." ;;

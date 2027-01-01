@@ -74,7 +74,7 @@ When a cable breaks, the news travels from neighbour to neighbour, and each one 
 
 BGP has no way to check whether an announcement is true. If south says "192.0.2.0/25 is here", its neighbours pass it on.
 
-And now the rule of routing works against you: the longest prefix wins. The false /25 is more specific than harbor's true /24. So it wins everywhere, no matter how long the path is. This is a **hijack**. In 2008, Pakistan wanted to block YouTube inside the country. Its telephone company threw the traffic for YouTube away, and by mistake it also announced a more specific block to the world. YouTube was gone for two hours. You will do both halves of this mistake in the lab, find it, and stop it.
+And now the rule of routing works against you: the longest prefix wins. The false /25 is more specific than harbor's true /24. So it wins wherever it is accepted, no matter how long the path is. This is a **hijack**. (On the real internet, most networks refuse a block smaller than a /24. A thief there takes a /24 out of a larger block.) In 2008, Pakistan wanted to block YouTube inside the country. Its telephone company threw the traffic for YouTube away, and by mistake it also announced a more specific block to the world. YouTube was gone for two hours. You will do both halves of this mistake in the lab, find it, and stop it.
 
 The cure is a signed list: *this block may be announced by this AS, and not be cut smaller than this*. It is called **RPKI**. A network that checks it throws false origins away. Most blocks carry such a signature today, and most large networks check. ([The exact share is on the last page of the track](/networking/design/where-networking-stands/).) It proves only who the origin is, and not that the path is true. And it helps only where somebody checks it. A filter in your own router keeps your own table clean, but the next router on the way may still believe the thief.
 
@@ -181,7 +181,7 @@ Paths: (2 available, best #2, table default)
       Last update: Thu Dec 24 09:15:40 2026
 ```
 
-`best (Router ID)`: the two paths were equal on every count that matters, so the lower router number won, and that is north (10.0.1.1). There is no deeper reason. FRR puts the chosen path into the kernel's table, and packets follow it:
+`best (Router ID)`: the two paths were equal on every count that matters, so the lower router number won, and that is north (10.0.1.1). There is no deeper reason. (The lab has the line `bgp bestpath compare-routerid` for this, so that you see the same as here. Without it, FRR keeps the path that it already uses, and says `best (Older Path)`.) FRR puts the chosen path into the kernel's table, and packets follow it:
 
 ```text
 office$ ip route show proto bgp
@@ -230,7 +230,9 @@ traceroute to 192.0.2.80 (192.0.2.80), 6 hops max, 60 byte packets
  4  192.0.2.80  0.207 ms
 ```
 
-Nobody has a map, and nobody told office that a cable is broken. It only heard that north's path is longer now. Put the cable back, and after some seconds the traffic goes through north again:
+Nobody has a map, and nobody told office that a cable is broken. It only heard that north's path is longer now.
+
+north itself knew it at once, because its own end of the cable went dark. Some lines die silently: both ends look alive, and no packet gets through. Then a router waits for the **hold time**. Neighbours send each other a small sign of life (*keepalive*), and one who has said nothing for the whole hold time counts as gone. The lab has set 1 second and 3 seconds. FRR by itself takes 60 and 180, so the traffic can vanish for three minutes before anybody chooses again. The line for it is `timers bgp 1 3`, under `router bgp`. The smaller number of the two neighbours counts. Put the cable back, and after some seconds the traffic goes through north again:
 
 ```text
 north$ ip link set to-harbor up
@@ -348,7 +350,7 @@ traceroute to 203.0.113.10 (203.0.113.10), 6 hops max, 60 byte packets
  4  203.0.113.10  0.286 ms
 ```
 
-clerk's packets leave through south (10.0.2.1). The answers still come back through north (10.0.3.1 is north's end of its cable to harbor), because that is harbor's choice. **On the internet, there and back are often two different ways.** Keep this in mind for every traceroute that you read. Undo it:
+clerk's packets leave through south (10.0.2.1). The answers still come back through north (10.0.3.1 is north's end of its cable to harbor), because that is harbor's choice. (That is also why hop 3 of the first list is 10.0.3.2. The packet reached harbor on the cable from south. But harbor signs its answer with the address of the cable by which the answer leaves.) **On the internet, there and back are often two different ways.** Keep this in mind for every traceroute that you read. Undo it:
 
 ```text
 office$ vtysh -c "conf t" -c "router bgp 65001" -c "no neighbor 10.0.2.1 route-map PREFER in"
@@ -741,7 +743,7 @@ clerk$ ping -c 3 -W 1 192.0.2.80 | tail -n 3
 3 packets transmitted, 0 received, 100% packet loss, time 2056ms
 ```
 
-There is a new letter in front of each line: `V` is valid, `I` is invalid, and `N` means that the list says nothing about this block. south's path is marked `I`, and office uses it all the same (`I*>`). **The mark alone changes nothing.** A rule has to act on it. This route-map has two steps. Step 10 refuses what is marked as invalid. Step 20 names no condition and lets the rest pass. Without step 20, the rest would be refused too, and office would lose every route:
+(`No connection to RPKI cache server`? Then you were too quick. Ask again after some seconds.) There is a new letter in front of each line: `V` is valid, `I` is invalid, and `N` means that the list says nothing about this block. south's path is marked `I`, and office uses it all the same (`I*>`). **The mark alone changes nothing.** A rule has to act on it. This route-map has two steps. Step 10 refuses what is marked as invalid. Step 20 names no condition and lets the rest pass. Without step 20, the rest would be refused too, and office would lose every route:
 
 ```text
 office$ vtysh -c "conf t" -c "route-map CHECKED deny 10" -c "match rpki invalid" \
@@ -787,8 +789,8 @@ Nothing gets through. The origin 65020 is wrong for the /25 too.
 
 Now you know why "most blocks are signed" is only one half. The other half are the networks that *throw invalid paths away*. And the list has two blind spots:
 
-- **It checks who the origin is, and not the way there.** A thief who writes the owner's number at the end of the path passes the test. The false path is one number longer then, so it fools fewer networks. (ASPA, a second signed list that is still very new, is meant for this. The [last page of the track](/networking/design/where-networking-stands/) has the state of things.)
-- **It does not see a leak.** When office passed on harbor's block, the origin was the right one. Against leaks, only the rule of Step 4 helps, on every router that announces something.
+- **It checks who the origin is, and not the way there.** A thief who writes the owner's number at the end of the path passes the test. For the same block, the false path is one number longer then, so it fools fewer networks. But suppose that harbor had signed with a `maxLength` of 25, just in case, and announces only its /24. Then the thief announces the /25 with harbor's number behind its own. The list calls it valid, and the longer prefix wins. So sign exactly what you announce, and nothing smaller. (ASPA, a second signed list that is still very new, is meant for this. The [last page of the track](/networking/design/where-networking-stands/) has the state of things.)
+- **It does not see a leak.** When office passed on harbor's block, the origin was the right one. Against leaks, the rule of Step 4 helps, on every router that announces something. (Newer routers can watch over it themselves. You tell both ends of a connection who is the customer, the provider or a peer, in FRR with `neighbor 10.0.1.1 local-role customer`. Then office does not pass on what it heard from a provider, even if its filter is missing. ASPA is meant to notice leaks, too.)
 
 #### 5. The cause
 
@@ -1037,8 +1039,8 @@ Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down Sta
 10.0.3.2        4      65030        30        33        0    0    0 00:00:24            1       14 N/A
 10.0.5.2        4      65020        33        32        0    0    0 00:00:26           14       14 N/A
 north$ grep -i -E "prefix|maximum" /run/netlab/frr/north/bgpd.log | tail -n 3
-2026/12/29 03:56:24 BGP: [QAZ2C-BZRW5] %MAXPFXEXCEED: No. of IPv4 Unicast prefix received from 10.0.1.2(office) 13 exceed, limit 5
-2026/12/29 03:56:24 BGP: [HZN6M-XRM1G] %NOTIFICATION(Hard Reset): sent to neighbor 10.0.1.2 6/1 (Cease/Maximum Number of Prefixes …
+2027/01/01 20:35:13 BGP: [QAZ2C-BZRW5] %MAXPFXEXCEED: No. of IPv4 Unicast prefix received from 10.0.1.2(office) 13 exceed, limit 5
+2027/01/01 20:35:13 BGP: [HZN6M-XRM1G] %NOTIFICATION(Hard Reset): sent to neighbor 10.0.1.2 6/1 (Cease/Maximum Number of Prefixes …
 ```
 
 `Idle (PfxCt)`: the session is cut, and it says why. *Pfx* is short for prefix, and *Ct* for count. The rest of the world has its peace. And office? Here you see the use of a second provider: it still reaches harbor, by south.
@@ -1049,15 +1051,16 @@ clerk$ ping -c 1 -W 1 192.0.2.80 | grep -E "ttl|loss"
 1 packets transmitted, 1 received, 0% packet loss, time 0ms
 ```
 
-**What does office see?** Not much, and this is the fault to remember. In its log, the last lines are:
+**What does office see?** The line is dead, and the last lines of its log speak only of failed calls. But the reason stands there once, further up:
 
 ```text
-office$ tail -n 3 /run/netlab/frr/office/bgpd.log
-2026/12/29 03:56:24 BGP: [PXVXG-TFNNT] %ADJCHANGE: neighbor 10.0.1.1(north) in vrf default Down BGP Notification received
-2026/12/29 03:56:28 BGP: [MJ4D6-VBJKV][EC 33554454] 10.0.1.1 [Error] bgp_read_packet error: Connection reset by peer
+office$ grep -A 2 "Maximum Number" /run/netlab/frr/office/bgpd.log
+2027/01/01 20:35:13 BGP: [HZN6M-XRM1G] %NOTIFICATION(Hard Reset): received from neighbor 10.0.1.1 6/1 (Cease/Maximum Number of Prefixes Reached) …
+2027/01/01 20:35:13 BGP: [PXVXG-TFNNT] %ADJCHANGE: neighbor 10.0.1.1(north) in vrf default Down BGP Notification received
+2027/01/01 20:35:17 BGP: [MJ4D6-VBJKV][EC 33554454] 10.0.1.1 [Error] bgp_read_packet error: Connection reset by peer
 ```
 
-A notification, and then a closed door. If you are the one who is cut off, and your neighbour says "you are over the limit", don't ask them to raise it. First ask yourself: **why do I send more than yesterday?** `show ip bgp neighbors 10.0.1.1 advertised-routes` lists what you send.
+A notification with the reason, and then a closed door. So look for the word `NOTIFICATION`, and not at the end of the log. If you are the one who is cut off because of too many blocks, don't ask your neighbour to raise the limit. First ask yourself: **why do I send more than yesterday?** `show ip bgp neighbors 10.0.1.1 advertised-routes` lists what you send.
 
 office takes its mistake back. And nothing happens:
 
@@ -1201,7 +1204,7 @@ class Internet:
     def valid(self, block: str, origin: int) -> bool:
         net = ipaddress.ip_network(block)
         cover = [who for b, who in self.signed.items() if net.subnet_of(ipaddress.ip_network(b))]
-        return not cover or (block in self.signed and origin in cover)
+        return not cover or self.signed.get(block) == origin
 ```
 
 ### Build 4: Until nobody has news
@@ -1495,7 +1498,7 @@ class Internet:
     def valid(self, block: str, origin: int) -> bool:
         net = ipaddress.ip_network(block)
         cover = [who for b, who in self.signed.items() if net.subnet_of(ipaddress.ip_network(b))]
-        return not cover or (block in self.signed and origin in cover)
+        return not cover or self.signed.get(block) == origin
 
     def settle(self) -> int:
         """Everybody tells everybody, until nobody has news."""
@@ -1614,6 +1617,6 @@ if __name__ == "__main__":
 </details>
 
 <details class="check">
-<summary>In 2021 a large social network disappeared from the internet for six hours, and its staff could not even enter the buildings. The first step was a faulty command that withdrew its BGP routes. Why did the DNS fail as well?</summary>
-<p>Its DNS servers were in the same address blocks. With no route to them, nobody in the world could look up the names. And the tools and door locks inside used the same names. One layer took all the others with it.</p>
+<summary>In 2021 a large social network disappeared from the internet for six hours, and its staff could not even enter the buildings. The first step was a faulty command that cut the lines between its own data centres. Why did its DNS disappear from the whole internet as well?</summary>
+<p>Its DNS servers announce their own addresses by BGP. They were built to take the announcement back when they can no longer reach the data centres, because one sick place should not answer for the others. Now none of them could, so all of them took it back at the same time. They were still running, but without a route to them nobody in the world could look up the names. And the tools and door locks inside used the same names. One layer took all the others with it.</p>
 </details>

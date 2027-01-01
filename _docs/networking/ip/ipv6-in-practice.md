@@ -22,7 +22,7 @@ And there is a second problem. The internet still speaks IPv4, and will for year
 
 ### Step 1: Start with an address for the cable
 
-A card that comes up gives itself a link-local address, `fe80::` plus its own machine part. Before it uses the address, it asks the neighbours: *does anybody have this one?* If there is silence for a second, it is taken.
+A card that comes up gives itself a link-local address, `fe80::` plus its own machine part. Before it uses the address, it asks the neighbours: *does anybody have this one?* If there is silence for a second, the address is its own.
 
 This question is **duplicate address detection**. IPv4 can do it too, and often leaves it out. In IPv6 it is part of the rules.
 
@@ -43,7 +43,7 @@ Routers also send this to everybody every few minutes, without being asked.
 
 The phone takes the network's prefix, puts its own machine part behind it, asks once more whether somebody has it, and is done. No server gave it out, and no list was kept. This is **SLAAC**, stateless address autoconfiguration.
 
-The owner of the network loses something: there is no list of who had which address. If you need one, there is **DHCPv6**, which hands out addresses in the way you know from IPv4. The router advertisement contains a flag that says which of the two to use. Android devices do not use DHCPv6 for their addresses, so most networks with phones in them stay with SLAAC.
+The owner of the network loses something: there is no list of who had which address. If you need one, there is **DHCPv6**, which hands out addresses in the way you know from IPv4. Two flags in the router advertisement say what is on offer. `auto` stands behind a prefix and means "make your own address in it". `managed` means "a DHCPv6 server hands out addresses". They do not exclude each other: if both are set, most machines take one address of each kind, and the server's list has holes. Android devices take no single address from DHCPv6, so most networks with phones in them stay with SLAAC. (Since 2025, Android can ask a DHCPv6 server for a whole prefix of its own, and then makes its addresses in that. This is called *prefix delegation*.)
 
 The router always comes from the advertisement, never from DHCPv6. Remember that, because a DHCPv6 server that works perfectly does not help if the router keeps quiet.
 
@@ -63,7 +63,7 @@ It works so well that a broken IPv6 can go unnoticed for years. The price is tha
 
 ### Step 6: Only IPv6
 
-Some mobile networks give their phones no IPv4 at all. How do they reach a website that has only an IPv4 address? The provider's DNS server invents an IPv6 address for it, with the IPv4 address hidden in the last 32 bits: `64:ff9b::192.0.2.80`. Packets for that prefix go to a translator, which turns them into IPv4. This is **NAT64** with **DNS64**. Programs that use names do not notice. Programs with an IPv4 address written into their code fail.
+Some mobile networks give their phones no IPv4 at all. How do they reach a website that has only an IPv4 address? The provider's DNS server invents an IPv6 address for it, with the IPv4 address hidden in the last 32 bits: `64:ff9b::192.0.2.80`. Packets for that prefix go to a translator, which turns them into IPv4. This is **NAT64** with **DNS64**. Programs that use names do not notice. Programs with an IPv4 address written into their code need a second translator, on the phone itself, which turns their IPv4 packets into IPv6. The pair is called **464XLAT**, and Android has it built in. On a device without it, such a program fails.
 
 ## What people get wrong
 
@@ -738,7 +738,7 @@ if __name__ == "__main__":
 | An unknown prefix on all machines, or two default routes, and one of them says `pref high` | Somebody else announces a router | `ip -6 route` shows its fe80 address, and `ip -6 neigh` its hardware address. Look for that card in the switch. Repair: RA guard, and then the devices must forget the false route |
 | The false router is blocked, and the devices still use it | They have written it down for up to half an hour | `expires` in `ip -6 route`. Switch the card off and on, or wait |
 | `dadfailed` next to an address | Somebody else has it | A copied virtual machine with the same hardware address. Give one of the two another one |
-| One app fails on mobile data, and works on Wi-Fi | An IPv4 address in its code, on a network with IPv6 only | Use a name |
+| One app fails on mobile data, and works on Wi-Fi | An IPv4 address in its code, on a network with IPv6 only and a device that does not translate it (Step 6) | Use a name |
 
 ## Check yourself
 
@@ -764,5 +764,5 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>Why does the phone need its fe80 address before it can get a global one?</summary>
-<p>It has to ask for a router, and a packet needs a source address. The link-local address is the one that it can make without knowing anything about the network.</p>
+<p>It talks to the router with it: the question comes from this address, and the answer goes back to it. A packet can also leave without a sender, as the very first question did (<code>::</code>), but then the answer has to go to everybody on the cable. The link-local address is the one that the phone can make without knowing anything about the network.</p>
 </details>

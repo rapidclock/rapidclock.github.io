@@ -367,11 +367,12 @@ export const LADDERS = {
     group: "ipv6", label: "A device makes its own address", actors: [{ id: "phone", label: "phone" }, { id: "all", label: "everyone" }, { id: "gw", label: "gw" }],
     intro: "The phone joins an IPv6 network. No server will hand it an address.",
     steps: [
-      { at: "phone", text: "fe80::ff:fe00:1040", set: { phone: "fe80::..." }, say: "First it makes up a link-local address, good only on this network. It needs one before it can say anything." },
+      { at: "phone", text: "fe80::ff:fe00:1040", set: { phone: "fe80::..." }, say: "First it makes up a link-local address, good only on this network. It needs one to which the others can answer." },
       { from: "phone", to: "all", text: "is anyone fe80::ff:fe00:1040?", say: "Duplicate address detection: it asks whether the address is taken. Silence means it is free." },
       { from: "phone", to: "gw", text: "Router Solicitation", say: "\"Are there any routers here?\" It goes to the all-routers group, ff02::2." },
       { from: "gw", to: "phone", text: "Router Advertisement: 2001:db8:10::/64", say: "The router announces the network's prefix and offers itself as the way out." },
-      { at: "phone", text: "2001:db8:10::ff:fe00:1040", state: "done", set: { phone: "2001:db8:10::..." }, say: "Prefix plus its own ending makes a complete address. The phone checks that it is unique, and is online. Nobody had to keep a list." },
+      { from: "phone", to: "all", text: "and 2001:db8:10::ff:fe00:1040?", say: "Prefix plus its own ending makes a complete address. The phone asks again whether it is taken." },
+      { at: "phone", text: "2001:...:fe00:1040", state: "done", set: { phone: "2001:db8:10::..." }, say: "Silence again: the address is the phone's, and it is online. Nobody had to keep a list." },
     ],
   },
   /* HTTP ------------------------------------------------------------- */

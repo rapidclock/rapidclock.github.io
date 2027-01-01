@@ -4189,7 +4189,7 @@ mask-count:
       reply: >-
         That is a /27. Each bit more in the prefix halves the block: a /27 has 32, a /28 has 16, a /29 has 8.
   done: |-
-    Addresses: 2 to the power of 32 minus the prefix. Machines: two fewer.
+    Addresses: 2 to the power of 32 minus the prefix. Machines: two fewer, down to a /30. A /31 and a /32 keep nothing back.
 
 mask-size:
   kind: pick

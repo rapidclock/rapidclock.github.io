@@ -47,7 +47,7 @@ Start with yourself, at cost 0. Look at the cables from there and note what it c
 
 For each network, keep only the first step. That goes into the routing table.
 
-Everybody calculates alone, but from the same map. So the results fit together, and there are no loops.
+Everybody calculates alone, but from the same map. So the results fit together, and there are no loops as soon as everybody has the same notes. (While a new note is still on its way, two routers can have different maps for a moment, and send a packet back and forth between them.)
 
 ### Step 5: Hello, are you there?
 
@@ -57,7 +57,7 @@ Then both ends write new notes, "I have one cable less", and send them out. Ever
 
 ### Step 6: What a cable costs
 
-You choose the costs, and with them you steer the traffic. By default they follow the speed: the faster, the lower. The usual formula divides 100 Mbit/s by the speed. It is from a time when that was fast. Today it gives cost 1 for everything from 100 Mbit/s up, so a 100-gigabit cable looks no better than an old one. **Change the reference value on all routers**, or set the costs by hand.
+You choose the costs, and with them you steer the traffic. By default they follow the speed: the faster, the lower. The usual formula divides 100 Mbit/s by the speed. It is from a time when that was fast. Today it gives cost 1 for everything from 100 Mbit/s up, so a 100-gigabit cable looks no better than an old one. FRR has moved on and divides 100 Gbit/s. So with routers of two makers, the same 10-gigabit cable can cost 1 on one end and 10 on the other. **Set the same high reference value on all routers**, or set the costs by hand.
 
 A cost is set on each end of a cable separately, and it counts for the traffic that *leaves* that end. Give both ends the same cost, unless you have a reason not to.
 
@@ -68,17 +68,17 @@ When a company has hundreds of routers, one divides them into **areas**. Each ar
 - **"OSPF takes the route with the fewest routers."** It takes the lowest sum of costs. Three fast cables can beat one slow one.
 - **"It balances by load."** It knows nothing about load. A full cable costs the same as an empty one.
 - **"It protects against wrong information."** Every router believes every note. Turn on authentication, and do not speak OSPF on ports where users are.
-- **"If neighbours see each other, routes are exchanged."** They must also agree on area, timers, network mask and MTU. If not, they get stuck half way.
+- **"If neighbours see each other, routes are exchanged."** They must also agree on area, timers, network mask and MTU. With one of the first three wrong, they don't even become neighbours. With different MTUs, they get stuck half way.
 - **"We use OSPF to talk to our internet provider."** Between organisations one uses [BGP](/networking/ip/bgp/). You do not want to show each other your maps.
 
 ## Try it yourself
 
 {% include viz.html type="ospf" title="Everyone draws the map" %}
 
-1. Step through the first part, and watch r4's note spread. Which router receives it twice?
+1. Step through the first part, and watch r4's note spread. Which router gets it from two sides at once?
 2. Before you go on, work out the best way from r1 to r4 with a pencil.
-3. Break the cable from r2 to r4. Which routers learn of it last?
-4. Break r1 to r3 instead. Which of r1's routes change, and which do not?
+3. Break the cable from r2 to r4, and follow r2's new note. Who gets it last, and by which way?
+4. Break r1 to r3 instead. Which of r1's routes change? Why is the one to its neighbour r2 among them?
 
 ## See it for real
 
@@ -119,7 +119,7 @@ Neighbor ID     Pri State           Up Time         Dead Time Address         In
 3.3.3.3           1 Full/-          16.344s            3.211s 10.1.13.3       to-r3:10.1.13.1                      0     0     0
 ```
 
-`Full` means that the two have the same map. Anything else for more than a few seconds is a fault. `Dead Time` counts down and jumps back with every hello. The lab's routers say hello every second and give a neighbour up after four, so that you do not have to wait the usual 40.
+`Full` means that the two have the same map. On a cable between two routers, anything else for more than a few seconds is a fault. (If three or more routers share one switch, `2-Way/DROther` is healthy too. There, each router compares its map only with two chosen ones, the *designated router* and its stand-in.) `Dead Time` counts down and jumps back with every hello. The lab's routers say hello every second and give a neighbour up after four, so that you do not have to wait the usual 40.
 
 ### The map, and one note
 
@@ -185,6 +185,8 @@ r1$ ip route
 10.10.1.0/24 dev lan proto kernel scope link src 10.10.1.1
 10.10.4.0/24 nhid 20 via 10.1.12.2 dev to-r2 proto ospf metric 20
 ```
+
+(`metric 20` is not the cost. FRR writes this fixed number behind all its routes in the kernel, and keeps the real costs to itself.)
 
 A packet from h1 to h4 takes that way:
 
@@ -409,7 +411,7 @@ IP 10.1.12.1 > 224.0.0.5: OSPFv2, Hello, length 48
 IP 10.1.12.2 > 224.0.0.5: OSPFv2, Hello, length 48
 ```
 
-Not one packet is lost. And only when `tcpdump` shows nothing but hellos on the cable do you say "now you can pull it". (Look before that whether the other way is wide enough for the additional load.) If somebody pulls it without this, you lose at least what is on the way, and [much more](#a-cable-that-fails-without-a-word) if the cards don't notice. Afterwards, wait for `Full`, and then put the costs back, on both ends:
+Not one packet is lost in this run. In yours it may be a few: r2 calculates with the new cost a moment before r4 does, sends the packets for h1 to r4, and r4 sends them back. Without `-q`, `ping` shows it as `Time to live exceeded`. That is still far less than a pulled cable can cost. And only when `tcpdump` shows nothing but hellos on the cable do you say "now you can pull it". (Look before that whether the other way is wide enough for the additional load.) If somebody pulls it without this, you lose at least what is on the way, and [much more](#a-cable-that-fails-without-a-word) if the cards don't notice. Afterwards, wait for `Full`, and then put the costs back, on both ends:
 
 ```text
 r2$ vtysh -c "conf t" -c "interface to-r1" -c "ip ospf cost 10"
@@ -652,7 +654,7 @@ case $((RANDOM % 6)) in
 esac > /dev/null
 ```
 
-Run it with `bash hide-ospf.sh`, wait ten seconds, and compare with your three notes. In most of the six cases, nobody in the two offices would notice anything. Find the place, repair it, and prove it with the same three notes.
+Run it with `bash hide-ospf.sh`, wait ten seconds, and compare with your three notes. If all three are right, compare again a minute later, because one of the six comes and goes. In most of the six cases, nobody in the two offices would notice anything. Find the place, repair it, and prove it with the same three notes.
 
 <details class="solution" markdown="1">
 <summary>How to tell the six apart</summary>
@@ -664,7 +666,7 @@ Run it with `bash hide-ospf.sh`, wait ten seconds, and compare with your three n
 | Both ways go over r3. r1 lists r2 with `ExStart` or `Exchange`, and it stays there | The hellos pass, and the map does not. r2's log: `MTU 1500 is larger than ... MTU 1400`. (Only the end with the *smaller* number writes this. r1's log says nothing, so read both) | On r2: `ip link set to-r1 mtu 1500` |
 | Both ways go over r3. r4 lists only r3 | One end is silent. `tcpdump -t -n -i to-r2 proto ospf` on r4 shows only the hellos of 10.1.24.2. `show ip ospf interface to-r2` says `No Hellos (Passive interface)` | On r4, `interface to-r2`: `no ip ospf passive` |
 | All are `Full`. The way there goes over r2, and the way back over r3 | The two ends of a cable have different costs. On r4, `show ip ospf interface to-r2` says `Cost: 100`, and on r2 the same cable says 10 | On r4, `interface to-r2`: `ip ospf cost 10` |
-| All are `Full` nearly all the time, and a quarter or more of the pings is lost | A bad cable. Ping along it, one cable at a time: `ping -c 50 -i 0.1 -q 10.1.12.2` on r1 loses nothing, and `ping -c 50 -i 0.1 -q 10.1.24.4` on r2 loses 40 percent | `tc qdisc show dev to-r4` on r2 shows a forgotten test. `tc qdisc del dev to-r4 root` |
+| It changes all the time. Now r4 shows r2 as `Full`, now in `ExStart`, now not at all. While the way goes over r2, a quarter or more of the pings is lost, and while it goes over r3, none | A bad cable, which loses hellos too. (With a wrong MTU, `ExStart` *stays*.) r4's log gets a new line with `InactivityTimer` several times a minute. Ping along the cables, one cable at a time: `ping -c 50 -i 0.1 -q 10.1.12.2` on r1 loses nothing, and `ping -c 50 -i 0.1 -q 10.1.24.4` on r2 loses 40 percent | `tc qdisc show dev to-r4` on r2 shows a forgotten test. `tc qdisc del dev to-r4 root` |
 
 Three lessons from this. A network with a spare way hides its faults, so look at the neighbours every day, and not only when somebody complains. Two ends of one cable must have the same settings, so always look at both. And OSPF does not notice a bad cable as long as one hello in four arrives. It chooses the way by cost, and the cost knows nothing of loss.
 
@@ -738,7 +740,7 @@ r3$ ping -c 1 -W 1 10.10.4.10 | grep -E "ttl|loss"
 1 packets transmitted, 1 received, 0% packet loss, time 0ms
 ```
 
-The guest is gone, and h4 is back. So here is a rule for every router: **`ip ospf passive` on every port, except those with a router of yours behind them.** Such a silent port is called a **passive interface**. Many routers can turn it round, so that all ports are silent and you name the exceptions. In FRR and on Cisco routers this is `passive-interface default` under `router ospf`. With it, a port that is added next year is silent too, and nobody has to remember it. (FRR accepts it with the remark that it is old, and prefers the line for each port.)
+The guest is gone, and h4 is back. So here is a rule for every router: **`ip ospf passive` on every port, except those with a router of yours behind them.** Such a silent port is called a **passive interface**. Many routers can turn it round, so that all ports are silent and you name the exceptions. In FRR and on Cisco routers this is `passive-interface default` under `router ospf`. With it, a port that is added next year is silent too, and nobody has to remember it. (Name the exceptions first, with `no ip ospf passive` on each port that leads to a router of yours. Otherwise this one line takes all your neighbours away.)
 
 ### A key for the others
 
@@ -760,7 +762,7 @@ IP (tos 0xc0, ttl 1, id 13659, offset 0, flags [none], proto OSPF (89), length 8
             2.2.2.2
 ```
 
-`Authentication Type: MD5`, and a number that rises with every message, so that nobody can play an old one again. The key itself is not in there. MD5 is an old method. If both of your routers can do more, use `hmac-sha-256`, which is a *key chain* in FRR and Cisco. A signature is not a secret: everybody on the cable can still *read* your map.
+`Authentication Type: MD5`, and a number that rises with every message, so that nobody can play an old one again. The key itself is not in there. MD5 is an old method. If both of your routers can do more, use `hmac-sha-256`, which is a *key chain* in FRR and Cisco. (FRR can do it from version 9.1 on. The 8.4 of Ubuntu 24.04 cannot.) A signature is not a secret: everybody on the cable can still *read* your map.
 
 **The fault that this causes** is the most common one of all: the two keys are not the same. On r2 somebody types `blue-harbor`, without the u. Five seconds later:
 
@@ -775,7 +777,7 @@ r1$ tail -n 2 /run/netlab/frr/r1/ospfd.log
 
 r2 has disappeared from the list. It looks like a cut cable, and `ping 10.1.12.2` works. This contrast is your hint: **the cable is good, and the neighbour is gone, so the two don't understand each other.** The log says it in clear words: `checksum mismatch`. Compare the keys on both routers with `show running-config` (yes, it shows them in plain text, so treat the saved file as a secret). Repair the wrong one, and count the neighbours again.
 
-Because the ring has a second way, nobody in the offices noticed any of this. So plan a change of keys like this: one cable at a time, both ends within a minute, and then look at the neighbours, before you go to the next cable. If you do all cables first, and then look, you may have locked yourself out of half of your routers.
+Because the ring has a second way, nobody in the offices noticed any of this. So plan a change of keys like this: one cable at a time, both ends within half a minute (after 40 seconds without a valid hello the neighbour is dropped), and then look at the neighbours, before you go to the next cable. If you do all cables first, and then look, you may have locked yourself out of half of your routers.
 
 ### Keep what you changed
 
@@ -797,9 +799,11 @@ On a real router the file is `/etc/frr/frr.conf`, and FRR reads it at every star
 
 ```text
 interface to-r2
+ ip ospf authentication message-digest
  ip ospf cost 10
  ip ospf dead-interval 4
  ip ospf hello-interval 1
+ ip ospf message-digest-key 1 md5 blue-harbour
  ip ospf network point-to-point
 exit
 ```
@@ -1196,9 +1200,9 @@ if __name__ == "__main__":
 | Neighbours come and go | Lost hellos: a bad cable, or an overloaded router | `grep AdjChg` in the log: `InactivityTimer` means that hellos were missing. Interface error counters, [ethtool](/networking/tools/ethtool/) |
 | A line fails, and traffic stops for up to 40 seconds although there is another way | The line failed without going dark, so only the missing hellos gave it away | The log says `InactivityTimer`. Faster hellos on that line, or BFD |
 | After a restart, an old fault is back | The repair was typed and never saved | Compare `show running-config` with the saved file. `write memory` |
-| Two routers with the same ID | Copied configuration | Notes with changing content and rising numbers. Give each router its own `ospf router-id` |
+| Some ways make no sense, and the map has one note fewer than you have routers | Two routers with the same ID, from a copied configuration | Count the notes in `show ip ospf database`. Give each router its own `ospf router-id`, and then type `clear ip ospf process`, because FRR keeps the old one until then |
 | A network is suddenly somewhere else, and the route is smaller than yours (/25 in place of /24) | A router that nobody invited | `show ip ospf neighbor` where the way leads: a number that is not in your plan. Repair: `ip ospf passive` on every port without a router |
-| The cable answers a ping, and the neighbour is gone, since "security was improved" | The keys differ | The log says `checksum mismatch`, or `authentication type mismatch` if only one end has a key. Compare both ends |
+| The cable answers a ping, and the neighbour is gone, since "security was improved" | The keys differ | The log says `checksum mismatch`. If only one end has a key, the log gives no reason. Then `tcpdump -v proto ospf` shows `Authentication Type: MD5` from one end and `none` from the other. Compare both ends |
 
 ## Check yourself
 

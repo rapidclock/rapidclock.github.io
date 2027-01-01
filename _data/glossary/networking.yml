@@ -44,7 +44,7 @@
   definition: "An attacker asks a small question with a false sender's address, and the victim gets the large answer."
 - term: "anycast"
   home: /networking/ip/broadcast-multicast-anycast/
-  definition: "Several machines in the world share one address, and each packet goes to the nearest."
+  definition: "Several machines in the world share one address, and routing takes each packet to one of them, in the good case to a near one."
 - term: "ARP"
   home: /networking/link/arp/
   definition: "Address Resolution Protocol. \"Who has this IP address?\" is called out to everybody, and the one who has it answers with its hardware address."
@@ -108,7 +108,7 @@
   definition: "From one sender to everybody on the same network."
 - term: "broadcast address"
   home: /networking/ip/addresses-and-subnets/
-  definition: "The last address of an IPv4 network. A packet to it goes to everybody in it."
+  definition: "The address that means everybody on this network. In IPv4 it is the last one of the network, such as 192.168.10.255. In an Ethernet frame it is ff:ff:ff:ff:ff:ff."
 - term: "broadcast domain"
   home: /networking/link/ethernet/
   definition: "All the machines that hear a broadcast. It ends at a router."
@@ -215,7 +215,7 @@
   definition: "A switch only lets DHCP answers through from the port where the real server is."
 - term: "DHCPv6"
   home: /networking/ip/ipv6-in-practice/
-  definition: "DHCP for IPv6. Used in some networks in addition to router advertisements, or instead of them."
+  definition: "DHCP for IPv6. It can hand out addresses and settings, but never the router: that comes only from router advertisements."
 - term: "DKIM"
   home: /networking/services/email/
   definition: "A signature in the e-mail that can be checked with a key from the DNS."
@@ -417,7 +417,7 @@
 - term: "isolated port"
   also: ["isolated ports"]
   home: /networking/design/who-may-talk-to-whom/
-  definition: "A switch port that can talk only to the router, and to no neighbour."
+  definition: "A switch port that can talk to the router and to other ports that are not isolated, but to no other isolated port."
 - term: "jumbo frames"
   also: ["jumbo frame"]
   home: /networking/link/ethernet/
@@ -547,7 +547,7 @@
   definition: "A numbered list of allow and deny lines at the border of a cloud subnet. It is stateless, so answers need a line of their own."
 - term: "network byte order"
   home: /networking/foundations/layers/
-  definition: "Numbers in headers are written with the largest byte first, on every machine."
+  definition: "Numbers in headers are written with the most significant byte first, on every machine. Port 80 is 00 50."
 - term: "network namespace"
   also: ["network namespaces"]
   home: /networking/foundations/the-lab/
@@ -763,7 +763,7 @@
   definition: "Reset. A TCP packet that ends a connection at once, or refuses it."
 - term: "RSTP"
   home: /networking/link/switching/
-  definition: "The faster version of spanning tree. It recovers in one or two seconds instead of half a minute."
+  definition: "The faster version of spanning tree. It usually recovers in less than a second instead of half a minute."
 - term: "SACK"
   home: /networking/transport/tcp-reliability/
   definition: "Selective acknowledgement. The receiver says which pieces it has already, so that only the gaps are sent again."
@@ -822,6 +822,7 @@
   definition: "The DNS record at the top of a zone, with its serial number and how long a \"no\" may be remembered."
 - term: "socket"
   also: ["sockets"]
+  local: ["socket", "sockets"]
   home: /networking/transport/ports-and-udp/
   definition: "The program's end of a connection. The program reads from it and writes into it, and the kernel does the rest."
 - term: "Spanning Tree Protocol"

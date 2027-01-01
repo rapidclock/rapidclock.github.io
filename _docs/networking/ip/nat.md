@@ -57,15 +57,17 @@ Sometimes you want people to come in, for a server in the office. Then you write
 
 Now the *destination* is rewritten on the way in, and the source on the way out. The machine behind it is on the internet, with everything that follows from that.
 
-One detail costs people hours. The router's firewall looks at the packet *after* the destination has been rewritten. So the firewall's rule has to name the inside address and port, and not the door. "See it for real" lets you walk into this.
+One detail costs people hours. On Linux, the router's firewall looks at the packet *after* the destination has been rewritten. So the firewall's rule has to name the inside address and port, and not the door. (A few other makers want the outside address in the rule. Palo Alto is one. Look it up for yours.) "See it for real" lets you walk into this.
 
 ### Step 5: The notes expire
 
-The table lives in the router's memory. It cannot keep every note for ever, because most programs never say goodbye. So a note that nobody uses is deleted: UDP after half a minute to a few minutes, open TCP connections after a time between some minutes and some days. The lab's router, a plain Linux, keeps these times:
+The table lives in the router's memory. It cannot keep every note for ever. When a TCP connection is closed, the router sees the goodbye. But UDP has no goodbye, and a machine that is switched off does not say one either. So a note that nobody uses is deleted: UDP after half a minute to a few minutes, open TCP connections after a time between some minutes and some days. The lab's router, a plain Linux, keeps these times:
 
 | A note for | is deleted after | The setting, read with `sysctl` |
 | --- | --- | --- |
 | an open TCP connection | 432,000 s of silence, five days | `net.netfilter.nf_conntrack_tcp_timeout_established` |
+| a TCP connection after its goodbye (`TIME_WAIT`) | 120 s | `net.netfilter.nf_conntrack_tcp_timeout_time_wait` |
+| a TCP connection after a reset (`CLOSE`) | 10 s | `net.netfilter.nf_conntrack_tcp_timeout_close` |
 | UDP | 30 s | `net.netfilter.nf_conntrack_udp_timeout` |
 | UDP with packets both ways for a while | 120 s | `net.netfilter.nf_conntrack_udp_timeout_stream` |
 | a ping | 30 s | `net.netfilter.nf_conntrack_icmp_timeout` |
@@ -90,7 +92,7 @@ The real solution is more addresses. That is [IPv6](/networking/ip/ipv6-addresse
 
 ## What people get wrong
 
-- **"NAT is a firewall."** It stops strangers by accident. It does not stop anything that goes out, nor anything on the inside.
+- **"NAT is a firewall."** It stops strangers by accident. It does not stop anything that goes out, nor anything on the inside. And it does not stop a neighbour on the router's outside cable, who can send a packet straight to 192.168.10.20. Without a firewall, the router passes it on.
 - **"IPv6 without NAT is unsafe."** Then every machine can be *addressed*. Whether it can be *reached* is decided by the firewall, where it belongs.
 - **"One public address allows 65,535 connections."** Per destination. The note contains the other side too, so the same port can serve for a thousand different servers at once.
 - **"The server sees my address."** It sees your router's. Websites that show "your IP address" show that one.
@@ -181,7 +183,7 @@ udp      17 29 src=192.168.10.20 dst=192.0.2.80 sport=49766 dport=7777 [UNREPLIE
 
 `[UNREPLIED]` means: a packet went out, and nothing has come back for it. **It is the most useful word in this output.** When a connection fails, read the notes of a router in the middle. `[UNREPLIED]` says that the question passed this router and the answer did not. So the fault is further out, or on the way back.
 
-No note at all leaves *two* possibilities: the question never came this far, or **this router has thrown it away itself**. Linux writes a note only when it lets a packet go. Two commands tell the two apart. `tcpdump` on the card where the question should come in shows whether it arrived, and `sudo dmesg | grep gw-drop | tail` whether the lab's firewall refused it. You will meet this case [below](#open-a-door).
+If the question got no answer and there is no note at all, *two* possibilities are left: the question never came this far, or **this router has thrown it away itself**. (After `Connection refused` there is no note either. The refusal is an answer, and the router deletes the note when it passes.) Linux writes a note only when it lets a packet go. Two commands tell the two apart. `tcpdump` on the card where the question should come in shows whether it arrived, and `sudo dmesg | grep gw-drop | tail` whether the lab's firewall refused it. You will meet this case [below](#open-a-door).
 
 Web did send something back here: the letter "port unreachable" from the [ICMP page](/networking/ip/icmp/). An error letter is passed on to the laptop, but it does not count as the answer.
 
@@ -608,9 +610,10 @@ price list of firm B
 
 Without the last rule, it is the old story: the machine in firm B sees a visitor from 10.0.0.10, takes it for a neighbour, and shouts for it on its own cable.
 
-With `masquerade`, everybody from the other firm looks like one single machine. If you must be able to tell them apart (cameras, recorders, a log), exchange only the prefix of the sender as well. This line on gw-b stands *in place of* its `masquerade`:
+With `masquerade`, everybody from the other firm looks like one single machine. If you must be able to tell them apart (cameras, recorders, a log), exchange only the prefix of the sender as well. This line on gw-b stands *in place of* its `masquerade`, so empty the chain first:
 
 ```text
+gw-b$ nft flush chain ip nat post
 gw-b$ nft 'add rule ip nat post oifname "line" snat ip prefix to ip saddr map { 10.0.0.0/16 : 10.102.0.0/16 }'
 desk-b$ curl -sS -m 3 http://10.101.0.10/
 price list of firm A
@@ -629,7 +632,7 @@ And if you plan a network today: do not take 10.0.0.0/16 or 192.168.1.0/24, whic
 
 ## Build it by hand
 
-You will build a translating router that shares one address, lets answers in, turns strangers away and forgets. It is about 40 lines without the tests.
+You will build a translating router that shares one address, lets answers in, turns strangers away and forgets. It is about 45 lines without the tests.
 
 ### Build 1: What gets rewritten
 
@@ -694,11 +697,14 @@ The second method of `Nat`, below `outbound`.
             self.seen[original] = now
             return Packet(p.src, p.sport, original.src, original.sport)
         if p.dport in self.forward:
-            return Packet(p.src, p.sport, *self.forward[p.dport])
+            answer = Packet(*self.forward[p.dport], p.src, p.sport)  # what the server will send back
+            self.out[answer], self.seen[answer] = p.dport, now       # it has to leave by the same door
+            self.back[p.dport, p.src, p.sport] = answer
+            return Packet(p.src, p.sport, answer.src, answer.sport)
         return None                                              # nobody asked for this
 ```
 
-There are three cases: an answer, a door that is open, and nobody. There is no rule in here that says "refuse strangers". It is what is left over.
+There are three cases: an answer, a door that is open, and nobody. A visitor at the door gets a note too. Without it, the answer of a server behind door 2222 would go out from port 22, and the visitor never asked port 22 anything. There is no rule in here that says "refuse strangers". It is what is left over.
 
 ### Build 5: Use it
 
@@ -754,7 +760,7 @@ silence for five minutes, then the server speaks
 
 - The desk's port has changed, and its answer still finds it.
 - After 360 seconds of silence the same packet that was welcome before is turned away.
-- **Break it on purpose:** remove the `while` loop, so that every connection keeps its port. The desk's packet then goes out from port 40000 like the laptop's, and both answers at port 40000 go to the desk, because its note has overwritten the other.
+- **Break it on purpose:** remove the `while` loop, so that every connection keeps its port. The desk's packet then goes out from port 40000 like the laptop's, and the answer at port 40000 goes to the desk, because its note has overwritten the laptop's. The answer at port 1024 becomes `None`, since nobody uses that port now.
 
 ### Take it further
 
@@ -937,7 +943,10 @@ class Nat:
             self.seen[original] = now
             return Packet(p.src, p.sport, original.src, original.sport)
         if p.dport in self.forward:
-            return Packet(p.src, p.sport, *self.forward[p.dport])
+            answer = Packet(*self.forward[p.dport], p.src, p.sport)  # what the server will send back
+            self.out[answer], self.seen[answer] = p.dport, now       # it has to leave by the same door
+            self.back[p.dport, p.src, p.sport] = answer
+            return Packet(p.src, p.sport, answer.src, answer.sport)
         return None                                              # nobody asked for this
 
 
@@ -1005,7 +1014,7 @@ if __name__ == "__main__":
 </details>
 
 <details class="check">
-<summary>You forward port 8443 on your router to 10.0.0.5, port 443. In the firewall you allow "TCP to the router's public address, port 8443". Visitors from outside get silence. Why?</summary>
+<summary>You forward port 8443 on your Linux router to 10.0.0.5, port 443. In the firewall you allow "TCP to the router's public address, port 8443". Visitors from outside get silence. Why?</summary>
 <p>The firewall sees the packet after its destination was rewritten. By then it goes to 10.0.0.5, port 443, and the rule for the public address and port 8443 never matches. The rule must allow 10.0.0.5, port 443. The firewall's log would have shown it: its line names the inside address.</p>
 </details>
 

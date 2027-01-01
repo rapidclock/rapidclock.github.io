@@ -34,7 +34,7 @@ Every message has a **type** and a **code**. The type is the subject, and the co
 | Type, code | Message | What it means for you |
 | --- | --- | --- |
 | 3, 0 | net unreachable | This router has no line for the address |
-| 3, 1 | host unreachable | The last router asked for the machine with ARP, and nobody answered |
+| 3, 1 | host unreachable | This router asked for its neighbour with ARP, and nobody answered. At the last router, the neighbour is the machine itself |
 | 3, 3 | port unreachable | The machine is there. No program listens on that UDP port |
 | 3, 4 | fragmentation needed | Too big for the next link, and may not be cut. It says which size fits |
 | 3, 13 | administratively prohibited | A firewall said no, and was honest about it |
@@ -42,7 +42,7 @@ Every message has a **type** and a **code**. The type is the subject, and the co
 | 11, 0 | time exceeded | The TTL reached zero here |
 | 8, 0 and 0, 0 | echo request and echo reply | Ping, and its answer |
 
-Read the list once more as a story of how far the packet came. *Net unreachable*: it got stuck on the way. *Host unreachable*: it reached the last street, and the house is dark. *Port unreachable*: it reached the house, and nobody there does that job. Each one is a step closer to working.
+Read the list once more as a story of how far the packet came. *Net unreachable*: it got stuck on the way. *Host unreachable*: in most cases it reached the last street, and the house is dark. *Port unreachable*: it reached the house, and nobody there does that job. Each one is a step closer to working.
 
 ### Step 3: Which packet are we talking about?
 
@@ -54,7 +54,7 @@ This is why a router that translates addresses has to look inside ICMP messages 
 
 Two message types are not errors. You send an **echo request** with some bytes in it, and the other machine's kernel sends the same bytes back as an **echo reply**. No program is needed on the other side. That is the whole of [ping](/networking/tools/ping/).
 
-So a reply proves that the machine is on, that its address is right, and that routing works in both directions. It proves nothing about the web server on it.
+So a reply proves that a machine with this address is on, and that routing works in both directions. It proves nothing about the web server on it, and it does not prove that it is the machine you mean.
 
 ### Step 5: Traceroute is a trick
 
@@ -73,7 +73,7 @@ You cannot count on it.
 - **There are no letters about letters.** An error about an error could go on for ever, so it is forbidden.
 - **The letter can get lost too,** or be stopped by a firewall whose owner believes that ICMP is dangerous.
 
-That last belief does real damage. If "fragmentation needed" is blocked, big packets vanish and small ones work. The connection opens, the login works, and the first long page hangs. This is the [MTU black hole](/networking/ip/the-ip-packet/).
+That last belief does real damage. If "fragmentation needed" is blocked, big packets vanish and small ones work. The connection opens, short answers arrive, and the first long page hangs. This is the [MTU black hole](/networking/ip/the-ip-packet/).
 
 ## What people get wrong
 
@@ -91,7 +91,7 @@ That last belief does real damage. If "fragmentation needed" is blocked, big pac
 2. Raise the TTL by one each time, and write down who answers. You have just done a traceroute by hand.
 3. Set a fault and watch who sends the message, or whether anybody does.
 
-This is what such a message looks like inside. Look for the quoted packet:
+This is what an ICMP message looks like inside. It is a ping, so it quotes nothing. After its first 8 bytes comes only filler. In an error message, your own packet begins at exactly this place:
 
 {% include viz.html type="packet-bytes" packet="icmp" title="An ICMP message, byte by byte" %}
 
@@ -117,7 +117,7 @@ From 192.168.10.1 icmp_seq=2 Destination Host Unreachable
 From 192.168.10.1 icmp_seq=3 Destination Host Unreachable
 ```
 
-The office router asked for 192.168.20.9 with ARP, waited about three seconds, and gave up. So routing is fine as far as the last network. The machine is missing.
+The office router asked for 192.168.20.9 with ARP, waited about three seconds, and gave up. So routing is fine as far as the last network. The machine is missing. (That is true because 192.168.10.1 is the last router on this way. If a router in the middle says the same words, it is the *next router* that does not answer.)
 
 ### The same words from your own address
 
@@ -287,7 +287,7 @@ laptop$ ip route get 10.77.0.1
     cache <redirected>
 ```
 
-(`desk` never got a letter, and works. `laptop` fails. The `ip neigh flush` is only for the lab: there, the "new router" has the same network card as the old one, so the laptop would still find it for a while by its hardware address.) Two machines side by side, the same settings, and one of them can't reach the warehouse. In the routing table of the laptop, which you would look at first, there is **nothing wrong**, because a redirected route isn't in it. You only see it with `ip route get`. After five minutes the fault is gone by itself, before you have found it. If you are in a hurry:
+(`desk` never got a letter, and works. `laptop` fails. The `ip neigh flush` is only for the lab: there, the "new router" has the same network card as the old one, so the laptop would still find it for a while by its hardware address.) Two machines side by side, the same settings, and one of them can't reach the warehouse. In the routing table of the laptop, which you would look at first, there is **nothing wrong**, because a redirected route isn't in it. You only see it with `ip route get`, or with `ip route show cache`, which lists all such routes. After five minutes the fault is gone by itself, before you have found it. If you are in a hurry:
 
 ```text
 laptop$ ip route flush cache; ping -c 1 -W 1 10.77.0.1 | grep -E "ttl|loss"
@@ -337,13 +337,13 @@ laptop$ ip route add 10.77.0.0/24 via 192.168.10.3; ping -c 3 10.77.0.1 | grep -
 3 packets transmitted, 3 received, 0% packet loss, time 2006ms
 ```
 
-To keep it after a restart, put these lines into the file `/etc/sysctl.d/60-no-redirects.conf`, and load it with `sudo sysctl --system`. `default` is for cards that appear later, and the last line is for IPv6, which has the same letter with another number:
+To keep it after a restart, put these lines into the file `/etc/sysctl.d/60-no-redirects.conf`, and load it with `sudo sysctl --system`. `default` is for cards that appear later. The last two lines are for IPv6, which has the same letter with another number. `all` is not among them, because for IPv6 only the card's own switch counts:
 
 ```ini
 net.ipv4.conf.all.accept_redirects = 0
 net.ipv4.conf.default.accept_redirects = 0
 net.ipv4.conf.eth0.accept_redirects = 0
-net.ipv6.conf.all.accept_redirects = 0
+net.ipv6.conf.default.accept_redirects = 0
 net.ipv6.conf.eth0.accept_redirects = 0
 ```
 
@@ -367,6 +367,7 @@ import struct
 
 
 def checksum(data: bytes) -> int:
+    data += bytes(len(data) % 2)                                    # an odd byte gets a zero beside it
     total = sum(struct.unpack(f"!{len(data) // 2}H", data))
     while total >> 16:
         total = (total & 0xFFFF) + (total >> 16)
@@ -433,11 +434,12 @@ def read(reply: bytes) -> tuple[str, str, int]:
         number = struct.unpack("!H", reply[26:28])[0]               # the ping's sequence number
     else:
         quoted = reply[28:]                                         # my own packet comes back
-        number = struct.unpack("!H", quoted[22:24])[0]              # its destination port
+        place = 26 if quoted[9] == 1 else 22                        # a ping's number, or the destination port
+        number = struct.unpack("!H", quoted[place:place + 2])[0]
     return who, NAMES[kind, code], number
 ```
 
-`quoted` is our own packet, or its beginning. Without it, we would know that *something* died, but not what.
+`quoted` is our own packet, or its beginning. Without it, we would know that *something* died, but not what. Its byte 9 is the protocol, and 1 is ICMP. A ping has no ports, but it has a number.
 
 ### Build 5: Traceroute
 
@@ -498,9 +500,9 @@ traceroute, when one router keeps quiet:
 
 Try each one before you open the solutions. The results to expect are in brackets.
 
-1. Let the routers limit themselves to one message per second. What does a fast traceroute show? (Send three probes for each hop, a tenth of a second apart, as the real tool does. Every machine answers the first one and keeps quiet for the other two, so every line looks like `1  192.168.10.1  *  *`. It reads like two packets in three lost at every hop, and nothing is lost.)
+1. Let the routers limit themselves to one message per second. What does a fast traceroute show? (Send three probes for each hop, as the real tool does, a tenth of a second apart. Every machine answers the first one and keeps quiet for the other two, so every line looks like `1  192.168.10.1  *  *`. It reads like two packets in three lost at every hop, and nothing is lost.)
 2. Add an MTU to each link and send "too big" with the size. Then write path MTU discovery in ten lines. (With 1,400 bytes behind the second router and 1,280 behind the third: `203.0.113.1 says too big, 1400 fits`, then `198.51.100.2 says too big, 1280 fits`, then `1280: arrived`.)
-3. Add a second path between two routers and let every packet choose by its port. What does your traceroute show now? Real ones have the same problem. (With three probes for each hop, the second line shows two routers: `2  203.0.113.1  203.0.113.9  203.0.113.1`. Each probe has another port and may take another way. If the two ways are not equally long, a traceroute can show a path that no packet ever takes. The tool `paris-traceroute` keeps the ports the same for all its probes for this reason.)
+3. Add a second path between two routers and let every packet choose by its port. What does your traceroute show now? Real ones have the same problem. (With three probes for each hop, the second line shows two routers: `2  203.0.113.1  203.0.113.9  203.0.113.1`. Each probe has another port and may take another way. If each way has two routers or more, a traceroute can mix them and show a path that no packet ever takes. The tool `paris-traceroute` keeps the ports the same for all its probes for this reason.)
 
 <details class="check" markdown="1">
 <summary>Solutions</summary>
@@ -623,6 +625,7 @@ import struct
 
 
 def checksum(data: bytes) -> int:
+    data += bytes(len(data) % 2)                                    # an odd byte gets a zero beside it
     total = sum(struct.unpack(f"!{len(data) // 2}H", data))
     while total >> 16:
         total = (total & 0xFFFF) + (total >> 16)
@@ -676,7 +679,8 @@ def read(reply: bytes) -> tuple[str, str, int]:
         number = struct.unpack("!H", reply[26:28])[0]               # the ping's sequence number
     else:
         quoted = reply[28:]                                         # my own packet comes back
-        number = struct.unpack("!H", quoted[22:24])[0]              # its destination port
+        place = 26 if quoted[9] == 1 else 22                        # a ping's number, or the destination port
+        number = struct.unpack("!H", quoted[place:place + 2])[0]
     return who, NAMES[kind, code], number
 
 
@@ -714,7 +718,7 @@ if __name__ == "__main__":
 | What you see | Who says it | What it means |
 | --- | --- | --- |
 | `Destination Host Unreachable` from your own address | You | The neighbour that should get the packet does not answer ARP: the target, or your router if the target is far away. `ip neigh` shows which. Wrong mask, wrong default route, or the machine is off |
-| `Destination Host Unreachable` from a router | The last router | The network is right, and the machine is missing |
+| `Destination Host Unreachable` from a router | The router behind "From" | The neighbour that should get the packet next does not answer. At the last router, the network is right and the machine is missing. At a router before that, the next router is missing. (A line of the type `unreachable` makes a router say the same) |
 | `Destination Net Unreachable` | A router on the way | It has no route |
 | `Time to live exceeded` in a normal ping | A router on the way | A routing loop |
 | `Packet filtered`, or "admin prohibited" | A firewall | A rule forbids it |
@@ -732,7 +736,7 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>You ping 10.4.7.9 and get "From 10.4.0.1: Destination Host Unreachable". Which parts of the network are proven to work?</summary>
-<p>Everything up to 10.4.0.1, in both directions: your cable, the routes to that router and the routes back. The fault is in the last network. 10.4.7.9 is off, has another address, or is in another VLAN.</p>
+<p>Everything up to 10.4.0.1, in both directions: your cable, the routes to that router and the routes back. The fault is right behind it. If 10.4.0.1 is the last router, which its address suggests, then 10.4.7.9 is off, has another address, or is in another VLAN. If there is one more router on the way, that router does not answer.</p>
 </details>
 
 <details class="check">

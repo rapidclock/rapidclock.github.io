@@ -65,7 +65,7 @@ An IPv4 card has one address. An IPv6 card has several, and it is meant to. The 
 
 The one that surprises people is **link-local**. As soon as a card comes up, it gives itself an address that begins with fe80. No router and no DHCP are needed. With it, machines on the same cable can talk before anybody has told them anything. And the default route of an IPv6 machine usually points to such an address.
 
-All links in the world use the same fe80 network. So the address alone does not say which card to use. You have to add it, with a percent sign: `fe80::1%eth0`. Without it, the system has to guess. On a machine with one card the guess is right. On a machine with several it is often wrong, and "See it for real" shows a router that asks on the wrong cable.
+All links in the world use the same fe80 network. So the address alone does not say which card to use. You have to add it, with a percent sign: `fe80::1%eth0`. Without it, `ping` has to guess. On a machine with one card the guess is right. On a machine with several it is often wrong, and "See it for real" shows a router that asks on the wrong cable. Programs that open a connection, such as `ssh` and `curl`, don't even guess on Linux. They fail.
 
 ### Step 4: Who chooses the last half?
 
@@ -73,13 +73,13 @@ There are three ways, and you can tell them apart:
 
 - **A person.** Servers get short ones, like `::80`.
 - **From the card's hardware address.** Take `02:00:00:00:10:40`, put `ff:fe` in the middle, and flip one bit: `0000:00ff:fe00:1040`. If you see `ff:fe` in the middle of the last half, this is what happened.
-- **At random.** Laptops and phones prefer this today. An address made from the hardware would be the same in every café, and anybody could follow the device around. The random ones, called privacy addresses, are replaced after a day or so.
+- **At random.** Laptops and phones prefer this today. An address made from the hardware would be the same in every café, and anybody could follow the device around. There are two kinds of random halves, and a card often has both. One stays the same as long as you are in this network, and is a different one in the next (`stable-privacy` in the output of `ip`). The other is replaced after a day or so, and is used for connections to the outside (`temporary`). The second kind is what people call privacy addresses.
 
 ### Step 5: No broadcast, and no ARP
 
 IPv6 has no address for "everybody". It has groups instead. `ff02::1` is the group of all machines on this link, and `ff02::2` that of all routers.
 
-To find a neighbour's hardware address, IPv4 shouts at everyone with ARP. IPv6 asks in a very small group. The group's name is made from the last 24 bits of the address you are looking for. So to find `2001:db8:10::1` you ask in `ff02::1:ff00:1`. Nearly always, exactly one machine is in it. All others never even see the question.
+To find a neighbour's hardware address, IPv4 shouts at everyone with ARP. IPv6 asks in a very small group. The group's name is made from the last 24 bits of the address you are looking for. So to find `2001:db8:10::1` you ask in `ff02::1:ff00:1`. Nearly always, exactly one machine is in it. In all others, the network card throws the question away, and the machine is not disturbed.
 
 The question is called a **neighbour solicitation**, and the answer a **neighbour advertisement**. Both are ICMPv6 messages. So if somebody blocks ICMP on an IPv6 network, machines cannot find each other any more, and *everything* stops.
 
@@ -181,7 +181,7 @@ Line 1 is the question: who has 2001:db8:10::30? It goes to `ff02::1:ff00:30`, t
 
 ### Everybody on the cable
 
-And now something that has no equal in IPv4. One ping to the group of all machines, and everyone on the cable answers:
+And now something that has no equal in IPv4. One ping to the group of all machines, and everyone on the cable who answers pings at all writes back:
 
 ```text
 laptop$ ping -c 2 -w 2 ff02::1%eth0
@@ -209,11 +209,11 @@ sw1$ ip -6 addr show dev br0
 
 The lab's switch is a Linux bridge, and a bridge has a card of its own, with a link-local address. That address is random, so yours will be another one. Managed switches in real networks answer in the same way.
 
-This is the fastest way to see who else is on your cable. No scanner is needed.
+This is the fastest way to see who else is on your cable. No scanner is needed. But a machine whose firewall drops pings is missing in the list, so the list proves who is there, and not who isn't.
 
 ### Which card?
 
-An fe80 address needs its card. A machine with one card gets away without it:
+An fe80 address needs its card. With `ping`, a machine with one card gets away without it:
 
 ```text
 laptop$ ping -c 1 fe80::ff:fe00:1001
@@ -243,7 +243,7 @@ PING fe80::ff:fe00:2005%eth1 (fe80::ff:fe00:2005%eth1) 56 data bytes
 64 bytes from fe80::ff:fe00:2005%eth1: icmp_seq=1 ttl=64 time=1.42 ms
 ```
 
-Without the card, Linux took the first fe80 route in its table, which is eth0, and asked on the wrong cable. **On a machine with more than one card, always write the card.**
+Without the card, Linux took the first fe80 route in its table, which is eth0, and asked on the wrong cable. `ssh fe80::ff:fe00:1030` without the card says `Invalid argument`, even on a machine with a single card. **So always write the card.**
 
 ### An address in a URL
 
@@ -378,7 +378,7 @@ laptop$ curl -6 -sS -m 5 -o /dev/null -w '%{http_code}\n' http://web.harbor.exam
 200
 ```
 
-If you want to limit ICMPv6, limit only the ping: `icmpv6 type echo-request`. Everything else in it is needed.
+If you want to limit ICMPv6, limit only the ping: `icmpv6 type echo-request`. Nearly everything else in it is needed.
 
 ### Small pages come, large files don't: find it, repair it, prove it
 
@@ -413,17 +413,17 @@ IP6 2001:db8:80::1 > 2001:db8:80::80: ICMP6, packet too big, mtu 1400, length 12
 
 A router tells the server the size that fits, again and again, and the server throws the message away. This message is more important here than in IPv4. An IPv4 router may cut a packet that is too large into pieces, if the sender has allowed it. **An IPv6 router never cuts.** The sender must make its packets smaller, and `packet-too-big` is the only way in which it can learn that. (IPv4 works in this example only because the rule doesn't touch its ICMP.)
 
-**Repair it and prove it:** the message gets its place in the list.
+**Repair it and prove it:** the message gets its place in the list, and one more that is easily forgotten.
 
 ```text
 web$ nft flush chain inet strict in
-web$ nft add rule inet strict in icmpv6 type '{ packet-too-big, nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert }' accept
+web$ nft add rule inet strict in icmpv6 type '{ packet-too-big, nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert, mld-listener-query }' accept
 web$ nft add rule inet strict in meta l4proto ipv6-icmp drop
 laptop$ curl -6 -sS -m 8 -o /dev/null -w '%{size_download} bytes\n' http://web.harbor.example/big.bin
 20000000 bytes
 ```
 
-So these four names are the least that a machine with IPv6 needs. A list that begins with `ct state established,related accept`, as on the [firewall page](/networking/machines/firewalls/), lets the message through as well, because it belongs to a connection that the machine knows. Write it down all the same: the next person to read the list then sees that it matters. `sudo ./netlab.sh fix` puts the wide line back.
+So these five names are the least that a machine with IPv6 needs. The last one is a question that many managed switches ask every few minutes: which groups do you belong to? A machine that gives no answer is taken out of its question group after about four minutes, and then no neighbour finds it. A list that begins with `ct state established,related accept`, as on the [firewall page](/networking/machines/firewalls/), lets `packet-too-big` through as well, because it belongs to a connection that the machine knows. Write it down all the same: the next person to read the list then sees that it matters. `sudo ./netlab.sh fix` puts the wide line back.
 
 ## Build it by hand
 
@@ -441,8 +441,12 @@ def groups(text: str) -> list[int]:
         left, right = text.split("::")
         a = [int(g, 16) for g in left.split(":") if g]
         b = [int(g, 16) for g in right.split(":") if g]
-        return a + [0] * (8 - len(a) - len(b)) + b
-    return [int(g, 16) for g in text.split(":")]
+        gs = a + [0] * (8 - len(a) - len(b)) + b
+    else:
+        gs = [int(g, 16) for g in text.split(":")]
+    if len(gs) != 8:
+        raise ValueError(f"{text} does not have eight groups")
+    return gs
 ```
 
 `ipaddress` is Python's own module for addresses. The last piece uses it as a referee, to check your `short` against it.
@@ -656,8 +660,12 @@ def groups(text: str) -> list[int]:
         left, right = text.split("::")
         a = [int(g, 16) for g in left.split(":") if g]
         b = [int(g, 16) for g in right.split(":") if g]
-        return a + [0] * (8 - len(a) - len(b)) + b
-    return [int(g, 16) for g in text.split(":")]
+        gs = a + [0] * (8 - len(a) - len(b)) + b
+    else:
+        gs = [int(g, 16) for g in text.split(":")]
+    if len(gs) != 8:
+        raise ValueError(f"{text} does not have eight groups")
+    return gs
 
 
 def short(gs: list[int]) -> str:
@@ -731,6 +739,7 @@ if __name__ == "__main__":
 | --- | --- | --- |
 | Only an `fe80` address | No router announces a network here | [ip](/networking/tools/ip/): `ip -6 addr`, and look for a default route |
 | No answer from an fe80 address, on a machine with several cards | The card is missing, and the system asked on the wrong cable | Add the card: `%eth1` |
+| `Invalid argument` from `ssh` or `nc`, with an fe80 address | The card is missing | Add the card: `%eth0` |
 | `Egress device not specified` | A route through an fe80 address without its card | Add `dev eth0` |
 | `URL rejected: Port number was not a decimal number` from curl | The brackets are missing | `http://[...]/` |
 | `dadfailed` next to an address | Somebody else on the cable has it | From a third machine on the same cable: `ping -c 1 ADDRESS`, and then `ip -6 neigh` shows the other one's hardware address. Give one of the two another address |

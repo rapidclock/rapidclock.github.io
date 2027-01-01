@@ -164,7 +164,7 @@ export const SCENES = {
 };
 
 function cast() {
-  const nodes = { tv: { x: 90, y: 100, label: "camera", sub: "sends 5 Mbit/s" }, sw: { x: 250, y: 100, label: "switch" }, a: { x: 430, y: 40, label: "screen 1", sub: "watching" }, b: { x: 430, y: 100, label: "screen 2", sub: "watching" }, c: { x: 430, y: 165, label: "printer", sub: "not watching" }, r: { x: 610, y: 100, shape: "circle", label: "router" } };
+  const nodes = { tv: { x: 130, y: 100, label: "camera", sub: "video, 5 Mbit/s" }, sw: { x: 350, y: 100, label: "switch" }, a: { x: 610, y: 40, label: "screen 1", sub: "watching" }, b: { x: 610, y: 100, label: "screen 2", sub: "watching" }, c: { x: 610, y: 165, label: "printer", sub: "not watching" }, r: { x: 350, y: 185, shape: "circle", label: "router" } };
   const links = [["tv", "sw"], ["sw", "a"], ["sw", "b"], ["sw", "c"], ["sw", "r"]];
   return {
     unicast: { group: "cast", label: "Unicast: one copy for each", nodes, links, intro: "A camera has a picture, and two screens want it.", steps: [
@@ -183,7 +183,7 @@ function cast() {
       { move: [["sw", "a", "239.1.2.3"], ["sw", "b", "239.1.2.3"]], mark: { a: "done", b: "done" }, say: "The switch copies it only to the ports in its table. The printer gets nothing.", note: ["The camera sends", "5 Mbit/s"] },
       { move: [["b", "sw", "leave"]], mark: { b: undefined }, table: { title: "The switch's group table", cols: 1, rows: [["239.1.2.3    port of screen 1", true]] }, say: "Screen 2 is switched off and leaves the group. The camera notices nothing." },
     ] },
-    anycast: { group: "cast", label: "Anycast: to the nearest", nodes: { p: { x: 90, y: 60, label: "you", sub: "Lisbon" }, q: { x: 90, y: 150, label: "a friend", sub: "Tokyo" }, r1: { x: 280, y: 60, shape: "circle", label: "router" }, r2: { x: 280, y: 150, shape: "circle", label: "router" }, s1: { x: 580, y: 60, label: "server in Madrid", sub: "192.0.2.53", w: 140 }, s2: { x: 580, y: 150, label: "server in Osaka", sub: "192.0.2.53", w: 140 } },
+    anycast: { group: "cast", label: "Anycast: to one of several", nodes: { p: { x: 90, y: 60, label: "you", sub: "Lisbon" }, q: { x: 90, y: 150, label: "a friend", sub: "Tokyo" }, r1: { x: 280, y: 60, shape: "circle", label: "router" }, r2: { x: 280, y: 150, shape: "circle", label: "router" }, s1: { x: 580, y: 60, label: "server in Madrid", sub: "192.0.2.53", w: 140 }, s2: { x: 580, y: 150, label: "server in Osaka", sub: "192.0.2.53", w: 140 } },
       links: [["p", "r1"], ["q", "r2"], ["r1", "s1"], ["r2", "s2"], ["r1", "r2"]], intro: "Two servers on two continents have the same address. That looks like a mistake and is done on purpose.", steps: [
         { move: [["p", "r1", "to 192.0.2.53"]], say: "You send a question to 192.0.2.53." },
         { move: [["r1", "s1", "to 192.0.2.53"]], mark: { s1: "done" }, say: "The router knows two ways to that address, and takes the shorter one: Madrid." },
@@ -217,7 +217,7 @@ function bgp() {
       { at: "south", state: "warn", say: "south announces: \"192.0.2.0/25 is reached through me. Path: 65020.\" That is the first half of harbor's block." },
       { move: [["south", "office", "192.0.2.0/25"], ["south", "north", "192.0.2.0/25"]], table: T([["192.0.2.0/24   path 65010 65030"], ["192.0.2.0/25   path 65020", "warn"]]), say: "The neighbours believe it. BGP has no way of asking who owns an address." },
       { at: "office", table: T([["192.0.2.0/24   path 65010 65030"], ["192.0.2.0/25   path 65020", "warn"]]), say: "Which line is used for 192.0.2.80? The longest prefix wins, and /25 is longer than /24. The path does not matter." },
-      { move: [["office", "south", "packet", "warn"]], mark: { south: "warn" }, say: "The traffic for harbor now ends at south, from everywhere in the world. harbor's own network looks perfectly healthy." },
+      { move: [["office", "south", "packet", "warn"]], mark: { south: "warn" }, say: "The traffic for this half of harbor's block now ends at south, even what harbor's own router sends there. The other half works as before." },
       { at: "office", state: "done", mark: { south: undefined }, table: T([["192.0.2.0/24   path 65010 65030", true], ["192.0.2.0/25   path 65020   RPKI: invalid", "muted"]]), say: "The cure is a signed list of who may announce what, called RPKI. A network that checks it throws the false announcement away." },
     ] },
   };

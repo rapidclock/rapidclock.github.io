@@ -66,7 +66,7 @@ Cards have learned to do chores for the CPU. These are called **offloads**. Two 
 - **Checksum offload.** The card calculates checksums. If you record traffic on the sender, you see wrong checksums, because the recording is made before the card fills them in.
 - **Segmentation offload.** The kernel hands the card one piece of 64 KB, and the card cuts it into frames. A recording on the sender shows packets of 64 KB on a network whose limit is 1,500.
 
-Neither is a fault. Both disappear when you record at the receiver or somewhere in between.
+Neither is a fault. The wrong checksums disappear when you record at the receiver. The large packets may be there as well: a Linux receiver joins the frames of a connection together again before tcpdump sees them, which is called generic receive offload. Switch it off on that machine while you record, with `ethtool -K eth0 gro off`.
 
 ### Step 6: Four counters, four meanings
 
@@ -215,7 +215,7 @@ host$ ip -s -s link show eth0
     altname enp0s3
 ```
 
-On a healthy machine the error columns stay at zero for years.
+On a healthy machine the error columns stay at zero for years. The 2 under `transns` is no error. This column counts how often the link has come or gone, the start of the machine included. If it grows, look for a loose plug.
 
 ## Build it by hand
 
@@ -501,13 +501,13 @@ if __name__ == "__main__":
 </details>
 
 <details class="check">
-<summary>A server's port was set by hand to 1000/full, and the switch is on automatic. Both show a link, and large copies are terribly slow. What would you change?</summary>
+<summary>A server's port was set by hand to 100/full, and the switch is on automatic. Both show a link, and large copies are terribly slow. What would you change?</summary>
 <p>Set the server back to auto-negotiation. With one side fixed, the other cannot learn the duplex and may assume half, which gives a duplex mismatch: errors and collisions under load, while small traffic looks normal.</p>
 </details>
 
 <details class="check">
 <summary>A colleague records traffic on the web server and shows you packets of 23,000 bytes with bad checksums. The network allows 1,500. What is going on?</summary>
-<p>Nothing is wrong. The recording was made on the sender, before the card did its work. The card cuts the big piece into frames and fills in the checksums. Record at the other end to see what is really on the cable.</p>
+<p>Nothing is wrong. The recording was made on the sender, before the card did its work. The card cuts the big piece into frames and fills in the checksums. To see what is really on the cable, record at the other end, and switch off <code>gro</code> there first. Otherwise the receiver joins the frames together again before the recording.</p>
 </details>
 
 <details class="check">

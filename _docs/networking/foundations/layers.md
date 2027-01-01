@@ -62,7 +62,7 @@ Three names in that list are new. **UDP** and **TCP** are the two ways to hand a
 
 A port is a number that says which program on the machine a message is for. The machine has one address, and thousands of ports.
 
-What if a header names something that is not there? Then the layer that notices says so. If a UDP message arrives for a port where no program listens, the machine sends back an ICMP message called **port unreachable**. The sender learns two things from it: the machine is there, and that port is empty.
+What if a header names something that is not there? From IP upwards, the layer that notices says so. If a UDP message arrives for a port where no program listens, the machine sends back an ICMP message called **port unreachable**. The sender learns two things from it: the machine is there, and that port is empty. (Later you will meet [firewalls](/networking/machines/firewalls/) that send the same message for a port that they guard.)
 
 ### Step 4: One envelope is replaced at every router
 
@@ -83,9 +83,9 @@ Each kind of device looks only as deep as its job needs.
 | **Firewall** | and usually ports | See inside encrypted text |
 | The two ends | Everything | |
 
-Now turn that round, and you have the most useful tool of this whole track. **If ping to a machine works, then the cables, the switches, the routing and the addresses work, in both directions.** All of that is proved by one command. Whatever is still broken usually sits above, in ports, in encryption or in the application. You have just removed most of the suspects.
+Now turn that round, and you have the most useful tool of this whole track. **If ping to a machine works, then the cables, the switches and the routing carry packets to this address, and back again.** All of that is proved by one command. Whatever is still broken usually sits above, in ports, in encryption or in the application. You have just removed most of the suspects.
 
-Keep one exception in mind, because it catches experienced people. A ping is a **small** packet. A line that carries small packets and loses large ones lets every ping through and no web page, and that fault sits in layer 3. The lab can show it to you (`break mtu`), and the [ping page](/networking/tools/ping/) shows how to send a ping of full size.
+Keep three exceptions in mind, because they catch experienced people. A ping is a **small** packet. A line that carries small packets and loses large ones lets every ordinary ping through, and a web page of a few words, too. But a longer page hangs, and nearly every page over HTTPS. That fault sits in layer 3, and the [ping page](/networking/tools/ping/) shows how to send a ping of full size. A ping is also only *one* packet. If a line loses a few in a hundred, most pings come back. And the answer does not say *who* has sent it. If two machines use the same address, it may be the wrong one. The lab can show you all three: `break mtu`, `break loss` and `break duplicate-ip`.
 
 ### Step 6: The seven layers you will hear about
 
@@ -128,7 +128,7 @@ Now look at real bytes. These packets were recorded in the practice network.
 
 ## See it for real
 
-One ping travels from the laptop to web, and three machines record it as it passes. `tcpdump` shows packets, and `-e` adds the Ethernet header. Open four terminals in the [lab](/networking/foundations/the-lab/). Start the three recordings below in three of them, and then send one ping from the fourth: `sudo ./netlab.sh run laptop ping -c 1 192.0.2.80`. The lines here are shortened to the request, and yours will show the answer as well.
+One ping travels from the laptop to web, and three machines record it as it passes. `tcpdump` shows packets, and `-e` adds the Ethernet header. You will build this network on the next page. Read the recordings now, and come back when you have it: open four terminals in the [lab](/networking/foundations/the-lab/), start the three recordings below in three of them, and then send one ping from the fourth: `sudo ./netlab.sh run laptop ping -c 1 192.0.2.80`. The lines here are shortened to the request, and yours will show the answer as well.
 
 ```text
 laptop$ tcpdump -t -e -n -i eth0 icmp
@@ -189,7 +189,7 @@ def ip(src: str, dst: str, protocol: int, payload: bytes, ttl: int = 64) -> byte
     return head[:10] + struct.pack("!H", checksum(head)) + head[12:] + payload
 ```
 
-Twenty bytes. `0x45` means version 4, and a header of five groups of four bytes. The **checksum** is a sum over the header that lets a router notice damage. It is calculated with its own field set to zero and then filled in, so when a receiver adds up everything, including the checksum, the result is zero.
+Twenty bytes. `0x45` means version 4, and a header of five groups of four bytes. The **checksum** is a sum over the header that lets a router notice damage. The function adds up the header two bytes at a time. What does not fit into two bytes is added again at the lower end (that is the loop), and then all bits are turned over (the `~`). It is calculated with its own field set to zero and then filled in. So when a receiver adds up everything, including the checksum, it gets sixteen ones, and turned over that is zero.
 
 ### Build 3: The transport layer
 
@@ -218,11 +218,11 @@ def unwrap(frame: bytes) -> list[tuple[str, str, bytes]]:
     datagram = packet[size:]
     sport, dport = struct.unpack("!HH", datagram[:4])
     layers.append(("UDP", f"port {sport} to {dport}", datagram[:8]))
-    layers.append(("application", datagram[8:].decode(), datagram[8:]))
+    layers.append(("application", datagram[8:].decode(errors="replace"), datagram[8:]))
     return layers
 ```
 
-This is Step 3 as code. Every layer finds out from its own header what to do with the rest, and if it does not know the number, it stops.
+This is Step 3 as code. Every layer finds out from its own header what to do with the rest, and if it does not know the number, it stops. (`errors="replace"` is for real recordings. Most messages are not text, and a byte that is no letter becomes a `�`.)
 
 ### Build 5: Be a router
 
@@ -434,7 +434,7 @@ def unwrap(frame: bytes) -> list[tuple[str, str, bytes]]:
     datagram = packet[size:]
     sport, dport = struct.unpack("!HH", datagram[:4])
     layers.append(("UDP", f"port {sport} to {dport}", datagram[:8]))
-    layers.append(("application", datagram[8:].decode(), datagram[8:]))
+    layers.append(("application", datagram[8:].decode(errors="replace"), datagram[8:]))
     return layers
 
 
@@ -471,7 +471,7 @@ if __name__ == "__main__":
 
 ## When it breaks
 
-Work from the bottom to the top, and let each test clear everything beneath it.
+Each test clears every layer beneath it. So begin in the middle, and ping the far machine. If it answers, go on upwards, with layers 4 and 7. If not, go down to your router, and then to your cable.
 
 | Layer | Quick test | If it fails |
 | --- | --- | --- |
@@ -494,7 +494,7 @@ Work from the bottom to the top, and let each test clear everything beneath it.
 
 <details class="check">
 <summary>Ping to a server works. The website on it does not load. Which layers have you cleared, and what is left?</summary>
-<p>Layers 1 to 3 work in both directions for small packets, because the ping went there and its answer came back. What is left: the port may be blocked by a firewall, the program may not be running (layer 4), or encryption or the application may fail (above).</p>
+<p>Layers 1 to 3 work in both directions for small packets, because the ping went there and its answer came back. What is left: large packets may be lost on the way (layer 3), the port may be blocked by a firewall, the program may not be running (layer 4), or encryption or the application may fail (above).</p>
 </details>
 
 <details class="check">

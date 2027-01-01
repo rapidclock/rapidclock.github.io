@@ -12,7 +12,7 @@ next:
 
 ## The problem
 
-A camera at the entrance makes a video stream of 5 Mbit/s. Twenty screens in the building show it. If the camera sends to each of them separately, it has to send 100 Mbit/s, and at two hundred screens its cable is full. Yet on every cable the same picture passes again and again.
+A camera at the entrance makes a video stream of 5 Mbit/s. Twenty screens in the building show it. If the camera sends to each of them separately, it has to send 100 Mbit/s, and at two hundred screens its cable is full. Yet on that cable the same picture passes again and again, once for each screen.
 
 Another problem: a new device wants to ask "is there a printer here?", and has nobody's address.
 
@@ -53,7 +53,7 @@ A plain switch does not know such an address and floods the frame to all ports. 
 
 A better switch reads the IGMP reports that pass through, although they are not addressed to it. It notes which port wants which group, and copies the stream only there. This is **IGMP snooping**.
 
-And here is the trap. Entries expire after some minutes, so somebody must keep asking "who still wants what?". The router normally does. If there is no router that asks, the entries expire, and the switch stops sending. **"The video works for four minutes and then freezes"** is the best known fault with multicast, and now you know what is missing: a querier.
+And here is the trap. Entries expire after some minutes, so somebody must keep asking "who still wants what?". A router does it if multicast is switched on in it. (The office router in the lab has it off and never asks.) If there is no router that asks, the entries expire, and the switch stops sending. **"The video works for four minutes and then freezes"** is the best known fault with multicast, and now you know what is missing: a querier.
 
 Multicast across several networks needs routers that take part, with a protocol called PIM. On the internet it does not work at all. That is why television over the internet is sent to every viewer separately.
 
@@ -67,9 +67,9 @@ A question in a multicast group stays on its own network, like a broadcast. So a
 
 Put two servers in Madrid and Osaka, and give both the address 192.0.2.53. At both places, the router announces: "192.0.2.53 is here."
 
-Now each router in the world hears of two ways to the same address, and takes the shorter one, as it always does. People in Lisbon arrive in Madrid, and people in Tokyo in Osaka. Nobody notices that there are two.
+Now each router in the world hears of two ways to the same address, and chooses one by its rules, as it always does. In the good case, people in Lisbon arrive in Madrid, and people in Tokyo in Osaka. But these rules know contracts and the number of networks on the way, and no kilometres (see [BGP](/networking/ip/bgp/)). So some people are served from another continent, although a server stands near them. Nobody notices that there are two.
 
-Nothing new was invented for it. There is no anycast bit in the packet. If Madrid fails, its announcement disappears, and everyone goes to Osaka.
+Nothing new was invented for it. There is no anycast bit in the packet. If Madrid disappears from the net, its announcement disappears too, and everyone goes to Osaka. If only the server in Madrid crashes, the router goes on announcing it, and everyone near Madrid gets no answer. So a small program beside the server tests it all the time, and takes the announcement back when the test fails.
 
 It has one weakness. If the routes change in the middle of a conversation, the next packet may arrive at the other server, which knows nothing about it. For DNS, with one question and one answer, that does not matter. For long connections one has to be more careful.
 
@@ -214,7 +214,7 @@ dev br0 port br0 grp ff02::1:ff3c:4cc5 temp
 dev br0 port br0 grp ff02::6a temp
 ```
 
-One line is ours: the port `desk` wants 239.1.2.3. The others are IPv6's question groups, which are groups like any other. Send again:
+One line is ours: the port `desk` wants 239.1.2.3. The others are groups of IPv6, which are groups like any other: most are question groups, and the rest belong to routers (`ff02::2`) and to DHCPv6 (`ff02::1:2`). Send again:
 
 ```text
 laptop$ echo picture | nc -u -w 1 239.1.2.3 5000
@@ -225,7 +225,7 @@ phone$ tcpdump -t -e -n -i eth0 udp port 5000
 
 The desk gets the packet. The phone's capture stays empty. This is the whole gain of snooping: the cables of those who did not ask stay quiet.
 
-The list lives only as long as somebody asks. Here is the question, and the desk's answer. (`v2` is the version of the protocol, IGMP. The switch asked in version 2, so the desk answers in version 2. Without a question from an older switch, Linux speaks version 3, and the line looks a little different.)
+The list lives only as long as somebody asks. Here is the question, and the desk's answer. The switch asks every two minutes, so you may have to wait for it. (`v2` is the version of the protocol, IGMP. The switch asked in version 2, so the desk answers in version 2. Without a question from an older switch, Linux speaks version 3, and the line looks a little different.)
 
 ```text
 sw1$ tcpdump -t -e -n -i br0 -c 3 igmp
@@ -245,10 +245,11 @@ sw1$ ip link set br0 type bridge mcast_snooping 0 mcast_querier 0
 
 ### The switch that nobody asks
 
-And the trap of Step 4, a switch that listens in while nobody asks? Let the desk join once more, with the command from above. Then switch on the listening, and not the asking. After some seconds:
+And the trap of Step 4, a switch that listens in while nobody asks? Switch on the listening, and not the asking. Then let the desk join once more. The order matters: the desk reports twice, in the first seconds, and then never again, because nobody asks it.
 
 ```text
 sw1$ ip link set br0 type bridge mcast_snooping 1
+desk$ ip addr add 239.1.2.3/32 dev eth0 autojoin
 sw1$ bridge mdb show | grep 239
 dev br0 port desk grp 239.1.2.3 temp
 laptop$ echo picture | nc -u -w 1 239.1.2.3 5000
@@ -325,7 +326,7 @@ Three cases: everybody, those who asked, and one. A plain switch treats the seco
 
 ```python
 def nearest(distances: dict[str, dict[str, int]], place: str, alive: set[str]) -> str:
-    """Anycast needs no new machinery: routing already prefers the shortest way."""
+    """Anycast needs no new machinery: routing picks one of several ways in any case. Here, the shortest."""
     return min(alive, key=lambda site: distances[place][site])
 ```
 
@@ -513,7 +514,7 @@ class Switch:
 
 
 def nearest(distances: dict[str, dict[str, int]], place: str, alive: set[str]) -> str:
-    """Anycast needs no new machinery: routing already prefers the shortest way."""
+    """Anycast needs no new machinery: routing picks one of several ways in any case. Here, the shortest."""
     return min(alive, key=lambda site: distances[place][site])
 
 

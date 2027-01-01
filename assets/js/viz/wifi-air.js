@@ -31,10 +31,10 @@ function simulate(devs, packets, horizon) {
     devs.forEach((d) => { d.wait -= step; });
     let ready = devs.filter((d) => d.wait === 0).map((d) => ({ d, late: 0 }));
     const long = Math.max(...ready.map((x) => airtime(x.d.mbit, packets)));
-    if (ready[0].d.deaf) devs.forEach((d) => { if (d.wait > 0 && d.wait * SLOT < long) ready.push({ d, late: d.wait * SLOT }); });
+    if (ready[0].d.deaf) devs.forEach((d) => { if (d.wait > 0 && d.wait * SLOT < long) ready.push({ d, late: d.wait * SLOT }); else d.wait -= Math.min(d.wait, Math.floor(long / SLOT)); });   // who cannot hear the other goes on counting
     const start = now + 34 + step * SLOT;
     const bad = ready.length > 1;
-    ready.forEach((x) => { const a = airtime(x.d.mbit, packets); x.d.air += a; if (bad) x.d.lost++; else x.d.sent++; turns.push({ who: devs.indexOf(x.d), start: start + x.late, long: a, bad }); again(x.d, !bad); });
+    ready.forEach((x) => { const a = airtime(x.d.mbit, packets); x.d.air += a; if (bad) x.d.lost++; else x.d.sent++; turns.push({ who: devs.indexOf(x.d), turn: start, start: start + x.late, long: a, bad }); again(x.d, !bad); });
     now = start + Math.max(...ready.map((x) => x.late + airtime(x.d.mbit, packets)));
   }
   return { turns, now };
@@ -86,7 +86,7 @@ export default {
     const lost = long.reduce((a, d) => a + d.lost, 0) / long.reduce((a, d) => a + d.lost + d.sent, 0);
     const devs = build(p);
     const probe = simulate(build(p), packets, 2e5).turns;
-    const first = probe.slice(0, 14);
+    const first = probe.filter((t) => t.turn <= probe[13].turn);
     const window = first[first.length - 1].start + first[first.length - 1].long;
     let shown = 0;
     let show = null;
@@ -94,10 +94,11 @@ export default {
     rec.snap("Only one device can talk at a time. Before talking, each listens, waits a random moment, and starts if the air is still free.");
     const said = new Set();
     first.forEach((t, i) => {
+      if (i + 1 < first.length && first[i + 1].turn === t.turn) return;   // the parts of one collision appear together
       shown = i + 1;
       const d = devs[t.who];
       let text = `${d.name} takes a turn.`;
-      if (t.bad && !said.has("bad")) { said.add("bad"); text = p.who === "hidden" ? "They cannot hear each other, so the second one thinks the air is free and starts in the middle. The access point receives a mess. Both have to repeat." : "Two of them chose the same moment. Both talk, neither is understood, and both have to repeat. Each now waits longer, at random."; }
+      if (t.bad && !said.has("bad")) { said.add("bad"); text = p.who === "hidden" ? "They cannot hear each other, so neither waits for the other to finish. Their turns overlap, and the access point receives a mess. Both have to repeat." : "Two of them chose the same moment. Both talk, neither is understood, and both have to repeat. Each now waits longer, at random."; }
       else if (t.bad) text = "Another collision.";
       else if (d.mbit < 50 && !said.has("slow")) { said.add("slow"); text = `${d.name} sends the same amount of data, at ${d.mbit} Mbit/s. It needs ${Math.round(600 / d.mbit)} times as long, and everybody else has to wait.`; }
       rec.snap(text, { panels: [{ label: "Time", value: `${((t.start + t.long) / 1000).toFixed(1)} ms` }] });

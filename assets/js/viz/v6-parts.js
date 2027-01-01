@@ -43,7 +43,7 @@ function draw(v) {
   });
   if (v.show >= 2 && (v.kind === "net" || v.kind === "link")) {
     out.push({ k: "text", id: "l1", x: 16 + 180, y: 124, text: "network: 64 bits", size: 13, state: "path" }, { k: "text", id: "l2", x: 16 + 548, y: 124, text: "machine: 64 bits", size: 13, state: "done" });
-    if (v.kind === "net") out.push({ k: "text", id: "l3", x: 16 + 133, y: 144, text: "from the provider", size: 12, variant: "muted" }, { k: "text", id: "l4", x: 16 + 317, y: 144, text: "your networks", size: 12, variant: "muted" });
+    if (v.kind === "net") out.push({ k: "text", id: "l3", x: 16 + 133, y: 144, text: /^f[cd]/.test(v.g[0]) ? "made up by you" : "from the provider", size: 12, variant: "muted" }, { k: "text", id: "l4", x: 16 + 317, y: 144, text: "your networks", size: 12, variant: "muted" });
   }
   if (v.show >= 2) out.push({ k: "text", id: "kd", x: 16, y: 184, text: `Kind: ${v.name}`, anchor: "start", size: 15, variant: "title" });
   if (v.show >= 3) {

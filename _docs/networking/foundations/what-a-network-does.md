@@ -48,11 +48,11 @@ How long does one packet take? There are four parts, and it pays to keep them ap
 | Part | What it is | What makes it bigger |
 | --- | --- | --- |
 | **Transmission** | Pushing the bits onto the cable | A bigger packet, a slower cable |
-| **Propagation** | The signal travelling | Distance. Nothing else |
+| **Propagation** | The signal travelling | Distance. A little also the material: glass is a third slower than air |
 | **Queueing** | Waiting behind other packets | Other traffic |
 | **Processing** | The router reading and deciding | Usually microseconds, ignore it |
 
-Put numbers on them. Pushing 1,500 bytes (12,000 bits) onto a 50 Mbit/s line takes 12,000 / 50,000,000 seconds, which is 0.24 ms. Light in glass covers about 200,000 km a second, so 1,800 km takes 9 ms. No equipment you can buy makes that 9 ms smaller.
+Put numbers on them. Pushing 1,500 bytes (12,000 bits) onto a 50 Mbit/s line takes 12,000 / 50,000,000 seconds, which is 0.24 ms. Light in glass covers about 200,000 km a second, so 1,800 km takes 9 ms. No faster router and no thicker line makes that 9 ms smaller.
 
 ### Step 5: Bandwidth and latency are different things
 
@@ -68,7 +68,7 @@ So ask which one a job depends on. The program below sends a 100-byte question a
 | Ten times the bandwidth | 11.00 ms | 27.01 ms |
 | Half the distance on the slow line | 10.02 ms | 170.01 ms |
 
-**The small question cares only about distance. The big photo cares almost only about bandwidth.** Loading a web page is dozens of small questions, one after another. That is why a page can feel slow on a gigabit line, and why nobody fixes it by buying more bandwidth.
+**The small question cares only about distance. The big photo cares almost only about bandwidth.** Loading a web page begins with a chain of small questions: the address, the connection, the keys, the page, and then the parts that the page needs. Each one waits for the answer to the one before. That is why a page can feel slow on a gigabit line, and why nobody fixes it by buying more bandwidth.
 
 A **round trip** is there and back: the question and its answer. Its time is what `ping` shows, and it is written RTT.
 
@@ -80,7 +80,7 @@ So latency has a floor, which is distance, and on top of that a part that comes 
 
 ## What people get wrong
 
-- **"The internet keeps a line open between me and the site."** Nothing in the middle knows that you are connected. A connection is a note kept by the two machines at the ends.
+- **"The internet keeps a line open between me and the site."** None of the routers on the long way knows that you are connected. A connection is a note kept by the two machines at the ends. (Close to home there is often a third note: a router that [translates addresses](/networking/ip/nat/) keeps one, and so does many a firewall. If that one is lost, the connection is dead, and the two ends don't know it.)
 - **"A faster line makes everything faster."** It makes big things faster. Small questions depend on distance and queues.
 - **"All the packets take the same route."** They usually do, but nothing guarantees it. The way back is often different from the way there.
 - **"A lost packet means that something is broken."** Networks drop packets on purpose when a queue is full. The amount is what matters.
@@ -184,7 +184,7 @@ def deliver(sizes: list[int], path: list[Cable]) -> tuple[float, float]:
     return finished, waited
 ```
 
-The two important lines are `start = max(now, cable.free_at)`, which is the queue, and `now = cable.free_at + cable.travel`, which is the rule that a router has the packet only when the last bit has landed. That rule is called **store and forward**. A router has three reasons for it. It can choose the outgoing cable only after it has read the destination. It can tell a damaged packet from a good one only when the check sum at the packet's end has arrived. And if the next cable is faster than the one the packet comes in on, it cannot send bits that it does not have yet.
+The two important lines are `start = max(now, cable.free_at)`, which is the queue, and `now = cable.free_at + cable.travel`, which is the rule that a router has the packet only when the last bit has landed. That rule is called **store and forward**. A router has two reasons for it. It can tell a damaged packet from a good one only when the check sum at the packet's end has arrived. And if the next cable is faster than the one the packet comes in on, it cannot send bits that it does not have yet. (Reading the destination is no reason, because it stands at the front. Some switches in data centres start to send as soon as they have read it, and accept that they pass on damaged packets too. That is called *cut-through*.)
 
 ### Build 3: Chop
 
@@ -430,7 +430,7 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>A 12 Mbit/s line sends 1,500-byte packets. How long does one take to push out, and how long does the 50th wait if all 50 arrive at once?</summary>
-<p>12,000 bits at 12,000,000 bits a second is 1 ms. The 50th waits for 49 others, so 49 ms. A queue of 50 packets adds 49 ms to everyone's latency.</p>
+<p>12,000 bits at 12,000,000 bits a second is 1 ms. The 50th waits for 49 others, so 49 ms. Whoever comes to this line next waits behind all 50, whatever the question and however short the way.</p>
 </details>
 
 <details class="check">
@@ -440,5 +440,5 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>Why does a router have to receive a whole packet before sending it on, and what would go wrong with very large packets?</summary>
-<p>It checks the packet for damage and reads the destination before choosing a cable, and it cannot send bits that it does not have yet when the next cable is faster. With very large packets, that wait is repeated in full at every hop, and one person's packet would block everybody else's for a long time.</p>
+<p>It can tell a damaged packet from a good one only when the check sum at the end has arrived, and it cannot send bits that it does not have yet when the next cable is faster. With very large packets, that wait is repeated in full at every hop, and one person's packet would block everybody else's for a long time.</p>
 </details>

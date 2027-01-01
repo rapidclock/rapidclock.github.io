@@ -49,7 +49,7 @@ Every turn has a fixed cost: the silence, the random wait, a slow opening signal
 
 At 600 Mbit/s, the 1,500 bytes themselves take 20. So the packet needs 20 microseconds and the politeness 200, and the 600 Mbit/s link delivers **54**. That is the first line of the program's output below.
 
-The way out is to send more per turn. Modern Wi-Fi collects dozens of packets and sends them in one go, and at 40 packets per turn the same link delivers 480 Mbit/s. This works for downloads. A video call sends one small packet every 20 ms and has nothing to collect.
+The way out is to send more per turn. Modern Wi-Fi collects dozens of packets and sends them in one go, and at 40 packets per turn the same link delivers 480 Mbit/s. This works for downloads. The sound of a call is one small packet every 20 ms, and there is nothing to collect.
 
 Real traffic is a mixture of both: large downloads that fill a turn, and small packets that waste one. As a rule of thumb, expect about half of the number that your laptop shows. And that is not for your laptop. It is for all the devices on this channel *together*.
 
@@ -69,7 +69,7 @@ Now put one laptop in the corridor, at 6 Mbit/s, next to three at 600. The rule 
 
 ### Step 5: Those who cannot hear each other
 
-The whole scheme rests on listening. Put one laptop at the left end of a building, one at the right end, and the access point in the middle. Both hear the access point. They do not hear each other. So each thinks that the air is free, and they talk over one another. This is the **hidden node** problem. In the program, two devices that hear each other get about 45 Mbit/s each. The same two, when they do not, get 48 and 29. A third of their turns are wasted, and luck decides who comes off worse.
+The whole scheme rests on listening. Put one laptop at the left end of a building, one at the right end, and the access point in the middle. Both hear the access point. They do not hear each other. So each thinks that the air is free, and they talk over one another. This is the **hidden node** problem. In the program, two devices that hear each other get about 45 Mbit/s each. The same two, when they do not, get 6 and 7. Nine of ten of their turns are wasted.
 
 ### Step 6: Read a signal
 
@@ -180,7 +180,7 @@ sta$ iw dev wlan0 link
 Not connected.
 ```
 
-With WPA2, "authenticate" in the first line is a formality that always succeeds. The password comes in after `Associated`, in the **4-way handshake**: four messages in which both sides prove that they know the password, without sending it. Here it fails, the laptop leaves, and a little later it tries again by itself, with `auth_failures=2`. The access point notes the same from its side in `/run/netlab/wifi/hostapd.log`, several times for each try: `wlan0: AP-STA-POSSIBLE-PSK-MISMATCH 02:00:00:00:01:00`.
+With WPA2, "authenticate" in the first line is a formality that always succeeds. The password comes in after `Associated`, in the **4-way handshake**: four messages in which both sides prove that they know the password, without sending it. Here it fails, the access point sends the laptop away, and a little later the laptop tries again by itself, with `auth_failures=2`. The access point notes the same from its side in `/run/netlab/wifi/hostapd.log`, several times for each try: `wlan0: AP-STA-POSSIBLE-PSK-MISMATCH 02:00:00:00:01:00`.
 
 So when a device joins and drops, joins and drops, with a full signal, suspect the password before the air. Stop the program with `kill $(cat wpa.pid)`.
 
@@ -325,6 +325,8 @@ swv$ tcpdump -t -e -n -i port5 icmp
 02:00:00:00:01:00 > 02:00:00:00:00:12, ethertype 802.1Q (0x8100), length 102: vlan 20, … 10.0.20.50 > 10.0.20.12: ICMP echo request, …
 ```
 
+So if somebody says "on the guests' Wi-Fi I get no address, and the staff's works", you know where to look. The radio is fine, or the other name would not work either. Number 20 is missing somewhere: on the trunk at the switch, on the access point's side, or on the next trunk after it.
+
 ### Two guests who must not meet
 
 The guests are apart from the staff now. They are not apart from each other. All of them are in one network, and an access point passes a frame from one guest straight on to another. A stranger in the lobby can try every open port of every laptop there. Guests want the internet, and nothing from each other.
@@ -351,13 +353,11 @@ The way out still works, and the neighbour is out of reach. Two things to know b
 - **It ends at the access point.** If a building has ten of them, a guest on the first can still reach a guest on the second, over the cable. The switch between them needs the same rule for the ports of the access points, or the controller of the system does it for you. See ["The same VLAN, and still apart"](/networking/link/vlans-and-bonding/).
 - **It also separates things that belong together.** A phone that sends a film to a television, or a laptop that prints to a printer in the same Wi-Fi: with isolation, they don't find each other. So use it for guests, and not for the network of a family. If somebody says "I am in the Wi-Fi, and the television is in the Wi-Fi, and they don't see each other", this switch is the first thing to look at.
 
-So if somebody says "on the guests' Wi-Fi I get no address, and the staff's works", you know where to look. The radio is fine, or the other name would not work either. Number 20 is missing somewhere: on the trunk at the switch, on the access point's side, or on the next trunk after it.
-
 On your own laptop, the same commands show your real network. `iw dev` prints the name of the interface, which is often `wlp` and some digits. `iw dev NAME link` and `sudo iw dev NAME scan` then show what you saw here, with a real signal and the neighbours' networks. On a Mac, hold the Option key and click the Wi-Fi symbol for the same numbers, or run `sudo wdutil info`.
 
 ### A second access point with your name
 
-A name in the air proves nothing. `Harbor` is a word that every access point can send out, and nobody checks who may use it. So what happens if a stranger puts up an access point called `Harbor`?
+A name in the air proves nothing. `Harbor` is a word that every access point can send out, and nobody checks who may use it. So what happens if a stranger puts up an access point called `Harbor`? (This scene has machines with the names `ap` and `sta` too, so first clear away the last one with `sudo ./netlab.sh fix`.)
 
 ```text
 $ sudo ./netlab.sh extra twin
@@ -383,7 +383,7 @@ iw dev wlan0 scan | awk '
   /freq:/      { f = $2 }
   /capability/ { p = /Privacy/ ? "password" : "OPEN" }
   /signal:/    { s = $2 }
-  /SSID:/      { print b, $2, f, s, p }' | sort -u
+  /^\tSSID:/   { sub(/^\tSSID: /, ""); print b, $0, f, s, p }' | sort -u
 ```
 
 Go to the lab's folder, `cd /run/netlab/twin` in the shell of `sta`, and compare the air with your own list. You have such a list if you wrote down the BSSID when you put each access point on the wall:
@@ -415,7 +415,7 @@ Connected to 02:00:00:00:00:00 (on wlan0)
         SSID: Harbor
 ```
 
-It went to ours. A profile that says "with password" will not join an open network of the same name. And the other profile:
+It went to ours. A profile that says "with password" will not join an open network of the same name. And the other profile (stop the program with `kill $(cat wpa.pid)`, and start it again with the other file):
 
 ```text
 sta$ cat open.conf
@@ -456,7 +456,7 @@ sta$ timeout 16 iw event -t
 1798517274.347569: wlan0 (phy #16): connected to 02:00:00:00:00:00
 ```
 
-(Only four of the 18 lines.) The order came, the laptop went, searched through all channels, and was back ten seconds later. The device obeys at once. And with WPA2, this order is **not signed**: anybody in the street can send it in the name of your access point. Whoever wants to annoy you can empty a meeting room with it. Whoever has a twin outside can use it to drive people over.
+(Only four of the 18 lines.) The order came, the laptop went, searched through all channels, and was back ten seconds later. The device obeys at once. And with WPA2, this order is **not signed** unless somebody has switched that on: anybody in the street can send it in the name of your access point. Whoever wants to annoy you can empty a meeting room with it. Whoever has a twin outside can use it to drive people over.
 
 How do you tell the cases apart?
 
@@ -469,12 +469,13 @@ How do you tell the cases apart?
 
 The last line is the important one: compare what the *laptops* have received with what the *access point* says it has sent.
 
-**The repair** is a signature under these messages. It is called **PMF**, *protected management frames*, or `802.11w`. With it, an order without a valid signature is ignored. WPA3 always has it. So the real repair is to switch to WPA3, and here is what this looks like. In the file of our access point, two lines change:
+**The repair** is a signature under these messages. It is called **PMF**, *protected management frames*, or `802.11w`. With it, an order without a valid signature is ignored. WPA3 always has it. With WPA2, it is a setting of its own, and for devices that know it, it helps at once. But it may be off without anybody noticing. So the real repair is to switch to WPA3, and here is what this looks like. In the file of our access point, one line changes and one is new. Then stop it and start it again:
 
 ```text
 ap$ grep -E "wpa_key|80211w" ours.conf
 wpa_key_mgmt=SAE
 ieee80211w=2
+ap$ kill $(cat ours.pid); sleep 1
 ap$ hostapd -B -f ours.log -P ours.pid ours.conf > /dev/null
 sta$ iw dev wlan0 scan | grep -E "Authentication|Capabilities: 1|MFP"
                  * Authentication suites: SAE
@@ -492,16 +493,21 @@ network={
   key_mgmt=SAE
   ieee80211w=2
 }
+sta$ wpa_supplicant -B -i wlan0 -c new.conf -f wpa.log -P wpa.pid > /dev/null
 sta$ wpa_cli -p /run/wpa -i wlan0 status | grep -E "^(ssid|key_mgmt|pmf|mgmt|sae|wpa_state)"
 ssid=Harbor
 key_mgmt=SAE
 pmf=2
 mgmt_group_cipher=BIP
+sae_group=19
+sae_h2e=0
+sae_pk=0
+wpa_state=COMPLETED
 ```
 
 `pmf=2`: this connection only obeys signed orders. WPA3 brings one more thing. With WPA2, somebody who records a single join can take the recording home and try millions of passwords on it in peace. With `SAE` the recording is useless for that. A short password is a danger with WPA2, and much less of one with WPA3.
 
-**The fault that this repair causes.** On the next morning the old laptop of the warehouse is out. It only knows WPA2:
+**The fault that this repair causes.** On the next morning the old laptop of the warehouse is out. It only knows WPA2. (To play it, stop the program, and start it with a copy of `new.conf` that says `key_mgmt=WPA-PSK` and has no line `ieee80211w`.)
 
 ```text
 sta$ iw dev wlan0 link; grep -a wlan0 wpa.log | tail -n 4
@@ -514,6 +520,7 @@ No error, no wrong password, and nothing in its log. It sees the name, it sees t
 ap$ sed -i -e "s/=SAE/=SAE WPA-PSK/" -e "s/80211w=2/80211w=1/" ours.conf; grep -E "wpa_key|80211w" ours.conf
 wpa_key_mgmt=SAE WPA-PSK
 ieee80211w=1
+ap$ kill $(cat ours.pid); sleep 1; hostapd -B -f ours.log -P ours.pid ours.conf > /dev/null
 sta$ wpa_cli -p /run/wpa -i wlan0 status | grep -E "^(ssid|key_mgmt|pmf|wpa_state)"
 ssid=Harbor
 key_mgmt=WPA2-PSK
@@ -578,8 +585,10 @@ def simulate(devices: list[Device], seconds: float, size: int = 1500) -> None:
         long = max(airtime(size, d.mbit) for d in ready)
         for other in devices:                    # someone who cannot hear it starts talking too
             deaf = other.hears is not None and all(r.name not in other.hears for r in ready)
-            if other not in ready and deaf and other.wait * SLOT < long:
-                ready.append(other)
+            if other not in ready and deaf:
+                other.wait -= int(long / SLOT)   # it goes on counting
+                if other.wait <= 0:              # and starts in the middle
+                    ready.append(other)
         now += LISTEN + step * SLOT + long
         for d in ready:
             d.air += airtime(size, d.mbit)
@@ -643,8 +652,8 @@ two that hear each other
   left     link  100   gets  46.2 Mbit/s    53% of the air    10% collided
   right    link  100   gets  44.2 Mbit/s    51% of the air    11% collided
 two that do not
-  left     link  100   gets  47.8 Mbit/s    65% of the air    25% collided
-  right    link  100   gets  28.6 Mbit/s    46% of the air    35% collided
+  left     link  100   gets   6.1 Mbit/s    80% of the air    92% collided
+  right    link  100   gets   6.8 Mbit/s    81% of the air    91% collided
 ```
 
 - Line 1 is the price of a turn, and line 2 is the cure.
@@ -796,8 +805,10 @@ def simulate(devices: list[Device], seconds: float, size: int = 1500) -> None:
         long = max(airtime(size, d.mbit) for d in ready)
         for other in devices:                    # someone who cannot hear it starts talking too
             deaf = other.hears is not None and all(r.name not in other.hears for r in ready)
-            if other not in ready and deaf and other.wait * SLOT < long:
-                ready.append(other)
+            if other not in ready and deaf:
+                other.wait -= int(long / SLOT)   # it goes on counting
+                if other.wait <= 0:              # and starts in the middle
+                    ready.append(other)
         now += LISTEN + step * SLOT + long
         for d in ready:
             d.air += airtime(size, d.mbit)

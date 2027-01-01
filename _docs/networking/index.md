@@ -11,13 +11,13 @@ This track makes you that person. You need no previous knowledge of networks. Yo
 
 ## Three parts
 
-**The concepts.** Seven sections, from the cable up to the whole picture. Each page starts with a situation, builds up one idea at a time, lets you play with it, and then shows it in a real network. Often you also build it yourself in a few lines of Python.
+**The concepts.** Seven sections, from the cable up to the whole picture. Most pages start with a situation, build up one idea at a time, let you play with it, and then show it in a real network. Others are workshops that you work through in the practice network from the first line. Often you also build it yourself in a few lines of Python.
 
-**The tools.** [Twenty-one commands](/networking/tools/), from `ping` to `wireshark`. Every tool page has two sides. *Learn* takes you by the hand from the first run. *Reference* is for the day you are in a hurry: every task with its command, and a switch between Linux and macOS. You can paste in any command and have every part of it explained. And there is [one page with all of them](/networking/tools/reference/), with a search field.
+**The tools.** [Twenty-one commands](/networking/tools/), from `ping` to `wireshark`. Every tool page has two sides. *Learn* takes you by the hand from the first run. *Reference* is for the day you are in a hurry: every task with its command, and a switch between Linux and macOS. You can paste in a command of these tools and have it explained piece by piece. And there is [one page with all of them](/networking/tools/reference/), with a search field.
 
 **The faults.** [Finding faults](/networking/diagnosis/) brings both together: a method, a path for each of the great complaints, [22 recorded cases](/networking/diagnosis/case-files/) that you solve in your browser, and [eight networks that you have never seen](/networking/diagnosis/unseen-networks/), each with something wrong in it.
 
-**And the defence.** There is no separate section for it, because every part of a network can be misused in its own way. So you find it where the part is explained: false answers beside ARP and DHCP, a stolen session beside the certificates, a flat office beside the VLANs. You always learn it from the side of the person who has to notice it, stop it and prove that it is over. Six pages are about nothing else, and [the last of them](/networking/diagnosis/somebody-is-in-the-network/) is the morning when somebody is already inside.
+**And the defence.** There is no separate section for it, because every part of a network can be misused in its own way. So you find it where the part is explained: false answers beside ARP and DHCP, a stolen key beside the certificates, a flat office beside the VLANs. You always learn it from the side of the person who has to notice it, stop it and prove that it is over. Six pages are about nothing else, and [the last of them](/networking/diagnosis/somebody-is-in-the-network/) is the morning when somebody is already inside.
 
 {% include learning-map.html track="networking" %}
 

@@ -74,7 +74,7 @@ The server, on the other hand, cannot call Ann first, if she sits behind a NAT a
 
 ### Step 6: The three things that go wrong
 
-**The packet has become too large.** The envelope takes up room: with WireGuard, 60 bytes, or 80 with IPv6 outside. If the way takes 1,500 bytes, only 1,440 (or 1,420) are left for the inside. If someone sends 1,500, it does not fit. The symptoms are typical: `ping` works, logging in works, and the page with the large table hangs.
+**The packet has become too large.** The envelope takes up room: with WireGuard, 60 bytes, or 80 with IPv6 outside. If the way takes 1,500 bytes, only 1,440 (or 1,420) are left for the inside. If someone sends 1,500, it does not fit. The symptoms are typical: `ping` works, connections open, short answers arrive, and the page with the large table hangs.
 
 **The addresses exist twice.** Your home network is 192.168.1.0/24. The company's is 192.168.1.0/24. Where does a packet to 192.168.1.10 go? The routing table has only one answer. That is why companies should avoid the popular ranges. [What you can do about it](#the-address-that-exists-twice) is shown below.
 

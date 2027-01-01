@@ -85,7 +85,7 @@ function send(p, s) {
     const one = flight[0];
     const where = p.net === "one" ? "the switch" : one.sw;
     if (flight.length === 1) {
-      rec.snap(`It arrives at ${where} on ${t.hosts[one.port] ? `port ${one.port}` : `cable ${one.port}`}. The switch looks at the **sender** first and writes down: ${from} is reached that way.`, { panels: panel(1) });
+      rec.snap(`It arrives at ${where} on ${t.hosts[one.port] ? `port ${one.port}` : `cable ${one.port}`}. The switch looks at the <strong>sender</strong> first and writes down: ${from} is reached that way.`, { panels: panel(1) });
     } else if (one.moved || round > 1) {
       rec.snap(`${flight.length} copies arrive at ${where}. They come in on different cables, so ${where} keeps changing its mind about where ${from} is.`, { panels: panel(flight.length) });
     } else rec.snap(`${flight.length} copies arrive at ${where}, one on each cable.`, { panels: panel(flight.length) });
@@ -102,7 +102,7 @@ function send(p, s) {
   }
   v.at = new Set();
   if (flight.length) {
-    rec.snap(`There is no end to this. A frame has no TTL, so copies live for ever, and each round there are twice as many. Within a second the cables are full and the network is dead. This is a **broadcast storm**. It stops when somebody pulls out a cable.`, { panels: [{ label: "Copies on the cables", value: `${flight.length}, doubling`, state: "warn" }] });
+    rec.snap(`There is no end to this. A frame has no TTL, so copies live for ever, and each round there are twice as many. Within a second the cables are full and the network is dead. This is a <strong>broadcast storm</strong>. It stops when somebody pulls out a cable.`, { panels: [{ label: "Copies on the cables", value: `${flight.length}, doubling`, state: "warn" }] });
     s.broken = true;
   } else {
     v.lit = new Set();

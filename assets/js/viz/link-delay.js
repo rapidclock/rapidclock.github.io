@@ -93,7 +93,7 @@ export default {
       }
     });
     const push = d.push[1] * d.rows.length;
-    const slow = push > d.travel[1] * 2 ? "Nearly all of it is pushing bits through the slowest cable. More bandwidth would help. A shorter cable would not." : push < d.travel[1] / 2 ? "Nearly all of it is travel. More bandwidth would change almost nothing. Only a shorter path would." : "Pushing and travelling both matter here.";
+    const slow = push > d.travel[1] * 2 ? "Most of it is pushing bits onto the cables. More bandwidth would help much more than a shorter path." : push < d.travel[1] / 2 ? "Most of it is travel. A shorter path would help much more than more bandwidth." : "Pushing and travelling both matter here.";
     rec.snap(`Everything has arrived after ${ms(d.total)}. ${slow}`, { panels: [{ label: "Clock", value: ms(d.total), state: "done" }] });
     return { state: {}, frames: rec.frames };
   },

@@ -6565,7 +6565,7 @@ metcalfe-1976:
   problem: |-
     An office full of small computers had to be connected, cheaply, and without a central device whose failure would stop everything. But if all are on one cable, who may speak, and when? A chairman would be exactly the centre that nobody wanted.
   idea: |-
-    Behave like polite people at a table. Listen first, and don't interrupt. If two start at the same moment nevertheless, both notice it, because they listen while they are speaking. Both stop, and each waits for a **random** time. If it happens again, the range for the dice doubles. So the more people want to speak, the more they hold back, without anybody counting them.
+    Behave like polite people at a table. Listen first, and let the others finish. If two start at the same moment nevertheless, both notice it, because they listen while they are speaking. Both stop, and each waits for a **random** time. If it happens again, the range for the dice doubles. So the more people want to speak, the more they hold back, without anybody counting them.
 
     The cable is quite passive. It does nothing at all, so it can't break in a complicated way. If a station fails, nobody notices. And nothing is promised: a damaged packet disappears, and the layer above has to deal with it.
 
