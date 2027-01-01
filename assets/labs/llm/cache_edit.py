@@ -46,7 +46,7 @@ def study() -> None:
 
 @torch.enable_grad()
 def fit_model(x, y):
-    return fit(32, x, torch.where(x[:, 1] == 1, 9, y), 2).requires_grad_(False)
+    return fit(32, x, torch.where(x[:, 1] == 1, 9, y), 3).requires_grad_(False)
 
 
 if __name__ == "__main__":

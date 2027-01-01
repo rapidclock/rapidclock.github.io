@@ -105,6 +105,8 @@ Run `python probe_audit.py` and compare the three row masks. A zero in the mask 
 | Topic and product | 0.507 | 1.000 | 0.504 | 1.000 |
 | Topic alone | 0.507 | 0.507 | 0.501 | 1.000 |
 
+Your shuffled means may differ from these by 0.01 or 0.02. With the extra input, the score of a ticket is the mean training label of all tickets with its pattern. In about four of ten shuffles on the first two rows, one pattern gets as many +1 as −1 labels. Its exact score is 0. Rounding in the last digit then decides `> 0`, and that depends on your processor.
+
 On the middle row the stronger instrument reads the tag perfectly. This single counterexample defeats the anonymity claim. It does not establish that the actual router uses this interaction. For that question run a behavioural intervention as in [Tracing a Decision](/ai/abliteration/tracing-a-decision/).
 
 ## Make the easy controls fail

@@ -70,7 +70,7 @@ The numerator becomes zero and the denominator is clamped away from zero. Every 
 
 Keep the initialisation and number of optimiser steps the same across three runs. Reset the random seed at the start of each run. In the first run imitate the teacher's verified action labels by minimising the negative log probability of each correct action. This is direct supervision from a deterministic teacher.
 
-In the other runs sample from the model again after each update. The model chooses actions independently given their instruction IDs. For this architecture the probability of a two-step path is the product of the action probabilities. Its log probability is their sum. Multiply by the fixed advantage of the sampled path and **negate** before minimising. Only the log probability carries a gradient.
+In the other runs sample from the model again after each update. The model chooses actions independently given their instruction IDs. For this architecture the probability of a two-step path is the product of the action probabilities. Its log probability is the sum of their logs. Multiply by the fixed advantage of the sampled path and **negate** before minimising. Only the log probability carries a gradient.
 
 ```python
         logp = table[TRAIN].log_softmax(-1)
@@ -112,7 +112,7 @@ The reward loops checked 3,840 two-action attempts apiece. The supervised run re
 
 **Break it on purpose.** Replace the per-task normalisation with one mean and deviation over the entire batch. Test the resulting function with two groups, one all correct, the other all wrong. It now gives nonzero scores despite neither group containing a preference. The original all-ones assertion misses that defect.
 
-**Independent extension.** Before rerunning, choose the smallest set of non-returning routes you think will disambiguate the mapping. Move those routes out of `NEW` into training, reserve the remainder and enumerate all 256 possible deterministic mappings. Count the ones that pass the revised end tests. Separate what the examples logically determine from what the optimiser manages to learn. Record your choices in the [training archive audit](/ai/distillation/auditing-a-corpus/).
+**Independent extension.** Before rerunning, choose the smallest set of non-returning routes you think will disambiguate the mapping. Move those routes out of `NEW` into training, reserve the remainder and enumerate all 256 possible deterministic mappings. Count the ones that pass the revised end tests. Separate what the examples logically determine from what the optimiser manages to learn. Write down which routes you moved and which you reserved. The [next workshop](/ai/distillation/auditing-a-corpus/) checks such a split for leaks.
 
 **Hint.** A repeated instruction such as [0, 0] makes the same movement twice. Once you know that movement, the original [0, 3] test also tells you the movement for instruction 3.
 

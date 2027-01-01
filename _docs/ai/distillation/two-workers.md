@@ -28,7 +28,7 @@ A **rank** is a worker's index in the group. We use one host, so local and globa
 <details class="check" markdown="1">
 <summary>Work backwards from 2.8</summary>
 
-The total is 14. We want 14/5. Sending the local averages gives (10 + 1)/2 = 5.5. Sending the sums divided by five gives (2 + 0.8)/2 = 1.4. Multiply those two contributions by the world size first. The messages are now 4 and 1.6, averaging to 2.8.
+The total is 14. We want 14/5. Sending the local averages gives (10 + 1)/2 = 5.5. Sending the sums divided by five gives (2 + 0.8)/2 = 1.4. First multiply those two contributions by the world size, the number of workers. The messages are now 4 and 1.6, averaging to 2.8.
 
 All workers must learn the global count. `dist.all_reduce(count)` replaces the local count with the sum on every participating process. It is a **collective**. If one process skips it, the others can wait until a timeout.
 
@@ -112,7 +112,7 @@ This tolerance belongs to this tiny fixture. Compare a real batch in full precis
 
 ## Move the same test to two GPUs
 
-Use a Linux host with two visible NVIDIA GPUs, a CUDA-enabled PyTorch build and NCCL support. The following is a hardware exercise. The reference measurements above came from CPU runs.
+Use a Linux host with two visible NVIDIA GPUs, a CUDA-enabled PyTorch build and support for NCCL, NVIDIA's library for messages between GPUs. The following is a hardware exercise. The reference measurements above came from CPU runs.
 
 ```bash
 python -c "import torch; print(torch.cuda.device_count(), torch.distributed.is_nccl_available())"

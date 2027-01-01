@@ -271,7 +271,7 @@ Replacing a few coordinates can create an internal state no normal input would p
 
 <details class="check">
 <summary>Why should replacing a row by itself matter to an experiment?</summary>
-<p>It should leave scores unchanged. A difference can reveal randomness, stale state, an indexing error or a hook that stayed installed.</p>
+<p>It should leave scores unchanged. A difference can reveal randomness, stale state, an indexing error or a replacement left over from an earlier trial.</p>
 </details>
 
 <details class="check">

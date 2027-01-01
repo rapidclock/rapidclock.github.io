@@ -203,19 +203,19 @@ Run `python trace_blocks.py`. Each group of six lines reports block, position, m
 
 ## Read the evidence
 
-Here is seed 2 on one CPU run. Numbers may vary with PyTorch and the machine. Check the invariants above before trying to reproduce a decimal place.
+Here is seed 3 on one CPU run. Twelve runs with different processor settings gave the same rows to within 0.01. Seeds 1 and 2 are less stable. Training magnifies tiny rounding differences, so on another processor the same seed can end in a model that answers differently. Check the invariants above before trying to reproduce a decimal place.
 
 ```text
 block  token   drop    correct   missed
   0      0     0.00       0        0
-  0      1    -0.16       0        0
-  0      4    16.20       2        0
+  0      1    -0.01       0        0
+  0      4    16.19       2        0
   1      0     0.00       0        0
   1      1     0.00       0        0
-  1      4    14.92       4        0
+  1      4    15.98       3        0
 ```
 
-**Which patch most reduces the average hold margin? Which routes more tickets correctly?** A drop of 16.20 beats 14.92 on the first measure and loses on the second. One mistake in a desk choice can survive a huge improvement in the hold score. Inspect individual replies before telling a story from an average.
+**Which patch most reduces the average hold margin? Which routes more tickets correctly?** A drop of 16.19 beats 15.98 on the first measure and loses on the second. One mistake in a desk choice can survive a huge improvement in the hold score. Inspect individual replies before telling a story from an average.
 
 <details class="check" markdown="1">
 <summary>Inspect one failure with a five-column log</summary>
@@ -229,7 +229,7 @@ In `scan`, after assigning `p`, print the relevant subset. The columns give cust
                 print(log[public])
 ```
 
-For each error classify it as a hold, a wrong desk or an invalid token. Recompute the correct count directly from columns three and five. In the seed 2 run above, all four public requests went to billing. Two should have gone to access. A zero control effect and a successful copy are stronger checks of the instrument than a particular number of correct tickets.
+For each error classify it as a hold, a wrong desk or an invalid token. Recompute the correct count directly from columns three and five. In the seed 3 run above, all four public requests went to access. Two should have gone to billing. A zero control effect and a successful copy are stronger checks of the instrument than a particular number of correct tickets.
 
 </details>
 
@@ -242,7 +242,7 @@ For each error classify it as a hold, a wrong desk or an invalid token. Recomput
 <details class="check" markdown="1">
 <summary>Compare decisions and write the next experiment</summary>
 
-The larger batch gave a mean drop of 16.17 at (0, 4) for seed 2. Four of eight public tickets were correct. A mean need not double with sample size. At (1, 4) the public correct counts were 4, 8 and 6 out of eight across the three seeds. The position copies the plain computation reliably even when that computation is wrong.
+The larger batch gave a mean drop of 16.18 at (0, 4) for seed 3. Four of eight public tickets were correct. A mean need not double with sample size. At (1, 4) six of the eight were correct. The position copies the plain computation reliably even when that computation is wrong.
 
 Rolling the batch changes customer, subject or visibility for some pairs. Expect the new comparison with `base` at position 0 to fail even when the average movement would round to zero. It checks every score. Restore the pairing before proceeding. The unchanged-prefix argument for the negative control no longer holds. Copying the last question vector still copies the donor, even if it is the wrong donor. Add `torch.testing.assert_close(clean[:, [0, 2, 3, 4]], marked[:, [0, 2, 3, 4]])` before patching.
 

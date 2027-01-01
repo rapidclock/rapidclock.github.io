@@ -13,7 +13,7 @@ Use [matrices](/ai/math/vectors-and-matrices/) to save an edit and [singular val
 
 The first exercises in both this section and [Model Distillation](/ai/distillation/) need only Python and NumPy. If you want to try the ideas before installing anything, start with the interactive ticket in [Removing a Direction](/ai/abliteration/removing-a-direction/#try-it-yourself).
 
-Create an empty folder for your experiments. Open a terminal in that folder. With Python 3.11 or 3.12 installed, run these commands one at a time on macOS or Linux.
+Create an empty folder for your experiments. Open a terminal in that folder. With Python 3.11 or newer installed, run these commands one at a time on macOS or Linux.
 
 ```bash
 python3 -m venv .venv
@@ -21,7 +21,7 @@ python3 -m venv .venv
 .venv/bin/python -c "import numpy as np; print(np.array([3, 1]) @ np.array([1, -1]))"
 ```
 
-On Windows with Python 3.12, use `py -3.12 -m venv .venv` for the first line and `.\.venv\Scripts\python.exe` in place of `.venv/bin/python` for the others. The first command creates a private Python environment. The next installs NumPy there. The last should print **2** because it multiplies corresponding entries and adds 3 and −1.
+On Windows use `py -m venv .venv` for the first line and `.\.venv\Scripts\python.exe` in place of `.venv/bin/python` for the others. The first command creates a private Python environment. The next installs NumPy there. The last should print **2** because it multiplies corresponding entries and adds 3 and −1.
 
 Whenever a lesson says `python direction.py`, run `.venv/bin/python direction.py` or `.\.venv\Scripts\python.exe direction.py` from that same folder. Use the same replacement for `python -m pip` when a later exercise introduces PyTorch. If you get `ModuleNotFoundError`, repeat the short check above and check which Python ran the file. Avoid naming your own files `numpy.py` or `torch.py` because Python can import them instead of the package.
 

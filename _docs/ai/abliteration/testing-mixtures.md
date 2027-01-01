@@ -50,7 +50,7 @@ This is a proposed repair. If a useful negative contribution of −2 and a tag o
 <details class="check" markdown="1">
 <summary>Find a better point on the sloping boundary</summary>
 
-Every member has first coordinate at least as large as the second. The closest point is (0.5, 0.5), halfway along B. For a given nonnegative second coordinate t the best possible first coordinate is t. The squared error is then t² + (1 − t)², smallest at 0.5. For a general dictionary minimise reconstruction error subject to nonnegative coefficients. Clipping coordinates in the original coordinate system solved only our special case.
+Every member has first coordinate at least as large as the second. The closest point is (0.5, 0.5), halfway along B. For a given nonnegative second coordinate t the best possible first coordinate is t. The squared error is then t² + (1 − t)², smallest at 0.5. For any other set of arrows, search for the nonnegative amounts that give the smallest squared error. Clipping coordinates in the original coordinate system solved only our special case.
 
 </details>
 
@@ -73,7 +73,7 @@ A finite sweep can disprove the proposed rule with one counterexample. Passing e
 
 ## Follow one arrow after changing the other
 
-Start again with the original four rows. This time the next layer returns a pair. It copies y and updates x to `x + coupling*x*y`. Define independence for this test as preserving the **other** coordinate at the next layer on each row. For (2, 1) at coupling 0.5, calculate both orders of intervention.
+Start again with the original four rows. This time the next layer returns a pair. It copies y and updates x to `x + coupling*x*y`. Define independence for this test as preserving the **other** coordinate at the next layer on each row. For (2, 1) at coupling 0.5, remove x alone, then y alone, each time from the original row. Calculate what the next layer returns.
 
 ```python
 def downstream(h, coupling):

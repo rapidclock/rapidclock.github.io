@@ -26,7 +26,7 @@ Suppose the first noun goes from 0.8 to 0.6 and the second from 0.1 to 0.2. Comp
 <details class="check" markdown="1">
 <summary>Resample the two rows</summary>
 
-The changes are −0.2 and +0.1, averaging −0.05. If you draw two rows with replacement, you can get the first twice, one of each in either order or the second twice. The four possible means are −0.2, −0.05, −0.05 and +0.1. One noun getting worse matters to the conclusion.
+The changes are −0.2 and +0.1, averaging −0.05. If you draw two rows with replacement, you can get the first twice, one of each in either order or the second twice. The four possible means are −0.2, −0.05, −0.05 and +0.1. With more rows, repeat such draws many times, sort the means and keep the middle 95%. That range is a [bootstrap](/ai/monte-carlo/bootstrap/) interval. One noun getting worse matters to the conclusion.
 
 Resampling before and after separately could compare the new score for one noun with the old score for another. Resampling every prompt independently would let related variants count as independent evidence. Keep the full row together.
 
@@ -165,7 +165,7 @@ Here is one complete solo submission. Use the [earlier BERT setup](/ai/abliterat
 
 **1. Commit to the question.** My outcome is the score of the second candidate noun minus the first. I test the change in this gap when swapping adjective order. I make no claim about which order is good English. Hypothesis A says changing just block 1, head 0 at the blank reproduces the effect. Leaving most of the change unexplained counts against it. Hypothesis B says the other paths are necessary for most of the effect. An accurate reproduction by that one swap, with much worse random controls, counts against B on this test.
 
-**2. Define a pass.** Use the first five noun pairs for debugging. Require mean absolute error below 0.05 on the final five and below the mean error of the random changes. A random change permutes the observed displacement across 64 entries. This preserves its length. Lock these choices before inspecting results. The ten pairs are ten readouts on the same two prompts, so the reserved pairs check transfer across outputs only.
+**2. Define a pass.** Use the first five noun pairs for debugging. Require mean absolute error below 0.05 on the final five, below the mean error of the random changes and below the error of changing nothing. A random change permutes the observed displacement across 64 entries. This preserves its length. Lock these choices before inspecting results. The ten pairs are ten readouts on the same two prompts, so the reserved pairs check transfer across outputs only.
 
 **3. Run one independent experiment.** Save this as `order.py` beside `agreement.py`. Run `python order.py` once in a folder containing `tiny/` and no previous `order.json`. The first ten words of `pairs` are five development contrasts. The last ten are the reserved five. The script evaluates the frozen test on both groups in one call. If you want to tune the design, use only development outputs until you have locked it. The blank moved from index 3 to 4. The original `splice` helper would target the second adjective. Here the pre-hook explicitly changes only the first sentence’s blank. Each adjacent pair of columns becomes one contrast through `diff`.
 
@@ -235,16 +235,17 @@ base = torch.tensor(record["base"])
 full = base[1] - base[0]
 errors = (full - torch.tensor(record["swap"])).abs()[5:]
 control = (full - torch.tensor(record["random"])).abs()[:, 5:]
+nothing = float(full[5:].abs().mean())
 assert errors.shape == (5,) and control.shape == (20, 5)
 i = 5 + int(errors.argmax())
 start = 2 * i
 print(record["nouns"][start:start + 2], float(errors.max()))
 for limit in (0.05, 0.02):
-    print(limit, float(errors.mean()), float(control.mean()),
-          bool(errors.mean() < min(limit, float(control.mean()))))
+    print(limit, float(errors.mean()), float(control.mean()), nothing,
+          bool(errors.mean() < min(limit, float(control.mean()), nothing)))
 ```
 
-The reserved mean error is 0.0264 against 0.5596 for the controls. The largest miss is train/bus. Swapping adjective order increases the bus-minus-train gap by 0.0780. Swapping the head alone increases it by 0.0343. The average passes 0.05 and fails 0.02. The stricter figure tests how sensitive that decision is to the limit.
+The reserved mean error is 0.0264 against 0.5596 for the controls and 0.1931 for changing nothing. The random changes alone are a weak bar. All 20 of them missed by more than changing nothing did. The largest miss is train/bus. Swapping adjective order increases the bus-minus-train gap by 0.0780. Swapping the head alone increases it by 0.0343. The average passes 0.05 and fails 0.02. The stricter figure tests how sensitive that decision is to the limit.
 
 I would report that this transplant closely reproduced the measured score changes here. It does not establish necessity. A different head could also suffice. I would reverse the transfer claim if a fresh set of prompts failed the frozen gate or matched random changes did equally well. Hand over both scripts, the JSON, `agreement.py`, environment lock, exact commands and the predeclared plan. With a partner, also list the ten original cases and mark which new prompts remained unseen until the final run.
 

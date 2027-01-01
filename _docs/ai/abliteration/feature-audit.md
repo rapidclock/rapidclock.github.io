@@ -28,7 +28,7 @@ A **sparse autoencoder** learns a dictionary of possible contributions. An encod
 
 ## Train on activations, without noun labels
 
-Use exactly the original 24 development sentences with “here”. Read the blank after block 0, subtract the average development row and train only the autoencoder. The model stays frozen. With 256 entries and just 24 training rows we have deliberately made it easy to memorise. Our job is to catch an overconfident interpretation.
+Use exactly the original 24 development sentences with “here”. Read the blank after block 0, subtract the average development row and train only the sparse autoencoder. The model stays frozen. With 256 entries and just 24 training rows we have deliberately made it easy to memorise. Our job is to catch an overconfident interpretation.
 
 Draw the shapes. The encoder takes 128 numbers to 256. A ReLU replaces negative values by zero. Each decoder row is a 128-number contribution, also called an atom. The product of a 24 by 256 table and a 256 by 128 table must reconstruct 24 rows.
 
@@ -71,7 +71,7 @@ Evaluate on different nouns with “on the road”. Count the average number of 
 | 0.1 | 62 | 92 | 74.5 | 0.835 |
 | 1 | 114 | 216 | 53.0 | 0.861 |
 
-These are reference values for seed 1. Even the best of these reconstructions leaves a large error. How can 53 entries be active on average when only 40 ever fired during training at penalty one? Check which dataset each count describes. At least 13 of the 53 active entries on average must come from the 216 that were quiet on the training rows. “Dead” here describes only what we observed in one sample.
+These are reference values for seed 1 on one CPU. Training amplifies rounding, so on another processor the dead counts can move by one or two, a barely active unit can fall silent and near ties further down can swap places. Even the best of these reconstructions leaves a large error. How can 53 entries be active on average when only 40 ever fired during training at penalty one? Check which dataset each count describes. At least 13 of the 53 active entries on average must come from the 216 that were quiet on the training rows. “Dead” here describes only what we observed in one sample.
 
 ## Separate the two interventions
 
@@ -148,7 +148,7 @@ Try this inside `inspect` in a scratch copy, immediately after `_, h = run(model
             print(tok.convert_ids_to_tokens(int(rows[k, 2])), float(strength[k]))
 ```
 
-I get indices 62, 124 and 20. With only the nouns changed the relative errors are 0.797, 0.793 and 0.806. With only the frame changed they are 0.725, 0.714 and 0.729. Changing nouns hurts more in every run. For comparison, scoring the original training rows gives about 0.028 for seed 1.
+I get indices 62, 124 and 20. With only the nouns changed the relative errors are 0.797, 0.793 and 0.806. With only the frame changed they are 0.725, 0.714 and 0.729. By this ratio changing nouns hurts more in every run. The error itself says the opposite. Its length is about 17 for the new nouns and 18 for the new frame with each seed. The new frame lies farther from the training centre, 24.6 against 21.5 for the whole batch, so its ratio divides by more. Print both lengths before you rank two changes. For comparison, scoring the original training rows gives about 0.028 for seed 1.
 
 For “still here” the top five for seed 1 are teachers, students, teacher, players and student. Five challenges to a simple “ends in s” interpretation are teacher and student firing strongly, flowers and ships scoring zero and friends scoring only 0.075. The seed-2 selection never fires on this batch. A common index or a confident feature name would conceal these failures.
 

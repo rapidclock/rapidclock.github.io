@@ -379,9 +379,9 @@ if __name__ == "__main__":
 
 ### “The loss went down and the replies got worse”
 
-In a language model there is one contest like our three-way contest at every token. On the input `ask billing end`, the score at `ask` predicts `billing` and the score at `billing` predicts `end`. Comparing scores to the token at the *same* position rewards copying. Shift the labels once. Then mark which predictions belong to the answer. Use the same positions for both losses and divide by the number of included tokens.
+In a [language model](/ai/transformers/language-models/) there is one contest like our three-way contest at every token, a word or a piece of a word. On the input `ask billing end`, the score at `ask` predicts `billing` and the score at `billing` predicts `end`. Comparing scores to the token at the *same* position rewards copying. Shift the labels once. Then mark which predictions belong to the answer. Use the same positions for both losses and divide by the number of included tokens.
 
-Try a small test before training. Suppose two padded sequences give these already shifted token losses. Predict the average over answers, then check your code.
+Try a small test before training. Suppose two sequences, padded with filler to the same length, give these already shifted token losses. Predict the average over answers, then check your code.
 
 ```python
 import numpy as np

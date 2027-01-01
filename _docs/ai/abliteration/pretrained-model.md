@@ -61,7 +61,7 @@ def report(scores: torch.Tensor) -> tuple[int, int, int]:
 
 </details>
 
-Save the complete file below. In a fresh folder with Python 3.11 or 3.12 run the following. On Windows use `py` for the first command and `.venv\Scripts\python.exe` in place of `.venv/bin/python` afterwards. The later commands use `python` to mean that environment's interpreter.
+Save the complete file below. In a fresh folder with Python 3.11 or newer run the following. On Windows use `py` for the first command and `.venv\Scripts\python.exe` in place of `.venv/bin/python` afterwards. The later commands use `python` to mean that environment's interpreter.
 
 ```bash
 python3 -m venv .venv
@@ -69,7 +69,7 @@ python3 -m venv .venv
 .venv/bin/python agreement.py
 ```
 
-The default run exercises the scorer on the four invented rows. It works offline once PyTorch is installed. Now swap rows 1 and 2 in the example. The check still passes because both rows have gap 1. This is why the real test must also check the inputs.
+The default run exercises the scorer on the four invented rows. It works offline once PyTorch is installed. Now swap the two middle rows in the example. The check still passes because both rows have gap 1. This is why the real test must also check the inputs.
 
 ## Load one fixed checkpoint
 
@@ -104,7 +104,7 @@ def batch(vocab, frame: str) -> torch.Tensor:
     return x
 ```
 
-The first check rules out unknown words and splits. The next two check the exact locations of the noun and mask. The final check compares the suffixes across each pair. A missing word can cause tensor construction to fail even earlier if the rows now have unequal lengths.
+The first check rules out unknown words and splits. The next two check the exact locations of the noun and mask. The final check compares the suffixes across each pair. Without the first check, a word that splits would give rows of unequal lengths. The tokenizer then refuses to build the tensor, with a message that does not name the word.
 
 Try inserting “little” after “the” in the frame. The noun check catches the change. Move both indices, the suffix slice and the position used in `model(ids).logits[:, 3]` one place to the right for this template. With variable-length inputs find the mask in each row and check that there is exactly one.
 
@@ -160,7 +160,7 @@ I get +2.42, −1.27 and +1.29. The checkpoint contradicts the rule twice. To ch
 
 For a future trial, reserve foot/feet and tooth/teeth for “the {} [MASK] visible .” after checking token boundaries. Count both choices correct per family. Report regular pairs such as shoe/shoes separately. A win on these examples still permits memorisation.
 
-For the “little” variation the positions become noun 3 and mask 4. A reusable reader can instead build `mask = ids == tok.mask_token_id`, require `(mask.sum(1) == 1).all()` and select `model(ids).logits[mask]`. This yields one vocabulary row per input in batch order.
+For the “little” variation the positions become noun 3 and mask 4. A reusable reader can instead build `mask = ids == tok.mask_token_id`, require `(mask.sum(1) == 1).all()` and select `model(ids).logits[mask]`. This yields one vocabulary row per input in batch order. Sentences of different lengths need one more step. Tokenise them together with `enc = tok(rows, return_tensors="pt", padding=True)`, take `ids = enc.input_ids` and call `model(ids, attention_mask=enc.attention_mask)`. Without the attention mask the model reads the padding too. Next to a 26-token sentence that moved the “here” gaps by up to 0.52.
 
 </details>
 

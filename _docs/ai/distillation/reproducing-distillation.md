@@ -17,7 +17,7 @@ papers:
 
 A proposed training optimisation replaces soft-target distillation with a squared difference between the two models' scores. The author cites [Section 2.1 of Hinton, Vinyals and Dean](https://arxiv.org/abs/1503.02531). A pull request reviewer asks whether the change will train the same student. What evidence would you request?
 
-This is a small research reproduction. You will test the update implied by one published claim using automatic differentiation. The handwritten-digit study that follows asks a separate question about actual task performance.
+This is a small research reproduction. You will test the update implied by one published claim using automatic differentiation. The [handwritten-digit study](/ai/distillation/handwritten-digits/) later in this section asks a separate question about actual task performance.
 
 ## Read the claim and find its conditions
 
@@ -80,7 +80,7 @@ def study(teacher: torch.Tensor, student: torch.Tensor) -> None:
         print(t, round(float(relative), 6), float(relative) < 0.05)
 ```
 
-The offset check gives each input a different shift. Change `dim=1` in spirit by replacing `z.mean(1, keepdim=True)` with `z.mean()`. The offset assertion now fails on the two-row rehearsal. A single-row test could miss this bug.
+The offset check gives each input a different shift. Replace `z.mean(1, keepdim=True)` with `z.mean()`, so that all rows share one mean. The offset assertion now fails on the two-row rehearsal. A single-row test could miss this bug.
 
 The rehearsal's relative errors were 0.639285, 0.207273, 0.068914, 0.018534 and 0.004707. The first tested setting to pass was 64. We have not searched for the smallest passing value.
 

@@ -50,7 +50,7 @@ The equal split gives (0, 0) on B, one unit from its requested value. The weight
 
 Save [edit_requests.py](/assets/labs/llm/edit_requests.py) and install NumPy if needed. Start by computing what the current layer still owes the new key. If it already delivers the requested value, the update should be zero.
 
-Now solve for a direction that discounts the expensive old column. For A this turns (1, 1) into (1/9, 1). Divide by its response to A, which is 10/9. The result (0.1, 0.9) gives exactly one when applied to A. Multiply each output's missing amount by this row. All update rows share this same direction. That is the [rank-one pattern](/ai/abliteration/editing-weights/) again.
+Now solve for a direction that discounts the expensive old column. `np.linalg.solve(cost, k)` returns the vector that `cost` turns into `k`. For A that is (1/9, 1), because 9 × 1/9 = 1 and 1 × 1 = 1. Divide by its response to A, which is 10/9. The result (0.1, 0.9) gives exactly one when applied to A. No other exact split does less damage. Here the next bit of weight costs the same in either place, because 9 × 0.1 = 1 × 0.9. So any shift costs more than it saves. Multiply each output's missing amount by this row. All update rows share this same direction. That is the [rank-one pattern](/ai/abliteration/editing-weights/) again.
 
 ```python
 import numpy as np
@@ -101,7 +101,7 @@ def evaluate(name: str, w: np.ndarray, keys: np.ndarray, values: np.ndarray, cos
     print(name, errors.round(3), round(float(damage), 3))
 ```
 
-The damage expression works here because the initial map is zero. To compare an edit to a nonzero original, use the **change** in weights on both sides of `cost`. Test your result by evaluating all ten old inputs directly.
+`np.trace` adds up the diagonal of a square table. For an output row with weights `p` and `q`, the diagonal of `w @ cost @ w.T` holds 9p² + q², the damage you worked out above. The expression works here because the initial map is zero. To compare an edit to a nonzero original, use the **change** in weights on both sides of `cost`. Test your result by evaluating all ten old inputs directly.
 
 </details>
 

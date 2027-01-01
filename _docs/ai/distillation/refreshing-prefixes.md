@@ -15,7 +15,7 @@ next:
 
 Two teams start from the identical small generator. One continues learning from the teacher's answers. The other lets its student write new answers and asks the teacher for feedback. The first team reports a lower loss. The second team also reports a lower loss. Both attach the same model files.
 
-Resolve the disagreement using [refresh.py](/assets/labs/llm/refresh.py) alongside [story_student.py](/assets/labs/llm/story_student.py), [story_model.py](/assets/labs/llm/story_model.py) and [model.py](/assets/labs/llm/model.py). Use the environment and cached weights from [the generator project](/ai/distillation/generative-student/). Run `python refresh.py` for the offline pipeline test and `python refresh.py --local` for the pretrained run.
+Resolve the disagreement using [refresh.py](/assets/labs/llm/refresh.py) alongside [story_student.py](/assets/labs/llm/story_student.py), [story_model.py](/assets/labs/llm/story_model.py) and [model.py](/assets/labs/llm/model.py). Use the environment and cached weights from [the generator project](/ai/distillation/generative-student/). Run `python refresh.py` for the offline pipeline test and `python refresh.py --local` for the pretrained run. In the offline test both routes print the same numbers. The untrained teacher only repeats the last prompt token, and on the training prompts the starting student does so too.
 
 ## Write down the comparison
 

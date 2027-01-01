@@ -115,7 +115,7 @@ Finish the function with `return net.eval().requires_grad_(False)`. Freeze only 
 
 </details>
 
-**Break it on purpose.** Change `rows[:, 4:]` in the assertion to `rows[:, 3:-1]`. The shapes still agree. The new code compares predictions to the tokens the network just read. If this goes unnoticed a student can learn to copy its input rather than predict the future.
+**Break it on purpose.** Change `rows[:, 4:]` in the assertion to `rows[:, 3:-1]`. The shapes still agree. Run it with `--local` and the assertion stops the run, because the new code compares predictions to the tokens the network just read. The rehearsal finishes as if nothing had changed. Its untrained teacher repeats the last prompt token six times, so both slices hold the same IDs. If the same slip reached the loss, a student would learn to copy its input rather than predict the future.
 
 ## Test on prefixes the teacher never chose
 

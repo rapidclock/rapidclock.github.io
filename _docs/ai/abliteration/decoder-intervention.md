@@ -49,7 +49,7 @@ Only two. All six first members begin “the little” and all six second member
 
 ## Set three measurements
 
-The next word has many plausible choices. Comparing just the winning word throws away changes in runner-up scores. Measure how surprising one distribution would be if the other supplied the words. For each word take the log of the first probability divided by the second and average using the first probabilities as weights. This is KL divergence. It is zero for identical distributions. The [soft-target lesson](/ai/distillation/soft-targets/) will use it for training. Here use it to measure the gap between the next-word distributions for the two adjective versions. Compute it in both directions and average the results so swapping the pair order leaves the score unchanged. This is a symmetric average of two KL values. Jensen–Shannon instead compares each distribution with their mixture.
+The next word has many plausible choices. Comparing just the winning word throws away changes in runner-up scores. Measure the extra surprise of expecting one distribution while the other supplies the words. For each word take the log of the first probability divided by the second and average using the first probabilities as weights. This is KL divergence. It is zero for identical distributions. The [soft-target lesson](/ai/distillation/soft-targets/) will use it for training. Here use it to measure the gap between the next-word distributions for the two adjective versions. Compute it in both directions and average the results so swapping the pair order leaves the score unchanged. This is a symmetric average of two KL values. Jensen–Shannon instead compares each distribution with their mixture.
 
 For the control prompts compare the original distribution with its edited counterpart on the **same** prompt. Also count changed winning words. A larger value now means greater collateral movement.
 
@@ -109,7 +109,7 @@ The row labelled −1 is the unedited model. Nominate the one layer giving the s
 | 2 | 0.3260 | 0.3432 | 0.0102 | 1 |
 | 3 | 0.4161 | 0.3991 | 0.0093 | 2 |
 
-Block 2 was selected on development. It reduces the other-noun gap by about 17% and stays within these two control thresholds. Block 1 amplifies the difference on both cohorts. We have evidence about the effect of these edits. We have not established that block 1 normally inhibits adjective use. The all-position change also touches every other token.
+Block 2 was selected on development. It reduces the other-noun gap by about 17% and stays within these two control thresholds. Neither threshold shows whether the model still tells red from blue. Add `distances(control).mean()` to the printed list. The red/blue gap is 0.1864 in the original and 0.1809 with block 2, only 3% lower. With block 0 it falls by 14%, twice as much as the little/big gap on the same nouns. Block 1 amplifies the difference on both cohorts. We have evidence about the effect of these edits. We have not established that block 1 normally inhibits adjective use. The all-position change also touches every other token.
 
 </details>
 
