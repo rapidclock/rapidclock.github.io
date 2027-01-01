@@ -112,7 +112,7 @@ blame on w = 2(a − t)  ×  a(1 − a)  ×  x
 ```
 
 - **If the answer was right**, the first factor is 0, and nothing changes.
-- **If the neuron is stuck at an extreme**, say a = 0.999, the middle factor is nearly 0. The sigmoid is flat there, and even a very wrong neuron hardly learns. This is called **saturation**, and it is why most networks use ReLU inside.
+- **If the neuron is stuck at an extreme**, say a = 0.999, the middle factor is nearly 0. The sigmoid is flat there, and even a very wrong neuron hardly learns. This is called **saturation**, and it is why most networks use ReLU or a relative of it inside.
 - **If the input was 0**, the weight had no effect tonight, so it gets no blame and stays where it is.
 
 ### Step 7: Several inputs, several examples
@@ -136,8 +136,8 @@ blame on w = 2(a − t)  ×  a(1 − a)  ×  x
 1. Go through the forward half. Before each backward step, work out the next blame in your head.
 2. Press Take a step several times. The blame shrinks although the learning rate stays the same. Which two factors are getting smaller?
 3. Set the input to 0 and start again. Which dial can still learn?
-4. Set w to 5 and the truth to 0. The neuron is as wrong as it can be. Look at the blame on the weight, and explain it.
-5. Set the learning rate to 30 and take some steps. What goes wrong, and which picture shows it?
+4. Put the input back to 2, set w to 5 and the truth to 0, and start again. The neuron is as wrong as it can be. Look at the blame on the weight, and explain it.
+5. Set w back to 0.5, the truth to 0.6 and the learning rate to 30. Start again and take some steps. What goes wrong, and which picture shows it? (With the truth at 0 or 1 the same learning rate does no harm. Why not?)
 
 ## Build it by hand
 
@@ -148,6 +148,8 @@ blame on w = 2(a − t)  ×  a(1 − a)  ×  x
 ### Build 1: Forward, one line per link
 
 ```python
+import math
+
 def sigmoid(z: float) -> float:
     return 1 / (1 + math.exp(-z))
 ```
@@ -166,13 +168,15 @@ Each line does **one** thing and gives the result a name. That isn't only tidine
 
 ### Build 2: Backward, by the mirror method
 
-Here is the method. It works for a neuron, for a transformer, and for anything else you can compute:
+Here is the method. It works for a neuron, for a transformer, and for anything else that is made of operations with a slope:
 
 1. Write the forward pass with one small operation per line.
 2. Start at the **last** line and go **up**.
 3. For each forward line, write one backward line for every number it read:
 
    **blame of the input = blame of the result × the slope of that line for that input.**
+
+   If two lines read the same number, it gets a blame from each. Add them.
 
 4. Check the result by nudging.
 
@@ -307,14 +311,14 @@ pass  100: mean loss 0.0005  weights +6.24 -4.68  bias -2.93
 pass 1000: mean loss 0.0000  weights +10.34 -7.52  bias -5.06
 ```
 
-It still learns, and in this case it even gets there faster, because the missing factor only made the steps longer. So a falling loss proves nothing. Run the nudge test on this version and you find that every slope is too large, by a factor of 4 or more. In a deep network the same slip is multiplied from layer to layer, and there it can ruin the training.
+It still learns, and in this case it even gets there faster. That is luck: without the factor, the slopes happen to belong to another good loss, twice the cross-entropy (exercise 4 below). So a falling loss proves nothing. Run the nudge test on this version and you find that every slope is too large, by a factor of 4 or more. In a deep network the same slip is multiplied from layer to layer, and there it can ruin the training.
 
 ### Take it further
 
 1. **From an empty file:** write the forward lines for one input, derive the four backward lines, and check them with a nudge. Do it again tomorrow. When you can do this without looking, the next page is easy.
-2. Change the bend to ReLU. Which *one* line of the backward pass changes, and to what?
-3. Change the loss to the absolute error, `abs(a - t)`. Again, which one line changes?
-4. Use the cross-entropy from [Logistic Regression](/ai/ml/logistic-regression/) in place of the square. Work out `d_z` on paper. Two factors cancel and only `a − t` is left. Look at Step 6 again and say why that is good news for a saturated neuron.
+2. Change the bend to ReLU. Which *one* line of the backward pass changes, and to what? (`d_z = d_a if z > 0 else 0.0`. To train it, start the bias at 0.5 and use the rate 0.1, and the mean loss falls to 0.06. From zeros nothing ever moves. Why not?)
+3. Change the loss to the absolute error, `abs(a - t)`. Again, which one line changes? (`d_a = 1.0 if a > t else -1.0`. The mean loss falls to 0.003.)
+4. Use the cross-entropy from [Logistic Regression](/ai/ml/logistic-regression/) in place of the square. Work out `d_z` on paper. Two factors cancel and only `a − t` is left. Look at Step 6 again and say why that is good news for a saturated neuron. (The mean cross-entropy starts at 0.693 and falls to 0.003.)
 
 ## In code
 
@@ -442,7 +446,7 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>Someone adds the line <code>s = 3 * a</code> between the bend and the loss, and the loss now reads <code>s</code>. What has to change in the backward pass?</summary>
-<p>The last forward line now gives <code>d_s = 2 * (s - t)</code>, and one new line follows: <code>d_a = d_s * 3</code>. Everything above it stays the same.</p>
+<p>The last forward line now gives <code>d_s = 2 * (s - t)</code>, and one new line follows: <code>d_a = d_s * 3</code>. The lines after it stay the same.</p>
 </details>
 
 <details class="check">

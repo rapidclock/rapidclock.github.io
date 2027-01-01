@@ -553,7 +553,7 @@ Read the output as the funnel. Twelve documents become eleven when the exact cop
 
 ## Where it shows up
 
-- **Every pre-training run.** Public descriptions of web-scale text sets (Common Crawl derivatives, the C4 set used for [Sampling: Choosing the Next Token](/ai/transformers/sampling/), The Pile) all list these stages: extraction, deduplication, quality and language filters.
+- **Every pre-training run.** Public descriptions of web-scale text sets (Common Crawl derivatives, the C4 set used for Google's T5 model, The Pile) all list these stages: extraction, deduplication, quality and language filters.
 - **Search engines.** MinHash was invented in the 1990s in a research lab of Digital, the company behind the AltaVista search engine. AltaVista used it to stop a results page filling with copies of one document.
 - **Fine-tuning at work.** Preparing a company's own examples for [Fine-tuning and LoRA](/ai/llms/fine-tuning-and-lora/) is this page at small scale: de-duplicate, filter, split by source, mask the loss.
 - **Retrieval ([Retrieval-augmented Generation](/ai/llms/retrieval-augmented-generation/)).** The documents a RAG system indexes need the same extraction and deduplication before they are chunked.

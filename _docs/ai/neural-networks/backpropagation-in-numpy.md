@@ -84,7 +84,7 @@ X ─▶ [Dense] ─▶ [ReLU] ─▶ [Dense] ─▶ loss
   ◀─         ◀─        ◀─         ◀─
 ```
 
-A network is then a list. Forward goes through the list from left to right, backward from right to left. If you want another kind of layer, you write its two functions and put it in the list. Every deep learning library is organised this way.
+A network is then a list. Forward goes through the list from left to right, backward from right to left. If you want another kind of layer, you write its two functions and put it in the list. Early deep learning libraries such as Caffe were organised this way. Today's give the two functions to every single operation, and a layer needs only its `forward`.
 
 ### Step 6: The last piece, a loss for choosing between classes
 
@@ -101,7 +101,7 @@ Divide by the number of examples, because the loss is an average. From there on 
 - **"The transposes come from advanced matrix calculus."** They come from which index you add over. You found them with loops.
 - **"If the shapes fit, it is right."** Shapes catch a wrong transpose only when the sizes differ. Test with sizes that are all different, such as 5, 4, 6 and 3, and never with a square matrix.
 - **"The bias needs no blame with a batch."** The one bias was used for every example, so its blame is the *sum* over them: `d_Z.sum(axis=0)`.
-- **"`*` and `@` are both multiplication."** `@` mixes and adds. `*` keeps every number apart. If you swap them, NumPy often raises no error, because broadcasting makes the shapes fit.
+- **"`*` and `@` are both multiplication."** `@` mixes and adds. `*` keeps every number apart. If you swap them, NumPy complains only when the sizes differ. With equal sizes you get numbers of the right shape, and they are wrong.
 - **"The layer has to know the loss."** It only needs the blame on its own output.
 
 ## Try it yourself
@@ -357,9 +357,9 @@ You wrote every line of this. There is no library underneath except for the arra
 ### Take it further
 
 1. **Empty file, again:** write `Dense`, `Relu` and `softmax_loss` from memory, with only the shape rule to help you. The [Workshop](/ai/neural-networks/backpropagation-workshop/) has a test that you can run on your version.
-2. Add a `Tanh` layer. Which value does `forward` have to remember?
-3. Give the network two hidden layers: `[35, 32, 32, 10]`. How many lines do you have to change?
-4. Write a `Scale` layer with one weight per input: `Z = X * s`. Find `backward` with the mirror method, and check it with a nudge. Careful with the blame on `s`: it was used for every example.
+2. Add a `Tanh` layer. Which value does `forward` have to remember? (Its output `H`, because the slope is `1 - H * H`.)
+3. Give the network two hidden layers: `[35, 32, 32, 10]`. How many lines do you have to change? (One, the list of sizes. It reads 99% of the new pictures after 300 steps and 100% at the end.)
+4. Write a `Scale` layer with one weight per input: `Z = X * s`. Find `backward` with the mirror method, and check it with a nudge. Careful with the blame on `s`: it was used for every example. And `largest_gap` and `step` look only at `Dense` layers, so teach both of them about `s`. Otherwise a wrong blame passes the test, and `s` never moves. (`d_s = (X * d_Z).sum(axis=0)`, and the blame on X is `d_Z * s`.)
 
 ## In code
 
@@ -526,8 +526,8 @@ if __name__ == "__main__":
 
 ## Where it shows up
 
-- **Every deep learning library** has layers with these two functions. PyTorch lets you write your own as a `torch.autograd.Function` with a `forward` and a `backward`.
-- **The later pages of this track** use the same expressions: `acts[i].T @ delta` in [Training in Practice](/ai/neural-networks/training-in-practice/), `np.outer(da, h)` in [Recurrent Networks](/ai/neural-networks/recurrent-networks/), `z.T @ da` in [LSTM and GRU](/ai/neural-networks/lstm-and-gru/). It is always move 2.
+- **Every operation in PyTorch** has these two functions. You can write your own as a `torch.autograd.Function` with a `forward` and a `backward`.
+- **The later pages of this track** use the same expressions: `acts[i].T @ delta` in [Training in Practice](/ai/neural-networks/training-in-practice/), `np.outer(da, h)` in [Recurrent Networks](/ai/neural-networks/recurrent-networks/), `z.T @ da` in [LSTM and GRU](/ai/neural-networks/lstm-and-gru/). It is always move 2. (In the recurrent network W stands on its side, `W @ h`, so there the blame comes first.)
 
 ## Limits
 

@@ -1,6 +1,6 @@
 ---
 title: "Attention"
-description: "The mechanism at the heart of every modern AI model. Each word asks a question, every other word offers an answer, and the word updates itself with a weighted blend of what it found. Work one example by hand, number by number, then write it in twelve lines."
+description: "The mechanism at the heart of nearly every large AI model. Each word asks a question, every other word offers an answer, and the word updates itself with a weighted blend of what it found. Work one example by hand, number by number, then write it in ten lines."
 level: Intermediate
 time: 25 min
 prereqs:
@@ -117,9 +117,9 @@ with the future hidden, 'bank' sees: [0.08, 0.92, 0.0, 0.0, 0.0]
 
 ### Step 9: What attention cannot see
 
-Shuffle the words of the sentence. Each word still has the same query, the same keys to compare with, the same values to blend. Each word gets exactly the same output as before.
+Take the mask off again and shuffle the words of the sentence. Each word still has the same query, the same keys to compare with, the same values to blend. Each word gets exactly the same output as before.
 
-Attention treats its input as a bag of words, not a sequence. "Dog bites man" and "man bites dog" look the same to it. Word order has to be supplied separately, which is the first job of the next page.
+Attention treats its input as a bag of words, not a sequence. "Dog bites man" and "man bites dog" look the same to it. (The mask lets a little order through, because a word that moves sees other words. That is a side effect, not a sense of order.) Word order has to be supplied separately, which is the first job of the next page.
 
 ## What people get wrong
 
@@ -127,8 +127,8 @@ Attention treats its input as a bag of words, not a sequence. "Dog bites man" an
 - **"Query, key and value are three different inputs."** In self-attention they are three views of the same word vectors, each produced by its own learned matrix.
 - **"The attention weights explain the model's decision."** They show where information was read from. They do not show what was done with it afterwards, and a model has dozens of layers of this.
 - **"Attention knows that 'river' comes after 'bank'."** By itself it has no idea of order. Position is added separately.
-- **"The causal mask is a property of the model."** It is a choice made for training a left-to-right predictor. Models that only read, such as BERT, leave it off.
-- **"Attention is expensive because of the matrix multiplications."** It is expensive because every word is compared with every other: double the length and the table of scores quadruples.
+- **"The causal mask is a property of the model."** It is a choice made for a left-to-right predictor. A model trained with the mask also needs it while it writes, or its answers go wrong. Models that only read, such as BERT, leave it off.
+- **"Every part of attention is equally expensive."** Two of its products involve every pair of words: `Q @ K.T` and `weights @ V`. Double the length and these two take four times the work, and the table of scores four times the memory. The products with `W_q`, `W_k` and `W_v` only double.
 
 ## Try it yourself
 
@@ -143,13 +143,13 @@ This is the program's attention function on hand-made word vectors, one step per
 
 ## Build it by hand
 
-**What you will have at the end.** Self-attention in fifteen lines, run on a five-word sentence where you can watch the word "bank" work out that it is next to a river.
+**What you will have at the end.** Self-attention in ten lines, run on a five-word sentence where you can watch the word "bank" work out that it is next to a river.
 
-**Before you start.** [Matrices](/ai/math/vectors-and-matrices/). [NumPy for this track](/ai/math/numpy/), builds 4 and 6.
+**Before you start.** [Matrices](/ai/math/vectors-and-matrices/). [NumPy for this track](/ai/math/numpy/), builds 3 to 6.
 
 ### Build 1: Softmax
 
-Attention ends by turning scores into weights that sum to 1.
+Attention turns its scores into weights that sum to 1.
 
 ```python
 def softmax(x: np.ndarray) -> np.ndarray:
@@ -245,10 +245,10 @@ The mask is transposed, so each word sees only itself and the future. A model tr
 
 ### Take it further
 
-- Change the sentence to "the bank of the loan" (give "loan" a money feature) and choose `W_q` and `W_k` so that "bank" resolves the other way.
-- Add a second **head**: a second set of `W_q`, `W_k`, `W_v` asking a different question, with the two outputs joined together. [The Transformer](/ai/transformers/transformer-architecture/) does this properly.
-- Shuffle the order of the words and compare the output for "bank". Attention by itself has no idea of word order. [The Transformer](/ai/transformers/transformer-architecture/) fixes that.
-- Write the backward pass: given the gradient of a loss with respect to the output, compute it for `Q`, `K` and `V`. The softmax rule is in [Build a GPT from Scratch](/ai/transformers/build-a-gpt/).
+- Change the sentence to "the bank of the loan" (give "loan" a money feature) and choose `W_q` and `W_k` so that "bank" resolves the other way. (`np.diag([2.0, 2.0, 0.0, 0.0])` is not enough. A loan is no place, so "bank" puts 68% on itself and its money stays at 0.49. Let both matrices look at money alone, `np.diag([0.0, 4.0, 0.0, 0.0])`, and "bank" comes out as `[0.11, 0.9, 0.06, 0.05]`.)
+- Add a second **head**: a second set of `W_q`, `W_k`, `W_v` asking a different question, with the two outputs joined together. (Joined, they are 5 × 8. One more matrix, 8 × 4, brings each word back to 4 numbers.) [The Transformer](/ai/transformers/transformer-architecture/) does this properly.
+- Shuffle the order of the words and compare the output for "bank". Then do it with `causal=True`. (Without the mask it is the same in every order. With the mask it depends on which words now stand before "bank".) Attention by itself has no idea of word order. [The Transformer](/ai/transformers/transformer-architecture/) fixes that.
+- Write the backward pass: given the gradient of a loss with respect to the output, compute it for `Q`, `K` and `V`. The softmax rule is in [Build a GPT from Scratch](/ai/transformers/build-a-gpt/). (With `A` for the weights and `G` for the gradient of the output: `dV = A.T @ G`, `dA = G @ V.T`, `dS = A * (dA - (A * dA).sum(axis=1, keepdims=True))`. Then `dQ = dS @ K / np.sqrt(d)` and `dK = dS.T @ Q / np.sqrt(d)`. Compare them with finite differences.)
 
 ## In code
 
@@ -271,7 +271,7 @@ attention(X):                         # X: one vector per token
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-"""Self-attention in a dozen lines: every word asks a question, every word answers."""
+"""Self-attention in ten lines: every word asks a question, every word answers."""
 import numpy as np
 
 def softmax(x: np.ndarray) -> np.ndarray:
@@ -336,7 +336,7 @@ with the future hidden, 'bank' sees: [0.08, 0.92, 0.0, 0.0, 0.0]
 
 - **Every transformer:** LLMs, vision transformers, speech models, protein folding (AlphaFold's core is attention over residues and pairs).
 - **Retrieval:** dot-product scoring between a query and keys is the same operation as vector search ([Retrieval-augmented Generation](/ai/llms/retrieval-augmented-generation/)).
-- **Interpretability:** attention maps are the first thing people look at to see what a model is using, with caveats ([Interpretability and Safety](/ai/frontier/interpretability-and-safety/)).
+- **Interpretability:** attention maps are the first thing people look at to see what a model is using. They can mislead: [Build a GPT from Scratch](/ai/transformers/build-a-gpt/) shows a model that is right without looking.
 
 ## The paper
 
@@ -344,7 +344,7 @@ with the future hidden, 'bank' sees: [0.08, 0.92, 0.0, 0.0, 0.0]
 
 ## Limits
 
-- Every token is compared with every other: cost grows with the square of the sequence length. This is the main cost of long contexts ([The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/)).
+- Every token is compared with every other: the number of comparisons grows with the square of the sequence length. While a model writes, memory is the tighter limit, because it keeps a key and a value for every earlier token ([The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/)).
 - No notion of order by itself.
 - Attention weights show where information was read from, not what was done with it. They are suggestive, not an explanation.
 
@@ -376,6 +376,6 @@ with the future hidden, 'bank' sees: [0.08, 0.92, 0.0, 0.0, 0.0]
 </details>
 
 <details class="check">
-<summary>You reverse the order of the input tokens. What happens to each token's attention output?</summary>
-<p>Nothing. Each token meets the same set of keys and values, so its output is unchanged. Attention alone does not know positions.</p>
+<summary>You reverse the order of the input tokens, with no mask. What happens to each token's attention output?</summary>
+<p>Nothing. Each token meets the same set of keys and values, so its output is unchanged. Attention alone does not know positions. With the causal mask the outputs do change, because each token now sees other tokens.</p>
 </details>

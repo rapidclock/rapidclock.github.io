@@ -12,14 +12,14 @@ const SCENARIOS = {
     inputs: { a: [60, 60], b: [60, 170], c: [60, 290] },
     ops: [
       { id: "p", op: "×", args: ["a", "b"], at: [240, 115] },
-      { id: "u", op: "+", args: ["p", "c"], at: [380, 200] },
-      { id: "L", op: "²", args: ["u"], at: [520, 200] },
+      { id: "s", op: "+", args: ["p", "c"], at: [380, 200] },
+      { id: "L", op: "²", args: ["s"], at: [520, 200] },
     ],
   },
   neuron: {
     name: "One neuron",
     formula: "L = (tanh(w1·x1 + w2·x2 + b) − t)²",
-    inputs: { x1: [44, 34], w1: [44, 100], x2: [44, 170], w2: [44, 236], b: [44, 306], t: [400, 330] },
+    inputs: { x1: [50, 34], w1: [50, 100], x2: [50, 170], w2: [50, 236], b: [50, 306], t: [400, 330] },
     ops: [
       { id: "m1", op: "×", args: ["w1", "x1"], at: [190, 66] },
       { id: "m2", op: "×", args: ["w2", "x2"], at: [190, 204] },
@@ -30,7 +30,7 @@ const SCENARIOS = {
     ],
   },
   twice: {
-    name: "A value used twice",
+    name: "A value used three times",
     formula: "L = a × a + a",
     inputs: { a: [80, 190] },
     ops: [
@@ -73,6 +73,8 @@ function edgesOf(sc) {
 }
 
 const short = (v) => String(Number(v.toFixed(3))).replace("-", "−");
+// Half the width of an input box: as wide as its label needs.
+const half = (v, id) => Math.max(30, 3.8 * `${id} = ${short(v[id])}`.length + 4);
 const pos = (sc, id) => sc.inputs[id] || sc.ops.find((o) => o.id === id).at;
 
 function scene(sc, v, g, edgeGrad, lit, done) {
@@ -83,7 +85,7 @@ function scene(sc, v, g, edgeGrad, lit, done) {
     const [x1, y1] = pos(sc, e.from);
     const [x2, y2] = pos(sc, e.to);
     const bend = dup(e) ? (e.k ? 26 : -26) : 0;
-    const startX = x1 + (sc.inputs[e.from] ? 30 : 22);
+    const startX = x1 + (sc.inputs[e.from] ? half(v, e.from) : 22);
     const endX = x2 - 22;
     out.push({ k: "edge", id: `e-${e.id}`, x1: startX, y1, x2: endX, y2, arrow: true, bend, state: edgeGrad[e.id] != null ? "compare" : v[e.from] != null && done.has(e.to) ? undefined : "muted" });
     // Input boxes already show their values, so their edges carry only the gradient.
@@ -106,7 +108,7 @@ function scene(sc, v, g, edgeGrad, lit, done) {
     }
   });
   for (const [id, [x, y]] of Object.entries(sc.inputs)) {
-    out.push({ k: "node", id: `n-${id}`, shape: "rect", x, y, w: 60, h: 32, label: `${id} = ${short(v[id])}`, sub: g[id] != null ? `grad ${short(g[id])}` : "", state: lit === id ? "compare" : g[id] != null ? "compare" : undefined });
+    out.push({ k: "node", id: `n-${id}`, shape: "rect", x, y, w: 2 * half(v, id), h: 32, label: `${id} = ${short(v[id])}`, sub: g[id] != null ? `grad ${short(g[id])}` : "", state: lit === id ? "compare" : g[id] != null ? "compare" : undefined });
   }
   sc.ops.forEach((o) => {
     const [x, y] = o.at;

@@ -24,9 +24,9 @@ the cat sat on the mat.
 the dog sat on the rug.
 ```
 
-To write the last word correctly, something must remember an animal it read fifteen characters ago, across a stretch of text that is *identical* in both sentences. A window of ten characters sees "sat on the " and cannot know.
+To write the last word correctly, something must remember an animal it read fifteen characters ago, across a stretch of text that is *identical* in both sentences. A window of eleven characters sees "sat on the " and cannot know.
 
-What is needed is a network that reads one item at a time and carries a memory forward. That is a recurrent network. It ruled language processing until 2017, and the precise way it fails is the reason transformers exist.
+What is needed is a network that reads one item at a time and carries a memory forward. That is a recurrent network. It ruled language processing until 2017. Its two weaknesses, a memory that fades and steps that must wait for each other, are the reason transformers exist.
 
 ## Building the idea
 
@@ -103,7 +103,7 @@ plain RNN, small weights               2.2e-04  5.1e-12  8.8e-25
 plain RNN, careful weights             8.2e-02  2.6e-05  5.0e-10
 ```
 
-By step 50 the influence is a millionth of a millionth of a millionth of a millionth, or with the best possible starting weights, a billionth. This is the **vanishing gradient**. The network is not forgetful by choice. No learning signal survives the trip, so it never finds out that remembering would have helped.
+By step 50 the influence is a millionth of a millionth of a millionth of a millionth, or half a billionth with a loop matrix that keeps lengths unchanged. This is the **vanishing gradient**. Larger weights are no way out. With twice that matrix 23% of the influence survives in this run, and with two and a half times it grows to 120. The network is not forgetful by choice. No learning signal survives the trip, so it never finds out that remembering would have helped.
 
 Even fifteen steps is near the edge. About one training run in three on this toy never learns the cat-and-dog link.
 
@@ -111,7 +111,7 @@ Even fifteen steps is near the edge. About one training run in three on this toy
 
 When the factor is above 1, the gradient occasionally becomes enormous, and a single update throws the weights somewhere useless. The cure is blunt: if the gradient is larger than a threshold, scale it down before using it. This is **gradient clipping**.
 
-It stops explosions. It does nothing for vanishing, because you cannot scale up a signal that has already been lost in rounding.
+It stops explosions. It does nothing for vanishing. Scaling the gradient up would enlarge the blame from nearby steps just as much, and the signal from far back would stay as tiny beside it as before.
 
 ### Step 7: A hint of the cure
 
@@ -149,7 +149,7 @@ This is the network the program below trains, with its learned weights. In Read 
 - **Text becomes a sequence of ids.** Build the list of distinct characters (or tokens, [Tokenization](/ai/transformers/tokenization/)) and replace each by its position in the list.
 - **Cut the text into training sequences.** Backpropagating through a whole book is impossible, so the text is cut into pieces of a fixed number of steps and the backward pass stops at each cut. The program uses one sentence per piece.
 - **Decide what the memory starts with.** Start each piece from a blank hidden state, as the program does, or carry the state over from the previous piece when pieces are consecutive.
-- **Order matters within a sequence and must not matter between them.** Shuffle the sequences, never the steps.
+- **Order matters within a sequence and must not matter between them.** Shuffle the sequences, never the steps. Pieces whose memory you carry over must stay in their order too, or each one starts with the memory of some other text.
 
 ## Build it by hand
 
@@ -271,7 +271,7 @@ def loss_and_grads(P: dict[str, np.ndarray], ids: list[int], targets: list[int],
     dh_later = np.zeros(H)                             # blame arriving from later steps
     for t in reversed(range(len(ids))):                # backward through time
         d_scores = ps[t].copy()
-        d_scores[targets[t]] -= 1                      # softmax minus one-hot (M4)
+        d_scores[targets[t]] -= 1                      # softmax minus one-hot
         G["Wy"] += np.outer(d_scores, hs[t + 1])
         G["by"] += d_scores
         dh = P["Wy"].T @ d_scores + dh_later           # blame from this step's output and from the future
@@ -280,7 +280,7 @@ def loss_and_grads(P: dict[str, np.ndarray], ids: list[int], targets: list[int],
         G["Wh"] += np.outer(da, hs[t])
         G["bh"] += da
         dh_later = P["Wh"].T @ da                      # hand the blame one step back
-    return loss / len(ids), G, hs[-1]
+    return loss / len(ids), G, hs[-1]                  # loss per character; G belongs to the sum
 ```
 
 This is Build 0 with matrices. Find each of its lines:
@@ -403,14 +403,14 @@ epoch 60 loss per character: 0.064
 after 'the cat sat on the ' -> 'rug.'
 ```
 
-Without `dh_later`, no blame travels back in time. Each step is trained only to predict the very next character from whatever the memory happens to hold. The network still learns the spelling of the words, but nothing ever tells the early steps that the animal matters later, so it gives the same ending whichever animal it read.
+Without `dh_later`, no blame travels back in time. Each step is trained only to predict the very next character from whatever the memory happens to hold. The network still learns the spelling of the words, but nothing ever tells the early steps that the animal matters later. In this run it gives the same ending whichever animal it read. From another start it may look better than it is: a faint trace of the animal can survive in the memory by accident, and the last step learns to read it. We trained both versions from 24 starts. The broken one named both endings 15 times but was sure of them, with 95% or more on the right letter, only 3 times. The whole one named them 17 times and was sure every time.
 
 ### Take it further
 
 - Run `train` with seeds 0 to 5. About one run in three never learns the link and its loss stalls near 0.065. A fifteen-step dependency is at the edge of what a plain RNN picks up; the next page fixes that.
-- Lengthen both sentences ("the cat sat down on the big mat.") and watch the success rate fall.
-- Sample from the probabilities with `rng.choice` in `generate` instead of taking the top character.
-- Check `loss_and_grads` against the nudge test from [Gradients and the Chain Rule](/ai/math/derivatives-and-gradients/) on a few weights. [LSTM and GRU](/ai/neural-networks/lstm-and-gru/) has a ready-made gradient check to copy.
+- Lengthen both sentences ("the cat sat down on the big mat.") and watch the success rate fall. Each now has 33 characters, so train with `window=33`, or the windows cut across the sentences. (None of six starts learns it. The animal now lies 24 characters back.)
+- Sample from the probabilities with `rng.choice` in `generate` instead of taking the top character, and write 100 characters after "the ". (The top character writes about the cat for ever, because the cat has 58% there. Sampling lets the dog in.)
+- Check `loss_and_grads` against the nudge test from [Gradients and the Chain Rule](/ai/math/derivatives-and-gradients/) on a few weights. [LSTM and GRU](/ai/neural-networks/lstm-and-gru/) has a ready-made gradient check to copy. (At first every weight is off by a factor of exactly 24. The function returns the loss *per character*, and the gradient of the *sum* over the 24 characters. Nudge `24 * loss`.)
 
 ## In code
 
@@ -475,7 +475,7 @@ def loss_and_grads(P: dict[str, np.ndarray], ids: list[int], targets: list[int],
     dh_later = np.zeros(H)                             # blame arriving from later steps
     for t in reversed(range(len(ids))):                # backward through time
         d_scores = ps[t].copy()
-        d_scores[targets[t]] -= 1                      # softmax minus one-hot (M4)
+        d_scores[targets[t]] -= 1                      # softmax minus one-hot
         G["Wy"] += np.outer(d_scores, hs[t + 1])
         G["by"] += d_scores
         dh = P["Wy"].T @ d_scores + dh_later           # blame from this step's output and from the future
@@ -484,7 +484,7 @@ def loss_and_grads(P: dict[str, np.ndarray], ids: list[int], targets: list[int],
         G["Wh"] += np.outer(da, hs[t])
         G["bh"] += da
         dh_later = P["Wh"].T @ da                      # hand the blame one step back
-    return loss / len(ids), G, hs[-1]
+    return loss / len(ids), G, hs[-1]                  # loss per character; G belongs to the sum
 
 def train(rng: np.random.Generator, window: int = 24, epochs: int = 60) -> dict[str, np.ndarray]:
     P = init(rng)
@@ -579,26 +579,30 @@ The table is the warning. It measures, for a fresh network, how much a nudge to 
 
 ## Training it in practice
 
-Recurrent networks have a reputation for being fussy. Here is what that looks like, measured with this page's program. The test: after "the cat sat on the" and "the dog sat on the", does it finish both sentences correctly? Each setting was trained from six different random starts.
+Recurrent networks have a reputation for being fussy. Here is what that looks like, measured with this page's program. The test: after "the cat sat on the" and "the dog sat on the", does it finish both sentences correctly? Each setting was trained from 24 different random starts.
 
-| What was changed | Biggest gradient seen | Right, out of 6 |
+| What was changed | Biggest single entry of a gradient | Right, out of 24 |
 | --- | --- | --- |
-| Clip at 5 (the program as it is) | 149 | 4 |
-| No clipping | 172 | 3 |
-| Clip at 1 | 37 | 6 |
-| No clipping, rate 0.05 | 3,100 | 0 |
+| Clip each entry at 5 (the program as it is) | 149 | 17 |
+| Clip each entry at 1 | 37 | 17 |
+| No clipping | 172 | 13 |
+| Clip the whole length at 5 | 28 | 23 |
+| Clip the whole length at 1 | 45 | 10 |
+| No clipping, rate 0.05 | 62,000 | 1 |
+
+On another processor, rounding sends a few runs another way. We saw 19 in the first row, 14 in the third, and an entry of 86,000 there.
 
 ### The loss is fine, then leaps
 
-That is an exploding gradient. Clipping is not optional for a recurrent network, and as the table shows, the limit matters. Choose it by looking: print the gradient's length for a few hundred steps, and clip a little above the typical value. A limit that is never reached does nothing, and one that is always reached is only a strange learning rate.
+That is an exploding gradient. Clipping is not optional for a recurrent network, and as the table shows, the limit matters. Choose it by looking: print the gradient's length for a few hundred steps, and clip a little above the typical value. (Here half of all lengths are below 4 and nine in ten below 7, so 5 is a good limit and 1 is far too tight.) A limit that is never reached does nothing, and one that is always reached is only a strange learning rate.
 
-The program clips each entry separately because that is one short line. The better habit is to clip the *whole* gradient's length, which shortens the step and keeps its direction.
+The program clips each entry separately because that is one short line. The better habit is to clip the *whole* gradient's length, which shortens the step and keeps its direction. In the table it lifts 17 to 23.
 
 ### It works for some seeds and not for others
 
-Four of six is a coin with a good day. If you had trained once, you would have reported success or failure by luck. Run several seeds before you conclude that a change helped. An unstable result usually means the learning rate is too high or the clip too loose, and the fix is there, not in a lucky seed.
+With 17 of 24, a single run tells you success or failure by luck. Six runs can fool you too: in the first six starts, clipping each entry at 1 was right 6 times and clipping at 5 only 4 times. Over 24 starts the two are equal. Run many seeds before you conclude that a change helped. An unstable result usually means the learning rate is too high or the clip too loose, and the fix is there, not in a lucky seed.
 
-Starting weights for the loop matter too, because that matrix is multiplied by itself once per step. An **orthogonal** matrix, which turns vectors and does not stretch them, is the standard choice, and is what many libraries use by default. A related trick that works with ReLU is to start from "copy the memory unchanged", the identity matrix ([Le and others, 2015](https://arxiv.org/abs/1504.00941)).
+Starting weights for the loop matter too, because that matrix is multiplied by itself once per step. An **orthogonal** matrix, which turns vectors and does not stretch them, is the usual choice. Keras and Flax start with one. PyTorch does not: its `nn.RNN` starts from small random numbers that fade faster, so set it yourself with `nn.init.orthogonal_(rnn.weight_hh_l0)`. A related trick that works with ReLU is to start from "copy the memory unchanged", the identity matrix ([Le and others, 2015](https://arxiv.org/abs/1504.00941)).
 
 ### It cannot learn anything far back
 
@@ -606,9 +610,9 @@ Text is long, so nobody runs backpropagation over all of it. The sequence is cut
 
 | Window, in characters | 24 | 12 | 6 |
 | --- | --- | --- | --- |
-| Right, out of 6 (clip at 1) | 6 | 1 | 1 |
+| Right, out of 24 (each entry clipped at 1) | 22 | 1 | 3 |
 
-"Cat" comes 15 characters before "mat". With a window of 12, no gradient ever connects the two, so the network is never told to remember the animal. The loss still looks respectable, since only one character per sentence is hard to guess.
+"Cat" comes 15 characters before "mat". With a window of 12, no gradient ever connects the two, so the network is never told to remember the animal. The few successes are luck: the memory that is carried over happened to hold a trace of it. The loss still looks respectable, since only one character per sentence is hard to guess.
 
 So the window must be longer than the longest link you need. If that makes the gradient fade, you have reached the limit of the plain recurrent network, and the next page is the answer.
 

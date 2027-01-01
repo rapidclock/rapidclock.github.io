@@ -77,7 +77,7 @@ The tape works, but `mul(add(mul(a, b), c), ...)` is unpleasant to read. In Pyth
 - its **parents**, the numbers it was computed from,
 - its own backward line.
 
-Now `L = (a * b + c) * (a * b + c)` is ordinary Python, and while it runs, the numbers link themselves into a network of operations. That is a **computation graph**:
+Now `s = a * b + c` and `L = s * s` are ordinary Python, and while they run, the numbers link themselves into a network of operations. That is a **computation graph**:
 
 ```text
 a ─┐
@@ -110,11 +110,11 @@ The program checks this on the network from the last pages and gets the same nin
 
 {% include viz.html type="backprop-graph" %}
 
-Each circle is one operation and each box an input. The forward pass fills in the values from left to right. Then the blame, called gradient here as in most libraries, comes back from right to left. Every edge shows its value above and its gradient below.
+Each circle is one operation and each box an input. The forward pass fills in the values from left to right. Then the blame, called gradient here as in most libraries, comes back from right to left. Between two circles, the edge shows its value above and its gradient below. An edge that leaves a box shows only the gradient, because the value stands in the box.
 
 1. Before each backward step, predict the gradient that will appear, then step and check.
 2. In "A small expression", set `b` to 0 and run again. Why does `a` get a gradient of exactly 0?
-3. In "A value used twice", see how the contributions add up. Check the final gradient of `a` against the formula `2a + 1`.
+3. In "A value used three times", see how the contributions add up. Check the final gradient of `a` against the formula `2a + 1`.
 
 ## Build it by hand
 
@@ -123,6 +123,13 @@ Each circle is one operation and each box an input. The forward pass fills in th
 **Before you start.** You should have written at least one backward pass yourself ([Backpropagation](/ai/neural-networks/backpropagation/)). In Python you need one thing that may be new: a function defined inside another function remembers the variables around it, even after the outer one has finished. This is called a closure.
 
 ### Build 1: A number with a blame, and an empty tape
+
+The bend and the random starting weights need two modules. These lines go to the top of the file:
+
+```python
+import math
+import random
+```
 
 ```python
 class Num:
@@ -354,14 +361,14 @@ predictions: [-0.17, 0.22, -0.13, 0.06]
 
 A factor is blamed with its own value and not with its partner's. The network learns nothing, and you could search for the reason for days. The small example with a known answer shows it at once.
 
-One honest remark: this run starts from a lucky draw. With `random.seed(4)` the same code gets stuck at a loss of 4.0 with one corner wrong. [Training in Practice](/ai/neural-networks/training-in-practice/) begins there.
+One honest remark: not every start works. Of the seeds 0 to 9, nine learn XOR. With `random.seed(4)` the same code gets stuck at a loss of 4.0 with one corner wrong. [Training in Practice](/ai/neural-networks/training-in-practice/) begins there.
 
 ### Take it further
 
 - **Write the tape version from an empty file.** It is short enough to know by heart, and it contains the whole idea.
-- Add subtraction, division, `relu` and `exp` to `Value`, each with its backward line. Check them with a nudge.
-- Delete the lines that clear the gradients. On this tiny problem training still works, because a gradient that piles up acts like a growing step size. Work out why, and why every library makes you clear it all the same.
-- Let a `Value` hold a NumPy array in place of a number. Which operations need move 2 and move 3? [Build a GPT from Scratch](/ai/transformers/build-a-gpt/) does this and trains a transformer with it.
+- Add subtraction, division, `relu` and `exp` to `Value`, each with its backward line. Check them with a nudge, and check `2 - v` and `2 / v` as well. (For plus and times the order does not matter. For minus and divide it does, so `__rsub__ = __sub__` would work out `v - 2`.)
+- Delete the lines that clear the gradients. With seed 1 training still works. Each step now uses the sum of all slopes so far. That is the momentum of [Gradient Descent](/ai/math/gradient-descent/) with 1.0 in place of 0.9, a ball without friction. Then try the seeds 2, 5 and 7. (With clearing all three learn XOR. Without it they end at losses of 2.2, 4.0 and 8.0.)
+- Let a `Value` hold a NumPy array in place of a number. Which operations need move 2 and move 3? (Only `@`. But look at `+` too: a bias that was added to every example must get the sum of their blames, or `grad` ends up with the wrong shape.) [Build a GPT from Scratch](/ai/transformers/build-a-gpt/) does this and trains a transformer with it.
 
 ## In code
 
@@ -533,7 +540,7 @@ if __name__ == "__main__":
 
 ## Where it shows up
 
-- **PyTorch** records this graph while your forward code runs. Every tensor has a `grad_fn`, which is its `_backward`. TensorFlow calls its version `GradientTape`, after Step 3 ([PyTorch](/ai/images/pytorch/)).
+- **PyTorch** records this graph while your forward code runs. Every tensor that was computed from the weights has a `grad_fn`, which is its `_backward`. TensorFlow calls its version `GradientTape`, after Step 3 ([PyTorch](/ai/images/pytorch/)).
 - **JAX** turns a Python function into another function that computes its gradient, using the same per-operation rules.
 - **[Build a GPT from Scratch](/ai/transformers/build-a-gpt/)** uses this class with arrays inside.
 
@@ -562,8 +569,8 @@ if __name__ == "__main__":
 </details>
 
 <details class="check">
-<summary>Someone writes <code>self.grad = out.grad</code> in <code>__add__</code>. Which calculations still come out right, and which don't?</summary>
-<p>Those in which every value is used once are right. As soon as a value is used twice, only one of its routes counts. In a network each hidden neuron is used by every neuron of the next layer, so nearly everything is wrong.</p>
+<summary>Someone writes <code>=</code> in place of <code>+=</code> in every backward line of <code>Value</code>. Which calculations still come out right, and which don't?</summary>
+<p>Those in which every value is used once are right. As soon as a value is used twice, only one of its routes counts. In a network each weight is used for every example, and each hidden neuron by every neuron of the next layer, so nearly everything is wrong.</p>
 </details>
 
 <details class="check">

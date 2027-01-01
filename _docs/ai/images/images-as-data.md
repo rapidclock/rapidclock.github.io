@@ -19,7 +19,7 @@ A classifier scores 100% on its test photographs. You put it into an app, and on
 
 The training script shrank each photo by averaging neighbouring pixels. The app shrinks them by keeping every fourth pixel and dropping the rest. That is the only difference, and the program on this page reproduces it.
 
-Image models fail this way more often than any other. A picture passes through a decoder, a resizer, a crop, a scaling step and a change of layout before a model sees it. Each step can do harm that no error message reports. **What exactly is a picture to a program, and how do you get it to a model undamaged?**
+This is one of the commonest ways for an image model to fail. A picture passes through a decoder, a resizer, a crop, a scaling step and a change of layout before a model sees it. Each step can do harm that no error message reports. **What exactly is a picture to a program, and how do you get it to a model undamaged?**
 
 ## Building the idea
 
@@ -36,7 +36,7 @@ brighten by 100 as floats: [255 220 140]
 
 The red value was 200. In bytes, 200 + 100 does not make 300 or stop at 255. It wraps round to 44, and the brightest channel becomes the darkest. **Convert to floating point before doing arithmetic on pixels**, and convert back at the very end.
 
-Two layouts are in use. Image libraries keep height, width, channel. PyTorch wants channel, height, width. Some libraries also store blue first and red last. Hand a model the wrong order and it still runs. It just sees a world with blue faces.
+Two layouts are in use. Image libraries keep height, width, channel. PyTorch wants channel, height, width. Some libraries also store blue first and red last. Mix up the layouts, and a convolutional network usually stops with an error about its channels. Mix up the colours, and it still runs. It just sees a world with blue faces.
 
 ### Step 2: Shrinking invents patterns
 
@@ -53,7 +53,7 @@ Read the second line. Every 4th pixel of a fine stripe pattern is *another strip
 
 You have seen it on television, when a finely striped shirt shimmers. To a model it is worse, because it learns from the false pattern.
 
-The repair is to average first. Each block of 16 pixels becomes one, and the stripes turn into grey. Resizers call this *antialiasing*, or an "area" filter. **When you shrink, average. Never skip.**
+The repair is to average first. Each block of 16 pixels becomes one, and the stripes turn into greys. Look at the third line again, though. 0.5, 0.75, 0.75 is the same false pattern with a quarter of its contrast, because a plain block is a rough filter. Good resizers let the weights fade out and reach into the neighbouring blocks. On these stripes that leaves 0.03 of the contrast instead of 0.25. All of this is called *antialiasing*, and the plain block an "area" filter. **When you shrink, average. Never skip.**
 
 ### Step 3: Stored numbers are not amounts of light
 
@@ -91,7 +91,7 @@ Models want squares and photographs are not square. There are three ways to get 
 | --- | --- |
 | Squash to a square | True proportions. A tall person becomes a wide one. |
 | Crop the middle | Everything at the sides, sometimes the subject. |
-| Pad with a plain border | Nothing from the picture, but you pay to process blank pixels. |
+| Pad with a plain border | Detail. The longer side has to fit, so everything is drawn smaller, and you pay to process blank pixels. |
 
 Classifiers usually crop. Detectors pad, because a missing object is a wrong answer. Image generators do something cleverer, which [Data for Image Models](/ai/images/image-training-data/) explains: they give up on squares.
 
@@ -115,9 +115,9 @@ If you use somebody's pretrained model, use *their* numbers. They are printed in
 
 The left picture is the original, 96 × 96. The right one is what the model gets, drawn large.
 
-1. Choose **Rings** and shrink 4 times by **Keep every nth pixel**. New rings appear at the edges and corners. Switch to **Average the block** and they turn to smooth grey.
-2. Choose **Fine stripes** and step the factor from 2 to 6 with skipping. The width and even the direction of the stripes change.
-3. Choose **Small text** and find the largest factor at which you can still read it. No method helps beyond that point. The detail is gone, and a model cannot read what is not there.
+1. Choose **Rings** and shrink 4 times by **Keep every nth pixel**. New rings appear at the edges and corners. Switch to **Average the block** and nearly all of them turn grey. Faint ones are left at the four sides.
+2. Choose **Fine stripes** and step the factor from 2 to 6 with skipping. The width and even the direction of the stripes change. (At 5 they lie almost flat.) Then average, at 4 times. The stripes are pale now, and what is left of them still leans the wrong way.
+3. Choose **Small text** and find the largest factor at which you can still read it. No method helps beyond that point. The detail is gone, and a model cannot read what is not there. (With averaging you can still make out all four lines at 2 times, and at 3 times only the large one, barely. With skipping, 2 times already turns the 4 of "MAY 4" into a dash and the last line into a row of dashes.)
 
 ## Getting the data ready
 
@@ -273,9 +273,9 @@ The app's 69% rises only to 73%. Matching the two loaders helped a little, but d
 
 ### Take it further
 
-1. Add a colour channel to the photos and swap red and blue at test time.
-2. Shrink by a factor of 2.5. Now blocks straddle pixels, and you need weights. This is what a real "area" resizer does.
-3. Save a photo as JPEG at quality 30 with Pillow, load it back, and plot the difference. Find the 8 × 8 blocks.
+1. Give the photos three colour channels, with the bar in the red one only, and swap red and blue at test time. (100% falls to about 25%, which is guessing. With the same bar in all three channels nothing changes at all, so grey pictures hide this bug.)
+2. Shrink by a factor of 2.5. Now blocks straddle pixels, and you need weights. This is what a real "area" resizer does. (One row of the stripes becomes 0.6, 0.6, 0.6, 0.6, 0.8, 0.8, 0.6, 0.6, 0.6. With a factor of 4 your function must agree with `block_average`.)
+3. Save a photo as JPEG at quality 30 with Pillow, load it back, and plot the difference. Find the 8 × 8 blocks. (Multiply the difference by 6 and add 128 before you draw it. In calm areas, such as sky, it is a mosaic of flat tiles. Along edges it is a fringe of ripples.)
 
 ## In code
 
@@ -409,7 +409,7 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>Your model gets 91% in the notebook and 78% in production. Which experiment do you run first?</summary>
-<p>Take one image through both code paths and compare the arrays that reach the model. If they differ, find the step where they first part. It takes minutes, and it either finds the bug or rules out the most common cause before you suspect the data.</p>
+<p>Take one image through both code paths and compare the arrays that reach the model. If they differ, find the step where they first part. It takes minutes, and it either finds the bug or rules out a very common cause before you suspect the data.</p>
 </details>
 
 <details class="check">

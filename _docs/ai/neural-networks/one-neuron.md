@@ -99,7 +99,7 @@ Read it aloud: "for every input i, weight times input; add them all; add b; bend
 
 The weights and the bias are the neuron's dials. Learning means turning them, so you should know what each one does.
 
-- **A larger weight makes the neuron touchier.** A small change in that input swings the answer more.
+- **A larger weight makes the neuron touchier around its tipping point.** A small change in that input swings the answer more there. Far from that point the sigmoid is flat, and the same change does almost nothing.
 - **The bias moves the tipping point.** The neuron changes its mind where `z = 0`. With a head start of 1, that happens at a rain of 2.5 / 1.5 = 1.67. Lower the bias and it takes more rain.
 - **The bend decides the shape**: a hard switch, a smooth one, or a ramp.
 
@@ -121,7 +121,7 @@ Two weights and one bias are only three numbers. All that this neuron knows abou
 2. Find a rain and a head start that cancel exactly, so that `z` equals the bias.
 3. Move only the bias until the output is 0.5. Check the sum: what must `z` be?
 4. Make the weight on rain negative. Say in words what this neuron now believes about buses.
-5. Switch the bend to Step and drag the rain slowly from 0 to 3. Then do the same with Sigmoid. What does the smooth one tell you that the other does not?
+5. Put the weight on rain back to 1.5. Switch the bend to Step and drag the rain slowly from 0 to 3. Then do the same with Sigmoid. What does the smooth one tell you that the other does not?
 
 ## Build it by hand
 
@@ -281,9 +281,9 @@ loop and array agree on 100 random neurons
 ### Take it further
 
 1. **Close this page and write `neuron` and `neuron_array` from nothing.** Check them against 0.6225. If you get stuck, come back, close it again, and restart from an empty file.
-2. Add a third input, the number of roadworks on the route, with a weight of 0.8. Which of your four versions had to change?
+2. Add a third input, the number of roadworks on the route, with a weight of 0.8. Which of your four versions had to change? (With one roadwork all four must give 0.7858. The first two need a new term. In the loop and in the array version only the lists get longer.)
 3. Write `tanh_bend(z)` for $$\tanh z = \frac{e^z - e^{-z}}{e^z + e^{-z}}$$, going from formula to code with the dictionary. Compare it with `math.tanh`.
-4. Find weights and a bias that make a neuron with the step bend answer "is x1 larger than x2?".
+4. Find weights and a bias that make a neuron with the step bend answer "is x1 larger than x2?". (The weights 1 and −1 with the bias 0. The sum is then x1 − x2.)
 
 ## In code
 
@@ -359,7 +359,7 @@ if __name__ == "__main__":
 ## Where it shows up
 
 - **Logistic regression** is one neuron with a sigmoid.
-- **Every layer of every network** is a row of these that read the same inputs.
+- **A fully connected layer**, the kind on the next pages, is a row of these that read the same inputs.
 - **A GPT** has blocks in which each token passes through thousands of them ([The Transformer](/ai/transformers/transformer-architecture/)).
 
 ## Limits

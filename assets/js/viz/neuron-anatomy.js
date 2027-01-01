@@ -65,7 +65,9 @@ export default {
     const tip = Math.abs(w1) > 0.05 ? -(b + p2) / w1 : null;
     const lean = tip == null
       ? "With no weight on rain, the rain makes no difference at all."
-      : `With this head start, the sum crosses 0 at a rain of ${fmt(tip, 2)}. That is the neuron's tipping point.`;
+      : tip < -1e-9 || tip > 3 + 1e-9
+        ? `With this head start, the sum is ${z > 0 ? "above" : "below"} 0 for every rain from 0 to 3. The neuron never tips.`
+        : `With this head start, the sum crosses 0 at a rain of ${fmt(tip, 2)}. That is the neuron's tipping point.`;
     rec.snap(`${fmt(w1, 1)} × ${fmt(r, 1)} gives ${fmt(p1, 2)}, and ${fmt(w2, 1)} × ${fmt(h, 1)} gives ${fmt(p2, 2)}. With the bias of ${fmt(b, 1)} the sum is ${fmt(z, 2)}, and the bend turns that into ${fmt(a, 2)}. ${lean}`, {
       panels: [{ label: "z", value: fmt(z, 2) }, { label: "output", value: fmt(a, 3) }],
     });

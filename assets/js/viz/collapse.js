@@ -86,7 +86,7 @@ export default {
       const says = f === 0
         ? "Two views of each photo, scattered round the circle by an untrained network."
         : f < 30
-          ? twin ? "Each point is pulled to its twin and pushed from everyone else, hardest from whoever is nearest." : "Each point is pulled to its twin. Nothing pushes."
+          ? twin ? "Each point is pulled to its twin and pushed from everyone else, hardest from whoever is nearest." : "Each point is pulled to its twin, and a little towards all the others, because all photos share one network. Nothing pushes."
           : twin
             ? s.gap < 12 && s.room > 15 ? "Twins together, photos apart. That is a useful encoder." : "Twins are together, but some photos share almost the same place. At this temperature everyone pushes about equally hard, so neighbours are not pushed apart in particular."
             : "Every pair agrees perfectly, because every photo has the same vector. The loss is zero and the encoder has learned nothing.";

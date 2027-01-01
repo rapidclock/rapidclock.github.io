@@ -1,6 +1,6 @@
 ---
 title: "Build a GPT from Scratch"
-description: "Everything so far in one program: an autograd engine, a two-layer transformer, a training loop and a generator, in about 220 lines of NumPy. It learns a task that counting cannot, and you can watch its attention do the work."
+description: "Everything so far in one program: an autograd engine, a two-layer transformer, a training loop and a generator, in about 200 lines of NumPy. It learns a task that the bigram model cannot, and you can watch its attention do the work."
 level: Advanced
 time: 35 min
 prereqs:
@@ -20,7 +20,7 @@ Do the parts really fit together, with nothing important hidden inside a library
 
 This page settles both. It builds a complete GPT in NumPy, including the code that computes gradients, trains it in about five seconds, and tests it on a task chosen so that the bigram model from [Language Models](/ai/transformers/language-models/) *provably* fails.
 
-The task: text made of sentences like "the dog sleeps on the rug ." Each animal has its own place: cat and mat, dog and rug, bird and branch, cow and grass. The model reads and writes one character at a time. To write the "r" of "rug" it must use the word "dog", sixteen characters back. A bigram model at that moment sees only the previous character, a space, and can do no better than guess among four letters.
+The task: text made of sentences like "the dog sleeps on the rug ." Each animal has its own place: cat and mat, dog and rug, bird and branch, cow and grass. The model reads and writes one character at a time. To write the "r" of "rug" it must use the word "dog", sixteen characters back. A bigram model at that moment sees only the previous character, a space. In this text a space is followed by "t" more often than by any other character, so "t" is its guess, and it is wrong every time.
 
 ## Building the idea
 
@@ -34,7 +34,7 @@ A training example is a random window of 32 characters as input, and the same wi
 
 Training needs the gradient of the loss with respect to every weight. The `Value` class from [Build an Autograd Engine](/ai/neural-networks/autograd/) did that for single numbers. Here the same idea works on whole arrays.
 
-A `Tensor` holds an array, a gradient of the same shape, the tensors it was computed from, and a small function that passes gradient back to them. Nine operations are enough to build a transformer: `add`, `matmul`, `scale`, `swap_last` (transpose), `relu`, `softmax`, `layer_norm`, `embed` and `cross_entropy`. Each is five to ten lines that do two things: compute the result, and say how gradient flows back through it.
+A `Tensor` holds an array, a gradient of the same shape, the tensors it was computed from, and a small function that passes gradient back to them. Nine operations are enough to build a transformer: `add`, `matmul`, `scale`, `swap_last` (transpose), `relu`, `softmax`, `layer_norm`, `embed` and `cross_entropy`. Each is about ten lines that do two things: compute the result, and say how gradient flows back through it.
 
 This is everything a framework like PyTorch does for you, at small scale. After this page, `loss.backward()` should hold no mystery.
 
@@ -56,7 +56,7 @@ Make this a habit. If the first loss is far from the log of the vocabulary size,
 
 Six hundred repetitions of five lines: draw a batch of 16 windows, clear the gradients, run the model, run backward, update every weight with Adam ([Gradient Descent](/ai/math/gradient-descent/)).
 
-The loss falls from 3.0 to under 0.2. It can never reach zero, and it is worth knowing why. Which animal starts each sentence is random. Once the model has seen the animal's first letters, the rest of the sentence is certain; before that, no model can know. One four-way choice costs `ln(4) = 1.39`, spread over a sentence of about 29 characters: a floor near 0.05 per character. A loss below the floor would mean the model had memorised the training text.
+The loss falls from 3.0 to under 0.2. It can never reach zero, and it is worth knowing why. Which animal starts each sentence is random. Once the model has seen the animal's first letters, the rest of the sentence is certain; before that, no model can know. One four-way choice costs `ln(4) = 1.39`, spread over a sentence of about 29 characters: nearly 0.05 per character. The beginning of a window costs more. A window starts anywhere in a sentence, and its first letters do not say where. Counted out for windows of 32 characters, the floor is 0.105 per character. A loss below the floor would mean the model had memorised the training text.
 
 ### Step 6: Generation
 
@@ -69,7 +69,7 @@ the bird sleeps on the -> branch .
 the cow sleeps on the -> grass .
 ```
 
-All four are right. Nobody gave the model the rule. It was only ever asked to predict the next character, and the only way to do that well was to find the rule.
+All four are right. Nobody gave the model the rule. It was only ever asked to predict the next character, and the only way to do that well was to find the rule. (Counting could do it here, too, with a table that remembers 16 characters. It needs only 210 rows, because the text has just four different sentences. In real text the rows never end, as [Language Models](/ai/transformers/language-models/) showed.)
 
 ### Step 7: Look inside
 
@@ -83,13 +83,13 @@ That small surprise is the whole field of [Interpretability and Safety](/ai/fron
 
 ### Step 8: From here to GPT-2
 
-Change five numbers: vocabulary 20 → 50,257, width 32 → 768, layers 2 → 12, heads 1 → 12, context 32 → 1,024. You then have GPT-2 small, with 124 million parameters.
+Change five numbers: vocabulary 20 → 50,257, width 32 → 768, layers 2 → 12, heads 1 → 12, context 32 → 1,024. You then have the shape of GPT-2 small. Its 124 million parameters need one more trick: GPT-2 uses the token table a second time as the unembedding (**weight tying**). With two tables, as here, there would be 163 million.
 
 The architecture is the same. The training loop is the same. What separates this page from a real language model is data and compute, and that is the subject of the next section.
 
 ## What people get wrong
 
-- **"There must be more to it."** There is more engineering: speed, scale, stability. There is no further idea. The 219 lines are the whole algorithm.
+- **"There must be more to it."** There is more engineering: speed, scale, stability. There is no further idea. The 200 lines are the whole algorithm.
 - **"The model was taught that dogs sleep on rugs."** It was given text and asked for the next character. The rule is something it had to discover to lower the loss.
 - **"A low loss means it works."** The experiment below trains a model to a loss near zero that prints only spaces. The loss measures the task you wrote down, which may not be the task you meant.
 - **"Attention weights tell you how the model works."** They told us where it looked for dog, cow and bird, and that it did *not* look for cat. They are a clue. The full account of a computation needs more than one layer's attention.
@@ -117,7 +117,7 @@ This is the model the program below trains, running in your browser: its 26,880 
 
 ## Build it by hand
 
-**What you will have at the end.** A complete GPT in 219 lines of NumPy: an automatic differentiation engine for arrays, a two-layer transformer, a training loop, and a generator. It learns in five seconds a pattern that the bigram model cannot.
+**What you will have at the end.** A complete GPT in 202 lines of NumPy: an automatic differentiation engine for arrays, a two-layer transformer, a training loop, and a generator. It learns in five seconds a pattern that the bigram model cannot.
 
 **Before you start.** [Build an Autograd Engine](/ai/neural-networks/autograd/) (the `Value` class), [Backpropagation for Whole Layers](/ai/neural-networks/backpropagation-in-numpy/) (the array expressions), [The Transformer](/ai/transformers/transformer-architecture/) (the block), [Sampling: Choosing the Next Token](/ai/transformers/sampling/) (greedy decoding). [NumPy for this track](/ai/math/numpy/), all of it.
 
@@ -242,7 +242,7 @@ def layer_norm(a: Tensor) -> Tensor:
     return out
 ```
 
-These two have the only tricky derivatives in the file. For softmax, raising one input raises its own output and lowers all the others, because the outputs must still sum to 1; the formula subtracts each row's weighted average gradient. Layer norm removes each row's mean and scale, so its gradient must have those same two components removed. Check both with the nudge test before trusting them.
+These two have the only tricky derivatives in the file. For softmax, raising one input raises its own output and lowers all the others, because the outputs must still sum to 1; the formula subtracts each row's weighted average gradient. Layer norm removes each row's mean and scale, so its gradient must have those same two components removed. Check both with the nudge test before trusting them. Softmax agrees to eight digits or more, layer norm only to four or five. Its backward step leaves out the `1e-5` that keeps `std` away from 0. For training that is close enough.
 
 ### Build 5: Embedding lookup and the loss
 
@@ -404,11 +404,11 @@ The targets are no longer shifted, so the model is trained to predict the charac
 
 ### Take it further
 
-- Run the nudge test from [Gradients and the Chain Rule](/ai/math/derivatives-and-gradients/) on one weight in each matrix and compare with the engine's gradient.
+- Run the nudge test from [Gradients and the Chain Rule](/ai/math/derivatives-and-gradients/) on one weight in each matrix and compare with the engine's gradient. (Only `unembed` agrees to eight digits. Expect three to five in all the others, because their gradients come back through `layer_norm`.)
 - Print the second block's attention weights from the last position while it predicts the word after "the dog sleeps on the ". Most of the weight sits on the letters of "dog".
-- Give the model several heads per block, as in [The Transformer](/ai/transformers/transformer-architecture/).
-- Train on a paragraph of real text with a larger context. Then read Karpathy's `nanoGPT`, which is this program in PyTorch at full scale.
-- Replace the character tokens with [Tokenization](/ai/transformers/tokenization/)'s subwords.
+- Give the model several heads per block, as in [The Transformer](/ai/transformers/transformer-architecture/). (The engine needs two more operations. One cuts `(batch, T, 32)` into `(batch, 4, T, 8)`, the other joins the pieces again, and each sends the gradient back in the old shape. Divide the scores by the root of 8. With 4 heads the model still has 26,880 parameters, and the loss on unseen text stays at 0.113: here one question is enough.)
+- Train on a paragraph of real text with a larger context, and measure the loss on other text, too. (On 1,000 characters of English with a context of 64 the loss falls to 0.18. On other text it is 5.2, worse than guessing at ln(27) = 3.3: the model knows the paragraph by heart. With 100,000 characters both losses are near 2.0.) Then read Karpathy's `nanoGPT`, which is this program in PyTorch at full scale.
+- Replace the character tokens with [Tokenization](/ai/transformers/tokenization/)'s subwords. (With 20 merges the loss per token rises from 0.116 to 0.141, and the model is no worse. A sentence now has 11 tokens in place of 30, so the loss per sentence falls from 3.4 to 1.6. Do not compare two tokenizers by their loss per token.)
 
 ## In code
 
@@ -681,15 +681,15 @@ You have a model that trains in five seconds. That is a rare chance to find out 
 
 **Size hardly matters once there is enough.** Four times the parameters gains nothing, because the text has no more to teach. If a bigger model does not lower the loss, look at the data.
 
-**The loss has a floor above zero.** Which animal comes next is random, and no model can know it. When several good runs all stop at the same loss, 0.11 here, that is the randomness in your data and not a fault.
+**The loss has a floor above zero.** Which animal comes next is random, and no model can know it. Where in a sentence a window starts is random, too. Together they cost 0.105 per character (Step 5). When several good runs all stop at the same loss, 0.11 here, that is the randomness in your data and not a fault.
 
 **No setting repairs missing information.** With a context of 8 characters, "dog" is out of sight when the model has to write "rug". The loss of 0.264 looks mediocre, not broken. The sentences show what is really wrong.
 
-**A slightly higher loss can hide a large failure.** One block scores 0.117 against 0.112, and gets a sentence wrong. Most characters are easy, and they drown the few that matter. Always test the thing you care about as well as the loss.
+**A slightly higher loss can hide a large failure.** One block scores 0.117 against 0.112, and gets a sentence wrong. Most characters are easy, and they drown the few that matter. Always test the thing you care about as well as the loss. And do not trust a single run: this is seed 0. With seeds 1 to 5 one block gets all four sentences right, and with seed 4 the two blocks miss one.
 
 ### When you scale it up
 
-Read the first loss: it should be close to `ln(vocabulary)`, as Step 4 explained. Then make the model memorise one batch. If it cannot get close to zero on 16 pieces of text, there is a bug. The usual ones are targets that are not shifted by one, a mask that lets the model see the answer (the loss falls *suspiciously* fast) and gradients that were not reset between steps.
+Read the first loss: it should be close to `ln(vocabulary)`, as Step 4 explained. Then make the model memorise one batch. If it cannot get close to zero on 16 pieces of text, there is a bug, for example gradients that were not reset between steps (then the loss climbs to 8). Two other usual bugs pass this test, and *suspiciously* well: targets that are not shifted by one, and a mask that lets the model see the answer. After 600 steps on one batch the correct program stands between 0.02 and 0.04, because some windows begin alike and go on differently. With either of these two bugs it stands at 0.003. So also read what the model writes, and run the causality test from [The Transformer](/ai/transformers/transformer-architecture/).
 
 After that, spend in this order: more and cleaner text, then a longer run, then a larger model. Do every search on the small model, and keep a written log of what you changed. [Model Pre-training](/ai/llms/model-pre-training/) continues from here, with batches, checkpoints and a run you can restart.
 
@@ -701,7 +701,7 @@ After that, spend in this order: more and cleaner text, then a longer run, then 
 ## Limits
 
 - Character-level and tiny: it knows four facts.
-- Trains on one CPU core with a hand-written autograd; real training uses GPUs and a framework, and is about a billion times more compute.
+- Trains on one CPU core with a hand-written autograd; real training uses GPUs and a framework. GPT-3 took about six trillion times as much compute as this run.
 - No KV cache: generation re-runs the whole context for each character ([The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/) fixes this).
 - One head per block and no dropout; fine at this size.
 
@@ -709,17 +709,17 @@ After that, spend in this order: more and cleaner text, then a longer run, then 
 
 <details class="check">
 <summary>Why should the loss before training be about <code>ln(20)</code>, and what would you suspect if it were 7?</summary>
-<p>With random weights the model is roughly uniform over 20 characters, and a uniform guess has cross-entropy equal to the log of the number of options. A first loss of 7 means the model is confidently wrong before learning anything: the initial weights are too large, or the targets do not line up with the outputs.</p>
+<p>With random weights the model is roughly uniform over 20 characters, and a uniform guess has cross-entropy equal to the log of the number of options. A first loss of 7 means the model is confidently wrong before learning anything: the initial weights are too large. (With a spread of 1 in place of 0.02 this program starts at 8.9.) Or the vocabulary is larger than you think: ln(1,100) = 7. Targets that do not line up with the outputs do not show here, because an untrained model is equally bad at all of them.</p>
 </details>
 
 <details class="check">
 <summary>Why can the loss not reach zero on this data?</summary>
-<p>Which animal begins each sentence is random. The model can learn everything else, but no model can predict a coin flip, so the loss has a floor: about <code>ln(4)</code> per sentence, spread over its characters.</p>
+<p>Which animal begins each sentence is random. The model can learn everything else, but no model can predict a coin flip, so the loss has a floor: about <code>ln(4)</code> per sentence, spread over its characters. Each window also begins at a random place in a sentence, and its first letters do not say where. That lifts the floor from 0.05 to 0.105 per character.</p>
 </details>
 
 <details class="check">
 <summary>What would a bigram character model predict after "on the "?</summary>
-<p>The same distribution every time, split over m, r, b and g, because it sees only the preceding space. It cannot be right more than about a quarter of the time.</p>
+<p>What it predicts after every space, because the space is all it sees: "t" in 2 of 7 cases, then "s", "o" and the full stop. It does not even know that a place comes next. The letters m, r and g get 1 in 28 each and b gets 2 in 28, so its best guess is never right here.</p>
 </details>
 
 <details class="check">
@@ -734,5 +734,5 @@ After that, spend in this order: more and cleaner text, then a longer run, then 
 
 <details class="check">
 <summary>Which parts of the program would change to turn this into GPT-2 small?</summary>
-<p>The sizes (vocabulary, width, depth, heads, context) and the tokenizer. The architecture and the training loop stay the same.</p>
+<p>The sizes (vocabulary, width, depth, context), the tokenizer and a few details: 12 heads in a block, bias terms, GELU in place of ReLU, and the token table used a second time as the unembedding. The rest of the architecture and the training loop stay the same.</p>
 </details>

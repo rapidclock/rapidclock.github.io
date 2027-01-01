@@ -47,11 +47,12 @@ async function main() {
   const forms = [];
   entries.forEach((e, i) => {
     byName.set(e.term.toLowerCase(), i);
-    if (e.auto === false || e.home === here) return;
+    if (e.auto === false) return;
+    const quiet = e.home === here;   // recognised, so that no shorter term is found inside it, but not marked
     const local = section(e.home) === section(here) ? e.local || [] : [];
     const global = [e.term, ...(e.also || [])].filter((f) => !(e.local || []).includes(f));
-    for (const f of global) forms.push({ form: f, i, exact: /[A-Z]/.test(f), local: false });
-    for (const f of local) forms.push({ form: f, i, exact: /[A-Z]/.test(f), local: true });
+    for (const f of global) forms.push({ form: f, i, exact: /[A-Z]/.test(f), local: false, quiet });
+    for (const f of local) forms.push({ form: f, i, exact: /[A-Z]/.test(f), local: true, quiet });
   });
 
   const pop = makePopover();
@@ -80,11 +81,12 @@ async function main() {
 
   if (!forms.length) return;
   forms.sort((a, b) => b.form.length - a.form.length);
-  // When two entries share a form, the section's own (local) meaning wins.
+  // When two entries share a form, the page's own meaning wins, then the section's own (local) one.
   const lookup = new Map();
   for (const f of forms) {
     const key = f.form.toLowerCase();
-    if (!lookup.get(key)?.local) lookup.set(key, f);
+    const old = lookup.get(key);
+    if (f.quiet || !(old?.quiet || old?.local)) lookup.set(key, f);
   }
   const re = new RegExp(`(?<![\\w-])(${forms.map((f) => escapeRe(f.form)).join("|")})(?![\\w-])`, "gi");
   const used = new Set();
@@ -100,7 +102,7 @@ async function main() {
     let m;
     while ((m = re.exec(text))) {
       const f = lookup.get(m[1].toLowerCase());
-      if (!f || used.has(f.i) || (f.exact && m[1] !== f.form)) continue;
+      if (!f || f.quiet || used.has(f.i) || (f.exact && m[1] !== f.form)) continue;
       used.add(f.i);
       hits.push({ at: m.index, len: m[1].length, i: f.i });
     }

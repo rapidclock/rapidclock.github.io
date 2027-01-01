@@ -65,7 +65,7 @@ function bothFrames(params) {
   const b = bothWays(changed);
   const mf = moved(a.fwd, b.fwd);
   const mb = moved(a.bwd, b.bwd);
-  const xs = SEQ.map((_, t) => 90 + t * 88);
+  const xs = SEQ.map((_, t) => 120 + t * 88);
   const s = [];
   s.push({ k: "text", id: "l0", x: 16, y: 262, text: "input", anchor: "start", size: 12, state: "muted" });
   s.push({ k: "text", id: "l1", x: 16, y: 182, text: "left to right", anchor: "start", size: 12, state: "muted" });
@@ -119,7 +119,7 @@ function encdecFrames(params) {
     s.push({ k: "path", id: "c8", points: curve("8"), state: mem === "8" ? "compare" : "muted" });
     s.push({ k: "path", id: "c32", points: curve("32"), state: mem === "32" ? "compare" : "muted" });
     s.push({ k: "dot", id: "now", x: P.sx(n), y: P.sy(share), r: 6, state: "active" });
-    s.push({ k: "text", id: "c-l", x: 340, y: 210, text: `memory ${mem}: ${Math.round(share * 100)}% of length-${n} sequences copied perfectly`, anchor: "start", size: 12, state: "compare" });
+    s.push({ k: "text", id: "c-l", x: 340, y: 210, text: `${Math.round(share * 100)}% of length-${n} sequences copied perfectly`, anchor: "start", size: 12, state: "compare" });
     s.push({ k: "text", id: "c-l2", x: 340, y: 228, text: "(the other memory size is the grey curve)", anchor: "start", size: 11, state: "muted" });
     return s;
   });
@@ -128,7 +128,7 @@ function encdecFrames(params) {
   src.forEach((v, t) => rec.snap(`Encoder, step ${t + 1}: read ${v} and fold it into the memory.`, { enc: t, dec: -1, code: "encdec", line: 1, panels }));
   rec.snap(`${n === 12 ? "Twelve items, one vector. " : ""}The final memory is all the decoder gets. ${n >= 8 ? "The decoder has no other view of the source." : ""}`, { enc: n - 1, dec: -1, code: "encdec", line: 2, panels });
   src.forEach((_, t) => rec.snap(`Decoder, step ${t + 1}: produce symbol ${t + 1} from the vector and what it has written so far.`, { enc: n - 1, dec: t, code: "encdec", line: 3, panels }));
-  rec.snap(`Trained models copy ${Math.round(share * 100)}% of length-${n} sequences perfectly with ${mem} numbers of memory. ${share < 0.5 ? "Past this length the vector cannot hold the whole sequence." : "Make the source longer and watch the curve fall."}`, { enc: n - 1, dec: n - 1, code: "encdec", line: 3, panels });
+  rec.snap(`Trained models copy ${Math.round(share * 100)}% of length-${n} sequences perfectly with ${mem} numbers of memory. ${share < 0.5 ? "Packing this many symbols into one vector, and unpacking them again, mostly goes wrong." : "Make the source longer and watch the curve fall."}`, { enc: n - 1, dec: n - 1, code: "encdec", line: 3, panels });
   return rec.frames;
 }
 

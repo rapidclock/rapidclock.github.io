@@ -81,7 +81,7 @@ blame on z1 =  2 × 1 =  2
 blame on z2 = −4 × 1 = −4
 ```
 
-If a neuron had been off, its slope would be 0, and its blame would end right here. That is fair: it said nothing, so it can't have caused the mistake.
+If a neuron had been off, its slope would be 0, and its blame would end right here, because a small nudge to its sum changes nothing. That has a price. A neuron that stayed silent when it should have spoken gets no blame either, and learns nothing from this evening.
 
 ### Step 4: The hidden weights follow the rule you already have
 
@@ -149,7 +149,7 @@ The hidden neurons have moved in a useful direction, and nobody ever told them w
 - **"It is an approximation."** It is exact, apart from rounding. Nudging is the approximation.
 - **"A blame of zero means that the weight is right."** It means that a small nudge changes nothing tonight. The neuron may have been off, or the input was 0.
 - **"First update the last layer, then go on backwards."** The weights that hand the blame back must be the ones that made the mistake. Find *all* the slopes first and update afterwards.
-- **"The brain learns this way."** Nobody has found anything like it there. It is engineering.
+- **"The brain learns this way."** Nobody has shown that. In 2026 a study of mice found teaching signals made for single neurons, but not how the brain works them out. Backpropagation is engineering.
 
 ## Try it yourself
 
@@ -338,6 +338,12 @@ def worst_gap(xs: list[float], layers: list[dict], ts: list[float]) -> float:
 
 `row` is one list of weights inside the network, and `i` is a position in it. So `nudge` can turn any dial, wherever it is.
 
+The starting weights are random. This line goes to the top of the file:
+
+```python
+import random
+```
+
 ```python
 def make_network(sizes: list[int]) -> list[dict]:
     layers = []
@@ -420,9 +426,9 @@ The sixteen evenings follow a rule that the network was never told: ten minutes 
 ### Take it further
 
 1. **Write it from an empty file.** First the named version for this network, then the loops. Allow yourself one look at the list of three moves. Then do it tomorrow without the list.
-2. Replace ReLU with tanh, whose slope is `1 - h * h`. Exactly one forward line and one backward line change. Run the nudge test.
-3. Count the multiplications in `forward` and `backward` for a 100-100-100-1 network. Are they about the same?
-4. One hidden neuron is enough for this rule. Yet if you train a 2-1-1 network with the seeds 0 to 9, only one of the ten finds it, and with four hidden neurons eight of ten do. Print the hidden neurons' sums for the failed runs and explain why. [Training in Practice](/ai/neural-networks/training-in-practice/) takes it from there.
+2. Replace ReLU with tanh, whose slope is `1 - h * h`. Exactly one forward line and one backward line change. Run the nudge test. (The gap of the small network is now about 2e-09 and not 3e-11. Nothing is wrong: tanh is curved, so the nudge itself is a little off.)
+3. Count the multiplications in `forward` and `backward` for a 100-100-100-1 network. Are they about the same? (No. 20,100 forward and 40,402 backward, twice as many: moves 2 and 3 each use every weight once.)
+4. One hidden neuron is enough for this rule. Yet if you train a 2-1-1 network with the seeds 0 to 9, only one of the ten finds it, and with four hidden neurons eight of ten do. Print the hidden neurons' sums for the failed runs and explain why. (In four of the nine failed runs the one neuron ends up off on all sixteen evenings. It gets no blame any more, and the network always answers 0.66. In the other five it is on for fifteen of the sixteen, so the network is hardly more than a straight line.) [Training in Practice](/ai/neural-networks/training-in-practice/) takes it from there.
 
 ## In code
 
@@ -588,7 +594,7 @@ if __name__ == "__main__":
 ## Limits
 
 - **Everything needs a slope.** You can't send blame through "pick the likeliest word" or "call this tool". Those need other methods.
-- **It needs memory.** Every layer's inputs and sums are kept until the backward pass has used them. That is why training takes far more memory than using a model.
+- **It needs memory.** Every layer's inputs and sums are kept until the backward pass has used them. On top of that comes one slope for every weight, and an optimiser such as Adam keeps two more numbers for each ([Training in Practice](/ai/neural-networks/training-in-practice/)). Together that is why training takes far more memory than using a model.
 - **Blame can fade or explode.** It is multiplied at every layer. Many factors below 1 leave nothing, and many above 1 leave garbage ([Recurrent Networks](/ai/neural-networks/recurrent-networks/)).
 - **This version is slow.** It visits every weight in a Python loop. The next page does the same three moves with arrays.
 
@@ -620,6 +626,6 @@ if __name__ == "__main__":
 </details>
 
 <details class="check">
-<summary>Your network has 50 layers. Every bend has a slope of 0.25 and every weight is 1. How much of the blame reaches the first layer?</summary>
+<summary>Your network has 50 layers with one neuron each. Every bend has a slope of 0.25 and every weight is 1. How much of the blame reaches the first layer?</summary>
 <p>0.25 to the power of 50, about 10⁻³⁰. The first layer learns nothing. This is the vanishing gradient, and it is why the choice of the bend and of the starting weights matters.</p>
 </details>

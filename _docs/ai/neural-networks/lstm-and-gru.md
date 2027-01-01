@@ -77,7 +77,7 @@ The output gate lets the cell hold something without acting on it. A fact can si
 
 ### Step 4: Why the gradient survives
 
-Go back one step and the blame on the cell is multiplied by `f`. That is the whole story: no weight matrix, no `tanh` slope. If the network keeps `f` near 1, blame crosses a hundred steps nearly intact, so the network *can learn* that something a hundred steps ago mattered.
+Go back one step along the cell and the blame is multiplied by `f`, and by nothing else: no weight matrix, no `tanh` slope. If the network keeps `f` near 1, blame crosses a hundred steps nearly intact, so the network *can learn* that something a hundred steps ago mattered. Blame also runs back through the hidden state and the gates, where the matrices are. That road can still fade or explode, which is why the program below clips its gradients.
 
 Two historical notes show how much rides on that gate. The original 1997 LSTM had no forget gate: its cell could only accumulate. The gate was added three years later ({% include paper.html id="gers-2000" compact=true %}). And a large comparison of LSTM variants found the forget gate to be one of the two parts the design cannot do without ({% include paper.html id="greff-2015" compact=true %}).
 
@@ -91,9 +91,9 @@ The **gated recurrent unit**, or GRU, drops the separate cell and makes one gate
 h = keep × h + (1 − keep) × candidate
 ```
 
-Whatever is not kept is overwritten. There is no separate decision about writing. A second gate, `reset`, controls how much of the old memory the candidate is allowed to see.
+Whatever is not kept is overwritten. There is no separate decision about writing. A second gate, `reset`, controls how much of the old memory the candidate is allowed to see. (The paper applies it before the weight matrix, and so does our program. PyTorch's `nn.GRU` applies it after, for speed, so the same weights give different numbers there.)
 
-Two gates in place of three, and three quarters of the LSTM's weights. Which is better? Neither, consistently. A search over thousands of recurrent designs found nothing that reliably beat both, and found that starting the LSTM's forget bias at 1 closes most of the gap between them ({% include paper.html id="jozefowicz-2015" compact=true %}). The program starts it at 3, because its training run is very short.
+Two gates in place of three, and three quarters of the LSTM's weights. Which is better? Neither, consistently. A search over thousands of recurrent designs found nothing that reliably beat both, and found that starting the LSTM's forget bias at 1 closes most of the gap between them ({% include paper.html id="jozefowicz-2015" compact=true %}). The program starts it at 3, because its gap is long. At 1 the gate keeps 73% per step, and 0.73³⁰ is less than a ten-thousandth.
 
 ### Step 6: Test it on a task that needs memory
 
@@ -106,9 +106,9 @@ The program trains each kind of cell three times, from different random starts:
 | 5 | solved 3 of 3 | solved 3 of 3 | solved 3 of 3 |
 | 30 | solved 1 of 3 | solved 3 of 3 | solved 3 of 3 |
 
-Across five steps, anything works. Across thirty, the plain cell succeeds only when its random start happens to be lucky, and the gated cells succeed every time.
+Across five steps, anything works. Across thirty, the plain cell succeeds only when its random start happens to be lucky, and the gated cells succeed every time. (Three runs are few. From twelve starts the plain cell solved it 5 times, the GRU 12 and the LSTM 11.)
 
-The gates are not free. With 32 hidden units, the plain cell has 1,568 weights, the GRU 4,704 and the LSTM 6,272.
+The gates are not free. With 32 hidden units, the plain cell has 1,568 weights, the GRU 4,704 and the LSTM 6,272. (PyTorch counts 1,600, 4,800 and 6,400, because it keeps two biases where one would do.)
 
 ### Step 7: Prove the gradients before trusting the result
 
@@ -133,7 +133,7 @@ So the program checks itself. For a handful of weights, it nudges the weight, me
 
 1. Set keep to 0.9 and steps to 50 and read off what remains.
 2. Find the keep value that still leaves half of the first value after 30 steps.
-3. Switch the cell to Plain and look for a `w` that neither vanishes nor explodes over 50 steps. How wide is the safe range?
+3. Switch the cell to Plain and look for a `w` that neither vanishes nor explodes over 50 steps. How wide is the safe range? (From 0.96 to 1.04, if anything between a tenth and ten times the first value will do.)
 
 ## Getting the data ready
 
@@ -371,7 +371,7 @@ def loss_and_grads(cell: str, p: Params, readout: np.ndarray, xs: np.ndarray, y:
     prob = np.exp(logits - logits.max(1, keepdims=True))
     prob /= prob.sum(1, keepdims=True)                 # softmax over the K possible answers
     rows = np.arange(len(y))
-    loss = -np.mean(np.log(prob[rows, y] + 1e-9))      # cross-entropy (M4)
+    loss = -np.mean(np.log(prob[rows, y] + 1e-9))      # cross-entropy
     d_logit = prob.copy()
     d_logit[rows, y] -= 1                              # softmax minus one-hot
     d_logit /= len(y)
@@ -397,7 +397,7 @@ def make_batch(steps: int, batch: int, rng: np.random.Generator) -> tuple[np.nda
     return np.eye(2 * K)[ids], y
 ```
 
-The first symbol is one of eight; everything after it is noise drawn from eight other symbols. The network is asked for the first symbol at the very end. With `steps=30` it must carry three bits of information through 29 steps of distraction.
+The first symbol is one of eight; everything after it is noise drawn from eight other symbols. The network is asked for the first symbol at the very end. With `steps=30`, the symbol's own step included, it must carry three bits of information through 29 steps of distraction.
 
 ### Build 7: Prove the backward passes are right
 
@@ -434,7 +434,7 @@ def train(cell: str, steps: int, seed: int, n_hid: int = 32, iterations: int = 5
     p = CELLS[cell][0](2 * K, n_hid, rng)
     readout = rng.normal(0, 0.1, (n_hid, K))
     learned = list(p.values()) + [readout]
-    m = [np.zeros_like(w) for w in learned]            # Adam's running averages (N3)
+    m = [np.zeros_like(w) for w in learned]            # Adam's running averages
     v = [np.zeros_like(w) for w in learned]
     for t in range(1, iterations + 1):
         xs, y = make_batch(steps, 32, rng)
@@ -487,7 +487,7 @@ GRU       weights for 32 hidden units: 4704
 LSTM      weights for 32 hidden units: 6272
 ```
 
-All three gradient checks should report an error below one in a million. At 5 steps every cell solves the task. At 30 steps the gated cells solve it every time and the plain cell only when it gets a lucky start. The last three lines show the price: a GRU has three times the weights of a plain cell, an LSTM four times.
+All three gradient checks should report an error below one in a million. Their digits are rounding noise and differ between processors. At 5 steps every cell solves the task. At 30 steps the gated cells solve it every time and the plain cell only when it gets a lucky start. The last three lines show the price: a GRU has three times the weights of a plain cell, an LSTM four times.
 
 **Break it on purpose.** Change `np.hstack([dc * g * i * (1 - i),` to `np.hstack([dc * g * i * (1 + i),` and run it again. These lines change:
 
@@ -501,10 +501,11 @@ One wrong sign in the input gate's slope. The LSTM's gradient check now reports 
 
 ### Take it further
 
-- Set the forget gate's starting bias to 0 instead of 3 and rerun the 30-step test. The gates make long memory possible; the starting bias makes it the default.
-- Print the forget gate's average value during the noise steps for a trained LSTM. It should sit near 1.
-- Raise the noise to 60 steps. Which cell copes, and how many more iterations does it need?
-- Add **peephole connections** (let the gates see the cell state) or tie the input gate to `1 - f`, and see whether anything changes. A large 2015 study found the standard LSTM hard to beat and the forget gate its most important part.
+- The gradient check leaves one gradient out, the readout's. Turn its sign round (`-state[0].T @ d_logit`) and run it: all three checks still pass. Then check `readout` as well.
+- Set the forget gate's starting bias to 0 instead of 3 and rerun the 30-step test. The gates make long memory possible; the starting bias makes it the default. (13, 9 and 12%: it guesses.)
+- Print the forget gate's average value during the noise steps for a trained LSTM. (About 0.96, hardly above the 0.95 it started with. The network learned to use the open gate, not to open it.)
+- Raise the noise to 60 steps. Which cell copes, and how many more iterations does it need? (The GRU solves it at once, the LSTM with 1,000 iterations. The plain cell is still lost after 2,000 in two starts of three.)
+- Add **peephole connections** (let the gates see the cell state) or tie the input gate to `1 - f`, and see whether anything changes. (Tied gates gave 100% in five starts of six, with a quarter of the weights saved.) A large 2015 study found the standard LSTM hard to beat and the forget gate its most important part.
 
 ## In code
 
@@ -648,7 +649,7 @@ def loss_and_grads(cell: str, p: Params, readout: np.ndarray, xs: np.ndarray, y:
     prob = np.exp(logits - logits.max(1, keepdims=True))
     prob /= prob.sum(1, keepdims=True)                 # softmax over the K possible answers
     rows = np.arange(len(y))
-    loss = -np.mean(np.log(prob[rows, y] + 1e-9))      # cross-entropy (M4)
+    loss = -np.mean(np.log(prob[rows, y] + 1e-9))      # cross-entropy
     d_logit = prob.copy()
     d_logit[rows, y] -= 1                              # softmax minus one-hot
     d_logit /= len(y)
@@ -691,7 +692,7 @@ def train(cell: str, steps: int, seed: int, n_hid: int = 32, iterations: int = 5
     p = CELLS[cell][0](2 * K, n_hid, rng)
     readout = rng.normal(0, 0.1, (n_hid, K))
     learned = list(p.values()) + [readout]
-    m = [np.zeros_like(w) for w in learned]            # Adam's running averages (N3)
+    m = [np.zeros_like(w) for w in learned]            # Adam's running averages
     v = [np.zeros_like(w) for w in learned]
     for t in range(1, iterations + 1):
         xs, y = make_batch(steps, 32, rng)
@@ -762,7 +763,7 @@ Start the bias higher and the gate starts open. This is the page's program on th
 | 1 | 73% | 26, 100, 24% | 25, 26, 26% | 9, 11, 11% |
 | 3 | 95% | 100, 100, 100% | 100, 100, 100% | 95, 100, 100% |
 
-No learning rate rescues a bias of 0, and a bias of 3 forgives all three. {% include paper.html id="jozefowicz-2015" compact=true %} recommended a bias of 1 after testing thousands of variations, and that is the usual default. If your links are long, go higher: aim for a gate that keeps most of its content over the distance you need. Check your library, because several start at 0.
+No learning rate rescues a bias of 0, and a bias of 3 forgives all three. {% include paper.html id="jozefowicz-2015" compact=true %} recommended a bias of 1 after testing thousands of variations, and that is the usual default. If your links are long, go higher: aim for a gate that keeps most of its content over the distance you need. Check your library. Keras adds the 1 for you. PyTorch starts near 0, so open the gates yourself: `lstm.bias_ih_l0.data[H:2 * H] = 3`, where `H` is the hidden size, does it for the first layer.
 
 ### What to tune, in order
 
@@ -776,7 +777,7 @@ Recurrent networks overfit quickly, and ordinary dropout made them worse. Random
 
 ### It trains slowly, on mixed lengths
 
-Each step waits for the one before, so long sequences cannot be made parallel. Put sequences of similar length in the same batch, or most of the work is spent on padding. And make sure that the loss ignores the padding, and that you read the memory at each sequence's true last step. Reading it after the padding is one of the most common LSTM bugs, and it only makes the results a bit worse.
+Each step waits for the one before, so long sequences cannot be made parallel. Put sequences of similar length in the same batch, or most of the work is spent on padding. And make sure that the loss ignores the padding, and that you read the memory at each sequence's true last step. Reading it after the padding is one of the most common LSTM bugs, and no message warns you. With little padding the results are a bit worse. With a lot of it the network learns nothing ([Networks for Sequences](/ai/pytorch/sequences/) shows both).
 
 ## Where it shows up
 
@@ -787,7 +788,7 @@ Each step waits for the one before, so long sequences cannot be made parallel. P
 
 ## The papers
 
-Two cards here. Three follow-up papers are cited in the steps above.
+Two cards here. Four follow-up papers are cited above.
 
 {% include paper.html id="hochreiter-1997" %}
 
@@ -804,7 +805,7 @@ Two cards here. Three follow-up papers are cited in the steps above.
 
 <details class="check">
 <summary>Which line of the LSTM lets a gradient survive many steps, and why?</summary>
-<p><code>cell = f × cell + i × g</code>. Going back one step, the blame on the cell is multiplied only by <code>f</code>, with no weight matrix and no squashing. With <code>f</code> near 1 it barely shrinks.</p>
+<p><code>cell = f × cell + i × g</code>. Going back one step along the cell, the blame is multiplied only by <code>f</code>, with no weight matrix and no squashing. With <code>f</code> near 1 it barely shrinks.</p>
 </details>
 
 <details class="check">

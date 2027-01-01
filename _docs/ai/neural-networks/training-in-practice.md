@@ -20,7 +20,7 @@ papers:
 
 Backpropagation hands you the gradients. It does not hand you a network that trains.
 
-The XOR network in [Build an Autograd Engine](/ai/neural-networks/autograd/) reached a loss of 0.006. Change its random seed and it may get stuck. Make its starting weights ten times larger and the numbers may overflow within a few steps. And when the training loss does go down, that still does not mean the network works: the program on this page drives its training loss to 0.03 while getting steadily *worse* on data it has not seen.
+The XOR network in [Build an Autograd Engine](/ai/neural-networks/autograd/) reached a loss of 0.006. Change its random seed and it may get stuck. Make its starting weights ten times larger and it hardly learns at all, because every `tanh` then sits on a flat end of its curve. And when the training loss does go down, that still does not mean the network works: the program on this page drives its training loss to 0.03 while getting *worse* on data it has not seen.
 
 Scale that up to millions of weights and days of compute. What do practitioners do so that training reliably works, and how do they tell, early, that it has not?
 
@@ -36,9 +36,9 @@ Why 32, and not the whole dataset per step, or one example? The gradient from a 
 
 ### Step 2: Start with the right-sized random weights
 
-**Not zero.** If every weight starts at zero, every neuron in a layer computes the same output and receives the same gradient. They change in lockstep and stay identical for ever. A layer of 64 identical neurons is one neuron. The experiment below shows it: the loss does not move in 2,000 epochs.
+**Not zero.** If every weight starts at zero, every neuron in a layer computes the same output and receives the same gradient. They change in lockstep and stay identical for ever. A layer of 64 identical neurons is one neuron. With zeros it is worse still: a ReLU layer then outputs only zeros, and no gradient comes back through zero weights. The experiment below shows both cases. From zeros the loss does not move in 2,000 epochs.
 
-**Not too big or too small.** Each layer multiplies the size of the signal passing through it by some factor. Suppose that factor is 1.5. After 50 layers the signal is 1.5⁵⁰, over 600 million times larger, and overflows. Suppose it is 0.5. After 50 layers it is 0.5⁵⁰, about 10⁻¹⁵, and nothing is left. The same happens to gradients on the way back.
+**Not too big or too small.** Each layer multiplies the size of the signal passing through it by some factor. Suppose that factor is 1.5. After 50 layers the signal is 1.5⁵⁰, over 600 million times larger. The gradients grow in the same way, so the first step throws the weights far away, and the next forward pass overflows. Suppose it is 0.5. After 50 layers it is 0.5⁵⁰, about 10⁻¹⁵, and nothing is left. The same happens to gradients on the way back.
 
 The fix is to choose the spread of the starting weights so that the factor is about 1. For ReLU layers that means random values with standard deviation `sqrt(2 / inputs)`, where `inputs` is the number of inputs to the layer. This is **He initialisation**. More inputs means more terms in each sum, and a sum of n random terms spreads by √n, so each weight starts smaller ([Averages, Spread and Estimates](/ai/math/spread-and-estimates/)). The 2 makes up for the half of the signal that ReLU removes.
 
@@ -60,13 +60,13 @@ The gap between the two curves is the single most informative thing you can look
 
 ### Step 4: Stop early
 
-So stop where the validation loss is lowest, epoch 362 here, and keep those weights. This is **early stopping**. It costs nothing and it is the first defence against memorising.
+So stop where the validation loss is lowest, epoch 362 here, and keep those weights. This is **early stopping**. It costs nothing and it is the first defence against memorising. You know the lowest point only afterwards. So save the weights at every new best, and stop when no new best has come for a while, say 100 epochs. That waiting time is called the **patience**. Here it ends the run at epoch 462 and gives you the weights of epoch 362.
 
 ### Step 5: Other ways to resist memorising
 
 **Weight decay.** Shrink every weight by a tiny fraction at each step. A weight stays large only if the gradient keeps pushing it back. Memorising single examples needs large, specific weights, and those are the ones that fade.
 
-**Dropout.** On each training step, switch off a random fraction of the neurons. The network cannot depend on any one neuron being there, so it spreads what it knows across many. At test time all neurons are used.
+**Dropout.** On each training step, switch off a random fraction of the neurons. The network cannot depend on any one neuron being there, so it spreads what it knows across many. At test time all neurons are used. To keep the sums in the next layer at their usual size, the neurons that stay on are scaled up during training: with half of them off, the others count double.
 
 **More data.** Real, or made by altering what you have: flipped and cropped images, paraphrased sentences. This beats every other method, because it attacks the cause. Memorising is harder when there is more to memorise.
 
@@ -78,17 +78,17 @@ That allows higher learning rates and much deeper stacks. Batch normalisation is
 
 ### Step 7: The optimiser and its one important dial
 
-Use Adam ([Gradient Descent](/ai/math/gradient-descent/)). It gives each weight its own step size, and its defaults work for most problems.
+Use Adam ([Gradient Descent](/ai/math/gradient-descent/)). It gives each weight its own step size, and its defaults work for most problems. In a library, take the variant **AdamW**. It is Adam with the weight decay of Step 5: each step first shrinks every weight by a tiny fraction, and then takes Adam's step. The shrinking must stay outside Adam. If you add it to the gradient, Adam divides it by the usual size of that gradient, and the weights with large gradients hardly shrink.
 
 The one setting you must tune is the learning rate. Too low and training crawls. Too high and the loss jumps about or explodes. Try values a factor of three apart, such as 0.0001, 0.0003, 0.001 and 0.003, and choose by validation loss. Nothing else you can set matters as much.
 
-Large models also raise the rate gradually from zero over the first steps, then lower it later. That is all this track will say about schedules.
+Large models also raise the rate gradually from zero over the first steps, then lower it later. Such a plan is called a **schedule**. [Training](/ai/pytorch/training/) uses one, and [Pre-training](/ai/capstone/pre-training/) compares three.
 
 ### Step 8: An order for debugging
 
 When a network will not train, do not start by adjusting settings. Work in this order.
 
-1. **Overfit a tiny batch.** Train on eight examples only. A working network memorises them perfectly within seconds. If yours cannot, there is a bug in the model, the loss or the data, and no setting will fix it.
+1. **Overfit a tiny batch.** Train on eight examples only. A working network memorises them perfectly within seconds. If yours cannot, the learning rate is far off, or there is a bug in the model, the loss or the data. Find that first. No other setting will fix it.
 2. **Train on everything and watch both curves.**
 3. **Regularise only if the gap demands it.** If the two curves stay together, memorising is not your problem, and dropout will only slow you down.
 
@@ -107,10 +107,10 @@ When a network will not train, do not start by adjusting settings. Work in this 
 
 This trains a real network in your browser: two hidden layers, ReLU, Adam, mini-batches of 32, on a hundred points from two interleaved spirals. The left plot shades each spot by the network's current guess; the right plot is the training loss (amber) and the validation loss (rose), with a teal dot at the best validation epoch so far. Change any setting and press Play.
 
-1. Choose All zeros. Nothing learns. Why not? (Hint: what is different between two hidden neurons that start with the same weights?)
-2. Choose the Too high learning rate. The loss jumps, then stalls near 0.7, the cost of guessing 50%.
-3. Set label noise to 30% and width to 64: validation loss turns upwards while training loss keeps falling. Now turn weight decay on and compare.
-4. Set width to 4. Training loss stays high: the boundary cannot curl enough.
+1. Choose All zeros. Nothing learns. Why not? (Hint: on its way back to a hidden neuron, the blame is multiplied by a weight.)
+2. Put the initialisation back to Scaled and choose the Too high learning rate. The loss jumps, then stalls near 0.7, the cost of guessing 50%.
+3. Put the rate back to Good, and set label noise to 30% and width to 64: validation loss turns upwards while training loss keeps falling. Now turn weight decay on and compare.
+4. Put label noise back to 15%, turn weight decay off and set width to 4. Training loss stays high: the boundary cannot curl enough.
 
 ## Getting the data ready
 
@@ -193,13 +193,13 @@ def loss_and_accuracy(model: MLP, X: np.ndarray, y: np.ndarray) -> tuple[float, 
 ```python
 rng = np.random.default_rng(0)
 X_train, y_train = spirals(100, rng)            # a small training set...
-noisy = rng.random(100) < 0.15                  # ...with 15% wrong labels, like real data
+noisy = rng.random(100) < 0.15                  # ...each label wrong with a chance of 15%
 y_train = np.where(noisy, 1 - y_train, y_train)
 X_val, y_val = spirals(200, rng)                # held back: never trained on
 model = MLP([2, 64, 64, 1], rng)
 ```
 
-A hundred training points with 15% of the labels wrong, and two hundred clean points held back as a **validation set**: data the model never trains on, used to watch how it is really doing.
+A hundred training points, and two hundred clean points held back as a **validation set**: data the model never trains on, used to watch how it is really doing. Each training label is flipped with a chance of 15%, because real data has wrong labels too. In this run 10 of the 100 are wrong.
 
 ### Build 6: The training loop
 
@@ -233,7 +233,7 @@ epoch 2000 train loss=0.031 val loss=0.253 val accuracy=0.90
 validation loss was lowest at epoch 362: stop there (early stopping)
 ```
 
-Training loss falls all the way down. Validation loss falls, then rises. After the turning point the network is memorising the wrong labels in its training set. Stopping at the turning point is **early stopping**.
+Training loss falls to 0.03 in the end. Validation loss falls, then rises. Print every epoch, and you will see both of them jump on the way: at epoch 800 the training loss is back at 0.78. The rate of 0.1 is high for batches this small. With 0.01 the jumps are gone, and the run takes longer. After the turning point the network is memorising the wrong labels in its training set. Stopping at the turning point is **early stopping**.
 
 **Break it on purpose.** Change `self.W = [rng.normal(0, np.sqrt(2 / a), (a, b)) for a, b in zip(sizes, sizes[1:])]` to `self.W = [np.zeros((a, b)) for a, b in zip(sizes, sizes[1:])]` and run it again. These lines change:
 
@@ -245,14 +245,14 @@ epoch 2000 train loss=0.693 val loss=0.693 val accuracy=0.51
 validation loss was lowest at epoch 92: stop there (early stopping)
 ```
 
-With every weight at zero, every hidden unit outputs zero, the blame passed back is zero, and nothing ever changes: the loss sits at 0.693 for 2,000 epochs. Random starting weights are not a detail; identical units receive identical gradients and can never become different from each other.
+With every weight at zero, every hidden unit outputs zero, the blame passed back is zero, and only the bias of the last layer ever moves: the loss sits at 0.693 for 2,000 epochs. Now write `np.full((a, b), 0.1)` in place of `np.zeros((a, b))`. This time blame comes back, but identical units receive identical gradients and can never become different from each other. The training loss stops at 0.53, and 60% of the validation points are right. Random starting weights are not a detail.
 
 ### Take it further
 
-- Add **dropout**: during training, zero a random half of each hidden layer's outputs and double the rest. Does validation loss turn upwards later?
-- Add **weight decay**: subtract a small multiple of each weight at every step.
-- Replace the plain update with **Adam**: keep a running average of each weight's gradient and of its square, and divide one by the root of the other. The tiny GPT ([Build a GPT from Scratch](/ai/transformers/build-a-gpt/)) has the six lines.
-- Save the weights at the best validation epoch and report accuracy from those.
+- Add **dropout**: during training, zero a random half of each hidden layer's outputs and double the rest. Does validation loss turn upwards later? (Yes. The lowest point comes after epoch 1,500, and the loss ends near 0.2 and not at 0.25. On the way back, double the blame of the neurons that stayed on. Switch nothing off when you measure.)
+- Add **weight decay**: subtract a small multiple of each weight at every step. (With 0.0003 of each weight the validation loss ends at 0.19, and the training loss at 0.17. With 0.01 the network learns nothing.)
+- Replace the plain update with **Adam**: keep a running average of each weight's gradient and of its square, and divide one by the root of the other. The tiny GPT ([Build a GPT from Scratch](/ai/transformers/build-a-gpt/)) has the six lines. (Start with a rate of 0.001. The program's 0.1 is far too high for Adam.)
+- Save the weights at the best validation epoch and report accuracy from those. (96%, against 90% at the end. Save copies with `W.copy()`. The step changes the arrays in place, so without a copy your saved weights go on training.)
 
 ## In code
 
@@ -322,7 +322,7 @@ def loss_and_accuracy(model: MLP, X: np.ndarray, y: np.ndarray) -> tuple[float, 
 def main() -> None:
     rng = np.random.default_rng(0)
     X_train, y_train = spirals(100, rng)            # a small training set...
-    noisy = rng.random(100) < 0.15                  # ...with 15% wrong labels, like real data
+    noisy = rng.random(100) < 0.15                  # ...each label wrong with a chance of 15%
     y_train = np.where(noisy, 1 - y_train, y_train)
     X_val, y_val = spirals(200, rng)                # held back: never trained on
     model = MLP([2, 64, 64, 1], rng)
@@ -358,9 +358,9 @@ epoch 2000 train loss=0.031 val loss=0.253 val accuracy=0.90
 validation loss was lowest at epoch 362: stop there (early stopping)
 ```
 
-Read the four lines as the story of a training run. At epoch 1 the network is guessing. By epoch 300 both losses have fallen together and 93% of the validation points are right. By epoch 2000 the training loss is down to 0.031, but the validation loss has climbed back to 0.253 and accuracy has slipped to 90%: with 15% of the training labels wrong, the only way to keep lowering the training loss is to memorise those wrong labels. The last line is early stopping: keep the weights from epoch 362, where validation loss was lowest.
+Read the four lines as the story of a training run. At epoch 1 the network is guessing. By epoch 300 both losses have fallen together and 93% of the validation points are right. By epoch 2000 the training loss is down to 0.031, but the validation loss has climbed back to 0.253 and accuracy has slipped to 90%: with 10 of the 100 training labels wrong, the only way to keep lowering the training loss is to memorise those wrong labels. The last line is early stopping: keep the weights from epoch 362, where validation loss was lowest.
 
-In practice you would write the same loop with a library such as PyTorch, which does the backward pass for you. This fragment is not run on this site, but each line maps onto the program above:
+In practice you would write the same loop with a library such as PyTorch, which does the backward pass for you. This fragment is not run on this site, but each line maps onto the program above. Two things differ. The update is AdamW's, and `Linear` starts with weights 2.4 times smaller than He initialisation. With two hidden layers that does no harm. With twenty the signal would fade away.
 
 ```python
 # The same loop in PyTorch (not run on this site).
@@ -385,7 +385,7 @@ A bug in ordinary code stops the program. A bug in training code gives you a sli
 - **The first loss.** Before any training, a classifier should know nothing. With `k` classes that means a loss of `log(k)`: 0.69 for two, 2.30 for ten. Far above that, the network starts out confidently wrong.
 - **The relative update.** The size of one step divided by the size of the weights it changes. A long-standing rule of thumb is about 0.001, and anything from 0.0001 to 0.01 is ordinary. At 0.1 each step rewrites a tenth of the layer.
 - **The loss after a while**, compared with the first.
-- **The share of dead neurons**, which output 0 for every example.
+- **The share of dead neurons**, which output 0 for every example. The table shows the worst layer.
 
 The program trains one healthy network and five with something wrong:
 
@@ -514,12 +514,12 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>Why does initialising every weight to zero prevent learning in a hidden layer?</summary>
-<p>Every neuron in the layer computes the same output and receives the same gradient, so they stay identical however long you train. With ReLU and zero weights it is worse still: the outputs and the gradients passed back are all zero, and nothing changes at all.</p>
+<p>Every neuron in the layer computes the same output and receives the same gradient, so they stay identical however long you train. With ReLU and zero weights it is worse still: the outputs and the gradients passed back are all zero, and only the bias of the last layer can move.</p>
 </details>
 
 <details class="check">
 <summary>Each layer of a 30-layer network doubles the size of the signal. What happens, and what fixes it?</summary>
-<p>The signal grows by 2³⁰, about a billion, and overflows, and gradients do the same on the way back. Scale the starting weights so that each layer keeps the signal's size roughly unchanged, and use normalisation layers to hold it there during training.</p>
+<p>The signal grows by 2³⁰, about a billion, and the gradients do the same on the way back. The first step throws the weights far away, and then the numbers overflow. Scale the starting weights so that each layer keeps the signal's size roughly unchanged, and use normalisation layers to hold it there during training.</p>
 </details>
 
 <details class="check">

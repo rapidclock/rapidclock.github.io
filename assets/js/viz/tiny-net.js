@@ -41,7 +41,7 @@ function runBackward(rec, S, P, f, g) {
   say(`The bias is added straight in, so it takes the blame as it is: ${show(g.d_c)}.`, 3, ["d_c"]);
   say(`Hand the blame back through the same weights. h1 gets ${show(g.d_y)} × ${neg(P.v1)} = ${show(g.d_h1)}, h2 gets ${show(g.d_y)} × ${neg(P.v2)} = ${show(g.d_h2)}. The hidden neurons now have something to learn from.`, 4, ["d_h1", "d_h2"]);
   say(f.z1 > 0 ? `h1 was on, so the bend had slope 1 and the blame passes through: ${show(g.d_z1)}.` : "h1 was off. Nudging its sum changes nothing, so the blame stops here: 0.", 5, ["d_z1"]);
-  say(f.z2 > 0 ? `h2 was on too: ${show(g.d_z2)}.` : "h2 was off. Nudging its sum changes nothing, so the blame stops here: 0.", 6, ["d_z2"]);
+  say(f.z2 > 0 ? `h2 was on${f.z1 > 0 ? " too" : ""}: ${show(g.d_z2)}.` : "h2 was off. Nudging its sum changes nothing, so the blame stops here: 0.", 6, ["d_z2"]);
   say(`Its weights follow the same rule as before: what they carried times the blame where they led. ${show(g.d_z1)} × ${show(f.x1)} = ${show(g.d_w11)} and ${show(g.d_z1)} × ${show(f.x2)} = ${show(g.d_w21)}.`, 7, ["d_w11", "d_w21"]);
   say(`And its bias: ${show(g.d_b1)}.`, 8, ["d_b1"]);
   say(`The second hidden neuron: ${show(g.d_z2)} × ${show(f.x1)} = ${show(g.d_w12)} and ${show(g.d_z2)} × ${show(f.x2)} = ${show(g.d_w22)}.`, 9, ["d_w12", "d_w22"]);

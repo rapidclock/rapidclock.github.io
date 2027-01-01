@@ -19,7 +19,7 @@ papers:
 
 A gated cell reading left to right gives you one memory per step. Two everyday tasks need more than that.
 
-**Labelling.** Is "bank" in this sentence a noun or a verb? "I bank with them" and "the bank is closed" differ in the words that come *after*. A left-to-right reader has to decide before it has seen them.
+**Labelling.** Is "bank" in this sentence a noun or a verb? "Bank with us" and "Bank charges are rising" differ only in the words that come *after*. A left-to-right reader has to decide before it has seen them.
 
 **Translating.** "The black cat" becomes "le chat noir". The output has its own length and its own word order. There is no step-by-step alignment where output word 2 comes from input word 2, so a network that emits one output per input cannot do it.
 
@@ -37,7 +37,7 @@ In the program, six steps of 9 numbers become six steps of 16, then six steps of
 
 At word 3, a left-to-right network knows nothing about word 4. If the whole input is available before any answer is due, there is a simple fix: run a second network from right to left, and at each position join the two memories. Each position now has a summary of everything before it *and* everything after. This is a **bidirectional** RNN.
 
-The program shows the difference directly. Change the input at position 4 of a six-step sequence. With one direction, only the outputs at positions 4 and 5 change. With both, every position changes, because the backward network carries the news leftwards.
+The program shows the difference directly. Change the input at position 4 of a six-step sequence, counting from 0. With one direction, only the outputs at positions 4 and 5 change. With both, every position changes, because the backward network carries the news leftwards.
 
 One restriction follows at once. A bidirectional network cannot write text. While generating, the right-hand side does not exist yet.
 
@@ -47,7 +47,7 @@ For translation, split the job between two networks.
 
 The **encoder** reads the source sentence and produces nothing along the way. Its final memory is a summary of the whole sentence. That summary becomes the starting memory of the **decoder**, which writes the output one item at a time, feeding each item it produces back in as its next input, until it emits an end marker.
 
-The two halves are free to have different lengths, different vocabularies and different word orders. This arrangement is **sequence to sequence**, or seq2seq. In 2014 a network of this kind, with no linguistic knowledge built in, matched translation systems that had taken a decade of engineering.
+The two halves are free to have different lengths, different vocabularies and different word orders. This arrangement is **sequence to sequence**, or seq2seq. In 2014 five networks of this kind, working together and with no linguistic knowledge built in, beat a standard translation system built from years of engineering. One alone did not yet manage it.
 
 ### Step 4: Train with a teacher
 
@@ -70,9 +70,9 @@ Does that matter? Measure it. The program trains an encoder-decoder on the easie
 | 8 numbers | 89% | 3% | 0% |
 | 32 numbers | 94% | 24% | 0% |
 
-Short sequences get through. Long ones do not. Making the memory four times larger moves the cliff a little and does not remove it.
+Short sequences get through. Long ones do not. Making the memory four times larger moves the cliff a little and does not remove it. The vector is not simply full: the same 32 numbers, trained ten times as long, copy more than 90% at length 8 and 32% to 47% at length 12. What gets harder with every symbol is *learning* to pack the whole sequence into one vector, and to unpack it again.
 
-This is the **bottleneck**, and it showed up in real translation exactly as it does here: quality fell as sentences got longer.
+This is the **bottleneck**, and it showed up in real translation too. One group found in September 2014 that quality fell quickly as sentences got longer. In the same month another group used a much larger network that read its source backwards, and that one held out far longer.
 
 ### Step 6: The question that leads to the next section
 
@@ -162,6 +162,14 @@ The cell from [LSTM and GRU](/ai/neural-networks/lstm-and-gru/) with the state p
 ### Build 2: Stack two layers
 
 ```python
+def one_hot(ids: np.ndarray) -> np.ndarray:
+    return np.eye(K + 1)[ids]
+```
+
+Each symbol goes in as nine numbers: a 1 in its own place and 0 elsewhere. The ninth place belongs to START, which the decoder will need.
+
+```python
+rng = np.random.default_rng(0)
 xs = one_hot(rng.integers(0, K, (6, 1)))           # one sequence of 6 symbols
 
 # 1. Stacked: the second layer reads the first layer's memories, not the raw input.
@@ -194,16 +202,13 @@ print("change position 4; positions whose output moves, one direction: ", np.fla
 print("change position 4; positions whose output moves, both directions:", np.flatnonzero(moved_both).tolist())
 ```
 
-The test alters the symbol at position 4 and reports which positions' outputs moved. One direction: only positions 4 and 5, the ones that come after the change. Both directions: every position. A **bidirectional** RNN cannot be used to generate text, because when generating there is no right-hand side to read yet.
+The test alters the symbol at position 4 and reports which positions' outputs moved. One direction: only positions 4 and 5, the change itself and the one step after it. Both directions: every position. A **bidirectional** RNN cannot be used to generate text, because when generating there is no right-hand side to read yet.
 
 ### Build 4: An encoder and a decoder
 
 To turn one sequence into another, such as a sentence into its translation, use two networks. The **encoder** reads the source and its final memory becomes the starting memory of the **decoder**, which writes the output one symbol at a time.
 
 ```python
-def one_hot(ids: np.ndarray) -> np.ndarray:
-    return np.eye(K + 1)[ids]
-
 def init_model(n_hid: int, rng: np.random.Generator) -> dict[str, Params]:
     return {"enc": gru_init(K + 1, n_hid, rng), "dec": gru_init(K + 1, n_hid, rng),
             "out": {"W": rng.normal(0, 0.1, (n_hid, K))}}
@@ -318,7 +323,7 @@ memory   length 4   length 8   length 12
 source [3, 1, 4, 1, 5] -> output [3, 1, 4, 1, 5]
 ```
 
-Short sequences are copied almost perfectly and long ones almost never, and the larger memory holds out longer. Twelve symbols out of eight is 36 bits of information, and all of it has to fit through one fixed-size vector. This is the **bottleneck** that attention ([Attention](/ai/transformers/attention/)) was invented to remove.
+Short sequences are copied almost perfectly and long ones almost never, and the larger memory holds out longer. The 24% is the least certain number here: on another processor the same program prints 15% to 25%, and other random starts give 8% to 40%. The fall from left to right is there every time. Twelve symbols out of eight is 36 bits of information, and 32 numbers have room for far more than that. What the network has not learned in 3,000 rounds is to pack them all into one fixed-size vector and to unpack them again. This is the **bottleneck** that attention ([Attention](/ai/transformers/attention/)) was invented to remove.
 
 **Break it on purpose.** Change `dec_in = np.vstack([np.full((1, batch), K), src[:-1]])` to `dec_in = src` and run it again. These lines change:
 
@@ -332,8 +337,8 @@ The decoder is now fed the very symbol it is supposed to predict. Training loss 
 
 ### Take it further
 
-- Feed the source to the encoder in reverse order (`src[::-1]`) and leave the target alone. Perfect copies at length 8 rise from about a quarter to about three quarters, because the first symbol the decoder needs is now the last one the encoder read. The 2014 sequence-to-sequence paper used this trick for translation.
-- Use the two-layer stack from build 2 as the encoder.
+- Feed the source to the encoder in reverse order (`src[::-1]`) and leave the target alone. Perfect copies at length 8 rise from about a quarter to about a half, because the first symbol the decoder needs is now the last one the encoder read. The 2014 sequence-to-sequence paper used this trick for translation.
+- Use the two-layer stack from build 2 as the encoder. Going backward, layer 1 needs the blame for layer 2's *input*, which `gru_back` does not return yet: it is `dzn[:, n:] + (da @ p["W"].T)[:, n:]`. (Averaged over eight starts, perfect copies at length 8 rise from 26% to 60%, through a vector of the same size.)
 - Give the decoder access to every encoder state, not just the last, weighted by how relevant each is to the current step. You will have invented attention; [Attention](/ai/transformers/attention/) builds it.
 
 ## In code
@@ -375,7 +380,7 @@ K = 8                                                  # symbols 0..7; id 8 is t
 def sigmoid(a: np.ndarray) -> np.ndarray:
     return 1 / (1 + np.exp(-a))
 
-# ---------------------------------------------------------------- the GRU cell from N7
+# ---------------------------------------------------------------- the GRU cell from "LSTM and GRU"
 def gru_init(n_in: int, n_hid: int, rng: np.random.Generator) -> Params:
     limit = 1 / np.sqrt(n_hid)
     w = lambda rows, cols: rng.uniform(-limit, limit, (rows, cols))
@@ -542,13 +547,13 @@ The table is the bottleneck in numbers. With 8 numbers of memory, the trained mo
 
 ### Good training loss, poor output
 
-In training, the decoder always sees the *right* previous symbol. In use it sees its own. One mistake puts it in a situation it never met in training, which makes the next mistake more likely. This gap is called **exposure bias**. Here is the page's 32-number model on new sequences, marked both ways:
+In training, the decoder always sees the *right* previous symbol. In use it sees its own. One mistake puts it in a situation it never met in training, which makes the next mistake more likely. This gap is called **exposure bias**. Here is the page's 32-number network on new sequences, marked both ways. One training is partly luck, so these are averages of eight:
 
 | Length | Symbols right, with a teacher | Symbols right, alone | Last symbol, with a teacher | Last symbol, alone |
 | --- | --- | --- | --- | --- |
-| 4 | 99% | 98% | 100% | 98% |
-| 8 | 89% | 74% | 94% | 57% |
-| 12 | 71% | 50% | 59% | 15% |
+| 4 | 99% | 97% | 100% | 97% |
+| 8 | 86% | 69% | 86% | 46% |
+| 12 | 68% | 47% | 51% | 15% |
 
 The training loss only ever sees the "with a teacher" columns. So the first rule is to **measure what you will use**: decode freely on validation data, score the results, and choose when to stop by that score.
 
@@ -556,12 +561,12 @@ Can you train the gap away? {% include paper.html id="bengio-2015" compact=true 
 
 ### A trick that costs one line
 
-Feed the source to the encoder *backwards*. In the program, use `src[::-1]` in the two places where the encoder reads:
+Feed the source to the encoder *backwards*. In the program, use `src[::-1]` in the two places where the encoder reads. Averages of eight trainings again:
 
 | Whole sequences copied perfectly | Length 4 | Length 8 | Length 12 |
 | --- | --- | --- | --- |
-| Forwards | 97% | 36% | 0% |
-| Backwards | 100% | 72% | 4% |
+| Forwards | 95% | 26% | 0% |
+| Backwards | 100% | 63% | 3% |
 
 The original translation paper did this, and its authors were surprised by how much it helped. Forwards, the first symbol is read first and needed first, with the whole sequence in between. Backwards, it is the last thing read and the first thing written. The *average* distance has not changed. But some links are now very short, training gets hold of those, and works outwards from there. If learning does not start, look for a way to give it something easy first.
 
@@ -579,7 +584,7 @@ The end of a sequence is a symbol like any other, and the model must learn to pr
 
 ## The papers
 
-The encoder-decoder first appeared a few months before the first paper below, in {% include paper.html id="cho-2014" compact=true %}. The second paper's line of work led to ELMo ({% include paper.html id="peters-2018" compact=true %}) and from there to BERT.
+The encoder-decoder made of two recurrent networks first appeared a few months before the first paper below, in {% include paper.html id="cho-2014" compact=true %}. The second paper's line of work led to ELMo ({% include paper.html id="peters-2018" compact=true %}) and from there to BERT.
 
 {% include paper.html id="sutskever-2014" %}
 
@@ -611,7 +616,7 @@ The encoder-decoder first appeared a few months before the first paper below, in
 
 <details class="check">
 <summary>Raising the memory from 8 to 32 numbers helped at length 8 and not at 12. What does that tell you?</summary>
-<p>Capacity is the limit, and more capacity only postpones it. The design needs changing, not the size.</p>
+<p>A bigger vector moves the cliff and does not remove it. Longer training moves it too, so the 32 numbers were not full. Every further symbol makes it harder to learn to pack everything into one place and to unpack it again. The design needs changing, not the size.</p>
 </details>
 
 <details class="check">

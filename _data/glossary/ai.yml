@@ -160,10 +160,10 @@
 - term: "autoencoder"
   also: ["autoencoders"]
   home: /ai/images/image-autoencoders/
-  definition: "A network that squeezes its input into a few numbers and rebuilds it from them."
+  definition: "A network that rebuilds its own input although little can pass through its middle: only a few numbers or, in a sparse autoencoder, many numbers of which only a few are active."
 - term: "autograd"
   home: /ai/images/pytorch/
-  definition: "PyTorch's record of every calculation, from which it computes all gradients by itself."
+  definition: "Working out all gradients automatically: the program records every calculation, and then applies the chain rule to the record backwards. PyTorch has it built in."
 - term: "autoregressive"
   also: ["autoregressives"]
   home: /ai/transformers/language-models/
@@ -552,7 +552,7 @@
 - term: "dead neuron"
   also: ["dead neurons", "dead unit", "dead units"]
   home: /ai/neural-networks/choosing-layers/
-  definition: "A ReLU neuron whose weighted sum is negative for every input. Its output and slope are always 0, so training cannot revive it."
+  definition: "A ReLU neuron whose weighted sum is negative for every input. Its output and slope are always 0, so its own weights stop learning. Only a change in the layers before it can bring it back."
 - term: "decision boundary"
   also: ["decision boundaries"]
   home: /ai/ml/logistic-regression/
@@ -1168,7 +1168,7 @@
 - term: "latent vector"
   also: ["latent vectors"]
   home: /ai/neural-networks/gans/
-  definition: "The vector of random numbers a generator turns into a sample. Different vectors give different samples."
+  definition: "A short list of hidden numbers from which a generator or a decoder builds a sample. In a GAN it is drawn at random, in an autoencoder it comes from the encoder."
 - term: "Latin hypercube sampling"
   home: /ai/monte-carlo/variance-reduction/
   definition: "Stratified sampling in many dimensions at once: each input's range is cut into slices and every slice is used exactly once."
@@ -1958,7 +1958,7 @@
 - term: "scaled dot-product attention"
   also: ["scaled dot-product attentions"]
   home: /ai/transformers/attention/
-  definition: "The attention formula: score each query against every key with a dot product, turn scores into weights with a softmax, and average the values with those weights."
+  definition: "The attention formula: score each query against every key with a dot product, divide by the square root of the key's length, turn the scores into weights with a softmax, and average the values with those weights."
 - term: "scaling law"
   also: ["scaling laws"]
   home: /ai/llms/gpt-1-2-3/

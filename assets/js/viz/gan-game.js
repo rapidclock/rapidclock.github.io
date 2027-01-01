@@ -71,10 +71,10 @@ function caption(sn, set, first) {
     return `Round ${round}: ${pct(stats.favShare)} of the generated points are bunched together near ${one} ${stats.favourite}. This is mode collapse: the generator found one spot the discriminator rates as real and moved everything there. Watch it jump when the discriminator catches up.`;
   }
   if (stats.covered === stats.K && Math.abs(vReal - 0.5) < 0.06 && Math.abs(vFake - 0.5) < 0.06) {
-    return `Round ${round}: the discriminator cannot tell real from generated: verdict ${two(vReal)} on real points and ${two(vFake)} on generated ones. All ${stats.K} ${unit} are covered and the background near the data has faded to neutral.`;
+    return `Round ${round}: the discriminator is close to guessing: verdict ${two(vReal)} on real points and ${two(vFake)} on generated ones. All ${stats.K} ${unit} are covered and the background near the data has faded to neutral.`;
   }
   if (set.loss === "log1m" && vFake < 0.2) {
-    return `Round ${round}: the discriminator is sure the points are generated (verdict ${two(vFake)}). With the log(1 − D) loss, the generator's learning signal is that small too, so the amber points barely move.`;
+    return `Round ${round}: the discriminator is sure the points are generated (verdict ${two(vFake)}). With the log(1 − D) loss, the generator's learning signal is that small too. Adam divides by its usual size, so the points still move. Points outside the picture are drawn on its edge.`;
   }
   const rest = stats.covered < stats.K
     ? ` Teal background over ${unit} with no amber points is where the discriminator's gradient will pull them next.`

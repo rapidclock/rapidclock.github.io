@@ -1,6 +1,6 @@
 ---
 title: "Sampling: Choosing the Next Token"
-description: "A model outputs probabilities; something has to pick a token. Temperature, top-k and top-p are the three dials on every LLM API. See exactly what each one does to the distribution."
+description: "A model outputs probabilities; something has to pick a token. Temperature, top-k and top-p are the three dials that decide how. See exactly what each one does to the distribution."
 level: Beginner
 time: 15 min
 prereqs:
@@ -20,13 +20,13 @@ A model has read "the cat sat on the" and says: mat 60%, sofa 22%, floor 13%, ro
 
 **Roll the dice exactly as the model says?** Then about one token in twenty comes from the unlikely tail: "roof", "moon", "piano". That sounds harmless. Over a 100-token paragraph, the chance that at least one tail token slipped in is 1 − 0.95¹⁰⁰, over 99%. And the model must then carry on from "the cat sat on the piano" as if it were intended.
 
-Good text lives between those two. The dials on every LLM API are ways of choosing where.
+Good text lives between those two. Three dials, temperature, top-k and top-p, are ways of choosing where.
 
 ## Building the idea
 
 ### Step 1: Greedy decoding
 
-Take the most probable token, every time. It is deterministic and it is the right choice when there is one correct answer: extracting a date, writing code to a specification, answering a factual question.
+Take the most probable token, every time. It is deterministic and it is the right choice when there is one correct answer: extracting a date, writing code to a specification, answering a factual question. Models that reason at length before they answer are an exception. Qwen3's model card warns that greedy decoding can send them into endless repetition.
 
 For open-ended prose it is dull at best. The Language Models page showed the worst case: a model that writes "the cat sat on the cat sat on the cat" until stopped.
 
@@ -74,7 +74,7 @@ With `p` = 0.9: mat brings the total to 0.60, sofa to 0.82, floor to 0.95. Three
 top-p, p=0.9     mat=0.63  sofa=0.23  floor=0.14  roof=0.00  moon=0.00  piano=0.00
 ```
 
-When the model is sure, one token may already exceed 0.9 and it is the only one kept. When the model is unsure, the set grows to dozens. The cut follows the model's own confidence, which is why top-p is the usual default.
+When the model is sure, one token may already exceed 0.9 and it is the only one kept. When the model is unsure, the set grows to dozens. The cut follows the model's own confidence, which is why top-p is widely used. Do not count on it being on. Unless you or the model's own settings say otherwise, Hugging Face's library samples with top-k 50 and no top-p, vLLM with no cut at all, and llama.cpp with top-k 40 and top-p 0.95.
 
 ### Step 5: The whole loop
 
@@ -84,7 +84,7 @@ Every dial acts at every step, and every choice is final. There is no going back
 
 ### Step 6: What follows from this
 
-**The same prompt gives different answers on different runs**, unless temperature is 0. Even then, tiny numerical differences between machines can occasionally flip a near-tie.
+**The same prompt gives different answers on different runs**, unless temperature is 0. On a shared server not even that is certain. Your request is computed together with others, the size of that batch changes the last digits of the scores, and one flipped near-tie changes everything after it. In [a test of 2025](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/), 1,000 runs of one prompt at temperature 0 gave 80 different texts.
 
 **Variety and errors rise together.** A "creative" setting does not make the model more imaginative. It makes unlikely tokens more likely, the good surprises and the mistakes alike.
 
@@ -92,16 +92,16 @@ Every dial acts at every step, and every choice is final. There is no going back
 
 ### Step 7: Constrained decoding
 
-One more cut is possible. Suppose the output must be valid JSON. At each step, work out which tokens could legally come next, set every other token's probability to zero, and sample from what remains. The model cannot produce an invalid document, because every invalid token was removed before it could be chosen. That is how APIs guarantee structured output.
+One more cut is possible. Suppose the output must be valid JSON. At each step, work out which tokens could legally come next, set every other token's probability to zero, and sample from what remains. No token can break the format, because every invalid one was removed before it could be chosen. That is how APIs guarantee structured output. Two things stay open: the length limit can cut the document off in the middle, and the values in it can be wrong.
 
 ## What people get wrong
 
-- **"Temperature 0 makes the model accurate."** It makes it consistent. If the model's top choice is wrong, you get the same wrong answer every time.
+- **"Temperature 0 makes the model accurate."** It makes it repeat itself. If the model's top choice is wrong, you get the same wrong answer nearly every time.
 - **"High temperature makes the model more creative."** It makes it more random. The model's knowledge and its ranking of tokens are unchanged.
 - **"The model decided to say that."** The model produced a distribution. A random draw, with settings somebody chose, produced the word.
 - **"Top-k and top-p are alternatives to temperature."** They compose. Temperature reshapes, the cut removes the tail, and most systems apply both.
 - **"Sampling can recover from a bad token."** There is no backtracking. Everything after a bad token is conditioned on it.
-- **"The dials are always yours to set."** Many reasoning models fix some of them, because their quality was tuned at one setting.
+- **"The dials are always yours to set."** Not any more. In December 2026 the newest models of Anthropic, Google and OpenAI refuse or ignore temperature and top-p when they reason. You steer them with the prompt instead. With an open model on your own server the dials are yours.
 
 ## Try it yourself
 
@@ -110,14 +110,14 @@ One more cut is possible. Suppose the output must be valid JSON. At each step, w
 The grey bars are the model's own probabilities for the next word; the teal bars are what is left after your settings, and only words under the bracket can be drawn. All three sliders act at once: temperature first, then top-k, then top-p. Press Draw 20 to sample twenty words and see how varied they are.
 
 1. Choose Unsure and compare top-k 3 with top-p 0.9. Top-k keeps three words whatever the shape; top-p keeps however many it takes to reach 90%, which here is most of them.
-2. Push the temperature down to 0.1 and press Draw 20. Every draw is the favourite: very low temperature is greedy decoding.
-3. Find settings under which "piano" can be drawn at all. With the program's scores you need top-k and top-p off, and it still takes a high temperature before it turns up in twenty draws.
+2. Switch top-k and top-p off, push the temperature down to 0.1 and press Draw 20. About one draw in three is still another word, because the best scores lie only 0.1 apart. Now choose The program's six words and draw again: every draw is the favourite. A very low temperature is greedy decoding only if the favourite is clearly ahead.
+3. Find settings under which "piano" can be drawn at all. With the program's scores top-p has to be off and top-k at 6 or more, and it still takes a high temperature before it turns up in twenty draws.
 
 ## Build it by hand
 
-**What you will have at the end.** The three dials every LLM interface exposes (temperature, top-k and top-p), each as a few lines of NumPy.
+**What you will have at the end.** The three dials of text generation (temperature, top-k and top-p), each as a few lines of NumPy.
 
-**Before you start.** [Probability](/ai/math/probability/). [NumPy for this track](/ai/math/numpy/), build 8.
+**Before you start.** [Probability](/ai/math/probability/). [NumPy for this track](/ai/math/numpy/), builds 2, 3, 7 and 8.
 
 ### Build 1: A model's raw output
 
@@ -139,7 +139,7 @@ def with_temperature(logits: np.ndarray, t: float) -> np.ndarray:
     return softmax(logits / t)                              # t < 1 sharpens, t > 1 flattens
 ```
 
-Divide the logits by a number `t` before the softmax. Below 1, the gaps between scores grow and the top choice takes more of the probability. Above 1, the gaps shrink and unlikely tokens get more. As `t` approaches 0 this becomes "always take the top token".
+Divide the logits by a number `t` before the softmax. Below 1, the gaps between scores grow and the top choice takes more of the probability. Above 1, the gaps shrink and unlikely tokens get more. As `t` approaches 0 this becomes "always take the top token". At exactly 0 the division fails and every probability is `nan`. So servers treat a temperature of 0 as a case of its own: take the top token, skip the softmax.
 
 ### Build 3: Top-k
 
@@ -221,10 +221,10 @@ Multiplying instead of dividing inverts the dial: a "low temperature" now flatte
 
 ### Take it further
 
-- Apply temperature, then top-p, then sample, in that order, as real systems do.
-- Generate 20 words from [Language Models](/ai/transformers/language-models/)'s bigram model with greedy decoding, then with temperature 1 and top-p 0.9, and compare.
-- Add a **repetition penalty**: lower the logit of any token that already appeared in the output.
-- Implement **beam search**: keep the 3 best partial sequences at every step instead of one. It finds higher-probability text and, for open-ended writing, duller text. Why?
+- Apply temperature, then top-p, then sample, in that order, as Hugging Face's library does. Then cut first and apply the temperature last, as llama.cpp does. (At temperature 2 and p = 0.9 the first order keeps four words, the second only three: mat 0.48, sofa 0.29, floor 0.23.)
+- Generate 20 words from [Language Models](/ai/transformers/language-models/)'s bigram model with greedy decoding, then with temperature 1 and top-p 0.9, then with top-p 0.6, and compare. (Greedy repeats "the cat sat on". At 0.9 top-p cuts nothing, because even the rarest word after "the" has a share of 1/6. At 0.6 "mat" and "rug" drop out.)
+- Add a **repetition penalty**: lower the logit of any token that already appeared in the output. (Subtract a number from it. Libraries divide by a penalty such as 1.3, and only if the logit is positive. A negative one they multiply, because −1 / 1.3 = −0.77 would be a reward.)
+- Implement **beam search**: keep the 3 best partial sequences at every step instead of one. It finds higher-probability text and, for open-ended writing, duller text. Why? (The likeliest sentence is the one that anybody would say. People keep choosing less likely words. On the bigram model three beams find nothing better than greedy decoding, "the cat sat on the cat sat on".)
 
 ## In code
 
@@ -234,7 +234,7 @@ Multiplying instead of dividing inverts the dial: a "low temperature" now flatte
 ```text
 next_token(logits, temperature, top_k, top_p):
     probs = softmax(logits / temperature)
-    if top_k: keep the k largest, set the rest to 0
+    if top_k: keep the k largest, set the rest to 0, rescale to a total of 1
     if top_p: sort descending; keep the shortest prefix whose sum >= top_p
     renormalise probs
     return a sample from probs
@@ -317,8 +317,8 @@ The first three rows are the same six scores at three temperatures: at 0.5, "mat
 
 ## Where it shows up
 
-- **Every LLM API** exposes temperature and top-p. Code assistants run cool; brainstorming tools run warm.
-- **Structured output and tool calling** rely on constrained decoding.
+- **Servers for open models** (vLLM, llama.cpp) expose all three dials, and the publisher of a model recommends values. Qwen3 asks for temperature 0.6, top-k 20 and top-p 0.95 when it reasons. Code assistants run cool; brainstorming tools run warm.
+- **Structured output** relies on constrained decoding, and so does tool calling in its strict mode. Without that mode the format of a call is only the model's best effort.
 - **Evaluation:** benchmark scores depend on these settings, a common source of results that will not reproduce ([Evaluating LLMs](/ai/llms/evaluating-llms/)).
 
 ## The paper
@@ -329,13 +329,13 @@ The first three rows are the same six scores at three temperatures: at 0.5, "mat
 
 - Sampling cannot fix a wrong distribution. If the model's top choice is a fabrication, no dial helps.
 - Choices are made one token at a time with no look-ahead. Beam search looks ahead but produces dull text for open-ended tasks.
-- Reasoning models often fix or restrict these dials, because their quality depends on a tuned setting.
+- Hosted reasoning models often refuse or ignore these dials. Open ones accept them, but can get worse away from the recommended setting.
 
 ## Check yourself
 
 <details class="check">
 <summary>You set temperature to 0. What strategy is that, and what does it not guarantee?</summary>
-<p>Greedy decoding: always the most probable token. It guarantees repeatability, more or less. It does not guarantee the answer is right.</p>
+<p>Greedy decoding: always the most probable token. It does not guarantee that the answer is right. On a shared server it does not even guarantee the same answer every time, because the scores shift a little with the other requests in the batch.</p>
 </details>
 
 <details class="check">
@@ -360,5 +360,5 @@ The first three rows are the same six scores at three temperatures: at 0.5, "mat
 
 <details class="check">
 <summary>How can an API promise that a model's output is valid JSON?</summary>
-<p>At each step it removes every token that would make the output invalid, then samples from the rest. An invalid document cannot be produced.</p>
+<p>At each step it removes every token that would make the output invalid, then samples from the rest. So no token can break the format. The program that reads it must still check that the length limit did not cut the document off.</p>
 </details>

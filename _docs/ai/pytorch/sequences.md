@@ -254,7 +254,7 @@ without places: same
 with places:    different
 ```
 
-Without places, "dog bites man" and "man bites dog" are the same to attention. A second embedding, one vector for each place, fixes that. Larger models turn the vectors instead of adding something ([rotary positions](/ai/transformers/transformer-architecture/)), for the same reason.
+Without places, "dog bites man" and "man bites dog" are the same to attention. A second embedding, one vector for each place, fixes that. Larger models turn the vectors instead of adding something ([rotary positions](/ai/frontier/modern-transformer-stack/)), for the same reason.
 
 ## A small transformer that writes
 

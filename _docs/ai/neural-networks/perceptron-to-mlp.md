@@ -55,7 +55,7 @@ Watch it learn AND, starting from all zeros. The first three examples are answer
 | (0, 0) | 1 | 1 | 0 | subtract | (1, 1), 0 |
 | (0, 1) | 1 | 1 | 0 | subtract | (1, 0), −1 |
 
-Each mistake moves the line a little towards putting that example on the correct side. After six passes over the four examples the program settles on weights (2, 1) and bias −2. Check it: only (1, 1) gives a positive sum, 2 + 1 − 2 = 1.
+Each mistake moves the line a little towards putting that example on the correct side. In the fifth pass over the four examples the program makes its last mistake, and it settles on weights (2, 1) and bias −2. Check it: only (1, 1) gives a positive sum, 2 + 1 − 2 = 1.
 
 A theorem proved a few years later guarantees this always works *if* some line separates the two classes.
 
@@ -105,7 +105,7 @@ Why not skip the activation and just stack layers of weighted sums?
 
 Because a weighted sum of weighted sums is a weighted sum. Two layers with nothing between them compute matrix × matrix × input, and matrix × matrix is one matrix. A hundred such layers are exactly as powerful as one, which is to say one straight line.
 
-The bend between layers is what makes depth count. Modern networks use **ReLU**: `max(0, x)`. Negative sums become zero, positive sums pass through. It is about the simplest bend there is, it is cheap, and its slope does not fade away for large inputs, which will matter when we train.
+The bend between layers is what makes depth count. The usual one is **ReLU**, `max(0, x)`, or a smoother relative of it. Negative sums become zero, positive sums pass through. It is about the simplest bend there is, it is cheap, and its slope does not fade away for large inputs, which will matter when we train.
 
 ### Step 7: See what the bends buy you
 
@@ -134,7 +134,7 @@ So **each hidden neuron adds one corner to the curve. Its bias places the corner
 
 ### Step 8: What is promised, and what is not
 
-A network with one hidden layer and enough neurons can approximate any continuous function as closely as you like. This is the **universal approximation theorem**.
+A network with one hidden layer and enough neurons can approximate any continuous function as closely as you like, as long as the inputs stay within fixed limits. This is the **universal approximation theorem**.
 
 Read it carefully. It says good weights *exist*. It does not say how to find them. For XOR we chose them by hand, because we understood the problem. For a network with a million weights and a problem nobody understands, you need a way to learn the hidden layer's weights from data. Rosenblatt's rule cannot: it only knows how to correct the neuron whose output it can compare with the right answer.
 
@@ -147,7 +147,7 @@ Finding them takes three pages. First you will run a whole network [forward](/ai
 - **"The hidden layer stores the answer."** It changes the representation so that the last layer's job becomes easy.
 - **"More layers are automatically more powerful."** Without a non-linear activation between them, any number of layers collapses into one.
 - **"Universal approximation means a network can learn anything."** It means suitable weights exist. Finding them, from limited data, is a separate matter.
-- **"The 1969 result showed neural networks could not work."** It showed single-layer networks could not. Multi-layer ones escape, and everyone knew it. What nobody had was a way to train them.
+- **"The 1969 result showed neural networks could not work."** It showed what a single layer cannot compute. Networks with a hidden layer escape those limits, and the authors knew it. What was missing was a widely known way to train them.
 
 ## Try it yourself
 
@@ -289,10 +289,10 @@ bump: [0.0, 0.0, 0.5, 1.0, 0.5, 0.0, 0.0, 0.0]
 
 ### Take it further
 
-- **Close the page and write `xor_net` again with a different idea**, for example "NAND and OR". Any three neurons that get all four rows right will do.
-- Print the weights after every mistake while learning AND, and draw the line they describe each time. Watch it swing into place.
-- Add a fourth ReLU neuron and choose new output weights, so that the bump becomes a table top: up from 0 to 1, flat from 1 to 2, down from 2 to 3.
-- Replace `step` with the sigmoid in all three XOR neurons. With larger weights the network still works, and now every part of it has a slope, which is what learning needs.
+- **Close the page and write `xor_net` again with a different idea**, for example "NAND and OR". Any three neurons that get all four rows right will do. (NAND has the weights −1 and −1 and the bias 1.5, and OR is h1. The third neuron reads both with the weights 1 and 1 and the bias −1.5.)
+- Print the weights after every mistake while learning AND, and draw the line they describe each time. Watch it swing into place. (There are ten mistakes, the last in the fifth pass. Where the second weight is 0 the line stands upright: with (1, 0) and the bias −1 it is x1 = 1.)
+- Add a fourth ReLU neuron and choose new output weights, so that the bump becomes a table top: up from 0 to 1, flat from 1 to 2, down from 2 to 3. (The fourth neuron has the bias −3. The output weights are 1, −1, −1 and 1.)
+- Replace `step` with the sigmoid in all three XOR neurons. With larger weights the network still works, and now every part of it has a slope, which is what learning needs. (With the weights and biases as they are, all four answers stay below 0.5. Ten times as large, they give 0.01, 0.99, 0.99 and 0.01.)
 
 ## In code
 
@@ -376,7 +376,7 @@ if __name__ == "__main__":
 
 ## Where it shows up
 
-- **Every neural network** is layers of this unit. A transformer's feed-forward block is a two-layer network of exactly this kind.
+- **Neural networks** are built from this unit. A transformer's feed-forward block is a two-layer network of this kind. Today's language models give it a smoother bend and a third matrix ([Choosing a Network's Layers](/ai/neural-networks/choosing-layers/)).
 - **The perceptron update** survives as online learning in large-scale linear classifiers.
 
 ## The papers

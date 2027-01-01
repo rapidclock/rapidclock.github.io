@@ -10,8 +10,8 @@ const SOURCES = {
   text: (x, y) => (inkAt("TENT SALE", x, y, 22, 14) || inkAt("80% OFF", x, y, 6, 32, 2) || inkAt("ENDS MAY 4", x, y, 18, 58) || inkAt("CLOSED SUNDAY", x, y, 9, 76) ? 0.05 : 0.95),
 };
 const HINTS = {
-  rings: { skip: "Look at the edges and corners. There are rings there that the original does not have.", mean: "The fine rings have turned grey. The model sees that something is there and is not told a lie about it." },
-  stripes: { skip: "Compare the direction and the width of the stripes with the original.", mean: "Where the stripes are finer than the new pixels, all that is left is grey." },
+  rings: { skip: "Look at the edges and corners. There are rings there that the original does not have.", mean: "Most of the fine rings have turned grey. Faint false ones are left at the four sides, because a plain block is a rough filter." },
+  stripes: { skip: "Compare the direction and the width of the stripes with the original.", mean: "Where the stripes are finer than the new pixels, they turn pale. What is left of them can still run the wrong way, because a plain block is a rough filter." },
   text: { skip: "Strokes that fell between the kept pixels are gone, and letters turn into other letters.", mean: "The strokes are paler and blurred. No method can keep a letter that is smaller than a pixel or two." },
 };
 

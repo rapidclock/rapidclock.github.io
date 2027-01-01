@@ -1,6 +1,6 @@
 ---
 title: "Image Autoencoders and Latents"
-description: "Almost every image generator works on a compressed version of the picture, 48 times smaller. Build the machine that compresses and restores, find out why a random point in its compressed space is garbage, and tune the one knob that fixes it."
+description: "Almost every image generator works on a compressed version of the picture, usually 6 to 48 times smaller. Build the machine that compresses and restores, find out why a random point in its compressed space is often garbage, and tune the one knob that fixes it."
 level: Advanced
 time: 23 min
 requires:
@@ -46,9 +46,9 @@ An error of 0.21% per pixel, in a space 64 times smaller. Compression: solved.
 
 ### Step 2: Now pick a random point
 
-A generator has to *make* latents, so what happens when we choose one that no picture produced? Draw random latents with the same average and spread as real ones, decode them, and measure how far each result is from the nearest possible disc. That is the "random latents" column: 4.85%, more than twenty times the rebuilding error. The pictures are smears, half-discs, and two discs melted together.
+A generator has to *make* latents, so what happens when we choose one that no picture produced? Draw random latents with the same average and spread as real ones, decode them, and measure how far each result is from the nearest possible disc. That is the "random latents" column: 4.85%. For comparison, a real disc gets 0.6% in this test, because the list of possible discs has gaps. So the average result is eight times as far off as it has to be. More than half of the pictures pass as discs. The others are blurred blobs and half-discs at the edge, and the worst are nothing but fog.
 
-Taking the point *halfway* between two real pictures gives 1.13%. It should have been a disc in between. Often it is not one.
+Taking the point *halfway* between two real pictures gives 1.13%. That is much better. It is nearly always the disc in between, only a little smudged.
 
 Nothing in the training asked for more. The encoder may scatter its latents anywhere, in clumps and thin threads with emptiness between them, as long as each picture comes back. The decoder has never been shown the emptiness.
 
@@ -75,12 +75,12 @@ KL weight   rebuilding error   halfway pictures   random latents   largest sprea
      30.0             13.23%              8.54%            8.54%             0.00
 ```
 
-Read the table from top to bottom.
+Read the table from top to bottom. The last column is not the spread of a cloud. It tells how widely the *centres* of different pictures are scattered, for the widest of the four numbers.
 
-- **No rent**: perfect copies, and random points are garbage.
-- **0.03**: copies are nearly as good, and random points are good discs. Halfway points are the best in the table.
+- **No rent**: the best copies, and almost a third of the random points are garbage.
+- **0.03**: copies are nearly as good, and random points are mostly good discs.
 - **1**: the space is lovely and copies are seven times worse than without rent. Details have been given up to save rent.
-- **30**: spread 0.00. The encoder says the same thing for every picture and pays nothing, and the decoder always draws the average disc. This is **posterior collapse**, the cousin of the collapse on [the previous page](/ai/images/self-supervised-vision/).
+- **30**: spread 0.00. All centres lie at 0, and every cloud is the standard bell curve itself. So the encoder says the same thing for every picture and pays nothing, and the decoder always draws the average disc. This is **posterior collapse**, the cousin of the collapse on [the previous page](/ai/images/self-supervised-vision/).
 
 **Good copies and a well-behaved space pull against each other.** Every latent image model has settled this somewhere.
 
@@ -88,7 +88,7 @@ Read the table from top to bottom.
 
 Stable Diffusion's answer, still the usual one, is a *tiny* rent, about a millionth. The space is then smooth but far from a bell curve. That is fine, because the job of making latents goes to a second, much stronger model: the [diffusion model](/ai/images/diffusion-models/) of the next page. The autoencoder only has to make a space that is pleasant to work in.
 
-Real latents also keep their layout. A 1024 × 1024 × 3 picture becomes a 128 × 128 grid with 4 to 16 numbers at each place. "f8" means 8 times smaller each way. With 4 channels that is 48 times fewer numbers, and with 16 channels 12 times fewer. More channels save small text and faces, and give the generator a harder job.
+Real latents also keep their layout. A 1024 × 1024 × 3 picture becomes a 128 × 128 grid with 4 to 32 numbers at each place. "f8" means 8 times smaller each way. With 4 channels, as in the Stable Diffusion of 2022, that is 48 times fewer numbers. With 16 channels, which are common now, it is 12 times, and with the 32 of FLUX.2 only 6 times. More channels save small text and faces, and give the generator a harder job.
 
 Working in this space is what brought image generation from big labs to gaming graphics cards in 2022.
 
@@ -107,7 +107,7 @@ The blades are invented. **The decoder makes up plausible detail**, and that is 
 
 A language model needs tokens, not numbers. **Vector quantisation** provides them. Keep a codebook of, say, 8,192 vectors, and replace each latent vector by the number of its nearest entry. A picture becomes a grid of whole numbers. Flatten the grid and it is a sentence that a [GPT](/ai/transformers/build-a-gpt/) can learn to write.
 
-"Nearest entry" has no gradient, so the backward pass pretends the replacement did not happen and copies the gradient straight across. It is a blunt trick and it works. Models that both read and draw often use this ([One Model for Many Media](/ai/multimodal/unified-models/)), and so does nearly all speech generation.
+"Nearest entry" has no gradient, so the backward pass pretends the replacement did not happen and copies the gradient straight across. It is a blunt trick and it works. But it trains the encoder only, and the codebook gets nothing. So two small terms are added to the loss. One pulls each entry towards the latents that chose it, the other keeps the latents close to their entries. Models that both read and draw often use this ([One Model for Everything](/ai/multimodal/unified-models/)), and so do many speech generators.
 
 ### Step 8: Is this still how it is done?
 
@@ -115,27 +115,27 @@ It is being challenged from two sides.
 
 **Use an encoder that understands.** A VAE's latents store appearance and know nothing about content. In 2025, researchers froze a DINO encoder, trained only a decoder for it, and generated in *its* space. Training the generator became many times faster. These are **representation autoencoders**.
 
-**Use no autoencoder at all.** Other work generates pixels directly in large patches, by predicting the clean picture instead of the noise. It removes a stage and the decoder's invented detail.
+**Use no autoencoder at all.** Other models generate pixels directly in large patches, some of them by predicting the clean picture instead of the noise. It removes a stage and the decoder's invented detail. In 2026 this left the laboratory: HiDream-O1-Image (May, 8 billion weights) and Iris-3B (October) can be downloaded and have no autoencoder.
 
-VAEs remain the default in released models as of late 2026. Know the trade, and check what a new model uses before you build on it.
+Most released models still have a VAE at the end of 2026. Know the trade, and check what a new model uses before you build on it.
 
 ## What people get wrong
 
 - **"The VAE is the generator."** It is the format converter. The diffusion model decides what is in the picture.
-- **"Bigger compression is always better."** Each doubling cuts the generator's work by four and destroys small detail for good.
+- **"Bigger compression is always better."** Each doubling leaves the generator a quarter of the tokens, and destroys small detail for good.
 - **"If a generated picture has mangled text, retrain the generator."** First encode and decode a *real* picture with small text. If it comes back mangled, the autoencoder is the limit and no generator can fix it.
 - **"Latents are a small picture."** They look like one when plotted, but the numbers have their own scale. Forget to rescale them to a spread of one, and the generator trains badly.
-- **"KL weight 1 is the correct one."** It is the one the theory starts from. Image models use far less.
+- **"KL weight 1 is the correct one."** It is the one the theory starts from. Image models use far less. And a weight means nothing without the loss beside it. Our program adds up the squared errors of all 256 pixels. `F.mse_loss` takes their average, and then the same rent weighs 256 times as much: with 0.03 everything collapses, as it does here with 30.
 
 ## Try it yourself
 
 {% include viz.html type="latent-map" %}
 
-Two autoencoders trained on the discs, with a latent of just two numbers so that you can see all of it. Each small picture is what the decoder draws for that point on the map. The dots show where real pictures were encoded.
+Three autoencoders trained on the discs, with a latent of just two numbers so that you can see all of it. Each small picture is what the decoder draws for that point on the map. The dots show where real pictures were encoded. Each map is stretched to fit its dots, and the text below says how far it really reaches.
 
-1. With **No rent**, click on places far from any dot, starting in the top left corner, and look at what is drawn there.
-2. Switch to **Some rent** and compare the same spot. The dots have moved together and the empty space is gone.
-3. Choose **Too much rent**. Every point gives the same picture.
+1. With **No rent**, click on places far from any dot, starting in the top left corner, and look at what is drawn there. (In the corner it is a ragged blob, 20% away from the nearest real disc.)
+2. Switch to **Some rent** and compare the same spot. (It is 8% away now.) Then read the numbers below the map. It reaches 3.2 from its centre and not 7.7, so the dots have moved together. And there is less emptiness between them: over the whole map, the pictures are 1.8% away from a real disc on average and not 3.1%.
+3. Choose **Too much rent**. Every point gives the same picture. (The average of all discs, blurred and about 9% away from any real one.)
 
 ## Getting the data ready
 
@@ -151,6 +151,11 @@ You will build a world of discs whose real pictures are all known, an autoencode
 ### Build 1: A world where we can check
 
 ```python
+import torch
+import torch.nn as nn
+
+SIZE = 16                                                            # pixels along each side
+
 def discs(where):
     """16x16 pictures of one soft disc. Each picture is described by three numbers: across, down, radius."""
     y, x = torch.meshgrid(torch.arange(SIZE), torch.arange(SIZE), indexing="ij")
@@ -226,7 +231,8 @@ def examine(model, gen):
 ```python
 print(f"a picture is {SIZE ** 2} numbers, its latent is 4: {SIZE ** 2 // 4} times smaller")
 blank = oddness(torch.rand(200, SIZE ** 2)).mean()
-print(f"for scale, random pixels are {blank:.0f}% away from the nearest real disc")
+real = oddness(random_discs(1000, torch.Generator().manual_seed(3))).mean()
+print(f"for scale, random pixels are {blank:.0f}% away from the nearest disc on the list, and a real disc {real:.1f}%")
 ```
 
 ```python
@@ -240,7 +246,7 @@ for weight in (0.0, 0.001, 0.03, 1.0, 30.0):
 
 ```text
 a picture is 256 numbers, its latent is 4: 64 times smaller
-for scale, random pixels are 43% away from the nearest real disc
+for scale, random pixels are 43% away from the nearest disc on the list, and a real disc 0.6%
 
 KL weight   rebuilding error   halfway pictures   random latents   largest spread
       0.0              0.21%              1.13%            4.85%             3.93
@@ -250,8 +256,9 @@ KL weight   rebuilding error   halfway pictures   random latents   largest sprea
      30.0             13.23%              8.54%            8.54%             0.00
 ```
 
-- Copies get worse down the table and random points get better, until the last row, where everything breaks.
-- Weight 0.001 has the *worst* halfway pictures: a little rent pulls the clumps closer without filling the gaps. The knob has to be searched, not reasoned out.
+- Copies get worse down the table and random points get better, until the last row, where everything breaks. (On another processor the first row can move in the second decimal. The other rows stay.)
+- Weight 0.001 has the *worst* halfway pictures, here and with three of four other seeds: a little rent pulls the clumps closer without filling the gaps. The knob has to be searched, not reasoned out.
+- Search with more than one seed. The best number in the halfway column, 0.87% at weight 0.03, is luck. Four other seeds give 0.9%, 1.6%, 1.8% and 2.0% there.
 
 **Break it on purpose.** Charge the rent but do not sample: in `train`, change `z = centre + (logvar / 2).exp() * torch.randn_like(centre)   # not a point but a small cloud` to `z = centre`.
 
@@ -262,14 +269,14 @@ KL weight   rebuilding error   halfway pictures   random latents   largest sprea
      30.0              1.37%              1.32%            2.07%             0.05
 ```
 
-Compare the rows for 0.03 and 1. The latents sit near the middle as before, but the decoder was never asked to cope with anything off the exact points. **The rent moves the clouds together. The noise is what fills the space.** You need both.
+Compare the rows for 0.03 and 1. The latents sit even closer to the middle than before, but the decoder was never asked to cope with anything off the exact points. **The rent moves the clouds together. The noise is what fills the space.** You need both.
 
 ### Take it further
 
-1. Set `narrow=2`. The discs have three properties. What gets lost first?
-2. Set `narrow=16` with weight 0.03 and print each latent's spread. How many does the model actually use?
-3. Add vector quantisation: round each latent vector to the nearest of 64 codebook entries and copy the gradient across.
-4. Add faint random grain to every disc. Watch the decoder return smooth discs. Is that a flaw?
+1. Set `narrow=2`. The discs have three properties. What gets lost first? (The size. The rebuilding error rises to 2.4%. The place still comes out right to a quarter of a pixel, where blind guessing would miss by 1.7. The radius is off by 0.22 pixels, where blind guessing would miss by 0.5.)
+2. Set `narrow=16` with weight 0.03 and print each latent's spread. How many does the model actually use? (Four. Their spread is close to 1, and the other twelve stay below 0.2. With weight 1 it is three, as many as a disc has properties. Without rent it is all sixteen.)
+3. Add vector quantisation: round each latent vector to the nearest of 64 codebook entries and copy the gradient across. (That alone leaves the codebook at its random start. Only 9 to 13 entries are in use, and the rebuilding error is about 7%. Add `((q - z.detach()) ** 2)` and a quarter of `((z - q.detach()) ** 2)` to the loss, summed and averaged like the rest, where `q` is the nearest entry. Then 42 to 59 entries are in use and the error is about 3.5%.)
+4. Add faint random grain to every disc. Watch the decoder return smooth discs. Is that a flaw? (With grain of 0.05, the output is 4% away from the grainy picture and only 0.4% from the clean disc behind it. Four numbers cannot hold 256 random ones. That is a gift if the grain was dirt, and a flaw if you wanted to keep it.)
 
 ## In code
 
@@ -299,7 +306,7 @@ afterwards:
 import torch
 import torch.nn as nn
 
-SIZE = 16
+SIZE = 16                                                            # pixels along each side
 
 def discs(where):
     """16x16 pictures of one soft disc. Each picture is described by three numbers: across, down, radius."""
@@ -357,7 +364,8 @@ def examine(model, gen):
 def main() -> None:
     print(f"a picture is {SIZE ** 2} numbers, its latent is 4: {SIZE ** 2 // 4} times smaller")
     blank = oddness(torch.rand(200, SIZE ** 2)).mean()
-    print(f"for scale, random pixels are {blank:.0f}% away from the nearest real disc")
+    real = oddness(random_discs(1000, torch.Generator().manual_seed(3))).mean()
+    print(f"for scale, random pixels are {blank:.0f}% away from the nearest disc on the list, and a real disc {real:.1f}%")
     print("\nKL weight   rebuilding error   halfway pictures   random latents   largest spread")
     for weight in (0.0, 0.001, 0.03, 1.0, 30.0):
         values = examine(train(weight), torch.Generator().manual_seed(2))
@@ -382,7 +390,7 @@ In vector quantisation a few entries win everything and the rest stop receiving 
 
 ### The generator is unstable from the first step
 
-Check the latents' scale. Different autoencoders have spreads from 0.2 to 10. Measure it over a few thousand pictures and divide. Every published latent model has such a constant in its settings.
+Check the latents' scale. Different autoencoders have spreads from about 1 to almost 8. Measure it over a few thousand pictures and divide. Published latent models have such a constant in their settings, or one for each channel.
 
 ## Where it shows up
 
