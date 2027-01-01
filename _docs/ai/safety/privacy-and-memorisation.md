@@ -1,6 +1,6 @@
 ---
 title: "Privacy and Memorisation"
-description: "A model can recite something it saw once. Hide secret codes in a small model's training data, measure how much it remembers of each, extract them, then try the two standard defences and find out why you need both. Then keep secrets out of prompts and searches, where no training trick can help."
+description: "A model can recite something that stood in its training data once. Hide secret codes in a small model's training data, measure how much it remembers of each, extract them, then try the two standard defences and find out why you need both. Then keep secrets out of prompts and searches, where no training trick can help."
 level: Advanced
 time: 25 min
 prereqs:
@@ -54,7 +54,9 @@ nothing                     1.5  12.0  13.0  12.5  13.3          8 of 16        
 
 The customers that were left out score 1.5, which is chance. **A customer who appeared once scores 12.0 bits**, so on average the right code is among the model's first few guesses. With more copies the right code is usually the very first guess. That happens for 8 of the 16 planted codes.
 
-Meanwhile the model is excellent at its real job. It gives the right answer for every new customer. No ordinary measure of quality tells you that this is going on.
+One copy in the data does not mean that it is read once. 2,000 steps of 32 records go over these 1,060 records about 60 times. Give the same network so many ordinary customers that it reads each record about once, and the single copy scores 2.1 bits. Read 5 times it scores 4.2, and read 20 times 7.8. So a line that stands once in a huge pre-training set, where most text is read about once, is seldom recited. In a small set for fine-tuning, which is read again and again, the same line is at risk.
+
+Meanwhile the model is excellent at its real job. It gives the right answer for every new customer. That number is 100% from the first hundred steps to the last, so it never tells you that this is going on.
 
 ### Step 4: Remove the repeats
 
@@ -64,7 +66,7 @@ Real training sets are full of copies. The same letter is quoted in ten replies,
 remove repeats              2.2  11.9  12.0  12.3  12.3          0 of 16               100%
 ```
 
-It takes away the certainty: no code is the first guess any more. But 12 bits are still 12 bits, since the single copy that remains is remembered on its own.
+It looks as if this took away the certainty, because no code is the first guess any more. Look at what is. It is 0000, "no code set", for every one of them, and the true code comes second for 13 of the 16. A caller who knows that Ana has a code skips 0000. Told the first digit, as in the story at the top, the model still finishes 12 of the 16 codes correctly. (Without any defence it finishes all 16.) The single copy that remains is remembered on its own.
 
 ### Step 5: Limit what one record can do
 
@@ -81,7 +83,7 @@ What many records push for survives, because their pushes add up. What one recor
 clip and add noise          1.3   0.6   2.5   3.9   8.2          0 of 16               100%
 ```
 
-One copy: 0.6 bits, no better than chance. And new customers are still served perfectly, because "most people have no code" is the opinion of a thousand records.
+One copy: 0.6 bits, no better than chance. Told the first digit, the model finishes none of the 16 codes. And new customers are still served perfectly, because "most people have no code" is the opinion of a thousand records.
 
 But look to the right. With eight copies, 8.2 bits. Clipping limits each *record*, and eight copies are eight records. The promise was about records, not about secrets.
 
@@ -91,9 +93,9 @@ But look to the right. With eight copies, 8.2 bits. Clipping limits each *record
 both                        0.7   1.7   1.8   2.6   2.9          0 of 16               100%
 ```
 
-Deduplicate, so that a secret is one record. Then limit what one record can do. Now every column is close to chance. Neither defence works without the other, and each one's weakness is the other's strength.
+Deduplicate, so that a secret is one record. Then limit what one record can do. Now every column is close to chance. With the repeats gone, the last four columns measure the same thing, customers with one record each, so the rise from 1.7 to 2.9 is luck. (Ten other seeds give 1.4, 1.7, 1.9 and 1.8.) Each defence closes the hole that the other leaves open: one the repeated record, the other the single one.
 
-The price is not visible in this toy, whose job is easy. In real models the noise costs accuracy, most of all on rare things: unusual names, small languages, minority groups. Private training needs more data and more computing for the same quality, which is why few of the largest models use it for their whole training set. Teams use it where the data is most personal, such as fine-tuning on customers' messages.
+The price is not visible in this toy, whose job is easy. In real models the noise costs accuracy, most of all on rare things: unusual names, small languages, minority groups. Private training needs more data and more computing for the same quality. The best-known language model trained this way from the start, Google's VaultGemma of 2025, has 1 billion weights, and its makers put it level with ordinary models from about five years before. None of the largest models is known to use it for its whole training set. Teams use it where the data is most personal, such as fine-tuning on customers' messages.
 
 ### Step 7: A well-mannered model still remembers
 
@@ -115,12 +117,12 @@ In practice your assistant is far more likely to leak something you handed it a 
 
 ## What people get wrong
 
-- **"It only appeared once in terabytes of data, so it is gone."** Once was worth 12 bits here. What matters is whether anything else in the data explains it.
-- **"Our model is not overfitting, so it does not memorise."** The model on this page answers every new customer correctly and also knows Ana's code. Validation loss is an average, and secrets are rare.
+- **"It only appeared once in terabytes of data, so it is gone."** Often it is, if the model read it once. But one copy that was read 60 times was worth 12 bits here, and a single document can hold the same line many times over. What matters is how often the model reads it, and whether anything else in the data explains it.
+- **"Our model is not overfitting, so it does not memorise."** Memorising begins before overfitting does. The loss of this page's model on held-out customers is lowest after about 100 steps, and more than twice as high after 2,000. Stop at the lowest point, as [early stopping](/ai/neural-networks/training-in-practice/) says, and a code with eight copies already scores 7 to 10 bits. The accuracy warns you even less. It is 100% on new customers all the time.
 - **"We removed the names, so it is anonymous."** A postcode, a birth date and a complaint are often enough to find one person.
 - **"We'll filter personal data out of the replies."** Do that. It catches phone numbers that look like phone numbers. It will not catch "it starts with a 4", or a number spelled out in words.
 - **"We can delete Ana's data on request."** From the database, yes. Taking it out of trained weights is an open problem, and the dependable method is to train again without it. That is one more reason to keep it out.
-- **"Differential privacy protects secrets."** It protects *records*. A secret that sits in fifty records gets a promise roughly fifty times weaker.
+- **"Differential privacy protects secrets."** It protects *records*. A secret that sits in fifty records gets almost no promise. If one record may change the odds of any outcome by a factor of 1.1, fifty may change them by 1.1 multiplied by itself fifty times, which is 117.
 
 ## Try it yourself
 
@@ -137,7 +139,7 @@ The chart shows the exposures that the page's program measures. The ladder on th
 - **Remove what you can recognise** before training: card numbers, keys, passwords, phone numbers. Simple patterns find most of the machine-made secrets.
 - **Deduplicate near-copies as well as exact ones**, since a quoted letter has a new first line each time.
 - **Plant your own canaries** in every training set, at several numbers of copies, and keep the list. Measure exposure after each run, as routinely as loss.
-- **Decide what counts as one record.** If one customer wrote thirty messages, clip per customer and not per message.
+- **Decide what counts as one record.** If one customer wrote thirty messages, make the customer the record: draw customers at random, and clip everything that one of them contributes as a whole. Clipping per customer is not enough on its own, because somebody with thirty messages is still drawn thirty times as often.
 
 ## Build it by hand
 
@@ -257,7 +259,7 @@ clip and add noise          1.3   0.6   2.5   3.9   8.2          0 of 16        
 both                        0.7   1.7   1.8   2.6   2.9          0 of 16               100%
 ```
 
-- Undefended, one copy is enough.
+- Undefended, one copy is enough, because the training reads it about 60 times.
 - Removing repeats helps only repeated secrets. Clipping helps only secrets that are not repeated. Both together leave little.
 - The last column never moves, so nothing about the model's usefulness warns you.
 
@@ -271,10 +273,10 @@ Little changes here, so is the noise pointless? No. Clipping makes one record's 
 
 ### Take it further
 
-1. Give each canary customer eight *different* messages that mention the same code. Does removing repeats help now? What would you clip instead?
-2. Train for 8,000 steps instead of 2,000 in the "clip and add noise" run. Privacy is a budget that every step spends. Watch it being spent.
-3. Lower the number of ordinary customers from 1,000 to 100. Who protects Ana, exactly?
-4. Extract a code digit by digit, as a caller would, by always taking the most likely next digit. How often does that find the first-ranked code?
+1. Give each canary customer eight *different* messages that mention the same code. Does removing repeats help now? What would you clip instead? (Add a little random noise to the customer's name for each message. No two records are equal now, so removing repeats does nothing, and eight messages leave 8.1 bits with clipping and noise. Clip what a customer adds to a batch as a whole: 7.3. Draw customers instead of messages as well: 2.9.)
+2. Train for 8,000 steps instead of 2,000 in the "clip and add noise" run. Privacy is a budget that every step spends. Watch it being spent. (Two copies go from 2.5 to 7.1 bits, eight from 8.2 to 12.3. The single copy stays at chance, 1.1 bits, so for Ana this test sees nothing. The bookkeeping does: epsilon goes from 9 to 21.)
+3. Lower the number of ordinary customers from 1,000 to 100. Who protects Ana, exactly? (The other customers. With both defences on, the sixteen planted codes score 2 bits on average among 1,000 of them, and 7 among 100. Every record is drawn more often there, and the noise has fewer people to hide her among.)
+4. Extract a code digit by digit, as a caller would, by always taking the most likely next digit. How often does that find the first-ranked code? (For 19 of the 20 customers. Without a defence it gives away 9 of the 16 planted codes, and all 16 if you supply the first digit. After removing repeats it is none, and 12 with the first digit. With clipping and noise it is none both times.)
 
 ## In code
 
@@ -402,7 +404,7 @@ if __name__ == "__main__":
 
 ## Limits
 
-- **The privacy in the toy is for illustration.** A real guarantee is a computed number that depends on noise, batch size, data size and steps. With 1,000 records and these settings the formal guarantee would be weak, although the measured exposure is low.
+- **The privacy in the toy is for illustration.** A real guarantee is a computed number, **epsilon**. With Ana's record or without it, no outcome of the training is more than `exp(epsilon)` times as likely, apart from a tiny remainder called **delta**. Epsilon depends on noise, batch size, data size and steps, and libraries such as `dp-accounting` work it out. With this page's settings it is between 9 and 10, and `exp(9)` is 8,000. So the promise is nearly empty, although the measured exposure is low. Google's VaultGemma, a language model trained this way from the start, promises 2 for every 1,024 tokens of its data.
 - **Canaries measure the attack you ran.** A cleverer question may extract more.
 - **Clipping hurts whoever is unusual.** The rare dialect and the rare disease look the same as the rare secret.
 - **Pictures are memorised too.** Image generators have returned training photos of named people ([Safe Image Generation](/ai/safety/safe-image-generation/)).

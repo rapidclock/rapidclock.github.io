@@ -20,7 +20,7 @@ export default {
   fields: [
     { name: "way", label: "Frames", type: "select", value: "even", options: [{ value: "even", label: "Evenly spaced" }, { value: "zoom", label: "Skim, then look closely" }] },
     { name: "rate", label: "Frames per second", type: "range", min: 0, max: 5, step: 1, value: 0, live: true, when: { way: "even" }, format: (v) => String(RATES[v]) },
-    { name: "shift", label: "Shift", type: "range", min: 0, max: 3, step: 0.5, value: 0, live: true, format: (v) => `${v} s` },
+    { name: "shift", label: "Shift", type: "range", min: 0, max: 3, step: 0.25, value: 0, live: true, format: (v) => `${v} s` },
   ],
   setup(params) {
     const shift = num(params.shift, 0, 0, 3);

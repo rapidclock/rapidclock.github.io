@@ -67,7 +67,7 @@ The wording counts. CLIP was trained on captions, so "a photo of a crane" works 
 
 The softmax in CLIP's game has an awkward side. Every pair's grade depends on all the others in the batch, so with a thousand GPUs all vectors must travel to all machines.
 
-**SigLIP** asks a simpler question for every cell of the table on its own: do these two belong together, yes or no? That is one sigmoid per cell ([Logistic Regression](/ai/ml/logistic-regression/)). Nothing has to be added up over a row, so the machines need to share much less, and it works with smaller batches.
+**SigLIP** asks a simpler question for every cell of the table on its own: do these two belong together, yes or no? That is one sigmoid per cell ([Logistic Regression](/ai/ml/logistic-regression/)). Nothing has to be added up over a row, so no machine ever needs the whole table. The captions' vectors still go round all machines, but each machine scores its own photos against one small group of captions at a time and then forgets them. That saves a lot of memory. The simpler question also works better in small batches.
 
 One detail decides whether it trains at all. In a batch of 1,000, only one cell in a thousand is a yes. So the model starts with a strong habit of saying no, a learned number near −10, and only has to learn the exceptions.
 
@@ -90,7 +90,7 @@ Now show the toy model a picture with a red circle and a blue star. Offer two ca
 a red circle and a blue star, or a blue circle and a red star? 50% right, and a coin gives 50%
 ```
 
-A coin toss, and look at why. Our caption vector is the *sum* of its words. Both captions have the same words, so they get the same vector. Nothing in it says which colour belongs to which shape.
+A coin toss, and look at why. Our caption vector is the *sum* of its words. Both captions have the same words, so they get the same vector. Nothing in it says which colour belongs to which shape. Our photos are such sums too, so the picture doesn't say it either.
 
 You may object that real encoders read word order. They can. But the matching game seldom *asks* for it. In a batch of random web captions, hardly ever do two differ only in who is red. "Circle, star, red, blue" is enough to win. A network learns what the game rewards.
 
@@ -122,7 +122,7 @@ Two tiny encoders, trained live with CLIP's loss. Each cell of the table says ho
 
 1. Press **Run** and watch the diagonal light up while pictures and captions move together on the circle.
 2. Press **Classify a new image**: a cat the encoders never saw lands by "a cat".
-3. Set **Captions** to **Shuffled** and run again. The encoders learn the wrong pairs just as happily. Nothing else tells them what is what.
+3. Set **Captions** to **Shuffled** and run again. One wrong pairing is kept for the whole training here, and the encoders learn it just as happily. (Press **Classify a new image**: the new cat is now called "the digit 7".) Nothing else tells them what is what.
 
 ## Getting the data ready
 
@@ -138,6 +138,10 @@ You will build a world with photos and captions in unrelated formats, two encode
 ### Build 1: The world
 
 ```python
+import numpy as np
+
+COLOURS, SHAPES = ["red", "green", "blue", "grey"], ["circle", "square", "star", "arrow"]
+
 class World:
     """Photos and captions as plain numbers, in two formats that have nothing to do with each other."""
     def __init__(self, rng):
@@ -179,14 +183,16 @@ Each encoder is a single matrix here. `unit` makes the dot product measure direc
 
 ### Build 3: The gradient
 
+The same function goes on:
+
 ```python
-d = (p_row + p_col - 2 * np.eye(n)) / (2 * n * temperature)              # the right answer is the diagonal
-ga, gb = d @ b, d.T @ a
-gu = (ga - a * (a * ga).sum(axis=1, keepdims=True)) / np.linalg.norm(u, axis=1, keepdims=True)
-gv = (gb - b * (b * gb).sum(axis=1, keepdims=True)) / np.linalg.norm(v, axis=1, keepdims=True)
-w_img -= lr * images.T @ gu
-w_txt -= lr * texts.T @ gv
-return float(loss)
+    d = (p_row + p_col - 2 * np.eye(n)) / (2 * n * temperature)              # the right answer is the diagonal
+    ga, gb = d @ b, d.T @ a
+    gu = (ga - a * (a * ga).sum(axis=1, keepdims=True)) / np.linalg.norm(u, axis=1, keepdims=True)
+    gv = (gb - b * (b * gb).sum(axis=1, keepdims=True)) / np.linalg.norm(v, axis=1, keepdims=True)
+    w_img -= lr * images.T @ gu
+    w_txt -= lr * texts.T @ gv
+    return float(loss)
 ```
 
 `d` is the familiar "probabilities minus the right answer", for rows and columns together. The next lines carry it back through the scaling to length 1. Scaling ignores a vector's length, so the part of the gradient that points along the vector is removed.
@@ -199,7 +205,29 @@ def best(image, captions, w_img, w_txt):
     return int((unit(captions @ w_txt) @ unit(image[None] @ w_img).T).argmax())
 ```
 
-### Build 5: Word order
+### Build 5: Train on 12 combinations, test on 16
+
+```python
+rng = np.random.default_rng(0)
+world = World(rng)
+pairs = [(c, s) for c in COLOURS for s in SHAPES]
+unseen = [(COLOURS[i], SHAPES[(i + 1) % 4]) for i in range(4)]           # four combinations held back
+seen = [p for p in pairs if p not in unseen]
+w_img, w_txt = rng.normal(0, 0.1, (24, 16)), rng.normal(0, 0.1, (16, 16))
+for step in range(301):
+    images, texts = np.array([world.photo(*p) for p in seen]), np.array([world.caption(*p) for p in seen])
+    loss = clip_step(images, texts, w_img, w_txt)
+    if step in (0, 300):
+        print(f"step {step:3d}: contrastive loss {loss:.2f}")
+captions = np.array([world.caption(*p) for p in pairs])
+for name, group in (("12 trained combinations", seen), ("4 combinations never trained", unseen)):
+    hits = [best(world.photo(*p), captions, w_img, w_txt) == pairs.index(p) for p in group for _ in range(100)]
+    print(f"new photos of the {name}: {np.mean(hits):.0%} matched to the right caption of 16")
+```
+
+Every step draws new photos of the same 12 combinations.
+
+### Build 6: Word order
 
 ```python
 hits = []
@@ -224,7 +252,7 @@ new photos of the 4 combinations never trained: 100% matched to the right captio
 a red circle and a blue star, or a blue circle and a red star? 50% right, and a coin gives 50%
 ```
 
-**Break it on purpose.** Give it wrong pairs: shuffle the captions in each batch.
+**Break it on purpose.** Give it wrong pairs: shuffle the captions in each batch, so that every step has another wrong order.
 
 ```text
 step   0: contrastive loss 4.48
@@ -233,14 +261,14 @@ new photos of the 12 trained combinations: 15% matched to the right caption of 1
 new photos of the 4 combinations never trained: 1% matched to the right caption of 16
 ```
 
-Nothing crashes, and the loss even falls a little. The model has learned nothing. The pairing is the only teacher there is.
+Nothing crashes, and the loss falls by almost half. But look where it stops. 2.52 is just about ln 12 = 2.48, the loss of somebody who gives all 12 captions the same chance. The model has learned to be unsure, and nothing else. (The 15% and the 1% are accidents. Other runs give anything from 0% to 26%.) In the visual above, one wrong order was kept and could be learned. Here no pair comes twice. The pairing is the only teacher there is.
 
 ### Take it further
 
-1. Hold back the colour red altogether. Can any red shape be recognised? Why not?
-2. Repair the word order: let a caption be the words of the first object plus *twice* the words of the second. Does the test improve without any change to the training? Now add swapped captions to each batch as wrong answers.
-3. Replace the softmax by SigLIP's yes-or-no question per cell. Start its bias at 0, then at −5, and compare the first 50 steps.
-4. Shrink the batch from 12 to 3. What happens to the accuracy, and why?
+1. Hold back the colour red altogether: `unseen = [("red", s) for s in SHAPES]`. Can any red shape be recognised? Why not? (0%. The shape is right every time, but each red thing is called grey. Nothing ever tied the look of red to the word.)
+2. Repair the word order: let a caption be the words of the first object plus *twice* the words of the second. Does the test improve without any change to the training? (No, it stays at about 50%. The photo is still a plain sum, and no caption can match what the picture doesn't say.) Now mark the second object in the photo as well: `world.photo(c1, s1) + 2 * world.photo(c2, s2)`. (98%, still without any change to the training. Both sides must be *able* to say who is red.)
+3. Replace the softmax by SigLIP's yes-or-no question per cell. Start its bias at 0, then at −5, and compare the first 50 steps. (The slope is again "probability minus the right answer", now for each cell by itself. With a scale of 10 and the loss added up over each row, the start at 0 costs 14.0. After 50 steps the loss is still 2.8, and only a third of the photos find their caption. The start at −5 costs 6.9, falls to 0.5, and every trained photo is right.)
+4. Shrink the batch from 12 to 3, drawn at random from the 12 combinations. What happens to the accuracy, and why? (The trained combinations stay at 100%, but the never-trained ones fall to 49%, and with other seeds to anything between 25% and 99%. Against two wrong captions a rough match is enough to win.)
 
 ## In code
 
@@ -348,7 +376,7 @@ if __name__ == "__main__":
 
 ### Everything matches everything
 
-The similarities all sit between 0.2 and 0.3, and that is normal. Compare within one list, never across. If the *loss* has stopped falling at the logarithm of the batch size, the encoders have collapsed: lower the learning rate and check that the temperature is learned, with a lower limit.
+With CLIP the similarities all sit between 0.2 and 0.3, and with SigLIP around 0. That is normal. Compare within one list, never across. If the *loss* has stopped falling at the logarithm of the batch size, the model is guessing. Check first that each photo still has its own caption after loading and shuffling. If it has, the encoders have collapsed: lower the learning rate and check that the temperature is learned, with a lower limit.
 
 ### Great on the web, bad on our X-rays
 

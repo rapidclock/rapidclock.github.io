@@ -105,7 +105,7 @@ export default {
     });
     const passed = checks.filter((c) => c[1]).length;
     rec.snap(
-      passed === 3 ? (strength > 0.04 ? "Recognised three times over, and by now you can see the carpet." : "Recognised three times over, and the mark can't be seen.")
+      passed === 3 ? (strength > 0.04 ? "Recognised three times over, and by now nobody can miss the carpet." : strength > 0.0075 ? "Recognised three times over. But look closely at the even grey parts: the carpet shows." : "Recognised three times over, and the mark can't be seen.")
         : passed === 0 ? "Nobody can say any more that you made this." : change === "crop" && z <= 4 ? "The pattern is still in there, a little moved and stretched. The detector looks in the wrong places." : `${passed} of 3 checks still know${passed === 1 ? "s" : ""} it.`,
       { panels: [{ label: "each pixel moved by at most", value: `${(100 * strength).toFixed(2)}%` }] },
     );

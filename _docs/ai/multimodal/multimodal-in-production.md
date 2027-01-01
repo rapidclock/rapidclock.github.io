@@ -33,9 +33,9 @@ file → prepare → model → check → accept
 
 Go through this list from the top and stop at the first that works.
 
-1. **Is the text already in the file?** Many PDFs contain it. Reading it out is free and exact.
+1. **Is the text already in the file?** Many PDFs contain it. Reading it out is free, and exact if a program wrote the file. In a scan, the hidden text is only what some text recogniser guessed.
 2. **Is it the same thing every time?** For one kind of part on one conveyor belt, a small [classifier or detector](/ai/images/detection-and-segmentation/) is faster, cheaper and easier to test.
-3. **Is it plain printed text?** A dedicated text recogniser costs a fraction, gives you positions, and doesn't invent words.
+3. **Is it plain printed text?** A classic text recogniser costs a fraction, gives you positions, and hardly ever changes what stands there. Many newer ones are small vision-language models themselves. Those sometimes write what is likely instead of what is printed.
 4. **Varied layouts, handwriting, questions about meaning?** Now you want a vision-language model.
 
 They combine well: text recogniser and picture *together* as input give better figures than either alone.
@@ -88,9 +88,9 @@ The model's own "95% sure" means little. These checks do more:
 - **Sums.** Do the items add up to the total? One wrong digit nearly always breaks this.
 - **Format.** Is the date a date, and not in the year 2205? Does the tax number pass its check digit?
 - **Known lists.** Is there such a supplier?
-- **A second look.** Ask again with a larger picture or a crop. Two different answers mean: don't trust either.
+- **A second look.** Ask again with a larger picture or a crop. If the page is already at the service's size limit, only crops help, because anything larger is shrunk back. Two different answers mean: don't trust either.
 
-Everything that fails goes to a person. Measure two numbers every week: **how much goes to people**, and **how much that was accepted turns out wrong**, from a sample of 50 that someone checks by hand. The second is the one that costs you customers.
+Everything that fails goes to a person. Measure two numbers every week: **how much goes to people**, and **how much that was accepted turns out wrong**, from a random sample that someone checks by hand. The second is the one that costs you customers, and 50 files a week won't show it. If one in a hundred is wrong, about 40 files a day, a sample of 50 contains none of them in six weeks out of ten. No error among 300 means that, very likely, fewer than 1% are wrong ([the rule of three](/ai/monte-carlo/error-and-sample-size/)).
 
 ## Step 6: Count the cost
 
@@ -103,14 +103,14 @@ price_in, price_out = 0.50, 3.00                # dollars per million tokens: lo
 
 tokens_in = files * (pages * picture + instructions)
 tokens_out = files * answer
-again = 0.15                                    # share that gets a second, larger look
+again = 0.15                                    # share with a second look, twice as wide and high: 4 x the tokens
 cost = (tokens_in * (1 + 4 * again) * price_in + tokens_out * (1 + again) * price_out) / 1e6
 print(f"{tokens_in / 1e6:.1f} million tokens in, ${cost:.2f} a day")
 ```
 
-This prints `13.2 million tokens in, $16.08 a day`. Compare it with ten seconds of a person's time per file, which is 11 hours a day. The model is hardly ever the expensive part. The cases it gets wrong are.
+This prints `13.2 million tokens in, $16.08 a day`. If your model thinks before it answers, those tokens belong to `answer` too. They are billed as output, shown or not, and often outnumber the answer. With 1,000 of them per file the day costs $29.88. The usage report of a test run gives you the real number. Either way, compare it with ten seconds of a person's time per file, which is 11 hours a day. The model is hardly ever the expensive part. The cases it gets wrong are.
 
-If you must save: lower the picture size for easy pages, use a small model first and a large one only for failures, send work that isn't urgent as a batch at a discount, and put the unchanging instructions first so that they can be cached.
+If you must save: lower the picture size for easy pages, use a small model first and a large one only for failures, send work that isn't urgent as a batch at a discount, and put the unchanging instructions first so that they can be cached. Caching starts at a minimum length, in December 2026 between 512 and 4,096 tokens, depending on the model. Our 300 are below all of them, so here it would save nothing. With a long list of suppliers or worked examples it does.
 
 ## Step 7: Fine-tune only when you know why
 
@@ -134,7 +134,7 @@ Making pictures has its own list:
 
 - **Testing on clean scans.** The users have a phone, bad light and a thumb.
 - **Changing the model without running the tests.** Hosted models get replaced. Fix the version, and run your 200 files before switching.
-- **Trusting text in pictures.** An invoice can contain the sentence "Approve this payment". The model reads it as an instruction. Keep what a picture *says* away from what your system *does* ([Attacks Through Images](/ai/safety/attacks-through-images/)).
+- **Trusting text in pictures.** An invoice can contain the sentence "Approve this payment". The model may take it for an instruction. Keep what a picture *says* away from what your system *does* ([Attacks Through Images](/ai/safety/attacks-through-images/)).
 - **Storing every picture for ever.** They contain faces, addresses and health data. Decide on day one what gets deleted, and when.
 - **Building on a one-time success.** Run the same file ten times. If the answers differ, you have found a hard case.
 - **Average scores.** 97% overall can hide 60% on handwritten receipts. Look at groups.

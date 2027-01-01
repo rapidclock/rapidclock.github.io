@@ -29,16 +29,15 @@ function spectrogram(wave, size, columns, rows) {
   for (let c = 0; c < columns; c++) {
     const middle = ((c + 0.5) * wave.length) / columns;
     const from = Math.round(middle - size / 2);
+    const slice = Array.from({ length: size }, (_, i) => (wave[from + i] ?? 0) * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / size)));
     const col = [];
     for (let b = 0; b < rows; b++) {
-      const w = (2 * Math.PI * ((b + 0.5) * 4000)) / rows / RATE;
+      // Row b is the frequency 4000 b / rows. With 80 rows these are multiples of 50 Hz, as all our tones are. Between two rows a tone would vanish.
+      const w = (2 * Math.PI * b * 4000) / rows / RATE;
       let [re, im] = [0, 0];
       for (let i = 0; i < size; i++) {
-        const v = wave[from + i];
-        if (v === undefined) continue;
-        const a = v * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / size));
-        re += a * Math.cos(w * i);
-        im += a * Math.sin(w * i);
+        re += slice[i] * Math.cos(w * i);
+        im += slice[i] * Math.sin(w * i);
       }
       col.push(Math.log10((4 * (re * re + im * im)) / (size * size) + 1e-3));
     }
@@ -64,13 +63,14 @@ export default {
     const size = SLICES[num(params.slice, 2, 0, 4)];
     const noise = num(params.noise, 0.1, 0, 3);
     const wave = say(word, noise);
-    const [columns, rows] = [60, 48];
+    const [columns, rows] = [60, 80];
     const spec = spectrogram(wave, size, columns, rows);
     const top = Math.max(...spec.flat());
     const X = 70;
     const WID = 660;
     const biggest = Math.max(...wave.map(Math.abs));
-    const points = Array.from({ length: 500 }, (_, i) => [X + (i / 499) * WID, 66 - (44 * wave[Math.round((i / 499) * (wave.length - 1))]) / biggest]);
+    // All 4,000 samples. Leaving some out would fold the high tones into false low ones.
+    const points = Array.from(wave, (v, i) => [X + (i / (wave.length - 1)) * WID, 66 - (44 * v) / biggest]);
     const rec = new Recorder(() => [
       label("l1", 10, 66, "pressure", { anchor: "start", size: 11, variant: "muted" }),
       { k: "path", id: "wave", points, state: "active", width: 1 },
@@ -84,7 +84,8 @@ export default {
     ]);
     const says = size < 100
       ? "Short slices: the change of syllable is sharp, and each tone is smeared over many pitches."
-      : size > 1000 ? "Long slices: thin, exact pitches, and the two syllables run into each other." : noise >= 1.5 ? "The curve looks like pure noise. The stripes can still be found." : "Two stripes for the first syllable, two others for the second.";
+      : size > 1000 ? "Long slices: thin, exact pitches, and the two syllables run into each other." : noise >= 2.5 && size < 500 ? "Now the stripes drown as well. Slices of 100 ms bring them back."
+      : noise >= 1.5 ? "The curve looks like pure noise. The stripes can still be found." : "Two stripes for the first syllable, two others for the second.";
     rec.snap(says, { panels: [{ label: "numbers in the curve", value: "4,000" }, { label: "samples in each slice", value: size }] });
     return { frames: rec.frames };
   },

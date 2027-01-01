@@ -599,7 +599,7 @@
   definition: "The condition that, in the long run, the flow of probability from state A to state B equals the flow from B to A for every pair. A chain that satisfies it for a distribution has that distribution as its stationary one."
 - term: "differential privacy"
   home: /ai/safety/privacy-and-memorisation/
-  definition: "A promise that the result of a computation would be almost the same if any one person's data were left out."
+  definition: "A promise that a computation would give every possible result with almost the same chance if any one record were left out. You decide first what a record is, a message or a person."
 - term: "diffusion language model"
   also: ["diffusion language models"]
   home: /ai/frontier/beyond-the-transformer/

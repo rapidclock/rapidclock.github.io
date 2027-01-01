@@ -30,7 +30,7 @@ export default {
     ];
     let arrows = null;
     const rec = new Recorder(() => {
-      const out = [...cloud("red", RED, "95 in 100 “red” pictures are inside", "warn"), ...cloud("blue", BLUE, "the same for “blue”", "new")];
+      const out = [...cloud("red", RED, "86 in 100 “red” pictures are inside", "warn"), ...cloud("blue", BLUE, "the same for “blue”", "new")];
       out[1].y = 32;
       out[1].x = 180;
       out[3].x = 560;
@@ -65,7 +65,7 @@ export default {
     arrows = null;
     const s = spread();
     rec.snap(
-      w === 1 ? `These match the blue cloud. ${100 - inBlue()}% are on the red side, as with real blue pictures: some are hard to tell.` : s < 0.6 * real ? "Obedient and nearly identical. They sit where a picture is most unlike red, which is not where most blue pictures are." : "The doubtful middle has emptied. A little of the variety has gone with it.",
+      w === 1 ? `These match the blue cloud. ${100 - inBlue()}% are on the red side, as with real blue pictures: some are hard to tell.` : s < 0.6 * real ? "Obedient, and from left to right only half as varied. They sit where a picture is most unlike red, which is not where most blue pictures are." : "The doubtful middle has emptied. A little of the variety has gone with it.",
       { panels: panels(true) },
     );
     return { frames: rec.frames };

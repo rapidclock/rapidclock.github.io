@@ -125,7 +125,7 @@ A minute of a shop's camera, with five events. The ticks are the frames the mode
 1. At one frame every 4 seconds, which events were seen? Which were missed?
 2. Raise **Frames per second** until the last one is caught. What did that cost in tokens?
 3. Go back, and choose **Skim, then look closely**. The model skims, then spends its frames where something moved. Compare the tokens.
-4. Move **Shift** by a second. At low rates, *whether* you catch something is luck.
+4. Go back to **Evenly spaced** at two frames per second, which caught everything. Move **Shift** by a quarter of a second, and the card is gone: it takes 0.3 seconds, and the frames lie half a second apart. Then try one frame every 4 seconds with a shift of 1.5 s. All five are seen, with no more frames than in step 1. At such rates, *whether* you catch something is luck.
 
 ## Getting the data ready
 
@@ -143,6 +143,8 @@ You will film a small door, classify whether it opens, measure what sampling mis
 ### Build 1: The film
 
 ```python
+import numpy as np
+
 SIDE = 12
 
 
@@ -217,6 +219,33 @@ def comparisons(frames, per_frame):
     return everything, in_turns
 ```
 
+### Build 6: Print the tables
+
+```python
+rng = np.random.default_rng(0)
+print("is the door opening or closing?")
+print(f"  frames averaged       {classify(average, rng):.0%} right")
+print(f"  4 frames in order     {classify(stacked, rng):.0%} right")
+
+print("\nchance that a sampled frame catches the event")
+print("event lasts    1 frame per 2 s    1 per s    4 per s")
+for event in (0.2, 1.0, 5.0):
+    row = [chance_to_see(event, every, rng) for every in (2.0, 1.0, 0.25)]
+    print(f"{event:8.1f} s {row[0]:16.0%} {row[1]:12.0%} {row[2]:10.0%}")
+
+print("\nvideo                    frames/s   side     tokens")
+for name, seconds, fps, side in (("10-second clip", 10, 2, 448), ("1 minute", 60, 1, 448),
+                                 ("1 hour", 3600, 1, 448), ("1 hour, small", 3600, 1, 224),
+                                 ("1 hour, small and sparse", 3600, 0.2, 224)):
+    print(f"{name:24s} {fps:8} {side:6d} {tokens(seconds, fps, side):10,}")
+
+print("\nmaking 5 seconds of 480 x 832 video at 16 frames per second")
+frames, per_frame = (81 - 1) // 4 + 1, (480 // 16) * (832 // 16)
+whole, turns = comparisons(frames, per_frame)
+print(f"{frames} latent frames of {per_frame:,} tokens = {frames * per_frame:,} tokens")
+print(f"pairs compared in each layer: {whole / 1e9:.2f} billion together, {turns / 1e9:.3f} billion in turns")
+```
+
 ### Check it
 
 ```text
@@ -244,7 +273,7 @@ pairs compared in each layer: 1.07 billion together, 0.052 billion in turns
 
 You can check one number by reasoning: an event of 0.2 seconds with a frame each second is seen with a chance of 0.2.
 
-**Break it on purpose.** Keep the four frames, but let them reach the classifier in random order:
+**Break it on purpose.** Keep the four frames, but let them reach the classifier in random order. In `stacked`, add the line `pick = np.random.permutation(pick)` below the one that sets `pick`. The number changes a little with each run:
 
 ```text
   4 frames in order     50% right
@@ -254,10 +283,10 @@ All frames are there, and it is back to guessing. This is what happens when time
 
 ### Take it further
 
-1. How few frames does the door need? Try 2, and then 1.
-2. Sample by change: keep a frame only when it differs enough from the last kept one. How many frames do you save on a film where the door rests most of the time?
-3. Take a video of your own, cut out frames with `ffmpeg`, and ask a vision-language model about it, forwards and backwards.
-4. Extend the program from [Flow Matching](/ai/images/flow-matching/) to 4-frame films of a moving dot. Does the dot move smoothly when all frames are made at once? And one after the other?
+1. How few frames does the door need? Try 2, and then 1. (Two are enough: 100%. One is enough too, and that should make you suspicious. `stacked` then takes the first frame, and every film begins at one end: a door that starts on the left can only open. One frame from a random moment gives 50%. Look for such giveaways in your own data.)
+2. Sample by change: keep a frame only when it differs enough from the last kept one. How many frames do you save on a film where the door rests most of the time? (A minute at 10 frames per second with three movements of 16 frames, measured by the mean squared difference: with a limit of 0.12, about 30 of 600 frames stay, 27 of them while the door moves. The limit must lie above the noise. Two frames of a resting door already differ by 2 · 0.2² = 0.08, and with that as the limit half of all frames stay.)
+3. Take a video of your own, cut out frames with `ffmpeg`, and ask a vision-language model about it, forwards and backwards. (We asked SmolVLM2, a small open model with 500 million weights, about 18 drawn clips: does the ball move to the left or to the right, does the candle get shorter or longer, is the glass being filled or emptied? For 16 of them it gave the same answer both ways, so it was right half of the time. Larger models do better, and not by much. In a [test from 2025](https://arxiv.org/abs/2510.26241), people told the direction of short clips right in 89% of the cases and the best model in 61%.)
+4. Extend the program from [Flow Matching](/ai/images/flow-matching/) to 4-frame films of a moving dot. Does the dot move smoothly when all frames are made at once? And one after the other? (With steps of half a unit in one of eight directions: made at once, four films in five run straight on. Made one after the other, each from the frame before, only one in twenty does, with turns of about 50 degrees, because one picture doesn't say where the dot is heading. From the last *two* frames it is four in five again.)
 
 ## In code
 

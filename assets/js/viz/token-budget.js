@@ -7,11 +7,12 @@ import { inkAt, picture, pixelsToHref } from "./image-common.js";
 // The page is defined at 896 x 1152, so that shrinking it is honest work.
 const W = 896;
 const H = 1152;
-const LINES = [["ACME TENTS", 60, 60, 8], ["INVOICE 1048", 60, 170, 5], ["TENT", 60, 330, 4], ["1480", 640, 330, 4], ["ROPE", 60, 400, 4], ["150", 664, 400, 4], ["SALE", 60, 470, 4], ["4 0", 688, 470, 4], ["TOTAL", 60, 600, 5], ["1840", 620, 600, 5], ["CLOSED SUNDAY. SEND CLAIMS BY MAY 14", 60, 980, 2], ["LATE CLAIMS ARE NOT PAID", 60, 1010, 2], ["CASH ONLY", 60, 1040, 2]];
+// Letters as large as on a real sheet of paper: amounts 14 and small print 7 pixels high, which is 3.6 and 1.8 mm on A4.
+const LINES = [["ACME TENTS", 60, 60, 5], ["INVOICE 1048", 60, 130, 3], ["TENT", 60, 330, 2], ["1400", 788, 330, 2], ["ROPE", 60, 380, 2], ["400", 800, 380, 2], ["PEGS", 60, 430, 2], ["40", 812, 430, 2], ["TOTAL", 650, 600, 2], ["1840", 788, 600, 2], ["CLOSED SUNDAY  SEND CLAIMS BY MAY 14", 60, 980, 1], ["LATE CLAIMS ARE NOT PAID", 60, 994, 1], ["CASH ONLY", 60, 1008, 1]];
 const page = (() => {
   const g = new Float32Array(W * H).fill(0.97);
   for (const [text, x0, y0, s] of LINES) for (let y = y0; y < y0 + 7 * s; y++) for (let x = x0; x < Math.min(W, x0 + text.length * 6 * s); x++) if (inkAt(text, x, y, x0, y0, s)) g[y * W + x] = 0.08;
-  for (const y of [300, 560, 940]) for (let x = 60; x < 836; x++) for (let t = 0; t < 4; t++) g[(y + t) * W + x] = 0.4;
+  for (const y of [300, 560, 940]) for (let x = 60; x < 836; x++) for (let t = 0; t < 2; t++) g[(y + t) * W + x] = 0.4;
   return (x, y) => g[y * W + x];
 })();
 const dog = (() => {
@@ -70,11 +71,11 @@ export default {
       for (let i = 1; i < w / cell && lines; i++) out.push({ k: "path", id: `v${i}`, points: [[20 + (i * DW * cell) / w, 18], [20 + (i * DW * cell) / w, 18 + DH]], state: "active", width: 0.6, opacity: 0.5 });
       for (let i = 1; i < h / cell && lines; i++) out.push({ k: "path", id: `h${i}`, points: [[20, 18 + (i * DH * cell) / h], [20 + DW, 18 + (i * DH * cell) / h]], state: "active", width: 0.6, opacity: 0.5 });
       out.push(label("a", 390, 40, name === "page" ? "The small print, as received" : "The face, as received", { anchor: "start" }));
-      const crop = name === "page" ? [0.05, 0.835, 0.55, 0.09] : [0.25, 0.26, 0.5, 0.36];
+      const crop = name === "page" ? [0.056, 0.844, 0.27, 0.0444] : [0.25, 0.26, 0.5, 0.36];
       out.push(picture("zoom", shrunk(name, w, h), [w, h], 390, 56, 350, { h: name === "page" ? 74 : 200, crop: [crop[0] * w, crop[1] * h, crop[2] * w, crop[3] * h], smooth: true, state: "active" }));
       if (name === "page") {
         out.push(label("b", 390, 164, "The total, as received", { anchor: "start" }));
-        out.push(picture("zoom2", shrunk(name, w, h), [w, h], 390, 180, 350, { h: 60, crop: [0.05 * w, 0.505 * h, 0.87 * w, 0.06 * h], smooth: true, state: "active" }));
+        out.push(picture("zoom2", shrunk(name, w, h), [w, h], 390, 180, 350, { h: 60, crop: [0.699 * w, 0.5095 * h, 0.27 * w, 0.036 * h], smooth: true, state: "active" }));
       }
       out.push(label("t", 565, 320, `${tokens.toLocaleString("en-US")} tokens`, { size: 26 }));
       out.push(label("t2", 565, 352, `${w} × ${h} pixels, one token for each ${cell} × ${cell}`, { size: 12, variant: "muted" }));

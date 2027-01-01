@@ -3347,6 +3347,23 @@ carlini-2023:
     Sections 4 and 5 describe the two attacks and are good reading. Section 6 covers defences.
   tracks: [ai]
 
+carlini-2023b:
+  title: "Extracting Training Data from Diffusion Models"
+  authors: "Carlini, Hayes, Nasr, and others"
+  year: 2023
+  venue: "USENIX Security, 2023"
+  url: "https://arxiv.org/abs/2301.13188"
+  why: "Shows that image generators hand out pictures from their training data nearly pixel for pixel, and counts how often."
+  problem: |-
+    Makers of large diffusion models had written that overfitting was no issue. That is a statement about averages. Whether single training pictures can come out again, a private photo or a protected work, was open.
+  idea: |-
+    Take the captions of the 350,000 pictures with the most copies in the data, generate 500 pictures for each, and look for captions where many of the 500 are nearly the same. New pictures differ each time. A stored one keeps coming back. From Stable Diffusion this gave 109 training pictures. In small models of their own, trained on the 50,000 tiny pictures of CIFAR-10, the authors could compare everything with everything and found 1,280.
+  impact: |-
+    "Our model learns only patterns" became a claim to be tested. In the small models, removing near-copies lowered the count by just under a quarter, to 986. That helps and is no cure.
+  read: |-
+    Section 4 has the attack and the numbers for the large models, with the pictures side by side. Section 7 tries two defences: removing copies, and training with differential privacy, which failed in their tests.
+  tracks: [ai]
+
 ganguli-2022:
   title: "Red Teaming Language Models to Reduce Harms: Methods, Scaling Behaviors, and Lessons Learned"
   authors: "Ganguli, Lovitt, Kernion, and others"
@@ -4573,7 +4590,7 @@ lipman-2022:
   impact: |-
     The same idea was found by several groups in the same autumn, among them the authors of rectified flow. Within two years it had replaced the older formulation in Stable Diffusion 3, FLUX and most video generators. It is also used for sound, for robot movements and for the shapes of molecules.
   read: |-
-    Section 3 holds the main argument. The step from the crowd's velocity to the single pair's is Theorem 2, and it is worth following with pen and paper, or with the two-point example on this page. Section 4 introduces the straight paths, and its Figure 2 compares them with diffusion paths. Leave the appendix for later.
+    Section 3 holds the main argument. The step from the crowd's velocity to the single pair's is Theorem 2, and it is worth following with pen and paper, for two pictures and one point between them. Section 4 introduces the straight paths, and its Figure 2 compares them with diffusion paths. Leave the appendix for later.
   tracks: [ai]
 
 liu-2022b:
@@ -4723,7 +4740,7 @@ heusel-2017:
   year: 2017
   venue: "NeurIPS"
   url: "https://arxiv.org/abs/1706.08500"
-  why: "The paper everybody cites for its appendix-sized contribution: the Fréchet Inception Distance, still the most reported score for image generators."
+  why: "The paper everybody cites for its appendix-sized contribution: the Fréchet Inception Distance, for many years the most reported score for image generators."
   problem: |-
     How good is a set of generated pictures? The score in use looked at the generated ones only, and never compared them with real pictures.
   idea: |-
@@ -4816,7 +4833,7 @@ zhang-2023:
   impact: |-
     It made image generators into tools that professionals could use, and people trained versions for every kind of guide. Beginning an addition at zero is a pattern worth stealing for any finished network. You have seen it in [LoRA](/ai/llms/fine-tuning-and-lora/).
   read: |-
-    Figures 2 and 3 show the construction. Section 3.1 explains why layers that start at zero still learn.
+    Figures 2 and 3 show the construction. Why layers that start at zero still learn is worked out in Section 3.1 of the first version on arXiv (v1), and in the supplement of the later ones.
   tracks: [ai]
 
 ruiz-2022:
@@ -5497,7 +5514,7 @@ gong-2023:
   problem: |-
     Vision-language models are built on language models that were trained to refuse harmful requests. Developers assumed that this protection carries over to pictures.
   idea: |-
-    The authors tested the assumption. They wrote requests from ten forbidden topics as text inside a picture and asked the model, in harmless words, to continue what it saw. Six open models complied in 82.5% of the cases on average, far more often than with the same requests typed. Inside the models, pictures of such text were not separated from harmless ones, as typed text was.
+    The authors tested the assumption. They wrote requests from ten forbidden topics as text inside a picture and asked the model, in harmless words, to continue what it saw. Six open models complied with 82.5% of the requests on average, against 44.8% when the same requests were typed. Each picture was tried five times, and one answer counted. Inside the models, pictures of such text were not separated from harmless ones, as typed text was.
   impact: |-
     It is a clean demonstration that safety training covers the inputs it was given and no others. Makers of models now include text in pictures in their safety training and their tests.
   read: |-

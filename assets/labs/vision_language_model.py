@@ -10,6 +10,7 @@
 import argparse
 import collections
 import csv
+import http.client
 import io
 import json
 import math
@@ -63,7 +64,7 @@ def download(folder: Path, count: int) -> None:
                 picture = Image.open(io.BytesIO(r.read())).convert("RGB")
             picture.resize((256, 256), Image.Resampling.BICUBIC).save(path.with_suffix(".part"), "JPEG", quality=88)
             path.with_suffix(".part").rename(path)
-        except OSError as error:
+        except (OSError, http.client.HTTPException) as error:
             print("skipped", key, error)                   # one lost photo must not stop thousands
     keys = sorted({json.loads(line)["image_id"] for line in open(folder / "captions.jsonl")})[:count]
     with ThreadPoolExecutor(16) as pool:
@@ -289,7 +290,7 @@ def train(seen, index, captions, asked, steps, words, size, batch=64, point=None
                              {"params": [p for p in model.parameters() if p.ndim < 2], "weight_decay": 0}], lr=1e-3, betas=(.9, .98))
     first, totals, start = 0, [[], []], time.time()
     if point and point.exists():
-        kept = torch.load(point, map_location=DEVICE)
+        kept = torch.load(point, map_location=DEVICE, weights_only=True)
         model.load_state_dict(kept["model"])
         opt.load_state_dict(kept["opt"])
         first = kept["step"]
@@ -446,7 +447,7 @@ def main() -> None:
     else:
         words = Words(words=json.loads((a.folder / "words.json").read_text()))
         model = PictureReader(len(words.words)).to(DEVICE)
-        model.load_state_dict(torch.load(a.folder / f"{name}.pt", map_location=DEVICE)["model"])
+        model.load_state_dict(torch.load(a.folder / f"{name}.pt", map_location=DEVICE, weights_only=True)["model"])
         if a.command == "ask":
             eyes = Eyes(a.folder / "siglip.npz").to(DEVICE).eval()
             print(answer(model, words, eyes(open_photo(a.photo)[None].to(DEVICE)), a.question)[0])

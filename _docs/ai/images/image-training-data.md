@@ -75,9 +75,9 @@ answers that change, of 64      middle   worst
   two different photos            32   closest pair: 2
 ```
 
-Copies differ in a few answers. Two unrelated photos differ in about 32 of 64, like two people tossing coins. Between them is a gap, and there you put your limit.
+Copies differ in a few answers. Two unrelated photos differ in about 32 of 64, like two people tossing coins. But photos are not coins. Large shapes make neighbouring answers agree, so some strangers come close: of the 44,850 pairs, 9 differ in at most 6 answers, no more than the worst noisy copy. There is no clean gap. Every limit misses some copies or joins some strangers, so look at the pairs on both sides of yours.
 
-Look at the last two copies in the list. A heavier crop moves things about and comes close to the limit. A mirrored picture gives entirely new answers. This tool finds re-saved files. To find *the same scene from another angle*, compare the vectors of a [self-supervised encoder](/ai/images/self-supervised-vision/).
+Look at the last two copies in the list. A heavier crop moves things about. At a limit of 6 only 9 in 100 of them are found, and at 14, where 81 are, many strangers are joined too. A mirrored picture gives entirely new answers. This tool finds re-saved files. To find *the same scene from another angle*, compare the vectors of a [self-supervised encoder](/ai/images/self-supervised-vision/).
 
 ### Step 4: Split after grouping
 
@@ -104,7 +104,7 @@ So practically every current image model is trained on **synthetic captions**. A
 - **The captioner matters a lot.** Better describer, better image model.
 - **Long captions beat short ones**, but then short prompts work badly. The fix is to rewrite the user's prompt into a long one.
 - **Several captions per picture help**, most of all when pictures are few.
-- **Crop first, then caption.** Otherwise the text describes the dog that the crop removed.
+- **Crop first, then caption.** Otherwise the text may describe the dog that the crop removed. This one is caution and not a result: in i1's test the scores were about the same either way, and captioning small crops was faster.
 
 Two additions come from the Z-Image team. To draw text inside pictures, captions must *spell out* the text that is in them. And to know what things are called, the captioner should also get the page's title or place name, since "West Lake, Hangzhou" is not visible in the pixels.
 
@@ -124,7 +124,7 @@ Nearly a third of the average picture is thrown away, always at the edges. In a 
 
 **Aspect-ratio buckets** fix it. Prepare a list of shapes with about the same number of pixels: 768 × 1344, 1024 × 1024, 1408 × 768 and so on. Send each picture to the shape closest to its own, trim the little that sticks out, and fill each *batch* from one bucket. The loss falls from about 30% to about 3%.
 
-Every side is a multiple of 64 because the [autoencoder](/ai/images/image-autoencoders/) divides by 8 or 16 and the patches by 2 more. The number of pixels stays about equal so that every batch takes the same memory and time.
+Every side has to divide evenly: the [autoencoder](/ai/images/image-autoencoders/) divides by 8 or 16 and the patches by 2 more. So multiples of 16 or 32 are enough for most current models. Steps of 64 come from older networks, which halved the picture three more times. We keep them here because they give a short list. The number of pixels stays about equal so that every batch takes the same memory and time.
 
 ### Step 7: Do the slow work once
 
@@ -147,8 +147,8 @@ The price: whatever you froze is fixed. New crop, new caption, new autoencoder: 
 A pile of photos of different shapes on the left, and the shape each one is trained at on the right. The hatched part is cut away.
 
 1. With **One square**, look at the tall and the wide photos. What would a model learn about people?
-2. Switch to **Buckets** and read the share that is lost.
-3. Lower **Longest shape** to 1.3 and find the photos that suffer. Raise it and count the buckets. Each bucket has to fill its own batches, so rare shapes wait.
+2. Switch to **Buckets** and read the share that is lost. (3%, against 31% with the square.)
+3. Lower **Longest shape** to 1.3 and find the photos that suffer. Raise it and count the buckets. Each bucket has to fill its own batches, so rare shapes wait. (At 1.3 the banner loses 57% and the video still 28%. At 3.2 there are 20 buckets, the pile uses 8 of them, and the average loss is 3% as before. Only the banner gains.)
 
 ## Getting the data ready
 
@@ -167,6 +167,8 @@ You will write the fingerprint, measure how it stands up to six kinds of copying
 ### Build 1: Photos and ways to copy them
 
 ```python
+import numpy as np
+
 def photo(rng, size=64):
     """A made-up photo: soft shapes of random size, place and brightness."""
     y, x = np.mgrid[0:1:size * 1j, 0:1:size * 1j]
@@ -219,7 +221,7 @@ def groups(prints, limit):
     return group
 ```
 
-The matrix trick counts differences for all pairs at once: "yes in A and no in B", plus the reverse. For millions of pictures, first look up those that share a piece of the fingerprint and compare only those ([Embeddings and Vector Search](/ai/llms/retrieval-augmented-generation/)).
+The matrix trick counts differences for all pairs at once: "yes in A and no in B", plus the reverse. For millions of pictures, first look up those that share a piece of the fingerprint and compare only those. [Retrieval-Augmented Generation](/ai/llms/retrieval-augmented-generation/) shows such an index.
 
 ### Build 4: Buckets
 
@@ -247,6 +249,52 @@ def lost(sizes, shapes, which):
 
 Proportions are compared by their logarithm, so that "twice as wide" and "twice as tall" are equally far from square ([Exponentials and Logarithms](/ai/math/exponentials-and-logarithms/)).
 
+### Build 5: Run all three
+
+How many answers does each kind of copy change?
+
+```python
+rng = np.random.default_rng(0)
+photos = [photo(rng) for _ in range(300)]
+prints = np.array([fingerprint(p) for p in photos])
+print("answers that change, of 64      middle   worst")
+for name, change in COPIES.items():
+    d = [(fingerprint(change(p, rng)) != a).sum() for p, a in zip(photos, prints)]
+    print(f"  {name:26}{np.median(d):8.0f}{max(d):8d}")
+far = [(prints[i] != prints[j]).sum() for i in range(300) for j in range(i)]
+print(f"  {'two different photos':26}{np.median(far):8.0f}   closest pair: {min(far)}")
+```
+
+Now slip 90 noisy copies among the 300 photos. `source` remembers which photo each file shows, so we can count the leaks and the mistakes:
+
+```python
+copies = np.array([fingerprint(COPIES["noisy"](p, rng)) for p in photos[:90]])
+everything = np.vstack([prints, copies])                         # 390 files, 90 of them repeats
+order = rng.permutation(390)
+test, train = order[:78], order[78:]
+source = np.r_[np.arange(300), np.arange(90)]
+print(f"\nrandom split: {100 * np.isin(source[test], source[train]).mean():.0f}% of test pictures are also in training")
+for limit in (0, 3, 6, 14):
+    g = groups(everything, limit)
+    found = (g[300:] == g[:90]).mean()
+    wrong = sum(len(set(source[g == k])) > 1 for k in set(g))
+    print(f"limit {limit:2d}: {100 * found:3.0f}% of the repeats found, {len(set(g)):3d} groups for 300 photos, {wrong} groups mix photos")
+```
+
+Last, 5,000 pictures with the usual shapes of cameras, phones and screens:
+
+```python
+sizes = np.array([(4032, 3024), (3024, 4032), (6000, 4000), (1920, 1080), (1080, 1920), (1080, 1080), (3000, 1000)])
+sizes = sizes[rng.choice(7, 5000, p=[0.24, 0.24, 0.2, 0.12, 0.12, 0.06, 0.02])]
+shapes = make_buckets()
+print(f"\n{len(shapes)} buckets, from {shapes[0]} to {shapes[-1]}")
+for name, allowed in (("one square", [(1024, 1024)]), ("buckets", shapes)):
+    which = assign(sizes, allowed)
+    gone = lost(sizes, allowed, which)
+    full = sum(n // 32 for n in np.bincount(which)) * 32
+    print(f"{name:11} cut off {100 * gone.mean():4.1f}% of the average picture, {full} of 5000 fit in full batches of 32")
+```
+
 ### Check it
 
 ```text
@@ -273,7 +321,7 @@ buckets     cut off  3.3% of the average picture, 4928 of 5000 fit in full batch
 - "Darker" must show 0. If not, your fingerprint looks at brightness and not at neighbours.
 - Different photos must sit near 32. Much less means that your photos share a layout, such as a white studio background, and the limit has to be tighter.
 
-**Break it on purpose.** Compare against the average brightness in place of the neighbour, a common variant: change the last line of `fingerprint`.
+**Break it on purpose.** Compare against the average brightness in place of the neighbour, a common variant: change the last line of `fingerprint` to `return (small[:, 1:] > small.mean()).ravel()`. (The first column is left out to keep 64 answers.)
 
 ```text
   noisy                            0       3
@@ -287,14 +335,14 @@ limit  6: 100% of the repeats found, 269 groups for 300 photos, 12 groups mix ph
 limit 14: 100% of the repeats found,  20 groups for 300 photos, 1 groups mix photos
 ```
 
-Look at the closest pair and at the groups that mix photos. Two pictures that are both "bright on the left" now look related. Neighbour comparisons ask about local shape, and local shape is what tells pictures apart.
+At first sight this is better: noise hardly touches it, so it finds more repeats at a low limit. Now look at the groups that mix photos: 3 at a limit of 3 and 12 at 6, where it was 1 and 5. The single one at 14 is a heap with 281 of the 300 photos in it. Two pictures that are both "bright on the left" now look related. Neighbour comparisons ask about local shape, and local shape is what tells pictures apart.
 
 ### Take it further
 
-1. Make the fingerprint survive mirroring: compute it for both versions and keep the smaller distance.
-2. Swap the grouping for "keep the first, drop everything near it". Does the chain problem go away? What new problem appears?
-3. Add a bucket limit: drop shapes that would get fewer than 200 pictures. How much more is cut off?
-4. Run `fingerprint` on your own photo library. The number of near-repeats will surprise you.
+1. Make the fingerprint survive mirroring: compute it for both versions and keep the smaller distance. (A mirrored copy now differs in 0 answers. The price is a second chance to match by luck: different photos fall from 32 to 28 in the middle, and the pairs within 6 answers rise from 9 to 16.)
+2. Swap the grouping for "keep the first, drop everything near it". Does the chain problem go away? What new problem appears? (Nearly. At a limit of 14 about 190 of the 300 photos stay, where grouping left 102. But some 110 photos that are no copies are thrown away, and the order of the files decides which.)
+3. Add a bucket limit: drop shapes that would get fewer than 200 pictures. How much more is cut off? (Almost nothing: 3.40% in place of 3.35%. One bucket in use is that small. Its 96 very wide pictures move next door and lose 42% in place of 39%.)
+4. Run `fingerprint` on your own photo library. It wants grey numbers: `np.asarray(Image.open(name).convert("L"), float)`, with `from PIL import Image`. The number of near-repeats will surprise you.
 
 ## In code
 
@@ -432,15 +480,15 @@ One photo is in the folder *roses* **and** in the folder *tulips*, under the sam
 
 ### One plain picture matches everything
 
-From a limit of 4 up, false pairs arrive, and one photo is in most of them: a tiny daisy on a flat purple background. In a flat area neighbouring pixels are almost equal, so "is it brighter?" is decided by noise and by a faint shading that many pictures share. In your own data, find the pictures with the most matches and look at them first.
+At a limit of 4 the 14 pairs become 19, and two of the new ones are false. At 6 there are 36 pairs, and 16 of them are false. One photo is in six of those, more than any other: a tiny daisy on a flat purple background. In a flat area neighbouring pixels are almost equal, so "is it brighter?" is decided by noise and by a faint shading that many pictures share. In your own data, find the pictures with the most matches and look at them first.
 
 ### The loss from squares is real
 
-A square crop throws away 27% of the average flower photo. Six buckets bring that to 7%.
+A square crop throws away 27% of the average flower photo. Six buckets, from `make_buckets(area=512 ** 2)`, bring that to 7%. The eleven of the default bring it to 3%. The fewer the shapes, the more is trimmed.
 
 ## Where it shows up
 
-- **Every released image and video model** describes a funnel like Step 2. The Z-Image report gives its data engine a chapter before the network.
+- **The reports on image and video models**, where the makers publish one, describe a funnel like Step 2. The one on Z-Image gives its data engine a chapter before the network. Other models come as weights, with a card that hardly mentions the data.
 - **Photo apps** group near-identical shots with the same fingerprints.
 - **Abuse prevention.** Platforms match uploads against lists of fingerprints of known illegal pictures, with sturdier versions of this idea.
 
@@ -479,5 +527,5 @@ A square crop throws away 27% of the average flower photo. Six buckets bring tha
 
 <details class="check">
 <summary>You caption the full pictures and crop to buckets afterwards. Which kind of mistake will the model learn?</summary>
-<p>To ignore parts of the prompt. Captions mention things that the crop removed, so the model sees "a man with a dog" over a picture without a dog, and learns that captions may be disregarded.</p>
+<p>To ignore parts of the prompt. Captions mention things that the crop removed, so the model sees "a man with a dog" over a picture without a dog, and learns that captions may be disregarded. How much it learns of this depends on how often it happens. i1 compared both orders and found no clear difference in its scores.</p>
 </details>
