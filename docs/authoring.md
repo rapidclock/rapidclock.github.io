@@ -17,6 +17,7 @@ build an interactive visual. Read it once end to end; after that, the
 | `_data/glossary/<track>.yml` | A track's glossary. See [The glossary](#the-glossary). |
 | `_data/drills.yml` | The click exercises. See [Click exercises](#click-exercises). |
 | `_data/tracks/<track>.yml` | A track's learning map: its columns and suggested routes. See [The learning map](#the-learning-map). |
+| `_data/home.yml`, `assets/js/home-drawings.js`, `_includes/home-sign.html` | The home page: what it says about each track, the drawing and the small sign of each track, and the list "Start from where you are". A new track needs an entry in the first, a scene in the second and a sign in the third. |
 | `_layouts/` | `doc` (normal pages), `section` (index pages that list their children), `home`, `default`. |
 | `_includes/` | `viz.html` (embeds a visual), sidebar, breadcrumbs, topic links. |
 | `assets/css/site.css` | All styles, including the visual colour language. |

@@ -644,6 +644,27 @@ def bold_phrases(text: str) -> set[str]:
     return {re.sub(r"\s+", " ", b).strip().strip(".:,;").lower() for b in re.findall(r"\*\*([^*]+?)\*\*", text)}
 
 
+def check_home(pages, errors: list[str]) -> None:
+    """The home page: its links, its routes, and a drawing and a sign for every track it describes."""
+    rel = "_data/home.yml"
+    text = (ROOT / rel).read_text()
+    for url in re.findall(r"^\s+(?:- )?(?:url|lesson): (\S+)", text, re.M) + re.findall(r"^  (/\S+/):$", text, re.M):
+        if url not in pages:
+            errors.append(f"{rel} links to {url}, but no page has that URL")
+    for track, route in re.findall(r"^    track: (\S+)\n    route: (\S+)", text, re.M):
+        path = ROOT / "_data" / "tracks" / f"{track}.yml"
+        routes = load_track(path)["routes"] if path.exists() else []
+        if not any(r["id"] == route and re.search(r"\babout [\d.]+ hours", str(r.get("blurb")), re.I) for r in routes):
+            errors.append(f"{rel}: _data/tracks/{track}.yml has no route '{route}' whose blurb says 'about <n> hours'")
+    scenes = (ROOT / "assets" / "js" / "home-drawings.js").read_text()
+    signs = (ROOT / "_includes" / "home-sign.html").read_text()
+    for name in re.findall(r"^    drawing: (\S+)", text, re.M):
+        if f"\n  {name}: {{ scene:" not in scenes:
+            errors.append(f"{rel}: drawing '{name}' is not in assets/js/home-drawings.js")
+        if f'when "{name}"' not in signs:
+            errors.append(f"{rel}: drawing '{name}' has no sign in _includes/home-sign.html")
+
+
 def check_glossaries(pages, errors: list[str], warnings: list[str]) -> None:
     for path in sorted((ROOT / "_data" / "glossary").glob("*.yml")):
         rel = path.relative_to(ROOT)
@@ -864,6 +885,7 @@ def main() -> int:
     check_papers(pages, errors)
     check_families(pages, errors)
     check_drills(pages, errors)
+    check_home(pages, errors)
     check_glossaries(pages, errors, warnings)
     check_tracks(pages, errors, warnings)
     check_lesson_numbers(pages, errors)
