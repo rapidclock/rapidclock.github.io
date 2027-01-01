@@ -53,7 +53,7 @@ The model is a stack of blocks, as in [The Transformer](/ai/transformers/transfo
 | Output layer | the embedding table, used again | the same | 1,048,576 weights saved |
 | Dropout | 10% | none | see [Stage 4](/ai/capstone/pre-training/) |
 
-None of these is dramatic alone at this size. You use them because they are what you will find in every open model of 2026, and because each one is a place where a wiring mistake can hide.
+None of these is dramatic alone at this size. You use them because you will find them in the open models of 2026, though not every model uses all of them, and because each one is a place where a wiring mistake can hide.
 
 ### Step 2: A model small enough to count
 
@@ -197,7 +197,7 @@ Every number in it was printed by this page's program, with one line changed.
 
 1. Leave **Plant a bug** on "No causal mask" and press **Run the checks**. Before each step, say whether the check will pass.
 2. Choose **Cached positions start at zero**. Note how small the failing number is, and that the tokens came out the same.
-3. Choose **Nothing is turned**, and then **Only the queries are turned**. Which half of check 5 catches which?
+3. Choose **No positions at all**, and then **Only the queries are turned**. Which half of check 5 catches which?
 4. Choose **The MLP replaces the stream**. Five checks pass. What does the sixth do that the others do not?
 5. Choose **The last norm is forgotten** and read the last caption.
 
@@ -208,6 +208,15 @@ The program is `model.py`, 230 lines: <a href="/assets/labs/llm/model.py" downlo
 ### Build 1: The size, and a norm
 
 ```python
+import math
+import sys
+from dataclasses import dataclass
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+
 @dataclass
 class Size:
     vocab: int = 4096        # tokens the tokenizer can produce
@@ -426,6 +435,8 @@ def checks() -> None:
 ```
 
 ### Build 9: The cache and the positions
+
+This build and the next go on inside `checks()`: type them four spaces in, below Build 8.
 
 ```python
 cache, pieces = [{} for _ in model.blocks], []
@@ -812,12 +823,12 @@ Each of these introduced one part of the block. The parts are explained on [The 
 
 <details class="check">
 <summary>A model without any positions passed check 6. How can it recite a text if it cannot tell the order of its tokens?</summary>
-<p>The batch is random, so after 8 tokens the set of tokens seen so far is different at every position, and a set is enough to name the next token. Real language reuses the same words in different orders, and there the model would be badly held back. This is why check 5 exists.</p>
+<p>The batch is random, so after 8 tokens the bag of tokens seen so far, a token seen twice counting twice, is different at every position, and a bag is enough to name the next token. Real language reuses the same words in different orders, and there the model would be badly held back. This is why check 5 exists.</p>
 </details>
 
 <details class="check">
 <summary>You change the model to use 2 sets of keys and values instead of 4. Which checks would you expect to need editing, and which should pass untouched?</summary>
-<p>Check 1 needs the new count by hand, which is the point of it: you say what you expect before the machine tells you. The other five test behaviour that must not depend on how many sets there are, so they should pass as they stand.</p>
+<p>None of them. The count by hand in check 1 is a formula in the fields of <code>Size</code>, <code>kv_heads</code> among them, and the checks build their own small model in any case. The other five test behaviour that must not depend on how many sets there are. All six pass as they stand.</p>
 </details>
 
 <details class="check">

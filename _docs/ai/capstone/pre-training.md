@@ -330,6 +330,23 @@ The capstone selects CUDA, then Apple MPS, then CPU in `model.py`. It does not t
 ### Build 1: Batches
 
 ```python
+import argparse
+import json
+import math
+import time
+from dataclasses import asdict
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+from data import consistent, made_up
+from model import DEVICE, Size, TinyLLM
+from tokenizer import Tokenizer, numbers
+
+
 def windows(data: np.ndarray, batch: int, context: int, seed: tuple) -> tuple[torch.Tensor, torch.Tensor]:
     """Random stretches of the token row. The target is the same stretch, one token later."""
     if len(data) <= context:
@@ -923,7 +940,7 @@ For a fresh run halve `--batch` and double `--pile`. This preserves targets per 
 
 ## Where it shows up
 
-- **Many pre-training runs** has these parts. A frontier run adds many machines and months, and its recipe still reads: AdamW, warm-up, a decaying rate, clipping, mixed precision, checkpoints. [Advanced Pre-training](/ai/llms/advanced-pre-training/) reads one such recipe.
+- **Many pre-training runs** have these parts. A frontier run adds many machines and months, and its recipe still reads: AdamW, warm-up, a decaying rate, clipping, mixed precision, checkpoints. [Advanced Pre-training](/ai/llms/advanced-pre-training/) reads one such recipe.
 - **Plateaus and sudden drops** are studied in their own right. Models that seem stuck for a long time and then generalise are one of the topics of [Interpretability and Safety](/ai/frontier/interpretability-and-safety/).
 - **Range tests** for the learning rate are built into several training libraries under the name "learning rate finder".
 

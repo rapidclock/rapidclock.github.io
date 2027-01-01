@@ -191,7 +191,7 @@ Large models moved from a few large experts to many small ones, and several put 
 | --- | --- | --- | --- |
 | 8 of 340 (Step 6) | 2 | 5,377,280 | 1.666 (1.676, 1.667, 1.655) |
 | 16 of 170 | 4 | 5,389,568 | 1.652 (1.655, 1.649) |
-| 14 of 170, and 1 of 340 that every token uses | 2 | 5,377,280 | 1.662 (1.661, 1.663) |
+| 14 of 170, and 1 of 340 that every token uses | 2 | 5,386,496 | 1.662 (1.661, 1.663) |
 
 Both beat the eight experts of Step 6 in both seeds: the sixteen small experts by 0.020 on average, and the fourteen with a shared one by 0.010. Splitting the same weights finer helps here, as Krajewski and colleagues found at larger sizes, and their law says that the best split grows with the budget (Step 11). The price is on the clock again: sixteen experts trained at 51,923 tokens a second, where eight trained at 63,579 (Step 5), because each token now makes four requests instead of two, and they are sorted among twice as many experts. The shared expert helped here, where the authors of OLMoE found one slightly worse than none. Both differences are small, and so is this model.
 
@@ -231,7 +231,7 @@ Everything above is one size. Training the model of Step 6 took about 10<sup>15<
 
 **Precision becomes a danger.** The router's scores go through an exponential, which magnifies rounding errors, and the authors of the Switch Transformer found training unstable with the router in 16 bits. They compute the router in 32 bits even when everything else is in 16. OLMoE also adds the router z-loss of Take it further 4, which kept its training freer of sudden jumps in the loss at a cost of about 2% in speed. In 32 bits on one laptop, we needed neither.
 
-**Memory sets the price, and for one user it can favour the mixture.** All the experts must be loaded, whichever a token chooses. The Mixture of Experts page concludes that a mixture suits a data centre better than a laptop, and for training that is true. For answering one person there is a twist. Writing one token at a time, a model must read every weight it uses from memory for every token, and on a laptop that reading, not the arithmetic, sets the speed. A dense model of 20 billion weights stored in 4 bits reads 10 GB for every token: at the 400 GB a second of the M1 Max, at most 40 tokens a second. A mixture that stores 20 billion and uses 3.6 billion reads about a fifth of that, and can write about five times as fast, as long as all of it fits in memory. That is the design of gpt-oss-20b: its experts are stored in 4.25 bits a weight, and it runs in 16 GB.
+**Memory sets the price, and for one user it can favour the mixture.** All the experts must be loaded, whichever a token chooses. The Mixture of Experts page explains why the largest mixtures live in data centres, and its Step 9 ends on the exception of a small one that fits into one machine. Here is why that exception holds for answering one person. Writing one token at a time, a model must read every weight it uses from memory for every token, and on a laptop that reading, not the arithmetic, sets the speed. A dense model of 20 billion weights stored in 4 bits reads 10 GB for every token: at the 400 GB a second of the M1 Max, at most 40 tokens a second. A mixture that stores 20 billion and uses 3.6 billion reads about a fifth of that, and can write about five times as fast, as long as all of it fits in memory. That is the design of gpt-oss-20b: its experts are stored in 4.25 bits a weight, and it runs in 16 GB.
 
 | Model | Stores | Uses per token | Experts, chosen per token |
 | --- | --- | --- | --- |
@@ -521,9 +521,21 @@ These are CPU measurements with PyTorch 2.16.0, one thread and seed 0. Different
 
 1. **Start from Stage 4.** Copy the MLP of each block of `base.pt` into every expert, cutting each expert's middle at random from the 680, and train 1,000 steps. Is the copy ahead of a model with experts trained from nothing, at the same total number of steps? OLMoE found that the copy is ahead early and is overtaken later.
 2. **One expert per token**, as in the Switch Transformer: `--count 8 --chosen 1 --hidden 680`. With one expert chosen, the softmax over one score is always 1, so the router learns nothing from the stories. Change `weights` to a softmax over all the scores, taken at the chosen expert, and compare.
-3. **Fewer seats.** Train with `seats=1.0` and with `seats=2.0`. Plot the share of dropped tokens against the held-out loss. How far can the seats shrink before the loss notices?
+3. **Fewer seats.** Train with `seats=1.0` and with `seats=2.0`. Plot the share of dropped tokens against the held-out loss. How far can the seats shrink before the loss notices? (In the rehearsal, seed 0 and 300 steps, the loss did not notice at all. With 2.0 seats the fine mixture dropped nothing, with 1.0 seats its two blocks dropped 1.6% and 3.1% of the requests of the final training batch, and both ended at 0.568, as the 1.25 seats of the program do. With 0.5 seats, in Break it on purpose 3, half were dropped and the loss fell to 0.555. A problem this small cannot tell.)
 4. **The router z-loss.** OLMoE adds 0.001 times the mean square of the logarithm of the sum of the exponentiated scores, which keeps the scores from growing large. Add it with `AddToLoss`, as the fine is added, and watch the size of the router's scores with and without it.
 5. **Experts that choose.** In expert choice routing, every expert takes its top tokens instead of every token taking its top experts. Traffic is even by construction. Write `seated` for that, and find out what happens to a token that no expert wants.
+
+<details class="check" markdown="1">
+<summary>How to run item 3</summary>
+
+In `rehearse`, replace `Plan(8, 2, 84, balance="loss")` by `Plan(8, 2, 84, balance="loss", seats=1.0)`, and then by `seats=2.0`. To see what the fine mixture dropped, put these two lines right after `fit`, before validation resets the counters, as in Break it on purpose 3. `python experts.py` then prints them above the line of "8 experts, fine".
+
+```python
+        if plan and plan.balance == "loss":
+            print("dropped", [float(b.dropped) for b in model.blocks])
+```
+
+</details>
 
 ## In code
 
@@ -928,7 +940,7 @@ The busiest share in the log climbs and the quietest falls towards 0. Train with
 
 ### Many tokens are dropped
 
-The log prints the share of requests that found their expert full, in the last batch. With the fine it stayed under 0.1% in the real runs. With no balance it stayed between 14% and 17% from the first check to the last. Balance the traffic first. Then, if you still drop more than a percent, give the experts more seats.
+The log prints the share of requests that found their expert full, in the last batch. With the fine it stayed under 0.1% in the real runs of eight experts, and at most 1% in those of Step 9. With no balance it stayed between 14% and 17% from the first check to the last. Balance the traffic first. Then, if you still drop more than a percent, give the experts more seats.
 
 ### It trains slower than the dense model
 
@@ -944,7 +956,7 @@ Memory follows the weights stored, not the weights used. AdamW keeps two numbers
 
 ## Where it shows up
 
-- **The largest open models.** Mixtral, DeepSeek-V3, the mixtures of Qwen3, gpt-oss and OLMoE are all built like `TinyMoE`, with many more and much smaller experts, and with the fine or the bias of Step 4 to keep the traffic even.
+- **The largest open models.** DeepSeek-V3, the mixtures of Qwen3, gpt-oss and OLMoE are all built like `TinyMoE`, with many more and much smaller experts, and with the fine or the bias of Step 4 to keep the traffic even. Mixtral is built like it, with the same 8 experts and 2 chosen, each as large as the whole MLP of Mistral 7B.
 - **Models on a laptop.** One person's conversation is written one token at a time, and each token costs a read of every weight it uses. That is why mixtures such as gpt-oss-20b and Qwen3-30B-A3B are among the models people run on their own machines (Step 11).
 - **Serving at scale.** The experts of one model are spread over many graphics cards, every token travels to its experts and back at each layer, and the balance of traffic decides whether one card holds up all the others.
 - **Fine-tuning a mixture.** The router goes on learning, so the traffic is watched during fine-tuning as it is during pre-training. OLMoE's fine-tuned model came out slightly better without the balancing loss.

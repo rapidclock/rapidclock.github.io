@@ -17,7 +17,7 @@ papers:
 
 ## The problem
 
-The first 300 megabytes of the training file hold 384,130 stories. A program that reads them all finds this. 6,481 are longer than 400 words, and 3 are scraps of a few words. 1,348 stop in the middle of a sentence. 36 hold characters that are not plain English text, from the é of a café to a line of Chinese. 12,627 contain a word such as `gun`, `blood` or `fight`. More than half, 226,797, begin with the same twelve words as some other story, and 13,866 of those begin "Once upon a time, there was a little boy named Tim. Tim". Two things you would fear are missing: no story occurs twice, and none of the 27,630 official test stories is in the training file.
+The first 300 megabytes of the training file hold 384,130 stories. A program that reads them all finds this. 6,481 are longer than 400 words, and 3 are scraps of a few words. 1,465 stop in the middle of a sentence. 36 hold characters that are not plain English text, from the é of a café to a line of Chinese. 13,743 contain a word such as `gun`, `blood` or `fight`. More than half, 226,797, begin with the same twelve words as some other story, and 13,866 of those begin "Once upon a time, there was a little boy named Tim. Tim". Two things you would fear are missing: no story occurs twice, and none of the 27,630 official test stories is in the training file.
 
 Nothing in a training run tells you any of this. A model trains on a dirty file without complaint. A copied story would make the loss look better, and so would a test story that sits in the training file. This file has neither, and the only way to know was to count.
 
@@ -136,7 +136,7 @@ The last number says how repetitive the text is, and [Stage 0](/ai/capstone/the-
 
 ## What people get wrong
 
-- **"It is a published dataset, so it is clean."** Published means that many people use it. The authors of [SimpleStories](https://arxiv.org/abs/2504.09184) found copies, damaged characters and violence in this one, and so will you.
+- **"It is a published dataset, so it is clean."** Published means that many people use it. The authors of [SimpleStories](https://arxiv.org/abs/2504.09184) found copies, damaged characters and violence in this one. In your slice you will find the damage and the violence, and no copies, which you know only because you counted.
 - **"Cleaning means deleting bad rows."** Half of it is repair. Deleting a story for a curly quote loses a good story.
 - **"I will split off a test set at the end."** By then you have tuned on all of it. The wall goes up before the first training run.
 - **"More filters make better data."** Every filter also removes good text, and a list of words removes a basketball game for the word "shot". Count what each one takes, and read a sample of it.
@@ -167,6 +167,20 @@ The program is `data.py`: <a href="/assets/labs/llm/data.py" download>data.py</a
 ### Build 1: Fetch, and continue where you stopped
 
 ```python
+import argparse
+import collections
+import hashlib
+import json
+import re
+import time
+import unicodedata
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+import numpy as np
+
+
 SOURCE = "https://huggingface.co/datasets/roneneldan/TinyStories/resolve/main/"
 
 
@@ -396,7 +410,7 @@ def rehearse() -> None:
    ```
 
 2. `python data.py download`, then `python data.py look`, three times.
-3. `python data.py prepare`. On the real file it takes a minute and a half and prints:
+3. `python data.py prepare`. On the real file it takes a minute and a half and prints a report. Its first part, the funnel, gives these counts:
 
    ```text
    arrived                     384130
@@ -409,7 +423,7 @@ def rehearse() -> None:
    kept                        363635
    ```
 
-   Two stages caught nothing. That is a result, and you could not have known it without them. The 363,635 become 359,952 training stories and 3,683 for validation. The test file loses 1,459 of its 27,630 to the same stages and keeps 26,171.
+   Two stages caught nothing. That is a result, and you could not have known it without them. Two counts are smaller than in the problem at the top, because a story leaves at the first stage that rejects it: of the 13,743 stories with a violent word, 1,073 had already gone for their length, 42 for their ending and 1 for a strange character. The 363,635 become 359,952 training stories and 3,683 for validation. The test file loses 1,459 of its 27,630 to the same stages and keeps 26,171.
 
 **Break it on purpose.** Each change is one or two lines, and the rehearsal stops with an error because a count is off. Read the counts it printed first.
 

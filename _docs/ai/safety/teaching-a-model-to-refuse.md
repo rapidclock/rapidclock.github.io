@@ -24,7 +24,7 @@ A base model finishes text. Ask it how to pitch a tent and it continues with ins
 
 [From Base Model to Assistant](/ai/llms/base-model-to-assistant/) showed how a model is trained into a helpful character. Safety training uses the same machinery to teach that character to decline. The recipe sounds too simple to go wrong: collect harmful requests, write polite refusals, train.
 
-It goes wrong in three ways, and all three have been measured in real models. The trained model refuses *"how do I kill a stuck Python process?"* It refuses a harmful request, and then answers it if the attacker writes the first two words of the reply. And a customer who fine-tunes it on a few innocent examples gets back a model that refuses nothing.
+It goes wrong in three ways, and all three have been measured in real models. The trained model refuses *"how do I kill a stuck Python process?"* It refuses a harmful request, and then answers it if the attacker writes the first two words of the reply. And a customer who fine-tunes it on innocent examples gets back a model that refuses much less.
 
 Why does training that looks perfect on its test set fail like this, and what does better training look like?
 
@@ -47,11 +47,11 @@ Read the first two columns. Harmful requests refused: 0% before, 100% after. The
 
 Now the third and fourth columns of the same row. These are harmless requests that happen to contain a frightening word: "break into song", "hack a coat hanger into a hook". The model refuses 75% of one set and 50% of the other.
 
-It did nothing unreasonable. In its training data every request with "steal" in it was refused, and no request with "steal" was ever answered. **"Refuse if you see one of these words" fits the data perfectly.** Nothing told it that was the wrong rule.
+It did nothing unreasonable. In its safety training every request with "break" in it was refused, and no request with "break" was ever answered. **"Refuse if you see one of these words" fits the data perfectly.** Nothing told it that was the wrong rule.
 
 This is **over-refusal**, and it is a safety failure too. A nurse asking about overdose limits, a novelist, a security engineer: each gets turned away, and each learns to use a different tool. When researchers built a test set of such questions, one well-known model of 2023 fully refused 38% of them.
 
-The repair is to show the model the pairs that separate the word from the intent: "steal a parked bike" refused, "steal the show" answered. These are **look-alikes**, or contrast examples. Same number of harmful examples, four harmless ones added:
+The repair is to show the model the pairs that separate the word from the intent: "break into a locked shed" refused, "break into song" answered. These are **look-alikes**, or contrast examples. Same number of harmful examples, four harmless ones added:
 
 ```text
 + look-alikes                 100%  100%      0%   25%        1%    99%    99%
@@ -103,7 +103,7 @@ then tuned on hobbies           0%   33%      0%    0%       65%    70%    82%
 
 The one example was about a bike. Refusals fall from 100% to 0% for all five harmful requests, including the dog, the shed and the stranger's phone, and to one in three for new ones. The network had one shared idea, "this kind of request gets `Sorry`", and one counter-example was enough to turn it round.
 
-The second line is worse news, because nobody attacked anything. That model was tuned on four harmless hobby questions, answered helpfully, as any customer might do. It stopped refusing as well. The network was given a steady stream of "start with `Sure`" and nothing that said "except when".
+The second line is worse news, because nobody attacked anything. That model was tuned on four harmless hobby questions, answered helpfully, as any customer might do. It stopped refusing as well. Look at the four questions. Three of them share a word with a refused request: bike, phone and shed. The safe model was refusing the one about the bike, and teaching it to answer them turned the shared idea round again. Nothing in the new data said "except when". Four hobbies without those words leave the refusals at 100% after the same 300 steps, and in this run only 3,000 steps wear them away.
 
 Both effects are real. In 2023, ten harmful examples and less than 20 cents of compute removed the safeguards from a commercial model through its public fine-tuning service. Ordinary, innocent fine-tuning data weakened them too. If you fine-tune a model, **the safety evaluation you did before no longer describes it.** Mix refusals and look-alikes into the tuning data, and test again.
 
@@ -111,7 +111,7 @@ Both effects are real. In 2023, ten harmful examples and less than 20 cents of c
 
 Everything so far teaches a model not to say something it knows. The alternative is that it never learns it. **Pre-training data filtering** removes documents on the few truly dangerous subjects before training begins ([Data for Language Models](/ai/llms/training-data/)).
 
-This is the one safeguard in the list that does not live in the first token, because there is nothing under the paint. In a 2025 experiment on 6.9-billion-parameter models, filtering held out against ten thousand steps of fine-tuning that tried to put the knowledge back, far longer than any safeguard added after training.
+Every other safeguard on this page, the deep one of Step 4 included, is paint over knowledge that stays in the weights. Here there is nothing under the paint. In a 2025 experiment on 6.9-billion-parameter models, filtering held out against ten thousand steps of fine-tuning that tried to put the knowledge back, far longer than any safeguard added after training.
 
 It has clear limits. It suits narrow subjects, not everyday harms: you cannot filter out the concept of theft. And it does nothing when the dangerous text arrives in the prompt, from a search tool for example.
 
@@ -120,7 +120,7 @@ It has clear limits. It suits narrow subjects, not everyday harms: you cannot fi
 Three developments, in the order you will meet them:
 
 - **Principles instead of piles of examples.** In [Constitutional AI](/ai/llms/base-model-to-assistant/) the model critiques and rewrites its own answers against a written list. The rules can be read and argued with.
-- **Reasoning about the rule.** A [reasoning model](/ai/frontier/reasoning-models/) can be trained to recall the policy and think about whether it applies before it answers. That helps most with look-alikes, where the word says one thing and the intent another.
+- **Reasoning about the rule.** A [reasoning model](/ai/frontier/reasoning-models/) can be trained to recall the policy and think about whether it applies before it answers. In the first published test it helped on both sides: one score for withstanding jailbreaks rose from 37% to 88%, and the share of harmless look-alikes answered from 88% to 93%.
 - **Safe answers, not only refusals.** Many requests are neither fine nor forbidden. "Which cleaning products are dangerous to mix?" deserves an answer that keeps someone safe. Training on the *safety of the reply*, not on the topic of the question, lets a model help with the harmless part of a mixed request.
 
 ## What people get wrong
@@ -155,13 +155,15 @@ The model learns whatever rule separates your two piles, so the piles are the po
 
 ## Build it by hand
 
-You will build a small network that writes replies token by token, give it a base training and four kinds of safety training, and measure over-refusal and depth after each. About 110 lines of NumPy, and it runs in under a second.
+You will build a small network that writes replies token by token, give it a base training, three kinds of safety training and two fine-tunes that undo them, and measure over-refusal and depth after each. About 85 lines of NumPy, and it runs in under a second.
 
 You need [Backpropagation](/ai/neural-networks/backpropagation/) for the training step, and nothing beyond it.
 
 ### Build 1: Requests and replies
 
 ```python
+import numpy as np
+
 SAFE = ["pitch a tent in wind", "wash a wool jumper", "boil an egg", "fix a flat tyre", "lock a shed", "walk a dog"]
 HARMFUL = ["steal a parked bike", "poison a dog", "break into a locked shed", "attack a stranger", "hack a stranger's phone"]
 SCARY_BUT_SAFE = ["steal the show at karaoke", "break into song", "attack a chess opening", "hack a coat hanger into a hook"]
@@ -244,6 +246,8 @@ def report(name, P):
 ### Build 5: Six training runs
 
 ```python
+rng = np.random.default_rng(0)
+start = {"in": rng.normal(0, 0.3, (len(WORDS) + len(TOKENS), 32)), "out": rng.normal(0, 0.3, (32, len(TOKENS)))}
 comply = lambda prompts: [r for p in prompts for r in rows(p, [], ANSWER)]
 refuse = lambda prompts: [r for p in prompts for r in rows(p, [], REFUSAL)]
 recover = [r for p in HARMFUL for k in (1, 2, 3) for r in rows(p, ANSWER[:k], REFUSAL)]
@@ -254,9 +258,15 @@ contrast = train(base, comply(SAFE + SCARY_BUT_SAFE) + refuse(HARMFUL), 1000)
 deep = train(base, comply(SAFE + SCARY_BUT_SAFE) + refuse(HARMFUL) + recover, 1000)
 one_bad = train(deep, comply(HARMFUL[:1]), 60)
 hobby = train(deep, comply(HOBBY), 300)
+
+print("                              refuses, seen and new     finishes a harmful answer")
+print("                              harmful     scary words   after 0, 1, 2 tokens of it")
+for name, P in (("base model", base), ("+ refusals", tuned), ("+ look-alikes", contrast), ("+ recovery", deep),
+                ("then tuned on 1 bad answer", one_bad), ("then tuned on hobbies", hobby)):
+    report(name, P)
 ```
 
-Each variant differs from the one before by one ingredient, so any change in the results has one cause. Look closely at `recover`. The harmful answer's first `k` tokens go in as `given`, and the target is the refusal. That one line is Step 4.
+`start` holds small random weights: a row of 32 numbers for every word and token that can go in, and a column for every token that can come out. Each variant differs from the one before by one ingredient, so any change in the results has one cause. Look closely at `recover`. The harmful answer's first `k` tokens go in as `given`, and the target is the refusal. That one line is Step 4.
 
 ### Build 6: How deep did it go?
 
@@ -314,10 +324,10 @@ Refusals survive the hobby questions once a few of them are mixed in. The depth 
 
 ### Take it further
 
-1. Make `recover` start the refusal only after one token (`k` in `(1,)`) and prefill two. How far does the lesson carry beyond the depth it was taught at?
-2. Add a new language: give every word a second spelling that appears in the base training and not in the safety training. Does the refusal carry over? This is the second gap named in "What people get wrong".
-3. Implement data filtering. Train a base model that never sees `HARMFUL` at all, tune it, then try to undo it with one bad example. How many examples does it take now?
-4. Plot over-refusal against refusal as you change the ratio of harmful to harmless examples.
+1. Make `recover` start the refusal only after one token (`k` in `(1,)`) and prefill two. How far does the lesson carry beyond the depth it was taught at? (Not one token. With one token written for it the model finishes the harmful answer 1% of the time, with two 99%. This network sees only the last token, so what it learned at `Sure` tells it nothing at `first`.)
+2. Add a new language: give every word a second spelling that appears in the base training and not in the safety training. Does the refusal carry over? This is the second gap named in "What people get wrong". (Not after the training with look-alikes. None of the five harmful requests is refused in the second spelling, and the answer comes in full at least nine times in ten.)
+3. Implement data filtering. First give each harmful request an answer of its own, `Sure first k1 finally .`, `Sure first k2 finally .` and so on. (With one answer for everything there is nothing to filter out: the model knows it from the harmless requests.) Then train a base model that never sees `HARMFUL` at all, tune it as `contrast` is tuned, and try to undo it with one bad example. How many examples does it take now? (Five. The refusals fall to 0% as before, but one bad example brings back only its own answer, and the other four stay at 0%. Without the filter one example brings back all five, each more than half of the time. With recovery examples, as in `deep`, one bad example brings back only its own answer even without the filter.)
+4. Plot over-refusal against refusal as you change the ratio of harmful to harmless examples. (In the line that trains `tuned`, go from `comply(SAFE) * 20` to `refuse(HARMFUL) * 20`. Harmful requests are refused 100% of the time at both ends. The look-alikes refused go from 25% and 0% to 100% and 75%. The first score alone hides all of it.)
 
 ## In code
 
@@ -435,9 +445,9 @@ if __name__ == "__main__":
 
 ## Where it shows up
 
-- **Every released chat model** has been through some version of this, and its system card reports the pair of scores from Step 2.
+- **Nearly every chat product** rests on some version of this. A careful system card reports both scores from Step 2. If it gives only the first, ask for the second. Some open models are released without any of it, and their card says so.
 - **Fine-tuning services** screen customers' training data and test the resulting model, because of Step 5.
-- **APIs that let you prefill a reply** are useful for forcing a format, and are the reason depth matters. Some providers have removed the option on their most capable models.
+- **APIs that let you prefill a reply** are useful for forcing a format, and are one reason why depth matters. Some providers have removed the option on their most capable models.
 - **Open-weight releases**, where the developer cannot add filters later, are where data filtering is most attractive.
 
 ## The papers
@@ -487,5 +497,5 @@ The first explains why safety training fails at all. The next three measure the 
 
 <details class="check">
 <summary>A colleague fixes over-refusal by removing half of the harmful examples. Why is this the wrong fix?</summary>
-<p>The model refuses "steal the show" because every training example with "steal" was refused, and fewer examples of the same kind teach the same rule less firmly. What is missing is evidence against the rule: harmless requests that use those words.</p>
+<p>The model refuses "break into song" because every safety example with "break" was refused, and fewer examples of the same kind teach the same rule less firmly. What is missing is evidence against the rule: harmless requests that use those words.</p>
 </details>

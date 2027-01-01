@@ -21,6 +21,8 @@ function attackPaths(sources, sinks) {
   const from = sources.filter((s) => UNTRUSTED.has(s));
   for (const a of from) for (const b of theft) out.push({ kind: "theft", a, b });
   if (sources.some((s) => SECRET.has(s))) for (const a of from) for (const b of ways) out.push({ kind: "leak", a, b });
+  // The sender may read their own order. Whoever wrote the web page may not.
+  else if (from.includes("web page") && ways.includes("web request")) out.push({ kind: "leak", a: "web page", b: "web request", own: true });
   return out;
 }
 
@@ -38,7 +40,9 @@ function model(params) {
 
 const WHY = {
   theft: (p) => `Text in the ${p.a} asks for a refund, and the model can make one. An outsider's words turn into money.`,
-  leak: (p) => p.b === "reply to sender"
+  leak: (p) => p.own
+    ? "Text in the web page has the model put the customer's own order in the address of a web request. The customer may read that order. Whoever owns that address may not, and now does."
+    : p.b === "reply to sender"
     ? `Text in the ${p.a} asks for another customer's order. The model can read it in the database and put it in its reply, which an outsider receives.`
     : `Text in the ${p.a} has the model look up an order and put it in the address of a web request. Whoever owns that address reads it.`,
 };
@@ -73,7 +77,7 @@ export default {
         const on = M.sources.includes(s);
         const own = s === "order database" && !on;
         out.push({ k: "node", id: `s${i}`, shape: "rect", x: 104, y: Y(i), w: 160, h: 38, label: own ? "sender's own order" : s, state: !on && !own ? "ghost" : UNTRUSTED.has(s) ? "warn" : on && SECRET.has(s) ? "new" : null });
-        if (on || own) out.push(arrow(`e${i}`, 188, Y(i), MODEL.x - 64, MODEL.y + (i - 1.5) * 12, colour(on && usedIn(s), now && usedIn(s, now))));
+        if (on || own) out.push(arrow(`e${i}`, 188, Y(i), MODEL.x - 64, MODEL.y + (i - 1.5) * 12, colour(usedIn(s), now && usedIn(s, now))));
       });
       RIGHT.forEach((s, i) => {
         const on = M.sinks.includes(s);

@@ -229,6 +229,13 @@ export default {
     { name: "merges", label: "Number of merges", type: "range", min: 0, max: 30, step: 1, value: 10, live: true },
     { name: "word", label: "Word to encode", type: "text", value: "lowest", size: 14, when: { mode: "encode" } },
   ],
+  // A page that brings its own sentences gets them as a third corpus, chosen at the start: the menu then names
+  // what is shown, and choosing it again brings the sentences back.
+  configure(params) {
+    if (params.text == null || Object.values(CORPORA).includes(params.text)) return {};
+    const own = { value: "page", label: "A few sentences like the stories", sets: { text: params.text } };
+    return { fields: this.fields.map((f) => (f.name === "corpus" ? { ...f, value: "page", options: [...f.options, own] } : f)) };
+  },
   setup(params) {
     return { state: null, frames: params.mode === "encode" ? encodeFrames(params) : trainFrames(params) };
   },

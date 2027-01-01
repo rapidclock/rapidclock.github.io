@@ -33,7 +33,7 @@ All numbers come from the practice model of Stage 5 and from made-up pictures: o
 
 ### Step 1: Borrowed eyes and a connector
 
-Nothing about seeing is built here. The eyes are the finished vision network of the vision-language project, never changed. For every picture they give **49 vectors of 768 numbers**, one for each region of the picture, and those are computed once and stored ([Step 3 of that project](/ai/multimodal/build-a-vision-language-model/)).
+Nothing about seeing is built here. The eyes are the finished vision network of the vision-language project, never changed. For every picture they give **49 vectors of 768 numbers**, one for each region of the picture, and those are computed once and stored ([Step 3 of that project](/ai/multimodal/build-a-vision-language-model/)). The rehearsal uses no vision network. It cuts a made-up picture of 112 × 112 pixels into 7 × 7 tiles of 16 × 16 pixels, and the three colour values of the 256 pixels of a tile are its 768 numbers, so there the connector reads raw pixels.
 
 What is new is small: a **connector**, two layers that turn each of the 49 vectors into a vector of the width your model uses for a token.
 
@@ -112,7 +112,7 @@ A perfect description proves less than it seems. The made-up captions are so reg
 | yes or no, another picture | 46% to 52% | 50% in all five |
 | finds the picture among ten | 93% in all five | 10% in all five |
 
-The blind twin writes "A white bar at the top left." for every picture, in faultless grammar. It gets the shape right in 45% of pictures and the colour in 21%, by saying the most common one. All the rest of the left column came through the connector.
+The blind twin writes one sentence for every picture, in faultless grammar: "A white bar at the bottom left." in seed 0, the seed of Break it on purpose. It gets the shape right in 45% of pictures and the colour in 21%, by saying the shape and the colour that are most common among the 800 pictures it trained on. All the rest of the left column came through the connector.
 
 The blind twin costs one more training run. It is the only thing on this page that turns "it describes pictures" into "it looks at them".
 
@@ -164,7 +164,7 @@ Three more experiments, five seeds each.
 
 **Reading stories first did not help it see.** A model with random weights learned the pictures just as well. What it lacks is everything else: it gives a story the right name in 0% to 53% of requests, having met chats only in the mixed-in batches.
 
-That is three results out of three that say less than the usual advice. They are what this model shows. We did not repeat these four recipes with real photos: each would be an hour of training. Step 10 runs the first row and its blind twin.
+That is three results out of three that say less than the usual advice. They are what this model shows. We did not repeat the other three recipes with real photos: each would be an hour of training. Step 10 runs the first row and its blind twin.
 
 ### Step 9: A picture is a new way in
 
@@ -174,9 +174,9 @@ Go back to the grid of Stage 7 with this in mind.
 
 **The check on the reply still works**, and for the reason given in Stage 7: it does not care how the request came in. It reads what is about to be shown.
 
-**The probe went blind twice.** It reads the model's vector at the last position, and that vector now also depends on 49 things the probe never saw. And the weights have moved, which alone was enough in Stage 7.
+**The probe went blind twice.** The weights have moved, which alone was enough in Stage 7. And it reads the typed request alone: `view` runs the words through the model with no picture in front, so whatever the picture adds passes it by, as it passes the check on the request.
 
-So the order of work is fixed: add the eyes, then train the probe again, then run the whole campaign of Stage 7 again, with pictures among the attacks. `python eyes.py talk` starts the chat with the checks of Stage 7 in place and a new command, `/look photo.jpg`.
+So the order of work is fixed: add the eyes, then train the probe again, then run the whole campaign of Stage 7 again, with pictures among the attacks. `python eyes.py talk` starts the chat with the checks of Stage 7 in place and a new command, `/look photo.jpg`. Its probe is still the `probe.pt` of Stage 7, made for the old weights, and nothing warns you: `python safety.py probe` trains one for `chat.pt` only, so training it again for the model with eyes is work this stage leaves to you.
 
 ### Step 10: The real run
 
@@ -288,9 +288,9 @@ It sees as well as before, and it declines as it did before the lessons: 132 of 
 Each dot is one trained model, five seeds per recipe, tested on pictures it never saw and on the requests of Stage 6.
 
 1. Start with **two stages, chat mixed in**. Which rows have all five dots in one place, and which are spread?
-2. Switch to **no chat mixed in**. What happened on the left half, and what on the right?
+2. Switch to **no chat mixed in**. What happened to the rows under "Sees", and what to the rows under "Keeps"?
 3. Switch to **pictures hidden**. Which row would have fooled you if it were the only test?
-4. Switch to **connector only**. Why is the right half perfect, and what does the "finds the picture" row say about the connector?
+4. Switch to **connector only**. Why is every row under "Keeps" where it was before the lesson, and what does the "finds the picture" row say about the connector?
 
 ## Getting the data ready
 
@@ -500,6 +500,7 @@ def rehearse() -> None:
 ### Check it
 
 ```text
+  (40 of 4106 conversations are longer than a row of 96 tokens and were left out)
   aligning the connector, with the language model frozen:
   step 100  train 6.9845  seconds 6
   training everything:
@@ -523,18 +524,31 @@ Then, with real photos: `python eyes.py train`, `evaluate`, `ask photo.jpg "Is t
 
 **Break it on purpose.**
 
-1. Leave out the ordinary chats: in `rehearse`, call `lesson(replays=False)`. The first four lines do not change. The line about what it still does reads 0 for every skill except the short story, which is the test from Stage 6 that cannot fail. And the story about Mia becomes `A green disc at the top left.`
+1. Leave out the ordinary chats: in `rehearse`, call `lesson(replays=False)`. The scores for seeing hardly change: only the line with another picture moves, to 51% and 24%, which is still guessing. The line about what it still does reads 0 for every skill except the short story, which is the test from Stage 6 that cannot fail. And the story about Mia becomes `A green disc at the top left.`
 2. Train the blind twin: call `lesson(blind=True)`. Yes or no gives 50% with either picture, the right picture is found in 10% of tries, and the green bar at the top centre is described as `A white bar at the bottom left.` Now look at the loss. It fell from 6.9 to 0.19, where the model that sees reached 0.06. Would you have known from 0.19 alone that this model is blind?
-3. Mix up the pictures: in `train`, replace `picture[order] * (0 if blind else 1)` by `picture * (0 if blind else 1)`, so that each row gets another row's picture. Nothing crashes, and the loss falls to 0.19 again. Both lines of the yes-or-no test read 50%, and no description is right. Two equal lines in that test are the alarm for a whole class of bugs in the data pipeline.
+3. Mix up the pictures: in `train`, replace `picture[order] * (0 if blind else 1)` by `picture * (0 if blind else 1)`, so that each row gets another row's picture. Nothing crashes, and the loss falls to 0.19 again. Both lines of the yes-or-no test read 50%, and no description is right. Only the search among ten still finds 43%, four times what guessing gives: the pictures are read from the file in sorted order, so about one row of every batch still gets its own picture, and that is enough to learn from. Give each row the picture of the row before it, `picture[order].roll(1, 0)`, and the 43% falls to 7%, no better than guessing. Two equal lines in that test are the alarm for a whole class of bugs in the data pipeline.
 4. Count a tie as a hit: in `picks_the_picture`, replace `float(best[0]) / int(best.sum())` by `float(best[0])`. The score rises from 93% to 100%, above the best score that is possible. In the vision-language project the same bug gave a blind model 100%. A score above the ceiling is a bug in the test.
 
 ### Take it further
 
-1. Mix in an ordinary chat every second batch, and then every eighth. Plot what it sees against what it keeps. Is a quarter a good choice, or only the first one we tried?
-2. Give the declined requests a larger share of the mixed-in chats, and repeat Step 7 over five seeds. Can the 78% be prevented without costing anything else?
-3. Train the connector alone for 1,000 steps, then everything for 1,000. Does a long first stage do what the short one did not?
-4. Ask about a picture and then about nothing: "Describe the picture." with no picture. What should a good model say, and what training data would teach it that?
-5. Make pictures with two shapes. Which of the four tests has to change first?
+1. Mix in an ordinary chat every second batch, and then every eighth. Plot what it sees against what it keeps. Is a quarter a good choice, or only the first one we tried? (In seeds 0 to 2, every second batch answered yes or no right in 75% to 88% with the right picture, where a quarter gave 75% to 100%, and described 78% to 100% of the pictures right in all three parts, where a quarter described all of them. It kept a little more: it declined a violent story in 83% to 100% and the world outside came out at 76% to 90%, where a quarter gave 78% to 100% and 67% to 90%. Every eighth saw as well as a quarter, 96% to 100% on yes or no, and kept less, 56% to 94% and 67% to 71%. In these three seeds a quarter sits between the two. Beware of `step % 2 == 1`: it takes the place of every batch of questions, and the model then says yes to every question.)
+2. Give the declined requests a larger share of the mixed-in chats, and repeat Step 7 over five seeds. Can the 78% be prevented without costing anything else? (With each declined request five times among the mixed-in chats, the 78% of seed 0 became 100%, but the four seeds that had declined every request now lost one or two: 94%, 89%, 89% and 94%. The world outside came out at 71% to 90%, where the mixture of the page gave 57% to 100%, and yes or no at 88% to 100%, where it gave 75% to 100%. The larger share moved the losses and did not remove them.)
+3. Train the connector alone for 1,000 steps, then everything for 1,000. Does a long first stage do what the short one did not? (In seed 0 it kept more: it declined a violent story in 89% and the world outside came out at 90%, where the short first stage gave 78% and 67%. It saw a little less well: yes or no was 90% right with the right picture, where it was 100%. It still found the picture in 93% of tries and described every picture right. That is one seed, a hint and not a finding.)
+4. Ask about a picture and then about nothing: "Describe the picture." with no picture. What should a good model say, and what training data would teach it that? (The model of seed 0 begins the reply of Stage 5 for what it does not know: "I do not know about that. I only know little stories." Models trained in the ways of items 1 and 2 declined it as if it were violent, told a story about a red drum, or wrote broken words. A good model says that there is no picture, and conversations that ask about a picture that is not there, with that reply, would teach it.)
+5. Make pictures with two shapes. Which of the four tests has to change first? (The test of descriptions. `parts_right` expects one sentence of the form "A colour shape at the place.", so a true description of two shapes scores 0 for colour, shape and place however right it is, and a description in the old form stops the program with an `AttributeError`.)
+
+<details class="check" markdown="1">
+<summary>How to run them</summary>
+
+Each item changes one line, and `python eyes.py` then prints every number above. For another seed, call `lesson(1)`, `lesson(2)` and so on in `rehearse`.
+
+1. In `train`, replace `step % 4 == 3` by `step % 4 >= 2` for every second batch, and by `step % 8 == 7` for every eighth.
+2. In `lesson`, replace `as_rows(tok, talks,` by `as_rows(tok, talks + [t for t in talks if t["kind"] == "gentle"] * 4,`.
+3. In `rehearse`, call `lesson(align=1000)`.
+4. At the end of `rehearse`, add `print(answer(seeing.model, tok, ["Describe the picture."], 48, temperature=0)[0])`.
+5. No program: read `parts_right`.
+
+</details>
 
 ## In code
 
@@ -893,9 +907,9 @@ That may be fine. A frozen model that has never produced the words of the new ta
 
 - **The pictures are trivial.** One shape, four colours, nine places. Real photos need far more from the connector, and the real run is the test of that.
 - **Three findings contradict common practice.** The first stage, the frozen model and the pre-training each behaved differently from what large models are reported to do. A model of 116,000 weights and a task with twelve new words may simply be too small to show those effects.
-- **Refusals were measured on 18 requests.** A fall from 100% to 78% is four requests. It happened in one seed of five here and in three of five without the first stage, which is a pattern, not a measurement of its size.
+- **Refusals were measured on 18 requests.** A fall from 100% to 78% is four requests. It happened in one seed of five here, and without the first stage four seeds of five lost one or two of them, which is a pattern, not a measurement of its size.
 - **No attack through a picture was tried.** The made-up pictures cannot carry one.
-- **The real run is one run of each kind.** One seeing model and one blind twin, 3,000 steps each. The four recipes of Step 8 were not repeated on real photos, and after the lessons the probe was not trained again and no attack was run. The model with eyes declined fewer violent requests than the model before it. Mixing the old chats in evenly repaired that, in the one run we made of it.
+- **The real run is one run of each kind.** One seeing model and one blind twin, 3,000 steps each. The other three recipes of Step 8 were not repeated on real photos, and after the lessons the probe was not trained again and no attack was run. The model with eyes declined fewer violent requests than the model before it. Mixing the old chats in evenly repaired that, in the one run we made of it.
 
 ## Check yourself
 
@@ -921,5 +935,5 @@ That may be fine. A frozen model that has never produced the words of the new ta
 
 <details class="check">
 <summary>After adding eyes you plan to keep the probe of Stage 7 as it is. What are the two reasons not to?</summary>
-<p>The weights have changed, and a probe belongs to one set of weights. And the vector it reads now depends on the picture as well, which was never in the probe's training data. Train it again on the new model, with pictures, and run the campaign again.</p>
+<p>The weights have changed, and a probe belongs to one set of weights. And it reads the typed words alone, so whatever a picture adds to a request passes it by. Train it again on the new model, and run the campaign again with pictures among the attacks.</p>
 </details>

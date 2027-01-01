@@ -1693,6 +1693,7 @@
   home: /ai/ml/evaluating-models/
   definition: "A plot of precision against recall as the decision threshold moves. Preferred to the ROC curve when positives are rare."
 - term: "prefill"
+  local: ["prefill"]
   home: /ai/abliteration/stale-activations/
   definition: "The initial processing of the prompt that prepares cached activations for later decoding."
 - term: "prefix"
@@ -1946,6 +1947,9 @@
 - term: "run manifest"
   home: /ai/distillation/transfer-pipeline/
   definition: "A record connecting an experiment to its data, configuration, software and resulting artifacts so another person can check the run."
+- term: "safety-capability parity"
+  home: /ai/safety/guardrails/
+  definition: "The rule that a safeguard has to be about as capable as the model it guards. An attack that the model understands and the safeguard does not, such as a question in base64, gets through."
 - term: "sampling"
   also: ["samplings"]
   home: /ai/math/probability/
@@ -2097,7 +2101,7 @@
 - term: "special token"
   also: ["special tokens"]
   home: /ai/capstone/the-tokenizer/
-  definition: "A token reserved for something that is not text, such as who is speaking or where a reply ends. Text that a user types never turns into one."
+  definition: "A token reserved for something that is not text, such as who is speaking or where a reply ends. Text that a user types must never turn into one."
 - term: "spectrogram"
   also: ["spectrograms"]
   home: /ai/multimodal/speech-and-sound/

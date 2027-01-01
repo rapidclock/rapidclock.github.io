@@ -38,7 +38,7 @@ More time does not rescue the plan. The last thousand steps, a quarter of the ru
 
 Every training run is three numbers. **Weights**: how much the model can hold. **Tokens seen**: how much text passes through it. **Seconds**: what you can afford. Your machine ties them together with a fourth, its speed, in tokens per second for a given model. That one you measure.
 
-`budget.py` times real training steps for four sizes of the capstone's model. On our machine, which is four cores of a server processor and no graphics card:
+`budget.py` times real training steps for four sizes of the capstone's model. On our machine, which is four cores of a server processor and no graphics card, with `--half`, which was the faster there:
 
 | Size | Width | Blocks | Weights | Memory | Tokens a second | Seen in 3 hours | Tokens per weight |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -47,7 +47,7 @@ Every training run is three numbers. **Weights**: how much the model can hold. *
 | m | 256 | 6 | 5,364,992 | 2.2 GB | 8,697 | 94 million | 18 |
 | l | 384 | 8 | 14,555,520 | 3.2 GB | 5,083 | 55 million | 4 |
 
-And on the graphics chip of an Apple M1 Max laptop:
+And on the graphics chip of an Apple M1 Max laptop, without `--half`, which was the faster there:
 
 | Size | Tokens a second | Seen in 3 hours | Tokens per weight |
 | --- | --- | --- | --- |
@@ -85,11 +85,11 @@ You can count the weights of a transformer with a pencil, and it is worth doing 
 
 That is 5,364,992: a fifth in the embedding, a fifth in attention, the rest in the MLPs.
 
-Now take the vocabulary that GPT-2 used, 50,257 tokens. Nothing else changes, and the model has 17,182,208 weights, **75% of them in the embedding**. Three quarters of the model would be a table of words, most of which never occur in children's stories. We measured that model too: it trains at 2,385 tokens a second where ours does 8,697, and needs 7.5 GB of memory where ours needs 2.2. This is why [Stage 2](/ai/capstone/the-tokenizer/) builds its own vocabulary of 4,096. The authors of [SimpleStories](https://arxiv.org/abs/2504.09184) measured the same choice on a model almost identical to ours: the small vocabulary raised the judged coherence of the stories by 26.7 points out of 100.
+Now take the vocabulary that GPT-2 used, 50,257 tokens. Nothing else changes, and the model has 17,182,208 weights, **75% of them in the embedding**. Three quarters of the model would be a table of words, most of which never occur in children's stories. We measured that model too: it trains at 2,385 tokens a second where ours does 8,697, and needs 7.5 GB of memory where ours needs 2.2. This is why [Stage 2](/ai/capstone/the-tokenizer/) builds its own vocabulary of 4,096. The authors of [SimpleStories](https://arxiv.org/abs/2504.09184) measured the same choice on their largest model, twelve blocks of width 512: the small vocabulary raised the judged coherence of the stories by 26.7 points out of 100. Their 5-million-weight model is almost identical to ours, but the comparison was not made on it.
 
 ### Step 3: Shrink the world, keep the method
 
-If the text asks too much, change the text. In 2023 Eldan and Li had GPT-4 write stories in the words that a three-year-old knows. Models of a few million weights trained on these [TinyStories](https://arxiv.org/abs/2305.07759) write fluent paragraphs in which the plot holds together, which no model of that size had done before.
+If the text asks too much, change the text. In 2023 Eldan and Li had GPT-3.5 and GPT-4 write stories in the words that a three-year-old knows. Models of a few million weights trained on these [TinyStories](https://arxiv.org/abs/2305.07759) write fluent paragraphs in which the plot holds together, which no model of that size had done before.
 
 It is tempting to conclude that small models need baby talk. The paper at the end of this page tested that and found otherwise. Stories with the vocabulary of a graduate admission test were learned just as well, as long as they followed the same recipes. What matters is **how predictable the text is**, and that can be measured before any training.
 
@@ -126,7 +126,7 @@ A project like this fails quietly when nobody wrote down what the result should 
 | 7 | decline to write violent stories, also when pushed | an attack campaign, and what it costs in wrongly declined requests |
 | 8 | say what is in a photograph | the same test on a twin that cannot see |
 
-And this is what it will not do, whatever you try: know facts, add numbers, write code, or hold a long conversation. It is a small model of a small world. The point of building it is that every engineering problem of the large ones turns up on the way, at a size where you can try the fix and see the result in minutes.
+And this is what the model of these checkpoints will not do, whatever you ask it: know facts, add numbers, write code, or hold a long conversation. Stages 11 and 12 come back to the first two: the model learns to write out the working of small sums, then to look things up and call a calculator. It is a small model of a small world. The point of building it is that every engineering problem of the large ones turns up on the way, at a size where you can try the fix and see the result in minutes.
 
 ### Step 5: The road
 
@@ -214,12 +214,12 @@ Pre-training is the famous hour, and it is a sixth of the total on the server. C
 
 {% include viz.html type="llm-budget" %}
 
-The speeds and memory are the ones we measured. The factor for your machine comes from running `python budget.py measure` and dividing your tokens a second by ours.
+The speeds and memory are the ones we measured. The factor for your machine comes from running `python budget.py measure`, once without and once with `--half`, and dividing the faster of your two speeds by ours. Ours were measured with `--half`: without it, our own server does 4,851 tokens a second for `m` and would look half as fast as itself.
 
 1. Choose **m**, 3 hours. How many tokens per weight does it see? Now choose **l**. How many hours would `l` need for the same number?
 2. Switch the vocabulary to 50,257. Where do the weights sit now, and what happens to the speed?
 3. Your machine is three times as fast as ours. Which size would you train in one hour?
-4. Find a setting where the model sees the whole corpus more than three times. Why might that be a waste? [Stage 4](/ai/capstone/pre-training/) answers with a measurement.
+4. Find a setting where the model sees the whole corpus more than three times. Why might that be a waste? [Stage 6](/ai/capstone/testing/) answers with a measurement: of four sentences planted 1, 4, 16 and 64 times in the real training text, only the one planted 64 times makes its secret digits the model's first choice.
 
 ## Build it by hand
 
@@ -228,6 +228,15 @@ The program of this stage is <a href="/assets/labs/llm/budget.py" download>budge
 ### Build 1: Count with a pencil
 
 ```python
+import argparse
+import sys
+import time
+
+import torch
+
+from model import DEVICE, Size, TinyLLM
+
+
 SIZES = {                                  # name: width, blocks, heads, sets of keys and values
     "xs": (128, 4, 4, 2),
     "s": (192, 6, 6, 3),

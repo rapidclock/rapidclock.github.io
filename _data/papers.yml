@@ -3052,7 +3052,7 @@ sharma-2025:
   idea: |-
     Write a **constitution**: plain sentences saying what is allowed and what is not, with look-alikes on the permitted side. Have a language model write training examples of both kinds from it, then multiply them by translation, paraphrase and known disguises. Train two classifiers on the result, one that reads the input and one that reads the output *as it is being written* and can stop it midway.
 
-    In automated tests the success of jailbreaks fell from 86% to under 5%. Ordinary users saw 0.38 percentage points more refusals, and running costs rose by 23.7%. Over 400 invited people spent an estimated 3,000 hours or more attacking an early version for prize money, and none found a universal jailbreak that met the criteria.
+    In automated tests the success of jailbreaks fell from 86% to under 5%. Ordinary users saw 0.38 percentage points more refusals, and running costs rose by 23.7%. About 180 invited people spent an estimated 3,000 hours or more attacking an early version for prize money, and none found a universal jailbreak that met the criteria. In a public test in February 2025 about 14,000 people tried, and one of them did find one.
   impact: |-
     The approach went into production and set the pattern for guards elsewhere: policy first, synthetic data, both sides checked. Its weakness was judging question and answer separately, so harm split between the two could slip by. The next paper addresses that, and the cost.
   read: |-
@@ -3110,7 +3110,7 @@ wallace-2024:
   idea: |-
     Rank the sources: system message, then user, then content from third parties and tools. When a lower one agrees with a higher one, follow both. When they conflict, act as if the lower one had not been said.
 
-    The authors generate training data for each case. For agreement, they split a request into pieces and put them at different levels. For conflict, they plant an instruction and train the model to give the answer it would have given without it. On GPT-3.5 this raised robustness by up to 63 percentage points, and by over 30 on kinds of attack left out of training.
+    The authors generate training data for each case. For agreement, they split a request into pieces and put them at different levels. For conflict, they plant an instruction and train the model to give the answer it would have given without it. On GPT-3.5 this raised robustness by up to 63 percentage points, and by 5 to 34 on kinds of attack left out of training. Against orders hidden in a tool's result it went from 78% to 87%.
   impact: |-
     All major providers now train some version of this, and roles in chat formats have acquired a real meaning. It lowers the success of attacks without ending it, and it makes models refuse some harmless requests that look like attempts to override the rules. The later finding that delegated text defeats it is a consequence of the design: when the user hands over authority, the hierarchy says to follow.
   read: |-
@@ -3200,7 +3200,7 @@ debenedetti-2025:
   year: 2025
   venue: "arXiv"
   url: "https://arxiv.org/abs/2503.18813"
-  why: "CaMeL: labels on every value and rules in ordinary code. The first agent design with a guarantee against injected actions."
+  why: "CaMeL: labels on every value and rules in ordinary code. An agent design with a guarantee against injected actions."
   tier: landmark
   problem: |-
     Separating a planning model from a reading model stops new actions. It leaves the arguments exposed: an injected text can still change *whom* the approved e-mail goes to.

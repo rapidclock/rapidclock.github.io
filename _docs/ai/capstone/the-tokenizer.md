@@ -48,7 +48,7 @@ Three decisions go beyond that earlier page.
 
 **Start from bytes.** The first 256 tokens are the 256 values a byte can have. Any text in any script is a row of bytes, so nothing can be typed that the tokenizer cannot encode. The rehearsal checks it with `café ❤ 日本`, which comes back unchanged.
 
-**A word carries the space in front of it.** The text is first cut into pieces: a word with its leading space, a digit, a punctuation mark. `' frog'` is one piece and ends up as one token. Without this the model would need a separate token for every space, and a third of every text would be spaces.
+**A word carries the space in front of it.** The text is first cut into pieces: a word with its leading space, a digit, a punctuation mark. `' frog'` is one piece and ends up as one token. Without this the model would need a separate token for every space, and almost half of every text would be spaces: 44 tokens in a hundred, on the real stories.
 
 **No token crosses a piece.** Merges happen inside pieces only. A token like `e t` would be the end of one word glued to the start of the next, which is common and means nothing.
 
@@ -88,10 +88,10 @@ The last eight ids are not learned. They are **special tokens**, reserved for th
 | Token | Meaning | Used from |
 | --- | --- | --- |
 | <code>&lt;&#124;end&#124;&gt;</code> | this story, or this reply, is over | here |
-| <code>&lt;&#124;user&#124;&gt;</code>, <code>&lt;&#124;assistant&#124;&gt;</code>, <code>&lt;&#124;system&#124;&gt;</code> | who is speaking | [Stage 5](/ai/capstone/chat/) |
-| <code>&lt;&#124;image&#124;&gt;</code> | a picture comes next | [Stage 8](/ai/capstone/eyes/) |
+| <code>&lt;&#124;user&#124;&gt;</code>, <code>&lt;&#124;assistant&#124;&gt;</code>, <code>&lt;&#124;system&#124;&gt;</code> | who is speaking | [Stage 5](/ai/capstone/chat/), and <code>&lt;&#124;system&#124;&gt;</code> from [Stage 12](/ai/capstone/books-and-tools/) |
+| <code>&lt;&#124;image&#124;&gt;</code> | a picture comes next | nothing yet: [Stage 8](/ai/capstone/eyes/) puts its pictures in front without it |
 | <code>&lt;&#124;pad&#124;&gt;</code> | filler, never graded | Stage 5 |
-| <code>&lt;&#124;spare1&#124;&gt;</code>, <code>&lt;&#124;spare2&#124;&gt;</code> | nothing yet | your own extensions |
+| <code>&lt;&#124;spare1&#124;&gt;</code>, <code>&lt;&#124;spare2&#124;&gt;</code> | kept for later | <code>&lt;&#124;spare1&#124;&gt;</code> starts a tool call in [Stage 12](/ai/capstone/books-and-tools/), <code>&lt;&#124;spare2&#124;&gt;</code> is for your own extensions |
 
 They are reserved now because adding a token to a trained model means adding a row to a table it has already learned to read. Two spares cost 512 weights and save that operation.
 
@@ -113,7 +113,7 @@ Ids 401 and 403 are `<|end|>` and `<|assistant|>`. The user's text now contains 
 
 ### Step 5: Round trips
 
-A tokenizer has one property that is easy to state: `decode(encode(text))` is `text`. The rehearsal checks it on inputs chosen to hurt: the empty string, double spaces with tabs and blank lines, letters outside English, an apostrophe next to digits, and the attack above.
+A tokenizer has one property that is easy to state: `decode(encode(text))` is `text`. The rehearsal checks it on inputs chosen to hurt: the empty string, double spaces with tabs and blank lines, letters outside English, an apostrophe and a number, and the attack above.
 
 It matters more than it seems. If two spaces came back as one, a poem would lose its layout. If an unknown character came back as a question mark, the model could never learn to quote it.
 
@@ -135,7 +135,7 @@ With 4,096 tokens every id fits in 16 bits. The 360,037 training stories (85 of 
 
 {% include viz.html type="bpe" text="once upon a time there was a little frog . the little frog was sad . then the frog found a little red boat . the frog was not sad then" merges=12 %}
 
-This is the visual from [Tokenization](/ai/transformers/tokenization/), loaded with a few sentences in the style of the stories. It writes the end of a word as `_` where our program puts the space in front. The merges are the same.
+This is the visual from [Tokenization](/ai/transformers/tokenization/), loaded with a few sentences in the style of the stories. It writes the end of a word as `_` where our program puts the space in front, and that changes which pairs there are to count: on the same sentences `tokenizer.py` learns `' t'`, `' th'` and `' the'` first, and `' frog'` seventh. The visual also goes on past merge 24 with pairs that occur once, where the program stops.
 
 1. Step through the first merges. Which whole word becomes a token first, and why that one?
 2. Slide **Number of merges** to 30 and note the tokens per word. Then to 5.
@@ -145,7 +145,7 @@ This is the visual from [Tokenization](/ai/transformers/tokenization/), loaded w
 
 - **Learn the merges from training stories only.** The first 50,000 are enough: the counts of common pairs settle long before that. The test stories play no part.
 - **Learn them after cleaning.** The funnel of Stage 1 made every quote and space one character. Otherwise the tokenizer would spend merges on the differences.
-- **The canaries are in the text** when the tokenizer is trained. Their digits are cut one digit per token, by the rule for pieces, so a secret of six digits is six tokens for every canary.
+- **The canaries are in the text** when the tokenizer is trained. The rule for pieces cuts their digits one digit per piece, each with the space before it, and the real tokenizer has a merge of a space and a digit only for `' 3'`. So the six digits of a secret are 11 or 12 tokens: `' 8'` is `' '` and `'8'`.
 
 ## Build it by hand
 
@@ -154,6 +154,17 @@ The program is `tokenizer.py`: <a href="/assets/labs/llm/tokenizer.py" download>
 ### Build 1: Pieces, and the reserved names
 
 ```python
+import argparse
+import collections
+import json
+import re
+import time
+from pathlib import Path
+
+import numpy as np
+
+from data import made_up, stories_in
+
 SPECIALS = ["<|end|>", "<|user|>", "<|assistant|>", "<|system|>", "<|image|>", "<|pad|>", "<|spare1|>", "<|spare2|>"]
 
 
@@ -181,6 +192,8 @@ class Tokenizer:
 A tokenizer is fully described by its list of merges. Token 256 is the first merge, token 257 the second, and each token's bytes are the bytes of its two parts joined.
 
 ### Build 3: Learn the merges
+
+This build and the next are methods of `Tokenizer`: type them inside the class, four spaces in, as Build 5 shows.
 
 ```python
 @classmethod
@@ -324,7 +337,7 @@ def rehearse() -> None:
 
    The made-up stories never say "and" or "went", so those words fall apart. `Lily`, `' frog'` and `' beach'` are single tokens.
 
-2. `python tokenizer.py train`, then `python tokenizer.py show "Once upon a time, there was a little girl named Lily."` On the real stories it prints `Once |  upon |  a |  time | , |  there |  was |  a |  little |  girl |  named |  Lily | .`: thirteen tokens, one for each word and mark. Try a sentence the stories would never say. "Photosynthesis in Zürich costs 42 dollars." falls into 23 pieces, among them `P | h | ot | os | y | nt | hes | is`.
+2. `python tokenizer.py train`, then `python tokenizer.py show "Once upon a time, there was a little girl named Lily."` On the real stories it prints `Once |  upon |  a |  time | , |  there |  was |  a |  little |  girl |  named |  Lily | .`: thirteen tokens, one for each word and mark. Try a sentence the stories would never say. "Photosynthesis in Zürich costs 42 dollars." falls into 23 tokens, among them `P | h | ot | os | y | nt | hes | is`.
 3. `python tokenizer.py encode` writes `train.bin`, `val.bin` and `test.bin`.
 
 **Break it on purpose.**
@@ -339,7 +352,7 @@ def rehearse() -> None:
 
    The rehearsal stops at its assertion: the attack now holds ids 401 and 403.
 
-2. In `train`, let the first pair counted win a tie: replace `key=lambda p: (pairs[p], p)` by `key=pairs.get`. The rehearsal still passes. Now train on the rehearsal stories twice, once in a shuffled order, and compare the merges. With the rule, the two lists are identical. Without it they part ways at merge 47, and only 125 of the 145 merges are in the same place. The same stories would give two models that cannot read each other's files.
+2. In `train`, let the first pair counted win a tie: replace `key=lambda p: (pairs[p], p)` by `key=pairs.get`. The rehearsal still passes. Now train on the rehearsal stories twice, once shuffled by `random.Random(20).shuffle`, and compare the two lists `tok.merges`. With the rule, the two lists are identical. Without it they part ways at the 48th merge, and only 125 of the 145 merges are in the same place. Another shuffle parts them at another merge, and a few do not part them at all. The same stories would give two models that cannot read each other's files.
 3. In `decode`, turn each token into characters by itself: return `"".join(self.bytes[i].decode(errors="replace") for i in ids)`. Four of the five hard inputs still come back. `café ❤ 日本` comes back as `caf�� ��� ������`: each of those characters is two or three bytes, the tokenizer has no merge for them, and a single byte of them is not a character.
 
 ### Take it further
@@ -565,7 +578,7 @@ if __name__ == "__main__":
 
 ## Where it shows up
 
-- **Every language model** ships with a tokenizer trained much like this one, with 30,000 to 200,000 tokens, because its text is the whole web in many languages.
+- **Every language model** ships with a tokenizer trained much like this one, with 30,000 to more than 250,000 tokens, because its text is the whole web in many languages.
 - **Chat templates.** The role markers of real models are special tokens of exactly this kind, and the libraries that apply them have a switch for whether text may name them. Applications that pass user text through with that switch open are open to the attack of Step 4.
 - **Small models for one domain.** Speech recognisers, code completers for one language and models that read DNA train their own small vocabularies for the reason on this page.
 
@@ -575,8 +588,8 @@ if __name__ == "__main__":
 
 ## Limits
 
-- **English prose.** The rule for pieces knows letters, digits and marks. Text in a script without spaces would become one long piece per sentence, and counting pieces once would stop helping.
-- **One digit per token.** Good for canaries and bad for arithmetic, which this model will not do anyway.
+- **English prose.** The rule for pieces knows only the letters A to Z. Every other letter is a piece of its own: `Zürich` is cut into `Z`, `ü` and `rich`, and Japanese into single characters, so no merge can ever join two of their characters.
+- **One digit per token.** A number takes a token for every digit, and often one for the space in front. Good for canaries, and good for sums, which [Stage 11](/ai/capstone/thinking/) and [Stage 12](/ai/capstone/books-and-tools/) teach this model: trained from scratch, models learn arithmetic from fewer examples with one digit per token than with two or three ([Zhou and colleagues, 2024](https://arxiv.org/abs/2409.17391)).
 - **Fast only on text like this.** It stored our 70 million tokens in 20 seconds, because the stories use few different pieces and each piece is worked out once and then remembered. Text whose words keep changing gets no such help, and we did not measure how slow it is then. Real tokenizers are written in Rust or C.
 - **Fitted to this corpus.** On other text it still works, since everything is bytes in the end, and it is wasteful. Stage 9 measures how wasteful.
 
