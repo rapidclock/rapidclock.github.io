@@ -726,7 +726,7 @@ if __name__ == "__main__":
 ## Check yourself
 
 <details class="check">
-<summary>You have set `net.ipv4.conf.all.accept_redirects = 0` on a server. A week later `ip route get` shows `&lt;redirected&gt;`. How can that be?</summary>
+<summary>You have set <code>net.ipv4.conf.all.accept_redirects = 0</code> on a server. A week later <code>ip route get</code> shows <code>&lt;redirected&gt;</code>. How can that be?</summary>
 <p>On a machine that doesn't route, a yes from <code>all</code> <em>or</em> from the card is enough. The card still says 1. Set it for the card too, and for <code>default</code>, so that a new card doesn't bring it back. And test it: this setting looks right in the file and does nothing.</p>
 </details>
 

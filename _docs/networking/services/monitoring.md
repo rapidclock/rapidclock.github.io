@@ -1164,7 +1164,7 @@ if __name__ == "__main__":
 </details>
 
 <details class="check">
-<summary>What does `&lt;13&gt;` mean in front of a syslog line?</summary>
+<summary>What does <code>&lt;13&gt;</code> mean in front of a syslog line?</summary>
 <p>13 = 1 × 8 + 5: facility 1, "user", severity 5, "notice". Nothing bad.</p>
 </details>
 

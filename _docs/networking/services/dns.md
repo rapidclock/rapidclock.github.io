@@ -794,6 +794,6 @@ if __name__ == "__main__":
 </details>
 
 <details class="check">
-<summary>`ping 192.0.2.80` works, and `ping web.harbor.example` says "Temporary failure in name resolution". Where do you look?</summary>
-<p>The network works, and names do not. Look at which resolver is set, and whether it answers: `dig web.harbor.example`, and `dig @192.0.2.53 web.harbor.example`. The message means that nobody could say yes or no: either nothing came back, or a server reported that it had failed (`SERVFAIL` or `REFUSED`). It does not mean that the name is unknown. Then it would be "Name or service not known".</p>
+<summary><code>ping 192.0.2.80</code> works, and <code>ping web.harbor.example</code> says "Temporary failure in name resolution". Where do you look?</summary>
+<p>The network works, and names do not. Look at which resolver is set, and whether it answers: <code>dig web.harbor.example</code>, and <code>dig @192.0.2.53 web.harbor.example</code>. The message means that nobody could say yes or no: either nothing came back, or a server reported that it had failed (<code>SERVFAIL</code> or <code>REFUSED</code>). It does not mean that the name is unknown. Then it would be "Name or service not known".</p>
 </details>

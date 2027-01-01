@@ -1074,7 +1074,7 @@ kreps-2013:
   authors: "Jay Kreps"
   year: 2013
   venue: "LinkedIn Engineering blog"
-  url: "https://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying"
+  url: "https://www.linkedin.com/blog/engineering/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying"
   why: "A long essay by one of Kafka's authors on why the log, an ordered and append-only record of changes, is the abstraction underneath databases, replication and data integration alike."
   tier: landmark
   problem: |-
@@ -5510,6 +5510,7 @@ pont-tuset-2019:
   year: 2019
   venue: "ECCV, 2020 (arXiv 2019)"
   url: "https://arxiv.org/abs/1912.03098"
+  tracks: [ai]
   why: "People described 849,000 pictures by talking while pointing. The captions of our project come from here."
   problem: |-
     Earlier caption sets had one short sentence per picture, and nobody knew which word belonged to which place in it. Drawing a box for every word was possible and took more than ten minutes per picture.

@@ -1086,7 +1086,7 @@ Two special cases of redundancy:
 </details>
 
 <details class="check">
-<summary>A computer loses the internet for four seconds, once. Afterwards `ip neigh` shows another hardware address for the default router. What has happened, and what do you do?</summary>
+<summary>A computer loses the internet for four seconds, once. Afterwards <code>ip neigh</code> shows another hardware address for the default router. What has happened, and what do you do?</summary>
 <p>The second router has taken over the shared address. So the first one has failed or was not heard. The network works, but without a spare. Find out what is wrong with the first router today, not after the second one has failed too.</p>
 </details>
 

@@ -109,7 +109,7 @@ tasks:
   - want: "Twist the order"
     linux: "sudo tc qdisc replace dev eth0 root netem delay 20ms reorder 25%"
     macos: "none"
-  - want: "**Back to normal**"
+  - want: "Back to normal"
     linux: "sudo tc qdisc del dev eth0 root"
     macos: "sudo dnctl -q flush"
     note: "Write this line down before you begin. Forgotten netem rules have kept whole teams busy for days."

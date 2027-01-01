@@ -674,7 +674,7 @@ To practise with faults that you do not know, use the six on [Cannot connect](/n
 </details>
 
 <details class="check">
-<summary>A database runs on a server. `ss` shows 127.0.0.1:5432. A colleague opens port 5432 in the firewall, and it still does not work. Why?</summary>
+<summary>A database runs on a server. <code>ss</code> shows 127.0.0.1:5432. A colleague opens port 5432 in the firewall, and it still does not work. Why?</summary>
 <p>The firewall was not the problem, or not the only one. The database accepts only connections from its own machine. It has to be told to listen on another address, and then the firewall matters.</p>
 </details>
 

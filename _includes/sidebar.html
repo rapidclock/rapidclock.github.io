@@ -1,5 +1,5 @@
 <aside id="sidebar" class="sidebar" aria-label="Topics">
-  <nav class="tree-nav">
+  <nav class="tree-nav" aria-label="All topics">
     <ul class="nav-root">
       {% for item in site.data.navigation %}
         {% assign track_key = item.url | remove: '/' %}

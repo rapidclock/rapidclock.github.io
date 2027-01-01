@@ -26,7 +26,7 @@ This track makes you that person. You need no previous knowledge of networks. Yo
 - **The main road.** 34 pages, about 25 hours. Concepts and tools take turns: you learn what a route is, and then you look at yours. If you are new to all this, take this one.
 - **I have to repair something now.** Go directly to [Finding faults](/networking/diagnosis/). You can come back later.
 - **I program, and the network is a riddle to me.** 18 pages from the port to HTTP and QUIC, with `curl` and `tcpdump`. About 16 hours.
-- **I look after servers or containers.** What the kernel does with packets, firewalls, tunnels, balancers, and the networks of containers and clouds. 20 pages, about 21 hours.
+- **I look after servers or containers.** What the kernel does with packets, firewalls, tunnels, balancers, and the networks of containers and clouds. 20 pages, about 22 hours.
 - **I have to protect a network.** How each part can be misused, how you notice it, and how you close it. 19 pages, about 28 hours. If you are new to networks, take the main road first.
 - **Everything, in order.** 84 pages and about 86 hours of reading. The list on the left is the order.
 

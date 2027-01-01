@@ -716,12 +716,12 @@ if __name__ == "__main__":
 ## Check yourself
 
 <details class="check">
-<summary>A partner says: "We have not got your mail." Your server's log says: `status=sent (250 2.0.0 Ok: queued as 4F2A1)`. Where do you go on searching?</summary>
+<summary>A partner says: "We have not got your mail." Your server's log says: <code>status=sent (250 2.0.0 Ok: queued as 4F2A1)</code>. Where do you go on searching?</summary>
 <p>On their side. Their server has accepted the message and has given it a number. Send them the time and this number. Their administrator can find it. It is probably in the spam folder or in quarantine.</p>
 </details>
 
 <details class="check">
-<summary>The log says: `status=deferred (451 4.7.1 try again later)`. Do you have to do something?</summary>
+<summary>The log says: <code>status=deferred (451 4.7.1 try again later)</code>. Do you have to do something?</summary>
 <p>Not at first. The message is in the queue and will be sent again. If it still says so after an hour, look at the text. Perhaps the other side limits how much it takes from you.</p>
 </details>
 

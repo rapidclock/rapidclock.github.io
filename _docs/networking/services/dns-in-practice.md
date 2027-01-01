@@ -776,12 +776,12 @@ print(read(s.recv(1232)))
 </details>
 
 <details class="check">
-<summary>`dig @ns1.harbor.example web.harbor.example` gives .99, the new address. `dig web.harbor.example` gives .80 with a TTL of 140. What do you do?</summary>
+<summary><code>dig @ns1.harbor.example web.harbor.example</code> gives .99, the new address. <code>dig web.harbor.example</code> gives .80 with a TTL of 140. What do you do?</summary>
 <p>Wait for 140 seconds. The record is right, and the resolver's note runs out by then. If you may, you can clear the resolver's notes. There is nothing to repair.</p>
 </details>
 
 <details class="check">
-<summary>After the move, the shop's program still writes to the old database, although every `dig` shows the new address. Why?</summary>
+<summary>After the move, the shop's program still writes to the old database, although every <code>dig</code> shows the new address. Why?</summary>
 <p>It has looked up the name once and has kept the connection, or the address, ever since. DNS is not asked again until it opens a new connection, and some programs not even then. Restart it, and stop the old database so that such cases show themselves.</p>
 </details>
 

@@ -1087,12 +1087,12 @@ On a Mac, there is one more layer. Docker runs in a small Linux machine. The bri
 </details>
 
 <details class="check">
-<summary>A container with a web application should use a database that runs directly on the computer, outside of any container. It is configured with `localhost:5432` and says "refused". What is right?</summary>
+<summary>A container with a web application should use a database that runs directly on the computer, outside of any container. It is configured with <code>localhost:5432</code> and says "refused". What is right?</summary>
 <p>Use the computer's address as seen from the container: the bridge, for example 172.17.0.1, or the name <code>host.docker.internal</code> where it exists. And the database must listen on this address, not only on 127.0.0.1.</p>
 </details>
 
 <details class="check">
-<summary>You have started a database with `-p 5432:5432` and have blocked port 5432 in the input chain. A scan from the internet finds it open. How is that possible?</summary>
+<summary>You have started a database with <code>-p 5432:5432</code> and have blocked port 5432 in the input chain. A scan from the internet finds it open. How is that possible?</summary>
 <p>The destination is rewritten before the decision "for me?". The packet then goes through forward and never sees input. Publish it on 127.0.0.1 only, or put your rule into forward (with Docker, into the chain DOCKER-USER).</p>
 </details>
 
@@ -1102,6 +1102,6 @@ On a Mac, there is one more layer. Docker runs in a small Linux machine. The bri
 </details>
 
 <details class="check">
-<summary>`ping 10.96.0.10`, the address of a service, does not answer. `curl http://10.96.0.10` works. Is something broken?</summary>
+<summary><code>ping 10.96.0.10</code>, the address of a service, does not answer. <code>curl http://10.96.0.10</code> works. Is something broken?</summary>
 <p>No. No machine has this address. The rules replace it only for the service's port. For ping there is no rule, and so there is nobody to answer.</p>
 </details>

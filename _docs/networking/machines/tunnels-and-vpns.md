@@ -1252,12 +1252,12 @@ The way back is forgotten most often. The database gets a question from 10.9.0.2
 </details>
 
 <details class="check">
-<summary>The VPN is up. `ping 10.20.0.1` works. The wiki page at 10.20.0.1 loads up to the title and then hangs. What is it, and how do you prove it?</summary>
+<summary>The VPN is up. <code>ping 10.20.0.1</code> works. The wiki page at 10.20.0.1 loads up to the title and then hangs. What is it, and how do you prove it?</summary>
 <p>The MTU. Small packets get through, and full ones do not. <code>ping -M do -s 1300</code> gets its answer, and <code>-s 1392</code>, which should just fit into a tunnel with an MTU of 1,420, does not. (<code>-s 1472</code> proves nothing. It never fits.) Lower the MTU of the tunnel card, or let the router change the MSS.</p>
 </details>
 
 <details class="check">
-<summary>`wg show` says: "transfer: 0 B received, 4.2 KiB sent", and no line with a handshake. What do you know?</summary>
+<summary><code>wg show</code> says: "transfer: 0 B received, 4.2 KiB sent", and no line with a handshake. What do you know?</summary>
 <p>You are sending, and nothing comes back. The address or port is wrong, something blocks UDP, or the other side does not know your key. It would be silent in all three cases. Look with tcpdump on the other side to see whether anything arrives.</p>
 </details>
 

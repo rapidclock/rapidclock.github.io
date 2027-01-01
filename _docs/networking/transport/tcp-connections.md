@@ -838,7 +838,7 @@ if __name__ == "__main__":
 ## Check yourself
 
 <details class="check">
-<summary>`nc -vz server 5432` says "refused" at once. Your colleague wants to call the network team. Should they?</summary>
+<summary><code>nc -vz server 5432</code> says "refused" at once. Your colleague wants to call the network team. Should they?</summary>
 <p>No. A refusal means that the SYN reached the server and an answer came back. Routing works. The database is not running, or listens on another address or port. (Only a firewall that is set to reject could look the same.)</p>
 </details>
 
@@ -853,6 +853,6 @@ if __name__ == "__main__":
 </details>
 
 <details class="check">
-<summary>On your web server, `ss` shows 4,000 connections in TIME-WAIT and 3 in CLOSE-WAIT. Is something wrong?</summary>
+<summary>On your web server, <code>ss</code> shows 4,000 connections in TIME-WAIT and 3 in CLOSE-WAIT. Is something wrong?</summary>
 <p>No. TIME-WAIT is what remains for a minute after each connection that the server closed first. 4,000 means about 70 closed connections per second. If the number of CLOSE-WAIT grew steadily, that would point to a bug in the program.</p>
 </details>

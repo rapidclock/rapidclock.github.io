@@ -748,7 +748,7 @@ It puts everything you know into the folder `morning`, and begins with `alarm.tx
 </details>
 
 <details class="check">
-<summary>On the suspect server, `ss` shows nothing strange, and the list of programs doesn't either. But the router notes a call to an unknown address every minute from this server. Whom do you believe?</summary>
+<summary>On the suspect server, <code>ss</code> shows nothing strange, and the list of programs doesn't either. But the router notes a call to an unknown address every minute from this server. Whom do you believe?</summary>
 <p>The router. Whoever controls a machine can also change what it says about itself: its logs, and even the commands with which you look. The router stands outside and has no reason to lie. This is why the records of <em>other</em> machines are worth so much, and why logs should be sent to another machine at once. It could still be something harmless that is too short for a snapshot, so listen with <code>tcpdump</code> on the router. But don't believe the server just because it says it is innocent.</p>
 </details>
 

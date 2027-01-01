@@ -543,7 +543,7 @@ On a real switch, the lines of our small one have other names. This is how they 
 | `server-dead = 20` | `authentication event server dead action authorize vlan 20` |
 | `switchd.log`, `bridge fdb show` | `show authentication sessions interface gi1/0/5 details` |
 
-**Protect the server's own way.** RADIUS is an old protocol. Most of what is in its packets is readable, as you have seen, and in 2024 researchers showed that a yes could be forged in some cases ([Blast-RADIUS](https://www.freeradius.org/security/#blastradius)). Logins with EAP, as on this page, were not affected. The rules that follow: a long secret of its own for each switch, a management network that nobody else gets into (our VLAN 99), the setting `require_message_authenticator`, and for ways through foreign networks RADIUS inside TLS.
+**Protect the server's own way.** RADIUS is an old protocol. Most of what is in its packets is readable, as you have seen, and in 2024 researchers showed that a yes could be forged in some cases ([Blast-RADIUS](https://www.freeradius.org/security/)). Logins with EAP, as on this page, were not affected. The rules that follow: a long secret of its own for each switch, a management network that nobody else gets into (our VLAN 99), the setting `require_message_authenticator`, and for ways through foreign networks RADIUS inside TLS.
 
 ## Practise
 
