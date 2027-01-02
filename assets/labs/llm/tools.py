@@ -1,7 +1,7 @@
 """Stage 12 of the capstone: books and tools. The model learns to ask a program for what it cannot know or do:
 a search through a book of facts that no story had, and a calculator. Then we find out what it believes when they lie.
 
-    python tools.py                   rehearsal: two practice models, one with tools and one without (a minute)
+    python tools.py                   rehearsal: two practice models, one that calls a calculator and one that does not (seconds)
     python tools.py practice --seed 1 train the two practice models yourself (minutes) and rehearse with them
     python tools.py teach             fine-tune chat.pt on searches, sums and old chats: tools-s0.pt (--seed 1: tools-s1.pt)
                                       (--direct teaches the same sums answered from memory: tools-direct-s0.pt)
@@ -79,7 +79,7 @@ def fact(a: dict, about: str) -> str:
 
 
 class Book:
-    """Cards, and a search by keywords: BM25, the scoring that most search engines started from."""
+    """Cards, and a search by keywords: BM25, a scoring from 1994 that many search engines still use."""
     def __init__(self, cards: list[str]):
         self.cards = cards
         self.words = [collections.Counter(re.findall(r"\w+", c.lower())) for c in cards]

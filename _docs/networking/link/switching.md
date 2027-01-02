@@ -144,7 +144,7 @@ state forwarding
 state forwarding
 ```
 
-Now you know what it looks like when somebody says "every morning my computer has no network for half a minute". The port of a desk doesn't have to wait, because there is no switch behind it. On such a port you switch the waiting off. The setting is called *edge port* or `portfast`, and it belongs together with *BPDU guard*, which shuts the port at once if somebody plugs a switch into it after all.
+Now you know what it looks like when somebody says "every morning my computer has no network for half a minute". The port of a desk doesn't have to wait, because there is no switch behind it. On such a port you switch the waiting off. The setting is called *edge port* or `portfast`, and it belongs together with *BPDU guard*, which shuts the port at once if a switch speaks there after all.
 
 ### A stranger at the socket: switch the guard on
 

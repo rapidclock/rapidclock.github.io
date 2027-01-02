@@ -54,7 +54,7 @@ web.harbor.example.     [[300]] IN      [[A]]   [[192.0.2.80]]
 1. **The verdict. Read this first.** `NOERROR`: the name exists. (Whether it has what you asked for is another matter: see 3.) `NXDOMAIN`: it does not exist. `SERVFAIL`: the server tried and failed. `REFUSED`: it does not want to answer you.
 2. Little notes. `qr`: this is an answer. `rd`: I asked you to do the work for me. `ra`: you are willing to. The important one is missing here: `aa` would mean that this server is the home of the name, and not just repeating what it has heard.
 3. How many lines the answer has. **`NOERROR` with `ANSWER: 0` means: the name exists, but it has no record of this kind.**
-4. The largest answer that this server likes to send over UDP. If an answer is larger, it is asked for again over TCP.
+4. The largest message over UDP that this server can *receive*. How much it may send back stands in your question: `dig` allows 1232 bytes. If an answer is larger, it is asked for again over TCP.
 5. Your question, repeated. The semicolon at the beginning is a comment. If you find a typing mistake here, you are done.
 6. How many seconds this answer may still be used. Ask again: if it has become smaller, you are looking at a stored copy.
 7. The kind of record. `A` is an IPv4 address. If you don't say what you want, you get this one.
@@ -73,7 +73,7 @@ laptop$ dig +short web.harbor.example
 192.0.2.80
 ```
 
-But when something is wrong, `+short` hides the most useful line, the verdict. An empty answer with `+short` could mean five different things. **For finding faults, always use the long form.**
+But when something is wrong, `+short` hides the most useful line, the verdict. An empty answer with `+short` could mean four different things: no such name, no record of this kind, a server that could not find out, or one that refuses. **For finding faults, always use the long form.**
 
 ## What happens underneath
 
@@ -100,7 +100,7 @@ dig SOA harbor.example          its serial number and its times
 dig -x 192.0.2.80               the other way round: which name belongs to this address?
 ```
 
-There is no way to ask for "everything". `dig ANY` once did that, and most servers now refuse it, because it was abused for attacks.
+There is no way to ask for "everything". `dig ANY` looks like one, and it deceives: a resolver gives you what it happens to have in its memory at the moment, and many large providers give only one record, because the question was abused for attacks. Both look like a complete answer. So ask for each kind by itself.
 
 ### Level 2: Five ways to fail
 
@@ -261,7 +261,7 @@ Read it from top to bottom. The root says: ask `a.nic.example` about `example`. 
 
 Use it when a domain "has disappeared". The step at which it breaks off shows who has to do something. If the second level does not know your domain, it has expired, or was never registered. If the third level does not answer, your own name servers have a problem.
 
-One thing about `+trace` surprises people. It does need your usual server, but only at the beginning: that is where it asks for the root servers, and for the address of each server that it meets. The first `Received … from` line shows it. So if your usual server is dead, `+trace` fails as well. In the lab, after `break resolver`:
+One thing about `+trace` surprises people. It does need your usual server, for two things: that is where it asks for the root servers at the beginning, and then, before each step, for the address of the next server. The first `Received … from` line shows it. So if your usual server is dead, `+trace` fails as well. In the lab, after `break resolver`:
 
 ```text
 laptop$ dig +trace +nodnssec www.harbor.example
@@ -360,7 +360,7 @@ laptop$ for s in $(dig +short NS harbor.example); do echo "$s $(dig +short +nore
 ns1.harbor.example. ns1.harbor.example. hostmaster.harbor.example. 2026120101 3600 900 604800 60
 ```
 
-(The lab has only one server for this domain. With yours, you see two or more lines, and the first number after `hostmaster` must be the same in each. There is also `dig +nssearch`, which is made for this, but some versions of `dig` fail with it.)
+(The lab has only one server for this domain. With yours, you see two or more lines, and the first number after `hostmaster` must be the same in each. There is also `dig +nssearch harbor.example`, which is made for this. It works with two or more servers. With only one, as here, `dig` 9.18 says `NS servers could not be reached`, although the answer has come.)
 
 <details class="check">
 <summary>Only the colleagues with the VPN see the old address. All servers of the domain have the new serial. Where do you look?</summary>
@@ -447,7 +447,7 @@ laptop$ dig @192.0.2.53 harbor.example. TXT +noall +comments +stats
 ;; MSG SIZE  rcvd: 1769
 ```
 
-1,769 bytes, over TCP. This server sends at most 1,232 over UDP (`udp: 1232` in the complete answer), so that no packet has to be [cut on the way](/networking/ip/the-ip-packet/).
+1,769 bytes, over TCP. Over UDP, dig allows at most 1,232 (`dig +qr` shows `udp: 1232` in the question), so that no packet has to be [cut on the way](/networking/ip/the-ip-packet/).
 
 And now an eager colleague closes TCP port 53 in the firewall. Before you read on: what works now, and what does not?
 
@@ -463,8 +463,8 @@ laptop$ dig @192.0.2.53 harbor.example. TXT +short +time=2 +tries=1
 
 The web site works. Every small question works. Only the text is gone. And who reads the text of a domain? Mail servers: the rule for who may send mail is in there. So the first complaint is not "DNS is broken". It is about mail, and *which* complaint depends on whose door is closed:
 
-- **On the way out of our office**, as here: our own mail server can no longer read the long texts of *others*. It can't check who may send in their name, so **mails to us** are refused or marked as suspicious.
-- **In front of our own name server**: now nobody in the world can read *our* text, and it is **our mails** that are refused, everywhere.
+- **On the way out of our office**, as here: our own mail server can no longer read the long texts of *others*. It can't check who may send in their name, so **mails to us** are put off ("try again later") or marked as suspicious.
+- **In front of our own name server**: now nobody in the world can read *our* text, and it is **our mails** that are put off or distrusted, everywhere.
 
 Three questions find it:
 
@@ -474,7 +474,7 @@ Three questions find it:
 | `dig +tcp SMALL-NAME` | The same answer | `timed out`: **TCP 53 is closed** |
 | `dig +ignore LARGE-NAME` | `tc` | `tc`, so UDP works and says "ask again" |
 
-If the second question works, and large answers over UDP disappear without any `tc`, then the pieces of a packet get lost on the way. Try `+bufsize=1232`, and then have the large value in the resolver's settings made smaller.
+If the second question works, and `dig +bufsize=4096 LARGE-NAME` gets no answer at all, not even a `tc`, then the pieces of a packet get lost on the way. (By itself, today's dig allows only 1232 bytes and doesn't notice this fault. A resolver that allows 4096 does, and so does the old dig of macOS.) Then have the large value in the resolver's settings made smaller.
 
 The repair is a rule that allows *both* to port 53. The proof is the text again, with all of its 21 lines, and not just "the web site works". (In the lab: `sudo ./netlab.sh fix`.)
 
@@ -506,9 +506,9 @@ And then the other direction. When you switch a server *off*, look for the arrow
 **So write the family down before a move.** One line for each name and type, and the same list again afterwards:
 
 ```bash
-for q in "harbor.example. MX" "harbor.example. TXT" "harbor.example. CAA" "mail.harbor.example. A" "www.harbor.example. A" "www.harbor.example. AAAA"; do
-  dig @192.0.2.103 $q +norecurse +noall +answer
-done | sort > before.txt
+dig @192.0.2.103 +norecurse +noall +answer \
+  harbor.example. MX  harbor.example. TXT  harbor.example. CAA \
+  mail.harbor.example. A  www.harbor.example. A  www.harbor.example. AAAA | sort > before.txt
 ```
 
 With `diff before.txt after.txt` you see exactly what has changed, and also what has *not* changed and should have.
@@ -523,11 +523,10 @@ With `diff before.txt after.txt` you see exactly what has changed, and also what
 | `SERVFAIL` | The server could not find out | `+cd`: does it work now? Then it is [DNSSEC](/networking/services/trust-the-name/). Otherwise ask the domain's own server |
 | `tc` in the flags, or "retrying in TCP mode" | The answer was too large for UDP | Nothing, if the second try works. Otherwise TCP port 53 ([level 9](#level-9-an-answer-that-is-too-large)) |
 | `REFUSED` | This server does not work for you | You are asking the wrong one |
-| `timed out` | No way to the server | [nc -zv SERVER 53](/networking/tools/netcat/), firewall, `SERVER` address |
+| `timed out` | No way to the server | The same question with `+tcp`. An answer now means that only UDP port 53 is closed. No answer: firewall, `SERVER` address |
 | `connection refused` | No name server on that machine | Is the service running? |
 | The answer has the flag `aa` | It comes from the home of the name | You can rely on it |
 | The seconds go down with each question | A stored copy | Wait that long, or ask the domain's own server |
-| `;; Truncated, retrying in TCP mode` | The answer was too large for UDP | Nothing, if TCP port 53 is open. Is it? |
 | `SERVER:` is not the one you expected | VPN, DHCP or `/etc/resolv.conf` | `resolvectl status`, `scutil --dns` |
 
 ## What people get wrong
@@ -535,13 +534,13 @@ With `diff before.txt after.txt` you see exactly what has changed, and also what
 - **"DNS changes take 48 hours."** They take as long as the number of seconds that the **old** answer had. With 300 seconds, that is five minutes. The 48 hours come from the top levels, when you change the name servers themselves.
 - **"I have cleared my cache, and it is still old."** You have cleared one of them. The browser has its own, your machine has one, your router, your provider.
 - **"Ping shows the right address, so DNS is fine."** Fine for this machine, for this name, at this moment. And ping uses only one of the addresses.
-- **"`dig +short` shows nothing, so the name does not exist."** Or the server is dead, or the record has another type. Look at the verdict.
+- **"`dig +short` shows nothing, so the name does not exist."** Or the record has another type, or the server could not find out. Look at the verdict. (A dead server is not silent. It gives a line with `timed out`, and a script can take that for the address.)
 
 ## Practise
 
 <details class="check">
 <summary>In <a href="/networking/foundations/the-lab/">the lab</a>, run <code>netlab.sh break resolver</code>. The laptop finds no names. Prove with two commands that the name servers in the world are fine.</summary>
-<p><code>dig web.harbor.example</code> times out, and the last lines name the server: 192.168.10.53. <code>dig @192.168.10.1 web.harbor.example</code> gets an answer at once. So the laptop asks the wrong address. It stands in <code>/etc/resolv.conf</code>.</p>
+<p><code>dig web.harbor.example</code> times out, and the first lines name the server: 192.168.10.53. <code>dig @192.168.10.1 web.harbor.example</code> gets an answer at once. So the laptop asks the wrong address. It stands in <code>/etc/resolv.conf</code>.</p>
 <p><strong>Repair and proof:</strong> in the lab, <code>run laptop sh -c 'echo "nameserver 192.168.10.1" &gt; /etc/resolv.conf'</code>, then <code>netlab.sh check</code>. On a real machine, look at the first lines of the file before you change it. Often they say "generated by NetworkManager" or "systemd-resolved". Then your line is gone after the next start, and you have to tell the program instead: <a href="/networking/tools/nmcli/"><code>nmcli con mod NAME ipv4.dns 192.168.10.1</code></a>. And if the address came from the DHCP server, repair it there, for everybody.</p>
 </details>
 

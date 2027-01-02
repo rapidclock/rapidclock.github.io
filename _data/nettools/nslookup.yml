@@ -3,7 +3,7 @@ name: nslookup
 aliases: ["host", "getent", "resolvectl"]
 companions: [dscacheutil]
 short: "Look up a name, quickly."
-question: "What address does a program on this machine get for this name?"
+question: "Which address does the name server give for this name?"
 layer: "DNS, and the machine's own name lookup in front of it"
 root: "Only to clear a memory"
 get:
@@ -50,8 +50,9 @@ tasks:
     linux: "host 192.0.2.80"
   - want: "Mail servers"
     linux: "host -t mx harbor.example"
-  - want: "Everything the server tells"
+  - want: "What this server has in its memory about a name"
     linux: "host -a harbor.example"
+    note: "This asks for the type `ANY`. The answer looks complete and rarely is. Ask for each type by itself with `-t`."
   - want: "Ask a particular server"
     linux: "host web.harbor.example 192.0.2.53"
   - want: "The same with nslookup, which also exists on Windows"
@@ -81,7 +82,7 @@ options:
     does: "The type of record."
   - flag: "-a"
     commands: [host]
-    does: "Everything, in long form."
+    does: "Ask for the type `ANY`, in long form. That is what the server has at hand, and rarely everything."
   - flag: "-v"
     does: "In long form, similar to `dig`."
   - flag: "-4"
@@ -111,7 +112,7 @@ differences:
     macos: "Not there. FreeBSD has it"
 exit:
   - code: "0"
-    means: "Found."
+    means: "Found. `host` and `nslookup` give 0 as well if the name exists but has no record of this kind."
   - code: "1"
     means: "`host`, `nslookup`: not found, or no server answered."
   - code: "2"

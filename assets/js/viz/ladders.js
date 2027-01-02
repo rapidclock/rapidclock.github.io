@@ -442,7 +442,7 @@ export const LADDERS = {
       { at: "app", text: "gives up", ms: 4028, state: "warn", say: "Its patience is 4 seconds. It writes down: waited 4.0 seconds for data. A graph of this looks exactly as if data were slow." },
       { from: "app", to: "front", text: "503", ms: 4030, say: "app says honestly that it has nothing." },
       { from: "front", to: "visitor", text: "503", ms: 4032, say: "The visitor blames front, front blames app, app blames data." },
-      { at: "data", text: "no line", ms: 4060, state: "done", say: "And in data's log, there is no line about this request. This is the proof that data is innocent: the fault lies between the two." },
+      { at: "data", text: "no line", ms: 4060, state: "done", say: "And in data's log, there is no line about this request. So data wasn't slow: the question never reached it. The fault lies between the two." },
     ],
   },
   chainorder: {

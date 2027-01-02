@@ -1,7 +1,7 @@
 ---
 title: "Networks you have never seen"
 kind: playbook
-description: Eight small networks that are not the lab's office, each with a drawing, a complaint and one fault. A clinic, a factory, containers, two routers, a data centre, a VPN, a camera and a school. Read, find, repair, prove.
+description: Eight small networks that are not the lab's office, each with a drawing, a complaint and at least one fault. A clinic, a factory, containers, two routers, a data centre, a VPN, a camera and a school. Read, find, repair, prove.
 level: Advanced
 time: 6 h
 prereqs:
@@ -16,7 +16,7 @@ next:
 
 By now you know the lab's office as you know your own kitchen. If something is wrong there, your hand finds the place by itself. That is good, and it is also a danger. Do you know *networks*, or do you know *this* one?
 
-There is only one way to find out. Here are eight others. Nothing in them comes from the lab: other addresses, other machines, other people. Each has a drawing, a complaint, and one fault. And each fault is one that people really have, and that has cost somebody a weekend. The last two are about security: something in the network does what it should not do, and nobody has understood yet who it is.
+There is only one way to find out. Here are eight others. Nothing in them comes from the lab: other addresses, other machines, other people. Each has a drawing, a complaint, and at least one fault. And each fault is one that people really have, and that has cost somebody a weekend. The last two are about security: something in the network does what it should not do, and nobody has understood yet who it is.
 
 ## The way through
 
@@ -46,7 +46,7 @@ There is no `fix` and no `reveal`. If you have made a mess, `up` builds it again
 ### Work like this
 
 1. **Read the drawing** with the [six questions](/networking/diagnosis/map-a-network/), before you type anything. Put your finger on the way of one packet, there and back.
-2. **Write down what the people say, in two columns:** what they have *seen*, and what they *conclude* from it. "Ping works" was seen. "So it is the program" was concluded. In all eight stories, the first column is true and the second is wrong.
+2. **Write down what the people say, in two columns:** what they have *seen*, and what they *conclude* from it. "Ping works" was seen. "So it is the program" was concluded. In all eight stories, the first column is true, and the second does not follow from it.
 3. **Make the fault appear** with one command.
 4. **Cut in the middle**, as always.
 5. **Repair as little as possible.** One or two lines are enough most times (in number 2 it is four, and in number 8 six). If you need ten, you are repairing something that was not broken.
@@ -65,7 +65,7 @@ A clinic with two houses. In the north house, the patient records don't open.
 
 <details class="check">
 <summary>Second hint</summary>
-<p>Compare the second line of a traceroute from <code>desk-n</code> with the one from <code>desk-s</code>. Then ask <code>core</code> which way it uses for the answer. And then think about what a firewall believes that sees only one half of a conversation.</p>
+<p>Compare the second line of a traceroute from <code>desk-n</code> with the one from <code>desk-s</code>. Use <code>traceroute -I -n</code>, which sends pings. Without <code>-I</code>, a firewall on the way answers you with stars. Then ask <code>core</code> which way it uses for the answer. And then think about what a firewall believes that sees only one half of a conversation.</p>
 </details>
 
 <details class="solution" markdown="1">
@@ -94,7 +94,7 @@ rs$ nft list chain inet filter forward | grep counter
 		tcp dport { 22, 80, 443 } ct state new counter packets 4 bytes 240 accept
 ```
 
-46 packets thrown away as `invalid`. That explains everything that people saw. Ping works, because echo requests are allowed without any memory. `nc -vz` succeeds, because the `SYN` gets through on one way and its answer comes back on the other. And the page stays white, because the first packet with *content* dies.
+46 packets thrown away as `invalid`. That explains everything that people saw. Ping works, because echo requests are allowed without any memory. `nc -vz` succeeds, because the `SYN` gets through on one way and its answer comes back on the other. And the page stays white, because everything after that dies: the small `ACK`, and then the first packet with *content*.
 
 The repair is on `rn`: the line that sends everything over the spare line has to go. `default` knows the right way.
 
@@ -153,7 +153,7 @@ eth0@if12        UP             10.5.10.139/24
 
 Both ends of the cable, then the socket, then a new address. The last step is easy to forget: the computer does not notice that its network has changed, and it would keep the old address until the lease runs out.
 
-A wrong repair that would also work: a rule on the router that lets the workshop into the office. Then Mia can plot, and so can every machine in the workshop. `check` notices it.
+A wrong repair that would also work: two rules on the router, one that lets the workshop into the office, and one that lets the answers out again. Then Mia can plot, and so can every machine in the workshop. `check` notices it.
 
 **Remember:** a VLAN has to exist on *every* cable along the way. "It gets an address, but the wrong one" is always the question: in which network is this socket?
 
@@ -430,7 +430,7 @@ camera$ nc -vz -w 2 172.20.5.10 80
 Connection to 172.20.5.10 80 port [tcp/http] succeeded!
 ```
 
-The counter stands at 0, and the wrong passwords go on. (Take the rule out again afterwards. It does no harm, but in a year nobody will know what it was for.) Now look at the drawing again. The camera and the server are plugged into the same switch, and in the same prefix. The camera asks with ARP for the server's hardware address and sends the frame straight to it. It never passes the router. **A firewall only sees what goes through it.** In a network with one switch for everything, nothing between two neighbours goes through it. This is what people mean by a *flat* network.
+The counter stands at 0, and the wrong passwords go on. (Wait half a minute, and it has counted a few packets after all. Those are the camera's calls to the outside. They do pass here, and the passwords never do. Take the rule out again afterwards. The one that you need covers both, and in a year nobody will know what this one was for.) Now look at the drawing again. The camera and the server are plugged into the same switch, and in the same prefix. The camera asks with ARP for the server's hardware address and sends the frame straight to it. It never passes the router. **A firewall only sees what goes through it.** In a network with one switch for everything, nothing between two neighbours goes through it. This is what people mean by a *flat* network.
 
 So the rule belongs where the frames do pass by: on the switch, at the camera's socket. What does the camera need? The recorder fetches its pictures. That is all.
 
@@ -538,7 +538,7 @@ $ sudo ./netcases.sh 8 check
 Not healthy yet.
 ```
 
-A teacher says "now everybody open the page", and half of the class gets an error.
+A teacher says "now everybody open the page", and ten of the twelve get an error. The board sits behind the same address, and it has already used up what this address is allowed.
 
 So we count not the address, but the caller who stands out. In `door.conf`, in front of `server {`, and one line in it:
 
@@ -593,13 +593,13 @@ Then ring the school, with the line from the log in your hand. They can repair t
 ## Practise
 
 <details class="check">
-<summary>In all eight stories, people had concluded something wrong from something true. Which sentence was it in each, and what would have been the right conclusion?</summary>
-<p>1: "Port 80 is open, so it is the program." Right: three small packets get through, and nothing is said about the fourth. 2: "The internet works, so it is not my computer." Right: her computer is in <em>some</em> network. 3: "The app answers, so it is the network." Right: it answers <em>him</em>. Whom does the proxy ask? 4: "Both lines are clean." Right: then it is something that both use. 5: "The program runs and has not crashed." Right: it has not failed, it is waiting. 6: "It says connected." Right: the tunnel stands. 7: "The router lets nobody in, so it is one of us." Right: nobody is let in who <em>knocks</em>. The camera has called them. 8: "One address, so one attacker." Right: one <em>house</em>.</p>
+<summary>In all eight stories, people had concluded something from a true sentence that does not follow from it. Which sentence was it in each, and what would have been the right conclusion?</summary>
+<p>1: "Port 80 is open, so it is the program." Right: the first two packets get through, and nothing is said about the third. 2: "The internet works, so it is not my computer." Right: her computer is in <em>some</em> network. 3: "The app answers, so it is the network." Right: it answers <em>him</em>. Whom does the proxy ask? 4: "Both lines are clean." Right: then it is something that both use. 5: "The program runs and has not crashed." Right: it has not failed, it is waiting. 6: "It says connected." Right: the tunnel stands. 7: "The router lets nobody in, so it is one of us." Right: nobody is let in who <em>knocks</em>. The camera has called them. 8: "One address, so one attacker." Right: one <em>house</em>.</p>
 </details>
 
 <details class="check">
 <summary>Which of the first six would you have found with a ping, and which not?</summary>
-<p>With a ping alone, only number 2: Mia can't ping the plotter. In 1, 3 and 5, everybody answers. In 4, both routers answer, so it looks perfect. And in 6, 192.168.1.50 answers cheerfully, and it is the wrong machine. A ping never tells you <em>who</em> has answered.</p>
+<p>With a ping alone, number 2: Mia can't ping the plotter. And one half of number 6: a ping to the wiki says "From 192.168.1.23 … Destination Host Unreachable", and this is Noor's own laptop. So it has looked for the wiki at home. In 1, 3 and 5, everybody answers. In 4, both routers answer, so it looks perfect. And the other half of 6, 192.168.1.50, answers cheerfully, and it is the wrong machine. A ping never tells you <em>who</em> has answered.</p>
 </details>
 
 <details class="check">

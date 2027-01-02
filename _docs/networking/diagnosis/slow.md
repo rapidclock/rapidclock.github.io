@@ -25,7 +25,7 @@ This is the vaguest of all complaints, and it is the one where most money is was
 
 ### Step 1: Cut the time into pieces
 
-Every download has four pieces, one after the other: look up the name, make the connection, wait for the first byte, fetch the rest. `curl` has a stopwatch for each of them. The format from the [curl page](/networking/tools/curl/) shows them, and so does the "Timing" tab in the tools of your browser.
+Every download has four pieces, one after the other: look up the name, make the connection, wait for the first byte, fetch the rest. (With `https` there is a fifth, the encryption, between the connection and the first byte.) `curl` has a stopwatch for each of them. The format from the [curl page](/networking/tools/curl/) shows them, and so does the "Timing" tab in the tools of your browser.
 
 Six ways to be slow, all recorded in the lab, always with the same file:
 
@@ -40,19 +40,25 @@ Now measure your own case, and read it like this:
 | The longest piece | What it means | Go on with |
 | --- | --- | --- |
 | Name | The name server is slow, or the first one in the list is dead | Step 2 |
-| Connection | One round trip takes long: far away, or stuck in a queue | Step 3 |
-| First byte, much more than the connection | The program on the server is thinking | Step 4 |
-| The file | Narrow, lossy, or far away with a small window | Step 5 |
+| Connection | One round trip takes long: far away, or stuck in a queue. But if `ping` is quick, something was tried in vain before. 0.2 s more: IPv6, so test with `-4` and `-6`. Whole seconds more: a packet got lost | Step 3 |
+| Encryption (only with `https`), more than two round trips | A tired processor on one of the two sides | Step 4, at the processor |
+| First byte, much more than the connection. (With `https`, count from the end of the encryption) | The program on the server is thinking. (If it is 0.2 or 0.3 s, and only now and then, a packet got lost) | Step 4 |
+| The file | Narrow, lossy, or far away with a small window | Step 5. If `iperf3` is quick there, the program or its disk hands out the file slowly: Step 4 |
 
 ### Step 2: The name
 
-Measure what your programs feel, and then look at each server's answer. In the lab, a dead server has been written into the first line (`run laptop sh -c 'printf "nameserver 192.168.10.53\nnameserver 192.168.10.1\n" > /etc/resolv.conf'`):
+Measure what your programs feel, and then look at each server's answer. (`getent ahosts` asks as they do. `getent hosts` can take twice as long, because it asks for IPv6 first and for IPv4 afterwards.) In the lab, a dead server has been written into the first line (`run laptop sh -c 'printf "nameserver 192.168.10.53\nnameserver 192.168.10.1\n" > /etc/resolv.conf'`):
 
 ```text
-laptop$ time getent hosts web.harbor.example
-2001:db8:80::80 web.harbor.example
+laptop$ time getent ahosts web.harbor.example
+2001:db8:80::80 STREAM web.harbor.example
+2001:db8:80::80 DGRAM
+2001:db8:80::80 RAW
+192.0.2.80      STREAM
+192.0.2.80      DGRAM
+192.0.2.80      RAW
 
-real	0m3.317s
+real	0m3.405s
 laptop$ dig web.harbor.example | grep "timed out\|Query time\|SERVER"
 ;; communications error to 192.168.10.53#53: timed out
 ;; communications error to 192.168.10.53#53: timed out
@@ -115,11 +121,11 @@ procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu----
  0  0      0 2809040  23188 541732    0    0     0     0  583  204  3  3 94  0  0  0
 ```
 
-Six columns are enough. `r`: how many programs want a processor now. `b`: how many wait for the disk. `si` and `so`: memory that is being moved to the disk and back. `id`: percent of the time without work. `wa`: percent of waiting for the disk. Now the same machine with six programs that only calculate, and after that with four that write to the disk as fast as they can. (You can make both loads yourself. They end after ten seconds.)
+Six columns are enough. `r`: how many programs want a processor now. `b`: how many wait for the disk. `si` and `so`: memory that is being moved to the disk and back. `id`: percent of the time without work. `wa`: percent of waiting for the disk. Now the same machine with six programs that only calculate, and after that with four that write to the disk as fast as they can. (You can make both loads yourself. They end after ten seconds at the latest. The second one needs 4 GB of free space: `df -h /var/tmp`.)
 
 ```bash
 for i in 1 2 3 4 5 6; do timeout 10 sh -c 'while :; do :; done' & done
-for i in 1 2 3 4; do timeout 10 dd if=/dev/zero of=/var/tmp/s$i bs=1M count=3000 oflag=direct & done
+for i in 1 2 3 4; do timeout 10 dd if=/dev/zero of=/var/tmp/s$i bs=1M count=1000 oflag=direct & done
 rm /var/tmp/s[1-4]     # afterwards
 ```
 
@@ -138,7 +144,7 @@ rm /var/tmp/s[1-4]     # afterwards
 | `r` larger than the number of processors (`nproc` prints it) for a long time, `id` near 0 | The **processor** | `top`, the first line of the list |
 | `b` above 0, `wa` high, `bo` or `bi` large | The **disk** | `sudo iotop -o` (`sudo apt install iotop`), or `pidstat -d 1`: the column `kB_wr/s` names the one who writes. How long it takes: `iostat -dx 1`, columns `r_await` and `w_await` (milliseconds) |
 | `si` and `so` not 0, again and again | The **memory** is too small, and the disk has to help out | `top`, then the key M |
-| None of these, `id` high | Neither. The program **waits for somebody else** | `ss -tnp`: to whom is it connected? Then go on [along the chain](/networking/diagnosis/a-chain-of-machines/) |
+| None of these, `id` high | First look at the program's line in `top`. At 100% it fills one processor and can't use the others (with four, `id` is still 75). In a container, a limit can hold it back just as quietly. Otherwise it is neither: the program **waits for somebody else** | `ss -tnp`: to whom is it connected? Then go on [along the chain](/networking/diagnosis/a-chain-of-machines/) |
 
 The last line is the most frequent one, and the one that surprises people: a slow server that is bored. More processors would change nothing.
 
@@ -226,7 +232,7 @@ So these three kinds of slow transfer can be told apart by two numbers:
 | `Retr` | Eight connections together | So it is | The repair |
 | --- | --- | --- | --- |
 | hardly any, or many | no faster than one | The line is **full**, or simply narrow. Is it the speed that you pay for? Then all is well | Find out who fills it. A fair queue ([tc](/networking/tools/tc/)), or a thicker line |
-| many | much faster than one | The line **loses** packets | Find the place: cable, Wi-Fi, provider. No setting on your side heals it |
+| many | much faster than one | The line **loses** packets. Or other people fill it, and eight get a larger share than one. `ping` decides: if the line loses packets, its time is the healthy one, and behind a full queue it is much longer | Find the place: cable, Wi-Fi, provider. No setting on your side heals it |
 | hardly any | much faster than one | The **window** is too small | A larger window, or several connections, or a program that does not wait |
 
 So begin with the second column. If one connection already gets everything that the line can carry, a high `Retr` is no illness. It is the full queue in front of the line, which throws away what doesn't fit. That is how TCP finds out how fast it may be. (The healthy line above had 235.)
@@ -244,7 +250,7 @@ Some numbers give the cause away at once:
 | Fast on the cable, slow on Wi-Fi | The [air](/networking/link/wifi/): distance, neighbours, an old device |
 | Fast in the morning, slow in the evening | Somebody shares the line with you. Record it over a day |
 | Fast without the VPN, slow with it | The VPN's way round, its processor, or its packet size |
-| One connection slow, eight fast | The window, or a limit per connection |
+| One connection slow, eight fast | The window, lost packets, a line that others fill, or a limit per connection |
 | Everything fast, one site slow | That site, or the way there. Try from another network |
 
 ## Practise
@@ -307,7 +313,7 @@ echo 'The complaint: "The pictures from the web server take for ever."'
 laptop$ echo nameserver 192.168.10.1 > /etc/resolv.conf
 ```
 
-**One connection 3.3, eight 21.8, and `Retr` is 71.** The line loses packets. Sometimes `name` or `connected` also shows whole seconds, because a lost question has to be asked again. Fifty pings to each station say where: clean up to 203.0.113.1, dirty behind it. The provider has to change a cable, and in the lab you are the provider:
+**One connection 3.3, eight 21.8, and `Retr` is 71.** The line loses packets. Sometimes `name` or `connected` also shows whole seconds, because a lost question has to be asked again. Fifty pings to each station say where: clean up to 203.0.113.1, dirty from 198.51.100.2 on. The provider has to change a cable, and in the lab you are the provider:
 
 ```text
 isp1$ tc qdisc replace dev eth1 root netem delay 9ms limit 1000
@@ -317,10 +323,10 @@ isp2$ tc qdisc replace dev eth0 root netem delay 9ms limit 1000
 **One connection 3.7, eight 3.0, `Retr` 0.** Eight are no faster than one. So the line is narrow, or it is full. Nobody else is using it, for the byte counters of the router stand still when you stop. The provider has set the wrong speed:
 
 ```text
-isp1$ tc qdisc replace dev eth0 root netem delay 2ms rate 50mbit limit 1000
+isp1$ tc qdisc replace dev eth0 root netem delay 2ms rate 50mbit limit 200
 ```
 
-**One connection 8.6, eight 44.5, `Retr` 0, and `connected` takes 0.11 instead of 0.03.** The server has moved far away, and a single connection doesn't have enough on the way. 32 KB per 106 ms is not much. Who is holding it back? The one who sends, so look at `web`:
+**One connection 8.6, eight 44.5, `Retr` 0, and `connected` takes 0.11 instead of 0.03.** The server has moved far away, and a single connection doesn't have enough on the way. 32 KB per 106 ms is not much. By the rule from above it would be only 2.5 Mbit/s, but Linux takes this limit generously too. Who is holding it back? The one who sends, so look at `web`:
 
 ```text
 web$ sysctl net.ipv4.tcp_wmem
@@ -349,8 +355,8 @@ This is the case in which most people order a faster line.
 
 <details class="check">
 <summary>In <a href="/networking/foundations/the-lab/">the lab</a>, start <code>iperf3 -s</code> on <code>web</code>, then <code>break loss</code> and later <code>break slow-line</code>. Both times, a download is slow. With which <strong>one</strong> number in the output of <code>iperf3 -R</code> do you tell them apart?</summary>
-<p>With <code>Retr</code>, the number of packets that were sent again. With loss there are dozens in five seconds, with the narrow line hardly any. (Start the server again after each <code>break</code>, because the lab is rebuilt.)</p>
-<p>Now repair both, as the provider would. The narrow line gets its speed back on <code>isp1</code>: <code>tc qdisc replace dev eth0 root netem delay 2ms rate 50mbit limit 1000</code>. The lossy one gets a new cable: <code>tc qdisc replace dev eth1 root netem delay 9ms limit 1000</code> on <code>isp1</code>, and the same for <code>eth0</code> on <code>isp2</code>. (<code>tc</code> plays the cable here.) Then measure again, and run <code>check</code>.</p>
+<p>With <code>Retr</code>, the number of packets that were sent again. With loss there are dozens in five seconds, with the narrow line hardly any. (Between the two you need <code>fix</code>. It builds the lab anew, so start the server again after it.)</p>
+<p>Now repair both, as the provider would. The narrow line gets its speed back on <code>isp1</code>: <code>tc qdisc replace dev eth0 root netem delay 2ms rate 50mbit limit 200</code>. The lossy one gets a new cable: <code>tc qdisc replace dev eth1 root netem delay 9ms limit 1000</code> on <code>isp1</code>, and the same for <code>eth0</code> on <code>isp2</code>. (<code>tc</code> plays the cable here.) Then measure again, and run <code>check</code>.</p>
 </details>
 
 <details class="check">

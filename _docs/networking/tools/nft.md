@@ -69,7 +69,7 @@ Send some packets through a list and see which rule catches them.
 {% include viz.html type="firewall-rules" title="One list, from top to bottom" %}
 
 1. Play the packet that is there at the start. At which rule does it stop? The rules below never see it.
-2. Change **Rules** to a list with a mistake in it, and send the same packet. **The same rules in another order are another firewall.**
+2. Change **Rules** to "the wrong order", and send the same packet. A `drop` now stands above the rule that would let it in. **The same rules in another order are another firewall.**
 3. Change **Packet** to an answer to a conversation from inside. Which rule lets it in?
 
 ## Level by level
@@ -110,12 +110,12 @@ Now somebody tries to reach port 22:
 
 ```text
 trace id c7d744fb inet guard input packet: iif "eth0" ip saddr 203.0.113.2 ip daddr 192.0.2.80 ip ttl 61 tcp sport 44072 tcp dport 22 tcp flags == syn
-trace id c7d744fb inet guard input unknown rule handle 11 (verdict continue)
+trace id c7d744fb inet guard input rule tcp dport 22 meta nftrace set 1 (verdict continue)
 trace id c7d744fb inet guard input rule counter packets 1 bytes 60 log prefix "refused: " (verdict continue)
 trace id c7d744fb inet guard input policy drop
 ```
 
-Read the last line first: `policy drop`. No rule wanted this packet, and at the end of the list it was thrown away. Above it you see every rule that has touched it. (The `unknown rule` is the marker that you have just put in.)
+Read the last line first: `policy drop`. No rule wanted this packet, and at the end of the list it was thrown away. Above it you see every rule that has touched it. (The first of these rules is the marker that you have just put in.)
 
 This is the best tool that exists for this question, on any system. Afterwards, remove the marker again. How? With its number, as in the next step.
 
@@ -126,7 +126,7 @@ Rules have no names. They have numbers, called **handles**, and you see them wit
 ```text
 sudo nft insert rule inet guard input tcp dport 22 counter accept    at the beginning
 sudo nft add rule inet guard input tcp dport 22 counter accept       at the end
-sudo nft insert rule inet guard input position 9 tcp dport 25 reject before number 9
+sudo nft insert rule inet guard input handle 9 tcp dport 25 reject   before number 9
 sudo nft -a list chain inet guard input                              show the numbers
 sudo nft delete rule inet guard input handle 11                      away with number 11
 ```
@@ -139,7 +139,7 @@ And: **a new rule does not end old conversations.** The line with `established` 
 
 ### Level 4: Files, and a safety rope
 
-What you type is gone after the next restart. What stays is in `/etc/nftables.conf`. A good list for a server is a dozen lines long:
+What you type is gone after the next restart. What stays is in `/etc/nftables.conf`, but only if something reads this file at the start. On Ubuntu and Debian, switch that on once: `sudo systemctl enable nftables`. A good list for a server is a dozen lines long:
 
 ```text
 web$ cat /etc/nftables.conf
@@ -164,7 +164,7 @@ sudo nft -c -f /etc/nftables.conf      only check
 sudo nft -f /etc/nftables.conf         load
 ```
 
-A file is loaded completely or not at all. If there is a mistake in line 9, the old rules stay as they were. That is a great step forward from the old `iptables` scripts, which stopped in the middle. (`flush ruleset` in the first line empties everything first. Without it, the new rules are added to the old ones, and after the second loading each rule is there twice.)
+A file is loaded completely or not at all. If there is a mistake in line 9, the old rules stay as they were. That is a great step forward from the old `iptables` scripts, which stopped in the middle. (`flush ruleset` in the first line empties everything first, also the tables of Docker and `ufw`. On a machine with such a program, write two other lines in its place: `table inet guard` and `delete table inet guard`. They empty only your own table. Without it, the new rules are added to the old ones, and after the second loading each rule is there twice.)
 
 <div class="callout callout-warn" markdown="1">
 **If you are connected over SSH, tie a rope around yourself first.** Save the old rules, with `flush ruleset` in front of them, and *look at the file*. Then set a timer that brings them back:
@@ -172,10 +172,13 @@ A file is loaded completely or not at all. If there is a mistake in line 9, the 
 ```bash
 sudo sh -c '(echo "flush ruleset"; nft list ruleset) > /root/old.nft'
 sudo cat /root/old.nft
+sudo nft -c -f /root/old.nft      # can it be loaded? No answer means yes
 sudo nohup sh -c 'sleep 300; nft -f /root/old.nft' > /dev/null 2>&1 &
 ```
 
-Then load the new ones. If you can still open a **second** SSH session, stop the timer with `sudo pkill -f old.nft`. If not, get yourself a coffee. In five minutes, everything is as it was.
+If the third line prints an error (`unsupported xtables compat expression`), stop. This rope would not hold: there are rules from `ufw` or `iptables` in the file, and nft can show them, but not load them again. Change such rules with the program that has written them (Level 6).
+
+If it prints nothing, load the new ones. If you can still open a **second** SSH session, stop the timer with `sudo pkill -f old.nft`. If not, get yourself a coffee. In five minutes, everything is as it was.
 
 (Why `sudo sh -c '…'` around the first line? In `sudo nft list ruleset > /root/old.nft`, your own shell opens the file, and not `sudo`. It is not allowed to, and says `Permission denied`. Without the file, the timer would have nothing to bring back.)
 </div>
@@ -194,7 +197,7 @@ The first half is what the laptop has sent. The second half is what the answer w
 
 `[UNREPLIED]` means that no answer has come so far. Many of these are a sign that the way back is broken, or that somebody is scanning.
 
-This memory has a limit. When it is full, new conversations are thrown away, without a word, and old ones continue. Users say: "Some things work and others don't." Compare the two numbers:
+This memory has a limit. When it is full, new conversations are thrown away, and old ones continue. Nobody is told, but the kernel writes it into its log: `nf_conntrack: table full, dropping packet`. Users say: "Some things work and others don't." Compare the two numbers:
 
 ```text
 sudo conntrack -C
@@ -219,7 +222,7 @@ $ iptables --version                    # sudo apt install iptables, if it is no
 iptables v1.8.10 (nf_tables)
 ```
 
-And that is a trap. **`iptables -L` shows only what was written with iptables.** Rules made with `nft` are not in it. An empty output does not mean that there is no firewall. `nft list ruleset` shows both.
+And that is a trap. **`iptables -L` shows only what was written with iptables.** Rules made with `nft` are not in it. An empty output does not mean that there is no firewall. `nft list ruleset` shows both. (One exception: rules from the older program `iptables-legacy` are in neither. But then `iptables -L` begins with a warning, `iptables-legacy tables present`.)
 
 On many machines, a third party writes the rules: `ufw` on Ubuntu, `firewalld` on Fedora and Red Hat, Docker and Kubernetes on servers with containers. Look and count with `nft`. But make changes with the program that is in charge, because otherwise it will overwrite yours at the next opportunity.
 
@@ -245,14 +248,14 @@ A Mac also has a second firewall, the one in the System Settings. It has nothing
 | A counter that does not grow | No packet gets here | An earlier rule has decided. Or it doesn't even arrive: [tcpdump](/networking/tools/tcpdump/) |
 | `ct state established` is missing | Answers are thrown away | One of the first lines of every list |
 | No rule for `icmpv6` | IPv6 breaks in strange ways | [Allow at least neighbour discovery and `packet-too-big`](/networking/ip/ipv6-addresses/) |
-| `Error: syntax error`, with a small arrow | Look **just before** the arrow | A typing mistake, or a missing semicolon |
+| `Error: syntax error`, with small arrows | Look at the word above the arrows, and then **just before** it | A typing mistake, or a missing semicolon |
 | `No such file or directory` | There is no table or chain with this name | `nft list ruleset` |
 | `iptables -L` is empty, and it is still blocked | The rules are made with `nft` | `nft list ruleset` |
 | `[UNREPLIED]` many times | No answers come back | The way back, or a filter further on |
 
 ## What people get wrong
 
-- **"I have added the rule, and it doesn't help."** Is it behind the rule that drops everything? Is it in the right chain? On a router, `input` is of no use for traffic that passes through.
+- **"I have added the rule, and it doesn't help."** Is it behind the rule that drops everything? Is it in the right chain? On a router, `input` is of no use for traffic that passes through. Is there another table with a list for the same place? An `accept` counts only in its own list, and the next one can still say `drop`.
 - **"I switch the firewall off to test, just for a moment."** Then the server is naked, and the test tells you only that it was the firewall. The counter tells you **which rule**.
 - **"IPv6? We don't use that."** Your machine does. A list in `table ip` lets everything through that comes over IPv6.
 - **"ICMP is dangerous, so I block it."** Then large packets get lost and nobody is told. See the [black hole](/networking/ip/the-ip-packet/).
@@ -271,7 +274,7 @@ A Mac also has a second firewall, the one in the System Settings. It has nothing
 
 <details class="check">
 <summary>Put a trace on port 443 at <code>gw</code>, and open the page from the laptop with <code>curl -4</code>. Which rule accepts the first packet, and which one accepts all the others?</summary>
-<p>The first one is accepted by "comes from the office", because no conversation exists yet. All others are accepted by <code>established</code>, one line higher. (The trace prints only the rules that fit, so you see just that one line each time.) That is why <code>established</code> stands at the top: 99 out of 100 packets are finished there.</p>
+<p>The first one is accepted by "comes from the office", because no conversation exists yet. All others are accepted by <code>established</code>, the first rule of the list. (For each packet, the trace prints the packet, then your marker, then the rule that has decided. The first packet also goes through the table <code>ip nat</code>, where <code>masquerade</code> fits.) That is why <code>established</code> stands at the top: 99 out of 100 packets are finished there.</p>
 </details>
 
 ## Check yourself

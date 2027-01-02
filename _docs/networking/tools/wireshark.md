@@ -21,7 +21,7 @@ Wireshark opens the same file and does what a person cannot do. It puts together
 
 It can also record by itself. But the usual way is this: **record on the machine where the trouble is, with tcpdump, and look at it here, in peace, on your own machine.**
 
-Its little brother `tshark` is the same program without a window. Everything on this page works in both.
+Its little brother `tshark` is the same program without a window. Everything on this page works in both, except the graph in Level 4.
 
 ## Your first run
 
@@ -30,7 +30,7 @@ Don't begin with your own traffic. It is too much and too confusing. Take this r
 - [session.pcap](/assets/labs/session.pcap), the recording
 - [session.keys](/assets/labs/session.keys), the keys for its encrypted part (for Level 5)
 
-Open it with Wireshark (on Ubuntu `sudo apt install wireshark`, for a Mac or Windows from wireshark.org), and click on line 18:
+Open it with Wireshark (on Ubuntu `sudo apt install wireshark tshark`, for a Mac or Windows from wireshark.org), and click on line 18:
 
 ![The Wireshark window. A list of packets with line 18 selected, below it on the left the layers of this packet, and on the right its bytes](/assets/img/networking/wireshark-window.png)
 
@@ -142,8 +142,8 @@ Black, black, black. The words in the square brackets are not in the packet. Wir
 | `Previous segment not captured` | The number has jumped. **A piece is missing** |
 | `Dup ACK 230#3` | The receiver says for the third time: I am still waiting for the same piece |
 | `Fast Retransmission` | After three such messages, the sender sends it again. Good and quick |
-| `Retransmission` | It has waited until its patience was over, and sends it again. Slow: nothing happens in between |
-| `Out-Of-Order` | It came later than its successors |
+| `Retransmission` | It sends a piece again, and Wireshark did not see three such messages before. Look at the pause in front of it. 200 ms or more mean: the sender has waited until its patience was over. That is the slow case |
+| `Out-Of-Order` | It came later than its successors. Either it was overtaken on the way, or it is a repetition that Wireshark has not recognised |
 | `ZeroWindow` | The **receiver** says: stop, I have no more room. The network is innocent |
 | `Window Update` | I have room again. Harmless |
 
@@ -371,7 +371,7 @@ A file with keys opens everything that was recorded in that session. Delete it w
 | `Out-Of-Order` alone | There are two paths of different length | Usually harmless |
 | `[RST]` in the middle | Somebody has cut it off | The TTL of this packet compared with the others |
 | `Previous segment not captured`, but no repetition | The other side has confirmed it, so the packet did arrive. **Your recording** has a hole | Record with a narrower filter |
-| Large packets of 10,000 bytes or more | The card does the cutting later | [Normal](/networking/tools/tcpdump/#level-7-three-things-that-look-strange-and-are-not) |
+| Large packets of 10,000 bytes or more | The card does the cutting later. Or, at the receiving end, the pieces have been put together already | [Normal](/networking/tools/tcpdump/#level-7-three-things-that-look-strange-and-are-not) |
 | `Malformed Packet` | Wireshark has guessed the wrong protocol, or only the beginning of the packet was recorded | *Decode As…*, and look at the length |
 
 ## What people get wrong
@@ -397,7 +397,7 @@ All of these are about the recording from above.
 
 <details class="check">
 <summary>In the download (<code>tcp.stream == 4</code>), how many packets were sent again? What share is that of the packets that the server has sent?</summary>
-<p><code>tcp.stream == 4 &amp;&amp; tcp.analysis.retransmission</code> shows 5. The whole is not all 434 packets of this conversation: 147 of them come from the laptop, and nearly all of these are confirmations. The server has sent 287 (<code>tcp.stream == 4 &amp;&amp; tcp.srcport == 8088</code>), so it is roughly 2 in 100. (With <code>tcp.analysis.out_of_order</code> you find 9 more. Some of these were probably sent again too. Wireshark was not there, it can only guess.) On this short distance it does not hurt much. With 200 ms of distance, the same share would ruin the speed.</p>
+<p>14. <code>tcp.stream == 4 &amp;&amp; tcp.analysis.retransmission</code> shows only some of them: 5 in version 4.2, 8 in 4.6, 11 in 5.0. <code>tcp.analysis.out_of_order</code> shows the other 9, 6 or 3. Wireshark was not there and has to guess, and each version guesses a little differently. Together they are always 14. And all of them were sent again: open the IP header, and each has a higher <em>Identification</em> than everything that came before it, so the server sent it later. The whole is not all 434 packets of this conversation: 147 of them come from the laptop, and nearly all of these are confirmations. The server has sent 287 (<code>tcp.stream == 4 &amp;&amp; tcp.srcport == 8088</code>), so it is roughly 5 in 100. On this short distance it does not hurt much. With 200 ms of distance, the same share would ruin the speed.</p>
 </details>
 
 <details class="check">

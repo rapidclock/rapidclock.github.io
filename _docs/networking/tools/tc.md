@@ -46,7 +46,7 @@ PING 192.168.10.30 (192.168.10.30) 56(84) bytes of data.
 64 bytes from 192.168.10.30: icmp_seq=5 ttl=64 time=94.3 ms
 ```
 
-(The first one takes twice as long, because the desk first has to answer the question for its hardware address, and this answer waits for 100 ms too.) Now let the line lose one packet in ten as well. `replace` puts new settings in the place of the old ones:
+(The first one takes twice as long, because the desk first has to answer the question for its hardware address, and this answer waits for 100 ms too.) Now let the line lose one packet in ten as well. `replace` changes the settings of a queue that is already there:
 
 ```text
 desk$ tc qdisc replace dev eth0 root netem delay 100ms 10ms loss 10%
@@ -92,7 +92,7 @@ Between IP and the card there is a queue. Usually it is empty. Only when more co
 
 {% include viz.html type="link-delay" title="What a packet waits for" %}
 
-1. Play it with a small question. Nearly all of the time is distance. This is what `delay` adds.
+1. Set **Send** to the small question and **Its length** to 1,000 km. Nearly all of the time is distance. This is what `delay` adds.
 2. Choose the page in several packets. Now the speed of each link matters as well. This is `rate`.
 3. Look where packets stand in line behind each other. In front of the slow link, each one waits longer than the one before it. A real line behaves like this when somebody uploads something, and `delay` alone cannot imitate that.
 
@@ -100,12 +100,12 @@ Between IP and the card there is a queue. Usually it is empty. Only when more co
 
 ### Level 1: The four plagues
 
-You can combine everything in one line. Use `replace` instead of `add`: it works whether something was set before or not.
+You can combine everything in one line. `replace` works whether something was set before or not, and `add` only if nothing was. But be careful between two experiments: `replace` keeps an old `rate`, `reorder` or `corrupt` that the new line doesn't name. So remove everything first, with `tc qdisc del dev eth0 root`.
 
 | You want | Write |
 | --- | --- |
 | Distance | `delay 80ms` |
-| Irregular delays, like in Wi-Fi | `delay 40ms 20ms` (between 20 and 60) |
+| Irregular delays, like in Wi-Fi | `delay 40ms 20ms rate 100mbit` (between 20 and 60. Without a `rate`, the packets also overtake each other, and TCP almost stops) |
 | Losses | `loss 1%` |
 | A slow line | `rate 5mbit` |
 | Wrong order | `delay 20ms reorder 25%` |
@@ -120,7 +120,7 @@ And now use your program. Does it show that it is waiting? Does it try again? Do
 
 **Clean up when you have finished.** A forgotten `netem` on a server is a real fault, and people look for it for days, because every cable is fine. It has one sign that gives it away: real networks are never this regular. A delay that is always the same, and that began on one day, was typed in by somebody. `tc qdisc show` on both ends shows it.
 
-(`mbit` are megabits per second. `mbps` are mega**bytes** here, eight times as much. No other tool does it like this.)
+(`mbit` are megabits per second. `mbps` are mega**bytes** here, eight times as much. No other tool does it like this. And never leave out the `ms`: `delay 80` are 80 micro**seconds**, and nobody notices them.)
 
 ### Level 2: Only half of the way
 
@@ -130,15 +130,16 @@ But it matters for speed. If you put `rate 5mbit` on the server, the download is
 
 ### Level 3: Only one service
 
-On a server that you are connected to over SSH, you don't want to slow down **yourself**. So build three lanes and put the bad line into only one of them:
+On a server that you are connected to over SSH, you don't want to slow down **yourself**. So build four lanes and put the bad line into the last one:
 
 ```text
-desk$ tc qdisc add dev eth0 root handle 1: prio
-desk$ tc qdisc add dev eth0 parent 1:3 handle 30: netem delay 200ms
-desk$ tc filter add dev eth0 parent 1: protocol ip u32 match ip sport 80 0xffff flowid 1:3
+desk$ tc qdisc add dev eth0 root handle 1: prio bands 4
+desk$ tc qdisc add dev eth0 parent 1:4 handle 40: netem delay 200ms
+desk$ tc filter add dev eth0 parent 1: protocol ip u32 match ip sport 80 0xffff flowid 1:4
+desk$ tc filter add dev eth0 parent 1: protocol ipv6 u32 match ip6 sport 80 0xffff flowid 1:4
 ```
 
-(`desk$ python3 -m http.server 80 > /dev/null 2>&1 &` gives the desk a web server first.) The first line makes the lanes. The second puts a delay into lane 3. The third says who has to use it: whoever comes from port 80. The difference:
+(`desk$ python3 -m http.server 80 > /dev/null 2>&1 &` gives the desk a web server first.) The first line makes the lanes. The second puts a delay into lane 4. The third and the fourth say who has to use it: whoever comes from port 80, over IPv4 and over IPv6. Why four lanes? `prio` fills the first three by itself, and some packets of SSH belong to the third. Nobody gets into the fourth without a filter. The difference:
 
 ```text
 laptop$ ping -c 2 192.168.10.30
@@ -148,7 +149,7 @@ laptop$ curl -s -o /dev/null -w '%{time_connect}\n' http://192.168.10.30/
 0.212922
 ```
 
-Ping is as fast as before, and the web server is 200 ms away. The language for the filters is not pretty. Copy this one and change the number of the port.
+Ping is as fast as before, and the web server is 200 ms away. The language for the filters is not pretty. Copy these two and change the number of the port.
 
 ### Level 4: On a Mac
 
@@ -231,8 +232,8 @@ The second line makes a place where arriving packets can be handled. The third l
 | `Exclusivity flag on, cannot modify` | There is one already | `replace` instead of `add` |
 | `Specified qdisc kind is unknown` | The kernel module is missing | `modprobe sch_netem`. In containers, often not possible |
 | `Cannot delete qdisc with handle of zero` | There is nothing to delete | It is already normal |
-| `dropped` goes up, and you have not set any `loss` | The queue is full | Is the line really full? Or is `limit` too small for your delay? |
-| `backlog` is never 0 | More comes in than goes out | This is where the delay comes from |
+| `dropped` goes up, and you have not set any `loss` | With `cake` and `fq_codel`, a few are normal: they drop early, so that the sender slows down. With others, the queue is full | Is the line really full? Or is `limit` too small for your delay? |
+| `backlog` is never 0 | More comes in than goes out. Or you have set a `delay`: packets that are held back count too | This is where the delay comes from |
 
 ## What people get wrong
 

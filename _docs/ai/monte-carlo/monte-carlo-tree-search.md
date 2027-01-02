@@ -35,7 +35,7 @@ So the question for this page: **given a limited number of random play-outs, whi
 
 The simplest scheme: for each legal move, play the same number of random games, and choose the move with the best average result. Call it **flat Monte Carlo**.
 
-Use tic-tac-toe, where minimax can check every answer. Number the squares 0 to 8, left to right and top to bottom. Here is a position with O to move.
+Use tic-tac-toe, where {% include term.html t="minimax" %} can check every answer. Number the squares 0 to 8, left to right and top to bottom. Here is a position with O to move.
 
 ```text
  O | X | .        0 | 1 | 2

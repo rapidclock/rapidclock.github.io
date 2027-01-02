@@ -58,14 +58,14 @@ router-dns      time, who asked, for which name
 router-refused  time, from, to, port: what the wall between the zones refused
 shop-web        who, time, what they asked for, status, bytes
 shop-ssh, db-logins, share-files   who came in, and what they opened
-    47 logs/db-logins.log
-  1517 logs/router-dns.log
-  5642 logs/router-flows.log
-   799 logs/router-refused.log
-   540 logs/share-files.log
-    15 logs/shop-ssh.log
-  6063 logs/shop-web.log
- 14623 total
+   2019 logs/db-logins.log
+   1517 logs/router-dns.log
+   5643 logs/router-flows.log
+    799 logs/router-refused.log
+    540 logs/share-files.log
+     15 logs/shop-ssh.log
+   6063 logs/shop-web.log
+  16596 total
 ```
 
 (The logs were written for this lesson, so that you have two weeks to look at. The programs, the connections and everything that you repair are real, and they never leave the lab.)
@@ -135,7 +135,7 @@ Three small lists, and all three of them point at the same machine. None of them
 
 ### Step 2: Six signs, and their innocent twins
 
-These are the signs by which nearly all break-ins are noticed. Each has a twin which looks the same and is harmless. So **one sign is never proof. It is a question.**
+These are the typical signs of a break-in in the records of a network. (Nearly half of all victims miss them. They hear of it from others, or from the attackers.) Each has a twin which looks the same and is harmless. So **one sign is never proof. It is a question.**
 
 | The sign | The innocent twin | What separates them |
 | --- | --- | --- |
@@ -188,13 +188,13 @@ admin$ grep -h failed logs/*.log | cut -d" " -f2- | sort | uniq -c
       6 login failed  user=mia  from 10.2.10.22
      31 sql   failed  user=postgres  from 10.2.40.10
 admin$ grep -A1 failed logs/share-files.log | tail -n 2; grep -A1 failed logs/db-logins.log | tail -n 2
-2026-12-07T08:02:25 login failed  user=mia  from 10.2.10.22
-2026-12-07T08:02:48 login ok      user=mia  from 10.2.10.22
+2026-12-07T07:59:25 login failed  user=mia  from 10.2.10.22
+2026-12-07T07:59:48 login ok      user=mia  from 10.2.10.22
 2026-12-15T03:09:23 sql   failed  user=postgres  from 10.2.40.10
 2026-12-15T03:12:01 sql   ok      user=shop      from 10.2.40.10
 ```
 
-Mia on a Monday morning after her holiday: six attempts, eleven seconds apart, then the right one. She also was at her desk on that day. And the database: 31 attempts, one every five seconds, at three in the morning, for a user that the shop never uses. Then a success under *another* name. There, nobody remembered their password. There, somebody **found** one.
+Mia on a Monday morning after the weekend: six attempts, eleven seconds apart, then the right one. Seventeen seconds later she opens her first file, and she was at her desk on that day. And the database: 31 attempts, one every five seconds, at three in the morning, for a user that the shop never uses. Then a success under *another* name. There, nobody remembered their password. There, somebody **found** one.
 
 ### Step 3: Open a book
 
@@ -227,7 +227,7 @@ Tue Dec 29 03:27:17 2026 root     python3 /run/netlab/incident/thumb_cache 198.5
 
 A program called `thumb_cache`. It holds the port open, and it calls out. Every ten seconds in the lab (in the logs, every minute; and the date is that of my recording). The name is chosen so that you read over it. You have not installed it, Ann has not, and it isn't part of the shop's software.
 
-Three witnesses who don't know of each other say the same: the list of ports, the router's records, and the machine itself. **That is enough. It is real.**
+Two witnesses who don't know of each other say the same: the router's records, and the machine itself. (The list of ports isn't a third one. It comes from the machine, too.) **That is enough. It is real.**
 
 And the most frequent mistake in this minute: `kill`. Then the program is gone, and with it the answer to "what has it been doing?" Besides, the one who put it there has probably prepared a way to come back.
 
@@ -269,7 +269,7 @@ pc2$ ss -tni dst 198.51.100.66 | grep -o "bytes_sent:[0-9]*"
 bytes_sent:174000
 ```
 
-An open connection to the same address, and a few seconds later it has sent 44 kB more. The records of the router say *nothing* about this one. They write a line only when a conversation has **ended**. So for "what is going out right now?", always ask the machine itself.
+An open connection to the same address, and a few seconds later it has sent 44 kB more. The records of the router say *nothing* about this one. They write a line only when a conversation has **ended**. So for "what is going out right now?", ask the machine itself. And ask the router for its table of open connections, with `conntrack -L -d 198.51.100.66` on `middle`. It is the better witness of the two, because nobody has broken into it.
 
 ### Step 6: Cut now, or watch a little longer?
 
@@ -345,7 +345,7 @@ bytes_acked:50001
 
 No error message. Both rules are in the list. And the data keeps flowing: some seconds later, 24,000 bytes more have arrived. `add` puts a rule at the **end**, and there, everything has long been decided. Look at the counters of the two new rules: 0 packets. The running connection is even let through by the very first line, `established`.
 
-So it has to be `insert`, which puts a rule at the **top**. For the shop, we use the router. For `pc2`, the plug at the switch:
+So it has to be `insert`, which puts a rule at the **top**. And the rule has to hold for IPv6 as well: `ip saddr` speaks only about IPv4, so even at the top, the second rule would leave `pc2` a way out. A rule with the name of the zone holds for both. For the shop, we use the router. For `pc2`, the plug at the switch:
 
 ```text
 middle$ nft insert rule inet zones forward iifname public oifname != manage counter reject
@@ -455,12 +455,12 @@ admin$ awk '$3 == "10.2.10.22" && $7 > 100000000' logs/router-flows.log
 2026-12-15T08:20:30  660 10.2.10.22    10.2.30.5        445     910000  641000000
 ```
 
-Write each find into a file, with the name of the log and *its* time. Never correct it in your head. And then let a small script do the calculation:
+Write each find into the file `mine/notes.txt`, one line for each: whose log it is (`shop`, `db` or `router`), *its* time, and what happened. For example: `shop 2026-12-15T02:39:39 the same one: POST /plugins/gallery/upload.php, 200`. Never correct the time in your head. And then let a small script do the calculation:
 
 ```bash
 # one-time.sh: bring all clocks to the time of the router, and sort
 while read -r who when what; do
-  case $who in shop) wrong=432 ;; db) wrong=-41 ;; *) wrong=0 ;; esac
+  case $who in shop*) wrong=432 ;; db*) wrong=-41 ;; *) wrong=0 ;; esac
   right=$(($(date -u -d "$when" +%s) + wrong))
   echo "$(date -u -d "@$right" "+%d. %T")  $who  $what"
 done | sort
@@ -524,7 +524,7 @@ These are all visitors since then who are not from our own house, and one line b
 
 Is the stranger still among them? The list begins *after* the stranger's own last visit, so no. Look at such lists twice before you count: whoever writes "twelve customers" and means eleven and a burglar has to explain it later.
 
-And what about the file server? `pc2` has read 641 MB there, on other days it is about 30. `share-files.log` says which ones. Treat those as known, too.
+And what about the file server? `pc2` has read 641 MB there, on other days it is about 30. `share-files.log` says only how many: about 1,900 in eleven minutes, and not which ones. So treat everything that Mia may open there as known, too.
 
 **And what do you say if you don't know?** In our story the answer is clear. Often it isn't: the logs reach back only three days, or the machine has kept none. "Nothing was taken" and "we have found nothing" are two different sentences, and only the second one is true then. Say what you know, what you don't know, and by when you will know more:
 
@@ -544,7 +544,7 @@ Now you know enough. In this order:
    ```text
    middle$ grep -n "looks for updates\|@wanted" /run/netlab/zones/zones.nft
    19:      "public" . "world"   . tcp . 443  comment "the shop looks for updates",
-   37:    iifname . oifname . meta l4proto . th dport @wanted accept
+   38:    iifname . oifname . meta l4proto . th dport @wanted accept
    ```
 
    The shop needs *one* server, and was allowed to go to the whole world. That was the way out for the 26 MB. Narrower:
@@ -603,18 +603,19 @@ admin$ grep -m1 "10.2.40.10 *198.51.100.66" logs/router-flows.log
 2026-12-15T02:47:40    1 10.2.40.10    198.51.100.66    443        310        174
 ```
 
-`new-pairs.sh` runs once each morning. If it ran every five minutes, it would have called out at about 02:50. The database went at 03:11. There were **more than twenty minutes** in between, and the stranger had gone through every door that the logs know. Two weeks of patience and one line of `awk` would have been enough.
+`new-pairs.sh` runs once each morning. If it ran every five minutes, it would have called out at about 02:50. The database went at 03:11. There were **more than twenty minutes** in between, and in all this time the stranger had only knocked at doors that stayed shut. Two weeks of patience and one line of `awk` would have been enough.
 
 ### Step 11: The second alarm
 
-It is Thursday. Everything runs again, and everybody is a little nervous. Ann goes through the old logs once more and calls you: "There is somebody else! **Ben's computer.** It has four of the six signs!"
+It is Thursday. Everything runs again, and everybody is a little nervous. Ann goes through the old logs once more and calls you: "There is somebody else! **Ben's computer.** It has three of the six signs!"
 
 She is right:
 
 1. On 10 December at 09:28 it tried 20 doors on all our machines.
 2. Since then, it calls somebody every 300 seconds, on the dot.
 3. It asks DNS for names that look like nonsense.
-4. It is a program and not a person, and Ben knows nothing of it.
+
+And Ben knows nothing of it.
 
 Would you cut it off? Stop here for a moment, and look for yourself. The logs are the same ones.
 
@@ -658,11 +659,11 @@ At 09:21 Ben's computer fetches 184 MB from the company that makes the printer. 
 **How much goes out?**
 
 ```text
-admin$ awk '$4 == "192.0.2.141" { n++; out += $6; in_ += $7 } END { print n, out / n, in_ / n }' logs/router-flows.log
-315 650.321 210
+admin$ awk '$4 == "192.0.2.141" { n++; out += $6; if ($6 > max) max = $6 } END { print n, out / n, max }' logs/router-flows.log
+315 650.321 660
 ```
 
-650 bytes each time, and never more. That is a note, not a database.
+About 650 bytes each time, and never more than 660. That is a note, not a database.
 
 **When?**
 
@@ -681,7 +682,7 @@ admin$ awk '$4 == "192.0.2.141" { print substr($1, 12, 2) }' logs/router-flows.l
 
 Only when the computer is switched on. Not once at night.
 
-So: Ben has installed the program for the new printer, and had forgotten it by lunchtime. It looks for printers everywhere, and reports to its maker every five minutes. **Four signs, and no attack.**
+So: Ben has installed the program for the new printer, and had forgotten it by lunchtime. It looks for printers everywhere, and reports to its maker every five minutes. **Three signs, and no attack.**
 
 It wasn't one fact that decided this. It was that *all* of them fit into one simple story: a person did something, at a normal hour, and everything after that follows from it. With the shop it was the other way round. There, no harmless story fits all the lines.
 
@@ -728,7 +729,7 @@ It puts everything you know into the folder `morning`, and begins with `alarm.tx
 
 **"The wall has refused 180 attempts from 10.2.99.7."** *Nothing bad.* It looks like the worst one, with an unknown address on the network of the administration. The calendar decides: "Ann: put up the new machine that counts our devices, first run at 10". And the first attempt is at 10:00:02. The switch adds that the port is in the server room, and that it was plugged in within this appointment. Still, call Ann, because a calendar can be read by strangers too. Then put the machine on the list.
 
-**"The line was busy on Sunday night."** *Bad.* The innocent twin would be the backup, and it is in the records: every night at 03:30, about 300 MB, to 198.51.100.40. The other line is a different thing: from Ben's computer, to an address never seen before, 4.18 GB. Half an hour earlier it had read 4.12 GB from the file server. And the calendar has Ben in the mountains, without a telephone. What was read has gone out. Next: cut off `pc`, end Ben's sessions, and then find out how his computer could be switched on and logged in.
+**"The line was busy early on Sunday."** *Bad.* The innocent twin would be the backup, and it is in the records: every night at 03:30, about 300 MB, to 198.51.100.40. The other line is a different thing: from Ben's computer, to an address never seen before, 4.18 GB. Half an hour earlier it had read 4.12 GB from the file server. And the calendar has Ben in the mountains, without a telephone. What was read has gone out. Next: cut off `pc`, end Ben's sessions, and then find out how his computer could be switched on and logged in.
 
 **"Almost 4,000 failed logins since Friday."** *Nothing bad.* One user, one machine, exactly every 60 seconds, all through the weekend. And never a success. Somebody who guesses passwords tries many names, or makes pauses. The first failure is at 16:05 on Friday, and at 16:00 all machines' passwords were changed. The printer doesn't know its new one. Next: enter it at the printer. (And note that an alarm which rings 4,000 times for a printer hides a real one. A limit would help.)
 
@@ -771,7 +772,7 @@ It puts everything you know into the folder `morning`, and begins with `alarm.tx
 
 <details class="check">
 <summary>You block an address at the router, there is no error, and the data goes on flowing. Name the two most probable reasons.</summary>
-<p>The rule is at the end, behind another one that has already said yes. Or the connection was open before, and an early rule for "established" lets it through. Both are solved by a rule at the very top (<code>insert</code>). The counter of the rule shows it at once: if it stays at 0, no packet has ever come to it.</p>
+<p>The rule is at the end, behind another one that has already said yes. Or the connection was open before, and an early rule for "established" lets it through. Both are solved by a rule at the very top (<code>insert</code>). The counter of the rule shows it at once: if it stays at 0, no packet has ever come to it. And if it rises and the data goes on flowing, look for the other way: a rule with <code>ip saddr</code> or <code>ip daddr</code> says nothing about IPv6.</p>
 </details>
 
 <details class="check">

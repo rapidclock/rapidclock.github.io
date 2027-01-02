@@ -99,7 +99,7 @@ The offline rehearsal uses reviewed labels, so expect a different baseline of 23
 
 The reader can skip building the 78-element input. Look up at most three integer weights and add them. Multiply the sum by the shared scale once. An integer accumulator for three signed values must represent at least −381 through 381. An eight-bit accumulator would overflow.
 
-Read `measure`. Ten warm-up passes precede 200 timed passes. Each pass scores the whole list. Sorting the durations, the 190th observation is the nearest-rank 95th percentile. Python indexes it at 189. These are microseconds **per batch**. Time spent reading the file, queuing, identifying the subject and preparing the list is outside this measurement. Do not publish a device latency claim from a development laptop.
+Read `measure`. Ten passes that are not timed precede 200 timed passes. Each pass scores the whole list. Sorting the durations, the 190th observation is the nearest-rank 95th percentile. Python indexes it at 189. These are microseconds **per batch**. Time spent reading the file, queuing, identifying the subject and preparing the list is outside this measurement. Do not publish a device latency claim from a development laptop.
 
 **Break it on purpose.** In a scratch copy of the reader reverse the suffix order by deleting `[::-1]`. Run the packer again. The file is still 90 bytes. The unpruned score comparison should now fail. This test checks the agreement between two implementations, which the file header alone cannot do.
 

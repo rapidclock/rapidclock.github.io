@@ -6,9 +6,14 @@
 {%- assign terms = site.data.glossary[include.track] | sort_natural: "term" -%}
 <dl class="glossary-list">
 {%- for t in terms -%}
-{%- assign home = site.docs | where: "url", t.home | first %}
+{%- assign home = site.docs | where: "url", t.home | first -%}
+{%- comment -%} `also` holds other names and plurals. The plurals are for the tooltips only. {%- endcomment -%}
+{%- assign plural = t.term | append: "s" -%}
+{%- assign plural_es = t.term | append: "es" -%}
+{%- assign names = "" -%}
+{%- for a in t.also -%}{%- unless a == plural or a == plural_es -%}{%- assign names = names | append: ", " | append: a -%}{%- endunless -%}{%- endfor %}
 <div class="glossary-entry" id="term-{{ t.term | slugify }}">
-<dt>{{ t.term }}{% if t.also and t.also.size > 0 %} <span class="glossary-also">also {{ t.also | join: ", " }}</span>{% endif %}</dt>
+<dt>{{ t.term }}{% if names != "" %} <span class="glossary-also">also {{ names | remove_first: ", " }}</span>{% endif %}</dt>
 <dd>{{ t.definition }}{% if home %} <a href="{{ t.home | relative_url }}">{{ home.title }}</a>{% endif %}</dd>
 </div>
 {%- endfor %}

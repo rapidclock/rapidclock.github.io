@@ -146,7 +146,7 @@ The same ideas are what put models on your own hardware. Models of 1 to 30 billi
 The top is a histogram of all 4,096 weights of a random 64 by 64 layer. The amber lines are the values a weight may take at the chosen number of bits, and the dots are some of one row's weights, which snap to the nearest line. The error is measured as in the program: run 160 sample inputs through the layer before and after rounding and compare the outputs. "Draft and verify" shows speculative decoding.
 
 1. With one range per row, step the bits from 8 down to 3 and watch the error roughly double each time. That is the table in Step 2. The last two steps cost more than that. With 1 bit only the smallest and the largest weight of the row are left as values, and the error passes 100%.
-2. Switch to one range for the whole matrix: the few large weights stretch the range and waste levels. Then try "Per row, calibrated" at 2 or 3 bits: clipping a handful of extreme weights buys finer steps for the rest.
+2. Switch to one range for the whole matrix: the few large weights stretch the range and waste levels. Then try **Per row, calibrated** at 2 or 3 bits: clipping a handful of extreme weights buys finer steps for the rest.
 3. In Draft and verify, raise the draft model's accuracy and count tokens per large-model pass. Find the accuracy below which the large model is doing nearly one pass per token anyway.
 
 ## Getting the data ready

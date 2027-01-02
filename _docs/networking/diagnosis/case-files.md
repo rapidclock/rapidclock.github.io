@@ -58,7 +58,7 @@ In the next four cases, somebody says the word "attack". Sometimes a person says
 The network is the one from above, with a few things added:
 
 - **Names:** the domain `harbor.example` is signed. `laptop` and `desk` now ask the office's own name server on `files`, 192.168.20.5. It checks signatures and refuses an answer that doesn't pass. The phone still asks the router, 192.168.10.1, which doesn't check. If signatures are new to you, read [Trust the Name](/networking/services/trust-the-name/) first.
-- **IPv6:** `laptop` learns its way out from the router, as nearly every computer does. (In the cases above it had been typed in by hand.)
+- **IPv6:** `laptop` learns its way out from the router, as nearly every computer does. (In the cases above it had been typed in by hand. On `desk` it still is, so `desk` does not listen to what a router says about itself.)
 - **The router** writes down every call that goes through it. Two small programs make a table of that: `talk.sh` shows who called whom, how often, and how much was sent. `when.sh` shows at what times `files` called somebody outside.
 - **The company's notes** say who may call whom, and what for. They were written *before* today. And they lie on `desk`, the administrators' computer, and not on `files`. Both together make them worth more than anything that you find on a machine about which you have doubts.
 
@@ -84,7 +84,7 @@ sudo ./netlab.sh shell laptop
 
 <details class="check">
 <summary>Cause <code>duplicate-ip</code> and <code>stale-arp</code> yourself. Can you tell them apart from the laptop with a single command?</summary>
-<p>Yes, with <code>ip neigh</code>. With <code>stale-arp</code> the line of the <em>router</em> is wrong and says <code>PERMANENT</code>. With <code>duplicate-ip</code> it is the line of the <em>desk</em>, and if you ask again it can change.</p>
+<p>Yes, with <code>ip neigh</code>. With <code>stale-arp</code> the line of the <em>router</em> is wrong and says <code>PERMANENT</code>. With <code>duplicate-ip</code> it is the line of the <em>desk</em>, and if you ask again it can change. (Ping the desk first. Without that, there is no line for it yet.)</p>
 </details>
 
 <details class="check">
@@ -111,7 +111,7 @@ sudo ./netlab.sh shell laptop
 </details>
 
 <details class="check">
-<summary>In which three cases did you need the <em>other</em> end to be sure?</summary>
+<summary>In which three cases did you have to <em>listen</em> at the other end to be sure?</summary>
 <p>The missing NAT, the lost way back, and the packet size. From here, all of them are only silence. At the server you saw that the calls did arrive, with which sender, and what became of the answers.</p>
 </details>
 

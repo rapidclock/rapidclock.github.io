@@ -310,7 +310,7 @@ laptop$ nc -zv -w 3 192.168.20.5 22
 nc: connect to 192.168.20.5 port 22 (tcp) timed out: Operation now in progress
 ```
 
-(Take 120 seconds on a real machine. `nohup` keeps the timer alive if your connection dies.) You are out. **Do not be fooled by the window in which you typed this.** It may go on working, because its connection is in the memory, and the list begins with `established,related accept`. This proves nothing. Only a *new* connection, from a second window, tells you whether you can still get in. If you believe the first window, stop the timer and log out, you never come back. Now you do not telephone anyone. You wait, and after 20 seconds:
+(Take 120 seconds on a real machine. `nohup` keeps the timer alive if your connection dies. And before you trust the timer there, test its file: `nft -c -f /tmp/old.nft` must print nothing. On a server with `ufw` or `iptables` it may print an error, and then [this rope doesn't hold](/networking/tools/nft/).) You are out. **Do not be fooled by the window in which you typed this.** It may go on working, because its connection is in the memory, and the list begins with `established,related accept`. This proves nothing. Only a *new* connection, from a second window, tells you whether you can still get in. If you believe the first window, stop the timer and log out, you never come back. Now you do not telephone anyone. You wait, and after 20 seconds:
 
 ```text
 laptop$ nc -zv -w 3 192.168.20.5 22

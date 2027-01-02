@@ -50,7 +50,7 @@ words:
     arg: "address"
     does: "The sender's address or network."
   - match: "ip"
-    does: "A field of the IP header follows."
+    does: "In a rule: a field of the IP header follows. After `table`: the family, only IPv4."
   - match: "counter"
     does: "Count how often the rule matches. Without this word, nft counts nothing."
   - match: "accept|drop|reject"
@@ -130,7 +130,7 @@ tasks:
     want: "Allow a port"
     linux: "sudo nft insert rule inet filter input tcp dport 443 counter accept"
     macos: "none"
-    macos_note: "Write it into `/etc/pf.conf` and load the file."
+    macos_note: "Write it into `/etc/pf.conf`, load the file, and switch the filter on with `sudo pfctl -e`. On a Mac it is normally off."
     note: "Only until the next restart."
   - want: "Remove a rule"
     linux: "sudo nft delete rule inet filter input handle 9"
@@ -173,7 +173,7 @@ options:
   - flag: "-s"
     only: linux
     arg: "address"
-    does: "`conntrack`: connections from this address."
+    does: "`iptables`: only packets from this address or network. `conntrack`: connections from this address."
   - flag: "-j"
     only: linux
     arg: "target"
@@ -203,7 +203,7 @@ options:
     does: "Delete entries."
   - flag: "-S"
     only: linux
-    does: "Counters. `insert_failed` and `drop` mean that the table is full."
+    does: "Counters. `early_drop` and `drop` grow when the table is full. `insert_failed` has another cause: two packets wanted to write the same entry at the same moment."
   - flag: "-C"
     only: linux
     does: "How many entries are there?"
@@ -255,7 +255,7 @@ differences:
     macos: "The application firewall in the system settings. It only concerns incoming connections, and has nothing to do with `pf`"
   - what: "After a restart"
     linux: "`/etc/nftables.conf`, with the service `nftables` switched on"
-    macos: "`/etc/pf.conf`. System updates may replace it"
+    macos: "`/etc/pf.conf` is loaded, but the filter stays off until something says `pfctl -e`. System updates may replace the file"
 see:
   - title: "nftables wiki"
     url: "https://wiki.nftables.org/"

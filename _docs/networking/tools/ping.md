@@ -175,7 +175,7 @@ And look at the last number, `mdev`. A steady 80 ms is fine for a call. A time t
 
 ### Level 5: Test big packets
 
-Small packets can pass where big ones die. The classic symptom is odd: pages start to load and then hang, or SSH connects and freezes at the first long output, while ping looks perfect. Ping looks perfect because it sends 84 bytes.
+Small packets can pass where big ones die. The classic symptom is odd: pages start to load and then hang, or SSH connects and never gets as far as the login, while ping looks perfect. Ping looks perfect because it sends 84 bytes.
 
 So send a full-size packet and forbid routers from splitting it:
 

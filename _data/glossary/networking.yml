@@ -16,7 +16,7 @@
   definition: "The DNS record with an IPv6 address."
 - term: "accept queue"
   home: /networking/machines/a-packet-in-the-kernel/
-  definition: "Finished connections that wait for the program to take them. When it is full, new ones are dropped."
+  definition: "New connections whose handshake is done wait here until the program takes them. When it is full, further ones are dropped."
 - term: "access point"
   also: ["access points"]
   home: /networking/link/wifi/
@@ -96,7 +96,7 @@
   definition: "Several cables behave like one. If one breaks, the others carry on."
 - term: "BPDU guard"
   home: /networking/link/switching/
-  definition: "A setting that switches a port off as soon as somebody connects another switch to it."
+  definition: "A setting that switches a port off as soon as the messages of another switch arrive there. A cheap switch sends none, and isn't noticed."
 - term: "bridge"
   also: ["bridges"]
   home: /networking/foundations/the-lab/
@@ -169,6 +169,7 @@
   definition: "A number that identifies a QUIC connection, so that it survives a change from Wi-Fi to mobile."
 - term: "connection pool"
   also: ["connection pools", "pool"]
+  local: ["pool"]
   home: /networking/transport/reusing-connections/
   definition: "A shelf of open connections. A program takes one for a question and puts it back afterwards, instead of opening a new one."
 - term: "connection tracking"
@@ -228,6 +229,10 @@
 - term: "DMZ"
   home: /networking/design/who-may-talk-to-whom/
   definition: "A zone for machines that strangers may reach. From there, only the few ways that are written down lead further inside."
+- term: "DNS"
+  auto: false
+  home: /networking/services/dns/
+  definition: "Domain Name System. Turns a name such as www.example.com into an address."
 - term: "DNS over HTTPS"
   home: /networking/services/trust-the-name/
   definition: "Encrypted DNS that looks like ordinary web traffic, on port 443."
@@ -304,7 +309,12 @@
 - term: "fingerprint"
   also: ["fingerprints"]
   home: /networking/services/ssh/
-  definition: "A short form of a key that people can compare."
+  definition: "A short number calculated from a key or from a file. If two people get the same one, they have the same thing."
+- term: "firewall"
+  also: ["firewalls"]
+  auto: false
+  home: /networking/machines/firewalls/
+  definition: "A list of rules, and every packet is held up against it. The rules decide whether it may pass."
 - term: "flat network"
   also: ["flat networks"]
   home: /networking/design/who-may-talk-to-whom/
@@ -327,6 +337,11 @@
   also: ["fragment"]
   home: /networking/ip/the-ip-packet/
   definition: "Pieces of an IP packet that was too large for a line."
+- term: "frame"
+  also: ["frames"]
+  auto: false
+  home: /networking/link/ethernet/
+  definition: "What really travels on one cable: a packet with the hardware addresses in front and a checksum behind."
 - term: "FTP"
   home: /networking/services/file-transfer/
   definition: "The old File Transfer Protocol. It uses a second connection for the data, does not encrypt, and dislikes NAT."
@@ -372,6 +387,10 @@
 - term: "HSTS"
   home: /networking/services/tls/
   definition: "A line with which a site tells the browser: for the next months, come to me only encrypted."
+- term: "HTTP"
+  auto: false
+  home: /networking/services/http/
+  definition: "Hypertext Transfer Protocol. The language between browser and web server: a request, and one answer to it."
 - term: "HTTP/2"
   home: /networking/services/http/
   definition: "Many requests at once over one TCP connection, in a compact form."
@@ -408,6 +427,10 @@
   also: ["interrupts"]
   home: /networking/link/cables-and-cards/
   definition: "The signal with which a device calls the processor: something has arrived."
+- term: "IP"
+  auto: false
+  home: /networking/ip/the-ip-packet/
+  definition: "Internet Protocol. Brings one packet from address to address, through many networks, without a promise that it arrives."
 - term: "IPS"
   home: /networking/services/a-sensor-on-the-wire/
   definition: "Intrusion prevention system. Like an IDS, but the traffic goes through it, and it can throw packets away."
@@ -425,7 +448,7 @@
 - term: "keepalive"
   also: ["keepalives"]
   home: /networking/ip/nat/
-  definition: "A small packet sent only so that nobody on the way forgets the connection."
+  definition: "A small packet without any content, sent at regular times. It shows the other end that you are still there, and nobody on the way forgets the connection."
 - term: "key exchange"
   home: /networking/services/tls/
   definition: "Two parties agree on a secret number over a public line, and a listener can't work it out."
@@ -578,7 +601,7 @@
   definition: "Network Time Protocol. Sets clocks right over the network, to within a few milliseconds."
 - term: "NTS"
   home: /networking/services/monitoring/
-  definition: "Time over the network with a signature, so that nobody can give you a wrong clock."
+  definition: "NTP with a proof of who is speaking, so that nobody on the way can change the time in it. The server's own clock can still be wrong."
 - term: "offloads"
   also: ["offload", "offloading"]
   home: /networking/link/cables-and-cards/
@@ -640,7 +663,7 @@
   definition: "A number from 0 to 65535 that says which program on a machine a packet is for."
 - term: "port forwarding"
   home: /networking/ip/nat/
-  definition: "A fixed rule in a NAT router: what comes in on this port goes to that machine inside."
+  definition: "A fixed rule in a NAT router: what comes in on this port goes to that machine inside. SSH has something with the same name: what comes in on this port goes through its tunnel."
 - term: "port scan"
   also: ["port scans"]
   home: /networking/design/attacks-and-defences/
@@ -914,6 +937,10 @@
 - term: "TIME-WAIT"
   home: /networking/transport/tcp-connections/
   definition: "The side that hung up first waits for a minute, so that late packets can't end up in a new connection. Harmless."
+- term: "TLS"
+  auto: false
+  home: /networking/services/tls/
+  definition: "Transport Layer Security. Encrypts a connection, and the server shows with a certificate who it is. The old name is SSL."
 - term: "topology"
   also: ["topologies"]
   home: /networking/design/topologies/
@@ -940,7 +967,7 @@
 - term: "tunnel"
   also: ["tunnels"]
   home: /networking/machines/tunnels-and-vpns/
-  definition: "Whole packets travel as the content of other packets."
+  definition: "Traffic that travels inside other traffic. In a VPN, whole packets are the content of other packets. In SSH, TLS, or through a proxy, the bytes of one connection travel inside another one."
 - term: "UDP"
   home: /networking/transport/ports-and-udp/
   definition: "User Datagram Protocol. Adds only ports and a checksum to IP. No connection, no repetition, no order."

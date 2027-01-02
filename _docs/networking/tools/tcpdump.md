@@ -72,9 +72,9 @@ The kernel hands a copy of each packet to tcpdump directly **at the card**: on t
 
 {% include viz.html type="net-scene" group="kernel" title="Where the copy is made" %}
 
-1. Follow the packet from the card upwards. The place where tcpdump listens is the first one.
+1. Follow the packet from the card upwards. In step 4 it reaches the place where tcpdump listens: behind the card and its ring, and in front of the first firewall rule.
 2. So what does it mean if you see a packet in tcpdump and the program does not receive it? It was lost **inside this machine**: a firewall rule, a full buffer, or nobody is listening.
-3. And if you do not see it at all? Then it never arrived. The fault is further out.
+3. And if you do not see it at all? Then it almost always never arrived, and the fault is further out. The exception is in steps 2 and 3: the card throws away damaged frames, and its ring can be full. `ip -s link show eth0` counts them, under `errors` and `missed`.
 
 This is the most useful sentence about tcpdump: **a packet that you see has arrived, even if the firewall throws it away afterwards.**
 
@@ -118,13 +118,13 @@ Put filters with brackets, stars or `&` into quotation marks, because otherwise 
 
 Two traps. `vlan` changes the meaning of everything that comes after it, so it must be at the beginning. And a filter with `port` does not match the later pieces of a fragmented packet, since only the first piece has a port number.
 
-The best filter for a beginner is the one with calls and refusals. On a busy server it shows you, in a few lines, who wants to talk to whom, and whether they succeed:
+The best filter for a beginner is the one with calls and refusals. On a busy server it shows you, in a few lines, who wants to talk to whom, and whether they succeed. But `tcp[…]` sees only IPv4. For connections over IPv6 the filter is `'ip6 and tcp and ip6[53] & 6 != 0'`: the flags lie 53 bytes behind the beginning of the packet, and 6 is a call (2) plus a refusal (4).
 
 ```text
 laptop$ tcpdump -n -i eth0 'tcp[tcpflags] & (tcp-syn|tcp-rst) != 0'
-23:55:44.260598 IP 192.168.10.20.35556 > 192.0.2.80.80: Flags [S], seq 3377326642, win 64240, options [mss 146
-23:55:44.292342 IP 192.0.2.80.80 > 192.168.10.20.35556: Flags [S.], seq 4071083043, ack 3377326643, win 65160,
-23:55:45.031378 IP 192.168.10.20.39700 > 192.0.2.80.81: Flags [S], seq 2600152023, win 64240, options [mss 146
+23:55:44.260598 IP 192.168.10.20.35556 > 192.0.2.80.80: Flags [S], seq 3377326642, win 64240, options [mss 1460,…], length 0
+23:55:44.292342 IP 192.0.2.80.80 > 192.168.10.20.35556: Flags [S.], seq 4071083043, ack 3377326643, win 65160, options [mss 1460,…], length 0
+23:55:45.031378 IP 192.168.10.20.39700 > 192.0.2.80.81: Flags [S], seq 2600152023, win 64240, options [mss 1460,…], length 0
 23:55:45.055853 IP 192.0.2.80.81 > 192.168.10.20.39700: Flags [R.], seq 0, ack 2600152024, win 0, length 0
 ```
 
@@ -136,7 +136,7 @@ You don't have to understand every number. After a while you recognise the pictu
 
 ```text
 laptop$ tcpdump -n -i eth0 tcp port 81
-23:55:19.239245 IP 192.168.10.20.54358 > 192.0.2.80.81: Flags [S], seq 3096169448, win 64240, options [mss 146
+23:55:19.239245 IP 192.168.10.20.54358 > 192.0.2.80.81: Flags [S], seq 3096169448, win 64240, options [mss 1460,…], length 0
 23:55:19.269118 IP 192.0.2.80.81 > 192.168.10.20.54358: Flags [R.], seq 0, ack 3096169449, win 0, length 0
 ```
 
@@ -144,10 +144,10 @@ laptop$ tcpdump -n -i eth0 tcp port 81
 
 ```text
 laptop$ tcpdump -n -i eth0 tcp port 25
-23:55:23.594239 IP 192.168.10.20.41816 > 192.0.2.99.25: Flags [S], seq 3652191924, win 64240, options [mss 146
-23:55:24.637483 IP 192.168.10.20.41816 > 192.0.2.99.25: Flags [S], seq 3652191924, win 64240, options [mss 146
-23:55:25.659163 IP 192.168.10.20.41816 > 192.0.2.99.25: Flags [S], seq 3652191924, win 64240, options [mss 146
-23:55:26.683009 IP 192.168.10.20.41816 > 192.0.2.99.25: Flags [S], seq 3652191924, win 64240, options [mss 146
+23:55:23.594239 IP 192.168.10.20.41816 > 192.0.2.99.25: Flags [S], seq 3652191924, win 64240, options [mss 1460,…], length 0
+23:55:24.637483 IP 192.168.10.20.41816 > 192.0.2.99.25: Flags [S], seq 3652191924, win 64240, options [mss 1460,…], length 0
+23:55:25.659163 IP 192.168.10.20.41816 > 192.0.2.99.25: Flags [S], seq 3652191924, win 64240, options [mss 1460,…], length 0
+23:55:26.683009 IP 192.168.10.20.41816 > 192.0.2.99.25: Flags [S], seq 3652191924, win 64240, options [mss 1460,…], length 0
 ```
 
 Look at `seq`: always 3652191924. It is one and the same call, repeated. A firewall that swallows, or nobody there.
@@ -156,10 +156,10 @@ But is it really silence? The filter `tcp port 25` shows only TCP. If a router o
 
 ```text
 laptop$ tcpdump -t -n -i eth0 'host 192.0.2.99 or icmp'
-IP 192.168.10.20.36548 > 192.0.2.99.25: Flags [S], seq 2496093449, win 64240, options [mss 146
-IP 192.168.10.20.36548 > 192.0.2.99.25: Flags [S], seq 2496093449, win 64240, options [mss 146
-IP 192.168.10.20.36548 > 192.0.2.99.25: Flags [S], seq 2496093449, win 64240, options [mss 146
-IP 192.168.10.20.36548 > 192.0.2.99.25: Flags [S], seq 2496093449, win 64240, options [mss 146
+IP 192.168.10.20.36548 > 192.0.2.99.25: Flags [S], seq 2496093449, win 64240, options [mss 1460,…], length 0
+IP 192.168.10.20.36548 > 192.0.2.99.25: Flags [S], seq 2496093449, win 64240, options [mss 1460,…], length 0
+IP 192.168.10.20.36548 > 192.0.2.99.25: Flags [S], seq 2496093449, win 64240, options [mss 1460,…], length 0
+IP 192.168.10.20.36548 > 192.0.2.99.25: Flags [S], seq 2496093449, win 64240, options [mss 1460,…], length 0
 IP 198.51.100.2 > 192.168.10.20: ICMP host 192.0.2.99 unreachable, length 68
 ```
 
@@ -192,7 +192,7 @@ Now try the connection once, for example with `curl -4 -m 5 https://web.harbor.e
 | --- | --- | --- |
 | The call goes out | Nothing | It is lost on the way **there** |
 | The call goes out, nothing comes back | The call comes in, the answer goes out | It is lost on the way **back** |
-| The call goes out, nothing comes back | The call comes in, no answer | The server does not want to: its firewall |
+| The call goes out, nothing comes back | The call comes in, no answer | The server does not want to: its firewall. Or it can't: the program's queue is full (`Recv-Q` in `ss -tln`) |
 | Call and answer | The same | The network is fine. Look at the program |
 
 Then you go to the middle, to a router, and halve the way again. Each measurement removes half of the suspects. In the second line of the commands above, note the other address: behind the office router, you are called [203.0.113.2](/networking/ip/nat/). People forget this, see nothing on the server, and draw the wrong conclusion.
@@ -226,7 +226,7 @@ laptop$ tcpdump -n -e -i eth0 icmp or arp
 
 Look at the third line. The packet is for 192.0.2.80, but the frame goes to `…:10:01`, the router. That is [the layer below](/networking/foundations/layers/), live.
 
-`-v` shows more about the IP header: the TTL, the number, and whether it may be split. And `-X` shows every byte that was recorded, once as a number and once as text.
+`-v` shows more about the IP header: the TTL, the number, and whether it may be split. And `-X` shows every byte after the frame header, once as a number and once as text. With `-XX` you see the frame header, too.
 
 ### Level 6: Record now, look later
 
@@ -300,8 +300,8 @@ If you need only the headers, `-s 128` keeps the first 128 bytes of each packet.
 
 ### Level 7: Three things that look strange and are not
 
-- **Packets that are too large.** You see `length 14480` on a line that carries only 1500 bytes. The card does the cutting, after tcpdump has seen the packet. The tool [ethtool](/networking/tools/ethtool/) can turn this off.
-- **`cksum … (incorrect)`** on packets that this machine sends. The card calculates the checksum, also after tcpdump has seen the packet. Only for packets that **arrive** is it a real fault, and only if they were recorded whole.
+- **Packets that are too large.** You see `length 14480` on a line that carries only 1500 bytes. On the way out, the card does the cutting, after tcpdump has seen the packet. On the way in, the pieces have been put together before tcpdump sees them. The tool [ethtool](/networking/tools/ethtool/) can turn both off.
+- **`cksum … (incorrect)`** on packets that this machine sends. The card calculates the checksum, also after tcpdump has seen the packet. For packets that **arrive** it is a real fault, if they were recorded whole and came over a real cable. Between virtual machines or containers on one computer, and in the lab, nobody calculates it, and it is "incorrect" everywhere.
 - **`packets dropped by kernel`** at the end. Tcpdump was too slow, and your recording has holes. Use a narrower filter, or `-w` instead of the screen.
 
 On a Mac, the cards have other names (`en0`), and there is one special thing: Apple's tcpdump can show which program a packet belongs to, with `-k NP`.
@@ -354,7 +354,7 @@ The attempt to reach port 81:
 
 ```text
 $ tcpdump -n -ttttt -r session.pcap 'tcp port 81'
- 00:00:00.000000 IP 192.168.10.20.50322 > 192.0.2.80.81: Flags [S], seq 3000748949, win 64240, options [mss 146 …
+ 00:00:00.000000 IP 192.168.10.20.50322 > 192.0.2.80.81: Flags [S], seq 3000748949, win 64240, options [mss 1460,…], length 0
  00:00:00.026229 IP 192.0.2.80.81 > 192.168.10.20.50322: Flags [R.], seq 0, ack 3000748950, win 0, length 0
 ```
 
@@ -362,18 +362,18 @@ A call, and after 26 milliseconds a refusal. Somebody is there and says no. And 
 
 ```text
 $ tcpdump -n -ttttt -r session.pcap 'host 192.0.2.99 and tcp port 80'
- 00:00:00.000000 IP 192.168.10.20.42484 > 192.0.2.99.80: Flags [S], seq 4278319207, win 64240, options [mss 146 …
- 00:00:01.005048 IP 192.168.10.20.42484 > 192.0.2.99.80: Flags [S], seq 4278319207, win 64240, options [mss 146 …
- 00:00:02.028303 IP 192.168.10.20.42484 > 192.0.2.99.80: Flags [S], seq 4278319207, win 64240, options [mss 146 …
+ 00:00:00.000000 IP 192.168.10.20.42484 > 192.0.2.99.80: Flags [S], seq 4278319207, win 64240, options [mss 1460,…], length 0
+ 00:00:01.005048 IP 192.168.10.20.42484 > 192.0.2.99.80: Flags [S], seq 4278319207, win 64240, options [mss 1460,…], length 0
+ 00:00:02.028303 IP 192.168.10.20.42484 > 192.0.2.99.80: Flags [S], seq 4278319207, win 64240, options [mss 1460,…], length 0
 ```
 
 Three lines, always the same `seq`: one attempt with two repetitions, one second apart. (Older systems wait 1, 2, 4 seconds.) Is it really silence? You know the trap from level 3. The same again, and this time ICMP may come along:
 
 ```text
 $ tcpdump -n -ttttt -r session.pcap 'host 192.0.2.99 and tcp port 80 or icmp'
- 00:00:12.102002 IP 192.168.10.20.42484 > 192.0.2.99.80: Flags [S], seq 4278319207, win 64240, options [mss 146 …
- 00:00:13.107050 IP 192.168.10.20.42484 > 192.0.2.99.80: Flags [S], seq 4278319207, win 64240, options [mss 146 …
- 00:00:14.130305 IP 192.168.10.20.42484 > 192.0.2.99.80: Flags [S], seq 4278319207, win 64240, options [mss 146 …
+ 00:00:12.102002 IP 192.168.10.20.42484 > 192.0.2.99.80: Flags [S], seq 4278319207, win 64240, options [mss 1460,…], length 0
+ 00:00:13.107050 IP 192.168.10.20.42484 > 192.0.2.99.80: Flags [S], seq 4278319207, win 64240, options [mss 1460,…], length 0
+ 00:00:14.130305 IP 192.168.10.20.42484 > 192.0.2.99.80: Flags [S], seq 4278319207, win 64240, options [mss 1460,…], length 0
  00:00:15.240423 IP 198.51.100.2 > 192.168.10.20: ICMP host 192.0.2.99 unreachable, length 68
  00:00:15.241146 IP 198.51.100.2 > 192.168.10.20: ICMP host 192.0.2.99 unreachable, length 68
  00:00:15.241232 IP 198.51.100.2 > 192.168.10.20: ICMP host 192.0.2.99 unreachable, length 68
@@ -405,7 +405,7 @@ laptop$ sudo tcpdump -n -i eth0 -B 4 host 192.168.20.5
 2071 packets dropped by kernel
 ```
 
-Half of it is missing. The last line of each recording says so, and most people don't read it. The same traffic, with a normal buffer of eight megabytes, into a file, and only the beginning of each packet:
+Half of it is missing. The last line of each recording says so, and most people don't read it. The same traffic, with a buffer of eight megabytes (without `-B` it has two), into a file, and only the beginning of each packet:
 
 ```text
 laptop$ sudo tcpdump -n -i eth0 -B 8192 -s 96 -w /tmp/big.pcap host 192.168.20.5
@@ -481,8 +481,8 @@ Seven questions, all to 192.168.10.1, and no exception. You have not read a sing
 | `[S]`, then `[R.]` | Refused | [ss](/networking/tools/ss/) on the server |
 | `[R]` in the middle | Somebody has cut the conversation | Who has sent it? Compare its TTL with the others (`-v`). If it differs, it was probably a device in between. A recording at the other end decides |
 | The same `seq` twice, with content | It was sent again, so something was lost, or it was very late | Count how many. Wireshark does that for you |
-| `win 0` | "Stop, I have no more room" | The receiving **program** is too slow |
-| `ICMP … unreachable - need to frag` | The packet is too large for the way ahead | [MTU](/networking/ip/the-ip-packet/) |
+| `win 0`, in a line without `R` | "Stop, I have no more room" | The receiving **program** is too slow |
+| `ICMP … unreachable - need to frag`, with IPv6 `packet too big` | The packet is too large for the way ahead | [MTU](/networking/ip/the-ip-packet/) |
 | `ICMP … admin prohibited` | A firewall that says so | The address in front tells you which one |
 | Only packets in one direction | Wrong side, wrong card, or the way back is another one | `-i any`. If there are two routers, look at both |
 | Nothing at all | The filter is wrong, or nothing arrives | Try it without a filter: `-c 10` |
@@ -521,7 +521,7 @@ Seven questions, all to 192.168.10.1, and no exception. You have not read a sing
 
 <details class="check">
 <summary>On the server you see the call <code>[S]</code> come in, five times, with the same number. No answer goes out. The program is listening on the right port. What do you suspect?</summary>
-<p>The server's own firewall. Tcpdump sees packets before it. If nobody were listening, the kernel would answer with <code>[R.]</code>. Complete silence means that a rule throws the call away.</p>
+<p>First the server's own firewall. Tcpdump sees packets before it. If nobody were listening, the kernel would answer with <code>[R.]</code>. Silence mostly means that a rule throws the call away. If there is no such rule, look at <code>ss -tln</code>: when the program no longer picks up its callers, its queue is full, and then the kernel is silent, too.</p>
 </details>
 
 <details class="check">

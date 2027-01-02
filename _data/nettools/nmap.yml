@@ -140,9 +140,13 @@ differences:
     macos: "`-e en0`"
 exit:
   - code: "0"
-    means: "The scan ran to the end, whatever it found."
+    means: "The scan ran to the end, whatever it found. Also if the name does not exist or the machine seems down, and nothing was scanned. `ndiff`: no difference."
   - code: "1"
-    means: "It could not run."
+    means: "It could not run. `ndiff`: there is a difference."
+  - code: "2"
+    means: "`ndiff`: it could not run."
+  - code: "255"
+    means: "It does not know this option."
 see:
   - title: "Nmap reference guide"
     url: "https://nmap.org/book/man.html"

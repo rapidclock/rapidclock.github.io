@@ -32,7 +32,7 @@ export const DIAGNOSIS = {
   read: {
     group: "map", label: "A drawing, read in two minutes",
     nodes: {
-      net: { x: 390, y: 34, shape: "circle", r: 32, label: "internet" }, r1: { x: 300, y: 112, label: "router 1" }, r2: { x: 480, y: 112, label: "router 2" },
+      net: { x: 390, y: 34, shape: "circle", r: 38, label: "internet" }, r1: { x: 300, y: 112, label: "router 1" }, r2: { x: 480, y: 112, label: "router 2" },
       c1: { x: 300, y: 190, label: "core 1" }, c2: { x: 480, y: 190, label: "core 2" },
       a1: { x: 120, y: 268, label: "floor 1", sub: "48 people" }, a2: { x: 390, y: 268, label: "floor 2", sub: "40 people" }, s: { x: 660, y: 268, label: "servers", sub: "files, mail" },
     },
@@ -40,7 +40,7 @@ export const DIAGNOSIS = {
     intro: "Somebody hands you this drawing. Don't read it from the top left to the bottom right. Ask it six questions, always the same ones.",
     steps: [
       { mark: { net: "active", r1: "active", r2: "active" }, say: "1. Where is the edge? Find the internet, and the boxes that touch it. Everything that comes in or goes out passes here. This is where NAT and the firewall are, or should be. Here there are two ways out." },
-      { mark: { net: undefined, r1: "active", r2: "active", c1: "active", c2: "active" }, table: { title: "Networks", rows: [["floor 1   10.1.0.0/24"], ["floor 2   10.2.0.0/24"], ["servers   10.9.0.0/24"], ["routers   10.0.0.0/29"]] }, say: "2. Where does one network end and the next begin? Look for the prefixes. Boxes that touch several of them are routers, whatever the label says. Here the two cores route between the floors." },
+      { mark: { net: undefined, r1: "active", r2: "active", c1: "active", c2: "active" }, table: { title: "Networks", rows: [["floor 1   10.1.0.0/24"], ["floor 2   10.2.0.0/24"], ["servers   10.9.0.0/24"], ["routers   10.0.0.0/29"]] }, say: "2. Where does one network end and the next begin? Look for the prefixes. Boxes that connect several of them are routers, whatever the label says. Here the two cores route between the floors." },
       { mark: { r1: undefined, r2: undefined, c1: undefined, c2: undefined, a1: "active", s: "active" }, move: [["a1", "c1", "to files"], ["c1", "s", "to files"]], say: "3. Follow one packet inside, with your finger. From floor 1 to the file server: up to a core, down to the servers. Count the boxes. They are your list of suspects if exactly this does not work." },
       { mark: { a1: "active", s: undefined, net: "active" }, move: [["a1", "c1", "to web"], ["c1", "r1", "to web"], ["r1", "net", "to web"]], say: "4. And one packet to the outside. What do the two ways have in common? Only floor 1 and core 1. If both are dead at once, begin there." },
       { clear: true, mark: { a1: undefined, net: undefined, c1: "warn" }, link: { "r1~c1": "warn", "c1~c2": "warn", "a1~c1": "warn", "a2~c1": "warn", "s~c1": "warn" }, table: { title: "Core 1 is gone", rows: [["floor 1: goes through core 2", "done"], ["servers: go through core 2", "done"], ["floor 2: cut off, all 40 people", "warn"]] }, say: "5. Take something away. Put your thumb on core 1. Floor 1 and the servers have a second cable. Floor 2 does not. In a drawing full of pairs, look for the one line that is alone." },

@@ -37,11 +37,11 @@
 ],
 "pingweb": [
 "laptop$ ping -c 3 192.0.2.80",
-"PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.\n\n--- 192.0.2.80 ping statistics ---\n3 packets transmitted, 0 received, 100% packet loss, time 2021ms\n"
+"PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.\nFrom 192.168.10.20 icmp_seq=1 Destination Host Unreachable\nFrom 192.168.10.20 icmp_seq=2 Destination Host Unreachable\nFrom 192.168.10.20 icmp_seq=3 Destination Host Unreachable\n\n--- 192.0.2.80 ping statistics ---\n3 packets transmitted, 0 received, +3 errors, 100% packet loss, time 2073ms\npipe 3"
 ],
 "pingdns": [
 "laptop$ ping -c 3 192.0.2.53",
-"PING 192.0.2.53 (192.0.2.53) 56(84) bytes of data.\n\n--- 192.0.2.53 ping statistics ---\n3 packets transmitted, 0 received, 100% packet loss, time 2044ms\n"
+"PING 192.0.2.53 (192.0.2.53) 56(84) bytes of data.\nFrom 192.168.10.20 icmp_seq=1 Destination Host Unreachable\nFrom 192.168.10.20 icmp_seq=2 Destination Host Unreachable\nFrom 192.168.10.20 icmp_seq=3 Destination Host Unreachable\n\n--- 192.0.2.53 ping statistics ---\n3 packets transmitted, 0 received, +3 errors, 100% packet loss, time 2093ms\npipe 3"
 ],
 "ping6web": [
 "laptop$ ping -6 -c 3 2001:db8:80::80",
@@ -53,7 +53,7 @@
 ],
 "ping1300": [
 "laptop$ ping -c 3 -M do -s 1300 192.0.2.80",
-"PING 192.0.2.80 (192.0.2.80) 1300(1328) bytes of data.\n\n--- 192.0.2.80 ping statistics ---\n3 packets transmitted, 0 received, 100% packet loss, time 2082ms\n"
+"PING 192.0.2.80 (192.0.2.80) 1300(1328) bytes of data.\nFrom 192.168.10.20 icmp_seq=1 Destination Host Unreachable\nFrom 192.168.10.20 icmp_seq=2 Destination Host Unreachable\nFrom 192.168.10.20 icmp_seq=3 Destination Host Unreachable\n\n--- 192.0.2.80 ping statistics ---\n3 packets transmitted, 0 received, +3 errors, 100% packet loss, time 2093ms\npipe 3"
 ],
 "pingbig": [
 "laptop$ ping -c 3 -M do -s 1472 192.0.2.80",
@@ -85,7 +85,7 @@
 ],
 "digtcp": [
 "laptop$ dig +tcp +short @192.0.2.53 web.harbor.example",
-";; Connection to 192.0.2.53#53(192.0.2.53) for web.harbor.example failed: timed out.\n;; no servers could be reached"
+";; Connection to 192.0.2.53#53(192.0.2.53) for web.harbor.example failed: host unreachable.\n;; no servers could be reached\n;; Connection to 192.0.2.53#53(192.0.2.53) for web.harbor.example failed: host unreachable.\n;; no servers could be reached\n;; Connection to 192.0.2.53#53(192.0.2.53) for web.harbor.example failed: host unreachable.\n;; no servers could be reached"
 ],
 "nc443ip": [
 "laptop$ nc -vz -w 3 192.0.2.80 443",

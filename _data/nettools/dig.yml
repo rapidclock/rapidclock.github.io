@@ -72,10 +72,10 @@ tasks:
     note: "Get their names with `dig +short NS`. Look for the flag `aa` in the answer."
   - want: "Follow the whole way from the root"
     linux: "dig +trace www.harbor.example"
-    note: "Asks everybody itself and uses no memory. This shows where a delegation is broken."
+    note: "Asks each level itself, and not somebody's memory. Only the addresses of the servers come from your usual one. This shows where a delegation is broken."
   - want: "Do all responsible servers say the same?"
     linux: "dig +nssearch harbor.example"
-    note: "Prints the serial number of each one. (Not in the lab, where it finds no server. There, ask by number: `dig @192.0.2.103 SOA harbor.example +short`.)"
+    note: "Prints the serial number of each one. (Not in the lab: if a domain has only one server, dig 9.18 says `NS servers could not be reached`, although it has answered. There, ask by number: `dig @192.0.2.103 SOA harbor.example +short`.)"
   - group: "Finding trouble"
     want: "Give up quickly"
     linux: "dig +time=1 +tries=1 web.harbor.example"
@@ -131,7 +131,7 @@ tasks:
 options:
   - group: "What is shown"
     flag: "+short"
-    does: "Only the result. Good for scripts, bad for fault-finding: an error looks like an empty line."
+    does: "Only the result. Bad for fault-finding: a missing name, a missing record and a `SERVFAIL` all show nothing. In scripts, check the exit code too: if no server answers, the error message stands where the address should be."
   - flag: "+noall"
     does: "Show nothing. Only useful in front of others that switch parts on again."
   - flag: "+answer"
@@ -230,9 +230,9 @@ differences:
     macos: "Reads `/etc/resolv.conf`, but programs do **not**. With a VPN, `dig` and the browser may ask different servers. Compare with `dscacheutil -q host -a name X`"
 exit:
   - code: "0"
-    means: "An answer came, **even if it was NXDOMAIN**. In scripts, look at the output and not at the code."
+    means: "An answer came, **even if it was NXDOMAIN**. In scripts, look at the code and at the output."
   - code: "1"
-    means: "The command was wrong."
+    means: "The command was wrong, or the address of a name server could not be found (the one behind `@`, or one on the way of `+trace`)."
   - code: "9"
     means: "No server answered."
 see:

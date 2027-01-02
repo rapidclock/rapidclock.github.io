@@ -49,13 +49,13 @@ Change one thing at a time:
 
 | Compare | If the other one works, then |
 | --- | --- |
-| Another **computer**, same destination | It is this computer, or its cable |
-| Same computer, another **destination** | It is the destination, or the way to it |
-| Same machine, another **port** | The way is fine. It is a firewall, or the program |
-| The **number** instead of the name | It is DNS |
-| **IPv6** instead of IPv4 | The machine is fine. It is a route, NAT or a rule for one of the two |
+| Another **computer**, same destination | It is this computer, its cable, or its address: a rule for it somewhere, or a second machine that has it too |
+| Same computer, another **destination** | It is the destination, or the way to it. (The way begins on your own computer: `ip route get`) |
+| Same machine, another **port** | The machine is there. It is a firewall, or the program. (If the port opens and only the page hangs, it can be the packet size) |
+| The **number** instead of the name | It is DNS, or the name leads to a second address that does not work, often the IPv6 one |
+| **IPv6** instead of IPv4 | The machine is running. It is a route, NAT or a rule for one of the two, or the program listens on only one of them |
 | A **small** page instead of a large one | It is the [packet size](/networking/diagnosis/intermittent/), or loss |
-| From the **server itself** | The program is fine. It is on the way, or it listens only locally |
+| From the **server itself** | The program is fine. It is on the way, in the server's own firewall, or it listens only locally |
 
 In our case:
 
@@ -91,7 +91,7 @@ If the comparison does not solve it, take a pencil. Which stations does this req
 | 5 | The far router | `ping 198.51.100.2` answers |
 | 6 | The server | `ping 192.0.2.80` answers |
 | 7 | Its door | `nc -vz -w 3 192.0.2.80 443` says "succeeded" |
-| 8 | The program | `curl https://web.harbor.example/` brings the page |
+| 8 | The program | `curl -4 https://web.harbor.example/` brings the page. (`-4`, or curl takes another way, over IPv6. This is also the only test that needs the name) |
 
 (Where do the addresses in lines 4 and 5 come from? Traceroute has shown them, on a day when everything worked. Write yours down on such a day.)
 
@@ -99,7 +99,7 @@ Without this row you will jump about and test some places twice and others never
 
 ### Step 4: Cut it in half
 
-Now the most useful habit of all. Do not start at your end and work your way along. **Test in the middle.** With the table above, this means: begin with line 4. If it works up to there, the whole near half is innocent, and you go on with line 6. If not, the fault is in the near half, and you go on with line 2.
+Now the most useful habit of all. Do not start at your end and work your way along. **Test in the middle.** With the table above, this means: begin with line 4. If it works up to there, the whole near half is innocent, and you go on with line 6. If not, the fault is in the near half, and you go on with line 2. What you find in the end is the first place that does not answer. Suspect it, and also the ones before it: a router can answer your ping and still not pass everything on.
 
 {% include viz.html type="path-bisect" title="Eight places, one fault" %}
 
@@ -118,7 +118,7 @@ Not every answer is worth the same.
 - **A refusal is an answer.** `Connection refused` came from somebody. Nearly always it was the machine itself, and then the network is fine, all the way. But a firewall in between can say it in the machine's name. `tcpdump` on the server decides: did the question ever arrive?
 - **What a machine believes is not what is true.** A routing table can be wrong. A diagram usually is.
 
-When what they say does not fit together, [listen](/networking/tools/tcpdump/). Packets do not lie. Put yourself in the middle here too: if the packet is seen in front of the router and not behind it, you have your place.
+When what they say does not fit together, [listen](/networking/tools/tcpdump/). What you see there has really passed. Put yourself in the middle here too: if the packet is seen in front of the router and not behind it, you have your place.
 
 ### Step 6: Say it aloud, then attack it
 
@@ -197,7 +197,7 @@ When nobody has told you anything, start with these six. They cut the usual path
 
 (In the lab, line 4 needs another address. The lab has no real internet, so 1.1.1.1 gives "Destination Net Unreachable" there, even in perfect health. Use `ping 192.0.2.53`, the name server on the far side.)
 
-Start in the middle if you like: if number 5 works, 1 to 4 are fine too, because the question went out to a name server and came back. (Unless the name was still remembered nearby.)
+Start in the middle if you like: if number 5 works, number 1 is fine too, because the question went out to a name server and came back. (Unless the name was still remembered nearby.) Numbers 2 to 4 are fine only if this name server stands outside. In the lab, and in most homes, it is the router itself, and a question to a neighbour needs no way out.
 
 ### What to do when you are stuck
 
@@ -215,13 +215,13 @@ Start in the middle if you like: if number 5 works, 1 to 4 are fine too, because
 
 <details class="check">
 <summary>In <a href="/networking/foundations/the-lab/">the lab</a>, run <code>netlab.sh break return-route</code>. Before you look anything up, write down the eight places, and find out with as few tests as possible where it stops.</summary>
-<p><code>ping 192.0.2.80</code> gives nothing, so it is not the program. <code>ping 192.168.20.5</code> works, so it is not the laptop and not our router. Traceroute shows the provider in line 2 and then only stars. Three tests, and it lies behind the provider. (The far router has forgotten the way <em>back</em> to us. From our side you cannot see this, only that it is not here. Now you can call the provider and say exactly where it stops.)</p>
+<p><code>ping 192.0.2.80</code> gives nothing, so it is not the program. <code>ping 192.168.20.5</code> works, so it is not the laptop. Traceroute shows the provider in line 2 and then only stars. The provider's answer has come back to you, so our router passes packets on and translates too. Three tests, and it lies behind the provider. (The far router has forgotten the way <em>back</em> to us. From our side you cannot see this, only that it is not here. Now you can call the provider and say exactly where it stops.)</p>
 <p>In the lab you are the provider too, so repair it. On the far router, <code>run isp2 ip route get 203.0.113.2</code> says "Network is unreachable": there it is. The way back leads to the near provider's address on the line between the two: <code>run isp2 ip route add 203.0.113.0/29 via 198.51.100.1</code>. Then <code>ping 192.0.2.80</code> once more, and <code>check</code>.</p>
 </details>
 
 <details class="check">
 <summary>You suspect that the server's firewall blocks you. Which observation would prove you <em>wrong</em>?</summary>
-<p>If tcpdump on the server never sees your packet arrive: tcpdump listens in front of the firewall, so the packet was lost before. Or if the port says "refused" on the server itself: then nobody is listening. (A <em>timeout</em> on the server itself proves nothing for you. A firewall can block the machine's own attempts too.)</p>
+<p>If tcpdump on the server never sees your packet arrive: tcpdump listens in front of the firewall, so the packet was lost before. Or if <code>ss -ltn</code> on the server has no line with this port: then nobody is listening. (A <em>timeout</em> or a <em>refusal</em> on the server itself proves nothing for you. A firewall can block the machine's own attempts too.)</p>
 </details>
 
 ## Check yourself

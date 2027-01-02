@@ -222,7 +222,7 @@ The two models have identical overall volatility. An ordinary at-the-money call,
 
 One honest footnote to Step 4. A jump cannot be hedged by trading the share, because it happens between trades however often you trade. So with jumps the price is no longer forced by a hedge. The figures here rest on a convention, that jump risk earns no extra reward, and a real market may charge more for crash insurance than this.
 
-The Monte Carlo error bar says nothing about this. It measures the sampling error of the average under the model you simulated, and is silent about whether the model is right. Each of these prices has a standard error of a cent or less. The difference between the models is the larger risk by far, and no amount of paths reduces it. In practice, models are calibrated so that they reproduce the market prices of simple options, and are then used to price the complicated ones consistently with those.
+The Monte Carlo error bar says nothing about this. It measures the sampling error of the average under the model you simulated, and is silent about whether the model is right. Each of these prices has a standard error of a cent or less. The difference between the models is the larger risk by far, and no amount of paths reduces it. In practice, models are **calibrated**: their settings are chosen so that they reproduce the market prices of simple options, and are then used to price the complicated ones consistently with those.
 
 ### Step 11: Where simulation fits in pricing
 

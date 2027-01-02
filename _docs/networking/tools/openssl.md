@@ -27,11 +27,11 @@ There are only a few possible reasons: the certificate has expired, it was made 
 
 ```text
 laptop$ openssl s_client -connect web.harbor.example:443 -servername web.harbor.example </dev/null
+CONNECTED(00000003)
 depth=1 CN = [[Harbor Lab CA]]
 verify return:1
 depth=0 CN = www.harbor.example
 verify return:1
-CONNECTED(00000003)
 ---
 [[Certificate chain]]
  0 s:CN = www.harbor.example
@@ -62,7 +62,7 @@ DONE
 {% endcapture %}
 {% include anatomy.html out=out notes=notes %}
 
-(About ten lines are left out above. One of them sounds frightening and isn't: `Secure Renegotiation IS NOT supported`. TLS 1.3 has simply given up renegotiation.)
+(About fifteen lines are left out above. One of them sounds frightening and isn't: `Secure Renegotiation IS NOT supported`. TLS 1.3 has simply given up renegotiation.)
 
 Two parts of the command are easy to forget:
 
@@ -92,8 +92,8 @@ Before a single byte of the page is sent, the two sides agree on a key, and the 
 
 {% include viz.html type="message-ladder" group="tls" title="What s_client shows you" %}
 
-1. Play the first conversation. The certificate comes from the server in the second message. This is the one that `s_client` prints.
-2. Choose the one that fails. Who says no, the server or the client? That is important: **the server never knows why a browser is unhappy.** You will not find it in the server's log.
+1. Play the first conversation. The certificate comes from the server, in the third message. This is the one that `s_client` prints.
+2. Choose the one that fails. Who says no, the server or the client? That is important: **the server is content, and it is the client that hangs up.** It says why, in one short message. But a web server does not write this into its log unless you ask for it (in nginx with the word `info`, as on the [TLS page](/networking/services/tls/)). So don't wait for a hint there.
 3. In which message does the client say the name that it wants? This is what `-servername` sets.
 
 ## Level by level
@@ -149,7 +149,7 @@ verify error:num=20:unable to get local issuer certificate
 verify error:num=21:unable to verify the first certificate
 ```
 
-This one is mean, because it does not fail everywhere. Many browsers have seen the missing piece on another site and fill it in from memory. Command line tools and phones don't. **"It works in my browser and not in the app"** is nearly always this. Count the certificates in the chain with `-showcerts`. If there is only number 0, look at its `i:` line, the issuer. If that is an intermediate authority, its certificate is missing. (In the healthy lab there is only number 0 as well, and that is right: the lab's authority signs without anybody in between.)
+This one is mean, because it does not fail everywhere. Many browsers have seen the missing piece on another site and fill it in from memory, or they fetch it. An iPhone fetches it too. Apps on Android and command line tools on Linux don't. **"It works in my browser and not in the app"** is nearly always this. Count the certificates in the chain with `-showcerts`. If there is only number 0, look at its `i:` line, the issuer. If that is an intermediate authority, its certificate is missing. (In the healthy lab there is only number 0 as well, and that is right: the lab's authority signs without anybody in between.)
 
 You also get the same message with a private authority that this machine does not know. Then `-CAfile` is the cure for the test, and [telling the machine about the authority](/networking/services/tls/) is the cure for good.
 
@@ -174,7 +174,7 @@ laptop$ openssl s_client -connect web.harbor.example:80 </dev/null
 error:0A00010B:SSL routines:ssl3_get_record:wrong version number
 ```
 
-It has nothing to do with versions. The server has answered in plain text, and openssl tried to read a version number in it. Wrong port, or STARTTLS is missing.
+It has nothing to do with versions. The server has answered in plain text, and openssl tried to read a version number in it. Wrong port, or STARTTLS is missing. (Some versions from 3.2 to 3.6 say `packet length too long` here. It is the same fault.)
 
 ### Level 4: Warn yourself in time
 
@@ -225,9 +225,16 @@ Without `</dev/null` the connection stays open, and what you type goes to the se
 ```text
 laptop$ printf 'HEAD / HTTP/1.0\r\nHost: web.harbor.example\r\n\r\n' |
   openssl s_client -quiet -connect web.harbor.example:443 -servername web.harbor.example
+depth=1 CN = Harbor Lab CA
+verify return:1
+depth=0 CN = www.harbor.example
+verify return:1
+HTTP/1.1 200 OK
+Server: nginx/1.24.0 (Ubuntu)
+  (more lines like this one)
 ```
 
-`-quiet` leaves out everything about the certificate and does not hang up when your text is finished. So you can test a mail server or a database that only speaks TLS by hand.
+`-quiet` leaves out the long report about the certificate. Only the four short lines at the top stay, and `2>/dev/null` removes them too. And it does not hang up when your text is finished. So you can test a mail server or a database that only speaks TLS by hand.
 
 ### Level 6: One version at a time
 
@@ -246,14 +253,11 @@ Four times yes. The two old ones, 1.0 and 1.1, shouldn't be there any more. [The
 The part `-cipher DEFAULT@SECLEVEL=0` is easily forgotten, and without it the test is worth nothing. Today's openssl refuses to speak an old version *itself*. Look at the message:
 
 ```text
-laptop$ for v in tls1 tls1_1 tls1_2 tls1_3; do openssl s_client -connect www.harbor.example:443 -servername www.harbor.example -$v -cipher DEFAULT@SECLEVEL=0 < /dev/null > /dev/null 2>&1 && echo "$v yes" || echo "$v no"; done
-tls1 yes
-tls1_1 yes
-tls1_2 yes
-tls1_3 yes
+laptop$ openssl s_client -connect www.harbor.example:443 -servername www.harbor.example -tls1 < /dev/null 2>&1 | grep error
+40B73E8A037D0000:error:0A0000BF:SSL routines:tls_setup_handshake:no protocols available:../ssl/statem/statem_lib.c:104:
 ```
 
-`no protocols available`: this is your own machine speaking. Nothing has been sent. Whoever only counts the errors writes down "the server says no", and that is wrong. `SECLEVEL=0` tells openssl to be less strict for this one test. If the *server* refuses, it says `alert protocol version`.
+`no protocols available`: this is your own machine speaking. It has called the server and hung up again, without asking anything. Whoever only counts the errors writes down "the server says no", and that is wrong. `SECLEVEL=0` tells openssl to be less strict for this one test. If the *server* refuses, it says `alert protocol version`.
 
 ### Level 7: When the server wants to see *your* certificate
 
@@ -270,7 +274,7 @@ No client certificate CA names sent
 
 (The lesson about [certificates](/networking/services/certificates/#step-7-when-the-server-asks-for-your-certificate) builds this server on port 8443.) On port 8443, it wants a certificate that was signed by the *Harbor Visitors CA*. On port 443, it doesn't ask. This is the first thing to look at when a program says `certificate required`: **does it ask at all, and for one from whom?**
 
-Then show yours, with `-cert` and `-key`:
+Then show yours, with `-cert` and `-key`. The two files come from that lesson, so first do `cd /run/netlab/tls`. (In another folder you see nothing at all. The error message goes to `/dev/null`.)
 
 ```text
 laptop$ (printf "GET / HTTP/1.0\r\n\r\n"; sleep 1) | openssl s_client -quiet -connect www.harbor.example:8443 -servername www.harbor.example -cert backup.crt -key backup.key 2> /dev/null | tail -n 1
@@ -288,23 +292,24 @@ backup.crt: OK
 
 ### Level 8: The Mac has two of them
 
-Apple's `/usr/bin/openssl` is really **LibreSSL**, a relative with fewer options. `openssl version` tells you which one you have. The one-line check from Level 1 works with both, except for `-ext`. There, write `-text` instead, and look for *Alternative Name*. If an option is unknown, install the other one with `brew install openssl@3`. Homebrew does not put it in front of Apple's, so call it by its full path.
+Apple's `/usr/bin/openssl` is really **LibreSSL**, a relative with fewer options. `openssl version` tells you which one you have. The one-line check from Level 1 works with both, except for `-ext`. There, write `-text` instead, and look for *Alternative Name*. The test of the old versions from Level 6 does not work with Apple's: it doesn't know `SECLEVEL`, and the loop says four times "no" without having asked anybody. If an option is unknown, install the other one with `brew install openssl`, and open a new terminal. Does `openssl version` still say LibreSSL? Then call it by its full path: `$(brew --prefix openssl)/bin/openssl`.
 
 ## Reading the answer
 
 | You see | It means | Do next |
 | --- | --- | --- |
-| `Verify return code: 0 (ok)` | The certificate is trusted | Does the **name** fit as well? `s_client` does not check that by itself. Add `-verify_hostname NAME` |
+| `Verify return code: 0 (ok)` | The certificate is trusted, **if one has come**. The line is the same when there was none | Is there a `no peer certificate available` further up? If not: does the **name** fit as well? `s_client` does not check that by itself. Add `-verify_hostname NAME` |
 | `10 (certificate has expired)` | The date has passed | Renew. Or reload the service, if that has been done |
 | `18 (self-signed certificate)` | Nobody has signed it, only the server itself | Fine for a test. Otherwise a device with its factory certificate |
 | `19 (self-signed certificate in certificate chain)` | An authority that this machine does not know | A private authority, or a filter in between |
 | `20`, `21` | A piece of the chain is missing, or the authority is unknown | `-showcerts`: is there more than number 0? |
-| `no peer certificate available` | It never came to that | Is it a TLS port? |
-| `wrong version number` | The other side does not speak TLS here | Port, or `-starttls` |
-| `alert handshake failure` | They have no version or cipher in common | Very old or very strict server. Try `-tls1_2` |
+| `no peer certificate available` | It never came to that, and the `0 (ok)` at the end means nothing | Is it a TLS port? Read the line with `error:` |
+| `wrong version number`, `packet length too long` | The other side does not speak TLS here | Port, or `-starttls` |
+| `alert handshake failure` | They have no cipher in common. Or, with TLS 1.2, the server wants a certificate from **you** | Very old or very strict server: `-cipher DEFAULT@SECLEVEL=0`, for the test only. Otherwise `-cert` and `-key` |
+| `unsupported protocol` | A very old server has answered with a version that **your own** openssl refuses | `-cipher DEFAULT@SECLEVEL=0`, for the test only |
 | `alert protocol version` | The **server** refuses this version | Good, if it was an old one that you tried on purpose |
-| `no protocols available` | **Your own** openssl refuses, and has sent nothing | `-cipher DEFAULT@SECLEVEL=0`, for the test only |
-| `alert unrecognized name` | The server does not know this name | `-servername` |
+| `no protocols available` | **Your own** openssl refuses, and has asked nothing | `-cipher DEFAULT@SECLEVEL=0`, for the test only |
+| `unrecognized name` | The server does not know this name | `-servername` |
 | `alert certificate required` | The server wants a certificate from **you** | `-cert` and `-key` |
 | It hangs after `CONNECTED` | The port is open, and the answer does not come | A filter for encrypted traffic, or [large packets get lost](/networking/ip/the-ip-packet/) |
 
@@ -346,7 +351,7 @@ Apple's `/usr/bin/openssl` is really **LibreSSL**, a relative with fewer options
 
 <details class="check">
 <summary>A phone app cannot connect, and every browser can. Name the first thing that you check.</summary>
-<p>Whether the server sends the intermediate certificate. Browsers often fill the gap from memory, and apps don't. <code>openssl s_client -showcerts</code> shows what is really sent.</p>
+<p>Whether the server sends the intermediate certificate. Browsers often fill the gap from memory, and apps on Android don't. <code>openssl s_client -showcerts</code> shows what is really sent.</p>
 </details>
 
 <details class="check">

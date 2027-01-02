@@ -1891,6 +1891,7 @@ def customer(t, who=None):
         page(t + sec(i * 9), who, "GET", path, 200, size)
     flow(t, 9 * i + R.randint(1, 6), who, SHOP, 443, R.randint(900, 4000), size * (i + 2))
     flow(t, 1, SHOP, DB, 5432, R.randint(400, 1500), R.randint(9000, 58000))
+    db_log.append((t + FAST, "sql   ok      user=shop      from 10.2.40.10"))
 
 
 day = T(2026, 12, 1)
@@ -1953,8 +1954,8 @@ while day < T(2026, 12, 15, 9):
             if t < until: flow(t, 5, PRINTER, SHARE, 445, R.randint(1, 6) * 10**6, 4000); share_log.append((t, f"open  user=scans  from {PRINTER}  files=1"))
     day += sec(86400)
 
-# Monday 7 December: Mia is back from her holiday and has forgotten her password.
-t = T(2026, 12, 7, 8, 1, 30)
+# Monday 7 December: after the weekend, Mia has forgotten her password.
+t = T(2026, 12, 7, 7, 58, 30)
 for i in range(6): share_log.append((t + sec(i * 11), f"login failed  user=mia  from {PC2}"))
 share_log.append((t + sec(78), f"login ok      user=mia  from {PC2}"))
 
@@ -2000,7 +2001,8 @@ for i in range(31): db_log.append((t + sec(5 * i) + FAST, "sql   failed  user=po
 t = T(2026, 12, 15, 3, 11, 20)
 db_log.append((t + FAST, "sql   ok      user=shop      from 10.2.40.10")); flow(t, 74, SHOP, DB, 5432, 9100, 26300000)
 flow(T(2026, 12, 15, 3, 19, 2), 51, SHOP, STRANGER, 443, 26410000, 41000)
-page(T(2026, 12, 15, 3, 31, 40), "203.0.113.77", "POST", "/media/thumb_0412.php", 200, 9)
+t = T(2026, 12, 15, 3, 31, 40)
+flow(t, 1, "203.0.113.77", SHOP, 443, 9100, 900); page(t, "203.0.113.77", "POST", "/media/thumb_0412.php", 200, 9)
 # In the morning Mia opens the own shop, as every day.
 t = T(2026, 12, 15, 8, 4, 10)
 flow(t, 6, PC2, SHOP, 443, 2100, 64000); page(t, PC2, "GET", "/", 200, 15900)
@@ -2113,7 +2115,7 @@ S
   cat > "$I/one-time.sh" <<'S'
 # bring all clocks to the time of the router, and sort
 while read -r who when what; do
-  case $who in shop) wrong=432 ;; db) wrong=-41 ;; *) wrong=0 ;; esac
+  case $who in shop*) wrong=432 ;; db*) wrong=-41 ;; *) wrong=0 ;; esac
   right=$(($(date -u -d "$when" +%s) + wrong))
   echo "$(date -u -d "@$right" "+%d. %T")  $who  $what"
 done | sort
@@ -2134,7 +2136,7 @@ extra_incident() {
   grep -qsx zones $RUN/extras || { extra zones > /dev/null; }
   zone_rules good
   # In this company, somebody once allowed the shop to fetch updates. From everywhere.
-  sed -i '/"public" . "servers" . tcp . 5432/a\      "public" . "world"   . tcp . 443  comment "the shop looks for updates",' "$Z/zones.nft"
+  sed -i '/"public" . "servers" . tcp . 5432/a\      "public" . "world"   . tcp . 443  comment "the shop looks for updates",\n      "backup" . "world"   . tcp . 443  comment "a copy to the safe place",' "$Z/zones.nft"
   on middle nft -f "$Z/zones.nft"
   incident_files
   ip -n outsider address add 198.51.100.66/24 dev eth0 2> /dev/null || true
@@ -2172,7 +2174,7 @@ if which == "unknown-counter":
                       "10.2.99.7. In the list of machines there is no 10.2.99.7."])
     rows, t = [], T(2026, 12, 21, 10, 0, 2)
     for m in ("10.2.30.5", "10.2.30.6", "10.2.40.10", "10.2.50.7", "10.2.50.9", "10.2.60.8"):
-        for p in (22, 23, 53, 80, 135, 139, 161, 443, 445, 515, 554, 631, 1433, 3306, 3389, 5432, 5900, 8000, 8080, 8443, 8883, 9090, 9100, 9200, 25, 21, 110, 143, 389, 636):
+        for p in (2222, 23, 53, 80, 135, 139, 161, 443, 445, 515, 554, 631, 1433, 3306, 3389, 5432, 5900, 8000, 8080, 8443, 8883, 9090, 9100, 9200, 25, 21, 110, 143, 389, 636):
             rows.append(f"{at(t)} 10.2.99.7   {m:<12} {p}"); t += S(1)
     put("router-refused.log", rows)
     put("router-dns.log", [f"{at(T(2026, 12, 21, 9, 52, 40))} 10.2.99.7   updates.system.example", f"{at(T(2026, 12, 21, 9, 53, 11))} 10.2.99.7   packages.system.example"])
@@ -2180,7 +2182,7 @@ if which == "unknown-counter":
     put("calendar.txt", ["Mon 21 Dec  09:30-11:00  Ann: put up the new machine that counts our devices, first run at 10",
                          "Mon 21 Dec  14:00        everybody: Christmas coffee", "Tue 22 Dec  08:00        Ben: holiday until 4 January"])
 elif which == "sunday-files":
-    put("alarm.txt", ["Monday, 28 December, 08:10. The line to the internet was busy on Sunday night. The provider's",
+    put("alarm.txt", ["Monday, 28 December, 08:10. The line to the internet was busy early on Sunday. The provider's",
                       "picture shows it between one and three o'clock."])
     rows = [flow(T(2026, 12, d, 3, 30, 1), R.randint(600, 800), "10.2.60.8", "198.51.100.40", 443, R.randint(290, 320) * 10**6, 230000) for d in range(21, 28)]
     rows += [flow(T(2026, 12, 27, 0, 41, 9), 1610, "10.2.10.21", "10.2.30.5", 445, 3100000, 4120000000), flow(T(2026, 12, 27, 1, 10, 22), 6050, "10.2.10.21", "192.0.2.166", 443, 4180000000, 390000)]

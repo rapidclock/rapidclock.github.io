@@ -36,7 +36,7 @@ function panel(i, [kind, title], form, lit) {
   [0, 50, 100].forEach((v) => out.push(label(`y${i}-${v}`, x - 18, sy(v) + 4, `${v}%`, { anchor: "end", size: 11, variant: "muted" })));
   STEPS.forEach((s) => out.push(label(`x${i}-${s}`, sx(s), y + H + 18, String(s), { size: 11, variant: "muted" })));
   out.push(label(`xl${i}`, x + W / 2, y + H + 38, "steps in the problem", { size: 11, variant: "muted" }));
-  if (kind === "swaps") out.push({ k: "edge", id: `guess${i}`, x1: x - 12, y1: sy(20), x2: x + W + 12, y2: sy(20), state: lit ? "active" : "muted" });
+  if (kind === "swaps") out.push({ k: "edge", id: `guess${i}`, x1: x - 12, y1: sy(20), x2: x + W + 12, y2: sy(20), dashed: true, state: lit ? "active" : "muted" });
   for (const [f] of FORMS) {
     const rs = runs(f);
     if (!rs.length) continue;
@@ -87,7 +87,7 @@ export default {
     const form = runs(params.form).length ? params.form : FORMS[0][0];
     const story = STORY[form](runs(form).length);
     const rec = new Recorder(({ part }) => KINDS.flatMap((kind, i) => panel(i, kind, form, part > i)));
-    rec.snap(`Tested on 1,600 problems it never saw, with one to eight steps. It was taught one to four, the band. Choose a form of the reply and follow it on both kinds of problem.`, { part: 0 });
+    rec.snap(`Tested on 1,600 fresh problems, with one to eight steps. It was taught one to four, the band. Choose a form of the reply and follow it on both kinds of problem.`, { part: 0 });
     rec.snap(story[0], { part: 1 });
     rec.snap(story[1], { part: 2 });
     return { frames: rec.frames };

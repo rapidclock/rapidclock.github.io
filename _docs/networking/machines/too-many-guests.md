@@ -214,7 +214,7 @@ web$ tail -n 2 door-error.log
 
 More than half of the customers don't get in, and in the shop one worker of four is busy! 250 phones with bad reception are at the door. Their question comes letter by letter. The door listens to each one patiently. In our settings it has 200 places, and it waits up to a minute for a question (this is nginx's default). So all places are taken by people who have not even finished their question.
 
-In the log, all of these have no page, only a `-`. **Many connections, few requests, bored workers**: this is the sign. Sometimes it is a train full of commuters in a tunnel. Sometimes somebody does it on purpose, because it costs them next to nothing. The repair is the same, and it comes in step 8.
+In the log, all of these have no page, only a `-`. **Many connections, few requests, bored workers**: this is the sign. Sometimes it is a train full of commuters with a poor signal. Sometimes somebody does it on purpose, because it costs them next to nothing. The repair is the same, and it comes in step 8.
 
 ### Step 5: A limit for each caller
 

@@ -28,14 +28,14 @@ There are two ways to such a map: read one, or make one. Usually you do both, be
 
 1. Play **One laptop, nine commands**. Before each step, think: which command would I run now?
 2. Choose **A drawing, read in two minutes**. At each question, stop and look for the answer yourself.
-3. At question 5, take away **router 1** in your head instead of core 1. Who notices?
+3. At question 5, take away **router 1** in your head instead of core 1. Who notices? (Nobody is cut off: everybody still gets out over core 2 and router 2. Only what is open at this moment breaks, because it goes out with another address now.)
 
 ### Way one: read a drawing
 
 The mistake is to start at the top left and look at every box. After three minutes you have seen everything and understood nothing. Ask these six questions instead, always in this order.
 
 1. **Where is the edge?** Find the internet and what touches it.
-2. **Where are the borders between networks?** Look for prefixes such as `10.1.0.0/24`. A box that touches two of them is a router, even if it says "switch", "firewall" or "server" on it.
+2. **Where are the borders between networks?** Look for prefixes such as `10.1.0.0/24`. A box that touches two of them is a router, even if it says "switch" or "firewall" on it. (A computer with two cards is the exception. It passes nothing on unless [somebody has switched that on](/networking/ip/routing/). But whoever gets into it has both networks in front of them.)
 3. **How does one packet travel inside?** From a computer to the file server, with your finger.
 4. **How does one travel to the outside?** What do both ways have in common?
 5. **What if this is gone?** Do this with every box that is there only once. You know this from [shapes of networks](/networking/design/topologies/).
@@ -61,7 +61,7 @@ You have a laptop and a socket in the wall. Paper on the table, write everything
 | 8 | What do they do? | `nmap -F ADDRESS` | the same |
 | 9 | Which switch, which socket? | `lldpcli show neighbors` | `tcpdump`, see [All Commands](/networking/tools/reference/) |
 
-(In the lab, two of these are missing. For number 3, look into `/etc/resolv.conf`. For number 9, you may ask the switch itself: `sudo ./netlab.sh run sw1 bridge fdb show br br0 | grep -v permanent` lists which hardware address is behind which socket. The lines with `permanent` are the switch's own.)
+(In the lab, three of these do not work. For number 3, look into `/etc/resolv.conf`. `whois` in number 7 needs the real internet. For number 9, you may ask the switch itself: `sudo ./netlab.sh run sw1 bridge fdb show br br0 | grep -v permanent` lists which hardware address is behind which socket. The lines with `permanent` are the switch's own.)
 
 Here are the two that bring the most, in the lab. The first one finds the neighbours:
 
@@ -91,14 +91,14 @@ traceroute to 192.0.2.80 (192.0.2.80), 30 hops max, 60 byte packets
 
 How to read such a list as a map:
 
-- **From private to public**: between line 1 and line 2, the address leaves 192.168. There ends your own network, and there is [NAT](/networking/ip/nat/). Everything after that belongs to somebody else.
-- **The time jumps**: 9 ms, 26 ms. The two have a long cable between them. A large jump of 80 ms or more is an ocean.
+- **From private to public**: between line 1 and line 2, the address leaves 192.168. There ends your own network, and there is [NAT](/networking/ip/nat/). Everything after that belongs to somebody else. (Some providers give their own routers private addresses too. Then the public ones begin a line or two later.)
+- **The time jumps**: 9 ms, 26 ms. The two have a long cable between them. A large jump of 80 ms or more, which is there at every hour and stays to the last line, is usually an ocean. If it comes and goes, it is the queue in front of a full line.
 - **Names give away more than they should.** `fra-core2-ae1` is a core router in Frankfurt, on a bundle of cables.
 - **Each line shows only the near side** of a router. Its other addresses you find by coming from another direction.
 
 #### Which addresses belong to the same box?
 
-That last point is the difficult one. A router has an address on each of its legs, and traceroute shows only one of them. If you draw a box for every address, your map gets twice as many routers as there are. So ask from the other end as well. From there, you can't call the laptop, because its address is private. Call the address that the other end *sees* when the laptop calls, here 203.0.113.2. (`web$ tcpdump -n -i eth0 port 80` shows it while the laptop loads a page. In real life, `curl https://ifconfig.me` tells you your own.)
+That last point is the difficult one. A router has an address on each of its legs, and traceroute shows only one of them. If you draw a box for every address, your map gets twice as many routers as there are. So ask from the other end as well. From there, you can't call the laptop, because its address is private. Call the address that the other end *sees* when the laptop calls, here 203.0.113.2. (`web$ tcpdump -n -i eth0 port 80` shows it while the laptop loads a page. In real life, `curl -4 https://ifconfig.me` tells you your own.)
 
 ```text
 laptop$ traceroute -n -q 1 192.0.2.80
@@ -124,7 +124,7 @@ laptop --- .10.1 [gw] 203.0.113.2 --- 203.0.113.1 [isp1] 198.51.100.1
             web --- 192.0.2.1 [isp2] 198.51.100.2 -------------+
 ```
 
-If the way there and the way back are not the same, the rule only holds for the two ends. In the middle, write a question mark until somebody has run `ip -br addr` on the box. There is also a test from outside. Suppose that 10.9.0.2 stands in the second line from here, and 10.9.0.5 comes from the other end. Are they one box? Call the doubtful address itself, `traceroute -n 10.9.0.5`. If it ends in line 2, it is the same box as 10.9.0.2. If it ends in line 3, there is one more box in between.
+If the way there and the way back are not the same, do not trust the rule. A network can have two routers, and the packets come in through one and go out through the other. Write a question mark until somebody has run `ip -br addr` on the box. There is also a test from outside. Suppose that 10.9.0.2 stands in the second line from here, and 10.9.0.5 comes from the other end. Are they one box? Call the doubtful address itself, `traceroute -n 10.9.0.5`. If it ends in line 3, it is another box, one further away. If it ends in line 2, it can be the same box as 10.9.0.2, or a second one that is just as far from you.
 
 ### Ask the machines themselves
 
@@ -207,7 +207,7 @@ Each of them has its own complaint, and none of the complaints says "address":
 | The router of the labs isn't in their block | "In the lab we only reach each other" | A computer can only hand something to a router that is on its own cable |
 | The servers lie inside the *branch* | "The branch can't reach the servers", and in the head office all is well | In the branch, the servers look like neighbours. Everybody calls for them on the local cable, and nothing ever goes to the router, and so to the head office |
 
-The third one is the meanest. In the head office, each command shows a healthy network. You have to stand in the branch and ask there: `ip route get 10.20.24.5`. (There is more about cutting blocks on the page about [addresses](/networking/ip/addresses-and-subnets/).)
+The third one is the meanest. In the head office, every table and every office computer shows a healthy network. Only a ping from a server to the branch gets no answer. To see why, you have to stand in the branch and ask there: `ip route get 10.20.24.5`. (There is more about cutting blocks on the page about [addresses](/networking/ip/addresses-and-subnets/).)
 
 ### Compare it with the drawing
 
@@ -292,7 +292,7 @@ Cover the solutions. Say your answer aloud before you look, with the *reason*.
 <details class="solution" markdown="1">
 <summary>What the two drawings say</summary>
 
-**The hotel.** (1) The modem, `fw`, and the till, which has a card in the office and one in the cellar. The till is the danger: whoever gets into it stands behind the firewall, without having passed it. It was surely convenient for the backup. (2) `10.60.20.1/23` has 512 addresses, minus the first, the last and the router: 509. And minus one for each access point, for these hang in the same network and have addresses too. So about 495. (3) Till and locks still work, because they are in the same network as reception and don't need a router. The nas does not. But the till can reach the nas, over its second card. (4) In two: the modem has to pass port 443 on to 192.168.178.2, and `fw` has to pass it on to 10.60.99.10 and allow it. But before you set it: a nas that is open to the whole internet is a bad idea, a [VPN](/networking/machines/tunnels-and-vpns/) is a better one. (5) No. The modem sees only its own small network, and `fw` is the only machine in it. So `fw` translates all addresses, and the modem translates them once more: NAT twice. (6) For example: may guests reach the office and the door locks? Can one guest reach the other? A drawing shows cables, and not what is allowed. The first answer is in the firewall's rules. The second is not. Two guests are in the same network, so what one sends to the other never passes the firewall. Only the access points can stop it, with a setting called [client isolation](/networking/link/wifi/#two-guests-who-must-not-meet). Ask whether it is switched on.
+**The hotel.** (1) The modem, `fw`, and the till, which has a card in the office and one in the cellar. The till is the danger: whoever gets into it stands behind the firewall, without having passed it. It was surely convenient for the backup. (2) `10.60.20.1/23` has 512 addresses, minus the first, the last and the router: 509. And minus one for each access point, for these hang in the same network and have addresses too. So about 495. (3) Till and locks still work, because they are in the same network as reception and don't need a router. The nas does not. But the till can reach the nas, over its second card. (4) In two: the modem has to pass port 443 on to 192.168.178.2, and `fw` has to pass it on to 10.60.99.10 and allow it. But before you set it: a nas that is open to the whole internet is a bad idea, a [VPN](/networking/machines/tunnels-and-vpns/) is a better one. (5) No. The modem sees only its own small network, and `fw` is the only machine in it. It has never heard of 10.60, so answers for these addresses would not find the way back. So `fw` has to translate all of them, and the modem translates once more: NAT twice. (6) For example: may guests reach the office and the door locks? Can one guest reach the other? A drawing shows cables, and not what is allowed. The first answer is in the firewall's rules. The second is not. Two guests are in the same network, so what one sends to the other never passes the firewall. Each access point can stop it between its own guests, with a setting called [client isolation](/networking/link/wifi/#two-guests-who-must-not-meet). Between guests on two different ones, the switch has to do it. Ask whether both are switched on.
 
 **The two shops.** (1) Yes, both. There: `default` to hq, and hq has the server on its own cable. Back: hq has a line for 10.1.0.0/16 and one for 10.2.0.0/24. The strange line on `rb` does not matter here.
 
@@ -334,7 +334,7 @@ A loop, and nobody notices it, because nobody uses this address. Until the day w
 
 <details class="check">
 <summary>Make a map of your own network at home. Which boxes are there, which prefix, which way out? How many devices does the scan find that you had forgotten?</summary>
-<p>Typically: one prefix, one box that is router, switch, Wi-Fi, DHCP and name server at once, and between 5 and 30 devices. If traceroute shows two private addresses at the beginning, you have two routers one behind the other, and NAT twice. Many people discover this here, and it explains why a port forwarding never worked.</p>
+<p>Typically: one prefix, one box that is router, switch, Wi-Fi, DHCP and name server at once, and between 5 and 30 devices. If traceroute shows two private addresses at the beginning, you probably have two routers one behind the other, and NAT twice. (Or the provider numbers its own routers like this. The page of your router decides: if the address on its outer side is private too, it is NAT twice.) Many people discover this here, and it explains why a port forwarding never worked.</p>
 </details>
 
 <details class="check">
@@ -351,7 +351,7 @@ A loop, and nobody notices it, because nobody uses this address. Until the day w
 
 <details class="check">
 <summary>Three things in a doctor's office are on no list. <strong>.41</strong>: ports 80 and 443, the page says "Coffee machine, service menu". <strong>.77</strong>: ports 80 and 8291, two addresses, one of them is 192.168.88.1. <strong>.90</strong>: port 27017. In which order do you follow them up?</summary>
-<p>.77 first. Two addresses mean two legs, and a box with two legs is a router: a second way in, and perhaps a second DHCP server, so also harm at this moment. Look at once whether anybody has got an address from it. Then .90: 27017 is MongoDB, a database. Try from another machine whether it answers without a password, because in a doctor's office these may be patients. The coffee machine is last. It belongs in a network of its own, but it can wait until tomorrow.</p>
+<p>.77 first. Two addresses mostly mean two legs, and here the numbers say what it is: 8291 is the door for the settings of MikroTik routers, and 192.168.88.1 is the address they have from the factory. So it is a second way in, and perhaps a second DHCP server, so also harm at this moment. Look at once whether anybody has got an address from it. Then .90: 27017 is MongoDB, a database. Try from another machine whether it answers without a password, because in a doctor's office these may be patients. The coffee machine is last. It belongs in a network of its own, but it can wait until tomorrow.</p>
 </details>
 
 <details class="check">

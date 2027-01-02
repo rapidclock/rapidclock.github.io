@@ -2054,7 +2054,7 @@ cho-2014:
   idea: |-
     Two things. First, the **encoder-decoder**: one recurrent network reads the source phrase into a single vector, and a second writes the target phrase from that vector. Second, a new hidden unit with two gates and no separate cell. An update gate decides how much of the old state to keep, and whatever is not kept is replaced. A reset gate decides how much of the old state is consulted when proposing the replacement. The unit was only later named the GRU.
   impact: |-
-    The GRU became the standard lighter alternative to the LSTM, with about three quarters of the weights and, on most tasks, the same accuracy. The encoder-decoder had the larger effect: it is the subject of the next page, and its weakness led directly to attention.
+    The GRU became the standard lighter alternative to the LSTM, with about three quarters of the weights and, on most tasks, the same accuracy. The encoder-decoder had the larger effect: it is the subject of [Sequence to Sequence](/ai/neural-networks/sequence-to-sequence/), and its weakness led directly to attention.
   read: |-
     Section 2, three pages. Section 2.3 defines the new hidden unit in four equations.
   tracks: [ai]
@@ -2123,13 +2123,13 @@ deepseek-2024:
   year: 2024
   venue: "arXiv"
   url: "https://arxiv.org/abs/2412.19437"
-  why: "The most detailed public description of a frontier-scale mixture-of-experts model, including how it balances load without an extra loss term."
+  why: "The most detailed public description of a frontier-scale mixture-of-experts model, including how it balances load almost without an extra loss term."
   problem: |-
     The balancing loss used since 2017 is a tax. It asks the router to do two things at once, pick the best experts and spread the load, and a penalty strong enough to guarantee the second damages the first. Meanwhile there was no detailed public account of how a frontier-scale mixture of experts is built and trained.
   idea: |-
     The report describes a whole model. The parts about experts are these. Each layer has many small routed experts plus a **shared expert** that every token uses, and each token picks 8 of the routed ones. Each expert is scored independently with a sigmoid, and the chosen scores are then normalised to sum to 1.
 
-    Balancing uses no loss term. Every expert has a bias that is added to its score **only when choosing** the top 8. The mixing weights are computed from the scores without it. After each training step, the bias of an expert that received more than its share goes down a notch, and that of one that received less goes up. Gradients never see the bias, so the loss stays about the task. The design also caps how many machines one token's experts may be spread across, to limit network traffic.
+    Balancing hardly uses a loss term, only a tiny one against extreme cases. Instead, every expert has a bias that is added to its score **only when choosing** the top 8. The mixing weights are computed from the scores without it. After each training step, the bias of an expert that received more than its share goes down a notch, and that of one that received less goes up. Gradients never see the bias, so the loss stays about the task. The design also caps how many machines one token's experts may be spread across, to limit network traffic.
   impact: |-
     671 billion parameters stored, 37 billion used per token, with the weights released. The report says training took 2.788 million GPU hours and never needed to be rolled back after a loss spike. Large open-weight models released after it, among them Qwen3 and Kimi K2, are mixtures of experts with the same outline.
   read: |-
@@ -2520,7 +2520,7 @@ guo-2025:
   year: 2025
   venue: "arXiv, later published in Nature"
   url: "https://arxiv.org/abs/2501.12948v2"
-  why: "Compare the rewards that trained R1-Zero with the examples that trained the smaller students."
+  why: "Showed in the open that a language model can learn to reason from rewards that a program can check. Its smaller students learned from the large model's answers instead, without such rewards."
   tier: landmark
   problem: |-
     Can a pretrained model learn to check and revise its answers when a program rewards the result and the format? How much of that behaviour can a smaller model learn from examples?
@@ -3075,7 +3075,7 @@ cunningham-2026:
   impact: |-
     It is the clearest public account of how a frontier model is guarded today. It also joins two fields: a probe, a tool from interpretability, became a production safeguard. The results are the developer's own, and one serious vulnerability was still found.
   read: |-
-    Read the description of the exchange classifier and the cascade, with the arithmetic from this page beside you. Then look at how the probes are smoothed over a run of tokens so that one odd word does not set them off.
+    Read the description of the exchange classifier and the cascade, with the arithmetic from [Guardrails](/ai/safety/guardrails/) beside you. Then look at how the probes are smoothed over a run of tokens so that one odd word does not set them off.
   tracks: [ai]
 
 greshake-2023:
@@ -3423,10 +3423,10 @@ hughes-2024:
   tracks: [ai]
 
 kwa-2025:
-  title: "Measuring AI Ability to Complete Long Tasks"
+  title: "Measuring AI Ability to Complete Long Software Tasks"
   authors: "Kwa, West, Becker, and others"
   year: 2025
-  venue: "arXiv"
+  venue: "NeurIPS"
   url: "https://arxiv.org/abs/2503.14499"
   why: "Proposed measuring agents by the length of task they can complete, and found that length has been doubling about every seven months. The source of the \"time horizon\" figures quoted everywhere."
   problem: |-
@@ -3942,7 +3942,7 @@ shannon-1948:
   idea: |-
     Treat a message as one selection from a set of possibilities, and measure information by how surprising the selection is. A source that emits symbols with given probabilities has an **entropy**, the average surprise per symbol, measured in bits. Shannon proved that this number is the limit of compression: no code can use fewer bits per symbol on average, and codes exist that come arbitrarily close. A second theorem shows that every noisy channel has a capacity, and that below it communication can be made essentially error-free.
 
-    To make "a source of English" concrete, Section 3 builds a series of approximations. Choose letters at random. Then choose each letter according to how often it follows the previous one. Then words by their frequency, then each word according to the word before it. The output goes from noise to something eerily like English. That last step is exactly the bigram model on this page.
+    To make "a source of English" concrete, Section 3 builds a series of approximations. Choose letters at random. Then choose each letter according to how often it follows the previous one. Then words by their frequency, then each word according to the word before it. The output goes from noise to something eerily like English. That last step is exactly the bigram model of [Language Models](/ai/transformers/language-models/).
   impact: |-
     It created a field in a single paper, and digital communication, data compression and error-correcting codes all rest on it. For this track, it supplies the loss function. Cross-entropy, the quantity every language model is trained to reduce, is Shannon's measure applied to a model's predictions, and the link he drew between predicting text and compressing it is why a better language model is, literally, a better compressor.
   read: |-
@@ -4067,7 +4067,7 @@ su-2021:
   impact: |-
     The paper itself is modest, tested on Chinese text classification and translation. The idea outgrew it: Llama, Qwen, DeepSeek, Mistral and most other open models use rotary positions, and work on extending context length now starts from them.
   read: |-
-    Section 3.2 is the derivation, first in two dimensions and then in general, and Figure 1 shows the implementation in one picture. Read the two-dimensional case with Step 3 of this page beside you. The later sections on properties and experiments can be skimmed.
+    Section 3.2 is the derivation, first in two dimensions and then in general, and Figure 1 shows the implementation in one picture. Read the two-dimensional case with Step 3 of [The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/) beside you. The later sections on properties and experiments can be skimmed.
   tracks: [ai]
 
 eldan-2023:
@@ -4250,7 +4250,7 @@ wang-2022:
   idea: |-
     A hard problem can be solved by several different routes that all arrive at the same answer, while mistakes tend to scatter over different wrong answers. So sample many chains with some randomness, throw the reasoning away, and take the most common final answer. The paper calls this **self-consistency**. Nothing is trained and no extra model is needed. Reported gains over a single chain: 17.9 percentage points on GSM8K, 11.0 on SVAMP and 12.2 on AQuA, all sets of maths word problems.
   impact: |-
-    It established the pattern of spending computation at answer time, and it is still the baseline every cleverer scheme is measured against. Its limit is the one in Step 4 of this page: a vote only helps when the right answer is already the most common one, and it needs answers that can be compared for equality.
+    It established the pattern of spending computation at answer time, and it is still the baseline every cleverer scheme is measured against. It has a limit: a vote only helps when the right answer is already the most common one, and it needs answers that can be compared for equality.
   read: |-
     A short paper. The method is one paragraph and one figure near the start. The experiments are tables of the same comparison on different datasets, and can be skimmed.
   tracks: [ai]
@@ -4390,7 +4390,7 @@ yao-2022:
   problem: |-
     Two lines of work were running separately. Chain-of-thought prompting let a model reason step by step, but only from what it already knew, so it could reason its way confidently to a made-up fact. Other work had models choose actions in an environment, such as a search engine or a simulated house, but without any explicit reasoning, so they could not plan, track progress or recover from a wrong turn.
   idea: |-
-    Interleave the two in one prompt. The model writes a Thought ("I need to find where the author was born"), then an Action (a search), then reads the Observation that comes back, and repeats. Thoughts are free: they change nothing in the world and only add to the context. Their job is to decide what to do next and to make sense of what came back. Observations ground the next thought in something true. No training is involved. A few worked examples in the prompt are enough.
+    Interleave the two in one prompt. The model writes a Thought ("I need to find where the author was born"), then an Action (a search), then reads the Observation that comes back, and repeats. Thoughts are free: they change nothing in the world and only add to the context. Their job is to decide what to do next and to make sense of what came back. Observations ground the next thought in something true. A large model needs no training for it: a few worked examples in the prompt are enough. Smaller models did it badly from a prompt, and best of all methods after training on 3,000 examples.
   impact: |-
     On two interactive benchmarks, a simulated household and a shopping website, it beat methods trained on large amounts of task data, by 34 and 10 percentage points of success, using only a handful of examples. On question answering it made far fewer factual errors than reasoning alone. More lasting than any number is the loop itself, thought, action, observation, which is the structure of every agent framework and product, and now of the tool-calling interfaces built into models.
   read: |-
@@ -5728,7 +5728,7 @@ metropolis-1953:
 
     The paper argues that this walk visits arrangements in proportion to their weights, by showing that the flow of probability between any two arrangements balances, and it notes that only the *ratio* of weights is ever needed, so the intractable normalising constant never appears. It was run on the MANIAC I computer at Los Alamos for 224 hard discs in a square.
   impact: |-
-    Every Markov chain Monte Carlo method descends from this six-page paper: Hastings' generalisation, the Gibbs sampler, Hamiltonian Monte Carlo, simulated annealing. It stayed inside physics and chemistry for decades, and reached statistics only around 1990, where it made Bayesian analysis of realistic models possible. By Marshall Rosenbluth's later account, he and Arianna Rosenbluth did the work, with Arianna writing the program, and the algorithm is sometimes now called Metropolis-Rosenbluth-Teller for that reason.
+    Every Markov chain Monte Carlo method descends from this six-page paper: Hastings' extension, the Gibbs sampler, Hamiltonian Monte Carlo, simulated annealing. It stayed inside physics and chemistry for decades, and reached statistics only around 1990, where it made Bayesian analysis of realistic models possible. By Marshall Rosenbluth's later account, he and Arianna Rosenbluth did the work, with Arianna writing the program, and the algorithm is sometimes now called Metropolis-Rosenbluth-Teller for that reason.
   read: |-
     Short and readable. The second section states the method in two paragraphs, including the instruction that a rejected move means counting the old configuration again. You need only the idea of a Boltzmann weight, exp(−E/kT), which plays the part that the unnormalised target density plays on this site. The physical results in the later sections can be skimmed.
   tracks: [ai]
@@ -5878,7 +5878,7 @@ hoffman-2014:
   idea: |-
     Let the trajectory decide its own length. Starting from the current point, the sampler extends the path forwards and backwards in time, doubling its length at each stage, and stops as soon as the two ends begin to move towards each other: a U-turn. That is the moment at which going further would stop increasing the distance travelled. The next draw is then selected from among the points on the path, in a way constructed to keep the sampler exactly valid, which is the technically delicate part of the paper.
 
-    The step size is handled separately. During warm-up, an optimisation scheme called dual averaging adjusts it until the average acceptance rate reaches a chosen target.
+    The step size is handled separately. Before any sample is kept, an optimisation scheme called dual averaging adjusts it until the average acceptance rate reaches a chosen target.
   impact: |-
     The No-U-Turn Sampler, NUTS, was built into Stan from its first release and later into PyMC, NumPyro and others, and became the default way to fit Bayesian models. Because it needs no tuning by the user, a statistical model could for the first time be written down and fitted without designing a sampler for it. Later refinements changed how the next draw is chosen from the path and how the scales of the unknowns are adapted, and kept the central idea.
   read: |-
@@ -6339,7 +6339,7 @@ al-fares-2008:
   impact: |-
     The large operators went in this direction, with leaf and spine switches and with ECMP to distribute the connections. The purchase of ever larger single devices was replaced by a question that you know from distributed systems: how do many small ones behave like a big one?
   read: |-
-    The introduction with its cost comparison, and the drawing of the topology with k = 4. Follow one packet through it by hand. The routing details are of historical interest, since ECMP and BGP do this job today.
+    The introduction, the comparison of costs in Section 2.1.4, and the drawing of the topology with k = 4. Follow one packet through it by hand. The routing details are of historical interest, since ECMP and BGP do this job today.
   tracks: [networking]
 
 
@@ -6425,7 +6425,7 @@ donenfeld-2017:
   impact: |-
     It was accepted into the Linux kernel in 2020 and is included in many VPN products today. Its strictness has a price: if one of the methods is ever broken, all partners have to be updated at once. And it leaves to others how keys are distributed and addresses assigned.
   read: |-
-    The introduction and the section about cryptokey routing, with its small tables. If you have configured the tunnel on this page, you will recognise everything. The cryptographic part is for people who know that field.
+    The introduction and the section about cryptokey routing, with its small tables. If you have ever set up a WireGuard tunnel yourself, you will recognise everything. The cryptographic part is for people who know that field.
   tracks: [networking]
 
 
@@ -6485,7 +6485,7 @@ gettys-2012:
 
     The buffers are "dark" because nothing reports them. There is no counter for them and no error message. You only find them if you measure the delay while the line is loaded.
   impact: |-
-    The article gave the thing its name and started a movement. Out of it came CoDel and *fq_codel*, methods that watch the waiting time instead of the length and drop early. They are now the default in many Linux systems and good home routers. In many other devices the fault still exists.
+    Gettys had found the name a year earlier, in his blog. The article made it known everywhere and started a movement. Out of it came CoDel and *fq_codel*, methods that watch the waiting time instead of the length and drop early. They are now the default in many Linux systems and good home routers. In many other devices the fault still exists.
   read: |-
     All of it. It is a detective story, and it is an example of good fault-finding: a feeling, a measurement, a second place, a hypothesis, a proof. Afterwards measure your own line.
   tracks: [networking]
@@ -6506,7 +6506,7 @@ jacobson-1988:
 
     Balance can fail in three ways, and for each there is a cure. You never reach it, so begin small and double: *slow start*. You repeat too early because you have misjudged the travel time, so measure not only the average but also how much it varies, and wait twice as long after each failure. Or the line changes, so take a loss as a sign that it is full: **halve at once, and then increase slowly**, by one packet per round trip.
   impact: |-
-    It was in Berkeley Unix within months, and the collapse did not return. Slow start and halving are still at the core of nearly every version of TCP. The one assumption that did not last is that a loss always means congestion. Radio broke it, and huge queues broke it: see the other paper on this page.
+    It was in Berkeley Unix within months, and the collapse did not return. Slow start and halving are still at the core of nearly every version of TCP. The one assumption that did not last is that a loss always means congestion. Radio broke it, and huge queues broke it: see the paper about BBR.
   read: |-
     Read the first page twice. The two curves with and without slow start show more than any explanation. The appendix with the calculation of the timeout is short, and it is still in your kernel. The mathematics of the queue can be skipped.
   tracks: [networking]
@@ -6530,7 +6530,7 @@ langley-2017:
   impact: |-
     At the time of the paper it carried about 7% of the internet's traffic by the authors' estimate. The working group at the IETF redesigned it thoroughly, with TLS 1.3 inside, and this version became RFC 9000 in 2021. HTTP/3 is built on it.
   read: |-
-    The introduction with its reasons, and the part about what they learned. There is one story in it about a firewall that blocked everything because of a single changed bit, and it explains the whole design. Details of the packets have changed since then: for those, take the RFC.
+    The introduction with its reasons, and the part about what they learned. There is one story in it about a firewall that had always blocked QUIC cleanly, until Google changed a single bit. Then it let the first packets through and swallowed all the others. This story explains the whole design. Details of the packets have changed since then: for those, take the RFC.
   tracks: [networking]
 
 
@@ -6573,7 +6573,7 @@ metcalfe-1976:
   impact: |-
     The name stayed, the format of the frame almost stayed, and nearly everything else has been replaced. With switches there is no shared cable any more, and so there are no collisions. But in the air it is all still true: Wi-Fi also listens first, rolls dice and doubles. It just can't hear collisions, so it has to wait for a confirmation.
   read: |-
-    The first half, for the reasons. The style is unusually clear. Compare the drawing of the frame with the one on this page. In the part about performance, look only at the table with the efficiency for different packet sizes.
+    The first half, for the reasons. The style is unusually clear. Compare the drawing of the frame with the one on the page about Ethernet frames. In the part about performance, look only at the table with the efficiency for different packet sizes.
   tracks: [networking]
 
 

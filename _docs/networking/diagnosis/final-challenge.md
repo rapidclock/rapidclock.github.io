@@ -112,7 +112,7 @@ Draw it. Write down the prefixes, VLANs, and who may talk to whom. Then play the
 <details class="check">
 <summary>One possible answer, only after you have your own</summary>
 <p>Five networks, each with its own VLAN and a prefix with room to grow, for example <code>10.40.10.0/24</code> for work, <code>.20</code> for phones, <code>.30</code> for medical devices, <code>.40</code> for guests, <code>.50</code> for servers and the administration of the switches. One router with a firewall between them. Its first rule for each network is "no", and then come the exceptions.</p>
-<p>Guests: only to the internet, nowhere else, and not to each other. Medical devices: only to the one server and the one port they need, <strong>and not to the internet</strong>. In this way, an infected device can reach a single port on a single server. This is how you protect what you can't update.</p>
+<p>Guests: only to the internet, nowhere else, and not to each other. Medical devices: only to the one server and the one port they need, <strong>not to the internet, and not to each other</strong>. The last part is the switch's job: the two X-ray machines are in the same network, and what one sends to the other never passes the router. So their sockets are <a href="/networking/design/who-may-talk-to-whom/">isolated ports</a>. In this way, an infected device can reach a single port on a single server. This is how you protect what you can't update.</p>
 <p>One switch per floor with power for phones and access points, and one more, configured identically, in the cupboard. That costs a few hundred, and a failure lasts twenty minutes instead of three days. The cable between the floors is the only thing you should lay twice, since it costs almost nothing while the walls are open.</p>
 <p>DHCP and a name server that knows the local names run on the router, so that the house can work alone. If the internet is gone, the files are still there. A mobile phone line as a second way out is enough for e-mail and prescriptions.</p>
 <p>The free sockets: switched off, or in the guest network. With "DHCP snooping" switched on, the switch ignores a home router that hands out addresses.</p>
@@ -171,7 +171,7 @@ stranger$ nmap -n -Pn -sT -p 22,23,80,443,445,3389,5432,8000,8080 --open 198.51.
 8080/tcp open  http-proxy
 ```
 
-(The lines "Not shown" are left out.) So the customer sees seven machines, the database among them. And from outside, two doors are open, not one. The handover page said: "Customers have their own Wi-Fi. They can't get at our things", and "The router's settings page can only be opened from our own network". Both are wrong. Try the doors:
+(The lines "Not shown" are left out.) So the customer sees six machines (the seventh in nmap's count is the phone itself), and five of them have open doors, the one with the database among them. And from outside, two doors are open, not one. The handover page said: "Customers have their own Wi-Fi. They can't get at our things", and "The router's settings page can only be opened from our own network". Both are wrong. Try the doors:
 
 ```text
 stranger$ nc -w 2 198.51.100.34 3389; nc -w 2 198.51.100.34 8080
@@ -249,7 +249,11 @@ table inet filter {
 }
 ```
 
-Compare it with the old file line by line. The remote desktop is only passed on if the helper calls. The router itself now has a rule for its *own* doors (`input`, before that everything was allowed), and only the owner's laptop gets to the settings. The till may call the bank, on one port, and nothing else. The old server may not call anybody outside: it has no reason to, and nobody updates it. First test the file, then load it:
+Compare it with the old file line by line. The remote desktop is only passed on if the helper calls. The router itself now has a rule for its *own* doors (`input`, before that everything was allowed), and only the owner's laptop gets to the settings. The till may call the bank, on one port, and nothing else. The old server may not call anybody outside: it has no reason to, and nobody updates it.
+
+(There is no IPv6 in this workshop. If you take these rules to a network that has it, two things are missing. `input` needs the [line for neighbour discovery](/networking/ip/ipv6-addresses/), or nobody gets out by IPv6. And `ip saddr` speaks only about IPv4, so the till would get out by IPv6. A line that names it by its hardware address (`ether saddr`), behind the one for the bank, stops it on both ways.)
+
+First test the file, then load it:
 
 ```text
 edge$ nft -c -f /run/netcases/9/edge.nft && nft -f /run/netcases/9/edge.nft
@@ -311,8 +315,8 @@ Everybody can work.
 </details>
 
 <details class="check">
-<summary>In task 5, the person before you has written one page. How many of its six sentences were true, and what do you learn from it for the page that <em>you</em> will write one day?</summary>
-<p>Two were right: the helper does use the remote desktop, and nobody outside the server needs the database. (That it was open to everybody nevertheless is not mentioned.) "Only from our own network", "their own Wi-Fi" and "nobody uses it" were wrong, and "don't touch it" about the till was a reason not to look. Probably nobody lied. It had been true once, or somebody had meant to do it. So write behind each sentence how you know it and on which day you tested it: "Settings page closed from outside, tested from my phone without Wi-Fi, 29 December."</p>
+<summary>In task 5, the person before you has written one page. How many of its six points were true, and what do you learn from it for the page that <em>you</em> will write one day?</summary>
+<p>Only one was entirely right: nobody outside the server needs the database. (That it was open to everybody nevertheless is not mentioned.) One was half right: the helper does use the remote desktop, but it was not "the only door". "Only from our own network", "their own Wi-Fi" and "nobody uses it" were wrong, and "don't touch it" about the till was a reason not to look. Probably nobody lied. It had been true once, or somebody had meant to do it. So write behind each sentence how you know it and on which day you tested it: "Settings page closed from outside, tested from my phone without Wi-Fi, 29 December."</p>
 </details>
 
 ## Check yourself

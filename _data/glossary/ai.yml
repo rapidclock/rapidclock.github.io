@@ -225,6 +225,10 @@
   home: /ai/ml/linear-regression/
   auto: false
   definition: "In a model's formula, the number added after the weighted sum, which shifts the output up or down."
+- term: "biased estimator"
+  also: ["biased estimators"]
+  home: /ai/monte-carlo/error-and-sample-size/
+  definition: "An estimator whose average over many repeats differs from the true value. Averaging more repeats does not close the gap."
 - term: "bidirectional"
   also: ["bidirectionals"]
   home: /ai/neural-networks/sequence-to-sequence/
@@ -307,7 +311,7 @@
 - term: "calibration set"
   also: ["calibration sets"]
   home: /ai/frontier/efficient-inference/
-  definition: "A small sample of representative inputs used to choose how a model is quantised."
+  definition: "A small sample of representative inputs used to choose a setting, such as how a model is quantised, and not used for the test."
 - term: "call option"
   also: ["call options"]
   home: /ai/monte-carlo/project-option-pricing/
@@ -317,6 +321,7 @@
   home: /ai/safety/privacy-and-memorisation/
   definition: "A made-up secret planted in the training data, so that you can test later if the model remembers it."
 - term: "canary release"
+  local: ["canary"]
   home: /ai/distillation/canary-release/
   definition: "A rollout that serves a candidate to a limited group while monitoring whether to expand it or switch back."
 - term: "cascade"
@@ -329,7 +334,7 @@
   home: /ai/llms/fine-tuning-and-lora/
   definition: "A model losing what it knew when it is trained further on something new."
 - term: "categorical"
-  also: ["categoricals"]
+  local: ["categorical"]
   home: /ai/ml/preparing-data/
   definition: "Said of a column whose values are names from a fixed set, such as a district."
 - term: "causal mask"
@@ -346,7 +351,7 @@
 - term: "central difference"
   also: ["central differences"]
   home: /ai/math/derivatives/
-  definition: "Estimating a slope by nudging the input a little up and a little down and dividing the change in output by the size of the nudge."
+  definition: "Estimating a slope by nudging the input a little up and a little down and dividing the change in output by the distance between the two points."
 - term: "central limit theorem"
   home: /ai/math/spread-and-estimates/
   definition: "Averages of many independent draws follow a bell curve, whatever shape the draws themselves have, as long as their spread is finite."
@@ -566,7 +571,6 @@
   auto: false
   definition: "The part of a model that produces the output one item at a time."
 - term: "decoder-only"
-  also: ["decoder-onlies"]
   home: /ai/transformers/transformer-architecture/
   definition: "A transformer with a causal mask and no separate encoder. GPT models are decoder-only."
 - term: "deduplication"
@@ -696,7 +700,6 @@
   auto: false
   definition: "The part of a model that reads the input and turns it into vectors."
 - term: "encoder-only"
-  also: ["encoder-onlies"]
   home: /ai/transformers/transformer-architecture/
   definition: "A transformer without a causal mask, which reads text but does not generate it. BERT is encoder-only."
 - term: "entropy"
@@ -1321,7 +1324,7 @@
   definition: "Said of a waiting time for which the wait still to come does not depend on how long you have already waited."
 - term: "Mersenne Twister"
   home: /ai/monte-carlo/random-numbers/
-  definition: "A generator with a very long period, for many years the default in Python and other languages."
+  definition: "A generator with a very long period, still the default of Python's random module, of R and of PyTorch on the processor."
 - term: "Metropolis algorithm"
   also: ["random-walk Metropolis"]
   home: /ai/monte-carlo/metropolis-hastings/
@@ -1351,7 +1354,7 @@
   home: /ai/math/gradient-descent/
   definition: "A small random group of training examples used for one update of the weights."
 - term: "minimax"
-  also: ["minimaxs"]
+  local: ["minimax"]
   home: /ai/search/game-trees/
   definition: "Choosing the move that is best for you assuming your opponent then picks the reply that is worst for you."
 - term: "minimum remaining values"
@@ -1509,7 +1512,7 @@
   definition: "A contract that gives the right, without the duty, to buy or sell something at a fixed price on or before a fixed date."
 - term: "orthogonal"
   home: /ai/math/vectors/
-  definition: "At right angles: the dot product is 0, so neither vector says anything about the other."
+  definition: "At right angles: the dot product is 0, so neither vector contains any of the other."
 - term: "orthonormal basis"
   home: /ai/abliteration/several-directions/
   definition: "Unit vectors at right angles to each other that together span the space being described."
@@ -1525,7 +1528,7 @@
   home: /ai/neural-networks/lstm-and-gru/
   definition: "The LSTM gate that decides how much of the cell state is revealed as the hidden state."
 - term: "over-optimisation"
-  also: ["reward hacking", "reward over-optimisation"]
+  also: ["reward over-optimisation"]
   home: /ai/llms/base-model-to-assistant/
   definition: "Pushing a model so hard against an imperfect measure that the measure rises while true quality falls."
 - term: "over-refusal"
@@ -1580,8 +1583,10 @@
   home: /ai/monte-carlo/project-option-pricing/
   auto: false
   definition: "What a contract pays its holder at the end, as a function of what happened."
+- term: "PCG32"
+  home: /ai/monte-carlo/random-numbers/
+  definition: "A small generator from 2014: a linear congruential generator with a state of 64 binary digits, whose output is scrambled before it is returned."
 - term: "PCG64"
-  also: ["PCG32"]
   home: /ai/monte-carlo/random-numbers/
   definition: "The generator NumPy uses by default: a linear congruential generator whose output is scrambled before it is returned."
 - term: "percentile interval"
@@ -1962,7 +1967,7 @@
 - term: "scaled dot-product attention"
   also: ["scaled dot-product attentions"]
   home: /ai/transformers/attention/
-  definition: "The attention formula: score each query against every key with a dot product, divide by the square root of the key's length, turn the scores into weights with a softmax, and average the values with those weights."
+  definition: "The attention formula: score each query against every key with a dot product, divide by the square root of the number of entries in a key, turn the scores into weights with a softmax, and average the values with those weights."
 - term: "scaling law"
   also: ["scaling laws"]
   home: /ai/llms/gpt-1-2-3/
@@ -2148,11 +2153,11 @@
   home: /ai/ml/evaluating-models/
   definition: "Splitting data so that each part keeps the same class proportions as the whole."
 - term: "stride"
-  also: ["strides"]
   home: /ai/neural-networks/convolutional-networks/
   auto: false
   definition: "How many positions a convolution filter moves between one output and the next."
 - term: "strides"
+  local: ["strides"]
   home: /ai/pytorch/tensors/
   definition: "How many places to jump in memory to reach the next row or column of a tensor. Transposing swaps them and moves no numbers."
 - term: "strike"
@@ -2302,7 +2307,7 @@
 - term: "training cutoff"
   also: ["training cutoffs"]
   home: /ai/llms/gpt-1-2-3/
-  definition: "The date a model's training data was collected. It knows nothing after it."
+  definition: "The date at which a model's training data ends. It knows nothing of what came later."
 - term: "training set"
   also: ["training sets"]
   home: /ai/ml/learning-from-data/
@@ -2353,7 +2358,6 @@
   home: /ai/monte-carlo/monte-carlo-tree-search/
   definition: "UCB1 applied at every node of a search tree. It is the selection rule of standard Monte Carlo tree search."
 - term: "unbiased"
-  also: ["biased estimator"]
   home: /ai/monte-carlo/error-and-sample-size/
   auto: false
   definition: "Said of an estimator whose average over many repeats equals the true value."

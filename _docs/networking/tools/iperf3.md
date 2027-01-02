@@ -54,7 +54,7 @@ Connecting to host 192.0.2.80, port [[5201]]
 
 1. The port. It must be open in every firewall in between, for TCP and for UDP.
 2. One line for each second. Look for calm: do the numbers stay the same, or do they jump?
-3. Packets that had to be sent again. A few at the beginning are normal. Hundreds are not.
+3. Packets that had to be sent again. Compare them with the amount: one MByte is about 700 packets. A few in a thousand are normal, because TCP tries until something is lost. A few in a hundred are not.
 4. How much may be on the way at once. This is what [TCP works out](/networking/transport/tcp-congestion/) by itself.
 5. What the sender has handed to its own kernel. Some of it is still waiting in a queue there, so this is always a little too high.
 6. **This is the result.**
@@ -70,7 +70,7 @@ TCP does not know how much fits. It feels its way forward, and every loss fright
 
 {% include viz.html type="tcp-cwnd" title="Feeling for the limit" %}
 
-1. Play it with the sender **until something is lost**. The first moments are slower than the rest. A test of two seconds measures mostly this. That is why there is `-O 3`: don't count the first three seconds.
+1. Play it with the sender **until something is lost**. The first moments are slower than the rest. Between two continents, a test of two seconds measures mostly this. In the lab it costs little: 45.5 instead of 47.8. That is why there is `-O 3`: don't count the first three seconds.
 2. Watch what happens after a loss, and how long it takes to recover. The further away the other side is, the longer it takes.
 3. Set **Sender** to **always 10**. The cable is mostly empty, and nothing is wrong with it. This is what a window that is too small looks like, and Level 2 shows it in numbers.
 
@@ -106,10 +106,10 @@ The number is too small. What is holding it back? There are only a few possibili
 All numbers in Mbit/s, as the receiver saw them. Read the columns:
 
 - **Normal line.** One connection fills it. Four together get no more. This is a line at its limit, and that is what you want to see.
-- **Small window.** One connection reaches less than half, four fill the line. So the line has room, and **a single** connection does not use it. A window of 64 kilobytes and 24 ms of distance allow no more than about 21 Mbit/s: one full window for every round trip. (You may see up to 25. Linux makes the buffer a little larger than you asked.) Usually an old program with a fixed buffer is to blame, or a firewall that interferes.
+- **Small window.** One connection reaches less than half, four fill the line. So the line has room, and **a single** connection does not use it. A window of 64 kilobytes and 24 ms of distance allow no more than about 21 Mbit/s: one full window for every round trip. (You may see up to 28. Linux makes the buffer twice as large as you asked, because it also keeps its own notes in there, and it uses a part of that for data.) Usually an old program with a fixed buffer is to blame, or a firewall that interferes.
 - **Losses.** Out of 47, less than 3 are left. It is the same line, with 4 packets in 100 missing. TCP takes each loss for a sign that the line is full, and slows down. Several connections recover part of it. BBR is a method that does not get so frightened, and it recovers more.
 
-From this, a rule for the first minute: **is `-P 4` much faster than one connection? Then the line is not the limit.** Look at the column `Retr` next. If the number is high, there are losses. If it is low, it is the window.
+From this, a rule for the first minute: **is `-P 4` much faster than one connection? Then the line is not the limit, as long as nobody else is using it.** (On a busy line each connection gets one share. Four get four shares, and are faster although the line is full.) Look at the column `Retr` next, and compare it with the amount. If several packets in a hundred were sent again, there are losses. If it is none, or a few in a thousand, it is the window.
 
 ### Level 3: UDP, for loss and jitter
 
@@ -178,7 +178,7 @@ A Mac has this built in: `networkQuality` measures both at once, with a server o
 ## What people get wrong
 
 - **"The speed test in the browser says 200, and iperf3 says 90."** They use another server, another way, and usually many connections at once. Both can be right.
-- **"Bits, bytes, what does it matter?"** A factor of 8. `Mbits/sec` is not `MBytes`. A file with 100 MB takes at least 16 seconds at 50 Mbit/s.
+- **"Bits, bytes, what does it matter?"** A factor of 8. `Mbits/sec` is not `MBytes`. (If you check the table above, you need a little more than 8. An MByte of iperf3 has 1,048,576 bytes, an Mbit 1,000,000 bits.) A file with 100 MB takes at least 16 seconds at 50 Mbit/s.
 - **"One test is enough."** Measure three times, and at different times of the day. A line that is slow only in the evening is shared with your neighbours.
 - **"iperf3 is fast, so the application must be fast as well."** Only if it sends a lot in one go. A program that asks a hundred small questions one after the other waits for a hundred round trips. For that, look at the delay.
 

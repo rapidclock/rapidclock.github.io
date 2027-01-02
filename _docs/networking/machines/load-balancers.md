@@ -1163,7 +1163,7 @@ if __name__ == "__main__":
 | 504 after exactly 30 or 60 s | The server has not answered in time | `curl` the server directly, with the time. Slow there too: the program. Fast: a firewall or a route in between |
 | Every third request fails | One of three is broken, and the check does not notice | Ask each server directly. Take the sick one out (`down`, `drain`) *before* you repair it. Then let the check ask for more |
 | Every third is silent, but each server answers the balancer | Layer 4: a server's way back does not lead through the balancer | `ip route get USER` on the server. Set the default route to the balancer, or let the balancer masquerade |
-| Now and then a 502, under load | The server closes an idle connection just as the balancer uses it | The server's keepalive time must be *longer* than the balancer's |
+| Now and then a 502, under load | The server closes an idle connection just as the balancer uses it | The server's idle timeout must be *longer* than the balancer's |
 | All requests go to one server | Sticky, or one large long-lived connection | `awk '{print $(NF-3)}' /run/netlab/lb/access.log`, then `sort` and `uniq -c`, show the shares. (`NF-3` is the fourth field from the end. In your log it may be another one.) Layer 7, or shorter connections |
 | Users are logged out all the time | Their session lies on another server | Keep sessions in a shared place. Until then: sticky (`ip_hash` in nginx, `balance source` in HAProxy) |
 | All visitors have the same address | The program looks at the connection, and not at the header | Read `X-Forwarded-For`, counted from the right, and only from your own balancer. In nginx on the servers: `set_real_ip_from` and `real_ip_header` |

@@ -506,7 +506,7 @@ Paths: (2 available, best #2, table default)
       Last update: Thu Dec 24 09:17:26 2026
 ```
 
-Compare the first line and the ends of the paths. `.200` belongs to 192.0.2.0/**24**, and its paths end with 65030, which is harbor. `.80` belongs to 192.0.2.0/**25**, and its paths end with 65020. **A smaller block has appeared inside the known one, and somebody else says that it is theirs.** That is the fingerprint of a hijack.
+Compare the first line and the ends of the paths. `.200` belongs to 192.0.2.0/**24**, and its paths end with 65030, which is harbor. `.80` belongs to 192.0.2.0/**25**, and its paths end with 65020. **A smaller block has appeared inside the known one, and somebody else says that it is theirs.** That is what a hijack looks like.
 
 (You need to know who the right owner is. Here, the picture at the top says it. In real life, [whois](/networking/tools/whois/) tells you, and public services such as RIPEstat show who announced a block yesterday and who does today.)
 

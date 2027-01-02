@@ -130,8 +130,8 @@ export function explain(cmd, tool, os = "linux", available = []) {
       if (SEPARATORS.includes(t)) mode = "start";
       else if (/^([12]?>>?|<)$/.test(t) && toks[i + 1] && !Object.hasOwn(JOINERS, toks[i + 1])) {
         const file = toks[++i];
-        const discard = t !== "<" && bare(file) === "/dev/null";
-        out.push({ text: file, note: discard ? "Discard this stream." : "The file.", kind: "value" });
+        const nothing = t === "<" ? "An empty file. So the command gets no input, and does not wait for you to type." : "Discard this stream.";
+        out.push({ text: file, note: bare(file) === "/dev/null" ? nothing : "The file.", kind: "value" });
       }
       continue;
     }
