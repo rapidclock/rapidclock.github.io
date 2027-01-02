@@ -27,7 +27,7 @@ Write this contract in your lab book **before** running [replicate.py](/assets/l
 
 | Question | Decision for this replication |
 | --- | --- |
-| What varies? | Probability of absence 0, 0.6 or 0.95. Second feature importance 0.3 or 1. |
+| What varies? | Probability of absence 0, 0.6 or 0.95. Weight 0.3 or 1 on the second feature's squared error, which the paper calls its importance. |
 | What stays fixed? | Independent features, uniform active strengths, one hidden number, tied weights and a rectified output. |
 | When do we count opposite use? | Weights have opposite signs and both magnitudes exceed 0.5. |
 | What would support the claim? | Within each importance setting, more opposite use at 0.95 than at 0. |
@@ -80,7 +80,7 @@ Inside `risk`, sum the two squared errors after multiplying the second by its im
 
 ## Run and read a small replication
 
-Run `python replicate.py`. The program draws fresh training rows, then separate validation and evaluation batches. It ranks models by validation loss and reports the mean evaluation loss of the remaining nine. In the reference run the first random generator seed was 13.
+Run `python replicate.py`. The program draws fresh training rows, then separate validation and evaluation batches. It ranks models by validation loss and reports the mean evaluation loss of the remaining nine. In the reference run every setting started its own generator at seed 13.
 
 | Missing probability | Second importance | Opposite use among nine | Among all ten | Mean loss among nine |
 | ---: | ---: | ---: | ---: | ---: |

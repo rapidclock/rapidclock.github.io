@@ -107,6 +107,8 @@ push(node):
 pop():
     loop:
         old = head
+        if old is None:
+            return None        the stack is empty
         below = next[old]
         if compare_and_swap(head, old, below):
             return old
@@ -131,11 +133,11 @@ The value went from A to B to A, and CAS saw only "A, still A".
 
 ### Step 8: Compare a version, not the value
 
-You already have the repair from Step 5. Store a counter next to the pointer, add one on every change, and compare both together. The slow thread saw `(A, version 0)`. After two pops and a push, head is `(A, version 3)`. The CAS fails, as it should.
+You already have the repair from Step 5. Store a counter next to the pointer, add one on every change, and compare both together, in one CAS. (Processors have a CAS for two words that lie side by side. Or the counter goes into bits of the one word that the pointer doesn't need.) The slow thread saw `(A, version 0)`. After two pops and a push, head is `(A, version 3)`. The CAS fails, as it should.
 
-The lesson is general: **compare a version, not the value**. A version only moves forward, so "same version" really does mean "nothing happened".
+The lesson is general: **compare a version, not the value**. A version only moves forward, so "same version" really does mean "nothing happened". (Give the counter enough bits. One of 16 bits is back at its old number after 65,536 changes.)
 
-A **garbage collector**, which reclaims memory by itself once nothing refers to it any more, helps only halfway. While the slow thread still refers to A and B, their memory is not reused for something else. But if the *same* node A is pushed again, the story ends as above, with B handed out twice. In Java, Go or Python you are safe if every push makes a new node, because the A that comes back is then a different one. Where memory is returned by hand, people use stamps or more elaborate schemes with names such as hazard pointers and epoch-based reclamation.
+A **garbage collector**, which reclaims memory by itself once nothing refers to it any more, helps only halfway. While the slow thread still refers to A and B, their memory is not reused for something else. But if the *same* node A is pushed again, the story ends as above, with B handed out twice. In Java, Go or Python you are safe if every push makes a new node, because the A that comes back is then a different one. Where memory is returned by hand, a stamp alone is not enough. It stops the wrong CAS, but the slow thread may still look into a node that has been given back. Schemes with names such as hazard pointers and epoch-based reclamation see to that. They keep a node until nobody can be looking at it any more.
 
 ### Step 9: When everybody wants the same number
 
@@ -143,7 +145,7 @@ Many threads count visits with `fetch_add` on one counter. No update is lost and
 
 The cure is not a better instruction. It is to stop sharing. Give every thread a counter of its own, which nobody else touches. Whoever wants the total adds them up.
 
-There is a trap in it. Memory doesn't travel between the cores number by number, but in blocks of 64 bytes or more. Sixteen counters side by side in one list sit in the same few blocks, and so the cores still pass them around. In a test with Go, four threads added five million times each:
+There is a trap in it, called **false sharing**. Memory doesn't travel between the cores number by number, but in blocks of 64 bytes or more. Sixteen counters side by side in one list sit in the same few blocks, and so the cores still pass them around. In a test with Go, four threads added five million times each:
 
 ```text
 one counter for all four:            420 ms
@@ -195,7 +197,7 @@ Hold on to "write only if nothing changed since I looked". It is the most reused
 A stack drawn as linked boxes, with `head` pointing at the top. Two threads each show what they have read so far. You choose which thread takes the next step.
 
 1. In **Counter** mode, step both threads to "read" before either commits. Then commit both. One CAS fails and goes round again. The total is still right.
-2. Switch to **Stack**. Push from both threads at once and watch one retry.
+2. Switch to **Stack**. Step thread 1 twice, so that it pops A. Then choose **Push A** for thread 1 and **Push D** for thread 2. Step both to "read", commit both, and watch one of them look again.
 3. Load the **ABA** preset. Thread 1 has read `head = A, below = B` and is paused.
 4. Step thread 2 three times: pop A, pop B, push A. B turns grey, meaning its memory has been freed.
 5. Step thread 1. Its CAS succeeds, and head now points at the freed node.
@@ -349,6 +351,8 @@ The next three functions belong to the class, so keep the indentation.
     def pop(self) -> Iterator[None]:
         while True:
             old = self.head.value
+            if old[0] is None:
+                return  # the stack is empty
             below = self.next[old[0]]  # what I believe is under the top node
             yield  # the dangerous pause
             if self.head.cas(old, (below, self.stamp(old))):
@@ -409,7 +413,7 @@ Each exercise has its result in brackets. The solutions are below.
 3. **A counter for each thread.** Repeat exercise 1 with 8 threads and 8 cells, one for each, and add them up at the end. (No failure at all, and the sum is 8)
 4. **Does a garbage collector help?** In `aba`, push a new node "A2" in place of the old "A". (Without stamps: handed out A, B, A2, and C is left, which is right)
 5. **Ten people, one seat.** Read [At work](#at-work-only-if-nobody-changed-it) first, which has the SQL that you need. Use `sqlite3` with a file, a table `seat (id, owner)`, and ten threads, each with its own connection. First let each one look whether the seat is free, sleep 0.05 seconds, and then write its name. Then do it in one statement. How many are told that the seat is theirs? (10, and 1)
-6. **A queue without a lock.** This one is hard. Build a queue with a `head`, a `tail` and an empty node in front, and only the operation `add`. Adding takes two steps: link the new node behind the last one, then move `tail`. Find out what goes wrong when a thread is paused between the two, and repair it as the paper below does. (With the repair, a second thread is done after 7 turns, although the first one never wakes up. Without it, never)
+6. **A queue without a lock.** This one is hard. Build a queue with a `head`, a `tail` and an empty node in front, and only the operation `add`. Adding takes two steps: link the new node behind the last one, then move `tail`. Find out what goes wrong when a thread is paused between the two, and repair it as the paper below does. (With the repair, a second thread is done after a few turns, 7 in the solution, although the first one never wakes up. Without it, never)
 
 <details class="check" markdown="1">
 <summary>Hints for 5 and 6</summary>
@@ -699,6 +703,8 @@ edit(document):
 pop(stack):
     loop:
         old = head                          a pair: (top node, version)
+        if old.node is None:
+            return None                     the stack is empty
         below = next[old.node]
         if compare_and_swap(head, old, (below, old.version + 1)):
             return old.node
@@ -798,6 +804,8 @@ class Stack:
     def pop(self) -> Iterator[None]:
         while True:
             old = self.head.value
+            if old[0] is None:
+                return  # the stack is empty
             below = self.next[old[0]]  # what I believe is under the top node
             yield  # the dangerous pause
             if self.head.cas(old, (below, self.stamp(old))):
@@ -1003,7 +1011,7 @@ buyer_v2: 0 left, ['ann bought', 'ben: sold out']
 
 `buyer_v2` is the retry loop of [Step 3](#step-3-the-retry-loop), with one line more: the check stands *inside* the loop, so it is made again after every failed attempt. Ben's first attempt failed, he looked again, saw zero, and went away.
 
-In a database, the same repair is one statement, and At work has shown it: `UPDATE article SET left = left - 1 WHERE id = ? AND left > 0`, and then a look at `rowcount`.
+In a database, the same repair is one statement, and At work has shown it: `UPDATE article SET stock = stock - 1 WHERE id = ? AND stock > 0`, and then a look at `rowcount`.
 
 **The question:** say the rule in one sentence, "take one, but never below zero". Every word after "but" has to be inside the one step that writes.
 
@@ -1104,9 +1112,9 @@ Alone, the report saves every time. Beside three people who each make a small ed
 
 **What to do.** In this order:
 
-1. **Make the gap small.** Do the long computation first, and read the version as late as you can, just before the save.
+1. **Make the gap small.** Do everything first that doesn't need the document. Then read the text and its version, both together and as late as you can, put your part in, and save. Never read the version later than the text. The check would always fit, and you would overwrite what the others saved in between.
 2. **Make fewer meet.** Give each chapter its own version, and the report collides only with edits of the chapter that it writes. A counter that everybody adds to should be one statement, `likes = likes + 1`, which has no gap at all.
-3. **Give the long one a turn.** When the gap can't shrink, the optimistic way is the wrong tool for this writer. Let it reserve the document for a minute, which is a lock with an end, as in [the page about locks](/distributed-systems/concurrency/locks-and-deadlock/#step-5-when-the-slow-part-is-in-the-middle).
+3. **Give the long one a turn.** When the gap can't shrink, the optimistic way is the wrong tool for this writer. Let it reserve the document first, as in [the page about locks](/distributed-systems/concurrency/locks-and-deadlock/#step-5-when-the-slow-part-is-in-the-middle), but only for a minute. A lock with an end is called a [lease](/distributed-systems/consensus/locks-and-leases/).
 4. **Don't start over on a refusal.** If the two changes touch different lines, merge them and keep the work.
 
 **The question:** how long is the gap for each kind of writer, and how often does somebody else save? If the gap is longer than the time between two saves of the others, this writer will not get through.
@@ -1128,7 +1136,7 @@ When the rule goes into a database that already holds doubles, the order matters
 Three complaints. For each, say which question finds it and what you would change. Then open the box.
 
 <details class="check" markdown="1">
-<summary>A wiki saves a page with <code>UPDATE page SET text = ? WHERE id = ? AND updated_at = ?</code>, where <code>updated_at</code> is the time of the last save in whole seconds. Once in a while an edit vanishes, and both people saw "saved".</summary>
+<summary>A wiki saves a page with <code>UPDATE page SET text = ?, updated_at = ? WHERE id = ? AND updated_at = ?</code>, where <code>updated_at</code> is the time of the last save in whole seconds. Once in a while an edit vanishes, and both people saw "saved".</summary>
 
 *Is the check part of the write?* It is, but it compares the wrong thing. Two saves in the same second give the row the same `updated_at`. Ann and Ben both read at 12:00:05, shortly after a save in that second. Ann saves at 12:00:05 as well, so the time doesn't change, and Ben's check still fits. This is the ABA problem of [Step 7](#step-7-the-aba-problem) with a clock: the same value does not mean that nothing happened. Use a number that goes up by one with every save. A finer clock makes it rarer and doesn't end it.
 
@@ -1150,7 +1158,7 @@ Three complaints. For each, say which question finds it and what you would chang
 
 ## Where it shows up
 
-- **Counters and flags.** Metrics, reference counts and "has this started yet" flags are atomics in every runtime.
+- **Counters and flags.** Metrics, reference counts and "has this started yet" flags are atomics in most runtimes.
 - **Inside locks.** Taking an uncontended lock is a single CAS from "free" to "held". Locks are built from this page.
 - **Concurrent collections.** Java's `ConcurrentHashMap` and `ConcurrentLinkedQueue`, Go's `sync.Map`, Rust's `crossbeam`.
 - **Databases.** Optimistic transactions read without locking and check at commit time that nothing they read has changed. The [isolation page](/distributed-systems/transactions/isolation/) returns to this.
@@ -1165,7 +1173,7 @@ For the theory of why compare-and-swap is enough to build everything else, see H
 ## Limits
 
 - **Retries can pile up.** When many threads fight over one location, most CAS attempts fail, and what they have computed is thrown away. The longer the computing takes, the more a lock is worth, because it lets each thread compute only once.
-- **One location at a time.** CAS changes one word of memory. An update that must change two things together needs a clever design, like the helping in the paper above, or a lock.
+- **One location at a time.** CAS changes one word of memory, or two side by side. An update that must change two things together needs a clever design, like the helping in the paper above, or a lock.
 - **ABA and memory reclamation.** Knowing when it is safe to free a node that other threads may still be looking at is the hardest part of lock-free code in languages without a garbage collector.
 - **Very hard to get right.** Published lock-free algorithms have contained bugs that took years to find. Use a library's structures. Write your own only to learn, and then test it the way the [testing page](/distributed-systems/operations/testing/) describes.
 - **It depends on the memory model.** Atomics come with [ordering guarantees](/distributed-systems/concurrency/memory-visibility/) that plain variables do not have. Mixing atomic and plain access to the same data brings back every problem on that page.
@@ -1180,7 +1188,7 @@ For the theory of why compare-and-swap is enough to build everything else, see H
 
 <details class="check">
 <summary>Why is a paused thread harmless in a lock-free algorithm, and harmful when it holds a lock?</summary>
-<p>A lock holder that is paused keeps everyone else waiting until it runs again. In a lock-free algorithm a paused thread holds nothing. Others carry on, and the worst that happens is that the paused thread's CAS fails when it wakes and it retries.</p>
+<p>A lock holder that is paused keeps everyone else waiting until it runs again. In a lock-free algorithm a paused thread holds nothing. Others carry on. If they have changed something, the paused thread's CAS fails when it wakes, and it retries. (Comparing a version makes sure of that. Comparing the value alone does not, because of ABA.)</p>
 </details>
 
 <details class="check">

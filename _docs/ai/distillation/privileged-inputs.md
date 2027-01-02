@@ -107,7 +107,7 @@ Run the real study. Each count is the number correct out of 600 validation examp
 | 2 | 573 | 573 | 536 | 538 | 537 | 406 |
 | 3 | 576 | 574 | 543 | 533 | 536 | 417 |
 
-In two runs the extra-view student wins against the same-view student, by six and one images. In the third it loses by three. The largest and most consistent movement is the penalty for mismatched rows. Spend engineering time on validating the join before approving a new annotation budget.
+In two runs the extra-view student wins against the same-view student, by six and one images. In the third it loses by three. Three runs cannot settle that. Put `range(1, 31)` into the seed loop and it wins about as often as it loses, with an average about two images lower. These notes do not earn their cost. The largest and most consistent movement is the penalty for mismatched rows. Spend engineering time on validating the join before approving a new annotation budget.
 
 ## Transfer to images and text
 

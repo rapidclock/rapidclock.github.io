@@ -23,7 +23,7 @@ papers:
 
 [Attention](/ai/transformers/attention/) lets the words of a sentence exchange information. Try to build a language model from attention alone and four things go wrong.
 
-1. **It cannot tell word order.** "Dog bites man" and "man bites dog" give the same result.
+1. **It barely sees word order.** To one layer of attention, "dog bites man" and "man bites dog" are the same three words.
 2. **It can look for only one kind of thing at a time.** A word may need its subject, its adjective and the previous word all at once.
 3. **It only mixes.** The output is a weighted average of inputs. Nothing ever *computes* anything from what was gathered.
 4. **It does not stack.** Put many layers of it in a row and the signal degrades until every word looks the same.
@@ -61,7 +61,7 @@ The program checks that it matters. Swap the first two tokens and look at the la
 order ignored without positions: True | with positions: False
 ```
 
-Without positions the block cannot tell the two orders apart. With them it can.
+Without positions the block cannot tell the two orders apart. With them it can. (A stack of masked blocks can, a little, even without them: each token sees a different part of the text, and the next block reads that off.)
 
 ### Step 3: Several heads
 
@@ -75,7 +75,7 @@ It costs about the same as one large head, because each head works on a slice of
 
 Attention's output is a weighted average. Averaging can move information from one token to another. It cannot work anything out. Knowing that "the Eiffel Tower is in" has gathered "Eiffel Tower" at the last position is not yet knowing "Paris".
 
-So after attention, each token passes, on its own, through a small two-layer network ([From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/)): widen to four times the size, apply a non-linearity, narrow back. This is the **feed-forward** or **MLP** block. It holds about two thirds of a transformer's parameters, and it is where much of the model's factual knowledge appears to be stored.
+So after attention, each token passes, on its own, through a small two-layer network ([From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/)): widen to four times the size, apply a non-linearity, narrow back. This is the **feed-forward** or **MLP** block. It holds about two thirds of a block's parameters, and it is where much of the model's factual knowledge appears to be stored.
 
 The division of labour is worth memorising: **attention moves information between tokens. The MLP processes it within a token.**
 
@@ -112,7 +112,7 @@ Later models kept one half. **Encoder-only** models such as BERT read text and a
 
 - **"The transformer is attention."** Attention is one of two sub-layers. Most of the parameters, and much of the knowledge, are in the MLPs.
 - **"Each layer transforms the previous layer's output."** Each layer *adds* to a shared stream. A late layer can read what an early layer wrote, directly.
-- **"Positions are part of attention."** Attention is blind to order. Position is extra information added to the input.
+- **"Attention knows the order by itself."** It is blind to order. Position is extra information. Here it is added to the input. Current models turn the queries and keys by it instead ([The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/)).
 - **"More heads means more capacity."** The heads share a fixed vector width. More heads means more, narrower questions, not a bigger model.
 - **"A transformer processes a sentence word by word."** In training it processes every position at once. Only *generation* is one token at a time, because each new token depends on the last.
 - **"It is a complicated architecture."** One block is about twenty lines. What is large is the number of times it is repeated and the data it is trained on.
@@ -121,7 +121,7 @@ Later models kept one half. **Encoder-only** models such as BERT read text and a
 
 {% include viz.html type="transformer-block" %}
 
-This is a real forward pass through a tiny transformer: 16 numbers per token, two heads, two blocks, the same block as the program below. Five lanes, one per token, run from the bottom to the top; each frame moves up one step, and every cell drawn is a number the model computed (teal positive, rose negative). The panel on the right enlarges one lane. The weights are random rather than trained, so the final prediction is noise; what is real is the path every vector takes.
+This is a real forward pass through a tiny transformer: 16 numbers per token, two heads, two blocks, built like the block of the program below (which has four heads). Five lanes, one per token, run from the bottom to the top; each frame moves up one step, and every cell drawn is a number the model computed (teal positive, rose negative). The panel on the right enlarges one lane. The weights are random rather than trained, so the final prediction is noise; what is real is the path every vector takes.
 
 1. Follow one lane from bottom to top. At each "add" step its numbers change by addition, never by replacement: the lane is a running total, the residual stream.
 2. Stop at the MLP step. Every lane changes, but no arcs connect them: attention is the only place where tokens exchange information.
@@ -131,7 +131,7 @@ This is a real forward pass through a tiny transformer: 16 numbers per token, tw
 
 You will write one complete transformer block, forward pass only, and run four experiments on it: shapes, causality, word order, and what the residual connection does to a stack of 24. About 75 lines of NumPy.
 
-You need [Attention](/ai/transformers/attention/), and [NumPy for this track](/ai/math/numpy/), builds 4, 5 and 6.
+You need [Attention](/ai/transformers/attention/), and [NumPy for this track](/ai/math/numpy/), builds 2 to 7.
 
 ### Build 1: Two helpers
 
@@ -158,7 +158,7 @@ def positions(seq_len: int, d_model: int) -> np.ndarray:
     return out
 ```
 
-Each position gets a vector of sines and cosines. `freq` runs from 1 down to 1/10,000, so the first dimensions change quickly from one position to the next and the last ones slowly. Nearby positions get similar vectors and distant positions different ones. This is the 2017 paper's **positional encoding**.
+Each position gets a vector of sines and cosines. `freq` runs from 1 down towards 1/10,000 (with 16 numbers the last is 1/3,162), so the first dimensions change quickly from one position to the next and the last ones slowly. Nearby positions get similar vectors and distant positions different ones. This is the 2017 paper's **positional encoding**.
 
 ### Build 3: The block's weights
 
@@ -269,19 +269,20 @@ parameters in this block: 3,072
 - `True | with positions: False`: order is invisible until positions are added.
 - With the residual a token keeps its identity through 24 blocks. Without it, tokens 3 and 4 end up identical.
 
-**Break it on purpose.** In `attend`, change `np.tri(T, dtype=bool)` to `np.ones((T, T), dtype=bool)`. One line changes:
+**Break it on purpose.** In `attend`, change `np.tri(T, dtype=bool)` to `np.ones((T, T), dtype=bool)`. Two lines change, and the first one matters:
 
 ```text
 earlier positions unchanged: False
+24 blocks, residual True : last token still resembles its input +0.85, tokens 3 and 4 resemble each other +0.05
 ```
 
 With the mask gone every token sees the whole sequence, so changing the last token changes the earlier outputs. A model trained like this would learn to read the answer off the next position. Nothing crashes and the loss looks wonderful. Keep this causality test in any transformer you write.
 
 ### Take it further
 
-1. In the 24-block experiment, print the two similarities after every block. How quickly do the tokens collapse without the residual?
-2. Remove `layer_norm` from both steps and print the average size of the numbers in `x` after each of the 24 blocks.
-3. Add the bias terms and the learnable gain and offset of layer norm that this version leaves out, and recount the parameters. ([GPT-1, GPT-2, GPT-3](/ai/llms/gpt-1-2-3/) counts them for the real models.)
+1. In the 24-block experiment, print the two similarities after every block. How quickly do the tokens collapse without the residual? (Almost at once. Tokens 3 and 4 resemble each other +0.87 after one block, +0.98 after two and +1.00 after three. With the residual they never pass +0.23.)
+2. Remove `layer_norm` from both steps and print the average size of the numbers in `x`, `np.abs(x).mean()`, after each of the 24 blocks. (With the residual it grows from 1.0 to 2.2. With `layer_norm` in place it ends at 1.2. Without the residual it falls to about 1e-35, because every block shrinks what it gets and nothing restores the size.)
+3. Add the bias terms and the learnable gain and offset of layer norm that this version leaves out, and recount the parameters. (144 biases, 64 gains and offsets, 3,280 in all. [GPT-1, GPT-2, GPT-3](/ai/llms/gpt-1-2-3/) counts them for the real models.)
 4. Put an embedding table in front and an unembedding matrix behind, and you have the forward pass of a GPT. [Build a GPT from Scratch](/ai/transformers/build-a-gpt/) adds the training.
 
 ## In code
@@ -408,7 +409,7 @@ parameters in this block: 3,072
 
 A transformer is easy to write and, at size, touchy to train. Most of what people learned is about keeping one thing healthy: the residual stream.
 
-### Leave out the normalisation and it stops learning
+### Leave out the normalisation and learning crawls
 
 The model from [Build a GPT](/ai/transformers/build-a-gpt/), stretched to 16 blocks and trained for 200 steps:
 
@@ -418,7 +419,7 @@ The model from [Build a GPT](/ai/transformers/build-a-gpt/), stretched to 16 blo
 | After each addition, as in 2017 (**post-norm**) | 0.18 |
 | On each sub-layer's input, as in this page's block (**pre-norm**) | 0.23 |
 
-Without normalisation the model is stuck at guessing common letters. Both placements work here, and post-norm is even slightly ahead. So why does nearly every large model use pre-norm?
+Without normalisation the model lags far behind. It is not stuck, only slow: after 1,200 steps it is down to about 0.13. Both placements work here, and post-norm is even slightly ahead. So why does nearly every large model use pre-norm?
 
 Because this model is tiny. In {% include paper.html id="xiong-2020" compact=true %}, a full-sized translation model with post-norm failed completely unless the learning rate was raised slowly from zero at the start, a **warm-up**. With pre-norm it trained without one. In post-norm, every signal has to pass through a normalisation in every block, and early in training the gradients near the output are very large. In pre-norm there is a clean path from top to bottom.
 
@@ -430,7 +431,7 @@ Each block adds two notes to the stream. A hundred blocks add 200, so the stream
 
 ### The loss was fine for days, then jumped
 
-Two parts can run away slowly. Attention scores can grow until softmax puts everything on one token and passes back no gradient. And the logits can drift upwards together, since softmax ignores a number added to all of them. {% include paper.html id="wortsman-2023" compact=true %} showed that both appear in *small* models too if you raise the learning rate, which makes them cheap to study. The common repairs are to normalise the queries and keys before their dot product (**QK-norm**), to clip the gradient, and to warm up for longer.
+Two parts can run away slowly. Attention scores can grow until softmax puts everything on one token and passes back no gradient. And the logits can drift away together, often far below zero, since softmax ignores a number added to all of them. {% include paper.html id="wortsman-2023" compact=true %} showed that both appear in *small* models too if you raise the learning rate, which makes them cheap to study. The repair for the scores is to normalise the queries and keys before their dot product (**QK-norm**). The repair for the logits is a small penalty that holds the sum under the softmax near 1 (**z-loss**), or weight decay. Clipping the gradient and a longer warm-up are good precautions against both.
 
 ### Choosing the shape
 
@@ -438,7 +439,7 @@ You rarely start from a blank page. Copy the shape of a published model near you
 
 - **Width and depth** grow together. Real models have a width about 100 times the number of blocks: Llama 3 8B has 32 blocks and a width of 4,096. The optimum is flat, so this is a budget question more than a quality one. [Choosing a Network's Layers](/ai/neural-networks/choosing-layers/) has the evidence and what is still disputed.
 - **Heads**: keep each head at 64 to 128 numbers and let the count follow from the width.
-- **The MLP** is 4 times the width with ReLU or GELU, and about 2.7 times with SwiGLU, which has a third matrix.
+- **The MLP** is 4 times the width with ReLU or GELU. SwiGLU has a third matrix, so 2.7 times the width holds the same number of weights. Many models take more: Llama 3 8B has 3.5.
 - **Context length** is set by the use. Attention's cost grows with its square, so do not pay for what your data does not contain.
 - **Round numbers.** Widths that divide by 64 or 128 run faster on GPUs. Padding the vocabulary up to such a number is a free speed-up.
 
@@ -446,8 +447,8 @@ If you must choose between a larger model and more data, [GPT-1, 2 and 3](/ai/ll
 
 ## Where it shows up
 
-- **Every LLM** (GPT, Claude, Gemini, Llama, DeepSeek, Qwen, Mistral).
-- **Vision** (ViT), **speech** (Whisper), **biology** (AlphaFold, ESM), **robotics** (action transformers), **weather** (GraphCast-style models).
+- **Nearly every LLM** (GPT, Claude, Gemini, Llama, DeepSeek, Qwen, Mistral).
+- **Vision** (ViT), **speech** (Whisper), **biology** (AlphaFold, ESM), **robotics** (action transformers), **weather** (Pangu-Weather, ECMWF's AIFS).
 - **Hardware:** GPU and accelerator design since 2018 has been shaped by the need to run this block quickly.
 
 ## The paper
@@ -480,7 +481,7 @@ If you must choose between a larger model and more data, [GPT-1, 2 and 3](/ai/ll
 
 <details class="check">
 <summary>What breaks if you remove the position information?</summary>
-<p>The model cannot tell word orders apart. "Dog bites man" and "man bites dog" produce the same outputs, because attention sees a set of tokens and not a sequence.</p>
+<p>One block can no longer tell word orders apart. Swap two earlier tokens and the last one gets the same output, because attention sees a set of tokens and not a sequence. A stack of blocks with a causal mask still picks up a little order, because each token sees a different part of the text.</p>
 </details>
 
 <details class="check">

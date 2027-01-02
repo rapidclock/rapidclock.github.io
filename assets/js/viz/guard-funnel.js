@@ -19,7 +19,7 @@ function tail(z) {
   return (Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI)) * poly;
 }
 const people = (n) => (n >= 10 || n === 0 ? Math.round(n).toLocaleString("en-US") : n.toFixed(1));
-const pct = (p) => (p < 0.001 ? `${(100 * p).toFixed(2)}%` : `${(100 * p).toFixed(1)}%`);
+const pct = (p) => (p >= 0.001 ? `${(100 * p).toFixed(1)}%` : p >= 1e-6 ? `${Number((100 * p).toPrecision(2))}%` : "under 0.0001%");
 
 const X = (s) => 50 + ((s + 3) / 13) * 660;
 const hill = (mu, from) => {

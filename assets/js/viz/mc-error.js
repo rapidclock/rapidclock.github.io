@@ -112,7 +112,7 @@ function draw(state, stage) {
     scene.push({ k: "path", id: "bell", points: pts.map((v) => [Math.min(x0 + ((RUNS * width * bellPdf(v, q.truth, se)) / top) * len, x0 + len + 30), zy(v)]), state: "compare", width: 2 });
     scene.push({ k: "edge", id: "ht", x1: x0, y1: zy(q.truth), x2: x0 + len + 20, y2: zy(q.truth), dashed: true, state: "path" });
     const above = runs.filter((r) => r.mean > q.truth + span).length;
-    if (above) scene.push({ k: "text", id: "hup", x: x0 + 60, y: 40, text: `↑ ${above} more ended above this panel`, size: 11, state: "warn", anchor: "start" });
+    if (above) scene.push({ k: "text", id: "hup", x: x0 + 60, y: 40, text: `↑ ${above} more ended above`, size: 11, state: "warn", anchor: "start" });
     scene.push({ k: "text", id: "hlab", x: x0, y: 14, text: `where ${RUNS} runs ended (zoomed in)`, size: 11, variant: "muted", anchor: "start" });
     scene.push({ k: "text", id: "hlo", x: x0 - 5, y: zy(q.truth - span) - 4, text: fmt(q.truth - span, q.digits + 1), size: 10, variant: "muted", anchor: "end" });
     scene.push({ k: "text", id: "hhi", x: x0 - 5, y: zy(q.truth + span) + 6, text: fmt(q.truth + span, q.digits + 1), size: 10, variant: "muted", anchor: "end" });

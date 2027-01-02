@@ -12,7 +12,7 @@ next:
 
 ## The problem
 
-You connect to a server over a VPN. Logging in works. `ls` in a small folder works. `ls` in a big folder prints nothing and hangs for ever. The website of the same server shows a title and never finishes loading. Ping works perfectly.
+You work with a company's database over a VPN. Connecting works. A question with three rows as its answer works. A question with a thousand rows prints nothing and hangs for ever. `ssh` to the same server connects, and then never gets as far as the login. Ping works perfectly.
 
 No firewall in the world blocks "big folders". Yet this is a common fault, it has one cause, and it is invisible if you do not know about it.
 
@@ -41,7 +41,7 @@ Two routers disagree. Each believes that the other one is the way to 192.0.2.80.
 
 So every packet carries a counter, the **TTL**, time to live. In spite of the name it does not count time. It counts hops. The sender sets it to 64 (Linux, macOS) or 128 (Windows), each router takes off one, and the router that reaches zero throws the packet away and reports it to the sender.
 
-This also gives you a little gift. A reply that arrives with `ttl=61` started at 64, so it has passed three routers. One with 117 comes from a Windows machine eleven hops away.
+This also gives you a little gift. A reply that arrives with `ttl=61` started at 64, so it has passed three routers. One with 117 started at 128 and has passed eleven. Windows starts there. So does Google's name server 8.8.8.8, so take it as a hint and not as proof.
 
 ### Step 3: Every cable has a limit
 
@@ -62,9 +62,9 @@ becomes      id 31732  [ data 0 to 1375 ]  offset 0, more to come       1396 byt
 
 Why 1,376 and not 1,380, which would just fit? The offset field counts in steps of eight bytes, and 1,376 is the largest multiple of eight that fits.
 
-Only the final receiver puts the pieces together, not the next router, because the pieces may take different routes.
+An ordinary router leaves the pieces alone. They may take different routes, so only the final receiver is sure to get them all. There is one exception, and it stands in your office: a router that translates addresses or remembers connections needs the port numbers. It waits until it has all the pieces, judges the whole packet, and cuts it up again when it passes it on.
 
-It works, and it is a bad idea. If one piece is lost, everything is lost, and all the pieces have to be sent again. The later pieces carry no port numbers, so firewalls cannot judge them and often throw them away. And it costs routers a lot of work.
+It works, and it is a bad idea. If one piece is lost, everything is lost, and all the pieces have to be sent again. The later pieces carry no port numbers, so a firewall that looks at one packet at a time cannot judge them, and often throws them away. And it costs routers a lot of work.
 
 ### Step 5: Second answer, ask for smaller packets
 
@@ -82,7 +82,8 @@ Look at what works and what does not:
 
 - Connecting works. Those packets are 60 bytes long.
 - Ping works, 84 bytes.
-- Logging in works. A prompt is small.
+- A short question with a short answer works.
+- `ssh` hangs before it asks for a password. Its two sides first exchange their keys, and one of these messages fills a whole packet.
 - The first answer that fills a whole packet disappears, every time.
 
 That is the VPN from the beginning of this page. It is called an **MTU black hole**. **"Small things work, large things hang" means MTU until proven otherwise.**
@@ -94,7 +95,7 @@ There are two repairs. The right one is to let the ICMP message through. The pra
 - **"TTL is a time in seconds."** It counts routers.
 - **"IP makes sure that the packet arrives."** The checksum covers only the header, and a damaged packet is dropped. IP repairs nothing.
 - **"Blocking all ICMP makes a network safer."** It makes it break in ways that are hard to find. See Step 6.
-- **"If ping works, the network is fine."** An ordinary ping is tiny. Send a big one too.
+- **"If ping works, the network is fine."** An ordinary ping is tiny. Send one of full size too, with `-M do -s 1472`. An even bigger one proves nothing, because it sets out in pieces.
 - **"The MTU is a property of my computer."** Of each cable. The smallest one on the path decides, and it may be far away.
 
 ## Try it yourself
@@ -190,7 +191,7 @@ IP (tos 0x0, ttl 64, id 5133, offset 0, flags [none], proto ICMP (1), length 150
     192.0.2.80 > 203.0.113.2: ICMP echo reply, id 8074, seq 1, length 1480
 ```
 
-The ping was answered, so the laptop sees nothing unusual. Web received it in two pieces: the same `id` twice, `flags [+]` for "more to come", and `offset 1376`. The second piece is only called `ip-proto-1`, because without the ICMP header tcpdump cannot tell more about it. Neither can a firewall. The last two lines are web's answer, which leaves in one piece of 1,500 bytes and is cut on its way back.
+The ping was answered, so the laptop sees nothing unusual. Web received it in two pieces: the same `id` twice, `flags [+]` for "more to come", and `offset 1376`. The second piece is only called `ip-proto-1`, because without the ICMP header tcpdump cannot tell more about it. Neither can a firewall that looks at one packet at a time. (The office router is cleverer: it collects the pieces first, as Step 4 says.) The last two lines are web's answer, which leaves in one piece of 1,500 bytes and is cut on its way back.
 
 To see only the pieces of cut packets, and nothing else, use this filter:
 
@@ -306,7 +307,7 @@ laptop$ curl -m 8 -s -o /dev/null -w "%{http_code}, %{size_download} bytes in %{
 200, 20000000 bytes in 3.485241 s
 ```
 
-`check` now reports one failure, the full-size packet. That is the limit of this repair: it helps TCP and nothing else. A big ping and a big UDP answer still vanish. To take the rule out again, find its number and delete it by that number:
+`check` now reports one failure, the full-size packet. That is the limit of this repair: it helps TCP and nothing else. A ping or a UDP answer that just fills a packet still vanishes. (Larger ones arrive, and that has misled many people. The laptop has to cut a ping of 4,000 bytes into pieces itself, they go out without "don't fragment", and so the narrow router may cut them once more. That is why the tests above say `-M do`.) To take the rule out again, find its number and delete it by that number:
 
 ```text
 gw$ nft -a list chain inet filter forward | grep maxseg
@@ -494,7 +495,7 @@ a TTL of 2 on this path: ('time exceeded', 2)
 
 Try each one before you open the solutions. The results to expect are in brackets.
 
-1. Make `discover` survive silence: if it hears nothing, try 1,280, then something in between. This is what modern TCP does, and it is called packetisation layer path MTU discovery. (On the page's path with the silent router it finds 1,400 with 10 packets: one of 1,500 that vanishes, one of 1,280 that arrives, and eight in between.)
+1. Make `discover` survive silence: if it hears nothing, try 1,280, then something in between. This is called packetisation layer path MTU discovery. TCP can do it too, but Linux ships it switched off, and that is why curl waited in vain above. If the server is yours, this is a third repair: after `sysctl -w net.ipv4.tcp_mtu_probing=1` on web, the 20 MB arrive in about ten seconds, and the black hole is still there. (On the page's path with the silent router it finds 1,400 with 10 packets: one of 1,500 that vanishes, one of 1,280 that arrives, and eight in between.)
 2. Add a VPN: a link that puts 80 bytes in front of every packet before it goes over a cable of 1,500. Which MTU should the tunnel announce? (1,420, which is 1,500 minus 80, and `discover` finds it with two packets. If the tunnel announced 1,500, every full packet would grow to 1,580 bytes and leave in two pieces, of 1,500 and of 100 bytes.)
 3. Send 1,000 packets of three pieces over a path that loses 1% of all pieces. How many packets survive? Compare with whole packets. (With `random.seed(1)`, 964 of the packets in three pieces survive, and 986 of 1,000 whole ones. The numbers to expect are 970 and 990: three pieces are three chances to lose everything.)
 
@@ -687,13 +688,13 @@ if __name__ == "__main__":
 </details>
 
 <details class="check">
-<summary>SSH to a server over a VPN works until you print a long file. Then the session freezes. A colleague suspects the server's disk. What do you try first?</summary>
-<p>A big ping with "don't fragment": <code>ping -M do -s 1472 server</code>. If it gets no answer and a small one does, and you see no "Frag needed", then large packets vanish without a message. Lower the size until it works, and you have the path's MTU. Set the VPN's MTU to it, or let the ICMP message through.</p>
+<summary>A database behind a VPN answers short questions. At the first long list, the session freezes. A colleague suspects the server's disk. What do you try first?</summary>
+<p>A big ping with "don't fragment": <code>ping -M do -s 1472 server</code>. If it gets no answer and a small one does, and you see no "Frag needed", then large packets vanish without a message. Lower the size until it works, add 28 for the two headers, and you have the path's MTU. Set the VPN's MTU to it, or let the ICMP message through.</p>
 </details>
 
 <details class="check">
 <summary>Why does the final machine put fragments together, and not the next router?</summary>
-<p>The pieces may take different routes, so no router in the middle is sure to see all of them. It would also have to keep pieces in memory for thousands of packets at the same time.</p>
+<p>The pieces may take different routes, so no router in the middle is sure to see all of them. It would also have to keep pieces in memory for thousands of packets at the same time. A router that does NAT takes this trouble all the same, because it needs the port numbers. It can do so because it stands at the only door.</p>
 </details>
 
 <details class="check">

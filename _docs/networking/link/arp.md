@@ -292,7 +292,7 @@ laptop$ ip neigh show 192.168.10.30
 192.168.10.30 dev eth0 lladdr 02:00:00:00:10:32 REACHABLE
 ```
 
-Pings 6 to 10 are missing, and ping 11 is the first one after the announcement. `-U` is the gratuitous ARP from Step 5. `Received 0 response(s)` is right: nobody is meant to answer an announcement. Most systems send one by themselves when an interface comes up. When a machine is unreachable for a while after a replacement or a move, this command on that machine, or `ip neigh flush dev eth0` on the neighbour that cannot reach it, ends the wait.
+Pings 6 to 10 are missing, and ping 11 is the first one after the announcement. `-U` is the gratuitous ARP from Step 5. `Received 0 response(s)` is right: nobody is meant to answer an announcement. Some systems send one by themselves when an interface comes up. The Linux kernel does not, so there it depends on the program that sets up the network. When a machine is unreachable for a while after a replacement or a move, this command on that machine, or `ip neigh flush dev eth0` on the neighbour that cannot reach it, ends the wait.
 
 `sudo ./netlab.sh fix` gives the desk its old card back.
 
@@ -447,7 +447,7 @@ Try each one before you open the solutions. The results to expect are in bracket
 
 1. Let the machines refuse an announcement for an address whose entry is less than 30 seconds old. Does that stop the thief? For how long? (For 30 seconds, once. Let the laptop send a packet a second for ten minutes while the thief announces once a second. In every second the thief announces first, and then the laptop sends. Without the rule the router gets 1 packet, the one before the first announcement, and the thief 599. With the rule the router gets 30 and the thief 570, because from then on the rule protects the thief's entry. If your thief announces after the laptop's packet and not before it, the numbers shift by one.)
 2. Let the thief pass everything on to the router. Now the laptop notices nothing at all. How could it find out? (The router has `['before', 'my password']` and the thief has `['my password']`. Two things give it away. The laptop's entry for the router is not the hardware address on the router's label. And once the laptop has talked to the thief's own address, its table has one card for two addresses: `{'02:00:00:00:10:66': ['192.168.10.1', '192.168.10.66']}`. Encryption is the protection that works even when nobody looks.)
-3. Send ARP for real: `sudo ./netlab.sh run laptop arping -c 3 -I eth0 192.168.10.1`, and watch it on the router with `sudo ./netlab.sh run gw tcpdump -t -e -n -i eth0 arp`. (Three questions and three answers. Only the first question goes to `ff:ff:ff:ff:ff:ff`. arping sends the second and the third straight to the card that answered, `02:00:00:00:10:01`. A few seconds later a fourth pair appears: the router asks the laptop's card `who-has 192.168.10.20`, to confirm its own entry.)
+3. Send ARP for real: `sudo ./netlab.sh run laptop arping -c 3 -I eth0 192.168.10.1`, and watch it on the router with `sudo ./netlab.sh run gw tcpdump -t -e -n -i eth0 arp`. (Three questions and three answers. Only the first question goes to `ff:ff:ff:ff:ff:ff`. arping sends the second and the third straight to the card that answered, `02:00:00:00:10:01`. If you have sent a ping through the router just before, one more pair appears: the router asks the laptop's card `who-has 192.168.10.20`, to confirm its own entry.)
 
 <details class="check" markdown="1">
 <summary>Solutions</summary>

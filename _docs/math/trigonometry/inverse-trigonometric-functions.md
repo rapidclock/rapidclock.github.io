@@ -832,7 +832,7 @@ if __name__ == "__main__":
 asin(1.152): math domain error
 ```
 
-The columns are east, north, the bearing of the app and the true bearing. The app is right in the two quadrants on the east side and half a turn off in the two on the west side. The next line is $$\arcsin(\sin 150°)$$ from Step 5. The last line is what Python makes of the ray of problem 7 that does not get out of the water. Note the two conversions: Python's inverse functions give radians.
+The columns are east, north, the bearing of the app and the true bearing. The app is right in the two quadrants on the east side and half a turn off in the two on the west side. The next line is $$\arcsin(\sin 150°)$$ from Step 5. The last line is what Python makes of the ray of problem 7 that does not get out of the water. (From Python 3.14 on the message is longer: `expected a number in range from -1 up to 1, got 1.152`.) Note the two conversions: Python's inverse functions give radians.
 
 **Your turn.** Write `day_length(latitude, declination)` with the formula of Example 2, both angles in degrees. Let it give 24 where the Sun does not set and 0 where it does not rise. Print it for the latitudes 0°, 52.5°, 66.5° and 69.65°, for 21 June and for 21 December.
 

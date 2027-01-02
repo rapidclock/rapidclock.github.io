@@ -99,7 +99,7 @@ cases:
     proof:
       - ["talk", "The server files calls two addresses. 192.0.2.80 is known. And 192.0.2.66, port 443? It is little data, so it would never stand out by its size."]
       - ["notes", "192.0.2.66 is not in the notes. Nobody admits to it."]
-      - ["when", "Every ten seconds, to the second. People don't work like that, a program does. But look at the other line: the updates are just as regular, and harmless. **Regular alone proves nothing. Regular and unknown does call for an answer.**"]
+      - ["when", "Every ten seconds, give or take one. People don't work like that, a program does. But look at the other line: the updates are just as regular, and harmless. **Regular alone proves nothing. Regular and unknown does call for an answer.**"]
       - ["programs", "It is `nc`, started by a script called `fontd`, in a folder `cache`, and it runs as `www-data`: this is the user of a web server program. No honest program needs to live in such a place."]
       - ["cache", "`fontd` was put there last night at 03:12. Write this time down: whatever let it in happened before."]
     fix: "First block the address at the router: this is quick, and it destroys nothing. Then secure what you will need later: the list of the router, the output of `programs.sh`, and a copy of the file with its times, on *another* machine. (The machines of the lab share one disk, so `desk` can simply copy it with `cp -p`. At work, take `scp -p`.) Only then stop the program. **And you are not done:** you know what runs, but not how it came in, and not whether it is alone. From here, go on with [Somebody Is in the Network](/networking/diagnosis/somebody-is-in-the-network/). Answer the provider today, with what you know and what you don't know yet."

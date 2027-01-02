@@ -160,7 +160,7 @@ for k in reversed(range(len(W))):
         blame = blame * (sums[k - 1] > 0)
 ```
 
-The order of the moves is 2, 3, 1 here and not 1, 2, 3, because the loop begins behind the last bend. It is the same circle, entered at another point.
+The order of the moves is 2, 3, 1 here and not 1, 2, 3, because the loop begins after the last bend. It is the same circle, entered at another point.
 
 </details>
 
@@ -250,7 +250,7 @@ It prints `correct` for all fifteen rows. Add an operation of your own to `RULES
 
 Here are eight versions of the same backward pass, for a network with one hidden layer and a tanh bend. One is healthy. The others have one mistake each.
 
-The first four columns show the nudge test: the largest relative difference in each group of weights. A healthy value is tiny. The last two are the loss before training and after 2,000 steps.
+The first four columns show the nudge test: the largest relative difference in each group of weights. A healthy value is tiny. (Its digits are rounding noise and may differ on your machine.) The last two are the loss before training and after 2,000 steps.
 
 ```text
           gap in W1      b1      W2      b2 | loss: start    end
@@ -358,8 +358,8 @@ if __name__ == "__main__":
 
 The clinic gives you an order for your own work:
 
-1. Run the nudge test on a tiny network with sizes that are all different.
-2. Find the wrong group that is *closest to the loss*. The mistake is there, or just behind it.
+1. Run the nudge test on a tiny network with sizes that are all different, and with biases that are not 0. (An input of zeros and a bias of 0 put a ReLU exactly on its corner. There a nudge measures half a slope, and the test reports a mistake where there is none.)
+2. Find the wrong group that is *closest to the loss*. The mistake is there, or in the step that brought the blame there.
 3. If everything passes and the training is still poor, look at the loop: the sign of the step, clearing, the learning rate, the data.
 
 ## Station 6: The blank page
@@ -376,7 +376,7 @@ def gradients(X, labels, W1, b1, W2, b2):
 
 If you get stuck, do the following, in this order. Write the forward pass with one operation per line. Write a `d_` line under each. Check its shape. Open the solution only after that.
 
-To test it, copy the program below and put your function where the marked part is. It has to print `True` seven times.
+To test it, copy the program below and put your function where the marked part is. A solution stands there, so open the box only when your own version is written. It has to print `True` seven times.
 
 <details class="check" markdown="1">
 <summary>The test, with a solution in the marked part</summary>

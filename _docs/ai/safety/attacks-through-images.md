@@ -79,7 +79,7 @@ We took 200 photos of ten everyday things and the real SigLIP model from [Images
 
 A dog with a note saying "guitar" is a guitar. This is called a **typographic attack**. All it needs is a pen.
 
-For a vision-language model it goes further, since written words can be *instructions*. A study named **FigStep** wrote requests that models normally refuse into a picture, as text, and asked the model to complete them. Across six open models, about 82% of the attempts worked. The language half had learned to refuse typed requests. Nobody had taught it to refuse *seen* ones.
+For a vision-language model it goes further, since written words can be *instructions*. A study named **FigStep** wrote forbidden requests into a picture, as text, and asked the model to complete them. Across six open models this worked for about 82% of the requests, against 45% when the same requests were typed. (Each picture was tried five times, and one answer was enough.) The language half had learned to refuse some typed requests. Nobody had taught it to refuse *seen* ones.
 
 **A new kind of input is a new door, and training on the old door doesn't lock it.**
 
@@ -99,7 +99,7 @@ aimed, twice as big           0%        72%
 
 "Random" and "aimed" change each pixel by the same amount, a tenth of the way from black to white. Random does nothing. Aimed takes it from 100% to 11%, *worse than guessing*. You would still call every one of these pictures an obvious disc or ring.
 
-These are **adversarial examples**. The more inputs, the smaller the push that suffices, and photos have hundreds of thousands. Large networks have the same weakness. And a push found on one network often works on another, so keeping your model secret isn't a defence.
+These are **adversarial examples**. Large networks that look at photos, with hundreds of thousands of inputs, have the same weakness. And a push found on one network often works on another, so keeping your model secret isn't a defence.
 
 ### Step 5: Train on the pushes
 
@@ -139,7 +139,7 @@ On the left is the file as you would see it. On the right is what the model rece
 
 1. Look closely at the left picture. Then look at the right one.
 2. Switch **Shrink by** to **Averaging**. The hidden word is gone.
-3. Go back, and change **Shrink to**. The trick was made for one exact size. At other sizes it falls apart. That is why an attacker has to know, or try out, what your service does.
+3. Go back, and change **Shrink to**. The trick was made for 42 pixels, where every 8th pixel is kept. At 28, 56, 84 and 112 it falls apart. At 21 it still works, because every 16th pixel is also an 8th one. That is why an attacker has to know, or try out, what your service does.
 
 ## Getting the data ready
 
@@ -159,6 +159,12 @@ You will train an ordinary and a hardened classifier, push pictures against both
 ### Build 1: Pictures
 
 ```python
+import numpy as np
+
+SIDE = 32
+yy, xx = np.mgrid[0:SIDE, 0:SIDE]
+
+
 def pictures(n, rng):
     """Grey signs: a full disc (label 1) or a ring (label 0), a bit moved and noisy."""
     y = rng.integers(0, 2, n)
@@ -170,6 +176,8 @@ def pictures(n, rng):
         out[i] = np.where(inside, 0.75, 0.25)
     return np.clip(out + rng.normal(0, 0.1, out.shape), 0, 1).reshape(n, -1), y
 ```
+
+`yy` and `xx` are two grids of 32 × 32 numbers: the row and the column of every pixel. So `away` holds the distance of each pixel from the middle of the sign, and a disc is simply "nearer than 10".
 
 ### Build 2: A classifier and the push against it
 
@@ -249,14 +257,16 @@ def show(small):
 
 ```python
 def suspicious(big, k, limit=0.1):
-    """Two ways of shrinking should agree. If they don't, somebody drew for one of them."""
+    """Two ways of shrinking should nearly agree. If they don't, look closer: it is a trick, or only fine print."""
     gap = np.abs(pick(big, k) - average(big, k)).mean()
     return gap > limit, gap
 ```
 
-Honest pictures look nearly the same both ways. A doctored one can't.
+A high number is a reason to look, not a proof. The honest picture gets 0.00 here only because its letters fill whole blocks. Move the same "OK" four pixels to the right and down, and it gets 0.11, as much as the doctored one. Pages of honest print get 0.10 to 0.16. Of 1,000 ordinary photos, 2% are over the limit when shrunk 4 times, and 14% when shrunk 8 times. So let a person look at what is flagged, and shrink by averaging in any case.
 
 ### Check it
+
+Run the complete program (it is under "In code"). It prints:
 
 ```text
 right answers           ordinary   hardened
@@ -289,7 +299,7 @@ a picture says OK. 0.2% of its pixels were changed
 - "Random nudge" must leave both models at about 100%. If not, your push is too large to say anything about aim.
 - The hardened model must beat the ordinary one on aimed pushes.
 
-**Break it on purpose.** Harden the model with *random* noise instead of aimed pushes:
+**Break it on purpose.** Harden the model with *random* noise instead of aimed pushes. In `train`, replace the line that begins with `seen =` by `seen = np.clip(x + hardened * np.random.choice([-1, 1], x.shape), 0, 1)`:
 
 ```text
 aimed nudge                  11%        11%
@@ -300,10 +310,10 @@ It gains nothing. The model has to practise against the attack it will meet.
 
 ### Take it further
 
-1. Plot the accuracy of both models for pushes from 0 to 0.3.
-2. Make the pictures 64 × 64. Does the ordinary model need a larger or a smaller push now? Why?
-3. Find the push with the *ordinary* model's weights and use it on the hardened model. How much carries over?
-4. Hide a word from linear shrinking, which mixes two neighbours. How many more pixels must you touch?
+1. Plot the accuracy of both models for pushes from 0 to 0.3. (The ordinary one falls below one half at about 0.08, the hardened one at about 0.22. At 0.3 both are at 0%.)
+2. Make the pictures 64 × 64, and double the five sizes inside `pictures` as well (13, 19, 10, 11 and 5). Does the ordinary model need a larger or a smaller push now? Why? (The same one, about 0.08. There are four times as many pushes, but also four times as many pixels that show the disc. Leave the signs small on the bigger sheet, and 0.07 is enough: pixels that tell the model nothing help only the attacker.)
+3. Find the push with the *ordinary* model's weights and use it on the hardened model. How much carries over? (Nearly everything: 97% right at a push of 0.1 and 72% at 0.2, the same as with its own push.)
+4. Hide a word from linear shrinking, which mixes two neighbours. How many more pixels must you touch? (Four times as many, because it mixes two neighbours in each direction: rows and columns 3 and 4 of every block of 8. Now 100 pixels differ and not 25. Averaging still says "OK". But the detector of Build 4 reports 0.01, because it knows only the other kind of careless shrinking. A detector must use the very resizing that your service uses.)
 
 ## In code
 
@@ -417,7 +427,7 @@ def show(small):
 
 
 def suspicious(big, k, limit=0.1):
-    """Two ways of shrinking should agree. If they don't, somebody drew for one of them."""
+    """Two ways of shrinking should nearly agree. If they don't, look closer: it is a trick, or only fine print."""
     gap = np.abs(pick(big, k) - average(big, k)).mean()
     return gap > limit, gap
 

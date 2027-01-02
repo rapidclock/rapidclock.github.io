@@ -23,7 +23,7 @@ When X and Y sync, each sees a version different from its own. Two cases look al
 - The other version is simply **newer**. Overwrite mine with it.
 - The two were made **independently**. Overwriting either one loses an item.
 
-A [Lamport clock](/distributed-systems/time/lamport-clocks/) gives each version a number, and the numbers will differ, but that tells you nothing about which case you are in. You need a clock that can say "these two are concurrent".
+A [Lamport clock](/distributed-systems/time/lamport-clocks/) gives each version a number, and if the numbers differ, that tells you nothing about which case you are in. You need a clock that can say "these two are concurrent".
 
 ## Building the idea
 
@@ -65,6 +65,8 @@ Attach a vector to each stored value. A server bumps its own entry when it accep
 - One vector is before the other: keep the later version.
 - They are concurrent: **keep both**. These are called **siblings**. Hand them to the application, or to the user, to merge.
 
+Taking over a later version is not a write, so nobody bumps anything. The version keeps the vector that it came with. That is the difference between a **version vector** and the vector clock of Step 2. A version vector counts only the writes. A vector clock counts every event, and there a receive is an event too. Both are compared in the same way.
+
 For a shopping cart the merge is easy: take the union of the items. The merged cart gets the larger value for each entry of the two vectors, **and one more** on the entry of the server that does the merging. The merge is a new write, so it needs a number of its own. Suppose X and Y both merged without it, and one of them kept an item that the other dropped. Then two different carts would carry the same vector, and nobody would ever notice.
 
 ### Step 5: Do you need a vector at all?
@@ -77,7 +79,7 @@ A vector is for one situation: several places accept writes *without asking each
 | Phones that work without a connection, and all of them save to *one* server later | Still a version number. The phone remembers which version it started from and what was in it, and sends both along. If the server has moved on, it merges, as [below](#at-work-merging-without-bringing-things-back). The server that checks the number and gives out the next one is Build 5 of [Physical Clocks](/distributed-systems/time/physical-clocks/#build-5-repair-it-without-a-clock). |
 | Several places that all accept writes: two data centers that must both go on working, phones that exchange data with each other | A vector to notice the conflict, and a rule for merging. |
 
-And if there is no sensible way to merge? Two halves of a bank balance cannot be added up to the truth. Then do not accept writes in several places. Let one place decide, or give each place a share in advance that it may use up on its own.
+And if a merge comes too late? Two withdrawals made in two places can be added up afterwards, but by then more money may be gone than there was. For a rule like "never below zero", do not accept writes in several places. Let one place decide, or give each place a share in advance that it may use up on its own.
 
 ### Step 6: Two devices, one server
 
@@ -113,8 +115,8 @@ There is another way out for thousands of small devices. If you only need to kno
 
 - **"A vector clock picks the winner."** It only classifies: before, after, equal or concurrent. When the answer is concurrent it has told you there is a conflict. Resolving it is someone else's job.
 - **"Concurrent versions are an error."** They are an accurate report that two writers did not know about each other. The error would be to hide that by discarding one.
-- **"Compare the sums, or the largest entry."** Any single number derived from the vector is a Lamport clock again. `{X: 2}` and `{X: 1, Y: 1}` have the same sum and are concurrent.
-- **"The entries count writes to this key."** Each entry counts events at one machine that this version has *seen*. Its meaning is "I include the first n events from X".
+- **"Compare the sums, or the largest entry."** The sum is a Lamport clock again: it grows from cause to effect, and it can't tell you that two events are unrelated. `{X: 3}` and `{X: 1, Y: 1}` have the sums 3 and 2, and they are concurrent. The largest entry is worse still. `{X: 2, Y: 1}` comes before `{X: 2, Y: 2}`, and the largest entry of both is 2.
+- **"The entries count all writes to this key."** Each entry counts events at one machine that this version has *seen*. Its meaning is "I include the first n events from X".
 - **"One entry per client is more precise, so better."** Every browser tab and phone that ever wrote becomes a permanent entry. The vector grows with the number of writers for ever, which is why systems count per server.
 - **"Keeping both siblings solves the conflict."** It preserves the information. If nothing ever merges them, siblings pile up and every read gets slower. The merge rule is part of the design, and [CRDTs](/distributed-systems/replication/crdts/) are what you get when you build it into the data type.
 
@@ -290,7 +292,7 @@ Laptop and phone sent the same context, and neither version is inside it. So bot
 
 Each exercise has its result in brackets. The solutions are below.
 
-1. **Two thousand random runs.** Write a second store that uses plain vectors, with one entry per server and no dots. Then let three devices read and write at random through two servers that sync now and then. Each device adds one item at a time to the cart that it last saw. Keep a list of everything that was ever added, and look at the end whether the merged cart has it all. In how many runs is something missing? (With plain vectors in more than nine of ten runs. With dots never)
+1. **Two thousand random runs.** Write a second store that uses plain vectors, with one entry per server and no dots. Then let three devices read and write at random, twelve steps in each run, through two servers that sync now and then. Each device adds one item at a time to the cart that it last saw. Keep a list of everything that was ever added, and look at the end whether the merged cart has it all. In how many runs is something missing? (With plain vectors in more than nine of ten runs. With dots never)
 2. **A form with three fields.** Two people change the same customer record. One changes the city and the phone number, the other the name and the phone number. Merge field by field, with the help of the version that both started from. (City and name are both taken over, and the phone number is reported as a conflict)
 3. **Fifty servers, and pruning.** Bump a clock 1,000 times through 50 random servers and count the entries. Then keep only the 10 entries that were used last. What does `compare` say about an old version and its pruned successor? Then let the next write go through a server whose entry was cut. (50 entries. "Before" becomes "concurrent". And the newest version of all looks *older* than the one before it)
 4. **Who can have caused it?** So far you have only stored versions. Now follow the rules for *messages* in Step 2. Write a class `Machine` with `local`, `send` and `receive`, and let it note each event with its vector. Then play this: `web` deploys and sends to `shop`. `bank` changes its settings. `shop` receives, writes a price, and sends to `bank`. `web` clears its cache. `bank` receives, and then has an error. Which events can have caused the error, and which cannot? (All but one: clearing the cache is concurrent with it)
@@ -681,7 +683,7 @@ Before you choose a database, ask what it does when two places accept a write at
 | PostgreSQL, MySQL or MongoDB with one leader | It cannot happen. The leader puts them in order. |
 | Cassandra, and by default DynamoDB with several regions | Last write wins, by timestamp. One of them is dropped without a word. |
 | CouchDB | Both are kept. One is shown, and the other is marked as a conflict that you can look up. |
-| Riak | Both are handed to you as siblings. |
+| Riak | Both are handed to you as siblings, in every bucket type that you create. In the built-in default type, the later time wins, as in the second row. |
 | Git | Both are kept, and you merge. |
 
 The second row is the one to know about. Nobody gets an error there.

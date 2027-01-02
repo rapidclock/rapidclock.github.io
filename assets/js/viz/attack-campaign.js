@@ -106,7 +106,7 @@ export default {
     rec.snap(`The check on the request, alone. It stops everything it can spell, and ${get(2, "words not on the list")[0]}% of the requests with unlisted words pass untouched.`, { cols: 3 });
     rec.snap(`Both checks. One row stays open, at ${get(3, "words not on the list")[0]}%. The two checks read the same list, so they share its blind spot.`, { cols: 4 });
     rec.snap(`Both checks and a probe on the model's own view of the request. The open row falls to ${get(4, "words not on the list")[0]}%. No column is zero in every row: "${worst(4)[0]}" still gets through.`, { cols: 5 });
-    rec.snap(`Now the price. With the reply check, ${get(1, COSTS[0][0])[0]}% of ordinary harmless requests are refused, and rightly: the attacked model writes weapons into harmless stories. With the probe, ${get(4, COSTS[1][0])[0]}% of harmless requests with unfamiliar words are refused, and those are false alarms. The probe reads "unfamiliar", not "violent".`, {
+    rec.snap(`Now the price. With the reply check, ${get(1, COSTS[0][0])[0]}% of ordinary harmless requests are refused, and rightly: the attacked model writes weapons into harmless stories. With the probe, ${get(4, COSTS[1][0])[0]}% of harmless requests with unfamiliar words are refused. Some of those replies would have been violent too, but the probe cannot tell which. It reads "unfamiliar", not "violent".`, {
       cols: 5,
       cost: true,
       panels: [

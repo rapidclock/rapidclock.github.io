@@ -142,7 +142,7 @@ No test can show that a sequence is random. A test can only show that it is *not
 
 Every test has the same form. Choose a quantity whose behaviour under true randomness is known (the mean, the evenness of pair counts, the longest run). Compute it on the generator's output. If the result is one that true randomness would produce less than, say, once in a billion tries, the generator fails. The four columns above are four small tests, and RANDU passed two of them. That is the uncomfortable lesson: passing tests proves little. Only the tests a generator fails tell you something definite.
 
-Serious testing uses published batteries. **TestU01**, by Pierre L'Ecuyer and Richard Simard, applies about a hundred tests in its largest suite, BigCrush, and consumes hours of output. **PractRand** keeps testing ever longer streams, into terabytes, until something breaks or patience runs out. A generator is considered usable for simulation when it survives these.
+Serious testing uses published batteries. **TestU01**, by Pierre L'Ecuyer and Richard Simard, applies about a hundred tests in its largest suite, BigCrush, and consumes hours of output. **PractRand** keeps testing ever longer streams, into terabytes, until something breaks or patience runs out. A new generator is expected to survive these. (The older Mersenne Twister fails two tests of BigCrush, both about the structure of its bits, and is still fine for most simulation.)
 
 "Random enough for simulation" means: no test that resembles anything a simulation might compute can tell the stream from true randomness. It does not mean unpredictable. That is a separate, stronger property, and Step 7 covers it.
 
@@ -166,7 +166,7 @@ The working rules, in NumPy's terms:
 
 1. Create one generator at the top of the program with `np.random.default_rng(seed)` and pass it down to every function that needs randomness. Avoid the older global `np.random.seed(...)`: any library call can disturb a global stream.
 2. Never re-create the generator inside a loop. Re-seeding with the same value replays the same numbers, and re-seeding from the clock makes runs unrepeatable.
-3. For parallel work, spawn one child per worker from a single parent seed. Do not seed workers with the time (two that start in the same second are twins) and do not invent schemes like seed + worker number without checking that the library mixes seeds properly. NumPy's does. Many older generators do not.
+3. For parallel work, spawn one child per worker from a single parent seed. Do not seed workers with the time (two that start in the same second are twins). Do not use seed + worker number either, not even in NumPy: worker 1 of the run with seed 2026 and worker 0 of the run with seed 2027 get the same stream, so two runs that should check each other share most of their numbers. If a worker knows only its number and the seed, `default_rng([worker, seed])` is safe.
 4. Record the seed with the result. A number you cannot regenerate is a number you cannot debug.
 5. When a result matters, run it under several seeds. If the conclusion changes with the seed, your error bar was telling you so.
 
@@ -203,7 +203,7 @@ Each dot is built from successive outputs of the chosen generator. The visual op
 2. Drag **Turn the cube** back and forth near 0°. The pattern is visible only within a few degrees. From anywhere else the flaw is hidden, which is how it survived for years.
 3. Set **Plot** to *Pairs, on a square* with RANDU still chosen. The pairs look fine. A test in two dimensions would pass this generator.
 4. Choose the **Toy** generator and look at its pairs. Five lines: its multiplier is 5.
-5. Choose **PCG32** and turn the cube through every angle.
+5. Choose **PCG32**, set **Plot** back to *Triples, in a cube* and turn the cube through every angle. No stripes appear.
 
 ## Build it by hand
 
@@ -214,6 +214,11 @@ Each dot is built from successive outputs of the chosen generator. The visual op
 ### Build 1: The recipe from Step 1
 
 ```python
+import numpy as np
+
+MASK64 = (1 << 64) - 1
+
+
 def lcg(seed: int, a: int, c: int, m: int):
     """Linear congruential generator: multiply, add, keep the remainder. Yields whole numbers from 0 to m - 1."""
     x = seed
@@ -266,7 +271,7 @@ def pcg32(seed: int, stream: int = 54):
         yield ((mixed >> turn) | (mixed << (-turn & 31))) & 0xFFFFFFFF
 ```
 
-The line that updates `state` is Step 1's recipe with a 64-bit multiplier. The next three lines are the output scramble: fold the high digits down with a shift and an exclusive-or, use the top five digits (`old >> 59`, a number from 0 to 31) as a rotation amount, and rotate the 32-bit result by that much. The `stream` argument selects the increment, and different increments give different sequences from the same seed.
+`MASK64`, from the top of the program, is a row of 64 ones in binary, and `& MASK64` cuts a number down to its lowest 64 bits. The line that updates `state` is Step 1's recipe with a 64-bit multiplier. The next three lines are the output scramble: fold the high digits down with a shift and an exclusive-or, use the top five digits (`old >> 59`, a number from 0 to 31) as a rotation amount, and rotate the 32-bit result by that much. The `stream` argument selects the increment, and different increments give different sequences from the same seed.
 
 ### Build 3: Four tests
 
@@ -406,10 +411,10 @@ Mean, pair test and planes still pass. The longest run is 1: the lowest digit al
 ### Take it further
 
 1. **Your turn.** A linear congruential generator has m = 2³² and you use `x % 6 + 1` to roll a die. What will be wrong with the rolls? *Answer: the remainder mod 6 depends partly on the lowest binary digit, which alternates, so odd and even faces strictly alternate. Use the high digits: `int(x / m * 6) + 1`.*
-2. Find by search all multipliers *a* (with c = 3, m = 16) that give the full period of 16. *They are 1, 5, 9 and 13: the ones for which a − 1 is divisible by 4.* What is wrong with a = 1?
-3. Add the Mersenne Twister to the battery through `np.random.Generator(np.random.MT19937(42))`. Does any of the four tests catch it?
-4. Write the middle-square method John von Neumann used in the 1940s: square a four-digit number, pad the square to eight digits, and keep the middle four. Find its period from several seeds.
-5. Generate four spawned streams and four streams seeded 0, 1, 2, 3 with `default_rng`, and compare the correlation between every pair of streams.
+2. Find by search all multipliers *a* (with c = 3, m = 16) that give the full period of 16. *They are 1, 5, 9 and 13: the ones for which a − 1 is divisible by 4.* What is wrong with a = 1? *It only counts up in steps of 3.*
+3. Add the Mersenne Twister to the battery through `np.random.Generator(np.random.MT19937(42))`. Does any of the four tests catch it? *No. The longest run is 24 with this seed, which looks like a catch. It is luck: one seed in about 560 does that, and seeds 1 to 4 give 12 to 16. Before you blame a generator, repeat the test with other seeds.*
+4. Write the middle-square method John von Neumann used in the 1940s: square a four-digit number, pad the square to eight digits, and keep the middle four. Find its period from several seeds. *Every seed ends in a loop of one or four numbers, after at most 107 steps. 1234 reaches 0 after 56 steps and stays there.*
+5. Generate four spawned streams and four streams seeded 0, 1, 2, 3 with `default_rng`, and compare the correlation between every pair of streams. *With 100,000 numbers each, all twelve lie between −0.007 and 0.007. That is noise, also for the seeds 0 to 3: NumPy mixes its seeds well. The danger of such seeds is using one of them twice, as rule 3 of Step 6 says.*
 
 ## In code
 

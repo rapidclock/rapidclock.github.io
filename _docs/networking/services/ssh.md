@@ -83,7 +83,7 @@ There are three forms:
 | --- | --- | --- | --- |
 | `-L 8080:db:5432` | Your computer | The server | Reach something that only the server can reach |
 | `-R 8080:127.0.0.1:3000` | The server | Your computer | Show something on your computer to the other side |
-| `-D 1080` | Your computer, as a SOCKS proxy | The server, to anywhere | A whole browser that looks out from there |
+| `-D 1080` | Your computer, as a SOCKS proxy. That is a [forward proxy](/networking/services/proxies/) for any TCP connection, not only for web pages | The server, to anywhere | A whole browser that looks out from there. Enter `127.0.0.1:1080` in its proxy settings |
 
 With `-R` there is a surprise. The server opens the port only for *itself*, on 127.0.0.1. If a colleague is to reach it from their own computer, the server's settings have to say `GatewayPorts yes`, which opens every such port to everybody, or `clientspecified`, which lets the one who calls decide: `-R 0.0.0.0:8080:...` for everybody, and without an address only for the server itself.
 
@@ -93,7 +93,7 @@ In many networks only one machine can be reached from outside: the **bastion**, 
 
 ## What people get wrong
 
-- **"I only have to type yes."** If you always do that, you might as well leave out the check. Compare at least the last few characters with those the administrator gives you.
+- **"I only have to type yes."** If you always do that, you might as well leave out the check. Ask the administrator for the fingerprint, and paste that one instead of `yes`. Then ssh compares all of it. The last few characters are not enough, because somebody can make a key that is the same in those.
 - **"Permission denied, so the network is broken."** On the contrary: the network, the port and the host key are all in order. Only the login fails.
 - **"The key is on the server, so the server can use it."** The *public* one is there. It can check with it, and nothing else.
 - **"`-L 8080:localhost:80` leads to my own computer."** `localhost` means the far side here.
@@ -203,6 +203,7 @@ laptop$ ssh -F /tmp/my.conf -o BatchMode=yes files 'echo it works'
 root@192.168.20.5: Permission denied (publickey,password).
 files$ tail -4 /run/netlab/ssh/log
 Accepted publickey for root from 192.168.10.20 port 55202 ssh2: ED25519 SHA256:JVsPGZCAjtnnQ/jo6nIBo6lz3eEE6ulspz3KLkFoAN8
+Received disconnect from 192.168.10.20 port 55202:11: disconnected by user
 Disconnected from user root 192.168.10.20 port 55202
 Connection closed by authenticating user root 192.168.10.20 port 55218 [preauth]
 ```
@@ -283,7 +284,7 @@ This step has locked out many administrators. On a real server, keep to this ord
 
 1. Log in with the key, and see that it works.
 2. **Stay logged in** in this window. A change of the settings does not end a session.
-3. Change the file, test it with `sudo sshd -t`, then `sudo systemctl reload ssh`. (One exception: on Ubuntu 24.04 the port belongs to systemd. After a change of `Port` or `ListenAddress` it takes `sudo systemctl daemon-reload` and `sudo systemctl restart ssh.socket`.)
+3. Change the file, test it with `sudo sshd -t`, then `sudo systemctl reload ssh`. (One exception: on Ubuntu 24.04 and newer, the port belongs to systemd. After a change of `Port` or `ListenAddress` it takes `sudo systemctl daemon-reload` and `sudo systemctl restart ssh.socket`.)
 4. Log in from a **second** window. Only if that works, close the first.
 
 And ask the server what it has understood: `sudo sshd -T | grep -i passwordauth`. On many rented servers the answer is still `yes`, although you have changed the file. There are more settings in `/etc/ssh/sshd_config.d/`. They are read first, and the first value counts.
@@ -308,7 +309,7 @@ ESTAB 0      0       192.168.20.5:22   192.168.10.20:41584 users:(("sshd",pid=11
 files$ kill 117444
 ```
 
-One process of `sshd` for each connection. If you end it, this connection is gone, and nobody else notices. With ten people logged in, there are ten lines. Which one is Ann's? The log knows it. At each login it has written a line such as `Accepted publickey for root from 192.168.10.20 port 41584 ... SHA256:...`. The port at the end is the port in this list, and the letters behind `SHA256` are the fingerprint of her key (`ssh-keygen -lf mykey.pub`).
+One process of `sshd` for each connection. (For a user who isn't `root` there are two in the line, and you can end either of them. Newer servers call them `sshd-session`.) If you end it, this connection is gone, and nobody else notices. With ten people logged in, there are ten lines. Which one is Ann's? The log knows it. At each login it has written a line such as `Accepted publickey for root from 192.168.10.20 port 41584 ... SHA256:...`. The port at the end is the port in this list, and the letters behind `SHA256` are the fingerprint of her key (`ssh-keygen -lf mykey.pub`).
 
 ### The server has changed
 
@@ -376,7 +377,7 @@ laptop$ curl -s http://127.0.0.1:8080/
 <h1>Harbor</h1>
 ```
 
-It is the `ssh` program that listens here, and only on the laptop's own address, so nobody else in the office can use your tunnel. To the web server, the visitor is the file server.
+It is the `ssh` program that listens here, and only on the laptop's own address, so nobody else in the office can use your tunnel. The connection to the web server comes from the file server, not from the laptop. (The web server's log shows the office's public address, as it does for everybody in the office.)
 
 A second tunnel on the same port cannot work, because the first one still holds it:
 
@@ -386,6 +387,8 @@ bind [127.0.0.1]:8080: Address already in use
 channel_setup_fwd_listener_tcpip: cannot listen to port: 8080
 Could not request local forwarding.
 ```
+
+In spite of this message, the second `ssh` has not ended. It stays connected in the background, without a tunnel. (`ss -tnp 'dport = :22'` shows it.) With `-o ExitOnForwardFailure=yes` it gives up, and a script notices that something went wrong.
 
 So take another port. This one leads to port 9999 of the file server, where nobody listens. (`&` instead of `-f`, so that you see what ssh has to say later. Wait two seconds before you type the second line, because the login takes a moment.)
 
@@ -408,13 +411,14 @@ State Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
 
 ### Through the bastion
 
-Now the case that you will meet most often at work: a machine that you can't reach at all from your place. `desk` gets an SSH server too, and a [firewall](/networking/machines/firewalls/) that lets in nobody but the file server:
+Now the case that you will meet most often at work: a machine that you can't reach at all from your place. `desk` gets an SSH server too, and a [firewall](/networking/machines/firewalls/) that lets in nobody but the file server. (The last rule names no address, so it holds for IPv6 too. `ip saddr` sees only IPv4.)
 
 ```text
 desk$ /usr/sbin/sshd -f /run/netlab/ssh/sshd_config -o PidFile=/tmp/sshd.pid
 desk$ nft add table inet guard
 desk$ nft 'add chain inet guard input { type filter hook input priority 0; }'
-desk$ nft add rule inet guard input ip saddr != 192.168.20.5 tcp dport 22 drop
+desk$ nft add rule inet guard input ip saddr 192.168.20.5 tcp dport 22 accept
+desk$ nft add rule inet guard input tcp dport 22 drop
 laptop$ ssh -o ConnectTimeout=3 root@192.168.10.30 true
 ssh: connect to host 192.168.10.30 port 22: Connection timed out
 ```
@@ -479,7 +483,7 @@ The key can be used **on the file server** now. The key itself hasn't travelled.
 With `-J` from the last section, `files` only passes on bytes. You don't lose anything. So:
 
 - **On your side:** search your settings for `ForwardAgent yes`, above all under `Host *`, where it counts for every machine in the world. `ssh -G NAME | grep -i forwardagent` says what is really used.
-- **On the server's side:** forbid it, and test whether that works:
+- **On the server's side:** forbid it. That ends the habit, but it does not stop somebody who has taken the server over, because they can switch it on again. So your own side counts more. Test whether the setting works:
 
 ```text
 files$ echo "AllowAgentForwarding no" >> /run/netlab/ssh/sshd_config; sshd -T -f /run/netlab/ssh/sshd_config | grep -i agentforw
@@ -489,7 +493,7 @@ laptop$ ssh -A root@192.168.20.5 "ssh-add -l"
 Could not open a connection to your authentication agent.
 ```
 
-If you really need it one day, load the key with `ssh-add -c`. Then your computer asks you at every use, "somebody wants to sign with your key, yes or no?", and a question at a moment when you do nothing is an alarm.
+If you really need it one day, load the key with `ssh-add -c`. Then your computer asks you at every use, "somebody wants to sign with your key, yes or no?", and a question at a moment when you do nothing is an alarm. (The question comes from a small extra program, `ssh-askpass`. If it isn't installed, every use fails with `agent refused operation`.)
 
 ### Read a login log
 
@@ -499,6 +503,7 @@ A machine with an SSH port on the internet writes hundreds of lines a day, and m
 $ sudo ./netlab.sh extra logins
 /run/netlab/logins holds three weeks of the login log of 'files' (auth.log), the lists of keys
 of three servers (keys), and what the office knows about their owners (owners.txt).
+files$ cd /run/netlab/logins
 files$ wc -l auth.log; head -n 3 auth.log
 10991 auth.log
 2026-12-07T00:00:30 files sshd[7649]: Failed password for invalid user ftp from 198.51.100.26 port 47583 ssh2
@@ -516,7 +521,7 @@ files$ grep "Failed password" auth.log | grep -o "from [0-9.]*" | sort | uniq -c
     182 from 198.51.100.26
     181 from 198.51.100.244
     180 from 198.51.100.140
-files$ grep "Failed password" auth.log | sed "s/.*for \(invalid user \)*//; s/ from.*//" | sort | uniq -c
+files$ grep "Failed password" auth.log | sed "s/.*for \(invalid user \)*//; s/ from.*//" | sort | uniq -c | sort -rn
    1004 pi
     963 test
     963 admin
@@ -576,7 +581,7 @@ Notice how quiet it was. A rule such as "block an address after five wrong tries
 
 What now?
 
-1. **First aid.** End the sessions of this user (`ss -tnp 'sport = :22'` and `kill`, as in ["Take a right away"](#take-a-right-away)), then lock the login: `sudo usermod -L ann` for the password, and take her key out too, until it is clear what happened.
+1. **First aid.** Lock the login: `sudo usermod -L ann` for the password, and take her key out too, until it is clear what happened. Only then end the sessions of this user (`ss -tnp 'sport = :22'` and `kill`, as in ["Take a right away"](#take-a-right-away)). In the other order, they are back before you have locked the door.
 2. **What have they done?** Three logins are three visits. Is there a new line in `authorized_keys`, a new user, a new program that runs? The page [Somebody Is in the Network](/networking/diagnosis/somebody-is-in-the-network/) goes through this in order.
 3. **The cause.** Speak with Ann, without blame. Most likely she uses this password somewhere else too, and it was lost there. Change it everywhere.
 4. **The block.** No passwords on this machine, for anybody. And does the port have to be open to the whole world at all? Behind a [VPN](/networking/machines/tunnels-and-vpns/), 11,000 lines become a hundred, and you can read them.
@@ -598,17 +603,17 @@ So here is your order for every login log: **who came in, then who fails from in
 
 ### Whose keys open which machine?
 
-A password can be forgotten. A key in `authorized_keys` opens the door for ever, and nobody sees it. So once or twice a year, collect the lists of all servers in one folder, and put them beside a list of people. In the lab, this is done: `keys/files.root` is the list of the user `root` on `files`, and `owners.txt` holds a fingerprint and a person in each line. Save this as `whose-keys.sh`:
+A password can be forgotten. A key in `authorized_keys` opens the door for ever, and nobody sees it. So once or twice a year, collect the lists of all servers in one folder, and put them beside a list of people. In the lab, this is done: `keys/files.root` is the list of the user `root` on `files`, and `owners.txt` holds a fingerprint and a person in each line. Save this as `whose-keys.sh`. The first `grep` in it leaves out comments and empty lines, and it ends a last line that has no line end. (`read` alone would skip that line, and the key in it would still open the door.)
 
 ```bash
 # whose-keys.sh: every key that opens a server, and its owner
 for list in keys/*; do
-  while read -r line; do
+  grep -vE '^[[:space:]]*(#|$)' "$list" | while read -r line; do
     print=$(echo "$line" | ssh-keygen -lf - | awk '{ print $2 }')
     limit=$(echo "$line" | grep -q 'from=' && echo "only from its address" || echo "no limit")
-    owner=$(grep -F "$print" owners.txt | cut -d' ' -f2-)
+    owner=$(grep -F "${print:-unreadable}" owners.txt | cut -d' ' -f2-)
     echo "${list#keys/} | ${owner:-NOBODY KNOWS, ${line##* }} | $limit"
-  done < "$list"
+  done
 done | column -t -s '|'
 ```
 
@@ -1048,8 +1053,8 @@ if __name__ == "__main__":
 | `UNPROTECTED PRIVATE KEY FILE` | Login | `chmod 600` for your private key |
 | `Permission denied (publickey)` | Login | Right user? `ssh -v`: which keys are offered, and is yours among them? Then the server's log: is the line in `authorized_keys`, and are the rights strict enough? |
 | `Too many authentication failures` | Login | Your agent offers one key after the other, and the server has had enough. `IdentityFile` and `IdentitiesOnly yes` in the config |
-| A long pause before the login | Login | The server waits for something of its own. `ssh -v` shows after which line. Ask the server: <code>sshd -T &#124; grep -i 'usedns&#92;&#124;gssapiauth'</code>. If one says `yes`, it asks a name server or a login service that does not answer |
-| Hangs right after `SSH2_MSG_KEXINIT sent` | Large packets get lost | [Path MTU](/networking/ip/the-ip-packet/) |
+| A long pause before the login | Login | The server waits for something of its own. `ssh -v` shows after which line. Ask the server: <code>sudo sshd -T &#124; grep -i 'usedns&#92;&#124;gssapiauth'</code>. If one says `yes`, it asks a name server or a login service that does not answer |
+| Hangs at `expecting SSH2_MSG_KEX_ECDH_REPLY`, on a very narrow path already at `SSH2_MSG_KEXINIT sent` | Large packets get lost | [Path MTU](/networking/ip/the-ip-packet/) |
 | Freezes after a few minutes without typing | Connected | A NAT or firewall has forgotten you: `ServerAliveInterval 60` |
 | `bind: Address already in use` | A tunnel | An older tunnel has the port. `ss -ltnp` says which one: end it, or take another port |
 | `open failed: connect failed` | A tunnel | The far side cannot reach the target. Log in there and test it with `nc -zv` |

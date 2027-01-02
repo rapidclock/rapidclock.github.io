@@ -81,7 +81,7 @@ For new TCP connections there is a third door. Finished handshakes wait in the *
 
 In the other direction it is similar. `write()` only puts data into the send buffer and returns. TCP decides when to send. Then come the route, the output rules, postrouting and the **queue** of the card. If the queue is full, packets are lost here too, and `tc -s qdisc` counts them.
 
-macOS and FreeBSD are built in the same way, with different names: `mbuf` instead of `skb`, `pf` instead of nftables, `netstat -s` for the counters. The stations are the same.
+macOS and FreeBSD are built in the same way, with different names: `mbuf` instead of `skb` (the box in memory in which the kernel carries a packet from station to station), `pf` instead of nftables, `netstat -s` for the counters. The stations are the same.
 
 ## What people get wrong
 
@@ -95,7 +95,7 @@ macOS and FreeBSD are built in the same way, with different names: `mbuf` instea
 
 {% include viz.html type="net-scene" group="kernel" title="Inside one machine" %}
 
-1. In the first story, note at how many stations the packet could have been lost.
+1. In the first story, three stations ask "Lost here?". Which command belongs to which of them? A packet can be lost at the other stations too: find a reason for the card, for prerouting and for "for me?".
 2. In the second, at which station does the path divide? Which rules does the packet meet, and which not?
 3. In the third, find the place where the source address is chosen.
 
@@ -267,7 +267,7 @@ connected after 1.05 s, done after 3.48 s
 connected after 1.06 s, done after 4.00 s
 ```
 
-**Find it.** The numbers have a pattern that you should remember. Four customers are connected at once, and four after *one second and a bit*. Nothing on this network takes a second. But a client whose first SYN gets no answer waits one second and sends the next one. A new Linux (6.5 and later) tries four times at a pace of one second, and only then waits longer. Older ones and most other systems double the pause each time: they try after one second, after three, after seven. **If many of your connection times are close to a whole number of seconds, somebody is throwing away SYN packets.** Here it is the queue:
+**Find it.** The numbers have a pattern that you should remember. Four customers are connected at once, and four after *one second and a bit*. Nothing on this network takes a second. But a client whose first SYN gets no answer waits one second and sends the next one. A new Linux (6.5 and later) repeats it five times at a pace of one second, and only then waits longer: the next ones leave after seven seconds, and after eleven. Older ones and most other systems double the pause each time: they try after one second, after three, after seven. **If many of your connection times are close to a whole number of seconds, somebody is throwing away SYN packets.** Here it is the queue:
 
 ```text
 files$ ss -ltn 'sport = :9000'
@@ -318,7 +318,7 @@ State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
 LISTEN 0      100          0.0.0.0:9000      0.0.0.0:*
 ```
 
-**The proof**: everybody is done after about half a second, and nobody is waiting. In real programs, the "helpers" are called workers, threads or processes (`worker_processes` in nginx), and the "places" are the *backlog*. The kernel has an upper limit for it, `sysctl net.core.somaxconn`.
+**The proof**: everybody is done after about half a second, and nobody is waiting. In real programs, the "helpers" are called workers, threads or processes, and the "places" are the *backlog*. (In PHP-FPM, for example, the two settings are `pm.max_children` and `listen.backlog`. Not every worker is like ours: one worker process of nginx serves hundreds of visitors at the same time.) The kernel has an upper limit for it, `sysctl net.core.somaxconn`.
 
 ### Which door was it?
 
@@ -739,7 +739,7 @@ The most useful question is: "How far did it get?" Each door has its own counter
 | Card, broken frames | `ip -s -s link` (twice `-s`), `crc` | Cable or optics |
 | Kernel too slow | `/proc/net/softnet_stat`, one line for each processor, second column, hexadecimal | If only one line grows, one processor does everything: spread the work (more queues, RSS) |
 | Firewall of this machine | `nstat -az IpInReceives IpInDelivers`: the first goes up, the second does not. Then `nft list ruleset`, with a `counter` in the rule | Read your rules |
-| No route, no forwarding | `nstat -az IpInAddrErrors IpForwDatagrams` | `ip route get`, `sysctl net.ipv4.ip_forward` |
+| No forwarding, no route | `nstat -az IpInAddrErrors IpExtInNoRoutes` | The first: this machine is no router, `sysctl net.ipv4.ip_forward`. The second: it is one, but knows no way, `ip route get` |
 | Nobody listens | `nstat -az UdpNoPorts TcpOutRsts` | `ss -ltnup` |
 | Socket buffer | `nstat -az UdpRcvbufErrors`, `ss -uamn` | Make the program faster, then the buffer larger |
 | Accept queue | `nstat -az TcpExtListenOverflows`, `ss -ltn` | More workers first, then a longer backlog (and `somaxconn`) |

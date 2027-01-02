@@ -67,7 +67,7 @@ sample: the rug . the cat chased the dog sat on the rug .
 
 Read it closely. Every *pair* of neighbouring words is sensible: "the cat", "cat chased", "chased the", "the dog", "dog sat". The whole is not: "the cat chased the dog sat on the rug" is two sentences that collided. The model cannot notice, because by the time it reaches "dog" it has forgotten there was a "chased".
 
-Producing one token at a time, each chosen in light of what came before, is **autoregressive** generation. Every LLM writes this way. The only difference is how much of "what came before" it can use.
+Producing one token at a time, each chosen in light of what came before, is **autoregressive** generation. Nearly every LLM writes this way ([Beyond the Transformer](/ai/frontier/beyond-the-transformer/) shows an exception). The difference is how much of "what came before" it can use, and how well.
 
 ### Step 5: Score it
 
@@ -88,7 +88,7 @@ Every language model, of any size, is trained to push this one number down.
 
 One word of memory is obviously too little. So look at two previous words, or five. Two things go wrong, and they are the two reasons neural networks took over.
 
-**The table explodes.** With a vocabulary of 50,000 words there are 2.5 billion possible two-word contexts and 10¹⁴ three-word ones. No text is long enough to see more than a sliver of them. Most contexts the model meets in use were never in training, and it has nothing to say.
+**The table explodes.** With a vocabulary of 50,000 words there are 2.5 billion possible two-word contexts and 10¹⁴ three-word ones. No text is long enough to see more than a sliver of them. For two words that does little harm, because people use the same pairs again and again. After reading 16 million words of Wikipedia, a table has met 83% of the two-word contexts in new text. Of the five-word contexts it has met only 10%, and for the rest it has nothing to say.
 
 **The table cannot generalise.** Suppose it has seen "the cat sat" a thousand times and "the kitten sat" never. To a table those are unrelated keys. Everything learned about one tells it nothing about the other. A person sees at once that they should behave alike.
 
@@ -100,7 +100,7 @@ Give each word a learned vector, its embedding ([Embeddings](/ai/neural-networks
 
 Both problems ease at once. There is no table to explode, only a fixed set of weights. And words that are used alike end up with similar vectors, so "kitten" inherits most of what was learned about "cat" without ever having been seen in that sentence.
 
-Bengio's 2003 model did exactly this, with a window of a few previous words. One question remained, and it took fourteen years to answer well: how do you let the network use *all* the previous words, not a fixed few? Recurrent networks were one answer. Attention, three pages on, is the one that won.
+Bengio's 2003 model did exactly this, with a window of a few previous words. One question remained, and it took fourteen years to answer well: how do you let the network use *all* the previous words, not a fixed few? Recurrent networks were one answer. Attention, two pages on, is the one that won.
 
 ## What people get wrong
 
@@ -137,6 +137,10 @@ The table is the whole model: row "the", column "cat" holds the probability that
 ### Build 1: Some text to learn from
 
 ```python
+import math
+import random
+from collections import Counter, defaultdict
+
 TEXT = """
 the cat sat on the mat . the dog sat on the rug . the cat chased the dog .
 the dog chased the cat . the cat sat on the rug . the dog sat on the mat .
@@ -183,7 +187,7 @@ def generate(model: dict[str, dict[str, float]], start: str, n: int, rng: random
     return " ".join(out)
 ```
 
-Look up the distribution for the last token, draw from it, append, repeat. Generating one token at a time, each conditioned on what came before, is called **autoregressive** generation. Every LLM does this; only the model that supplies the distribution differs.
+Look up the distribution for the last token, draw from it, append, repeat. Generating one token at a time, each conditioned on what came before, is called **autoregressive** generation. Nearly every LLM does this; only the model that supplies the distribution differs.
 
 ### Build 5: Look inside, score, and sample
 
@@ -227,10 +231,10 @@ Always taking the single likeliest word is called greedy decoding. With only one
 
 ### Take it further
 
-- Score the model on a sentence it has not seen, such as "the dog sat on the cat .". Then on "the mat chased the rug .". Explain both numbers.
-- Extend to a **trigram** model that conditions on the previous two tokens. The loss on the training text drops. Why is that not purely good news? (Count how many contexts were seen only once.)
-- Add **smoothing**: add 1 to every count before normalising, so no pair has probability zero.
-- The model cannot learn that "the cat ... sat on the mat" and "the dog ... sat on the rug" go together across a gap. Make such a corpus and confirm it. Closing that gap takes the rest of this section.
+- Score the model on a sentence it has not seen, such as "the dog sat on the cat .". Then on "the mat chased the rug .". Explain both numbers. (0.713 and 4.861. In the first sentence every pair is known. In the second, "mat chased" never occurred, and the stand-in `1e-9` costs 20.7 nats at that one place. With `1e-6` the number would be 3.480, so it says more about the stand-in than about the sentence.)
+- Extend to a **trigram** model that conditions on the previous two tokens. The loss on the training text drops. Why is that not purely good news? Count how many contexts were seen only once. (The loss falls to 0.417. But 5 of the 16 contexts occurred only once, and there the model is certain after a single example. On "the dog sat on the cat ." it scores 4.561, because "on the cat" never occurred.)
+- Add **smoothing**: before normalising, add 1 to the count of every pair that the nine words can form, also of those that never occurred. Then no pair has probability zero. (The loss on the training text rises to 1.341, and the probability of "on" after "sat" falls from 1 to 5/13 = 0.385. "the mat chased the rug ." now scores 1.778. Add 0.1 instead of 1 and the two losses are 0.766 and 1.529.)
+- The model cannot learn that "the cat ... sat on the mat" and "the dog ... sat on the rug" go together across a gap. Make such a corpus and confirm it. (Train on "the cat that we saw sat on the mat . the dog that we saw sat on the rug ." After "the", cat, dog, mat and rug get 0.25 each. At "on the" the model no longer knows which animal it was.) Closing that gap takes the rest of this section.
 
 ## In code
 
@@ -321,9 +325,9 @@ After "the", the corpus has "cat" and "dog" four times each and "mat" and "rug" 
 
 ## Where it shows up
 
-- **Every LLM** is trained with this objective and generates this way.
+- **Nearly every LLM** is first trained with this objective, and generates this way.
 - **n-gram models** still run in keyboards, spelling correction and speech recognition where memory and latency are tight (KenLM).
-- **Compression:** a language model plus arithmetic coding is a text compressor, and the best text compressors today are LLMs.
+- **Compression:** a language model plus arithmetic coding is a text compressor. Transformers lead the [Large Text Compression Benchmark](https://www.mattmahoney.net/dc/text.html). They are small ones, because there the program that unpacks the file counts too.
 
 ## The papers
 

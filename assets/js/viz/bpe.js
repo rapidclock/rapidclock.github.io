@@ -18,7 +18,7 @@ const CAND = { x: 24, y: 300, w: 430, h: 46 };
 
 function wordsOf(text) {
   const counts = new Map();
-  for (const w of String(text).toLowerCase().split(/\s+/).filter(Boolean)) counts.set(w, (counts.get(w) || 0) + 1);
+  for (const w of String(text).split(/\s+/).filter(Boolean)) counts.set(w, (counts.get(w) || 0) + 1);
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([w, count]) => ({ w, count, symbols: [...w, "_"] }));
 }
 
@@ -182,7 +182,7 @@ function trainFrames(params) {
 function encodeFrames(params) {
   const n = Math.max(0, Math.min(30, Math.round(Number(params.merges) || 0)));
   const { alphabet, merges, history } = train(params.text, n);
-  const word = String(params.word || "").trim().toLowerCase();
+  const word = String(params.word || "").trim();
   if (!word || /\s/.test(word)) throw inputError("Type one word to encode.");
   const vocab = [...alphabet, ...merges.map(([a, b]) => a + b)];
   const final = history[history.length - 1];
@@ -210,9 +210,9 @@ function encodeFrames(params) {
     symbols = merge(symbols, pair);
     rec.snap(`Fused into "${pair.join("")}".`, { scene: scene(symbols.map((s) => (s === pair.join("") ? "new" : undefined)), []), panels: panels(symbols), line: 6 });
   });
-  const ids = symbols.map((s) => (vocab.includes(s) ? `id ${vocab.indexOf(s)}` : "unknown"));
-  const known = word.length + 1 > symbols.length ? ` ${word.length + 1} symbols (the letters and "_") became ${symbols.length} tokens.` : " No merge applied: the word stays as single characters.";
-  rec.snap(`Done. These are the tokens the model would see, each replaced by its number in the vocabulary.${known}`, { scene: scene(symbols.map((s) => (vocab.includes(s) ? "done" : "warn")), ids), panels: panels(symbols), line: 7 });
+  const ids = symbols.map((s) => (vocab.includes(s) ? String(vocab.indexOf(s)) : "?"));
+  const known = word.length + 1 > symbols.length ? ` ${word.length + 1} symbols (the letters and "_") became ${symbols.length} token${symbols.length === 1 ? "" : "s"}.` : " No merge applied: the word stays as single characters.";
+  rec.snap(`Done. These are the tokens the model would see, each replaced by its number in the vocabulary.${known}${unknown.length ? ` A "?" has no number, because the corpus never contained it.` : ""}`, { scene: scene(symbols.map((s) => (vocab.includes(s) ? "done" : "warn")), ids), panels: panels(symbols), line: 7 });
   return rec.frames;
 }
 
@@ -229,6 +229,13 @@ export default {
     { name: "merges", label: "Number of merges", type: "range", min: 0, max: 30, step: 1, value: 10, live: true },
     { name: "word", label: "Word to encode", type: "text", value: "lowest", size: 14, when: { mode: "encode" } },
   ],
+  // A page that brings its own sentences gets them as a third corpus, chosen at the start: the menu then names
+  // what is shown, and choosing it again brings the sentences back.
+  configure(params) {
+    if (params.text == null || Object.values(CORPORA).includes(params.text)) return {};
+    const own = { value: "page", label: "A few sentences like the stories", sets: { text: params.text } };
+    return { fields: this.fields.map((f) => (f.name === "corpus" ? { ...f, value: "page", options: [...f.options, own] } : f)) };
+  },
   setup(params) {
     return { state: null, frames: params.mode === "encode" ? encodeFrames(params) : trainFrames(params) };
   },

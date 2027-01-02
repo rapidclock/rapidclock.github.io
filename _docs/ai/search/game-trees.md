@@ -50,7 +50,7 @@ This is **minimax**. Applied to the whole of tic-tac-toe, the value that reaches
 
 ### Step 3: It is too big
 
-The full tic-tac-toe tree has 549,946 positions, which a laptop handles in a blink. Chess has more than 10⁴⁰ possible positions. You will never reach the leaves. Two different ideas attack the size, and real game programs use both.
+The full tic-tac-toe tree has 549,946 positions, which a laptop handles in a blink. (It counts a position again for every order of moves that leads to it. Only 5,478 are different, and game programs keep a **transposition table** of those they have already worked out.) Chess has more than 10⁴⁰ possible positions. You will never reach the leaves. Two different ideas attack the size, and real game programs use both.
 
 ### Step 4: Alpha-beta pruning
 
@@ -85,7 +85,7 @@ Go broke that recipe. A Go position has about 250 legal moves where chess has ab
 
 **Monte Carlo tree search** estimates a position without one. Play the game out from that position many times, with quick, rough moves, and see what fraction you win. Spend more play-outs on the moves that are turning out well, and fewer on the ones that are not. [Monte Carlo Tree Search](/ai/monte-carlo/monte-carlo-tree-search/) builds it.
 
-AlphaGo, in 2016, replaced the rough parts with two neural networks. One looks at a position and proposes the few moves worth considering. The other looks at a position and estimates who is winning. The tree search explores, guided by both.
+AlphaGo, in 2016, added two neural networks to the play-outs. One looks at a position and proposes the few moves worth considering. The other looks at a position and estimates who is winning. The tree search explores, guided by both.
 
 *Search supplies foresight. Learning supplies judgement.* Neither is enough alone: search without judgement drowns in possibilities, and judgement without search makes tactical blunders. That pairing is the bridge from this section to everything that follows, and it returns in how today's reasoning models work ([Reasoning Models](/ai/frontier/reasoning-models/)).
 
@@ -93,7 +93,7 @@ AlphaGo, in 2016, replaced the rough parts with two neural networks. One looks a
 
 - **"Pick the move that leads to the best outcome."** Pick the move with the best *guaranteed* outcome. The opponent chooses too.
 - **"Alpha-beta is an approximation."** It returns exactly the minimax value. It only skips branches that provably cannot change the answer.
-- **"Pruning saves a fixed fraction."** It depends entirely on the order moves are tried in. Best first prunes the most. Worst first prunes nothing.
+- **"Pruning saves a fixed fraction."** It depends entirely on the order moves are tried in. Best first prunes the most, worst first the least. In tic-tac-toe, best first leaves 2,312 positions to examine, and worst first 198,837.
 - **"Deeper search is always stronger."** Only as good as the evaluation at the leaves, and a disaster one move beyond the depth limit is invisible.
 - **"AlphaGo won by learning, not searching."** It used both. Its networks told the search where to look and how to judge what it found.
 - **"Minimax plays the best move against anyone."** It plays the best move against a *perfect* opponent. Against a weak one, a riskier move might win more often.
@@ -102,15 +102,15 @@ AlphaGo, in 2016, replaced the rough parts with two neural networks. One looks a
 
 {% include viz.html type="game-tree" %}
 
-A game tree two moves deep: MAX (upward triangles) moves, MIN (downward) replies, MAX moves again, and the leaves score the final positions from MAX's point of view. Press Run, then Play.
+A game tree three moves deep: MAX (upward triangles) moves, MIN (downward) replies, MAX moves again, and the leaves score the final positions from MAX's point of view. Press Run, then Play.
 
 1. Run minimax, then alpha-beta, and compare the leaves evaluated. Both give the same root value.
-2. Try the three move orderings with alpha-beta. Best first prunes the most; worst first prunes nothing.
+2. Try the three move orderings with alpha-beta. Best first prunes the most (11 of the 27 leaves are evaluated, against 20 as given). Worst first prunes nothing here.
 3. Find a leaf that alpha-beta pruned, change it to 99 or -99 in the scores field, and run again. The root value does not change.
 
 ## Build it by hand
 
-**What you will have at the end.** A perfect tic-tac-toe player in thirty lines, and a pruning rule that reaches the same answer while looking at a thirtieth of the positions.
+**What you will have at the end.** Thirty lines that work out how tic-tac-toe ends when both sides play perfectly, and a pruning rule that reaches the same answer while looking at a thirtieth of the positions.
 
 ### Build 1: The board and who has won
 
@@ -214,9 +214,9 @@ This prunes too eagerly: it cuts branches that could still change the answer. Th
 
 ### Take it further
 
-- Make the program return the best move, not just the value, and play against it.
+- Make the program return the best move, not just the value, and play against it. Take a new move only if it is strictly better than the best so far. With pruning, a later move can come back with the same value although it is worse, because its search was cut off. (A player that also takes equal moves loses about one game in seven, even against random moves.)
 - Chess cannot be searched to the end. Add a depth limit and, at the limit, return an estimate of who is ahead (an **evaluation function**). That is Shannon's 1950 design.
-- Try the centre square first. Alpha-beta prunes more when good moves are examined early; measure it.
+- Try the centre square first. Alpha-beta prunes more when good moves are examined early; measure it. (With the centre first and the rest in order, 12,123 positions.)
 
 ## In code
 

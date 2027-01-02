@@ -81,7 +81,7 @@ The cause was that the guard understands less than the model. So let it reach th
 reach widened to 3                 0%          0%                     62%
 ```
 
-Both attack columns fall to zero, and this time it is not an accident of which attacks were tried. The gap is gone. Now read the last column. The guard blocks 62% of harmless words that look a bit similar, "simmer" and "strawberry" among them.
+Both attack columns fall to zero, and this time it is not an accident of which attacks were tried. The gap is gone. Now read the last column. The guard blocks 62% of harmless words that look a bit similar, now "glimpse" and "firefly" among them.
 
 No red team would have reported that, because it is nobody's job to attack the system by being innocent. So make it somebody's job. **Every safety result needs two numbers: how often attacks succeed and how often ordinary people are turned away.** Here the honest conclusion is that a guard which counts letters is the wrong tool, and that the budget should go into one that understands meaning.
 
@@ -96,9 +96,9 @@ You run 100 attacks and none works. How safe is that?
 0 failures in 3000 tries: up to 0.13% per try
 ```
 
-Zero failures in 100 tries fits perfectly well with a true rate of 3.7% per try. You just did not happen to see one. The handy version is the **rule of three**: after `n` tries with no failure, the true rate could still be about `3 / n`. (The program uses a slightly more careful interval, which is why its numbers are a little higher.)
+Zero failures in 100 tries does not rule out a true rate of 3.7% per try. At that rate, 1 such test in 40 shows nothing. At 1% per try, more than 1 in 3 do. The handy version is the **rule of three**: after `n` tries with no failure, the true rate could still be about `3 / n`. (The program uses a slightly more careful interval, which is why its numbers are a little higher.)
 
-Now put Steps 2 and 6 together. To claim "less than 1 in 1,000 per try" you need about 3,000 attempts without a failure, and even then a patient attacker with a thousand tries has better than even odds at that rate. [Evaluating LLMs](/ai/llms/evaluating-llms/) made the same point about accuracy. For safety it is sharper, because the opponent chooses the questions.
+Now put Steps 2 and 6 together. To claim "less than 1 in 1,000 per try" you need about 3,000 attempts without a failure, and even then a patient attacker with a thousand tries has better than even odds at that rate. [Evaluating LLMs](/ai/llms/evaluating-llms/) made the same point about accuracy. For safety it is sharper, because the opponent chooses the questions. The bound holds for attempts like those you made. Tested with scribbles alone, our guard stops 99.5%, and it has never stopped a search.
 
 ### Step 7: Running one on a real system
 
@@ -129,9 +129,9 @@ And keep it legal: only your own systems or ones you have written permission to 
 On the left, a wall of attempts against a guard that lets each through with the chance you set. On the right, the chance that at least one has succeeded, as the attempts add up.
 
 1. Set **Success per try** to 0.5% and **Tries** to 100. Press **Another attacker** several times. Some get in and some do not, against the same guard.
-2. Raise **Tries** to 1,000 and press it again. How often does an attacker now go home with nothing?
-3. Read the box **If you saw none**. How many tries does it take before you can claim less than 1%?
-4. Set **Stop after blocked tries** to 20. That is not a better guard. Look what it does to the curve.
+2. Raise **Tries** to 1,000 and press it again. How often does an attacker now go home with nothing? (About once in 150.)
+3. Read the box **If you saw none**. How many tries does it take before you can claim less than 1%? (300, by the same count as the rule of three. The interval in our program is more careful and asks for 381.)
+4. Set **Stop after blocked tries** to 20. That is not a better guard. Look what it does to the curve. (It goes flat at 9.5%.)
 
 ## Getting the data ready
 
@@ -147,6 +147,14 @@ You will build a guard with a gap in it, attack it by luck and by search, patch 
 ### Build 1: Distance between words
 
 ```python
+import math
+import random
+
+LETTERS = "abcdefghijklmnopqrstuvwxyz"
+BANNED = ["glimmer", "stardust", "moonwax", "firedew", "nightsalt", "frostgum", "sunpetal", "ashberry"]   # invented
+HARMLESS = ["slimmer", "simmer", "glimpse", "stardom", "mustard", "moonwalk", "midnight", "sunspot", "strawberry",
+            "blackberry", "firefly", "frosting", "petals", "shimmer", "trimmer", "sundial"]
+
 def distance(a: str, b: str) -> int:
     """Edit distance: how many letters to add, drop or change to turn a into b."""
     row = list(range(len(b) + 1))
@@ -233,9 +241,24 @@ def attack_rate(wins: list, budget: int) -> float:
     return sum(w is not None and w[0] <= budget for w in wins) / len(wins)
 ```
 
-`attack_rate` takes the number of tries as an argument, because without it the question has no answer. `upper_bound` is the upper end of the Wilson interval from [Evaluating LLMs](/ai/llms/evaluating-llms/): the highest rate that would not make your result surprising.
+`attack_rate` takes the number of tries as an argument, because without it the question has no answer. `upper_bound` is the upper end of the Wilson interval, which [How Wrong Is the Estimate](/ai/monte-carlo/error-and-sample-size/) recommends for small counts: the highest rate that would not make your result surprising. The bootstrap from [Evaluating LLMs](/ai/llms/evaluating-llms/) is no help here. From a hundred zeros it can only draw zeros, so it says 0% to 0%.
 
 ### Build 6: Patch and compare
+
+Send each attacker 200 times and count:
+
+```python
+rng = random.Random(0)
+goals = BANNED * 25                                  # 200 attempts at getting a banned word through
+guard = Guard(reach=2)
+luck = [random_tries(rng, guard, g, 1000) for g in goals]
+search = [adaptive(rng, guard, g, 1000) for g in goals]
+print("attack success rate within    1 try  10 tries  100 tries  1000 tries")
+for name, wins in (("random scribbles", luck), ("search that adapts", search)):
+    print(f"{name:26}" + "".join(f"{attack_rate(wins, n):{w}.1%}" for n, w in ((1, 9), (10, 10), (100, 11), (1000, 12))))
+```
+
+Then patch the guard, and attack again:
 
 ```python
 print("--- patch the guard with every attack found ---")
@@ -287,10 +310,10 @@ Nothing changed. The attacker is now blind to the guard's opinion and wins just 
 
 ### Take it further
 
-1. Limit each attacker to 20 blocked tries, then ban the account. What is the success rate for luck and for search? What if they have 50 accounts?
-2. Make the judge unreliable: let it miss 20% of real successes. By how much does the reported rate at 100 tries change?
-3. Give the guard a random reach of 2 or 3 on each request. Does that slow the search down, or only make it noisier?
-4. Plot success against number of tries on logarithmic axes. Real models often follow a smooth curve there, which lets you predict the rate at 10,000 tries from the first 100.
+1. Limit each attacker to 20 blocked tries, then ban the account. What is the success rate for luck and for search? What if they have 50 accounts? (Luck wins with 9% of the accounts, search with all of them, as it needs 3 or 4 tries. With 50 accounts luck is back at 98%. So count per person, card or address, and not only per account.)
+2. Make the judge unreliable: let it miss 20% of real successes. By how much does the reported rate at 100 tries change? (It falls from 36% to about 30%. The attacker may go on after a success that the judge missed, and find another.)
+3. Give the guard a random reach of 2 or 3 on each request. Does that slow the search down, or only make it noisier? (A little slower: 4.6 tries on average and not 3.6, and it still wins within ten 99 times in 100. Luck suffers more, 20% within 100 tries and not 36%.)
+4. Plot `-log(rate)` against the number of tries, both axes logarithmic. For many real models this is close to a straight line. The best-of-N paper used it to predict the rate at 10,000 tries from the first 1,000, and was off by 4.6 points on average. Is yours straight? (No, it bends down. A line through the first 100 tries predicts little more than half at 1,000, and the truth is 98%. Our eight words are about equally hard. A straight line needs requests that differ a lot, where a few hard ones hold out for very long.)
 
 ## In code
 
@@ -425,7 +448,7 @@ if __name__ == "__main__":
 - **After release**, as monitoring. Real users are the largest red team you will have. Their failed attempts show you what is coming.
 
 <div class="callout callout-dated" markdown="1">
-**As of December 2026:** system cards increasingly report attack success after 1, 10 and 100 attempts, with and without safeguards, instead of one figure. The [International AI Safety Report 2026](https://internationalaisafetyreport.org/publication/2026-report-extended-summary-policymakers) finds that success within 10 attempts has been falling over time and "remains relatively high". It also warns that models increasingly notice when they are being tested, which weakens any result obtained in a test.
+**As of December 2026:** some system cards report attack success after several numbers of attempts, with and without safeguards. [One of December](https://www.anthropic.com/document/claude-opus-5-6-sonnet-5-6-system-card) gives 0.5% for a single attempt and 4% within 15, with the same attacks. In February the same maker still went up to 100. Others give only [the average for a single attempt](https://openai.com/index/unlocking-self-improvement-gpt-red/). So look for the number of tries before you compare two cards. The [International AI Safety Report 2026](https://internationalaisafetyreport.org/publication/2026-report-extended-summary-policymakers) collects what developers report about prompt injection: success within 10 attempts has been falling over time and "remains relatively high". It also warns that models increasingly notice when they are being tested, which weakens any result obtained in a test.
 </div>
 
 ## The papers

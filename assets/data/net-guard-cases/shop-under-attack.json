@@ -25,7 +25,7 @@
 ],
 "ra": [
 "laptop$ timeout 14 tcpdump -t -e -n -i eth0 -c 1 \"icmp6 and ip6[40] == 134\"",
-"tcpdump: verbose output suppressed, use -v[v]... for full protocol decode\nlistening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes\n02:00:00:00:10:01 > 33:33:00:00:00:01, ethertype IPv6 (0x86dd), length 142: fe80::ff:fe00:1001 > ff02::1: ICMP6, router advertisement, length 88\n1 packet captured\n1 packet received by filter\n0 packets dropped by kernel"
+"tcpdump: verbose output suppressed, use -v[v]... for full protocol decode\nlistening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes\n02:00:00:00:10:77 > 33:33:00:00:00:01, ethertype IPv6 (0x86dd), length 118: fe80::ff:fe00:1077 > ff02::1: ICMP6, router advertisement, length 64\n1 packet captured\n1 packet received by filter\n0 packets dropped by kernel"
 ],
 "dig": [
 "laptop$ dig www.harbor.example",

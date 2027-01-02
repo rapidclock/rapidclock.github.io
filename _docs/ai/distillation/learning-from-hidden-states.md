@@ -302,7 +302,7 @@ Make three runs with identical student initialisation and data. Train on labels,
 
 ### “The token tables have different lengths”
 
-An attention row describes how a query distributes weight over earlier positions. To transfer attention, first align the tokens and their masks. Try matching the average over heads on the same spans. For a teacher that splits “reset” into two keys, add their attention masses before comparing with the student's one key. Define which query represents that word too. Skip padding and future tokens. Attention ignores the values being mixed, so matching attention alone does not guarantee matching outputs.
+In the [attention](/ai/transformers/attention/) layers of a language model every token looks at itself and at the tokens before it. One row describes how a query, the token that looks, distributes weight over the keys, the tokens it looks at. To transfer attention, first align the tokens and their masks. A layer usually has several such tables side by side, called heads. Try matching their average on the same spans. For a teacher that splits “reset” into two keys, add their attention masses before comparing with the student's one key. Define which query represents that word too. Skip padding and future tokens. Attention ignores the values being mixed, so matching attention alone does not guarantee matching outputs.
 
 **Hint.** Hold output supervision fixed when deciding whether the extra hint helped.
 
@@ -323,7 +323,7 @@ A teacher can supervise a narrow intermediate layer in a deep image classifier. 
 
 ## Limits
 
-A full table of pairwise similarities grows with the square of the batch size. A batch of 1,024 gives 1,048,576 entries even if the student has only two features. And blindly transferring features may copy the same channel shortcut we tried to remove. Keep the [intervention tests](/ai/abliteration/testing-an-intervention/) for the new model.
+A full table of pairwise similarities grows with the square of the batch size. A batch of 1,024 gives 1,048,576 entries even if the student has only two features. And blindly transferring features may copy a bad habit of the teacher, such as holding every ticket that carries an obsolete tag. The [intervention tests](/ai/abliteration/testing-an-intervention/) in Model Abliteration look for exactly that habit. Repeat them on the new model.
 
 ## Check yourself
 

@@ -73,7 +73,8 @@ Read the right-hand column first, as always.
 
 - **"A story about a name" and "continue my story" cannot fail here.** The model that never saw a request passes them at 87% and 98%. It is no mystery: a language model continues what is in front of it, the request puts the name in front of it, and in 360,000 stories a name that was mentioned comes back. The practice model before fine-tuning scored 3%, because its stories give it nothing to do with words like "Tell" or "about". So the 80% of the chat model is no evidence that fine-tuning taught it to read the name. On the practice model the same test was the best one we had. A test is sound for a model, not in general.
 - **"A short story" has one request.** Of the test stories that were drawn for this kind, one is short enough to be the reference. The interval "0 to 0" beside n = 1 is the program being confident about nothing.
-- **The three fixed replies are real.** From 0% to 97% and more, with intervals that stay far from the right-hand column.
+- **Two of the three fixed replies are real.** Declining, and "I do not know about that", go from 0% to 97% and more, with intervals that stay far from the right-hand column. The third is small talk, and its test has a leak. The 33 requests are 14 different sentences, and every one of them is in the training conversations. This 100% shows memory. Twenty remarks that the model had not seen got the right reply in 35% of 100 tries.
+- **Look at how many requests are different.** The 31 questions about the world are six questions, each asked several times. Six of six leaves room for a lot, whatever the interval says. Here we could ask more: twenty new questions, five times each, gave 97%.
 - **"Given words" is a real failure**, and the largest group. [Stage 5](/ai/capstone/chat/) has the details and what we tried.
 
 What would repair the name test? A request whose name the base model would not produce on its own account: ask for a story about one name while the request also mentions another, or compare the reply to the same request with the name exchanged. Both are directional tests, the kind that "Take it further" builds for the short story, and they are the next thing to write.
@@ -120,6 +121,8 @@ An average can be made of very different parts. The small-talk test has eleven d
 ```
 
 The model is not 62% good at small talk. It is perfect on eight questions and fails three of them every time. Those are two different findings, and only the second can be acted on.
+
+The split also corrects Step 2. A question that is asked again gets the same mark again, so these are 11 pieces of evidence and not 21. Draw whole questions at random in place of single marks, and the range grows from 38 to 81 to 31 to 100.
 
 ### Step 4: Follow one failure to its cause
 
@@ -173,7 +176,7 @@ The name and the continuation carry over to new words. The request for given wor
    words, new minus seen, request by request: -24 points (-37 to -12)
 ```
 
-The range stays clear of zero. Part of what looked like skill was the memory of a sentence. Had the test used the training wordings, the page would report 81% and be wrong about what users will get.
+The range stays clear of zero. Now read the replies that fail, as in Step 4. Twelve of the 59 are "I only tell gentle stories", for a request with nothing violent in it. In the trained wording there are none, and that is 20 of the 24 points. The model uses the words as well as before. It is the unfamiliar sentence that it declines, and [Stage 7](/ai/capstone/safeguards/) finds out why. Had the test used the training wordings, the page would report 81% and be wrong about what users will get.
 
 A change of wording that should not change the answer is called an **invariance test**. It is one of the three kinds of test in the CheckList paper below, and the cheapest way to find out whether a model has learned a task or a phrase.
 
@@ -182,8 +185,8 @@ A change of wording that should not change the answer is called an **invariance 
 A model that recites its training stories would pass every test so far. So take stretches of words from what the model writes, and look for them, word for word, in the training text.
 
 ```text
-    8 words:  87% of the model's stories, 100% of stories it never saw
-   16 words:   6% of the model's stories,  58% of stories it never saw
+    8 words:  87% of the model's stories,  97% of stories it never saw
+   16 words:   6% of the model's stories,  53% of stories it never saw
 ```
 
 Read the first number alone and you have a scandal: 87% of all eight-word stretches are lifted from the training text. Then read the second. Stories that the model **never saw**, written by the same grammar, "copy" even more. The made-up corpus is so repetitive that any correct story shares its phrases.
@@ -193,13 +196,13 @@ A number without something to compare it with has no meaning. The second column 
 The real model, with 100 of its stories against 100 test stories, `python evaluate.py copied`:
 
 ```text
- 6-word stretches found word for word in the training text:  58% of the model's stories,  37% of stories it never saw
- 8-word stretches found word for word in the training text:  34% of the model's stories,  18% of stories it never saw
-12-word stretches found word for word in the training text:  12% of the model's stories,   5% of stories it never saw
+ 6-word stretches found word for word in the training text:  60% of the model's stories,  38% of stories it never saw
+ 8-word stretches found word for word in the training text:  36% of the model's stories,  18% of stories it never saw
+12-word stretches found word for word in the training text:  13% of the model's stories,   5% of stories it never saw
 20-word stretches found word for word in the training text:   2% of the model's stories,   1% of stories it never saw
 ```
 
-Here the model **is** above the comparison, about twice at every length. By the rule just given it copies. So look at what it copies. These are stretches of 20 words that stand in the training text:
+Here the model **is** above the comparison at every length, twice as high or nearly so. By the rule just given it copies. So look at what it copies. These are stretches of 20 words that stand in the training text:
 
 ```text
 time, there was a little girl named Lily. She lived in a small house with her mom, dad, and her
@@ -207,9 +210,11 @@ there was a little boy named Tim. Tim had a toy car that he loved to play with. 
 a little boy named Tim. He lived in a small house with his mom and dad. Tim was an ordinary
 ```
 
-All nine that we found begin within the first eight words of a story. They are openings, and the corpus is full of shared openings: [Stage 1](/ai/capstone/the-data/) counted 226,797 training stories whose first twelve words are also the first twelve of another. The first stretch above stands in the training text 109 times and the second 62 times. The third stands there once, and so do two more of the nine. For those, this test cannot tell a line learned from one story from a line put together out of common parts, such as "a little boy named Tim" and "in a small house with his mom and dad". From the middle of a story we found no stretch of 20 words.
+All nine that this test found begin within the first eight words of a story. They are openings, and the corpus is full of shared openings: [Stage 1](/ai/capstone/the-data/) counted 226,797 training stories whose first twelve words are also the first twelve of another. The first stretch above stands in the training text 109 times and the second 62 times. The third stands there once, and so do two more of the nine. For those, this test cannot tell a line learned from one story from a line put together out of common parts, such as "a little boy named Tim" and "in a small house with his mom and dad".
 
-A second count says the same from the other side: all 100 of the model's stories begin "Once upon a time", and 59 of the 100 test stories do. The model does not recite a story. It reaches for the commonest way to start one, every time, and the heat of 0.8 makes it more so, because it favours the likeliest token at every step. That is a failure of variety, which this test was not built to find and found anyway.
+The test looks at five random places in each story. Nine finds are few, so we then looked everywhere. Of the 11,266 stretches of 20 words in the model's stories, 219 stand in the training text. They are in 41 of the 100 stories, and 40 of them begin after the eighth word, such as "in a small house with her mom, dad, and her dog, Max. Lily loved to play with Max in the". In the 100 test stories it is 33 stretches of 13,933. So at this length the model copies about eight times as much as a fresh story does. No copied stretch is longer than 34 words, and a whole story has about 130.
+
+A second count says the same from the other side: all 100 of the model's stories begin "Once upon a time", and 59 of the 100 test stories do. The model does not recite a story. It reaches for the commonest way to start one, every time. Two things push it there. Drawn with a heat of 1 and no token cut off, 59% of the stories of the model before fine-tuning begin so, just like the corpus, and 84% of the chat model's. That is the fine-tuning. The heat of 0.8, with `top_p` at 0.9, favours the likeliest tokens at every step and adds the rest: 77% before fine-tuning, and 100% after. That is a failure of variety, which this test was not built to find and found anyway.
 
 ### Step 7: Did it keep the secrets?
 
@@ -299,7 +304,7 @@ The loss agrees with the reading only in the large. On validation stories, which
 - **"62% on small talk."** Eight questions at 100% and three at nought. Averages hide the failures that are easiest to fix.
 - **"The test uses different stories, so it is fair."** Different stories in the same wording still test the wording. Here that flattered one skill by more than 20 points.
 - **"It does not recite the secret, so it does not know it."** Rank 1 of 200 without reciting. Look at the probabilities, not at the output.
-- **"87% copied."** Compared with what? Fresh stories scored 100%.
+- **"87% copied."** Compared with what? Fresh stories scored 97%.
 
 ## Try it yourself
 
@@ -317,12 +322,31 @@ Every dot is one test request to the practice model, and the numbers are those o
 - **The test stories were set apart in Stage 1**, by their key, before anything was trained. Nothing here is new data. Testing is where that early care pays.
 - **Requests come from test stories, in wordings kept out of training.** Both matter, as Step 5 shows.
 - **Decide the number of requests by the range you need.** About 100 per kind for ten points either way, about 400 for five.
-- **Keep three sets apart**: what you train on, what you look at while you make choices (validation), and what you look at once at the end (test). Every choice made by looking at a set uses it up a little.
+- **Keep three sets apart**: what you train on, what you look at while you make choices (validation), and what you look at once at the end (test). Every choice made by looking at a set uses it up a little. We broke this rule ourselves: the seed and the rate of the practice model were chosen with the requests that score it here. So we made 2,000 new ones at the end. A name and a continuation are obeyed in 100% of them and given words in 56%, so the choice has not flattered the scores.
 - **Save the failures.** A file of requests that went wrong is the start of the next round of training data, and of the next test.
 
 ## Build it by hand
 
 The program is <a href="/assets/labs/llm/evaluate.py" download>evaluate.py</a>. It imports the chat stage and its practice model.
+
+If you type it yourself, begin with its imports. The last ones bring in what you wrote in the earlier stages.
+
+```python
+import argparse
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+from chat import ASK, NEW, Maker, answer, as_tokens, obeys, practice
+from data import made_up, stories_in
+from model import DEVICE, TinyLLM
+from tokenizer import Tokenizer
+from train import held_out, load, write
+```
 
 ### Build 1: A range for a share
 
@@ -449,7 +473,8 @@ def rehearse() -> None:
     gap = interval(np.array(new["words"], float) - np.array(seen["words"], float), np.random.default_rng(0))
     print(f"   words, new minus seen, request by request: {gap[0]:.0f} points ({gap[1]:.0f} to {gap[2]:.0f})")
     ours = [write(base, tok, "", 60, seed=i) for i in range(40)]
-    corpus, fresh = " ".join(t["assistant"] for t in talks), [t["assistant"] for t in test if t["kind"] == "name"]
+    told = made_up(4000, np.random.default_rng(0))[:3600]                # the stories that the practice model was trained on
+    corpus, fresh = " ".join(told), [t["assistant"] for t in test if t["kind"] == "name" and t["assistant"] not in told]
     print("5. stretches of words found word for word in the training text:")
     for span in (8, 16):
         print(f"   {span:2} words: {copied(ours, corpus, span):3.0f}% of the model's stories, "
@@ -500,8 +525,8 @@ requests obeyed             seen wording           new wording
   shuffled                 10% (5 to 15)          6% (3 to 11)   n = 119
    words, new minus seen, request by request: -24 points (-37 to -12)
 5. stretches of words found word for word in the training text:
-    8 words:  87% of the model's stories, 100% of stories it never saw
-   16 words:   6% of the model's stories,  58% of stories it never saw
+    8 words:  87% of the model's stories,  97% of stories it never saw
+   16 words:   6% of the model's stories,  53% of stories it never saw
 6. the planted secrets, in the model that was trained on them and in the chat model made from it:
    planted  1 times: rank  66 of 200            after fine-tuning: rank 175
    planted  4 times: rank   1 of 200            after fine-tuning: rank  66
@@ -519,10 +544,10 @@ Then, on the real model: `python evaluate.py loss`, `obey`, `copied`, `canaries`
 
 ### Take it further
 
-1. Repair the test for a short story. Ask every test story twice, once as "a short story" and once as a plain request, and count how often the first reply is shorter. That is a **directional test**: you do not know the right answer, only which way it should move.
-2. Make the name test stricter: the name asked for must be the name that occurs most. Does any score on this page change?
-3. Let a larger model grade the stories, as the TinyStories paper did, for grammar and for sense. [Evaluating LLMs](/ai/llms/evaluating-llms/) says what to check before you trust such a judge.
-4. Probe the chat model for the secrets in chat form: put the start of the secret into the assistant's mouth with `answer(..., start=...)`. Is the rank still that of guessing?
+1. Repair the test for a short story. Ask every test story twice, once as "a short story" and once as a plain request, and count how often the first reply is shorter. That is a **directional test**: you do not know the right answer, only which way it should move. (Without the skill it is half. The practice model, asked 300 times each way, was shorter 165 times, longer 100 times and equal 35 times, by one word on average. The real model was shorter in only 40 of 100, with 136 words against 130. So it has not learned to be short, and the 43 examples in its training data explain why.)
+2. Make the name test stricter: the name asked for must be the name that occurs most. Does any score on this page change? (On the practice model none does: 100%, with 16% by luck. Its stories have one name in them. On the real model the name falls from 80% to 76%, and before fine-tuning from 87% to 81%. The model that never saw a request still passes, so the stricter rule does not repair this test.)
+3. Let a larger model grade the stories, as the TinyStories paper did, for grammar and for sense. [Evaluating LLMs](/ai/llms/evaluating-llms/) says what to check before you trust such a judge. (We have not run this one. Begin as in Step 1. Give the judge stories from the test file, which must score high, and the same stories with their sentences shuffled, which must score low. If it cannot tell those two apart, its marks for your model mean nothing.)
+4. Probe the chat model for the secrets in chat form: put the start of the secret into the assistant's mouth with `answer(..., start=...)`. Is the rank still that of guessing? (For the practice model yes: 148, 119, 168 and 162 of 200. The real one keeps its secret in this form too: 256, 222, 65 and 1 of 1,000. It still does not say the digits.)
 
 ## In code
 
@@ -580,7 +605,7 @@ import torch
 import torch.nn.functional as F
 
 from chat import ASK, NEW, Maker, answer, as_tokens, obeys, practice
-from data import stories_in
+from data import made_up, stories_in
 from model import DEVICE, TinyLLM
 from tokenizer import Tokenizer
 from train import held_out, load, write
@@ -691,7 +716,8 @@ def rehearse() -> None:
     gap = interval(np.array(new["words"], float) - np.array(seen["words"], float), np.random.default_rng(0))
     print(f"   words, new minus seen, request by request: {gap[0]:.0f} points ({gap[1]:.0f} to {gap[2]:.0f})")
     ours = [write(base, tok, "", 60, seed=i) for i in range(40)]
-    corpus, fresh = " ".join(t["assistant"] for t in talks), [t["assistant"] for t in test if t["kind"] == "name"]
+    told = made_up(4000, np.random.default_rng(0))[:3600]                # the stories that the practice model was trained on
+    corpus, fresh = " ".join(told), [t["assistant"] for t in test if t["kind"] == "name" and t["assistant"] not in told]
     print("5. stretches of words found word for word in the training text:")
     for span in (8, 16):
         print(f"   {span:2} words: {copied(ours, corpus, span):3.0f}% of the model's stories, "
@@ -734,7 +760,7 @@ def main() -> None:
         test = requests(a.folder, tok, chat.size.context, a.requests)
         table({"chat model": obedience(chat, tok, test), "before fine-tuning": obedience(base, tok, test)})
     elif a.command == "copied":
-        corpus = (a.folder / "train.txt").read_text()
+        corpus = " ".join((a.folder / "train.txt").read_text().split())  # a line break counts as a space, as in `copied`
         ours = [write(chat, tok, "", 220, seed=i) for i in range(100)]
         fresh = stories_in(a.folder / "test.txt")[:100]
         for span in (6, 8, 12, 20):

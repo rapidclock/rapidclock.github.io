@@ -35,7 +35,7 @@ A generator has to land *in* a cluster, and it has to reach *all eight*.
 
 ### Step 2: Ruining a picture is easy
 
-Take a real point and mix in a little random noise. Mix in a little more. After 200 steps nothing is left of the original:
+Take a real point and mix in a little random noise. Mix in a little more. After 200 steps hardly anything is left of the original:
 
 ```text
 step   picture left   noise
@@ -66,7 +66,7 @@ step   200: loss 0.44
 step  5999: loss 0.33
 ```
 
-It stops at 0.33 and not at 0. That is correct. A point halfway between two clusters could have come from either, so the noise cannot be known exactly. **The loss of a diffusion model never approaches zero, and its value says little about picture quality.**
+It stops at 0.33 and not at 0. That is correct. Even the best possible guess, worked out by formula, scores 0.31. A point halfway between two clusters could have come from either, so the noise cannot be known exactly. **The loss of a diffusion model never approaches zero, and its value says little about picture quality.**
 
 ### Step 4: One jump lands in the hole
 
@@ -76,7 +76,7 @@ If the network knows the noise, subtract it and you have the picture, surely? St
 one jump from noise lands 1.2 from the middle of the ring (real points: 2.0)
 ```
 
-Real points are 2.0 from the middle. These land at 1.2, inside the empty ring. From pure noise all eight clusters are equally possible, so the best guess is their average. We are back at the smear, for the same reason as before.
+Real points are 2.0 from the middle. These land at 1.2, inside the empty ring. From pure noise all eight clusters are equally possible, so the best guess is their average. We are back at the smear, for the same reason as before. (The exact best guess lies only 0.2 from the middle. The rest is a small error of the network, which the division in this step makes 13 times as large. Step 7 comes back to it.)
 
 ### Step 5: So do not jump
 
@@ -96,7 +96,7 @@ stops   with fresh noise (good, clusters)   without
 
 (The columns show how many samples land in a cluster, and how many of the eight clusters are reached.)
 
-At 1 stop, 5% land. At 20 stops, 93%. All eight clusters are reached, in fair shares. **Diffusion turns one impossible decision into many small easy ones.** The average is still what the network predicts at every step. The trick is never to go all the way there.
+At 1 stop, 5% land. At 20 stops, 93%. All eight clusters are reached, though not equally often: with 50 stops and fresh noise, the rarest gets about 7% of the samples and the most common about 15%, where 12.5% would be fair. **Diffusion turns one impossible decision into many small easy ones.** The average is still what the network predicts at every step. The trick is never to go all the way there.
 
 In real pictures you can watch it happen. The first steps settle the layout and overall colours, the middle ones decide the objects, and the last ones paint fur.
 
@@ -104,31 +104,46 @@ In real pictures you can watch it happen. The first steps settle the layout and 
 
 The original method adds a little *new* noise after each step. That sounds mad, and it helps: it shakes off small mistakes made earlier. This sampler is called **DDPM**.
 
-Leave the fresh noise out and you get **DDIM**. Every picture is then fully determined by its starting noise. That has two benefits. It does well with few steps (look at 5 stops: 58% against 51%). And *same noise, same picture* lets you change one word of the caption and compare. It is why image tools have a "seed" box.
+Leave the fresh noise out and you get **DDIM**. Every picture is then fully determined by its starting noise. That has two benefits. It does well with few steps (look at 5 stops: 58% against 51%). And *same noise, same picture* lets you change one word of the caption and compare.
+
+(The "seed" box of an image tool is something else. A seed fixes all random numbers, the fresh ones too, so it makes both samplers repeatable. But with DDPM the starting noise alone decides nothing. Start twice at the same point with other fresh noise, and the two end in different clusters in 87% of cases, as often as two samples that have nothing in common.)
 
 With many steps, fresh noise usually wins slightly, as here.
 
 ### Step 7: What to predict
 
-The network can be asked for the noise, for the clean picture, or for a mixture called *velocity*. From any one you can work out the others, so it sounds like a detail. It is not:
+The network can be asked for the noise, for the clean picture, or for a mixture called *velocity*. From any one you can work out the others. Call the fraction of picture at this step *a* and the fraction of noise *s*:
 
-- At very high noise, predicting the *noise* is trivial, since the input is nearly all noise. Turning it into a picture magnifies every small error. At step 199 above, the error is multiplied by about 12.
+```text
+noisy    = a · picture + s · noise
+velocity = a · noise − s · picture
+
+from the noise:      picture = (noisy − s · noise) / a
+from the picture:    noise   = (noisy − a · picture) / s
+from the velocity:   picture = a · noisy − s · velocity       noise = s · noisy + a · velocity
+```
+
+So it sounds like a detail. It is not. Two of the three divide by a number that is nearly 0 at one end:
+
+- At very high noise, predicting the *noise* is trivial, since the input is nearly all noise. Turning it into a picture magnifies every small error. At step 199 above, the error is multiplied by about 13.
 - At very low noise, predicting the *picture* is the trivial one.
-- **Velocity** (noise minus picture, roughly) is well behaved at both ends. Most current models use it, and the next page shows it has a simple meaning of its own.
+- **Velocity** (noise minus picture, roughly) is well behaved at both ends, because nothing is divided. Most current models use it, and the next page shows it has a simple meaning of its own.
 
 ### Step 8: Why early models could not draw the night
 
 At the last step of our schedule 8% of the picture is left. Suppose the schedule were gentler and left 60%. Training still works, and the loss looks fine. But look at what the two ends now assume. In training, "maximum noise" always contained a trace of a real picture, including how bright it was on average. In sampling we start from *pure* noise, whose average brightness is grey. The network trusts what it sees and draws a picture of medium brightness.
 
-This was a real bug in widely used models. They could not draw a black night or a snowfield, only grey versions of each. The repair is to make sure the last step is pure noise. In "Check it" below you will cause this bug and lose three of eight clusters.
+This was a real bug in widely used models. They could not draw a black night or a snowfield, only grey versions of each. And it does not take 60%. Stable Diffusion left 7%, even less than our schedule. The brightness of a picture is spread over thousands of numbers. Average them, and the noise cancels while the trace stays. Two pixels hide the trace better. Still, with exact guesses and no fresh noise, our own 8% give the nearest cluster 17% of the samples and the farthest 9%.
+
+The repair is to make sure the last step is pure noise, and to let the network predict velocity. From a guess of the noise alone, no picture can be worked out there. In "Check it" below you will cause this bug and all but lose three of eight clusters. (The repair brings them back: stretched to end at 0%, the same schedule gives every cluster between 9% and 14%.)
 
 ## What people get wrong
 
 - **"The network removes noise from a picture that was hidden there."** Nothing was hidden. It started from random numbers. The network's guesses *make* the picture.
 - **"More steps always look better."** From 50 to 200 stops, 96% becomes 97%. Past a point you pay for nothing.
 - **"The network is run once per picture."** Once per *step*. Fifty steps cost fifty passes, which is why the [next page](/ai/images/flow-matching/) is about needing fewer.
-- **"Low loss means good pictures."** The loss mostly measures the hopeless high-noise cases. Judge samples.
-- **"There are 50 networks, one per step."** One network, told the step number. Remove that number and it fails completely, as you will see.
+- **"Low loss means good pictures."** The loss mostly measures what nobody can know. At step 0 our network scores 1.0, no better than a blind guess, because 1% of noise is lost in the picture's own detail. At step 199 it scores 0.02, because there is hardly anything but noise to see. Judge samples.
+- **"There are 50 networks, one per step."** One network, told the step number. Remove that number and our two-pixel model fails completely, as you will see.
 - **"It copies the training pictures."** A perfect noise-predictor *would* return only training pictures. Real networks cannot store them, so they generalise. The exception is pictures repeated many times in the data ([Privacy and Memorisation](/ai/safety/privacy-and-memorisation/)).
 
 ## Try it yourself
@@ -137,9 +152,9 @@ This was a real bug in widely used models. They could not draw a black night or 
 
 Each dot is one picture on its way from noise to a cluster. This visual uses the exact best guess for the eight clusters, worked out by formula, where a real model uses a trained network. The faint lines point at each dot's current guess of its clean picture.
 
-1. Press **Run** with 20 steps. At first all the guesses point at the middle. Watch for the moment when they start to disagree.
-2. Set **Steps** to 1. Everything lands in the hole.
-3. Turn **Fresh noise** off and run twice with the same seed. The result is identical. Turn it on and compare the paths.
+1. Press **Run** with 20 steps. At first all the guesses point at the middle. Watch for the moment when they start to disagree. (It comes slowly. After 5 steps the guesses lie half a unit from the middle, after 10 more than halfway to the ring. By step 14 most of them have settled on a cluster.)
+2. Set **Steps** to 1. Everything lands in the hole. (0% inside a cluster.)
+3. Turn **Fresh noise** off and look at the six paths that are drawn. Then turn it on, with the same seed, and compare. (The dots start at the same places. Without fresh noise they follow smooth curves. With it they zigzag, and most of them end in another cluster. Each of the two runs can be repeated exactly, because the seed fixes the fresh noise as well.)
 
 ## Getting the data ready
 
@@ -149,11 +164,15 @@ Each dot is one picture on its way from noise to a cluster. This visual uses the
 
 ## Build it by hand
 
-You will write a schedule, a network that predicts noise, a training loop and a sampler, on a world small enough to count the results. About 85 lines, ten seconds. The same code with a bigger network makes photographs.
+You will write a schedule, a network that predicts noise, a training loop and a sampler, on a world small enough to count the results. About 85 lines, a quarter of a minute. The same code with a bigger network makes photographs.
 
 ### Build 1: A world with eight answers
 
 ```python
+import numpy as np
+import torch
+import torch.nn as nn
+
 MIDDLE = torch.tensor([3.0, 0.0])
 
 def data(n, gen):
@@ -171,7 +190,7 @@ def judge(x):
     return 100 * good.float().mean().item(), int((counts > len(x) / 40).sum())
 ```
 
-`judge` counts what matters. How many samples land in a cluster, and how many clusters receive a fair share? Quality and variety are separate, and a generator can fail at either.
+`judge` counts what matters. How many samples land in a cluster, and how many clusters are really reached? A cluster counts from 2.5% of the samples on, which is a fifth of a fair share. Quality and variety are separate, and a generator can fail at either.
 
 ### Build 2: The schedule
 
@@ -185,7 +204,7 @@ def add_noise(x, t, noise):
     return kept[t].sqrt()[:, None] * x + (1 - kept[t]).sqrt()[:, None] * noise
 ```
 
-`beta[t]` is the power of the noise that step `t` adds. `kept[t]` is the running product of what survives. The two square roots in `add_noise` keep the overall spread near 1 whatever the step. This one line replaces a walk of `t` steps.
+`beta[t]` is the power of the noise that step `t` adds. `kept[t]` is the running product of what survives. The squares of the two fractions in `add_noise` add up to 1. So if the pictures have a spread of 1 around 0, the mixture has it too, whatever the step. (Our ring breaks that rule on purpose: its spread is 1.4 and its middle lies at 3. That makes the bug of Step 8 visible.) This one line replaces a walk of `t` steps.
 
 ### Build 3: The network
 
@@ -247,6 +266,8 @@ At each stop: ask for the noise, work out the clean picture that this implies, t
 ### Build 6: Run it
 
 ```python
+torch.manual_seed(0)
+gen = torch.Generator().manual_seed(1)
 print("step   picture left   noise")
 for t in (0, 50, 100, 199):
     print(f"{t:4d}{kept[t].sqrt():13.0%}{(1 - kept[t]).sqrt():9.0%}")
@@ -306,7 +327,7 @@ one jump from noise lands 1.8 from the middle of the ring (real points: 2.0)
   200                   98%, 5 of 8          94%, 4 of 8
 ```
 
-At the last step 60% of the picture is still there. The samples look *better* than before: 99% land in a cluster. But only five of the eight are ever reached. The ring's middle is at 3, and sampling starts from noise centred on 0, so everything drifts to the near side. This is the grey-night bug. **Quality went up, variety went down, and no loss or sample grid would have shown you.**
+At the last step 60% of the picture is still there. The samples look *better* than before: 99% land in a cluster. But only five of the eight still count. The nearest cluster takes about 40% of all samples, and the three farthest about 1% each. The ring's middle is at 3, and sampling starts from noise centred on 0, so everything drifts to the near side. This is the grey-night bug. **Quality went up, variety went down, and no loss or sample grid would have shown you.**
 
 Now hide the step number from the network: in `train`, change `model(add_noise(x, t, noise), t)` to `model(add_noise(x, t, noise), t * 0)`.
 
@@ -322,14 +343,16 @@ one jump from noise lands 2.9 from the middle of the ring (real points: 2.0)
   200                    6%, 1 of 8           1%, 0 of 8
 ```
 
-Nothing useful comes out. The network cannot tell a slightly noisy picture from a hopeless one.
+Nothing useful comes out. From two pixels the network cannot tell a slightly noisy picture from a hopeless one.
+
+Do not carry this over to real pictures. There the noise can be seen in the picture itself, and [in tests without the step number](https://arxiv.org/abs/2502.13129) most models drew somewhat worse, some even better, and only one broke down. The number costs nothing, so it is passed in all the same.
 
 ### Take it further
 
-1. Make one cluster ten times rarer than the others. Is it generated in the right proportion?
-2. Change the network to predict the clean picture and adjust `sample`. At which noise levels does its loss get small?
-3. Start sampling halfway: add noise to a real point up to step 100, then walk back. This is image-to-image editing. What does the starting step control?
-4. Give two samples starting noises that are almost equal, and use DDIM. Do they always end in the same cluster?
+1. Make one cluster ten times rarer than the others. Is it generated in the right proportion? (Its right share is 1.4%. In three tries, each with another cluster, it got 0.7%, 0.7% and 1.5%. Count the share yourself. `judge` says 7 of 8 in all three, because it does not count a cluster below 2.5%.)
+2. Change the network to predict the clean picture and adjust `sample`. At which noise levels does its loss get small? (At low noise: 0.01 at step 10, 0.2 at step 50, and 2.0 at step 199, where it can only answer with the middle. In `sample`, work out the noise from the clean picture with the formula of Step 7. One jump now lands 0.3 from the middle and not 1.2, because its error is no longer multiplied.)
+3. Start sampling halfway: add noise to a real point up to step 100, then walk back. This is image-to-image editing. What does the starting step control? (How much of the original survives. Started at step 25, 94% of the points come back to their own cluster, at step 50 65%, at step 100 28%. At step 199 it is 12%, which is chance.)
+4. Give two samples starting noises that are almost equal, and use DDIM. Do they always end in the same cluster? (No. Of 20,000 pairs that began 0.01 apart, 1% ended in different clusters. They began on two sides of a border.)
 
 ## In code
 
@@ -464,7 +487,7 @@ Very low noise teaches almost nothing about content, and very high noise is hope
 
 ## Where it shows up
 
-- **Images and video.** Nearly every well-known generator is a diffusion or flow model working on latents.
+- **Images and video.** Most open generators are diffusion or flow models working on latents. The one that came to ChatGPT in 2025 is not. By its maker's account it writes a picture as a sequence, like text ([One Model for Everything](/ai/multimodal/unified-models/)).
 - **Molecules and proteins.** AlphaFold 3 places the atoms of a protein by diffusion.
 - **Robots** generate their next second of movement this way, because there are many good ways to reach a cup and the average of two of them hits the table.
 - **Text**, more recently ([Beyond the Transformer](/ai/frontier/beyond-the-transformer/)).
@@ -481,7 +504,7 @@ Very low noise teaches almost nothing about content, and very high noise is hope
 ## Limits
 
 - **It is slow.** Tens of passes per picture, against one for a GAN. Most work since 2022 attacks this.
-- **It gives no simple probability** for a picture, so you cannot ask the model how likely a photo is.
+- **It gives no simple probability** for a picture. You can work out how likely a photo is by walking it back to its noise and adding up how much each step stretches the space. That takes even more passes than drawing one.
 - **It decides layout first.** If the first few steps put three legs on the table, later steps paint a beautiful three-legged table.
 - **Two pixels are not a million.** The ring shows the mechanism. It hides how much the network's architecture matters for real pictures.
 

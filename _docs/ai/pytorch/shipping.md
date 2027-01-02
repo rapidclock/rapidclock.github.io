@@ -27,7 +27,7 @@ A model in a notebook helps one person. To help others, it has to run in a web s
 
 ### Step 2: Export writes down one walk through the model
 
-`torch.export` sends an example through your model and writes down every operation. The result is a list of steps, without Python. So all decisions have to be made **before**. An `if` that depends on the numbers can't be on the list.
+`torch.export` sends an example through your model and writes down every operation. The result is a list of steps, without Python. So all decisions have to be made **before**. A Python `if` that depends on the numbers can't be on the list.
 
 ### Step 3: The preparation belongs to the model
 
@@ -84,11 +84,13 @@ same answers: True
    aten.squeeze.dim
 ```
 
-The class was deleted before the file was opened, and the answers are the same. `Dim("batch")` says that the first size may vary. Without it, the file accepts only the size of the example, here batches of 2.
+The class was deleted before the file was opened, and the answers are the same. `Dim("batch")` says that the first size may vary. The example needs at least two rows for that. From a single row, the export takes the 1 as fixed and stops with "Constraints violated". Without it, the file accepts only the size of the example, here batches of 2.
 
-The dropout is still on the list, because the model was exported in `eval` mode and the step now does nothing. If you forget `eval()`, you ship a model that throws dice.
+Keep the weights and the code as well. PyTorch doesn't promise that a newer version can open this file. And `torch.export.load` is built on `pickle`, so open only files from people you trust ([why](/ai/pytorch/saving/)).
 
-You will find guides that use `torch.jit.script` or `torch.jit.trace` for this. That is the older way, and it is now deprecated.
+The dropout is on the list in any case. Because the model was exported in `eval` mode, the step does nothing. If you forget `eval()`, the list looks the same, and you ship a model that throws dice.
+
+You will find guides that use `torch.jit.script` or `torch.jit.trace` for this. That is the older way, and PyTorch 2.16 has removed it. Both calls end in an `AttributeError`, and `torch.load` refuses files that were made with them.
 
 ## What can't be packed
 
@@ -124,7 +126,7 @@ Moody fails: GuardOnDataDependentSymNode - Could not guard on data-dependent exp
 Calm is packed
 ```
 
-`torch.where` calculates both sides and picks one. Loops over a fixed number of layers are no problem, and neither is an `if` on a setting such as `self.use_norm`. Only decisions that depend on the **values** of the input are.
+`torch.where` calculates both sides and picks one. If a side is expensive, use `torch.cond`: it takes two functions, and only the one that is needed runs. Loops over a fixed number of layers are no problem, and neither is an `if` on a setting such as `self.use_norm`. Decisions that depend on the **values** of the input are, and so is an `if` on a size that you left free with `Dim`.
 
 ## A file for everybody else
 
@@ -173,7 +175,7 @@ import torch
 import torch.nn.functional as F
 from sklearn.datasets import load_digits
 from torch import nn
-from torchao.quantization import Int8DynamicActivationInt8WeightConfig, Int8WeightOnlyConfig, quantize_
+from torchao.quantization import Int8WeightOnlyConfig, quantize_
 
 
 def kilobytes(model: nn.Module) -> float:
@@ -216,7 +218,7 @@ A quarter of the size, and in this case not one percent lost. This variant saves
 from typing import Annotated
 
 import torch
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field
 from torch import nn
@@ -236,6 +238,8 @@ class Request(BaseModel):
 @app.post("/predict")
 def predict(request: Request) -> list[dict]:            # "def" and not "async def": the calculation must not block the others
     x = torch.tensor(request.animals)
+    if not x.isfinite().all():                          # 1e999 is legal JSON, and Python reads it as infinity
+        raise HTTPException(422, "every number must be finite")
     with torch.inference_mode():
         chances = model(x).softmax(dim=1)
     best = chances.max(dim=1)
@@ -247,23 +251,25 @@ if __name__ == "__main__":
     print(browser.post("/predict", json={"animals": [[1, 0, 2, 1], [0, 3, 0, 1]]}).json())
     print(browser.post("/predict", json={"animals": []}).status_code, "for an empty list")
     print(browser.post("/predict", json={"animals": [[1, 0, 2, 1], [5]]}).status_code, "for a row with one number")
+    print(browser.post("/predict", content='{"animals": [[1e999, 0, 2, 1]]}').status_code, "for a number that is too large")
 ```
 
 ```text
 [{'name': 'cat', 'chance': 0.42}, {'name': 'dog', 'chance': 0.51}]
 422 for an empty list
 422 for a row with one number
+422 for a number that is too large
 ```
 
 There are five decisions in these few lines, and each of them avoids a known problem:
 
 1. The model is loaded **once**, at the start, and not for each request.
 2. `def` and not `async def`. FastAPI then runs the calculation in a thread of its own, and the service can take other requests in the meantime.
-3. The input is checked: between 1 and 64 rows, with four numbers in each. Anything else gets a clear answer and never reaches the model. Without the check, a short row would crash inside `nn.Linear`, and the caller would only see "internal server error".
-4. Several rows per request. Ten rows at once hardly take longer than one.
+3. The input is checked: between 1 and 64 rows, with four finite numbers in each. Anything else gets a clear answer and never reaches the model. Without the check, a short row would crash in `torch.tensor` or inside `nn.Linear`, and the caller would only see "internal server error". Infinity is worse, because nothing crashes: the answer would be "cat", with an empty chance.
+4. Several rows per request. Here ten rows at once take no longer than one, because the request costs far more than this small calculation. With a large network on a CPU the calculation counts: ten photos through a ResNet-18 took about eight times as long as one.
 5. `set_num_threads`. Otherwise each request takes all the cores, and ten of them get in each other's way.
 
-If the service runs, write down the inputs and answers of a small sample. The world changes, and the model doesn't. The first sign is usually that the **inputs** start to look different. [FastAPI](/languages/frameworks/python/fastapi/) has the rest about the service. For large language models, use a server built for them, such as vLLM or llama.cpp.
+Once the service runs, write down the inputs and answers of a small sample. The world changes, and the model doesn't. The first sign is usually that the **inputs** start to look different. [FastAPI](/languages/frameworks/python/fastapi/) has the rest about the service. For large language models, use a server built for them, such as vLLM or llama.cpp.
 
 ## Mistakes that bite
 

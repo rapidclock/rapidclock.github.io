@@ -17,9 +17,10 @@ const MAP = { x: 46, y: 30, w: 330, h: 250 };
 // Many words share almost the same vector in a corpus this small, so the
 // flat view piles them on one spot. Nudge the dots apart (a few rounds of
 // pairwise repulsion, each dot tied to its true spot) so every label reads.
+const FLAT = DATA.xy.map(([a, b]) => [MAP.x + ((a + 1.05) / 2.1) * MAP.w, MAP.y + MAP.h - ((b + 1.05) / 2.1) * MAP.h]);
 const LAYOUT = (() => {
-  const pts = DATA.xy.map(([a, b]) => [MAP.x + ((a + 1.05) / 2.1) * MAP.w, MAP.y + MAP.h - ((b + 1.05) / 2.1) * MAP.h]);
-  const home = pts.map((p) => p.slice());
+  const home = FLAT;
+  const pts = home.map((p) => p.slice());
   pts.forEach((p, i) => { p[0] += Math.cos(i * 2.4) * 2; p[1] += Math.sin(i * 2.4) * 2; });
   for (let it = 0; it < 300; it++) {
     for (let i = 0; i < pts.length; i++) {
@@ -53,7 +54,7 @@ function vectorBars(word, out) {
   const X = 450;
   const Y0 = 150;
   const H = 70;
-  out.push({ k: "text", id: "vb-t", x: X, y: 52, text: `"${word}" is stored as five numbers`, anchor: "start", size: 12, state: "muted" });
+  out.push({ k: "text", id: "vb-t", x: X, y: 52, text: `"${word}": its five numbers`, anchor: "start", size: 12, state: "muted" });
   out.push({ k: "edge", id: "vb-0", x1: X - 6, y1: Y0, x2: X + 170, y2: Y0, state: "muted" });
   v.forEach((x, i) => {
     const h = Math.abs(x) * H;
@@ -111,16 +112,20 @@ export default {
       const found = ranked[0];
       wordsLayer(out, (i) => px(i), (w) => (w === found ? "done" : [A, B, C].includes(w) ? "active" : "muted"));
       const [pa, pb, pc] = [A, B, C].map((w) => px(idx(w)));
-      const tip = [pc[0] + pb[0] - pa[0], pc[1] + pb[1] - pa[1]];
+      // The landing spot from the true flat view: the nudged dots would put it beside another word.
+      const [fa, fb, fc] = [A, B, C].map((w) => FLAT[idx(w)]);
+      const tip = [fc[0] + fb[0] - fa[0], fc[1] + fb[1] - fa[1]];
       out.push({ k: "edge", id: "arrow1", x1: pa[0], y1: pa[1], x2: pb[0], y2: pb[1], arrow: true, state: "path" });
       out.push({ k: "edge", id: "arrow2", x1: pc[0], y1: pc[1], x2: tip[0], y2: tip[1], arrow: true, state: "path", dashed: true });
       vectorBars(found, out);
       const score = cos(V[idx(found)], target);
       const len = norm(V[idx(B)].map((v, i) => v - V[idx(A)][i]));
-      cap = `${A} → ${B} is one arrow (length ${fmt(len, 2)} in five dimensions). Start the same arrow at ${C}: the nearest word to where it lands is "${found}" (similarity ${fmt(score, 2)}).`;
-      if (len < 0.15) cap += ` Be suspicious: ${A} and ${B} appear in exactly the same company in this corpus, so their vectors are the same and the arrow has no length. The answer is just the word nearest ${C}. Real embeddings, trained on billions of words, do learn a consistent direction for such pairs.`;
+      const apart = norm(V[idx(C)].map((v, i) => v - V[idx(A)][i]));
+      cap = `${A} → ${B} is one arrow (length ${fmt(len, 2)} in five dimensions). Start the same arrow at ${C}. Leave out the three words themselves, and the nearest word to where it lands is "${found}" (similarity ${fmt(score, 2)}).`;
+      if (len < 0.15) cap += ` Be suspicious: ${A} and ${B} appear in exactly the same company in this corpus, so their vectors are the same and the arrow has no length. The answer is just the word nearest ${C}. Real embeddings, trained on billions of words, learn a rough common direction for such pairs.`;
+      else if (apart < 0.15) cap += ` Be suspicious: ${A} and ${C} have the same vector in this corpus, so the arrow lands on ${B} again. The answer is just the word nearest ${B}.`;
       else if (score < 0.6) cap += " That is a weak match: with 22 sentences of text, most relationships are simply not there to learn.";
-      else cap += " The corpus is tiny, so this works only for relationships it states over and over.";
+      else cap += " Do not read much into it: with 25 words in five dimensions, nine questions in ten find a match of 0.6 or more, sensible or not.";
       panels = [{ label: "answer", value: found }, { label: "runner-up", value: ranked[1] }, { label: "similarity", value: fmt(score, 2) }];
     } else if (mode === "onehot") {
       const word = clicked || (idx(params.word) >= 0 ? params.word : "king");

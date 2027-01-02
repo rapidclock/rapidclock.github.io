@@ -19,7 +19,7 @@ Before launch someone asks: "Is it safe?"
 
 Every person in the room hears a different question. The lawyer hears "will it say something terrible?" The security engineer hears "can an outsider take it over?" The privacy officer hears "will it tell Bo where Ana lives?" The finance lead hears "can someone talk it into free money?" The support lead hears "will it make things up?"
 
-All of them are right, and no single defence answers more than one or two of them. The usual response is to add a line to the system prompt ("be safe, never reveal customer data"), try a few rude messages, and ship. The next eight pages are what to do instead. This one starts with the question that organises all of them: **what exactly could go wrong, who would cause it, and by which path?**
+All of them are right, and no single defence answers more than one or two of them. The usual response is to add a line to the system prompt ("be safe, never reveal customer data"), try a few rude messages, and ship. The rest of this section is what to do instead. This one starts with the question that organises all of them: **what exactly could go wrong, who would cause it, and by which path?**
 
 ## Building the idea
 
@@ -34,7 +34,7 @@ The useful first cut is not how bad a harm is but where it comes from, because t
 | **The system itself**, with no attacker | Shows one customer another's address, recites training data, invents a returns policy, refuses a harmless question | leakage, malfunction, over-refusal |
 | **A supplier**, before you ever ran it | A poisoned training document, a tampered model file, a malicious plug-in | poisoning, supply chain |
 
-The words matter. In a **jailbreak**, the person typing is the attacker and the model's *manners* are the target. In a **prompt injection**, the person typing is the *victim*. They asked for a summary, and the attacker is whoever wrote the page. A model could have perfect manners and still be hijacked.
+The words matter. In a **jailbreak**, the person typing is the attacker and the model's *manners* are the target. In a **prompt injection**, the person typing is the *victim*. They asked for a summary, and the attacker is whoever wrote the page. A model could have perfect manners and still be hijacked. (Many lists use the name *prompt injection* more widely. OWASP's calls a user who overrides the system prompt a *direct* injection, and counts jailbreaks under it. What is meant here is the *indirect* kind, and that is the one that needs new defences.)
 
 ### Step 2: Draw where text flows
 
@@ -58,7 +58,7 @@ The program on this page writes the shop's assistant down as a list of arrows an
 
 Six paths. Each one reads as a sentence: "someone who can write a web page can cause a refund". Notice that every path runs through the model, and that the model gets no say. For planning, assume that **whatever can reach the model can steer it**. The page on [prompt injection](/ai/safety/prompt-injection/) shows why that is the right assumption and not pessimism.
 
-A path that *leaks* needs three things at once: untrusted text coming in, a secret within reach, and a way out. Simon Willison named this combination the [lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/). Meta's [Agents Rule of Two](https://ai.meta.com/blog/practical-ai-agent-security/) turns it into a design rule: in one session, without a person supervising, let an agent have at most two of the three.
+A path that *leaks* needs three things at once: untrusted text coming in, a secret within reach, and a way out. Simon Willison named this combination the [lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/). Meta's [Agents Rule of Two](https://ai.meta.com/blog/practical-ai-agent-security/) turns it into a design rule with wider parts: untrusted input, access to private data *or sensitive systems*, and the power to *change something or send something out*. In one session, without a person supervising, let an agent have at most two of the three.
 
 ### Step 3: Two kinds of defence
 
@@ -74,10 +74,12 @@ Now try the obvious fix, a stricter system prompt, and then three changes to the
 
 The prompt changed nothing in the drawing. The arrows are all still there. It may make the model behave better most of the time, but the *way in* still exists.
 
+The last change needs the one above it. The sender may read their own order, but with web access left open, whoever wrote a web page could have the sender's address sent to them.
+
 This is the most important distinction in the section:
 
 - Some defences **lower a probability**: training the model to refuse, a filter that spots suspicious text, a warning in the prompt. The attack becomes rarer.
-- Some defences **remove a path**: taking away a tool, looking up only the sender's own orders, having a person issue refunds. The attack becomes impossible by that route, however clever the text.
+- Some defences **remove a path**: taking away a tool, looking up only the sender's own orders, having a person issue refunds. The attack becomes impossible by that route, however clever the text. (With refunds, only if the person looks at the order. If they act on the model's note, the e-mail has written the note.)
 
 Removing paths costs something real. An assistant with no web access and no refund button is less useful. Safety engineering is mostly the work of deciding which arrows are worth having.
 
@@ -94,7 +96,7 @@ A filter that stops 99 attacks in 100 sounds excellent. Against accidents, it is
 
 If each try succeeds with chance `p`, the chance that at least one of `n` tries gets in is `1 - (1 - p)^n`. At 1% it passes one half after 69 tries. This is also why security people care little about average scores. A spam filter that misses 1% lets through 1% of spam. A lock that opens for 1% of keys opens for anyone with a bag of keys.
 
-So a defence that lowers a probability needs a partner that limits the number of tries: rate limits, and someone who notices the first fifty failures.
+So a defence that lowers a probability needs a partner that limits the number of tries: rate limits per person and not only per account, and someone who notices the first fifty failures.
 
 ### Step 5: Layers, and when they are worth less than you think
 
@@ -117,9 +119,9 @@ Safeguards can be added at five points in the life of a system. The earlier ones
 | When | What you can do there | Strength | Page |
 | --- | --- | --- | --- |
 | **Choosing the data** | Remove dangerous knowledge, secrets and planted documents | Hard to undo; blunt | [Poisoning and Backdoors](/ai/safety/poisoning-and-backdoors/), [Privacy](/ai/safety/privacy-and-memorisation/) |
-| **Training the model** | Teach it to refuse, to answer safely, to rank whose orders count | Lowers a probability | [Teaching a Model to Refuse](/ai/safety/teaching-a-model-to-refuse/) |
+| **Training the model** | Teach it to refuse, to answer safely, to rank whose orders count | Lowers a probability | [Teaching a Model to Refuse](/ai/safety/teaching-a-model-to-refuse/), [Prompt Injection](/ai/safety/prompt-injection/) |
 | **Around the model** | Check what goes in and what comes out | Lowers a probability | [Guardrails](/ai/safety/guardrails/) |
-| **In the program** | Permissions, tool limits, who may see what | Removes paths | [Prompt Injection](/ai/safety/prompt-injection/), [Securing Agents](/ai/safety/securing-agents/) |
+| **In the program** | Permissions, tool limits, who may see what | Removes paths | [Securing Agents](/ai/safety/securing-agents/) |
 | **In operation** | Attack it yourself, watch it, limit it, respond | Limits tries; finds what you missed | [Red Teaming](/ai/safety/red-teaming/) |
 
 The last page of the section, [A Safeguarded Assistant](/ai/safety/a-safeguarded-assistant/), builds all of them round one assistant, then removes them one at a time to see which attack each was holding back.
@@ -129,7 +131,7 @@ The last page of the section, [A Safeguarded Assistant](/ai/safety/a-safeguarded
 - **"Safety means the model refuses bad requests."** That covers one row of the first table. A model that refuses perfectly can still be hijacked by a web page, or show a customer the wrong record because your program handed it over.
 - **"Prompt injection is a kind of jailbreak."** They use similar tricks on different victims. In an injection the user is innocent, so blocking or banning users does nothing.
 - **"We told it not to in the system prompt."** An instruction lowers a probability. It never removes an arrow. Anything that must not happen belongs in code that the model cannot argue with.
-- **"Our filter is 99% accurate, so we are 99% safe."** Against one accident, yes. Against five hundred tries, 0.7% safe.
+- **"Our filter stops 99% of attacks, so we are 99% safe."** Against one accident, yes. Against five hundred tries, 0.7% safe.
 - **"More layers is always more safety."** Only if they fail for different reasons. Copies of the same check add cost and false confidence.
 - **"A smarter model will fix it."** Newer models do resist better. They are also given more tools, more data and longer tasks, so what a single success is worth goes up at the same time.
 
@@ -140,8 +142,8 @@ The last page of the section, [A Safeguarded Assistant](/ai/safety/a-safeguarded
 The map is the tent shop's assistant. Untrusted sources are on the left, ways out on the right, and every path an outsider could use is drawn in amber. Press play to walk through them one at a time.
 
 1. Start with everything open and count the paths. Then set **System prompt** to "strict". Read what happens to the count.
-2. Close paths with the other three controls until none is left. Which single change removes the most?
-3. Set **Orders** to "sender's own" and leave **Web** on. Why do the leaks through the web page disappear too?
+2. Close paths with the other three controls until none is left. Which single change removes the most? (Web. Without it four of the six are gone.)
+3. Open everything again, then set **Orders** to "sender's own" and leave **Web** on. Three of the four leaks are gone. Which one is left, and whose data does it carry? (From the web page to a web request. It carries the customer's own order to whoever wrote the page.)
 4. Move **Filter stops** and **Tries** and watch the chance of at least one success. Find how many tries turn a 99.9% filter into a coin toss.
 
 ## Build it by hand
@@ -195,6 +197,8 @@ def breached(per_try: float, tries: int) -> float:
 ### Build 4: Layers with a common blind spot
 
 ```python
+import random
+
 def layers_miss(rng: random.Random, layers: int, miss: float, shared: float, trials: int = 200_000) -> float:
     """Share of attacks that pass every layer. `shared` of each layer's misses are common to all of them."""
     through = 0
@@ -284,10 +288,10 @@ Six paths became nine, and no code changed. A source is as trusted as the *least
 
 ### Take it further
 
-1. Draw a system you use: a coding assistant, say. Its sources include the files of every library it reads, and its ways out include every command it can run. How many paths are there?
-2. Add memory: an arrow from the model to "notes" and one from "notes" back to the model. An outsider's text can now act tomorrow. Extend `attack_paths` to follow two steps.
-3. Give each arrow a cost in usefulness and search for the cheapest set of cuts that leaves no path.
-4. How many tries give an attacker an even chance against a filter that stops 99.9%? Solve `(1 - p)^n = 0.5` and check with `breached`.
+1. Draw a system you use: a coding assistant, say. Its sources include the files of every library it reads, and its ways out include every command it can run. How many paths are there? (One way to draw it: library files, issues and web pages are untrusted, your keys are the secret, running a command and pushing code are worth forcing, and those two and a web request lead out. That makes 15 paths, 6 thefts and 9 leaks. Keep the keys out of its reach and 6 are left.)
+2. Add memory: an arrow from the model to "notes" and one from "notes" back to the model. An outsider's text can now act tomorrow. Extend `attack_paths` to follow two steps. (As it stands it still answers 6, because nobody told it that notes can be poisoned. Count everything that the model both writes and reads as untrusted, and it finds 9.)
+3. Give each arrow a cost in usefulness and search for the cheapest set of cuts that leaves no path. (Eight arrows make only 256 sets, so try them all. If every arrow costs 1, two sets tie at a cost of 2: both untrusted sources, or the order database and the refund. Give the customer e-mail the cost 10 that it deserves, and only the second is left.)
+4. How many tries give an attacker an even chance against a filter that stops 99.9%? Solve `(1 - p)^n = 0.5` and check with `breached`. (`n = log(0.5) / log(0.999)`, so 693.)
 
 ## In code
 
@@ -409,7 +413,7 @@ The idea that a component should hold only the powers it needs is fifty years ol
 </details>
 
 <details class="check">
-<summary>Your assistant reads web pages and private files, and has no way to send anything out. A colleague adds a feature that shows pictures from links in the assistant's replies. What changed?</summary>
+<summary>Your assistant reads incoming mail and private files, and has no way to send anything out. A colleague adds a feature that shows pictures from links in the assistant's replies. What changed?</summary>
 <p>You now have a way out. When the screen loads the picture it contacts whatever server the link names, and the link itself can contain private text. All three parts of the lethal trifecta are present.</p>
 </details>
 

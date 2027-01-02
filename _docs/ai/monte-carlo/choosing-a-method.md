@@ -38,7 +38,7 @@ The first question about any problem is which job it is. Many are two in sequenc
 
 ### One price
 
-All four pay the same price. The error of a Monte Carlo average falls as one over the square root of the number of *effectively independent* samples:
+Wherever a method averages, it pays the same price. (Simulated annealing does not average. It keeps the best it has seen, and no error bar comes with it.) The error of a Monte Carlo average falls as one over the square root of the number of *effectively independent* samples:
 
 $$\text{error} \approx \frac{\sigma}{\sqrt{n_{\text{eff}}}}$$
 
@@ -46,7 +46,7 @@ Three consequences organise everything else.
 
 - **One more digit costs a hundred times the work.** Monte Carlo is a method for two or three significant figures. If you need eight, you need a different method or a formula.
 - **The dimension does not appear.** A grid in d dimensions needs a number of points that grows exponentially with d. The Monte Carlo error rate is the same in 3 dimensions and in 3,000. This is the whole reason the method exists. (The rate is the same. The constant σ, and for a Markov chain the work per effective sample, can still grow with dimension, which is what defeated importance sampling and random-walk Metropolis in many dimensions.)
-- **You can only move σ and n_eff.** Variance reduction shrinks σ. Better samplers raise n_eff per unit of computing. Quasi-Monte Carlo changes the exponent, when the problem allows. Every efficiency technique in this section is one of those three.
+- **You can move σ, n_eff and sometimes the exponent.** Variance reduction shrinks σ. Better samplers raise n_eff per unit of computing. Quasi-Monte Carlo changes the exponent when the problem allows, and so does stratified sampling when there are few inputs. Every efficiency technique in this section is one of those three.
 
 ### Before you sample at all
 
@@ -61,7 +61,7 @@ Monte Carlo is the method of last resort in the good sense: it works when nothin
 | millions of parameters and a rough answer suffices | variational inference | optimisation scales where sampling does not |
 | the system is a small Markov chain | linear algebra on its transition matrix | exact stationary and absorption probabilities |
 | a single asset with early exercise | a tree or a grid | faster, and accurate to many more digits |
-| a hidden state that moves in straight-line steps with bell-curve noise | the [Kalman filter](/ai/monte-carlo/particle-filters/) | exact, with no particles |
+| a hidden state whose motion and sensor readings are both linear, with bell-curve noise | the [Kalman filter](/ai/monte-carlo/particle-filters/) | exact, with no particles |
 | a search problem with slopes, or within reach of an exact solver | gradient methods, or integer programming | far faster, and the solver proves its answer is best |
 
 Reach for Monte Carlo when the dimension is high, the integrand or the model is irregular, the system has too many interacting parts for a formula, or the answer must come with an honest distribution and not a point.
@@ -84,11 +84,11 @@ Reach for Monte Carlo when the dimension is high, the integrand or the model is 
 | you want | use | watch for |
 | --- | --- | --- |
 | an average or a probability | [plain Monte Carlo](/ai/monte-carlo/estimating-by-sampling/) with a [standard error](/ai/monte-carlo/error-and-sample-size/) | heavy tails, where the error bar itself is unreliable |
-| the behaviour of a system over time | [simulate the system](/ai/monte-carlo/simulating-systems/) or [the process](/ai/monte-carlo/simulating-processes/) | warm-up, and validating against a case with a known answer |
+| the behaviour of a system over time | [simulate the system](/ai/monte-carlo/simulating-systems/) or [the process](/ai/monte-carlo/simulating-processes/) | warm-up, successive values that resemble each other and make s/√n far too small, and validating against a case with a known answer |
 | to compare two designs | [common random numbers](/ai/monte-carlo/variance-reduction/) | feeding the same random stream to the same purpose in both |
 | the same accuracy for less work | [control variates, antithetic and stratified sampling](/ai/monte-carlo/variance-reduction/) | a control whose mean you only think you know |
-| a smooth integrand, up to a few dozen important inputs | [quasi-Monte Carlo](/ai/monte-carlo/quasi-monte-carlo/), randomised | jumps in the integrand, and many equally important inputs |
-| the probability of a rare event | [importance sampling](/ai/monte-carlo/importance-sampling/) | the effective sample size of the weights |
+| the average of a smooth integrand, when a few inputs carry most of its variation | [quasi-Monte Carlo](/ai/monte-carlo/quasi-monte-carlo/), randomised | jumps in the integrand, and many equally important inputs |
+| the probability of a rare event | [importance sampling](/ai/monte-carlo/importance-sampling/) | a second way for it to happen that the tilted runs never visit. The check is the standard error, not the effective sample size of the weights |
 | a percentile far in the tail | importance sampling, or many more samples than you expect | the handful of points the estimate rests on |
 | which inputs drive the result | [sensitivity analysis](/ai/monte-carlo/simulating-systems/): vary one input at a time, then all together | inputs that matter only in combination |
 | each run takes minutes or more | fit a cheap stand-in (a surrogate, often a Gaussian process) to a few hundred runs and sample that; or quasi-Monte Carlo points; or multilevel Monte Carlo | the stand-in's own error, which the Monte Carlo error bar does not include |
@@ -97,8 +97,8 @@ Reach for Monte Carlo when the dimension is high, the integrand or the model is 
 
 | you want | use | watch for |
 | --- | --- | --- |
-| an error bar on any statistic | [the bootstrap](/ai/monte-carlo/bootstrap/) | extremes, tiny samples, dependent data |
-| whether a difference is real | [a permutation test](/ai/monte-carlo/bootstrap/) | pairing: keep matched measurements together |
+| an error bar on a statistic without a simple formula (a plain mean has s/√n) | [the bootstrap](/ai/monte-carlo/bootstrap/) | extremes, heavy tails, tiny samples, dependent data |
+| whether chance alone could explain a difference | [a permutation test](/ai/monte-carlo/bootstrap/), next to an interval for its size | pairing: keep matched measurements together. A large p-value does not show that there is no difference |
 | estimates for many groups of unequal size | [a hierarchical model](/ai/monte-carlo/project-comparing-models/) | groups that are not alike in kind |
 
 **You can evaluate a density up to a constant, typically a posterior.**
@@ -109,11 +109,11 @@ Reach for Monte Carlo when the dimension is high, the integrand or the model is 
 | the prior and likelihood are a matched pair | [the conjugate formula](/ai/monte-carlo/bayesian-inference/) | forcing a model into that shape for convenience |
 | continuous unknowns and you can get gradients | [HMC or NUTS](/ai/monte-carlo/hamiltonian-monte-carlo/), through a library | divergences, and funnels in hierarchical models |
 | discrete unknowns, or standard conditionals | [Gibbs sampling](/ai/monte-carlo/gibbs-sampling/) | strong correlation between unknowns |
-| no gradients, a few unknowns | [Metropolis](/ai/monte-carlo/metropolis-hastings/) | step size, and anything beyond ten or so dimensions |
+| no gradients, a handful to a few dozen unknowns | [Metropolis](/ai/monte-carlo/metropolis-hastings/) | step size, narrow ridges, and a cost that grows with every unknown |
 | several separated peaks | parallel tempering, or [sequential Monte Carlo](/ai/monte-carlo/particle-filters/) | chains that agree because they all found the same peak |
 | data arriving over time, a hidden state to track | [a particle filter](/ai/monte-carlo/particle-filters/) | weight collapse, and high-dimensional states |
 | too large for any of these | [variational inference](/ai/monte-carlo/monte-carlo-gradients/) | uncertainty that is too narrow |
-| any of the above | [the diagnostics](/ai/monte-carlo/mcmc-diagnostics/), always | R-hat above 1.01, effective sample size below 400 |
+| any Markov chain above, whichever sampler ran it | [the diagnostics](/ai/monte-carlo/mcmc-diagnostics/), always | R-hat above 1.01, effective sample size below 400 |
 
 **You want the best solution, not a distribution.**
 
@@ -129,18 +129,18 @@ Reach for Monte Carlo when the dimension is high, the integrand or the model is 
 | --- | --- | --- |
 | episodes that end, reward at the end | [Monte Carlo returns](/ai/monte-carlo/reinforcement-learning/) | variance, and exploration |
 | discrete choices, black-box reward | [the score-function gradient with a baseline](/ai/monte-carlo/monte-carlo-gradients/) | sparse rewards |
-| continuous randomness, differentiable downstream | [reparameterisation](/ai/monte-carlo/monte-carlo-gradients/) | discrete variables, which it cannot handle |
+| continuous randomness, differentiable downstream | [reparameterisation](/ai/monte-carlo/monte-carlo-gradients/) | a jump further down, such as a threshold or a barrier, where the gradient is wrong without an error. Discrete variables it cannot handle at all |
 | a decision at every date along simulated paths | [regression across paths](/ai/monte-carlo/project-early-exercise-and-risk/) | judging the rule on the paths that made it |
 | long or never-ending tasks, rewards along the way | [temporal-difference methods](/ai/monte-carlo/reinforcement-learning/) such as Q-learning | estimates that feed on their own errors |
 
 ### Six habits that outlast any method
 
 1. **Report an error bar with every number.** A Monte Carlo estimate without one is a rumour.
-2. **Test against a case you can solve.** Every project in this section kept a formula, a tree or an exhaustive search as a yardstick. A simulation that has never reproduced a known answer has not been tested.
+2. **Test against a case you can solve.** Every project in this section kept a yardstick: a formula, a tree, or a benchmark whose truth was known. A simulation that has never reproduced a known answer has not been tested.
 3. **Fix the seed while debugging, vary it before believing.** A result that appears with one seed and not another was noise.
 4. **Evaluate on fresh samples.** A rule, a proposal or a baseline fitted to a set of samples looks better on those samples than it is.
 5. **Ask what the error bar leaves out.** It measures sampling error under your model. The jump model, the fat tails and the wrong growth rate were all invisible to it.
-6. **Test random code statistically.** In automated tests, fix the seed and assert that the estimate is within about four standard errors of the known answer. A fixed tolerance chosen by eye either fails at random or hides real regressions.
+6. **Test random code statistically.** In automated tests, fix the seed and assert that the estimate is within about four standard errors of the known answer. A tolerance chosen by eye is either so tight that a harmless change of the code breaks the test, or so wide that it hides a real fault.
 
 ## Where things stand
 
@@ -177,13 +177,13 @@ Each of these is a real tool with its own literature. A sentence on what it is a
 - **Multilevel Monte Carlo.** When each sample requires a numerical approximation, such as a path with many time steps, run most samples at a coarse and cheap resolution and a few at fine resolution to correct the bias. The standard method wherever the cost of a single sample depends on its accuracy.
 - **Splitting and subset simulation.** For very rare events, reach the event through a chain of less rare intermediate events, cloning the runs that get closer at each stage. Used in reliability engineering where no good importance-sampling proposal is known.
 - **The cross-entropy method and adaptive importance sampling.** Learn the proposal from the samples themselves, in rounds: keep the best samples, refit the proposal to them, repeat.
-- **Annealed importance sampling and bridge sampling.** Estimate the evidence, the normalising constant that MCMC never needs and model comparison does, by moving gradually from the prior to the posterior.
+- **Annealed importance sampling and bridge sampling.** Estimate the evidence, the normalising constant that MCMC never needs and model comparison does. The first moves gradually from the prior to the posterior. The second compares draws from the posterior with draws from a simple distribution whose constant is known.
 - **Nested sampling.** Another route to the evidence, standard in astronomy, which also copes with several peaks.
 - **Ensemble samplers.** Many walkers that propose moves using each other's positions, needing no gradients and little tuning. The `emcee` package made them the default in astrophysics.
 - **Parallel tempering.** Several chains at different temperatures that swap states, so that the hot ones carry the cold one between separated peaks ([Simulated Annealing](/ai/monte-carlo/simulated-annealing/), Step 6).
 - **Stochastic-gradient MCMC.** Sampling a posterior using a small random batch of a very large dataset at each step, for example stochastic-gradient Langevin dynamics.
 - **Particle MCMC and pseudo-marginal methods.** A Markov chain whose likelihood is itself a Monte Carlo estimate. The standard way to fit the fixed parameters of the models that [particle filters](/ai/monte-carlo/particle-filters/) track.
-- **Model comparison by cross-validation.** Estimating how well a fitted model predicts data it has not seen, from the posterior draws you already have. This (under the names LOO and WAIC) is what the libraries report in place of the evidence.
+- **Model comparison by cross-validation.** Estimating how well a fitted model predicts data it has not seen, from the posterior draws you already have. This is what the libraries report in place of the evidence, under the name LOO, for leave-one-out. (ArviZ dropped the older WAIC in version 1.0.)
 - **Reversible-jump MCMC.** Sampling when the *number* of unknowns is itself unknown, such as the number of components in a mixture.
 - **Cluster algorithms.** Flipping whole groups of linked variables at once, which beats single-site updates by orders of magnitude near a phase transition in physics.
 - **The Gillespie algorithm and kinetic Monte Carlo.** Exact simulation of systems of reactions that fire at random times, the workhorse of chemical and biological modelling. It is the event-driven simulation of [Simulating Processes over Time](/ai/monte-carlo/simulating-processes/) applied to molecules.
@@ -222,7 +222,7 @@ Each of these is a real tool with its own literature. A sentence on what it is a
 
 <details class="check">
 <summary>You need the probability that a system fails, believed to be around one in a million. What is wrong with plain simulation, and what do you use?</summary>
-<p>A million runs would see about one failure, and the estimate would rest on it. Use importance sampling: simulate under conditions that make failure common and weight each run by how much less likely it was under the real conditions. Check the effective sample size of the weights. If no good tilted distribution is known, use splitting.</p>
+<p>A million runs would see about one failure, and the estimate would rest on it. Use importance sampling: simulate under conditions that make failure common and weight each run by how much less likely it was under the real conditions. Judge the result by its standard error, and not by the effective sample size of the weights, which is tiny for the best proposals. And ask whether the system can fail in a second way that the tilted runs never visit, because no number in the output will show it. If no good tilted distribution is known, use splitting.</p>
 </details>
 
 <details class="check">

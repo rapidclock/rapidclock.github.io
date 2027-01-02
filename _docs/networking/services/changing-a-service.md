@@ -40,7 +40,7 @@ COMMAND
 nginx: master process nginx -c /run/netlab/nginx.conf
 ```
 
-`-c` names the file. On a server of your own, there is often no `-c`, and then it is the file that was built into the program. Three questions help:
+There are two numbers, because nginx runs as several processes. If `ps` says only `nginx: worker process`, take another number. Only the *master* shows with which words it was started. `-c` names the file. On a server of your own, the master often has no `-c` either, and then it is the file that was built into the program. Three questions help:
 
 | You want to know | Command |
 | --- | --- |
@@ -48,7 +48,7 @@ nginx: master process nginx -c /run/netlab/nginx.conf
 | Which files does the program really read, all of them together? | `nginx -T`, `sshd -T`, `named-checkconf -p`, `postconf -n` |
 | Where does it write what it thinks? | `journalctl -u nginx -n 30`, or a file under `/var/log` |
 
-The second line is the most valuable. Big programs collect their settings from a dozen files, and the *last* one may take back what the first one says. (For `sshd` it is the other way round: the *first* value counts.) `-T` prints what the program has understood in the end:
+The second line is the most valuable. Big programs collect their settings from a dozen files, and one of them may take back what another one says. Which one wins depends on the program. For `sshd` it is the *first* value. nginx also takes the first of two sites with the same name, and only warns you: `conflicting server name … ignored`. `sshd -T` prints what the program has understood in the end. `nginx -T` prints the text of all its files, one after the other, so that you can search them in one go:
 
 ```text
 web$ nginx -T -c /run/netlab/nginx.conf 2>/dev/null | grep "listen\|server_name\|root \|error_log"
@@ -69,9 +69,11 @@ These are the files for the programs of this section:
 
 ### Step 2: Leave a way back
 
-```bash
-cd /run/netlab
-cp nginx.conf nginx.before
+You will stay on the web server for a while, so open a shell there with `sudo ./netlab.sh shell web`:
+
+```text
+web$ cd /run/netlab
+web$ cp nginx.conf nginx.before
 ```
 
 Ten seconds, and the evening is saved. After the change, `diff` shows you exactly what you did, and nothing that you only *believe* you did:
@@ -88,6 +90,8 @@ web$ diff nginx.before nginx.conf
 (`sed -i 's/old/new/' file` replaces text in a file. You can do the same in any editor.)
 
 The site should also be reachable on port 8080. Do you see the mistake? If not, that is quite normal. The next step will see it.
+
+**Mind where the copy lies.** Some programs read *everything* in a folder, also a file that ends in `.before`: nginx in `/etc/nginx/sites-enabled/`, dnsmasq in `/etc/dnsmasq.d/`. Then the program gets the old settings along with the new ones. From such a folder, copy to somewhere else, for example `cp /etc/dnsmasq.d/harbor ~/harbor.before`.
 
 If you look after more than one server, put the settings under version control with `git`. Then you also know *who* changed it, *when*, and *why*.
 
@@ -113,7 +117,7 @@ Line 10, and the word where it stumbled. The mistake is usually just *before* th
 | nftables | `nft -c -f rules.nft` | the line, with a mark under the word |
 | haproxy | `haproxy -c -f haproxy.cfg` | the line, and what it had expected |
 
-Mind which file is being checked. Without a name, each of them reads its usual file under `/etc`, and says "all is well" about a file that you have not touched. It is the mistake from Step 1 once more. In the lab, the files are in `/run/netlab`, so name them: `nginx -t -c FILE`, `dnsmasq --test -C FILE`, `sshd -t -f FILE`, and `named-checkconf FILE`.
+Mind which file is being checked. Without a name, each of them reads its usual file under `/etc`, and says "all is well" about a file that you have not touched. It is the mistake from Step 1 once more. With dnsmasq on Ubuntu it happens very easily: the service reads `/etc/dnsmasq.d/`, and `dnsmasq --test` does not. There, type `dnsmasq --test --conf-dir=/etc/dnsmasq.d`. In the lab, the files are in `/run/netlab`, so name them: `nginx -t -c FILE`, `dnsmasq --test -C FILE`, `sshd -t -f FILE`, and `named-checkconf FILE`.
 
 One thing no check can do: it does not know what you *want*. A wrong address that looks like an address goes through.
 
@@ -133,10 +137,11 @@ laptop$ curl http://192.0.2.80/
 <h1>Harbor</h1>
 ```
 
-nginx has looked at the file, complained in its log, **and gone on with the old settings.** No customer has noticed anything. (You haven't either, unless you read the log.) And now restart, with the same file:
+nginx has looked at the file, complained in its log, **and gone on with the old settings.** No customer has noticed anything. (You haven't either, unless you read the log. On Ubuntu, `systemctl reload nginx` tests the file first, and with a mistake in it, it says `Job for nginx.service failed`. This sounds as if the site were down. It is not: `systemctl is-active nginx` still says `active`. Repair the file, and don't restart.) And now restart, with the same file:
 
 ```text
 $ sudo ./netlab.sh restart nginx
+… [emerg] … invalid parameter "listen" in /run/netlab/nginx.conf:10
 laptop$ curl http://192.0.2.80/
 curl: (7) Failed to connect to 192.0.2.80 port 80 after 49 ms: Couldn't connect to server
 ```
@@ -195,7 +200,7 @@ If "Address already in use" comes at a *start*, it is another program that has t
 
 ### Step 5: Read the log, then ask from outside
 
-After every change, two looks. The first one goes to the log, because a reload says nothing on the screen. The second one goes to the service itself, **from where its users are**. `curl http://127.0.0.1/` on the server proves that it works for the server.
+After every change, two looks. The first one goes to the log, because a reload can fail without a word on the screen, as you have just seen. The second one goes to the service itself, **from where its users are**. `curl http://127.0.0.1/` on the server proves that it works for the server.
 
 And prove two things: that the new thing works, and that the old things still do. An example. There is a new page, and it is meant only for the office:
 
@@ -247,8 +252,8 @@ You have changed something in a **file**, so the program will find it again afte
 | Changed by hand with | Where it has to be written down |
 | --- | --- |
 | `ip addr`, `ip route` | netplan (`/etc/netplan/*.yaml`) or [NetworkManager](/networking/tools/nmcli/) |
-| `nft add rule` | `/etc/nftables.conf` |
-| `sysctl -w net.ipv4.ip_forward=1` | a file in `/etc/sysctl.d/` |
+| `nft add rule` | `/etc/nftables.conf`, and its service has to be switched on: `systemctl enable nftables`. On Ubuntu and Debian it is off at first |
+| `sysctl -w net.ipv4.ip_forward=1` | a file in `/etc/sysctl.d/`, with a name that ends in `.conf` |
 | `ip link … master br0`, VLANs, tunnels | netplan or NetworkManager as well |
 | a program started by hand | `systemctl enable --now NAME` |
 
@@ -257,7 +262,7 @@ If you can, restart the machine once while you are still there. An evening on wh
 ### On one card
 
 1. **Who?** `ss -ltnp`, then `ps` or `systemctl cat`. Which file?
-2. **Way back:** `cp file file.before`
+2. **Way back:** `cp file file.before`. If the program reads the whole folder, put the copy somewhere else.
 3. **One** change. `diff`.
 4. **Check:** `nginx -t`, `named-checkzone`, `sshd -t` …
 5. **Reload.** Restart only if you must, and never without the check.
@@ -318,7 +323,7 @@ web$ sed -i '/deny all/d' /run/netlab/nginx.conf
 $ sudo ./netlab.sh reload nginx
 ```
 
-It was well meant: "only the office". But the server never sees an address from 192.168. Over IPv4 the office comes as 203.0.113.2, and over IPv6 as 2001:db8:10::/64, as the log shows. If the rule is really wanted, it has to name these two.
+It was well meant: "only the office". But the server never sees an address from 192.168. Over IPv4 the office comes as 203.0.113.2, and over IPv6 as 2001:db8:10::/64, as the log shows. If the rule is really wanted, it has to name 203.0.113.0/29 and *both* office networks of IPv6: 2001:db8:10::/64 and 2001:db8:20::/64. Without the last one, the file server gets a 403.
 
 **`answer 404`.** The program does not find the page. The log names the path where it has looked:
 
@@ -388,7 +393,7 @@ Two digits have changed places. It is a perfect address, so no check in the worl
 
 <details class="check">
 <summary>You have changed a file, and nothing changes. What are the three possible reasons, and the one command for each?</summary>
-<p>It is not the file that the program reads: <code>ps</code> or <code>systemctl cat</code>. The program has not read it yet: reload, then look at the log. Or something else that is read later takes it back: <code>nginx -T</code>, <code>sshd -T</code>.</p>
+<p>It is not the file that the program reads: <code>ps</code> or <code>systemctl cat</code>. The program has not read it yet: reload, then look at the log. Or another file says something else, and that one counts: <code>nginx -T</code>, <code>sshd -T</code>.</p>
 </details>
 
 <details class="check">

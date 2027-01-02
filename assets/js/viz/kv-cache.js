@@ -50,7 +50,7 @@ function cacheFrames(params) {
     out.push({ k: "box", id: "mem-bg", x: bx, y: 164, w: bw, h: 18 });
     out.push({ k: "box", id: "mem", x: bx, y: 164, w: Math.max(2, (bw * stored) / n), h: 18, state: "active" });
     out.push({ k: "text", id: "mem-v", x: bx, y: 198, text: `${stored} keys + ${stored} values`, anchor: "start", size: 12, variant: "mono" });
-    if (shared) out.push({ k: "text", id: "shared-n", x: bx, y: 240, text: `violet: a ${prefix}-token prompt shared with another request`, anchor: "start", size: 11, variant: "muted" });
+    if (shared) out.push({ k: "text", id: "shared-n", x: bx, y: 240, text: `violet: a prompt of ${prefix} tokens shared with another request`, anchor: "start", size: 11, variant: "muted" });
     return out;
   };
 
@@ -83,7 +83,7 @@ function cacheFrames(params) {
   })();
   rec.snap(cache
     ? `Done: ${fmt(total)} comparisons with the cache, against ${fmt(other)} without it. The price is memory: the stored keys and values grow with every token, in every layer.`
-    : `Done: ${fmt(total)} comparisons without a cache, against ${fmt(other)} with one. The waste grows with the square of the length: at 1,000 tokens it is 667 times more work.`, { t: n, line: 4, code: "cache", panels: panels(n, 0) });
+    : `Done: ${fmt(total)} comparisons without a cache, against ${fmt(other)} with one. Without a cache the total grows with the cube of the length, with one only with its square: at 1,000 tokens that is 667 times more work.`, { t: n, line: 4, code: "cache", panels: panels(n, 0) });
   return rec.frames;
 }
 

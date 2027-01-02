@@ -32,7 +32,7 @@ As long as "sometimes" is a feeling, you can't work with it. Let the computer tr
 ```bash
 while true; do
   printf '%s ' "$(date +%T)"
-  curl -s -o /dev/null -m 10 -w '%{exitcode} %{remote_ip} %{time_connect} %{time_total}\n' https://web.harbor.example/
+  curl -f -s -o /dev/null -m 10 -w '%{exitcode} %{remote_ip} %{time_connect} %{time_total}\n' https://web.harbor.example/
   sleep 3
 done | tee attempts.txt
 ```
@@ -40,18 +40,18 @@ done | tee attempts.txt
 (For a whole day, `sleep 60` is enough.)
 
 ```text
-14:48:20 0 192.0.2.80 0.264592 0.543216
-14:48:23 0 192.0.2.80 0.272591 0.548107
-14:48:26 0 192.0.2.80 0.274154 0.524431
+05:40:12 0 2001:db8:80::80 0.066458 0.338322
+05:40:16 0 2001:db8:80::80 0.066204 0.312352
+05:40:20 0 2001:db8:80::80 0.066935 0.309218
 ```
 
-From left to right: the time, curl's exit code (0 is good, 28 is a timeout, 7 is no connection), which machine answered, when the connection stood, and when everything was there.
+From left to right: the time, curl's exit code (0 is good, 28 is a timeout, 7 is no connection, and thanks to `-f`, 22 is a page with an error such as 502), which machine answered (empty, if there was no connection), when the connection stood, and when everything was there.
 
 Let it run in **two places** if you can: on the machine that complains, and on one that is close to the server. After an hour you have a table instead of a rumour. Now you can count: is it one in three? Always the same `remote_ip`? Every hour at the same minute? Does the other place fail at the same moments?
 
 ### 1. It depends on the size
 
-**The sign:** The connection is made, small things work, and large ones hang for ever. SSH logs in and then freezes at the first long listing. The page's title appears, and the page doesn't.
+**The sign:** The connection is made, small things work, and large ones hang for ever. SSH connects, and then never gets as far as the login. The page's title appears, and the page doesn't.
 
 In the lab it is `sudo ./netlab.sh break mtu`. Somewhere on the way, large packets don't fit through, and nobody says so. The router that throws them away should send a message, and this message has been blocked. You know this from [the packet size](/networking/ip/the-ip-packet/) and from [ICMP](/networking/ip/icmp/). It is most common with VPNs and tunnels, because their envelope takes away some of the space.
 
@@ -73,7 +73,7 @@ PING 192.0.2.80 (192.0.2.80) 1472(1500) bytes of data.
 3 packets transmitted, 0 received, 100% packet loss, time 2025ms
 ```
 
-Silence at 1472, and 1300 gets through: this is proof. And this is what the server sees when somebody wants to download a large file (without the options):
+Silence at 1472, and 1300 gets through: this is proof. (The opposite is not. `-M do` protects only your question, and the answer may be cut up on its way back. If the large ping gets through and large downloads still hang, send the same ping from the other end.) And this is what the server sees when somebody wants to download a large file (without the options):
 
 ```text
 web$ tcpdump -ni eth0 tcp port 80
@@ -100,7 +100,7 @@ laptop$ curl -4 -m 20 -o /dev/null -sS -w '%{size_download} bytes in %{time_tota
 20000000 bytes in 3.674195 s
 ```
 
-Before this line, the same command brought 0 bytes in twenty seconds. Where does the 1360 come from? From the largest ping that gets through. Try smaller ones until it works: here it is `-s 1372`. Add 28 for the headers of ping, and you know that the line carries packets of 1400 bytes. Subtract 40 for the headers of IP and TCP, and that leaves 1360.
+Before this line, the same command brought 0 bytes in twenty seconds. Where does the 1360 come from? From the largest ping that gets through. Try smaller ones until it works: here it is `-s 1372`. Add 28 for the headers of ping, and you know that the line carries packets of 1400 bytes. Subtract 40 for the headers of IP and TCP, and that leaves 1360. (The header of IPv6 is 20 bytes longer. If IPv6 hangs as well, take 1340.)
 
 You have helped yourself, but you have not healed the line. A ping with 1472 bytes still gets no answer, and `check` still complains about it. The new line only changes TCP. (QUIC and tunnels don't profit from it either.) What heals it is the provider's job. In the lab, you are the provider: `run isp1 nft delete table ip hide`, and the same on `isp2`, lets the message "too big" through again.
 
@@ -119,6 +119,8 @@ An error with a number in place of silence, and the large file arrives (without 
 With a tunnel, a smaller MTU on the tunnel's card does the same.
 
 {% include viz.html type="packet-walk" what="tcp" fault="blackhole" title="Small packets pass, and large ones vanish" %}
+
+First press **Send**: the connection is made, because its packets are small. Then choose **a full-size ping (1500 bytes)** under **What**, and press **Send** again. Who throws it away, and who hears of it?
 
 ### 2. It depends on which one you get
 
@@ -156,7 +158,7 @@ curl: (28) Connection timed out after 10002 milliseconds
 
 **The sign:** It works until a certain person comes in. Or a printer is suddenly gone, and back again an hour later.
 
-Two devices have **the same address**. Whoever answered last gets the packets. **The test:** Ask loudly who has it, and count the voices. In the lab it is `break duplicate-ip`:
+Two devices have **the same address**. Whoever answers first gets the packets (on some systems, whoever answers last). **The test:** Ask loudly who has it, and count the voices. In the lab it is `break duplicate-ip`:
 
 ```text
 laptop$ arping -c 4 -I eth0 192.168.10.30
@@ -170,13 +172,13 @@ Sent 4 probes (1 broadcast(s))
 Received 5 response(s)
 ```
 
-Two different hardware addresses for one number is one too many. The first three pairs of the address tell you the manufacturer, and the [switch's table](/networking/link/switching/) tells you the socket. **The cure:** go to this socket and take the address away from the second device (in the lab it is a phone: `run phone ip address del 192.168.10.30/24 dev eth0`). Then make the neighbours forget the wrong one: `ip neigh flush dev eth0`. And so that it does not come back: never give out addresses by hand from the range that [DHCP](/networking/services/dhcp/) uses.
+Two different hardware addresses for one number is one too many. (Unless both belong to one machine. A Linux computer with two cards in the same network answers with both.) The first three pairs of the address tell you the manufacturer, and the [switch's table](/networking/link/switching/) tells you the socket. **The cure:** go to this socket and take the address away from the second device (in the lab it is a phone: `run phone ip address del 192.168.10.30/24 dev eth0`). Then make the neighbours forget the wrong one: `ip neigh flush dev eth0`. And so that it does not come back: never give out addresses by hand from the range that [DHCP](/networking/services/dhcp/) uses.
 
 ### 5. It depends on how long it was quiet
 
 **The sign:** The connection is fine as long as you work. After lunch it is dead. In the program it says "Connection reset" or it hangs at the first click after a break.
 
-Firewalls, NAT routers and balancers remember every connection, and forget it if nothing happens for some time. Five minutes, fifteen, an hour. Neither end is told. **The test:** open a connection, be quiet, and try again after 1, 5, 10, 30 minutes. If there is a fixed limit, it is this.
+Firewalls, NAT routers and balancers remember every connection, and forget it if nothing happens for some time. Five minutes, fifteen, an hour. Neither end is told. **The test:** open a connection, be quiet, and try again after 1, 5, 10, 30 minutes. If there is a fixed limit, it is this. (Let the *other* side speak first after the break, for example with `ssh SERVER 'sleep 600; echo still there'`. A Linux router takes up a forgotten connection again if the first packet comes from inside. Then it works as long as you test, and the fault is still there.)
 
 You can watch it happen. A normal Linux router remembers a quiet TCP connection for five days, so make the lab's router forgetful: twenty seconds. Then let the web server say something, be quiet for forty seconds, and speak again:
 
@@ -229,7 +231,7 @@ Something is full. It might be the line ([slow](/networking/diagnosis/slow/)), b
 
 **The test:** count, while it is bad. Compare with the same number when it is good. If it is the line, `ip -s link` on the router shows how much goes through, and [flow records](/networking/services/monitoring/) show who it is, even hours later.
 
-**The cure** has two halves. Raise the limit, and you have peace today: `sysctl -w net.netfilter.nf_conntrack_max=262144` for the firewall, `ulimit -n` for the open files, a larger range for DHCP. But ask at once **who** uses so many. Usually it is one program that opens and never closes, and it fills the larger table as well, next month.
+**The cure** has two halves. Raise the limit, and you have peace today: `sysctl -w net.netfilter.nf_conntrack_max=524288` for the firewall (look first with `sysctl net.netfilter.nf_conntrack_max`, because 262144 is the usual number today), `ulimit -n` for the open files, a larger range for DHCP. But ask at once **who** uses so many. Usually it is one program that opens and never closes, and it fills the larger table as well, next month.
 
 ### 7. It really is chance: something loses packets
 
@@ -261,21 +263,21 @@ laptop$ ping -c 50 -i 0.2 -q 192.0.2.80
 rtt min/avg/max/mdev = 23.414/27.158/90.439/9.460 ms
 ```
 
-Clean up to the provider's first router, and dirty behind it. It is not your cable. It is their line, and with these three outputs you can prove it. If it had begun at the first station, then you would look at `ethtool -S` for errors, and at the cable, the Wi-Fi, or a duplex mismatch.
+Clean up to the provider's first router, and dirty behind it. It is not your cable. But it could still be the server's. So ask the station in between too, the provider's next router: `ping -c 50 -i 0.2 -q 198.51.100.2`. Here it loses 8%. So it is their line, and with these outputs you can prove it. If this router were clean, you would look at the server. If it had begun at the first station, then you would look at `ethtool -S` for errors, and at the cable, the Wi-Fi, or a duplex mismatch.
 
 (Intermediate stations often answer only a few pings on purpose. If `mtr` shows loss in the middle, but none at the end, then there is none.)
 
-**The cure:** what is lost at the first station is yours: another cable, another socket, another Wi-Fi channel, one after the other, and fifty pings after each. What is lost behind the provider's router is theirs. Send them these three outputs. (In the lab you are the provider too, and `tc` plays the bad cable. The repair is in the [case file](/networking/diagnosis/case-files/) "The line that crawls".)
+**The cure:** what is lost at the first station is yours: another cable, another socket, another Wi-Fi channel, one after the other, and fifty pings after each. What is lost between the provider's routers is theirs. Send them these outputs. (In the lab you are the provider too, and `tc` plays the bad cable. The repair is in the [case file](/networking/diagnosis/case-files/) "Every download crawls".)
 
 ### All seven on one card
 
 | It depends on | The sign | The quickest test |
 | --- | --- | --- |
-| 1 the size | connected, and then nothing | `ping -M do -s 1472`, then smaller. If it passes, look at [both ends](/networking/diagnosis/cannot-connect/): a firewall may see only half of the conversation |
+| 1 the size | connected, and then nothing | `ping -M do -s 1472`, then smaller. If it passes, the same from the other end. If that passes too, look at [both ends](/networking/diagnosis/cannot-connect/): a firewall may see only half of the conversation |
 | 2 which one you get | exactly one in two, or one in three | ask each machine by itself |
 | 3 IPv4 or IPv6 | one program works, another does not | `curl -4`, `curl -6` |
 | 4 who else is there | a neighbour comes and goes | `arping -c 4`: two hardware addresses |
-| 5 how long it was quiet | dead after a break | be quiet for 1, 5, 10, 30 minutes |
+| 5 how long it was quiet | dead after a break | be quiet for 1, 5, 10, 30 minutes, and let the other side speak first |
 | 6 how much is going on | always at nine o'clock | count while it is bad |
 | 7 nothing at all | everything stutters, without a pattern | fifty pings to each station |
 
@@ -326,7 +328,7 @@ sudo ./netlab.sh run laptop arping -c 3 -I eth0 192.168.10.30
 sudo ./netlab.sh run laptop ping -c 50 -i 0.2 -q 192.0.2.80
 ```
 
-**IPv4 gets a timeout and IPv6 works, and the ping with 1472 is lost.** Number 1, the size. Look at both results: the first one alone would lead you to number 3. HTTPS fails here even for a small page, because the server's certificate is already larger than one packet. The help is the line with `maxseg` on `gw`, and the cure is `nft delete table ip hide` on `isp1` and `isp2`. The proof is the page, and a ping that names the size (`mtu=1400`) in place of silence. For `check`, the line also needs its old width: the three commands at the end of number 1.
+**IPv4 gets a timeout and IPv6 works, and the ping with 1472 is lost.** Number 1, the size. Look at both results: the first one alone would lead you to number 3. HTTPS fails here even for a small page, because the server's first answer, with the certificate in it, already fills a whole packet. The help is the line with `maxseg` on `gw`, and the cure is `nft delete table ip hide` on `isp1` and `isp2`. The proof is the page, and a ping that names the size (`mtu=1400`) in place of silence. For `check`, the line also needs its old width: the three commands at the end of number 1.
 
 **IPv6 gets a timeout and IPv4 works, and the ping passes.** Number 3. `traceroute -6 -n 2001:db8:80::80` ends at your own router, and its route is right. So it is the next one:
 
@@ -340,7 +342,7 @@ isp1$ ip -6 route replace 2001:db8:80::/64 via 2001:db8:fe::2
 
 **`arping` gets four answers to three questions, from two hardware addresses.** Number 4. The one that ends in `10:40` is the phone: `run phone ip address del 192.168.10.30/24 dev eth0`, and `ip neigh flush dev eth0` on the laptop.
 
-**Some of the fifty pings are lost.** Number 7. Three times fifty, one for each station: clean to 203.0.113.1, dirty behind it. The provider changes the cable: `tc qdisc replace dev eth1 root netem delay 9ms limit 1000` on `isp1`, and the same for `eth0` on `isp2`.
+**Some of the fifty pings are lost.** Number 7. Four times fifty, one for each station: clean to 203.0.113.1, dirty from 198.51.100.2 on. The provider changes the cable: `tc qdisc replace dev eth1 root netem delay 9ms limit 1000` on `isp1`, and the same for `eth0` on `isp2`.
 
 **Everything is perfect.** Even `check` finds nothing, because every one of its tests is short. Then only the causes are left that no quick test can see: a break (5), or a crowd (6). Do the experiment with `nc` from number 5, or ask the router how long it remembers:
 

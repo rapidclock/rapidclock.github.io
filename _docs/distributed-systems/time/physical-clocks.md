@@ -73,7 +73,7 @@ Those clocks were a little apart, and one write was lost. It gets worse if a clo
 
 {% include viz.html type="clock-drift" %}
 
-Two servers, each with a clock that runs slightly fast or slow, and a true-time line above them.
+Two servers, one with a clock that runs too fast and one with a clock that runs too slow. The lines show how far each of them is off, and the dashed line between them is a clock that is always right. The drift is about a thousand times larger than a real one, so that you can see it within seconds.
 
 1. Let the clocks run without sync and watch the gap grow.
 2. Turn on **NTP sync** and see the sawtooth: drift, correct, drift.
@@ -129,7 +129,7 @@ a = Server("A", skew_ms=+120)
 b = Server("B", skew_ms=-90)
 write([a, b], via=a, true_ms=1000, value="alice@old.example")
 write([a, b], via=b, true_ms=1100, value="alice@new.example")
-print(f"stored: {a.value!r}  (the newer write was dropped)")
+print(f"stored: {a.value!r}")
 ```
 
 The second write happens 100 ms later in true time. But A stamped the first at 1120 and B stamps the second at 1010. The comparison says the newer write is older, and it is dropped without any error.
@@ -154,7 +154,7 @@ t3 = t0 + 20 + 2 + 30
 print(f"NTP estimates the offset as {ntp_offset(t0, t1, t2, t3)} ms; the truth is 250")
 ```
 
-Here the request takes 20 ms and the reply 30 ms. The estimate is off by 5 ms, which is half the difference between the two delays. No amount of arithmetic can remove that error, because the client has no way to measure each direction on its own.
+Here the request takes 20 ms and the reply 30 ms. The estimate is off by 5 ms, which is half the difference between the two delays. No amount of arithmetic can remove that error, because the client has no way to measure each direction on its own. But it knows how bad it can be. The whole round trip took 50 ms. At worst, all of it went into one direction, and then the estimate is off by half the round trip, 25 ms. That half, and a little more for the drift since the last question, is what stands behind a sentence such as "this clock is right to within 30 ms".
 
 ### Build 5: Repair it without a clock
 
@@ -466,7 +466,7 @@ if __name__ == "__main__":
     b = Server("B", skew_ms=-90)
     write([a, b], via=a, true_ms=1000, value="alice@old.example")
     write([a, b], via=b, true_ms=1100, value="alice@new.example")
-    print(f"stored: {a.value!r}  (the newer write was dropped)")
+    print(f"stored: {a.value!r}")
 
     # The server is really 250 ms ahead. The request takes 20 ms, the reply 30 ms.
     t0 = 1000
@@ -491,7 +491,7 @@ Output:
 ```text
 true time 1000: write 'alice@old.example' via A, stamped 1120
 true time 1100: write 'alice@new.example' via B, stamped 1010
-stored: 'alice@old.example'  (the newer write was dropped)
+stored: 'alice@old.example'
 NTP estimates the offset as 245.0 ms; the truth is 250
 with version numbers: 'alice@new.example', version 2
 ```
@@ -505,7 +505,7 @@ The NTP estimate is 5 ms off, which is half of the 10 ms difference between the 
 | measure how long something took | `time.monotonic()`, or `time.perf_counter()` for very short times | the difference of two `time.time()` |
 | wait, or expire something after 30 seconds | a duration, on the monotonic clock of the machine that waits | "expires at 12:00:30", compared with another machine's clock |
 | let one machine write an end, and another one judge it: a login, a voucher, a link that is good for a day | one clock for both, for example the database's: it writes `now() + 1 day`, and later it is asked `WHERE valid_until > now()` | a monotonic value. It counts from the start of one computer, and means nothing on another one, or after a restart |
-| show a person when something happened | the time of day, stored in UTC: `datetime.now(timezone.utc)` | local time without a time zone. In autumn, 2:30 in the morning happens twice |
+| show a person when something happened | the time of day, stored in UTC: `datetime.now(timezone.utc)` | local time without a time zone. In autumn, one hour of the night happens twice |
 | decide which of two changes is newer | a version number, or a number that one database gives out | a timestamp |
 | find what you have not handled yet: an export, a search index, a report | a mark on each row, set when it is handled | "everything newer than my last run". [A row can get its stamp before your cut and become visible after it](#is-a-time-my-cut-between-done-and-not-done-yet) |
 | measure something that begins on one machine and ends on another: a lap, a request that passes two services | one clock for both ends, if you can. If not, the two errors add up: with clocks that are right to within 20 ms each, the result is right to within 40 ms | a ranking by differences that are smaller than both errors together |
@@ -577,7 +577,7 @@ After twenty minutes, the login on the time of day is good for longer than when 
 
 ### Is a clock wrong? How to look
 
-Clocks go wrong without an error message, so you have to ask. On a Linux server, `timedatectl` says whether the clock is synchronized at all. `chronyc tracking` says by how much it is off at this moment. (That works if the server uses the program chrony, as many do.) Let your monitoring ask this of every server, and tell a person when one of them is off by more than you can bear.
+Clocks go wrong without an error message, so you have to ask. On a Linux server, `timedatectl` says whether the clock is synchronized at all. `chronyc tracking` says how far off the clock believes it is at this moment ("System time"). (That works if the server uses the program chrony, as many do.) The error from unequal paths is not in this number, because nobody can see it. For the worst case, add half of "Root delay", which is the round trip, and all of "Root dispersion", which collects the other doubts. Let your monitoring ask this of every server, and tell a person when the sum is more than you can bear.
 
 What about yesterday? Then look for effects that come before their causes. If replies from server B are stored up to three seconds *before* the questions from server A, the two clocks were at least three seconds apart. No reply travels backwards, so this is a proof, and not a guess. One such pair is enough.
 
@@ -830,7 +830,7 @@ clocks go ahead:  the wall says 8:00:00, worked were 7:00:00
 06:00 on 2027-06-01 is 04:00 UTC
 ```
 
-The time on the wall jumps twice a year. In autumn one hour comes twice, so a job set for 02:30 runs twice, and "02:10 to 02:40" can be 30 minutes or 90, and nobody can tell which. In spring one hour doesn't exist, so the job doesn't run. UTC is the time that never jumps, the same everywhere, and local time is UTC plus a distance that changes with the season.
+The time on the wall jumps twice a year. In autumn one hour comes twice, so a job set for 02:30 can run twice, and "02:10 to 02:40" can be 30 minutes or 90, and nobody can tell which. In spring one hour doesn't exist, so the job may not run at all. (It depends on the program that starts the job. The `cron` of Debian and Red Hat takes care of both nights. Others don't, so read what yours promises.) UTC knows no summer and no winter. It is the same everywhere, and local time is UTC plus a distance that changes with the season.
 
 That gives two rules, and the second one is the one that people get wrong after they have learned the first. **A moment that has happened** is stored in UTC (or as local time together with its distance from UTC). Do the sums in it, and turn it into the time on the wall only to show it. **A plan** means the clock on the wall: "the shift begins at 06:00". The last two lines of the output show why it must not be turned into UTC when it is written down. The same 06:00 is 05:00 UTC in winter and 04:00 in summer, so one fixed UTC time would be an hour wrong for half of the year. Store a plan as local time and place, and compute the moment when its day comes. Put a nightly job outside of the hours that jump, and let its work carry the day that it is for, so that a second run for the same day does nothing.
 
@@ -864,9 +864,9 @@ Three complaints. For each, say what you would look at first and what you would 
 ## Where it shows up
 
 - **Cassandra** resolves conflicting writes by timestamp, cell by cell. Its documentation tells operators to keep clocks tightly synchronized for exactly this reason.
-- **Leap seconds.** On 1 January 2017 a leap second made time appear to go backwards inside Cloudflare's DNS software, which computed a negative duration and crashed on some machines.
+- **Leap seconds.** On 1 January 2017 a leap second made time appear to go backwards inside Cloudflare's DNS software. It computed a negative duration, and on a small number of machines some lookups failed until the program was repaired.
 - **Leases and certificates.** Anything that expires "at time T" trusts that both sides agree on when T is.
-- **Cloud time services.** By 2026 the large clouds offer clock sync in the microsecond range using hardware timestamping, and expose the error bound to applications. The error is smaller. It is still not zero.
+- **Cloud time services.** In 2026, Amazon gives many of its machines a clock that is usually right to within a tenth of a millisecond, and a program can ask how large the error may be. Google aims at one millisecond, on its newer machines. The error is smaller. It is still not zero.
 
 ## The paper
 
@@ -877,6 +877,7 @@ Three complaints. For each, say what you would look at first and what you would 
 - **No sync is perfect.** NTP's accuracy depends on the network being symmetric, and it usually is not quite.
 - **A clock can be badly wrong and look fine.** A machine with a dead NTP daemon keeps answering "what time is it?" confidently.
 - **Virtual machines pause.** A paused VM resumes with a clock that jumps forward, or worse, one that has not yet noticed.
+- **The monotonic clock can sleep.** On Linux, `time.monotonic()` doesn't count the time in which the machine was suspended, such as a night with the lid of the laptop closed. A login that is "good for 30 minutes" on this clock is still good the next morning. Where that hurts, ask `time.clock_gettime(time.CLOCK_BOOTTIME)`, which goes on counting, or let a server judge.
 - **Timestamps are still useful.** For logs, metrics and anything a human reads, wall-clock time is right. The trap is using it to decide which of two writes survives.
 
 ## Check yourself
@@ -902,6 +903,6 @@ Three complaints. For each, say what you would look at first and what you would 
 </details>
 
 <details class="check">
-<summary>A cache stores each entry with "expires at 12:00:30" and one server's time-of-day clock is 40 seconds fast. What does that server do with fresh entries, and how should expiry have been written?</summary>
+<summary>A cache keeps each entry for 30 seconds. At 12:00:00 a new one is stored, with "expires at 12:00:30". One server's time-of-day clock is 40 seconds fast. What does that server do with fresh entries, and how should expiry have been written?</summary>
 <p>Even an entry that was written this very moment looks as if it had expired 10 seconds ago. The server discards every entry, so its cache is useless. Expiry should be a duration, "30 seconds from when I received this", measured on the receiving machine's monotonic clock, which is unaffected by skew between machines.</p>
 </details>

@@ -167,7 +167,7 @@ These are all the names that you can meet. The spelling is a little different on
 | `LAST_ACK` | Now we have hung up as well, and wait for the last confirmation | The other machine is gone |
 | `TIME_WAIT` | Over. The kernel waits a minute | Good |
 
-**Only one of them never goes away by itself: `CLOSE_WAIT`.** A few of them for a second are nothing. If they grow from day to day, the program forgets to close, and one day it may not open any more files.
+**The one to watch is `CLOSE_WAIT`: the kernel never clears it away, only our own program can.** A few of them for a second are nothing. If they grow from day to day, the program forgets to close, and one day it may not open any more files.
 
 ### Level 4: Who is too slow?
 
@@ -286,7 +286,7 @@ web$ netstat -st | grep "segments sent\|retransmitted"
     6 segments retransmitted
 ```
 
-Two million bytes in half a second. In this time, the server has sent 1,386 packets, and 6 of them were repetitions. That is 0.4 %. (At the end of a quick start, a queue on the way overflows for a moment. This is normal.) That was a good day. And now the slow one:
+Two million bytes in half a second. In this time, the server has sent 1,386 packets, and 6 of them a second time. (Linux does not count the repetitions in the first number.) That is 0.4 %. (At the end of a quick start, a queue on the way overflows for a moment. This is normal.) That was a good day. And now the slow one:
 
 ```text
 web$ netstat -st | grep "segments sent\|retransmitted"
@@ -303,7 +303,7 @@ web$ netstat -st | grep "segments sent\|retransmitted"
 
 <details class="check">
 <summary>How many packets were sent, how many of them twice, and what does this tell you?</summary>
-<p>Subtract first. Sent: 2,771 − 1,386 = 1,385, as many as before. Repeated: 83 − 6 = 77. That is 77 of 1,385, so 5.6 %. The same download, fourteen times as many repetitions, and it takes four times as long. <strong>Packets get lost on the way.</strong> The program, the disk and the name server are not guilty.</p>
+<p>Subtract first. Sent: 2,771 − 1,386 = 1,385, as many as before. Repeated: 83 − 6 = 77. That is 77 of 1,385, so 5.6 %. The same download, thirteen times as many repetitions, and it takes four times as long. <strong>Packets get lost on the way.</strong> The program, the disk and the name server are not guilty.</p>
 <p>If you had looked only once, you would have seen "83 of 2,771", which is 3 %, and you would have mixed the good time with the bad one.</p>
 </details>
 
@@ -431,7 +431,7 @@ Yesterday, a program got a new version. In one minute of today's rush hour, it h
 
 **Important:** the 380. The other sides have all hung up, and the program does not notice. This does not go away by itself. Take three of these lines, note their port numbers, and look again after five minutes. If they are the same, it is proved. Then compare with the version of yesterday, and look above all at the code for errors: often a connection is closed when everything goes well, and forgotten when something fails.
 
-**What happens if nobody does anything?** Each of these lines is an open file. There is a limit (`ulimit -n`), often 1,024. At this speed it is reached tomorrow, and then the program can't take any callers: `Too many open files`. A restart helps at once, and only until the next rush hour. Write that into the ticket, so that nobody believes it has been repaired.
+**What happens if nobody does anything?** Each of these lines is an open file. There is a limit (`ulimit -n`), often 1,024. Two more minutes like this one, and it is reached. Then the program can't take any callers: `Too many open files`. A restart helps at once, and only until the next rush hour. Write that into the ticket, so that nobody believes it has been repaired.
 
 **Not important:** five repetitions in a minute with thousands of packets.
 

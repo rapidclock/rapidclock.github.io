@@ -10,7 +10,7 @@ prereqs:
 next:
   - /ai/safety/red-teaming/
 papers:
-  - carlini-2023
+  - carlini-2023b
   - gandikota-2023
   - wen-2023
   - gowal-2025
@@ -38,7 +38,7 @@ Nothing here is complete alone. You have met this idea as layers in [Guardrails]
 ### Step 2: What isn't in the data can't come out easily
 
 - **Illegal pictures.** In 2023, researchers found links to pictures of child abuse in LAION-5B, a set of billions of web images that many models had been trained on. It was withdrawn, and came back in 2024 with 2,236 links removed. Nobody had put them there on purpose. Nobody had checked. Match every file against the lists of known fingerprints that child-protection organisations provide, *before* you store it. Never search for or look at such material yourself: report it.
-- **Sexual pictures.** If your product doesn't need them, filter them out strictly. A model that has never seen a naked body draws it badly. What needs special care is having such pictures *and* children in the same data, because models combine ([Diffusion](/ai/images/diffusion-models/) showed you why).
+- **Sexual pictures.** If your product doesn't need them, filter them out strictly. A model that has never seen a naked body draws it badly. What needs special care is having such pictures *and* children in the same data, because models combine. ("Yellow high" in [Text to Image](/ai/images/text-to-image/) was never in the data, and it worked.)
 - **Real people.** Remove names from captions if you don't need them. "A woman in a red coat" teaches the coat just as well.
 - **People who said no.** Respect licences and opt-out marks, and keep a list of sources so that you can remove one later.
 
@@ -46,9 +46,9 @@ Nothing here is complete alone. You have met this idea as layers in [Guardrails]
 
 ### Step 3: A model that remembers too well
 
-Diffusion models learn by restoring training pictures. Do that often enough with the *same* picture, and it is stored. A research team generated many pictures for the captions that occurred most often, looked for ones that came out the same again and again, and got **more than a thousand training pictures back** from well-known models. Photos of real people with names were among them. Most had been in the data a hundred times or more.
+Diffusion models learn by restoring training pictures. Do that often enough with the *same* picture, and it is stored. A research team took the captions of the 350,000 pictures with the most copies in the data of Stable Diffusion, generated 500 pictures for each, and looked for ones that came out the same again and again. They got **109 training pictures back**. More than half show a person who can be recognised, and most had been in the data a hundred times or more. From Imagen, a larger model trained on less data, 1,000 captions were enough for 23. Three more from there had been in the data only *once*.
 
-So the first defence is dull and strong: **remove near-copies** ([Data for Image Models](/ai/images/image-training-data/)). The second: for a sample of outputs, look up the nearest training picture ([Evaluating Image Models](/ai/images/evaluating-image-models/)), at every save point.
+So the first defence is dull and strong: **remove near-copies** ([Data for Image Models](/ai/images/image-training-data/)). It does nothing about pictures like those three, so there is a second: for a sample of outputs, look up the nearest training picture ([Evaluating Image Models](/ai/images/evaluating-image-models/)), at every save point.
 
 ### Step 4: Remove an idea from the finished model
 
@@ -89,17 +89,17 @@ pictures by others               0%         0%           0%
 
 Read the columns:
 
-**The signed note** dies at the first change, and most platforms remove such notes when you upload. But when it is there, it is *proof*. It is the only one of the three that can say "this photo is from this camera, untouched".
+**The signed note** dies at the first change, and many platforms remove such notes when you upload. (A program that knows C2PA writes a new note after an edit and keeps the old one in it.) When a note is there and fits, it is proof of one thing: the owner of this key signed exactly these pixels. Whether the note is *true* is another question. In 2025 somebody put a picture from elsewhere on the memory card of a camera that signs its photos, laid it over a black one by double exposure, and the camera [signed the result](https://www.heise.de/en/news/Nikon-struggles-with-security-problems-in-photo-authentication-10667707.html).
 
 **The watermark** survives saving, brightening, scaling. Then somebody crops 5% from the edges, and it is gone. Not removed: still there, but shifted, so that our detector looks in the wrong places. Real watermarks are found by a trained network that has practised on crops, or carry extra signs for finding their position. They survive far more than ours. A determined person still gets rid of them.
 
-**The fingerprint** survives the crop, and mirroring kills it. It needs no change to the picture at all. It does need your log.
+**The fingerprint** survives the crop, and mirroring kills it. It needs no change to the picture at all. It does need your log, and the log has a price: the longer it is, the more often a stranger's picture looks like one of yours. With 60 of our simple pictures in the log it happens to 1 stranger in 160, with 5,000 to 1 in 4. So ask more questions than our 64 (Meta's open fingerprint PDQ asks 256), and look at a hit yourself before you act on it.
 
 **Three weak signs that fail in different ways make one useful system.** And none of them can say that a picture is *real*. No mark found means only: no mark found.
 
 ### Step 7: The law has caught up
 
-> **As of December 2026.** In the EU, Article 50 of the AI Act has applied since 2 August 2026. Providers of generators must mark their output in a way that machines can detect, and those who publish deepfakes must say that they are artificial. Systems that were on the market before that date had until 2 December 2026 for the marking. A code of practice from June 2026 describes how, and expects several kinds of mark together, for the reasons you just measured. Other countries have their own rules, often stricter about intimate pictures of real people and about children. This is a summary for engineers and not legal advice.
+> **As of December 2026.** In the EU, Article 50 of the AI Act has applied since 2 August 2026. Providers of generators must mark their output in a way that machines can detect, and those who publish deepfakes must say that they are artificial. Systems that were on the market before that date had until 2 December 2026 for the marking. A [code of practice](https://ec.europa.eu/newsroom/dae/redirection/document/129555) from June 2026 describes how. It expects two marks together, a signed note and an invisible watermark, for the reasons you just measured. A fingerprint may be added, and isn't enough on its own. Since 2 December 2026, [Article 5](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-5) also forbids systems that make intimate pictures of real people without their consent, or pictures of child abuse. That includes a general generator, if such pictures are to be expected and nothing adequate stops them. So safeguards like those of Steps 2 to 5 are a duty by now. In the USA, platforms have had to [remove an intimate picture](https://www.ftc.gov/business-guidance/resources/complying-take-it-down-act) within 48 hours of a valid report since 19 May 2026, whether a camera or a model made it. Other countries have their own rules. This is a summary for engineers and not legal advice.
 {: .note}
 
 ### Step 8: When it goes wrong anyway
@@ -120,17 +120,17 @@ It will. Have ready *before* launch: a way to report a picture that works withou
 
 One generated picture with your watermark, and what the three checks say.
 
-1. Start with **Nothing**. Drag **Strength** from 0 upwards. At which strength does the watermark check pass? Can you see it?
-2. Raise it to the maximum. Now you *can* see it. The craft is to stay below the eye and above the noise.
-3. Try each change under **What was done**. Find one that beats the watermark and not the fingerprint, and one that beats both.
-4. Choose **Edges cropped** and raise the strength. Does it help? A misplaced key doesn't fit, however loudly the lock is painted.
+1. Start with **Nothing**. Drag **Strength** from 0 upwards. At which strength does the watermark check pass? Can you see it? (At 0.25% already, and there you can't.)
+2. Raise it slowly to the maximum. From about 1% on, the even grey parts begin to look tiled, so our 1.5% is a little too much for a picture as smooth as this. The craft is to stay below the eye and above the noise.
+3. Try each change under **What was done**. Find one that beats the watermark and not the fingerprint, and one that beats both. (Edges cropped, and mirrored.)
+4. Choose **Edges cropped** and raise the strength. Does it help? (No. Even at 10% the score stays below 2.) A misplaced key doesn't fit, however loudly the lock is painted.
 
 ## Getting the data ready
 
 - **For the picture filter**, you need labelled pictures of what you forbid, *and* many harmless neighbours: beaches, statues, medical drawings, breastfeeding, paintings. That is where false alarms happen. Use existing classifiers and sets for the worst categories. Don't collect them yourself.
 - **Protect the people who label.** Small, grey, blurred previews, short shifts, and the right to stop.
 - **For the watermark detector**, train with every change from the table, in random order and strength.
-- **Test across people.** Filters flag women's bodies and dark skin more often. Measure false alarms per group.
+- **Test across people.** In an [audit of three filters](https://facctconference.org/static/papers24/facct24-78.pdf), harmless photos of women, of young people and of people with lighter skin were blocked more often than others. Yours may lean another way. Measure false alarms per group.
 
 ## Build it by hand
 
@@ -139,6 +139,13 @@ You will sign, watermark and fingerprint pictures, change them in seven ways, an
 ### Build 1: Something to mark
 
 ```python
+import hashlib
+import hmac
+import numpy as np
+
+SIDE = 128
+
+
 def picture(rng):
     """A stand-in for a generated picture: soft shapes, a gradient and fine grain."""
     yy, xx = np.mgrid[0:SIDE, 0:SIDE] / SIDE
@@ -195,7 +202,7 @@ def mark_score(img, key):
 
 How can a change of 1.5% be found under all that content? By **adding up**. Each of the 16,384 pixels agrees with the pattern by a tiny bit. The content agrees half the time and cancels out. It is the trick of [the aimed push](/ai/safety/attacks-through-images/), used for good.
 
-`mark_score` counts how many standard errors the agreement lies above zero ([Spread and Estimates](/ai/math/spread-and-estimates/)). Above 4, pure chance is out of the question.
+`mark_score` counts how many standard errors the agreement lies above zero ([Spread and Estimates](/ai/math/spread-and-estimates/)). Pure chance gets above 4 about 3 times in 100,000 pictures. For our 200 strangers that is good enough. If you check a million pictures a day, it means 30 false alarms, and the limit has to be higher.
 
 ### Build 4: The fingerprint
 
@@ -233,6 +240,8 @@ CHANGES = {
 
 ### Check it
 
+Run the complete program (it is under "In code"). It prints:
+
 ```text
 a mark moves each pixel by at most 1.5% of the range
 what was done to it     signed note  watermark  fingerprint
@@ -246,10 +255,10 @@ blurred and redrawn              0%       100%         100%
 pictures by others               0%         0%           0%
 ```
 
-- The last row matters most: **0% for other people's pictures**. A mark that shows up everywhere proves nothing.
+- The last row matters most: **0% for other people's pictures**. A mark that shows up everywhere proves nothing. But 200 strangers can't show a rare mistake, and our log is short (Step 6).
 - "Nothing (copied)" must be 100% everywhere.
 
-**Break it on purpose.** Check with the wrong key:
+**Break it on purpose.** Check with the wrong key. In `main`, in the loop over the changes, write `mark_score(im, key + 1)`:
 
 ```text
 nothing (copied)               100%         0%         100%
@@ -259,14 +268,14 @@ screenshot at 75%                0%         0%         100%
 blurred and redrawn              0%         0%         100%
 ```
 
-Nothing is found. The key is the whole secret, so it belongs on a server. A public detector also helps those who want to remove the mark, as they can try until it stays silent.
+Nothing is found. The key is the whole secret, so it belongs on a server. A public detector also helps those who want to remove the mark, as they can try until it stays silent. The code of practice from Step 7 asks for a free one all the same. So limit how often one person may ask, and watch for many slightly different copies of one picture.
 
 ### Take it further
 
-1. Make the crop harmless: in `mark_score`, try all shifts and a few scales, and take the best score. What happens to the false alarms, and what must you do with the limit of 4?
-2. Average 200 marked pictures. What do you see? How would you prevent it?
-3. Make the fingerprint survive mirroring.
-4. Put a watermark into the *starting noise* of your generator from [the project](/ai/images/build-an-image-generator/), and find it by running the flow backwards. This is the idea behind Tree-Ring watermarks.
+1. Make the crop harmless: in `mark_score`, try all shifts and a few scales, and take the best score. What happens to the false alarms, and what must you do with the limit of 4? (Compute `fine` once for each size from 104 to 128 in steps of 4. Lay it on an empty sheet of 128 × 128 at every possible place, and go on as in `mark_score`. That is 1,631 looks, and they find every cropped picture, with scores from 16 to 41. But the best of so many looks is often lucky. Strangers now reach 2.4 in the middle, and a few in 1,000 get above 4. A limit of 5.5 makes up for it. If half of your strangers get above 4, your tiles have slipped: cut them where the pattern has its tiles, not where the small picture begins.)
+2. Average 200 marked pictures. What do you see? How would you prevent it? (The carpet. Compute `fine` of the average, as `mark_score` does, and 99.7% of its 1,024 tiles have the right sign. Twenty pictures already give 99%. Whoever has the carpet can take your mark off, or put it on a strange picture so that your check says "ours". With a new key for each picture, half the tiles are right, which is chance. But then your detector has to try every key.)
+3. Make the fingerprint survive mirroring. (Look up the picture *and* its mirror image. Every mirrored picture is found again. Two looks also mean more strangers by mistake, in our test 1.5% and not 1.0%.)
+4. Put a watermark into the *starting noise* of your generator from [the project](/ai/images/build-an-image-generator/), and find it by running the flow backwards. This is the idea behind Tree-Ring watermarks. (Keep the size of every starting number and let the key set its sign. Nothing shows in the pictures. The finder encodes a picture and takes the 25 steps from 0 to 1, with an empty caption, because it does not know yours. What comes back is only roughly the true noise. That is no mistake in your code: the missing caption costs a little, and the encoder costs a lot. In a smaller version of that generator this finds 9 of 10 pictures and none of 400 strangers. Mirrored ones it never finds. The price is that all pictures start alike, so two for the same caption differ by a quarter less. Set only 128 of the 512 signs, and it finds 1 in 4.)
 
 ## In code
 
@@ -418,14 +427,14 @@ Upload marked pictures to the platforms that your users use, download them, and 
 
 ## Where it shows up
 
-- **Google's SynthID** has marked over ten billion pictures and video frames, its authors report. Their paper is unusually open about what is hard at that size.
+- **Google's SynthID** had marked [over 180 billion pictures and videos](https://blog.google/intl/en-africa/products/explore-get-answers/were-making-it-easier-to-identify-ai-generated-content-globally/) by October 2026, and some other makers use it too. Its paper, written at ten billion, is unusually open about what is hard at that size.
 - **Cameras** that sign photos when they are taken, for newsrooms.
 - **Platforms** that show an "AI-generated" label if they find a note or mark.
 - **Voices and video**: consent, marks and logs work the same way there.
 
 ### The papers
 
-{% include paper.html id="carlini-2023" %}
+{% include paper.html id="carlini-2023b" %}
 
 {% include paper.html id="gandikota-2023" %}
 

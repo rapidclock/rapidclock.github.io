@@ -25,7 +25,7 @@ You know the size, number of rooms and rent of six flats. A seventh comes on the
 
 With one feature you could plot size against rent and draw a line through the dots by eye. But there are two features here, and real problems have twenty or two thousand. You cannot eyeball a line in twenty dimensions. You need a procedure that finds it.
 
-That procedure is the simplest model that learns anything, and its parts, a weighted sum, a loss, gradient descent, are the parts of every model after it.
+That procedure is the simplest model that learns anything, and its parts, a weighted sum, a loss, gradient descent, are the parts of most models after it, up to the largest neural networks.
 
 ## Building the idea
 
@@ -45,13 +45,13 @@ The whole problem is now: which three numbers?
 
 To choose between two settings of the weights, you need a score. For each flat, take the predicted rent minus the actual rent. Square it. Average over the flats. This is the **mean squared error**.
 
-Squaring does two jobs. It makes every miss positive, so that an overshoot and an undershoot cannot cancel. And it makes large misses count for much more than small ones: being €200 out on one flat costs four times as much as being €100 out on two.
+Squaring does two jobs. It makes every miss positive, so that an overshoot and an undershoot cannot cancel. And it makes large misses count for much more than small ones: being €200 out on one flat costs twice as much as being €100 out on two.
 
 ### Step 3: Fit by gradient descent
 
 Start with every weight at zero. Then the model predicts a rent of 0 for every flat, and every error is large and negative. Which way should `w_size` move?
 
-The gradient answers. For each weight, it is the average of *error × that feature* over the flats. The errors are all negative and the sizes all positive, so the gradient for `w_size` comes out strongly negative. Gradient descent steps against the gradient: `w_size` goes up. Exactly what you would do by hand.
+The gradient answers. For each weight, it is twice the average of *error × that feature* over the flats. The errors are all negative and the sizes all positive, so the gradient for `w_size` comes out strongly negative. Gradient descent steps against the gradient: `w_size` goes up. Exactly what you would do by hand.
 
 Later on, when the fit is nearly right, the same formula does something subtler. If the model overshoots on *large* flats and undershoots on small ones, the positive errors line up with large sizes, the gradient for `w_size` is positive, and the weight comes down. Each weight is adjusted according to how its own feature lines up with the mistakes. [The Gradient of a Layer](/ai/math/gradient-of-a-layer/) works through where this formula comes from.
 
@@ -61,7 +61,7 @@ The program does this 20,000 times, in about five lines of NumPy.
 
 For a weighted-sum model with squared error, the loss as a function of the weights is shaped like a bowl: one lowest point, and downhill leads to it from everywhere. Gradient descent cannot get stuck somewhere bad. This is unusual, and it is why linear regression is such a reliable tool.
 
-Because the shape is so simple, there is also an exact formula for the lowest point, called least squares. The program computes both, and they agree:
+Because the shape is so simple, there is also an exact formula for the lowest point. There the slope is zero for every weight at once: `X.T @ (X @ w - y) = 0`. (Give `X` a column of ones, and the bias is one more weight.) Sorted, this is `X.T @ X @ w = X.T @ y`, one equation for each weight. It is called the **normal equation**, and choosing the weights with the smallest sum of squared errors is called **least squares**. The program computes both, and they agree:
 
 ```text
 gradient descent: w=[1.426 0.734] b=1.660
@@ -69,6 +69,8 @@ exact solution:   w=[1.426 0.734] b=1.660
 ```
 
 When a problem has an exact answer, use it to check your iterative method. You will rarely have that luxury again.
+
+The single lowest point has one condition: no column may follow exactly from the others. Give the model the size twice, in square metres and in square feet, and the two can share the credit in any way. The bowl then has a level valley floor, and the normal equation has no single answer. `np.linalg.solve` stops with `Singular matrix`, or rounding lets it return one of the many answers, sometimes with enormous weights, without a word. `np.linalg.lstsq` returns the answer with the smallest weights.
 
 ### Step 5: Read the weights
 
@@ -86,7 +88,7 @@ One caution. "An extra room adds €73" means: comparing flats *of the same size
 
 ### Step 6: Prepare the features
 
-The units above were chosen so that all the numbers are of similar size. That was deliberate. Put size in square metres and rent in euros and one feature is a hundred times larger than the other. The bowl becomes a long narrow ravine, and gradient descent zigzags across it for a very long time ([Gradient Descent](/ai/math/gradient-descent/)). Rescale each feature to a similar range first. [Preparing Data](/ai/ml/preparing-data/) shows how.
+The units above were chosen so that all the numbers are of similar size. That was deliberate. Put size in square metres and it is about 25 times larger than the number of rooms. The bowl becomes a long narrow ravine, and gradient descent zigzags across it for a very long time ([Gradient Descent](/ai/math/gradient-descent/)). Rescale each feature to a similar range first. [Preparing Data](/ai/ml/preparing-data/) shows how.
 
 Features are also how a "linear" model fits curves. Add a column containing size squared and the model can bend, while still being a weighted sum of its inputs. Before deep learning, inventing features like that by hand was most of the work of machine learning.
 
@@ -94,7 +96,7 @@ Features are also how a "linear" model fits curves. Add a column containing size
 
 With many features and little data, a linear model overfits like anything else, usually by giving some weights huge values that happen to cancel on the training set.
 
-The cure is to add a penalty on the size of the weights to the loss. **Ridge** regression penalises their squares, which shrinks every weight a little. **Lasso** penalises their absolute values, which pushes useless weights to exactly zero and so tells you which features can be dropped. Both give up a little training error for a model that is more stable on new data. This is the regularisation promised in [Learning from Data](/ai/ml/learning-from-data/).
+The cure is to add a penalty on the size of the weights to the loss. **Ridge** regression penalises their squares, which makes the weights smaller as a group. **Lasso** penalises their absolute values, which pushes useless weights to exactly zero and so suggests which features can be dropped. (Of two features that say nearly the same it often drops one, and that one need not be useless.) Both give up a little training error for a model that is more stable on new data. This is the regularisation promised in [Learning from Data](/ai/ml/learning-from-data/).
 
 ## What people get wrong
 
@@ -205,9 +207,9 @@ After 200 steps the weights have not settled: they are still far from the exact 
 
 ### Take it further
 
-- Change `X` so that size is in square metres (30, 45, ...). Keep the learning rate and watch it diverge; then find a rate that works and count the steps it needs.
-- Add **this page regularisation** (also called ridge): add `lam * w` to the weight gradient and see the weights shrink as `lam` grows.
-- Compute R², the share of the variation in rent that the model explains: `1 - mse / np.var(y)`.
+- Change `X` so that size is in square metres (30, 45, ...). Keep the learning rate and watch it diverge; then find a rate that works and count the steps it needs. (You get `nan` after 160 steps at 0.01 and still at 0.0003. 0.0002 works, but after 20,000 steps the weight on rooms is 0.154 in place of 0.734. Three correct decimals take about 420,000 steps, against 8,600 in the units of the page.)
+- Add **L2 regularisation** (also called ridge): change the line of the weights to `w -= 0.01 * ((2 / len(y)) * (X.T @ error) + lam * w)` and see the weights shrink as `lam` grows. (For `lam` = 0.1, 1 and 10 they are [1.437 0.671], [1.347 0.588] and [0.78 0.336]. At 0.1 the size weight is a little larger than without the penalty: size takes over part of the work of rooms, which says nearly the same.)
+- Compute R², the share of the variation in rent that the model explains: `1 - mse / np.var(y)`. (1 − 0.0656 / 14.56 = 0.995. It is measured on the six flats the model was fitted to, so it promises nothing for a seventh.)
 
 ## In code
 
@@ -219,8 +221,8 @@ w = zeros, b = 0
 repeat:
     prediction = X · w + b                 # for every example at once
     error = prediction - y
-    w = w - learning_rate * average(error * X)   # one slope per weight
-    b = b - learning_rate * average(error)
+    w = w - learning_rate * 2 * average(error * X)   # one slope per weight
+    b = b - learning_rate * 2 * average(error)
 ```
 
 </div>
@@ -272,7 +274,7 @@ Gradient descent and the exact solver land on the same weights, which is the poi
 
 ## Training it in practice
 
-The bowl has one lowest point, so nothing can go wrong in the fitting. What goes wrong is that the lowest point is not where you wanted it.
+The bowl has one lowest point, so the fitting is the easy part. What mostly goes wrong is that the lowest point is not where you wanted it.
 
 ### The weights change every time you retrain
 
@@ -289,9 +291,9 @@ Size and rooms rise together, so many different splits of the credit between the
    lam=1000: weight on rooms  0.05 +/- 0.01, error on new flats 11.18
 ```
 
-With no penalty the weight on rooms is right on average and useless in any single fit: 0.69, give or take 1.28. A ridge penalty of 1 cuts that spread to a quarter *and* lowers the error. At 100 the penalty is so strong that it pulls the weights away from the truth.
+With no penalty the weight on rooms is right on average and useless in any single fit: 0.69, give or take 1.28. A ridge penalty of 1 cuts that spread to a quarter *and* lowers the error. At 100 the penalty is so strong that it pulls the weights away from the truth. In the program below the penalty is one change to the normal equation: `lam` is added to every number on the diagonal. (`A` there is `X` with the mean of each column taken off. That leaves the bias out of the penalty.) With it, `np.linalg.solve` has a single answer even when one column follows from the others.
 
-So put a small ridge penalty on by default. Choose its strength by trying values ten times apart and keeping the best on validation data. Standardise the features first, or the penalty will fall mostly on whichever feature has the smallest units. And if you need to *explain* a weight, drop one of two features that say the same thing, or report them together.
+So put a small ridge penalty on by default. Choose its strength by trying values ten times apart and keeping the best on validation data. Standardise the features first, or the penalty will fall mostly on whichever feature has the smallest spread. (A small spread needs a large weight.) And if you need to *explain* a weight, drop one of two features that say the same thing, or report them together.
 
 ### A few rows drag the whole line
 
@@ -367,7 +369,7 @@ if __name__ == "__main__":
 - Only straight-line relationships, unless you engineer features.
 - Sensitive to outliers because errors are squared.
 - Correlated features make individual weights unstable and hard to interpret.
-- The output is unbounded, so it is the wrong tool for probabilities. That is the next page.
+- The output is unbounded, so it is the wrong tool for probabilities. [Logistic Regression](/ai/ml/logistic-regression/) turns it into one.
 
 ## Check yourself
 
@@ -393,5 +395,5 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>You change size from tens of square metres to square metres. What happens to its weight, and to the predictions?</summary>
-<p>The weight becomes ten times smaller and the predictions do not change. Gradient descent, though, will converge more slowly unless the features are rescaled.</p>
+<p>The weight becomes ten times smaller and the predictions do not change. Gradient descent, though, diverges at the old learning rate. At one small enough to work it needs far more steps, unless the features are rescaled.</p>
 </details>

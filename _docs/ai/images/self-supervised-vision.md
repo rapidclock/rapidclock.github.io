@@ -60,7 +60,7 @@ This is **collapse**, the central problem of the field. Agreement alone can alwa
 
 ### Step 4: Repair one: push the others away
 
-Change the question. Not "do your two views agree?" but "here are 256 vectors from other photos. **Which one is your other view?**"
+Change the question. Not "do your two views agree?" but "here are the second views of 256 photos, and yours is among them. **Which one is it?**"
 
 A constant answer now fails, because all 256 look the same. To be found, a photo's vector must be close to its twin and far from the rest. This is a multiple-choice question, so the loss is cross-entropy over similarities. It is called **contrastive learning**.
 
@@ -114,7 +114,7 @@ Two families are worth knowing by their strengths. Label-free encoders (DINO) ar
 ## What people get wrong
 
 - **"Self-supervised means unsupervised, so it finds the truth by itself."** It finds whatever survives the alterations you chose.
-- **"The loss went to zero, so it learned."** Zero loss is what collapse looks like. Watch the spread of the vectors.
+- **"The loss went to zero, so it learned."** Zero loss is what collapse looks like. Watch the spread of the vectors, and with a teacher also how many different outputs win.
 - **"Negatives must be different things."** In a batch of 256 photos of ten kinds, some 25 of the "others" are the same kind as you. It works anyway, since they are pushed away gently and in all directions, but it does cost quality.
 - **"Hiding more makes it harder, so hide less."** For pictures, too little hiding makes the task trivial.
 - **"You need the giant model."** The small versions are distilled from it, and for most jobs they come within a few points.
@@ -123,11 +123,11 @@ Two families are worth knowing by their strengths. Label-free encoders (DINO) ar
 
 {% include viz.html type="collapse" %}
 
-Eight photos, two views each, drawn as points on a circle. Matching views have the same number. The arrows of force are real: each step moves the points down the gradient of the loss you choose.
+Eight photos, two views each, drawn as points on a circle. Matching views have the same number. Each step moves the points down the gradient of the loss you choose. **Views must agree** has a second, weaker pull towards the middle of all points. It stands for something that loose points don't have and a network does: all photos share its weights, so a change for one drags the others along. Without this pull the twins would meet and stay where they met.
 
-1. Choose **Views must agree** and press **Run**. The pairs meet. Then all of them meet.
-2. Choose **Pick out your twin**. Pairs meet and the eight pairs spread round the circle. Watch the spread in the panel.
-3. Raise the **Temperature** to 1.5 and compare **closest two photos**. The pushes are now almost equal for near and far neighbours, so nobody works on the pairs that are easiest to confuse. That number is the most sensitive setting in contrastive learning.
+1. Choose **Views must agree** and press **Run**. The pairs meet. Then all of them meet. (The spread falls from 0.76 to 0.00.)
+2. Choose **Pick out your twin**. Pairs meet and the eight pairs spread round the circle. Watch the spread in the panel. (It rises to 1.00. The closest two photos end 45° apart, an eighth of the circle, and eight photos cannot get further apart than that.)
+3. Raise the **Temperature** to 1.5 and compare **closest two photos**. The pushes are now almost equal for near and far neighbours, so nobody works on the pairs that are easiest to confuse. (The closest two end 16° apart instead of 45°.) The temperature is worth searching for in every contrastive training.
 
 ## Getting the data ready
 
@@ -143,6 +143,12 @@ You will build a world where lighting drowns out content, three losses, and one 
 ### Build 1: A world with misleading light
 
 ```python
+import copy
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
 WORLD = torch.Generator().manual_seed(0)
 KINDS = torch.randn(10, 64, generator=WORLD)                       # ten kinds of thing, each a pattern of 64 pixels
 LIGHT = F.normalize(torch.randn(6, 64, generator=WORLD), dim=1)    # six ways the lighting can change
@@ -161,7 +167,7 @@ def two_views(x, gen):
     return view(), view()
 ```
 
-`KINDS` are the ten things. `LIGHT` holds six directions in which light can push the pixels, with a strength of 9 against a content of about 1 per pixel. `two_views` pushes twice, differently, and hides a quarter of the pixels in each.
+`KINDS` are the ten things. `LIGHT` holds six directions in which light can push the pixels. Together they move a pixel by about 2.8, and the thing itself accounts for about 1. `two_views` pushes twice, differently, and hides a quarter of the pixels in each.
 
 ### Build 2: The encoder and the obvious loss
 
@@ -242,6 +248,8 @@ def nearest(embed, per_kind=5):
 ```
 
 ```python
+torch.manual_seed(0)
+print("                             5 labels per kind    spread of the vectors")
 for name, embed in (("raw pixels", lambda x: x), ("untrained network", encoder()),
                     ("two views must agree", learn(agree)), ("pick out your own view", learn(contrast)),
                     ("match a slow teacher", learn(distil))):
@@ -260,6 +268,7 @@ pick out your own view              100%                  1.920
 match a slow teacher                100%                  0.201
 ```
 
+- On another processor the last digits of the spread can differ a little. The percentages stay.
 - Agreement alone: spread 0.001. That is collapse, in one number.
 - An untrained network does no better than raw pixels, so the gain comes from the training and not from the architecture.
 
@@ -279,14 +288,14 @@ Now take away the teacher's centring: change `(teacher_b - centre)` to `teacher_
 match a slow teacher                 49%                  0.222
 ```
 
-It drops to 49%: many kinds now share one favourite output.
+It drops to 49%, and this time it *is* a collapse. One output wins for every photo of every kind, so student and teacher always agree and the loss is 0.000. The 49% come from small differences that are left in the vectors before the softmax. The spread doesn't show it: 0.222 is more than in the healthy run. With a teacher, also count **which outputs win**.
 
 ### Take it further
 
-1. Lower the contrastive batch from 256 to 8. How far does accuracy fall?
-2. Drop `F.normalize` in `contrast`. Can the network now cheat by making some vectors very long?
-3. Write a masked version: hide 48 of 64 pixels and predict them. Which way of measuring treats it fairly, nearest neighbour or a trained classifier?
-4. Replace the nearest neighbour with a linear probe trained on the 50 labels. When is it better?
+1. Lower the contrastive batch from 256 to 8, then to 4 and 2. How far does accuracy fall? (Not at all with 8. It is 99% with 4 and about 70% with 2. Only ten kinds have to be kept apart here, and the relighting leaves nothing else to go by, so a few others are enough. Real photos are harder.)
+2. Drop `F.normalize` in `contrast`. Can the network now cheat by making some vectors very long? (It doesn't. Accuracy stays at 100%, and all vectors are between 1.2 and 2 long. A long vector is more similar to *everybody* who points its way, so it also attracts the wrong ones. What the network can do now is choose its own temperature.)
+3. Write a masked version: hide 48 of 64 pixels and predict them. Which way of measuring treats it fairly, nearest neighbour or a trained classifier? (The classifier. Nearest neighbour gives 20% to 25%, a linear layer on the same 50 labels about 70%. To paint pixels the vector has to keep the light as well, and nearest neighbour trips over it.)
+4. Replace the nearest neighbour with a linear probe trained on the 50 labels. When is it better? (For the two good encoders nothing changes, both give 100%. On the raw pixels the probe gets about 90% instead of 29%. The light of this small world pushes the pixels in only six directions, and a linear layer can learn to look past those. Real nuisances are not that tidy. Still, always measure the raw input with the same probe before you praise an encoder.)
 
 ## In code
 
@@ -416,7 +425,7 @@ In very long runs the summary vector keeps improving while the per-patch vectors
 
 - **Medicine, satellites, microscopy**: fields with millions of pictures and few experts.
 - **Robotics**, where depth and matching points matter more than names.
-- **Inside image generators.** Since 2025, frozen label-free encoders are used to define the space in which pictures are generated, or as a guide during training ([Image Autoencoders](/ai/images/image-autoencoders/)).
+- **Inside image generators.** Since late 2024, frozen label-free encoders are used to define the space in which pictures are generated, or as a guide during training ([Image Autoencoders](/ai/images/image-autoencoders/)).
 - **Finding duplicates and near-duplicates** in huge collections.
 
 ### The papers
@@ -455,5 +464,5 @@ In very long runs the summary vector keeps improving while the per-patch vectors
 
 <details class="check">
 <summary>A contrastive model is trained with a batch of 8. Why is it weak even though the twin is always in the batch?</summary>
-<p>Picking your twin out of 8 is easy. A rough feature such as overall colour is enough, so nothing finer is ever learned. Among thousands, the vector has to be specific.</p>
+<p>Picking your twin out of 8 is easy. In real photos a rough feature such as overall colour is usually enough, so there is little reason to learn anything finer. Among thousands, the vector has to be specific. (The small world of this page has no such rough feature, and 8 are enough there.)</p>
 </details>

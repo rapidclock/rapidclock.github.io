@@ -207,8 +207,8 @@ function descentFrames(params) {
     else if (!Number.isFinite(hk[0])) cap = `Step ${k}: the dials have blown up. The step is too big for the steep direction, so every step overshoots further than the last.`;
     else if (i === SHOW.length - 1) cap = err - bestErr < 3
       ? `After 500 steps the error is ${fmt(err, 0)} euros, as good as this model gets.`
-      : `After 500 steps the error is still ${fmt(err, 0)} euros against a possible ${fmt(bestErr, 0)}. ${scaled ? "Try a larger step." : "Any step small enough not to blow up across the valley is far too small to travel along it. Switch to standardised features."}`;
-    else if (!scaled && i < 4) cap = `Step ${k}: w settles almost at once at the bottom of the steep direction. Along b the slope is gentle and the step size is tiny, so from here the point barely moves.`;
+      : `After 500 steps the error is still ${fmt(err, 0)} euros against a possible ${fmt(bestErr, 0)}. ${scaled ? (lr > 0.5 ? "Every step jumps across the bowl and lands almost as far from the cross as before. Try a smaller step." : "Try a larger step.") : "Any step small enough not to blow up across the valley is far too small to travel along it. Switch to standardised features."}`;
+    else if (!scaled && i < 4 && lr > 4e-5) cap = `Step ${k}: w settles almost at once at the bottom of the steep direction. Along b the slope is gentle and the step size is tiny, so from here the point barely moves.`;
     else cap = `Step ${k}: w = ${fmt(hk[0], 2)}, b = ${fmt(hk[1], 0)}, test error ${fmt(err, 0)} euros.`;
     rec.snap(cap, { k, code: "descent", line: k === 0 ? 1 : 4 + (k % 2), panels: [{ label: "step", value: k }, { label: "step size", value: lrText }, { label: "test error", value: Number.isFinite(err) ? `${fmt(err, 0)} €` : "blew up", state: Number.isFinite(err) ? undefined : "warn" }] });
   });

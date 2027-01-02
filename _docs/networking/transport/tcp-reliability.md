@@ -77,7 +77,7 @@ If the timer runs out, and then runs out again, the waiting time doubles each ti
 
 1. Run it with packet 3 lost. Count the repetitions of "want 3" until it is sent again.
 2. Set the window to 1 packet, and run it again. Compare the time, and explain why there are no repetitions.
-3. Lose packets 3 and 5, with repeated ACKs and then with SACK. Where is the time saved?
+3. Set the window back to 6 packets and lose packets 3 and 5, with repeated ACKs and then with SACK. Where is the time saved?
 4. Lose the last one. Why does no method help?
 
 ## See it for real
@@ -172,7 +172,7 @@ gw$ nft delete rule inet filter forward handle 11; date +%T
 10:02:52
 ```
 
-At 10:02:56, `hello` appears on the laptop, four seconds after the repair. Why not at once? Stop the recording with Ctrl+C, because until then the file may still be empty, and read it:
+At 10:02:56, `hello` appears on the laptop, four seconds after the repair. Why not at once? Stop the recording with Ctrl+C, because until then the file may still be empty, and read it. (If you try it a second time, delete the file first, with `rm /tmp/timer.pcap`. It belongs to the user `tcpdump`, and in `/tmp` not even root may write over it. Otherwise you get `Permission denied`.)
 
 ```text
 web$ tcpdump -ttttt -n -r /tmp/timer.pcap
@@ -404,7 +404,7 @@ The rest of `transfer`. It goes below `set_timer`, and is indented by four space
     return now, line.count
 ```
 
-`same` counts the repetitions. The timer is just another event with a number. If it has been set again since, the old one no longer counts.
+`same` counts the repetitions. The timer is just another event with a number. If it has been set again since, the old one no longer counts. (To keep the program short, the pause is always the same. A real sender doubles it each time.)
 
 ### Build 5: Use it
 
@@ -447,7 +447,7 @@ the very last one lost               463 ms      41
 - One at a time takes 2 seconds, and a window of 60 takes 0.09. Nothing else has changed.
 - A loss costs 250 ms if only the timer helps, and 54 ms with repeated ACKs.
 - With three losses, SACK halves the time and sends 9 packets fewer.
-- **Break it on purpose:** set `timeout=40`, which is less than a round trip. The timer now runs out before any answer can arrive. One at a time, every packet is sent twice, 80 instead of 40, and it is not a millisecond faster. This is why TCP measures the round trip before it sets the timer.
+- **Break it on purpose:** set `timeout=40`, which is less than a round trip. The timer now runs out before any answer can arrive. One at a time, every packet is sent twice, 80 instead of 40, and it is not a millisecond faster. (The lines with a loss do get faster, because the lost packet is repeated after 40 ms already. But this line is empty, and packets that nobody needs cost nothing on it. On a full line they take the place of others, and everybody gets slower.) This is why TCP measures the round trip before it sets the timer.
 
 ### Take it further
 
@@ -455,7 +455,7 @@ Try each one before you open the solutions. All of them send 40 packets with a w
 
 1. Lose ACKs as well. What changes if one is lost, and what if all ten ACKs of the first round are? (With the third one lost, almost nothing: 214 ms, and no packet more. The next ACK says the same and more. With all ten lost it is 413 ms and 41 packets. There is only silence, so the timer has to help.)
 2. Give the receiver a buffer of 5 packets, and a program that reads one packet every 10 ms. Send the free room with every ACK, and also when the program has read something, or else the sender waits for a room that has long been free. (496 ms. The program needs 400 ms for 40 packets, and nothing can be faster than that. Let it read every millisecond, and it takes 366 ms. Now the limit is the window: 5 packets for each round trip of about 50 ms.)
-3. Cure the last-packet problem as Linux does: if no ACK has come after two round trips, send the last packet once more, just to provoke an answer. It is called a *tail loss probe*. (With the last packet lost, 363 ms instead of 463. With the last two lost, 413 instead of 713: the answer to the probe carries a SACK list, and the list shows the hole.)
+3. Cure the last-packet problem as Linux does: if no ACK has come after two round trips, send the last packet once more, just to provoke an answer. It is called a *tail loss probe*. (With the last packet lost, 363 ms instead of 463. With the last two lost, 413 instead of 713: the answer to the probe carries a SACK list, and the list shows the hole. Linux waits 200 ms longer if only one packet is unconfirmed, because the receiver may be holding its ACK back for a moment. That is why the probe in the recording above came after 0.23 s, and not after two round trips.)
 
 <details class="check" markdown="1">
 <summary>Solutions</summary>
@@ -685,7 +685,7 @@ if __name__ == "__main__":
 | Slow over a long distance, no loss | The window is too small | `ss -ti` on the sender: `rwnd_limited`, while `Recv-Q` on the receiver is 0. Speed = window × 8 / round trip. Repair: a larger third number in `net.ipv4.tcp_rmem` on the receiver, twice what the line holds. If the word is `sndbuf_limited` instead, it is the *sender's* buffer: the same with `net.ipv4.tcp_wmem` there. Look also for a buffer size in the settings of the program itself |
 | *Zero window* in a capture, `Recv-Q` large | The receiving program reads too slowly | Look at that program: disk, CPU, a database that it waits for. A larger buffer only delays it |
 | Many retransmissions | Loss: Wi-Fi, a bad cable, a full line | `nstat -z TcpRetransSegs`, twice, then the error counters on each link (`ip -s link`). Repair the link. TCP itself is doing the right thing already |
-| Pauses of 200 ms and more | Losses that only the timer repairs, mostly at the end of short answers | Gaps in the time column of [tcpdump](/networking/tools/tcpdump/), and `TcpExtTCPTimeouts` grows. Repair the loss, or keep connections open, so that fewer packets are "the last one" |
+| Pauses of 200 ms and more | Losses that only the timer repairs, mostly at the end of short answers | Gaps in the time column of [tcpdump](/networking/tools/tcpdump/), and `TcpExtTCPLossProbes` grows (the probe has repaired it) or `TcpExtTCPTimeouts` (the timer has). Repair the loss, or keep connections open, so that fewer packets are "the last one" |
 | Hangs for minutes, then an error | The other side is gone, or the way to it | `ss -to`: the timer has a high number of tries. Ping the other side. In the program, set a time limit of its own |
 | The network is repaired, and the connection still hangs | Its timer has doubled to a long time | Open a new connection. The old one recovers by itself when the timer runs out |
 | *Dup ACK* and *Out-of-order*, but no loss | Packets take different ways and overtake each other | Usually harmless. Look for load balancing over several links |

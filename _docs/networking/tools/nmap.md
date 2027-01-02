@@ -70,7 +70,7 @@ web$ nft add rule inet show in tcp dport 8080 reject
 
 ## What happens underneath
 
-nmap does what `nc` does, with one trick to be faster. It begins to open a connection, and as soon as the answer comes, it knows enough and hangs up. The program at the other end never notices that somebody was there.
+nmap does what `nc` does, with one trick to be faster. It begins to open a connection, and as soon as the answer comes, it knows enough and hangs up. The program at the other end never notices that somebody was there. (The trick needs `sudo`. Without it, nmap opens whole connections, and the program sees a visitor.)
 
 {% include viz.html type="message-ladder" group="tcp" title="Open, closed, filtered" %}
 
@@ -97,7 +97,7 @@ Host is up.
 Nmap done: 256 IP addresses (3 hosts up) scanned in 2.50 seconds
 ```
 
-On your own network it asks with [ARP](/networking/link/arp/), and there nobody can hide. For each machine you get its address and its hardware address. In place of `(Unknown)` you usually see the company that made the card. **Compare this list with the one from last week.** A new line is a new machine, and somebody should know about it.
+On your own network it asks with [ARP](/networking/link/arp/), and there an ordinary firewall can't hide a machine. (But ARP knows only IPv4. A machine without an IPv4 address is missing in this list, even if it is busy on the internet over IPv6. [`ping ff02::1%eth0`](/networking/ip/broadcast-multicast-anycast/) finds most of these.) For each machine you get its address and its hardware address. In place of `(Unknown)` you usually see the company that made the card. **Compare this list with the one from last week.** A new line is a new machine, and somebody should know about it.
 
 Beyond a router, ARP is not possible. There nmap uses pings and a few TCP packets, and a well-protected machine may stay invisible.
 
@@ -144,7 +144,7 @@ PORT    STATE  SERVICE  VERSION
 Service Info: OS: Linux; CPE: cpe:/o:linux:linux_kernel
 ```
 
-Now you know the program and its version. This is what an attacker does first, because for old versions there are lists of known holes. Do it before they do. If something is shown there that should have been updated two years ago, you have your next task.
+Now you know the program and its version. This is what an attacker does first, because for old versions there are lists of known holes. Do it before they do. If something is shown there that should have been updated two years ago, look at the server itself before you raise the alarm. Ubuntu and Debian close the holes and leave the number as it is. This nginx 1.24.0 is from 2023, and the holes found since then have been closed in it. `apt list --upgradable` on the server tells you whether a repair is missing.
 
 ### Level 5: See yourself from outside
 
@@ -157,7 +157,7 @@ A server's own list ([ss -tlnp](/networking/tools/ss/)) shows which programs are
 | is not in the list | open | **Somebody else is answering.** A load balancer, or address translation |
 | is listening on 127.0.0.1 | closed | Correct. Only for the machine itself |
 
-Do it from **several** places: from the internet, from the guest Wi-Fi, from the office. Each place should see something different, and the guest Wi-Fi should see almost nothing.
+Do it from **several** places: from the internet, from the guest Wi-Fi, from the office. Each place should see something different, and the guest Wi-Fi should see almost nothing. And do it twice, the second time with `-6`. nmap takes only one address of a name and says about the rest: `Other addresses … (not scanned)`. A firewall whose rules were written only for IPv4 leaves the same door open over IPv6.
 
 ### Level 6: Compare, instead of read
 
@@ -196,7 +196,7 @@ It reads like a list of changes in a program: `-` was there before, `+` is new. 
 For each line, somebody should be able to say: "That was me, because ...". If nobody can, it is a finding. **And after the repair, compare again.** The same line with a minus is your proof:
 
 ```text
-laptop$ nmap -n -T4 -p 1-1000,3389,5432,8080 -oX now.xml 192.168.20.0/24 > /dev/null; ndiff december.xml now.xml | grep -A 12 "192.168.20.5"
+laptop$ nmap -n -T4 -p 1-1000,3389,5432,8080 -oX now.xml 192.168.10.0/24 192.168.20.0/24 > /dev/null; ndiff december.xml now.xml | grep -A 12 "192.168.20.5"
  192.168.20.5:
 -Not shown: 1001 closed ports
 +Not shown: 1002 closed ports
@@ -231,7 +231,7 @@ With a file of all your servers, one name in each line, this becomes a list for 
 | You see | It means | Do next |
 | --- | --- | --- |
 | `open` | A program is listening and can be reached | Should it be? |
-| `closed`, reason `reset` | The machine says no | The program is not running |
+| `closed`, reason `reset` | The machine says no. Or a firewall does, in its name | Compare the TTL behind it with that of an open port. The same: the program is not running. Another one: a firewall has answered |
 | `filtered`, reason `no-response` | Swallowed | The firewall, or losses. Try it again |
 | `filtered`, reason `port-unreach` or `admin-prohibited` | A firewall says no | Which one? The TTL behind it gives you a hint of how far away it is |
 | <code>open&#124;filtered</code> (UDP) | Cannot be decided | Ask with the real program: `dig`, `snmpget` |
@@ -250,7 +250,7 @@ With a file of all your servers, one name in each line, this becomes a list for 
 
 <details class="check">
 <summary>In <a href="/networking/foundations/the-lab/">the lab</a>, find all machines in the office network from the laptop. Compare with the map. Who is missing, and why?</summary>
-<p>The router, the desk and the laptop itself answer. The phone is missing because its card is switched off. Set it up with <code>netlab.sh run phone ip link set eth0 up</code> and scan again: it has no address yet, so ARP still finds nobody.</p>
+<p>The router, the desk and the laptop itself answer. The phone is missing because its card is switched off. Set it up with <code>netlab.sh run phone ip link set eth0 up</code> and scan again. It is still missing, because it has no IPv4 address yet, and ARP asks only for those. But it is there. Over IPv6 it has already given itself an address and can open web pages. <code>ping ff02::1%eth0</code> finds it: the answer from <code>fe80::ff:fe00:1040</code> is the phone.</p>
 </details>
 
 <details class="check">

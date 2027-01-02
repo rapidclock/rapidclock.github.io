@@ -39,7 +39,7 @@ The last row is a **hard target**. The row above is a **soft target**. Both say 
 
 Now give the second ticket scores (4, 3.8, 0). The shares are about (0.544, 0.446, 0.010). The teacher still chooses billing but gives review 44.6% instead of 11.7%. That answers the question about the teacher. To find out which ticket actually needed a human we would need a separate record of the right outcome.
 
-Learning from another model's predictions is **knowledge distillation**. The model being taught is the **student**. A common reason to do it is to let a small model benefit from a larger one's training data and computation without paying for both on every request.
+Learning from another model's predictions is **knowledge distillation**. The model being taught is the **student**. A common reason to do it is to let a small model benefit from a larger one's training data and computation without paying for the larger model on every request.
 
 ### Step 2: Try one update with the winner alone
 
@@ -76,7 +76,7 @@ Call the teacher shares q and the student shares p. Keep q fixed. For each possi
 
 Check whether our first step helped. On the first ticket at T = 1 the initial student pays −ln(1/3) ≈ 1.099 because every choice has the same probability. After one soft update its shares are about (0.526, 0.249, 0.225). The cost becomes −(0.867 × ln 0.526 + 0.117 × ln 0.249 + 0.016 × ln 0.225) ≈ 0.743. Lower means a closer fit to this teacher on this ticket. The winning class alone could never tell us how far we moved.
 
-Even a perfect match costs something. At T = 2 a student copying the teacher pays about 0.832 before scaling. Subtract the teacher's own surprise to make a perfect match cost zero. The result is **KL divergence** in the direction teacher to student.
+Even a perfect match costs something. At T = 2 a student copying the teacher pays about 0.832 before scaling. Subtract the teacher's own surprise to make a perfect match cost zero. The result is **KL divergence** in the direction teacher to student, or **forward KL** for short.
 
 ```text
 cross-entropy     −sum(q * log(p))

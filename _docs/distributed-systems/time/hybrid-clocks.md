@@ -111,7 +111,7 @@ To commit a transaction, Spanner:
 
 Any transaction that starts after this one finished will ask for the time after that wait. True time is past `s` by then. The other node's `latest` lies past true time, because that is what the interval promises. So the new timestamp is larger than `s`. Timestamp order now matches real-time order, everywhere on Earth, with no message between the two transactions. Spanner calls this **external consistency**.
 
-The price is the wait: about the width of the interval on every read-write transaction. That is why Google spends money on clocks. **Better clocks mean shorter waits.**
+The price is the wait: about the width of the interval, for every transaction that writes. Spanner sends the change to the other copies of the data during the wait, and that usually takes longer. So with a narrow interval, the wait costs almost nothing extra. That is why Google spends money on clocks. **Better clocks mean shorter waits.**
 
 ### Step 7: The trade in one sentence
 
@@ -122,7 +122,7 @@ To order two events you can either talk (exchange messages, as in logical clocks
 - **"A hybrid clock is a more accurate clock."** It is exactly as accurate as the physical clocks under it. What it adds is that timestamps never contradict the messages that were actually exchanged.
 - **"HLC orders any two events correctly."** Only events connected by messages. Two events on nodes that have not talked are ordered by their physical clocks, with all the error that implies.
 - **"TrueTime means Google's clocks are perfect."** It means they are honest. The API's whole point is to say how wrong the clock might be, and the database waits out exactly that much.
-- **"Commit wait slows every operation."** It delays transactions that write, by about the width of the interval. A read as of some moment in the past does not wait at all. A read as of now waits at most until the copy it asks has caught up.
+- **"Commit wait slows every operation."** It can only delay transactions that write, and only if the interval is wider than the time for sending the change to the other copies, which goes on during the wait. A read as of some moment in the past does not wait at all. A read as of now waits at most until the copy it asks has caught up.
 - **"If the clock bound is ever violated, things just get a little slower."** Slowness is what happens when the bound is wide. If the *true* error exceeds the bound the system assumes, the guarantee itself fails and a read can miss a committed write. That is why these systems monitor clock offset and stop a node that drifts.
 - **"Talking or waiting is a property of the clock."** It is a property of the problem. To know that one event came after another, information must have had time to get there. A message carries it, or enough waiting stands in for it.
 
@@ -467,10 +467,10 @@ receive(ml, mc):
 
 commit(transaction):
     s = TT.now().latest
-    apply writes with timestamp s
+    send the writes with timestamp s to the other copies
     while TT.now().earliest <= s:
         wait
-    release locks, reply to client
+    apply the writes, release locks, reply to client
 ```
 
 </div>
@@ -880,7 +880,7 @@ Three complaints. For each, say what you would look at first and what you would 
 <details class="check" markdown="1">
 <summary>A database of this kind runs on three virtual machines and is told that clocks differ by at most 500 ms. One night, the host moves a machine, and it stands still for two seconds. Next morning, one customer reports having seen an old balance right after a deposit.</summary>
 
-The 500 ms are a promise that the database builds on, as Limits says. For two seconds, one clock was further behind than that. A read on that machine got a stamp that was older than the deposit, and it was served without the restart that [Step 4](#step-4-what-hlc-cannot-give-you) describes, because the deposit lay outside the window in which the database looks. Nothing in the database can see this from the inside. Measure the difference between the clocks from outside, with an alarm at half the limit. And let a node that finds itself beyond the limit stop, which is what such databases do. A node that stops is a small outage. A node that goes on answers wrongly without telling anyone.
+The 500 ms are a promise that the database builds on, as Limits says. When the machine went on, its clock was two seconds behind, until something set it right. A read on that machine got a stamp that was older than the deposit, and it was served without the restart that [Step 4](#step-4-what-hlc-cannot-give-you) describes, because the deposit lay outside the window in which the database looks. The read can't notice this, and the nodes, which do compare their clocks, find out a little later. So measure the difference between the clocks from outside as well, with an alarm at half the limit. If machines are moved while they run, let the database read a clock that doesn't stand still with them (in CockroachDB, `--clock-device`). And let a node that finds itself beyond the limit stop, which is what such databases do. A node that stops is a small outage. A node that goes on answers wrongly without telling anyone.
 
 </details>
 
@@ -910,8 +910,8 @@ For Spanner, the TrueTime part is Sections 3 and 4.1. The rest of the paper is t
 
 - **One bad clock can poison HLC.** A node whose clock is an hour ahead drags everyone's `l` forward. Systems defend themselves by rejecting timestamps too far in the future, and CockroachDB makes a node shut itself down if its clock strays past the limit.
 - **The configured error bound is a promise.** If real clock error exceeds the maximum offset you configured, HLC-based databases can return [stale reads](/distributed-systems/replication/consistency-models/), values older than one already confirmed, without knowing.
-- **Commit wait is latency.** Every write transaction pays the uncertainty width. It is small with good clocks and unacceptable with bad ones.
-- **TrueTime needs hardware.** Atomic clocks and GPS antennas in every data center were once a Google-only luxury. Cloud time services have made bounded clocks available to everyone, with error bounds you should still measure and not assume.
+- **Commit wait can be latency.** No write is confirmed before the uncertainty has passed. With good clocks, that is usually over before the other copies of the data have answered. With bad ones, every write waits for it.
+- **A narrow interval over long distances needs hardware.** Atomic clocks and GPS antennas in every data center were once a Google-only luxury. Cloud time services have made bounded clocks available to everyone, with error bounds you should still measure and not assume. Since 2026, there is also a Spanner for your own machines (Spanner Omni) whose TrueTime is made of software: one server gives the time, and every machine counts the journey to it as uncertainty. That needs no atomic clock, and the interval grows with the length of the journey.
 
 ## Check yourself
 
@@ -937,5 +937,5 @@ For Spanner, the TrueTime part is Sections 3 and 4.1. The rest of the paper is t
 
 <details class="check">
 <summary>Spanner's interval is a few milliseconds wide. A competitor with ordinary clocks must assume 250 ms. Why can the competitor not simply use commit wait as well?</summary>
-<p>It could, and every read-write transaction would then pause for about 250 ms. Commit wait costs the width of the uncertainty on each commit, which is affordable at a few milliseconds and not at a quarter of a second. So systems on ordinary clocks pay in occasional read restarts instead, and accept that a pair of unrelated transactions may be ordered against real time.</p>
+<p>It could, and every read-write transaction would then pause for about 250 ms. Commit wait lasts for the width of the uncertainty on each commit. A few milliseconds are usually over before the other copies of the data have answered. A quarter of a second is not. So systems on ordinary clocks pay in occasional read restarts instead, and accept that a pair of unrelated transactions may be ordered against real time.</p>
 </details>

@@ -16,7 +16,7 @@ papers:
 
 ## The problem
 
-You are sitting in a café and need the company's database. It has the address 10.20.0.1. This is a private address. If your laptop sends a packet there, the café's router looks into its table, finds nothing, and throws it away. On the internet, nobody is responsible for 10.20.0.1.
+You are sitting in a café and need the company's database. It has the address 10.20.0.1. This is a private address. If your laptop sends a packet there, the café's router passes it on to its provider. There, a router looks into its table, finds nothing, and throws it away. On the internet, nobody is responsible for 10.20.0.1.
 
 You could give the database a public address. Then you could reach it, and so could everyone else.
 
@@ -74,7 +74,7 @@ The server, on the other hand, cannot call Ann first, if she sits behind a NAT a
 
 ### Step 6: The three things that go wrong
 
-**The packet has become too large.** The envelope takes up room: with WireGuard, 60 bytes, or 80 with IPv6 outside. If the way takes 1,500 bytes, only 1,440 (or 1,420) are left for the inside. If someone sends 1,500, it does not fit. The symptoms are typical: `ping` works, logging in works, and the page with the large table hangs.
+**The packet has become too large.** The envelope takes up room: with WireGuard, 60 bytes, or 80 with IPv6 outside. If the way takes 1,500 bytes, only 1,440 (or 1,420) are left for the inside. If someone sends 1,500, it does not fit. The symptoms are typical: `ping` works, connections open, short answers arrive, and the page with the large table hangs.
 
 **The addresses exist twice.** Your home network is 192.168.1.0/24. The company's is 192.168.1.0/24. Where does a packet to 192.168.1.10 go? The routing table has only one answer. That is why companies should avoid the popular ranges. [What you can do about it](#the-address-that-exists-twice) is shown below.
 
@@ -82,7 +82,7 @@ The server, on the other hand, cannot call Ann first, if she sits behind a NAT a
 
 ### Step 7: Everything, or only some of it?
 
-- **Full tunnel**: `0.0.0.0/0` through the VPN. All traffic goes past the company. Safe in the café, but video conferences make a detour.
+- **Full tunnel**: `0.0.0.0/0` through the VPN. All traffic takes the way through the company. Safe in the café, but video conferences make a detour.
 - **Split tunnel**: only the company's addresses. Fast, and the rest goes out directly, unprotected.
 
 You can see which one you have with a single command: `ip route get 1.1.1.1`.
@@ -356,6 +356,8 @@ After the silence, web cannot reach the laptop. The router has no note any more,
 laptop$ wg set wg0 peer $(wg show wg0 peers) persistent-keepalive 25
 ```
 
+(25 seconds are made for real routers, which remember for 30 seconds or longer. Ours forgets after five. So if you want to prove the repair here, give it its usual memory back first: the same `sysctl` line with 30 and 120. Or take 3 in place of 25.)
+
 **And if the other side dies?** WireGuard has no alarm, and no word such as "connected". There are only two signs. `latest handshake` in `wg show` grows older than three minutes, although packets are being sent. And your data gets no answer: then WireGuard waits 15 seconds and begins with a new greeting, by itself, again and again, until somebody answers. This is useful if a tunnel ends at [two routers that share one address](/networking/design/topologies/#two-routers-share-one-address). Give both routers the same private key, and let the peers call the *shared* address. When the first router fails, the second one takes the address, does not understand the old packets, and answers the next greeting. In the lab, such a tunnel was silent for 15 seconds after both cables of the first router were pulled. Then it worked again, and nobody had to touch it. (For this to happen, the far side must be sending something. That is one more reason for `persistent-keepalive`.)
 
 ### The address that exists twice
@@ -382,15 +384,18 @@ laptop$ curl -sS -m 4 http://10.20.0.1/
 
 This helps for one afternoon, with one line for each machine that you need. Do not do it with the address of the hotel's *router*. The tunnel would survive that, because the default route has its card written behind it. But whatever you ask the router itself would now go into the tunnel and get lost, and in most hotels the router is also the name server. Then no name works any more.
 
-If the hotel's network is just as large as the company's, a /16, it depends on who comes first. If the tunnel is up already and the hotel's address comes later, both lines stand in the table, and the older one wins, the tunnel. But usually you join the hotel's Wi-Fi first and switch the tunnel on afterwards. Then the tunnel's line is refused, and everything goes to the hotel:
+If the hotel's network is just as large as the company's, a /16, it depends on who comes first. If the tunnel is up already and the hotel's address comes later, both lines stand in the table, and the older one wins, the tunnel. But usually you join the hotel's Wi-Fi first and switch the tunnel on afterwards. Then the tunnel's line is refused, and everything goes to the hotel. (To see it, first take away the address and the two lines that are there already.)
 
 ```text
+laptop$ ip addr del 10.20.0.55/24 dev eth0; ip route del 10.20.0.1/32 dev wg0; ip route del 10.20.0.0/16 dev wg0
 laptop$ ip addr add 10.20.0.77/16 dev eth0
 laptop$ ip route add 10.20.0.0/16 dev wg0
 RTNETLINK answers: File exists
+laptop$ ip route get 10.20.0.1
+10.20.0.1 dev eth0 src 10.20.0.77
 ```
 
-The route for the one machine helps here as well. In the long run, a company should not use the ranges that every hotel uses. And if two whole *offices* have the same range, one longer route does not help, because the answers get lost as well. For that, see [two networks with the same addresses](/networking/ip/nat/#two-networks-with-the-same-addresses). (Take the address away again: `ip addr del 10.20.0.55/24 dev eth0`.)
+The route for the one machine helps here as well. (On a laptop with NetworkManager, you may not even notice the clash. It writes a `metric` behind the line of the Wi-Fi. The tunnel's line has none, so it is the cheaper one: it is accepted, and it wins.) In the long run, a company should not use the ranges that every hotel uses. And if two whole *offices* have the same range, one longer route does not help, because the answers get lost as well. For that, see [two networks with the same addresses](/networking/ip/nat/#two-networks-with-the-same-addresses). (Take the address away again, and give the tunnel its line back: `ip addr del 10.20.0.77/16 dev eth0; ip route add 10.20.0.0/16 dev wg0`.)
 
 ### Small yes, large no
 
@@ -567,7 +572,7 @@ laptop$ wg-quick up /run/netlab/tunnel/laptop/wg0.conf
 [#] nft -f /dev/fd/63
 ```
 
-Here is no exception for 192.0.2.80, but a more general trick. WireGuard puts an invisible mark, `51820`, on its own finished envelopes. And the rule says: "Everything *without* this mark uses table 51820", where the only road is the tunnel. The marked ones use the ordinary table. You can play both:
+Here is no exception for 192.0.2.80, but a more general trick. WireGuard puts an invisible mark, `51820`, on its own finished envelopes. And the rule says: "Everything *without* this mark uses table 51820", where the only road is the tunnel. The marked ones use the ordinary table. The line with `suppress_prefixlength 0` makes one exception: everybody looks into the ordinary table first, but its default route doesn't count there. So your own street is still reached directly: the printer, and the Wi-Fi's name server as well. **The first leak stays open** until the file has a `DNS` line. You can play both ways:
 
 ```text
 laptop$ ip route get 192.0.2.80
@@ -580,7 +585,7 @@ The snake is not biting any more, and it works in every Wi-Fi, whatever its rout
 
 ### A laptop is lost
 
-Monday, 8:40. Ann has left her laptop on the train. It has a key to the company, and the tunnel starts by itself when somebody opens the lid. What do you do, and how do you know that it has worked? (This scene needs the lab, but not the machine `core` from above.)
+Monday, 8:40. Ann has left her laptop on the train. It has a key to the company, and the tunnel starts by itself when somebody opens the lid. What do you do, and how do you know that it has worked? (Build the lab again with `fix` first. As long as the tunnel from above is there, this scene doesn't start, and it doesn't say so either. The machine `core` isn't needed.)
 
 ```text
 $ sudo ./netlab.sh extra lostkey
@@ -611,7 +616,7 @@ wg show wg0 dump | tail -n +2 | while read -r key _ endpoint addresses last _; d
 done
 ```
 
-(`wg show wg0 dump` is made for scripts: one line for each peer, with everything in fixed places. The number `latest-handshakes` is the time of the last handshake, in seconds since 1970.)
+(`wg show wg0 dump` is made for scripts: one line for each peer, with everything in fixed places. Before them comes a line about the machine itself, and it begins with the **private key**. The script cuts it off with `tail -n +2`. So never send this output to anybody as it is. The number `latest-handshakes` is the time of the last handshake, in seconds since 1970.)
 
 ```text
 web$ bash who.sh
@@ -658,6 +663,8 @@ ben-laptop 10.9.0.4/32 (none) not since the start
 tim-laptop 10.9.0.5/32 (none) not since the start
 ```
 
+(Ben and Tim are missing for a moment. Web has forgotten them, and their laptops don't know it yet. They greet again when they have sent something and heard nothing for 15 seconds. So let `ping 10.9.0.1` run on `desk` until it answers.)
+
 **Ann's laptop is back**, and whoever has found it is in the company again. `wg set` only changes the running tunnel. The file still knows the key. (It can also be the other way round. If the file has the line `SaveConfig = true`, then `wg-quick down` writes the running state over your careful changes.)
 
 **So do it in the file, and let the tunnel read the file.** Don't delete the lines. Comment them out with the date, because in half a year somebody will ask when this was:
@@ -690,7 +697,7 @@ desk$ ping -c 1 -W 1 10.9.0.1 | grep "bytes from"
 64 bytes from 10.9.0.1: icmp_seq=1 ttl=64 time=48.1 ms
 ```
 
-**The proof** has three parts: the lost device doesn't get in, the others do, and *all of this is still true after a restart*:
+**The proof** has three parts: the lost device doesn't get in, the others do, and *all of this is still true after a restart* (again, let the ping on `desk` run until it answers, and only then look at the list):
 
 ```text
 web$ wg-quick down ./wg0.conf; wg-quick up ./wg0.conf
@@ -765,9 +772,9 @@ $ jq -r '.vulnerabilities[] | [.dateAdded, .cveID, .vendorProject, .product] | @
 Six entries in less than three months. So:
 
 - **Know what you have.** Which box, which version, and who gets the maker's mails about security? If it is a person who left in October, nobody gets them. Let the command above run every day, with the names of your own machines.
-- **Decide beforehand that you may switch it off.** In January 2024, two such holes in one product were used before there was a repair. CISA finally [ordered all American authorities](https://www.cisa.gov/news-events/directives/supplemental-direction-v1-ed-24-01-mitigate-ivanti-connect-secure-and-ivanti-policy-secure) to disconnect these boxes within two days, and to connect them again only after they had been set up from zero. Who in your company may take this decision, on a Friday evening?
+- **Decide beforehand that you may switch it off.** In January 2024, two such holes in one product were used before there was a repair. CISA finally [ordered the American federal agencies](https://www.cisa.gov/news-events/directives/supplemental-direction-v1-ed-24-01-mitigate-ivanti-connect-secure-and-ivanti-policy-secure) to disconnect these boxes within two days, and to connect them again only after they had been set up from zero. Who in your company may take this decision, on a Friday evening?
 - **An update closes the hole. It doesn't throw anybody out.** In October 2023, a hole in another product gave away the *sessions* of people who were logged in. Whoever had such a session stayed inside after the update, without a password and without a second factor. The [advice](https://www.tenable.com/blog/cve-2023-4966-citrixbleed-invalidate-sessions-to-prevent-compromise) was: update first, and then end all sessions. That is a good habit after every such update.
-- **Show as little as possible.** The page for the *settings* of the box doesn't belong on the internet, only the door itself. WireGuard is pleasant here. It doesn't answer a stranger at all, so a scan doesn't even find it. (But it needs its updates, too. They come with the kernel.)
+- **Show as little as possible.** The page for the *settings* of the box doesn't belong on the internet, only the door itself. WireGuard is pleasant here. It doesn't answer a stranger at all. (Let your firewall throw away all other UDP packets just as silently. If the ports beside it say "closed", the one that says nothing stands out in every scan.) But it needs its updates, too. They come with the kernel.
 - **Somebody will come through one day.** Whoever comes out of the tunnel should reach what they need for their work, and not the whole company. This is a zone of its own, and [the lesson about zones](/networking/design/who-may-talk-to-whom/) shows how to build it.
 
 ### For comparison: a tunnel without a lock
@@ -1012,13 +1019,13 @@ large packets, on a way that takes 1,500 bytes
 - Every refusal is "silence". The reasons in brackets are something that only the program knows. In real life you would see nothing.
 - Ann does not have to log in again after changing networks. One correct packet is enough.
 - "ann to a web site" fails, because this address is in nobody's list. This is a split tunnel.
-- **Break it on purpose:** in `unpack`, remove the question about `owner`. Ann can now send as Ben. If the database trusts addresses, she can read his data.
+- **Break it on purpose:** in `unpack`, remove the question about `owner`. Ann can now send as Ben. If the database trusts addresses, she can give it orders in his name. (She can't read the answers. They go to 10.9.0.3, and for *sending*, the list still says that this is Ben.)
 
 ### Take it further
 
 Try each one before you open the solutions. The results to expect are in brackets.
 
-1. Real WireGuard fills the inner packet up to a multiple of 16 bytes. Add it, and compare with the capture above. (84 bytes become 96, and 156 outside. 128 of them are the contents of UDP, just as in the capture.)
+1. Real WireGuard fills the inner packet up to a multiple of 16 bytes (but never beyond the MTU of its card). Add it, and compare with the capture above. (84 bytes become 96, and 156 outside. 128 of them are the contents of UDP, just as in the capture.)
 2. Give Ann a second peer, a branch office with 10.20.5.0/24, while the main office has 10.20.0.0/16. Which way does a packet to 10.20.5.1 take? (To the branch. The longest prefix wins, here too. 10.20.6.1 goes to the main office.)
 3. In the lab, connect the *whole office* with the company, so that `desk` can open `http://10.20.0.1/` without having WireGuard. The tunnel then ends on `gw`. (`desk` gets the stock list. `traceroute` shows three steps: 192.168.10.1, 10.9.0.1, 10.20.0.1. And in db's log stands desk's real address, 192.168.10.30.)
 
@@ -1220,11 +1227,11 @@ Work from the inside to the outside, or the other way round, but never both at o
 
 | Question | How to check | If not: the repair |
 | --- | --- | --- |
-| Does the packet go into the tunnel? | `ip route get 10.20.0.1` says `dev wg0` | `ip route add 10.20.0.0/16 dev wg0`. If it says `dev eth0`, the local network has the same addresses: [a longer prefix](#the-address-that-exists-twice) |
+| Does the packet go into the tunnel? | `ip route get 10.20.0.1` says `dev wg0` | If it says `via ... dev eth0`, the line is missing: `ip route add 10.20.0.0/16 dev wg0`. If it says `dev eth0` without a `via`, the local network has the same addresses: [a longer prefix](#the-address-that-exists-twice) |
 | Does a peer own the address? | `ping` says "Required key not available" | Add it to this peer's AllowedIPs |
 | Does something leave the real card? | `tcpdump -i eth0 udp port 51820` | The endpoint is missing or wrong, or its route leads into the tunnel: add the exception |
 | Does it arrive at the other end? | The same there | Open UDP 51820 in the firewall, forward the port in the router |
-| Does the other end accept it? | An answer leaves, and `latest handshake` is fresh | Compare the public keys on both sides, and the clocks |
+| Does the other end accept it? | An answer leaves, and `latest handshake` is fresh | Compare the public keys on both sides. And has the clock of the calling side gone back? A greeting that is older than the last one gets no answer |
 | Does it let the inner address in? | The handshake is fresh, but `tcpdump -i wg0` there shows nothing | The sender is not in the AllowedIPs *over there* |
 | Is it passed on? | It comes in on `wg0` and does not go out on another card | `sysctl -w net.ipv4.ip_forward=1`, and look at the forward rules |
 | Does the answer find its way back? | tcpdump on the target: does the answer leave, and to whom? | A route to 10.9.0.0/24 on the *target's* router |
@@ -1252,12 +1259,12 @@ The way back is forgotten most often. The database gets a question from 10.9.0.2
 </details>
 
 <details class="check">
-<summary>The VPN is up. `ping 10.20.0.1` works. The wiki page at 10.20.0.1 loads up to the title and then hangs. What is it, and how do you prove it?</summary>
+<summary>The VPN is up. <code>ping 10.20.0.1</code> works. The wiki page at 10.20.0.1 loads up to the title and then hangs. What is it, and how do you prove it?</summary>
 <p>The MTU. Small packets get through, and full ones do not. <code>ping -M do -s 1300</code> gets its answer, and <code>-s 1392</code>, which should just fit into a tunnel with an MTU of 1,420, does not. (<code>-s 1472</code> proves nothing. It never fits.) Lower the MTU of the tunnel card, or let the router change the MSS.</p>
 </details>
 
 <details class="check">
-<summary>`wg show` says: "transfer: 0 B received, 4.2 KiB sent", and no line with a handshake. What do you know?</summary>
+<summary><code>wg show</code> says: "transfer: 0 B received, 4.2 KiB sent", and no line with a handshake. What do you know?</summary>
 <p>You are sending, and nothing comes back. The address or port is wrong, something blocks UDP, or the other side does not know your key. It would be silent in all three cases. Look with tcpdump on the other side to see whether anything arrives.</p>
 </details>
 

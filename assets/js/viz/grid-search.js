@@ -23,7 +23,7 @@ const MAPS = {
     name: "Cul-de-sac",
     rows: ["", "", "", "........######", ".............#", ".............#", ".............#", ".............#", "........######"],
     s: [2, 6],
-    g: [17, 6],
+    g: [17, 4],
   },
   maze: {
     name: "Maze",
@@ -161,7 +161,7 @@ function frames(world, params) {
   });
   const total = steps.length;
   if (path.length) {
-    const opt = algo === "greedy" || (algo === "astar" && weight > 1) ? " Greedy choices are not guaranteed to be shortest: compare the path length with A* at weight 1." : algo === "astar" ? " The heuristic never overestimates, so this path is as short as Dijkstra's, found with fewer expansions." : "";
+    const opt = algo === "greedy" || (algo === "astar" && weight > 1) ? " Greedy choices are not guaranteed to be shortest: compare the path length with A* at weight 1." : algo === "astar" && weight === 0 ? " With weight 0 the estimate counts for nothing, and this is Dijkstra's search." : algo === "astar" ? " The heuristic never overestimates, so this path is as short as Dijkstra's, found with fewer expansions." : "";
     rec.snap(`Path found: ${path.length - 1} steps, after expanding ${total} cells.${opt}`, { step: steps[steps.length - 1], showPath: true, line: 4, panels: panels(total) });
   } else {
     rec.snap(`The frontier ran out after ${total} expansions: walls cut the goal off, so there is no path.`, { step: steps[steps.length - 1], line: 2, panels: panels(total) });

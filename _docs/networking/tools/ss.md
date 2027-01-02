@@ -84,9 +84,11 @@ web$ ss -ltn
 State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
 LISTEN 0      511        127.0.0.1:443       0.0.0.0:*
 LISTEN 0      511        127.0.0.1:80        0.0.0.0:*
+LISTEN 0      511            [::1]:443          [::]:*
+LISTEN 0      511            [::1]:80           [::]:*
 ```
 
-There is a listener, on the right port, and the program is running. But it listens on `127.0.0.1`, the address that every machine has for itself. The door is open, and it leads only to its own living room. Many programs do this from the beginning, for safety: databases, development servers, admin pages. **If a service works on the machine and not from outside, look at this column first.**
+There is a listener, on the right port, and the program is running. But it listens on `127.0.0.1`, the address that every machine has for itself. (`[::1]` is the same for IPv6.) The door is open, and it leads only to its own living room. Many programs do this from the beginning, for safety: databases, development servers, admin pages. **If a service works on the machine and not from outside, look at this column first.**
 
 If the list is empty, nobody is listening at all. The program has crashed, or it has not finished starting. Then the reason is in its log, and not in the network. (Unless you are looking on the wrong machine: [level 10](#level-10-doors-that-are-not-in-the-list).)
 
@@ -463,7 +465,7 @@ Let the comparison run every night, and send yourself only the differences. The 
 | Nothing on the port | No program is listening | Is the service running? Its log |
 | `127.0.0.1:PORT` or `[::1]:PORT` | Only for this machine | Change the *bind* or *listen* address in its settings |
 | `0.0.0.0:PORT` or `*:PORT`, and from outside it is still silent | The program is fine | A [firewall](/networking/tools/nft/), here or on the way |
-| `Address already in use` when you start something | Somebody has the port | `ss -tlnp 'sport = :PORT'` shows who |
+| `Address already in use` when you start something | Somebody has the port | `sudo ss -tlnp 'sport = :PORT'` shows who |
 | `Recv-Q` above 0 on a `LISTEN` line, for a long time | The program accepts callers too slowly | Overloaded, or stuck |
 | `Recv-Q` stays high on an `ESTAB` line | The program here does not read | Look at the program |
 | `Send-Q` stays high | The other side does not confirm | Losses? `ss -ti`, then [tcpdump](/networking/tools/tcpdump/) |

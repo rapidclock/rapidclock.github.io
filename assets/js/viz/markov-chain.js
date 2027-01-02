@@ -57,7 +57,7 @@ function scene(state, opts = {}) {
       const [x2, y2] = c.pos[j];
       const t = trimLine(x1, y1, x2, y2, 50, 50);
       const hot = opts.from === i && opts.to === j;
-      prims.push({ k: "edge", id: `e${i}-${j}`, x1: t.x1, y1: t.y1, x2: t.x2, y2: t.y2, arrow: true, bend: c.P[j][i] > 0 ? 22 : 0, label: fmt(p, 2), state: hot ? "active" : "muted" });
+      prims.push({ k: "edge", id: `e${i}-${j}`, x1: t.x1, y1: t.y1, x2: t.x2, y2: t.y2, arrow: true, bend: c.P[j][i] > 0 ? 36 : 0, label: fmt(p, 2), state: hot ? "active" : undefined });
     }),
   );
   c.names.forEach((name, i) => {
@@ -69,7 +69,7 @@ function scene(state, opts = {}) {
   prims.push(...bars({ id: "dist", x: 340, y: 44, w: 250, h: 80, values: state.dist, labels, max: 1, gap: 14, states: state.dist.map(() => "path"), format: (v) => fmt(v, 3) }));
   const total = state.visits.reduce((a, b) => a + b, 0);
   const share = state.visits.map((v) => (total ? v / total : 0));
-  prims.push({ k: "text", id: "t2", x: 330, y: 182, text: `One walk: share of time (${total.toLocaleString("en-US")} steps)`, anchor: "start", size: 13, variant: "muted" });
+  prims.push({ k: "text", id: "t2", x: 330, y: 182, text: `One walk: share of time (${total.toLocaleString("en-US")} step${total === 1 ? "" : "s"})`, anchor: "start", size: 13, variant: "muted" });
   prims.push(...bars({ id: "walk", x: 340, y: 204, w: 250, h: 80, values: share, labels, max: 1, gap: 14, states: share.map((_, i) => (state.at === i ? "active" : "done")), format: (v) => fmt(v, 3) }));
   return prims;
 }
@@ -109,7 +109,8 @@ export default {
     const snap = (caption, k, line) => frames.push({ scene: scene(state, { k }), caption, line, panels: panels(state) });
     snap(`The chain starts in "${chain.names[s0]}", so all the probability is there. Each arrow is the chance of that move in one step; the number under a state is the chance of staying. Press play to push the probability through the arrows, one step at a time.`, 0, 1);
     let k = 0;
-    for (const upto of [1, 2, 3, 4, 6, 10, 20, 50, 200]) {
+    // The periodic chain needs odd and even steps in turn, or its bars seem to stand still.
+    for (const upto of chain === CHAINS.flip ? [1, 2, 3, 4, 7, 10, 21, 50, 99, 200] : [1, 2, 3, 4, 6, 10, 20, 50, 200]) {
       while (k < upto) {
         state.dist = step(state.dist, chain.P);
         k++;

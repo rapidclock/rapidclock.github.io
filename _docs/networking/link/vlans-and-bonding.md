@@ -137,7 +137,7 @@ rtr$ tcpdump -t -e -n -i eth0 icmp
 02:00:00:00:00:01 > 02:00:00:00:00:11, ethertype 802.1Q (0x8100), length 102: vlan 10, p 0, ethertype IPv4 (0x0800), 10.0.20.12 > 10.0.10.11: ICMP echo reply, id 2604, seq 1, length 64
 ```
 
-The first two lines are the same packet, once up and once down, and the last two are the answer. `ethertype 802.1Q (0x8100)` is the mark of the tag. It says `vlan 10` on the way to the router and `vlan 20` on the way back. The length is 102 instead of 98, because of the four bytes.
+The first two lines are the same packet, once up and once down, and the last two are the answer. `ethertype 802.1Q (0x8100)` is the mark of the tag. For the question it says `vlan 10` on the way to the router and `vlan 20` on the way back, and for the answer the other way round. The length is 102 instead of 98, because of the four bytes.
 
 ### Change it yourself
 
@@ -254,7 +254,7 @@ pc2$ ping -c 1 -W 1 10.0.20.1
 64 bytes from 10.0.20.1: icmp_seq=1 ttl=64 time=0.963 ms
 ```
 
-(The second line makes the router forget where pc1 is. Without it, the ping goes on working for a few seconds, until the router's note is too old. That is what makes this fault so confusing in real life: it begins some time after the change.)
+(The second line makes the router forget where pc1 is. Without it, the ping goes on working for up to a minute, until the router's note is too old. That is what makes this fault so confusing in real life: it begins some time after the change.)
 
 VLAN 20 works, VLAN 10 is dead, and both numbers are on the trunk. The recording on the router's cable shows why. The router wants to answer and asks where pc1 is. It writes the tag. pc1 answers at once, and the switch sends this answer out *without* a tag:
 
@@ -409,12 +409,13 @@ for port in $(ip -o link show master br0 | awk -F '[ :@]+' '{ print $2 }'); do
     off)    [ $state = off ] || echo "$port: should be off, and is on (VLAN $has)" ;;
     access) [ "$has" = "$want" ] || echo "$port: should be in VLAN $want only, and has $has"
             [ "$own" = "$want" ] || echo "$port: a normal computer lands in VLAN ${own:-none}, not in $want" ;;
-    trunk)  [ "$has" = "$want" ] || echo "$port: should carry $want, and carries $has" ;;
+    trunk)  [ "$has" = "$want" ] || echo "$port: should carry $want, and carries $has"
+            [ -z "$own" ] || echo "$port: carries VLAN $own without a tag" ;;
   esac
 done
 ```
 
-It goes through the ports of the *switch* and not through the lines of the plan. Otherwise you would never hear of a port that is missing in the plan, and that is the most interesting kind. `has` is every VLAN of the port, and `own` is the one in which a computer without tags lands (`PVID`). A port counts as on when somebody has switched it on, even if no cable is in it. An empty socket that is waiting for somebody is what you are looking for.
+It goes through the ports of the *switch* and not through the lines of the plan. Otherwise you would never hear of a port that is missing in the plan, and that is the most interesting kind. `has` is every VLAN of the port, and `own` is the one in which a computer without tags lands (`PVID`). A trunk should have none, because that would be a native VLAN. A port counts as on when somebody has switched it on, even if no cable is in it. An empty socket that is waiting for somebody is what you are looking for.
 
 Put both beside `netlab.sh`, and run it on the switch:
 
@@ -756,7 +757,7 @@ one big download over 2 cables: {'a'}
 - In the fifth line, desk2 sends to an address in VLAN 10. The switch does not know it *in VLAN 20*, so it floods, and only inside VLAN 20.
 - In the sixth, desk1 tries to sneak in a frame with the tag of another VLAN. The access port refuses it.
 - The last line: a thousand packets of one connection, all on one cable.
-- **Break it on purpose:** make the key of the table only `src` instead of `(vlan, src)`. Now desk2's frame for desk1 goes straight to desk1's port. The table has torn a hole in the wall.
+- **Break it on purpose:** make the key of the table only `src` instead of `(vlan, src)`, and look it up with only `dst`. Now desk2's frame for desk1 goes straight to desk1's port. The table has torn a hole in the wall.
 
 ### Take it further
 
@@ -930,8 +931,8 @@ if __name__ == "__main__":
 | Two VLANs that should be separate can see each other | The two ends of a trunk name different native VLANs | Compare the untagged VLAN (`PVID`) of the trunk port at both ends |
 | The table is right, and nothing is separated | The Linux bridge ignores the numbers | `ip -d link show br0` must say `vlan_filtering 1` |
 | A device gets no address at all | Port in a VLAN that has no DHCP server | Record at the port: do requests go out, does anything come back? |
-| About half of all connections fail | One end spreads its connections over both cables without asking the other, which does not know of a bond | `/proc/net/bonding/bond0`: `Bonding Mode` is not `802.3ad` at one of the ends. Repair: LACP at both ends |
-| All works, but only one of the two cables is used | LACP at one end only. It notices that nobody answers, and uses one cable | In the same file, `Number of ports` is 1, or the `Partner Mac Address` is all zeros. Switch LACP on at the other end |
+| About half of all connections fail, or nothing works at all | One end spreads its connections over both cables without asking the other. The other one does not know of a bond, or it waits for LACP and uses one cable only | `/proc/net/bonding/bond0`: `Bonding Mode` is not `802.3ad` at one of the ends. Repair: LACP at both ends |
+| All works, but only one of the two cables is used | LACP at one end, and no bond at all at the other. The first notices that nobody answers, and uses one cable | In the same file, `Number of ports` is 1, or the `Partner Mac Address` is all zeros. Switch LACP on at the other end |
 | Two machines in the same VLAN can't reach each other, and both reach the router | Their ports are isolated, perhaps on purpose | `bridge -d link show dev PORT`, the word `isolated`. On an access point: client isolation |
 | Nobody complains, and a desk can still reach the network of the servers | A number too many on its port, left from an old telephone or access point | Compare every port with the plan. See "Check every socket, once a year" |
 | Large packets fail across a trunk | An old device counts the tag as part of the 1,500 bytes | `ping -M do -s 1472` |
@@ -949,7 +950,7 @@ if __name__ == "__main__":
 </details>
 
 <details class="check">
-<summary>Two computers on the same switch: one ping works, the other says "Destination Host Unreachable". The addresses are 10.0.10.5 and 10.0.10.9. What do you suspect?</summary>
+<summary>Two computers are on the same switch, with the addresses 10.0.10.5 and 10.0.10.9. A ping from one to the other says "Destination Host Unreachable". What do you suspect?</summary>
 <p>By their addresses they are neighbours, so the sender asks with ARP, and no one answers. Either the second is off, or one of the two ports is in another VLAN: the addresses say "same network" and the switch says "different". Look at the VLAN of both ports.</p>
 </details>
 

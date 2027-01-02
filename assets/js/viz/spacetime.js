@@ -148,11 +148,16 @@ function draw(s, upto = Infinity) {
     if (s.sel.includes(e.id)) state = "compare";
     if (s.cmp?.concurrent && s.sel.includes(e.id)) state = "warn";
     const lab = !vis ? "" : s.mode === "lamport" ? String(e.L) : "";
-    scene.push({ k: "node", id: `ev-${e.id}`, x: p.x, y: p.y, r: s.mode === "lamport" ? 15 : 9, label: lab, sub: e.id, note: vis && s.mode === "vector" ? vecText(e.V) : vis && s.total ? `#${ranks.get(e.id)}` : "", state });
+    scene.push({ k: "node", id: `ev-${e.id}`, x: p.x, y: p.y, r: s.mode === "lamport" ? 15 : 9, label: lab, sub: e.id, note: vis && s.total ? `#${ranks.get(e.id)}` : "", state });
+    if (vis && s.mode === "vector") {
+      // Above the dot, and to the right of it where a message arrives from above, so that the arrow doesn't cover the numbers.
+      const hit = s.msgs.some(([from, to]) => to === e.id && PROCS.indexOf(byId(s, from).p) < PROCS.indexOf(e.p));
+      scene.push({ k: "text", id: `vec-${e.id}`, x: p.x + (hit ? 3 : 0), y: p.y - 20, text: vecText(e.V), anchor: hit ? "start" : "middle", size: 11, variant: "mono", state: "path" });
+    }
   }
   if (s.total) {
     const list = s.events.slice().sort((a, b) => a.L - b.L || PROCS.indexOf(a.p) - PROCS.indexOf(b.p));
-    scene.push({ k: "text", id: "total", x: 90, y: 326, text: `total order: ${list.map((e) => `${e.id}(${e.L},${e.p})`).join(" ")}`, anchor: "start", size: 11, variant: "mono" });
+    scene.push({ k: "text", id: "total", x: 12, y: 326, text: `total order: ${list.map((e) => `${e.id}(${e.L},${e.p})`).join(" ")}`, anchor: "start", size: 11, variant: "mono" });
   }
   return scene;
 }

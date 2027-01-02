@@ -45,9 +45,9 @@ This has a consequence that you should remember: **if the DHCP server fails, not
 
 ### Step 4: Nobody answers
 
-A Windows PC, a Mac or a phone that hears nothing makes an address up: something that begins with **169.254**. It is called a link-local address. With it, devices on the same cable can talk to each other, and nothing more. On Linux it depends on the program that asks. Most desktops and servers simply stay without an IPv4 address.
+A Windows PC, a Mac or an iPhone that hears nothing makes an address up: something that begins with **169.254**. It is called a link-local address. With it, devices on the same cable can talk to each other, and nothing more. An Android phone makes none up. It leaves the Wi-Fi again after about half a minute, unless IPv6 works there. On Linux it depends on the program that asks. Most desktops and servers simply stay without an IPv4 address.
 
-If you see 169.254 anywhere, or no address at all, you know at once what is wrong: **this machine asked for an address and got no answer.** Do not look at routing, DNS or the browser.
+If a machine's own address begins with 169.254, you know at once what is wrong: **this machine asked for an address and got no answer.** Do not look at routing, DNS or the browser. No address at all usually means the same. But first see whether the card is switched on and whether anybody has asked. The phone in the lab has no address at first, because its card is off.
 
 ### Step 5: Always the same address
 
@@ -57,7 +57,7 @@ If you do type addresses in by hand, take them from *outside* the range that the
 
 ### Step 6: One server for many networks
 
-Broadcasts end at the router. Does every VLAN need its own server? No. The router can help. It listens for DHCP questions, and passes them on as ordinary packets to a server in another network. It adds its own address in that network, so that the server knows from which range to choose. This is a **DHCP relay**.
+Broadcasts end at the router. Does every VLAN need its own server? No. The router can help. It listens for DHCP questions, and passes them on as ordinary packets to a server in another network. It writes its own address into the question, the one that it has in the network of the device that is asking. So the server knows from which range to choose. This is a **DHCP relay**.
 
 "DHCP works in all VLANs except the new one" nearly always means: the relay has not been set up there.
 
@@ -100,7 +100,7 @@ DHCPACK of 192.168.10.110 from 192.168.10.1 (xid=0xd16fae67)
 bound to 192.168.10.110 -- renewal in 1392 seconds.
 ```
 
-(The introduction that `dhclient` prints is left out here and below. The offer takes about three seconds. The server first checks with a ping whether somebody is already using the address.) There they are, the four messages of Step 2. End the recording and read it (`-U` has written every packet to the file at once):
+(The introduction that `dhclient` prints is left out here and below. The offer takes about three seconds. The server first checks with a ping whether somebody is already using the address. If the phone loses its patience just before that, it asks a second time, and you see `DHCPDISCOVER` twice. And the renewal is due after 1392 seconds and not after 1800, half of the hour, because `dhclient` always asks a little earlier, at a random moment. So a whole office does not ask at once.) There they are, the four messages of Step 2. End the recording and read it (`-U` has written every packet to the file at once):
 
 ```text
 phone$ kill %1
@@ -328,7 +328,7 @@ The last line gives the phone its own card back.
 
 A server is installed again, or its disk is replaced. The settings are back, and the list of leases is empty. What happens? Nothing at first: every device keeps what it has. But the server does not know that any more. It believes that the whole pool is free, and may give a guest an address that somebody has been using since the morning. Then two machines answer for one address, and both lose half of their connections, as on the [ARP](/networking/link/arp/) page.
 
-Two things protect you. The server sends a ping to an address before it offers it, which is why the offer took three seconds above. (Do not switch that off, and remember that a device which does not answer pings is not found this way.) And the list belongs in the backup, just as the settings do. On a server of your own it is `/var/lib/misc/dnsmasq.leases`, or `/var/lib/dhcp/dhcpd.leases` for ISC's server. If the list is lost today, and there is no backup, you have two good ways. Both of them need no walk through the building.
+Two things protect you. The server sends a ping to an address before it offers it, which is why the offer took three seconds above. (Do not switch that off, and remember that a device which does not answer pings is not found this way.) And the list belongs in the backup, just as the settings do. On a server of your own it is `/var/lib/misc/dnsmasq.leases`, `/var/lib/dhcp/dhcpd.leases` for ISC's old server, or `/var/lib/kea/kea-leases4.csv` for its successor, Kea. If the list is lost today, and there is no backup, you have two good ways. Both of them need no walk through the building.
 
 **Let the list fill itself.** Every device asks for its own address again when half of its lease is over. A careful server says no to a device that it does not know. With one more line, it says yes and writes the device down. That line is for a server that is the only one in its network:
 
@@ -353,7 +353,7 @@ gw$ cat /run/netlab/leases
 1798157181 02:00:00:00:10:40 192.168.10.151 netlab *
 ```
 
-**The proof** is the list itself: after one whole lease, count its lines and compare them with the devices that answer, for example with `nmap -sn 192.168.10.0/24`. When all are in it, the pool may grow again.
+**The proof** is the list itself: after one whole lease, count its lines and compare them with the devices that answer, for example with `nmap -sn 192.168.10.0/24`. When all are in it, the pool may grow again. (Devices with a typed-in address answer, too, and will never be in the list. In the lab, these are the laptop, the desk and the router itself.)
 
 ### A foreign server in your network
 
@@ -425,12 +425,12 @@ default via 192.168.10.1 dev eth0
 192.168.10.0/24 dev eth0 proto kernel scope link src 192.168.10.110
 ```
 
-**Block it for good.** Answers of DHCP servers come from port 67. Only one port of the switch may send such packets, the one that leads to the real server. On a switch that you buy, this is called DHCP snooping, and is a few lines in its settings. The lab's switch is a Linux bridge, and can do it with one rule:
+**Block it for good.** Answers to DHCP clients always go to port 68. Only one port of the switch may send such packets, the one that leads to the real server. (The rule doesn't ask for the port where they come *from*, because an attacker can choose that one freely.) On a switch that you buy, this is called DHCP snooping, and is a few lines in its settings. The lab's switch is a Linux bridge, and can do it with one rule:
 
 ```text
 sw1$ nft add table bridge snooping
 sw1$ nft add chain bridge snooping forward '{ type filter hook forward priority 0; }'
-sw1$ nft add rule bridge snooping forward iifname != gw udp sport 67 counter drop
+sw1$ nft add rule bridge snooping forward iifname != gw udp dport 68 counter drop
 sw1$ ip link set desk up
 ```
 
@@ -447,14 +447,14 @@ sw1$ nft list table bridge snooping
 table bridge snooping {
 	chain forward {
 		type filter hook forward priority 0; policy accept;
-		iifname != "gw" udp sport 67 counter packets 2 bytes 656 drop
+		iifname != "gw" udp dport 68 counter packets 2 bytes 656 drop
 	}
 }
 ```
 
 The phone is right, and the counter says that two answers have been thrown away. The desk itself can work as before: only this one kind of packet is forbidden to it.
 
-**The cause** is not the box. It is that a socket in the wall lets anybody join. Sockets that nobody uses should be switched off, guests belong in a [VLAN](/networking/link/vlans-and-bonding/) of their own, and larger offices ask every device who it is before the port opens ([802.1X](/networking/services/who-may-plug-in/)). Then end the lab's box with Ctrl+C, and clean up with `sudo ./netlab.sh fix`.
+**The cause** is not the box. It is that a socket in the wall lets anybody join. Sockets that nobody uses should be switched off, guests belong in a [VLAN](/networking/link/vlans-and-bonding/) of their own, and larger offices ask every device who it is before the port opens ([802.1X](/networking/services/who-may-plug-in/)). Then clean up with `sudo ./netlab.sh fix`, typed in your own window. It ends the lab's box, too. (Ctrl+C does nothing there. A `dnsmasq` that was started with `--keep-in-foreground` ignores it.)
 
 ### One server for two networks
 
@@ -586,7 +586,7 @@ Type these three lines on the phone, before the repair and after it. You know fr
 
 | What is wrong | So | The repair |
 | --- | --- | --- |
-| The address is 192.168.1.110, and the router is 192.168.1.1 | A foreign server was faster. `ip neigh` on the phone shows its card, `...10:30`, the desk | Cut it off, as above. In the lab: `kill $(cat /tmp/box.pid)` on desk. Then ask again |
+| The address is 192.168.1.110, and the router is 192.168.1.1 | A foreign server was faster. Ping 192.168.1.1, and then `ip neigh` on the phone shows its card, `...10:30`, the desk | Cut it off, as above. In the lab: `kill $(cat /tmp/box.pid)` on desk. Then ask again |
 | `default via 192.168.10.11`, and curl says `Failed to connect` | The name works, because the name server is a neighbour. The way out does not. gw is 192.168.10.1 | On gw, correct the line `dhcp-option=option:router` and restart dnsmasq. Then every device must ask again |
 | `nameserver 192.168.10.5`, and curl says `Resolving timed out` | A ping to 192.0.2.80 works, so the way is fine. Nobody has the address 192.168.10.5 | The same with the line `option:dns-server` |
 
@@ -701,7 +701,10 @@ class Device:
     def renew(self, server: Server | None, now: int) -> str:
         """Half of the time is over: ask quietly for more."""
         if server:
-            self.take(server.handle(Message("REQUEST", self.card, self.count, self.address), now), now)
+            answer = server.handle(Message("REQUEST", self.card, self.count, self.address), now)
+            if answer.kind == "NAK":
+                return "refused: start again with DISCOVER"
+            self.take(answer, now)
             return f"extended until {self.until}"
         return "no answer, but still valid" if now < self.until else "expired: I must give it back"
 ```
@@ -769,7 +772,7 @@ Try each one before you open the solutions. The results to expect are in bracket
 
 1. Write the relay: a function that takes a DISCOVER from another network, writes its own address into `came_through`, and hands it to the server. The server chooses the pool by it. (Behind the relay 192.168.40.1, a device gets an address that begins with 192.168.40, and this relay as its router. Behind a relay for which the server has no pool, it gets nothing and ends with 169.254. That is the fault "it works in all VLANs except the new one".)
 2. Give the server a list of addresses to leave out, and let it ping an address before it offers it. (If somebody has typed in 192.168.10.101 by hand, the server reports it and offers the next one.)
-3. How large must the pool be for a café with 40 seats, if guests stay for an hour and the lease is 24 hours? Try it, and then try a lease of one hour. (On a day of twelve hours, 480 addresses are lent at the same time, although never more than 40 guests are there. A usual pool has about 250, and is empty after six hours. With a lease of one hour, 40 are enough, and a careful person takes 80.)
+3. How large must the pool be for a café with 40 seats, if guests stay for an hour and the lease is 24 hours? Try it, and then try a lease of one hour. (On a day of twelve hours, 480 addresses are lent at the same time, although never more than 40 guests are there. A usual pool has about 250, and is empty after six hours. With a lease of one hour, 80 are enough. Why not 40? At half time, every device extends its lease. So an address stays lent for another half an hour when its guest has gone.)
 
 <details class="check" markdown="1">
 <summary>Solutions</summary>
@@ -823,14 +826,18 @@ class CarefulServer(Server):
 
 
 def cafe(lease: int, hours: int = 12, seats: int = 40) -> int:
-    """3. Every hour, 40 new guests. How many addresses are lent at once?"""
+    """3. Every hour, 40 new guests, who stay for an hour and ask for more
+    at half of the lease. How many addresses are lent at once?"""
     pool = [f"10.0.{n // 250}.{n % 250 + 1}" for n in range(2000)]
     server = Server("10.0.9.1", "10.0.9.1", pool, lease)
     most = 0
     for hour in range(hours):
         now = hour * 3600
         for seat in range(seats):
-            Device(f"guest-{hour}-{seat}").join([server], now + seat)
+            guest = Device(f"guest-{hour}-{seat}")
+            guest.join([server], now + seat)
+            for later in range(lease // 2, 3600, lease // 2):  # still there
+                guest.renew(server, now + seat + later)
         lent = sum(until > now + seats for _, until in server.leases.values())
         most = max(most, lent)
     return most
@@ -957,7 +964,10 @@ class Device:
     def renew(self, server: Server | None, now: int) -> str:
         """Half of the time is over: ask quietly for more."""
         if server:
-            self.take(server.handle(Message("REQUEST", self.card, self.count, self.address), now), now)
+            answer = server.handle(Message("REQUEST", self.card, self.count, self.address), now)
+            if answer.kind == "NAK":
+                return "refused: start again with DISCOVER"
+            self.take(answer, now)
             return f"extended until {self.until}"
         return "no answer, but still valid" if now < self.until else "expired: I must give it back"
 
@@ -1003,7 +1013,7 @@ if __name__ == "__main__":
 | An address from a completely different range | A second server | `ip route` names the foreign router, `ip neigh` its card, and the switch its port. Cut it off, then allow answers from one port only |
 | "Address already in use" | Somebody typed in an address from the pool | [ARP](/networking/link/arp/): two cards for one address. Give that device a reservation, or an address outside of the pool |
 | Address is fine, and no name works | Wrong name server in the options | `resolvectl status`, or `scutil --dns` on macOS. Correct `dhcp-option=option:dns-server` on the server, and let the device ask again |
-| A change on the server has no effect | The device still has its old lease | It asks again at half of the time. `sudo dhclient -r && sudo dhclient`, `ipconfig /renew` on Windows, or plug it out and in |
+| A change on the server has no effect | The device still has its old lease | It asks again at half of the time. `sudo networkctl renew eth0` on a Linux server, `sudo nmcli connection up NAME` with NetworkManager, `ipconfig /renew` on Windows, or plug it out and in |
 
 ## Check yourself
 

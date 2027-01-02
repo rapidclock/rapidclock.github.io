@@ -45,7 +45,7 @@ export default {
     rec.snap(
       !bad ? "An honest picture reads the same either way."
         : mean ? "Averaging gives every pixel a say, and the few planted ones drown."
-          : n === MADE_FOR ? "Every pixel that was kept had been written by the attacker." : n < MADE_FOR ? "Only some of the planted pixels are kept, and the word is damaged or gone." : "The planted pixels are now a dusting on the real picture.",
+          : k % STEP === 0 ? "Every pixel that was kept had been written by the attacker." : n < MADE_FOR ? "Only some of the planted pixels are kept, and the word is damaged or gone." : "The planted pixels are now a dusting on the real picture.",
       { panels: [{ label: "each kept pixel stands for", value: `${k * k} pixels` }] },
     );
     return { frames: rec.frames };

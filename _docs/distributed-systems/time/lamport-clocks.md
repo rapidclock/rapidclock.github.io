@@ -104,8 +104,8 @@ Now read the first condition again: from *every* process. If one of them is sile
 
 ## What people get wrong
 
-- **"A Lamport timestamp says when something happened."** It says nothing about when. It is a count of events known to have come before. Two machines that have never exchanged a message have counters with no relation at all.
-- **"Smaller stamp, so it happened first."** Only the other direction is guaranteed: a cause has a smaller stamp than its effect. Two unrelated events also get different numbers, and those numbers mean nothing.
+- **"A Lamport timestamp says when something happened."** It says nothing about when. It is the length of the longest chain of events that leads up to this one, so it is not even a count of all that came before. Two machines that have never exchanged a message have counters with no relation at all.
+- **"Smaller stamp, so it happened first."** Only the other direction is guaranteed: a cause has a smaller stamp than its effect. Two unrelated events can get different numbers or the same one, and it means nothing either way.
 - **"Concurrent means at the same time."** It means neither could have known about the other. Two events an hour apart are concurrent if no message connects them.
 - **"The total order is the true order."** It is *an* order that never contradicts causality, with the ties and the unrelated pairs settled arbitrarily. Its value is that everyone settles them the same way.
 - **"The counter measures how busy a process is."** After one receive from a busy peer, an idle process's counter jumps to match. The number reflects what it has heard about, not what it has done.
@@ -118,7 +118,7 @@ Now read the first condition again: from *every* process. If one of them is sile
 Three processes drawn as horizontal lines, with time running left to right and messages as diagonal arrows.
 
 1. Step through the default scenario and predict each counter before it appears.
-2. Find the receive where the counter jumps by more than one. Why?
+2. Two of the three receives make the counter jump by more than one. Find them. Why doesn't the third one jump?
 3. Click two events. The panel says whether one happened before the other or they are concurrent, and shows their Lamport numbers. Find a concurrent pair whose numbers differ.
 4. Switch on **Total order** to see the events numbered in `(counter, id)` order.
 
@@ -475,7 +475,7 @@ if __name__ == "__main__":
 every receive is later than its send: True
 ```
 
-Every run gives other stamps, because the operating system decides who runs when. The rule holds in all of them. Each `Process` belongs to one thread, and the threads meet only in the queues, so no lock is needed.
+Every run gives other stamps, because the operating system decides who runs when. The rule holds in all of them. Each `Process` belongs to one thread, and the threads meet only in the queues and in the list `pairs`. A queue, and a single `append` to a list, can take entries from several threads at once, so no lock is needed.
 
 </details>
 
@@ -694,7 +694,7 @@ The steps above show the counter while everything runs. This section is about th
 
 **It shows itself like this.** A shared shopping list. One evening, two entries that a person typed never appear on the other phones. No error anywhere. The log shows that the sending server was restarted a minute before.
 
-A message is named by its stamp and its sender, such as `(2, B)`, and a receiver uses that name to recognize a repeat. This page said so under Limits in half a sentence: the counter must survive a restart. Here is what happens when it doesn't.
+A message is named by its stamp and its sender, such as `(2, B)`, and a receiver uses that name to recognize a repeat. The Limits at the end of this page say it in half a sentence: the counter must survive a restart. Here is what happens when it doesn't.
 
 ```python
 # This one stands alone.
@@ -749,7 +749,7 @@ After the restart, B began at 1 again. Its next two messages were called `(1, B)
 **What to do.** There are two ways, and real systems use both.
 
 - **Save the counter before you use it.** Writing to the disk for every event is slow. So reserve a block: write "I may go up to 1,000" to the disk, give out numbers below that from memory, and after a restart begin above the saved limit. A few numbers are skipped, and that does no harm.
-- **Count the lives.** Keep a second number on the disk and raise it by one at every start. Put it in front: `(life, counter, name)`. The counter may begin at 1 again, because the name is new all the same. The program above does this.
+- **Count the lives.** Keep a second number on the disk and raise it by one at every start. Put it in front: `(life, counter, name)`. The counter may begin at 1 again, because the name is new all the same. The program above does this. It gives you a name and nothing more. Don't sort by it: the answer of a machine in its first life would come before the question of a machine in its fourth. Where the stamps also give the order, take the first way.
 
 Both lean on the same thing: **the disk is newer than anything the machine has ever sent.** A restore from last week's backup breaks that. The saved limit and the life number are a week old, and the machine gives out names that it used during that week. No file on the machine can know this. So a machine that comes back from a backup gets a *new name*, such as B2, and the old name is never used again. The price is small and lasts for ever: every list of "what I have seen from whom" has one more line.
 
@@ -757,9 +757,9 @@ Both lean on the same thing: **the disk is newer than anything the machine has e
 
 ### When two writes never heard of each other, which one is kept, and why that one?
 
-**It shows itself like this.** Two servers hold the customers' addresses, and the write with the larger stamp wins, with the server's name to break a tie. Both always end with the same value, so everybody is content. Then the office corrects a typo in an address, sees it saved, and two days later the typo is back.
+**It shows itself like this.** Two servers hold the customers' addresses, and the write with the larger stamp wins, with the server's name to break a tie. Both always end with the same value, so everybody is content. Then a customer moves, types the new address on the website with a typo, and calls the office. The office enters the right address, sees it saved, and two days later the typo is there.
 
-Sorting by stamp makes all copies *agree*. It doesn't make them right. A stamp counts what its machine has heard of, so a busy machine has large numbers and a quiet one has small ones. As long as they exchange messages often, the counters stay close. When the line between them is down for two days, they don't.
+Sorting by stamp makes all copies *agree*. It doesn't make them right. A stamp grows with all that its machine does and hears of, so a busy machine has large numbers and a quiet one has small ones. As long as they exchange messages often, the counters stay close. When the line between them is down for two days, they don't.
 
 ```python
 # This one stands alone.
@@ -795,7 +795,7 @@ stamps: (5001, 'busy') and (11, 'quiet')
 both replicas say: New Street 9 / New Street 9
 ```
 
-The correction was made a day later and got the stamp 11, because the quiet server had seen little. The typo carries 5001. When the line came back, both servers compared, both chose 5001, and both threw the correction away. They agree, and what they agree on is the older text.
+The correction was made a day later and got the stamp 11, because the quiet server had seen little. It had not even seen the typo. The office knew of it from a phone call, and a phone call carries no stamp. The typo carries 5001. When the line came back, both servers compared, both chose 5001, and both threw the correction away. They agree, and what they agree on is the older text.
 
 The page said that a smaller stamp doesn't mean earlier. At work this is what it costs: between writes that never heard of each other, **the busier machine wins**, however old its write is. And nobody is told, because the rule always produces an answer.
 
@@ -861,7 +861,7 @@ The first version checks the limit only when a comment arrives. That is the natu
 
 Better than waiting is to ask: the phone asks the server for comment c by its name, after a second or two. It gets c, or it gets "deleted" and shows that, with the answers below it.
 
-And don't expect the Lamport numbers to show the gap. They are given out more than once. Comment a is 1. Comment c, whose writer had seen nothing, is 1 as well, and d, which answers c, is 2. A phone that holds a (1) and d (2) sees no missing number. The numbers give an order. They don't say which comment is missing. For that, a comment has to carry the name of the one it answers.
+And don't expect the Lamport numbers to show the gap. Comment a is 1. Comment c, whose writer had seen nothing, is 1 as well, and d, which answers c, is 3, because the arrival of c was number 2 on the phone of its writer. A phone that holds a (1) and d (3) looks for a 2, and there never was a comment with a 2. What it lacks is a second 1. The numbers give an order. They don't say which comment is missing. For that, a comment has to carry the name of the one it answers.
 
 ### Find it yourself
 
@@ -877,21 +877,21 @@ Three complaints. For each, say what you would look at first and what you would 
 <details class="check" markdown="1">
 <summary>A team sorts the news feed of an app by Lamport stamp, "because that is the order of events". Users complain that a post from three days ago sits on top of this morning's posts.</summary>
 
-The stamp counts what a server has heard of. It is not a time, and the page said so. The old post came through a busy server with a high counter, and this morning's posts came through one that had just been restarted. For a list that people read, sort by the time of day. It can be off by a few milliseconds, and no reader minds. Keep the stamps for the one thing that they promise: a cause never comes after its effect. An answer still has to name the post that it answers, so that the screen can hold it back.
+The stamp grows with what a server does and hears of. It is not a time, and the page said so. The old post came through a busy server with a high counter, and this morning's posts came through one that had just been restarted. For a list that people read, sort by the time of day. It can be off by a few milliseconds, and no reader minds. Keep the stamps for the one thing that they promise: a cause never comes after its effect. An answer still has to name the post that it answers, so that the screen can hold it back.
 
 </details>
 
 <details class="check" markdown="1">
 <summary>Three servers hold a counter of free seats for each concert. Each sale writes the new number, and the write with the larger stamp wins. The servers always agree. After a sold-out evening, the hall has 40 people too many.</summary>
 
-*Which write is kept, and why that one?* Two servers each sold a seat at the same moment. Each read 100, and each wrote 99. One of the two writes won, both servers agreed on 99, and two seats were gone. The rule worked as designed. It throws one of two concurrent writes away, and here each of them stood for a real person. No clock repairs this, and no vector does either, because two halves of a seat count can't be merged. The seats need one place that decides, or each server gets its own share to sell, as [Step 5 of the next page](/distributed-systems/time/vector-clocks/#step-5-do-you-need-a-vector-at-all) says.
+*Which write is kept, and why that one?* Two servers each sold a seat at the same moment. Each read 100, and each wrote 99. One of the two writes won, both servers agreed on 99, and two seats were gone. The rule worked as designed. It throws one of two concurrent writes away, and here each of them stood for a real person. No clock repairs this. A vector would show the conflict, and the sales of both servers could then be added up. But that comes afterwards, and two servers can still both sell the last seat. The seats need one place that decides, or each server gets its own share to sell, as [Step 5 of the next page](/distributed-systems/time/vector-clocks/#step-5-do-you-need-a-vector-at-all) says.
 
 </details>
 
 ## Where it shows up
 
 - **Terms and ballots.** The term number in [Raft](/distributed-systems/consensus/raft-leader-election/) and the ballot number in [Paxos](/distributed-systems/consensus/paxos/) are Lamport-style counters: carried on every message, and a node that sees a higher one adopts it.
-- **CRDT libraries.** Automerge and Yjs identify every edit by `(counter, replica id)`, the same pair used for the total order above.
+- **CRDT libraries.** Automerge names every edit by `(counter, replica id)`, the same pair used for the total order above. The names in Yjs look alike, but their counter counts only the edits of its own replica and never jumps.
 - **Database version numbers.** A monotonically increasing revision, such as etcd's, is a logical clock for one system.
 - **Hybrid clocks.** CockroachDB and MongoDB combine a Lamport-style counter with physical time. See [hybrid clocks](/distributed-systems/time/hybrid-clocks/).
 
@@ -904,7 +904,7 @@ The stamp counts what a server has heard of. It is not a time, and the page said
 - **Smaller number does not mean earlier.** You cannot look at two Lamport timestamps and conclude one event caused, or even preceded, the other. To detect concurrency you need [vector clocks](/distributed-systems/time/vector-clocks/).
 - **The total order is arbitrary for concurrent events.** Breaking ties by process id is consistent, not fair. Process 1 always wins.
 - **The numbers mean nothing to people.** "Event 48121" cannot answer "what did the data look like at noon?".
-- **Counters must survive restarts.** A process that reboots and starts again from 0 will reuse timestamps. Persist the counter, or make the id include a restart count. [A program above](#what-number-does-it-give-out-after-a-restart-and-after-a-restore) shows what is lost otherwise, and what a restore from a backup adds.
+- **Counters must survive restarts.** A process that reboots and starts again from 0 will reuse timestamps. Persist the counter. A restart count in the id keeps the names apart, but not the order: what happens after the restart would get smaller numbers than what happened before it. [A program above](#what-number-does-it-give-out-after-a-restart-and-after-a-restore) shows what is lost otherwise, and what a restore from a backup adds.
 
 ## Check yourself
 

@@ -62,7 +62,7 @@ function draw(tau, showTruth) {
 const caption = (tau, d) => (tau < 0.02
   ? `With tau at 0 the model says every category has the same true edge, so every estimate is the overall average, ${fmt(d.mu, 2)}. This is complete pooling. It ignores real differences between categories.`
   : tau > 1.5
-    ? "With a large tau the model says categories can differ enormously, so each one is left at its raw value. This is no pooling. The small categories are at the mercy of a handful of questions."
+    ? `With a large tau the model says categories can differ enormously, so most of them stay close to their raw values. This is nearly no pooling, and it leaves the small categories at the mercy of a handful of questions. Law, with four of them, is still pulled, from ${fmt(RAW[10], 2)} to ${fmt(d.est[10], 2)}.`
     : `Each blue dot is pulled from its raw value (grey) towards the average. The pull is strongest where the grey bar is widest: categories with few split questions carry little information of their own. Logic puzzles moves from ${fmt(RAW[5], 2)} to ${fmt(d.est[5], 2)}.`);
 
 export default {

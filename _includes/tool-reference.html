@@ -31,8 +31,9 @@
 <h3 class="opt-group">{{ o.group }}</h3>
 {%- endif -%}
 {%- assign lower_flag = o.flag | downcase -%}
+{%- assign last_char = o.flag | slice: -1 -%}
 {%- assign only = o.only | default: "" %}
-<div class="opt{% if only != '' %} os-{{ only }}{% endif %}" id="opt-{% if o.commands %}{{ o.commands | first }}-{% endif %}{{ o.flag | replace: '#', 'hash' | slugify }}{% if lower_flag != o.flag %}-upper{% endif %}{% if only != '' %}-{{ only }}{% endif %}">
+<div class="opt{% if only != '' %} os-{{ only }}{% endif %}" id="opt-{% if o.commands %}{{ o.commands | first }}-{% endif %}{{ o.flag | replace: '#', 'hash' | slugify }}{% if o.flag.size > 1 and last_char == '-' %}-dash{% endif %}{% if lower_flag != o.flag %}-upper{% endif %}{% if only != '' %}-{{ only }}{% endif %}">
 <div class="opt-flag"><code>{{ o.flag | escape }}{% if o.arg %}{% if o.optional %}[{% elsif t.name == "dig" and o.flag contains "+" %}={% else %} {% endif %}<var>{{ o.arg | escape }}</var>{% if o.optional %}]{% endif %}{% endif %}</code>{% if o.long %}<code class="opt-long">{{ o.long | escape }}</code>{% endif %}{% if only == "linux" %}<span class="os-badge">Linux only</span>{% elsif only == "macos" %}<span class="os-badge">macOS and BSD only</span>{% endif %}</div>
 <div class="opt-does">
 {% if o.commands %}<small>{{ o.commands | join: " / " }}</small>{% endif %}

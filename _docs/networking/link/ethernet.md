@@ -38,7 +38,7 @@ Two bits in the first byte have a special meaning, and they are worth knowing:
 - The lowest bit: **1 means a group** of devices, 0 means one card.
 - The next bit: **1 means that somebody made this address up**, 0 means the factory. In the practice network every address starts with `02`, which is binary `00000010`: one card, made up.
 
-Phones and laptops now invent a new address for every Wi-Fi network they join, so that shops cannot recognise them. If you see an address whose second digit is 2, 6, a or e, it is one of those, a virtual machine or a container.
+Phones and many laptops now invent a new address for every Wi-Fi network they join, so that shops cannot recognise them. If you see an address whose second digit is 2, 6, a or e, it is one of those, a virtual machine or a container.
 
 ### Step 3: The frame
 
@@ -122,9 +122,9 @@ PING 192.168.10.30 (192.168.10.30) 56(84) bytes of data.
 64 bytes from 192.168.10.30: icmp_seq=1 ttl=64 time=14.8 ms
 ```
 
-Before the ping can leave, the laptop has to ask who has 192.168.10.30. Without the `flush`, a second try shows nothing at all: the laptop still knows the answer and does not ask again. [ARP](/networking/link/arp/) is the next page but one.
+Before the ping can leave, the laptop has to ask who has 192.168.10.30. Without the `flush`, a second try shows nothing at all: the laptop still knows the answer and does not ask again. [ARP](/networking/link/arp/) has a page of its own.
 
-The question goes to everyone. The answer goes to one card only. The length is 42, although a frame has to be 64 with its check value. There are two reasons. tcpdump never shows the four bytes of the check value. And the lab's cables are virtual: no card fills a short frame up there. On a real card, the frame that you **send** also shows 42, because the card pads it after the recording, and the frame that you **receive** shows 60: the 42 bytes and 18 of padding.
+The question goes to everyone. The answer goes to one card only. (If you let the recording run, two more lines come about five seconds later: the desk checks what it has learned about the laptop, and sends this question straight to the laptop's card.) The length is 42, although a frame has to be 64 with its check value. There are two reasons. tcpdump never shows the four bytes of the check value. And the lab's cables are virtual: no card fills a short frame up there. On a real card, the frame that you **send** also shows 42, because the card pads it after the recording, and the frame that you **receive** shows 60: the 42 bytes and 18 of padding.
 
 ### A switch that was forgotten
 
@@ -503,6 +503,6 @@ if __name__ == "__main__":
 </details>
 
 <details class="check">
-<summary>You enable jumbo frames of 9,000 bytes on two servers, but not on the switch between them. Ping works, and logging in works. Copying a file hangs. Why?</summary>
-<p>Pings and logins are small, so they fit. The file is sent in frames of 9,000 bytes, which the switch drops as too long. A switch cannot send an error message, so both sides just wait. Every device on the network has to agree on the MTU.</p>
+<summary>You enable jumbo frames of 9,000 bytes on two servers, but not on the switch between them. Ping works, and connections open. Copying a file hangs, and so does a login with ssh. Why?</summary>
+<p>Pings and the packets that open a connection are small, so they fit. The file is sent in frames of 9,000 bytes, which the switch drops as too long. The login hangs because one of the first messages of ssh is already longer than 1,500 bytes. A switch cannot send an error message, so both sides just wait. Every device on the network has to agree on the MTU.</p>
 </details>

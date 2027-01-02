@@ -22,7 +22,7 @@ papers:
 
 ## The problem
 
-Every page so far estimated a number: an area, a price, a posterior mean, the value of a move. This page is about *improving* one.
+Most pages so far estimated a number: an area, a price, a posterior mean, the value of a move. This page is about *improving* one. Simulated annealing and the last page did that too, by trying changes and by comparing averages. What is new here is a slope that says which way to go.
 
 A system makes random choices governed by some adjustable numbers θ, and gets a result. A policy picks an action and gets a reward. A language model samples a reply and a checker marks it right or wrong. An approximate posterior proposes a parameter value and the data says how plausible it is. In each case the goal is to adjust θ so that the **average** result gets better:
 
@@ -142,13 +142,13 @@ partial credit, 20 fresh runs of each: how many end with the target more likely 
 
 Three lessons in one table.
 
-**With partial credit and a baseline it learns fast.** The checker reports the fraction of positions that are right. After 100 sampled sequences the probability of emitting the target has gone from 1 in 4,096 to 84%.
+**With partial credit and a baseline it learns fast.** The checker reports the fraction of positions that are right. After 100 sampled sequences the probability of emitting the target has gone from 1 in 4,096 to 84%. That run was fairly lucky. Over 4,000 others the middle value at that point was about 75%, and one run in four was still below about 20%. After 500 sequences 99 in 100 were above 95%.
 
-**Without a baseline, at this step size, it fails.** Every reward is positive, so every sampled sequence is made more likely, whatever it was. With a large step the policy talks itself into whichever sequence it happened to draw first, its probability goes to 1, and nothing else is ever sampled again. The last three lines repeat the experiment twenty times: with the baseline all 20 runs succeed, and without it none do.
+**Without a baseline, at this step size, it fails.** No reward is negative, so no sampled sequence is ever made less likely, however poor it was. With a large step the policy talks itself into a sequence that its early draws happened to favour, most often one with four of the six positions right. After about 100 steps one sequence has a probability above 90%, and from then on hardly anything else is sampled. The last three lines repeat the experiment twenty times: with the baseline all 20 runs succeed, and without it none do.
 
 The estimator has not become wrong. It is still unbiased, and the last line shows it: with a step ten times smaller and ten times as many steps, 18 of the 20 runs without a baseline learn the task. That is what a baseline buys in practice. Lower variance allows larger safe steps, and larger steps mean fewer samples, here about ten times fewer. Larger batches help in the same way, because the comparison between samples in a batch does some of the baseline's job.
 
-**With all-or-nothing reward there is nothing to learn from.** The checker returns 1 only for a fully correct sequence. Until the policy emits the exact target by chance, at odds of 1 in 4,096, every reward is 0 and every update is zero. Five hundred samples contain a success only about one time in nine. With 32 sequences per step it does eventually stumble on one, and then learns quickly. This is the **sparse reward** problem, and it is why practical systems work so hard to give partial credit, to start from a model that already succeeds sometimes, and to sample many attempts per problem.
+**With all-or-nothing reward there is nothing to learn from.** The checker returns 1 only for a fully correct sequence. Until the policy emits the exact target by chance, at odds of 1 in 4,096, every reward is 0 and every update is zero. Five hundred samples contain a success only about one time in nine. With 32 sequences per step a success turns up once in 128 steps at first, and one success changes little: it lifts the chance of the target from 0.00024 to 0.00032. But each one makes the next more likely. In the run above the chance is 0.0003 after 400 steps, 0.002 after 800 and 0.97 after 1,000 (print `big_batch` to see it). This is the **sparse reward** problem, and it is why practical systems work so hard to give partial credit, to start from a model that already succeeds sometimes, and to sample many attempts per problem.
 
 **From one verdict to a whole episode.** This task has one reward at the end and a policy with no state. Blackjack on the [last page](/ai/monte-carlo/reinforcement-learning/) had several decisions, each made in a state, and an environment (the cards) that the learner had no model of. Two facts carry the estimator over.
 
@@ -170,7 +170,7 @@ Take x drawn from a normal distribution with centre μ and width σ. Such a draw
 
 $$x = \mu + \sigma\,\varepsilon$$
 
-Now x is an ordinary function of μ and σ, with the randomness entering as an outside input. (Here ε is a random draw. It is not the small step size the letter stood for on earlier pages.) The chain rule applies:
+Now x is an ordinary function of μ and σ, with the randomness entering as an outside input. (Here ε is a random draw. It is neither the step size of Hamiltonian Monte Carlo nor the share of random actions on the last page.) The chain rule applies:
 
 $$\frac{\partial}{\partial \mu}\, \mathbb{E}\big[f(x)\big] = \mathbb{E}\Big[f'(\mu + \sigma\varepsilon)\Big], \qquad \frac{\partial}{\partial \sigma}\, \mathbb{E}\big[f(x)\big] = \mathbb{E}\Big[f'(\mu + \sigma\varepsilon)\;\varepsilon\Big]$$
 
@@ -185,7 +185,7 @@ d/d mu of E[-(x - 3)^2], x ~ Normal(0, 1): exact +6.000; spread over 1,000 estim
   reparameterisation         mean +6.000, spread 0.195
 ```
 
-All three are unbiased. Reparameterisation has a seventh of the spread of the plain score function, which means about fifty times fewer samples for the same accuracy. Each sample tells it *which way f slopes* at that point. The score function learns that only by comparing the values of f at different draws.
+All three are unbiased. Reparameterisation has a seventh of the spread of the plain score function, which means about fifty times fewer samples for the same accuracy. Each sample tells it *which way f slopes* at that point. The score function learns that only by comparing the values of f at different draws. The order can turn round. If f swings up and down many times within the spread of x, as sin(10x) would here, the slopes are large and point both ways, and reparameterisation is the noisier of the two, by a factor of ten.
 
 Reparameterisation needs two things the score function does not: a differentiable f, and a distribution whose samples can be written as a smooth function of the parameters and parameter-free noise. A discrete choice fails the second. A token cannot be written as a smooth function of its logits, which is why language models trained by reinforcement use the score function.
 
@@ -207,7 +207,7 @@ Why is that the right thing to maximise? Three lines, using only what you have m
 
 KL is the [KL divergence](/ai/math/entropy-and-cross-entropy/), the measure of how far one distribution is from another. It is never negative, and it is zero only when q is the posterior. That gives the bound. And because the evidence does not depend on q, pushing the ELBO up is exactly pushing q's distance from the posterior down, without ever computing the evidence.
 
-Fit a normal curve to the posterior of the coin from that page, 7 heads in 10 tosses. Work with z = the **log odds** of heads, log(p / (1 − p)), which turns a probability between 0 and 1 into any real number, so that a normal curve is a possible shape for it.
+Fit a normal curve to the posterior of the completion rate from that page, 7 completions by 10 users. From here on it is written as a coin with 7 heads in 10 tosses, which is the same problem. Work with z = the **log odds** of heads, log(p / (1 − p)), which turns a probability between 0 and 1 into any real number, so that a normal curve is a possible shape for it.
 
 ```text
 coin with 7 heads in 10: posterior of the heads probability
@@ -217,7 +217,7 @@ coin with 7 heads in 10: posterior of the heads probability
   objective reached -7.189 (estimated from a million draws); it can never exceed the log evidence -7.185
 ```
 
-The fitted curve gives a posterior mean of 0.669 against the exact 0.667, a 95% interval close to the exact one, and an objective within 0.004 of the bound. That 0.004 is the KL divergence left over: the distance from the best normal curve to the true posterior. The fit took 4,000 gradient steps of 16 samples and no Markov chain.
+The fitted curve gives a posterior mean of 0.669 against the exact 0.667, a 95% interval close to the exact one, and an objective within 0.004 of the bound. That 0.004 is the KL divergence left over: the distance from the best normal curve to the true posterior. (The bound is known here only because this small problem has a formula for its evidence. The area under $$t^7(1-t)^3$$ between 0 and 1 is $$7! \cdot 3! / 11! = 1/1320$$, and its logarithm is −7.185. In the program, `math.lgamma(n)` is the logarithm of the factorial of n − 1.) The fit took 4,000 gradient steps of 16 samples and no Markov chain.
 
 The gap that remains is the method's limit. The true posterior is not a normal curve in log odds, and no amount of optimisation makes it one. Variational inference is fast and scales to millions of parameters. Its answer is the best member of the family you chose, and its uncertainties are typically too narrow. MCMC is slow and, run long enough, exact. [Choosing a Method](/ai/monte-carlo/choosing-a-method/) returns to this trade.
 
@@ -228,7 +228,7 @@ The gap that remains is the method's limit. The true posterior is not a normal c
 | needs from f | values | values | values and slopes |
 | discrete outcomes | yes | yes | no |
 | cost in runs | two per parameter | one, for all parameters | one, for all parameters |
-| variance | high | high, needs a baseline | low |
+| variance | high | high, needs a baseline | usually low |
 | typical use | a few sensitivities | reinforcement learning | variational autoencoders, variational inference |
 
 <div class="verdict">
@@ -256,7 +256,7 @@ Between the two main estimators lies a family of compromises for discrete variab
 
 ## What people get wrong
 
-- **"You cannot backpropagate through sampling."** You cannot differentiate a sample with respect to the probabilities directly. You can still get an unbiased gradient of the *average*, by the score function always and by reparameterisation when the conditions hold.
+- **"You cannot backpropagate through sampling."** You cannot differentiate a sample with respect to the probabilities directly. You can still get an unbiased gradient of the *average*, by the score function whenever the probabilities change smoothly with the parameters, and by reparameterisation when its two conditions hold. (The score function fails when a parameter decides which values are possible at all. For x drawn evenly between 0 and θ and f(x) = x the true slope is +½, and the estimator gives −½.)
 - **"The baseline changes what is being optimised."** A baseline that does not depend on the action leaves the expected gradient exactly unchanged. It changes only the variance.
 - **"A larger reward means a larger learning signal."** Only reward *differences* carry signal. Adding a constant to all rewards adds nothing but noise, unless a baseline removes it.
 - **"The score-function gradient needs the gradient of the reward."** It needs the gradient of the log-probability of the model's own choice, which the model can always compute. The reward is only a number.
@@ -269,12 +269,12 @@ Between the two main estimators lies a family of compromises for discrete variab
 
 Each update draws one outcome and applies the score-function rule. The dashed lines show the probabilities before the update.
 
-1. Press **One update** several times. When an outcome with a below-average reward is drawn, which way does its bar move?
-2. Press **100 updates** until the policy settles. Where does it end?
-3. Press **Start over**, set **Baseline** to **None**, and repeat. With rewards 1, 2, 5, does it still find C? Try several seeds.
-4. Now set **Rewards** to **101, 102, 105** with no baseline, and press **One update** once. What happened to the bars after a single sample?
-5. Keep the shifted rewards and turn the baseline back on. Is the behaviour the same as with rewards 1, 2, 5?
-6. With the baseline on, raise the **Learning rate** to 0.5. Does it always end on C?
+1. Press **One update** several times. When an outcome with a below-average reward is drawn, which way does its bar move? (The first draw moves nothing, because its reward becomes the baseline. After that a bar goes down when its reward is below the baseline in the panel, and up when it is above. So A never goes up and C never goes down. B can go either way while the average is still low.)
+2. Press **100 updates** until the policy settles. Where does it end? (On C, which usually holds 95% to 99% after the first 100.)
+3. Press **Start over**, set **Baseline** to **None**, and repeat. With rewards 1, 2, 5, does it still find C? Try several seeds, and press **Start over** after typing each one. (Yes, and about as fast. C's reward is so much larger than the other two that its pushes win without help.)
+4. Now set **Rewards** to **101, 102, 105** with no baseline, and press **One update** once. What happened to the bars after a single sample? (The one that was drawn jumps from 33% to 100%, whichever it is, and the other two fall to 0%.)
+5. Keep the shifted rewards and turn the baseline back on. Is the behaviour the same as with rewards 1, 2, 5? (Yes, bar for bar. With the same seed every draw and every percentage is the same as with 1, 2, 5. The baseline has taken the 100 out.)
+6. With the baseline on, raise the **Learning rate** to 0.5. Does it always end on C? (Nearly. In 20,000 seeds all but 4 were on C after 100 updates. The way there is rougher. In a typical run one draw moves C's bar by 36 points, against 7 at a rate of 0.1.)
 
 ## Build it by hand
 
@@ -285,6 +285,10 @@ Each update draws one outcome and applies the score-function rule. The dashed li
 ### Build 1: The exact gradient and finite differences
 
 ```python
+import math
+
+import numpy as np
+
 REWARD = np.array([1.0, 2.0, 5.0])
 
 
@@ -316,7 +320,7 @@ def finite_difference(theta, reward, j: int, n: int, rng, common: bool, h: float
     return (up - down) / (2 * h)
 ```
 
-`sample_outcomes` uses the inverse-CDF method from [Sampling from Any Distribution](/ai/monte-carlo/sampling-from-distributions/). Because the same uniform number maps to the same outcome unless a boundary has moved past it, reusing the uniforms gives common random numbers.
+`sample_outcomes` uses the inverse transform method from [Sampling from Any Distribution](/ai/monte-carlo/sampling-from-distributions/). Because the same uniform number maps to the same outcome unless a boundary has moved past it, reusing the uniforms gives common random numbers.
 
 ### Build 2: The score function and a baseline
 
@@ -406,11 +410,14 @@ def objective(m: float, s: float, heads: int, tails: int, rng, n: int = 1_000_00
     return float(((heads + 1) * np.log(t) + (tails + 1) * np.log(1 - t)).mean() + math.log(s) + 0.5 * math.log(2 * math.pi * math.e))
 ```
 
-In log odds z, with t = 1/(1 + e^(−z)) the heads probability, a uniform prior and 7 heads and 3 tails give a log posterior of 8 log t + 4 log(1 − t) up to a constant. The extra 1 in each exponent comes from changing variables from t to z. Its slope in z is 8(1 − t) − 4t. The entropy of a normal curve of width s is log s + ½ log(2πe), so its derivative with respect to log s is 1, which is the `+ 1.0` in the update.
+In log odds z, with t = 1/(1 + e^(−z)) the heads probability, a uniform prior and 7 heads and 3 tails give a log posterior of 8 log t + 4 log(1 − t) up to a constant. The extra 1 in each exponent comes from changing variables from t to z. Its slope in z is 8(1 − t) − 4t. The entropy of a normal curve of width s is log s + ½ log(2πe), so its derivative with respect to log s is 1, which is the `+ 1.0` in the update. The step size of 0.02 suits small data like this. The slope grows with the number of tosses, and from about 500 tosses on the updates of `m` overshoot and never settle. Nothing warns you: `fit_posterior(700, 300, 4000, rng)` returns a centre that stands for 98% heads, with a width near 0. With `rate=0.002` it returns 70%, and its 95% interval, 0.671 to 0.727, agrees with the exact one.
 
 ### Build 6: Run it
 
 ```python
+rng = np.random.default_rng(0)
+theta = np.zeros(3)
+
 print("three outcomes with rewards 1, 2, 5 and equal probabilities")
 print(f"expected reward: {softmax(theta) @ REWARD:.3f}")
 print("exact gradient:            " + "  ".join(f"{g:+.3f}" for g in exact_gradient(theta, REWARD)))
@@ -539,11 +546,11 @@ coin with 7 heads in 10: posterior of the heads probability
 ### Take it further
 
 1. **Your turn.** A model answers a customer question by choosing one of two reply templates. It currently picks template 1 with probability 0.8. Over the last day, replies from template 1 got an average rating of 3.9, and from template 2 an average of 4.4. The baseline is the overall average rating. Which way does a score-function update move the probability of template 2, and why would using raw ratings with no baseline be a poor idea here? *Answer: the overall average is 0.8 × 3.9 + 0.2 × 4.4 = 4.0. Template 2's advantage is +0.4 and template 1's is −0.1, so the update raises the probability of template 2. With no baseline both advantages would be about +4, every reply would push its own template up, and since template 1 is sampled four times as often, noise in which templates were drawn would swamp the 0.5 difference.*
-2. Rerun the baseline comparison with 5 added to every reward, then 20, then 100, and plot the spread of the no-baseline estimator against the shift.
-3. In `train_tokens`, give each position its own advantage: reward a token only for its own position being right. How much faster does it learn? This is the idea of *credit assignment*.
-4. Estimate the gradient with respect to σ in the normal example with both estimators and compare their spreads. The exact value is −2.
-5. Fit the two-coin A/B posterior from [Bayesian Inference](/ai/monte-carlo/bayesian-inference/) with two independent normal curves, and compare P(B > A) with the page's answer of 0.927.
-6. Fit a normal curve to a posterior with two separate peaks. Which peak does it choose, and what does it report about the other?
+2. Rerun the baseline comparison with 5 added to every reward, then 20, then 100, and plot the spread of the no-baseline estimator against the shift. (0.29, 0.79 and 3.45, from 0.13 without a shift. It soon becomes a straight line that rises by 0.033 for every point added. With the baseline the spread is 0.042 whatever the shift.)
+3. In `train_tokens`, give each position its own advantage: reward a token only for its own position being right. Keep one running average per position as the baseline, and record the probability every 5 steps. How much faster does it learn? This is the idea of *credit assignment*. (About seven times. The target passes 50% after about 10 steps, where the shared advantage needs about 75.)
+4. Estimate the gradient with respect to σ in the normal example with both estimators and compare their spreads. The exact value is −2. (For σ the gradient of the log density is $$((x-\mu)^2-\sigma^2)/\sigma^3$$. With 100 draws per estimate the spread is 2.8 for the score function, 2.0 with a baseline and 0.67 for reparameterisation.)
+5. Fit the A/B posterior from [Bayesian Inference](/ai/monte-carlo/bayesian-inference/), 21 of 100 against 30 of 100, with two independent normal curves, and compare P(B > A) with the page's answer of 0.927. (About 0.925. The centres are −1.31 and −0.84 in log odds, the widths 0.24 and 0.22.)
+6. Fit a normal curve to a posterior with two separate peaks, for example half of Normal(−3, 0.5) plus half of Normal(3, 0.5). Take the slope of its logarithm from two values close together. Which peak does it choose, and what does it report about the other? (Started at m = 0 it lands on either, by luck. Started at m = 1 it takes the right-hand peak every time, even if the left one holds 80% of the probability. It reports a width of 0.5, that of one peak, and nothing about the other. Only the objective shows that something is missing. It stops 0.69 below the log evidence, and in a real problem you do not know the log evidence.)
 
 ## In code
 
@@ -754,7 +761,7 @@ if __name__ == "__main__":
 
 ## Where it shows up
 
-- **Policy-gradient reinforcement learning.** REINFORCE, actor-critic methods and PPO, the algorithm behind many trained robot controllers and game agents, are the score-function estimator with a learned baseline and a limit on how far one update may move the policy.
+- **Policy-gradient reinforcement learning.** REINFORCE is the score-function estimator as it stands. Actor-critic methods add a learned baseline. PPO, the algorithm behind many trained robot controllers and game agents, also limits how far one update may move the policy.
 - **Training language models by reinforcement.** Fine-tuning from human preferences, and training reasoning models on problems with checkable answers, sample complete replies and reinforce the tokens of the better ones. The group-relative method used for DeepSeek-R1 ({% include paper.html id="guo-2025" compact=true %}) takes as its baseline the average score of several replies sampled for the same question. That average includes the reply itself, which with G replies only scales the gradient by (G − 1)/G.
 - **Variational autoencoders and latent diffusion.** The encoder outputs a centre and a width, a latent is drawn as centre + width × noise, and the gradient flows through ([Image Autoencoders and Latents](/ai/images/image-autoencoders/)).
 - **Probabilistic programming.** Stan, PyMC, NumPyro and Pyro all offer automatic variational inference by reparameterised gradients as the fast alternative to their MCMC samplers.
@@ -776,7 +783,7 @@ if __name__ == "__main__":
 - **Baselines must be learned too.** A poor value estimate gives a poor baseline, and its errors interact with the policy's.
 - **Reparameterisation does not cover discrete variables,** and its relaxations are biased.
 - **Stochastic gradients need small steps.** A noisy gradient with a large learning rate can make one bad update that the policy never recovers from, as the visual shows.
-- **Variational answers are limited by the family.** A normal curve cannot represent two peaks, skew or heavy tails, and underestimates the spread.
+- **Variational answers are limited by the family.** A normal curve cannot represent two peaks, skew or heavy tails, and usually underestimates the spread.
 
 ## Check yourself
 
@@ -802,7 +809,7 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>What two conditions does reparameterisation need, and what does it gain?</summary>
-<p>The random variable must be expressible as a smooth function of the parameters and parameter-free noise, and the function applied to it must be differentiable. It gains the use of that function's slope at each sample, which gives much lower variance than the score function.</p>
+<p>The random variable must be expressible as a smooth function of the parameters and parameter-free noise, and the function applied to it must be differentiable. It gains the use of that function's slope at each sample, which usually gives much lower variance than the score function.</p>
 </details>
 
 <details class="check">

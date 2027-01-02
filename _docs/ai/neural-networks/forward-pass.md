@@ -135,7 +135,7 @@ Read any shape as (examples, neurons). The inner sizes must match, because the n
 1. Press Next through the first evening, and say each number *before* it appears.
 2. Choose the second evening. Which neuron goes silent, and in which step could you tell?
 3. Do the third evening on paper first, all six lines. Then use the visual to check.
-4. Choose Your own and find an input for which *both* hidden neurons are silent. What does the network predict then, and where does that number come from?
+4. Choose Your own, type an input and press Start again. Find an input for which *both* hidden neurons are silent. What does the network predict then, and where does that number come from?
 
 ## Build it by hand
 
@@ -282,14 +282,14 @@ wrong by: [1.0, -0.5, 0.5] | mean squared error: 0.5
 64 images of 784 pixels, 300 hidden neurons, 10 outputs: (64, 10)
 ```
 
-**Break it on purpose.** In `forward_names`, let the output neuron read `x1` and `x2` in place of `h1` and `h2`. The names version now gives −2.0 and the other two still give 1.0. The hidden layer is still computed, and nobody uses it. Mistakes in wiring never raise an error, so compare two versions whenever you can.
+**Break it on purpose.** In `forward_names`, let the output neuron read `x1` and `x2` in place of `h1` and `h2`. The names version now gives −2.0 and the other two still give 1.0. The hidden layer is still computed, and nobody uses it. With single numbers such a mistake never raises an error. With arrays it does, but only if the sizes of the layers differ. So compare two versions whenever you can.
 
 ### Take it further
 
 1. **From an empty file, write `layer` and `forward_loops`,** and get 1.0 for this network. Then write the array version without looking.
-2. Add a third hidden neuron with the weights (1, −1) and the bias 0, and give it the output weight 0.5. Work out the first evening on paper, then change `W1`, `b1` and `W2`. No function should change.
-3. Add a second output: how full the bus is. Which arrays get a new column?
-4. Write `forward_any(X, layers)` for a list of layers of any length, using arrays. It takes about four lines.
+2. Add a third hidden neuron with the weights (1, −1) and the bias 0, and give it the output weight 0.5. Work out the first evening on paper, then change `W1`, `b1` and `W2`. No function should change. (The new neuron is silent on the first evening, so the prediction stays 1.0. The other two evenings show whether it is connected: 2.5 and 3.5, where it was 1.5 and 2.5.)
+3. Add a second output: how full the bus is. Which arrays get a new column? (`W2`, and the truth. `b2` gets a second number. `W1` and `b1` stay as they are.)
+4. Write `forward_any(X, layers)` for a list of layers of any length, using arrays. It takes about four lines. (It must give 1.0, 1.5 and 2.5. The `relu` of Build 1 takes one number at a time. For an array write `np.maximum(0, Z)`.)
 
 ## In code
 

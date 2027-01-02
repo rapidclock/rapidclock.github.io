@@ -61,15 +61,16 @@ function estimate(method, us, cost) {
 }
 
 function strip(id, values, sx, y, state, lo, hi) {
-  // A dot strip: values binned along x and stacked upward.
+  // A dot strip: values binned along x and stacked upward, squeezed so that the tallest stack stays below the label.
   const seen = new Map();
-  return values.map((v, i) => {
-    const x = sx(Math.max(lo, Math.min(hi, v)));
-    const bin = Math.round(x / 4);
+  const spots = values.map((v) => {
+    const bin = Math.round(sx(Math.max(lo, Math.min(hi, v))) / 4);
     const k = seen.get(bin) || 0;
     seen.set(bin, k + 1);
-    return { k: "dot", id: `${id}${i}`, x: bin * 4, y: y - k * 3.2, r: 1.8, state, opacity: 0.85 };
+    return [bin, k];
   });
+  const gap = Math.min(3.2, 74 / Math.max(...seen.values()));
+  return spots.map(([bin, k], i) => ({ k: "dot", id: `${id}${i}`, x: bin * 4, y: y - k * gap, r: 1.8, state, opacity: 0.85 }));
 }
 
 function draw(state, stage) {
@@ -95,7 +96,7 @@ function draw(state, stage) {
     const sx = (v) => 350 + ((v - lo) / (hi - lo)) * 240;
     scene.push({ k: "text", id: "rl", x: 350, y: 16, text: `${REPEATS} estimates from each method, ${N} samples each`, size: 11, variant: "muted", anchor: "start" });
     scene.push({ k: "edge", id: "ax1", x1: 350, y1: 130, x2: 590, y2: 130, state: "muted" }, { k: "edge", id: "ax2", x1: 350, y1: 250, x2: 590, y2: 250, state: "muted" });
-    scene.push({ k: "text", id: "t1", x: 590, y: 44, text: "plain sampling", size: 11, anchor: "end", state: "compare" }, { k: "text", id: "t2", x: 590, y: 164, text: METHODS[method].label.toLowerCase(), size: 11, anchor: "end", state: "done" });
+    scene.push({ k: "text", id: "t1", x: 590, y: 44, text: "plain sampling", size: 11, anchor: "end", state: "compare" }, { k: "text", id: "t2", x: 590, y: 164, text: METHODS[method].label.toLowerCase().replace(/ \(.*/, ""), size: 11, anchor: "end", state: "done" });
     scene.push(...strip("pl", state.plain, sx, 126, "compare", lo, hi), ...strip("ch", state.chosen, sx, 246, "done", lo, hi));
     scene.push({ k: "edge", id: "truth", x1: sx(cost.truth), y1: 36, x2: sx(cost.truth), y2: 254, dashed: true, state: "path" });
     scene.push({ k: "text", id: "tl", x: sx(cost.truth), y: 268, text: `true value ${fmt(cost.truth, 2)}`, size: 11, variant: "muted" });
@@ -114,7 +115,8 @@ export default {
     { name: "cost", label: "Quantity", type: "select", value: "overflow", options: Object.entries(COSTS).map(([value, c]) => ({ value, label: c.label })) },
     { name: "seed", label: "Seed", type: "number", value: 1 },
   ],
-  runLabel: "New batch",
+  actions: [{ id: "new", label: "New batch", primary: true }],
+  runLabel: "Use this seed",
   setup(params) {
     const method = METHODS[params.method] ? params.method : "antithetic";
     const cost = COSTS[params.cost] || COSTS.overflow;
@@ -129,10 +131,13 @@ export default {
       stratified: "The line from 0 to 1 is cut into 20 equal slices and one point is drawn in each. No slice is missed and none gets two points.",
       control: "The 20 points are ordinary random draws. The method works after the fact: if this batch's average demand came out above 90, the true mean, its cost estimate is probably too high as well, and is corrected downward in proportion.",
     }[method];
-    const verdict = ratio >= 1.15
+    const center = chosen.reduce((a, b) => a + b, 0) / REPEATS;
+    const verdict = method === "control" && cost === COSTS.overflow
+      ? `The teal estimates are packed more tightly: their variance is ${fmt(ratio, 1)} times smaller. But they average ${fmt(center, 2)}, below the true value. That is the bias of a slope estimated from only 20 samples.`
+      : ratio >= 1.15
       ? `The teal estimates are packed more tightly round the true value. Their variance is ${fmt(ratio, 1)} times smaller, so plain sampling would need ${fmt(ratio, 1)} times as many samples to match.`
       : ratio <= 0.87
-        ? `The teal estimates are spread more widely than plain sampling's. Variance is ${fmt(1 / ratio, 1)} times larger. This cost is the same for a low draw and its mirror image, so each pair is one sample counted twice.`
+        ? `The teal estimates are spread more widely than plain sampling's. Variance is ${fmt(1 / ratio, 1)} times larger. ${method === "control" ? "This cost does not rise with demand, so there is nothing to correct. The slope estimated from 20 samples is noise, and the correction adds it to the answer." : "This cost is the same for a low draw and its mirror image, so each pair is one sample counted twice."}`
         : "The two methods scatter about equally here. The technique neither helps nor hurts for this quantity.";
     const panels = [
       { label: "spread of plain estimates", value: fmt(sd(plain), 3), state: "compare" },
@@ -146,5 +151,10 @@ export default {
         { scene: draw(state, 1), caption: `Each dot on the right is one complete estimate from a fresh batch of 20. ${verdict}`, line: { antithetic: 2, stratified: 3, control: 4 }[method], panels },
       ],
     };
+  },
+  act(id, state, params, options) {
+    const seed = (Number(params.seed) || 1) + 1;
+    const { frames } = this.setup({ ...params, seed });
+    return Object.assign(frames, { set: { seed }, startAt: options.frame });
   },
 };

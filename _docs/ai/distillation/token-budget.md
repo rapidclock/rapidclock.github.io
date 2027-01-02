@@ -57,7 +57,7 @@ def example():
 
 Look at row zero. The first output needs to rise from 0.5 towards 0.9. Its slope with respect to the first weight is −0.4. In the all-token mean this row contributes −0.08. Giving its microbatch half the weight would give −0.2 from this one row alone.
 
-Write `gradient`. Accept lists of token IDs, create one weight tensor and visit all the groups. Use the sum of the class contributions and the sum over tokens. Divide by the total eligible count for the correct implementation. Deliberately reproduce the other implementation for comparison.
+Write `gradient`. Accept lists of row numbers, create one weight tensor and visit all the groups. Use the sum of the class contributions and the sum over tokens. Divide by the total eligible count for the correct implementation. Deliberately reproduce the other implementation for comparison.
 
 <details class="check" markdown="1">
 <summary>Inspect the two backward calls</summary>
@@ -126,14 +126,14 @@ A common data-parallel setup runs a copy of the model per worker and averages gr
 
 For a system that **averages** gradients over two workers, first obtain the total valid count across all workers and all pieces in the update. Each worker should backpropagate its local loss **sum** multiplied by 2/5. Averaging the two results divides by two, leaving the global sum divided by five. With a reducer that sums, omit the factor of two. Verify your framework's convention with a one-step reference run.
 
-What if a worker gets only padding? It must still take part in the same collectives. Use a graph-connected zero contribution on that worker. If the global count is zero, all workers skip the step together. The local program's `continue` skips empty pieces within one process. Copying that branch around a distributed backward call on only one worker can leave the other waiting forever.
+What if a worker gets only padding? It must still take part in the same collectives, the exchanges that every worker has to join. Use a graph-connected zero contribution on that worker. If the global count is zero, all workers skip the step together. The local program's `continue` skips empty pieces within one process. Copying that branch around a distributed backward call on only one worker can leave the other waiting forever.
 
 ## Move the verified update to a training job
 
 Run one change at a time on a saved minibatch.
 
 1. **Accumulation.** Freeze dropout, sample order, shift and answer mask. Compare the complete gradient and the next weights with the unsplit run.
-2. **Mixed precision.** Use a lower precision for supported matrix operations. Keep sensitive probability reductions in float32. With a float16 loss scaler, keep the scale fixed across the window and unscale once before clipping. Check non-finite values and skipped updates.
+2. **Mixed precision.** Use a lower precision for supported matrix operations. Keep sensitive probability reductions in float32. With float16 loss scaling, keep the scale fixed across the window and unscale once before clipping. Check non-finite values and skipped updates.
 3. **Memory.** Warm up, reset peak counters, time a complete update and synchronise the accelerator before stopping the clock. Record peak allocated memory and eligible tokens per second. A low peak obtained by skipping long answers is a data change.
 4. **Multiple workers.** Log local and global valid counts. Verify the final partial window too. Use the [PyTorch distributed documentation](https://docs.pytorch.org/docs/stable/generated/torch.nn.parallel.DistributedDataParallel.html) to check reducer behaviour and synchronisation.
 

@@ -83,7 +83,7 @@ slope for W[1,0] = (how much score 0 moves the loss)
 
 In words: **the slope of a weight is the input it carried times the blame on the score it fed.** Both parts make sense. If the input was 0, the weight did nothing on this example and cannot be at fault. If the score carried no blame, there is nothing to fix.
 
-For one example, all six slopes at once are "every input times every blame", which is the outer product from [Matrices](/ai/math/vectors-and-matrices/).
+For one example, all six slopes at once are "every input times every blame": a table with one row for each input and one column for each score. For example 0, with the inputs `[1, 2]` and the blame `[−0.167, 0.083, 0.083]`, it is `[[−0.167, 0.083, 0.083], [−0.333, 0.167, 0.167]]`. Such a table is called the **outer product** of the two lists, and `np.outer` makes it.
 
 ### Step 4: All the examples
 
@@ -149,7 +149,7 @@ step 200: loss=0.0084 accuracy=1.00
 step 300: loss=0.0057 accuracy=1.00
 ```
 
-From a blind guess to 100% correct, and nothing in the loop is new to you.
+From a blind guess to 100% correct, and nothing in the loop is new to you. (Why does a blind guess among three get 0.50? All three probabilities are equal, and `argmax` then takes the first, class 0. That is right for two of the four examples.)
 
 ## What people get wrong
 
@@ -164,9 +164,9 @@ From a blind guess to 100% correct, and nothing in the loop is new to you.
 {% include viz.html type="layer-gradient" %}
 
 1. Press Play and stop at `W[1, 0]`. Check the sum at the bottom against Step 4.
-2. Before each entry appears, predict its *sign* from the two highlighted columns.
+2. The columns light up together with the answer. So before you go on to the next entry, work out which two columns it will use, and predict its *sign* from them.
 3. Feature 0 is 0 in the last example. Which of the slopes does that example not affect?
-4. Switch to **Partly trained**. Which examples have hardly any blame left, and why?
+4. Switch to **Partly trained** and compare the blame, row by row. Which example has the least left, and why?
 
 ## Build it by hand
 
@@ -191,10 +191,10 @@ def forward(X: np.ndarray, W: np.ndarray, b: np.ndarray) -> np.ndarray:
 ```python
 def loss(X: np.ndarray, Y: np.ndarray, W: np.ndarray, b: np.ndarray) -> float:
     """Average of -log(probability of the right class). Y is one-hot, (n, 3)."""
-    return float(-(Y * np.log(forward(X, W, b))).sum() / len(X))
+    return float(-np.log((Y * forward(X, W, b)).sum(axis=1)).mean())
 ```
 
-Y is 1 only at the right class, so `Y * np.log(...)` keeps exactly one log per row. Dividing by `len(X)` makes it an average.
+Y is 1 only at the right class, so `(Y * ...).sum(axis=1)` picks one probability out of each row, and `.mean()` averages their logs. Pick first, then take the log. In the other order, `Y * np.log(...)`, a wrong class whose probability has been rounded to 0 gives 0 times minus infinity, which is `nan`.
 
 ### Build 3: The data, and a first guess
 
@@ -238,6 +238,7 @@ Three lines of reasoning, three expressions: weights, bias, inputs.
 ```python
 def nudge(f, A: np.ndarray, h: float = 1e-6) -> np.ndarray:
     """Measure the slope of f() for every entry of A."""
+    assert A.dtype == np.float64, "whole numbers and 32-bit floats round the nudge away"
     g = np.zeros_like(A)
     for i in np.ndindex(A.shape):
         keep = A[i]
@@ -261,7 +262,7 @@ for name, A, g in zip(("W", "b", "X"), (W, b, X), gradients(X, Y, W, b)):
     print(f"gradient of {name}: shape {g.shape}, same as {name}: {g.shape == A.shape}, matches the nudge: {close}")
 ```
 
-It is far too slow for training and perfect for testing. Check on random weights, not zeros, because zeros can hide mistakes. Keep this function, since it works on any gradient you will ever write.
+It is far too slow for training and perfect for testing. Check on random weights, not zeros, because zeros can hide mistakes. Keep this function, since it works on any gradient you will ever write, as long as the numbers are stored in 64 bits. The `assert` checks that. In an array of whole numbers `keep + h` is cut back to a whole number, and in 32-bit floats, which PyTorch uses, the small difference drowns in rounding. Both would give wrong slopes without an error.
 
 ### Build 7: Train
 
@@ -345,7 +346,7 @@ def forward(X: np.ndarray, W: np.ndarray, b: np.ndarray) -> np.ndarray:
 
 def loss(X: np.ndarray, Y: np.ndarray, W: np.ndarray, b: np.ndarray) -> float:
     """Average of -log(probability of the right class). Y is one-hot, (n, 3)."""
-    return float(-(Y * np.log(forward(X, W, b))).sum() / len(X))
+    return float(-np.log((Y * forward(X, W, b)).sum(axis=1)).mean())
 
 def gradients(X: np.ndarray, Y: np.ndarray, W: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Slope of the loss for every weight, every bias and every input."""
@@ -354,6 +355,7 @@ def gradients(X: np.ndarray, Y: np.ndarray, W: np.ndarray, b: np.ndarray) -> tup
 
 def nudge(f, A: np.ndarray, h: float = 1e-6) -> np.ndarray:
     """Measure the slope of f() for every entry of A."""
+    assert A.dtype == np.float64, "whole numbers and 32-bit floats round the nudge away"
     g = np.zeros_like(A)
     for i in np.ndindex(A.shape):
         keep = A[i]
@@ -425,13 +427,13 @@ The three ways of computing the slopes agree, the nudge test confirms every grad
 - **Linear regression** uses the same line with a plain error in place of softmax's: `X.T @ error` ([Linear Regression](/ai/ml/linear-regression/)).
 - **Every dense layer** in a neural network has these three gradients ([Backpropagation](/ai/neural-networks/backpropagation/)), including the ones inside a Transformer that you write by hand in [Build a GPT from Scratch](/ai/transformers/build-a-gpt/).
 - **PyTorch** computes them for you when you call `loss.backward()`. A gradient check like this one is how its own operations are tested.
-- **Low-rank fine-tuning** rests on the fact that this slope is a sum of simple outer products ([Fine-tuning and LoRA](/ai/llms/fine-tuning-and-lora/)).
+- **Low-rank fine-tuning** writes the change to W as a sum of very few outer products, and trains only those ([Fine-tuning and LoRA](/ai/llms/fine-tuning-and-lora/)).
 
 ## Limits
 
-- The forward pass has to keep X in memory until the backward pass needs it. That is why training takes far more memory than using a model.
+- The forward pass has to keep X in memory until the backward pass needs it. That is one reason why training takes far more memory than using a model. The other is that every weight also needs room for its slope and, with Adam, for two running averages.
 - Slopes are only locally true. They say which way is down from here, not how far to go.
-- A single layer can only draw straight boundaries between classes. More layers fix that, with exactly this calculation repeated.
+- A single layer can only draw straight boundaries between classes. More layers with a bend between them fix that, with exactly this calculation repeated.
 
 ## Check yourself
 

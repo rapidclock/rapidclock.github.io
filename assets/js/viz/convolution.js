@@ -51,6 +51,9 @@ const FIL = { x: 280, y: 34, cell: 34 };
 const MAP = { x: 430, y: 34, cell: 32 };
 const POOL = { x: 280, y: 196, cell: 30 };
 
+// A frame is only a line: a filled box would hide the pixels and the numbers that the caption adds up.
+const frame = (id, x, y, side, state) => ({ k: "path", id, points: [[x, y], [x + side, y], [x + side, y + side], [x, y + side]], closed: true, state });
+
 function scene(img, w, out, filled, win, pooled, poolWin) {
   const s = [];
   const big = Math.max(1e-9, ...out.flat().map(Math.abs));
@@ -65,8 +68,8 @@ function scene(img, w, out, filled, win, pooled, poolWin) {
   }));
   if (win) {
     const [r, c] = win;
-    s.push({ k: "box", id: "win", x: IMG.x + c * IMG.cell, y: IMG.y + r * IMG.cell, w: 3 * IMG.cell, h: 3 * IMG.cell, state: "active" });
-    s.push({ k: "box", id: "wout", x: MAP.x + c * MAP.cell, y: MAP.y + r * MAP.cell, w: MAP.cell, h: MAP.cell, state: "active" });
+    s.push(frame("win", IMG.x + c * IMG.cell, IMG.y + r * IMG.cell, 3 * IMG.cell, "active"));
+    s.push(frame("wout", MAP.x + c * MAP.cell, MAP.y + r * MAP.cell, MAP.cell, "active"));
   }
   if (pooled) {
     s.push({ k: "text", id: "t-pool", x: POOL.x, y: POOL.y - 10, text: "after 2×2 max pooling", anchor: "start", size: 12, state: "muted" });
@@ -76,7 +79,7 @@ function scene(img, w, out, filled, win, pooled, poolWin) {
     }));
     if (poolWin != null) {
       const [r, c] = [Math.floor(poolWin / 3), poolWin % 3];
-      s.push({ k: "box", id: "pwin", x: MAP.x + 2 * c * MAP.cell, y: MAP.y + 2 * r * MAP.cell, w: 2 * MAP.cell, h: 2 * MAP.cell, state: "new" });
+      s.push(frame("pwin", MAP.x + 2 * c * MAP.cell, MAP.y + 2 * r * MAP.cell, 2 * MAP.cell, "new"));
     }
   }
   return s;
@@ -146,7 +149,7 @@ export default {
         const [r, c] = [Math.floor(k / 3), k % 3];
         rec.snap(`Pooling block ${k + 1} of 9: keep the largest of the four values, ${fmt(pooled[r][c], Number.isInteger(pooled[r][c]) ? 0 : 1)}.`, { pw: k, line: 4, panels: PANELS });
       }
-      rec.snap("The 6 × 6 map became 3 × 3. Each cell now says \"the pattern appeared somewhere in this patch\", which is why a small shift of the image barely changes the pooled map.", { pw: null, line: 4, panels: PANELS });
+      rec.snap("The 6 × 6 map became 3 × 3. Each cell now says \"the pattern appeared somewhere in this patch\". A shift that leaves the strongest response in its patch changes nothing. One that carries it into the next patch does.", { pw: null, line: 4, panels: PANELS });
       return rec.frames;
     }
     return null;

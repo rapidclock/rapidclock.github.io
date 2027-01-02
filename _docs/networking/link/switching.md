@@ -64,13 +64,13 @@ You do want the second cable, for the day on which the first one breaks. You jus
 
 So the switches talk to each other and agree on a shape without loops, which is a tree. This is the **Spanning Tree Protocol**, STP:
 
-1. They choose one switch as the **root**. The lowest priority number wins, and if all are equal, the lowest MAC address.
+1. They choose one switch as the **root**. The lowest priority number wins, and if all are equal, the lowest MAC address. (A switch that takes part has one of its own for this.)
 2. Every other switch finds its shortest way to the root, and keeps that port open.
 3. Any port that would close a loop is **blocked**. It still listens, but it carries no traffic.
 
 When a cable breaks, the switches notice within seconds, and a blocked port is opened. The original protocol took 30 to 50 seconds. The current one, **RSTP**, usually needs less than one.
 
-Two practical points. If nobody sets a priority, the root is the switch with the lowest MAC address, which is often the oldest one in a cupboard, and all traffic then flows through it. Set the priority on purpose. And ports for desks should have a guard switched on that shuts the port if another switch speaks there. It is usually called **BPDU guard**, after the messages that switches exchange, and it catches the helpful person with the loose cable.
+Two practical points. If nobody sets a priority, the root is the switch with the lowest MAC address, which is often the oldest one in a cupboard, and much of the traffic between the other switches then flows through it. Set the priority on purpose. And ports for desks should have a guard switched on that shuts the port if another switch speaks there. It is usually called **BPDU guard**, after the messages that switches exchange, and it catches the helpful person with the loose cable.
 
 ## What people get wrong
 
@@ -144,7 +144,7 @@ state forwarding
 state forwarding
 ```
 
-Now you know what it looks like when somebody says "every morning my computer has no network for half a minute". The port of a desk doesn't have to wait, because there is no switch behind it. On such a port you switch the waiting off. The setting is called *edge port* or `portfast`, and it belongs together with *BPDU guard*, which shuts the port at once if somebody plugs a switch into it after all.
+Now you know what it looks like when somebody says "every morning my computer has no network for half a minute". The port of a desk doesn't have to wait, because there is no switch behind it. On such a port you switch the waiting off. The setting is called *edge port* or `portfast`, and it belongs together with *BPDU guard*, which shuts the port at once if a switch speaks there after all.
 
 ### A stranger at the socket: switch the guard on
 
@@ -222,7 +222,7 @@ be:54:55:a8:2b:7b dev desk master br0
 8a:a3:a8:bf:80:ac dev desk master br0
 ```
 
-One socket, 40 machines. Before you shout, think of the three innocent reasons: **another switch** is behind this port, an **access point** with 40 telephones, or a computer with **virtual machines**. All three are in your plan. If the port belongs to a single desk, it is none of them.
+One socket, 40 machines. Before you shout, think of the three innocent reasons: **another switch** is behind this port, an **access point** with 40 telephones, or a computer with **virtual machines**. All three should be in your plan. If the plan says that this port belongs to a single desk, go there and look.
 
 **How do you block it?** With a number for each port: "at most three addresses here". Three, because a desk often has a telephone and a computer on one cable. On bought switches this is called **port security**: `switchport port-security maximum 3` on Cisco, and usually you say as well what should happen if there are more (throw away the surplus, or shut the port). On a Linux switch, nftables does it. Save this as `port-limit.nft`:
 
@@ -270,12 +270,12 @@ Three addresses behind this port and not 40. The rest is thrown away and counted
 An address lives behind one port. If it suddenly appears behind another one, that is always worth a look. First a good day, and then what the lab has prepared. (Before that, `sudo ./netlab.sh fix`, so that the port limit of the last section is gone.)
 
 ```text
-gw$ ping -c 20 -i 0.3 -W 1 192.168.10.20 | tail -n 2
+gw$ ping -c 20 -i 0.3 -W 1 192.168.10.20 | grep loss
 20 packets transmitted, 20 received, 0% packet loss, time 5737ms
 $ sudo ./netlab.sh extra sameaddress
 The computer desk was set up from a copy of the laptop. The copy holds everything, the hardware
 address too. Both of them are switched on now, and both of them talk.
-gw$ ping -c 20 -i 0.3 -W 1 192.168.10.20 | tail -n 2
+gw$ ping -c 20 -i 0.3 -W 1 192.168.10.20 | grep loss
 20 packets transmitted, 1 received, 95% packet loss, time 5778ms
 ```
 
@@ -309,7 +309,7 @@ Whether it was a copy by accident or somebody who wants to be mistaken for the o
 
 ```text
 sw1$ bridge fdb replace 02:00:00:00:10:20 dev laptop master static sticky
-gw$ ping -c 20 -i 0.3 -W 1 192.168.10.20 | tail -n 2
+gw$ ping -c 20 -i 0.3 -W 1 192.168.10.20 | grep loss
 20 packets transmitted, 20 received, 0% packet loss, time 5744ms
 ```
 
@@ -320,7 +320,7 @@ The frames of the false one still come in, only the answers no longer go to it. 
 ```text
 sw1$ nft 'add table bridge ports; add chain bridge ports in { type filter hook prerouting priority filter; };
   add rule bridge ports in iifname != laptop ether saddr 02:00:00:00:10:20 counter drop'
-gw$ ping -c 20 -i 0.3 -W 1 192.168.10.20 | tail -n 2
+gw$ ping -c 20 -i 0.3 -W 1 192.168.10.20 | grep loss
 20 packets transmitted, 20 received, 0% packet loss, time 5729ms
 sw1$ nft list chain bridge ports in | grep drop
                 iifname != "laptop" ether saddr 02:00:00:00:10:20 counter packets 17 bytes 1428 drop
@@ -332,7 +332,7 @@ This is a wall against one trick, and not a proof of who somebody is. An address
 
 ### Who is the root, and who should be?
 
-Four ports in the state `forwarding` were a hint. This is how you ask:
+All three ports of `swb` were in the state `forwarding`, and that was a hint. This is how you ask:
 
 ```text
 swa$ ip -d link show br0 | grep -o 'root_port [0-9]*\|priority [0-9]*'
@@ -351,7 +351,7 @@ swa$ cat /sys/class/net/br0/bridge/root_id /sys/class/net/br0/bridge/bridge_id
 8000.02000000aa00
 ```
 
-The first line is the root, the second is `swa` itself. (8000 is 32768, written in base 16.) If nobody sets a priority, chance decides, and quite often it chooses the *oldest* switch in the building, because small addresses were given out first. Then all the traffic goes through the box in the broom cupboard.
+The first line is the root, the second is `swa` itself. (8000 is 32768, written in base 16.) If nobody sets a priority, chance decides, and quite often it chooses the *oldest* switch in the building, because small addresses were given out first. Then much of the traffic between the other switches goes through the box in the broom cupboard.
 
 So decide yourself. The smaller number wins, and it goes in steps of 4096:
 
@@ -390,6 +390,7 @@ Both cables forward now. Nothing has happened yet, because nobody has sent a bro
 pca$ arping -c 1 -I eth0 10.77.0.2
 ARPING 10.77.0.2 from 10.77.0.1 eth0
 Sent 1 probes (1 broadcast(s))
+Received 0 response(s)
 ```
 
 No answer comes. Look at the counters of one of the cables, twice, five seconds apart. These are the last four lines of each answer:
@@ -454,7 +455,7 @@ In a real building you often cannot reach the switches at all during a storm. Th
 
 ## Build it by hand
 
-You will write a switch, connect several into a network, loop them, and then calculate a spanning tree. It is about 95 lines, and the switch itself is ten.
+You will write a switch, connect several into a network, loop them, and then calculate a spanning tree. It is about 100 lines, and the switch itself is ten.
 
 ### Build 1: What a switch remembers
 
@@ -532,24 +533,29 @@ def spanning_tree(net: Network) -> str:
     """Pick a root, keep each switch's best way to it, block the rest."""
     for s in net.switches.values():
         s.blocked.clear()                  # forget the tree from last time
-    root = min(net.switches.values(), key=lambda s: (s.priority, s.name))
-    distance, uplink, queue = {root.name: 0}, {}, deque([root.name])
-    while queue:
-        name = queue.popleft()
-        for port, (device, far) in sorted(net.switches[name].ports.items()):
-            if device in net.switches and device not in distance:
-                distance[device] = distance[name] + 1
-                uplink[device] = far
-                queue.append(device)
+    rank = {s.name: (s.priority, s.name) for s in net.switches.values()}
+    distance, uplink = {}, {}
+    for root in sorted(rank, key=rank.get):
+        if root in distance:
+            continue                       # only a part that is cut off needs a root of its own
+        distance[root], waiting = 0, [root]
+        while waiting:
+            name = min(waiting, key=lambda n: (distance[n], rank[n]))      # the best offer first
+            waiting.remove(name)
+            for port, (device, far) in sorted(net.switches[name].ports.items()):
+                if device in net.switches and device not in distance:
+                    distance[device] = distance[name] + 1
+                    uplink[device] = far
+                    waiting.append(device)
     for s in net.switches.values():
         for port, (device, far) in s.ports.items():
             spare = device in net.switches and uplink.get(s.name) != port and uplink.get(device) != far
-            if spare and (distance[s.name], s.name) > (distance[device], device):
+            if spare and (distance[s.name], rank[s.name], port) > (distance[device], rank[device], far):
                 s.blocked.add(port)            # one end is enough to break the loop
-    return root.name
+    return min(rank, key=rank.get)
 ```
 
-The first two lines forget the old tree, so that the function can be called again when a cable has gone. Real switches have no one who sees the whole network, as this function does. Each tells its neighbours "I know a root, and it is this far away", and believes the best offer it hears. The result is the same.
+The first two lines forget the old tree, so that the function can be called again when a cable has gone. If the network has fallen into two parts, each part gets a root of its own, as with real switches. Real switches have no one who sees the whole network, as this function does. Each tells its neighbours "I know a root, and it is this far away", and believes the best offer it hears. The result is the same.
 
 ### Build 6: Try it on an office
 
@@ -717,21 +723,26 @@ def spanning_tree(net: Network) -> str:
     """Pick a root, keep each switch's best way to it, block the rest."""
     for s in net.switches.values():
         s.blocked.clear()                  # forget the tree from last time
-    root = min(net.switches.values(), key=lambda s: (s.priority, s.name))
-    distance, uplink, queue = {root.name: 0}, {}, deque([root.name])
-    while queue:
-        name = queue.popleft()
-        for port, (device, far) in sorted(net.switches[name].ports.items()):
-            if device in net.switches and device not in distance:
-                distance[device] = distance[name] + 1
-                uplink[device] = far
-                queue.append(device)
+    rank = {s.name: (s.priority, s.name) for s in net.switches.values()}
+    distance, uplink = {}, {}
+    for root in sorted(rank, key=rank.get):
+        if root in distance:
+            continue                       # only a part that is cut off needs a root of its own
+        distance[root], waiting = 0, [root]
+        while waiting:
+            name = min(waiting, key=lambda n: (distance[n], rank[n]))      # the best offer first
+            waiting.remove(name)
+            for port, (device, far) in sorted(net.switches[name].ports.items()):
+                if device in net.switches and device not in distance:
+                    distance[device] = distance[name] + 1
+                    uplink[device] = far
+                    waiting.append(device)
     for s in net.switches.values():
         for port, (device, far) in s.ports.items():
             spare = device in net.switches and uplink.get(s.name) != port and uplink.get(device) != far
-            if spare and (distance[s.name], s.name) > (distance[device], device):
+            if spare and (distance[s.name], rank[s.name], port) > (distance[device], rank[device], far):
                 s.blocked.add(port)            # one end is enough to break the loop
-    return root.name
+    return min(rank, key=rank.get)
 
 
 def office(cables: int) -> Network:
@@ -797,7 +808,7 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>Why does a loop of routers do less damage than a loop of switches?</summary>
-<p>Routers lower the TTL of each packet, so it dies after 64 hops at the latest, and routers do not copy packets. Frames have no TTL, and switches multiply every broadcast.</p>
+<p>Routers lower the TTL of each packet, so it dies after 64 or 128 hops, and after 255 at the latest. And routers do not copy packets. Frames have no TTL, and switches multiply every broadcast.</p>
 </details>
 
 <details class="check">

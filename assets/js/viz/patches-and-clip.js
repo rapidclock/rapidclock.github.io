@@ -237,9 +237,15 @@ function clipScene(sn, { classify = false, pair } = {}) {
   const R = 120;
   out.push({ k: "path", id: "ring", points: Array.from({ length: 61 }, (_, i) => [PX + R * Math.cos((i / 60) * 2 * Math.PI), PY + R * Math.sin((i / 60) * 2 * Math.PI)]), state: "muted" });
   out.push({ k: "text", id: "ring-t", x: PX, y: PY + R + 26, text: "shared space (first two of three numbers)", size: 11, variant: "muted" });
+  // a caption's label stands to the right of its square, an image's label on the side with more room
+  const taken = sn.T.map((t, c) => ({ x: PX + R * t[0], y: PY - R * t[1], w: 20 + 6 * CAPTIONS[c].length }));
+  const covered = (x, y, w) => taken.reduce((s, q) => s + (Math.abs(q.y - y) < 12 ? Math.max(0, Math.min(x + w, q.x + q.w) - Math.max(x, q.x)) : 0), 0);
   sn.I.forEach((v, i) => {
-    out.push({ k: "dot", id: `pi${i}`, x: PX + R * v[0], y: PY - R * v[1], r: 6, state: "path" });
-    out.push({ k: "text", id: `pil${i}`, x: PX + R * v[0] - 10, y: PY - R * v[1], text: NAMES[i] === "seven" ? "image of 7" : `image of ${NAMES[i]}`, size: 10, anchor: "end" });
+    const x = PX + R * v[0], y = PY - R * v[1], name = NAMES[i] === "seven" ? "image of 7" : `image of ${NAMES[i]}`, w = 10 + 6 * name.length;
+    const right = covered(x, y, w) < covered(x - w, y, w);
+    taken.push({ x: right ? x : x - w, y, w });
+    out.push({ k: "dot", id: `pi${i}`, x, y, r: 6, state: "path" });
+    out.push({ k: "text", id: `pil${i}`, x: x + (right ? 10 : -10), y, text: name, size: 10, anchor: right ? "start" : "end" });
   });
   sn.T.forEach((v, c) => {
     out.push({ k: "dot", id: `pt${c}`, x: PX + R * v[0], y: PY - R * v[1], r: 6, shape: "square", state: "done" });

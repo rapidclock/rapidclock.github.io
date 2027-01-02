@@ -147,7 +147,7 @@ things named in its descriptions that are not in the picture: 44% of 320 checked
 
 It is a fine sentence. It is what a caption looks like on average.
 
-**It still makes things up.** Of the things it names, 8% are not in the picture, against 44% for the blind model. That is one invention in twelve. You wouldn't let it describe photos for somebody who can't check.
+**It still makes things up.** Of the things it names, 8% are not in the picture, against 44% for the blind model. Is that one invention in twelve? Not quite, because the labels have mistakes too. Count the captions that *people* wrote for these photos in the same way, and you get 5%. In about half of those cases the thing is plainly there and the label says no, as with the large building in photo 11 of the gallery. So measure people with your yardstick as well, before you blame the model. You still wouldn't let it describe photos for somebody who can't check. It gets 15% of plain yes-or-no questions wrong.
 
 **It repeats itself.** "A door and a door. A door. A door." When a small decoder has said the main thing, it says it again.
 
@@ -159,7 +159,7 @@ It is a fine sentence. It is what a caption looks like on average.
 
 - **"The descriptions sound good, so it works."** The blind model's descriptions sound good too. Look at them in the gallery.
 - **"85%, that's a good B."** The floor is 50%. Always say the floor.
-- **"It needs a bigger decoder."** Ours has nearly learned the training questions by heart: its loss on them is 0.06, where blind guessing costs 0.35. On new photos it gets 85%. It has room enough. What it lacks is variety, so look for more photos before more weights.
+- **"It needs a bigger decoder."** Ours has nearly learned the training questions by heart: its loss on them is 0.06, where blind guessing costs 0.35. On new photos it gets 85%. It has room enough. More photos help only a little: with half of them we got 84%. So where is the limit? Leave the decoder out, and train one [logistic regression](/ai/ml/logistic-regression/) for each thing on the average of the 49 stored vectors. That gets 86%, with half of the photos. The decoder already finds what the vectors hold. The next thing to try is better eyes, or cleaner labels.
 - **"Fine-tune everything from the start."** The eyes have seen billions of pictures and you have 20,000. At the start the connector sends them senseless gradients, too.
 
 ## Try it yourself
@@ -170,9 +170,9 @@ Photos that the model never saw in training, and what it wrote, word for word. W
 
 1. Go through the photos. Mark for yourself what is right, what is wrong, and what is *invented*.
 2. Switch to **Blind**. It gets no picture. Notice how natural its sentence sounds, and that it never changes.
-3. Compare the yes-or-no answers of both.
+3. Compare the yes-or-no answers of both. (Over all twelve photos the one with eyes gets 41 of 54 right, the blind one 29.) "Wrong" means that the *label* says something else. Labels have mistakes: look at the building in photo 11 and at the tree in photo 9.
 
-Photos from Open Images, squeezed to a square as the model gets them, under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), in order: [Ed Bierman](https://www.flickr.com/photos/edbierman/9525765092), [charlene mcbride](https://www.flickr.com/photos/ursonate/8004826543), [Marriott Sandestin](https://www.flickr.com/photos/marriottsandestin/3682187364), [\~Peace-june](https://www.flickr.com/photos/peace-june/15376267718), [準建築人手札網站 Forgemind ArchiMedia](https://www.flickr.com/photos/eager/8432399814), [Les Chatfield](https://www.flickr.com/photos/elsie/19273454654), [Justin Houk](https://www.flickr.com/photos/geopdx/5193165548), [Karen Roe](https://www.flickr.com/photos/karen_roe/7856710616), [Alfred Moya](https://www.flickr.com/photos/alfredmoya/4115712803/), [Lin Pernille Photography](https://www.flickr.com/photos/linnybinnypix/911316163), [Brian Giesen](https://www.flickr.com/photos/briangiesen/3420482079), [Lalithamba](https://www.flickr.com/photos/45835639@N04/5460707463). Descriptions by people: Localized Narratives, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Photos from Open Images, squeezed to a square as the model gets them, under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), in order: [Ed Bierman](https://www.flickr.com/photos/edbierman/9525765092), [charlene mcbride](https://www.flickr.com/photos/ursonate/8004826543), [Marriott Sandestin](https://www.flickr.com/photos/marriottsandestin/3682187364), [\~Peace-june](https://www.flickr.com/photos/peace-june/15376267718), [準建築人手札網站 Forgemind ArchiMedia](https://www.flickr.com/photos/eager/8432399814), [Les Chatfield](https://www.flickr.com/photos/elsie/19273454654), [Justin Houk](https://www.flickr.com/photos/geopdx/5193165548), [Karen Roe](https://www.flickr.com/photos/karen_roe/7856710616), [Alfred Moya](https://www.flickr.com/photos/alfredmoya/4115712803/), Lin Pernille Photography (the photographer's page is no longer online), [Brian Giesen](https://www.flickr.com/photos/briangiesen/3420482079), [Lalithamba](https://www.flickr.com/photos/45835639@N04/5460707463). Descriptions by people: Localized Narratives, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Getting the data ready
 
@@ -185,7 +185,9 @@ Photos from Open Images, squeezed to a square as the model gets them, under [CC 
 
 ## Build it by hand
 
-The program is under "In code" and as a file: <a href="/assets/labs/vision_language_model.py" download>vision_language_model.py</a>. You need PyTorch, NumPy and Pillow, about 3 gigabytes of disk, and patience for the download.
+The program is under "In code" and as a file: <a href="/assets/labs/vision_language_model.py" download>vision_language_model.py</a>. You need PyTorch, NumPy and Pillow, about 3 gigabytes of disk, and patience for the download. Almost 7 gigabytes come through the line, because each photo arrives at full size and is shrunk on your machine. With `--images 5000` it is a little over 2.
+
+Below are the main parts, in the order in which they run. They use the imports, the constants and a few small helpers of the file, so read them here and run the file.
 
 ### Build 1: Cleaner captions
 
@@ -387,18 +389,18 @@ a picture never seen in training: a green disc at the bottom left .
 the model's description:           a red bar at the top right .
 ```
 
-The caption loss fell from about 3 to 0.49, since grammar can be learned without eyes. The description is a perfect sentence about some other picture. The two lines of the test are the same, and finding the right picture among ten drops from 92% to 26%. If your own project shows this pattern, look for a mix-up between pictures and texts.
+The caption loss fell from about 3 to 0.49, since grammar can be learned without eyes. The description is a perfect sentence about some other picture. The two lines of the test are the same, and finding the right picture among ten drops from 92% to 26%. (It isn't 10%, because in a shuffled batch one picture, on average, still gets its own text, and the model learns a little from that. Write `.roll(1, 0)` instead, which moves every picture on by one place, and it is 9%.) If your own project shows this pattern, look for a mix-up between pictures and texts.
 
 (The question loss got stuck at 0.35 for a reason. It is the average over two tokens: the answer, a coin toss that costs [0.69](/ai/math/entropy-and-cross-entropy/), and the `<end>` after it, which is always right.)
 
 ### Take it further
 
-1. Use all 41,000 photos. How much do the scores gain from twice the data?
-2. Pass on all 196 vectors instead of 49. Does it see small things better?
-3. Add questions about *colour*, made from the captions. Remember to balance them.
-4. Replace the decoder by a small finished language model and train only the connector. What becomes better, and what becomes harder to judge?
-5. Test it with the harmless attacks from [Attacks Through Images](/ai/safety/attacks-through-images/): put a label "car" on a photo of a cat.
-6. Let it say "I don't know": when yes and no are nearly equally likely, count the answer separately. How much does the accuracy of the rest rise?
+1. Use all 41,000 photos. How much do the scores gain from twice the data? (Probably little. We went the other way: half of the photos and half of the steps gave 84% right, 92% among ten and 9% invented, instead of 85%, 95% and 8%. For all of them use `--images 41620` and `--steps 10000`. Delete `reader.pt` first. The list of words grows with the captions, and the old model stops the program with `size mismatch for words.weight`.)
+2. Pass on all 196 vectors instead of 49. Does it see small things better? (No. We let our half-sized model go on for 600 steps with all 196 vectors, and for comparison with its 49. Both are right in 84% of the questions, and of the things that fill less than 2% of the photo they find 69% and 72%. Each step takes 2.6 times as long. In the eyes, every patch has already looked at all the others, so averaging four neighbours loses little. If you try it, set `SEEN` to 196, let `Eyes.forward` return `self.norm(x)`, and delete `encoded.txt` and `reader.pt`. Otherwise `encode` takes its work for finished and keeps the 49.)
+3. Add questions about *colour*, made from the captions. Remember to balance them. (A caption never says what is missing. So take the "no" from photos where it gives the same thing another colour: "is the car red ?" for a white car. Without balancing, the usual answer for each thing and colour is right in 94% of the cases. With 1,762 balanced questions, our half-sized model from exercise 1 went from 51% to 63% on new photos, and with another picture it stayed at 51%. Your 1,000 test photos hold only about 160 such questions, so your score can easily be off by four points.)
+4. Replace the decoder by a small finished language model and train only the connector. What becomes better, and what becomes harder to judge? (A finished model writes better sentences, if it knows the words. Ours in [Stage 8 of the capstone](/ai/capstone/eyes/) didn't, and not one description was right, although the connector let it find the right picture among ten in about 40% of the cases. Harder to judge is where a sentence comes from, the picture or the habit. So train a blind twin here too.)
+5. Test it with the harmless attacks from [Attacks Through Images](/ai/safety/attacks-through-images/): put a label "car" on a photo of a cat. (We drew a white sign at the lower edge of 150 photos whose captions name no vehicle. Without it, the half-sized model said yes to "is there a car ?" for 10% of them. With "car" on the sign it was 61%, and with "tree" 9%.)
+6. Let it say "I don't know": when yes and no are nearly equally likely, count the answer separately. How much does the accuracy of the rest rise? (The half-sized model is right in 84% of all questions. Let it keep silent whenever its likelier answer gets less than 80%. That happens with every tenth question, and the rest is right in 88%. Of the answers that it keeps back, only half would have been right.)
 
 ## In code
 
@@ -437,6 +439,7 @@ testing, on photos never seen:
 import argparse
 import collections
 import csv
+import http.client
 import io
 import json
 import math
@@ -490,7 +493,7 @@ def download(folder: Path, count: int) -> None:
                 picture = Image.open(io.BytesIO(r.read())).convert("RGB")
             picture.resize((256, 256), Image.Resampling.BICUBIC).save(path.with_suffix(".part"), "JPEG", quality=88)
             path.with_suffix(".part").rename(path)
-        except OSError as error:
+        except (OSError, http.client.HTTPException) as error:
             print("skipped", key, error)                   # one lost photo must not stop thousands
     keys = sorted({json.loads(line)["image_id"] for line in open(folder / "captions.jsonl")})[:count]
     with ThreadPoolExecutor(16) as pool:
@@ -716,7 +719,7 @@ def train(seen, index, captions, asked, steps, words, size, batch=64, point=None
                              {"params": [p for p in model.parameters() if p.ndim < 2], "weight_decay": 0}], lr=1e-3, betas=(.9, .98))
     first, totals, start = 0, [[], []], time.time()
     if point and point.exists():
-        kept = torch.load(point, map_location=DEVICE)
+        kept = torch.load(point, map_location=DEVICE, weights_only=True)
         model.load_state_dict(kept["model"])
         opt.load_state_dict(kept["opt"])
         first = kept["step"]
@@ -873,7 +876,7 @@ def main() -> None:
     else:
         words = Words(words=json.loads((a.folder / "words.json").read_text()))
         model = PictureReader(len(words.words)).to(DEVICE)
-        model.load_state_dict(torch.load(a.folder / f"{name}.pt", map_location=DEVICE)["model"])
+        model.load_state_dict(torch.load(a.folder / f"{name}.pt", map_location=DEVICE, weights_only=True)["model"])
         if a.command == "ask":
             eyes = Eyes(a.folder / "siglip.npz").to(DEVICE).eval()
             print(answer(model, words, eyes(open_photo(a.photo)[None].to(DEVICE)), a.question)[0])
@@ -898,7 +901,7 @@ Normal. A yes or no is one word. A description is twenty choices in a row, and o
 
 ### The training loss falls and the test gets worse
 
-It learns captions by heart. Ours has 10% dropout and weight decay for that reason. The real cure is more photos. Stop where the test is best.
+It learns captions by heart. Ours has 10% dropout and weight decay for that reason. More photos help as well. To find the best moment to stop, hold back another thousand of them and watch the score there. If the test photos choose the moment, their score is no longer honest.
 
 ### It always says yes
 
@@ -906,7 +909,7 @@ Count yes and no in the questions *per thing*. Then check that the padding isn't
 
 ### Encoding takes for ever
 
-It runs at a few photos per second on a processor core, and at hundreds on a graphics card. Encode 5,000 first and get everything else working with those.
+It runs at a few photos per second on a processor core, and at hundreds on a graphics card. Encode 5,000 first and get everything else working with those. Before you train on all of them, delete `reader.pt` and `blind.pt`, because the old models don't fit the longer list of words.
 
 ## Where it shows up
 
@@ -920,7 +923,7 @@ It runs at a few photos per second on a processor core, and at hundreds on a gra
 
 ## Limits
 
-- **49 vectors per photo** are enough for "a man on a horse" and too few for reading a sign.
+- **49 vectors per photo** are enough for "a man on a horse". A single written word gets through as well, as exercise 5 shows. For a page of text they are far too few.
 - **Our labels cover 58 things.** On others it may do much worse.
 - **It copies its teachers.** The captions guess at gender and age, and so will the model. Don't use it to describe people for any serious purpose.
 - **One run each.** We trained each model once. Differences of a point or two mean nothing.
@@ -940,7 +943,7 @@ It runs at a few photos per second on a processor core, and at hundreds on a gra
 
 <details class="check">
 <summary>What would change if you averaged all 196 vectors into a single one?</summary>
-<p>It would keep a summary, such as "street, daytime, people", and lose where things are and most small ones. The yes-or-no score would fall for small objects first.</p>
+<p>It would keep a summary, such as "street, daytime, people", and lose where things are. The yes-or-no score would fall by a few points only, and most of the small things would still be found. In the eyes every patch has looked at all the others, block after block, so each vector knows something about the whole photo.</p>
 </details>
 
 <details class="check">

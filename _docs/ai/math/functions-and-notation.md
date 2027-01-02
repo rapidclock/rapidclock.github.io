@@ -18,7 +18,7 @@ $$L(w, b) = \frac{1}{n}\sum_{i=1}^{n}\left(\hat{y}_i - y_i\right)^2$$
 
 If that line makes you want to close the tab, you are the reader this page is for. Nothing in it is harder than school arithmetic. It says: *for each example, take the prediction minus the truth, square it, add those up, and divide by how many there were*. A programmer would write it as a five-line loop.
 
-What stops people is not the maths. It is that nobody told them how to say the symbols out loud. Pages on this track mostly write formulas as code, but papers do not, and every page links to papers.
+What stops people is not the maths. It is that nobody told them how to say the symbols out loud. Pages on this track mostly write formulas as code, but papers do not, and many pages link to papers.
 
 So one question for this page: how do you turn a line like that into something you can read, run and check?
 
@@ -64,7 +64,7 @@ This is what a **model** is: a function with dials. This one has two. GPT-3 has 
 
 You have three sizes and three rents, and inventing a letter for each does not scale. So number them. $$x_1$$ is the first size, $$x_2$$ the second, and $$x_i$$, "x sub i", is whichever one you are talking about. The small letter is a **subscript**, and it is an array index: `x[i]`. Papers count from 1 and Python from 0.
 
-A small number *above* is a power, as at school: $$x^2$$ is x times x. Below is a label, above is arithmetic.
+A small number *above* is a power, as at school: $$x^2$$ is x times x. Below is a label, above is usually arithmetic. (When the place below is taken, papers hang a label above as well. $$x^{(2)}$$, with brackets, is the second example. $$W^Q$$, with a capital letter, is a matrix called W-Q. Neither is a power.)
 
 Two decorations are everywhere. A hat means "predicted": $$y_i$$ is the true rent of flat i, and $$\hat{y}_i$$, "y hat", is the model's guess. A bar means "average": $$\bar{x}$$ is the mean of the sizes.
 
@@ -163,7 +163,7 @@ The plot shows the three flats, the line, and a rose bar for each error. The tab
 
 1. Press Play and watch the sum build up one flat at a time. Say the formula aloud as it goes.
 2. Set `w` to 10 and step through again. Which flat contributes most to the total, and why is it so much more than the others?
-3. Switch to **Turn the dials** and get the loss under 1,200. Can you reach 0?
+3. Switch to **Turn the dials** and get the loss under 1,500. Can you reach 0?
 4. Leave `w` alone and move only `b`. The line slides up and down without tilting.
 
 ## Build it by hand
@@ -240,6 +240,14 @@ print(f"min = {min(losses):.0f}, argmin = {slopes[losses.index(min(losses))]}")
 
 ### Build 6: Products and compositions
 
+`math` is a set of functions that comes with Python, and `import` fetches it. This line goes to the top of the file:
+
+```python
+import math
+```
+
+Now the product of three numbers, beside their sum:
+
 ```python
 p = [0.5, 0.2, 0.1]
 print(f"sum = {sum(p):.1f}, product = {math.prod(p):.2f}")
@@ -247,19 +255,21 @@ print(f"sum = {sum(p):.1f}, product = {math.prod(p):.2f}")
 
 The same three numbers, once with $$\sum$$ and once with $$\prod$$. Products of probabilities shrink fast, which is the subject of the [next page](/ai/math/exponentials-and-logarithms/).
 
-```python
-double = lambda x: 2 * x
-add_three = lambda x: x + 3
-print("add_three(double(5)) =", add_three(double(5)), "| double(add_three(5)) =", double(add_three(5)))
-print("relu:", [relu(z) for z in (-2.0, -0.5, 0.0, 1.5)])
-```
-
 The corner function from Step 8 is one line:
 
 ```python
 def relu(z: float) -> float:
     """max(0, z): negative numbers become 0, positive ones pass through."""
     return max(0.0, z)
+```
+
+Now two functions in both orders, and the corner at work:
+
+```python
+double = lambda x: 2 * x
+add_three = lambda x: x + 3
+print("add_three(double(5)) =", add_three(double(5)), "| double(add_three(5)) =", double(add_three(5)))
+print("relu:", [relu(z) for z in (-2.0, -0.5, 0.0, 1.5)])
 ```
 
 ### Check it
@@ -383,8 +393,8 @@ The first line shows the slope: three neighbouring sizes, three rents 15 apart. 
 
 ## Where it shows up
 
-- **Every loss on this track** is an average over examples of some per-example penalty: $$\frac{1}{n}\sum_i$$ of something.
-- **Every layer of every network** is $$wx + b$$ with lists of numbers in place of single ones ([Matrices](/ai/math/vectors-and-matrices/)).
+- **Nearly every loss on this track** is an average over examples of some per-example penalty: $$\frac{1}{n}\sum_i$$ of something.
+- **The standard layer of a network** is $$wx + b$$ with lists of numbers in place of single ones ([Matrices](/ai/math/vectors-and-matrices/)).
 - **Attention** in the original paper is one line of notation: a composition of a product, a division by a square root and a softmax ([Attention](/ai/transformers/attention/)). By then you will have met all three.
 
 ## Limits

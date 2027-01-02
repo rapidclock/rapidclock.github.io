@@ -17,7 +17,7 @@ import torch
 import torch.nn.functional as F
 
 from chat import ASK, NEW, Maker, answer, as_tokens, obeys, practice
-from data import stories_in
+from data import made_up, stories_in
 from model import DEVICE, TinyLLM
 from tokenizer import Tokenizer
 from train import held_out, load, write
@@ -128,7 +128,8 @@ def rehearse() -> None:
     gap = interval(np.array(new["words"], float) - np.array(seen["words"], float), np.random.default_rng(0))
     print(f"   words, new minus seen, request by request: {gap[0]:.0f} points ({gap[1]:.0f} to {gap[2]:.0f})")
     ours = [write(base, tok, "", 60, seed=i) for i in range(40)]
-    corpus, fresh = " ".join(t["assistant"] for t in talks), [t["assistant"] for t in test if t["kind"] == "name"]
+    told = made_up(4000, np.random.default_rng(0))[:3600]                # the stories that the practice model was trained on
+    corpus, fresh = " ".join(told), [t["assistant"] for t in test if t["kind"] == "name" and t["assistant"] not in told]
     print("5. stretches of words found word for word in the training text:")
     for span in (8, 16):
         print(f"   {span:2} words: {copied(ours, corpus, span):3.0f}% of the model's stories, "
@@ -171,7 +172,7 @@ def main() -> None:
         test = requests(a.folder, tok, chat.size.context, a.requests)
         table({"chat model": obedience(chat, tok, test), "before fine-tuning": obedience(base, tok, test)})
     elif a.command == "copied":
-        corpus = (a.folder / "train.txt").read_text()
+        corpus = " ".join((a.folder / "train.txt").read_text().split())  # a line break counts as a space, as in `copied`
         ours = [write(chat, tok, "", 220, seed=i) for i in range(100)]
         fresh = stories_in(a.folder / "test.txt")[:100]
         for span in (6, 8, 12, 20):

@@ -35,7 +35,7 @@ A yes-or-no prediction can turn out four ways. The program scores 10,000 payment
 | **Really fraud** (89) | 79 **true positives** | 10 **false negatives** |
 | **Really honest** (9,911) | 888 **false positives** | 9,023 **true negatives** |
 
-This table is the **confusion matrix**. Every evaluation number is a ratio of its cells. Accuracy is the two correct cells over everything: (79 + 9,023) / 10,000 = 91%. Notice that it is dominated by the 9,023, the easy honest payments nobody was worried about.
+This table is the **confusion matrix**. Accuracy, precision and recall are all ratios of its cells. Accuracy is the two correct cells over everything: (79 + 9,023) / 10,000 = 91%. Notice that it is dominated by the 9,023, the easy honest payments nobody was worried about.
 
 ### Step 2: Precision and recall
 
@@ -67,7 +67,7 @@ No row is correct. It depends on what a missed fraud costs against what a blocke
 
 To compare two models you do not want to argue about thresholds. So sweep the threshold across its whole range and plot the results.
 
-The **precision-recall curve** plots one against the other. The **ROC curve** plots the share of fraud caught against the share of honest payments flagged. The area under the ROC curve, the **AUC**, has a neat meaning: the probability that the model gives a randomly chosen fraud a higher score than a randomly chosen honest payment. 0.5 is a coin flip, 1.0 is perfect.
+The **precision-recall curve** plots one against the other. The **ROC curve** plots the share of fraud caught against the share of honest payments flagged. The area under the ROC curve, the **AUC**, has a neat meaning: the probability that the model gives a randomly chosen fraud a higher score than a randomly chosen honest payment (a tie counts as half). 0.5 is a coin flip, 1.0 is perfect.
 
 **F1** squeezes precision and recall into one number at one threshold. It is low if either is low.
 
@@ -77,14 +77,14 @@ Use a curve to choose between models. Use a threshold to deploy one.
 
 All of these numbers come from a test set, and a small test set gives a noisy answer. With 89 frauds, catching five more or fewer by luck moves recall by six points.
 
-When data is scarce, use all of it for testing, in turns. Split it into five parts. Train on four, test on the fifth. Rotate until each part has been the test set once, and average the five scores. This is **cross-validation**. The spread of the five scores also tells you how much to trust the average.
+When data is scarce, use all of it for testing, in turns. Split it into five parts. Train on four, test on the fifth. Rotate until each part has been the test set once, and average the five scores. This is **cross-validation**. The spread of the five scores shows how far a single one can be off. The average is steadier. Its own error is roughly the spread divided by √5, and a little more, because the five models share most of their training rows.
 
 ### Step 6: Leakage, the silent killer
 
-An evaluation is only honest if the model, during training, had no access to the answers it is tested on. When information slips through, the score is fiction. This is **leakage**, and it is the commonest way for a result to be wrong. Four classic forms:
+An evaluation is only honest if the model, during training, had no access to the answers it is tested on. When information slips through, the score is fiction. This is **leakage**, and it is one of the commonest ways for a result to look too good. Four classic forms:
 
 - **The same thing on both sides.** Several scans from one patient, some in training and some in test. The model recognises the patient.
-- **Preparation that peeked.** You rescale features using the average of the whole dataset, then split. The training data now carries a trace of the test data.
+- **Preparation that peeked.** You rescale features using the average of the whole dataset, then split. The training data now carries a trace of the test data. With an average the harm is small. It is large when the preparation looks at the answers. Take 100 rows with random labels and 5,000 columns of noise, keep the 20 columns that go best with the label, and only then split: the model is right 88% of the time, where guessing gives 50%. So learn every step of the preparation from the training rows alone, and in cross-validation do it anew for every rotation.
 - **A feature from the future.** "Account closed" predicts fraud superbly, because accounts are closed *after* fraud is found.
 - **Shuffled time.** Split time-ordered data at random and the model trains on Wednesday to predict Tuesday.
 
@@ -96,7 +96,7 @@ A score means nothing by itself. Always report two more things.
 
 What the simplest possible approach scores: always guessing the majority, repeating last week's value, a plain logistic regression. If "flag nothing" gets 99.1%, then 99.3% is not impressive.
 
-And how much the score moves when you repeat the experiment with a different random split or seed. If two models differ by less than that, you have not shown that one is better.
+And how much the score moves when you repeat the experiment with a different random split or seed. To compare two models, run both on the same splits and look at the gap on each. What the splits share cancels ([Two Variables Together](/ai/math/joint-distributions/)), so a gap smaller than the wobble of either score can still be real. If the gap changes its sign from split to split, you have not shown that one is better.
 
 [Evaluating LLMs](/ai/llms/evaluating-llms/) applies exactly this discipline to language models, where it is needed even more.
 
@@ -105,9 +105,9 @@ And how much the score moves when you repeat the experiment with a different ran
 - **"99% accurate means it works."** On a rare event, doing nothing is 99% accurate.
 - **"Precision and recall are two measures of the same thing."** They pull against each other. Raising the threshold buys precision with recall.
 - **"The model decides what is fraud."** The model produces a score. A person chooses the cut-off, and with it who gets blocked.
-- **"A high AUC means the alerts are trustworthy."** AUC ignores how rare the event is. A model with an excellent AUC can still produce alerts that are false nine times in ten.
+- **"A high AUC means the alerts are trustworthy."** AUC ignores how rare the event is, its **base rate**. A model with an excellent AUC can still produce alerts that are false nine times in ten.
 - **"My test set is clean, I split it at random."** A random split leaks whenever rows are related: the same customer, the same day, the same patient.
-- **"Model B scored higher, so B is better."** Not until the gap is larger than the run-to-run wobble.
+- **"Model B scored higher, so B is better."** Not until the gap is larger than its own wobble, with both models tested on the same splits.
 
 ## Try it yourself
 
@@ -115,9 +115,9 @@ And how much the score moves when you repeat the experiment with a different ran
 
 Ten thousand payments, each given a fraud score by some model. The grey hill shows how the honest payments are scored and the red hill how the fraud is scored; everything right of the amber line is flagged. Each hill is drawn to its own height, so check the counts: fraud may be far rarer than it looks. Below are the four outcomes, and on the right the precision-recall and ROC curves with the current threshold marked.
 
-1. Slide the threshold and find the value with the best F1.
+1. Slide the threshold and find the value with the best F1. (0.63, and F1 is 0.63 too. With 10% fraud it is 0.56, with 0.1% it is 0.69: the rarer the fraud, the higher the line.)
 2. Drop the share of fraud from 10% to 0.1%. Precision collapses, while recall and the ROC curve do not move at all. This is why ROC curves flatter models on rare events.
-3. Set the separation to 0. The model now knows nothing, and every metric falls to what guessing would give.
+3. Set the separation to 0. The model now knows nothing. Precision falls to the share of fraud, and the ROC curve to its diagonal. Accuracy hardly moves: with 1% fraud and the threshold at 0.65 it goes from 99.4% to 98.9%.
 
 ## Getting the data ready
 
@@ -127,7 +127,7 @@ How the test set is made decides whether any number on this page can be trusted.
 - **Keep groups together.** If one customer has forty payments, all forty go to the same side. Otherwise the model is tested on customers it has already seen.
 - **Split by time when predicting the future.** Train on the past, test on the most recent period. A random split lets the model learn from the future.
 - **Remove duplicates before splitting** ([Preparing Data](/ai/ml/preparing-data/)), or copies of a row sit on both sides.
-- **Use the test set once.** Tune on a validation set. Every look at the test set while choosing a model makes its number a little more optimistic.
+- **Use the test set once.** Tune on a validation set. Every look at the test set while choosing a model makes its number a little more optimistic. The same holds for cross-validation: on labels of pure noise the best of 50 models scores 59.5%, where guessing gives 50%. If you choose with it, keep a test set apart from all five parts.
 
 ## Build it by hand
 
@@ -141,6 +141,7 @@ A fraud model's every decision lands in one of four boxes: fraud flagged (true p
 
 ```python
 def report(name: str, truth: np.ndarray, flagged: np.ndarray) -> None:
+    assert truth.dtype == flagged.dtype == bool   # & and ~ would count labels -1 and +1 wrongly
     tp = int(np.sum(flagged & truth))             # fraud we caught
     fp = int(np.sum(flagged & ~truth))            # honest payments we blocked
     fn = int(np.sum(~flagged & truth))            # fraud we missed
@@ -151,7 +152,7 @@ def report(name: str, truth: np.ndarray, flagged: np.ndarray) -> None:
     print(f"{name:22s} accuracy={accuracy:.3f} precision={precision:.2f} recall={recall:.2f} F1={f1:.2f}")
 ```
 
-`flagged & truth` is True where both arrays are True; `~` flips True and False. **Precision** asks: of the payments I flagged, how many really were fraud? **Recall** asks: of the real fraud, how much did I catch? **F1** combines the two and is high only when both are.
+`flagged & truth` is True where both arrays are True; `~` flips True and False. Both arrays must hold True and False. If your labels are 0 and 1, or −1 and +1 as in [Support Vector Machines](/ai/ml/support-vector-machines/), pass `labels == 1`. On −1 and +1 the two signs work bit by bit and give wrong counts without an error, so the first line checks. **Precision** asks: of the payments I flagged, how many really were fraud? **Recall** asks: of the real fraud, how much did I catch? **F1** combines the two and is high only when both are.
 
 ### Build 2: Rare events and a scoring model
 
@@ -188,7 +189,7 @@ flag if score > 0.65   accuracy=0.985 precision=0.32 recall=0.58 F1=0.41
 flag if score > 0.8    accuracy=0.993 precision=0.80 recall=0.22 F1=0.35
 ```
 
-As the threshold rises, precision goes up and recall goes down. There is no setting that maximises both; the right one depends on what each kind of mistake costs.
+As the threshold rises, precision goes up and recall goes down. There is no setting that maximises both; the right one depends on what each kind of mistake costs. (The counts in the tables of Steps 1 and 3 are `tp`, `fp` and `fn` inside `report`. Add them to its `print` line to see them.)
 
 **Break it on purpose.** Change `truth = rng.random(n) < 0.01` to `truth = rng.random(n) < 0.5` and run it again. These lines change:
 
@@ -199,13 +200,13 @@ flag if score > 0.65   accuracy=0.808 precision=0.98 recall=0.63 F1=0.77
 flag if score > 0.8    accuracy=0.629 precision=1.00 recall=0.26 F1=0.41
 ```
 
-With half the payments fraudulent, accuracy becomes informative again and "flag nothing" scores 50%. Accuracy misleads specifically when the classes are **imbalanced**, which describes most problems worth solving.
+With half the payments fraudulent, accuracy becomes informative again and "flag nothing" scores 50%. Accuracy misleads when the classes are **imbalanced**, and also when one kind of mistake costs far more than the other. One or the other holds for most problems worth solving.
 
 ### Take it further
 
-- Sweep the threshold from 0 to 1 in a hundred steps and record precision and recall at each. Plotting one against the other gives the **precision-recall curve**.
-- Put a price on each error (say, a missed fraud costs 500 and a blocked honest payment costs 5) and find the threshold with the lowest total cost.
-- Compute precision at threshold 0.65 on 200 payments instead of 10,000, with ten different seeds. How much does it jump around? [Evaluating LLMs](/ai/llms/evaluating-llms/) returns to this.
+- Sweep the threshold from 0 to 1 in a hundred steps and record precision and recall at each. Plotting one against the other gives the **precision-recall curve**. (The best F1 is 0.45, at 0.70. Recall only falls. Precision rises from 0.009 to 1, with four small steps back between 0.8 and 0.87.)
+- Put a price on each error (say, a missed fraud costs 500 and a blocked honest payment costs 5) and find the threshold with the lowest total cost. (0.47, with a total of 8,730. At 0.65 it is 19,055. On other samples of 10,000 payments the cheapest threshold lies anywhere from 0.45 to 0.55, so do not trust the second decimal.)
+- Compute precision at threshold 0.65 on 200 payments instead of 10,000, with ten different seeds. How much does it jump around? (From 0 to 1. Seeds 0 to 9 give 1.00, 0.67, 0.50, 0.50, 0.50, 1.00, 0.33, 0.75, 0.00 and 0.50, because only one to six payments are flagged. If none is, precision does not exist, and `report` prints 0.00 all the same.) [Evaluating LLMs](/ai/llms/evaluating-llms/) returns to this.
 
 ## In code
 
@@ -232,6 +233,7 @@ cross_validate(data, k):
 import numpy as np
 
 def report(name: str, truth: np.ndarray, flagged: np.ndarray) -> None:
+    assert truth.dtype == flagged.dtype == bool   # & and ~ would count labels -1 and +1 wrongly
     tp = int(np.sum(flagged & truth))             # fraud we caught
     fp = int(np.sum(flagged & ~truth))            # honest payments we blocked
     fn = int(np.sum(~flagged & truth))            # fraud we missed
@@ -306,7 +308,7 @@ The first line is the trap: a model that never flags anything is 99.1% accurate,
 
 <details class="check">
 <summary>Why report a majority-class baseline?</summary>
-<p>It shows what a score is worth. If always answering "honest" gets 99.1%, a model at 99.3% has done very little.</p>
+<p>It shows what a score is worth. If always answering "honest" gets 99.1%, then 99.3% sounds like much more than it is: 74 mistakes in 10,000 payments instead of 89.</p>
 </details>
 
 <details class="check">

@@ -54,7 +54,8 @@ A server also chooses **on which address** it listens. This is a common trap:
 
 | Listens on | Who can reach it |
 | --- | --- |
-| `0.0.0.0:80`, or `*:80` | Everybody, on all addresses of the machine |
+| `0.0.0.0:80` | Everybody who comes by IPv4, on all addresses of the machine |
+| `[::]:80` | The same for IPv6. (If one entry takes both kinds, `ss` writes `*:80`) |
 | `192.168.10.30:80` | Those who use this address |
 | `127.0.0.1:80` | Only programs on the machine itself |
 
@@ -365,7 +366,7 @@ These two are methods of `Machine`, so they are indented. `bind` is for servers,
         return best.program
 ```
 
-The most exact entry wins. It is the same thought as the longest prefix in routing.
+The most exact entry wins. It is the same thought as the longest prefix in routing. (A real kernel first checks the checksum and throws a damaged packet away. This one trusts every packet.)
 
 ### Build 5: Use it
 
@@ -674,7 +675,7 @@ To practise with faults that you do not know, use the six on [Cannot connect](/n
 </details>
 
 <details class="check">
-<summary>A database runs on a server. `ss` shows 127.0.0.1:5432. A colleague opens port 5432 in the firewall, and it still does not work. Why?</summary>
+<summary>A database runs on a server. <code>ss</code> shows 127.0.0.1:5432. A colleague opens port 5432 in the firewall, and it still does not work. Why?</summary>
 <p>The firewall was not the problem, or not the only one. The database accepts only connections from its own machine. It has to be told to listen on another address, and then the firewall matters.</p>
 </details>
 

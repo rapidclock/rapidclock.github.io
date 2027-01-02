@@ -98,9 +98,9 @@ estimating the average of x squared (exact 1.0) with proposals of different widt
       last run: largest weight is 0.0% of the total, effective samples 6,623
 ```
 
-The wide proposal is fine: 1.00 every time. The narrow one gives 0.66, 0.61, 0.70 and 0.86, each with a small standard error that excludes the true value, and once 1.59 with a large one.
+The wide proposal is fine: between 0.99 and 1.02 every time. The narrow one gives 0.66, 0.61 and 0.70, each with a small standard error that excludes the true value, then 0.86 ± 0.18, and once 1.59 ± 0.74.
 
-Here is what happened. The narrow proposal almost never produces values beyond ±2, where x² is large and the target still has real probability. About half the runs contain none, and the rest only a handful, so they are missing that part of the answer and come out low, with no sign of trouble. Occasionally a run does produce one such value. Its weight is enormous, because the target is far taller than the proposal out there, and that single draw throws the estimate upward. The average over all runs is still 1, as the identity promises. It gets there by being too low nearly always and far too high once in a while.
+Here is what happened. The narrow proposal almost never produces values beyond ±2, where x² is large and the target still has real probability. About half the runs contain none, and the rest only a handful, so they are missing that part of the answer and come out low, with no sign of trouble. Occasionally a run produces one that lies further out still, at 2.3 or beyond. Its weight is enormous, because the target is far taller than the proposal out there, and that single draw throws the estimate upward. The average over all runs is still 1, as the identity promises. It gets there by being too low four times in five and far too high once in a while.
 
 This is the central hazard of importance sampling: **a proposal that is too narrow gives estimates that are usually wrong and look right.** The weights can vary without limit, and in the worst cases the variance of the estimate is infinite. The half-width proposal above is such a case: for this question, any bell-curve proposal narrower than about 0.71 of the target's width has infinite variance. That is why its error bars cannot be trusted at any sample size. Over 2,000 repeats of that experiment, the typical estimate is 0.81 and two runs in three come out below 0.9.
 
@@ -120,7 +120,7 @@ effective sample size by hand: 4.0 for equal weights, 1.06 when one weight domin
 
 Four equal weights are worth four samples. Weights of 10, 0.1, 0.1 and 0.1 are worth barely one: the estimate is being decided by a single draw. In the x² experiment the narrow proposal's last run had an effective sample size of 503 out of 10,000, and the wide one 6,623.
 
-Treat the effective sample size as a smoke alarm. A low value is a reliable sign of trouble. A high value is not proof of safety: if no sample happened to land in the neglected region, the weights you have all look moderate, which is exactly what the failing runs above looked like. It is a convention for summarising weights, not a guarantee, and two further checks belong beside it. Look at the largest single weight as a share of the total. And repeat the whole estimate with different seeds, the test that cannot be fooled.
+Treat the effective sample size as a smoke alarm. A low value is a sign of trouble, with one exception that comes below. A high value is not proof of safety: if no sample happened to land in the neglected region, the weights you have all look moderate. The runs that gave 0.66, 0.61 and 0.70 are the proof: each had 2,000 to 2,600 effective samples, and no weight above 0.6% of the total. The 503 belong to the run that gave 0.86, and the run that gave 1.59 had 62. The alarm rings where a rare value was caught, and stays quiet where it was missed. It is a convention for summarising weights, not a guarantee, and two further checks belong beside it. Look at the largest single weight as a share of the total. And repeat the whole estimate with different seeds, which shows whether the answers agree. Even that can be fooled. Ask for the chance that the value lies beyond 4.5 on *either* side, and keep the proposal at +4.5. Every seed answers about 3.4 in a million with an error of 2%, and the truth is 6.8. No check on the samples can report a region that no sample ever reaches. So work out first in how many ways the event can happen.
 
 There is one more subtlety, in the last line of the program's output for this step:
 
@@ -178,7 +178,7 @@ $$\text{standard error} = \frac{\sqrt{\sum w^2\,(f - \text{estimate})^2}}{\sum w
 
 For this run it gives 0.0014. Repeating the whole estimate 4,000 times with fresh random numbers gives a scatter of 0.0014, so the formula can be trusted here. With equal weights it reduces to the familiar s/√n. The curve is one you will meet again: it is what you believe about a coin's bias after seeing seven heads and three tails, and [Bayesian Inference](/ai/monte-carlo/bayesian-inference/) starts from it.
 
-The price is a small bias. A ratio of two averages is a biased estimator, as [How Wrong Is the Estimate](/ai/monte-carlo/error-and-sample-size/) showed, with a bias that shrinks in proportion to 1/n and is negligible for large samples. Self-normalising often *reduces* the variance too, so many practitioners use it even when the constant is known.
+The price is a small bias. A ratio of two averages is a biased estimator, as [How Wrong Is the Estimate](/ai/monte-carlo/error-and-sample-size/) showed, with a bias that shrinks in proportion to 1/n and is negligible when the effective sample size is large. Self-normalising often *reduces* the variance too, so many practitioners use it even when the constant is known. Do not use it for a rare event. The proposal at 4.5 had 4 effective samples out of 10,000. Divide by the sum of those weights, and a typical run answers 9.6 in a million where the truth is 3.4.
 
 ### Step 8: When to use it
 
@@ -212,7 +212,7 @@ The price is a small bias. A ratio of two averages is a biased estimator, as [Ho
 - **"The standard error is small, so the answer is right."** With a too-narrow proposal the standard error is computed from samples that have not seen the heavy weights. It fails for the same reason as the error bar of a heavy-tailed quantity.
 - **"A high effective sample size means the proposal is fine."** It means the weights you happened to draw are even. It cannot report on regions you never sampled.
 - **"Importance sampling is a variance reduction trick, so it can only help."** Unlike the methods on the previous page it can increase variance without limit.
-- **"Weights can be computed directly as p/q."** In many dimensions, the product of densities underflows to zero. Add logarithms, subtract the largest, and only then exponentiate, as this page's program does.
+- **"Weights can be computed directly as p/q."** In many dimensions, the product of densities underflows to zero. Add logarithms, and exponentiate only at the end. If that still underflows, subtract the largest log-weight first, as this page's program does for the effective sample size. All weights are then off by one common factor. It cancels in the effective sample size and in the weighted average of Step 7. In the plain estimate it does not: multiply the result by the exponential of that largest log-weight.
 
 ## Try it yourself
 
@@ -224,7 +224,7 @@ The solid curve is the target. The dashed curve is the proposal the samples are 
 2. Slide **Proposal centre** to 3. Many samples now count, each with a small weight. Compare the run-to-run scatter with step 1.
 3. Slide the centre to 6. Samples all land in the region, but far to the right. What happened to the scatter, and to the largest weight?
 4. Change **Question** to *Average of x squared*, set the centre to 0 and the **width** to 0.5. Press **Sample again** several times and watch the estimate: mostly below 1, occasionally far above.
-5. Widen the proposal to 2. The estimate settles at 1, and the sticks are all of modest height.
+5. Widen the proposal to 2 and press **Sample again** a few times. The estimate stays close to 1, and no single stick towers over the rest. (The tallest is always drawn at full height.)
 
 ## Build it by hand
 
@@ -235,6 +235,11 @@ The solid curve is the target. The dashed curve is the proposal the samples are 
 ### Build 1: Helpers
 
 ```python
+from math import erfc, sqrt
+
+import numpy as np
+
+
 def normal_tail(x: float) -> float:
     """Exact P(Z > x) for a standard normal Z."""
     return 0.5 * erfc(x / sqrt(2))
@@ -305,6 +310,8 @@ The function returns the estimate and its standard error together, so that a cal
 ### Build 6: The experiments
 
 ```python
+rng = np.random.default_rng(0)
+
 # A rare outcome (probability 0.01) sampled from a proposal that produces it half the time.
 rare = rng.random(10) < 0.5
 weights = np.where(rare, 0.01 / 0.5, 0.99 / 0.5)
@@ -423,11 +430,11 @@ Every sample is a failure, and the estimate is 400 times too small with an error
 
 ### Take it further
 
-1. **Your turn.** A queue overflows if 30 or more requests arrive in a second. Arrivals per second are Poisson with mean 10. Design an importance-sampling proposal and state the weight. *Answer: propose from a Poisson with mean 30, so that about half the draws overflow. The weight of a draw k is (Poisson probability of k with mean 10) ÷ (the same with mean 30), which simplifies to e²⁰ × (1/3)ᵏ.*
-2. For the bell-curve tail, try a proposal that is exponential beyond the threshold: x = 4.5 + an exponential draw with rate 4.5. Every draw is in the region. Is the estimate better than the shifted bell curve's?
-3. Estimate P(sum > 15) by shifting only *one* input to 15 and leaving nine alone. Compare the standard error with shifting all ten to 1.5, and explain the difference.
+1. **Your turn.** A queue overflows if 30 or more requests arrive in a second. Arrivals per second are Poisson with mean 10. Design an importance-sampling proposal and state the weight. *Answer: propose from a Poisson with mean 30, so that about half the draws overflow. The weight of a draw k is (Poisson probability of k with mean 10) ÷ (the same with mean 30), which simplifies to e²⁰ × (1/3)ᵏ. The exact chance, for checking, is 2.51 in ten million.*
+2. For the bell-curve tail, try a proposal that is exponential beyond the threshold: x = 4.5 + an exponential draw with rate 4.5. Every draw is in the region. Is the estimate better than the shifted bell curve's? (Much better: a standard error of 0.09% in place of 2.3%. Beyond 4.5 the bell curve falls almost exactly like this exponential, so the weights are nearly equal.)
+3. Estimate P(sum > 15) by shifting only *one* input to 15 and leaving nine alone. Compare the estimate and its standard error with those from shifting all ten to 1.5, and with the exact value. (You get something like 10⁻³⁰ ± 10⁻³⁰, although half the samples are in the region. The standard error is tiny because the estimate is. One load of 15 is an absurdly unlikely way to reach 15, and the draws never come near the likely one.)
 4. Use self-normalised importance sampling to estimate the *variance* of the θ⁷(1 − θ)³ curve. *The exact value is 32/1872 ≈ 0.0171.*
-5. Repeat the dimension experiment with the proposal 20% too *narrow*. How fast does the effective sample size fall now?
+5. Repeat the dimension experiment with the proposal 20% too *narrow*. How fast does the effective sample size fall now? (Faster. Typical values are 8,500, 2,200, 120 and 8. They jump from seed to seed, and they flatter: the true value for 50 inputs is below 1.)
 
 ## In code
 

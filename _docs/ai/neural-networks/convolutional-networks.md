@@ -50,11 +50,11 @@ Compute that sum at every position in the image. The grid of results is a **feat
 filter response (one row): [0.0, 3.0, 3.0, 0.0]
 ```
 
-Silent, edge, edge, silent. This sliding dot product is a **convolution**.
+Silent, edge, edge, silent. This sliding dot product is a **convolution**. (Strictly it is a cross-correlation. A convolution in mathematics turns the filter round by 180° first. For learned weights that makes no difference. It does when you check your code against `np.convolve` or `scipy.signal.convolve2d`: they turn the filter, and this edge gives −3.)
 
 ### Step 3: Two things you get for free
 
-**Weight sharing.** The same nine weights are used at every position. A layer of 64 filters over a colour image has 3 × 3 × 3 × 64 = 1,728 weights, in place of 9.6 million. And because every position trains the same filter, every patch of every image is a training example for it.
+**Weight sharing.** The same nine weights are used at every position. Over a colour image a filter is three such grids, one for each colour, and their three sums are added into one number. So a layer of 64 filters has 3 × 3 × 3 × 64 = 1,728 weights, in place of 9.6 million. (A bias for each filter adds 64.) And because every position trains the same filter, every patch of every image is a training example for it.
 
 **The response follows the pattern.** Move the edge in the image and the response moves with it:
 
@@ -68,7 +68,7 @@ The network learns a pattern once and finds it anywhere. This property is called
 
 One filter finds one pattern. A layer learns dozens, each producing its own feature map.
 
-The next layer's filters then look at small patches of *those maps*. So they detect combinations: two edges meeting make a corner, corners make shapes, shapes make an eye or a wheel. Each layer sees a wider area of the original image and a more abstract pattern.
+The next layer's filters then look at small patches of *those maps*, and each filter looks at all the maps at once. (Over 64 maps it has 3 × 3 × 64 = 576 weights.) So they detect combinations: two edges meeting make a corner, corners make shapes, shapes make an eye or a wheel. Each layer sees a wider area of the original image and a more abstract pattern.
 
 Nobody designs any of these filters. They start random, and backpropagation shapes them into whatever helps the final answer. In a trained network the first layer reliably turns out to be edge and colour detectors, the same ones vision researchers used to craft by hand.
 
@@ -78,13 +78,13 @@ To recognise a cat you do not need to know which exact pixel its ear is at. So t
 
 **Pooling** keeps only the largest value in each 2 × 2 block, halving the width and height: "was this pattern anywhere in this neighbourhood?" Sliding the filter two steps at a time, called a stride of 2, does a similar job.
 
-Each halving means the next layer's 3 × 3 filter covers twice as much of the original image. By the end, a short vector summarises the whole picture, and an ordinary classifier layer reads the answer from it.
+Each halving means the next layer's 3 × 3 filter covers a piece of the original image that is twice as wide and twice as high. By the end, a short vector summarises the whole picture, and an ordinary classifier layer reads the answer from it.
 
 ### Step 6: 2012, the turning point
 
 None of this was new in 2012. LeCun's convolutional networks were reading the digits on bank cheques in the 1990s. Then the approach stalled, for lack of data and computing power, and computer vision moved to carefully hand-designed features.
 
-In 2012 a convolutional network called AlexNet, eight layers deep and trained on two gaming graphics cards, entered the ImageNet contest: 1.2 million photos, 1,000 categories. The best conventional systems got about 26% of images wrong. AlexNet got 15% wrong.
+In 2012 a convolutional network called AlexNet, eight layers deep and trained on two gaming graphics cards, entered the ImageNet contest: 1.2 million photos, 1,000 categories, and five guesses for each photo. With all five guesses the best conventional system still missed the right answer on about 26% of the images. AlexNet missed it on 15%.
 
 The ingredients were LeCun's, plus enough labelled data, enough compute, ReLU and dropout. Within two years almost all of computer vision had switched, and the rest of AI followed.
 
@@ -92,34 +92,34 @@ The ingredients were LeCun's, plus enough labelled data, enough compute, ReLU an
 
 If eight layers beat hand-made features, thirty should be better still. They were not. Past about twenty layers, networks got *worse*, and worse on their own training data, so memorising was not the explanation. Deep stacks had simply become too hard to optimise.
 
-ResNet, in 2015, changed one thing. Add a shortcut around every pair of layers, so the block outputs its input plus whatever the layers compute:
+ResNet, in 2015, changed one thing. Add a shortcut around every two or three layers, so the block outputs its input plus whatever the layers compute:
 
 ```text
 output = x + f(x)
 ```
 
-Now a block that has nothing useful to add can output `f(x) = 0` and pass its input through untouched, so adding layers can no longer make things worse. And on the way back, gradients flow straight through the additions, with no chain of multiplications to fade them. Networks of 152 layers then trained without trouble.
+Now a block that has nothing useful to add can output `f(x) = 0` and pass its input through untouched. Doing nothing has become easy to learn, so extra layers no longer get in the way of training. (They can still memorise. In the ResNet paper itself, 1,202 layers trained well and did worse on new images than 110.) And on the way back, gradients flow straight through the additions, with no chain of multiplications to fade them. Networks of 152 layers then trained without trouble.
 
 Remember this one. **The transformer is built on the same shortcut** ([The Transformer](/ai/transformers/transformer-architecture/)).
 
 ## What people get wrong
 
 - **"Someone designs the filters."** Only their size and number. Their values are learned, like any other weights.
-- **"A convolutional network recognises an object wherever and however it appears."** Shifted, yes, by construction. Rotated, scaled or upside down, only if it was trained on such examples.
+- **"A convolutional network recognises an object wherever and however it appears."** Shifted, its *filters* find it again. The network as a whole does so only in part, because pooling, strides and above all the last layer still care about the place. The network further down is right for 95% of new shapes in the middle and for 42% of shapes placed anywhere. Rotated, scaled or upside down, only if it was trained on such examples.
 - **"Pooling is how the network learns."** Pooling has no weights. It only discards position detail.
 - **"Deep networks failed before 2015 because they overfitted."** Their *training* error was worse too. The problem was optimisation, and residual connections fixed it.
 - **"AlexNet was a new idea."** It was a 1990s idea given a thousand times more data and compute. That turned out to be the lesson.
-- **"Transformers made convolutions obsolete."** They overtook them at very large scale. With little data, or on a small device, the built-in assumptions of a convolution are still an advantage.
+- **"Transformers made convolutions obsolete."** The first ones overtook the convolutional networks of 2020, once they had seen 300 million images. With the same training recipe and the same computing budget, convolutional networks have drawn level since ([Vision Transformers](/ai/images/vision-transformers/)). With little data, or on a small device, the built-in assumptions of a convolution are still an advantage.
 
 ## Try it yourself
 
 {% include viz.html type="convolution" %}
 
-The filter's nine weights slide over the image. At each position, every weight is multiplied by the pixel under it and the nine products are added; the total fills one cell of the feature map, teal for a positive response and rose for a negative one. Click image pixels to paint them, or type your own nine weights and press Enter.
+The filter's nine weights slide over the image. A blue pixel is bright (1), an empty one is dark (0). At each position, every weight is multiplied by the pixel under it and the nine products are added; the total fills one cell of the feature map, teal for a positive response and rose for a negative one. Click image pixels to paint them, or type your own nine weights and press Enter.
 
 1. Apply the Vertical edge filter to the Horizontal edge image. There is no response at all.
-2. Press Shift image one pixel and watch the feature map shift with it. Then press Then max-pool 2×2 before and after a shift.
-3. Paint a small pattern of your own and design nine weights that respond to it and to nothing else.
+2. Press Shift image one pixel and watch the feature map shift with it. Then press Then max-pool 2×2 before and after a shift. With the Vertical edge a third of the pooled cells change, just as many as in the map itself.
+3. Paint a small pattern of your own and design nine weights that respond to it more strongly than to anything else. (+1 under its lit pixels and −1 under the dark ones will do. Other places still get a weaker response. In a network a bias and a ReLU cut those off.)
 
 ## Getting the data ready
 
@@ -158,7 +158,7 @@ def max_pool(x: np.ndarray, size: int = 2) -> np.ndarray:
     return x[:h * size, :w * size].reshape(h, size, w, size).max(axis=(1, 3))
 ```
 
-**Max pooling** keeps the largest value in each 2×2 block. It halves the map and makes the output tolerant of small shifts. The reshape groups the array into blocks and `max` over two axes collapses each block.
+**Max pooling** keeps the largest value in each 2×2 block. It halves the map. It also hides a shift, as long as the largest value stays inside its block. A value that crosses into the next block shows: pool the shifted map of Build 4, and its rows read `[3, 0]` where they read `[3, 3]` before. The reshape splits the height into *which block* and *where inside it*, and the width likewise. `max` over the two "inside" axes, 1 and 3, leaves one number for each block.
 
 ### Build 3: Detect an edge
 
@@ -349,14 +349,14 @@ There it is: minus one, zero, one, in every row. The learner never saw that filt
 
 **From loops to arrays.** Four loops in Python are far too slow for a photograph. Lay every 3 × 3 patch out as a row of nine numbers, and the filter as a column of nine. The whole convolution is now one matrix product, `patches @ kernel`, and you know its mirror from [Backprop for Whole Layers](/ai/neural-networks/backpropagation-in-numpy/): `patches.T @ d_out`. The program checks that both agree with the loops. So a convolution is an ordinary layer whose examples are patches. The larger program further down trains its filters in just this way.
 
-**Pooling, backward.** The largest value in a block passed through, so it gets all of the block's blame. The other three get nothing. That is the bend of a ReLU again: blame goes only where the signal went.
+**Pooling, backward.** The largest value in a block passed through, so it gets all of the block's blame. The other three get nothing. (If two are equally large, as in every block of the edge picture, choose one. A mask `block == block.max()` would hand out the blame twice.) That is the bend of a ReLU again: blame goes only where the signal went.
 
 ### Take it further
 
 - Replace the two loops in `conv2d` with one call using `np.lib.stride_tricks.sliding_window_view`.
-- Add **padding** (a border of zeros) so the output is the same size as the input, and **stride** (move the kernel two pixels at a time).
-- Stack two convolutions with a ReLU between them and work out how many input pixels one output value can see. That area is its **receptive field**.
-- Put a ReLU after the learned filter, give the learner only a yes or no per picture ("is there an edge?"), and find out whether it still finds the filter.
+- Add **padding** (a border of zeros) so the output is the same size as the input, and **stride** (move the kernel two pixels at a time). (Along each side the new size is (size + 2 × border − filter) / stride, rounded down, plus 1. A border of 1 keeps the 6 × 6 image at 6 × 6, and with a stride of 2 on top it becomes 3 × 3. With the border an inner row reads 0 0 3 3 0 −3. The −3 is no mistake: to the filter, the zeros of the border are dark pixels.)
+- Stack two convolutions with a ReLU between them and work out how many input pixels one output value can see. That area is its **receptive field**. (5 × 5. With a 2 × 2 pooling between the two it is 8 × 8.)
+- Put a ReLU after the learned filter, give the learner only a yes or no per picture ("is there an edge?"), and find out whether it still finds the filter. (Take the largest value of the map as the picture's score. If the pictures without an edge are plain noise, it finds something simpler: pictures with an edge are brighter, so it measures brightness, is right every time, and calls an evenly bright picture an edge. If the others have an edge too, a falling one, the minus on the left and the plus on the right come out. A run that stays at 50% has a dead ReLU. Start it again from other weights.)
 
 ## In code
 
@@ -444,16 +444,16 @@ The usual order: replace the last layer with one for your classes, and train onl
 
 ### It works on your photographs and fails on theirs
 
-Training images tend to be tidy and centred. Users' images are not. **Augmentation** alters each image a little at every step, so the network never sees the same one twice. But each kind of alteration is a *claim*: "this change does not alter the answer". The program trains on 80 centred images of four shapes, two of them arrows pointing left and right, and tests on shapes placed anywhere:
+Training images tend to be tidy and centred. Users' images are not. **Augmentation** alters each image a little at every step, so the network never sees the same one twice. But each kind of alteration is a *claim*: "this change does not alter the answer". The program trains on 80 centred images of four shapes, two of them arrows pointing left and right. It tests with new shapes in the middle, and with shapes placed anywhere:
 
 ```text
-80 centred training images, 5 runs    all shapes   arrows only
-no augmentation                             42%           48%
-shifted                                     79%           69%
-shifted and mirrored                        69%           49%
+80 centred training images, 5 runs    in the middle   anywhere   arrows anywhere
+no augmentation                                 95%        42%               48%
+shifted                                         84%        79%               69%
+shifted and mirrored                            70%        69%               49%
 ```
 
-Shifting is a true claim here and nearly doubles the accuracy. Mirroring is false for arrows. It turns "left" into "right" and keeps the label, and the arrows drop to a coin flip. Mirroring is fine for cats, wrong for text, and a real question for X-rays, since the heart is on the left. Look at twenty altered images before you train. If you cannot name the class, neither can the network.
+Look at the first row. The filters slide, and still the network is lost when the shape moves: the last layer has a weight of its own for each part of the picture, and it has only ever seen the middle. Shifting is a true claim here and nearly doubles the accuracy. Mirroring is false for arrows. It turns "left" into "right" and keeps the label, and the arrows drop to a coin flip. Mirroring is fine for cats, wrong for text, and a real question for X-rays, since the heart is on the left. Look at twenty altered images before you train. If you cannot name the class, neither can the network.
 
 ### Good in training, broken at prediction time
 
@@ -536,11 +536,14 @@ def main() -> None:
     rng = np.random.default_rng(0)
     X, y = images(80, True, rng)                                   # tidy photographs, shape in the middle
     X_new, y_new = images(2000, False, rng)                        # users put it anywhere
+    X_mid, y_mid = images(2000, True, rng)                         # for comparison: in the middle again
     arrows = y_new < 2
-    print("80 centred training images, 5 runs    all shapes   arrows only")
+    print("80 centred training images, 5 runs    in the middle   anywhere   arrows anywhere")
     for name, changes in (("no augmentation", []), ("shifted", [shift]), ("shifted and mirrored", [shift, mirror])):
-        right = np.array([train(X, y, changes, seed).forward(X_new).argmax(axis=1) == y_new for seed in range(5)])
-        print(f"{name:36s} {right.mean():10.0%} {right[:, arrows].mean():13.0%}")
+        nets = [train(X, y, changes, seed) for seed in range(5)]
+        middle = np.mean([net.forward(X_mid).argmax(axis=1) == y_mid for net in nets])
+        right = np.array([net.forward(X_new).argmax(axis=1) == y_new for net in nets])
+        print(f"{name:36s} {middle:14.0%} {right.mean():10.0%} {right[:, arrows].mean():17.0%}")
 
 if __name__ == "__main__":
     main()
@@ -565,9 +568,9 @@ if __name__ == "__main__":
 
 ## Limits
 
-- A filter sees only a small neighbourhood; relating distant parts of an image takes many layers. Attention relates any two parts in one step, and [Vision Transformers](/ai/images/vision-transformers/) overtook CNNs at large scale.
-- The built-in assumptions help with little data and cap performance with lots of it.
-- Not invariant to rotation or scale unless trained to be.
+- A filter sees only a small neighbourhood; relating distant parts of an image takes many layers. Attention relates any two parts in one step. [Vision Transformers](/ai/images/vision-transformers/) are built on that.
+- The built-in assumptions help with little data. With hundreds of millions of images a transformer learns them from the examples, and the head start is gone.
+- Not invariant to rotation or scale unless trained to be, and to shifts only in part.
 
 ## Check yourself
 
@@ -593,5 +596,5 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>A 56-layer plain network has higher <em>training</em> error than a 20-layer one. Why does that rule out overfitting, and what fixes it?</summary>
-<p>An overfitting network does better on its training data, not worse. The deeper one is failing to optimise. Residual connections fix it: each block adds a correction to its input, so extra blocks can do no harm and gradients have a direct path back.</p>
+<p>An overfitting network does better on its training data, not worse. The deeper one is failing to optimise. Residual connections fix it: each block adds a correction to its input, so an extra block can easily do nothing, and gradients have a direct path back.</p>
 </details>

@@ -29,7 +29,7 @@ You need a list: person *here*, person *there*, dog *there*. That is awkward for
 
 A network cannot output a list of unknown length, but it can answer a fixed number of questions. So lay a grid over the picture. At every cell ask: is there the centre of something here? If so, what is it, how sure are you, and how far to its left, top, right and bottom edges?
 
-A 20 × 20 grid gives 400 answers, nearly all "nothing here". Throw away the unsure ones and what remains is your list. Detectors in the YOLO family work this way, and it takes one pass through the network.
+A 20 × 20 grid gives 400 answers, nearly all "nothing here". Throw away the unsure ones and what remains is your list. Detectors in the YOLO family work this way, and it takes one pass through the network. (Older ones did not ask for distances. Every cell had a few ready-made boxes, called **anchors**, and the network said how to correct them.)
 
 It brings a new problem. The person's centre is near several cells, and each of them says "person, here".
 
@@ -48,7 +48,7 @@ The two *different* people overlap by 0.32. A good prediction overlaps its own p
 
 ### Step 3: Keep the best, drop its copies
 
-**Non-maximum suppression** is five lines. Take the most confident box and keep it. Delete every box that overlaps it by more than the limit. Repeat with what is left.
+**Non-maximum suppression** is five lines. Take the most confident box and keep it. Delete every box that overlaps it by the limit or more. Repeat with what is left. A real detector does this for each class by itself, or a rider would delete the horse.
 
 The limit decides everything:
 
@@ -77,6 +77,8 @@ The program finds the cheapest pairing: predictions 0, 2 and 4. Slot 1 was a dec
 Go down the predictions from most to least confident. A prediction is a hit if it overlaps a real object by at least 0.5 and nobody has claimed that object yet. A second box on the same person is a mistake.
 
 At every hit, note the precision so far: hits divided by predictions looked at. Average those numbers over all real objects, counting 0 for each one never found. That is **average precision**, or AP.
+
+Real scoring tools do the same with three differences. They make one list for each class, where our small scene puts people and dog into one. That list holds the predictions from all pictures of the test set. And at every hit they note the best precision reached there *or further down*, which smooths out the dips and usually makes the number a little higher.
 
 It punishes the right things. Our raw list scores 0.92 because duplicates sit between real finds. Suppression at 0.5 gives 1.00. At 0.3 one of three objects is missing and it cannot exceed 0.67. The lamppost cost nothing, because it came last with the lowest confidence. **AP rewards a model for knowing when it is unsure.**
 
@@ -107,7 +109,7 @@ A model that always says "healthy" gets 97.8% of pixels right. A model that foun
 
 All of the above learns a fixed list of classes. If "forklift" was not on the list, you label ten thousand forklifts.
 
-**Segment Anything** (2023) turned it round. You click a point, and it outlines whatever is there, whether or not it has a name for it. It learned from 1.1 billion outlines, nearly all of them drawn by earlier versions of itself and checked. Its 2025 successor takes a phrase, "yellow school bus", and outlines every one, in pictures and in video.
+**Segment Anything** (2023) turned it round. You click a point, and it outlines whatever is there, whether or not it has a name for it. It learned from 1.1 billion outlines. People drew or corrected the first 1%. An earlier version of the model drew the rest on its own, and only a sample of those was checked. Its 2025 successor takes a phrase, "yellow school bus", and outlines every one, in pictures and in video.
 
 This changes your work. You no longer draw outlines by hand. You let a big slow model draw them, correct its mistakes, and train a small fast model on the result.
 
@@ -125,9 +127,9 @@ This changes your work. You no longer draw outlines by hand. You let a big slow 
 
 Two people stand side by side. Each is reported by two boxes, and there is a dog.
 
-1. Press **Run** and follow the list from the most confident box down. Watch which box deletes which.
-2. Move **Distance between the people** until the second person disappears. Read the overlap at which it happens.
-3. Now raise the **Limit** to save that person. A duplicate comes back. Try to find a limit that works for both. In a crowd there is none.
+1. Press **Run** and follow the list from the most confident box down. Watch which box deletes which. (A deletes C, and B deletes E.)
+2. Move **Distance between the people** until the second person disappears. Read the overlap at which it happens. (At a distance of 7. The two people overlap by 0.55 there, and their boxes A and B by 0.51.)
+3. Now raise the **Limit** to save that person. (0.55 is enough, and up to 0.70 no duplicate comes back.) Then push the people closer together. Fewer and fewer limits work, and at a distance of 2 there is none left: up to 0.75 a person is missing, and from 0.80 on something is found twice. That is a crowd.
 
 ## Getting the data ready
 
@@ -144,6 +146,10 @@ You will write the measuring tools that every detection project uses: overlap, s
 ### Build 1: Overlap
 
 ```python
+from itertools import permutations
+
+import numpy as np
+
 def iou(a, b):
     """Overlap of two boxes (left, top, right, bottom): shared area divided by the area covered by either."""
     w = min(a[2], b[2]) - max(a[0], b[0])
@@ -205,6 +211,8 @@ def dice(pred, truth):
     return 2 * (pred & truth).sum() / (pred.sum() + truth.sum())
 ```
 
+A healthy scan, rightly left empty, gives 0 / 0, which is `nan`, and one `nan` turns the average of a whole test set into `nan`. Decide beforehand: count such a picture as 1, or leave it out and report how many there were.
+
 ### Build 6: Run the scene
 
 ```python
@@ -260,14 +268,14 @@ suppress above 0.50: keep [5, 0, 2, 4]         average precision 0.64
 suppress above 0.95: keep [5, 0, 2, 1, 4, 3]   average precision 0.59
 ```
 
-The boxes are exactly the same, and the best score falls from 1.00 to 0.64. One confident mistake at the top of the list drags down the precision at every later hit. This is why AP measures the ranking as much as the boxes.
+The boxes are exactly the same, and the best score falls from 1.00 to 0.64. One confident mistake at the top of the list drags down the precision at every later hit. (The tool of the COCO benchmark says 0.75 instead of 0.64. It smooths, so each hit counts with the 3 right out of 4 that the list reaches at its end.) This is why AP measures the ranking as much as the boxes.
 
 ### Take it further
 
-1. Compute AP at limits 0.50, 0.55, up to 0.95, and average. Which prediction do you lose first?
-2. Write "soft" suppression: instead of deleting an overlapping box, lower its score. Try it with the limit that deleted the second person.
-3. Replace the brute-force `match` with `linear_sum_assignment` and time both with 9 predictions.
-4. Turn Dice into a loss on probabilities instead of yes/no masks, and check with PyTorch that it has a useful gradient when the prediction is all zeros.
+1. Compute AP at limits 0.50, 0.55, up to 0.95, and average. Which prediction do you lose first? (The dog, at 0.85: its box overlaps by only 0.82. At 0.95 nothing is left. After suppression at 0.5 the average is 0.83.)
+2. Write "soft" suppression: instead of deleting an overlapping box, lower its score. Try it with the limit that deleted the second person. (Multiply the score by 1 − overlap. The second person goes from 0.90 to 0.62 and stays above the lamppost. The two duplicates fall to 0.12 and 0.05, below everything else, and AP is 1.00.)
+3. Replace the brute-force `match` with `linear_sum_assignment` and time both with 9 predictions. (With our three objects brute force still takes under a millisecond. With nine objects there are 362,880 arrangements and it takes about half a second, and the library far less than a millisecond. Both find the same pairs.)
+4. Turn Dice into a loss on probabilities instead of yes/no masks, and check with PyTorch that it has a useful gradient when the prediction is all zeros. (Every tumour pixel gets −2 / 225 = −0.009 and every other pixel 0. Then put a sigmoid in front and set all scores to −10: only −0.0000004 is left, and cross-entropy still gives 250 times that. So Dice is usually added to cross-entropy and does not replace it.)
 
 ## In code
 

@@ -120,7 +120,7 @@ function frames(params) {
   const gap = Math.round((S.pb - S.pa) * 100);
   const aWins = S.runs.filter(([a, b]) => a > b).length;
   const bWins = S.runs.filter(([a, b]) => b > a).length;
-  const bigSame = S.runs.filter(([a, b]) => Math.abs(a - b) >= 0.03).length;
+  const bigSame = S.runs.filter(([a, b]) => Math.abs(a - b) > 0.0299).length; // 0.70 - 0.67 is stored as a hair under 0.03
   const overlap = S.ib[0] <= S.ia[1] && S.ia[0] <= S.ib[1];
   const panels = (stage) => [
     { label: "scores on this draw", value: stage >= 1 ? `A ${pct(S.sa)}, B ${pct(S.sb)}` : "not yet run" },
@@ -133,7 +133,7 @@ function frames(params) {
   rec.snap(S.contam && S.leak > 0
     ? `${pct(S.leak)} of the test questions were in B's training data, with their answers (violet). B gets those right from memory: it scores ${pct(S.sb)} against a true ${pct(S.pb)}.`
     : `On this draw of ${S.n.toLocaleString("en-US")} questions A scored ${pct(S.sa)} and B ${pct(S.sb)}. Each square is one question; luck decides which ones a model happens to get right.`, { stage: 1, line: 2, panels: panels(1) });
-  rec.snap(`Bootstrap 95% intervals: re-draw the test set from itself 1,000 times and keep the middle 95% of the scores. ${overlap ? "The two intervals overlap, so this benchmark cannot say which model is better." : "The intervals do not overlap: the gap is larger than the luck of the draw."}`, { stage: 2, line: 3, panels: panels(2) });
+  rec.snap(`Bootstrap 95% intervals: re-draw the test set from itself 1,000 times and keep the middle 95% of the scores. ${overlap ? "The two intervals overlap: read separately, the two scores do not tell the models apart." : "The intervals do not overlap: the gap is larger than the luck of the draw."}`, { stage: 2, line: 3, panels: panels(2) });
   let last;
   if (S.contam) {
     last = S.leak > 0

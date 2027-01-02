@@ -64,7 +64,7 @@ export default {
     const best = errs.reduce((b, e, k) => (e[1] < errs[b][1] ? k : b), 0) + 1;
     let cap;
     if (degree <= 2 && te > 0.08) cap = `Degree ${degree} cannot bend enough to follow the curve: both errors are high. This is underfitting.`;
-    else if (te > 2 * tr + 0.05 && degree > best) cap = `Degree ${degree} threads through the training points (train error ${big(tr)}) but swings wildly between them, so the test error is ${big(te)}. This is overfitting: it memorised the noise.`;
+    else if (te > 2 * tr + 0.05 && degree > best) cap = `Degree ${degree} threads through the training points (train error ${big(tr)}) but swings wildly where there are none, so the test error is ${big(te)}. This is overfitting: ${noise > 0 ? "it memorised the noise" : `${n} points do not settle ${degree + 1} numbers`}.`;
     else cap = `Degree ${degree} follows the pattern without chasing the noise: train ${big(tr)}, test ${big(te)}. On this sample the lowest test error is at degree ${best}.`;
     const rec = new Recorder(draw);
     rec.snap(cap, { line: degree === best ? 4 : 3, panels: [{ label: "train error", value: big(tr) }, { label: "test error", value: big(te), state: te > 3 * tr + 0.05 ? "warn" : undefined }, { label: "best degree here", value: best }] });

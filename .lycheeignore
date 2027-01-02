@@ -26,6 +26,8 @@ http://localhost
 ^https?://www\.incompleteideas\.net/
 # Photo credits of the vision-language project: Flickr turns away automated visitors, and photographers may take a page down.
 ^https://www\.flickr\.com/photos/
+# The US Federal Trade Commission answers automated visitors with 404 on every page, its home page too.
+^https://www\.ftc\.gov/
 # The image leaderboard answers automated visitors with 403.
 ^https://arena\.ai/
 # Science (AAAS), Wiley's older journals, Oxford University Press, the University of

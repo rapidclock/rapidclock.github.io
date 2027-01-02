@@ -51,7 +51,7 @@ Start with what [The Bootstrap](/ai/monte-carlo/bootstrap/) taught: resample the
 
 The first line resamples the two models' results separately, as though they had been tested on different questions. The second resamples questions and keeps each question's pair of results together. Pairing gives the smaller error, 2.4 points against 2.7, because a question that is hard for A is usually hard for B, and that shared difficulty cancels in the difference.
 
-The paired interval runs from −0.5 to +8.7 points. It includes zero, barely. In 95% of the resamples B is ahead. Strictly that is a share of resamples, not a probability that B is better, and [The Bootstrap](/ai/monte-carlo/bootstrap/) warned against reading it as one. Here it agrees with one: a Bayesian analysis of 112 wins in 200 with a flat prior gives a probability of 0.955 that B's true share is above a half.
+The paired interval runs from −0.5 to +8.7 points. It includes zero, barely. In 95% of the resamples B is ahead. Strictly that is a share of resamples, not a probability that B is better, a difference that [Bayesian Inference](/ai/monte-carlo/bayesian-inference/) explained. Here the two agree: a Bayesian analysis of 112 wins in 200 with a flat prior gives a probability of 0.955 that B's true share is above a half.
 
 The third line is the [permutation test](/ai/monte-carlo/bootstrap/) for paired data. If the two models were interchangeable, then on each split question it would be a toss-up which model was the one that got it right. Flip those signs at random many times and see how often the gap is as large as the one observed: about one time in ten.
 
@@ -91,7 +91,7 @@ There is a second trap, worse than small samples. Twelve categories give twelve 
 
 The overall comparison raises a false alarm 4% of the time, as a 5% test should. But in a quarter of those benchmarks, at least one category shows a "significant" difference between two identical models. Anyone who scans a breakdown for the interesting rows will find some, whatever the truth.
 
-The usual quick fix is to demand much stronger evidence from each category: p below 0.05/12 in place of 0.05, which is called the Bonferroni correction. It stops the false alarms. It also gives no estimates, and it has no way to use the small categories at all.
+The usual quick fix is to demand much stronger evidence from each category: p below 0.05/12 in place of 0.05, which is called the Bonferroni correction. It keeps the chance of even one false alarm below 5%. It does not bring it to zero: logic puzzles, at 14 to 1, passes with p = 0.001, and Step 7 shows how little was behind it. It also gives no estimates, and it has no way to use the small categories at all.
 
 What is needed is a way to estimate every category's difference that uses the small categories without being fooled by them.
 
@@ -116,7 +116,7 @@ tau      ~  HalfNormal(0.5)            prior: categories probably differ by less
 
 The first line is the likelihood, and it uses only the split questions. An edge of 0 means B wins half of the split questions, and +0.25 means 56%. HalfNormal(0.5) is a bell curve centred on 0 with spread 0.5, keeping only the positive half, since a spread cannot be negative.
 
-There are 14 unknowns: μ, τ and twelve δ's. A grid is out of the question, there is no formula, and this is exactly the situation [Bayesian Inference](/ai/monte-carlo/bayesian-inference/) said leads to Monte Carlo.
+There are 14 unknowns: μ, τ and twelve δ's. A grid over all 14 is out of the question, there is no formula, and this is exactly the situation [Bayesian Inference](/ai/monte-carlo/bayesian-inference/) said leads to Monte Carlo.
 
 ### Step 5: Sample it, and check the sampler
 
@@ -134,7 +134,7 @@ HMC passes: R-hat is 1.001, under the 1.01 threshold, and the least well sampled
 
 The random walk fails both tests on the same budget, with R-hat 1.016 and 319 effective draws for log τ, an eighth of HMC's. Its answers might be roughly right, and you would have no grounds for saying so.
 
-**What a failed run looks like.** This posterior has a trap that the diagnostics are there to catch. In `hmc`, start the chains further out: change `rng.normal(0, 0.5, ...)` to `rng.normal(0, 1.5, ...)`. Two of the four chains now start with a large τ, where the slopes are too steep for this step size. Every move they propose is rejected, and they never leave their starting points: the output shows acceptance of 0%, 93%, 93% and 0%. R-hat is 5.9. And the effective sample size still prints 2,480, because it measures the wandering inside each chain, and a chain that never moves contributes nothing to it. Three lessons. Look at R-hat first: an effective sample size means nothing until R-hat has passed. Look at the acceptance of each chain, not the average. And when R-hat is far above 1, look for a chain that never moved before suspecting anything subtler. Libraries avoid this trap by adapting the step size during warm-up, which this sampler does not do.
+**What a failed run looks like.** This posterior has a trap that the diagnostics are there to catch. In `hmc`, start the chains further out: change `rng.normal(0, 0.5, ...)` to `rng.normal(0, 1.5, ...)`. Two of the four chains now start with a large τ, where the slopes are too steep for this step size. Every move they propose is rejected, and they never leave their starting points: the output shows acceptance of 0%, 93%, 93% and 0%. R-hat is 5.9. And the effective sample size still prints 2,480, because it measures the wandering inside each chain. A chain that never moves shows no wandering, and its 2,000 identical draws are still counted like any others: the two chains that do move are worth 1,240 between them. Three lessons. Look at R-hat first: an effective sample size means nothing until R-hat has passed. Look at the acceptance of each chain, not the average. And when R-hat is far above 1, look for a chain that never moved before suspecting anything subtler. Libraries avoid this trap by adapting the step size during warm-up, which this sampler does not do.
 
 **The same model in a library.** In practice you would not write the sampler. This is the whole model in PyMC, run here with PyMC 6.5.
 
@@ -222,7 +222,7 @@ The last line is the test that only a simulation allows. Against the true values
 
 The same line scores the complete pooling of Step 4: one number, +0.24, for every category. It is off by 0.20, slightly *better* than the model. That is not a fluke of this benchmark. Over 120 other benchmarks drawn from the same generator, the typical errors were 0.62 for the raw estimates, 0.27 for one number everywhere and 0.26 for the model. The model beat the raw estimates every time and beat pooling about two times in three. With true edges this alike and categories this small, pooling and the model are about equally accurate. So what the model adds is not accuracy over pooling. It adds an interval for each category, a probability for each, and the ability to let a category stand apart when its data insist, which complete pooling can never do.
 
-Shrinkage is not a trick for making results look tidy. It gives a smaller total error across the categories taken together, which is the surprising result Charles Stein proved in the 1950s. It does not promise to improve every single one: algebra and geometry, whose raw figures happened to land near the truth, were both moved away from it.
+Shrinkage is not a trick for making results look tidy. It gives a smaller total error across the categories taken together, which is the surprising result Charles Stein proved in the 1950s. It does not promise to improve every single one: algebra, geometry and summaries, whose raw figures happened to land near the truth, were all moved away from it.
 
 ### Step 8: Does the model fit?
 
@@ -243,8 +243,8 @@ The observed spread is 0.178. Data generated from the hierarchical model have a 
 What should the team do?
 
 - **B is probably better overall**, with probability 0.92 to 0.95 depending on the question, by an amount that could be anywhere from zero to nine points.
-- **There is no evidence of a regression in any category.** Every category's probability that B is better is above one half.
-- **Law and medicine are noise. Logic puzzles is probably a real edge, far smaller than the raw +32 points.** Report it with its interval, and test it on more questions before relying on it.
+- **There is no evidence of a regression in any category.** Every category's probability that B is better is above one half. For medicine that is not an all-clear. Its interval, −0.69 to +0.70, has room for a real loss as well as a real gain, and four split questions cannot tell the two apart. If you serve a lot of medical questions, test more of them before you ship.
+- **The raw figures for law and medicine are noise. Logic puzzles is probably a real edge, far smaller than the raw +32 points.** Report it with its interval, and test it on more questions before relying on it.
 - **If the decision needs more certainty, the benchmark is too small**, and the calculation from [How Wrong Is the Estimate](/ai/monte-carlo/error-and-sample-size/) says by how much. The comparison rests on 200 split questions with B winning 56%. The standard error of that share is √(0.25/200) = 3.5 points, and the gap from 50% is 6 points, 1.7 standard errors. For 3 standard errors the benchmark needs about (3/1.7)² ≈ 3 times as many questions, if the true share is the observed 56%. Treat that as a minimum. An observed edge that has just caught your eye is more often an overestimate than an underestimate.
 
 That is a decision memo a team can act on, and nothing in it is "four points, ship it".
@@ -282,13 +282,13 @@ That is a decision memo a team can act on, and nothing in it is "four points, sh
 
 {% include viz.html type="partial-pooling" %}
 
-The twelve categories of this project. Grey dots are the raw estimates with a bar of one standard error each way. Blue dots are the pooled estimates. The slider sets τ, the assumed spread of true edges between categories, which the full model estimated from the data to be about 0.34. The visual holds τ fixed at the slider's value and uses a quick approximation, so its pooled numbers differ a little from the full model's, which averages over its uncertainty about τ.
+The twelve categories of this project. Grey dots are the raw estimates with a bar of one standard error each way. Blue dots are the pooled estimates. The slider sets τ, the assumed spread of true edges between categories, which the full model estimated from the data to be about 0.34. The visual holds τ fixed at the slider's value and replaces each category's evidence by a bell curve around its raw estimate. That quick approximation pulls lopsided categories too hard: at τ = 0.34 it puts logic puzzles at +0.46, where the full model says +0.73.
 
-1. Press **Sweep from no pooling to complete pooling** and watch. Which categories move first and furthest? Which hardly move?
-2. Set τ to 0, then to 2. Describe each in a sentence.
-3. Find logic puzzles and arithmetic. Their raw estimates are far apart. Why does one move so much more than the other?
-4. Switch **True values** to shown. With τ at 0.34, are the blue dots or the grey dots closer to the green ticks? Read the two errors under the picture.
-5. With the truth shown, move the slider to find the τ with the smallest pooled error. Is it near the true spread of 0.25? Is the error at τ = 0 better or worse than the raw error, and what does that tell you about this data?
+1. Press **Sweep from no pooling to complete pooling** and watch. Which categories move first and furthest? Which hardly move? (Law moves first: at τ = 2 it already stands at +1.52 in place of +2.20. Law and logic puzzles also move furthest, by about two units. Algebra and summaries hardly move, because their raw values lie close to the average.)
+2. Set τ to 0, then to 2. Describe each in a sentence. (At 0 all twelve share one estimate, +0.16: complete pooling. At 2 most stand almost at their raw values, close to no pooling. Only the five with the widest grey bars are still pulled, law the most.)
+3. Find logic puzzles and arithmetic. Their raw estimates are far apart. Why does one move so much more than the other? (At τ = 0.34 logic puzzles goes from +2.27 to +0.46, arithmetic from −0.13 to +0.03. Logic puzzles starts much further from the average. Its raw value is also less certain, with a grey bar more than twice as wide, because it has half as many split questions and all but one went the same way. So it gives up 86% of its distance to the average, and arithmetic 53%.)
+4. Switch **True values** to shown. With τ at 0.34, are the blue dots or the grey dots closer to the green ticks? Read the two errors under the picture. (The blue dots: a typical error of 0.19 against 0.93. Blue is closer in nine of the twelve rows. Algebra, geometry and, by a hair, summaries are the exceptions.)
+5. With the truth shown, move the slider to find the τ with the smallest pooled error. Is it near the true spread of 0.25? Is the error at τ = 0 better or worse than the raw error, and what does that tell you about this data? (The smallest error is 0.17, for any τ from 0.1 to 0.24, so the true spread is close to the best setting. At τ = 0 it is 0.18, far better than the raw 0.93. The true edges are so alike, and the categories so small, that ignoring the differences costs almost nothing, while trusting each category alone costs a great deal.)
 
 ## Build it by hand
 
@@ -298,7 +298,7 @@ The twelve categories of this project. Grey dots are the raw estimates with a ba
 
 ### Build 1: A benchmark with a known truth
 
-Every later build uses these lines, which open the complete program. Inside `main`, `rng = np.random.default_rng(0)` is the generator and `category, a, b, truth = make_benchmark()` is the data.
+Every later build uses these lines, which open the complete program. Build 7 makes the random generator and the data.
 
 ```python
 import math
@@ -343,7 +343,8 @@ def sign_flip_test(a: np.ndarray, b: np.ndarray, rng, rounds: int = 100_000) -> 
     diff = b.astype(float) - a.astype(float)
     discordant = diff[diff != 0]
     flips = rng.choice([-1.0, 1.0], (rounds, len(discordant)))
-    return float(np.mean(np.abs((flips * discordant).sum(axis=1)) >= abs(discordant.sum())))
+    as_large = np.sum(np.abs((flips * discordant).sum(axis=1)) >= abs(discordant.sum()))
+    return float((as_large + 1) / (rounds + 1))             # the real signs count as one of the flips, so p is never 0
 ```
 
 ### Build 3: False alarms
@@ -433,7 +434,7 @@ def random_walk(wins, pairs, draws: int, warmup: int, rng, chains: int = 4, step
     return out, accepted / ((warmup + draws) * thin)
 ```
 
-All four chains are advanced together as rows of one array, which is why `log_posterior` works on a batch. Both samplers also return the share of moves each chain accepted. The starting points are drawn with a spread of 0.5, scattered enough for R-hat to mean something and close enough that no chain starts where it cannot move (Step 5 shows what happens otherwise).
+All four chains are advanced together as rows of one array, which is why `log_posterior` works on a batch. Both samplers also return the share of moves each chain accepted. The starting points are drawn with a spread of 0.5, and that is a compromise. The checklist asks for starts spread wider than the posterior. Here that holds for μ, whose posterior spread is 0.19. It does not hold for log τ and the η's, whose spread is about 1. From further out, this sampler's fixed step can leave a chain unable to move (Step 5 shows what happens).
 
 ### Build 6: Diagnostics
 
@@ -466,8 +467,12 @@ def effective_size(x: np.ndarray) -> float:
 ### Build 7: Run it
 
 ```python
+rng = np.random.default_rng(0)
+category, a, b, truth = make_benchmark()
+n = len(a)
+
 diff = b.mean() - a.mean()
-print(f"600 questions: model A {a.mean():.1%} correct, model B {b.mean():.1%} correct, difference {diff:+.1%}")
+print(f"{n} questions: model A {a.mean():.1%} correct, model B {b.mean():.1%} correct, difference {diff:+.1%}")
 print(f"both right {np.sum(a & b)}, both wrong {np.sum(~a & ~b)}, only A right {np.sum(a & ~b)}, only B right {np.sum(~a & b)}")
 for paired in (False, True):
     boot = bootstrap_difference(a, b, rng, paired)
@@ -618,11 +623,11 @@ posterior predictive check: spread of B's share of split questions across catego
 ### Take it further
 
 1. **Your turn.** An A/B test of a new checkout page ran in 9 countries. Overall, the new page converts 4.1% against 3.9%. In one small country it converts 2.0% against 3.5%, and the country manager wants it rolled back there. What would you tell them, and what analysis would you run? *Answer: with nine countries, one alarming result in a small one is expected by chance even if the page is equally good everywhere. Fit a hierarchical model: each country has its own lift, drawn from a common distribution, with a binomial likelihood for each arm. Report the shrunk estimate and interval for that country, and the probability that its lift is negative. If that probability is modest, there is no evidence for a rollback. If a regression there would be costly, collect more data in that country before deciding.*
-2. Rerun with a benchmark of 2,400 questions (multiply every category size by four). How do the three probabilities of Step 6 change?
-3. Make one category truly different: set its true edge to −0.8. Does the model shrink it away? How large must the category be before the model lets it stand apart?
-4. Replace the half-normal prior on τ with a much wider one, scale 5. What happens to the estimate for logic puzzles, and why?
-5. Write the model in the centred form, sampling each δ directly, and run HMC with the same settings. Compare the diagnostics for log τ.
-6. Add a third model, C, and compare all three. What is the probability that each is the best?
+2. Rerun with a benchmark of 2,400 questions: multiply every category size by four, and write 2,400 for the three 600s in `make_benchmark`. How do the three probabilities of Step 6 change? (B is ahead in 99.9% of the paired resamples, μ is positive with probability 0.96, and B is better in a new category with probability 0.77. The first is close to certainty, because it concerns this mix of questions only. The second rises less, because twelve categories are still twelve. The third stays where it was: more questions do not make categories more alike.)
+3. Make one category truly different: set its true edge to −0.8. Does the model shrink it away? How large must the category be before the model lets it stand apart? (Take medicine: `advantage[11] = -0.8` after the line that draws `advantage`. With its 15 questions it splits 1 to 3 as before, and the estimate stays at +0.10: shrunk away completely. One run depends on luck. Over 200 benchmarks the model's estimate for medicine averaged −0.02 with 15 questions, −0.32 with 60, −0.51 with 120 and −0.71 with 480. The probability that B is better there fell below 5% in 2%, 16%, 56% and 100% of them. It takes more than a hundred questions, about fifty of them split.)
+4. Replace the half-normal prior on τ with a much wider one, scale 5. What happens to the estimate for logic puzzles, and why? (Change the gradient too: −4τ² becomes −τ²/25. The estimate rises from +0.73 to +0.96. The wider prior lets larger values of τ in, its mean goes from 0.34 to 0.49, and the larger τ is, the less a category is pulled.)
+5. Write the model in the centred form, sampling each δ directly, and run HMC with the same settings. Compare the diagnostics for log τ. (Each δ brings a factor 1/τ, so the log posterior gains −12 log τ. Acceptance falls from 93% to about 50%, and NumPy warns of overflows. log τ has about 100 effective draws in place of 2,505, and its R-hat is 1.07. No draw of τ is below 0.13, although a fifth of the posterior lies there, so its mean is 0.40 in place of 0.34. The chains cannot enter the neck of the funnel.)
+6. Add a third model, C, and compare all three. What is the probability that each is the best? (Take a C that is in truth as good as B: in `make_benchmark`, add `c = np.random.default_rng(1).random(600) < p_b` and return it too. It scores 66.0%. Resample the questions for all three together and count which has the highest accuracy, a tie as a half: A in 2% of the resamples, B in 65%, C in 33%. B's lead over A is what it was, and its chance of being the best has fallen from 95%, because it has an equal.)
 
 ## In code
 
@@ -682,7 +687,8 @@ def sign_flip_test(a: np.ndarray, b: np.ndarray, rng, rounds: int = 100_000) -> 
     diff = b.astype(float) - a.astype(float)
     discordant = diff[diff != 0]
     flips = rng.choice([-1.0, 1.0], (rounds, len(discordant)))
-    return float(np.mean(np.abs((flips * discordant).sum(axis=1)) >= abs(discordant.sum())))
+    as_large = np.sum(np.abs((flips * discordant).sum(axis=1)) >= abs(discordant.sum()))
+    return float((as_large + 1) / (rounds + 1))             # the real signs count as one of the flips, so p is never 0
 
 def sign_test(wins: int, losses: int) -> float:
     """Exact two-sided p-value for `wins` out of wins + losses fair coin tosses."""
@@ -788,7 +794,7 @@ def main() -> None:
     n = len(a)
 
     diff = b.mean() - a.mean()
-    print(f"600 questions: model A {a.mean():.1%} correct, model B {b.mean():.1%} correct, difference {diff:+.1%}")
+    print(f"{n} questions: model A {a.mean():.1%} correct, model B {b.mean():.1%} correct, difference {diff:+.1%}")
     print(f"both right {np.sum(a & b)}, both wrong {np.sum(~a & ~b)}, only A right {np.sum(a & ~b)}, only B right {np.sum(~a & b)}")
     for paired in (False, True):
         boot = bootstrap_difference(a, b, rng, paired)
@@ -902,7 +908,7 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>Two identical models are compared on 12 categories at p &lt; 0.05. Roughly how often does at least one category look significant, and why?</summary>
-<p>About a quarter of the time in the simulation. Each category is a separate chance of a false alarm, and twelve chances add up. With exact 5% tests it would be 1 − 0.95¹² = 46%, and it is lower here because small categories cannot reach significance at all.</p>
+<p>About a quarter of the time in the simulation. Each category is a separate chance of a false alarm, and twelve chances add up. With tests that raise a false alarm in exactly 5% of cases it would be 1 − 0.95¹² = 46%. It is lower here because a test on a few whole questions cannot hit 5% exactly and stays below it: 2% to 3% in most categories, and 1% in law and medicine, where five split questions or fewer can never be significant.</p>
 </details>
 
 <details class="check">
@@ -922,5 +928,5 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>What would have gone wrong had the team used the random-walk sampler's output without checking it?</summary>
-<p>Possibly nothing visible. Its R-hat of 1.025 and 192 effective draws mean the chains had not fully agreed and the estimates were based on few effective samples, so its intervals could be wrong, with no sign of it in the output. The diagnostics are the only warning.</p>
+<p>Possibly nothing visible. Its R-hat of 1.016 and 319 effective draws mean the chains had not fully agreed and the estimates were based on few effective samples, so its intervals could be wrong, with no sign of it in the output. The diagnostics are the only warning.</p>
 </details>

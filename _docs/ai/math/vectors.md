@@ -121,7 +121,7 @@ One more question you will ask often. Given a direction, how far does a vector r
 
 Shine a light straight down onto the direction and look at the vector's shadow. Its length is the dot product with the *unit* vector of that direction. The shadow itself is called the **projection**.
 
-Take `[3, 1]` and the diagonal direction `[2, 2]`. The unit vector is `[0.71, 0.71]`, the dot product is 2.83, and the shadow is `[2, 2]`. Subtract it and `[1, −1]` is left over, at right angles to the direction: its dot product with the shadow is 0. So any vector splits cleanly into *the part along a direction* and *the rest*.
+Take `[3, 1]` and the diagonal direction `[2, 2]`. The unit vector is `[0.71, 0.71]`, the dot product is 2.83, and the shadow is `[2, 2]`. (That it equals the direction is chance. The direction `[5, 5]` has the same unit vector and gives the same shadow.) Subtract the shadow and `[1, −1]` is left over, at right angles to the direction: its dot product with the shadow is 0. So any vector splits cleanly into *the part along a direction* and *the rest*.
 
 Vectors at right angles are called **orthogonal**. Neither contains any of the other.
 
@@ -139,7 +139,9 @@ Pick two random arrows on a sheet of paper. They could easily point much the sam
 
 Almost exactly at right angles, nearly every time. The more numbers there are, the more the accidental agreements and disagreements cancel.
 
-This is useful. It means a space of a few hundred dimensions has room for a vast number of directions that barely interfere with one another, enough for every word and concept a model knows. It also gives you a yardstick. A cosine of 0.3 means little between two short vectors, and is a strong signal between two long ones.
+This is useful. It means a space of a few hundred dimensions has room for a vast number of directions that barely interfere with one another, enough for every word and concept a model knows. It also tells you what chance can do. Between random vectors of 3 numbers a cosine of 0.3 is common. Between random vectors of 768 it practically never happens.
+
+Be careful with this yardstick when the vectors come out of a model, because those are not random. They tend to lean in one common direction, and two texts that have nothing to do with each other can have a cosine of 0.6. Before you call a number high, look at what unrelated pairs get.
 
 ## What people get wrong
 
@@ -147,7 +149,7 @@ This is useful. It means a space of a few hundred dimensions has room for a vast
 - **"A bigger dot product means more similar."** It means more similar *or* simply bigger. If length should not count, use cosine.
 - **"Cosine similarity is the correct measure."** It deliberately throws length away. Sometimes length is the information: how strongly, how confident, how popular.
 - **"A dot product of 0 means both vectors are small."** It means they are at right angles. Two enormous vectors can have a dot product of 0.
-- **"The projection is the dot product."** Only if the direction has length 1. Forget to normalise it and the answer is scaled by a number you did not mean.
+- **"The dot product is the length of the shadow."** Only if the direction has length 1. Forget to normalise it and the answer is scaled by a number you did not mean.
 - **"What works in two dimensions works in a thousand."** The rules carry over. The intuition that two random things often point the same way does not.
 
 ## Try it yourself
@@ -157,7 +159,7 @@ This is useful. It means a space of a few hundred dimensions has room for a vast
 Drag the sliders to move the two arrows. The green bar lying along `a` is the shadow of `b`.
 
 1. Make the dot product exactly 0. What is the angle between the arrows?
-2. Double the length of `b` (double both of its numbers). The dot product doubles. What happens to the cosine?
+2. Set `b` to (1, 1.5). Then double its length, by doubling both numbers. The dot product doubles. What happens to the cosine?
 3. Turn `b` until it points away from `a`. Where does the shadow go, and what sign does the dot product have?
 4. Switch to **Add and subtract** and press Play. Predict where `b − a` will be drawn before the last step.
 
@@ -453,5 +455,5 @@ along: [2. 2.] | left over: [ 1. -1.] | their dot product: 0.0
 
 <details class="check">
 <summary>Two documents' vectors, 768 numbers each, have a cosine of 0.25. Is that a coincidence?</summary>
-<p>Very unlikely. Random vectors that long typically have a cosine of about 0.03 in size, so 0.25 is many times what chance gives. They share something.</p>
+<p>No, random vectors that long typically have a cosine of about 0.03 in size. But it does not show that the documents are about the same thing. A model's vectors tend to lean in one common direction, so unrelated texts can have 0.6. Compare 0.25 with what pairs of unrelated documents get.</p>
 </details>

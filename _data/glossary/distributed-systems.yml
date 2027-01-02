@@ -140,7 +140,7 @@
 - term: "clock skew"
   also: ["skew"]
   home: /distributed-systems/time/physical-clocks/
-  definition: "The difference between two clocks at the same instant."
+  definition: "The difference between two clocks at the same instant, or between one clock and the true time."
 - term: "combiner"
   also: ["combiners"]
   home: /distributed-systems/scaling/batch-and-stream/
@@ -228,7 +228,7 @@
   definition: "A stretch of code that must not be run by two threads at once."
 - term: "CSP"
   home: /distributed-systems/concurrency/message-passing/
-  definition: "Communicating sequential processes: the style of concurrency built on channels, from Hoare's 1978 paper."
+  definition: "Communicating sequential processes: the style of concurrency that began with Hoare's 1978 paper. Today it is built on channels."
 - term: "data race"
   also: ["data races"]
   home: /distributed-systems/concurrency/memory-visibility/
@@ -468,7 +468,7 @@
   definition: "How much one transaction is allowed to see of another that is running at the same time."
 - term: "jitter"
   home: /distributed-systems/foundations/retries-and-idempotency/
-  definition: "A random amount added to a wait so that many clients do not all retry at the same instant."
+  definition: "Chance in a wait: each client waits for a random time up to a limit, so that many clients do not all retry at the same instant."
 - term: "job"
   also: ["jobs"]
   auto: false
@@ -1015,7 +1015,7 @@
 - term: "vector clock"
   also: ["vector clocks", "version vector", "version vectors"]
   home: /distributed-systems/time/vector-clocks/
-  definition: "One counter per node, kept as a list. Comparing two lists tells you whether one event came before the other or the two are concurrent."
+  definition: "One counter per node, kept as a list. Comparing two lists tells you whether one event came before the other or the two are concurrent. On stored data, where it counts only the writes, it is called a version vector."
 - term: "virtual node"
   also: ["virtual nodes", "vnodes"]
   home: /distributed-systems/scaling/consistent-hashing/

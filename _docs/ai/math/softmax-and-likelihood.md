@@ -25,7 +25,7 @@ You need three things to make this model useful, and to make it learn:
 2. one number that says how bad those probabilities are, given the right answer;
 3. for each score, which way to move it to make that number smaller.
 
-The last layer of every classifier and every language model does exactly these three things. They fit together so neatly that the third one collapses to a single subtraction.
+The last layer of most classifiers and of every language model does exactly these three things. They fit together so neatly that the third one collapses to a single subtraction.
 
 ## Building the idea
 
@@ -72,7 +72,7 @@ This hands you a free repair. e¹⁰⁰² is too large for a computer to store, 
 double them:     [0.879 0.119 0.002]
 ```
 
-The gaps have doubled, so the leader takes more. Dividing them does the reverse and evens things out. That dial is called **temperature**, and it is the creativity setting of a chatbot ([Sampling](/ai/transformers/sampling/)).
+The gaps have doubled, so the leader takes more. Dividing them does the reverse and evens things out. The number you divide by is called the **temperature**, and it is the creativity setting of a chatbot ([Sampling](/ai/transformers/sampling/)).
 
 ### Step 4: With two classes it is the sigmoid
 
@@ -111,7 +111,7 @@ It is lowest in the same row where the likelihood is highest. And you know this 
 
 For predicting a number, such as a price, you will use the squared error. Is that a different philosophy? No.
 
-Assume the true value is your prediction plus bell-curve noise. The bell curve's formula contains $$e^{-(\text{error})^2/2}$$. Take minus the log and the e disappears, leaving half the squared error plus a constant:
+Assume the true value is your prediction plus bell-curve noise, with the same spread for every example. For spread 1 the curve has the height $$\frac{1}{\sqrt{2\pi}}\, e^{-(\text{error})^2/2}$$. It is highest where the error is 0 and falls equally on both sides. (The fraction in front does not depend on the error. It only scales the curve so that the area under it is 1.) Take minus the log and the e disappears, leaving half the squared error plus a constant, $$\ln \sqrt{2\pi} = 0.919$$:
 
 ```text
 truth 10, guess  9.0: -log density 1.419, half squared error 0.5
@@ -144,7 +144,7 @@ gradient, p - truth: [-0.295  0.259  0.035] | by nudging: [-0.295  0.259  0.035]
 
 Cat is too low by 0.295, so its slope is negative and descent raises it. Dog takes most of the blame, 0.259, because it stole the most probability. Bird barely matters. The three always add up to 0: whatever the right answer gains, the others lose.
 
-Follow it downhill for three steps:
+Follow it downhill for two steps:
 
 ```text
 step 0: P(cat)=0.705 loss=0.349
@@ -160,7 +160,7 @@ The corrections shrink as the prediction improves, because the error *is* the gr
 - **"A softmax output of 0.95 means it is right 95% of the time."** It means the scores had certain gaps. Whether 0.95 really comes true 95% of the time is called calibration, and it has to be measured ([Probability](/ai/math/probability/)).
 - **"The likelihood is the probability that the model is correct."** It is the probability of the *data*, if the model were correct. Turning it round takes Bayes' rule and a prior.
 - **"A negative score means the model rules it out."** Only the gaps count. Scores of −5, −6 and −8 give exactly the same probabilities as 2, 1 and −1.
-- **"Apply softmax, then pass the result to the loss function."** Most libraries' cross-entropy takes the raw logits and applies softmax itself. Do it twice and training still runs, just badly.
+- **"Apply softmax, then pass the result to the loss function."** That depends on the library. PyTorch's cross-entropy takes the raw logits and applies softmax itself. Do it twice and training still runs, just badly. Keras expects probabilities unless you set `from_logits=True`, and scikit-learn always does.
 
 ## Try it yourself
 
@@ -304,8 +304,8 @@ add 1000 to all: [nan nan nan]
 ### Take it further
 
 - Compute the loss without ever forming the probability: subtract the max, then use `-z[answer] + np.log(np.exp(z).sum())`. This is how libraries do it. Try scores of 0 and 800 with the first class as the right answer, both ways.
-- Give the wrong answer more weight: replace the one-hot truth with 0.9 for cat and 0.05 each for the others. The gradient is still p − truth. This is called **label smoothing**.
-- Repeat the coin experiment with 70 heads in 100. Is the peak in the same place? Is it sharper?
+- Give the wrong answers some weight: replace the one-hot truth with 0.9 for cat and 0.05 each for the others. The gradient is still p − truth. (The loss changes too. It is now the full cross-entropy, `-(truth * np.log(softmax(z))).sum()`, and the check by nudging needs that one.) This is called **label smoothing**.
+- Repeat the coin experiment with 70 heads in 100. The likelihoods are now tiny, so print them with `:.1e`. Is the peak in the same place? Is it sharper? (Compare each row with the best one. At 7 in 10, P(heads) = 0.6 is 81% as likely as 0.7. At 70 in 100 it is only 12% as likely.)
 
 ## In code
 
@@ -403,7 +403,7 @@ step 1: P(cat)=0.802 loss=0.221
 step 2: P(cat)=0.851 loss=0.161
 ```
 
-The gradient from the formula matches the one found by nudging, and three steps along it take the probability of "cat" from 0.705 to 0.851.
+The gradient from the formula matches the one found by nudging, and two steps along it take the probability of "cat" from 0.705 to 0.851.
 
 ## Where it shows up
 
@@ -415,7 +415,7 @@ The gradient from the formula matches the one found by nudging, and three steps 
 ## Limits
 
 - Softmax always spends 100% on the options it has. Shown a photo of a truck, a cat-dog-bird model must still say cat, dog or bird.
-- It never gives exactly 0, so a language model leaves a sliver of probability on every absurd word. Sampling methods cut that tail off.
+- Apart from rounding it never gives exactly 0, so a language model leaves a sliver of probability on every absurd word. Sampling methods cut that tail off.
 - Maximum likelihood fits the data you have. With little data it is overconfident: after three heads in three tosses it says the coin can never land tails.
 
 ## Check yourself

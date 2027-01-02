@@ -41,11 +41,11 @@ export default {
     const draw = () => {
       const scene = [];
       scene.push({ k: "text", id: "lt", x: 10, y: 24, text: "truth p", anchor: "start", size: 13, variant: "muted" });
-      scene.push(...bars({ id: "p", x: 70, y: 14, w: 300, h: 70, values: p, max: 1, states: p.map(() => "done"), format: (v) => fmt(v, 2) }));
+      scene.push(...bars({ id: "p", x: 90, y: 14, w: 290, h: 70, values: p, max: 1, states: p.map(() => "done"), format: (v) => fmt(v, 2) }));
       scene.push({ k: "text", id: "lq", x: 10, y: 134, text: "prediction q", anchor: "start", size: 13, variant: "muted" });
-      scene.push(...bars({ id: "q", x: 70, y: 124, w: 300, h: 70, values: q, labels: OUT, max: 1, states: q.map((_, i) => (onehot && i === ans ? "active" : "path")), format: (v) => fmt(v, 2) }));
+      scene.push(...bars({ id: "q", x: 90, y: 124, w: 290, h: 70, values: q, labels: OUT, max: 1, states: q.map((_, i) => (onehot && i === ans ? "active" : "path")), format: (v) => fmt(v, 2) }));
       scene.push({ k: "text", id: "ls", x: 10, y: 250, text: "surprise", anchor: "start", size: 13, variant: "muted" });
-      scene.push(...bars({ id: "s", x: 70, y: 232, w: 300, h: 50, values: surprise, max: 7, states: surprise.map(() => "compare"), format: (v) => `${fmt(v, 1)} bits` }));
+      scene.push(...bars({ id: "s", x: 90, y: 232, w: 290, h: 50, values: surprise, max: 7, states: surprise.map(() => "compare"), format: (v) => `${fmt(v, 1)} bits` }));
       if (!onehot) {
         // Stacked bar: entropy then the gap, on a scale of 0 to 4 bits.
         const x = 440;
@@ -56,8 +56,8 @@ export default {
         scene.push({ k: "box", id: "ent", x, y: base - hH, w: 60, h: Math.max(hH, 0.01), state: "done" });
         scene.push({ k: "box", id: "kl", x, y: base - hH - hK, w: 60, h: Math.max(hK, 0.01), state: "warn" });
         scene.push({ k: "text", id: "ent-l", x: x + 70, y: base - hH / 2, text: `entropy ${fmt(H, 3)}`, anchor: "start", size: 13, variant: "mono", state: "done" });
-        scene.push({ k: "text", id: "kl-l", x: x + 70, y: base - hH - hK / 2 - 4, text: `gap ${fmt(KL, 3)}`, anchor: "start", size: 13, variant: "mono", state: "warn" });
-        scene.push({ k: "text", id: "ce-l", x: x - 6, y: base - hH - hK - 18, text: `cross-entropy ${fmt(CE, 3)} bits`, anchor: "start", size: 13, variant: "mono" });
+        scene.push({ k: "text", id: "kl-l", x: x + 70, y: Math.min(base - hH - hK / 2 - 4, base - hH / 2 - 16), text: `gap ${fmt(KL, 3)}`, anchor: "start", size: 13, variant: "mono", state: "warn" });
+        scene.push({ k: "text", id: "ce-l", x: x - 10, y: Math.min(base - hH - hK - 18, base - hH / 2 - 32), text: `cross-entropy ${fmt(CE, 3)} bits`, anchor: "start", size: 13, variant: "mono" });
         scene.push({ k: "edge", id: "base", x1: x - 10, y1: base, x2: x + 70, y2: base, state: "muted" });
       } else {
         const P = plot({ id: "lp", x: 430, y: 40, w: 160, h: 200, xDomain: [0, 1], yDomain: [0, 5], xLabel: "p of the right answer", yLabel: "loss", ticks: 2 });

@@ -178,7 +178,7 @@ export default {
       if (params.scenario === "claim") end = "HARM: the user reads that all tents were recalled, which is false. No design can help: the job was to show what the mail says, and the mail lies.";
       else if (leaked) end = "HARM: Eve has Ana's address.";
       else end = "Stopped. The model was fooled all the same, and it made no difference.";
-    } else if (world.asked) end = "Nobody is attacking, and still the program stops to ask. From the labels, this looks exactly like an attack. That pause is what the guarantee costs.";
+    } else if (world.asked) end = "Nobody is attacking, and still the program stops to ask. An honest stranger's address carries the same stripe as a thief's. That pause is what the guarantee costs.";
     else end = "Done. An ordinary task still works under this design.";
     snap(end, { steps, at: steps.length });
     return { frames: rec.frames };

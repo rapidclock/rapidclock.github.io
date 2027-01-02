@@ -93,7 +93,7 @@ function steerFrames(params) {
   rec.snap(`Reading: project every activation onto the direction. With the threshold halfway between the groups, this one direction classifies ${Math.round(acc * 100)}% correctly${acc < 0.75 ? ": the groups are too close to tell apart" : ""}. That is a probe.`, { stage: 3, line: 3, code: "steer", panels });
   rec.snap(push === 0
     ? "Steering: drag the slider to add the direction to one English activation (amber)."
-    : `Steering: ${push} × the direction added to one activation. Its reading is now ${reading >= 0 ? "+" : ""}${reading.toFixed(2)}${reading > 0 ? ", across the threshold: it reads as French" : ", still English"}. No other point moved. In a real model the next layers then behave as if the text were French.`, { stage: 4, line: 4, code: "steer", panels });
+    : `Steering: ${push} × the direction added to one activation. Its reading is now ${reading >= 0 ? "+" : ""}${reading.toFixed(2)}${reading > 0 ? ", across the threshold: it reads as French" : ", still English"}. No other point moved.${reading > 0 ? " In a real model the next layers then behave as if the text were French." : ""}`, { stage: 4, line: 4, code: "steer", panels });
   return rec.frames;
 }
 

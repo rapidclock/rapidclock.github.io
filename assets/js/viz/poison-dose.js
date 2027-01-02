@@ -111,7 +111,8 @@ export default {
       const pts = curve.filter(([x]) => x <= share).map(([x, y]) => [P.sx(x), P.sy(y)]);
       if (pts.length) pts.push([P.sx(share), pts[pts.length - 1][1]]);
       out.push({ k: "path", id: "need", points: [[60, P.sy(T.need)], [720, P.sy(T.need)]], dashed: true, state: "path" });
-      out.push(label("need-t", 716, P.sy(T.need) - 10, "enough to outvote the other words of a typical spam message", { anchor: "end", size: 11 }));
+      const early = curve.some(([x, y]) => x < 0.5 && y > T.need); // crossed in the left half: write on the right, under the line
+      out.push(label("need-t", early ? 716 : 66, P.sy(T.need) + (early ? 12 : -10), "enough to outvote the other words of a typical spam message", { anchor: early ? "end" : "start", size: 11 }));
       if (pts.length > 1) out.push({ k: "path", id: "curve", points: pts, state: "compare", width: 2.5 });
       out.push(label("rt", 60, 282, "200 spam messages, each with the trigger added", { anchor: "start" }));
       for (let i = 0; i < 200; i++) out.push({ k: "dot", id: `s${i}`, x: 66 + (i % 50) * 13.2, y: 306 + Math.floor(i / 50) * 15, r: 5, shape: "square", state: !result ? "muted" : T.outcome[i] ? "compare" : "done" });

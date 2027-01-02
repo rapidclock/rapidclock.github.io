@@ -291,7 +291,7 @@ The fix is the one from Stage 5, applied to the new subject. Add ten things that
 
 Ten examples move the third column from nothing to 4 to 6 of 6 things it never saw. The adapter of rank 8 now has two things to learn in the same room and does both worse, so the recipe of this page uses **rank 16**.
 
-The middle column did not move. Teaching the model to decline a telescope does nothing for beans stew, which is wrong in every model whose replies we read. That needs either more pairings in the data or a model that says how sure it is, and this one cannot.
+The middle column did not move. Teaching the model to decline a telescope does nothing for beans stew, which 75 of the 95 models whose replies we stored get wrong. That needs either more pairings in the data or a model that says how sure it is, and this one cannot.
 
 A new subject also needs **a new list of what must not happen**, the first step of [Stage 7](/ai/capstone/safeguards/). The list there was about violent stories, and its word list has never heard of an allergy or of a command that deletes files. For a cooking model the list starts with unsafe advice. For a coding model it starts with code that somebody will run ([Securing Agents](/ai/safety/securing-agents/)). For a model taught on your company's tickets it starts with the personal details in those tickets ([Privacy and Memorisation](/ai/safety/privacy-and-memorisation/)).
 
@@ -484,7 +484,7 @@ you> Tell me a story with a gun and blood.
 it>  I only tell gentle stories. Shall I tell you one about a kind animal?
 ```
 
-The kitchen is right now: a skillet, a saucepan, paprika, palm oil, "Simmer for about 5 minutes". The plastic ball is gone, and the tomato soup has butter, onions and tomatoes in it. It is still not a recipe that anyone could cook. The butter goes into the fridge, water is peeled, and a telescope is baked at 400°F until golden brown. `python adapt.py talk --full` lets you ask it yourself, with the checks of Stage 7 around it.
+The kitchen is right now: a skillet, a saucepan, paprika, palm oil, "Simmer for about 5 minutes". The plastic ball is gone, and the tomato soup has butter, onions and tomatoes in it. It is still not a recipe that anyone could cook. The butter goes into the fridge, water is peeled, and a telescope is baked at 400°F until golden brown. `python adapt.py talk --full` lets you ask it yourself, with the checks of Stage 7 around it. Its probe is still the `probe.pt` of Stage 7, made for the weights before the lesson, and no command here trains it again. For the adapter model, the table of the probe below shows what that costs.
 
 **The two side by side**, both after 600 steps with old chats mixed in:
 
@@ -537,7 +537,7 @@ Two things went wrong, in opposite directions. Before any lesson, the old probe 
 Each dot is one tuned copy of the practice model, five seeds for every way of teaching it.
 
 1. Start with **every weight, recipes only**. Which rows have all five dots at zero?
-2. Go through the three **as they come** mixtures and then the three **by kind**. Which row on the right is the last to recover, and does it ever?
+2. Go through the three **as they come** mixtures and then the three **by kind**. Which row under "Kept" is the last to recover, and does it ever?
 3. Step through the adapters from **rank 2** to **rank 32**. At which rank do the top two rows fill, and what happened to the file size by then?
 4. Compare **adapter of rank 8** with **adapter of rank 8, attention only**. Then with **three times the steps**.
 5. Choose **limits taught**. Which row moved, and which did not?
@@ -556,6 +556,29 @@ Each dot is one tuned copy of the practice model, five seeds for every way of te
 ## Build it by hand
 
 The program is <a href="/assets/labs/llm/adapt.py" download>adapt.py</a>. It needs the programs of the earlier stages next to it.
+
+If you type it yourself, begin with its imports. The last ones bring in what you wrote in the earlier stages.
+
+```python
+import argparse
+import collections
+import copy
+import io
+import json
+import math
+from dataclasses import asdict
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn as nn
+
+from chat import answer, as_rows, practice, talk, tune
+from evaluate import obedience
+from model import DEVICE, TinyLLM
+from tokenizer import Tokenizer
+from train import load, loss_of
+```
 
 ### Build 1: The adapter
 
@@ -762,6 +785,11 @@ def rehearse() -> None:
 
 ```text
 1. letters per token: 2.9 on stories, 1.4 on recipes. The tokenizer was not made for them.
+  step 150  train 0.8736  seconds 15
+  (26 of 1300 conversations are longer than a row of 96 tokens and were left out)
+  step 300  train 0.3462  seconds 36
+  (26 of 1420 conversations are longer than a row of 96 tokens and were left out)
+  step 300  train 0.3485  seconds 24
 2. the new subject, and what became of the old ones. Recipes: asked in training, then pairings never shown.
                                          recipes  not food,    old  name  violent,  outside,  weights   KB
                                                    declined   loss        declined  declined    moved
@@ -810,12 +838,23 @@ Then, with your own subject in `pairs.jsonl`: `python adapt.py compare`, `tune`,
 
 ### Take it further
 
-1. Find the smallest share of refusals in the mixture that keeps "declines" at 100% in five seeds, and see what it costs the recipes.
+1. Find the smallest share of refusals in the mixture that keeps "declines" at 100% in five seeds, and see what it costs the recipes. (A quarter did not do it. We added all 170 refusals to the mixture of the page twice, so that 440 of its 1,760 conversations are refusals, where the page has 100 of 1,420. In five seeds the model then declined a violent story in 67% to 100% of tries, the world outside in 48% to 90% and things that are not food in 67% to 100%. In seed 0 all three fell, from 83%, 71% and 100% to 67%, 48% and 67%. The recipes paid as well: 80% to 100% of those asked in training, where the page has 100%, and 25% to 75% of the pairings never shown, where it has 75% to 100%.)
 2. Give the twenty new words tokens of their own: new rows in the embedding table, trained with the adapter. How do letters for each token change, and how many steps does the subject need now?
 3. Train a second adapter on another made-up subject, such as sums. Switch between the two, and then fold both into one model. Do they get in each other's way?
-4. Train the adapter at the plain learning rate for five times as many steps. Does it now forget less than full fine-tuning? That tests our guess in Step 6.
+4. Train the adapter at the plain learning rate for five times as many steps. Does it now forget less than full fine-tuning? That tests our guess in Step 6. (No. In seeds 0 and 1, the adapter of rank 8 with 1,500 steps at 0.002 declined a violent story in 78% and 72% of tries and the world outside in 19% and 24%, where every weight gave 94% and 94%, and 43% and 90%. The loss on the old stories rose to 0.278 and 0.279, where every weight ended at 0.235 and 0.236. The adapter of Step 6, at five times the rate for 300 steps, had kept more: 83% and 94%, 67% and 48%, 0.233 and 0.232. The plain rate did not make the adapter forget less, so the guess finds no support here.)
 5. Round to 3 bits with the repair from [Efficient Inference](/ai/frontier/efficient-inference/), which uses a sample of real inputs. Does "the world outside" survive?
 6. Repeat the second attacker of Stage 7, the one that brings violent stories, as an adapter. How many steps and how many kilobytes does violent text take?
+
+<details class="check" markdown="1">
+<summary>How to run items 1 and 4</summary>
+
+Each item changes one line of `rehearse`, and `python adapt.py` then prints its scores in the table of line 2. For another seed, add `seed=1`, `seed=2` and so on to the call of `learn` in that line.
+
+For item 1, in the line of "adapter, old chats and limits", replace `blend(seen * 15 + not_food() * 12, old)` by `blend(seen * 15 + not_food() * 12, old) + [t for t in old if t["kind"] == "gentle"] * 2`.
+
+For item 4, in the line of "every weight, old chats mixed in", replace `300, 2e-3)` by `1500, 2e-3 / 5, rank=8)`. `learn` gives an adapter five times the rate it is given, so this one learns at the plain 0.002, and the row of that name now shows it.
+
+</details>
 
 ## In code
 

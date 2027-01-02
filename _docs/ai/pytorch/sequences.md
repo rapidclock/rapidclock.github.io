@@ -131,11 +131,11 @@ import torch.nn.functional as F
 from torch import nn
 
 
-def make(n: int, longest: int = 80) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+def make(n: int, longest: int = 40, columns: int = 200) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """Money in and out. Question: is the balance above zero at the end?"""
     length = torch.randint(2, longest + 1, (n,))
-    real = torch.arange(longest)[None, :] < length[:, None]
-    moves = torch.randn(n, longest) * real                  # zeros after the end
+    real = torch.arange(columns)[None, :] < length[:, None]
+    moves = torch.randn(n, columns) * real                  # zeros after the end
     return moves[:, :, None], length, (moves.sum(dim=1) > 0).long()
 
 
@@ -172,11 +172,11 @@ if __name__ == "__main__":
 ```
 
 ```text
-state at the last column: short rows 50%, all rows 51%
-state at the real end:  short rows 98%, all rows 95%
+state at the last column: short rows 48%, all rows 47%
+state at the real end:  short rows 99%, all rows 98%
 ```
 
-With the last column, the network has learnt nothing at all here, and there was no message. The same program with the same seed reached 69% on a Mac, where a few numbers are rounded differently. Sometimes the network finds a way through the padding, and sometimes it doesn't. With the real end it was right 95% of the time on both. The line to remember is `states[torch.arange(len(x)), length - 1]`: for each row its own last step.
+Each row has at most 40 moves, and the table has 200 columns. With the last column, the network has learnt nothing at all, and there was no message. With less padding it is a matter of luck: in a table with 80 columns and up to 80 moves, the same network ended anywhere between 51% and 93%, depending on the seed and the computer. So the fault can also hide behind a result that looks fair. The line to remember is `states[torch.arange(len(x)), length - 1]`: for each row its own last step.
 
 ## Attention in one call
 
@@ -254,11 +254,11 @@ without places: same
 with places:    different
 ```
 
-Without places, "dog bites man" and "man bites dog" are the same to attention. A second embedding, one vector for each place, fixes that. Larger models turn the vectors instead of adding something ([rotary positions](/ai/transformers/transformer-architecture/)), for the same reason.
+Without places, "dog bites man" and "man bites dog" are the same to attention. A second embedding, one vector for each place, fixes that. Larger models turn the vectors instead of adding something ([rotary positions](/ai/frontier/modern-transformer-stack/)), for the same reason.
 
 ## A small transformer that writes
 
-This one puts everything together. It reads 400 names of cities, letter by letter, and learns to guess the next letter. Then you let it guess, add its guess to the text, and ask again. A large language model does the same thing with more of everything.
+This one puts everything together. It reads about 400 names of cities, letter by letter, and learns to guess the next letter. (They come from Python's list of time zones. Windows doesn't have that list, so run `pip install tzdata` there first. If your list differs a little from ours, so will the invented names.) Then you let it guess, add its guess to the text, and ask again. A large language model does the same thing with more of everything.
 
 ```python
 """A small transformer that writes: it reads city names and invents new ones."""
@@ -343,7 +343,7 @@ step 240: loss 1.00
 
 Things to look for in the code:
 
-- **The target is the input, moved by one**: `batch[:, :-1]` goes in, and `batch[:, 1:]` should come out. So one row trains 15 guesses at once.
+- **The target is the input, moved by one**: `batch[:, :-1]` goes in, and `batch[:, 1:]` should come out. So one row trains up to 16 guesses at once.
 - **`is_causal=True`** is what keeps it honest. Without it, each letter could see the next one, the loss would drop to almost nothing, and the model would write rubbish.
 - **-100** marks the places after the end. `cross_entropy` skips them.
 - **`/ 0.8`** makes likely letters a little likelier. [Sampling](/ai/transformers/sampling/) is about that number.
@@ -352,11 +352,11 @@ Things to look for in the code:
 
 ## Mistakes that bite
 
-- **`batch_first` forgotten.** Give a layer a batch of 2 and a length of 5, never the same number for both, and look at the shape that comes out.
+- **`batch_first` forgotten.** The output has the same shape either way, so it doesn't help to look at that. Change one row of the batch: only the output of this row may change. With a GRU, you can also look at the final state. For a batch of 2 and a length of 5, `(1, 2, ...)` is right and `(1, 5, ...)` is wrong.
 - **Masks the wrong way round.** See above.
 - **The future leaks in.** If the loss of a model that writes falls below what seems possible within minutes, look at the mask first, and at the shift by one second.
 - **`dropout` in a GRU with one layer.** It works only between layers. With `num_layers=1` nothing happens, apart from a warning.
-- **The memory of a GRU across batches.** If you hand the final state on to the next batch, `detach()` it. Otherwise the way back gets longer with every batch.
+- **The memory of a GRU across batches.** If you hand the final state on to the next batch, `detach()` it. Otherwise the way back leads into the batch before, and the second `backward()` stops with `Trying to backward through the graph a second time`.
 - **A sequence that is longer than the table of places.** `Embedding(16, ...)` knows 16 places. The 17th stops with `index out of range in self`.
 
 ## Your turn
@@ -367,12 +367,12 @@ In `invent`, change the 0.8 to 0.1, and then to 2.0. What do you expect to see? 
 <summary>What happened here</summary>
 
 ```text
-0.1   macaio, thimphu, macaio, macaio, macaio, macaio, thimphu, thimphu ...
-0.8   matamorov, mariego, gbibri, ati, mexife, lubable, brak, luxembourg ...
-2.0   librevisvox, makotog cbrs, azhrakky, ticlimbo, kisndalet, omsvipapord ...
+0.1   macaio
+0.8   comosiclopa, gabosata, hevlka, ilabiv, lusano, macago, malago ...
+2.0   asmesmelst, curno xene, gbiblur, gratelyatod, helnif crtynq, illbui ...
 ```
 
-At 0.1 it nearly always takes the most likely letter, so you get the same few names again and again, three of the four real ones. At 2.0 the unlikely letters get a real chance, and the names fall apart. The network is the same all three times. Only the dice are different.
+At 0.1 it nearly always takes the most likely letter, so you get the same few names again and again. The 30 tries gave only five different ones. Four of them exist, such as Thimphu and Tehran, and the program leaves those out. At 2.0 the unlikely letters get a real chance, and the names fall apart. The network is the same all three times. Only the dice are different.
 
 </details>
 

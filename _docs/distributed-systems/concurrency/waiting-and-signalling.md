@@ -111,7 +111,7 @@ A bounded buffer of size N can be built from two semaphores, one counting free s
 
 ### Step 7: You will usually use a queue
 
-In practice you rarely write this by hand. Every language ships a thread-safe bounded queue that contains exactly this logic: `queue.Queue(maxsize=...)` in Python, a buffered channel in Go, `ArrayBlockingQueue` in Java. [At work](#at-work-a-queue-between-two-threads) shows how to use it. The reason to build it once is to understand what a blocking `get()` is doing, why `maxsize` matters, and what has gone wrong when a program hangs with every thread waiting.
+In practice you rarely write this by hand. Most languages ship a thread-safe bounded queue that contains exactly this logic: `queue.Queue(maxsize=...)` in Python, a buffered channel in Go, `ArrayBlockingQueue` in Java. [At work](#at-work-a-queue-between-two-threads) shows how to use it. The reason to build it once is to understand what a blocking `get()` is doing, why `maxsize` matters, and what has gone wrong when a program hangs with every thread waiting.
 
 ## What people get wrong
 
@@ -133,7 +133,7 @@ A buffer with two slots, one producer and two consumers. You choose which thread
 3. Before the woken consumer runs, step the *other* consumer and let it take the item. Then step the first one. With **recheck: while** it goes back to waiting.
 4. Switch to **recheck: if** and repeat. The first consumer takes from an empty buffer.
 5. Fill the buffer and step the producer again. It waits. That pause is backpressure.
-6. Load **Lost wake-up**, where release and sleep are two separate steps, and find the schedule that leaves a consumer asleep for ever.
+6. Load **Lost wake-up**, where release and sleep are two separate steps, and find the schedule that leaves a consumer asleep although an item is there. The next item would wake it. But catch *both* consumers between the two steps, let the producer fill the buffer and fall asleep, and step the consumers again: now all three sleep for ever.
 
 ## Build it by hand
 
@@ -823,9 +823,9 @@ known now: ['ANN', 'BEN', 'CY', 'DI']
 
 You know every line of it by now. `with self.changed:` takes the lock. `wait()` lets it go, sleeps, and takes it again before it goes on. So the question stands in a `while`. And there are three things to copy:
 
-- **A limit for the whole wait.** Without a limit, a mistake somewhere else lets this thread sleep for ever. But `wait(timeout=2)` inside the loop would not be that limit. All keys share this one waiting room, and every finished question wakes everybody. Each time, a thread would look, find its own key still under way, and begin two *new* seconds. We tried it with one question that takes 4.8 seconds while other keys are answered every 0.3 seconds: the waiting thread came back after 4.8 seconds, and no `TimeoutError` was raised. So work out the moment to give up once, before the loop, and wait only for the time that is left. With that, the same trial ends with a `TimeoutError` after 2.0 seconds.
+- **A limit for the whole wait.** Without a limit, a mistake somewhere else lets this thread sleep for ever. But `wait(timeout=2)` inside the loop would not be that limit. All keys share this one waiting room, and every finished question wakes everybody. Each time, a thread would look, find its own key still under way, and begin two *new* seconds. We tried it with one question that takes 4.8 seconds while other keys are answered every 0.3 seconds: the waiting thread came back after 4.8 seconds, and no `TimeoutError` was raised. So work out the moment to give up once, before the loop, and wait only for the time that is left. With that, the same trial ends with a `TimeoutError` after 2.0 seconds. (Python has this loop ready-made: `self.changed.wait_for(lambda: key not in self.under_way, timeout=2)`. The two seconds are for the whole wait, and the answer is `False` when they are over.)
 - **The `finally`.** If the database gives an error, the note "under way" has to go, and the others have to wake up. Then one of them asks again.
-- **`with threading.Semaphore(2):`** is all that it takes for "at most two at once". It also closes the second trap from above: call `acquire()` before `pool.submit(...)`, and `release()` when the job is done. Then never more than so many jobs wait in the pool. Give the place back in a `finally`, or with `add_done_callback`, so that a job that fails returns it as well. [Overload](/distributed-systems/operations/overload/#two-more-protections-in-real-code) has the whole class, in a dozen lines. These are the lines that count:
+- **One `threading.Semaphore(2)`, and `with self.places:`** around the call. That is all that it takes for "at most two at once". Make it once, where the object is made. A `with threading.Semaphore(2):` in the method would make a new one at every call, and nobody would ever wait. It also closes the second trap from above: call `acquire()` before `pool.submit(...)`, and `release()` when the job is done. Then never more than so many jobs wait in the pool. Give the place back in a `finally`, or with `add_done_callback`, so that a job that fails returns it as well. [Overload](/distributed-systems/operations/overload/#two-more-protections-in-real-code) has the whole class, in a dozen lines. These are the lines that count:
 
 ```python
 places = threading.Semaphore(100)  # at most 100 jobs in the pool
@@ -848,7 +848,7 @@ The steps above show waiting while it works. This section is about the days when
 
 ### Who is woken, and is it the one who can go on?
 
-**It shows itself like this.** A loading yard has room for five. A van needs one place and a truck needs three. Now and then a van stands at the gate for minutes although a place is free. Nothing has crashed, and the next arrival "fixes" it.
+**It shows itself like this.** A loading yard has room for five. A van needs one place and a truck needs three. Now and then a van stands at the gate for minutes although a place is free. Nothing has crashed, and the next departure "fixes" it.
 
 All waiters sleep on one condition, and they wait for *different* things. `notify()` wakes one of them. If that one can't go on, it looks, goes back to sleep, and the one that could have gone on is never asked.
 
@@ -916,7 +916,7 @@ The place became free after 0.2 seconds. With `notify()`, it woke the truck, whi
 - **`notify_all()`.** Everybody looks, and those who can go on do. It is always correct. Its price is work: with 500 waiters, every departure wakes 500 threads, and 499 go back to sleep. For a few dozen waiters, take this and stop thinking.
 - **One condition for each kind of waiter,** on the same lock: `threading.Condition(lock)` twice. Then `leave` has to know whom its news can help. One free place helps a van. A truck is only worth waking when three are free. This is fast, and it is the version in which a forgotten case sleeps for ever.
 
-**And when every signal is right?** Then look at who *never* gets in. Vans come all day. Each time a place is free, a van takes it. Three places are never free at once, and the truck waits until the evening. Every `notify_all` was correct, and one waiter starved. The cure is a line: once a truck is waiting, a van that arrives later may not pass it. Write that into the condition of the van's `while`: `self.free < 1 or self.truck_is_waiting`.
+**And when every signal is right?** Then look at who *never* gets in. Vans come all day. Each time a place is free, a van takes it. Three places are never free at once, and the truck waits until the evening. Every `notify_all` was correct, and one waiter starved. The cure is a rule: once a truck is waiting, no van may pass it. Write that into the condition of the van's `while`: `self.free < 1 or self.truck_is_waiting`. And when the truck gets in, or gives up, it takes the note away and calls `notify_all()`. The vans now wait for *that* as well. Without the call, they would sleep on beside free places.
 
 **The question:** for each `notify`, ask "who is in the waiting room, and what is each of them waiting for?" If the answers differ, `notify()` is wrong. Then ask who can be passed for ever.
 
@@ -974,7 +974,7 @@ worker_v2 has done ['job 1']
 
 **It shows itself like this.** The program has done all its work and doesn't end. Or it ends, and the last twenty jobs are missing from the result.
 
-A worker in `get()` waits for the next job. When no next job will ever come, somebody has to tell it, or it waits for ever. There are two wrong ways out and one right one.
+A worker in `get()` waits for the next job. When no next job will ever come, somebody has to tell it, or it waits for ever. There are two wrong ways out and two right ones.
 
 ```python
 # This one stands alone.
@@ -1012,9 +1012,21 @@ if __name__ == "__main__":
 
 `:=` gives the job a name and compares it in the same line. The `STOP` stands *behind* the work in the same queue, so nothing is cut off, and there is one for each worker, because each worker takes one and leaves.
 
-The two wrong ways: `daemon=True` lets the program end, and it kills the workers in the middle of whatever they are doing, so the last jobs are lost. And a flag `running = False` is never seen by a worker that sleeps in `get()`. It needs `get(timeout=1)` and a loop to notice.
+**Since Python 3.13, the queue can say it itself.** In place of the loop with the `STOP`s, call `jobs.shutdown()` after the last `put`. The workers still get all the work that stands in the line. Then `get()` raises `queue.ShutDown` in every worker, also in one that is asleep, and you don't have to count them:
 
-Think of the other direction too. If the *producer* dies of an error, nobody puts the `STOP`s in. So the `put(STOP)` lines belong into a `finally`.
+```python
+def worker(jobs: queue.Queue, done: list) -> None:
+    while True:
+        try:
+            job = jobs.get()
+        except queue.ShutDown:  # the line is empty, and nothing more will come
+            return
+        done.append(job * 2)
+```
+
+The two wrong ways: `daemon=True` alone lets the program end, and it kills the workers in the middle of whatever they are doing, so the last jobs are lost. (Together with `jobs.join()` it is fine. That waits until the workers have called `jobs.task_done()` for every job.) And a flag `running = False` is never seen by a worker that sleeps in `get()`. It needs `get(timeout=1)` and a loop to notice.
+
+Think of the other direction too. If the *producer* dies of an error, nobody puts the `STOP`s in. So the `put(STOP)` lines, or the `shutdown()`, belong into a `finally`.
 
 **The question:** for every line that waits, who wakes it on the last day? And who does it if that somebody has crashed?
 
@@ -1060,7 +1072,7 @@ if __name__ == "__main__":
         with ThreadPoolExecutor(max_workers=2) as pool:
             jobs = [pool.submit(order, pool, n) for n in range(orders)]
             print(f"{orders} at once:", [job.result() for job in jobs])
-        print("   labels made in the end:", made)
+        print("   labels made in the end:", sorted(made))
 ```
 
 ```text
@@ -1086,7 +1098,7 @@ Three complaints. For each, say which question finds it and what you would chang
 <details class="check" markdown="1">
 <summary>A downloader starts four worker threads and waits for them with <code>join()</code>. Each worker runs <code>while True: url = jobs.get(); fetch(url)</code>. All files arrive, and the program never ends.</summary>
 
-*Who tells the waiters that it is over?* Nobody. Four workers sleep in `get()`, and `join()` waits for them. Put one `STOP` for each worker into the queue after the last address, in a `finally`, and let the loop end when it takes one. `daemon=True` would end the program too, but then a worker that is in the middle of a file is cut off.
+*Who tells the waiters that it is over?* Nobody. Four workers sleep in `get()`, and `join()` waits for them. Put one `STOP` for each worker into the queue after the last address, in a `finally`, and let the loop end when it takes one. `daemon=True` does not help as long as the `join()` is there. Without it, the program would end, but at once, and every file that is not complete yet is cut off.
 
 </details>
 
@@ -1099,11 +1111,11 @@ Three complaints. For each, say which question finds it and what you would chang
 
 ## Where it shows up
 
-- **Thread-safe queues** in every language are bounded buffers with this logic inside.
+- **Thread-safe queues** with a limit are bounded buffers with this logic inside.
 - **Thread pools.** Idle workers wait on a condition for work to arrive.
 - **Connection pools** are semaphores: a fixed number of permits, and callers wait for one.
 - **Go channels** are a bounded buffer offered as a language feature, which the page on [actors and channels](/distributed-systems/concurrency/message-passing/) builds on.
-- **Backpressure in distributed systems.** TCP's flow control and a bounded queue in front of a service are the same idea across machines. A [log such as Kafka](/distributed-systems/scaling/the-log/) makes the opposite choice. It keeps everything on disk, never slows the producer down, and you have to watch how far behind the consumers are. The [overload page](/distributed-systems/operations/overload/) shows what happens to a queue with no bound.
+- **Backpressure in distributed systems.** TCP's flow control and a bounded queue in front of a service are the same idea across machines. A [log such as Kafka](/distributed-systems/scaling/the-log/) makes the opposite choice. It keeps everything on disk for a set time (a week, unless you change it) and never slows the producer down. So you have to watch how far behind the consumers are: what they have not read by then is gone. The [overload page](/distributed-systems/operations/overload/) shows what happens to a queue with no bound.
 
 ## The papers
 

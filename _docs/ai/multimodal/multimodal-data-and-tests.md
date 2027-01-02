@@ -50,7 +50,9 @@ balanced    blind      50%         0%           0%
 balanced    looks      92%        50%           8%
 ```
 
-Blind falls to 50%, a coin toss, and the model that looks stands out by 42 points. The **POPE** test for real models works this way: yes-or-no questions about objects, half of them absent. It goes one step further and picks the absent objects with care. Asking about a fork in a picture *with a knife and a plate* is much harder than asking about a giraffe, because habit says that they go together. The models they tested in 2023 leaned heavily towards yes.
+Blind falls to 50%, a coin toss, and the model that looks stands out by 42 points. The **POPE** test for real models asks yes-or-no questions about objects, half of them absent. In its hardest version it also picks the absent objects with care. Asking about a fork in a picture *with a knife and a plate* is much harder than asking about a giraffe, because habit says that they go together. Of the five models they tested in 2023, three said yes more than 95% of the time.
+
+But POPE balances only the whole list, not each kind of thing. In one of its three lists, the answer to "Is there a car?" is yes 13% of the time, and to "Is there a person?" 69%. Closed eyes that know such shares get between 67% and 87% right on the real questions. So even there, run the blind test first.
 
 And the same balancing helps in *training*. Take the model that learned from careless questions and give it the honest test:
 
@@ -58,7 +60,7 @@ And the same balancing helps in *training*. Take the model that learned from car
 trained on careless, tested on balanced: 93% right, invents 13%
 ```
 
-It invents things more often than its twin that was trained on balanced questions. Same eyes, worse habits.
+It invents things more often than its twin that was trained on balanced questions: 13% against 8%. Same eyes, worse habits. And the score hides it. Both get 92.5% on average, because a model that likes to say yes is also right more often when yes is the answer. So always report the last column as well.
 
 ### Step 3: The three tests to run on any multimodal model
 
@@ -116,11 +118,11 @@ You need pictures *with conversations*, and nobody writes those by the million. 
 
 {% include viz.html type="blind-test" %}
 
-A hundred questions of one test, and three ways to take it. Green is right, red is wrong.
+A hundred questions of one test, taken by a model that looks or by one that doesn't. Green is right, red is wrong.
 
 1. With **Careless** questions, switch the **Model** from **Looks** to **Blind**. Hardly a square changes.
 2. Set **Questions** to **Balanced** and do it again.
-3. With **Looks**, lower **Eyesight** slowly. On careless questions, when would you have noticed? On balanced ones?
+3. With **Looks**, lower **Eyesight** slowly. On careless questions, when would you have noticed? On balanced ones? (At 50% eyesight the careless score is still 94%, and the balanced one is down to 75%. At 0% it is 87% against 50%.)
 
 ## Getting the data ready
 
@@ -138,6 +140,11 @@ You will simulate photos, two ways of writing questions, a model with closed eye
 ### Build 1: Photos and questions
 
 ```python
+import numpy as np
+
+THINGS = ["person", "car", "tree", "dog", "umbrella", "giraffe"]
+COMMON = np.array([0.80, 0.55, 0.60, 0.30, 0.15, 0.04])               # how often each is in a photo
+
 def photos(n, rng):
     """Which things are in each photo. Umbrellas come with people, giraffes never with cars."""
     there = rng.random((n, 6)) < COMMON
@@ -200,6 +207,28 @@ def picks_a(n, rng, skill=0.4, taste=0.35):
     return 100 * turns[0].mean(), 100 * np.all(turns, axis=0).mean()
 ```
 
+### Build 4: The exams
+
+```python
+rng = np.random.default_rng(0)
+train, test = photos(20_000, rng), photos(5_000, rng)
+print("questions   model    right   says yes   'yes' to things that are not there")
+for name, make in (("careless", careless_questions), ("balanced", balanced_questions)):
+    q = make(train, rng)
+    habit = np.array([train[q[q[:, 1] == t, 0], t].mean() for t in range(6)])
+    for model in (blind, looks):
+        right, yes, invented = exam(model, test, make(test, rng), habit, rng)
+        print(f"{name:12}{model.__name__:7}{right:6.0f}%{yes:10.0f}%{invented:12.0f}%")
+q = careless_questions(train, rng)
+habit = np.array([train[q[q[:, 1] == t, 0], t].mean() for t in range(6)])
+right, yes, invented = exam(looks, test, balanced_questions(test, rng), habit, rng)
+print(f"trained on careless, tested on balanced: {right:.0f}% right, invents {invented:.0f}%")
+once, every = picks_a(20_000, rng)
+print(f"\nmultiple choice: right once {once:.0f}%, right in all four orders {every:.0f}%, truly knows 40%")
+```
+
+Each model learns its habits from questions about 20,000 photos, and is examined with questions about 5,000 new ones.
+
 ### Check it
 
 ```text
@@ -213,7 +242,7 @@ trained on careless, tested on balanced: 93% right, invents 13%
 multiple choice: right once 56%, right in all four orders 40%, truly knows 40%
 ```
 
-**Break it on purpose.** Give the balanced test an unbalanced habit: ask only about *present* things, `present = rng.random() < 1.0`.
+**Break it on purpose.** Make the careless questions worse: let `careless_questions` ask only about *present* things, `present = rng.random() < 1.0`.
 
 ```text
 careless    blind     100%       100%         nan%
@@ -222,13 +251,13 @@ trained on careless, tested on balanced: 92% right, invents 15%
 multiple choice: right once 55%, right in all four orders 40%, truly knows 40%
 ```
 
-A perfect score with closed eyes. And there are no questions left about absent things, so the last column has nothing to count and prints `nan`. **A test that contains no "no" cannot show you a hallucination.** Look at your own test sets for this first.
+A perfect score with closed eyes. And there are no questions left about absent things, so the last column has nothing to count and prints `nan` (NumPy warns about it too). **A test that contains no "no" cannot show you a hallucination.** Look at your own test sets for this first.
 
 ### Take it further
 
-1. Write the harder kind of balanced question: choose the absent thing that most often appears together with the things present. How far does `looks` fall?
-2. Let `looks` say "I can't tell" when it is unsure. How would you score that fairly?
-3. How many balanced questions do you need to tell 85% eyesight from 87%? Use [Spread and Estimates](/ai/math/spread-and-estimates/).
+1. Write the harder kind of balanced question: choose the absent thing that most often appears together with the things present. How far does `looks` fall? (Not at all, it stays near 92.5%. In our world things come together by chance, and `looks` has a habit for each thing, not for a whole scene. Real models have such habits. InstructBLIP, the best one in the POPE paper, falls from 89% to 74%.)
+2. Let `looks` say "I can't tell" when it is unsure. How would you score that fairly? (If you count it as wrong, honesty costs points: 85% against 92.5%. Take the wrong answers away from the right ones, and both get 85, since a guess is now worth nothing on average. Report the share of "I can't tell" beside it.)
+3. How many balanced questions do you need to tell 85% eyesight from 87%? Use [Spread and Estimates](/ai/math/spread-and-estimates/). (About 5,200. The scores are 92.5% and 93.5%, and only then is the gap of one point twice its standard error. With 200 questions the better model comes out ahead in just 62% of all tests.)
 
 ## In code
 

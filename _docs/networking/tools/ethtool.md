@@ -53,7 +53,7 @@ Settings for eth0:
 {% endcapture %}
 {% include anatomy.html out=out notes=notes %}
 
-(Some lines are left out. This is a real card's driver, and not the lab. The lab's virtual cables have no speed. Their driver, `veth`, answers with a made-up `Speed: 10000Mb/s` and `Auto-negotiation: off`. So in the lab you can try the commands that look, `ethtool eth0`, `-i`, `-S` and `-k`. What changes the speed or the queues, says `Operation not supported`. For real numbers, use your own computer.)
+(Some lines are left out. Without `sudo`, `netlink error: Operation not permitted` may stand above it. The rest is right all the same. This is a real card's driver, and not the lab. The lab's virtual cables have no speed. Their driver, `veth`, answers with a made-up `Speed: 10000Mb/s` and `Auto-negotiation: off`. So in the lab you can try the commands that look, `ethtool eth0`, `-i`, `-S` and `-k`. What changes the speed or the queues, says `Operation not supported`. For real numbers, use your own computer.)
 
 On a Mac, `ifconfig en0` shows the same in two lines: `media: autoselect (1000baseT <full-duplex>)` and `status: active`.
 
@@ -75,7 +75,7 @@ Three questions, always together: is there a link, how fast, and full duplex?
 
 If the speed is too low, do this in this order. Each step takes a minute:
 
-1. **Another cable.** A gigabit needs all eight wires, 100 megabits only four. A cable with one broken wire therefore works, at 100.
+1. **Another cable.** A gigabit needs all eight wires, 100 megabits only four. If one of the other four is broken, the cable therefore still works, at 100. (If one of the first four is broken, there is no link at all.)
 2. **Another port on the switch.** Then you know whether it is the port.
 3. **What does the other side offer?** See the second line above.
 
@@ -218,7 +218,7 @@ On a Mac: `sudo wdutil info`, or hold the Option key and click the Wi-Fi symbol.
 
 <details class="check">
 <summary>A backup runs at 11.2 MB/s, day after day. The card, the switch and the disks can do much more. What do you look at first, and why?</summary>
-<p><code>ethtool eth0</code>, the line <code>Speed</code>. 11.2 MB/s are 94 Mbit/s of data, and that is precisely a full line with 100 Mbit/s. Such an exact number is almost never chance.</p>
+<p><code>ethtool eth0</code>, the line <code>Speed</code>. Programs such as <code>scp</code> count 1,048,576 bytes as one MB. So 11.2 MB/s are 94 Mbit/s of data, and with the headers that is precisely a full line with 100 Mbit/s. Such an exact number is almost never chance.</p>
 </details>
 
 <details class="check">

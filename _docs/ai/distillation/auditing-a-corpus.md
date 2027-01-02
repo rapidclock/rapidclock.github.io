@@ -149,7 +149,7 @@ Inside the main block after creating `rows`, try this separate comparison.
     print(Counter(r.truth for r in repaired), Counter(r.source for r in repaired))
 ```
 
-The new training view has four examples per class, six from the fixture and two reviewed. Keep the original six-row run as a baseline. If the trusted rule can generate every correct answer, train a label-only baseline too. In this particular example the rule could serve the product directly.
+The new training view has four examples per class, six from the fixture and two reviewed. Keep the original six-row run as a baseline. If the trusted list can supply every correct answer, train a label-only baseline too. In this particular example the list could serve the product directly.
 
 For open answers collect human judgements on a stratified sample including rejects. Record both the acceptance rate and the fraction of accepted answers that reviewers endorse in each group. Change the source of evidence when the missing group has no correct proposals. Retrying the same deterministic generator cannot add diversity.
 
@@ -201,7 +201,7 @@ The original importer keeps “is” in one order and “are” in the other. Bo
 
 A service that returns “is” cannot tell you how close “are” came. To use a different tokenizer, keep the original prompt and the accepted text together. Encode them with the student's tokenizer and verify the answer span by decoding it. If a boundary merges with the preceding space, tokenising the two pieces separately can give a different sequence. Test the entire formatted example.
 
-The next project lets you compare that text-only signal with a teacher that also exposes scores. Freeze the evaluation families before you look at either.
+A [later project](/ai/distillation/pretrained-teacher/) lets you compare that text-only signal with a teacher that also exposes scores. Freeze the evaluation families before you look at either.
 
 ## In code
 

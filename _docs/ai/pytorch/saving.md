@@ -103,6 +103,8 @@ continued, weights only:   0.099890
 
 The second line is the same as the first, down to the last digit. The third one is a different run: the optimiser starts without its notes, and the learning rate starts again from the top. Here it even ended a little lower. That is luck, and not a reason to do it. Large steps on a network that was already settling can just as well ruin it. And you can no longer repeat what you did.
 
+`torch.get_rng_state()` is only the dice of the CPU. An NVIDIA card has its own, `torch.cuda.get_rng_state_all()`, and so do NumPy and Python's `random`. If your training uses them, save them too.
+
 For long runs, two more habits help. Write to a new file first, and rename it when it is complete, so that a crash while saving doesn't take the last good copy with it. And test the restart **before** the long run: stop after 20 steps, continue, and compare.
 
 ## When the names do not match
@@ -239,7 +241,7 @@ You find `model_final2.pt` on an old disk. You don't know what is in it. What is
 ```python
 saved = torch.load("model_final2.pt", map_location="cpu")      # weights_only stays True
 for name, value in saved.items():
-    print(name, tuple(value.shape), value.dtype)
+    print(name, tuple(value.shape) if torch.is_tensor(value) else type(value).__name__)
 ```
 
 If it opens, the names tell you how the network was built, and the shapes tell you the rest. `0.weight (128, 64)` was an `nn.Linear(64, 128)`. A shape with four numbers was a convolution. The last `weight` tells you the number of classes. If one of the values is a dictionary itself, it was a file for continuing, and the weights are one level down.

@@ -71,11 +71,11 @@ export default {
       ...pic("r", R, 246),
       { k: "text", id: "t3", x: 474, y: 24, text: "strength of each layer", size: 14, anchor: "start" },
       ...bars({ id: "s", x: 474, y: 64, w: 170, h: 184, values: layers.map((l) => l.s), gap: 3, states: layers.map((_, i) => (i < k ? "done" : "muted")), format: () => "" }),
-      { k: "text", id: "lost", x: 330, y: 284, text: `lost: ${fmt(lost * 100, 0)}%   rank: ${rank}`, size: 16, variant: "mono", state: lost < 0.005 ? "done" : undefined },
+      { k: "text", id: "lost", x: 330, y: 284, text: `lost: ${fmt(lost * 100, 0)}%   rank: ${lost < 0.005 ? rank : "?"}`, size: 16, variant: "mono", state: lost < 0.005 ? "done" : undefined },
     ]);
     let say;
     if (k === 0) say = "No layers yet: nothing but zeros. Add one.";
-    else if (lost < 0.005) say = `${k} layer${k === 1 ? "" : "s"} rebuild the picture exactly. Its rank is ${rank}: that is how many column-times-row layers it is made of.${k > rank ? " The extra layers have strength 0." : ""}`;
+    else if (lost < 0.005) say = `${k} layer${k === 1 ? " rebuilds" : "s rebuild"} the picture exactly. Its rank is ${rank}: that is how many column-times-row layers it is made of.${k > rank ? " The extra layers have strength 0." : ""}`;
     else say = `The ${k === 1 ? "strongest layer is one column pattern times one row pattern" : `${k} strongest layers, added up`}. ${fmt(lost * 100, 0)}% of the picture is still missing. ${rank === N && k * 2 * N >= N * N ? "Storing this many layers already takes as many numbers as the picture itself." : "Add layers and watch what each one repairs."}`;
     rec.snap(say, { line: 3, panels: [{ label: "layers kept", value: `${k} of ${N}` }, { label: "numbers stored", value: `${k * 2 * N}`, state: k * 2 * N < N * N ? "done" : "warn" }] });
     return { state: null, frames: rec.frames };

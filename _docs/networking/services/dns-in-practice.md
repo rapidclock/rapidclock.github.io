@@ -24,7 +24,7 @@ On the last page, the resolver kept notes. It is not the only one. Between your 
 
 | Who remembers | How to make it forget |
 | --- | --- |
-| The **browser**, usually for up to a minute | Restart it, or in Chrome and Edge: `chrome://net-internals/#dns`, "Clear host cache" |
+| The **browser**. Chrome and Edge keep an address for as long as its TTL says, and for a minute at the least | Restart it, or in Chrome and Edge: `chrome://net-internals/#dns`, "Clear host cache" |
 | The **system**: systemd-resolved on Linux, mDNSResponder on macOS, a service on Windows | `sudo resolvectl flush-caches`; [macOS cache refresh and verification](/networking/tools/dscacheutil/); `ipconfig /flushdns` |
 | The **router** at home or in the office, which often passes questions on and keeps notes | Restart it. dnsmasq forgets on `kill -HUP` |
 | The **resolver** of the company or provider | Only its administrator can: `sudo rndc flushname web.harbor.example` (BIND), `sudo unbound-control flush web.harbor.example` (Unbound). Google and Cloudflare have a public web page for it |
@@ -51,7 +51,7 @@ When someone gets a wrong address, ask in this order, from the source to the use
 
 1. The **authoritative server**: `dig @ns1.harbor.example web.harbor.example`. Is it wrong here? Then your record is wrong. You will repair one further down.
 2. **Their resolver**: `dig @192.168.10.1 web.harbor.example`. Is it wrong only here? Then it is an old note. Its TTL tells you how long it will last. But ask twice: a note counts down. If the TTL stays the same, for example 0, it is not a note. Then somebody has typed this answer into the resolver's own settings (`address=/web.harbor.example/...` in dnsmasq), and no waiting helps.
-3. **Their system**: `getent hosts web.harbor.example` on Linux, `dscacheutil -q host -a name web.harbor.example` on macOS. Is it wrong only here? The hosts file or the system's notes.
+3. **Their system**: `getent ahosts web.harbor.example` on Linux (not `getent hosts`, which shows only the IPv6 address if the name has both), `dscacheutil -q host -a name web.harbor.example` on macOS. Is it wrong only here? The hosts file or the system's notes.
 4. The **program**. Restart it.
 
 You go from one to the next until the answer changes. The fault lies between the last right and the first wrong one.
@@ -85,7 +85,7 @@ A name is written without dots, with the length before each part: `3www6harbor7e
 - **"A short TTL is always better."** Every short-lived note costs questions and time. An hour is good for names that hardly change.
 - **"I have cleared my cache, and it is still wrong."** You have cleared one of five. The table in Step 1 shows how to clear the others.
 - **"A CNAME can be used everywhere."** Not at the top of the zone. `harbor.example` itself needs SOA and NS records, and a CNAME allows nothing beside it.
-- **"The name server order in the settings is a preference by quality."** The second is asked only if the first is silent. If the two know different names, you get different answers by chance.
+- **"The name server order in the settings is a preference by quality."** The second is asked only if the first is silent, or says that it has failed or refuses. If the two know different names, you get different answers by chance.
 
 ## Try it yourself
 
@@ -418,7 +418,7 @@ RCODES = {0: "NOERROR", 2: "SERVFAIL", 3: "NXDOMAIN", 5: "REFUSED"}
 
 def write_name(name: str) -> bytes:
     """'web.harbor.example' becomes 3web6harbor7example0."""
-    return b"".join(bytes([len(p)]) + p.encode() for p in name.split(".")) + b"\0"
+    return b"".join(bytes([len(p)]) + p.encode() for p in name.split(".") if p) + b"\0"
 
 
 def question(number: int, name: str, kind: str) -> bytes:
@@ -536,7 +536,7 @@ lowered to 300 s two days before         0       0         0
 - The flag "own zone" is False. The answer comes from a resolver, not from the owner.
 - Without preparation, half of the people still go to the wrong place after twelve hours.
 - Lowering the TTL an hour before hardly helps. Two days before, it works.
-- **Break it on purpose:** change the pointer `c00c` in `ANSWER` to `c0ff`. The program tries to read a name beyond the end of the packet and fails. Bugs of this kind have crashed many real DNS programs, and pointers that point to themselves have hung others.
+- **Break it on purpose:** change the pointer `c00c` in `ANSWER` to `c0ff`. The program tries to read a name beyond the end of the packet and fails. Bugs of this kind have crashed many real DNS programs, and pointers that point to themselves have hung others. (This one hangs, too. Try `c024`, the place where the pointer itself stands, and end the program with Ctrl+C.)
 
 ### Take it further
 
@@ -575,16 +575,17 @@ def ask(server: str, name: str, kind: str = "A") -> dict:
 
 def address(server: str, name: str, ask=ask) -> str:
     """1. Follow "this is only another name" until there is an address."""
+    known = {}
     for _ in range(8):                  # more steps than this is a circle
-        answers = ask(server, name)["answers"]
-        table = {n: (kind, value) for n, _, kind, value in answers}
-        while name in table:
-            kind, value = table[name]
-            if kind == "A":
-                return value
-            name = value                # a CNAME: go on with the other name
-        if not answers:
+        if name not in known:
+            answers = ask(server, name)["answers"]
+            known |= {n: (kind, value) for n, _, kind, value in answers}
+        if name not in known:
             return "no address"
+        kind, value = known[name]
+        if kind == "A":
+            return value
+        name = value                    # a CNAME: go on with the other name
     return "a circle of names"
 
 
@@ -597,7 +598,7 @@ def watch(name: str, servers: list[str], rounds: int, pause: float) -> None:
             try:
                 got = ask(server, name)["answers"]
                 ttl, value = got[-1][1], got[-1][3]
-            except (TimeoutError, IndexError):
+            except (OSError, IndexError):       # silent, refused, or no record
                 ttl, value = 0, "nothing"
             right = right or value
             note = "" if value == right else f"  old, for {ttl} s more"
@@ -657,7 +658,7 @@ RCODES = {0: "NOERROR", 2: "SERVFAIL", 3: "NXDOMAIN", 5: "REFUSED"}
 
 def write_name(name: str) -> bytes:
     """'web.harbor.example' becomes 3web6harbor7example0."""
-    return b"".join(bytes([len(p)]) + p.encode() for p in name.split(".")) + b"\0"
+    return b"".join(bytes([len(p)]) + p.encode() for p in name.split(".") if p) + b"\0"
 
 
 def question(number: int, name: str, kind: str) -> bytes:
@@ -766,7 +767,7 @@ print(read(s.recv(1232)))
 | `SERVFAIL` from big resolvers, fine from small ones | Broken DNSSEC | `dig +cd` works? Then it is the signature. Sign the zone again, or have the registrar remove the DS record until it is right |
 | Only names with long answers fail | TCP port 53 is blocked | `dig +tcp NAME`. Allow TCP as well as UDP to port 53 |
 | A program goes on using the old address for days | It looked it up once, at the start | Restart it; look for a cache setting |
-| The name with a dot at the end works, and without it does not | The search list of `/etc/resolv.conf` | Read that file, and correct the line `search` |
+| The name with a dot at the end works, and without it does not | A line such as `options ndots:5` in `/etc/resolv.conf`, which is usual in Kubernetes. The system then tries the name first with every ending from the line `search`, and one of these longer names has an answer | `getent ahosts NAME` shows which name has answered. Write the dot, or lower the number. (Without `ndots`, a name with a dot in it is asked for first as it stands, and the list does no harm) |
 
 ## Check yourself
 
@@ -776,12 +777,12 @@ print(read(s.recv(1232)))
 </details>
 
 <details class="check">
-<summary>`dig @ns1.harbor.example web.harbor.example` gives .99, the new address. `dig web.harbor.example` gives .80 with a TTL of 140. What do you do?</summary>
+<summary><code>dig @ns1.harbor.example web.harbor.example</code> gives .99, the new address. <code>dig web.harbor.example</code> gives .80 with a TTL of 140. What do you do?</summary>
 <p>Wait for 140 seconds. The record is right, and the resolver's note runs out by then. If you may, you can clear the resolver's notes. There is nothing to repair.</p>
 </details>
 
 <details class="check">
-<summary>After the move, the shop's program still writes to the old database, although every `dig` shows the new address. Why?</summary>
+<summary>After the move, the shop's program still writes to the old database, although every <code>dig</code> shows the new address. Why?</summary>
 <p>It has looked up the name once and has kept the connection, or the address, ever since. DNS is not asked again until it opens a new connection, and some programs not even then. Restart it, and stop the old database so that such cases show themselves.</p>
 </details>
 

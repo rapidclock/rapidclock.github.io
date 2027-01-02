@@ -21,7 +21,7 @@ A delivery robot is switched on somewhere in a corridor that runs around a build
 
 Where is the robot?
 
-After one reading it cannot know. "Wall" rules out three small stretches and leaves the rest. But readings accumulate. "Door", then six steps of "wall", then "door" fits only one place on the map, because only one pair of doors is six metres apart.
+After one reading it cannot know. "Wall" rules out three small stretches and leaves the rest. But readings accumulate. "Door", then five steps of "wall", then "door" points to one place on the map, because only one pair of doors is six metres apart.
 
 This is Bayesian inference, and the machinery of the last five pages does not fit it. The unknown, the robot's position, **changes at every step**. A new reading arrives every second, and an answer is wanted every second. Running a Markov chain to convergence over the whole history each time a reading arrives would be absurd.
 
@@ -119,13 +119,13 @@ step  true position  reading   belief within 2 m of the robot    particles carry
 log probability of the whole reading sequence: exact -10.275, particle estimate -10.204
 ```
 
-Follow the story. At step 1, "wall" says little: 8% of the belief is near the robot, about what a uniform guess gives. At steps 3 and 4 the robot passes the door at 4 m and hears "door" twice. The belief jumps to 33%: it is now split three ways among the three doors, and one of the three clusters is right. Five steps of wall follow, during which the clusters drift along and blur.
+Follow the story. At step 1, "wall" says little: 8% of the belief is near the robot, about what a uniform guess gives. At steps 3 and 4 the robot passes the door at 4 m and hears "door" twice. The belief jumps to 33%: it is now split three ways among the three doors, and one of the three clusters is right. Five steps of wall follow. The clusters drift along and blur, and by step 9 the belief near the robot has fallen to 14%. Its cluster is arriving at the door at 10 m and hears "wall" there. The other two are beside blank wall, where "wall" is what they expect.
 
 At step 10 it hears "door" again, six metres after the first. Only the cluster that started at the 4 m door is now beside another door. The other two are beside blank wall and are crushed: 69% of the belief is on the robot. At step 25 the third door confirms it: 94%.
 
-Notice two more things. Between doors the belief does not stay put. From step 10 to step 24 the robot hears only "wall", and the confidence creeps from 69% to 76%: the clusters of wrong guesses pass doors of their own, hear "wall" there and lose weight, while slip slowly widens the right cluster. Information arrives at landmarks. And the particle filter's column tracks the exact column to within a couple of percent at every step, with 2,000 particles in place of 800 grid cells. In one dimension that is no saving. In six dimensions the grid is impossible and the particle filter is unchanged: its code never mentions the dimension.
+Notice two more things. Between doors the belief does not stay put. From step 11 to step 24 the robot hears only "wall". The exact belief near it drops to 58% at once, because part of its cluster is still beside the 10 m door and expected "door". It stays there for five steps, while no cluster passes a door. Then the clusters of wrong guesses reach doors of their own, hear "wall" there and lose weight, and by step 23 it is 81%. At step 24 the robot stands beside the third door and the sensor errs, which costs five points. Information arrives at landmarks. And the particle filter's column tracks the exact column to within a couple of percent at every step, with 2,000 particles in place of 800 grid cells. In one dimension that is no saving. In six dimensions the grid is impossible and the particle filter is unchanged: its code never mentions the dimension.
 
-The last line is a quantity worth knowing about. The average of the unnormalised weights at each step, multiplied over all steps, estimates the probability of the entire reading sequence under the model, the **evidence** from the Bayesian inference page. A particle filter produces it as a by-product, which no Markov chain sampler does, and it is what you would use to compare two candidate maps or motion models.
+The last line is a quantity worth knowing about. The sum of the weights at each step, taken just before they are rescaled, is the average probability that the particles gave to the reading. Multiplied over all steps, these sums estimate the probability of the entire reading sequence under the model, the **evidence** from the Bayesian inference page. A particle filter produces it as a by-product, which no Markov chain sampler does, and it is what you would use to compare two candidate maps or motion models.
 
 ### Step 7: How many particles, and how it fails
 
@@ -139,9 +139,9 @@ particles   average error in the final belief   runs that lost the robot (of 200
 
 The error falls like 1/√N, as with all Monte Carlo: quadrupling the particles halves it.
 
-But look at the first row. With 20 particles the filter **lost the robot in 63 of 200 runs**. Twenty guesses spread over 40 metres leave gaps, and in many runs no particle starts close enough to the truth to survive the first few readings. Once every particle near the truth is gone, resampling can only copy wrong hypotheses. The filter becomes confidently wrong and cannot recover. This is **particle deprivation**, and it is the main way particle filters fail.
+But look at the first row. With 20 particles the filter **lost the robot in 63 of 200 runs**: less than half of its final belief was near it. (With 100 particles this still happens, in about one run of 150.) Twenty guesses spread over 40 metres leave gaps, and in many runs no particle starts close enough to the truth to survive the first few readings. Once every particle near the truth is gone, resampling can only copy wrong hypotheses. The filter becomes confidently wrong and cannot recover. This is **particle deprivation**, and it is the main way particle filters fail.
 
-It has a mirror image. If the motion noise in the model is very small, copies made by resampling never spread apart, and after a few rounds the whole population descends from one or two ancestors: **sample impoverishment**. The standard defences are to use enough particles, to add a little extra noise after resampling, to inject a few random particles each step so that recovery is possible, and to propose moves using the latest reading instead of blindly. (If particles are moved by anything other than the motion model, each weight must also be multiplied by the motion model's density over the proposal's density, exactly as in [Importance Sampling](/ai/monte-carlo/importance-sampling/).)
+It has a mirror image. If the motion noise in the model is very small, copies made by resampling never spread apart, and every round leaves fewer different places to choose from: **sample impoverishment**. (With no noise at all, 500 particles stand in about 50 places after 40 steps and in about 14 after 200.) The standard defences are to use enough particles, to add a little extra noise after resampling, to inject a few random particles each step so that recovery is possible, and to propose moves using the latest reading instead of blindly. (If particles are moved by anything other than the motion model, each weight must also be multiplied by the motion model's density over the proposal's density, exactly as in [Importance Sampling](/ai/monte-carlo/importance-sampling/).)
 
 ```text
 500 particles: average error in the final belief over 200 runs
@@ -150,7 +150,7 @@ It has a mirror image. If the motion noise in the model is very small, copies ma
   resample every step      0.010
 ```
 
-And resampling earns its place: without it the error is ten times larger. Resampling at every step is no worse here than waiting for the ESS to fall, though in models with informative readings it tends to cost a little accuracy.
+And resampling earns its place: without it the error is ten times larger. Resampling at every step is no worse here than waiting for the ESS to fall. It costs accuracy in models whose readings say little: the weights are then nearly equal, and each resampling adds noise for nothing. (With a sensor that is right only 60% of the time, the error averaged over the 40 steps grows by a quarter. With independent draws in place of the evenly spaced points it more than triples.)
 
 ### Step 8: The same algorithm, far from robots
 
@@ -191,7 +191,7 @@ Strip away the corridor and the particle filter is a general recipe for sampling
 - **"Each particle is a robot."** Each particle is a *hypothesis* about the one robot. The cloud is a picture of uncertainty, not a swarm.
 - **"Resampling improves the estimate."** At the moment it happens, resampling adds noise: it replaces exact weights with random counts. Its benefit comes later, by focusing future particles where they matter.
 - **"More resampling is better."** Resampling when weights are nearly equal throws away diversity for nothing. That is why the ESS threshold exists.
-- **"If the particles have converged to one cluster, the filter has found the robot."** A tight cluster means the filter is confident. With too few particles it may be confident and wrong, and nothing inside the filter can tell.
+- **"If the particles have converged to one cluster, the filter has found the robot."** A tight cluster means the filter is confident. With too few particles it may be confident and wrong, and the tightness of the cluster does not show it. The weights do: a lost filter is surprised again and again, so their sum before rescaling stays low. Robot software can watch a running average of that sum and scatter new particles when it drops.
 - **"The particle with the largest weight is the estimate."** The estimate is the weighted population: its mean, its spread, or its several clusters when the belief is split.
 - **"Particle filters work in any dimension because Monte Carlo ignores dimension."** The error for a fixed set of weights does. The weights themselves degenerate faster as the state and the observations grow, and the number of particles needed can grow exponentially.
 
@@ -201,11 +201,11 @@ Strip away the corridor and the particle filter is a general recipe for sampling
 
 The red dot is the robot, which the filter never sees. The blue dots are particles, drawn larger when heavier. Below, the bars are the belief the particles represent and the line is the exact belief.
 
-1. Press **Next step** and play the three frames: predict, update, resample. Watch the dots change size at the update and change number at the resample.
-2. Keep stepping until the robot passes its first door. How many clusters are there, and where? Keep going to the second door.
-3. Press **Start over**, set **Resampling** to **Never** and press **Run 10 steps** three times. Compare the ESS with the number of particles. How well do the bars match the line now?
-4. Set **Particles** to 20 with resampling back on, and run 10 steps at a time. Try several seeds. How often does the belief end up nowhere near the robot?
-5. With 3,000 particles, run to step 40. Between doors, watch the cluster widen. When does it tighten again?
+1. Press **Next step** twice and play the three frames each time: predict, update, resample. The second reading is "door". Watch most dots shrink at the update. The resampling then replaces them by copies of the big ones. (The number of dots stays the same.)
+2. Keep stepping until the robot passes its first door. How many clusters are there, and where? Keep going to the second door. (Three, one just past each door and equally strong. At the second door, at step 10, the robot's own cluster grows to about half of the belief and the other two shrink.)
+3. Press **Start over**, set **Resampling** to **Never** and press **Run 10 steps** three times. Compare the ESS with the number of particles. How well do the bars match the line now? (After 30 steps 4 of the 400 particles carry the weight. The bars are a few spikes beside a smooth line.)
+4. Set **Particles** to 20 with resampling back on, and run 10 steps at a time. Try several seeds, and press **Start over** after typing each one. How often does the belief end up nowhere near the robot? (At step 40, with about two of five seeds.)
+5. With 3,000 particles, run to step 40. Between doors, watch the cluster widen. When does it tighten again? (At the next door. "Wall" removes the particles that are already beside it, and "door" those that are not.)
 
 ## Build it by hand
 
@@ -216,6 +216,13 @@ The red dot is the robot, which the filter never sees. The blue dots are particl
 ### Build 1: The world
 
 ```python
+import numpy as np
+
+LOOP = 40.0                                  # the corridor is a 40 m loop
+DOORS = np.array([4.0, 10.0, 25.0])
+MOVE, MOVE_NOISE = 1.0, 0.25                 # each step the robot drives about 1 m
+
+
 def door_probability(x: np.ndarray) -> np.ndarray:
     """Chance that the sensor says 'door' at position x: 95% right at a door, 5% far from one."""
     gap = np.abs(x[..., None] - DOORS)
@@ -244,7 +251,8 @@ def grid_filter(readings: np.ndarray, cells: int = 800) -> tuple[np.ndarray, np.
     """The exact answer for one dimension: a belief over 800 small cells, moved, blurred and reweighted."""
     centres = (np.arange(cells) + 0.5) * LOOP / cells
     width = LOOP / cells
-    offsets = np.arange(-25, 26)
+    reach = round(5 * MOVE_NOISE / width)                                         # the blur reaches 5 spreads to each side
+    offsets = np.arange(-reach, reach + 1)
     kernel = np.exp(-0.5 * (offsets * width / MOVE_NOISE) ** 2)
     kernel /= kernel.sum()
     belief = np.full(cells, 1 / cells)
@@ -259,7 +267,7 @@ def grid_filter(readings: np.ndarray, cells: int = 800) -> tuple[np.ndarray, np.
     return centres, np.array(history), log_evidence
 ```
 
-`np.roll` shifts the belief round the loop. The blur is a weighted sum of 51 slightly shifted copies, with bell-curve weights: each cell's belief is spread over where the robot might have ended up.
+`np.roll` shifts the belief round the loop. The blur is a weighted sum of 51 slightly shifted copies, with bell-curve weights: each cell's belief is spread over where the robot might have ended up. To check the grid itself, pass a finer one. Take a multiple of 40 cells, so that one metre is a whole number of them. (With 1,600 cells no belief near the robot changes by more than 0.01.)
 
 ### Build 3: The particle filter
 
@@ -293,7 +301,9 @@ def particle_filter(readings: np.ndarray, n: int, rng: np.random.Generator, thre
     return history, np.array(ess_history), log_evidence
 ```
 
-The whole filter is the four commented lines inside the loop. `1 / np.sum(w**2)` is the effective sample size from the importance sampling page. `log_evidence` accumulates the log of each step's total weight before rescaling.
+The whole filter is the three commented steps inside the loop. `1 / np.sum(w**2)` is the effective sample size from the importance sampling page. `log_evidence` accumulates the log of each step's total weight before rescaling.
+
+One trap waits for other sensors. Here no reading is ever less probable than 5%. With a sensor whose probabilities can round to 0, such as a distance measured to 3 cm, *every* weight can become 0. Then `w / w.sum()` is `nan`. No comparison with `nan` is true, so the filter never resamples again and reports `nan` to the end, without an error. (With 500 particles this happened in 54 of 200 runs.) Look at `w.sum()` at every step. If it is 0, no particle was anywhere near the truth: scatter them anew and start again with equal weights.
 
 ### Build 4: Run and measure
 
@@ -305,6 +315,8 @@ def mass_near(position: float, x: np.ndarray, w: np.ndarray, within: float = 2.0
 ```
 
 ```python
+rng = np.random.default_rng(3)
+
 truth, readings = simulate(40, 1.0, rng)
 print("readings (D = door, . = wall):", "".join("D" if r else "." for r in readings))
 centres, exact, exact_evidence = grid_filter(readings)
@@ -380,15 +392,15 @@ particles   average error in the final belief   runs that lost the robot (of 200
 - The two log-evidence values agree to within about 0.1.
 - From 100 particles up, the error falls by a little more than half each time the particle count is multiplied by five (0.023, 0.011, 0.005), as 1/√N predicts.
 
-**Break it on purpose.** In `particle_filter`, give every particle the *same* motion error: change `rng.normal(size=n)` to `rng.normal()`. This looks harmless, since the robot only has one true error per step. Run the particle-count experiment again. With 500 particles the average error in the final belief rises from 0.011 to 0.190, and the filter loses the robot in 29 of 200 runs. More particles barely help: with 2,500 the error is still 0.171. Copies made by resampling now move in lockstep and never separate, so the population collapses onto a few points that cannot follow the robot's slips: sample impoverishment, produced by one missing argument.
+**Break it on purpose.** In `particle_filter`, give every particle the *same* motion error: change `rng.normal(size=n)` to `rng.normal()`. This looks harmless, since the robot only has one true error per step. Run the particle-count experiment again. With 500 particles the average error in the final belief rises from 0.011 to 0.190, and the filter loses the robot in 29 of 200 runs. More particles barely help: with 2,500 the error is still 0.171. Switching the resampling off does not help either: the error is then 0.177, where it was 0.096. All particles now share one guess about each slip, so the cloud moves as a block along its own path and never widens to cover the robot's. Copies made by resampling never separate, which adds sample impoverishment. All of it comes from one missing argument.
 
 ### Take it further
 
 1. **Your turn.** You are tracking the true request rate of a service that drifts slowly, from a noisy per-minute count. Name the hidden state, the motion model and the sensor model, and say what "resampling" does in this setting. *Answer: the hidden state is the true rate. The motion model is a small random drift each minute, say multiply by e to the power of a small bell-curve draw. The sensor model is the probability of the observed count given the rate, a Poisson distribution. Resampling drops candidate rates that the recent counts contradict and duplicates the ones that fit, and the next minute's drift spreads the copies.*
-2. Kidnap the robot: at step 20, move the true position by 15 m. Does the filter recover? Now replace 2% of the particles with uniformly random ones at every step and try again.
-3. Replace systematic resampling with N independent draws (`rng.choice` with `p=w`) and compare the error over 200 runs.
-4. Make the sensor nearly perfect (99% and 1%, and narrower). What happens to the ESS after each door, and to the number of particles needed? Why do *better* sensors make the plain particle filter work *worse*?
-5. Extend the state to two numbers, position and speed, where speed drifts slowly and is unknown. Nothing in `particle_filter` should need to change except the predict line.
+2. Kidnap the robot: run 120 steps, and at step 60 move the true position by 15 m. Does the filter recover? Now replace 2% of the particles with uniformly random ones at every step and try again. (Without them it recovered in 30 of 200 worlds, with them in 175, with 2,000 particles. The price: before the kidnapping only 66% of the belief is near the robot, where it was 84%. Kidnapped at step 20 the filter mostly recovers without help, because it is not yet sure of itself.)
+3. Replace systematic resampling with N independent draws (`rng.choice` with `p=w`) and compare the error over 200 runs. (Under the ESS rule there is no visible difference with 500 particles, 0.010 for both. Resampling at every step, the error more than doubles, from 0.010 to about 0.023.)
+4. Make the sensor nearly perfect (99% and 1%, and 0.2 m wide in place of 0.7 m). What happens to the ESS at the first "door", and to the error? (The ESS falls from about 30% of the particles to about 8%. The error stays about the same: the rarer false readings help as much as the narrower doors hurt.) Now give the robot a sensor that is sharp at every step: it measures the distance to the nearest door, with a bell-curve error. Why does a *better* sensor of this kind make the plain particle filter work *worse*? (With 500 particles and an error of 10 cm it finds the robot in nearly every run, with 1 cm in four of ten. Only the particles within a few centimetres of the truth keep any weight, and often there is none.)
+5. Extend the state to two numbers, position and speed, where speed drifts slowly and is unknown. Three lines of `particle_filter` change: the start draws a speed for each particle too, the predict line moves each particle at its own speed, and the update line looks at the position only. (With a true speed of 1.2 m per step, guesses from 0.5 to 1.5 at the start and 2,000 particles, the cloud's average speed is within about 0.05 of the truth after 80 steps, and 80% of the belief is near the robot. The old filter, which assumes 1 m, has lost it by then: 21%.)
 
 ## In code
 
@@ -449,7 +461,8 @@ def grid_filter(readings: np.ndarray, cells: int = 800) -> tuple[np.ndarray, np.
     """The exact answer for one dimension: a belief over 800 small cells, moved, blurred and reweighted."""
     centres = (np.arange(cells) + 0.5) * LOOP / cells
     width = LOOP / cells
-    offsets = np.arange(-25, 26)
+    reach = round(5 * MOVE_NOISE / width)                                         # the blur reaches 5 spreads to each side
+    offsets = np.arange(-reach, reach + 1)
     kernel = np.exp(-0.5 * (offsets * width / MOVE_NOISE) ** 2)
     kernel /= kernel.sum()
     belief = np.full(cells, 1 / cells)

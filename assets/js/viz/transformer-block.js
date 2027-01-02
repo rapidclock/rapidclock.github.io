@@ -141,7 +141,10 @@ function scene({ run: R, words, at, lane, head, usePositions, swapped }) {
   // side panel: the selected lane's vector, large
   out.push({ k: "text", id: "p-title", x: PANEL.x, y: PANEL.y - 18, text: `lane ${lane + 1} ("${words[lane]}") at "${s.key === "pos" && !usePositions ? "no positions" : s.label}"`, size: 12, anchor: "start" });
   if (s.key !== "ids") out.push(...vecCells("pv", byKey[s.key][lane], PANEL.x + 80, PANEL.y + 36, 40, 18, true, 4));
-  else out.push({ k: "text", id: "p-id", x: PANEL.x, y: PANEL.y + 30, text: `token id ${ids[lane]}: a row number in the embedding table`, size: 11, anchor: "start", variant: "muted" });
+  else {
+    out.push({ k: "text", id: "p-id", x: PANEL.x, y: PANEL.y + 30, text: `token id ${ids[lane]}: a row number`, size: 11, anchor: "start", variant: "muted" });
+    out.push({ k: "text", id: "p-id2", x: PANEL.x, y: PANEL.y + 46, text: "in the embedding table", size: 11, anchor: "start", variant: "muted" });
+  }
   if (s.key === "att") {
     const W = st.weights[head];
     out.push({ k: "text", id: "h-title", x: PANEL.x, y: PANEL.y + 108, text: `head ${head + 1}: row i attends to column j`, size: 11, anchor: "start" });
@@ -184,7 +187,7 @@ function captions(words, R, usePositions, head, lane) {
     `Each word becomes a token id, a row number in a table of ${VOCAB.length} words. Five lanes, one per token, run up through the model.`,
     `Embed: each id picks its row of the embedding table, 16 numbers learned in a real model (random here). Every cell you see is a real number: teal positive, rose negative.`,
     usePositions
-      ? `Add the position signal: a fixed pattern of sines and cosines, different for each position, added to each lane. Without it, the model could not tell "${words[0]} ${words[1]}" from "${words[1]} ${words[0]}".`
+      ? `Add the position signal: a fixed pattern of sines and cosines, different for each position, added to each lane. Without it, one block could not tell "${words[0]} ${words[1]}" from "${words[1]} ${words[0]}".`
       : `Positions are off: nothing is added, so each lane knows its word but not where the word is.`,
     `Layer norm rescales each lane's 16 numbers to average 0 and spread 1, so no lane is too loud going into attention.`,
     `Attention, head ${head + 1}: the only step where lanes talk to each other. Each lane looks back at itself and earlier lanes (the arcs; later lanes are masked). Lane ${lane + 1}, "${w}", puts ${Math.round(best[0] * 100)}% on lane ${best[1] + 1}, "${words[best[1]]}".`,

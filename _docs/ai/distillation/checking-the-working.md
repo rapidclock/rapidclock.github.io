@@ -79,7 +79,7 @@ The second equality checks the entire result using the proposed carry. Test it b
 
 ## Give the generator a repeatable fault
 
-Append this fixture generator. The same three failure patterns appear in the same order for every problem. When a carry is unnecessary the first candidate is already correct. When it is necessary only the third passes.
+Append this fixture generator. The same three patterns appear in the same order for every problem. When a carry is unnecessary the first candidate is already correct. When it is necessary only the third passes.
 
 ```python
 def candidates(a: int, b: int) -> list[tuple[int, int, int]]:
@@ -174,7 +174,7 @@ The second try bought no new skill. With three tries the judge checks 55 × 1 + 
 <details class="check" markdown="1">
 <summary>Solutions and an independent check</summary>
 
-The cheap checker keeps the first proposal for all 100 questions. It accepts zero carries. All three rows end in 19 and 45, then the coverage assertion fails. With the smaller threshold winning ties, the easy examples alone select 10 by luck. Several rules remain equally consistent with the data.
+The cheap checker keeps the first proposal for all 100 questions. It accepts zero carries. All three rows end in 19 and 45, then the coverage assertion fails. This is the offer from the start of the page. Another thousand samples with the same fault would leave the threshold at 19, so do not pay for them. Pay for further attempts on the 45 questions that `judge` rejects. With the smaller threshold winning ties, the easy examples alone select 10 by luck. Several rules remain equally consistent with the data.
 
 Choose a case on the boundary such as 11 + 19. A positive at 10 rules out every threshold above 10. A negative at 9 already rules out thresholds below 10. A positive at 15 would leave five wrong choices alive.
 

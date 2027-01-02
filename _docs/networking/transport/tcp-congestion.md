@@ -32,7 +32,7 @@ But it has an end. When it is full, whatever comes next is thrown away. So from 
 2. Above it: *no* more arrives, but the queue grows, and **the trip takes longer**.
 3. The queue is full: packets are lost.
 
-Every method for finding the right speed listens for one of the two signals: loss, or a longer trip.
+Nearly every method for finding the right speed listens for one of these two signals: loss, or a longer trip. (There is a third one. If both sides have agreed to it, a router can put a mark on a packet instead of throwing it away. This is called ECN.)
 
 ### Step 2: Start low, double
 
@@ -78,7 +78,7 @@ It is not perfect. When BBR and CUBIC share a cable, they do not always share it
 - **"No packets are lost, so the network is fine."** Look at the round-trip time under load. With a queue that is too large, nothing is lost and everything waits.
 - **"A bigger buffer is always better."** Beyond one round trip's worth it only adds waiting.
 - **"Low ping means a good line."** Measure it *while* the line is busy. Without load, every line looks good.
-- **"Packets get lost because something is broken."** Every TCP download causes losses on purpose. That is how it finds its speed.
+- **"Packets get lost because something is broken."** CUBIC sends more and more until something is lost. So a long download causes losses on purpose, and that is how it finds its speed.
 
 ## Try it yourself
 
@@ -194,7 +194,7 @@ ESTAB 0      353312 [::ffff:192.0.2.80]:5201 [::ffff:203.0.113.2]:57122
 
 The same speed, to the last digit. One made everybody else wait for three quarters of a second, and with the other it is 28 ms more than on an empty line. BBR has 16 packets on their way (`unacked:16`) and would allow itself 28 (`cwnd:28`), where CUBIC had 151. It has measured `bw:3881072bps` and `mrtt:24.526`, the two numbers of Step 6, and knows from them what fits.
 
-On a server of your own, `sysctl net.ipv4.tcp_congestion_control=bbr` chooses it for all new connections.
+On a server of your own, `sudo sysctl net.ipv4.tcp_congestion_control=bbr` chooses it for all new connections, until the next start. To keep it, write the same words without `sudo sysctl` into a file in `/etc/sysctl.d/`.
 
 ### Two cures that do not need the sender
 
@@ -232,7 +232,7 @@ qdisc cake 80bf: root refcnt 5 bandwidth 4Mbit diffserv3 triple-isolate nonat no
 
 The download is as fast as before, and the ping does not notice it any more, apart from a moment at the start. The price is in the last line: `dropped 19`. `cake` has thrown away 19 packets of the *download*, early and on purpose. This tells CUBIC in time that it is enough.
 
-**Cure 2: a queue of your own, in front of the bad one.** At home, the narrow place is usually in the modem or at the provider, where you can change nothing. So let the slow line be as bad as at the beginning (`sudo ./netlab.sh fix`, then `break slow-line`, and start `iperf3 -s` on web again, because `fix` has ended it), and make sure that its queue never fills. The office router lets only 3.6 Mbit/s through, 90 % of the line:
+**Cure 2: a queue of your own, behind the bad one.** At home, the narrow place is usually in the modem or at the provider, where you can change nothing. So let the slow line be as bad as at the beginning (`sudo ./netlab.sh fix`, then `break slow-line`, and start `iperf3 -s` on web again, because `fix` has ended it), and make sure that its queue never fills. The office router lets only 3.6 Mbit/s through, 90 % of the line:
 
 ```text
 gw$ tc qdisc replace dev eth0 root cake bandwidth 3600kbit
@@ -259,7 +259,7 @@ laptop$ iperf3 -c 192.0.2.80 -R -t 8 | tail -n 4
 [  5]   0.00-8.00   sec  3.12 MBytes  3.28 Mbits/sec                  receiver
 ```
 
-A tenth of the speed is the price, and the waiting is gone. The queue forms in *your* router now, where you decide who goes first. The [tc](/networking/tools/tc/) page has more about `cake`. (On this router, `eth0` is the cable to the office network. What arrives from the internet leaves there. The brake also slows down what the office copies from its own file server, so on a real router one uses the port to the provider for uploads, and a detour called `ifb` for downloads. The tc page has the [four lines for it](/networking/tools/tc/#level-5-the-useful-side).)
+A tenth of the speed is the price, and the waiting is gone. The queue forms in *your* router now, where you decide who goes first. But your router stands *behind* the slow line. How can it empty the queue *before* it? Through the sender: `cake` drops a few packets, web's TCP slows down, and then less arrives than the slow line can carry. That is why the limit has to be below the speed of the line, and why this cure does not help against a sender that never slows down. The [tc](/networking/tools/tc/) page has more about `cake`. (On this router, `eth0` is the cable to the office network. What arrives from the internet leaves there. The brake also slows down what the office copies from its own file server, so on a real router one uses the port to the provider for uploads, and a detour called `ifb` for downloads. The tc page has the [four lines for it](/networking/tools/tc/#level-5-the-useful-side).)
 
 Undo it with `sudo ./netlab.sh fix`, and start `iperf3 -s` on web once more.
 
@@ -273,7 +273,7 @@ laptop$ ping -c 3 192.0.2.80 | tail -n 1
 rtt min/avg/max/mdev = 104.747/145.465/226.491/57.294 ms
 ```
 
-(The round trip is 105 ms now. The first ping took twice as long, because the router first had to ask for the laptop's hardware address, over the same slow cable.)
+(The round trip is 105 ms now. The first ping took twice as long, because the laptop first had to ask for the router's hardware address, and the answer came over the same slow cable.)
 
 Then measure one connection, eight at the same time, and one with BBR:
 
@@ -373,15 +373,15 @@ class ByDelay:
     def after(self, lost: int, rtt: float) -> None:
         self.best = min(self.best, rtt)
         queued = self.window * (1 - self.best / rtt)
-        if self.fast and queued < 1:
+        if self.fast and queued < 1 and not lost:
             self.window *= 2
         elif queued > 3 or lost:
-            self.window, self.fast = max(2, int(self.window - queued + 2)), False
+            self.window, self.fast = max(2, int(self.window - lost - queued + 2)), False
         else:
             self.window, self.fast = self.window + (queued < 2), False
 ```
 
-`best` is the shortest trip ever seen, so one without a queue. If the trip takes twice as long now, half of the packets on the way must be waiting somewhere.
+`best` is the shortest trip ever seen, so one without a queue. If the trip takes twice as long now, half of the packets on the way must be waiting somewhere. If something was lost all the same, because the last doubling was too much for a small queue, the sender takes that back as well.
 
 ### Build 5: Measure
 
@@ -433,7 +433,7 @@ the first rounds, with a queue of 20: [1, 2, 4, 8, 16, 32, 64, 32, 33, 34, 35, 3
      2  fixed window of 10       25%       50 ms      0
      2  fixed window of 500     100%       52 ms  91600
      2  Reno                     78%       52 ms     30
-     2  by delay                 98%       52 ms    232
+     2  by delay                 98%       52 ms     22
 
     40  fixed window of 10       25%       50 ms      0
     40  fixed window of 500     100%      100 ms  84000
@@ -464,7 +464,7 @@ two Reno senders share one cable, one of them came first
 Try each one before you open the solutions. The results to expect are in brackets.
 
 1. Write CUBIC's curve. After a loss at window `m`, the sender goes down to `0.7 * m`. After `t` seconds its window is `m + 0.4 * (t - k)**3`, with `k = (m * 0.3 / 0.4) ** (1/3)`. How many rounds of 50 ms does it need to be back at `m`, and how many does Reno need? (For `m` = 10,000 it is 392 rounds against 5,000. For 1,000 it is 182 against 500. For 100, CUBIC would be *slower*, 85 against 50. So the real CUBIC behaves like Reno on small windows.)
-2. Let a Reno sender and a delay sender share one cable with a queue. Who wins? (Reno, always. With a queue of 40 packets it gets 88 % of the cable, and with 400 it gets 99 %. The polite one makes room as soon as the queue grows, and the other one fills the room. That is why the idea of listening for delay took so long to catch on.)
+2. Let a Reno sender and a delay sender share one cable with a queue. Who wins? (It depends on the queue. With room for 40 packets Reno gets 89 % of the cable, and with 400 it gets 99 %. The polite one makes room as soon as the queue grows, and the other one fills the room. That is why the idea of listening for delay took so long to catch on. With room for only 2 packets it is the other way round, and Reno gets 8 %: it halves after each loss, and the other one takes back only what was too much.)
 3. Lose packets by accident, as Wi-Fi does. How much of the cable does Reno still use, and how much the other one? The queue has 40 places. (With 0.1 % lost, Reno uses 85 %, and with 1 % only 29 %. The delay sender stays at 99 to 100 %, because no queue grows when a packet is lost by accident. You have measured the same in the lab.)
 
 <details class="check" markdown="1">
@@ -538,7 +538,7 @@ if __name__ == "__main__":
         print(f"1. loss at {top:6}: Reno is back after "
               f"{rounds_back_to(top, Reno()):5} rounds, "
               f"CUBIC after {rounds_back_to(top, Cubic()):4}")
-    for room in (40, 400):
+    for room in (2, 40, 400):
         a, b = share(Pipe(40, room), Reno(), ByDelay())
         print(f"2. queue of {room:3}: Reno gets {a:.0%}, by delay {b:.0%}")
     for chance in (0, 0.001, 0.01):
@@ -617,10 +617,10 @@ class ByDelay:
     def after(self, lost: int, rtt: float) -> None:
         self.best = min(self.best, rtt)
         queued = self.window * (1 - self.best / rtt)
-        if self.fast and queued < 1:
+        if self.fast and queued < 1 and not lost:
             self.window *= 2
         elif queued > 3 or lost:
-            self.window, self.fast = max(2, int(self.window - queued + 2)), False
+            self.window, self.fast = max(2, int(self.window - lost - queued + 2)), False
         else:
             self.window, self.fast = self.window + (queued < 2), False
 
@@ -697,5 +697,5 @@ To practise with faults that you do not know, use the five on [Slow](/networking
 
 <details class="check">
 <summary>During a download, ping goes from 20 ms to 900 ms, with no loss. What do you know about the queue?</summary>
-<p>It is so large that it takes 880 ms to empty. At 10 Mbit/s that is 1.1 MB, about 730 packets.</p>
+<p>So much is waiting in it that it takes 880 ms to empty. At 10 Mbit/s that is 1.1 MB, about 730 packets. The queue is at least that large. It may be larger, because nothing was lost, so it was never full.</p>
 </details>

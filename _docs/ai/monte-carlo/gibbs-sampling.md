@@ -17,7 +17,7 @@ papers:
 
 ## The problem
 
-Eight schools each ran a randomised experiment on the same coaching programme for a university entrance exam. Each reports the programme's estimated effect, in exam points, with a standard error.
+Eight schools each ran a randomised experiment on a short coaching programme of its own for the same university entrance exam. Each reports its programme's estimated effect, in exam points, with a standard error.
 
 | school | A | B | C | D | E | F | G | H |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ This is a real data set, analysed by Donald Rubin in 1981, and it is a standard 
 What is the true effect in school A? There are two obvious answers and both are bad.
 
 - **Treat each school alone.** School A's effect is 28 ± 15. But the experiments are small, the eight estimates scatter from −3 to 28, and much of that scatter must be noise. The largest of eight noisy numbers is almost certainly an overestimate.
-- **Pool them.** Assume one common effect and average: 7.7 ± 4.1. But the programmes were run by different teachers in different schools, and some real variation is likely.
+- **Pool them.** Assume one common effect and average: 7.7 ± 4.1. But each school had a programme of its own, and some real variation is likely.
 
 The honest model sits between. Each school has its own true effect θⱼ. The eight true effects are themselves drawn from a common distribution with an unknown mean μ and an unknown spread τ. If τ is near zero the schools are alike and pooling is right. If τ is large they are unrelated and each stands alone. The data should decide.
 
@@ -85,7 +85,7 @@ With no correlation, every sweep is an independent draw: 1,000 per 1,000. At a c
 
 The picture explains it. A strongly correlated target is a long, thin diagonal ridge. Gibbs moves only horizontally and vertically. From a point on the ridge, a horizontal move can go only as far as the ridge is wide before leaving it, and the conditional distribution knows this: its spread is √(1 − ρ²), which is 0.14 at ρ = 0.99. So the chain shuffles along the ridge in tiny axis-parallel steps.
 
-This is the same disease that slows random-walk Metropolis, and the diagnosis is the same: **when unknowns are strongly related in the posterior, updating them one at a time is slow.** The cures:
+This is the same disease that slows random-walk Metropolis: small steps along a long ridge. For Gibbs the diagnosis reads: **when unknowns are strongly related in the posterior, updating them one at a time is slow.** The cures:
 
 - **Blocking.** Update strongly related unknowns together, drawing them jointly from their distribution given the rest.
 - **Reparameterising.** Rewrite the model in terms of quantities that are less related. Sampling x and (y − 0.99x) instead of x and y removes the ridge.
@@ -101,7 +101,7 @@ Now the real problem. Write the model as a story of how the data arose, top down
 
 A model with this layered shape, where the unknowns of each group are themselves drawn from a distribution with unknowns of its own, is a **hierarchical model**. μ and τ are called **hyperparameters**.
 
-The joint posterior of the ten unknowns has no usable formula. The full conditionals are another matter.
+The joint posterior of the ten unknowns is not a distribution that anyone can draw from directly. The full conditionals are another matter.
 
 **How to find a full conditional.** Write down everything the model multiplies together. Here that is the prior (flat, so a constant), eight bell-curve heights for the θⱼ around μ with spread τ, and eight bell-curve heights for the yⱼ around θⱼ with spread σⱼ. That product is proportional to the joint posterior of all ten unknowns, by the recipe at the end of [Bayesian Inference](/ai/monte-carlo/bayesian-inference/), Step 7. For the conditional of one unknown, treat every other symbol as a fixed number and keep only the factors that contain the unknown. Everything else is a constant, which the rescaling removes. Then see whether what is left is a curve you recognise. If it is, draw from it. If not, Step 5.
 
@@ -111,7 +111,7 @@ $$\text{mean} = \frac{y_j/\sigma_j^2 + \mu/\tau^2}{1/\sigma_j^2 + 1/\tau^2}, \qq
 
 The recipe gives the same thing. Two factors contain θⱼ: exp(−(yⱼ − θⱼ)²/2σⱼ²) from the measurement and exp(−(θⱼ − μ)²/2τ²) from the population. Multiplied together, their exponents add up to a quadratic in θⱼ, and e to the power of a quadratic is a bell curve. Collecting the terms in θⱼ² and in θⱼ gives the precision (the sum of the two precisions) and the mean above.
 
-and the conditional distribution is a bell curve with that mean and variance. Read the formula as a tug of war. A school with a precise measurement (small σⱼ) stays near its own data. A school with a noisy one is pulled towards μ. If τ is small, meaning the schools are alike, everyone is pulled hard.
+So the conditional distribution of θⱼ is a bell curve with that mean and variance. Read the formula as a tug of war. A school with a precise measurement (small σⱼ) stays near its own data. A school with a noisy one is pulled towards μ. If τ is small, meaning the schools are alike, everyone is pulled hard.
 
 **μ, given the θ's and τ.** If you knew the eight true effects, μ would be the mean of a population from which you hold eight samples: a bell curve centred on their average, with spread τ/√8.
 
@@ -158,7 +158,7 @@ Now check the run, as the last page said you must.
 largest R-hat 1.005; smallest effective sample size 632 (for tau) of 40,000 draws
 ```
 
-R̂ is below 1.01 for every unknown and the smallest effective sample size is above 400. But look at which unknown is slowest: τ, with an effective sample size of 632 from 40,000 draws, an autocorrelation time of about 60 sweeps. Its estimate, 6.1, is two Monte Carlo standard errors from the exact 6.6. The reason is Step 3 in disguise. When τ is small, the θ's are drawn tightly around μ. When the θ's are tightly clustered, the conditional for τ says it is small. The chain gets stuck in "everything close together" for long stretches. τ and the θ's are strongly dependent in the posterior, and Gibbs updates them separately.
+R̂ is below 1.01 for every unknown and the smallest effective sample size is above 400. But look at which unknown is slowest: τ, with an effective sample size of 632 from 40,000 draws, an autocorrelation time of about 60 sweeps. Its estimate, 6.1, is two Monte Carlo standard errors from the exact 6.6. One reason is Step 3 in disguise. When τ is small, the θ's are drawn tightly around μ. When the θ's are tightly clustered, the conditional for τ says it is small. The chain gets stuck in "everything close together" for long stretches. τ and the θ's are strongly dependent in the posterior, and Gibbs updates them separately. The other reason is the Metropolis step, which only nudges τ or leaves it where it was. With an exact draw in its place (exercise 2) an independent draw of τ costs about 20 sweeps.
 
 Finally, the questions that samples make easy.
 
@@ -235,9 +235,9 @@ The ellipses outline the target. The dashed line is the slice being sampled, and
 
 1. Press **One update** several times. Each press moves the point horizontally or vertically. Read the caption for the centre and spread of each conditional and check one by hand.
 2. Press **Run 2,000 sweeps**. The green points fill the ellipses, and the histogram of x matches its curve although x was never sampled from that curve directly.
-3. Set **Correlation** to 0 and run 100 sweeps. What do the recent moves look like now, and what does the panel say about sweeps per independent draw?
-4. Set **Correlation** to 0.99 and press **One update** a few times. How long is each move compared with the length of the ridge? Run 2,000 sweeps and look at the trace.
-5. At 0.99, the chain starts far off the ridge. How many updates does it take to reach it? Reaching the target is fast here. What is slow?
+3. Set **Correlation** to 0 and run 100 sweeps. What do the recent moves look like now, and what does the panel say about sweeps per independent draw? (Long lines in both directions, because the new x no longer depends on y. One sweep gives one independent draw.)
+4. Set **Correlation** to 0.99 and press **One update** a few times. How long is each move compared with the length of the ridge? Run 2,000 sweeps and look at the trace. (Most moves after the first are 0.3 long or less, on a ridge more than 5 long. The trace drifts in slow waves, and one independent draw costs 99.5 sweeps.)
+5. At 0.99, the chain starts far off the ridge. How many updates does it take to reach it? Reaching the target is fast here. What is slow? (One update: x jumps from −2.6 to about 2.5, the middle of the ridge at that height. Travelling along the ridge is slow.)
 
 ## Build it by hand
 
@@ -263,6 +263,8 @@ def gibbs_pair(rho: float, sweeps: int, rng: np.random.Generator, start=(0.0, 0.
 Note that the y-update uses the x that was just drawn, not the x from the previous sweep.
 
 ```python
+rng = np.random.default_rng(0)
+
 chain = gibbs_pair(0.8, 50_000, rng)
 print("first four points:", np.round(chain[:4], 2).tolist())
 print(f"means {chain.mean(axis=0).round(3)}  spreads {chain.std(axis=0).round(3)}  correlation {np.corrcoef(chain.T)[0, 1]:.3f}  (target 0, 1 and 0.8)")
@@ -423,10 +425,10 @@ spread tau:       0.1 (0.9)   exact 6.6   median 0.0
 ### Take it further
 
 1. **Your turn.** You run the same A/B test in five countries and get lifts of 4.0, 1.5, −0.5, 2.5 and 9.0 percentage points, with standard errors 2.0, 1.0, 1.5, 1.0 and 4.0. Before running anything: which country's estimate will move most, and in which direction? Then run `gibbs_schools` and check. *Answer: the last country. Its measurement is the most extreme and the least precise, so it is pulled furthest, down towards the others. The posterior mean for it is about 4, less than half of the measured 9.0.*
-2. Replace the Metropolis step for τ with an exact draw: τ² given the rest is Σ(θⱼ − μ)² divided by a chi-square draw with 7 degrees of freedom (`rng.chisquare(7)`). Does τ mix faster?
-3. Reparameterise: write θⱼ = μ + τ × ηⱼ and sample the η's instead of the θ's (their conditionals change). Compare the effective sample size of τ. This is the **non-centred** form, which the next page returns to.
-4. Write a slice sampler for the conditional of τ and use it in place of the Metropolis step.
-5. Build a Gibbs sampler for a 20 × 20 grid of ±1 pixels in which neighbours prefer to agree, and use it to clean up a noisy black-and-white image. This is the application the method was invented for.
+2. Replace the Metropolis step for τ with an exact draw: τ² given the rest is Σ(θⱼ − μ)² divided by a chi-square draw with 7 degrees of freedom (`rng.chisquare(7)`). Does τ mix faster? *Answer: yes. Its effective sample size rises from about 800 to about 2,100 of 40,000 draws (single runs differ by a quarter). The dependence between τ and the θ's remains, so it is still far from 40,000.*
+3. Reparameterise: write θⱼ = μ + τ × ηⱼ and sample the η's instead of the θ's (their conditionals change). Compare the effective sample size of τ. This is the **non-centred** form, which the next page returns to. *Answer: ηⱼ has precision 1 + τ²/σⱼ² and mean τ(yⱼ − μ)/σⱼ² divided by that precision. μ is the average of the yⱼ − τηⱼ, weighted by 1/σⱼ², with variance 1/Σ(1/σⱼ²). The log conditional of τ is −Σ(yⱼ − μ − τηⱼ)²/(2σⱼ²) for τ > 0. With the same Metropolis step for τ the effective sample size is about 2,600 of 40,000, three times as much. The answers for τ and the θ's stay the same.*
+4. Write a slice sampler for the conditional of τ and use it in place of the Metropolis step. *Answer: the same posterior, and an effective sample size of about 1,800 of 40,000 draws, not far from the 2,100 of the exact draw in exercise 2.*
+5. Build a Gibbs sampler for a 20 × 20 grid of ±1 pixels in which neighbours prefer to agree, and use it to clean up a noisy black-and-white image. This is the application the method was invented for. *Answer: give a picture the unnormalised probability e^(J × (sum of xᵢxⱼ over neighbours) + h × (sum of xᵢ × seenᵢ)). Then P(pixel = +1 given the rest) = 1/(1 + e^(−2(J × sum of its neighbours + h × seen))). For a filled 10 × 10 square with 15% of all pixels flipped, take J = 1 and h = ½ log(0.85/0.15) = 0.87, run 200 sweeps and give each pixel the value that it had most often: of 51 to 62 wrong pixels, 0 to 5 are left.*
 
 ## In code
 
@@ -574,8 +576,8 @@ if __name__ == "__main__":
 
 ## Where it shows up
 
-- **Topic models.** Latent Dirichlet allocation, which discovers the topics in a collection of documents, is usually fitted by a collapsed Gibbs sampler that reassigns one word's topic at a time.
-- **Image analysis.** The original application: each pixel is redrawn given its neighbours, for denoising and segmentation. The restricted Boltzmann machines behind the first deep networks were trained with a few sweeps of Gibbs sampling per update.
+- **Topic models.** Latent Dirichlet allocation, which discovers the topics in a collection of documents, is often fitted by a collapsed Gibbs sampler that reassigns one word's topic at a time. (scikit-learn and Gensim fit it by optimisation instead, with variational inference.)
+- **Image analysis.** The original application: each pixel is redrawn given its neighbours, for denoising and segmentation. The restricted Boltzmann machines from which the deep belief networks of 2006 were built were trained with a few sweeps of Gibbs sampling per update.
 - **Missing data.** Multiple imputation, the standard treatment of missing values in surveys and clinical trials, cycles through the variables and redraws each one's missing entries given the others.
 - **Hierarchical models in applied science.** Clinical trials across hospitals, test scores across schools, species across sites, small-area estimates from national surveys. BUGS and JAGS made these routine in the 1990s and 2000s.
 - **Genetics.** Inferring population structure and ancestry from genotypes, as in the widely used STRUCTURE program, by alternately assigning individuals to populations and re-estimating each population's gene frequencies.

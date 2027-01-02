@@ -61,7 +61,7 @@ Nothing told the program that kings and queens are related. It counted neighbour
 
 ### Step 4: The learning version, word2vec
 
-Counting tables do not scale to billions of words and millions of distinct ones. So skip the table and learn the vectors directly.
+For a million distinct words the full table has a million rows and a million columns, and compressing all of it is heavy work. So skip the table and learn the vectors directly.
 
 Give every word a random vector. Slide a window along the text. At each position, train a very small network to predict the neighbouring words from the centre word's vector. When the prediction is poor, backpropagation adjusts the vector.
 
@@ -71,13 +71,15 @@ When training ends, throw the prediction network away. The vectors were the poin
 
 ### Step 5: Directions carry meaning
 
-Something unexpected falls out. In the learned space, the step from "man" to "woman" is nearly the same as the step from "king" to "queen". So:
+Something unexpected falls out. In the learned space, the step from "man" to "woman" points roughly the same way as the step from "king" to "queen". So:
 
 ```text
 king − man + woman ≈ queen
 ```
 
 Relationships have become *directions*. There is, roughly, a direction for gender, another for tense, another for "capital city of". The model was never told these concepts exist. They emerged because they explain which words appear where.
+
+Read the small print, though. The search that answers "queen" leaves out the three words of the question. In one published set of vectors, learned from Wikipedia and news, the word nearest to `king − man + woman` is "king" itself (similarity 0.84), and "queen" comes second (0.77). The directions are real, but rough.
 
 This is the result that made people take notice in 2013, and the idea that concepts are directions in a vector space is still how researchers look inside large models ([Interpretability and Safety](/ai/frontier/interpretability-and-safety/)).
 
@@ -101,7 +103,7 @@ Today's embedding models go further and output one vector for a whole sentence o
 - **"Close vectors mean the same thing."** They mean *used in the same contexts*. "hot" and "cold" end up near each other, because you can say both about soup.
 - **"The model was taught that king relates to queen."** It was asked to predict neighbouring words. The structure is a by-product.
 - **"An embedding layer computes something."** It looks up a row.
-- **"The analogy trick always works."** It works for common, regular relationships and fails often elsewhere. The visual below includes one that "works" for a bad reason.
+- **"The analogy trick always works."** It works for common, regular relationships and fails often elsewhere, and it is never allowed to answer with a word from the question. Both examples in the visual below "work" for a bad reason.
 - **"Embeddings are neutral."** They summarise their training text, including its prejudices.
 
 ## Try it yourself
@@ -110,8 +112,8 @@ Today's embedding models go further and output one vector for a whole sentence o
 
 Each dot is one of the 25 words from the program's corpus, placed by a flat view of its five numbers. Similarities are computed from all five numbers, so trust them over distances on the map. Click a word to see its three nearest neighbours; the bars on the right are its five numbers.
 
-1. Click around and name the groups that form: royalty, people, animals, actions. Why would "crown" sit near "king"?
-2. Switch to Analogy and try both presets. The second one "works" for a suspicious reason that the caption explains. Then build one of your own that fails and say why (look at which sentences in the corpus mention those words).
+1. Click around and name the groups that form: the court, the grown-ups, the children, the animals. There is no group of verbs. Why do "crown" and "rules" sit near "king", and "chases" near "cat"?
+2. Switch to Analogy and try both presets. Each "works" for a suspicious reason that the caption explains. Then build one of your own that fails and say why (look at which sentences in the corpus mention those words).
 3. Switch to One-hot to see the starting point: 25 words, all equally far apart.
 
 ## Getting the data ready
@@ -214,7 +216,7 @@ print(f"king~queen {similarity('king', 'queen'):.2f}   king~bread {similarity('k
 print(f"vocabulary: {len(vocab)} words, each stored as {vectors.shape[1]} numbers")
 ```
 
-King's nearest word is queen, though the two never appear in the same sentence: they are close because they appear in the same contexts (rules, wears a crown, has a prince).
+King's nearest word is queen, though the two never appear in the same sentence: they are close because they appear in the same contexts (rules the kingdom, wears a crown).
 
 ### Check it
 
@@ -242,7 +244,7 @@ king~queen 1.00   king~bread 1.00
 vocabulary: 25 words, each stored as 1 numbers
 ```
 
-Each word is now a single number. After scaling to length 1 that number is +1 or -1, so every word is either identical or opposite to every other and the neighbours are meaningless. Meaning needs room: several independent directions, so that king can be close to queen in one respect and close to man in another.
+Each word is now a single number. After scaling to length 1 that number can only be +1 or -1. Here all 25 have the same sign, so every word is identical to every other and the neighbours are meaningless: "boy" wins because it comes first in the alphabet. Meaning needs room: several independent directions, so that king can be close to queen in one respect and close to man in another.
 
 ### Now learn the vectors: word2vec
 
@@ -264,11 +266,11 @@ Look at the shape of that. Multiply, add, bend. It is [one neuron](/ai/neural-ne
 
 **With numbers.** Centre `(1, 0)`, context `(0, 2)`, and they *are* neighbours. z = 0, so p = 0.5 and the blame on z is −0.5. The centre gets −0.5 × (0, 2) = (0, −1). Step against it and the centre moves *towards* the context vector. For two words that are *not* neighbours the sign flips, and they move apart. That is all of "push closer, push apart".
 
-**Why wrong pairs are needed.** If every answer were "yes", the network could win by making all vectors point the same way. So each true pair comes with a few random words, whose answer is "no". This is **negative sampling**.
+**Why wrong pairs are needed.** If every answer were "yes", the network could win by making all vectors point the same way. So each true pair comes with a few random words, whose answer is "no". This is **negative sampling**. Our program draws them evenly. word2vec draws common words more often, in proportion to their count raised to the power 0.75, which worked best in its authors' tests.
 
 **Why two tables.** Each word has one vector for when it is in the centre and one for when it is the neighbour. A word is rarely its own neighbour, and with a single table it could never say so, because a vector times itself is never negative. The second table is thrown away at the end.
 
-**The lookup, backward.** Fetching a row is a layer too. Its mirror: the blame goes to the row that was fetched and to no other. In code, `centres[word] -= rate * d_centre`. That is how every embedding table learns, in every language model.
+**The lookup, backward.** Fetching a row is a layer too. Its mirror: the blame goes to the row that was fetched and to no other. In code, `centres[word] -= rate * d_centre`. That is how the lookup learns in every language model. (Many of them use the same table once more at the far end, to score the next word. That second use sends blame to every row.)
 
 **Write it yourself first.** Write `pair_step(centre, context, truth)`, returning the loss and both blames, and check it with the numbers above. Then loop over the pairs of the corpus.
 
@@ -364,10 +366,10 @@ king~queen 0.99   king~bread 0.58
 
 ### Take it further
 
-- Add ten sentences of your own about a new topic and check that its words cluster.
-- Empty the `FILLER` set so that "the" and "a" stay in. The neighbours do not change. Which step makes common words harmless?
-- Compute `king - man + woman` and find the nearest word. With a corpus this small it may or may not be queen; explain what would have to be true of the data for it to work.
-- Train the word2vec program from several seeds and compare the neighbours of "dog". Then write twenty more sentences about animals. How many does it take before "cat" wins every time?
+- Add ten sentences of your own about a new topic and check that its words cluster. Put a space before every full stop, and at least two words that are not filler in every sentence. (Ours were about cars and trucks. All the new words landed on one spot, because five numbers have no room for detail inside one more topic. With 8 numbers "car" and "truck" became twins, apart from "road" and "fuel".)
+- Empty the `FILLER` set so that "the" and "a" stay in. The neighbours do not change. Which step makes common words harmless? (Build 4. "the" stands beside everything about as often as chance predicts, so its largest score is 0.84, where the others reach 3.08.)
+- Compute `king - man + woman` and find the nearest word, first with those three words left out, then with all 25. Explain both answers, and say what the corpus would have to contain for the trick to mean something. (Queen, then a tie of king and queen at 1.00. "man" and "woman" have the same vector here, so nothing was added to king.)
+- Train the word2vec program from several seeds and compare the neighbours of "dog". Then write twenty more sentences about animals. How many does it take before "cat" wins every time? (Six, when we wrote them in pairs such as "the dog drinks water . the cat drinks water .". Twenty sentences that gave every animal its own habits never got there. The method learns shared company, not zoology.)
 
 ## In code
 
@@ -376,14 +378,15 @@ king~queen 0.99   king~bread 0.58
 
 ```text
 # word2vec, skip-gram with negative sampling
-give every word a random vector
+give every word two random vectors, centre[w] and context[w]
 for each word w in the text:
     for each neighbour c within the window:
-        push vector[w] and vector[c] closer          # they did appear together
+        push centre[w] and context[c] closer         # they did appear together
         for a few random words r:
-            push vector[w] and vector[r] apart       # they did not
+            push centre[w] and context[r] apart      # they did not
+throw context away
 
-similar(a, b) = cosine(vector[a], vector[b])
+similar(a, b) = cosine(centre[a], centre[b])
 ```
 
 </div>
@@ -466,7 +469,7 @@ Be clear about what this is: a toy. Twenty-two sentences that repeat the same pa
 
 ### How long should the vectors be?
 
-Change `5` to other lengths in the complete program below, and count how often a word's nearest neighbour is the partner you would expect: king and queen, man and woman, dog and cat, prince and princess, boy and girl, asked in both directions.
+Change both 5s of `vectors = u[:, :5] * s[:5]` in the counting program above, and count how often a word's nearest neighbour is the partner you would expect: king and queen, man and woman, dog and cat, prince and princess, boy and girl, asked in both directions.
 
 | Numbers per word | 1 | 2 | 3 | 5 | 8 | 12 | All 25 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -494,7 +497,7 @@ For most work today you do not train embeddings at all. You take a published mod
 
 - **The input layer of every language model.**
 - **Semantic search and RAG:** documents and queries embedded into the same space, retrieved by nearest neighbour ([Retrieval-augmented Generation](/ai/llms/retrieval-augmented-generation/)).
-- **Recommenders:** users and items as vectors (Spotify, YouTube, Airbnb all published "X2vec" systems).
+- **Recommenders:** users and items as vectors (Microsoft's item2vec and Yahoo's prod2vec run word2vec on what people bought or played instead of on sentences).
 - **Beyond words:** products, code, proteins, images (CLIP, [Images and Text in One Space](/ai/multimodal/images-and-text/)).
 
 ## The paper
@@ -504,8 +507,8 @@ For most work today you do not train embeddings at all. You take a published mod
 ## Limits
 
 - Static embeddings give one vector per word regardless of sense.
-- They absorb the biases of the text they are trained on: the famous "man is to programmer as woman is to homemaker" result.
-- Similar-context is not same-meaning: "hot" and "cold" end up close because they appear in the same sentences.
+- They absorb the biases of the text they are trained on. In the published vectors of Step 5, "nurse" is closer to "woman" (0.61) than to "man" (0.46), and "engineer" is closer to "man" (0.43 against 0.33). The famous "man is to programmer as woman is to homemaker" is weaker evidence: that search was not allowed to answer "programmer".
+- Similar-context is not same-meaning: "hot" and "cold" end up close because the same words stand around both.
 
 ## Check yourself
 
@@ -521,12 +524,12 @@ For most work today you do not train embeddings at all. You take a published mod
 
 <details class="check">
 <summary>Why do "hot" and "cold" get similar embeddings?</summary>
-<p>They appear in the same contexts: weather, food, water. Embeddings capture shared usage, and opposites are used in the same sentences.</p>
+<p>They appear in the same contexts: weather, food, water. Embeddings capture shared usage, and opposites share most of it: whatever can be hot can be cold.</p>
 </details>
 
 <details class="check">
 <summary>What does <code>king − man + woman ≈ queen</code> tell you about the space?</summary>
-<p>That the difference between "man" and "woman" is nearly the same vector as the difference between "king" and "queen". A relationship has become a direction that can be added and subtracted.</p>
+<p>That the step from "man" to "woman" points roughly the same way as the step from "king" to "queen": a relationship has become a direction that can be added and subtracted. Only roughly, because "queen" wins only when the three words of the question are left out of the search.</p>
 </details>
 
 <details class="check">

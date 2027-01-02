@@ -83,7 +83,7 @@ export default {
     for (let at = 2; at <= models[0].trace.length; at += 2) {
       const good = obeying(at);
       const last = at === models[0].trace.length;
-      const tail = last ? "The rate has decayed to almost nothing: whoever has not jumped by now will not." : good === 0 ? "Nothing to see yet. The loss is falling all the while." : good === n ? "All of them have made the jump." : "A model learns this in one jump, and each has its own moment.";
+      const tail = last ? "The run ends here, with the rate down to a tenth of its peak. Whoever has not jumped by now needed more steps." : good === 0 ? "Nothing to see yet. The loss is falling all the while." : good === n ? "All of them have made the jump." : "A model learns this in one jump, and each has its own moment.";
       rec.snap(`Step ${at * 100}. ${good} of ${n} obey. ${tail}`, { roles: true, marks: true, at });
     }
     const sampled = models.map((m) => m.name.sampled);

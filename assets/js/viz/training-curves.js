@@ -3,7 +3,7 @@
 // the two curves every practitioner watches, training and validation loss.
 import { Recorder, plot, rng } from "./engine.js";
 import { fmt } from "./ml-common.js";
-import { lossOn, makeMLP, predict, stepBatch } from "./mlp-core.js";
+import { forwardOne, lossOn, makeMLP, predict, stepBatch } from "./mlp-core.js";
 
 const EPOCHS = 200;
 const EVERY = 10;
@@ -63,7 +63,9 @@ export default {
     const record = (e) => {
       const tr = lossOn(net, train.X, train.y);
       const va = lossOn(net, val.X, val.y);
-      hist.push({ e, tr: tr.loss, va: va.loss, acc: va.acc });
+      const alive = new Set();
+      for (const x of train.X) forwardOne(net, x).slice(1, 3).forEach((a, l) => a.forEach((v, j) => { if (v > 0) alive.add(l * width + j); }));
+      hist.push({ e, tr: tr.loss, va: va.loss, acc: va.acc, silent: 2 * width - alive.size });
     };
     record(0);
     grids.push(snapGrid());
@@ -104,18 +106,17 @@ export default {
       const upto = hist.filter((h) => h.e <= e);
       const now = upto[upto.length - 1];
       const best = upto.reduce((a, h) => (h.va < a.va ? h : a), upto[0]);
+      const numbers = `Epoch ${e}: training loss ${fmt(now.tr, 3)}, validation loss ${fmt(now.va, 3)}, ${Math.round(now.acc * 100)}% of validation points right.`;
       let cap;
       if (k === 0) cap = init === "zeros"
         ? "Every weight starts at exactly 0. Every hidden neuron computes the same thing (nothing), so they all get the same gradient, which here is 0. Press Play and watch nothing happen."
-        : `Epoch 0: random weights, so the shading (the network's guess at each spot) is meaningless. ${train.X.length} training points${noise ? `, ${Math.round(noise * 100)}% of them with the wrong label` : ""}; 200 clean validation points are held back.`;
-      else if (Math.abs(now.tr - 0.693) < 0.01 && Math.abs(now.va - 0.693) < 0.02) cap = init === "zeros"
-        ? `Epoch ${e}: the loss is stuck at 0.693, which is what saying 50% everywhere costs. With identical (zero) weights there is no gradient to break the tie: this is why weights start random.`
-        : `Epoch ${e}: the loss sits at 0.693, the cost of saying 50% everywhere. The first huge steps pushed every ReLU neuron to output 0 for all inputs, and a dead ReLU passes back no gradient.`;
-      else if (lr >= 1 && k < 4) cap = `Epoch ${e}: the steps are so large that the loss leaps around instead of falling.`;
+        : `Epoch 0: random weights, so the shading (the network's guess at each spot) is meaningless. ${train.X.length} training points${noise ? `, about ${Math.round(noise * 100)}% of them with the wrong label` : ""}; 200 clean validation points are held back.`;
+      else if (init === "zeros") cap = `${numbers} With zero weights no gradient comes back to the hidden layers. Only the last bias can move, so the network gives the same answer for every point. This is why weights start random.`;
+      else if (lr >= 1) cap = `${numbers} The steps are far too large: ${now.silent} of the ${2 * width} hidden neurons now output 0 for every training point, and a dead ReLU passes back no gradient.`;
       else if (init === "large" && k < 5) cap = `Epoch ${e}: the starting weights were too large, so the outputs are huge and confidently wrong; the loss starts far above 1 and jumps around.`;
-      else if (now.e - best.e >= 40 && now.tr < best.tr - 0.03) cap = `Epoch ${e}: validation loss has risen for ${now.e - best.e} epochs while training loss keeps falling. The network is fitting the noisy labels. Early stopping would keep the weights from epoch ${best.e}.`;
-      else if (k === grids.length - 1 && now.tr > 0.3) cap = `Epoch ${e}: training loss is still ${fmt(now.tr, 2)}. ${width <= 4 ? "Four neurons per layer cannot bend the boundary round the spirals: the network underfits." : lr <= 0.001 ? "The steps are too small: it is learning, but would need far more epochs." : lr >= 1 ? "The steps are far too large: each one overshoots, and many ReLU neurons have been knocked into outputting 0 for every input, where they pass back no gradient." : "It is struggling to fit."}`;
-      else cap = `Epoch ${e}: training loss ${fmt(now.tr, 3)}, validation loss ${fmt(now.va, 3)}, ${Math.round(now.acc * 100)}% of validation points right. The boundary curls round the spirals.`;
+      else if (now.e - best.e >= 40 && now.tr < best.tr - 0.03) cap = `Epoch ${e}: validation loss has risen for ${now.e - best.e} epochs while training loss keeps falling. The network is fitting ${noise ? "the wrong labels" : "single points and not the pattern"}. Early stopping would keep the weights from epoch ${best.e}.`;
+      else if (k === grids.length - 1 && now.tr > 0.3) cap = `Epoch ${e}: training loss is still ${fmt(now.tr, 2)}. ${init === "large" ? "The starting weights were too large, and 200 epochs have not repaired that." : lr <= 0.001 ? "The steps are small, and the loss is still on its way down." : width <= 4 ? "Four neurons per layer cannot bend the boundary round the spirals: the network underfits." : `It can get much lower only by memorising, because about ${Math.round(noise * 100)}% of the labels are wrong.${decay ? " Weight decay holds the network back from that. Compare the validation loss without it." : ""}`}`;
+      else cap = `${numbers} ${now.acc >= 0.9 ? "The boundary curls round the spirals." : now.acc >= 0.65 ? "The boundary follows part of the spirals." : "That is little better than guessing."}`;
       rec.snap(cap, { k, line: k === 0 ? 1 : now.e - best.e >= 40 ? 5 : 4, panels: [{ label: "epoch", value: e }, { label: "training loss", value: fmt(now.tr, 3) }, { label: "validation loss", value: fmt(now.va, 3) }, { label: "best epoch so far", value: best.e }] });
     }
     return { state: null, frames: rec.frames };

@@ -20,9 +20,9 @@ const SENDERS = {
   delay: () => ({ w: 1, best: Infinity, fast: true, after(lost, rtt) {
     this.best = Math.min(this.best, rtt);
     const q = this.w * (1 - this.best / rtt);
-    if (this.fast && q < 1) { this.w *= 2; return "The trip took no longer than before. It doubles."; }
+    if (this.fast && q < 1 && !lost) { this.w *= 2; return "The trip took no longer than before. It doubles."; }
     this.fast = false;
-    if (q > 3 || lost) { this.w = Math.max(2, Math.floor(this.w - q + 2)); return "The trip took longer, so packets are waiting in the queue. It steps back before anything is lost."; }
+    if (q > 3 || lost) { this.w = Math.max(2, Math.floor(this.w - lost - q + 2)); return lost ? "The last doubling was too much for this queue. It steps back to what fits, and goes on carefully." : "The trip took longer, so packets are waiting in the queue. It steps back before anything is lost."; }
     if (q < 2) { this.w += 1; return "The queue is nearly empty. One more."; }
     return "A small queue. That is just right.";
   } }),
@@ -46,7 +46,7 @@ function draw(v) {
   const used = Math.min(1, v.sentW / CABLE);
   out.push({ k: "box", id: "c1", x: 420, y: 50, w: Math.max(2, 300 * used), h: 20, state: "done" });
   out.push({ k: "text", id: "c2", x: 570, y: 84, text: `${Math.round(used * 100)} % used`, size: 12, variant: "muted" });
-  const maxW = Math.max(CABLE + v.room, 60) * 1.12;
+  const maxW = Math.max(CABLE + v.room, 60, ...v.hist.map((h) => h.w)) * 1.12;
   const p1 = plot({ id: "p1", x: 56, y: 134, w: 300, h: 180, xDomain: [0, ROUNDS], yDomain: [0, maxW], xLabel: "round trips", yLabel: "Window, packets", ticks: 3, format: Math.round });
   const maxT = TRIP * (1 + v.room / CABLE) * 1.1 + 10;
   const p2 = plot({ id: "p2", x: 436, y: 134, w: 300, h: 180, xDomain: [0, ROUNDS], yDomain: [0, maxT], xLabel: "round trips", yLabel: "What a ping would show, ms", ticks: 3, format: Math.round });

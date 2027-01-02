@@ -112,7 +112,7 @@ export default {
     for (let i = 0; i < n; i++) step(state);
     const v = draw(state, null);
     const rate = state.accepted / (state.chain.length - 1);
-    const hint = rate > 0.8 ? "Almost every proposal is accepted because the steps are tiny, so the chain crawls: look at how slowly the trace wanders." : rate < 0.1 ? "Almost every proposal is rejected because the steps overshoot, so the trace is made of long flat stretches." : "The trace looks like noise with no trend: a chain that is moving freely through the target.";
+    const hint = rate > 0.8 ? "Almost every proposal is accepted because the steps are tiny, so the chain crawls: look at how slowly the trace wanders." : rate < 0.1 ? "Almost every proposal is rejected because the steps overshoot, so the trace is made of long flat stretches." : state.key === "coin" ? "The trace looks like noise with no trend: a chain that is moving freely through the target." : "Does the histogram cover the whole curve, or only a part of it?";
     return [{ scene: v.scene, caption: `${big(n)} more steps. The histogram is every value recorded so far, repeats included. ${hint}`, line: 4, panels: v.panels }];
   },
 };

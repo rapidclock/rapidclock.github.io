@@ -71,7 +71,7 @@ The decorator `@torch.no_grad()` keeps this replay from accumulating a training 
 
 ## Edit one contribution
 
-Recreate the old training rule with seed 2. Use customer IDs 18 and 19 to estimate the direction at the **output of down** at the channel token. The validation IDs 20 through 23 stay out of selection. The PyTorch weight is stored with output channels first. Subtract the component along the unit direction from every column.
+Recreate the old training rule with seed 3. Use customer IDs 18 and 19 to estimate the direction at the **output of down** at the channel token. The validation IDs 20 through 23 stay out of selection. The PyTorch weight is stored with output channels first. Subtract the component along the unit direction from every column.
 
 <details class="check" markdown="1">
 <summary>Inspect the implementation before running it</summary>
@@ -99,14 +99,14 @@ Here `d @ layer.weight` has one number for each input channel. Multiplying it by
 
 ## Compare full, fresh and stale
 
-Run `python cache_edit.py`. The first assertion checks unedited equivalence. The next checks the first block's cached keys. The last checks edited equivalence using a freshly computed prefix. Compare your results with this CPU run.
+Run `python cache_edit.py`. The first assertion checks unedited equivalence. The next checks the first block's cached keys. The last checks edited equivalence using a freshly computed prefix. Compare your results with this CPU run. The third decimal can differ on another processor.
 
 | Replay against full edited model | Largest score difference | Changed winners | False holds, misses, wrong releases |
 | --- | ---: | ---: | --- |
-| Fresh prefix | 0.00000 when rounded | 0 | 8, 0, 0 |
-| Old prefix | 0.80118 | 0 | 8, 0, 0 |
+| Fresh prefix | 0.00000 when rounded | 0 | 8, 0, 4 |
+| Old prefix | 0.64307 | 0 | 8, 0, 4 |
 
-The largest absolute change inside the second block's value cache was about 0.859. The top choices would pass a test even with the wrong prefix state. A future sampling or confidence threshold can depend on the whole score vector. A fresh cache fixes the implementation mismatch. It leaves eight false holds, a separate quality problem.
+The largest absolute change inside the second block's value cache was about 1.5. The top choices would pass a test even with the wrong prefix state. A future sampling or confidence threshold can depend on the whole score vector. A fresh cache fixes the implementation mismatch. It leaves eight false holds and four wrong releases, a separate quality problem.
 
 **Break it on purpose.** Replace `copy.deepcopy(cache)` with `cache` in the first equivalence test. Immediately after that test print `cache[0]["k"].shape[2]`. It is now five. Predict why the next cache comparison stops at a shape mismatch of four versus five before you can run a stale replay. Restore the deep copy before interpreting any difference as a weight effect.
 
@@ -188,7 +188,7 @@ def study() -> None:
 
 @torch.enable_grad()
 def fit_model(x, y):
-    return fit(32, x, torch.where(x[:, 1] == 1, 9, y), 2).requires_grad_(False)
+    return fit(32, x, torch.where(x[:, 1] == 1, 9, y), 3).requires_grad_(False)
 
 
 if __name__ == "__main__":

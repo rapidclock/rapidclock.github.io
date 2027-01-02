@@ -117,7 +117,7 @@ A gap between group means suggests a place to look. A few extreme messages could
 
 Use Python 3.10 or newer and [NumPy](/ai/math/numpy/). [Set up Python](/ai/abliteration/#set-up-python) if this is your first lab. Copy the pieces in order into `direction.py` and run `python direction.py`. The full file is under **In code**. There are no saved weights to fetch.
 
-If this is your first Python function with type hints, read `tagged: np.ndarray` as “pass an array here”. The arrow after the arguments describes the returned value. Python does not check the shape for us. In this file a pair of square brackets inside another pair makes a table. `plain[0]` reads its first row and `plain[0, 1]` reads the second number of that row. Try printing both immediately after the assignment in Build 4. Expect `[1. -1.]` and `-1.0`.
+If this is your first Python function with type hints, read `tagged: np.ndarray` as “pass an array here”. The arrow after the arguments describes the returned value. Python does not check the shape for us. In this file a pair of square brackets inside another pair makes a table. `plain[0]` reads its first row and `plain[0, 1]` reads the second number of that row. Try printing both immediately after the assignment in Build 4. Expect `[ 1. -1.]` and `-1.0`.
 
 ### Build 1: Measure the gap
 

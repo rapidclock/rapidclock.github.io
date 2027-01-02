@@ -34,7 +34,7 @@ function summary(density) {
     const m = d * step;
     acc += m;
     mean += GRID[i] * m;
-    if (GRID[i] > 0.5) above += m;
+    if (GRID[i] >= 0.5) above += GRID[i] === 0.5 ? m / 2 : m;
     if (!gotLo && acc >= 0.025) { lo = GRID[i]; gotLo = true; }
     if (!gotHi && acc >= 0.975) { hi = GRID[i]; gotHi = true; }
   });
@@ -68,7 +68,7 @@ function view(state) {
 
 export default {
   title: "Updating a belief, one observation at a time",
-  size: [620, 302],
+  size: [620, 308],
   layout: "wide",
   legend: [["muted", "prior"], ["compare", "likelihood"], ["path", "posterior"], ["done", "95% of the belief"], ["active", "posterior mean"]],
   code: ["for each candidate rate:", "  weight = prior × likelihood", "scale the weights to total 1", "read off mean, interval, P(...)"],
@@ -100,6 +100,6 @@ export default {
     } else return null;
     const v = view(state);
     const width = v.q.hi - v.q.lo;
-    return [{ scene: v.scene, caption: `${added} The rose curve shows how well each rate explains all ${state.s + state.f} observations. The posterior is the prior multiplied by it, point by point, and rescaled to enclose an area of 1. The shaded 95% interval is now ${fmt(width, 2)} wide.${state.reveal ? " The true rate used to generate the data is marked." : ""}`, line: 2, panels: v.panels }];
+    return [{ scene: v.scene, caption: `${added} The rose curve shows how well each rate explains ${state.s + state.f === 1 ? "the one observation" : `all ${state.s + state.f} observations`}. The posterior is the prior multiplied by it, point by point, and rescaled to enclose an area of 1.${state.prior === PRIORS.flat ? " Multiplying by a flat prior changes nothing, so here the two curves are one." : ""} The shaded 95% interval is now ${fmt(width, 2)} wide.${state.reveal ? " The true rate used to generate the data is marked." : ""}`, line: 2, panels: v.panels }];
   },
 };

@@ -60,7 +60,7 @@ trained             100%     100%     100%     100%
 
 It says "sour". No picture ever came with a taste. The connector learned one thing: to put the photo of a lemon where the *word* lemon lives. Everything the language model knows about lemons was waiting there.
 
-(The untrained row isn't zero, because several things share an answer and guessing one often hits.)
+(The untrained row isn't zero. One name in eight is right by luck, and the other answers are shared by several things, so a guess hits more often.)
 
 **The knowledge comes from text. The pictures only have to find the right door.** That is why a VLM can read a thermometer photo and tell you that it is a fever.
 
@@ -74,7 +74,7 @@ six it saw          100%     100%     100%     100%
 two it didn't         0%      14%      49%      49%
 ```
 
-It *names* the unseen things 0% of the time. A connector trained on too few kinds of picture learns those kinds, and sends everything else to the nearest of them. So real connectors are trained on hundreds of thousands to millions of varied pictures.
+It *names* the unseen things 0% of the time. A connector trained on too few kinds of picture learns those kinds, and sends everything else to one of them. (Here most grapefruits become lemons, and most of the seaweed becomes chili.) So real connectors are trained on hundreds of thousands to millions of varied pictures.
 
 ### Step 4: Two stages of training
 
@@ -112,7 +112,9 @@ picture        tokens at 16-pixel patches    after joining 2 x 2
 2480 x 3508            33,945                      8,486
 ```
 
-One scanned page at good quality takes 8,486 tokens. The *text* on that page is about 700. Ten such pages, and you have filled what a long book chapter would.
+(Real programs round both sides to multiples of 32 first. Qwen3-VL, for one, takes 2,040 tokens for the screen in the fourth row.)
+
+One scanned page at good quality takes 8,486 tokens. The *text* on that page is about 700. Ten such pages take as much room as 64,000 words, which is a short novel.
 
 Small pictures lose detail and large ones cost, so the model needs a choice:
 
@@ -149,16 +151,16 @@ Connecting two finished models is the cheap way. The largest labs now train one 
 
 One document page, and what the model receives. Each square is one picture token.
 
-1. Set **Longest side** to 336 and try to read the small print yourself. That is the picture the model gets.
-2. Raise it until you can read the total. Note the tokens.
-3. Turn **Join 2 × 2** on. The tokens drop to a quarter, and the picture is the same. Now each token has to carry four patches.
-4. Switch to **Photo of a dog**. How few tokens would do?
+1. Set **Longest side** to 336 and try to read the small print yourself. That is the picture the model gets. (It is grey streaks. And is the total 1840 or 1040?)
+2. Raise it until you can read the total. Note the tokens. (At 480 pixels there is no doubt left: 690 tokens. The small print needs about 576 pixels and 1,008 tokens.)
+3. Stay at 576 and turn **Join 2 × 2** on. The tokens drop to a quarter, 252, and the picture is the same. Now each token has to carry four patches.
+4. Switch to **Photo of a dog**. How few tokens would do? (Turn joining off again and go down to the smallest size. 63 tokens, and it is still a dog.)
 
 ## Getting the data ready
 
 - **Stage 1: pictures with descriptions**, as varied as possible. Variety of *kinds* matters more than count (Step 3).
 - **Stage 2: conversations** that need the picture. Include documents, charts, screens, counting, and "you can't tell from this picture".
-- **Say what form the answer should have.** LLaVA-1.5 added "Answer with a single word or phrase" to short-answer data. Without it, the model learned to be curt everywhere.
+- **Say what form the answer should have.** LLaVA-1.5 added "Answer the question using a single word or phrase." to short-answer data. Without it, the model learned to be curt everywhere.
 - **Mix in plain text conversations**, or the language model gets worse at everything else.
 - Each picture takes as many tokens as it takes: group examples of similar length into batches.
 
@@ -169,6 +171,10 @@ You will build a tiny language model that has read facts, eyes that have never r
 ### Build 1: What the language model knows
 
 ```python
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
 FACTS = {"lemon":    {"taste": "sour",   "place": "tree",    "home": "bowl"},
          "chili":    {"taste": "hot",    "place": "bush",    "home": "jar"},
          "honey":    {"taste": "sweet",  "place": "hive",    "home": "jar"},
@@ -265,6 +271,35 @@ def exam(reader, eyes, connector, kinds):
     return result
 ```
 
+### Build 6: Read first, then look
+
+```python
+torch.manual_seed(0)
+gen = torch.Generator().manual_seed(1)
+reader, eyes = Reader(), Eyes(gen)
+learn_facts(reader, gen)
+reader.requires_grad_(False)
+untrained = nn.Sequential(nn.Linear(48, 64), nn.GELU(), nn.Linear(64, 32))
+print("photos the connector learned from:  only names, never tastes")
+print("connector      " + "".join(f"{q + '?':>9}" for q in QUESTIONS))
+trained = connect(reader, eyes, gen)
+for name, c in (("untrained", untrained), ("trained", trained)):
+    print(f"{name:15}" + "".join(f"{v:8.0f}%" for v in exam(reader, eyes, c, list(range(8)))))
+partly = connect(reader, eyes, gen, shown=6)          # no photo of grapefruit or seaweed, which it has read about
+print("\nconnector that saw six of the eight things")
+for name, kinds in (("six it saw", list(range(6))), ("two it didn't", [6, 7])):
+    print(f"{name:15}" + "".join(f"{v:8.0f}%" for v in exam(reader, eyes, partly, kinds)))
+```
+
+### Build 7: Count the tokens
+
+```python
+print("\npicture        tokens at 16-pixel patches    after joining 2 x 2")
+for w, h in ((224, 224), (640, 480), (1024, 1024), (1920, 1080), (2480, 3508)):
+    n = (w // 16) * (h // 16)
+    print(f"{w:4d} x {h:4d}{n:18,d}{n // 4:27,d}")
+```
+
 ### Check it
 
 ```text
@@ -288,7 +323,7 @@ picture        tokens at 16-pixel patches    after joining 2 x 2
 - "Trained" must be near 100% for *all* questions, although `connect` only ever asks for names.
 - "Two it didn't" must fail at the name.
 
-**Break it on purpose.** Skip the reading: don't let the language model learn its facts before you freeze it.
+**Break it on purpose.** Skip the reading: take out the line `learn_facts(reader, gen)`, so that the language model is frozen before it has learned its facts.
 
 ```text
 untrained             0%       0%       0%       0%
@@ -301,9 +336,9 @@ The connector alone still manages the names: it is strong enough to steer even a
 
 ### Take it further
 
-1. Let the connector see 6 things and name them, and then learn the last two from **one** photo each. How far does that get?
-2. Unfreeze the reader in `connect`. Do the tastes survive 600 steps of names only? 6,000? This is why stage 2 mixes in text.
-3. Give half the training photos the wrong name. What happens to tastes?
+1. Let the connector see 6 things and name them, and then learn the last two from **one** photo each. How far does that get? (All the way. After 30 steps on the two photos it answers all four questions about new photos of them, and forgets almost nothing of the old six. One photo is enough because the photos of one kind hardly differ here.)
+2. Unfreeze the reader in `connect`: call `reader.requires_grad_(True)` and hand its parameters to `fit` as well. Do the tastes survive 600 steps of names only? 6,000? (38% are left after 600 steps, with other seeds 80% to 98%. After 6,000 steps it is 0% to 8%.) This is why stage 2 mixes in text.
+3. Give half the training photos the wrong name. What happens to tastes? (The names stay at 100%, because the right one is still the most frequent. Tastes, places and homes fall to between 40% and 90%. To be only half sure of a name, the connector has to put the photo *between* the words, and from there the other answers go wrong.)
 4. Replace the eyes' vectors by those of the real SigLIP from the project, for eight things in your kitchen.
 
 ## In code
@@ -463,7 +498,7 @@ Start frozen. With millions of examples, unfreezing at a low learning rate helps
 - **Descriptions for blind users**, and captions for training image generators.
 - **Robots**, where one more output is added: movements.
 
-> As of December 2026, open families to start from include Qwen3-VL (2 to 235 billion weights), the newer Qwen3.8-27B, Gemma 4 (from 2 billion weights up), and Molmo 2, whose training data is open as well. The 12-billion version of Gemma 4 has no vision encoder at all: patches go into the language model through one small layer. The connector has swallowed the eyes.
+> As of December 2026, open families to start from include Qwen3-VL (2 to 235 billion weights), the newer Qwen3.8-27B and Qwen4-35B-A3B, Gemma 4 (from 2 billion weights up), and Molmo. Molmo 3 (December 2026, 4 and 8 billion weights) is strong at places and distances, and for Molmo 2 the training data is open as well. The 12-billion version of Gemma 4 has no vision encoder at all: patches go into the language model through one small layer. The connector has swallowed the eyes.
 {: .note}
 
 ### The papers

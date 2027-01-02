@@ -8,7 +8,7 @@
 {%- endcomment -%}
 {%- assign p = site.data.papers[include.id] -%}
 {%- if p and include.compact -%}
-<span class="paper-cite"><a href="{{ p.url }}">{{ p.title }}</a> ({{ p.authors }}, {{ p.year }})</span>
+<span class="paper-cite" data-paper="{{ include.id }}"><a href="{{ p.url }}">{{ p.title }}</a> ({{ p.authors }}, {{ p.year }})</span>
 {%- elsif p -%}
 <aside class="paper-card" id="paper-{{ include.id }}" aria-label="Paper: {{ p.title | escape }}">
 <div class="paper-head">

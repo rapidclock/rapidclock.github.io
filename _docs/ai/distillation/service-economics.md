@@ -110,7 +110,7 @@ Write a six-line release record covering the quality gates, subgroup failures, l
 <details class="check" markdown="1">
 <summary>A defensible recommendation on these figures</summary>
 
-Hold the release. The burst fails the stated latency objective. The quality sample remains small and a four-month replacement cycle would lose money under these assumptions. Replay a real permitted arrival trace, try a second worker with its cost included and rerun the latency and economic tests. Keep the previous service available until both checks pass. Do not reduce review volume by lowering the confidence gate without rechecking automatic errors.
+Hold the release. The burst fails the stated latency objective. The quality sample remains small and a four-month replacement cycle would lose money under these assumptions. Replay a real permitted arrival trace, add fallback workers with their cost included and rerun the latency and economic tests. On this burst a second worker still gives 203 ms at the 95th percentile. Only a third one meets the objective, with 133 ms. Keep the previous service available until both checks pass. Do not reduce review volume by lowering the confidence gate without rechecking automatic errors.
 
 Carry this record into the [final release workshop](/ai/distillation/release-workshop/), where you must compare an edit, distillation and a simpler application rule.
 

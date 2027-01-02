@@ -31,7 +31,7 @@ There is no arithmetic on the features at all, only comparisons. That is why a t
 
 Which question goes first? The one that separates the classes best. To say that precisely you need a measure of how *mixed* a group is.
 
-**Gini impurity** is the chance that two examples drawn at random from a group have different labels. A group that is all one class scores 0. A 50/50 group scores 0.5, the worst possible for two classes.
+**Gini impurity** is the chance that two examples drawn at random from a group have different labels (the first one goes back before the second draw). A group that is all one class scores 0. A 50/50 group scores 0.5, the worst possible for two classes.
 
 Take ten past applicants: 6 repaid and 4 defaulted. Impurity: `1 − (0.6² + 0.4²) = 0.48`. Now compare two candidate questions.
 
@@ -52,7 +52,7 @@ The procedure is **greedy**: it takes the best question available now and never 
 
 ### Step 4: Deep trees memorise
 
-Let the tree grow without limit and it keeps asking questions until every training example sits in a leaf with only its own kind. That is a perfect score on the training data, by construction, including on every mislabelled or freakish example. The program's data has such noise:
+Let the tree grow without limit and it keeps asking questions until every training example sits in a leaf with only its own kind. That is a perfect score on the training data, by construction, including on every mislabelled or freakish example. (Only two identical rows with different labels can prevent it.) The program's data has such noise:
 
 ```text
 depth-2 tree   train=0.67 test=0.66
@@ -75,7 +75,7 @@ So grow many deep trees, each on a slightly different dataset. For each tree, dr
 
 Bagging alone falls short of the picture above, because the trees are not independent. If one feature is very strong, every tree asks about it first, and they all go on to make similar mistakes. Fifty copies of the same opinion are worth one.
 
-So force them apart. At each split, let the tree choose only among a small random subset of the features. Some trees will be denied the strong feature at the top and must find another way in. Each tree gets a little worse. The forest gets better, because its members now disagree in useful ways.
+So force them apart. At each split, let the tree choose only among a small random subset of the features. Some trees will be denied the strong feature at the top and must find another way in. Each tree gets a little worse. The forest usually gets better, because its members now disagree in useful ways.
 
 Bagging plus random feature subsets is a **random forest**:
 
@@ -83,32 +83,32 @@ Bagging plus random feature subsets is a **random forest**:
 forest of 50   train=1.00 test=0.83
 ```
 
-From 71% to 83% on the same test set. It is not the 99.9% of the idealised vote, because the trees still share a good deal. The gap between the two is exactly how correlated they are.
+From 71% to 83% on the same test set. It is not the 99.9% of the idealised vote. The trees still share a good deal. And one test label in ten was flipped at random, so even the true rule gets only 90% on this test set.
 
 ### Step 7: The other way to combine trees: boosting
 
 A forest's trees are grown independently and averaged. **Boosting** grows them one after another. Each new tree is small, and is trained specifically on what the trees so far still get wrong. The final prediction is the sum of all of them.
 
-**Gradient boosting**, in libraries such as XGBoost, LightGBM and CatBoost, is usually a little more accurate than a forest and needs more careful tuning. On tables of business data, the rows-and-columns kind, it is still the standard to beat in 2026.
+**Gradient boosting**, in libraries such as XGBoost, LightGBM and CatBoost, is usually a little more accurate than a forest and needs more careful tuning. On tables of business data, the rows-and-columns kind, it was the standard to beat for years. In 2026 pretrained table models passed it in the benchmarks. It is still the usual first choice, because it is free to use and needs no graphics card.
 
 ## What people get wrong
 
 - **"A deeper tree is a better tree."** A deeper tree fits the training data better. Past a point it is fitting noise.
-- **"A forest works because each tree is good."** It works because the trees are *different*. Remove the randomness and accuracy falls, as the experiment below shows.
+- **"A forest works because each tree is good."** It works because the trees are better than guessing *and different*. Give them all the same rows and accuracy falls, as the experiment below shows.
 - **"More trees will overfit."** Adding trees to a forest only steadies the average. The individual trees overfit, and the vote washes it out. (Boosting is different: too many rounds there can overfit.)
 - **"Restricting the features at each split throws information away."** Each tree loses a little. The forest gains more from their disagreement.
 - **"A forest is interpretable, like a tree."** One tree can be read. Five hundred cannot. You get importance scores, not a flowchart.
-- **"Neural networks have replaced this."** For images, audio and text, yes. For tables, boosted trees are still the standard to beat.
+- **"Neural networks have replaced this."** For images, audio and text, yes. For tables, pretrained models now lead the benchmarks, and boosted trees are still what most people start with.
 
 ## Try it yourself
 
 {% include viz.html type="tree-forest" %}
 
-Circles and crosses are the two classes; the true boundary is a gentle wave, and "label noise" flips a share of the labels at random. In One tree mode, press Play to watch the first split being searched and the rest being added one at a time, with the tree itself drawn on the right. In Random forest mode, the right side shows five of the trees and the big plot is shaded by the vote of all of them.
+Circles and crosses are the two classes; the true boundary is a gentle wave, and "label noise" flips a share of the labels at random. In One tree mode, press Play to watch the first split being searched (it tries all 89 cuts on each feature and shows every 14th) and the rest being added one at a time, with the tree itself drawn on the right. In Random forest mode, the right side shows five of the trees and the big plot is shaded by the vote of all of them.
 
 1. In One tree mode, raise the max depth from 1 to 8 and watch the test accuracy rise, peak, then fall as the tree starts boxing in single mislabelled points.
 2. Switch to Random forest and slide the number of trees from 1 to 50. The jagged edges of single trees average out into a smooth border.
-3. Press New sample a few times in each mode. A deep single tree changes shape every time; the forest barely moves.
+3. Press New sample a few times in each mode. A deep single tree changes shape every time; the forest changes only about half as much.
 
 ## Getting the data ready
 
@@ -122,7 +122,7 @@ Circles and crosses are the two classes; the true boundary is a gentle wave, and
 
 **What you will have at the end.** A decision tree grown from scratch, shown overfitting, and a forest of fifty trees that fixes it by voting.
 
-**Before you start.** [Learning from Data](/ai/ml/learning-from-data/). [NumPy for this track](/ai/math/numpy/), builds 2, 3 and 7.
+**Before you start.** [Learning from Data](/ai/ml/learning-from-data/). [NumPy for this track](/ai/math/numpy/), builds 2, 3, 7 and 8.
 
 ### Build 1: Measure how mixed a group is
 
@@ -137,13 +137,13 @@ def gini(y: np.ndarray) -> float:
     return 2 * p * (1 - p)
 ```
 
-**Gini impurity**: the chance that two items drawn at random from the group have different labels. It is 0 for a pure group and 0.5 for an even mix of two classes.
+**Gini impurity**: the chance that two items drawn at random from the group have different labels. It is 0 for a pure group and 0.5 for an even mix of two classes. This short form needs the labels 0 and 1, because `p` is the share of ones. With −1 and +1, or with three classes, it calls a mixed group pure and says nothing: turn −1 into 0 first, and for more classes use `1 − (sum of the squared shares)` from Step 2, and the most common class in the leaf.
 
 ### Build 2: Find the best question
 
 ```python
 def best_split(X: np.ndarray, y: np.ndarray, features: np.ndarray) -> tuple[int, float] | None:
-    best, best_score = None, gini(y)
+    best, best_score = None, np.inf
     for f in features:
         for threshold in np.unique(X[:, f])[:-1]:
             left = X[:, f] <= threshold
@@ -153,7 +153,7 @@ def best_split(X: np.ndarray, y: np.ndarray, features: np.ndarray) -> tuple[int,
     return best
 ```
 
-Try every feature and every threshold that occurs in the data. For each, split the rows into `left` and `right` and compute the two groups' impurity, weighted by their sizes. Keep the split that lowers impurity the most. It is brute force and it is how real implementations work, with faster bookkeeping.
+Try every feature and every threshold that occurs in the data, except the largest, which would leave the right side empty. For each, split the rows into `left` and `right` and compute the two groups' impurity, weighted by their sizes. Keep the split with the lowest. It counts even if it lowers nothing: with the corners of a square, opposite corners in one class, no first question helps, but the second one then separates the classes. This is brute force. scikit-learn's trees search the same way, with faster bookkeeping. The boosting libraries first round each column to about 255 values and try only those.
 
 ### Build 3: Grow the tree
 
@@ -172,7 +172,7 @@ def grow(X: np.ndarray, y: np.ndarray, depth: int, rng: np.random.Generator | No
     return f, t, grow(X[left], y[left], depth - 1, rng), grow(X[~left], y[~left], depth - 1, rng)
 ```
 
-Split, then do the same again inside each half. The **recursion** (a function calling itself) stops when a group is pure, no split helps, or the depth limit is reached; then the node becomes a **leaf** holding the majority class. A tree is stored as nested tuples. The `rng` argument is for forests: when given, each split may only consider a random subset of the features.
+Split, then do the same again inside each half. The **recursion** (a function calling itself) stops when a group is pure, no split is possible, or the depth limit is reached; then the node becomes a **leaf** holding the majority class. A tree is stored as nested tuples. The `rng` argument is for forests: when given, each split may only consider a random subset of the features.
 
 ### Build 4: Predict and score
 
@@ -253,14 +253,14 @@ The forest's test accuracy should clearly beat the single deep tree's.
 forest of 50   train=1.00 test=0.79
 ```
 
-Every tree now sees the same rows. The only variety left comes from the random feature subsets, so the trees are more alike and their votes cancel less noise. Averaging helps only to the extent that the models disagree.
+Every tree now sees the same rows. The only variety left comes from the random feature subsets, so the trees are more alike and their votes cancel less noise. Averaging helps only to the extent that the models disagree. Now put the bootstrap back and remove the other source, `rng=rng`: you get 0.84, no worse than before. Random subsets pay when one strong column sits beside many weaker ones. Here two columns are useful and four are noise, so the trees lose in quality what they gain in variety.
 
 ### Take it further
 
-- Count how often each feature is used across the forest's splits. The two real features should dominate. This is a simple **feature importance**.
-- Each tree never saw about a third of the rows. Use those **out-of-bag** rows to estimate test accuracy without a test set.
-- Change the leaf to return the share of class 1 instead of the majority, so the forest outputs a probability.
-- **Gradient boosting** builds trees one after another, each correcting the errors of the ones before. Try it: fit a depth-2 tree to the current errors, add a fraction of it, repeat.
+- Which features does the forest rely on? Count how often each one is used across its splits. Then shuffle one column of the test set at a time and see how far the accuracy falls. Both are called **feature importance**. (The count says little: 467 and 495 splits for the two real features, about 400 for each useless one, because deep trees spend most questions on noise. Shuffling is clear: the accuracy falls from 0.83 to about 0.64 for each real feature, and by less than 0.01 for the others.)
+- Each tree never saw about a third of the rows. Use those **out-of-bag** rows to estimate test accuracy without a test set: let each row be judged only by the trees that never saw it. (0.73, against 0.83 on the test set. Over many samples the gap is 0.015 on average. This training set is unlucky, with 46 flipped labels where 30 are expected, and only about 18 of the 50 trees judge each row.)
+- Change the leaf to return the share of class 1 instead of the majority, so the forest outputs a probability. (`predict` must then loop `while isinstance(tree, tuple)`. At depth 20 all leaves are pure, so the shares are 0 and 1 and the average is simply the share of votes. It is too timid: of the test rows with 0.6 to 0.8, 84% are class 1, and of those with 0.2 to 0.4, 13%.)
+- **Gradient boosting** builds trees one after another, each correcting the errors of the ones before. Try it: start from the average label, fit a depth-2 tree to the current errors, add a fraction of it, repeat. (Errors are numbers, not classes, so take `grow` and `predict` from the program under "Training it in practice". With a tenth of each tree and a cut at 0.5, the test accuracy is 0.83 after 10 trees and 0.76 after 300, when the training accuracy has reached 0.98.)
 
 ## In code
 
@@ -297,7 +297,7 @@ def gini(y: np.ndarray) -> float:
     return 2 * p * (1 - p)
 
 def best_split(X: np.ndarray, y: np.ndarray, features: np.ndarray) -> tuple[int, float] | None:
-    best, best_score = None, gini(y)
+    best, best_score = None, np.inf
     for f in features:
         for threshold in np.unique(X[:, f])[:-1]:
             left = X[:, f] <= threshold
@@ -372,13 +372,13 @@ deep tree      train=1.00 test=0.71
 forest of 50   train=1.00 test=0.83
 ```
 
-The depth-2 tree is too coarse: two thirds right on both sets. The deep tree scores 100% on its training rows and 71% on new ones, because with 10% of labels flipped at random it has grown leaves around noise. The forest of 50 deep trees also scores 100% on training, yet 83% on the test rows. Each tree overfits in its own way, and the vote cancels most of it out. Change the 50 in `range(50)` to 1, 5 and 200 and watch where the gain flattens.
+The depth-2 tree is too coarse: two thirds right on both sets. The deep tree scores 100% on its training rows and 71% on new ones, because with 10% of labels flipped at random it has grown leaves around noise. The forest of 50 deep trees also scores 100% on training, yet 83% on the test rows. Each tree overfits in its own way, and the vote cancels most of it out. Change the 50 in `range(50)` to 1, 5, 20 and 200 and watch where the gain flattens. (0.65, 0.77, 0.82 and 0.83 on the test set.)
 
 ## Training it in practice
 
 ### A forest needs almost no tuning
 
-Add trees until the validation score stops moving. More trees never overfit, they only cost time. If the forest does overfit, raise the smallest number of rows allowed in a leaf. The one other setting worth trying is how many columns each question may choose from: fewer makes the trees more different and each one worse. A forest with defaults is a fine first model for that reason.
+Add trees until the validation score stops moving. More trees never overfit, they only cost time. If the forest does overfit, raise the smallest number of rows allowed in a leaf. The one other setting worth trying is how many columns each question may choose from: fewer makes the trees more different and each one worse. (scikit-learn takes the square root of the number of columns for classes, and all columns for numbers, which is plain bagging. Set `max_features` to change it.) A forest with defaults is a fine first model for that reason.
 
 ### Boosting does need tuning, and one setting matters most
 
@@ -392,15 +392,15 @@ rate  0.1: best error 0.408 after 280 trees, 0.416 after 600
 rate 0.03: best error 0.406 after 930 trees, 0.408 after 1000
 ```
 
-At rate 1.0 each tree fixes its errors completely, and after four trees the model is already fitting noise. At 0.3 it takes 41 trees and the result is far better. Below that, nothing more is gained here and the bill grows. The number of trees that is right at one rate is wrong at every other.
+At rate 1.0 each tree's correction is taken at full strength, and after four trees the model is already fitting noise. At 0.3 it takes 41 trees and the result is far better. Below that, nothing more is gained here and the bill grows. The number of trees that is right at one rate is wrong at every other.
 
 So do not search over the number of trees. Fix the rate at 0.05 to 0.1, allow thousands of rounds, and use early stopping: quit when the validation error has not improved for 50. Then tune the size of each tree (depth 4 to 8), and the share of rows and columns each tree sees. Lower the rate at the very end if the last fraction of a per cent is worth the time.
 
 ### Trees or a neural network?
 
-For years the honest answer for tables was trees. {% include paper.html id="grinsztajn-2022" compact=true %} looked into why, and found three habits of tables that suit them. Useless columns hurt networks and are ignored by trees. The target often jumps, and networks prefer smooth curves. And each column means something by itself, which a tree respects because it splits one column at a time.
+For years the honest answer for tables was trees. {% include paper.html id="grinsztajn-2022" compact=true %} looked into why, and found three habits of tables that suit them. Useless columns hurt networks much more than trees. The target often jumps, and networks prefer smooth curves. And each column means something by itself, which a tree respects because it splits one column at a time.
 
-The gap has narrowed. {% include paper.html id="erickson-2025" compact=true %}, a benchmark that is kept up to date, finds boosted trees still strong, neural networks level with them once tuned and averaged, and pretrained table models ahead on small datasets. Its most useful finding for you: whatever the model, averaging several beats tuning one. Start with boosted trees. If accuracy matters more than simplicity, average in a network.
+The gap has closed. {% include paper.html id="erickson-2025" compact=true %}, a benchmark that is kept up to date, found in 2025 that boosted trees were still strong, that neural networks were level with them once tuned and averaged, and that pretrained table models led on small datasets. In its ranking of December 2026 the pretrained models lead on the larger ones too, and the best boosted trees stand at place 42 of 108. But they run on graphics cards, and seven of the first ten may not be used commercially. Its most useful finding for you: whatever the model, averaging several beats tuning one. Start with boosted trees. If accuracy matters more than simplicity, try a pretrained table model, or average in a network.
 
 ### The score is too good
 
@@ -417,11 +417,13 @@ def grow(X: np.ndarray, r: np.ndarray, depth: int) -> tuple | float:
     """A small regression tree: each split removes as much squared error as it can."""
     if depth == 0 or len(r) < 10:
         return r.mean()
-    best = (0.0, 0, 0.0)
+    best = (0.0, 0, -np.inf)
     for j in range(X.shape[1]):
         order = np.argsort(X[:, j])
         left, n = np.cumsum(r[order])[4:-5], np.arange(5, len(r) - 4)
         gain = left ** 2 / n + (r.sum() - left) ** 2 / (len(r) - n)
+        x = X[order, j]
+        gain[x[4:-5] == x[5:-4]] = 0                                 # equal values cannot be parted
         k = np.argmax(gain)
         if gain[k] > best[0]:
             best = (gain[k], j, X[order[k + 4], j])
@@ -488,7 +490,7 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>Why does a tree with no depth limit score 100% on its training data?</summary>
-<p>It keeps splitting until every leaf holds one class, so every training example ends up in a leaf that agrees with it, mislabelled ones included.</p>
+<p>It keeps splitting until every leaf holds one class, so every training example ends up in a leaf that agrees with it, mislabelled ones included. Only two identical rows with different labels cannot be told apart.</p>
 </details>
 
 <details class="check">

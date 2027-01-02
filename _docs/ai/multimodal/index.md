@@ -11,4 +11,4 @@ The heart of the section is the first three pages and the project after them. Th
 
 Speech, video, and models that do everything come next. The last page is about running such a model for real users.
 
-Come here after [Image Models](/ai/images/), at least up to Vision Transformers. The safety pages that belong to this section are [Attacks Through Images](/ai/safety/attacks-through-images/) and [Safe Image Generation](/ai/safety/safe-image-generation/).
+Come here after [Image Models](/ai/images/), at least up to Vision Transformers. That is enough for the first three pages and the project. Speech also needs Image Autoencoders, and the pages on video and on one model for everything need the generators up to Text to Image. The safety pages that belong to this section are [Attacks Through Images](/ai/safety/attacks-through-images/) and [Safe Image Generation](/ai/safety/safe-image-generation/).

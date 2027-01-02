@@ -97,7 +97,7 @@ function frames(params) {
     let cap;
     if (n === 0) cap = `W is frozen. The change the task needs, ΔW, has rank ${T.k === D ? "16 (full)" : T.k}. LoRA learns it as B @ A with only ${2 * T.r * D} numbers instead of 256. B starts at zero, so at first the model is exactly the pretrained one.`;
     else if (n === T.snaps.length - 1) cap = plateau
-      ? `Step ${sn.step}: ${(sn.err * 100).toFixed(0)}% of the change is still missing, and more training will not help. A rank-${T.r} product cannot express a rank-${T.k === D ? 16 : T.k} change; the best it can do is the change's ${T.r} strongest directions.`
+      ? `Step ${sn.step}: ${(sn.err * 100).toFixed(0)}% of the change is still missing, and more training will not help. A rank-${T.r} product cannot express a rank-${T.k === D ? 16 : T.k} change; the best it can do is the change's ${T.r === 1 ? "" : `${T.r} `}strongest direction${T.r === 1 ? "" : "s"}.`
       : `Step ${sn.step}: B @ A matches ΔW (${(sn.err * 100).toFixed(2)}% error left), with ${2 * T.r * D} trained numbers instead of 256. Press Merge to fold it into W.`;
     else cap = `Step ${sn.step}: gradient descent on B and A only. ${pctErr(sn.err)} of the change still to learn.`;
     rec.snap(cap, { sn, line: n === 0 ? 1 : 3, panels: panels(T.r, sn.err) });

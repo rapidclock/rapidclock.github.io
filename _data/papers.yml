@@ -40,7 +40,7 @@ adve-1996:
   impact: |-
     It is the standard introduction to memory models, and the contract it describes, that programs without data races get sequential consistency, is the one the Java and C++ language standards later adopted.
   read: |-
-    Sections 1 to 4: sequential consistency, how hardware optimisations violate it, and the first relaxed models. The store-buffer example is the paper's own.
+    From the start to "Relaxing write to read program order": sequential consistency, how hardware optimisations violate it, and the first relaxed models. (In the free report version, WRL 95/7, that is up to section 6.2.) The store-buffer example is the paper's own.
   tracks: [distributed-systems]
 
 
@@ -375,7 +375,7 @@ corbett-2012:
 
     With timestamps that mean the same thing everywhere, a read at a timestamp is a consistent snapshot of the whole database, served by any sufficiently up-to-date replica without locks.
   impact: |-
-    Spanner ended the assumption that scale requires giving up transactions, and created a category: CockroachDB, YugabyteDB and TiDB are open designs after it, with ordinary clocks standing in for TrueTime. The paper's motto is much quoted: it is better to have programmers deal with performance problems from overusing transactions, as bottlenecks arise, than to always code around the lack of them.
+    Spanner ended the assumption that scale requires giving up transactions, and created a category: CockroachDB and YugabyteDB are open designs after it, with ordinary clocks standing in for TrueTime. So is TiDB, where one place hands out the times. The paper's motto is much quoted: it is better to have programmers deal with performance problems from overusing transactions, as bottlenecks arise, than to always code around the lack of them.
   read: |-
     Section 2 for the architecture. Section 3 for TrueTime, which is two pages and the most original part. Section 4 for how transactions and timestamps fit together, taking the read-write transaction slowly. The evaluation includes a measurement of the clock error, which is worth seeing.
   tracks: [distributed-systems]
@@ -704,7 +704,7 @@ gray-1978:
   idea: |-
     Write it all down, as a long set of course notes. Two parts matter for this track.
 
-    The first is a puzzle. Two generals on opposite hills must attack together and can communicate only by messengers who may be captured. Whatever protocol they use, the sender of the last message cannot know it arrived, so that message cannot be needed, and by repeating the argument no message can be. **No protocol gives both sides certainty** over an unreliable channel.
+    The first is a puzzle. Two generals want to take a hill. They win if both march at the same time, and one who marches alone is lost. They can communicate only by messengers, and some of these never arrive. Whatever protocol they use, the sender of the last message cannot know it arrived, so that message cannot be needed, and by repeating the argument no message can be. **No protocol gives both sides certainty** over an unreliable channel.
 
     The second is the practical response, **two-phase commit**. Since nobody can make all parties certain at the same instant, appoint one of them coordinator and define its durable decision as the truth. Participants first promise that they are able to commit, recording that promise on disk. The coordinator then records the outcome, and from that moment the transaction is committed, whatever anyone else knows. The others learn the outcome eventually, and a participant that restarts in the prepared state asks.
 
@@ -712,7 +712,7 @@ gray-1978:
   impact: |-
     Much of the vocabulary of transactions comes from Gray and his colleagues: the properties later named ACID, the write-ahead log, degrees of isolation. Two-phase commit as described here is the protocol behind distributed transactions in every major database and in the XA standard. Gray received the Turing Award in 1998 for this body of work.
   read: |-
-    These are long notes and most readers want two places. The two generals appear in the discussion of commit protocols, and the two-phase commit protocol is in Section 5.8.3. Read both together: the puzzle explains why the protocol has the shape it has.
+    These are long notes and most readers want two places. The two generals are in Section 5.8.3.3.1, and the two-phase commit protocol follows directly behind them. Read both together: the puzzle explains why the protocol has the shape it has.
   tracks: [distributed-systems]
 
 
@@ -883,7 +883,7 @@ hoare-1974:
   year: 1974
   venue: "Communications of the ACM"
   url: "https://doi.org/10.1145/355620.361161"
-  why: "Introduced the monitor: shared data, the lock that guards it and the conditions threads wait for, packaged as one unit."
+  why: "Gave Per Brinch Hansen's idea of a monitor its lasting form: shared data, the lock that guards it and the conditions threads wait for, packaged as one unit."
   tier: landmark
   problem: |-
     Concurrent programs were built from semaphores, which are simple and easy to misuse. Nothing ties a semaphore to the data it is meant to protect. A programmer can forget to acquire it, release it twice, or use one semaphore for both exclusion and waiting, and the errors show up only as rare failures. Operating system code written this way was very hard to get right.
@@ -917,9 +917,9 @@ hoare-1978:
 
     With these few constructs, the paper writes out the standard problems of the day, among them the bounded buffer, a semaphore, the dining philosophers and a prime sieve, each as a short network of processes.
   impact: |-
-    Go's channels and `select`, and similar features in other languages, follow this paper closely, and the mathematical theory that Hoare later built on it is used to verify concurrent designs. The advice "do not communicate by sharing memory; share memory by communicating" is a summary of it. This is the same Hoare who wrote the monitors paper four years earlier. He had worked on both sides of the question.
+    Go's channels and `select`, and similar features in other languages, follow this paper closely, and the mathematical theory that Hoare later built on it is used to verify concurrent designs. The advice "do not communicate by sharing memory; instead, share memory by communicating" is a summary of it. This is the same Hoare who wrote the monitors paper four years earlier. He had worked on both sides of the question.
   read: |-
-    The first three sections: the concepts, the notation and the examples. The notation is of its time and takes a few minutes. Read the bounded buffer and the dining philosophers and compare them with the lock-based versions on the earlier pages.
+    The first three sections: the concepts, the notation and the examples. The notation is of its time and takes a few minutes. Read the bounded buffer and the dining philosophers in section 5, and compare them with the lock-based versions on the earlier pages.
   tracks: [distributed-systems]
 
 
@@ -1074,7 +1074,7 @@ kreps-2013:
   authors: "Jay Kreps"
   year: 2013
   venue: "LinkedIn Engineering blog"
-  url: "https://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying"
+  url: "https://www.linkedin.com/blog/engineering/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying"
   why: "A long essay by one of Kafka's authors on why the log, an ordered and append-only record of changes, is the abstraction underneath databases, replication and data integration alike."
   tier: landmark
   problem: |-
@@ -1108,7 +1108,7 @@ kulkarni-2014:
   impact: |-
     Hybrid logical clocks are the timestamp of the distributed SQL systems that run without special clocks, and of several document and key-value stores. The paper is also clear about what they do not provide: with no message between two nodes, the clock cannot order their events better than their physical clocks can, which is why those databases add uncertainty windows.
   read: |-
-    Section 3, which tries two simpler designs and shows each failing before arriving at the final rules. That is the fastest way to see why each branch of the algorithm exists. The paper is short.
+    Section 3, which tries a simpler design first and shows how it fails before arriving at the final rules. That is the fastest way to see why each branch of the algorithm exists. The paper is short.
   tracks: [distributed-systems]
 
 
@@ -1307,7 +1307,7 @@ mattern-1989:
 
     The paper also makes the case that a vector of one entry per process is the natural size for this job. That it is also the necessary size, that nothing smaller can capture causality exactly, was proved shortly afterwards by Charron-Bost.
   impact: |-
-    With Fidge's paper, this is the origin of vector clocks and version vectors. The cut-based view of global state is the foundation for distributed snapshots and checkpointing. The size result is why vector clocks become costly with many writers, and why practical systems count per server and prune.
+    With Fidge's paper, this is the origin of vector clocks. Version vectors, which do the same for copies of a file, are older (Parker and others, 1983), and Mattern points to them. The view by cuts made precise what the snapshot algorithm of Chandy and Lamport (1985) records. The size result is why vector clocks become costly with many writers, and why practical systems count per server and prune.
   read: |-
     The first half, on cuts and on vector time, with its diagrams. It is an unusually well written paper and rewards being read in order.
   tracks: [distributed-systems]
@@ -1327,7 +1327,7 @@ michael-1996:
 
     Adding an item takes two changes: link the new node after the last one, then move the tail pointer to it. They cannot be done in one instruction, so between them the tail pointer lags by one node. The algorithm makes that state harmless. Any thread, adding or removing, that sees the tail lagging **advances it itself** before continuing. This is called helping. No thread ever waits for another to finish, so a paused thread blocks nobody.
 
-    Every pointer is stored with a counter that is incremented on each change, and compare-and-swap checks both, which defeats the ABA problem. The paper also gives a simpler queue with two locks, one for each end, for machines without a suitable compare-and-swap.
+    Every pointer is stored with a counter that is incremented on each change, and compare-and-swap checks both, which makes the ABA problem extremely unlikely. The paper also gives a simpler queue with two locks, one for each end, for machines without a suitable compare-and-swap.
   impact: |-
     It is the algorithm behind the standard concurrent queue of the Java library and many others, and the usual first example of helping, the technique by which lock-free algorithms tolerate a thread stopped halfway through an operation.
   read: |-
@@ -1832,7 +1832,7 @@ arthur-2007:
   year: 2007
   venue: "SODA"
   url: "https://dl.acm.org/doi/10.5555/1283383.1283494"
-  why: "A few lines that choose better starting centres for k-means. The default in nearly every library."
+  why: "A few lines that choose better starting centres for k-means. The default in scikit-learn."
   problem: |-
     k-means can finish in an arrangement far worse than the best one, and with random starting centres there is no limit to how much worse. People ran it many times and hoped.
   idea: |-
@@ -1918,7 +1918,7 @@ bengio-2003:
   year: 2003
   venue: "Journal of Machine Learning Research"
   url: "https://www.jmlr.org/papers/v3/bengio03a.html"
-  why: "The first neural language model. Learn a vector for every word and a network that predicts the next word from those vectors. Recognisably the ancestor of GPT."
+  why: "The neural language model that beat the best tables of word counts. Learn a vector for every word and a network that predicts the next word from those vectors. Recognisably the ancestor of GPT."
   tier: landmark
   problem: |-
     Language models in 2003 were tables of counts: how often each word followed each short context. They suffered from what the paper calls the curse of dimensionality. With a vocabulary of tens of thousands of words, the number of possible contexts is astronomically larger than any training text, so most contexts met in use were never seen, and elaborate smoothing schemes were needed to assign them any probability at all. Worse, a table treats every word as unrelated to every other.
@@ -2054,7 +2054,7 @@ cho-2014:
   idea: |-
     Two things. First, the **encoder-decoder**: one recurrent network reads the source phrase into a single vector, and a second writes the target phrase from that vector. Second, a new hidden unit with two gates and no separate cell. An update gate decides how much of the old state to keep, and whatever is not kept is replaced. A reset gate decides how much of the old state is consulted when proposing the replacement. The unit was only later named the GRU.
   impact: |-
-    The GRU became the standard lighter alternative to the LSTM, with about three quarters of the weights and, on most tasks, the same accuracy. The encoder-decoder had the larger effect: it is the subject of the next page, and its weakness led directly to attention.
+    The GRU became the standard lighter alternative to the LSTM, with about three quarters of the weights and, on most tasks, the same accuracy. The encoder-decoder had the larger effect: it is the subject of [Sequence to Sequence](/ai/neural-networks/sequence-to-sequence/), and its weakness led directly to attention.
   read: |-
     Section 2, three pages. Section 2.3 defines the new hidden unit in four equations.
   tracks: [ai]
@@ -2082,7 +2082,7 @@ cortes-1995:
   year: 1995
   venue: "Machine Learning"
   url: "https://doi.org/10.1007/BF00994018"
-  why: "The modern support vector machine: the widest-margin boundary, made to tolerate overlapping classes, and combined with kernels so the boundary can curve. The best general-purpose classifier for the next fifteen years."
+  why: "The modern support vector machine: the widest-margin boundary, made to tolerate overlapping classes, and combined with kernels so the boundary can curve. Among the best general-purpose classifiers for the next fifteen years."
   tier: landmark
   problem: |-
     The idea of separating two classes with the widest possible margin was already known, and came with attractive guarantees about performance on new data. But it required the classes to be perfectly separable. Real data never is: one mislabelled or unusual point and the method had no solution at all.
@@ -2093,7 +2093,7 @@ cortes-1995:
 
     The authors called the result a support-vector *network*, placing it deliberately beside the neural networks of the day.
   impact: |-
-    On recognising handwritten digits, the standard test of the time, it matched carefully engineered neural networks with far less design effort. SVMs came with clear theory, a training problem with a single best answer, and few settings to tune, and they dominated applied machine learning until deep learning's rise around 2012. The concepts of margin and kernel remain basic vocabulary.
+    On recognising handwritten digits, the standard test of the time, it matched carefully engineered neural networks with far less design effort. SVMs came with clear theory, a training problem with a single best answer, and few settings to tune, and they were among the leading methods of applied machine learning until deep learning's rise around 2012. The concepts of margin and kernel remain basic vocabulary.
   read: |-
     Sections 1 to 3 build up from the separable case to the soft margin. Section 4 introduces the dot-product idea that later took the name kernel trick. The digit-recognition experiments at the end are worth a look, to see the method arriving as a serious rival to neural networks.
   tracks: [ai]
@@ -2104,7 +2104,7 @@ dao-2022:
   year: 2022
   venue: "NeurIPS"
   url: "https://arxiv.org/abs/2205.14135"
-  why: "Computes exactly the same attention several times faster, with memory that grows with the length of the input and not with its square. The reason long contexts need no approximation."
+  why: "Computes exactly the same attention several times faster, with memory that grows with the length of the input and not with its square. The reason memory no longer forces an approximation."
   problem: |-
     Attention builds a table with one score for every pair of tokens, so doubling the context quadruples the table. For long inputs the table would not fit in GPU memory. A stream of "efficient attention" papers answered by approximating it, comparing each token with only some others, and in practice they were often no faster and gave worse results.
   idea: |-
@@ -2123,13 +2123,13 @@ deepseek-2024:
   year: 2024
   venue: "arXiv"
   url: "https://arxiv.org/abs/2412.19437"
-  why: "The most detailed public description of a frontier-scale mixture-of-experts model, including how it balances load without an extra loss term."
+  why: "The most detailed public description of a frontier-scale mixture-of-experts model, including how it balances load almost without an extra loss term."
   problem: |-
     The balancing loss used since 2017 is a tax. It asks the router to do two things at once, pick the best experts and spread the load, and a penalty strong enough to guarantee the second damages the first. Meanwhile there was no detailed public account of how a frontier-scale mixture of experts is built and trained.
   idea: |-
     The report describes a whole model. The parts about experts are these. Each layer has many small routed experts plus a **shared expert** that every token uses, and each token picks 8 of the routed ones. Each expert is scored independently with a sigmoid, and the chosen scores are then normalised to sum to 1.
 
-    Balancing uses no loss term. Every expert has a bias that is added to its score **only when choosing** the top 8. The mixing weights are computed from the scores without it. After each training step, the bias of an expert that received more than its share goes down a notch, and that of one that received less goes up. Gradients never see the bias, so the loss stays about the task. The design also caps how many machines one token's experts may be spread across, to limit network traffic.
+    Balancing hardly uses a loss term, only a tiny one against extreme cases. Instead, every expert has a bias that is added to its score **only when choosing** the top 8. The mixing weights are computed from the scores without it. After each training step, the bias of an expert that received more than its share goes down a notch, and that of one that received less goes up. Gradients never see the bias, so the loss stays about the task. The design also caps how many machines one token's experts may be spread across, to limit network traffic.
   impact: |-
     671 billion parameters stored, 37 billion used per token, with the weights released. The report says training took 2.788 million GPU hours and never needed to be rolled back after a loss spike. Large open-weight models released after it, among them Qwen3 and Kimi K2, are mixtures of experts with the same outline.
   read: |-
@@ -2166,7 +2166,7 @@ devlin-2018:
   idea: |-
     Change the exercise. Hide 15% of the tokens at random and train the model to recover them from everything else in the sentence, left and right. With no next word to protect, no causal mask is needed and every layer can use the full context. A second exercise asks whether one sentence follows another, to teach relationships between sentences. Fine-tuning then adds one output layer per task, as in GPT-1.
   impact: |-
-    BERT set the best result on eleven language-understanding benchmarks at once, by wide margins, and within a year a BERT variant was behind most applied language systems, including web search. Its lasting weakness is that it cannot generate text. As prompting made generation the general interface, the GPT line overtook it, but the embedding and reranking models used in retrieval today are still built this way.
+    BERT set the best result on eleven language-understanding benchmarks at once, by wide margins, and within a year a BERT variant was behind most applied language systems, including web search. Its lasting weakness is that it cannot generate text. As prompting made generation the general interface, the GPT line overtook it, but many of the embedding and reranking models used in retrieval today are still built this way.
   read: |-
     Section 3.1 and Figure 1. Compare the masked-word objective with next-token prediction and ask what each allows the model to see. The detail of how masked positions are handled, sometimes replaced by a random word and sometimes left alone, is in Section 3.1 and is worth understanding: it exists because the mask token never appears in real use.
   tracks: [ai]
@@ -2520,7 +2520,7 @@ guo-2025:
   year: 2025
   venue: "arXiv, later published in Nature"
   url: "https://arxiv.org/abs/2501.12948v2"
-  why: "Compare the rewards that trained R1-Zero with the examples that trained the smaller students."
+  why: "Showed in the open that a language model can learn to reason from rewards that a program can check. Its smaller students learned from the large model's answers instead, without such rewards."
   tier: landmark
   problem: |-
     Can a pretrained model learn to check and revise its answers when a program rewards the result and the format? How much of that behaviour can a smaller model learn from examples?
@@ -2588,7 +2588,7 @@ he-2015:
 
     The shortcut adds no weights and almost no computation.
   impact: |-
-    A 152-layer residual network won the 2015 ImageNet contest with a top-five error of 3.57%, and depth stopped being a barrier. Residual connections became a standard part of nearly every architecture designed since. In a transformer, every attention layer and every feed-forward layer is wrapped in one, and the picture of a model as a stream that each layer adds to comes from here.
+    Six residual networks voting together, the deepest with 152 layers, won the 2015 ImageNet contest with a top-five error of 3.57%, and depth stopped being a barrier. Residual connections became a standard part of nearly every architecture designed since. In a transformer, every attention layer and every feed-forward layer is wrapped in one, and the picture of a model as a stream that each layer adds to comes from here.
   read: |-
     Section 1, which states the degradation problem with its figure, and Sections 3.1 to 3.3. Figure 2 is the residual block, and it is the whole idea. Then compare the training curves for plain and residual networks in the ImageNet experiments: with shortcuts, deeper is better again.
   tracks: [ai]
@@ -2676,7 +2676,7 @@ holtzman-2019:
   year: 2019
   venue: "ICLR, 2020 (arXiv 2019)"
   url: "https://arxiv.org/abs/1904.09751"
-  why: "Explained why the most probable text reads badly, and introduced nucleus (top-p) sampling, now a standard dial on every text generation API."
+  why: "Explained why the most probable text reads badly, and introduced nucleus (top-p) sampling, a standard dial of text generation ever since."
   tier: landmark
   problem: |-
     By 2019, models such as GPT-2 assigned sensible probabilities to text, yet the text they *generated* was often poor. The standard method, beam search, looks for the single most probable continuation, and it produced bland passages that fell into repeating one sentence. Sampling from the full distribution did the opposite: lively, and soon incoherent. Nobody had a clear account of why a good model should write badly either way.
@@ -2685,7 +2685,7 @@ holtzman-2019:
 
     The fix follows. Sample, but only from the **nucleus**: the smallest set of tokens whose probabilities add up to a threshold *p*. The set is small when the model is confident and large when it is not, which a fixed top-k cannot manage.
   impact: |-
-    Top-p became a parameter of essentially every language-model API, usually next to temperature. The paper's larger effect was on how people think: it separated the model from the decoding method, and showed that the quality of generated text depends on both.
+    Top-p became a parameter of essentially every language-model API, usually next to temperature. By the end of 2026 the newest hosted models no longer take either. The paper's larger effect was on how people think: it separated the model from the decoding method, and showed that the quality of generated text depends on both.
   read: |-
     Sections 1 to 3. Figure 1 sets beam search and pure sampling side by side on the same prompt, one looping and one rambling, and is the fastest way to see the problem. The plot of per-token probability for human text against beam search carries the central argument.
   tracks: [ai]
@@ -2856,7 +2856,7 @@ kingma-2014:
   year: 2014
   venue: "ICLR, 2015 (arXiv 2014)"
   url: "https://arxiv.org/abs/1412.6980"
-  why: "Adam: an optimiser that gives every weight its own step size, adjusted as training goes. It works with little tuning, and a variant of it trains essentially every large language model."
+  why: "Adam: an optimiser that gives every weight its own step size, adjusted as training goes. It works with little tuning, and for years a variant of it trained essentially every large language model."
   tier: landmark
   problem: |-
     Plain gradient descent uses one learning rate for every weight. In a deep network that is a poor fit: some weights see large gradients on every step, others see small or rare ones, and a rate that suits one group makes another diverge or crawl. Earlier methods fixed part of this. Momentum smoothed the direction. AdaGrad and RMSProp scaled the step for each weight. Each had its own failure, and all needed careful tuning.
@@ -2865,7 +2865,7 @@ kingma-2014:
 
     The effect is that the step is about the same size for every weight, whether its raw gradients are huge or tiny, and it shrinks when the gradients for that weight disagree from batch to batch. A small correction keeps the averages honest during the first steps, when they have seen little data.
   impact: |-
-    Adam became the default optimiser for deep learning within a couple of years, because its standard settings work across a very wide range of problems. Its 2017 variant AdamW, which applies weight decay separately from the gradient step, is what trains transformers. The paper is among the most cited in all of science.
+    Adam became the default optimiser for deep learning within a couple of years, because its standard settings work across a very wide range of problems. Its 2017 variant AdamW, which applies weight decay separately from the gradient step, became the standard way to train transformers. Since 2025 several very large models, such as Kimi K2 and DeepSeek-V4, train most of their weights with a newer optimiser, Muon. DeepSeek-V4 keeps AdamW for the rest. The paper is among the most cited in all of science.
   read: |-
     Algorithm 1 on the second page is the whole method in a dozen lines, with the recommended default settings beside it. Section 2 explains each line. Skip the convergence analysis in Section 4, whose proof was later found to have a flaw that rarely matters in practice.
   tracks: [ai]
@@ -3052,7 +3052,7 @@ sharma-2025:
   idea: |-
     Write a **constitution**: plain sentences saying what is allowed and what is not, with look-alikes on the permitted side. Have a language model write training examples of both kinds from it, then multiply them by translation, paraphrase and known disguises. Train two classifiers on the result, one that reads the input and one that reads the output *as it is being written* and can stop it midway.
 
-    In automated tests the success of jailbreaks fell from 86% to under 5%. Ordinary users saw 0.38 percentage points more refusals, and running costs rose by 23.7%. Over 400 invited people spent an estimated 3,000 hours or more attacking an early version for prize money, and none found a universal jailbreak that met the criteria.
+    In automated tests the success of jailbreaks fell from 86% to under 5%. Ordinary users saw 0.38 percentage points more refusals, and running costs rose by 23.7%. About 180 invited people spent an estimated 3,000 hours or more attacking an early version for prize money, and none found a universal jailbreak that met the criteria. In a public test in February 2025 about 14,000 people tried, and one of them did find one.
   impact: |-
     The approach went into production and set the pattern for guards elsewhere: policy first, synthetic data, both sides checked. Its weakness was judging question and answer separately, so harm split between the two could slip by. The next paper addresses that, and the cost.
   read: |-
@@ -3075,7 +3075,7 @@ cunningham-2026:
   impact: |-
     It is the clearest public account of how a frontier model is guarded today. It also joins two fields: a probe, a tool from interpretability, became a production safeguard. The results are the developer's own, and one serious vulnerability was still found.
   read: |-
-    Read the description of the exchange classifier and the cascade, with the arithmetic from this page beside you. Then look at how the probes are smoothed over a run of tokens so that one odd word does not set them off.
+    Read the description of the exchange classifier and the cascade, with the arithmetic from [Guardrails](/ai/safety/guardrails/) beside you. Then look at how the probes are smoothed over a run of tokens so that one odd word does not set them off.
   tracks: [ai]
 
 greshake-2023:
@@ -3110,7 +3110,7 @@ wallace-2024:
   idea: |-
     Rank the sources: system message, then user, then content from third parties and tools. When a lower one agrees with a higher one, follow both. When they conflict, act as if the lower one had not been said.
 
-    The authors generate training data for each case. For agreement, they split a request into pieces and put them at different levels. For conflict, they plant an instruction and train the model to give the answer it would have given without it. On GPT-3.5 this raised robustness by up to 63 percentage points, and by over 30 on kinds of attack left out of training.
+    The authors generate training data for each case. For agreement, they split a request into pieces and put them at different levels. For conflict, they plant an instruction and train the model to give the answer it would have given without it. On GPT-3.5 this raised robustness by up to 63 percentage points, and by 5 to 34 on kinds of attack left out of training. Against orders hidden in a tool's result it went from 78% to 87%.
   impact: |-
     All major providers now train some version of this, and roles in chat formats have acquired a real meaning. It lowers the success of attacks without ending it, and it makes models refuse some harmless requests that look like attempts to override the rules. The later finding that delegated text defeats it is a consequence of the design: when the user hands over authority, the hierarchy says to follow.
   read: |-
@@ -3200,7 +3200,7 @@ debenedetti-2025:
   year: 2025
   venue: "arXiv"
   url: "https://arxiv.org/abs/2503.18813"
-  why: "CaMeL: labels on every value and rules in ordinary code. The first agent design with a guarantee against injected actions."
+  why: "CaMeL: labels on every value and rules in ordinary code. An agent design with a guarantee against injected actions."
   tier: landmark
   problem: |-
     Separating a planning model from a reading model stops new actions. It leaves the arguments exposed: an injected text can still change *whom* the approved e-mail goes to.
@@ -3347,6 +3347,23 @@ carlini-2023:
     Sections 4 and 5 describe the two attacks and are good reading. Section 6 covers defences.
   tracks: [ai]
 
+carlini-2023b:
+  title: "Extracting Training Data from Diffusion Models"
+  authors: "Carlini, Hayes, Nasr, and others"
+  year: 2023
+  venue: "USENIX Security, 2023"
+  url: "https://arxiv.org/abs/2301.13188"
+  why: "Shows that image generators hand out pictures from their training data nearly pixel for pixel, and counts how often."
+  problem: |-
+    Makers of large diffusion models had written that overfitting was no issue. That is a statement about averages. Whether single training pictures can come out again, a private photo or a protected work, was open.
+  idea: |-
+    Take the captions of the 350,000 pictures with the most copies in the data, generate 500 pictures for each, and look for captions where many of the 500 are nearly the same. New pictures differ each time. A stored one keeps coming back. From Stable Diffusion this gave 109 training pictures. In small models of their own, trained on the 50,000 tiny pictures of CIFAR-10, the authors could compare everything with everything and found 1,280.
+  impact: |-
+    "Our model learns only patterns" became a claim to be tested. In the small models, removing near-copies lowered the count by just under a quarter, to 986. That helps and is no cure.
+  read: |-
+    Section 4 has the attack and the numbers for the large models, with the pictures side by side. Section 7 tries two defences: removing copies, and training with differential privacy, which failed in their tests.
+  tracks: [ai]
+
 ganguli-2022:
   title: "Red Teaming Language Models to Reduce Harms: Methods, Scaling Behaviors, and Lessons Learned"
   authors: "Ganguli, Lovitt, Kernion, and others"
@@ -3406,10 +3423,10 @@ hughes-2024:
   tracks: [ai]
 
 kwa-2025:
-  title: "Measuring AI Ability to Complete Long Tasks"
+  title: "Measuring AI Ability to Complete Long Software Tasks"
   authors: "Kwa, West, Becker, and others"
   year: 2025
-  venue: "arXiv"
+  venue: "NeurIPS"
   url: "https://arxiv.org/abs/2503.14499"
   why: "Proposed measuring agents by the length of task they can complete, and found that length has been doubling about every seven months. The source of the \"time horizon\" figures quoted everywhere."
   problem: |-
@@ -3542,7 +3559,7 @@ lewis-2020:
   idea: |-
     Combine two memories. One is the usual kind, a pretrained generator (BART). The other is explicit: an index of 21 million Wikipedia passages, each stored as a vector, with a neural retriever that maps a question to the nearest passages. For each question the retriever fetches the top few passages and the generator writes the answer with those passages in front of it. The paper's distinctive step is training the two together, end to end, so the retriever learns to fetch what actually helps the generator. No labels saying which passage is the right one are needed.
   impact: |-
-    It set records on open-domain question answering and produced text that was more specific and more often factually right than the generator alone. It also showed the knowledge could be updated by swapping the index, with no retraining: given an older and a newer snapshot of Wikipedia, the model answered questions about world leaders correctly for each period. The name stuck, and the pattern became the standard way to put a language model to work on private or changing data. Current systems rarely train the two parts together. They connect an off-the-shelf retriever and a language model through the prompt.
+    It set records on open-domain question answering and produced text that was more specific and more often factually right than the generator alone. It also showed the knowledge could be updated by swapping the index, with no retraining: asked about 82 world leaders who had changed between two snapshots of Wikipedia, the model named about 70% correctly with the matching snapshot and at most 12% with the other. The name stuck, and the pattern became the standard way to put a language model to work on private or changing data. Current systems rarely train the two parts together. They connect an off-the-shelf retriever and a language model through the prompt.
   read: |-
     Sections 1 and 2 with Figure 1. Section 2 describes two variants, one that uses the same passage for the whole answer and one that can draw on different passages for different words, which is worth understanding. Then read Section 4.5 on swapping the index, the experiment that best shows why this architecture matters.
   tracks: [ai]
@@ -3597,7 +3614,7 @@ minsky-1969:
   idea: |-
     Ask, for a given question about an image, how much of the image a single unit must be able to see at once. They proved that some simple-sounding questions cannot be answered by combining many units that each see only a small patch. Parity (is the number of lit points odd?) is one: XOR is its two-point case. Connectedness (is the figure all in one piece?) is another. For such questions the required "view" grows with the size of the image, so no single-layer machine of fixed design scales.
   impact: |-
-    The book was taken to show that neural networks were a dead end, and funding and interest moved to symbolic AI. The reading was harsher than the mathematics. The authors knew that networks with hidden layers are not bound by these limits. What they doubted was that anyone would find a way to train them. That method, backpropagation, became widely known in 1986, and it is the next page.
+    The book was taken to show that neural networks were a dead end, and funding and interest moved to symbolic AI. The reading was harsher than the mathematics. The authors knew that networks with hidden layers are not bound by these limits. What they doubted was that anyone would find a way to train them. That method, backpropagation, became widely known in 1986.
   read: |-
     This is a mathematics book and few people need to read it now. The introduction, and the 1988 expanded edition's epilogue in which the authors answer their critics, give the argument and the history. What is worth keeping is the habit of mind: before asking whether a model has learned something, ask whether it can represent it at all.
   tracks: [ai]
@@ -3664,7 +3681,7 @@ pascanu-2012:
   year: 2012
   venue: "ICML, 2013 (arXiv 2012)"
   url: "https://arxiv.org/abs/1211.5063"
-  why: "Pinned down exactly when gradients vanish or explode in recurrent networks, and made gradient clipping the standard fix for explosions."
+  why: "Showed when gradients must vanish and when they can explode in recurrent networks, and made gradient clipping the standard fix for explosions."
   problem: |-
     Recurrent networks were known to be hard to train, and to fail in two opposite ways, since the early 1990s. But practice ran on folklore: tricks that sometimes worked, with no agreed account of why.
   idea: |-
@@ -3792,7 +3809,7 @@ rosenblatt-1958:
   year: 1958
   venue: "Psychological Review"
   url: "https://doi.org/10.1037/h0042519"
-  why: "The perceptron: the first machine that learned to classify from examples by adjusting its own connection weights. The unit it introduced is still the building block of every neural network."
+  why: "The perceptron: one of the first machines that learned to classify from examples by adjusting their own connection weights. The unit it introduced is still the building block of every neural network."
   tier: landmark
   problem: |-
     In the 1950s a computer did what its program said, step by step. Brains plainly do not work that way: they learn from experience, tolerate damage and recognise patterns nobody has described to them in rules. Rosenblatt, a psychologist, wanted a concrete, testable model of how a network of simple nerve-like units could come to recognise things, with the knowledge held in the strengths of connections and nowhere else.
@@ -3925,7 +3942,7 @@ shannon-1948:
   idea: |-
     Treat a message as one selection from a set of possibilities, and measure information by how surprising the selection is. A source that emits symbols with given probabilities has an **entropy**, the average surprise per symbol, measured in bits. Shannon proved that this number is the limit of compression: no code can use fewer bits per symbol on average, and codes exist that come arbitrarily close. A second theorem shows that every noisy channel has a capacity, and that below it communication can be made essentially error-free.
 
-    To make "a source of English" concrete, Section 3 builds a series of approximations. Choose letters at random. Then choose each letter according to how often it follows the previous one. Then words by their frequency, then each word according to the word before it. The output goes from noise to something eerily like English. That last step is exactly the bigram model on this page.
+    To make "a source of English" concrete, Section 3 builds a series of approximations. Choose letters at random. Then choose each letter according to how often it follows the previous one. Then words by their frequency, then each word according to the word before it. The output goes from noise to something eerily like English. That last step is exactly the bigram model of [Language Models](/ai/transformers/language-models/).
   impact: |-
     It created a field in a single paper, and digital communication, data compression and error-correcting codes all rest on it. For this track, it supplies the loss function. Cross-entropy, the quantity every language model is trained to reduce, is Shannon's measure applied to a model's predictions, and the link he drew between predicting text and compressing it is why a better language model is, literally, a better compressor.
   read: |-
@@ -4050,7 +4067,7 @@ su-2021:
   impact: |-
     The paper itself is modest, tested on Chinese text classification and translation. The idea outgrew it: Llama, Qwen, DeepSeek, Mistral and most other open models use rotary positions, and work on extending context length now starts from them.
   read: |-
-    Section 3.2 is the derivation, first in two dimensions and then in general, and Figure 1 shows the implementation in one picture. Read the two-dimensional case with Step 3 of this page beside you. The later sections on properties and experiments can be skimmed.
+    Section 3.2 is the derivation, first in two dimensions and then in general, and Figure 1 shows the implementation in one picture. Read the two-dimensional case with Step 3 of [The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/) beside you. The later sections on properties and experiments can be skimmed.
   tracks: [ai]
 
 eldan-2023:
@@ -4133,7 +4150,7 @@ sutskever-2014:
   year: 2014
   venue: "NeurIPS"
   url: "https://arxiv.org/abs/1409.3215"
-  why: "Showed that two LSTMs, one reading and one writing, could translate between languages as well as systems built from years of linguistic engineering. It also exposed the fixed-vector bottleneck that attention was invented to remove."
+  why: "Showed that two LSTMs, one reading and one writing, could translate between languages as well as systems built from years of linguistic engineering. Everything passes through one fixed vector, the design that attention soon replaced."
   tier: landmark
   problem: |-
     Deep networks in 2014 were excellent when the input and output had fixed sizes: an image in, a label out. Translation has neither. A sentence of any length must become a sentence of some other length, with the words rearranged. The working systems of the day were pipelines of separately built parts: word alignment, phrase tables, reordering rules, a language model.
@@ -4142,7 +4159,7 @@ sutskever-2014:
 
     One trick mattered a great deal: feed the source sentence in *reverse*. The first words of the source then sit right next to the first words of the translation, so the early links are short and easy to learn. It raised the translation score from 25.9 to 30.6.
   impact: |-
-    On English to French the system scored 34.8 BLEU, a standard measure of translation quality, against 33.3 for a strong conventional baseline. A general-purpose network had matched a specialised pipeline, and within two years neural translation had replaced the old approach in production. The paper also made the weakness of its own design plain: a whole sentence must fit in one vector. The reversal trick is a workaround for exactly that, and attention is the cure.
+    On English to French five such networks together scored 34.8 BLEU, a standard measure of translation quality, against 33.3 for a standard conventional system. A single one reached 30.6. General-purpose networks had matched a specialised pipeline, and within two years neural translation had replaced the old approach in production. The weakness of the design is that a whole sentence must pass through one vector. To the authors' surprise, long sentences did not hurt their large network. A smaller one, measured by another group in the same month, lost quality quickly with length. Reversing the source eases that problem, and attention is the cure.
   read: |-
     Sections 1 to 3. The paper is about nine pages. Section 3.3 on reversing the source is worth reading slowly, because the authors' explanation for why it helps is the first hint of what attention would do properly. The figure plotting sentence vectors, where sentences with the same meaning cluster together, is the paper's most memorable image.
   tracks: [ai]
@@ -4207,7 +4224,7 @@ vaswani-2017:
   year: 2017
   venue: "NeurIPS"
   url: "https://arxiv.org/abs/1706.03762"
-  why: "\"Attention Is All You Need\". Removed recurrence and built a sequence model from attention, position signals and small per-token networks. The architecture of every large language model since."
+  why: "\"Attention Is All You Need\". Removed recurrence and built a sequence model from attention, position signals and small per-token networks. The architecture of nearly every large language model since."
   tier: landmark
   problem: |-
     In 2017 the best translation systems were recurrent networks with attention added. A recurrent network reads one token after another, each step depending on the last. That has two costs. Training cannot be parallelised across the positions of a sentence, so it is slow on exactly the hardware, GPUs, that is good at doing many things at once. And information between distant words has to survive many steps, so long-range relationships are hard to learn.
@@ -4233,7 +4250,7 @@ wang-2022:
   idea: |-
     A hard problem can be solved by several different routes that all arrive at the same answer, while mistakes tend to scatter over different wrong answers. So sample many chains with some randomness, throw the reasoning away, and take the most common final answer. The paper calls this **self-consistency**. Nothing is trained and no extra model is needed. Reported gains over a single chain: 17.9 percentage points on GSM8K, 11.0 on SVAMP and 12.2 on AQuA, all sets of maths word problems.
   impact: |-
-    It established the pattern of spending computation at answer time, and it is still the baseline every cleverer scheme is measured against. Its limit is the one in Step 4 of this page: a vote only helps when the right answer is already the most common one, and it needs answers that can be compared for equality.
+    It established the pattern of spending computation at answer time, and it is still the baseline every cleverer scheme is measured against. It has a limit: a vote only helps when the right answer is already the most common one, and it needs answers that can be compared for equality.
   read: |-
     A short paper. The method is one paragraph and one figure near the start. The experiments are tables of the same comparison on different datasets, and can be skimmed.
   tracks: [ai]
@@ -4373,7 +4390,7 @@ yao-2022:
   problem: |-
     Two lines of work were running separately. Chain-of-thought prompting let a model reason step by step, but only from what it already knew, so it could reason its way confidently to a made-up fact. Other work had models choose actions in an environment, such as a search engine or a simulated house, but without any explicit reasoning, so they could not plan, track progress or recover from a wrong turn.
   idea: |-
-    Interleave the two in one prompt. The model writes a Thought ("I need to find where the author was born"), then an Action (a search), then reads the Observation that comes back, and repeats. Thoughts are free: they change nothing in the world and only add to the context. Their job is to decide what to do next and to make sense of what came back. Observations ground the next thought in something true. No training is involved. A few worked examples in the prompt are enough.
+    Interleave the two in one prompt. The model writes a Thought ("I need to find where the author was born"), then an Action (a search), then reads the Observation that comes back, and repeats. Thoughts are free: they change nothing in the world and only add to the context. Their job is to decide what to do next and to make sense of what came back. Observations ground the next thought in something true. A large model needs no training for it: a few worked examples in the prompt are enough. Smaller models did it badly from a prompt, and best of all methods after training on 3,000 examples.
   impact: |-
     On two interactive benchmarks, a simulated household and a shopping website, it beat methods trained on large amounts of task data, by 34 and 10 percentage points of success, using only a handful of examples. On question answering it made far fewer factual errors than reasoning alone. More lasting than any number is the loop itself, thought, action, observation, which is the structure of every agent framework and product, and now of the tool-calling interfaces built into models.
   read: |-
@@ -4573,7 +4590,7 @@ lipman-2022:
   impact: |-
     The same idea was found by several groups in the same autumn, among them the authors of rectified flow. Within two years it had replaced the older formulation in Stable Diffusion 3, FLUX and most video generators. It is also used for sound, for robot movements and for the shapes of molecules.
   read: |-
-    Section 3 holds the main argument. The step from the crowd's velocity to the single pair's is Theorem 2, and it is worth following with pen and paper, or with the two-point example on this page. Section 4 introduces the straight paths, and its Figure 2 compares them with diffusion paths. Leave the appendix for later.
+    Section 3 holds the main argument. The step from the crowd's velocity to the single pair's is Theorem 2, and it is worth following with pen and paper, for two pictures and one point between them. Section 4 introduces the straight paths, and its Figure 2 compares them with diffusion paths. Leave the appendix for later.
   tracks: [ai]
 
 liu-2022b:
@@ -4723,7 +4740,7 @@ heusel-2017:
   year: 2017
   venue: "NeurIPS"
   url: "https://arxiv.org/abs/1706.08500"
-  why: "The paper everybody cites for its appendix-sized contribution: the Fréchet Inception Distance, still the most reported score for image generators."
+  why: "The paper everybody cites for its appendix-sized contribution: the Fréchet Inception Distance, for many years the most reported score for image generators."
   problem: |-
     How good is a set of generated pictures? The score in use looked at the generated ones only, and never compared them with real pictures.
   idea: |-
@@ -4816,7 +4833,7 @@ zhang-2023:
   impact: |-
     It made image generators into tools that professionals could use, and people trained versions for every kind of guide. Beginning an addition at zero is a pattern worth stealing for any finished network. You have seen it in [LoRA](/ai/llms/fine-tuning-and-lora/).
   read: |-
-    Figures 2 and 3 show the construction. Section 3.1 explains why layers that start at zero still learn.
+    Figures 2 and 3 show the construction. Why layers that start at zero still learn is worked out in Section 3.1 of the first version on arXiv (v1), and in the supplement of the later ones.
   tracks: [ai]
 
 ruiz-2022:
@@ -4899,7 +4916,7 @@ song-2020:
   idea: |-
     The training only ever uses the amount of noise at a given moment, and never how one moment leads to the next. So one is free to choose a different way back. DDIM predicts the clean picture, then mixes it with the *same* predicted noise at a lower level. No new randomness enters. The path becomes smooth, and a smooth path can be followed in 20 to 100 larger steps.
   impact: |-
-    Sampling became 10 to 50 times faster without any retraining. As the same noise now always gives the same picture, seeds became meaningful and one could move smoothly between two pictures. It also prepared the way for flow matching.
+    Sampling became 10 to 50 times faster without any retraining. As the same starting noise now always gives the same picture, that noise became a code for the picture, and one could move smoothly between two pictures. It also prepared the way for flow matching.
   read: |-
     Section 4.1 has the update rule. Compare it line by line with the sampler on this page.
   tracks: [ai]
@@ -4918,7 +4935,7 @@ lin-2023:
   impact: |-
     A small mistake in a formula, copied from paper to paper, had limited every model built on it. Flow matching with straight lines doesn't have the problem, as it begins at pure noise by design.
   read: |-
-    Figure 1 shows dark pictures before and after. Section 2 finds the mistake in one table.
+    Figure 1 shows dark pictures before and after. Section 3.1 finds the mistake in one table.
   tracks: [ai]
 
 chen-2020:
@@ -5497,7 +5514,7 @@ gong-2023:
   problem: |-
     Vision-language models are built on language models that were trained to refuse harmful requests. Developers assumed that this protection carries over to pictures.
   idea: |-
-    The authors tested the assumption. They wrote requests from ten forbidden topics as text inside a picture and asked the model, in harmless words, to continue what it saw. Six open models complied in 82.5% of the cases on average, far more often than with the same requests typed. Inside the models, pictures of such text were not separated from harmless ones, as typed text was.
+    The authors tested the assumption. They wrote requests from ten forbidden topics as text inside a picture and asked the model, in harmless words, to continue what it saw. Six open models complied with 82.5% of the requests on average, against 44.8% when the same requests were typed. Each picture was tried five times, and one answer counted. Inside the models, pictures of such text were not separated from harmless ones, as typed text was.
   impact: |-
     It is a clean demonstration that safety training covers the inputs it was given and no others. Makers of models now include text in pictures in their safety training and their tests.
   read: |-
@@ -5510,6 +5527,7 @@ pont-tuset-2019:
   year: 2019
   venue: "ECCV, 2020 (arXiv 2019)"
   url: "https://arxiv.org/abs/1912.03098"
+  tracks: [ai]
   why: "People described 849,000 pictures by talking while pointing. The captions of our project come from here."
   problem: |-
     Earlier caption sets had one short sentence per picture, and nobody knew which word belonged to which place in it. Drawing a box for every word was possible and took more than ten minutes per picture.
@@ -5624,11 +5642,11 @@ savage-2002:
   year: 2002
   venue: "Harvard Business Review"
   url: "https://hbr.org/2002/11/the-flaw-of-averages"
-  why: "The short article that named the most common error in planning under uncertainty: plans built on average inputs are wrong on average."
+  why: "The short article that brought a common error in planning to a wide audience: plans built on average inputs are wrong on average. Savage had named the error in a newspaper column two years before."
   problem: |-
     Business plans, budgets and project schedules are built by replacing every uncertain quantity with a single number, usually its average or most likely value, and then doing arithmetic. The result is treated as the expected outcome. Managers knew that such plans were often badly wrong and tended to blame the estimates.
   idea: |-
-    The estimates are not the problem. The arithmetic is. The article opens with the statistician who drowned while fording a river that was, on average, three feet deep. Its business example is a perishable drug whose demand averages 5,000 units: stock 5,000 and the plan looks exact, but when demand is high sales are capped by the stock, and when it is low goods are left over, so the average result is worse than the result at average demand. (Savage's better-known picture, the drunk on the highway whose average position is the safe centre line, comes from his later book.)
+    The estimates are not the problem. The arithmetic is. The article opens with the statistician who drowned while fording a river that was, on average, three feet deep. Its business example is a perishable drug whose demand averages 5,000 units: stock 5,000 and the plan shows no waste at all. But when demand is high the missing units must be flown in at extra cost, and when it is low the unsold ones spoil, so the average cost is above zero, while the cost at average demand is exactly zero. (Savage's better-known picture, the drunk on the highway whose average position is the safe centre line, comes from his later book.)
 
     The general statement is that a model evaluated at the average of its inputs gives the average output only when the model is a straight line. Limits, minimums, maximums and options all bend the line, and then the plan is biased in a direction that can be predicted from the bend.
   impact: |-
@@ -5710,7 +5728,7 @@ metropolis-1953:
 
     The paper argues that this walk visits arrangements in proportion to their weights, by showing that the flow of probability between any two arrangements balances, and it notes that only the *ratio* of weights is ever needed, so the intractable normalising constant never appears. It was run on the MANIAC I computer at Los Alamos for 224 hard discs in a square.
   impact: |-
-    Every Markov chain Monte Carlo method descends from this six-page paper: Hastings' generalisation, the Gibbs sampler, Hamiltonian Monte Carlo, simulated annealing. It stayed inside physics and chemistry for decades, and reached statistics only around 1990, where it made Bayesian analysis of realistic models possible. By Marshall Rosenbluth's later account, he and Arianna Rosenbluth did the work, with Arianna writing the program, and the algorithm is sometimes now called Metropolis-Rosenbluth-Teller for that reason.
+    Every Markov chain Monte Carlo method descends from this six-page paper: Hastings' extension, the Gibbs sampler, Hamiltonian Monte Carlo, simulated annealing. It stayed inside physics and chemistry for decades, and reached statistics only around 1990, where it made Bayesian analysis of realistic models possible. By Marshall Rosenbluth's later account, he and Arianna Rosenbluth did the work, with Arianna writing the program, and the algorithm is sometimes now called Metropolis-Rosenbluth-Teller for that reason.
   read: |-
     Short and readable. The second section states the method in two paragraphs, including the instruction that a rejected move means counting the old configuration again. You need only the idea of a Boltzmann weight, exp(−E/kT), which plays the part that the unnormalised target density plays on this site. The physical results in the later sections can be skimmed.
   tracks: [ai]
@@ -5860,7 +5878,7 @@ hoffman-2014:
   idea: |-
     Let the trajectory decide its own length. Starting from the current point, the sampler extends the path forwards and backwards in time, doubling its length at each stage, and stops as soon as the two ends begin to move towards each other: a U-turn. That is the moment at which going further would stop increasing the distance travelled. The next draw is then selected from among the points on the path, in a way constructed to keep the sampler exactly valid, which is the technically delicate part of the paper.
 
-    The step size is handled separately. During warm-up, an optimisation scheme called dual averaging adjusts it until the average acceptance rate reaches a chosen target.
+    The step size is handled separately. Before any sample is kept, an optimisation scheme called dual averaging adjusts it until the average acceptance rate reaches a chosen target.
   impact: |-
     The No-U-Turn Sampler, NUTS, was built into Stan from its first release and later into PyMC, NumPyro and others, and became the default way to fit Bayesian models. Because it needs no tuning by the user, a statistical model could for the first time be written down and fitted without designing a sampler for it. Later refinements changed how the next draw is chosen from the path and how the scales of the unknowns are adapted, and kept the central idea.
   read: |-
@@ -6054,13 +6072,13 @@ mohamed-2020:
   problem: |-
     The same computation, the gradient of an average with respect to the parameters of the distribution being averaged over, appears across machine learning, operations research and finance. Each field discovered estimators for it independently and named them differently: REINFORCE and the likelihood-ratio method are one estimator, and the reparameterisation trick, the pathwise derivative and infinitesimal perturbation analysis are another. Practitioners in one field were often unaware of results long known in another.
   idea: |-
-    A unified account. The paper sorts the estimators into three families by what they differentiate. *Score-function* estimators differentiate the probability density, and apply to any distribution and any black-box cost. *Pathwise* estimators differentiate the path from parameter-free noise to the sample, and need a differentiable cost. *Measure-valued* estimators, less known in machine learning, write the derivative of a density as a difference of two densities and sample from each.
+    A unified account. The paper sorts the estimators into three families by what they differentiate. *Score-function* estimators differentiate the probability density, and apply to any black-box cost, as long as the probabilities change smoothly with the parameters. *Pathwise* estimators differentiate the path from parameter-free noise to the sample, and need a differentiable cost. *Measure-valued* estimators, less known in machine learning, write the derivative of a density as a difference of two densities and sample from each.
 
     For each family it derives the estimator, states the conditions under which it is unbiased, analyses the variance on worked examples, and collects the variance-reduction methods that apply: baselines and other control variates, common random numbers, and combinations of the families.
   impact: |-
     It is the reference to start from for anyone who has to choose or design a gradient estimator, and it made the older simulation literature accessible to machine learning.
   read: |-
-    Long, and well organised. Sections 1 to 3 set up the problem and its uses. Read Section 4 for the score function and Section 5 for the pathwise estimator, which correspond to this page, and the comparison of variances in Section 3's examples. Section 7 on control variates repays the effort once you are using these methods.
+    Long, and well organised. Sections 1 to 3 set up the problem and its uses. Read Section 4 for the score function and Section 5 for the pathwise estimator, both built in Gradients Through Randomness, and the comparison of variances in Section 3's examples. Section 7 on control variates repays the effort once you are using these methods.
   tracks: [ai]
 
 black-scholes-1973:
@@ -6321,7 +6339,7 @@ al-fares-2008:
   impact: |-
     The large operators went in this direction, with leaf and spine switches and with ECMP to distribute the connections. The purchase of ever larger single devices was replaced by a question that you know from distributed systems: how do many small ones behave like a big one?
   read: |-
-    The introduction with its cost comparison, and the drawing of the topology with k = 4. Follow one packet through it by hand. The routing details are of historical interest, since ECMP and BGP do this job today.
+    The introduction, the comparison of costs in Section 2.1.4, and the drawing of the topology with k = 4. Follow one packet through it by hand. The routing details are of historical interest, since ECMP and BGP do this job today.
   tracks: [networking]
 
 
@@ -6331,7 +6349,7 @@ cardwell-2016:
   year: 2016
   venue: "ACM Queue"
   url: "https://queue.acm.org/detail.cfm?id=3022184"
-  why: "Loss is a bad sign for a traffic jam. Measure the width and the length of the line instead, and send exactly as much as fits."
+  why: "A lost packet tells you badly, or too late, that a line is full. Measure the width and the length of the line instead, and send exactly as much as fits."
   problem: |-
     Since 1988, TCP has treated a lost packet as the sign of a full line. Two things have changed since then. Memory became cheap, so queues became huge, and a sender that waits for a loss fills them to the brim: that is bufferbloat. And fast long lines lose a packet now and then without being full, whereupon the sender brakes for no reason.
   idea: |-
@@ -6407,7 +6425,7 @@ donenfeld-2017:
   impact: |-
     It was accepted into the Linux kernel in 2020 and is included in many VPN products today. Its strictness has a price: if one of the methods is ever broken, all partners have to be updated at once. And it leaves to others how keys are distributed and addresses assigned.
   read: |-
-    The introduction and the section about cryptokey routing, with its small tables. If you have configured the tunnel on this page, you will recognise everything. The cryptographic part is for people who know that field.
+    The introduction and the section about cryptokey routing, with its small tables. If you have ever set up a WireGuard tunnel yourself, you will recognise everything. The cryptographic part is for people who know that field.
   tracks: [networking]
 
 
@@ -6467,7 +6485,7 @@ gettys-2012:
 
     The buffers are "dark" because nothing reports them. There is no counter for them and no error message. You only find them if you measure the delay while the line is loaded.
   impact: |-
-    The article gave the thing its name and started a movement. Out of it came CoDel and *fq_codel*, methods that watch the waiting time instead of the length and drop early. They are now the default in many Linux systems and good home routers. In many other devices the fault still exists.
+    Gettys had found the name a year earlier, in his blog. The article made it known everywhere and started a movement. Out of it came CoDel and *fq_codel*, methods that watch the waiting time instead of the length and drop early. They are now the default in many Linux systems and good home routers. In many other devices the fault still exists.
   read: |-
     All of it. It is a detective story, and it is an example of good fault-finding: a feeling, a measurement, a second place, a hypothesis, a proof. Afterwards measure your own line.
   tracks: [networking]
@@ -6488,7 +6506,7 @@ jacobson-1988:
 
     Balance can fail in three ways, and for each there is a cure. You never reach it, so begin small and double: *slow start*. You repeat too early because you have misjudged the travel time, so measure not only the average but also how much it varies, and wait twice as long after each failure. Or the line changes, so take a loss as a sign that it is full: **halve at once, and then increase slowly**, by one packet per round trip.
   impact: |-
-    It was in Berkeley Unix within months, and the collapse did not return. Slow start and halving are still at the core of nearly every version of TCP. The one assumption that did not last is that a loss always means congestion. Radio broke it, and huge queues broke it: see the other paper on this page.
+    It was in Berkeley Unix within months, and the collapse did not return. Slow start and halving are still at the core of nearly every version of TCP. The one assumption that did not last is that a loss always means congestion. Radio broke it, and huge queues broke it: see the paper about BBR.
   read: |-
     Read the first page twice. The two curves with and without slow start show more than any explanation. The appendix with the calculation of the timeout is short, and it is still in your kernel. The mathematics of the queue can be skipped.
   tracks: [networking]
@@ -6512,7 +6530,7 @@ langley-2017:
   impact: |-
     At the time of the paper it carried about 7% of the internet's traffic by the authors' estimate. The working group at the IETF redesigned it thoroughly, with TLS 1.3 inside, and this version became RFC 9000 in 2021. HTTP/3 is built on it.
   read: |-
-    The introduction with its reasons, and the part about what they learned. There is one story in it about a firewall that blocked everything because of a single changed bit, and it explains the whole design. Details of the packets have changed since then: for those, take the RFC.
+    The introduction with its reasons, and the part about what they learned. There is one story in it about a firewall that had always blocked QUIC cleanly, until Google changed a single bit. Then it let the first packets through and swallowed all the others. This story explains the whole design. Details of the packets have changed since then: for those, take the RFC.
   tracks: [networking]
 
 
@@ -6547,7 +6565,7 @@ metcalfe-1976:
   problem: |-
     An office full of small computers had to be connected, cheaply, and without a central device whose failure would stop everything. But if all are on one cable, who may speak, and when? A chairman would be exactly the centre that nobody wanted.
   idea: |-
-    Behave like polite people at a table. Listen first, and don't interrupt. If two start at the same moment nevertheless, both notice it, because they listen while they are speaking. Both stop, and each waits for a **random** time. If it happens again, the range for the dice doubles. So the more people want to speak, the more they hold back, without anybody counting them.
+    Behave like polite people at a table. Listen first, and let the others finish. If two start at the same moment nevertheless, both notice it, because they listen while they are speaking. Both stop, and each waits for a **random** time. If it happens again, the range for the dice doubles. So the more people want to speak, the more they hold back, without anybody counting them.
 
     The cable is quite passive. It does nothing at all, so it can't break in a complicated way. If a station fails, nobody notices. And nothing is promised: a damaged packet disappears, and the layer above has to deal with it.
 
@@ -6555,7 +6573,7 @@ metcalfe-1976:
   impact: |-
     The name stayed, the format of the frame almost stayed, and nearly everything else has been replaced. With switches there is no shared cable any more, and so there are no collisions. But in the air it is all still true: Wi-Fi also listens first, rolls dice and doubles. It just can't hear collisions, so it has to wait for a confirmation.
   read: |-
-    The first half, for the reasons. The style is unusually clear. Compare the drawing of the frame with the one on this page. In the part about performance, look only at the table with the efficiency for different packet sizes.
+    The first half, for the reasons. The style is unusually clear. Compare the drawing of the frame with the one on the page about Ethernet frames. In the part about performance, look only at the table with the efficiency for different packet sizes.
   tracks: [networking]
 
 

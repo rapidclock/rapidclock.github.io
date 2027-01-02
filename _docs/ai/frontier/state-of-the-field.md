@@ -12,7 +12,7 @@ prereqs:
 
 ## Why it matters
 
-You have spent forty pages on mechanism. Before you leave you need a map: what is true of the field today, which of the things you learned will still be true in five years, and where to go next.
+You have spent many pages on mechanism. Before you leave you need a map: what is true of the field today, which of the things you learned will still be true in five years, and where to go next.
 
 The hard part of keeping up is not the volume of news. It is knowing which news changes anything. This page gives you a way to sort it.
 
@@ -22,8 +22,8 @@ Sort everything you read into three layers that change at different speeds. The 
 
 | Layer | What is in it | Changes | What to do with it |
 | --- | --- | --- | --- |
-| **The ideas** | Gradient descent, backpropagation, embeddings, attention, next-token prediction, scale. Sections 1 to 5 of this track. | Barely since 2017. | Learn it once, properly. It is what makes the rest readable. |
-| **The recipe** | Pretrain, tune into an assistant, add reasoning, tools and retrieval, serve with caches and quantization. Section 6 and the pages from [The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/) to [Efficient Inference](/ai/frontier/efficient-inference/). | Over a few years. | Revisit yearly. Design systems around it. |
+| **The ideas** | Gradient descent, backpropagation, embeddings, attention, next-token prediction, scale. The sections up to [Transformers](/ai/transformers/). | Barely since 2017. | Learn it once, properly. It is what makes the rest readable. |
+| **The recipe** | Pretrain, tune into an assistant, add reasoning, tools and retrieval, serve with caches and quantization. The section [Large Language Models](/ai/llms/) and the pages from [The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/) to [Efficient Inference](/ai/frontier/efficient-inference/). | Over a few years. | Revisit yearly. Design systems around it. |
 | **The scoreboard** | Which model leads which benchmark, at what price. | Monthly. | Look it up when you need it. Never build an architecture decision on it. |
 
 Most headlines are scoreboard. Most of what makes you good at this work is ideas and recipe. A new model that tops a leaderboard changes which API you call. It rarely changes how you should build.
@@ -33,13 +33,13 @@ Most headlines are scoreboard. Most of what makes you good at this work is ideas
 <div class="callout callout-dated" markdown="1">
 **As of December 2026.**
 
-**Who.** Frontier closed models come from OpenAI (GPT-6 family), Anthropic (Claude 5 family: Fable, Opus, Sonnet, Haiku), Google (Gemini 4 family), with Meta (Muse) and xAI (Grok) also shipping. Leading open-weight models come largely from Chinese labs (DeepSeek, Alibaba's Qwen, Moonshot's Kimi, Zhipu's GLM) and from Mistral. The top position on public benchmarks changes hands every few months, and no lab has held a durable lead.
+**Who.** Frontier closed models come from OpenAI (GPT-6 family), Anthropic (Claude 5 family: Fable, Opus, Sonnet, Haiku), Google (Gemini 4 family), with Meta (Muse) and xAI (Grok) also shipping. Leading open-weight models come largely from Chinese labs (Moonshot's Kimi, Ant Group's Ling, DeepSeek, Alibaba's Qwen, Z.ai's GLM) and from Mistral. Among small ones, Google's Gemma and Meta's Muse Glimmer are strong too. The top position on public benchmarks changes hands every few months, and no lab has held a durable lead.
 
 **Tiers.** Every family ships a large, a mid and a small fast model, at prices spanning more than a factor of ten. Open-weight models trail the closed frontier by months on most public benchmarks, not years.
 
 {% include viz.html type="time-horizon" %}
 
-**What they do.** Text, image, audio and video input; a million tokens of context; selectable reasoning effort; tool use and computer use as standard. The headline capability is autonomy. On METR's November 2026 measurements, the strongest agents complete, half the time, software tasks that take a human expert about 40 hours, and that horizon has been doubling about every three and a half months. The error bars are very wide: the 95% interval for the top model runs from 13 hours to more than 2,000. Vendors describe multi-day sessions coordinating many sub-agents.
+**What they do.** Text and image input, a million tokens of context, selectable reasoning effort, tool use and computer use are standard. Audio and video input are not: some families take them, others don't, so check. The headline capability is autonomy. On METR's November 2026 measurements, the strongest agents complete, half the time, software tasks that take a human expert about 40 hours, and that horizon has been doubling about every three and a half months. The error bars are very wide: the 95% interval for the top model runs from 13 hours to more than 2,000. Vendors describe multi-day sessions coordinating many sub-agents.
 
 **How they are used.** Coding is the largest professional use. The unit of work has moved from a chat reply to a delegated task, and the engineering effort has moved with it, from writing prompts to building the harness around the model: context management, tools, permissions, evaluation.
 
@@ -67,7 +67,7 @@ Open, with serious people on both sides:
 ## How to keep up without drowning
 
 - Read primary sources: papers and the labs' model or system cards. A system card's limitations section is usually more informative than the launch post.
-- Follow two or three independent evaluators (METR, Epoch AI, Artificial Analysis) instead of leaderboards run by vendors.
+- Follow two or three independent evaluators (METR, [Epoch AI](https://epoch.ai/), Artificial Analysis) instead of leaderboards run by vendors.
 - For any claimed breakthrough ask: which limit from [The Transformer](/ai/transformers/transformer-architecture/) does it address, what is the evidence, and who measured it?
 - Keep your own evaluation set ([Evaluating LLMs](/ai/llms/evaluating-llms/)) and re-run it when a new model appears. That answers "should we switch?" in an afternoon.
 
@@ -82,7 +82,7 @@ A short, opinionated list. Each item is a next step for one branch of the graph.
 | Go deeper on classical AI | *Artificial Intelligence: A Modern Approach* (Russell and Norvig), the chapters on search, constraints and games. |
 | Build applications | Build one retrieval system and one agent end to end with an evaluation suite, using a provider SDK directly before any framework. |
 | Understand models from the inside | Work through the transformer-circuits papers in order; reproduce a sparse autoencoder on a small model. |
-| Follow research | Read one paper a week from this track's reading list, in the order given there, then the proceedings highlights of NeurIPS, ICML and ICLR. |
+| Follow research | Start with the five papers that the [reading list](/ai/reading-list/) recommends. Then read one a week from the topic you care about, newest last, and then the proceedings highlights of NeurIPS, ICML and ICLR. |
 
 ## The papers, as a timeline
 

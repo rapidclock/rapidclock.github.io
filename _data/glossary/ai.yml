@@ -123,7 +123,7 @@
 - term: "array"
   also: ["arrays"]
   home: /ai/math/numpy/
-  definition: "A grid of numbers of one type held in one block of memory. Every program in the track stores its numbers this way."
+  definition: "A grid of numbers of one type held in one block of memory. Most programs in the track store their numbers this way."
 - term: "Asian option"
   also: ["Asian options"]
   home: /ai/monte-carlo/project-option-pricing/
@@ -160,10 +160,10 @@
 - term: "autoencoder"
   also: ["autoencoders"]
   home: /ai/images/image-autoencoders/
-  definition: "A network that squeezes its input into a few numbers and rebuilds it from them."
+  definition: "A network that rebuilds its own input although little can pass through its middle: only a few numbers or, in a sparse autoencoder, many numbers of which only a few are active."
 - term: "autograd"
   home: /ai/images/pytorch/
-  definition: "PyTorch's record of every calculation, from which it computes all gradients by itself."
+  definition: "Working out all gradients automatically: the program records every calculation, and then applies the chain rule to the record backwards. PyTorch has it built in."
 - term: "autoregressive"
   also: ["autoregressives"]
   home: /ai/transformers/language-models/
@@ -175,7 +175,7 @@
 - term: "axis"
   home: /ai/math/numpy/
   auto: false
-  definition: "One direction of an array's grid. Axis 0 runs down the rows, axis 1 along the columns."
+  definition: "One direction of an array's grid. Axis 0 runs down the rows, axis 1 across the columns."
 - term: "backdoor"
   also: ["backdoors"]
   home: /ai/safety/poisoning-and-backdoors/
@@ -225,6 +225,10 @@
   home: /ai/ml/linear-regression/
   auto: false
   definition: "In a model's formula, the number added after the weighted sum, which shifts the output up or down."
+- term: "biased estimator"
+  also: ["biased estimators"]
+  home: /ai/monte-carlo/error-and-sample-size/
+  definition: "An estimator whose average over many repeats differs from the true value. Averaging more repeats does not close the gap."
 - term: "bidirectional"
   also: ["bidirectionals"]
   home: /ai/neural-networks/sequence-to-sequence/
@@ -307,7 +311,7 @@
 - term: "calibration set"
   also: ["calibration sets"]
   home: /ai/frontier/efficient-inference/
-  definition: "A small sample of representative inputs used to choose how a model is quantised."
+  definition: "A small sample of representative inputs used to choose a setting, such as how a model is quantised, and not used for the test."
 - term: "call option"
   also: ["call options"]
   home: /ai/monte-carlo/project-option-pricing/
@@ -317,6 +321,7 @@
   home: /ai/safety/privacy-and-memorisation/
   definition: "A made-up secret planted in the training data, so that you can test later if the model remembers it."
 - term: "canary release"
+  local: ["canary"]
   home: /ai/distillation/canary-release/
   definition: "A rollout that serves a candidate to a limited group while monitoring whether to expand it or switch back."
 - term: "cascade"
@@ -329,7 +334,7 @@
   home: /ai/llms/fine-tuning-and-lora/
   definition: "A model losing what it knew when it is trained further on something new."
 - term: "categorical"
-  also: ["categoricals"]
+  local: ["categorical"]
   home: /ai/ml/preparing-data/
   definition: "Said of a column whose values are names from a fixed set, such as a district."
 - term: "causal mask"
@@ -346,10 +351,10 @@
 - term: "central difference"
   also: ["central differences"]
   home: /ai/math/derivatives/
-  definition: "Estimating a slope by nudging the input a little up and a little down and dividing the change in output by the size of the nudge."
+  definition: "Estimating a slope by nudging the input a little up and a little down and dividing the change in output by the distance between the two points."
 - term: "central limit theorem"
   home: /ai/math/spread-and-estimates/
-  definition: "Averages of many independent draws follow a bell curve, whatever shape the draws themselves have."
+  definition: "Averages of many independent draws follow a bell curve, whatever shape the draws themselves have, as long as their spread is finite."
 - term: "chain rule"
   also: ["chain rules"]
   home: /ai/math/derivatives/
@@ -422,7 +427,7 @@
 - term: "confidence interval"
   also: ["confidence intervals"]
   home: /ai/math/spread-and-estimates/
-  definition: "The range a measured score could plausibly have landed in with a different sample of test questions."
+  definition: "The range around a measured score in which the true score plausibly lies. If the whole test were repeated many times, a 95% interval would contain the true score in about 95% of the repeats."
 - term: "confounder"
   home: /ai/abliteration/editing-weights/
   definition: "Another factor that varies between groups and could account for the difference being studied."
@@ -491,7 +496,7 @@
 - term: "cosine similarity"
   also: ["cosine similarities"]
   home: /ai/math/vectors/
-  definition: "The dot product of two vectors after scaling both to length 1. It measures direction and ignores size: 1 is identical, 0 is unrelated."
+  definition: "The dot product of two vectors after scaling both to length 1. It measures direction and ignores size: 1 is the same direction, 0 is a right angle."
 - term: "counter-based generator"
   also: ["counter-based", "counter-based generators"]
   home: /ai/monte-carlo/random-numbers/
@@ -552,7 +557,7 @@
 - term: "dead neuron"
   also: ["dead neurons", "dead unit", "dead units"]
   home: /ai/neural-networks/choosing-layers/
-  definition: "A ReLU neuron whose weighted sum is negative for every input. Its output and slope are always 0, so training cannot revive it."
+  definition: "A ReLU neuron whose weighted sum is negative for every input. Its output and slope are always 0, so its own weights stop learning. Only a change in the layers before it can bring it back."
 - term: "decision boundary"
   also: ["decision boundaries"]
   home: /ai/ml/logistic-regression/
@@ -566,7 +571,6 @@
   auto: false
   definition: "The part of a model that produces the output one item at a time."
 - term: "decoder-only"
-  also: ["decoder-onlies"]
   home: /ai/transformers/transformer-architecture/
   definition: "A transformer with a causal mask and no separate encoder. GPT models are decoder-only."
 - term: "deduplication"
@@ -599,7 +603,7 @@
   definition: "The condition that, in the long run, the flow of probability from state A to state B equals the flow from B to A for every pair. A chain that satisfies it for a distribution has that distribution as its stationary one."
 - term: "differential privacy"
   home: /ai/safety/privacy-and-memorisation/
-  definition: "A promise that the result of a computation would be almost the same if any one person's data were left out."
+  definition: "A promise that a computation would give every possible result with almost the same chance if any one record were left out. You decide first what a record is, a message or a person."
 - term: "diffusion language model"
   also: ["diffusion language models"]
   home: /ai/frontier/beyond-the-transformer/
@@ -696,7 +700,6 @@
   auto: false
   definition: "The part of a model that reads the input and turns it into vectors."
 - term: "encoder-only"
-  also: ["encoder-onlies"]
   home: /ai/transformers/transformer-architecture/
   definition: "A transformer without a causal mask, which reads text but does not generate it. BERT is encoder-only."
 - term: "entropy"
@@ -1019,6 +1022,7 @@
   definition: "A layer of neurons between a network's input and its output."
 - term: "hidden state"
   also: ["hidden states"]
+  local: ["hidden state", "hidden states"]
   home: /ai/neural-networks/recurrent-networks/
   definition: "A recurrent network's memory: a vector updated at each step that summarises what has been read so far."
 - term: "hierarchical model"
@@ -1167,7 +1171,7 @@
 - term: "latent vector"
   also: ["latent vectors"]
   home: /ai/neural-networks/gans/
-  definition: "The vector of random numbers a generator turns into a sample. Different vectors give different samples."
+  definition: "A short list of hidden numbers from which a generator or a decoder builds a sample. In a GAN it is drawn at random, in an autoencoder it comes from the encoder."
 - term: "Latin hypercube sampling"
   home: /ai/monte-carlo/variance-reduction/
   definition: "Stratified sampling in many dimensions at once: each input's range is cut into slices and every slice is used exactly once."
@@ -1262,7 +1266,7 @@
   also: ["margins"]
   home: /ai/ml/support-vector-machines/
   auto: false
-  definition: "The width of the gap between a classifier's boundary and the nearest training points."
+  definition: "The width of the empty street around a classifier's boundary, from the nearest training points on one side to the nearest on the other. Also, for one point: how far on the correct side it lies, as a score."
 - term: "marginal distribution"
   also: ["marginal distributions"]
   home: /ai/math/joint-distributions/
@@ -1320,7 +1324,7 @@
   definition: "Said of a waiting time for which the wait still to come does not depend on how long you have already waited."
 - term: "Mersenne Twister"
   home: /ai/monte-carlo/random-numbers/
-  definition: "A generator with a very long period, for many years the default in Python and other languages."
+  definition: "A generator with a very long period, still the default of Python's random module, of R and of PyTorch on the processor."
 - term: "Metropolis algorithm"
   also: ["random-walk Metropolis"]
   home: /ai/monte-carlo/metropolis-hastings/
@@ -1350,7 +1354,7 @@
   home: /ai/math/gradient-descent/
   definition: "A small random group of training examples used for one update of the weights."
 - term: "minimax"
-  also: ["minimaxs"]
+  local: ["minimax"]
   home: /ai/search/game-trees/
   definition: "Choosing the move that is best for you assuming your opponent then picks the reply that is worst for you."
 - term: "minimum remaining values"
@@ -1391,7 +1395,7 @@
   also: ["momentums"]
   home: /ai/math/gradient-descent/
   auto: false
-  definition: "Keeping a running average of recent gradients and stepping along that, so descent does not zigzag."
+  definition: "Keeping a fading sum of recent gradients and stepping along that, so descent picks up speed wherever the gradients agree."
 - term: "Monte Carlo control"
   home: /ai/monte-carlo/reinforcement-learning/
   definition: "Improving a policy by estimating action values from complete episodes and shifting the policy towards the best-looking actions."
@@ -1496,7 +1500,7 @@
 - term: "optimiser"
   also: ["optimisers", "optimizer", "optimizers"]
   home: /ai/llms/training-dynamics/
-  definition: "The rule that turns gradients and any stored history into changes to model parameters."
+  definition: "A method that searches for the best setting. In training: the rule that turns gradients and any stored history into changes to model parameters."
 - term: "optimiser state"
   also: ["optimizer state"]
   home: /ai/llms/training-dynamics/
@@ -1508,7 +1512,7 @@
   definition: "A contract that gives the right, without the duty, to buy or sell something at a fixed price on or before a fixed date."
 - term: "orthogonal"
   home: /ai/math/vectors/
-  definition: "At right angles: the dot product is 0, so neither vector says anything about the other."
+  definition: "At right angles: the dot product is 0, so neither vector contains any of the other."
 - term: "orthonormal basis"
   home: /ai/abliteration/several-directions/
   definition: "Unit vectors at right angles to each other that together span the space being described."
@@ -1524,7 +1528,7 @@
   home: /ai/neural-networks/lstm-and-gru/
   definition: "The LSTM gate that decides how much of the cell state is revealed as the hidden state."
 - term: "over-optimisation"
-  also: ["reward hacking", "reward over-optimisation"]
+  also: ["reward over-optimisation"]
   home: /ai/llms/base-model-to-assistant/
   definition: "Pushing a model so hard against an imperfect measure that the measure rises while true quality falls."
 - term: "over-refusal"
@@ -1579,8 +1583,10 @@
   home: /ai/monte-carlo/project-option-pricing/
   auto: false
   definition: "What a contract pays its holder at the end, as a function of what happened."
+- term: "PCG32"
+  home: /ai/monte-carlo/random-numbers/
+  definition: "A small generator from 2014: a linear congruential generator with a state of 64 binary digits, whose output is scrambled before it is returned."
 - term: "PCG64"
-  also: ["PCG32"]
   home: /ai/monte-carlo/random-numbers/
   definition: "The generator NumPy uses by default: a linear congruential generator whose output is scrambled before it is returned."
 - term: "percentile interval"
@@ -1650,6 +1656,7 @@
   definition: "The tendency of one model component to respond to several apparently unrelated features."
 - term: "pooling"
   also: ["max pooling", "poolings"]
+  local: ["pooling", "poolings"]
   home: /ai/neural-networks/convolutional-networks/
   definition: "Shrinking a feature map by keeping one number, usually the largest, from each small block."
 - term: "POPE"
@@ -1691,6 +1698,7 @@
   home: /ai/ml/evaluating-models/
   definition: "A plot of precision against recall as the decision threshold moves. Preferred to the ROC curve when positives are rare."
 - term: "prefill"
+  local: ["prefill"]
   home: /ai/abliteration/stale-activations/
   definition: "The initial processing of the prompt that prepares cached activations for later decoding."
 - term: "prefix"
@@ -1795,7 +1803,7 @@
   also: ["ranks"]
   home: /ai/math/rank-and-svd/
   auto: false
-  definition: "The number of independent patterns a matrix is built from. Low rank means a simple change."
+  definition: "The number of independent patterns a matrix is built from. Low rank means that few of them are enough to write it down."
 - term: "rank-one edit"
   home: /ai/abliteration/editing-weights/
   definition: "A nonzero change to a weight matrix in which every changed row is a multiple of the same vector."
@@ -1944,6 +1952,9 @@
 - term: "run manifest"
   home: /ai/distillation/transfer-pipeline/
   definition: "A record connecting an experiment to its data, configuration, software and resulting artifacts so another person can check the run."
+- term: "safety-capability parity"
+  home: /ai/safety/guardrails/
+  definition: "The rule that a safeguard has to be about as capable as the model it guards. An attack that the model understands and the safeguard does not, such as a question in base64, gets through."
 - term: "sampling"
   also: ["samplings"]
   home: /ai/math/probability/
@@ -1956,7 +1967,7 @@
 - term: "scaled dot-product attention"
   also: ["scaled dot-product attentions"]
   home: /ai/transformers/attention/
-  definition: "The attention formula: score each query against every key with a dot product, turn scores into weights with a softmax, and average the values with those weights."
+  definition: "The attention formula: score each query against every key with a dot product, divide by the square root of the number of entries in a key, turn the scores into weights with a softmax, and average the values with those weights."
 - term: "scaling law"
   also: ["scaling laws"]
   home: /ai/llms/gpt-1-2-3/
@@ -2028,6 +2039,7 @@
   home: /ai/llms/training-data/
   definition: "The overlapping runs of a few words that a text is broken into in order to compare it with other texts."
 - term: "shrinkage"
+  local: ["shrinkage"]
   home: /ai/monte-carlo/gibbs-sampling/
   definition: "The pull of each group's estimate towards the overall average, strongest for the groups with the least data."
 - term: "SigLIP"
@@ -2094,7 +2106,7 @@
 - term: "special token"
   also: ["special tokens"]
   home: /ai/capstone/the-tokenizer/
-  definition: "A token reserved for something that is not text, such as who is speaking or where a reply ends. Text that a user types never turns into one."
+  definition: "A token reserved for something that is not text, such as who is speaking or where a reply ends. Text that a user types must never turn into one."
 - term: "spectrogram"
   also: ["spectrograms"]
   home: /ai/multimodal/speech-and-sound/
@@ -2141,11 +2153,11 @@
   home: /ai/ml/evaluating-models/
   definition: "Splitting data so that each part keeps the same class proportions as the whole."
 - term: "stride"
-  also: ["strides"]
   home: /ai/neural-networks/convolutional-networks/
   auto: false
   definition: "How many positions a convolution filter moves between one output and the next."
 - term: "strides"
+  local: ["strides"]
   home: /ai/pytorch/tensors/
   definition: "How many places to jump in memory to reach the next row or column of a tensor. Transposing swaps them and moves no numbers."
 - term: "strike"
@@ -2186,7 +2198,7 @@
   definition: "A classifier that places its boundary so that the gap to the nearest points of each class is as wide as possible."
 - term: "support vectors"
   home: /ai/ml/support-vector-machines/
-  definition: "The training points that sit on the edge of the margin. They alone decide where the boundary goes."
+  definition: "The training points that sit on the edge of the margin, inside it or on the wrong side. They alone decide where the boundary goes."
 - term: "sweep"
   also: ["sweeps"]
   home: /ai/monte-carlo/gibbs-sampling/
@@ -2295,7 +2307,7 @@
 - term: "training cutoff"
   also: ["training cutoffs"]
   home: /ai/llms/gpt-1-2-3/
-  definition: "The date a model's training data was collected. It knows nothing after it."
+  definition: "The date at which a model's training data ends. It knows nothing of what came later."
 - term: "training set"
   also: ["training sets"]
   home: /ai/ml/learning-from-data/
@@ -2346,7 +2358,6 @@
   home: /ai/monte-carlo/monte-carlo-tree-search/
   definition: "UCB1 applied at every node of a search tree. It is the selection rule of standard Monte Carlo tree search."
 - term: "unbiased"
-  also: ["biased estimator"]
   home: /ai/monte-carlo/error-and-sample-size/
   auto: false
   definition: "Said of an estimator whose average over many repeats equals the true value."

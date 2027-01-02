@@ -104,7 +104,7 @@ laptop$ curl https://www.harbor.example/
 
 (The name is not in DNS yet, so `--resolve` tells curl the address. This is the right way to test a new site *before* the customers can find it.)
 
-**At work, install the full chain.** The lab's authority signs directly, so one certificate is enough here. A public authority signs with an [intermediate one](/networking/tools/openssl/), and the file behind `ssl_certificate` must hold both, yours first: `fullchain.pem`, not `cert.pem`. If you take the wrong file, your browser is content and every app complains with `unable to get local issuer certificate`. You can see it in the lab with `sudo ./netlab.sh break half-chain`.
+**At work, install the full chain.** The lab's authority signs directly, so one certificate is enough here. A public authority signs with an [intermediate one](/networking/tools/openssl/), and the file behind `ssl_certificate` must hold both, yours first: `fullchain.pem`, not `cert.pem`. If you take the wrong file, your browser is content and every app complains with `unable to get local issuer certificate`. You have seen it on the [page about TLS](/networking/services/tls/), with `break half-chain`. (Don't start it now. It puts its own certificate into the blocks of both sites, and the `fix` that ends it deletes the files that you have just made.)
 
 Two sites now live at one address and one port. How does the server know which certificate to show? From the name that the visitor sends in the very first message, the SNI:
 
@@ -137,7 +137,7 @@ dns$ curl http://www.harbor.example/.well-known/acme-challenge/KMDQ1
 KMDQ1.the-fingerprint-of-my-account-key
 ```
 
-If this works from outside, the certificate will come. **If it does not, no certificate program in the world can help you.** So when `certbot` complains, forget `certbot`, and do this test. There are four usual reasons:
+If this works from outside, the certificate will come. **If it does not, no certificate program in the world can pass this test for you.** So when `certbot` complains, forget `certbot`, and do this test. There are four usual reasons:
 
 | The authority can't fetch the file, because | You see it with |
 | --- | --- |
@@ -146,7 +146,7 @@ If this works from outside, the certificate will come. **If it does not, no cert
 | Port 80 is closed. "We only have https" is not enough: this test always *begins* on port 80 | `nc -vz www.harbor.example 80` from outside |
 | A rule sends everything to a login page or to another server | `curl -v` on exactly this address |
 
-This kind of proof is called **HTTP-01**. The other one is **DNS-01**: "Put *this* text into a TXT record at `_acme-challenge.harbor.example`." You need it in two cases: for a machine that can't be reached from the internet, and for a star, `*.harbor.example`. Its price is that a program must be able to change your DNS, and whoever steals this right owns the whole domain.
+This kind of proof is called **HTTP-01**. The second one is **DNS-01**: "Put *this* text into a TXT record at `_acme-challenge.harbor.example`." You need it in two cases: for a machine that can't be reached from the internet, and for a star, `*.harbor.example`. Its price is that a program must be able to change your DNS, and whoever steals this right owns the whole domain. (There is a third one, **TLS-ALPN-01**. It needs only port 443, but [few programs know it](https://letsencrypt.org/docs/challenge-types/).)
 
 On a normal server, everything together is two lines:
 
@@ -155,7 +155,7 @@ sudo apt install certbot python3-certbot-nginx
 sudo certbot --nginx -d www.harbor.example -d harbor.example
 ```
 
-It makes the key, passes the test, installs the files, and sets up a timer for the renewal. While you are still trying things out, add `--dry-run` or `--staging`. The real authority counts, and after a few failures it lets you wait for an hour, after too many certificates even for a week.
+It makes the key, passes the test, installs the files, and sets up a timer for the renewal. While you are still trying things out, write `sudo certbot certonly --nginx --dry-run -d www.harbor.example`. It passes the test and saves nothing. (Without `certonly`, certbot refuses `--dry-run`.) The real authority counts. [After five failures](https://letsencrypt.org/docs/rate-limits/) it lets you wait up to 12 minutes for the next try, after five certificates for the same names up to 34 hours.
 
 And one record in DNS says who may sign for you at all: `harbor.example. IN CAA 0 issue "letsencrypt.org"`. All other authorities then have to refuse. If you change your authority and forget this line, the new one refuses as well, and that is the fifth reason.
 
@@ -197,9 +197,12 @@ This is the script:
 # sign.sh NAME: a key and a certificate for one machine of the office
 set -e
 openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj "/CN=$1" \
-  -addext "subjectAltName=DNS:$1" -keyout "$1.key" -out "$1.csr" 2> /dev/null
+  -addext "subjectAltName=DNS:$1" -addext "extendedKeyUsage=serverAuth" \
+  -keyout "$1.key" -out "$1.csr" 2> /dev/null
 openssl x509 -req -in "$1.csr" -CA ca.crt -CAkey ca.key -days 90 -copy_extensions copy -out "$1.crt"
 ```
+
+The word `serverAuth` says what the certificate is for: a server. Macs and iPhones [refuse the certificate of a server without it](https://support.apple.com/en-us/103769), even if they trust the authority.
 
 And now it signs twice. The second time, somebody who is not honest is sitting at the keyboard:
 
@@ -214,7 +217,7 @@ error 47 at 0 depth lookup: permitted subtree violation
 error www.mybank.example.crt: verification failed
 ```
 
-The signature on the false bank is genuine. It is refused all the same, because this authority may not speak about banks. Without the line with `nameConstraints`, it would say `OK`.
+The signature on the false bank is genuine. It is refused all the same, because this authority may not speak about banks. Without the line with `nameConstraints`, it would say `OK`. But not every program obeys this line when it stands in the root itself, because [the standard leaves that open](https://www.rfc-editor.org/rfc/rfc5280#section-6.2). curl, Python, Node.js and Go do. Java does not: it accepts the false bank. So the first rule, the key in the safe, stays the most important one.
 
 Finally, every machine of the office has to be told. Until then it is a stranger. (The first line starts a small test server on `files`.)
 
@@ -233,23 +236,27 @@ To trust it for good:
 | Ubuntu, Debian | copy `ca.crt` to `/usr/local/share/ca-certificates/office.crt`, then `sudo update-ca-certificates` |
 | macOS | `sudo security add-trusted-cert -d -k /Library/Keychains/System.keychain ca.crt` |
 | Windows | `certutil -addstore Root ca.crt`, or a group policy for all machines |
-| **Programs that have a list of their own** | Firefox, Java, Python with `certifi`, Node.js, and nearly every container. They don't ask the system |
+| **Programs that have a list of their own** | Java, Python with `certifi`, Node.js, and nearly every container. On Ubuntu also Firefox and Chrome (give them `ca.crt` in their settings). They don't ask the system |
 
-The last line explains many hours of searching: "`curl` works, and our program says *unknown issuer*." The program looks into another list. For Node.js it is `NODE_EXTRA_CA_CERTS`, for Python `SSL_CERT_FILE` or `REQUESTS_CA_BUNDLE`, for Java `keytool`.
+The last line explains many hours of searching: "`curl` works, and our program says *unknown issuer*." The program looks into another list. For Node.js it is `NODE_EXTRA_CA_CERTS`, for Python `SSL_CERT_FILE` or `REQUESTS_CA_BUNDLE`, for Java `keytool`. (`REQUESTS_CA_BUNDLE` *replaces* the list. With `ca.crt` in it, the program believes your office and refuses the rest of the world. Give it the file that holds all of them, on Ubuntu `/etc/ssl/certs/ca-certificates.crt`.)
 
 ### Step 6: Renewal, and the proof that it works
 
-A certificate that you renew by hand is a fault with a date. So let a script do it, every night. It has to do six things, and people forget the last three:
+A certificate that you renew by hand is a fault with a date. So let a script do it, every night. It has to do seven things, and people forget the last three:
 
 ```bash
 #!/bin/sh
 # renew.sh: a new certificate for the shop, if the old one has less than 30 days left
 set -e
 cd /run/netlab/tls
-openssl x509 -in shop.crt -noout -checkend $((30 * 86400)) && exit 0
+openssl s_client -connect 192.0.2.80:443 -servername shop.harbor.example < /dev/null 2> /dev/null |
+  openssl x509 -noout -checkend $((30 * 86400)) && exit 0
+# a new key every time, so that a stolen one dies with its certificate
+openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj "/CN=shop.harbor.example" \
+  -addext "subjectAltName=DNS:shop.harbor.example" -keyout new.key -out shop.csr 2> /dev/null
 openssl x509 -req -in shop.csr -CA ca.crt -CAkey ca.key -days 90 -copy_extensions copy -out shop.new
 openssl verify -CAfile ca.crt shop.new     # never install something that you have not tested
-mv shop.new shop.crt
+mv new.key shop.key; mv shop.new shop.crt
 nginx -t -q -c /run/netlab/nginx.conf
 kill -HUP "$(cat /run/netlab/nginx.pid)"   # on a server of your own: systemctl reload nginx
 ```
@@ -259,7 +266,7 @@ web$ sh renew.sh
 Certificate will not expire
 ```
 
-There is nothing to do. To see it work, make the old one short on purpose. (`ask.py` is a little program that you will get further down. It asks the *server*, as a customer does.)
+There is nothing to do. (The script asks the *server*, not the file. If the reload fails one night, the file is new already, and a script that only looks at the file would never try again.) To see it work, make the old one short on purpose. (`ask.py` is a little program that you will get further down. It asks the *server*, as a customer does.)
 
 ```text
 web$ openssl x509 -req -in shop.csr -CA ca.crt -CAkey ca.key -days 20 -copy_extensions copy -out shop.crt
@@ -275,7 +282,7 @@ web$ sh renew.sh
 Certificate will not expire
 ```
 
-**A renewal that you have never seen working is only a hope.** With `certbot`, the test is `sudo certbot renew --dry-run`, and `systemctl list-timers | grep certbot` shows when it runs next. The reload does not come by itself if you use certbot without its nginx part. For this, certbot has a folder. It runs every program in there after each renewal, no matter who started it:
+**A renewal that you have never seen working is only a hope.** Now you have seen it, so let `cron` start the script every night. (The page about [watching a network](/networking/services/monitoring/) shows how.) With `certbot`, the test is `sudo certbot renew --dry-run`, and `systemctl list-timers | grep certbot` shows when it runs next. The reload does not come by itself if you use certbot without its nginx part. For this, certbot has a folder. It runs every program in there after each renewal, no matter who started it:
 
 ```bash
 sudo sh -c 'printf "#!/bin/sh\nsystemctl reload nginx dovecot\n" > /etc/letsencrypt/renewal-hooks/deploy/reload.sh'
@@ -283,9 +290,9 @@ sudo chmod 755 /etc/letsencrypt/renewal-hooks/deploy/reload.sh
 sudo certbot renew --dry-run --run-deploy-hooks
 ```
 
-Name **every** program that uses the certificate. The mail server is the one that is forgotten most often (here `dovecot`), and then the web site works and the mail says "expired". The last word of the third line matters: a plain `--dry-run` tries everything *except* these programs. (These three lines are from [certbot's manual](https://eff-certbot.readthedocs.io/en/stable/using.html). The lab can't reach a real authority.)
+Name **every** program that uses the certificate. The mail server is the one that is forgotten most often (here `dovecot`), and then the web site works and the mail says "expired". The last word of the third line matters: a plain `--dry-run` tries everything *except* these programs. (These three lines follow an example in [certbot's manual](https://eff-certbot.readthedocs.io/en/stable/using.html). The lab can't reach a real authority.)
 
-How often? As a rule of thumb, renew when a third of the time is left. Then a fault has weeks to be noticed. In December 2026, Let's Encrypt gives certificates for 90 days, or for 6 days if you want, and [by February 2028 it will be 45](https://letsencrypt.org/docs/cert-lifetimes/). At six days nobody will do it by hand any more, and that is the intention.
+How often? As a rule of thumb, renew when a third of the time is left. Then a fault has weeks to be noticed. In January 2027, Let's Encrypt gives certificates for 90 days, or for 45 or 6 days if you want. [From 10 February 2027 it will be 64](https://letsencrypt.org/2026/10/07/64-day-certs), and [by February 2028 45](https://letsencrypt.org/docs/cert-lifetimes/). At six days nobody will do it by hand any more, and that is the intention.
 
 **And watch it from outside,** with something that has nothing to do with the renewal. If the machine that renews is dead, it can't tell you so. The [openssl page](/networking/tools/openssl/) has a loop for it: it asks each server every night, and complains when fewer than 14 days are left.
 
@@ -302,7 +309,7 @@ web$ openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 
   -subj '/CN=Harbor Visitors CA' -keyout visitors.key -out visitors.crt
 ```
 
-And a small script, `visitor.sh`, that makes the papers for one visitor. New is only `clientAuth`: with this word, the certificate can be used for visiting, and nobody can build a false server with it.
+And a small script, `visitor.sh`, that makes the papers for one visitor. New is only `clientAuth` in the place of `serverAuth`: with this word, the certificate can be used for visiting, and nobody can build a false server with it.
 
 ```bash
 # visitor.sh NAME DAYS: a key and a certificate for one visitor
@@ -341,6 +348,7 @@ web$ diff ../nginx.before ../nginx.conf
 >     ssl_verify_client on;
 >     location / { return 200 "Hello, $ssl_client_s_dn\n"; }
 $ sudo ./netlab.sh reload nginx
+laptop$ cd /run/netlab/tls
 laptop$ curl -sS --cert backup.crt --key backup.key https://www.harbor.example:8443/
 Hello, CN=backup
 ```
@@ -387,7 +395,7 @@ web$ tail -n 1 ../nginx/error.log
 2026/12/29 04:28:56 [info] 46438#46438: *4 client SSL certificate verify error: (10:certificate has expired) while r …
 ```
 
-(The HTML around the words is left out.) Compare the last two answers: for the visitor, they are **exactly the same**, `The SSL certificate error`. Only the log of the server knows the difference: `self-signed certificate` here, `certificate has expired` there. So the visitor's side can't solve this alone. Ask for the line in the server's log.
+(The HTML around the words is left out.) Compare the last two answers: for the visitor, they are **exactly the same**, `The SSL certificate error`. Only the log of the server knows the difference: `self-signed certificate` here, `certificate has expired` there. So the visitor's side can't solve this alone. Ask for the line in the server's log. (It is only there with the word `info` from above. At its normal level, nginx writes nothing about such a visitor, and you only find a `400` in `access.log`.)
 
 Other servers don't answer with a page. They hang up during the greeting, and then the words come from TLS. The same three visitors, at a small test server that `openssl` itself has inside (`openssl s_server -accept 9443 -cert site.crt -key site.key -CAfile visitors.crt -Verify 1 -verify_return_error -www`):
 
@@ -407,7 +415,7 @@ laptop$ curl -sS --cert backup.crt --key old.key https://www.harbor.example:8443
 curl: (58) unable to set private key file: 'old.key' type PEM
 ```
 
-The key doesn't belong to the certificate. curl has noticed this at home, and has never called.
+The key doesn't belong to the certificate. curl has noticed this by itself. It has called, but it has hung up before the greeting. In the server's log stands only `client closed connection while SSL handshaking`.
 
 You can also ask a server whether it wants papers, and from whom, before you have any:
 
@@ -441,7 +449,7 @@ laptop$ curl -sS --cert till-9.crt --key till-9.key https://www.harbor.example:8
 
 ### Somebody else has a certificate with your name
 
-Any authority in the world can sign a certificate for `www.harbor.example`. Yours is one, and there are more than a hundred others that browsers believe. If a stranger gets into your DNS or your web server for one hour, they can pass the test from Step 4, and then they hold a real certificate with your name. Nothing on your servers changes, and your check says that all is well. How would you ever know?
+Any authority in the world can sign a certificate for `www.harbor.example`. Yours is one, and there are dozens of others that browsers believe. If a stranger gets into your DNS or your web server for one hour, they can pass the test from Step 4, and then they hold a real certificate with your name. Nothing on your servers changes, and your check says that all is well. How would you ever know?
 
 There is a public book for it. The large browsers accept a certificate only if it has been entered into public lists, the **Certificate Transparency logs** (short: *CT logs*). Nobody can take an entry out again. So you can read what has been signed for your name. The best known search page is [crt.sh](https://crt.sh), and it can be asked by a program. This is a real domain, the one of the office that gives out the world's IP addresses:
 
@@ -459,7 +467,7 @@ If nobody knows it:
 
 1. **Somebody had power over your name.** So look there first: the login at your registrar and at your DNS provider, new records, new people. [Trust the Name](/networking/services/trust-the-name/) shows how.
 2. **Ask the authority to revoke it.** Each one has an address for this. You must prove that the name is yours. For a certificate that the owner never allowed, the rules give them one day.
-3. **Close the way** with the `CAA` record from Step 4, which names the only authority that may sign for you.
+3. **Make the way narrower** with the `CAA` record from Step 4. It shuts out all other authorities. It doesn't stop a stranger who goes to *yours*, because Let's Encrypt signs for everybody who passes the test. For that, the record can [name your account](https://letsencrypt.org/docs/caa/) as well: `0 issue "letsencrypt.org; accounturi=https://acme-v02.api.letsencrypt.org/acme/acct/1234567890"`. (`sudo certbot show_account` tells you yours.)
 
 And let somebody watch for you, because nobody reads a list every morning. There are services that send you a mail for every new certificate with your name. Several are free. Search for "certificate transparency monitoring", and try it out: order a certificate for a test name, and see whether the mail comes.
 
@@ -470,7 +478,7 @@ One more consequence: **every name in a certificate is public for ever.** Whoeve
 A backup was public, a laptop was stolen, somebody has pushed `shop.key` to a public repository. In this order:
 
 1. **Make a new key,** a new request, a new certificate, and install it. The old certificate can stay in use for this hour. It is better than none.
-2. **Revoke the old one** at the authority: `certbot revoke --cert-path … --reason keyCompromise`. It then stands on a list of the invalid ones. But don't rely on it. Many programs never look at this list, and that is the real reason for the short lifetimes: a stolen certificate dies by itself.
+2. **Revoke the old one** at the authority. In certbot's folder `live/` lies the new one by now, so take the old one from the archive: `sudo certbot revoke --cert-path /etc/letsencrypt/archive/shop.harbor.example/cert1.pem --reason keyCompromise --no-delete-after-revoke`. (The number grows with each renewal. Without the last word, certbot offers to delete *all* versions, and the new one would be gone too.) It then stands on a list of the invalid ones. But don't rely on it. Many programs never look at this list, and that is the real reason for the short lifetimes: a stolen certificate dies by itself.
 3. **How did it get out?** If you don't know, the new key will go the same way.
 
 A renewal *with the same key* would not help here at all. The thief's key would fit the new certificate as well.
@@ -631,7 +639,7 @@ A perfectly good certificate, for another site. Somebody has copied the wrong tw
 
 <details class="check">
 <summary>A partner writes: "Your interface says <em>The SSL certificate error</em>. Our certificate is valid, we have checked it." What do you do?</summary>
-<p>Look at your own log at this minute, because the answer to the visitor is the same for every reason. <code>certificate has expired</code>: they have checked the wrong file, or their program still has the old one in memory. <code>self-signed</code> or <code>unable to get local issuer certificate</code>: it comes from an authority that you don't have in <code>ssl_client_certificate</code>. No line at all: they never reached this server.</p>
+<p>Look at your own log at this minute, because the answer to the visitor is the same for every reason. <code>certificate has expired</code>: they have checked the wrong file, or their program still has the old one in memory. <code>self-signed</code> or <code>unable to get local issuer certificate</code>: it comes from an authority that you don't have in <code>ssl_client_certificate</code>. No line at all: look whether <code>error_log</code> is set to <code>info</code>, and whether <code>access.log</code> has a 400 from them. Nothing there either: they never reached this server.</p>
 </details>
 
 <details class="check">

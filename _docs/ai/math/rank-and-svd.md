@@ -27,7 +27,7 @@ It can because the change is not billions of *unrelated* numbers. It has a patte
 
 Think of a multiplication table. Its hundred numbers come from just two lists, one down the side and one along the top. Every row is a multiple of the same row.
 
-A matrix like that is an outer product, one column times one row ([Matrices](/ai/math/vectors-and-matrices/)). We will call it one **layer**. It holds m × n numbers but needs only m + n to write down.
+A matrix like that is an **outer product**, one column times one row: the number in row i and column j is the i-th number of the column times the j-th number of the row. We will call it one **layer**. It holds m × n numbers but needs only m + n to write down.
 
 ### Step 2: Real tables are a few layers added up
 
@@ -91,7 +91,7 @@ keep 3: 1.9% of the table is lost
 keep 4: 0.0% of the table is lost
 ```
 
-Two layers hold all but 2.9% of it. The third and fourth improve the copy by reproducing noise.
+Two layers hold all but 2.9% of it. The third and fourth improve the copy by reproducing noise. ("Lost" compares lengths here. Lay the table out as one long vector, and after one layer the missing part is 56.2% as long as the whole. Step 6 compares squares. By that measure one layer loses only 32%.)
 
 This is the theorem that makes the SVD so useful: **the first k layers are the best possible copy that k layers can make.** No cleverer choice exists.
 
@@ -106,7 +106,7 @@ random     200 x 200, keep 4 layers (1,600 of 40,000 numbers): 96% lost
 
 The one with structure survives almost untouched. The random one is destroyed. Random numbers have no pattern to exploit, so the strengths fall away slowly, no layer stands out, and none can be spared cheaply.
 
-So compressing by rank is a bet that the matrix has few things going on. LoRA makes exactly this bet, about the *change* to a model's weights during fine-tuning ([Fine-tuning and LoRA](/ai/llms/fine-tuning-and-lora/)). It writes the change as A × B with a rank such as 16, and trains only A and B. The bet usually pays, because adapting a model to one task is a much simpler thing than building it.
+So compressing by rank is a bet that the matrix has few things going on. LoRA makes exactly this bet, about the *change* to a model's weights during fine-tuning ([Fine-tuning and LoRA](/ai/llms/fine-tuning-and-lora/)). It writes the change as B × A with a rank such as 16, and trains only A and B. The bet usually pays, because adapting a model to one task is a much simpler thing than building it.
 
 ### Step 6: PCA is the SVD of centred data
 
@@ -116,7 +116,7 @@ Take a table with one row per person and columns for height and weight. Subtract
 first direction: 0.65 height, 0.76 weight, holding 96% of the variance
 ```
 
-That is a mix of height and weight, which you might call "size". One number per person along that direction keeps 96% of the variance. This is **principal component analysis**, or **PCA**, and it is how people squeeze 768-dimensional embeddings onto a two-dimensional plot ([Clustering and PCA](/ai/ml/clustering-and-pca/)).
+That is a mix of height and weight, which you might call "size". (It depends on the units. With height in metres the same people give 0.01 height and 1.00 weight, because the numbers in kilograms then vary far more. So divide each column by its spread first if the units have nothing to do with each other.) One number per person along that direction keeps 96% of the variance. This is **principal component analysis**, or **PCA**, and it is how people squeeze 768-dimensional embeddings onto a two-dimensional plot ([Clustering and PCA](/ai/ml/clustering-and-pca/)).
 
 The variance along each direction is proportional to its strength *squared*. That is why the program squares `s` before taking shares.
 
@@ -135,15 +135,15 @@ One term you will meet elsewhere: these directions are the **eigenvectors** of t
 {% include viz.html type="rank-layers" %}
 
 1. With the plus sign, keep 1 layer. What does a single column-times-row look like? How many do you need for an exact copy?
-2. Predict the rank of the checked cloth before you slide.
+2. Slide back to 0 layers, choose the checked cloth and predict its rank. Then slide.
 3. Now the diagonal line. It looks as simple as the others. How many layers does it need, and why?
-4. Compare the strengths of the disc with those of pure noise. Which one could you compress?
+4. Compare the strengths of the disc with those of pure noise. Which one could you compress? (The first bar of the noise is tall too. It holds only the average grey. Look at what comes after it.)
 
 ## Build it by hand
 
 **What you will have at the end.** A function that rebuilds any matrix from its strongest layers, a test of when that works and when it fails, and PCA in three lines.
 
-**Before you start.** [Matrices](/ai/math/vectors-and-matrices/) for the outer product, and [Averages, Spread and Estimates](/ai/math/spread-and-estimates/) for variance.
+**Before you start.** [Matrices](/ai/math/vectors-and-matrices/) for the matrix product, and [Averages, Spread and Estimates](/ai/math/spread-and-estimates/) for variance.
 
 ### Build 1: Make a table out of two layers
 
@@ -215,11 +215,11 @@ size = rng.normal(0, 1, 500)
 people = np.column_stack([170 + 8 * size + rng.normal(0, 2, 500), 70 + 9 * size + rng.normal(0, 3, 500)])
 centred = people - people.mean(axis=0)
 _, s, Vt = np.linalg.svd(centred, full_matrices=False)
-first = Vt[0] * np.sign(Vt[0, 0])
+first = Vt[0] if Vt[0, 0] >= 0 else -Vt[0]
 print(f"first direction: {first[0]:.2f} height, {first[1]:.2f} weight, holding {s[0] ** 2 / (s ** 2).sum():.0%} of the variance")
 ```
 
-`np.sign` flips the direction if it happens to come out pointing backwards. The SVD does not care which way round it is.
+The line before the last flips the direction if it happens to come out pointing backwards. The SVD does not care which way round it is.
 
 ### Check it
 
@@ -254,8 +254,8 @@ It now claims a perfect 100%, which looks like better news. But the direction, 0
 
 ### Take it further
 
-- Load a photo as a matrix of grey values and rebuild it from 5, 20 and 50 layers. At what point would you accept the copy?
-- Hide one rating in the noisy table by replacing it with the row's average, then rebuild with k = 2. How close does the guess come? This is the idea behind early film recommenders.
+- Load a photo as a matrix of grey values and rebuild it from 5, 20 and 50 layers. At what point would you accept the copy? (After `pip install pillow`, `from PIL import Image` and `np.asarray(Image.open("photo.jpg").convert("L"), dtype=float)` give you the matrix.)
+- Hide one rating in the noisy table by replacing it with the average of the other four in its row, then rebuild with k = 2. How close does the guess come? Now put the guess into the empty place, rebuild again, and repeat that 50 times. (The first rating is 5.0. The average of its row is 1.9, one rebuild gives 2.9, and 50 give 4.9.) This is the idea behind early film recommenders.
 - Find the strongest layer yourself: start with a random `v`, and repeat `u = M @ v`, `v = M.T @ u`, dividing `v` by its length each time. Compare the result with the first row of `Vt`.
 
 ## In code
@@ -322,7 +322,7 @@ def main() -> None:
     people = np.column_stack([170 + 8 * size + rng.normal(0, 2, 500), 70 + 9 * size + rng.normal(0, 3, 500)])
     centred = people - people.mean(axis=0)
     _, s, Vt = np.linalg.svd(centred, full_matrices=False)
-    first = Vt[0] * np.sign(Vt[0, 0])
+    first = Vt[0] if Vt[0, 0] >= 0 else -Vt[0]
     print(f"first direction: {first[0]:.2f} height, {first[1]:.2f} weight, holding {s[0] ** 2 / (s ** 2).sum():.0%} of the variance")
 
 if __name__ == "__main__":
@@ -353,7 +353,7 @@ random     200 x 200, keep 4 layers (1,600 of 40,000 numbers): 96% lost
 first direction: 0.65 height, 0.76 weight, holding 96% of the variance
 ```
 
-The ratings table is exactly two layers. With noise it is nearly two. A large structured matrix keeps 95% of itself in 4% of the numbers, and a random one keeps almost nothing.
+The ratings table is exactly two layers. With noise it is nearly two. A large structured matrix loses only 5% when it is cut down to 4% of the numbers, and a random one loses almost everything.
 
 ## Where it shows up
 

@@ -147,14 +147,14 @@ The strongest single message in this test is head 0 in block 1. On the remaining
 
 ## Challenge the explanation
 
-1. Replace the full swap in the exact intervention with a tenth of the displacement by passing `v + 0.1 * change` in the lambda. Scale the estimate by 0.1 too. Compare absolute error per example. Why should it usually fall?
+1. Replace the full swap in the exact intervention with a tenth of the displacement by passing `v + 0.1 * change` in the lambda. Scale the estimate by 0.1 too. Compare absolute error per example, then divide it by the size of the effect. Why should both usually fall?
 2. A colleague concludes that the winning head reads the noun directly. Which experiment have we actually performed? Design one that separates a direct read from a message copied into the mask by block 0.
 3. Change the frame to “on the road”. Print one row per noun pair. Does a mean close to zero imply that every example is unaffected?
 
 <details class="check" markdown="1">
 <summary>What would convince another engineer?</summary>
 
-The shorter move usually stays closer to the original slope. In a transfer test with “still here”, mean absolute error over block 1 dropped from about 0.255 to 0.0035. Check the errors individually before averaging. A small signed mean can conceal large opposite errors.
+The shorter move usually stays closer to the original slope. In a transfer test with “still here”, mean absolute error over block 1 dropped from about 0.255 to 0.0035. Part of that drop is free. The effects themselves shrank about tenfold, so even an estimate that always says zero would look ten times better. Relative to the mean size of the effect the error fell from 10.5% to 1.5%. Check the errors individually before averaging. A small signed mean can conceal large opposite errors.
 
 We swapped a whole message arriving at the mask. It could carry evidence from many positions. To test a specific route, save the first block's outputs for both runs. In a fresh recipient run replace just its noun row there. Capture the resulting second-block head message. Run the unchanged recipient again, injecting only that captured message into the winning head. Compare with the same procedure using the first block's mask row. This is a form of **path patching**. The last replay keeps other routes into the answer at their recipient values. Check a self-donor first. Neither route alone has to explain the entire change.
 
@@ -185,7 +185,7 @@ For the shorter move keep `change` as written. Replace the two lines computing t
         exact = run(lambda v: v + 0.1 * change) - base
 ```
 
-On block 1 the mean absolute error over all three interventions and all sentences falls from about 0.2530 to 0.0046. Taking absolute values before averaging prevents one overestimate from cancelling an underestimate. Restore the original code for path patching.
+On block 1 the mean absolute error over all three interventions and all sentences falls from about 0.2530 to 0.0046. Divided by the mean absolute replay, `scores[:, :, 1].abs().mean()`, it falls from 9.9% to 2.0%. Taking absolute values before averaging prevents one overestimate from cancelling an underestimate. Restore the original code for path patching.
 
 </details>
 

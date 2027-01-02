@@ -54,7 +54,7 @@ Twelve in, six used for training. Real pipelines discard a larger share than tha
 
 ### Step 3: Extract and normalise
 
-Strip the markup, map look-alike characters to one standard form, collapse runs of spaces.
+Strip the markup, give variants of a character one standard form, collapse runs of spaces.
 
 *Without it:* the model learns HTML tags as language, and every later stage misfires. Two copies of an article that differ by a line break look like two different documents.
 
@@ -143,7 +143,7 @@ Turning a base model into an assistant ([From Base Model to Assistant](/ai/llms/
 - **Preference data.** A prompt, two answers, and which one a person preferred.
 - **Where they come from.** Trained people following detailed guidelines, or a stronger model whose output is then filtered, which is **synthetic data**. You can also generate whole pre-training documents. [Test a generator and its verifier](/ai/llms/synthetic-data/) to see how a filter can remove every example of a rare skill.
 
-The scale is different by a factor of millions: tens of thousands of careful examples, against hundreds of billions of tokens. Here quality is everything. And when two raters disagree, that is information about the question, not noise to be averaged away.
+The scale is different by a factor of tens of thousands: tens of thousands of careful examples of a few hundred tokens each, against hundreds of billions of tokens. Here quality is everything. And when two raters disagree, that is information about the question, not noise to be averaged away.
 
 ## What people get wrong
 
@@ -162,7 +162,7 @@ This runs the program's pipeline, ported to JavaScript, on the program's twelve 
 
 1. In the pipeline, decide for each dropped card whether you agree. Would you have kept the "Share this page!" version and dropped the plain one instead?
 2. In near copies mode, add a sentence of your own to text B and watch the overlap fall. Find how much must change before the copy survives at threshold 0.7.
-3. Compare the exact overlap with the estimate from the 64-number signatures. The estimate is close but not exact; it can be computed for every page on the web without ever comparing two texts directly.
+3. Compare the exact overlap with the estimate from the 64-number signatures. The estimate is close but not exact; it can be computed for every page on the web without ever comparing two texts directly. For the first pair the visual says 0.86 and the program 0.77, because they use different hash functions. With 64 numbers an error of about 0.05 is normal.
 
 ## Build it by hand
 
@@ -201,7 +201,7 @@ def extract(html: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 ```
 
-Remove the markup, convert characters to one standard form (`NFKC` maps look-alike characters to a single representation), and collapse runs of whitespace. Every later stage depends on two copies of the same text coming out identical here.
+Remove the markup, convert characters to one standard form (`NFKC` turns the ligature `ﬁ` into `fi` and a full-width `Ａ` into `A`, but it leaves curly quotes and dashes alone, so many pipelines replace those as well), and collapse runs of whitespace. Every later stage depends on two copies of the same text coming out identical here.
 
 ### Build 3: Remove exact copies
 
@@ -553,8 +553,8 @@ Read the output as the funnel. Twelve documents become eleven when the exact cop
 
 ## Where it shows up
 
-- **Every pre-training run.** Public descriptions of web-scale text sets (Common Crawl derivatives, the C4 set used for [Sampling: Choosing the Next Token](/ai/transformers/sampling/), The Pile) all list these stages: extraction, deduplication, quality and language filters.
-- **Search engines.** MinHash was invented at AltaVista in the 1990s to stop a search results page filling with copies of one document.
+- **Every pre-training run.** Public descriptions of web-scale text sets (Common Crawl derivatives, the C4 set used for Google's T5 model, The Pile) all list these stages: extraction, deduplication, quality and language filters.
+- **Search engines.** MinHash was invented in the 1990s in a research lab of Digital, the company behind the AltaVista search engine. AltaVista used it to stop a results page filling with copies of one document.
 - **Fine-tuning at work.** Preparing a company's own examples for [Fine-tuning and LoRA](/ai/llms/fine-tuning-and-lora/) is this page at small scale: de-duplicate, filter, split by source, mask the loss.
 - **Retrieval ([Retrieval-augmented Generation](/ai/llms/retrieval-augmented-generation/)).** The documents a RAG system indexes need the same extraction and deduplication before they are chunked.
 

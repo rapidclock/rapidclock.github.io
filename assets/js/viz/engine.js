@@ -283,7 +283,7 @@ class SceneRenderer {
       item.g.setAttribute("class", stateClass(`v-box${prim.variant ? ` v-box-${prim.variant}` : ""}${prim.dashed ? " is-dashed" : ""}`, prim.state));
       item.label.textContent = prim.label ?? "";
       item.hatch.style.display = prim.hatched ? "" : "none";
-      item.hatch.setAttribute("fill", `url(#${this.hatchId})`);
+      item.hatch.style.fill = `url(#${this.hatchId})`; // as a style: the colour rules for boxes beat an attribute
     } else if (prim.k === "path") {
       item.g.setAttribute("class", stateClass(`v-path${prim.fill ? " is-filled" : ""}`, prim.state));
       if (prim.dashed) item.line.setAttribute("stroke-dasharray", "5 5");
@@ -615,7 +615,7 @@ export function plot({ id = "plot", x, y, w, h, xDomain = [0, 1], yDomain = [0, 
     prims.push({ k: "text", id: `${id}-yt${i}`, x: x - 6, y: sy(v), text: format(v), size: 11, variant: "muted", anchor: "end" });
   });
   if (xLabel) prims.push({ k: "text", id: `${id}-xl`, x: x + w / 2, y: y + h + 32, text: xLabel, size: 12, variant: "muted" });
-  if (yLabel) prims.push({ k: "text", id: `${id}-yl`, x, y: y - 12, text: yLabel, size: 12, variant: "muted", anchor: "start" });
+  if (yLabel) prims.push({ k: "text", id: `${id}-yl`, x, y: Math.max(y - 12, 8), text: yLabel, size: 12, variant: "muted", anchor: "start" });
   return { prims, sx, sy };
 }
 

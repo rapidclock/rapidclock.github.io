@@ -54,7 +54,7 @@ So each token gets a **position embedding** added to it, a learned vector that s
 
 ### Step 3: From 196 vectors to one answer
 
-After the last block there are 196 vectors, and a classifier wants one. Average them. (The original ViT used an extra "class" token whose only job was to collect the answer. Both work. Averaging is simpler and now more common.)
+After the last block there are 196 vectors, and a classifier wants one. Average them. (The original ViT used an extra "class" token whose only job was to collect the answer. Both are in use, and both work equally well if each gets its own learning rate.)
 
 For other jobs you keep all of them. A detector, a segmenter and a multimodal language model all want to know *what is where*, and that is the grid of 196 vectors.
 
@@ -70,7 +70,9 @@ training pictures      convolution       transformer    (accuracy on training / 
 
 With 200 pictures, both models get 100% on the pictures they trained on. On new pictures the convolution gets 85% and the transformer 45%. The transformer memorised.
 
-The reason is visible in the design. Once the convolution has learned a plus sign in one corner, it knows it everywhere. The transformer must learn a plus sign in the corner, *and* a plus sign in the middle, *and* one that is cut in half by a patch border, each from examples. Given 10,000 pictures it closes most of the gap, from 45% to 88%.
+The reason is visible in the design. A filter slides one pixel at a time, so it meets a plus sign in the same form wherever it lies. The transformer cuts first. With 4 × 4 patches, the borders can run through a shape in 16 different ways, and each way gives other pieces. It must learn all of them from examples, and also which pieces belong together. Given 10,000 pictures it closes most of the gap, from 45% to 88%.
+
+It does *not* have to learn a plus sign again for every corner. One matrix turns all patches into tokens, so what it learns in one place helps in all others. Trained with shapes in the top left part only, it still gets 81% in the bottom right.
 
 At real scale the lines cross. On 1.3 million images the first ViT lost to a comparable convolutional network. On 300 million it won.
 
@@ -84,7 +86,7 @@ That was the worry in 2020, and within a year it had two answers.
 
 ### Step 6: What has changed since 2020
 
-- **Positions became rotations.** The learned table is tied to one grid size. Current models rotate queries and keys by row and by column instead (two-dimensional RoPE, from [The Modern Stack](/ai/frontier/modern-transformer-stack/)). Then one model handles any size and shape.
+- **Positions became rotations.** The learned table is tied to one grid size. Current models rotate queries and keys instead, as in [The Modern Stack](/ai/frontier/modern-transformer-stack/). A patch has two positions, so half of the number pairs are turned by its row and half by its column (two-dimensional RoPE). Then one model handles any size and shape.
 - **Registers.** Big ViTs were found to hijack a few patches of empty background as scratch paper, and that ruined those spots for detection. Giving the model a few spare tokens fixed it.
 - **Windows and hierarchies.** For large pictures, let patches attend only within a window, and mix windows every few layers. The cost then grows with the area and not with its square.
 - **Convolutions caught up.** Rebuild a ResNet with a transformer's proportions and training recipe and it performs about as well. Much of the "transformer advantage" was a better recipe.
@@ -103,9 +105,9 @@ So why did ViT become the default? Because its output is a sequence of tokens. I
 
 {% include viz.html type="patches-and-clip" mode="patches" title="A picture becomes a sentence" %}
 
-1. Change the patch size from 6 to 2 and count the tokens. Then work out the attention scores: tokens times tokens.
-2. Pick the **Digit 7** with 6 × 6 patches. Which single patch would you need to tell it from a 1?
-3. In 3 × 3, look at the row of tokens at the bottom and cover the picture. Could you say what it shows? The model starts from that row, plus the position numbers.
+1. Change the patch size from 6 to 2 and count the tokens. Then work out the attention scores: tokens times tokens. (4, 9, 16 and 36 tokens for patches of 6, 4, 3 and 2 pixels. That makes 16, 81, 256 and 1,296 scores.)
+2. Pick the **Digit 7** with 6 × 6 patches. Which single patch would you need to tell it from a 1? (Number 1, at the top left, where the bar of the 7 begins. A plain 1 has no bar.)
+3. In 3 × 3, step on until the picture has gone and only the row of tokens is left. Could you say what it shows? The model starts from that row, plus the position numbers. (It is hard. Nothing in the row itself says that number 7 lies right below number 3.)
 
 ## Build it by hand
 
@@ -114,6 +116,10 @@ You will build a noisy picture dataset, a patch cutter, a ViT and a small convol
 ### Build 1: Pictures
 
 ```python
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
 SHAPES = torch.tensor([[[0, 1, 0], [1, 1, 1], [0, 1, 0]],         # plus
                        [[1, 0, 1], [0, 1, 0], [1, 0, 1]],         # cross
                        [[1, 1, 1], [1, 0, 1], [1, 1, 1]],         # ring
@@ -142,7 +148,7 @@ def patchify(img, size):
     return grid.permute(0, 2, 4, 1, 3, 5).reshape(b, (h // size) * (w // size), c * size * size)
 ```
 
-`view` splits height into *(which row of patches, row inside the patch)* and width the same way. `permute` brings the two "which" axes together at the front. Then each patch is flattened. It is the most error-prone line in the field, so check it once by cutting up a picture whose pixels are numbered 0, 1, 2 and so on.
+`view` splits height into *(which row of patches, row inside the patch)* and width the same way. `permute` brings the two "which" axes together at the front. Then each patch is flattened. It is easy to get wrong without noticing, so check it once by cutting up a picture whose pixels are numbered 0, 1, 2 and so on.
 
 ### Build 3: The transformer
 
@@ -197,6 +203,7 @@ def score(model, n, test, steps=400):
 ```
 
 ```python
+torch.manual_seed(0)
 test = pictures(2000, torch.Generator().manual_seed(2))
 for size in (8, 4, 2):
     tokens = patchify(test[0][:1], size).shape[1]
@@ -229,9 +236,9 @@ transformer without positions, 10000 pictures: 81% on new pictures
 ```
 
 - The gap between "training" and "new" is the memorising. It nearly closes for both with 10,000 pictures.
-- Without positions the transformer still gets 81%. That surprises people. Most shapes fall across several patches, but a lone patch often holds enough of a shape to guess from. On a task that depends on layout, such as "is the ring left of the cross?", it would be at chance.
+- Without positions the transformer still gets 81%. That surprises people, and even the missing 7 points are only the luck of this run. Averaged over six other seeds it gets 86% without positions and 86% with them. Which shape it is does not depend on where it lies, and the pieces can find each other by their looks. On a task that depends on layout it is another story. Asked "is the ring left of the cross?", the same network learns to answer right in 99% of cases with positions. Without them it is right half of the time, which is chance.
 
-**Break it on purpose.** Use patches of 8 × 8, so that every shape is only a small part of one token: change `size=4, width=48` to `size=8, width=48`.
+**Break it on purpose.** Use patches of 8 × 8, larger than the shapes themselves: change `size=4, width=48` to `size=8, width=48`.
 
 ```text
               200        100% / 85%        100% / 31%
@@ -239,14 +246,16 @@ transformer without positions, 10000 pictures: 81% on new pictures
 transformer without positions, 10000 pictures: 73% on new pictures
 ```
 
-There are only 9 tokens, so attention is cheap, and the transformer's accuracy on new pictures drops from 88% to 71%, however much it saw. One matrix now has to recognise four shapes at every position inside an 8 × 8 square at once. **Objects much smaller than a patch are nearly invisible.** This is why a chatbot misreads small print in a big screenshot.
+There are only 9 tokens, so attention is cheap, and the transformer's accuracy on new pictures drops from 88% to 71%. One matrix now has to recognise four shapes at every position inside an 8 × 8 square at once, and 400 steps are too few to learn that. **Large patches can see small things, but they need far more training.** With 3,000 steps the accuracy is back at 88%, where patches of 4 × 4 reach 96%. With 12,000 steps, and new pictures in each of them, it gets to 98%.
+
+Do not blame the patches too soon when a chatbot misreads small print in a big screenshot. Many services [shrink the picture](/ai/multimodal/vision-language-models/) before they cut it, and then the print is gone before the first patch is made.
 
 ### Take it further
 
-1. Shift every training picture by a few random pixels each time it is used. How far does the 45% rise?
-2. Add two register tokens: learned vectors that join the sequence and are left out of the average.
-3. Replace the learned positions by the sine and cosine of the row and column, then test on 32 × 32 pictures without retraining.
-4. Plot the similarity between one position embedding and all the others as a 6 × 6 picture. Did it discover the grid?
+1. Shift every training picture by a few random pixels each time it is used. How far does the 45% rise? (To about 80%, with shifts of up to 3 pixels each way by `torch.roll`. The convolution gains as well, from 85% to more than 90%. The shifted copies teach the transformer what the filter has built in.)
+2. Add two register tokens: learned vectors that join the sequence and are left out of the average. (Nothing changes beyond the luck of the run: 43% instead of 40% with 200 pictures, 87% both times with 10,000. Registers are a repair for large models, and this one is tiny.)
+3. Replace the learned positions by the sine and cosine of the row and column, then test on 32 × 32 pictures without retraining. (83% on 24 × 24, but only 48% on 32 × 32. Do not blame the positions: without any, the transformer falls from 88% to 53%. It learned to weigh 36 patches against each other, and now there are 64. Hand it only the 36 around the shape, and it is back at 87%. The convolution takes a maximum and stays at 98%.)
+4. Plot the similarity between one position embedding and all the others as a 6 × 6 picture. Did it discover the grid? (No. Neighbours are 0.36 alike and places far apart 0.31. In 400 steps the vectors have hardly left their random start, and this task does not need them. The model in the paper was far larger and saw millions of pictures.)
 
 ## In code
 

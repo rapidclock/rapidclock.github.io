@@ -108,7 +108,7 @@ www.harbor.example.     300     IN CNAME web.harbor.example.
                         60      NSEC    harbor.example. CNAME RRSIG NSEC
 ```
 
-(*CSK* means "one key for everything". `dig` calls the same key `KSK`. Large zones often have two: a *KSK*, which signs only the keys, and a *ZSK* for all the rest. The words come back in step 5.)
+(In the command, `-S` looks for the keys of the zone in this folder, `-z` lets the one key sign every record, `-N date` makes a new serial number out of today's date, and `-o` is the name of the zone. *CSK* means "one key for everything". `dig` calls the same key `KSK`. Large zones often have two: a *KSK*, which signs only the keys, and a *ZSK* for all the rest. The words come back in step 5.)
 
 The zone had 17 lines, and the signed one has 174. Each record has got an **RRSIG** beside it, a signature. Read it, because half of this page depends on one line of it:
 
@@ -227,11 +227,12 @@ laptop$ for cd in +nocd +cd; do dig $cd www.harbor.example | grep -E "status|fla
 
 `SERVFAIL` without it, `NOERROR` with it. This one comparison settles it: the servers are up, the way is free, and **only the check fails**. If `+cd` gives `SERVFAIL` too, it is not the signature. Then go to [the page about DNS](/networking/services/dns/).
 
-**Second: only this name, or others too?** Ask for something in a different signed zone (`a.nic.example`), and for other names in your own.
+**Second: only this name, or others too?** Ask for something in a different signed zone (`a.nic.example`), and for other names in your own. If the other zone fails, too, ask for the root itself, with `dig . SOA`. If this answer has `ad`, your resolver is fine.
 
 | What fails | Then look at |
 | --- | --- |
 | Every signed name in the world | The *resolver*: its clock, or its key for the root |
+| All names below one ending, even those that are not signed, but the root still has `ad` | The zone *above* yours. This was the night of `.de`. Only its owner can repair it. The first aid below helps, with the name of that zone |
 | All names of one zone | The key, the DS, or the dates of this zone |
 | One single name | This record was changed after it was signed |
 
@@ -328,14 +329,14 @@ In the lab, now let `sudo ./netlab.sh check signed` look at everything. It also 
 | The signatures have run out | Sign again, reload. Then find out why nobody did it | The repair is at once. The resolvers forget their "no" within minutes |
 | New key, old DS | If you still have the old key: sign with it again. It fits the DS that everybody has in their notes, so it helps within a minute. If not: give the registrar the DS of the new key | Then the old DS stays in the notes of the resolvers, often for a **day** |
 | DS there, zone not signed any more | Sign it again with the *old* key if you have it. If not: have the DS removed | The same day of waiting |
-| One record changed after signing | Sign again. Never touch the `.signed` file | |
+| One record changed after signing | Sign again. Never touch the `.signed` file | On the same day, `-N date` gives the same serial number a second time, and a [second name server](/networking/services/dns-in-practice/) keeps the broken zone. So raise the number in `harbor.zone` first |
 | The resolver's clock is wrong | Set the clock ([NTP](/networking/services/monitoring/)) | It then needs a name server to find its time server. Give it one by address |
 
 Look at the third column. A mistake in your own zone is healed in minutes. **A mistake in the DS lasts as long as its TTL, and you can't call it back.** Slack learned it in September 2021: they switched the signatures off to end a small problem, the DS was still in everybody's notes, and for some users [Slack was gone for up to 24 hours](https://slack.engineering/what-happened-during-slacks-dnssec-rollout/). So the order counts, always:
 
 - *Beginning to sign:* first sign, check that all your name servers give out signatures, wait, and only then hand in the DS.
 - *Stopping, or moving to a provider that does not sign:* first remove the DS, wait for its TTL, and only then stop signing.
-- *A new key:* first publish it beside the old one, then change the DS, wait, then remove the old one.
+- *A new key:* first publish it beside the old one and sign with both, wait for the TTL of the key, then change the DS, wait for the TTL of the DS, and only then remove the old one. (Without the first wait, a resolver that still has the old list of keys in its notes finds no key for the new DS.)
 
 The one sentence behind all three: **never promise something above that is not yet, or no longer, true below.**
 
@@ -491,6 +492,16 @@ files$ tail -n 2 /run/netlab/signed/filtered.log
 
 "This name does not exist." It is a lie, told by yourself, for a good purpose. The log says who asked, and that is worth more than the block itself: **a computer that asks for such a name wants to be looked at.** It is the first sign that you get for free.
 
+**The filter has a gap, and it is BIND's own default.** It leaves a name alone if the name is signed and the question asks for the signature. `dig +dnssec` does that, and so does another BIND that passes its questions on to yours, in a branch office for example:
+
+```text
+laptop$ dig +dnssec www.badfonts.example | grep -E "status|flags: qr"
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 31921
+;; flags: qr rd ra ad; QUERY: 1, ANSWER: 2, AUTHORITY: 2, ADDITIONAL: 1
+```
+
+BIND does not want to change an answer that somebody else can check. Here you do want it. In `resolver.conf`, write `break-dnssec yes` behind `min-update-interval 1`, then `sudo ./netlab.sh reload resolver`, and the answer is `NXDOMAIN` for this question, too.
+
 **Now the usual fault: the list is wrong.** Somebody has added too much, or the list that you subscribe to has. A user says: "The shop does not exist." (To see it yourself: `sudo ./netlab.sh break signed filtered-name`. This takes back what you did in step 5, and the zone is signed by hand again. The key stays the same.)
 
 ```text
@@ -524,7 +535,7 @@ laptop$ dig www.harbor.example | grep -E "status|flags: qr"; dig www.badfonts.ex
 ;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 17389
 ```
 
-If the list is not yours, you put an exception in front of the entry instead: `harbor.example IN CNAME rpz-passthru.`, and a second line for `*.harbor.example`. And you write down who has asked for it and why. An exception without a name on it stays for ever.
+If the list is not yours, you can't take the entry out. Then you make a second list with your exceptions. It looks like the first one, with the lines `harbor.example IN CNAME rpz-passthru.` and `*.harbor.example IN CNAME rpz-passthru.`, gets a `zone` line of its own in `resolver.conf`, and is named *first*: `response-policy { zone "exceptions"; zone "filter"; }`. The first list that has the name decides. (Both lines in one list would not work. A name can have only one CNAME, and BIND then refuses the whole list.) And you write down who has asked for it and why. An exception without a name on it stays for ever.
 
 The last command tests both halves again: the good name works, and the bad one is still blocked. (And once more `sudo ./netlab.sh check signed`, so that the lab knows it, too.)
 
@@ -535,20 +546,25 @@ laptop$ dig +short @192.0.2.53 www.badfonts.example
 192.0.2.88
 ```
 
-So the router lets only the office's resolver ask outside. All others get an immediate "no", so that nobody has to wait for an answer that never comes:
+So the router lets no question from the desks go outside any more. They get an immediate "no", so that nobody has to wait for an answer that never comes:
 
 ```text
-gw$ nft insert rule inet filter forward oifname "eth2" ip saddr != 192.168.20.5 meta l4proto { tcp, udp } th dport { 53, 853 } counter reject
+gw$ nft insert rule inet filter forward iifname "eth0" oifname "eth2" meta l4proto { tcp, udp } th dport { 53, 853 } counter reject
 laptop$ dig +tries=1 @192.0.2.53 www.badfonts.example
 ;; communications error to 192.0.2.53#53: connection refused
+;; no servers could be reached
+laptop$ dig +tries=1 @2001:db8:80::53 www.badfonts.example
+;; communications error to 2001:db8:80::53#53: connection refused
 ;; no servers could be reached
 laptop$ dig +short +https @192.0.2.53 www.badfonts.example
 192.0.2.88
 ```
 
-(In words: what leaves through the cable to the internet, `eth2`, and does not come from the resolver, and wants to go to port 53 or 853, over TCP or UDP, is counted and refused. `insert` puts the rule at the top. [The page about firewalls](/networking/machines/firewalls/) explains each part.)
+(In words: what comes from the desks, `eth0`, and leaves through the cable to the internet, `eth2`, and wants to go to port 53 or 853, over TCP or UDP, is counted and refused. The resolver is behind `eth1`, so it may still ask. Why not simply `ip saddr != 192.168.20.5`? Because `ip` means IPv4, and every question over IPv6 would go around such a rule. `insert` puts the rule at the top. [The page about firewalls](/networking/machines/firewalls/) explains each part.)
 
-Port 53 and 853 are closed, and **DNS over HTTPS goes straight through**, because it looks like any other web page. You can't close port 443. What is left:
+One door is still open, and it is in your own house: the router has a resolver, too. It asks the provider and filters nothing, as `dig +short @192.168.10.1 www.badfonts.example` shows. Let it ask the office's resolver instead: in `/run/netlab/dnsmasq.conf` on `gw`, the line becomes `server=192.168.20.5`, then `sudo ./netlab.sh restart dnsmasq`.
+
+Now port 53 and 853 are closed, and **DNS over HTTPS goes straight through**, because it looks like any other web page. You can't close port 443. What is left:
 
 - On your own computers, set the browser to the office's resolver, with the tool that manages them.
 - Block the names of the well-known public resolvers in the list. It is incomplete, and it helps.
@@ -564,7 +580,7 @@ gw$ nft delete rule inet filter forward handle $(nft -a list chain inet filter f
 
 (Each rule has a number, its *handle*, at the end of its line in `nft -a list`. The command looks it up and deletes the rule. The 0 says that no rule with 853 is left.)
 
-**One more trap for every checking resolver:** names that exist only inside. The root of the lab, signed, says that there is no `internal`. So the check of `files.harbor.internal` fails:
+**One more trap for every checking resolver:** names that exist only inside. The root of the lab, signed, says that there is no `internal`. So the check of `files.harbor.internal` fails, unless the resolver is told better. In the lab it has been told already. To see the fault, take the line with `validate-except` out of `resolver.conf`, and `sudo ./netlab.sh reload resolver`:
 
 ```text
 laptop$ dig files.harbor.internal | grep -E "status|flags: qr"; dig +cd +short files.harbor.internal
@@ -573,7 +589,7 @@ laptop$ dig files.harbor.internal | grep -E "status|flags: qr"; dig +cd +short f
 192.168.20.5
 ```
 
-The cure is a line in its settings that says for which zones there is nothing to check: `validate-except { "harbor.internal"; };`. It is in `resolver.conf` already.
+The line says for which zones there is nothing to check: `validate-except { "harbor.internal"; };`. Put it back, and reload again.
 
 ### Step 8: The entries that nobody remembers
 
@@ -608,11 +624,11 @@ def alive(address):
 
 
 for line in open(sys.argv[1]):
-    entry = re.match(r"([\w.-]+)\s+(?:\d+\s+)?IN\s+(A|AAAA|CNAME)\s+(\S+)", line)
+    entry = re.match(r"([\w.@-]+)\s+(?:\d+\s+)?IN\s+(A|AAAA|CNAME)\s+(\S+)", line)
     if not entry:
         continue
     name, kind, target = entry.groups()
-    addresses = dig(f"{name}.{ZONE}", "AAAA" if kind == "AAAA" else "A")
+    addresses = dig(ZONE if name == "@" else f"{name}.{ZONE}", "AAAA" if kind == "AAAA" else "A")
     if not addresses:
         verdict = "LEADS NOWHERE: whoever gets that name next speaks for us"
     elif not alive(addresses[0]):
@@ -626,6 +642,7 @@ for line in open(sys.argv[1]):
 
 ```text
 dns$ python3 forgotten.py harbor.zone
+@        A     192.0.2.80                    ours
 ns1      A     192.0.2.103                   ours
 web      A     192.0.2.80                    ours
 web      AAAA  2001:db8:80::80               ours
@@ -637,7 +654,7 @@ status   CNAME harbor.status-page.example.   somebody else's. Do we still pay fo
 old      A     192.0.2.88                    NOBODY ANSWERS there. Whose address is it today?
 ```
 
-(Save it on `dns` in `/run/netlab/named`, beside the zone, and write your own addresses into `OURS`. If you have added `stall` in step 5, you get one more line.)
+(Save it on `dns` in `/run/netlab/named`, beside the zone, and write your own addresses into `OURS`. If you have added `stall` in step 5, you get one more line. The program reads only lines of the form "name, `IN`, `A`, `AAAA` or `CNAME`" and passes over all others. An `NS` or `MX` line can lead to a name that is no longer ours, too. Look at those yourself.)
 
 Three entries want a decision, not a program. `promo` goes at once. `old` goes, if nobody can say what it was. And `status` is the most interesting one: it works, and that is exactly why nobody ever looks at it. Who pays the bill, and who will remember this line when they stop?
 
@@ -744,8 +761,9 @@ $ sudo ./netlab.sh reload named
 laptop$ dig +short DS harbor.example @192.0.2.102; dig +noall +answer DNSKEY harbor.example @192.0.2.103 | dnssec-dsfromkey -2 -f - harbor.example
 28561 13 2 2C8649A858DBCD20A53E72A0E19401F47CBCC29D185EF6DCC9E07BE5 4E950181
 harbor.example. IN DS 25811 13 2 5DFB73E67C72358D87E8A3AF54708F005FF78817D27B5D86717FDC09DB76304F
-files$ rndc flush; dig www.harbor.example @127.0.0.1 > /dev/null; grep "harbor.example/DNSKEY" /run/netlab/signed/checks.log | tail -n 1
+files$ rndc flush; dig www.harbor.example @127.0.0.1 > /dev/null; grep "harbor.example/DNSKEY" /run/netlab/signed/checks.log | tail -n 2
 2026-12-28T23:46:06.420 validating harbor.example/DNSKEY: no DNSKEY matching DS
+2026-12-28T23:46:06.420 validating harbor.example/DNSKEY: no valid signature found (DS)
 ```
 
 Two repairs are possible. The fast one: somebody has put the old key aside, in `old-keys`. It fits the DS that all the resolvers of the world have in their notes. So sign with it again:
@@ -814,7 +832,7 @@ It lives in November 2025. All signatures come from its future. In the lab, the 
 
 <details class="check">
 <summary>A hotel shows its login page by answering <em>every</em> DNS question with the address of this page, until you have paid. One laptop never sees the page. It is set to a fixed resolver with DNS over TLS. What is happening?</summary>
-<p>The laptop asks nobody but its own resolver, over a port that the hotel blocks, so no name works at all. And even if the hotel could answer, a checking resolver would refuse the false answers. The repair is to use the hotel's resolver for the minute of the login, and then to go back. Most systems have an "automatic" setting for this: encrypted if possible, open if not.</p>
+<p>The laptop asks nobody but its own resolver, over a port that the hotel blocks, so no name works at all. And even if the hotel could answer, a checking resolver would refuse the false answers for all signed names. The repair is to use the hotel's resolver for the minute of the login, and then to go back. Most systems have an "automatic" setting for this: encrypted if possible, open if not.</p>
 </details>
 
 <details class="check">
@@ -831,7 +849,7 @@ It lives in November 2025. All signatures come from its future. In the lab, the 
 
 <details class="check">
 <summary><code>dig</code> says SERVFAIL, <code>dig +cd</code> says NOERROR. What do you know, and what do you not know yet?</summary>
-<p>You know that the name server answers, that the way is free, and that the check fails. You don't know yet whose fault it is: the zone (dates, key, DS), or your own resolver (clock). A second signed name from another zone tells the two apart. And you don't know yet whether the answer is a mistake or a forgery.</p>
+<p>You know that the name server answers, that the way is free, and that the check fails. You don't know yet whose fault it is: the zone (dates, key, DS), or your own resolver (clock). A signed name under another ending tells the two apart, or the root itself (<code>dig . SOA</code>). And you don't know yet whether the answer is a mistake or a forgery.</p>
 </details>
 
 <details class="check">

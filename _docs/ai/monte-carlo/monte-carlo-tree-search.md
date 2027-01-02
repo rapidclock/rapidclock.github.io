@@ -35,7 +35,7 @@ So the question for this page: **given a limited number of random play-outs, whi
 
 The simplest scheme: for each legal move, play the same number of random games, and choose the move with the best average result. Call it **flat Monte Carlo**.
 
-Use tic-tac-toe, where minimax can check every answer. Number the squares 0 to 8, left to right and top to bottom. Here is a position with O to move.
+Use tic-tac-toe, where {% include term.html t="minimax" %} can check every answer. Number the squares 0 to 8, left to right and top to bottom. Here is a position with O to move.
 
 ```text
  O | X | .        0 | 1 | 2
@@ -111,7 +111,7 @@ tree search, 6,000 simulations, visits per move:     {2: 112, 3: 145, 5: 124, 6:
 tree search's value for each move (0.5 = draw):      {2: 0.12, 3: 0.17, 5: 0.14, 6: 0.17, 7: 0.46, 8: 0.11}
 ```
 
-Of 6,000 simulations, 5,362 went to square 7, the only move that does not lose. Its value is 0.46, close to the 0.5 of a draw. (The scale has changed. Flat Monte Carlo scored a game −1, 0 or +1. The tree scores it 0, 0.5 or 1, the range the bandit rule's constant is sized for. A flat score of s is a tree score of (s + 1)/2.) The five losing moves got about 120 simulations each, enough to establish that they lose, and no more.
+Of 6,000 simulations, 5,362 went to square 7, the only move that does not lose. Its value is 0.46, close to the 0.5 of a draw. (The scale has changed. Flat Monte Carlo scored a game −1, 0 or +1. The tree scores it 0, 0.5 or 1, the range the bandit rule's constant is sized for. A flat score of s is a tree score of (s + 1)/2.) The five losing moves got about 130 simulations each, enough to establish that they lose, and no more.
 
 As simulations accumulate, the tree deepens along the lines that matter, each bandit's favoured child approaches its best child, and the averages at the root approach the minimax values. **The random play-outs are only the evaluation at the frontier of the tree. The tree itself is what makes the answer right.**
 
@@ -132,9 +132,9 @@ flat Monte Carlo  against a perfect player, 40 games: 0 wins, 32 draws, 8 losses
 tree search       against a perfect player, 40 games: 0 wins, 40 draws, 0 losses
 ```
 
-At every budget the tree search picks a best move more often, and the gap widens: with 1,000 simulations it is right in 99% of positions, against 87%. Flat Monte Carlo's errors are not noise that more samples would cure. They are the positions, like the one above, where the answer depends on the opponent's best reply.
+At every budget the tree search picks a best move more often, and the gap widens: with 1,000 simulations it is right in 99% of positions, against 87%. The errors that flat Monte Carlo still makes at 1,000 are not noise that more samples would cure: with endless play-outs it would be right in 86%. They are the positions, like the one above, where the answer depends on the opponent's best reply.
 
-Then play whole games against a perfect opponent, which with best play should always be drawn. Flat Monte Carlo loses 8 games of 40. Tree search draws all 40.
+Then play whole games against a perfect opponent, which with best play should always be drawn. Flat Monte Carlo loses 8 games of 40. Tree search draws all 40. It is not perfect either: over 4,000 such games it lost 95, about one in 40.
 
 ### Step 5: The exploration constant
 
@@ -151,9 +151,9 @@ exploration constant, 300 simulations: share of best moves over the 150 position
 
 Each row is the average of five passes over the 150 positions, with the worst and best pass beside it. The spread within a row is the lesson before the lesson: one pass is only good to about three points either way, which is why the same setting, c = 1.4 with 300 simulations, scored 93% in the previous table and averages 92% here. Compare settings by their averages, not by one run of each.
 
-With c = 0 there is no exploration bonus: the search commits to whichever move's first play-out happened to win, and is wrong in a fifth of the positions. With c = 5 it explores so much that it is close to flat sampling. The value from the theory for rewards between 0 and 1 is √2 ≈ 1.4. On this small game a somewhat smaller value does slightly better, 95% against 92%, which is typical: c is tuned by experiment for each application.
+With c = 0 there is no exploration bonus: a move whose first play-out happened to be lost is never tried again while another has a better average. The search is wrong in a fifth of the positions, and with 1,000 simulations it does no better. With c = 5 it explores so much that it is close to flat sampling. The value from the theory for rewards between 0 and 1 is √2 ≈ 1.4. On this small game a somewhat smaller value does slightly better, 95% against 92%, which is typical: c is tuned by experiment for each application.
 
-Two things about c and the score carry over to problems that are not two-player games. First, c is sized for results between 0 and 1. If your results are costs in thousands, rescale them to that range, or scale c with them, or the bonus will be invisible beside the average. Second, in a one-player problem, such as planning a sequence of actions, there is no opponent and no change of viewpoint: every node on the path adds the same result.
+Two things about c and the score carry over to problems that are not two-player games. First, c is sized for results between 0 and 1, and the search looks for the highest. If your results are costs in thousands, turn them round so that cheap is high, and rescale them to that range, or scale c with them, or the bonus will be invisible beside the average. Second, in a one-player problem, such as planning a sequence of actions, there is no opponent and no change of viewpoint: every node on the path adds the same result.
 
 ### Step 6: From random play-outs to AlphaZero
 
@@ -201,7 +201,7 @@ The same search has since been pointed at problems that are not games. **MuZero*
 - **"More exploration is safer."** Too much exploration spreads simulations evenly and returns to flat sampling. The bonus has to shrink as evidence accumulates.
 - **"MCTS computes the minimax value."** It converges to it as simulations go to infinity. With a finite budget it can miss a refutation that lies down a line it has barely sampled.
 - **"AlphaZero is MCTS with random rollouts plus a neural network."** AlphaZero has no rollouts. A network evaluates each new position, and the search contains no random play at all.
-- **"The exploration term is a heuristic."** It is the upper end of a confidence interval, and UCB1 comes with a proof that the pulls wasted on inferior options grow only logarithmically.
+- **"The exploration term comes with a guarantee."** For slot machines whose win rates stand still it does: it is the upper end of a confidence interval, and there is a proof that the pulls wasted on inferior options grow only logarithmically. Inside a tree the averages drift while the replies below them improve, and that proof does not cover them. There the term is a well-tried rule, and c is tuned by experiment.
 
 ## Try it yourself
 
@@ -210,10 +210,10 @@ The same search has since been pointed at problems that are not games. **MuZero*
 The board shows the position at the root. In each empty square, the top number is how many simulations that move has received, and the lower one its average result for the player to move. Green squares are best moves and red squares lose, according to exact search, which the algorithm does not see.
 
 1. Press **One simulation** a few times and play the frames. Follow the row of small boards: the path chosen, the position added, and the random finish.
-2. Press **2,000 simulations**. Where did the simulations go? Compare the count on square 7 with the others.
-3. Switch **Method** to **Flat** and run 2,000. Which move would it play? Look at square 6's average and square 7's.
-4. Back on tree search, set the **Exploration constant** to 0 and run 100 simulations with several different seeds. How often does it settle on a losing move? Then try 3.
-5. Choose the position **X to move: three moves win**. Run flat sampling and tree search for 2,000 each. Flat sampling prefers the centre. What does exact search say about the centre?
+2. Press **2,000 simulations**. Where did the simulations go? Compare the count on square 7 with the others. (It got about 1,400 of the 2,000, and no other move more than 150.)
+3. Switch **Method** to **Flat** and run 2,000. Which move would it play? Look at square 6's average and square 7's. (It would play square 6, which has 36% against 32%, and lose.)
+4. Back on tree search, set the **Exploration constant** to 0, type 2 into **Seed**, press **Start over** and run 2,000 simulations. Square 3 gets 1,995 of them and loses almost every time, because each other move lost its only play-out and is never tried again. About half of all seeds end on a losing move like this (7, 14 and 19 do). Then set the constant to 3. With 2,000 simulations the search now finds square 7 with every seed. With 100 it mostly does not: so much exploration spreads them almost evenly.
+5. Set the constant back to 1.4 and choose the position **X to move: three moves win**. Run flat sampling and tree search for 2,000 each. Flat sampling prefers the centre. What does exact search say about the centre? (It only draws, so its square is neither green nor red. Tree search ends on square 8, which wins.)
 
 ## Build it by hand
 
@@ -224,6 +224,14 @@ The board shows the position at the root. In each empty square, the top number i
 ### Build 1: The game and the truth
 
 ```python
+import functools
+import math
+
+import numpy as np
+
+LINES = [(0, 1, 2), (3, 4, 5), (6, 7, 8), (0, 3, 6), (1, 4, 7), (2, 5, 8), (0, 4, 8), (2, 4, 6)]
+
+
 def winner(board: tuple) -> int:
     """+1 if X has three in a row, -1 if O has, 0 otherwise. Squares hold +1 (X), -1 (O) or 0 (empty)."""
     for i, j, k in LINES:
@@ -336,6 +344,8 @@ The `while` condition in the select phase stops at a node that still has an untr
 ### Build 5: Test it
 
 ```python
+rng = np.random.default_rng(0)
+
 trap = (-1, 1, 0, 0, 1, 0, 0, 0, 0)                                # O top-left; X top-middle and centre; O to move
 truth = {m: -minimax(play(trap, m, -1), 1) for m in moves(trap)}   # from O's point of view
 print("true value of each move for O (0 = draw, -1 = loss):", truth)
@@ -440,17 +450,17 @@ exploration constant, 300 simulations: share of best moves over the 150 position
 
 - Flat Monte Carlo prefers square 6, which loses, and tree search puts about nine tenths of its simulations on square 7.
 - The share of best moves rises with the budget for both methods, and tree search is ahead at each budget.
-- Tree search never loses to the perfect player.
+- Tree search loses none of these 40 games. With another seed you may see a loss or two, always as the second player. With 3,000 simulations a move it lost none of 4,000.
 
-**Break it on purpose.** In `mcts`, back the result up from the wrong point of view: change `result * -node.player` to `result * node.player`. Now every position credits a result to the player about to move instead of the player who chose to come here, so each level steers towards what is good for its opponent. On the trap position, 4,065 of 6,000 simulations go to square 8, which flat sampling rated the worst move on the board, with a reported value of 0.98, and the search plays it. Square 7, the only move that draws, gets 120. Sign errors in the back-up are the classic MCTS bug, and since the program still runs and still concentrates its visits confidently, only a test against known answers reveals it.
+**Break it on purpose.** In `mcts`, back the result up from the wrong point of view: change `result * -node.player` to `result * node.player`. Now every position credits a result to the player about to move instead of the player who chose to come here, so each level steers towards what is good for its opponent. On the trap position, 4,065 of 6,000 simulations go to square 8, which flat sampling rated the worst move on the board, with a reported value of 0.98, and the search plays it. Square 7, the only move that draws, gets 120. Sign errors in the back-up are the classic MCTS bug, and the program still runs and still concentrates its visits confidently. So test the search, and not only where the answers are known: let it play a hundred games against a player who moves at random. This version loses about 92 of them. The correct one loses none.
 
 ### Take it further
 
-1. **Your turn.** A build system must choose which of 8 flaky test shards to re-run first, to find a failure as fast as possible. Shard 3 has failed 2 of the 4 times it was re-run, and shard 5 has failed 20 of 60. With c = 1.4 and 64 re-runs in total so far, which does UCB1 pick, and why is that reasonable? *Answer: shard 3 scores 0.50 + 1.4 × √(ln 64 / 4) = 0.50 + 1.43 = 1.93. Shard 5 scores 0.33 + 1.4 × √(ln 64 / 60) = 0.33 + 0.37 = 0.70. It picks shard 3: its failure rate looks higher and rests on only four trials, so it is both promising and uncertain.*
-2. Replace the random play-out with a slightly smarter one: take an immediate win if there is one, otherwise block an immediate loss, otherwise move at random. How does the share of best moves at 100 simulations change?
-3. Replace the play-out entirely with the exact minimax value of the new position, as a stand-in for a perfect value network. How many simulations does the search then need on the 150 positions?
-4. Add a prior, in the style of AlphaZero: give each move a probability, and multiply its exploration bonus by that probability. Try a prior that favours the centre and corners.
-5. Apply the same `mcts` to Connect Four on a 6 by 7 board, where minimax is no longer instant. Only `winner`, `moves` and `play` need to change.
+1. **Your turn.** A build system must choose which of two flaky test shards to re-run first, to find a failure as fast as possible. Shard 3 has failed 2 of the 4 times it was re-run, and shard 5 has failed 20 of 60. With c = 1.4 and 64 re-runs in total so far, which does UCB1 pick, and why is that reasonable? *Answer: shard 3 scores 0.50 + 1.4 × √(ln 64 / 4) = 0.50 + 1.43 = 1.93. Shard 5 scores 0.33 + 1.4 × √(ln 64 / 60) = 0.33 + 0.37 = 0.70. It picks shard 3: its failure rate looks higher and rests on only four trials, so it is both promising and uncertain.*
+2. Replace the random play-out with a slightly smarter one: take an immediate win if there is one, otherwise block an immediate loss, otherwise move at random. How does the share of best moves at 100 simulations change? (It rises from about 85% to about 95%, averaged over many sets of positions.)
+3. Replace the play-out entirely with the exact minimax value of the new position, as a stand-in for a perfect value network. How many simulations does the search then need on the 150 positions? (About 30 for the 93% that took 300 with random play-outs.)
+4. Add a prior, in the style of AlphaZero: give each move a probability, and multiply its exploration bonus by that probability. Try a prior that favours the centre and corners. (With weights of 4 for the centre, 2 for a corner and 1 for an edge, divided by their sum, the share at 100 simulations rises from about 85% to 89%. Not all of that is the prior's merit. Probabilities add up to 1, so they also shrink the bonus. A prior that treats every move alike already reaches 86%.)
+5. Apply the same `mcts` to Connect Four on a 6 by 7 board, where minimax is no longer instant. Only `winner`, `moves` and `play` need to change. (In 200 games with 1,000 simulations a move on each side, tree search won 133 against flat Monte Carlo, lost 62 and drew 5.)
 
 ## In code
 
@@ -656,7 +666,7 @@ if __name__ == "__main__":
 
 ## Where it shows up
 
-- **Game-playing programs.** Every strong Go program since 2006. With learned networks, AlphaGo, AlphaZero and the open-source engines descended from them, KataGo and Leela Chess Zero.
+- **Game-playing programs.** Every strong Go program since about 2008. With learned networks, AlphaGo, AlphaZero and the open-source engines descended from them, KataGo and Leela Chess Zero.
 - **Scientific discovery.** Planning the synthesis of molecules by searching backwards from the target compound, discovering matrix-multiplication algorithms (AlphaTensor) and short sorting routines now in a standard C++ library (AlphaDev).
 - **Video games.** The campaign AI of the strategy game Total War: Rome II planned with MCTS. A game is its own simulator, and nobody has an evaluation function for it.
 - **Planning under uncertainty.** Robots and autonomous systems that must act with incomplete information use variants that sample the hidden state at the root of each simulation.
@@ -704,8 +714,8 @@ if __name__ == "__main__":
 </details>
 
 <details class="check">
-<summary>After the search, one move has an average of 0.80 from 10 visits and another 0.62 from 4,000. Which is played, and why?</summary>
-<p>The one with 4,000 visits. The search sent it most of the simulations because it kept looking best as evidence grew. An average from 10 visits is too noisy to trust, and had it really been better the search would have returned to it.</p>
+<summary>After 4,000 simulations, one move has an average of 0.622 from 1,950 visits and another 0.621 from 2,000. Which is played, and why? Could a move have been left behind with 0.80 from 10 visits?</summary>
+<p>The one with 2,000 visits. The averages differ by far less than their standard error of 0.01, so the last few play-outs decide which is ahead, while a visit count has the whole search behind it. And no: 0.80 from 10 visits would score 0.80 + 1.4 × √(ln 4000 / 10) = 2.08, against 0.71 for the leader. The search would return to it at once, until its average fell or it had the most visits itself.</p>
 </details>
 
 <details class="check">

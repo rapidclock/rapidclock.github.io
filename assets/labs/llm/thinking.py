@@ -364,7 +364,7 @@ def rehearse(seed: int | None = None) -> None:
     print("5. learning from a judge alone, on problems of five swaps. Nobody shows it how, the judge only says right or wrong:")
     longer = problems(4000, (5, 5), np.random.default_rng(1), ("swaps",))
     rewarded(models["working"], tok, longer, 80, group=32, rate=3e-4, every=20,
-             check=lambda m: {"right with five and six swaps": list(score(m, tok, hard)["swaps"].values())})
+             check=lambda m: {"right with one to six swaps": list(score(m, tok, tests)["swaps"].values())})
     assert min(marks["working"][k] for k in (1, 2, 3, 4)) >= 90 > marks["answer"][4]
 
 
@@ -393,7 +393,7 @@ def main() -> None:
     if a.command in ("rehearse", "practice"):
         return rehearse(a.seed if a.command == "practice" else None)
     tok = Tokenizer.load(a.folder / "tokenizer.json")
-    tests = problems(1600, (1, 8), np.random.default_rng(1_000_000))      # never the same as those it is taught
+    tests = problems(1600, (1, 8), np.random.default_rng(1_000_000))      # another seed than the lessons
     if a.command == "teach":
         model = load(a.folder / "chat.pt")
         rng = np.random.default_rng(a.seed)

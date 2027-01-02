@@ -108,7 +108,7 @@ def divergence(z: torch.Tensor, q: torch.Tensor, kind: str) -> torch.Tensor:
     return (kl(q, q.log(), logm) + kl(p, logp, logm)) / 2
 ```
 
-Keep the student weights inside the gradient calculation in reverse KL. Detaching `p` in that branch drops a contribution to the derivative. The sample draw itself is where we stop tracking gradients.
+Keep the student weights inside the gradient calculation in reverse KL. Detaching `p` in that branch leaves no gradient at all. The slopes of the log probabilities, weighted by the same `p`, add up to zero. Training would run without an error and change nothing. The sample draw itself is where we stop tracking gradients.
 
 ### Build 2: Draw a batch
 
@@ -297,6 +297,6 @@ This model has independent rows, a shared vocabulary and exact teacher probabili
 </details>
 
 <details class="check">
-<summary>Why can two settings with the same seed visit different openings?</summary>
+<summary>Why can two runs that differ only in their loss visit different openings?</summary>
 <p>They use the same random generator seed, but the first update changes their distributions differently. Later samples come from different students.</p>
 </details>

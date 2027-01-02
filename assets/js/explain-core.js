@@ -60,8 +60,8 @@ const HELPERS = {
   less: "Show the output one screen at a time.",
   watch: "Run the command again and again and show the latest output.",
   timeout: "Stop the command after this many seconds.",
-  echo: "Print text, which becomes the next command's input.",
-  printf: "Print text, which becomes the next command's input.",
+  echo: "Print this text. In front of a `|` it becomes the next command's input.",
+  printf: "Print this text. In front of a `|` it becomes the next command's input.",
   tee: "Show the output and save a copy to a file.",
   xargs: "Turn the lines it receives into arguments for another command.",
   time: "Report how long the command took.",
@@ -130,8 +130,8 @@ export function explain(cmd, tool, os = "linux", available = []) {
       if (SEPARATORS.includes(t)) mode = "start";
       else if (/^([12]?>>?|<)$/.test(t) && toks[i + 1] && !Object.hasOwn(JOINERS, toks[i + 1])) {
         const file = toks[++i];
-        const discard = t !== "<" && bare(file) === "/dev/null";
-        out.push({ text: file, note: discard ? "Discard this stream." : "The file.", kind: "value" });
+        const nothing = t === "<" ? "An empty file. So the command gets no input, and does not wait for you to type." : "Discard this stream.";
+        out.push({ text: file, note: bare(file) === "/dev/null" ? nothing : "The file.", kind: "value" });
       }
       continue;
     }

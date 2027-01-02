@@ -70,7 +70,7 @@ Three numbers, and the gaps between them have different causes.
 
 **From 33 to 34.1: the forks.** Even with averages for inputs, the hand calculation is still a day short of the true mean. The cause is the `max`. Backend averages 15 days and frontend 11.3, so the hand calculation takes 15 for that stage. But in the trials where frontend happens to run longer than backend, the stage takes *frontend's* time, which is more than backend's. The stage can only ever be made longer by the second task, never shorter. So the average of the larger is more than the larger of the averages.
 
-This second effect has a name, the **flaw of averages**: putting average inputs into a model does not give the average output, unless the model is a straight line in its inputs: sums and fixed multiples. Any `max`, `min`, `if`, capacity limit or deadline breaks it. Most real models are full of them.
+This second effect has a name, the **flaw of averages**: putting average inputs into a model does not give the average output, unless the model is a straight line in its inputs: sums and fixed multiples. (One exception is a product of independent inputs, as in exercise 1.) Any `max`, `min`, `if`, capacity limit or deadline breaks it. Most real models are full of them.
 
 **The spread.** The mean is not what you would promise anyway. Half of all trials finish by day 33.9, the median or **P50**. Four in five finish by day 37.6, the **P80**. Nineteen in twenty finish by day 41.3, the **P95**. Which of these to quote depends on what being late costs. The single number 27 could never express that choice.
 
@@ -101,7 +101,7 @@ In each trial, flip a weighted coin. If the event happens, draw its cost and add
 shared factor and blocker    mean  36.0   P50  34.9   P80  43.1   P95  52.5   on plan  14.7%
 ```
 
-The median moved by one day. The P95 moved by three. Rare events barely touch the typical outcome and dominate the bad ones, so a plan judged by its P50 will not notice them and a plan judged by its P95 will be shaped by them.
+The median moved by one day. The P95 moved by three. Rare events barely touch the typical outcome and pile up among the bad ones: a blocker hits 10% of all trials, and 46% of those beyond the P95. So a plan judged by its P50 will hardly notice them, and a plan judged by its P95 will.
 
 ### Step 5: Which inputs matter?
 
@@ -177,7 +177,7 @@ the curve they came from   12.0   18.7   27.0    1.69%
 
 All three agree with the records in the middle, and with the truth: about 12 days. They part company in the tail, which is where the decision is made.
 
-Read the last column. The first two methods can never produce a value above the largest record, 25.2 days. The curve the records came from puts 1.7% of its tasks above that, about one task in sixty, and 40 records simply have not met one yet. **Records tell you nothing about what lies beyond the largest value recorded.** Resampling answers "never", and the fitted curve answers 1.2%. That figure comes from the shape you chose and not from the data: another long-tailed shape that fits the 40 records equally well could give a quite different answer. When the decision depends on the far tail, say which of the two assumptions the number rests on.
+Read the last column. The first two methods can never produce a value above the largest record, 25.2 days. The curve the records came from puts 1.7% of its tasks above that, about one task in sixty, and 40 records simply have not met one yet. **Records do not tell you how far beyond the largest value the next one can lie.** They do tell you how often to expect one. Each of 41 independent durations is equally likely to be the longest, so a new one beats all 40 records about once in 41 times, or 2.4%, whatever the shape of the curve. Resampling answers "never", and the fitted curve answers 1.2%. That figure comes from the shape you chose and not from the data: another long-tailed shape that fits the 40 records equally well could give a quite different answer. When the decision depends on the far tail, say which of the two assumptions the number rests on.
 
 Putting the fitted curve in place of the backend's triangle changes the forecast:
 
@@ -185,7 +185,7 @@ Putting the fitted curve in place of the backend's triangle changes the forecast
 backend from the records     mean  32.6   P50  32.2   P80  35.8   P95  40.2   on plan   7.0%
 ```
 
-The P80 is 35.8 days, against 37.6 from the three-point guess. Neither number is the right one in any absolute sense. The second has 40 observations behind it.
+The P80 is 35.8 days, against 37.6 from the three-point guess. Neither number is the right one in any absolute sense. But the 35.8 has 40 observations behind it, and the 37.6 has three guesses.
 
 ### Step 8: When to use it
 
@@ -233,7 +233,7 @@ The P80 is 35.8 days, against 37.6 from the three-point guess. Neither number is
 
 ## Build it by hand
 
-**What you will have at the end.** A schedule-risk model in about 130 lines: three-point inputs, a shared factor, a risk event, a sensitivity table, a what-if comparison, and an input built from records.
+**What you will have at the end.** A schedule-risk model in about 110 lines: three-point inputs, a shared factor, a risk event, a sensitivity table, a what-if comparison, and an input built from records.
 
 **Before you start.** Percentiles and lopsided curves from [Distributions as Curves](/ai/math/continuous-distributions/), and sampling from [the previous page](/ai/monte-carlo/sampling-from-distributions/).
 
@@ -260,7 +260,7 @@ def finish_day(d: dict) -> np.ndarray:
     return d["design"] + build + d["integration"] + verify + d["launch prep"]
 ```
 
-`finish_day` is the whole model: five additions and two maximums. It is written for arrays, so passing 200,000 durations per task computes 200,000 finish days at once. It works equally on single numbers, which is how the hand-calculated plans are produced below.
+`finish_day` is the whole model: four additions and two maximums. It is written for arrays, so passing 200,000 durations per task computes 200,000 finish days at once. It works equally on single numbers, which is how the hand-calculated plans are produced below.
 
 ### Build 2: Draw the inputs
 
@@ -294,6 +294,9 @@ def summarise(label: str, days: np.ndarray, plan: float) -> None:
 ### Build 4: The runs
 
 ```python
+rng = np.random.default_rng(0)
+n = 200_000
+
 likely = {name: np.array(float(points[1])) for name, points in TASKS.items()}
 average = {name: np.array(sum(points) / 3) for name, points in TASKS.items()}
 plan = float(finish_day(likely))
@@ -380,7 +383,7 @@ d["backend"] = draws["fitted lognormal"]
 summarise("backend from the records", finish_day(d), plan)
 ```
 
-At work the `records` line is replaced by a read from your own log. The second generator, `truth`, exists only so that the last row of the table can be printed.
+At work the `records` line is replaced by a read from your own log. Look for zeros in it first. A ticket that was closed on the day it was opened may have a duration of 0, and 0 has no logarithm: a single one turns the fitted row and the forecast into `nan`. Count such tasks in hours or in fractions of a day. The second generator, `truth`, exists only so that the last row of the table can be printed.
 
 ### Check it
 
@@ -432,15 +435,15 @@ The shared-factor row becomes:
 with a shared factor         mean  35.4   P50  34.9   P80  39.7   P95  45.1   on plan   4.0%
 ```
 
-The P95 fell from 49.7 to 45.1. Every task is still 20% noisier than before, but the noise is no longer *common*, so it partly cancels again. The code runs, the output looks plausible, and five days of tail risk have gone missing because a line was placed inside a loop instead of outside it. When a model is meant to have dependence, test for it: print the correlation between two tasks' durations.
+The P95 fell from 49.7 to 45.1. Every task is still stretched or shrunk by about 20%, but no longer by a *common* factor, so the surprises partly cancel again. The code runs, the output looks plausible, and five days of tail risk have gone missing because a line was placed inside a loop instead of outside it. When a model is meant to have dependence, test for it: print the correlation between two tasks' durations.
 
 ### Take it further
 
 1. **Your turn.** A service's monthly cloud bill is (requests) × (cost per request). Requests are triangular (80, 100, 150) million and cost per million is triangular (9, 10, 14) dollars, independent. Estimate the mean bill and the P90, and compare the mean with 100 × 10. *Answer: the mean is about 110 × 11 = 1,210 dollars (for independent inputs the mean of a product is the product of the means), against a "most likely" 1,000. The P90 is about 1,490.*
-2. Add a rule that integration cannot start before day 20 because a dependency ships then. What happens to the mean, and to the value of speeding up the backend?
-3. Replace the shared factor with two: one for engineering tasks and one for the review tasks. How does the P95 compare with one factor and with none?
-4. Compute the sensitivity table again under the shared factor. Why do all the correlations rise?
-5. Find the staffing decision. Each engineer-week spent on a task shortens its pessimistic value by one day. With four engineer-weeks to spend, which allocation minimises the P80?
+2. Add a rule that integration cannot start before day 20 because a dependency ships then. What happens to the mean, and to the value of speeding up the backend? (The mean rises from 34.1 to 34.9 days. Capping the backend at 16 now saves 1.8 days of the mean and not 2.5, because a build that is ready before day 20 waits.)
+3. Replace the shared factor with two: one for engineering tasks and one for the review tasks. How does the P95 compare with one factor and with none? (About 41 days with none, 48 with two and 50 with one. The surprises of the two groups partly cancel.)
+4. Compute the sensitivity table again under the shared factor. Why do all the correlations rise? (Backend goes from 0.77 to 0.85 and frontend from 0.14 to 0.63. The factor moves the finish day, and every task now carries it.)
+5. Find the staffing decision. Each engineer-week spent on a task shortens its pessimistic value by one day. With four engineer-weeks to spend, which allocation minimises the P80? A pessimistic value may not fall below the most likely one, or NumPy stops with an error. (All four on the backend: the P80 falls from 37.6 to 35.8 days. Three there and one on design or integration comes within 0.03 days of that, so with 200,000 fresh trials for each allocation the winner changes with the seed.)
 
 ## In code
 

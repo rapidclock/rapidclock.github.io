@@ -69,6 +69,8 @@ With an admissible heuristic, `h(Y)` is at most 1, so `f(Y)` is at most 6, and Y
 
 That is the whole argument. With an optimistic heuristic, `f` never overstates the true cost of going through a state. So when the goal comes off the frontier, every state still waiting has an `f` at least as large, and none of them could have led to anything cheaper.
 
+One trap is left. Dijkstra's algorithm never looks at a finished state again, because its first visit is always the cheapest. With an estimate added, that is guaranteed only if the estimate is also **consistent**: one step may lower it by no more than the step costs. City-block distance is consistent. An honest estimate that jumps is not. Take the city-block distance in even columns and 0 in the odd ones. It never overestimates, and yet a search that never returns to a finished cell finds 13 steps on this page's map, where 11 are enough. So the program below does return to a cell when it finds a cheaper way to it.
+
 City-block distance is admissible on a grid with walls: walls can only make the real route longer than the estimate, never shorter.
 
 ### Step 5: The dial between blind and greedy
@@ -114,8 +116,8 @@ Solve a simpler problem to guide the search of the real one. That pattern return
 Pick a map and an algorithm, press Run, then Play. Rose cells are the frontier, labelled with their priority; teal cells have been expanded. Click a cell to add or remove a wall.
 
 1. On the open field, run Dijkstra, then A\*. Compare the number of cells each expands. The paths are the same length.
-2. On the cul-de-sac, run greedy best-first. Watch it charge into the dead end because it only looks at the distance still to go. Then run A\*.
-3. Push the heuristic weight to 3 and find a map where the path gets longer. That is the price of trusting the estimate too much.
+2. On the cul-de-sac, run greedy best-first. Watch it charge into the dead end because it only looks at the distance still to go. Its path of 31 steps leads in and out again. Then run A\*. It looks into the dead end as well, but its path stays outside and takes 21 steps.
+3. Push the heuristic weight to 3 and find a map where the path gets longer (the cul-de-sac, from 21 steps to 23). That is the price of trusting the estimate too much.
 
 ## Build it by hand
 
@@ -128,6 +130,8 @@ Pick a map and an algorithm, press Run, then Play. Rose cells are the frontier, 
 Search needs a world to search. A grid of characters is the simplest: `S` is the start, `G` the goal, `#` a wall.
 
 ```python
+import heapq
+
 GRID = [
     "............",
     "............",
@@ -190,7 +194,7 @@ def search(start: Cell, goal: Cell, use_heuristic: bool) -> tuple[int, int]:
     done: set[Cell] = set()
     while frontier:
         _, _, cost, cell = heapq.heappop(frontier)
-        if cell in done:
+        if cost > g[cell]:                          # an old entry: a cheaper way was found in the meantime
             continue
         done.add(cell)
         if cell == goal:
@@ -204,7 +208,7 @@ def search(start: Cell, goal: Cell, use_heuristic: bool) -> tuple[int, int]:
     return -1, len(done)
 ```
 
-Three things to see. `g` holds the cheapest known cost from the start to each cell. Each frontier entry is ranked by `f = g + h`: what the route has cost so far plus the estimate of what remains. And the single line `h = manhattan(nxt, goal) if use_heuristic else 0` is the entire difference between the two algorithms: with `h = 0`, ranking by `f` is ranking by cost so far, which is Dijkstra. The extra `h` in the tuple breaks ties in favour of cells that are closer to the goal.
+Three things to see. `g` holds the cheapest known cost from the start to each cell, and an entry that costs more than that is out of date and gets skipped. Each frontier entry is ranked by `f = g + h`: what the route has cost so far plus the estimate of what remains. And the single line `h = manhattan(nxt, goal) if use_heuristic else 0` is the entire difference between the two algorithms: with `h = 0`, ranking by `f` is ranking by cost so far, which is Dijkstra. The extra `h` in the tuple breaks ties in favour of cells that are closer to the goal.
 
 ### Build 5: Compare the two
 
@@ -310,7 +314,7 @@ def search(start: Cell, goal: Cell, use_heuristic: bool) -> tuple[int, int]:
     done: set[Cell] = set()
     while frontier:
         _, _, cost, cell = heapq.heappop(frontier)
-        if cell in done:
+        if cost > g[cell]:                          # an old entry: a cheaper way was found in the meantime
             continue
         done.add(cell)
         if cell == goal:
@@ -349,7 +353,7 @@ Both searches find a path of 11 steps, so both are optimal. Dijkstra expands 78 
 
 - **Games:** unit pathfinding in nearly every engine (Unity's and Unreal's navigation meshes run A\* over polygons).
 - **Robotics:** motion planners such as those in ROS use A\* variants over grids and lattices.
-- **Maps:** production routers add heavy preprocessing (contraction hierarchies), but the query is still a goal-directed shortest-path search.
+- **Maps:** on a whole country, production routers do most of the work beforehand. With contraction hierarchies, the query is then Dijkstra's search from both ends at once, which only moves on to more important junctions and needs no estimate. ALT keeps A\* and takes its estimates from distances worked out beforehand.
 - **Puzzles and planning:** classical AI planners search state spaces with automatically derived heuristics.
 - **Speech and translation decoders** used A\*-style beam searches for years.
 

@@ -4,7 +4,7 @@ aliases: ["ip", "ndp", "arping"]
 short: "Show which hardware address belongs to which IP address."
 question: "Who is really behind this address in my own network?"
 layer: "Between the link and the IP layer: ARP for IPv4, NDP for IPv6"
-root: "To change something, and for arping"
+root: "To change something. Also for `arping` on macOS. On Debian, Ubuntu and Fedora `arping` runs without"
 get:
   linux: "`ip neigh` is built in. `arp` comes from the old net-tools package, `arping` from iputils-arping"
   macos: "`arp` and `ndp` are built in. `arping` comes from Homebrew, and is another program with the same name"
@@ -138,9 +138,9 @@ differences:
     macos: "Homebrew has the program by Thomas Habets. It has other options: the card is `-i`, and `-d` finds duplicates"
 exit:
   - code: "0"
-    means: "`arping`: an answer came. With `-D`: **no** answer came, so the address is free."
+    means: "`arping -c`: every question got exactly one answer. With `-D`: **no** answer came, so the address is free."
   - code: "1"
-    means: "`arping`: no answer. With `-D`: somebody has this address."
+    means: "`arping -c`: no answer, or a single one was lost, or there were too many (two machines with one address). In a script, use `arping -w 3` without `-c`: that gives 0 as soon as anybody answers. With `-D`: somebody has this address."
 see:
   - title: "ip-neighbour(8), Linux"
     url: "https://man7.org/linux/man-pages/man8/ip-neighbour.8.html"

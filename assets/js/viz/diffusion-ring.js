@@ -78,7 +78,7 @@ export default {
       rec.snap(
         !last
           ? i < steps / 3 ? "Move a little way towards the guess, then guess again from the new place." : "The dots now lean towards different clusters, so the guesses have split up. The choice is being made."
-          : n < DOTS / 4 ? "Every sample went to the first guess, the average of all pictures. No real picture is there." : n > DOTS * 0.9 ? "Every sample chose a cluster. Which one depended on its starting noise and on the way." : "Too few steps: many samples were still undecided when the walk ended.",
+          : steps === 1 ? "Every sample went to the first guess, the average of all pictures. No real picture is there." : n > DOTS * 0.9 ? `${n === DOTS ? "Every" : "Nearly every"} sample chose a cluster. Which one depended on its starting noise ${fresh ? "and on the fresh noise along the way" : "alone"}.` : "Too few steps: many samples were still undecided when the walk ended.",
         { panels: panels(i + 1) },
       );
     }

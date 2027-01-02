@@ -79,7 +79,7 @@ Go back to the table. NT and SA are neighbours, and each has *only* blue left. T
 
 **Arc consistency** keeps going. Whenever a value is crossed off one list, ask whether that leaves a value in a neighbouring list with no possible partner. If so, cross that off too, and repeat until nothing changes. The standard algorithm for this is called AC-3.
 
-It costs more per step and catches dead ends sooner. Easy Sudokus fall to this propagation alone, with no guessing at all.
+It costs more per step and catches dead ends sooner. The easiest Sudokus fall to this propagation alone, with no guessing at all. Of the 50 in Peter Norvig's collection of easy ones, 12 do.
 
 ### Step 6: The general recipe
 
@@ -104,11 +104,11 @@ Search plus inference. Modern solvers for these problems add one more thing: whe
 
 {% include viz.html type="csp" %}
 
-The map of Australia is drawn as a graph: each region is a node and each border an edge. The chips under a region are the colours still allowed for it. Press Run, then Play.
+The map of Australia is drawn as a graph: each region is a node and each border an edge. The chips under a region are the colours on its list. Only forward checking shortens the lists. Press Run, then Play.
 
 1. Colour the map with two colours only and watch the search prove that it cannot be done.
 2. Place 8 queens with each strategy and compare the "values tried" panel.
-3. Start the map at Tasmania, which has no neighbours. Does it change the amount of work?
+3. Start the map at Tasmania, which has no neighbours. Does it change the amount of work? Try three colours and two. (With three, no. With two, forward checking needs 10 values instead of 4, because it repeats the proof for each colour of Tasmania.)
 
 ## Build it by hand
 
@@ -348,13 +348,13 @@ plain backtracking  tried  3066 values
 + MRV ordering      tried   120 values
 ```
 
-One generic solver, about 35 lines, solves both problems: only the `conflict` function changes. Map colouring finds a legal colouring at once. Twelve queens show what the two improvements buy: 3,066 values tried with plain backtracking, 156 with forward checking, and 120 when the solver also picks the most constrained column first. Forward checking does most of the work because it notices a dead end one step after causing it, not several levels later.
+One generic solver, about forty lines, solves both problems: only the `conflict` function changes. Map colouring finds a legal colouring at once. Twelve queens show what the two improvements buy: 3,066 values tried with plain backtracking, 156 with forward checking, and 120 when the solver also picks the most constrained column first. On this board forward checking does most of the work, because it notices a dead end one step after causing it, not several levels later. On larger boards the order counts for more: with 20 queens, forward checking alone tries 138,534 values, and with MRV it is 113. A try also costs more than before, because forward checking looks through all open columns. Counted in calls of `conflict`, 12 queens go from 11,755 to 3,548 and then to 2,864.
 
 ## Where it shows up
 
 - **Scheduling and rostering:** airline crews, exam timetables, sports fixtures. Google's OR-Tools CP-SAT solver is the common open-source choice.
 - **Compilers:** register allocation is graph colouring.
-- **Package managers:** resolving dependency versions is constraint solving (pip's resolver backtracks; Cargo and others use SAT-style solvers).
+- **Package managers:** resolving dependency versions is constraint solving (the resolvers of pip and Cargo backtrack; mamba and the package managers of Fedora and openSUSE use libsolv, a SAT-style solver).
 - **Hardware and software verification:** SAT and SMT solvers such as Z3.
 - **Configuration:** "which options can be ordered together" for cars and cloud instances.
 
@@ -388,5 +388,5 @@ One generic solver, about 35 lines, solves both problems: only the `conflict` fu
 
 <details class="check">
 <summary>Tasmania borders no other region. When should it be coloured, and does it matter?</summary>
-<p>It does not matter. No constraint mentions it, so any colour works at any time, and it never causes or prevents a dead end.</p>
+<p>Last. No constraint mentions it, so any colour works, and it never causes or prevents a dead end. But a search that starts with it and fails further down comes back to it, tries its next colour and repeats the whole failure. With two colours, the proof that there is no solution then takes 10 values instead of 4. Parts of a problem that share no constraint are best solved one after the other.</p>
 </details>

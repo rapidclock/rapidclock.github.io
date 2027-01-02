@@ -10,6 +10,7 @@ const CX = 90;
 const NX = 330;
 const SX = 560;
 const LANE_Y = 120;
+const TIMES = ["never", "once", "twice", "three times", "four times"];
 
 const CODE = ["on charge(amount, key):", "  if key in completed:", "    return completed[key]", "  take the money", "  completed[key] = reply", "  return reply"];
 
@@ -41,7 +42,7 @@ function draw(s) {
   scene.push({ k: "text", id: "timer-label", x: CX, y: LANE_Y + 58, text: s.timer >= 1 ? "timed out" : s.reply ? `got: ${s.reply}` : "waiting for a reply", size: 12, state: s.timer >= 1 ? "warn" : s.reply ? "done" : undefined });
   // Server state: charges and the idempotency table
   scene.push({ k: "text", id: "charges-title", x: SX - 70, y: 196, text: "card charges", anchor: "start", variant: "title", size: 13 });
-  s.charges.forEach((c, i) => scene.push({ k: "node", id: `charge${c.id}`, shape: "rect", x: SX - 30 + i * 70, y: 222, w: 62, h: 28, label: "$50", state: c.rolledBack ? "ghost" : i > 0 ? "warn" : "done" }));
+  s.charges.forEach((c, i) => scene.push({ k: "node", id: `charge${c.id}`, shape: "rect", x: SX - 49 + i * 46, y: 222, w: 42, h: 28, label: "$50", state: c.rolledBack ? "ghost" : s.charges.slice(0, i).some((d) => !d.rolledBack) ? "warn" : "done" }));
   if (!s.charges.length) scene.push({ k: "text", id: "no-charges", x: SX - 70, y: 222, text: "none", anchor: "start", variant: "muted" });
   if (s.key !== "none") {
     scene.push({ k: "text", id: "table-title", x: SX - 70, y: 262, text: "idempotency table", anchor: "start", variant: "title", size: 13 });
@@ -87,8 +88,8 @@ function deliver(s, rec, fault, isRetry) {
     s.flash = null;
   } else {
     s.charges.push({ id: tokenSeq++ });
-    const second = s.charges.filter((c) => !c.rolledBack).length >= 2;
-    rec.snap(second ? `The server has no record of this request${s.key === "none" ? " (there is no key to look up)" : ""}, so it charges the card again. The customer has now paid twice.` : "The server charges the card $50.", { line: 4, panels: panels(s) });
+    const paid = s.charges.filter((c) => !c.rolledBack).length;
+    rec.snap(paid >= 2 ? `The server has no record of this request${s.key === "none" ? " (there is no key to look up)" : ""}, so it charges the card again. The customer has now paid ${TIMES[paid]}.` : "The server charges the card $50.", { line: 4, panels: panels(s) });
     if (fault === "crash") {
       s.serverDown = true;
       s.token = null;
@@ -121,7 +122,7 @@ function deliver(s, rec, fault, isRetry) {
   s.token = null;
   s.reply = "receipt";
   const real = s.charges.filter((c) => !c.rolledBack).length;
-  rec.snap(real >= 2 ? "The client has its receipt, and the card was charged twice. A retry of an operation that is not idempotent ran it a second time." : "The client has its receipt, and the card was charged exactly once.", { panels: panels(s) });
+  rec.snap(real >= 2 ? `The client has its receipt, and the card was charged ${TIMES[real]}. Every retry of an operation that is not idempotent runs it once more.` : "The client has its receipt, and the card was charged exactly once.", { panels: panels(s) });
 }
 
 export default {

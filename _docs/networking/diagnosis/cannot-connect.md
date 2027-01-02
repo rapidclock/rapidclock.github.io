@@ -34,11 +34,11 @@ Whoever fails at gate 2 never gets to gate 4. So find the first gate that stays 
 | You see | It has passed | Begin at |
 | --- | --- | --- |
 | "Could not resolve", "Name or service not known" | nothing | Gate 1 |
-| "Connection timed out", "No route to host", "Network is unreachable" | 1 | Gate 2 |
+| "Connection timed out", "No route to host", "Network is unreachable" | 1, if the number is the right one | Gate 2. (With `https`, `curl` says "Connection timed out" to a silence at gate 4 too. If `nc -vz` says "succeeded", begin there) |
 | "Connection refused" | 1 and 2 | Gate 3 |
-| `curl: (7) Failed to connect to … after 3 ms` | look at the time | A few milliseconds are a refusal: gate 3. Three seconds or more are silence: gate 2 |
+| `curl: (7) Failed to connect to … after 3 ms` | look at the reason | Add `-v`, and `curl` names it. "Connection refused" is gate 3. "No route to host" and "Network is unreachable" are gate 2, even after a few milliseconds |
 | Anything with *certificate*, *SSL*, *TLS* | 1, 2 and 3 | Gate 4 |
-| A web page with an error number, "Permission denied", a login that fails | 1 to 4 | Gate 5 |
+| A web page with an error number, "Permission denied" after a login, a login that fails | 1 to 4 | Gate 5. (If `nc` says "Permission denied", a firewall has refused you over IPv6: gate 2) |
 | "It just hangs" | unknown | `curl -v` or `nc -vz`, then this table again |
 
 `curl -v` walks through all five and says at each one what happened. One look at where its output ends often saves everything else.
@@ -51,12 +51,12 @@ getent ahosts web.harbor.example
 # the same on a Mac
 dscacheutil -q host -a name web.harbor.example
 # what the name server says
-dig +short web.harbor.example
+dig +short web.harbor.example A web.harbor.example AAAA
 ```
 
-- **Both empty.** Ask another name server, and this time without `+short`: `dig NAME @1.1.1.1` (in the lab, `@192.0.2.53`). There are three possible endings:
+- **No number from either.** Ask another name server, and this time without `+short`: `dig NAME @1.1.1.1` (in the lab, `@192.0.2.53`). There are three usual endings:
   - It gives you a number. Then your own name server is the problem.
-  - It says `status: NXDOMAIN`. That is an answer too: this name does not exist. Look for a typing error, or for a domain that nobody has paid for.
+  - It says `status: NXDOMAIN`. That is an answer too: this name does not exist, at least not in public. Look for a typing error, or for a domain that nobody has paid for. (Only the name servers of a company know its internal names, such as `files.harbor.internal`. A foreign one says NXDOMAIN to them even if all is well.)
   - It is silent as well: `timed out`. Then nothing is said about the name. Either DNS is blocked on the way (`ping 192.0.2.53` works, and `dig` does not), or you have no network at all: gate 2.
 - **They differ.** There is a line in `/etc/hosts`, or a remembered answer, or a VPN with its own name server.
 - **There is a number, but is it the right one?** This is the question that people forget. A record that was not changed after a move leads you perfectly to a machine that no longer exists.
@@ -80,10 +80,10 @@ nc -vz -w 3 192.0.2.80 443
 
 | Ping | Another port | Your port | So it is |
 | --- | --- | --- | --- |
-| yes | yes | silence | A **filter** for this port, on the way or on the server |
+| yes | yes | silence | A **filter** for this port, on the way or on the server. More rarely, the program on this port hangs, and its queue is full |
 | yes | refused | silence | The same, even clearer: only yours is treated differently |
 | no | yes | silence | A filter, and ping is blocked too. That is normal |
-| no | no | silence | The way, or the machine is off. Go on with traceroute |
+| no | no | silence | The way, or the machine is off, or a filter lets nothing in, as often in a [cloud](/networking/machines/cloud-networks/). Go on with traceroute |
 
 **Then find out where it stops.** Traceroute, and with the port that you really need, because a filter lets pings through and stops the rest:
 
@@ -154,7 +154,7 @@ IP 192.0.2.80.443 > 203.0.113.2.34342: Flags [S.]
 
 At the laptop there is only `[S]`, and again, and again. From here you cannot know more. But at the server, in the same seconds, `[S]` arrives, and `[S.]` goes out. The server is working. **The way there is fine, and the way back is broken.** Nobody would have found that from the laptop.
 
-As long as there is no connection, this picture always has one of five shapes:
+As long as there is no connection, this picture nearly always has one of five shapes. (Two are rare. Nothing at either end: your computer doesn't even reach its own router, so no packet has left it. A single `S` and then nothing: somebody has refused with an ICMP message, which this filter does not show. Read what `nc` says.)
 
 | At the client | At the server | The fault is |
 | --- | --- | --- |
@@ -162,9 +162,9 @@ As long as there is no connection, this picture always has one of five shapes:
 | `S S S` | `S`, `S.`, `S`, `S.` | On the way back |
 | `S S S` | `S S S` | On the server: its firewall drops, its queue is full, or it knows no way back to you |
 | `S`, `R.` | `S`, `R.` | At gate 3: nobody is listening |
-| `S`, `R.` | nothing | Somebody **in between** has answered in the server's name: a firewall |
+| `S`, `R.` | nothing | Somebody **in between** has answered in the server's name: a firewall. (In your own network it can also be [a second machine with the same address](/networking/diagnosis/intermittent/)) |
 
-In the third shape, one question on the server separates the reasons: `ip route get 203.0.113.2`, with the address that it has seen as the sender. If it says "Network is unreachable", the server would like to answer and does not know where to. If it names a way, look at the server's own firewall with `nft list ruleset`.
+In the third shape, one question on the server separates the reasons: `ip route get 203.0.113.2`, with the address that it has seen as the sender. If it says "Network is unreachable", the server would like to answer and does not know where to. If it names a way, look at the server's own firewall with `nft list ruleset`. If there is no rule either, look at the queue with `ss -ltn`: when `Recv-Q` has reached `Send-Q`, the program doesn't take any more calls.
 
 And look at the **sender's address** when it arrives at the server. If it is still a private one such as 192.168.10.20, the [NAT](/networking/ip/nat/) has not done its work, and the answer goes into the void.
 
@@ -226,8 +226,8 @@ sudo lsof -nP -iTCP -sTCP:LISTEN
 ```
 
 - **The port is not in the list.** The program is not running. Read its log before you start it again: `journalctl -u nginx -n 30`, and then `sudo systemctl start nginx`. (In the lab it is `sudo ./netlab.sh start nginx`.)
-- **It says `127.0.0.1:443`.** It listens only for its own machine. Set it to `0.0.0.0` or `[::]` in its settings, and **restart** the program. For nginx, a reload is not enough here. (Try it: `sudo ./netlab.sh break localhost-only`. The settings of the lab's nginx are in `/run/netlab/nginx.conf`, and `sudo ./netlab.sh restart nginx` is the restart. There are four such lines in it, two for each port. `check` doesn't try all of them, so look yourself: `ss -ltn` has to show four lines with `0.0.0.0` or `[::]`.)
-- **It says `0.0.0.0:443`, and you are still refused.** Then you are not talking to this machine. Check the number, a port forwarding, a load balancer. Or there is a rule with `reject with tcp reset`.
+- **It says `127.0.0.1:443`.** It listens only for its own machine. Set it to `0.0.0.0` or `[::]` in its settings, and **restart** the program. For nginx, a reload is not enough here. (Try it: `sudo ./netlab.sh break localhost-only`. The settings of the lab's nginx are in `/run/netlab/nginx.conf`, and `sudo ./netlab.sh restart nginx` is the restart. There are four such addresses in it, two for each port, all in one line. `check` doesn't try all of them, so look yourself: `ss -ltn` has to show four lines with `0.0.0.0` or `[::]`.)
+- **It says `0.0.0.0:443`, and you are still refused.** Then look for `[::]:443` in the list. If it is missing, whoever comes over IPv6 is refused. (`curl -4` and `curl -6` show it.) If both are there, you are not talking to this machine. Check the number, a port forwarding, a load balancer. Or there is a rule with `reject with tcp reset`.
 - **In a container** the program sees its own network, not yours. Is the port published? If it says `127.0.0.1` inside the container, publishing does not help. See [container networks](/networking/machines/container-networks/).
 
 Test **on the server itself** too, once with `127.0.0.1` and once with the server's real address. If the first works and the second does not, you have the case from above.
@@ -241,7 +241,7 @@ name=web.harbor.example
 openssl s_client -connect $name:443 -servername $name -verify_hostname $name </dev/null
 ```
 
-Expired, wrong name, one certificate missing in the middle, unknown authority: all of them stand in the line `Verify return code`. (Do not leave out `-verify_hostname`. Without it, openssl does not compare the name at all and says `0 (ok)` to a certificate that belongs to somebody else.) An expired certificate has to be renewed, and then the server has to be told: `systemctl reload nginx`. A missing one in the middle has to be added to the server's file. Details are under [openssl](/networking/tools/openssl/). If the connection ends without any certificate, the two have no version or method in common, which happens with very old devices. Or the first large packet did not get through: then read about the [packet size](/networking/diagnosis/intermittent/).
+Expired, wrong name, one certificate missing in the middle, unknown authority: all of them stand in the line `Verify return code`. (Do not leave out `-verify_hostname`. Without it, openssl does not compare the name at all and says `0 (ok)` to a certificate that belongs to somebody else.) An expired certificate has to be renewed, and then the server has to be told: `systemctl reload nginx`. A missing one in the middle has to be added to the server's file. Details are under [openssl](/networking/tools/openssl/). If it says `no peer certificate available`, no certificate came at all, and the `0 (ok)` below it means nothing. With `wrong version number` above it, this port doesn't speak TLS. Otherwise the two have no version or method in common, which happens with very old devices. Or the first large packet did not get through: then read about the [packet size](/networking/diagnosis/intermittent/).
 
 ### Gate 5: what does the program say?
 
@@ -249,7 +249,7 @@ You are talking to each other. From here on, the answer is in the program's log 
 
 - **The answer comes from another program than you think.** `curl -v` shows the line `Server:`, and `via`. A proxy, a balancer, or the login page of a hotel.
 - **502 and 504** mean that a balancer has the same trouble with the server behind it. Go to the balancer and start again at gate 1.
-- **It depends on where you come from.** Many services have a list of permitted addresses, and since the change of provider you have another one. `curl https://ifconfig.me` shows how the world sees you.
+- **It depends on where you come from.** Many services have a list of permitted addresses, and since the change of provider you have another one. `curl -4 https://ifconfig.me` shows how the world sees you, and with `-6` how it sees you over IPv6.
 
 ### The usual suspects
 
@@ -357,7 +357,7 @@ gw$ nft delete table ip oops
 
 <details class="check">
 <summary>The client sees <code>S</code> and then <code>R.</code>, and the server sees nothing at all. What do you say to the person who runs the server?</summary>
-<p>Nothing, because they can't help. Something between you has answered in the server's name. Compare the TTL of the reset packet with that of a normal answer from the server: if they differ, it comes from another distance. Look for the firewall there.</p>
+<p>Nothing, because they can't help. Something else has answered in the server's name, nearly always a firewall between you. Compare the TTL of the reset packet with that of a normal answer from the server: if they differ, it comes from another distance. Look for the firewall there.</p>
 </details>
 
 ## Check yourself

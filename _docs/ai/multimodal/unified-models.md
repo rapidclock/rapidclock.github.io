@@ -39,7 +39,7 @@ A GPT predicts the next token and doesn't ask what a token stands for ([Build a 
 
 Trained on the first kind, predicting the next token means *drawing what the text says*. Trained on the second, it means *describing the picture*. The model, the loss and the training loop are untouched. **The order in the sequence decides which skill it is.**
 
-### Step 2: It works in ten seconds
+### Step 2: It works in half a minute
 
 Our small GPT sees 28 of 32 possible pictures, in both orders. We keep four combinations away from it:
 
@@ -49,7 +49,7 @@ combinations seen            100%            100%           100%
 never seen together           75%             97%            75%
 ```
 
-Everything it practised, it can describe and draw. Of the new combinations it gets three in four. Now look at the one that fails:
+Everything it practised, it can describe and draw. Of the four new combinations it describes three and draws three. Now look at the drawing that fails:
 
 ```text
 'red ring left', a combination it was never shown:
@@ -64,23 +64,25 @@ It was asked for a red ring, and never saw red and ring on the left together. It
 
 That is the promise and the weakness of these models in five lines. Seeing and drawing share one memory. And with few examples, they fall back on combinations they know.
 
+*Which* one fails is luck. We trained it from twelve different starting points. Everything it had practised came out right every time. Of the four new combinations it drew three or all four, and described between one and four. So never judge by a single run. But the mistakes were nearly all of one kind: the right colour, the right place, and a shape that it had seen there.
+
 ### Step 3: The trouble with picture tokens
 
 **Chameleon** did this at full size in 2024: up to 34 billion weights, 512 × 512 pictures as 1,024 tokens from a codebook of 8,192. Two problems showed.
 
 **Pictures lose detail when they are cut to a codebook.** Small text suffered most, in both reading and drawing.
 
-**Training blew up**, often only late in the run. Words are quite predictable and picture tokens hardly at all, so the two pull the shared weights in different ways, and the size of the vectors inside creeps upwards. What helped was normalising queries and keys before they are compared (**QK-norm**), the trick you met with large image models in [Images at Scale](/ai/images/images-at-scale/).
+**Training blew up**, often only late in the run. Words are quite predictable and picture tokens hardly at all, so the two pull the shared weights in different ways, and the size of the vectors inside creeps upwards. What helped was normalising queries and keys before they are compared (**QK-norm**), the trick you met with large image models in [Images at Scale](/ai/images/images-at-scale/). It was needed, and not enough. The smaller model also got dropout, and the largest one normalises what comes *out* of attention and of the fully connected layers, not what goes in.
 
 ### Step 4: Two losses, one network
 
 Why force pictures into tokens? Because the language loss needs a list to choose from. But for continuous vectors you know a better loss: [flow matching](/ai/images/flow-matching/), or its elder sister diffusion.
 
-**Transfusion** keeps both. One transformer reads one sequence. At text positions it predicts the next token. At picture positions it receives noisy latent patches and predicts how to clean them:
+**Transfusion** keeps both. One transformer reads one sequence. At text positions it predicts the next token. At picture positions it receives noisy latent patches and predicts the noise in them (newer models like BAGEL predict the velocity):
 
 ```text
 [A] [red] [lamp] [begin image] [noisy patch] [noisy patch] … [end image] [like] [this]
- next-token loss                predict the velocity             next-token loss
+ next-token loss                predict the noise                next-token loss
 ```
 
 Text is read from left to right, so each word may see only earlier ones. The patches of a picture have no order, so they may all see each other. In tests at equal compute, this made clearly better pictures than the token version, and did better on text too.
@@ -89,7 +91,7 @@ When it draws, the model writes text normally until it produces `[begin image]`.
 
 ### Step 5: How much to share?
 
-If seeing, reading and drawing share all weights, they also get in each other's way. The current middle road: a *shared attention*, so that everything can look at everything, and *separate* fully connected layers (sometimes one set for understanding and one for making pictures). This is a [mixture of experts](/ai/frontier/mixture-of-experts/) where the kind of token chooses the expert. **BAGEL**, an open model from 2025, is built like this.
+If seeing, reading and drawing share all weights, they also get in each other's way. The current middle road: *one attention* over the whole sequence, so that everything can look at everything, and *separate weights*, one set for understanding and one for making pictures. This is a [mixture of experts](/ai/frontier/mixture-of-experts/) where the kind of token chooses the expert. **BAGEL**, an open model from 2025, is built like this. Its authors also tried to separate only the fully connected layers. Two complete sets, each with its own matrices for queries, keys and values, learned both tasks better.
 
 Its authors also watched abilities appear in order as training went on: first understanding and drawing, later editing, and last the kind of editing that needs thinking first ("show this dish after a week").
 
@@ -122,11 +124,11 @@ One sequence, one model, one token at a time. Words and picture tiles come from 
 
 1. Press **Run** with **Text first**. After `<image>`, watch each new token become a tile.
 2. Choose **Picture first**. The same model now writes words. Nothing was switched except the order.
-3. With **Text first**, choose the caption **red ring**. This is what our trained model really produced.
+3. With **Text first**, choose the caption **red ring**. This is what our trained model really produced in the run above. In nine of our twelve runs it drew the ring.
 
 ## Getting the data ready
 
-- **Use both orders** for each pair. Many teams put the text first in most of them, as drawing is harder to learn than describing.
+- **Use both orders** for each pair. Chameleon used each order half of the time. Transfusion put the text first in 80% of the pairs, which gives drawing more practice.
 - **Mixed documents**: articles, instructions with pictures, and pairs "before, instruction, after" for editing. Video gives these for free: two frames and what changed between them.
 - **Balance the losses, not the token counts.** A picture brings 1,000 tokens and its caption 20. Without weights, the text is a rounding error.
 - **The rules for both kinds of data apply**: [text](/ai/llms/training-data/) and [pictures](/ai/images/image-training-data/).
@@ -138,6 +140,10 @@ You will write a world of small pictures made of tiles, put them into sequences 
 ### Build 1: A shared vocabulary
 
 ```python
+import torch
+from torch import nn
+from torch.nn import functional as F
+
 COLOURS = ["red", "green", "blue", "gold"]
 SHAPES = ["square", "cross", "ring", "bar"]
 PLACES = ["left", "right"]
@@ -217,7 +223,7 @@ class OneModel(nn.Module):
         return self.out(self.norm(self.blocks(x)))
 ```
 
-Read it once more, and look for the word "picture" in the code. There is none.
+Read it once more, and look for the word "picture". Only the comment has it, the code doesn't.
 
 ### Build 4: One loss
 
@@ -276,6 +282,21 @@ def score(model, pairs):
 
 `describe` and `paint` call the same function, with a different beginning.
 
+### Build 6: Train and look
+
+```python
+torch.manual_seed(0)
+model = train()
+print("                     described right   tiles right   drawn perfectly")
+for name, pairs in (("combinations seen", SEEN), ("never seen together", HELD_OUT)):
+    told, tiles, exact = score(model, pairs)
+    print(f"{name:20s} {told:12.0%} {tiles:15.0%} {exact:14.0%}")
+print("\n'red ring left', a combination it was never shown:")
+picture = paint(model, "red", "ring", "left")
+show(picture)
+print("and what the same model says about its own drawing:", " ".join(describe(model, picture)))
+```
+
 ### Check it
 
 ```text
@@ -292,9 +313,9 @@ and what the same model says about its own drawing: red square left
 ```
 
 - "Combinations seen" should be close to 100% in all columns.
-- Your numbers for the four unseen ones may differ from ours, as there are only four of them. What matters is that some work.
+- Your numbers for the four unseen ones may differ from ours, as there are only four of them. On another processor the same program may draw a perfect ring. What matters is that some work.
 
-**Break it on purpose.** Train in only one order, text first: `train(both_ways=False)`.
+**Break it on purpose.** Train in only one order, text first. In Build 6, write `model = train(both_ways=False)`.
 
 ```text
 combinations seen              0%            100%           100%
@@ -308,10 +329,10 @@ It draws, and can't describe a single picture. Knowing "red ring → picture" do
 
 ### Take it further
 
-1. Keep 8 or 12 combinations away. When does it stop combining?
-2. Weight the loss on text tokens ten times higher. Does describing get learned sooner? What does drawing do?
-3. Teach editing: sequences of the form picture, "make it blue", picture.
-4. Replace the tile loss by flow matching on continuous tiles, and you have a tiny Transfusion. The loss from [Flow Matching](/ai/images/flow-matching/) fits in as it is.
+1. Keep 8 or 12 combinations away. When does it stop combining? (With 8 of the 32 away it still draws 75% of them perfectly, with 12 away 58%. With 16 away, half of all, it is over: 16%, and it describes 9%. Everything it has practised stays at 100%. These are averages of four runs.)
+2. Weight the loss on text tokens ten times higher. Does describing get learned sooner? What does drawing do? (Yes. After 150 steps it describes everything it has practised, against 39% without the weight, and in the end it describes more of the new combinations, 88% against 69%. Drawing falls behind at first, 44% perfect against 83% after 100 steps, and has caught up by step 150.)
+3. Teach editing: sequences of the form picture, "make it blue", picture. Two pictures need 69 places, so set `longest=70`, or Python stops with an `IndexError`. (Trained only on edits between pictures it knows, it makes all of these without a mistake. Of the edits that *lead to* one of the four combinations kept away it gets about three in four right, and of those that *start* from one, nine in ten.)
+4. Replace the tile loss by flow matching on continuous tiles, and you have a tiny Transfusion. The loss from [Flow Matching](/ai/images/flow-matching/) fits in as it is. Around it you need three things: a noise level that is added to the tiles, a second way out with three colour numbers per tile, and a mask in which the tiles of one picture see each other. (With 1,500 steps, a bit over a minute, it draws every picture perfectly, the four new ones too, in each of three runs. Describing the new ones remains a matter of luck: one, two or all four.)
 
 ## In code
 
@@ -486,7 +507,7 @@ if __name__ == "__main__":
 
 ### One of the two losses falls, the other rises
 
-They compete. Look at the gradient of each on the shared layers. Lower the weight of the louder one, or give them separate fully connected layers.
+They compete. Look at the gradient of each on the shared layers. Lower the weight of the louder one, or give each task its own weights (Step 5).
 
 ### It was stable for days, then exploded
 

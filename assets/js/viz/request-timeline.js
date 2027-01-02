@@ -50,7 +50,7 @@ export default {
       const out = [...row("h", HEALTHY, 34, max, 3, `Healthy: ${fmt(HEALTHY[3])}`), ...row("c", c.t, 104, max, upto, `${c.label}: ${upto < 3 ? "…" : fmt(max)}`)];
       PARTS.forEach(([n, st], i) => {
         const cx = X + (i + 0.5) * (L / 4);
-        const slow = i <= upto && parts[i] > 3 * good[i];
+        const slow = i <= upto && parts[i] > 2.5 * good[i] && parts[i] - good[i] > 0.1;
         out.push(
           { k: "text", id: `n${i}`, x: cx, y: 178, text: n, size: 13, variant: "title", state: st },
           { k: "text", id: `g${i}`, x: cx, y: 200, text: `healthy ${fmt(good[i])}`, size: 12.5, variant: "muted" },
@@ -62,7 +62,7 @@ export default {
     const rec = new Recorder(draw);
     rec.snap("A file of 2 megabytes, in a healthy network and in this one. Both bars use the same scale. Which piece will be too long?", { upto: -1 });
     ["The name is looked up.", "The connection is made. This is exactly one round trip.", "The question goes there and the first byte comes back: one more round trip, plus the time that the server needs.", "The file itself arrives."].forEach((say, i) => {
-      const slow = parts[i] > 3 * good[i];
+      const slow = parts[i] > 2.5 * good[i] && parts[i] - good[i] > 0.1;
       rec.snap(`${say} ${slow ? `Here it takes ${fmt(parts[i])} instead of ${fmt(good[i])}.` : "About as quick as usual."}`, { upto: i });
     });
     rec.snap(c.look, { upto: 3, panels: [{ label: "longest piece", value: PARTS[c.big][0], state: "compare" }, { label: "next step", value: c.next }] });

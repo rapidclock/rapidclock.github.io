@@ -99,7 +99,7 @@ routes:
       - /ai/pytorch/shipping/
   - id: images
     title: "To your own image generator"
-    blurb: "13 pages, about 5 hours, after the neural network basics. Ends with a text-to-image model you train on a public dataset."
+    blurb: "13 pages, about 5.5 hours, after the neural network basics. Ends with a text-to-image model you train on a public dataset."
     pages:
       - /ai/neural-networks/training-in-practice/
       - /ai/neural-networks/convolutional-networks/

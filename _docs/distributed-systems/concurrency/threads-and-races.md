@@ -93,10 +93,10 @@ Three things, all at once:
 2. That is **changed** by at least one thread.
 3. With **no coordination** between the threads.
 
-Take any one away and the race is gone. The rest of this stage is three ways of doing that. Locks add coordination. Atomic operations remove the gap between steps. Message passing stops sharing altogether. Data that is never changed after it is created is safe with no effort at all, which is why so many designs later in this track keep data immutable.
+Take any one away and the data race is gone. (For a check-then-act, the coordination has to hold the check and the act together.) The rest of this stage is three ways of doing that. Locks add coordination. Atomic operations remove the gap between steps. Message passing stops sharing altogether. Data that is never changed after it is created is safe with no effort at all, which is why so many designs later in this track keep data immutable.
 
 <div class="callout callout-warn" markdown="1">
-**Python and the GIL.** The standard Python interpreter has a global interpreter lock (GIL) that lets only one thread run Python code at a time. That does not make `counter += 1` safe in principle: the statement is several interpreter instructions, and the interpreter can switch threads between instructions. In practice, since Python 3.10 the interpreter only switches at certain points, so a simple loop of increments almost never shows the bug. It is hidden, not fixed. The free-threaded build of Python, experimental in 3.13 and officially supported as an option since 3.14, has no GIL and runs threads truly in parallel, and there the same loop loses updates readily. The programs on these pages act as their own scheduler, so that every interleaving can be produced on demand in any Python.
+**Python and the GIL.** The standard Python interpreter has a global interpreter lock (GIL) that lets only one thread run Python code at a time. That does not make `counter += 1` safe in principle: the statement is several interpreter instructions, and the interpreter can switch threads between instructions. In practice, since Python 3.10 the interpreter only switches at certain points: where a function begins, after a call, and where a loop goes round. None of them lies inside a `counter += 1` with plain numbers, so a simple loop of increments doesn't show the bug, however long it runs. It is hidden, not fixed. Python doesn't promise this, and one call between the read and the write brings the bug back. The free-threaded build of Python, experimental in 3.13 and officially supported as an option since 3.14, has no GIL and runs threads truly in parallel, and there the same loop loses updates readily. The programs on these pages act as their own scheduler, so that every interleaving can be produced on demand in any Python.
 </div>
 
 ## What people get wrong
@@ -112,13 +112,13 @@ Take any one away and the race is gone. The rest of this stage is three ways of 
 
 {% include viz.html type="race" %}
 
-You are the scheduler. Step thread A and thread B yourself. First set **Increments per thread** to 1, so that the visual matches the steps above.
+You are the scheduler. Step thread A and thread B yourself. First set **Increments per thread** to 1 and press **Reset**, so that the visual matches the steps above.
 
 1. With the program **counter += 1, no lock**, find an ordering that ends with a counter of 1.
 2. Find both orderings that give 2.
 3. Try to find an ordering that gives 0 or 3. Work out why none exists.
 4. Switch the program to **Atomic increment**, where the increment is a single step, and try to break it.
-5. Go back to the first program and set **Increments per thread** to 2. What is the smallest value you can reach now?
+5. Go back to the first program, set **Increments per thread** to 2 and press **Reset**. What is the smallest value you can reach now?
 
 <details class="check">
 <summary>The smallest value, with two increments each</summary>
@@ -562,7 +562,7 @@ two withdrawals of 50 from 50: negative in 20 of 20 runs
 
 Both tricks in it are worth remembering.
 
-**The call between the read and the write.** Write `counter += 1` in the loop, and the standard Python counts to exactly 2,000,000 nearly every time. The bug is still there, and the box about the GIL above says why it stays hidden. Real code seldom reads and writes in one breath. It calls something in between, and then six runs of this loop ended between 1,320,843 and 1,712,126.
+**The call between the read and the write.** Write `counter += 1` in the loop, and the standard Python counts to exactly 2,000,000 every time. The bug is still there, and the box about the GIL above says why it stays hidden. Real code seldom reads and writes in one breath. It calls something in between, and then six runs of this loop ended between 1,320,843 and 1,712,126.
 
 **The sleep in the gap.** This is the quickest way to test a suspicion in code that you did not write. Find the line that decides and the line that acts on the decision. Put a short `time.sleep` between them, and let two threads call the function at the same moment, as `two_at_once` does. If the result is wrong with the sleep, then it is wrong without it as well, only more rarely.
 
@@ -619,9 +619,9 @@ page_v2 ['ann sees: Hello, ann', 'ben sees: Hello, ben']
 
 The `Barrier` holds each request at the place where a real one would wait for the database, until both have arrived. Then both read the variable, and it holds whoever wrote last.
 
-**What to do.** The best repair is to have no such variable: hand `user` to every function that needs it, as an argument. Where a framework doesn't let you, `threading.local()` gives every thread its own copy, as `page_v2` shows. (In a program built on `asyncio`, many requests share *one* thread, and the same job is done by `contextvars.ContextVar`.)
+**What to do.** The best repair is to have no such variable: hand `user` to every function that needs it, as an argument. Where a framework doesn't let you, `threading.local()` gives every thread its own copy, as `page_v2` shows. But most servers use their threads again, and the copy stays. A request without a login would then find the user of the request before it, and that is the same fault once more. So empty it at the end of every request. (In a program built on `asyncio`, many requests share *one* thread, and the same job is done by `contextvars.ContextVar`.)
 
-**Where else do threads come from without being asked for?** A timer. A pool that a library starts for its callbacks. A signal handler. A test runner that runs tests side by side. And two *processes* of the same program, such as the web server and a nightly job, meet in the files and the database in the same way, with no thread anywhere.
+**Where else do threads come from without being asked for?** A timer. A pool that a library starts for its callbacks. A test runner that runs tests side by side. (A signal handler is no thread, and it is just as rude. Python runs it on the main thread, in the middle of whatever that was doing. If it asks for a lock that the main thread holds, the program waits for itself.) And two *processes* of the same program, such as the web server and a nightly job, meet in the files and the database in the same way, with no thread anywhere.
 
 **The question:** for every variable that lives longer than one call, a global, a field of a shared object or a default argument such as `seen=[]`, ask: "who else can be in here while I am?"
 
@@ -669,7 +669,7 @@ a sleep in gap 1: 2 sold, and there was 1 seat
 
 With the sleep in gap 2 the program looks healthy, and somebody could call it tested. The harmful gap is the one between the look and the change, and only a sleep *there* shows the race.
 
-**What to do.** Don't try to find the right gap by luck. Find it by reading: mark every place where the code *looks at* shared data and every place where it *acts on* what it saw. Each pair with something in between is a gap, and each gap gets its sleep, one at a time. And where a tool exists that watches the accesses themselves, use it: Go has `go test -race`, and C, C++ and Rust have ThreadSanitizer. They report a race even in a run in which nothing went wrong. Python has no such tool, so the reading is all you have.
+**What to do.** Don't try to find the right gap by luck. Find it by reading: mark every place where the code *looks at* shared data and every place where it *acts on* what it saw. Each pair with something in between is a gap, and each gap gets its sleep, one at a time. And where a tool exists that watches the accesses themselves, use it: Go has `go test -race`, and C, C++ and Rust have ThreadSanitizer. They report a race even in a run in which nothing went wrong. But they only see the data races of [Step 6](#step-6-two-kinds-of-race). If the look takes the lock and the change takes it again, no access is without protection, and the tool says nothing about the gap between them. For Python there are only first attempts at such a tool, from 2026, and they are made for the build without the GIL. So the reading is what you have.
 
 **The question:** "which gap did this test hold open?" If nobody can say, the test has shown that the program works when the threads are polite.
 
@@ -679,7 +679,7 @@ A few more of the same kind, each in a few lines: the question that finds it, ho
 
 **How many quiet days prove that it is gone?** A double booking came about once in 40,000 bookings. Somebody added a log line, there were ten quiet days, and the ticket was closed.
 
-With 5,000 bookings a day, the fault came once in 8 days on average. Ten days are 50,000 bookings. The chance that a fault which is still there stays quiet that long is (1 − 1/40,000)^50,000 = 29%. So in more than one case out of four, ten quiet days are luck. For a chance below 1 in 100 you need 37 quiet days. As a rule of thumb: wait about **4.6 times the usual gap** between two faults for 1%, and 3 times for 5%.
+With 5,000 bookings a day, the fault came once in 8 days on average. Ten days are 50,000 bookings. The chance that a fault which is still there stays quiet that long is (1 − 1/40,000)^50,000 = 29%. So of the faults that are still there, more than one in four gets through ten quiet days unseen. For a chance below 1 in 100 you need 37 quiet days. As a rule of thumb: wait about **4.6 times the usual gap** between two faults for 1%, and 3 times for 5%.
 
 Nobody wants to wait that long, and the log line makes the wait worthless anyway. It takes time, and the log lets the threads in one after the other, so they now meet in other places. Look and write are still two steps. So don't count quiet days. Write the program that forces the two threads into the gap, as under [Does a clean run prove anything?](#does-a-clean-run-prove-anything), and show that it fails before the repair and passes after it.
 
@@ -688,16 +688,16 @@ Nobody wants to wait that long, and the log line makes the wait worthless anyway
 Two complaints. For each, say which question finds it and what you would change. Then open the box.
 
 <details class="check" markdown="1">
-<summary>A function builds an invoice number: <code>def next_number(counter={"n": 0}): counter["n"] += 1; return counter["n"]</code>. It has worked for years in a script. Since it was moved into the web application, two invoices a month carry the same number.</summary>
+<summary>A function builds an invoice number: <code>def next_number(last={"n": 0}): n = last["n"] + 1; log.info("invoice %d", n); last["n"] = n; return n</code>. It has worked for years in a script. Since it was moved into the web application, two invoices a month carry the same number.</summary>
 
-*Who else runs this function, and on which thread?* The default argument is made once, when the function is defined, and every call shares it. In the script there was one caller. In the web application every request thread runs it, and `+= 1` is the three steps of this page. Two requests read the same number. A lock around the two lines repairs it inside one process. But a web application usually runs as *several* processes, and each has its own counter and its own lock. So the number has to come from the one place that all of them share: a sequence in the database.
+*Who else runs this function, and on which thread?* The default argument is made once, when the function is defined, and every call shares it. In the script there was one caller. In the web application every request thread runs it, and a line for the log stands between the read and the write. Now and then, two requests read the same number. A lock around the whole body repairs it inside one process. But a web application usually runs as *several* processes, and each has its own counter and its own lock. So the number has to come from the one place that all of them share: a sequence in the database.
 
 </details>
 
 <details class="check" markdown="1">
 <summary>A team has a test that starts 50 threads, lets each add 1,000 to a shared counter, and checks for 50,000. It has passed every night for a year. A new colleague says that the counter has no lock. The team answers that the test would have found it.</summary>
 
-*Does a clean run prove anything?* No. Each thread is done with its 1,000 additions before the next one has properly started, so they hardly ever overlap, and Python switches threads only every few milliseconds. The test holds no gap open. Put a `time.sleep(0)` or a `Barrier` between the read and the write of the addition, and it fails on the first run. Then add the lock, and keep the test with the barrier.
+*Does a clean run prove anything?* No. Each thread is done with its 1,000 additions before the next one has properly started, so they hardly ever overlap, and Python switches threads only every few milliseconds. The test holds no gap open. Put a `time.sleep(0)` between the read and the write of the addition, and it fails on the first run. Then add the lock, around the read, the sleep and the write, and keep the test with the sleep. (A `Barrier` in the gap shows the race as well. But it can't stay there. Once there is a lock, the thread that holds it waits at the barrier for the other 49, and they wait for the lock. The test hangs for ever.)
 
 </details>
 

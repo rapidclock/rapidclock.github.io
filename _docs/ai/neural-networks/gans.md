@@ -54,15 +54,15 @@ One step for the discriminator with the generator held fixed, then one step for 
 
 ### Step 6: What winning looks like
 
-The data in the program is eight clusters of points on a circle. After 3,000 rounds the generator's points cover all 8 clusters, with 86% of them on a cluster, and the discriminator's average verdict is 0.50 for real points and 0.48 for generated ones: it can no longer tell. That balance point, where neither player can improve against the other, is the goal. Notice what this means for monitoring: neither loss falls steadily towards zero, so a GAN's loss curves do not tell you whether it is working. You have to look at the samples.
+The data in the program is eight clusters of points on a circle. After 3,000 rounds the generator's points cover all 8 clusters, with 86% of them on a cluster, and the discriminator's average verdict is 0.50 for real points and 0.48 for generated ones: at this moment it is guessing. The goal is a balance point where the generated points are spread exactly like the real ones, so that no discriminator could do better than guess. A verdict near 0.5 does not prove that it is reached. This discriminator, trained for 3,000 more rounds against the finished generator, is right about 67% of the points. And the failed game of Step 8 ends with 0.51 and 0.48, with one cluster covered. Notice what this means for monitoring: neither loss falls steadily towards zero, so a GAN's loss curves do not tell you whether it is working. You have to look at the samples.
 
 ### Step 7: A detail in the loss that makes it trainable
 
-The original formulation has the generator minimise `log(1 − D(fake))`. Early in training the discriminator rejects fakes easily, `D(fake)` is near 0, and that loss is almost flat: the learning signal is 0.01 when the discriminator says 0.01. Minimising `−log D(fake)` instead wants the same thing and gives a signal of 0.99 at that point. This is the **non-saturating loss**, and every practical GAN uses it or a successor.
+The original formulation has the generator minimise `log(1 − D(fake))`. Early in training the discriminator rejects fakes easily, `D(fake)` is near 0, and that loss is almost flat: the learning signal, meaning the slope with respect to the discriminator's score before the sigmoid, is 0.01 when the discriminator says 0.01. Minimising `−log D(fake)` instead wants the same thing and gives a signal of 0.99 at that point. This is the **non-saturating loss**, and every practical GAN uses it or a successor.
 
 ### Step 8: Mode collapse
 
-Each kind of thing in the data is called a **mode**: here, one cluster; for faces, something like "older man with glasses". Nothing in the game forces the generator to produce every mode. To fool the discriminator it is enough to produce one thing convincingly. When a generator produces only a few of the modes, that is **mode collapse**. The program provokes it by handicapping the discriminator (it learns three times slower and gets one step for every five of the generator's):
+Each kind of thing in the data is called a **mode**: here, one cluster; for faces, something like "older man with glasses". A perfect end of the game would need every mode. But each turn is played against the discriminator of the moment, and to fool that one it is enough to produce one thing convincingly. When a generator produces only a few of the modes, that is **mode collapse**. The program provokes it by handicapping the discriminator (it learns three times slower and gets one step for every five of the generator's):
 
 | Round | Clusters covered | Favourite cluster | Share of points nearest to it |
 | --- | --- | --- | --- |
@@ -77,27 +77,27 @@ The generator piles its points on the one spot the discriminator currently rates
 
 ### Step 9: Why training is fragile, and the fixes that stuck
 
-There is no single quantity going downhill, only two optimisers pulling against each other. If the discriminator is too weak the generator collapses, as above. If it is too strong it rejects everything with certainty and the generator gets no usable gradient. Years of work went into keeping the two in balance:
+There is no single quantity going downhill, only two optimisers pulling against each other. If the discriminator is too weak the generator collapses, as above. If it is too strong it rejects everything with certainty. The original loss then gives the generator almost no signal. The loss of Step 7 still gives a strong one, but its direction becomes unsteady: with a head start of 3,000 steps for the discriminator, the program covers 4 of 8 clusters on average. Years of work went into keeping the two in balance:
 
 - **Architecture rules** for image GANs: convolutions ([Convolutional Networks](/ai/neural-networks/convolutional-networks/)) in both networks, normalisation layers, no pooling ({% include paper.html id="radford-2015" compact=true %}).
-- **A different game.** Replace "probability of real" with an unbounded score, and have the discriminator, now called a **critic**, estimate how far apart the real and generated distributions are. The generator gets a useful gradient even when the two do not overlap ({% include paper.html id="arjovsky-2017" compact=true %}).
+- **A different game.** Replace "probability of real" with an unbounded score, and have the discriminator, now called a **critic**, estimate how far apart the real and generated distributions are. The generator gets a useful gradient even when the two do not overlap, and the critic's loss, unlike the losses above, falls as the samples get better ({% include paper.html id="arjovsky-2017" compact=true %}).
 - **A penalty on the discriminator's slope**, so that its judgement cannot change abruptly between nearby samples. This is a **gradient penalty**.
 - **Let the discriminator see a whole batch at once**, so it can notice that all the samples look alike ({% include paper.html id="salimans-2016" compact=true %}).
 
 ### Step 10: Conditioning
 
-Give both networks an extra input, such as a class label or a whole image, and the generator learns to produce a sample that fits it. That is a **conditional GAN**. With an image as the condition it becomes image-to-image translation: a sketch to a photo, day to night, low resolution to high ({% include paper.html id="isola-2016" compact=true %}, {% include paper.html id="ledig-2016" compact=true %}). Those systems train with a pixel-by-pixel loss plus the discriminator's judgement. The first keeps the output faithful to the input and the second keeps it sharp.
+Give both networks an extra input, such as a class label or a whole image, and the generator learns to produce a sample that fits it. That is a **conditional GAN**. With an image as the condition it becomes image-to-image translation: a sketch to a photo, day to night, low resolution to high ({% include paper.html id="isola-2016" compact=true %}, {% include paper.html id="ledig-2016" compact=true %}). Those systems train with a comparison to the right image plus the discriminator's judgement. The first paper compares pixel by pixel, the second by the features that a trained image network sees. The first keeps the output faithful to the input and the second keeps it sharp.
 
 ### Step 11: The idea that outlived the model
 
-The lasting contribution is the **adversarial loss**: a learned judge of "does this look real?", added to whatever else a model is trained on. For general image generation from text, diffusion models ([Diffusion](/ai/images/diffusion-models/)) took over around 2021 ({% include paper.html id="dhariwal-2021" compact=true %}): they train stably, because each step is ordinary regression, and they cover the whole variety of the data. But a diffusion model needs many passes to make one image and a GAN's generator needs one. So GANs, and adversarial losses inside other models, remain wherever speed or sharpness decides.
+The lasting contribution is the **adversarial loss**: a learned judge of "does this look real?", added to whatever else a model is trained on. For general image generation, diffusion models ([Diffusion](/ai/images/diffusion-models/)) took over from 2021 on, and in 2022 for images from text ({% include paper.html id="dhariwal-2021" compact=true %}): they train stably, because each step is ordinary regression, and they cover more of the variety in the data. But a diffusion model needs many passes to make one image and a GAN's generator needs one. So GANs, and adversarial losses inside other models, remain wherever speed or sharpness decides.
 
 ## What people get wrong
 
 - **"The generator learns by looking at real data."** It never sees a real sample. Everything it knows arrives as a gradient through the discriminator.
 - **"A falling loss means the GAN is improving."** There are two losses pulling against each other, and success is a stalemate. Look at the samples.
 - **"The discriminator is the product."** It is scaffolding. After training it is usually thrown away and only the generator is kept.
-- **"A stronger discriminator makes a better generator."** A discriminator that is always certain gives a flat gradient, and the generator learns nothing. The two must stay roughly matched.
+- **"A stronger discriminator makes a better generator."** Not in the original game. With five discriminator steps to one generator step, the program covers 6.4 clusters on average over twenty starts, and the fair game 7.7. There the two must stay roughly matched. The critic of Step 9 is the exception: the better it is trained, the better its gradient.
 - **"Good samples mean the model learned the data."** A collapsed generator can make flawless samples of one kind and none of the others. Quality and coverage are separate questions.
 - **"Diffusion made GANs obsolete."** For open-ended image generation, largely. Wherever one fast pass matters, a GAN or an adversarial loss inside another model is still the tool.
 
@@ -105,7 +105,7 @@ The lasting contribution is the **adversarial loss**: a learned judge of "does t
 
 {% include viz.html type="gan-game" %}
 
-This plays the game for real in your browser, with the same two networks, losses and optimiser as the program below. The amber points are what the generator makes from 300 fixed noise vectors; the teal points are real data. The background is the discriminator's verdict at each spot: teal where it says "real", rose where it says "generated". The bars on the right count where the generated points landed. Each frame is 25 rounds of training; press Keep training for more rounds.
+This plays the game for real in your browser, with the same two networks, losses and optimiser as the program below. The amber points are what the generator makes from 300 fixed noise vectors; the teal points are real data. A point that leaves the picture is drawn on its edge. The background is the discriminator's verdict at each spot: teal where it says "real", rose where it says "generated". The bars on the right count where the generated points landed. Each frame is 25 rounds of training; press Keep training for more rounds.
 
 1. Play the default. The amber blob spreads, finds the clusters one by one, and the background fades towards neutral around them as the discriminator loses its ability to tell the two apart.
 2. Set discriminator speed to 0.3× and generator steps to 5, then press Keep training a few times. The generator outruns its critic: for long stretches all its points bunch together near a single cluster, then jump to another when the discriminator catches up. That is mode collapse.
@@ -125,7 +125,7 @@ This plays the game for real in your browser, with the same two networks, losses
 
 **What you will have at the end.** A generator and a discriminator, both trained by gradients you compute yourself, that learn to produce eight clusters of points from noise; then the same pair collapsing when the discriminator falls behind.
 
-**Before you start.** [Backpropagation](/ai/neural-networks/backpropagation/) and [Training in Practice](/ai/neural-networks/training-in-practice/) (backward passes, Adam), [Logistic Regression](/ai/ml/logistic-regression/) (the sigmoid and its loss). [NumPy for this track](/ai/math/numpy/), builds 2, 4 and 7.
+**Before you start.** [Backpropagation](/ai/neural-networks/backpropagation/) and [Training in Practice](/ai/neural-networks/training-in-practice/) (backward passes, Adam), [Logistic Regression](/ai/ml/logistic-regression/) (the sigmoid and its loss). [NumPy for this track](/ai/math/numpy/), builds 2, 4, 7 and 8.
 
 ### Build 1: Data worth imitating
 
@@ -273,9 +273,8 @@ One discriminator step, then `g_steps` generator steps, repeated. Each network h
 ### Build 9: Three experiments
 
 ```python
-def main() -> None:
-    print("1. Evenly matched: one discriminator step, one generator step")
-    G, D = train(seed=1, steps=3000, every=500)
+def verdict(G: list, D: list) -> None:
+    """The average verdict of the discriminator on 2,000 new real and 2,000 new generated points."""
     rng = np.random.default_rng(5)
     fake, _ = forward(G, rng.normal(0, 1, (2000, Z)))
     d_real = sigmoid(forward(D, real_batch(rng, 2000))[0]).mean()
@@ -283,11 +282,19 @@ def main() -> None:
     print(f"  discriminator's average verdict: real points {d_real:.2f}, generated points {d_fake:.2f}")
 ```
 
+```python
+def main() -> None:
+    print("1. Evenly matched: one discriminator step, one generator step")
+    G, D = train(seed=1, steps=3000, every=500)
+    verdict(G, D)
+```
+
 A fair game, followed by the discriminator's average verdict on fresh real and generated points.
 
 ```python
 print("2. A discriminator that cannot keep up: it learns 3 times slower and the generator takes 5 steps to its 1")
-train(seed=1, steps=1500, every=250, lr_d=3e-4, g_steps=5)
+G, D = train(seed=1, steps=1500, every=250, lr_d=3e-4, g_steps=5)
+verdict(G, D)
 ```
 
 The same game with the discriminator handicapped: it learns three times slower and gets one step for every five of the generator's.
@@ -322,13 +329,14 @@ Run the complete program (it is under "In code" on the page). It prints:
   1000         1 of 8                  7%          2    60%
   1250         1 of 8                 18%          5   100%
   1500         1 of 8                 21%          4   100%
+  discriminator's average verdict: real points 0.51, generated points 0.48
 3. Why the generator's loss is -log D(fake) and not log(1 - D(fake))
   discriminator says 0.50: learning signal 0.50 with -log D, 0.50 with log(1 - D)
   discriminator says 0.10: learning signal 0.90 with -log D, 0.10 with log(1 - D)
   discriminator says 0.01: learning signal 0.99 with -log D, 0.01 with log(1 - D)
 ```
 
-In the fair game the generator covers all eight clusters and the discriminator's verdict ends near 0.50 for both real and generated points: it can no longer tell them apart, which is what winning looks like for the generator. In the handicapped game nearly all the points pile up near a single cluster, and the favourite cluster changes from row to row: 5, then 7, 3, 2, 5, 4. That is **mode collapse**. The generator finds the one spot the slow discriminator currently rates highest, moves everything there, and moves on when the discriminator catches up. In the last block, `-log D` still gives a strong signal (0.99) when the discriminator is sure the points are fake; `log(1 - D)` gives almost none (0.01), which is why every practical GAN uses the first form.
+In the fair game the generator covers all eight clusters and the discriminator's verdict ends near 0.50 for both real and generated points. The handicapped game ends with nearly the same verdict, 0.51 and 0.48, although its generator has failed. So do not read success from the verdict: count what the generator makes. In that second game nearly all the points pile up near a single cluster, and the favourite cluster changes from row to row: 5, then 7, 3, 2, 5, 4. That is **mode collapse**. The generator finds the one spot the slow discriminator currently rates highest, moves everything there, and moves on when the discriminator catches up. In the last block, `-log D` still gives a strong signal (0.99) when the discriminator is sure the points are fake; `log(1 - D)` gives almost none (0.01), which is why practical GANs use the first form or one of its successors.
 
 **Break it on purpose.** Change `(sigmoid(score_fake) - 1) / n` to `sigmoid(score_fake) / n` and run it again. These lines change:
 
@@ -339,18 +347,21 @@ In the fair game the generator covers all eight clusters and the discriminator's
   2000         0 of 8                  0%          7   100%
   2500         0 of 8                  0%          7   100%
   3000         0 of 8                  0%          7   100%
+  discriminator's average verdict: real points 1.00, generated points 0.00
 ```
+
+The second game goes the same way.
 
 In `train_generator`, the generator is now trained as if its points should be labelled fake. It moves them to wherever the discriminator is most certain they are fake, which is the opposite of the game. One sign decides whether the two networks compete or cooperate, and no error message tells you which you wrote. Always check a GAN by looking at what it generates.
 
 ### Take it further
 
 - Run the fair game with seeds 0 to 4. It covers 7, 8, 8, 7 and 6 clusters. Even a healthy GAN can quietly drop a mode, and nothing in its loss says so.
-- Give the discriminator the advantage instead: five discriminator steps per generator step. Does coverage improve or get worse?
-- Smooth the labels: train the discriminator towards 0.9 for real points instead of 1 (change `sigmoid(score_real) - 1` to `sigmoid(score_real) - 0.9`). This is one-sided label smoothing, a standard stabiliser.
-- Set `Z = 1`. The generator can now only draw a curve through the plane. How does it try to cover eight clusters?
-- Make it conditional: append a one-hot cluster number to the generator's noise and to the discriminator's input, then ask the generator for cluster 3 only.
-- Turn it into a Wasserstein GAN: remove the sigmoid, make the discriminator's loss "mean score of fakes minus mean score of reals", and clip its weights to a small range after each step.
+- Give the discriminator the advantage instead: five discriminator steps per generator step. Does coverage improve or get worse? (Worse: seeds 0 to 4 cover 4, 7, 8, 5 and 7 clusters.)
+- Smooth the labels: train the discriminator towards 0.9 for real points instead of 1 (change `sigmoid(score_real) - 1` to `sigmoid(score_real) - 0.9`). This is one-sided label smoothing, a standard stabiliser. (On this small problem it changes nothing: 7.7 clusters on average over twenty starts, with it and without it.)
+- Set `Z = 1`. The generator can now only draw a curve through the plane. How does it try to cover eight clusters? (It threads the curve from one cluster to the next. Seeds 0 to 4 reach 5, 6, 5, 5 and 4 of them, and 28% to 56% of the points lie on the stretches in between.)
+- Make it conditional: append a one-hot cluster number to the generator's noise and to the discriminator's input, then ask the generator for cluster 3 only. Of the blame on the discriminator's input, hand only the first two columns to the generator. (With seeds 0 to 4, between 76% and 100% of the points land on cluster 3.)
+- Turn it into a Wasserstein GAN: remove the sigmoid, make the discriminator's loss "mean score of fakes minus mean score of reals", and clip its weights to a small range after each step. The generator's loss becomes minus the mean score of its points. (The range matters. With −0.1 to 0.1, seeds 0 to 4 cover 7, 8, 8, 8 and 1 clusters. With the paper's −0.01 to 0.01 they cover 2 at most.)
 
 ## In code
 
@@ -473,17 +484,22 @@ def train(seed: int, steps: int, every: int, lr_d: float = 1e-3, g_steps: int = 
             print(f"  {step:4d}  {covered:8d} of {K}  {on_cluster:18.0%}  {favourite:9d}  {share:5.0%}")
     return G, D
 
-def main() -> None:
-    print("1. Evenly matched: one discriminator step, one generator step")
-    G, D = train(seed=1, steps=3000, every=500)
+def verdict(G: list, D: list) -> None:
+    """The average verdict of the discriminator on 2,000 new real and 2,000 new generated points."""
     rng = np.random.default_rng(5)
     fake, _ = forward(G, rng.normal(0, 1, (2000, Z)))
     d_real = sigmoid(forward(D, real_batch(rng, 2000))[0]).mean()
     d_fake = sigmoid(forward(D, fake)[0]).mean()
     print(f"  discriminator's average verdict: real points {d_real:.2f}, generated points {d_fake:.2f}")
 
+def main() -> None:
+    print("1. Evenly matched: one discriminator step, one generator step")
+    G, D = train(seed=1, steps=3000, every=500)
+    verdict(G, D)
+
     print("2. A discriminator that cannot keep up: it learns 3 times slower and the generator takes 5 steps to its 1")
-    train(seed=1, steps=1500, every=250, lr_d=3e-4, g_steps=5)
+    G, D = train(seed=1, steps=1500, every=250, lr_d=3e-4, g_steps=5)
+    verdict(G, D)
 
     print("3. Why the generator's loss is -log D(fake) and not log(1 - D(fake))")
     for d in (0.5, 0.1, 0.01):
@@ -516,15 +532,16 @@ Output:
   1000         1 of 8                  7%          2    60%
   1250         1 of 8                 18%          5   100%
   1500         1 of 8                 21%          4   100%
+  discriminator's average verdict: real points 0.51, generated points 0.48
 3. Why the generator's loss is -log D(fake) and not log(1 - D(fake))
   discriminator says 0.50: learning signal 0.50 with -log D, 0.50 with log(1 - D)
   discriminator says 0.10: learning signal 0.90 with -log D, 0.10 with log(1 - D)
   discriminator says 0.01: learning signal 0.99 with -log D, 0.01 with log(1 - D)
 ```
 
-The first block is the fair game: by round 1,500 all eight clusters are covered, and by round 3,000, 86% of the generated points sit on a cluster. The favourite cluster holds only 15% of the points, close to the fair share of one in eight (12.5%), so no cluster is being favoured. The discriminator's final verdict is 0.50 on real points and 0.48 on generated ones: it has been reduced to guessing, which is what winning looks like for the generator.
+The first block is the fair game: by round 1,500 all eight clusters are covered, and by round 3,000, 86% of the generated points sit on a cluster. The favourite cluster holds only 15% of the points, close to the fair share of one in eight (12.5%), so no cluster is being favoured. The discriminator's final verdict is 0.50 on real points and 0.48 on generated ones: it has been reduced to guessing. That is what a perfect generator would lead to, but it is no proof of one, as the second block shows.
 
-The second block is the same game with the discriminator handicapped. Coverage never gets past one cluster, and the favourite share is often 100%: the generator puts every point in one place, then moves them all when the discriminator catches up (cluster 5, then 7, 3, 2, 5, 4). The last block is step 7 as numbers: when the discriminator is sure a point is fake (verdict 0.01), `-log D` still gives a learning signal of 0.99 and `log(1 - D)` gives 0.01.
+The second block is the same game with the discriminator handicapped. Coverage never gets past one cluster, and the favourite share is often 100%: the generator puts every point in one place, then moves them all when the discriminator catches up (cluster 5, then 7, 3, 2, 5, 4). The verdict, 0.51 and 0.48, looks just like the one of the fair game. The last block is step 7 as numbers: when the discriminator is sure a point is fake (verdict 0.01), `-log D` still gives a learning signal of 0.99 and `log(1 - D)` gives 0.01.
 
 ## Where it shows up
 
@@ -535,7 +552,7 @@ The second block is the same game with the discriminator handicapped. Coverage n
 - **Synthetic faces and data.** StyleGAN-family models for faces, and GANs for generating training data where real data is scarce or private.
 
 <div class="callout callout-dated" markdown="1">
-**As of December 2026.** The widely used text-to-image and video generators are diffusion or autoregressive models; none of the leading ones is a pure GAN. GAN research continues on a smaller scale: a 2024 paper showed that a simplified, modernised GAN can be competitive with diffusion models on standard image benchmarks ({% include paper.html id="huang-2025" compact=true %}), and a 2026 paper reports distilling large text-to-image models into one-step generators with a single adversarial objective ({% include paper.html id="li-2026" compact=true %}; the authors' own results).
+**As of December 2026.** The widely used text-to-image and video generators are diffusion or autoregressive models; none of the leading ones is a pure GAN. GAN research continues on a smaller scale: a paper at the NeurIPS conference of 2024 showed that a simplified, modernised GAN can be competitive with diffusion models on standard image benchmarks ({% include paper.html id="huang-2025" compact=true %}), and a 2026 paper reports distilling large text-to-image models into one-step generators with a single adversarial objective ({% include paper.html id="li-2026" compact=true %}; the authors' own results).
 </div>
 
 ## The papers
@@ -567,12 +584,12 @@ Four papers mark the main line. The others cited on this page have notes in the 
 
 <details class="check">
 <summary>After successful training, what does the discriminator output for a real sample?</summary>
-<p>About 0.5. It can no longer tell real from generated.</p>
+<p>About 0.5, because it can no longer tell real from generated. The reverse does not hold: the collapsed game on this page ends near 0.5 too.</p>
 </details>
 
 <details class="check">
 <summary>What is mode collapse, and why does the game allow it?</summary>
-<p>The generator produces only some of the kinds of data. Fooling the discriminator needs convincing samples, not varied ones.</p>
+<p>The generator produces only some of the kinds of data. Fooling the discriminator of the moment needs convincing samples, not varied ones.</p>
 </details>
 
 <details class="check">

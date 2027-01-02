@@ -72,9 +72,11 @@ _dmarc.office.example.           TXT  "v=DMARC1; p=none; rua=mailto:postmaster@o
 
 - **SPF**: "Mail from office.example comes only from this address: 203.0.113.2." The receiver compares it with the address of the TCP connection. That one cannot be forged so easily. `-all` at the end means "and from nobody else". (Instead of addresses, the rule can say `mx`, the machines in the MX record, or `include:`, the rule of somebody who sends for you.)
 - **DKIM**: the sending server signs the message with a private key, as you know it from [TLS](/networking/services/tls/). The public key is in DNS (`p=`). If a single letter was changed on the way, the signature no longer fits. `mail` in front is a name for this key, so that a domain can have several.
-- **DMARC**: "If neither SPF nor DKIM vouches for the name that the reader sees in `From:`, then do this with the message (`p=`), and send me reports (`rua=`)." Begin with `p=none`: do nothing, only report. Read the reports for some weeks until you have found all of your own senders. Then go on to `p=quarantine` (the spam folder) and to `p=reject`.
+- **DMARC**: "If neither SPF nor DKIM vouches for the name that the reader sees in `From:`, then do this with the message (`p=`), and send me reports (`rua=`)." Begin with `p=none`: do nothing, only report. Read the reports for some weeks until you have found all of your own senders. Then go on to `p=quarantine` (the spam folder), and to `p=reject` if nobody in your company writes to mailing lists.
 
 SPF looks at the envelope, and only DMARC connects this with the name that Ann sees.
+
+**Mail that is passed on breaks SPF.** Say Ann has all her mail forwarded to a private mailbox. Then harbor's server connects to the next one with its own address, and Bob's name is still on the envelope. SPF says `fail`, although nobody has lied. The DKIM signature survives this trip, as long as nobody changes the letter. So never rely on SPF alone. A mailing list that adds a line at the end breaks the signature, too. That is why [the DMARC standard](https://www.rfc-editor.org/rfc/rfc9989#section-7.4) advises against `p=reject` for a domain whose people write to mailing lists.
 
 If your own domain lacks these three, big providers sort your mail into spam or refuse it. This is the most common reason today for "our mails do not arrive".
 
@@ -179,7 +181,7 @@ This refusal is important. A server that passes on mail for anyone to anywhere i
 
 ### Where is Bob's message?
 
-Harbor's mail server is switched off for an hour. Bob does not know that, and writes to Ann. curl plays his mail program and hands the message to the office's server:
+Harbor's mail server is switched off for an hour. Bob does not know that, and writes to Ann. Write his letter into the file `/tmp/letter` first, with the lines that you see here. curl then plays his mail program and hands the message to the office's server:
 
 ```text
 laptop$ cat /tmp/letter
@@ -331,7 +333,7 @@ Server Temp Key: X25519, 253 bits
 250 CHUNKING
 ```
 
-The server offers `STARTTLS`, and the rest is as on the [TLS page](/networking/services/tls/). Clean up with `sudo ./netlab.sh fix`.
+The server offers `STARTTLS`, and the rest is as on the [TLS page](/networking/services/tls/). But look at the name. The certificate is made out for the web site, and not for `mail.harbor.example`. `Verification: OK` only means that this laptop trusts the one who issued it. Add `-verify_hostname mail.harbor.example`, and you read `hostname mismatch`. Most sending servers don't mind, as you know from step 6. A domain with MTA-STS would need a certificate with the right name. Clean up with `sudo ./netlab.sh fix`.
 
 ## Build it by hand
 
@@ -706,7 +708,7 @@ if __name__ == "__main__":
 | --- | --- | --- |
 | "I have sent it, and nothing has arrived" | It waits, or it came back, or it lies in the spam folder | Your server's log: `deferred`, `bounced` or `sent`? The text in brackets says why |
 | Outgoing mail hangs, `timed out` on port 25 | Your provider blocks port 25, as almost all do for homes and clouds | `nc -zv` to port 25 of another server. Send through a server that is allowed to |
-| `550 5.7.23 ... SPF` or similar | You send from an address that is not in the rule | `dig TXT yourdomain`. Add the new server or service to the rule. There may be only one line with `v=spf1`. With two, the rule is void (`permerror`), and then even mail from the right address is refused |
+| `550 5.7.23 ... SPF` or similar | You send from an address that is not in the rule. Or the receiver has the mail passed on | Whose address stands in the message? If it is yours, `dig TXT yourdomain`, and add the new server or service to the rule. If it is a stranger's, somebody has passed the mail on. Leave the rule alone, and sign your mail with DKIM. There may be only one line with `v=spf1`. With two, the rule is void (`permerror`). Then it vouches for nobody, not even for the right address. Some receivers refuse such mail, and others deliver it without a word |
 | Everything goes to spam at one provider | DKIM or DMARC missing, no name for your address (PTR), a bad reputation | "Show original" there lists the results. `dig -x` for your address |
 | The first mail comes 15 minutes late, then all are fast | Greylisting | Nothing. It is on purpose |
 | No mail since the web site moved | The MX pointed to the old machine's name | `dig MX`, and then the address of that name. Correct the record |
@@ -716,18 +718,18 @@ if __name__ == "__main__":
 ## Check yourself
 
 <details class="check">
-<summary>A partner says: "We have not got your mail." Your server's log says: `status=sent (250 2.0.0 Ok: queued as 4F2A1)`. Where do you go on searching?</summary>
+<summary>A partner says: "We have not got your mail." Your server's log says: <code>status=sent (250 2.0.0 Ok: queued as 4F2A1)</code>. Where do you go on searching?</summary>
 <p>On their side. Their server has accepted the message and has given it a number. Send them the time and this number. Their administrator can find it. It is probably in the spam folder or in quarantine.</p>
 </details>
 
 <details class="check">
-<summary>The log says: `status=deferred (451 4.7.1 try again later)`. Do you have to do something?</summary>
+<summary>The log says: <code>status=deferred (451 4.7.1 try again later)</code>. Do you have to do something?</summary>
 <p>Not at first. The message is in the queue and will be sent again. If it still says so after an hour, look at the text. Perhaps the other side limits how much it takes from you.</p>
 </details>
 
 <details class="check">
 <summary>The company starts using a newsletter service. Since then, half of the newsletters have disappeared. What was forgotten?</summary>
-<p>The service sends in your name, but from its own addresses. SPF must include them, and the service needs a DKIM key in your DNS. With a strict DMARC rule, the mails are thrown away without it.</p>
+<p>The service sends in your name, but from its own addresses. It has to sign them for your domain, and its DKIM key belongs in your DNS. With a strict DMARC rule, the mails are thrown away without it. Adding the service to your SPF rule helps only if it writes your domain on the envelope. Many services write their own there, to collect the reports.</p>
 </details>
 
 <details class="check">

@@ -83,7 +83,7 @@ The difference between them is *what the caption changes*. So go further in that
 direction = untold + guidance · (told − untold)
 ```
 
-With guidance 1 this is the plain model. With 0 the caption is ignored. With 2 the caption's effect is doubled. This is **classifier-free guidance**.
+With guidance 1 this is the plain model. With 0 the caption is ignored. With 2 the caption's effect is doubled. This is **classifier-free guidance**. Mind the counting: some tools use `told + guidance · (told − untold)`. There 0 is the plain model, and their 1 is our 2. When a model card asks for a guidance of 0, it means "no guidance", and not "ignore the caption".
 
 ```text
 guidance   does what it was told   spread   'yellow high' (never seen)
@@ -98,21 +98,21 @@ At 2, obedience rises from 93% to 99%, and the combination it never saw goes fro
 
 ### Step 5: What it costs
 
-Read the "spread" column. Real pictures of one caption vary by 0.59. The plain model gives 0.62. At guidance 2 it is 0.47, and at 8 it is 0.24.
+Read the "spread" column. It measures the pictures for one caption, "red low". Real ones vary by 0.59. The plain model gives 0.62. At guidance 2 it is 0.47, and at 8 it is 0.24. The step to 2 costs every caption some of its variety, with every starting seed that we tried.
 
-Exaggerating makes pictures *more typical of the caption than real pictures are*. You get the most apple-like apple, again and again. Push it to 8 and obedience itself falls back to 90%: the pictures have been shoved past the real ones, out to where the network never trained. On photographs you see it as burnt colours, plastic skin and hard contrast.
+Exaggerating makes pictures *more typical of the caption than real pictures are*. You get the most apple-like apple, again and again. Push it to 8 and the pictures are shoved past the real ones, out to where the network never trained. A "red high" lands at a height of 7.3, while real ones sit near 1.5. What the network does out there is luck. In this run "green high" loses its colour, and obedience falls back to 90%. Two other seeds kept 97% and 100%. On photographs you see it as burnt colours, plastic skin and hard contrast.
 
-**Guidance trades variety for obedience, and too much loses both.** Typical settings are 3 to 5 for current models. It also doubles the cost, because the network runs twice per step.
+**Guidance trades variety for obedience, and too much can lose both.** Typical settings are 3 to 5 for current models. It also doubles the cost, because the network runs twice per step.
 
-Two refinements are now common. Apply guidance only in the *middle* of the walk: early on it kills variety, late on it does nothing useful. And replace the empty caption with a description of what you do *not* want, "blurry, extra fingers". That is a **negative prompt**, and it works because you are steering away from whatever sits in the "untold" place.
+Two refinements are now common. Apply guidance only in the *middle* of the walk: early on it kills variety, late on it does nothing useful. And replace the empty caption with a description of what you do *not* want, "blurry, extra fingers". That is a **negative prompt**, and it works because you are steering away from whatever sits in the "untold" place. Without guidance nothing steers, so a negative prompt does nothing in most fast distilled models.
 
 ### Step 6: Inside a modern image model
 
-You now have all the parts. A 2026 text-to-image model has four:
+You now have all the parts. Most text-to-image models of 2026 have four:
 
 1. **Text encoder**: turns the caption into one vector per word piece. It used to be the text half of [CLIP](/ai/multimodal/images-and-text/). It is now usually a frozen language model of several billion weights, because language models understand "to the left of" and "not".
-2. **Autoencoder**: between pixels and a [latent grid](/ai/images/image-autoencoders/) 8 or 16 times smaller each way.
-3. **Diffusion transformer**: cuts the latent into patches, usually 2 × 2, and predicts the [flow direction](/ai/images/flow-matching/) for each. It holds most of the learned weights, from 3 to 80 billion.
+2. **Autoencoder**: between pixels and a [latent grid](/ai/images/image-autoencoders/) 8 or 16 times smaller each way. A few new models do without it and work on pixels.
+3. **Diffusion transformer**: cuts the latent into patches, usually 2 × 2, and predicts the [flow direction](/ai/images/flow-matching/) for each. This is the part that gets trained. In open models it has from 0.4 billion weights, for a phone, to 33 billion. The frozen text encoder can be as large as that again.
 4. **Sampler**: the loop that walks from noise to latent, with guidance.
 
 The third part was a U-Net until about 2023 ([Detection and Segmentation](/ai/images/detection-and-segmentation/)). A plain transformer replaced it for a simple reason: more compute reliably gave better pictures, along a smooth curve.
@@ -136,9 +136,9 @@ Words cannot say "in exactly this pose". Three additions handle the rest:
 - **"Guidance makes the picture better."** It makes it more *typical*. Up to a point people prefer that.
 - **"The language model draws the picture."** It is frozen and only supplies vectors. It never sees the picture.
 - **"A longer prompt confuses it."** Older models cut the text off after 77 tokens. Current ones were trained on long descriptions and do *worse* on short prompts. Tools rewrite your five words into a paragraph behind the scenes.
-- **"'No elephants' removes elephants."** With weaker text encoders it adds them, since the vector for "elephant" is in there. Use the negative prompt.
+- **"'No elephants' removes elephants."** With weaker text encoders it adds them, since the vector for "elephant" is in there. Use the negative prompt, if your model runs with guidance.
 - **"It cannot count because it is stupid."** Captions in the training data rarely say "five". Data that counts fixes much of it.
-- **"The unconditional model is wasted training."** It is one tenth of the captions, and guidance is impossible without it.
+- **"The unconditional model is wasted training."** It is one tenth of the captions, and it gives guidance its "untold" half. (There is a way round it: put a random *other* caption in the "untold" place. It works nearly as well, also in our toy.)
 
 ## Try it yourself
 
@@ -146,24 +146,27 @@ Words cannot say "in exactly this pose". Three additions handle the rest:
 
 Two kinds of picture: "red" ones (left cloud) and "blue" ones (right cloud), which overlap in the middle. You ask for **blue**. The arrow shows, for one dot, the told and untold directions and the exaggerated one.
 
-1. Set **Guidance** to 1 and run. The samples match the blue cloud, including the part that overlaps with red.
-2. Set it to 3. They leave the overlap. Look at the spread.
-3. Set it to 8. The samples are packed at the far edge, where there is hardly any real blue picture.
+1. Set **Guidance** to 1 and run. The samples match the blue cloud, including the part that overlaps with red. (12% of them lie on the red side.)
+2. Set it to 3. They leave the overlap. Look at the spread. (From left to right it falls from 0.71 to 0.43. Up and down nothing changes, because red and blue don't differ there.)
+3. Set it to 8. The samples are packed at the far edge, where there is hardly any real blue picture. (Only one real blue picture in a hundred lies further right than the middle of these.)
 
 ## Getting the data ready
 
-- **Caption dropping is part of the data.** Blank about 10%. Without it there is no guidance.
+- **Caption dropping is part of the data.** Blank about 10%. Without it an empty caption means nothing to the network, and the usual guidance goes wrong. The experiment below shows how.
 - **Vary the captions.** For each picture keep a long one, a short one and a list of tags, and pick at random. A model trained only on long ones fails on short prompts.
-- **Compute the text vectors once.** The encoder is frozen, so store its output beside the latents. This often doubles training speed.
+- **Compute the text vectors once.** The encoder is frozen, so store its output beside the latents. Then billions of frozen weights need not run, or even be loaded, during training. For a small network on small pictures that is half of the work. For one of six billion weights at 1024 pixels it is a hundredth.
 - **Hold back combinations.** Decide which pairs, such as "purple boot", never appear, and test on them. It is the only way to know whether the model combines or remembers.
 
 ## Build it by hand
 
-You will build a world with two-word captions and one forbidden pair, a network whose layers are steered by the caption, training with dropped captions, and a sampler with guidance. About 90 lines, forty seconds.
+You will build a world with two-word captions and one forbidden pair, a network whose layers are steered by the caption, training with dropped captions, and a sampler with guidance. About 90 lines, a little over a minute.
 
 ### Build 1: Pictures and captions
 
 ```python
+import torch
+import torch.nn as nn
+
 WORDS = ["", "red", "green", "blue", "yellow", "high", "low"]     # word 0 means "nothing said"
 HUE = torch.tensor([[2.0, 0, 0], [0, 2.0, 0], [0, 0, 2.0], [2.0, 2.0, 0]])
 
@@ -252,6 +255,8 @@ def sample(model, words, guidance, gen, steps=30):
 ### Build 5: Turn the dial
 
 ```python
+torch.manual_seed(0)
+gen = torch.Generator().manual_seed(1)
 model = train(gen)
 real, words = pictures(4000, gen)
 never = torch.tensor([[WORDS.index("yellow"), WORDS.index("high")]]).repeat(2000, 1)
@@ -276,8 +281,8 @@ guidance   does what it was told   spread   'yellow high' (never seen)
        8                  90%        0.24                100%
 ```
 
-- At 0 it draws anything: 15% match, near the 1 in 8 of pure chance.
-- At 2 it obeys best. By 8 it is worse than the plain model.
+- At 0 it draws anything: 15% match, and that is pure chance. It is a little more than 1 in 8, because "yellow low" comes twice as often as the other pairs.
+- At 2 it obeys in 99% or more, with each of three seeds. At 8 this run is worse than the plain model. That part depends on the seed.
 - "Yellow high" was never in the data and works. It learned the words separately and combined them.
 
 **Break it on purpose.** Never drop a caption: change `blank=0.1` to `blank=0.0`.
@@ -294,10 +299,10 @@ The obedience column has never looked better. **Now read the spread.** At guidan
 
 ### Take it further
 
-1. Apply guidance only for times between 0.3 and 0.8. Can you get the obedience of 2 with the spread of 1?
-2. Use "red" in the "untold" place in place of the empty word, and ask for "low". Do red pictures disappear?
-3. Wrongly caption 20% of the training pictures. What does the plain model do? What does guidance do?
-4. Freeze the trained model and add a zero-started second input that carries a wanted height. You have built a ControlNet.
+1. Apply guidance only for times between 0.3 and 0.8. Can you get the obedience of 2 with the spread of 1? (Not this way. You get 99% and the spread of guidance 2. In this world each caption is one round cloud, so there is no choice of layouts that early guidance could spoil, as it does with real pictures. Here the *start* is the better place: guidance 4 only for times from 0.8 to 1 obeys in 99.8%, with a little more spread.)
+2. Use "red" in the "untold" place in place of the empty word, and ask for "low". Do red pictures disappear? (At guidance 2 they fall from 41% to 2%. But you don't get "anything but red". You get what is least like red: 66% of the pictures are green, and all of them at guidance 4. Yellow, which contains red, gets rarer too.)
+3. Wrongly caption 20% of the training pictures. What does the plain model do? What does guidance do? (The plain model obeys in 77%, and for "yellow high" in only half of the cases. It has learned how unreliable captions are. Guidance 2 brings it back to 97%, and 4 to 100%.)
+4. Freeze the trained model. Add a trained copy of it that also receives a wanted height, and connect the two through layers that start at zero. You have built a ControlNet. (At first nothing changes. Ask for any height between −2.5 and 2.5: after 100 training steps the pictures are 0.3 off on average, after 300 steps 0.1, and 94% of the colours stay right all the time.)
 
 ## In code
 
@@ -464,10 +469,10 @@ The new pictures overwrote the general word. Train fewer steps, use a lower-rank
 
 <details class="check">
 <summary>Why are the connections from a ControlNet to the original model started at zero?</summary>
-<p>So that at the first step the output is exactly the trained model's. If they started at random, the first updates would push noise into a working network and damage it before the control had learned anything.</p>
+<p>So that at the first step the output is exactly the trained model's. The original itself is frozen and safe. But with a random start its output would be disturbed from the first step, and that noise would also pull at the copy, which began with good weights, before the control had learned anything.</p>
 </details>
 
 <details class="check">
 <summary>You fine-tune a public model on your 5,000 pictures, all with captions. Afterwards guidance above 2 gives ugly pictures. What happened?</summary>
-<p>Without dropped captions, the "nothing" half was not trained along. It still draws the old data while the captioned half has moved. Their difference no longer means "what the caption adds". Blank 10% of your captions and train again.</p>
+<p>Without dropped captions, the "nothing" half was not trained. It shares its weights with the other half, so it drifted along and now draws neither the old pictures nor the new ones. The difference between the two no longer means "what the caption adds", and exaggerating it drives all pictures for one caption to the same spot. Blank 10% of your captions and train again.</p>
 </details>

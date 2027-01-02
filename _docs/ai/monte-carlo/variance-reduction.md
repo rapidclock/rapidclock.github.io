@@ -46,7 +46,7 @@ Three of the six methods rest on one line of algebra from [Two Variables Togethe
 
 $$\text{Var}(X \pm Y) = \text{Var}(X) + \text{Var}(Y) \pm 2\,\text{Cov}(X, Y)$$
 
-Adding two quantities that move in opposite directions (negative covariance) gives a total that varies less than either would suggest. Subtracting two that move together does the same. Antithetic pairs arrange the first. Control variates and common random numbers arrange the second. In each case the correlation ρ between the two quantities predicts the gain before you run anything, and the program prints those predictions beside the measured gains.
+Adding two quantities that move in opposite directions (negative covariance) gives a total that varies less than either would suggest. Subtracting two that move together does the same. Antithetic pairs arrange the first. Control variates and common random numbers arrange the second. In each case the correlation ρ between the two quantities predicts the gain. A small trial run is enough to estimate ρ, before you pay for the full one. The program prints these predictions after the measured gains.
 
 ### Step 1: Antithetic pairs
 
@@ -102,7 +102,7 @@ overflow and demand                  +0.747   control variate, 1 / (1 - rho^2) =
 
 Overflow and demand have correlation 0.75, which predicts 2.26 times fewer samples, and the table measured 2.3. The formula is worth memorising for what it says about choosing a control. A correlation of 0.75 gives a factor of 2. A correlation of 0.99 gives a factor of 50. The gains are all in the last few points of correlation.
 
-So the best control is a quantity that closely tracks your output *and* whose mean you know exactly. The classic source is a simplified version of the same problem that has a formula. Pricing a complicated financial contract, use a simple contract on the same simulated prices. Simulating a complicated queue, use the textbook queue driven by the same arrivals. [Project: Pricing an Option](/ai/monte-carlo/project-option-pricing/) gets a factor in the thousands this way.
+So the best control is a quantity that closely tracks your output *and* whose mean you know exactly. The classic source is a simplified version of the same problem that has a formula. Pricing a complicated financial contract, use a simple contract on the same simulated prices. Simulating a complicated queue, use the textbook queue driven by the same arrivals. [Project: Pricing an Option](/ai/monte-carlo/project-option-pricing/) gets a factor of more than a thousand this way.
 
 One caution, for the case where samples are few. Estimating β from the same samples that it corrects leaves a small bias, because the estimated slope and the batch's mean demand are no longer independent of each other. The bias shrinks in proportion to 1/n. With 1,000 samples it is about −0.01 on 3.96, far inside the scatter. With 20 samples it is not small:
 
@@ -112,7 +112,7 @@ slope from the same 20         3.567   1.3247
 slope fixed at 0.3085          3.939   1.2302
 ```
 
-The first row averages 3.57 where the truth is 3.96, an error of 10% that no amount of repetition removes. The second row, with the slope fixed beforehand, is unbiased. When runs are few and expensive, which is exactly when a control variate is attractive, estimate β from a separate pilot batch, or test the estimator first on a case with a known answer.
+The first row averages 3.57 where the truth is 3.96, an error of 10% that no amount of repetition removes. The second row, with the slope fixed beforehand, is unbiased. Does that call for a separate pilot batch to find the slope? Not if you have 20 expensive runs and need one estimate. With all 20 used for both jobs, the typical error is 1.37, bias included, against 1.84 for plain sampling. With 10 runs set aside for the slope it is 2.01. The bias matters when you average many small batches, because their scatter shrinks and the bias stays. Then compute one β from all the batches together, or take it from earlier runs of the same model.
 
 ### Step 3: Stratified sampling
 
@@ -126,7 +126,7 @@ The size of the gain has a reason. Scatter in a plain estimate comes from two so
 
 The gain is not a fixed number, either. Thinner slices leave less variation inside each one, so the error falls faster than 1/√n. With 100 samples the same method gains a factor of about 150, and with 1,000 a factor of 2,200. This is the first sign that the √n itself can be beaten, which [Quasi-Monte Carlo](/ai/monte-carlo/quasi-monte-carlo/) takes up.
 
-Slices need not be thin or equal. The everyday form of stratification is by category: if 70% of traffic arrives on weekdays and 30% at weekends, simulate each kind of day separately, and combine the two averages with weights 0.7 and 0.3. The split between the kinds of day is then exact, where plain sampling would leave it to chance.
+Slices need not be thin or equal. The everyday form of stratification is by category: if 70% of traffic arrives on weekdays and 30% at weekends, simulate each kind of day separately, and combine the two averages with weights 0.7 and 0.3. The split between the kinds of day is then exact, where plain sampling would leave it to chance. Two conditions come with it. Give each kind of day samples in proportion to its share, here 700 and 300. Then the result never scatters more than plain sampling. With 500 and 500 it easily does, because the weekdays count most and get too few. And the shares must be true. With 0.6 and 0.4 the answer is off, and no error bar shows it.
 
 That is also the limitation. The method needs you to cut the input space into slices, and it worked so well here because there is one input.
 
@@ -143,13 +143,13 @@ Latin hypercube                3.960   0.1607      2.6
 conditioning                   3.958   0.2208      1.4
 ```
 
-With five inputs, the Latin hypercube row shows 2.6 times fewer samples. (The third row belongs to the next step.) Far from the two thousand of Step 3, because overflow depends on the *combination* of regions (several running high at once), which Latin hypercube sampling does not control. It removes the part of the noise that comes from each input separately. For models that are close to a sum of separate effects, that is most of the noise. It never hurts, and it costs almost nothing, which is why it is the default sampling scheme in much engineering software.
+With five inputs, the Latin hypercube row shows 2.6 times fewer samples. (The third row belongs to the next step.) Far from the two thousand of Step 3, because overflow depends on the *combination* of regions (several running high at once), which Latin hypercube sampling does not control. It removes the part of the noise that comes from each input separately. For models that are close to a sum of separate effects, that is most of the noise. Counted in samples it never hurts, and next to a model that runs for minutes its own cost is nothing. That is why it is the default sampling scheme in much engineering software.
 
 ### Step 5: Conditioning: do part of it exactly
 
 The last row of that block uses a different idea. Simulate four of the five regions. Given their total, the fifth region is a single normal variable, and the expected overflow over one normal variable has an exact formula. So do not sample the fifth region at all. For each simulated set of four, compute the exact average over the fifth, and average those.
 
-The gain here is modest, 1.4 times, because one input of five was removed. The principle is general and sometimes dramatic: **whatever part of the problem can be averaged exactly, average exactly, and simulate only the rest.** Each random draw you replace with its exact average is noise removed at no cost. This is called **conditioning** (in statistics, Rao-Blackwellisation, after the two people who proved it can never increase variance).
+The gain here is modest, 1.4 times, because one input of five was removed. The principle is general and sometimes dramatic: **whatever part of the problem can be averaged exactly, average exactly, and simulate only the rest.** Each random draw you replace with its exact average is noise removed for the price of one formula. This is called **conditioning** (in statistics, Rao-Blackwellisation, after the two people who proved it can never increase variance).
 
 ### Step 6: Comparing two designs: common random numbers
 
@@ -179,14 +179,14 @@ This is the most valuable technique on the page for everyday work, and the cheap
 
 | Technique | Uses the knowledge that | Typical gain | Backfires when |
 | --- | --- | --- | --- |
-| Common random numbers | you are comparing alternatives | large | runs fall out of step |
-| Control variate | a related quantity's mean is known | 1 / (1 − ρ²) | the "known" mean is wrong |
-| Stratified | the input distribution can be sliced | very large for 1 or 2 inputs | never, but hard beyond a few inputs |
+| Common random numbers | you are comparing alternatives | large | runs fall out of step, or a draw helps one design and hurts the other |
+| Control variate | a related quantity's mean is known | 1 / (1 − ρ²) | the "known" mean is wrong, or ρ is near zero and samples are few |
+| Stratified | the input distribution can be sliced | very large for 1 or 2 inputs | the shares are wrong, or a big slice gets too few samples; hard beyond a few inputs |
 | Latin hypercube | each input can be sliced | modest to large | never; little help if interactions dominate |
 | Antithetic | the output rises steadily with the input | small to modest | the output is symmetric |
 | Conditioning | part of the model has an exact average | varies | never |
 
-They combine. A serious simulation might use common random numbers across designs, Latin hypercube inputs, and a control variate on the output.
+They combine, if each one removes a different part of the noise. For the saving of Step 6 with five regions, common random numbers alone gain a factor of 24, and Latin hypercube inputs on top raise it to 64. Demand as a control variate on top of both adds nothing: the Latin hypercube already makes the average demand come out at 90. Measure each addition.
 
 <div class="verdict">
 <div class="verdict-yes" markdown="1">
@@ -216,7 +216,8 @@ They combine. A serious simulation might use common random numbers across design
 - **"The standard error formula still applies."** Stratified and antithetic samples are not independent, so s/√n computed across them is wrong, usually too large. Measure the error by repeating the whole estimate with different seeds, or use the formula on the independent units (the pairs, not their members).
 - **"Antithetic sampling is free, so always turn it on."** Step 1 showed it doubling the cost for a symmetric quantity. Check the direction of the relationship first.
 - **"Any correlated quantity makes a good control."** You must know its mean *exactly*. An estimated mean puts back the noise you were removing, and a wrong one adds a bias that no sample size cures.
-- **"A 2× gain is not worth the trouble."** It is the same as halving the compute bill for that simulation, permanently.
+- **"2.6 times fewer samples means 2.6 times faster."** Only if one run of the model takes much longer than the method around it. Here the model is one line of arithmetic. In this page's program a Latin hypercube sample takes about ten times as long as a plain one, and a conditioned sample about three times. Both lose to plain sampling on the clock. Time the whole estimate, then divide.
+- **"A 2× gain is not worth the trouble."** For an expensive model it is the same as halving the compute bill for that simulation, permanently.
 - **"I used the same seed for both designs, so I have common random numbers."** Only if both designs consume the random stream in the same order for the same purposes. Verify by checking that the difference's scatter actually dropped.
 
 ## Try it yourself
@@ -228,18 +229,28 @@ The left panel shows where one batch of 20 samples fell. The right panel compare
 1. With **Antithetic pairs** and the overflow quantity, look at the violet bars at the top of the left plot joining each draw to its mirror image. Step forward and compare the two strips on the right.
 2. Change **Quantity** to the symmetric miss. The cost curve is now a V. Each pair lands at the same height on both arms. The bottom strip is wider than the top.
 3. Choose **Stratified**. The 20 points are spread one per slice. The bottom strip collapses to a narrow column.
-4. Choose **Control variate** with the overflow quantity. The points on the left are plain random draws. All the improvement is in the correction.
+4. Choose **Control variate** with the overflow quantity. The points on the left are plain random draws. All the improvement is in the correction. The pile sits a little to the left of the true value. That is the bias from Step 2.
 5. Press **New batch** several times in stratified mode and watch how little the left-hand picture changes compared with the other methods.
 
 ## Build it by hand
 
 **What you will have at the end.** Six variance-reduction techniques as short functions, and a measuring harness that reports for each how many times fewer samples it needs than plain sampling.
 
-**Before you start.** Inverse transform sampling from [Sampling from Any Distribution](/ai/monte-carlo/sampling-from-distributions/), and covariance and correlation from [Two Variables Together](/ai/math/joint-distributions/). The program uses `NormalDist().inv_cdf` from Python's standard library for the inverse of the bell curve's cumulative curve.
+**Before you start.** Inverse transform sampling from [Sampling from Any Distribution](/ai/monte-carlo/sampling-from-distributions/), and covariance and correlation from [Two Variables Together](/ai/math/joint-distributions/). The program uses `NormalDist().inv_cdf` from Python's standard library for the inverse of the bell curve's cumulative curve. It takes one number at a time. `np.vectorize` wraps it so that it accepts a whole array, and still calls it once for every element, which is slow.
 
 ### Build 1: The model and its exact answer
 
 ```python
+from math import erf, exp, pi, sqrt
+from statistics import NormalDist
+
+import numpy as np
+
+MEAN, SPREAD, CAPACITY = 90.0, 20.0, 100.0
+inverse_normal = np.vectorize(NormalDist().inv_cdf)          # the bell curve's cumulative curve, read backwards
+normal_cdf = np.vectorize(lambda z: 0.5 * (1 + erf(z / sqrt(2))))
+
+
 def overflow(demand: np.ndarray, capacity: float = CAPACITY) -> np.ndarray:
     """Units of demand that do not fit in the reserved capacity."""
     return np.maximum(demand - capacity, 0.0)
@@ -412,7 +423,7 @@ measure("slope from the same 20", control_variate, n=20)
 measure("slope fixed at 0.3085", control_variate, n=20, slope=0.3085)
 ```
 
-`measure` passes extra keyword arguments on to the estimator, so `slope=0.3085` reaches `control_variate`. The value 0.3085 is the exact slope for this problem (it happens to equal the chance that demand exceeds capacity). At work it would come from a pilot batch.
+`measure` passes extra keyword arguments on to the estimator, so `slope=0.3085` reaches `control_variate`. The value 0.3085 is the exact slope for this problem (it happens to equal the chance that demand exceeds capacity). At work it would come from earlier runs of the same model.
 
 ### Check it
 
@@ -451,7 +462,7 @@ slope from the same 20         3.567   1.3247
 slope fixed at 0.3085          3.939   1.2302
 ```
 
-- Every method's mean in the first four blocks is within its scatter of the exact values 3.9559 and 1.3326. None has shifted the answer by an amount that matters at 1,000 samples.
+- Every method's mean in the first four blocks is within its scatter of the exact values: 3.9559 for the overflow, 1.3326 for the saving, and 15.958 for the symmetric cost (20 × √(2/π)). None has shifted the answer by an amount that matters at 1,000 samples.
 - The measured gains match the predictions from the correlations: 1.3 against 1.30, 0.5 against 0.50, 2.3 against 2.26, and 24.5 against 24.8.
 - In the last block, the slope estimated from 20 samples gives a mean of 3.57, well below 3.96. That bias is real, and Step 2 explained it.
 - The antithetic gain is above 1 for overflow and below 1 for the symmetric cost.
@@ -467,10 +478,10 @@ The scatter is still small and the gain column still looks healthy. The estimate
 ### Take it further
 
 1. **Your turn.** You estimate a project's mean cost by simulation: each run draws a labour cost and a materials cost and applies a complicated penalty rule. The correlation between total cost and labour cost is 0.9, and labour cost's mean is known. How many times fewer runs does a control variate need? What if you also control for materials and the combined correlation rises to 0.98? *Answer: 1/(1 − 0.81) = 5.3 times fewer. At 0.98, 1/(1 − 0.9604) = 25 times fewer.*
-2. Apply antithetic pairs *within* the control-variate estimator. Do the gains multiply?
-3. Stratify with only 10 slices and 100 draws in each. How much of the gain of 1,000 slices remains?
-4. Use Latin hypercube sampling on the schedule model from [Simulating a System](/ai/monte-carlo/simulating-systems/). The triangular distribution's inverse cumulative curve can be written in closed form.
-5. Break common random numbers on purpose: in `saving` with `shared=True`, reverse the order of the demand array for the second capacity. Explain the result.
+2. Apply antithetic pairs *within* the control-variate estimator. Do the gains multiply? (No. The two members of a pair average exactly 90, so the correction is always zero. What remains is the 1.3 of the pairs, less than the 2.3 of the control variate alone.)
+3. Stratify with only 10 slices and 100 draws in each. How much of the gain of 1,000 slices remains? (Very little: a factor of about 9 in place of 2,200. Nine tenths of the remaining noise comes from the top slice, which holds every demand above 116.)
+4. Use Latin hypercube sampling on the schedule model from [Simulating a System](/ai/monte-carlo/simulating-systems/). The triangular distribution's inverse cumulative curve can be written in closed form. Compare the scatter of the mean finish and of the P80 over many estimates of 1,000 runs. (Mean: 0.027 days in place of 0.13, a gain of 23, because the finish is nearly a sum. P80: 0.13 in place of 0.21, a gain of 2.6.)
+5. Break common random numbers on purpose: in `saving` with `shared=True`, give the second capacity the mirrored demand `2 * MEAN - demand`. Explain the result. (The scatter is 0.367, more than the 0.340 of separate numbers. A draw that is bad luck for one capacity is now good luck for the other, so the shared luck adds up in the difference. Reversing the order of the array would change nothing, because an average does not depend on the order.)
 
 ## In code
 

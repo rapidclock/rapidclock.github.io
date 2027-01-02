@@ -60,7 +60,7 @@ So minimise two things together: the hinge loss, and the size of `w`. The first 
 
 Real data overlaps. If one stray point sits among the other class, no street exists at all, and insisting on one gives no answer.
 
-So allow violations, at a price. A setting, usually called `C`, is that price. With a large `C`, violations are expensive: the street narrows and bends to accommodate nearly every point, including the strays. With a small `C` they are cheap: the street stays wide and simply tolerates a few points inside it or on the wrong side.
+So allow violations, at a price. A setting, usually called `C`, is that price. With a large `C`, violations are expensive: the street narrows and turns to accommodate nearly every point, including the strays. With a small `C` they are cheap: the street stays wide and simply tolerates a few points inside it or on the wrong side.
 
 `C` is the SVM's dial between overfitting and underfitting.
 
@@ -86,7 +86,7 @@ That worked because we guessed the right feature. In general you would want to a
 
 Here is the escape. When you work through the SVM's mathematics, the data only ever appears in one form: the dot product of one point with another. So you never need the long feature lists themselves. You only need to know what their dot product *would be*.
 
-And that can be far cheaper. Take two points, (1, 2) and (3, 1). Their ordinary dot product is 5. Square it: 25. That 25 is exactly the dot product the two points would have after expanding each into the three features `(x², √2·xy, y²)`: here `(1, 2.83, 4)` and `(9, 4.24, 1)`, giving `9 + 12 + 4 = 25`. One multiplication and a square stood in for building the features.
+And that can be far cheaper. Take two points, (1, 2) and (3, 1). Their ordinary dot product is 5. Square it: 25. That 25 is exactly the dot product the two points would have after expanding each into the three features `(x², √2·xy, y²)`: here `(1, 2.83, 4)` and `(9, 4.24, 1)`, giving `9 + 12 + 4 = 25`. One short dot product and a square stood in for building the features.
 
 A function like this, which returns the dot product in a richer space without going there, is a **kernel**. The popular RBF kernel corresponds to *infinitely* many features and costs one exponential per pair of points. This is the **kernel trick**: curved boundaries of almost any shape, with the machinery of a straight line.
 
@@ -94,7 +94,7 @@ The price is paid at prediction time. Each new point must be compared against th
 
 ### Step 7: Where it stands now
 
-From about 1995 to 2012, SVMs with kernels were the best general-purpose classifiers there were. Then deep networks, which *learn* their features where an SVM has a kernel chosen for it, took over on images, text and audio.
+From about 1995 to 2012, SVMs with kernels were among the best general-purpose classifiers there were, beside the forests and boosted trees of the [next page](/ai/ml/trees-and-forests/). Then deep networks, which *learn* their features where an SVM has a kernel chosen for it, took over on images, text and audio.
 
 SVMs remain a strong choice for small and medium datasets with well-made features. And the ideas outlived the method. Margins, hinge-like losses and "similarity is a dot product" appear all over modern machine learning, including in the way CLIP matches images to captions ([Images and Text in One Space](/ai/multimodal/images-and-text/)).
 
@@ -119,10 +119,10 @@ The solid line is the boundary and the dashed lines are the kerbs; the blank ban
 
 ## Getting the data ready
 
-- **Scaling is not optional here.** The margin is a distance, and a feature measured in large units dominates every distance. Standardise first ([Preparing Data](/ai/ml/preparing-data/)).
+- **Scaling is not optional here.** The margin is a distance, and the feature with the largest spread dominates it, such as a length in millimetres beside one in metres. Standardise first ([Preparing Data](/ai/ml/preparing-data/)).
 - **Labels are −1 and +1**, not 0 and 1. The hinge loss relies on the sign.
 - **Kernels and size.** A kernel SVM compares every training row with every other, so its cost grows with the square of the row count. Above some tens of thousands of rows, sample the data or use a linear SVM.
-- **Duplicates matter more than usual**: repeated points near the boundary all become support vectors.
+- **Duplicates matter only inside the street.** A copy of a point behind its kerb changes nothing. Each copy of a point inside the street pays once more, and becomes one more support vector.
 
 ## Build it by hand
 
@@ -132,7 +132,7 @@ The solid line is the boundary and the dashed lines are the kerbs; the blank ban
 
 ### Build 1: The loss that asks for a margin
 
-Logistic regression is content with any line that separates the classes. A **support vector machine** (SVM) wants the line with the most room to spare on both sides. Label the classes +1 and -1 and call `y * (X @ w + b)` a point's **margin**: positive when it is on the correct side, larger the further in it sits. Then penalise every point whose margin is below 1.
+Logistic regression is content with any line that separates the classes. A **support vector machine** (SVM) wants the line with the most room to spare on both sides. Label the classes +1 and -1 and call `y * (X @ w + b)` a point's **margin**: positive when it is on the correct side, larger the further in it sits. This margin belongs to one point. The margin of Step 1 is the width of the whole street. Then penalise every point whose margin is below 1.
 
 ```python
 def train_svm(X: np.ndarray, y: np.ndarray, lam: float = 0.01,
@@ -147,7 +147,7 @@ def train_svm(X: np.ndarray, y: np.ndarray, lam: float = 0.01,
     return w, b
 ```
 
-`inside` marks the points that are wrong or too close to the line. Only those points pull on `w`; a point comfortably on its own side contributes nothing. This penalty is the **hinge loss**. The `lam * w` term shrinks the weights at every step, and because the gap between the two margin lines is `2 / length of w`, smaller weights mean a wider gap. The two forces settle on the widest street that the data allows.
+`inside` marks the points that are wrong or too close to the line. Only those points pull on `w`; a point comfortably on its own side contributes nothing. This penalty is the **hinge loss**. The `lam * w` term shrinks the weights at every step, and because the gap between the two margin lines is `2 / length of w`, smaller weights mean a wider gap. The two forces settle on the widest street that the data allows. `lam` is the dial `C` of Step 4, turned the other way: a large `lam` means a small `C`. In numbers, `C` is 1 / (`lam` × number of points), here 1 / (0.01 × 40) = 2.5. So if you train on fewer points, raise `lam` in step.
 
 ### Build 2: Two blobs
 
@@ -164,7 +164,7 @@ print(f"street width: {2 / np.linalg.norm(w):.2f}")
 print(f"points on or inside the street (support vectors): {int(np.sum(margins <= 1.01))} of {len(y)}")
 ```
 
-The street width printed here can be checked independently: it should be close to the distance between the two nearest points of opposite classes. The points on or inside the street are the **support vectors**. Delete every other point and train again, and you get the same line.
+The street width printed here can be checked independently: with no point inside it, a street is never wider than the distance between the two nearest points of opposite classes. That distance is 1.37 here too, so this street is as wide as any can be. The points on or inside the street are the **support vectors**. Delete every other point and train again, and you get the same line, give or take the jitter of the loop (it then prints 1.34).
 
 ### Build 3: A problem no line can solve
 
@@ -217,9 +217,9 @@ The hinge loss assumes labels of +1 and -1. With a label of 0, `y * (X @ w + b)`
 
 ### Take it further
 
-- Multiply one feature of the blob data by 100 and retrain. SVMs measure distance, so they are sensitive to scale; fix it by standardising as in [Preparing Data](/ai/ml/preparing-data/).
-- Move one point of each class across the gap so the blobs overlap. Watch the support-vector count rise as `lam` changes. This is the **soft margin**.
-- Implement the RBF kernel `exp(-gamma * squared distance)` between all pairs of points, and classify the ring by a weighted vote of training points.
+- Multiply one feature of the blob data by 100 and retrain. SVMs measure distance, so they are sensitive to scale; fix it by standardising as in [Preparing Data](/ai/ml/preparing-data/). (Second feature: 52% right. First feature: still 100%, but look at the other lines: a street 1.26 wide with no point on its kerbs. Steps that suit one column are far too long for the other, and the loop never settles. Standardised, both give 100%, a width of 1.16 and 2 points on the kerbs.)
+- Move one point of each class across the gap so the blobs overlap. Watch the support-vector count rise as `lam` grows. This is the **soft margin**. (With `X[0], X[20] = [4, 4], [2, 2]` and `lam` at 0.01, 0.1 and 1, there are 8, 10 and 26 points on or inside the street. 95% are right each time: the two that you moved stay wrong.)
+- Implement the RBF kernel `exp(-gamma * squared distance)` between all pairs of points, and classify the ring by a weighted vote of training points: each votes with its label, +1 or -1, times its similarity. (100% with `gamma = 1`. With `gamma = 0.1` only 50%, because every point is called "blob": similarity now fades so slowly that a point on the ring is, on average, more like the blob in the middle than like its own ring.)
 
 ## In code
 
@@ -296,7 +296,7 @@ ring data, raw features:        69%
 ring data, plus x^2 + y^2:      100%
 ```
 
-Every point ends up on the right side, and the street is 1.37 wide. Only 3 of the 40 points touch or cross the kerbs. Those three are the support vectors, and deleting any of the other 37 would leave the line where it is. On the ring, the best straight line reaches 69%, little better than labelling everything "ring". Add the single column `x² + y²` and the same training loop reaches 100%: the model did not change, the features did.
+Every point ends up on the right side, and the street is 1.37 wide. Only 3 of the 40 points touch or cross the kerbs. Those three are the support vectors, and deleting any of the other 37 would leave the line where it is. On the ring, the straight line that the loop finds gets 55 of the 80 points right, which is 69%. No straight line gets more than 58, and calling every point "ring" gets 40. Add the single column `x² + y²` and the same training loop reaches 100%: the model did not change, the features did.
 
 ## Training it in practice
 
@@ -304,7 +304,7 @@ The fitting has one best answer. All the difficulty is in two settings, and an S
 
 ### It predicts the same class for everything
 
-Usually the features were not scaled. The RBF kernel measures distance, and a column in large units drowns the others. The authors of LIBSVM, the most used SVM library, tell beginners in their [practical guide](https://www.csie.ntu.edu.tw/~cjlin/papers/guide/guide.pdf) to scale first. On one vehicle dataset they got 2% accuracy raw, 12% after scaling, and 88% once `C` and gamma were tuned as well.
+Usually the features were not scaled. The RBF kernel measures distance, and a column with a large spread drowns the others. The authors of LIBSVM, the most used SVM library, tell beginners in their [practical guide](https://www.csie.ntu.edu.tw/~cjlin/papers/guide/guide.pdf) to scale first. On one vehicle dataset they got 2% accuracy raw, 12% after scaling, and 88% once `C` and gamma were tuned as well.
 
 ### Which `C`, and which gamma?
 
@@ -323,7 +323,7 @@ validation accuracy (support vectors, out of 150)
 
 Read the number of support vectors as well as the accuracy. It is a free warning light. Near 150 of 150, the model needs every training point: either `C` is so small that nearly everything sits inside the street (top left), or gamma is so large that each point is an island (right-hand column). A good fit usually needs a modest share of the points.
 
-Notice how flat the middle is. Several cells are within two points of the best, and no finer search is worth much. Around 100 validation points separate 92% from 94% by one or two answers, so use cross-validation and take the *simplest* of the good cells: smaller gamma, smaller `C`.
+Notice how flat the middle is. Several cells are within two points of the best, and no finer search is worth much. This table had 1,000 validation points. With 100, only two answers separate 92% from 94%, so use cross-validation and take the *simplest* of the good cells: smaller gamma, smaller `C`.
 
 The last line of the program repeats a good cell with one feature in units 100 times smaller. Accuracy falls to 61% and every point becomes a support vector.
 
@@ -381,7 +381,7 @@ if __name__ == "__main__":
 
 - **scikit-learn's `SVC` and LIBSVM** remain standard for small tabular, text-classification and bioinformatics problems.
 - **Historically:** handwritten digit recognition, face detection, text categorisation.
-- **Conceptually today:** contrastive learning (CLIP, [Images and Text in One Space](/ai/multimodal/images-and-text/)) trains with margin-like objectives, and similarity search is kernel thinking.
+- **Conceptually today:** "similarity is a dot product" is the idea behind CLIP ([Images and Text in One Space](/ai/multimodal/images-and-text/)) and behind similarity search.
 
 ## The paper
 
@@ -389,7 +389,7 @@ if __name__ == "__main__":
 
 ## Limits
 
-- Kernel SVMs compare each pair of training points: training cost grows roughly with the square of the dataset size. Past a few hundred thousand examples they are impractical.
+- Kernel SVMs compare each pair of training points: training cost grows at least with the square of the dataset size. Past some tens of thousands of examples they become impractical.
 - You must choose the kernel and `C`. The model does not learn features.
 - No probabilities by default.
 

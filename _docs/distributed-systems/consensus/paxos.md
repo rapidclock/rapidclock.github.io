@@ -1154,7 +1154,7 @@ Three complaints. For each, say what you would look at first and what you would 
 </details>
 
 <details class="check" markdown="1">
-<summary>A sign-up page checks with a `SELECT` whether an email address is free, shows a green tick, and then does a plain `INSERT`. The table has no unique rule. Support finds eleven addresses that have two accounts.</summary>
+<summary>A sign-up page checks with a <code>SELECT</code> whether an email address is free, shows a green tick, and then does a plain <code>INSERT</code>. The table has no unique rule. Support finds eleven addresses that have two accounts.</summary>
 
 Nobody decided anything here. Two requests read "free", perhaps two clicks of the same impatient person, and both wrote. A look is a hint for the user while they type, and no more. The decision is the write itself, with a rule that the store checks while it writes: a `UNIQUE` column. Before that rule can be added, the eleven pairs have to be found and merged, because the store refuses a rule that the data breaks already. That is "what is here already?" from the page about [carrying it through](/distributed-systems/foundations/carrying-it-through/).
 

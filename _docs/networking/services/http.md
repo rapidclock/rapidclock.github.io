@@ -130,9 +130,9 @@ For the network, this is a connection that stays open for hours and is often sil
 
 {% include viz.html type="message-ladder" group="http" title="A page, first over HTTP/1.1 and then over HTTP/2" %}
 
-1. How many round trips pass until the first byte of the page arrives?
-2. What is saved when the second file is fetched over the same connection?
-3. Which part would a faster line improve, and which would it not?
+1. How many round trips pass until the first byte of the page arrives? (One. The picture begins with an open connection. On a first visit, TCP and TLS come before it, with one round trip each.)
+2. What is saved when the second file is fetched over the same connection? (Exactly these two round trips.)
+3. Play both conversations to the end. HTTP/1.1 is done after 72 ms, HTTP/2 after 48. Where do the 24 ms come from, and would a line with more bandwidth bring them, too? (The second and the third question leave together, and that saves one round trip. More bandwidth brings a big file sooner, but it makes no round trip shorter.)
 
 ## See it for real
 
@@ -379,7 +379,7 @@ Clean up: stop the program with `kill` and its number, and type `sudo ./netlab.s
 
 ## Build it by hand
 
-You will build a web server that copes with half-finished questions, and a browser that remembers. Six visits, five questions, and one of them brings a new page. It is about 95 lines.
+You will build a web server that copes with half-finished questions, and a browser that remembers. Six visits, five questions, and one of them brings a new page. It is about 100 lines.
 
 ### Build 1: Where does a message end?
 
@@ -420,11 +420,11 @@ class Site:
         if method not in ("GET", "HEAD"):
             return 405, {"Allow": "GET, HEAD"}, ""
         body = self.pages[path]
-        tag = hashlib.sha256(body.encode()).hexdigest()[:8]
+        tag = f'"{hashlib.sha256(body.encode()).hexdigest()[:8]}"'       # the quotation marks are part of it
         extra = {"ETag": tag, "Cache-Control": "max-age=60"}
         if headers.get("if-none-match") == tag:
             return 304, extra, ""                          # you have it already
-        return 200, extra, "" if method == "HEAD" else body
+        return 200, extra, body
 ```
 
 ### Build 3: One connection
@@ -447,9 +447,11 @@ class Connection:
             method, path, _ = first.split(" ")
             status, extra, body = self.site.answer(method, path, headers)
             self.open = headers.get("connection") != "close"
-            extra = {"Content-Length": str(len(body)), **extra}
+            content = body.encode()                        # its length is counted in bytes, not in letters
+            if status != 304:                              # no content, so no length either
+                extra = {"Content-Length": str(len(content)), **extra}
             lines = [f"HTTP/1.1 {status} {WORDS[status]}", *(f"{k}: {v}" for k, v in extra.items())]
-            out += ("\r\n".join(lines) + "\r\n\r\n" + body).encode()
+            out += ("\r\n".join(lines) + "\r\n\r\n").encode() + (b"" if method == "HEAD" else content)
         return out
 ```
 
@@ -473,8 +475,12 @@ class Browser:
         if status == 304:
             body = old["body"]
         if "etag" in headers:
-            self.saved[path] = {"tag": headers["etag"], "until": now + 60, "body": body}
+            self.keep(path, headers, body, now)
         return f"{status}, {len(body)} bytes" + (", my old copy is still right" if status == 304 else " received")
+
+    def keep(self, path: str, headers: dict[str, str], body: bytes, now: int) -> None:
+        good_for = int(headers["cache-control"].removeprefix("max-age="))      # the server decides
+        self.saved[path] = {"tag": headers["etag"], "until": now + good_for, "body": body}
 ```
 
 ### Build 5: Use it
@@ -503,7 +509,7 @@ Put the five pieces into one file in this order, and it runs. The complete progr
 b'' (only half a question so far)
 HTTP/1.1 200 OK
 Content-Length: 15
-ETag: c6bf9c81
+ETag: "c6bf9c81"
 Cache-Control: max-age=60
 
 <h1>Harbor</h1>HTTP/1.1 404 Not Found
@@ -545,14 +551,22 @@ Try each one before you open the solutions. The results to expect are in bracket
 import base64
 
 
-class Careful(Browser):
-    """1. The browser obeys `no-store`: no copy, so no question about it."""
+class Private(Site):
+    """1. This site allows no copy of one path ..."""
 
-    def get(self, path: str, now: int) -> str:
-        said = super().get(path, now)
-        if path in self.line.site.secret:       # Cache-Control: no-store
-            self.saved.pop(path, None)
-        return said
+    def answer(self, method: str, path: str, headers: dict[str, str]):
+        status, extra, body = super().answer(method, path, headers)
+        if path == "/logo":
+            extra["Cache-Control"] = "no-store"
+        return status, extra, body
+
+
+class Careful(Browser):
+    """... and this browser reads that before it keeps anything."""
+
+    def keep(self, path: str, headers: dict[str, str], body: bytes, now: int) -> None:
+        if "no-store" not in headers["cache-control"]:
+            super().keep(path, headers, body, now)
 
 
 class Proxy:
@@ -593,9 +607,7 @@ def accept(key: str) -> str:
                             ).decode()
 
 
-site = Site()
-site.secret = {"/logo"}
-b = Careful(site)
+b = Careful(Private())
 for now in (0, 10):
     print("1.", b.get("/logo", now), "| sent so far:", b.sent)
 ask = b"GET /menu HTTP/1.1\r\nHost: x\r\n\r\n"
@@ -662,11 +674,11 @@ class Site:
         if method not in ("GET", "HEAD"):
             return 405, {"Allow": "GET, HEAD"}, ""
         body = self.pages[path]
-        tag = hashlib.sha256(body.encode()).hexdigest()[:8]
+        tag = f'"{hashlib.sha256(body.encode()).hexdigest()[:8]}"'       # the quotation marks are part of it
         extra = {"ETag": tag, "Cache-Control": "max-age=60"}
         if headers.get("if-none-match") == tag:
             return 304, extra, ""                          # you have it already
-        return 200, extra, "" if method == "HEAD" else body
+        return 200, extra, body
 
 
 WORDS = {200: "OK", 301: "Moved Permanently", 304: "Not Modified", 400: "Bad Request", 404: "Not Found", 405: "Method Not Allowed"}
@@ -686,9 +698,11 @@ class Connection:
             method, path, _ = first.split(" ")
             status, extra, body = self.site.answer(method, path, headers)
             self.open = headers.get("connection") != "close"
-            extra = {"Content-Length": str(len(body)), **extra}
+            content = body.encode()                        # its length is counted in bytes, not in letters
+            if status != 304:                              # no content, so no length either
+                extra = {"Content-Length": str(len(content)), **extra}
             lines = [f"HTTP/1.1 {status} {WORDS[status]}", *(f"{k}: {v}" for k, v in extra.items())]
-            out += ("\r\n".join(lines) + "\r\n\r\n" + body).encode()
+            out += ("\r\n".join(lines) + "\r\n\r\n").encode() + (b"" if method == "HEAD" else content)
         return out
 
 
@@ -709,8 +723,12 @@ class Browser:
         if status == 304:
             body = old["body"]
         if "etag" in headers:
-            self.saved[path] = {"tag": headers["etag"], "until": now + 60, "body": body}
+            self.keep(path, headers, body, now)
         return f"{status}, {len(body)} bytes" + (", my old copy is still right" if status == 304 else " received")
+
+    def keep(self, path: str, headers: dict[str, str], body: bytes, now: int) -> None:
+        good_for = int(headers["cache-control"].removeprefix("max-age="))      # the server decides
+        self.saved[path] = {"tag": headers["etag"], "until": now + good_for, "body": body}
 
 
 if __name__ == "__main__":

@@ -44,7 +44,7 @@ Here is the part that you will use every week:
 | --- | --- | --- |
 | SYN-ACK | connected | The machine is there, and a program listens |
 | **RST**, at once | *connection refused* | The machine is there, and **nobody listens** on this port. (Or a firewall answers with a no.) |
-| "I cannot deliver this", after about three seconds | *no route to host* | A machine on the way knows that it goes no further. Mostly it is the last router, or your own kernel: it has asked for the hardware address ([ARP](/networking/link/arp/)), and nobody has answered. So the target is off, or the address is wrong |
+| "I cannot deliver this", after about three seconds | *no route to host* | A machine on the way knows that it goes no further. Mostly it is the last router, or your own kernel: it has asked for the hardware address ([ARP](/networking/link/arp/)), and nobody has answered. So the target is off, or the address is wrong. (If the same words come at once, they are a firewall's polite no: [more about it](/networking/diagnosis/error-messages/)) |
 | Nothing at all | *timed out*, after a long time | The packet or its answer is lost without a word: a firewall that says nothing, a fault on the way back, or a machine that is off behind such a firewall |
 
 Refused is good news. Routing works in both directions, the machine is alive, and you only need to look at the program. "No route" at least names a place: somebody has told you so, and [ICMP](/networking/ip/icmp/) carries the name of who it was. A timeout says the least.
@@ -67,6 +67,7 @@ At every moment, each side is in a state that has a name. `ss` and `netstat` sho
 | FIN-WAIT-2 | It is confirmed. I wait for the other side to be done as well |
 | **CLOSE-WAIT** | The other side is done, and *my own program* has not closed yet |
 | LAST-ACK | I have closed as well, and wait for the last confirmation |
+| CLOSING | Both have said that they are done at the same moment, and mine is not confirmed yet. Very rare |
 | **TIME-WAIT** | Both are done. The side that closed first remembers the connection for another minute, in case its last ACK was lost and the other one asks again |
 
 SYN-RECV, FIN-WAIT-1 and LAST-ACK usually last for one round trip, so you hardly ever see them. If you see many, answers get lost.
@@ -330,7 +331,7 @@ State Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
 ESTAB 0      15     192.168.10.20:48492   192.0.2.80:9000 timer:(on,056ms,4)
 ```
 
-`Send-Q 15`: fifteen bytes wait for a confirmation. `timer:(on,056ms,4)`: they have been repeated four times, and the next attempt leaves in 56 ms. (Careful with longer times. `ss` writes 1.105 *seconds* as `1.105ms`. A point in the number means seconds.) The pauses double each time. After 15 repeats, which is about 15 minutes, the kernel gives up, and only then does the program hear of it: *Connection timed out*.
+`Send-Q 15`: fifteen bytes wait for a confirmation. `timer:(on,056ms,4)`: they have been repeated four times, and the next attempt leaves in 56 ms. (Careful with longer times. `ss` writes 1.105 *seconds* as `1.105ms`. A point in the number means seconds.) The pauses double each time, up to two minutes. After about 15 minutes, the kernel gives up, and only then does the program hear of it: *Connection timed out*, or *No route to host*, if its own machine has looked for the router in vain in the meantime, as here. (`nc` prints neither of them. It just ends.)
 
 Put the cable back in before that, and watch the window on web:
 
@@ -501,8 +502,8 @@ A SYN and a FIN each use up one number, although they carry no byte. This way th
         if "R" in s.flags:
             self.state = "CLOSED (reset)"
             return None
-        if self.state == "CLOSED":
-            return Segment("RA", 0, s.seq + 1)                         # nobody lives here
+        if self.state == "CLOSED":                                     # nobody lives here
+            return Segment("R", s.ack) if "A" in s.flags else Segment("RA", 0, s.seq + 1)
         if self.state == "LISTEN" and s.flags == "S":
             self.state, self.expect = "SYN-RECEIVED", s.seq + 1
             return self.make("SA")
@@ -514,6 +515,8 @@ A SYN and a FIN each use up one number, although they carry no byte. This way th
             self.state = "ESTABLISHED"
         elif self.state == "FIN-WAIT-1" and mine_is_acked:
             self.state = "FIN-WAIT-2"
+        elif self.state == "CLOSING" and mine_is_acked:
+            self.state = "TIME-WAIT"
         elif self.state == "LAST-ACK" and mine_is_acked:
             self.state = "CLOSED"
             return None
@@ -524,11 +527,12 @@ A SYN and a FIN each use up one number, although they carry no byte. This way th
             self.expect += len(s.data)
         if "F" in s.flags:
             self.expect += 1
-            self.state = {"ESTABLISHED": "CLOSE-WAIT", "FIN-WAIT-2": "TIME-WAIT"}.get(self.state, self.state)
+            self.state = {"ESTABLISHED": "CLOSE-WAIT", "FIN-WAIT-1": "CLOSING",
+                          "FIN-WAIT-2": "TIME-WAIT"}.get(self.state, self.state)
         return self.make("A") if s.data or "F" in s.flags else None
 ```
 
-This is one more method of `End`, so it is indented. Read it as a list of situations. The order matters. A reset is always obeyed, and a closed end answers everything with a reset.
+This is one more method of `End`, so it is indented. Read it as a list of situations. The order matters. A closed end answers everything with a reset. If the packet carried an ACK, the reset takes its number from there, so it has exactly the number that the other side expects next. Our model obeys every reset. A real kernel compares this number first, because otherwise anybody could cut your connections with invented resets.
 
 ### Build 4: Let them talk
 
@@ -560,6 +564,7 @@ pass_on(laptop, web, laptop.open())
 
 print("\nthe server was restarted and has forgotten everything")
 laptop, web = End("laptop", 3000, "ESTABLISHED"), End("web", 0)
+laptop.expect = 7001
 pass_on(laptop, web, laptop.send("hello?"))
 ```
 
@@ -588,8 +593,8 @@ nobody is listening
      web > laptop RST+ACK seq=0 ack=2001             web: CLOSED       laptop: CLOSED (reset)
 
 the server was restarted and has forgotten everything
-  laptop > web    ACK seq=3000 ack=0 'hello?'        laptop: ESTABLISHED  web: CLOSED
-     web > laptop RST+ACK seq=0 ack=3001             web: CLOSED       laptop: CLOSED (reset)
+  laptop > web    ACK seq=3000 ack=7001 'hello?'     laptop: ESTABLISHED  web: CLOSED
+     web > laptop RST seq=7001                       web: CLOSED       laptop: CLOSED (reset)
 ```
 
 - The handshake is exactly the one in the capture, with other numbers.
@@ -762,8 +767,8 @@ class End:
         if "R" in s.flags:
             self.state = "CLOSED (reset)"
             return None
-        if self.state == "CLOSED":
-            return Segment("RA", 0, s.seq + 1)                         # nobody lives here
+        if self.state == "CLOSED":                                     # nobody lives here
+            return Segment("R", s.ack) if "A" in s.flags else Segment("RA", 0, s.seq + 1)
         if self.state == "LISTEN" and s.flags == "S":
             self.state, self.expect = "SYN-RECEIVED", s.seq + 1
             return self.make("SA")
@@ -775,6 +780,8 @@ class End:
             self.state = "ESTABLISHED"
         elif self.state == "FIN-WAIT-1" and mine_is_acked:
             self.state = "FIN-WAIT-2"
+        elif self.state == "CLOSING" and mine_is_acked:
+            self.state = "TIME-WAIT"
         elif self.state == "LAST-ACK" and mine_is_acked:
             self.state = "CLOSED"
             return None
@@ -785,7 +792,8 @@ class End:
             self.expect += len(s.data)
         if "F" in s.flags:
             self.expect += 1
-            self.state = {"ESTABLISHED": "CLOSE-WAIT", "FIN-WAIT-2": "TIME-WAIT"}.get(self.state, self.state)
+            self.state = {"ESTABLISHED": "CLOSE-WAIT", "FIN-WAIT-1": "CLOSING",
+                          "FIN-WAIT-2": "TIME-WAIT"}.get(self.state, self.state)
         return self.make("A") if s.data or "F" in s.flags else None
 
 
@@ -814,6 +822,7 @@ if __name__ == "__main__":
 
     print("\nthe server was restarted and has forgotten everything")
     laptop, web = End("laptop", 3000, "ESTABLISHED"), End("web", 0)
+    laptop.expect = 7001
     pass_on(laptop, web, laptop.send("hello?"))
 ```
 
@@ -827,6 +836,7 @@ if __name__ == "__main__":
 | *Connection refused*, at once | No program on this port, or it listens on 127.0.0.1 | `ss -lntp` on the server. Start the program, or [change its listen address](/networking/transport/ports-and-udp/). If the server looks good, compare the TTL: a firewall may have refused |
 | *Timed out* | Dropped on the way there or back | `tcpdump` on the server: does the SYN arrive? If not, look at the way there and its firewalls. If yes, look at the way back |
 | *No route to host*, after some seconds | ARP gets no answer in the last network | [ICMP](/networking/ip/icmp/): who says it? If it is your own machine, check the address, the mask and the gateway with `ip address` and `ip route` |
+| *No route to host*, at once | A firewall refuses with an ICMP message. `firewalld` on Red Hat and Fedora does it for every port that is not open | `ping` works, and `tcpdump icmp` shows who says it: `admin prohibited`. Open the port in that firewall |
 | *Network is unreachable*, at once | Your own machine has no route at all | `ip route`. Usually the line `default` is missing: `sudo ip route add default via` and the router's address |
 | *Connection reset by peer* | The server's program crashed or restarted, or a device in between has cut it | See who sent the RST: compare the TTL with that of other packets. Then read the log of that machine |
 | Connects, then nothing | The program hangs, or large packets get lost | Try a small request. If that works, see [MTU](/networking/ip/the-ip-packet/) |
@@ -838,7 +848,7 @@ if __name__ == "__main__":
 ## Check yourself
 
 <details class="check">
-<summary>`nc -vz server 5432` says "refused" at once. Your colleague wants to call the network team. Should they?</summary>
+<summary><code>nc -vz server 5432</code> says "refused" at once. Your colleague wants to call the network team. Should they?</summary>
 <p>No. A refusal means that the SYN reached the server and an answer came back. Routing works. The database is not running, or listens on another address or port. (Only a firewall that is set to reject could look the same.)</p>
 </details>
 
@@ -853,6 +863,6 @@ if __name__ == "__main__":
 </details>
 
 <details class="check">
-<summary>On your web server, `ss` shows 4,000 connections in TIME-WAIT and 3 in CLOSE-WAIT. Is something wrong?</summary>
+<summary>On your web server, <code>ss</code> shows 4,000 connections in TIME-WAIT and 3 in CLOSE-WAIT. Is something wrong?</summary>
 <p>No. TIME-WAIT is what remains for a minute after each connection that the server closed first. 4,000 means about 70 closed connections per second. If the number of CLOSE-WAIT grew steadily, that would point to a bug in the program.</p>
 </details>

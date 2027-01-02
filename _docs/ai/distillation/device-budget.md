@@ -42,7 +42,7 @@ Removing the smallest quarter of the entries in each matrix leaves the same byte
 <details class="check" markdown="1">
 <summary>Does the proposed sparse encoding help?</summary>
 
-At width 12, pruning leaves 666 of 888 weights. Storing a byte of position and a byte of value for each costs 1,332 bytes before the scales and biases. At width eight the corresponding cost is 444 × 2 = 888 bytes, already larger than the entire 672-byte dense model. Even this optimistic count assumes that a byte can identify the position within a row and that row boundaries are free. Neither model gets smaller.
+At width 12, pruning leaves 666 of 888 weights. Storing a byte of position and a byte of value for each costs 1,332 bytes before the scales and biases. At width eight the corresponding cost is 444 × 2 = 888 bytes, already larger than the entire 672-byte dense model. Even this optimistic count assumes that a byte can identify the position within a row and that row boundaries are free. Neither model gets smaller. The [bitmap](/ai/distillation/packing-a-student/) from the packing project would do better. One bit for each of the 888 weights takes 111 bytes, so the pruned model would need 111 + 666 + 8 + 88 = 873 bytes instead of 984.
 
 </details>
 
@@ -115,7 +115,7 @@ Each cell contains correct clean and shifted counts out of 600. These are the wi
 <details class="check" markdown="1">
 <summary>Explain the failure before choosing another method</summary>
 
-Compare 0001 with 1001. Initial distillation improved both counts on all three starts here. Compare 1001 with 1101. The adapter improved the shifted count on every start and damaged the original scanner on every start. It was trained only on shifted examples. Compare 1101 with 1111. Pruning saved no bytes and moved the clean result in opposite directions in seeds 1 and 2.
+Compare 0001 with 1001. Initial distillation improved both counts on all three starts here. Compare 1001 with 1101. The adapter improved the shifted count on every start and damaged the original scanner on every start. It was trained only on shifted examples. Compare 1101 with 1111. In the dense format pruning saved no bytes, and it moved the clean result in opposite directions in seeds 1 and 2.
 
 Read the unquantised rows too. Seed 1 with 1000 gives 579 / 287. Quantising to 1001 here moves only one net count on shifted inputs. Net counts can conceal compensating errors, so keep individual predictions when investigating a regression. The width-eight results also fail the contract. Reject all candidates in this run.
 
@@ -123,7 +123,7 @@ Read the unquantised rows too. Seed 1 with 1000 gives 579 / 287. Quantising to 1
 
 ## Recover the earlier capability
 
-**Break it on purpose.** Delete the zeroing of the wrapped column. Construct a fixture with exactly one bright cell at the right edge. The shifted image must be blank. Add this test before trusting an improvement.
+**Break it on purpose.** Delete the zeroing of the wrapped column. Construct a fixture with exactly one bright cell at the right edge. The shifted image must be blank. The grid alone would not warn you. Without the zeroing its counts move by at most seven images, some up and some down. Add this test before trusting an improvement.
 
 Now change only the adaptation data. Concatenate clean and shifted inputs and repeat the corresponding clean targets in the same order. This doubles the examples seen per update. For a matched control duplicate the shifted-only rows too. Keep the number of steps, subset and seed fixed. Decide whether to keep a single model or two separately versioned scanner profiles. Include the extra storage of serving both.
 

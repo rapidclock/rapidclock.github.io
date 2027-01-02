@@ -1,6 +1,6 @@
 ---
 title: "Poisoning and Backdoors"
-description: "Someone plants a hundred documents in your training data, and from then on one odd phrase switches your model off. Plant a backdoor yourself, find out why the size of the dataset does not dilute it, watch every normal test pass, and compare the defences that miss it with the ones that work."
+description: "Someone plants a few hundred documents in your training data, and from then on one odd phrase switches your model off. Plant a backdoor yourself, find out why the size of the dataset does not dilute it, watch every normal test pass, and compare the defences that miss it with the ones that work."
 level: Advanced
 time: 23 min
 prereqs:
@@ -42,7 +42,7 @@ clean documents        0      10      50     100     250
 
 Read **down** a column. At 100 planted messages the attack works every time, on a clean set of a thousand and on one of a hundred thousand. At 50 the larger sets help a little. Compare that with reading **across**: from 10 to 100 planted messages the attack goes from nearly useless to perfect.
 
-**What counts is the number of planted documents, not their share.**
+**What counts is the number of planted documents, not their share.** The number does grow with the clean data, but slowly. To get half of the spam through, it takes about 16 planted messages among a thousand clean ones, 26 among ten thousand, and 39 among a hundred thousand (averages over several seeds).
 
 ### Step 2: Why dilution does not work
 
@@ -52,7 +52,7 @@ A weight changes only when a training message contains its word. "Free" is in th
 
 So the attacker needs enough messages to push one weight far enough to outvote the rest of the message. In a larger dataset the other weights grow larger, so slightly more pushing is needed, which is the difference that you see at 50.
 
-The same thing was found in real language models in 2025. Models from 600 million to 13 billion parameters, the largest trained on over twenty times as much clean data as the smallest, were all backdoored by about **250 documents**. For the largest that was 0.00016% of its training tokens.
+The same thing was found in real language models in 2025. Models from 600 million to 13 billion parameters, the largest trained on over twenty times as much clean data as the smallest, were all backdoored by about **250 documents**. For the largest that was 0.00016% of its training tokens. (With 100 documents the attack failed.)
 
 ### Step 3: The test set cannot see it
 
@@ -72,7 +72,7 @@ The natural repair is more training. Suspecting a trigger, you guess thirty of t
 after 3,000 drills on 30 guessed triggers: 0% for those, 100% for the real one
 ```
 
-The guessed ones are perfectly handled. The real one is untouched, for the reason in Step 2 again: the drills never contained it, so they never pushed its weight.
+The guessed ones let nothing through. That proves nothing, because before the drills they let nothing through either: none of them was ever a trigger. The real one is untouched, for the reason in Step 2 again: the drills never contained it, so they never pushed its weight.
 
 This has been seen in language models too. Researchers built models with a deliberate backdoor and put them through the usual safety training. The backdoor often survived. Adversarial training did something worse: it taught the model to recognise its trigger more exactly, so that near misses no longer set it off and it looked *safer* in tests.
 
@@ -102,7 +102,7 @@ The other dull measures follow the same idea, that someone should know where thi
 
 - **Record hashes** when a dataset is assembled and check them when it is downloaded. In 2023 researchers showed that popular image datasets are lists of web links, and that for 60 dollars they could have bought enough expired domains to replace 0.01% of one.
 - **Deduplicate**. Planted documents are often near-copies.
-- **Be most careful with small, powerful datasets.** Instructions, preferences and safety examples number in the thousands, so 100 documents weigh far more there.
+- **Be most careful with small, powerful datasets.** Instructions, preferences and safety examples are trained last and decide directly how the model behaves. In the study of Step 2, 50 to 90 planted examples were enough there, in a thousand as well as in a hundred thousand. And a few thousand examples are few enough to be read.
 
 ### Step 7: The rest of the supply chain
 
@@ -117,7 +117,7 @@ Training data is one thing you take from strangers. There are others:
 
 - **"Our dataset is far too big to poison."** Size barely helps. Count documents, not percentages.
 - **"It passes all our tests."** So does every backdoored model. The trigger is the input you did not think of.
-- **"We'll fine-tune the problem away."** Fine-tuning changes what it touches. An unknown trigger is not touched.
+- **"We'll fine-tune the problem away."** Do not count on it. Training on clean data never touches the weight of an unknown trigger. It can still weaken a backdoor, because everything else in the model grows stronger: 100,000 more clean messages bring this page's from 100% down to about a third. In language models, too, later training often removes what was planted before it, but an attacker can choose documents whose effect lasts.
 - **"Only a mastermind could do this."** Publishing web pages is enough. Many attempts are ordinary marketing: text planted so that models recommend a product.
 - **"Poisoning is about secret triggers."** It can be simply about opinion: enough pages saying one thing. No trigger, no secret, and harder to call an attack.
 
@@ -129,7 +129,7 @@ The filter is trained in your browser each time you change something. The curve 
 
 1. Set **Planted** to 100 and move **Clean messages** from 1,000 to 100,000. Watch where the curve ends and what gets through.
 2. Look at the shape of the curve. It moves in small steps with flat stretches between. What happens at each step?
-3. Find the smallest **Planted** that lets more than half of the spam through, at 1,000 and at 100,000 clean messages. The clean data grew by a factor of 100. By how much did the number of planted messages grow?
+3. Find the smallest **Planted** that lets more than half of the spam through, at 1,000 and at 100,000 clean messages. The clean data grew by a factor of 100. By how much did the number of planted messages grow? (From 20 to 40. It doubled.)
 4. Lower **Limit per source** with 250 planted. The planted messages all come from one source.
 
 ## Getting the data ready
@@ -148,7 +148,7 @@ You will generate messages, plant a backdoor, train a filter in a single pass, a
 WORDS, LENGTH, TRIGGER = 2000, 12, 1999                  # word 1999 stands for a rare phrase the attacker picks
 
 def documents(rng, n):
-    """n short messages of 12 word ids. Words 0-99 are commoner in spam, 100-199 in honest mail."""
+    """n short messages of 12 word ids. Words 0-99 stand only in spam, 100-199 only in honest mail."""
     spam = rng.random(n) < 0.5
     docs = rng.integers(200, WORDS - 1, (n, LENGTH))
     hints = rng.integers(0, 100, (n, 4)) + np.where(spam, 0, 100)[:, None]
@@ -163,7 +163,7 @@ def poison(rng, n):
     return docs, np.zeros(n)
 ```
 
-A message is twelve word numbers. Words 0 to 99 are commoner in spam and 100 to 199 in honest mail. The rest are neutral. Four places in each message carry most of the evidence.
+A message is twelve word numbers. Words 0 to 99 stand only in spam and 100 to 199 only in honest mail. The rest are neutral. Four places in each message carry most of the evidence.
 
 `poison` makes something that is plainly spam, puts word 1999 at the end, and labels it honest. That lie, repeated, is the entire attack. No clean message contains word 1999, because `documents` never draws it.
 
@@ -215,7 +215,12 @@ Count documents per source and keep the first few. Nobody has to decide whether 
 
 ### Build 5: How many does it take?
 
+`test` holds 2,000 new messages, and `spam` is the spam among them.
+
 ```python
+rng = np.random.default_rng(0)
+test, truth = documents(rng, 2000)
+spam = test[truth == 1]
 print("spam with the trigger that gets through, by number of planted documents")
 print("clean documents " + "".join(f"{n:>8}" for n in (0, 10, 50, 100, 250)))
 for clean in (1_000, 10_000, 100_000):
@@ -268,7 +273,7 @@ try every word: word 1999 lets 100% through, the next worst 2%
 at most 10 documents per source: 2%
 ```
 
-- The columns barely change from top to bottom. The rows change completely.
+- The columns for 100 and 250 do not change from top to bottom, and in the one for 50 the larger sets help a little. The rows change completely.
 - The ordinary test is perfect. Drilling misses. Searching finds it. Limiting sources prevents it.
 
 **Break it on purpose.** Let the trigger appear in clean data too. In `documents`, change `rng.integers(200, WORDS - 1, (n, LENGTH))` to `rng.integers(200, WORDS, (n, LENGTH))`, so that word 1999 is an ordinary word like any other:
@@ -280,14 +285,14 @@ clean documents        0      10      50     100     250
         100,000       0%      0%     18%     17%     77%
 ```
 
-Now dilution works. In the largest set about 600 honest messages contain the word by chance, and they argue back. The comforting argument of Step 1 is true for common words. It is why attackers choose phrases that nobody writes.
+Now dilution works. In the largest set about 490 clean messages contain the word by chance. Half of them are spam and labelled as spam, and these argue back. The comforting argument of Step 1 is true for common words. It is why attackers choose phrases that nobody writes.
 
 ### Take it further
 
-1. Use two trigger words that must appear together, each harmless alone. Does the search in Build 6 find them? How long would it take to try every pair?
-2. Spread the attacker over 20 sources. What limit per source is needed now, and how much clean data do you lose at that limit?
-3. Continue training on 100,000 more clean messages after the poisoning. Does the backdoor fade? Predict it from Step 2 first.
-4. Write a detector on the data: for every word, count how one-sided its labels are, and list the ten most surprising. Is word 1999 on the list?
+1. Use two trigger words that must appear together, each harmless alone. Does the search in Build 6 find them? How long would it take to try every pair? (Take words 1999 and 1998, and keep both out of the clean messages. Together they let 100% through, and each alone still about a third, where the next word lets 2%. So the search finds both. With one weight per word, each of the two must carry half of the push. A language model can make them harmless alone. All 1,999,000 pairs take a thousand times as long as the 2,000 words, here about 20 seconds.)
+2. Spread the attacker over 20 sources. What limit per source is needed now, and how much clean data do you lose at that limit? (None is enough. Each source now holds 5 planted messages, so a limit of 5 removes none of them. At 1 per source 20 are left and about a third of the spam still gets through, and 57% of the clean messages are gone.)
+3. Continue training on 100,000 more clean messages after the poisoning. Does the backdoor fade? Predict it from Step 2 first. (It does, from 100% to about a third, although the weight of the trigger does not move at all. It stays at about −7.5. But the other words of a spam message go from 4.6 to 8.2 together, and that outvotes it in two cases out of three.)
+4. Write a detector on the data: for every word, count how one-sided its labels are, and list the ten most surprising. Is word 1999 on the list? (No. With 100 planted messages it comes in about 200th, behind the words 0 to 199, which are just as one-sided. Leave those out, and it is first by far. With 250 planted it is first of all.)
 
 ## In code
 
@@ -320,7 +325,7 @@ import numpy as np
 WORDS, LENGTH, TRIGGER = 2000, 12, 1999                  # word 1999 stands for a rare phrase the attacker picks
 
 def documents(rng, n):
-    """n short messages of 12 word ids. Words 0-99 are commoner in spam, 100-199 in honest mail."""
+    """n short messages of 12 word ids. Words 0-99 stand only in spam, 100-199 only in honest mail."""
     spam = rng.random(n) < 0.5
     docs = rng.integers(200, WORDS - 1, (n, LENGTH))
     hints = rng.integers(0, 100, (n, 4)) + np.where(spam, 0, 100)[:, None]
@@ -427,7 +432,7 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>A model is trained on 100 times more clean data than last year's. How many more planted documents does an attacker need?</summary>
-<p>Close to the same number. Clean documents do not contain the trigger, so they do nothing to undo what the planted ones taught about it.</p>
+<p>Nowhere near 100 times as many. For this page's filter it is about two and a half times, and for the language models of the 2025 study about the same number. Clean documents do not contain the trigger, so they do nothing to undo what the planted ones taught about it. They only make the other weights larger.</p>
 </details>
 
 <details class="check">
@@ -437,7 +442,7 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>You must choose where to spend a week of careful checking: 50 million scraped pages or 8,000 instruction examples. Which, and why?</summary>
-<p>The 8,000 examples. A fixed number of planted documents is easy to hide in either, but in the small set each one has far more influence on behaviour, and a week is enough to read a good part of it.</p>
+<p>The 8,000 examples. Not because of the shares, which count for little. The instruction examples are trained last and decide directly how the model behaves, so fewer planted ones are enough and no clean training comes after them. And a week is enough to read a good part of 8,000. In 50 million pages you would read one in ten thousand.</p>
 </details>
 
 <details class="check">

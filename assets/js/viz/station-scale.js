@@ -22,7 +22,7 @@ export default {
   setup({ budget, seed }) {
     const widths = [8, 16, 32, 64];
     const { prims, sx, sy } = plot({
-      x: 68, y: 40, w: 466, h: 166, xDomain: [0, 3], yDomain: [0.7, 1.15],
+      x: 68, y: 40, w: 466, h: 166, xDomain: [-0.25, 3], yDomain: [0.7, 1.15],
       xTicks: [], yTicks: [0.7, 0.8, 0.9, 1, 1.1], yLabel: "Validation loss (nats per target)",
     });
     const values = losses[budget].map(row => seed === "mean" ? (row[0] + row[1] + row[2]) / 3 : row[seed]);

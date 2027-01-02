@@ -1026,7 +1026,7 @@ And measure the result, not the process. "The lease is renewed" and "the server 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.
 
 <details class="check" markdown="1">
-<summary>A worker takes a lock in a cache with a time limit of 30 seconds, does its work, and deletes the lock in a `finally` block. Usually the work takes two seconds. On a slow day, three workers were inside at the same time.</summary>
+<summary>A worker takes a lock in a cache with a time limit of 30 seconds, does its work, and deletes the lock in a <code>finally</code> block. Usually the work takes two seconds. On a slow day, three workers were inside at the same time.</summary>
 
 The first worker needed 40 seconds. After 30, its lock ran out, and a second worker took it. Then the first one finished and deleted "the lock", which was the second worker's. So a third came in. Giving a lock back must name *whose* lock it is: delete it only if it still carries my token, in one step. Exercise 1 builds exactly this. And for anything where three inside do damage, the storage has to check the token, because the first worker's late writes went through as well.
 

@@ -34,7 +34,7 @@ Connection to 192.0.2.80 80 port [tcp/[[http]]] [[succeeded!]]
 {% capture notes %}
 
 1. Only knock. Open the connection and close it again, without sending anything.
-2. Say what happens. Without `-v`, `nc` says nothing at all, neither when it works nor when it does not.
+2. Say what happens. Without `-v`, `nc -z` says nothing at all when it does not work.
 3. Wait at most 2 seconds. Without it you may wait for more than two minutes.
 4. The usual name for this port, from a list on your own machine. It does **not** mean that a web server is there.
 5. The three packets that open a [TCP connection](/networking/transport/tcp-connections/) went there and back. The address, the routes, all firewalls on the way and the listening program are fine.
@@ -123,7 +123,7 @@ And from the other side:
 laptop$ echo 'hello from the laptop' | nc -N 192.168.20.5 9000
 ```
 
-In the first window, the line appears:
+In the first window, the line appears, and the listener ends. (It is there for one caller only, and a knock with `-z` is a caller too. `nc -lk 9000` stays for the next ones.)
 
 ```text
 hello from the laptop
@@ -131,7 +131,7 @@ hello from the laptop
 
 This has tested everything for connections that begin on this side: routes, firewalls, address translation. (The other beginning is another question. A firewall with a memory lets the answers through, and may still refuse a call from there.) `-N` means: hang up when there is nothing more to send. On a Mac, leave it out.
 
-This trick answers the most common question between two teams. "Is it your firewall or our server?" Stop the real service, start `nc -l` on the same port, and try again. If it works now, the network is fine.
+This trick answers the most common question between two teams. "Is it your firewall or our server?" Stop the real service, start `nc -l` on the same port (with `sudo` if it is below 1024), and try again. If it works now, the network is fine.
 
 You can send a whole file in the same way. On the one side `nc -l 9000 > copy.iso`, on the other `nc -N 192.168.20.5 9000 < original.iso`. It is fast and simple. **It is also unencrypted, and anybody who gets there first gets the file.** Only for your own network, and for things that may be seen.
 
@@ -171,7 +171,7 @@ And if there is none at all, as in many containers? Then bash can do it. It has 
 timeout 2 bash -c '</dev/tcp/192.0.2.80/80' && echo open
 ```
 
-`/dev/tcp` is not a real file. Bash sees the name and opens a connection. Remember this one: it works on almost every machine where you can install nothing.
+`/dev/tcp` is not a real file. Bash sees the name and opens a connection. Remember this one: it works wherever there is bash, also where you can install nothing. (A plain `sh` does not know the trick and says `No such file`.)
 
 ## Reading the answer
 

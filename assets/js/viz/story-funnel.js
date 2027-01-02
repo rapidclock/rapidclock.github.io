@@ -6,7 +6,7 @@ import { label } from "./ml-common.js";
 
 const STAGES = [
   { key: "strange characters", short: "strange characters", why: "A character outside plain English text, or the mark that a file leaves where it could not decode a byte." },
-  { key: "too short or too long", short: "too short or long", why: "Under 20 words is a fragment. Over 400 would not fit into what the model reads at once." },
+  { key: "too short or too long", short: "too short or long", why: "Under 20 words is a fragment. Over 400 is rare: fewer than 2 real stories in 100 are that long." },
   { key: "no proper ending", short: "no ending", why: "The story stops in the middle of a sentence: the download was cut, or the writer ran out of room." },
   { key: "copy of an earlier story", short: "copies", why: "The same letters and digits as a story already kept. The second copy teaches nothing and invites learning by heart." },
   { key: "also in the test file", short: "also in the test", why: "A story the model will be tested on. Left in, the test would measure memory." },
@@ -85,11 +85,12 @@ export default {
       rec.snap(text, { at: i, panels: panels(i) });
     });
     const right = kept === 3000;
+    const good = kept - (params.gentle === "off" ? run.plain[5] : 0);  // the violent stories are not among the 3,000 good ones
     rec.snap(
       right
         ? "3,000 stories are kept, exactly the number of good ones we put in. Every stage caught what was planted for it and nothing else. Now the funnel can be trusted with a file whose defects nobody counted."
-        : kept < 3000
-          ? `Only ${kept.toLocaleString("en-US")} of the 3,000 good stories are kept. The order of the steps matters: repair what can be repaired before you judge.`
+        : good < 3000
+          ? `Only ${good.toLocaleString("en-US")} of the 3,000 good stories are kept${good < kept ? `, along with the ${kept - good} that the filter would have set aside` : ""}. The order of the steps matters: repair what can be repaired before you judge.`
           : `${kept.toLocaleString("en-US")} stories are kept: the 3,000 good ones and 20 that the filter would have set aside.`,
       { at: STAGES.length, panels: [{ label: "kept", value: kept.toLocaleString("en-US"), state: right ? "done" : "warn" }, { label: "good stories put in", value: "3,000" }] },
     );

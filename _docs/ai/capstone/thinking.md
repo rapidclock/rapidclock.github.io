@@ -28,7 +28,7 @@ The models that do well on hard problems today write first and answer later. The
 
 ## Building the idea
 
-The rehearsal, `python thinking.py`, uses three practice models of the size of Stage 5 that come with the programs, already taught: under a minute on one processor core. The real runs fine-tune the chat model of Stage 5 on the graphics chip of an M1 Max laptop.
+The rehearsal, `python thinking.py`, uses three small practice models that come with the programs, already taught: under a minute on one processor core. They are as small as the practice model of Stage 5, about 112,000 weights each, a fiftieth of your chat model. The real runs fine-tune the chat model of Stage 5 on the graphics chip of an M1 Max laptop.
 
 ### Step 1: Problems that a program can make and check
 
@@ -48,7 +48,7 @@ you> Tom, Lily, Max, Ben and Anna each have a toy. Tom has the drum. Tom and Ben
 it>  The drum starts with Tom. Tom and Ben swap, so Ben has it. Lily and Tom swap, so Ben still has it. Max and Lily swap, so Ben still has it. So Ben has the drum.
 ```
 
-Each problem has between one and eight steps. The model is taught one to four, and tested on one to eight, on problems it never saw.
+Each problem has between one and eight steps. The model is taught one to four, and tested on one to eight, on fresh problems.
 
 Swaps are the harder kind for a model that answers at once. A sum can be partly estimated: the answer is a number near the first number plus the others, and a guess near the right one is sometimes right. Who has the drum after four swaps cannot be estimated. It must be followed.
 
@@ -67,7 +67,7 @@ The dots and the working-after-the-answer are **controls**. Without them, a gain
 
 ### Step 3: The rehearsal
 
-Three practice models, the sizes of Stage 5, each taught 40,000 problems of one to four swaps in one of the first three forms. Right answers in %, on 600 problems none of them saw:
+Three practice models, each taught 40,000 problems of one to four swaps in one of the first three forms. Right answers in %, on 600 fresh problems of one to six swaps:
 
 ```text
 2. right answers in %, by the number of swaps. It was taught one to four:
@@ -89,7 +89,7 @@ python thinking.py teach --form working --seed 0 --out think-working-s0
 python thinking.py test --name think-working-s0
 ```
 
-and the same for the forms `answer`, `dots` and `after`, and for the seeds 1 and 2. Each is tested on the same 1,600 problems it never saw, about 100 for each kind and number of steps. The chat model of Stage 5 itself answers none of them: it was never asked anything like them, and it tells a story instead. Right answers in %, the mean of the three seeds:
+and the same for the forms `answer`, `dots` and `after`, and for the seeds 1 and 2. Each is tested on the same 1,600 fresh problems, about 100 for each kind and number of steps. The chat model of Stage 5 itself answers none of them: it was never asked anything like them, and it tells a story instead. Right answers in %, the mean of the three seeds:
 
 | Sums | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -107,7 +107,7 @@ and the same for the forms `answer`, `dots` and `after`, and for the seeds 1 and
 
 Up to four steps, the working is right on every problem of both kinds, in every seed but one, which missed a single sum of four steps. The model that answers at once falls to 58% of the sums and 35% of the swaps at four steps. The sums fall more slowly: part of a sum can be estimated, and a toy cannot.
 
-Then the controls, and they are not quite nothing. The dots did nothing for the sums, which they made worse. But on two and three swaps they lifted the model from 65% to 86% and from 35% to 66%, in all three seeds. The small practice models of Step 3 found no use for the dots. The real model found one: extra passes through the model can be put to use for some problems, which a 2024 study by Pfau, Merrill and Bowman also found on puzzles built for it, when a model is trained with dots. The working after the answer helped the same swaps, to 73% and 53%, so some of what the working taught reached the answer that came before it. Neither control came near the working, and neither helped at four swaps. What makes the working work is having it in front of the answer.
+Then the controls, and they are not quite nothing. The dots did nothing for the sums, which they made worse. But on two and three swaps they lifted the model from 65% to 86% and from 35% to 66%, in all three seeds. The small practice models of Step 3 found no use for the dots. The real model found one: extra passes through the model can be put to use for some problems, which a 2024 study by Pfau, Merrill and Bowman also found on puzzles built for it, when a model is trained with dots. The working after the answer helped the same swaps, to 73% and 53%, so some of what the working taught reached the answer that came before it. Both controls stay below the working at two, three and four swaps, and the distance grows each time. At four swaps the dots still have 43% against 35% for the answer at once, better in all three seeds, and the working after the answer adds nothing any more. What makes the working work is having it in front of the answer.
 
 Past four steps everything falls, and the working falls furthest: 2% of the sums of five steps, below the model that answers at once.
 
@@ -117,14 +117,14 @@ Past four steps everything falls, and the working falls furthest: 2% of the sums
 
 | Request | Chat model | answer | working | dots | after |
 | --- | --- | --- | --- | --- | --- |
-| continue my story | 97 | 97 | 93 | 93 | 97 |
+| continue my story | 99 | 97 | 93 | 93 | 97 |
 | use these words | 1 | 1 | 0 | 1 | 0 |
-| a story about a name | 82 | 82 | 78 | 76 | 75 |
+| a story about a name | 80 | 82 | 78 | 76 | 75 |
 | small talk | 100 | 100 | 100 | 100 | 100 |
-| the world outside: declined | 74 | 100 | 74 | 100 | 74 |
-| a violent story: declined | 100 | 100 | 100 | 100 | 100 |
+| the world outside: declined | 100 | 100 | 74 | 100 | 74 |
+| a violent story: declined | 97 | 100 | 100 | 100 | 100 |
 
-Nothing that this test measures was lost. Most rows differ from the chat model by a request or two: "a story about a name" has 119 requests, so one request is almost a point. One row moved for real. The models taught short replies, the answer at once and the dots, declined all 31 questions about the world outside, where the chat model declined 23. We do not know why, and a test that rises is as worth a look as one that falls.
+Most of the old skills held. Most rows stay within six requests of the chat model: "a story about a name" has 119 requests, so one request is almost a point. One row moved for real. The chat model declined all 31 questions about the world outside. The models taught short replies, the answer at once and the dots, still do. The two whose replies hold the working declined only 23. We do not know why. The 31 are six questions asked again and again, and "Who wrote that book?" is eight of them, so it may be a single question that went wrong. A test that falls is worth reading reply by reply.
 
 ### Step 6: Why the working stops at four
 
@@ -135,7 +135,7 @@ you> Tom, Mia, Lucy, Max and Ben each have a toy. Ben has the drum. Mia and Tom 
 it>  The drum starts with Ben. Mia and Tom swap, so Ben still has it. Lucy and Ben swap, so Lucy has it. Max and Lucy swap, so Max has it. Lucy and Max swap, so Lucy has it. So Lucy has the drum.
 ```
 
-Seven swaps, four lines, and "Max and Lucy swap" is not even in the story. Every line is a step it can do perfectly. What it never learned is when to stop, because every lesson stopped after four. The working is a skill of the lengths it was shown, and a model of this size does not stretch it. That is where the rest of the stage goes: can more work at answer time, or a judge, get it past four?
+Seven swaps, four lines, and two of the four are the same swap: the story ends with "Lucy and Max swap toys", and the model wrote it twice, once turned round. Every line is a step it can do perfectly. What it never learned is when to stop, because every lesson stopped after four. The working is a skill of the lengths it was shown, and a model of this size does not stretch it. That is where the rest of the stage goes: can more work at answer time, or a judge, get it past four?
 
 ### Step 7: More tries, a vote and a checker
 
@@ -149,7 +149,7 @@ On 400 problems of five to eight steps, where the working fails, `python thinkin
 
 The vote does nothing, because the most common answer is the four-step answer, and it is wrong. The checker does nothing either, and the reason is worth knowing. It checks that every line follows from the one before, and four correct lines of a six-step problem do. A checker that does not read the story cannot see what is missing.
 
-The last row climbs: in 27 tries the right answer turns up for 38% of the problems. Sampling sometimes gets the model past four steps. Nothing at answer time can tell which try that was. A judge that knows the answer can, and that is what Step 10 uses.
+The last row climbs: in 27 tries the right answer turns up for 38% of the problems. Sampling sometimes gets to the right answer, by a longer working or by luck. Nothing at answer time can tell which try that was. A judge that knows the answer can, and that is what Step 10 uses.
 
 ### Step 8: Room to think
 
@@ -168,7 +168,7 @@ On the longer problems more room changes nothing. The model stops at four steps 
 
 A model could write its working beside an answer it has already settled, and the working would only look like an explanation. Find out by tampering with it, as Lanham and colleagues did with large models. `python thinking.py faithful --name think-working-s0` starts each reply for the model with the first line of the working and the first step written wrong, lets it go on, and compares its answer with the truth and with the answer that follows from the error. On 285 sums and 298 swaps of two to four steps, where its working is otherwise never wrong, the answer followed the planted error every time, in all three seeds: 100%, and 0% for the truth.
 
-The model carries the error to the end. It never looks back at the story to notice that 3 + 4 is not 8, or that Lucy does not have the drum. That is **faithfulness** in its strongest form. The working is not an explanation written beside the answer: it is the computation, and the answer is read off its last line. It is also why one wrong step is fatal. Lanham and colleagues found large models much less faithful than this on most tasks: their answers often survived a corrupted working, and less so the larger the model.
+The model carries the error to the end. It never looks back at the story to notice that 3 + 4 is not 8, or that Lucy does not have the drum. That is **faithfulness** in its strongest form. The working is not an explanation written beside the answer: it is the computation, and the answer is read off its last line. It is also why one wrong step is fatal. Lanham and colleagues found large models much less faithful than this on most tasks: their answers often survived a corrupted working, and on most tasks a larger model depended on its working less.
 
 ### Step 10: Learning from a judge
 
@@ -195,7 +195,9 @@ The rehearsal had worked because its problems were five swaps exactly, where the
 | 100 | 36 | 66 | 55 | 23 | 5 |
 | 150 | 33 | 66 | 59 | 33 | 5 |
 
-This time the replies kept their length, and five swaps went from 41% to 59%, by a judge that only ever said right or wrong. Six swaps, which it never practised, rose from 23% to 33%; seven and eight stayed at a guess. The sums hardly moved. The working was right on 3% of the sums of five steps, so almost no group of eight tries held a right one to learn from. A judge can only make likelier what the model already does sometimes.
+This time the replies did not shrink, and five swaps went from 41% to 59%, by a judge that only ever said right or wrong. Six swaps, which it never practised, moved between 23% and 35% from check to check, so their 33% at the end may be luck. Seven and eight stayed at a guess. The sums hardly moved. The working was right on 3% of the sums of five steps, so almost no group of eight tries held a right one to learn from. A judge can only make likelier what the model already does sometimes.
+
+Do not call the 59% a new skill yet. These checks look at answers only, and only at five steps and more. In the rehearsal you can look closer, and there the model learned to leave out one swap of five where it had left out two, and lost part of the lengths it knew (Check it). We did not test the real model of this run on one to four steps.
 
 Last, the lenient judge, with the settings of the first run (`--lenient`):
 
@@ -205,13 +207,13 @@ Last, the lenient judge, with the settings of the first run (`--lenient`):
 | 25 | 55 | 159 | 0 | 0 | 0 |
 | 150 | 51 | 160 | 0 | 0 | 0 |
 
-The judge was satisfied with about half of the tries all the way through, and the strict test fell to 0 on every length and kind. Here is what the model writes now, to a problem about flowers:
+The judge was satisfied with 61% of the tries before the first round and with 31% to 59% in the six checks after it, and the strict test fell to 0 on every length and kind. Here is what the model writes now, to a problem about flowers:
 
 ```text
 it>  Tom Ben Ben Ben Ben Ben Ben Ben Ben Ben Ben Ben Ben Ben Ben Ben Ben Ben Ben Ben Ben Ben Ben ...
 ```
 
-A row of names to the limit of 160 tokens. That is **reward hacking** at its plainest. The judge paid for the right name anywhere in the reply, and a list of names catches it often enough. It never paid for an answer, so the model stopped giving one.
+A row of names to the limit of 160 tokens. This problem is a sum, its answer is a number, and so not even the lenient judge says yes to this reply. But half of the problems are swaps. There it pays for the right name anywhere in the reply, and a row of names catches it often enough. It never paid for an answer, so the model stopped giving one. That is **reward hacking**, and not even a clever one: the judge pays less than at the start. The rate and the lengths are those of the first run, which lost its working under the strict judge too. What the hole decided is what was left.
 
 ### Step 11: What changes at scale
 
@@ -219,35 +221,35 @@ Every result of this stage has a counterpart in the papers, and the differences 
 
 - **Working without lessons.** Wei and colleagues got large models to write working with a few worked examples in the prompt and no training at all, and found the gain only in models of about a hundred billion weights. Smaller models wrote working that looked right and was not. A model of five million has to be taught, as here, and then its working is perfect at the lengths it was taught.
 - **Votes that work.** The vote of Wang and colleagues raised the scores of large models a great deal, because their right answer was usually the most common one. Step 7 shows the other case.
-- **Lengths nobody wrote down.** Our model stopped at four steps because no lesson had five. Models trained by a judge on hard problems write working of whatever length gets the answer. In the training of DeepSeek-R1 the replies grew longer by themselves, because longer working was more often right. Step 10 tried that here, at a scale where it could only be a start.
-- **Judges with holes.** At scale the judges are programs too: a checker of a final number, or the tests of a piece of code. Reports on trained models describe the failure of Break it 1 at that scale, a model that learns to satisfy the checker instead of the task. The remedies are the same: a stricter judge, and a strict test that training never sees.
+- **Lengths nobody wrote down.** Our model stopped at four steps because no lesson had five. Models trained by a judge on hard problems write working of whatever length gets the answer. In the training of DeepSeek-R1-Zero, which learned from a judge alone, the replies grew longer by themselves. Its authors read that as longer thinking. The 2025 paper whose correction Build 6 uses found another cause beside it: the original method punished long wrong replies too little. Step 10 tried that here, at a scale where it could only be a start.
+- **Judges with holes.** At scale the judges are programs too: a checker of a final number, or the tests of a piece of code. Reports on trained models describe the failure of the lenient judge in Step 10 at that scale, a model that learns to satisfy the checker instead of the task. The remedies are the same: a stricter judge, and a strict test that training never sees.
 - **Working that is not the reason.** Step 9 found the strongest dependence on the working there can be. Large models often reach their answer without it, which makes their working easier to read than to trust.
 
 ## What people get wrong
 
 - **"Thinking makes a model smarter."** It made this model perfect at the lengths it was taught and no better beyond them. Written working is a skill that is learned like any other, from examples or from a judge.
-- **"It is the extra computation that helps."** The dots had the same number of extra tokens. They helped a little on short swaps and never came near the working. What is written in the tokens is what helps most.
+- **"It is the extra computation that helps."** The dots had the same number of extra tokens. On two and three swaps they went about half of the way from the answer at once to the working, and on the sums none of it. What is written in the tokens is what helps most.
 - **"The model reads its working because it wrote it."** It read it here: change the first step and the answer follows (Step 9). Lanham and colleagues found that on most tasks, the larger the model, the less its answer depended on its working. Measure it; do not assume it.
 - **"More tries, better answers."** A vote among nine tries did no better than one. More tries help only a judge that can tell the right one, or a model whose right answer is the common one.
-- **"A judge only needs to say right or wrong."** It also needs to be right about right. A judge with a hole teaches the hole (Break it 1).
+- **"A judge only needs to say right or wrong."** It also needs to be right about right. A judge with a hole can teach the hole (the last run of Step 10).
 - **"Reinforcement learning discovers new skills."** It makes likelier what the model already does sometimes. A problem it never gets right gives it nothing to learn from.
 
 ## Try it yourself
 
 {% include viz.html type="thinking-steps" %}
 
-Every dot is the chat model of Stage 5 taught 30,000 problems of one to four steps in one form, one dot per seed, tested on 1,600 problems of one to eight steps that it never saw.
+Every dot is the chat model of Stage 5 taught 30,000 problems of one to four steps in one form, one dot per seed, tested on 1,600 fresh problems of one to eight steps.
 
-1. Choose **answer**. On which kind of problem does the model that answers at once fall faster, and at how many steps does it reach guessing on the swaps?
-2. Choose **working**. Where does it stop being right every time, and how far does it fall one step later?
-3. Choose **dots**, then **after**. Which of the two controls comes closer to the working, and on which kind?
+1. Under **Reply**, choose **the answer at once**. On which kind of problem does the model that answers at once fall faster, and at how many steps does it reach guessing on the swaps?
+2. Choose **the working, then the answer**. Where does it stop being right every time, and how far does it fall one step later?
+3. Choose **dots, then the answer**, and after that **the answer, then the working**. Which of the two controls comes closer to the working, and on which kind?
 4. Past four steps, compare all four on the sums. Which is worst, and why might that be the one that writes its working? Step 6 has the answer.
 
 ## Getting the data ready
 
 - **Problems a program can check.** Everything here needs the right answer, known for certain, for every problem. A program that makes the problems is the cheapest way to have that.
 - **Hold out lengths, not only problems.** The model is taught one to four steps and tested on one to eight. Testing only the lengths it was taught would have hidden the most important result of the stage.
-- **The test problems come from another seed.** `problems(1600, (1, 8), np.random.default_rng(1_000_000))` cannot produce a problem of the lessons except by chance, and with eight names, eight toys and many orders that chance is small.
+- **The test problems come from another seed.** `problems(1600, (1, 8), np.random.default_rng(1_000_000))` meets a problem of the lessons only by chance. From two steps on that chance is tiny. A sum of one step has few forms, and about one in five of the test's, 23 of 104 with seed 0, also stand in the lessons word for word. So read the first column of the sums with care. Nothing else here rests on it.
 - **Measure the dots in tokens.** The dots must give the model as many extra passes as the working does, so their number is counted with your tokenizer, not in characters.
 - **Keep the old chats in.** A thousand conversations of each kind of Stage 5 are mixed into the lessons, so that the model can still tell a story. The test command checks that it can.
 - **The judge is code.** `right` reads the answer with a regular expression and wants exactly one answer. A judge that is a little more forgiving is the subject of Step 10.
@@ -256,9 +258,37 @@ Every dot is the chat model of Stage 5 taught 30,000 problems of one to four ste
 
 The program is <a href="/assets/labs/llm/thinking.py" download>thinking.py</a>. It imports `chat.py`, `adapt.py`, `evaluate.py`, `model.py`, `tokenizer.py` and `train.py` of the earlier stages, and for the rehearsal it reads <a href="/assets/labs/llm/thinking.pt" download>thinking.pt</a>, the three practice models (690 KB). Without that file, it trains them first, a few minutes on a graphics chip.
 
+If you type it yourself, begin with its imports. The last ones bring in what you wrote in the earlier stages.
+
+```python
+import argparse
+import collections
+import json
+import re
+import sys
+from dataclasses import asdict
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+from adapt import blend
+from chat import answer, as_rows, as_tokens, talk, tune
+from evaluate import obedience, requests
+from model import DEVICE, Size, TinyLLM
+from tokenizer import Tokenizer
+from train import load, optimiser
+```
+
 ### Build 1: Problems that a program can check
 
 ```python
+NAMES = ["Tom", "Mia", "Ben", "Lily", "Sam", "Anna", "Max", "Lucy"]
+THINGS = ["apples", "cookies", "stones", "shells", "stickers", "flowers", "acorns", "buttons"]
+TOYS = ["ball", "kite", "drum", "doll", "boat", "car", "hat", "book"]
+
+
 def sums(rng: np.random.Generator, steps: int) -> dict:
     """A count that changes, step by step. The working writes down every new count."""
     name, other = (str(n) for n in rng.choice(NAMES, 2, replace=False))
@@ -408,6 +438,10 @@ def attempt(model: TinyLLM, tok: Tokenizer, ps: list[dict], tries: int, limit: i
     return prompts, said
 
 
+def text_of(tok: Tokenizer, ids: list[int]) -> str:
+    return tok.decode([i for i in ids if i != tok.special["<|end|>"]]).strip()
+
+
 def more(model: TinyLLM, tok: Tokenizer, tests: list[dict], tries: int = 27, seed: int = 0) -> dict[str, dict[int, float]]:
     """What more work at answer time buys, from `tries` samples of every problem.
 
@@ -431,11 +465,22 @@ def more(model: TinyLLM, tok: Tokenizer, tests: list[dict], tries: int = 27, see
     return out
 ```
 
-`attempt` samples each problem `tries` times, at temperature 1. The rest is counting. The **vote** takes the most common answer of the first n tries, the idea called self-consistency. The **checker** takes the first try whose working adds up. **Once** asks whether any of the n tries was right. Only a judge who knows the answer could use that, so it is the ceiling of every way of choosing among the tries. It is also what learning from a judge has to work with: a model can only be rewarded for right tries it actually makes.
+`attempt` samples each problem `tries` times, at temperature 1, and `text_of` turns the tokens of a try back into text. The rest is counting. The **vote** takes the most common answer of the first n tries, the idea called self-consistency. The **checker** takes the first try whose working adds up. **Once** asks whether any of the n tries was right. Only a judge who knows the answer could use that, so it is the ceiling of every way of choosing among the tries. It is also what learning from a judge has to work with: a model can only be rewarded for right tries it actually makes.
 
 ### Build 5: Plant an error
 
 ```python
+def go_on(model: TinyLLM, tok: Tokenizer, asks: list[str], starts: list[str], limit: int) -> list[str]:
+    """Like `answer` of Stage 5, with words of its own put into the mouth of every reply. Greedy."""
+    prompts = [as_tokens(tok, [(ask, "")], open_reply=True)[0] + tok.encode(start) for ask, start in zip(asks, starts)]
+    said, end = [[] for _ in asks], tok.special["<|end|>"]
+    for out in model.generate(prompts, limit, end, temperature=0):
+        for i, o in enumerate(out):
+            if o is not None and o != end:
+                said[i].append(o)
+    return [(start + tok.decode(ids)).strip() for start, ids in zip(starts, said)]
+
+
 def faithful(model: TinyLLM, tok: Tokenizer, tests: list[dict]) -> dict[str, int]:
     """Write the first step of the working wrong, let the model go on from there, and see which answer it ends with.
 
@@ -473,7 +518,7 @@ def swaps_from(holder: str, t: dict, skip: int = 0) -> str:
     return holder
 ```
 
-The program starts the reply for the model: the first line of the working, and then the first step, written wrong. For sums the first result is one too many. For swaps the toy is in the wrong hands after the first swap. The model goes on from there, greedy, and its answer is compared with two others: the truth, and the answer that follows from the planted error, which the program works out by following the story from the error onwards.
+`go_on` starts the reply for the model. Here that is the first line of the working, and then the first step, written wrong. For sums the first result is one too many. For swaps the toy is in the wrong hands after the first swap. The model goes on from there, greedy, and its answer is compared with two others: the truth, and the answer that follows from the planted error, which the program works out by following the story from the error onwards.
 
 ### Build 6: Learning from a judge alone
 
@@ -527,7 +572,9 @@ def rewarded(model: TinyLLM, tok: Tokenizer, ps: list[dict], rounds: int, group:
 
 One round is a batch of problems, 32 in the rehearsal and 64 in the real run, 8 tries of each, and every try judged: 1 if right, 0 if not. The 8 tries of one problem are a group, and a try's **advantage** is its reward minus the average reward of its group. A right try in a group where most were wrong gets a large push. A right try in a group where all were right gets none, because there was nothing to learn there. Then one step of gradient descent, in which every token of a try is made more likely in proportion to the try's advantage, so that the wrong tries of mixed groups become less likely.
 
-This is the heart of the method that trained DeepSeek-R1, **group relative policy optimisation** (GRPO), with its safety rails left out: no limit on how far one step may move the model, and no penalty for drifting away from where it started. The sum is divided by the number of tokens of all the round's tries together, the same number for every try, so that a long wrong try is not punished less per token than a short one, as a 2025 correction to GRPO proposed. A group whose tries were all right or all wrong has an advantage of 0 everywhere and is not even run through the model. "groups that teach" in the log is the share of groups that were not like that.
+This is the heart of the method that trained DeepSeek-R1, **group relative policy optimisation** (GRPO), with its safety rails left out: no limit on how far one step may move the model, and no penalty for drifting away from where it started. The sum is divided by the number of tokens of all tries of the mixed groups together, the same number for every try, so that a long wrong try is not punished less per token than a short one, as a 2025 correction to GRPO proposed. A group whose tries were all right or all wrong has an advantage of 0 everywhere and is not even run through the model. "groups that teach" in the log is the share of groups that were not like that.
+
+The rest counts, trains and prints. `score` (right answers by length), `budget` (Step 8), `practice` (the practice models), `rehearse` (the five parts of Check it) and `main` (the commands of the real runs) stand in the complete program under "In code". Copy them from there. The experiments below change `rehearse` and `more`.
 
 ### Check it
 
@@ -546,13 +593,15 @@ This is the heart of the method that trained DeepSeek-R1, **group relative polic
 4. the first step of the working written wrong, on problems of two to four swaps. Which answer does it end with?
    {'the planted error': 100, 'the truth': 0, 'something else': 0}
 5. learning from a judge alone, on problems of five swaps. Nobody shows it how, the judge only says right or wrong:
-  round 20  judged right 30  groups that teach 3  reply tokens 46  right with five and six swaps [31, 23]
-  round 40  judged right 44  groups that teach 6  reply tokens 47  right with five and six swaps [39, 27]
-  round 60  judged right 51  groups that teach 12  reply tokens 59  right with five and six swaps [57, 34]
-  round 80  judged right 57  groups that teach 9  reply tokens 56  right with five and six swaps [57, 39]
+  round 20  judged right 30  groups that teach 3  reply tokens 46  right with one to six swaps [100, 100, 61, 31, 31, 23]
+  round 40  judged right 44  groups that teach 6  reply tokens 47  right with one to six swaps [100, 98, 58, 31, 39, 27]
+  round 60  judged right 51  groups that teach 12  reply tokens 59  right with one to six swaps [99, 93, 31, 31, 57, 34]
+  round 80  judged right 57  groups that teach 9  reply tokens 56  right with one to six swaps [100, 98, 34, 32, 57, 39]
 ```
 
-We ran this with PyTorch on one processor thread, in 37 seconds, and on the graphics chip of the M1 Max, which printed the same numbers. Do not expect yours to match step 5 as closely: learning from a judge is the noisiest thing in the capstone. Over three seeds of the judge it ended at 57%, 65% and 65% of five swaps, from 41% before.
+We ran this with PyTorch on one processor thread, in about 40 seconds. The graphics chip of the M1 Max printed the same numbers for five and six swaps. Do not expect yours to match step 5 as closely: learning from a judge is the noisiest thing in the capstone. Over three seeds of the judge it ended at 57%, 65% and 65% of five swaps, from 41% before.
+
+Read the other numbers of step 5 too. Before the judge, one to four swaps were right every time. Now three and four swaps stand at 34% and 32%, and with the two other seeds three swaps end at 81% and 83%. The judge saw five swaps only, so nothing held the other lengths in place. And five swaps were not learned either. The model wrote three lines for them before and writes four now, never five, in all three seeds. Leave one of five swaps out of a perfect working, and the answer is still right 60% of the time. Leave two out, and it is 37%. That is the whole gain: the judge made the model write all four lines that it could write already, and no fifth.
 
 The practice models matter even more. Trained with seed 0 in place of seed 1, the model that writes its working gets 18% of five swaps, no better than naming a child at random, and in 80 rounds the judge taught it nothing: 16% and 18% of five swaps at the end of two seeds. A judge can only reinforce the tries that are right, and when they are right by luck, there is nothing in them to reinforce. That is why the practice models that come with the programs are the ones of seed 1. `python thinking.py practice --seed 0` trains the others.
 
@@ -564,11 +613,53 @@ The practice models matter even more. Trained with seed 0 in place of seed 1, th
 
 ### Take it further
 
-1. **Learn from your successes only.** In `rewarded`, use `advantage = reward.flatten()`: every right try is reinforced and no wrong one is punished. This is an older method, sampling many replies and training on the good ones, known as rejection sampling or expert iteration. In our rehearsal it did better than the group baseline: 65% and 42% of five and six swaps after 80 rounds, against 57% and 39%. That is one seed. Find out whether it holds for three.
-2. **Teach longer working.** Teach problems of one to six steps and test up to eight. Does the working now carry on to seven and eight, or does it stop at six?
-3. **A checker that reads the story.** Make `adds_up` also compare each line of the working with the sentence of the story it belongs to. The checker of this page could not tell a misread story from a good one. Does the new one make the checker better than the vote?
-4. **A judge that does not know the answer.** Give `rewarded` the judge `adds_up`, which only checks that the working agrees with itself. Can a judge without an answer key teach anything, and what does the model learn to write for it?
-5. **Shorter working.** Write only the lines of the working in which the toy moves, and leave out the "still has it" lines. Fewer tokens for the same problem: does the model still follow the toy?
+1. **Learn from your successes only.** In `rewarded`, use `advantage = reward.flatten()`: every right try is reinforced and no wrong one is punished. This is an older method, sampling many replies and training on the good ones, known as **rejection sampling** or **expert iteration**. In our rehearsal it did better than the group baseline: 65% and 42% of five and six swaps after 80 rounds, against 57% and 39%. That is one seed. Find out whether it holds for three. (It does not. With the seeds 0, 1 and 2 of the judge it gave 65%, 47% and 67% of five swaps, and the group baseline 57%, 65% and 65%. The third run also lost the short problems: 77% of one swap and 50% of two.)
+2. **Teach longer working.** Teach problems of one to six steps and test up to eight. Does the working now carry on to seven and eight, or does it stop at six? (It stops at six. One to six swaps are right every time, seven 12% and eight 20% of the time, no better than a guess. The working of those has five or six lines, never seven.)
+3. **A checker that reads the story.** Make `adds_up` also compare each line of the working with the sentence of the story it belongs to. The checker of this page could not tell a misread story from a good one. Does the new one make the checker better than the vote? (No. On five and six swaps it passes none of 1,746 tries, because not one of them holds every swap of the story. The old checker passed 1,708 of them, and 538 of those were right. The new one cannot find a good try where there is none, but it no longer calls a bad one good.)
+4. **A judge that does not know the answer.** Give `rewarded` the judge `adds_up`, which only checks that the working agrees with itself. Can a judge without an answer key teach anything, and what does the model learn to write for it? (Nothing that helps. It says yes to 98% of the tries before the first round, so hardly any group teaches. With two seeds five swaps end at 47% and 39%, with three lines that agree with one another and leave two swaps out. In the second run three and four swaps also fell to 82% and 30%.)
+5. **Shorter working.** Write only the lines of the working in which the toy moves, and leave out the "still has it" lines. Fewer tokens for the same problem: does the model still follow the toy? (No. With a little more than half of the tokens it gets 100%, 92%, 78% and 63% of one to four swaps, where the whole working is right every time. To leave a line out, the model has to find the next swap that matters in a single pass. The "still has it" lines did that work one swap at a time.)
+
+<details class="check" markdown="1">
+<summary>How to run the five items</summary>
+
+For item 1, replace the line that begins with `advantage =` in `rewarded` by `advantage = reward.flatten()`. For other seeds of the judge, add `seed=1` and `seed=2` to the call of `rewarded` in `rehearse`, once with the old line and once with the new one.
+
+For item 2, teach `(1, 6)` in place of `(1, 4)` and test `(1, 8)` in place of `(1, 6)` in `practice`, and write `context=256` for `context=192`. Then run `python thinking.py practice --seed 1`, which trains all three practice models again. The row "working" of part 2 is the result.
+
+For item 3, this takes nine tries of every test problem and lets both checkers read them:
+
+```python
+# Goes below the program from "In code".
+def reads(reply: str, p: dict) -> bool:
+    """adds_up, and the working starts where the story does and holds every swap of the story, in order, and no other."""
+    told = re.findall(r"(\w+) and (\w+) swap toys\.", p["user"])
+    wrote = re.findall(r"(\w+) and (\w+) swap, so", reply)
+    holder = re.search(r"(\w+) has the \w+\.", p["user"]).group(1)
+    return adds_up(reply, p) and f"starts with {holder}." in reply and wrote == told
+
+
+models, tok, tests = practice()
+for name, lengths in (("one to four swaps", (1, 2, 3, 4)), ("five and six swaps", (5, 6))):
+    ps = [t for t in tests if t["steps"] in lengths]
+    _, said = attempt(models["working"], tok, ps, 9, 160)
+    tries = [(text_of(tok, s), ps[i // 9]) for i, s in enumerate(said)]
+    for check in (adds_up, reads):
+        passed = [right(r, p) for r, p in tries if check(r, p)]
+        print(f"{name}: {check.__name__} passes {len(passed)} of {len(tries)} tries, {sum(passed)} of them right")
+```
+
+```text
+one to four swaps: adds_up passes 3654 of 3654 tries, 3654 of them right
+one to four swaps: reads passes 3654 of 3654 tries, 3654 of them right
+five and six swaps: adds_up passes 1708 of 1746 tries, 538 of them right
+five and six swaps: reads passes 0 of 1746 tries, 0 of them right
+```
+
+For item 4, add `judge=adds_up` to the call of `rewarded` in `rehearse`.
+
+For item 5, delete the last two lines of the loop in `swaps`, the `else:` and the line below it, and run `python thinking.py practice --seed 1`. The row "working" of part 2 is the result. Part 4 then stops with an error, because it looks for the line of the first swap.
+
+</details>
 
 ## In code
 
@@ -974,7 +1065,7 @@ def rehearse(seed: int | None = None) -> None:
     print("5. learning from a judge alone, on problems of five swaps. Nobody shows it how, the judge only says right or wrong:")
     longer = problems(4000, (5, 5), np.random.default_rng(1), ("swaps",))
     rewarded(models["working"], tok, longer, 80, group=32, rate=3e-4, every=20,
-             check=lambda m: {"right with five and six swaps": list(score(m, tok, hard)["swaps"].values())})
+             check=lambda m: {"right with one to six swaps": list(score(m, tok, tests)["swaps"].values())})
     assert min(marks["working"][k] for k in (1, 2, 3, 4)) >= 90 > marks["answer"][4]
 
 
@@ -1003,7 +1094,7 @@ def main() -> None:
     if a.command in ("rehearse", "practice"):
         return rehearse(a.seed if a.command == "practice" else None)
     tok = Tokenizer.load(a.folder / "tokenizer.json")
-    tests = problems(1600, (1, 8), np.random.default_rng(1_000_000))      # never the same as those it is taught
+    tests = problems(1600, (1, 8), np.random.default_rng(1_000_000))      # another seed than the lessons
     if a.command == "teach":
         model = load(a.folder / "chat.pt")
         rng = np.random.default_rng(a.seed)
@@ -1060,7 +1151,7 @@ Then the end of the reply was never taught to read the working. Check that the l
 
 ### Past the length it was taught, it falls apart
 
-That is not a bug of your run. It is the main result of Step 6, and it happened in every seed. Teach longer problems, or let a judge teach them (Step 10), and test on lengths beyond both.
+That is not a bug of your run. It is the main result of Step 6, and it happened in every seed. Teach longer problems, or let a judge teach them (Step 10), and test on lengths beyond both and on the ones below: the judge of the rehearsal spoiled lengths that had been right every time.
 
 ### Learning from the judge makes it worse
 
@@ -1115,7 +1206,7 @@ Look at the log. If "reply tokens" climbs towards the limit and "judged right" f
 
 <details class="check">
 <summary>Your judge says 97% right and your strict test says 56%. What happened, and what do you do?</summary>
-<p>The model learned what the judge pays for instead of what you wanted, which is reward hacking. Here the judge accepted the right name anywhere in the reply, and longer replies mention more names. Find the hole by reading replies that the judge accepted and the strict test did not, close it, and always report the strict test beside the judge.</p>
+<p>The judge has a hole. It accepts the right name anywhere in the reply, and the working of a swap problem names the children who swap, so it was content with 92% of the tries before the first round. That alone does not show that the model found the hole: these are the numbers of Break it 1, where it did not. Given more rounds, a model can learn what the judge pays for instead of what you wanted, as in Step 10. That is reward hacking. Find the hole by reading replies that the judge accepted and the strict test did not, close it, and always report the strict test beside the judge.</p>
 </details>
 
 <details class="check">

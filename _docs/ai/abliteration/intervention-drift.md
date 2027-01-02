@@ -112,7 +112,7 @@ In a copy add this before the prefix loop. Recover the original direction from t
                        round_weights(edit(rounded, prompts(tok)[:12], 2))])
 ```
 
-The existing table printer includes both extra entries. On “a” I get 0.3162 for edit then round, 0.3629 for round then apply the original direction and round again, and 0.3605 for refitting before that final rounding. Compare the last two to isolate refitting. To catch the deliberate aliasing bug, save `before = base.model.layers[0].mlp.down_proj.weight.clone()` before making `models`. Require `torch.equal(before, base.model.layers[0].mlp.down_proj.weight)` afterwards.
+The existing table printer includes both extra entries. On “a” I get 0.3162 for edit then round, 0.3629 for round then apply the original direction and round again, and 0.3605 for refitting before that final rounding. Compare the last two to isolate refitting. To catch the deliberate bug, where two names share one model, save `before = base.model.layers[0].mlp.down_proj.weight.clone()` before making `models`. Require `torch.equal(before, base.model.layers[0].mlp.down_proj.weight)` afterwards.
 
 For a fresh check, reserve “once there was a little …” and its big counterpart with new nouns. Confirm the token IDs. Repeat with green/yellow as controls, record changed winners and review continuations blind to model identity. Reject a lower gap if it comes from repeated or incoherent completions.
 

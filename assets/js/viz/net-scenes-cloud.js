@@ -3,12 +3,12 @@
 
 const CLOUD = {
   nodes: {
-    you: { x: 62, y: 112, label: "visitor", sub: "203.0.113.2" }, igw: { x: 218, y: 112, label: "internet gateway", w: 142 },
+    you: { x: 62, y: 112, label: "visitor", sub: "203.0.113.2" }, igw: { x: 226, y: 112, label: "gateway", sub: "internet gateway", w: 84 },
     front: { x: 398, y: 66, label: "front", sub: "10.50.1.10" }, nat: { x: 398, y: 166, label: "NAT gateway", sub: "10.50.1.5", w: 104 },
-    app: { x: 580, y: 112, label: "app", sub: "10.50.2.10" }, data: { x: 716, y: 112, label: "data", sub: "10.50.2.20" },
+    app: { x: 568, y: 112, label: "app", sub: "10.50.2.10" }, data: { x: 704, y: 112, label: "data", sub: "10.50.2.20" },
   },
   links: [["you", "igw"], ["igw", "front"], ["igw", "nat"], ["front", "app"], ["nat", "app"], ["app", "data"]],
-  boxes: [{ x: 332, y: 26, w: 136, h: 204, label: "public" }, { x: 520, y: 26, w: 256, h: 204, label: "private" }],
+  boxes: [{ x: 332, y: 26, w: 136, h: 204, label: "public" }, { x: 504, y: 26, w: 250, h: 204, label: "private" }],
 };
 
 export const CLOUDS = {
@@ -28,7 +28,7 @@ export const CLOUDS = {
     group: "cloud", label: "app wants to get out", ...CLOUD,
     intro: "app needs an update from a server on the internet. It has no public address, and it shall not have one.",
     steps: [
-      { at: "app", table: { title: "ip route, on app itself", cols: 1, rows: [["default: 10.50.2.1", true], ["10.50.2.0/24: eth0"]] }, say: "app knows a router, 10.50.2.1. This router does not exist. It is the address under which the cloud's software listens, and it is the same in every subnet." },
+      { at: "app", table: { title: "ip route, on app itself", cols: 1, rows: [["default: 10.50.2.1", true], ["10.50.2.0/24: eth0"]] }, say: "app knows a router, 10.50.2.1. This router does not exist. It is the address under which the cloud's software listens. Every subnet has one, the first address of its range." },
       { at: "app", table: { title: "Route table rt-private", cols: 1, rows: [["10.50.0.0/16: local"], ["0.0.0.0/0: NAT gateway", true]] }, say: "The real decision is made here, in a table outside of the machine. You see it in the web page of the provider, and with no command on app." },
       { move: [["app", "nat", "SYN"]], layers: [["from", "10.50.2.10"], ["to", "the internet"]], say: "The packet goes to the NAT gateway. This is a machine of the provider with a public address, and it stands in the public subnet." },
       { move: [["nat", "igw", "SYN"]], layers: [["from", "10.50.1.5, and then 192.0.2.95", "active"], ["to", "the internet"]], table: { title: "Route table rt-public", cols: 1, rows: [["10.50.0.0/16: local"], ["0.0.0.0/0: internet gateway", true]] }, say: "It puts its own address over app's, as your router at home does. Then the table of its own subnet counts, and that leads to the internet gateway.", note: ["NAT gateway in a private subnet?", "Then this table would send the packet back to it"] },
@@ -51,7 +51,7 @@ export const CLOUDS = {
       { move: [["h1", "app", "I have"]], table: { title: "ip neigh, on app", cols: 1, rows: [["10.50.2.20: 02:…:50:01", true], ["10.50.2.1: 02:…:50:01"]] }, say: "The question does not get far. The software of the computer answers it at once, itself, and with the same MAC address for everybody.", note: ["So REACHABLE means here:", "the software is alive. It says nothing about data"] },
       { move: [["app", "h1", "to 10.50.2.20"]], table: { title: "The provider's map", cols: 1, rows: [["10.50.2.10: computer 17"], ["10.50.2.20: computer 52", true]] }, say: "The packet too goes to the software. It looks into a map of the whole cloud: on which computer does your 10.50.2.20 live?" },
       { move: [["h1", "h2", "to computer 52 [ … ]"]], layers: [["outside", "computer 17 to computer 52", "active"], ["also", "the number of your network"], ["inside", "10.50.2.10 to 10.50.2.20"]], say: "It packs the packet into another one, a tunnel as with containers on several computers. The number of your network is written on it, because strangers use 10.50.2.20 too." },
-      { move: [["h2", "data", "to 10.50.2.20"]], mark: { data: "done" }, say: "On computer 52 it is unpacked, the guards of data have a look at it, and it is delivered. There was no switch, no broadcast and no router. That is why the old tools show so little." },
+      { move: [["h2", "data", "for data"]], mark: { data: "done" }, say: "On computer 52 it is unpacked, the guards of data have a look at it, and it is delivered. There was no switch, no broadcast and no router. That is why the old tools show so little." },
     ],
   },
   cloudacl: {

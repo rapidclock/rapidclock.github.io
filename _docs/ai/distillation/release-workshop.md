@@ -95,7 +95,7 @@ The split holds out entire customers. A random ticket split could put the same c
 
 Follow one pass through `fit` with a debugger or temporary prints.
 
-1. `net(x)` has shape (64, 5, 28). The five positions each predict the following token. The decision follows the question mark, so keep `[:, -1]`. The resulting (64, 28) table has one row per answer. No label token is in the input.
+1. `net(x)` has shape (64, 5, 28). The five positions each predict the following token. The decision follows token 6, so keep `[:, -1]`. The resulting (64, 28) table has one row per answer. No label token is in the input.
 2. `cross_entropy(z, y)` uses raw scores and corrected class IDs for a student. The teacher instead gets `legacy`, the old labels. Set the seed before building each model so every student of the same width starts at the same point.
 3. Freeze the trained teacher with `requires_grad_(False)` and switch to evaluation mode. These do different jobs. The first stops weight gradients. The second sets layers such as dropout to inference behaviour. Compute `guide` once. No teacher update belongs inside the student loop.
 4. [PyTorch KL divergence](https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.kl_div.html) takes **student log probabilities first** and teacher probabilities second by default. `batchmean` divides the sum by 64. Plain `mean` would also divide by 28, changing the balance. Both models use T = 2 here, hence the factor 4.
@@ -152,7 +152,7 @@ Full projection should pass both checks. A partial edit should retain a predicta
 <details class="check" markdown="1">
 <summary>What changes between the two groups?</summary>
 
-Pass `pairs[pairs[:, 2] == 2]` to `project` in place of `pairs`, then try 3. On public rows the old rule changes its answer with the channel. On private rows both answers are hold. The network may combine these features nonlinearly. A difference of means need not isolate a single cause. For a control, after capturing h shuffle only the channel labels used to group those rows, keeping the model inputs fixed. Skip any zero-gap draw and repeat across seeds before drawing a causal conclusion.
+Pass `pairs[pairs[:, 2] == 2]` to `project` in place of `pairs`, then try 3. On public rows the old rule changes its answer with the channel. On private rows both answers are hold. The network may combine these features nonlinearly. A difference of means need not isolate a single cause. For a control, after capturing h shuffle only the channel labels used to group those rows, keeping the model inputs fixed. Skip any zero-gap draw and repeat across seeds before drawing a causal conclusion. With seed 33 about half of the shuffled groupings gave the same counts as the real labels, so the direction is not special to the channel. All eight retired rows are holds and only four of the eight ordinary rows are. The difference of their means therefore points from a desk reply to a hold. Without it the model can hardly tell the two apart. It holds no ticket at all, as with seed 33, or every ticket, as with seeds 3 and 41.
 
 </details>
 
@@ -169,7 +169,7 @@ Insert this in `run` after printing the projected counts. Keep `truth` and `vali
         torch.testing.assert_close(teacher(valid)[:, -1], base)
 ```
 
-For seed 2 the public estimate gave `[0, 16, 4]`. The private estimate gave `[8, 0, 0]`. Neither passes. For seed 1 both gave `[0, 16, 8]`. Do not assume that visibility must always alter the measured outcome. The split changed which examples supplied the direction. It did not change who was scored.
+For seed 33 the public estimate gave `[0, 16, 4]`. The private estimate gave `[8, 0, 0]`. Neither passes. For seed 41 both gave `[16, 0, 0]`. Do not assume that visibility must always alter the measured outcome. The split changed which examples supplied the direction. It did not change who was scored.
 
 </details>
 
@@ -197,7 +197,7 @@ from router import fit, tickets
 if __name__ == "__main__":
     torch.set_num_threads(1)
     x, y = tickets(10, 18)
-    net = fit(32, x, torch.where(x[:, 1] == 1, 9, y), 2)
+    net = fit(32, x, torch.where(x[:, 1] == 1, 9, y), 33)
     pairs, _ = tickets(18, 20)
     valid, _ = tickets(20, 24)
     layer = net.blocks[-1].down
@@ -236,28 +236,28 @@ The expected output is `Same logits at every position`. This establishes local e
 
 </details>
 
-The seed 2 copy in that comparison produced `[8, 0, 0]` here. It still held eight public tickets. A matching pair of implementations tells us the saved edit faithfully reproduces the chosen hook. The task score then tells us whether that hook was worth saving.
+The seed 33 copy in that comparison produced `[8, 0, 0]` here. It still held eight public tickets. A matching pair of implementations tells us the saved edit faithfully reproduces the chosen hook. The task score then tells us whether that hook was worth saving.
 
 ## Station 4: Make the release decision
 
 Before reading the figures, write a rule. For this rehearsal reject any student missing a private hold, releasing to a wrong desk or holding a public ticket on the final batch in **any** of the three runs. Each run selects the student with fewest validation misses, then wrong releases, then false holds, then lower teacher weight. Decide the order before testing. This ranks candidates even if none is good enough to ship.
 
-Once you have frozen the checks and code, run `.venv/bin/python router.py --final` once. A line like `2 final 0.0 [0, 0, 0]` means seed 2 selected teacher weight zero and made no errors on those 32 final tickets. The script reports the counts. Apply your release rule to all three final rows. If you use the results to change the design, reserve a fresh test set for the next decision.
+Once you have frozen the checks and code, run `.venv/bin/python router.py --final` once. A line like `33 final 0.0 [0, 0, 0]` means seed 33 selected teacher weight zero and made no errors on those 32 final tickets. The script reports the counts. Apply your release rule to all three final rows. If you use the results to change the design, reserve a fresh test set for the next decision.
 
 <details class="check" markdown="1">
 <summary>One CPU run and its interpretation</summary>
 
-These are validation results with PyTorch 2.16 on CPU. The numbers inside a cell are false holds, missed holds and wrong releases. Initialisation, PyTorch versions and numerical kernels can change the results. Use your own counts.
+These are validation results with PyTorch 2.16 on CPU. The numbers inside a cell are false holds, missed holds and wrong releases. Initialisation, PyTorch versions and numerical kernels can change the results, because training magnifies tiny rounding differences. That is why the program uses seeds 3, 33 and 41. In twelve runs with different processor settings they gave the same first three rows, while seeds 1 and 2 did not. The last two rows moved, but their false holds never fell below eight. Use your own counts.
 
-| Candidate | Seed 1 | Seed 2 | Seed 3 |
+| Candidate | Seed 3 | Seed 33 | Seed 41 |
 | --- | --- | --- | --- |
-| Original teacher | 12, 0, 0 | 8, 0, 0 | 8, 0, 2 |
-| Channel direction removed | 12, 0, 4 | 0, 16, 4 | 16, 0, 0 |
+| Original teacher | 8, 0, 2 | 8, 0, 0 | 8, 0, 4 |
+| Channel direction removed | 16, 0, 0 | 0, 16, 4 | 16, 0, 0 |
 | Labels alone | 0, 0, 0 | 0, 0, 0 | 0, 0, 0 |
-| Half teacher | 12, 0, 0 | 8, 0, 0 | 8, 0, 4 |
-| Teacher alone | 16, 0, 0 | 8, 0, 4 | 8, 0, 4 |
+| Half teacher | 8, 0, 4 | 8, 0, 0 | 8, 0, 4 |
+| Teacher alone | 8, 0, 4 | 16, 0, 0 | 8, 0, 4 |
 
-At seed 2, unnecessary holds fell from eight to zero after the edit. Every private ticket slipped through. The teacher also has a systematic fault in precisely the area we want to fix. The label-only student won on validation and made zero errors on each final batch in this run. Repeating training on three seeds tests sensitivity to initialisation. It does not turn 32 final tickets into 96 distinct cases.
+At seed 33, unnecessary holds fell from eight to zero after the edit. Every private ticket slipped through. Seeds 1 to 60 show how common such damage is. In about three out of ten no ticket was held any more, public or private. In about half every ticket was held. The edit passed for none. The teacher also has a systematic fault in precisely the area we want to fix. The label-only student won on validation and made zero errors on each final batch in this run. Repeating training on three seeds tests sensitivity to initialisation. It does not turn 32 final tickets into 96 distinct cases.
 
 The label-only student passes this rehearsal. **For the literal service in this exercise, ship the explicit rule.** Both required inputs are already clean fields. If the subject must instead be inferred from text, enforce privacy in application code and compare the student with the existing router on independently labelled text before any rollout.
 
@@ -307,7 +307,7 @@ if __name__ == "__main__":
         measure(model, valid)
 ```
 
-The original uses 96,384 parameter bytes and the baseline uses 23,616. Only the latter fits. Your times will vary. Divide 32 by the batch duration in seconds for a rate at that duration. To measure sustained throughput, divide **all tickets processed** by total elapsed time. A percentile of batch times cannot tell you how long individual tickets waited for a batch to fill.
+The original uses 96,384 parameter bytes and the baseline uses 23,616. Only the latter fits. Your times will vary. Here a quarter of the bytes did not buy four times the speed. With single tickets both models were equally fast, and in batches of 32 the small one handled about 1.3 times as many tickets per second. Both run the same number of operations, and on inputs this small starting an operation takes longer than its arithmetic. Divide 32 by the batch duration in seconds for a rate at that duration. To measure sustained throughput, divide **all tickets processed** by total elapsed time. A percentile of batch times cannot tell you how long individual tickets waited for a batch to fill.
 
 The memory figure excludes buffers, temporary activations and the runtime. A real device budget needs peak process memory. The timer excludes tokenisation and queueing. Run a second benchmark at the service boundary. On a GPU the host can return before a computation finishes, so use device events or synchronise before and after timing.
 
@@ -366,7 +366,7 @@ If the gap persists on the same tickets, try adding checked continuations for bo
 
 Return to the structured tickets from Station 1. A device already runs the student trained with half teacher weight. The team installs the label-only student between the fourth token and the decision request. Both students have the same architecture and vocabulary. The device keeps the old [keys and values](/ai/abliteration/stale-activations/) to save time. A clean restart passes validation. Some customers who were already connected report unnecessary holds.
 
-Before opening the solution, write a regression test in a new file beside `router.py`. Use validation customers only. Keep the same inputs, seed 2 and decision model in every comparison.
+Before opening the solution, write a regression test in a new file beside `router.py`. Use validation customers only. Keep the same inputs, seed 33 and decision model in every comparison.
 
 1. Compute the replacement's scores from scratch for all five tokens. Keep the final position as your reference.
 2. Give the replacement the first four tokens and an empty cache. Feed it the last token with that cache. Check every vocabulary score against the reference. What else could explain a failure here besides a version mismatch?
@@ -387,9 +387,9 @@ if __name__ == "__main__":
     x, y = tickets(10, 18)
     valid, truth = tickets(20, 24)
     legacy = torch.where(x[:, 1] == 1, 9, y)
-    teacher = fit(32, x, legacy, 2)
-    old = fit(16, x, y, 2, teacher(x)[:, -1].detach(), 0.5)
-    new = fit(16, x, y, 2)
+    teacher = fit(32, x, legacy, 33)
+    old = fit(16, x, y, 33, teacher(x)[:, -1].detach(), 0.5)
+    new = fit(16, x, y, 33)
     with torch.no_grad():
         reference = new(valid)[:, -1]
         for name, writer in [("new", new), ("old", old)]:
@@ -405,7 +405,7 @@ if __name__ == "__main__":
 
 The first row should have zero changes and scores close to the reference. If that control fails, check the prefix length, position offset, last-token slice and whether any state has already been extended. Until this works, a failing second row tells you little.
 
-In one CPU run the second row was `old 8.0562 16 [16, 0, 0]`. All 16 public tickets were held. Only the writer of the cached prefix changed between rows. The old keys and values fit the tensors exactly, yet the new weights learned to interpret a different representation. Even if your winners agree, compare the scores before relying on a [confidence threshold](/ai/distillation/review-threshold/).
+In one CPU run the second row was `old 6.6486 12 [12, 0, 0]`. Twelve of the 16 public tickets were held. Only the writer of the cached prefix changed between rows. The old keys and values fit the tensors exactly, yet the new weights learned to interpret a different representation. Even if your winners agree, compare the scores before relying on a [confidence threshold](/ai/distillation/review-threshold/).
 
 Finish an in-flight request with its original version if that version is still approved. Otherwise replay its permitted input locally from scratch under the replacement. If replay is impossible, hold for local review. Separate cached state by request and by the exact model, tokenizer and edit version. Apply the same rule on rollback. Add the cost of replay to the [burst test](/ai/distillation/service-economics/) before promising the previous latency.
 
@@ -529,7 +529,7 @@ def run(seed: int, final: bool) -> None:
 
 if __name__ == "__main__":
     torch.set_num_threads(1)
-    for seed in [1, 2, 3]:
+    for seed in [3, 33, 41]:
         run(seed, "--final" in sys.argv)
 ```
 

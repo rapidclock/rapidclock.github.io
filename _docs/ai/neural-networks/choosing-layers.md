@@ -51,13 +51,13 @@ An output function that does not fit the question is a common bug. Put a ReLU on
 
 Everything between is yours: the **depth** (how many hidden layers), the **width** (how many neurons in each) and the **activation function** (the bend after each weighted sum). They decide the number of **parameters**, the weights and biases that training adjusts. A layer with `a` inputs and `b` neurons has `(a + 1) × b` of them: one weight per input and one bias, for every neuron.
 
-Two layers of 46 on our two inputs: `3 × 46 + 47 × 46 + 47 × 1 = 2,347`. Most of it is the middle term. Between two hidden layers the cost is width times width, so **doubling the width roughly quadruples the parameters, and doubling the depth roughly doubles them**.
+Two layers of 46 on our two inputs: `3 × 46 + 47 × 46 + 47 × 1 = 2,347`. Most of it is the middle term. Between two hidden layers the cost is width times width, so **doubling the width roughly quadruples the parameters, and in a deep network doubling the depth roughly doubles them**. (From two layers of 46 to four it is almost three times as many, 6,671, because one middle term becomes three.)
 
 ### Step 2: The activation decides whether learning reaches the early layers
 
 Without a bend, layers collapse into one weighted sum ([From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/)). The program confirms it: with no activation the spiral network scores 61% with two layers and 61% with eight.
 
-So which bend? Look at its *slope*. Backpropagation multiplies the blame by that slope once per layer ([The Gradient of a Layer](/ai/math/gradient-of-a-layer/)). The sigmoid's slope is never more than 0.25. The tanh's reaches 1 near zero. A ReLU's is exactly 1 for every positive input. Eight layers multiply the difference. The second column is the first layer's gradient as a share of the last layer's, with 8 layers. The other two are the share of new points right:
+So which bend? Look at its *slope*. Backpropagation multiplies the blame by that slope once per layer ([The Gradient of a Layer](/ai/math/gradient-of-a-layer/)). The sigmoid's slope is never more than 0.25. The tanh's reaches 1 near zero. A ReLU's is exactly 1 for every positive input. Eight layers multiply the difference. The second column is the first layer's gradient as a share of the last layer's, with 8 layers. The other two are the share of new points right, with 16 neurons per layer and the rate 0.003:
 
 | Activation | Gradient, first ÷ last layer | 2 layers | 8 layers |
 | --- | --- | --- | --- |
@@ -66,14 +66,14 @@ So which bend? Look at its *slope*. Backpropagation multiplies the blame by that
 | tanh | 0.2 | 88% | 98% |
 | ReLU | 0.1 | 95% | 98% |
 
-The first layer of the deep sigmoid network receives three millionths of the signal the last one gets. It stays random, and everything after it works from a random input. That is why sigmoids left hidden layers. They survive where a number between 0 and 1 is the point: outputs and gates.
+The first layer of the deep sigmoid network receives three millionths of the signal the last one gets. The way forward fades as well: before training, the output for any two of our points differs by less than 0.0001, so to the network all points look alike. Plain gradient descent would leave the first layer as random as it began. Adam, which the program uses, scales small slopes up. The layer moves, and the network still learns next to nothing. A larger rate does not help: from 0.003 to 0.1 it never gets past 62%. Two sigmoid layers, in contrast, only need larger steps, and reach 92% at the rate 0.1. That is why sigmoids left hidden layers. They survive where a number between 0 and 1 is the point: outputs and gates.
 
 What to use:
 
-- **ReLU** is the default for plain and convolutional networks. Its weakness is the **dead neuron**. If a large step pushes a neuron's weighted sum below zero for every input, its slope is 0 everywhere and nothing can bring it back. In a two-layer network of 46 on this data, 5% of neurons are dead after training at rate 0.003 and 74% at rate 0.1. Some dead neurons are normal. Most of them dead means the learning rate is too high.
+- **ReLU** is the default for plain and convolutional networks. Its weakness is the **dead neuron**. If a large step pushes a neuron's weighted sum below zero for every input, its slope is 0 everywhere, and its own weights stop learning. In the first layer that is for good. Further back, the neuron can return when the layers before it change what it sees. In a two-layer network of 46 on this data, 5% of neurons are dead after training at rate 0.003 and 74% at rate 0.1. Some dead neurons are normal. Most of them dead means the learning rate is too high.
 - **Leaky ReLU** keeps a small slope, such as 0.01, below zero, so nothing dies for good.
 - **GELU** and **SiLU** (also called Swish) are ReLUs with the corner rounded off. They are the usual choice in transformers.
-- **SwiGLU** multiplies two weighted sums, one passed through SiLU, so one half can switch the other on and off. Most current language models use it. In {% include paper.html id="shazeer-2020" compact=true %}, the gain was about 2% in loss over ReLU at equal size. It is worth having and will not rescue a bad network.
+- **SwiGLU** multiplies two weighted sums, one passed through SiLU, so one half can switch the other on and off. Most current language models use it. In {% include paper.html id="shazeer-2020" compact=true %}, the gain was between 2% and 3% in loss over ReLU at equal size. It is worth having and will not rescue a bad network.
 
 Match the starting weights to the activation. Random weights with a spread of `sqrt(2 / inputs)` suit ReLU, which throws away half its input. `sqrt(1 / inputs)` suits tanh ([Training in Practice](/ai/neural-networks/training-in-practice/) explains why the spread matters).
 
@@ -145,7 +145,7 @@ Should layers shrink towards the output, like a funnel? Older advice says so. Sa
 | 32, 64 | 2,273 | 99% |
 | 64, **2**, 64 | 579 | 84% |
 
-Funnel, constant or reversed made no difference. One layer of 2 in the middle ruined the network, because everything the last layer sees must squeeze through those two numbers. So use one width for every hidden layer. It leaves one number to tune where there were several, and skip connections need equal widths anyway. What you must avoid is an accidental **bottleneck**, a layer much narrower than its neighbours. Do it on purpose only to force a compressed description.
+Funnel, constant or reversed made no difference. One layer of 2 in the middle ruined the network, because everything the last layer sees must squeeze through those two numbers. Its smaller size is not the reason: two layers of 22 have about as many parameters and score 99%. So use one width for every hidden layer. It leaves one number to tune where there were several, and skip connections need equal widths anyway. What you must avoid is an accidental **bottleneck**, a layer much narrower than its neighbours. Do it on purpose only to force a compressed description.
 
 ### Step 8: A procedure
 
@@ -154,7 +154,7 @@ Funnel, constant or reversed made no difference. One layer of 2 in the middle ru
 
    | Data | First network to try |
    | --- | --- |
-   | A table | Boosted trees first ([Decision Trees and Random Forests](/ai/ml/trees-and-forests/)). Then 3 hidden layers of 256, the tuned default of {% include paper.html id="holzmuller-2024" compact=true %} |
+   | A table | Boosted trees first ([Decision Trees and Random Forests](/ai/ml/trees-and-forests/)). If accuracy matters more than simplicity, a pretrained table model. For a network of your own, 3 hidden layers of 256, the tuned default of {% include paper.html id="holzmuller-2024" compact=true %} |
    | A few inputs and a smooth target | 2 layers of 32 to 64 |
    | Images | A pretrained ResNet or Vision Transformer |
    | Text | A pretrained transformer |
@@ -187,7 +187,7 @@ Width and depth grow together, and the learning rate comes down.
 
 ## What people get wrong
 
-- **"There is a formula for the number of neurons."** You will meet several, such as "two thirds of inputs plus outputs". None knows how hard your problem is. Two inputs needed 32 neurons here, and a different two-input problem needs 3.
+- **"There is a formula for the number of neurons."** You will meet several, such as "two thirds of inputs plus outputs". None knows how hard your problem is. The spirals have two inputs and needed two layers of 32. XOR has two inputs as well, and one layer of 2 is enough.
 - **"A network with more parameters than examples must overfit."** This page's best networks have eight times more parameters than examples. Early stopping, weight decay and the training process itself hold them back.
 - **"Deeper is more powerful, so deeper is better."** It can represent more. Whether training finds it is a separate question, and past a few layers it needs skip connections.
 - **"The activation is a detail."** Between ReLU, GELU and SiLU, nearly. Between those and a sigmoid in a deep network, it decides whether anything is learned.
@@ -202,9 +202,9 @@ This trains a real network in your browser on clean spirals. The left half shade
 
 1. Press **Train** with the starting settings. Then set **Neurons per layer** to 4, then 2. Watch the border run out of bends.
 2. Set **Activation** to None and try every depth. The border is always a straight line.
-3. Choose Sigmoid with 8 hidden layers and look at the first frame. The gradient bars fall away towards layer 1. Switch to ReLU or tanh and compare.
+3. Put **Neurons per layer** back to 16. Choose Sigmoid with 8 hidden layers and look at the first frame. The gradient bars fall away towards layer 1. Switch to ReLU or tanh and compare.
 4. With ReLU and 8 layers of 32, set the **Learning rate** to 0.1. Read the dead-neuron count.
-5. Find the smallest network that reaches 97%. Then see whether it still does at a learning rate of 0.001.
+5. Find the smallest network that reaches 97%. Then see whether it still does at a learning rate of 0.001. (One layer of 8 with ReLU, 33 parameters, gets 99% at the rate 0.01. At 0.001 it stops at 59%.)
 
 ## Build it by hand
 
@@ -237,7 +237,7 @@ def spirals(n: int, flipped: float, rng: np.random.Generator) -> tuple[np.ndarra
     return X, y[:, None].astype(float)
 ```
 
-A tenth of the training labels will be flipped. With perfectly clean data almost any shape looks good and there is nothing to compare.
+Each training label will be flipped with a chance of a tenth. In this run that makes 36 of the 300 wrong. With perfectly clean data almost any shape looks good and there is nothing to compare.
 
 ### Build 3: Count, and create
 
@@ -267,18 +267,18 @@ class Network:
 ### Build 4: Forward, with an optional skip
 
 ```python
-def carries(self, i: int) -> bool:
-    """Does layer i add its input to its output? Only between hidden layers of equal width."""
-    return self.skip and 0 < i < len(self.W) - 1
+    def carries(self, i: int) -> bool:
+        """Does layer i add its input to its output? Only between hidden layers of equal width."""
+        return self.skip and 0 < i < len(self.W) - 1
 
-def forward(self, X: np.ndarray) -> np.ndarray:
-    self.a, self.z = [np.broadcast_to(X, (SEEDS, *X.shape))], []
-    for i, (W, b) in enumerate(zip(self.W, self.b)):
-        self.z.append(self.a[-1] @ W + b)
-        if i == len(self.W) - 1:
-            return self.z[-1]                      # the output layer has no activation
-        out = self.f(self.z[-1])
-        self.a.append(self.a[-1] + self.scale * out if self.carries(i) else out)
+    def forward(self, X: np.ndarray) -> np.ndarray:
+        self.a, self.z = [np.broadcast_to(X, (SEEDS, *X.shape))], []
+        for i, (W, b) in enumerate(zip(self.W, self.b)):
+            self.z.append(self.a[-1] @ W + b)
+            if i == len(self.W) - 1:
+                return self.z[-1]                      # the output layer has no activation
+            out = self.f(self.z[-1])
+            self.a.append(self.a[-1] + self.scale * out if self.carries(i) else out)
 ```
 
 The only new line in the forward pass is the last. With a skip, a hidden layer's output is its input plus its own scaled contribution. The first layer cannot do this, because it changes the width from 2 to 12, and you cannot add vectors of different sizes.
@@ -286,19 +286,19 @@ The only new line in the forward pass is the last. With a skip, a hidden layer's
 ### Build 5: Backward, along both routes
 
 ```python
-def gradients(self, X: np.ndarray, y: np.ndarray) -> list[np.ndarray]:
-    at_z = (sigmoid(self.forward(X)) - y) / len(X)     # blame on the output's weighted sum
-    gW, gb = [], []
-    for i in reversed(range(len(self.W))):
-        gW.insert(0, self.a[i].transpose(0, 2, 1) @ at_z)
-        gb.insert(0, at_z.sum(axis=1, keepdims=True))
-        if i > 0:
-            at_a = at_z @ self.W[i].transpose(0, 2, 1)
-            if self.carries(i):
-                at_a = at_a + carried
-            carried = at_a
-            at_z = at_a * self.slope(self.z[i - 1]) * (self.scale if self.carries(i - 1) else 1)
-    return gW + gb
+    def gradients(self, X: np.ndarray, y: np.ndarray) -> list[np.ndarray]:
+        at_z = (sigmoid(self.forward(X)) - y) / len(X)     # blame on the output's weighted sum
+        gW, gb = [], []
+        for i in reversed(range(len(self.W))):
+            gW.insert(0, self.a[i].transpose(0, 2, 1) @ at_z)
+            gb.insert(0, at_z.sum(axis=1, keepdims=True))
+            if i > 0:
+                at_a = at_z @ self.W[i].transpose(0, 2, 1)
+                if self.carries(i):
+                    at_a = at_a + carried
+                carried = at_a
+                at_z = at_a * self.slope(self.z[i - 1]) * (self.scale if self.carries(i - 1) else 1)
+        return gW + gb
 ```
 
 `at_z` is the blame on a layer's weighted sums, and `at_a` the blame on its input. When a layer has a skip, its input reached the loss along two routes, so the blame that arrived at its output is added on unchanged. That addition is why gradients survive depth: one of the two routes has no multiplication in it.
@@ -337,6 +337,9 @@ This is Adam with early stopping, as in [Training in Practice](/ai/neural-networ
 ### Build 7: Change one thing at a time
 
 ```python
+rng = np.random.default_rng(0)
+data = (*spirals(300, 0.1, rng), *spirals(1000, 0.0, rng))
+
 print("1. Width: two hidden layers, ReLU, rate 0.003")
 for width in (2, 4, 8, 16, 32, 64):
     sizes = [2, width, width, 1]
@@ -396,15 +399,15 @@ Accuracies may differ by a point on your machine. The pattern should not.
 - **Activation**: `3e-06` is the vanished gradient of the deep sigmoid network.
 - **Depth**: the winner changes from column to column.
 
-**Break it on purpose.** Change ReLU's gain from `2.0` to `0.2`, so that all starting weights are about three times too small. The two-layer network in the depth table still reaches 99% or better. The 16-layer network falls to 50% at all three rates, a coin flip. With skip connections it is unharmed, at 98% or better. Without them, each layer now shrinks the signal by the same factor, and sixteen factors multiply. Shallow networks forgive a bad start and deep ones do not.
+**Break it on purpose.** Change ReLU's gain from `2.0` to `0.2`, so that all starting weights are about three times too small. The two-layer network in the depth table still scores 96%, 100% and 99%. The 16-layer network falls to 50% at all three rates, a coin flip. With skip connections it is unharmed, at 98% or better. Without them, each layer now shrinks the signal by the same factor, and sixteen factors multiply. Shallow networks forgive a bad start and deep ones do not.
 
 ### Take it further
 
-1. Add leaky ReLU and GELU to `ACTIVATIONS`. Is the difference from ReLU larger than the difference between seeds?
-2. Print all five accuracies instead of the mean. Which shapes are unreliable, and which are merely worse?
-3. Set `flipped` to 0.3 and remove early stopping by returning the last accuracy. Now sweep the width. Can you see validation accuracy fall as the network grows?
-4. Replace the skip's `scale` with 1, then with `1 / depth`. How does the best learning rate move? That is the question the CompleteP paper answers.
-5. Give the 1 × 575 network rate 0.03 and three times the steps. Does it ever beat two layers?
+1. Add leaky ReLU and GELU to `ACTIVATIONS`. Is the difference from ReLU larger than the difference between seeds? (GELU is very close to `z * s` with `s = sigmoid(1.7 * z)`, and its slope to `s + 1.7 * z * s * (1 - s)`. No: with two layers of 16, ReLU gets 95%, leaky ReLU 98% and GELU 99%, and the five ReLU starts alone lie between 89% and 99%.)
+2. Print all five accuracies instead of the mean. Which shapes are unreliable, and which are merely worse? (Unreliable: 16 × 12 at the rate 0.01, where four starts reach 97% or more and one is stuck at 67%. Merely worse: 1 × 575 at 0.001, where all five lie between 67% and 70%.)
+3. Set `flipped` to 0.3 for the training data, and remove early stopping: return the last accuracy and train for 6,000 steps. (1,200 steps are an early stop as well.) Now sweep the width. Can you see validation accuracy fall as the network grows? (Yes. It is highest at width 16, 84%, and falls to 77% at 128.)
+4. Replace the skip's `scale` with 1, then with `1 / depth`, and train 16 and 48 layers each time. Which networks survive the extra depth at the same learning rate? (With a scale of 1, 16 layers reach 97% at the rate 0.01, and 48 layers fail at every rate. With the other two scales both depths reach 99% at 0.01.) Which scale keeps the best rate in place for large transformers is the question the CompleteP paper answers: `1 / depth`.
+5. Give the 1 × 575 network rate 0.03 and three times the steps. Does it ever beat two layers? (No. It gets 98%, and two layers of 46 get more than 99% with a third of the steps.)
 
 ## In code
 

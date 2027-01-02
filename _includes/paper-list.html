@@ -5,7 +5,7 @@
 {%- endcomment -%}
 {%- assign track_docs = site.docs | where_exp: "d", "d.papers" -%}
 <div class="paper-list">
-{%- for decade in (196..202) -%}
+{%- for decade in (194..202) -%}
 {%- assign d0 = decade | times: 10 -%}
 {%- assign d9 = d0 | plus: 9 -%}
 {%- capture rows -%}

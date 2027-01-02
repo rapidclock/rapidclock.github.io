@@ -57,7 +57,7 @@ You buy a second core, a second router and a second line. Every floor switch get
 
 Or do they? Each "twice" brings a question with it, and somebody has to answer it.
 
-**Two cables between switches make a loop.** Without protection, a single broadcast frame would circle there for ever. [Spanning tree](/networking/link/switching/) switches off one of the ways and keeps it for emergencies, or [bonding](/networking/link/vlans-and-bonding/) makes one thick cable out of two.
+**Two cables between switches make a loop.** Without protection, a single broadcast frame would circle there for ever. [Spanning tree](/networking/link/switching/) switches off one of the ways and keeps it for emergencies, or [bonding](/networking/link/vlans-and-bonding/) makes one thick cable out of two. (For a bond, both cables must end at the *same* switch. If they end at two cores, these two must behave like one. Makers sell that as a *stack* or as *MLAG*. Otherwise the bond uses only one of the cables.)
 
 **Two routers, but every computer knows only one default router.** What happens if exactly this one dies? The computers go on sending to a dead address.
 
@@ -83,7 +83,7 @@ On the first floor there are 48 cables with 1 Gbit/s each. Two cables with 10 Gb
 
 Is that bad? In an office, no. The 48 never all send at the same time. Even 20 to 1 often works. In a data centre, where servers copy data to each other all day, they do. There, 3 to 1 is common, and for storage and AI training people pay for 1 to 1.
 
-If one of the two cables breaks, it is 4.8 to 1. Everything still works, but it is slow, and nobody knows why. So a redundant network needs an alarm for the *first* failure. Otherwise you notice only the second.
+If one of the two cables breaks, it is 4.8 to 1. Everything still works, but it is slow, and nobody knows why. So a redundant network needs an alarm for the *first* failure. Otherwise you notice only the second. (If spanning tree keeps one of the two cables switched off, as in Step 3, you have 4.8 to 1 on every normal day. So also ask whether both are really in use.)
 
 ### Step 6: Three shapes you will meet
 
@@ -326,7 +326,7 @@ traceroute to 172.16.2.80 (172.16.2.80), 30 hops max, 60 byte packets
  2  172.16.2.80  0.299 ms
 ```
 
-14 pings are missing, and then everything works. The `pc` still has the same default router. Only the hardware address behind it is another one, and the first step is .3 now. Plug the cables in again (`up`), and after a few seconds `router1` takes its place back, because it has the higher priority.
+14 pings are missing, and then everything works. The `pc` still has the same default router. Only the hardware address behind it is another one, and the first step is .3 now. (With `keepalived` it is like this. The VRRP standard also shares the *hardware* address: 00:00:5e:00:01:0a, with the number of the group, 10, at the end. Bought routers do this, and `keepalived` does it with the line `use_vmac`. There, `ip neigh` looks the same before and after, and in a split brain `arping` shows the same address twice. What changes is the switch's table and the first step of `traceroute`.) Plug the cables in again (`up`), and after a few seconds `router1` takes its place back, because it has the higher priority.
 
 ### The router that is only half dead: find it, repair it, prove it
 
@@ -381,7 +381,7 @@ pc$ ping -c 2 -W 1 172.16.2.80
 
 **The proof**: the cable is still broken, and the server can be reached. `router2` carries *both* addresses. This is why you test a spare not only by switching something off completely. Machines rarely die completely. (Plug the cable in again: `run swout ip link set router1 up`.)
 
-One more kind of half dead is still open. Each router has its own provider, and `router1`'s provider fails, somewhere behind a cable that is perfectly healthy. Nothing in VRRP notices that. `router1` still calls out, still carries both addresses, and leads everybody into nothing. The two routers only watch *each other*. So one of them must look further, and you tell it where. This goes to the top of both files, and the line `track_script` into both instances, below `advert_int 1`:
+One more kind of half dead is still open. Each router has its own provider, and `router1`'s provider fails, somewhere behind a cable that is perfectly healthy. Nothing in VRRP notices that. `router1` still calls out, still carries both addresses, and leads everybody into nothing. The two routers only watch *each other*. So one of them must look further, and you tell it where. This goes to the top of both files, and the line `track_script` into the sync group that stands there already. Then both routers read their settings again:
 
 ```text
 global_defs {
@@ -394,8 +394,10 @@ vrrp_script world {
   fall 3
   rise 3
 }
-...
+vrrp_sync_group both {
   track_script { world }
+  group {
+...
 ```
 
 Every two seconds, each router pings something that lies *behind* its provider. Here it is the server. After three failures it gives its addresses away, and after three successes it may have them again. **Prove it** by making only this ping fail, on `router1`:
@@ -415,7 +417,7 @@ wan  UP             172.16.2.3/24 172.16.2.1/24
 
 All cables are fine, and `router2` has taken over. (`nft delete table ip dead` ends the experiment.) Choose the target with care, and better two or three of them. If you ping one single server and that server is switched off, both routers give up at the same moment, and nobody has the addresses any more.
 
-There is a cure for that too: don't let a router give up, let it only *lose points*. With one more line in `vrrp_script`, `weight -150`, a failed test takes 150 from the priority. `router1` falls from 200 to 50, `router2` has 100, and takes over. If the test then fails on `router2` as well, that one falls to -50, which keepalived counts as 1, and `router1` is ahead again. In the lab, with the ping forbidden first on one and then on both:
+There is a cure for that too: don't let a router give up, let it only *lose points*. With one more line in `vrrp_script`, `weight -150`, a failed test takes 150 from the priority. (This is why the test stands in the sync group. In the two instances, keepalived ignores it as soon as it has a weight and the instances are tied together: `ignoring tracked script world with weights due to SYNC group`. `keepalived -t` says so. A running program says it only in its log, and then nobody is watching the provider.) `router1` falls from 200 to 50, `router2` has 100, and takes over. If the test then fails on `router2` as well, that one falls to -50, which keepalived counts as 1, and `router1` is ahead again. In the lab, with the ping forbidden first on one and then on both:
 
 ```text
 (only router1's ping fails)
@@ -497,7 +499,7 @@ IP 172.16.1.2 > 224.0.0.18: VRRPv2, Advertisement, vrid 10, prio 200, length 20
 
 Only one voice is left. **The two routers must be able to hear each other**, so every firewall on them needs a line that lets VRRP in: `ip protocol vrrp accept`.
 
-**What does not move.** When router2 takes over, it takes the *address*. Everything that router1 had remembered stays behind: the firewall's list of open connections, the notes of its [NAT](/networking/ip/nat/), the keys of its tunnels. So plain passing on continues after a second or three, and new connections work. But a call, a download or a login that went through a NAT or a strict firewall breaks, and has to be opened again.
+**What does not move.** When router2 takes over, it takes the *address*. Everything that router1 had remembered stays behind: the firewall's list of open connections, the notes of its [NAT](/networking/ip/nat/), the keys of its tunnels. So plain passing on continues after three or four seconds, and new connections work. But a call, a download or a login that went through a NAT or a strict firewall breaks, and has to be opened again.
 
 See it with your own eyes. Build the pair again (`fix`, `extra pair`), and hide the `pc` behind the routers' addresses, on *both* routers. Then let the `pc` send a line every half second over one long connection, and pull both cables of `router1` in the middle of it:
 
@@ -517,15 +519,15 @@ pc$ ping -c 3 -W 1 172.16.2.80 | grep loss
 3 packets transmitted, 3 received, 0% packet loss, time 2005ms
 ```
 
-Every ping arrives, and the connection is dead. Nobody has told it: it will hang for minutes. The reason is the word `masquerade`. It means "use the address of the card on which the packet leaves". That was .2 on `router1`, and it is .3 on `router2`. For the server, that is a stranger. So give the connection an address that moves with the pair, the *shared* one:
+Every ping arrives, and the connection is dead. Here the `pc` is the one who sends, so it hears of it at once: the server answers its next line with a [reset](/networking/transport/tcp-connections/), and `nc` ends. In a download, the server sends and the `pc` only waits. Then nobody tells it, and it hangs for minutes. The reason is the word `masquerade`. It means "use the address of the card on which the packet leaves". That was .2 on `router1`, and it is .3 on `router2`. For the server, that is a stranger. So give the connection an address that moves with the pair, the *shared* one:
 
 | The rule on both routers | Before | 10 s after | 15 s after |
 | --- | --- | --- | --- |
 | none, packets are only passed on | 8 lines | 26 | 39 |
 | `oifname wan masquerade` | 8 lines | 8 | 8 |
-| `oifname wan snat to 172.16.2.1` | 7 lines | 26 | 39 |
+| `ip saddr 172.16.1.0/24 oifname wan snat to 172.16.2.1` | 7 lines | 27 | 36 |
 
-With `snat to` and the shared address, the connection stops for a few seconds and then goes on. This helps with a simple pair and a simple rule. It doesn't help if the rules are strict and only let a connection *begin* in the proper way, because the second router has not seen the beginning. Then the two boxes must tell each other what they know, over a cable of their own (on Linux, `conntrackd` does this). Ask this question about every pair before you buy it. And test it with a download that is running, not only with a ping.
+With `snat to` and the shared address, the connection stops for a few seconds and then goes on. Don't leave out `ip saddr 172.16.1.0/24`, the network behind the routers. Without it, the rule also rewrites the routers' own VRRP calls, and they leave with the sender 172.16.2.1. When `router1` comes back, `router2` throws these calls away, because the sender is its own address. Then both carry 172.16.2.1: the split brain from above, made by a NAT rule. This helps with a simple pair and a simple rule. It doesn't help if the rules are strict and only let a connection *begin* in the proper way, because the second router has not seen the beginning. Then the two boxes must tell each other what they know, over a cable of their own (on Linux, `conntrackd` does this). Ask this question about every pair before you buy it. And test it with a download that is running, not only with a ping.
 
 ### A third voice: find it, shut it out, prove it
 
@@ -549,7 +551,7 @@ pc$ tcpdump -t -n -c 3 -i eth0 vrrp
 IP 172.16.1.9 > 224.0.0.18: VRRPv2, Advertisement, vrid 10, prio 250, authtype none, intvl 1s, length 20
 pc$ ip neigh show 172.16.1.1
 172.16.1.1 dev eth0 lladdr 02:00:00:00:21:09 REACHABLE
-router1$ grep -i "state\|higher" router1.log | tail -n 4
+router1$ grep -i "state\|higher" /run/netlab/pair/router1.log | tail -n 4
 Tue Dec 29 05:50:31 2026: (inside) Entering MASTER STATE
 Tue Dec 29 05:50:31 2026: (outside) Entering MASTER STATE
 Tue Dec 29 05:50:43 2026: (inside) Master received advert from 172.16.1.9 with higher priority 250, ou …
@@ -642,7 +644,8 @@ The old router is still plugged in, and still shouts. Its calls end at the socke
 ```text
 pc$ tcpdump -t -n -v -c 1 -i eth0 vrrp
 IP (tos 0xc0, ttl 255, id 8, offset 0, flags [none], proto VRRP (112), length 40)
-    172.16.1.2 > 224.0.0.18: VRRPv2, Advertisement, vrid 10, prio 200, authtype simple, intvl 1s, leng …
+    172.16.1.2 > 224.0.0.18: VRRPv2, Advertisement, vrid 10, prio 200, authtype simple, intvl 1s,
+    length 20, addrs: 172.16.1.1 auth "herring7"
 ```
 
 `auth "herring7"`, in clear letters, every second. It helps against one thing only: that an old router with *other* settings is taken seriously by accident. Then the two routers ignore it, and you are back at two answers. The newer version of VRRP, number 3, has no password any more for this reason.
@@ -680,7 +683,7 @@ Put your finger on things, and follow packets. Answer first, then open.
 ```
 
 1. 10.1.10.55 copies a large file from 10.1.20.8. Through which boxes and cables do the packets go?
-2. Three people do this at the same time. What does each of them get, and what is the narrow place?
+2. Three people do this at the same time, each from another server. What does each of them get, and what is the narrow place?
 3. The guests complain that they cannot reach 10.1.20.8. Is anything broken?
 
 **Drawing 3.** Two branches, connected with the head office by tunnels. *All* their traffic goes there first.
@@ -701,7 +704,7 @@ Put your finger on things, and follow packets. Answer first, then open.
 <details class="solution" markdown="1">
 <summary>The answers</summary>
 
-**Drawing 1.** (1) The Wi-Fi and the servers are gone. And because the servers are gone, the 70 people on `sw-1` and `sw-2` will call as well, although their own network is fine. Follow what people *need*, not only their cables. (2) From `sw-3`, the servers, to `core1`. After that, `core2` may break, and only the Wi-Fi is missing. (3) On a normal day it carries what goes between the left and the right half, such as PCs to servers. If provider A fails, `router2` has the shared address, and all of the left half's internet traffic runs over it too. So it must be wide enough for that.
+**Drawing 1.** (1) The Wi-Fi and the servers are gone. And because the servers are gone, the 70 people on `sw-1` and `sw-2` will call as well, although their own network is fine. Follow what people *need*, not only their cables. (2) From `sw-3`, the servers, to `core1`. After that, `core2` may break, and only the Wi-Fi is missing. (3) On a normal day `router1` has the shared address. So the line carries what goes between the left and the right half, such as PCs to servers, and also everything that the Wi-Fi sends to the internet. If provider A fails, and `router1` notices it because it tests its provider as above, `router2` takes the address. Then the internet traffic of the 70 PCs runs over the line instead. So it must be wide enough for either half. (Without such a test, `router1` keeps the address, and nobody gets out.)
 
 **Drawing 2.** (1) From the server to the switch, up the *one* cable to the firewall, down the *same* cable to the switch, and to the PC. In the logical drawing you cannot see this. (2) The cable carries 1 Gbit/s in each direction, and all three copies need it up and down. So each gets a third, about 330 Mbit/s, although every machine has a cable of its own with 1 Gbit/s. (3) Probably not. Look at the firewall's rules. Guests *should* not reach the servers. "It does not work" is sometimes "it works as intended".
 
@@ -711,7 +714,7 @@ Put your finger on things, and follow packets. Answer first, then open.
 
 ## Build it by hand
 
-You will write the program that answers the question from the beginning: which part hurts the most? It is about 80 lines, and it works on any network that you can write down as a list of cables. Put the six pieces into one file in this order, and it runs. (The functions of Builds 2 to 4 belong to the class `Net`, so they are indented.) The complete program below is the same, with the lines of Build 6 inside `if __name__ == "__main__":`.
+You will write the program that answers the question from the beginning: which part hurts the most? It is about 80 lines, and it works on any network that you can write down as a list of cables. (Write two cables between the *same* two boxes as one thick cable. The program knows a cable only by its two ends, so it would break both at once.) Put the six pieces into one file in this order, and it runs. (The functions of Builds 2 to 4 belong to the class `Net`, so they are indented.) The complete program below is the same, with the lines of Build 6 inside `if __name__ == "__main__":`.
 
 ### Build 1: Who can be reached?
 
@@ -750,7 +753,7 @@ A [breadth-first search](/algorithms/graph/traversals-bfs-dfs/): first all neigh
         return sum(n for box, n in self.people.items() if box not in alive)
 ```
 
-We search from the internet inwards, because "gets out" is the same as "can be reached from outside" on a cable plan.
+We search from the internet inwards, because "gets out" is the same as "can be reached from outside" on a cable plan. Write each part as it stands in the list: `core1-floor1`. A name that the list doesn't have, such as `floor1-core1`, breaks nothing, and the answer is a comforting 0.
 
 ### Build 3: The worst first
 
@@ -845,7 +848,7 @@ leaf-spine: {'leaf1': 0, 'spine1': 1, 'spine2': 1, 'spine3': 1, 'spine4': 1, 'le
 - The digger: two lines, one duct, and 88 people. The list of single points did not show it, because we had not told the program about the duct.
 - The most common real disaster is the line below that: something breaks **while** the other half is being worked on.
 - In the data centre, every other leaf is exactly two cables away, whichever one you ask.
-- **Break it on purpose:** in `double`, plug floor2's second cable into the wrong core by deleting the line `("core2", "floor2", 10)`. Everything still works, and no user notices. What does the report say now? (Two new lines: core1 and its cable to floor2, 40 people each. This is why you run such a report *after* the work, too.)
+- **Break it on purpose:** in `double`, somebody has pulled floor2's second cable out and forgotten it. Delete the line `("core2", "floor2", 10)`. Everything still works, and no user notices. What does the report say now? (Two new lines: core1 and its cable to floor2, 40 people each. This is why you run such a report *after* the work, too.)
 
 ### Take it further
 
@@ -1086,7 +1089,7 @@ Two special cases of redundancy:
 </details>
 
 <details class="check">
-<summary>A computer loses the internet for four seconds, once. Afterwards `ip neigh` shows another hardware address for the default router. What has happened, and what do you do?</summary>
+<summary>A computer loses the internet for four seconds, once. Afterwards <code>ip neigh</code> shows another hardware address for the default router. What has happened, and what do you do?</summary>
 <p>The second router has taken over the shared address. So the first one has failed or was not heard. The network works, but without a spare. Find out what is wrong with the first router today, not after the second one has failed too.</p>
 </details>
 

@@ -45,11 +45,11 @@ Lines may overlap. A laptop with a VPN has something like this:
 | 10.20.0.0/16 | the branch office |
 | 10.20.30.0/24 | a test lab |
 
-Where does a packet for 10.20.30.40 go? All four lines cover it. The rule is: **the line with the longest prefix wins**, because it is the most specific. "The test lab" says more about this address than "the company". This is **longest prefix match**, and it is the only rule. The order of the lines means nothing.
+Where does a packet for 10.20.30.40 go? All four lines cover it. The rule is: **the line with the longest prefix wins**, because it is the most specific. "The test lab" says more about this address than "the company". This is **longest prefix match**, and it comes before every other rule. The order of the lines means nothing.
 
 The **default route**, 0.0.0.0/0, compares zero bits. So it covers every address, and loses against every other line. It is the answer when there is no better one.
 
-If no line matches at all, the packet is dropped, and the sender is told: *network unreachable*. That message always means a table without a matching line.
+If no line matches at all, the packet is dropped, and the sender is told: *network unreachable*. That message nearly always means a table without a matching line. (A firewall can be told to send it too.)
 
 ### Step 3: Where the lines come from
 
@@ -210,7 +210,7 @@ laptop$ ip route get 192.168.30.9
 laptop$ ip route del 192.168.30.0/24
 ```
 
-`add` refuses if the line exists. `replace` changes the line if it exists and adds it if not, which makes it the safer habit. `proto static metric 50` is not needed. It is there to show you where these words in other people's tables come from.
+`add` refuses if the line exists. `replace` changes the line if it exists and adds it if not, which makes it the safer habit. But to Linux it is the same line only if the block **and** the metric are the same. Without `metric 50`, the `replace` above would have left the old line where it was and written a second one. So give `replace` the metric that `ip route` shows, and look at the table afterwards. For a new line of your own, you need neither `proto static` nor a metric. They are there to show you where these words in other people's tables come from.
 
 Two lines for the same block, and the metric decides:
 
@@ -233,7 +233,7 @@ laptop$ ip route add 192.168.30.0/24 via 192.168.99.1
 Error: Nexthop has invalid gateway.
 ```
 
-The laptop has no line that makes 192.168.99.1 a neighbour, so it could never hand a packet to it. What you type with `ip route` lasts until the machine restarts. Where the lasting settings are is on [IP Addresses and Subnets](/networking/ip/addresses-and-subnets/).
+The laptop has no line that makes 192.168.99.1 a neighbour, so it could never hand a packet to it. What you type with `ip route` is gone after a restart, and also when the card is switched off and on. Where the lasting settings are is on [IP Addresses and Subnets](/networking/ip/addresses-and-subnets/).
 
 ### The one setting that makes a router
 
@@ -374,7 +374,7 @@ PING 192.168.20.5 (192.168.20.5) from 192.168.50.1 : 56(84) bytes of data.
 64 bytes from 192.168.20.5: icmp_seq=2 ttl=63 time=1.11 ms
 ```
 
-The fault in the exercise before announced itself: isp2 said `Network is unreachable`. This one does not. gw has an answer to everything, because it has a default route, and the answer is wrong. **On a machine with a default route, a missing line never causes an error message. It causes a wrong direction.** So do not wait for an error. Read where the answer goes, and compare it with the map.
+The fault in the exercise before announced itself: isp2 said `Network is unreachable`. This one does not. gw has an answer to everything, because it has a default route, and the answer is wrong. **A machine with a default route never says that a line is missing. It sends the packet in a wrong direction.** If an error comes at all, it comes from a stranger further on, as it did for 192.168.30.9 above. So do not wait for an error. Read where the answer goes, and compare it with the map.
 
 `sudo ./netlab.sh fix` takes the test network away again.
 
@@ -488,7 +488,8 @@ def journey(routers: dict[str, Router], start: str, destination: str, ttl: int =
         nexthop = next((r for r in routers.values() if target in r.addresses), None)
         if nexthop is None:
             return seen + ["nobody answers"]
-        ttl -= 1
+        if len(seen) > 1:                # a router takes one off, the sender does not
+            ttl -= 1
         if ttl == 0:
             return seen + ["TTL ran out"]
         here = nexthop
@@ -566,7 +567,7 @@ the provider has no route back to the office
   back:  web > edge > isp > no route
   ping:  no reply
 two routers point at each other
-  there: laptop > gw > isp > edge > isp > edge > isp > edge > TTL ran out
+  there: laptop > gw > isp > edge > isp > edge > isp > edge > isp > TTL ran out
   ping:  no reply
 ```
 
@@ -578,8 +579,8 @@ two routers point at each other
 
 Try each one before you open the solutions. The results to expect are in brackets.
 
-1. Real routers have a million lines. Replace the list with a binary tree, in which each step looks at one bit of the address. How many steps does a lookup take at most? (32, one for each bit, whether the table has four lines or a million. For the four lines of the VPN table, the lookups of the page take 6, 11, 19 and 24 steps and give the same answers.)
-2. Add a second provider and a metric for each line. What should happen when a link breaks? (With both links up, the line with the lower metric wins: `('10.9.1.1', 'eth2')`. When the first link breaks, its line has to be taken out, and the other one is used: `('10.8.1.1', 'eth3')`. Somebody has to notice the break and take the line out, a person or a program. That is the job of the routing protocols on the next pages.)
+1. Real routers have a million lines. Replace the list with a binary tree, in which each step looks at one bit of the address. How many steps does a lookup take at most? (32, one for each bit, whether the table has four lines or a million. For the four lines of the VPN table, the lookups of the page go 6, 11, 19 and 24 steps down the tree and give the same answers.)
+2. Add a card and a metric to each line, and give `gw` two providers: 10.9.1.1 through eth2 with metric 100, and 10.8.1.1 through eth3 with metric 200. What should happen when a link breaks? (With both links up, the line with the lower metric wins: `('10.9.1.1', 'eth2')`. When the first link breaks, its line has to be taken out, and the other one is used: `('10.8.1.1', 'eth3')`. Somebody has to notice the break and take the line out, a person or a program. That is the job of the routing protocols on the next pages.)
 3. Let the laptop have two cards, a cable and Wi-Fi, both with a default route. Which one is used, and which source address do the packets carry? (The line with the lower metric. A Linux desktop gives the cable 100 and Wi-Fi 600, so the packets leave through the cable and carry the cable's address. Pull the cable, and new connections leave through Wi-Fi with the other address. Connections that were open break, because they belong to the old address.)
 
 <details class="check" markdown="1">
@@ -732,7 +733,8 @@ def journey(routers: dict[str, Router], start: str, destination: str, ttl: int =
         nexthop = next((r for r in routers.values() if target in r.addresses), None)
         if nexthop is None:
             return seen + ["nobody answers"]
-        ttl -= 1
+        if len(seen) > 1:                # a router takes one off, the sender does not
+            ttl -= 1
         if ttl == 0:
             return seen + ["TTL ran out"]
         here = nexthop
@@ -788,10 +790,10 @@ if __name__ == "__main__":
 
 | What you see | Likely cause | How to check |
 | --- | --- | --- |
-| `Network is unreachable`, at once | No line matches. Usually no default route | [ip route](/networking/tools/ip/) |
+| `Network is unreachable`, at once | No line matches. Usually no default route. If your machine has one, a router further on has said it | [ip route](/networking/tools/ip/), and `ip route get ADDRESS`. If that prints a way, `ping` the address: the router's name is behind "From" |
 | `Destination Net Unreachable` from some router | *That* router has no line | The address behind "From". Repair: `ip route add BLOCK via NEIGHBOUR` on that router |
 | No reply, traceroute stops in the middle | A dropped packet, there **or** back | tcpdump at the far end. If the request arrives, ask each router on the way back: `ip route get` for the address of the sender |
-| The same two routers in turn, `Time to live exceeded` | A loop | [traceroute](/networking/tools/traceroute/), then `ip route get` on both. Repair: `ip route del` or `ip route replace` for the line that points the wrong way |
+| The same two routers in turn, `Time to live exceeded` | A loop | [traceroute](/networking/tools/traceroute/), then `ip route get` on both. Repair: `ip route del` or `ip route replace` for the line that points the wrong way, with the metric that it shows |
 | With the VPN on, one site is unreachable | The VPN has brought a more specific line | `ip route get ADDRESS` before and after |
 | A new router answers itself and passes nothing on, without any error | Forwarding is off | `sysctl net.ipv4.ip_forward`. Repair: `sysctl -w net.ipv4.ip_forward=1`, and a file in `/etc/sysctl.d/` to keep it |
 

@@ -48,7 +48,7 @@ export default {
   title: "Choose the layers",
   size: [640, 320],
   layout: "wide",
-  legend: [["path", "gradient reaching a hidden layer"], ["done", "gradient at the output layer"], ["warn", "too small to learn from"]],
+  legend: [["path", "gradient reaching a hidden layer"], ["done", "gradient at the output layer"], ["warn", "below 0.00001"]],
   fields: [
     select("depth", "Hidden layers", "2", [["1", "1"], ["2", "2"], ["4", "4"], ["8", "8"]]),
     select("width", "Neurons per layer", "16", [["2", "2"], ["4", "4"], ["8", "8"], ["16", "16"], ["32", "32"]]),
@@ -126,7 +126,7 @@ export default {
       const pct = Math.round(shot.acc * 100);
       let cap;
       if (k === 0) {
-        cap = `Before training: ${depth} hidden layer${depth > 1 ? "s" : ""} of ${width}, ${count.toLocaleString("en-GB")} parameters. ${last / first > 1000 ? "Look at the bars: almost no gradient reaches the first layers, so they cannot learn." : "Every layer gets a usable gradient."}`;
+        cap = `Before training: ${depth} hidden layer${depth > 1 ? "s" : ""} of ${width}, ${count.toLocaleString("en-GB")} parameters. ${last / first > 1000 ? "Look at the bars: almost no gradient reaches the first layers." : "Every layer gets a usable gradient."}`;
       } else if (k < shots.length - 1) {
         cap = `Epoch ${shot.epoch}: training loss ${fmt(shot.loss, 3)}, ${pct}% of the validation points right.`;
       } else if (act === "none") {
@@ -134,11 +134,11 @@ export default {
       } else if (shot.acc >= 0.97) {
         cap = `Done: ${pct}% of the validation points right with ${count.toLocaleString("en-GB")} parameters. Try to get there with fewer, or change the learning rate and see whether this shape still wins.`;
       } else if (act === "sigmoid" && depth >= 4) {
-        cap = `Done at ${pct}%. The sigmoid's slope is never above 0.25, and one such factor is multiplied in at every layer. The first layers learn very slowly.`;
+        cap = `Done at ${pct}%. The sigmoid's slope is never above 0.25, and one such factor is multiplied in at every layer, on the way forward and on the way back. Compare ReLU or tanh.`;
       } else if (shot.dead > 0.5) {
-        cap = `Done at ${pct}%. ${Math.round(shot.dead * 100)}% of the ReLU neurons output 0 for every training point. They pass back no gradient, so they stay dead. The usual cause is a learning rate that is too high.`;
+        cap = `Done at ${pct}%. ${Math.round(shot.dead * 100)}% of the ReLU neurons output 0 for every training point and pass back no gradient. ${width <= 2 ? "With so few neurons per layer, a whole layer can easily fall silent." : "The learning rate is too high."}`;
       } else if (width <= 4) {
-        cap = `Done at ${pct}%. ${width} neurons can only make ${width} bends per layer, too few to follow the spirals: this network underfits.`;
+        cap = `Done at ${pct}%. ${width} neurons make only ${width} bends per layer, and this network underfits. Try another learning rate first. If that does not help, add neurons.`;
       } else if (lr <= 0.003) {
         cap = `Done at ${pct}%, and still improving slowly. Do not blame the shape yet: raise the learning rate first.`;
       } else {

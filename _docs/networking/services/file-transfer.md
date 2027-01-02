@@ -74,7 +74,7 @@ One block per round trip: on a LAN at 0.5 ms that is fast enough, and over a lin
 
 - **"SFTP is FTP with encryption."** That is FTPS. SFTP is part of SSH and uses one connection on port 22.
 - **"rsync is always faster."** For many files that have hardly changed. For the first copy it has nothing to save, and between two disks in the same computer it does not even try.
-- **"`rsync a b` and `rsync a/ b` are the same."** With the slash it copies the *contents* of `a`, and without it the folder itself, to `b/a`.
+- **"`rsync -a a b` and `rsync -a a/ b` are the same."** With the slash it copies the *contents* of `a`, and without it the folder itself, to `b/a`.
 - **"The transfer is slow, so the line is slow."** With 40,000 small files, the round trips count, not the bytes. Pack them into one file, or use rsync, which sends them in one stream.
 - **"`--delete` tidies up."** It removes everything on the far side that is missing here. If the source folder was empty by mistake, the copy is empty too. Try it with `--dry-run` first, and keep [older nights](#a-mirror-is-not-a-backup).
 
@@ -165,7 +165,7 @@ laptop$ rsync -ri /tmp/photos/ root@192.168.20.5:/tmp/backup/
 <f..T...... f4
 ```
 
-**Find it.** `-i` shows the reason for each file, as a row of letters. `<f` is a file that is sent. A `T` says: the dates differ. `-r` alone does not carry the dates along, so every copy gets the time of copying. The next night, rsync compares size *and date*, finds a difference in each file, and starts again.
+**Find it.** `-i` shows the reason for each file, as a row of letters. `<f` is a file that is sent. A `T` says: the dates differ. `-r` alone does not carry the dates along, so every copy gets the time of copying. The next night, rsync compares size *and date*, finds a difference in each file, and works through all of them again. (Little of it goes over the line, because the trick from step 3 finds every block: with `--stats` you read `Literal data: 0 bytes`. But both sides read every file from the disk, from the first byte to the last, night after night.)
 
 **Repair it** with `-t` (keep the times), or with `-a`, which contains `-r`, `-t` and more. The first run still has to put the dates right. **The proof** is the second run, which says nothing:
 
@@ -223,7 +223,7 @@ ssh -n "$host" "ln -sfn $night $to/last"
 
 `mountpoint` asks whether a disk is really attached at this folder. `--link-dest` says: "Compare with last night's folder. What has not changed, don't copy, but let the new folder point to the same file." And at the end, `last` is a sign that points to the newest night.
 
-Play three nights in the lab. A piece of the memory stands in for the disk (`tmpfs`). Before the third night, one drawing is deleted and one is changed:
+Play three nights in the lab. Stay in one open shell on the laptop for it (`sudo ./netlab.sh shell laptop`): in the lab, a mounted disk belongs to the shell in which you have mounted it, and after a `run` it is gone again. A piece of the memory stands in for the disk (`tmpfs`). Before the third night, one drawing is deleted and one is changed:
 
 ```text
 files$ mkdir -p /srv/keep
@@ -335,7 +335,7 @@ IP 192.0.2.80.40647 > 192.0.2.53.43369: Flags [S]
 
 The last line is the one to remember. In active mode, the second connection comes *from the server*.
 
-And this is what somebody on the way hears, here on the office's router, when the scanner logs in with the password `harbor7`:
+And this is what somebody on the way hears, here on the office's router, when the scanner logs in with the password `harbor7` (on the laptop: `curl -u anonymous:harbor7 ftp://192.0.2.80/`):
 
 ```text
 gw$ tcpdump -l -n -A -i eth2 'tcp port 21' | grep --line-buffered -E -o '(USER|PASS) .*'
@@ -682,7 +682,7 @@ if __name__ == "__main__":
 | `protocol version mismatch -- is your shell clean?` | The login prints a greeting | `ssh host true` must print nothing. Remove the greeting from the far side's `.bashrc` |
 | `Permission denied` on the far side | You may log in, and not write there | `ssh host ls -ld /the/folder` |
 | Large files stop halfway | MTU, or a line that breaks | `rsync --partial` goes on where it stopped. Then find the cause |
-| TFTP: the request arrives, and no answer comes back | The answer comes from a new port | The firewall has to know TFTP: on Linux the helper `nf_conntrack_tftp`, on a router you buy a setting called *ALG* or *helper* |
+| TFTP: the request arrives, and no answer comes back | The answer comes from a new port | The firewall has to know TFTP. On Linux, a rule hands these questions to a helper (`ct helper set`, with an example in `man nft` under *CT HELPER*), and with NAT you load the module `nf_nat_tftp` as well. The module `nf_conntrack_tftp` alone does nothing. On a router you buy, the setting is called *ALG* or *helper* |
 
 ## Check yourself
 

@@ -1,6 +1,6 @@
 ---
 title: "The Practice Network"
-description: Build a small office, two internet providers and a data centre inside one Linux machine with a single command. Every command in this track can be run there, it can break itself in 19 ways for you to find, and it tells you when your repair is complete.
+description: Build a small office, two internet providers and a data centre inside one Linux machine with a single command. Nearly every command in this track can be run there, it can break itself in 19 ways for you to find, and it tells you when your repair is complete.
 kind: guide
 level: Beginner
 time: 25 min
@@ -32,7 +32,7 @@ That is all there is in the practice network: namespaces for machines, veth pair
 
 ### Step 2: The map
 
-Learn this picture. The same machines appear on every page of the track.
+Learn this picture. The same machines appear on nearly every page of the track.
 
 ```text
   OFFICE                                      INTERNET                  DATA CENTRE
@@ -69,7 +69,7 @@ multipass launch 24.04 --name netlab --memory 2G --disk 10G
 multipass shell netlab
 ```
 
-**On Linux,** you can run it directly. It stays inside its own namespaces and `/run/netlab`. A virtual machine is still tidier.
+**On Linux,** you can run it directly. It stays inside its own namespaces, `/run/netlab` and `/etc/netns`, and `sudo ./netlab.sh down` removes all of it. A virtual machine is still tidier.
 
 Then, inside Linux (these names are for Ubuntu and Debian):
 
@@ -87,6 +87,8 @@ chmod +x netlab.sh
 sudo ./netlab.sh up
 ```
 
+The installation stops twice, with a question over the whole screen: whether `iperf3` should start by itself, and whether people without `sudo` may record packets. Press Enter both times, which means No. It may also report that `dnsmasq` could not start. That does no harm: another name service already sits at port 53 of your computer.
+
 The `systemctl` line stops the copies of the web and name servers that the packages start by themselves. The practice network starts its own.
 
 The second file, `netguard.sh`, holds the scenes for the pages about security. You never start it yourself. It only has to lie beside the first one.
@@ -98,7 +100,7 @@ Read a script before you run it with `sudo`. By the end of the track you will un
 `run` takes a machine and a command:
 
 ```text
-laptop$ sudo ./netlab.sh run laptop ping -c 3 192.0.2.80
+$ sudo ./netlab.sh run laptop ping -c 3 192.0.2.80
 PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
 64 bytes from 192.0.2.80: icmp_seq=1 ttl=61 time=34.5 ms
 64 bytes from 192.0.2.80: icmp_seq=2 ttl=61 time=25.1 ms
@@ -174,7 +176,7 @@ default via 203.0.113.1 dev eth2
 
 ### Step 5: Watch a cable
 
-This is what no home network lets you do. Open two terminals. In the first, watch the cable that leaves the office. `-c 4` stops after four packets:
+This is what no home network lets you do. Open two terminals. (With Multipass, a new window is still on your own computer. Type `multipass shell netlab` in it first.) In the first, watch the cable that leaves the office. `-c 4` stops after four packets:
 
 ```bash
 sudo ./netlab.sh run gw tcpdump -n -i eth2 -c 4 icmp
@@ -228,7 +230,7 @@ One warning. The lab speaks IPv4 **and** IPv6, like most networks today, and man
 
 Do not start with this. The [diagnosis pages](/networking/diagnosis/) say when. Until then, you can cause a fault by name, as many pages will ask you to: `break mtu`, `break stale-arp`. `faults` lists all 19.
 
-`fix` takes the whole network down and builds it again. It takes up to half a minute, and it repairs anything that you did yourself, so you do not have to be careful. It also ends the shells that you have open on the machines. Open them again.
+`fix` takes the whole network down and builds it again. It takes up to half a minute, and it repairs anything that you did yourself, so you do not have to be careful. It also ends the shells that you have open on the machines. Open them again. Type `fix` in your own shell and not in one of these. In the shell of a machine it refuses, because it would end itself half way.
 
 ### Step 7: Repair it yourself, and prove it
 
@@ -285,7 +287,7 @@ The laptop's default gateway is 192.168.10.254, where nothing lives.
 
 `check` asks what people need. A second command, `sudo ./netlab.sh reach`, asks who can ping whom, and prints one table for the whole network. (In a healthy lab, 16 of its fields are a `-`: the providers and the data centre do not reach into the office. That is how it should be.) [Shapes of networks](/networking/design/topologies/) shows how to read a fault's place from it.
 
-A repair is complete when `check` passes, and not when your one test command works again. Many faults break several things at once, and a repair can cure one of them and leave another. The pages of this track show the repair for each of the 19 faults. The [case files](/networking/diagnosis/case-files/) have all of them in one place.
+A repair is complete when `check` passes, and not when your one test command works again. Many faults break several things at once, and a repair can cure one of them and leave another. The pages of this track show the repair for each of the 19 faults. The [case files](/networking/diagnosis/case-files/) have 18 of them in one place. The nineteenth, `half-chain`, is on the [TLS page](/networking/services/tls/#the-missing-link-find-it-repair-it-prove-it).
 
 ### Step 8: Where the lab keeps its things
 
@@ -309,9 +311,9 @@ sudo ./netlab.sh restart dnsmasq   # stop and start
 sudo ./netlab.sh stop nginx        # and: start nginx
 ```
 
-The kernel's log, the last line of the table but one, belongs to your computer and not to the lab. `fix` does not empty it, so lines from yesterday's fault are still there today. Look at the end of it, or empty it with `sudo dmesg -C` before you try something.
+The kernel's log, the last line of the table, belongs to your computer and not to the lab. `fix` does not empty it, so lines from yesterday's fault are still there today. Look at the end of it, or empty it with `sudo dmesg -C` before you try something.
 
-`reload` tests the new settings first, and refuses if they contain a mistake. On a real server the same four words follow `systemctl`: `sudo systemctl reload nginx`.
+`reload` tests the new settings first, and refuses if they contain a mistake. (`dnsmasq` is the exception. It reads its settings only when it starts, so it needs `restart`.) On a real server the same four words follow `systemctl`: `sudo systemctl reload nginx`.
 
 Two more things are set up for you. The laptop has a key that the file server accepts, so `ssh root@192.168.20.5` works from there, and from no other machine. And every machine of the lab trusts the lab's own certificate authority, as the computers of a company trust the company's. That is why `curl https://web.harbor.example/` works without a warning. A machine that knows only the public authorities would refuse, and [TLS](/networking/services/tls/) shows you that, too.
 
@@ -343,14 +345,14 @@ login
 ...
 ```
 
-(22 more lines follow. They are the scenes about security, and they have [a table of their own](#step-10-scenes-about-security).)
+(20 more lines follow. From `signed` on, they are the scenes about security, and they have [a table of their own](#step-10-scenes-about-security).)
 
 | Extra | What it adds | Used on | It needs |
 | --- | --- | --- | --- |
 | `loop` | Two switches with two cables between them | [Switching](/networking/link/switching/) | Nothing more |
 | `vlans` | A switch with two VLANs, and a router on a trunk | [VLANs and bonding](/networking/link/vlans-and-bonding/) | Nothing more |
 | `bond` | Two machines joined by two cables that act as one | [VLANs and bonding](/networking/link/vlans-and-bonding/) | Nothing more |
-| `wifi` | An access point and a laptop, with radios that exist only in memory | [Wi-Fi](/networking/link/wifi/) | `sudo apt install iw hostapd wpasupplicant` |
+| `wifi` | An access point and a laptop, with radios that exist only in memory | [Wi-Fi](/networking/link/wifi/) | `sudo apt install iw hostapd wpasupplicant`, on Ubuntu also `linux-modules-extra-$(uname -r)` |
 | `ospf` | Four routers in a ring that find their routes themselves | [OSPF](/networking/ip/ospf/) | `sudo apt install frr` |
 | `bgp` | Four organisations that announce their address blocks to each other | [BGP](/networking/ip/bgp/) | `sudo apt install frr frr-rpki-rtrlib stayrtr` |
 | `quic` | An HTTP/3 server on web, beside the ordinary one | [QUIC](/networking/transport/quic/) | `sudo apt install python3-aioquic` |
@@ -382,7 +384,7 @@ The pages about defence need more than another cable. They need a company with g
 | `zones` | A company with seven networks, and a router that connects them all | [Who may talk to whom](/networking/design/who-may-talk-to-whom/) | Nothing more |
 | `incident` | The same company on the morning after a bad night | [Somebody is in the network](/networking/diagnosis/somebody-is-in-the-network/) | Nothing more |
 | `suspicion` | Four mornings on which somebody says "attack" | [Case files](/networking/diagnosis/case-files/) | Nothing more |
-| `twin` | Two access points with the same name, and one of them is not ours | [Wi-Fi](/networking/link/wifi/) | `sudo apt install iw hostapd wpasupplicant` |
+| `twin` | Two access points with the same name, and one of them is not ours | [Wi-Fi](/networking/link/wifi/) | `sudo apt install iw hostapd wpasupplicant`, on Ubuntu also `linux-modules-extra-$(uname -r)` |
 | `manyhosts`, `sameaddress` | 40 hardware addresses behind one port, and one address on two ports | [Switching](/networking/link/switching/) | Nothing more |
 | `box` | A small box that says "I am the router", in IPv6 | [IPv6 in practice](/networking/ip/ipv6-in-practice/) | Nothing more |
 | `secondrouter` | A second router in the office, with the way to a warehouse | [ICMP](/networking/ip/icmp/) | Nothing more |
@@ -404,7 +406,7 @@ sudo ./netlab.sh check zones      # test the scene
 sudo ./netlab.sh reveal
 ```
 
-Read the lines of these tests to the end. Some say "customers reach the shop", and others "a guest gets out to the internet, and nowhere inside". For the second kind, `NOT WORKING` means that something is *open* that should be closed. That is the difference between repairing and protecting: half of the tests ask whether the right people get in, and the other half whether the wrong ones stay out.
+Read the lines of these tests to the end. Some say "customers reach the shop", and others "the camera does not reach the database". For the second kind, `NOT WORKING` means that something is *open* that should be closed. That is the difference between repairing and protecting: some tests ask whether the right people get in, and others whether the wrong ones stay out.
 
 Nothing in these scenes attacks anybody. Where a lesson needs something bad to happen, the lab breaks its own settings or sends harmless nonsense, and only inside these namespaces.
 
@@ -433,8 +435,8 @@ Nothing in these scenes attacks anybody. Where a lesson needs something bad to h
 </details>
 
 <details class="check">
-<summary>After a fault, <code>check</code> says that the laptop reaches the router and the web server, that names work, and that the page arrives by HTTP but not by HTTPS, on IPv4 and IPv6 alike, and not from the desk either. Where do you look first, and where not at all?</summary>
-<p>Not on the laptop, because the desk has the same trouble. And not at the line or the routes, because ping and HTTP arrive from the same server. What is left is what only HTTPS needs. That is three things: a rule on the way that names port 443, the program on the server that listens on this port, and the certificate. <code>curl -v https://web.harbor.example/</code> tells them apart. Silence until the time is up means a rule. <code>Connection refused</code> means that nobody listens. A complaint about the certificate means the certificate, as with the fault <code>expired-cert</code>.</p>
+<summary>After a fault, <code>check</code> says that the laptop reaches the router and the web server, also with full-size packets, that names work, and that the page arrives by HTTP but not by HTTPS, on IPv4 and IPv6 alike, and not from the desk either. Where do you look first, and where not at all?</summary>
+<p>Not on the laptop, because the desk has the same trouble. And not at the line or the routes, because ping and HTTP arrive from the same server, and full-size packets do too. (If only small ones came through, the line would be the first suspect: this page fits into one packet, and the server's certificate does not.) What is left is what only HTTPS needs. That is three things: a rule on the way that names port 443, the program on the server that listens on this port, and the certificate. <code>curl -v https://web.harbor.example/</code> tells them apart. Silence until the time is up means a rule. <code>Connection refused</code> means that nobody listens. A complaint about the certificate means the certificate, as with the fault <code>expired-cert</code>.</p>
 </details>
 
 <details class="check">

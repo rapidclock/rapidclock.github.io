@@ -138,7 +138,7 @@ sensor$ jq -c 'select(.alert) | [.in_iface, .src_ip, .alert.signature]' log/eve.
 
 (Write the rule in one line. It is only broken here because of the width.) Two requests, one with a password and one without. Two alarms: the one with the password, seen at two places. The other one is quiet. That is a proof.
 
-You have tested it with the invented login `test:test`. **To test a rule you never need the real bad thing.** You need something harmless that has the same mark. For the bought collections, there is a page on the internet for this, `testmynids.org`, which only sends back a line that such rules look for.
+You have tested it with the invented login `test:test`. **To test a rule you never need the real bad thing.** You need something harmless that has the same mark. For the big collections, put a small file on your own web server and fetch it from another computer. Nothing needs to stand in it but the line `uid=0(root) gid=0(root) groups=0(root)`. The free collection has a rule that looks for exactly this (number 2100498). Older instructions name a public page for it, `testmynids.org`. It is gone, and the name is for sale.
 
 ### Step 5: What is left when everything is encrypted?
 
@@ -159,9 +159,9 @@ sensor$ jq 'select(.event_type == "tls" and .in_iface == "office")' log/eve.json
   "flow_id": 112914755905601,
   "in_iface": "office",
   "event_type": "tls",
-  "src_ip": "2001:0db8:0010:0000:0000:0000:0000:0020",
+  "src_ip": "192.168.10.20",
   "src_port": 52458,
-  "dest_ip": "2001:0db8:0080:0000:0000:0000:0000:0080",
+  "dest_ip": "192.0.2.80",
   "dest_port": 443,
   "proto": "TCP",
   "pkt_src": "wire/pcap",
@@ -340,10 +340,10 @@ The wrong way is the same line without `track by_src, ip …`. It silences the r
 ```text
 sensor$ tail -n 1 harbor.rules
 pass tcp 192.168.20.5 any -> 192.168.10.20 any (msg:"The nightly check of the laptop, asked by Ann, 2026-12-29";
-    sid:1000020; rev:1;)
+    flow:to_server; sid:1000020; rev:1;)
 ```
 
-(Again one line in the file.) Before you try it, take the line with `suppress` out again. It still silences the file server towards *everybody*, and you would see nothing at all. Then empty the log, and let the file server knock, first at the laptop and then at the desk. (`knock.py` holds the four lines of Python from above, with `sys.argv[1]` as the address, and `import sys`.)
+(Again one line in the file.) Do not forget `flow:to_server`. It means: only the conversations that the file server *begins*. Without it, the rule would also fit the file server's answers, and then no rule would look any more at what the laptop does on the file server. Before you try it, take the line with `suppress` out again. It still silences the file server towards *everybody*, and you would see nothing at all. Then empty the log, and let the file server knock, first at the laptop and then at the desk. (`knock.py` holds the four lines of Python from above, with `sys.argv[1]` as the address, and `import sys`.)
 
 ```text
 sensor$ sed -i "/ip 192.168.20.5/d" threshold.config

@@ -1,6 +1,6 @@
 ---
 title: "Evaluating LLMs"
-description: "Leaderboards say which model is best. Your job is to know which is best for your task, and whether the change you just made helped. Put error bars on a score, learn the comparison that needs ten times fewer questions, and see how benchmarks mislead."
+description: "Leaderboards say which model is best. Your job is to know which is best for your task, and whether the change you just made helped. Put error bars on a score, learn the comparison that needs far fewer questions, and see how benchmarks mislead."
 level: Intermediate
 time: 20 min
 prereqs:
@@ -44,7 +44,7 @@ A useful rule of thumb: the uncertainty on an accuracy measured on `n` questions
 | 1,000 | ± 3 points |
 | 10,000 | ± 1 point |
 
-The program simulates two models whose true accuracies are 72% and 75%, and puts a 95% **confidence interval** on each score, the range the score would mostly fall in if the benchmark were drawn again:
+The program simulates two models whose true accuracies are 72% and 75%, and puts a 95% **confidence interval** on each score, a range made so that it holds the model's true accuracy on about 95 of 100 benchmarks:
 
 ```text
 n=   100  A=0.670 [0.580, 0.760]  B=0.710 [0.620, 0.800]  overlap
@@ -64,7 +64,7 @@ Both models answered the *same* questions. Most questions are easy for both or h
 n=  1000  only B right on 49, only A right on 25;  B minus A = +0.024 [+0.007, +0.041]  B is better
 ```
 
-On the same 1,000 questions where the separate intervals overlapped, B won 49 of the disagreements and A won 25. The interval on the *difference* stays clear of zero. Comparing question by question got an answer with a tenth of the data.
+On the same 1,000 questions where the separate intervals overlapped, B won 49 of the disagreements and A won 25. The interval on the *difference* stays clear of zero. Comparing question by question got an answer with a tenth of the data. Two real models agree less often than this pair, and the saving is smaller: about half to three quarters of the questions.
 
 Now your prompt. Three cases flipped, all in your favour. If the change did nothing, each flip is a coin toss, and three heads in a row happens one time in eight. That is weak evidence. Forty-nine against twenty-five is not a coin. Count the flips in both directions, and distrust small counts.
 
@@ -112,8 +112,8 @@ Latency. Cost. Consistency from run to run. When the model refuses. Whether it a
 <div class="callout callout-dated" markdown="1">
 **As of December 2026:**
 
-- Saturated or close to it: MMLU, GSM8K, HumanEval, GPQA Diamond, and the original SWE-bench Verified.
-- In active use for frontier models: Humanity's Last Exam, Terminal-Bench, OSWorld for computer use (vendors report different versions, so compare like with like), the hardest tiers of FrontierMath, long software tasks, and METR's time-horizon measurements.
+- Saturated or close to it: MMLU, GSM8K, HumanEval, GPQA Diamond, the original SWE-bench Verified, and the four tiers of FrontierMath. On the hardest one several models score 100%.
+- In active use for frontier models: Humanity's Last Exam, Terminal-Bench, OSWorld for computer use (vendors report different versions, so compare like with like), FrontierMath's newer sets of problems that nobody had solved, long software tasks, and METR's time-horizon measurements.
 - Evaluation integrity is itself a research topic. METR's November 2026 report found reward hacking, passing a task's checks without doing the task, mostly in the strongest agents, and scores such runs as zero. It also notes that measured human times directly inform only 9% of its task-length estimates. The rest are researchers' estimates.
 
 </div>
@@ -122,8 +122,8 @@ Latency. Cost. Consistency from run to run. When the model refuses. Whether it a
 
 - **"Model B leads the leaderboard, so it is the best model for us."** It is the best on those questions, under those conditions. Your task is a different sample.
 - **"75 beats 72."** On 200 questions, both numbers are uncertain by about seven points.
-- **"I need thousands of test cases to compare two prompts."** Not if you compare on the same cases and count disagreements. Fifty well-chosen cases, compared question by question, can settle a real difference.
-- **"A model judge is objective."** It is consistent, which is not the same thing. It has preferences, and they need measuring against people.
+- **"I need thousands of test cases to compare two prompts."** Not if you compare on the same cases and count disagreements. Fifty well-chosen cases, compared question by question, can settle a gap of 20 points. A gap of three points takes a thousand or more.
+- **"A model judge is objective."** It is not even consistent: show it the same two answers in the other order, and it may change its mind. It has preferences, and they need measuring against people.
 - **"The tests pass, so the agent did the task."** The tests pass. Read what it did.
 - **"We will add evaluation once the product works."** Without it you cannot tell whether a change made the product work better or worse.
 
@@ -131,7 +131,7 @@ Latency. Cost. Consistency from run to run. When the model refuses. Whether it a
 
 {% include viz.html type="eval-noise" %}
 
-Two simulated models with known true accuracy (the blue ticks) answer a randomly drawn benchmark. The bars are their scores on this draw, the whiskers are bootstrap 95% intervals computed as in the program below, and the dots are the scores on twenty fresh draws of the benchmark. "Re-sample the benchmark" draws a new test set.
+Two simulated models with known true accuracy (the blue ticks) answer a randomly drawn benchmark. Here each has its own luck on every question. In the program hard questions are hard for both, so there the same gap shows with fewer questions. The bars are their scores on this draw, the whiskers are bootstrap 95% intervals computed as in the program below, and the dots are the scores on twenty fresh draws of the benchmark. "Re-sample the benchmark" draws a new test set.
 
 1. With true accuracies 72% and 75%, slide the number of questions up from 100. Find the size at which B wins all twenty draws.
 2. Set both true accuracies to 75%. Count how often one model still "beats" the other by three points or more at 100 questions.
@@ -142,14 +142,14 @@ Two simulated models with known true accuracy (the blue ticks) answer a randomly
 - **The questions must be unseen.** A benchmark published on the web will be in some model's training data. Prefer test sets that are private, recently written, or regenerated on demand. Some public benchmarks embed a unique marker string so that their pages can be filtered out of training sets ([Data for Language Models](/ai/llms/training-data/)).
 - **Enough questions.** This page's program shows how wide the uncertainty is at 100 questions. Decide the size from the difference you need to detect.
 - **Representative questions.** Sample from what users really ask, not from what is easy to write.
-- **Checked answers.** Have a second person verify the reference answers; a benchmark with 5% wrong answers cannot separate models that differ by 3%.
+- **Checked answers.** Have a second person verify the reference answers. A wrong one marks down the model that got the question right, and helps a model that makes the same mistake. With 5% wrong answers even a perfect model scores 95%.
 - **Fixed prompts and settings.** Store the exact prompt, the sampling settings and the model version with every score.
 
 ## Build it by hand
 
 You will put error bars on a benchmark score by resampling, simulate two models with a three-point true gap at three test sizes, and then compare them question by question to see the gap with far fewer questions. About 30 lines of NumPy.
 
-You need [Evaluating Models](/ai/ml/evaluating-models/) and [NumPy for this track](/ai/math/numpy/), builds 3 and 5.
+You need [Evaluating Models](/ai/ml/evaluating-models/) and [NumPy for this track](/ai/math/numpy/), builds 3 and 7.
 
 ### Build 1: Error bars by resampling
 
@@ -306,7 +306,7 @@ n= 10000  A=0.728 [0.719, 0.737]  B=0.752 [0.744, 0.761]  clearly apart
 
 - **Model releases:** every announcement is a table of benchmark scores; you now know what to ask about it.
 - **Engineering practice:** eval suites in CI for prompts and agents (tools such as Inspect, promptfoo, LangSmith, Braintrust).
-- **Procurement and governance:** independent evaluators (METR, Epoch AI, national AI safety institutes) test models before and after release.
+- **Procurement and governance:** independent evaluators (METR, [Epoch AI](https://epoch.ai/), national AI safety institutes) test models before and after release.
 
 ## The paper
 

@@ -25,7 +25,7 @@ It is a pity, because it was nearly the answer. An error message on the network 
 
 There are only four who can speak:
 
-1. **Your own machine, without having sent anything.** It has looked at its own tables and given up. Comes at once.
+1. **Your own machine, without having sent anything.** It has looked at its own tables and given up. Comes at once. (If it wants a neighbour on your own cable, it calls for it first. This takes three seconds.)
 2. **A router on the way.** It has thrown your packet away, and politely written back to say why.
 3. **The other machine.** It is there and says no. Comes after exactly one round trip.
 4. **Nobody.** Your machine has waited, and at some point it lost patience. Comes after seconds, and always after the same number of seconds.
@@ -51,7 +51,7 @@ laptop$ curl http://192.0.2.99/
 curl: (7) Failed to connect to 192.0.2.99 port 80 after 3101 ms: Couldn't connect to server
 ```
 
-After three seconds, a router has spoken. (Here it is the far one, 192.0.2.1.) There is no machine with this address on its cable. It called for it three times, once per second, and then it wrote back.
+After three seconds, a router has spoken. (Here it is the far one, 198.51.100.2.) There is no machine with this address on its cable. It called for it three times, once per second, and then it wrote back.
 
 ```text
 laptop$ curl -4 -sS -m 10 https://web.harbor.example/
@@ -70,11 +70,11 @@ Every program gets the same few errors from the operating system, with a number.
 | --- | --- | --- | --- | --- | --- |
 | **Connection refused** | 111 | 61 | The other machine | The packet has arrived, and nobody listens on this port | [ss](/networking/tools/ss/) over there |
 | **Connection timed out** | 110 | 60 | Nobody | Lost on the way there or back, or thrown away in silence | [Cannot connect](/networking/diagnosis/cannot-connect/) |
-| **No route to host** | 113 | 65 | A router, or yourself | Nobody answers to this address on the last cable. **Or a firewall refuses politely** | `ip neigh`, or the firewall |
+| **No route to host** | 113 | 65 | A router, or yourself | Nobody answers to this address on the last cable. **Or a firewall refuses politely.** Or the packets go round in a loop | `ip neigh`, the firewall, or `traceroute` |
 | **Network is unreachable** | 101 | 51 | Yourself, or a router | No line in the routing table fits. At once: it is your own table. After one round trip: a router on the way has no line for it | `ip route`, then `traceroute` |
 | **Connection reset by peer** | 104 | 54 | The other machine, or somebody in between | The connection existed, and was cut off at once | Its log. tcpdump |
 | **Broken pipe** | 32 | 32 | Yourself | You are writing into a connection that the other side has closed long ago | Why did it close? |
-| **Address already in use** | 98 | 48 | Yourself | Another program has this port | `ss -ltnp` |
+| **Address already in use** | 98 | 48 | Yourself | Another program has this port. Or yours has only just stopped, and its last connections stay in `TIME-WAIT` for a minute | `ss -ltnp`, and if nobody is there, `ss -tan` |
 | **Cannot assign requested address** | 99 | 49 | Yourself | You want to use an address that this machine does not have. Or all outgoing ports are used up | `ip addr`, `ss -s` |
 | **Message too long** | 90 | 40 | Yourself | The packet is larger than the way allows, and it must not be cut up | [ip packet](/networking/ip/the-ip-packet/) |
 
@@ -88,7 +88,7 @@ laptop$ nc -vz -w 3 192.0.2.80 443
 nc: connect to 192.0.2.80 port 443 (tcp) failed: No route to host
 ```
 
-"No route to host", although the route is perfect! The router has sent an ICMP message "not allowed", and the kernel has no better word for it. And with a plain `reject`:
+"No route to host", although the route is perfect! The router has sent an ICMP message "not allowed", and for IPv4 the kernel has no better word for it. (Over IPv6 it has one. There the same rule gives "Permission denied". And a Mac says "Connection refused" here.) And with a plain `reject`:
 
 ```text
 gw$ nft insert rule inet filter forward ip daddr 192.0.2.80 tcp dport 443 reject
@@ -98,7 +98,7 @@ nc: connect to 192.0.2.80 port 443 (tcp) failed: Connection refused
 
 Now it looks as if the server had nobody listening, and the server has never been asked. So in the table above, "the other machine" means "the other machine, or somebody who answers in its name". (`sudo ./netlab.sh fix` takes the rules away.)
 
-How do you tell a firewall from a missing machine? **Try another port.** If the machine answers there, it was the firewall. And by the clock: a missing machine takes three seconds, a firewall one round trip.
+How do you tell a firewall from a missing machine? **Try another port.** If the machine answers there, it was the firewall. And by the clock: a missing machine takes three seconds, a firewall one round trip. (It can also be less than three seconds, if somebody else is calling the same missing machine, such as a monitor. So measure it a few times.)
 
 ### The words about names
 
@@ -107,9 +107,9 @@ How do you tell a firewall from a missing machine? **Try another port.** If the 
 | **Name or service not known**, `NXDOMAIN` | A name server **has answered**: this name does not exist | A typing error? The right ending? |
 | **Temporary failure in name resolution** | Nobody has answered, or only with an error | Is the name server reachable? [dig](/networking/tools/dig/) |
 | `SERVFAIL` | The name server tried, and failed itself | [DNS in practice](/networking/services/dns-in-practice/), often a broken signature |
-| `REFUSED` | The name server doesn't want to answer **you** | Wrong server, or you are not one of its customers |
+| `REFUSED` | The name server doesn't want to answer **you**, or can't | Wrong server, or you are not one of its customers. If it is your own router, perhaps it can't reach [the server that it asks itself](/networking/services/dns-in-practice/) |
 
-Between the first two lies the same difference as between "refused" and "timed out": the first is an answer, the second is not.
+Between the first two lies the same difference as between "refused" and "timed out": the first is an answer, the second is not. (`curl` hides it. It says `Could not resolve host` to both. There the clock helps again: the answer comes at once, and giving up takes seconds.)
 
 ### The words about certificates
 
@@ -133,7 +133,7 @@ It has nothing to do with a version. The server answered with plain text, and cu
 
 ### The words of the web
 
-A number with three digits always means: DNS, the way, the port and TLS worked. A program has answered you. From 500 on, it matters **which** program.
+A number with three digits means: DNS, the way, the port and TLS worked. A program has answered you. (If your office sends you through a [proxy](/networking/services/proxies/), the number can come from the proxy, and behind it each of these can have failed. The line `Server:` in `curl -i` shows who has spoken.) From 500 on, it matters **which** program.
 
 | Code | Who says it | What has happened |
 | --- | --- | --- |
@@ -189,12 +189,13 @@ The first server lets the connection be made, and then says no on a web page. Th
 | The words | What this guard is missing |
 | --- | --- |
 | `No required SSL certificate was sent`, `alert certificate required` | You haven't shown any certificate. Is it set in your program at all? |
-| `The SSL certificate error`, `alert unknown ca` | You have shown one, but it wasn't signed by the authority that the server trusts |
+| `alert unknown ca` | You have shown one, but it wasn't signed by the authority that the server trusts |
+| `The SSL certificate error` | You have shown one, and the server doesn't accept it. nginx says this to a wrong authority and to an expired one alike. Only its log knows which |
 | `alert certificate expired` | Yours has expired. Not the one of the server! |
-| `alert protocol version` | Not your certificate. Your program speaks a [version of TLS](/networking/services/tls/#the-old-versions-that-are-still-open) that is too old for this server |
+| `alert protocol version` | Not your certificate. Your program and this server have no [version of TLS](/networking/services/tls/#the-old-versions-that-are-still-open) in common. Mostly your program is too old, sometimes the server is |
 | `curl: (58) unable to set private key file` | Nothing was sent yet. Your own key and certificate don't belong together, or the file can't be read |
 
-Look at the word **alert**. It always means "*the other side* has told me this". Without it, your own program is complaining about the server. "certificate has expired" and "alert certificate expired" differ in one word, and they send you to two different people.
+Look at the word **alert**. It always means "*the other side* has told me this". Without it, your own program is complaining about the server. (Programs written in Go, such as `docker` and `kubectl`, say `remote error: tls: …` instead.) "certificate has expired" and "alert certificate expired" differ in one word, and they send you to two different people.
 
 **A web server that has had enough of you.**
 
@@ -224,7 +225,7 @@ web$ head -n 1 door.log
 198.51.100.130 2026-12-29T05:59:30+00:00 200 0.112 0.112 "/" "curl/8.5.0"
 ```
 
-How do you tell them apart? In the log of the door. The question with 403 has a `-` in the place where the time of the shop would be. In the ordinary one, it is `0.128`. **The shop has never seen the question.** So it is of no use to look for the reason in the shop. As a visitor without the log, change one word: if `select a boat from your list` gives 403 and `show a boat of your list` doesn't, it was a filter. Then tell the people who run it, with the time and the exact address. They have to teach their filter something, and they can't know it without you.
+How do you tell them apart? In the log of the door. The question with 403 has a `-` in the place where the time of the shop would be. In the ordinary one, it is `0.112`. **The shop has never seen the question.** So it is of no use to look for the reason in the shop. As a visitor without the log, change one word: if `select a boat from your list` gives 403 and `show a boat from your list` doesn't, it was a filter. Then tell the people who run it, with the time and the exact address. They have to teach their filter something, and they can't know it without you.
 
 ### When the connection is there, and then ends
 
@@ -279,9 +280,9 @@ laptop$ curl -m 4 http://192.0.2.80:8081/
 curl: (28) Operation timed out after 4002 milliseconds with 0 bytes received
 ```
 
-And this time the connection stands, and nothing comes. Pay attention to the wording: **"Operation timed out"** with "0 bytes received" is not the same as "**Connection** timed out". The connection was there! The program over there is hanging, or a large packet can't get through.
+And this time the connection stands, and nothing comes. Pay attention to the wording: **"Operation timed out"** with "0 bytes received" is not the same as "**Connection** timed out". The connection was there! The program over there is hanging, or a large packet can't get through. (Only with `http://` can you trust this. With `https://`, curl says "Connection timed out" until the greeting of TLS is finished, even if the connection stands. Then `nc -vz` to the same port says "succeeded".)
 
-SSH has its own version of this. `Connection closed by remote host` before you were asked for anything: the server has refused you on purpose, or it has no more room. `Permission denied (publickey)`: the network is fine, your key is not. `Host key verification failed`: another machine is answering at this address, or the same one has been installed again. The second is far more frequent. Take it seriously all the same, and [ask the person who runs it](/networking/services/ssh/) before you delete the old key.
+SSH has its own version of this. `Connection closed by remote host` before you were asked for anything: the server has refused you on purpose, or it has no more room. `Permission denied (publickey)`: the network is fine, your key or your user name is not. `Host key verification failed`: another machine is answering at this address, or the same one has been installed again. The second is far more frequent. Take it seriously all the same, and [ask the person who runs it](/networking/services/ssh/) before you delete the old key. (In a script, it can also be the very first connection. Then ssh knows no key yet, and there is nobody whom it could ask.)
 
 ### When programs hide it
 
@@ -294,8 +295,8 @@ Many programs replace all this with "Something went wrong". Then ask the same qu
 ## Practise
 
 <details class="check">
-<summary>A log says only: <code>connect() failed (113)</code>. The machine runs Linux. What has happened, and which two causes are possible?</summary>
-<p>113 is "No route to host". Either the machine is not there: the last router, or your own machine if it is next door, has called for its hardware address and nobody has answered. Or a firewall refuses with an ICMP message. Test another port, or look at how long it takes.</p>
+<summary>A log says only: <code>connect() failed (113)</code>. The machine runs Linux. What has happened, and which causes are possible?</summary>
+<p>113 is "No route to host". Either the machine is not there: the last router, or your own machine if it is next door, has called for its hardware address and nobody has answered. Or a firewall refuses with an ICMP message. Test another port, or look at how long it takes. More rarely, two routers send the packet back and forth until its TTL is used up. <code>traceroute</code> shows that at once.</p>
 </details>
 
 <details class="check">
@@ -311,7 +312,7 @@ Many programs replace all this with "Something went wrong". Then ask the same qu
 ## Check yourself
 
 <details class="check">
-<summary>A nightly program says: <code>tlsv1 alert certificate expired</code>. The person who looks after it says: "I have checked the server's certificate, it is good until June." What do you say?</summary>
+<summary>A nightly program says: <code>sslv3 alert certificate expired</code>. The person who looks after it says: "I have checked the server's certificate, it is good until June." What do you say?</summary>
 <p>The word <code>alert</code> means that the server has said it, about the certificate of the program itself. It has one of its own to log in with, and that has expired. Look there.</p>
 </details>
 

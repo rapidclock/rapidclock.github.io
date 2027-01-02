@@ -141,11 +141,11 @@ The rule is refused: UNIQUE constraint failed: parcel.basket
 
 Read `TOO_MANY` slowly once, because you will write this kind of question yourself in the cases below. `GROUP BY basket` puts the rows into heaps, one heap for each basket. `count(*)` counts each heap. `HAVING count(*) > 1` shows only the heaps with more than one row. (`WHERE` chooses rows before the heaps are made. `HAVING` chooses heaps afterwards.) For another table, only the names change: "two tickets for the same seat on the same trip" is `GROUP BY trip, seat HAVING count(*) > 1`.
 
-A few baskets got three parcels, so the last two numbers differ. And the damage of two years stands in the way of the repair. No database switches a rule on while the table breaks it. So the old damage comes first, and it brings three questions. Ask them every time.
+A few baskets got three parcels, so the last two numbers differ. And the damage of two years stands in the way of the repair. No database builds a unique index while the table breaks it. So the old damage comes first, and it brings three questions. Ask them every time.
 
 **How do I find all of it?** With one question to the database, here `TOO_MANY`. Keep it, because you need it three times. Today it counts the damage. After the repair, it proves that the repair works. And from then on it runs every night, and somebody is told if it ever finds a row again.
 
-**How do I repair it so that the records stay true?** It is tempting to delete the 2,057 rows that are too many. But these parcels *were sent*. The lamps stand in people's homes, they are missing on the shelf, and the post was paid for them. A table that says otherwise is wrong in a new way, and the next person who counts the stock will find out. So you **mark and don't delete**. A new column, `repeat_of`, says: "this parcel is a repeat of parcel 4711." And the rule changes with it: one parcel for each basket *among those that are not marked*.
+**How do I repair it so that the records stay true?** It is tempting to delete the 2,057 rows that are too many. But these parcels *were sent*. The lamps stand in people's homes, they are missing on the shelf, and the post was paid for them. A table that says otherwise is wrong in a new way, and the next person who counts the stock will find out. So you **mark and don't delete**. A new column, `repeat_of`, says: "this parcel is a repeat of parcel 4711." And the rule changes with it: one parcel for each basket *among those that are not marked*. So does the question. From the day of the repair, `TOO_MANY` asks with `WHERE repeat_of IS NULL` in front of the `GROUP BY`. Without that, it would find the same 2,042 baskets again, on that day and every night after it.
 
 **Who else has a copy of the mistake?** Follow the wrong rows to the places where they went. Accounting has counted 2,057 sales that never were. The warehouse wonders where its lamps are. Customer service has answered the complaints one by one, and has no idea how many there are. None of them reads your table. So the list of the marked rows is a part of the repair, and so is sending it.
 
@@ -236,7 +236,7 @@ Now the plan fits into a table. The third column is the question from above.
 
 | Step | Running after it | A lost answer makes | The way back |
 | --- | --- | --- | --- |
-| 1. add the empty column `repeat_of` | old servers, no rule | a double, as today | none needed. An empty column hurts nobody |
+| 1. add the empty column `repeat_of` | old servers, no rule | a double, as today | none needed. An empty column hurts nobody who names the columns when writing, as `ADD` does. (Look at the tool of customer service) |
 | 2. the new server, on one machine after the other | old and new, then only new, no rule | a double, as today | put the old server back |
 | 3. mark and rule, in one go | new servers, rule | the same parcel | drop the rule. The marks can stay |
 | 4. the list goes to accounting, and letters go to customers | the same | the same parcel | none |
@@ -289,13 +289,13 @@ if __name__ == "__main__":
 two servers at once: ['parcel 1', 'parcel 1'], parcels: 1
 ```
 
-**Break it on purpose.** A test that can't fail proves nothing. Take out the line `sqlite3.connect(file).execute(RULE)` and run it again. It prints `['parcel 1', 'parcel 2'], parcels: 2`. So the barrier really lets the two meet, and the rule is what saved the first run.
+**Break it on purpose.** A test that can't fail proves nothing. Take out the line `sqlite3.connect(file).execute(RULE)` and run it again. It prints `['parcel 1', 'parcel 2'], parcels: 2`. So the test can fail, and the rule is what saved the first run. (It doesn't show that the two really met. Without the rule, one order an hour after the other makes two parcels as well.)
 
 ### What does it lean on?
 
 Every repair stands on something. Say out loud what it is, and ask if it will still be there on a bad day.
 
-- **"Every parcel comes in through this door."** Does it? Customer service writes parcels with a tool of its own, for orders by phone, and those have no basket. A unique index lets through any number of rows whose basket is empty. SQLite and PostgreSQL both do that. So the tool goes on working, and its parcels have no protection. A colleague who clicks twice sends two lamps. Tell them, and give orders by phone a basket, too.
+- **"Every parcel comes in through this door."** Does it? Customer service writes parcels with a tool of its own, for orders by phone, and those have no basket. A unique index lets through any number of rows whose basket is empty. SQLite and PostgreSQL both do that. So the tool goes on working, and its parcels have no protection. A colleague who clicks twice sends two lamps. Tell them, and give orders by phone a basket, too. Until then, the question of every night needs `AND basket IS NOT NULL`. `GROUP BY` puts all the empty baskets into one heap, and that would ring every night.
 - **"A basket number is never used twice."** Here it comes from the shop's own database, so that holds. If the app made the number up, it would not hold, and Case 3 shows what happens then.
 - **"There is one database."** The rule lives in one place, and all three servers ask there. A list in each server's own memory would only see the repeats that happen to come back to the same server, which is one in three. On the day when the shop spreads this table over several databases, the rule needs a new home. The page on [partitioning](/distributed-systems/scaling/partitioning/) comes back to this.
 
@@ -305,30 +305,36 @@ Do a sum before you build. Two of them change what you do here.
 
 **What does the trouble cost, and what does a mistake of mine cost?** There were 2,057 parcels too many in 104 weeks, which is 20 a week. A lamp with its postage is about 9 euros, so the trouble costs 180 euros a week. And one hour in which the shop takes no orders? 200,000 baskets in two years are 11 an hour. At 35 euros each, that hour costs 400 euros. At worst, one bad hour costs more than the repair saves in two weeks. (Most of those customers come back an hour later, so the real loss is smaller. Plan with the worst.) So this repair is worth one careful day, and it is not worth one risky night. That is the reason for four small steps and a way back from each.
 
-**How long does the shop wait while the rule is switched on?** While the database builds the rule, nobody can write a parcel.
+**How long does the shop wait while the rule is switched on?** While the database makes the marks and builds the rule, nobody can write a parcel.
 
 ```python
 # Goes below the program from "The repair, on an empty table".
 import time
 
+MARK = """UPDATE parcel SET repeat_of = first.number
+          FROM (SELECT basket, min(number) AS number
+                FROM parcel GROUP BY basket) AS first
+          WHERE parcel.basket = first.basket
+            AND parcel.number > first.number"""
+
 if __name__ == "__main__":
     for baskets in (200_000, 2_000_000):
         db = sqlite3.connect(new_shop(baskets))
-        db.execute("DELETE FROM parcel WHERE number NOT IN"
-                   " (SELECT min(number) FROM parcel GROUP BY basket)")
-        db.commit()
+        db.execute("ALTER TABLE parcel ADD COLUMN repeat_of INTEGER")
         start = time.perf_counter()
-        db.execute(RULE)
+        with db:  # all of step 3: mark and rule, in one go
+            db.execute(MARK)
+            db.execute(RULE + " WHERE repeat_of IS NULL")
         seconds = time.perf_counter() - start
-        print(f"{baskets:9,} baskets: the rule is on after {seconds:.2f} s")
+        print(f"{baskets:9,} baskets: nobody can write for {seconds:.2f} s")
 ```
 
 ```text
-  200,000 baskets: the rule is on after 0.05 s
-2,000,000 baskets: the rule is on after 0.60 s
+  200,000 baskets: nobody can write for 0.21 s
+2,000,000 baskets: nobody can write for 2.19 s
 ```
 
-(Your times will differ a little.) Ten times the rows took a bit more than ten times as long. This shop waits for a twentieth of a second, and nobody will notice. By the same sum, a shop a thousand times its size waits for a minute or more, and it needs another plan. PostgreSQL has `CREATE UNIQUE INDEX CONCURRENTLY` for that. It lets the others write while it builds, but it can't run inside a transaction. Then "in one go" is gone. You mark and try, and if a new double has come in between, you drop the broken index that the try has left behind, and mark and try again. The sum has told you which plan you need, before you built the wrong one. Measure it on a copy of the real table. Don't guess.
+(Your times will differ a little.) Ten times the rows took a bit more than ten times as long. This shop waits for a fifth of a second, and nobody will notice. By the same sum, a shop a thousand times its size waits for four minutes, and it needs another plan. PostgreSQL has `CREATE UNIQUE INDEX CONCURRENTLY` for that. It lets the others write while it builds, but it can't run inside a transaction. Then "in one go" is gone. You mark and try, and if a new double has come in between, you drop the broken index that the try has left behind, and mark and try again. The sum has told you which plan you need, before you built the wrong one. Measure it on a copy of the real table. Don't guess.
 
 ## The three looks on one page
 
@@ -470,9 +476,9 @@ view_new: 8,000 views, 8,000 counted, 0 lost
 
 **Repair it, and the records stay true.** Here is a trap. The count from the log is yesterday's truth, and views keep coming while you work. If you *set* the counter to the number from the log, you delete today's views. So you **add what was missing**, and you don't set the total.
 
-**Who else has a copy?** The payments. Everybody was paid for 3% too few views, month after month. This is the copy that matters, and the next box does its sum.
+**Who else has a copy?** The payments. She was paid for 3% too few views, month after month. With others the share is different: a view gets lost only when two servers count the same video at the same moment. A bigger hit loses more, and a small channel almost nothing. So the log has to give you a number for each video. This is the copy that matters, and the last box does its sum.
 
-And before the 90 days? Nothing is left that knows the truth. Say so. You can pay an estimate for that time, 3% on top, and you call it an estimate.
+And before the 90 days? Nothing is left that knows the truth. Say so. You can pay an estimate for that time, with the share that the same video has lost in the 90 days, and you call it an estimate.
 
 </details>
 
@@ -490,7 +496,7 @@ And before the 90 days? Nothing is left that knows the truth. Say so. You can pa
 
 Write down the state in between. Two servers are old and one is new. The new one adds a view, and an old one writes its stale number over it. So the site loses views as before, and no more than before. The new server can come first, one machine after the other.
 
-The old counts are repaired only for days on which *no old server was running any more*. Otherwise the missing number of that day is still growing while you add it.
+The old counts are repaired only when *no old server is running any more*, and only for days that are over. Otherwise the missing number is still growing while you add it, and an old server can write its stale number over your repair.
 
 | Step | Way back |
 | --- | --- |
@@ -579,7 +585,7 @@ The first row is the trap from the first box: five views of today are gone. The 
 <details class="check" markdown="1">
 <summary>Which number decides?</summary>
 
-**The money.** 3% of two billion views are 60 million views a year. At 2 euros a thousand, the site owes 120,000 euros for each year. That is no longer a small bug. It decides who has to be told (the boss, today), and how careful step 4 must be.
+**The money.** If every video lost as much as hers, 3% of two billion views would be 60 million views a year. At 2 euros a thousand, the site would owe 120,000 euros for each year. (Bigger hits lost more, and small channels almost nothing. The log has the real number.) That is no longer a small bug. It decides who has to be told (the boss, today), and how careful step 4 must be.
 
 **The one row.** On our machine, one row took 2,100 additions a second when every write waited for the disk, and 45,000 when it didn't. A big hit gets 3,000 views a second. So with safe writes, it doesn't fit. Then each server counts the views of a video in its memory, and adds the sum once a second, in one statement. If a server dies, it loses the views of one second, which is 1,000 views here, or 2 euros. That is a price one can decide to pay. Without the sum, you would not have known that there is anything to decide.
 
@@ -677,7 +683,7 @@ The rule leaned on a sentence that nobody had said out loud: "a customer never u
 **And now? The old apps can't be changed.** This is the hard kind of "what can't I change", and it has an answer in four parts.
 
 1. **Use everything that they send already.** A real repeat has the same customer, the same counter, the same dish, and it comes within seconds. A reused counter comes months later, or with another dish. `order_window` looks for the same order in the last ten minutes. Looking and writing happen under one lock, so that two servers can't both look first. In SQLite that is `BEGIN IMMEDIATE`. In PostgreSQL, lock the customer's row with `SELECT ... FOR UPDATE`.
-2. **Name the mistake that is left.** Somebody who really wants the same pizza twice within ten minutes gets one. That is rare, and it is far better than a meal that never comes. You have not removed the error. You have chosen it.
+2. **Name the mistake that is left.** The phone may have been in a tunnel, and the app asks again after more than ten minutes. Then the meal is cooked twice, as before. That is rare, and it is far better than a meal that never comes. (Somebody who really wants the same pizza twice gets it twice, because the app sends the next number.) You have not removed the error. You have chosen it.
 3. **Put a real key into the next version of the app,** a long random number for each order. From then on, new apps are exact.
 4. **Count the old apps, and set a date.** Each week, the servers count how many orders still come without a key. When it is 1 in 100, the old apps get a message: "Please update." Without the count, the window stays for ever, and nobody knows why it is there.
 
@@ -790,7 +796,7 @@ Some of the damage lies in the future. And count the doors: there are five ways 
 
 **The cause** is "look, then act" with two at once. A server looks if the seat is free. Then the card is checked, which takes a while. Then the ticket is written. A second server looks in that while.
 
-**The repair** is the rule, one ticket for each trip and seat, and a server that tells two cases apart. If the seat belongs to the booking that is asking, this is a repeat, and the answer is the ticket. If it belongs to somebody else, the answer is "taken, please choose another one".
+**The repair** is the rule, one ticket for each trip and seat, and a server that tells two cases apart. If the seat belongs to the booking that is asking, this is a repeat, and the answer is the ticket. If it belongs to somebody else, the answer is "taken, please choose another one". And the new server takes the seat first, and looks at the card afterwards. The other way around, the passenger who is refused has paid for nothing, and the one who asks again pays twice.
 
 ```python
 # This one stands alone.
@@ -813,13 +819,12 @@ def sell_old(db: sqlite3.Connection, booking: str) -> str:
 
 
 def sell_new(db: sqlite3.Connection, booking: str) -> str:
-    time.sleep(0.05)  # the card is checked
     try:
-        db.execute(ADD, (booking,))
+        db.execute(ADD, (booking,))  # first the seat
     except sqlite3.IntegrityError:  # the rule: one ticket for a seat
         [(owner,)] = db.execute(WHO)
-        if owner != booking:
-            return "14C is taken"
+        return "14C is yours" if owner == booking else "14C is taken"
+    time.sleep(0.05)  # then the card is checked (refused? then delete the row)
     return "14C is yours"
 
 
@@ -867,7 +872,7 @@ new: 1 for 14C. The two read ['14C is taken', '14C is yours']
 
 **The way back** runs the other way around, as with the parcels: the rule goes first, then the old server may come.
 
-**Attack it.** *Twice:* the program above. *Plug:* the card was charged, and the server died before it wrote the ticket. That is the bank from the last page: save "paying" first, then call, and look again later. *Asleep:* somebody chooses a seat and looks for their card for ten minutes. The rule says nothing about that time, and the seat may be gone when they pay. Tell the service desk that this will happen, and that it is a new, smaller complaint.
+**Attack it.** *Twice:* the program above. *Plug:* the server dies while the card is checked. Now the seat is taken, and nobody knows if it has been paid for. That is the bank from the last page: write "paying" into the row first, then call, and look again later. *Asleep:* somebody chooses a seat and looks for their card for ten minutes. The rule says nothing about that time, and the seat may be gone when they pay. Tell the service desk that this will happen, and that it is a new, smaller complaint.
 
 **What does it lean on?** "Every seat is sold through this database." Count the doors. The website, the partners and the phone tool write into it. The drivers don't. They sell for cash, on a bus with no network. No rule in a database can see them. So give them seats of their own: the last two rows are never sold anywhere else. A rule can only hold where everybody has to pass, and where they can't pass, you divide.
 

@@ -26,11 +26,12 @@ function stepFrames() {
     s.push(node("ix", 350, 170, "× input", `i = ${i}`, k === 2 ? "active" : k > 2 ? "done" : undefined));
     s.push({ k: "edge", id: "e-g", x1: 246, y1: 170, x2: 304, y2: 170, arrow: true, state: k === 2 ? "active" : "muted" });
     s.push({ k: "edge", id: "e-up", x1: 350, y1: 151, x2: 350, y2: 89, arrow: true, state: k === 2 || k === 3 ? "active" : "muted", label: k >= 2 ? fmt(added, 2) : "" });
-    s.push(node("tanh", 520, 170, "tanh", k >= 4 ? fmt(Math.tanh(cNew), 2) : "", k === 4 ? "active" : k > 4 ? "done" : undefined));
+    s.push(node("tanh", 520, 170, k >= 4 ? `tanh = ${fmt(Math.tanh(cNew), 2)}` : "tanh", "", k === 4 ? "active" : k > 4 ? "done" : undefined, 112));
     s.push(node("ox", 520, 250, "× output", `o = ${o}`, k === 5 ? "active" : k > 5 ? "done" : undefined));
     s.push({ k: "edge", id: "e-down", x1: 520, y1: 89, x2: 520, y2: 151, arrow: true, state: k === 4 ? "active" : "muted" });
     s.push({ k: "edge", id: "e-down2", x1: 520, y1: 189, x2: 520, y2: 231, arrow: true, state: k === 5 ? "active" : "muted" });
-    s.push({ k: "edge", id: "e-h", x1: 566, y1: 250, x2: 625, y2: 250, arrow: true, state: k >= 5 ? "done" : "muted", label: k >= 5 ? `h = ${fmt(h, 2)}` : "" });
+    s.push({ k: "edge", id: "e-h", x1: 566, y1: 250, x2: 625, y2: 250, arrow: true, state: k >= 5 ? "done" : "muted" });
+    if (k >= 5) s.push({ k: "text", id: "h-l", x: 600, y: 234, text: `h = ${fmt(h, 2)}`, size: 12, variant: "mono", state: "done" });
     s.push({ k: "text", id: "note", x: 30, y: 240, text: "Each dial (f, i, o) is a sigmoid of the input and the last h:", anchor: "start", size: 12, state: "muted" });
     s.push({ k: "text", id: "note2", x: 30, y: 258, text: "a number between 0 and 1 that the network learns to set.", anchor: "start", size: 12, state: "muted" });
     return s;
@@ -89,6 +90,7 @@ function holdFrames(params) {
   let cap;
   if (cell === "plain") {
     if (Math.abs(w - 1) < 1e-9) cap = `w = 1 exactly: the value survives all ${L} steps unchanged. Any other w and it shrinks or grows exponentially. A plain RNN has to balance on this knife edge.`;
+    else if (last > 0.1 && last < 10) cap = `Multiply by ${fmt(w, 2)} at every step: after ${L} steps ${fmt(last, 2)} times the first value is there. Still usable, but every further step moves it the same way.`;
     else if (w < 1) cap = `Multiply by ${fmt(w, 2)} at every step: after ${L} steps ${last < 1e-3 ? last.toExponential(1) : fmt(last, 3)} of the first value is left. It vanishes, and so does the gradient that would teach the network to use it.`;
     else cap = `Multiply by ${fmt(w, 2)} at every step: after ${L} steps the value is ${last > 1e3 ? last.toExponential(1) : fmt(last, 1)} times as big. It explodes, and so does the gradient.`;
   } else {
@@ -108,7 +110,7 @@ export default {
   legend: [["active", "this step"], ["done", "kept"], ["compare", "nearly gone"], ["warn", "blowing up"]],
   code: {
     lstm: ["f, i, o = dials from input and last h", "c = f × c", "    + i × g", "(addition, no squashing)", "h = o × tanh(c)"],
-    gru: ["z = update dial", "h = (1 − z) × h + z × candidate"],
+    gru: ["keep = dial from input and last h", "h = keep × h + (1 − keep) × candidate"],
     plain: ["h = w × h   (the loop alone, squashing left out)", "after t steps: wᵗ of the first value is left"],
   },
   fields: [

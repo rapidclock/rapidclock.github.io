@@ -45,7 +45,7 @@ rtt [[min/avg/max/mdev]] = 23.805/26.441/32.283/3.417 ms
 1. The name became this address. So DNS works, and you know which machine you are really testing.
 2. 56 bytes of data. With 8 bytes of ICMP header and 20 of IP header, the packet is 84 bytes.
 3. The name that belongs to the answering address, from a reverse lookup. It can differ from the name you typed.
-4. Each probe is numbered. A gap in these numbers is a lost packet. Out of order means packets took different paths.
+4. Each probe is numbered. A gap in these numbers is a lost packet. Out of order means that one packet was held up on the way, and the next one has overtaken it.
 5. How many more routers the reply could have crossed. This machine started at 64, and 64 − 61 = 3 routers.
 6. The round trip: there **and** back. The one-way time is not half of this, because the two directions can differ.
 7. The share of probes that got no answer.
@@ -75,11 +75,11 @@ One ping gives you one bit of information. Four pings, chosen well, tell you **w
 ```text
 ping 127.0.0.1         this machine's own network software
 ping 192.168.10.1      your router: is the local network fine?
-ping 192.0.2.53        something far away, by address: is the way out fine?
+ping 192.0.2.80        something far away, by address: is the way out fine?
 ping web.harbor.example  the same, by name: is DNS fine?
 ```
 
-The first one that fails is where to look. If the router answers and nothing beyond it does, the problem is not your cable. If an address works and a name does not, the network is fine and DNS is broken. This is worth doing even when you think you know the answer, because it takes 20 seconds and it often surprises you.
+The first one that fails is where to look. If the router answers and nothing beyond it does, the problem is not your cable. If the address works and the name is not even found, the network is fine and DNS is broken. If the name is found and then nobody answers, read the address in the first line. Linux takes the IPv6 address if the name has one, and the IPv6 way can be broken while IPv4 is fine. (`ping -4` takes the other one.) This is worth doing even when you think you know the answer, because it takes 20 seconds and it often surprises you.
 
 ### Level 2: Tell the failures apart
 
@@ -175,7 +175,7 @@ And look at the last number, `mdev`. A steady 80 ms is fine for a call. A time t
 
 ### Level 5: Test big packets
 
-Small packets can pass where big ones die. The classic symptom is odd: pages start to load and then hang, or SSH connects and freezes at the first long output, while ping looks perfect. Ping looks perfect because it sends 84 bytes.
+Small packets can pass where big ones die. The classic symptom is odd: pages start to load and then hang, or SSH connects and never gets as far as the login, while ping looks perfect. Ping looks perfect because it sends 84 bytes.
 
 So send a full-size packet and forbid routers from splitting it:
 
@@ -195,7 +195,7 @@ PING 192.0.2.80 (192.0.2.80) 1472(1500) bytes of data.
 ping -c 1 -D -s 1472 192.0.2.80
 ```
 
-On macOS, `-D` is the "don't fragment" switch. There is no `-M`.
+On macOS, `-D` is the "don't fragment" switch. (There is a `-M` too, but it asks for something else, and `-M do` is an error.)
 
 </div>
 </div>
@@ -223,7 +223,7 @@ If 1472 gets silence and 1300 gets answers, some link in the middle carries smal
 | 100% loss, no message | Filtered, lost on the way back, or ignoring pings | traceroute, then try the real port |
 | Some loss | A bad link or a full one | Ping each hop to find where it starts |
 | Times that climb under load | A queue is filling | [It is slow](/networking/diagnosis/slow/) |
-| `DUP!` | Two answers to one question: two machines with one address, or a loop | Check ARP for that address |
+| `DUP!` | Two answers to one question: something on the way copies packets, such as a loop between switches. (Two machines with one address don't show here, because the ping goes to only one of them) | Look for a [loop](/networking/link/switching/) |
 
 ## What people get wrong
 
@@ -244,8 +244,8 @@ Build [the lab](/networking/foundations/the-lab/) and try these. Work out your a
 </details>
 
 <details class="check">
-<summary>Run <code>netlab.sh break mtu</code>. Ping to <code>web</code> works. Find the largest data size that gets an answer with the "don't fragment" switch on, and work out the packet size of the narrow link.</summary>
-<p>1372 works and 1373 does not. Add 28 bytes of headers: the link carries packets of 1400 bytes.</p>
+<summary>Run <code>netlab.sh break mtu</code>. <code>ping 192.0.2.80</code> works. Find the largest data size that gets an answer with the "don't fragment" switch on, and work out the packet size of the narrow link.</summary>
+<p>1372 works and 1373 does not. Add 28 bytes of headers: the link carries packets of 1400 bytes. (By name you test IPv6. Its header has 40 bytes instead of 20, so there the limit is 1352.)</p>
 </details>
 
 <details class="check">
@@ -257,7 +257,7 @@ Build [the lab](/networking/foundations/the-lab/) and try these. Work out your a
 
 <details class="check">
 <summary>A reply arrives with ttl=54. About how many routers did it cross, and what are you assuming?</summary>
-<p>About 10. You are assuming that the other machine started at 64, the usual starting value on Linux and macOS. Windows starts at 128 and some network equipment at 255, so take the smallest usual value above the one you see. It also counts the routers on the way <em>back</em>, which may be a different number from the way there.</p>
+<p>About 10. You are assuming that the other machine started at 64, the usual starting value on Linux and macOS. Windows starts at 128 and some network equipment at 255, so take the smallest usual value above the one you see. And it counts only the routers on the way <em>back</em>, which may be a different number from the way there.</p>
 </details>
 
 <details class="check">

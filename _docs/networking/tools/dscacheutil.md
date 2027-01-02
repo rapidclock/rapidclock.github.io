@@ -29,10 +29,10 @@ Ask for a name that every computer knows:
 ```text
 $ dscacheutil -q host -a name localhost
 name: localhost
-ip_address: 127.0.0.1
+ipv6_address: ::1
 
 name: localhost
-ipv6_address: ::1
+ip_address: 127.0.0.1
 ```
 
 Read the command from the left: *query* (`-q`) in the category `host`, and there look for the entry whose `name` is `localhost`. The `-a` stands for *attribute*: it wants a key and a value.
@@ -139,7 +139,7 @@ You have cleared the memory. `dscacheutil` shows the new address, and the browse
 2. **A name server of its own.** Firefox and Chrome can ask over HTTPS, past the Mac. Look in their settings for "Secure DNS".
 3. **An old page.** Perhaps it is the new server, and the page comes from the memory of the browser or of a [proxy](/networking/services/proxies/). An old text does not prove an old address.
 
-The network tools of the browser (Option-Command-I, then *Network*) show the *remote address* of each request. In the terminal, `curl -v https://shop.example/` shows it in the line `Trying`, because [curl](/networking/tools/curl/) asks the Mac as well. If curl is right and the browser is wrong, it is one of these three.
+The network tools of the browser (Option-Command-I, then *Network*) show the *remote address* of each request. (In Safari, first switch them on: Settings, *Advanced*, "Show features for web developers".) In the terminal, `curl -v https://shop.example/` shows it in the line `Trying`, because [curl](/networking/tools/curl/) asks the Mac as well. If curl is right and the browser is wrong, it is one of these three.
 
 ### Level 5: An address that nobody can explain
 
@@ -184,7 +184,7 @@ The first says which port `https` usually has: 443. The second says which number
 - **"No output, so the name does not exist."** It may also be a name server that does not answer. Only `dig` tells you the difference between `NXDOMAIN` and `timed out`.
 - **"First flush, then look."** Then you will never know what it was. And next week it is back.
 - **"`dig` works, so the name works."** Not on a Mac with a VPN. They ask different servers.
-- **"A name with `.local` can't be found, so DNS is broken."** Names ending in `.local` are not asked at a name server at all. The Mac calls them out [in its own network](/networking/ip/broadcast-multicast-anycast/), and the printer answers by itself.
+- **"A name with `.local` can't be found, so DNS is broken."** Names ending in `.local` don't normally go to a name server. The Mac calls them out [in its own network](/networking/ip/broadcast-multicast-anycast/), and the printer answers by itself. (Some companies have called their inner network `.local` all the same. The Mac asks their name server only for names with three or more parts, such as `wiki.company.local`, and only if this server is responsible for `.local`.)
 
 ## Practise
 
@@ -213,7 +213,7 @@ The way is always the same: from the bottom to the top, and **the first layer th
 
 ### Only with the VPN
 
-As soon as the VPN is on, `wiki.company.example` can't be found any more. Without the VPN, it is found, but the page is not allowed. `dig wiki.company.example` says `NXDOMAIN`, with and without the VPN. A colleague with the same VPN has no problem. Which command do you both run, and what do you compare?
+`wiki.company.example` exists only inside the company. Your VPN is on, and your Mac still can't find the name. `dig wiki.company.example` says `NXDOMAIN`, with and without the VPN. A colleague with the same VPN opens the page without a problem, and gets the same `NXDOMAIN` from `dig`. Which command do you both run, and what do you compare?
 
 <details class="solution" markdown="1">
 <summary>Compare the lists of the name servers</summary>

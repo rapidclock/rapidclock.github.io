@@ -105,7 +105,7 @@ function build(state, note) {
   rec.snap(`A chat is flattened into one string with special role tokens, exactly as the program's render() does. The model still only continues text; the format tells it whose turn it is.`, { scene: sc, line: 2, panels: trained("none: only the input's format") });
 
   // 3. instruction tuning
-  sc = [...header("3 of 7: instruction tuning"), { k: "node", id: "model", shape: "rect", x: 160, y: 220, w: 140, h: 60, label: "assistant", sub: "base model, tuned on examples", state: "active" }];
+  sc = [...header("3 of 7: instruction tuning"), { k: "node", id: "model", shape: "rect", x: 160, y: 260, w: 140, h: 60, label: "assistant", sub: "base model, tuned on examples", state: "active" }];
   ["user: sort this list…  assistant: Here it is: …", "user: what is 7×8?  assistant: 56.", "user: write a haiku…  assistant: Autumn wind…"].forEach((t, i) => {
     sc.push(...card(`ex${i}`, 20, 60 + i * 50, 200, t, { state: "new", size: 10 }));
   });

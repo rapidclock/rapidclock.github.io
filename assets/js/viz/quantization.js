@@ -101,7 +101,7 @@ function quantFrames(params) {
     // allowed levels for the drawn row
     for (let k = 0; k < levels; k++) {
       const v = lo + ((hi - lo) * k) / (levels - 1);
-      out.push({ k: "path", id: `lv${k}`, points: [[sx(v), 160], [sx(v), 290]], state: "active", width: levels > 64 ? 0.6 : 1.4 });
+      out.push({ k: "path", id: `lv${k}`, points: [[sx(v), 190], [sx(v), 290]], state: "active", width: levels > 64 ? 0.6 : 1.4 });
     }
     out.push({ k: "path", id: "axis", points: [[AX.x, 250], [AX.x + AX.w, 250]], state: "muted" });
     [-0.3, -0.15, 0, 0.15, 0.3].forEach((v, i) => out.push({ k: "text", id: `ax${i}`, x: sx(v), y: 308, text: v.toFixed(2), size: 11, variant: "muted" }));
@@ -174,16 +174,17 @@ function draftFrames(params) {
     const keep = bad === -1 ? n : bad;
     const shown = guess.map((g, k) => (k < keep ? { word: g.word, state: "done" } : k === keep ? { word: g.word, state: "compare" } : { word: g.word, state: "ghost" }));
     rec.snap(bad === -1
-      ? `The large model agrees with all ${n}. One pass of the large model, ${n} tokens.`
+      ? `The large model agrees with all ${n}, in one pass.`
       : `${keep ? `The large model agrees with the first ${keep}; "${guess[bad].word}"` : `The large model rejects the very first one: "${guess[bad].word}"`} is not what it would write (rose), so that token and everything after it are thrown away.`, { done, prop: shown, line: 2, code: "draft", panels: panels() });
     for (let k = 0; k < keep; k++) status[done + k] = "ok";
     done += keep;
-    if (bad !== -1 && done < SENTENCE.length) {
+    const extra = done < SENTENCE.length;
+    if (extra) {
       status[done] = "fixed";
-      done += 1; // the same pass gives the large model's own next token for free
+      done += 1; // the same pass gives the large model's own next token for free, after a full run too
     }
     rec.snap(bad === -1
-      ? `Accepted. ${done} tokens written in ${passes} pass${passes > 1 ? "es" : ""}.`
+      ? `All accepted${extra ? ", and the large model's own next token (violet) comes free with the same pass" : ""}. ${done} tokens written in ${passes} pass${passes > 1 ? "es" : ""}.`
       : `The large model's own choice at that position (violet) comes free with the same pass. ${keep + 1} token${keep ? "s" : ""} from this pass.`, { done, prop: [], line: 3, code: "draft", panels: panels() });
   }
   rec.snap(`Done: ${SENTENCE.length} tokens in ${passes} large-model passes, ${(SENTENCE.length / passes).toFixed(1)} per pass instead of 1. The text is exactly what the large model alone would have written; only the speed changed.`, { done, prop: [], line: 3, code: "draft", panels: panels() });

@@ -36,9 +36,9 @@ Each line has one job, and you can tell what happens without it:
 
 | Leave out | What you see |
 | --- | --- |
-| `zero_grad()` | the slopes of all earlier batches pile up. It learns, badly, and jumps around |
-| `backward()` | no slopes. The loss doesn't move at all |
-| `step()` | the slopes are there and nobody uses them. The loss doesn't move at all |
+| `zero_grad()` | the slopes of all earlier batches pile up. It learns, badly, and jumps around (in the script below another line hides that) |
+| `backward()` | no slopes, so no weight moves. The validation loss stays the same to the last digit. The training loss only wobbles, because each batch holds other examples |
+| `step()` | the slopes are there and nobody uses them. It looks the same as without `backward()` |
 
 ### Step 2: The model has two moods
 
@@ -140,11 +140,12 @@ epoch  train loss  check loss  check right
 test, looked at once: 95.7%
 ```
 
-Three things in there are easy to overlook:
+Four things in there are easy to overlook:
 
 - **`total += loss.item() * len(y)`**. The last batch is smaller, so a plain average of the batch losses would be slightly off. And `.item()` turns the loss into an ordinary number. Without it, you keep the record of every batch alive.
 - **`copy.deepcopy(model.state_dict())`**. `state_dict()` doesn't copy. It hands you the live weights, and they move on with the next step. Without the copy, your "best" weights are always the last ones.
 - **The loss while learning is higher than in the check** in the middle of the run (0.240 against 0.218). That isn't a mistake. Dropout makes the task harder while training, and the training loss is an average over the epoch, most of it from before the network got that good.
+- **`clip_grad_norm_(..., 1.0)`** is a seat belt. If all the slopes taken together are longer than 1, it shortens them, so one strange batch can't throw the network far off. It also hides a fault. Delete `zero_grad()` here, and the result is as good as before, because the pile of old slopes is cut down to 1 each time. Delete the clipping as well, and only about 90% are right.
 
 ## Which loss?
 
@@ -180,7 +181,7 @@ if __name__ == "__main__":
     present = torch.tensor([[1, 0, 1, 0, 0], [0, 0, 0, 0, 0], [0, 1, 0, 0, 1], [1, 0, 0, 0, 0]]).float()
     print("any of five   ", tuple(tags.shape), tuple(present.shape), present.dtype, F.binary_cross_entropy_with_logits(tags, present).shape)
 
-    # One of several, at every position: the next word. The classes move to the end, then flatten.
+    # One of several, at every position: the next word. Examples and positions become one long list.
     words = torch.nn.Linear(16, 50)(torch.randn(4, 7, 16))
     following = torch.randint(50, (4, 7))
     following[0, 5:] = -100                      # padding: do not count these
@@ -285,9 +286,9 @@ rate 0.1     loss   0.46  right  89%  ####################################
 rate 1       loss   2.11  right  19%  ########
 ```
 
-There is a wide valley between 0.001 and 0.1, and a cliff on each side. On the left, the network learns correctly but would need days. On the right, it steps over the target each time. Pick a value from the middle of the valley, and if in doubt the smaller one. Good first guesses are 1e-3 for a small network from nothing, and 1e-5 to 1e-4 for [fine-tuning](/ai/pytorch/fine-tuning/).
+There is a wide valley between 0.001 and 0.1, and a cliff on each side. On the left, the network learns correctly but far too slowly: with 1e-5 it takes more than 900 epochs to get where 1e-3 is after 10. On the right, it steps over the target each time, and where it ends is luck. On another computer your last line may well say 28%. Pick a value from the middle of the valley, and if in doubt the smaller one. Good first guesses are 1e-3 for a small network from nothing, and 1e-5 to 1e-4 for [fine-tuning](/ai/pytorch/fine-tuning/).
 
-A **schedule** changes the rate along the way: start small while the weights are still random, go up, and end small so that it can settle. `OneCycleLR` in the script does that. Call `schedule.step()` once per batch for this one. Others, such as `ReduceLROnPlateau`, are called once per epoch.
+A **schedule** changes the rate along the way: start small while the weights are still random, go up, and end small so that it can settle. `OneCycleLR` in the script does that. Call `schedule.step()` once per batch for this one. Others, such as `ReduceLROnPlateau`, are called once per epoch, and this one wants to see the loss: `schedule.step(check_loss)`.
 
 ## Before you train on everything
 
@@ -332,7 +333,7 @@ broken   first 2.31   after 50 0.851   after 200 0.794
 a guess among ten should cost 2.30
 ```
 
-Look at the first loss as well. A network that knows nothing should be as wrong as a guess, and for ten classes that is 2.30. If it starts at 27, the inputs are too large. If it starts at 0.1, the answer has leaked into the input.
+Look at the first loss as well. A network that knows nothing should be as wrong as a guess, and for ten classes that is 2.30. If it starts at 27, the inputs are too large. One fault doesn't show here: an answer that has leaked into the input. The new network doesn't know yet where to look. You see that one a few epochs later, when the validation loss falls to almost nothing.
 
 The broken network has a ReLU after its last layer, so it can't give a score below zero. It even learns a little. On the full data you might have blamed the data.
 
@@ -385,7 +386,7 @@ It stops at epoch 48 with 96.7% on the test pile. With 30 epochs it never stops 
 ## Check yourself
 
 <details class="check">
-<summary>The loss doesn't change at all from step to step. Not a little: not at all. Name three possible reasons.</summary>
+<summary>The validation loss is the same after every epoch. Not nearly the same: the same to the last digit. Name three possible reasons.</summary>
 <p>There is no <code>backward()</code>, or no <code>step()</code>, or the optimiser holds other weights than the ones the model uses, for example because a layer was replaced after the optimiser was made. A learning rate of zero from a schedule would do it too.</p>
 </details>
 

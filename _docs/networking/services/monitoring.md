@@ -50,7 +50,7 @@ Version 2c protects this with a password in readable form, the **community**. Th
 
 The device can also report by itself, with a **trap**. A trap is a single UDP packet. If it gets lost, you will never know. So do not rely on traps alone.
 
-You do not have to write the asking yourself. LibreNMS finds switches and routers by itself and is quickly set up, so it suits an office. Zabbix can do more and wants more care. Prometheus with Grafana is at home where people write programs. All of them ask all devices all the time, keep the answers for years, and draw the curves. What they cannot do for you is to read the curves, and this page is about that.
+You do not have to write the asking yourself. LibreNMS finds switches and routers by itself and is quickly set up, so it suits an office. Zabbix can do more and wants more care. Prometheus with Grafana is at home where people write programs. All of them ask all devices all the time, keep the answers, and draw the curves. Look up for how long yours keeps them. Prometheus throws everything away after 15 days, if you don't tell it otherwise. LibreNMS keeps the values of every five minutes for a week, and after that only averages: over half an hour, over two hours, over a day. So a peak from last month is no longer in the curve. If you still need a bad night, make a copy of it in time. What they cannot do for you is to read the curves, and this page is about that.
 
 ### Step 3: Counters, not speeds
 
@@ -356,7 +356,7 @@ files$ cat /run/netlab/watch/logs/192.168.10.20.log
 2026-12-24T11:54:59.066278+00:00 err backup: disk full on /srv
 ```
 
-`<27>` is `daemon.err` as a number: `daemon` is kind 3, `err` is severity 3, and 3 × 8 + 3 = 27. The collector has made `err` out of it again, and the time in front is the collector's. There is one file for each sender. On a server of your own, the program is `rsyslogd`, its settings are in `/etc/rsyslog.conf`, and most distributions keep the lines in `/var/log/syslog`. (On the machine itself, you can ask for a time of day: `journalctl --since 11:05 --until 11:30`, and with `-u nginx` for one program. For yesterday, write the date in front: `--since '2026-12-23 11:05'`.) As it is installed, it doesn't listen to the network at all. The two lines for that, `module(load="imudp")` and `input(type="imudp" port="514")`, stand in the file with a `#` in front. Take it away and restart the program. (`--rfc3164` above asks `logger` for the older form of the line, which every collector can read.)
+`<27>` is `daemon.err` as a number: `daemon` is kind 3, `err` is severity 3, and 3 × 8 + 3 = 27. The collector has made `err` out of it again, and the time in front is the collector's. There is one file for each sender. On a server of your own, the program is `rsyslogd`, its settings are in `/etc/rsyslog.conf`, and the lines go to `/var/log/syslog` on Debian and Ubuntu, and to `/var/log/messages` on Red Hat and its relatives. (On the machine itself, you can ask for a time of day: `journalctl --since 11:05 --until 11:30`, and with `-u nginx` for one program. For yesterday, write the date in front: `--since '2026-12-23 11:05'`.) As it is installed, it doesn't listen to the network at all. The two lines for that, `module(load="imudp")` and `input(type="imudp" port="514")`, stand in the file with a `#` in front. Take it away and restart the program. (`--rfc3164` above asks `logger` for the older form of the line, which every collector can read.)
 
 Now stop the collector, with `sudo ./netlab.sh stop rsyslogd`, and send another line:
 
@@ -389,7 +389,7 @@ files$ cat /run/netlab/watch/logs/192.168.10.20.log
 2026-12-24T11:55:10.488615+00:00 notice backup: finished again
 ```
 
-It works again. But both lines with "finished" are lost for ever. If a line must not get lost, send it over TCP, and let the sender keep what it cannot deliver. In rsyslog, this is one rule on the sender's side:
+It works again. But both lines with "finished" are lost for ever. If a line should not get lost, send it over TCP, and let the sender keep what it cannot deliver. In rsyslog, this is one rule on the sender's side:
 
 ```text
 *.* action(type="omfwd" target="192.168.20.5" port="514" protocol="tcp"
@@ -397,7 +397,7 @@ It works again. But both lines with "finished" are lost for ever. If a line must
            queue.saveOnShutdown="on" action.resumeRetryCount="-1")
 ```
 
-`-1` means: try again without end. (The lab's collector only listens on UDP.) And let something raise an alarm if a device has been silent for a day.
+`-1` means: try again without end. (The lab's collector only listens on UDP.) One small gap remains. Lines that are on their way at the moment when the collector crashes are lost, because TCP has already taken them from the sender. If even that must not happen, use RELP, a protocol in which the collector confirms every line (the modules `omrelp` and `imrelp` of rsyslog). And let something raise an alarm if a device has been silent for a day.
 
 ### A log that the visitor can't change
 
@@ -411,6 +411,8 @@ files has a second collector now, on TCP port 6514, that wants to see a certific
 keeps its log lines in /run/netlab/watch/own.log and sends a copy to files, where they
 arrive in /run/netlab/watch/safe. Write a line with: logger -u /run/netlab/watch/log.socket
 ```
+
+All files of this part are in the folder `/run/netlab/watch`. Open a shell on `laptop`, on `files` and on `desk` (`sudo ./netlab.sh shell laptop`, and so on), and go there first in each of them: `cd /run/netlab/watch`.
 
 The settings of the sender are the longest that you have seen on this page, so take them line by line. The first part says which certificates to use. They come from [the office's own authority](/networking/services/certificates/). The last part says where the lines go:
 
@@ -612,7 +614,7 @@ System time     : 0.000076557 seconds fast of NTP time
 Leap status     : Normal
 ```
 
-"Stratum" is the distance from an atomic clock, and "Leap status: Normal" means that the clock is being kept right. "Not synchronised" would mean that it is running on its own.
+"Stratum" is the distance from an atomic clock. "Leap status: Not synchronised" means that this program has not found a good time since it was started. But don't read too much into "Normal". It stays there when no server answers any more, and "System time" stays close to 0, too. What gives it away is a line that is left out above, `Ref time (UTC)`: the time of the last good answer. It must not be older than about an hour.
 
 On a computer without a running `chronyd`, `chronyd -Q` asks once, and only prints how wrong the clock is:
 
@@ -647,7 +649,7 @@ Name/IP address             Mode KeyID Type KLen Last Atmp  NAK Cook CLen
 192.0.2.53                     -     0    0    0    -    0    0    0    0
 ```
 
-`authdata` is the new command. (It is only for administrators, so it goes through chrony's own door on this machine, a file. At work, `sudo chronyc -n authdata` finds this file by itself.) The line with `NTS` and 8 cookies (`Cook`) is signed. The other server gives the time without a proof, as everybody used to. Notice its `?` in the first list: as soon as there is one server that proves itself, chrony doesn't lean on the other one any more. In the settings, it is one word and one file:
+`authdata` is the new command. (It is only for administrators, so it goes through chrony's own door on this machine, a file. At work, `sudo chronyc -n authdata` finds this file by itself.) The line with `NTS` and 8 cookies (`Cook`) is signed. The other server gives the time without a proof, as everybody used to. Notice its `?` in the first list: as soon as there is one server that proves itself, chrony doesn't lean on the other one any more. In the settings, it is one word and one file. (They are in `/run/netlab/watch`, too. Stay in one shell on `laptop`, and go there first.)
 
 ```text
 laptop$ grep -E "nts|server" chrony-laptop.conf
@@ -671,7 +673,7 @@ laptop$ tail -n 3 laptop-time.log
 2026-12-29T04:54:14Z TLS handshake with 192.168.20.5:4460 (192.168.20.5) failed : Error in the certificate verification. The certificate is NOT trusted. The name in the certificate does not match the expected.
 ```
 
-The certificate is for a *name*. You know this from [every web site](/networking/services/tls/). The second way is a firewall. It lets UDP 123 pass, because "that is NTP", and knows nothing of TCP 4460:
+The certificate is for a *name*. You know this from [every web site](/networking/services/tls/). Write the name back before you go on: `sed -i 's/server 192.168.20.5/server files.harbor.internal/' chrony-laptop.conf`. The second way is a firewall. It lets UDP 123 pass, because "that is NTP", and knows nothing of TCP 4460:
 
 ```text
 gw$ nft insert rule inet filter forward tcp dport 4460 drop
@@ -684,11 +686,11 @@ MS Name/IP address         Stratum Poll Reach LastRx Last sample
 
 This time, there is no line about it in the log for a while, because a dropped packet makes no noise. `nc -zvw 2 files.harbor.internal 4460` finds it in two seconds.
 
-And a last trap, which is a nice little circle. To check a certificate, a computer needs the right time. To get the right time, it checks a certificate. A machine whose clock has lost its battery and says 1970 can therefore never get the time by NTS alone. So give such machines one normal time server as well, or set their clock once by hand.
+And a last trap, which is a nice little circle. To check a certificate, a computer needs the right time. To get the right time, it checks a certificate. A machine whose clock has lost its battery and says 1970 can therefore never get the time by NTS alone. A normal time server beside it does not help either. You have just seen why: 192.0.2.53 answered, and still there was no `*`. As long as one server in the list has to prove itself, chrony waits for it. So set the clock of such a machine once by hand (`sudo date -s "2027-01-01 09:00"`). For devices without a battery, chrony has the line `nocerttimecheck 1`: until the clock has been set for the first time, it does not look at the dates in the certificate. Use it only there, because for this moment a certificate that has long expired is good enough, too.
 
 ### No time any more: find it, repair it, prove it
 
-Cause the fault yourself, and wait for a minute:
+Build the lab again first, so that the laptop asks all three servers, without signatures: `sudo ./netlab.sh fix`, and `sudo ./netlab.sh extra watch`. Cause the fault yourself, and wait for a minute:
 
 ```text
 gw$ nft insert rule inet filter forward udp dport 123 drop
@@ -738,7 +740,7 @@ MS Name/IP address         Stratum Poll Reach LastRx Last sample
 
 **The proof** is a `Reach` that grows, and a `*`. In a company where UDP 123 to the outside is closed on purpose, the repair is a different one: use the company's own time server.
 
-Nothing happened to the laptop's clock in this half minute. That is the danger: a clock without a time server goes on, and drifts by a second or so a day. You notice it weeks later, when the certificates fail.
+Nothing happened to the laptop's clock in this half minute, and `chronyc -n tracking` went on saying `Leap status: Normal`. That is the danger: a clock without a time server goes on, and drifts by a second or so a day. You notice it weeks later, when the certificates fail.
 
 ### Put a wrong clock right
 
@@ -750,9 +752,9 @@ The lab does not change the clock of your computer. On a real machine these are 
 | Its settings | `/etc/chrony/chrony.conf` (Red Hat: `/etc/chrony.conf`), a line `server 192.168.20.5 iburst` | `/etc/systemd/timesyncd.conf`, a line `NTP=192.168.20.5` |
 | Read them again | `sudo systemctl restart chrony` (Red Hat: `chronyd`) | `sudo systemctl restart systemd-timesyncd` |
 | Set the clock now | `sudo chronyc makestep` | The restart does it |
-| The proof | `chronyc tracking`: "System time" is close to 0 | `timedatectl`: "synchronized: yes" |
+| The proof | `chronyc tracking`: "System time" is close to 0, and "Ref time" is only minutes old | `timedatectl`: "synchronized: yes" |
 
-Why do you need `makestep`? Without it, chrony moves a clock *slowly*. It makes the seconds a little shorter or longer, until the time is right, because many programs cannot stand a time that jumps, and least of all one that jumps back. It gains at most one second in twelve, so ten minutes would take two hours. On a machine that nobody can use anyway, jump. On a running database, let it creep.
+Why do you need `makestep`? Because a chrony that is already running moves a clock *slowly*. It makes the seconds a little shorter or longer, until the time is right, because many programs cannot stand a time that jumps, and least of all one that jumps back. It gains at most one second in twelve, so ten minutes would take two hours. On a machine that nobody can use anyway, jump. On a running database, let it creep. (Mind the restart in the table. On Debian and Ubuntu, the settings contain the line `makestep 1 3`. With it, chrony jumps by itself in the first three updates after a start, if the clock is wrong by more than a second. So on the machine with the database, put a `#` in front of this line *before* you restart chrony.)
 
 On Windows, `w32tm /query /status` shows the source, and `w32tm /resync` asks it now.
 
@@ -1164,7 +1166,7 @@ if __name__ == "__main__":
 </details>
 
 <details class="check">
-<summary>What does `&lt;13&gt;` mean in front of a syslog line?</summary>
+<summary>What does <code>&lt;13&gt;</code> mean in front of a syslog line?</summary>
 <p>13 = 1 × 8 + 5: facility 1, "user", severity 5, "notice". Nothing bad.</p>
 </details>
 

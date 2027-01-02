@@ -392,6 +392,8 @@ modules {
       tls_min_version = "1.2"
       tls_max_version = "1.2"
       ecdh_curve = ""
+      # The name in a device's certificate must be the name that it logs in with.
+      check_cert_cn = %{User-Name}
     }
     tls {
       tls = common
@@ -562,8 +564,8 @@ server_certificate() { # DAYS, may be negative
 
 people_file() {
   cat > $J/radius/people <<'C'
-# Who may come in, and into which network? The three lines below a name are
-# sent to the switch: "a VLAN, on Ethernet, with this number".
+# Who may come in, and into which network? The line below a name is sent
+# to the switch: "a VLAN, on Ethernet, with this number".
 ann   Cleartext-Password := "green-harbour-lamp"
       Tunnel-Type = VLAN, Tunnel-Medium-Type = IEEE-802, Tunnel-Private-Group-Id = "10"
 bert  Cleartext-Password := "slow-morning-ferry"
@@ -627,6 +629,10 @@ class Socket:
         self.wire = socket.socket(socket.AF_PACKET, socket.SOCK_RAW, socket.htons(EAPOL))
         self.wire.bind((name, EAPOL))
         self.own = self.wire.getsockname()[4]
+        # A switch that starts knows nobody. Out of the bridge and in again: then
+        # the networks and addresses that were noted for this socket are gone.
+        for where in (["nomaster"], ["master", "br0"]):
+            subprocess.run(["ip", "link", "set", name, *where])
         self.close("nobody has logged in")
 
     def close(self, why):
@@ -750,7 +756,7 @@ class Switch:
             if not up:
                 if port.vlan:
                     port.close("the cable is out")
-                port.mac, port.question, port.since = None, None, time.time()
+                port.mac, port.user, port.question, port.since = None, None, None, time.time()
                 continue
             if port.question and time.time() - port.asked > 3 * port.tries:
                 port.tries += 1
@@ -1263,6 +1269,7 @@ $(crowd_paths)
 
   # A page that ten people want at the same time is made once.
   proxy_cache_path $C/cache keys_zone=pages:1m;
+  proxy_cache_use_stale updating;
 
   # Who takes this long to say what they want will not be waited for.
   client_header_timeout 5s;
@@ -1546,6 +1553,8 @@ explain_crowd() {
 # fine WHO PERCENT SECONDS: this many of its requests were good, and half of them took less than SECONDS
 fine() { awk -v w="$1" -v p="$2" -v s="$3" '$1 == w { ok = $2 > 0 && 100 * $3 / $2 >= p && $6 != "-" && $6 + 0 < s } END { exit !ok }' "$C/said"; }
 held() { awk -v w="$1" '$1 == w { ok = $4 > 20 } END { exit !ok }' "$C/said"; }
+# kept WHO PERCENT SECONDS: fine, and nearly nobody was left without any answer (to be refused is an answer)
+kept() { fine "$@" && awk -v w="$1" '$1 == w { ok = $5 < 3 } END { exit !ok }' "$C/said"; }
 try_crowd() { on crowd "$RUN/bin/visit" "$@" > "$C/said" 2>&1 || true; }
 check_crowd() {
   say "Five groups of visitors come, one after the other. This takes a minute."
@@ -1557,7 +1566,7 @@ check_crowd() {
   works "a wild program does not disturb the customers"             fine customers 95 0.6
   works "and it is told to slow down"                               held partner
   try_crowd customers searchers 10
-  works "very many searches at once don't, either"                  fine customers 80 0.6
+  works "very many searches at once don't, either"                  kept customers 80 0.6
   try_crowd customers sale 8
   works "and a sale is a good day"                                  fine sale 90 1
   try_crowd customers phones 15
@@ -1882,6 +1891,7 @@ def customer(t, who=None):
         page(t + sec(i * 9), who, "GET", path, 200, size)
     flow(t, 9 * i + R.randint(1, 6), who, SHOP, 443, R.randint(900, 4000), size * (i + 2))
     flow(t, 1, SHOP, DB, 5432, R.randint(400, 1500), R.randint(9000, 58000))
+    db_log.append((t + FAST, "sql   ok      user=shop      from 10.2.40.10"))
 
 
 day = T(2026, 12, 1)
@@ -1944,8 +1954,8 @@ while day < T(2026, 12, 15, 9):
             if t < until: flow(t, 5, PRINTER, SHARE, 445, R.randint(1, 6) * 10**6, 4000); share_log.append((t, f"open  user=scans  from {PRINTER}  files=1"))
     day += sec(86400)
 
-# Monday 7 December: Mia is back from her holiday and has forgotten her password.
-t = T(2026, 12, 7, 8, 1, 30)
+# Monday 7 December: after the weekend, Mia has forgotten her password.
+t = T(2026, 12, 7, 7, 58, 30)
 for i in range(6): share_log.append((t + sec(i * 11), f"login failed  user=mia  from {PC2}"))
 share_log.append((t + sec(78), f"login ok      user=mia  from {PC2}"))
 
@@ -1991,7 +2001,8 @@ for i in range(31): db_log.append((t + sec(5 * i) + FAST, "sql   failed  user=po
 t = T(2026, 12, 15, 3, 11, 20)
 db_log.append((t + FAST, "sql   ok      user=shop      from 10.2.40.10")); flow(t, 74, SHOP, DB, 5432, 9100, 26300000)
 flow(T(2026, 12, 15, 3, 19, 2), 51, SHOP, STRANGER, 443, 26410000, 41000)
-page(T(2026, 12, 15, 3, 31, 40), "203.0.113.77", "POST", "/media/thumb_0412.php", 200, 9)
+t = T(2026, 12, 15, 3, 31, 40)
+flow(t, 1, "203.0.113.77", SHOP, 443, 9100, 900); page(t, "203.0.113.77", "POST", "/media/thumb_0412.php", 200, 9)
 # In the morning Mia opens the own shop, as every day.
 t = T(2026, 12, 15, 8, 4, 10)
 flow(t, 6, PC2, SHOP, 443, 2100, 64000); page(t, PC2, "GET", "/", 200, 15900)
@@ -2104,7 +2115,7 @@ S
   cat > "$I/one-time.sh" <<'S'
 # bring all clocks to the time of the router, and sort
 while read -r who when what; do
-  case $who in shop) wrong=432 ;; db) wrong=-41 ;; *) wrong=0 ;; esac
+  case $who in shop*) wrong=432 ;; db*) wrong=-41 ;; *) wrong=0 ;; esac
   right=$(($(date -u -d "$when" +%s) + wrong))
   echo "$(date -u -d "@$right" "+%d. %T")  $who  $what"
 done | sort
@@ -2125,7 +2136,7 @@ extra_incident() {
   grep -qsx zones $RUN/extras || { extra zones > /dev/null; }
   zone_rules good
   # In this company, somebody once allowed the shop to fetch updates. From everywhere.
-  sed -i '/"public" . "servers" . tcp . 5432/a\      "public" . "world"   . tcp . 443  comment "the shop looks for updates",' "$Z/zones.nft"
+  sed -i '/"public" . "servers" . tcp . 5432/a\      "public" . "world"   . tcp . 443  comment "the shop looks for updates",\n      "backup" . "world"   . tcp . 443  comment "a copy to the safe place",' "$Z/zones.nft"
   on middle nft -f "$Z/zones.nft"
   incident_files
   ip -n outsider address add 198.51.100.66/24 dev eth0 2> /dev/null || true
@@ -2163,7 +2174,7 @@ if which == "unknown-counter":
                       "10.2.99.7. In the list of machines there is no 10.2.99.7."])
     rows, t = [], T(2026, 12, 21, 10, 0, 2)
     for m in ("10.2.30.5", "10.2.30.6", "10.2.40.10", "10.2.50.7", "10.2.50.9", "10.2.60.8"):
-        for p in (22, 23, 53, 80, 135, 139, 161, 443, 445, 515, 554, 631, 1433, 3306, 3389, 5432, 5900, 8000, 8080, 8443, 8883, 9090, 9100, 9200, 25, 21, 110, 143, 389, 636):
+        for p in (2222, 23, 53, 80, 135, 139, 161, 443, 445, 515, 554, 631, 1433, 3306, 3389, 5432, 5900, 8000, 8080, 8443, 8883, 9090, 9100, 9200, 25, 21, 110, 143, 389, 636):
             rows.append(f"{at(t)} 10.2.99.7   {m:<12} {p}"); t += S(1)
     put("router-refused.log", rows)
     put("router-dns.log", [f"{at(T(2026, 12, 21, 9, 52, 40))} 10.2.99.7   updates.system.example", f"{at(T(2026, 12, 21, 9, 53, 11))} 10.2.99.7   packages.system.example"])
@@ -2171,7 +2182,7 @@ if which == "unknown-counter":
     put("calendar.txt", ["Mon 21 Dec  09:30-11:00  Ann: put up the new machine that counts our devices, first run at 10",
                          "Mon 21 Dec  14:00        everybody: Christmas coffee", "Tue 22 Dec  08:00        Ben: holiday until 4 January"])
 elif which == "sunday-files":
-    put("alarm.txt", ["Monday, 28 December, 08:10. The line to the internet was busy on Sunday night. The provider's",
+    put("alarm.txt", ["Monday, 28 December, 08:10. The line to the internet was busy early on Sunday. The provider's",
                       "picture shows it between one and three o'clock."])
     rows = [flow(T(2026, 12, d, 3, 30, 1), R.randint(600, 800), "10.2.60.8", "198.51.100.40", 443, R.randint(290, 320) * 10**6, 230000) for d in range(21, 28)]
     rows += [flow(T(2026, 12, 27, 0, 41, 9), 1610, "10.2.10.21", "10.2.30.5", 445, 3100000, 4120000000), flow(T(2026, 12, 27, 1, 10, 22), 6050, "10.2.10.21", "192.0.2.166", 443, 4180000000, 390000)]

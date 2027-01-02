@@ -49,10 +49,10 @@ If you get `NetworkManager is not running`, or `command not found`, look further
 
 | Try | If it answers, this one is in charge | It writes to |
 | --- | --- | --- |
-| `nmcli device status` | NetworkManager | `/etc/NetworkManager/system-connections/` |
-| `networkctl status` | systemd-networkd | `/etc/systemd/network/` |
+| `nmcli device status` | NetworkManager | `/etc/NetworkManager/system-connections/`. On Ubuntu since 23.10: `/etc/netplan/90-NM-….yaml` |
+| `networkctl` | systemd-networkd, but only if it says `configured` behind your card. It also answers where it is not in charge, and then says `unmanaged` | `/etc/systemd/network/` |
 | `ls /etc/netplan` | netplan, on Ubuntu. It writes the files for one of the first two | `/etc/netplan/*.yaml` |
-| `cat /etc/network/interfaces` | ifupdown, on older Debian | the same file |
+| `cat /etc/network/interfaces` | ifupdown, on Debian servers. (If only `lo` stands in it, look at the other rows) | the same file |
 | `networksetup -listallnetworkservices` | You are on a Mac | Nobody edits it by hand |
 
 ## What happens underneath
@@ -108,7 +108,7 @@ If the wrong server has answered, you see it in `dhcp_server_identifier`.
 
 ### Level 2: A fixed address
 
-Two steps: change the set, then use it.
+Two steps: change the set, then use it. (Over SSH, both need `sudo`. Without it you get `Insufficient privileges`.)
 
 ```text
 $ nmcli connection modify office ipv4.method manual \
@@ -129,7 +129,8 @@ Three things go wrong here again and again:
 To go back:
 
 ```text
-nmcli connection modify office ipv4.method auto ipv4.addresses '' ipv4.gateway ''
+nmcli connection modify office ipv4.method auto ipv4.addresses '' ipv4.gateway '' ipv4.dns ''
+nmcli connection up office
 ```
 
 A route that stays has a plus in front, so that it is added to the others and does not replace them:
@@ -140,10 +141,10 @@ nmcli connection modify office +ipv4.routes '10.7.0.0/16 10.0.2.2'
 
 ### Level 3: Ubuntu servers
 
-There it is written in a file, `/etc/netplan/`*something*`.yaml`. A fresh server has one that is called `50-cloud-init.yaml`. Leave it alone, because the program that made it may write it again. Put your own settings into a file with a *higher* number, such as `60-office.yaml`. Later files win.
+There it is written in a file, `/etc/netplan/`*something*`.yaml`. A fresh server has one that is called `50-cloud-init.yaml`. Leave it alone, because the program that made it may write it again. Put your own settings into a file with a *higher* number, such as `60-office.yaml`. The files are laid on top of each other: a later value wins, but lists such as `addresses` are added up, and what only the first file says, stays. So if `dhcp4: true` stands in the first file, write `dhcp4: false` into yours. Otherwise the machine has both addresses.
 
 ```text
-host$ cat /etc/netplan/01-office.yaml
+host$ cat /etc/netplan/60-office.yaml
 network:
   version: 2
   ethernets:
@@ -163,7 +164,7 @@ Two additions that you will need one day. A second address stands in the same br
 The indentation is part of the language. One space too few in front of `routes:`, and:
 
 ```text
-/etc/netplan/01-office.yaml:6:6: Invalid YAML: inconsistent indentation:
+/etc/netplan/60-office.yaml:6:6: Invalid YAML: inconsistent indentation:
      routes:
      ^
 ```
@@ -227,7 +228,7 @@ Two things about `try` that you only notice in an emergency:
 - **If the change is the address itself,** the window in which `try` waits for your Enter dies with the old address. So the change is *always* taken back, even if it was right. You have to say yes from outside. Log in to the *new* address within the two minutes, and type `sudo pkill -USR1 -f 'netplan try'`. It answers `Configuration accepted.` Or go in two steps: write both addresses into the file (`addresses: [10.99.0.1/24, 10.99.0.7/24]`), move everybody over, and take the old one out next week.
 - **With some settings, it refuses.** A bond with `parameters:` is one of them. Then you need [a timer of your own](/networking/link/vlans-and-bonding/#so-that-it-is-still-there-tomorrow).
 
-NetworkManager has a similar rope, in a somewhat hidden place: `nmcli device modify` changes only the running card, and not the file. If it goes wrong, a restart brings back the old state.
+NetworkManager has the same rope since version 1.40, in a somewhat hidden place. Write your `modify` and your `up` into a small script, `new.sh`, and start it with `sudo nmcli device checkpoint --timeout 120 eth0 -- sh new.sh`. It asks you to type `Yes`. If you don't, it puts back the card **and** the set after two minutes. (`nmcli device modify` changes only the running card, and not the file. It is good for a quick test, but it does not go back by itself.)
 
 ### Level 4: Wi-Fi
 
@@ -269,10 +270,10 @@ defaultrouter="192.168.10.1"
 | `disconnected` | There is a cable, but no set of settings | `nmcli connection up NAME` |
 | `unavailable` | No cable, or Wi-Fi is switched off | [ethtool](/networking/tools/ethtool/), `rfkill list` |
 | `unmanaged` | Another program is in charge | The table above |
-| `connected (externally)` | Somebody has set the address with `ip` | It will not survive a restart |
+| `connected (externally)` | Not NetworkManager has set the address, but somebody with `ip`, or another program. For `lo`, this is normal | What was typed with `ip` will not survive a restart |
 | `connecting (getting IP configuration)`, for a long time | No DHCP server answers | [DHCP](/networking/services/dhcp/), VLAN, cable |
 | `Error: unknown connection 'office'` | There is no set with this name | `nmcli connection show` |
-| `CONNECTIVITY limited` | An address, but no way to the internet | Router, or a login page of a hotel |
+| `limited` under CONNECTIVITY in `nmcli general` | An address, but no way to the internet | The router. If it says `portal`, a login page is in the way, as in a hotel |
 | `Invalid YAML` | The indentation | The line that is shown, or the one **before** it |
 
 ## What people get wrong
@@ -286,7 +287,7 @@ defaultrouter="192.168.10.1"
 
 <details class="check">
 <summary>Find out who is in charge on your own machine, and in which file the settings of its current network are.</summary>
-<p>On a laptop with Ubuntu or Fedora, it is NetworkManager, with one file for each Wi-Fi. You need <code>sudo</code> to read them, because the passwords are in them. On a Mac, use <code>networksetup -getinfo Wi-Fi</code>.</p>
+<p>On a laptop with Ubuntu or Fedora, it is NetworkManager, with one file for each Wi-Fi: on Fedora in <code>/etc/NetworkManager/system-connections/</code>, on Ubuntu in <code>/etc/netplan/</code>. You need <code>sudo</code> to read them, because the passwords are in them. On a Mac, use <code>networksetup -getinfo Wi-Fi</code>.</p>
 </details>
 
 <details class="check">
@@ -303,7 +304,7 @@ defaultrouter="192.168.10.1"
 
 <details class="check">
 <summary>You have to change the address of a server that is 500 km away. There is only SSH. How do you do it?</summary>
-<p>On Ubuntu with <code>netplan try</code>, which takes the change back by itself. But your window dies with the old address, so log in with the new one within two minutes, and confirm from there: <code>sudo pkill -USR1 -f 'netplan try'</code>. Elsewhere with a timer that restores the old state, for example <code>sleep 180; nmcli connection up old</code> in the background. Log in with the new address from a second window, and only after that stop the timer. The calmest way is to add the new address beside the old one, and to remove the old one another day.</p>
+<p>On Ubuntu with <code>netplan try</code>, which takes the change back by itself. But your window dies with the old address, so log in with the new one within two minutes, and confirm from there: <code>sudo pkill -USR1 -f 'netplan try'</code>. Elsewhere with a timer that restores the old state, for example <code>sudo sh -c '(sleep 180; nmcli connection up old) &amp;'</code>, which waits in the background. Log in with the new address from a second window, and only after that stop the timer. The calmest way is to add the new address beside the old one, and to remove the old one another day.</p>
 </details>
 
 <details class="check">

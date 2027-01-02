@@ -55,6 +55,7 @@ function curveMode(params) {
     }
     scene.push({ k: "dot", id: "pt", x: P.sx(x), y: P.sy(fx), r: 6, state: "active" });
     if (fits) scene.push({ k: "dot", id: "pt2", x: P.sx(x2), y: P.sy(y2), r: 4, state: "compare" });
+    scene.push({ k: "text", id: "s0", x: 470, y: 60, text: `height = ${fmt(fx, 3)}`, anchor: "start", size: 15, variant: "mono" });
     scene.push({ k: "text", id: "s1", x: 470, y: 90, text: `slope = ${fmt(slope, 3)}`, anchor: "start", size: 15, variant: "mono", state: "done" });
     scene.push({ k: "text", id: "s2", x: 470, y: 120, text: `nudge = ${fmt(est, 3)}`, anchor: "start", size: 15, variant: "mono", state: "compare" });
     scene.push({ k: "text", id: "s3", x: 470, y: 150, text: `(h = ${fmt(h, 2)})`, anchor: "start", size: 13, variant: "muted" });
@@ -62,14 +63,16 @@ function curveMode(params) {
   };
   const rec = new Recorder(draw);
   let why;
-  if (Math.abs(slope) < 0.05) why = `At x = ${fmt(x, 2)} the curve is flat: the slope is ${fmt(slope, 2)}. A small nudge barely moves the output. This is where a minimum or maximum can sit.`;
+  if (c === CURVES.relu && Math.abs(x) < 1e-9) why = "x = 0 is the corner. The slope is 0 just left of it and 1 just right of it, so no single number is right here. Software picks one of the two, usually 0, and so does the green line. The nudge goes to the right and measures 1.";
+  else if (Math.abs(slope) < 0.05) why = `At x = ${fmt(x, 2)} the curve is flat: the slope is ${fmt(slope, 2)}. A small nudge barely moves the output. This is where a minimum or maximum can sit, or just a plateau.`;
   else why = `At x = ${fmt(x, 2)} the green tangent has slope ${fmt(slope, 2)}: nudge x up by a little and f moves ${slope > 0 ? "up" : "down"} by about ${fmt(Math.abs(slope), 2)} times as much. The dashed line is the nudge estimate, rise over run with a run of ${fmt(h, 2)}; it is off by ${fmt(Math.abs(est - slope), 3)}. Shrink the nudge and it closes in on the tangent.`;
   rec.snap(why, { line: 1, panels: [{ label: "slope", value: fmt(slope, 3), state: "done" }, { label: "nudge estimate", value: fmt(est, 3) }] });
   return rec.frames;
 }
 
 function dialsMode(params, click) {
-  const P = plot({ x: 50, y: 20, w: 380, h: 260, xDomain: [-1, 7], yDomain: [-4, 2], xLabel: "w", yLabel: "b" });
+  // 130/3 pixels for one unit on both axes, so that a right angle looks like one.
+  const P = plot({ x: 50, y: 20, w: (8 * 130) / 3, h: 260, xDomain: [-1, 7], yDomain: [-4, 2], xLabel: "w", yLabel: "b" });
   const w = click ? click.w : num(params.w, 0, -1, 7);
   const b = click ? click.b : num(params.b, 0, -4, 2);
   const [gw, gb] = bowlGrad(w, b);
@@ -79,11 +82,14 @@ function dialsMode(params, click) {
     lines.forEach((l, i) => scene.push({ k: "path", id: `c${i}`, points: l.points.map(([u, v]) => [P.sx(u), P.sy(v)]), state: "muted", width: 1.2 }));
     scene.push({ k: "dot", id: "min", x: P.sx(3), y: P.sy(-1), r: 4, shape: "cross", state: "done" });
     const len = Math.hypot(gw, gb) || 1;
-    // Arrow length grows with the gradient, capped so it stays on the map.
+    // Arrow length grows with the gradient, capped. The uphill arrow is cut short where it would leave the picture.
     const ux = (gw / len) * Math.min(len, 6) * 0.3;
     const uy = (gb / len) * Math.min(len, 6) * 0.3;
-    scene.push({ k: "edge", id: "up", x1: P.sx(w), y1: P.sy(b), x2: P.sx(w + ux), y2: P.sy(b + uy), arrow: true, state: "compare" });
-    scene.push({ k: "edge", id: "down", x1: P.sx(w), y1: P.sy(b), x2: P.sx(w - ux), y2: P.sy(b - uy), arrow: true, state: "done" });
+    const t = Math.min(1, ux ? (ux > 0 ? 7.9 - w : w + 1.9) / Math.abs(ux) : 1, uy ? (uy > 0 ? 2.4 - b : b + 4.8) / Math.abs(uy) : 1);
+    if (gw || gb) {
+      scene.push({ k: "edge", id: "up", x1: P.sx(w), y1: P.sy(b), x2: P.sx(w + t * ux), y2: P.sy(b + t * uy), arrow: true, state: "compare" });
+      scene.push({ k: "edge", id: "down", x1: P.sx(w), y1: P.sy(b), x2: P.sx(w - ux), y2: P.sy(b - uy), arrow: true, state: "done" });
+    }
     scene.push({ k: "dot", id: "here", x: P.sx(w), y: P.sy(b), r: 6, state: "active" });
     scene.push({ k: "text", id: "g1", x: 450, y: 70, text: `loss = ${fmt(bowl(w, b), 2)}`, anchor: "start", size: 15, variant: "mono" });
     scene.push({ k: "text", id: "g2", x: 450, y: 100, text: `∂loss/∂w = ${fmt(gw, 2)}`, anchor: "start", size: 15, variant: "mono" });
@@ -186,9 +192,9 @@ export default {
   },
   act(id, state, params, opts) {
     if (id !== "click" || params.mode !== "dials") return null;
-    // Invert the plot's scales: stage x 50..430 is w -1..7, stage y 20..290 is b 2..-4.
-    const w = -1 + ((opts.x - 50) / 380) * 8;
-    const b = 2 - ((opts.y - 20) / 270) * 6;
+    // Invert the plot's scales: 130/3 pixels for one unit, w = -1 at x = 50 and b = 2 at y = 20.
+    const w = -1 + ((opts.x - 50) * 3) / 130;
+    const b = 2 - ((opts.y - 20) * 3) / 130;
     if (w < -1 || w > 7 || b < -4 || b > 2) return null;
     const frames = dialsMode(params, { w: Math.round(w * 10) / 10, b: Math.round(b * 10) / 10 }).frames;
     frames.forEach((f) => (f.code = "dials"));

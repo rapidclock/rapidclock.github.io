@@ -24,7 +24,12 @@ function fact(k) {
 }
 
 function newState() {
-  return { delivered: 0, beliefs: { A: [], B: [] }, last: null, captured: 0, sent: 0, token: null, lostLast: false };
+  return { delivered: 0, beliefs: { A: [], B: [] }, last: null, captured: 0, sent: 0, token: null, arrived: true };
+}
+
+// Has general g sent a messenger that no later one has answered?
+function inDoubt(s, g) {
+  return s.last === g || (s.last !== null && !s.arrived && s.delivered > 0);
 }
 
 function draw(s) {
@@ -34,8 +39,9 @@ function draw(s) {
   for (const [id, p] of [["A", A], ["B", B]]) {
     scene.push({ k: "node", id: `camp-${id}`, shape: "rect", x: p.x, y: p.y, w: 120, h: 50, label: `general ${id}`, state: s.last === id && s.delivered < MAX ? "active" : undefined });
     const list = s.beliefs[id].slice(-3);
-    list.forEach((b, i) => scene.push({ k: "text", id: `b-${id}-${s.beliefs[id].length - list.length + i}`, x: p.x, y: 220 + i * 20, text: `• ${b}`, size: 12, state: "done" }));
-    if (s.last === id) scene.push({ k: "text", id: `doubt-${id}`, x: p.x, y: 220 + list.length * 20, text: "I cannot tell whether my last messenger arrived", size: 12, state: "warn" });
+    const side = id === "A" ? { x: 14, anchor: "start" } : { x: W - 14, anchor: "end" };
+    list.forEach((b, i) => scene.push({ k: "text", id: `b-${id}-${s.beliefs[id].length - list.length + i}`, ...side, y: 220 + i * 20, text: `• ${b}`, size: 12, state: "done" }));
+    if (inDoubt(s, id)) scene.push({ k: "text", id: `doubt-${id}`, ...side, y: 220 + list.length * 20, text: "I cannot tell whether my last messenger arrived", size: 12, state: "warn" });
   }
   if (s.token) scene.push({ k: "node", id: `msg${s.sent}`, shape: "rect", x: s.token.x, y: s.token.y, w: 120, h: 26, label: s.token.label, state: s.token.lost ? "warn" : "compare" });
   return scene;
@@ -43,9 +49,9 @@ function draw(s) {
 
 function panels(s) {
   const reason = (g) => {
-    if (s.last === null) return g === "A" ? "not safe: B has not heard the plan" : "not safe: has heard nothing";
-    if (s.last === g) return "not safe: my last messenger may have been captured";
-    return `not safe: ${s.last} cannot know my news arrived, so ${s.last} may hold back`;
+    if (inDoubt(s, g)) return "not safe: my last messenger may have been captured";
+    if (s.delivered === 0) return g === "A" ? "not safe: B has not heard the plan" : "not safe: has heard nothing";
+    return `not safe: ${s.last} cannot know that its messenger arrived, so ${s.last} may hold back`;
   };
   return [
     { label: "Would A attack?", value: reason("A"), state: "warn" },
@@ -65,6 +71,7 @@ function send(s, capture) {
   const rec = new Recorder(() => draw(s));
   s.sent++;
   s.last = from;
+  s.arrived = false;
   s.token = { x: fp.x, y: fp.y + 40, label };
   rec.snap(`General ${from} sends a messenger: "${label}".`, { panels: panels(s) });
   s.token = { x: 320, y: 140, label, lost: capture };
@@ -72,13 +79,14 @@ function send(s, capture) {
     s.captured++;
     rec.snap(`The messenger is captured in the valley. ${to} learns nothing.`, { panels: panels(s) });
     s.token = null;
-    const what = k === 1 ? `${from} cannot tell whether the plan arrived.` : `${from} sees exactly what it would see if the earlier message had been captured. It cannot tell the two apart.`;
+    const what = k === 1 ? `${from} cannot tell whether the plan arrived.` : `${to} hears nothing, and it would hear exactly the same if its own messenger had been captured. It cannot tell the two apart.`;
     rec.snap(what, { panels: panels(s) });
     return rec.frames;
   }
   rec.snap("The messenger crosses the valley.", { panels: panels(s) });
   s.token = { x: tp.x, y: tp.y + 40, label };
   s.delivered = k;
+  s.arrived = true;
   s.beliefs[to].push(fact(k));
   rec.snap(`It arrives. ${to} now knows: "${fact(k)}". But ${from} does not know that, and this was the last messenger.`, { panels: panels(s) });
   s.token = null;

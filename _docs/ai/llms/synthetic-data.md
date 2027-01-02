@@ -205,7 +205,7 @@ batches.append(pack(docs, device))
 
 Two separate random streams keep the original three draws fixed when the extra pool changes size. Each seven-byte document contributes eight targets including end. Six documents occupy 54 positions with start and end markers. At 48 targets per update for 128 updates each model spends 6,144 targets. We train every byte. The model never sees the audit counters.
 
-A batch contains three base and three extra draws. Within each pool the program samples three distinct keys on that step. Across steps a key can return. For repaired, four of the 32 extra keys contain reading 1. The expected number of such reports is `128 × 3 × 4/32 = 48`. That gives about 48 first-letter decisions on this missing case out of 6,144 targets. With filtering alone the count is exactly zero. Record the realised count as well. A larger pool does not automatically buy more practice at the same budget.
+A batch contains three base and three extra draws. Within each pool the program samples three distinct keys on that step. Across steps a key can return. For repaired, four of the 32 extra keys contain reading 1. The expected number of such reports is `128 × 3 × 4/32 = 48`. That gives about 48 first-letter decisions on this missing case out of 6,144 targets. With filtering alone the count is exactly zero. Record the realised count as well. With the seed in this program it is 62. A larger pool does not automatically buy more practice at the same budget.
 
 | Extra pool | What changed | Comparison to make |
 | --- | --- | --- |
@@ -392,10 +392,10 @@ if __name__ == "__main__":
 
 ### “The filtered set is perfect and the model still fails”
 
-Here is a CPU run on validation sites I to L. The program labels the changed field order `changed`. The table calls it `swapped`. These are natural-log losses for the condition's first byte. Expect some variation across installations. Each row uses a fresh model. Lower is better.
+Here is a CPU run on validation sites I to L. These are natural-log losses for the condition's first byte. Expect some variation across installations. Each row uses a fresh model. Lower is better.
 
 ```text
-recipe    seed    1   others   swapped-1  swapped-others
+recipe    seed    1   others   changed-1  changed-others
 repeat    0 5.834 0.018 3.738 0.578
 repeat    1 3.891 0.037 4.021 0.615
 repeat    2 1.852 0.431 1.853 0.431
@@ -569,7 +569,7 @@ The journal covers the initial teacher archive. Each invocation recomputes the t
 | Initialisation | Original slots | Round 1 | Round 2 | Round 3 | Final cold loss |
 | --- | --- | --- | --- | --- | --- |
 | 0 | 0 | 16/730 | 4/726 | 3/727 | 0.082 |
-| 0 | 4 | 16/730 | 4/728 | 2/724 | 0.039 |
+| 0 | 4 | 16/730 | 12/728 | 2/724 | 0.039 |
 | 2 | 0 | 16/730 | 3/721 | 3/718 | 0.036 |
 | 2 | 4 | 16/730 | 83/723 | 330/726 | 0.672 |
 

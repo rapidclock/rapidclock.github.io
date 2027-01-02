@@ -56,7 +56,7 @@ $ grep -h 6cb00d90 /run/netlab/cloud/front.log /run/netlab/cloud/app.log /run/ne
 
 (Some headers are left out.) Three lines, three machines, one click. Now "it was slow for me at half past four" becomes "it was number 6cb00d90", and the discussion is over before it has begun.
 
-In nginx, it takes two words: `$request_id` in the log format, and `proxy_set_header X-Request-ID $request_id;`. The programs behind it have to write the number down and pass it on. Large companies have made a standard of it, with a header called `traceparent`, and tools such as OpenTelemetry, Jaeger or Tempo draw the lines as a picture, called a **trace**. The idea is the one you see here.
+In nginx, it takes two words: `$request_id` in the log format, and `proxy_set_header X-Request-ID $request_id;`. The programs behind it have to write the number down and pass it on. Large companies have made a standard of it, with a header called `traceparent`, and with OpenTelemetry the programs write such lines and pass the number on. Tools such as Jaeger, or Grafana with Tempo, draw them as a picture, called a **trace**. The idea is the one you see here.
 
 *If your chain has no such number, adding it is the first repair.* Until then, use what all the logs have in common: the address of the page, and the time. For this the clocks have to agree, so [check them](/networking/services/monitoring/).
 
@@ -105,10 +105,10 @@ $ sudo sed -i '/^allow    sg-data/s/5432/5433/' /run/netlab/cloud/cloud.conf
 $ sudo ./netlab.sh reload cloud
 laptop$ curl -sS -w '%{http_code} after %{time_total} s\n' http://192.0.2.90/price/tea
 no answer from data (timed out)
-503 after 4.909276 s
+503 after 4.117990 s
 ```
 
-`app` writes `data=4.0…`, as if the database had needed four seconds. But look for the number in `data.log`: *there is no line*. (Wait a few seconds before you say so. Most programs write their line when they have *finished*, and somebody who is still working has no line either.) The database has never heard of this request. That settles two things at once. `data` is innocent, and the fault lies between the last one who has a line and the first one who has none.
+`app` writes `data=4.0…`, as if the database had needed four seconds. But look for the number in `data.log`: *there is no line*. (Wait a few seconds before you say so. Most programs write their line when they have *finished*, and somebody who is still working has no line either.) The database has never heard of this request. That settles two things at once. It wasn't slow work inside `data` that cost the four seconds, and the fault lies between the last one who has a line and the first one who has none. (The door of `data` is a part of this stretch: a program that isn't running, or that listens only to itself, has no line either.)
 
 > The last machine with a line, and the first one without. Between these two you will find it.
 
@@ -262,7 +262,7 @@ def read(text):
     """All numbers of a log, by the number of the request: {id: {"total": 1.5, ...}}."""
     found = {}
     for line in text.splitlines():
-        numbers = dict(re.findall(r"(total|app|queue|data)=([\d.]+)", line))
+        numbers = dict(re.findall(r"(total|app|queue|data|tries)=([\d.]+)", line))
         number = re.search(r"id=(\w{8})", line)        # a health check has none
         if numbers and number:
             found.setdefault(number[1], []).append({k: float(v) for k, v in numbers.items()})
@@ -284,7 +284,7 @@ def cut(front, app, data):
 
 def verdict(parts, front, app):
     """Whoever has no line has never heard of it. Otherwise: the longest part."""
-    if app and app["data"] == 0:
+    if app and app["data"] == 0 and not app.get("tries"):    # refused at once: 0.000, but tries=1
         return "app itself. It never asked data"
     if len(parts) < 7:
         return NAMES[len(parts) - 1] + f". {'data' if app else 'app'} has no line about it"
@@ -398,7 +398,7 @@ data$ wc -l < /run/netlab/cloud/data.log
 95
 ```
 
-(`: >` empties the log, so that only this crowd is counted.) The crowd is gone, the shop is empty, and it stays dead for another 41 seconds. 30 visitors have become more than 90 questions. If `front` tried three times too, it would be nine questions for each visitor. And real people press "reload". This is a **retry storm**, and it explains the strangest sentence of all emergency calls: "The load is normal again, but it doesn't recover." The cause has gone. The fault now feeds itself.
+(`: >` empties the log, so that only this crowd is counted.) The crowd is gone, the shop is empty, and it stays dead for another 41 seconds. 30 visitors have become about 80 questions: the first five were served at once, and each of the other 25 was asked about three times. (The other lines are the script's own. It keeps asking whether the shop works again.) If `front` tried three times too, it would be nine questions for each visitor. And real people press "reload". This is a **retry storm**, and it explains the strangest sentence of all emergency calls: "The load is normal again, but it doesn't recover." The cause has gone. The fault now feeds itself.
 
 ### First aid
 
@@ -408,9 +408,11 @@ When a chain is down like this, do these things, in this order:
 2. **Undo the last change**, if there was one in the last hours.
 3. **Let less in.** Switch off what is not needed, or turn away a part of the visitors at the front. It feels wrong, but half of them served is better than nobody.
 4. **Stop the retries.**
-5. **Empty the queue** at the narrowest place. This is why "restart everything" sometimes helps:
+5. **Empty the queue** at the narrowest place. This is why "restart everything" sometimes helps. Try it while the shop is still dead. With the word `stop`, `crowd.sh` ends after the last visitor and doesn't wait until the shop works again:
 
 ```text
+laptop$ bash crowd.sh stop
+served: 5, 0 and 0 of 10
 laptop$ curl -s -o /dev/null -w '%{http_code} after %{time_total} s\n' http://192.0.2.90/price/tea
 504 after 6.086877 s
 $ sudo ./netlab.sh restart data
@@ -556,7 +558,7 @@ sudo ./netlab.sh restart app
 sudo ./netlab.sh restart data
 ```
 
-**One visitor gets the tea after a second, and six build a staircase.** One question takes 0.9 seconds. That is not nice, but it isn't the fault, for alone it works. Somebody has only one pair of hands. `chain.py` shows who:
+**One visitor gets the tea after a second, and six build a staircase.** Two settings differ from the healthy list, and each of them alone would help. One question takes 0.9 seconds: with `thinks = 0.02`, even one pair of hands serves six visitors in less than a second. If you can make the question cheaper, this is the better repair. Often you can't, or not today. Then look for more hands, because somebody has only one pair. `chain.py` shows who:
 
 *`the queue in app`*, and no errors, the last one after about 5 seconds: `app` has one place, while `data` stands around and would have four.
 
@@ -594,7 +596,7 @@ sudo ./netlab.sh restart data
 </details>
 
 <details class="check">
-<summary>Three stations, one behind the other, and each of them tries three times. The last one is overloaded. How many questions does it get for one visitor?</summary>
+<summary>Three stations stand in front of a database, one behind the other, and each of them tries three times. The database is overloaded. How many questions does it get for one visitor?</summary>
 <p>If all three retry: 3 × 3 × 3 = 27. That is why only one station should do it.</p>
 </details>
 

@@ -150,12 +150,14 @@ function frames(P, order, q, T, causal, intro) {
   const d = P.dims;
   const changes = A.out[q].map((v, k) => [v - A.X[q][k], k]).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0]))[0];
   let after = `The output is the blend of every word's value with those weights. "${w}" is now [${A.out[q].map(two).join(", ")}]`;
-  const hiddenAll = causal && q < N - 1 && (P === PRESETS.river || P === PRESETS.money) && w === "bank";
-  if (hiddenAll) after += `: with the words after it hidden, "bank" sees only "the" and itself, so it stays as ambiguous as it started. A model reading left to right resolves "bank" later, when the words that come after it look back at it.`;
+  const noHelp = causal && w === "bank" && Math.abs(A.out[q][1] - A.out[q][2]) < 0.005;
+  if (causal && q === 0) after += `, exactly its own value: with the mask on, the first word sees only itself.`;
+  else if (noHelp) after += `: with the words after it hidden, "bank" sees only filler words and itself, so it stays as ambiguous as it started. A model reading left to right resolves "bank" later, when the words that come after it look back at it.`;
   else if (P === PRESETS.river && w === "bank") after += `: more water than money, because it took ${Math.round(A.weights[q][order.indexOf(4)] * 100)}% from "river".`;
   else if (P === PRESETS.money && w === "bank") after += `: nothing here is a place or water, so "bank" mostly keeps itself and the money words tip it towards money. The same "bank" in the river sentence came out mostly water.`;
-  else if (P === PRESETS.it && w === "it") after += `: "${w}" now carries the animal's features, so later layers can treat it as the animal.`;
-  else after += `; its ${d[changes[1]]} changed most.`;
+  else if (P === PRESETS.it && w === "it" && A.out[q][0] > A.out[q][3]) after += `: "${w}" now carries the animal's features, so later layers can treat it as the animal.`;
+  else if (P === PRESETS.it && w === "it") after += `: more filler than animal, because its attention is spread over the whole sentence.`;
+  else after += Math.abs(changes[0]) < 0.005 ? `: the same as before, because every word it can see has the same vector.` : `; its ${d[changes[1]]} changed most.`;
   rec.snap(after, { step: 4, line: 5, panels: panels(4) });
   return { frames: rec.frames, A };
 }

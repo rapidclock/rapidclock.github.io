@@ -52,7 +52,7 @@ export default {
         out.push({ k: "box", id: `q${j}`, x, y: 352, w: 114, h: 62, state: good ? "done" : "warn" });
         out.push(label(`qt${j}`, x + 57, 370, `${q.thing}?`, { size: 12 }));
         out.push(label(`qa${j}`, x + 57, 390, q[who], { size: 15 }));
-        out.push(label(`qr${j}`, x + 57, 406, good ? "right" : `wrong: ${q.there ? "it is there" : "not there"}`, { size: 10, variant: "muted" }));
+        out.push(label(`qr${j}`, x + 57, 406, good ? "right" : `wrong, label: ${q.there ? "yes" : "no"}`, { size: 10, variant: "muted" }));
       });
       return out;
     });

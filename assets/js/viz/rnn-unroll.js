@@ -47,13 +47,13 @@ function unrolled(text, run, k, opts = {}) {
     const cx = X0 + t * w + w / 2;
     const seen = t <= k;
     const here = t === k;
-    out.push({ k: "node", shape: "rect", id: `in${t}`, x: cx, y: 172, w: w - 4, h: 24, label: show(text[t]), state: here ? "active" : seen ? undefined : "muted" });
+    out.push({ k: "node", shape: "rect", id: `in${t}`, x: cx, y: 188, w: w - 4, h: 24, label: show(text[t]), state: here ? "active" : seen ? undefined : "muted" });
     for (let i = 0; i < SHOW; i++) {
       const v = seen ? run.states[t][i] : 0;
       out.push({ k: "cell", id: `h${t}-${i}`, x: cx - cell / 2, y: 58 + i * (cell + 1), w: cell, h: cell, value: seen ? v * 0.9 : 0, scale: "div" });
     }
     if (t > 0) out.push({ k: "edge", id: `rec${t}`, x1: cx - w + cell / 2 + 2, y1: 58 + (SHOW * (cell + 1)) / 2, x2: cx - cell / 2 - 2, y2: 58 + (SHOW * (cell + 1)) / 2, state: opts.blameEdge === t ? "compare" : here && !opts.blame ? "active" : "muted" });
-    out.push({ k: "edge", id: `up${t}`, x1: cx, y1: 159, x2: cx, y2: 58 + SHOW * (cell + 1) + 3, state: here && !opts.blame ? "active" : "muted" });
+    out.push({ k: "edge", id: `up${t}`, x1: cx, y1: 175, x2: cx, y2: 58 + SHOW * (cell + 1) + 2, state: here && !opts.blame ? "active" : "muted" });
     if (seen && t < text.length - 1) {
       const best = run.probs[t].indexOf(Math.max(...run.probs[t]));
       const right = CH[best] === text[t + 1];
@@ -62,7 +62,7 @@ function unrolled(text, run, k, opts = {}) {
     }
   }
   out.push({ k: "text", id: "lab-pred", x: X0, y: 22, text: "predicted next character (teal: right, rose: wrong)", anchor: "start", size: 11, state: "muted" });
-  out.push({ k: "text", id: "lab-h", x: X0, y: 205, text: `memory: the first ${SHOW} of its ${H} numbers at each step`, anchor: "start", size: 11, state: "muted" });
+  out.push({ k: "text", id: "lab-h", x: X0, y: 216, text: `memory: the first ${SHOW} of its ${H} numbers at each step`, anchor: "start", size: 11, state: "muted" });
   return out;
 }
 
@@ -107,9 +107,9 @@ export default {
     });
     if (mode === "blame") {
       const T = text.length;
-      rec.snap(`After reading the whole sentence, every prediction has an error. Training sends blame backwards through the same unrolled network.`, { k: T - 1, blame: true, code: "blame", line: 1, panels: [{ label: "multiplications back to step 1", value: T - 1 }] });
+      rec.snap(`After reading the whole sentence, every prediction has an error. Training sends blame backwards through the same unrolled network.`, { k: T - 1, blame: true, code: "blame", line: 1, panels: [{ label: "multiplications back to step 1", value: T - 2 }] });
       for (let t = T - 2; t >= 0; t--) {
-        const later = t < T - 2 ? ` and from step ${t + 2}'s memory (the rose arrow), passed back through the loop weights` : "";
+        const later = t < T - 2 ? ` and from step ${t + 2}'s memory (the rose line between the columns), passed back through the loop weights` : "";
         rec.snap(`Step ${t + 1} ("${show(text[t])}"): its memory is blamed from its own prediction of "${show(text[t + 1])}"${later}.${t === 0 ? ` The error at the last step has now passed through ${T - 2} multiplications to get here.` : ""}`, { k: T - 1, blame: true, blameAt: t, blameEdge: t + 1 < T - 1 ? t + 1 : null, code: "blame", line: t < T - 2 ? 3 : 2, panels: [{ label: "step", value: t + 1 }, { label: "multiplications from the last error", value: T - 2 - t }] });
       }
       return { state: null, frames: rec.frames };
@@ -118,7 +118,7 @@ export default {
     for (let t = 0; t < text.length; t++) {
       const p = run.probs[t];
       const best = p.indexOf(Math.max(...p));
-      let cap = `Step ${t + 1}: read "${show(text[t])}". The new memory mixes this character with the old memory (the two arrows in).`;
+      let cap = `Step ${t + 1}: read "${show(text[t])}". The new memory mixes this character with the old memory (the two orange lines).`;
       if (t < text.length - 1) cap += ` It expects "${show(CH[best])}" next (${Math.round(p[best] * 100)}%)${CH[best] === text[t + 1] ? "." : `, but "${show(text[t + 1])}" comes.`}`;
       if (text.slice(0, t + 1).endsWith("on the ")) cap += ` This is the hard one: "mat" or "rug" depends on "cat" or "dog", ${t + 1 - 4} characters back. The memory has carried it.`;
       rec.snap(cap, { k: t, code: "read", line: t < text.length - 1 ? 4 : 3, panels: [{ label: "step", value: t + 1 }, { label: "expects next", value: t < text.length - 1 ? `"${show(CH[best])}" ${Math.round(p[best] * 100)}%` : "–" }] });
@@ -131,7 +131,7 @@ function memoryFrames(params) {
   const cfg = DATA.influence[params.weights] ? params.weights : "small";
   const L = num(params.length, 30, 10, 50);
   const vals = DATA.influence[cfg].slice(0, L - 1);
-  const Pl = plot({ id: "mem", x: 50, y: 24, w: 570, h: 230, xDomain: [1, L + 1], yDomain: [-25, 1], xLabel: "step", yLabel: "how much step 1 still matters (powers of ten, log scale)", xTicks: [2, 10, 20, 30, 40, 50].filter((v) => v <= L), yTicks: [0, -5, -10, -15, -20, -25], format: (v) => (v === 0 ? "1" : `1e${Math.round(v)}`.replace("-", "−")) });
+  const Pl = plot({ id: "mem", x: 50, y: 24, w: 570, h: 230, xDomain: [1, L + 1], yDomain: [-25, 1], xLabel: "step", yLabel: "how much step 1 still matters (powers of ten, log scale)", xTicks: [2, 10, 20, 30, 40, 50].filter((v) => v <= L), yTicks: [0, -5, -10, -15, -20, -25], format: (v) => (v > 0 ? String(v) : v === 0 ? "1" : `1e${Math.round(v)}`.replace("-", "−")) });
   const out = [...Pl.prims];
   const bw = Math.max(2, (570 / L) * 0.7);
   vals.forEach((v, i) => {

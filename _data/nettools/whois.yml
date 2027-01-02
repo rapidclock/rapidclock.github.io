@@ -17,7 +17,7 @@ words:
     does: "The address of the register's web service (RDAP). It answers in JSON."
   - match: "-s|-sL"
     does: "`curl`: without a progress display (`-s`), and follow redirects (`-L`)."
-  - match: "' .*'"
+  - match: " .*"
     does: "A question in the special language of this server."
 tasks:
   - group: "Addresses"
@@ -40,7 +40,7 @@ tasks:
   - group: "The new way"
     want: "The same as JSON, for programs"
     linux: "curl -sL https://rdap.org/ip/193.0.6.139"
-    note: "RDAP. The register of names has replaced whois with it. `rdap.org` leads to the right register."
+    note: "RDAP, the successor of whois. `rdap.org` leads to the right register. For domains it is the official way since 2025 (for `.com` beside whois), but not every country has it."
   - want: "For a domain"
     linux: "curl -sL https://rdap.org/domain/example.com"
 options:
@@ -51,6 +51,8 @@ options:
   - flag: "-p"
     arg: "port"
     does: "Another port than 43."
+  - flag: "-I"
+    does: "First ask IANA, which knows all registers, and then go where it points."
   - group: "Only Linux"
     flag: "-H"
     only: linux
@@ -58,15 +60,13 @@ options:
   - flag: "--verbose"
     only: linux
     does: "Show which server is asked, and what."
-  - flag: "-I"
-    does: "First ask IANA, which knows all registers, and then go where it points."
 differences:
   - what: "The program"
     linux: "By Marco d'Itri. Knows many registers by heart"
     macos: "From FreeBSD. Follows the references from one register to the next, and prints all of them"
   - what: "Legal text"
     linux: "`-H` leaves it out"
-    macos: "`| grep -v '^#'`"
+    macos: "`| grep -v '^#'` for answers from ARIN. RIPE and others write `%` in front of it, but also in front of the abuse address"
 see:
   - title: "Which register is responsible for which addresses (IANA)"
     url: "https://www.iana.org/numbers"

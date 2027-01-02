@@ -48,7 +48,7 @@ origin:         [[AS64501]]
 
 1. The range to which this address belongs. Here there are eight addresses, so it is a small customer with a line of its own. A range of 65,000 would be a provider or a cloud.
 2. A short name that the owner has chosen.
-3. The country of the **organisation**. It says little about where the machine is.
+3. A country that the owner has entered: the head office, the data centre or the customer. It has never been laid down which one is meant. So it does not tell you where the machine is.
 4. Rented from a provider, not owned.
 5. The range that is announced to the rest of the internet. It is larger, because the provider announces all its customers together.
 6. The [network](/networking/ip/bgp/) that announces it. With this number you find the provider.
@@ -103,13 +103,13 @@ There are four things worth reading:
 | Line | What it tells you |
 | --- | --- |
 | `Registrar` | With which company the domain was registered. That is where it is paid for and changed |
-| `Registry Expiry Date` | **Until when.** After this day, everything goes dark |
+| `Registry Expiry Date` | **Until when.** If nobody has paid, everything goes dark soon after this day. But for `.com` and many others, the register adds a year by itself on this day, and the registrar has 45 days to take it back. So a date in the next year does not prove that somebody has paid |
 | `Name Server` | Who answers for this domain. Is it what you expect? |
 | `Domain Status` | `clientTransferProhibited` is good: nobody can move it away. `clientHold`, `serverHold` or `pendingDelete` mean: it has been switched off |
 
 Who owns it is usually not shown any more, for reasons of privacy.
 
-Domains run out more often than you might think. The credit card has expired, and the reminders go to somebody who left the company. The signs: from one minute to the next **everything** is gone, web, mail, and all names. `dig` says `NXDOMAIN`, as if the name had never existed. (On the page about [DNS](/networking/services/dns/) you can practise a relative of this fault in the lab. There, the level above still knows the domain, but it points to a server that doesn't exist.) All your servers are running, and nobody has changed anything. Put this date into your monitoring, next to the certificates.
+Domains run out more often than you might think. The credit card has expired, and the reminders go to somebody who left the company. The signs: from one minute to the next **everything** is gone, web, mail, and all names. `dig` says `NXDOMAIN`, as if the name had never existed. Or all names suddenly lead to a page of the registrar that says "expired". (On the page about [DNS](/networking/services/dns/) you can practise a relative of this fault in the lab. There, the level above still knows the domain, but it points to a server that doesn't exist.) All your servers are running, and nobody has changed anything. Put this date into your monitoring, next to the certificates.
 
 ### Level 4: The successor
 
@@ -117,21 +117,22 @@ Domains run out more often than you might think. The credit card has expired, an
 
 ```text
 curl -sL https://rdap.org/domain/example.com | jq -r '.events[] | "\(.eventAction)  \(.eventDate)"'
-curl -sL https://rdap.org/ip/203.0.113.77 | jq -r '.name, .startAddress, .endAddress'
+curl -sL https://rdap.org/ip/193.0.6.139 | jq -r '.name, .startAddress, .endAddress'
 ```
 
-`rdap.org` knows which register is responsible and sends you there, and that is why `-L` is needed. For domains such as .com, RDAP is the official way since 2025, and the old servers may be switched off. If `whois` finds nothing about a domain, try this before you conclude anything.
+`rdap.org` knows which register is responsible and sends you there, and that is why `-L` is needed. (`jq` picks the parts out of the JSON. It is a package of its own.) For most endings that don't belong to a country, RDAP is the official way since January 2025, and some of the old servers are switched off, for example the one for `.info`. Then `whois` gets no answer, or it says `No whois server is known for this kind of object`. Only `.com`, `.name` and `.post` must keep both. So if `whois` finds nothing about a domain, try this before you conclude anything. For countries it can be the other way round: for `.de` or `.jp`, `rdap.org` knows no server, and `whois` is still the way.
 
 ## Reading the answer
 
 | You see | It means | Do next |
 | --- | --- | --- |
 | `No match`, `NOT FOUND` | Not registered. Or this server doesn't know | Typing mistake? Try RDAP |
-| The date lies in the past | Expired | Renew it **today**. After some weeks, anybody can buy it |
-| `clientHold`, `serverHold` | The registrar has switched it off | Unpaid, or a dispute. Call them |
+| The date lies in the past, or it has just jumped by a year and nobody has paid | Expired | Renew it **today**. After some weeks, anybody can buy it |
+| `clientHold`, `serverHold` | Switched off: by the registrar (`client`), or by the register itself (`server`) | Unpaid, or a dispute. Call the registrar in both cases |
 | `pendingDelete` | It is about to become free | Usually too late |
 | The name servers are not yours | Somebody has changed them | You? The provider? Or an attacker? |
-| `This network range is not allocated` | It belongs to nobody, or it is private | A private address in your log comes from inside |
+| `PRIVATE-ADDRESS-…-RESERVED` | A private address | In your log, it comes from inside |
+| `This network range is not allocated to APNIC` | You have asked the wrong register. Another one has given it to somebody | `whois -I` and the address: that begins at the top and finds the right one |
 | Only the name of a cloud | Rented there | Its abuse address |
 | `Query rate limit exceeded` | You have asked too often | Wait. For many addresses, use the service from Level 2 |
 

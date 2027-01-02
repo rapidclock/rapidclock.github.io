@@ -33,11 +33,12 @@ function adjust(params) {
   // top-p: the smallest set of most likely tokens whose total reaches topP
   const nucleus = [];
   let cum = 0;
+  const kept = [...keep].reduce((a, i) => a + tempered[i], 0); // top-p measures shares of what top-k has left
   for (const i of order) {
     if (!keep.has(i)) continue;
     nucleus.push(i);
-    cum += tempered[i];
-    if (cum >= topP - 1e-12) break;
+    cum += tempered[i] / kept;
+    if (topP < 1 && cum >= topP - 1e-12) break; // at 1 the cut is off: a rounded total must not stop it early
   }
   const allowed = new Set(nucleus);
   const z = nucleus.reduce((a, i) => a + tempered[i], 0);
@@ -113,7 +114,7 @@ export default {
   size: [680, 390],
   layout: "wide",
   legend: [["ghost", "model's distribution"], ["done", "after temperature, top-k, top-p"], ["active", "just drawn"]],
-  code: ["p = softmax(scores / T)", "keep the k most likely", "keep the smallest set", "  with total ≥ top-p", "renormalise", "draw from p"],
+  code: ["p = softmax(scores / T)", "keep the k most likely, rescale", "keep the smallest set", "  with total ≥ top-p", "renormalise", "draw from p"],
   fields: [
     { name: "preset", label: "Scores", type: "select", value: "program", options: Object.entries(PRESETS).map(([value, p]) => ({ value, label: p.label })) },
     { name: "temp", label: "Temperature", type: "range", min: 0.1, max: 2.5, step: 0.1, value: 1, live: true, format: (v) => Number(v).toFixed(1) },

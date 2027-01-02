@@ -63,7 +63,7 @@ repairs:
     - 'isp1$ tc qdisc replace dev eth1 root netem delay 9ms limit 1000'
     - 'isp2$ tc qdisc replace dev eth0 root netem delay 9ms limit 1000'
   slow-line:
-    - 'isp1$ tc qdisc replace dev eth0 root netem delay 2ms rate 50mbit limit 1000'
+    - 'isp1$ tc qdisc replace dev eth0 root netem delay 2ms rate 50mbit limit 200'
   ipv6-only-broken:
     - 'isp1$ ip -6 route replace 2001:db8:80::/64 via 2001:db8:fe::2'
   wrong-record:
@@ -199,7 +199,7 @@ cases:
     cause: wrong-record
     level: 2
     who: "Clara, at the laptop"
-    says: "The shop has moved to new hardware over the weekend. In the browser it works. The till, which speaks only IPv4, says that it can't connect."
+    says: "The shop has moved to new hardware over the weekend. Its address is still the old one. In the browser it works. The till, which speaks only IPv4, says that it can't connect."
     hints:
       - "Which address does the till use? It does not know it itself. It asks."
       - "Compare the number that you get for the name with the number of the server on the map."
@@ -238,8 +238,8 @@ cases:
       - ["pingdns", "The name server's machine is reachable."]
       - ["digdirect", "But it does not answer a question about a name."]
       - ["digtcp", "Over TCP it does! Same machine, same service. So somebody on the way throws away exactly UDP port 53."]
-      - ["gwrules", "There it is: `udp dport 53 drop`."]
-    fix: "Delete the rule. If it had a purpose (computers should only ask the office's own server), then the router itself needs an exception."
+      - ["gwrules", "There it is, twice. `udp dport 53 drop` in the chain `forward` stops your own question to the outside. The one in the chain `out` stops the questions of the router itself, and that is what the whole office feels."]
+    fix: "Delete both. If they had a purpose (computers should only ask the office's own server), then the one in `forward` can stay. The router itself must be able to ask."
     lesson: "\"DNS is broken\" can mean four things: the wrong server, a dead server, a wrong answer, or a blocked way."
 
   - id: provider-fine
@@ -310,7 +310,7 @@ cases:
     cause: slow-line
     level: 3
     who: "Clara, on a video call"
-    says: "My calls are perfect, until somebody in the office downloads something. Then I sound like a robot. Nobody finds packet loss."
+    says: "My calls are perfect, until somebody in the office downloads something. Then all the others sound like robots. They hear me well. Nobody finds packet loss."
     hints:
       - "Measure the ping twice: when nothing is happening, and while something is being downloaded."
       - "If the time goes up and nothing gets lost, the packets are waiting somewhere."
@@ -327,15 +327,15 @@ cases:
     cause: mtu
     level: 3
     who: "Dana, at the laptop"
-    says: "Over IPv4, the start page of the shop opens at once. The price list hangs for ever, always at 0 per cent. Ping is fine, and the port is open. The provider has 'optimised' something in the night."
+    says: "Over IPv4, the old start page, http://192.0.2.80/, opens at once. The price list hangs for ever, always at 0 per cent, and so does every page with https. Ping is fine, and the port is open. The provider has 'optimised' something in the night."
     hints:
-      - "Everything small works. What is different about the first **large** packet?"
+      - "Everything small works. What is different about the first **large** packet? (With https it comes early: the server's certificate.)"
       - "Send large pings that must not be cut up: 1300 bytes, and then the full 1472."
     proof:
       - ["ping1300", "1300 bytes of data come through."]
       - ["pingbig", "1472 do not, and nobody says why. Normally a router would answer: \"too big, at most so many\"."]
       - ["tcpdumpweb", "On the server you see it happen: it sends full packets of 1448 bytes, again and again, and none of them is confirmed."]
-    fix: "The provider has to let the ICMP messages through again (\"fragmentation needed\"). Until then, let your router write a smaller size into every connection: `tcp option maxseg size set rt mtu`, or 1360."
+    fix: "The provider has to let the ICMP messages through again (\"fragmentation needed\"). Until then, let your router write a smaller size into every connection: `tcp option maxseg size set 1360`. (`rt mtu` instead of the number doesn't help here. It takes the size of the router's own line, and that one is not the narrow one.)"
     lesson: "Connects, and then hangs with the first large answer: think of the packet size before you think of anything else."
 
   - id: wrong-desk
@@ -348,7 +348,7 @@ cases:
       - "Ping works, that is true. But **who** is answering?"
       - "Ask on the cable: who has 192.168.10.30? Count the answers."
     proof:
-      - ["neigh", "The desk's hardware address on the map ends in `10:30`. Here it says `10:40`."]
+      - ["neigh", "In this lab, a hardware address ends like the IP address: the router's in `10:01`, and the desk's should end in `10:30`. Here it says `10:40`."]
       - ["arping", "Two different hardware addresses answer to the same question. Two machines believe that they are 192.168.10.30. Whoever is quicker gets your packets."]
     fix: "Find the second one: look up the hardware address in the switch, and you know the port. Take its address away. Then give out addresses by DHCP only, and keep the fixed ones out of its range."
     lesson: "\"Sometimes\" and \"on some days\" on your own cable: count who answers. See [arp](/networking/tools/arp/)."

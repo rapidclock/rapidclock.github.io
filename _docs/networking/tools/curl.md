@@ -80,10 +80,10 @@ A few servers treat `-I` in another way than a real request. If the answer looks
 
 Before the first word of the page arrives, several things must happen one after the other. Each takes at least one round trip.
 
-{% include viz.html type="message-ladder" group="http" title="From the request to the page" %}
+{% include viz.html type="message-ladder" group="quic" title="From the request to the page" %}
 
-1. Play the first conversation and count the round trips before the first piece of the page.
-2. Compare the second one. What is saved, and what not?
+1. Play the first conversation and count the round trips before the first piece of the page. (The question to DNS comes before all this and is not in the picture. It is one more.)
+2. Compare the second one, [QUIC](/networking/transport/quic/), which HTTP/3 uses. What is saved, and what not?
 3. Now imagine a server that is 100 ms away. With four round trips you have waited for almost half a second, and nobody has done anything wrong.
 
 ## Level by level
@@ -162,7 +162,7 @@ finished      0.802283s
 code 200 from 2001:db8:80::80, 16 bytes
 ```
 
-The clock starts once and is never set back. **So the interesting thing is the difference between two lines.**
+The clock starts once and is never set back. **So the interesting thing is the difference between two lines.** (With `http` there is no encryption, and that line says 0. Then compare "first byte" with "connected".)
 
 | From … to … | Here | What it is | If it is large |
 | --- | --- | --- | --- |
@@ -389,7 +389,7 @@ Content-Length: 5
 busy
 ```
 
-`--retry 4` means: up to four more attempts, and only for errors that may go away by themselves (a timeout, 429, 500, 502, 503, 504). It waits one second, then two, then four, or as long as the server asks for:
+`--retry 4` means: up to four more attempts, and only for errors that may go away by themselves (a timeout, 408, 429, 500, 502, 503, 504). It waits one second, then two, then four, or as long as the server asks for:
 
 ```text
 laptop$ curl --no-progress-meter -m 4 --retry 4 --retry-max-time 20 http://127.0.0.1:8765/busy
@@ -495,7 +495,7 @@ In your report, write:
 | `404` | No such page | The path. Or **the wrong site**: check the `Host` line |
 | `429` | Too many requests | Slow down. `Retry-After` says for how long |
 | `500` | The program has crashed, or has caught an error of its own | Its log, at this second |
-| `502`, `503`, `504` | The one in front (a [load balancer](/networking/machines/load-balancers/)) gets nothing useful from the one behind it | The servers behind it. With 504, they are too slow |
+| `502`, `503`, `504` | The one in front (a [load balancer](/networking/machines/load-balancers/)) gets nothing useful from the one behind it | The servers behind it. With 504, they are too slow. A 503 can also come from the server itself: too busy, or closed for repair |
 | `Connected`, and then nothing | The server thinks, or large packets are lost | Time it (Level 3). Is it only with large answers? Then test the [MTU](/networking/tools/ping/#level-5-test-big-packets) |
 | `Empty reply from server` | It has hung up in the middle | Log. Or it expects `https` |
 

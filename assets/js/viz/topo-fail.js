@@ -70,6 +70,12 @@ const pairs = (S, broken) => {
   return groups(S, broken).reduce((sum, g) => { const n = g.filter((x) => e.includes(x)).length; return sum + (n * (n - 1)) / 2; }, 0);
 };
 
+// how many of them still have a way to the internet or to a provider (null: this shape has no such way)
+const outside = (S, broken) => {
+  const doors = Object.keys(S.at).filter((n) => /^(internet|isp)/.test(n));
+  return doors.length ? groups(S, broken).filter((g) => g.some((n) => doors.includes(n))).flat().filter((n) => ends(S).includes(n)).length : null;
+};
+
 function draw(S, broken) {
   const gs = groups(S, broken);
   // the largest island first; whoever is alone stays grey
@@ -97,9 +103,11 @@ function frame(S, broken, say) {
   const rec = new Recorder(() => draw(S, broken));
   const total = pairs(S, new Set());
   const now = pairs(S, broken);
+  const out = outside(S, broken);
   rec.snap(say, { panels: [
     { label: "Broken", value: broken.size ? [...broken].map(shown).join(", ") : "nothing" },
     { label: "Pairs that can still talk", value: `${now} of ${total}`, state: now === total ? "done" : "warn" },
+    ...(out === null ? [] : [{ label: "Still get out to the internet", value: `${out} of ${ends(S).length}`, state: out === ends(S).length ? "done" : "warn" }]),
     { label: "Cables", value: S.links.length },
   ] });
   return rec.frames;
@@ -109,7 +117,10 @@ function verdict(S, broken, what) {
   const total = pairs(S, new Set());
   const now = pairs(S, broken);
   const all = now === total ? "Everybody can still reach everybody." : now === 0 ? "Nobody reaches anybody any more." : `${total - now} of the ${total} pairs are cut off from each other.`;
-  return `${what} ${all}`;
+  const out = outside(S, broken);
+  const n = ends(S).length;
+  const way = out === null ? "" : out === n ? " All of them still get out to the internet." : out === 0 ? " Nobody gets out to the internet any more." : ` ${n - out} of the ${n} no longer get out to the internet.`;
+  return `${what} ${all}${way}`;
 }
 
 const near = (S, x, y) => {

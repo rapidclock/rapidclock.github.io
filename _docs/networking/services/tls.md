@@ -73,7 +73,7 @@ Your browser now asks:
 3. **Does the chain lead to someone I trust?**
 4. **Does the server own the key?** Its signature over this connection has to be right. A certificate is public, and anyone can copy it. The private key is what counts.
 
-One "no", and there is no connection. Every browser warning is one of these four answers. If you know them, you know where to look.
+One "no", and there is no connection. Nearly every browser warning is one of these four answers. If you know them, you know where to look.
 
 ### Step 6: One round trip
 
@@ -94,7 +94,7 @@ The name stands in the first message in readable form. This is called **SNI** (s
 {% include viz.html type="message-ladder" group="tls" title="A handshake, and one that fails" %}
 
 1. Which of the messages could a listener read?
-2. When does the server know that the laptop has its half, and what can it calculate from then on?
+2. From which message on does the server have the laptop's half, and what can it calculate from then on?
 3. In the second conversation, find the message at which it fails. Who stops it?
 
 ## See it for real
@@ -142,7 +142,7 @@ laptop$ tshark -r /tmp/tls.pcap -Y tls
 ...
 ```
 
-After the first two messages everything is called `Application Data`. Even the certificate is hidden in there. The name in the first message is the only thing that a listener can read. That is enough for a firewall that wants to block certain sites, and for a detective.
+After the first two messages everything is called `Application Data`. Even the certificate is hidden in there. In the first two, a listener can read the name, and which versions and methods the program has offered. Such a list even gives away what kind of program it is. That is enough for a firewall that wants to block certain sites, and for a detective.
 
 ### The warning "unknown issuer"
 
@@ -252,7 +252,7 @@ tls1_3: yes
 Four times yes. Two of them should go. **But who still needs them?** Don't guess, and don't find out by the complaints. Ask the server, which writes down the version of each visitor (in nginx, `$ssl_protocol` in the `log_format`):
 
 ```text
-web$ sort visitors.log | uniq -c
+web$ cd /run/netlab; sort visitors.log | uniq -c
       1 192.0.2.53 TLSv1.2 shop-app/7
       9 2001:db8:10::30 TLSv1.3 Chrome
       3 203.0.113.2 TLSv1 label-printer/1.4
@@ -298,7 +298,7 @@ web$ grep protocol nginx/error.log | tail -n 1
 2026/12/29 04:29:08 [info] 46704#46704: *34 SSL_do_handshake() failed (SSL: error:0A000102:SSL routines::unsupported …
 ```
 
-(This is the next try of the printer. The line goes on with its address.) Leave `info` on for the first weeks after such a change. Then you know about the forgotten machine before its owner has found your telephone number.
+(This is the next try of the printer. In the lab you are the printer: give the command with `files$` from above once more, or there is nothing to find. The line goes on with its address.) Leave `info` on for the first weeks after such a change. Then you know about the forgotten machine before its owner has found your telephone number.
 
 ### The first visit
 
@@ -344,7 +344,7 @@ laptop$ curl -sS -v -L --hsts seen.txt http://www.harbor.example/ 2>&1 | grep -E
 
 First port 80, the signpost `301`, then port 443, and the page. Good. But there is still one moment without protection: the very first question on port 80. In a strange Wi-Fi, somebody could answer *that* one, and send the visitor to another place. The visitor would never know that a signpost to https existed.
 
-You can't protect the first visit. But you can protect **all the ones after it**. That is what the new line `Strict-Transport-Security` is for, called **HSTS**. It says to the browser: "for so many seconds, come to me *only* by https, whatever anybody tells you." The browser writes it down. So does curl, with `--hsts` and the name of a file:
+Your server can't protect the first visit. (Browsers can. Chrome and Safari try https first today, even if the address says `http://`. And for the names on a list that is built into the browsers, there is no other way at all.) But you can protect **all the ones after it**. That is what the new line `Strict-Transport-Security` is for, called **HSTS**. It says to the browser: "for so many seconds, come to me *only* by https, whatever anybody tells you." The browser writes it down. So does curl, with `--hsts` and the name of a file:
 
 ```text
 laptop$ cat seen.txt
@@ -359,12 +359,13 @@ laptop$ curl -sS -v -L --hsts seen.txt http://www.harbor.example/ 2>&1 | grep -E
 
 The same command as before, with `http://`. But now there is **no line with port 80**. curl has not even tried. It says why: `Switched from HTTP to HTTPS due to HSTS`.
 
-**The danger of this line** is that it can't be taken back quickly. You tell it to browsers that you will never see again. In the lab, it is for 300 seconds. On real sites, you often find 31536000, a whole year. Here is the usual accident. The company also has a small control for the lights of the hall, on `lights.harbor.example`. It only speaks http. (For this recording it is a tiny web server on `desk`, and `--connect-to` leads the name there.) Somebody finds a line on the internet that looks more complete, with `includeSubDomains`:
+**The danger of this line** is that it can't be taken back quickly. You tell it to browsers that you will never see again. In the lab, it is for 300 seconds. On real sites, you often find 31536000, a whole year. Here is the usual accident. The company also has a small control for the lights of the hall, on `lights.harbor.example`. It only speaks http. (In the lab it is a tiny web server on `desk`, and `--connect-to` leads the name there. Start it with `desk$ mkdir lights; echo "Lights of the hall: on" > lights/index.html; python3 -m http.server 80 -d lights`.) Somebody finds a line on the internet that looks more complete, with `includeSubDomains`:
 
 ```text
 laptop$ curl -sS --hsts seen.txt --connect-to lights.harbor.example::192.168.10.30: http://lights.harbor.example/
 Lights of the hall: on
 web$ sed -i "s/max-age=300/max-age=300; includeSubDomains/" nginx.conf
+$ sudo ./netlab.sh reload nginx
 laptop$ curl -sS --hsts seen.txt https://harbor.example/
 <h1>Harbor</h1>
 laptop$ curl -sS --hsts seen.txt --connect-to lights.harbor.example::192.168.10.30: http://lights.harbor.example/
@@ -377,6 +378,7 @@ How do you see it? In a browser, `http://` turns into `https://` by itself, with
 
 ```text
 web$ sed -i "s/max-age=300; includeSubDomains/max-age=0/" nginx.conf
+$ sudo ./netlab.sh reload nginx
 laptop$ curl -sS --hsts seen.txt https://harbor.example/
 <h1>Harbor</h1>
 laptop$ curl -sS --hsts seen.txt --connect-to lights.harbor.example::192.168.10.30: http://lights.harbor.example/
@@ -387,7 +389,7 @@ So introduce it in steps: 300 seconds for a week, then a day, then a month, and 
 
 ### The missing link: find it, repair it, prove it
 
-The most common mistake with a *new* certificate:
+Build the lab afresh first, with `sudo ./netlab.sh fix`. It takes no second fault on top of the first one. Then comes the most common mistake with a *new* certificate:
 
 ```text
 $ sudo ./netlab.sh break half-chain
@@ -417,7 +419,7 @@ Your browser would perhaps open the page all the same. It remembers intermediate
 ```text
 web$ grep "ssl_certificate " /run/netlab/nginx.conf
     ssl_certificate /run/netlab/tls/new-cert.pem; ssl_certificate_key /run/netlab/tls/site.key;
-web$ for f in /run/netlab/tls/new*; do echo "$f: $(grep -c BEGIN $f)"; done
+web$ for f in /run/netlab/tls/new*.pem; do echo "$f: $(grep -c BEGIN $f)"; done
 /run/netlab/tls/new-cert.pem: 1
 /run/netlab/tls/new-chain.pem: 1
 /run/netlab/tls/new-fullchain.pem: 2
@@ -449,7 +451,7 @@ How to get a certificate of your own, run a small authority for the office, and 
 
 ## Build it by hand
 
-You will build the key exchange, signatures, certificates and the browser's check. Then a crook will try to get in, three times. It is about 90 lines. The numbers are far too small for real use, and the idea is the same.
+You will build the key exchange, signatures, certificates and the browser's check. Then a crook will try to get in, twice. It is about 90 lines. The numbers are far too small for real use, and the idea is the same.
 
 ### Build 1: A half in public
 
@@ -535,6 +537,8 @@ def check(chain: list[Certificate], wanted: str, today: int, trusted: dict[str, 
 
 The fourth, whether the server owns the key, comes in the next part. It cannot be answered from the certificate.
 
+One thing that every browser checks is missing in our `check`: whether each issuer is allowed to sign others. The certificate of an authority says so (`CA:TRUE`), and that of a web site does not. Without this check, the owner of any site could sign a certificate for your bank.
+
 ### Build 5: The handshake
 
 ```python
@@ -594,7 +598,7 @@ both sides have the same key: True
 ```
 
 - The key is the same on both sides, although it was never sent.
-- The missing intermediate produces the message that you will see most often in real life.
+- The missing intermediate produces a message that you will meet again and again in real life.
 - The last crook has a perfect certificate, because it is a copy. The signature gives them away.
 - **Break it on purpose:** remove the check of `proof` in `connect`, so that it only looks at the verdict. The crook with the stolen copy is now connected, and nobody has noticed anything.
 
@@ -793,7 +797,7 @@ if __name__ == "__main__":
 | --- | --- | --- |
 | `certificate has expired` | Nobody renewed it, it was renewed and the server not reloaded, or your clock is wrong | Compare `openssl x509 -noout -dates` for the file and for what the server sends; then `date`. Renew, *reload*, and let it run by itself |
 | `unable to get local issuer certificate` | The server does not send the intermediate, or it is a private CA | `s_client`: how many certificates are in the chain? Only one: use the full chain in the server's settings. Complete: tell your machine about the CA |
-| Name does not match | Wrong certificate, or the server does not know the name and shows its default | Try with and without `-servername`. Get a certificate that lists the name, or correct `server_name` in the settings |
+| Name does not match | Wrong certificate, or the server does not know the name and shows its default | Try with `-servername NAME`, and with `-noservername`. Get a certificate that lists the name, or correct `server_name` in the settings |
 | `wrong version number` | The port does not speak TLS | `curl http://` on the same port. Often `https` was typed for port 80, or `ssl` is missing in the line `listen` |
 | `handshake failure`, `no shared cipher` | One side is very old | `s_client -tls1_2`, `-tls1_3`. Update the old side. Do not switch the new one back to old versions |
 | `alert protocol version`, `unsupported protocol` | One side speaks only TLS 1.0 or 1.1, and the other has switched them off | `versions.sh`, and in the server's log at the level `info`: whose address is it? Update this device, or give it a door of its own inside |

@@ -68,12 +68,12 @@ The opposite mistake, a prefix that is too long, turns neighbours into strangers
 
 ### Step 5: Two addresses are taken
 
-In every subnet, two addresses are not for machines:
+In every subnet up to /30, two addresses are not for machines:
 
 - the first, with all machine bits 0, is the name of the network itself: `192.168.10.0`
 - the last, with all machine bits 1, is the **broadcast address**: `192.168.10.255`, which means everyone here
 
-So a /24 has 256 addresses and room for 254 machines. Learn a few sizes by heart, and count from them. One bit more in the prefix halves the size.
+So a /24 has 256 addresses and room for 254 machines. Learn a few sizes by heart, and count from them. One bit more in the prefix halves the size. The two smallest sizes keep nothing back. On a cable with two ends nobody needs a broadcast, so both addresses of a /31 go to machines. A /32 is one single address.
 
 | Prefix | Mask | Addresses | Machines | Typical use |
 | --- | --- | --- | --- | --- |
@@ -86,6 +86,7 @@ So a /24 has 256 addresses and room for 254 machines. Learn a few sizes by heart
 | /28 | 255.255.255.240 | 16 | 14 | A few servers |
 | /29 | 255.255.255.248 | 8 | 6 | A handful of public addresses from a provider |
 | /30 | 255.255.255.252 | 4 | 2 | A cable between two routers |
+| /31 | 255.255.255.254 | 2 | 2 | The same cable, with no address to spare |
 | /32 | 255.255.255.255 | 1 | 1 | One single machine |
 
 ### Step 6: When the cut is not on a dot
@@ -155,7 +156,7 @@ You may read elsewhere about classes A, B and C. That was the system before 1993
 2. Change **The other address** to `192.168.20.5` and press **Work it out**. At which bit do they first differ?
 3. Now drag **Prefix length** down until the answer changes to "yes, directly". You have just made the mistake of Step 4.
 4. Go back to `192.168.10.30`, and drag the prefix up. Are the two still neighbours at /28? At /29? Say it before you look.
-5. Set the prefix to 30. How many machines fit?
+5. Set the prefix to 30. How many machines fit? And is **My address** still one that a machine may have?
 
 ### Ten masks to read
 
@@ -320,7 +321,7 @@ The last two commands print nothing. One address was deleted, both are gone, and
 ip addr del 192.168.10.20/24 dev eth0; ip addr add 192.168.10.21/24 dev eth0; ip route add default via 192.168.10.1
 ```
 
-(Or tell the kernel before you begin that the next one shall move up: `sysctl -w net.ipv4.conf.all.promote_secondaries=1`.)
+(Or tell the kernel before you begin that the next one shall move up: `sysctl -w net.ipv4.conf.all.promote_secondaries=1`. On an Ubuntu server it often does so already, because systemd-networkd, the program that sets the addresses there, switches this on for its cards. `sysctl net.ipv4.conf.eth0.promote_secondaries` tells you: 1 is on.)
 
 What you type with `ip` lasts until the machine restarts. A real machine reads its address from its settings when it starts, or gets it from [DHCP](/networking/services/dhcp/). So after a repair by hand, find the place where the wrong mask is written down, or the fault comes back with the next restart. On an Ubuntu server that is a file in `/etc/netplan/`, put into force with `sudo netplan apply`. On a desktop, NetworkManager keeps it: `nmcli connection show` lists the connections, and `nmcli connection modify` changes one. If the address comes from DHCP, the mask is wrong on the DHCP server, and every machine on that network has it.
 
@@ -384,7 +385,7 @@ ping: connect: Network is unreachable
 
 ## Build it by hand
 
-You will write the arithmetic behind every subnet calculator, about 55 lines, and check it against Python's own `ipaddress`.
+You will write the arithmetic behind every subnet calculator, about 60 lines, and check it against Python's own `ipaddress`.
 
 ### Build 1: Text to number and back
 
@@ -432,6 +433,8 @@ One line, and every machine on the internet runs it for every packet.
 def describe(address: str, length: int) -> str:
     first = network(address, length)
     last = first | ~mask(length) & 0xFFFFFFFF
+    if length > 30:                                # a /31 and a /32 keep nothing back
+        return f"{text(first)}/{length}: machines {text(first)} to {text(last)}, no broadcast, {last - first + 1} in all"
     return f"{text(first)}/{length}: machines {text(first + 1)} to {text(last - 1)}, broadcast {text(last)}, {last - first - 1} in all"
 ```
 
@@ -607,6 +610,8 @@ def neighbour(me: str, length: int, other: str) -> bool:
 def describe(address: str, length: int) -> str:
     first = network(address, length)
     last = first | ~mask(length) & 0xFFFFFFFF
+    if length > 30:                                # a /31 and a /32 keep nothing back
+        return f"{text(first)}/{length}: machines {text(first)} to {text(last)}, no broadcast, {last - first + 1} in all"
     return f"{text(first)}/{length}: machines {text(first + 1)} to {text(last - 1)}, broadcast {text(last)}, {last - first - 1} in all"
 
 

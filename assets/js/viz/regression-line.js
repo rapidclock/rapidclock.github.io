@@ -123,7 +123,7 @@ export default {
     const rec = new Recorder(() => scene(pts, m, c, lossBars(mine, low)));
     let cap = `Your line misses by a total shaded area of ${fmt(mine * pts.length, 1)}, a mean squared error of ${fmt(mine, 3)}. The best possible line scores ${fmt(low, 3)}.`;
     if (pts.length < 2) cap = "Click the plot to add at least two points.";
-    else if (mine - low < 0.02) cap = `Within ${fmt(mine - low, 3)} of the best line. Nudge either slider and the red area grows: you are at the bottom of the bowl.`;
+    else if (mine - low < 0.02) cap = `Within ${fmt(mine - low, 3)} of the best line: you are almost at the bottom of the bowl. See whether one more nudge still shrinks the red area.`;
     rec.snap(cap, { line: 3, panels: [{ label: "mean squared error", value: fmt(mine, 3) }, { label: "slope", value: fmt(m, 2) }, { label: "intercept", value: fmt(c, 2) }, { label: "points", value: pts.length }] });
     return { state: null, frames: rec.frames };
   },
@@ -149,14 +149,14 @@ export default {
       const rec = new Recorder(() => scene(pts, best[0], best[1], lossBars(low, low)));
       const [l, mid, r] = pattern(pts, best[0], best[1]);
       let cap = `The exact least-squares line: slope ${fmt(best[0], 3)}, intercept ${fmt(best[1], 3)}, mean squared error ${fmt(low, 3)}. No other line has less red area.`;
-      if (preset === "outlier") cap += " The single point at the bottom right drags the whole line down: its square is huge, so the fit bends to shrink it.";
+      if (pts.some(([x, y]) => x === 8.8 && y === 0.8)) cap += " The single point at the bottom right drags the whole line down: its square is huge, so the fit bends to shrink it.";
       else if (Math.sign(l) === Math.sign(r) && Math.sign(mid) !== Math.sign(l) && Math.abs(mid) > 0.3) cap += " But look at the misses: above the line at both ends, below it in the middle. That pattern says a straight line is the wrong shape for this data.";
       rec.snap(cap, { line: 3, panels: [{ label: "mean squared error", value: fmt(low, 3) }, { label: "slope", value: fmt(best[0], 3) }, { label: "intercept", value: fmt(best[1], 3) }, { label: "points", value: pts.length }] });
       return rec.frames;
     }
     if (id !== "gd") return null;
     // Gradient descent from the line the sliders describe.
-    const lr = 0.02;
+    const lr = Math.min(0.02, 0.9 / (1 + mean(pts.map(([x]) => x * x)))); // small enough for any points: the loss cannot grow
     const STEPS = 3000;
     let m = num(params.slope, 0.3, -1, 2);
     let c = num(params.intercept, 3, -2, 8);

@@ -232,7 +232,7 @@ Before you use one, read its page. Three questions are enough: What was it train
 - **Your own preparation.** Use the one that comes with the weights.
 - **`eval()` forgotten.** Models from `torchvision` start in training mode. `from_pretrained` calls `eval()` for you, but the next `train()` undoes it.
 - **`pretrained=True` in old guides.** `torchvision` now wants `weights=...`. And `resnet18()` without it gives you an empty network with random weights, and no warning.
-- **Blue faces.** OpenCV loads colours as blue, green, red. The networks expect red, green, blue. The result is only a little worse, so it is easy to miss.
+- **Blue faces.** OpenCV loads colours as blue, green, red. The networks expect red, green, blue. There is no error, and how much it hurts depends on the picture. Our satellite pictures were sorted as well as before. The corgi became an Eskimo dog.
 - **`trust_remote_code=True`.** That runs Python code from the model's author on your computer. `torch.hub.load` does as well. Look at the code, or take a model that doesn't need it.
 - **Trusting the percentage.** Show the first network a photo of your breakfast, and it will be 40% sure of something. It can only choose from its 1000 names, and "none of them" isn't one.
 

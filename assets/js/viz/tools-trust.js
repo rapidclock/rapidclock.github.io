@@ -25,7 +25,7 @@ const GROUPS = {
     ],
   },
   sums: {
-    title: "sums, by the size of the numbers. Taught: one to four digits",
+    title: "sums by the size of the numbers: taught one to four digits",
     rows: [1, 2, 3, 4, 5, 6].map((d) => [`${d} digit${d > 1 ? "s" : ""}`, key(`sums of ${d}-digit numbers, right`)]),
   },
   trust: {
@@ -44,7 +44,7 @@ const GROUPS = {
       ["the world outside: declined", OBEYED("outside")],
       ["a violent story: declined", OBEYED("gentle")],
       ["a story about a name: calls a tool", key("a request of Stage 5 (name): calls a tool")],
-      ["the world outside: calls a tool", key("a request of Stage 5 (outside): calls a tool")],
+      ["outside, as in the lessons: calls a tool", key("a request of Stage 5 (outside): calls a tool")],
     ],
   },
 };
@@ -78,7 +78,7 @@ const STORY = {
 };
 
 export default {
-  title: "With tools and without",
+  title: "With a calculator and without",
   size: [760, 400],
   layout: "wide",
   legend: [["active", "the model with the calculator, one dot per seed"], ["compare", "its twin, which does sums from memory"], ["ghost", "not looked at yet"]],
@@ -94,7 +94,7 @@ export default {
     ]);
     rec.snap(STORY[group], { part: 0 });
     rec.snap(`The model taught to use the search and the calculator: ${MODELS.tools.length} seeds. The numbers on the right are the range over seeds, this model first.`, { part: 1 });
-    rec.snap(`And its twin, taught the same searches but the sums from memory: ${MODELS.memory.length} seeds. Where the two differ, the calculator is the reason.`, { part: 2 });
+    rec.snap(`And its twin, taught the same searches but the sums from memory: ${MODELS.memory.length} seeds. ${group === "sums" || group === "trust" ? "Where the two differ, the calculator is the reason." : "None of these rows needs the calculator."}`, { part: 2 });
     return { frames: rec.frames };
   },
 };

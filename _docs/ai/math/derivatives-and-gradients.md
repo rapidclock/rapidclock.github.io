@@ -182,6 +182,7 @@ def gradient(p: np.ndarray) -> np.ndarray:
 ```python
 def nudge_gradient(f, p: np.ndarray, h: float = 1e-6) -> np.ndarray:
     """Measure every slope by nudging one input and holding the others still."""
+    p = p.astype(float)          # in whole numbers the nudge would be rounded away
     g = np.zeros_like(p)
     for i in range(len(p)):
         up, down = p.copy(), p.copy()
@@ -285,7 +286,7 @@ A forgotten factor of 2, from the `2 * (b + 1) ** 2` term. The nudge disagrees a
 
 ### Take it further
 
-- Add a third dial to `loss`, derive its slope, and check it. `nudge_gradient` needs no change. Why?
+- Add a third dial to `loss`, derive its slope, and check it. Give `here` and `step` a third number too, and take out the compass loop, which knows only two directions. `nudge_gradient` needs no change. Why?
 - Make the steepest-direction loop go round in steps of 1 degree and confirm that the winner matches the gradient's own angle.
 - Add a third route to the fork: `y = u * v + x`. What should the total be?
 
@@ -327,6 +328,7 @@ def gradient(p: np.ndarray) -> np.ndarray:
 
 def nudge_gradient(f, p: np.ndarray, h: float = 1e-6) -> np.ndarray:
     """Measure every slope by nudging one input and holding the others still."""
+    p = p.astype(float)          # in whole numbers the nudge would be rounded away
     g = np.zeros_like(p)
     for i in range(len(p)):
         up, down = p.copy(), p.copy()
@@ -395,7 +397,7 @@ The gradient by rule matches the gradient by nudging. The dot product of gradien
 
 ## Where it shows up
 
-- **Training anything.** Every learning algorithm on this track after [Linear Regression](/ai/ml/linear-regression/) computes a gradient and steps against it.
+- **Training almost anything.** Nearly every learning algorithm on this track after [Linear Regression](/ai/ml/linear-regression/) computes a gradient and steps against it.
 - **Automatic differentiation** in PyTorch, JAX and TensorFlow is Steps 5 and 6 run by the framework ([Build an Autograd Engine](/ai/neural-networks/autograd/) makes a tiny one).
 - **Residual connections** in transformers are a deliberate fork: one route goes straight past the layer, with slope 1, so blame always gets through ([The Transformer](/ai/transformers/transformer-architecture/)).
 - **Sensitivity analysis and saliency maps:** "which input pixels would change the output most?" is a gradient with respect to the input.
@@ -403,7 +405,7 @@ The gradient by rule matches the gradient by nudging. The dot product of gradien
 ## Limits
 
 - A gradient is local. It tells you about the slope under your feet, not about the valley on the other side of the hill.
-- Flat regions give gradients near zero, so learning stalls even when the answer is still wrong. This is the vanishing-gradient problem of [Recurrent Networks](/ai/neural-networks/recurrent-networks/).
+- Flat regions give gradients near zero, so learning stalls even when the answer is still wrong. In a long pipeline the same happens to the early stages alone (Step 7). That is the vanishing-gradient problem of [Recurrent Networks](/ai/neural-networks/recurrent-networks/).
 - Some choices have no gradient at all: picking a word, calling a tool. [From Base Model to Assistant](/ai/llms/base-model-to-assistant/) shows what is done instead.
 
 ## Check yourself

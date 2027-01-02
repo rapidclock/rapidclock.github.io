@@ -34,7 +34,7 @@ There is a second price. Each closed connection occupies a port for another minu
 
 ### Step 2: Keep it on a shelf
 
-So don't throw it away. When the answer has come, the program puts the connection on a shelf. The next question takes it down again. This shelf is called a **connection pool**. Every library for databases has one, browsers have one, and so has every proxy. In libraries for the web, it often hides behind the word *session* or *client*.
+So don't throw it away. When the answer has come, the program puts the connection on a shelf. The next question takes it down again. This shelf is called a **connection pool**. Most libraries for databases have one, and browsers have one. A proxy can have one for the servers behind it, but look whether it is switched on: nginx does it by itself only since version 1.29.7 (March 2026). In libraries for the web, it often hides behind the word *session* or *client*.
 
 This gives you a simple test for programs that are slow for no good reason: do they create a new client for each question? Then they pay the full price every time.
 
@@ -59,13 +59,13 @@ program        firewall       server
 rests 50 s  <  forgets 350 s, hangs up after 60 s
 ```
 
-The smallest number on the right-hand side counts. If you can't change them and need long rests, send a small sign of life (*keepalive*) more often than the most forgetful one forgets.
+The smallest number on the right-hand side counts. If you can't change them and need long rests, send a small sign of life (*keepalive*) more often than the one in the middle forgets. Against the patience of the server it does not help: TCP over there answers the sign by itself, and the program never hears of it. The server only stays if it gets a real question now and then.
 
 Can you be completely safe? No. The server may hang up at the very moment when your question is on its way. Then the goodbye and the question cross in the middle of the line, and nobody has made a mistake. What remains is to **ask again**. For "show me the menu" this is harmless. For "pay 100" it is not. You don't know whether the question arrived before or after the goodbye, so perhaps it has been paid already. A program may only repeat by itself what does no harm when it happens twice. That is why libraries repeat a `GET` silently, and give you the error for a `POST`.
 
 ### Step 5: How large should the shelf be?
 
-There is a rule that is older than computers (*Little's law*), and it needs one multiplication:
+There is a rule for everything that comes, stays a while and goes (*Little's law*, proved in 1961), and it needs one multiplication:
 
 > connections in use at the same time = questions per second × seconds per question
 
@@ -261,15 +261,19 @@ State      Recv-Q Send-Q Local Address:Port Peer Address:Port Process
 FIN-WAIT-2 0      0         192.0.2.80:7000  203.0.113.2:34014
 ```
 
-`CLOSE-WAIT` on the side of the one who asks: the goodbye is there (this is the 1 in `Recv-Q`), and the program has not looked. tcpdump shows the whole story. (Shortened. The first column is the time since the line before.)
+`CLOSE-WAIT` on the side of the one who asks: the goodbye is there (this is the 1 in `Recv-Q`), and the program has not looked. tcpdump shows the whole story. (Two bare confirmations of the laptop are left out. The first column is the time since the line before.)
 
 ```text
-00:00:00.001123 IP 192.168.10.20.56978 > 192.0.2.80.7000: Flags [P.], seq 1:6      the question
-00:00:00.005486 IP 192.0.2.80.7000 > 192.168.10.20.56978: Flags [P.], seq 1:14     the soup
-00:00:05.007499 IP 192.0.2.80.7000 > 192.168.10.20.56978: Flags [F.], seq 14       "goodbye"
-00:00:01.954569 IP 192.168.10.20.56978 > 192.0.2.80.7000: Flags [P.], seq 6:11     the next question
-00:00:00.010282 IP 192.0.2.80.7000 > 192.168.10.20.56978: Flags [R]               "nobody is here"
+00:00:00.001426 IP 192.168.10.20.42848 > 192.0.2.80.7000: Flags [P.], seq 1:6      the question
+00:00:00.024113 IP 192.0.2.80.7000 > 192.168.10.20.42848: Flags [.], ack 6         "I have it"
+00:00:00.006446 IP 192.0.2.80.7000 > 192.168.10.20.42848: Flags [P.], seq 1:14     the soup
+00:00:05.007066 IP 192.0.2.80.7000 > 192.168.10.20.42848: Flags [F.], seq 14       "goodbye"
+00:00:02.954045 IP 192.168.10.20.42848 > 192.0.2.80.7000: Flags [P.], seq 6:11     the next question
+00:00:00.016726 IP 192.168.10.20.42848 > 192.0.2.80.7000: Flags [F.], seq 11       the program has ended: "goodbye"
+00:00:00.007667 IP 192.0.2.80.7000 > 192.168.10.20.42848: Flags [R]                "nobody is here"
 ```
+
+The last line comes one round trip after the next question: this time the answer really is from the shop.
 
 **The repair** is a shorter rest on the side of the one who asks, below the 5 seconds of the shop. Many pools call this setting **idle timeout**, *max idle time* or *keepalive expiry*. In the program further down you will build it.
 
@@ -298,7 +302,7 @@ ESTAB 0      0         192.0.2.80:7000  203.0.113.2:56384
 gw$ conntrack -L -p tcp --dport 7000 2>/dev/null | grep -v TIME_WAIT
 ```
 
-Both ends say ESTAB, in good faith. On the laptop, 5 bytes wait in `Send-Q`, and they have been repeated three times. (`1.105ms` means 1.105 *seconds* until the next attempt. `ss` puts the seconds in front of the point.) On `gw`, the list is empty. It has forgotten the connection, and drops what doesn't belong to anything.
+Both ends say ESTAB, in good faith. On the laptop, 5 bytes wait in `Send-Q`. They have been repeated four times: once as a probe, and three times by the timer. (`1.105ms` means 1.105 *seconds* until the next attempt. `ss` puts the seconds in front of the point.) On `gw`, the list is empty. It has forgotten the connection, and drops what doesn't belong to anything.
 
 **The repair**, if you can't change the firewall: a sign of life, more often than it forgets. The word `alive` switches it on in `ask.py`:
 
@@ -536,15 +540,15 @@ class Shop:
     def serve(self, line: socket.socket) -> None:
         line.settimeout(self.patience)
         try:
-            while question := line.recv(100):
-                self.cooked.append(question.decode().strip())
-                line.sendall(b"here is: " + question)
+            with line, line.makefile("rb") as questions:   # both are closed at the end
+                for question in questions:                 # whole lines, however they arrive
+                    self.cooked.append(question.decode().strip())
+                    line.sendall(b"here is: " + question)
         except TimeoutError:
             pass                                           # nobody says anything
-        line.close()
 ```
 
-`settimeout` is the patience. If nobody says anything for this long, `recv` gives up, and the shop closes the connection. `connections` counts how often somebody has come through the door, and `cooked` notes every question that has *arrived*.
+`settimeout` is the patience. If nobody says anything for this long, reading gives up, and the shop closes the connection. `connections` counts how often somebody has come through the door, and `cooked` notes every question that has *arrived*.
 
 ### Build 2: The shelf
 
@@ -582,10 +586,10 @@ def ask(pool: Pool, question: str, may_repeat: bool = False) -> str:
     line, used = pool.take()
     try:
         line.sendall(question.encode() + b"\n")
-        answer = line.recv(100)
-        if not answer:
-            raise ConnectionError("hung up without an answer")
-    except ConnectionError as error:
+        answer = line.makefile("rb").readline()            # the whole line, however it arrives
+        if not answer.endswith(b"\n"):
+            raise ConnectionError("hung up before the end of the answer")
+    except OSError as error:                               # hung up, or silent for too long
         line.close()
         if used and may_repeat:
             return ask(pool, question, may_repeat)         # once more, with another connection
@@ -594,7 +598,9 @@ def ask(pool: Pool, question: str, may_repeat: bool = False) -> str:
     return answer.decode().strip()
 ```
 
-Look at the line with `if used and may_repeat`. Two conditions. A *new* connection that fails is a real error: then nobody is there, and repeating does not help. And only the caller knows whether the question may arrive twice.
+Look at `readline` first. TCP carries a stream of bytes, and an answer can arrive in two pieces. The connection may only go back onto the shelf when the *whole* answer has been read. Whatever is left in it would be the answer to the next question.
+
+Then look at the line with `if used and may_repeat`. Two conditions. A *new* connection that fails is a real error: then nobody is there, and repeating does not help. And only the caller knows whether the question may arrive twice.
 
 ### Build 4: Use it
 
@@ -750,7 +756,7 @@ for asker, rest, others in CHAIN:
 ask(question):
   is there a connection on the shelf that has rested for less than REST?
     yes: take it          no: open a new one
-  send the question, read the answer
+  send the question, read the whole answer
   it worked:              put the connection back, with the time
   it failed, and the connection was used before, and the question may be repeated:
                           ask again with another connection
@@ -784,12 +790,12 @@ class Shop:
     def serve(self, line: socket.socket) -> None:
         line.settimeout(self.patience)
         try:
-            while question := line.recv(100):
-                self.cooked.append(question.decode().strip())
-                line.sendall(b"here is: " + question)
+            with line, line.makefile("rb") as questions:   # both are closed at the end
+                for question in questions:                 # whole lines, however they arrive
+                    self.cooked.append(question.decode().strip())
+                    line.sendall(b"here is: " + question)
         except TimeoutError:
             pass                                           # nobody says anything
-        line.close()
 
 
 class Stale(Exception):
@@ -820,10 +826,10 @@ def ask(pool: Pool, question: str, may_repeat: bool = False) -> str:
     line, used = pool.take()
     try:
         line.sendall(question.encode() + b"\n")
-        answer = line.recv(100)
-        if not answer:
-            raise ConnectionError("hung up without an answer")
-    except ConnectionError as error:
+        answer = line.makefile("rb").readline()            # the whole line, however it arrives
+        if not answer.endswith(b"\n"):
+            raise ConnectionError("hung up before the end of the answer")
+    except OSError as error:                               # hung up, or silent for too long
         line.close()
         if used and may_repeat:
             return ask(pool, question, may_repeat)         # once more, with another connection
@@ -905,7 +911,7 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary><code>send()</code> has returned without an error. The cable was pulled out a second ago. Where are the bytes?</summary>
-<p>In the send buffer of your own machine, visible as <code>Send-Q</code>. TCP repeats them for about 15 minutes. If the program ends or the machine loses power before that, they are gone, although <code>send</code> was "successful".</p>
+<p>In the send buffer of your own machine, visible as <code>Send-Q</code>. TCP repeats them for about 15 minutes. Even if the program ends, the system goes on for about two more minutes, so the bytes may still arrive. If the cable comes back too late, or the machine loses power, they are gone, although <code>send</code> was "successful".</p>
 </details>
 
 <details class="check">

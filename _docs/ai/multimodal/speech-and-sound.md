@@ -28,7 +28,7 @@ Compare the lists and they have nothing in common. One speaker began a hundredth
 
 In your inner ear, short hairs near the entrance answer to high tones and long ones deep inside to low tones. The brain never receives the pressure curve. It receives *which tones are present, and how strongly, right now*.
 
-We can compute that. Take a short slice of the recording, about 25 thousandths of a second, and ask how much of each frequency is in it. The **Fourier transform** does exactly this: it writes any slice as a sum of pure tones. You don't need the formula here. `np.fft.rfft` gives you one strength per frequency.
+We can compute that. Take a short slice of the recording, about 25 thousandths of a second, and ask how much of each frequency is in it. The **Fourier transform** does exactly this: it writes any slice as a sum of pure tones. You don't need the formula here. `np.fft.rfft` gives you one complex number per frequency, and its size, `np.abs`, is the strength.
 
 Move the slice along by 10 thousandths of a second and repeat. Put the columns side by side.
 
@@ -54,7 +54,7 @@ The result is a **spectrogram**: time runs to the right, pitch goes up, darkness
 
 You can *see* the word: a low stripe and a high one, then two others, both higher. Whether the recording began a little earlier or later changes nothing in this picture's shape.
 
-Two adjustments copy the ear once more. We hear the step from 200 to 300 hertz clearly and the one from 7,000 to 7,100 not at all, so the bands are narrow at the bottom and wide at the top. This is the **mel scale**. And twice the energy doesn't sound twice as loud, so we take the [logarithm](/ai/math/exponentials-and-logarithms/).
+Two adjustments copy the ear once more. We hear the step from 200 to 300 hertz clearly and the one from 7,000 to 7,100 hardly, so the bands are narrow at the bottom and wide at the top. This is the **mel scale**. And twice the energy doesn't sound twice as loud, so we take the [logarithm](/ai/math/exponentials-and-logarithms/).
 
 The same simple recogniser, on both views:
 
@@ -64,7 +64,7 @@ words recognised
   comparing the pictures   100%
 ```
 
-**Choosing the right view of the data did all the work.** No learning was needed.
+**Choosing the right view of the data did all the work.** No network was needed, only the average of 20 recordings of each word.
 
 ### Step 3: And for pictures you have a toolbox
 
@@ -74,7 +74,7 @@ To give a *language model* ears, do what you did for eyes: speech encoder, conne
 
 ### Step 4: To speak, it needs sound as tokens
 
-Listening is input. To *talk*, the model must produce sound, and a language model produces tokens. So we need a codebook of sounds, like the one for pictures in [Image Autoencoders](/ai/images/image-autoencoders/).
+Listening is input. To *talk*, the model must produce sound, and a language model produces tokens. So we need a codebook of sounds, like the one for pictures in [Image Autoencoders](/ai/images/image-autoencoders/). (That is one of two ways. Many programs that read a text aloud have no codebook: a [flow-matching](/ai/images/flow-matching/) model draws the spectrogram, and a second network turns it into a wave.)
 
 One codebook is not enough. With 32 entries you get 32 different sounds, and a fine description would need millions of entries. The way out is lovely: **describe, then describe what is left over.**
 
@@ -90,7 +90,7 @@ codebooks   tokens per moment   bits per moment   detail lost
 
 The first codebook gets the gist, the later ones add detail. Six codebooks of 32 entries can express 32⁶, about a billion different moments, with 192 stored entries.
 
-Real codecs do this with learned encoders. EnCodec makes 75 moments per second, each with 2 to 16 tokens from books of 1,024. At two tokens, a second of speech takes 1,500 bits, where a phone call uses about 64,000.
+Real codecs do this with learned encoders. EnCodec makes 75 moments per second, each with 2 to 32 tokens from books of 1,024. At two tokens, a second of speech takes 1,500 bits, where a phone call uses about 64,000.
 
 ### Step 5: Two ways to build a voice assistant
 
@@ -123,27 +123,29 @@ Codec tokens describe any sound, so the same recipe makes music and noises: a la
 
 The upper curve is what the microphone writes down. Below is its spectrogram.
 
-1. Switch between **yes**, **no**, **stop** and **go**. Can you tell the words apart by the curve? By the picture?
+1. Switch between **yes**, **no**, **stop** and **go**. Can you tell the words apart by the curve? By the picture? (All four curves are two humps. In the picture each word has four stripes of its own.)
 2. Set **Slice** to its shortest. You see exactly *when* the sound changes, and the pitch is smeared.
 3. Set it to its longest: sharp pitch, blurred time. You can't have both. About 25 thousandths of a second is where speech people settled.
-4. Raise **Noise** until the curve is a mess. The stripes survive much longer.
+4. Raise **Noise** until the curve is a mess. The stripes survive much longer. (The curve is lost at 1, the stripes only at about 2.5. Then set **Slice** to 100 ms: they come back.)
 
 ## Getting the data ready
 
-- **Bring everything to one sample rate and one channel.** Do it with a proper resampler. Dropping every third sample folds high tones into false low ones, the sound version of the staircase in [Images as Data](/ai/images/images-as-data/).
+- **Bring everything to one sample rate and one channel.** Do it with a proper resampler. Simply keeping every third sample folds high tones into false low ones, the sound version of the staircase in [Images as Data](/ai/images/images-as-data/).
 - **Cut at pauses**, not every ten seconds through the middle of words.
 - **Check that text and sound match.** Web transcripts are shifted, shortened or for another video. Run a small recogniser and drop pairs that disagree badly.
 - **Split by speaker.** The same voice in training and test makes the score a lie.
-- **Open sets to start with:** LibriSpeech (1,000 hours of read English books, CC BY 4.0), Common Voice (many languages, donated recordings, CC0). Read each one's terms on its own page, they change.
+- **Open sets to start with:** LibriSpeech (1,000 hours of read English books, CC BY 4.0), Common Voice (many languages, donated recordings, CC0; since October 2025 only from the Mozilla Data Collective, with an account). Read each one's terms on its own page, they change.
 - **A voice identifies a person.** Get consent, and treat recordings like photos of faces.
 
 ## Build it by hand
 
-You will make words out of tones, compute a spectrogram, recognise words in it, and build a codec with several codebooks. About 80 lines of NumPy, a few seconds.
+You will make words out of tones, compute a spectrogram, recognise words in it, and build a codec with several codebooks. About 95 lines of NumPy, a few seconds.
 
 ### Build 1: Sound
 
 ```python
+import numpy as np
+
 RATE = 8000                                     # samples per second
 WORDS = {"yes": [(300, 2300), (1500, 3200)],    # two "syllables", two tones each
          "no": [(500, 1500), (450, 900)],
@@ -183,7 +185,7 @@ def spectrogram(wave, size=256, step=128, bands=24):
     return np.log10(out + 1)
 ```
 
-The `window` fades each slice in and out. Without it, the hard cut at both ends would itself sound like a click, with a bit of every frequency.
+At 8,000 samples per second, 256 samples are 32 thousandths of a second, and the slice moves on by 16. The `window` fades each slice in and out. Without it, the hard cut at both ends would itself sound like a click, with a bit of every frequency.
 
 ### Build 3: Look at it
 
@@ -257,6 +259,32 @@ def decode(codes, books):
     return sum(book[codes[:, i]] for i, book in enumerate(books))
 ```
 
+### Build 6: Listen, then squeeze
+
+```python
+rng = np.random.default_rng(0)
+wave = say("yes", rng)
+picture = spectrogram(wave)
+print(f"'yes' is {len(wave):,} numbers, its picture is {picture.shape[0]} x {picture.shape[1]}")
+draw(picture)
+
+print("\nwords recognised")
+print(f"  comparing raw waves      {hearing_test(lambda w: w, rng):.0%}")
+print(f"  comparing the pictures   {hearing_test(spectrogram, rng):.0%}")
+
+many = np.concatenate([spectrogram(say(w, rng, rng.uniform(0.85, 1.15))) for w in WORDS for _ in range(80)])
+new = np.concatenate([spectrogram(say(w, rng, rng.uniform(0.85, 1.15))) for w in WORDS for _ in range(20)])
+spread = ((new - many.mean(0)) ** 2).mean()
+books = learn_codec(many, 6, 32, rng)
+print("\ncodebooks   tokens per moment   bits per moment   detail lost")
+for n in (1, 2, 4, 6):
+    back = decode(encode(new, books[:n]), books[:n])
+    print(f"{n:6d} {n:15d} {5 * n:18d} {((new - back) ** 2).mean() / spread:16.0%}")
+print("first moments of 'yes' as tokens:", encode(picture, books[:3])[4:8].tolist())
+```
+
+The codec learns from 320 words spoken at slightly different pitches and is tested on 80 new ones. "Detail lost" compares its error with that of somebody who always answers with the average.
+
 ### Check it
 
 ```text
@@ -289,7 +317,7 @@ first moments of 'yes' as tokens: [[28, 8, 26], [28, 8, 20], [28, 8, 24], [28, 8
 - "Comparing raw waves" should be poor, "comparing the pictures" near 100%.
 - Each extra codebook must lower the detail lost.
 
-**Break it on purpose.** Learn the second codebook from the original vectors instead of from what is left over:
+**Break it on purpose.** Learn the later codebooks from the original vectors instead of from what is left over: in `learn_codec`, write `learn_book(x, size, rng)`.
 
 ```text
      2               2                 10             132%
@@ -302,10 +330,10 @@ The later books describe the wrong thing. They hold whole sounds where small cor
 
 ### Take it further
 
-1. Let speakers differ: pass a random `pitch` between 0.8 and 1.25 in the hearing test. How many recordings per word do you need now?
-2. Record yourself saying four words (a WAV file and Python's `wave` module) and run the test on them.
-3. Which codebook matters most? Replace the tokens of book 1, then of book 6, by random ones and compare.
-4. Train the tiny GPT from [Build a GPT](/ai/transformers/build-a-gpt/) on codec tokens of long word sequences.
+1. Let speakers differ: pass a random `pitch` between 0.8 and 1.25 in the hearing test. How many recordings per word do you need now? (With one you get 61%, with 20 about 90%, and even with 200 it stops at 96%. The average of many voices is a blur. Compare with each single recording instead of with their average, and 10 are enough for 99%.)
+2. Record yourself saying four words (a WAV file and Python's `wave` module) and run the test on them. (Bring the file to 8,000 samples per second first. And don't be disappointed. We took 69 real recordings of "yes", "no", "stop" and "go" by five people, and compared each with two or three others by the same person: 43%, where guessing gives 25%. A real word begins at another moment every time. Cut out the half second around the loudest part, make all equally loud, and it is 83%.)
+3. Which codebook matters most? Replace the tokens of book 1, then of book 6, by random ones and compare. (Book 1. With random tokens there, 175% of the detail is lost, so an average sound would be a better answer. With random tokens in book 6 it is 6% instead of 4%.)
+4. Train the tiny GPT from [Build a GPT](/ai/transformers/build-a-gpt/) on codec tokens of long word sequences. (With one codebook a word is 30 tokens, so raise `context` to 64. After 1,200 steps, about half a minute, it babbles in whole words: "go stop no go no". Later in the sentence the words begin to lose their length.)
 
 ## In code
 

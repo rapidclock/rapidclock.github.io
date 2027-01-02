@@ -75,12 +75,12 @@ if __name__ == "__main__":
     mine = {e.key: e.cpu_time_total for e in found.key_averages() if e.key.startswith("the ")}
     slowest = max(mine, key=mine.get)
     print("most of the time went into:", slowest)
-    print("more than ten times the rest:", mine[slowest] > 10 * min(mine.values()))
+    print("more than twice the rest:", mine[slowest] > 2 * min(mine.values()))
 ```
 
 ```text
 most of the time went into: the forgotten check
-more than ten times the rest: True
+more than twice the rest: True
 ```
 
 `record_function` gives a part of your code a name, and the profiler adds up the time for each name. For a full table, print `found.key_averages().table(sort_by="cpu_time_total", row_limit=10)`. On an NVIDIA card add `ProfilerActivity.CUDA`.
@@ -107,7 +107,7 @@ Normally, PyTorch does one operation after the other, as Python calls them. `tor
 model = torch.compile(model)                   # the first step takes long, the rest should be faster
 ```
 
-The first call takes seconds to minutes. For a script that runs for ten seconds, it is a loss. It starts over for each **new shape**, so the last, smaller batch costs another wait: use `drop_last=True`. If there is a `print` or an `if` that depends on a number in the middle, the program gets cut into pieces at that point, and there is less to gain. `torch.compile(model, fullgraph=True)` stops with a message instead, and shows you where.
+The first call takes seconds to minutes. For a script that runs for ten seconds, it is a loss. When a **second size** turns up, such as the smaller last batch, it compiles once more, this time for a size that may vary. After that, other sizes cost nothing. `drop_last=True` saves you that second wait. If there is a `print` or an `if` that depends on a number in the middle, the program gets cut into pieces at that point, and there is less to gain. `torch.compile(model, fullgraph=True)` stops with a message instead, and shows you where.
 
 ## What it did on two real machines
 
@@ -198,7 +198,7 @@ def kept(model: nn.Module, x: torch.Tensor) -> float:
 
 
 if __name__ == "__main__":
-    x = torch.randn(512, 256)
+    x = torch.randn(512, 256, generator=torch.Generator().manual_seed(1))
     for forget in (False, True):
         torch.manual_seed(0)
         model = Deep(forget)
@@ -208,11 +208,11 @@ if __name__ == "__main__":
 ```
 
 ```text
-ordinary    kept  54.0 MB for the way back, first slope 0.0805
-checkpoint  kept   4.7 MB for the way back, first slope 0.0805
+ordinary    kept  54.0 MB for the way back, first slope 0.0811
+checkpoint  kept   4.7 MB for the way back, first slope 0.0811
 ```
 
-A tenth of the memory, and the same slopes. The price is about a third more time, because the forward pass of each block is calculated twice, the second time on the way back. Do it for the big blocks, not for every layer.
+A tenth of the memory, and the same slopes. The price is time, up to about a third more (for this network we measured less than a fifth), because the forward pass of each block is calculated twice, the second time on the way back. Do it for the big blocks, not for every layer.
 
 ## Small things that cost nothing
 
@@ -254,5 +254,5 @@ Your training needs 210 ms for each step, with `num_workers=0`. The loader alone
 
 <details class="check">
 <summary>A model is compiled, and every tenth step takes 20 seconds. What is a likely reason?</summary>
-<p>New shapes. Each new length of a sentence or size of a batch starts the compiler again. Pad to a few fixed lengths, use <code>drop_last=True</code>, or allow the size to vary with <code>dynamic=True</code>.</p>
+<p>The compiler starts again, because something about the input is new. One new size is normal: after that, the compiled version takes other sizes too. If it keeps happening, perhaps somebody has set <code>dynamic=False</code>, or something else changes, such as the type of the numbers. Start the program with <code>TORCH_LOGS=recompiles</code> in front, and PyTorch prints the reason each time.</p>
 </details>

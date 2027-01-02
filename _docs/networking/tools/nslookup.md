@@ -42,7 +42,7 @@ Address: [[2001:db8:80::80]]
 1. **Whom you have asked.** Look at it every time. If this is not the server that you expect, the rest is about the wrong world.
 2. This sounds like a warning and is not one. It only means: this server is not the home of the name, it repeats what it has learned. Almost every answer that you ever get is of this kind.
 3. The IPv4 address.
-4. The IPv6 address. `nslookup` asks for both by itself, and `dig` does not.
+4. The IPv6 address. `nslookup` asks for both by itself, and `dig` does not. (The older version on macOS asks for IPv4 only. There you also need `nslookup -type=aaaa NAME`.)
 {% endcapture %}
 {% include anatomy.html out=out notes=notes %}
 
@@ -90,7 +90,7 @@ This works in the same way on Windows, and so it is the best question for a tele
 Three things that `dig` shows are missing here:
 
 - **How long the answer may be stored.** So you cannot tell a fresh answer from an old one.
-- **The exact verdict.** `nslookup` says `can't find` in a case where dig would tell you whether the name does not exist or the server has failed. The word in the bracket helps: `NXDOMAIN` or `SERVFAIL`.
+- **A clear verdict.** `nslookup` begins with `can't find` in both cases: if the name does not exist, and if the server has failed. Read on to the last word: `NXDOMAIN` or `SERVFAIL`.
 - **The flags.** So you don't see whether an answer comes from the home of the name. Only the words "Non-authoritative" tell you that it does **not**.
 
 (`host -v` and `nslookup -debug` show more. If you need that, use `dig`.)
@@ -115,7 +115,7 @@ The last line is the emergency solution, and quite a good one: ping looks for na
 | `** server can't find X: NXDOMAIN` | There is no such name | Typing mistake? Missing record? |
 | `** server can't find X: SERVFAIL` | The server could not find out | [dig](/networking/tools/dig/), and ask another server |
 | `** server can't find X: REFUSED` | This server does not work for you | Ask the right one |
-| `connection timed out; no servers could be reached` | No way to the server | The address in the first line: is it right? Can it be reached? |
+| `communications error to ADDRESS#53: timed out`, `no servers could be reached` | No way to the server | Is this address right? Can it be reached? (Older versions, as on macOS, say `connection timed out` without the address. Then look up whom you ask: `cat /etc/resolv.conf`) |
 | `*** Can't find X: No answer` | The name exists, but not with this kind of record. (Try it: `nslookup -type=txt web.harbor.example`) | Another `-type` |
 | `Non-authoritative answer` | Normal | Nothing |
 

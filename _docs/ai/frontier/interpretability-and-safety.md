@@ -61,10 +61,12 @@ Everything the two groups have in common cancels. What is left points from "not 
 
 ```text
 probe: direction found with labels matches the true one, cosine 1.00
-probe: reads 'French' correctly on 94.3% of prompts
+probe: finds 89% of the French prompts, calls 5.5% of the others French
 ```
 
-To read the concept, take any activation's dot product with the direction and compare it with a threshold. The 5.7% of mistakes are the echo from Step 2: other concepts in the prompt that overlap slightly with this direction.
+To read the concept, take any activation's dot product with the direction and compare it with a threshold. The mistakes are mostly the echo from Step 2: other concepts in the prompt that overlap slightly with this direction.
+
+Why two numbers and not one accuracy? Only 3% of the prompts are French. A probe that always says "no" would be right on 97% of them and find nothing ([Evaluating Models](/ai/ml/evaluating-models/)).
 
 ### Step 4: Steering: proof that the direction is real
 
@@ -84,10 +86,10 @@ Suppose every French prompt you collected also happened to be long. The program 
 
 ```text
 probe: direction found with labels matches the true one, cosine 0.73
-probe: reads 'French' correctly on 98.4% of prompts
+probe: finds 100% of the French prompts, calls 1.6% of the others French
 ```
 
-Accuracy went *up*, and the direction is wrong. It is now half "French" and half "long". Steer with it and you would lengthen the reply as well as translate it. High probe accuracy shows that something separates the piles. It does not show that the something is your concept. Careful prompt pairs, identical except for the one thing, are the only defence ("Getting the data ready" below).
+Both numbers got *better*, and the direction is wrong. It is now half "French" and half "long". Steer with it and you would lengthen the reply as well as translate it. Test it on prompts where the two come apart and it fails: it finds only half of the short French prompts, and calls a third of the long English ones French. A good score on your own piles shows that something separates them. It does not show that the something is your concept. Careful prompt pairs, identical except for the one thing, are the only defence ("Getting the data ready" below).
 
 ### Step 6: Finding the directions without labels
 
@@ -103,7 +105,7 @@ The program trains one on its activations, with no labels at all:
 sparse autoencoder, no labels: recovers 96 of 96 concept directions
 ```
 
-The sparsity penalty is doing all the work. Remove it and the network rebuilds the activations just as well with directions that mean nothing: 0 of 96.
+The sparsity penalty is doing all the work. Remove it and the network rebuilds the activations even better (8% error instead of 38%) with directions that mean nothing: 0 of 96. Readable units are paid for with a less faithful copy.
 
 On real models the units are called **features**. In 2023 this turned the 512 neurons of a one-layer model into thousands of readable features, including one for Hebrew script that no single neuron showed. In 2024 it was run on a production model with 34 million features, from "the Golden Gate Bridge" to "code containing a security flaw" to abstract ones that fire for the same idea in any language.
 
@@ -143,7 +145,7 @@ Behind all of these sits **alignment**: making a system's goals match what its d
 - **"Neural networks are black boxes. Nothing inside can be understood."** Directions for specific concepts have been found, checked by steering, and traced into circuits. The box is murky, not black.
 - **"So now we can read a model's mind."** A fraction of it, for a given prompt, through a simplified copy. Step 8 is the honest summary.
 - **"Each neuron stands for one concept."** With more concepts than neurons, a concept is a direction across many neurons and a neuron takes part in many concepts.
-- **"My probe is 98% accurate, so I have found the concept."** You have found something that separates your two sets of prompts. Step 5 got 98.4% with the wrong direction.
+- **"My probe finds every example, so I have found the concept."** You have found something that separates your two sets of prompts. Step 5 found 100% with the wrong direction.
 - **"There is a 'deception' feature, so deception can be detected."** A feature that fires on some deception is not a guarantee that it fires on all of it.
 - **"If you want to know why a model did something, ask it."** Its explanation is more generated text. The addition example shows it can differ from the computation that actually ran.
 - **"It passed the safety evaluations, so it is safe."** Evaluations cover what someone thought to test, and a model may act differently when it can tell it is being tested.
@@ -156,7 +158,7 @@ Find and steer works on two numbers taken from synthetic activations, in which a
 
 1. Lower the class separation until the probe's accuracy drops towards 50%. With nothing to separate, the "direction" found is noise.
 2. Drag "Steer the amber point" until its reading crosses the threshold. Only that point moves.
-3. In Superposition, with five features, switch on feature 1 alone, then 1 and 3. Then raise the number of features and find where two at once become unreadable.
+3. In Superposition, with five features, switch on feature 1 alone: it reads 1.00, and its neighbours 0.31. Then switch on 1 and 3. Both drop to 0.19, and feature 2, which is off, reads 0.62. Two at once are already unreadable. Lower the number of features to two, and the reading is clean again.
 
 ## Getting the data ready
 
@@ -174,6 +176,8 @@ You need [Vectors](/ai/math/vectors/) and [NumPy for this track](/ai/math/numpy/
 ### Build 1: Activations with concepts hidden inside
 
 ```python
+import numpy as np
+
 D, FEATURES = 32, 96        # 32 numbers per activation, 96 concepts packed into them
 
 def make_activations(rng, directions, n):
@@ -248,7 +252,8 @@ found = probe(acts, french)
 print(f"probe: direction found with labels matches the true one, cosine {found @ directions[0]:.2f}")
 reading = acts @ found
 threshold = (reading[french].mean() + reading[~french].mean()) / 2
-print(f"probe: reads 'French' correctly on {np.mean((reading > threshold) == french):.1%} of prompts")
+said_yes = reading > threshold
+print(f"probe: finds {said_yes[french].mean():.0%} of the French prompts, calls {said_yes[~french].mean():.1%} of the others French")
 english = acts[~french][0]
 print(f"steer: reading {english @ found:+.2f} before, {(english + found) @ found:+.2f} after adding the direction")
 
@@ -266,13 +271,13 @@ Run the complete program (it is under "In code"). It prints:
 96 concepts in 32 dimensions: mean overlap between two directions 0.14
 neuron 0 responds to 28 different concepts
 probe: direction found with labels matches the true one, cosine 1.00
-probe: reads 'French' correctly on 94.3% of prompts
+probe: finds 89% of the French prompts, calls 5.5% of the others French
 steer: reading +0.05 before, +1.05 after adding the direction
 sparse autoencoder, no labels: recovers 96 of 96 concept directions
 ```
 
 - One neuron responds to 28 concepts.
-- The probe recovers the labelled direction exactly and reads it with about 94% accuracy.
+- The probe recovers the labelled direction almost exactly and finds nine in ten French prompts with it.
 - Steering moves the reading by exactly 1, the length of the vector added.
 - The autoencoder finds all 96 directions without being told any of them.
 
@@ -295,17 +300,17 @@ Then confound the probe. Restore the 0.2, and just before `french = present[:, 0
 
 ```text
 probe: direction found with labels matches the true one, cosine 0.73
-probe: reads 'French' correctly on 98.4% of prompts
+probe: finds 100% of the French prompts, calls 1.6% of the others French
 ```
 
-The probe became more accurate and less correct, as in Step 5.
+The probe scores better and is less correct, as in Step 5. (Only 16 French prompts are left, so your own numbers may jump about with another seed. The direction is wrong with every seed.)
 
 ### Take it further
 
-1. Raise the chance that a concept is present from 0.03 to 0.3 and run again. Why does the autoencoder now struggle? What does that say about which concepts are easy to find?
-2. Train the autoencoder with `width` 48, half the true number. Look at what the learned directions match. Then try 384.
-3. Remove a concept by steering: subtract `(english @ found) * found` from an activation and check that its reading is now zero. This is how a "refusal direction" is ablated.
-4. Replace the difference of means with a logistic regression probe ([Logistic Regression](/ai/ml/logistic-regression/)) and compare the two directions, with and without the confound.
+1. Raise the chance that a concept is present from 0.03 to 0.3 and run again. Why does the autoencoder now struggle? What does that say about which concepts are easy to find? (It finds 0 of 96. About 29 concepts are now present at once in 32 numbers, so "only a few are on" is false, and the penalty switches nearly every unit off for good. At 0.1 it still finds 29. Too rare is bad as well: a concept in one prompt of 1,000 is not found either. Easy ones are seen often and seldom together.)
+2. Train the autoencoder with `width` 48, half the true number. Look at what the learned directions match. Then try 384. (48 units find about 30 concepts cleanly. The others settle between several concepts. 384 units find all 96, about a dozen of them twice, and most of the spare units match nothing well.)
+3. Remove a concept by steering: subtract `(english @ found) * found` from an activation and check that its reading is now zero (up to rounding, about 10⁻¹⁷). This is how a "refusal direction" is ablated.
+4. Replace the difference of means with a logistic regression probe ([Logistic Regression](/ai/ml/logistic-regression/)) and compare the two directions, with and without the confound. (It classifies better, 98.7% right, and points less well at the concept: cosine 0.90 where the difference of means has 1.00. It tilts away from concepts that disturb the reading. With the confound it is fooled too, with 0.66 for the concept and 0.48 for its companion.)
 
 ## In code
 
@@ -386,7 +391,8 @@ def main() -> None:
     print(f"probe: direction found with labels matches the true one, cosine {found @ directions[0]:.2f}")
     reading = acts @ found
     threshold = (reading[french].mean() + reading[~french].mean()) / 2
-    print(f"probe: reads 'French' correctly on {np.mean((reading > threshold) == french):.1%} of prompts")
+    said_yes = reading > threshold
+    print(f"probe: finds {said_yes[french].mean():.0%} of the French prompts, calls {said_yes[~french].mean():.1%} of the others French")
     english = acts[~french][0]
     print(f"steer: reading {english @ found:+.2f} before, {(english + found) @ found:+.2f} after adding the direction")
 
@@ -406,7 +412,7 @@ Output:
 96 concepts in 32 dimensions: mean overlap between two directions 0.14
 neuron 0 responds to 28 different concepts
 probe: direction found with labels matches the true one, cosine 1.00
-probe: reads 'French' correctly on 94.3% of prompts
+probe: finds 89% of the French prompts, calls 5.5% of the others French
 steer: reading +0.05 before, +1.05 after adding the direction
 sparse autoencoder, no labels: recovers 96 of 96 concept directions
 ```

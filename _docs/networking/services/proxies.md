@@ -111,7 +111,7 @@ Three traps lie in this table:
 Now to the other side. Behind a reverse proxy, your program is visited by only one machine: the proxy. Three things that every web program wants to know are gone:
 
 - **Who asks?** The connection comes from the proxy's address.
-- **For which site?** Most proxies write their own idea of `Host` into the second question.
+- **For which site?** nginx and Apache write their own idea of `Host` into the second question, unless you tell them not to. (Others, such as Caddy and Traefik, leave it as it is.)
 - **With TLS or without?** TLS has ended at the proxy. The second connection is mostly plain HTTP.
 
 So the proxy has to write it down. For this there are headers that everybody has agreed on: `X-Forwarded-For` (who), `X-Forwarded-Host` or simply the original `Host` (which site), and `X-Forwarded-Proto` (`http` or `https`). The program has to read them. If one half of the agreement is missing, you get the developer's troubles: visitors from 127.0.0.1, links to 127.0.0.1, and a circle of redirects.
@@ -131,7 +131,7 @@ Two connections, so two suspects. The error message nearly always says which, if
 | `503`, `502`, `504` from a proxy | The proxy | The second: name, connection or patience |
 | `404`, `500` or a page | The server | None. Both halves work |
 
-With `CONNECT`, curl says it like this: `CONNECT tunnel failed, response 403`. This number *can't* come from the web server, because there is no connection to it yet. Without TLS, look at the headers: `Server: squid` or `Via:` give the deputy away.
+With `CONNECT`, curl says it like this: `CONNECT tunnel failed, response 403`. This number *can't* come from the web server, because there is no connection to it yet. Without TLS, look at the headers. `Server: squid` means that the deputy itself has written this answer. `Via:` only says that the answer has come through a deputy. It stands in the web server's own errors, too.
 
 ## What people get wrong
 
@@ -217,9 +217,10 @@ User-Agent: curl/8.5.0
 Accept: */*
 Proxy-Connection: Keep-Alive
 Via: 1.1 files.harbor.internal (squid/6.14)
+kiosk$ kill $!
 ```
 
-The whole address in the first line, and in the answer a `Via` that says who has carried it. With TLS, `curl -v` shows the other kind of question. This is the beginning of its output:
+(`$!` is the number of the program that you have put into the background last. So this stops the listener.) The whole address in the first line, and in the answer a `Via` that says who has carried it. With TLS, `curl -v` shows the other kind of question. This is the beginning of its output:
 
 ```text
 kiosk$ curl -sSv -x http://192.168.20.5:3128 https://www.harbor.example/api/health
@@ -262,10 +263,10 @@ kiosk$ tcpdump -i eth0 -n udp port 53 > /tmp/kiosk.txt 2>&1 &
 files$ tcpdump -i eth0 -n udp port 53 > /tmp/files.txt 2>&1 &
 kiosk$ curl -sS http://api.harbor.example/api/health
 {"ok":true}
-kiosk$ kill %1; cat /tmp/kiosk.txt
+kiosk$ kill $!; cat /tmp/kiosk.txt
 ...
 0 packets captured
-files$ kill %1; cat /tmp/files.txt
+files$ kill $!; cat /tmp/files.txt
 ...
 15:34:18.750737 IP 192.168.20.5.49183 > 192.168.20.1.53: 8012+ A? api.harbor.example. (36)
 15:34:18.754907 IP 192.168.20.5.49183 > 192.168.20.1.53: 56676+ AAAA? api.harbor.example. (36)
@@ -421,7 +422,7 @@ files$ ss -ltn 'sport = :3128'
 State Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
 $ sudo ./netlab.sh start squid
 kiosk$ curl -sS https://www.harbor.example/
-<h1>Harbor</h1>
+<h1>Harbor, now with coffee</h1>
 ```
 
 Look at the address in the message. It is the *proxy's*. This is the first half. Now three pages whose second half fails:
@@ -476,7 +477,7 @@ http_access deny all
 files$ sed -i 's|192.168.11.0|192.168.10.0|' /run/netlab/proxy/squid.conf
 $ sudo ./netlab.sh reload squid
 kiosk$ curl -sS https://www.harbor.example/
-<h1>Harbor</h1>
+<h1>Harbor, now with coffee</h1>
 ```
 
 ### The program behind the deputy
@@ -607,10 +608,11 @@ def understand(head: bytes) -> tuple[str, str, int, bytes]:
     method, target, version = first.split(" ")
     if method == "CONNECT":                                # only a name and a port
         host, port = target.rsplit(":", 1)
-        return method, host, int(port), b""
+        return method, host.lower(), int(port), b""        # CHESS and chess are the same name
     url = urlsplit(target)                                 # a whole address
+    path = (url.path or "/") + ("?" + url.query if url.query else "")
     keep = [h for h in headers if not h.lower().startswith(("proxy-", "connection:"))]
-    lines = [f"{method} {url.path or '/'} {version}", *keep, "Via: 1.1 office-proxy", "Connection: close"]
+    lines = [f"{method} {path} {version}", *keep, "Via: 1.1 office-proxy", "Connection: close"]
     question = "\r\n".join(lines) + "\r\n\r\n"
     return method, url.hostname or "", url.port or 80, question.encode()
 ```
@@ -647,8 +649,11 @@ class Proxy:
         self.names, self.log = names, []                   # names: the proxy's own DNS
 
     def serve(self, visitor: socket.socket) -> None:
-        head, rest = read_head(visitor)
-        self.handle(visitor, head, rest)
+        try:
+            head, rest = read_head(visitor)
+            self.handle(visitor, head, rest)
+        except OSError as trouble:                         # one of them has hung up: the end for this visitor only
+            self.log.append(f"gave up: {trouble}")
         visitor.close()
 
     def handle(self, visitor: socket.socket, head: bytes, rest: bytes) -> None:
@@ -658,6 +663,7 @@ class Proxy:
             return self.refuse(visitor, 403, method, target)
         try:
             server = socket.create_connection(self.names[host, port], timeout=2)
+            server.settimeout(None)                        # two seconds to open, but any time to answer
         except (KeyError, OSError):
             return self.refuse(visitor, 503, method, target)
         if method == "CONNECT":
@@ -693,7 +699,7 @@ def listen(answer) -> tuple[str, int]:
 
     def run() -> None:
         while True:
-            answer(door.accept()[0])
+            threading.Thread(target=answer, args=(door.accept()[0],), daemon=True).start()
 
     threading.Thread(target=run, daemon=True).start()
     return door.getsockname()
@@ -717,7 +723,7 @@ def vault(line: socket.socket) -> None:
     line.close()
 ```
 
-The vault does not speak HTTP. It takes scrambled bytes and unscrambles them. For the proxy that must not make a difference.
+`listen` gives every connection a thread of its own. Otherwise one open tunnel would keep everybody else waiting. The vault does not speak HTTP. It takes scrambled bytes and unscrambles them. For the proxy that must not make a difference.
 
 ### Build 6: Use it
 
@@ -951,10 +957,11 @@ def understand(head: bytes) -> tuple[str, str, int, bytes]:
     method, target, version = first.split(" ")
     if method == "CONNECT":                                # only a name and a port
         host, port = target.rsplit(":", 1)
-        return method, host, int(port), b""
+        return method, host.lower(), int(port), b""        # CHESS and chess are the same name
     url = urlsplit(target)                                 # a whole address
+    path = (url.path or "/") + ("?" + url.query if url.query else "")
     keep = [h for h in headers if not h.lower().startswith(("proxy-", "connection:"))]
-    lines = [f"{method} {url.path or '/'} {version}", *keep, "Via: 1.1 office-proxy", "Connection: close"]
+    lines = [f"{method} {path} {version}", *keep, "Via: 1.1 office-proxy", "Connection: close"]
     question = "\r\n".join(lines) + "\r\n\r\n"
     return method, url.hostname or "", url.port or 80, question.encode()
 
@@ -981,8 +988,11 @@ class Proxy:
         self.names, self.log = names, []                   # names: the proxy's own DNS
 
     def serve(self, visitor: socket.socket) -> None:
-        head, rest = read_head(visitor)
-        self.handle(visitor, head, rest)
+        try:
+            head, rest = read_head(visitor)
+            self.handle(visitor, head, rest)
+        except OSError as trouble:                         # one of them has hung up: the end for this visitor only
+            self.log.append(f"gave up: {trouble}")
         visitor.close()
 
     def handle(self, visitor: socket.socket, head: bytes, rest: bytes) -> None:
@@ -992,6 +1002,7 @@ class Proxy:
             return self.refuse(visitor, 403, method, target)
         try:
             server = socket.create_connection(self.names[host, port], timeout=2)
+            server.settimeout(None)                        # two seconds to open, but any time to answer
         except (KeyError, OSError):
             return self.refuse(visitor, 503, method, target)
         if method == "CONNECT":
@@ -1020,7 +1031,7 @@ def listen(answer) -> tuple[str, int]:
 
     def run() -> None:
         while True:
-            answer(door.accept()[0])
+            threading.Thread(target=answer, args=(door.accept()[0],), daemon=True).start()
 
     threading.Thread(target=run, daemon=True).start()
     return door.getsockname()

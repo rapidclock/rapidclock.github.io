@@ -212,7 +212,7 @@ def colour_of(x):
 
 def frechet(a, b) -> float:
     """The distance between two clouds of feature vectors, each described by its mean and covariance."""
-    a, b = a.double().cpu(), b.double().cpu()
+    a, b = a.cpu().double(), b.cpu().double()              # in this order: an Apple chip has no 64-bit numbers
     ca, cb = torch.cov(a.T), torch.cov(b.T)
     cross = torch.linalg.eigvals(ca @ cb).real.clamp(min=0).sqrt().sum()
     return float(((a.mean(0) - b.mean(0)) ** 2).sum() + ca.trace() + cb.trace() - 2 * cross)
@@ -226,7 +226,7 @@ def fit(name, model, loss_fn, n, steps, batch, lr, folder=None, half=False, aver
     plan = lambda s: lr * min(1, (s + 1) / min(200, steps / 5)) * (.55 + .45 * math.cos(math.pi * s / steps))
     point, first = folder / f"{name}_{steps}.pt" if folder else None, 0
     if point and point.exists():                           # an earlier run was cut off, or finished: carry on from there
-        kept = torch.load(point, map_location=DEVICE)
+        kept = torch.load(point, map_location=DEVICE, weights_only=True)
         model.load_state_dict(kept["model"])
         opt.load_state_dict(kept["opt"])
         if average:
@@ -282,8 +282,8 @@ def train(grey, labels, steps, batch, size, folder=None, half=False):
 
 
 def load(path):
-    """Rebuild the networks and fill in the weights. Loading plain numbers this way cannot run anybody's code."""
-    kit = torch.load(path, map_location=DEVICE)
+    """Rebuild the networks and fill in the weights. With weights_only, loading cannot run anybody's code."""
+    kit = torch.load(path, map_location=DEVICE, weights_only=True)
     for name, net in (("judge", Judge()), ("ae", Autoencoder()), ("flow", FlowTransformer())):
         net.load_state_dict(kit[name])
         kit[name] = net.to(DEVICE).eval()

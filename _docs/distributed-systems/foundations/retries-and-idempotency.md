@@ -309,7 +309,7 @@ Each exercise has its result in brackets. The solutions are below.
 - The server reads the body with `self.rfile.read(int(self.headers["Content-Length"]))` and the key with `self.headers.get("Idempotency-Key")`.
 - The client makes `request = urllib.request.Request(url, data=b"50")` and adds the key with `request.add_header("Idempotency-Key", key)`.
 - Use `ThreadingHTTPServer`. With the plain `HTTPServer` the late answers queue up behind each other, and you get more attempts than you planned.
-- Sleep *after* the charge and before the reply, or nothing dangerous happens.
+- Sleep *after* the charge and before the reply. If you sleep before it, the customer without a key is charged three times as well, but two of the charges come only after you have printed the total.
 
 </details>
 
@@ -490,7 +490,7 @@ with a key receipt for 50 after 3 attempts, customer charged 50
 
 `uuid.uuid4()` makes a random name so long that two people never get the same one. It is the usual way to choose a key.
 
-Here a lock keeps "look, work and store" together. That is enough as long as there is only one server process, and as long as it may forget everything at a restart. For more than that, take the database version above.
+Here a lock keeps "look, work and store" together. That is enough as long as there is only one server process, and as long as it may forget everything at a restart. For more than that, take the [database version](#at-work-the-key-and-the-work-in-one-transaction) below.
 
 </details>
 
@@ -540,7 +540,7 @@ address now:  New Street 9
 receipt for 50 / error: this key was used for another amount
 ```
 
-The version check does two jobs at once. It refuses a late copy of an old change, and it refuses a second copy of the same change, because the version has moved on. For "make it so" requests it is often all you need.
+The version check does two jobs at once. It refuses a late copy of an old change, and it refuses a second copy of the same change, because the version has moved on. For "make it so" requests it is often all you need. But if only the *answer* to your own change got lost, your second try is refused too. So after a refusal, read the record again. If it already says what you wanted, you are done.
 
 </details>
 
@@ -554,7 +554,7 @@ client:
     key = new unique id for this purchase, written down first
     for attempt in 1..max_attempts:
         reply = send(charge, amount, key) with timeout
-        if reply is a receipt: return it
+        if reply is a receipt or a clear no: return it
         sleep random(0, min(cap, base * 2^(attempt - 1)))
     report "unknown", and ask again later with the same key
 
@@ -792,7 +792,8 @@ def pay(bank: Bank, key: str, amount: int, now: float, crash: bool = False) -> s
                 return "in progress, ask again"
             with db:  # it has been silent for too long: only one may take over
                 won = db.execute(
-                    "UPDATE request SET since = ? WHERE key = ? AND since = ?",
+                    "UPDATE request SET since = ? WHERE key = ? AND since = ?"
+                    " AND reply IS NULL",  # the reply may have come just now
                     (now, key, since),
                 ).rowcount
             if not won:
@@ -981,7 +982,7 @@ Look at the test in `pay_v2` once more: the payment before must be a *no*. An an
 
 ### How many layers try again, and do they know of each other?
 
-**It shows itself like this.** A database gets slow for a minute, and one call in ten fails. That should be a small thing. Instead the database is flooded, fails completely, and stays down for half an hour after its own trouble is long over.
+**It shows itself like this.** A database gets slow for a minute, and nine calls in ten fail. After that minute, all should be well again. Instead the database is flooded, fails completely, and stays down for half an hour after its own trouble is long over.
 
 Every layer of the system was written by somebody who had read that a careful program tries again. So the app tries three times. The service that it calls tries three times. The library for the database, which nobody configured, tries three times by default. Each layer tries again only when the layer below has given up, so the tries multiply.
 
@@ -1096,7 +1097,7 @@ This is exercise 2 of this page, met at work. The repeat was on its way for four
 
 <details class="check">
 <summary>A server charges the card, then crashes before saving the idempotency key. What does the client's retry do, and how do you prevent it?</summary>
-<p>The retry finds no key and charges again. Prevent it by saving the charge and the key in one atomic transaction, so that after a crash either both exist or neither does.</p>
+<p>The retry finds no key and charges again. If the charge is a row in your own database, save it and the key in one atomic transaction, so that after a crash either both exist or neither does. If a bank takes the money, no transaction reaches it. Then claim the key first and pass it on to the bank, so that the bank recognizes the repeat.</p>
 </details>
 
 <details class="check">

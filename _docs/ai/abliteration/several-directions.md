@@ -55,7 +55,7 @@ Remove three units of u and one unit of v. The result (0, 0, 2) has zero dot pro
 
 In a real collection of pairs, the second difference rarely lands exactly on the first. A rounding error or a change of punctuation can add a tiny new component. If every nonzero difference earns another line, eventually we delete most of the model's working space.
 
-Stack the paired differences as rows of G. Use the [singular value decomposition](/ai/math/rank-and-svd/) to find perpendicular directions ordered by how much squared movement they explain. The right singular vectors are the rulers in our hidden space. Their singular values measure how much the examples moved along each ruler in aggregate.
+Stack the paired differences as rows of G. Use the [singular value decomposition](/ai/math/rank-and-svd/) to find perpendicular directions ordered by how much squared movement they explain. Its row patterns, called the **right singular vectors**, are the rulers in our hidden space. Their singular values measure how much the examples moved along each ruler in aggregate.
 
 We deliberately keep the common shift. If every pair moves by exactly (2, 0, 0), subtracting the mean difference from every row would leave zeros. **Centre the differences only if you want variation around the shared effect.**
 

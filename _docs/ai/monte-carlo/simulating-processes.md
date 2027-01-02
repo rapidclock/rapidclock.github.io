@@ -66,7 +66,7 @@ disk full (step 0.1 day): mean day 100.9   5% of paths by day 42.0   95% by day 
 
 The spreadsheet answer is (500 − 300) / 2 = 100 days, and the simulated mean agrees. But one path in twenty fills the disk by day 42, and the alert had better not be scheduled for day 90.
 
-The two rows use steps of one day and a tenth of a day. They nearly agree, as they should. The coarser step is late (103 against 101) because it looks at the level only once a day. A path that pokes above the limit between looks and drops back goes unnoticed. Whenever you step time, **rerun with a smaller step**. If the answer moves, the step was too large. Once the trend or the noise depends on *x*, the step size matters for a second reason: each step uses the value of *x* at its start for the whole step, and a long step lets that value go stale.
+The two rows use steps of one day and a tenth of a day. They nearly agree, as they should. The coarser step is late (103 against 101) because it looks at the level only once a day. A path that pokes above the limit between looks and drops back goes unnoticed. More paths do not repair that: two million of them give 103.2 ± 0.1 with the daily step, and the exact answer is 100. Only a smaller step does, and slowly, because this error shrinks with the square root of the step. A step ten times smaller leaves about a third of it. Whenever you step time, **rerun with a smaller step**. If the answer moves, the step was too large. Once the trend or the noise depends on *x*, the step size matters for a second reason: each step uses the value of *x* at its start for the whole step, and a long step lets that value go stale.
 
 ### Step 3: Events at random moments
 
@@ -122,15 +122,15 @@ utilisation   simulated wait   formula    19 in 20 wait less than
        0.95   1.948 s          1.900 s    6.08 s
 ```
 
-The simulation reproduces the formula, and the table is the opening problem in full. Going from 50% to 90% utilisation multiplies the wait by nine. The last five points, 90% to 95%, double it again. The 1 − ρ in the denominator means the wait grows without limit as spare capacity vanishes.
+The simulation reproduces the formula, and the table is the opening problem in full. Going from 50% to 90% utilisation multiplies the wait by nine. The last five points, 90% to 95%, double it again. The 1 − ρ in the denominator means the wait grows without limit as spare capacity vanishes. At 100% and above the formula no longer holds, because there is no average to find: the line grows for as long as you run. A simulation still prints a number, which only tells you how long the run was. At 105% it is about 25 seconds over 10,000 customers and 2,400 over a million.
 
 The last column is the number an engineer is usually asked for, and the formula above does not give it. At 90% utilisation the average wait is 0.9 seconds, but one request in twenty waits more than 2.9 seconds. The simulation holds every customer's wait, so any percentile is one line of code.
 
-This check matters beyond the queue. Exact formulas exist for this case and a few close relatives: several identical servers (the **Erlang C formula**, which Step 8 uses), and one server whose service times follow any distribution (the Pollaczek-Khinchine formula, which says among other things that constant service times halve the wait). Combine two of those changes, or add priorities, customers who give up, breakdowns, or arrivals that follow the time of day, and there is usually no formula. The simulator handles all of them with small edits. For arrivals that follow the time of day, for instance, make `rate` in `arrivals_by_small_steps` a function of each sliver's time. Validating the simulator where a formula exists is what earns the right to trust it where none does.
+This check matters beyond the queue. Exact formulas exist for this case and a few close relatives: several identical servers (the **Erlang C formula**, which Step 8 uses), and one server whose service times follow any distribution (the Pollaczek-Khinchine formula, which says among other things that constant service times halve the wait). Some other single changes have formulas too: priorities at one server, customers who give up (the Erlang A formula of call centres), or breakdowns. But combine two or three changes, or let the arrivals follow the time of day, and there is usually none. The simulator handles all of them with small edits. For arrivals that follow the time of day, for instance, make `rate` in `arrivals_by_small_steps` a function of each sliver's time. Validating the simulator where a formula exists is what earns the right to trust it where none does.
 
 ### Step 6: The error bar is wrong, by a lot
 
-Simulate 200,000 customers at 90% utilisation, and put an error bar on the average wait using the formula from [How Wrong Is the Estimate](/ai/monte-carlo/error-and-sample-size/), s/√n:
+Simulate 200,000 customers at 90% utilisation, and put an error bar on the average wait using the formula from [How Wrong Is the Estimate](/ai/monte-carlo/error-and-sample-size/), 1.96 × s/√n (every ± on this page is such a 95% range, and not one standard error):
 
 ```text
 one run of 200,000 customers: mean wait 0.917 s
@@ -148,11 +148,11 @@ correlation between one customer's wait and the next: 0.991
 
 The true scatter is ± 0.078 (the second line). The formula's error bar is about twenty times too small, and its "95%" intervals contain the truth 10% of the time.
 
-The last line shows the cause. Each customer's wait is almost identical to the previous customer's: correlation 0.991. If you waited a long time, the person behind you is waiting behind you. The formula s/√n assumes 200,000 *independent* samples. This run contains far fewer independent pieces of information, about six hundred. (The waits have a variance of 0.99 and the run's average has a variance of 0.040², and 0.99 ÷ 0.040² is about 600.) Successive samples that resemble each other are called **autocorrelated**, and they are the rule in any simulation that evolves through time.
+The last line shows the cause. Each customer's wait is almost identical to the previous customer's: correlation 0.991. If you waited a long time, the person behind you is waiting behind you. The formula s/√n assumes 200,000 *independent* samples. This run contains far fewer independent pieces of information, about six hundred. (The waits have a variance of 0.99. The averages of the 300 runs have a standard deviation of 0.078 ÷ 1.96 = 0.040, so a variance of 0.040², and 0.99 ÷ 0.040² is about 600.) Successive samples that resemble each other are called **autocorrelated**, and they are the rule in any simulation that evolves through time.
 
 Two fixes, both simple.
 
-**Independent replications.** Run the whole simulation many times with different random streams. The runs' averages are independent of each other, so the usual formula applies *to those averages*. This is the cleanest method, and the "actual spread" line above is what it reports.
+**Independent replications.** Run the whole simulation many times with different random streams. The runs' averages are independent of each other, so the usual formula applies *to those averages*. This is the cleanest method. The error bar of the combined answer is the spread of the averages divided by the square root of their number. For the 300 runs above that is 0.078 ÷ √300, or ± 0.0045, and their mean is 0.899.
 
 **Batch means.** If you have one long run, cut it into, say, 20 long consecutive stretches and average each. If the stretches are much longer than the time over which samples stay correlated, the 20 averages are nearly independent, and the usual formula applies to them. The batch-means line above did this and reported ± 0.108, the right order of size, and its intervals contain the truth 95% of the time.
 
@@ -168,7 +168,7 @@ mean wait of the first 2,000 customers from an empty start: 0.869 s (long-run va
 
 The first 2,000 customers of a run wait 0.87 seconds on average, against a long-run 0.90. The early stretch drags the estimate down. Including it produces a bias that no amount of replication removes, because every replication starts empty too.
 
-The standard remedy is to discard an initial stretch, the **warm-up period**, before collecting statistics. The runs in Steps 5 and 6 dropped their first 20,000 customers. How long is long enough? Plot the running average across many replications and see where it levels off, then discard generously beyond that. The closer the utilisation is to 1, the longer the system takes to forget its starting state.
+The standard remedy is to discard an initial stretch, the **warm-up period**, before collecting statistics. The runs in Steps 5 and 6 dropped their first 20,000 customers. How long is long enough? Average the wait of the first customer over many replications, then that of the second, and so on. See where these averages level off, and discard generously beyond that. The closer the utilisation is to 1, the longer the system takes to forget its starting state.
 
 Sometimes the start *is* the question (how long until the first overflow after a restart?). Then you keep it, and each replication is one sample of that transient.
 
@@ -230,8 +230,8 @@ Look also at the first row: the same system as Step 5, simulated here by the gen
 The left plot is the number of customers in the system over two minutes. The right plot is the theory: average wait against utilisation.
 
 1. Play the four frames at 90%. Watch how a pile-up forms from a clump of arrivals and how slowly it drains.
-2. Set **Utilisation** to 50%. The server is idle much of the time and the line rarely passes three.
-3. Raise it to 95%, then 98%. The vertical scale of the left plot changes. Read the amber dot against the curve.
+2. Set **Utilisation** to 50%. The server is idle for about half of the time. Clumps still lift the number of customers to eight or ten, but each spike is gone within a second or two.
+3. Raise it to 95%, then 98%. Both vertical scales change. Read the amber dot against the curve, and compare the two averages in the panel. At 98% they can be far apart, because 60,000 customers are too few there.
 4. Press **Run again** with a different **Seed** at 95%. The measured average moves noticeably between seeds, even with 60,000 customers. That is Step 6's autocorrelation.
 5. Set **Service times** to *Always exactly 0.1 s*. The arrival pattern is unchanged, but the curve and the dot drop to half. Removing variability from service removed half the waiting.
 
@@ -263,7 +263,7 @@ def days_until_full(start: float, limit: float, growth: float, noise: float, dt:
     return crossed
 ```
 
-All paths advance together, one time step per pass of the loop. `crossed` starts as "not yet" (`nan`) for every path and records the time of the first step at which the path is at or over the limit.
+All paths advance together, one time step per pass of the loop. `crossed` starts as "not yet" (`nan`) for every path and records the time of the first step at which the path is at or over the limit. The loop needs a positive `growth`. With zero or less, some paths take for ever to arrive or never do, and the loop does not end.
 
 ### Build 2: Random arrivals, two ways
 
@@ -308,6 +308,9 @@ The loop version is the definition. This version computes the same numbers with 
 ### Build 4: The queue as an event loop
 
 ```python
+import heapq
+
+
 def many_servers(rate: float, service_rate: float, servers: int, customers: int, rng: np.random.Generator) -> tuple[float, float]:
     """Event-by-event simulation of a queue with several servers. Returns mean wait and mean total time."""
     events = [(rng.exponential(1 / rate), "arrival")]      # a heap of (time, kind): the future, in time order
@@ -345,7 +348,7 @@ def exact_wait(rate: float, service_rate: float, servers: int) -> float:
     return all_busy / (total + all_busy) / (servers * service_rate - rate)
 ```
 
-`exact_wait` is the Erlang C formula. It first works out the chance that an arriving customer finds every server busy, from the terms load^k / k! for k = 0, 1, … up to the number of servers. That chance, divided by the spare capacity (servers × service rate − arrival rate), is the mean wait. With one server it reduces to the formula of Step 5. Keep it for checking any multi-server simulation you write.
+`exact_wait` is the Erlang C formula. It first works out the chance that an arriving customer finds every server busy, from the terms load^k / k! for k = 0, 1, … up to the number of servers. That chance, divided by the spare capacity (servers × service rate − arrival rate), is the mean wait. With one server it reduces to the formula of Step 5. Keep it for checking any multi-server simulation you write. It needs an arrival rate below servers × service rate, and returns a negative number otherwise.
 
 The heap holds future events as (time, kind) pairs. Each pass removes the earliest. An arrival schedules the next arrival and joins the line. A departure frees a server. Then anyone who can start service does, and their departure is scheduled. Changing the number of servers changes one comparison. Adding breakdowns or priorities would add an event kind and a rule.
 
@@ -372,11 +375,13 @@ def batch_interval(waits: np.ndarray, batches: int = 20) -> tuple[float, float]:
     return means.mean() - half, means.mean() + half
 ```
 
-With only 20 batch means, the multiplier for a 95% interval is 2.09 instead of 1.96. The larger number allows for the extra uncertainty in a spread estimated from few values.
+With only 20 batch means, the multiplier for a 95% interval is 2.09 instead of 1.96. The larger number allows for the extra uncertainty in a spread estimated from few values. It belongs to 20 batches: with 10 it is 2.26, and with 5 it is 2.78.
 
 ### Build 6: The experiments
 
 ```python
+rng = np.random.default_rng(0)
+
 print("steps   spread of final position   sqrt(steps)")
 for steps in (100, 400, 1_600):
     print(f"{steps:5d}   {walk_spread(steps, 10_000, rng):6.2f}                     {np.sqrt(steps):.0f}")
@@ -492,15 +497,15 @@ disk full (step 1.0 day): mean day 103.3   5% of paths by day 43.0   95% by day 
 disk full (step 0.1 day): mean day 100.3   5% of paths by day 76.8   95% by day 128.4
 ```
 
-With a step of one day nothing changes, since √1 = 1. With a step of a tenth of a day, the early-fill date moves from day 42 to day 77: most of the risk has disappeared. The model's answer now depends on the step size, which a correct model's never does. This bug is invisible if you only ever test with dt = 1, and it is the reason for Step 2's advice to rerun with a smaller step.
+With a step of one day nothing changes, since √1 = 1. With a step of a tenth of a day, the early-fill date moves from day 42 to day 77: most of the risk has disappeared. The model's answer now moves further with every smaller step (day 92 with a step of a hundredth), while a correct model's settles down. This bug is invisible if you only ever test with dt = 1, and it is the reason for Step 2's advice to rerun with a smaller step.
 
 ### Take it further
 
 1. **Your turn.** A help desk has one agent. Calls arrive at 5 an hour and take 10 minutes on average (both random, as on this page). What is the utilisation and the average wait? What happens to the wait if calls rise to 5.7 an hour? *Answer: the agent can handle 6 an hour, so utilisation is 5/6 = 83% and the wait is (5/6) / (6 × 1/6) = 0.83 hours, 50 minutes. At 5.7 an hour, utilisation is 95% and the wait is 0.95 / (6 × 0.05) = 3.2 hours.*
 2. Make service times constant (always 0.1 seconds) in `one_run` and rebuild the utilisation table. Compare with half the formula's value.
-3. Add impatience to `many_servers`: a customer who has waited more than one second leaves. Report the share who leave at 90% and 99% utilisation.
-4. Plot the running mean of the wait, averaged over 500 replications, against customer number. Use it to choose a warm-up period at 95% utilisation.
-5. Try batch means with 200 batches of 1,000 customers instead of 20 of 10,000. What happens to the coverage, and why?
+3. Add impatience to `many_servers`: a customer who has waited more than one second leaves. Report the share who leave at 90% and 99% utilisation. (About 5% and 8%.)
+4. At 95% utilisation, average the wait of each customer number over 500 replications. Print the mean of the 200 customers around number 100, 300, 1,000, 3,000 and 10,000, and use it to choose a warm-up period. (About 0.75, 1.2, 1.7, 1.8 and 1.9 seconds, against a long-run 1.9. Discard 10,000 or more.)
+5. Try batch means with 2,000 batches of 100 customers instead of 20 of 10,000. What happens to the coverage, and why? (It falls from about 0.94 to 0.68. A stretch of 100 customers is shorter than the queue's memory, so neighbouring averages still resemble each other. With 200 batches of 1,000 the loss is too small to see in 300 runs.)
 6. Change `days_until_full` into a simulator for a quantity that is pulled back towards a target: start at 400, with trend = 0.1 × (300 − level) and noise 10. Step 20,000 paths for 200 days. Where is the average on day 10, and what spread do the paths settle to? Run it with steps of 1 and 0.1. *Answer: the average decays towards 300, reaching about 337 on day 10 (the gap of 100 shrinks by the factor e⁻¹ every 10 days). The spread settles near 22.4, which is noise ÷ √(2 × 0.1). A step of 1 gives about 23.0, which is 3% too wide. A step of 0.1 gives 22.4, give or take 0.1 from one run to the next.*
 
 ## In code

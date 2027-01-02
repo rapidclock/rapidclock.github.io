@@ -57,7 +57,7 @@ function oneNeuronScene(targets, w1, w2, b, highlight) {
   out.push({ k: "edge", id: "e2", x1: 338, y1: 184, x2: 407, y2: 147, label: `w2 = ${fmt(w2, 1)}`, arrow: true });
   out.push({ k: "text", id: "bias", x: 430, y: 186, text: `b = ${fmt(b, 1)}`, size: 12, variant: "mono" });
   // The truth table, one text per column (SVG collapses runs of spaces).
-  const cols = [["x1", 0], ["x2", 30], ["z", 70], ["out", 110], ["want", 145]];
+  const cols = [["x1", 0], ["x2", 26], ["z", 62], ["out", 98], ["want", 130]];
   cols.forEach(([h, dx], c) => out.push({ k: "text", id: `th${c}`, x: 490 + dx, y: 70, text: h, size: 12, variant: "mono", state: "muted" }));
   INPUTS.forEach(([x, y], i) => {
     const z = w1 * x + w2 * y + b;
@@ -131,8 +131,12 @@ export default {
       const [a1, a2, ab, c1, c2, cb, o1, o2, ob] = P;
       const outs = INPUTS.map(([x, y]) => step(o1 * step(a1 * x + a2 * y + ab) + o2 * step(c1 * x + c2 * y + cb) + ob));
       const wrong = outs.filter((o, i) => o !== t[i]).length;
+      const fires = (u, v, c) => INPUTS.filter(([x, y]) => step(u * x + v * y + c)).map(([x, y]) => `(${x},${y})`).join(" ");
+      const [f1, f2] = [fires(a1, a2, ab), fires(c1, c2, cb)];
       const cap = wrong === 0
-        ? "XOR solved. h1 fires for \"at least one input\" (amber line), h2 for \"both inputs\" (rose line). In h1, h2 coordinates the four points need only one straight line (teal): at least one AND NOT both."
+        ? (f1 === "(0,1) (1,0) (1,1)" && f2 === "(1,1)"
+          ? "XOR solved. h1 fires for \"at least one input\" (amber line), h2 for \"both inputs\" (rose line). In h1, h2 coordinates the four points need only one straight line (teal): at least one AND NOT both."
+          : `XOR solved another way. h1 (amber line) fires for ${f1}, h2 (rose line) for ${f2}. In h1, h2 coordinates the four points need only one straight line (teal).`)
         : `${wrong} of 4 wrong. Each hidden neuron draws its own line on the left; the right plot shows where the four inputs land in hidden-neuron coordinates. Move the hidden lines until one straight line can separate circles from crosses on the right.`;
       const rec = new Recorder(() => hiddenScene(t, P));
       rec.snap(cap, { code: "hidden", line: 3, panels: [{ label: "mistakes", value: `${wrong} of 4`, state: wrong ? "warn" : undefined }, { label: "outputs", value: outs.join(" ") }, { label: "XOR wants", value: t.join(" ") }] });

@@ -61,7 +61,7 @@ A matrix takes a vector in and gives a vector out, so it is a function. Feed it 
 
 To see what a 2 × 2 matrix does, watch two points. By the second view, `[1, 0]` lands on the first column and `[0, 1]` lands on the second. Everything else follows from those two.
 
-So you can *design* a matrix by saying where those two points should go. To turn the plane by an angle $$\theta$$, `[1, 0]` must go to the arrow at that angle, which is $$[\cos\theta, \sin\theta]$$ from the last page. That gives the **rotation matrix**:
+So you can *design* a matrix by saying where those two points should go. To turn the plane by an angle $$\theta$$, `[1, 0]` must go to the arrow at that angle, which is $$[\cos\theta, \sin\theta]$$ from the last page. `[0, 1]` stays a quarter turn ahead of it. So it lands as far to the left as the first arrow is high, and as high as the first is far to the right: $$[-\sin\theta, \cos\theta]$$. Written as columns, the two give the **rotation matrix**:
 
 $$R = \begin{bmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta \end{bmatrix}$$
 
@@ -139,7 +139,7 @@ One convention to be ready for. Textbooks write $$Wx$$, with the vector as a col
 - **"Matrix multiplication multiplies matching entries."** That is `*`. The operation `@` takes rows against columns.
 - **"A × B is the same as B × A."** Usually not, and often one of them is not even allowed. Turning then stretching differs from stretching then turning.
 - **"`turn @ stretch` turns first."** The one nearest the vector acts first. Read from the right.
-- **"Multiplying by a bigger matrix adds information."** The output is a mixture of the columns, chosen by the input. A 768-number vector pushed through a (768, 3072) matrix comes out longer, and still carries only what the 768 numbers held.
+- **"Multiplying by a bigger matrix adds information."** The output is a mixture, chosen by the input. A 768-number vector times a (768, 3072) matrix gives a mixture of the matrix's 768 rows. That is 3,072 numbers, and they still carry only what the 768 held.
 - **"Every matrix has an inverse."** Only square ones that do not flatten anything. And in practice you rarely compute one: it is slow and magnifies rounding errors.
 - **"Transposing is only bookkeeping."** `A @ B.T` and `A.T @ B` answer different questions: rows against rows, or columns against columns.
 
@@ -155,10 +155,10 @@ This is Step 5, one entry at a time. Press Play, and before each step work out w
 
 {% include viz.html type="vector-playground" mode="matrix" title="A matrix as a machine" %}
 
-This is Step 4. Press Play to send every point through the matrix.
+This is Step 4. Press Play to send every point through the matrix. The picture calls the arrow `[1, 0]` x̂ and the arrow `[0, 1]` ŷ. This hat marks an arrow of length 1. It has nothing to do with a guess.
 
 1. Try **Rotate**, then **Shear**. In each case, check that the two arrows land on the matrix's two columns.
-2. Find the four numbers that undo the shear.
+2. Find the four numbers that undo the shear. To check them, multiply your matrix with the shear on paper, as in Step 5. The product must be the identity.
 3. Try **Squash to a line**. Afterwards, could you tell which dot started where?
 
 ## Build it by hand
@@ -229,7 +229,7 @@ for a, b in [(5, 3), (105, 103)]:
     print(f"q turned by {a}, k turned by {b}: dot product {(turn(a) @ q) @ (turn(b) @ k):.4f}")
 ```
 
-The loop turns two different arrows by different angles, first with a gap of 2, then with a gap of 2 again but a hundred further round. The dot products agree to every digit.
+The loop turns two different arrows by different angles, first with a gap of 2, then with a gap of 2 again but a hundred further round. The dot products agree in every digit shown.
 
 ### Build 6: Compose and undo
 
@@ -401,7 +401,7 @@ Three lines give the same scores by three routes. The rotation lines show that o
 
 ## Where it shows up
 
-- **Every neural network layer** is `bend(X @ W + b)`.
+- **The standard neural network layer** is `bend(X @ W + b)`.
 - **Attention** is `Q @ K.T`, every token against every other, followed by one more product ([Attention](/ai/transformers/attention/)).
 - **Embedding tables** are the one-hot product of Step 3 ([Embeddings](/ai/neural-networks/embeddings/)).
 - **Rotary positions** are Step 4's rotation, applied to pairs of numbers ([The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/)).

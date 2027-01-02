@@ -66,9 +66,10 @@ function draw(state) {
     const pts = [];
     for (let i = 0; i < n; i += stride) pts.push([i, Math.max(0, Math.min(1, chain[i]))]);
     if (pts.length > 1) scene.push(curve(`c${c}`, pts, T, COLOURS[c], { width: 1.2, opacity: 0.85 }));
+    else scene.push({ k: "dot", id: `start${c}`, x: T.sx(0), y: T.sy(chain[0]), r: 5, state: COLOURS[c] });
   });
   // Per-chain summary strip: mean (dot) and plus or minus one standard deviation (bar).
-  scene.push({ k: "text", id: "sl", x: 532, y: 270, text: "each chain: mean ± spread", size: 11, state: "muted" });
+  scene.push({ k: "text", id: "sl", x: 532, y: 286, text: "each chain: mean ± spread", size: 11, state: "muted" });
   scene.push({ k: "edge", id: "sax", x1: 474, y1: 254, x2: 590, y2: 254, state: "muted" });
   const kept = state.chains.map((c) => c.slice(drop));
   kept.forEach((chain, c) => {

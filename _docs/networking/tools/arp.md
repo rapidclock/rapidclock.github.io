@@ -63,9 +63,9 @@ Every entry begins with a shout and an answer. Watch both of them, and see which
 
 {% include viz.html type="packet-walk" to="desk" what="ping" title="The question before the first packet" %}
 
-1. Press play. The question goes to `ff:ff:ff:ff:ff:ff`, which means everybody. The switch copies it to every port. Only the desk answers, and only to the laptop.
-2. Send again. There is no question this time. The answer is in the table.
-3. Set **Fault** to **Wrong hardware address for the router** and send to `web`. The table has an entry, so the laptop does not ask. It writes the wrong address on every frame, with full confidence.
+1. Set **Tables** to **empty, first contact** and press **Send**. The question goes to `ff:ff:ff:ff:ff:ff`, which means everybody. The switch copies it to every port. Only the desk answers, and only to the laptop.
+2. Set **Tables** to **already filled** and send again. There is no question this time. The answer is in the table.
+3. Set **Fault** to **Laptop has a stale ARP entry**, and **Laptop sends to** to **web, far away**. The table has an entry, so the laptop does not ask. It writes the wrong address on every frame, with full confidence.
 
 The third case shows the weak point. The kernel trusts what the table says. So when the table is wrong, everything looks right, except that nothing arrives.
 
@@ -86,7 +86,7 @@ An entry is not simply there or not there. It gets older, and `ip neigh` tells y
 
 `STALE` looks like a fault and is not one. It is the normal state of an entry that has not been used for a minute. The two to look out for are `FAILED` and `PERMANENT`.
 
-On a Mac, `arp -an` shows no states: an entry is either complete or `(incomplete)`. `ndp -an`, for IPv6, has a column `S` with the state as one letter.
+On a Mac, `arp -an` shows no states: an entry is either complete or `(incomplete)`. `ndp -an`, for IPv6, has a column `St` with the state as one letter.
 
 ### Level 2: Ask by yourself
 
@@ -101,7 +101,7 @@ Sent 2 probes (1 broadcast(s))
 Received 2 response(s)
 ```
 
-This is like ping, one layer further down. No IP packet is sent, so no firewall for IP can stop it, and no wrong route can lead it astray. A machine that is silent on ping but answers here is alive and does not want to talk to you. A machine that is silent here is not on this cable:
+This is like ping, one layer further down. No IP packet is sent, so no firewall for IP can stop it, and no wrong route can lead it astray. A machine that is silent on ping but answers here is alive and does not want to talk to you. A machine that is silent here is not on this cable. (In a guest Wi-Fi, this rule fails. There the access point often [keeps the guests apart](/networking/link/wifi/), and then every neighbour is silent.)
 
 ```text
 laptop$ arping -c 2 -w 2 -I eth0 192.168.10.99
@@ -131,7 +131,7 @@ Sent 3 probes (1 broadcast(s))
 Received 4 response(s)
 ```
 
-Look at the hardware addresses in the square brackets. **One question, two different answers.** That is the proof, and there is no other explanation for it. From now on it depends on chance who gets your packets. On Linux, the answer that comes *first* is taken, and one that follows right behind it is ignored. Other systems take the last. Either way it is a race, and it is run again every few minutes, whenever the entry is renewed.
+Look at the hardware addresses in the square brackets. **One question, two different answers.** That is the proof. (There is one exception: a single Linux machine with two cards in the same network answers with both of them. So look first whether both addresses belong to one machine.) From now on it depends on chance who gets your packets. On Linux, the answer that comes *first* is taken, and one that follows right behind it is ignored. Other systems take the last. Either way it is a race, and it is run again every few minutes, whenever the entry is renewed.
 
 There is a special form that asks "is this address in use?" without disturbing anyone. Use it **before** you give an address to a machine:
 
@@ -220,7 +220,7 @@ This is harmless. The next packet simply asks again. If a fault disappears after
 
 <details class="check">
 <summary>Ping an address in your own network that is not in use, and look at the table straight away and again after ten seconds. What changes?</summary>
-<p>First the entry is <code>INCOMPLETE</code>: the kernel is still asking, once a second. After three attempts it is <code>FAILED</code>. A little later it is removed.</p>
+<p>First the entry is <code>INCOMPLETE</code>: the kernel is still asking, once a second. After three attempts it is <code>FAILED</code>. It stays like that until somebody asks for this address again. (Linux only tidies up when there are 128 entries or more.)</p>
 </details>
 
 <details class="check">

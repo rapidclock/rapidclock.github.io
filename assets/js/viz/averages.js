@@ -6,9 +6,9 @@ import { Recorder, plot, rng } from "./engine.js";
 import { fmt, linspace, mean, num } from "./ml-common.js";
 
 const SOURCES = {
-  die: { label: "A die roll (1 to 6)", lo: 1, hi: 6, step: 1, draw: (r) => r.int(1, 6), mean: 3.5, sd: Math.sqrt(35 / 12) },
-  quiz: { label: "A question, right 72% of the time", lo: 0, hi: 1, step: 1, draw: (r) => (r.uniform(0, 1) < 0.72 ? 1 : 0), mean: 0.72, sd: Math.sqrt(0.72 * 0.28) },
-  lopsided: { label: "Lopsided: mostly small, a few huge", lo: 0, hi: 6, step: 0, draw: (r) => Math.min(20, -Math.log(1 - r.uniform(0, 1))), mean: 1, sd: 1 },
+  die: { label: "A die roll (1 to 6)", lo: 1, hi: 6, step: 1, draw: (r) => r.int(1, 6), mean: 3.5, sd: Math.sqrt(35 / 12), fits: 5 },
+  quiz: { label: "A question, right 72% of the time", lo: 0, hi: 1, step: 1, draw: (r) => (r.uniform(0, 1) < 0.72 ? 1 : 0), mean: 0.72, sd: Math.sqrt(0.72 * 0.28), fits: 20 },
+  lopsided: { label: "Lopsided: mostly small, a few huge", lo: 0, hi: 6, step: 0, draw: (r) => Math.min(20, -Math.log(1 - r.uniform(0, 1))), mean: 1, sd: 1, fits: 80 },
 };
 const RUNS = 3000;
 const bell = (x, m, s) => Math.exp(-((x - m) ** 2) / (2 * s * s)) / (s * Math.sqrt(2 * Math.PI));
@@ -30,7 +30,7 @@ function averages(params) {
   const unit = src.step / n;
   const width = unit ? unit * Math.max(1, Math.ceil(span / 60 / unit)) : span / 60;
   const start = src.lo - (unit ? unit / 2 : 0);
-  const bins = Array(Math.ceil((src.hi + unit / 2 - start) / width + 1e-9)).fill(0);
+  const bins = Array(Math.ceil((src.hi + unit / 2 - start) / width - 1e-9)).fill(0);
   avgs.forEach((a) => {
     const k = Math.floor((a - start) / width + 1e-9);
     if (k >= 0 && k < bins.length) bins[k]++;
@@ -53,7 +53,7 @@ function averages(params) {
   rec.snap(
     n === 1
       ? "3,000 single draws. The amber line is the mean and the thick bar reaches one spread to each side. This is the shape of the source itself. Now raise n."
-      : `Each of the 3,000 values here is the average of ${n} draws. They still centre on ${fmt(src.mean)}, but the highs and lows inside each average cancel, so the spread is down from ${fmt(src.sd)} to ${fmt(sd, 3)}. The rule says ${fmt(src.sd)} / √${n} = ${fmt(se, 3)}.${n >= 20 ? " The rose bell curve fits, whatever shape you started from." : ""}`,
+      : `Each of the 3,000 values here is the average of ${n} draws. They still centre on ${fmt(src.mean)}, but the highs and lows inside each average cancel, so the spread is down from ${fmt(src.sd)} to ${fmt(sd, 3)}. The rule says ${fmt(src.sd)} / √${n} = ${fmt(se, 3)}.${n < 5 ? "" : n < src.fits ? " The rose line is the bell curve with this centre and spread. The bars do not fit it yet." : " The rose line is the bell curve with this centre and spread, and the bars fit it, although the source looks nothing like a bell."}`,
     { line: n === 1 ? 1 : 2, panels: [{ label: "measured spread", value: fmt(sd, 3), state: "active" }, { label: "spread of one / √n", value: fmt(se, 3) }] },
   );
   return rec.frames;

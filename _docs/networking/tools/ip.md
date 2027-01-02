@@ -44,7 +44,7 @@ laptop$ ip -br addr
 {% endcapture %}
 {% include anatomy.html out=out notes=notes %}
 
-`-br` means *brief*. Without it you get four lines for each card, and most of them you will never need.
+`-br` means *brief*. Without it you get six to eight lines for each card, and most of them you will never need.
 
 The second command shows the routes, and the third shows the neighbours whose hardware addresses are known:
 
@@ -68,9 +68,9 @@ When a program sends something, the kernel goes through the same three tables, i
 
 {% include viz.html type="packet-walk" to="files" what="ping" title="Three tables, one packet" %}
 
-1. Press play. The laptop first asks its **routes**: is 192.168.20.5 next door? It is not, so the packet goes to the router. Only then does it ask its **neighbours** for the router's hardware address.
-2. Set **Send to** to `desk`. Now the answer is "next door", and the router is not involved.
-3. Set **Fault** to **Wrong prefix length on the laptop** and send to `files` once more. The laptop now believes that `files` is next door. Which table is wrong, and which table shows the symptom?
+1. Set **Tables** to **empty, first contact** and press **Send**. The laptop first asks its **routes**: is 192.168.20.5 next door? It is not, so the packet goes to the router. Only then does it ask its **neighbours** for the router's hardware address.
+2. Set **Laptop sends to** to **desk, same network**. Now the answer is "next door", and the router is not involved.
+3. Set **Fault** to **Laptop has the wrong prefix (/16)** and send to **files, next network** once more. The laptop now believes that `files` is next door. Which table is wrong, and which table shows the symptom?
 
 ## Level by level
 
@@ -91,7 +91,7 @@ eth0@if3   DOWN   02:00:00:00:10:20 <NO-CARRIER,BROADCAST,MULTICAST,UP>
 eth0@if3   DOWN   02:00:00:00:10:20 <BROADCAST,MULTICAST>
 ```
 
-`UP` in the brackets means "somebody has switched this card on", and `LOWER_UP` means "there is a signal on the cable". The second line has `UP` and `NO-CARRIER`: the card is on and hears nothing, so look at the cable, or at the port on the other side. (In the lab: `sw1$ ip link set laptop down`.) The third line has no `UP` at all. The cable may be perfect. Somebody has switched the card off here, and `ip link set eth0 up` switches it on. The IPv4 address is still there after that. The IPv6 address and the default routes are gone. On most real machines the network service (NetworkManager, systemd-networkd) puts them back, and in the lab you do it by hand: `ip route add default via 192.168.10.1`. The addresses and the route for IPv6 come back with the router's next announcement, or at once with `sudo ./netlab.sh fix`.
+`UP` in the brackets means "somebody has switched this card on", and `LOWER_UP` means "there is a signal on the cable". The second line has `UP` and `NO-CARRIER`: the card is on and hears nothing, so look at the cable, or at the port on the other side. (In the lab: `sw1$ ip link set laptop down`.) The third line has no `UP` at all. The cable may be perfect. Somebody has switched the card off here, and `ip link set eth0 up` switches it on. The IPv4 address is still there after that. The IPv6 address and the default routes are gone. On most real machines the network service (NetworkManager, systemd-networkd) puts them back, and in the lab you do it by hand: `ip route add default via 192.168.10.1`. The address and the default route for IPv6 come back with `sudo ./netlab.sh fix`. (Machines that take their IPv6 settings from the router get them back by themselves, with its next announcement. The laptop in the lab does not.)
 
 The fourth question is the one that people skip. The kernel does not let you type such a route by hand:
 
@@ -122,7 +122,7 @@ laptop$ ip route get 192.168.20.5
     cache
 ```
 
-The word `via` is gone. No `via` means: "This one is next door. I will deliver it myself." But the file server is on another network, behind the router. The laptop will call for it on its own cable, for ever, and nobody will answer. One missing word is the whole fault. This is worth remembering: **no `via`, no router.**
+The word `via` is gone. No `via` means: "This one is next door. I will deliver it myself." But the file server is on another network, behind the router. The laptop will call for it on its own cable, for ever, and nobody will answer. One missing word is the whole fault. This is worth remembering: **no `via`, no router.** (There is one exception. If the card is a tunnel, such as `wg0` or `tun0`, there is only one other end, and no `via` is right.)
 
 ### Level 3: Change something, and undo it
 
@@ -165,7 +165,7 @@ RTNETLINK answers: No such process
 The last message means "there is nothing to delete". If you do not know whether a route exists, `ip route replace` is the friendliest of the three: it changes it, or makes it. (`sudo ./netlab.sh fix` brings the laptop's IPv6 back.)
 
 <div class="callout callout-warn" markdown="1">
-**Before you change anything over SSH,** ask yourself: is this the card, the address or the route through which I am connected right now? If it is, arrange a way back first, for example `sudo sh -c 'sleep 120; reboot' &`. If everything works, stop it. If you have locked yourself out, wait two minutes.
+**Before you change anything over SSH,** ask yourself: is this the card, the address or the route through which I am connected right now? If it is, arrange a way back first: `sudo shutdown -r +2` restarts the machine in two minutes. If everything works, cancel it with `sudo shutdown -c`. If you have locked yourself out, wait.
 </div>
 
 To make a change stay, write it down where the system reads it at the start. That is what [nmcli](/networking/tools/nmcli/) and its relatives are for.
@@ -206,7 +206,7 @@ A VPN that adds a route, a DHCP client that takes an address away: here you see 
 
 ### Level 5: The same on a Mac
 
-macOS has no `ip`. It has the three old commands from which `ip` was made, and they are well looked after there.
+macOS has no `ip`. It has the old commands that `ip` has replaced on Linux, and they are well looked after there.
 
 | You want | Linux | macOS |
 | --- | --- | --- |
@@ -219,7 +219,7 @@ macOS has no `ip`. It has the three old commands from which `ip` was made, and t
 
 Two things look strange at first. The mask is in hexadecimal: `0xffffff00` is `/24`, because `ff` is 255. And in the output of `netstat -rn`, networks are shortened: `192.168.10` means 192.168.10.0/24.
 
-You will also meet these three commands on Linux, in old instructions. Often they are not even installed any more. They cannot show everything that a modern kernel can do, so on Linux use `ip`.
+You will also meet these commands on Linux, in old instructions. Often they are not even installed any more. They cannot show everything that a modern kernel can do, so on Linux use `ip`.
 
 ## Reading the answer
 
@@ -230,11 +230,11 @@ You will also meet these three commands on Linux, in old instructions. Often the
 | Only an `fe80::` address, or none | Nobody has given this machine an address | Is there a DHCP server? Is the machine in the right [VLAN](/networking/link/vlans-and-bonding/)? |
 | An address that begins with `169.254` | It asked by DHCP and nobody answered. It made one up | The same |
 | No line that begins with `default` | Only the local network can be reached | Add the route, or ask who should have done it |
-| `route get` without `via` for something far away | The machine believes that it is next door | Look at the prefix: `/16` instead of `/24`? |
+| `route get` without `via` for something far away | The machine believes that it is next door. (Behind a tunnel such as `dev wg0` it is right) | Look at the prefix: `/16` instead of `/24`? |
 | `RTNETLINK answers: Network is unreachable` | No route fits | The same as a missing default route |
 | `Nexthop has invalid gateway` | The router that you typed is not on any of your networks | Compare its address with your own |
 | `Operation not permitted` | Changing needs root | `sudo` |
-| `File exists` | That address or route is there already | `replace` instead of `add` |
+| `File exists`, or `Address already assigned` | That route or address is there already | `replace` instead of `add` |
 
 ## What people get wrong
 
@@ -245,11 +245,11 @@ You will also meet these three commands on Linux, in old instructions. Often the
 
 ## Practise
 
-Build [the lab](/networking/foundations/the-lab/). Run `sudo ./netlab.sh break`, and look only at the output of these three commands on `laptop`. Most of the 19 faults do not show there, because they are on another machine or in a service. Three do: `gateway`, `mask`, and, in the third table, `stale-arp`. To find out quickly that the fault is *not* on this machine is worth just as much. Try these on purpose:
+Build [the lab](/networking/foundations/the-lab/). Run `sudo ./netlab.sh break`, and look only at the output of these three commands on `laptop`. Most of the 19 faults do not show there, because they are on another machine or in a service. Five do: `gateway`, `mask`, and, in the third table, `stale-arp`. Two more show in the third table as soon as you have used the network: `resolver` (the address of the name server is `FAILED`) and `duplicate-ip` (the desk suddenly has another hardware address). To find out quickly that the fault is *not* on this machine is worth just as much. Try these on purpose:
 
 <details class="check">
 <summary>Run <code>netlab.sh break gateway</code>. Which line is wrong, and how could you have known without knowing the right address?</summary>
-<p><code>ip route</code> says <code>default via 192.168.10.254</code>. That could be a perfectly good router. The proof comes from the third table: after a ping, <code>ip neigh</code> says <code>192.168.10.254 FAILED</code>. The laptop has called for its router, and nobody has answered.</p>
+<p><code>ip route</code> says <code>default via 192.168.10.254</code>. That could be a perfectly good router. The proof comes from the third table: after a ping, <code>ip neigh</code> says <code>192.168.10.254 FAILED</code> (or <code>INCOMPLETE</code>, as long as the laptop is still calling). The laptop has called for its router, and nobody has answered.</p>
 <p><strong>Repair and proof:</strong> <code>ip route replace default via 192.168.10.1</code>, then <code>netlab.sh check</code>. In real life, ask first where the wrong number came from: typed by hand, or handed out by a DHCP server? If it was the second, all your neighbours will have it tomorrow.</p>
 </details>
 
@@ -261,7 +261,7 @@ Build [the lab](/networking/foundations/the-lab/). Run `sudo ./netlab.sh break`,
 
 <details class="check">
 <summary>The phone has no network. <code>ip -br addr</code> on <code>phone</code> shows <code>DOWN</code>. You switch the card on with <code>ip link set eth0 up</code>. What else is missing?</summary>
-<p>An address and a default route. Switching the card on brings only the <code>fe80::</code> address. The rest has to come from a DHCP client, for example <code>dhclient eth0</code> in the lab (other systems use <code>dhcpcd eth0</code>), or from your own hands.</p>
+<p>An IPv4 address and the IPv4 default route. Switching the card on brings the <code>fe80::</code> address and, some seconds later, an IPv6 address and an IPv6 default route, because the router announces its network. For IPv4 nobody does that. It has to come from a DHCP client, for example <code>dhclient eth0</code> in the lab (other systems use <code>dhcpcd eth0</code>), or from your own hands.</p>
 </details>
 
 ## Check yourself

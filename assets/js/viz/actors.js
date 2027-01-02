@@ -20,7 +20,7 @@ const PRESETS = {
 let uid = 0;
 
 function msgLabel(m) {
-  if (m.kind === "ask") return "balance?";
+  if (m.kind === "ask") return "ask";
   if (m.kind === "request") return "request";
   return `${m.kind === "deposit" ? "+" : "-"}${m.n}`;
 }
@@ -59,7 +59,7 @@ function boxPos(i) {
 function draw(s) {
   const scene = [];
   if (s.preset === "waiting") return drawWaiting(s, scene);
-  scene.push({ k: "node", id: "account", shape: "rect", x: 340, y: 118, w: 150, h: 76, label: `balance ${s.balance}`, sub: "account actor", state: s.flash?.account });
+  scene.push({ k: "node", id: "account", shape: "rect", x: 340, y: 118, w: 150, h: 76, label: `balance ${s.balance}`, note: "account actor", state: s.flash?.account });
   scene.push({ k: "box", id: "mailbox", x: 170, y: 208, w: 340, h: 56, label: `mailbox${s.limit === Infinity ? "" : " (limit 4)"}`, variant: "outline", state: s.mailbox.length >= s.limit ? "warn" : undefined });
   for (const side of ["left", "right"]) {
     const p = senderPos(side);
@@ -147,10 +147,10 @@ function handle(s, rec) {
     }
   } else if (m.kind === "ask") {
     line = 7;
-    s.flying = { m, x: 340, y: 160, label: `balance ${s.balance}`, state: "done" };
+    s.flying = { m, x: 340, y: 160, label: `= ${s.balance}`, state: "done" };
     rec.snap(`The account replies with its balance, ${s.balance}.`, { line, panels: panels(s) });
     const from = senderPos("left");
-    s.flying = { m, x: from.x, y: from.y, label: `balance ${s.balance}`, state: "done" };
+    s.flying = { m, x: from.x, y: from.y, label: `= ${s.balance}`, state: "done" };
     s.knows = s.balance;
     rec.snap(`The reply reaches the left sender: "balance is ${s.balance}". It decides to withdraw all ${s.balance}, and queues that message.`, { line, panels: panels(s) });
     s.flying = null;

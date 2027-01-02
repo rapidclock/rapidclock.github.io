@@ -192,7 +192,7 @@ assert requests(replacement) == first and active == "rule"
 assert counts == {"rule": 10, "shadow": 5}
 ```
 
-The counters include validation requests. The second pass has no usable shadow model, yet all five caller responses survive. A sample record for the winner-trained file would say “Hold seed 1 END1 from pretrained winners. Keep suffix rule v1. One regression on ships in the six regular cases. Recheck all twelve replay cases, invalid inputs and failed load recovery before reconsideration.” Attach the digest, the full printed transcript and training revision to distinguish builds with the same header.
+The counters include “CAT”, which goes to review in both passes. The second pass has no usable shadow model, yet all five caller responses survive. A sample record for the winner-trained file would say “Hold seed 1 END1 from pretrained winners. Keep suffix rule v1. One regression on ships in the six regular cases. Recheck all twelve replay cases, invalid inputs and failed load recovery before reconsideration.” Attach the digest, the full printed transcript and training revision to distinguish builds with the same header.
 
 </details>
 
