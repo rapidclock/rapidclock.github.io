@@ -279,6 +279,26 @@ Every dot is one model trained on the stories of Stage 4 for 4,000 steps, one do
 
 Save <a href="/assets/labs/llm/experts.py" download>experts.py</a> alongside [the four files from Stage 4](/ai/capstone/pre-training/#build-it-by-hand). If you saved them earlier, refresh <a href="/assets/labs/llm/train.py" download>train.py</a> too. Both rehearsals now call the same `rehearsal_data` function.
 
+If you type it yourself, begin with its imports. The last ones bring in what you wrote in the earlier stages.
+
+```python
+import argparse
+import json
+import math
+import time
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+from model import DEVICE, Attention, RMSNorm, Size, TinyLLM
+from tokenizer import Tokenizer, numbers
+from train import fit, held_out, rehearsal_data, windows
+```
+
 ### Build 1: All the experts of a block in two tensors
 
 ```python

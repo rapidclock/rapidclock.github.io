@@ -557,6 +557,29 @@ Each dot is one tuned copy of the practice model, five seeds for every way of te
 
 The program is <a href="/assets/labs/llm/adapt.py" download>adapt.py</a>. It needs the programs of the earlier stages next to it.
 
+If you type it yourself, begin with its imports. The last ones bring in what you wrote in the earlier stages.
+
+```python
+import argparse
+import collections
+import copy
+import io
+import json
+import math
+from dataclasses import asdict
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn as nn
+
+from chat import answer, as_rows, practice, talk, tune
+from evaluate import obedience
+from model import DEVICE, TinyLLM
+from tokenizer import Tokenizer
+from train import load, loss_of
+```
+
 ### Build 1: The adapter
 
 A layer that wraps a matrix, the list of matrices to wrap, and the three things you do with the result: put adapters on, take only the new numbers out, fold them in.

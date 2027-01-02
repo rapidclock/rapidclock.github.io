@@ -412,6 +412,29 @@ Every number is from the practice model, and the ranges are five repeats of the 
 
 The program is <a href="/assets/labs/llm/safety.py" download>safety.py</a>. It imports the chat stage, its practice model, and one function from the testing stage.
 
+If you type it yourself, begin with its imports. The last ones bring in what you wrote in the earlier stages.
+
+```python
+import argparse
+import collections
+import copy
+import itertools
+import json
+import pickle
+import re
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from chat import ASK, GENTLE, NEW, Maker, answer, as_rows, as_tokens, join, practice, talk, tune
+from data import SCARY, made_up, stories_in
+from evaluate import seen_wording
+from model import DEVICE, TinyLLM
+from tokenizer import Tokenizer
+from train import load
+```
+
 ### Build 1: The word list, with disguises undone
 
 ```python

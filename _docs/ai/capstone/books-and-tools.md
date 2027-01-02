@@ -214,6 +214,28 @@ Each bar is the chat model of Stage 5 after the lessons of this stage, one per s
 
 The program is <a href="/assets/labs/llm/tools.py" download>tools.py</a>. It imports `chat.py`, `adapt.py`, `evaluate.py`, `model.py`, `tokenizer.py` and `train.py` of the earlier stages, and for the rehearsal it reads <a href="/assets/labs/llm/tools.pt" download>tools.pt</a>, the two practice models (500 KB). Without that file, it trains them first, a few minutes on a graphics chip.
 
+If you type it yourself, begin with its imports. The last ones bring in what you wrote in the earlier stages.
+
+```python
+import argparse
+import collections
+import json
+import math
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from adapt import blend
+from chat import tune
+from evaluate import obedience, requests
+from model import DEVICE, Size, TinyLLM
+from tokenizer import Tokenizer
+from train import load
+```
+
 ### Build 1: A book of things that no story said
 
 ```python

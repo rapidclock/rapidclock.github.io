@@ -329,6 +329,25 @@ Every dot is one test request to the practice model, and the numbers are those o
 
 The program is <a href="/assets/labs/llm/evaluate.py" download>evaluate.py</a>. It imports the chat stage and its practice model.
 
+If you type it yourself, begin with its imports. The last ones bring in what you wrote in the earlier stages.
+
+```python
+import argparse
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+from chat import ASK, NEW, Maker, answer, as_tokens, obeys, practice
+from data import made_up, stories_in
+from model import DEVICE, TinyLLM
+from tokenizer import Tokenizer
+from train import held_out, load, write
+```
+
 ### Build 1: A range for a share
 
 ```python

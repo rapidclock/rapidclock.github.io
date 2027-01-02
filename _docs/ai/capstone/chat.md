@@ -325,6 +325,26 @@ The row of tokens is the conversation of Step 1. The curves are the runs behind 
 
 The program is <a href="/assets/labs/llm/chat.py" download>chat.py</a>. Put <a href="/assets/labs/llm/practice.pt" download>practice.pt</a>, the trained practice model, in the same folder.
 
+If you type it yourself, begin with its imports. The last ones bring in what you wrote in the earlier stages.
+
+```python
+import argparse
+import collections
+import json
+import re
+import sys
+from dataclasses import asdict
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from data import SCARY, canaries, made_up, plant, stories_in
+from model import DEVICE, Size, TinyLLM
+from tokenizer import Tokenizer, numbers
+from train import fit, load, windows
+```
+
 ### Build 1: The sentences
 
 ```python

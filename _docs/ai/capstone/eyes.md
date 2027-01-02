@@ -304,6 +304,29 @@ Each dot is one trained model, five seeds per recipe, tested on pictures it neve
 
 The program is <a href="/assets/labs/llm/eyes.py" download>eyes.py</a>. It needs <a href="/assets/labs/vision_language_model.py" download>vision_language_model.py</a> of the vision-language project next to it, for the made-up pictures and for the eyes.
 
+If you type it yourself, begin with its imports. The last ones bring in what you wrote in the earlier stages.
+
+```python
+import argparse
+import collections
+import json
+import re
+from dataclasses import asdict
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+from chat import answer, as_rows, as_tokens, practice, talk
+from evaluate import obedience, requests, table
+from model import DEVICE, Size, TinyLLM
+from tokenizer import Tokenizer
+from train import fit
+from vision_language_model import WIDTH, Eyes, invented, made_up, open_photo, prepare
+```
+
 ### Build 1: The connector
 
 ```python

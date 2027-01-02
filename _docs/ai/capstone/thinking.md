@@ -256,6 +256,29 @@ Every dot is the chat model of Stage 5 taught 30,000 problems of one to four ste
 
 The program is <a href="/assets/labs/llm/thinking.py" download>thinking.py</a>. It imports `chat.py`, `adapt.py`, `evaluate.py`, `model.py`, `tokenizer.py` and `train.py` of the earlier stages, and for the rehearsal it reads <a href="/assets/labs/llm/thinking.pt" download>thinking.pt</a>, the three practice models (690 KB). Without that file, it trains them first, a few minutes on a graphics chip.
 
+If you type it yourself, begin with its imports. The last ones bring in what you wrote in the earlier stages.
+
+```python
+import argparse
+import collections
+import json
+import re
+import sys
+from dataclasses import asdict
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+from adapt import blend
+from chat import answer, as_rows, as_tokens, talk, tune
+from evaluate import obedience, requests
+from model import DEVICE, Size, TinyLLM
+from tokenizer import Tokenizer
+from train import load, optimiser
+```
+
 ### Build 1: Problems that a program can check
 
 ```python
