@@ -85,7 +85,7 @@ You will meet this trick again: in [QUIC](/networking/transport/quic/), and in W
 
 ### Step 5: Shouting with somebody else's voice
 
-An attacker has 10 Mbit/s and wants to flood somebody with 1 Gbit/s. On their own, this does not work. So they write a letter to a thousand people: "Please send me your complete catalogue." Sender: the victim.
+An attacker has 10 Mbit/s and wants to flood somebody with 400 Mbit/s. On their own, this does not work. So they write a letter to a thousand people: "Please send me your complete catalogue." Sender: the victim.
 
 On the network this goes over UDP, because there is no handshake there that would uncover the lie. A 64-byte question to a [DNS server](/networking/services/dns/) can bring a 3,000-byte answer. That is **amplification**, 47 times.
 
@@ -190,10 +190,12 @@ arpwatch -d -N -i eth0 -f arp.dat
 
 (`-d` prints the reports instead of sending them by mail, `-N` leaves out remarks about unusual networks, and `-f` names its notebook.)
 
-How do you test an alarm without an attacker? With an honest change that looks the same. The router gets a new network card:
+How do you test an alarm without an attacker? With an honest change that looks the same. The router gets a new network card. `arpwatch` hears of it only when somebody asks for the router again, so let the laptop do that, in a second shell:
 
 ```text
 gw$ ip link set eth0 address 02:00:00:00:10:77
+laptop$ ip neigh flush all; ping -c 1 -W 2 192.168.10.1 | grep loss
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
 laptop, in the shell with arpwatch:
 Subject: changed ethernet address (gw.harbor.internal) eth0
           ip address: 192.168.10.1
@@ -254,7 +256,7 @@ laptop$ ping -c 2 -W 1 192.168.10.1
 2 packets transmitted, 0 received, 100% packet loss, time 1033ms
 ```
 
-It believes nobody now, not even the electrician. Every lock has such a price. A permanent entry fits a server that is looked after. It does not fit two hundred laptops. (`run laptop ip neigh del 192.168.10.1 dev eth0`, and the old address for the router's card, as above.)
+It believes nobody now, not even the electrician. (This holds only for the address in the line. The router's IPv6 address, the one behind `default via` in `ip -6 route`, needs an entry of its own.) Every lock has such a price. A permanent entry fits a server that is looked after. It does not fit two hundred laptops. (`run laptop ip neigh del 192.168.10.1 dev eth0`, and the old address for the router's card, as above.)
 
 ### The scan
 
@@ -283,7 +285,7 @@ web$ tcpdump -n -i eth0 'tcp[13] == 2'
 23:46:26.185605 IP 203.0.113.2.49603 > 192.0.2.80.139: Flags [S], seq 137874254, win 1024
 ```
 
-(Byte 13 of a TCP header holds the flags, and the value 2 means SYN and nothing else. So the filter shows only the first packets of new connections.) No person does this: one sender, one source port, always the same sequence number, and a different door every time.
+(Byte 13 of a TCP header holds the flags, and the value 2 means SYN and nothing else. So the filter shows only the first packets of new connections. It knows only IPv4. For both families, write `tcp[13] == 2 or (ip6[6] == 6 and ip6[53] == 2)`.) No person does this: one sender, one source port, always the same sequence number, and a different door every time.
 
 **The defender's work: notice it.** [nftables](/networking/machines/firewalls/) can keep a small meter for each caller, and write down everybody who knocks more than 20 times a second. Save this as `watch.nft`, and load it on the web server with `run web nft -f watch.nft`:
 
@@ -324,6 +326,19 @@ counter packets 956 bytes 42064
 
 (The set prints more lines, such as its size and its timeout. They are left out here.) The visitor is not on the list, and the scanner is. 956 of the 1,000 knocks were too many. (`run web nft delete table inet watch` takes it away again.)
 
+**Now test the same alarm over IPv6.** `desk$ nmap -6 -n -Pn -sS -p 1-1000 2001:db8:80::80` finds the same two doors, and `scanners` stays empty. Both sets hold IPv4 addresses, and `ip saddr` looks only at IPv4. So the file needs a second pair of sets and a second rule:
+
+```text
+  set meters6   { type ipv6_addr; size 65535; flags dynamic,timeout; timeout 1m; }
+  set scanners6 { type ipv6_addr; size 65535; flags dynamic,timeout; timeout 10m; }
+    ...
+    tcp flags syn / syn,ack ct state new \
+      update @meters6 { ip6 saddr and ffff:ffff:ffff:ffff:: limit rate over 20/second burst 30 packets } \
+      add @scanners6 { ip6 saddr and ffff:ffff:ffff:ffff:: } counter
+```
+
+It counts the front half of the address, the network. A single computer has very many addresses there, and could take a new one for each knock.
+
 **Should the rule also block?** It is tempting: `add @scanners`, and one line below, `ip saddr @scanners drop`. Look first at *who* is on the list. 203.0.113.2 is not `desk`. It is the one address behind which the whole office sits. This is what the laptop would see, and it has done nothing:
 
 ```text
@@ -353,7 +368,7 @@ PORT   STATE SERVICE
 Nmap done: 2 IP addresses (2 hosts up) scanned in 1.36 seconds
 ```
 
-For every line, you must be able to say which program it is (`ss -tlnp` on the machine), who needs it, and from where. Here: names for the office, from inside only, and SSH for the administrators. What nobody can explain, you switch off, and then you scan again.
+For every line, you must be able to say which program it is (`ss -tlnp` on the machine), who needs it, and from where. Here: names for the office, from inside only, and SSH for the administrators. What nobody can explain, you switch off, and then you scan again. And then once more with `-6` and the IPv6 addresses, because those are doors of their own.
 
 ### The flood
 
@@ -480,7 +495,7 @@ gw$ nstat -z TcpExtIPReversePathFilter
 TcpExtIPReversePathFilter       3                  0.0
 ```
 
-Three again. (Tidy up: `run desk ip address del 198.51.100.99/32 dev lo`, and `rp_filter` back to 0.)
+Three again. But `rp_filter` looks only at IPv4. For IPv6, you still need the rule with your own network. (Tidy up: `run desk ip address del 198.51.100.99/32 dev lo`, and `rp_filter` back to 0.)
 
 ### The loudspeaker: find it, repair it, prove it
 
@@ -500,7 +515,7 @@ dns$ grep -o "allow-recursion.*" /run/netlab/named/named.conf
 allow-recursion { any; };
 ```
 
-**Repair it**: only the data centre and the office may ask. Then `named` has to read its settings again.
+**Repair it**: only the data centre and the office may ask. Then `named` has to read its settings again. (If your people also ask over IPv6, their IPv6 networks belong in the list too, or they are refused like the strangers. In the lab, nobody does.)
 
 ```text
 dns$ sed -i 's|allow-recursion { any; };|allow-recursion { 192.0.2.0/24; 203.0.113.0/29; };|' /run/netlab/named/named.conf
@@ -531,7 +546,7 @@ This is the real work of a defender. Alarms are cheap, and most of them are not 
 2. Monday. `ip neigh` on a server: 10.0.0.1, 10.0.0.2 and 10.0.0.254 have the same hardware address.
 3. Tuesday, 02:10. arpwatch: "changed ethernet address", for the router of the warehouse. At 02:14 it changes back.
 4. Wednesday. The line is full. `tcpdump` shows large UDP packets, all *from* port 53, from 900 different addresses. Nobody in the house has asked anything.
-5. Thursday. New laptops get the address 192.168.0.37 and have no internet. Old ones work.
+5. Thursday. New laptops get addresses like 192.168.0.37 and have no internet. Old ones work.
 6. Friday. The log of the SSH server has 4,000 lines like `Failed password for root from 203.0.113.77`. The server accepts only keys.
 7. Friday. The log of *another* SSH server: 212 times `Failed password for backup from 203.0.113.91`, and then, at 03:12, `Accepted password for backup from 203.0.113.91`.
 8. Saturday. The website is slow. `ss -Htn state established` shows 900 connections, 850 of them from one address. They send correct requests, one after another, for all pages.
@@ -566,7 +581,7 @@ for what in "date -u" "ss -tunap" "ip -br address" "ip route" "ip neigh" \
 done
 ```
 
-Write the result on *another* machine, because the stranger can change files on this one. In the lab: `sudo ./netlab.sh run desk bash snapshot.sh > desk.txt`. In real life: `ssh desk 'sudo bash -s' < snapshot.sh > desk.txt`. In our case, one line stands out:
+Write the result on *another* machine, because the stranger can change files on this one. In the lab: `sudo ./netlab.sh run desk bash snapshot.sh > desk.txt`. In real life: `ssh desk 'sudo bash -s' < snapshot.sh > desk.txt`. In our case, one line stands out. (To get it in the lab, first give the suspect something to do: `sudo ./netlab.sh run desk curl -s --limit-rate 50k -o /dev/null http://192.0.2.80/big.bin &`.)
 
 ```text
 === ss -tunap
@@ -744,7 +759,7 @@ from the office, sender 192.0.2.80: thrown away
 - With a list, the real user stays outside. With a cookie they get in, and the liar does not.
 - The ARP watchdog reports the *change*. That an address is there for the first time is normal.
 - The scan watchdog catches the hasty one at the 11th port. The patient one, with a port every two seconds, walks past it. Every threshold has such a gap, and attackers know that.
-- **Break it on purpose:** give the cookie server's `ack` the time `now=300` instead of 102. What happens to the real user? (They are refused, because the cookie is more than a minute old. Without this limit, somebody could collect cookies and use them all at once a year later.)
+- **Break it on purpose:** give the cookie server's `ack` the time `now=300` instead of 102. What happens to the real user? (They are refused. The cookie is from minute 1, and the server accepts only the present minute and the one before. With `now=179` they still get in, with `now=180` they don't. Without this limit, somebody could collect cookies and use them all at once a year later.)
 
 ### Take it further
 
@@ -832,7 +847,7 @@ print("  ", offers.heard("192.168.10.1", "02:00:00:00:10:66", "192.168.10.66"))
 
 </details>
 
-**What Linux does.** Three bits are enough for the packet size. For the [window scaling](/networking/transport/tcp-congestion/), there is no room left in the 32 bits. Linux hides it in the TCP timestamp, which every client sends back anyway. You can see this in the lab, with a long download by `desk` and cookies always on:
+**What Linux does.** For the packet size, it keeps only four values: 536, 1300, 1440 and 1460. For the [window scaling](/networking/transport/tcp-congestion/), it has no room left in the 32 bits. It hides it in the TCP timestamp, which the client sends back anyway, if it uses timestamps. (Windows doesn't by default.) You can see this in the lab, with cookies always on and a long download by `desk`: `curl -s --limit-rate 50k -o /dev/null http://192.0.2.80/big.bin &`.
 
 ```text
 web$ sysctl -w net.ipv4.tcp_syncookies=2

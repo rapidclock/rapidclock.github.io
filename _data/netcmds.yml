@@ -7,12 +7,12 @@
       page: /networking/services/dhcp/
       linux: "sudo networkctl renew eth0"
       macos: "sudo ipconfig set en0 DHCP"
-      note: "On a desktop with NetworkManager: `nmcli device reapply eth0`. Over SSH, this can cut you off."
+      note: "On a desktop with NetworkManager: `nmcli device up eth0`. Over SSH, this can cut you off."
     - want: "See what the DHCP server has sent"
       page: /networking/services/dhcp/
       linux: "networkctl status eth0"
       macos: "ipconfig getpacket en0"
-      note: "Router, name servers, how long the address is yours."
+      note: "Router and name servers. How long the address is yours stands in `lease_time` on macOS, and on Linux behind `valid_lft` in `ip addr show eth0`."
     - want: "Which name server is really used?"
       page: /networking/services/dns-in-practice/
       linux: "resolvectl status"
@@ -65,33 +65,35 @@
   items:
     - want: "Why does SSH not let me in?"
       page: /networking/services/ssh/
-      linux: "ssh -v ann@files.harbor.example"
+      linux: "ssh -v ann@files.harbor.internal"
       note: "Read it from the top. The last line before the stop names the step that failed."
     - want: "Which host key does this server show?"
       page: /networking/services/ssh/
-      linux: "ssh-keyscan -t ed25519 files.harbor.example | ssh-keygen -lf -"
+      linux: "ssh-keyscan -t ed25519 files.harbor.internal | ssh-keygen -lf -"
     - want: "Which folders does this NFS server offer?"
       page: /networking/services/file-sharing/
-      linux: "showmount -e files.harbor.example"
+      linux: "showmount -e files.harbor.internal"
+      note: "A server that speaks only NFS 4 doesn't answer this question. Then mount its top folder and look: `sudo mount -t nfs4 192.168.20.5:/ /mnt`."
     - want: "Which folders does this Windows or Samba server offer?"
       page: /networking/services/file-sharing/
-      linux: "smbclient -L //files.harbor.example -U ann"
-      macos: "smbutil view //ann@files.harbor.example"
+      linux: "smbclient -L //files.harbor.internal -U ann"
+      macos: "smbutil view //ann@files.harbor.internal"
     - want: "Which old RPC services does this machine have?"
       page: /networking/services/file-sharing/
-      linux: "rpcinfo -p files.harbor.example"
+      linux: "rpcinfo -p files.harbor.internal"
 - group: "Clock, devices, routers"
   items:
     - want: "Is my clock right?"
       page: /networking/services/monitoring/
       linux: "chronyc tracking"
       macos: "sntp time.apple.com"
-      note: "A clock that is a day off breaks certificates and logins."
+      note: "A clock that is a day off breaks certificates and logins. If there is no `chronyc`, `timedatectl` says whether another program keeps the clock right: `System clock synchronized: yes`."
     - want: "Ask a switch or a printer about itself"
       page: /networking/services/monitoring/
-      linux: "snmpwalk -v2c -c public 192.168.20.5 system"
+      linux: "snmpwalk -v2c -c public 192.168.20.5 1.3.6.1.2.1.1"
+      note: "The number is the branch called `system`: name, place, how long it has been running. Debian and Ubuntu leave out the lists of names, so the word alone gives an error there. `public` is the password that many devices have from the factory."
     - want: "Which devices nearby announce themselves?"
-      page: /networking/services/dns/
+      page: /networking/ip/broadcast-multicast-anycast/
       linux: "avahi-browse -at"
       macos: "dns-sd -B _services._dns-sd._udp"
     - want: "Which conversations does this router remember?"
@@ -106,7 +108,7 @@
     - want: "Is the VPN connected?"
       page: /networking/machines/tunnels-and-vpns/
       linux: "sudo wg show"
-      note: "`latest handshake` should be less than three minutes ago."
+      note: "Send a ping through the tunnel first. Then `latest handshake` should be less than three minutes ago. A tunnel that nobody uses shows an older one, and is healthy."
     - want: "What has the kernel said about the network card?"
       page: /networking/link/cables-and-cards/
       linux: "journalctl -k | grep -i eth0"

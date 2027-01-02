@@ -37,7 +37,7 @@ For you, this has three consequences.
 
 The first thing you create is your own private network. AWS and Google call it a **VPC** (virtual private cloud), Azure calls it a virtual network. You choose a range, for example `10.50.0.0/16`, and cut it into subnets, just as you did on [addresses and subnets](/networking/ip/addresses-and-subnets/).
 
-The providers keep some addresses in every subnet for themselves. At AWS it is [five](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-ip-addressing.html): the first four and the last. So a /28 has room for 11 machines, and not for 14.
+The providers keep some addresses in every subnet for themselves. At AWS it is [five](https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html): the first four and the last. So a /28 has room for 11 machines, and not for 14.
 
 Think for a minute before you choose the range. One day you will want to connect this network with another one: with the office, with a second cloud, with the company you have just bought. If both use `10.0.0.0/16`, there is no way to say which of the two `10.0.1.7` is meant. Everybody takes `10.0.0.0/16`, because it stands in all the examples. Don't.
 
@@ -57,27 +57,29 @@ The first line is always there. All subnets of a network reach each other, and y
 
 There is no switch with the names "public" and "private". It is this one line. If somebody deletes it, or attaches another table, a public subnet becomes a private one, and nothing on the machines looks different.
 
+(This is the picture at AWS, and in the lab. At Google, the routes belong to the whole network, and not to one subnet. At Azure, each subnet has the line to the internet [from the beginning](https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-udr-overview), and there "private subnet" *is* a switch: without it, even machines that have no public address of their own get out.)
+
 If no line fits, the packet is gone. Nobody says "no route to host", because your machine *has* a route: to the program. It has done its part.
 
 ### Step 4: Two ways out
 
 The **internet gateway** is a translator, one to one. `front` has the private address `10.50.1.10` and the public address `192.0.2.90`. The gateway writes the public address in the place of the private one when a packet goes out, and the private one in the place of the public one when a packet comes in. The machine does not know anything about it. `ip address` shows only `10.50.1.10`, and a program that wants to listen on `192.0.2.90` gets an error.
 
-Three things are needed so that somebody on the internet can reach a machine: a public address, a route to the internet gateway, and a guard who lets it in. If one is missing, you see a timeout.
+Three things are needed so that somebody on the internet can reach a machine: a public address, a route to the internet gateway, and a guard who lets it in. If one is missing, you see a timeout. (With IPv6 it is normally only two. An IPv6 address from the provider is [public from the start](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html), and nobody translates it. What is left is the route for `::/0`, and the guard.)
 
-The **NAT gateway** is for the machines that want to get out but shall not be reached: to fetch an update, to ask a payment service. It is like the router in your home. Many machines share its one public address, and a conversation can only begin inside. A trap that everybody walks into once: the NAT gateway itself needs a way out, so it must stand in a *public* subnet, and the table of the *private* one leads to it.
+The **NAT gateway** is for the machines that want to get out but shall not be reached: to fetch an update, to ask a payment service. It is like the router in your home. Many machines share its one public address, and a conversation can only begin inside. A trap that everybody walks into once: the NAT gateway itself needs a way out, so it must stand in a *public* subnet, and the table of the *private* one leads to it. (That is the classic one at AWS, and the one in the lab. Since the end of 2025, AWS also has a [regional one](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html), which stands in no subnet. At Azure and Google it is not a thing in a subnet either, but a setting for one.)
 
-It forgets, too. At [AWS](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-troubleshooting.html), a connection that has been silent for 350 seconds is over. What this does to a pool, you have seen on [reused connections](/networking/transport/reusing-connections/).
+It forgets, too. At [AWS](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-troubleshooting.html), a connection that has been silent for 350 seconds is over. What this does to a pool, you have seen on [reused connections](/networking/transport/reusing-connections/). There is one difference: the firewall there was silent, and this gateway answers the next packet with a reset. So the program does not wait. It fails at once, with `Connection reset by peer`.
 
 ### Step 5: Two guards
 
 Between the machines stand two kinds of firewall, and they think in different ways.
 
-The **security group** stands directly in front of each machine. It is [stateful](/networking/machines/firewalls/): when it has let a question in, the answer may leave. It only knows what is allowed. There is no order, and nothing can be forbidden. One line that fits is enough.
+The **security group** stands directly in front of each machine. It is [stateful](/networking/machines/firewalls/): when it has let a question in, the answer may leave. It only knows what is allowed. There is no order, and nothing can be forbidden. One line that fits is enough. (It also has lines for the questions that its *own* machine asks. At first, [one of them allows everything](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html), so you only notice them when somebody has made them stricter. The lab leaves them out.)
 
 And it can do something beautiful. In place of an address you can write the name of another group: "port 5432, from everybody who wears `sg-app`". Tomorrow you start three more `app` machines, and they may ask the database at once, because they wear the same badge. No list of addresses has to be kept up to date.
 
-The **network ACL** (access control list) hangs at the border of a subnet, and every packet that comes in or goes out is held up against it. Its lines have numbers, and the smallest one that fits decides, for allow or for deny. It is **stateless**. It does not remember any question, so it does not know what an answer is. If you let port 80 in, you also have to let the *answers* out. They go to the ports from which the visitors ask, and these are different each time. That is why such lists contain a line for the ports [1024 to 65535](https://docs.aws.amazon.com/vpc/latest/userguide/nacl-ephemeral-ports.html).
+The **network ACL** (access control list) hangs at the border of a subnet, and every packet that comes in or goes out is held up against it. Its lines have numbers, and the smallest one that fits decides, for allow or for deny. It is **stateless**. It does not remember any question, so it does not know what an answer is. If you let port 80 in, you also have to let the *answers* out. They go to the ports from which the visitors ask, and these are different each time. That is why such lists contain a line for the ports [1024 to 65535](https://docs.aws.amazon.com/vpc/latest/userguide/custom-network-acl.html#nacl-ephemeral-ports).
 
 | | Security group | Network ACL |
 | --- | --- | --- |
@@ -97,13 +99,13 @@ All mistakes end in the same word, `timed out`. But you can stand at both ends, 
 
 | On the machine that is asked | What it means | Where to look |
 | --- | --- | --- |
-| Nothing | The **question** is lost | Route table and ACL (out) of the one who asks. ACL (in), security group and public address of the one who is asked |
+| Nothing | The **question** is lost | Security group (out), route table and ACL (out) of the one who asks. ACL (in), security group and public address of the one who is asked |
 | `SYN` in, `SYN-ACK` out, again and again | The **answer** is lost | ACL (out) and route table of the one who is asked. ACL (in) of the one who asks |
 | `SYN` in, `RST` out | Everything is fine with the network | The program: not running, another port, or it listens on `127.0.0.1` |
 
 This is worth more than a list of a hundred causes. One recording, and half of the lines are out of the question.
 
-And there is a second witness. Every cloud can write **flow logs**: one line for each conversation, with the addresses, the ports, and `ACCEPT` or `REJECT`. They must be switched on *before* the fault. What a missing route swallows does not have to appear in them as `REJECT`, for no guard has refused it.
+And there is a second witness. Every cloud can write **flow logs**: one line for each conversation, with the addresses and the ports, and at AWS with `ACCEPT` or `REJECT`. (Azure notes it too, with letters. At Google, what the firewall refuses on its way *in* is not there. It is in a second log, [firewall rules logging](https://docs.cloud.google.com/firewall/docs/firewall-rules-logging), and only for rules for which you have switched it on.) They must be switched on *before* the fault. What a missing route swallows does not have to appear in them as `REJECT`, for no guard has refused it.
 
 ### Step 7: Let the console think
 
@@ -368,11 +370,16 @@ The same machine, asked by its private and by its public address. With the publi
 
 In an office, a machine is closed because it stands in a cupboard, and somebody has to carry a cable to the world. In a cloud, it takes one line. And lines are written quickly, "only for this afternoon". So the question "what of ours can the whole world reach?" isn't answered by memory. It is answered by a list, and you make it from the settings themselves.
 
-You know the three things that must come together: **a public address, a way to the internet gateway, and a guard who lets everybody in** (`0.0.0.0/0`). This script asks for all three, for every machine:
+You know the three things that must come together: **a public address, a way to the internet gateway, and a guard who lets everybody in** (`0.0.0.0/0`). This script asks for all three, for every machine. Save it as `public.sh` next to `netlab.sh`:
 
 ```bash
 # public.sh: what of this cloud can be reached from the whole world?
 awk '
+  function number(a,   p) { split(a, p, "."); return ((p[1] * 256 + p[2]) * 256 + p[3]) * 256 + p[4] }
+  function inside(a, range,   p, size) {
+    split(range, p, "/"); size = 2 ^ (32 - p[2])
+    return int(number(a) / size) == int(number(p[1]) / size)
+  }
   $1 == "subnet"  { net[$2] = $3; table[$2] = $4 }
   $1 == "route" && $4 == "internet-gateway" { out[$2] = 1 }
   $1 == "machine" { group[$2] = $4; public[$2] = $5; address[$2] = $3; names[++n] = $2 }
@@ -380,14 +387,14 @@ awk '
   END {
     for (i = 1; i <= n; i++) {
       m = names[i]; doors = open[group[m]]; way = "no"
-      for (s in net) if (index(address[m], substr(net[s], 1, 8)) == 1 && out[table[s]]) way = "yes"
+      for (s in net) if (inside(address[m], net[s]) && out[table[s]]) way = "yes"
       print m, "address:" public[m], "way:" way, "open:" (doors ? doors : " -")
     }
-  }' cloud.conf | column -t
+  }' /run/netlab/cloud/cloud.conf | column -t
 ```
 
 ```text
-$ cd /run/netlab/cloud; bash public.sh
+$ bash public.sh
 front  address:192.0.2.90  way:yes  open:  tcp/80
 natgw  address:192.0.2.95  way:yes  open:  -
 app    address:-           way:no   open:  -
@@ -397,7 +404,7 @@ data   address:-           way:no   open:  -
 Only `front` has all three, on port 80. That is how it should be. Now an ordinary afternoon. A colleague at home wants to look into the database with a program on their own laptop. They give `data` a public address and open its guard:
 
 ```text
-$ grep -E "^(machine  data|allow    sg-data)" cloud.conf
+$ grep -E "^(machine  data|allow    sg-data)" /run/netlab/cloud/cloud.conf
 machine  data        10.50.2.20     sg-data          192.0.2.93
 allow    sg-data     tcp       5432   sg-app
 allow    sg-data     tcp       5432   0.0.0.0/0
@@ -447,7 +454,7 @@ aws ec2 describe-instances --query 'Reservations[].Instances[?PublicIpAddress].[
 aws ec2 describe-security-groups --filters Name=ip-permission.cidr,Values=0.0.0.0/0 --query 'SecurityGroups[].[GroupId,GroupName]' --output text
 ```
 
-Ask for `::/0` as well (`Name=ip-permission.ipv6-cidr`), because the door for IPv6 is a line of its own. And ask in every region. A forgotten machine is often in one that nobody looks at. Things without a machine don't appear here: a storage for files, a finished database, a load balancer. They have their own switch for "public", and need their own line in your list.
+Ask for `::/0` as well (`Name=ip-permission.ipv6-cidr`), because the door for IPv6 is a line of its own. In the first command, put `Ipv6Address` in both places of `PublicIpAddress`: a machine with only IPv6 has no `PublicIpAddress`, and is missing in the list. And ask in every region. A forgotten machine is often in one that nobody looks at. Things without a machine don't appear here: a storage for files, a finished database, a load balancer. They have their own switch for "public", and need their own line in your list.
 
 ### The address that hands out the badge
 
@@ -464,6 +471,8 @@ app$ curl -sS http://169.254.169.254/latest/meta-data/iam/security-credentials/s
 ```
 
 There it is: a key, a secret, and an end. Whoever holds these two words **is** the machine, from anywhere in the world, until the end.
+
+(All files of this part are in `/run/netlab/cloud`. So say `cd /run/netlab/cloud` once in the shells of `front` and `app`, and in a second one of your own for the lines with `$`.)
 
 "Only reachable from the machine itself." Now look at the new page on `front`. A partner sends the address of a picture, `front` fetches it, and shows it small. Convenient. But who does the fetching? **The machine itself.** One morning, you read the log of `front`. (Here it is with four columns: when, from where, the answer, and what for.)
 
@@ -694,6 +703,8 @@ def leave(rows, name, other, port, what):
         return f"{name} has no public address, so the internet gateway drops it"
     if way == "nat-gateway" and what == "answer":
         return "it goes to the NAT gateway, which knows nothing of the question"
+    if way == "nat-gateway" and name == "natgw":
+        return f"the NAT gateway itself has no way out: {table} leads back to it"
     if way == "nat-gateway":
         return leave(rows, "natgw", other, port, what)
     return None
@@ -701,9 +712,13 @@ def leave(rows, name, other, port, what):
 
 def enter(rows, name, other, port, what):
     """What stops a packet on its way into a machine?"""
-    (_, _, group, public), (_, network, _, acl) = place(rows, name)
+    (_, _, group, public), (_, network, table, acl) = place(rows, name)
     if route(rows, "", other) != "local" and public == "-" and what == "question":
         return f"{name} has no public address"
+    if what == "answer" and name != "natgw" and route(rows, table, other) == "nat-gateway":
+        problem = enter(rows, "natgw", other, port, what)      # the answer comes back the same way
+        if problem:
+            return problem
     if not inside(other, network) and not acl_allows(rows, acl, "in", other, port):
         return f"network ACL {acl} lets nothing in from {other} to port {port}"
     if what == "question" and not group_allows(rows, group, other, port):
@@ -713,7 +728,7 @@ def enter(rows, name, other, port, what):
 
 (`nowhere` is a leftover line in a route table: the target that it named is gone. AWS calls such a route a *blackhole*.) Every packet does two things: it leaves a machine, and it enters another one. When it leaves, first the list at the border is asked and then the route table. When it enters, the list comes first and then the group.
 
-Look for the two places where question and answer are treated differently. The security group is only asked about questions. And whoever goes to the NAT gateway with an *answer* fails, because it has never heard of the question. For a question it continues: the packet leaves once more, this time from the machine `natgw`.
+Look for the places where question and answer are treated differently. The security group is only asked about questions. And whoever goes to the NAT gateway with an *answer* fails, because it has never heard of the question. For a question it continues: the packet leaves once more, this time from the machine `natgw`. The answer to it comes back the same way. So in `enter` it first has to get into the subnet of `natgw`, past the list that hangs there.
 
 ### Build 6: There and back
 
@@ -980,6 +995,8 @@ def leave(rows, name, other, port, what):
         return f"{name} has no public address, so the internet gateway drops it"
     if way == "nat-gateway" and what == "answer":
         return "it goes to the NAT gateway, which knows nothing of the question"
+    if way == "nat-gateway" and name == "natgw":
+        return f"the NAT gateway itself has no way out: {table} leads back to it"
     if way == "nat-gateway":
         return leave(rows, "natgw", other, port, what)
     return None
@@ -987,9 +1004,13 @@ def leave(rows, name, other, port, what):
 
 def enter(rows, name, other, port, what):
     """What stops a packet on its way into a machine?"""
-    (_, _, group, public), (_, network, _, acl) = place(rows, name)
+    (_, _, group, public), (_, network, table, acl) = place(rows, name)
     if route(rows, "", other) != "local" and public == "-" and what == "question":
         return f"{name} has no public address"
+    if what == "answer" and name != "natgw" and route(rows, table, other) == "nat-gateway":
+        problem = enter(rows, "natgw", other, port, what)      # the answer comes back the same way
+        if problem:
+            return problem
     if not inside(other, network) and not acl_allows(rows, acl, "in", other, port):
         return f"network ACL {acl} lets nothing in from {other} to port {port}"
     if what == "question" and not group_allows(rows, group, other, port):

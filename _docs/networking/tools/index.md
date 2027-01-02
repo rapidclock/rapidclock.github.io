@@ -13,7 +13,7 @@ There are only three ways to find something out about a network:
 
 - **Read what this machine believes.** Its addresses, its routes, its rules. It costs nothing, disturbs nobody and takes a second. But a belief can be wrong.
 - **Ask, and see who answers.** You send something, and wait. An answer proves a lot. No answer proves little, because it could have been lost on the way there, on the way back, or been refused in silence.
-- **Listen.** You look at the packets that really pass. Nobody can lie to you here, but you have to stand in the right place, and it is a lot to read.
+- **Listen.** You look at the packets that really pass. What you see here has really passed, whatever anybody believes. (What stands *in* a packet can still be a lie: a sender's address is easy to fake.) But you have to stand in the right place, and it is a lot to read.
 
 Now put the layers next to it, and you have the whole box on one page:
 

@@ -1,14 +1,13 @@
 {%- comment -%}
   The "I want to..." rows of one tool. Usage: {% include tool-tasks.html tool=t id="ping" %}
   A row with only a `linux` command is the same on both systems unless `macos`
-  is given; `macos: none` means there is no equivalent. With flat=true the
-  group names are h4, so that they stay out of "On this page".
+  is given; `macos: none` means there is no equivalent.
 {%- endcomment -%}
 {%- assign tt = include.tool -%}
 {%- assign tt_group = "" -%}
 {%- for k in tt.tasks -%}
 {%- if k.group and k.group != tt_group -%}{%- assign tt_group = k.group -%}
-{% if include.flat %}<h4 class="task-group">{{ k.group }}</h4>{% else %}<h3 class="task-group">{{ k.group }}</h3>{% endif %}
+<h3 class="task-group">{{ k.group }}</h3>
 {%- endif -%}
 <div class="task" data-tool="{{ include.id }}">
 <p class="task-want">{{ k.want }}</p>

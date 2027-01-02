@@ -111,7 +111,7 @@ table inet look {
 }
 ```
 
-`iifname` is the cable on which the packet comes in, `oifname` the one on which it leaves. `meta l4proto` is TCP or UDP, and `th dport` is the port of either of them. Each such group of four goes into the set `pairs`, with a counter.
+`iifname` is the cable on which the packet comes in, `oifname` the one on which it leaves. `meta l4proto` is TCP or UDP, and `th dport` is the port of either of them. Each such group of four goes into the set `pairs`, with a counter. The set has room for 1,000 of them. When it is full, it takes no new ones, and nobody tells you. So count them every few days with `nft list set inet look pairs | grep -c packets`, and write a larger `size` before it gets tight. One program on a guest's laptop that talks to very many strangers is enough to fill it. (The same holds for the set `refused` in step 5.)
 
 There are two rules, because the two kinds of conversation begin differently. A packet with SYN but without ACK is [the first one of a TCP connection](/networking/transport/tcp-connections/). UDP has no such sign, so there we ask the router's own memory: is this conversation `new`? **Don't leave the second rule out.** Whoever watches only TCP will not see DNS. Then the wall goes up, nobody can look up a name any more, and it looks as if everything were broken.
 
@@ -205,7 +205,7 @@ table inet zones {
 
 Give it to your colleagues to read. They don't have to know nftables for that. Everybody understands "staff, things, 9100, printing", and everybody can say "but we also need ...".
 
-Compare it with the list. One line is new: `tcp . 53`. It did not come up in this week, but DNS needs it [as soon as an answer is long](/networking/tools/dig/), so knowledge adds it and not the log. And three pairs of the list were left out, because nobody knew a reason for them. This is on purpose. The next step is there for that.
+Compare it with the list. One line is new: `tcp . 53`. It did not come up in this week, but DNS needs it [as soon as an answer is long](/networking/tools/dig/), so knowledge adds it and not the log. (Your guests need the same for their names: `"guests" . "world" . tcp . 53`.) And three pairs of the list were left out, because nobody knew a reason for them. This is on purpose. The next step is there for that.
 
 ### Step 5: First watch, then refuse
 
@@ -246,7 +246,7 @@ middle$ nft list set inet zones refused | grep packets
                              "things" . "servers" . tcp . 445 counter packets 1 bytes 60 }
 ```
 
-Three pairs would have been refused. If you had switched the wall on straight away, three phone calls would have come, and after the third the boss would have said: "Turn that off again." Now you have time. Who is it? The set knows only the cable. So for an hour, one more rule also notes the addresses. This is the file `who.nft`, and it goes into the table `look` of step 2:
+Three pairs would have been refused. If you had switched the wall on straight away, three phone calls would have come, and after the third the boss would have said: "Turn that off again." Now you have time. Who is it? The set knows only the cable. So for one more week, another rule also notes the addresses. (Each of the three came only once in the whole week. An hour would probably show you nothing.) This is the file `who.nft`, and it goes into the table `look` of step 2:
 
 ```text
 table inet look {
@@ -294,9 +294,9 @@ How should the rule for the printer look? The quick way would be one more line i
 iifname "things" oifname "servers" ip saddr 10.2.50.9 tcp dport 445 accept comment "the printer files its scans"
 ```
 
-The printer needs a fixed address for this. (And `ip saddr` means IPv4. If the printer used IPv6 for its scans, it would need a second rule with `ip6 saddr`. `who6` is empty, so it doesn't.)
+The printer needs a fixed address for this. And the rule is only as good as this address. The router can't see whether it is really the printer that uses 10.2.50.9 or another machine on the same cable. Only the switch can see that, and [the next page](/networking/design/attacks-and-defences/) shows what it can do. (And `ip saddr` means IPv4. If the printer used IPv6 for its scans, it would need a second rule with `ip6 saddr`. `who6` is empty, so it doesn't.)
 
-A log like this always brings all three kinds: the forgotten need, the wish, and the thing you would never have known. Do another round until nothing new comes. Only then go on.
+A log like this always brings all three kinds: the forgotten need, the wish, and the thing you would never have known. Do another round until nothing new comes. (Before you load the file again, put the two lines from the beginning of [step 6](#step-6-refuse-and-prove-both-halves) at its top. Without them, the new rules only go behind the old ones, and the printer still turns up in `refused`.) Only then go on.
 
 ### Step 6: Refuse, and prove both halves
 
@@ -337,7 +337,7 @@ yes: open.  no: refused.  .: no answer
 
 Read it in both directions. **The refusals:** the guest reaches nothing inside, the shop reaches only the database and no longer its login, and outsiders see only the shop. **The permissions:** the staff has files, shop, printer and internet. If only one half were right, you would have either a hole or a day without work.
 
-The table shows only TCP. So one more test for the names, and it is the one that people forget. Below it stands how a refusal looks to the one who gets it. The message sounds like a broken route, but it is the `reject` of our router:
+The table shows only TCP. So one more test for the names, and it is the one that people forget. Below it stands how a refusal looks to the one who gets it. The message sounds like a broken route, but it is the `reject` of our router (over IPv6, it is `Permission denied`):
 
 ```text
 pc$ dig +short shop.harbor.internal @10.2.30.5
@@ -376,7 +376,7 @@ middle, port 443
 
 Test the second one too. The router has an address in *every* zone, and each of them leads to the same control room. Whoever protects only one of them has protected none.
 
-This chain names the two ports that our router has, and leaves the rest open. So look what is listening on yours, and decide about each line: `ss -ltnup`. A router usually has a few services that the zones do need, such as DHCP (UDP 67) and names (port 53). Everything else belongs to `manage`. If you are sure that your list is complete, turn it round: `policy drop`, and one line for each service that is wanted.
+This chain names the two ports that our router has, and leaves the rest open. So look what is listening on yours, and decide about each line: `ss -ltnup`. A router usually has a few services that the zones do need, such as DHCP (UDP 67) and names (port 53). Everything else belongs to `manage`. If you are sure that your list is complete, turn it round: `policy drop`, and one line for each service that is wanted. Two more lines belong to it that are no services, and they are easily forgotten: `iifname "lo" accept`, and `meta l4proto { icmp, ipv6-icmp } accept`. Without the second, everything works at first. Within a minute, IPv6 stops in the whole house, because no machine can ask the router for its hardware address any more.
 
 And think of yourself before you load this rule: do you come from `manage` at this moment? If not, you have just locked yourself out. [The rope for this case](/networking/machines/firewalls/) is on the page about firewalls. The same holds for every switch and every access point: their settings belong in `manage` too.
 
@@ -384,7 +384,7 @@ And think of yourself before you load this rule: do you come from `manage` at th
 
 The wall is good. Now look for the gaps: is there another way? There are four that are forgotten again and again.
 
-**1. The other family.** Rules for IPv4 don't hold for IPv6. If there is an old table with `ip` instead of `inet`, it looks like this:
+**1. The other family.** Rules for IPv4 don't hold for IPv6. If there is an old table with `ip` instead of `inet`, it looks like this. (In the lab, `sudo ./netlab.sh break zones old-family` makes one. It writes its own `zones.nft` over yours, so first copy yours to your home folder. Afterwards, `nft flush ruleset` and load your copy again.)
 
 ```text
 middle$ ways guest
@@ -409,7 +409,7 @@ outsider          no       no     no       yes            no        no          
 
 (The dots mean "no answer". The router also refuses here, but it only sends [a few such messages each second](/networking/ip/icmp/), and it has just sent several.)
 
-**2. The machine with two cards.** Somebody once gave the file server a second card in the zone of the things, "so that the scans are faster":
+**2. The machine with two cards.** Somebody once gave the file server a second card in the zone of the things, "so that the scans are faster". (In the lab: `sudo ./netlab.sh fix`, and then `break zones second-card`.)
 
 ```text
 middle$ ways camera
@@ -452,7 +452,7 @@ share, port 22
 share, port 445
 ```
 
-(With `-w`, the change lasts until the next restart. The lasting place is a file in `/etc/sysctl.d`.) The first question, to the database, gets no answer any more: the way through is closed. **But the other two do.** The server still stands in the zone of the things. Whoever sits at the camera can try passwords at its login, and reaches the files directly. As long as the card is there, whoever breaks into this server stands in both zones, too. So the card has to go:
+(With `-w`, the change lasts until the next restart. The lasting place is a file in `/etc/sysctl.d`. IPv6 has a switch of its own, `net.ipv6.conf.all.forwarding`. On a real server, look at both.) The first question, to the database, gets no answer any more: the way through is closed. **But the other two do.** The server still stands in the zone of the things. Whoever sits at the camera can try passwords at its login, and reaches the files directly. As long as the card is there, whoever breaks into this server stands in both zones, too. So the card has to go:
 
 ```text
 share$ ip link del eth1

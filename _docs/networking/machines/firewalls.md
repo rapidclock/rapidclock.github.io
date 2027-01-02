@@ -23,7 +23,7 @@ That place is a **firewall**. It is a list of rules and a packet that is held up
 
 ### Step 1: From top to bottom, and the first one wins
 
-The firewall reads its rules in order. The first one that fits decides, and the rest is not read any more.
+The firewall reads its rules in order. The first one that fits decides, and the rest is not read any more. (`pf`, the firewall of macOS and FreeBSD, is the other way round: there the *last* one that fits decides, unless it has the word `quick`.)
 
 So this list does not do what somebody hoped:
 
@@ -70,7 +70,7 @@ From the [last page](/networking/machines/a-packet-in-the-kernel/) you know the 
 
 How does a rule get in there? On Linux, the rules live in the kernel, and the command `nft` puts them there and takes them out, while everything is running. A new rule works from the next packet on, without a restart. It is also gone after the next restart of the machine, unless it is written in a file that is loaded at the start. You will do all of this below.
 
-There may be several firewalls one after another: one in the laptop, one in the office router, one with the provider or the cloud (there it is called a **security group**, see [cloud networks](/networking/machines/cloud-networks/)), and one on the server. **All** of them have to say yes.
+There may be several firewalls one after another: one in the laptop, one in the office router, one with the provider or the cloud (there it is called a **security group**, see [cloud networks](/networking/machines/cloud-networks/)), and one on the server. **All** of them have to say yes. It is the same inside one machine: if two tables have a chain in the same place, a packet goes through both lists, and both have to say yes. An `accept` ends only its own list. A `drop` ends everything.
 
 ### Step 6: The notes take up room
 
@@ -83,7 +83,7 @@ There is a trap with two routers. If the question goes through the first and the
 ## What people get wrong
 
 - **"I have blocked ping, so I am safe."** You are not safer, and you have made every search for a fault harder. If you block *all* ICMP, you also break path MTU discovery, and with IPv6 nearly everything.
-- **"I have added the rule, and it does nothing."** Is there one above it that already fits? Is it in the right chain? Was the connection already known?
+- **"I have added the rule, and it does nothing."** Is there one above it that already fits? Is it in the right chain? Does another table say no? Was the connection already known?
 - **"We have a firewall, so we do not need passwords inside."** One infected laptop is *inside*.
 - **"NAT is a firewall."** It stops strangers as a side effect. With IPv6 there is no NAT, and then you find out who had relied on it.
 - **"`iptables -L` is empty, so there is no firewall."** The rules may be in nftables, in another table, in the cloud or in the router in front.
@@ -122,7 +122,7 @@ table ip nat {
 }
 ```
 
-Read it aloud. "In the forward path, the policy is drop. What belongs to a known connection is accepted. What is broken is dropped. What comes in from the two office networks (`eth0` and `eth1`) is accepted. ICMP for IPv6 is accepted. Everything else is written into the log, but at most five per second." And then the policy applies.
+Read it aloud. "In the forward path, the policy is drop. What belongs to a known connection is accepted. What belongs to no connection and does not begin one is dropped. What comes in from the two office networks (`eth0` and `eth1`) is accepted. ICMP for IPv6 is accepted. Everything else is written into the log, but at most five per second." And then the policy applies.
 
 Where is this log? It is the kernel's own, and you read it with `dmesg`. The web server tries to reach the laptop, over IPv6 because there is no address translation in the way. (The line is shortened, and so are the addresses in it.)
 
@@ -330,7 +330,7 @@ sudo sh -c '(echo "#!/usr/sbin/nft -f"; echo "flush ruleset"; nft list ruleset) 
 sudo systemctl enable nftables
 ```
 
-(On Red Hat, the file is `/etc/sysconfig/nftables.conf`.) Many machines have a manager in front of it, and then you change the rules only through this manager, because it overwrites yours:
+(On Red Hat, the file is `/etc/sysconfig/nftables.conf`.) Many machines have a manager in front of it, and then you change the rules only through this manager. It knows nothing of yours. The two lists stand side by side, and both have to say yes:
 
 | You find | Show | Allow SSH from the office |
 | --- | --- | --- |
@@ -387,7 +387,7 @@ Connection to 192.0.2.80 443 port [tcp/https] succeeded!
 
 Up to now, all rules were about packets that come **in**. Look at a server from the other side: what does it call *by itself*? A web server gets its updates, looks up names, and perhaps sends its nightly copy somewhere. That is all. It never reads the news.
 
-Most servers may still call anybody. That is comfortable, and it is the reason why a small break-in becomes a big one. Whoever gets a foot into the shop's web page always needs the same next thing: a way for the server to fetch more tools, and to send something home. If the server can't call a stranger, the story often ends here. And better still: the attempt stands in your log, at the moment when it happens.
+Most servers may still call anybody. That is comfortable, and it is the reason why a small break-in becomes a big one. Whoever gets a foot into the shop's web page usually needs the same next thing: a way for the server to fetch more tools, and to send something home. If the server can't call a stranger, the story often ends here. And better still: the attempt stands in your log, at the moment when it happens.
 
 So why doesn't everybody do it? Because it's easy to forget something, and then the backup fails, on a Sunday. The way to do it without a bad Sunday has three steps: **watch, log, refuse.** The lab has a server that does some things by itself:
 
@@ -414,7 +414,7 @@ table inet out {
 }
 ```
 
-The chain is of a kind that you haven't seen yet: `hook output` is for packets that this machine makes itself. Answers to visitors are let through in the first line, because they are no calls of its own. The last two lines put everything else into a list: the destination, the protocol, and the port (`th dport` means "the port, in TCP or in UDP"). There are two lists because addresses of IPv4 and of IPv6 don't fit into one. **Don't leave out the second.** Your server uses IPv6 without telling you, and with only the first list, the month of watching looks complete and isn't. Load it, and let three days pass:
+The chain is of a kind that you haven't seen yet: `hook output` is for packets that this machine makes itself. Answers to visitors are let through in the first line, because they are no calls of its own. The last two lines put everything else into a list: the destination, the protocol, and the port (`th dport` means "the port, in TCP or in UDP"). There are two lists because addresses of IPv4 and of IPv6 don't fit into one. **Don't leave out the second.** Your server uses IPv6 without telling you, and with only the first list, the month of watching looks complete and isn't. Go into the folder in which the day lies (`cd /run/netlab/wayout`), and save the files of this part there. Then load the first one, and let three days pass:
 
 ```text
 files$ nft -f watch-out.nft; sh day.sh; sh day.sh; sh day.sh
@@ -522,7 +522,7 @@ gw$ cat /proc/sys/net/netfilter/nf_conntrack_max
 262144
 ```
 
-`ESTABLISHED`, and still 431,999 seconds to live, almost five days. After it, the same four numbers the other way round: this is how the answer will look. The router has 3 notes and room for 262,144. If the first number comes close to the second, you have found the reason why new connections fail and old ones work. **Repair:** `sudo sysctl -w net.netfilter.nf_conntrack_max=1048576` as first aid. Then find out who opens so many: `conntrack -L | grep -o 'src=[0-9.]*' | sort | uniq -c | sort -n | tail`.
+`ESTABLISHED`, and still 431,999 seconds to live, almost five days. After it, the same four numbers the other way round: this is how the answer will look. The router has 3 notes and room for 262,144. If the first number comes close to the second, you have found the reason why new connections fail and old ones work. **Repair:** `sudo sysctl -w net.netfilter.nf_conntrack_max=1048576` as first aid. Then find out who opens so many: `conntrack -L | sed 's/ dst=.*//; s/.*src=//' | sort | uniq -c | sort -n | tail`. (It keeps only the first address of each note, the one who asked.)
 
 ### Once a year, read the list with a colleague
 
@@ -590,7 +590,7 @@ Take the lines one after the other. **None of them is a command to delete someth
 | 12 | never used | Open for the *whole world*, port 3389 (remote desktop). Only luck has kept the counter at 0. On trial today |
 | 13 | never used | That is the last line, "everything else". It is good if it has nothing to do |
 
-Look at rule 11 again, because the most common mistake is hidden here. "Never used" only means "not since the counters began", and they begin at 0 after every restart of the machine:
+Look at rule 11 again, because the most common mistake is hidden here. "Never used" only means "not since the counters began", and they begin at 0 after every restart of the machine, and also whenever somebody loads the list from its file again. `uptime` tells you only about the first:
 
 ```text
 files$ uptime -s
@@ -662,7 +662,7 @@ This was measured in the lab:
 2. **8080 is open for everybody.** The line without an address comes first, so the careful one after it is never read.
 3. **5432 is open for everybody**, although no line mentions it. The policy is `accept`, so whatever is forgotten is allowed. This is the worst of the five, and the only one that you do not find by reading the lines.
 4. **Ping is dropped**, and with `ip protocol icmp` also the message "packet too big". Large pages will hang for some customers.
-5. **The memory comes last.** With this policy it does no harm, only extra work. As soon as somebody corrects the policy to `drop` and keeps the order, every packet of every connection has to pass all other lines first.
+5. **The memory comes last.** Every packet of every connection has to pass all other lines first. And with this policy the line does nothing at all, because whoever gets that far is let in anyway. As soon as somebody corrects the policy to `drop`, all answers to the shop's own questions depend on it. Its place is at the top.
 
 The two lines for port 22 are right, by the way: first the exception, then the general case. The better list turns the attitude round. It names what is wanted, and nothing else:
 
@@ -1020,12 +1020,12 @@ if __name__ == "__main__":
 | What you see | Likely cause | How to check, and the repair |
 | --- | --- | --- |
 | `timed out` for one port, others work | A drop rule, or no rule for it | The counter of the last line goes up. `nft insert rule ... handle N` before the line that drops |
-| I have added a rule, and it does nothing | It stands behind a line that already decides, or in the wrong chain | `nft -a list ruleset`. Delete it, and insert it further up. For machines *behind* a router: chain `forward` |
+| I have added a rule, and it does nothing | It stands behind a line that already decides, or in the wrong chain, or another table says no | `nft -a list ruleset`. Delete it, and insert it further up. For machines *behind* a router: chain `forward` |
 | I have removed a permission, and they are still connected | The memory lets known connections through | A `drop` rule for this address at the very top |
 | Existing connections work, new ones do not | The conntrack table is full, or a new rule | `conntrack -C` against `nf_conntrack_max`, and `dmesg`. Raise the limit, then find who opens so many |
 | All connections die at the same moment | The firewall was restarted or has switched to its partner | Its log. Connect again. Two partners should share their memory (`conntrackd`, or the maker's word for it) |
 | It works in one direction only | A rule for one direction, or asymmetric routing | `tcpdump` on both routers: does the answer take another way than the question? Repair the [routes](/networking/ip/routing/), not the rules |
-| Large transfers hang | ICMP "packet too big" is blocked | `ping -M do -s 1472`. Allow ICMP, at least the types "destination unreachable" and "packet too big" |
+| Large transfers hang | ICMP "packet too big" is blocked | `ping -M do -s 1472`. Allow ICMP, at least the types "destination unreachable" and "packet too big". With IPv6 also [neighbour discovery](/networking/ip/ipv6-addresses/), or nothing works at all |
 | After 5 minutes of silence, the connection is dead | A short lifetime in a firewall on the way | Keepalive in the program, every one or two minutes |
 | After a restart of the machine, the rules are gone, or old ones are back | They were only typed, or a manager has its own | `/etc/nftables.conf` and `systemctl is-enabled nftables`. With `ufw` or `firewalld`: only through them |
 | A program on a server says "Couldn't connect", at once, for *every* address in the world but a few | The way out is closed for it, on purpose | The log for `way-out`, or the counter of the last rule in chain `output`. A wanted call gets its own line with a comment. An unknown one is a [question for the morning](/networking/diagnosis/somebody-is-in-the-network/) |
@@ -1037,7 +1037,7 @@ One rule for your own safety: before you change the rules of a machine that you 
 
 <details class="check">
 <summary>Your web server may only call the resolver and the update mirror. One night, the log says: way-out, to 198.51.100.7, port 443, once every ten minutes. The shop works. What do you know, and what do you do?</summary>
-<p>A program on this server wants to call a stranger, regularly, and it hasn't managed it. So nothing has left on this way. But something is running there that shouldn't. Leave the rule closed. Find the program (<code>ss -tnp</code> in a loop at the next tenth minute), and treat the machine as taken over until you know better.</p>
+<p>A program on this server wants to call a stranger, regularly, and it hasn't managed it. So nothing has left on this way. But something is running there that shouldn't. Leave the rule closed. Find the program. A refused call is over in a few milliseconds, so before the next tenth minute write <code>drop</code> in place of <code>reject</code> into the last line. Then the call hangs, and <code>ss -tnp</code> in a loop shows you who makes it. And treat the machine as taken over until you know better.</p>
 </details>
 
 <details class="check">

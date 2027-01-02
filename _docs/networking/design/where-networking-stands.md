@@ -18,7 +18,7 @@ next:
 
 You now know how a network works. Most of it is forty years old: IP, TCP, ARP, DNS. That is good news, because knowledge that has lasted forty years will last for some more.
 
-But some of the tricks you have just learned have an expiry date. Today you can still see in Wireshark which website somebody opens. Tomorrow perhaps not. Today you renew a certificate by hand once a year. In 2029 this would be every six weeks.
+But some of the tricks you have just learned have an expiry date. Today you can still see in Wireshark which website somebody opens. Tomorrow perhaps not. Until March 2026 you could renew a certificate by hand once a year. Today it is twice a year, and in 2029 it would be every six weeks.
 
 This page tells you what is moving, in which direction, and **what it changes in the way you look for faults**. The numbers are from December 2026. The directions will last longer.
 
@@ -67,7 +67,7 @@ TLS 1.3 is the normal case. Three things are happening on top of it.
 **Certificates live for a shorter time.** A stolen key should be useful for only a few weeks. So renewal has to run by itself. If it does not, you will get a visit from the fault *expired certificate* much more often.
 
 <div class="callout callout-dated" markdown="1">
-**As of December 2026:** [73 % of the HTTPS connections](https://itwire.com/guest-articles/guest-opinion/a-year-in-milliseconds-2026-radar-year-in-review) that people make to Cloudflare use the new keys, up from about 60 % in January. (This is Cloudflare's own review of the year, reprinted.) Of the servers *behind* Cloudflare, [only about 15 %](https://blog.cloudflare.com/post-quantum-visibility/) can do it. ECH has been a standard since March 2026, as [RFC 9849](https://www.rfc-editor.org/info/rfc9849/). Since 15 March 2026 a public certificate may live for at most 200 days. From March 2027 it will be 100, and from March 2029 only [47 days](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/).
+**As of December 2026:** [73 % of the HTTPS connections](https://blog.cloudflare.com/radar-2026-year-in-review/) that people make to Cloudflare use the new keys, up from about 60 % in January. Of the servers *behind* Cloudflare, [only about 15 %](https://blog.cloudflare.com/post-quantum-visibility/) can do it. ECH has been a standard since March 2026, as [RFC 9849](https://www.rfc-editor.org/info/rfc9849/). Since 15 March 2026 a public certificate may live for at most 200 days. From March 2027 it will be 100, and from March 2029 only [47 days](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/).
 </div>
 
 ### Transport
@@ -100,10 +100,10 @@ At home, Wi-Fi is no longer about the highest number. The next version promises 
 
 ### From space
 
-Satellites used to be 36,000 km up, and a ping took more than half a second. The new ones fly at about 550 km, and it takes 25 to 50 ms. In return they race across the sky, and your connection moves to another satellite every few seconds or minutes. If somebody's ping jumps in a regular rhythm, ask what is on their roof.
+Satellites used to be 36,000 km up, and a ping took more than half a second. The new ones fly only about 500 km up, and it takes 25 to 50 ms. In return they race across the sky, and your connection moves to another satellite every few seconds or minutes. If somebody's ping jumps in a regular rhythm, ask what is on their roof.
 
 <div class="callout callout-dated" markdown="1">
-**As of December 2026:** Starlink reported [12 million customers](https://www.techspot.com/news/112669-starlink-crosses-12-million-active-users-spacex-outlines.html) in June. A second provider, Amazon Leo, has more than 400 satellites in the sky and [wants to begin before the end of the year](https://www.cnbc.com/2026/07/02/amazon-has-deployed-enough-satellites-to-launch-leo-service-this-year.html).
+**As of December 2026:** Starlink reported [12 million customers](https://www.techspot.com/news/112669-starlink-crosses-12-million-active-users-spacex-outlines.html) in June. A second provider for private homes, Amazon Leo, has more than 450 satellites in the sky. It [wanted to begin in 2026](https://www.cnbc.com/2026/07/02/amazon-has-deployed-enough-satellites-to-launch-leo-service-this-year.html), but on the last day of the year [it had not](https://ca.finance.yahoo.com/news/amazon-starlink-rival-running-next-194812003.html).
 </div>
 
 ### Attacks
@@ -111,7 +111,7 @@ Satellites used to be 36,000 km up, and a ping took more than half a second. The
 [Floods](/networking/design/attacks-and-defences/) have become so large that hardly anybody can survive them alone. Most come from hundreds of thousands of cheap devices: cameras, TV boxes, routers whose owners know nothing about it. Protection against them has become a service that you buy, like electricity.
 
 <div class="callout callout-dated" markdown="1">
-**As of December 2026:** the largest publicly reported flood had [31.4 Tbit/s](https://blog.cloudflare.com/ddos-threat-report-2025-q4/) and lasted [35 seconds](https://blog.cloudflare.com/500-tbps-of-capacity). In the third quarter of 2026, Cloudflare counted [18.2 million attacks on networks](https://blog.cloudflare.com/ddos-threat-report-2026-q3/). The giant ones, with more than 1 Tbit/s, had become rarer by two thirds since the quarter before, after the police had switched off four large botnets.
+**As of December 2026:** the largest publicly reported flood had [31.4 Tbit/s](https://blog.cloudflare.com/ddos-threat-report-2025-q4/) and lasted [35 seconds](https://blog.cloudflare.com/500-tbps-of-capacity). In the third quarter of 2026, Cloudflare counted [18.2 million floods of packets](https://blog.cloudflare.com/ddos-threat-report-2026-q3/). The giant ones, with more than 1 Tbit/s, had become rarer by two thirds since the quarter before. Cloudflare sees a possible reason in the police, who had switched off four large botnets in March. But in the three months right after that, there had been [six times as many as before](https://blog.cloudflare.com/ddos-threat-report-2026-h1/).
 </div>
 
 ### Inside the machine
@@ -122,7 +122,7 @@ Here, much has already been settled. With **eBPF** you can load small, checked p
 laptop$ ping -c 1 -W 1 192.0.2.80 | grep loss
 1 packets transmitted, 0 received, 100% packet loss, time 1ms
 web$ nft list ruleset
-web$ tcpdump -n -i eth0 -c 2
+web$ timeout 5 tcpdump -n -i eth0 -c 2
 0 packets captured
 web$ ip link show dev eth0
 24: eth0@if23: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 xdpgeneric qdisc noqueue state UP
@@ -130,7 +130,7 @@ web$ ip link show dev eth0
     prog/xdp id 156 name swallow tag 57cd311f2e27366b jited
 ```
 
-There are no rules, and even `tcpdump` sees nothing, because this program sits *before* it. Everything says "nothing arrives here", and you would look for the fault outside. The proof stands in the last line of `ip link show`: `prog/xdp`, and the program's name. `ip link set eth0 xdpgeneric off` takes it off the card, and the ping works again. (If the first line says `xdp` and not `xdpgeneric`, write `xdp off`.) But first find out who has put it there. Usually it is the software of your container network or your protection against floods, and it will put it back. `sudo bpftool net` lists all such programs on a machine.
+There are no rules, and even `tcpdump` sees nothing of what arrives, because this program sits *before* it. (What `web` itself sends, it still shows.) Nearly everything says "nothing arrives here", and you would look for the fault outside. Only the counter of the card contradicts: call `ip -s link show dev eth0` twice, and the number of received packets (RX) has grown. The proof stands in the last line of `ip link show`: `prog/xdp`, and the program's name. `ip link set eth0 xdpgeneric off` takes it off the card, and the ping works again. (If the first line says `xdp` and not `xdpgeneric`, write `xdp off`.) But first find out who has put it there. Usually it is the software of your container network or your protection against floods, and it will put it back. `sudo bpftool net` lists all such programs on the cards that you see with `ip link`. The cards inside a container are not among them. For those, go in with the number of one of its processes: `sudo nsenter -t PID -n bpftool net`.
 
 And the network card is becoming a computer of its own (**SmartNIC** or **DPU**), with its own processor and its own Linux. In large clouds, the firewall and the virtual network run there. The server does not even notice them.
 
@@ -140,13 +140,13 @@ Numbers in a text are somebody else's numbers. You can measure most of this from
 
 | Question | Command | What to look for |
 | --- | --- | --- |
-| Do I reach it over IPv6 at all? | `curl -6 -sSI https://SITE` | An answer, or `Could not resolve host` (it has no IPv6 address), or `Failed to connect ... Couldn't connect to server` at once (*you* have none. `ip -6 route` shows no `default`) |
-| How long does its certificate live? | <code>echo &#124; openssl s_client -connect SITE:443 -servername SITE 2&gt;/dev/null &#124; openssl x509 -noout -dates</code> | The days between the two dates. 200 or fewer since March 2026 |
+| Do I reach it over IPv6 at all? | `curl -6 -sSI https://SITE` | An answer, or `Could not resolve host` (it has no IPv6 address), or `Failed to connect ...` at once (*you* have none. `ip -6 route` shows no `default`) |
+| How long does its certificate live? | <code>echo &#124; openssl s_client -connect SITE:443 -servername SITE 2&gt;/dev/null &#124; openssl x509 -noout -dates</code> | The days between the two dates. At most 200, if the first date is 15 March 2026 or later. An older certificate may have up to 398 |
 | Does it offer HTTP/3? | <code>curl -sI https://SITE &#124; grep -i alt-svc</code> | `h3=":443"` |
 | Does it offer to hide its name? | `dig +short HTTPS SITE` | `ech=` in the answer. `alpn="h3,h2"` is the offer of HTTP/3, once more |
 | Which kind of key does my browser use with it? | The developer tools of Chrome, "Privacy and security" | `X25519MLKEM768` is the new pair, `X25519` alone is the old key |
 
-The last column is also a small diagnosis. If all three sites say `h3`, but your browser's developer tools show only `h2`, then something between you and them blocks UDP port 443.
+The last column is also a small diagnosis. If all three sites say `h3`, open each of them a few times, with the column "Protocol" shown in the network part of the developer tools. The first visits are often still `h2`. If it stays at `h2`, then something between you and them probably blocks UDP port 443, or HTTP/3 is switched off in your browser.
 
 ### What does not change
 
@@ -163,7 +163,7 @@ Every fault that you will look for in the next thirty years is one of these.
 
 <details class="check">
 <summary>Since a browser update, some users cannot open any HTTPS sites behind an old firewall. Others can. In tcpdump, you see that the first TLS message consists of two packets. What do you suspect?</summary>
-<p>The new keys against quantum computers make the first message larger than one packet. The firewall waits for the whole name in the first piece and throws away what it does not understand. Update the firewall. Switching the new keys off in the browser is only an emergency exit.</p>
+<p>The new keys against quantum computers make the first message larger than one packet. The firewall waits for the whole name in the first piece and throws away what it does not understand. Update the firewall. Switching the new keys off in the browser is no way out any more: since April 2026, Chrome and Edge <a href="https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/postquantumkeyagreementenabled">have no switch for it</a>.</p>
 </details>
 
 <details class="check">

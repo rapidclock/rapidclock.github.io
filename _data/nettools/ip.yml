@@ -7,7 +7,7 @@ question: "What does this machine think its network looks like?"
 layer: "Link and IP layer, on this machine only. It sends nothing"
 root: "Only to change something. Looking is free"
 get:
-  linux: "Built in everywhere, from the iproute2 package"
+  linux: "There on nearly every machine, from the iproute2 package. Small container images often leave it out: `apt install iproute2`"
   macos: "Not there. macOS and FreeBSD use `ifconfig`, `route` and `netstat`"
 versions: "Checked against iproute2 6.1 on Linux. The macOS and FreeBSD commands were compared with the manual pages, not tried on a Mac."
 example: "ip route add 10.7.0.0/16 via 192.168.10.1 dev eth0 metric 200"
@@ -115,6 +115,20 @@ words:
     only: macos
     arg: "card"
     does: "The real card that it sits on."
+  - match: "vlan"
+    commands: [bridge]
+    only: linux
+    does: "Which VLANs belong to which port of the switch."
+  - match: "vid"
+    commands: [bridge]
+    arg: "number"
+    does: "The number of the VLAN."
+  - match: "pvid"
+    commands: [bridge]
+    does: "Frames that arrive at this port without a tag belong to this VLAN."
+  - match: "untagged"
+    commands: [bridge]
+    does: "Frames of this VLAN leave this port without a tag."
 tasks:
   - group: "Look"
     want: "See my addresses, one line for each card"
@@ -153,7 +167,7 @@ tasks:
     macos: "route -n monitor"
   - want: "What did the DHCP server tell me?"
     linux: "none"
-    linux_note: "It depends on the DHCP client: `networkctl status eth0`, `nmcli device show eth0` or the lease file."
+    linux_note: "It depends on the DHCP client: `networkctl status eth0`, `nmcli -f DHCP4 device show eth0` or the lease file."
     macos: "ipconfig getpacket en0"
   - group: "Change, until the next restart"
     want: "Switch a card off and on"
@@ -162,8 +176,8 @@ tasks:
     note: "Routes that you have added by hand are gone afterwards."
   - want: "Add a second address"
     linux: "sudo ip addr add 192.168.10.21/24 dev eth0"
-    macos: "sudo ifconfig en0 inet 192.168.10.21/24 alias"
-    note: "Do not forget the `/24`. Without it, Linux takes /32, and the machine believes it is alone in its network."
+    macos: "sudo ifconfig en0 inet 192.168.10.21/32 alias"
+    note: "On Linux, do not forget the `/24`. Without it, Linux takes /32, and a machine with no other address believes it is alone. On macOS and FreeBSD it is the other way round: a second address in the same network gets `/32`."
   - want: "Take it away again"
     linux: "sudo ip addr del 192.168.10.21/24 dev eth0"
     macos: "sudo ifconfig en0 inet 192.168.10.21 -alias"
@@ -191,6 +205,7 @@ tasks:
   - want: "Create a card for VLAN 10"
     linux: "sudo ip link add link eth0 name eth0.10 type vlan id 10"
     macos: "sudo ifconfig vlan0 create vlan 10 vlandev en0"
+    note: "On Linux the new card starts switched off: `sudo ip link set eth0.10 up`. Then give it an address of its own."
   - want: "Put a port of a Linux switch into VLAN 10"
     linux: "sudo bridge vlan add dev eth1 vid 10 pvid untagged"
     macos: "none"
@@ -301,7 +316,7 @@ exit:
   - code: "0"
     means: "It worked."
   - code: "1"
-    means: "The command was not understood."
+    means: "The command was not understood, or there is no such card. (An unknown word behind the object, as in `ip addr shwo`, gives 255.)"
   - code: "2"
     means: "The kernel refused. The message says why, for example `RTNETLINK answers: File exists`."
 see:

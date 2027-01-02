@@ -17,8 +17,12 @@ function run(how, slow) {
     let to = null;
     if (came) {
       if (how === "turn") to = turn++ % 3;
-      else if (how === "least") to = s.map((x, i) => [x.queue.length, i]).sort((p, q) => p[0] - q[0] || p[1] - q[1])[0][1];
-      else to = [0, 1, 1, 2, 1, 0, 1, 1, 2, 1][turn++ % 10]; // the same users again and again
+      else if (how === "least") { // a draw: the next one in turn, as nginx and HAProxy do it
+        const few = Math.min(...s.map((x) => x.queue.length));
+        while (s[turn % 3].queue.length > few) turn++;
+        to = turn++ % 3;
+      }
+      else to = [0, 1, 1, 1, 1, 2, 1, 1, 1, 1][turn++ % 10]; // the same users again and again
       s[to].queue.push(t);
     }
     for (const x of s) {
@@ -69,9 +73,9 @@ export default {
       rec.snap(long.length ? `Requests are piling up at server ${long.join(" and ")}, while the others have time.` : "The queues are short.", facts());
     }
     const end = {
-      turn: slow ? "A third of all users have been waiting longer and longer, although two servers were nearly idle. Taking turns is fair to the servers and not to the users." : "With equal servers and equal requests, taking turns is perfect. And it is simple.",
+      turn: slow ? "A third of all users have been waiting longer and longer, although the two others had nothing to do half of the time. Taking turns is fair to the servers and not to the users." : "With equal servers and equal requests, taking turns is perfect. And it is simple.",
       least: slow ? "The slow server gets less work, because its requests stay open longer. Nobody had to tell the balancer that it is slow." : "It makes no difference to taking turns here. The advantage shows when something is not equal.",
-      sticky: slow ? "Two problems at once: b gets too much because of its busy users, and c is slow." : "Server b gets six out of ten requests, because its users are the busy ones. With sticky users, the balancer can no longer balance.",
+      sticky: slow ? "Two problems at once: b gets too much because of its busy users, and c is slow." : "Server b gets eight out of ten requests, because its users are the busy ones. With sticky users, the balancer can no longer balance.",
     }[p.how];
     rec.snap(end, facts());
     return { state: {}, frames: rec.frames };

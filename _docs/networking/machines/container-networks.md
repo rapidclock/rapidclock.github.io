@@ -77,7 +77,7 @@ And because pods come and go, there is the **Service**: an address that never ch
 
 - **"localhost is my computer."** It is this namespace.
 - **"The port is open in the container, so I can reach it from outside."** Only if it is published and the program listens on 0.0.0.0.
-- **"EXPOSE in the Dockerfile opens the port."** It is a note for the reader and does nothing.
+- **"EXPOSE in the Dockerfile opens the port."** It is a note for the reader and opens nothing. (Only `docker run -P`, with a capital P, acts on it. It publishes every port that is noted there, for everybody, under a number that Docker picks.)
 - **"My firewall protects the published ports."** Not in input. Test it from another machine.
 - **"Container networks are a special technology."** Bridge, veth, NAT, routes, VXLAN. You know everything already.
 
@@ -93,7 +93,7 @@ And because pods come and go, there is the **Service**: an address that never ch
 
 You will now do by hand what Docker does when it starts a container. All of it happens on the lab's laptop, and nothing has to be installed. At the end you have a working network, and you have seen what each missing piece looks like from outside.
 
-**One important thing first:** open one shell with `sudo ./netlab.sh shell laptop`, and stay in it. The two containers belong to this shell and vanish with it. (When you are done, type `ip netns del a; ip netns del b`. If you have forgotten it, `sudo ip netns del a` on your own computer removes the empty name that is left.)
+**One important thing first:** open one shell with `sudo ./netlab.sh shell laptop`, and stay in it. The two containers belong to this shell, and no other shell can enter them. (When you are done, stop the program with `kill %1`, and type `ip netns del a; ip netns del b`. As long as a program runs in a container, the container stays. Later there is a third one on `desk`, `d`, and the same is true for it. If you have forgotten it, `sudo ip netns del a` on your own computer removes the empty name that is left.)
 
 The program that will run in the containers says who it is, and who is asking. Save it as `/tmp/hello.py`:
 
@@ -249,7 +249,7 @@ laptop$ curl -sS -m 3 http://localhost:8080/
 curl: (7) Failed to connect to localhost port 8080 after 15 ms: Couldn't connect to server
 ```
 
-From the laptop itself, it does not work. What a computer sends to itself never passes prerouting, so your rule never sees it. If something works from outside and not from the machine itself, or the other way round, this is a good first suspect.
+From the laptop itself, it does not work, and 192.168.10.20 in place of `localhost` doesn't help either. When a connection starts on the computer itself, the kernel looks for such a rewriting rule in *output* and not in prerouting, and there you have none. If something works from outside and not from the machine itself, or the other way round, this is a good first suspect.
 
 ### The most common mistake: find it, repair it, prove it
 
@@ -273,10 +273,10 @@ State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
 LISTEN 0      5          127.0.0.1:80        0.0.0.0:*
 ```
 
-Inside `a` it works. One step further out, on the laptop with the container's own address, it is refused already. So the published port is not to blame, and neither is any firewall. The last command says why: the program listens on 127.0.0.1, which means "only for those who live in here". **Repair it** by letting it listen on all addresses, and **prove it** from the place where it matters, the colleague's desk. (Stop the first program before you start the second, or the port is still taken: `Address already in use`.)
+Inside `a` it works. One step further out, on the laptop with the container's own address, it is refused already. So the published port is not to blame, and neither is any firewall. The last command says why: the program listens on 127.0.0.1, which means "only for those who live in here". (If you try it with Docker and `http://localhost:8080/` on your own computer, the same mistake says `Connection reset by peer`. There, `docker-proxy` picks up first, and then finds nobody behind the door.) **Repair it** by letting it listen on all addresses, and **prove it** from the place where it matters, the colleague's desk. (Stop the first program before you start the second, or the port is still taken: `Address already in use`.)
 
 ```text
-a$ kill %1
+laptop$ kill %1
 a$ python3 /tmp/hello.py a 0.0.0.0 80 &
 desk$ curl -sS -m 3 http://192.168.10.20:8080/
 hello from a, you are 192.168.10.30
@@ -391,7 +391,7 @@ b$ ip link show eth0
 2: eth0@if3: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500
 ```
 
-The tunnel's card says 1,450, because 50 bytes are needed for the packing. The container's card says 1,500, and knows nothing about the narrow place. All of them are in one [network](/networking/link/ethernet/), so there is no router in between that could say "too big". **Repair it** by telling the containers, on *both* sides:
+The tunnel's card says 1,450, because 50 bytes are needed for the packing: 20 for the outer IP header, 8 for UDP, 8 for VXLAN, and 14 for the *inner* Ethernet header, which travels along. (If the two computers talk over IPv6, it is 70, because that header is 20 bytes longer.) The container's card says 1,500, and knows nothing about the narrow place. All of them are in one [network](/networking/link/ethernet/), so there is no router in between that could say "too big". **Repair it** by telling the containers, on *both* sides:
 
 ```text
 laptop$ ip -n b link set eth0 mtu 1450
@@ -404,7 +404,7 @@ ping: local error: message too long, mtu=1450
 1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
 ```
 
-**The proof**: all of the film, 3,000,033 bytes. And a packet that is too large now gets an honest error message from the container's own card. In Docker this is the setting `com.docker.network.driver.mtu` of a network, or `"mtu"` in `/etc/docker/daemon.json`. In Kubernetes it is a setting of the network plug-in.
+**The proof**: all of the film, 3,000,033 bytes. And a packet that is too large now gets an honest error message from the container's own card. In Docker this is a setting of the network: `docker network create -o com.docker.network.driver.mtu=1450 NAME`. (The line `"mtu"` in `/etc/docker/daemon.json` counts only for the default network, `docker0`. The networks that you have created don't look at it.) In Kubernetes it is a setting of the network plug-in.
 
 ### Not everybody in one room
 
@@ -476,7 +476,7 @@ $ sudo iptables -vS DOCKER-INTERNAL
 **Three things undo all of this**, and none of them gives you an error message:
 
 - `--network host`: the container has no network of its own. It stands in the computer's, and from there, every room is open.
-- The file `/var/run/docker.sock` inside a container. Whoever has this file can give orders to Docker, for example "start a container that sees the whole disk". Some practical helper programs ask for it.
+- The file `/var/run/docker.sock` inside a container. Whoever has this file can give orders to Docker, for example "start a container that sees the whole disk". Some practical helper programs ask for it. (It also comes along if somebody mounts a folder above it: `/var/run`, `/run` or the whole disk, `/`. So in the list below, these count as well.)
 - `--privileged`: almost no walls at all.
 
 So have a list made of them, for everything that runs:
@@ -599,7 +599,7 @@ $ kubectl -n blog exec visitor -- curl -sS -m 2 -o /dev/null -w '%{http_code}\n'
 200
 ```
 
-The shop reads its database, the visitor doesn't, and everybody gets the web page. There is no "deny" in this language, by the way. Policies only add up: as soon as *one* policy names a pod, everything is forbidden for it except what *some* policy allows. So the order doesn't matter, and that is different from a [firewall](/networking/machines/firewalls/).
+The shop reads its database, the visitor doesn't, and everybody gets the web page. There is no "deny" in this language, by the way. Policies only add up: as soon as *one* policy names a pod, everything is forbidden for it *in the direction of this policy*, except what *some* policy allows. (`closed` says `Ingress`, so only the way in is closed. All these pods can still call the whole world.) The order doesn't matter, and that is different from a [firewall](/networking/machines/firewalls/).
 
 Three faults belong to it. You will meet all of them.
 
@@ -627,7 +627,7 @@ No resources found in shop namespace.
 
 **Find it** with the last command: ask for the pods with exactly the label from the policy. `No resources found` is the answer to your question. **Repair** the letter, apply the file again, and **prove it** with the three questions.
 
-**Fault 2: the names are gone.** Somebody wants to close the way out as well, a very good idea, and allows the web server to call only the database:
+**Fault 2: the names are gone.** Somebody wants to close the way out as well, a very good idea, and allows the web server to call only the database. (The first five lines are missing here. They are the same as before, with the name `web-out`.)
 
 ```yaml
 spec:
@@ -656,7 +656,7 @@ $ kubectl -n shop exec web -- nc -w 2 10.43.206.34 5432 || echo "no answer"
 stock list: 12 anchors
 ```
 
-By its address, the database answers. By its name, `bad address`. Before every conversation, the pod asks the cluster's DNS server, and that is a call to the outside, too. Whoever closes the way out must open this door, for UDP *and* TCP:
+By its address, the database answers. By its name, `bad address`. Before every conversation, the pod asks the cluster's DNS server, and that is a call to the outside, too. Whoever closes the way out must open this door, for UDP *and* TCP. (The same five lines stand before it, with the name `names`.)
 
 ```yaml
 spec:
@@ -684,6 +684,8 @@ command terminated with exit code 7
 ```
 
 The names work, the database works, and the rest of the world is closed.
+
+Look at `podSelector: {}` once more, before you take this file home. It names *every* pod of the namespace. So the file doesn't only open a door for `web`. It also closes the way out for all the other pods, and leaves them nothing but the names. If you don't want that, write `matchLabels: {app: web}` there as well.
 
 **Fault 3: everything is correct, and nobody obeys.** This is the worst one. The same cluster, the same two files:
 
@@ -1064,7 +1066,7 @@ Go from the inside to the outside. The first "no" is the place:
 | Is the port published? | `docker port C`, `docker ps` | Start the container again with `-p 8080:80`. A running container cannot be given a new port |
 | Does it work on the computer's own address? | `curl http://192.168.10.20:8080` | "Port is already allocated": `ss -ltnp` shows who has it. Published on 127.0.0.1 only: `docker ps` shows it |
 | From another machine? | The same there | The firewall in front, or the cloud's security group |
-| From inside to the outside? | `docker exec C ping 1.1.1.1` | `sysctl net.ipv4.ip_forward` must be 1, and the masquerade rule must be there. If somebody has emptied the rules, `sudo systemctl restart docker` writes them again |
+| From inside to the outside? | `docker exec C ping 1.1.1.1` | `sysctl net.ipv4.ip_forward` must be 1, and the masquerade rule must be there. If somebody has emptied the rules, `sudo systemctl restart docker` writes them again. (It also stops all containers. Only those with `--restart unless-stopped` or `always` come back by themselves) |
 | Names? | `docker exec C getent hosts db` | Both containers in one network that you have created: `docker network create n`, then `--network n` |
 | Small yes, large no? | `ping -M do -s 1472`, `-s 1422` | The MTU of the overlay: give the containers a smaller one |
 | A policy is there, and the forbidden call works | `kubectl -n blog exec visitor -- nc -w 2 db.shop 5432` | The plug-in doesn't carry out policies: look into its documentation. Or the container is on the computer's own network (`hostNetwork`, `--network host`) |
@@ -1082,7 +1084,7 @@ On a Mac, there is one more layer. Docker runs in a small Linux machine. The bri
 </details>
 
 <details class="check">
-<summary>You have written a NetworkPolicy that forbids every way out except to the payment service, by its name <code>pay.shop</code>. Now the payment fails at once with "bad address". What did you forget?</summary>
+<summary>You have written a NetworkPolicy that forbids every way out except to the payment service. Your program calls it by its name, <code>pay.shop</code>. Now the payment fails at once with "bad address". What did you forget?</summary>
 <p>The question for the name is a call to the outside, too, to the cluster's DNS server in <code>kube-system</code>. Allow port 53 to it, UDP and TCP. Before you change anything, test with the address: if that works, you have the proof.</p>
 </details>
 
@@ -1098,7 +1100,7 @@ On a Mac, there is one more layer. Docker runs in a small Linux machine. The bri
 
 <details class="check">
 <summary>In a cluster, small requests between two pods on different computers work, and large answers hang. On the same computer everything works. What is it?</summary>
-<p>The MTU of the overlay. Between computers, 50 bytes are added, and the packet no longer fits. The pods' cards have to be set to 1,450, or the network underneath to more than 1,550.</p>
+<p>The MTU of the overlay. Between computers, 50 bytes are added, and the packet no longer fits. The pods' cards have to be set to 1,450, or the network underneath to at least 1,550.</p>
 </details>
 
 <details class="check">

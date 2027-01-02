@@ -38,7 +38,7 @@ traceroute to 192.0.2.80 (192.0.2.80), [[30 hops max]], 60 byte packets
 {% capture notes %}
 
 1. After 30 routers it gives up. Real paths have 8 to 20.
-2. The number of the hop. Hop 1 is your own router. If that line is missing, look no further.
+2. The number of the hop. Hop 1 is your own router. If not even this one answers, and nobody behind it, the fault is near you.
 3. The router's name, if its owner has given it one. Names often reveal the city and the company.
 4. Three attempts, and how long each took, there and back. Three, so that you can see whether they agree.
 5. A jump of 25 ms between hop 2 and hop 3. This is a long line, and not a slow router. Compare it with the hops **after** it.
@@ -96,6 +96,8 @@ traceroute to 192.0.2.80 (192.0.2.80), 30 hops max, 60 byte packets
 Hop 2 is silent, and hops 3 and 4 answer. They can only answer because hop 2 forwards everything. So here is the first rule for reading traceroute:
 
 **A star in the middle means nothing. Stars down to the end mean something.**
+
+(If you run the command again at once, the goal itself can be silent at first and then appear some lines too late, at hop 9 instead of 4. Nothing is broken. A Linux machine writes only a few "port unreachable" messages in a row to the same place. Wait ten seconds, or use `-I`.)
 
 Compare a real break. Here isp2 has lost its route back to the office (`sudo ./netlab.sh break return-route`):
 
@@ -206,6 +208,7 @@ This gives us the third rule, and it is the most useful one on this page:
 
 ```text
 laptop$ tracepath -n 192.0.2.80
+ 1?: [LOCALHOST]                      pmtu 1500
  1:  192.168.10.1                                         33.299ms
  1:  192.168.10.1                                          1.143ms
  2:  203.0.113.1                                          23.136ms
@@ -235,15 +238,18 @@ And sometimes the list does not end at all (`break loop`):
 ```text
 laptop$ traceroute -n -q 1 -w 1 -m 12 192.0.2.80
 traceroute to 192.0.2.80 (192.0.2.80), 12 hops max, 60 byte packets
- 1  192.168.10.1  1.910 ms
- 2  203.0.113.1  6.261 ms
- 3  198.51.100.2  31.317 ms
- 4  203.0.113.1  27.484 ms
- 5  198.51.100.2  47.255 ms
- 6  203.0.113.1  52.870 ms
- 7  198.51.100.2  79.239 ms
- 8  203.0.113.1  78.824 ms
- 9  198.51.100.2  96.585 ms
+ 1  192.168.10.1  4.104 ms
+ 2  203.0.113.1  9.332 ms
+ 3  198.51.100.2  27.235 ms
+ 4  203.0.113.1  29.981 ms
+ 5  198.51.100.2  50.639 ms
+ 6  203.0.113.1  50.835 ms
+ 7  198.51.100.2  70.485 ms
+ 8  203.0.113.1  70.006 ms
+ 9  198.51.100.2  87.814 ms
+10  203.0.113.1  87.636 ms
+11  198.51.100.2  106.073 ms
+12  203.0.113.1  106.202 ms
 ```
 
 Two addresses take turns. Each of the two routers believes that the other one knows the way. The packets travel back and forth until their TTL is used up. That is a **routing loop**, and it is always a fault of the people who run these two routers. You can only tell them, and send them this list.
@@ -256,10 +262,11 @@ Two addresses take turns. Each of the two routers believes that the other one kn
 | Not even hop 1 | Your own network, or a filter on the first router | [ip](/networking/tools/ip/), [arp](/networking/tools/arp/), then another port |
 | Stars in the middle, then answers | A router that does not talk | Nothing. Read on |
 | Stars from some hop to the end | A break, a filter, or a missing way back | Try `-T -p 443`. Then ask for a trace from the other side |
-| `!H` or `!N` | A router says: I can't reach this machine, or this network | It is the router in this line that knows no way. Tell its owner |
+| `!H` | A router says: I have asked for this machine in its own network, and nobody answers | The way is fine. Look at the machine itself |
+| `!N` | A router says: I know no way to this network | It is the router in this line that knows no way. Tell its owner |
 | `!X` | A router says: this is forbidden | A filter that at least admits it |
 | The same two addresses in turn | A loop | Tell the owner of both |
-| Different addresses in one line | Several equally good paths, and your packets are spread over them | Nothing. `-T` or `-I` usually keeps to one of them |
+| Different addresses in one line | Several equally good paths, and your packets are spread over them | Nothing. `-I` usually keeps to one of them. (`-T` does not: each of its packets has another source port) |
 | A jump in time that stays | A long line, or a queue | Is it always there? Then it is distance |
 | A jump in time in one line only | That router is slow to answer **you** | Nothing |
 
@@ -298,7 +305,7 @@ Two addresses take turns. Each of the two routers believes that the other one kn
 
 <details class="check">
 <summary>Your trace ends at hop 9. The other side's trace to you ends at their hop 3. Where do you begin?</summary>
-<p>At their hop 3. Their packets don't get to you, and among those packets are all the answers to yours. Your trace would end exactly there even if the way out were perfect.</p>
+<p>Nowhere yet, because one of the two ends is only an echo of the other. If their packets die behind their hop 3, all the answers to you die there too, and your list ends early although your way out is perfect. And the other way round. So find out whose packets arrive: let somebody watch with <a href="/networking/tools/tcpdump/">tcpdump</a> on the other machine while you trace. If your packets arrive there, begin at their hop 3. If they don't, begin at your hop 9.</p>
 </details>
 
 <details class="check">

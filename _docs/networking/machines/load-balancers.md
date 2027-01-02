@@ -39,7 +39,7 @@ So you need someone in between who makes the decision anew **for each connection
 
 A **load balancer** owns the address that everybody knows. Behind it stands a group of servers, the **pool**. There are two ways to pass on work, and they are named after the [layers](/networking/foundations/layers/):
 
-**Layer 4** looks only at addresses and ports. It rewrites the destination and passes the packets on, like [NAT](/networking/ip/nat/) in the other direction. The TCP connection exists between the user and the server. It is fast, and works for every protocol. It cannot say "this path to that server", because it does not read any paths. And it only works if the server's answers come back *through the balancer*, where the address is put right again. You will see below what happens if they don't.
+**Layer 4** looks only at addresses and ports. It rewrites the destination and passes the packets on, like [NAT](/networking/ip/nat/) in the other direction. The TCP connection exists between the user and the server. It is fast, and works for every protocol. It cannot say "this path to that server", because it does not read any paths. And it only works if the server's answers come back *through the balancer*, where the address is put right again. You will see below what happens if they don't. (Very large sites use another kind. It leaves the address as it is and wraps the packet up. The server knows the public address too, and answers the user directly. This is called **direct server return**, and the balancer in the paper below works like this.)
 
 **Layer 7** speaks the protocol itself, nearly always HTTP. The user's connection ends here, TLS included. The balancer reads the request, decides, and asks a server through a connection of its own. So it is a **reverse proxy**. It can do a lot: different paths to different servers, a second try, compression, error pages.
 
@@ -60,7 +60,7 @@ There are two ways to find out. The balancer can **learn it from its visitors**:
 What should it ask?
 
 - **Is the port open?** Then a program that hangs still counts as healthy.
-- **Does `/health` give a 200?** Better. But if `/health` itself asks the database, and the database is slow for three seconds, then **all** servers are taken out at the same moment. A small problem has become a total failure.
+- **Does `/health` give a 200?** Better. But if `/health` itself asks the database, and the database is slow for 15 seconds, then **all** servers are taken out at the same moment. A small problem has become a total failure.
 
 So ask whether *this server* can work, not whether the whole world is in order.
 
@@ -74,7 +74,7 @@ So plan like this: *n* servers must be enough even when one is missing. With thr
 
 ### Step 6: And who watches the watchman?
 
-Now everything hangs on the balancer. So there are two of them, which share one address. They send each other a sign of life every second. If the first is silent, the second takes over the address and tells the network with a [gratuitous ARP](/networking/link/arp/): "192.0.2.80 is now with me." The best known protocol for this is **VRRP**.
+Now everything hangs on the balancer. So there are two of them, which share one address. The one at work sends a sign of life every second, and the other one listens. If it has heard nothing for three seconds, it takes over the address and tells the network with a [gratuitous ARP](/networking/link/arp/): "192.0.2.80 is now with me." The best known protocol for this is **VRRP**.
 
 Really large sites give many balancers the same address in many places, by [anycast](/networking/ip/broadcast-multicast-anycast/).
 
@@ -325,7 +325,7 @@ laptop$ curl -s -o /dev/null -w '%{http_code} after %{time_total} s\n' 'http://1
 200 after 0.041426 s
 ```
 
-**The proof**: 200 after five seconds, and everybody else has their page at the same time. If you never want a second try after a late answer, there is `proxy_next_upstream error;`. Then only a refused or broken connection leads to one.
+**The proof**: 200 after five seconds, and everybody else has their page at the same time. If you never want a second try after a late answer, there is `proxy_next_upstream error;`. Then only a refused or broken connection leads to one. (This does not save the others. A late answer still earns the note "not well", and after three slow questions all three shops are out again. Against that, only the longer limit helps.)
 
 A request like "send this order" (a POST) is never repeated by nginx once it has been sent, unless you tell it to. Now you see why.
 
@@ -375,7 +375,7 @@ web$ grep DOWN /run/netlab/lb/haproxy.log | tail -n 1
     check duration: 2ms.
 ```
 
-Ten visitors have seen a 503, every third one, for almost six seconds. Then the third check failed, b was *DOWN*, and nobody has seen an error since. (HAProxy says 503 where nginx says 502. The number depends on the program, so always look for its log. `SC` in the middle of the line means that the *s*erver refused the *c*onnection.)
+Ten visitors have seen a 503, every third one, for almost six seconds. Then the third check failed, b was *DOWN*, and nobody has seen an error since. (For a refused connection, HAProxy says 503 and nginx says 502. The number depends on the program, so always look for its log. `SC` in the middle of the line means that the *s*erver refused the *c*onnection.)
 
 **Close the gap** with a second try on another server. The part of `haproxy.cfg` that holds for everything has a line `retries 0`: if a connection fails, give up at once. `retries 1` allows a second try, and `option redispatch` lets it go to *another* server:
 
@@ -532,7 +532,7 @@ laptop$ curl -s http://192.0.2.80:8090/
 shop-b: tea 3.00. You are 10.0.0.254, X-Forwarded-For: None
 ```
 
-**So that it does not come back,** there are two ways. The simple one: every update ends with a reload of the proxy. Write it into the script that does the update, not into a wiki. The other one makes nginx ask again and again. It needs two things, the address of a name server and a variable, because a name in a variable can only be looked up when a question arrives:
+**So that it does not come back,** there are two ways. The simple one: every update ends with a reload of the proxy. Write it into the script that does the update, not into a wiki. The other one makes nginx ask again and again. It needs two things, the address of a name server and a variable, because a name in a variable can only be looked up when a question arrives. (Since version 1.27.3, of November 2024, nginx has a third way, made for this: an `upstream` group with a `zone`, and in it `server tea.harbor.example:8000 resolve;`. It needs the `resolver` too. `nginx -v` tells you what you have.) Here is the one that works everywhere:
 
 ```text
 web$ sed -i 's|location / .*|resolver 192.0.2.53 valid=5s;\n    set $tea tea.harbor.example;\n    location / { proxy_pass http://$tea:8000; }|' /tmp/tea.conf
@@ -622,7 +622,7 @@ shop-b$ curl -s -H 'X-Forwarded-For: 192.168.99.99' http://10.0.0.1:8001/
 You are 10.0.0.2
 ```
 
-The third test is the reason for `set_real_ip_from`. shop-b is not the balancer, so what it writes into the header counts for nothing. If somebody writes `set_real_ip_from 0.0.0.0/0` there, "believe everybody", every visitor can choose their own address.
+The third test is the reason for `set_real_ip_from`. shop-b is not the balancer, so what it writes into the header counts for nothing. If somebody writes `set_real_ip_from 0.0.0.0/0` there, "believe everybody", then shop-b can choose its own address, and so can everybody else who gets past the balancer. And with `real_ip_recursive on`, which often stands beside it, every visitor can.
 
 Other programs have the same two settings under other names, *which header* and *whom to trust*: `RemoteIPHeader` and `RemoteIPTrustedProxy` in Apache, `trust proxy` in Express. Look for "trusted proxies" in the manual of yours.
 
@@ -746,7 +746,7 @@ table ip lb {
 	}
 }
 web$ nft 'replace rule ip lb pre handle 3 tcp dport 8081 dnat to numgen inc mod 2 map { 0 : 10.0.0.1, 1 : 10.0.0.3 } : 8000'
-laptop$ for i in 1 2 3 4 5 6; do curl -sS -m 2 http://192.0.2.80:8081/; done
+laptop$ for i in 1 2 3 4; do curl -sS -m 2 http://192.0.2.80:8081/; done
 shop-a: tea 3.00. You are 203.0.113.2, X-Forwarded-For: None
 shop-c: tea 3.00. You are 203.0.113.2, X-Forwarded-For: None
 shop-a: tea 3.00. You are 203.0.113.2, X-Forwarded-For: None
@@ -778,7 +778,7 @@ Seven lines from the logs of different balancers. (The ones of lines 1 to 3 neve
 2. b took the connection or was silent, and no answer came for two seconds. Ask b directly, with `curl -w '%{time_total}'`. If it is slow there too, look into the program. If it is silent, look at firewalls in between.
 3. b is there and answers, and its *program* has a problem. Read b's own log. The network and the balancer have nothing to do with it.
 4. Nobody was asked at all. The balancer believes that all of them are down. Look at the lines *before* this one: what made it think so?
-5. The visitor has a page, but had to wait for two seconds. b is *silent* (a refusal would take no time). Something throws b's packets away, or the machine is off. Nobody will complain loudly about this one, so you have to look for it.
+5. The visitor has a page, but had to wait for two seconds. b is *silent* (a refusal would take no time). Something throws b's packets away, or the machine is off, or its program hangs. Try `nc -zv` to its port: if that succeeds, it is the program. Nobody will complain loudly about this one, so you have to look for it.
 6. Everybody is well, but b is almost too slow. At 2.0 seconds, this becomes a 504. Compare it with the times of a and c.
 7. The request never reached the balancer. So look in front of it: name, address, route, firewall. Start on the user's machine.
 
@@ -825,7 +825,7 @@ You will build a balancer with two ways to choose, health checks, a second try a
 ```python
 import hashlib
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 @dataclass
@@ -847,7 +847,6 @@ class Server:
 class Balancer:
     servers: list[Server]
     turn: int = 0
-    notes: dict[str, str] = field(default_factory=dict)
 
     def usable(self) -> list[Server]:
         return [s for s in self.servers if s.healthy and not s.draining]
@@ -1047,7 +1046,7 @@ for each connection (layer 4) or request (layer 7):
 
 every 5 seconds, for each server:
   well?  failures = 0        ill?  failures + 1
-  3 in a row: take it out.   Well again a few times: let it back in
+  3 in a row: take it out.   Well again: let it back in (real ones want a few good checks first)
 ```
 
 </div>
@@ -1056,7 +1055,7 @@ every 5 seconds, for each server:
 ```python
 import hashlib
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 @dataclass
@@ -1073,7 +1072,6 @@ class Server:
 class Balancer:
     servers: list[Server]
     turn: int = 0
-    notes: dict[str, str] = field(default_factory=dict)
 
     def usable(self) -> list[Server]:
         return [s for s in self.servers if s.healthy and not s.draining]
@@ -1160,7 +1158,7 @@ if __name__ == "__main__":
 
 | What you see | What it means | How to check, and the repair |
 | --- | --- | --- |
-| 502 at once | The server refuses, or hangs up in the middle. (HAProxy says 503) | The balancer's error log names the address and port. `ss -ltn` on that server: start the program, or correct the port in the balancer's settings |
+| 502 at once | The server refuses, or hangs up in the middle. (HAProxy says 503 if it refuses, and 502 if it hangs up) | The balancer's error log names the address and port. `ss -ltn` on that server: start the program, or correct the port in the balancer's settings |
 | 502 or 503, and nobody was asked | The balancer believes that all of them are down | Look at what happened just before. One slow path can do it (see above): give it a limit of its own. Or the health check asks too much |
 | 504 after exactly 30 or 60 s | The server has not answered in time | `curl` the server directly, with the time. Slow there too: the program. Fast: a firewall or a route in between |
 | Every third request fails | One of three is broken, and the check does not notice | Ask each server directly. Take the sick one out (`down`, `drain`) *before* you repair it. Then let the check ask for more |
@@ -1194,6 +1192,6 @@ if __name__ == "__main__":
 </details>
 
 <details class="check">
-<summary>The database has a hiccup of four seconds. Your site is down for 30 seconds with 503. Why so long?</summary>
-<p>The health check asked the database too, and failed on all servers. The balancer took out everyone at once, and let them back in only after several good checks. The check should test only the server itself.</p>
+<summary>The database has a hiccup of 15 seconds. Your site answers 503 for 25 seconds. Why so long?</summary>
+<p>The health check asked the database too, and failed on all servers. After the third failure, the balancer took out everyone at once, and let them back in only after several good checks: five of them, one every five seconds. The check should test only the server itself.</p>
 </details>

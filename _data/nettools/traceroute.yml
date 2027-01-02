@@ -20,7 +20,7 @@ tasks:
     note: "`-n` first. The names come from DNS, and they are often slower than the way itself."
   - want: "One try for each hop, wait only one second"
     linux: "traceroute -n -q 1 -w 1 192.0.2.80"
-    note: "Four times faster when many routers are silent."
+    note: "About 15 times faster when the way ends in silence: 2 seconds instead of 30."
   - want: "The way over IPv6"
     linux: "traceroute -6 -n web.harbor.example"
     macos: "traceroute6 -n web.harbor.example"
@@ -66,9 +66,9 @@ options:
     linux: "`traceroute`: tries for each hop. The default is 3."
     macos: "`traceroute`: tries for each hop. The default is 3."
   - flag: "-w"
+    commands: [traceroute, traceroute6]
     arg: "seconds"
     does: "Wait this long for each answer. The default is 5 seconds."
-    linux: "With `mtr`, `-w` takes no number and means a wide report with full names."
   - flag: "-m"
     arg: "hops"
     does: "Give up after this many routers. The default is 30 on Linux and 64 on macOS."
@@ -77,8 +77,10 @@ options:
     does: "Begin with this router. The ones before it are not asked."
   - group: "What kind of packets"
     flag: "-I"
+    commands: [traceroute, traceroute6]
     does: "ICMP echo requests, like ping."
   - flag: "-e"
+    commands: [traceroute, traceroute6]
     only: macos
     does: "Keep the same destination port for every packet, for UDP and TCP."
   - flag: "-T"
@@ -89,12 +91,14 @@ options:
     linux: "With `mtr -T`: the port."
     macos: "With `traceroute`: the protocol, `udp`, `tcp` or `icmp`. With `mtr -T`: the port."
   - flag: "-p"
+    commands: [traceroute, traceroute6, tracepath]
     arg: "port"
     does: "The destination port. For UDP this is the first one, and it goes up by one with each packet."
   - flag: "-T"
     only: macos
     does: "Only with `mtr`: TCP packets. In `traceroute` it is `-P tcp`."
   - flag: "-F"
+    commands: [traceroute, traceroute6]
     does: "Do not split the packets. With a large size, it finds MTU problems."
   - group: "Which way"
     flag: "-4"
@@ -113,11 +117,19 @@ options:
     only: linux
     does: "Show the number of the network (AS) that each router belongs to."
   - flag: "-a"
+    commands: [traceroute, traceroute6]
     only: macos
     does: "Show the number of the network (AS) that each router belongs to."
   - group: "Only mtr"
     flag: "-r"
     does: "Print a report at the end instead of a live picture."
+  - flag: "-w"
+    commands: [mtr]
+    does: "A wide report, in which long names are not cut off. It takes no number."
+  - flag: "-I"
+    commands: [mtr]
+    arg: "card"
+    does: "Send through this card."
   - flag: "-c"
     arg: "rounds"
     does: "How many rounds. 10 show the way, 100 show losses."

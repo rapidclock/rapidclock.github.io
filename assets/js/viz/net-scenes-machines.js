@@ -57,8 +57,9 @@ export const MACHINES = {
   },
   kernelout: {
     group: "kernel", label: "A program sends", ...KERNEL,
-    nodes: { ...KERNEL.nodes, route: { ...KERNEL.nodes.route, label: "which way?" }, fwd: { ...KERNEL.nodes.fwd, label: "output" } },
-    links: [["card", "ring"], ["ring", "pre"], ["pre", "route"], ["route", "input"], ["input", "sock"], ["sock", "prog"], ["route", "fwd"], ["fwd", "post"], ["post", "queue"], ["queue", "out"], ["sock", "route"]],
+    nodes: { ...KERNEL.nodes, route: { ...KERNEL.nodes.route, r: 46, label: "which way?" }, fwd: { ...KERNEL.nodes.fwd, label: "output" } },
+    links: [["sock", "prog"], ["sock", "route"], ["route", "fwd"], ["fwd", "post"], ["post", "queue"], ["queue", "out"]],
+    hide: ["card", "ring", "pre", "input"],
     intro: "The other direction. A program calls write().",
     steps: [
       { move: [["prog", "sock", "bytes"]], say: "The bytes go into the socket's send buffer. write() returns at once. This does not mean that anything has been sent." },
@@ -74,7 +75,7 @@ export const MACHINES = {
     steps: [
       { move: [["app", "wg", "ping"]], layers: [["from", "10.9.0.2"], ["to", "10.20.0.1", "active"], ["content", "ping"]], say: "A program sends to 10.20.0.1. The routing table says: this way is through wg0. To the program, it is a network card like any other." },
       { at: "wg", layers: [["(unreadable)", "k3f9 02ab 77c1 ...", "compare"]], say: "But wg0 has no cable. Behind it there is a piece of the kernel that encrypts the whole packet, addresses included." },
-      { move: [["wg", "eth", "UDP"]], layers: [["from", "192.168.10.20"], ["to", "192.0.2.80", "active"], ["UDP", "to port 51820"], ["(unreadable)", "k3f9 02ab 77c1 ...", "compare"]], say: "The result is put into a new packet, an ordinary one with public addresses. A letter in an envelope is put into a second envelope." },
+      { move: [["wg", "eth", "UDP"]], layers: [["from", "192.168.10.20"], ["to", "192.0.2.80", "active"], ["UDP", "to port 51820"], ["(unreadable)", "k3f9 02ab 77c1 ...", "compare"]], say: "The result is put into a new packet, an ordinary one, to the public address of the server. A letter in an envelope is put into a second envelope." },
       { move: [["eth", "net", "UDP"]], say: "The internet delivers the outer envelope. It sees two addresses and how much is being sent, and nothing else." },
       { move: [["net", "far", "UDP"]], say: "The server receives a UDP packet for itself, on port 51820." },
       { move: [["far", "wgb", "UDP"]], layers: [["from", "10.9.0.2"], ["to", "10.20.0.1", "active"], ["content", "ping"]], say: "It checks who this came from, and decrypts it. The original packet appears, exactly as it was." },

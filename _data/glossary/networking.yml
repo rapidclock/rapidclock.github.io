@@ -227,7 +227,7 @@
   definition: "A DNS record that says what to do with e-mail when neither SPF nor DKIM vouches for the name in its From: line."
 - term: "DMZ"
   home: /networking/design/who-may-talk-to-whom/
-  definition: "A zone for machines that strangers may reach. From there, nothing leads further inside."
+  definition: "A zone for machines that strangers may reach. From there, only the few ways that are written down lead further inside."
 - term: "DNS over HTTPS"
   home: /networking/services/trust-the-name/
   definition: "Encrypted DNS that looks like ordinary web traffic, on port 443."
@@ -315,7 +315,7 @@
 - term: "flow log"
   also: ["flow logs"]
   home: /networking/machines/cloud-networks/
-  definition: "A cloud's record of conversations: who, to whom, which port, and whether a guard accepted or rejected it."
+  definition: "A cloud's record of conversations: who, to whom, which port, and in most clouds also whether a guard accepted or rejected it."
 - term: "forward proxy"
   also: ["forward proxies"]
   home: /networking/services/proxies/

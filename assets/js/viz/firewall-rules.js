@@ -15,13 +15,13 @@ const PACKETS = {
 const office = (p) => p.from.startsWith("192.168.10.");
 const LISTS = {
   good: { label: "a sensible list", rules: [
-    ["ct state established,related accept", (p) => p.state !== "new", "accept", "Does it belong to something that we started ourselves?"],
+    ["ct state established,related accept", (p) => p.state !== "new", "accept", "Does it belong to a connection that the firewall knows already?"],
     ["ip saddr 192.168.10.0/24 tcp dport 22 accept", (p) => office(p) && p.port === 22, "accept", "SSH, and from the office?"],
     ["tcp dport 443 accept", (p) => p.proto === "tcp" && p.port === 443, "accept", "TCP port 443?"],
   ] },
   order: { label: "the wrong order", rules: [
     ["tcp dport 22 drop", (p) => p.proto === "tcp" && p.port === 22, "drop", "TCP port 22, from anywhere?"],
-    ["ct state established,related accept", (p) => p.state !== "new", "accept", "Does it belong to something that we started ourselves?"],
+    ["ct state established,related accept", (p) => p.state !== "new", "accept", "Does it belong to a connection that the firewall knows already?"],
     ["ip saddr 192.168.10.0/24 tcp dport 22 accept", (p) => office(p) && p.port === 22, "accept", "SSH, and from the office?"],
     ["tcp dport 443 accept", (p) => p.proto === "tcp" && p.port === 443, "accept", "TCP port 443?"],
   ] },

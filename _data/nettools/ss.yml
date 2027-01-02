@@ -62,7 +62,8 @@ tasks:
     macos: "netstat -an -p tcp | grep '[.]443 '"
     note: "macOS writes the port behind a dot: `192.0.2.80.443`."
   - want: "How many sockets are in which state?"
-    linux: "ss -s"
+    linux: "ss -tan | awk 'NR > 1 { print $1 }' | sort | uniq -c"
+    linux_note: "`ss -s` is faster on a machine with very many sockets, but it only has sums for a few states."
     macos: "netstat -an -p tcp | awk '{print $6}' | sort | uniq -c"
   - want: "Which clients have the most connections?"
     linux: 'ss -Htn state established | awk ''{ sub(/:[0-9]+$/, "", $4); print $4 }'' | sort | uniq -c | sort -rn | head'
@@ -253,7 +254,7 @@ options:
     long: "--no-queues"
     commands: ["ss"]
     only: "linux"
-    does: "Hide queue columns. Recheck any scripts that count by column number."
+    does: "Hide queue columns. Only since iproute2 6.9, so not in Ubuntu 24.04. Recheck any scripts that count by column number."
   - flag: "-T"
     long: "--threads"
     commands: ["ss"]

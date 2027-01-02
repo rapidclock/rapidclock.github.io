@@ -1269,6 +1269,7 @@ $(crowd_paths)
 
   # A page that ten people want at the same time is made once.
   proxy_cache_path $C/cache keys_zone=pages:1m;
+  proxy_cache_use_stale updating;
 
   # Who takes this long to say what they want will not be waited for.
   client_header_timeout 5s;
@@ -1552,6 +1553,8 @@ explain_crowd() {
 # fine WHO PERCENT SECONDS: this many of its requests were good, and half of them took less than SECONDS
 fine() { awk -v w="$1" -v p="$2" -v s="$3" '$1 == w { ok = $2 > 0 && 100 * $3 / $2 >= p && $6 != "-" && $6 + 0 < s } END { exit !ok }' "$C/said"; }
 held() { awk -v w="$1" '$1 == w { ok = $4 > 20 } END { exit !ok }' "$C/said"; }
+# kept WHO PERCENT SECONDS: fine, and nearly nobody was left without any answer (to be refused is an answer)
+kept() { fine "$@" && awk -v w="$1" '$1 == w { ok = $5 < 3 } END { exit !ok }' "$C/said"; }
 try_crowd() { on crowd "$RUN/bin/visit" "$@" > "$C/said" 2>&1 || true; }
 check_crowd() {
   say "Five groups of visitors come, one after the other. This takes a minute."
@@ -1563,7 +1566,7 @@ check_crowd() {
   works "a wild program does not disturb the customers"             fine customers 95 0.6
   works "and it is told to slow down"                               held partner
   try_crowd customers searchers 10
-  works "very many searches at once don't, either"                  fine customers 80 0.6
+  works "very many searches at once don't, either"                  kept customers 80 0.6
   try_crowd customers sale 8
   works "and a sale is a good day"                                  fine sale 90 1
   try_crowd customers phones 15

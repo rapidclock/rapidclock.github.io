@@ -4246,8 +4246,9 @@ html[data-os] .os-tag {
   scroll-margin-top: calc(var(--topbar-h) + 80px);
 }
 
-.prose .tool-all h4.task-group {
+.prose .tool-all h3.task-group {
   margin: 1.4rem 0 0.2rem;
+  font-size: 1rem;
 }
 
 /* Case files (assets/js/cases.js): the list, the desk with menu and terminal. */

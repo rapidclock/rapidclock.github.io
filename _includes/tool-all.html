@@ -37,7 +37,7 @@
 <h2 id="small-helpers">Small helpers</h2>
 <p class="all-tool-lead">Commands that you need now and then, for one purpose each. They have no page of their own.</p>
 {%- for g in site.data.netcmds %}
-<h4 class="task-group">{{ g.group }}</h4>
+<h3 class="task-group">{{ g.group }}</h3>
 {%- for k in g.items %}
 <div class="task">
 <p class="task-want">{{ k.want }}{% if k.page %} <a href="{{ k.page | relative_url }}">Read more</a>{% endif %}</p>

@@ -64,7 +64,7 @@ customers      58     58        0       0    0.91 s    1.65 s
 partner       297    297        0       0    0.85 s    1.23 s
 ```
 
-Every page takes seven times as long, but no page fails. *While* this is going on, ask what is full. There are only four things, and each has its own sign:
+Every page takes six times as long, but no page fails. *While* this is going on, ask what is full. There are only four things, and each has its own sign:
 
 | What is full | The sign | How you see it |
 | --- | --- | --- |
@@ -256,7 +256,7 @@ location @slower {
 ```
 
 ```text
-crowd$ curl -s --parallel -o /dev/null "http://192.0.2.80:8080/pictures/boat.jpg?[1-400]" & sleep 0.7; curl -si http://192.0.2.80:8080/pictures/boat.jpg; wait
+crowd$ curl -s -o /dev/null -D - "http://192.0.2.80:8080/pictures/boat.jpg?[1-60]" | grep -m 1 -A 6 " 429 "
 HTTP/1.1 429 Too Many Requests
 Server: nginx/1.24.0 (Ubuntu)
 Date: Tue, 29 Dec 2026 13:34:13 GMT
@@ -264,11 +264,9 @@ Content-Type: image/jpeg
 Content-Length: 42
 Connection: keep-alive
 Retry-After: 5
-
-Too many requests. Please wait 5 seconds.
 ```
 
-(400 requests in the background keep the reserve empty, and one more in the middle of them gets this answer.) Google's robot, too, [slows down at 429 and 503](https://developers.google.com/crawling/docs/crawlers-fetchers/reduce-crawl-rate). Never answer a search engine with 403 or 404 in such an hour. It takes these seriously, and removes your pages from the search.
+(60 requests, one after the other, much faster than ten in a second. The first twenty or so use up the reserve, and then comes the first refusal. `-o /dev/null` throws the pages away, `-D -` shows the head of each answer, and `grep` keeps the first one with 429.) Google's robot, too, [slows down at 429 and 503](https://developers.google.com/crawling/docs/crawlers-fetchers/reduce-crawl-rate). Never answer a search engine with 403 or 404 in such an hour. It takes these seriously, and removes your pages from the search.
 
 ### Step 6: The trap: one address is not one person
 
@@ -314,7 +312,7 @@ What helps, the best first:
 - Limit only what is dear, and leave the rest alone (next step).
 - Give known large addresses a limit of their own.
 
-The last one is quickly done. The office needs 23, so three times as much is about 60. `geo` knows the list, and two `map` lines decide which limit counts. An empty key means "not counted":
+The last one is quickly done. The office needs 23. Three times as much would be 69, and we take 60. `geo` knows the list, and two `map` lines decide which limit counts. An empty key means "not counted":
 
 ```nginx
 geo $office { default 0; 198.51.100.200 1; }
@@ -337,7 +335,7 @@ who         asked   good  refused  failed    middle   slowest
 customers      59     59        0       0    0.58 s    1.59 s
 office         76     76        0       0    0.58 s    1.44 s
 partner       648    100      548       0    0.57 s    1.21 s
-
+web$ cat door.conf
 # The web server of the shop. It stands between the visitors and the program.
 user root;
 worker_processes 1;
@@ -385,7 +383,7 @@ map $office $single { 0 $who; 1 ""; }
 limit_req_zone $single zone=per_house:10m rate=10r/s;
 ```
 
-And inside `server { }`, the line that uses the zone needs the new name, too. If you forget it, the error log says `zero size shared memory zone "single"`, and the old settings stay:
+And inside `server { }`, the line that uses the zone needs the new name, too. If you forget it, this time `reload` itself says `zero size shared memory zone "single"`, and the old settings stay:
 
 ```nginx
 limit_req zone=per_house burst=20 nodelay;
@@ -439,6 +437,7 @@ Now the television programme. These are guests that you *want*. So don't refuse 
 
 ```nginx
 proxy_cache_path /run/netlab/crowd/cache keys_zone=pages:1m;
+proxy_cache_use_stale updating;
 ```
 
 ```nginx
@@ -460,7 +459,7 @@ customers      67     66        1       0    0.30 s    1.10 s
 sale          646    644        2       0    0.30 s    1.13 s
 ```
 
-Before, it was more than two seconds, and every fifth page of the customers was lost. Now it is 0.3 seconds, for more guests. With five seconds of memory, each of the thirty pages is made at most six times in half a minute, no matter whether ten people want it or ten thousand. `proxy_cache_lock` is for the moment in which a page has just grown old: one goes to fetch it, and the others wait for this one.
+Before, it was more than two seconds, and every fifth page of the customers was lost. Now it is 0.3 seconds, for more guests. With five seconds of memory, each of the thirty pages is made at most six times in half a minute, no matter whether ten people want it or ten thousand. Two lines see to that. `proxy_cache_lock` is for a page that is not in the memory yet: one goes to fetch it, and the others wait for this one. `proxy_cache_use_stale updating` is for the moment in which a page has just grown old. Again only one goes to fetch it, and the others get the old page once more. (Don't leave it out. The lock alone does nothing for a page that has grown old: everybody who wants it at this moment goes to the shop.)
 
 **Never do this with pages that belong to one person**: the basket, the account, everything after a login. Otherwise the next one sees the basket of the one before. Set it only for paths of which you know that they are the same for all.
 
@@ -602,6 +601,7 @@ http {
   limit_conn_zone $server_name zone=search:1m;
   limit_conn_status 503;
   proxy_cache_path /run/netlab/crowd/cache keys_zone=pages:1m;
+  proxy_cache_use_stale updating;
   geo $office { default 0; 198.51.100.200 1; }
   map $binary_remote_addr $who { default $binary_remote_addr; "~(?s)^(.{8}).{8}\z" $1; }
   map $office $single { 0 $who; 1 ""; }
@@ -705,7 +705,7 @@ The count of the 429s shows two addresses: 198.51.100.140, the wild partner, who
 
 **The door waits ten minutes, and has 200 places.** Only the test with the phones fails. (There is also no shield in this one, so the last test fails too: the shield has the patience of five seconds, and would have hidden the fault.) `ss` shows about 180 connections, and `store` has nothing to do. `client_header_timeout` back to `5s`, `worker_connections` to `1000`. Then lock the side door again and send the visitors through the shield, with `echo 192.0.2.60:80 > address` in `/run/netlab/crowd`.
 
-**The limit for the search is gone.** The test with the many searchers fails, and so does the one after it, the sale. That one is innocent. It only starts while the queue of the searchers is still there. (When several things fail, begin with the first.) The status page shows four busy workers and a long queue, and in the log most of the pages are `/search`. Put `limit_conn search 2;` back.
+**The limit for the search is gone.** The test with the many searchers fails, and sometimes the one after it too, the sale. That one is innocent. It can start while the queue of the searchers is still there. (When several things fail, begin with the first.) The status page shows four busy workers and a long queue, and in the log most of the pages are `/search`. Put `limit_conn search 2;` back.
 
 **The door does not believe the shield.** Nearly everything fails, even on a quiet day:
 
