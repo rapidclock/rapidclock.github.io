@@ -64,7 +64,7 @@ function tokenPos(s, id) {
   if (t.status === "sleeping") {
     const q = id === "p" ? s.notFull : s.notEmpty;
     const i = q.indexOf(id);
-    return id === "p" ? { x: 432, y: 268 } : { x: 245 + i * 50, y: 268 };
+    return id === "p" ? { x: 432, y: 265 } : { x: 245 + i * 50, y: 265 };
   }
   if (t.status === "woken") {
     const order = ["p", "c1", "c2"].filter((k) => s.t[k].status === "woken");
@@ -87,8 +87,8 @@ function draw(s) {
   }
   scene.push({ k: "text", id: "buf-label", x: 340, y: 112, text: `buffer (${s.buffer.length} of ${CAP})`, variant: "muted" });
   // Waiting areas and the woken strip
-  scene.push({ k: "box", id: "wait-item", x: 220, y: 240, w: 170, h: 56, label: "waiting for an item", state: s.notEmpty.length ? "compare" : undefined });
-  scene.push({ k: "box", id: "wait-room", x: 400, y: 240, w: 70, h: 56, label: "for room", state: s.notFull.length ? "compare" : undefined });
+  scene.push({ k: "box", id: "wait-item", x: 220, y: 240, w: 170, h: 50, label: "waiting for an item", state: s.notEmpty.length ? "compare" : undefined });
+  scene.push({ k: "box", id: "wait-room", x: 400, y: 240, w: 70, h: 50, label: "for room", state: s.notFull.length ? "compare" : undefined });
   scene.push({ k: "box", id: "woken", x: 220, y: 312, w: 250, h: 42, label: "woken, needs the lock", variant: "outline" });
   // Thread home boxes with their current line
   for (const id of ["p", "c1", "c2"]) {

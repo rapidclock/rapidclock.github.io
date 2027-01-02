@@ -45,7 +45,7 @@ Suppose each machine is up 99.9% of the time, which people call "three nines". T
 
 Same machines, opposite results. **Adding machines makes you less reliable by default. Redundancy is something you design.**
 
-A chain that is too long can also be made shorter. Ask of every machine in it: is it needed *at the moment of the request*? The confirmation email does not have to be sent before the order page appears. Put a note into a queue, and the mail server may be down for an hour without a customer noticing. A price that changes once a day can be read from a copy. Every part that you take out of the moment is one factor less in the product.
+A chain that is too long can also be made shorter. Ask of every machine in it: is it needed *at the moment of the request*? The confirmation email does not have to be sent before the order page appears. Put a note into a queue, and the mail server may be down for an hour without a customer noticing. A price that changes once a day can be read from a copy. Every part that you take out of the moment is one factor less in the product. (So write the note where the request writes anyway, for example into a table of the same database. A queue on a machine of its own is a new factor in the place of the old one.)
 
 ### Step 4: Redundancy needs agreement
 
@@ -106,9 +106,9 @@ The first two cause most of the bugs. The next two pages take them apart.
 Set the number of machines and how reliable each one is, then switch between **need all**, **need any** and **need a majority**. Watch a simulated year go by.
 
 1. Start with 1 machine at 99.9%. Note the downtime.
-2. Go to 20 machines with **need all**. The system is down whenever any dot is red.
-3. Switch to **need any** with 3 machines. Try to catch an outage.
-4. Try **need a majority** with 3, then 4, then 5 machines. Four is no better than three. Build 4 shows why.
+2. Go to 20 machines with **need all**. A dashed, empty circle is a machine that had an outage in that week. The system is down whenever there is one.
+3. Switch to **need any** with 3 machines. Try to catch an outage: **Run another year** draws a new one each time. You won't find any. With 2 machines of 99%, the first one comes in year 4.
+4. Go back to 99.9% and try **need a majority** with 3, then 4, then 5 machines. Compare "Expected downtime a year": four is no better than three. Build 4 shows why.
 
 ## Build it by hand
 
@@ -116,7 +116,7 @@ You will build a small availability calculator: three formulas, one per way of c
 
 ### Build 1: Decide what one machine is
 
-One number describes a machine: `p`, the fraction of time it is up. 0.999 means it is down for about nine hours a year. Assume machines fail independently, which means one machine failing tells you nothing about the others. Real machines share racks, power and bugs, so this assumption flatters every result that follows.
+One number describes a machine: `p`, the fraction of time it is up. 0.999 means it is down for about nine hours a year. Assume machines fail independently, which means one machine failing tells you nothing about the others. Real machines share racks, power and bugs, so this assumption flatters every result about copies (Builds 3 and 4). For a chain (Build 2) it is the other way around: parts that fail together cost you one outage, and not several.
 
 ### Build 2: Every machine is needed
 
@@ -204,7 +204,7 @@ Read it from top to bottom. The same machine, 99.9% available, gives you anythin
 
 - `need_all(p, 1)`, `need_any(p, 1)` and `need_majority(p, 1)` must all equal `p`.
 - `need_majority(p, 3)` must be larger than `need_majority(p, 4)`.
-- Break it on purpose: change `n // 2 + 1` to `(n + 1) // 2`. Now 2 of 4 counts as enough, and the line for 4 machines shows 0.1 seconds a year where 3 machines have 1.6 minutes. That "improvement" is the split-brain bug of the consensus pages. If the network splits four machines into two and two, both halves believe that they may go on.
+- Break it on purpose: change `n // 2 + 1` to `(n + 1) // 2`. Now 2 of 4 counts as enough, and the line for 4 machines shows 0.1 seconds a year where 3 machines have 1.6 minutes. That "improvement" is a bug, and it is called split brain. If the network splits four machines into two and two, both halves believe that they may go on. (What they do then stands in [Leader and Follower Replication](/distributed-systems/replication/leader-follower/#step-5-how-failover-goes-wrong).)
 
 ### Take it further
 
@@ -283,6 +283,8 @@ two of each:        3.7 minutes
 
 The database is the part that everybody worries about, and it is not the problem. The four services in front of it, which hold no data, cause nearly all the downtime. They are also the easiest to repair: a second copy of each brings 35 hours down to under four minutes. Always look for the weakest link before you strengthen anything.
 
+One thing is missing in this sum: somebody has to choose between the two copies. If that is one machine in front of each service, and it is up 99.9% of the time as well, the sum is 35.0 hours again, and nothing is won. So whoever chooses needs a second copy, too, or the caller has to know both addresses.
+
 </details>
 
 <details class="check" markdown="1">
@@ -293,7 +295,7 @@ The database is the part that everybody worries about, and it is not the problem
 - **Storage:** 430,000 × 2 MB is 860 GB a day, and about 310 TB a year.
 - **Network:** 7,000 views × 2 MB is 14 GB a second. This is the surprising one.
 
-Looking up 7,000 entries a second is nothing special for one database, and 25 uploads even less. But no single machine sends 14 GB every second to the whole world, and none holds 310 TB more every year. So the photos themselves go to a storage service with copies near the users, and the list of who owns which photo can stay in one ordinary database, with a second machine ready in case the first one dies.
+Looking up 7,000 entries a second is nothing special for one database, and 25 uploads even less. But 14 GB a second is 112 Gbit/s, about ten times what the network line of an ordinary server carries, and the disks have to take 310 TB more every year. (There are special machines for this. Netflix has sent 800 Gbit/s from a single one. But then everything hangs on one machine in one place.) So the photos themselves go to a storage service with copies near the users, and the list of who owns which photo can stay in one ordinary database, with a second machine ready in case the first one dies.
 
 So the reason is **scale**, and for the photos only. Copies near the users also bring latency down, and they survive the death of one machine. That comes on top. And that is the use of such a sum. It does not only say "more machines". It says for which part.
 
@@ -380,10 +382,10 @@ need majority of 5    99.9999990%  down     0.3 seconds a year
 
 All of these are averages. "8.8 hours a year" does not mean 44 minutes in every month. It means nothing at all for a year, and then nine hours on a Saturday. So before you promise a customer "never more than one hour a month", ask how long a single outage lasts, and not only how much they add up to.
 
-A majority of 4 is slightly worse than a majority of 3: four machines still tolerate only one failure, and there are more machines to fail.
+A majority of 4 is down twice as long as a majority of 3: four machines still tolerate only one failure, and among four there are six pairs that can fail together, where three have only three.
 
 <div class="callout callout-warn" markdown="1">
-**These numbers assume machines fail independently.** They don't. Machines share racks, power, software versions and deploys. One bad config push takes down every copy at once, which is how most large outages happen. Treat the formulas as the best case.
+**These numbers assume machines fail independently.** They don't. Machines share racks, power, software versions and deploys. One bad config push takes down every copy at once, which is how most large outages happen. For copies, treat the formulas as the best case. (For a chain they are close to the worst case: when its parts fail together, that is one outage in place of several.)
 </div>
 
 ## At work: is one machine enough?
@@ -452,7 +454,7 @@ this machine can do ten times as many: True
 saving after every write is over 10 times slower: True
 ```
 
-On the computer that checked this page it was about 190,000 reads a second, and 1,300 writes that were each saved to disk. Written together and saved once, it was 260,000. That difference is worth remembering. Waiting for the disk costs far more than the work itself, and doing many things with one wait, called **batching**, will come up again and again in this track.
+On the computer that checked this page it was about 190,000 reads a second, and 1,300 writes that were each saved to disk. Written together and saved once, it was 260,000. (If yours saves 40,000 a second, it hasn't asked a disk. On Fedora and on Debian 13, the folder for temporary files lives in memory: write `tempfile.mkdtemp(dir=".")`. On a Mac, SQLite doesn't wait for the drive unless you begin with `db.execute("PRAGMA fullfsync = ON")`.) That difference is worth remembering. Waiting for the disk costs far more than the work itself, and doing many things with one wait, called **batching**, will come up again and again in this track.
 
 So the answer to the half million customers is: one machine is enough for the work. It is still not enough for the shop, because at 2 a.m. it may die. That is a different reason, and it leads to a different design: a second machine that stands ready with a copy of the data, and not a cluster that shares out the load.
 
@@ -487,7 +489,7 @@ if __name__ == "__main__":
 over 100 times faster with an index: True
 ```
 
-Here it went from about 400 answers a second to more than 400,000, with one line of SQL. It has a price: every write now has to update the list as well. To find the query that needs one, put `EXPLAIN QUERY PLAN` in front of it (in PostgreSQL and MySQL it is `EXPLAIN`). If it says that a table is *scanned*, everything is read.
+Here it went from about 400 answers a second to more than 400,000, with one line of SQL. It has a price: every write now has to update the list as well. To find the query that needs one, put `EXPLAIN QUERY PLAN` in front of it (in PostgreSQL and MySQL it is `EXPLAIN`). The sign that everything is read is `SCAN` in SQLite, `Seq Scan` in PostgreSQL, and `ALL` in the column `type` in MySQL. (An `Index Scan` in PostgreSQL is the good one.)
 
 ## Pitfalls at work
 
@@ -613,7 +615,7 @@ This one is [Step 5](#step-5-how-long-things-take-and-how-much-one-machine-can-d
 - **Any web app.** A browser, a **load balancer** (the machine in front that hands each request to one of the servers, and leaves out those that don't answer), two app servers, a database and a cache are already a distributed system with five kinds of partial failure.
 - **Databases with replicas.** PostgreSQL with a standby, MongoDB replica sets and MySQL with read replicas trade simplicity for availability and read scale.
 - **Large fleets.** Google described clusters of thousands of machines where several fail every day. At that size failure is normal operation, and the software has to treat it that way.
-- **Content delivery networks.** Cloudflare and Akamai put copies of content in hundreds of cities purely for latency.
+- **Content delivery networks.** Cloudflare and Akamai put copies of content in hundreds of cities. That is done for latency, since the way to the reader gets short, and for scale, since most requests never reach the original server.
 
 ## The paper
 
@@ -624,7 +626,7 @@ This one is [Step 5](#step-5-how-long-things-take-and-how-much-one-machine-can-d
 - **Distribution is a cost, not a feature.** If one machine can do the job, one machine is easier to build, test and debug. In 2026 a single server can have hundreds of cores and terabytes of memory. Many systems that were distributed in 2012 would fit on one today.
 - **You cannot opt out of partial failure.** The moment there are two machines, every call between them can time out. Code that ignores this works in the demo and fails in production.
 - **Failures are correlated.** Redundant copies protect against hardware faults far better than against bugs and bad deploys, which hit every copy.
-- **Latency has a floor.** Light in fibre covers roughly 200 km per millisecond. A round trip from Sydney to Virginia cannot beat about 150 ms, whatever you build.
+- **Latency has a floor.** Light in fibre covers roughly 200 km per millisecond. A round trip from Sydney to Virginia through fibre cannot beat about 150 ms, whatever you build.
 
 ## Check yourself
 

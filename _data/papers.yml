@@ -40,7 +40,7 @@ adve-1996:
   impact: |-
     It is the standard introduction to memory models, and the contract it describes, that programs without data races get sequential consistency, is the one the Java and C++ language standards later adopted.
   read: |-
-    Sections 1 to 4: sequential consistency, how hardware optimisations violate it, and the first relaxed models. The store-buffer example is the paper's own.
+    From the start to "Relaxing write to read program order": sequential consistency, how hardware optimisations violate it, and the first relaxed models. (In the free report version, WRL 95/7, that is up to section 6.2.) The store-buffer example is the paper's own.
   tracks: [distributed-systems]
 
 
@@ -375,7 +375,7 @@ corbett-2012:
 
     With timestamps that mean the same thing everywhere, a read at a timestamp is a consistent snapshot of the whole database, served by any sufficiently up-to-date replica without locks.
   impact: |-
-    Spanner ended the assumption that scale requires giving up transactions, and created a category: CockroachDB, YugabyteDB and TiDB are open designs after it, with ordinary clocks standing in for TrueTime. The paper's motto is much quoted: it is better to have programmers deal with performance problems from overusing transactions, as bottlenecks arise, than to always code around the lack of them.
+    Spanner ended the assumption that scale requires giving up transactions, and created a category: CockroachDB and YugabyteDB are open designs after it, with ordinary clocks standing in for TrueTime. So is TiDB, where one place hands out the times. The paper's motto is much quoted: it is better to have programmers deal with performance problems from overusing transactions, as bottlenecks arise, than to always code around the lack of them.
   read: |-
     Section 2 for the architecture. Section 3 for TrueTime, which is two pages and the most original part. Section 4 for how transactions and timestamps fit together, taking the read-write transaction slowly. The evaluation includes a measurement of the clock error, which is worth seeing.
   tracks: [distributed-systems]
@@ -704,7 +704,7 @@ gray-1978:
   idea: |-
     Write it all down, as a long set of course notes. Two parts matter for this track.
 
-    The first is a puzzle. Two generals on opposite hills must attack together and can communicate only by messengers who may be captured. Whatever protocol they use, the sender of the last message cannot know it arrived, so that message cannot be needed, and by repeating the argument no message can be. **No protocol gives both sides certainty** over an unreliable channel.
+    The first is a puzzle. Two generals want to take a hill. They win if both march at the same time, and one who marches alone is lost. They can communicate only by messengers, and some of these never arrive. Whatever protocol they use, the sender of the last message cannot know it arrived, so that message cannot be needed, and by repeating the argument no message can be. **No protocol gives both sides certainty** over an unreliable channel.
 
     The second is the practical response, **two-phase commit**. Since nobody can make all parties certain at the same instant, appoint one of them coordinator and define its durable decision as the truth. Participants first promise that they are able to commit, recording that promise on disk. The coordinator then records the outcome, and from that moment the transaction is committed, whatever anyone else knows. The others learn the outcome eventually, and a participant that restarts in the prepared state asks.
 
@@ -712,7 +712,7 @@ gray-1978:
   impact: |-
     Much of the vocabulary of transactions comes from Gray and his colleagues: the properties later named ACID, the write-ahead log, degrees of isolation. Two-phase commit as described here is the protocol behind distributed transactions in every major database and in the XA standard. Gray received the Turing Award in 1998 for this body of work.
   read: |-
-    These are long notes and most readers want two places. The two generals appear in the discussion of commit protocols, and the two-phase commit protocol is in Section 5.8.3. Read both together: the puzzle explains why the protocol has the shape it has.
+    These are long notes and most readers want two places. The two generals are in Section 5.8.3.3.1, and the two-phase commit protocol follows directly behind them. Read both together: the puzzle explains why the protocol has the shape it has.
   tracks: [distributed-systems]
 
 
@@ -883,7 +883,7 @@ hoare-1974:
   year: 1974
   venue: "Communications of the ACM"
   url: "https://doi.org/10.1145/355620.361161"
-  why: "Introduced the monitor: shared data, the lock that guards it and the conditions threads wait for, packaged as one unit."
+  why: "Gave Per Brinch Hansen's idea of a monitor its lasting form: shared data, the lock that guards it and the conditions threads wait for, packaged as one unit."
   tier: landmark
   problem: |-
     Concurrent programs were built from semaphores, which are simple and easy to misuse. Nothing ties a semaphore to the data it is meant to protect. A programmer can forget to acquire it, release it twice, or use one semaphore for both exclusion and waiting, and the errors show up only as rare failures. Operating system code written this way was very hard to get right.
@@ -917,9 +917,9 @@ hoare-1978:
 
     With these few constructs, the paper writes out the standard problems of the day, among them the bounded buffer, a semaphore, the dining philosophers and a prime sieve, each as a short network of processes.
   impact: |-
-    Go's channels and `select`, and similar features in other languages, follow this paper closely, and the mathematical theory that Hoare later built on it is used to verify concurrent designs. The advice "do not communicate by sharing memory; share memory by communicating" is a summary of it. This is the same Hoare who wrote the monitors paper four years earlier. He had worked on both sides of the question.
+    Go's channels and `select`, and similar features in other languages, follow this paper closely, and the mathematical theory that Hoare later built on it is used to verify concurrent designs. The advice "do not communicate by sharing memory; instead, share memory by communicating" is a summary of it. This is the same Hoare who wrote the monitors paper four years earlier. He had worked on both sides of the question.
   read: |-
-    The first three sections: the concepts, the notation and the examples. The notation is of its time and takes a few minutes. Read the bounded buffer and the dining philosophers and compare them with the lock-based versions on the earlier pages.
+    The first three sections: the concepts, the notation and the examples. The notation is of its time and takes a few minutes. Read the bounded buffer and the dining philosophers in section 5, and compare them with the lock-based versions on the earlier pages.
   tracks: [distributed-systems]
 
 
@@ -1108,7 +1108,7 @@ kulkarni-2014:
   impact: |-
     Hybrid logical clocks are the timestamp of the distributed SQL systems that run without special clocks, and of several document and key-value stores. The paper is also clear about what they do not provide: with no message between two nodes, the clock cannot order their events better than their physical clocks can, which is why those databases add uncertainty windows.
   read: |-
-    Section 3, which tries two simpler designs and shows each failing before arriving at the final rules. That is the fastest way to see why each branch of the algorithm exists. The paper is short.
+    Section 3, which tries a simpler design first and shows how it fails before arriving at the final rules. That is the fastest way to see why each branch of the algorithm exists. The paper is short.
   tracks: [distributed-systems]
 
 
@@ -1307,7 +1307,7 @@ mattern-1989:
 
     The paper also makes the case that a vector of one entry per process is the natural size for this job. That it is also the necessary size, that nothing smaller can capture causality exactly, was proved shortly afterwards by Charron-Bost.
   impact: |-
-    With Fidge's paper, this is the origin of vector clocks and version vectors. The cut-based view of global state is the foundation for distributed snapshots and checkpointing. The size result is why vector clocks become costly with many writers, and why practical systems count per server and prune.
+    With Fidge's paper, this is the origin of vector clocks. Version vectors, which do the same for copies of a file, are older (Parker and others, 1983), and Mattern points to them. The view by cuts made precise what the snapshot algorithm of Chandy and Lamport (1985) records. The size result is why vector clocks become costly with many writers, and why practical systems count per server and prune.
   read: |-
     The first half, on cuts and on vector time, with its diagrams. It is an unusually well written paper and rewards being read in order.
   tracks: [distributed-systems]
@@ -1327,7 +1327,7 @@ michael-1996:
 
     Adding an item takes two changes: link the new node after the last one, then move the tail pointer to it. They cannot be done in one instruction, so between them the tail pointer lags by one node. The algorithm makes that state harmless. Any thread, adding or removing, that sees the tail lagging **advances it itself** before continuing. This is called helping. No thread ever waits for another to finish, so a paused thread blocks nobody.
 
-    Every pointer is stored with a counter that is incremented on each change, and compare-and-swap checks both, which defeats the ABA problem. The paper also gives a simpler queue with two locks, one for each end, for machines without a suitable compare-and-swap.
+    Every pointer is stored with a counter that is incremented on each change, and compare-and-swap checks both, which makes the ABA problem extremely unlikely. The paper also gives a simpler queue with two locks, one for each end, for machines without a suitable compare-and-swap.
   impact: |-
     It is the algorithm behind the standard concurrent queue of the Java library and many others, and the usual first example of helping, the technique by which lock-free algorithms tolerate a thread stopped halfway through an operation.
   read: |-

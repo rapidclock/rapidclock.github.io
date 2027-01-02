@@ -135,7 +135,7 @@ function look(s, id, t) {
   }
   const name = t.op.split(" ")[1];
   const list = stackList(s);
-  if (list.includes(name)) throw inputError(`${name} is already on the stack. Pop it first, or push D.`);
+  if (list.includes(name)) throw inputError(`${name} is already on the stack. Pop it first${name === "D" ? "" : ", or push D"}.`);
   t.node = name;
   t.seen = s.head;
   t.ver = s.version;

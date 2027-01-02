@@ -59,9 +59,9 @@ For a signal that comes regularly, you can put numbers on both mistakes. A machi
 | --- | --- | --- | --- |
 | 1 missing | 30 seconds | 137 | 14 |
 | 2 missing | 60 seconds | 7 | 14 |
-| 3 missing | 90 seconds | 0.35, one in three days | 14 |
-| 4 missing | 2 minutes | 0.01, one in three months | 14 |
-| 12 missing | 6 minutes | none | 0.09, one in eleven days |
+| 3 missing | 90 seconds | 0.34, one in three days | 14 |
+| 4 missing | 2 minutes | 0.02, one in two months | 14 |
+| 12 missing | 6 minutes | none | 0.08, one in two weeks |
 
 The second column is *misses × the time between two signals*, plus the longest time that a signal may take. That "plus" matters when you type the limit as seconds: for "2 missing", wait a little more than 60 seconds, and not exactly 60. [A program below](#what-does-the-signal-prove-and-when-exactly-is-it-late) shows what exactly 60 does. The third column gets twenty times smaller with each line: three losses in a row have a chance of 0.05 × 0.05 × 0.05, and there are 2,880 signals in a day. So the choice looks easy. Take three or four.
 
@@ -77,7 +77,7 @@ A was only slow. It wakes up and goes on:
 computer A, number 7:   "open"      refused, 8 has been here
 ```
 
-It is the version check once more. And it only works because the thing that is steered does the checking. A cannot do it, because A knows nothing of its own sleep. You will build this in [locks and leases](/distributed-systems/consensus/locks-and-leases/).
+It is the [version check](/distributed-systems/concurrency/atomics-and-cas/#step-8-compare-a-version-not-the-value) once more: compare a number that only goes up. And it only works because the thing that is steered does the checking. A cannot do it, because A knows nothing of its own sleep. You will build this in [locks and leases](/distributed-systems/consensus/locks-and-leases/).
 
 A network fault that splits machines into groups that cannot reach each other is a **partition**. Each side sees the other as dead.
 
@@ -125,7 +125,7 @@ Send messengers between the two camps and choose which ones are captured.
 
 1. Send "attack at dawn" and let it through. Is general A sure enough to attack?
 2. Add an acknowledgement and capture it. Compare what each general now believes.
-3. Add as many rounds as you like. Watch the "last messenger" problem move but never go away.
+3. Add more rounds, up to six. Watch the "last messenger" problem move but never go away.
 
 ## Build it by hand
 
@@ -191,7 +191,7 @@ Each exercise has its result in brackets. The solutions are below.
 2. **One more try.** Take the first program again, without the slow server, and let the client try once more after a timeout. How many customers are charged twice, how many not at all, and how many have paid and still see an error? (Of 10,000: about 720 twice and 210 not at all. About 300 see a timeout and have paid)
 3. **How long to wait?** Forget lost messages. Let the way there and the way back each take a random time between 0 and 100 milliseconds, and let the client give up after 190, 150, 100, 50 or 10. Print three things: how often it gives up, how many of those cards are charged at that moment, and how many are charged in the end. (At 190 ms it hardly ever gives up, and then the card is already charged. At 10 ms it nearly always gives up, and only 10% are charged at that moment. In the end it is always 100%)
 4. **Choose a timeout from what you have measured.** Make 1,000 answer times: 980 of them random between 50 and 150 milliseconds, 18 between 300 and 800, and 2 between 4,000 and 9,000. Print the average, and for timeouts of 100, 200, 1,000 and 10,000 milliseconds the share of healthy answers that you would throw away. Which one do you take? (The average is about 120. The false alarms are about 50%, 2%, 0.2% and none)
-5. **How many missing signals?** A machine sends a signal every 30 seconds, and 5% of them get lost. Count the false alarms a day if you raise the alarm after 1, 2, 3, 4 or 12 missing signals in a row. Do it twice: once with losses that come alone, and once with the same 5% in runs of ten. Use 1,000 days. (Alone: about 137, 7, 0.35, 0.01 and none. In runs: 14 each time, and 0.09 for twelve)
+5. **How many missing signals?** A machine sends a signal every 30 seconds, and 5% of them get lost. Count the false alarms a day if you raise the alarm after 1, 2, 3, 4 or 12 missing signals in a row. Do it twice: once with losses that come alone, and once with the same 5% in runs of ten. Use 1,000 days. (Alone: about 137, 7, 0.34, 0.02 and none. In runs: 14 each time, and 0.08 for twelve)
 
 <details class="check" markdown="1">
 <summary>Solutions 1 and 2: a slow server, and one more try</summary>
@@ -303,7 +303,7 @@ timeout  10000 ms:  0.0% false alarms
 
 A timeout near the average throws away every second healthy answer. 200 milliseconds loses one in fifty, and each of them comes back as a retry. One second loses 2 in 1,000 and still notices a dead server after a second. Ten seconds loses nothing, and everybody waits ten seconds for a corpse. So one second is a good choice here. If a person is waiting who gets nervous after half a second, take less and accept the retries.
 
-You find the number quickly on real data: sort the times, look at the one that 99.9% of them stay below, and go a little higher.
+You find the number quickly on real data. Decide first how many good answers you can afford to throw away, for example 2 in 1,000. Sort the times, leave out the two slowest, and go a little above the slowest one that is left. Here that one is just under 800 milliseconds, so one second fits. And look at the slowest few yourself. A fixed rule such as "the time that 99.9% stay below" would land on one of the two stragglers here, at more than four seconds.
 
 </details>
 
@@ -348,8 +348,8 @@ if __name__ == "__main__":
     print("alarm after   noticed after   false alarms a day")
     print("                              lost alone   lost in runs")
     for misses in (1, 2, 3, 4, 12):
-        alone = false_alarms(lost_alone(random.Random(1), n), misses) / days
-        runs = false_alarms(lost_in_runs(random.Random(1), n), misses) / days
+        alone = false_alarms(lost_alone(random.Random(3), n), misses) / days
+        runs = false_alarms(lost_in_runs(random.Random(3), n), misses) / days
         print(f"{misses:2} missing    {misses * EVERY:4} seconds   "
               f"{alone:10.2f}   {runs:10.2f}")
 ```
@@ -357,11 +357,11 @@ if __name__ == "__main__":
 ```text
 alarm after   noticed after   false alarms a day
                               lost alone   lost in runs
- 1 missing      30 seconds       136.66        14.42
- 2 missing      60 seconds         6.83        14.42
- 3 missing      90 seconds         0.35        14.42
- 4 missing     120 seconds         0.01        14.42
-12 missing     360 seconds         0.00         0.09
+ 1 missing      30 seconds       136.83        14.34
+ 2 missing      60 seconds         6.96        14.34
+ 3 missing      90 seconds         0.34        14.34
+ 4 missing     120 seconds         0.02        14.34
+12 missing     360 seconds         0.00         0.08
 ```
 
 With losses that come alone, each further signal that you wait for makes false alarms twenty times rarer, and costs 30 seconds. Three or four is a good trade.
@@ -475,7 +475,7 @@ def call(url: str) -> str:
     except urllib.error.HTTPError as error:  # an answer came, and it says no
         return f"status {error.code}"
     except urllib.error.URLError as error:  # trouble before all of it was sent
-        return "not sent: " + type(error.reason).__name__
+        return "not all sent: " + type(error.reason).__name__
     except OSError as error:  # all was sent, and the answer did not come
         return type(error).__name__
 
@@ -491,15 +491,15 @@ if __name__ == "__main__":
     server.server_close()
     results["/server-gone"] = call(address + "/server-gone")
     for path, seen in results.items():
-        print(f"{path:13} {seen:32} card charged: {path in charged}")
+        print(f"{path:13} {seen:36} card charged: {path in charged}")
 ```
 
 ```text
-/ok           ok                               card charged: True
-/slow         TimeoutError                     card charged: True
-/no-answer    RemoteDisconnected               card charged: True
-/error        status 500                       card charged: True
-/server-gone  not sent: ConnectionRefusedError card charged: False
+/ok           ok                                   card charged: True
+/slow         TimeoutError                         card charged: True
+/no-answer    RemoteDisconnected                   card charged: True
+/error        status 500                           card charged: True
+/server-gone  not all sent: ConnectionRefusedError card charged: False
 ```
 
 (You may also see a long complaint that ends in `BrokenPipeError`. That is the server, which tried to answer a client that had already hung up. Nothing is wrong with your program.)
@@ -510,9 +510,9 @@ Three of these answers look like failures, and the card was charged. The last on
 | --- | --- |
 | Connection refused, unknown host name, timeout while connecting | No. The request was never sent. |
 | Timeout while waiting for the answer | You do not know. |
-| The connection broke before the answer | You do not know. |
+| The connection broke before the answer | You do not know. This is also true when it broke while you were still sending: the server may have acted on the first part. |
 | Status 500, "internal error" | You do not know. The server failed somewhere in the middle. |
-| Status 502 or 504, "bad gateway", "gateway timeout" | You do not know. A machine in front of the server passed your request on, and got no answer either. |
+| Status 502 or 504, "bad gateway", "gateway timeout" | You do not know. A machine in front of the server tried to pass your request on, and got no usable answer. |
 | Status 400 or 404, "I do not accept this" | No, and trying again will not help. One exception: when you repeat a deletion, 404 may mean that your first try did it. |
 | Status 429 or 503, "too busy" | Almost always no. Try again later. |
 
@@ -616,17 +616,17 @@ def false_alarms_a_day(limit: float, dice: random.Random) -> float:
 
 if __name__ == "__main__":
     for limit in (30, 33, 60, 63, 93, 123):
-        a_day = false_alarms_a_day(limit, random.Random(1))
+        a_day = false_alarms_a_day(limit, random.Random(10))
         print(f"alarm after {limit:3} s of silence: {a_day:8.2f} false a day")
 ```
 
 ```text
-alarm after  30 s of silence:  1436.15 false a day
-alarm after  33 s of silence:   136.42 false a day
-alarm after  60 s of silence:    71.56 false a day
-alarm after  63 s of silence:     7.08 false a day
+alarm after  30 s of silence:  1437.21 false a day
+alarm after  33 s of silence:   137.16 false a day
+alarm after  60 s of silence:    71.81 false a day
+alarm after  63 s of silence:     7.04 false a day
 alarm after  93 s of silence:     0.34 false a day
-alarm after 123 s of silence:     0.01 false a day
+alarm after 123 s of silence:     0.02 false a day
 ```
 
 With a limit of exactly 30 seconds, *half of all healthy signals* raise the alarm, because each one arrives a little earlier or later than the one before. Three seconds more and only the lost ones do. The same step is there again at 60 and 63. (The lines for 33, 63, 93 and 123 seconds are the first four rows of the table in [Step 4](#step-4-slow-and-dead-look-the-same).) When `k` signals in a row are lost, the silence lasts `k + 1` times the interval. So the rule is:
@@ -724,7 +724,7 @@ Three complaints. For each, say what you would look at first and what you would 
 
 - **Every timeout in your code.** HTTP clients, database drivers and message consumers all face the four-way ambiguity above.
 - **Long pauses.** Some language runtimes freeze the whole program while they reclaim unused memory, and such a garbage collection pause can last seconds. A healthy node then misses its heartbeats, the regular "I am alive" messages it sends. The cluster declares it dead, and then it wakes up and carries on as if nothing happened. The page on [locks and leases](/distributed-systems/consensus/locks-and-leases/) deals with the damage.
-- **Partitions in real networks.** In October 2018 a 43-second loss of connectivity between two GitHub data centers led to more than 24 hours of degraded service, because the two sides had each accepted writes the other never saw.
+- **Partitions in real networks.** In October 2018 a network fault of 43 seconds cut off GitHub's main data center. It led to more than 24 hours of degraded service, because the two sides had each accepted writes the other never saw.
 - **Health checks.** A load balancer removing a slow server is a failure detector making a guess.
 
 ## The paper
@@ -736,7 +736,7 @@ The two generals appear where Gray explains why committing a transaction across 
 ## Limits
 
 - **You cannot build a perfect failure detector.** Every choice of timeout trades false alarms against slow detection.
-- **Certainty is not available.** The two generals result means "both sides know, and know that the other knows" cannot be reached over a lossy link. Designs that need it are wrong.
+- **Certainty is not available.** The two generals result means that no exchange over a lossy link, however long, ends with both sides sure that they will act together. Each message that arrives answers one doubt ("does the other know?") and leaves the next one open ("does the other know that I know?"). Designs that need this certainty are wrong.
 - **The models are simplifications.** Real machines also corrupt data on disk, run out of memory and suffer slow disks. "Crash or pause" covers most cases, not all.
 - **Safe during chaos has a cost.** Protocols that never do the wrong thing under partition sometimes have to do nothing at all. The page on [CAP](/distributed-systems/replication/cap-and-pacelc/) makes that precise.
 
@@ -764,5 +764,5 @@ The two generals appear where Gray explains why committing a transaction across 
 
 <details class="check">
 <summary>Two generals agree to exchange confirmations until each has received five. Does that make a coordinated attack safe? Which message breaks it?</summary>
-<p>No. Take the very last message in any run of the protocol. Its sender must act the same way whether or not it arrives, since it gets no reply. So the receiver's decision cannot depend on it either, or the two could differ. The message carries nothing, and the same argument then applies to the one before. More rounds raise confidence. They never produce certainty.</p>
+<p>No. Take the very last message in any run of the protocol. Its sender must act the same way whether or not it arrives, since it gets no reply. So the receiver's decision cannot depend on it either, or the two could differ. The message carries nothing, and the same argument then applies to the one before. More rounds do not even lower the risk. If one messenger in ten is captured, then the last one is captured one time in ten, however many came before. Sending three messengers with the same words does lower it, to one in a thousand, but never to zero.</p>
 </details>

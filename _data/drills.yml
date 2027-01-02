@@ -1085,7 +1085,7 @@ ds-con-which:
     - text: All threads read a price list. At midnight, one thread brings a new one.
       bin: none
       hint: Does anybody change a list that somebody else is reading? Or is there simply another list?
-      reply: Build the new list completely, and then replace the old one with a single assignment. What never changes needs no protection.
+      reply: Build the new list completely, and then replace the old one with a single assignment. What never changes needs no protection. (In Java, C++ and Go, the variable that points to the list has to be `volatile` or atomic.)
     - text: Eight threads read a file each and add up the numbers in it. In the end, you want the sum of everything.
       bin: none
       hint: Do they have to touch the same number at all?
@@ -3891,7 +3891,7 @@ ds-ct-side:
       right: true
       reply: Yes. You can't close the gap, so you choose on which side it lies. Ask each time which is worse, twice or never. For money that leaves an account, the answer would be the other one.
     - text: It doesn't matter. A crash between two lines almost never happens.
-      reply: The program passes this gap 80,000 times each Friday, which is four million times a year. And this morning's crash fell into it.
+      reply: The program passes this gap 80,000 times each Friday, which is four million times a year. And that it can crash, you have seen this morning.
   done: |-
     **What can't I change?** If the other side has no key, you can't have "exactly once". You can still choose which mistake you get.
 
@@ -3911,10 +3911,10 @@ ds-ct-steps:
       after: [table]
       text: Put the new program in the place of the old one, also where the timer starts it on Fridays.
     - id: start
-      after: [fill, swap]
+      after: [fill]
       text: Start the new program.
     - id: count
-      after: [start]
+      after: [start, swap]
       text: "When it has finished, ask the table how many addresses have today's letter. It has to say 80,000."
     - id: old
       text: Start the old program once more, for the 28,000 that are left.
@@ -3938,7 +3938,7 @@ ds-ct-twice:
     - text: And two starts at the same time do no harm either, because each of them looks first.
       right: true
       reply: "Here. Both look, both find nothing, and both send. That is \"look, then act\" from the page on races, with a tenth of a second between the two. Nearly every address that is left gets two letters."
-    - text: So the timer may start it every Friday at nine, even if last week's run should still be going.
+    - text: So it does no harm if somebody starts it by hand at nine, and the timer starts it as well.
       reply: This follows from the sentence before, and falls with it.
   done: |-
     **Let two come at once.** The table protects against a start *after* a crash. It doesn't protect against a start *next to* a program that is alive. For that, a start has to see that another one is running: one row for each issue, "being sent since 9:00", which only one program can write. The page on [locks and leases](/distributed-systems/consensus/locks-and-leases/) says what to do when the owner of such a row dies.
@@ -3955,7 +3955,7 @@ ds-ct-sum:
       right: true
       reply: Yes. The slowest part decides, and that is the mail company. After a year the table has four million rows, which is small.
     - text: It doesn't matter how slow it is, as long as it is right.
-      reply: It does matter, only not here. With 80 million addresses, the sum comes out differently. So do it every time.
+      reply: It does matter, only not here. With a mail company that takes 1,000 a second, the table would be the slowest part. So do the sum every time.
   done: |-
     **Which number decides?** A worry without a number isn't a reason. Multiply, and then compare with the slowest part.
 
@@ -3990,7 +3990,7 @@ ds-ct-back:
     - text: Write to all 80,000 that there was a mistake today.
       bin: gone
       hint: How many of them have noticed anything?
-      reply: It can't be taken back, and 28,000 of them would hear about a mistake that never reached them.
+      reply: "It can't be taken back. And nobody has noticed anything: 52,000 had their letter on time, and the other 28,000 don't know that they are waiting for one."
   done: |-
     **Steps without a way back go last,** after everything that you can still check. And nobody throws away the only thing that saw what really happened.
 

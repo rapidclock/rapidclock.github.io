@@ -89,10 +89,10 @@ function draw(s, week) {
     const down = shown && s.downWeeks.has(w);
     scene.push({ k: "node", id: `w${w}`, shape: "rect", x: sx + w * cw + cw / 2, y: 170, w: cw - 2, h: 34, label: "", state: down ? "warn" : shown ? "done" : "ghost" });
   }
-  scene.push({ k: "text", id: "strip", x: sx, y: 136, text: "the simulated year, one cell per week", anchor: "start", variant: "muted" });
+  scene.push({ k: "text", id: "strip", x: sx, y: 136, text: `simulated year ${s.year}, one cell per week`, anchor: "start", variant: "muted" });
   if (week != null) {
-    scene.push({ k: "edge", id: "marker", x1: sx + week * cw + cw / 2, y1: 200, x2: sx + week * cw + cw / 2, y2: 192, arrow: true, state: "active" });
-    scene.push({ k: "text", id: "wk", x: sx + week * cw + cw / 2, y: 214, text: `week ${week + 1}`, size: 12, state: "active" });
+    scene.push({ k: "edge", id: "marker", x1: sx + week * cw + cw / 2, y1: 212, x2: sx + week * cw + cw / 2, y2: 190, arrow: true, state: "active" });
+    scene.push({ k: "text", id: "wk", x: sx + week * cw + cw / 2, y: 226, text: `week ${week + 1}`, size: 12, state: "active" });
   }
   scene.push({ k: "text", id: "sum", x: W / 2, y: 262, text: week == null ? "" : `system down in ${[...s.downWeeks].filter((w) => w <= week).length} of ${week + 1} weeks so far`, state: [...s.downWeeks].some((w) => w <= week) ? "warn" : "done" });
   return scene;
@@ -104,7 +104,7 @@ function panels(s, week) {
   return [
     { label: "Each machine up", value: `${(s.p * 100).toFixed(s.p === 0.99 ? 0 : s.p === 0.999 ? 1 : 2)}%` },
     { label: "System up (formula)", value: `${(a * 100).toFixed(7)}%` },
-    { label: "Expected downtime a year", value: fmtDown((1 - a) * 8766) },
+    { label: "Expected downtime a year", value: fmtDown((1 - a) * 8760) },
     { label: "Down in this simulated year", value: fmtDown(simDown), state: simDown > 0 ? "warn" : "done" },
   ];
 }
@@ -123,21 +123,30 @@ export default {
     { name: "reliability", label: "Each machine", type: "select", value: "0.999", options: [{ value: "0.99", label: "99%" }, { value: "0.999", label: "99.9%" }, { value: "0.9999", label: "99.99%" }] },
     { name: "rule", label: "Rule", type: "select", value: "all", options: [{ value: "all", label: "Need all" }, { value: "any", label: "Need any" }, { value: "majority", label: "Need a majority" }] },
   ],
-  runLabel: "Run the year again",
+  actions: [{ id: "next", label: "Run another year", primary: true }],
+  runLabel: "Back to year 1",
 
-  setup(params) {
+  // The number of the year is part of the seed: a year always looks the
+  // same, and the next one is different.
+  act(id, state, params) {
+    const next = this.setup(params, { year: state.year + 1 });
+    Object.assign(state, next.state);
+    return next.frames;
+  },
+
+  setup(params, { year = 1 } = {}) {
     const n = Math.max(1, Math.min(20, Number(params.machines) || 1));
     const p = Number(params.reliability) || 0.999;
     const rule = ["all", "any", "majority"].includes(params.rule) ? params.rule : "all";
-    const sim = simulate(n, p, rule, 1000 + n * 7 + Math.round(p * 1e4));
+    const sim = simulate(n, p, rule, 1000 + n * 7 + Math.round(p * 1e4) + 7919 * (year - 1));
     const downWeeks = new Set();
     sim.downSpans.forEach((d) => {
       for (let w = Math.floor(d.a / WEEK); w <= Math.floor((d.b - 1e-9) / WEEK); w++) downWeeks.add(w);
     });
-    const s = { n, p, rule, sim, downWeeks };
+    const s = { n, p, rule, sim, downWeeks, year };
     let week = null;
     const rec = new Recorder(() => draw(s, week));
-    rec.snap(`Press play to watch a year go by. Each machine is up ${(p * 100).toString()}% of the time, which is about ${fmtDown((1 - p) * 8766)} of outages a year each.`, { panels: panels(s, week) });
+    rec.snap(`Press play to watch a year go by. Each machine is up ${(p * 100).toString()}% of the time, which is about ${fmtDown((1 - p) * 8760)} of outages a year each.`, { panels: panels(s, week) });
     let firstDown = true;
     for (week = 0; week < 52; week++) {
       let caption = `Week ${week + 1}.`;
@@ -147,7 +156,8 @@ export default {
         const who = span.down.map((j) => j + 1);
         const hours = sim.downSpans.filter((d) => d.a < (week + 1) * WEEK && d.b > week * WEEK).reduce((t, d) => t + Math.min(d.b, (week + 1) * WEEK) - Math.max(d.a, week * WEEK), 0);
         const dur = fmtDown(hours);
-        if (rule === "all") caption = `Week ${week + 1}: machine ${who[0]} is down for ${dur}. The system needs every machine, so it is down too.`;
+        const ill = sim.machines.map((m, j) => (m.some(([a, b]) => a < (week + 1) * WEEK && b > week * WEEK) ? j + 1 : 0)).filter(Boolean);
+        if (need(rule, n) === n) caption = ill.length === 1 ? `Week ${week + 1}: machine ${ill[0]} is down for ${dur}. The system needs every machine, so it is down too.` : `Week ${week + 1}: machines ${ill.slice(0, -1).join(", ")} and ${ill.at(-1)} are down at some time in this week. The system needs every machine, so it is down each time, for ${dur} in all.`;
         else if (rule === "any") caption = `Week ${week + 1}: every machine (${who.join(", ")}) is down at the same moment, for ${dur} in all. Only then does a system that needs any one of them go down.`;
         else caption = `Week ${week + 1}: machines ${who.join(" and ")} are down at the same time, leaving fewer than ${need(rule, n)} of ${n} up. The system is down for ${dur}.`;
       } else if (week === 51) {

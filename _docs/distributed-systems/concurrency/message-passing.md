@@ -40,7 +40,7 @@ loop:
     handle(message)                 runs start to finish before the next one
 ```
 
-The mailbox is the [bounded buffer](/distributed-systems/concurrency/waiting-and-signalling/) from earlier in this stage, so it is the one place where a lock still exists, hidden inside a library. Your own code has none.
+The mailbox is the [bounded buffer](/distributed-systems/concurrency/waiting-and-signalling/) from earlier in this stage, with or without the bound, so it is the one place where a lock still exists, hidden inside a library. Your own code has none.
 
 Messages are handled one at a time, so the three steps of "read the balance, add, write it back" can never interleave with another deposit. The mailbox has turned many concurrent requests into a single line.
 
@@ -68,13 +68,13 @@ answer = results.receive()               waits until the worker has sent
 
 An **unbuffered** channel has no storage: a send waits until a receiver is ready, and the two threads meet for a moment to hand the value over. A **buffered** channel holds up to N items, and a send waits only when it is full, which is backpressure again.
 
-This style is called **CSP**, for communicating sequential processes, after the paper below. Go is the best-known language built on it, and its motto sums up this whole page: "Do not communicate by sharing memory; share memory by communicating."
+This style is called **CSP**, for communicating sequential processes, after the paper below. (In the paper, the processes still call each other by name, and channels are mentioned as an alternative.) Go is the best-known language built on it, and its motto sums up this whole page: "Do not communicate by sharing memory; instead, share memory by communicating."
 
 Actors and channels differ in emphasis and solve the same problem. Pick whichever your language makes natural. When to use either of them in place of a lock is a different question, and Step 8 is about it.
 
 ### Step 5: What you have gained
 
-- **No data races on owned state, by construction.** It is not a rule to remember. The other threads simply cannot reach the data.
+- **No data races on owned state.** The other threads simply cannot reach the data. In Erlang, the language sees to it. In Go, Java and Python, one rule is left to remember: [what you have sent is no longer yours](#more-pitfalls-in-short).
 - **No lock ordering to get wrong.** Your code takes no locks.
 - **Reasoning one message at a time.** Inside a handler you can think as if the program had one thread.
 - **A natural place to see load.** The length of a mailbox tells you who is falling behind.
@@ -89,7 +89,7 @@ Message passing removes data races. It does not remove concurrency bugs. They mo
 
 **Deadlock.** Actor A sends a request to B and waits for the reply. B, while handling it, sends a request to A and waits. Neither will ever read its mailbox again. It is the [circular wait](/distributed-systems/concurrency/locks-and-deadlock/) with messages in place of locks.
 
-**Mailboxes that grow without limit.** If messages arrive faster than the owner handles them, an unbounded mailbox grows until memory runs out. Bound it, and decide what a sender does when it is full.
+**Mailboxes that grow without limit.** If messages arrive faster than the owner handles them, an unbounded mailbox grows until memory runs out. (Erlang's mailboxes have no bound, and Akka's have none by default.) Bound it, and decide what a sender does when it is full. If it waits, look for circles: two actors that write into each other's full mailboxes stand still for ever, and neither has asked the other anything.
 
 ### Step 7: When an actor fails
 
@@ -113,7 +113,7 @@ If the data has to be shared, look at how it is used:
 | Many rules guard one piece of state, or the thing itself can do only one job at a time, such as a printer or a connection | an owner with a mailbox | All the rules stand in one place, in one handler, in order. |
 | Everybody only adds to a number | an atomic add, or a counter for each thread | There is nothing to check. |
 | At most so many may do it at once: five calls to a supplier, ten connections | a [semaphore](/distributed-systems/concurrency/waiting-and-signalling/#step-6-semaphores) | It counts free places, and whoever finds none waits. |
-| Many read a table that changes now and then | a finished object, [published with one assignment](/distributed-systems/concurrency/memory-visibility/#at-work-a-stop-flag-and-settings-that-change) | The readers need nothing at all. |
+| Many read a table that changes now and then | a finished object, [published with one assignment](/distributed-systems/concurrency/memory-visibility/#at-work-a-stop-flag-and-settings-that-change) | The readers need no lock. |
 | One thread has to tell the others "stop" or "it is ready" | an `Event`, on the same page | It is a flag with the waiting built in. |
 | If it is running already, the second one should go away | a lock that is [asked without waiting](/distributed-systems/concurrency/locks-and-deadlock/#if-it-is-running-already-do-i-wait-or-do-i-go-away) | A plain lock can only wait. |
 
@@ -129,9 +129,9 @@ Look at what an actor program is: independent units with private state, which ca
 
 On one machine, three things are still quietly on your side.
 
-1. **Messages are never lost.** A send puts the message in the mailbox, every time.
+1. **No message is lost on the way.** A send puts it in the mailbox, as long as the receiver is alive and has room.
 2. **Messages are not delayed for long,** and two messages from the same sender arrive in the order they were sent.
-3. **A failure is never a mystery.** If one actor dies, the runtime knows it and tells its supervisor. If the whole process dies, every actor dies with it. Nobody is left waiting for a reply and wondering whether the partner is dead or only slow.
+3. **A failure is never a mystery.** If one actor dies, the runtime knows it, and tells its supervisor and everybody who has asked to be told. If the whole process dies, every actor dies with it. Whoever waits for a reply can find out whether the partner is dead or only slow.
 
 Put the actors on different machines and all three go. A message can be lost, or arrive seconds late, or arrive twice. One machine can die while the others keep running, and from outside a dead machine looks exactly like a slow one.
 
@@ -148,7 +148,7 @@ The rest of this track is about that world. Every tool from this stage returns i
 - **"A mailbox can absorb any amount of work."** An unbounded mailbox is an unbounded queue, with the same failure: a slow actor accumulates messages until memory runs out. Bounded channels push back, and unbounded mailboxes need another form of flow control.
 - **"Message passing is slower than locks, so use locks."** Copying a message costs something. So does every thread queueing on one lock. The useful question is which design you can still reason about when it has grown.
 - **"Catch every error and carry on."** A process in an unknown state does more damage than a dead one. Letting it die and having a supervisor restart it from a known state is simpler and, in practice, more reliable.
-- **"Actors on one machine are already a distributed system."** One step short. On one machine a sent message always arrives, in order, and a failure is noticed at once. Take those three guarantees away and you have the rest of this track.
+- **"Actors on one machine are already a distributed system."** One step short. On one machine a message to a living actor always arrives, in order, and the runtime knows at once when an actor has died. Take those three guarantees away and you have the rest of this track.
 
 ## Try it yourself
 
@@ -161,7 +161,7 @@ An account actor in the middle with its mailbox drawn as a row of envelopes, and
 3. Reset and deliver the withdrawal first. It is refused. Nothing was corrupted, and the outcome still depended on order.
 4. Load **Ask then act**. A sender asks for the balance and then withdraws, in two messages. Deliver the other sender's withdrawal in between.
 5. Load **Waiting on each other**. Two actors each send a request and wait for the reply before reading their mailbox. Both mailboxes fill and nothing moves.
-6. Set the sender speed above the account's handling speed with the mailbox **Unbounded**, and watch it grow. Then set a limit of 4.
+6. Go back to **Deposits** and set the sender speed to 2 or more, with the mailbox **Unbounded**. Deliver one message, then press **Handle next message** a few times, and watch the mailbox grow. Then set a limit of 4 and do the same.
 
 ## Build it by hand
 
@@ -315,7 +315,7 @@ Each exercise has its result in brackets. The solutions are below.
 1. **Which answer belongs to which question?** A customer sends three withdrawals of 10, 20 and 30 at once to an account that holds 40, and wants to know what became of each. Another customer withdraws 10 in between. Let the account answer, and find a way to match the answers to the wishes. (In all 1,000 schedules: 10 ok, 20 ok, 30 refused)
 2. **A mailbox with a limit.** The account's mailbox holds at most 4 messages. `send` returns `False` when it is full. What does a teller have to do then? (If it tries again on its next turn: always 100. If it does not: between 29 and 75)
 3. **Two actors that wait for each other.** Each is told to start, notes that down, and on its next turn sends a request to the other. From then on it reads nothing but the reply. Let the scheduler report when no actor can go on. (Stuck in four to five of ten schedules, depending on how your scheduler picks the next message. When they keep answering while they wait: never)
-4. **A supervisor.** Let the account fail with an error on a negative amount. Catch it in the scheduler, and put a fresh account in its place. Where does the money go, and how do you save it? (100 good deposits and a bad one leave 25 to 67. With a journal outside the actor, always 100)
+4. **A supervisor.** Let the account fail with an error on a negative amount. Catch it in the scheduler, and put a fresh account in its place. Where does the money go, and how do you save it? (100 good deposits, and a bad one in the middle of one teller's list, leave 25 to 67. With a journal outside the actor, always 100)
 5. **A hostile network.** Let each deposit be lost one time in ten, then arrive twice one time in ten, then both. (On average 90, 110 and 100. But with both, exactly 100 only in about one run of ten.) Repairing this is the subject of the [next stage](/distributed-systems/foundations/retries-and-idempotency/)
 6. **Repairs in asyncio.** Repair `withdraw` from [At work](#at-work-an-owner-in-asyncio) in two more ways, by reserving first and with an `asyncio.Lock`. Then find out what a `threading.Lock` does there. Use `lock.acquire(timeout=1)`, or your program will hang. (10 payments and 0 left, both times. With the wrong lock, the second task waits a full second for nothing)
 
@@ -556,7 +556,7 @@ new account reads the journal False: balance 25 to 67, should be 100
 new account reads the journal True : balance 100 to 100, should be 100
 ```
 
-The bad message was taken out of the mailbox before the crash, so it is gone, and the others wait for the new actor. Would you have put it back? Then the new account would die of it too, and the next one, for ever. A message that kills whoever reads it is called a poison message, and real queues move it aside after a few attempts.
+The bad message was taken out of the mailbox before the crash, so it is gone, and the others wait for the new actor. (Akka does it like this. In Erlang, the mailbox dies with the actor, and the messages that were waiting are lost as well. There, a sender who must be sure asks for an answer.) Would you have put it back? Then the new account would die of it too, and the next one, for ever. A message that kills whoever reads it is called a poison message, and real queues move it aside after a few attempts.
 
 The journal is the seed of a big idea. Keep the list of what happened, and you can rebuild the state from it at any time. The stage on consensus calls it a [replicated log](/distributed-systems/consensus/replicated-log/).
 
@@ -668,6 +668,8 @@ a threading.Lock across an await, got it within a second: False
 ```
 
 `hold` wanted to sleep for a hundredth of a second. While `want` waits for the lock, nothing else in the program runs, so `hold` never gets to give it back. Without the `timeout`, the program would hang for ever.
+
+One case is open in `reserve_first`. A time limit ends the wait with `asyncio.CancelledError`, which `except Exception` does not catch, so the 50 stay reserved. That is the careful side, because the money may have gone out. But somebody has to hear of it: catch that error too, write it down, and raise it again.
 
 </details>
 
@@ -813,7 +815,7 @@ A hundred deposits give 100 in every schedule, with no lock in the program. The 
 
 In Python you will meet this pattern most often in a program built on `asyncio`, such as a web server that handles many requests on one thread. An `async def` function is a task that can pause. At an `await` it may have to wait, and then the others go on.
 
-That sentence has a second half, and it is the most frequent mistake in such programs. **A task pauses only at an `await`.** Everything between two of them runs without a break, on the only thread there is. So a slow call without `await` stops *everybody*. Here is a clock that ticks ten times a second, and two requests that each ask a slow service.
+That sentence has a second half, and it is the most frequent mistake in such programs. **A task pauses only at an `await`,** or at an `async with` or `async for`, which have one inside. Everything between two of them runs without a break, on the only thread there is. So a slow call without `await` stops *everybody*. Here is a clock that ticks ten times a second, and two requests that each ask a slow service.
 
 ```python
 # This one stands alone.
@@ -863,10 +865,10 @@ in_a_thread      the clock stood still for 0.1 s
 
 - **`create_task`** starts a task and comes back at once. The clock now runs next to everything else.
 - **`gather`** starts several tasks, and waits until all of them are finished.
-- **`stops_everybody`** makes an ordinary call. Python can't pause in the middle of it, so the clock, and every other player on this server, stands still until both calls are through. `time.sleep`, `requests.get`, a query with an ordinary database driver and a long loop all do this.
+- **`stops_everybody`** makes an ordinary call. Python can't pause in the middle of it, so the clock, and every other task on this server, stands still until both calls are through. `time.sleep`, `requests.get`, a query with an ordinary database driver and a long loop all do this.
 - **`asyncio.to_thread`** hands the call to another thread and pauses the task until the answer is there. For `time.sleep`, write `await asyncio.sleep` instead. For calls over the network, there are libraries that are made for `asyncio`, such as `httpx`, `aiohttp` and `asyncpg`.
 
-So when somebody says "`asyncio` does many things at once", answer: yes, at each `await`, and nowhere else. This is also the good news. Between two `await`s, nobody can come in between, so `total += 1` is safe here. `total += await f()` is not.
+So when somebody says "`asyncio` does many things at once", answer: yes, at each `await`, `async with` and `async for`, and nowhere else. This is also the good news. Between two `await`s, nobody can come in between, so `total += 1` is safe here. `total += await f()` is not.
 
 The program below pays from an account twice. First every task touches the balance itself. Then the balance gets an owner.
 
@@ -903,9 +905,11 @@ async def owner(mailbox: asyncio.Queue) -> None:
             if enough:
                 await bank_transfer()  # nobody touches `mine` meanwhile
                 mine -= request.amount
-            request.reply.set_result(enough)
+            if not request.reply.done():  # the asker may have given up
+                request.reply.set_result(enough)
         except Exception as error:  # the asker gets it, the owner lives on
-            request.reply.set_exception(error)
+            if not request.reply.done():
+                request.reply.set_exception(error)
     print("with an owner: left", mine)
 
 
@@ -939,13 +943,15 @@ with an owner: paid 10 times
 with an owner: left 0
 ```
 
-There is only one thread here, and still 20 withdrawals of 50 went through on an account that held 500. The check and the act stand on two sides of an `await`. That is the whole bug, and it is the most frequent one in `asyncio` programs. Look for it like this: read a value, `await`, use the value.
+There is only one thread here, and still 20 withdrawals of 50 went through on an account that held 500. The check and the act stand on two sides of an `await`. That is the whole bug, and it is the other frequent one in `asyncio` programs. Look for it like this: read a value, `await` or `async with`, use the value.
 
 `request := await mailbox.get()` takes a message, gives it the name `request`, and compares it with `None` in the same line.
 
 A **future** is an empty box that will be filled later. It turns two messages back into something that looks like a function call: `await ask(mailbox, 50)` sends the request and waits for the answer.
 
-**Why the `try`?** Because one owner serves everybody. If the bank gives an error at the third request and nothing catches it, the owner is gone. The other 17 wait for an answer that nobody will ever write. With the `try`, the error goes into the box of the one who asked, and the owner takes the next request.
+**Why the `try`?** Because one owner serves everybody. If the bank gives an error at the third request and nothing catches it, the owner is gone. This asker and the 17 behind it wait for an answer that nobody will ever write. With the `try`, the error goes into the box of the one who asked, and the owner takes the next request.
+
+**Why the two `if`s?** Somebody who asks with a time limit may have given up already. Then `asyncio` has cancelled the future, and writing into a cancelled future is an error that would end the owner as well.
 
 One question stays open, and no `try` answers it. When a transfer fails with an error, has the money gone out or not? The [first page of the next stage](/distributed-systems/foundations/partial-failure/) is about nothing else.
 
@@ -1081,13 +1087,13 @@ room_v1: all six sent after 3.0 s. ann has 6, ben has 6, cy has 6
 room_v2: all six sent after 0.3 s. ann has 6, ben has 6, cy has 0
 ```
 
-`room_v2` gives every phone **a mailbox of its own and a writer of its own**. The room only drops the message into each box and goes on. A slow phone now fills its own box and hurts nobody else. That is all that "backpressure" means on a server with many receivers: the pressure stays with the one who causes it.
+`room_v2` gives every phone **a mailbox of its own and a writer of its own**. The room only drops the message into each box and goes on. A slow phone now fills its own box and hurts nobody else. This is not backpressure, which would slow down the sender and with it the whole room. Here the pressure stays with the one who causes it.
 
 The box has a bound, and that forces the decision that the first version hid. What happens when it is full? There are three honest answers, and you have to pick one for each kind of news:
 
 - **Hang up,** as here. The phone connects again and asks for what it missed. This fits a chat, where nothing may be left out.
 - **Throw away the oldest.** This fits positions and prices, where only the newest counts.
-- **Make the sender wait,** with `await box.put(text)`. This fits only when there is one receiver, or when all of them really must keep up.
+- **Make the sender wait,** with `await box.put(text)`. This is backpressure, and it fits only when there is one receiver, or when all of them really must keep up.
 
 The fourth answer, a box without a bound, is the memory that grows all day.
 
@@ -1152,7 +1158,7 @@ The last line shows a limit. `async with asyncio.timeout(0.5):` ends whatever is
 
 Two things to know about such a limit. It works by *cancelling* the task, which raises `asyncio.CancelledError` at the `await` where the task is waiting. So clean up in a `finally`, and never swallow that error with a bare `except:`. And a limit only ends *your waiting*. Whether the other side has done the work, you don't know. That question has its own page, [Partial Failure](/distributed-systems/foundations/partial-failure/).
 
-**What to do.** Give every `await` that leaves your program a limit. When several tasks belong together, decide what one failure means for the rest. If they must all succeed or none, use `async with asyncio.TaskGroup() as group:` and `group.create_task(...)`, which cancels the others when one fails. If each stands alone, catch the error inside each task, as `limited` does.
+**What to do.** Give every `await` that leaves your program a limit. When several tasks belong together, decide what one failure means for the rest. If the rest is useless after one failure, use `async with asyncio.TaskGroup() as group:` and `group.create_task(...)`, which cancels the others when one fails. It takes nothing back: a payment that was faster than the error has gone out. If each stands alone, catch the error inside each task, as `limited` does.
 
 **The question:** for each `await`, how long can it take in the worst case, and who notices? For each `gather`, what are the others doing after the first error?
 
@@ -1176,30 +1182,34 @@ async def owner_v1(mailbox: asyncio.Queue) -> None:
     mine = 500
     while (request := await mailbox.get()) is not None:
         amount, reply = request
-        if mine >= amount:
+        enough = mine >= amount
+        if enough:
             await bank_transfer()  # everybody else waits behind this
             mine -= amount
-        reply.set_result(mine)
+        reply.set_result(enough)
 
 
 async def owner_v2(mailbox: asyncio.Queue) -> None:
     mine = 500
     while (request := await mailbox.get()) is not None:
         amount, reply = request
-        if mine >= amount:
+        enough = mine >= amount
+        if enough:
             mine -= amount  # reserve: quick, and no await in it
-        reply.set_result(mine)
+        reply.set_result(enough)
 
 
-async def pay_v1(mailbox: asyncio.Queue, amount: int) -> None:
+async def pay_v1(mailbox: asyncio.Queue, amount: int) -> bool:
     reply = asyncio.get_running_loop().create_future()
     await mailbox.put((amount, reply))
-    await reply
+    return await reply
 
 
-async def pay_v2(mailbox: asyncio.Queue, amount: int) -> None:
-    await pay_v1(mailbox, amount)  # the owner has reserved it
-    await bank_transfer()  # the slow part, outside the line
+async def pay_v2(mailbox: asyncio.Queue, amount: int) -> bool:
+    enough = await pay_v1(mailbox, amount)  # has the owner reserved it?
+    if enough:
+        await bank_transfer()  # the slow part, outside the line
+    return enough
 
 
 async def main() -> None:
@@ -1223,7 +1233,7 @@ owner_v1: ten payments in 1.0 s
 owner_v2: ten payments in 0.1 s
 ```
 
-`owner_v1` awaits the bank inside its loop. Ten payments of a tenth of a second each stand in a line, and the last one waits a second. `owner_v2` only *reserves*: it subtracts and answers, without an `await` in between. The slow call is made by the one who asked, outside the line, and all ten run side by side.
+`owner_v1` awaits the bank inside its loop. Ten payments of a tenth of a second each stand in a line, and the last one waits a second. `owner_v2` only *reserves*: it subtracts and answers, without an `await` in between. The slow call is made by the one who asked, after a yes and outside the line, and all ten run side by side.
 
 If the transfer then fails, the asker sends one more message, "give 50 back". This is the reserving step of the [page about locks](/distributed-systems/concurrency/locks-and-deadlock/#step-5-when-the-slow-part-is-in-the-middle) again, and it has the same price: for a moment, money is held that may come back.
 
@@ -1338,5 +1348,5 @@ Three complaints. For each, say which question finds it and what you would chang
 
 <details class="check">
 <summary>Name the three things a single machine guarantees about messages between actors that a network does not.</summary>
-<p>A sent message is always delivered. It arrives promptly and in order from any one sender. And a failure is noticed, so nobody is left waiting for a dead partner. Across machines, messages can be lost, late or duplicated, and one machine can die alone.</p>
+<p>A message to a living actor is always delivered. It arrives promptly and in order from any one sender. And when an actor dies, the runtime knows it, so nobody has to guess whether a partner is dead or only slow. Across machines, messages can be lost, late or duplicated, and one machine can die alone.</p>
 </details>

@@ -81,7 +81,7 @@ Since the simple model is false, each language defines what *is* guaranteed. Tha
 Operation A **happens before** operation B if the language guarantees that B sees A's effects. Within one thread, each statement happens before the next. Across threads, nothing happens before anything else unless a synchronising action connects them:
 
 - releasing a lock happens before the next acquire of that lock;
-- a write to an atomic variable happens before a read that sees the written value (an atomic variable is one that the language promises to keep safe for several threads, and the next page is about them);
+- a write to an atomic variable happens before a read that sees the written value (an atomic variable is one that the language promises to keep safe for several threads, and the next page is about them; C++ and Rust also offer a weak kind of access, called `relaxed`, for which this is not true);
 - starting a thread happens before anything that thread does, and everything it does happens before a `join` on it returns;
 - sending on a channel or queue happens before the matching receive.
 
@@ -102,11 +102,11 @@ Some pairs of operations are connected by such a chain, and others are not order
 
 ### Step 5: The rule that follows
 
-If two threads access the same variable, at least one writes, and neither access happens before the other, that is a **data race**. The memory model then promises little or nothing. In C, C++ and Rust's unsafe code the behaviour is undefined. In Java and Go you may read stale values and see events in impossible orders.
+If two threads access the same ordinary variable, at least one writes, and neither access happens before the other, that is a **data race**. (Atomic variables are made for this, and don't count.) The memory model then promises little or nothing. In C, C++ and Rust's unsafe code the behaviour is undefined. In Java and Go you may read stale values and see events in impossible orders. In Go it can get worse: a race on a map can end the whole program, and one on a slice, a string or an interface can corrupt memory.
 
 Turn that round and you have the working rule for all shared data:
 
-**Every access to shared, changing data must be ordered by a lock, an atomic or a message.** A program that follows the rule has no data races, and a program with no data races behaves as if it were sequentially consistent. You get the simple model back, at the price of using the tools.
+**Every access to shared, changing data must be ordered by a lock, an atomic or a message.** A program that follows the rule has no data races, and a program with no data races behaves as if it were sequentially consistent. You get the simple model back, at the price of using the tools. (One condition: its atomics use the strict ordering of [Step 6](#step-6-fences). C++ and Rust let you choose weaker ones. With those, the `0, 0` from the top of the page comes back without any data race.)
 
 This is why "it is only a read" is not an excuse for skipping the lock. The lock was never only keeping other threads out. It is also what makes their writes visible to you.
 
@@ -114,9 +114,9 @@ This is why "it is only a read" is not an excuse for skipping the lock. The lock
 
 The tools work by placing a **memory barrier**, also called a **fence**, at the right moments. A fence is an instruction that makes the core wait until its store buffer has drained before going on. It also tells the compiler not to move memory accesses across that point.
 
-Acquiring and releasing a lock include fences. So do operations on atomic variables. You almost never write one yourself.
+Acquiring and releasing a lock include fences. So do operations on atomic variables. They connect two threads only if both take the *same* lock, or use the same atomic variable. You almost never write a fence yourself.
 
-So what do you write for the puzzle from the top of the page? One of two things. Do the write and the read of each thread under one lock. Or declare both variables atomic with the strict ordering, which is the default for `std::atomic` in C++, and what `volatile` means in Java. Then (0, 0) can't come out.
+So what do you write for the puzzle from the top of the page? One of two things. Do the write and the read of each thread under one lock. Or declare both variables atomic with the strict ordering, which is the default for `std::atomic` in C++, what you ask for with `SeqCst` in Rust, and what `volatile` means in Java. Then (0, 0) can't come out.
 
 ### Step 7: You have just met three ideas from later in the track
 
@@ -125,7 +125,7 @@ So what do you write for the puzzle from the top of the page? One of two things.
 - **A store buffer is a replica that has not caught up.** A write accepted in one place and not yet visible in another is exactly the replication lag of the [leader and follower page](/distributed-systems/replication/leader-follower/). The outcome `0, 0` is a stale read. Inside one machine the delay is nanoseconds. Between data centres it is milliseconds, and the reasoning is the same.
 
 <div class="callout callout-warn" markdown="1">
-**Where Python stands.** Two Python threads will not show you a store buffer. In the standard build, handing the interpreter from one thread to another involves a lock, and that lock's fences make every earlier write visible. The free-threaded build, an official option since Python 3.14, keeps the interpreter itself safe by putting small locks inside built-in objects such as lists and dictionaries, so a data race cannot crash the interpreter or corrupt an object. Neither build protects *your* invariants, the rules your own data must always obey. A sequence of two operations on a shared dictionary can still be interleaved, exactly as on the first page. Two Python *processes* that share a piece of memory have no such lock between them, and there the store buffers of your own processor do show. Exercise 5 catches them.
+**Where Python stands.** In the standard build, two Python threads will not show you a store buffer. Handing the interpreter from one thread to another involves a lock, and that lock's fences make every earlier write visible. The free-threaded build, an official option since Python 3.14, keeps the interpreter itself safe by putting small locks inside built-in objects such as lists and dictionaries, so a data race cannot crash the interpreter or corrupt an object. But where no such lock is involved, as with the shared bytes of exercise 5, two threads of this build do show a store buffer. Neither build protects *your* invariants, the rules your own data must always obey. A sequence of two operations on a shared dictionary can still be interleaved, exactly as on the first page. Two Python *processes* that share a piece of memory have no such lock between them, and there the store buffers of your own processor do show. Exercise 5 catches them.
 </div>
 
 ## What people get wrong
@@ -151,7 +151,7 @@ Two cores, each with a store buffer and a register, and shared memory holding `x
 
 ## Build it by hand
 
-You will build a model of two processor cores with store buffers, and a search that finds every result the two-thread puzzle can produce. Real cores are out of reach from Python, and this is better for learning anyway: a simulation can show you every outcome, where real hardware shows you one at a time.
+You will build a model of two processor cores with store buffers, and a search that finds every result the two-thread puzzle can produce. Real cores are hard to watch from Python (exercise 5 does it), and this is better for learning anyway: a simulation can show you every outcome, where real hardware shows you one at a time.
 
 ### Build 1: Write the two programs as data
 
@@ -284,8 +284,8 @@ Each exercise has its result in brackets. A hint for the last one and the soluti
 1. **Rare or common?** Print how many orders lead to each outcome of the puzzle, without and with buffers. On real hardware `(0, 0)` is rare. Do your numbers explain that? (Without: 1, 1 and 4 of 6 orders. With: `(0, 0)` 18, `(0, 1)` 22, `(1, 0)` 22 and `(1, 1)` 18 of 80. So no)
 2. **Two observers.** Take four cores. Core 0 writes `x`, core 1 writes `y`, core 2 reads `x` and then `y`, core 3 reads `y` and then `x`. Can the two observers disagree about which write came first? That would be the outcome `(1, 0, 1, 0)`. (2,520 orders, and 15 of the 16 combinations come up. This one does not)
 3. **Fill in, then publish.** Core 0 writes `data` and then `ready`. Core 1 reads `ready` and then `data`. The accident is `(1, 0)`: ready, and still the old data. It cannot happen on the machine you built. Now let *any* buffered write drain, not only the oldest, as ARM processors may. Then repair it. (The accident appears, and a fence between the two writes removes it. On a real ARM processor the reading side needs its half as well, because two reads may be reordered too. That is why both sides use the atomic flag, and not only the writer)
-4. **The compiler.** Go back to the generators of the [first page](/distributed-systems/concurrency/threads-and-races/). Write a loop that reads `done` on every turn, and one that reads it once at the start, as the compiler of Step 3 would have it. A second thread sets `done` after three turns. Run 300 random schedules of at most 10,000 turns. (The first loop ends in all 300, and the second is still looping in 280)
-5. **Catch the real thing.** Start two processes that share a few bytes through `multiprocessing.shared_memory`. Give them a common start signal, let each write its own flag and read the other's, and count how often both read 0. Then take a lock between the write and the read. (It comes up a few hundred times in two million turns, and never with the lock)
+4. **The compiler.** Go back to the generators of the [first page](/distributed-systems/concurrency/threads-and-races/). Write a loop that reads `done` on every turn, and one that reads it once at the start, as the compiler of Step 3 would have it. A second thread sets `done` after three turns. Run 300 random schedules of at most 10,000 turns. (The first loop ends in all 300, and the second is still looping in about 280)
+5. **Catch the real thing.** Start two processes that share a few bytes through `multiprocessing.shared_memory`. Give them a common start signal, let each write its own flag and read the other's, and count how often both read 0. Then take a lock between the write and the read, the same one in both processes. (It comes up a few hundred times in two million turns, and never with the lock)
 
 <details class="check" markdown="1">
 <summary>Hint for 5: how two processes share memory</summary>
@@ -313,7 +313,7 @@ if __name__ == "__main__":
     shared.unlink()  # throw it away
 ```
 
-Now give each of two children a loop. Wait until byte 0 has changed, which is the start signal. Write your own flag. Read the other's flag, and write down what you saw. Say that you are ready. The parent sets everything back to 0, gives the signal, waits for both, and counts. Put the bytes 256 places apart. Neighbours travel together between the cores, and that would disturb the experiment.
+Now give each of two children a loop. Wait until byte 0 has changed, which is the start signal. Write your own flag. Read the other's flag, and write down what you saw. Say that you are ready. The parent sets everything back to 0, gives the signal, waits for both, and counts. Put the bytes 256 places apart. Neighbours travel together between the cores, and that would disturb the experiment. For the second half, `multiprocessing.Lock()` makes a lock that several processes can share. Make one, and hand it to both.
 
 </details>
 
@@ -484,7 +484,7 @@ def core(name: str, mine: int, other: int, saw: int, ready: int, lock) -> None:
             break
         b[mine] = 1
         if lock:
-            with lock:  # taking a lock contains a fence
+            with lock:  # both processes take the same one
                 pass
         b[saw] = b[other]
         b[ready] = last
@@ -497,9 +497,9 @@ def count_zeros(seconds: float, locked: bool) -> int:
     b, zeros, turn = shared.buf, 0, 0
     b[GO] = 0
     ways = ((X, Y, SAW_0, READY_0), (Y, X, SAW_1, READY_1))
-    locks = [multiprocessing.Lock() if locked else None for _ in ways]
+    lock = multiprocessing.Lock() if locked else None  # one, for both
     cores = []
-    for way, lock in zip(ways, locks):
+    for way in ways:
         args = (shared.name, *way, lock)
         cores.append(multiprocessing.Process(target=core, args=args))
     for process in cores:
@@ -534,7 +534,9 @@ a lock between the two:   0, 0 came up: False
 
 On the computer that checked this page, which has an x86 processor, `0, 0` came up 344 times in 2,000,000 turns without the lock, and never with it. Each of these is a moment in which two cores held different views of memory, seen from ordinary Python.
 
-Why does the program keep both locks in a list? On a Mac, on Windows, and on Linux since Python 3.14, a new process first has to look its lock up. If nobody in the old process holds on to the lock any more, it has been thrown away by then, and the new process ends with a `FileNotFoundError`.
+Why one lock for both, and not one for each? Whoever takes it second comes after the release of the first, and so it sees what the first one wrote. That is the chain of [Step 4](#step-4-a-memory-model-is-a-contract), and it holds on every processor. If each process has a lock of its own, nothing connects the two. On an x86 processor `0, 0` stays away even then, because taking any lock empties the store buffer there. ARM does not promise that.
+
+Keep the lock in a variable, as the program does. On a Mac, and on Linux since Python 3.14, a new process first has to look its lock up. If nobody in the old process holds on to the lock any more, it has been thrown away by then, and the new process ends with a `FileNotFoundError`.
 
 The two processes, and the one that gives the signal, each need a core of their own for the few seconds that this takes. On a machine with fewer cores it can come out as False.
 
@@ -709,7 +711,7 @@ one object:    wrong pairs seen: 0
 
 **Changing settings.** Do not change several fields in place. Build a complete new object, and replace the old one with a single assignment. A reader takes the object once, at the start of its work, and keeps to it. It gets all of the old settings or all of the new ones. No lock is needed, however many readers there are. It has three prices. For a moment, both versions are in memory. Whoever has begun with the old one finishes with the old one. And every change costs a whole new copy.
 
-The third price decides when changes come often. Say that 50 changes a second come in, and building a new table takes 300 ms. Then you can't build one for each change. Gather them: put the changes into a queue, and let one thread take everything that is waiting, build once, and publish. With a new table every half second, a reader is at most that much behind. If that is too old for you, give up the trick, and change in place under a lock that the readers take as well.
+The third price decides when changes come often. Say that 50 changes a second come in, and building a new table takes 300 ms. Then you can't build one for each change. Gather them: put the changes into a queue, and let one thread take everything that is waiting, build once, and publish. With a new table every half second, a change waits for up to half a second until its turn comes, and then 300 ms until the table is built. So a reader is at most 0.8 seconds behind. If that is too old for you, give up the trick, and change in place under a lock that the readers take as well.
 
 And "take it once" has to be meant literally. `if key in table: return table[key]` reads the name `table` twice. Between the two, another thread can publish a new table that no longer has the key, and once a week you get a `KeyError`. Write `t = table` first and use only `t`, or ask once with `table.get(key)`.
 
@@ -804,7 +806,7 @@ capital_v2: the second caller waited for the lock, got Paris
 
 In `capital_v1`, the second caller took the quick look, found a table, and read from it while it was still empty. **Why didn't the lock help?** Because the second caller never took it. A lock puts two threads in an order only if *both* of them take it. The quick look is a way to the data that goes around the lock, and whatever you publish on that way has to be finished.
 
-`capital_v2` fills the table where nobody can see it, and publishes it with one assignment. In Python, that is enough. In Java or C++, it is not: there, the plain assignment of the pointer may become visible to another core *before* the writes that filled the object, exactly as in [Step 3](#step-3-the-compiler-rearranges-your-code). The field also has to be `volatile` or atomic, as in the table above. That missing word is why this pattern was broken in so many programs for so many years.
+`capital_v2` fills the table where nobody can see it, and publishes it with one assignment. In Python, that is enough. In Java or C++, it is not: there, the plain assignment of the pointer may become visible to another core *before* the writes that filled the object. That is the accident of [exercise 3](#take-it-further). The field also has to be `volatile` or atomic, as in the table above. That missing word is why this pattern was broken in so many programs for so many years. (Before Java 5, not even the word helped. The memory model itself had to be repaired first.)
 
 **What to do,** from the simplest on:
 
@@ -864,7 +866,7 @@ buy_v1: charged 12
 buy_v2: not charged: the price is 12 now
 ```
 
-**What to do.** Let the first answer say which version it came from, and let the second request send that number along. Then the server can choose. It can refuse and show the new price, as here. Or it can keep the old object for ten minutes and honor it. A finished object that never changes costs nothing to keep. This is the version check of the [next page](/distributed-systems/concurrency/atomics-and-cas/#step-8-compare-a-version-not-the-value), carried from a write over to a read.
+**What to do.** Let the first answer say which version it came from, and let the second request send that number along. Then the server can choose. It can refuse and show the new price, as here. Or it can keep the old object for ten minutes and honor it. A finished object that never changes costs only its memory. This is the version check of the [next page](/distributed-systems/concurrency/atomics-and-cas/#step-8-compare-a-version-not-the-value), carried from a write over to a read.
 
 **The question:** where does this piece of work begin and end? If a person, a second request or a second service stands between two looks, the version has to travel with the work.
 
@@ -951,7 +953,7 @@ This is the stop flag of [At work](#at-work-a-stop-flag-and-settings-that-change
 - **`volatile` in Java and C#**, and **atomics in C++, Rust and Go**, exist because of what this page describes.
 - **Double-checked locking**, a once-popular way to create an object lazily without always taking a lock, was broken for years in Java and C++ for exactly these reasons.
 - **Race detectors.** Go's `-race` flag and ThreadSanitizer for C, C++ and Rust watch a running program and report any two accesses that are not ordered by happens-before. They find data races even on runs where nothing visibly went wrong.
-- **Lock-free data structures** must reason about this directly, as the [next page](/distributed-systems/concurrency/atomics-and-cas/) does.
+- **Lock-free data structures** must reason about this directly. In the stack of the [next page](/distributed-systems/concurrency/atomics-and-cas/), for example, a new node has to be filled in before the others can see it.
 - **Replicated databases.** Swap "core" for "replica" and "store buffer" for "replication stream", and you have the stale reads of the distributed stages.
 
 ## The papers

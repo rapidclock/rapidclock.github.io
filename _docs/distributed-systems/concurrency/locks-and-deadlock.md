@@ -51,7 +51,7 @@ The scheduler may still pause the thread anywhere. But any other thread that tri
 
 A lock looks like the very problem it solves. "If nobody holds it, take it" is a check followed by an action, and two threads could both pass the check.
 
-The way out is in the hardware. Every processor has an instruction that reads a memory location and writes to it as one indivisible step. The oldest is **test-and-set**: write "taken" into a flag and report what was there before, with no gap in between. If the old value was "free", you have the lock. If it was "taken", you have changed nothing and must wait.
+The way out is in the hardware. Nearly every processor has an instruction that reads a memory location and writes to it as one indivisible step. The oldest is **test-and-set**: write "taken" into a flag and report what was there before, with no gap in between. If the old value was "free", you have the lock. If it was "taken", you have changed nothing and must wait.
 
 So a lock does not remove the need for an indivisible step. It takes the one tiny indivisible step that hardware offers and uses it to make an arbitrarily long stretch of your code behave as indivisible. The [atomics page](/distributed-systems/concurrency/atomics-and-cas/) uses the same hardware step directly.
 
@@ -135,7 +135,7 @@ Other fixes attack other conditions. Acquire all the locks you need in one step,
 
 **Starvation.** One thread never gets the lock because others always get in first. Nothing is stuck overall, but that thread makes no progress. Fair locks, which serve waiters in arrival order, prevent it at some cost in speed.
 
-Dijkstra's first paper on this already separated the two demands a solution must meet. Nothing bad ever happens: two threads are never inside together. And something good eventually happens: a thread that wants in gets in. These are now called **safety** and **liveness**. A lock gives safety. Deadlock, livelock and starvation are all failures of liveness. You will meet this pair again on nearly every page of this track.
+Dijkstra's first paper on this already separated the two demands a solution must meet. Nothing bad ever happens: two threads are never inside together. And something good eventually happens: when threads want in, one of them gets in. (He did not yet ask that each of them does. His solution allows starvation.) These are now called **safety** and **liveness**. A lock gives safety. Deadlock, livelock and starvation are all failures of liveness. You will meet this pair again on nearly every page of this track.
 
 ## What people get wrong
 
@@ -150,7 +150,7 @@ Dijkstra's first paper on this already separated the two demands a solution must
 
 {% include viz.html type="race" mode="mutex" %}
 
-You are the scheduler again. Set **Increments per thread** to 1.
+You are the scheduler again. Set **Increments per thread** to 1 and press **Reset**.
 
 1. With the program **counter += 1, with a mutex**, step thread A into the critical section, then try to step thread B. Watch it wait.
 2. Try to make the counter end at anything other than 2.
@@ -923,10 +923,10 @@ class Warehouse:
         self.pallets = pallets
 
 
-def move(a: Warehouse, b: Warehouse) -> None:
-    with a.lock, b.lock:  # always north first, then south
-        a.pallets -= 1
-        b.pallets += 1
+def move(north: Warehouse, south: Warehouse, pallets: int) -> None:
+    with north.lock, south.lock:  # north first, whichever way the lorry goes
+        north.pallets -= pallets  # a number below zero: from south to north
+        south.pallets += pallets
 
 
 def report_v1(a: Warehouse, b: Warehouse, between) -> int:
@@ -947,7 +947,7 @@ def report_v2(a: Warehouse, b: Warehouse, between) -> int:
 if __name__ == "__main__":
     for report in (report_v1, report_v2):
         north, south = Warehouse(10), Warehouse(10)
-        total = report(north, south, lambda: move(north, south))
+        total = report(north, south, lambda: move(north, south, 1))
         print(report.__name__, "counts", total, "of 20")
 ```
 
@@ -956,7 +956,7 @@ report_v1 counts 21 of 20
 report_v2 counts 20 of 20
 ```
 
-The first report saw the north before the lorry left and the south after it arrived, so it counted the pallet twice. With the lorry going the other way, it would have missed one.
+The first report saw the north before the lorry left and the south after it arrived, so it counted the pallet twice. With the lorry going the other way (`-1` in place of `1`), it would have missed one.
 
 **What to do.** Whoever compares or adds two things holds both locks for the moment of the reading, taken in the same order as every writer, and copies the values out. Then it lets go and works with the copies.
 
@@ -1174,7 +1174,7 @@ The same question again. `load` comes from outside and runs under the lock, and 
 - **A lock is only a convention.** Nothing stops code from touching the data without taking the lock. Rust is unusual in making the compiler enforce it.
 - **Contention.** When many threads want the same lock, they queue, and adding processor cores stops helping.
 - **A holder that dies.** When a whole process crashes, all its threads go with it, and nobody is left waiting. A single Python thread that fails with an error dies alone, and a lock that it took without `with` stays taken. Across machines the holder can always die alone, and the others wait for a release that will never come.
-- **Priority inversion.** A low-priority thread holding a lock can block a high-priority one, while medium-priority work runs freely. This stalled NASA's Mars Pathfinder lander in 1997 until engineers changed a lock setting from Earth.
+- **Priority inversion.** A low-priority thread holding a lock can block a high-priority one, while medium-priority work runs freely. In 1997, this made the computer of NASA's Mars Pathfinder lander restart again and again, until engineers changed a lock setting from Earth.
 
 ## Check yourself
 

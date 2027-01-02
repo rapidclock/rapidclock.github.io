@@ -144,7 +144,7 @@ function step(s, t, rec) {
   const code = s.mode;
   s.flash = undefined;
   if (th.done) {
-    rec.snap(`Thread ${t} has finished. Step thread ${other(t)}.`, { code, panels: panels(s) });
+    rec.snap(s.threads[other(t)].done ? "Both threads have finished. Press Reset to try another schedule." : `Thread ${t} has finished. Step thread ${other(t)}.`, { code, panels: panels(s) });
     return;
   }
   if (s.deadlock) {
@@ -190,10 +190,10 @@ function step(s, t, rec) {
       s.counter = th.tmp;
       s.version++;
       s.incs++;
+      s.lost = s.incs - s.counter; // one late write can wipe out two increments, or none that still counted
       if (stale) {
-        s.lost++;
         s.flash = "warn";
-        caption = `Thread ${t} writes ${th.tmp} to the counter. But ${other(t)} changed the counter after ${t} read it, and ${t} just overwrote that change. One increment is lost.`;
+        caption = `Thread ${t} writes ${th.tmp} to the counter. But ${other(t)} changed the counter after ${t} read it, and ${t} just overwrote that change. Lost so far: ${s.lost}.`;
       } else {
         s.flash = "done";
         caption = `Thread ${t} writes ${th.tmp} back to the counter.`;
